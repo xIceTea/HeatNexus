@@ -137,6 +137,7 @@ class TransportMixin:
     _funktionstypen: dict[str, int]
     # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
     _zaehlersperren: dict[str, asyncio.Lock]
+    _schreibfolgen: dict[str, asyncio.Lock]
     # Je Gesamtzähler der offene Nachtrag: Stand davor, gesendeter Stand, Zeitpunkt des Schreibens.
     _nachtraege: dict[str, tuple[float, float, float]]
 
@@ -421,6 +422,17 @@ class TransportMixin:
         Ein `401` ist eine abgewiesene Anmeldung und zählt wie beim Lesen;
         `403` bleibt eine Absage an den Wert.
         """
+        # Ein späteres Schreiben wartet, sonst überschriebe die Wiederholung den neueren Wert.
+        async with self._schreibfolgen.setdefault(oid, asyncio.Lock()):
+            status, body = await self._put_mit_wiederholung(url, rumpf, oid)
+        if status == 401:
+            self.auth_errors += 1
+            raise mit_text(WindhagerWriteError, "anmeldung_abgewiesen", anlage=self.host)
+        self.auth_errors = 0
+        return status, body
+
+    async def _put_mit_wiederholung(self, url, rumpf: bytes, oid: str) -> tuple[int, str]:
+        """Die Versuche von `_put`; nur ein Gateway-Fehler wird wiederholt."""
         frist = aiohttp.ClientTimeout(total=SCHREIB_TIMEOUT, sock_connect=VERBINDUNG_TIMEOUT)
         for versuch in range(SCHREIB_WIEDERHOLUNGEN + 1):
             try:
@@ -434,10 +446,6 @@ class TransportMixin:
             if status not in GATEWAY_FEHLER or versuch == SCHREIB_WIEDERHOLUNGEN:
                 break
             await asyncio.sleep(SCHREIB_WIEDERHOLPAUSE_S * (versuch + 1))
-        if status == 401:
-            self.auth_errors += 1
-            raise mit_text(WindhagerWriteError, "anmeldung_abgewiesen", anlage=self.host)
-        self.auth_errors = 0
         return status, body
 
     def _umstellung_sperrt(self, oid: str) -> None:
@@ -636,10 +644,11 @@ class TransportMixin:
 
         Steht die Adresse im Abruf, geht die Antwort in den Bestand; so liest sie niemand doppelt.
         """
+        beginn = self.naechste_folge()
         _, wert = await self._fetch_oid(oid)
         if wert is FEHLGESCHLAGEN:
             return None
-        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
+        self._gelesenes_uebernehmen([(oid, wert)], nur_plan=True, beginn=beginn)
         return wert
 
     def _object_url(self, full_oid: str) -> URL:

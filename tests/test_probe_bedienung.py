@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
+import sys
 import zipfile
 
 import pytest
@@ -106,3 +109,41 @@ def test_abschluss_ohne_erfolg_packt_nichts(probe_modul, tmp_path):
 
     assert rueckgabe == 1
     assert not list(tmp_path.glob("*.zip"))
+
+
+@pytest.mark.parametrize(
+    ("eingabe", "hosts"),
+    [
+        ("http://192.0.2.10/", ["192.0.2.10"]),
+        (
+            "https://heizung.example:8080/index.html, 192.0.2.11",
+            ["heizung.example:8080", "192.0.2.11"],
+        ),
+        ("http://USER:geheim@192.0.2.10", ["192.0.2.10"]),
+        ("http://", []),
+    ],
+)
+def test_aus_einer_webadresse_bleibt_die_adresse(probe_modul, eingabe, hosts):
+    assert probe_modul._split_hosts(eingabe) == hosts
+
+
+def test_die_kommandozeile_nimmt_eine_webadresse_an(probe_modul, tmp_path, monkeypatch):
+    gerufen = []
+    monkeypatch.setattr(probe_modul, "modbus_befehl", lambda hosts, _ziel: gerufen.extend(hosts))
+    monkeypatch.setattr(sys, "argv", ["x", "modbus", "http://192.0.2.10/", "-o", str(tmp_path)])
+
+    probe_modul.main()
+
+    assert gerufen == ["192.0.2.10"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="probe.cmd läuft nur unter Windows")
+def test_ein_gezogener_ordner_mit_und_zeichen_wird_geschwaerzt(tmp_path):
+    ordner = tmp_path / "Haus & Hof (1)"
+    ordner.mkdir()
+    (ordner / "192.0.2.10_menus.json").write_text('{"host": "192.0.2.10"}', encoding="utf-8")
+    befehl = f'cmd /d /s /c ""{WERKZEUG.with_name("probe.cmd")}" "{ordner}" --de"'
+
+    subprocess.run(befehl, input=b"\r\n", capture_output=True, timeout=60, check=False)
+
+    assert [d.name for d in ordner.iterdir()] == ["anlage1_menus.json"]

@@ -91,7 +91,7 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 - **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device.
 - **Faults:** They appear in plain text with remedies, plus the message list of the control panel.
 - **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller, system parts without values and modules whose clock is wrong.
-- **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides.
+- **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides. Switch the dashboard on in the settings.
 - **Languages:** Panel, datapoints and fault texts in German, English and Dutch.
 
 </details>
@@ -141,7 +141,8 @@ These series are supported:
 
 1. Search for **HeatNexus** under *Settings → Marketplace* and download it. Up to Home Assistant 2026.10 the catalog is called HACS. With HACS, restart Home Assistant after the download.
 2. Add the **HeatNexus** integration under *Settings → Devices & services*. Home Assistant usually offers the controller as discovered.
-3. Enter the address of the controller as IP or host name, the user `USER` and the password, factory default `123`. If it was changed, see [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden) (German). Leave the port at 80 unless a port forwarding is in place, see [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
+3. Enter the address of the controller as IP or host name and the password, factory default `123`. If it was changed, see [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden) (German). Leave the port at 80 unless a port forwarding is in place, see [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
+4. The last step shows what HeatNexus has found and selected. You can change it later in the HeatNexus panel under *Settings*.
 
 The first run reads the whole system and takes up to two minutes. HeatNexus writes to a heating system. Service and factory parameters are switched off by default. You use HeatNexus at your own risk.
 

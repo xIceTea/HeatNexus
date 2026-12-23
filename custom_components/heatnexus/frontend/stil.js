@@ -29,6 +29,7 @@ import { AUTOMATIK } from "./stil/automatik.js";
 import { BEFUND } from "./stil/befund.js";
 import { EBENE } from "./stil/ebene.js";
 import { ABRUF } from "./stil/abruf.js";
+import { EINSTELLUNGEN } from "./stil/einstellungen.js";
 
 // Die Reihenfolge ist die Kaskade: Ein späterer Teil schlägt einen früheren.
 export const STIL = [
@@ -50,6 +51,7 @@ export const STIL = [
   BEFUND,
   EBENE,
   ABRUF,
+  EINSTELLUNGEN,
 ].join("");
 
 // Das Panel füllt den Bildschirm auch unter einem kurzen Reiter; die Karte im Dashboard bleibt so hoch wie ihr Inhalt.

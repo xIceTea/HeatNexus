@@ -23,7 +23,7 @@ for (const name of NAMEN) {
   const Klasse = customElements.get(name);
   const stub = Klasse.getStubConfig();
   bilanz.stub[name] = stub.type === `custom:${name}`;
-  const form = Klasse.getConfigForm();
+  const form = await Klasse.getConfigForm();
   bilanz.formular[name] = form.schema.map((f) => f.name);
 }
 
@@ -145,6 +145,21 @@ kennwerte.addEventListener("hass-more-info", (e) => {
 zellen[0].parentElement.ausloesen("click");
 bilanz.klickOeffnet = geoeffnet;
 
+// Mit der Tastatur: erreichbar, Enter und Leertaste öffnen, andere Tasten nicht.
+const feld = zellen[0].parentElement;
+bilanz.tastatur = { rolle: feld.getAttribute("role"), tabindex: feld.getAttribute("tabindex") };
+for (const key of ["Enter", " ", "a"]) {
+  geoeffnet = null;
+  feld.ausloesen("keydown", { key, preventDefault() {} });
+  bilanz.tastatur[key] = geoeffnet;
+}
+bilanz.saeuleName = saeule.getAttribute("aria-label");
+// Ein neuer Wert baut die Karte neu auf; das gewählte Feld bleibt gewählt.
+kennwerte.shadowRoot.querySelectorAll(".klick")[1].focus();
+kennwerte.hass = { ...hass, states: { ...hass.states, "sensor.vorlauf": zustand("46.0", { unit_of_measurement: "°C" }) } };
+const felder = kennwerte.shadowRoot.querySelectorAll(".klick");
+bilanz.fokusBleibt = [...felder].indexOf(kennwerte.shadowRoot.activeElement);
+
 // Hilfen: Zahl im Format der Sprache, Wärmefarbe.
 bilanz.anzeige = modul.anzeige(hass, "sensor.vorlauf");
 bilanz.anzeigeFehlt = modul.anzeige(hass, "sensor.gibt_es_nicht");
@@ -167,5 +182,12 @@ bilanz.schaltNiederlaendisch = modul.anzeige(hass, "binary_sensor.ladung", undef
 const haEnglisch = { ...hass, language: "en", locale: { language: "en" } };
 bilanz.schaltDeutsch = modul.anzeige(haEnglisch, "binary_sensor.ladung", undefined, "de");
 bilanz.schaltGleich = modul.anzeige(hass, "binary_sensor.ladung", undefined, "de");
+
+// Das Formular beschriftet in der Sprache des Panels.
+const suche = document.querySelector;
+document.querySelector = (wahl) => (wahl === "home-assistant" ? { hass: { callWS: async () => ({ "Fühler oben": "Top sensor" }) } } : null);
+const formularEnglisch = await customElements.get("heatnexus-puffer").getConfigForm();
+bilanz.formularEnglisch = ["oben", "unten"].map((name) => formularEnglisch.computeLabel({ name }));
+document.querySelector = suche;
 
 process.stdout.write(JSON.stringify(bilanz));

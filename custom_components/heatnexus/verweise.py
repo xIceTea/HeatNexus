@@ -1,7 +1,6 @@
 """Gespeicherte Verweise auf Entitäten folgen, wenn deren ID umbenannt wird.
 
-Automatik, Wärmequellen, die gewählte Außentemperatur und die Preis-Entität des
-Stromtarifs halten Entitäts-IDs fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
+Automatik, Wärmequellen, die Fühler unter „Allgemein“ und die Preis-Entitäten halten Entitäts-IDs fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
 """
 
 from __future__ import annotations
@@ -13,15 +12,16 @@ from typing import Any
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from . import waermequelle
+from . import strompreis, waermequelle
 from .automatik.verwaltung import verwaltung_holen
-from .const import CONF_AUSSENTEMPERATUR, CONF_STROMTARIF_QUELLE, DOMAIN
+from .const import CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, CONF_STROMTARIF_QUELLE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
 AUTOMATIK_FELDER = ("wetter", "pv", "pv_ist", "aussen")
 AUTOMATIK_LISTEN = ("raeume", "personen", "fenster", "vorrang")
 BEDINGUNG_FELDER = ("quelle", "gegen")
+ALLGEMEINE_FELDER = (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, strompreis.CONF_ENTITAET)
 _HORCHER = "verweise_horcher"
 
 
@@ -76,10 +76,9 @@ def verweise_verfolgen(hass: HomeAssistant) -> None:
 async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
     """Jeden gespeicherten Verweis auf `alt` auf `neu` umstellen."""
     for entry in hass.config_entries.async_entries(DOMAIN):
-        if (entry.options or {}).get(CONF_AUSSENTEMPERATUR) == alt:
-            hass.config_entries.async_update_entry(
-                entry, options={**entry.options, CONF_AUSSENTEMPERATUR: neu}
-            )
+        optionen = entry.options or {}
+        if allgemein := {f: neu for f in ALLGEMEINE_FELDER if optionen.get(f) == alt}:
+            hass.config_entries.async_update_entry(entry, options={**optionen, **allgemein})
         if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
             hass.config_entries.async_update_entry(entry, options={**entry.options, **anlagen})
         for sub in waermequelle.subeintraege(entry):

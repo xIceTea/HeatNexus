@@ -37,6 +37,8 @@ def nachladen() -> dict:
         "Quittierte Pflege lädt den Stand einmal nach",
         "Vorrat lädt nichts nach, das macht der Dialog der Lieferung",
         "Nach dem Abbau des Panels wartet nichts mehr",
+        "Nach einem Fehler bleibt der letzte Stand",
+        "Nach einem Fehler folgt ein neuer Versuch",
     ],
 )
 def test_befund_laedt_nach(nachladen, fall):

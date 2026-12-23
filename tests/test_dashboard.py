@@ -1252,6 +1252,30 @@ async def test_eine_verschwundene_aussentemperatur_weicht_der_erkannten(badges, 
     assert [b["entity"] for b in liste][:1] == ["sensor.aussen"]
 
 
+@pytest.mark.parametrize("abgeschaltet", [True, False])
+async def test_eine_abgeschaltete_aussentemperatur_weicht_der_erkannten(badges, hass, abgeschaltet):
+    from homeassistant.helpers import entity_registry as er
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_AUSSENTEMPERATUR
+
+    wetter = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "wetter",
+        "aussen",
+        disabled_by=er.RegistryEntryDisabler.USER if abgeschaltet else None,
+    )
+    MockConfigEntry(
+        domain="heatnexus", data={}, options={CONF_AUSSENTEMPERATUR: wetter.entity_id}
+    ).add_to_hass(hass)
+    kessel = _kessel()
+    kessel["entitaeten"].append(
+        _e("sensor.aussen", "Außentemperatur", schluessel="outdoor_temperature")
+    )
+    liste = badges.uebersichtszeile(hass, [_anlage(kessel)])
+    assert liste[0]["entity"] == ("sensor.aussen" if abgeschaltet else wetter.entity_id)
+
+
 def _kreisautomatik(hass, eintrag, device_id, name, label="Kesselhaus", **rest):
     """Laufzeit eines Heizkreises samt registriertem Zustandssensor."""
     from types import SimpleNamespace

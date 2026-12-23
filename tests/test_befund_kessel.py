@@ -324,6 +324,40 @@ def test_laeufe_ausserhalb_der_heiztage_zaehlen_nicht(k):
     assert k.kesseltemperatur(tage, laeufe, 60.0).status == "hinweis"
 
 
+@pytest.mark.parametrize(
+    ("tag", "status"), [(3, "hinweis"), (1, "sammelt")], ids=["letzte_woche", "aelter"]
+)
+def test_nahe_der_mindesttemperatur_meldet_auch_waehrend_des_sammelns(k, tag, status):
+    from datetime import date
+
+    tage, laeufe = heizwoche([65.0] * 3)
+    laeufe[f"2026-10-{tag:02d}"][0][3]["kalt_min"] = 90
+    b = k.kesseltemperatur(tage, laeufe, None, date(2026, 10, 9))
+    assert b.status == status
+    assert b.angaben["kalt"] == ([f"2026-10-{tag:02d}", 90] if status == "hinweis" else None)
+
+
+def test_viele_kurze_laeufe_verdraengen_den_hinweis_nicht(k):
+    """Ein taktender Kessel hat in sieben Tagen mehr Läufe, als die Laufliste zeigt."""
+    from datetime import date
+
+    laeufe = {"2026-10-04": [["05:00", 200, None, {"tk_max": 51.0, "kalt_min": 90}]]}
+    laeufe |= {
+        f"2026-10-0{tag}": [[f"{stunde:02d}:00", 20, None, {"tk_max": 65.0}] for stunde in range(8)]
+        for tag in range(5, 10)
+    }
+    b = k.kesseltemperatur([], laeufe, None, date(2026, 10, 9))
+    assert (b.status, b.angaben["kalt"]) == ("hinweis", ["2026-10-04", 90])
+
+
+def test_der_laufende_lauf_nahe_der_mindesttemperatur_meldet_sofort(k):
+    from datetime import date
+
+    lauf = ["2026-10-09", "05:00", 75, {"tk_max": 51.0, "kalt_min": 70}]
+    b = k.kesseltemperatur([], {}, None, date(2026, 10, 9), lauf)
+    assert (b.status, b.wert, b.angaben["kalt"]) == ("hinweis", 51.0, ["2026-10-09", 70])
+
+
 def test_die_grenze_fuer_kurze_laeufe_steht_nur_mit_beleg_dabei(k):
     assert k.laufzeit(takt(15, 2), None, grenze_h=1.0).angaben["kurz_min"] == 60
     assert k.laufzeit(takt(15, 2), None).angaben["kurz_min"] is None

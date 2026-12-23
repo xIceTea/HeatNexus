@@ -14,6 +14,7 @@ der Test auch auf einem Rechner ohne HA.
 from __future__ import annotations
 
 import ast
+import json
 from pathlib import Path
 import re
 
@@ -121,3 +122,22 @@ def test_brennstoff_nennt_die_grenzwerte():
     for zahl in ("15 bis 30", "35", "1,5"):
         assert zahl in text
     assert "Hauptschalter" in text, "Der Hinweis auf die Wirksamkeit fehlt"
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_erklaerungen_und_suchwoerter_stehen_in_jeder_sprache(hilfe, karten, sprache):
+    """Der Reiter „Hilfe“ schickt beide Felder durch das Wörterbuch; ein fehlender Eintrag bliebe deutsch."""
+    ordner = PANEL.parent
+    woerter = json.loads((ordner / "sprachen" / f"{sprache}.json").read_text(encoding="utf-8"))
+    texte = {e[1] for e in hilfe} | set(karten.values())
+    suchwoerter = {e[1] for e in _konstante("SUCHWOERTER")}
+    assert sorted(t for t in texte | suchwoerter if t not in woerter) == []
+
+
+def test_suchwoerter_nennen_nur_vorhandene_erklaerungen(hilfe, karten):
+    """Ein Muster ohne passende Erklärung wäre tot."""
+    muster = [e[0] for e in hilfe]
+    for ausdruck, _worte in _konstante("SUCHWOERTER"):
+        namen = [t for t in karten if re.search(ausdruck, t, re.IGNORECASE)]
+        stamm = re.sub(r"[\^$\\()|]", " ", ausdruck).split()
+        assert namen or any(s in m for s in stamm for m in muster), ausdruck

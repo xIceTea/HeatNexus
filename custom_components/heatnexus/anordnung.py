@@ -103,6 +103,8 @@ MENUESTILE = ("zeichen", "taste")
 # Ob „Alle“ jede Anlage für sich zeigt oder Karten gleicher Art zusammenstellt.
 # Muss zu `ALLESTILE` in `frontend/ordnung.js` passen.
 ALLESTILE = ("getrennt", "zusammen")
+# Muss zu `EINSTELLUNGSANSICHTEN` in `frontend/ordnung.js` passen.
+EINSTELLUNGSANSICHTEN = ("liste", "seite")
 # Strang im Schaubild und Größe je Anlagenteil. Muss zu `STRANGSTILE` und
 # `STRANGGROESSEN` in `frontend/ordnung.js` passen.
 STRANGSTILE = ("umbrechen", "verkleinern")
@@ -203,6 +205,7 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("kopf"): vol.In(KOPFSTILE),
         vol.Optional("menue"): vol.In(MENUESTILE),
         vol.Optional("alle"): vol.In(ALLESTILE),
+        vol.Optional("einstellungen_ansicht"): vol.In(EINSTELLUNGSANSICHTEN),
         vol.Optional("strang"): vol.In(STRANGSTILE),
         vol.Optional("strang_groesse"): vol.In(STRANGGROESSEN),
         vol.Optional("werte_groesse"): vol.In(WERTEGROESSEN),
@@ -236,6 +239,12 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("heizkreis_wahl"): HEIZKREISWAHL,
     }
 )
+
+# Kennungen der Einstellungen, die der Benutzer schon gesehen hat. Sie wachsen nur, deshalb steht
+# der Schlüssel nicht im Schema oben: Zwei Geräte überschrieben sich sonst die Liste.
+GESEHEN = "einstellungen_gesehen"
+GESEHEN_MAX = 512
+GESEHENLISTE = vol.All([_kennung], vol.Length(max=GESEHEN_MAX))
 
 
 class _AnordnungStore(Store):
@@ -273,8 +282,10 @@ async def _laden(hass: HomeAssistant) -> dict[str, Any]:
     zwischenspeicher = hass.data.get(f"{DOMAIN}_anordnung")
     if zwischenspeicher is None:
         gespeichert = await _store(hass).async_load() or {}
-        zwischenspeicher = gespeichert.get("benutzer") or {}
-        hass.data[f"{DOMAIN}_anordnung"] = zwischenspeicher
+        # Zwei erste Zugriffe warten auf dasselbe Laden; der spätere behält den Stand des früheren.
+        zwischenspeicher = hass.data.setdefault(
+            f"{DOMAIN}_anordnung", gespeichert.get("benutzer") or {}
+        )
     return zwischenspeicher
 
 
@@ -310,6 +321,23 @@ async def einstellungen_setzen(
     eigene[EINSTELLUNGEN] = {**(eigene.get(EINSTELLUNGEN) or {}), **neu}
     alle[benutzer_id] = eigene
     await _sichern(hass, alle)
+
+
+async def gesehene_einstellungen(hass: HomeAssistant, benutzer_id: str) -> frozenset[str] | None:
+    """Die gesehenen Einstellungen; `None`, solange der Benutzer die Seite nie geöffnet hat."""
+    eigene = (await _laden(hass)).get(benutzer_id) or {}
+    gesehen = (eigene.get(EINSTELLUNGEN) or {}).get(GESEHEN)
+    return None if gesehen is None else frozenset(gesehen)
+
+
+async def einstellungen_als_gesehen(
+    hass: HomeAssistant, benutzer_id: str, kennungen: list[str]
+) -> None:
+    """Kennungen zu den gesehenen legen; auch eine leere Liste hält fest, dass die Seite offen war."""
+    bisher = await gesehene_einstellungen(hass, benutzer_id)
+    neu = frozenset(kennungen) | (bisher or frozenset())
+    if neu != bisher and len(neu) <= GESEHEN_MAX:
+        await einstellungen_setzen(hass, benutzer_id, {GESEHEN: sorted(neu)})
 
 
 async def anordnung_zuruecksetzen(

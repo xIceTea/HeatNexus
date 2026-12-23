@@ -95,9 +95,10 @@ actions:
     data:
       preset_mode: "{{ modus_abwesend }}"
   # Eine Vorlage statt eines Auslösers: Ist schon jemand zurück, geht es
-  # sofort weiter.
+  # sofort weiter. Fehlt die Verbindung zur Anlage, wartet das Zurückstellen auf sie.
   - wait_template: >
-      {{ anwesende | select('is_state', 'home') | list | count > 0 }}
+      {{ anwesende | select('is_state', 'home') | list | count > 0
+         and states(heizkreis) not in ['unknown', 'unavailable'] }}
   - condition: template
     value_template: >
       {{ state_attr(heizkreis, 'preset_mode') | string == modus_abwesend | string }}

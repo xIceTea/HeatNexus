@@ -78,6 +78,21 @@ def test_der_puffer_zeigt_schaltwerte_als_wort_nicht_als_on(bilanz):
 
 def test_ein_klick_oeffnet_den_verlauf(bilanz):
     assert bilanz["klickOeffnet"] == "sensor.vorlauf"
+
+
+def test_die_werte_sind_mit_der_tastatur_erreichbar(bilanz):
+    assert bilanz["tastatur"] == {
+        "rolle": "button",
+        "tabindex": "0",
+        "Enter": "sensor.vorlauf",
+        " ": "sensor.vorlauf",
+        "a": None,
+    }
+    assert bilanz["saeuleName"] == "Oben"
+
+
+def test_ein_neuer_wert_nimmt_der_tastatur_nicht_das_feld(bilanz):
+    assert bilanz["fokusBleibt"] == 1
     assert bilanz["anzeige"] == "45,2\u202f°C"
     assert bilanz["anzeigeFehlt"] == "–"
 
@@ -126,3 +141,7 @@ def test_schaltworte_lauten_wie_in_home_assistant():
                 if klasse in ha and (komponente == "binary_sensor" or klasse == "_"):
                     erwartet = [ha[klasse]["state"]["on"], ha[klasse]["state"]["off"]]
                     assert paar == erwartet, (sprache, komponente, klasse)
+
+
+def test_das_formular_folgt_der_sprache_des_panels(bilanz):
+    assert bilanz["formularEnglisch"] == ["Top sensor", "Fühler unten"]

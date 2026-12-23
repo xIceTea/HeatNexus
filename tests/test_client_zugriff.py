@@ -10,6 +10,7 @@ Für jeden dieser Fälle gab es einmal einen Fehlerbericht.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 
@@ -951,3 +952,17 @@ async def test_die_vormerkung_verfaellt(client, monkeypatch):
     monkeypatch.setattr(time, "monotonic", lambda: gesetzt + VORMERK_MAX_ALTER_S + 1)
     assert c.ueberlagern({"/1/60/0/9/75/0": "1"}) == {"/1/60/0/9/75/0": "1"}
     assert c._vorgemerkt == {}
+
+
+async def test_eine_wiederholung_ueberschreibt_den_neueren_wert_nicht(client, monkeypatch):
+    """Das erste Schreiben scheitert am Gateway; während seiner Pause wählt der Nutzer neu."""
+    from custom_components.heatnexus.client import transport
+
+    monkeypatch.setattr(transport, "SCHREIB_WIEDERHOLPAUSE_S", 0.05)
+    c = client(_Antwort(503), _Antwort(200))
+    erstes = asyncio.create_task(c.update("/1/15/0/3/50/0", "0"))
+    await asyncio.sleep(0.005)
+    await c.update("/1/15/0/3/50/0", "2")
+    await erstes
+
+    assert [json.loads(rumpf)["value"] for *_, rumpf in c._session.anfragen] == ["0", "0", "2"]

@@ -115,6 +115,7 @@ async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(m
 
     async def stoerspeicher(_meldungen=None):
         client.stoerspeicher_vorhanden = True
+        client._stoerspeicher = eintraege
         return eintraege
 
     gelesen: list[str] = []
@@ -148,6 +149,7 @@ async def test_im_schongang_am_touch_kommt_der_alarmcode_aus_dem_stoerspeicher(m
 def _stoerspeicher_mit(monkeypatch, client, eintraege: list[dict]) -> None:
     async def stoerspeicher(_meldungen=None):
         client.stoerspeicher_vorhanden = True
+        client._stoerspeicher = eintraege
         return eintraege
 
     monkeypatch.setattr(client, "_fetch_stoerspeicher", stoerspeicher)
@@ -467,6 +469,13 @@ async def test_ein_belegter_folgewert_wird_mitgelesen(monkeypatch):
     # Die Herstellerliste führt beide in keiner gemeinsamen Gruppe; es verbindet sie nur die Tabelle.
     monkeypatch.setattr(abruf, "FOLGEWERTE", {})
     assert befuellgrad not in client.mitzulesen(warnlevel, "5.0")[1]
+
+
+@pytest.mark.parametrize("name", ["biowin-1403", "biowin-1415-puffer", "biowin-hybrid"])
+async def test_nach_der_betriebswahl_des_kessels_wird_die_betriebsart_mitgelesen(name):
+    """Die Auswahl zeigt `2/59` Betriebsart; ohne Nachlesen stünde dort nach dem Schreiben der alte Stand."""
+    client = await anlage(name)
+    assert "/1/60/0/2/59/0" in client.mitzulesen("/1/60/0/9/75/0", "0")[1]
 
 
 async def test_der_plan_folgt_jeder_an_und_abmeldung():

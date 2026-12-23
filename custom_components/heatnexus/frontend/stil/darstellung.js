@@ -7,21 +7,21 @@ export const DARSTELLUNG = `
     display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 16px;
     padding: 16px 0; border-top: 1px solid var(--hn-linie);
   }
-  .dialog-text + .darstellung-zeile { margin-top: 14px; }
+  .dialog-titel + .darstellung-zeile { margin-top: 14px; }
   /* Überschrift je Gruppe; die erste Zeile darunter braucht keine eigene Linie. */
   .darstellung-gruppe {
     margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-12); font-weight: 700;
     letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-marke);
     border-bottom: 3px double var(--hn-linie);
   }
-  .dialog-text + .darstellung-gruppe { margin-top: 16px; }
+  .dialog-titel + .darstellung-gruppe { margin-top: 16px; }
   .darstellung-gruppe + .darstellung-zeile { border-top: none; }
   .darstellung-name {
     margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; letter-spacing: 0;
     text-transform: none; opacity: 1; color: var(--hn-text);
   }
   .darstellung-erklaerung { margin: 4px 0 0; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
-  /* Schmal steht die Erklärung über der Wahl. */
+  /* Schmal steht der Name über der Wahl. */
   @media (max-width: 560px) {
     .darstellung-zeile { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   }

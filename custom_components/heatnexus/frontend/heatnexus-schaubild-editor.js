@@ -56,12 +56,16 @@ const TEILORTE = [
   { value: "aus", label: "nicht anzeigen" },
 ];
 
+// So lange wartet der Editor, bis er fehlende Anlagen noch einmal abfragt.
+const NEUVERSUCH_MS = 10000;
+
 class HeatNexusSchaubildEditor extends HTMLElement {
   constructor() {
     super();
     this._config = {};
     this._anlagen = [];
     this._offen = null;
+    this._abgefragt = 0;
   }
 
   setConfig(config) {
@@ -72,7 +76,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   set hass(hass) {
     const erster = !this._hass;
     this._hass = hass;
-    if (erster) this._laden = this._anlagenHolen();
+    const faellig = !this._anlagen.length && !this._laedt && Date.now() - this._abgefragt >= NEUVERSUCH_MS;
+    if (erster || faellig) this._laden = this._anlagenHolen();
     else this._zeichnen();
   }
 
@@ -104,13 +109,19 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   }
 
   async _anlagenHolen() {
+    this._laedt = true;
+    const texte = this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
     try {
       this._anlagen = await this._hass.callWS({ type: "heatnexus/schaubild" });
-      this._texte = await this._hass.callWS({ type: "heatnexus/texte" }).catch(() => ({}));
+      this._abrufFehler = false;
     } catch (err) {
       console.warn("HeatNexus: Anlagen konnten nicht geladen werden", err);
       this._anlagen = [];
+      this._abrufFehler = true;
     }
+    this._texte = await texte;
+    this._abgefragt = Date.now();
+    this._laedt = false;
     this._zeichnen();
   }
 
@@ -388,7 +399,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     });
     const zeilen = this._config.zeilen || {};
     return {
-      anlage: this._config.anlage || ALLE,
+      // Ohne Wahl zeigt die Karte die erste Anlage; das Formular nennt dieselbe.
+      anlage: this._config.anlage || (this._anlagen[0] || {}).id || ALLE,
       schrift: "normal",
       animation: true,
       pumpen: true,
@@ -422,12 +434,20 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     );
   }
 
+  /** Beide Auswahllisten in der bisherigen Mischung; innerhalb jeder Liste gilt ihre eigene Reihenfolge. */
+  _gemischt(bisher, werte, weitere) {
+    const listen = [[...werte], [...weitere]];
+    const plaetze = bisher.map((entity) => [werte, weitere].findIndex((liste) => liste.includes(entity)));
+    const gemischt = plaetze.filter((platz) => platz >= 0).map((platz) => listen[platz].shift());
+    return [...gemischt, ...listen.flat()];
+  }
+
   // Aufbau, Anlagenteil und Symbol gehören zusammen und stehen deshalb unter
   // `zeilen`, nicht einzeln in der Konfiguration.
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
-    const gewaehlt = [...(wert.zusatzwerte || []), ...(wert.weitere || [])];
+    const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
     delete config.weitere;
     config.zeilen = { aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
@@ -540,8 +560,9 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     return kasten;
   }
 
-  /** Was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
+  /** Ein misslungener Abruf; sonst was die Karte nicht hier, sondern aus der Darstellung des Benutzers in HeatNexus nimmt. */
   _hinweisText() {
+    if (this._abrufFehler) return this._t("Die Anlagen konnten nicht geladen werden.");
     return this._t(
       "Die Karte übernimmt „Bei wenig Platz“, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers."
     );
@@ -552,7 +573,7 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     const kopf = document.createElement("div");
     kopf.style.cssText = "display:flex;align-items:center;gap:12px;margin-bottom:12px";
     const zurueck = document.createElement("ha-icon-button");
-    zurueck.setAttribute("label", "Zurück");
+    zurueck.setAttribute("label", this._t("Zurück"));
     const pfeil = document.createElement("ha-icon");
     pfeil.icon = "mdi:arrow-left";
     zurueck.appendChild(pfeil);

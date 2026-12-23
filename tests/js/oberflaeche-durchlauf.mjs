@@ -221,8 +221,9 @@ REITER.forEach((reiter) => {
     oeffnenTasten: [...flaeche.shadowRoot.querySelectorAll(".zp-taste")].filter((taste) => text(taste) === "Öffnen").length,
     heuteKarten: flaeche.shadowRoot.querySelectorAll(".zp-heute").length,
     legenden: flaeche.shadowRoot.querySelectorAll(".zp-legende").length,
-    // Eigene Pfeile am Zahlenfeld – die des Browsers sind abgeschaltet.
-    zahlPfeile: flaeche.shadowRoot.querySelectorAll(".zahl-pfeil").length,
+    // Eigene Tasten am Zahlenfeld – die Pfeile des Browsers sind abgeschaltet.
+    zahlTasten: [...flaeche.shadowRoot.querySelectorAll(".zahl-feld")].map((feld) =>
+      [...feld.children].map((teil) => (teil.className === "zahl-taste" ? text(teil) : teil.className))),
     // Unter der aktiven Störung steht die Handlungsempfehlung.
     abhilfe: [...flaeche.shadowRoot.querySelectorAll(".abhilfe")]
       .filter((knoten) => knoten.style.display !== "none")
@@ -236,8 +237,8 @@ REITER.forEach((reiter) => {
 // ---------------------------------------------------------------------------
 // Werkzeugmenü der Kopfzeile
 //
-// Anordnen und Dashboard-Vorlage stehen dort gemeinsam. Die Vorlage nur für
-// Verwalter: Wer keine Dashboards anlegen darf, kann damit nichts anfangen.
+// „Einstellungen“ steht dort nur für Administratoren. Die Dashboard-Vorlage liegt
+// auf jener Seite; hier zählt, dass ihr Fenster den Text zum Kopieren zeigt.
 // ---------------------------------------------------------------------------
 hass.user = { is_admin: true };
 hass.callWS = async (anfrage) =>
@@ -260,15 +261,9 @@ const werkzeugTaste = flaeche.shadowRoot
 werkzeugTaste.ausloesen("click");
 bilanz.werkzeugeOffen = werkzeugliste.hidden === false;
 
-const vorlagePunkt = werkzeugliste.children.find(
-  (punkt) => String(punkt.textContent || "").trim() === "Dashboard-Vorlage"
-);
-bilanz.vorlageFuerVerwalter = !!vorlagePunkt;
-if (vorlagePunkt) {
-  vorlagePunkt.ausloesen("click");
-  for (let runde = 0; runde < 5; runde++) await Promise.resolve();
-}
+werkzeugTaste.ausloesen("click");
 bilanz.werkzeugeNachKlickZu = werkzeugliste.hidden === true;
+await flaeche._dashboardVorlageOeffnen();
 const yamlFeld = flaeche.shadowRoot.querySelector(".yaml-feld");
 bilanz.yamlImFenster = !!yamlFeld && String(yamlFeld.value || "").includes("views");
 const yamlHinweis = yamlFeld && yamlFeld.parentElement.querySelector(".dialog-text");
@@ -944,6 +939,7 @@ bilanz.bezeichnung = bezeichnung;
 states["select.betriebswahl"].state = "Programm 1";
 const beschriftetesFeld = flaeche._auswahlFeld("Betriebswahl", "select.betriebswahl", null, null);
 flaeche._aktualisieren();
+bilanz.auswahlName = beschriftetesFeld.querySelector("select").getAttribute("aria-label");
 bilanz.optionen = beschriftetesFeld
   .querySelector("select")
   .children.map((knoten) => ({ wert: knoten.value, text: String(knoten.textContent) }));
@@ -1978,16 +1974,16 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorherIndex = flaeche._anlageIndex;
   const vorherAnordnung = flaeche._anordnung;
   const erste = vorherDaten.anlagen[0];
-  const gleich = { titel: "Heizgrenze", text: "Ab dieser Außentemperatur heizt der Kreis." };
+  const gleich = { titel: "Heizgrenze", hilfe: "Ab dieser Außentemperatur heizt der Kreis." };
   flaeche._daten = {
     ...vorherDaten,
     anlagen: [
-      { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", text: "Speicher." }] },
+      { ...erste, id: "anlage-a", name: "Anlage A", hilfe_liste: [gleich, { titel: "Puffer", hilfe: "Speicher." }] },
       {
         ...erste,
         id: "anlage-b",
         name: "Anlage B",
-        hilfe_liste: [gleich, { titel: "Kessel", text: "Erzeuger." }, { titel: "Pufferspeicher", text: "Speicher." }],
+        hilfe_liste: [gleich, { titel: "Kessel", hilfe: "Erzeuger." }, { titel: "Pufferspeicher", hilfe: "Speicher." }],
       },
     ],
   };
@@ -2372,6 +2368,15 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${anlage.id}|zaehler`] } };
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
   bilanz.wartungKacheln.zaehlerVersteckt = kachelnamen(karte("Brennstoff"));
+  // Unter „Alle“ zusammen ist die gemeinsame Karte ausgeblendet, nicht die der Anlage.
+  const wieBisher = [flaeche._alleAnlagen, flaeche._alleStil];
+  flaeche._alleAnlagen = () => true;
+  flaeche._alleStil = () => "zusammen";
+  flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: ["alle|zaehler"] } };
+  bilanz.wartungKacheln.gemeinsamVersteckt = flaeche
+    ._wartungZaehlerTrennen(anlage, flaeche._befundGruppenVon(anlage, ["brennstoff"]), mitZaehler)
+    .brennstoff.map((zeile) => zeile.titel);
+  [flaeche._alleAnlagen, flaeche._alleStil] = wieBisher;
   flaeche._anordnung = anordnungVorher;
 
   // Eine Wärmequelle mit Säcken: je Größe eine Taste, die größte zuerst, rechts daran die Rücknahme.
@@ -2602,19 +2607,22 @@ flaeche._reiter = "uebersicht";
 flaeche._gebaut = false;
 flaeche._zeichnen();
 flaeche._aktualisieren();
-// Die Übersicht zeigt nur Anliegendes; der Verlauf steht im Fenster der Wartung.
+// Die Übersicht zeigt die ganze Liste, die Wartung dieselbe im Fenster.
 const speicherUebersicht = {
   zeilen: flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile").length,
   kacheln: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-kachel")].map((k) => String(k.className)),
   kachelTasten: [...flaeche.shadowRoot.querySelectorAll(".stoerspeicher-taste")].map((t) => t.getAttribute("aria-label")),
 };
 const speicherSprung = () => [...flaeche.shadowRoot.querySelectorAll(".befund-sprung")].find((t) => /Meldung/.test(String(t.textContent || "")));
-const sprungTexte = [String(speicherSprung().textContent)];
+speicherZustand.attributes.eintraege = [ANLIEGEND];
+flaeche._aktualisieren();
+speicherUebersicht.zeilenNachher = flaeche.shadowRoot.querySelectorAll(".stoerspeicher-zeile").length;
+speicherZustand.attributes.eintraege = STOERSPEICHER;
+flaeche._reiter = "wartung";
+flaeche._gebaut = false;
+flaeche._zeichnen();
+flaeche._aktualisieren();
 speicherSprung().ausloesen("click");
-speicherUebersicht.reiter = flaeche._reiter;
-sprungTexte.push(String(speicherSprung().textContent));
-speicherSprung().ausloesen("click");
-speicherUebersicht.sprungTexte = sprungTexte;
 const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
 const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
 const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
@@ -2627,17 +2635,10 @@ const zeilenNachher = speicherFenster.querySelectorAll(".stoerspeicher-zeile").l
 speicherZustand.attributes.eintraege = STOERSPEICHER;
 flaeche._aktualisieren();
 speicherFenster.querySelector(".dialog-taste").ausloesen("click");
-// Ist die Karte in der Wartung ausgeblendet, öffnet die Übersicht die Liste selbst.
-const anordnungVorher = flaeche._anordnung;
-flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${flaeche._kartenVorwahl(flaeche._aktuelleAnlage())}meldungsliste`] } };
 flaeche._reiter = "uebersicht";
 flaeche._gebaut = false;
 flaeche._zeichnen();
-sprungTexte.push(String(speicherSprung().textContent));
-speicherSprung().ausloesen("click");
-speicherUebersicht.ohneKarte = [flaeche._reiter, flaeche.shadowRoot.querySelectorAll(".schleier").length];
-flaeche.shadowRoot.querySelector(".schleier").querySelector(".dialog-taste").ausloesen("click");
-flaeche._anordnung = anordnungVorher;
+flaeche._aktualisieren();
 flaeche._stoerspeicherDetail(ANLIEGEND, "sensor.stoerspeicher");
 const tasten = [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
 const dialogTasten = () => [...flaeche.shadowRoot.querySelectorAll(".dialog-taste")].map((t) => String(t.textContent || "").trim());
@@ -2668,6 +2669,17 @@ bilanz.stoerspeicher = {
   zeilenNachher,
   uebersicht: speicherUebersicht,
   tastenVarianten,
+  meldungsstand: (() => {
+    const stufe = (...staende) => {
+      const stoerungen = staende.map((state, i) => {
+        flaeche._hass.states[`sensor.text${i}`] = { entity_id: `sensor.text${i}`, state, attributes: {} };
+        flaeche._hass.states[`binary_sensor.m${i}`] = { entity_id: `binary_sensor.m${i}`, state, attributes: {} };
+        return { entity: `sensor.text${i}`, melder: `binary_sensor.m${i}` };
+      });
+      return flaeche._stoerungsstufe({ stoerungen });
+    };
+    return { getrennt: stufe("unavailable", "unavailable"), teils: stufe("unavailable", "off"), ohneZeilen: stufe() };
+  })(),
   stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
     const stufe = (eintraege) => {

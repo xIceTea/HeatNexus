@@ -13,11 +13,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 
 from . import geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
-from .const import ADVANCED_LEVELS, DOMAIN, SIGNAL_NEUE_ENTITAETEN
+from .const import ADVANCED_LEVELS, DOMAIN, FCT_ENTITY_MAP, SIGNAL_NEUE_ENTITAETEN
 from .erkennungsstand import laufzeitdaten
+from .lon import im_grundumfang
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,6 +93,76 @@ def abgewaehlte_kennungen(
         return {d["id"]: None for d in beschreibungen if d.get("id")}
     passt = _teil_der_abwahl(alt, neu)
     return {d["id"]: d.get("device_id") or "" for d in beschreibungen if d.get("id") and passt(d)}
+
+
+def ruhende_kennungen(alt: dict, neu: dict | None, beschreibungen: list[dict]) -> set[str]:
+    """Die Fachparameter, die mit „sofort aktivieren“ an waren und nach der Abwahl ruhen.
+
+    Was die Erkennung schon vorher abgeschaltet anlegte, hat der Nutzer selbst eingeschaltet; es bleibt.
+    """
+    if neu is None or not alt.get("enable_advanced") or neu.get("enable_advanced"):
+        return set()
+    return {
+        d["id"]
+        for d in beschreibungen
+        if d.get("id") and d.get("level") in ADVANCED_LEVELS and d.get("enabled_default", True)
+    }
+
+
+def ruhende_aus_stand(stored, scope: dict, version: str) -> set[str]:
+    """Dieselben Fachparameter, abgelesen am gespeicherten Stand; eine Aktualisierung schaltet nichts ab."""
+    if not abwahl_im_stand(stored, scope) or stored.get("version") != version:
+        return set()
+    beschreibungen = (stored.get("data") or {}).get("devices") or []
+    return ruhende_kennungen(stored["umfang"], scope, beschreibungen)
+
+
+async def ruhe_festhalten(store: Store, stored, scope: dict) -> None:
+    """Den Stand nachziehen, damit dieselbe Abwahl nach einem Neustart nicht noch einmal gilt."""
+    umfang = stored.get("umfang") if isinstance(stored, dict) else None
+    aktiv = bool(scope.get("enable_advanced"))
+    if isinstance(umfang, dict) and bool(umfang.get("enable_advanced")) != aktiv:
+        await store.async_save({**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
+
+
+def im_grundbestand(beschreibung: dict) -> bool:
+    """Ob die Adresse in der kuratierten Tabelle steht und ohne ihre Fachebene angelegt bleibt."""
+    oid = beschreibung.get("oid") or ""
+    return any(
+        oid.endswith(definition["oid"]) and definition.get("ebene") not in ADVANCED_LEVELS
+        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), [])
+    )
+
+
+def entfallende_entitaeten(
+    hass: HomeAssistant, entry: ConfigEntry, alt: dict, neu: dict, client: WindhagerHttpClient
+) -> set[str]:
+    """Die Entitäten, die das Speichern dieses Umfangs samt Namen und Bezügen löscht."""
+    ebenen = set(alt.get("levels") or ()) - set(neu.get("levels") or ())
+    gesperrt = bool(alt.get("writable_advanced")) and not neu.get("writable_advanced")
+    aufgenommen = set(neu.get("aufgenommen") or ())
+    # „Automatisch“ löst erst die Erkennung auf; bis dahin gilt, was der Client gerade liest.
+    bus = neu.get("lon") if neu.get("lon") is not None else client.lon
+    bus_kleiner = _bus_abgewaehlt(alt, neu) or (
+        bool(alt.get("lon_grundumfang")) and not neu.get("lon_grundumfang")
+    )
+    weg: set[str] = set()
+    nur_eingabe: set[str] = set()
+    for d in client.devices:
+        kennung = d.get("id")
+        if d.get("nv_name"):
+            bleibt = bus or (neu.get("lon_grundumfang") and im_grundumfang(d.get("kanonisch")))
+            if bus_kleiner and not bleibt:
+                weg.add(kennung)
+        elif d.get("level") in ebenen and kennung not in aufgenommen and not im_grundbestand(d):
+            weg.add(kennung)
+        elif gesperrt and d.get("level") in ADVANCED_LEVELS:
+            nur_eingabe.add(kennung)
+    return {
+        e.entity_id
+        for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+        if e.unique_id in weg or (e.unique_id in nur_eingabe and e.domain in SCHREIBDOMAENEN)
+    }
 
 
 def abwahl_aus_stand(stored, scope: dict) -> dict[str, str | None]:
@@ -208,6 +280,17 @@ def abwahl_abholen(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str | N
     return offen.pop(entry.entry_id, {})
 
 
+def ruhe_vormerken(hass: HomeAssistant, entry: ConfigEntry, kennungen: set[str]) -> None:
+    """Merken, welche Fachparameter der nächste Ladevorgang abschaltet; gelöscht wird keiner."""
+    offen = hass.data.setdefault(DOMAIN, {}).setdefault("_ruhe", {})
+    offen[entry.entry_id] = offen.get(entry.entry_id, set()) | kennungen
+
+
+def ruhe_abholen(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    """Die Vormerkung einlösen – sie gilt genau einmal."""
+    return hass.data.get(DOMAIN, {}).get("_ruhe", {}).pop(entry.entry_id, set())
+
+
 def _abgewaehlt(unique_id: str | None, abgewaehlt: dict[str, str | None], geantwortet: set) -> bool:
     """Ob eine Waise zum abgewählten Teil gehört und ihr Gerät beim Einlesen antwortete."""
     if unique_id not in abgewaehlt:
@@ -246,6 +329,12 @@ def _zusatzwert_nachziehen(
         return 0
     registry.async_update_entity(eintrag.entity_id, disabled_by=gewuenscht)
     return int(gewuenscht is None)
+
+
+def _soll_ruhen(eintrag: er.RegistryEntry, ruhende: set[str], ab_werk: dict[str, bool]) -> bool:
+    """Ob ein aktiver Fachparameter nach der Abwahl ruht; was auch im Alltag an wäre, bleibt."""
+    kennung = eintrag.unique_id
+    return kennung in ruhende and eintrag.disabled_by is None and not ab_werk.get(kennung, True)
 
 
 def _verwaiste_behandeln(
@@ -291,6 +380,7 @@ def abgewaehlte_entitaeten_stilllegen(
         return
 
     abgewaehlt = abwahl_abholen(hass, entry)
+    ruhende = ruhe_abholen(hass, entry)
     geantwortet = {
         beschreibung.get("device_id")
         for coordinator in coordinators.values()
@@ -329,6 +419,8 @@ def abgewaehlte_entitaeten_stilllegen(
             wieder_an += _zusatzwert_nachziehen(
                 registry, eintrag, standardmaessig_an[eintrag.unique_id]
             )
+        elif _soll_ruhen(eintrag, ruhende, standardmaessig_an):
+            registry.async_update_entity(eintrag.entity_id, disabled_by=von_integration)
         # Was an keinem Datenpunkt hängt (Anlagenzustand), bleibt, wie es ist.
         elif standardmaessig_an.get(eintrag.unique_id) and eintrag.disabled_by is von_integration:
             # Wieder dazugewählt – die eigene Stilllegung wird aufgehoben.

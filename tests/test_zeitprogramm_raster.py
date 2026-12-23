@@ -25,6 +25,9 @@ class _Client:
     async def refresh_object(self, oid: str):
         return None
 
+    def programm_nachholen(self, oid: str) -> None:
+        """Kein Abruf in dieser Attrappe."""
+
 
 def _programm(adresse: str):
     from custom_components.heatnexus import sensor
@@ -51,6 +54,47 @@ async def _abgelehnt(adresse: str, punkte: list[dict]) -> str:
         await entity.async_set_time_program(switch_points=punkte)
     assert client.objekte == []
     return fehler.value.translation_key
+
+
+async def _bloecke(vorhanden: list[dict], **angaben) -> list[dict]:
+    entity, client = _programm("3/61")
+    client.objekt["value"] = vorhanden
+    await entity.async_set_time_program(**angaben)
+    return client.objekte[0]["value"]
+
+
+WOCHENTAGE = ["Mo", "Tu", "We", "Th", "Fr"]
+PUNKTE = [{"time": "06:00", "value": 21}]
+ALTE_PUNKTE = [{"time": "07:00", "value": 20}]
+
+
+async def test_nicht_genannte_tage_bleiben_im_programm():
+    vorhanden = [
+        {"weekdays": WOCHENTAGE, "switchPoints": ALTE_PUNKTE},
+        {"weekdays": ["Sa", "Su"], "switchPoints": ALTE_PUNKTE},
+    ]
+    assert await _bloecke(vorhanden, weekdays=WOCHENTAGE, switch_points=PUNKTE) == [
+        {"weekdays": WOCHENTAGE, "switchPoints": PUNKTE},
+        {"weekdays": ["Sa", "Su"], "switchPoints": ALTE_PUNKTE},
+    ]
+
+
+async def test_ein_block_verliert_nur_den_genannten_tag():
+    """Auch deutsche Tageskürzel aus der Steuerung zählen als derselbe Tag."""
+    vorhanden = [{"weekdays": ["Mo", "Di", "Mi"], "switchPoints": ALTE_PUNKTE}]
+    assert await _bloecke(vorhanden, weekdays=["Di"], switch_points=PUNKTE) == [
+        {"weekdays": ["Tu"], "switchPoints": PUNKTE},
+        {"weekdays": ["Mo", "We"], "switchPoints": ALTE_PUNKTE},
+    ]
+
+
+async def test_ohne_wochentage_und_mit_bloecken_ersetzt_der_dienst_das_ganze_programm():
+    vorhanden = [{"weekdays": ["Sa", "Su"], "switchPoints": ALTE_PUNKTE}]
+    assert len(await _bloecke(vorhanden, switch_points=PUNKTE)) == 1
+    bloecke = [{"weekdays": ["Mo"], "switch_points": PUNKTE}]
+    assert await _bloecke(vorhanden, blocks=bloecke) == [
+        {"weekdays": ["Mo"], "switchPoints": PUNKTE}
+    ]
 
 
 async def test_zeiten_runden_auf_viertelstunden():

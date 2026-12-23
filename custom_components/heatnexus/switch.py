@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import VORMERK_MAX_ALTER_S
 from .entity import WindhagerEntity, async_setup_entities
+from .exceptions import WindhagerWriteError
 from .helpers import get_oid_raw, parse_value
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
@@ -85,5 +86,10 @@ class WindhagerSwitch(WindhagerEntity, SwitchEntity):
         await self._async_write(self._aus)
 
     async def _async_write(self, value: str) -> None:
-        self._geschrieben_um = time.monotonic()
-        await super()._async_write(value)
+        # Eine Ablehnung ändert an der Anlage nichts; die Anzeige folgt dann weiter der Betriebsart.
+        vorher, self._geschrieben_um = self._geschrieben_um, time.monotonic()
+        try:
+            await super()._async_write(value)
+        except WindhagerWriteError:
+            self._geschrieben_um = vorher
+            raise

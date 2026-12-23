@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 import sys
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 
@@ -294,6 +295,24 @@ def keine_abkuendigung_von_home_assistant():
     _ABKUENDIGUNGEN.meldungen.clear()
     if meldungen:
         pytest.fail("Home Assistant meldet eine Abkündigung:\n" + "\n".join(meldungen))
+
+
+@pytest.fixture(autouse=True)
+def kein_webserver():
+    """Kein echter Webserver im Test; die Testbibliothek der ältesten HA bringt das nicht mit.
+
+    Der Start liefe nebenher weiter und ließe nach dem Test einen Zeitgeber zurück.
+    """
+    if ha_fehlt():
+        yield
+        return
+    http = importlib.import_module("homeassistant.components.http")
+    # Neuere HA-Fassungen führen die Funktion nicht mehr; dort ersetzt die Testbibliothek den Start.
+    if not hasattr(http, "start_http_server_and_save_config"):
+        yield
+        return
+    with patch.object(http, "start_http_server_and_save_config"):
+        yield
 
 
 @pytest.fixture

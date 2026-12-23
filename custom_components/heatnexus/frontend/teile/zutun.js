@@ -67,8 +67,16 @@ export const ZuTunMixin = (Basis) =>
       const geraete = (anlage.stoerungen || []).filter((s) => this._stoerungAktiv(s)).map((s) => this._text(s.entity));
       const speicher = this._stoerspeicherEintraege(anlage.stoerspeicher).filter((e) => e.aktiv).map((e) => e.text);
       const texte = [...new Set((geraete.length ? geraete : speicher).filter(Boolean))];
-      const taste = { text: this._t("Zur Übersicht"), art: "uebersicht" };
+      const taste = this._zuTunMeldungstaste(anlage);
       return [{ titel: this._t(STUFEN[stufe].haupt), angabe: texte.join(" · "), dringend: stufe === "alarm", taste }];
+    }
+
+    /** Der Weg zur Meldung: die Übersicht, wenn sie die Karte zeigt, sonst das Fenster der Meldungsliste. */
+    _zuTunMeldungstaste(anlage) {
+      const gezeigt = !this._reiterVersteckt().has("uebersicht") && !this._karteAusgeblendet("uebersicht", anlage, "stoerungen");
+      if (gezeigt) return { text: this._t("Zur Übersicht"), art: "uebersicht" };
+      if (!anlage.stoerspeicher) return null;
+      return { text: this._t("Meldungsliste öffnen"), oeffnen: () => this._stoerspeicherFenster(anlage) };
     }
 
     /** Ein fälliger Neustart des InfoWIN Touch und ein Ausfall von Modbus TCP. */
@@ -147,6 +155,7 @@ export const ZuTunMixin = (Basis) =>
     }
 
     _zuTunAusfuehren({ taste, stelle }) {
+      if (taste.oeffnen) return taste.oeffnen();
       const b = stelle && stelle.b;
       if (taste.art === "lieferung") return this._befundBefuellung(b.eingabe.entity, b);
       if (taste.art === "erledigt") return this._befundErledigtDruecken(b.eingabe.erledigt, b);
@@ -173,22 +182,24 @@ export const ZuTunMixin = (Basis) =>
       return zeile;
     }
 
-    /** „Nichts zu tun“ mit der nächsten Pflege, soweit ein Termin oder Rest bekannt ist. */
+    /** „Nichts zu tun“ mit der nächsten Pflege, soweit ein Termin oder Rest bekannt ist; ohne jedes Datum fehlt die Grundlage. */
     _zuTunLeer(pflege) {
       const nach = (feld) => pflege.filter((stelle) => hatZahl(feld(stelle.b))).sort((x, y) => feld(x.b) - feld(y.b))[0];
       const mitTermin = nach((b) => b.wert);
       const naechste = mitTermin || nach((b) => (b.angaben || {}).rest_h);
       const zeile = knoten("div", "zutun-leer");
       const text = knoten("div", "befund-band-text");
-      text.appendChild(knoten("span", "befund-band-titel", this._t("Nichts zu tun")));
+      const unbekannt = !naechste && pflege.length > 0 && pflege.every((stelle) => stelle.b.grund === "zuletzt");
+      text.appendChild(knoten("span", "befund-band-titel", this._t(unbekannt ? "Datum der letzten Pflege fehlt" : "Nichts zu tun")));
       if (naechste) {
         const name = this._befundTitel(naechste.b);
+        const n = Math.round(naechste.b.wert);
         const angabe = mitTermin
-          ? this._tMit("Nächste Pflege: {name} in {n} Tagen", { name, n: Math.round(naechste.b.wert) })
+          ? this._tMit(n === 1 ? "Nächste Pflege: {name} morgen" : "Nächste Pflege: {name} in {n} Tagen", { name, n })
           : this._tMit("Nächste Pflege: {name}, {rest}", { name, rest: this._befundFrist(naechste.b) });
         text.appendChild(knoten("span", "befund-band-angabe", angabe));
       }
-      zeile.append(knoten("i", "befund-punkt st-unauffaellig"), text);
+      zeile.append(knoten("i", `befund-punkt st-${unbekannt ? "braucht_daten" : "unauffaellig"}`), text);
       return zeile;
     }
   };

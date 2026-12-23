@@ -16,19 +16,18 @@ export const ZEITPROGRAMME = `
      nicht wie ein Formularfeld. Die Pfeilchen des Browsers sind abgeschaltet:
      Sie sassen ueber der Einheit und trafen die Schrittweite der Anlage
      ohnehin nicht. */
-  .zahl-feld { display: flex; align-items: baseline; gap: 5px; }
-  .zahl-feld input {
-    width: 74px; text-align: right;
-    background: var(--hn-flaeche);
-    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld);
-    padding: 4px 8px;
-    font: inherit; font-size: var(--hn-schrift-14); font-weight: 600;
-    color: var(--hn-text);
+  .zahl-feld {
+    display: flex; align-items: center; flex: none;
+    background: var(--hn-flaeche); border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-pille);
   }
-  .zahl-feld input:focus-visible {
-    outline: 2px solid var(--hn-akzent); outline-offset: 1px;
-    border-color: var(--hn-akzent);
-    background: color-mix(in srgb, var(--hn-akzent) 12%, transparent);
+  .zahl-feld:has(input:focus-visible) { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  /* Neben den Tasten bricht ein langer Name um, statt gekürzt zu werden. */
+  .status-zeile:has(> .zahl-feld) .titel { white-space: normal; hyphens: auto; overflow-wrap: anywhere; }
+  .zahl-wert { display: flex; align-items: baseline; justify-content: center; gap: 3px; min-width: 76px; cursor: text; }
+  .zahl-feld input {
+    width: 5ch; padding: 4px 0; text-align: right; background: transparent; border: 0; outline: none;
+    font: inherit; font-size: var(--hn-schrift-14); font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--hn-text);
   }
   /* Zahlfelder mit eigenen Tasten blenden die Pfeile des Browsers aus, auch das der Service- und Werksebene. */
   .zahl-feld input::-webkit-outer-spin-button,
@@ -36,25 +35,21 @@ export const ZEITPROGRAMME = `
   .eb-zahlfeld input::-webkit-outer-spin-button,
   .eb-zahlfeld input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .zahl-feld input[type="number"], .eb-zahlfeld input { -moz-appearance: textfield; appearance: textfield; }
+  /* So breit wie die Zahl, damit Zahl und Einheit zusammen in der Mitte stehen. */
+  @supports (field-sizing: content) { .zahl-feld input { width: auto; min-width: 1ch; field-sizing: content; } }
   .zahl-einheit { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
-  /* Eigene Pfeile links vom Feld. Am Telefon sind die des Browsers kaum zu
-     treffen; diese sind so hoch wie das Feld und je 20 px breit. */
-  .zahl-stufen { display: flex; flex-direction: column; gap: 2px; align-self: center; }
-  .zahl-pfeil {
-    width: 22px; height: 15px; padding: 0; line-height: 1;
-    display: flex; align-items: center; justify-content: center;
-    background: var(--hn-flaeche);
-    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-klein);
-    color: var(--hn-text);
-    font-size: var(--hn-schrift-11); cursor: pointer;
+  /* Die Rückmeldung steht darunter: Daneben schöbe sie die Tasten unter dem Finger weg. */
+  .status-zeile:has(> .zahl-feld) { flex-wrap: wrap; row-gap: 2px; }
+  .zahl-feld + .rueckmeldung { flex-basis: 100%; text-align: right; }
+  .zahl-feld + .rueckmeldung:empty { display: none; }
+  .zahl-taste {
+    width: 40px; height: 38px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;
+    color: var(--hn-text); font: inherit; font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
   }
-  .zahl-pfeil:hover { background: color-mix(in srgb, var(--hn-akzent) 18%, transparent); border-color: var(--hn-akzent); }
-  .zahl-pfeil:active { background: color-mix(in srgb, var(--hn-akzent) 30%, transparent); }
-  .zahl-pfeil:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .zahl-taste:hover { background: var(--hn-linie); }
+  .zahl-taste:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: -2px; }
   /* Am Telefon braucht ein Finger mehr Fläche als ein Mauszeiger. */
-  @media (max-width: 700px) {
-    .zahl-pfeil { width: 40px; height: 24px; font-size: var(--hn-schrift-13); }
-  }
+  @media (max-width: 700px) { .zahl-taste { width: 44px; height: 44px; } }
 
   /* Karte je Anlagenteil: ein Reiter je Programm, je Block eine Spur im Rahmen und darunter die Tabelle.
      Die Farbstufen stehen als Rollen in grund.js; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
@@ -114,9 +109,10 @@ export const ZEITPROGRAMME = `
     .zp-reiter button { flex: 1 1 auto; padding: 7px 5px; gap: 5px; }
   }
   .zp-zeilen { display: flex; flex-direction: column; }
-  .zp-zeile { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-radius: var(--hn-radius-taste); cursor: pointer; }
+  .zp-zeile { display: flex; flex-direction: column; gap: 6px; padding: 10px 6px; border-radius: var(--hn-radius-taste); }
+  .zp-zeile[role="button"] { cursor: pointer; }
   .zp-zeile + .zp-zeile { border-top: 1px solid var(--hn-linie); }
-  .zp-zeile:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
+  .zp-zeile[role="button"]:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
   .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-tagname { font-size: var(--hn-schrift-13); font-weight: 600; white-space: nowrap; }
   /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */

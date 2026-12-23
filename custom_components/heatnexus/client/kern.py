@@ -183,13 +183,14 @@ class WindhagerHttpClient(
         self.host = host
         self.port = wirksamer_port(host, port)
         self.password = password
-        # Die Anlage kennt zwei Zugänge mit unterschiedlichem Umfang: „USER"
-        # sieht Info- und Betreiberebene, „Service" zusätzlich die
-        # Fachparameter. Welcher gilt, entscheidet der Nutzer bei der Einrichtung.
+        # „USER" und „Service" liefern dieselben Datenpunkte; die Einrichtung probiert beide.
         self.username = username or DEFAULT_USERNAME
 
     def _abrufplan_anlegen(self) -> None:
         """Welche Adressen der zyklische Abruf liest und warum."""
+        # Folgenummer je Adresse, ab der eine Lesung gilt; eine früher begonnene ist überholt.
+        self._folge = 0
+        self._gilt_ab: dict[str, int] = {}
         # Statisch immer gepollte OIDs (aktive Entities + Climate).
         self.poll_oids: set = set()
         # Kennungen der in HA abgeschalteten Entitäten; ihre Adressen ruhen, wenn kein interner Leser sie braucht.
@@ -304,6 +305,8 @@ class WindhagerHttpClient(
         self._sekunden_je_wert: float | None = None
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
+        # Je Adresse geht ein Schreiben nach dem anderen hinaus, samt Wiederholungen.
+        self._schreibfolgen: dict[str, asyncio.Lock] = {}
         self._nachtraege: dict[str, tuple[float, float, float]] = {}
         self._session = None
         # Nach `close()` gesetzt: Der Client öffnet dann keine Sitzung mehr.

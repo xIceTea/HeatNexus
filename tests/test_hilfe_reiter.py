@@ -34,11 +34,11 @@ def rechnung(tmp_path_factory) -> dict:
     adresse = MODUL.resolve().as_uri()
     skript.write_text(
         f"""
-import {{ filtern }} from "{adresse}";
+import {{ filtern, zusammenfassen }} from "{adresse}";
 
 const eintraege = [
-  {{ titel: "Serviceausbrand", text: "Brennt den Kessel gezielt aus." }},
-  {{ titel: "Warmwasser", text: "Der eingestellte Wert ist der Ausschaltpunkt." }},
+  {{ titel: "Serviceausbrand", hilfe: "Brennt den Kessel gezielt aus." }},
+  {{ titel: "Warmwasser", hilfe: "Der eingestellte Wert ist der Ausschaltpunkt.", suchwoerter: "duschen, Boiler, as" }},
 ];
 
 console.log(
@@ -49,7 +49,19 @@ console.log(
     im_text: filtern(eintraege, "ausschaltpunkt").map((e) => e.titel),
     gross_klein: filtern(eintraege, "SERVICE").map((e) => e.titel),
     ohne_treffer: filtern(eintraege, "Dampfmaschine").length,
+    geordnet: zusammenfassen(
+      ["Mode", "Underfloor", "Boiler", "Überhitzung", "Vorlauf"].map((titel) => ({{ titel, hilfe: titel }})), "de"
+    ).map((e) => e.titel),
     leere_liste: filtern([], "service").length,
+    suchwort: filtern(eintraege, "Dusche").map((e) => e.titel),
+    gebeugt: filtern(eintraege, "boilers").map((e) => e.titel),
+    kurz_kein_stamm: filtern(eintraege, "asche").length,
+    mehrere: filtern(eintraege, "boiler eingestellte").map((e) => e.titel),
+    eines_fehlt: filtern(eintraege, "boiler service").length,
+    kopf_zuerst: filtern(
+      [{{ titel: "A", hilfe: "Urlaub im Text" }}, {{ titel: "B", hilfe: "x", suchwoerter: "Urlaub" }}],
+      "urlaub"
+    ).map((e) => e.titel),
   }})
 );
 """,
@@ -59,6 +71,21 @@ console.log(
         ["node", str(skript)], capture_output=True, text=True, encoding="utf-8", check=True
     )
     return json.loads(ausgabe.stdout)
+
+
+def test_die_liste_folgt_dem_angezeigten_titel(rechnung):
+    """Der Server ordnet nach dem deutschen Titel; auf Englisch stünde „Mode“ sonst vor „Boiler“."""
+    assert rechnung["geordnet"] == ["Boiler", "Mode", "Überhitzung", "Underfloor", "Vorlauf"]
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_waermer_fuehrt_nicht_zum_warmwasser(sprache):
+    """Ein Suchwort ab vier Zeichen gilt als Wortstamm; „warm“ träfe auch „warmer“."""
+    texte = json.loads(
+        (MODUL.parents[2] / "sprachen" / f"{sprache}.json").read_text(encoding="utf-8")
+    )
+    worte = texte["duschen, Dusche, baden, Boiler, Speicher, heißes Wasser"]
+    assert "warm" not in worte.replace(",", " ").split()
 
 
 def test_ohne_suche_bleibt_alles_stehen(rechnung):
@@ -82,3 +109,16 @@ def test_gross_und_kleinschreibung_spielt_keine_rolle(rechnung):
 def test_ohne_treffer_bleibt_die_liste_leer(rechnung):
     assert rechnung["ohne_treffer"] == 0
     assert rechnung["leere_liste"] == 0
+
+
+def test_alltagswoerter_finden_die_erklaerung(rechnung):
+    """Auch gebeugt und zu mehreren; jedes Wort muss vorkommen."""
+    assert rechnung["suchwort"] == ["Warmwasser"]
+    assert rechnung["gebeugt"] == ["Warmwasser"]
+    assert rechnung["kurz_kein_stamm"] == 0
+    assert rechnung["mehrere"] == ["Warmwasser"]
+    assert rechnung["eines_fehlt"] == 0
+
+
+def test_treffer_im_titel_und_suchwort_stehen_vorn(rechnung):
+    assert rechnung["kopf_zuerst"] == ["B", "A"]

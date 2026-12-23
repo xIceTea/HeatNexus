@@ -104,6 +104,9 @@ export function tagesleisteBereich(tag, heizgrenze = null) {
   return { min, max, y, prozent: (wert) => (y(wert) / BILD.hoehe) * 100 };
 }
 
+/** Ein Text als Attributwert in SVG-Text; Anführungszeichen einer Übersetzung schlössen das Attribut sonst. */
+const attributtext = (text) => String(text).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
 /**
  * Das Tagesbild als SVG-Text: Sonne als Fläche, Außen gemessen und
  * angepasste Prognose, Heizgrenze, der Modus je Stunde als Band und „jetzt“.
@@ -114,7 +117,7 @@ export function tagesleisteSvg(tag, breite = 1000, heizgrenze = null, beschriftu
   const unten = bandY - 8;
   const x = (stunde) => ((Math.max(0, Math.min(24, Number(stunde))) / 24) * breite).toFixed(1);
   const teile = [
-    `<svg viewBox="0 0 ${breite} ${hoehe}" preserveAspectRatio="none" role="img" aria-label="${beschriftung}">`,
+    `<svg viewBox="0 0 ${breite} ${hoehe}" preserveAspectRatio="none" role="img" aria-label="${attributtext(beschriftung)}">`,
   ];
   const sonne = (tag && tag.sonne) || [];
   if (sonne.length) {

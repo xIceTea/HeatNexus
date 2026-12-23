@@ -213,13 +213,10 @@ export const DarstellungMixin = (Basis) =>
       const ueberschrift = document.createElement("h3");
       ueberschrift.className = "dialog-titel";
       ueberschrift.textContent = this._t("Darstellung");
-      const hinweis = document.createElement("p");
-      hinweis.className = "dialog-text";
-      hinweis.textContent = this._t("Gilt für alle Reiter und das Schaubild, nur für dich.");
       const entwurf = {};
       const wert = (schluessel) => (schluessel in entwurf ? entwurf[schluessel] : this._stilGespeichert(schluessel));
       const vorschau = this._vorschaubildBauen(dialog, wert);
-      inhalt.append(ueberschrift, hinweis);
+      inhalt.append(ueberschrift);
       const geaendert = () =>
         mitFarbpaar(Object.keys(entwurf).filter((schluessel) => entwurf[schluessel] !== this._stilGespeichert(schluessel)));
 
@@ -269,28 +266,24 @@ export const DarstellungMixin = (Basis) =>
       const aussehen = [
         [
           this._t("Farbsatz"),
-          this._t("Gilt für Oberfläche und Schaubild."),
           wahl(this._t("Farbsatz"), "farben", "farbsatz"),
           this._helligkeitWahl(wahl, wert, nachWahl),
         ],
-        [this._t("Kopfzeile"), this._t("Legt Zeichen und Namen oben links fest."), wahl(this._t("Kopfzeile"), "kopf", "kopf")],
-        [this._t("Seitenleiste"), this._t("Legt fest, wie sich die Seitenleiste öffnet."), wahl(this._t("Seitenleiste"), "menue", "menue")],
+        [this._t("Kopfzeile"), wahl(this._t("Kopfzeile"), "kopf", "kopf")],
+        [this._t("Seitenleiste"), wahl(this._t("Seitenleiste"), "menue", "menue")],
       ];
       const schaubild = [
         [
           this._t("Bei wenig Platz"),
-          this._t("Legt fest, wie die Anlagenteile bei wenig Platz stehen."),
           wahl(this._t("Bei wenig Platz"), "strang", "strang"),
           groesse,
         ],
         [
           this._t("Werte"),
-          this._t("Legt fest, wo und wie groß die Zahlen im Schaubild stehen."),
           ...this._werteWahl(wahl),
         ],
         [
           this._t("Beschriftung"),
-          this._t("Legt Hintergrund und Schriftfarbe der Werte und Namen im Schaubild fest."),
           this._beschriftungWahl(wert, (schluessel, neu) => {
             entwurf[schluessel] = neu;
             nachWahlStellen();
@@ -300,32 +293,27 @@ export const DarstellungMixin = (Basis) =>
       const uebersicht = [
         [
           this._t("Meldungen und Verbindung"),
-          this._t("Legt fest, wo die Plaketten für Zustand, Meldungen und Verbindung in der Übersicht stehen."),
           wahl(this._t("Meldungen und Verbindung"), "plaketten", "plaketten"),
         ],
         [
           this._t("Verbindung"),
-          this._t("Legt fest, wann die Plakette der Verbindung in der Übersicht erscheint."),
           ...this._verbindungWahl(wahl),
         ],
       ];
       if (this._anlagen().length > 1) {
-        uebersicht.push([this._t("Alle Anlagen"), this._t("Gilt für den Reiter „Alle“."), wahl(this._t("Alle Anlagen"), "alle", "alle")]);
+        uebersicht.push([this._t("Alle Anlagen"), wahl(this._t("Alle Anlagen"), "alle", "alle")]);
       }
       const zeitprogramme = [
         [
           this._t("Schaltzeiten"),
-          this._t("Legt fest, ob Zeiten und Werte als Tabelle unter dem Balken oder im Balken stehen."),
           wahl(this._t("Schaltzeiten"), "zeitprogramme", "zeitprogramme"),
         ],
         [
           this._t("Karten"),
-          this._t("Legt fest, ob Heizen, Warmwasser und Zirkulation eines Anlagenteils eine Karte teilen."),
           wahl(this._t("Karten"), "zp_karten", "zp_karten"),
         ],
         [
           this._t("Farben"),
-          this._t("Legt fest, wie die Balken die Temperatur färben."),
           ...this._farbskalaWahl(wahl, wert, nachWahl, (schluessel, neu) => {
             entwurf[schluessel] = neu;
             nachWahlStellen();
@@ -338,7 +326,7 @@ export const DarstellungMixin = (Basis) =>
         kopf.className = "darstellung-gruppe";
         kopf.textContent = this._t(titel);
         inhalt.appendChild(kopf);
-        zeilen.forEach(([name, text, ...wahlen]) => inhalt.appendChild(this._darstellungZeile(name, text, wahlen)));
+        zeilen.forEach(([name, ...wahlen]) => inhalt.appendChild(this._darstellungZeile(name, wahlen)));
       }
       inhalt.appendChild(leiste);
       dialog.append(vorschau.streifen, inhalt, vorschau.spalte);
@@ -548,22 +536,17 @@ export const DarstellungMixin = (Basis) =>
       return block;
     }
 
-    /** Eine Zeile im Fenster: Name und Erklärung links, die Wahl rechts; schmal untereinander. */
-    _darstellungZeile(name, text, inhalt) {
+    /** Eine Zeile im Fenster: Name links, die Wahl rechts; schmal untereinander. */
+    _darstellungZeile(name, inhalt) {
       const zeile = document.createElement("section");
       zeile.className = "darstellung-zeile";
-      const kopf = document.createElement("div");
       const titel = document.createElement("h4");
       titel.className = "darstellung-name";
       titel.textContent = name;
-      const erklaerung = document.createElement("p");
-      erklaerung.className = "darstellung-erklaerung";
-      erklaerung.textContent = text;
-      kopf.append(titel, erklaerung);
       const rechts = document.createElement("div");
       rechts.className = "darstellung-inhalt";
       rechts.append(...inhalt);
-      zeile.append(kopf, rechts);
+      zeile.append(titel, rechts);
       return zeile;
     }
 

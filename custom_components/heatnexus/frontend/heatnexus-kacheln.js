@@ -22,6 +22,7 @@ const STIL = `
   ha-card { height: 100%; box-sizing: border-box; padding: 16px 18px; }
   .klick { cursor: pointer; border-radius: 8px; min-width: 0; }
   .klick:hover { background: rgba(var(--rgb-primary-text-color, 128,128,128), .05); }
+  .klick:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .klein { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap;
     overflow: hidden; text-overflow: ellipsis; }
   .wert { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden;
@@ -150,8 +151,15 @@ const BESCHRIFTUNG = {
   name_unten: "Beschriftung unten",
 };
 
-function formular(schema) {
-  return { schema, computeLabel: (feld) => BESCHRIFTUNG[feld.name] };
+/** Übersetzt in die Sprache des Panels. Das Formular entsteht ohne Karte, deshalb kommt `hass` vom Wurzelelement. */
+async function uebersetzer() {
+  const { hass } = document.querySelector("home-assistant") || {};
+  const texte = (hass && (await hass.callWS({ type: "heatnexus/texte" }).catch(() => null))) || {};
+  return (text) => texte[text] || text;
+}
+
+function formular(schema, t) {
+  return { schema, computeLabel: (feld) => t(BESCHRIFTUNG[feld.name]) };
 }
 
 class Grundkarte extends HTMLElement {
@@ -164,13 +172,22 @@ class Grundkarte extends HTMLElement {
   setConfig(config) {
     if (!config) throw new Error("Konfiguration fehlt");
     this._config = config;
-    this._zeichnen();
+    this._neuZeichnen();
   }
 
   set hass(hass) {
     const alt = this._hass;
     this._hass = hass;
-    if (!alt || this._entitaeten().some((e) => alt.states[e] !== hass.states[e])) this._zeichnen();
+    if (!alt || this._entitaeten().some((e) => alt.states[e] !== hass.states[e])) this._neuZeichnen();
+  }
+
+  /** Die Karte neu aufbauen; ein mit der Tastatur gewähltes Feld bleibt gewählt. */
+  _neuZeichnen() {
+    const felder = () => [...this.shadowRoot.querySelectorAll(".klick")];
+    const platz = felder().indexOf(this.shadowRoot.activeElement);
+    this._zeichnen();
+    const feld = platz >= 0 ? felder()[platz] : null;
+    if (feld) feld.focus({ preventScroll: true });
   }
 
   getGridOptions() {
@@ -200,7 +217,14 @@ class Grundkarte extends HTMLElement {
   _klickbar(el, entity) {
     if (!entity) return el;
     el.classList.add("klick");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
     el.addEventListener("click", () => this._mehr(entity));
+    el.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+      ereignis.preventDefault();
+      this._mehr(entity);
+    });
     return el;
   }
 
@@ -216,7 +240,8 @@ class Grundkarte extends HTMLElement {
 
 /** Große Zahl rechts, Gerät, Zustand und Nebenwerte links. */
 class HeatNexusLeitwert extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     return formular([
       { name: "ueberschrift", selector: { text: {} } },
       { name: "zustand", selector: { entity: {} } },
@@ -225,7 +250,7 @@ class HeatNexusLeitwert extends Grundkarte {
       { name: "neben", selector: ZEILEN },
       { name: "aktiv", selector: { text: { multiple: true } } },
       { name: "akzent", selector: { text: {} } },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {
@@ -262,11 +287,12 @@ class HeatNexusLeitwert extends Grundkarte {
 
 /** Raster aus Beschriftung und Wert; ein Tipp öffnet den Verlauf. */
 class HeatNexusKennwerte extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     const zeile = {
       ...ZEILE,
       warnung_unter: { selector: { number: { mode: "box" } } },
-      art: { selector: { select: { options: [{ value: "schalter", label: "Schalter" }] } } },
+      art: { selector: { select: { options: [{ value: "schalter", label: t("Schalter") }] } } },
       an: { selector: { text: {} } },
       aus: { selector: { text: {} } },
     };
@@ -274,7 +300,7 @@ class HeatNexusKennwerte extends Grundkarte {
       { name: "titel", selector: { text: {} } },
       { name: "spalten", selector: { number: { min: 1, max: SPALTEN_MAX, mode: "box" } } },
       { name: "werte", selector: { object: { multiple: true, label_field: "name", fields: zeile } } },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {
@@ -325,7 +351,8 @@ class HeatNexusKennwerte extends Grundkarte {
 
 /** Puffersäule: Farbe oben und unten nach Temperatur, daneben die Werte. */
 class HeatNexusPuffer extends Grundkarte {
-  static getConfigForm() {
+  static async getConfigForm() {
+    const t = await uebersetzer();
     return formular([
       { name: "titel", selector: { text: {} } },
       { name: "oben", selector: { entity: {} } },
@@ -335,7 +362,7 @@ class HeatNexusPuffer extends Grundkarte {
       { name: "unten", selector: { entity: {} } },
       { name: "name_unten", selector: { text: {} } },
       { name: "neben", selector: ZEILEN },
-    ]);
+    ], t);
   }
 
   static getStubConfig() {
@@ -359,6 +386,7 @@ class HeatNexusPuffer extends Grundkarte {
     const fuehler = [c.oben, c.mitte, c.unten].filter(Boolean);
     const stufen = fuehler.map((e) => waermefarbe(this._grad(e)));
     const saeule = this._klickbar(this._el("div", "saeule"), c.oben);
+    saeule.setAttribute("aria-label", c.name_oben || c.titel || "");
     // Ein Verlauf braucht zwei Farben; mit einem Fühler steht seine Farbe oben und unten.
     const farben = stufen.length === 1 ? [stufen[0], stufen[0]] : stufen;
     if (farben.length) saeule.style.background = `linear-gradient(to bottom, ${farben.join(", ")})`;

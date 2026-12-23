@@ -19,9 +19,10 @@ from ..client.ebene_auf_zeit import ebene_je_adresse
 from ..dashboard.anlagen import erzeuger_von, statuszeilen_von, steuerungsentitaet, trifft
 from ..dashboard.kesselzustand import kesselzustand
 from ..geraete.statuszeilen import EINZELN, GEMEINSAM, Statuszeile
+from ..helpers import mustername
 from ..schema import schaubild_nutzdaten
 from . import uebersicht
-from .hilfe import HILFE_KARTEN, hilfe_zu, karte_vorhanden
+from .hilfe import HILFE_KARTEN, hilfe_zu, karte_vorhanden, suchwoerter
 from .hybrid import hybrid
 from .muster import (
     AUSSENTEMPERATUR,
@@ -48,16 +49,19 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
     Zuordnung wie das Fragezeichen an der Karte – ein zweiter Weg liefe
     auseinander.
     """
-    gefunden: dict[str, str] = {}
+    gefunden: dict[str, tuple[str, str]] = {}
     for teil in anlage["teile"]:
         for eintrag in teil["entitaeten"]:
             name = eintrag["name"]
             if name not in gefunden and (text := hilfe_zu(eintrag)):
-                gefunden[name] = text
+                gefunden[name] = (text, suchwoerter(mustername(eintrag)))
     for titel, text in HILFE_KARTEN.items():
         if karte_vorhanden(titel, nutzdaten):
-            gefunden.setdefault(titel, text)
-    return [{"titel": titel, "text": gefunden[titel]} for titel in sorted(gefunden)]
+            gefunden.setdefault(titel, (text, suchwoerter(titel)))
+    return [
+        {"titel": titel, "hilfe": text, "suchwoerter": worte}
+        for titel, (text, worte) in sorted(gefunden.items())
+    ]
 
 
 # Die Zeilen des Systemstatus mit höchstens einem Erzeuger; SG Ready steht im Abschnitt „Regelung“.

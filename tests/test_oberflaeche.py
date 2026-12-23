@@ -401,13 +401,10 @@ def test_erst_bearbeiten_holt_die_startpunkte(durchlauf):
     assert bearbeiten["tasten"] == ["Verwerfen", "Übernehmen"]
 
 
-def test_das_zahlenfeld_hat_eigene_pfeile(durchlauf):
-    """Die des Browsers sind abgeschaltet – ganz ohne blieb nur noch Tippen.
-
-    Am Telefon ist ein 22 px breiter Pfeil der Unterschied zwischen „geht" und
-    „geht nicht".
-    """
-    assert durchlauf["steuerung"]["zahlPfeile"] >= 2
+def test_das_zahlenfeld_steht_zwischen_minus_und_plus(durchlauf):
+    """Dieselbe Anordnung wie am Sollwert; die Pfeile des Browsers sind abgeschaltet."""
+    tasten = durchlauf["steuerung"]["zahlTasten"]
+    assert tasten and all(teile == ["−", "zahl-wert", "+"] for teile in tasten)
 
 
 def test_die_ladeschwelle_heisst_nach_dem_was_sie_tut(durchlauf):
@@ -555,13 +552,12 @@ def test_die_werkzeuge_liegen_hinter_einem_knopf(durchlauf):
     assert durchlauf["werkzeugmenueDa"] is True
     assert durchlauf["werkzeugeZu"] is True
     assert durchlauf["werkzeugeOffen"] is True
-    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Dashboard-Vorlage"]
+    assert durchlauf["werkzeuge"] == ["Anordnung", "Darstellung", "Einstellungen"]
     assert durchlauf["werkzeugeNachKlickZu"] is True
 
 
 def test_die_dashboard_vorlage_steht_zum_kopieren_bereit(durchlauf):
     """Das mitgelieferte Dashboard ist nicht zu bearbeiten – sein Text schon."""
-    assert durchlauf["vorlageFuerVerwalter"] is True
     assert durchlauf["yamlImFenster"] is True
 
 
@@ -570,8 +566,8 @@ def test_die_dashboard_vorlage_nennt_die_feste_adresse(durchlauf):
     assert "/heatnexus/" in durchlauf["yamlHinweis"]
 
 
-def test_ohne_verwalterrecht_keine_dashboard_vorlage(durchlauf):
-    """Wer keine Dashboards anlegen darf, kann mit der Vorlage nichts anfangen."""
+def test_ohne_administratorrechte_keine_einstellungen_im_menue(durchlauf):
+    """Der Server lehnt Lesen und Speichern der Einstellungen ohne diese Rechte ab."""
     assert durchlauf["werkzeugeOhneRecht"] == ["Anordnung", "Darstellung"]
 
 
@@ -798,6 +794,10 @@ def test_eine_auswahl_nein_ja_startet_und_beendet_die_ladung(abbruch):
     assert "Auswahl Nein/Ja: Ja startet, Nein beendet" in abbruch["faelle"]
 
 
+def test_der_grund_einer_ablehnung_ist_uebersetzt(abbruch):
+    assert "Ablehnung: Grund übersetzt" in abbruch["faelle"]
+
+
 def test_ohne_laufende_ladung_loest_die_taste_aus(abbruch):
     """Die Gegenprobe – sonst ließe sich gar nicht mehr laden."""
     assert "ruhende Anlage: Ladung wird ausgelöst" in abbruch["faelle"]
@@ -892,6 +892,10 @@ def test_beide_werte_werden_vor_dem_ausloesen_geschrieben(dialog):
 
 def test_die_ruhende_befuellung_nennt_ihren_letzten_beginn(dialog):
     assert "letzte Befüllung" in dialog["faelle"]
+
+
+def test_ein_leeres_feld_schreibt_keine_null(dialog):
+    assert "leeres Feld: nichts geschrieben, Fenster offen" in dialog["faelle"]
 
 
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):
@@ -1012,7 +1016,8 @@ def abruf(aufteilung, tmp_path_factory) -> dict:
         "Hinweis erreicht: Abzeichen, Meldung mit Weg, Punkt am Reiter",
         "dringend: Abzeichen, Meldung, Balken voll",
         "Standard am Touch: Meldung nennt den Schongang",
-        "Ändern: Weg zum Eintrag ohne Neuladen",
+        "Ändern: führt zum Bereich „Abruf“ der Steuerung",
+        "Zum Hinweis: Weg zu den Reparaturen ohne Neuladen",
         "ohne Administrator: Meldung ohne Wege",
         "ohne Lage: keine Karte",
         "Englisch: Texte, Zahlen und Datum der Anlage",
@@ -1234,6 +1239,7 @@ def test_die_betriebswahl_zeigt_die_bezeichnung(durchlauf):
     optionen = {o["wert"]: o["text"] for o in durchlauf["optionen"]}
     assert optionen["Programm 2"] == "Programm 2 – Übergangszeit"
     assert optionen["Programm 1"] == "Programm 1"
+    assert durchlauf["auswahlName"] == "Betriebswahl"
 
 
 def test_der_dialog_hebt_die_spanne_von_jetzt_hervor(durchlauf):
@@ -1957,6 +1963,7 @@ def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["mitVorrat"]["beiZaehlern"] is True
     assert "Brennstoffverbrauch gesamt" in wartung["zaehlerVersteckt"]
+    assert "Brennstoffverbrauch gesamt" in wartung["gemeinsamVersteckt"]
 
 
 def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
@@ -2080,7 +2087,7 @@ def test_das_bild_am_abgas_traegt_einheit_und_bezugslinie(durchlauf):
 
 
 # ---------------------------------------------------------------------------
-# Störspeicher: Anliegendes in der Übersicht, die Liste im Fenster der Wartung
+# Störspeicher: die ganze Liste in der Übersicht und im Fenster der Wartung
 # ---------------------------------------------------------------------------
 def test_die_meldungsliste_steht_im_fenster_der_wartung(durchlauf):
     """Der erledigte Eintrag steht im Verlauf und trägt den Papierkorb; das Fenster zieht nach."""
@@ -2090,19 +2097,12 @@ def test_die_meldungsliste_steht_im_fenster_der_wartung(durchlauf):
     assert durchlauf["stoerspeicher"]["zeilenNachher"] == 0
 
 
-def test_die_uebersicht_zeigt_nur_anliegendes_und_fuehrt_zur_wartung(durchlauf):
+def test_die_uebersicht_zeigt_die_ganze_meldungsliste(durchlauf):
+    """Anliegendes und Erledigtes stehen in der Karte; ein neuer Stand kommt dort an."""
     uebersicht = durchlauf["stoerspeicher"]["uebersicht"]
-    assert uebersicht["zeilen"] == 0
-    assert uebersicht["reiter"] == "wartung"
-    assert uebersicht["sprungTexte"] == [
-        "Alle Meldungen in der Wartung",
-        "Meldungsliste öffnen",
-        "Meldungsliste öffnen",
-    ]
-
-
-def test_ohne_die_karte_der_wartung_oeffnet_die_uebersicht_die_liste(durchlauf):
-    assert durchlauf["stoerspeicher"]["uebersicht"]["ohneKarte"] == ["uebersicht", 1]
+    assert len(uebersicht["kacheln"]) == 1
+    assert uebersicht["zeilen"] == 1
+    assert uebersicht["zeilenNachher"] == 0
 
 
 def test_eine_taste_loescht_alle_erledigten_eintraege(durchlauf):
@@ -2122,6 +2122,15 @@ def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
     assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
+
+
+def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):
+    """Fehlt jeder Gerätezeile der Stand, weiß die Karte nicht, ob eine Störung ansteht."""
+    assert durchlauf["stoerspeicher"]["meldungsstand"] == {
+        "getrennt": "unbekannt",
+        "teils": "ok",
+        "ohneZeilen": "ok",
+    }
 
 
 def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
@@ -2442,7 +2451,7 @@ def test_die_regelung_steht_unter_den_erzeugern(erzeuger):
 
 
 def test_heizkreise_nennen_nur_abweichende_kreise(erzeuger):
-    assert erzeuger["kreise_abweichend"] == "Kreis 2 sonnentag"
+    assert erzeuger["kreise_abweichend"] == "Kreis 2: sonnentag"
 
 
 def test_ein_klick_auf_die_automatik_oeffnet_ihren_reiter(erzeuger):
@@ -2487,7 +2496,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 2
+    assert len(json.loads(lauf.stdout)["faelle"]) == 3
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

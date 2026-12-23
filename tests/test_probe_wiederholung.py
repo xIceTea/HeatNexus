@@ -73,3 +73,80 @@ def test_eine_ueberlastung_wird_mit_pause_wiederholt(probe_modul, monkeypatch, s
     assert aufrufe == probe_modul.GATEWAY_RETRIES + 1
     assert len(pausen) == probe_modul.GATEWAY_RETRIES
     assert antwort == status
+
+
+class StummerOpener:
+    """Antwortet nicht; die Struktur gibt es, solange `struktur` gesetzt ist."""
+
+    def __init__(self, struktur: bool) -> None:  # noqa: D107
+        self.struktur = struktur
+        self.gefragt: list[str] = []
+
+    def open(self, url, timeout=None):
+        self.gefragt.append(url)
+        if self.struktur and url.endswith("/lookup/1"):
+            return io.BytesIO(b"[]")
+        raise TimeoutError("timed out")
+
+
+def _stumme_probe(probe_modul, monkeypatch, struktur: bool):
+    pausen: list[float] = []
+    monkeypatch.setattr(probe_modul.time, "sleep", pausen.append)
+    probe = probe_modul.Probe("192.0.2.10", "geheim")
+    probe._local.opener = StummerOpener(struktur)
+    return probe, probe._local.opener, pausen
+
+
+def test_eine_verstummte_steuerung_wird_nicht_weiter_gefragt(probe_modul, monkeypatch):
+    probe, opener, pausen = _stumme_probe(probe_modul, monkeypatch, struktur=False)
+
+    for _ in range(probe_modul.STUMM_GRENZE):
+        assert not probe.stumm
+        probe.get(URL)
+
+    assert probe.stumm
+    assert [u for u in opener.gefragt if u.endswith("/lookup/1")] == [
+        "http://192.0.2.10/api/1.0/lookup/1"
+    ] * 2
+    assert pausen[-1] > probe_modul.RETRY_PAUSE, "vor der zweiten Kontrollfrage liegt eine Pause"
+    bisher = len(opener.gefragt)
+    assert probe.get(URL)[1] == 0
+    assert probe.ressource("xml/StaticNav.xml") == (None, 0)
+    assert len(opener.gefragt) == bisher
+
+
+def test_stumme_adressen_beenden_den_lauf_an_einer_gesunden_steuerung_nicht(
+    probe_modul, monkeypatch
+):
+    probe, _, _ = _stumme_probe(probe_modul, monkeypatch, struktur=True)
+
+    for _ in range(3 * probe_modul.STUMM_GRENZE):
+        probe.get(URL)
+
+    assert not probe.stumm
+
+
+class AnmeldeOpener:
+    """Lehnt mit 401 ab oder liefert den Rumpf."""
+
+    def __init__(self, rumpf: bytes | None) -> None:  # noqa: D107
+        self.rumpf = rumpf
+
+    def open(self, url, timeout=None):
+        if self.rumpf is None:
+            raise urllib.error.HTTPError(url, 401, "", {}, io.BytesIO(b""))
+        antwort = io.BytesIO(self.rumpf)
+        antwort.status = 200
+        return antwort
+
+
+def test_ein_verbrauchter_nonce_bekommt_eine_neue_anmeldung(probe_modul, monkeypatch, tmp_path):
+    """Nach dem ersten 401 lehnt derselbe Opener alles ab, auch Ressourcen und Namensdateien."""
+    rumpf = b"<x>" + b"n" * 300 + b"</x>"
+    monkeypatch.setattr(probe_modul.urllib.request, "build_opener", lambda *_: AnmeldeOpener(rumpf))
+    probe = probe_modul.Probe("192.0.2.10", "geheim")
+
+    probe._local.opener = AnmeldeOpener(None)
+    assert probe.ressource("xml/StaticNav.xml") == (rumpf.decode(), 200)
+    probe._local.opener = AnmeldeOpener(None)
+    assert len(probe_modul.run_texte(probe, tmp_path, "a")) == len(probe_modul.TEXTDATEIEN)

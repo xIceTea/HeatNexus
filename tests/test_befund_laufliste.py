@@ -104,6 +104,27 @@ def test_hoechstlaufzeit_je_baureihe(fct, klasse, im_abruf, minuten, ursache):
     assert merkmale.get("ursache") == ursache
 
 
+@pytest.mark.parametrize(
+    ("fct", "klasse", "im_abruf", "grenze", "erwartet"),
+    [
+        (9, "1415", ("37/20", "37/46"), "50.0", True),
+        (25, "2014", ("37/20", "37/46"), "50.0", True),
+        (9, "1403", ("37/20", "37/46"), "50.0", False),
+        (9, "1415", (), "50.0", False),
+        (9, "1415", ("37/20", "37/46"), "0.0", False),
+    ],
+    ids=["biowin2", "purowin", "biowin", "nicht_abgerufen", "ohne_wert"],
+)
+def test_nahe_der_mindesttemperatur_nur_mit_gelesenen_einstellungen(
+    fct, klasse, im_abruf, grenze, erwartet
+):
+    """`37/46` + 5 K und die halbe Zeit aus `37/20`; gelesen wird nur, was ohnehin im Abruf steht."""
+    anlage = Anlage(fct, klasse, im_abruf)
+    werte = {"0_7": "53.0", "37_20": "120", "37_46": grenze}
+    laeufe = lauf(anlage, [(8, 90), (2, 5)], **werte)
+    assert ("kalt_min" in (laeufe[-1][3] if len(laeufe[-1]) > 3 else {})) is erwartet
+
+
 def test_ohne_betriebsphase_zaehlt_wie_bisher_die_leistung():
     from custom_components.heatnexus.befund import laufliste
     from custom_components.heatnexus.befund.archiv import Archiv
@@ -114,6 +135,25 @@ def test_ohne_betriebsphase_zaehlt_wie_bisher_die_leistung():
         anlage.lesen(START + timedelta(minutes=5 * i), **{"0_9": leistung})
         laufliste.messen(anlage, archiv, {}, [KESSEL], 60.0)
     assert archiv.laeufe(KESSEL) == {"2026-10-01": [["06:00", 10, 60.0]]}
+
+
+@pytest.mark.parametrize("adresse", ["2/1", "0/9"])
+def test_ein_kuerzerer_abstand_danach_zerlegt_keinen_lauf(adresse):
+    """Der Client nennt schon den nächsten Abstand; die Pause davor war im Schongang länger."""
+    from custom_components.heatnexus.befund import laufliste
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    anlage, archiv, verfolger = Anlage(), Archiv(), {}
+    anlage.client.abrufplan = {f"{KESSEL}/{adresse}/0"}
+    feld, zeit = adresse.replace("/", "_"), START
+    for wert, abstand_min in (("8", 60), ("8", 18), ("8", 18), ("0", 18)):
+        anlage.abstand = timedelta(minutes=abstand_min)
+        anlage.lesen(zeit, **{feld: wert})
+        # Auch ohne neuen Abruf rufen Zuhörer die Auswertung auf.
+        for _ in range(2):
+            laufliste.messen(anlage, archiv, verfolger, [KESSEL], None)
+        zeit += anlage.abstand
+    assert [lauf[:2] for lauf in archiv.laeufe(KESSEL)["2026-10-01"]] == [["06:00", 96]]
 
 
 @pytest.mark.parametrize("adresse", ["2/1", "0/9"])

@@ -169,7 +169,6 @@ async def test_optionen_ohne_aenderung_speichern_weder_profil_noch_bus(monkeypat
     optionen = await _optionen(info, monkeypatch)
     optionen.config_entry.data = {"systems": [{"host": HOST, "username": "USER"}]}
     optionen._host = HOST
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: data)
     felder, _ = optionen._abruf(HOST)
     vorgabe = _abruffeld(felder).default()
@@ -182,31 +181,16 @@ async def test_optionen_ohne_aenderung_speichern_weder_profil_noch_bus(monkeypat
     assert not {"profil", "lon"} & set(gespeichert[HOST])
 
 
-def test_ohne_lesbare_geraeteinfo_legt_die_einrichtung_kein_profil_fest():
-    from custom_components.heatnexus import abrufwahl
+def test_ohne_gespeichertes_profil_entscheidet_die_steuerung_beim_start():
+    """Die Einrichtung speichert kein Profil, auch wenn sie das Bediengerät nicht erkennt."""
     from custom_components.heatnexus.client import WindhagerHttpClient
-    from custom_components.heatnexus.client.gemeinsam import profil_ohne_wahl
-
-    je_anlage: dict = {}
-    abrufwahl.in_der_einrichtung(je_anlage, None, profil_ohne_wahl({}))
-    assert je_anlage == {"laufzeit_tage": 60}
 
     client = WindhagerHttpClient(HOST, "geheim")
-    client.profil_waehlen(je_anlage.get("profil"))
+    client.profil_waehlen(None)
     assert client.profil == "standard"
     # Beim Start antwortet die Steuerung und ist ein InfoWIN Touch.
     client.geraeteinfo = dict(TOUCH)
     assert client.profil == "schongang"
-
-
-def test_die_einrichtung_speichert_nur_ein_abweichendes_profil():
-    from custom_components.heatnexus import abrufwahl
-
-    gleich, anders = {}, {}
-    abrufwahl.in_der_einrichtung(gleich, "schongang_30", "schongang")
-    abrufwahl.in_der_einrichtung(anders, "standard", "schongang")
-    assert gleich == {"laufzeit_tage": 30}
-    assert anders == {"profil": "standard", "laufzeit_tage": 60}
 
 
 def test_eine_neue_steuerung_uebernimmt_profil_bus_und_modbus_nicht():

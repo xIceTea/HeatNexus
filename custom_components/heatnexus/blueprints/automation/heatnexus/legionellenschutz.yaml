@@ -9,7 +9,8 @@ blueprint:
     Ablauf: Die Ladetemperatur wird auf den Zielwert gestellt, die Einmalladung
     ausgelöst, auf das Erreichen gewartet, die Temperatur gehalten und
     anschließend **alles auf den vorherigen Stand zurückgesetzt** – Ladung aus,
-    Ladetemperatur zurück, Betriebswahl zurück.
+    Ladetemperatur zurück, Betriebswahl zurück. Ein Neustart von Home Assistant
+    während des Laufs verhindert das Zurücksetzen; die Werte dann von Hand prüfen.
 
     **Verbrühungsgefahr.** Wasser mit 60 °C verbrüht die Haut in wenigen
     Sekunden. Diese Vorlage nur einsetzen, wenn eine thermostatische

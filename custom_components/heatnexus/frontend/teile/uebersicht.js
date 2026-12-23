@@ -36,6 +36,10 @@ export const STUFEN = {
     symbol: "mdi:shield-check-outline", farbe: "gut", haupt: "Keine Störung", neben: "Alles läuft.",
     abzeichen: "Anlage in Ordnung", abzeichenSymbol: "mdi:check-circle-outline",
   },
+  unbekannt: {
+    symbol: "mdi:shield-off-outline", farbe: "", haupt: "Kein Meldungsstand", neben: "Die Steuerung liefert gerade keine Meldungen.",
+    abzeichen: "Kein Meldungsstand", abzeichenSymbol: "mdi:shield-off-outline",
+  },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
     neben: "Ein Hinweis ohne Handlungsbedarf.",
@@ -128,9 +132,13 @@ export const UebersichtMixin = (Basis) =>
     karte.knoten.insertBefore(plaketten, kopf ? kopf.nextSibling : karte.knoten.firstChild);
   }
 
-  /** Ob der Nutzer eine Karte der Übersicht ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
   _uebersichtAusgeblendet(anlage, id) {
-    const versteckt = this._reiterAnordnung().versteckt || [];
+    return this._karteAusgeblendet("uebersicht", anlage, id);
+  }
+
+  /** Ob der Nutzer eine Karte dieses Reiters ausgeblendet hat; unter „Alle“ zusammen zählt auch die gemeinsame. */
+  _karteAusgeblendet(reiter, anlage, id) {
+    const versteckt = ((this._anordnung || {})[reiter] || {}).versteckt || [];
     const gemeinsam = this._alleAnlagen() && this._alleStil() === "zusammen";
     return versteckt.includes(this._kartenVorwahl(anlage) + id)
       || (gemeinsam && versteckt.includes(this._kartenVorwahl({ id: "alle" }) + id));
@@ -188,7 +196,7 @@ export const UebersichtMixin = (Basis) =>
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
-      abzeichen.style.display = stufe === "ok" && zustand ? "none" : "";
+      abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
       sonder.style.display = zustand ? "" : "none";
       if (zustand) {
         sonder.lastChild.textContent = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
@@ -267,6 +275,17 @@ export const UebersichtMixin = (Basis) =>
     return karte;
   }
 
+  /** Der Zustand, der die Warmwasserladung gerade sperrt, etwa „Absenkbetrieb“; ohne Sperre leer. */
+  _warmwasserSperre(sperre) {
+    // Ohne gemessene Temperatur hängt kein Speicher am Kreis.
+    if (!sperre || !Number.isFinite(parseFloat((this._zustand(sperre.ist) || {}).state))) return "";
+    const zustand = (entity) => (entity ? (this._zustand(entity) || {}).state : undefined);
+    const art = zustand(sperre.art);
+    if (sperre.art_offen.includes(art)) return "";
+    if (sperre.art_gesperrt.includes(art)) return this._text(sperre.art);
+    return sperre.wahl_gesperrt.includes(zustand(sperre.wahl)) ? this._text(sperre.wahl) : "";
+  }
+
   /**
    * Eine Heizkreiszeile nach dem Vorbild der Anlage.
    *
@@ -318,7 +337,8 @@ export const UebersichtMixin = (Basis) =>
 
       const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
       const rest = this._restzeit(zustand);
-      unten.textContent = rest ? `${art} · ${rest}` : art;
+      const gesperrt = this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "";
+      unten.textContent = [art, rest, gesperrt].filter(Boolean).join(" · ");
       // Farbe wie im Muster: Heizen warm, Absenken kühl.
       const heizt = zustand.state === "heat" || zustand.attributes.hvac_action === "heating";
       unten.className = `betriebsart-klein ${heizt ? "heizt" : "abgesenkt"}`;
@@ -592,8 +612,8 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat;
-   * sonst „Heizen nach Programm“.
+   * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat,
+   * je Kreis eine Zeile; sonst „Heizen nach Programm“.
    */
   _kreiseText(kreise) {
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
@@ -601,8 +621,8 @@ export const UebersichtMixin = (Basis) =>
     const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
     const abweichend = kreise
       .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
-      .map((kreis) => `${kreis.titel} ${aus(kreis) ? this._t("Heizkreis aus") : this._text(kreis.automatik)}`);
-    return abweichend.length ? abweichend.join(" · ") : this._t("Heizen nach Programm");
+      .map((kreis) => `${kreis.titel}: ${aus(kreis) ? this._t("aus") : this._text(kreis.automatik)}`);
+    return abweichend.length ? abweichend.join("\n") : this._t("Heizen nach Programm");
   }
 
   /** Betriebsart und welcher Erzeuger gerade Leistung bringt. */
@@ -687,7 +707,7 @@ export const UebersichtMixin = (Basis) =>
       haupt.textContent = this._t(stufe.haupt);
       neben.textContent = this._t(stufe.neben);
     });
-    this._stoerspeicherAnliegend(karte, anlage);
+    this._stoerspeicherUebersicht(karte, anlage.stoerspeicher);
     return karte;
   }
 
@@ -1201,11 +1221,11 @@ export const UebersichtMixin = (Basis) =>
     const wahlWirkt = !!ziel && !(steht && steht.state === ziel);
 
     if (!ausloeser && !eintrag.betriebswahl) {
-      this._abgelehnt(taste, rueckmeldung, "keine Betriebswahl gefunden");
+      this._abgelehnt(taste, rueckmeldung, this._t("keine Betriebswahl gefunden"));
       return;
     }
     if (!ausloeser && !wahlWirkt) {
-      this._abgelehnt(taste, rueckmeldung, "kein Programm in der Betriebswahl");
+      this._abgelehnt(taste, rueckmeldung, this._t("kein Programm in der Betriebswahl"));
       return;
     }
     taste.disabled = true;

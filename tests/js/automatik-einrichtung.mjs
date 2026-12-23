@@ -76,6 +76,9 @@ const zeilen = (element, liste) => element._automatikHaken(liste).querySelectorA
   const haupt = tasten.find((t) => text(t) === "Übernehmen");
   const neben = tasten.find((t) => text(t) === "Abbrechen");
   pruefen(haupt.className.includes("akzent") && !neben.className.includes("akzent"), "Dialog: „Übernehmen“ ist die gefüllte Haupttaste", [haupt.className, neben.className]);
+  const felder = [...dialog.querySelectorAll("select"), ...dialog.querySelectorAll("input").filter((e) => e.type !== "checkbox")];
+  const namenlos = felder.filter((e) => !e.getAttribute("aria-label"));
+  pruefen(felder.length >= 6 && !namenlos.length, "Dialog: jedes Feld nennt seinen Namen", namenlos.map((e) => e.outerHTML || e.tagName));
   const abschnitt = dialog.querySelectorAll("section").find((s) => text(s.querySelector("h4")).includes("Fremdwärme"));
   const absaetze = abschnitt.querySelectorAll(".automatik-unter").map(text);
   pruefen(absaetze.length >= 4, "Dialog: Fremdwärme in kurzen Absätzen", absaetze);

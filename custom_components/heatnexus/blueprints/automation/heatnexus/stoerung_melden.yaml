@@ -97,8 +97,10 @@ actions:
   - sequence: !input aktion_stoerung
   - repeat:
       sequence:
+        # Ohne Verbindung zur Anlage ist offen, ob die Störung noch ansteht.
         - wait_template: >-
-            {{ not (state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on')) }}
+            {{ states(sensor) not in ['unknown', 'unavailable']
+               and not (state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on')) }}
           timeout: !input abstand
         # Nicht erfüllt heißt: die Wartezeit ist abgelaufen und die Störung
         # steht immer noch an.
