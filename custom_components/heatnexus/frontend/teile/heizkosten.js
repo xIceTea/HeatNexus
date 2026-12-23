@@ -40,19 +40,31 @@ export const HeizkostenMixin = (Basis) =>
       const inhalt = knoten("div", "sp-inhalt");
       const kopf = knoten("div", "sp-kopf");
       const summe = knoten("b");
+      const schnitt = knoten("span", "hk-schnitt");
       const liste = knoten("div", "hk-liste");
-      kopf.append(summe, knoten("span", "sp-einheit", "€"), this._hkUmschalter((raum) => {
+      kopf.append(summe, knoten("span", "sp-einheit", "€"), schnitt);
+      const umschalter = this._hkUmschalter((raum) => {
         const stand = a.zeitraeume[raum];
         summe.textContent = this._hkZahl(stand.kosten, 2);
+        schnitt.textContent = this._hkSchnitt(stand);
         liste.replaceChildren(...this._hkErzeuger(stand), ...this._hkSeit(stand));
-      }));
-      inhalt.append(kopf, liste);
+      });
+      inhalt.append(umschalter, kopf, liste);
       this._hkHinweise(a).forEach((text) => {
         const hinweis = knoten("div", "sp-hinweis");
         hinweis.appendChild(knoten("span", null, text));
         inhalt.appendChild(hinweis);
       });
       return inhalt;
+    }
+
+    /** Preis je kWh Wärme über alle Erzeuger; einer allein nennt ihn schon in seiner Zeile. */
+    _hkSchnitt({ erzeuger }) {
+      const mitWaerme = erzeuger.filter((e) => e.kwh > 0);
+      if (mitWaerme.length < 2 || mitWaerme.some((e) => typeof e.je_kwh !== "number")) return "";
+      const kwh = mitWaerme.reduce((summe, e) => summe + e.kwh, 0);
+      const cent = mitWaerme.reduce((summe, e) => summe + e.kwh * e.je_kwh, 0);
+      return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._hkZahl(cent / kwh, 1) });
     }
 
     _hkUmschalter(zeigen) {

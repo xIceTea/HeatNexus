@@ -2410,5 +2410,6 @@
   "{kwh} kWh Wärme zu {preis} ct": "{kwh} kWh heat at {preis} ct",
   "geschätzt": "estimated",
   "Die Steuerung rechnet mit {steuerung} je Tonne Pellets, die letzte Lieferung kostete {lieferung}.": "The controller uses {steuerung} per tonne of pellets; the last delivery cost {lieferung}.",
-  "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: The price for the costs is missing. Enter it with the last delivery under “Maintenance”."
+  "{brennstoff}: Für die Kosten fehlt der Preis. Trage ihn unter „Wartung“ bei der letzten Lieferung ein.": "{brennstoff}: The price for the costs is missing. Enter it with the last delivery under “Maintenance”.",
+  "Ø {preis} ct/kWh": "Ø {preis} ct/kWh"
 }
