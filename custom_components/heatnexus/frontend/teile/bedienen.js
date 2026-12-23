@@ -162,8 +162,13 @@ export const BedienenMixin = (Basis) =>
       const abgebrochen = () => (zahl ? null : false);
       const bestaetigt = () => {
         if (!zahl) return true;
+        // Ein leeres Feld ist keine 0; das Fenster bleibt offen, bis dort eine Zahl steht.
+        const leer = eingaben.find(({ feld }) => feld.value === "" || !Number.isFinite(Number(feld.value)));
+        if (leer) {
+          leer.feld.focus();
+          return undefined;
+        }
         const werte = eingaben.map(({ feld }) => Number(feld.value));
-        if (werte.some((wert) => !Number.isFinite(wert))) return null;
         return mehrere ? werte : werte[0];
       };
       // `weiter` prüft vor dem Schließen und darf warten; `undefined` lässt das Fenster offen.
@@ -177,9 +182,14 @@ export const BedienenMixin = (Basis) =>
         }
       };
       abbrechen.addEventListener("click", () => schliessen(abgebrochen()));
-      ausloesen.addEventListener("click", () => (weiter ? pruefen() : schliessen(bestaetigt())));
+      ausloesen.addEventListener("click", () => {
+        if (weiter) return pruefen();
+        const antwort = bestaetigt();
+        return antwort === undefined ? undefined : schliessen(antwort);
+      });
       const zu = this._dialogOeffnen(schleier, {
-        fokus: fokus || ausloesen,
+        // Wo etwas verloren geht, bricht die Eingabetaste ab.
+        fokus: fokus || (art === "verwerfen" ? abbrechen : ausloesen),
         beiAbbruch: () => {
           ende.abort();
           antworten(abgebrochen());

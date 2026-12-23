@@ -1,0 +1,88 @@
+"""Seite „Einstellungen“ des Panels, in Node gegen die DOM-Attrappe gefahren."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+
+WURZEL = Path(__file__).resolve().parents[1]
+PANEL_JS = WURZEL / "custom_components" / "heatnexus" / "frontend" / "heatnexus-panel.js"
+LAUF = Path(__file__).parent / "js" / "einstellungen-seite.mjs"
+
+
+@pytest.fixture(scope="module")
+def faelle() -> list[str]:
+    lauf = subprocess.run(
+        ["node", str(LAUF), str(PANEL_JS)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert lauf.returncode == 0, lauf.stderr or lauf.stdout
+    return json.loads(lauf.stdout)["faelle"]
+
+
+@pytest.mark.parametrize(
+    "fall",
+    [
+        "Liste: je Steuerung eine Zeile, dazu zwei für alle",
+        "Zwei Steuerungen: stehen zusammen in einer Karte",
+        "Steuerung: zeigt ihre vier Bereiche",
+        "Zurück: vom Bereich zu seiner Steuerung",
+        "Liste: Kurzwert steht rechts",
+        "Beide Ansichten zeigen dieselben Felder",
+        "Umschalter: die Ansicht wird gespeichert",
+        "Eine Seite: „Erweitert“ ist zugeklappt",
+        "Unbekannte Art: steht zum Lesen da",
+        "Unbekannter Bereich: steht unter „Erweitert“",
+        "Eine Steuerung: fünf Bereiche ohne Gruppentitel",
+        "Ziel: öffnet den Bereich der Steuerung und nennt sie",
+        "Abruf: Automatisch nennt sein Profil",
+        "Abruf: vier Spalten",
+        "Abruf: die Warnung steht erst bei der Wahl da",
+        "Abruf: Standard warnt vor dem Ausfall der Anzeige",
+        "Umfang: steht im Bereich zuerst",
+        "Umfang: nennt die Zahlen aus dem Stand",
+        "Mehrfachwahl: nach Gruppe gegliedert",
+        "Speicherleiste: ohne Änderung nicht da",
+        "Speicherleiste: zurückgestellt gilt nicht als Änderung",
+        "Folge: wird vor dem Speichern abgefragt",
+        "Speichern: nur geänderte Felder gehen an den Server",
+        "Speichern: liest danach neu",
+        "Bestätigung: 41 Entitäten entfernen?",
+        "Bestätigung: Eingabetaste bricht ab (41)",
+        "Bestätigung: Abbrechen behält die Änderung (41)",
+        "Bestätigung: danach mit bestaetigt (41)",
+        "Bestätigung: Entitäten entfernen?",
+        "Bestätigung: Eingabetaste bricht ab (null)",
+        "Bestätigung: Abbrechen behält die Änderung (null)",
+        "Bestätigung: danach mit bestaetigt (null)",
+        "Fehler: steht am Feld",
+        "Fehler: Speichern ist gesperrt",
+        "Neuladen: die Seite zeigt das Warten",
+        "Neuladen: eine stille Steuerung ist kein Fehler",
+        "Neuladen: danach steht der neue Stand da",
+        "Verlassen: zurück zur Liste ohne Frage",
+        "Verlassen: fragt bei offenen Änderungen nach",
+        "Verlassen: Weiter bearbeiten bleibt auf der Seite",
+        "Verlassen: ein Seitenwechsel behält die Änderung",
+        "Verlassen: die offene Rückfrage behält die Änderung",
+        "Label: höchstens so viele wie erlaubt",
+        "Entität: nur passende Vorschläge",
+        "Entität: halb Getipptes zählt nicht",
+        "Speichern: jede Art mit ihrem Typ",
+        "Menü: Einstellungen stehen ganz unten",
+        "Menü: ohne Administratorrechte keine Einstellungen",
+        "Rechte: ohne Administrator keine Seite und kein Abruf",
+        "Oberfläche: die Dashboard-Vorlage öffnet sich dort",
+    ],
+)
+def test_die_seite_einstellungen(faelle, fall):
+    assert fall in faelle

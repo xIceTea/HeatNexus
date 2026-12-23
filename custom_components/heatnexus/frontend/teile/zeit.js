@@ -116,6 +116,12 @@ export function kalendertagIn(datum, zone) {
   return zeitTeile(datum, zone).kalendertag;
 }
 
+/** Der Kalendertag davor; 24 Stunden zurück ist bei der Zeitumstellung nicht immer gestern. */
+export function vortagIn(datum, zone) {
+  const { jahr, monat, tag } = zeitTeile(datum, zone);
+  return kalendertagIn(Date.UTC(jahr, monat - 1, tag - 1, 12), "UTC");
+}
+
 /** „HH:MM" im 24-Stunden-Takt; so stehen Uhrzeiten im Stundenraster der Automatik. */
 export function uhr24(datum, zone) {
   const { stunde, minute } = zeitTeile(datum, zone);

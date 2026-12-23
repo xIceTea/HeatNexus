@@ -159,6 +159,13 @@ async def test_ein_frischer_eintrag_folgt_der_sprache_von_home_assistant(hass, h
     assert sprache_des_eintrags(hass, eintrag) == ha_sprache
 
 
+async def test_ein_frischer_eintrag_traegt_den_merker_fuer_den_ersten_start(hass):
+    """Nur die Einrichtung setzt ihn; bestehende Einträge sehen die Karte nie."""
+    eintrag = await _neu_einrichten(hass)
+
+    assert eintrag.options["erster_start"] is True
+
+
 async def _zwei_steuerungen(hass, erste: str, zweite: str) -> dict:
     """Zwei Adressen in einem Ablauf; die Bezeichnung der ersten ist ihre Adresse."""
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
@@ -957,21 +964,21 @@ async def test_ausgeschriebene_vorgaben_mit_neuer_laufzeit_laden_nicht_neu(hass,
     assert aufrufe == []
 
 
-async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(hass, monkeypatch):
+async def test_eine_unveraenderte_bezeichnung_schreibt_die_anlagendaten_nicht(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-    from custom_components.heatnexus.config_flow import WindhagerOptionsFlow
+    from custom_components.heatnexus.optionen_uebernehmen import (
+        steuerung_lesen,
+        zugang_uebernehmen,
+    )
 
     daten = {"name": "Heizhaus", CONF_SYSTEMS: [{"host": ALT, "password": "geheim"}]}
     alt = MockConfigEntry(domain=DOMAIN, version=2, minor_version=2, data=daten, options={})
     alt.add_to_hass(hass)
-    optionen = WindhagerOptionsFlow()
-    optionen.hass = hass
-    monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: alt))
     # Ohne gespeicherte Bezeichnung zeigt das Formular die Adresse.
-    optionen._bezeichnung, optionen._ids_anpassen = ALT, False
+    eingabe = steuerung_lesen({}, {"label": ALT, "username": "USER"}, [])
 
-    optionen._zugang_uebernehmen(ALT, "USER", {})
+    zugang_uebernehmen(hass, alt, ALT, eingabe, {})
 
     assert alt.data == daten
 

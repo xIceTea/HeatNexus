@@ -177,6 +177,15 @@ async def test_eine_mac_in_einem_text_wird_ersetzt(diagnostics):
     assert "00-00-5e-00-53-02" not in text
 
 
+async def test_der_name_einer_person_bleibt_draussen(diagnostics):
+    """Die Automatik führt Personen für die Abwesenheit; der Export landet in öffentlichen Berichten."""
+    konfig = {"personen": ["person.erika"], "raeume": ["climate.wohnzimmer"]}
+    assert diagnostics._anonymisieren(konfig, {}) == {
+        "personen": ["person.<name>"],
+        "raeume": ["climate.wohnzimmer"],
+    }
+
+
 async def test_zeitspannen_sehen_nur_aehnlich_aus(diagnostics):
     spannen = "06:00-08:00-12:00"
     assert diagnostics._anonymisieren(spannen, {}) == spannen

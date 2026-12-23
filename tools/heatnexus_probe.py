@@ -1967,9 +1967,12 @@ def kennungen_ersatz(structure: list, menus: dict | None) -> dict[str, str]:
     return {form: p for k, p in ersatz.items() for form in (k, k.upper(), k.lower())}
 
 
-_IPV4_IM_TEXT = re.compile(rb"(?<![0-9A-Za-z.])\d{1,3}(?:\.\d{1,3}){3}(?![0-9A-Za-z]|\.\d)")
+# In JSON steht ein Umbruch als `\n`; dessen Buchstabe gehört nicht zum Wort danach.
+_WORTANFANG = rb"(?:(?<![0-9A-Za-z])|(?<=\\[nrt]))"
+_IPV4_IM_TEXT = re.compile(_WORTANFANG + rb"(?<!\.)\d{1,3}(?:\.\d{1,3}){3}(?![0-9A-Za-z]|\.\d)")
 _MAC_IM_TEXT = re.compile(
-    rb"(?<![0-9A-Za-z:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Za-z:-])"
+    _WORTANFANG
+    + rb"(?<![:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}(?![0-9A-Za-z:-])"
 )
 
 
@@ -2073,7 +2076,7 @@ def _ersetzen(dateien: list[Path], paare: list[tuple[bytes, bytes]]) -> list[Pat
     # Adressen ebenfalls nur als ganzes Wort: `192.0.2.1` steckt sonst in `192.0.2.15`.
     nur_wort = {k for k, _ in paare if len(k) < KENNUNG_WORT_BIS or b"." in k}
     muster = [
-        (re.compile(rb"(?<![0-9A-Za-z])" + re.escape(k) + rb"(?![0-9A-Za-z])"), p)
+        (re.compile(_WORTANFANG + re.escape(k) + rb"(?![0-9A-Za-z])"), p)
         for k, p in paare
         if k in nur_wort
     ]

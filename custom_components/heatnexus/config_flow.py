@@ -29,60 +29,35 @@ from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
-    EntitySelector,
-    EntitySelectorConfig,
-    LabelSelector,
-    LabelSelectorConfig,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
 )
 from homeassistant.helpers.storage import Store
-from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from . import (
-    abruflage,
     abrufwahl,
-    aufnehmen,
     device_db,
     protokoll,
-    sparbestand,
     steuerungen,
-    stromtarif_takt,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
-    ABRUF_FELDER,
     ANLEITUNG_PASSWORT,
     BEFUND_UMZUG,
     BEKANNTE_BENUTZER,
-    CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
-    CONF_HEIZRAUM,
-    CONF_HILFE,
-    CONF_IDS_ANPASSEN,
+    CONF_ERSTER_START,
     CONF_LABEL,
     CONF_LAUFZEIT,
-    CONF_MARKEN,
-    CONF_MARKEN_STATUS,
-    CONF_MELDUNG_EINLESEN,
     CONF_PANEL,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
-    CONF_STARTWERTE,
-    CONF_STOERUNG_ZURUECKSETZEN,
-    CONF_STROMTARIF,
-    CONF_STROMTARIF_QUELLE,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
-    CONF_VORLAGEN,
-    CONF_ZUSATZGRUPPEN,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DISCOVERY_STORE_VERSION,
@@ -90,48 +65,45 @@ from .const import (
     GRUPPE_INDIVIDUELL,
     LAUFZEIT_VORGABE,
     MAX_SYSTEMS,
-    MAX_UPDATE_INTERVAL,
-    MIN_UPDATE_INTERVAL,
     NUR_BUS_JE_FCT,
-    PROFIL_SCHONGANG,
-    PROFIL_STANDARD,
-    SPRACHE_BESCHRIFTUNG,
     SPRACHE_WIE_HEATNEXUS,
     STANDARD_PORT,
-    STARTWERTE_VORGABE,
-    STARTWERTE_WAHL,
     SUBEINTRAG_QUELLE,
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import laufzeit_der_anlage, laufzeitdaten, store_key
+from .erkennungsstand import laufzeitdaten, store_key
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
-    UEBERSTEUERUNG,
     adresse_lesen,
     anlagenkennung,
     benutzer_auswahl,
     energy_pilot_praefix,
-    gruppen_ableiten,
-    gruppen_aufloesen,
-    level_schema,
-    modbus_felder,
-    modbus_lesen,
     modbus_vorschau,
     normalize_options,
     port_feld,
-    uebersteuerung_felder,
-    uebersteuerung_gespeichert,
     validate_connection,
     wert_lesen,
     zusammenfassung,
-    zusatzgruppen_feld,
     zusatzwerte_feld,
 )
-from .geraetetexte import SPRACHE_AUTO, SPRACHEN
-from .migration import entity_ids_umbenennen
+from .optionen_uebernehmen import (
+    Steuerungseingabe,
+    allgemein_uebernehmen,
+    mit_einzelwerten,
+    sprache_verteilen,
+    steuerung_lesen,
+    steuerung_uebernehmen,
+)
+from .optionsformular import (
+    abruffeld,
+    allgemein_schema,
+    koordinator,
+    modbusfelder,
+    system_schema,
+    zusatzkandidaten,
+)
 from .repairs import adresshinweise_entfernen
-from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import fuellen, gemeinsame_wahl, woerterbuch_der_einrichtung, woerterbuch_zu
 from .texte import vorladen as texte_vorladen
 from .waermequelle_flow import WaermequelleSubentryFlow
@@ -315,21 +287,6 @@ def _erreichbar(entry: ConfigEntry, host: str) -> bool:
         return False
     coordinator = ((laufzeitdaten(entry) or {}).get("coordinators") or {}).get(host)
     return coordinator is None or bool(coordinator.last_update_success)
-
-
-SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
-ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)
-
-
-def _sprachauswahl(werte: tuple[str, ...], schluessel: str) -> SelectSelector:
-    """Eine Sprachauswahl; die deutsche Beschriftung gilt nur, wo die Übersetzung fehlt."""
-    return SelectSelector(
-        SelectSelectorConfig(
-            options=[SelectOptionDict(value=w, label=SPRACHE_BESCHRIFTUNG[w]) for w in werte],
-            mode=SelectSelectorMode.DROPDOWN,
-            translation_key=schluessel,
-        )
-    )
 
 
 class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -590,6 +547,7 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
                 # Fehlt der Schlüssel, gilt „an“; so behalten bestehende Einträge ihr Dashboard.
                 CONF_DASHBOARD: False,
                 CONF_PANEL: True,
+                CONF_ERSTER_START: True,
                 # Mit beiden Sprachfeldern gilt der Eintrag nicht als Altbestand für die Umstellung.
                 CONF_SPRACHE: gemeinsame_wahl(self.hass),
                 CONF_SPRACHE_ANLAGE: SPRACHE_WIE_HEATNEXUS,
@@ -806,81 +764,6 @@ class WindhagerConfigFlow(ConfigFlow, domain=DOMAIN):
         return {SUBEINTRAG_QUELLE: WaermequelleSubentryFlow}
 
 
-# Ja/Nein-Einstellungen unter „Allgemein“ mit ihrer Vorgabe, in der Reihenfolge des Dialogs.
-ALLGEMEINE_SCHALTER = (
-    (CONF_DASHBOARD, True),
-    (CONF_PANEL, False),
-    (CONF_HILFE, True),
-    (CONF_MELDUNG_EINLESEN, False),
-    (CONF_STOERUNG_ZURUECKSETZEN, False),
-)
-
-
-def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
-    """Außentemperatur der Kopfzeile und Fühler Heizraum; leer bleibt die Wahl der Anlage."""
-    return {
-        vol.Optional(
-            CONF_AUSSENTEMPERATUR,
-            description={"suggested_value": options.get(CONF_AUSSENTEMPERATUR, "")},
-        ): EntitySelector(EntitySelectorConfig(domain="sensor")),
-        vol.Optional(
-            CONF_HEIZRAUM,
-            description={"suggested_value": options.get(CONF_HEIZRAUM, "")},
-        ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature")),
-    }
-
-
-def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -> None:
-    """Einen Wert übernehmen; die unveränderte Vorgabe eines fehlenden Schlüssels bleibt weg.
-
-    Sonst gälte das erste Speichern nach der Einrichtung als Änderung und lüde den Eintrag neu.
-    """
-    if schluessel in options or wert != vorgabe:
-        options[schluessel] = wert
-
-
-def _allgemein_uebernehmen(
-    options: dict[str, Any], user_input: Mapping[str, Any], vorlagen: Mapping[str, str]
-) -> None:
-    """Intervall, Schalter, Eco und Comfort, Startwerte und Vorlagen aus „Allgemein“."""
-    uebersteuerung = uebersteuerung_gespeichert(options)
-    options[CONF_UPDATE_INTERVAL] = int(user_input[CONF_UPDATE_INTERVAL])
-    startwerte = int(user_input.get(CONF_STARTWERTE, STARTWERTE_VORGABE))
-    _setzen(options, CONF_STARTWERTE, startwerte, STARTWERTE_VORGABE)
-    # .get statt [] – ein fehlendes Feld darf den Dialog nicht mit
-    # „Unknown error occurred“ abbrechen lassen.
-    for schluessel, vorgabe in ALLGEMEINE_SCHALTER:
-        _setzen(options, schluessel, bool(user_input.get(schluessel, vorgabe)), vorgabe)
-    for schluessel, vorgabe, *_ in UEBERSTEUERUNG:
-        wert = float(user_input.get(schluessel, vorgabe))
-        _setzen(options, schluessel, wert, uebersteuerung.get(schluessel, vorgabe))
-    # Ohne gespeicherte Auswahl gelten alle Vorlagen, auch künftige; „alle“ bleibt deshalb ungespeichert.
-    gewaehlt = [v for v in user_input.get(CONF_VORLAGEN, []) if v in vorlagen]
-    if CONF_VORLAGEN in options or set(gewaehlt) != set(vorlagen):
-        options[CONF_VORLAGEN] = gewaehlt
-
-
-def _fuehler_uebernehmen(options: dict[str, Any], user_input: dict[str, Any]) -> None:
-    for feld in (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM):
-        if gewaehlt := (user_input.get(feld) or "").strip():
-            options[feld] = gewaehlt
-        else:
-            options.pop(feld, None)
-
-
-def _zaehlung(coordinator) -> dict[str, str]:
-    """Gezählte Abfragen, Beginn der Zählung und Tag des Hinweises als ISO-Datum; sonst leer."""
-    stand = abruflage.protokoll_stand(coordinator) or {}
-    seit = dt_util.parse_datetime(stand.get("seit") or "")
-    if seit is None or not stand.get("hinweis_am"):
-        return {}
-    return {
-        "anzahl": str(stand["anfragen"]),
-        "seit": dt_util.as_local(seit).date().isoformat(),
-        "am": stand["hinweis_am"],
-    }
-
-
 def _steuerung_auswahl(systeme: list[dict[str, Any]]) -> vol.Schema:
     """Eine Steuerung des Eintrags, beschriftet mit Bezeichnung und Adresse."""
     optionen = [SelectOptionDict(value=s[CONF_HOST], label=_anzeigename(s)) for s in systeme]
@@ -899,12 +782,9 @@ class WindhagerOptionsFlow(OptionsFlow):
     def __init__(self) -> None:
         """Zwischenstand."""
         self._host: str | None = None
-        # Anlage, Zugang und schon geprüfte Optionen, während der zweite
-        # Schritt für die Einzelwerte offen ist.
-        self._offen: tuple[str, str, dict[str, Any]] | None = None
-        # Die neue Bezeichnung der Anlage, bis der Dialog abschließt.
-        self._bezeichnung: str = ""
-        self._ids_anpassen = False
+        # Anlage und geprüfte Eingabe, während der zweite Schritt für die
+        # Einzelwerte offen ist.
+        self._offen: tuple[str, Steuerungseingabe] | None = None
 
     def _systeme(self) -> list[dict[str, Any]]:
         return self.config_entry.data.get(CONF_SYSTEMS, [])
@@ -1039,32 +919,6 @@ class WindhagerOptionsFlow(OptionsFlow):
         """Dieselbe Bestätigung wie ohne Automatik."""
         return await self.async_step_steuerung_entfernen_bestaetigen(user_input)
 
-    def _sprachfelder(self, options: Mapping[str, Any]) -> dict:
-        """Gemeinsame Sprache und Sprache dieser Anlage, vorbelegt mit der gespeicherten Wahl."""
-        eigene = options.get(CONF_SPRACHE_ANLAGE)
-        return {
-            vol.Required(CONF_SPRACHE, default=gemeinsame_wahl(self.hass)): _sprachauswahl(
-                SPRACHWAHL, "sprache"
-            ),
-            vol.Required(
-                CONF_SPRACHE_ANLAGE,
-                default=eigene if eigene in ANLAGENSPRACHWAHL else SPRACHE_WIE_HEATNEXUS,
-            ): _sprachauswahl(ANLAGENSPRACHWAHL, "sprache_anlage"),
-        }
-
-    def _sprache_uebernehmen(self, options: dict[str, Any], user_input: Mapping[str, Any]) -> None:
-        """Die eigene Wahl gilt nur hier; die gemeinsame geht an jeden anderen Eintrag."""
-        wahl = user_input.get(CONF_SPRACHE, SPRACHE_AUTO)
-        options[CONF_SPRACHE] = wahl
-        options[CONF_SPRACHE_ANLAGE] = user_input.get(CONF_SPRACHE_ANLAGE, SPRACHE_WIE_HEATNEXUS)
-        for eintrag in self.hass.config_entries.async_entries(DOMAIN):
-            if eintrag.entry_id == self.config_entry.entry_id:
-                continue
-            if (eintrag.options or {}).get(CONF_SPRACHE) != wahl:
-                self.hass.config_entries.async_update_entry(
-                    eintrag, options={**eintrag.options, CONF_SPRACHE: wahl}
-                )
-
     async def async_step_allgemein(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -1073,68 +927,14 @@ class WindhagerOptionsFlow(OptionsFlow):
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
         if user_input is not None:
-            _allgemein_uebernehmen(options, user_input, vorlagen)
-            self._sprache_uebernehmen(options, user_input)
-            _fuehler_uebernehmen(options, user_input)
+            allgemein_uebernehmen(options, user_input, vorlagen)
+            sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
             return self.async_create_entry(data=options)
 
-        # Ein alter Wert unter der Untergrenze ließe „Absenden“ ohne Änderung scheitern.
-        intervall = max(
-            MIN_UPDATE_INTERVAL, int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL))
-        )
+        schema, intervall = allgemein_schema(self.hass, self.config_entry, vorlagen)
         return self.async_show_form(
             step_id="allgemein",
-            data_schema=vol.Schema(
-                {
-                    **{
-                        vol.Required(
-                            schluessel, default=bool(options.get(schluessel, vorgabe))
-                        ): bool
-                        for schluessel, vorgabe in ALLGEMEINE_SCHALTER
-                    },
-                    # Vorlagen erscheinen unter Einstellungen → Automationen.
-                    # Ohne gespeicherte Auswahl gelten alle als gewählt, damit
-                    # eine Aktualisierung keine wegnimmt.
-                    vol.Optional(
-                        CONF_VORLAGEN,
-                        default=list(options.get(CONF_VORLAGEN, vorlagen)),
-                    ): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[
-                                SelectOptionDict(value=kennung, label=name)
-                                for kennung, name in vorlagen.items()
-                            ],
-                            multiple=True,
-                            mode=SelectSelectorMode.LIST,
-                            translation_key="vorlagen",
-                        )
-                    ),
-                    **_fuehlerfelder(options),
-                    **uebersteuerung_felder(options),
-                    **self._sprachfelder(options),
-                    vol.Required(CONF_UPDATE_INTERVAL, default=intervall): NumberSelector(
-                        NumberSelectorConfig(
-                            min=MIN_UPDATE_INTERVAL,
-                            max=MAX_UPDATE_INTERVAL,
-                            step=5,
-                            unit_of_measurement="s",
-                            mode=NumberSelectorMode.BOX,
-                        )
-                    ),
-                    # Startwerte aus dem Lesespeicher der Anlage: wie alt ein
-                    # Wert höchstens sein darf, um beim Start zu gelten.
-                    vol.Required(
-                        CONF_STARTWERTE,
-                        default=str(options.get(CONF_STARTWERTE, STARTWERTE_VORGABE)),
-                    ): SelectSelector(
-                        SelectSelectorConfig(
-                            options=list(STARTWERTE_WAHL),
-                            mode=SelectSelectorMode.DROPDOWN,
-                            translation_key="startwerte",
-                        )
-                    ),
-                }
-            ),
+            data_schema=schema,
             description_placeholders=abrufwahl.einstelltakt(intervall),
         )
 
@@ -1157,43 +957,8 @@ class WindhagerOptionsFlow(OptionsFlow):
 
         label = system.get(CONF_LABEL) or host
         abruffeld, abruftext = self._abruf(host)
-        # Die Bezeichnung steht vor jedem Gerätenamen der Anlage; sie lässt sich hier ändern.
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_LABEL, default=label): str,
-                **abruffeld,
-                vol.Optional(CONF_IDS_ANPASSEN, default=False): bool,
-            }
-        ).extend(level_schema(je_anlage).schema)
-        schema = schema.extend(
-            {
-                vol.Required(
-                    CONF_USERNAME, default=system.get(CONF_USERNAME) or DEFAULT_USERNAME
-                ): benutzer_auswahl()
-            }
-        )
-        schema = schema.extend(
-            {
-                # Fremde Werte gehören nicht in die selbstgebauten Karten. Je
-                # Label entsteht eine eigene, abwählbar wie jede andere; wer
-                # sie lieber im Systemstatus hat, wählt sie unten dazu.
-                vol.Optional(
-                    CONF_MARKEN, default=list(je_anlage.get(CONF_MARKEN, []))
-                ): LabelSelector(LabelSelectorConfig(multiple=True)),
-                vol.Optional(
-                    CONF_MARKEN_STATUS, default=list(je_anlage.get(CONF_MARKEN_STATUS, []))
-                ): LabelSelector(LabelSelectorConfig(multiple=True)),
-            }
-        )
-        schema = schema.extend(self._stromtariffelder(host, je_anlage))
         modbusfelder, modbustext = self._modbusfelder(host, je_anlage)
-        schema = schema.extend(modbusfelder)
-        kandidaten = self._zusatzkandidaten(host)
-        schema = schema.extend(
-            zusatzgruppen_feld(
-                kandidaten, gruppen_ableiten(kandidaten, list(je_anlage.get(CONF_ZUSATZWERTE, [])))
-            )
-        )
+        schema = system_schema(self.config_entry, host, abruffeld, modbusfelder)
         nur_bus = self._nur_bus(host)
         return self.async_show_form(
             # Mit Werten, die nur der Bus liefert, nennt ein eigener Text sie.
@@ -1217,100 +982,23 @@ class WindhagerOptionsFlow(OptionsFlow):
         self, host: str, je_anlage: Mapping[str, Any], options: dict[str, Any], user_input: dict
     ) -> ConfigFlowResult:
         """Die Eingaben des Schritts „Steuerung“ übernehmen; mit „Individuell“ folgt ein zweiter."""
-        gewaehlt = [user_input.pop(feld, None) for feld in ABRUF_FELDER]
-        wahl = next((w for w in gewaehlt if w), None)
-        benutzer = (user_input.pop(CONF_USERNAME, None) or DEFAULT_USERNAME).strip()
-        self._bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
-        self._ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
-        gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
-        modbus_lesen(je_anlage, user_input)
-        kandidaten = self._zusatzkandidaten(host)
-        # Ohne Kandidaten stand das Feld nicht im Formular. Die gespeicherte
-        # Auswahl bleibt dann stehen, statt beim Bestätigen wegzufallen.
-        if kandidaten:
-            user_input[CONF_ZUSATZWERTE] = gruppen_aufloesen(kandidaten, gruppen)
-        else:
-            user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
-        neu = normalize_options(user_input)
-        neu.update({s: je_anlage[s] for s, *_ in UEBERSTEUERUNG if s in je_anlage})
-        abrufwahl.uebernehmen(je_anlage, neu, wahl)
-        sparbestand.behalten(je_anlage, neu)
-        aufnehmen.behalten(je_anlage, neu)
-        if GRUPPE_INDIVIDUELL in gruppen:
+        kandidaten = zusatzkandidaten(self.config_entry, host)
+        eingabe = steuerung_lesen(je_anlage, user_input, kandidaten)
+        if GRUPPE_INDIVIDUELL in eingabe.gruppen:
             # Der zweite Schritt zeigt die Einzelwerte, vorbelegt mit dem,
             # was die Gruppen ergeben.
-            self._offen = (host, benutzer, neu)
+            self._offen = (host, eingabe)
             return await self.async_step_zusatzwerte()
-        options[host] = neu
-        self._zugang_uebernehmen(host, benutzer, options)
-        self._stromtarif_neu_pruefen(host, options[host])
+        steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
         return self.async_create_entry(data=options)
 
-    def _coordinator(self, host: str):
-        """Der Koordinator der Anlage, solange der Eintrag geladen ist."""
-        daten = getattr(self.config_entry, "runtime_data", None) or {}
-        return (daten.get("coordinators") or {}).get(host)
-
     def _modbusfelder(self, host: str, je_anlage: Mapping[str, Any]) -> tuple[dict, dict[str, str]]:
-        """Felder und Platzhalter zu Modbus TCP, nur an einem geladenen InfoWIN Touch ab 3.1.0."""
-        client = getattr(self._coordinator(host), "client", None)
-        if not getattr(client, "modbus_moeglich", False):
-            return {}, {}
-        zustand = client.modbus_zustand()
-        return modbus_felder(je_anlage, zustand), {"port": str(zustand["port"])}
+        """Felder und Platzhalter zu Modbus TCP."""
+        return modbusfelder(self.config_entry, host, je_anlage)
 
     def _abruf(self, host: str) -> tuple[dict, dict[str, str]]:
-        """Feld und Platzhalter zum Abruf; am InfoWIN Touch mit Laufzeit, Tabelle und Zählung."""
-        coordinator = self._coordinator(host)
-        client = getattr(coordinator, "client", None)
-        if client is None:
-            return {}, {}
-        intervall = coordinator.takt
-        standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
-        schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
-        if not client.ist_touch:
-            weniger = abrufwahl.ersparnis(standard, schongang)
-            feld = abrufwahl.feld_der_optionen(
-                False, ersparnis=bool(weniger), gezaehlt=False, zweier=False
-            )
-            platzhalter = abrufwahl.einstelltakt(intervall)
-            return abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld), (
-                platzhalter | {"ersparnis": weniger} if weniger else platzhalter
-            )
-        laufzeit = laufzeit_der_anlage(self.config_entry, host)
-        vorgabe = abrufwahl.optionswert(client.profil_wahl, laufzeit)
-        zaehlung = _zaehlung(coordinator)
-        feld = abrufwahl.feld_der_optionen(
-            True,
-            ersparnis=False,
-            gezaehlt=bool(zaehlung),
-            zweier=abrufwahl.software_2x(client.geraeteinfo),
-        )
-        return abrufwahl.feld_touch(vorgabe, feld), {
-            "laufzeit": str(laufzeit),
-            "version": abrufwahl.fassung(client.geraeteinfo),
-            **abrufwahl.tabelle_touch(schongang, standard, intervall),
-            **zaehlung,
-        }
-
-    def _stromtariffelder(self, host: str, je_anlage: Mapping[str, Any]) -> dict:
-        """Schalter und Preis-Entität des lokalen Stromtarifs, nur an einer Anlage mit Wärmepumpe."""
-        client = getattr(self._coordinator(host), "client", None)
-        beschreibungen = getattr(client, "devices", []) or []
-        if praefix_der_waermepumpe(beschreibungen) is None and not je_anlage.get(CONF_STROMTARIF):
-            return {}
-        return {
-            vol.Required(CONF_STROMTARIF, default=bool(je_anlage.get(CONF_STROMTARIF))): bool,
-            vol.Optional(
-                CONF_STROMTARIF_QUELLE,
-                description={"suggested_value": je_anlage.get(CONF_STROMTARIF_QUELLE, "")},
-            ): EntitySelector(EntitySelectorConfig(domain="sensor")),
-        }
-
-    def _stromtarif_neu_pruefen(self, host: str, je_anlage: Mapping[str, Any]) -> None:
-        """Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf."""
-        if je_anlage.get(CONF_STROMTARIF):
-            stromtarif_takt.neu_pruefen(self.hass, self.config_entry, host)
+        """Feld und Platzhalter zum Abruf."""
+        return abruffeld(self.config_entry, host)
 
     def _nur_bus(self, host: str) -> str:
         """Was die Baureihen dieser Anlage nur über den LON-Bus hergeben, als Aufzählung.
@@ -1318,7 +1006,7 @@ class WindhagerOptionsFlow(OptionsFlow):
         Ohne die Aufzählung bliebe im Dialog eine Sammelaussage stehen, die an
         der einen Anlage zutrifft und an der nächsten nicht.
         """
-        client = getattr(self._coordinator(host), "client", None)
+        client = getattr(koordinator(self.config_entry, host), "client", None)
         # Ohne Adressraum, etwa am InfoWIN Touch, kommt über den Bus nichts.
         if not getattr(client, "mit_adressraum", True):
             return ""
@@ -1334,68 +1022,24 @@ class WindhagerOptionsFlow(OptionsFlow):
         uebersetzt = woerterbuch_zu(self)
         return ", ".join(uebersetzt(b) for b in einmalig)
 
-    def _zugang_uebernehmen(self, host: str, benutzer: str, options: dict[str, Any]) -> None:
-        """Zugang und Bezeichnung in die Anlagendaten schreiben.
-
-        Sie gehören zur Anmeldung, nicht zu den Optionen. Ein anderer Zugang
-        ändert den Umfang und lässt die Anlage neu einlesen.
-        """
-        systeme = self._systeme()
-        vorher = next((s for s in systeme if s[CONF_HOST] == host), {})
-        neu = dict(vorher)
-        if benutzer != (vorher.get(CONF_USERNAME) or DEFAULT_USERNAME):
-            neu[CONF_USERNAME] = benutzer
-        # Die Vorgabe ohne gespeicherte Bezeichnung ist die Adresse; sie schreibt nichts fest.
-        if self._bezeichnung and self._bezeichnung != (vorher.get(CONF_LABEL) or host):
-            neu[CONF_LABEL] = self._bezeichnung
-        if self._ids_anpassen and self._bezeichnung:
-            alt = vorher.get(CONF_LABEL) or host
-            umbenannt = entity_ids_umbenennen(self.hass, self.config_entry, alt, self._bezeichnung)
-            # Die gewählte Außentemperatur zieht mit, sonst zeigt sie ins Leere.
-            for feld in (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM):
-                if (gewaehlt := options.get(feld)) in umbenannt:
-                    options[feld] = umbenannt[gewaehlt]
-        if neu == vorher:
-            return
-        neue = [neu if s[CONF_HOST] == host else s for s in systeme]
-        self.hass.config_entries.async_update_entry(
-            self.config_entry, data={**self.config_entry.data, CONF_SYSTEMS: neue}
-        )
-
     async def async_step_zusatzwerte(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Einzelne abgeleitete Werte ankreuzen."""
-        host, benutzer, vorgemerkt = self._offen
-        kandidaten = self._zusatzkandidaten(host)
+        host, eingabe = self._offen
+        kandidaten = zusatzkandidaten(self.config_entry, host)
         if user_input is not None:
             options = dict(self.config_entry.options)
-            options[host] = {
-                **vorgemerkt,
-                CONF_ZUSATZWERTE: [
-                    k
-                    for k in user_input.get(CONF_ZUSATZWERTE, [])
-                    if k in {c["id"] for c in kandidaten}
-                ],
-            }
-            self._zugang_uebernehmen(host, benutzer, options)
-            self._stromtarif_neu_pruefen(host, options[host])
+            gewaehlt = user_input.get(CONF_ZUSATZWERTE, [])
+            eingabe = mit_einzelwerten(eingabe, kandidaten, gewaehlt)
+            steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
             return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="zusatzwerte",
             data_schema=vol.Schema(
-                zusatzwerte_feld(kandidaten, list(vorgemerkt.get(CONF_ZUSATZWERTE, [])))
+                zusatzwerte_feld(kandidaten, eingabe.optionen[CONF_ZUSATZWERTE])
             ),
         )
-
-    def _zusatzkandidaten(self, host: str) -> list[dict]:
-        """Was diese Anlage an abgeleiteten Werten hergibt.
-
-        Vor dem ersten vollständigen Einlesen ist die Liste leer; das Feld
-        entfällt dann, statt eine leere Auswahl zu zeigen.
-        """
-        client = getattr(self._coordinator(host), "client", None)
-        return list(getattr(client, "zusatzkandidaten", []) or [])
 
     def __getattr__(self, name: str):
         """Nummerierte Schritte des Menüs bereitstellen.

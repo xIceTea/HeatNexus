@@ -184,7 +184,7 @@ WW_PROGRAMM_ADRESSE = "5/61"
 VORLAUFPROGRAMM_ADRESSEN = ("58/78", "58/79", "58/80")
 
 
-def _heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, str] | None:
+def heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, str] | None:
     """Woran hängt, ob ein Programm des Heizkreises gerade gilt.
 
     `3/61`–`3/63` entsprechen den Werten 1–3 der Betriebswahl `3/50`, Standby ist 0.
@@ -235,7 +235,7 @@ def _wirkt_nur_wenn(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str,
         # Betriebswahl, am Heizkreis die des Kreises.
         if teil.get("fct_type") in PUFFERPROGRAMM_FCT:
             return _puffer_wirkung(teil)
-        return _heizkreis_wirkung(programm, teil)
+        return heizkreis_wirkung(programm, teil)
     pumpe = next(
         (
             e

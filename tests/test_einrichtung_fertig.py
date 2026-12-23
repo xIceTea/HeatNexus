@@ -146,6 +146,7 @@ async def test_der_neue_eintrag_traegt_die_vorgaben_und_keine_abweichung(hass):
         "panel": True,
         "sprache": "auto",
         "sprache_anlage": "wie_heatnexus",
+        "erster_start": True,
         A: {
             "levels": ["info", "operate", "service"],
             "enable_advanced": False,

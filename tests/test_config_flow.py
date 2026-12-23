@@ -466,7 +466,6 @@ async def test_der_hinweis_auf_den_bus_steht_in_der_sprache_des_nutzers(
     optionen._host = A
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
     monkeypatch.setattr(type(optionen), "_abruf", lambda _self, host: ({}, {}))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
 
     formular = await optionen.async_step_system()
 
@@ -544,6 +543,7 @@ async def test_ohne_kandidaten_bleibt_die_auswahl_stehen(flow, monkeypatch):
     gespeichert = {}
     optionen = flow.WindhagerOptionsFlow()
     optionen._host = "192.0.2.10"
+    optionen.hass = None
     monkeypatch.setattr(
         type(optionen),
         "config_entry",
@@ -555,9 +555,8 @@ async def test_ohne_kandidaten_bleibt_die_auswahl_stehen(flow, monkeypatch):
         ),
     )
     monkeypatch.setattr(type(optionen), "_systeme", lambda _self: [{"host": "192.0.2.10"}])
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(
-        type(optionen), "_zugang_uebernehmen", lambda _self, host, benutzer, options: None
+        "custom_components.heatnexus.optionen_uebernehmen.zugang_uebernehmen", lambda *args: None
     )
     monkeypatch.setattr(
         type(optionen), "async_create_entry", lambda _self, data: gespeichert.update(data) or {}
@@ -587,7 +586,6 @@ async def test_die_bezeichnung_der_anlage_laesst_sich_aendern(flow, monkeypatch)
         )
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
 
     await optionen.async_step_system(
@@ -617,13 +615,11 @@ async def test_auf_wunsch_ziehen_die_ids_mit_der_bezeichnung_um(flow, monkeypatc
         config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: None)
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(
         type(optionen), "async_create_entry", lambda _self, data: gespeichert.update(data) or {}
     )
     monkeypatch.setattr(
-        flow,
-        "entity_ids_umbenennen",
+        "custom_components.heatnexus.optionen_uebernehmen.entity_ids_umbenennen",
         lambda _hass, _eintrag, alt, neu: (
             aufrufe.append((alt, neu)) or {"sensor.anlage_1_aussen": "sensor.keller_aussen"}
         ),
@@ -655,9 +651,11 @@ async def test_ohne_haken_bleiben_die_ids(flow, monkeypatch):
         config_entries=SimpleNamespace(async_update_entry=lambda _eintrag, data: daten.update(data))
     )
     monkeypatch.setattr(type(optionen), "config_entry", property(lambda _self: eintrag))
-    monkeypatch.setattr(type(optionen), "_zusatzkandidaten", lambda _self, host: [])
     monkeypatch.setattr(type(optionen), "async_create_entry", lambda _self, data: {})
-    monkeypatch.setattr(flow, "entity_ids_umbenennen", lambda *args: aufrufe.append(args) or {})
+    monkeypatch.setattr(
+        "custom_components.heatnexus.optionen_uebernehmen.entity_ids_umbenennen",
+        lambda *args: aufrufe.append(args) or {},
+    )
 
     await optionen.async_step_system({CONF_LABEL: "Keller", "username": "USER", "levels": ["info"]})
 

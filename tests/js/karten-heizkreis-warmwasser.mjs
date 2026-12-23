@@ -62,6 +62,22 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   pruefen(!karte.querySelector(".kartenkopf").querySelector(".fragezeichen"), "Heizkreis: abgewählte Hilfe ohne „?“", null);
 }
 {
+  const programm = (nummer) => ({ entity: `sensor.p${nummer}`, wirkung: { entity: "select.hk", muster: `programm ${nummer}` } });
+  const kreis = { ...KREIS, programm: "sensor.p1", programme: [programm(1), programm(2)] };
+  const gezeigt = (betriebswahl) => {
+    const stand = { state: "heizen", attributes: {} };
+    const { karte } = heizkreis({ "climate.hk": thermostat(), "select.hk": wahl(betriebswahl), "sensor.p1": stand, "sensor.p2": stand }, kreis);
+    return karte.querySelectorAll(".status-zeile").map((zeile) => zeile.style.display !== "none");
+  };
+  pruefen(gezeigt("Programm 2").join() === "false,true", "Heizkreis: Zeile folgt dem gewählten Programm", gezeigt("Programm 2"));
+  pruefen(gezeigt("Standby").join() === "true,false", "Heizkreis: ohne gewähltes Programm das erste", gezeigt("Standby"));
+}
+{
+  const element = panel({ "button.a": { state: "unknown", attributes: {} } });
+  const karte = element._kesselKarte([{ entity: "button.a", titel: "Reinigung erledigt", anlagenteil: "Nord" }]);
+  pruefen(text(karte.querySelector(".beschriftung")).includes("Nord"), "Kessel: gleicher Titel nennt den Kessel", text(karte));
+}
+{
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
   const karte = element._warmwasserkarte(
     {

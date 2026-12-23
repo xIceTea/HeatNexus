@@ -429,7 +429,10 @@ def zuletzt_gesetzt(eintrag: dict[str, Any], tag: str, quelle: str) -> dict[str,
     if quelle == "nachgetragen" and (bisher := eintrag.get("zuletzt")):
         liste = [e for e in liste if e.get("tag") != bisher]
     liste = erledigt_ergaenzen(liste, tag, quelle)
-    return dict(eintrag) | {"zuletzt": liste[-1]["tag"], "gemeldet": None, "erledigt": liste}
+    zuletzt, gemeldet = liste[-1]["tag"], eintrag.get("gemeldet")
+    # Eine Pflege vor der Meldung hat sie nicht erledigt; ihre Frist läuft weiter.
+    offen = gemeldet if gemeldet and zuletzt < gemeldet else None
+    return dict(eintrag) | {"zuletzt": zuletzt, "gemeldet": offen, "erledigt": liste}
 
 
 def erledigung_bekannt(eintrag: dict[str, Any], tag: str) -> bool:

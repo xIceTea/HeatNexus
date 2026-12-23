@@ -311,15 +311,19 @@ def hinweis_ohne_geraet(
 
 
 @callback
-def entfernen(hass: HomeAssistant, entry: ConfigEntry, coordinators: dict) -> int:
+def entfernen(
+    hass: HomeAssistant, entry: ConfigEntry, coordinators: dict, *, nur: set[str] | None = None
+) -> int:
     """Die Verwaiste löschen und den Hinweis zurücknehmen.
 
     Der Bestand wird dabei neu ermittelt: Zwischen Hinweis und Klick können
-    Datenpunkte zurückgekommen sein.
+    Datenpunkte zurückgekommen sein. `nur` begrenzt auf diese Entitäten.
     """
     registry = er.async_get(hass)
     entfernt = 0
     for eintrag in finden(hass, entry, coordinators):
+        if nur is not None and eintrag.entity_id not in nur:
+            continue
         registry.async_remove(eintrag.entity_id)
         entfernt += 1
     hinweis_pflegen(hass, entry, 0)

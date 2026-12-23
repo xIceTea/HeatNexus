@@ -174,6 +174,24 @@ async def test_eine_vorgabe_mit_dauer_null_schaltet_nicht_um(thermostat):
     assert entitaet._modus_davor is None
 
 
+async def test_ausschalten_beendet_eine_laufende_vorgabe(thermostat):
+    """Sonst gälte sie nach dem Einschalten für ihre Restzeit weiter."""
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"].update({"/1/15/0/3/50/0": "1", "/1/15/0/2/10/0": "120"})
+    await entitaet.async_set_hvac_mode("off")
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "0"), ("/1/15/0/2/10/0", "0")]
+
+
+async def test_eine_beendete_vorgabe_zeigt_den_sollwert_der_anlage(thermostat):
+    """Mit Dauer 0 gilt die mitgegebene Temperatur nicht, auch nicht für die Anzeige."""
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"].update({"/1/15/0/3/50/0": "1", "/1/15/0/1/1/0": "20.0"})
+    await entitaet.async_set_vorgabe(25.0, 120)
+    assert entitaet.target_temperature == 25.0
+    await entitaet.async_set_vorgabe(25.0, 0)
+    assert entitaet.target_temperature == 20.0
+
+
 def _scheitert_bei(koordinator, adresse, *, auch_beim_zuruecknehmen=False):
     schreiben = koordinator.client.update
 

@@ -30,6 +30,7 @@ from .muster import (
     BETRIEBSWAHL_ZURUECK,
     EINMALLADUNG,
     EINMALLADUNG_TEMPERATUR,
+    HEIZPROGRAMM,
     KAMINKEHRER,
     KAMINKEHRER_BEENDEN,
     KAMINKEHRER_LAUFZEIT,
@@ -59,8 +60,10 @@ from .muster import (
     WARMWASSER_NICHT_GESPERRT_ART,
     WARMWASSER_SCHLUESSEL,
     WARMWASSER_SOLL,
+    WARMWASSERPROGRAMM,
     ZEITPROGRAMM,
 )
+from .programme import HEIZPROGRAMM_ADRESSEN, WW_PROGRAMM_ADRESSE, heizkreis_wirkung
 from .suche import eintrag_suchen, erster, kennung_suchen
 
 
@@ -301,6 +304,34 @@ def kaminkehrer_bedienung(entitaeten: list[dict[str, Any]]) -> dict[str, Any]:
     return bedienung
 
 
+def _heizprogramme(teil: dict[str, Any]) -> dict[str, Any]:
+    """Die Heizprogramme eines Kreises samt der Betriebswahl, bei der jedes gilt.
+
+    Warmwasser- und Zirkulationsprogramme hängen am selben Kreis und zählen hier nicht.
+    """
+    sensoren = [e for e in teil["entitaeten"] if e["bereich"] == "sensor"]
+    je_adresse = {e.get("adresse"): e for e in sensoren}
+    programme = [je_adresse[a] for a in HEIZPROGRAMM_ADRESSEN if a in je_adresse]
+    erstes = programme[0] if programme else eintrag_suchen(sensoren, HEIZPROGRAMM)
+    return {
+        "programm": erstes["entity_id"] if erstes else None,
+        "programme": [
+            {"entity": e["entity_id"], "wirkung": wirkung}
+            for e in programme
+            if (wirkung := heizkreis_wirkung(e, teil)) is not None
+        ],
+    }
+
+
+def _warmwasser_programm(kreis: list[dict[str, Any]]) -> str | None:
+    """Das Warmwasserprogramm `5/61`; die Zirkulationsprogramme tragen dasselbe Kürzel im Namen."""
+    treffer = next(
+        (e for e in kreis if e["bereich"] == "sensor" and e.get("adresse") == WW_PROGRAMM_ADRESSE),
+        None,
+    ) or eintrag_suchen(kreis, WARMWASSERPROGRAMM, ("sensor",))
+    return treffer["entity_id"] if treffer else None
+
+
 def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[str, Any]:
     """Die Bedienkarte eines Heizkreises."""
     entitaeten = teil["entitaeten"]
@@ -318,7 +349,7 @@ def _heizkreis_karte(teil: dict[str, Any], thermostat: dict[str, Any]) -> dict[s
         "betriebswahl_hilfe": hilfe_zu(wahl) if wahl else "",
         "dauerhaft": dauerhaft["entity_id"] if dauerhaft else None,
         "dauerhaft_hilfe": hilfe_zu(dauerhaft) if dauerhaft else "",
-        "programm": kennung_suchen(entitaeten, ZEITPROGRAMM, ("sensor",)),
+        **_heizprogramme(teil),
         # Eco und Comfort schreiben dieselbe befristete Übersteuerung wie das
         # Bediengerät: Temperatur (3/4) und Dauer (2/10). Ob sie Eco oder Comfort
         # heißt, folgt daraus, ob sie unter oder über dem Programmsollwert liegt.
@@ -444,7 +475,7 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
         "hysterese": kennung_suchen(kreis, WARMWASSER_HYSTERESE_MUSTER, ("number",)),
         # Was die Anlage gerade tut – daran hängt die Rückmeldung.
         "betriebsart": kennung_suchen(kreis, BETRIEBSART, ("sensor",), "operating_mode"),
-        "programm": kennung_suchen(kreis, namensmuster(r"ww[- ].*programm"), ("sensor",)),
+        "programm": _warmwasser_programm(kreis),
         "sperre": warmwasser_sperre(ww_teil),
         "taste": _warmwasser_taste(ausloeser, alle, kreis, (ww_teil or {}).get("fct_type"))
         if laden
@@ -474,7 +505,12 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
             }
             if _passt(mustername(treffer), KAMINKEHRER):
                 karte.update(kaminkehrer_bedienung(teil["entitaeten"]))
-            karten.append(karte)
+            karten.append(karte | {"anlagenteil": teil["name"]})
+    # Den Kessel nennt nur, wer sich sonst nicht unterscheiden ließe.
+    titel = Counter(karte["titel"] for karte in karten)
+    for karte in karten:
+        if titel[karte["titel"]] == 1:
+            del karte["anlagenteil"]
     return karten
 
 
@@ -486,7 +522,7 @@ def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict
     anfordern = kennung_suchen(alle, LAGERRAUM_ANFORDERN, ("switch", "button"))
     if anfordern is None:
         return None
-    # Die Betriebsart gehört zum Kessel der Taste; ein Zusatzkessel führt eine eigene.
+    # Betriebsart und Zeilen gehören zum Kessel der Taste; ein Zusatzkessel führt eigene.
     kessel = next(
         (
             teil["entitaeten"]
@@ -498,7 +534,8 @@ def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict
     zeilen = [
         {"entity": treffer["entity_id"], "titel": beschriftung}
         for muster, beschriftung, schluessel in LAGERRAUM_ZEILEN
-        if (treffer := erster(alle, muster, *schluessel)) is not None
+        if (treffer := erster(kessel, muster, *schluessel) or erster(alle, muster, *schluessel))
+        is not None
     ]
     return {
         "anfordern": anfordern,

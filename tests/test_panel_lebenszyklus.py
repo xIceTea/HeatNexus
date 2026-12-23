@@ -53,6 +53,16 @@ def test_der_abbau_schreibt_die_wartende_anordnung(befund):
     assert befund["gespeichertBeimAbbau"] == 1
 
 
+def test_zwei_reiter_kurz_nacheinander_werden_beide_gespeichert(befund):
+    assert befund["zweiReiter"] == ["setzen uebersicht", "setzen wartung"]
+    assert befund["gleicherReiter"] == ["setzen uebersicht"]
+
+
+def test_zuruecksetzen_verwirft_nur_die_eigene_anordnung(befund):
+    assert befund["andererZurueckgesetzt"] == ["setzen uebersicht", "zuruecksetzen wartung"]
+    assert befund["selbstZurueckgesetzt"] == ["zuruecksetzen uebersicht"]
+
+
 def test_das_stylesheet_wird_geteilt_und_nicht_neu_angelegt(befund):
     assert befund["stilknoten"] == 0
     assert befund["geteilteBoegen"] == 1

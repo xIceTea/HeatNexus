@@ -255,6 +255,12 @@ def test_der_editor_meldet_einen_fehler_und_fragt_spaeter_noch_einmal(durchlauf)
     assert durchlauf["editorOhneFehler"] is True
 
 
+def test_die_karte_behaelt_nach_einem_fehler_ihr_bild_und_fragt_spaeter_neu(durchlauf):
+    assert durchlauf["bildNachFehler"] is True
+    assert durchlauf["karteSofortNeu"] == 1
+    assert durchlauf["karteNachgeholt"] == [2, False]
+
+
 def test_die_zeile_nennt_zuerst_den_datenpunkt(durchlauf):
     """Links der Datenpunkt, rechts der Wert, das Anlagenteil klein darunter."""
     assert durchlauf["nameLinks"] == "Kesseltemperatur Ist"
@@ -298,6 +304,16 @@ def test_einheit_farbe_und_klick_je_zeile(durchlauf):
 def test_umsortieren_behaelt_die_eigenen_angaben(durchlauf):
     assert durchlauf["umsortiert"] == ["sensor.leistung", "sensor.kessel"]
     assert durchlauf["umsortiertName"] == "Leistung"
+
+
+def test_eigene_sensoren_behalten_ihren_platz_zwischen_den_werten(durchlauf):
+    assert durchlauf["mischungBleibt"] == ["sensor.fremd", "sensor.kessel", "sensor.leistung"]
+    assert durchlauf["mischungSortiert"] == ["sensor.fremd", "sensor.leistung", "sensor.kessel"]
+    assert durchlauf["mischungErgaenzt"] == ["sensor.fremd", "sensor.kessel", "sensor.neu"]
+
+
+def test_eine_neue_karte_bleibt_bei_der_ersten_anlage(durchlauf):
+    assert durchlauf["neueKarteAnlage"] is True
 
 
 def test_die_ueberschrift_anordnung_steht_nur_ueber_werten(durchlauf):

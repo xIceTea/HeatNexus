@@ -10,7 +10,7 @@
  */
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
-import { kalendertagIn, tagMonatIn, uhrzeitText, zeitzone } from "./zeit.js";
+import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -893,7 +893,7 @@ export const AutomatikMixin = (Basis) =>
       const alle = this._automatikAlleUmschalten(karte, this._automatikProtokollAlle, kreis.heizkreis, folge.length > ende);
       if (!folge.length) karte.appendChild(this._hinweisKnoten("Noch keine Entscheidung."));
       const zone = zeitzone(this._hass);
-      const namen = { [kalendertagIn(Date.now(), zone)]: "Heute", [kalendertagIn(Date.now() - 86400000, zone)]: "Gestern" };
+      const namen = { [kalendertagIn(Date.now(), zone)]: "Heute", [vortagIn(Date.now(), zone)]: "Gestern" };
       let liste = null;
       let letzterTag = null;
       (alle ? folge : folge.slice(0, ende)).forEach((teil) => {

@@ -1,0 +1,297 @@
+/**
+ * Seite „Einstellungen“: lesen, Änderungen sammeln, Folge abfragen, speichern. Mixin von `heatnexus-panel.js`.
+ * Gespeichert wird nur, was vom Stand am Server abweicht; den Rest kennt der Server selbst.
+ */
+
+// Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
+const t = (text) => text;
+
+export const LESEN = "heatnexus/einstellungen";
+export const SPEICHERN = "heatnexus/einstellungen/speichern";
+
+export const SOFORT = "sofort";
+export const ENTFERNT = "entfernt_entitaeten";
+// Von der leichtesten zur schwersten Folge; bei mehreren Einträgen gilt die schwerste.
+const FOLGEN = [SOFORT, "laedt_neu", "liest_neu_ein", ENTFERNT];
+
+const PRUEFEN_NACH_MS = 400;
+// Home Assistant entlädt den Eintrag erst kurz nach der Antwort.
+const NEULADEN_NACH_MS = 1500;
+const NACHLESEN_MS = 3000;
+const NEULADEN_HOECHSTENS_MS = 60000;
+const EINLESEN_HOECHSTENS_MS = 180000;
+
+const T_UNGUELTIG = t("Dieser Wert passt nicht in das Feld.");
+const FEHLER = {
+  falscher_typ: T_UNGUELTIG,
+  wert_ungueltig: T_UNGUELTIG,
+  umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
+};
+
+// Offene Änderungen überdauern den Wechsel auf eine andere Seite: Home Assistant baut das Element danach neu.
+const GEMERKT = { es: null };
+
+/** Gleicher Wert; bei einer Mehrfachwahl zählt die Reihenfolge nicht. */
+function gleich(feld, a, b) {
+  if (feld.art !== "mehrfach") return JSON.stringify(a) === JSON.stringify(b);
+  const [links, rechts] = [new Set(a || []), new Set(b || [])];
+  return links.size === rechts.size && [...links].every((wert) => rechts.has(wert));
+}
+
+const schluesselVon = (eintrag, adresse, kennung) => [eintrag, adresse || "", kennung].join("|");
+
+export const EinstellungenSpeichernMixin = (Basis) =>
+  class extends Basis {
+    /** Der Zustand der offenen Seite; `null`, solange sie zu ist. */
+    get _es() {
+      if (this._esStand === undefined) {
+        // Ein abgebautes Element holt nichts ab; das nächste bekommt den Entwurf.
+        if (this._abgebaut) return null;
+        this._esStand = GEMERKT.es;
+        GEMERKT.es = null;
+      }
+      return this._esStand;
+    }
+
+    set _es(stand) {
+      this._esStand = stand;
+    }
+
+    disconnectedCallback() {
+      if (super.disconnectedCallback) super.disconnectedCallback();
+      const es = this._esStand;
+      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false } : null;
+      this._es = undefined;
+      this._esLiest = false;
+    }
+
+    _esNeu() {
+      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set() };
+    }
+
+    // --- Lesen ---------------------------------------------------------------
+
+    /** Die Felder holen. Lädt ein Eintrag nach dem Speichern neu, bleibt die Seite stehen, bis er wieder antwortet. */
+    async _esLesen() {
+      const es = this._es;
+      if (!es || this._esLiest) return;
+      this._esLiest = true;
+      let antwort = null;
+      try {
+        antwort = await this._hass.callWS({ type: LESEN });
+      } catch (err) {
+        console.warn("HeatNexus: Einstellungen konnten nicht geladen werden", err);
+      }
+      if (this._es !== es || this._abgebaut) return;
+      this._esLiest = false;
+      const eintraege = antwort && antwort.eintraege;
+      const wartet = es.wartetBis > Date.now();
+      if (wartet && !this._esBereit(eintraege)) {
+        this._esSpaeterLesen(NACHLESEN_MS);
+        return;
+      }
+      const nachgeladen = es.wartetBis > 0;
+      es.wartetBis = 0;
+      es.wartetAuf = null;
+      const geaendert = !this._inhaltGleich(eintraege, es.eintraege);
+      es.lesefehler = !eintraege;
+      this._neuesUebernehmen(antwort);
+      if (eintraege) this._esUebernehmen(eintraege);
+      if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
+      if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
+      // Namen, Sprache und Erklärungen des übrigen Panels hängen an den Einstellungen.
+      if (nachgeladen) this._datenHolen();
+    }
+
+    _esSpaeterLesen(ms) {
+      this._zeitgeberLoesen(this._esNachlauf);
+      this._esNachlauf = this._zeitgeber(() => this._esLesen(), ms);
+    }
+
+    /** Ob jede Steuerung wieder antwortet, die das vor dem Speichern getan hat. */
+    _esBereit(eintraege) {
+      if (!eintraege) return false;
+      const still = new Set(this._es.wartetAuf || []);
+      return eintraege.every(({ entry_id: eintrag, steuerungen }) =>
+        steuerungen.every((s) => s.zustand === "verbunden" || (s.zustand !== "liest_ein" && still.has(schluesselVon(eintrag, s.adresse, ""))))
+      );
+    }
+
+    _esSteuerungen() {
+      return ((this._es && this._es.eintraege) || []).flatMap((eintrag) => eintrag.steuerungen);
+    }
+
+    /** Den neuen Stand übernehmen; eine Änderung ohne Feld oder ohne Abweichung entfällt. */
+    _esUebernehmen(eintraege) {
+      const es = this._es;
+      es.eintraege = eintraege;
+      if (this._neues) this._neues.kennungen.forEach((kennung) => es.neu.add(kennung));
+      [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
+        const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
+        if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
+        else es.entwurf.get(schluessel).feld = neu;
+      });
+    }
+
+    _esFelder(kennung, adresse) {
+      const eintrag = (this._es.eintraege || []).find((e) => e.entry_id === kennung);
+      if (!eintrag) return [];
+      if (!adresse) return eintrag.alle;
+      return (eintrag.steuerungen.find((s) => s.adresse === adresse) || { felder: [] }).felder;
+    }
+
+    // --- Entwurf -------------------------------------------------------------
+
+    /** Lesen und Ändern eines Felds; die Bedienteile kennen nur diesen Zugriff. */
+    _esZugriff(eintrag, adresse, feld) {
+      const es = this._es;
+      const schluessel = schluesselVon(eintrag, adresse, feld.kennung);
+      return {
+        schluessel,
+        wert: () => (es.entwurf.has(schluessel) ? es.entwurf.get(schluessel).wert : feld.wert),
+        geaendert: () => es.entwurf.has(schluessel),
+        fehler: () => es.fehler.get(schluessel) || "",
+        setzen: (wert) => {
+          if (gleich(feld, feld.wert, wert)) es.entwurf.delete(schluessel);
+          else es.entwurf.set(schluessel, { eintrag, adresse, feld, wert });
+          es.fehler.clear();
+          if (!es.entwurf.size) es.folge = null;
+          this._esStellen();
+          this._esPruefenPlanen();
+        },
+      };
+    }
+
+    /** Je Eintrag ein Auftrag mit den geänderten Feldern. */
+    _esAuftraege() {
+      const auftraege = new Map();
+      this._es.entwurf.forEach(({ eintrag, adresse, feld, wert }) => {
+        if (!auftraege.has(eintrag)) auftraege.set(eintrag, { type: SPEICHERN, entry_id: eintrag, alle: {}, steuerungen: {} });
+        const auftrag = auftraege.get(eintrag);
+        const ort = adresse ? auftrag.steuerungen[adresse] || (auftrag.steuerungen[adresse] = {}) : auftrag.alle;
+        ort[feld.kennung] = wert;
+      });
+      return [...auftraege.values()];
+    }
+
+    _esPruefenPlanen() {
+      this._zeitgeberLoesen(this._esPruefung);
+      this._esPruefung = this._zeitgeber(() => this._esPruefen(), PRUEFEN_NACH_MS);
+    }
+
+    /** Was das Speichern auslöst; eine Antwort auf einen älteren Entwurf zählt nicht. */
+    async _esPruefen() {
+      const es = this._es;
+      if (!es || !es.entwurf.size || es.speichert) return;
+      const lauf = (es.lauf = (es.lauf || 0) + 1);
+      try {
+        const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
+        if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
+        es.folge = this._esSchwerste(antworten);
+      } catch (err) {
+        if (this._es !== es || es.lauf !== lauf) return;
+        es.folge = null;
+        this._esAblehnen(err);
+      }
+      this._esStellen();
+    }
+
+    /** Die schwerste Folge und die Summe der Entitäten; eine unbekannte Anzahl bleibt unbekannt. */
+    _esSchwerste(antworten) {
+      const rang = Math.max(...antworten.map(({ folge }) => FOLGEN.indexOf(folge)));
+      const offen = antworten.some(({ anzahl }) => anzahl === null || anzahl === undefined);
+      return { folge: FOLGEN[rang] || SOFORT, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
+    }
+
+    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
+    _esAblehnen(err) {
+      const text = FEHLER[err && err.code];
+      const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
+      if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
+      else {
+        console.warn("HeatNexus: Einstellungen abgelehnt", err);
+        this._melden("Die Einstellungen konnten nicht gespeichert werden.");
+      }
+    }
+
+    _esVerwerfen() {
+      Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null });
+      this._esNeuZeichnen();
+    }
+
+    // --- Speichern -----------------------------------------------------------
+
+    async _esSpeichern() {
+      const es = this._es;
+      if (es.speichert || !es.entwurf.size) return;
+      es.speichert = true;
+      es.lauf = (es.lauf || 0) + 1;
+      this._esStellen();
+      const antworten = [];
+      try {
+        for (const auftrag of this._esAuftraege()) {
+          const antwort = await this._esSenden(auftrag);
+          if (!antwort) break;
+          // Nach dem Abbau liest das nächste Element den Stand selbst.
+          if (this._es !== es) return;
+          antworten.push(antwort);
+          this._esGespeichert(auftrag);
+        }
+      } catch (err) {
+        if (this._es !== es) return;
+        this._esAblehnen(err);
+      }
+      es.speichert = false;
+      if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
+      else this._esStellen();
+    }
+
+    /** Einen Auftrag speichern. Entfallen Entitäten, fragt es erst; ohne Zustimmung speichert der Server nichts, zurück kommt `null`. */
+    async _esSenden(auftrag) {
+      const antwort = await this._hass.callWS(auftrag);
+      if (antwort.folge !== ENTFERNT) return antwort;
+      if (!(await this._esEntfernenFragen(antwort.anzahl))) return null;
+      return this._hass.callWS({ ...auftrag, bestaetigt: true });
+    }
+
+    /** Gespeichertes gilt sofort als Stand; was währenddessen neu geändert wurde, bleibt offen. */
+    _esGespeichert({ entry_id: eintrag, alle, steuerungen }) {
+      [["", alle], ...Object.entries(steuerungen)].forEach(([adresse, werte]) =>
+        this._esFelder(eintrag, adresse).forEach((feld) => {
+          if (!(feld.kennung in werte)) return;
+          feld.wert = werte[feld.kennung];
+          const schluessel = schluesselVon(eintrag, adresse, feld.kennung);
+          const offen = this._es.entwurf.get(schluessel);
+          if (offen && gleich(feld, offen.wert, feld.wert)) this._es.entwurf.delete(schluessel);
+        })
+      );
+      this._es.folge = null;
+    }
+
+    /** Nach dem Speichern neu lesen; bis der Eintrag wieder geladen ist, zeigt die Seite das Warten an. */
+    _esAuffrischen(folge) {
+      const es = this._es;
+      this._melden("Einstellungen gespeichert.");
+      if (folge === SOFORT) {
+        this._esNeuZeichnen();
+        this._esLesen();
+        return;
+      }
+      es.wartetAuf = (es.eintraege || []).flatMap(({ entry_id: eintrag, steuerungen }) =>
+        steuerungen.filter((s) => s.zustand === "nicht_verbunden").map((s) => schluesselVon(eintrag, s.adresse, ""))
+      );
+      es.wartetBis = Date.now() + (folge === "laedt_neu" ? NEULADEN_HOECHSTENS_MS : EINLESEN_HOECHSTENS_MS);
+      es.wartetFolge = folge === "laedt_neu" ? folge : "liest_neu_ein";
+      this._esNeuZeichnen();
+      this._esSpaeterLesen(NEULADEN_NACH_MS);
+    }
+
+    _esEntfernenFragen(anzahl) {
+      const titel = anzahl === 1 ? this._t("1 Entität entfernen?") : anzahl ? this._tMit("{n} Entitäten entfernen?", { n: anzahl }) : this._t("Entitäten entfernen?");
+      return this._bestaetigen(titel, this._t("Eigene Namen und Bezüge in Automationen gehen verloren."), null, {
+        ja: "Speichern und entfernen",
+        art: "verwerfen",
+        klasse: "es-dialog",
+      });
+    }
+  };

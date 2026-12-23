@@ -34,7 +34,7 @@ def rechnung(tmp_path_factory) -> dict:
     adresse = MODUL.resolve().as_uri()
     skript.write_text(
         f"""
-import {{ filtern }} from "{adresse}";
+import {{ filtern, zusammenfassen }} from "{adresse}";
 
 const eintraege = [
   {{ titel: "Serviceausbrand", hilfe: "Brennt den Kessel gezielt aus." }},
@@ -49,6 +49,9 @@ console.log(
     im_text: filtern(eintraege, "ausschaltpunkt").map((e) => e.titel),
     gross_klein: filtern(eintraege, "SERVICE").map((e) => e.titel),
     ohne_treffer: filtern(eintraege, "Dampfmaschine").length,
+    geordnet: zusammenfassen(
+      ["Mode", "Underfloor", "Boiler", "Überhitzung", "Vorlauf"].map((titel) => ({{ titel, hilfe: titel }})), "de"
+    ).map((e) => e.titel),
     leere_liste: filtern([], "service").length,
     suchwort: filtern(eintraege, "Dusche").map((e) => e.titel),
     gebeugt: filtern(eintraege, "boilers").map((e) => e.titel),
@@ -68,6 +71,21 @@ console.log(
         ["node", str(skript)], capture_output=True, text=True, encoding="utf-8", check=True
     )
     return json.loads(ausgabe.stdout)
+
+
+def test_die_liste_folgt_dem_angezeigten_titel(rechnung):
+    """Der Server ordnet nach dem deutschen Titel; auf Englisch stünde „Mode“ sonst vor „Boiler“."""
+    assert rechnung["geordnet"] == ["Boiler", "Mode", "Überhitzung", "Underfloor", "Vorlauf"]
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_waermer_fuehrt_nicht_zum_warmwasser(sprache):
+    """Ein Suchwort ab vier Zeichen gilt als Wortstamm; „warm“ träfe auch „warmer“."""
+    texte = json.loads(
+        (MODUL.parents[2] / "sprachen" / f"{sprache}.json").read_text(encoding="utf-8")
+    )
+    worte = texte["duschen, Dusche, baden, Boiler, Speicher, heißes Wasser"]
+    assert "warm" not in worte.replace(",", " ").split()
 
 
 def test_ohne_suche_bleibt_alles_stehen(rechnung):

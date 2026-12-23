@@ -565,6 +565,10 @@ def _senken(stand: Stand, t: _Takt) -> _Schritt:
 
 
 def _schritt(stand: Stand, t: _Takt) -> _Schritt:
+    if stand.verschiebung < t.u.grenze_k - 1e-6:
+        # Mit weniger Thermostaten sinkt der Spielraum; die laufende Verschiebung folgt ihm sofort.
+        stand = replace(stand, verschiebung=t.u.grenze_k, letzter_schritt=t.u.jetzt)
+        return stand, f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum.", "heben"
     if stand.letzter_schritt is not None and t.u.jetzt - stand.letzter_schritt < t.s.abstand:
         bis = (stand.letzter_schritt + t.s.abstand).strftime("%H:%M")
         return stand, f"Heizkurve {kelvin(stand.verschiebung)} – nächster Schritt ab {bis}.", None
