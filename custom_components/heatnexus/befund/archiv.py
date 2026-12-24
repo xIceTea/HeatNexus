@@ -375,6 +375,8 @@ class Archiv:
         self.meldungen_seit: str | None = None
         # Je Kessel der letzte `2/0` Alarmcode, nur ohne Störspeicher.
         self.alarmcodes: dict[str, int] = {}
+        # Je Kesselknoten die letzten Aufnahmen bei einer Störung; die Logik steht in `momentaufnahme.py`.
+        self.momentaufnahmen: dict[str, list[dict[str, Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
         self.nachgerechnet: dict[str, int] = {}
 
@@ -412,6 +414,7 @@ class Archiv:
         codes = roh.get("alarmcodes")
         if isinstance(codes, dict):
             archiv.alarmcodes = {str(k): c for k, c in codes.items() if _ganzzahl(c)}
+        archiv.momentaufnahmen = _aufnahmen(roh.get("momentaufnahmen"))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
@@ -465,6 +468,7 @@ class Archiv:
             "meldungen": self.meldungen,
             "meldungen_seit": self.meldungen_seit,
             "alarmcodes": self.alarmcodes,
+            "momentaufnahmen": self.momentaufnahmen,
         }
 
     def _quellen(self, art: str) -> tuple[dict, dict]:
@@ -829,6 +833,17 @@ def _meldungen(roh: Any) -> dict[str, list[list[Any]]]:
             e for e in liste if isinstance(e, list) and len(e) == 4 and _ganzzahl(e[2]) and e[1]
         ]
         for tag, liste in roh.items()
+        if isinstance(liste, list)
+    }
+
+
+def _aufnahmen(roh: Any) -> dict[str, list[dict[str, Any]]]:
+    """Aufnahmen je Kesselknoten; Unlesbares fällt weg."""
+    if not isinstance(roh, dict):
+        return {}
+    return {
+        str(knoten): [a for a in liste if isinstance(a, dict)]
+        for knoten, liste in roh.items()
         if isinstance(liste, list)
     }
 

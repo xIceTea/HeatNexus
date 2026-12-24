@@ -8,6 +8,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
+- BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
+- Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
+
 ### Geändert
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.

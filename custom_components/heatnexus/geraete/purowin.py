@@ -455,6 +455,21 @@ ENTITAETEN: list[dict] = [
 
 # Was der Befund auswertet; die PuroWIN zählt keinen Brennstoff.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/9/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/0/42/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/2/80/0",
+        "/2/81/0",
+    ),
     "pflege": (
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},

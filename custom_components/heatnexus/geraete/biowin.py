@@ -229,6 +229,21 @@ ENTITAETEN: list[dict] = [
 # Was der Befund auswertet. Die Intervalle der Restzähler hängen von Kesselgröße und Ausführung
 # ab; nach der Meldung „Wartung“ nennen die Windhager-Anleitungen drei Monate Frist.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/9/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/23/103/0",
+        "/2/80/0",
+        "/2/81/0",
+    ),
     "pflege": (
         {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
