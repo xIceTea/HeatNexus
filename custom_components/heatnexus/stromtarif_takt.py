@@ -19,6 +19,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import hinweise
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import Umzug, laufzeitdaten, systems
@@ -63,7 +64,7 @@ def einstellung(entry: ConfigEntry, host: str) -> str | None:
 
 def hinweis_kennung(entry: ConfigEntry, host: str) -> str:
     """Kennung der Reparaturmeldung einer Anlage."""
-    return f"{HINWEIS}_{entry.entry_id}_{host}"
+    return hinweise.hinweis_kennung(HINWEIS, host, entry.entry_id)
 
 
 def tagesablage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> Store:
@@ -108,14 +109,14 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 def _verwaiste_meldungen_loeschen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Meldungen von Anlagen ohne eingeschalteten Tarif, auch von entfernten Anlagen löschen."""
-    aktiv = {s[CONF_HOST] for s in systems(entry) if einstellung(entry, s[CONF_HOST])}
-    praefix = hinweis_kennung(entry, "")
+    aktiv = {
+        hinweis_kennung(entry, s[CONF_HOST])
+        for s in systems(entry)
+        if einstellung(entry, s[CONF_HOST])
+    }
+    praefix = f"{HINWEIS}_{entry.entry_id}_"
     for bereich, kennung in list(ir.async_get(hass).issues):
-        if (
-            bereich == DOMAIN
-            and kennung.startswith(praefix)
-            and kennung[len(praefix) :] not in aktiv
-        ):
+        if bereich == DOMAIN and kennung.startswith(praefix) and kennung not in aktiv:
             ir.async_delete_issue(hass, DOMAIN, kennung)
 
 

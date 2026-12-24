@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import eintrag_enden_lassen, requires_ha
 from .test_energy_pilot_lauf import Anlage, oid
 from .test_plattformen import FakeCoordinator
 
@@ -595,3 +595,24 @@ async def test_der_stopp_haelt_seine_grenze_auch_beim_nachholen_des_stromtarifs(
     monkeypatch.setattr(energy_pilot, "STOPP_GRENZE_S", 0.2)
     await asyncio.wait_for(energy_pilot.eintrag_stoppen(hass, eintrag), 5)
     assert client.werte[oid("50/59")] == "1"
+
+
+@pytest.mark.parametrize(("weg", "ablage"), [("geloescht", None), ("deaktiviert", OFFEN)])
+async def test_nach_gescheitertem_entladen_laeuft_keine_umstellung_weiter(
+    hass, monkeypatch, weg, ablage
+):
+    """`50/59` steht wieder im Grundzustand; nur ein deaktivierter Eintrag merkt sich das Ziel."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await _bis_eingestellt(client)
+
+    client.einstieg_nach = 0
+    await eintrag_enden_lassen(hass, monkeypatch, eintrag, weg)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
+    assert client.werte[oid("60/5")] == "0"
+    assert _ohne_zeit(await _ablage(hass, eintrag).async_load()) == ablage

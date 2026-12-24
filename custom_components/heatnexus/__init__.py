@@ -102,7 +102,7 @@ from .migration import (
     steuerung_umstellen,
 )
 from .registrierung import uebergeordnet
-from .repairs import adresshinweise_entfernen
+from .repairs import adresshinweise_entfernen, kennungen_umstellen
 from .sensor import dienste_anmelden as sensordienste
 from .sensor.anlagenzustand import adressen as kesselzustand_adressen
 from .stilllegung import (
@@ -208,6 +208,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(vorladen)
     _sprachwahl_umstellen(hass)
+    await kennungen_umstellen(hass)
     async_register_rediscover_service(hass)
     async_register_dashboard_export(hass)
     entitaetsdienste_anmelden(hass, ENTITAETSDIENSTE)
@@ -920,6 +921,8 @@ async def async_remove_config_entry_device(
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherten Erkennungsstand und Dashboard abräumen."""
+    # Ist der Eintrag deaktiviert, lief `async_setup` nicht.
+    await kennungen_umstellen(hass)
     # Home Assistant entfernt den Eintrag auch nach gescheitertem Entladen; dann läuft noch alles.
     if laufzeitdaten(entry):
         await _ablaeufe_stoppen(hass, entry)

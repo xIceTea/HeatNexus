@@ -23,10 +23,11 @@ from homeassistant.util import dt as dt_util
 
 from . import strompreis, strompreis_stand
 from .client.transport import schreibherkunft
-from .const import CONF_HYBRIDPREIS, CONF_LABEL, DOMAIN
-from .erkennungsstand import laufzeitdaten, systems
+from .const import CONF_HYBRIDPREIS, DOMAIN
+from .erkennungsstand import anlagenname, laufzeitdaten, systems
 from .exceptions import WindhagerError
 from .helpers import get_oid_value, parse_value
+from .hinweise import hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -366,7 +367,7 @@ async def zuruecksetzen(lauf: Lauf, heute: str) -> bool:
 
 
 def _hinweis_kennung(entry: ConfigEntry, kennung: str) -> str:
-    return f"{HINWEIS}_{entry.entry_id}_{kennung}"
+    return hinweis_kennung(HINWEIS, kennung, entry.entry_id)
 
 
 def _hinweis_loeschen(hass: HomeAssistant, entry: ConfigEntry, kennung: str) -> None:
@@ -377,7 +378,6 @@ def _hinweis(hass: HomeAssistant, entry: ConfigEntry, merker: Mapping[str, Any])
     """Den alten Tarif nennen, wenn HeatNexus ihn nicht selbst zurückstellen konnte."""
     if merker["neu"] == merker["vorher"] == merker["zuletzt"]:
         return
-    anlage = next((s.get(CONF_LABEL) for s in systems(entry) if s[CONF_HOST] == merker["host"]), "")
     nummer = next(
         n for n, a in enumerate(strompreis_stand.TARIFE, 1) if merker["adresse"].endswith(a)
     )
@@ -390,7 +390,7 @@ def _hinweis(hass: HomeAssistant, entry: ConfigEntry, merker: Mapping[str, Any])
         severity=ir.IssueSeverity.WARNING,
         translation_key=HINWEIS,
         translation_placeholders={
-            "anlage": anlage or merker["host"],
+            "anlage": anlagenname(hass, entry, merker["host"]),
             "tarif": str(nummer),
             "preis": f"{merker['vorher']:.2f}",
         },

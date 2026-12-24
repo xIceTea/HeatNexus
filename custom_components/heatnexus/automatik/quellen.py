@@ -17,6 +17,7 @@ from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
+from ..hinweise import hinweis_kennung
 from . import eingaben, korrektur, regel
 
 # Bits von `WeatherEntityFeature`: welche Vorhersagearten eine Wetter-Entität liefert.
@@ -316,7 +317,7 @@ class QuellenMixin:
     @property
     def prognose_kennung(self) -> str:
         """Kennung der Reparaturmeldung „keine Wettervorhersage“."""
-        return f"automatik_prognose_{self.device_id}"
+        return hinweis_kennung("automatik_prognose", self.device_id)
 
     def wetter_stand(
         self, fehler: Mapping[tuple[str, str], tuple[datetime, str]]

@@ -554,6 +554,8 @@ def test_der_neustart_hinweis_kommt_und_geht(erkennungsstand, monkeypatch):
     Ein Entitätsname entsteht bei der Erzeugung; der Abgleich im Hintergrund
     schreibt ihn nur in den Erkennungsstand.
     """
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     angelegt: list[str] = []
     geloescht: list[str] = []
     monkeypatch.setattr(
@@ -571,8 +573,8 @@ def test_der_neustart_hinweis_kommt_und_geht(erkennungsstand, monkeypatch):
     erkennungsstand.neustart_hinweis(None, eintrag, HOST, True)
     erkennungsstand.neustart_hinweis(None, eintrag, HOST, False)
 
-    assert angelegt == [f"sprache_neustart_eintrag1_{HOST}"]
-    assert geloescht == [f"sprache_neustart_eintrag1_{HOST}"]
+    assert angelegt == [hinweis_kennung("sprache_neustart", HOST, "eintrag1")]
+    assert geloescht == [hinweis_kennung("sprache_neustart", HOST, "eintrag1")]
 
 
 # ---------------------------------------------------------------------------

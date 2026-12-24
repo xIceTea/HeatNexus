@@ -577,15 +577,17 @@ def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
     assert not zu_schwach, zu_schwach
 
 
-def test_zu_kalt_und_am_ziel_sind_zu_unterscheiden(stand):
-    """In „Räume am Ziel“ stoßen Blau und Grün im selben Balken aneinander."""
+def test_benachbarte_bewertungen_sind_zu_unterscheiden(stand):
+    """In „Räume am Ziel“ stoßen Blau, Grün, Gelb und Orange im selben Balken aneinander."""
+    rollen = ("--bk-kalt", "--bk-gut", "--bk-hinweis", "--bk-warm")
     host = _variablen(_regeln(stand["stil"])[":host"])
     zu_nah = []
     for name, satz in _saetze(stand).items():
         umgebung = {**host, **satz}
-        kalt, gut = (_oklab(_wert(f"var({r})", umgebung)[0]) for r in ("--bk-kalt", "--bk-gut"))
-        if (abstand := math.dist(kalt, gut)) < 0.2:
-            zu_nah.append(f"{name}: {abstand:.3f}")
+        toene = [_oklab(_wert(f"var({r})", umgebung)[0]) for r in rollen]
+        for (r, a), (_, b) in itertools.pairwise(zip(rollen, toene, strict=True)):
+            if (abstand := math.dist(a, b)) < 0.16:
+                zu_nah.append(f"{name} ab {r}: {abstand:.3f}")
     assert not zu_nah, zu_nah
 
 

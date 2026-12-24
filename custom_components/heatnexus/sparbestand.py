@@ -27,6 +27,7 @@ from .const import (
     PROFIL_STANDARD,
 )
 from .helpers import geraeteklassen, knoten, poll_takte
+from .hinweise import hinweis_kennung
 
 # Abgewählte Funktionen je Anlage; ohne Eintrag sind alle an, auch eine später neue.
 CONF_FUNKTIONEN_AUS = "funktionen_aus"
@@ -370,10 +371,6 @@ def rechnung(
 # --- Hinweise -------------------------------------------------------------------
 
 
-def _kennung(praefix: str, entry: ConfigEntry, host: str) -> str:
-    return f"{praefix}_{entry.entry_id}_{host}"
-
-
 @callback
 def hinweise_pflegen(
     hass: HomeAssistant, entry: ConfigEntry, coordinators: Mapping[str, Any]
@@ -389,7 +386,7 @@ def hinweise_pflegen(
             and bool(aus_der_anlage(entry, host)),
         }
         for praefix, an in zeigen.items():
-            kennung = _kennung(praefix, entry, host)
+            kennung = hinweis_kennung(praefix, host, entry.entry_id)
             if not an:
                 ir.async_delete_issue(hass, DOMAIN, kennung)
                 continue

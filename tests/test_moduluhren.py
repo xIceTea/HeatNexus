@@ -94,11 +94,13 @@ async def _pruefen(moduluhren, pruefung, client, daten=None, takt=0.0):
 
 
 async def test_mehr_als_fuenf_minuten_ergeben_den_hinweis(moduluhren, hinweise):
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     pruefung = moduluhren.Uhrenpruefung()
     await _pruefen(moduluhren, pruefung, _client({KESSEL: "08:59", HEIZKREIS: "21:09"}))
 
     ((kennung, rest),) = hinweise["angelegt"]
-    assert kennung == "moduluhren_eintrag1_anlage"
+    assert kennung == hinweis_kennung("moduluhren", "anlage", "eintrag1")
     assert rest["translation_key"] == "moduluhren"
     assert rest["translation_placeholders"] == {
         "anlage": "Heizhaus",
@@ -114,11 +116,13 @@ def test_ohne_geraet_der_funktion_gilt_der_name_am_knoten(moduluhren):
 
 
 async def test_bis_fuenf_minuten_stimmt_die_uhr(moduluhren, hinweise):
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     pruefung = moduluhren.Uhrenpruefung()
     await _pruefen(moduluhren, pruefung, _client({KESSEL: "21:07", HEIZKREIS: "20:59"}))
 
     assert hinweise["angelegt"] == []
-    assert hinweise["geloescht"] == ["moduluhren_eintrag1_anlage"]
+    assert hinweise["geloescht"] == [hinweis_kennung("moduluhren", "anlage", "eintrag1")]
 
 
 async def test_am_touch_nennt_der_hinweis_das_sendeintervall(moduluhren, hinweise):
