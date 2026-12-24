@@ -172,3 +172,27 @@ def test_eine_spaete_antwort_baut_ein_verlassenes_panel_nicht_neu_auf(befund):
 def test_eine_nach_dem_verlassen_geoeffnete_ebene_wird_gleich_geschlossen(befund):
     ergebnis = befund["ebeneNachVerlassen"]
     assert ergebnis == {"offen": False, "gerufen": ["heatnexus/service/schliessen"]}
+
+
+def test_nach_dem_neuaufbau_steht_der_fokus_an_derselben_stelle(befund):
+    fokus = befund["fokusHalten"]
+    assert fokus["gleicheStelle"] == "Vorlauf 41,0 °C"
+    assert fokus["weg"] is True, "Ohne das Bedienelement gehört der Fokus auf den gewählten Reiter"
+    assert fokus["maus"] is True, "Nach einem Mausklick springt kein Fokus"
+
+
+def test_ein_fenster_gibt_den_fokus_auch_nach_einem_neuaufbau_zurueck(befund):
+    fokus = befund["fokusHalten"]
+    assert fokus["nachFenster"] == "Vorlauf 32,0 °C"
+    assert fokus["darstellungOffen"] == 1
+    assert fokus["nachMenue"] is True
+
+
+def test_die_rueckfrage_nennt_ihre_frage_und_nimmt_kein_gehaltenes_enter(befund):
+    assert befund["rueckfrage"] == {"frageVerbunden": True, "enter": 0, "enterGehalten": 1}
+
+
+def test_der_fokus_haelt_unter_der_klebenden_leiste(befund):
+    assert befund["leistenhoehe"] == "180px"
+    stil = (PANEL_JS.parent / "stil" / "allgemein.js").read_text(encoding="utf-8")
+    assert "scroll-margin-top: var(--hn-leiste, 0px)" in stil

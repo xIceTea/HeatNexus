@@ -191,6 +191,7 @@ export const SchaubildMixin = (Basis) =>
     huelle.className = "rad";
     const rad = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     rad.setAttribute("viewBox", "-12 -12 24 24");
+    rad.setAttribute("aria-hidden", "true");
     rad.innerHTML =
       '<g fill="currentColor">' +
       '<path d="M 0 0 L -1.74 -9.85 A 10 10 0 0 1 7.88 -6.16 Z"/>' +

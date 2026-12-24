@@ -42,6 +42,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
+- Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
+- Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
+- Panel: Vorleser nennen zu Zahlen im Schaubild den Namen und zu Rückfragen den Text.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
