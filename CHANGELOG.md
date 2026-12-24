@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
+- Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
