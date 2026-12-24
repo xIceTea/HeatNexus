@@ -40,9 +40,9 @@ def test_das_puffermodul_ohne_ausgang_nennt_die_betriebsart(m):
         ),
         # Zwischen Einschaltpunkt und Sollwert ist offen, ob eine Ladung läuft.
         ({"ww_ist": 46.0, "ww_soll": 48.0, "ww_hysterese": 5.0, "vorlauf_soll": 35.0}, ()),
-        # Ohne gelesene Hysterese gilt ihr größter Wert.
-        ({"ww_ist": 40.0, "ww_soll": 48.0}, ()),
-        ({"ww_ist": 20.0, "ww_soll": 48.0}, ("warmwasser",)),
+        # Ohne gelesene Hysterese gilt die Werkseinstellung.
+        ({"ww_ist": 44.0, "ww_soll": 48.0}, ()),
+        ({"ww_ist": 42.0, "ww_soll": 48.0}, ("warmwasser",)),
         ({"ww_ist": 50.0, "ww_soll": 48.0, "vorlauf_soll": 35.0}, ("heizkreis",)),
         ({"ww_ist": 50.0, "ww_soll": 48.0, "vorlauf_soll": 5.0}, ()),
         ({"vorlauf_soll": 35.0}, ()),

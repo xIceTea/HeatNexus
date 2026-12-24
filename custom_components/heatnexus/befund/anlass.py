@@ -13,8 +13,8 @@ KAMINKEHRER = 9
 BRENNER_EIN = 13
 # `37/10` min. Wärmeanforderung ab Werk; darunter zählt die Steuerung einen Sollwert als „kein Bedarf“.
 BEDARF_C = 10.0
-# Größter Wert von `5/0` Hysterese Ein; er gilt, solange die Hysterese nicht gelesen ist.
-HYSTERESE_MAX_K = 20.0
+# `5/0` Hysterese Ein ab Werk; sie gilt, wo die Steuerung den Wert nicht liefert.
+HYSTERESE_WERK_K = 5.0
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ def _laedt_warmwasser(v: Verbraucher) -> bool | None:
     if v.ww_ist >= v.ww_soll:
         return False
     # Zwischen Einschaltpunkt und Sollwert lädt die Anlage oder das Wasser kühlt nur ab.
-    band = HYSTERESE_MAX_K if v.ww_hysterese is None else v.ww_hysterese
+    band = HYSTERESE_WERK_K if v.ww_hysterese is None else v.ww_hysterese
     return True if v.ww_ist < v.ww_soll - band else None
 
 
