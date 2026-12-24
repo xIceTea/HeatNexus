@@ -44,7 +44,7 @@ from .const import (
 from .entity import steuerung_kennung
 from .erkennungsstand import Umzug, beiseitelegen, store_key, systems
 from .registrierung import geraet_suchen
-from .repairs import adresshinweise_entfernen
+from .repairs import adresshinweise_entfernen, kennungen_umstellen
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
 # wählt jede Steuerung selbst; eine Abweichung gehört zu dem Gerät, an dem sie gewählt wurde.
@@ -293,6 +293,7 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     # Nacheinander: Zwei bestätigte Fenster ließen sonst keine Steuerung übrig.
     async with sperre(hass):
         _entfernbar(entry, host)
+        await kennungen_umstellen(hass)
         await _entfernen(hass, entry, host)
 
 

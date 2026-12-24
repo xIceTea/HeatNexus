@@ -56,7 +56,8 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
-from .texte import sprache_des_eintrags
+from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung
+from .texte import fuellen, sprache_des_eintrags, woerterbuch_des_eintrags
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -255,7 +256,7 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
     sie erst, wenn die Entitäten das nächste Mal entstehen. Der Eintrag löst
     sich beim nächsten Start von selbst auf.
     """
-    kennung = f"sprache_neustart_{entry.entry_id}_{host}"
+    kennung = hinweis_kennung("sprache_neustart", host, entry.entry_id)
     if not faellig:
         ir.async_delete_issue(hass, DOMAIN, kennung)
         return
@@ -269,6 +270,17 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
     )
 
 
+def anlagenname(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str:
+    """Name einer Anlage für bleibende Hinweise: Ihr Text steht im Diagnose-Download, nie die Adresse."""
+    for nummer, system in enumerate(systems(entry), 1):
+        if system.get(CONF_HOST) == host:
+            name = str(system.get(CONF_LABEL) or host)
+            if name != host and not ADRESSE_IM_TEXT.search(name):
+                return name
+            return fuellen(woerterbuch_des_eintrags(hass, entry)("Anlage {nummer}"), nummer=nummer)
+    return "HeatNexus"
+
+
 def stumme_teile_melden(
     hass: HomeAssistant, entry: ConfigEntry, host: str, teile: list[str]
 ) -> None:
@@ -277,11 +289,10 @@ def stumme_teile_melden(
     Er bleibt über Neustarts stehen, denn der Erkennungsstand liest die Teile dann nicht neu.
     Erst ein Lauf, in dem alle Teile antworten, löst ihn auf.
     """
-    kennung = f"stumme_teile_{entry.entry_id}_{host}"
+    kennung = hinweis_kennung("stumme_teile", host, entry.entry_id)
     if not teile:
         ir.async_delete_issue(hass, DOMAIN, kennung)
         return
-    system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -291,7 +302,7 @@ def stumme_teile_melden(
         severity=ir.IssueSeverity.WARNING,
         translation_key="stumme_teile",
         translation_placeholders={
-            "anlage": system.get(CONF_LABEL) or host,
+            "anlage": anlagenname(hass, entry, host),
             "teile": ", ".join(teile),
         },
     )

@@ -12,6 +12,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 
+### Behoben
+
+- Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
+
 ## [1.18.0-beta.2] - 2026-12-24
 
 ### Highlight: Einstellungen im Panel, Brennerläufe und Heizkosten
