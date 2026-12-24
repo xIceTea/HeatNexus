@@ -247,6 +247,18 @@ const LIEFERUNGEN = {
 }
 
 {
+  const { element, gerufen } = panelBauen();
+  taste(element._befundLieferungen(LIEFERUNGEN), "Bearbeiten").ausloesen("click");
+  // So meldet der Browser „420 €“: leerer Text und `badInput`.
+  felder(element)[1].value = "";
+  felder(element)[1].validity = { badInput: true };
+  await speichern(element);
+  if (gerufen.length) throw new Error(JSON.stringify(gerufen));
+  if (element.shadowRoot.querySelector(".befund-fehler").hidden) throw new Error("ohne Fehlerzeile");
+  faelle.push("Lieferung bearbeiten: unlesbarer Preis entfernt ihn nicht");
+}
+
+{
   const { element } = panelBauen();
   const viele = Array.from({ length: 7 }, (_, i) => ({ tag: `2026-0${i + 1}-01`, menge: 1, id: i + 1 })).reverse();
   const block = element._befundLieferungen({ ...LIEFERUNGEN, angaben: { einheit: "t", lieferungen: viele } });

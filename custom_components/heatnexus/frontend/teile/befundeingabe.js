@@ -27,7 +27,9 @@ function element(tag, klasse, text) {
 /** Der Wert eines Zahlenfelds; ein leeres Feld ist `null`, Unlesbares `NaN`. */
 function feldZahl(feld) {
   const text = String(feld.value ?? "").trim();
-  return text === "" ? null : Number(text);
+  // Unlesbares meldet der Browser als leeren Text; es ist kein geleertes Feld.
+  if (text === "") return (feld.validity || {}).badInput ? NaN : null;
+  return Number(text);
 }
 
 export const BefundEingabeMixin = (Basis) =>
