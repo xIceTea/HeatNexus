@@ -435,6 +435,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         try:
             for adresse, wert in werte:
                 await self.client.update(f"{self._prefix}{adresse}", wert)
+        except asyncio.CancelledError:
+            # Ohne geschriebene Dauer liefe nie eine Vorgabe ab; der nächste Abruf prüft den Rücksprung.
+            if self._modus_davor is not None:
+                self._vorgabe_gesehen = True
+            raise
         except Exception:
             (
                 self._optimistic_target,

@@ -427,3 +427,30 @@ async def test_der_merker_uebersteht_ein_neuladen_bei_stiller_anlage(hass, clima
     assert neu.entity_id == alt.entity_id
     assert neu._modus_davor == 0
     assert neu._vorgabe_gesehen
+
+
+async def test_eine_abgebrochene_vorgabe_laesst_das_heizprogramm_nicht_stehen(
+    hass, kreise, monkeypatch
+):
+    """Bricht der Aufruf nach der Umschaltung ab, stellt der nächste Abruf den Standby wieder her."""
+    koordinator, thermostate, _auswahl = kreise
+    kreis = thermostate[0]
+    kreis._ruecksprung_verwerfen()
+    koordinator.data["oids"].update({f"{KREIS}/3/50/0": "0", f"{KREIS}/2/10/0": "0"})
+    schreiben = koordinator.client.update
+
+    async def abbrechen(oid, wert, **angaben):
+        if oid == f"{KREIS}/3/4/0":
+            raise asyncio.CancelledError
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", abbrechen)
+    with pytest.raises(asyncio.CancelledError):
+        await kreis.async_set_vorgabe(21.0, 120)
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1")]
+
+    kreis._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert koordinator.client.geschrieben[-1] == (f"{KREIS}/3/50/0", "0")
+    assert kreis._modus_davor is None
