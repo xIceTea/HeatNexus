@@ -815,6 +815,12 @@ class Archiv:
     def wp_lauf_setzen(self, kennung: str, lauf: dict[str, dict[str, Any]]) -> None:
         self.wp_lauf[kennung] = {teil: dict(v) for teil, v in lauf.items()}
 
+    def kesseltag_bisher(self, kessel: str, heute: date) -> dict[str, dict[str, Any]]:
+        """Der laufende Tag aus seinen fertigen Stunden; ins Archiv kommt er erst nach Mitternacht."""
+        tag = heute.isoformat()
+        stunden = [v for k, v in sorted(self.stunden_k.get(kessel, {}).items()) if k[:10] == tag]
+        return {tag: _tag_kessel(stunden)} if stunden else {}
+
     def kosten_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Je Tag Wärme und Kosten eines Erzeugers, als Kopie."""
         return {tag: dict(v) for tag, v in self.kosten.get(kennung, {}).items()}

@@ -113,11 +113,14 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     return gefunden
 
 
-def verbrauch_roh(archiv: Any, prefix: str, lager: dict[str, Any]) -> dict[str, float]:
-    """Der Verbrauch je Tag ohne die gelernte Korrektur."""
-    return brennstoff.tagesverbrauch(
-        lager, archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix), mit_korrektur=False
-    )
+def verbrauch_roh(
+    archiv: Any, prefix: str, lager: dict[str, Any], heute: date | None = None
+) -> dict[str, float]:
+    """Der Verbrauch je Tag ohne die gelernte Korrektur; mit `heute` samt den Stunden von heute."""
+    tage_k = archiv.tage_k.get(prefix, {})
+    if heute is not None and lager.get("weise") == "waerme":
+        tage_k = tage_k | archiv.kesseltag_bisher(prefix, heute)
+    return brennstoff.tagesverbrauch(lager, tage_k, archiv.zaehler(prefix), mit_korrektur=False)
 
 
 def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | None:

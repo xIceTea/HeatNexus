@@ -56,6 +56,22 @@ async def test_die_felder_stehen_im_eigenen_bereich_und_nennen_ihre_bedingung(ha
     assert preis["strompreis_entitaet"]["stand"]["faktoren"]["€/mwh"] == 0.1
 
 
+@pytest.mark.parametrize(
+    ("waehrung", "einheit"), [("EUR", "ct/kWh"), ("SEK", "öre/kWh"), ("CHF", "Rp./kWh")]
+)
+async def test_die_preisfelder_nennen_die_waehrung_von_home_assistant(
+    hass, hass_ws_client, waehrung, einheit
+):
+    from custom_components.heatnexus.stromtarif import faktor
+
+    hass.config.currency = waehrung
+    await _eintrag(hass, WAERMEPUMPE)
+    felder = _je_kennung((await _lesen(hass, hass_ws_client))["alle"])
+    for kennung in ("strompreis_fest", "strompreis_zuschlag"):
+        assert felder[kennung]["grenzen"]["einheit"] == einheit
+    assert faktor(einheit) == 1.0
+
+
 @pytest.mark.parametrize("eingetragen", [False, True])
 async def test_ohne_waermepumpe_fehlt_der_strompreis_solange_keiner_eingetragen_ist(
     hass, hass_ws_client, eingetragen

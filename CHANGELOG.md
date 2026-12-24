@@ -45,6 +45,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
+- Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro und Cent.
+- Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
+- Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
+- Heizkosten: Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
+- Strompreise von Nord Pool und Tibber werden außerhalb der mitteleuropäischen Zeit nicht mehr halbstündlich abgefragt.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

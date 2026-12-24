@@ -71,4 +71,12 @@ pruefen(
 );
 pruefen(element._befundKachelwert(befund(angaben)).replaceAll("\u202f", " ") === "6,86 €", "Die Kachel nennt die Kosten von heute", null);
 
+element._hass = { ...element._hass, config: { currency: "SEK" } };
+const kronen = element._hkInhalt(befund(angaben));
+pruefen(
+  text(kronen.querySelector(".sp-kopf")).startsWith("6,86SEKØ 12,9 öre/kWh") && text(kronen.querySelector(".hk-zeile")).endsWith("3,82 SEK") && !/€|\bct\b/.test(text(kronen)),
+  "Mit Kronen steht nirgends Euro oder Cent",
+  text(kronen)
+);
+
 console.log(JSON.stringify({ faelle }));

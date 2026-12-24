@@ -88,6 +88,9 @@ def pumpe_buchen(
     waerme = sum(zuwachs.get(n, 0.0) for n in m.waerme)
     # Ein neu gewählter Stromzähler hat noch keinen alten Stand; dieser eine Schritt wird gerechnet.
     gerechnet = m.zaehler not in zuwachs and bool(m.cop)
+    if m.zaehler not in zuwachs and not gerechnet:
+        # Ohne alten Zählerstand und ohne COP ist der Strom dieses Schritts unbekannt, nicht null.
+        waerme = 0.0
     strom = waerme / m.cop if gerechnet and m.cop else zuwachs.get(m.zaehler, 0.0)
     eintrag = dict(tage.get(heute.isoformat()) or {})
     for name, wert in (

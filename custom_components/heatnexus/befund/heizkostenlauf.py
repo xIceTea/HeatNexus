@@ -102,14 +102,15 @@ def messen(
         if not (je_einheit := steuerung or lieferung):
             continue
         faktor = brennstoff.korrektur(lager)
-        verbrauch = brennstofflauf.verbrauch_roh(archiv, z.prefix, lager)
+        verbrauch = brennstofflauf.verbrauch_roh(archiv, z.prefix, lager, heute)
         heizwert = lager.get("heizwert") or brennstoff.HEIZWERT[lager.get("art", "pellets")]
         waerme_je = heizwert * (lager.get("wirkungsgrad") or brennstoff.WIRKUNGSGRAD)
         kwh_je, ct_je, menge = waerme_je, je_einheit * 100, "menge"
         if lager.get("weise") == "waerme":
             # Gemerkt wird die Wärme selbst; ein neuer Heizwert ändert damit keine gebuchten Tage.
             verbrauch = {t: v * waerme_je for t, v in verbrauch.items()}
-            kwh_je, ct_je, menge = 1.0, ct_je / waerme_je, "waerme"
+            # Aus der Lieferung gelernt ist der Brennstoff je Wärme; die Wärme kommt vom Kessel.
+            kwh_je, ct_je, menge = 1.0 / faktor, ct_je / waerme_je, "waerme"
         archiv.kosten[z.prefix] = heizkosten.brennstoff_buchen(
             archiv.kosten_tage(z.prefix),
             verbrauch,

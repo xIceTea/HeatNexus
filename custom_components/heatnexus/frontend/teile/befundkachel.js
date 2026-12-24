@@ -138,7 +138,7 @@ export const BefundKachelMixin = (Basis) =>
       if (b.art === "heizkosten") return this._hkEuro(b.wert);
       const zahl = this._befundZahl(b.wert);
       const plus = ["naechte", "abgas", "abgasverlust", "starts", "arbeitszahl"].includes(b.art) && b.wert > 0 ? "+" : "";
-      return `${plus}${zahl}\u202f${b.einheit || ""}`.trim();
+      return `${plus}${zahl}\u202f${this._mitWaehrung(b.einheit || "")}`.trim();
     }
 
     /** Die Frist einer Pflege in Tagen; ohne Datum der Rest laut Steuerung. */
