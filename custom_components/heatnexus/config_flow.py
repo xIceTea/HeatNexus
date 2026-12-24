@@ -71,7 +71,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import laufzeitdaten, store_key
+from .erkennungsstand import ausstehend, laufzeitdaten, store_key
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
     adresse_lesen,
@@ -220,9 +220,12 @@ def _anlagenwahl(feld: str, systeme: list[dict[str, Any]], vorwahl: str = "") ->
 
 def _abgewiesene_steuerung(entry: ConfigEntry) -> str:
     """Die Steuerung, die zuletzt die Anmeldung abgewiesen hat; unbekannt leer."""
-    for host, coordinator in ((laufzeitdaten(entry) or {}).get("coordinators") or {}).items():
+    daten = laufzeitdaten(entry) or {}
+    for host, coordinator in (daten.get("coordinators") or {}).items():
         if isinstance(getattr(coordinator, "last_exception", None), ConfigEntryAuthFailed):
             return host
+    if abgewiesen := daten.get("abgewiesen"):
+        return min(abgewiesen)
     # Beim Laden abgewiesen: Home Assistant hält den Grund samt Platzhaltern am Eintrag.
     if getattr(entry, "error_reason_translation_key", None) == "anmeldung_abgewiesen":
         return str((entry.error_reason_translation_placeholders or {}).get("anlage") or "")
@@ -314,6 +317,8 @@ def _gleicher_host(a: str, b: str) -> bool:
 def _erreichbar(entry: ConfigEntry, host: str) -> bool:
     """Ob die Steuerung unter ihrer eingetragenen Adresse zuletzt geantwortet hat."""
     if entry.state is not ConfigEntryState.LOADED:
+        return False
+    if host in ausstehend(entry):
         return False
     coordinator = ((laufzeitdaten(entry) or {}).get("coordinators") or {}).get(host)
     return coordinator is None or bool(coordinator.last_update_success)

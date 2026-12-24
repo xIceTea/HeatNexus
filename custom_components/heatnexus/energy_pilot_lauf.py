@@ -90,6 +90,10 @@ class Umstellung:
         if self.bei_wechsel:
             self.bei_wechsel()
 
+    def vormerken(self, praefix: str) -> None:
+        """`50/59` steht noch auf Einstellen: Bis zum Zurückstellen schreibt kein anderer."""
+        self._laeuft(True, praefix)
+
     async def _lesen(self, praefix: str, gnmn: str) -> str | None:
         return await self.client.nachlesen(adresse(praefix, gnmn))
 

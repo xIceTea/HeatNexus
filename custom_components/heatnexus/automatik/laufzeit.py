@@ -1350,7 +1350,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         stunde["aktion"] = tagesansicht.aktion(self.gedaechtnis, jetzt.hour, jetzt.date())
 
     def _steuerung_fehlt(self, jetzt: datetime) -> bool:
-        """Ob Werte aus `ABRUF` seit dem Start noch nie gelesen wurden; gilt höchstens `STEUERUNG_WARTEN`."""
+        """Ob Werte aus `ABRUF` seit dem Start fehlen.
+
+        Bis zur ersten Antwort der Steuerung immer, danach höchstens `STEUERUNG_WARTEN`.
+        """
+        if not self.coordinator.erste_antwort.is_set():
+            # Die Frist für einzelne fehlende Werte beginnt erst mit der Antwort.
+            self._gestartet = jetzt
+            return True
         oids = (self.coordinator.data or {}).get("oids") or {}
         fehlt = any(
             f"{self.prefix}{adresse}" not in oids for adresse in ABRUF if adresse not in ZUGABEN

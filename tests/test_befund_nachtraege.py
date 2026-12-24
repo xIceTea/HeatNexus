@@ -381,10 +381,12 @@ async def _zuruecknehmen(sammler) -> str | None:
     return None
 
 
-async def _neustart(hass, monkeypatch, anlage, stand: str):
-    """Neuer Client und neuer Sammler auf dem gespeicherten Archiv."""
+async def _neustart(hass, monkeypatch, anlage, stand: str, still: bool = False):
+    """Neuer Client und neuer Sammler auf dem gespeicherten Archiv; `still` lädt ohne Werte."""
     await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
     neu = Steuerung(hass, monkeypatch, stand)
+    if still:
+        neu.koordinator.data["oids"] = {}
     neu.koordinator.config_entry = anlage.eintrag
     anlage.eintrag.runtime_data = {"coordinators": {HOST: neu.koordinator}}
     await anlage.verwaltung.eintrag_starten(anlage.eintrag)
@@ -422,8 +424,9 @@ async def test_ohne_gesicherten_beginn_wird_nichts_geschrieben(hass, anlage, mon
     assert "begonnen" not in anlage.sammler.archiv.offener_nachtrag(STUNDEN)
 
 
+@pytest.mark.parametrize("still", [False, True])
 async def test_nach_einem_neustart_zieht_ein_zweiter_versuch_nicht_noch_einmal_ab(
-    hass, anlage, monkeypatch
+    hass, anlage, monkeypatch, still
 ):
     """Der kleine Sprung passte sonst mehrmals: 9000 bleibt über jedem nachgetragenen Stand."""
     await anlage.s.nachtragen("1300")
@@ -431,7 +434,7 @@ async def test_nach_einem_neustart_zieht_ein_zweiter_versuch_nicht_noch_einmal_a
     anlage.s.nimmt_an = False
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_bestaetigt"
 
-    await _neustart(hass, monkeypatch, anlage, "9001")
+    await _neustart(hass, monkeypatch, anlage, "9001", still)
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_ungeklaert"
     assert anlage.s.gesendet == []
 

@@ -548,6 +548,7 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if not self.hass or not self._oid:
             return
         vorhanden = (self.coordinator.data or {}).get("oids", {})
-        if self._oid in vorhanden:
+        # Bis zum ersten vollen Abruf käme sonst je Entität eine Anfrage dazu; er liest ohnehin alles.
+        if self._oid in vorhanden or not self.coordinator.erste_antwort.is_set():
             return
         self.coordinator.nachfassen([self._oid], anzahl=1, abstand=0)

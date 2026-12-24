@@ -20,7 +20,7 @@ from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import ausstehend, laufzeitdaten
 from .hinweise import ADRESSE_IM_TEXT
 from .stromtarif_lauf import Lieferung
 
@@ -93,6 +93,10 @@ async def async_get_config_entry_diagnostics(
     nummer_je_host: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
         anlagen[f"anlage_{nummer}"] = {**_anlage(coordinator), **await _nachgefragt(coordinator)}
+        nummer_je_host[host] = f"anlage_{nummer}"
+    # Eine ausstehende Steuerung hat keinen Koordinator; genannt wird sie, und ihre Adresse fällt weg.
+    for nummer, host in enumerate(sorted(ausstehend(entry)), start=len(anlagen) + 1):
+        anlagen[f"anlage_{nummer}"] = {"ausstehend": True}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)

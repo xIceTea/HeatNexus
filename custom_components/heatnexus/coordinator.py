@@ -41,6 +41,24 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
+    """Ein Problem in die Reparaturen von Home Assistant eintragen.
+
+    Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
+    wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
+    und löst sich von selbst auf, sobald die Anlage wieder antwortet.
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        hinweis_kennung("nicht_erreichbar", host, entry.entry_id),
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="nicht_erreichbar",
+        translation_placeholders={"anlage": label or host, "grund": grund},
+    )
+
+
 class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     """Fragt eine Anlage zyklisch ab."""
 
@@ -92,6 +110,12 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.verbindung = verbindung
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
+        # Gesetzt, sobald seit dem Start ein voller Abruf im Bestand steht; ein Vorabstand zählt nicht.
+        self.erste_antwort = asyncio.Event()
+        # Der Bestand ohne Werte, mit dem eine stille Anlage beginnt.
+        self._startbestand: dict | None = None
+        # Die Frist des laufenden Abrufs; `async_shutdown` lässt sie bei einer stillen Anlage ablaufen.
+        self._frist: asyncio.Timeout | None = None
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
         self._uhrenpruefung = Uhrenpruefung()
@@ -100,6 +124,35 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def takt(self) -> int:
         """Das gewählte Abfrageintervall in Sekunden, ohne Rückfall nach Fehlschlägen."""
         return int(self._takt)
+
+    @callback
+    def ohne_antwort_starten(self) -> None:
+        """Mit der gespeicherten Geräteliste ohne Werte beginnen, solange die Anlage schweigt.
+
+        Die Liste hält die Entitäten fest; bis zur ersten Antwort sind sie „nicht verfügbar“.
+        """
+        self.data = self._startbestand = {
+            "devices": self.client.geraeteliste,
+            "oids": {},
+            "objects": {},
+            "status": {},
+        }
+        self.last_update_success = False
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Den ersten vollen Abruf melden, sobald seine Werte im Bestand stehen."""
+        super()._async_refresh_finished()
+        if self.erste_antwort.is_set() or not self.last_update_success or self._fehlschlaege:
+            return
+        self.erste_antwort.set()
+        # Gleicht der Abruf dem Vorabstand, weckte Home Assistant die Wartenden nicht.
+        self.async_update_listeners()
+
+    @property
+    def _ohne_werte(self) -> bool:
+        """Ob es keinen gelesenen Stand gibt; die Geräteliste allein ist keiner."""
+        return not self.data or self.data is self._startbestand
 
     def _rueckfall_s(self) -> int:
         """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
@@ -139,21 +192,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
     def _stoerung_melden(self, grund: str) -> None:
-        """Ein Problem in die Reparaturen von Home Assistant eintragen.
-
-        Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
-        wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
-        und **löst sich von selbst auf**, sobald die Anlage wieder antwortet.
-        """
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            self._hinweis_kennung("nicht_erreichbar"),
-            is_fixable=False,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key="nicht_erreichbar",
-            translation_placeholders={"anlage": self.label or self.host, "grund": grund},
-        )
+        stoerung_melden(self.hass, self.config_entry, self.host, self.label, grund)
 
     def _stoerung_zuruecknehmen(self) -> None:
         ir.async_delete_issue(self.hass, DOMAIN, self._hinweis_kennung("nicht_erreichbar"))
@@ -191,7 +230,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             erfolgreich = False
             vorher = self.client.anfragen_im_abruf
             try:
-                erster = self.data is None
+                erster = not self.erste_antwort.is_set()
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
@@ -248,11 +287,18 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return None
 
     async def async_shutdown(self) -> None:
-        """Keine neuen Abrufe mehr starten, einen laufenden zu Ende gehen lassen, das Budget sichern.
+        """Keine neuen Abrufe mehr starten, einen laufenden abwarten, das Budget sichern.
+
+        Vor der ersten Antwort hat ein Abruf Minuten Zeit; darauf wartet das Entladen nicht.
 
         Sofort gespeichert: Ein verzögerter Schreibauftrag überschriebe sonst den nächsten Start.
+        Nur einmal: Home Assistant ruft beim Entladen erneut auf, dann kann der Zähler weiter sein.
         """
+        if self._shutdown_requested:
+            return
         await super().async_shutdown()
+        if self._frist is not None and not self.erste_antwort.is_set():
+            self._frist.reschedule(self.hass.loop.time())
         async with self._abruf_laeuft:
             pass
         try:
@@ -299,7 +345,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Der Abruf bekommt sein Zeitfenster mit und hört von selbst
             # rechtzeitig auf. Die Zeitüberschreitung bleibt der Notnagel für
             # eine Anlage, die gar nicht mehr antwortet.
-            async with asyncio.timeout(fenster):
+            async with asyncio.timeout(fenster) as self._frist:
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
@@ -322,7 +368,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Ein verpasster Abruf lässt die zuletzt gelesenen Werte stehen. Gibt es
             # noch keine, bleibt es ein Fehlschlag: Ein leeres Ergebnis als Erfolg zeigte
             # jedem Leser eine Anlage ohne Datenpunkte, und die Entitäten würden stillgelegt.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(UpdateFailed, "keine_werte", anlage=self.host, fehler=err) from err
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
@@ -338,7 +384,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
             # Alle Entitäten für einen Takt auf „nicht verfügbar" zu setzen
             # reißt jede Statistik auf. Ohne Werte bleibt es ein Fehlschlag.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
@@ -347,6 +393,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Ein Fehler im eigenen Code ist kein Ausfall der Anlage: kein Zählen, keine Störung.
             _LOGGER.exception("Unerwarteter Fehler beim Abruf von %s", self.host)
             raise mit_text(UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err) from err
+        finally:
+            self._frist = None
 
     @callback
     def wert_uebernehmen(self, oid: str, wert: str | None) -> None:

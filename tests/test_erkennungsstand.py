@@ -239,16 +239,16 @@ def test_ein_geaenderter_umfang_verwirft_den_stand(erkennungsstand, const):
     )
 
 
-def test_ein_zu_alter_stand_verwirft_sich_selbst(erkennungsstand, const):
+def test_ein_zu_alter_stand_gilt_nur_als_ersatz(erkennungsstand, const):
     from homeassistant.util import dt as dt_util
 
     kennung = erkennungsstand.umfang_fingerprint(
         erkennungsstand.umfang_der_anlage(_hass(), _eintrag(const), HOST)
     )
     zu_alt = dt_util.utcnow() - timedelta(days=const.DISCOVERY_MAX_AGE_DAYS + 1)
-    assert not erkennungsstand.discovery_cache_valid(
-        _stand(erkennungsstand, const, saved=zu_alt.isoformat()), HOST, kennung
-    )
+    stand = _stand(erkennungsstand, const, saved=zu_alt.isoformat())
+    assert not erkennungsstand.discovery_cache_valid(stand, HOST, kennung)
+    assert erkennungsstand.discovery_cache_valid(stand, HOST, kennung, auch_alt=True)
 
 
 @pytest.mark.parametrize(

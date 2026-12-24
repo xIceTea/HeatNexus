@@ -762,6 +762,22 @@ INIT_TIMEOUT = 240
 ABRUF_TIMEOUT = 30
 ERSTABRUF_TIMEOUT = 180
 
+# So lange (s) wartet die Einrichtung nach der ersten Antwort auf die übrigen Steuerungen
+# des Eintrags. Wer dann noch schweigt, startet aus dem gespeicherten Stand und folgt nach.
+NACHZUEGLER_FRIST = 10
+# Dieselbe Wartezeit (s) für eine Steuerung ohne gespeicherten Stand; danach steht sie aus.
+OHNE_STAND_FRIST = 60
+
+# Obergrenze (s) für das Warten auf alle Steuerungen. Home Assistant bricht die Einrichtung
+# nach 300 s ab und versucht sie dann nicht erneut; der Rest bleibt für Plattformen und Panel.
+EINRICHTUNG_FRIST = 240
+
+# Zeitfenster (s) für Geräteangaben und Lesespeicher vor dem ersten Abruf; beides ist eine Beigabe.
+VORABSTAND_FRIST = 30
+
+# Pause (s) vor der ersten Anfrage an eine ausstehende Steuerung.
+AUSSTEHEND_PAUSE = 60
+
 # Zeitfenster (s) für eine einzelne Anfrage. Ohne eigene Grenze wartet aiohttp
 # fünf Minuten auf einen Knoten, der annimmt und dann schweigt. Großzügig
 # bemessen: Eine Menü-Ebene liefert bis zu hundert Datenpunkte auf einmal.
