@@ -1263,7 +1263,7 @@ def test_programm_nennt_den_per_betriebswahl_abgeschalteten_heizkreis(m, w, betr
         ),
         (
             "nl",
-            "Geen ingreep – het verwarmingscircuit staat uit op de regeling, buitentemp. 17,6\u202f°C.",
+            "Geen ingreep – het verwarmingscircuit staat uit op de regelaar, buitentemp. 17,6\u202f°C.",
         ),
     ],
 )
