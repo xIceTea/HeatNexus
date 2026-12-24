@@ -478,3 +478,33 @@ async def test_zweite_aenderung_waehrend_des_ladens_laesst_keinen_alten_takt(
         assert not anlage.geschrieben
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     assert not offen
+
+
+@requires_ha()
+async def test_entladen_waehrend_des_ladens_hinterlaesst_keinen_takt(hass, monkeypatch):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    laden, weiter = stromtarif_takt.Store.async_load, asyncio.Event()
+
+    async def langsam(self):
+        await weiter.wait()
+        return await laden(self)
+
+    monkeypatch.setattr(stromtarif_takt.Store, "async_load", langsam)
+    start = hass.async_create_task(stromtarif_takt.eintrag_starten(hass, eintrag))
+    await asyncio.sleep(0)
+    daten = eintrag.runtime_data
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    eintrag.runtime_data = None
+    weiter.set()
+    await start
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    laeufe = daten.get("stromtarif") or {}
+    for lauf in laeufe.values():
+        lauf.abmelden()
+    assert not laeufe
+    assert not anlage.geschrieben
