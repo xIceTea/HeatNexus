@@ -17,7 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
-- Ein mit HeatNexus nachgetragener Zählerstand lässt sich dort rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 ### Behoben
 

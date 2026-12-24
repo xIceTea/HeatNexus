@@ -55,6 +55,7 @@ from . import (
     momentaufnahme,
     pflegelauf,
     pufferlauf,
+    ruecknahme,
     waermepumpelauf,
     wirkung,
     zufuehrung,
@@ -341,11 +342,14 @@ class Sammler:
         self.aus: frozenset[str] = frozenset()
         self._zuhoeren_ende: Callable[[], None] | None = None
         self._nachtrag_ende: Callable[[], None] | None = None
+        # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; ohne Eintrag gilt er als abgelaufen.
+        self._nachtrag_beginn: dict[str, float] = {}
 
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
         try:
             self.archiv = Archiv.aus_dict(await self._store.async_load())
+            self.nachtraege_ablaufen()
         except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
             _LOGGER.warning(
                 "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True
@@ -637,7 +641,9 @@ class Sammler:
             neu = {"zeit": zeit, "benutzer": benutzer, "vorher": vorher, "sprung": sprung}
             neu["kennung"] = self._zaehlerkennung(oid)
             # Spät gemeldet kann der Sprung auch echt gezählt sein; abziehen ließe er sich nicht sicher.
-            self.archiv.nachtrag_merken(oid, neu | ({"verfallen": True} if spaet else {}))
+            zu = spaet or not ruecknahme.gross_genug(oid, sprung)
+            self._nachtrag_beginn[zeit] = time.monotonic()
+            self.archiv.nachtrag_merken(oid, neu | ({"verfallen": True} if zu else {}))
         else:
             self.archiv.ruecknahme_beenden(oid, {"zurueck": zeit, "zurueck_benutzer": benutzer})
         self.archiv.zaehlerstaende[oid] = float(wert)
@@ -645,6 +651,13 @@ class Sammler:
         aenderungen.nachtrag_ins_logbuch(
             self.hass, self.entry, coordinator, oid, (vorher, wert), sprung < 0, kontext
         )
+
+    def nachtraege_ablaufen(self) -> None:
+        """Alte Nachträge schließen, auch alle aus der Speicherdatei: Die lässt sich ändern."""
+        if self.archiv.nachtraege_schliessen(
+            lambda n: ruecknahme.abgelaufen(n, self._nachtrag_beginn)
+        ):
+            self.speichern()
 
     def _zaehlerkennung(self, adresse: str) -> str | None:
         return aenderungen.zaehlerbeschreibung(self.coordinator, adresse).get("id")

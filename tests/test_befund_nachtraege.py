@@ -141,15 +141,6 @@ async def test_ein_nachtrag_steht_mit_zeit_benutzer_und_beiden_staenden_da(
     assert neu["zurueck"] is None
 
 
-async def test_ein_nachtrag_ohne_antwort_der_anlage_wird_festgehalten(hass, anlage):
-    from custom_components.heatnexus.exceptions import WindhagerWriteError
-
-    anlage.s.status = 502
-    with pytest.raises(WindhagerWriteError):
-        await anlage.s.nachtragen("9400")
-    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["sprung"] == 8200
-
-
 async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage):
     from homeassistant.core import Context
 
@@ -618,16 +609,34 @@ async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_c
     assert anlage.s.gesendet == ["1300"]
 
 
-async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(
-    hass, anlage, monkeypatch
-):
+async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(hass, anlage):
     await anlage.s.nachtragen("1300")
     anlage.s.abrufen(anlage.sammler, "5000")
-    await _neustart(hass, monkeypatch, anlage, "3000")
+    anlage.s.stand = "3000"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_passt_nicht"
     anlage.s.stand = "6000"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
+    assert anlage.s.gesendet == ["1300"]
+
+
+@pytest.mark.parametrize("sprung", [8200, 5000], ids=["echt", "von_hand_geaendert"])
+async def test_ein_nachtrag_aus_der_speicherdatei_laesst_sich_nicht_abziehen(
+    hass, hass_ws_client, hass_storage, anlage, monkeypatch, sprung
+):
+    """Die Datei lässt sich ändern oder aus einer Sicherung holen; abgezogen wird nur selbst Geschriebenes."""
+    await anlage.s.nachtragen("9400")
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+    _abgelegt(hass_storage, anlage.sammler)["nachtraege"][STUNDEN][0]["sprung"] = sprung
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    await _neustart(hass, monkeypatch, anlage, "9400")
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
     assert anlage.s.gesendet == []
+    [nachtrag] = await _liste(await hass_ws_client(hass))
+    assert nachtrag["verfallen"] and nachtrag["von"] == 1200
+
+    await anlage.s.nachtragen("9500")
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == "9400"
 
 
 async def test_ein_nachtrag_nach_dem_neubeginn_oeffnet_den_aelteren_nicht(hass, anlage):
@@ -682,3 +691,57 @@ async def test_stand_und_einheit_kommen_von_der_steuerung(hass, hass_ws_client, 
         "zaehler": {},
         "staende": {"sensor.stunden": {"stand": "1200", "einheit": "h", "anlage": "Anlage A"}},
     }
+
+
+@pytest.mark.parametrize("uhr", ["laufzeit", "wanduhr"])
+async def test_nach_einer_stunde_ist_ein_nachtrag_nicht_mehr_zuruecknehmbar(
+    hass, hass_ws_client, anlage, monkeypatch, uhr
+):
+    """Eine angehaltene Instanz holt nur die Wanduhr ein, eine verstellte Wanduhr nur die Laufzeit."""
+    from custom_components.heatnexus.befund import ruecknahme
+
+    await anlage.s.nachtragen("9400")
+    if uhr == "laufzeit":
+        spaeter = ruecknahme.time.monotonic() + ruecknahme.FRIST_S + 1
+        monkeypatch.setattr(ruecknahme.time, "monotonic", lambda: spaeter)
+    else:
+        spaeter = ruecknahme.dt_util.utcnow() + timedelta(seconds=ruecknahme.FRIST_S + 1)
+        monkeypatch.setattr(ruecknahme.dt_util, "utcnow", lambda: spaeter)
+    [nachtrag] = await _liste(await hass_ws_client(hass))
+    assert nachtrag["verfallen"]
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
+    assert anlage.s.gesendet == ["9400"]
+
+
+@pytest.mark.parametrize(("sprung", "offen"), [(2, False), (3, True)])
+async def test_was_die_anlage_in_der_frist_selbst_zaehlt_ist_nicht_zuruecknehmbar(
+    hass, anlage, sprung, offen
+):
+    """Zwei Installationen buchen denselben Sprung; die zweite Rücknahme zöge sonst echte Stunden ab."""
+    await anlage.s.nachtragen(str(1200 + sprung))
+    assert bool(anlage.sammler.archiv.offener_nachtrag(STUNDEN)) is offen
+
+
+async def test_ohne_bestaetigten_put_ist_ein_nachtrag_nicht_zuruecknehmbar(hass, anlage):
+    """Der Stand kann auch durch eigenes Zählen erreicht sein; festgehalten wird er trotzdem."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    anlage.s.status = 502
+    with pytest.raises(WindhagerWriteError):
+        await anlage.s.nachtragen("9400")
+    [nachtrag] = anlage.sammler.archiv.nachtraege[STUNDEN]
+    assert nachtrag["sprung"] == 8200 and nachtrag["verfallen"]
+
+
+async def test_ein_abruf_vor_der_antwort_belegt_den_nachtrag_nicht(hass, anlage):
+    put = anlage.s.client._put
+
+    async def mit_abruf(*angaben):
+        antwort = await put(*angaben)
+        anlage.s.client._gelesenes_uebernehmen([(STUNDEN, anlage.s.stand)])
+        return antwort
+
+    anlage.s.client._put = mit_abruf
+    await anlage.s.nachtragen("9400")
+    [nachtrag] = anlage.sammler.archiv.nachtraege[STUNDEN]
+    assert nachtrag["verfallen"]
