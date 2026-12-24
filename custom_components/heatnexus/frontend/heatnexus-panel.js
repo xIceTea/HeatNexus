@@ -438,6 +438,8 @@ class HeatNexusPanel extends Grundlage {
     this._bindungen = [];
     // Die Karten „Im Blick“ dieses Aufbaus; nach dem Laden der Auswertung füllen sie sich neu.
     this._imBlickKarten = [];
+    // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
+    this._stapelRaster = [];
     this._verlaufskarten = [];
     this._wartend = [];
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
@@ -503,6 +505,7 @@ class HeatNexusPanel extends Grundlage {
     const tastatur = aktiv && !aktiv.closest(".schleier") && aktiv.matches && aktiv.matches(":focus-visible");
     const wiederfinden = tastatur ? this._fokusStelle(aktiv) : null;
     this._flaecheErsetzen(...stil, inhalt);
+    this._stapelBeginnen();
     this._reiterZeigen(inhalt, vorher);
     if (this._tastaturFokus) {
       const taste = inhalt.querySelector(this._tastaturFokus);

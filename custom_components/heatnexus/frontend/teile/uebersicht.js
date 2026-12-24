@@ -98,7 +98,7 @@ export const UebersichtMixin = (Basis) =>
     const wasser = this._warmwasserkarte(anlage, gezeigt);
     const status = this._statuskarte(anlage, gezeigt, ueberBild ? null : plaketten);
     const fest = [
-      { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2 },
+      { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2, dehnt: true },
       { id: "status", titel: "Systemstatus", knoten: status },
       { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
       { id: "heizkreise", titel: "Heizkreise", knoten: this._heizkreiskarte(anlage) },

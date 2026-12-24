@@ -16,6 +16,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 

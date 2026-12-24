@@ -21,7 +21,14 @@ import {
   ordnungAnwenden,
   reihenfolgeMischen,
   schritt,
+  stapelWaehlen,
 } from "../ordnung.js";
+
+// Zugeklappte Karten sind nur so hoch wie ihr Kopf.
+const ZUGEKLAPPT = ".faltkarte:not(.auf), .klappkarte:not([open])";
+// Mehr Neuberechnungen in dieser Zeit deuten auf Karten, die sich gegenseitig verschieben; dann bleibt die Lage stehen.
+const STAPEL_HOECHSTENS = 6;
+const STAPEL_FRIST_MS = 5000;
 
 export const AnordnenMixin = (Basis) =>
   class extends Basis {
@@ -132,6 +139,7 @@ export const AnordnenMixin = (Basis) =>
     const folge = ordnungAnwenden(vorhanden.map((karte) => karte.id), anordnung.ordnung || []);
     const reihenfolge = nachArt ? nachArtOrdnen(folge) : folge;
     const jeKennung = new Map(vorhanden.map((karte) => [karte.id, karte]));
+    const gelegt = [];
 
     reihenfolge.forEach((kennung) => {
       const karte = jeKennung.get(kennung);
@@ -146,9 +154,15 @@ export const AnordnenMixin = (Basis) =>
         : karte.knoten;
       knoten.style.setProperty("--breite", String(breite));
       // Eine Karte mit `voll` nimmt die ganze Zeile, bis jemand ihre Breite selbst wählt.
-      if (karte.voll && !breiten[kennung]) knoten.classList.add("voll");
+      const voll = karte.voll && !breiten[kennung];
+      if (voll) knoten.classList.add("voll");
       raster.appendChild(knoten);
+      gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt });
     });
+    // Nur die Übersicht stapelt; beim Anordnen wirken Ziehen und Pfeile im gleichmäßigen Raster.
+    if (this._reiter === "uebersicht" && !this._anordnen && this._stapelRaster) {
+      this._stapelRaster.push({ raster, karten: gelegt, fest: spalten > 0, hoehen: new Map(), laeufe: [] });
+    }
 
     if (!raster.childElementCount) {
       const reiter = REITER.find((r) => r.schluessel === this._reiter);
@@ -157,6 +171,121 @@ export const AnordnenMixin = (Basis) =>
       raster.appendChild(leer);
     }
     return raster;
+  }
+
+  /** Nach dem Einhängen: die Übersicht stapeln und beobachten, denn Karten finden ihre Höhe oft erst später. */
+  _stapelBeginnen() {
+    if (typeof ResizeObserver !== "function") return;
+    const { signal } = this._aufbauAbbruch;
+    this._stapelRaster.forEach((stapel) => {
+      let wartet = false;
+      // Gerechnet wird gesammelt im nächsten Bild; im Rückruf selbst entstünde eine Schleife.
+      const beobachter = new ResizeObserver(() => {
+        if (wartet) return;
+        wartet = true;
+        requestAnimationFrame(() => {
+          wartet = false;
+          if (signal.aborted) return;
+          this._stapelNachsehen(stapel);
+          beobachten();
+        });
+      });
+      // Eine gestreckte Karte bleibt beim Schrumpfen gleich hoch; das zeigen nur ihre Teile.
+      const beobachtet = new Set();
+      const beobachten = () => [stapel.raster, ...stapel.karten.flatMap(({ knoten }) => [knoten, ...knoten.children])]
+        .filter((element) => !beobachtet.has(element))
+        .forEach((element) => {
+          beobachtet.add(element);
+          beobachter.observe(element);
+        });
+      signal.addEventListener("abort", () => beobachter.disconnect());
+      this._stapelSetzen(stapel);
+      beobachten();
+    });
+  }
+
+  /** Neu stapeln, wenn sich die Breite des Rasters oder die Höhe einer Karte geändert hat. */
+  _stapelNachsehen(stapel) {
+    const { raster, karten, hoehen } = stapel;
+    if (!raster.clientWidth) return;
+    const neueBreite = raster.clientWidth !== stapel.breite;
+    raster.classList.add("misst");
+    const jetzt = karten.map((karte) => this._stapelHoehe(karte.knoten));
+    raster.classList.remove("misst");
+    const geaendert = karten.filter((karte, nr) => jetzt[nr] !== karte.gemessen);
+    if (!neueBreite && !geaendert.length) return;
+    const zeit = Date.now();
+    stapel.laeufe = stapel.laeufe.filter((lauf) => zeit - lauf < STAPEL_FRIST_MS);
+    if (stapel.laeufe.length >= STAPEL_HOECHSTENS) return;
+    stapel.laeufe.push(zeit);
+    if (neueBreite) hoehen.clear();
+    else {
+      // Vorab gemessene Höhen verfallen; an ihrem Platz gesehene bleiben, sonst wechselten zwei Lagen einander ab.
+      geaendert.forEach((karte) => {
+        [...hoehen].forEach(([schluessel, wert]) => wert.id === karte.id && !wert.gesehen && hoehen.delete(schluessel));
+        if (karte.schluessel) hoehen.set(karte.schluessel, { id: karte.id, hoehe: jetzt[karten.indexOf(karte)], gesehen: true });
+      });
+    }
+    this._stapelSetzen(stapel);
+  }
+
+  /** Plätze für ein Raster rechnen und setzen; mit einer Spalte oder ohne messbare Höhe bleibt das Raster, wie es ist. */
+  _stapelSetzen(stapel) {
+    const { raster, karten, hoehen } = stapel;
+    if (raster.clientWidth !== stapel.breite) {
+      raster.classList.remove("gestapelt");
+      const stil = getComputedStyle(raster);
+      stapel.breite = raster.clientWidth;
+      stapel.spalten = stil.gridTemplateColumns.split(" ").length;
+      stapel.luecke = Number.parseFloat(stil.columnGap) || 0;
+      stapel.innen = raster.clientWidth - Number.parseFloat(stil.paddingLeft) - Number.parseFloat(stil.paddingRight);
+    }
+    const jeKennung = new Map(karten.map((karte) => [karte.id, karte]));
+    const sichtbar = karten.filter(({ knoten }) => knoten.getClientRects().length);
+    const pixel = (breite, spalten) => Math.floor(((stapel.innen + stapel.luecke) * breite) / spalten - stapel.luecke);
+    const hoeheVon = (id, breite, spalten) => {
+      const schluessel = `${pixel(breite, spalten)}|${id}`;
+      if (!hoehen.has(schluessel)) {
+        hoehen.set(schluessel, { id, hoehe: this._stapelHoehe(jeKennung.get(id).knoten, pixel(breite, spalten)) });
+      }
+      return hoehen.get(schluessel).hoehe;
+    };
+    raster.classList.add("misst");
+    const vorlagen = sichtbar.map(({ id, knoten, breite, dehnt }) => ({ id, breite, dehnt, zu: knoten.matches(ZUGEKLAPPT) }));
+    const lage = stapel.breite > 0 && stapel.spalten > 1 && sichtbar.length
+      ? stapelWaehlen(vorlagen, stapel.spalten, hoeheVon, stapel.fest)
+      : null;
+    const gilt = lage && sichtbar.every(({ id }) => [...hoehen.values()].some((wert) => wert.id === id && wert.hoehe > 0));
+    if (gilt) this._stapelZeichnen(stapel, lage, jeKennung, (platz) => `${pixel(platz.breite, lage.spalten)}|${platz.id}`);
+    raster.classList.toggle("gestapelt", !!gilt);
+    // Was jetzt an seinem Platz steht, ist der Vergleich für das nächste Mal.
+    karten.forEach((karte) => {
+      karte.gemessen = this._stapelHoehe(karte.knoten);
+      if (gilt && hoehen.has(karte.schluessel)) hoehen.get(karte.schluessel).gesehen = true;
+    });
+    raster.classList.remove("misst");
+  }
+
+  /** Die Plätze als Linien und Flächen an das CSS-Raster geben; die Reihenfolge im Dokument bleibt. */
+  _stapelZeichnen({ raster }, { plaetze, spalten }, jeKennung, schluesselVon) {
+    const linien = [...new Set(plaetze.flatMap((platz) => [platz.oben, platz.oben + platz.hoehe]))].sort((a, b) => a - b);
+    raster.style.setProperty("--stapel-spalten", String(spalten));
+    // Mindesthöhen: Wächst eine Karte, rückt der Rest nach, statt überdeckt zu werden.
+    raster.style.setProperty("--stapel-zeilen", linien.slice(1).map((linie, nr) => `minmax(${linie - linien[nr]}px, auto)`).join(" "));
+    plaetze.forEach((platz) => {
+      const karte = jeKennung.get(platz.id);
+      const [von, bis] = [platz.oben, platz.oben + platz.hoehe].map((linie) => linien.indexOf(linie) + 1);
+      karte.schluessel = schluesselVon(platz);
+      karte.knoten.style.setProperty("--stapel-platz", `${von} / ${platz.spalte + 1} / ${bis} / ${platz.spalte + platz.breite + 1}`);
+    });
+  }
+
+  /** Die eigene Höhe einer Karte in ganzen Pixeln, auf Wunsch bei einer anderen Breite. */
+  _stapelHoehe(knoten, breite = 0) {
+    if (breite) Object.assign(knoten.style, { position: "absolute", width: `${breite}px` });
+    const hoehe = Math.ceil(knoten.getBoundingClientRect().height);
+    if (breite) Object.assign(knoten.style, { position: "", width: "" });
+    return hoehe;
   }
 
   /**

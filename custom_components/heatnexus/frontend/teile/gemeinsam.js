@@ -54,7 +54,7 @@ export const GemeinsamMixin = (Basis) =>
         });
         const breite = Math.max(...gleiche.map((teil) => teil.breite || 1));
         const spalte = Math.max(...gleiche.map((teil) => teil.spalte || 0));
-        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: erste.titel, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll) };
+        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: erste.titel, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll), dehnt: !!erste.dehnt };
       });
     }
 
