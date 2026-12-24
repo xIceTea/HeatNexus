@@ -54,7 +54,6 @@ from .const import (
     CONF_ZUSATZWERTE,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
-    POLL_TAKTE_UNTER_BUDGET,
     POLL_ZIEL_SCHONGANG,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -237,7 +236,9 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
     intervall = abruflage.standardtakt(entry, coordinator)
     minuten = abrufwahl.minutenfelder((entry.options or {}).get(host) or {})
     schonend = (
-        POLL_TAKTE_UNTER_BUDGET if client.ist_touch else poll_takte(intervall, POLL_ZIEL_SCHONGANG)
+        abrufwahl.takte_am_touch(client, intervall, laufzeit_der_anlage(entry, host))
+        if client.ist_touch
+        else poll_takte(intervall, POLL_ZIEL_SCHONGANG)
     )
     standard, schongang = (
         client.abrufumfang_im_profil(profil, takte)["anfragen_je_durchlauf"]

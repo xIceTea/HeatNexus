@@ -23,6 +23,8 @@ EHEIZUNG_DAUER_ALT_H = 6.0
 EHEIZUNG_FASSUNG = (1, 20)
 # Fehlen mehr Takte, beginnt eine Dauer neu, statt die Lücke mitzuzählen.
 TAKT_LUECKE = timedelta(minutes=15)
+# So alt darf ein Wert sein, damit er bis zum Takt gilt; ein älterer belegt nur bis zu seiner Lesung.
+WERT_FRISCH = timedelta(minutes=5)
 ANZEIGE_TAGE = 14
 BELASTBAR_TAGE = 7
 
@@ -36,6 +38,8 @@ class Messung:
     minimum: float | None = None
     leistung: float | None = None
     eheizung: float | None = None
+    # Planmäßiger Abstand zwischen zwei Lesungen des Volumenstroms.
+    abstand: timedelta = timedelta(0)
 
 
 def _zeit(text: Any) -> datetime | None:
@@ -66,7 +70,9 @@ def _unter_minimum(lauf: dict[str, Any], zeit: datetime, m: Messung) -> float:
         beginn = None
     unter = (m.leistung or 0) > 0 and (m.minimum or 0) > 0
     unter = unter and m.volumenstrom < m.minimum * VOLUMENSTROM_ANTEIL  # type: ignore[operator]
-    dauer = (zeit - beginn).total_seconds() / 60 if beginn else 0.0
+    # Ein selten gelesener Wert steht über mehrere Takte; belegt ist er nur bis zur letzten Lesung.
+    belegt = zeit - m.abstand if m.abstand > WERT_FRISCH else zeit
+    dauer = max(0.0, (belegt - beginn).total_seconds() / 60) if beginn else 0.0
     if unter and beginn is None:
         beginn = zeit
     lauf.update(zuletzt=zeit.isoformat(), beginn=beginn.isoformat() if unter and beginn else None)

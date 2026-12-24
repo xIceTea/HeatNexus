@@ -101,6 +101,20 @@ async def test_individuell_speichert_minuten_und_stellt_den_abruf_um(hass, hass_
     assert [client._takte()[k] for k in (POLL_FAST, POLL_NORMAL, POLL_SLOW)] == [2, 2, 6]
 
 
+async def test_ausgeblendete_minuten_tragen_keinen_gelben_punkt(hass, hass_ws_client):
+    """Sie kämen erst mit „Individuell“ ins Bild; der Punkt am Menü ginge sonst nie weg."""
+    await _eintrag(hass, PLUS)
+    felder = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])
+    assert not any(felder[f"abruf_{art}"]["neu"] for art in ("messwerte", "einstellwerte"))
+
+
+def test_eine_hinzugefuegte_steuerung_erbt_die_minuten_nicht():
+    from custom_components.heatnexus.const import ABRUFMINUTEN
+    from custom_components.heatnexus.steuerungen import EIGENE_OPTIONEN
+
+    assert {s for s, *_ in ABRUFMINUTEN} <= set(EIGENE_OPTIONEN)
+
+
 async def test_am_touch_nennt_die_pruefung_die_tage_bis_zum_hinweis(hass, hass_ws_client):
     eintrag = await _eintrag(hass, TOUCH)
     felder = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])
@@ -113,7 +127,6 @@ async def test_am_touch_nennt_die_pruefung_die_tage_bis_zum_hinweis(hass, hass_w
             hass, hass_ws_client, eintrag, steuerungen={HOST: eingabe}, nur_pruefen=True
         )
         tage.append(antwort["result"]["hinweis_tage"][HOST])
-    print("TAGE", tage)
 
     assert felder["abruf_einstellwerte"]["stand"]["tage"] == tage[0]
     assert float(tage[0].lstrip("< ")) < float(tage[1]) < float(tage[2])

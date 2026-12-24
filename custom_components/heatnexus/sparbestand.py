@@ -15,14 +15,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from . import geraete
-from .client.abrufumfang import TAG_S
+from .client.abrufumfang import TAG_S, takte_im_budget
 from .client.abrufumfang import rechnung as abrufrechnung
 from .client.gemeinsam import gnmn_aus_oid, ist_touch
 from .const import (
     AUTOMATIK_ABRUF,
     DOMAIN,
     POLL_BEFUND,
-    POLL_TAEGLICH,
     POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -312,11 +311,6 @@ def _umfang(hass, entry, coordinator, aus: frozenset[str], profil: str, takte: d
     )["anfragen_je_durchlauf"]
 
 
-def _takte_schongang(abstand_s: float) -> dict[str, int]:
-    """Takte unter dem Budget; die Tagesklasse folgt dem Abstand wie im Abruf."""
-    return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: max(1, round(TAG_S / abstand_s))}
-
-
 def _abstand_im_abruf(coordinator: Any) -> int | None:
     """Der Abstand, nach dem der Abruf im Schongang die Tagesklasse rechnet; sonst None."""
     protokoll = getattr(coordinator.client, "zugriffsprotokoll", None)
@@ -341,9 +335,9 @@ def rechnung(
     laufzeit = laufzeit_der_anlage(entry, host)
     # Die Tagesklasse hängt am Abstand: der des Abrufs, sonst ein erster Durchgang ohne sie.
     if not (abstand := _abstand_im_abruf(coordinator)):
-        vorab = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, _takte_schongang(TAG_S))
+        vorab = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, takte_im_budget(TAG_S))
         abstand = abrufrechnung(vorab, takt, POLL_TAKTE_UNTER_BUDGET, laufzeit)["abstand_s"]
-    takte = _takte_schongang(abstand)
+    takte = takte_im_budget(abstand)
     schongang = _umfang(hass, entry, coordinator, aus, PROFIL_SCHONGANG, takte)
     standard = _umfang(hass, entry, coordinator, aus, PROFIL_STANDARD, poll_takte(takt))
     gerechnet = abrufrechnung(schongang, takt, takte, laufzeit)

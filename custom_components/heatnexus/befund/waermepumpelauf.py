@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..const import OID_SOFTWAREVERSION
@@ -146,6 +146,7 @@ def _dauerbetrieb(
         abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
+        coordinator.client.leseabstand(f"{z.prefix}{fluss}") if fluss else timedelta(0),
     )
     tag = zeit.date().isoformat()
     lauf, eintrag = waermepumpe_grenzen.fortschreiben(

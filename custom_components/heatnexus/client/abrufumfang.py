@@ -21,6 +21,8 @@ from ..const import (
     POLL_FAST,
     POLL_NORMAL,
     POLL_SLOW,
+    POLL_TAEGLICH,
+    POLL_TAKTE_UNTER_BUDGET,
     POLL_ZIEL_SCHONGANG,
     POLL_ZIEL_SEKUNDEN,
     PROFIL_INDIVIDUELL,
@@ -72,6 +74,11 @@ def ziele_im_profil(profil: str, touch: bool, minuten: tuple[int, ...]) -> Mappi
         mess, betrieb, einstell = (60 * m for m in minuten)
         return {**POLL_ZIEL_SEKUNDEN, POLL_FAST: mess, POLL_NORMAL: betrieb, POLL_SLOW: einstell}
     return POLL_ZIEL_SCHONGANG if profil == PROFIL_SCHONGANG and not touch else POLL_ZIEL_SEKUNDEN
+
+
+def takte_im_budget(abstand: float) -> dict[str, int]:
+    """Takte am InfoWIN Touch im Schongang; die Tagesklasse folgt dem Abstand wie im Abruf."""
+    return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: max(1, round(TAG_S / abstand))}
 
 
 def anfragen_je_tag(laufzeit_tage: int) -> int:

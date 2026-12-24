@@ -98,6 +98,20 @@ async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
     assert platzhalter["standard_mess"] and platzhalter["standard_einstell"]
 
 
+async def test_die_tabelle_am_touch_zaehlt_tageswerte_nicht_in_jedem_durchlauf(monkeypatch):
+    """Sonst nennt der Dialog einen längeren Abstand als der Abruf und die Karte „Abruf“."""
+    optionen = await _optionen(TOUCH, monkeypatch)
+    client = optionen.config_entry.runtime_data["coordinators"][HOST].client
+    rechnen, benutzt = client.abrufumfang_im_profil, {}
+    monkeypatch.setattr(
+        client,
+        "abrufumfang_im_profil",
+        lambda profil, takte: benutzt.update({profil: takte}) or rechnen(profil, takte),
+    )
+    optionen._abruf(HOST)
+    assert benutzt[PROFIL_SCHONGANG]["taeglich"] > 50
+
+
 @pytest.mark.parametrize("tage", [14, 120])
 async def test_das_budget_haelt_die_kuerzeste_und_die_laengste_laufzeit(tage):
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")

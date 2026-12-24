@@ -20,11 +20,13 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from .client.abrufumfang import (
+    TAG_S,
     abrufminuten,
     grundtakt_s,
     laufzeit_gueltig,
     rechnung,
     schaetzung,
+    takte_im_budget,
     ziele_im_profil,
 )
 from .const import (
@@ -143,6 +145,15 @@ def tabelle_touch(schongang: float, standard: float, intervall: int) -> dict[str
     }
 
 
+def takte_am_touch(client: Any, intervall: int, laufzeit_tage: int) -> dict[str, int]:
+    """Takte des Schongangs; der Abstand für die Tagesklasse kommt aus einem Durchgang ohne sie."""
+    vorab = client.abrufumfang_im_profil(PROFIL_SCHONGANG, takte_im_budget(TAG_S))
+    gerechnet = rechnung(
+        vorab["anfragen_je_durchlauf"], intervall, POLL_TAKTE_UNTER_BUDGET, laufzeit_tage
+    )
+    return takte_im_budget(gerechnet["abstand_s"])
+
+
 def tage_individuell(client, minuten: tuple[int, ...]) -> float | None:
     """Tage bis zum Neustart-Hinweis mit diesen Minuten; ohne InfoWIN Touch None."""
     if not client.ist_touch:
@@ -197,7 +208,7 @@ def optionswert(profil_wahl: str | None, tage: int | None) -> str:
 
 
 def feld_touch(vorgabe: str, feld: str) -> dict:
-    """Die Liste am InfoWIN Touch: automatisch, fünf Laufzeiten im Schongang der Standard und eigene Minuten."""
+    """Die Liste am InfoWIN Touch: automatisch, fünf Laufzeiten im Schongang, der Standard und eigene Minuten."""
     werte = [wahl_wert(PROFIL_SCHONGANG, tage) for tage in LAUFZEITEN_TAGE]
     return _liste(
         feld, vorgabe, [AUTOMATISCH, *werte, PROFIL_STANDARD, PROFIL_INDIVIDUELL], "abruf_optionen"
