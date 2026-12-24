@@ -28,14 +28,15 @@ Zahnrad am Eintrag unter *Einstellungen → Geräte & Dienste → HeatNexus* fü
 dorthin. Ändern dürfen nur Administratoren.
 
 Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“ und
-„Wärmequellen“. „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen, einzelne
-Felder unter „Erweitert“ nur für eine. Vor dem Speichern nennt die Seite die Folge,
+„Wärmequellen“. „Strompreis“, „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen,
+einzelne Felder unter „Erweitert“ nur für eine. „Strompreis“ erscheint an Anlagen mit
+Wärmepumpe oder Hybridmanager. Vor dem Speichern nennt die Seite die Folge,
 etwa ein neues Einlesen.
 
 Die Karte „HeatNexus vervollständigen“ oben auf der Seite nennt, was sich noch einrichten lässt.
 Was du nicht brauchst, lässt sich dort ignorieren.
 
-- **Adresse ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
+- **Adresse oder Passwort ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
 - **Steuerung hinzufügen:** bis zu sechs je Eintrag.
 - **Steuerung entfernen:** Mit ihr entfernt HeatNexus ihre Geräte und Entitäten.
 - **Wärmequellen:** hinzufügen, ändern und entfernen, siehe
@@ -158,10 +159,15 @@ führen zum selben Parameter. Ein dort gesetztes Passwort gilt sofort auch für
 die Schnittstelle. Danach muss es in Home Assistant über **Neu anmelden**
 nachgezogen werden, sonst meldet die Integration eine abgelehnte Anmeldung.
 
-> **Nach dem Verbinden mit myComfort geht nichts mehr?** Windhager vergibt dabei
-> ein eigenes Passwort, die Werksangabe gilt dann nicht mehr. Kein dauerhafter
-> Ausschluss: auf einem der drei Wege oben ablesen oder neu setzen, danach
-> laufen App und HeatNexus wieder.
+Ist die Anlage bei Windhager Connect registriert, ändere das Passwort besser dort,
+wie oben im dritten Weg beschrieben. Connect meldet sich mit demselben Passwort an der
+Steuerung an.
+
+> **Nach dem Verbinden mit Windhager Connect oder myComfort geht nichts mehr?**
+> Windhager vergibt beim ersten Verbinden ein eigenes Passwort, und die Werksangabe
+> gilt nicht mehr. Lies das neue Passwort auf einem der drei Wege oben ab und trage es
+> in Home Assistant über *Neu anmelden* ein. Danach laufen App und HeatNexus
+> nebeneinander.
 
 Ein Konfigurationseintrag kann **mehrere Anlagen** führen — bis zu sechs. Jede
 bekommt eine eigene Bezeichnung, etwa `Kesselhaus` und `Altbau`. Diese
@@ -544,12 +550,12 @@ Preise der Anlage, etwa je kWh, tragen die Währung, die die Anlage unter
 - **Außentemperatur** — welche Entität in der Kopfzeile der eigenen Oberfläche
   gilt. Leer heißt: HeatNexus sucht sie sich in der Anlage. Nötig, weil der
   Außenfühler oft an einem anderen Gerät hängt als an dem, das ihn meldet.
-- **Kesselart** wirkt nur auf die Zeichnung im Schaubild und gilt für die
-  Kessel dieser Steuerung. `Automatisch` leitet sie je Kessel aus Brennstoff und
+- **Wärmeerzeuger (Schaubild)** wirkt nur auf die Zeichnung im Schaubild und gilt für die
+  Kessel dieser Steuerung. `Automatisch erkennen` leitet sie je Kessel aus Brennstoff und
   Funktionsnamen ab. Mit der Auswahl lässt sich eine falsch erkannte Zeichnung
   korrigieren.
-- **Zweiter Kesselwert** im Schaubild: Kesselleistung oder
-  Brennkammertemperatur.
+- **Kesselwert (Schaubild)** legt den zweiten Wert am Kessel fest: Kesselleistung
+  oder Brennkammertemperatur.
 
 ## Eco und Comfort
 
