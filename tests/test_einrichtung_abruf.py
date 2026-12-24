@@ -128,6 +128,22 @@ async def test_das_budget_haelt_die_kuerzeste_und_die_laengste_laufzeit(tage):
     assert alter[POLL_FAST] < alter[POLL_NORMAL] < alter[POLL_SLOW]
 
 
+def test_eine_nicht_gehaltene_laufzeit_steht_mit_den_gerechneten_tagen_da(monkeypatch):
+    viele = 5000
+    tage = {t: rechnung(viele, 60, POLL_TAKTE_UNTER_BUDGET, t) for t in LAUFZEITEN_TAGE}
+    laengste = max(LAUFZEITEN_TAGE)
+    assert tage[laengste]["laufzeit_gehalten"] is False
+
+    werte = abrufwahl.tabelle_touch(viele, viele, 60)
+    assert werte[f"tage_{laengste}"] == abrufwahl.tage_text(tage[laengste]["tage_bis_hinweis"])
+    assert werte[f"tage_{laengste}"] != str(laengste)
+    assert abrufwahl.tabelle_touch(5, 5, 60)[f"tage_{laengste}"] == str(laengste)
+
+    monkeypatch.setattr(abrufwahl, "schaetzung", lambda *_, **__: viele)
+    erwartet = abrufwahl.tage_text(tage[LAUFZEIT_VORGABE]["tage_bis_hinweis"])
+    assert abrufwahl.vorschau_touch([])["tage"] == erwartet != str(LAUFZEIT_VORGABE)
+
+
 def test_profil_und_laufzeit_stehen_nach_dem_speichern_immer_da():
     neu: dict = {}
     abrufwahl.uebernehmen({}, neu, "schongang_60", {})
