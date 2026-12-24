@@ -8,7 +8,7 @@
 import { kalenderdatumText } from "./zeit.js";
 
 const HILFE =
-  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet.";
+  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.";
 const RAEUME = [["heute", "Heute"], ["monat", "Monat"], ["jahr", "Jahr"]];
 const NAMEN = { waermepumpe: "Wärmepumpe", pellets: "Pellets", hackgut: "Hackgut", scheitholz: "Scheitholz" };
 

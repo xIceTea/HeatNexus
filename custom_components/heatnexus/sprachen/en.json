@@ -2405,7 +2405,7 @@
   "jetzt bis {ende}": "now until {ende}",
   "{von} bis {bis}": "{von} to {bis}",
   "Heizkosten": "Heating costs",
-  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet.": "Heat and costs per heat generator, each kWh at the price of its time. Counting starts on the day the electricity price was entered. “Estimated” means: the electricity is calculated from heat quantity and COP.",
+  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.": "Heat and costs per heat generator, each kWh at the price of its time. Counting starts on the day the electricity price was entered. “Estimated” means: the electricity is calculated from heat quantity and COP, for a boiler the price per kWh from the efficiency.",
   "Monat": "Month",
   "Jahr": "Year",
   "Pellets": "Pellets",

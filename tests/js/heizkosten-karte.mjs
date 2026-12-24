@@ -22,7 +22,7 @@ const pruefen = (bedingung, fall, beleg) => {
 };
 const text = (knoten) => String((knoten && knoten.textContent) || "").replaceAll("\u202f", " ");
 const wp = (kosten, kwh, je_kwh, mehr = {}) => ({ art: "waermepumpe", geschaetzt: true, name: null, kosten, kwh, je_kwh, kuehlt: false, ...mehr });
-const pellets = (kosten, kwh, je_kwh) => ({ art: "pellets", geschaetzt: false, name: null, kosten, kwh, je_kwh, kuehlt: false });
+const pellets = (kosten, kwh, je_kwh) => ({ art: "pellets", geschaetzt: true, name: null, kosten, kwh, je_kwh, kuehlt: false });
 const befund = (angaben) => ({ art: "heizkosten", status: "unauffaellig", wert: angaben.zeitraeume.heute.kosten, einheit: "€", stufe: "", angaben });
 const angaben = {
   zeitraeume: {
@@ -38,7 +38,7 @@ const karte = element._hkInhalt(befund(angaben));
 const reihen = () => karte.querySelectorAll(".hk-erzeuger").map((e) => e.children.map(text).filter(Boolean).join(" | "));
 pruefen(text(karte.querySelector(".sp-kopf")).startsWith("6,86€Ø 12,9 ct/kWh"), "Oben stehen Summe und Preis je kWh von heute", text(karte.querySelector(".sp-kopf")));
 pruefen(reihen()[0] === "Wärmepumpe3,82 € | 31 kWh Wärme zu 12,3 ct, geschätzt", "Gerechneter Strom ist gekennzeichnet", reihen());
-pruefen(reihen()[1] === "Pellets3,04 € | 22 kWh Wärme zu 13,8 ct", "Der Kessel nennt Wärme und Preis", reihen());
+pruefen(reihen()[1] === "Pellets3,04 € | 22 kWh Wärme zu 13,8 ct, geschätzt", "Der Kessel nennt Wärme und Preis", reihen());
 pruefen(!karte.querySelector(".befund-leise"), "Ein voller Zeitraum nennt keinen Beginn", null);
 karte.querySelectorAll(".befund-umschalt")[1].ausloesen("click");
 pruefen(text(karte.querySelector(".sp-kopf")).startsWith("80,00€"), "Der Umschalter zeigt den Monat", text(karte.querySelector(".sp-kopf")));

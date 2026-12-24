@@ -2410,7 +2410,7 @@
   "jetzt bis {ende}": "nu tot {ende}",
   "{von} bis {bis}": "{von} tot {bis}",
   "Heizkosten": "Stookkosten",
-  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet.": "Warmte en kosten per warmtebron, elke kWh tegen de prijs van dat moment. Er wordt geteld vanaf de dag waarop de stroomprijs is ingevoerd. “Geschat” betekent: de stroom is berekend uit warmtehoeveelheid en COP.",
+  "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.": "Warmte en kosten per warmtebron, elke kWh tegen de prijs van dat moment. Er wordt geteld vanaf de dag waarop de stroomprijs is ingevoerd. “Geschat” betekent: de stroom is berekend uit warmtehoeveelheid en COP, bij een ketel de prijs per kWh met het rendement.",
   "Monat": "Maand",
   "Jahr": "Jaar",
   "Pellets": "Pellets",
