@@ -86,6 +86,9 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         client = coordinator.client
         ablage = tagesablage(hass, entry, host)
         gespeichert = await ablage.async_load() or {}
+        # Während des Ladens kann eine weitere Änderung der Optionen eingetroffen sein.
+        if host in laeufe or einstellung(entry, host) != quelle:
+            continue
         lieferung = Lieferung(client, dt_util.get_default_time_zone(), gespeichert.get("tage"))
         client.stromtarif = lieferung
         lauf = Lauf(lieferung, quelle, ablage)

@@ -289,6 +289,25 @@ async def test_websocket_liefert_anlagen(hass, hass_ws_client, anlage):
     assert {"lage", "abschnitte", "anlage", "stand"} <= set(stand)
 
 
+async def test_websocket_antwortet_wenn_ein_eintrag_waehrenddessen_neu_laedt(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    from custom_components.heatnexus.befund import websocket
+
+    verwaltung, _ = anlage
+
+    async def neu_laden(*_):
+        verwaltung.sammler.clear()
+
+    monkeypatch.setattr(websocket, "_nacht_einsetzen", neu_laden)
+    websocket.async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    antwort = await client.receive_json()
+    assert antwort["success"]
+    assert len(antwort["result"]["anlagen"]) == 1
+
+
 async def test_entfernen_verwirft_das_archiv(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 

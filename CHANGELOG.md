@@ -130,6 +130,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auf Englisch und Niederländisch steht das Datum in der Reihenfolge der Sprache.
 - AeroWIN: Der Hinweis zur E-Heizung erscheint ab Software 1.20 erst nach 12 Stunden am Tag.
 - BioWIN, PuroWIN: Ein nachgetragenes früheres Datum verlängert die Frist einer gemeldeten Wartung nicht.
+- Die Auswertung lädt auch, wenn HeatNexus währenddessen neu startet.
+- Tageswerte und Laufzeiten bleiben beim Neustart erhalten, auch wenn die Anlage nicht antwortet.
 
 **Einrichtung**
 - Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
@@ -190,6 +192,7 @@ wenn dort Vorabversionen zugelassen sind.
 - FE323 und FE330 nennen jetzt den richtigen Hinweis. AL188 steht auf Deutsch.
 - LogWIN: Zu AL68 und AL81 steht, wie sich die Störung beheben lässt.
 - Störungen am Kessel lassen sich auch nach einem kurzen Aussetzer beim Start zurücksetzen.
+- Die Meldungsliste fehlt nach einem kurzen Aussetzer beim Start nicht mehr für längere Zeit.
 - Eine anstehende Störung bleibt sichtbar, wenn das Gerät einmal in der Geräteliste fehlt.
 - „Meldungen leeren“ löscht auch die übrigen Einträge, wenn die Steuerung einen ablehnt.
 - Aktionen in der Meldungsliste melden eine fehlende Verbindung in der Sprache des Nutzers.
@@ -197,6 +200,8 @@ wenn dort Vorabversionen zugelassen sind.
 **Wärmepumpe**
 - AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
 - AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
+- AeroWIN: Wer die Strompreise für den Energy Pilot sofort wieder abschaltet, startet keine Lieferung mehr.
+- Nord Pool: Die Preise von heute bleiben, wenn der Abruf für morgen scheitert.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
