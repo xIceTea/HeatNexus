@@ -120,6 +120,9 @@ wenn dort Vorabversionen zugelassen sind.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 - Ist der Sensor der Automatik abgeschaltet, nennt die Übersicht keinen Zustand mehr dafür.
+- Die Reparaturmeldung bleibt stehen, wenn die Rücknahme beim Entfernen der Automatik scheitert.
+- „Beobachten“ und „Empfehlen“ wiederholen eine gescheiterte Rücknahme, bis die Steuerung sie annimmt.
+- Eine Betriebswahl von Hand bleibt bestehen, wenn die Automatik eine Rücknahme wiederholt.
 
 **Auswertung**
 - Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
