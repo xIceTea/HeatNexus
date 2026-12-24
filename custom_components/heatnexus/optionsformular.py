@@ -52,8 +52,10 @@ from .const import (
     CONF_VORLAGEN,
     CONF_WP_STROMZAEHLER,
     CONF_ZUSATZWERTE,
+    DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    POLL_ZIEL_SCHONGANG,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     SPRACHE_BESCHRIFTUNG,
@@ -62,17 +64,24 @@ from .const import (
     STARTWERTE_WAHL,
     UPDATE_INTERVAL,
 )
+from .dashboard.anlagen import gewaehlte_aussentemperatur
 from .erkennungsstand import laufzeit_der_anlage
 from .formulare import (
+    UEBERSTEUERUNG,
     gruppen_ableiten,
     level_schema,
     modbus_felder,
     uebersteuerung_felder,
+    uebersteuerung_gespeichert,
     zusatzgruppen_feld,
 )
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
+from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
+
+# Diese Werte liest das Panel für alle Einträge gemeinsam.
+GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
 
 SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
 ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)
@@ -152,11 +161,30 @@ def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
     return strompreis.felder(options)
 
 
+def mit_gemeinsamen(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Die Optionen mit den Werten, die bei mehreren Einträgen gelten: Der erste Eintrag mit Wahl zählt."""
+    eintraege = hass.config_entries.async_entries(DOMAIN)
+    if len(eintraege) < 2:
+        return dict(options)
+    gilt: dict[str, Any] = {}
+    for eintrag in eintraege:
+        eigene = eintrag.options or {}
+        wahl = {s: eigene[s] for s in GEMEINSAM if s in eigene}
+        gilt = wahl | uebersteuerung_gespeichert(eigene) | gilt
+    if CONF_AUSSENTEMPERATUR in gilt and (aussen := gewaehlte_aussentemperatur(hass)):
+        gilt[CONF_AUSSENTEMPERATUR] = aussen
+    return {**options, **gilt}
+
+
 def allgemein_schema(
-    hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str]
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    vorlagen: Mapping[str, str],
+    *,
+    nur_vorgaben: bool = False,
 ) -> tuple[vol.Schema, int]:
-    """Das Formular „Allgemein“, vorbelegt mit den Optionen des Eintrags, und das Intervall darin."""
-    options = dict(entry.options)
+    """Das Formular „Allgemein“, vorbelegt mit den geltenden Optionen, und das Intervall darin."""
+    options = {} if nur_vorgaben else mit_gemeinsamen(hass, entry.options)
     # Ein alter Wert unter der Untergrenze ließe „Absenden“ ohne Änderung scheitern.
     intervall = max(MIN_UPDATE_INTERVAL, int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)))
     schema = vol.Schema(
@@ -231,18 +259,28 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
     client = getattr(coordinator, "client", None)
     if client is None:
         return {}, {}
-    intervall = coordinator.takt
-    standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
-    schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
+    intervall = abruflage.standardtakt(entry, coordinator)
+    minuten = abrufwahl.minutenfelder((entry.options or {}).get(host) or {})
+    schonend = (
+        abrufwahl.takte_am_touch(client, intervall, laufzeit_der_anlage(entry, host))
+        if client.ist_touch
+        else poll_takte(intervall, POLL_ZIEL_SCHONGANG)
+    )
+    standard, schongang = (
+        client.abrufumfang_im_profil(profil, takte)["anfragen_je_durchlauf"]
+        for profil, takte in (
+            (PROFIL_STANDARD, poll_takte(intervall)),
+            (PROFIL_SCHONGANG, schonend),
+        )
+    )
     if not client.ist_touch:
         weniger = abrufwahl.ersparnis(standard, schongang)
         feld = abrufwahl.feld_der_optionen(
             False, ersparnis=bool(weniger), gezaehlt=False, zweier=False
         )
         platzhalter = abrufwahl.einstelltakt(intervall)
-        return abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld), (
-            platzhalter | {"ersparnis": weniger} if weniger else platzhalter
-        )
+        profil = abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld)
+        return profil | minuten, (platzhalter | {"ersparnis": weniger} if weniger else platzhalter)
     laufzeit = laufzeit_der_anlage(entry, host)
     vorgabe = abrufwahl.optionswert(client.profil_wahl, laufzeit)
     gezaehlt = zaehlung(coordinator)
@@ -252,10 +290,11 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
         gezaehlt=bool(gezaehlt),
         zweier=abrufwahl.software_2x(client.geraeteinfo),
     )
-    return abrufwahl.feld_touch(vorgabe, feld), {
+    return abrufwahl.feld_touch(vorgabe, feld) | minuten, {
         "laufzeit": str(laufzeit),
         "version": abrufwahl.fassung(client.geraeteinfo),
         **abrufwahl.tabelle_touch(schongang, standard, intervall),
+        **abrufwahl.zeile_individuell(entry.options.get(host) or {}, client),
         **gezaehlt,
     }
 

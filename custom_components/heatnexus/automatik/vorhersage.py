@@ -35,7 +35,6 @@ class Vorhersage:
     stufe: str
     bis: datetime
     tiefst: float
-    tiefst_zeit: datetime | None
     kurve: tuple[tuple[str, float], ...]
     ziel_min: float
     fehler: float
@@ -88,11 +87,10 @@ def waehlen(
         verlauf = _verlauf(modell, raum, vl, relevant, stufe, absenkung_k)
         tiefst = min(verlauf, default=raum)
         if tiefst >= ziel_min or stufe == PROGRAMM:
-            zeit = relevant[verlauf.index(tiefst)].zeit if verlauf else None
             kurve = tuple(
                 (s.zeit.isoformat(), round(w, 2)) for s, w in zip(relevant, verlauf, strict=True)
             )
-            return Vorhersage(stufe, bis, tiefst, zeit, kurve, ziel_min, fehler)
+            return Vorhersage(stufe, bis, tiefst, kurve, ziel_min, fehler)
     raise AssertionError("PROGRAMM wird immer gewählt")
 
 

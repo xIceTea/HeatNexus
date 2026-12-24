@@ -244,6 +244,15 @@ async def test_eine_weitere_steuerung_fuehrt_zum_ersten_schritt_zurueck(hass):
     assert eintrag.options[A] == eintrag.options[B]
 
 
+async def test_dieselbe_adresse_mit_anderem_port_kommt_nicht_doppelt(hass):
+    with Netz() as netz:
+        ablauf = await _weiter(hass, await _bis_fertig(hass), {"weitere": True})
+        netz.je_host = {A: _struktur(KENNUNG_B)}
+        ablauf = await _weiter(hass, ablauf, _zugang(anschluss={"port": 8081}))
+
+    assert (ablauf["step_id"], ablauf["errors"]) == ("user", {"base": "already_configured"})
+
+
 async def test_ohne_seriennummer_bleibt_die_adresse_die_kennung(hass):
     stumm = [{"nodeId": 60, "functions": []}]
     with Netz(je_host={A: stumm, B: _struktur(KENNUNG_B)}):

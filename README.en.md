@@ -118,8 +118,8 @@ These series are supported:
 | **InfoWIN Touch** | Control panel with touchscreen | Supported |
 | **InfoWIN Plus** | Control panel with buttons | Supported |
 | **PuroWIN** | Wood chips, pellets | Supported |
-| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | Supported |
-| **LogWIN** Klassik and Premium, VarioWIN | Log wood | Supported |
+| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe | Pellets | Supported |
+| **LogWIN** Klassik and Premium | Log wood | Supported |
 | **DuoWIN** | Pellets and log wood | Supported |
 | **AeroWIN** Klassik, Premium, Deluxe | Heat pump | Supported |
 | **BioWIN Hybrid** | Hybrid manager for BioWIN and AeroWIN | Supported |
@@ -127,13 +127,14 @@ These series are supported:
 | **Infinity PLUS Wall**, buffer at the boiler | Heating circuit, hot water, buffer | Supported |
 | **Infinity PLUS** | Heating circuit, hot water | Prepared |
 | **BioWIN Alpha** | Pellets | Prepared |
-| **FireWIN**, SilvaWIN, BioWIN XL | Pellets, log wood | Prepared |
+| **FireWIN**, VarioWIN, BioWIN XL | Pellets | Prepared |
+| **SilvaWIN** | Log wood | Prepared |
 | **MultiWIN** | Gas condensing | Prepared |
 | Cascade, other heat pumps, gas and oil boilers, electric heating | | Prepared |
 
 </details>
 
-**Supported:** checked on real systems with a full probe dump or diagnostics export. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
+**Supported:** checked on real systems with a full probe dump or diagnostics export. This applies to the series, not to each variant. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
 
 **Not readable** are devices without an InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, the solar controller of the SolarWIN and the REG standard controller. The BioWIN Ultegra needs an InfoWIN Touch.
 

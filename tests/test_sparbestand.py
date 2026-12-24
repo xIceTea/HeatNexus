@@ -345,8 +345,12 @@ def _hinweise(hass, eintrag) -> set[str]:
     """Die Hinweise des Sparbestands, ohne Eintrag und Adresse in der Kennung."""
     from homeassistant.helpers import issue_registry as ir
 
-    ende = f"_{eintrag.entry_id}_{HOST}"
-    return {k.removesuffix(ende) for d, k in ir.async_get(hass).issues if d == "heatnexus"}
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
+    arten = ("sparbestand_angebot", "sparbestand_ohne_touch")
+    offen = {k for d, k in ir.async_get(hass).issues if d == "heatnexus"}
+    bekannt = {hinweis_kennung(art, HOST, eintrag.entry_id): art for art in arten}
+    return {bekannt[k] for k in offen}
 
 
 @pytest.mark.parametrize(

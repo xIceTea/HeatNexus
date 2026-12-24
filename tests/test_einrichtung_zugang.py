@@ -218,12 +218,12 @@ async def test_die_vorbelegung_einer_anderen_steuerung_gilt_nicht(hass):
 async def test_die_optionen_lassen_den_namen_stehen(hass):
     from custom_components.heatnexus.optionen_uebernehmen import (
         steuerung_lesen,
-        steuerung_uebernehmen,
+        steuerungen_uebernehmen,
     )
 
     eintrag = _eintrag(hass, (A, "Keller"))
     eingabe = steuerung_lesen({}, {"label": "Haus 9"}, [])
-    steuerung_uebernehmen(hass, eintrag, A, eingabe, {})
+    steuerungen_uebernehmen(hass, eintrag, {A: eingabe}, {})
 
     system = eintrag.data[CONF_SYSTEMS][0]
     assert (system["username"], system["label"]) == ("Keller", "Haus 9")

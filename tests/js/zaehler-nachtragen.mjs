@@ -1,5 +1,5 @@
 /**
- * Fenster „Zählerstand nachtragen“ im Reiter „Wartung“: Rechnen, Rotschaltung, Dienstaufruf, Abweisung des Servers.
+ * Fenster „Zählerstand nachtragen“ in den Sondereinstellungen: Rechnen, Rotschaltung, Dienstaufruf, Abweisung des Servers.
  *
  * Aufruf: `node zaehler-nachtragen.mjs <panel.js> <zaehler.js>`. Ausgegeben wird eine Liste der Fälle; ein Fehlschlag bricht ab.
  */
@@ -82,14 +82,17 @@ function panelBauen({ fehler = null, warten = null, stunden = "23800" } = {}) {
     callWS: async () => ({}),
   };
   element._bindungen = [];
-  const karte = document.createElement("div");
-  element._wartungZeilen(karte, ZEILEN);
-  karte.appendChild(element._statuszeile(PHASE, "Betriebsphase"));
+  element._es = { offen: new Set() };
+  element._anlagen = () => [{ name: "Haus", wartung: { zaehler: [ZEILEN[0], ZEILEN[2]], brennstoff: [ZEILEN[1]] } }];
+  const wartung = document.createElement("div");
+  element._wartungZeilen(wartung, ZEILEN);
+  wartung.append(element._statuszeile(PHASE, "Betriebsphase"), element._wartungWertkachel(ZEILEN[1]));
+  const [karte] = element._sonderkarte();
   element._bindungen.forEach((binden) => binden());
-  return { element, gerufen, karte };
+  return { element, gerufen, karte, wartung };
 }
 
-const stifte = (karte) => karte.querySelectorAll(".zn-stift");
+const stifte = (karte) => karte.querySelectorAll("button");
 const dialogVon = (element) => element.shadowRoot.querySelector(".zn-dialog");
 const taste = (wurzel, text) => wurzel.querySelectorAll("button").find((t) => t.textContent === text);
 function tippen(dialog, text) {
@@ -104,22 +107,34 @@ const zustandVon = (dialog) => ({
   gesperrt: taste(dialog, "Nachtragen").disabled,
 });
 
-// --- Stift nur am Zähler mit Angaben, solange er verfügbar ist ------------------------------------
+// --- Sondereinstellungen: je Zähler mit Angaben eine Zeile, die Wartung zeigt nur an ---------------
 {
-  const { karte } = panelBauen();
-  const sichtbar = stifte(karte).filter((stift) => !stift.hidden);
-  erwarten(sichtbar.length === 2, `Stifte: ${sichtbar.length}`);
+  const { karte, wartung } = panelBauen();
+  const tasten = stifte(karte);
+  erwarten(tasten.length === 2 && tasten.every((t) => t.textContent === "Nachtragen" && !t.disabled), `Tasten: ${tasten.length}`);
+  erwarten(karte.querySelector(".es-sonderwarnung").textContent.startsWith("Auf eigene Gefahr."), "Karte ohne Warnung");
+  erwarten(!karte.open, "Karte steht offen");
+  erwarten(karte.querySelectorAll(".es-unter")[0].textContent === "BioWIN · 23800\u202fh", karte.querySelectorAll(".es-unter")[0].textContent);
+  erwarten(stifte(wartung).length === 0, "die Wartung trägt noch eine Taste");
   const weg = panelBauen({ stunden: "unavailable" });
-  erwarten(stifte(weg.karte).filter((stift) => !stift.hidden).length === 1, "ein nicht verfügbarer Zähler trägt einen Stift");
-  faelle.push("Stift: nur am verfügbaren Zähler mit Angaben");
+  erwarten(JSON.stringify(stifte(weg.karte).map((t) => Boolean(t.disabled))) === "[true,false]", "Taste am nicht verfügbaren Zähler");
+  const zwei = panelBauen().element;
+  zwei._anlagen = () => ["Haus", "Scheune"].map((name) => ({ name, wartung: { zaehler: [ZEILEN[0]] } }));
+  stifte(zwei._sonderkarte()[0])[1].ausloesen("click");
+  const ort = dialogVon(zwei).querySelector(".dialog-text").textContent;
+  erwarten(ort === "Scheune · BioWIN · Betriebsstunden", `Fenster bei zwei Anlagen: ${ort}`);
+  const ohne = panelBauen().element;
+  ohne._anlagen = () => [{ name: "Haus", wartung: { zaehler: [ZEILEN[2]] } }, { name: "Ohne Wartung" }];
+  erwarten(ohne._sonderkarte().length === 0, "Karte ohne Zähler");
+  faelle.push("Sondereinstellungen: Warnung, Zeile je Zähler, Wartung ohne Taste");
 }
 
 // --- Zählerstände und Zustände in Textfarbe ---------------------------------------
 {
-  const { karte } = panelBauen();
-  const werte = karte.querySelectorAll(".wert");
+  const { wartung } = panelBauen();
+  const werte = wartung.querySelectorAll(".wert");
   const gruen = werte.filter((wert) => wert.classList.contains("zustand")).map((wert) => wert.textContent);
-  erwarten(werte.length === 4 && JSON.stringify(gruen) === "[]", `grün: ${JSON.stringify(gruen)}`);
+  erwarten(werte.length === 5 && JSON.stringify(gruen) === "[]", `grün: ${JSON.stringify(gruen)}`);
   faelle.push("Farbe: Zähler und Zustand in Textfarbe");
 }
 

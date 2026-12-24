@@ -140,7 +140,7 @@ class Stand:
     gesperrt_tag: str = ""
     fuehrer: tuple[tuple[str, datetime], ...] = ()
     heute: Tag = field(default_factory=Tag)
-    tage: tuple[dict[str, Any], ...] = ()
+    tage: tuple[Mapping[str, Any], ...] = ()
     nicht_warm: tuple[str, ...] = ()
     erstes_schreiben: datetime | None = None
 

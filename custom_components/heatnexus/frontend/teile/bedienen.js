@@ -224,6 +224,11 @@ export const BedienenMixin = (Basis) =>
       if (abgeloest && vorgang.anzeige !== anzeige) this._loeschen(vorgang.anzeige);
       return !abgeloest;
     });
+    const auftrag = { anzeige, kennung, nachfolger: null };
+    this._unterwegs.forEach((frueher) => {
+      if (frueher.anzeige === anzeige || (!!kennung && frueher.kennung === kennung)) frueher.nachfolger = auftrag;
+    });
+    this._unterwegs.add(auftrag);
     anzeige.dataset.belegt = "1";
     anzeige.className = "rueckmeldung laeuft";
     anzeige.textContent = this._t("wird übertragen …");
@@ -235,6 +240,14 @@ export const BedienenMixin = (Basis) =>
       console.warn("HeatNexus: Befehl abgelehnt", err);
       this._freigeben(anzeige, RUECKMELDUNG_MS);
       return false;
+    } finally {
+      this._unterwegs.delete(auftrag);
+    }
+
+    // Überholt, während der Aufruf lief: Auf diesen Stand wartet niemand mehr.
+    if (auftrag.nachfolger) {
+      if (auftrag.nachfolger.anzeige !== anzeige) this._loeschen(anzeige);
+      return true;
     }
 
     if (!bestaetigt) {

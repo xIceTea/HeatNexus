@@ -1575,7 +1575,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
       return nachricht.type === "heatnexus/automatik" ? neuerStand : {};
     };
     flaeche._reiter = "automatik";
-    // Die Attrappe kennt kein `:checked`; die Nachricht steht deshalb fest.
+    // Die Nachricht steht fest; der Dialog braucht hier keine Auswahl.
     flaeche._automatikDialogNachricht = (k) => ({ type: "heatnexus/automatik/einstellen", heizkreis: k.heizkreis, raeume: [raum], wetter: "weather.test" });
     flaeche._dialogeSchliessen();
     await flaeche._automatikDialog(bearbeitet);

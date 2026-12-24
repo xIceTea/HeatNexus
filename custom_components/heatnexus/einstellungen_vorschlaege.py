@@ -5,7 +5,7 @@ Ein Punkt fragt nach etwas, das HeatNexus nicht selbst erkennt. Eine Vorgabe, di
 
 from __future__ import annotations
 
-from collections.abc import Container
+from collections.abc import Container, Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -20,6 +20,7 @@ from .befund.laufzeit import befund_holen
 from .const import CONF_AUSSENTEMPERATUR
 from .erkennungsstand import laufzeitdaten, systems
 from .kanonisch import schluessel
+from .optionsformular import mit_gemeinsamen
 from .registrierung import geraet_suchen
 
 QUELLEN = "quellen"
@@ -70,7 +71,7 @@ async def vorschlaege(
 
     `felder` sind die Kennungen der Seite: Ohne Feld führte „Einrichten“ ins Leere.
     """
-    optionen = entry.options or {}
+    optionen: Mapping[str, Any] = entry.options or {}
     coordinators = list(((laufzeitdaten(entry) or {}).get("coordinators") or {}).values())
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()
@@ -92,6 +93,6 @@ async def vorschlaege(
     if vorrat := _brennstoff(hass, entry):
         punkte.append(vorrat)
     if not any(_misst_aussen(c) for c in coordinators):
-        gewaehlt = bool(optionen.get(CONF_AUSSENTEMPERATUR))
+        gewaehlt = bool(mit_gemeinsamen(hass, optionen).get(CONF_AUSSENTEMPERATUR))
         punkte.append({"punkt": AUSSENTEMPERATUR, "eingerichtet": gewaehlt})
     return [p for p in punkte if merkname(entry.entry_id, p["punkt"]) not in ignoriert]

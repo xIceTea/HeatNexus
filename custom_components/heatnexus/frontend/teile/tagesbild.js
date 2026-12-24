@@ -536,8 +536,11 @@ export const TagesbildMixin = (Basis) =>
       const huelle = document.createElement("span");
       huelle.className = "korrektur";
       const darf = !!(this._automatik && this._automatik.darf_aendern);
-      const umschalten = () =>
-        this._automatikEinstellen(kreis, { eigene: { ...(kreis.konfig.eigene || {}), anpassen: !k.an } });
+      const umschalten = async () => {
+        // Der Server ersetzt alle eigenen Werte; ein laufendes Speichern muss vorher angekommen sein.
+        await this._automatikSpeichernEnde;
+        await this._automatikEinstellen(kreis, { eigene: { ...this._automatikEigeneStand(kreis), anpassen: !k.an } });
+      };
       huelle.appendChild(this._automatikSchalter("Prognose anpassen", k.an, darf, umschalten, true));
       korrekturMarken(k, (wort) => this._t(wort)).forEach(({ text: roh, wirkt }) => {
         const inhalt = this._dezimal(roh);

@@ -111,6 +111,44 @@ await gestoert._laden;
 Date.now = uhr;
 bilanz.karteNachgeholt = [kartenabrufe, gestoert._abrufFehler];
 
+// Während des Einlesens ist die Liste leer; nach der Pause fragt die Karte von selbst neu.
+const wartend = new Klasse();
+wartend.setConfig({ farbsatz: "petrol" });
+let leereAbrufe = 0;
+const leerHass = () => ({
+  states: {},
+  themes: { darkMode: true },
+  callWS: async ({ type }) => (type === "heatnexus/schaubild" && ++leereAbrufe > 1 ? anlagen : type === "heatnexus/schaubild" ? [] : {}),
+});
+wartend.hass = leerHass();
+await wartend._laden;
+bilanz.bildNachLeererAntwort = !!wartend.shadowRoot.querySelector("img");
+Date.now = () => uhr() + 11000;
+wartend.hass = leerHass();
+await wartend._laden;
+wartend.hass = leerHass();
+await wartend._laden;
+Date.now = uhr;
+bilanz.nachLeererAntwort = [leereAbrufe, wartend._anlagen.length > 0];
+
+// Bleibt die Liste leer, ist die Anlage entfernt: Bild und Speicher gelten dann nicht mehr.
+const entfernt = new Klasse();
+entfernt.setConfig({ farbsatz: "petrol" });
+const ohneAnlage = () => ({ states: {}, themes: { darkMode: true }, callWS: async ({ type }) => (type === "heatnexus/schaubild" ? [] : {}) });
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+const erstesBild = entfernt.shadowRoot.querySelector("img");
+Date.now = () => uhr() + 11000;
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+const nochDasselbe = !!erstesBild && entfernt.shadowRoot.querySelector("img") === erstesBild;
+Date.now = () => uhr() + 16 * 60 * 1000;
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+Date.now = uhr;
+bilanz.nachDemEntfernen = [nochDasselbe, !!entfernt.shadowRoot.querySelector("img"), entfernt._ausSpeicher().length];
+wartend._inSpeicher(anlagen);
+
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
 // Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.
@@ -164,8 +202,9 @@ bilanz.schriftmass = grosseSchrift ? grosseSchrift.style["--hn-schrift"] : null;
 karte.setConfig({ schrift: "normal" });
 
 // Ohne Anlage bleibt ein Hinweis stehen, keine leere Fläche.
+// Ohne gemerktes Bild; mit einem bliebe es bis zum Ende des Einlesens stehen.
 const leer = new Klasse();
-leer.setConfig({});
+leer.setConfig({ werte: { "ohne-bild": [] } });
 leer.hass = { states: {}, callWS: async () => [] };
 await leer._laden;
 bilanz.hinweisOhneAnlage = (leer.shadowRoot.textContent || "").includes("Noch keine Anlage");

@@ -183,6 +183,9 @@ function erwarten(bedingung, text) {
   const ohneDatum = ["pflege_asche", "pflege_jahresreinigung"].map((art) => ({ art, status: "braucht_daten", wert: null, einheit: "d", grund: "zuletzt", angaben: {}, vergleich: {} }));
   const logwin = karte(panel("logwin", { abschnitte: [{ art: "pflege", kennung: "L1", titel: "LogWIN", befunde: ohneDatum }] }), "Pflege");
   erwarten(logwin.querySelector(".befund-kopfzahl").children.at(-1).textContent === "Datum fehlt", "LogWIN: ohne Datum steht im Kopf „unauffällig“");
+  const mitTermin = { ...ohneDatum[1], status: "unauffaellig", wert: 90, grund: null, angaben: { datum: "2027-01-01" } };
+  const gemischt = karte(panel("logwin-gemischt", { abschnitte: [{ art: "pflege", kennung: "L1", titel: "LogWIN", befunde: [ohneDatum[0], mitTermin] }] }), "Pflege");
+  erwarten(gemischt.querySelector(".befund-kopfzahl").children.at(-1).textContent === "Datum fehlt", "LogWIN: neben einem Termin steht im Kopf „unauffällig“");
   faelle.push("LogWIN: ohne Datum meldet der Kopf der Pflege es");
 }
 

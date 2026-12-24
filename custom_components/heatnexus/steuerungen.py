@@ -22,6 +22,9 @@ from .automatik.verwaltung import verwaltung_holen
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import speicher as befund_speicher
 from .const import (
+    CONF_ABRUF_BETRIEBSWERTE,
+    CONF_ABRUF_EINSTELLWERTE,
+    CONF_ABRUF_MESSWERTE,
     CONF_AUFGENOMMEN,
     CONF_HYBRIDPREIS,
     CONF_LON,
@@ -39,9 +42,9 @@ from .const import (
     DOMAIN,
 )
 from .entity import steuerung_kennung
-from .erkennungsstand import Umzug, beiseitelegen, store_key
+from .erkennungsstand import Umzug, beiseitelegen, store_key, systems
 from .registrierung import geraet_suchen
-from .repairs import adresshinweise_entfernen
+from .repairs import adresshinweise_entfernen, kennungen_umstellen
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
 # wählt jede Steuerung selbst; eine Abweichung gehört zu dem Gerät, an dem sie gewählt wurde.
@@ -51,6 +54,9 @@ EIGENE_OPTIONEN = (
     CONF_ZUSATZWERTE,
     CONF_AUFGENOMMEN,
     CONF_PROFIL,
+    CONF_ABRUF_MESSWERTE,
+    CONF_ABRUF_BETRIEBSWERTE,
+    CONF_ABRUF_EINSTELLWERTE,
     CONF_LON,
     CONF_MODBUS,
     CONF_MODBUS_PORT,
@@ -79,7 +85,7 @@ def kennung_des_eintrags(systeme: list[dict[str, Any]]) -> str:
 
 def kennungsteile(entry: ConfigEntry) -> set[str]:
     """Die Seriennummern in der Kennung des Eintrags; eine Adresse zählt nicht dazu."""
-    hosts = {s["host"] for s in entry.data.get(CONF_SYSTEMS, [])}
+    hosts = {s["host"] for s in systems(entry)}
     teile = set(str(entry.unique_id or "").split("-")) - hosts - {""}
     return {teil for teil in teile if "." not in teil and ":" not in teil}
 
@@ -92,7 +98,7 @@ async def seriennummern(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     """
     koordinatoren = _koordinatoren(entry)
     hosts, bekannt = [], {}
-    for system in entry.data.get(CONF_SYSTEMS, []):
+    for system in systems(entry):
         hosts.append(host := system["host"])
         client = getattr(koordinatoren.get(host), "client", None)
         nummer = system.get("kennung") or _kleinste(getattr(client, "neuron_by_node", None))
@@ -142,7 +148,7 @@ def _systeme_schreiben(
 
 def optionen_fuer_neue(entry: ConfigEntry) -> dict[str, Any]:
     """Der Umfang der ersten Steuerung als Vorgabe für eine neue, ohne Labels und Einzelwerte."""
-    systeme = entry.data.get(CONF_SYSTEMS, [])
+    systeme = systems(entry)
     vorbild = entry.options.get(systeme[0]["host"], {}) if systeme else {}
     return {k: v for k, v in vorbild.items() if k not in EIGENE_OPTIONEN}
 
@@ -159,7 +165,7 @@ async def reste_beiseitelegen(hass: HomeAssistant, entry: ConfigEntry, host: str
     """
     # Die Dateinamen tragen `_` statt `.`; was einer eingerichteten Steuerung gehört, bleibt.
     name = host.replace(".", "_")
-    if any(s["host"].replace(".", "_") == name for s in entry.data.get(CONF_SYSTEMS, [])):
+    if any(s["host"].replace(".", "_") == name for s in systems(entry)):
         return
     for ablage in (
         befund_speicher(hass, entry.entry_id, host),
@@ -201,14 +207,14 @@ async def hinzufuegen(hass: HomeAssistant, entry: ConfigEntry, neu: dict[str, An
     """Die Steuerung anhängen; danach lädt der Eintrag neu und liest sie ein."""
     async with sperre(hass):
         # Ein zweites Fenster kann dieselbe Adresse während der Prüfung hinzugefügt haben.
-        if any(s["host"] == neu["host"] for s in entry.data.get(CONF_SYSTEMS, [])):
+        if any(s["host"] == neu["host"] for s in systems(entry)):
             raise AbortFlow("already_configured")
         await reste_beiseitelegen(hass, entry, neu["host"])
         nummern = await seriennummern(hass, entry)
         _systeme_schreiben(
             hass,
             entry,
-            [*entry.data.get(CONF_SYSTEMS, []), neu],
+            [*systems(entry), neu],
             nummern,
             {**entry.options, neu["host"]: optionen_fuer_neue(entry)},
         )
@@ -226,7 +232,7 @@ def _steuerungsgeraet(
         return geraet_suchen(register, steuerung_kennung(koordinator), entry.entry_id)
     je_host = {
         s["host"]: {f"steuerung-{nummern.get(s['host'])}", f"{entry.entry_id}_{s['host']}"}
-        for s in entry.data.get(CONF_SYSTEMS, [])
+        for s in systems(entry)
     }
     eigene = je_host.pop(host, set())
     geraete = {
@@ -262,7 +268,7 @@ def geraete_der_steuerung(
 
 def _entfernbar(entry: ConfigEntry, host: str) -> None:
     """Den Ablauf abbrechen, wenn die Steuerung inzwischen fehlt oder die letzte ist."""
-    hosts = [s["host"] for s in entry.data.get(CONF_SYSTEMS, [])]
+    hosts = [s["host"] for s in systems(entry)]
     if len(hosts) < 2:
         raise AbortFlow("letzte_steuerung")
     if host not in hosts:
@@ -287,6 +293,7 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     # Nacheinander: Zwei bestätigte Fenster ließen sonst keine Steuerung übrig.
     async with sperre(hass):
         _entfernbar(entry, host)
+        await kennungen_umstellen(hass)
         await _entfernen(hass, entry, host)
 
 
@@ -316,7 +323,7 @@ async def _entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None
     _systeme_schreiben(
         hass,
         entry,
-        [s for s in entry.data.get(CONF_SYSTEMS, []) if s["host"] != host],
+        [s for s in systems(entry) if s["host"] != host],
         nummern,
         {k: v for k, v in entry.options.items() if k != host},
         entfallen=nummern.get(host) or host,

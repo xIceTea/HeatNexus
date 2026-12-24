@@ -7,7 +7,7 @@ Home Assistant.
 
 **Neue Anlagenteile dürfen die Anordnung nicht zerreißen.** Deshalb wird nicht
 die Reihenfolge als solche gespeichert, sondern die Reihenfolge *bekannter
-Kennungen*. Beim Anzeigen mischt ``ordnung_anwenden`` beides zusammen: Was der
+Kennungen*. Beim Anzeigen mischt ``ordnungAnwenden`` in ``frontend/ordnung.js`` beides: Was der
 Nutzer sortiert hat, behält seinen Platz; was neu dazukommt, rutscht an die
 Stelle, an der es von Haus aus stünde – hinter seinen Vorgänger aus der
 Standardreihenfolge. Kennungen, die es nicht mehr gibt, fallen still weg,
@@ -30,7 +30,6 @@ from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
 from .const import DOMAIN
-from .helpers import ordnung_anwenden  # noqa: F401  (Teil der Schnittstelle dieses Moduls)
 from .schema import ALTE_FARBSAETZE, FARBSAETZE, HELLIGKEITEN, farbwahl_uebersetzen
 
 # Fassung des Speicherformats. Fassung 2 teilt den alten Farbsatz in Satz und

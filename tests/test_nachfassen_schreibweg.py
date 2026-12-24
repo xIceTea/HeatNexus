@@ -522,3 +522,16 @@ async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
     await hass.async_block_till_done()
     assert gehoert == [(anlage.koordinator, oid, 8200, "1200")], "erst verschieben, dann zeigen"
     assert werte[oid] == "9400"
+
+
+async def test_ein_schreiben_waehrend_der_uhrenpruefung_bleibt_stehen(hass, anlage, monkeypatch):
+    """Die Moduluhren kosten nach dem Lesen bis zu 20 s; ein Schreiben darin gilt dem neuen Stand."""
+
+    async def pruefen(_daten):
+        await anlage.client.update(HEIZBETRIEB, "21.5")
+
+    monkeypatch.setattr(anlage.koordinator, "_moduluhren_pruefen", pruefen)
+    stand = await anlage.koordinator._async_update_data()
+
+    assert stand["oids"][HEIZBETRIEB] == "21.5"
+    await hass.async_block_till_done()

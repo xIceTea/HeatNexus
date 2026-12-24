@@ -29,6 +29,7 @@ from .client.abrufumfang import (
 )
 from .const import DOMAIN, PROFIL_SCHONGANG
 from .erkennungsstand import Umzug, laufzeit_der_anlage, laufzeitdaten, systems
+from .hinweise import hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,17 +50,17 @@ def store_key(entry_id: str, host: str) -> str:
 
 def issue_key(entry_id: str, host: str) -> str:
     """Kennung des ersten Hinweises einer Steuerung."""
-    return f"protokoll_{entry_id}_{host}"
+    return hinweis_kennung("protokoll", host, entry_id)
 
 
 def dringend_key(entry_id: str, host: str) -> str:
     """Kennung des dringenden Hinweises; eigene, damit ein übergangener erster ihn nicht verdeckt."""
-    return f"protokoll_dringend_{entry_id}_{host}"
+    return hinweis_kennung("protokoll_dringend", host, entry_id)
 
 
 def unbekannt_key(entry_id: str, host: str) -> str:
     """Kennung des Hinweises zum unbekannten Stand; eigene, damit er den ersten nicht verdeckt."""
-    return f"protokoll_unbekannt_{entry_id}_{host}"
+    return hinweis_kennung("protokoll_unbekannt", host, entry_id)
 
 
 def _hinweise(entry_id: str, host: str) -> dict[str, str]:
@@ -97,11 +98,11 @@ def _hinweise_entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
 def _stand_lesen(daten: dict[str, Any]) -> tuple[int, str | None, bool]:
     """Anfragen, Beginn und ob der Stand unbekannt ist; ohne brauchbare Zahl ist er es."""
     wert, seit = daten.get("anfragen"), daten.get("seit")
-    brauchbar = isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0
+    zahl = wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else None
     return (
-        wert if brauchbar else 0,
+        zahl or 0,
         seit if isinstance(seit, str) else None,
-        not brauchbar or daten.get("unbekannt") is True,
+        zahl is None or daten.get("unbekannt") is True,
     )
 
 

@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .diagnose_nachfrage import moduluhren
+from .hinweise import hinweis_kennung
 from .registrierung import kurzname
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ SENDEINTERVALL = "/WsAdmin/api/1.0/settings/systemtime/interval"
 
 def kennung(entry_id: str, host: str) -> str:
     """Kennung des Hinweises einer Anlage."""
-    return f"moduluhren_{entry_id}_{host}"
+    return hinweis_kennung("moduluhren", host, entry_id)
 
 
 def abweichung_text(sekunden: int) -> str:

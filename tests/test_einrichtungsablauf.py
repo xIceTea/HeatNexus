@@ -25,6 +25,7 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
         DOMAIN,
         SPRACHE_WIE_HEATNEXUS,
     )
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
 ALT = "192.0.2.10"
 NEU = "192.0.2.20"
@@ -582,7 +583,7 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"{praefix}_{eintrag.entry_id}_{ALT}",
+            hinweis_kennung(praefix, ALT, eintrag.entry_id),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=praefix,
@@ -593,7 +594,10 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
     await _neu_konfigurieren(hass, eintrag)
 
     offen = [k for (domaene, k) in ir.async_get(hass).issues if domaene == DOMAIN]
-    assert not [k for k in offen if k.endswith(f"_{ALT}")]
+    alt = {
+        hinweis_kennung(a, ALT, eintrag.entry_id) for a in ("nicht_erreichbar", "sprache_neustart")
+    }
+    assert not alt & set(offen)
     assert await alter_stand.async_load() is None
 
 
@@ -945,10 +949,10 @@ async def test_entfernen_raeumt_die_hinweise_des_eintrags_ab(hass, eintrag):
 
     await _einrichten(hass, eintrag)
     for kennung in (
-        f"nicht_erreichbar_{eintrag.entry_id}_{ALT}",
-        f"sprache_neustart_{eintrag.entry_id}_{ALT}",
+        hinweis_kennung("nicht_erreichbar", ALT, eintrag.entry_id),
+        hinweis_kennung("sprache_neustart", ALT, eintrag.entry_id),
         # Eine Adresse, die der Eintrag nicht mehr führt.
-        f"nicht_erreichbar_{eintrag.entry_id}_192.0.2.99",
+        hinweis_kennung("nicht_erreichbar", "192.0.2.99", eintrag.entry_id),
     ):
         ir.async_create_issue(
             hass,

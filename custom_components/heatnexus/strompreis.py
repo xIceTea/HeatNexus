@@ -92,7 +92,7 @@ def felder(options: Mapping[str, Any]) -> dict[Any, Any]:
         vorgabe = VORGABEN[schluessel]
         wert = options.get(schluessel, vorgabe)
         if vorgabe is None:
-            marke = vol.Optional(schluessel, description={"suggested_value": wert})
+            marke: vol.Marker = vol.Optional(schluessel, description={"suggested_value": wert})
         else:
             marke = vol.Required(schluessel, default=wert)
         schema[marke] = pruefer

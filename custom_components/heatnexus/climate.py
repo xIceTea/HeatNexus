@@ -37,6 +37,7 @@ from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
 from .helpers import get_oid_value
+from .hinweise import hinweis_kennung
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -330,7 +331,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         )
 
     def _ruecksprung_kennung(self) -> str:
-        return f"ruecksprung_{self._id}"
+        return hinweis_kennung("ruecksprung", self._id)
 
     def _ruecksprung_erledigt(self) -> None:
         """Rücksprung gelungen oder hinfällig: Zähler, Takt und eine Reparaturmeldung zurücksetzen."""

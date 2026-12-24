@@ -28,6 +28,8 @@ AKTIV_HOECHSTENS = timedelta(minutes=7)
 KESSELKNOTEN = range(55, 81)
 # Nach so vielen Abrufen fragt eine Steuerung ohne Störspeicher erneut nach.
 NEU_PRUEFEN_NACH = 120
+# Absagen in Folge, ab denen eine Steuerung ohne Störspeicher gilt. Eine 503 kann auch ein Aussetzer sein.
+ABSAGEN_OHNE_STOERSPEICHER = 3
 # Serverfehler in Folge, ab denen ein Bediengerät als ohne Kopplung gilt; ohne den Dienst antwortet es immer so.
 ABSAGEN_OHNE_KOPPLUNG = 3
 _ZEIT = "%Y-%m-%d %H:%M:%S"
@@ -142,6 +144,7 @@ class StoerspeicherMixin:
 
     # None: noch nicht gefragt; False: Die Steuerung führt keinen.
     stoerspeicher_vorhanden: bool | None = None
+    _stoerspeicher_absagen: int = 0
     _stoerspeicher: list[dict] | None = None
     _stoerspeicher_partner: dict | None = None
     _kopplung_absagen: int = 0
@@ -218,8 +221,9 @@ class StoerspeicherMixin:
             if self.stoerspeicher_vorhanden:
                 # Hat die Steuerung schon geantwortet, ist das ein Aussetzer, kein Fehlen.
                 return self._stoerspeicher
-            self.stoerspeicher_vorhanden = False
-            self._stoerspeicher = None
+            self._stoerspeicher_absagen += 1
+            if status == 404 or self._stoerspeicher_absagen >= ABSAGEN_OHNE_STOERSPEICHER:
+                self.stoerspeicher_vorhanden = False
             return None
         if status != 200 or not isinstance(daten, list):
             # Wie bei den Werten: Ein Fehlschlag lässt den letzten Stand stehen.

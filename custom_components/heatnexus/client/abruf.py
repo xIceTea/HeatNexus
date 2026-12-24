@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from .. import geraete
 from ..const import (
+    ABRUFMINUTEN_VORGABE,
     AUTOMATIK_ABRUF,
     BETRIEBSWERTE,
     FCT_CLIMATE_TYPES,
@@ -41,8 +42,8 @@ from ..const import (
     POLL_WOERTER_SCHNELL,
     POLL_WOERTER_SOLL,
     POLL_WOERTER_TRAEGE,
-    PROFIL_SCHONGANG,
     PROFILE,
+    PROFILE_EINSTELLWERTE_TRAEGE,
     SYSTEMZEIT_NAMEN,
     UHR_TIMEOUT,
     VORMERK_MAX_ALTER_S,
@@ -51,7 +52,7 @@ from ..device_db import get_layers
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
-from .abrufumfang import TAG_S, umfang
+from .abrufumfang import TAG_S, umfang, ziele_im_profil
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
@@ -105,6 +106,8 @@ class AbrufMixin:
 
     # Gewähltes Profil des Abrufs; `None` überlässt die Wahl der Art der Steuerung.
     profil_wahl: str | None = None
+    # Minuten je Art der Werte im Profil „Individuell“.
+    abrufminuten: tuple[int, ...] = ABRUFMINUTEN_VORGABE
     # Nur am InfoWIN Touch, gesetzt vom Coordinator; im Schongang bestimmt es die Takte.
     zugriffsprotokoll: Protokollbudget | None = None
 
@@ -189,8 +192,8 @@ class AbrufMixin:
         return self._funktionstypen.get(self._praefix_aus_oid(oid))
 
     def _alarmcode_aus_stoerspeicher(self, profil: str) -> bool:
-        """Im Schongang, sobald der Störspeicher antwortet; er sammelt die `FE01msg` aller Knoten."""
-        return profil == PROFIL_SCHONGANG and self.stoerspeicher_vorhanden is True
+        """Mit trägen Einstellwerten, sobald der Störspeicher antwortet; er sammelt die `FE01msg` aller Knoten."""
+        return profil in PROFILE_EINSTELLWERTE_TRAEGE and self.stoerspeicher_vorhanden is True
 
     def _alarmcode_ersetzt(self, oid: str) -> bool:
         """Ob die Funktion die Adresse aus dem Störspeicher bezieht (`AUS_STOERSPEICHER`)."""
@@ -406,7 +409,7 @@ class AbrufMixin:
         return None
 
     def _klasse_im_profil(self, beschreibung: dict, profil: str) -> str:
-        """Die Klasse eines Datenpunkts; im Schongang laufen Einstellwerte träge.
+        """Die Klasse eines Datenpunkts; außer im Standard laufen Einstellwerte träge.
 
         Im mittleren Takt bleibt, was die Steuerung selbst umstellt (`BETRIEBSWERTE`).
         """
@@ -415,11 +418,11 @@ class AbrufMixin:
         if kuratiert := self._kuratierte_klasse(beschreibung):
             return kuratiert
         klasse = self._poll_klasse(beschreibung)
-        schongang = profil == PROFIL_SCHONGANG
-        if schongang and klasse == POLL_FAST:
+        traege = profil in PROFILE_EINSTELLWERTE_TRAEGE
+        if traege and klasse == POLL_FAST:
             return self._schnell_im_schongang(beschreibung)
         if (
-            schongang
+            traege
             and klasse == POLL_NORMAL
             and beschreibung.get("type") in POLL_TYPEN_STELLWERT
             and gnmn_aus_oid(beschreibung.get("oid")) not in BETRIEBSWERTE
@@ -449,7 +452,7 @@ class AbrufMixin:
     def mitzulesen(self, oid: str, wert: str) -> tuple[set[str], set[str]]:
         """Was nach dem Schreiben von `wert` auf `oid` mitgelesen wird, soweit es im Abruf steht.
 
-        Die Gruppe der Herstellerliste einmal, nur im Schongang und nur ihre trägen Stellwerte;
+        Die Gruppe der Herstellerliste einmal, außer im Standard und nur ihre trägen Stellwerte;
         ohne Beschreibung, wie die Heizgrenzen der Automatik, gilt eine Adresse als Stellwert.
         Die Folgewerte, bis sie sich bewegen.
         """
@@ -469,7 +472,7 @@ class AbrufMixin:
             if zustand := definition.get("zustand"):
                 folgen.add(zustand)
         folgen_oids = {f"{praefix}/{f}/0" for f in folgen - {gnmn}} & plan
-        if self.profil != PROFIL_SCHONGANG:
+        if self.profil not in PROFILE_EINSTELLWERTE_TRAEGE:
             return set(), folgen_oids
         gruppe = {
             nachbar
@@ -897,7 +900,8 @@ class AbrufMixin:
         if self._unter_budget:
             taeglich = max(1, round(TAG_S / self._abstand_s()))
             return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: taeglich}
-        return poll_takte(self.update_interval)
+        ziele = ziele_im_profil(self.profil, self.ist_touch, self.abrufminuten)
+        return poll_takte(self.update_interval, ziele)
 
     def _abstand_s(self) -> float:
         """Abstand zweier Durchläufe: unter dem Budget der gerechnete, sonst das Intervall."""
@@ -909,18 +913,18 @@ class AbrufMixin:
 
     def abrufumfang(self) -> dict:
         """Anfragen je Durchlauf aus dem Abrufplan, je Klasse und je Gerät; dazu die gemessenen."""
-        ergebnis = self._umfang_aus(self.abrufplan, self.poll_class)
+        ergebnis = self._umfang_aus(self.abrufplan, self.poll_class, self._takte())
         # Gegenprobe: alle Sendeversuche der Durchläufe, samt dem ersten, der alles liest.
         ergebnis["gemessen_je_durchlauf"] = (
             round(self.anfragen_im_abruf / self.poll_count, 1) if self.poll_count else None
         )
         return ergebnis
 
-    def abrufumfang_im_profil(self, profil: str) -> dict:
-        """Der Umfang, als liefe das Profil; Plan, Klassen und Rest bleiben unberührt."""
+    def abrufumfang_im_profil(self, profil: str, takte: dict[str, int]) -> dict:
+        """Der Umfang, als liefe das Profil mit diesen Takten; Plan, Klassen und Rest bleiben unberührt."""
         poll, _ruhend, klassen = self._adressen_im_profil(self.geraeteliste, profil)
         plan, _ersetzt = self._plan_im_profil(poll, profil)
-        return self._umfang_aus(plan, klassen)
+        return self._umfang_aus(plan, klassen, takte)
 
     @staticmethod
     def _liest_lookup(d: dict) -> bool:
@@ -973,9 +977,10 @@ class AbrufMixin:
         nebenher = self._nebenher_je_durchlauf(takte)
         return umfang(adressen, takte, nebenher, self.modbus_gelesen(adressen))
 
-    def _umfang_aus(self, plan: frozenset[str] | set[str], klassen: dict[str, str]) -> dict:
+    def _umfang_aus(
+        self, plan: frozenset[str] | set[str], klassen: dict[str, str], takte: dict[str, int]
+    ) -> dict:
         """Anfragen je Durchlauf zu Plan und Klassen, je Klasse und je Gerät."""
-        takte = self._takte()
         geraete = self._geraet_je_oid()
         adressen = {oid: (self._klasse_aus(oid, klassen), geraete.get(oid)) for oid in plan}
         nebenher = self._nebenher_je_durchlauf(takte)
@@ -1265,30 +1270,12 @@ class AbrufMixin:
         tick = self._tick
         if tick:
             self._tick += 1
-        # Zeitprogramme und Status ändern sich selten und kosten je eine
-        # eigene Anfrage – sie laufen im langsamen Takt mit. Sie kommen vor den
-        # Werten an die Reihe: Sonst bliebe bei knapper Zeit für sie nie
-        # welche übrig.
-        langsamer_takt = self._takte()[POLL_SLOW]
-        langsam_faellig = tick == 0 or tick % langsamer_takt == 0
-        # Objekte entstehen erst im Vollabzug, also nach dem ersten Durchlauf.
-        # Gezählt wird jede Adresse einzeln: Ein gelesenes Zeitprogramm sagt
-        # nichts über einen Textwert, der erst später dazukommt.
-        if any(
-            d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
-        ):
-            langsam_faellig = True
-        await self._programme_nachholen(letzter_versuch=langsam_faellig)
-        if langsam_faellig or self._objekte_offen:
-            # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
-            objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None
-            self._letzte_objekte = await self._fetch_time_programs(objekt_ende)
-        status, antwort = await self._meldungen_lesen()
-        if langsam_faellig:
-            await self._struktur_pruefen(antwort)
-            await self._schaltwerte_pruefen()
-        mit_stoerspeicher = await self._fetch_stoerspeicher(status) is not None
-        systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
+        try:
+            mit_stoerspeicher, systemzeit = await self._vor_den_werten(tick, poll_begonnen, budget)
+        except BaseException:
+            # Der Zähler steht schon weiter: Ohne den Vermerk warteten die trägen Adressen eine Runde.
+            self._rest |= self._faellig(tick) - self._abgemeldet
+            raise
         faellig = self._faellig(tick)
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
@@ -1320,6 +1307,36 @@ class AbrufMixin:
             "stoerspeicher": stoerspeicher,
             "systemzeit": systemzeit,
         }
+
+    async def _vor_den_werten(
+        self, tick: int, poll_begonnen: float, budget: float | None
+    ) -> tuple[bool, dict | None]:
+        """Zeitprogramme, Meldungen, Störspeicher und Uhr; zurück kommt, ob es einen Störspeicher gibt."""
+        # Zeitprogramme und Status ändern sich selten und kosten je eine
+        # eigene Anfrage – sie laufen im langsamen Takt mit. Sie kommen vor den
+        # Werten an die Reihe: Sonst bliebe bei knapper Zeit für sie nie
+        # welche übrig.
+        langsamer_takt = self._takte()[POLL_SLOW]
+        langsam_faellig = tick == 0 or tick % langsamer_takt == 0
+        # Objekte entstehen erst im Vollabzug, also nach dem ersten Durchlauf.
+        # Gezählt wird jede Adresse einzeln: Ein gelesenes Zeitprogramm sagt
+        # nichts über einen Textwert, der erst später dazukommt.
+        if any(
+            d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
+        ):
+            langsam_faellig = True
+        await self._programme_nachholen(letzter_versuch=langsam_faellig)
+        if langsam_faellig or self._objekte_offen:
+            # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
+            objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None
+            self._letzte_objekte = await self._fetch_time_programs(objekt_ende)
+        status, antwort = await self._meldungen_lesen()
+        if langsam_faellig:
+            await self._struktur_pruefen(antwort)
+            await self._schaltwerte_pruefen()
+        mit_stoerspeicher = await self._fetch_stoerspeicher(status) is not None
+        systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
+        return mit_stoerspeicher, systemzeit
 
     def _rest_zaehler(self) -> tuple[int, int]:
         """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""

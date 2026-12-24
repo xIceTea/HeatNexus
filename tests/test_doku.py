@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+from custom_components.heatnexus import geraete
+
 WURZEL = Path(__file__).resolve().parents[1]
 DASHBOARD = WURZEL / "custom_components" / "heatnexus" / "dashboard"
 
@@ -42,6 +44,29 @@ def test_beide_readmes_fuehren_dieselben_geraete():
         for datei in ("README.md", "README.en.md")
     ]
     assert namen[0] and namen[0] == namen[1]
+
+
+def test_die_readmes_nennen_den_brennstoff_jedes_kessels():
+    """Die Tabelle nennt je Kessel den Brennstoff, den auch der Code der Geräteklasse zuordnet."""
+    begriffe = {
+        "README.md": {"pellets": "Pellets", "scheitholz": "Scheitholz"},
+        "README.en.md": {"pellets": "Pellets", "scheitholz": "Log wood"},
+    }
+    falsch = []
+    for datei, begriff in begriffe.items():
+        text = (WURZEL / datei).read_text(encoding="utf-8").replace("*", "")
+        zeilen = re.findall(r"(?m)^\| ([^|]+) \| ([^|]*) \| [^|]+ \|$", text)
+        for klasse, modell in geraete.LON_KESSEL.items():
+            art = begriff.get(geraete.KESSELART_JE_KLASSE[klasse])
+            name = modell.rsplit(" ", 1)[0]
+            treffer = [
+                stoff
+                for namen, stoff in zeilen
+                if any(re.fullmatch(rf"{name}( Klassik.*)?", n) for n in namen.split(", "))
+            ]
+            if art and treffer != [art]:
+                falsch.append((datei, name, treffer))
+    assert not falsch
 
 
 def test_die_vorlagen_nennen_die_adresse_der_kopie():
