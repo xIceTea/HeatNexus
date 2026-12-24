@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import eintrag_enden_lassen, requires_ha
 from .test_stromtarif_lauf import Anlage
 
 pytestmark = requires_ha()
@@ -508,3 +508,30 @@ async def test_entladen_waehrend_des_ladens_hinterlaesst_keinen_takt(hass, monke
         lauf.abmelden()
     assert not laeufe
     assert not anlage.geschrieben
+
+
+@pytest.mark.parametrize("weg", ["geloescht", "deaktiviert"])
+async def test_nach_gescheitertem_entladen_liefert_der_takt_nicht_mehr(
+    hass, monkeypatch, freezer, weg
+):
+    """Sonst bekäme die Wärmepumpe Preise von einem Eintrag, den es nicht mehr gibt."""
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben
+    anlage.geschrieben.clear()
+
+    await eintrag_enden_lassen(hass, monkeypatch, eintrag, weg)
+    assert anlage.geschrieben == [("59/103", "1")]
+    freezer.tick(timedelta(days=1))
+    _quellzustand(hass)
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
