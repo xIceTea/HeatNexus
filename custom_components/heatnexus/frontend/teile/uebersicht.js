@@ -195,7 +195,8 @@ export const UebersichtMixin = (Basis) =>
     this._bindungen.push(() => {
       const stufe = this._stoerungsstufe(anlage);
       const zustand = kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
-      for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, stufe === name);
+      const farbe = stufe === "unbekannt" ? "fehler" : stufe;
+      for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, farbe === name);
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.

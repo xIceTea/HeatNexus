@@ -46,4 +46,20 @@ pruefen(
   gemeldet
 );
 
+const mitMelder = (state) => {
+  element._hass = { states: { "sensor.melder": { state, attributes: {} } } };
+  element._reiter = "zeitprogramme";
+  element._zeitprogrammeReiter = () => [];
+  const anlage = { stoerungen: [{ entity: "sensor.melder" }] };
+  element._bindungen = [];
+  const plakette = element._plaketten(anlage).children[0];
+  element._bindungen.forEach((binden) => binden());
+  return { leer: element._reiterKarten(anlage).leer, warnt: plakette.classList.contains("fehler") };
+};
+const still = mitMelder("unavailable");
+pruefen(still.leer === "Die Steuerung antwortet nicht.", "Leerer Reiter: nennt die stille Steuerung", still);
+pruefen(still.warnt, "Plakette: ohne Meldungsstand in Warnfarbe", still);
+const da = mitMelder("0");
+pruefen(da.leer === "Diese Anlage meldet keine Zeitprogramme." && !da.warnt, "Leerer Reiter: eigener Text bei Antwort", da);
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

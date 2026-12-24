@@ -231,6 +231,7 @@ wenn dort Vorabversionen zugelassen sind.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
+- Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
