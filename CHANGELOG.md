@@ -38,6 +38,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
+- Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
