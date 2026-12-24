@@ -458,7 +458,8 @@ async def test_ein_gescheiterter_start_reisst_den_eintrag_nicht_mit(
     elif ursache == "start":
         monkeypatch.setattr(Laufzeit, "starten", startet_und_scheitert)
     else:
-        zustand = {"stufen": ["x", "y"]}
+        # Jedes Feld liest nachsichtig; der Fehler steht für eines, das es nicht tut.
+        monkeypatch.setattr(Laufzeit, "_stufen_laden", lambda self, z: _kaputt(z))
 
     # Abgemeldete Auslöser: Ein übrig gebliebener Zeitgeber ließe den Test scheitern.
     assert await sz.neu_starten(zustand) is None
