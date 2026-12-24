@@ -15,7 +15,14 @@ pytestmark = [requires_ha(), requires_frontend(), requires_moderne_ha()]
 if not ha_fehlt():
     from homeassistant.helpers import issue_registry as ir
 
-    from custom_components.heatnexus import hinweise, repairs
+    from custom_components.heatnexus import (
+        energy_pilot,
+        hinweise,
+        hybridpreis,
+        repairs,
+        sparbestand,
+        stromtarif_takt,
+    )
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
     from custom_components.heatnexus.erkennungsstand import anlagenname
 
@@ -93,8 +100,8 @@ async def test_die_umstellung_ueberlebt_einen_neustart(hass, eintrag, hass_stora
     from pytest_homeassistant_custom_component.common import flush_store
 
     _anlegen(hass, f"moduluhren_{eintrag.entry_id}_{HOST}", "moduluhren", True)
-    repairs.kennungen_umstellen(hass)
-    repairs.kennungen_umstellen(hass)
+    await repairs.kennungen_umstellen(hass)
+    await repairs.kennungen_umstellen(hass)
     register = ir.async_get(hass)
     await flush_store(register._store)
     [gespeichert] = hass_storage[ir.STORAGE_KEY]["data"]["issues"]
@@ -106,7 +113,7 @@ async def test_eine_alte_wahl_gilt_auch_neben_der_neuen_kennung(hass, eintrag):
     neu = hinweise.hinweis_kennung("moduluhren", HOST, eintrag.entry_id)
     _anlegen(hass, neu, "moduluhren")
     _anlegen(hass, f"moduluhren_{eintrag.entry_id}_{HOST}", "moduluhren", True)
-    repairs.kennungen_umstellen(hass)
+    await repairs.kennungen_umstellen(hass)
     [hinweis] = ir.async_get(hass).issues.values()
     assert hinweis.issue_id == neu and hinweis.dismissed_version
 
@@ -120,19 +127,55 @@ async def test_der_text_bleibender_hinweise_nennt_die_adresse_nicht(hass, eintra
         is_persistent=True,
         translation_placeholders={"anlage": HOST, "teile": "BioWIN"},
     )
-    repairs.kennungen_umstellen(hass)
+    await repairs.kennungen_umstellen(hass)
     [hinweis] = ir.async_get(hass).issues.values()
     name = anlagenname(hass, eintrag, HOST)
     assert hinweis.translation_placeholders == {"anlage": name, "teile": "BioWIN"}
     assert HOST not in _export(hass) and name.endswith("1")
 
 
-async def test_der_schluessel_der_instanz_steckt_in_der_kennung(hass, monkeypatch):
-    """Ohne ihn ließen sich private Adressen durchprobieren."""
+async def test_ein_geheimer_schluessel_steckt_in_der_kennung(hass, monkeypatch, hass_storage):
+    """Ohne ihn ließen sich private Adressen durchprobieren; nach einem Neustart ist er derselbe."""
     monkeypatch.setattr(hinweise, "_schluessel", b"")
     ohne = hinweise.hinweis_kennung("moduluhren", HOST, "e1")
     await hinweise.schluessel_laden(hass)
-    assert hinweise.hinweis_kennung("moduluhren", HOST, "e1") != ohne
+    mit = hinweise.hinweis_kennung("moduluhren", HOST, "e1")
+    assert mit != ohne
+    monkeypatch.setattr(hinweise, "_schluessel", b"")
+    await hinweise.schluessel_laden(hass)
+    assert hinweise.hinweis_kennung("moduluhren", HOST, "e1") == mit
+
+
+async def test_ein_nie_geladener_eintrag_nimmt_seine_alten_hinweise_mit(hass, eintrag):
+    """Ist jeder Eintrag deaktiviert, zieht erst das Löschen die alten Kennungen um."""
+    from custom_components.heatnexus import async_remove_entry
+    from custom_components.heatnexus.automatik.verwaltung import verwaltung_holen
+
+    verwaltung = verwaltung_holen(hass)
+    await verwaltung.laden()
+    konfig = {"entry_id": eintrag.entry_id}
+    verwaltung._daten["heizkreise"][SERIE] = {"konfig": konfig, "zustand": {}}
+    _anlegen(hass, f"moduluhren_{eintrag.entry_id}_{HOST}", "moduluhren")
+    _anlegen(hass, f"automatik_ruecknahme_{SERIE}", "automatik_ruecknahme", is_persistent=True)
+    await async_remove_entry(hass, eintrag)
+    assert not ir.async_get(hass).issues
+
+
+async def test_der_hinweis_zum_alten_tarif_nennt_die_anlage(hass, eintrag):
+    """Seine Kennung trägt die Seriennummer, der Text die Adresse, auch als Hostname."""
+    daten = {CONF_SYSTEMS: [{"host": "kessel.lan", "label": "kessel.lan", "password": "x"}]}
+    hass.config_entries.async_update_entry(eintrag, data=daten)
+    _anlegen(
+        hass,
+        f"hybridpreis_alter_tarif_{eintrag.entry_id}_{SERIE}",
+        "hybridpreis_alter_tarif",
+        is_persistent=True,
+        translation_placeholders={"anlage": "kessel.lan", "tarif": "1", "preis": "0.35"},
+    )
+    await repairs.kennungen_umstellen(hass)
+    [hinweis] = ir.async_get(hass).issues.values()
+    assert hinweis.translation_placeholders["anlage"] == anlagenname(hass, eintrag, "kessel.lan")
+    assert "kessel.lan" not in _export(hass)
 
 
 def test_jede_art_steht_in_der_umstellung():
@@ -143,4 +186,6 @@ def test_jede_art_steht_in_der_umstellung():
         for art in re.findall(r'hinweis_kennung\(\s*"(\w+)"', datei.read_text(encoding="utf-8"))
     }
     assert len(arten) > 10
+    arten |= {energy_pilot.HINWEIS, hybridpreis.HINWEIS, stromtarif_takt.HINWEIS}
+    arten |= {sparbestand.HINWEIS_ANGEBOT, sparbestand.HINWEIS_OHNE_TOUCH}
     assert arten <= {*repairs.MIT_EINTRAG, *repairs.OHNE_EINTRAG}

@@ -7,22 +7,29 @@ from __future__ import annotations
 
 import hmac
 import re
+import secrets
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
 
 # Geheim, denn private Adressen ließen sich sonst durchprobieren; ein Prozess führt genau eine Instanz.
 _schluessel = b""
-KURZ = re.compile(r"[0-9a-f]{10}")
 # IPv4-Adresse irgendwo im Text.
 ADRESSE_IM_TEXT = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 
 
 async def schluessel_laden(hass: HomeAssistant) -> None:
-    """Die Kennung der Instanz als Schlüssel nehmen; vor dem ersten Hinweis nötig."""
-    from homeassistant.helpers import instance_id
-
+    """Den Schlüssel laden oder einmalig erzeugen; vor dem ersten Hinweis nötig."""
     global _schluessel
-    _schluessel = (await instance_id.async_get(hass)).encode()
+    if _schluessel:
+        return
+    ablage = Store(hass, 1, f"{DOMAIN}_hinweise", private=True)
+    if not (daten := await ablage.async_load()):
+        daten = {"schluessel": secrets.token_hex(16)}
+        await ablage.async_save(daten)
+    _schluessel = daten["schluessel"].encode()
 
 
 def hinweis_kennung(art: str, merkmal: str, entry_id: str = "") -> str:

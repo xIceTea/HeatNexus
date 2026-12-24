@@ -85,7 +85,6 @@ from .formulare import (
     zusammenfassung,
     zusatzwerte_feld,
 )
-from .hinweise import schluessel_laden
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -798,7 +797,6 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="already_configured")
             umzuege = []
             if neu_host != alt:
-                await schluessel_laden(self.hass)
                 await steuerungen.reste_beiseitelegen(self.hass, entry, neu_host)
                 umzuege = await steuerungen.archive_kopieren(self.hass, entry, alt, neu_host)
                 # Ab hier ohne Pause bis zum Schreiben: Eine geänderte Quelle lädt schon neu.

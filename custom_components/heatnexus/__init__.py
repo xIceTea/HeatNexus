@@ -94,7 +94,6 @@ from .erkennungsstand import (
 from .exceptions import InvalidAuth, mit_text
 from .ferienprogramm import adressen as ferien_adressen
 from .helpers import modul_adressen
-from .hinweise import schluessel_laden
 from .karte import async_setup_karte
 from .migration import (
     async_entity_ids_umstellen,
@@ -209,8 +208,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.data.setdefault(DOMAIN, {})
     await hass.async_add_executor_job(vorladen)
     _sprachwahl_umstellen(hass)
-    await schluessel_laden(hass)
-    kennungen_umstellen(hass)
+    await kennungen_umstellen(hass)
     async_register_rediscover_service(hass)
     async_register_dashboard_export(hass)
     entitaetsdienste_anmelden(hass, ENTITAETSDIENSTE)
@@ -924,7 +922,7 @@ async def async_remove_config_entry_device(
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherten Erkennungsstand und Dashboard abräumen."""
     # Ist der Eintrag deaktiviert, lief `async_setup` nicht.
-    await schluessel_laden(hass)
+    await kennungen_umstellen(hass)
     # Home Assistant entfernt den Eintrag auch nach gescheitertem Entladen; dann läuft noch alles.
     if laufzeitdaten(entry):
         await _ablaeufe_stoppen(hass, entry)
