@@ -289,6 +289,27 @@ async def test_websocket_liefert_anlagen(hass, hass_ws_client, anlage):
     assert {"lage", "abschnitte", "anlage", "stand"} <= set(stand)
 
 
+@pytest.mark.parametrize("teil", ["heizkostenlauf", "aenderungen", "meldungszahl"])
+async def test_ein_kaputter_teil_nimmt_die_auswertung_nicht_mit(
+    hass, hass_ws_client, anlage, monkeypatch, teil
+):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.befund import websocket
+
+    # Der leere Ersatz lässt jeden Zugriff auf das Modul scheitern.
+    monkeypatch.setattr(websocket, teil, SimpleNamespace())
+    monkeypatch.setattr(websocket.strompreis, "eingetragen", lambda _: True)
+    monkeypatch.setattr(websocket.strompreis_stand, "anlage_von", lambda _: object())
+    monkeypatch.setattr(websocket.strompreis_stand, "stand", lambda *_: None)
+    websocket.async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    antwort = await client.receive_json()
+    assert antwort["success"]
+    assert next(iter(antwort["result"]["anlagen"].values()))["abschnitte"]
+
+
 async def test_websocket_antwortet_wenn_ein_eintrag_waehrenddessen_neu_laedt(
     hass, hass_ws_client, anlage, monkeypatch
 ):

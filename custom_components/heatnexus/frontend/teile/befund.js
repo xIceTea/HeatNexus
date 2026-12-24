@@ -889,11 +889,11 @@ export const BefundMixin = (Basis) =>
         kosten.forEach(([jahr, k]) =>
           summe.append(
             knoten("span", null, jahr),
-            knoten("span", null, this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
+            knoten("span", null, this._mitWaehrung(this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
               preis: this._befundZahl(k.preis, 2),
               je: this._befundZahl(k.je_einheit, 2),
               einheit,
-            }))
+            })))
           )
         );
         block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
@@ -910,7 +910,7 @@ export const BefundMixin = (Basis) =>
         this._kalenderdatum(l.tag),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
-        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)}\u202f€` : null,
+        l.preis !== undefined && l.preis !== null ? this._mitWaehrung(`${this._befundZahl(l.preis, 2)}\u202f€`) : null,
         l.notiz || null,
       ].filter(Boolean);
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));

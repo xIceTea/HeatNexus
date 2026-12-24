@@ -153,3 +153,16 @@ async def test_ein_fehlschlag_liefert_die_aktuelle_geraeteliste(coordinator, feh
 
     assert daten["devices"] == voll
     assert daten["oids"] == {"/1/60/0/0/7/0": "61.5"}
+
+
+async def test_nur_ein_gelungener_abruf_gilt_als_gelesen(coordinator):
+    """Die ersten Fehlschläge liefern den alten Stand; frisch ist er damit nicht."""
+    assert coordinator.gelesen_um is None
+    await coordinator._async_update_data()
+    gelesen = coordinator.gelesen_um
+    assert gelesen is not None
+
+    coordinator.data = {"oids": {}, "devices": []}
+    coordinator.client.fetch_all.side_effect = OSError("abgebrochen")
+    await coordinator._async_update_data()
+    assert coordinator.gelesen_um == gelesen

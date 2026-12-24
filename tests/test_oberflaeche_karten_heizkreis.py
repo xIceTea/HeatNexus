@@ -60,6 +60,9 @@ def faelle() -> list[str]:
         "Zweites Gerät: gespeicherte Breite gilt weiter",
         "Ein Gerät: Karten und Kennungen wie bisher",
         "Leerer Reiter: Karte trägt seinen Namen",
+        "Fahrenheit: Ist und Soll in der Einheit von Home Assistant",
+        "Fahrenheit: Comfort nennt °F und erkennt ihren Stand",
+        "Fahrenheit: ein anderer Sollwert ist nicht Comfort",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:

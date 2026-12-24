@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+import logging
 from statistics import mean
 from typing import Any
 
@@ -30,6 +32,8 @@ from . import (
     zufuehrung,
 )
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
+
+_LOGGER = logging.getLogger(__name__)
 
 NACHT_EINTRAEGE = 8
 # Abschnitte, die ein Gerät der Geräteliste beschreiben; der Kessel heißt wie die Anlage.
@@ -177,6 +181,29 @@ def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any
         stand["abschnitte"].append(strompreis_stand.abschnitt(befunde))
 
 
+def _pflege_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Die Wartung der Wärmepumpe."""
+    stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
+
+
+_TEILE = (
+    _pflege_einsetzen,
+    _strom_einsetzen,
+    _entitaeten_einsetzen,
+    _aenderungen_einsetzen,
+    _wartung_einsetzen,
+)
+
+
+@contextmanager
+def _einzeln(sammler: Sammler, teil: str) -> Iterator[None]:
+    """Ein gescheiterter Teil fehlt in der Antwort; die übrigen kommen trotzdem an."""
+    try:
+        yield
+    except Exception:
+        _LOGGER.exception("Auswertung von %s: %s gescheitert", sammler.entry.title, teil)
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
 @websocket_api.async_response
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -185,13 +212,16 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
     for anlage_id, sammler in list(befund_holen(hass).sammler.items()):
         if not _darf(hass, connection.user, sammler):
             continue
-        stand = sammler.stand()
-        stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
-        _strom_einsetzen(hass, sammler, stand)
-        _entitaeten_einsetzen(hass, sammler, stand)
-        _aenderungen_einsetzen(hass, sammler, stand)
-        _wartung_einsetzen(hass, sammler, stand)
-        await _nacht_einsetzen(hass, stand, vorhersagen)
+        try:
+            stand = sammler.stand()
+        except Exception:
+            _LOGGER.exception("Auswertung von %s nicht lesbar", sammler.entry.title)
+            continue
+        for teil in _TEILE:
+            with _einzeln(sammler, teil.__name__):
+                teil(hass, sammler, stand)
+        with _einzeln(sammler, "_nacht_einsetzen"):
+            await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand
     connection.send_result(msg["id"], {"anlagen": anlagen})
 

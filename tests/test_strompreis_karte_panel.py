@@ -56,6 +56,7 @@ def karte() -> dict:
         "„Im Blick“ kann den Strompreis anheften",
         "Die Kachel zeigt Preis, Einstufung und den Tag",
         "Das Fenster zeigt dasselbe Bild",
+        "Mit norwegischen Kronen steht der Preis in Øre",
     ],
 )
 def test_karte_strompreis(karte, fall):

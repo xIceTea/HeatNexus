@@ -199,3 +199,25 @@ async def test_preise_von_heute_bleiben_wenn_der_folgetag_scheitert(hass, freeze
         r for r in caplog.records if "Folgetag" in r.getMessage() and r.levelname == "WARNING"
     ]
     assert len(warnungen) == 1
+
+
+@requires_ha()
+async def test_westlich_der_boersenzeit_fragt_niemand_nach_der_letzten_stunde(hass, freezer):
+    """In London endet der Tag eine Stunde nach dem Börsentag; deren Preis kommt erst mittags."""
+    await hass.config.async_set_time_zone("Europe/London")
+    freezer.move_to(VORMITTAG)
+    _, entity_id = _entitaet(hass, "nordpool")
+    aufrufe = _dienst(hass, "nordpool", _nordpool_tag)
+    for _ in range(3):
+        _lesen(hass, entity_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        freezer.tick(timedelta(minutes=31))
+    assert [a["date"] for a in aufrufe] == ["2026-01-05"]
+
+    aufrufe.clear()
+    freezer.move_to(datetime.fromisoformat(NACHMITTAG) + timedelta(hours=2))
+    for _ in range(3):
+        _lesen(hass, entity_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        freezer.tick(timedelta(minutes=31))
+    assert [a["date"] for a in aufrufe] == ["2026-01-05", "2026-01-06"]

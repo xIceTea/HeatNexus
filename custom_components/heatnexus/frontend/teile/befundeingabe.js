@@ -137,7 +137,7 @@ export const BefundEingabeMixin = (Basis) =>
           [this._t("Menge"), menge, einheit, "menge"],
           ...(saecke ? saecke.felder : []),
           [this._t("Rest davor (optional)"), rest, einheit],
-          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
           [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
           [this._t("Liefertag"), liefertag, ""],
         ],
@@ -333,7 +333,7 @@ export const BefundEingabeMixin = (Basis) =>
         this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde."),
         [
           [this._t("Menge"), menge, einheit],
-          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
           [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
           [this._t("Liefertag"), liefertag, ""],
         ],
