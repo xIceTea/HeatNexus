@@ -92,7 +92,7 @@ from .optionen_uebernehmen import (
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
-    steuerung_uebernehmen,
+    steuerungen_uebernehmen,
 )
 from .optionsformular import (
     abruffeld,
@@ -1097,7 +1097,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             # was die Gruppen ergeben.
             self._offen = (host, eingabe)
             return await self.async_step_zusatzwerte()
-        steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+        steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
         return self.async_create_entry(data=options)
 
     def _modbusfelder(self, host: str, je_anlage: Mapping[str, Any]) -> tuple[dict, dict[str, str]]:
@@ -1140,7 +1140,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             options = dict(self.config_entry.options)
             gewaehlt = user_input.get(CONF_ZUSATZWERTE, [])
             eingabe = mit_einzelwerten(eingabe, kandidaten, gewaehlt)
-            steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+            steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
             return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="zusatzwerte",

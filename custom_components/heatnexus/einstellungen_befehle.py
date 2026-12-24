@@ -64,7 +64,7 @@ from .optionen_uebernehmen import (
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
-    steuerung_uebernehmen,
+    steuerungen_uebernehmen,
 )
 from .optionsformular import koordinator, mit_gemeinsamen, zusatzkandidaten
 from .texte import sprache_der_oberflaeche
@@ -253,8 +253,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     if alle:
         sprache_verteilen(hass, entry, optionen[CONF_SPRACHE])
         gemeinsames_verteilen(hass, entry, optionen)
-    for host, eingabe in eingaben.items():
-        steuerung_uebernehmen(hass, entry, host, eingabe, optionen)
+    steuerungen_uebernehmen(hass, entry, eingaben, optionen)
     hass.config_entries.async_update_entry(entry, options=optionen)
     return ergebnis
 

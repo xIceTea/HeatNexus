@@ -147,6 +147,26 @@ def test_preis_entitaet_des_stromtarifs_folgt_je_anlage():
     assert anlagenoptionen_umschreiben(optionen, "sensor.x", "sensor.y") == {}
 
 
+def test_noch_nicht_gespeicherte_optionen_folgen():
+    from custom_components.heatnexus.verweise import optionen_nachziehen
+
+    optionen = {
+        "aussentemperatur": "sensor.a_x",
+        "heizraum": "sensor.fremd",
+        "sprache": "de",
+        "192.0.2.10": {"wp_stromzaehler": "sensor.a_b_x", "modbus": True},
+    }
+    # Eine neue ID kann einer anderen alten gleichen; jeder Verweis rückt nur einmal weiter.
+    optionen_nachziehen(optionen, {"sensor.a_b_x": "sensor.a_b_b_x", "sensor.a_x": "sensor.a_b_x"})
+
+    assert optionen == {
+        "aussentemperatur": "sensor.a_b_x",
+        "heizraum": "sensor.fremd",
+        "sprache": "de",
+        "192.0.2.10": {"wp_stromzaehler": "sensor.a_b_b_x", "modbus": True},
+    }
+
+
 async def test_umbenannte_preis_entitaet_landet_in_den_optionen(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 

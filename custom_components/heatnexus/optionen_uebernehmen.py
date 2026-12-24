@@ -45,6 +45,7 @@ from .formulare import (
 from .geraetetexte import SPRACHE_AUTO
 from .migration import entity_ids_umbenennen
 from .optionsformular import ALLGEMEINE_SCHALTER, GEMEINSAM
+from .verweise import optionen_nachziehen
 
 
 def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -> None:
@@ -163,15 +164,20 @@ def mit_einzelwerten(
     return replace(eingabe, optionen={**eingabe.optionen, CONF_ZUSATZWERTE: einzeln})
 
 
-def steuerung_uebernehmen(
-    hass: HomeAssistant, entry: ConfigEntry, host: str, eingabe: Steuerungseingabe, options: dict
+def steuerungen_uebernehmen(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    eingaben: Mapping[str, Steuerungseingabe],
+    options: dict[str, Any],
 ) -> None:
-    """Die Eingabe in die Optionen setzen, dazu die Bezeichnung in die Daten des Eintrags."""
-    options[host] = eingabe.optionen
-    bezeichnung_uebernehmen(hass, entry, host, eingabe, options)
-    # Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf.
-    if eingabe.optionen.get(CONF_STROMTARIF):
-        stromtarif_takt.neu_pruefen(hass, entry, host)
+    """Die Eingaben in die Optionen setzen, dazu die Bezeichnungen in die Daten des Eintrags."""
+    # Erst alle Optionen: Eine Umbenennung zieht auch die Verweise der anderen Steuerungen nach.
+    options.update({host: eingabe.optionen for host, eingabe in eingaben.items()})
+    for host, eingabe in eingaben.items():
+        bezeichnung_uebernehmen(hass, entry, host, eingabe, options)
+        # Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf.
+        if eingabe.optionen.get(CONF_STROMTARIF):
+            stromtarif_takt.neu_pruefen(hass, entry, host)
 
 
 def bezeichnung_uebernehmen(
@@ -187,10 +193,8 @@ def bezeichnung_uebernehmen(
     if eingabe.ids_anpassen and eingabe.bezeichnung:
         alt = vorher.get(CONF_LABEL) or host
         umbenannt = entity_ids_umbenennen(hass, entry, alt, eingabe.bezeichnung)
-        # Die gewählte Außentemperatur zieht mit, sonst zeigt sie ins Leere.
-        for feld in (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM):
-            if (gewaehlt := options.get(feld)) in umbenannt:
-                options[feld] = umbenannt[gewaehlt]
+        # Diese Optionen überschreiben gleich die gespeicherten, in denen die neuen IDs schon stehen.
+        optionen_nachziehen(options, umbenannt)
     if neu == vorher:
         return
     neue = [neu if s[CONF_HOST] == host else s for s in systeme]

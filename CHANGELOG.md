@@ -139,6 +139,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
 - Beim Ändern einer Wärmequelle bleiben geleerte Felder leer, auch nach einem Eingabefehler.
 - Die Einrichtung lehnt zwei Steuerungen mit gleicher Adresse und verschiedenen Ports ab.
+- Nach dem Anpassen der Entitäts-IDs gelten gewählte Preis-Entität und Stromzähler der Wärmepumpe weiter.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
