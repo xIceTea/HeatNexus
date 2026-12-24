@@ -31,7 +31,8 @@ export const HeizkostenMixin = (Basis) =>
       const schnitt = knoten("span", "hk-schnitt");
       const liste = knoten("div", "hk-liste");
       kopf.append(summe, knoten("span", "sp-einheit", "€"), schnitt);
-      const umschalter = this._hkUmschalter((raum) => {
+      const umschalter = this._spUmschalter("hk-umschalter", RAEUME, this._hkRaum || "heute", (raum) => {
+        this._hkRaum = raum;
         const stand = a.zeitraeume[raum];
         summe.textContent = this._festeZahl(stand.kosten, 2);
         schnitt.textContent = this._hkSchnitt(stand);
@@ -53,27 +54,6 @@ export const HeizkostenMixin = (Basis) =>
       const kwh = mitWaerme.reduce((summe, e) => summe + e.kwh, 0);
       const cent = mitWaerme.reduce((summe, e) => summe + e.kwh * e.je_kwh, 0);
       return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._festeZahl(cent / kwh, 1) });
-    }
-
-    _hkUmschalter(zeigen) {
-      const leiste = knoten("div", "befund-umschalter hk-umschalter");
-      const waehlen = (gewaehlt) => {
-        this._hkRaum = gewaehlt;
-        tasten.forEach(([raum, taste]) => {
-          taste.classList.toggle("aktiv", raum === gewaehlt);
-          taste.setAttribute("aria-pressed", String(raum === gewaehlt));
-        });
-        zeigen(gewaehlt);
-      };
-      const tasten = RAEUME.map(([raum, name]) => {
-        const taste = knoten("button", "befund-umschalt", this._t(name));
-        taste.type = "button";
-        taste.addEventListener("click", () => waehlen(raum));
-        leiste.appendChild(taste);
-        return [raum, taste];
-      });
-      waehlen(this._hkRaum || "heute");
-      return leiste;
     }
 
     _hkErzeuger({ erzeuger }) {

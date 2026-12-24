@@ -158,28 +158,34 @@ export const StrompreisMixin = (Basis) =>
         bild.appendChild(feld);
         return [tag, feld];
       });
-      if (tage.length > 1) kopf.appendChild(this._spUmschalter(tage, felder));
+      if (tage.length > 1) {
+        const zeigen = (gewaehlt) => {
+          this._spTag = gewaehlt;
+          felder.forEach(([tag, feld]) => feld.classList.toggle("abgewaehlt", tag !== gewaehlt));
+        };
+        kopf.appendChild(this._spUmschalter("sp-umschalter", tage, this._spTag === "morgen" ? "morgen" : "heute", zeigen));
+      }
       return bild;
     }
 
-    _spUmschalter(tage, felder) {
-      const leiste = knoten("div", "befund-umschalter sp-umschalter");
-      const tasten = tage.map(([tag, name]) => {
+    /** Leiste mit einer Taste je Eintrag `[Kennung, Name]`; `zeigen` läuft beim Bau und bei jeder Wahl. */
+    _spUmschalter(klasse, eintraege, anfang, zeigen) {
+      const leiste = knoten("div", `befund-umschalter ${klasse}`);
+      const waehlen = (gewaehlt) => {
+        tasten.forEach(([kennung, taste]) => {
+          taste.classList.toggle("aktiv", kennung === gewaehlt);
+          taste.setAttribute("aria-pressed", String(kennung === gewaehlt));
+        });
+        zeigen(gewaehlt);
+      };
+      const tasten = eintraege.map(([kennung, name]) => {
         const taste = knoten("button", "befund-umschalt", this._t(name));
         taste.type = "button";
-        taste.addEventListener("click", () => waehlen(tag));
+        taste.addEventListener("click", () => waehlen(kennung));
         leiste.appendChild(taste);
-        return [tag, taste];
+        return [kennung, taste];
       });
-      const waehlen = (gewaehlt) => {
-        this._spTag = gewaehlt;
-        tasten.forEach(([tag, taste]) => {
-          taste.classList.toggle("aktiv", tag === gewaehlt);
-          taste.setAttribute("aria-pressed", String(tag === gewaehlt));
-        });
-        felder.forEach(([tag, feld]) => feld.classList.toggle("abgewaehlt", tag !== gewaehlt));
-      };
-      waehlen(this._spTag === "morgen" ? "morgen" : "heute");
+      waehlen(anfang);
       return leiste;
     }
 
