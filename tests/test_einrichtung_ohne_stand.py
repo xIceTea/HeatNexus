@@ -7,6 +7,7 @@ nichts; danach lädt er von selbst neu.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from datetime import timedelta
 import time
 from types import SimpleNamespace
@@ -31,10 +32,12 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
     import custom_components.heatnexus as heatnexus
     from custom_components.heatnexus import (
         config_flow,
+        const,
         diagnostics,
         einlesen,
         einstellungen_befehle,
         energy_pilot,
+        protokoll,
         repairs,
         sparbestand,
         verwaiste,
@@ -63,6 +66,8 @@ def _grunddaten(_umgebung, monkeypatch):
             raise InvalidAuth
         if art == "fehler":
             raise OSError("Netzwerk nicht erreichbar")
+        if art == "schweigt":
+            await asyncio.Event().wait()
 
     monkeypatch.setattr(Client, "async_init_basic", async_init_basic)
 
@@ -113,11 +118,12 @@ def _nachholer(eintrag) -> list[asyncio.Task]:
     return [a for a in eintrag._background_tasks if a.get_name().startswith(f"{DOMAIN}_nachholen")]
 
 
-async def test_der_eintrag_laedt_mit_der_erreichbaren(hass, ohne):
+@pytest.mark.parametrize("art", ["fehler", "schweigt", "abgewiesen"])
+async def test_der_eintrag_laedt_mit_der_erreichbaren(hass, ohne, art):
     """Nichts der fehlenden Anlage verschwindet, auch nicht über Dialog oder Geräteseite."""
     vorher = _stille._registrierung(hass, ohne)
     geraete = {g.id for g in dr.async_entries_for_config_entry(dr.async_get(hass), ohne.entry_id)}
-    Client.stumm[STILL] = "fehler"
+    Client.stumm[STILL] = art
     await _stille._starten(hass, ohne)
     await asyncio.wait(ohne.runtime_data["hintergrund"], timeout=5)
     await hass.async_block_till_done()
@@ -128,6 +134,7 @@ async def test_der_eintrag_laedt_mit_der_erreichbaren(hass, ohne):
     assert _stille._zustand(hass, STILL) == "unavailable"
     assert _stille._registrierung(hass, ohne) == vorher
     assert Client.clients[STILL].geschlossen
+    assert await _stille._anmeldungen(hass) == ([STILL] if art == "abgewiesen" else [])
     hinweis = verwaiste.HINWEIS.format(entry_id=ohne.entry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, hinweis) is None
 
@@ -145,14 +152,18 @@ async def test_der_eintrag_laedt_mit_der_erreichbaren(hass, ohne):
     assert _stille._registrierung(hass, ohne) == vorher
 
 
-async def test_ein_erster_abruf_ohne_antwort_haelt_die_andere_nicht_an(hass, ohne):
-    """Grunddaten gelesen, dann Stille: Koordinator und Verbindung bleiben nicht übrig."""
-    Client.stumm[STILL] = "abruf"
+@pytest.mark.parametrize("art", ["abruf", "haengt"])
+async def test_mit_den_grunddaten_steht_die_steuerung_nicht_mehr_aus(hass, ohne, art):
+    """Ihre Kennungen sind bekannt; der Koordinator fragt weiter, geladen wird nichts neu."""
+    vorher = _stille._registrierung(hass, ohne)
+    Client.stumm[STILL] = art
     await _stille._starten(hass, ohne)
-
-    assert ohne.runtime_data["ausstehend"] == {STILL}
-    assert Client.clients[STILL].basic_aufgerufen == 1
-    assert Client.clients[STILL].geschlossen
+    client = Client.clients[STILL]
+    assert ohne.state is ConfigEntryState.LOADED
+    assert ohne.runtime_data["ausstehend"] == set()
+    assert (client.basic_aufgerufen, client.init_aufgerufen) == (1, 0)
+    assert _stille._zustand(hass, STILL) == "unavailable"
+    assert _stille._registrierung(hass, ohne) == vorher
 
 
 async def test_nach_der_antwort_laedt_der_eintrag_einmal_neu(hass, ohne, monkeypatch):
@@ -173,24 +184,90 @@ async def test_nach_der_antwort_laedt_der_eintrag_einmal_neu(hass, ohne, monkeyp
     assert _stille._registrierung(hass, ohne) == vorher
     assert Client.clients[DA] is neu
     assert _nachholer(ohne) == []
-    assert hass.data[DOMAIN]["_nachgeholt"] == {}
 
 
-async def test_eine_wackelnde_steuerung_laedt_immer_seltener_neu(hass, ohne, monkeypatch):
-    """Antwortet sie dazwischen und beim Laden nicht, wächst die Pause über das Neuladen hinweg."""
-    uhr = Uhr(runden=8)
+async def test_eine_langsame_steuerung_kostet_ein_neuladen(hass, ohne, monkeypatch):
+    """Ihre Grunddaten dauern länger als die Frist; das Laden beginnt danach mit den gelesenen."""
+    monkeypatch.setattr(einlesen, "AUSSTEHEND_PAUSE", 0.01)
+    gebaut: list[str] = []
+    gelesen: list[bool] = []
+
+    async def langsam(self) -> None:
+        gebaut.append(self.host)
+        if self.host == STILL and not self.exportiert_gelesen:
+            await asyncio.sleep(0.4)
+            gelesen.append(True)
+
+    echt = Client.restore_discovery
+
+    def merken(self, daten: dict[str, Any]) -> None:
+        echt(self, daten)
+        self.exportiert_gelesen = True
+
+    monkeypatch.setattr(Client, "exportiert_gelesen", False, raising=False)
+    monkeypatch.setattr(Client, "restore_discovery", merken)
+    monkeypatch.setattr(Client, "async_init_basic", langsam)
+    await _stille._starten(hass, ohne)
+    assert ohne.runtime_data["ausstehend"] == {STILL}
+    alt = Client.clients[DA]
+
+    await _bis(lambda: ohne.state is ConfigEntryState.LOADED and Client.clients[DA] is not alt)
+    neu = Client.clients[DA]
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ohne.runtime_data["ausstehend"] == set()
+    assert _stille._zustand(hass, STILL) == "63.5"
+    assert Client.clients[DA] is neu
+    assert gelesen == [True]
+    # Nach den Grunddaten liest der Vollabzug die Steuerung noch ganz ein.
+    assert Client.clients[STILL].init_aufgerufen == 1
+
+
+async def test_das_nachholen_zaehlt_seine_anfragen(hass, ohne, monkeypatch):
+    """Sie stehen im Zugriffsprotokoll des InfoWIN Touch wie die der Einrichtung."""
+    uhr = Uhr(runden=2)
     monkeypatch.setattr(einlesen, "asyncio", uhr)
 
-    async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
-        if self.host == STILL and ohne.state is ConfigEntryState.SETUP_IN_PROGRESS:
-            raise OSError("Anlage antwortet nicht")
-        return {"devices": self.devices, "oids": {}, "objects": {}, "status": {}}
+    async def nach_sieben_anfragen(self) -> None:
+        if self.host == STILL:
+            self.geraeteinfo = {"device": "mb6620-TEM/MB6621"}
+            self.anfragen_insgesamt += 7
+            raise OSError("Netzwerk nicht erreichbar")
 
-    monkeypatch.setattr(Client, "fetch_all", fetch_all)
+    monkeypatch.setattr(Client, "async_init_basic", nach_sieben_anfragen)
     await _stille._starten(hass, ohne)
     await asyncio.wait_for(uhr.steht.wait(), timeout=10)
 
-    assert uhr.pausen == [60, 120, 240, 480, 960, 1920, 3600, 3600]
+    ablage = Store(hass, protokoll.STORE_VERSION, protokoll.store_key(ohne.entry_id, STILL))
+    # Einmal beim Laden, zweimal beim Nachholen.
+    assert (await ablage.async_load())["anfragen"] == 21
+
+
+async def test_die_ganze_einrichtung_hat_eine_obergrenze(hass, monkeypatch):
+    """Home Assistant bräche sonst selbst ab und versuchte es nicht erneut."""
+    eintrag = _stille._einrichtung._zwei_anlagen(hass)
+    monkeypatch.setattr(heatnexus, "EINRICHTUNG_FRIST", 0.05, raising=False)
+    Client.stumm.update({DA: "schweigt", STILL: "haengt"})
+    with contextlib.suppress(TimeoutError):
+        await asyncio.wait_for(hass.config_entries.async_setup(eintrag.entry_id), timeout=5)
+    assert eintrag.state is ConfigEntryState.SETUP_RETRY
+    assert [c.geschlossen for c in Client.clients.values()] == [True, True]
+
+    # Was gelesen ist, bleibt: Der nächste Versuch beginnt mit den Grunddaten.
+    Client.stumm.clear()
+    monkeypatch.setattr(heatnexus, "EINRICHTUNG_FRIST", 5)
+    gemerkt = hass.data[DOMAIN]["_discovery_cache"]
+    assert [schluessel.split("|")[0] for schluessel in gemerkt] == [STILL]
+    await _stille._vorstellen(hass, 60)
+    await _bis(lambda: eintrag.state is ConfigEntryState.LOADED)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert Client.clients[STILL].init_aufgerufen == 1
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
+def test_die_fristen_liegen_unter_der_von_home_assistant():
+    """300 s hat eine Einrichtung; ein voller erster Abruf nach dem Vorabstand passt hinein."""
+    assert const.EINRICHTUNG_FRIST <= 240
+    assert const.VORABSTAND_FRIST + const.ERSTABRUF_TIMEOUT < const.EINRICHTUNG_FRIST
 
 
 async def test_eine_dauerhaft_stille_wird_gefragt_und_gemeldet(hass, ohne, monkeypatch):
@@ -234,21 +311,45 @@ async def test_entladen_beendet_das_nachholen(hass, ohne, monkeypatch):
     assert Client.clients[STILL].geschlossen
 
 
-@pytest.mark.parametrize("beim_laden", [True, False])
-async def test_ein_abgewiesenes_passwort_bleibt_ein_fehler_des_eintrags(
+@pytest.mark.parametrize("beim_laden", ["abgewiesen", "fehler"])
+async def test_nach_dem_passwort_der_fehlenden_wird_einmal_gefragt(
     hass, ohne, monkeypatch, beim_laden
 ):
-    """Auch wenn die Steuerung erst später antwortet und dann ablehnt."""
-    monkeypatch.setattr(einlesen, "AUSSTEHEND_PAUSE", 0.01)
-    Client.stumm[STILL] = "abgewiesen" if beim_laden else "fehler"
-    await _stille._starten(hass, ohne)
+    """Beim Laden wie beim Nachholen: Der Eintrag bleibt geladen, und kein Versuch fragt erneut."""
+    uhr = Uhr(runden=5)
+    monkeypatch.setattr(einlesen, "asyncio", uhr)
+    gefragt: list[str] = []
+    echt = type(ohne).async_start_reauth
+
+    def merken(self, *args: Any, **kwargs: Any) -> None:
+        gefragt.append(self.entry_id)
+        echt(self, *args, **kwargs)
+
+    monkeypatch.setattr(type(ohne), "async_start_reauth", merken)
+    Client.stumm[STILL] = beim_laden
+    laden = asyncio.create_task(_stille._starten(hass, ohne))
+    await _bis(lambda: STILL in Client.clients and Client.clients[STILL].basic_aufgerufen)
     Client.stumm[STILL] = "abgewiesen"
-    await _bis(lambda: ohne.state is ConfigEntryState.SETUP_ERROR)
+    await laden
+    alt = Client.clients[DA]
+    await asyncio.wait_for(uhr.steht.wait(), timeout=10)
     await hass.async_block_till_done()
 
-    ablaeufe = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-    assert [a["context"]["source"] for a in ablaeufe] == ["reauth"]
-    assert _nachholer(ohne) == []
+    assert ohne.state is ConfigEntryState.LOADED
+    assert ohne.runtime_data["ausstehend"] == {STILL}
+    assert _stille._zustand(hass, DA) == "63.5"
+    assert Client.clients[DA] is alt
+    assert gefragt == [ohne.entry_id]
+    assert await _stille._anmeldungen(hass) == [STILL]
+
+
+async def test_wird_die_einzige_abgewiesen_scheitert_der_eintrag(hass, ohne):
+    await _stand_loeschen(hass, ohne, DA)
+    Client.stumm.update({DA: "abgewiesen", STILL: "abgewiesen"})
+    await _stille._starten(hass, ohne)
+
+    assert ohne.state is ConfigEntryState.SETUP_ERROR
+    assert len(await _stille._anmeldungen(hass)) == 1
 
 
 @pytest.mark.parametrize("mit_stand", [True, False])
@@ -262,18 +363,46 @@ async def test_schweigen_alle_wird_die_einrichtung_wiederholt(hass, ohne, mit_st
     assert [c.geschlossen for c in Client.clients.values()] == [True, True]
 
 
-async def test_ein_alter_stand_reicht_zum_start(hass, zwei, hass_storage):
-    """Über 30 Tage alt: Die Anlage startet daraus und gleicht nach der ersten Antwort ab."""
-    schluessel = store_key(zwei, STILL)
+def _altern(hass, hass_storage, eintrag, *hosts: str) -> Any:
     hass.data[DOMAIN]["_discovery_cache"].clear()
     alt = dt_util.utcnow() - timedelta(days=90)
-    hass_storage[schluessel]["data"]["saved"] = alt.isoformat()
+    for host in hosts:
+        hass_storage[store_key(eintrag, host)]["data"]["saved"] = alt.isoformat()
+    return alt
+
+
+async def test_ein_alter_stand_wird_beim_start_neu_gelesen(hass, zwei, hass_storage):
+    """Über 30 Tage alt: Antwortet die Steuerung, zählt nur, was sie jetzt meldet."""
+    _altern(hass, hass_storage, zwei, DA, STILL)
+    await _stille._starten(hass, zwei)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for client in Client.clients.values():
+        assert not client.wiederherstellt
+        assert (client.basic_aufgerufen, client.init_aufgerufen) == (1, 1)
+
+
+async def test_schweigen_alle_hilft_auch_ein_alter_stand_nicht(hass, zwei, hass_storage):
+    _altern(hass, hass_storage, zwei, DA, STILL)
+    Client.stumm.update({DA: "fehler", STILL: "fehler"})
+    await _stille._starten(hass, zwei)
+    assert zwei.state is ConfigEntryState.SETUP_RETRY
+
+
+@pytest.mark.parametrize("art", ["fehler", "schweigt"])
+async def test_ein_alter_stand_ersetzt_die_stille_neben_einer_anderen(
+    hass, zwei, hass_storage, art
+):
+    """Ihre Entitäten bleiben bekannt; mit der ersten Antwort liest sie sich frisch ein."""
+    schluessel = store_key(zwei, STILL)
+    alt = _altern(hass, hass_storage, zwei, STILL)
     vorher = _stille._registrierung(hass, zwei)
-    Client.stumm[STILL] = "fehler"
+    Client.stumm[STILL] = art
     await _stille._starten(hass, zwei)
     client = Client.clients[STILL]
     assert zwei.runtime_data["ausstehend"] == set()
     assert (client.wiederherstellt, client.init_aufgerufen) == (True, 0)
+    # Ein Neuladen in diesem Lauf nähme den alten Stand sonst für einen frischen.
+    assert not [s for s in hass.data[DOMAIN]["_discovery_cache"] if s.startswith(STILL)]
 
     Client.stumm.clear()
     await _stille._koordinator(zwei, STILL).async_refresh()

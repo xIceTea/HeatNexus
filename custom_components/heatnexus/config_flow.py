@@ -219,9 +219,12 @@ def _anlagenwahl(feld: str, systeme: list[dict[str, Any]], vorwahl: str = "") ->
 
 def _abgewiesene_steuerung(entry: ConfigEntry) -> str:
     """Die Steuerung, die zuletzt die Anmeldung abgewiesen hat; unbekannt leer."""
-    for host, coordinator in ((laufzeitdaten(entry) or {}).get("coordinators") or {}).items():
+    daten = laufzeitdaten(entry) or {}
+    for host, coordinator in (daten.get("coordinators") or {}).items():
         if isinstance(getattr(coordinator, "last_exception", None), ConfigEntryAuthFailed):
             return host
+    if abgewiesen := daten.get("abgewiesen"):
+        return min(abgewiesen)
     # Beim Laden abgewiesen: Home Assistant hält den Grund samt Platzhaltern am Eintrag.
     if getattr(entry, "error_reason_translation_key", None) == "anmeldung_abgewiesen":
         return str((entry.error_reason_translation_placeholders or {}).get("anlage") or "")

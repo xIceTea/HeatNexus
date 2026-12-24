@@ -749,11 +749,18 @@ ERSTABRUF_TIMEOUT = 180
 # So lange (s) wartet die Einrichtung nach der ersten Antwort auf die übrigen Steuerungen
 # des Eintrags. Wer dann noch schweigt, startet aus dem gespeicherten Stand und folgt nach.
 NACHZUEGLER_FRIST = 10
+# Dieselbe Wartezeit (s) für eine Steuerung ohne gespeicherten Stand; danach steht sie aus.
+OHNE_STAND_FRIST = 60
 
-# Pause (s) vor der ersten Anfrage an eine Steuerung, die beim Laden ohne gespeicherten Stand
-# schwieg. Mit jedem Neuladen ihretwegen verdoppelt sie sich bis zur Obergrenze.
+# Obergrenze (s) für das Warten auf alle Steuerungen. Home Assistant bricht die Einrichtung
+# nach 300 s ab und versucht sie dann nicht erneut; der Rest bleibt für Plattformen und Panel.
+EINRICHTUNG_FRIST = 240
+
+# Zeitfenster (s) für Geräteangaben und Lesespeicher vor dem ersten Abruf; beides ist eine Beigabe.
+VORABSTAND_FRIST = 30
+
+# Pause (s) vor der ersten Anfrage an eine ausstehende Steuerung.
 AUSSTEHEND_PAUSE = 60
-AUSSTEHEND_PAUSE_MAX = 3600
 
 # Zeitfenster (s) für eine einzelne Anfrage. Ohne eigene Grenze wartet aiohttp
 # fünf Minuten auf einen Knoten, der annimmt und dann schweigt. Großzügig
@@ -769,7 +776,7 @@ ABRUF_RESERVE = 5
 
 # Persistenter Discovery-Cache (überlebt HA-Neustart -> schneller Start).
 DISCOVERY_STORE_VERSION = 1
-# Nach dieser Zeit gleicht der Start den Stand im Hintergrund ab (fängt geänderte Anlagen ab).
+# Cache nach dieser Zeit verwerfen und neu erkennen (fängt geänderte Anlagen ab).
 DISCOVERY_MAX_AGE_DAYS = 30
 
 # Wann ein Erkennungslauf als misslungen gilt: Findet er deutlich weniger als

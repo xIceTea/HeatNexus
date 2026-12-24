@@ -239,8 +239,7 @@ def test_ein_geaenderter_umfang_verwirft_den_stand(erkennungsstand, const):
     )
 
 
-def test_ein_zu_alter_stand_gilt_und_wird_abgeglichen(erkennungsstand, const):
-    """Schweigt die Anlage beim Start, stehen damit trotzdem alle Kennungen fest."""
+def test_ein_zu_alter_stand_gilt_nur_als_ersatz(erkennungsstand, const):
     from homeassistant.util import dt as dt_util
 
     kennung = erkennungsstand.umfang_fingerprint(
@@ -248,8 +247,8 @@ def test_ein_zu_alter_stand_gilt_und_wird_abgeglichen(erkennungsstand, const):
     )
     zu_alt = dt_util.utcnow() - timedelta(days=const.DISCOVERY_MAX_AGE_DAYS + 1)
     stand = _stand(erkennungsstand, const, saved=zu_alt.isoformat())
-    assert erkennungsstand.discovery_cache_valid(stand, HOST, kennung)
-    assert erkennungsstand.abgleich_noetig(stand, "1.5.0", "de")
+    assert not erkennungsstand.discovery_cache_valid(stand, HOST, kennung)
+    assert erkennungsstand.discovery_cache_valid(stand, HOST, kennung, auch_alt=True)
 
 
 @pytest.mark.parametrize(

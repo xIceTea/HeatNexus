@@ -468,8 +468,8 @@ async def test_ein_gescheiterter_erstabruf_schliesst_die_verbindung(hass, eintra
     assert AttrappenClient.letzte.geschlossen is True
 
 
-async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
-    """Die erreichbare Anlage eines Eintrags hält ihre Verbindung sonst bis zum Neustart."""
+async def test_scheitert_die_einrichtung_schliesst_sie_jede_anlage(hass):
+    """Eine schon verbundene Anlage hält ihre Verbindung sonst bis zum Neustart."""
     from homeassistant.config_entries import ConfigEntryState
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -499,6 +499,9 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
         async def async_init_basic(self) -> None:
             if self.host == "192.0.2.11":
                 raise InvalidAuth
+
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            raise OSError("Anlage antwortet nicht")
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
@@ -601,11 +604,16 @@ async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, ha
     zwei = _zwei_anlagen(hass)
 
     class EineFehlt(Touch):
-        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            self.anfragen_insgesamt = 0
+
+        async def async_init_basic(self) -> None:
+            await super().async_init_basic()
+            self.anfragen_insgesamt = 25
             if self.host == "192.0.2.11":
                 await asyncio.sleep(0.05)
                 raise OSError("Anlage antwortet nicht")
-            return await super().fetch_all(budget)
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
@@ -643,12 +651,14 @@ def _zwei_anlagen(hass):
     return zwei
 
 
-async def test_nach_einem_abgewiesenen_passwort_wartet_die_einrichtung_nicht(hass):
-    """Die langsame Anlage wird abgebrochen und geschlossen, statt bis zu ihrem Ende zu warten."""
+async def test_eine_haengende_anlage_endet_an_der_frist_der_einrichtung(hass, monkeypatch):
+    """Sie wird abgebrochen und geschlossen; das abgewiesene Passwort bleibt der Grund."""
     from homeassistant.config_entries import ConfigEntryState
 
+    import custom_components.heatnexus as modul
     from custom_components.heatnexus.exceptions import InvalidAuth
 
+    monkeypatch.setattr(modul, "EINRICHTUNG_FRIST", 0.05)
     zwei = _zwei_anlagen(hass)
     clients: list[AttrappenClient] = []
 
