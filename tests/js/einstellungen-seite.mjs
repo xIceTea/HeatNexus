@@ -608,4 +608,24 @@ const NAME = "e1|192.0.2.10|label";
   pruefen(s.element._es.entwurf.size === 1, "Entität: beim Verlassen des Felds gilt der Text", s.element._es.entwurf.size);
 }
 
+// --- Zahl: Unlesbares ist kein geleertes Feld -----------------------------------
+{
+  ansicht("seite");
+  const frei = daten(steuerung("Haus 1", "192.0.2.10"));
+  frei.eintraege[0].alle.push(feld("strompreis_fest", "strompreis", "zahl", "Fester Preis", 32.5, { grenzen: { min: 0.01, max: 500, schritt: 0.01, einheit: "ct/kWh" } }));
+  const s = await seite({ antwort: frei });
+  const preis = s.bei("e1||strompreis_fest");
+  const geprueft = () => s.gerufen.filter((n) => n.nur_pruefen).at(-1).alle.strompreis_fest;
+  // So meldet der Browser „32,5 ct“: leerer Text und `badInput`.
+  preis.value = "";
+  preis.validity = { badInput: true };
+  preis.ausloesen("input");
+  await s.ablaufen();
+  pruefen(geprueft() === "", "Zahl: Unlesbares geht nicht als geleertes Feld an den Server", geprueft());
+  preis.validity = { badInput: false };
+  preis.ausloesen("input");
+  await s.ablaufen();
+  pruefen(geprueft() === null, "Zahl: ein geleertes Feld entfernt den Wert", geprueft());
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

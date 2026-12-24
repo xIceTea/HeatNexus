@@ -397,6 +397,16 @@ async def test_eine_falsche_eingabe_speichert_nichts(hass, hass_ws_client, daten
     assert dict(eintrag.options) == vorher
 
 
+def test_ein_unlesbares_zahlenfeld_ist_kein_geleertes():
+    """Das Panel schickt für Unlesbares leeren Text; nur `None` entfernt einen freiwilligen Wert."""
+    from custom_components.heatnexus.einstellungen_felder import FALSCHER_TYP, Feld
+
+    feld = Feld("preis", False, None, {"art": "zahl", "grenzen": None})
+
+    assert feld.fehler("") == FALSCHER_TYP
+    assert feld.fehler(None) is None
+
+
 async def test_ein_unbekannter_eintrag_wird_abgewiesen(hass, hass_ws_client):
     await _eintrag(hass, PLUS, geladen=False)
     antwort = await _rufen(hass, hass_ws_client, "/speichern", entry_id="fremd")

@@ -118,6 +118,19 @@ async def test_eine_alte_wahl_gilt_auch_neben_der_neuen_kennung(hass, eintrag):
     assert hinweis.issue_id == neu and hinweis.dismissed_version
 
 
+async def test_eine_neue_kennung_gilt_nicht_als_alte(hass, eintrag):
+    """„protokoll_dringend“ beginnt mit „protokoll“; die Umstellung lässt die neue Kennung trotzdem stehen."""
+    await hinweise.schluessel_laden(hass)
+    neu = {hinweise.hinweis_kennung(art, HOST, eintrag.entry_id) for art in repairs.MIT_EINTRAG}
+    neu |= {hinweise.hinweis_kennung(art, SERIE) for art in repairs.OHNE_EINTRAG}
+    for kennung in neu:
+        _anlegen(hass, kennung, "moduluhren", True)
+    await repairs.kennungen_umstellen(hass)
+    register = ir.async_get(hass)
+    assert {kennung for _, kennung in register.issues} == neu
+    assert all(hinweis.dismissed_version for hinweis in register.issues.values())
+
+
 async def test_der_text_bleibender_hinweise_nennt_die_adresse_nicht(hass, eintrag):
     """Eine Steuerung ohne eigene Bezeichnung heißt nach ihrer Adresse."""
     _anlegen(

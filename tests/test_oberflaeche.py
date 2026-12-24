@@ -1078,6 +1078,7 @@ def eingabe() -> dict:
         "Lieferliste: ein Sack in der Einzahl",
         "Lieferung bearbeiten: Kennung und neue Werte",
         "Lieferung bearbeiten: geleerter Preis entfernt ihn",
+        "Lieferung bearbeiten: unlesbarer Preis entfernt ihn nicht",
         "Lieferung bearbeiten: Liefertag änderbar",
         "Befüllung mit älterem Liefertag",
         "Befüllung mit älterem Liefertag: Rest gesperrt",
