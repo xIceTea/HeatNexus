@@ -575,6 +575,18 @@ const NAME = "e1|192.0.2.10|label";
 }
 
 {
+  const zwei = daten(steuerung("Haus 1", "192.0.2.10"));
+  zwei.eintraege.push({ ...JSON.parse(JSON.stringify(zwei.eintraege[0])), entry_id: "e2" });
+  ansicht("seite");
+  const s = await seite({ antwort: zwei, speichern: (nachricht) => ({ folge: nachricht.entry_id === "e2" && !nachricht.nur_pruefen ? "entfernt_entitaeten" : "sofort", anzahl: 3 }) });
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.druecken(s.bei("e2||hilfe"));
+  await s.druecken(s.taste("Speichern"));
+  await s.druecken(s.taste("Abbrechen"));
+  pruefen(s.gespeichert().length === 2 && !s.gemeldet.length, "Teilweise abgelehnt: keine Erfolgsmeldung", s.gemeldet);
+}
+
+{
   let stand = daten(steuerung("Haus 1", "192.0.2.10", { zustand: "liest_ein" }));
   const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
   const entitaet = () => s.bei("e1||aussentemperatur");

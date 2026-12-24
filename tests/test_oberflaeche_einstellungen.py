@@ -114,6 +114,7 @@ def faelle() -> list[str]:
         "Warten: geprüft wird erst, wenn die Steuerung wieder da ist",
         "Warten: danach folgt die Prüfung",
         "Teilfehler: keine Erfolgsmeldung nach dem Fehler",
+        "Teilweise abgelehnt: keine Erfolgsmeldung",
         "Entität: halb Getipptes übersteht das Neuzeichnen",
         "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht",
         "Entität: beim Verlassen des Felds gilt der Text",

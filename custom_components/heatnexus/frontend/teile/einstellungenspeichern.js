@@ -311,7 +311,11 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       try {
         for (const auftrag of this._esAuftraege()) {
           const antwort = await this._esSenden(auftrag);
-          if (!antwort) break;
+          if (!antwort) {
+            // Ohne Zustimmung blieb ein Teil offen; „gespeichert“ gälte nicht für alles.
+            meldung = null;
+            break;
+          }
           // Nach dem Abbau liest das nächste Element den Stand selbst.
           if (this._es !== es) return;
           antworten.push(antwort);

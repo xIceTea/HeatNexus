@@ -29,6 +29,18 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Wirkung", ["messung"]],
 ];
 
+/** Ob die Eingabe etwas anderes sagt als `anfang`; „18.0“ ist dasselbe wie „18“. */
+function geaendert(eingabe, anfang) {
+  const { value } = eingabe;
+  const vorher = anfang.get(eingabe);
+  if (unlesbar(eingabe)) return true;
+  if (eingabe.type !== "number" || value === "" || vorher === "") return value !== vorher;
+  return Number(value) !== Number(vorher);
+}
+
+/** Eine unlesbare Eingabe liefert der Browser als leeren Text. */
+const unlesbar = (eingabe) => !!(eingabe.validity || {}).badInput;
+
 export const EinrichtungMixin = (Basis) =>
   class extends Basis {
     // --- Einstellungen -------------------------------------------------
@@ -86,7 +98,7 @@ export const EinrichtungMixin = (Basis) =>
         namen.forEach((name, eingabe) => {
           // Während des Speicherns ist auch der alte Wert eine Änderung am gesendeten.
           const unterwegs = gesendet && name in gesendet && name in entwurf;
-          if (eingabe.value === anfang.get(eingabe) && !unterwegs) delete entwurf[name];
+          if (!geaendert(eingabe, anfang) && !unterwegs) delete entwurf[name];
           else entwurf[name] = eingabe.value;
         });
         speichern.disabled = !darf || !!gesendet || !Object.keys(entwurf).length;
@@ -170,6 +182,7 @@ export const EinrichtungMixin = (Basis) =>
         eingaben[feld.name] = [feld, eingabe];
         const platz = zeile.querySelector(".eingabe");
         if (eingabe.type === "number") {
+          [eingabe.min, eingabe.max] = ((kreis.bereiche || {})[feld.name] || ["", ""]).map(String);
           platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
         } else {
           platz.appendChild(eingabe);
@@ -312,11 +325,18 @@ export const EinrichtungMixin = (Basis) =>
       return zeile;
     }
 
-    /** Ob die Zahl im Bereich ihres Felds liegt; sonst nennt eine Meldung den Bereich. */
-    _automatikImBereich(eingabe) {
-      const { value, min, max } = eingabe;
-      if (value !== "" && Number(value) >= Number(min) && Number(value) <= Number(max)) return true;
-      this._melden(this._tMit("{name}: Bitte einen Wert von {von} bis {bis}\u202f°C eingeben.", { name: eingabe.getAttribute("aria-label"), von: min, bis: max }));
+    /** Ob die Eingabe lesbar ist und im Bereich ihres Felds liegt; sonst sagt eine Meldung, was fehlt. */
+    _automatikGueltig(eingabe, einheit = "°C", leerErlaubt = false) {
+      const { value, min, max, type } = eingabe;
+      if (leerErlaubt && value === "" && !unlesbar(eingabe)) return true;
+      const name = eingabe.getAttribute("aria-label");
+      if (type === "time" && unlesbar(eingabe)) {
+        this._melden(this._tMit("{name}: Die Uhrzeit ist unvollständig.", { name }));
+        return false;
+      }
+      if (type !== "number" || (value !== "" && (max === "" || (Number(value) >= Number(min) && Number(value) <= Number(max))))) return true;
+      const bis = `${this._dezimal(String(max))}\u202f${einheit ? this._t(einheit) : ""}`.trim();
+      this._melden(this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._dezimal(String(min)), bis }));
       return false;
     }
 
@@ -328,16 +348,10 @@ export const EinrichtungMixin = (Basis) =>
       const { heizkreis } = kreis;
       this._automatikSpeichert = this._automatikSpeichert || {};
       if (this._automatikSpeichert[heizkreis]) return;
-      const geaendert = (eingabe) => eingabe.value !== anfang.get(eingabe);
-      const neueGrenzen = Object.entries(grenzen).filter(([, eingabe]) => geaendert(eingabe));
-      const neueWerte = Object.entries(eingaben).filter(([, [, eingabe]]) => geaendert(eingabe));
-      // Eine unlesbare Zahl liefert der Browser leer; sie hieße sonst „Profilwert“.
-      const unlesbar = neueWerte.find(([, [, eingabe]]) => (eingabe.validity || {}).badInput);
-      if (unlesbar) {
-        this._melden(`${unlesbar[1][1].getAttribute("aria-label")}: ${this._t("Der Wert ist keine Zahl.")}`);
-        return;
-      }
-      if (!neueGrenzen.every(([, eingabe]) => this._automatikImBereich(eingabe))) return;
+      const neueGrenzen = Object.entries(grenzen).filter(([, eingabe]) => geaendert(eingabe, anfang));
+      const neueWerte = Object.entries(eingaben).filter(([, [, eingabe]]) => geaendert(eingabe, anfang));
+      if (!neueWerte.every(([, [feld, eingabe]]) => this._automatikGueltig(eingabe, feld.einheit, true))) return;
+      if (!neueGrenzen.every(([, eingabe]) => this._automatikGueltig(eingabe))) return;
       const auftraege = [];
       if (neueGrenzen.length) {
         const werte = Object.fromEntries(neueGrenzen.map(([name, eingabe]) => [name, Number(eingabe.value)]));
@@ -348,6 +362,8 @@ export const EinrichtungMixin = (Basis) =>
       }
       const gesendet = { ...this._automatikEntwurf(heizkreis) };
       this._automatikSpeichert[heizkreis] = gesendet;
+      let fertig;
+      this._automatikSpeichernEnde = new Promise((ja) => (fertig = ja));
       this._automatikFormulare[heizkreis]();
       let erledigt = 0;
       try {
@@ -363,6 +379,7 @@ export const EinrichtungMixin = (Basis) =>
       if (alles) this._automatikEntwurfVerwerfen(heizkreis, gesendet);
       else if (this._reiter === "automatik") this._automatikNeuZeichnen();
       if (erledigt) await this._automatikHolen(true, alles ? heizkreis : null);
+      fertig();
     }
 
     /** Speichern der eigenen Werte; nach dem Neuaufbau steht dort „übernommen ✓“. */
@@ -568,7 +585,7 @@ export const EinrichtungMixin = (Basis) =>
           this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
           return;
         }
-        if (felder.raumZiel.value !== "" && !this._automatikImBereich(felder.raumZiel)) return;
+        if (!this._automatikGueltig(felder.raumZiel, "°C", true)) return;
         einrichten.disabled = true;
         const ja = await this._automatikAufruf(nachricht);
         einrichten.disabled = false;

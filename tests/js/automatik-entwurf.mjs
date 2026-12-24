@@ -43,6 +43,7 @@ function reiter(kreise = ["hk"]) {
     profile: {},
     heizkreise: Object.entries(server).map(([heizkreis, { konfig: k, heizbetrieb, absenkbetrieb }]) => ({
       heizkreis, name: heizkreis, anlage: "A", anlage_id: "a", eingerichtet: true, konfig: kopie(k),
+      bereiche: { hysterese: [0.5, 3], absenkung_k: [0.5, 5] },
       vorgabe: VORGABEN[k.ausrichtung], werte: { ...VORGABEN[k.ausrichtung], ...k.eigene },
       zustand: "programm", begruendung: "", kern: {}, entitaeten: {}, beobachtet_seit: "2026-12-01T00:00:00+01:00",
       kennwerte: { grenze_steuerung: heizbetrieb, grenze_absenk: absenkbetrieb },
@@ -139,7 +140,7 @@ const GRENZE = "Heizbetrieb bis";
   Object.defineProperty(feld, "validity", { value: { badInput: true } });
   s.tippen(feld, "");
   await s.druecken(s.taste("Speichern"));
-  fall("Speichern: eine unlesbare Zahl wird nicht gesendet, sondern gemeldet", !s.gesendet.length && s.gemeldet.join().includes("Der Wert ist keine Zahl."), [s.gesendet, s.gemeldet]);
+  fall("Speichern: eine unlesbare Zahl wird nicht gesendet, sondern gemeldet", !s.gesendet.length && s.gemeldet.join().includes("von 0.5 bis 3"), [s.gesendet, s.gemeldet]);
 }
 
 {
@@ -216,6 +217,45 @@ const GRENZE = "Heizbetrieb bis";
 }
 
 {
+  const s = reiter();
+  s.tippen(s.feld(HYSTERESE), "5");
+  await s.druecken(s.taste("Speichern"));
+  fall("Speichern: ein Wert über dem Bereich wird gemeldet statt gekappt", !s.gesendet.length && s.gemeldet.join().includes("von 0.5 bis 3"), [s.gesendet, s.gemeldet]);
+}
+
+{
+  const s = reiter();
+  s.tippen(s.feld(GRENZE), "18.0");
+  fall("Heizgrenze: „18.0“ statt „18“ ist keine Änderung", s.taste("Speichern").disabled === true);
+}
+
+{
+  const s = reiter();
+  s.server.hk.heizbetrieb = null;
+  await s.p._automatikHolen(true);
+  const feld = s.feld(GRENZE);
+  Object.defineProperty(feld, "validity", { value: { badInput: true } });
+  s.tippen(s.feld(HYSTERESE), "1.4");
+  await s.druecken(s.taste("Speichern"));
+  fall("Heizgrenze: unlesbar wird auch ohne bekannten Wert gemeldet", !s.gesendet.length && s.gemeldet.length === 1, [s.gesendet, s.gemeldet]);
+}
+
+{
+  const s = reiter();
+  s.p._automatik.heizkreise[0].korrektur = { an: true };
+  s.p._automatikNeuZeichnen();
+  const huelle = s.p._automatikKorrektur(s.p._automatik.heizkreise[0]);
+  s.tippen(s.feld(HYSTERESE), "1.4");
+  let los;
+  s.tor = new Promise((ja) => (los = ja));
+  s.taste("Speichern").ausloesen("click");
+  (huelle.querySelector("button") || huelle.querySelector("input")).ausloesen("click");
+  los();
+  await abwarten();
+  fall("„Prognose anpassen“ während des Speicherns behält die neuen Werte", JSON.stringify(s.server.hk.konfig.eigene) === '{"hysterese":1.4,"anpassen":false}', s.gesendet);
+}
+
+{
   const s = reiter(["hk", "hk2"]);
   s.tippen(s.feld(HYSTERESE), "1.4");
   await s.druecken(s.taste("Automatik entfernen"));
@@ -264,6 +304,11 @@ const GRENZE = "Heizbetrieb bis";
   ziel.value = "35";
   await s.druecken(taste);
   fall("Dialog: eine Wunschtemperatur außerhalb des Bereichs wird gemeldet", !s.gesendet.length && s.gemeldet.join().includes("von 10 bis 30"), [s.gesendet, s.gemeldet]);
+  Object.defineProperty(ziel, "validity", { value: { badInput: true }, configurable: true });
+  ziel.value = "";
+  await s.druecken(taste);
+  fall("Dialog: eine unlesbare Wunschtemperatur wird gemeldet", !s.gesendet.length && s.gemeldet.length === 2, [s.gesendet, s.gemeldet]);
+  delete ziel.validity;
   ziel.value = "21";
   taste.ausloesen("click");
   fall("Dialog: „Einrichten“ ist gesperrt, solange es läuft", taste.disabled === true);

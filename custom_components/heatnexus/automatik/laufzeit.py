@@ -1198,7 +1198,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.stufen_zeit = ortszeit(z.get("stufen_zeit"))
         self.stufen_start = ortszeit(z.get("stufen_start"))
 
-    def _heizgrenze(self) -> float | None:
+    def grenze_heizbetrieb(self) -> float | None:
+        """TA Heizbetrieb (`3/21`); bis zum ersten Abruf nach dem Start die zuletzt gelesene."""
         if (wert := self._wert("/3/21/0")) is not None:
             self.grenze_zuletzt = wert
         self.grenze_absenk()
@@ -1523,7 +1524,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             sonnenuntergang=untergang,
             betriebswahl=_ganzzahl(self._wert("/3/50/0")),
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
-            grenze_steuerung=self._heizgrenze(),
+            grenze_steuerung=self.grenze_heizbetrieb(),
             daten_ok=daten_ok,
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,

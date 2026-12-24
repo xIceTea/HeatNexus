@@ -126,7 +126,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Modus und Stil zeigen auch bei einer offenen Eingabe sofort den neuen Stand.
 - „Speichern“ in den Einstellungen sendet nur geänderte Werte, auch bei den Heizgrenzen.
 - Was beim Speichern oder nach dem Zuklappen getippt wird, geht nicht mehr verloren.
-- Eine leere oder unzulässige Heizgrenze wird gemeldet, statt als übernommen zu gelten.
+- Unlesbare und unzulässige Werte werden gemeldet, statt als übernommen zu gelten.
+- Eine gespeicherte Heizgrenze steht sofort im Feld, nicht erst nach der nächsten Prüfung.
 - Nach „Automatik entfernen“ laden die übrigen Heizkreise auch bei offener Eingabe wieder nach.
 - Lehnt HeatNexus ein neues Profil ab, zeigt die Auswahl wieder das gespeicherte.
 
