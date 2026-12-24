@@ -22,6 +22,9 @@ wenn dort Vorabversionen zugelassen sind.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
+- Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
+- Automatik: Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
+- Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.

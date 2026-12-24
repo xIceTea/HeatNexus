@@ -1192,9 +1192,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _stufen_laden(self, z: dict[str, Any]) -> None:
         """Die gedämpfte AT mit ihrem Zeitpunkt und dem Beginn der laufenden Dämpfung."""
-        stufen = z.get("stufen")
+        roh = z.get("stufen")
+        # Der Store schreibt „nan“ als `null`; eine unlesbare Dämpfung beginnt neu.
+        stufen = [eingaben.zahl(s) for s in roh] if isinstance(roh, list | tuple) else []
+        eins, zwei = stufen if len(stufen) == 2 else (None, None)
         self.stufen: tuple[float, float] | None = (
-            (float(stufen[0]), float(stufen[1])) if isinstance(stufen, list | tuple) else None
+            None if eins is None or zwei is None else (eins, zwei)
         )
         self.stufen_zeit = ortszeit(z.get("stufen_zeit"))
         self.stufen_start = ortszeit(z.get("stufen_start"))
@@ -1260,12 +1263,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def zahl(self, entity_id: str | None) -> float | None:
         if not entity_id or (zustand := self.hass.states.get(entity_id)) is None:
             return None
-        if zustand.state in nachladen.UNGUELTIG:
-            return None
-        try:
-            return float(zustand.state)
-        except ValueError:
-            return None
+        # „nan“ und „inf“ liest `float` als Zahl; die gedämpfte AT hätte danach nie wieder einen Wert.
+        return eingaben.zahl(zustand.state)
 
     def seit(self, entity_id: str) -> datetime | None:
         """Seit wann der Sensor denselben Wert zeigt."""

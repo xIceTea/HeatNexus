@@ -423,3 +423,48 @@ async def test_umstellen_waehrend_des_entladens_startet_die_automatik_nicht_wied
     assert laeuft == (False, [])
     assert HEIZKREIS not in sz.verwaltung.laufzeiten
     assert sz.verwaltung.konfig(HEIZKREIS)["modus"] == "empfehlen"
+
+
+async def test_neu_einrichten_stellt_nur_ww_der_nicht_gestarteten_automatik_zurueck(
+    hass, szenario, monkeypatch
+):
+    """Startet die Automatik nicht, bietet das Panel das Einrichten an; ihr Eingriff bliebe sonst stehen."""
+    from custom_components.heatnexus.automatik import ruecknahme
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.coordinator.host = HOST
+    hass.config_entries.async_update_entry(
+        sz.eintrag, data={"systems": [{"host": HOST, "port": 8080, "password": "geheim"}]}
+    )
+    _nur_ww(sz.laufzeit)
+    verbindung = _Anlage("6")
+    lesen = verbindung.fetch_oids
+
+    async def langsam(oids) -> dict:
+        await asyncio.sleep(0)
+        return await lesen(oids)
+
+    verbindung.fetch_oids = langsam
+    monkeypatch.setattr(ruecknahme, "_verbindung", lambda *_: verbindung)
+    zustand = sz.laufzeit.als_dict()
+
+    async def scheitert(*_, **__) -> None:
+        raise RuntimeError("Start gescheitert")
+
+    with monkeypatch.context() as einmal:
+        einmal.setattr(Laufzeit, "starten", scheitert)
+        assert await sz.neu_starten(zustand) is None
+
+    # Zweimal „Einrichten“ zugleich: Während der Rücknahme entsteht keine zweite Laufzeit.
+    felder = {"heizkreis": HEIZKREIS, "raeume": ["sensor.wohnzimmer"], "wetter": "weather.home"}
+    erste, zweite = await asyncio.gather(
+        sz.verwaltung.einrichten(sz.eintrag, felder),
+        sz.verwaltung.einrichten(sz.eintrag, dict(felder)),
+        return_exceptions=True,
+    )
+
+    assert verbindung.geschrieben[0] == (BETRIEBSWAHL, "2")
+    assert isinstance(zweite, ValueError), (erste, zweite)
+    assert sz.laufzeit.konfig is erste
+    assert sz.laufzeit.konfig["modus"] == "beobachten"

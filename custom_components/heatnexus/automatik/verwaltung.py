@@ -567,6 +567,11 @@ class Verwaltung:
             raise ValueError(
                 "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen."
             )
+        if device_id in self._daten["heizkreise"]:
+            # Eine Automatik, die nicht gestartet ist, wird ersetzt; ihr nur Warmwasser bliebe stehen.
+            await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
+            if device_id in self.laufzeiten:  # zweimal „Einrichten“ zugleich
+                raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
         self._daten["heizkreise"][device_id] = {"konfig": konfig, "zustand": {}}
         try:
             gestartet = await self._starten(entry, device_id)
@@ -598,10 +603,12 @@ class Verwaltung:
         async with self._sperre(device_id):
             aenderung = aendern(self.konfig(device_id) or {})
             if aenderung:
-                await self._einstellen(device_id, aenderung)
+                await self._einstellen(device_id, aenderung, umbenannt=True)
             return bool(aenderung)
 
-    async def _einstellen(self, device_id: str, aenderung: dict[str, Any]) -> dict[str, Any]:
+    async def _einstellen(
+        self, device_id: str, aenderung: dict[str, Any], *, umbenannt: bool = False
+    ) -> dict[str, Any]:
         eintrag = self._daten["heizkreise"].get(device_id)
         if eintrag is None:
             raise ValueError("Für diesen Heizkreis gibt es keine Automatik.")
@@ -638,7 +645,9 @@ class Verwaltung:
             except Exception as fehler:
                 gescheitert = fehler
             # Andere Räume oder anderes Wetter: Das gelernte Hausmodell passt nicht mehr.
-            if any(alt.get(k) != neu.get(k) for k in ("raeume", "raum_art", "wetter")):
+            # Eine umbenannte Entität ist dieselbe; ihre Lernstunden bleiben.
+            anders = any(alt.get(k) != neu.get(k) for k in ("raeume", "raum_art", "wetter"))
+            if anders and not umbenannt:
                 laufzeit.modell_neu_lernen()
         eintrag["konfig"] = neu
         self.speichern()
