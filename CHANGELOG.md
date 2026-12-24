@@ -174,6 +174,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 - Bei mehreren Einträgen gelten Eco, Comfort, Erklärungen und Außentemperatur überall, egal wo geändert.
+- Automatik: „+“ an einer leeren Heizgrenze trägt nicht mehr den kleinsten Wert ein.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.

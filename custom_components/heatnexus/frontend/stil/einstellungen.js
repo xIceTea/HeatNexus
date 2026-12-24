@@ -34,7 +34,7 @@ export const EINSTELLUNGEN = `
   /* Karte „HeatNexus vervollständigen“. */
   .es-koerper .vorschlaege { container: vorschlaege / inline-size; }
   .vorschlaege-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-  .vorschlaege-kopf h3 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; color: inherit; }
+  .vorschlaege-kopf h3 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; opacity: 1; color: inherit; }
   .vorschlaege-kopf .es-unter { flex: none; margin: 0; }
   .vorschlaege-balken { height: 4px; margin: 12px 0 6px; border-radius: var(--hn-radius-pille); background: var(--hn-linie); overflow: hidden; }
   .vorschlaege-balken > i { display: block; height: 100%; border-radius: inherit; background: var(--hn-akzent); }
@@ -78,7 +78,7 @@ export const EINSTELLUNGEN = `
 
   /* Karte und Zeilen eines Bereichs. */
   .es-koerper .es-karte { padding-top: 8px; padding-bottom: 8px; outline: none; scroll-margin-top: 76px; }
-  .es-kartenkopf h3 { flex: 1; margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; color: inherit; }
+  .es-kartenkopf h3 { flex: 1; margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; opacity: 1; color: inherit; }
   .es-koerper .es-kartenkopf { display: flex; align-items: center; min-height: 44px; margin: 0; }
   .es-karte.klappkarte[open] > summary { margin-bottom: 0; }
   .es-zeile {
@@ -207,7 +207,7 @@ export const EINSTELLUNGEN = `
   /* Karte „Erster Start“ über der Übersicht. */
   .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
   .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
-  .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; color: inherit; }
+  .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; opacity: 1; color: inherit; }
   .erster-start-fragen { display: grid; gap: 0 32px; }
   .erster-start-fragen > .es-zeile { align-content: start; border-top: 0; }
   .erster-start > .es-klappliste { margin-top: 8px; }

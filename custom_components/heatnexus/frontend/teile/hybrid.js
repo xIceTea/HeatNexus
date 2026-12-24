@@ -84,10 +84,6 @@ export const HybridMixin = (Basis) =>
     return kosten / 1000 / (heizwert * (wirkungsgrad / 100));
   }
 
-  _hybridZahlText(zahl, stellen) {
-    return this._festeZahl(zahl, stellen);
-  }
-
   /** Eine Zeile je Tarif mit Grenz-COP und der Quelle, die gerade günstiger ist. */
   _hybridTarifzeile(tarif, preis, vergleich) {
     const zeile = document.createElement("div");
@@ -103,7 +99,7 @@ export const HybridMixin = (Basis) =>
       wertZeigen(rechts, KEIN_WERT);
     } else {
       const grenze = strom / preis;
-      rechts.textContent = `${this._t("Grenz-COP")} ${this._hybridZahlText(grenze, 2)}`;
+      rechts.textContent = `${this._t("Grenz-COP")} ${this._festeZahl(grenze, 2)}`;
       if (vergleich !== null) {
         const guenstiger = vergleich > grenze;
         rechts.textContent += ` · ${this._t(guenstiger ? "Wärmepumpe" : "Pellets")}`;
@@ -147,9 +143,9 @@ export const HybridMixin = (Basis) =>
       }
       const cop = this._hybridCop(w.cop);
       const copHeute = this._hybridCop(w.cop_heute);
-      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._hybridZahlText(preis * 100, 2)}\u202fct/kWh`];
-      if (cop !== null) teile.push(`${this._t("COP aktuell")}: ${this._hybridZahlText(cop, 1)}`);
-      if (copHeute !== null) teile.push(`${this._t("COP Heizen heute")}: ${this._hybridZahlText(copHeute, 1)}`);
+      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._festeZahl(preis * 100, 2)}\u202fct/kWh`];
+      if (cop !== null) teile.push(`${this._t("COP aktuell")}: ${this._festeZahl(cop, 1)}`);
+      if (copHeute !== null) teile.push(`${this._t("COP Heizen heute")}: ${this._festeZahl(copHeute, 1)}`);
       kopf.textContent = teile.join(" · ");
       const vergleich = copHeute ?? cop;
       liste.replaceChildren(...(w.tarife || []).map((tarif) => this._hybridTarifzeile(tarif, preis, vergleich)));

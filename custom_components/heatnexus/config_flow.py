@@ -98,6 +98,7 @@ from .optionsformular import (
     abruffeld,
     allgemein_schema,
     koordinator,
+    mit_gemeinsamen,
     modbusfelder,
     system_schema,
     zusatzkandidaten,
@@ -1031,6 +1032,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
         if user_input is not None:
+            options = mit_gemeinsamen(self.hass, options)
             allgemein_uebernehmen(options, user_input, vorlagen)
             sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
             gemeinsames_verteilen(self.hass, self.config_entry, options)
