@@ -446,6 +446,10 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   // `zeilen`, nicht einzeln in der Konfiguration.
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
+    // Ein geleertes Textfeld meldet `undefined`; die Karte blendet die Überschrift nur bei leerem Text aus.
+    ["titel_bild", "titel_liste"].forEach((feld) => {
+      if (feld in wert && wert[feld] === undefined) config[feld] = "";
+    });
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
     const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
@@ -659,7 +663,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
 
   /** Die Liste nur neu bauen, wenn sich ihre Einträge geändert haben. */
   _listeAuffrischen() {
-    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte)]);
+    // Namen und Anlagenteil der Zeilen kommen aus den Anlagen; die Liste folgt auch deren Wahl und Abruf.
+    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte), this._config.anlage, this._anlagen.length]);
     if (!this._listeKnoten || this._listeStand === stand) return;
     const neu = this._liste();
     this._listeKnoten.replaceWith(neu);
