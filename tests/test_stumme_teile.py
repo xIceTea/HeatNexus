@@ -16,6 +16,7 @@ if not ha_fehlt():
 
     from custom_components.heatnexus.const import CONF_LABEL, CONF_SYSTEMS, DOMAIN
     from custom_components.heatnexus.erkennungsstand import stumme_teile_melden
+    from custom_components.heatnexus.hinweise import hinweis_kennung
     from custom_components.heatnexus.repairs import adresshinweise_entfernen
 
 HOST = "192.0.2.20"
@@ -113,7 +114,7 @@ def _eintrag():
 
 
 def _eintrag_im_register(hass):
-    return ir.async_get(hass).async_get_issue(DOMAIN, f"stumme_teile_e1_{HOST}")
+    return ir.async_get(hass).async_get_issue(DOMAIN, hinweis_kennung("stumme_teile", HOST, "e1"))
 
 
 async def test_stumme_teile_stehen_in_den_reparaturen(hass):

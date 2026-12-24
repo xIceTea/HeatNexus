@@ -29,6 +29,7 @@ from .client.abrufumfang import (
 )
 from .const import DOMAIN, PROFIL_SCHONGANG
 from .erkennungsstand import Umzug, laufzeit_der_anlage, laufzeitdaten, systems
+from .hinweise import hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,17 +50,17 @@ def store_key(entry_id: str, host: str) -> str:
 
 def issue_key(entry_id: str, host: str) -> str:
     """Kennung des ersten Hinweises einer Steuerung."""
-    return f"protokoll_{entry_id}_{host}"
+    return hinweis_kennung("protokoll", host, entry_id)
 
 
 def dringend_key(entry_id: str, host: str) -> str:
     """Kennung des dringenden Hinweises; eigene, damit ein übergangener erster ihn nicht verdeckt."""
-    return f"protokoll_dringend_{entry_id}_{host}"
+    return hinweis_kennung("protokoll_dringend", host, entry_id)
 
 
 def unbekannt_key(entry_id: str, host: str) -> str:
     """Kennung des Hinweises zum unbekannten Stand; eigene, damit er den ersten nicht verdeckt."""
-    return f"protokoll_unbekannt_{entry_id}_{host}"
+    return hinweis_kennung("protokoll_unbekannt", host, entry_id)
 
 
 def _hinweise(entry_id: str, host: str) -> dict[str, str]:

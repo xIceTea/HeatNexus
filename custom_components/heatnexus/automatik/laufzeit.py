@@ -29,6 +29,7 @@ from homeassistant.util import dt as dt_util
 from ..client.transport import SCHREIBHERKUNFT
 from ..const import AUTOMATIK_ABRUF, DOMAIN
 from ..helpers import get_oid_value
+from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
 from ..texte import als_daten, woerterbuch
 from . import (
@@ -1030,7 +1031,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     @property
     def _ruecknahme_kennung(self) -> str:
-        return f"automatik_ruecknahme_{self.device_id}"
+        return hinweis_kennung("automatik_ruecknahme", self.device_id)
 
     def _ruecknahme_gescheitert(self) -> None:
         """Der Eingriff bleibt im Gedächtnis; die Meldung steht, bis die Rücknahme gelingt."""
@@ -1141,7 +1142,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     # --- Sicherheit ----------------------------------------------------------
     def _sicherheit_pruefen(self, entscheidung: regel.Entscheidung, angenommen: bool) -> None:
         sicherheit = any(aktion.sicherheit for aktion in entscheidung.aktionen)
-        kennung = f"automatik_sicherheit_{self.device_id}"
+        kennung = hinweis_kennung("automatik_sicherheit", self.device_id)
         if not sicherheit or angenommen:
             if self._fehlschlaege:
                 ir.async_delete_issue(self.hass, DOMAIN, kennung)

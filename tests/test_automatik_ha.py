@@ -291,8 +291,9 @@ def _issue(hass, art: str):
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
-    return ir.async_get(hass).async_get_issue(DOMAIN, f"{art}_{HEIZKREIS}")
+    return ir.async_get(hass).async_get_issue(DOMAIN, hinweis_kennung(art, HEIZKREIS))
 
 
 def _jetzt() -> datetime:
@@ -933,6 +934,7 @@ async def test_sicherheit_meldet_sich_erst_nach_der_wiederholung(
 
     from custom_components.heatnexus.automatik import regel
     from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
     verwaltung, coordinator = anlage
     client = await hass_ws_client(hass)
@@ -948,7 +950,7 @@ async def test_sicherheit_meldet_sich_erst_nach_der_wiederholung(
     await laufzeit.auswerten()
     await laufzeit.auswerten()
 
-    kennung = f"automatik_sicherheit_{HEIZKREIS}"
+    kennung = hinweis_kennung("automatik_sicherheit", HEIZKREIS)
     assert ir.async_get(hass).async_get_issue(DOMAIN, kennung) is None
 
 
@@ -1007,6 +1009,7 @@ async def test_entfernen_raeumt_die_reparaturmeldungen_ab(hass, szenario):
     from homeassistant.helpers import issue_registry as ir
 
     from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
     sz = await szenario(zeit=None, ws=False)
     arten = ("automatik_ruecknahme", "automatik_sicherheit", "automatik_start")
@@ -1014,7 +1017,7 @@ async def test_entfernen_raeumt_die_reparaturmeldungen_ab(hass, szenario):
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"{art}_{HEIZKREIS}",
+            hinweis_kennung(art, HEIZKREIS),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=art,

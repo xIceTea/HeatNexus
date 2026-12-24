@@ -43,6 +43,7 @@ from .const import (
 )
 from .entity import steuerung_kennung
 from .erkennungsstand import Umzug, beiseitelegen, store_key, systems
+from .hinweise import schluessel_laden
 from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen
 
@@ -293,6 +294,7 @@ async def entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     # Nacheinander: Zwei bestätigte Fenster ließen sonst keine Steuerung übrig.
     async with sperre(hass):
         _entfernbar(entry, host)
+        await schluessel_laden(hass)
         await _entfernen(hass, entry, host)
 
 

@@ -31,6 +31,7 @@ from ..const import (
     SIGNAL_NEUE_ENTITAETEN,
     SUBEINTRAG_AUTOMATIK,
 )
+from ..hinweise import hinweis_kennung
 from ..registrierung import (
     geraet_suchen,
     geraetename,
@@ -38,7 +39,7 @@ from ..registrierung import (
     untereintraege,
 )
 from ..sparbestand import AUTOMATIK, aus_der_anlage
-from ..texte import woerterbuch
+from ..texte import woerterbuch, woerterbuch_des_eintrags
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
 from .laufzeit import SIGNAL_AKTUALISIERT, Laufzeit
@@ -460,7 +461,7 @@ class Verwaltung:
         if treffer is None or eintrag is None:
             return False
         coordinator, beschreibung = treffer
-        kennung = f"automatik_start_{device_id}"
+        kennung = hinweis_kennung("automatik_start", device_id)
         try:
             # Das System-Gerät muss stehen, bevor der Heizkreis darauf verweist.
             self._system_anlegen(entry)
@@ -572,7 +573,7 @@ class Verwaltung:
         except Exception as fehler:
             del self._daten["heizkreise"][device_id]
             # Die Antwort an das Panel nennt den Fehler; eine Reparaturmeldung bliebe ohne Automatik stehen.
-            ir.async_delete_issue(self.hass, DOMAIN, f"automatik_start_{device_id}")
+            ir.async_delete_issue(self.hass, DOMAIN, hinweis_kennung("automatik_start", device_id))
             if not self.kennungen(entry.entry_id):
                 self._system_entfernen(entry.entry_id)
             raise ValueError("Die Automatik ließ sich nicht starten.") from fehler
@@ -684,7 +685,7 @@ class Verwaltung:
 
     async def _ohne_laufzeit_zuruecknehmen(self, entry: ConfigEntry, device_id: str) -> None:
         """Ein nicht geladener Eintrag hat keine laufende Automatik; nur Warmwasser bliebe sonst stehen."""
-        kennung = f"automatik_ruecknahme_{device_id}"
+        kennung = hinweis_kennung("automatik_ruecknahme", device_id)
         ir.async_delete_issue(self.hass, DOMAIN, kennung)
         zustand = self._daten["heizkreise"][device_id].get("zustand")
         if await ruecknahme.nach_dem_entfernen(entry, zustand):
@@ -698,7 +699,12 @@ class Verwaltung:
             severity=ir.IssueSeverity.ERROR,
             translation_key="automatik_ruecknahme",
             translation_placeholders={
-                "heizkreis": geraetename(self.hass, device_id, entry.entry_id, device_id)
+                "heizkreis": geraetename(
+                    self.hass,
+                    device_id,
+                    entry.entry_id,
+                    woerterbuch_des_eintrags(self.hass, entry)("Heizkreis"),
+                )
             },
         )
 
@@ -713,7 +719,7 @@ class Verwaltung:
             await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
         # Die Meldung einer gescheiterten Rücknahme bleibt: Der Eingriff steht noch an der Steuerung.
         for art in ("automatik_sicherheit", "automatik_start"):
-            ir.async_delete_issue(self.hass, DOMAIN, f"{art}_{device_id}")
+            ir.async_delete_issue(self.hass, DOMAIN, hinweis_kennung(art, device_id))
         await lernablage.entfernen(self.hass, device_id)
         entry_id = ((self._daten["heizkreise"].pop(device_id, None) or {}).get("konfig") or {}).get(
             "entry_id"

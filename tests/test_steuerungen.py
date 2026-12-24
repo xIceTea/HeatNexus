@@ -160,13 +160,15 @@ async def test_entfernen_nimmt_die_hinweise_der_adresse_mit(hass, anlage):
 
     from custom_components.heatnexus import steuerungen
     from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung, schluessel_laden
 
     eintrag, _ = anlage
+    await schluessel_laden(hass)
     for host in (A, B):
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"stumme_teile_{eintrag.entry_id}_{host}",
+            hinweis_kennung("stumme_teile", host, eintrag.entry_id),
             is_fixable=False,
             is_persistent=True,
             severity=ir.IssueSeverity.WARNING,
@@ -176,8 +178,14 @@ async def test_entfernen_nimmt_die_hinweise_der_adresse_mit(hass, anlage):
     await hass.async_block_till_done()
 
     register = ir.async_get(hass)
-    assert register.async_get_issue(DOMAIN, f"stumme_teile_{eintrag.entry_id}_{A}") is None
-    assert register.async_get_issue(DOMAIN, f"stumme_teile_{eintrag.entry_id}_{B}") is not None
+    assert (
+        register.async_get_issue(DOMAIN, hinweis_kennung("stumme_teile", A, eintrag.entry_id))
+        is None
+    )
+    assert (
+        register.async_get_issue(DOMAIN, hinweis_kennung("stumme_teile", B, eintrag.entry_id))
+        is not None
+    )
 
 
 def test_kennung_des_eintrags_folgt_den_steuerungen():
