@@ -9,7 +9,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { ohneGruppen } from "./werte.js";
+import { KEIN_WERT, wertZeigen } from "./werte.js";
 
 export const HybridMixin = (Basis) =>
   class extends Basis {
@@ -85,11 +85,7 @@ export const HybridMixin = (Basis) =>
   }
 
   _hybridZahlText(zahl, stellen) {
-    return zahl.toLocaleString(this._zahlSprache(), {
-      minimumFractionDigits: stellen,
-      maximumFractionDigits: stellen,
-      ...ohneGruppen(this._hass),
-    });
+    return this._festeZahl(zahl, stellen);
   }
 
   /** Eine Zeile je Tarif mit Grenz-COP und der Quelle, die gerade günstiger ist. */
@@ -104,13 +100,12 @@ export const HybridMixin = (Basis) =>
     const strom = this._hybridZahl(tarif.entity);
     links.textContent = `${this._t("Tarif")} ${tarif.nummer}`;
     if (strom === null) {
-      rechts.textContent = "–";
+      wertZeigen(rechts, KEIN_WERT);
     } else {
       const grenze = strom / preis;
       rechts.textContent = `${this._t("Grenz-COP")} ${this._hybridZahlText(grenze, 2)}`;
       if (vergleich !== null) {
         const guenstiger = vergleich > grenze;
-        rechts.classList.add(guenstiger ? "zustand" : "warm");
         rechts.textContent += ` · ${this._t(guenstiger ? "Wärmepumpe" : "Pellets")}`;
       }
     }
@@ -152,7 +147,7 @@ export const HybridMixin = (Basis) =>
       }
       const cop = this._hybridCop(w.cop);
       const copHeute = this._hybridCop(w.cop_heute);
-      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._hybridZahlText(preis * 100, 2)} ct/kWh`];
+      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._hybridZahlText(preis * 100, 2)}\u202fct/kWh`];
       if (cop !== null) teile.push(`${this._t("COP aktuell")}: ${this._hybridZahlText(cop, 1)}`);
       if (copHeute !== null) teile.push(`${this._t("COP Heizen heute")}: ${this._hybridZahlText(copHeute, 1)}`);
       kopf.textContent = teile.join(" · ");

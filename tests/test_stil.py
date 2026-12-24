@@ -44,6 +44,32 @@ def test_safari_vergroessert_lange_zeilen_nicht():
     assert "text-size-adjust: 100%" in STIL
 
 
+# Eigener Ring nur, wo ihn ein anderes Element trägt als das mit dem Fokus.
+RING_AM_ELTERNTEIL = {
+    ".zahl-feld:has(input:focus-visible)": "die ganze Pille trägt den Ring des Felds",
+    ".falt-taste:focus-visible::after": "die Tippfläche über dem Kopf trägt den Ring",
+    ".falt-taste:focus-visible": "schaltet dafür den eigenen Ring ab",
+}
+
+
+def test_jedes_bedienelement_traegt_mit_der_tastatur_denselben_ring():
+    """Ohne die gemeinsame Regel zeigt der Browser seinen eigenen Ring; Einzelregeln ändern nur Abstand oder Farbe."""
+    css = _ohne_kommentare(STIL)
+    ringe = {}
+    for treffer in re.finditer(r"([^{}`;]*:focus-visible[^{}]*)\{([^{}]*)\}", css):
+        if re.search(r"(?<![-\w])outline\s*:", treffer.group(2)):
+            ringe[" ".join(treffer.group(1).split())] = " ".join(treffer.group(2).split())
+    gemeinsam = ringe.pop(":focus-visible", "")
+    assert "outline: 2px solid var(--hn-akzent)" in gemeinsam
+    assert set(ringe) == set(RING_AM_ELTERNTEIL)
+
+
+def test_tasten_antworten_ohne_bewegung_wenn_der_nutzer_sie_abschaltet():
+    assert "@media (prefers-reduced-motion: reduce) { :host { --hn-dauer: 0ms; } }" in STIL
+    druck = STIL.index("transform: scale(0.98)")
+    assert "prefers-reduced-motion: no-preference" in STIL[druck - 400 : druck]
+
+
 def test_kopf_der_automatik_bricht_um():
     """Name, Zustand und Einrichtung passen auf dem Telefon nicht in eine Zeile."""
     assert "flex-wrap: wrap" in _regel(".karte.automatik > .kartenkopf")
@@ -336,7 +362,6 @@ SCHEIN_STATT_SCHATTEN = {
     "schaubild.js: .schaubild .hybrid-teil.lampe": "Lampe leuchtet im Betrieb",
     "schaubild.js: .schaubild .pumpe.laeuft": "laufende Pumpe leuchtet in der Akzentfarbe",
     "schaubild.js: .schaubild .marke-wert.fuellgrad": "Kontur hält die Zahl auf der Zeichnung lesbar",
-    "tasten.js: .taste.an .beschriftung": "Beschriftung einer eingeschalteten Taste leuchtet",
 }
 SCHATTEN = re.compile(
     r"(?<![-\w])(?:box-shadow|text-shadow)\s*:\s*([^;{}]+)|(?<![-\w])drop-shadow\("

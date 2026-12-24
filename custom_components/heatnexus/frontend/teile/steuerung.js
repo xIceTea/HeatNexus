@@ -11,6 +11,7 @@
 
 import { ANNAHME_MS, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
 import { stufe, zahlHuelle } from "./zahlfeld.js";
+import { KEIN_WERT, wertZeigen } from "./werte.js";
 
 export const SteuerungMixin = (Basis) =>
   class extends Basis {
@@ -290,8 +291,8 @@ export const SteuerungMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       const ist = zustand && zustand.attributes.current_temperature;
-      zahl.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : "–";
-      sollZahl.textContent = this._sollwertText(kreis.entity, zustand && zustand.attributes.temperature);
+      wertZeigen(zahl, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
+      wertZeigen(sollZahl, this._sollwertText(kreis.entity, zustand && zustand.attributes.temperature));
       const rest = this._restzeit(zustand);
       laufzeit.style.display = rest ? "inline-flex" : "none";
       laufzeitText.textContent = rest ? this._tMit("Vorgabe {rest}", { rest }) : "";
@@ -331,7 +332,7 @@ export const SteuerungMixin = (Basis) =>
     gross.append(zahl, beschriftung);
     karte.appendChild(wasser.ist ? this._klickbar(gross, wasser.ist) : gross);
     this._bindungen.push(() => {
-      zahl.textContent = wasser.ist ? this._text(wasser.ist) : "–";
+      wertZeigen(zahl, wasser.ist ? this._text(wasser.ist) : KEIN_WERT);
     });
 
     if (wasser.sperre) {
@@ -420,7 +421,7 @@ export const SteuerungMixin = (Basis) =>
       gross.append(zahl, beschriftung);
       karte.appendChild(this._klickbar(gross, puffer.oben));
       this._bindungen.push(() => {
-        zahl.textContent = this._text(puffer.oben);
+        wertZeigen(zahl, this._text(puffer.oben));
       });
     }
 
@@ -567,7 +568,7 @@ export const SteuerungMixin = (Basis) =>
     const warten = this._sollwertWartet[entity];
     if (warten && soll === warten.vorher && Date.now() < warten.bis) return this._t("lädt …");
     if (warten) delete this._sollwertWartet[entity];
-    return soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : "–";
+    return soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : KEIN_WERT;
   }
 
   _auswahlFeld(titel, entity, hilfe, verwandte) {

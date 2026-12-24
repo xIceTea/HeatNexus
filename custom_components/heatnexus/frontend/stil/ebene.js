@@ -37,7 +37,6 @@ export const EBENE = `
   .eb-eintrag .titel { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .eb-eintrag:hover { background: var(--hn-linie); }
   .eb-eintrag:disabled { opacity: var(--hn-gesperrt); cursor: default; background: var(--hn-flaeche); }
-  .eb-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .eb-oeffnen {
     display: inline-flex; align-items: center; gap: 4px; flex: none;
     font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-akzent-schrift);
@@ -102,7 +101,6 @@ export const EBENE = `
   .eb-werte .status-zeile.stellbar.frisch .wert { color: var(--hn-gut); }
   .status-zeile.stellbar:hover .eb-stift { color: var(--hn-text); }
   .status-zeile.stellbar:disabled { opacity: var(--hn-gesperrt); cursor: default; }
-  .status-zeile.stellbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .eb-stift { flex: none; --mdc-icon-size: 18px; color: var(--hn-gedaempft); }
   .eb-leer { margin: 14px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   /* Aufnehmen: leise Taste neben der Zeile, aufgenommen im Akzent wie angeheftete Kacheln. */

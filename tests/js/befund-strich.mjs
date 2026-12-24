@@ -139,7 +139,7 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
     punkt.getBoundingClientRect = () => ({ left: 40 + i * 100, right: 50 + i * 100, width: 10, top: 0, bottom: 10, height: 10 });
   });
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 120 });
-  pruefen(blase(flaeche).textContent === "05.10.: -0,8\u202fK", "Punktspur: nächster Punkt zum Strich", blase(flaeche).textContent);
+  pruefen(blase(flaeche).textContent === "05.10.: −0,8\u202fK", "Punktspur: nächster Punkt zum Strich", blase(flaeche).textContent);
 }
 
 // Räume je Raum: jeder Balken eine eigene Spur, der Strich bleibt in seiner Zeile.

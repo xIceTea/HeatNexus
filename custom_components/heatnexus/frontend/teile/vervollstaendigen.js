@@ -13,7 +13,7 @@ const IGNORIEREN = "heatnexus/einstellungen/ignorieren";
 const PUNKTE = {
   quellen: { titel: t("Weitere Wärmequellen"), symbol: "mdi:fireplace", stelle: 0, bereich: "quellen" },
   strompreis: { titel: t("Strompreis"), symbol: "mdi:transmission-tower", stelle: null, bereich: "strompreis" },
-  automatik: { titel: t("Automatik"), symbol: "mdi:home-thermometer-outline", reiter: "automatik" },
+  automatik: { titel: t("Automatik"), symbol: "mdi:weather-sunny-alert", reiter: "automatik" },
   brennstoff: { titel: t("Erste Brennstofflieferung"), symbol: "mdi:truck-delivery-outline", reiter: "wartung" },
   aussentemperatur: { titel: t("Außentemperatur"), symbol: "mdi:thermometer", stelle: null, bereich: "oberflaeche" },
 };

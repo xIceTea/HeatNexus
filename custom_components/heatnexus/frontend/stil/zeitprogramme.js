@@ -46,7 +46,7 @@ export const ZEITPROGRAMME = `
   }
   .zahl-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .zahl-taste:not(:disabled):hover { background: var(--hn-linie); }
-  .zahl-taste:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: -2px; }
+  .zahl-taste:focus-visible { outline-offset: -2px; }
   /* Am Telefon braucht ein Finger mehr Fläche als ein Mauszeiger. */
   @media (max-width: 700px) { .zahl-taste { width: 44px; height: 44px; } }
 
@@ -102,7 +102,6 @@ export const ZEITPROGRAMME = `
   .zp-reiter button.gilt { background: var(--hn-gilt-flaeche); }
   .zp-reiter button.gilt .zp-programmname, .zp-reiter button.gilt .zp-mininame { color: var(--hn-text); font-weight: 600; }
   .zp-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-gilt); }
-  .zp-reiter button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-reiter .zp-programmname, .zp-reiter .zp-mininame { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 420px) {
     .zp-reiter button { flex: 1 1 auto; padding: 7px 5px; gap: 5px; }
@@ -112,7 +111,6 @@ export const ZEITPROGRAMME = `
   .zp-zeile[role="button"] { cursor: pointer; }
   .zp-zeile + .zp-zeile { border-top: 1px solid var(--hn-linie); }
   .zp-zeile[role="button"]:hover { background: color-mix(in srgb, var(--hn-flaeche) 60%, transparent); }
-  .zp-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-tagname { font-size: var(--hn-schrift-13); font-weight: 600; white-space: nowrap; }
   /* Der Wert vom Vortag, der eine Zeile vom Rest ihres Blocks trennt; leise direkt unter dem Tag. */
   .zp-vortag { margin-top: -4px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
@@ -171,7 +169,6 @@ export const ZEITPROGRAMME = `
     color: var(--hn-gedaempft); cursor: pointer; --mdc-icon-size: 18px;
   }
   .zp-stift:hover { color: var(--hn-text); background: var(--hn-flaeche); }
-  .zp-stift:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-benennen { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); }
   .zp-benennen .zp-bezeichnung-zeile { margin-bottom: 0; }
   .zp-benennen .zp-meldung { margin-top: 0; min-height: 0; }
@@ -207,7 +204,6 @@ export const ZEITPROGRAMME = `
   .zp-tagwahl[aria-pressed="true"] {
     background: var(--hn-gewaehlt-hauch); border-color: var(--hn-gewaehlt-rand); color: var(--hn-text); font-weight: 600;
   }
-  .zp-tagwahl:focus-visible, .zp-ze-feld:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .zp-ze-vorschau .zp-rahmen { --zp-unter: var(--hn-karte); }
   .zp-ze-aktionen { display: flex; justify-content: flex-end; gap: 8px; }
   .zp-ze-loesen { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); text-wrap: pretty; }

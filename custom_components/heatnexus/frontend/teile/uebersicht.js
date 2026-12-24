@@ -25,9 +25,12 @@ import {
   ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
-import { kesselzustand, phaseGesperrt } from "./kesselzustand.js";
-import { schmalVorGrad } from "./werte.js";
+import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
+import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
+
+// Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
+const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
@@ -326,12 +329,12 @@ export const UebersichtMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       if (!zustand) {
-        wert.textContent = this._t("–");
+        wertZeigen(wert, KEIN_WERT);
         return;
       }
       const ist = zustand.attributes.current_temperature;
       const soll = zustand.attributes.temperature;
-      wert.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : "–";
+      wertZeigen(wert, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
       sollzeile.textContent =
         soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : this._t("Raumtemperatur");
 
@@ -409,6 +412,18 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Systemstatus und Störungen
   // -------------------------------------------------------------------
+  /** Die Farbe eines Zustands: nur Betriebszustand des Kessels und Automatik tragen eine; alles andere ist Text. */
+  _zustandsfarbe(entity) {
+    if (!entity || !this._hatWert(entity)) return "";
+    const { state } = this._zustand(entity);
+    const anlagen = this._anlagen();
+    // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
+    const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
+    if (phase !== undefined) return phase;
+    const automatik = anlagen.some((a) => a.regelung && a.regelung.automatik === entity);
+    return automatik && !OHNE_FARBE.includes(state) ? "zustand" : "";
+  }
+
   /** Eine Zeile des Systemstatus; `text` setzt den Wert zusammen, `klick` öffnet die Detailansicht. */
   _statuszeile(entity, titel, symbol, { text = () => this._text(entity), klick = true } = {}) {
     const zeile = document.createElement("div");
@@ -422,21 +437,9 @@ export const UebersichtMixin = (Basis) =>
     zeile.append(links, wert);
     this._bindungen.push(() => {
       const inhalt = text();
-      wert.textContent = inhalt;
-      wert.title = inhalt;
-      // Farbe nach Art des Wertes: kurze Zustände grün, Leistungen orange,
-      // Zahlen blau – so wie im Muster. Ein langer Text bleibt neutral, sonst
-      // leuchtet die halbe Karte. Ein Sensor mit `state_class` ist eine Zahl wie ein Zähler, kein Zustand.
-      const zustand = entity && this._zustand(entity);
-      const einheit = zustand && zustand.attributes.unit_of_measurement;
-      const zahl = zustand && zustand.attributes.state_class;
-      wert.className = "wert";
-      if (einheit === "%" || einheit === "kW") wert.classList.add("warm");
-      else if (!einheit && !zahl && zustand && this._hatWert(entity) && inhalt.length <= 20) {
-        // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
-        const gesperrt = this._anlagen().some((a) => phaseGesperrt(a.kesselzustand, entity, zustand.state));
-        wert.classList.add(gesperrt ? "gesperrt" : "zustand");
-      }
+      wert.className = ["wert", this._zustandsfarbe(entity)].filter(Boolean).join(" ");
+      wertZeigen(wert, inhalt);
+      wert.title = mitBindestrich(inhalt);
     });
     return klick ? this._klickbar(zeile, entity) : zeile;
   }

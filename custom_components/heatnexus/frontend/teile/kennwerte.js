@@ -7,6 +7,7 @@
 
 import { kelvin, zahl } from "./automatik.js";
 import { tagMonatIn, zeitzone } from "./zeit.js";
+import { KEIN_WERT, wertZeigen } from "./werte.js";
 
 // Was die adaptive Heizkurve je Raum meldet; ein Eingriff folgt daraus nicht.
 const KURVE_HINWEISE = {
@@ -70,7 +71,9 @@ export const KennwerteMixin = (Basis) =>
       const kachel = knoten("div", `automatik-wert ${art}`);
       kachel.appendChild(knoten("div", "titel", this._t(titel)));
       const reihe = knoten("div", "werte");
-      reihe.appendChild(knoten("div", "zahl", zahl));
+      const wert = knoten("div", "zahl");
+      wertZeigen(wert, zahl);
+      reihe.appendChild(wert);
       if (beisatz) reihe.appendChild(knoten("div", "neben", beisatz));
       kachel.appendChild(reihe);
       if (inhalt) kachel.appendChild(inhalt);
@@ -154,7 +157,7 @@ export const KennwerteMixin = (Basis) =>
       const kachel = this._kachel(
         "aussentemperatur",
         "Außentemperatur",
-        this._dezimal(`${zahl(k.at)}\u202f°C`),
+        vorhanden(k.at) ? this._dezimal(`${zahl(k.at)}\u202f°C`) : KEIN_WERT,
         this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }),
         skala,
         fuss
@@ -204,7 +207,7 @@ export const KennwerteMixin = (Basis) =>
       const aus = w.sonnentag === false ? knoten("div", "fuss", this._t("Sonnentag ausgeschaltet")) : null;
       const jetzt = this._sonneJetzt(kreis);
       const beisatz = jetzt ? this._tMit("Jetzt: {wetter}", { wetter: jetzt }) : this._t("Sonnenquote");
-      const kachel = this._kachel("sonne", "Sonne heute", `${zahl(k.sonnenquote, 0)}\u202f%`, beisatz, skala, [aus]);
+      const kachel = this._kachel("sonne", "Sonne heute", vorhanden(k.sonnenquote) ? `${zahl(k.sonnenquote, 0)}\u202f%` : KEIN_WERT, beisatz, skala, [aus]);
       this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).sonnenquote);
       if (jetzt) this._klickbar(kachel.querySelector(".neben"), (kreis.konfig || {}).wetter);
       const vorrangZeile = kachel.querySelector(".vorrang-zeile");

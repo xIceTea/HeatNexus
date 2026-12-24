@@ -85,6 +85,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Zurück auf „Für den Alltag“ schaltet Fachparameter ab. Eigene Namen bleiben erhalten.
 
 **Oberfläche**
+- Panel: Tasten, Schalter, Überschriften und Hinweise sehen in allen Reitern gleich aus.
+- Panel: Der Fokus mit der Tastatur ist an jedem Bedienelement gleich gut zu sehen.
+- Panel: Farbe tragen nur Zustände von Kessel und Automatik, fehlende Werte stehen gedämpft da.
 - Zahlen haben in Steuerung, Automatik, Zeitprogrammen und Einstellungen große Tasten „−“ und „+“.
 - BioWIN, PuroWIN: Die Kachel „Laufzeit je Start“ heißt „Brennerläufe“ und zeigt die letzten Läufe.
 - Auswertung: Kennwerte ohne Ergebnis stehen eingeklappt am Ende der Karte.
