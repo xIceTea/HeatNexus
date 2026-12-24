@@ -52,6 +52,7 @@ from . import (
     laufliste,
     meldungszahl,
     messgrundlage,
+    momentaufnahme,
     pflegelauf,
     pufferlauf,
     waermepumpelauf,
@@ -239,6 +240,14 @@ def kennungen(entry: ConfigEntry, hass: HomeAssistant | None = None) -> dict[str
     return gefunden
 
 
+def momentaufnahmen(hass: HomeAssistant, coordinator: Any) -> dict[str, list[dict[str, Any]]]:
+    """Die Aufnahmen einer Anlage je Kesselknoten; leer ohne Befund."""
+    verwaltung = hass.data.get(SCHLUESSEL)
+    sammler = verwaltung.sammler.values() if verwaltung is not None else ()
+    archiv = next((s.archiv for s in sammler if s.coordinator is coordinator), None)
+    return archiv.momentaufnahmen if archiv is not None else {}
+
+
 def _kennungen_der_anlage(coordinator: Any, archiv: Any = None) -> dict[str, str]:
     """Kennung -> Domäne der Befund-Entitäten einer Anlage."""
     gefunden = {
@@ -325,6 +334,7 @@ class Sammler:
         self._umstellungen = messgrundlage.Umstellungen()
         # Je Kessel die laufende Phase; nur im Speicher, ein Neustart beginnt von vorn.
         self._verfolger: dict[str, kessellauf.Verfolger] = {}
+        self._beobachter = momentaufnahme.Beobachter()
         # Je Puffer die Temperaturen der letzten halben Stunde; nur im Speicher.
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
@@ -708,6 +718,12 @@ class Sammler:
         kessel = kessel_mit_startzaehler(c)
         if self._schritt(
             "meldungen", lambda: meldungszahl.messen(c, self.archiv, kessel, zeit), False
+        ):
+            self.speichern()
+        if self._schritt(
+            "momentaufnahme",
+            lambda: momentaufnahme.messen(c, self.archiv, self._beobachter, zeit),
+            False,
         ):
             self.speichern()
 

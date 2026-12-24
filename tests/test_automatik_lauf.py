@@ -458,7 +458,8 @@ async def test_ein_gescheiterter_start_reisst_den_eintrag_nicht_mit(
     elif ursache == "start":
         monkeypatch.setattr(Laufzeit, "starten", startet_und_scheitert)
     else:
-        zustand = {"stufen": ["x", "y"]}
+        # Jedes Feld liest nachsichtig; der Fehler steht für eines, das es nicht tut.
+        monkeypatch.setattr(Laufzeit, "_stufen_laden", lambda self, z: _kaputt(z))
 
     # Abgemeldete Auslöser: Ein übrig gebliebener Zeitgeber ließe den Test scheitern.
     assert await sz.neu_starten(zustand) is None
@@ -577,6 +578,32 @@ async def test_nur_geaenderte_raeume_oder_wetter_lernen_das_hausmodell_neu(
 
     assert aufrufe == {"lernen": 1 + neu, "nachtragen": 1}
     assert laufzeit.hausmodell == (None if neu else modell)
+
+
+async def test_umbenannter_raum_behaelt_hausmodell_und_lernstunden(hass, szenario, monkeypatch):
+    """Eine neue Entitäts-ID ist derselbe Raum; gelernt wird nicht von vorn."""
+    from custom_components.heatnexus.automatik import lernablage
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    geloescht = []
+
+    async def entfernen(_hass, device_id):
+        geloescht.append(device_id)
+
+    monkeypatch.setattr(lernablage, "entfernen", entfernen)
+    aufrufe = _zaehlen(monkeypatch)
+    sz = await szenario(ws=False)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    modell = ha._modell(1, tage=6)
+    sz.laufzeit.hausmodell = modell
+    hass.states.async_set("sensor.stube", "21.0", {"device_class": "temperature"})
+
+    await verweise_umschreiben(hass, "sensor.wohnzimmer", "sensor.stube")
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert sz.verwaltung.konfig(HEIZKREIS)["raeume"] == ["sensor.stube"]
+    assert (sz.laufzeit.hausmodell, geloescht) == (modell, [])
+    assert aufrufe == {"lernen": 1, "nachtragen": 1}
 
 
 async def _lernt_wieder(hass, szenario, monkeypatch, entfernen):

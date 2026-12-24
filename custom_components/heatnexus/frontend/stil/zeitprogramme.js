@@ -12,6 +12,11 @@ export const ZEITPROGRAMME = `
   /* Die Einheit hinter dem Eingabefeld: leise, aber da. */
   .zp-einheit { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); min-width: 20px; }
 
+  /* Mit „?“ bricht der Titel um, statt die Taste abzuschneiden. */
+  .status-zeile .titel.mit-hilfe { display: flex; align-items: center; gap: 8px; white-space: normal; overflow: visible; }
+  .titel.mit-hilfe > span { min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
+  .titel.mit-hilfe .fragezeichen { flex: none; }
+
   /* Zahlenfeld in einer Statuszeile - es soll aussehen wie der Wert daneben,
      nicht wie ein Formularfeld. Die Pfeilchen des Browsers sind abgeschaltet:
      Sie sassen ueber der Einheit und trafen die Schrittweite der Anlage
