@@ -164,14 +164,15 @@ export const KennwerteMixin = (Basis) =>
         "aussentemperatur",
         "Außentemperatur",
         vorhanden(k.at) ? this._dezimal(`${zahl(k.at)}\u202f°C`) : KEIN_WERT,
-        this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }),
+        vorhanden(k.at_gedaempft) ? this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }) : "",
         skala,
         fuss
       );
       const hinweis = "Die gedämpfte Außentemperatur entscheidet über nur Warmwasser. Die Steuerung rechnet mit der aktuellen Außentemperatur.";
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Außentemperatur", hinweis));
       this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).aussen);
-      this._klickbar(kachel.querySelector(".neben"), (kreis.entitaeten || {}).gedaempft);
+      const neben = kachel.querySelector(".neben");
+      if (neben) this._klickbar(neben, (kreis.entitaeten || {}).gedaempft);
       return kachel;
     }
 

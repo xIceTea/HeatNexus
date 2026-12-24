@@ -50,6 +50,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
 - Karteneditor: Die Liste „Anordnung“ zeigt nach einem Wechsel der Anlage die richtigen Namen.
+- Anordnung: Der Hinweis an der Spaltenwahl lautet „1 Spalte“ und ist übersetzt.
+- Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
+- Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
