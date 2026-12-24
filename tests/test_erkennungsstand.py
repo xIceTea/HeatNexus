@@ -426,8 +426,8 @@ def _koordinator(daten):
     )
 
 
-def test_ein_lauf_mit_luecken_legt_nichts_still(stilllegung, hass):
-    """Nach einem Erkennungslauf mit Lücken fehlen Beschreibungen, die es an der Anlage gibt."""
+def test_was_zu_einer_luecke_gehoert_wird_nicht_stillgelegt(stilllegung, hass):
+    """Ohne Antwort zu ihrer Adresse fehlt die Beschreibung, nicht der Datenpunkt."""
     from homeassistant.helpers import entity_registry as er
 
     eintrag, entitaet = _eintrag_in_hass(hass)
@@ -437,7 +437,8 @@ def test_ein_lauf_mit_luecken_legt_nichts_still(stilllegung, hass):
     assert register.async_get(entitaet).disabled_by is not None
 
     register.async_update_entity(entitaet, disabled_by=None)
-    koordinator.client.erkennung_unvollstaendig = True
+    koordinator.client.luecken = {"/1/60/0/0/7/0"}
+    koordinator.client.ohne_auskunft = lambda kennung: kennung == "SN1-0-0-7-0"
     stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": koordinator})
     assert register.async_get(entitaet).disabled_by is None
 

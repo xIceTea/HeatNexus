@@ -198,8 +198,9 @@ async def vollabzug(
     # den Dispatcher verlassen hat – die Erfolgsmeldung wartet das ab, sonst
     # nennt sie eine zu kleine Zahl.
     _meldung_planen(hass, entry, host, vollstaendig)
-    # Ein Stand mit Lücken bleibt im Speicher; der nächste Start liest neu ein.
-    if not vollstaendig:
+    # Ein Stand mit Lücken nennt sie; der nächste Start liest noch einmal nach. Den Stand vor
+    # einem Magerlauf hat die neue Fassung nicht bestätigt.
+    if client.magerlauf:
         return
 
     data = client.export_discovery()
@@ -227,6 +228,8 @@ async def _einlesen_mit_wiederholung(client, host: str, erzwingen: bool) -> str:
     Zurück kommt `EINLESEN_VOLL`, `EINLESEN_LUECKEN` (gelesen, aber mit Lücken) oder `EINLESEN_FEHLER`.
     """
     ergebnis = EINLESEN_FEHLER
+    if erzwingen:
+        client.luecken_bestaetigen()
     for versuch, pause in enumerate((*VOLLABZUG_PAUSEN, None), start=1):
         try:
             await client.async_init(erzwingen=erzwingen or versuch > 1)

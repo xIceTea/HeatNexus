@@ -41,6 +41,9 @@ from .transport import GesendeterStand, TransportMixin, wirksamer_port
 
 _LOGGER = logging.getLogger(__name__)
 
+# Unter dieser Adresse nennt die Steuerung ihre Knoten; als Lücke steht sie für Unlesbares darin.
+STRUKTURADRESSE = "/1"
+
 
 class WindhagerHttpClient(
     TransportMixin,
@@ -147,8 +150,8 @@ class WindhagerHttpClient(
         self.gelesen: dict[str, datetime] = {}
         self._letzte_objekte: dict = {}
         self._letzte_meldungen: dict[str, str] = {}
-        # Knoten mit Meldung, die in der letzten Antwort aus `/1` fehlten.
-        self._knoten_vermisst: set[str] = set()
+        # Knoten mit Meldung, die in den letzten Antworten aus `/1` fehlten, und wie oft in Folge.
+        self._knoten_vermisst: dict[str, int] = {}
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
@@ -217,6 +220,8 @@ class WindhagerHttpClient(
         self._oid_nutzer: dict[str, int] = {}
         # Ablehnungen in Folge je Adresse, bis `ABLEHNUNGEN_BIS_ABMELDEN` sie abmeldet.
         self._ablehnungen: dict[str, int] = {}
+        # Misslungene Lesungen in Folge je Adresse, bis `FEHLSCHLAEGE_BIS_LEER` ihren Wert leert.
+        self._fehlschlaege: dict[str, int] = {}
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
@@ -232,6 +237,10 @@ class WindhagerHttpClient(
         self._erkennung_mager = False
         # `/1` enthielt im letzten Lauf Einträge, die nicht zu lesen waren.
         self._struktur_unlesbar = False
+        # Gerätekennungen der Funktionen, die `/1` im letzten Lauf lesbar nannte.
+        self._geraete_genannt: set[str] = set()
+        # Lücken, die schon der gespeicherte Stand führte; sie verlangen keinen weiteren Lauf.
+        self._luecken_bestaetigt: frozenset[str] = frozenset()
         # LON-Adressräume ohne Antwort: Bekanntes bleibt, der Lauf gilt trotzdem als vollständig.
         self._wurzel_ueberbrueckt: set[str] = set()
         # Freie Funktionen aus `/1` mit Namen, dazu jede Menüwurzel ohne Antwort in diesem Lauf.
@@ -262,14 +271,28 @@ class WindhagerHttpClient(
         )
 
     @property
+    def luecken(self) -> set[str]:
+        """Was im geltenden Stand ohne Auskunft blieb: Datenpunkte, Funktionen oder `/1` selbst."""
+        struktur = {STRUKTURADRESSE} if self._struktur_unlesbar else set()
+        return self._metadaten_luecken | self._wurzel_luecken | struktur
+
+    def luecken_bestaetigen(self) -> None:
+        """Die Lücken des geladenen Stands gelten als dauerhaft, wenn der nächste Lauf sie wieder findet."""
+        self._luecken_bestaetigt = frozenset(self.luecken)
+
+    @property
     def erkennung_unvollstaendig(self) -> bool:
-        """Sagen, ob der letzte Erkennungslauf Adressen ohne Antwort zurückließ."""
-        return bool(
-            self._metadaten_luecken
-            or self._wurzel_luecken
-            or self._erkennung_mager
-            or self._struktur_unlesbar
-        )
+        """Sagen, ob der geltende Stand Lücken hat, die ein weiterer Lauf schließen könnte."""
+        return self._erkennung_mager or not self.luecken <= self._luecken_bestaetigt
+
+    def ohne_auskunft(self, kennung: str) -> bool:
+        """Ob eine Kennung ohne Beschreibung zu einer Lücke gehört; dann ist sie nicht entfallen."""
+        if self._struktur_unlesbar:
+            geraet = "-".join(kennung.split("-")[:2])
+            if geraet not in {d.get("device_id") for d in self.devices}:
+                return True
+        teile = (self._kennung(a) for a in self.luecken - {STRUKTURADRESSE})
+        return any(f"{kennung}-".startswith(f"{teil}-") for teil in teile)
 
     @property
     def magerlauf(self) -> bool:
@@ -412,10 +435,13 @@ class WindhagerHttpClient(
         dieser Lauf räumte sonst still die halbe Anlage ab. Der alte Stand
         bleibt dann stehen, der nächste Lauf versucht es erneut.
         """
-        vorher = len(vorheriger.get("oids") or ()) if vorheriger else 0
-        if vorher and vorheriger.get("struktur") not in (None, self._struktur):
+        vorheriger = vorheriger or {}
+        # Eine Adresse ohne Auskunft ist kein Datenpunkt, der jetzt fehlen könnte.
+        bekannt = set(vorheriger.get("oids") or ()) - set(vorheriger.get("luecken") or ())
+        if bekannt and vorheriger.get("struktur") not in (None, self._struktur):
             # Fehlt eine Funktion nun in `/1`, fehlen ihre Datenpunkte zu Recht.
-            vorher = len(self._noch_vorhanden(vorheriger["oids"], vorheriger["struktur"]))
+            bekannt = self._noch_vorhanden(bekannt, vorheriger["struktur"])
+        vorher = len(bekannt)
         if vorher < ERKENNUNG_MIN_DATENPUNKTE:
             return False
         jetzt = len(self.oids or ())

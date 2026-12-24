@@ -370,7 +370,7 @@ async def _erkennungsstand_laden(
         if auch_alt:
             return True, True
         nachgelegt = await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
-        return True, client.bus_fehlt or not nachgelegt
+        return True, client.bus_fehlt or not nachgelegt or client.erkennung_unvollstaendig
     stored = await store.async_load()
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
@@ -388,6 +388,8 @@ async def _erkennungsstand_laden(
         mem_cache[cache_key] = stored["data"]
     # Aus der Menüansicht Aufgenommenes ohne Deskriptor fragt die Anlage einzeln ab, ohne volle Erkennung.
     abgleichen = auch_alt or abgleich_noetig(stored, version, scope["sprache"])
+    # Der Stand entstand mit Lücken: Dieser Start liest noch einmal nach.
+    abgleichen = abgleichen or client.erkennung_unvollstaendig
     abgleichen = abgleichen or not await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
     neustart_hinweis(hass, entry, host, stored.get("sprache", "de") != scope["sprache"])
     if client.bus_fehlt:

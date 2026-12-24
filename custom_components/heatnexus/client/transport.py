@@ -375,6 +375,13 @@ class TransportMixin:
             return oid, None, 0
 
     @staticmethod
+    def _nennt_wert(data: object) -> bool:
+        """Ob eine Antwort über den Wert Auskunft gibt; auch ein Datensatz ohne `value` tut das."""
+        if not isinstance(data, dict) or not data or isinstance(data.get("value"), list | dict):
+            return False
+        return "value" in data or "code" not in data
+
+    @staticmethod
     def _wert_oder_none(value):
         """Rohwert übernehmen; die Leermarken der Anlage werden zu None.
 
@@ -412,18 +419,13 @@ class TransportMixin:
                     CannotConnect, "wert_abruf_status", anlage=self.host, status=status
                 )
                 return oid, FEHLGESCHLAGEN
-            value = data.get("value") if isinstance(data, dict) else None
-            if (
-                not isinstance(data, dict)
-                or isinstance(value, list | dict)
-                or ("value" not in data and ("code" in data or not data))
-            ):
+            if not self._nennt_wert(data):
                 # Ein unlesbarer Rumpf oder eine Fehlermeldung ist keine Auskunft über den Wert.
                 self._letzter_lesefehler = mit_text(
                     CannotConnect, "werte_nicht_lesbar", anlage=self.host
                 )
                 return oid, FEHLGESCHLAGEN
-            return oid, self._wert_oder_none(value)
+            return oid, self._wert_oder_none(data.get("value"))
         except Exception as e:
             # Je Adresse nur Debug: Bei einem Ausfall scheitert jede. Die Sammelzeile
             # schreibt der Abruf.

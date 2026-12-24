@@ -27,6 +27,12 @@ from .gemeinsam import endliche_zahl, gelesene_ebenen, kuratierte_adressen
 _LOGGER = logging.getLogger(__name__)
 
 
+def _kennung_im_eintrag(eintrag: object, schluessel: str) -> str | int | None:
+    """Die Kennung eines Menüeintrags, Zahl oder Text; None heißt unlesbar."""
+    kennung = eintrag.get(schluessel) if isinstance(eintrag, dict) else None
+    return kennung if isinstance(kennung, str | int) and not isinstance(kennung, bool) else None
+
+
 class MenuesMixin:
     """Datenpunkte über die Menü-Ebenen einer Funktion einlesen."""
 
@@ -67,10 +73,8 @@ class MenuesMixin:
 
         def brauchbar(eintrag) -> bool:
             # Eine Adresse ist Text, ein `nvIndex` Zahl oder Text; alles andere ist kein Datenpunkt.
-            kennung = eintrag.get(schluessel) if isinstance(eintrag, dict) else None
-            if schluessel == "OID":
-                return isinstance(kennung, str)
-            return isinstance(kennung, str | int) and not isinstance(kennung, bool)
+            kennung = _kennung_im_eintrag(eintrag, schluessel)
+            return isinstance(kennung, str) or (kennung is not None and schluessel != "OID")
 
         # Das Bedienteil der Anlage fordert mit count=-1 alle Einträge einer
         # Ebene auf einmal an. Es gibt Steuerungen, die darauf mit einer leeren
@@ -246,19 +250,21 @@ class MenuesMixin:
             _LOGGER.warning("%s antwortet nicht und wird übergangen", prefix)
             status = 0
         if status == 0 or status >= 500:
-            # Keine Antwort ist keine Absage: Der Teil kann vorhanden sein.
-            _LOGGER.debug("%s: Menüwurzel ohne Antwort (HTTP %s)", prefix, status)
-            self._wurzel_luecken.add(prefix)
             self._wurzel_ohne_antwort.add(prefix)
+        # Nur `404` und eine leere Liste heißen: kein Menü. Alles andere sagt nichts über den Teil.
+        if status == 404 or (status == 200 and root == []):
             return None
-        if status != 200 or not isinstance(root, list) or not root:
-            return None
-        if not isinstance(root[0], dict) or "id" not in root[0]:
+        if (
+            status != 200
+            or not isinstance(root, list)
+            or _kennung_im_eintrag(root[0], "id") is None
+        ):
+            _LOGGER.debug("%s: Menüwurzel ohne Auskunft (HTTP %s)", prefix, status)
+            self._wurzel_luecken.add(prefix)
             return None
         ebenen: dict[str, int] = {}
         for m in root:
-            kennung = m.get("id") if isinstance(m, dict) else None
-            if not isinstance(kennung, str | int) or isinstance(kennung, bool):
+            if (kennung := _kennung_im_eintrag(m, "id")) is None:
                 # Ein unlesbarer Eintrag kann eine Ebene sein; die Funktion wird einzeln nachgelesen.
                 self._luecke_merken(prefix)
                 continue
@@ -269,8 +275,8 @@ class MenuesMixin:
         """Alle Datenpunkte einer Funktion über ihre Menü-Ebenen einlesen."""
         menus = await self._menue_ebenen(prefix)
         if menus is None:
-            # Eine gemeldete Funktion liest die Erkennung dann Adresse für Adresse.
-            if fct_type is not None:
+            # Eine gemeldete Funktion mit bekannten Ebenen liest die Erkennung dann Adresse für Adresse.
+            if get_layers(fct_type):
                 self._wurzel_luecken.discard(prefix)
             return {}
 

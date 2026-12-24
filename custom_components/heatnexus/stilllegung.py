@@ -312,11 +312,6 @@ def _abgleich_moeglich(hass: HomeAssistant, entry: ConfigEntry, coordinators: di
     if not all(getattr(c.client, "_vollstaendig", False) for c in coordinators.values()):
         # Vor dem Vollabzug ist die Liste noch unvollständig – nichts anfassen.
         return False
-    if any(
-        getattr(c.client, "erkennung_unvollstaendig", False) is True for c in coordinators.values()
-    ):
-        # Nach einem Lauf mit Lücken fehlen Beschreibungen, die es an der Anlage gibt.
-        return False
     # Keine Daten heißen nicht: keine Datenpunkte. Ein Erkennungsstand aus dem
     # Zwischenspeicher gilt sofort als vollständig, der erste Abruf kann aber
     # in die Zeitüberschreitung laufen. Dann gälte jede Entität als abgewählt.
@@ -393,11 +388,8 @@ def abgewaehlte_entitaeten_stilllegen(
 
     abgewaehlt = abwahl_abholen(hass, entry)
     ruhende = ruhe_abholen(hass, entry)
-    geantwortet = {
-        beschreibung.get("device_id")
-        for coordinator in coordinators.values()
-        for beschreibung in (coordinator.data or {}).get("devices", [])
-    }
+    beschrieben = [d for c in coordinators.values() for d in (c.data or {}).get("devices", [])]
+    geantwortet = {beschreibung.get("device_id") for beschreibung in beschrieben}
     # Entitäten der Serviceebene sind absichtlich deaktiviert angelegt; sie
     # dürfen beim Wiederdazuwählen nicht versehentlich eingeschaltet werden.
     standardmaessig_an = verwaiste.bekannte_kennungen(entry, coordinators, hass)
@@ -408,9 +400,8 @@ def abgewaehlte_entitaeten_stilllegen(
     # Dieselbe Regel wie der Reparatureintrag: Kennung **und** Domäne. Sonst
     # gilt eine Zeile hier als vorhanden, die dort verwaist heißt.
     # Behaltene zählen hier mit: Eine Abwahl löscht auch sie.
-    verwaiste_ids = {
-        e.entity_id for e in verwaiste.finden(hass, entry, coordinators, behaltene=True)
-    }
+    waisen = verwaiste.finden(hass, entry, coordinators, behaltene=True, offene=True)
+    verwaiste_ids = {e.entity_id for e in waisen}
     verwaiste.merkliste_aufraeumen(hass, entry, verwaiste_ids)
     nur_lesend = nur_lesende_fachparameter(coordinators)
     von_integration = er.RegistryEntryDisabler.INTEGRATION
@@ -418,9 +409,11 @@ def abgewaehlte_entitaeten_stilllegen(
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, coordinators) - zusatzwerte
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.entity_id in verwaiste_ids:
-            entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend) or _abgewaehlt(
-                eintrag.unique_id, abgewaehlt, geantwortet
-            )
+            entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend)
+            # Ohne Antwort der Steuerung fehlt nur die Beschreibung.
+            if not entfernen and verwaiste.ohne_auskunft(coordinators, eintrag.unique_id):
+                continue
+            entfernen = entfernen or _abgewaehlt(eintrag.unique_id, abgewaehlt, geantwortet)
             if _verwaiste_behandeln(registry, eintrag, entfernen):
                 ohne_datenpunkt += not verwaiste.behalten(eintrag)
             else:

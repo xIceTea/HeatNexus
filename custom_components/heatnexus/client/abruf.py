@@ -23,6 +23,7 @@ from ..const import (
     BETRIEBSWERTE,
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
+    FEHLSCHLAEGE_BIS_LEER,
     FETCH_CONCURRENCY,
     FOLGEWERTE,
     GERAETEINFO_ADRESSEN,
@@ -57,6 +58,7 @@ from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
     alarmcode_stoerung,
+    ganzzahl,
     gleicher_wert,
     gnmn_aus_oid,
     profil_ohne_wahl,
@@ -604,6 +606,7 @@ class AbrufMixin:
             if wert is FEHLGESCHLAGEN:
                 misslungen.add(oid)
                 continue
+            self._fehlschlaege.pop(oid, None)
             if oid in self.zurueckgehalten:
                 self._rest.add(oid)
                 continue
@@ -827,27 +830,35 @@ class AbrufMixin:
             return dict(self._letzte_meldungen), None
         out: dict = {}
         genannt: set[str] = set()
+        unlesbar = False
         for dev in devs:
-            nid = dev.get("nodeId") if isinstance(dev, dict) else None
-            if nid is None:
+            if isinstance(dev, dict) and dev.get("nodeId") is None:
+                continue
+            if (nid := ganzzahl(dev.get("nodeId")) if isinstance(dev, dict) else None) is None:
+                unlesbar = True
                 continue
             genannt.add(str(nid))
-            msgs = [
-                v for k, v in dev.items() if self._FEMSG_RE.match(k) and v and isinstance(v, str)
-            ]
-            if msgs:
-                out[str(nid)] = "  ".join(msgs)
+            msgs = [v for k, v in dev.items() if self._FEMSG_RE.match(k) and v]
+            if any(not isinstance(v, str | int | float) for v in msgs):
+                # Unlesbar heißt nicht störungsfrei.
+                msgs = [self._letzte_meldungen.get(str(nid), "")]
+            if text := "  ".join(map(str, msgs)):
+                out[str(nid)] = text
         if not genannt:
             # Eine Antwort ohne Knoten sagt nichts über die Meldungen.
             return dict(self._letzte_meldungen), None
         # Fehlt ein Knoten zum ersten Mal, ist das noch keine Auskunft über seine Meldung.
+        # Hinter einem unlesbaren Eintrag kann er stecken; dann gilt sie länger.
+        geduld = FEHLSCHLAEGE_BIS_LEER if unlesbar else 2
         fehlt = self._letzte_meldungen.keys() - genannt
-        # Ein unlesbarer Eintrag kann jeder Knoten sein; dann gilt keiner als vermisst.
-        if any(not isinstance(dev, dict) for dev in devs):
-            self._knoten_vermisst, fehlt = set(), set()
-            out.update({n: m for n, m in self._letzte_meldungen.items() if n not in genannt})
-        out.update({nid: self._letzte_meldungen[nid] for nid in fehlt - self._knoten_vermisst})
-        self._knoten_vermisst = fehlt
+        self._knoten_vermisst = {n: self._knoten_vermisst.get(n, 0) + 1 for n in fehlt}
+        out.update(
+            {
+                n: self._letzte_meldungen[n]
+                for n, mal in self._knoten_vermisst.items()
+                if mal < geduld
+            }
+        )
         self._letzte_meldungen = out
         return out, devs
 
@@ -1376,6 +1387,7 @@ class AbrufMixin:
             raise self._letzter_lesefehler or mit_text(
                 CannotConnect, "werte_nicht_lesbar", anlage=self.host
             )
+        self._veraltetes_leeren(misslungen)
         self._rest_ausfall_pruefen(rest_vorher)
         if not misslungen:
             self._teilausfall_gemeldet = False
@@ -1389,6 +1401,13 @@ class AbrufMixin:
             gelesen,
             self._letzter_lesefehler,
         )
+
+    def _veraltetes_leeren(self, misslungen: set[str]) -> None:
+        """Einen Wert auf unbekannt setzen, dessen Adresse zu oft in Folge nicht lesbar war."""
+        for oid in misslungen:
+            self._fehlschlaege[oid] = self._fehlschlaege.get(oid, 0) + 1
+            if self._fehlschlaege[oid] >= FEHLSCHLAEGE_BIS_LEER and oid in self._letzte_werte:
+                self._letzte_werte[oid] = None
 
     def geraet_oids(self, device_id: str) -> list[str]:
         """Die zyklisch abgefragten Adressen eines Anlagenteils, für „Werte jetzt abfragen“.

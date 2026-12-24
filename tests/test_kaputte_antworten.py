@@ -19,6 +19,8 @@ from .conftest import requires_ha
 pytestmark = requires_ha()
 
 ANLAGE, UMFANG, KNOTEN = "uml-puffer", "betreiber", "15"
+# Dieselbe Anlage, die Funktion /1/16/1 als Energiezähler: Ihre Adressen nennt nur das Menü.
+NUR_MENUE = "nur-menue"
 NODES = [{"nodeId": 15, "device": {"name": "Modul"}}]
 
 
@@ -39,8 +41,11 @@ class Stoerspiel(Nachspiel):
 
     def __init__(self, name: str) -> None:
         """Ohne Störung antwortet es wie das Nachspiel, dazu mit einer Knotenliste."""
-        super().__init__(name)
+        super().__init__(ANLAGE if name == NUR_MENUE else name)
         self.stoerung: tuple | None = None
+        if name == NUR_MENUE:
+            knoten = next(k for k in self.daten["struktur"] if str(k["nodeId"]) == "16")
+            next(f for f in knoten["functions"] if f["fctId"] == 1)["fctType"] = 12
         self.daten["endpunkte"]["/api/1.0/nodes"] = [NODES, 200]
 
     def _veraendert(self, pfad: str, daten, status: int):
@@ -181,18 +186,18 @@ async def _ohne_pausen(monkeypatch):
     schleife.set_debug(fehlersuche)
 
 
-def _client():
+def _client(anlage: str = ANLAGE):
     from custom_components.heatnexus.client import WindhagerHttpClient
 
     client = WindhagerHttpClient(HOST, "x", **UMFAENGE[UMFANG])
-    spiel = Stoerspiel(ANLAGE)
+    spiel = Stoerspiel(anlage)
     spiel.einsetzen(client)
     return client, spiel
 
 
-async def _guter_stand():
+async def _guter_stand(anlage: str = ANLAGE):
     """Eine vollständig eingelesene Anlage nach dem ersten Abruf."""
-    client, spiel = _client()
+    client, spiel = _client(anlage)
     await client.async_init_basic()
     await client.async_init()
     assert not client.erkennung_unvollstaendig
@@ -221,9 +226,11 @@ def _sagt_nichts(art: str, veraendern) -> bool:
     return ohne and (art, veraendern) != ("objekt", OHNE_AUSKUNFT[_409])
 
 
-async def _abgleich(art: str, veraendern, knoten: str | None = None) -> list[str]:
+async def _abgleich(
+    art: str, veraendern, knoten: str | None = None, anlage: str = ANLAGE
+) -> list[str]:
     """Ein voller Erkennungslauf mit veränderten Antworten über einem guten Stand."""
-    client, spiel, _daten = await _guter_stand()
+    client, spiel, _daten = await _guter_stand(anlage)
     vorher = _kennungen(client)
     spiel.stoerung = (art, veraendern, knoten)
     fehler = await _erlaubt(client.async_init(erzwingen=True))
@@ -237,8 +244,8 @@ async def _abgleich(art: str, veraendern, knoten: str | None = None) -> list[str
     verloren = [k for k in vorher if k not in jetzt]
     if knoten and any(not vorher[k].startswith((f"/1/{knoten}/", k)) for k in verloren):
         maengel.append("ein anderer Knoten hat Datenpunkte verloren")
-    if _sagt_nichts(art, veraendern) and verloren and not client.erkennung_unvollstaendig:
-        maengel.append(f"{len(verloren)} Datenpunkte fehlen, der Lauf gilt als vollständig")
+    if _sagt_nichts(art, veraendern) and verloren:
+        maengel.append(f"{len(verloren)} Datenpunkte fehlen: {verloren[:3]}")
     return maengel
 
 
@@ -299,6 +306,25 @@ async def test_ein_knoten_mit_fehler_nimmt_die_uebrigen_nicht_mit(art):
         if gefunden := await _abgleich(art, veraendern, KNOTEN):
             maengel[name] = gefunden
     assert not maengel, json.dumps(maengel, ensure_ascii=False, indent=1)
+
+
+async def test_eine_funktion_nur_mit_menue_behaelt_ihre_datenpunkte():
+    """Die Adressen eines Energiezählers nennt nur das Menü; schweigt es, bleibt das Bekannte."""
+    client, _spiel, _daten = await _guter_stand(NUR_MENUE)
+    assert any((d.get("oid") or "").startswith("/1/16/1/") for d in client.devices)
+    maengel = {}
+    for name, veraendern in OHNE_AUSKUNFT.items():
+        if gefunden := await _abgleich("menuewurzel", veraendern, None, NUR_MENUE):
+            maengel[name] = gefunden
+    assert not maengel, json.dumps(maengel, ensure_ascii=False, indent=1)
+
+
+@pytest.mark.parametrize("name", ["404", "leere Liste"])
+async def test_eine_absage_der_menuewurzel_ist_keine_luecke(name):
+    client, spiel, _daten = await _guter_stand(NUR_MENUE)
+    spiel.stoerung = ("menuewurzel", MIT_AUSKUNFT[name], None)
+    await client.async_init(erzwingen=True)
+    assert not client.erkennung_unvollstaendig
 
 
 def test_die_einrichtung_liest_jede_struktur():
@@ -377,3 +403,83 @@ async def test_zwei_erkennungslaeufe_laufen_nacheinander():
     client._discover = gezaehlt
     await asyncio.gather(client.async_init(erzwingen=True), client.async_init(erzwingen=True))
     assert hoechstens == 1
+
+
+async def _lesungen(client, anzahl: int) -> dict:
+    daten: dict = {}
+    for _ in range(anzahl):
+        client._tick = 1
+        client._rest |= client.abrufplan
+        daten = await client.fetch_all()
+    return daten
+
+
+@pytest.mark.parametrize("name", [_409, "500", "502", "Fehlerrumpf mit 200", "leeres Objekt"])
+async def test_ein_wert_mit_dauerfehler_gilt_nicht_endlos(name):
+    """Einige Fehlantworten übersteht der Wert; danach ist er unbekannt, bis die Adresse antwortet."""
+    from custom_components.heatnexus.const import FEHLSCHLAEGE_BIS_LEER
+
+    client, spiel, gut = await _guter_stand()
+    oid = next(o for o in sorted(client.abrufplan) if gut["oids"].get(o) is not None)
+    spiel.stoerung = ("wert", OHNE_AUSKUNFT[name], oid.removeprefix("/1/"))
+
+    assert (await _lesungen(client, FEHLSCHLAEGE_BIS_LEER - 1))["oids"][oid] == gut["oids"][oid]
+    leer = await _lesungen(client, 1)
+    assert leer["oids"][oid] is None
+    assert [k for k, w in gut["oids"].items() if w is not None and leer["oids"][k] is None] == [oid]
+
+    spiel.stoerung = None
+    assert (await _lesungen(client, 1))["oids"][oid] == gut["oids"][oid]
+
+
+def _meldungsclient(antworten: list):
+    client, _spiel = _client()
+
+    async def fetch(_pfad, semaphore=None):
+        return antworten.pop(0) if len(antworten) > 1 else antworten[0]
+
+    client.fetch = fetch
+    client._letzte_meldungen = {"15": "Stoerung 7"}
+    return client
+
+
+@pytest.fixture
+def _mit_meldungen(monkeypatch):
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    monkeypatch.setattr(WindhagerHttpClient, "meldungen_gelesen", property(lambda self: True))
+
+
+@pytest.mark.parametrize(("wert", "erwartet"), [(327, "327"), (["x"], "Stoerung 7"), ("", None)])
+async def test_eine_meldung_in_anderer_form(_mit_meldungen, wert, erwartet):
+    """Eine Zahl ist eine Meldung, eine Liste sagt nichts, leer heißt: keine Störung."""
+    client = _meldungsclient([[{"nodeId": 15, "FE01msg": wert}]])
+    assert (await client._meldungen_lesen())[0].get("15") == erwartet
+
+
+async def test_unlesbares_haelt_die_meldung_eines_entfernten_knotens_nicht_endlos(_mit_meldungen):
+    from custom_components.heatnexus.const import FEHLSCHLAEGE_BIS_LEER
+
+    client = _meldungsclient([[{"nodeId": 60}, None]])
+    for _ in range(FEHLSCHLAEGE_BIS_LEER - 1):
+        assert (await client._meldungen_lesen())[0] == {"15": "Stoerung 7"}
+    assert (await client._meldungen_lesen())[0] == {}
+
+
+async def test_eine_unlesbare_knotennummer_ist_kein_genannter_knoten(_mit_meldungen):
+    client = _meldungsclient([[{"nodeId": 60}, {"nodeId": [15]}]])
+    for _ in range(3):
+        assert (await client._meldungen_lesen())[0] == {"15": "Stoerung 7"}
+
+
+@pytest.mark.parametrize("antwort", [[None], [{"nodeId": [1]}], [{}], []])
+async def test_eine_struktur_ohne_knoten_richtet_nichts_ein(monkeypatch, antwort):
+    from custom_components.heatnexus import formulare
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    async def _get(self, url, semaphore=None, frist=None):
+        return antwort, 200
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", _get)
+    with pytest.raises(CannotConnect):
+        await formulare.validate_connection(HOST, "x")

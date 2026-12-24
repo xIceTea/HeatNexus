@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import re
 
 from ..const import EXTRA_OIDS_BY_FCT, FCT_ENTITY_MAP, PROFIL_SCHONGANG, PROFIL_STANDARD
 
@@ -43,6 +44,15 @@ def endliche_zahl(text: object) -> float | None:
 
 # `2/0` Alarmcode ohne Störung: 0, oder 65535 über dem gemeldeten Bereich für „kein Code“.
 ALARMCODE_OHNE_STOERUNG = (0, 65535)
+
+
+def ganzzahl(wert: object) -> int | None:
+    """Eine ganze Zahl aus Zahl oder Ziffernfolge; alles andere ist keine."""
+    if isinstance(wert, int) and not isinstance(wert, bool):
+        return wert
+    if isinstance(wert, str) and re.fullmatch(r"-?\d+", wert.strip()):
+        return int(wert)
+    return None
 
 
 def alarmcode_stoerung(wert: object) -> bool | None:

@@ -108,7 +108,7 @@ async def test_die_pruefung_fragt_am_angegebenen_port(formulare, monkeypatch):
 
     async def get(self, url, semaphore=None):
         gefragt.append(url)
-        return [{"neuronId": "k", "functions": []}], 200
+        return [{"nodeId": 60, "neuronId": "k", "functions": []}], 200
 
     monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", get)
     await formulare.validate_connection("192.0.2.10", "geheim", port=8080)

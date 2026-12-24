@@ -143,7 +143,7 @@ class MetadatenMixin:
         self.devices = kept
         self.oids -= missing
         await self._nachbearbeiten(meta)
-        self._wurzel_luecken_ueberbruecken()
+        self._luecken_ueberbruecken(missing)
 
     async def _nachsuchen(self, praefixe: dict[str, int], quellen: dict[str, dict]) -> bool:
         """Eine fehlende Adresse aus `geraete.NACHSUCHEN`, deren Bedingung gilt, erneut lesen.
@@ -178,15 +178,19 @@ class MetadatenMixin:
             return False
         return status == 200
 
-    def _wurzel_luecken_ueberbruecken(self) -> None:
-        """Die bekannten Beschreibungen eines Teils behalten, dessen Menüwurzel schwieg.
+    def _luecken_ueberbruecken(self, abgesagt: set[str]) -> None:
+        """Die bekannten Beschreibungen der Teile behalten, zu denen die Anlage nichts sagte.
 
-        Eine Lücke bleibt nur, wo vorher etwas bekannt war; was nie da war, geht nicht verloren.
+        Eine Lücke bleibt nur, wo vorher etwas bekannt war oder `/1` die Funktion nennt.
         """
-        behalten: set[str] = set()
+        behalten = set(self._teilnamen)
         vorhanden = {d.get("id") for d in self.devices}
         for d in self._geraete_waehrend_einlesen or ():
-            if d.get("id") in vorhanden or not (teile := self._ohne_antwort_zu(d)):
+            if d.get("id") in vorhanden or d.get("oid") in abgesagt:
+                continue
+            # Ein Gerät, das `/1` nicht nennt, kann hinter einem unlesbaren Eintrag stecken.
+            verdeckt = self._struktur_unlesbar and d.get("device_id") not in self._geraete_genannt
+            if not (teile := self._ohne_antwort_zu(d)) and not verdeckt:
                 continue
             behalten |= teile
             self.devices.append(dict(d))

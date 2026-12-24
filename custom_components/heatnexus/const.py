@@ -736,6 +736,9 @@ MENU_SEITEN_MAX = 50
 
 # Antworten, mit denen eine Steuerung einen Abruf abbricht, der kurz danach gelingt.
 GATEWAY_FEHLER = frozenset({502, 503, 504})
+
+# So oft in Folge darf das Lesen scheitern, bis ein stehen gebliebener Wert oder eine Meldung nicht mehr gilt.
+FEHLSCHLAEGE_BIS_LEER = 10
 MENU_WIEDERHOLUNGEN = 3
 MENU_WIEDERHOLPAUSE_S = 2.0
 # Ein Schreibvorgang mit Gateway-Fehler wird mit wachsender Pause wiederholt.

@@ -136,6 +136,18 @@ def abzug_steht(coordinators: dict) -> bool:
 
 
 @callback
+def ohne_auskunft(coordinators: dict, kennung: str) -> bool:
+    """Ob die Beschreibung zu dieser Kennung nur fehlt, weil ihre Steuerung nicht antwortete."""
+    clients = [coordinator.client for coordinator in coordinators.values()]
+    mit_luecken = [c for c in clients if getattr(c, "luecken", None)]
+    if not mit_luecken:
+        return False
+    knoten = kennung.split("-", 1)[0]
+    zustaendig = [c for c in clients if knoten in getattr(c, "neuron_by_node", {}).values()]
+    return any(c.ohne_auskunft(kennung) for c in mit_luecken if not zustaendig or c in zustaendig)
+
+
+@callback
 def erwartete_domaenen(
     entry: ConfigEntry, coordinators: dict, hass: HomeAssistant | None = None
 ) -> dict[str, str]:
@@ -168,12 +180,17 @@ def erwartete_domaenen(
 
 @callback
 def finden(
-    hass: HomeAssistant, entry: ConfigEntry, coordinators: dict, *, behaltene: bool = False
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinators: dict,
+    *,
+    behaltene: bool = False,
+    offene: bool = False,
 ) -> list[er.RegistryEntry]:
     """Einträge, deren Kennung fehlt oder in einer anderen Domäne steht.
 
-    Der Plattformwechsel eines Datenpunkts lässt die alte Zeile stehen. Was der
-    Nutzer behalten will, zählt nur mit `behaltene=True`.
+    Der Plattformwechsel eines Datenpunkts lässt die alte Zeile stehen. Was der Nutzer behalten
+    will, zählt nur mit `behaltene=True`, was zu einer Lücke gehört, nur mit `offene=True`.
     """
     if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
         return []
@@ -189,6 +206,8 @@ def finden(
         if not geladen and AUTOMATIK_MARKE in eintrag.unique_id:
             continue
         if not behaltene and behalten(eintrag):
+            continue
+        if not offene and ohne_auskunft(coordinators, eintrag.unique_id):
             continue
         if eintrag.unique_id not in bekannt:
             verwaist.append(eintrag)
@@ -260,12 +279,16 @@ def geraet_entfernbar(
     eigene = {wert for bereich, wert in geraet.identifiers if bereich == DOMAIN}
     if not eigene or eigene & _bestehende_geraete(entry, coordinators):
         return False
+    if any(ohne_auskunft(coordinators, kennung) for kennung in eigene):
+        return False
     bekannt = bekannte_kennungen(entry, coordinators, hass)
     entitaeten = er.async_entries_for_device(
         er.async_get(hass), geraet.id, include_disabled_entities=True
     )
     return not any(
-        e.unique_id in bekannt for e in entitaeten if e.config_entry_id == entry.entry_id
+        e.unique_id in bekannt or ohne_auskunft(coordinators, e.unique_id)
+        for e in entitaeten
+        if e.config_entry_id == entry.entry_id
     )
 
 

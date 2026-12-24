@@ -87,6 +87,7 @@ class AttrappenClient:
 
     letzte: AttrappenClient | None = None
     erkennung_unvollstaendig = False
+    magerlauf = False
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
     bus_fehlt = False
@@ -159,6 +160,9 @@ class AttrappenClient:
 
     def restore_discovery(self, daten: dict[str, Any]) -> None:
         self.devices = list(daten.get("devices") or [])
+
+    def luecken_bestaetigen(self) -> None:
+        """Diese Anlage antwortet ohne Lücken."""
 
     def aufgenommene_fehlen(self) -> bool:
         return False

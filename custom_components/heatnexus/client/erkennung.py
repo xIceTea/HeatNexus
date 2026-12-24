@@ -27,7 +27,7 @@ from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabel
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
 from ..helpers import messgroesse
 from . import gemeinsam, instanzen
-from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
+from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, ganzzahl, gelesene_ebenen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,28 +148,19 @@ def name_override(fct_type: object, gnmn: str) -> str | None:
 _STATISCHE_ADRESSE = _re.compile(r"^0*(\d+)[:/]0*(\d+)(?:/\d+)?$")
 
 
-def _ganzzahl(wert: object) -> int | None:
-    """Eine ganze Zahl aus Zahl oder Ziffernfolge; alles andere ist keine."""
-    if isinstance(wert, int) and not isinstance(wert, bool):
-        return wert
-    if isinstance(wert, str) and _re.fullmatch(r"-?\d+", wert.strip()):
-        return int(wert)
-    return None
-
-
 def _funktion_bereinigt(roh: object) -> dict | None:
     """Eine Funktion aus `/1` mit Nummer und Typ als Zahl; ohne lesbare Nummer None."""
-    if not isinstance(roh, dict) or (nummer := _ganzzahl(roh.get("fctId"))) is None or nummer < 0:
+    if not isinstance(roh, dict) or (nummer := ganzzahl(roh.get("fctId"))) is None or nummer < 0:
         return None
-    typ, name, sperre = roh.get("fctType"), roh.get("name"), roh.get("lock")
-    if (typ is not None and _ganzzahl(typ) is None) or isinstance(sperre, list | dict):
+    typ, name, sperre = ganzzahl(roh.get("fctType")), roh.get("name"), roh.get("lock")
+    if (typ is None and roh.get("fctType") is not None) or isinstance(sperre, list | dict):
         return None
     if isinstance(sperre, str):
         sperre = sperre.strip().lower() not in ("", "0", "false")
     return {
         **roh,
         "fctId": nummer,
-        "fctType": _ganzzahl(typ),
+        "fctType": typ,
         "lock": bool(sperre),
         "name": name if isinstance(name, str) else "",
     }
@@ -185,7 +176,7 @@ def struktur_bereinigen(daten: object) -> tuple[list[dict], bool]:
     for roh in daten if isinstance(daten, list) else ():
         if isinstance(roh, dict) and roh.get("nodeId") is None:
             continue
-        nummer = _ganzzahl(roh.get("nodeId")) if isinstance(roh, dict) else None
+        nummer = ganzzahl(roh.get("nodeId")) if isinstance(roh, dict) else None
         if nummer is None or nummer < 0:
             unlesbar = True
             continue
@@ -197,7 +188,7 @@ def struktur_bereinigen(daten: object) -> tuple[list[dict], bool]:
         eintrag = {**roh, "nodeId": nummer, "functions": [f for f in lesbar if f is not None]}
         # Eine unlesbare Seriennummer ergäbe neue Kennungen; ohne sie gilt die bekannte weiter.
         seriennummer = roh.get("neuronId")
-        if not isinstance(seriennummer, str | None) and _ganzzahl(seriennummer) is None:
+        if not isinstance(seriennummer, str | None) and ganzzahl(seriennummer) is None:
             unlesbar = True
             del eintrag["neuronId"]
         knoten.append(eintrag)
@@ -389,10 +380,8 @@ class ErkennungMixin:
             return
         self.werksbezeichnung = {
             str(knoten["nodeId"]): bezeichnung.strip()
-            for knoten in daten
-            if isinstance(knoten, dict)
-            and _ganzzahl(knoten.get("nodeId")) is not None
-            and isinstance(geraet := knoten.get("device"), dict)
+            for knoten in struktur_bereinigen(daten)[0]
+            if isinstance(geraet := knoten.get("device"), dict)
             and isinstance(bezeichnung := geraet.get("name"), str)
             and bezeichnung.strip()
         }
@@ -598,6 +587,11 @@ class ErkennungMixin:
             self._texte = await self._lade_geraetetexte()
 
         self._seriennummern_sammeln(json_devices)
+        self._geraete_genannt = {
+            self._geraetekennung(f"/1/{knoten['nodeId']}/{fct['fctId']}")
+            for knoten in json_devices
+            for fct in knoten.get("functions") or ()
+        }
         typen: set[int] = set()
         adressraeume: list[tuple[str, tuple | None]] = []
         for device in json_devices:
@@ -1092,6 +1086,8 @@ class ErkennungMixin:
             "lon": self.lon and not self.bus_fehlt,
             "adressraum": self.mit_adressraum,
             "vollstaendig": self._vollstaendig,
+            "luecken": sorted(self.luecken),
+            "luecken_bestaetigt": sorted(self.luecken & self._luecken_bestaetigt),
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -1132,6 +1128,15 @@ class ErkennungMixin:
         # object-Unterstützung aus dem Cache übernehmen (kein erneutes Probing).
         self._objects_supported = data.get("objects_supported")
         self._vollstaendig = bool(data.get("vollstaendig", True))
+        self._luecken_uebernehmen(data)
+
+    def _luecken_uebernehmen(self, data: dict) -> None:
+        """Die Lücken eines gespeicherten Stands; Stände früherer Fassungen haben keine."""
+        luecken = set(data.get("luecken") or ())
+        self._struktur_unlesbar = "/1" in luecken
+        self._metadaten_luecken = luecken - {"/1"}
+        self._wurzel_luecken = set()
+        self._luecken_bestaetigt = frozenset(data.get("luecken_bestaetigt") or ())
 
 
 def _typ_bekannt(fct_type) -> bool:
