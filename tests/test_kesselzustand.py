@@ -75,6 +75,7 @@ def test_purowin_nennt_alle_regeln(kz):
         "sensor.wahl",
         "sensor.phase",
     )
+    assert b["phasen"]["sensor.phase"]["gesperrt"] == ["Brenner gesperrt", "Gerät gesperrt"]
     assert b["serviceausbrand"] == ["Serviceausbrand"]
     texte = [r["text"] for r in b["regeln"]]
     assert texte[:4] == [
@@ -94,6 +95,15 @@ def test_purowin_nennt_alle_regeln(kz):
         "Grundeinstellungen",
     ]
     assert "Kessel-Temperatur" not in {t for r in b["regeln"] for t in r["wenn"]}
+
+
+def test_die_phase_des_zweiten_kessels_traegt_farbe(kz):
+    zweiter = _teil(
+        "BioWIN", 9, _e("sensor.art_2", "2/59", BETRIEBSART), _e("sensor.phase_2", "2/1", PHASE)
+    )
+    b = kz.kesselzustand(_anlage(_purowin(), zweiter))
+    assert set(b["phasen"]) == {"sensor.phase", "sensor.phase_2"}
+    assert b["phase"] == "sensor.phase"
 
 
 def test_ohne_betriebswahl_entfallen_die_serviceausbrand_regeln(kz):

@@ -289,6 +289,25 @@ async def test_websocket_liefert_anlagen(hass, hass_ws_client, anlage):
     assert {"lage", "abschnitte", "anlage", "stand"} <= set(stand)
 
 
+async def test_websocket_antwortet_wenn_ein_eintrag_waehrenddessen_neu_laedt(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    from custom_components.heatnexus.befund import websocket
+
+    verwaltung, _ = anlage
+
+    async def neu_laden(*_):
+        verwaltung.sammler.clear()
+
+    monkeypatch.setattr(websocket, "_nacht_einsetzen", neu_laden)
+    websocket.async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    antwort = await client.receive_json()
+    assert antwort["success"]
+    assert len(antwort["result"]["anlagen"]) == 1
+
+
 async def test_entfernen_verwirft_das_archiv(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -1865,7 +1884,10 @@ def test_dauerbetrieb_nur_aus_abgerufenen_werten(im_abruf, felder):
     oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
     koordinator = SimpleNamespace(
         data={"devices": [d(a) for a in ("60/18", "52/81", "52/50", "50/70")], "oids": oids},
-        client=SimpleNamespace(abrufplan={f"/1/61/0/{a}/0" for a in im_abruf}),
+        client=SimpleNamespace(
+            abrufplan={f"/1/61/0/{a}/0" for a in im_abruf},
+            leseabstand=lambda _oid: timedelta(minutes=1),
+        ),
     )
     archiv = Archiv()
     waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))

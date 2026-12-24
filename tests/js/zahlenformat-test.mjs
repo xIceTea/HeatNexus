@@ -29,7 +29,7 @@ flaeche._daten = { sprache: "en" };
 assert.equal(flaeche._text("sensor.aussen"), "11.7\u202f°C");
 assert.equal(flaeche._text("sensor.starts"), "28,333");
 assert.equal(flaeche._text("sensor.leistung"), "100%");
-assert.equal(flaeche._text("sensor.stunden"), "49,065 h");
+assert.equal(flaeche._text("sensor.stunden"), "49,065\u202fh");
 assert.equal(flaeche._textOhneEinheit("sensor.stunden"), "49,065");
 assert.equal(flaeche._text("sensor.genau"), "21.5\u202f°C");
 assert.equal(flaeche._text("sensor.phase"), "HA:bereit");
@@ -41,19 +41,19 @@ assert.equal(flaeche._dezimal("1,5 K"), "1.5 K");
 flaeche._sprache = "nl";
 assert.equal(flaeche._text("sensor.aussen"), "11,7\u202f°C");
 assert.equal(flaeche._text("sensor.leistung"), "100%");
-assert.equal(flaeche._text("sensor.stunden"), "49.065 u");
+assert.equal(flaeche._text("sensor.stunden"), "49.065\u202fu");
 // Dieselbe Einheit für Bruchteile, nicht „2,3 h“ neben „49.065 u“.
-assert.equal(flaeche._text("sensor.heute"), "2,3 u");
+assert.equal(flaeche._text("sensor.heute"), "2,3\u202fu");
 flaeche._sprache = undefined;
 
 // Gleiche Sprache: Home Assistant formatiert wie bisher.
 flaeche._daten = { sprache: "de" };
 assert.equal(flaeche._text("sensor.aussen"), "HA:11.7");
-// Dauern schreibt Home Assistant ohne Abstand („49.065h“); vor der Einheit steht wie sonst ein Leerzeichen.
+// Dauern schreibt Home Assistant ohne Abstand („49.065h“); vor der Einheit steht wie sonst ein schmaler Abstand.
 flaeche._hass = { ...hass("language"), formatEntityState: () => "49.065h" };
-assert.equal(flaeche._text("sensor.stunden"), "49.065 h");
+assert.equal(flaeche._text("sensor.stunden"), "49.065\u202fh");
 flaeche._hass = { ...hass("language"), formatEntityState: () => "2d 5h" };
-assert.equal(flaeche._text("sensor.stunden"), "2 d 5 h");
+assert.equal(flaeche._text("sensor.stunden"), "2\u202fd 5\u202fh");
 flaeche._hass = hass("language");
 assert.equal(flaeche._zahlText(1.5), "1,5");
 // Ein deutscher Text schreibt schon Komma; ein Punkt darin ist keine Dezimalstelle.

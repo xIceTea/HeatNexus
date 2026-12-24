@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from . import ebenen
@@ -120,7 +121,7 @@ def schaubild_daten(
     teile_aus: list[str] | tuple[str, ...] = (),
     zeichnungen: dict[str, str] | None = None,
     mischer: bool = True,
-    buecher: list[Buch] | None = None,
+    buecher: Sequence[Buch | None] | None = None,
 ) -> list[dict[str, Any]]:
     """Schaubild je Anlage, wie die Lovelace-Karte es bekommt.
 

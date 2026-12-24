@@ -26,8 +26,12 @@ def kennung(coordinator: Any) -> str:
 
 
 def kennungen(coordinators: dict) -> set[str]:
-    """Die Sensoren aller Steuerungen, die sich als InfoWIN Touch zu erkennen gegeben haben."""
-    return {kennung(c) for c in coordinators.values() if c.client.ist_touch}
+    """Die Sensoren aller InfoWIN Touch; ohne Auskunft über das Modell gilt der Sensor weiter."""
+    return {
+        kennung(c)
+        for c in coordinators.values()
+        if c.client.ist_touch or not getattr(c.client, "geraeteinfo", None)
+    }
 
 
 class NeustartHinweisSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEntity):

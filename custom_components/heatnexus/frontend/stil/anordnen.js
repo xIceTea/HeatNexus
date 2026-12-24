@@ -112,12 +112,10 @@ export const ANORDNEN = `
   }
   .schiebeleiste .reiter-griff:hover { background: var(--hn-flaeche); color: var(--hn-text); }
   .schiebeleiste .reiter-griff:disabled { opacity: var(--hn-gesperrt); cursor: default; background: none; }
-  .schiebeleiste .reiter-griff:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .schiebeleiste .reiter-griff ha-icon { --mdc-icon-size: 18px; }
   .schiebeleiste .trenner { width: 1px; height: 18px; margin: 0 3px; background: var(--hn-linie); }
   /* Schnellzugriff: Ziehen und Pfeiltasten am Rahmen; die Taste darin ist gesperrt und trägt keinen eigenen Rand. */
   .schnellzugriff-eintrag { cursor: grab; }
-  .schnellzugriff-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .schnellzugriff-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
   .schnellzugriff-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }
   .schnellzugriff-eintrag > .taste { border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
@@ -126,7 +124,6 @@ export const ANORDNEN = `
   .status-eintrag > :first-child { flex: 1; min-width: 0; }
   .status-eintrag > .status-zeile { border-bottom: none; }
   .status-eintrag .status-abschnitt { margin-top: 0; border-top: none; }
-  .status-eintrag:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .status-eintrag.ziel-vor { box-shadow: 0 -3px 0 0 var(--hn-akzent); }
   .status-eintrag.ziel-nach { box-shadow: 0 3px 0 0 var(--hn-akzent); }
   @media (max-width: 700px) {

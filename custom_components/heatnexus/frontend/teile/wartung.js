@@ -22,6 +22,8 @@ const STARTS = ["2/80", "52/56", "59/71", "52/49"];
 const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
+const T_SONDER =
+  "Auf eigene Gefahr. Der neue Stand wird dauerhaft in die Steuerung geschrieben und lässt sich nicht zurückdrehen. Gedacht ist das für Zähler, die nach einer Reparatur wieder bei null beginnen.";
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
 const VON_SELBST = "pflege_ascheaustragung";
 
@@ -68,7 +70,7 @@ export const WartungMixin = (Basis) =>
 
     /**
      * Die Brennstoffzähler eines Kessels mit Vorratskachel ziehen zu den Zählerständen. Hat der
-     * Nutzer diese Karte ausgeblendet, bleiben sie samt Stift beim Brennstoff.
+     * Nutzer diese Karte ausgeblendet, bleiben sie beim Brennstoff.
      */
     _wartungZaehlerTrennen(anlage, lager, wartung) {
       const brennstoff = wartung.brennstoff || [];
@@ -135,10 +137,7 @@ export const WartungMixin = (Basis) =>
           karte.appendChild(kopf);
           vorher = zeile.teil;
         }
-        const knoten = this._statuszeile(zeile.entity, zeile.titel);
-        const stift = this._zaehlerStift(zeile);
-        if (stift) knoten.appendChild(stift);
-        karte.appendChild(knoten);
+        karte.appendChild(this._statuszeile(zeile.entity, zeile.titel));
       });
     }
 
@@ -173,7 +172,7 @@ export const WartungMixin = (Basis) =>
       const karte = this._karte("Pflege");
       karte.classList.add("befund-karte");
       const alle = gruppen.flatMap((gruppe) => gruppe.stellen).filter((stelle) => stelle.b.art !== VON_SELBST);
-      this._wartungKopfzahl(karte, alle, alle.every((stelle) => stelle.b.art === VERDAMPFER) ? this._t("Datum fehlt") : null);
+      this._wartungKopfzahl(karte, alle, alle.some((stelle) => this._befundLeer(stelle.b) && (stelle.b.grund === "zuletzt" || stelle.b.art === VERDAMPFER)) ? this._t("Datum fehlt") : null);
       gruppen.forEach((gruppe) => {
         this._wartungGeraet(karte, gruppe, gruppen.length > 1);
         const selbst = gruppe.stellen.filter((stelle) => stelle.b.art === VON_SELBST);
@@ -261,8 +260,6 @@ export const WartungMixin = (Basis) =>
       name.dataset.roh = "";
       const kopf = knoten("span", "befund-kachelkopf");
       kopf.appendChild(name);
-      const stift = this._zaehlerStift(zeile);
-      if (stift) kopf.appendChild(stift);
       const wert = knoten("span", "befund-kachelwert");
       kachel.append(kopf, wert);
       this._bindungen.push(() => {
@@ -358,36 +355,47 @@ export const WartungMixin = (Basis) =>
     // -------------------------------------------------------------------
     // Gesamtzähler nachtragen
     // -------------------------------------------------------------------
-    /** Der Stift an einem Gesamtzähler, der den Dienst annimmt; ein Tipp auf die Zeile öffnet weiter den Verlauf. */
-    _zaehlerStift(zeile) {
-      if (!zeile.nachtrag) return null;
-      const stift = knoten("button", "zp-stift zn-stift");
-      stift.type = "button";
-      stift.setAttribute("aria-label", this._t("Zählerstand nachtragen"));
-      stift.title = stift.getAttribute("aria-label");
-      stift.appendChild(this._symbolKnoten("mdi:pencil-outline"));
-      const oeffnen = (ereignis) => {
-        ereignis.stopPropagation();
-        this._zaehlerFenster(zeile);
-      };
-      stift.addEventListener("click", oeffnen);
-      stift.addEventListener("keydown", (ereignis) => ereignis.stopPropagation());
+    /** Karte „Sondereinstellungen“ am Ende der Einstellungen: Gesamtzähler, die den Dienst annehmen. */
+    _sonderkarte() {
+      const anlagen = this._anlagen();
+      const zaehler = (anlage) => Object.values(anlage.wartung || {}).flat().filter((zeile) => zeile && zeile.nachtrag);
+      const zeilen = anlagen.flatMap((anlage) => zaehler(anlage).map((zeile) => this._sonderzeile(zeile, anlagen.length > 1 ? anlage.name : "")));
+      if (!zeilen.length) return [];
+      const karte = knoten("details", "karte klappkarte es-karte es-sonder");
+      const kopf = knoten("summary", "es-kartenkopf");
+      kopf.append(knoten("h3", "", this._t("Sondereinstellungen")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      const warnung = knoten("p", "es-sonderwarnung", this._t(T_SONDER));
+      karte.append(kopf, warnung, ...zeilen);
+      this._esAufklappen(karte, "sondereinstellungen");
+      return [karte];
+    }
+
+    _sonderzeile(zeile, anlage) {
+      const name = knoten("div", "es-name", zeile.titel);
+      name.dataset.roh = "";
+      const unter = knoten("div", "es-unter");
+      unter.dataset.roh = "";
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Nachtragen"));
+      taste.type = "button";
+      taste.setAttribute("aria-label", `${this._t("Zählerstand nachtragen")}: ${zeile.titel}`);
+      taste.addEventListener("click", () => this._zaehlerFenster(zeile, anlage));
       this._bindungen.push(() => {
         const zustand = this._zustand(zeile.entity);
-        stift.hidden = !zustand || zustand.state === "unavailable";
+        unter.textContent = [anlage, zeile.teil, this._text(zeile.entity)].filter(Boolean).join(" · ");
+        taste.disabled = !zustand || zustand.state === "unavailable";
       });
-      return stift;
+      return this._esZeile(name, [unter], taste);
     }
 
     /** Fenster „Zählerstand nachtragen“: Endstand oder Zuschlag, darunter Ist und neuer Stand; Unplausibles sperrt die Taste. */
-    async _zaehlerFenster(zeile) {
+    async _zaehlerFenster(zeile, anlage = "") {
       const zustand = this._zustand(zeile.entity);
       const einheit = (zustand && zustand.attributes.unit_of_measurement) || "";
       const stand = zustand ? zustand.state : null;
       const { hoechst = null, beschreibbar = true } = zeile.nachtrag || {};
       let modus = "endstand";
       let knopf = null;
-      const ort = knoten("div", "dialog-text", [zeile.teil, zeile.titel].filter(Boolean).join(" · "));
+      const ort = knoten("div", "dialog-text", [anlage, zeile.teil, zeile.titel].filter(Boolean).join(" · "));
       ort.dataset.roh = "";
       const beschriftung = knoten("span", null, this._t("Neuer Stand"));
       const feld = knoten("input", "dialog-zahl zn-feld");

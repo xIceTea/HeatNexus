@@ -14,7 +14,7 @@ export const DIALOG = `
     box-shadow: var(--hn-schatten-schwebend);
   }
   .dialog-titel { margin: 0 0 10px; font-size: var(--hn-schrift-17); font-weight: 600;
-    text-transform: none; letter-spacing: 0; opacity: 1; }
+    letter-spacing: 0; color: var(--hn-text); }
   /* pre-line: Die Erklärungen bringen Absätze und Aufzählungen mit; ohne das
      liefen sie zu einem einzigen Block zusammen. */
   .dialog-text { font-size: var(--hn-schrift-14); line-height: 1.5; opacity: 0.8; white-space: pre-line; }
@@ -47,10 +47,9 @@ export const DIALOG = `
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }
-  .dialog-taste:hover { background: var(--hn-linie); }
-  .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
-    color: var(--hn-verwerfen-text); }
-  .dialog-taste.verwerfen { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
+  .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .dialog-taste:hover:where(:not(:disabled)) { background: var(--hn-linie); }
+  .dialog-taste.verwerfen, .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {
     color: var(--hn-haupttaste-text); background: var(--hn-haupttaste);
@@ -74,5 +73,4 @@ export const DIALOG = `
   .zn-lage { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zn-dialog.falsch .zn-ergebnis { background: var(--hn-fehler-hauch); color: var(--hn-fehler-schrift); }
   .zn-dialog.falsch .zn-feld { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
-  .zn-dialog .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
 `;

@@ -4,7 +4,8 @@
  * Service und Werk nur für Administratoren nach Warnung; sie nehmen Werte auch in Home Assistant auf.
  */
 
-import { schmalVorGrad, stellenVon } from "./werte.js";
+import { mitMinus, schmalVorGrad, stellenVon } from "./werte.js";
+import { zahlHuelle } from "./zahlfeld.js";
 import { uhrzeitText } from "./zeit.js";
 import { ZAEHLER } from "./zaehler.js";
 
@@ -43,6 +44,7 @@ const EBENEN = [
 const FACH = new Set(["service", "oem"]);
 // In diesen Ebenen trägt ein schreibbarer Wert den Stift.
 const STELLBAR = new Set(["operate", "service"]);
+const T_KEIN_RECHT = t("Dein Benutzer darf diesen Wert nicht ändern.");
 // Fehlercodes der WebSocket-Befehle; `unauthorized` sendet Home Assistant selbst.
 const FEHLER = {
   unbekanntes_geraet: t("Das Gerät ist nicht geladen."),
@@ -55,6 +57,7 @@ const FEHLER = {
   unbekannter_wert: t("Der Wert fehlt in der Sitzung."),
   nur_lesbar: t("Dieser Wert ist nur lesbar."),
   ungueltiger_wert: t("Der Wert liegt außerhalb des erlaubten Bereichs."),
+  kein_recht: T_KEIN_RECHT,
   unauthorized: T_ADMIN,
 };
 const FEHLER_SONST = t("Die Anfrage an Home Assistant ist fehlgeschlagen.");
@@ -65,6 +68,7 @@ const GRUND = {
   estrich: t("Estrichprogramm nur lesbar"),
   ohne_bereich: t("Kein Bereich von der Steuerung"),
   gesperrt: t("In HeatNexus gesperrt"),
+  kein_recht: T_KEIN_RECHT,
 };
 
 function knoten(tag, klasse, text) {
@@ -153,7 +157,8 @@ export const EbeneMixin = (Basis) =>
     async _ebeneDirekt(eintrag) {
       try {
         const daten = await this._ebeneRufen("oeffnen", { geraet: eintrag.teil.kennung, ebene: "info" });
-        this._ebeneStarten(eintrag, daten);
+        if (this._abgebaut) this._ebeneSchliessenSenden(eintrag.teil.kennung);
+        else this._ebeneStarten(eintrag, daten);
       } catch (fehler) {
         this._melden(this._sicht(eintrag.anlage)._ebeneFehlertext(fehler));
       }
@@ -1006,7 +1011,7 @@ export const EbeneMixin = (Basis) =>
         const wahl = (eintrag.auswahl || []).find((moeglich) => moeglich.wert === zahl);
         if (wahl) return wahl.text;
       }
-      if (String(roh) === String(eintrag.wert) && eintrag.text) return eintrag.text;
+      if (String(roh) === String(eintrag.wert) && eintrag.text) return Number.isFinite(zahl) ? mitMinus(eintrag.text) : eintrag.text;
       if (!Number.isFinite(zahl) || !/^\s*-?\d/.test(String(roh))) return String(roh);
       const stellen = eintrag.art === "zahl" ? stellenVon(eintrag.schritt) : stellenVon(zahl);
       const text = this._zahlText(zahl, stellen);
@@ -1065,10 +1070,8 @@ export const EbeneMixin = (Basis) =>
 
     /** Minus, Feld, Plus; das Feld nimmt auch eine getippte Zahl, gerundet auf den Schritt. */
     _ebeneZahlfeld(eintrag, vorgabe) {
-      const feld = knoten("div", "eb-zahlfeld");
       const eingabe = document.createElement("input");
       eingabe.type = "number";
-      eingabe.inputMode = "decimal";
       eingabe.min = String(eintrag.min);
       eingabe.max = String(eintrag.max);
       eingabe.step = String(eintrag.schritt);
@@ -1080,14 +1083,8 @@ export const EbeneMixin = (Basis) =>
         const neu = Math.min(eintrag.max, Math.max(eintrag.min, jetzt + richtung * eintrag.schritt));
         eingabe.value = String(Number(neu.toFixed(stellenVon(eintrag.schritt))));
       };
-      const kleiner = knoten("button", null, "−");
-      const groesser = knoten("button", null, "+");
-      kleiner.type = groesser.type = "button";
-      kleiner.setAttribute("aria-label", this._t("Kleiner"));
-      groesser.setAttribute("aria-label", this._t("Größer"));
-      kleiner.addEventListener("click", () => schieben(-1));
-      groesser.addEventListener("click", () => schieben(1));
-      feld.append(kleiner, eingabe, groesser);
+      const feld = zahlHuelle(eingabe, { t: (text) => this._t(text), name: eintrag.name, schieben });
+      feld.classList.add("eb-zahlfeld");
       // Bereich und Schritt formatiert der Server in der Sprache der Anlage.
       const bereich = knoten("p", "eb-neben", schmalVorGrad(eintrag.bereich_text || ""));
       bereich.dataset.roh = "";

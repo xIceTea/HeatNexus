@@ -5,21 +5,15 @@
  * Server eine belegte Grenze mitgibt (`kurz_min`).
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { menge, tagNach } from "./befundkachel.js";
-import { heuteServer, kalenderdatumText, tageszeitText } from "./zeit.js";
+import { heuteServer, tageszeitText } from "./zeit.js";
 
 // So viele Läufe trägt die Spur; so viele stehen im Fenster mindestens offen, immer in ganzen Tagen.
 const SPUR_LAEUFE = 12;
 const LAEUFE_OFFEN = 5;
 // Auch ein sehr kurzer Lauf bleibt in Spur und Balken zu sehen: mindestens dieser Anteil am längsten.
 const ANTEIL_MIN = 0.06;
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 const URSACHE = {
   hoechstlaufzeit: "Höchstlaufzeit erreicht",
@@ -179,7 +173,7 @@ export const BefundLaeufeMixin = (Basis) =>
     _lauftagname(datum) {
       const heute = heuteServer(this._hass);
       if (datum === heute) return this._t("Heute");
-      return datum === tagNach(heute, -1) ? this._t("Gestern") : kalenderdatumText(datum, this._hass, this._panelSprache());
+      return datum === tagNach(heute, -1) ? this._t("Gestern") : this._kalenderdatum(datum);
     }
 
     /** Beginn, Balken und Dauer in einer Zeile, darunter die Merkmale. */

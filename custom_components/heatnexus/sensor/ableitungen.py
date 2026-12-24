@@ -6,6 +6,7 @@ Neustart; `zahl_aus_zustand` liest den gespeicherten Zustand zurück.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import contextlib
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -14,6 +15,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..befund.kessellauf import lauf_luecke
@@ -24,7 +26,25 @@ from ..lon import pmx_status
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
 
-class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
+class _StandMerker(RestoreEntity):
+    """Legt den Stand auch dann für den Neustart ab, wenn die Entität gerade nicht verfügbar ist.
+
+    Home Assistant lässt die Attribute einer nicht verfügbaren Entität weg.
+    """
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        return RestoredExtraData(dict(self.extra_state_attributes or {}))
+
+    async def _gemerkter_stand(self) -> Mapping[str, Any] | None:
+        """Der abgelegte Stand; Bestände früherer Fassungen stehen nur in den Attributen."""
+        if (daten := await self.async_get_last_extra_data()) is not None:
+            return daten.as_dict()
+        alt = await self.async_get_last_state()
+        return None if alt is None else alt.attributes
+
+
+class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, SensorEntity):
     """Zuwachs eines Zählerstands seit einem Bezugspunkt.
 
     Bezug ist der Tagesbeginn oder der letzte Brennerstart; die Anlage selbst
@@ -72,13 +92,13 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
                 self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self.zaehler_nachgetragen
             )
         )
-        alt = await self.async_get_last_state()
+        alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._basis = zahl_aus_zustand(alt.attributes.get("basis"))
-        self._marke = alt.attributes.get("marke")
+        self._basis = zahl_aus_zustand(alt.get("basis"))
+        self._marke = alt.get("marke")
         with contextlib.suppress(TypeError, ValueError):
-            self._attr_last_reset = dt_util.parse_datetime(alt.attributes.get("last_reset") or "")
+            self._attr_last_reset = dt_util.parse_datetime(alt.get("last_reset") or "")
 
     async def async_will_remove_from_hass(self) -> None:
         """Den Auslöser wieder abmelden."""
@@ -136,7 +156,7 @@ class WindhagerAbleitungSensor(MitWaehrung, WindhagerEntity, SensorEntity):
         }
 
 
-class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
+class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
     """Wie lange das Aggregat läuft: der laufende Lauf oder die Tagessumme.
 
     Gemessen wird an der Betriebsphase: Verlässt sie die Ruhe, läuft die Uhr;
@@ -178,15 +198,15 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Den angefangenen Brand und die Tagessumme wieder aufnehmen."""
         await super().async_added_to_hass()
-        alt = await self.async_get_last_state()
+        alt = await self._gemerkter_stand()
         if alt is None:
             return
         with contextlib.suppress(TypeError, ValueError):
-            self._beginn = dt_util.parse_datetime(alt.attributes.get("beginn") or "")
-            self._zuletzt = dt_util.parse_datetime(alt.attributes.get("zuletzt") or "")
-        self._letzte = zahl_aus_zustand(alt.attributes.get("letzte_dauer")) or 0.0
-        self._heute = zahl_aus_zustand(alt.attributes.get("heute")) or 0.0
-        self._tag = alt.attributes.get("tag")
+            self._beginn = dt_util.parse_datetime(alt.get("beginn") or "")
+            self._zuletzt = dt_util.parse_datetime(alt.get("zuletzt") or "")
+        self._letzte = zahl_aus_zustand(alt.get("letzte_dauer")) or 0.0
+        self._heute = zahl_aus_zustand(alt.get("heute")) or 0.0
+        self._tag = alt.get("tag")
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -265,7 +285,7 @@ class WindhagerLaufzeitSensor(WindhagerEntity, SensorEntity):
         }
 
 
-class _BezugMerker:
+class _BezugMerker(_StandMerker):
     """Merkt den letzten Bezugswert ungleich null.
 
     Ohne Anforderung meldet die Anlage null; der Schaltpunkt der letzten
@@ -290,12 +310,12 @@ class _BezugMerker:
     async def async_added_to_hass(self) -> None:
         """Den letzten Bezug aus dem gespeicherten Zustand aufnehmen."""
         await super().async_added_to_hass()
-        alt = await self.async_get_last_state()
+        alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._gehalten = zahl_aus_zustand(alt.attributes.get("bezug"))
+        self._gehalten = zahl_aus_zustand(alt.get("bezug"))
         with contextlib.suppress(TypeError, ValueError):
-            self._seit = dt_util.parse_datetime(alt.attributes.get("seit") or "")
+            self._seit = dt_util.parse_datetime(alt.get("seit") or "")
 
     @callback
     def _handle_coordinator_update(self) -> None:

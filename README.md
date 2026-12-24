@@ -118,8 +118,8 @@ Diese Baureihen sind unterstützt:
 | **InfoWIN Touch** | Bediengerät mit Touchscreen | Unterstützt |
 | **InfoWIN Plus** | Bediengerät mit Tasten | Unterstützt |
 | **PuroWIN** | Hackgut, Pellets | Unterstützt |
-| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | Unterstützt |
-| **LogWIN** Klassik und Premium, VarioWIN | Scheitholz | Unterstützt |
+| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe | Pellets | Unterstützt |
+| **LogWIN** Klassik und Premium | Scheitholz | Unterstützt |
 | **DuoWIN** | Pellets und Scheitholz | Unterstützt |
 | **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | Unterstützt |
 | **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | Unterstützt |
@@ -127,13 +127,14 @@ Diese Baureihen sind unterstützt:
 | **Infinity PLUS Wall**, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | Unterstützt |
 | **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
 | **BioWIN Alpha** | Pellets | Vorbereitet |
-| **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
+| **FireWIN**, VarioWIN, BioWIN XL | Pellets | Vorbereitet |
+| **SilvaWIN** | Scheitholz | Vorbereitet |
 | **MultiWIN** | Gas-Brennwert | Vorbereitet |
 | Kaskade, andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
 
 </details>
 
-**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
+**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. Das gilt für die Baureihe, nicht für jede Ausführung einzeln. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
 
 **Nicht auslesbar** sind Geräte ohne InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, der Solarregler der SolarWIN und die REG-Standardregelung. Die BioWIN Ultegra braucht ein InfoWIN Touch.
 

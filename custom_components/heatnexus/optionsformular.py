@@ -27,7 +27,8 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, hybridpreis, strompreis
+from . import abruflage, abrufwahl, hybridpreis, strompreis, strompreis_stand
+from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_DASHBOARD,
@@ -51,8 +52,10 @@ from .const import (
     CONF_VORLAGEN,
     CONF_WP_STROMZAEHLER,
     CONF_ZUSATZWERTE,
+    DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    POLL_ZIEL_SCHONGANG,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     SPRACHE_BESCHRIFTUNG,
@@ -61,17 +64,24 @@ from .const import (
     STARTWERTE_WAHL,
     UPDATE_INTERVAL,
 )
+from .dashboard.anlagen import gewaehlte_aussentemperatur
 from .erkennungsstand import laufzeit_der_anlage
 from .formulare import (
+    UEBERSTEUERUNG,
     gruppen_ableiten,
     level_schema,
     modbus_felder,
     uebersteuerung_felder,
+    uebersteuerung_gespeichert,
     zusatzgruppen_feld,
 )
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
+from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
+
+# Diese Werte liest das Panel für alle Einträge gemeinsam.
+GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
 
 SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
 ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)
@@ -141,11 +151,40 @@ def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
+def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
+    """Der Strompreis zählt nur mit Wärmepumpe oder Hybridmanager; ein eingetragener bleibt änderbar."""
+    hosts = [system[CONF_HOST] for system in entry.data.get(CONF_SYSTEMS, [])]
+    if not strompreis.OPTIONEN.intersection(options) and not any(
+        strompreis_stand.anlage_von(koordinator(entry, host)) for host in hosts
+    ):
+        return {}
+    return strompreis.felder(options)
+
+
+def mit_gemeinsamen(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Die Optionen mit den Werten, die bei mehreren Einträgen gelten: Der erste Eintrag mit Wahl zählt."""
+    eintraege = hass.config_entries.async_entries(DOMAIN)
+    if len(eintraege) < 2:
+        return dict(options)
+    gilt: dict[str, Any] = {}
+    for eintrag in eintraege:
+        eigene = eintrag.options or {}
+        wahl = {s: eigene[s] for s in GEMEINSAM if s in eigene}
+        gilt = wahl | uebersteuerung_gespeichert(eigene) | gilt
+    if CONF_AUSSENTEMPERATUR in gilt and (aussen := gewaehlte_aussentemperatur(hass)):
+        gilt[CONF_AUSSENTEMPERATUR] = aussen
+    return {**options, **gilt}
+
+
 def allgemein_schema(
-    hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str]
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    vorlagen: Mapping[str, str],
+    *,
+    nur_vorgaben: bool = False,
 ) -> tuple[vol.Schema, int]:
-    """Das Formular „Allgemein“, vorbelegt mit den Optionen des Eintrags, und das Intervall darin."""
-    options = dict(entry.options)
+    """Das Formular „Allgemein“, vorbelegt mit den geltenden Optionen, und das Intervall darin."""
+    options = {} if nur_vorgaben else mit_gemeinsamen(hass, entry.options)
     # Ein alter Wert unter der Untergrenze ließe „Absenden“ ohne Änderung scheitern.
     intervall = max(MIN_UPDATE_INTERVAL, int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)))
     schema = vol.Schema(
@@ -171,7 +210,7 @@ def allgemein_schema(
                     translation_key="vorlagen",
                 )
             ),
-            **strompreis.felder(options),
+            **_strompreisfelder(entry, options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),
@@ -220,18 +259,28 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
     client = getattr(coordinator, "client", None)
     if client is None:
         return {}, {}
-    intervall = coordinator.takt
-    standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
-    schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
+    intervall = abruflage.standardtakt(entry, coordinator)
+    minuten = abrufwahl.minutenfelder((entry.options or {}).get(host) or {})
+    schonend = (
+        abrufwahl.takte_am_touch(client, intervall, laufzeit_der_anlage(entry, host))
+        if client.ist_touch
+        else poll_takte(intervall, POLL_ZIEL_SCHONGANG)
+    )
+    standard, schongang = (
+        client.abrufumfang_im_profil(profil, takte)["anfragen_je_durchlauf"]
+        for profil, takte in (
+            (PROFIL_STANDARD, poll_takte(intervall)),
+            (PROFIL_SCHONGANG, schonend),
+        )
+    )
     if not client.ist_touch:
         weniger = abrufwahl.ersparnis(standard, schongang)
         feld = abrufwahl.feld_der_optionen(
             False, ersparnis=bool(weniger), gezaehlt=False, zweier=False
         )
         platzhalter = abrufwahl.einstelltakt(intervall)
-        return abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld), (
-            platzhalter | {"ersparnis": weniger} if weniger else platzhalter
-        )
+        profil = abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld)
+        return profil | minuten, (platzhalter | {"ersparnis": weniger} if weniger else platzhalter)
     laufzeit = laufzeit_der_anlage(entry, host)
     vorgabe = abrufwahl.optionswert(client.profil_wahl, laufzeit)
     gezaehlt = zaehlung(coordinator)
@@ -241,10 +290,11 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
         gezaehlt=bool(gezaehlt),
         zweier=abrufwahl.software_2x(client.geraeteinfo),
     )
-    return abrufwahl.feld_touch(vorgabe, feld), {
+    return abrufwahl.feld_touch(vorgabe, feld) | minuten, {
         "laufzeit": str(laufzeit),
         "version": abrufwahl.fassung(client.geraeteinfo),
         **abrufwahl.tabelle_touch(schongang, standard, intervall),
+        **abrufwahl.zeile_individuell(entry.options.get(host) or {}, client),
         **gezaehlt,
     }
 
@@ -276,11 +326,14 @@ def _stromtariffelder(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any
 
 
 def _stromzaehlerfeld(entry: ConfigEntry, host: str, je_anlage: Mapping[str, Any]) -> dict:
-    """Der Stromzähler der Wärmepumpe an der BioWIN Hybrid; die AeroWIN DELUXE zählt selbst."""
-    client = getattr(koordinator(entry, host), "client", None)
-    beschreibungen = getattr(client, "devices", []) or []
+    """Der Stromzähler der Wärmepumpe an der BioWIN Hybrid; die AeroWIN DELUXE zählt selbst.
+
+    Bei mehreren Wärmepumpen ließe sich sein Verbrauch keiner zuordnen.
+    """
+    coordinator = koordinator(entry, host)
+    pumpen = waermepumpen(coordinator) if coordinator else []
     gewaehlt = je_anlage.get(CONF_WP_STROMZAEHLER, "")
-    if not gewaehlt and not any(b.get("fct_type") == 7 for b in beschreibungen):
+    if not gewaehlt and [z.fct_type for z in pumpen] != [7]:
         return {}
     return {
         vol.Optional(

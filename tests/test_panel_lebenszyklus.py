@@ -163,3 +163,12 @@ def test_eine_gemerkte_anlage_ausserhalb_der_liste_gilt_als_alle(befund):
 
 def test_die_reiterleiste_richtet_sich_ein_bild_spaeter_noch_einmal_aus(befund):
     assert befund["reiterAusrichtungen"] == 2
+
+
+def test_eine_spaete_antwort_baut_ein_verlassenes_panel_nicht_neu_auf(befund):
+    assert befund["hoererNachSpaeterAntwort"] == 0
+
+
+def test_eine_nach_dem_verlassen_geoeffnete_ebene_wird_gleich_geschlossen(befund):
+    ergebnis = befund["ebeneNachVerlassen"]
+    assert ergebnis == {"offen": False, "gerufen": ["heatnexus/service/schliessen"]}

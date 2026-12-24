@@ -1,14 +1,16 @@
 /**
- * Karte „Strompreis“ der Auswertung: Preis jetzt, Stunden von heute und morgen, Vergleich mit den Pellets.
+ * Karte „Strom und Heizkosten“ der Auswertung; hier der Preis: jetzt, je Stunde, Vergleich mit den Pellets.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Einstufung und Gleichstand rechnet
  * der Server; dasselbe Bild steht im Fenster der Kachel, die „Im Blick“ anheftet.
  */
 
 import { strichAnbringen } from "./befundstrich.js";
+import { knoten } from "./einstellungsfelder.js";
 import { tageszeitText, wochentagText } from "./zeit.js";
 
 const TITEL = "Strompreis";
+const TITEL_BEIDE = "Strom und Heizkosten";
 const HILFE_HYBRID =
   "Die gestrichelte Linie zeigt den Strompreis, bei dem Wärmepumpe und Pellets gleich viel kosten. Darunter heizt die Wärmepumpe günstiger, darüber der Kessel. Die Steuerung rechnet mit ihrem eigenen Tarif, die Karte ändert daran nichts.";
 const HILFE_WAERMEPUMPE =
@@ -40,13 +42,6 @@ const UEBERGABE = {
 };
 const TAGE = [["heute", "Heute"], ["morgen", "Morgen"]];
 
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
-
 const uhr = (zeit) => zeit.slice(11, 16);
 
 export const StrompreisMixin = (Basis) =>
@@ -57,32 +52,38 @@ export const StrompreisMixin = (Basis) =>
       return abschnitt && abschnitt.befunde.find((befund) => befund.art === art);
     }
 
-    /** Preis und Heizkosten für das Raster; ohne eingetragenen Strompreis nichts, bei mehreren Anlagen je Anlage. */
+    /** Eine Karte je Anlage mit Strompreis und Heizkosten nebeneinander; ohne eingetragenen Strompreis nichts. */
     _spKarten(anlage) {
-      const karten = (art, titel, breite, inhalt, hilfe) => {
-        const anlagen = (anlage ? [anlage] : this._anlagen()).map((eine) => [eine, this._spBefund(eine, art)]).filter(([, b]) => b);
-        return anlagen.map(([eine, b]) => ({
-          id: anlagen.length > 1 ? `${art}-${eine.id}` : art,
-          titel,
-          knoten: this._spKarte(titel, hilfe(b), inhalt(b), anlagen.length > 1 ? eine.name || "" : ""),
-          breite,
-        }));
-      };
-      return [
-        ...karten("strompreis", TITEL, 2, (b) => this._spInhalt(b), (b) => this._spHilfe(b)),
-        ...karten("heizkosten", "Heizkosten", 1, (b) => this._hkInhalt(b), () => this._hkHilfe()),
-      ];
+      const anlagen = (anlage ? [anlage] : this._anlagen())
+        .map((eine) => {
+          const [preis, kosten] = ["strompreis", "heizkosten"].map((art) => this._spBefund(eine, art));
+          const teile = [preis && [TITEL, this._spInhalt(preis), this._spHilfe(preis)], kosten && ["Heizkosten", this._hkInhalt(kosten), this._hkHilfe()]];
+          return [eine, teile.filter(Boolean)];
+        })
+        .filter(([, teile]) => teile.length);
+      return anlagen.map(([eine, teile]) => {
+        const titel = teile.length > 1 ? TITEL_BEIDE : teile[0][0];
+        const mehrere = anlagen.length > 1;
+        return { id: mehrere ? `kosten-${eine.id}` : "kosten", titel, knoten: this._spKarte(titel, teile, mehrere ? eine.name || "" : ""), breite: 2, voll: true };
+      });
     }
 
-    _spKarte(titel, hilfe, inhalt, anlagenname) {
-      const karte = this._karte(this._t(titel), hilfe);
-      karte.classList.add("befund-karte");
+    _spKarte(titel, teile, anlagenname) {
+      const karte = this._karte(this._t(titel), teile.map(([, , hilfe]) => hilfe).join(" "));
+      karte.classList.add("befund-karte", "kosten-karte");
       if (anlagenname) {
         const name = knoten("span", "karten-anlage", anlagenname);
         name.dataset.roh = "";
         karte.querySelector(".kartenkopf").insertBefore(name, karte.querySelector(".fragezeichen"));
       }
-      karte.appendChild(inhalt);
+      const reihe = knoten("div", "kosten-teile");
+      teile.forEach(([name, inhalt]) => {
+        const teil = knoten("section", "kosten-teil");
+        if (teile.length > 1) teil.appendChild(knoten("h3", "befund-gruppenname", this._t(name)));
+        teil.appendChild(inhalt);
+        reihe.appendChild(teil);
+      });
+      karte.appendChild(reihe);
       return karte;
     }
 
@@ -157,28 +158,34 @@ export const StrompreisMixin = (Basis) =>
         bild.appendChild(feld);
         return [tag, feld];
       });
-      if (tage.length > 1) kopf.appendChild(this._spUmschalter(tage, felder));
+      if (tage.length > 1) {
+        const zeigen = (gewaehlt) => {
+          this._spTag = gewaehlt;
+          felder.forEach(([tag, feld]) => feld.classList.toggle("abgewaehlt", tag !== gewaehlt));
+        };
+        kopf.appendChild(this._spUmschalter("sp-umschalter", tage, this._spTag === "morgen" ? "morgen" : "heute", zeigen));
+      }
       return bild;
     }
 
-    _spUmschalter(tage, felder) {
-      const leiste = knoten("div", "befund-umschalter sp-umschalter");
-      const tasten = tage.map(([tag, name]) => {
+    /** Leiste mit einer Taste je Eintrag `[Kennung, Name]`; `zeigen` läuft beim Bau und bei jeder Wahl. */
+    _spUmschalter(klasse, eintraege, anfang, zeigen) {
+      const leiste = knoten("div", `befund-umschalter ${klasse}`);
+      const waehlen = (gewaehlt) => {
+        tasten.forEach(([kennung, taste]) => {
+          taste.classList.toggle("aktiv", kennung === gewaehlt);
+          taste.setAttribute("aria-pressed", String(kennung === gewaehlt));
+        });
+        zeigen(gewaehlt);
+      };
+      const tasten = eintraege.map(([kennung, name]) => {
         const taste = knoten("button", "befund-umschalt", this._t(name));
         taste.type = "button";
-        taste.addEventListener("click", () => waehlen(tag));
+        taste.addEventListener("click", () => waehlen(kennung));
         leiste.appendChild(taste);
-        return [tag, taste];
+        return [kennung, taste];
       });
-      const waehlen = (gewaehlt) => {
-        this._spTag = gewaehlt;
-        tasten.forEach(([tag, taste]) => {
-          taste.classList.toggle("aktiv", tag === gewaehlt);
-          taste.setAttribute("aria-pressed", String(tag === gewaehlt));
-        });
-        felder.forEach(([tag, feld]) => feld.classList.toggle("abgewaehlt", tag !== gewaehlt));
-      };
-      waehlen(this._spTag === "morgen" ? "morgen" : "heute");
+      waehlen(anfang);
       return leiste;
     }
 

@@ -42,11 +42,11 @@ function steuerung(name, adresse, { touch = true, zustand = "verbunden" } = {}) 
   };
 }
 
-function antwort({ start = null, nie = false, neu = [], update = null, steuerungen = [steuerung("Haus 1", "192.0.2.10")] } = {}) {
+function antwort({ vorschlaege = [], start = null, nie = false, neu = [], update = null, steuerungen = [steuerung("Haus 1", "192.0.2.10")] } = {}) {
   return {
     eintraege: [
       {
-        entry_id: "e1", titel: "Heizung", kurz: { oberflaeche: "", erweitert: 0 }, erster_start: start, steuerungen,
+        entry_id: "e1", titel: "Heizung", kurz: { oberflaeche: "", erweitert: 0 }, erster_start: start, vorschlaege, steuerungen,
         alle: [
           feld("hilfe", "oberflaeche", "schalter", "Erklärungen anzeigen", true, { neu: neu.includes("hilfe") }),
           feld("marken", "erweitert", "schalter", "Labels", false, { neu: neu.includes("marken") }),
@@ -182,27 +182,27 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   pruefen(klappen.length === 3 && klappen.every((k) => !k.open) && klappen[1].querySelector(".es-unter").textContent.startsWith("Für den Alltag (empfohlen) · Schongang, 60 Tage"), "Karte: ab drei Steuerungen zugeklappt mit der Wahl im Kopf", klappen.map((k) => k.textContent));
 }
 
-// --- „So übernehmen“ und „Später“ ----------------------------------------------------
+// --- „Übernehmen“ und „Später“ ----------------------------------------------------
 {
   const s = await panel(antwort({ start: "offen", nie: true }));
-  await s.druecken(s.taste("So übernehmen"));
+  await s.druecken(s.taste("Übernehmen"));
   const [gesendet] = s.vom("speichern");
-  pruefen(JSON.stringify(gesendet.steuerungen) === "{}" && gesendet.erster_start_erledigt === true, "So übernehmen: ohne Änderung speichert es keine Einstellung", gesendet);
-  pruefen(!s.karte() && !s.gemeldet.length, "So übernehmen: die Karte ist weg, ohne Meldung", s.gemeldet);
-  pruefen(s.vom("gesehen").length === 1 && !s.punkt(s.menue()), "So übernehmen: gilt als gesehen", s.gerufen);
+  pruefen(JSON.stringify(gesendet.steuerungen) === "{}" && gesendet.erster_start_erledigt === true, "Übernehmen: ohne Änderung speichert es keine Einstellung", gesendet);
+  pruefen(!s.karte() && !s.gemeldet.length, "Übernehmen: die Karte ist weg, ohne Meldung", s.gemeldet);
+  pruefen(s.vom("gesehen").length === 1 && !s.punkt(s.menue()), "Übernehmen: gilt als gesehen", s.gerufen);
 }
 {
   const s = await panel(antwort({ start: "offen", nie: true }), { speichern: () => ({ folge: "liest_neu_ein", anzahl: 0 }) });
   const [umfang, abruf] = s.karte().querySelectorAll('[role="radiogroup"]');
   await s.druecken(umfang.children[1]);
   await s.druecken(abruf.children[1]);
-  await s.druecken(s.taste("So übernehmen"));
-  pruefen(JSON.stringify(s.vom("speichern")[0].steuerungen) === '{"192.0.2.10":{"umfang":"fachparameter","abruf":"schongang_30"}}', "So übernehmen: schickt nur geänderte Antworten", s.vom("speichern"));
-  pruefen(s.gemeldet.join() === "Gespeichert. HeatNexus liest die Anlage neu ein.", "So übernehmen: nennt die Folge", s.gemeldet);
+  await s.druecken(s.taste("Übernehmen"));
+  pruefen(JSON.stringify(s.vom("speichern")[0].steuerungen) === '{"192.0.2.10":{"umfang":"fachparameter","abruf":"schongang_30"}}', "Übernehmen: schickt nur geänderte Antworten", s.vom("speichern"));
+  pruefen(s.gemeldet.join() === "Gespeichert. HeatNexus liest die Anlage neu ein.", "Übernehmen: nennt die Folge", s.gemeldet);
   s.stand = antwort();
   s.gerufen.length = 0;
   await s.ablaufen();
-  pruefen(s.gerufen.some((n) => n.type === "daten"), "So übernehmen: holt nach dem Neuladen die Anlagendaten", s.gerufen);
+  pruefen(s.gerufen.some((n) => n.type === "daten"), "Übernehmen: holt nach dem Neuladen die Anlagendaten", s.gerufen);
 }
 {
   const s = await panel(antwort({ start: "offen", nie: true }));
@@ -213,8 +213,8 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
 }
 {
   const s = await panel(antwort({ start: "offen" }), { speichern: () => Promise.reject(new Error("weg")) });
-  await s.druecken(s.taste("So übernehmen"));
-  pruefen(Boolean(s.karte()) && !s.taste("So übernehmen").disabled && s.gemeldet.length === 1, "Fehler: die Karte bleibt und meldet ihn", s.gemeldet);
+  await s.druecken(s.taste("Übernehmen"));
+  pruefen(Boolean(s.karte()) && !s.taste("Übernehmen").disabled && s.gemeldet.length === 1, "Fehler: die Karte bleibt und meldet ihn", s.gemeldet);
 }
 
 // --- Gelber Punkt --------------------------------------------------------------------
@@ -311,6 +311,68 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   beide.stand = antwort({ update: "update.hn" });
   await beide.element._neuesHolen();
   pruefen(!beide.punkt(beide.eintrag()), "Update: ohne neuere Version kein Punkt", null);
+}
+
+// --- „Alle als gelesen markieren“ -----------------------------------------------------
+{
+  const s = await panel(antwort({ neu: ["hilfe", "marken"] }));
+  s.element._einstellungenOeffnen();
+  await abwarten();
+  const taste = () => s.baum.querySelector(".neu-lesetaste");
+  pruefen(!taste().hidden, "Gelesen: die Taste steht im Kopf, solange etwas neu ist", null);
+  await s.druecken(taste());
+  pruefen(taste().hidden && !s.punkt(s.baum), "Gelesen: alle Punkte und die Taste sind weg", null);
+  pruefen(s.vom("gesehen").at(-1).kennungen.sort().join() === "hilfe,marken", "Gelesen: der Server merkt sich alle", s.vom("gesehen"));
+  const ohne = await panel(antwort());
+  ohne.element._einstellungenOeffnen();
+  await abwarten();
+  pruefen(ohne.baum.querySelector(".neu-lesetaste").hidden, "Gelesen: ohne Neues keine Taste", null);
+}
+
+// --- „HeatNexus vervollständigen“ und Spalten --------------------------------------------
+{
+  const vorschlaege = [
+    { punkt: "quellen", eingerichtet: true },
+    { punkt: "aussentemperatur", eingerichtet: false },
+    { punkt: "brennstoff", eingerichtet: false, anlage: "b" },
+  ];
+  const seite = async (stand = antwort({ vorschlaege }), vorher = () => {}) => {
+    const s = await panel(stand);
+    vorher(s.element);
+    s.element._einstellungenOeffnen();
+    await abwarten();
+    s.vorschlag = () => s.baum.querySelector(".vorschlaege");
+    s.zeilen = () => s.baum.querySelectorAll(".vorschlag");
+    s.knopf = (text) => s.vorschlag().querySelectorAll("button").find((k) => k.textContent === text);
+    return s;
+  };
+  let s = await seite();
+  pruefen(s.zeilen().length === 3 && s.vorschlag().querySelector(".es-unter").textContent === "2 Vorschläge", "Vervollständigen: Kopf zählt die offenen Punkte", null);
+  pruefen(s.vorschlag().querySelector(".vorschlaege-balken").getAttribute("aria-valuenow") === "1", "Vervollständigen: der Balken zählt Eingerichtetes", null);
+  await s.druecken(s.knopf("Einrichten"));
+  pruefen(s.element._es.ziel.bereich === "oberflaeche" && !s.vorschlag(), "Vervollständigen: Einrichten öffnet den Bereich", s.element._es.ziel);
+
+  s = await seite();
+  await s.druecken(s.knopf("Ignorieren"));
+  pruefen(JSON.stringify(s.vom("ignorieren").map(({ entry_id, punkte }) => [entry_id, punkte])) === '[["e1",["aussentemperatur"]]]' && s.zeilen().length === 2, "Vervollständigen: Ignorieren merkt sich der Server", s.vom("ignorieren"));
+  await s.druecken(s.knopf("Alle ignorieren"));
+  pruefen(!s.vorschlag(), "Vervollständigen: ohne offenen Punkt keine Karte", null);
+
+  s = await seite(antwort({ vorschlaege: vorschlaege.slice(1) }), (element) => (element._daten.anlagen = [{ id: "a", name: "Haus 1" }, { id: "b", name: "Haus 2" }]));
+  s.element._zeichnen = () => {};
+  await s.element._vorschlagEinrichten(s.element._es.eintraege[0], vorschlaege[2]);
+  pruefen(!s.element._es && s.element._reiter === "wartung" && s.element._anlageIndex === 1, "Vervollständigen: die Lieferung führt in die Wartung der Anlage", s.element._reiter);
+
+  s = await seite(antwort({ vorschlaege: [vorschlaege[2]] }), (element) => (element._anordnung = { einstellungen: { reiter_versteckt: ["wartung"] } }));
+  pruefen(!s.vorschlag(), "Vervollständigen: ein ausgeblendeter Reiter wird nicht vorgeschlagen", null);
+
+  for (const ansicht of ["liste", "seite"]) {
+    s = await seite(antwort(), (element) => (element._anordnung = { einstellungen: { einstellungen_ansicht: ansicht } }));
+    const [links, rechts] = s.baum.querySelectorAll(".es-spalte");
+    const karten = (teil) => teil.querySelectorAll(".karte").length;
+    pruefen(s.baum.querySelector(".es-koerper").classList.contains("breit") && karten(links) > 0 && karten(rechts) > 0, `Spalten: ${ansicht}, beide Spalten sind belegt`, null);
+    pruefen(Boolean(rechts.querySelector(".es-fassung")), `Spalten: ${ansicht}, HeatNexus steht zuletzt`, null);
+  }
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

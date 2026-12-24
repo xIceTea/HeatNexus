@@ -6,18 +6,24 @@ Freigaben, Intervall, Zugang) entscheidet, ob er noch gilt.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from contextlib import suppress
 from copy import deepcopy
+from dataclasses import dataclass
+import logging
+import os
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import strompreis
-from .client.abrufumfang import laufzeit_gueltig
+from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
@@ -45,16 +51,73 @@ from .const import (
     DISCOVERY_MAX_AGE_DAYS,
     DOMAIN,
     MODBUS_AUS,
+    PROFIL_INDIVIDUELL,
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
-from .texte import sprache_des_eintrags
+from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung
+from .texte import fuellen, sprache_des_eintrags, woerterbuch_des_eintrags
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def store_key(entry: ConfigEntry, host: str) -> str:
     """Ablageort des Erkennungsstands einer Anlage."""
     return f"{DOMAIN}_discovery_{entry.entry_id}_{host.replace('.', '_')}"
+
+
+async def beiseitelegen(store: Store) -> bool:
+    """Die Datei umbenennen, auch eine unlesbare; `False`, wenn sie liegen bleibt."""
+    ziel = f"{store.path}.beiseite-{dt_util.now():%Y%m%d%H%M%S%f}"
+    try:
+        with suppress(FileNotFoundError):
+            await store.hass.async_add_executor_job(os.replace, store.path, ziel)
+        await store.async_remove()
+    except OSError as fehler:
+        _LOGGER.warning("Speicher %s lässt sich nicht beiseitelegen: %s", store.key, fehler)
+        return False
+    return True
+
+
+@dataclass
+class Umzug:
+    """Eine Ablage auf dem Weg zur neuen Adresse; bis zum Abschluss bleibt die alte Datei liegen.
+
+    `daten` liefert den Stand des laufenden Teils, `umhaengen` gibt ihm den Speicher zum Schreiben.
+    """
+
+    alt: Store
+    neu: Store
+    daten: Callable[[], Any] | None = None
+    umhaengen: Callable[[Store], None] = lambda _store: None
+    kopiert: bool = False
+
+    async def kopieren(self) -> None:
+        """Unter der neuen Adresse ablegen; bricht den Ablauf ab, wenn dort danach nichts steht."""
+        if self.alt.key == self.neu.key:
+            return
+        try:
+            inhalt = self.daten() if self.daten else await self.alt.async_load()
+        except Exception as fehler:
+            # Eine unlesbare Datei hält den Adresswechsel nicht auf.
+            _LOGGER.warning("Speicher %s nicht lesbar: %s", self.alt.key, fehler)
+            await beiseitelegen(self.alt)
+            return
+        if inhalt is None:
+            return
+        await self.neu.async_save(inhalt)
+        # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+        pruefung: Store = Store(self.neu.hass, self.neu.version, self.neu.key)
+        if await pruefung.async_load() is None:
+            raise AbortFlow("ablage_gesperrt")
+        self.kopiert = True
+
+    async def abschliessen(self) -> None:
+        """Die alte Datei löschen, wenn ihr Inhalt an der neuen Adresse liegt."""
+        if self.kopiert:
+            with suppress(OSError):
+                await self.alt.async_remove()
 
 
 def systems(entry: ConfigEntry) -> list[dict]:
@@ -86,6 +149,8 @@ def umfang_der_anlage(
     """Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang), auf Wunsch zu anderen Optionen."""
     options = (entry.options if options is None else options) or {}
     je_anlage = options.get(host) or {}
+    minuten = abrufminuten(je_anlage)
+    individuell = je_anlage.get(CONF_PROFIL) == PROFIL_INDIVIDUELL
     system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     return {
         "levels": list(je_anlage.get(CONF_LEVELS, DEFAULT_LEVELS)),
@@ -99,7 +164,10 @@ def umfang_der_anlage(
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
         "modbus": je_anlage.get(CONF_MODBUS) != MODBUS_AUS,
         "modbus_port": je_anlage.get(CONF_MODBUS_PORT),
-        "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "update_interval": grundtakt_s(minuten)
+        if individuell
+        else int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "abrufminuten": minuten,
         "username": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
         # gleiche Sprache neu ein, obwohl sich nichts ändert.
@@ -188,7 +256,7 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
     sie erst, wenn die Entitäten das nächste Mal entstehen. Der Eintrag löst
     sich beim nächsten Start von selbst auf.
     """
-    kennung = f"sprache_neustart_{entry.entry_id}_{host}"
+    kennung = hinweis_kennung("sprache_neustart", host, entry.entry_id)
     if not faellig:
         ir.async_delete_issue(hass, DOMAIN, kennung)
         return
@@ -202,6 +270,17 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
     )
 
 
+def anlagenname(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str:
+    """Name einer Anlage für bleibende Hinweise: Ihr Text steht im Diagnose-Download, nie die Adresse."""
+    for nummer, system in enumerate(systems(entry), 1):
+        if system.get(CONF_HOST) == host:
+            name = str(system.get(CONF_LABEL) or host)
+            if name != host and not ADRESSE_IM_TEXT.search(name):
+                return name
+            return fuellen(woerterbuch_des_eintrags(hass, entry)("Anlage {nummer}"), nummer=nummer)
+    return "HeatNexus"
+
+
 def stumme_teile_melden(
     hass: HomeAssistant, entry: ConfigEntry, host: str, teile: list[str]
 ) -> None:
@@ -210,11 +289,10 @@ def stumme_teile_melden(
     Er bleibt über Neustarts stehen, denn der Erkennungsstand liest die Teile dann nicht neu.
     Erst ein Lauf, in dem alle Teile antworten, löst ihn auf.
     """
-    kennung = f"stumme_teile_{entry.entry_id}_{host}"
+    kennung = hinweis_kennung("stumme_teile", host, entry.entry_id)
     if not teile:
         ir.async_delete_issue(hass, DOMAIN, kennung)
         return
-    system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     ir.async_create_issue(
         hass,
         DOMAIN,
@@ -224,7 +302,7 @@ def stumme_teile_melden(
         severity=ir.IssueSeverity.WARNING,
         translation_key="stumme_teile",
         translation_placeholders={
-            "anlage": system.get(CONF_LABEL) or host,
+            "anlage": anlagenname(hass, entry, host),
             "teile": ", ".join(teile),
         },
     )

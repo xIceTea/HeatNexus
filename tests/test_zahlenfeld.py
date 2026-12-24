@@ -51,3 +51,20 @@ def test_die_tasten_zaehlen_im_leeren_feld_vom_wert_der_anlage_weiter(feld):
 
 def test_ohne_wert_der_anlage_senden_die_tasten_nichts(feld):
     assert feld["ohne_wert"][0] == []
+
+
+def test_plus_an_einer_ungelesenen_heizgrenze_laesst_das_feld_leer(feld):
+    """Sonst schriebe das Speichern den kleinsten zulässigen Wert an die Anlage."""
+    assert feld["grenze_ohne_wert"] == ""
+
+
+def test_eine_gesendete_eingabe_geht_beim_verlassen_des_felds_nicht_noch_einmal(feld):
+    assert feld["einmal_gesendet"] == [15]
+
+
+def test_eine_wartende_eingabe_geht_beim_verlassen_des_panels_noch_hinaus(feld):
+    assert feld["beim_verlassen"] == [11]
+
+
+def test_ein_ueberholter_auftrag_wartet_nicht_auf_seine_bestaetigung(feld):
+    assert feld["ueberholt_wartend"] == 1

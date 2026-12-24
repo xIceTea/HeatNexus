@@ -2,11 +2,11 @@
 
 export const BEFUND = `
   /* --- Auswertung: Kennwerte als Kacheln, Einzelheiten im Fenster --- */
-  /* Bewertung in den Farben des Zustandspunkts: Grün am Ziel, Gelb daneben, Blau zu kalt, Orange zu warm.
+  /* Bewertung in den Farben des Zustandspunkts: Grün am Ziel, Warnfarbe daneben, Blau zu kalt, Orange zu warm.
      Mengen stehen in --hn-menge; Rot bleibt Störungen vorbehalten. Jeder Ton hält 3:1 zur Karte. */
   :host {
     --bk-gut: var(--hn-gut);
-    --bk-hinweis: var(--hn-sonne);
+    --bk-hinweis: var(--hn-warnung);
     --bk-kalt: var(--hn-info);
     --bk-warm: var(--hn-warm);
   }
@@ -53,9 +53,6 @@ export const BEFUND = `
   .befund-band-zeile.aus { justify-content: space-between; gap: 10px; padding: 6px 6px 6px 28px; }
   .befund-band-zeile.aus .befund-band-name { font-size: var(--hn-schrift-14); }
   .befund-band-zeile.aus .befund-sprung { margin: 0; flex: none; }
-  .befund-band-sprung:focus-visible, .befund-band-weg:focus-visible, .befund-band-taste:focus-visible {
-    outline: 2px solid var(--hn-akzent); outline-offset: 1px;
-  }
   .befund-kachel.angesprungen { animation: befund-aufleuchten 1.6s ease-out; }
   @keyframes befund-aufleuchten {
     from { box-shadow: 0 0 0 3px var(--hn-akzent); }
@@ -85,11 +82,15 @@ export const BEFUND = `
   }
   .kartenkopf + .befund-gruppenname { margin-top: 0; }
   /* Die Gruppen der Auswertung stehen nebeneinander, sobald zwei Platz haben; am Handy untereinander. */
-  .befund-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 14px 28px; align-items: start; }
+  .befund-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px 28px; align-items: start; grid-auto-flow: dense; }
+  .befund-karte.mit-seit { container-type: inline-size; }
+  @container (min-width: 620px) { .befund-gruppe.weit { grid-column: span 2; } }
+  .befund-gruppen + .befund-ohneliste { margin-top: 16px; }
+  .befund-ohneliste > .befund-gruppen { padding-top: 12px; }
   .befund-gruppe { min-width: 0; }
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
-  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
+  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
   /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
   @container (min-width: 272px) { .befund-kacheln > .breit { grid-column: span 2; } }
   .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
@@ -109,7 +110,6 @@ export const BEFUND = `
     border: none; border-radius: calc(var(--hn-radius-zeile) - 3px); background: transparent; color: var(--hn-gedaempft); cursor: pointer;
   }
   .befund-gruppenauge:hover { background: var(--hn-flaeche); color: var(--hn-text); }
-  .befund-gruppenauge:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .befund-gruppenauge ha-icon { --mdc-icon-size: 18px; }
   .befund-gruppe.versteckt .befund-gruppenrahmen { border-style: dashed; background: transparent; }
   .befund-gruppe.versteckt .befund-gruppenrahmen .befund-gruppenname { text-decoration: line-through; }
@@ -121,7 +121,6 @@ export const BEFUND = `
     font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
   .befund-kachel:hover { background: var(--hn-flaeche); }
-  .befund-kachel:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .befund-kachelkopf {
     display: flex; align-items: flex-start; gap: 6px; min-height: 2.6em;
     font-size: var(--hn-schrift-12); line-height: 1.3; color: var(--hn-gedaempft);
@@ -152,7 +151,6 @@ export const BEFUND = `
   }
   .befund-vonselbst > :last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
   .befund-vonselbst:hover { color: var(--hn-text); }
-  .befund-vonselbst:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   /* Die Spur der Kachel: derselbe Rahmen wie in den Zeitprogrammen, flach und ohne Schrift. */
   .zp-rahmen.befund-klein { display: block; margin-top: auto; padding: 2px; border-radius: var(--hn-radius-feld); }
   .befund-klein .zp-spur { height: 12px; gap: 1px; }
@@ -198,6 +196,9 @@ export const BEFUND = `
   /* Kachel „Auswertung“ im Reiter Automatik. */
   .automatik-wert.befund-kompakt { grid-column: 1 / -1; }
   .befund-kompakt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .automatik-wert .befund-kompakt-kopf .titel {
+    margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; letter-spacing: 0.2px; color: var(--hn-text);
+  }
   .befund-kompakt-kopf .befund-sprung { margin: 0 0 0 auto; }
   .befund-kompakt .befund-kacheln { margin-top: 12px; }
   .befund-feldkopf.klickbar { display: inline-flex; align-items: center; gap: 6px; color: var(--hn-akzent-schrift); cursor: pointer; }
@@ -287,7 +288,7 @@ export const BEFUND = `
      Nichts daran bewegt sich von selbst; er springt mit dem Zeiger. Waagerechtes Ziehen rollt die Seite nicht. */
   .befund-strichflaeche { touch-action: pan-y; }
   .befund-strichflaeche[role="slider"] { cursor: crosshair; }
-  .befund-strichflaeche[role="slider"]:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 3px; border-radius: var(--hn-radius-klein); }
+  .befund-strichflaeche[role="slider"] { border-radius: var(--hn-radius-klein); }
   .befund-bildflaeche, .befund-stapelflaeche { position: relative; display: block; }
   .befund-strich {
     position: absolute; width: 2px; margin-left: -1px; border-radius: var(--hn-radius-pille);
@@ -329,9 +330,14 @@ export const BEFUND = `
     color: var(--hn-text); background: var(--hn-gewaehlt-flaeche);
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
-  .befund-fehler { margin-top: 12px; color: var(--hn-sonne); }
+  .befund-fehler { margin-top: 12px; color: var(--hn-fehler-schrift); }
 
   /* Karte „Strompreis“: Preis jetzt, je Stunde ein Balken, darunter Zeilen. Zwei Tage stehen nebeneinander, sobald Platz ist. */
+  .kosten-karte { container-type: inline-size; }
+  .kosten-teile { display: grid; gap: 20px 32px; }
+  .kosten-teil { min-width: 0; }
+  .kosten-teil > .befund-gruppenname { margin: 0 0 8px; }
+  @container (min-width: 820px) { .kosten-teile:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); } }
   .sp-inhalt { container-type: inline-size; display: grid; gap: 8px; }
   .sp-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--hn-gedaempft); }
   .sp-kopf > b { font-size: var(--hn-zahl-30); line-height: 1.1; color: var(--hn-text); font-variant-numeric: tabular-nums; }
@@ -374,7 +380,7 @@ export const BEFUND = `
   .hk-umschalter { display: flex; margin: 0 0 14px; }
   .hk-umschalter > .befund-umschalt { flex: 1; padding-inline: 8px; }
   .hk-schnitt { margin-left: auto; font-size: var(--hn-schrift-13); }
-  .hk-liste { display: grid; gap: 14px; margin-top: 8px; }
+  .hk-liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 28px; margin-top: 8px; }
   .hk-erzeuger { display: grid; gap: 6px; }
   .hk-zeile { display: flex; justify-content: space-between; gap: 12px; font-size: var(--hn-schrift-14); }
   .hk-zeile > b { font-variant-numeric: tabular-nums; }
@@ -392,7 +398,6 @@ export const BEFUND = `
   }
   .befund-plus[hidden] { display: none; }
   .befund-plus:hover { background: var(--hn-flaeche); }
-  .befund-plus:focus-visible, .befund-weg:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .befund-imblick-eintrag { cursor: grab; }
   /* Im Rahmen trägt die Kachel keinen eigenen Rand; der Rahmen gehört zu ihr. */
   .befund-imblick-eintrag > .befund-kachel { flex: 1; min-width: 0; border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
@@ -422,7 +427,6 @@ export const BEFUND = `
     font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
   .imblick-zeile:hover { background: var(--hn-flaeche); }
-  .imblick-zeile:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .imblick-haken {
     display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box;
     border: 1.5px solid var(--hn-linie); border-radius: var(--hn-radius-kreis); color: transparent;

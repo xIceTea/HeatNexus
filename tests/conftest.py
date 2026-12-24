@@ -407,3 +407,22 @@ collect_ignore = (
     if ha_fehlt()
     else []
 )
+
+
+async def eintrag_enden_lassen(hass, monkeypatch, eintrag, weg: str) -> None:
+    """Den Eintrag löschen oder deaktivieren, während sich seine Plattformen nicht entladen lassen."""
+    from unittest.mock import AsyncMock
+
+    from homeassistant.config_entries import ConfigEntryDisabler
+
+    import custom_components.heatnexus as modul
+
+    monkeypatch.setattr(modul, "_anlage_schliessen", AsyncMock())
+    monkeypatch.setattr(
+        hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)
+    )
+    if weg == "deaktiviert":
+        object.__setattr__(eintrag, "disabled_by", ConfigEntryDisabler.USER)
+        assert await modul.async_unload_entry(hass, eintrag) is False
+    else:
+        await modul.async_remove_entry(hass, eintrag)

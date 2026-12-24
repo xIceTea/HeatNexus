@@ -105,8 +105,6 @@ export const KARTEN = `
     margin: 18px 0 10px;
     font-size: var(--hn-schrift-13);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
     color: var(--hn-gedaempft);
   }
   .abzeichen {

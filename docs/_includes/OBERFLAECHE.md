@@ -183,8 +183,8 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
 | Kessel | Brennerläufe, Wirkung der Automatik, Energie je Heizgradtag, höchste Kesseltemperatur (ab BioWIN 2, PuroWIN) |
 
-Der Kopf der Karte nennt, wie viele Kennwerte schon ein Ergebnis haben. Kacheln
-und Gruppen mit Ergebnis stehen vorn.
+Kennwerte ohne Ergebnis stehen zugeklappt am Ende der Karte. Die Zeile darüber
+nennt ihre Zahl, ein Tipp klappt sie auf.
 
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
@@ -212,14 +212,14 @@ Kachel nennt unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an 
 
 ### Strompreis und Heizkosten
 
-Beide Karten stehen an Anlagen mit Wärmepumpe oder Hybridmanager unter „Strom“ und brauchen
-einen eingetragenen [Strompreis](#strompreis). „Heizkosten“ erscheint, sobald die ersten Werte
-gezählt sind. „Strompreis“ erscheint an einer Wärmepumpe ohne Hybridmanager nur mit einem Preis aus
+Die Karte „Strom und Heizkosten“ steht an Anlagen mit Wärmepumpe oder Hybridmanager und braucht
+einen eingetragenen [Strompreis](#strompreis). Gibt es erst einen der beiden Teile, trägt sie dessen
+Namen. „Heizkosten“ erscheint, sobald die ersten Werte gezählt sind. „Strompreis“ erscheint an einer Wärmepumpe ohne Hybridmanager nur mit einem Preis aus
 einer Entität, am Hybridmanager auch mit einem festen Preis.
 
 **Strompreis** zeigt den Endpreis, bei einem Preis aus einer Entität je Stunde für heute und morgen. An einer Wärmepumpe sind günstige
-und teure Stunden gefärbt, dazu steht das nächste günstige Fenster. An einem Hybridmanager zeigt die
-Karte den Preis, bis zu dem Strom günstiger heizt als Pellets. Weitere Tage erscheinen als Prognose,
+und teure Stunden gefärbt, dazu steht das nächste günstige Fenster. An einem Hybridmanager zeigt der
+Teil den Preis, bis zu dem Strom günstiger heizt als Pellets. Weitere Tage erscheinen als Prognose,
 wenn die Quelle sie liefert.
 
 **Heizkosten** zeigt, was Wärmepumpe und Pellets heute, im Monat und im Jahr gekostet haben, samt

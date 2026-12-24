@@ -39,6 +39,7 @@ def faelle() -> list[str]:
         "Abruf: ein fälliger Neustart öffnet die Karte einmal je Stufe",
         "Zählerstände: offen, wenn sonst nichts im Reiter steht",
         "AeroWIN: Pflege zeigt die letzte Verdampferreinigung mit Taste",
+        "LogWIN: ohne Datum meldet der Kopf der Pflege es",
         "Alle zusammen: jede Anlage klappt für sich",
         "Alle zusammen: „Meldungen“ erklärt die Zählung",
     ],
