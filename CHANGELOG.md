@@ -51,6 +51,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
 - Karteneditor: Die Liste „Anordnung“ zeigt nach einem Wechsel der Anlage die richtigen Namen.
 - Anordnung: Der Hinweis an der Spaltenwahl lautet „1 Spalte“ und ist übersetzt.
+- Übersicht: Zugeklappte Karten sind flach und lassen keinen leeren Kasten stehen.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 

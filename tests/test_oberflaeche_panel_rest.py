@@ -42,3 +42,10 @@ def faelle() -> list[str]:
 )
 def test_fall(faelle, fall):
     assert fall in faelle
+
+
+@pytest.mark.parametrize("zugeklappt", [".faltkarte:not(.auf)", ".klappkarte:not([open])"])
+def test_zugeklappte_karte_waechst_nicht_mit_der_zeile(zugeklappt):
+    """Das Raster streckt Karten auf Zeilenhöhe; zugeklappt bliebe davon ein leerer Kasten."""
+    stil = (PANEL_JS.parent / "stil" / "karten.js").read_text(encoding="utf-8")
+    assert f".raster > {zugeklappt} {{ align-self: start; }}" in stil
