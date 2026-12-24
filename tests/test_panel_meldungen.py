@@ -38,6 +38,7 @@ def faelle() -> list[str]:
         "Leerer Reiter: nennt die stille Steuerung",
         "Plakette: ohne Meldungsstand in Warnfarbe",
         "Leerer Reiter: eigener Text bei Antwort",
+        "Heizkreise: ohne Stand ein Strich",
     ],
 )
 def test_meldung(faelle: list[str], fall: str) -> None:
