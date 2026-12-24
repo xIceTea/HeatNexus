@@ -4,9 +4,18 @@
 const HELL = "clamp(0, (0.2126 * r + 0.7152 * g + 0.0722 * b - 0.18) * 100000, 1)";
 const linear = (kanal) => (kanal <= 0.04045 ? kanal / 12.92 : ((kanal + 0.055) / 1.055) ** 2.4);
 
+const kanaeleVon = (hex) => [1, 3, 5].map((stelle) => linear(parseInt(hex.slice(stelle, stelle + 2), 16) / 255));
+
+/** Zwei Töne für Balken und Punkte: `dunkel` auf dunkler Karte, `hell` auf heller. */
+function jeKarte(dunkel, hell) {
+  const ziel = kanaeleVon(hell);
+  const ausdruck = (kanal, i) => `calc(${kanal.toFixed(4)} + (${(ziel[i] - kanal).toFixed(4)}) * ${HELL})`;
+  return `color(from var(--hn-karte) srgb-linear ${kanaeleVon(dunkel).map(ausdruck).join(" ")})`;
+}
+
 /** Ein Ton, der auf heller Karte mit dem Faktor abdunkelt und so 4,5:1 hält. */
 function aufKarte(hex, faktor) {
-  const kanaele = [1, 3, 5].map((stelle) => linear(parseInt(hex.slice(stelle, stelle + 2), 16) / 255));
+  const kanaele = kanaeleVon(hex);
   const ausdruck = (kanal) => `calc(${kanal.toFixed(4)} * (1 - ${(1 - faktor).toFixed(3)} * ${HELL}))`;
   return `color(from var(--hn-karte) srgb-linear ${kanaele.map(ausdruck).join(" ")})`;
 }
@@ -63,6 +72,11 @@ export const GRUND = `
     --hn-gut: ${aufKarte("#7bd88f", 0.21)};
     --hn-warm: ${aufKarte("#ffab6f", 0.22)};
     --hn-info: ${aufKarte("#64b5f6", 0.27)};
+    /* Bewertung in Balken und Punkten: Blau, Grün, Gelb und Orange liegen auch bei Rot-Grün-Schwäche auseinander. */
+    --hn-spur-kalt: ${jeKarte("#4a94f0", "#1158b5")};
+    --hn-spur-gut: ${jeKarte("#66cc80", "#208a58")};
+    --hn-spur-hinweis: ${jeKarte("#ffd54f", "#b08200")};
+    --hn-spur-warm: ${jeKarte("#f5803c", "#b23c0a")};
     --hn-fehler: ${aufKarte("#ff8a80", 0.28)};
     /* Fehler als Schrift auf rotem Hauch („Löschen“). */
     --hn-fehler-schrift: color-mix(in srgb, var(--hn-fehler) 70%, var(--hn-text));
