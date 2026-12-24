@@ -377,7 +377,7 @@ def test_die_brennraumtemperatur_verweist_auf_die_hauptreinigung(generator, spra
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
-@pytest.mark.parametrize("meldung", ["E192", "E201", "E203", "I485", "A125"])
+@pytest.mark.parametrize("meldung", ["E192", "E201", "E203", "I485"])
 def test_codes_aus_den_anleitungen_nennen_text_und_abhilfe(error_texts, meldung, sprache):
     """Auch Codes, die in der Texttabelle des Herstellers fehlen, stehen nicht als Nummer da."""
     (eintrag,) = error_texts.parse_messages(f"PUR 09{meldung}", sprache=sprache)

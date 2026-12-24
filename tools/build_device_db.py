@@ -678,9 +678,9 @@ def berichtige_stoerungen(tabelle: dict[str, dict[str, str]], sprache: str) -> N
             tabelle[code].update(texte)
 
 
-# Codes, denen der Hersteller dieselbe Bedeutung gibt wie einem bekannten Code.
-# Sie übernehmen dessen Eintrag samt Abhilfe.
-GLEICHE_STOERUNGEN = {"AL107": "AL17", "AL125": "AL119"}
+# Codes, denen die Texttabelle des Touch-Bediengeräts (PW_ErrorTexte) denselben
+# Wortlaut gibt wie einem bekannten Code. Sie übernehmen dessen Eintrag.
+GLEICHE_STOERUNGEN = {"AL107": "AL17"}
 
 
 def ergaenze_gleiche(tabelle: dict[str, dict[str, str]]) -> None:
