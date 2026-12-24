@@ -507,9 +507,12 @@ def _warmwasser_karten(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> li
         return [erste]
     # Das Gerät, dessen Istwert die erste Karte zeigt, bekommt keine zweite.
     gezeigt = next(
-        teil
-        for teil in anlage["teile"]
-        if any(e["entity_id"] == erste["ist"] for e in teil["entitaeten"])
+        (
+            teil
+            for teil in anlage["teile"]
+            if any(e["entity_id"] == erste["ist"] for e in teil["entitaeten"])
+        ),
+        geraete[0],
     )
     paare = [(gezeigt, erste)]
     for teil in geraete:

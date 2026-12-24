@@ -52,6 +52,13 @@ def faelle() -> list[str]:
         "Betriebsphase: gesperrt in der Farbe der Plakette",
         "Betriebsphase: im Betrieb grün",
         "Betriebsphase: nur an der Phase des Kessels",
+        "Zweites Gerät: das erste behält seine Kennung",
+        "Zweites Gerät: die Karte nennt ihr Gerät",
+        "Zweites Gerät: auch beim Anordnen übersetzt und benannt",
+        "Zweites Gerät: die Taste nennt ihr Gerät",
+        "Zweites Gerät: gespeicherte Folge gilt weiter",
+        "Zweites Gerät: gespeicherte Breite gilt weiter",
+        "Ein Gerät: Karten und Kennungen wie bisher",
         "Leerer Reiter: Karte trägt seinen Namen",
     ],
 )

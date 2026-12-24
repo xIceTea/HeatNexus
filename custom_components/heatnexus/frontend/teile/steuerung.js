@@ -28,11 +28,9 @@ export const SteuerungMixin = (Basis) =>
       knoten: this._heizkreisKarte(kreis),
     }));
     karten.push(
-      {
-        id: "warmwasser",
-        titel: "Warmwasser",
-        knoten: steuerung.warmwasser ? this._warmwasserKarte(steuerung.warmwasser) : null,
-      },
+      ...this._kartenJeGeraet("warmwasser", "Warmwasser", [steuerung.warmwasser, ...(steuerung.warmwasser_weitere || [])], (wasser) =>
+        this._warmwasserKarte(wasser)
+      ),
       // Je Puffermodul eine Karte mit seiner Betriebswahl.
       ...(steuerung.puffer || []).map((puffer) => ({
         id: `puffer:${puffer.id}`,
@@ -44,11 +42,9 @@ export const SteuerungMixin = (Basis) =>
         titel: "Kessel",
         knoten: (steuerung.kessel || []).length ? this._kesselKarte(steuerung.kessel) : null,
       },
-      {
-        id: "lagerraum",
-        titel: "Lagerraum befüllen",
-        knoten: steuerung.lagerraum ? this._lagerraumKarte(steuerung.lagerraum) : null,
-      },
+      ...this._kartenJeGeraet("lagerraum", "Lagerraum befüllen", [steuerung.lagerraum, ...(steuerung.lagerraum_weitere || [])], (lagerraum) =>
+        this._lagerraumKarte(lagerraum)
+      ),
       // Je Wärmepumpe mit Silentmode eine Karte, mit oder ohne Hybridmanager.
       ...(steuerung.waermepumpen || []).map((pumpe) => ({
         id: `waermepumpe:${pumpe.id}`,
@@ -59,6 +55,20 @@ export const SteuerungMixin = (Basis) =>
       { id: "hybridmanager", titel: "Hybridmanager", knoten: this._hybridKarte(anlage) }
     );
     return karten;
+  }
+
+  /** Karten gleicher Art: Die erste behält ihre gespeicherte Stelle, weitere hängen an ihrem Gerät. */
+  _kartenJeGeraet(art, titel, geraete, bauen) {
+    return geraete.filter(Boolean).map((geraet, stelle) => ({
+      id: stelle ? `${art}:${geraet.id}` : art,
+      titel: this._mitAnlagenteil(titel, geraet),
+      knoten: bauen(geraet),
+    }));
+  }
+
+  /** Der Titel samt Gerät, wo es mehrere gibt; der Name der Anlage bleibt unübersetzt. */
+  _mitAnlagenteil(titel, geraet) {
+    return geraet.anlagenteil ? `${this._t(titel)} · ${geraet.anlagenteil}` : titel;
   }
 
   /**
@@ -318,6 +328,7 @@ export const SteuerungMixin = (Basis) =>
    */
   _warmwasserKarte(wasser) {
     const karte = this._karte("Warmwasser");
+    this._anlagenteilAnhaengen(karte.querySelector("h2"), wasser);
 
     // Wie bei der Anlage: die Betriebsart im Klartext über dem Wert.
     if (wasser.betriebsart) {
@@ -392,7 +403,8 @@ export const SteuerungMixin = (Basis) =>
       // hier eine eigene, die weder die Ladeschwelle kannte noch abbrechen
       // konnte: In der Übersicht ließ sich eine Ladung beenden, in der
       // Steuerung nicht.
-      karte.appendChild(this._bedientaste(wasser.taste, true));
+      const titel = this._mitAnlagenteil(wasser.taste.titel, wasser);
+      karte.appendChild(this._bedientaste({ ...wasser.taste, titel }, true));
     }
     return karte;
   }
@@ -717,6 +729,7 @@ export const SteuerungMixin = (Basis) =>
    */
   _lagerraumKarte(lagerraum) {
     const karte = this._karte("Lagerraum befüllen");
+    this._anlagenteilAnhaengen(karte.querySelector("h2"), lagerraum);
 
     (lagerraum.zeilen || []).forEach((zeile) => {
       karte.appendChild(this._statuszeile(zeile.entity, zeile.titel));
@@ -729,7 +742,7 @@ export const SteuerungMixin = (Basis) =>
       this._bedientaste(
         {
           entity: lagerraum.anfordern,
-          titel: "Befüllung anfordern",
+          titel: this._mitAnlagenteil("Befüllung anfordern", lagerraum),
           titel_abbrechen: lagerraum.titel_abbrechen,
           abbrechen: lagerraum.abbrechen,
           zustand_an: lagerraum.zustand_an,
