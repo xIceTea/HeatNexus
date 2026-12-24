@@ -73,8 +73,8 @@ class GesendeterStand(NamedTuple):
     ziel: float
     begonnen: float
     kontext: Any
-    # Nach dem Nachfassen kann der Zähler den Stand auch durch eigenes Zählen erreicht haben.
-    spaet: bool = False
+    # Ohne angenommenen PUT oder nach dem Nachfassen kann der Zähler den Stand auch selbst erreicht haben.
+    spaet: bool = True
 
 
 @contextmanager
@@ -545,15 +545,14 @@ class TransportMixin:
             raise mit_text(
                 WindhagerWriteError, "zaehler_nur_aufwaerts", oid=oid, stand=m["value"], wert=value
             )
-        # Ein Höchstwert unter dem Stand ist ein falsch gemeldeter Bereich, keine Grenze.
-        oben = endliche_zahl(m.get("maxValue"))
-        if oben is not None and stand < oben < neu:
+        oben = schreibsperre.hoechster_nachtrag(str(m["value"]), endliche_zahl(m.get("maxValue")))
+        if oben is not None and neu > oben:
             raise mit_text(
                 WindhagerWriteError,
                 "zaehler_ueber_hoechstwert",
                 oid=oid,
                 wert=value,
-                max=m["maxValue"],
+                max=str(oben),
             )
         gesendet = schreibsperre.im_raster(value, str(m["value"]))
         if gesendet is None:
@@ -652,9 +651,7 @@ class TransportMixin:
     ) -> None:
         """Eine vor dem Neustart begonnene Rücknahme weiter prüfen, bis die Anlage sie meldet."""
         begonnen = time.monotonic() - alter_s
-        self._nachtraege.setdefault(
-            oid, GesendeterStand(stand, ziel, begonnen, kontext, spaet=True)
-        )
+        self._nachtraege.setdefault(oid, GesendeterStand(stand, ziel, begonnen, kontext))
 
     async def update(self, oid, value, *, dazu: float | None = None):
         """PUT a new value to a datapoint and book it into the shared store.
@@ -728,6 +725,8 @@ class TransportMixin:
         )
         try:
             await self._senden(oid, value)
+            if offen := self._nachtraege.get(oid):
+                self._nachtraege[oid] = offen._replace(spaet=False)
             return await self._nachtrag_verbuchen(oid)
         except WindhagerWriteError as fehler:
             if fehler.translation_key in OHNE_ANTWORT:

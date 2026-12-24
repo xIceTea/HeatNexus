@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
@@ -745,15 +745,20 @@ class Archiv:
         """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
         return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
 
-    def nachtraege_schliessen(self) -> None:
-        """Offene Nachträge aus der Speicherdatei verfallen: Sie lässt sich ändern, abgezogen wird nichts daraus.
+    def nachtraege_schliessen(self, abgelaufen: Callable[[dict[str, Any]], bool]) -> bool:
+        """Offene Nachträge, deren Frist um ist, verfallen; ob es welche gab.
 
         Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
         """
-        for liste in self.nachtraege.values():
-            for nachtrag in liste:
-                if _offen(nachtrag) and "begonnen" not in nachtrag:
-                    nachtrag["verfallen"] = True
+        zu = [
+            n
+            for liste in self.nachtraege.values()
+            for n in liste
+            if _offen(n) and "begonnen" not in n and abgelaufen(n)
+        ]
+        for nachtrag in zu:
+            nachtrag["verfallen"] = True
+        return bool(zu)
 
     def nachtrag_merken(self, adresse: str, nachtrag: dict[str, Any]) -> None:
         """Einen Nachtrag festhalten; über der Höchstzahl fallen die ältesten heraus."""

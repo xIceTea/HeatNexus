@@ -228,7 +228,7 @@ const zustandVon = (dialog) => ({
   const dialog = dialogVon(element);
   const faelleRot = [
     ["23500", "Der neue Wert 23.500\u202fh muss über dem aktuellen Stand 23.800\u202fh liegen."],
-    ["70000", "Der Wert 70.000\u202fh liegt über dem Höchstwert 65.534\u202fh"],
+    ["70000", "Der Wert 70.000\u202fh liegt über 65.534\u202fh"],
     ["12x", "Der Wert ist keine Zahl."],
   ];
   for (const [eingabe, satz] of faelleRot) {

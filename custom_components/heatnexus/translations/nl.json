@@ -1554,7 +1554,7 @@
       "message": "De installatie meldt deze teller als beveiligd tegen schrijven. Home Assistant toont hem alleen. Datapunt {oid}."
     },
     "zaehler_ueber_hoechstwert": {
-      "message": "De waarde {wert} ligt boven de maximumwaarde {max} die de installatie voor deze teller meldt. Datapunt {oid}."
+      "message": "De waarde {wert} ligt boven {max}. Deze teller kan niet verder worden verhoogd, anders loopt hij over. Datapunt {oid}."
     },
     "zaehler_wert_oder_dazu": {
       "message": "Precies één van de velden “Waarde” of “Verhogen met” moet zijn ingevuld."
@@ -1569,7 +1569,7 @@
       "message": "De teller stond al op {wert} en staat nu op {stand}. Deze aanvulling is niet meer ongedaan te maken. Datapunt {oid}."
     },
     "nachtrag_nicht_offen": {
-      "message": "Deze aanvulling is al ongedaan gemaakt, of er is een nieuwere."
+      "message": "Deze aanvulling kan niet meer ongedaan worden gemaakt."
     },
     "nachtrag_nicht_bestaetigt": {
       "message": "De installatie heeft het ongedaan maken nog niet gemeld. HeatNexus blijft de stand controleren."
