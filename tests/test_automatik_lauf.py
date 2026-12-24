@@ -326,6 +326,85 @@ async def test_nach_gescheitertem_entladen_laeuft_die_automatik_weiter(hass, sze
     assert laufzeit is not None and laufzeit is not vorher
 
 
+async def _entladen_scheitert(hass, sz) -> None:
+    from homeassistant.config_entries import ConfigEntryState
+
+    import custom_components.heatnexus as modul
+
+    sz.coordinator.async_update_listeners = lambda: None
+
+    async def bleibt(*_a) -> bool:
+        return False
+
+    with patch.object(hass.config_entries, "async_unload_platforms", bleibt):
+        sz.eintrag.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
+        assert await modul.async_unload_entry(hass, sz.eintrag) is False
+        sz.eintrag.mock_state(hass, ConfigEntryState.FAILED_UNLOAD)
+
+
+async def test_loeschen_nach_gescheitertem_entladen_haelt_alles_an(hass, szenario, monkeypatch):
+    """Home Assistant ruft `async_remove_entry` auch, wenn das Entladen gescheitert ist."""
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+
+    sz = await szenario(ws=False, modus="schalten")
+    await _entladen_scheitert(hass, sz)
+    laufzeit = sz.verwaltung.laufzeiten[HEIZKREIS]
+    geschlossen = []
+
+    async def schliessen(coordinator) -> None:
+        geschlossen.append(coordinator)
+
+    monkeypatch.setattr(modul, "_anlage_schliessen", schliessen)
+    await modul.async_remove_entry(hass, sz.eintrag)
+
+    assert laufzeit._gestoppt
+    assert HEIZKREIS not in sz.verwaltung.laufzeiten
+    assert geschlossen == [sz.coordinator]
+    assert not befund_holen(hass).sammler
+    assert sz.eintrag.runtime_data is None
+
+
+async def test_deaktiviert_startet_nach_gescheitertem_entladen_nichts(hass, szenario):
+    from homeassistant.config_entries import ConfigEntryDisabler
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.heatnexus.const import SIGNAL_NEUE_ENTITAETEN
+
+    sz = await szenario(ws=False)
+    object.__setattr__(sz.eintrag, "disabled_by", ConfigEntryDisabler.USER)
+    await _entladen_scheitert(hass, sz)
+    async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(sz.eintrag.entry_id))
+    await hass.async_block_till_done()
+
+    assert not sz.verwaltung.laufzeiten
+
+
+async def test_zugleich_umbenannte_raeume_bleiben_alle(hass, szenario, monkeypatch):
+    """Jede Umbenennung ist eine eigene Aufgabe; der Neustart der Laufzeit dauert dazwischen."""
+    import asyncio
+
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    alte = [f"sensor.raum_{i}" for i in range(4)]
+    for entity_id in alte:
+        hass.states.async_set(entity_id, "21")
+    sz = await szenario(ws=False)
+    await sz.verwaltung.einstellen(HEIZKREIS, {"raeume": alte})
+    neu_starten = sz.laufzeit.neu_starten
+
+    async def langsam(konfig) -> None:
+        await asyncio.sleep(0)
+        await neu_starten(konfig)
+
+    monkeypatch.setattr(sz.laufzeit, "neu_starten", langsam)
+    await asyncio.gather(*(verweise_umschreiben(hass, a, a.replace("raum", "neu")) for a in alte))
+    raeume = sz.verwaltung.konfig(HEIZKREIS)["raeume"]
+    await sz.verwaltung.eintrag_stoppen(sz.eintrag)
+
+    assert raeume == [f"sensor.neu_{i}" for i in range(4)]
+
+
 async def test_ueberholt_das_entladen_ein_nachholen_startet_kein_weiterer_heizkreis(
     hass, szenario, monkeypatch
 ):

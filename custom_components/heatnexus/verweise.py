@@ -109,13 +109,14 @@ async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
                 )
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()
-    for device_id, konfig in verwaltung.konfigurationen():
-        if not (aenderung := automatik_umschreiben(konfig, alt, neu)):
-            continue
+    for device_id, _konfig in verwaltung.konfigurationen():
         # Eine ungültige Automatik hält die übrigen nicht auf.
         try:
-            await verwaltung.einstellen(device_id, aenderung)
+            geaendert = await verwaltung.umschreiben(
+                device_id, lambda konfig: automatik_umschreiben(konfig, alt, neu)
+            )
         except ValueError as fehler:
             _LOGGER.warning("Automatik %s folgt %s nicht: %s", device_id, neu, fehler)
             continue
-        _LOGGER.debug("Automatik %s folgt %s -> %s", device_id, alt, neu)
+        if geaendert:
+            _LOGGER.debug("Automatik %s folgt %s -> %s", device_id, alt, neu)

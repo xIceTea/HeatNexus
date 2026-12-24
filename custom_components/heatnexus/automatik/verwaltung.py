@@ -7,6 +7,7 @@ die Update-Listener des Eintrags und kann die ganze Integration neu laden.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
 from pathlib import Path
@@ -427,7 +428,8 @@ class Verwaltung:
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
             # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen. Nach gescheitertem
             # Entladen gilt derselbe Zustand noch, deshalb prüft ihn nur das Signal.
-            if nach_signal and entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
+            entlaedt = entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS
+            if entry.disabled_by is not None or (nach_signal and entlaedt):
                 return
             konfig = eintrag.get("konfig") or {}
             if device_id in abgewaehlt:
@@ -588,6 +590,16 @@ class Verwaltung:
         async with self._sperre(device_id):
             return await self._einstellen(device_id, aenderung)
 
+    async def umschreiben(
+        self, device_id: str, aendern: Callable[[dict[str, Any]], dict[str, Any]]
+    ) -> bool:
+        """`aendern` auf die geltenden Einstellungen anwenden; so überschreiben sich zwei Änderungen nicht."""
+        async with self._sperre(device_id):
+            aenderung = aendern(self.konfig(device_id) or {})
+            if aenderung:
+                await self._einstellen(device_id, aenderung)
+            return bool(aenderung)
+
     async def _einstellen(self, device_id: str, aenderung: dict[str, Any]) -> dict[str, Any]:
         eintrag = self._daten["heizkreise"].get(device_id)
         if eintrag is None:
@@ -675,7 +687,7 @@ class Verwaltung:
         kennung = f"automatik_ruecknahme_{device_id}"
         ir.async_delete_issue(self.hass, DOMAIN, kennung)
         zustand = self._daten["heizkreise"][device_id].get("zustand")
-        if await ruecknahme.nach_dem_entfernen(entry, [zustand]):
+        if await ruecknahme.nach_dem_entfernen(entry, zustand):
             return
         ir.async_create_issue(
             self.hass,

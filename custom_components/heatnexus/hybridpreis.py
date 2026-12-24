@@ -182,6 +182,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         entry.async_create_background_task(hass, takt(), f"{DOMAIN} Tagespreis {host}")
 
 
+def eintrag_stoppen(entry: ConfigEntry) -> None:
+    """Keinen Takt mehr schreiben lassen, wenn der Eintrag ohne Entladen verschwindet."""
+    for lauf in ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).values():
+        lauf.beendet = True
+
+
 async def _takt(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf) -> None:
     # Während des Herunterfahrens sichert Home Assistant verzögert, geschrieben würde sofort.
     if hass.is_stopping or lauf.sperre.locked() or not lauf.coordinator.last_update_success:

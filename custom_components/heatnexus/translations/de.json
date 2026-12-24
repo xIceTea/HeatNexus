@@ -1244,7 +1244,7 @@
     },
     "automatik_ruecknahme": {
       "title": "Automatik {heizkreis}: Rücknahme gescheitert",
-      "description": "Die Automatik konnte ihre Eingriffe am Heizkreis **{heizkreis}** beim Ausschalten, Umstellen oder Entfernen nicht zurücknehmen. Der Heizkreis kann noch auf „nur Warmwasser“ stehen oder abgesenkt sein.\n\nBitte Betriebswahl und Sollwert des Heizkreises prüfen und von Hand einstellen. Solange die Automatik eingerichtet ist, versucht sie die Rücknahme erneut; danach verschwindet die Meldung. Nach dem Entfernen der Automatik bleibt die Meldung stehen; du kannst sie nach dem Prüfen ignorieren."
+      "description": "Die Automatik konnte ihre Eingriffe am Heizkreis **{heizkreis}** beim Ausschalten, Umstellen oder Entfernen nicht zurücknehmen. Der Heizkreis kann noch auf „nur Warmwasser“ stehen oder abgesenkt sein.\n\nBitte Betriebswahl und Sollwert des Heizkreises prüfen und von Hand einstellen. Solange die Automatik eingerichtet ist, versucht sie die Rücknahme erneut; danach verschwindet die Meldung. Nach dem Entfernen der Automatik bleibt die Meldung stehen, auch wenn du sie neu einrichtest; du kannst sie nach dem Prüfen ignorieren."
     },
     "automatik_start": {
       "title": "Automatik {heizkreis}: Start gescheitert",

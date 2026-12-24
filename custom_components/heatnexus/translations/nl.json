@@ -1244,7 +1244,7 @@
     },
     "automatik_ruecknahme": {
       "title": "Automatische regeling {heizkreis}: terugdraaien mislukt",
-      "description": "De automatische regeling kon haar ingrepen op het verwarmingscircuit **{heizkreis}** bij het uitschakelen, omzetten of verwijderen niet terugdraaien. Het verwarmingscircuit staat mogelijk nog op alleen warm water of op een verlaagde instelwaarde.\n\nControleer de bedrijfsmodus en de instelwaarde van het verwarmingscircuit en stel ze handmatig in. Zolang de automatische regeling is ingesteld, probeert ze het terugdraaien opnieuw; daarna verdwijnt deze melding. Na het verwijderen van de automatische regeling blijft deze melding staan; je kunt haar na de controle negeren."
+      "description": "De automatische regeling kon haar ingrepen op het verwarmingscircuit **{heizkreis}** bij het uitschakelen, omzetten of verwijderen niet terugdraaien. Het verwarmingscircuit staat mogelijk nog op alleen warm water of op een verlaagde instelwaarde.\n\nControleer de bedrijfsmodus en de instelwaarde van het verwarmingscircuit en stel ze handmatig in. Zolang de automatische regeling is ingesteld, probeert ze het terugdraaien opnieuw; daarna verdwijnt deze melding. Na het verwijderen van de automatische regeling blijft deze melding staan, ook als je de regeling opnieuw instelt; je kunt haar na de controle negeren."
     },
     "automatik_start": {
       "title": "Automatische regeling {heizkreis}: starten mislukt",

@@ -121,6 +121,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 - Ist der Sensor der Automatik abgeschaltet, nennt die Übersicht keinen Zustand mehr dafür.
 - Die Automatik läuft weiter, wenn Home Assistant HeatNexus nicht entladen kann.
+- Gelöschte oder deaktivierte Einträge stellen auch nach gescheitertem Entladen nichts mehr von selbst.
+- Die Automatik behält alle Räume, wenn du mehrere Entitäten zugleich umbenennst.
 - Die Reparaturmeldung bleibt stehen, wenn die Rücknahme beim Entfernen der Automatik scheitert.
 - „Beobachten“ und „Empfehlen“ wiederholen eine gescheiterte Rücknahme, bis die Steuerung sie annimmt.
 - Eine Betriebswahl von Hand bleibt bestehen, wenn die Automatik eine Rücknahme wiederholt.
@@ -155,7 +157,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 - Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
 - Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
-- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn einer gerade lädt.
+- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn sich einer nicht neu laden lässt.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
