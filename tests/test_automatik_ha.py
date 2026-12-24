@@ -886,6 +886,13 @@ async def test_geaenderter_raumsoll_der_pause_gilt_als_handeingriff(szenario, fr
     await laufzeit.auswerten()
     assert laufzeit.pausiert_bis is None
 
+    # Auch ein gescheiterter Abruf weckt die Automatik; gelesen hat er nichts.
+    sz.coordinator.last_update_success = False
+    laufzeit._merken()
+    await laufzeit.auswerten()
+    assert laufzeit.pausiert_bis is None
+
+    sz.coordinator.last_update_success = True
     laufzeit._merken()
     await laufzeit.auswerten()
 
@@ -1939,6 +1946,22 @@ async def test_regel_wartet_auf_die_werte_der_steuerung(hass, szenario, anlage, 
     assert laufzeit._wartet is False
     # Eine Einstellung der Steuerung bleibt gültig, bis ein neuer Wert gelesen ist.
     assert laufzeit.lage.grenze_steuerung == 18.0
+
+
+async def test_die_regel_wartet_auf_die_behaglichkeit_wenn_die_steuerung_sie_fuehrt(
+    szenario, anlage
+):
+    """Ungelesen gälte `3/58` Behaglichkeit Korrekturwert als 0, das Ziel läge daneben."""
+    _, coordinator = anlage
+    adresse = f"{PREFIX}/3/58/0"
+    coordinator.client.oids = {adresse}
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit._wartet is True
+
+    coordinator.data["oids"][adresse] = "1.0"
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit._wartet is False
 
 
 async def test_ohne_erste_antwort_der_steuerung_wartet_die_regel_ohne_frist(

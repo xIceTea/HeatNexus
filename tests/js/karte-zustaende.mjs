@@ -69,4 +69,23 @@ assert.equal(hinweis(), "Das Schaubild wird geladen.");
 antworte();
 await ladend._laden;
 assert.equal(hinweis(), "Noch keine Anlage eingelesen.");
+// Zwei Wechsel der Konfiguration kurz nacheinander: Die spätere Antwort auf die ältere Anfrage gilt nicht.
+const wechselnd = new Klasse();
+const offeneAntworten = [];
+wechselnd.setConfig({});
+wechselnd.hass = {
+  states: {},
+  entities: {},
+  themes: { darkMode: false },
+  callWS: ({ type }) =>
+    type === "heatnexus/schaubild" ? new Promise((fertig) => { offeneAntworten.push(fertig); }) : Promise.resolve({}),
+};
+const erste = wechselnd._laden;
+wechselnd.setConfig({ werte: ["sensor.neu"] });
+offeneAntworten[1]([{ id: "neu" }]);
+wechselnd._zeichnen = () => {};
+await wechselnd._laden;
+offeneAntworten[0]([{ id: "alt" }]);
+await erste;
+assert.deepEqual(wechselnd._anlagen, [{ id: "neu" }]);
 console.log("ok");

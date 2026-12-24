@@ -50,6 +50,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
 - Heizkosten: Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
 - Strompreise von Nord Pool und Tibber werden außerhalb der mitteleuropäischen Zeit nicht mehr halbstündlich abgefragt.
+- BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
+- Zeitprogramme: Lehnt die Steuerung eine Änderung ab, öffnet sich der Editor wieder mit den Eingaben.
+- Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
+- Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
+- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

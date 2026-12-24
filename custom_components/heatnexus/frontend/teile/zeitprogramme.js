@@ -46,6 +46,8 @@ const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gesp
 // Bis die Anlage antwortet, kennt die Ansicht den geschriebenen Stand nicht; ein zweites Speichern schriebe über ihn hinweg.
 const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
 
+const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
+
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
 
@@ -882,7 +884,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       [...this.shadowRoot.querySelectorAll(".rueckmeldung")].find(
         (knoten) => knoten.dataset.programm === programm.entity
       ) || rueckmeldung;
-    await this._uebertragen(
+    const angenommen = await this._uebertragen(
       anzeige,
       () =>
         this._hass.callService("heatnexus", "set_time_program", {
@@ -897,6 +899,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       programm.entity
     );
     this._nachfassen({ entity: programm.entity });
+    return angenommen;
   }
 
   /** Die eigene Bezeichnung unter der Reiterleiste ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
@@ -979,6 +982,14 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!reihe) this._melden(hinweis);
   }
 
+  /** Lehnt die Steuerung ab, öffnet der Editor wieder mit den Eingaben, sofern keiner offen ist. */
+  async _zeileSchreiben(programm, neu, rueckmeldung, offen) {
+    const angenommen = await this._programmSchreiben(programm, neu, rueckmeldung);
+    if (angenommen || this._zpOffen) return;
+    this._zpOffen = { ...offen, hinweis: this._t(ABGELEHNT) };
+    this._zpNeuMitFokus(this._zeilenWahl(programm, offen));
+  }
+
   _zeileneditor(programm, bloecke, grenzen, rueckmeldung) {
     const t = this._t.bind(this);
     const offen = this._zpOffen;
@@ -1013,7 +1024,7 @@ export const ZeitprogrammeMixin = (Basis) =>
         const fehler = pruefen(neu, t);
         if (fehler.length) return fehler;
         schliessen();
-        if (!tageGleich(neu, aktuell)) this._programmSchreiben(programm, neu, rueckmeldung);
+        if (!tageGleich(neu, aktuell)) this._zeileSchreiben(programm, neu, rueckmeldung, offen);
         return [];
       },
     });

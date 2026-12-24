@@ -85,7 +85,8 @@ MODUS_ARTEN = ("absenkung", "nur_ww", "heizpause")
 RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder geschlossen gilt
 # Diese Adressen braucht die Automatik, auch wenn keine Entität sie abonniert.
 # Heizgrenzen der Steuerung (`3/21`, `3/2`) gehören dazu: an ihnen richtet sich die Regel aus.
-# Vorlauf-Ist (Hausmodell) und Behaglichkeit (Vorausschau) sind Zugaben; die Regel wartet nicht darauf.
+# Vorlauf-Ist (Hausmodell) und Behaglichkeit sind Zugaben; auf die Behaglichkeit wartet die Regel,
+# wenn die Steuerung sie führt: Ungelesen gälte sie als 0.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
@@ -514,10 +515,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     # --- Auslöser ------------------------------------------------------------
     @callback
     def _merken(self, *_: Any) -> None:
-        self._abgerufen = dt_util.now()
+        # Ein gescheiterter Abruf weckt hier auch; seine Werte sind die alten.
+        if getattr(self.coordinator, "last_update_success", True):
+            self._abgerufen = dt_util.now()
         # Nur ein neuer Wert ist ein frisch gelesener; Nachlesen anderer Adressen weckt hier auch.
         if (rest := self._wert(OID_DAUER)) != self._restzeit[0]:
-            self._restzeit = (rest, self._abgerufen)
+            self._restzeit = (rest, dt_util.now())
         if self._wartet and not self._steuerung_fehlt(dt_util.now()):
             self._wartet = False
             self._aufgabe(self.auswerten())
@@ -1358,9 +1361,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._gestartet = jetzt
             return True
         oids = (self.coordinator.data or {}).get("oids") or {}
-        fehlt = any(
-            f"{self.prefix}{adresse}" not in oids for adresse in ABRUF if adresse not in ZUGABEN
-        )
+        noetig = {f"{self.prefix}{adresse}" for adresse in ABRUF if adresse not in ZUGABEN}
+        bekannt = getattr(self.coordinator.client, "oids", None) or ()
+        noetig |= {f"{self.prefix}{BEHAGLICHKEIT}"} & set(bekannt)
+        fehlt = any(oid not in oids for oid in noetig)
         return fehlt and jetzt - self._gestartet < STEUERUNG_WARTEN
 
     def _lauf_aus_protokoll(self, jetzt: datetime) -> dict[str, eingaben.Lauf]:

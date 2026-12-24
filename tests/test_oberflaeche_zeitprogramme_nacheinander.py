@@ -42,3 +42,9 @@ def test_der_entwurf_bleibt_mit_einer_meldung_offen(befund):
 def test_nach_der_antwort_traegt_das_zweite_speichern_beide_aenderungen(befund):
     assert befund["aufrufeDanach"] == 2
     assert befund["danach"] == [22, 23]
+
+
+def test_nach_einer_ablehnung_steht_der_editor_mit_den_eingaben_wieder_da(befund):
+    assert befund["geschlossenBisZurAntwort"] is True
+    assert befund["nachAblehnung"] == "23"
+    assert befund["ablehnung"] == "Die Steuerung hat die Eingabe nicht angenommen."

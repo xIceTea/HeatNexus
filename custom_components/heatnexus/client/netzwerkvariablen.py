@@ -165,13 +165,17 @@ class NetzwerkvariablenMixin:
                 # „MB6611 LOP". Fehlt auch die, bleibt die Knotennummer – sie
                 # ist wenigstens wahr, während „Bedienteil" bei jedem zweiten
                 # Busgerät danebenläge.
-                device_name=ziel_name
-                or self.werksbezeichnung.get(knoten)
-                or texte.Woerterbuch(self.sprache)("Knoten {knoten}").replace("{knoten}", knoten),
+                device_name=ziel_name or self._knotenname(knoten),
                 fct_type=ziel_typ if ziel_prefix else FCT_NV,
             )
         )
         self.oids.add(oid)
+
+    def _knotenname(self, knoten: str) -> str:
+        """Die Werksbezeichnung des Bausteins; ohne sie die Knotennummer."""
+        return self.werksbezeichnung.get(knoten) or texte.Woerterbuch(self.sprache)(
+            "Knoten {knoten}"
+        ).replace("{knoten}", knoten)
 
     def _kessel_am_bus(
         self,
@@ -211,7 +215,7 @@ class NetzwerkvariablenMixin:
                     nv_name=item.get("nvName"),
                     device_id=self._geraetekennung(ziel_prefix or prefix),
                     alt_device_id=self._alte_kennung(ziel_prefix or prefix),
-                    device_name=ziel_name or self.werksbezeichnung.get(knoten),
+                    device_name=ziel_name or self._knotenname(knoten),
                     fct_type=ziel_typ if ziel_prefix else FCT_NV,
                 )
             )

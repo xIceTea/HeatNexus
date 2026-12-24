@@ -565,6 +565,20 @@ def test_der_verbrauch_zaehlt_ueber_die_austragung_hinweg(p):
     assert "erledigt" not in eintrag and eintrag["zuletzt"] <= HEUTE.isoformat()
 
 
+def test_eine_kleiner_gestellte_menge_zaehlt_nicht_als_verbrauch(p):
+    """Sonst käme nach jeder Austragung der Unterschied zur alten Menge als Verbrauch dazu."""
+    eintrag, rest = {}, 100.0
+    for tag in range(16):
+        voll = 100.0 if tag < 8 else 40.0
+        for _ in range(24):
+            rest -= 20.0 / 24
+            rest += voll if rest < 0 else 0.0
+            heute = HEUTE - timedelta(days=15 - tag)
+            eintrag = p.fortschreiben(eintrag, round(rest, 3), heute, 65535, austragung(p))
+    b = p.befund(austragung(p), eintrag, HEUTE)
+    assert b.angaben["kg_je_tag"] == pytest.approx(20.0, abs=0.5)
+
+
 def test_die_austragung_sammelt_zuerst(p):
     assert p.befund(austragung(p), ausgetragen(p, 4), HEUTE).status == "sammelt"
 

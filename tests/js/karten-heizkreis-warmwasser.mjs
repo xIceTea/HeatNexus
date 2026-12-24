@@ -199,6 +199,14 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 
 {
+  const element = panel({ "climate.hk": thermostat({ current_temperature: 69, temperature: 70 }) });
+  element._hass.config = { unit_system: { temperature: "°F" } };
+  const texte = [element._heizkreiszeile(KREIS), element._heizkreisKarte(KREIS)];
+  binden(element);
+  pruefen(texte.every((k) => text(k).includes("70\u202f°F") && !text(k).includes("70\u202f°C")), "Fahrenheit: Ist und Soll in der Einheit von Home Assistant", texte.map(text));
+}
+
+{
   const element = panel({});
   element._reiter = "zeitprogramme";
   const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));

@@ -335,9 +335,9 @@ export const UebersichtMixin = (Basis) =>
       }
       const ist = zustand.attributes.current_temperature;
       const soll = zustand.attributes.temperature;
-      wertZeigen(wert, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
+      wertZeigen(wert, ist !== undefined && ist !== null ? this._gradText(ist) : KEIN_WERT);
       sollzeile.textContent =
-        soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : this._t("Raumtemperatur");
+        soll !== undefined && soll !== null ? this._gradText(soll) : this._t("Raumtemperatur");
 
       const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
       const rest = this._restzeit(zustand);

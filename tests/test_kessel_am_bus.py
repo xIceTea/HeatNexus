@@ -75,6 +75,7 @@ async def _erkennen(
     mit_kessel: bool = False,
     lon: bool = False,
     lon_kessel: bool = False,
+    ohne_namen: bool = False,
 ):
     """Ein Pufferlademodul (fct 16) mit Bus-Eingang, auf Wunsch neben einem eigenen Kessel."""
     from custom_components.heatnexus import client
@@ -93,6 +94,10 @@ async def _erkennen(
             ],
         }
     ]
+    if ohne_namen:
+        c.werksbezeichnung = {}
+        knoten[0].pop("name")
+        knoten[0]["functions"] = [f for f in knoten[0]["functions"] if f["fctType"] == -1]
     if mit_kessel:
         knoten.append(
             {
@@ -288,3 +293,8 @@ async def test_ein_kessel_als_quelle_nimmt_die_temperatur_vom_bus(
     assert ergebnis["type"] is FlowResultType.CREATE_ENTRY
     assert ergebnis["data"]["temperatur"] == sensor.entity_id
     assert neu_laden == [eintrag.entry_id]
+
+
+async def test_ohne_werksbezeichnung_heisst_das_geraet_nach_seinem_knoten(monkeypatch):
+    c = await _erkennen(monkeypatch, GEBUNDEN, ohne_namen=True)
+    assert {d["device_name"] for d in _am_bus(c)} == {"Knoten 15"}

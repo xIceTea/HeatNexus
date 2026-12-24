@@ -30,6 +30,7 @@ const BLOECKE = [
 const flaeche = new klasse();
 const aufrufe = [];
 let antworten = null;
+let abweisen = null;
 flaeche._reiter = "zeitprogramme";
 flaeche._jetzt = () => new Date("2026-11-18T10:00:00Z");
 flaeche.hass = {
@@ -43,7 +44,7 @@ flaeche.hass = {
   callService: (bereich, dienst, angaben) => {
     if (dienst !== "set_time_program") return Promise.resolve(true);
     aufrufe.push(angaben.blocks);
-    return new Promise((fertig) => (antworten = fertig));
+    return new Promise((fertig, ablehnen) => ([antworten, abweisen] = [fertig, ablehnen]));
   },
 };
 const programm = { entity: PROGRAMM, titel: "Heizprogramm", anlagenteil: "Heizkreis", teil: "heizkreis", gruppe: "heizen", art: "raum" };
@@ -93,5 +94,13 @@ zeileSpeichern(1, 23);
 await abwarten();
 befund.aufrufeDanach = aufrufe.length;
 befund.danach = [tagwert(aufrufe[aufrufe.length - 1], "Mo"), tagwert(aufrufe[aufrufe.length - 1], "Sa")];
+
+// Lehnt die Steuerung ab, steht der Editor mit den Eingaben wieder da.
+befund.geschlossenBisZurAntwort = !wurzel.querySelector(".zp-zeileneditor");
+abweisen(new Error("abgelehnt"));
+await abwarten();
+const wieder = wurzel.querySelector(".zp-zeileneditor");
+befund.nachAblehnung = wieder ? [...wieder.querySelectorAll(".zp-wert")].pop().value : null;
+befund.ablehnung = wieder ? String(wieder.querySelector(".zp-meldung").textContent || "") : "";
 
 console.log(JSON.stringify(befund));

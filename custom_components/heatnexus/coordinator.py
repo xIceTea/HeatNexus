@@ -234,10 +234,11 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
-                if erfolgreich and not erster:
-                    # Wer während der Prüfung schreibt oder nachliest, ändert schon den neuen Stand.
+                if erfolgreich and not self._ohne_werte:
+                    # Wer ab hier schreibt oder nachliest, ändert schon den neuen Stand.
                     self.data = daten
-                    await self._moduluhren_pruefen(daten)
+                    if not erster:
+                        await self._moduluhren_pruefen(daten)
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)

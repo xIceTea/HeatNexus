@@ -171,6 +171,9 @@ def _selbst_fortschreiben(eintrag: dict[str, Any], rest: float, heute: date) -> 
     neu, verbraucht = dict(eintrag), zahl(eintrag.get("verbraucht")) or 0.0
     if alt is not None and rest - alt > SPRUNG_ANTEIL * voll:
         neu["zuletzt"] = tag
+        # Weit unter dem alten Höchststand ist die Menge bis zur Austragung kleiner gestellt.
+        if voll - rest > SPRUNG_ANTEIL * voll:
+            voll = rest
         verbraucht += alt + voll - rest
     elif alt is not None:
         verbraucht += max(0.0, alt - rest)

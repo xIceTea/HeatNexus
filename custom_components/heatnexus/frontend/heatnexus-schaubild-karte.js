@@ -194,6 +194,8 @@ class HeatNexusSchaubildKarte extends Grundlage {
   }
 
   async _datenHolen() {
+    // Nach einem Wechsel der Konfiguration gilt nur die Antwort auf die letzte Anfrage.
+    const folge = (this._folge = (this._folge || 0) + 1);
     this._abrufFehler = false;
     this._leereAntwort = false;
     this._abgefragt = Date.now();
@@ -218,6 +220,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
         .then((anordnung) => (anordnung && anordnung.einstellungen) || {})
         .catch(() => ({}));
       const anlagen = await this._hass.callWS(anfrage);
+      if (folge !== this._folge) return;
       this._leereAntwort = !anlagen.length;
       // Bis zum Ende des Einlesens bleibt das gemerkte Bild stehen, ohne neu gebaut zu werden.
       const weiterLeer = this._leereAntwort && this._leerSeit > 0;
@@ -226,6 +229,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (weiterLeer && (!gilt || !this._anlagen.length)) return;
       if (gilt) this._anlagen = anlagen;
       this._darstellung = await darstellung;
+      if (folge !== this._folge) return;
       if (!this._texte) {
         const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
         this._texte = texte.texte || {};
@@ -236,8 +240,10 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (!this._zustaende) {
         this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
       }
+      if (folge !== this._folge) return;
       if (gilt) this._inSpeicher(anlagen);
     } catch (err) {
+      if (folge !== this._folge) return;
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
       // Ein schon gezeichneter Aufbau bleibt stehen; seine Werte kommen aus `hass.states`.
       this._abrufFehler = true;
