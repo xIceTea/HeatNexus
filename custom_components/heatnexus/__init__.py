@@ -51,6 +51,7 @@ from .client import WindhagerHttpClient
 from .client.transport import netzadresse, port_von
 from .climate import dienste_anmelden as klimadienste
 from .const import (
+    AUTH_FEHLER_GRENZE,
     CONF_DASHBOARD,
     CONF_LABEL,
     CONF_MARKEN,
@@ -63,6 +64,7 @@ from .const import (
     DOMAIN,
     INIT_TIMEOUT,
     MIN_UPDATE_INTERVAL,
+    NACHZUEGLER_FRIST,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
 )
@@ -288,6 +290,8 @@ class _Anlage(NamedTuple):
     cache_key: str
     restored: bool
     abgleichen: bool
+    # Läuft nur mit gespeichertem Erkennungsstand neben der Einrichtung her.
+    erstabruf: asyncio.Task | None = None
 
 
 def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -> str:
@@ -435,14 +439,34 @@ async def _vorabstand_setzen(
         # nicht anhalten, aber auch nicht spurlos bleiben.
         _LOGGER.debug("%s: kein Vorabstand: %s", host, fehler)
     else:
-        if stand:
+        # Mit gespeichertem Stand kann der Takt schon alles gelesen haben.
+        if stand and not coordinator.erste_antwort.is_set():
             coordinator.async_set_updated_data(stand)
+
+
+async def _erster_abruf(
+    entry: ConfigEntry,
+    client: WindhagerHttpClient,
+    coordinator: WindhagerDataUpdateCoordinator,
+    mem_cache: dict,
+    cache_key: str,
+    restored: bool,
+) -> None:
+    """Fehlende Geräteangaben, Vorabstand und den ersten Abruf einer Anlage holen."""
+    if restored and not client.geraeteinfo:
+        await _geraeteinfo_nachholen(client, mem_cache, cache_key)
+    await _vorabstand_setzen(entry, client, coordinator, coordinator.host)
+    if entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+        await coordinator.async_config_entry_first_refresh()
+    elif not coordinator.erste_antwort.is_set():
+        # Nach der Frist ist der Eintrag geladen; Home Assistant lässt den ersten Abruf dann nicht mehr zu.
+        await coordinator.async_refresh()
 
 
 async def _anlage_vorbereiten(
     hass: HomeAssistant, entry: ConfigEntry, system: dict, mem_cache: dict, version: str
 ) -> _Anlage:
-    """Eine Anlage verbinden und ihren ersten Abruf machen.
+    """Eine Anlage verbinden und ihren ersten Abruf machen oder anstoßen.
 
     Bewusst als eigene Aufgabe: Nacheinander eingerichtet wartet jede
     Anlage, bis die vorige ihren vollständigen Erstabruf hinter sich hat.
@@ -467,7 +491,10 @@ async def _anlage_verbinden(
     mem_cache: dict,
     version: str,
 ) -> _Anlage:
-    """Erkennungsstand laden, Grunddaten lesen und den ersten Abruf machen."""
+    """Erkennungsstand laden, Grunddaten lesen und den ersten Abruf machen.
+
+    Mit gespeichertem Stand läuft der Abruf als eigene Aufgabe: Die Anlage steht auch ohne ihn fest.
+    """
     host = system[CONF_HOST]
     label = system.get(CONF_LABEL) or host
     fingerprint = umfang_fingerprint(scope)
@@ -482,8 +509,6 @@ async def _anlage_verbinden(
         )
         if not restored:
             await _grunddaten_lesen(client, host)
-        if restored and not client.geraeteinfo:
-            await _geraeteinfo_nachholen(client, mem_cache, cache_key)
         verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
     except BaseException:
         # Den Zähler sichert sonst der Koordinator, und den gibt es hier noch nicht.
@@ -492,11 +517,15 @@ async def _anlage_verbinden(
     coordinator = WindhagerDataUpdateCoordinator(
         hass, client, entry, host, label, verbindung, scope["update_interval"]
     )
-    await _vorabstand_setzen(entry, client, coordinator, host)
-    await coordinator.async_config_entry_first_refresh()
-    return _Anlage(
+    anlage = _Anlage(
         host, label, coordinator, client, store, fingerprint, cache_key, restored, abgleichen
     )
+    abruf = _erster_abruf(entry, client, coordinator, mem_cache, cache_key, restored)
+    if not restored:
+        await abruf
+        return anlage
+    name = f"{DOMAIN}_erstabruf_{host}"
+    return anlage._replace(erstabruf=entry.async_create_background_task(hass, abruf, name))
 
 
 def _heizungsanlage_anmelden(
@@ -612,7 +641,8 @@ async def _anlagen_vorbereiten(
 ) -> list[_Anlage]:
     """Alle Anlagen gleichzeitig verbinden.
 
-    Scheitert eine, bricht die Gruppe die übrigen sofort ab, statt auf die langsamste zu warten.
+    Scheitert eine ohne gespeicherten Stand, bricht die Gruppe die übrigen sofort ab, statt auf
+    die langsamste zu warten. Mit Stand hält eine stille Anlage die anderen nicht an.
     """
     aufgaben: list[asyncio.Task] = []
     try:
@@ -621,16 +651,72 @@ async def _anlagen_vorbereiten(
                 aufgaben.append(
                     gruppe.create_task(_anlage_vorbereiten(hass, entry, system, mem_cache, version))
                 )
+        anlagen = [aufgabe.result() for aufgabe in aufgaben]
+        await _erste_abrufe_abwarten(anlagen)
     except BaseExceptionGroup as gruppe_fehler:
         fehler: BaseException = _wichtigster_fehler(gruppe_fehler.exceptions)
     except BaseException as abbruch:
         fehler = abbruch
     else:
-        return [aufgabe.result() for aufgabe in aufgaben]
-    for aufgabe in aufgaben:
-        if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None:
-            await _anlage_schliessen(aufgabe.result().coordinator)
+        return anlagen
+    await _anlagen_schliessen(
+        [
+            aufgabe.result()
+            for aufgabe in aufgaben
+            if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None
+        ]
+    )
     raise fehler
+
+
+async def _erste_abrufe_abwarten(anlagen: list[_Anlage]) -> None:
+    """Auf die laufenden ersten Abrufe warten; wer schweigt, startet ohne Werte.
+
+    Antwortet keine Anlage, ist der erste Fehler der des Eintrags. Sobald eine antwortet,
+    bekommen die übrigen noch `NACHZUEGLER_FRIST`; danach laufen ihre Abrufe weiter.
+    """
+    je_abruf = {anlage.erstabruf: anlage for anlage in anlagen if anlage.erstabruf is not None}
+    geantwortet = len(je_abruf) < len(anlagen)
+    laufend, fehler = set(je_abruf), []
+    ende: float | None = None
+    while laufend:
+        if geantwortet and ende is None:
+            ende = monotonic() + NACHZUEGLER_FRIST
+        frist = None if ende is None else max(0.0, ende - monotonic())
+        fertig, laufend = await asyncio.wait(
+            laufend, timeout=frist, return_when=asyncio.FIRST_COMPLETED
+        )
+        if not fertig:
+            break
+        for abruf in fertig:
+            if (ursache := abruf.exception()) is None:
+                geantwortet = True
+            elif isinstance(ursache, ConfigEntryNotReady):
+                fehler.append(ursache)
+            else:
+                raise ursache
+    if not geantwortet:
+        raise fehler[0]
+    for anlage in je_abruf.values():
+        if anlage.coordinator.erste_antwort.is_set():
+            continue
+        # Ein abgewiesenes Passwort ist keine Stille: Nur als Fehler des Eintrags fragt HA danach.
+        if anlage.client.auth_errors >= AUTH_FEHLER_GRENZE:
+            raise mit_text(ConfigEntryAuthFailed, "anmeldung_abgewiesen", anlage=anlage.host)
+        _LOGGER.info("%s antwortet noch nicht und startet aus dem gespeicherten Stand", anlage.host)
+        # Ein Vorabstand bleibt stehen, bis der volle Abruf ihn ablöst.
+        if not anlage.coordinator.data:
+            anlage.coordinator.ohne_antwort_starten()
+
+
+async def _nachzuegler_abwarten(hass: HomeAssistant, entry: ConfigEntry, anlage: _Anlage) -> None:
+    """Den ersten Abruf zu Ende laufen lassen; scheitert er, fragt der Koordinator im Takt weiter."""
+    try:
+        await anlage.erstabruf
+    except ConfigEntryAuthFailed:
+        entry.async_start_reauth(hass)
+    except ConfigEntryNotReady as fehler:
+        _LOGGER.debug("Erster Abruf von %s gescheitert: %s", anlage.host, fehler.__cause__)
 
 
 async def _anlagen_einbinden(
@@ -653,12 +739,20 @@ async def _anlagen_einbinden(
 
     _LOGGER.info(
         "%d Anlage(n) verbunden in %.1f s (%s)",
-        len(coordinators),
+        sum(c.erste_antwort.is_set() for c in coordinators.values()),
         monotonic() - begonnen,
         ", ".join(f"{c.host}: {c.client.request_count} Anfragen" for c in coordinators.values()),
     )
 
-    hintergrund: list = []
+    hintergrund: list = [
+        entry.async_create_background_task(
+            hass,
+            _nachzuegler_abwarten(hass, entry, anlage),
+            name=f"{DOMAIN}_nachzuegler_{anlage.host}",
+        )
+        for anlage in anlagen
+        if anlage.erstabruf is not None
+    ]
     # Am Konfigurationseintrag, nicht in `hass.data`: Der Eintrag räumt seine
     # Laufzeitdaten selbst ab. In `hass.data` bleibt nur, was mehreren
     # Einträgen gehört (Erkennungsstände, vorgemerkte Abwahl).
@@ -697,9 +791,15 @@ async def _einrichtung_zuruecknehmen(
         except Exception as fehler:
             _LOGGER.debug("Plattformen ließen sich nicht entladen: %s", fehler)
     await _aufgaben_beenden(daten.get("hintergrund", []))
+    await _anlagen_schliessen(anlagen)
+    entry.runtime_data = None
+
+
+async def _anlagen_schliessen(anlagen: list[_Anlage]) -> None:
+    """Laufende erste Abrufe abbrechen, dann jede Anlage schließen; sonst wartete das auf sie."""
+    await _aufgaben_beenden([a.erstabruf for a in anlagen if a.erstabruf is not None])
     for anlage in anlagen:
         await _anlage_schliessen(anlage.coordinator)
-    entry.runtime_data = None
 
 
 async def _anlage_schliessen(coordinator: WindhagerDataUpdateCoordinator) -> None:

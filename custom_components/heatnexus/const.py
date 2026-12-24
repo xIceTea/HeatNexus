@@ -761,6 +761,10 @@ INIT_TIMEOUT = 240
 ABRUF_TIMEOUT = 30
 ERSTABRUF_TIMEOUT = 180
 
+# So lange (s) wartet die Einrichtung nach der ersten Antwort auf die übrigen Steuerungen
+# des Eintrags. Wer dann noch schweigt, startet aus dem gespeicherten Stand und folgt nach.
+NACHZUEGLER_FRIST = 10
+
 # Zeitfenster (s) für eine einzelne Anfrage. Ohne eigene Grenze wartet aiohttp
 # fünf Minuten auf einen Knoten, der annimmt und dann schweigt. Großzügig
 # bemessen: Eine Menü-Ebene liefert bis zu hundert Datenpunkte auf einmal.
