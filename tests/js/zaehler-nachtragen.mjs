@@ -1,5 +1,6 @@
 /**
- * Fenster „Zählerstand nachtragen“ in den Sondereinstellungen: Rechnen, Rotschaltung, Dienstaufruf, Abweisung des Servers.
+ * Fenster „Zählerstand nachtragen“ in den Sondereinstellungen: Rechnen, Rotschaltung, Dienstaufruf, Abweisung des Servers,
+ * dazu die Liste der Nachträge und ihre Rücknahme.
  *
  * Aufruf: `node zaehler-nachtragen.mjs <panel.js> <zaehler.js>`. Ausgegeben wird eine Liste der Fälle; ein Fehlschlag bricht ab.
  */
@@ -259,6 +260,84 @@ const zustandVon = (dialog) => ({
   erwarten(gerufen.length === 1 && abgewiesen.rot, `Abweisung: ${JSON.stringify(abgewiesen)}`);
   erwarten(abgewiesen.grund.includes("aktuellen Stand 24.600\u202fh") && !abgewiesen.grund.includes("/1/60"), abgewiesen.grund);
   faelle.push("Abweisung: Text des Servers ohne Datenpunkt");
+}
+
+// --- Nachträge unter dem Zähler: wann, wer, von → auf, Taste nur am neuesten offenen ------------
+const NACHTRAEGE = [
+  { zeit: "2026-12-03T10:00:00+00:00", benutzer: "Alex", von: 23300, auf: 23700, zurueck: null, zurueck_benutzer: null },
+  { zeit: "2026-12-02T10:00:00+00:00", benutzer: "Alex", von: 100, auf: 23200, zurueck: "2026-12-02T11:00:00+00:00", zurueck_benutzer: "" },
+  { zeit: "2026-12-01T10:00:00+00:00", benutzer: null, von: 0, auf: 100, zurueck: null, zurueck_benutzer: null },
+];
+
+async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten = null, stunden = "23800", anlagen = null } = {}) {
+  const { element, gerufen } = panelBauen({ stunden });
+  const rufe = [];
+  element._es = { offen: new Set() };
+  if (anlagen) element._anlagen = () => anlagen;
+  element._hass.callWS = async (nachricht) => {
+    rufe.push(nachricht);
+    return nachricht.type === "heatnexus/nachtraege" ? { zaehler } : antworten();
+  };
+  let karte = null;
+  let gezeichnet = 0;
+  element._esNeuZeichnen = () => {
+    gezeichnet++;
+    element._bindungen = [];
+    [karte] = element._sonderkarte();
+    element._bindungen.forEach((binden) => binden());
+  };
+  element._esNeuZeichnen();
+  await abwarten();
+  return { element, gerufen, rufe, karte: () => karte, gezeichnet: () => gezeichnet };
+}
+
+{
+  const { karte, rufe, gezeichnet } = await mitNachtraegen();
+  const zeilen = karte().querySelectorAll(".es-nachtrag");
+  const texte = zeilen.map((zeile) => [zeile.querySelector(".es-name").textContent, ...zeile.querySelectorAll(".es-unter").map((u) => u.textContent)]);
+  erwarten(zeilen.length === 3 && rufe.length === 1 && gezeichnet() === 2, `Zeilen: ${zeilen.length}, Rufe: ${rufe.length}, gezeichnet: ${gezeichnet()}`);
+  erwarten(texte[0][0] === "23.300\u202fh → 23.700\u202fh" && /3\.12\.2026 .* · Alex$/.test(texte[0][1]), JSON.stringify(texte[0]));
+  erwarten(texte[1].length === 3 && /^Rückgängig gemacht: .* · gelöschter Benutzer$/.test(texte[1][2]), JSON.stringify(texte[1]));
+  erwarten(/ · Automation$/.test(texte[2][1]), JSON.stringify(texte[2]));
+  erwarten(JSON.stringify(zeilen.map((zeile) => stifte(zeile).length)) === "[1,0,0]", "Taste nur am neuesten offenen Nachtrag");
+  const hinweis = karte().querySelector(".es-sonderwarnung").textContent;
+  erwarten(["nur erhöhen", "Nachtrag aus HeatNexus", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
+  const nurZahlenfeld = await mitNachtraegen({ anlagen: [{ name: "Haus" }] });
+  const tasten = stifte(nurZahlenfeld.karte()).map((t) => t.textContent);
+  erwarten(JSON.stringify(tasten) === '["Rückgängig machen"]', `Zähler mit Zahlenfeld: ${JSON.stringify(tasten)}`);
+  faelle.push("Nachträge: Zeit, Benutzer, Stände, Taste am neuesten offenen");
+}
+
+// --- Rücknahme: Rückfrage mit Ist und neuem Stand, dann die neue Liste -----------------
+{
+  const danach = NACHTRAEGE.map((n, i) => (i ? n : { ...n, zurueck: "2026-12-04T10:00:00+00:00", zurueck_benutzer: "Alex" }));
+  const { element, gerufen, rufe, karte } = await mitNachtraegen({ antworten: () => ({ zaehler: { [STUNDEN]: danach } }) });
+  taste(karte(), "Rückgängig machen").ausloesen("click");
+  const dialog = dialogVon(element);
+  erwarten(dialog.querySelector(".zn-ergebnis").textContent === "Ist 23.800\u202fh → neu 23.400\u202fh", dialog.querySelector(".zn-ergebnis").textContent);
+  erwarten(rufe.length === 1, "ohne Bestätigung geschrieben");
+  taste(dialog, "Rückgängig machen").ausloesen("click");
+  await abwarten();
+  erwarten(JSON.stringify(rufe[1]) === JSON.stringify({ type: "heatnexus/nachtraege/zuruecknehmen", entity_id: STUNDEN, zeit: NACHTRAEGE[0].zeit }), JSON.stringify(rufe[1]));
+  erwarten(!dialogVon(element) && gerufen.length === 0, "Fenster offen oder Dienst gerufen");
+  erwarten(JSON.stringify(karte().querySelectorAll(".es-nachtrag").map((zeile) => stifte(zeile).length)) === "[0,0,1]", "die Taste rückt zum nächsten offenen");
+  faelle.push("Rücknahme: Rückfrage, Aufruf, neue Liste");
+}
+{
+  const antworten = () => {
+    throw Object.assign(new Error("x"), { translation_key: "nachtrag_nicht_bestaetigt" });
+  };
+  const { element, karte } = await mitNachtraegen({ antworten });
+  taste(karte(), "Rückgängig machen").ausloesen("click");
+  taste(dialogVon(element), "Rückgängig machen").ausloesen("click");
+  await abwarten();
+  const grund = dialogVon(element).querySelector(".zn-grund");
+  erwarten(!grund.hidden && grund.textContent === "Die Anlage hat den neuen Stand nicht bestätigt. Der Nachtrag bleibt bestehen.", grund.textContent);
+  const kleiner = await mitNachtraegen({ stunden: "12" });
+  taste(kleiner.karte(), "Rückgängig machen").ausloesen("click");
+  const dialog = dialogVon(kleiner.element);
+  erwarten(taste(dialog, "Rückgängig machen").disabled && dialog.querySelector(".zn-grund").textContent.startsWith("Der Zähler steht auf 12\u202fh und damit unter dem nachgetragenen Stand 23.700\u202fh."), dialog.querySelector(".zn-grund").textContent);
+  faelle.push("Rücknahme: Abweisung im Fenster, gesperrt bei neu begonnenem Zähler");
 }
 
 console.log(JSON.stringify({ faelle }));

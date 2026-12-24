@@ -70,12 +70,49 @@ def software_ins_logbuch(
     _eintragen(hass, _geraet(hass, entry, coordinator, angabe) or woerter("Modul"), satz)
 
 
-def _eintragen(hass: HomeAssistant, name: str, satz: str) -> None:
+def zaehlerbeschreibung(coordinator: Any, adresse: str) -> dict[str, Any]:
+    """Die Beschreibung eines Gesamtzählers; „heute“ und „seit Start“ tragen dieselbe Adresse."""
+    return next(
+        (
+            b
+            for b in beschreibungen(coordinator)
+            if b.get("oid") == adresse and b.get("type") in ("sensor", "number")
+        ),
+        {},
+    )
+
+
+@callback
+def nachtrag_ins_logbuch(
+    hass: HomeAssistant,
+    entry: Any,
+    coordinator: Any,
+    adresse: str,
+    staende: tuple[Any, Any],
+    zurueck: bool,
+    kontext: Any,
+) -> None:
+    """Nachtrag oder Rücknahme eines Gesamtzählers mit altem und neuem Stand und dem Benutzer."""
+    angabe = zaehlerbeschreibung(coordinator, adresse)
+    woerter = texte.woerterbuch_des_eintrags(hass, entry)
+    vorlage = (
+        woerter("Nachtrag bei {name} rückgängig gemacht: von {alt} auf {neu}")
+        if zurueck
+        else woerter("{name} von {alt} auf {neu} nachgetragen")
+    )
+    alt, neu = (werttext(angabe | {"type": "number"}, stand, woerter) for stand in staende)
+    satz = texte.fuellen(
+        vorlage, name=woerter(str(angabe.get("name") or adresse)), alt=alt, neu=neu
+    )
+    _eintragen(hass, _geraet(hass, entry, coordinator, angabe) or "HeatNexus", satz, kontext)
+
+
+def _eintragen(hass: HomeAssistant, name: str, satz: str, kontext: Any = None) -> None:
     if "logbook" not in hass.config.components:
         return
     from homeassistant.components.logbook import async_log_entry
 
-    async_log_entry(hass, name, satz, DOMAIN)
+    async_log_entry(hass, name, satz, DOMAIN, context=kontext)
 
 
 def _geraet(hass: HomeAssistant, entry: Any, coordinator: Any, angabe: dict[str, Any]) -> str:

@@ -14,6 +14,7 @@ import copy
 from datetime import datetime
 import logging
 import time
+from typing import Any
 
 from .. import geraetetexte
 from ..const import (
@@ -307,7 +308,7 @@ class WindhagerHttpClient(
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         # Je Adresse geht ein Schreiben nach dem anderen hinaus, samt Wiederholungen.
         self._schreibfolgen: dict[str, asyncio.Lock] = {}
-        self._nachtraege: dict[str, tuple[float, float, float]] = {}
+        self._nachtraege: dict[str, tuple[float, float, float, Any]] = {}
         self._session = None
         # Nach `close()` gesetzt: Der Client öffnet dann keine Sitzung mehr.
         self._geschlossen = False

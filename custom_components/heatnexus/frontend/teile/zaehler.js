@@ -14,12 +14,15 @@ export const ZAEHLER = {
   zaehler_schreibgeschuetzt: t("Die Anlage meldet diesen Zähler als schreibgeschützt."),
   zaehler_schritt: t("Dieser Zähler läuft in Schritten von {schritt}. Der Wert {wert} passt nicht dazu."),
   zaehler_ueber_hoechstwert: t("Der Wert {wert} liegt über dem Höchstwert {max}, den die Anlage für diesen Zähler meldet."),
+  nachtrag_passt_nicht: t("Der Zähler steht auf {stand} und damit unter dem nachgetragenen Stand {wert}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen."),
+  nachtrag_nicht_offen: t("Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren."),
+  nachtrag_nicht_bestaetigt: t("Die Anlage hat den neuen Stand nicht bestätigt. Der Nachtrag bleibt bestehen."),
   keine_zahl: t("Der Wert ist keine Zahl."),
   zuschlag_positiv: t("Der Betrag muss über null liegen."),
 };
 
 const ZAHL = /^[+-]?\d+(\.\d+)?$/;
-const stellen = (text) => (String(text).split(".")[1] || "").length;
+export const stellen = (text) => (String(text).split(".")[1] || "").length;
 // Nachkommastellen ohne Nullen am Ende: `1500.0` liegt im Schritt 1, `2.5` nicht.
 const genau = (text) => stellen(String(text).replace(/(\.\d*?)0+$/, "$1"));
 

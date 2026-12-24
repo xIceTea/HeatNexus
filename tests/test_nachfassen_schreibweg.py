@@ -491,7 +491,7 @@ def test_datenpunkte_schreibt_nur_der_client():
 async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
     hass, anlage, monkeypatch, weg
 ):
-    """Dienst, Zahlenfeld und Menüansicht melden Anlage, Adresse und Sprung, dann den neuen Stand."""
+    """Dienst, Zahlenfeld und Menüansicht melden Anlage, Adresse, Sprung und Auftraggeber, dann den Stand."""
     from homeassistant.core import callback
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -518,9 +518,13 @@ async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
         return 200, ""
 
     anlage.client._datapoint_lesen, anlage.client._put = lesen, schreiben
-    await getattr(anlage.client, weg)(oid, "9400")
+    kontext = object()
+    with transport.schreibkontext(kontext):
+        await getattr(anlage.client, weg)(oid, "9400")
     await hass.async_block_till_done()
-    assert gehoert == [(anlage.koordinator, oid, 8200, "1200")], "erst verschieben, dann zeigen"
+    assert gehoert == [(anlage.koordinator, oid, 8200, "9400", kontext, "1200")], (
+        "erst verschieben, dann zeigen"
+    )
     assert werte[oid] == "9400"
 
 

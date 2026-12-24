@@ -1565,6 +1565,15 @@
     "zaehler_schritt": {
       "message": "This counter counts in steps of {schritt}. The value {wert} does not fit. Data point {oid}."
     },
+    "nachtrag_passt_nicht": {
+      "message": "The counter reads {stand}, which is below the restored reading {wert}. This entry can no longer be undone. Data point {oid}."
+    },
+    "nachtrag_nicht_offen": {
+      "message": "This entry has already been undone, or there is a newer one."
+    },
+    "nachtrag_nicht_bestaetigt": {
+      "message": "The system has not confirmed the new reading. The entry remains in place."
+    },
     "sack_nicht_zurueck": {
       "message": "No bag of this size was booked today that could be taken back."
     }

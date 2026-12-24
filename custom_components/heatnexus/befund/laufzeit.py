@@ -259,7 +259,7 @@ def _entitaet(register: Any, device_id: str, adresse: str) -> str | None:
 
 
 def nachtrag_verbuchen(archiv: Archiv, oid: str, sprung: float) -> bool:
-    """Ein nachgetragener Gesamtzähler hebt seine gespeicherten Stände mit; liefert, ob einer betroffen war."""
+    """Nachtrag oder Rücknahme verschiebt die gespeicherten Stände des Zählers; ob einer betroffen war."""
     for endung, feld in KESSELZAEHLER.items():
         if oid.endswith(endung):
             archiv.kessel_verschieben(oid[: -len(endung)], feld, sprung)
@@ -349,9 +349,9 @@ class Sammler:
             _LOGGER.error("Befund %s: Speicher nicht gesichert: %s", self.anlage_id, fehler)
             self._schreibschutz = True
 
-    def speichern(self) -> None:
+    def speichern(self, frist: float = SPEICHERN_S) -> None:
         if not self._schreibschutz:
-            self._store.async_delay_save(self.archiv.als_dict, SPEICHERN_S)
+            self._store.async_delay_save(self.archiv.als_dict, frist)
 
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():
@@ -588,10 +588,22 @@ class Sammler:
         )
 
     @callback
-    def _nachgetragen(self, coordinator: Any, oid: str, sprung: float) -> None:
-        """Ein Nachtrag an dieser Anlage verschiebt die gespeicherten Stände des Zählers."""
-        if coordinator is self.coordinator and nachtrag_verbuchen(self.archiv, oid, sprung):
-            self.speichern()
+    def _nachgetragen(
+        self, coordinator: Any, oid: str, sprung: float, wert: str, kontext: Any
+    ) -> None:
+        """Nachtrag oder Rücknahme an dieser Anlage: Stände verschieben, festhalten, ins Logbuch."""
+        if coordinator is not self.coordinator:
+            return
+        nachtrag_verbuchen(self.archiv, oid, sprung)
+        vorher = round(float(wert) - sprung, 6)
+        self.archiv.nachtrag_merken(
+            oid, dt_util.utcnow().isoformat(), getattr(kontext, "user_id", None), vorher, sprung
+        )
+        # Ohne den Eintrag ließe sich der Nachtrag nach einem Absturz nicht mehr zurücknehmen.
+        self.speichern(0)
+        aenderungen.nachtrag_ins_logbuch(
+            self.hass, self.entry, coordinator, oid, (vorher, wert), sprung < 0, kontext
+        )
 
     @callback
     def _abgerufen(self) -> None:

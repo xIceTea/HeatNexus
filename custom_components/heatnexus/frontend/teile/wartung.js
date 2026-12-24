@@ -11,7 +11,8 @@
 
 import { HILFE_ANZAHL } from "./stoerspeicher.js";
 import { ohneGruppen } from "./werte.js";
-import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
+import { ZAEHLER, stellen, zaehlerPruefen } from "./zaehler.js";
+import { zeitpunktText } from "./zeit.js";
 
 // `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
 const BEFUELLGRAD_LAGERRAUM = "43/78";
@@ -23,7 +24,7 @@ const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
-  "Auf eigene Gefahr. Der neue Stand wird dauerhaft in die Steuerung geschrieben und lässt sich nicht zurückdrehen. Gedacht ist das für Zähler, die nach einer Reparatur wieder bei null beginnen.";
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen lässt sich nur ein Nachtrag aus HeatNexus. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
 const VON_SELBST = "pflege_ascheaustragung";
 
@@ -353,13 +354,25 @@ export const WartungMixin = (Basis) =>
     }
 
     // -------------------------------------------------------------------
-    // Gesamtzähler nachtragen
+    // Gesamtzähler nachtragen und einen Nachtrag rückgängig machen
     // -------------------------------------------------------------------
     /** Karte „Sondereinstellungen“ am Ende der Einstellungen: Gesamtzähler, die den Dienst annehmen. */
     _sonderkarte() {
       const anlagen = this._anlagen();
       const zaehler = (anlage) => Object.values(anlage.wartung || {}).flat().filter((zeile) => zeile && zeile.nachtrag);
-      const zeilen = anlagen.flatMap((anlage) => zaehler(anlage).map((zeile) => this._sonderzeile(zeile, anlagen.length > 1 ? anlage.name : "")));
+      const nachtraege = this._es.nachtraege || {};
+      if (!this._es.nachtraege) this._nachtraegeLaden();
+      const eintraege = anlagen.flatMap((anlage) => zaehler(anlage).map((zeile) => [zeile, anlagen.length > 1 ? anlage.name : ""]));
+      // Ein Zähler mit Zahlenfeld wird an seiner Entität nachgetragen; hier steht er nur mit seinen Nachträgen.
+      Object.keys(nachtraege).forEach((entity) => {
+        if (eintraege.some(([zeile]) => zeile.entity === entity)) return;
+        const { attributes: { friendly_name: titel = entity } = {} } = this._zustand(entity) || {};
+        eintraege.push([{ entity, titel }, ""]);
+      });
+      const zeilen = eintraege.flatMap(([zeile, anlage]) => [
+        this._sonderzeile(zeile, anlage),
+        ...this._nachtragzeilen(zeile, anlage, nachtraege[zeile.entity] || []),
+      ]);
       if (!zeilen.length) return [];
       const karte = knoten("details", "karte klappkarte es-karte es-sonder");
       const kopf = knoten("summary", "es-kartenkopf");
@@ -384,7 +397,114 @@ export const WartungMixin = (Basis) =>
         unter.textContent = [anlage, zeile.teil, this._text(zeile.entity)].filter(Boolean).join(" · ");
         taste.disabled = !zustand || zustand.state === "unavailable";
       });
-      return this._esZeile(name, [unter], taste);
+      return this._esZeile(name, [unter], zeile.nachtrag ? taste : null);
+    }
+
+    /** Die Nachträge aller Gesamtzähler holen; neu gezeichnet wird nur, wenn sich etwas geändert hat. */
+    async _nachtraegeLaden() {
+      const es = this._es;
+      if (!es) return;
+      const alt = (es.nachtraege = es.nachtraege || {});
+      try {
+        const antwort = await this._hass.callWS({ type: "heatnexus/nachtraege" });
+        if (this._es === es) this._nachtraegeZeigen((antwort && antwort.zaehler) || {}, alt);
+      } catch (err) {
+        console.warn("HeatNexus: Nachträge nicht geladen", err);
+      }
+    }
+
+    _nachtraegeZeigen(neu, alt = null) {
+      if (!this._es || this._inhaltGleich(neu, alt)) return;
+      this._es.nachtraege = neu;
+      this._esNeuZeichnen();
+    }
+
+    /** Je Nachtrag eine Zeile unter seinem Zähler, neueste zuerst; zurücknehmen lässt sich nur der neueste offene. */
+    _nachtragzeilen(zeile, anlage, nachtraege) {
+      const offen = nachtraege.find((n) => !n.zurueck);
+      const wann = (zeit, benutzer) => {
+        const wer = benutzer === null ? this._t("Automation") : benutzer || this._t("gelöschter Benutzer");
+        return `${zeitpunktText(new Date(zeit), this._hass, undefined, this._panelSprache())} · ${wer}`;
+      };
+      return nachtraege.map((n) => {
+        const [von, auf] = [n.von, n.auf].map((stand) => this._zaehlerText(zeile.entity, stand, this._nachtragStellen(zeile, n)));
+        const name = knoten("div", "es-name", `${von} → ${auf}`);
+        const unter = [knoten("div", "es-unter", wann(n.zeit, n.benutzer))];
+        if (n.zurueck) unter.push(knoten("div", "es-unter", this._tRoh("Rückgängig gemacht: {wann}", { wann: wann(n.zurueck, n.zurueck_benutzer) })));
+        [name, ...unter].forEach((element) => (element.dataset.roh = ""));
+        const taste = n === offen ? knoten("button", "dialog-taste es-taste", this._t("Rückgängig machen")) : null;
+        if (taste) {
+          taste.type = "button";
+          taste.setAttribute("aria-label", `${this._t("Nachtrag rückgängig machen")}: ${zeile.titel}`);
+          taste.addEventListener("click", () => this._ruecknahmeFenster(zeile, anlage, n));
+          this._bindungen.push(() => {
+            const zustand = this._zustand(zeile.entity);
+            taste.disabled = !zustand || !Number.isFinite(Number(zustand.state));
+          });
+        }
+        const eintrag = this._esZeile(name, unter, taste);
+        eintrag.classList.add("es-nachtrag");
+        return eintrag;
+      });
+    }
+
+    _nachtragStellen(zeile, { von, auf }) {
+      return Math.max(...[(this._zustand(zeile.entity) || {}).state, von, auf].map((stand) => stellen(stand ?? "")));
+    }
+
+    /** Ein Zählerstand mit festen Nachkommastellen und der Einheit der Entität. */
+    _zaehlerText(entity, wert, nachkomma) {
+      if (wert === null || !Number.isFinite(Number(wert))) return "–";
+      const { attributes: { unit_of_measurement: einheit = "" } = {} } = this._zustand(entity) || {};
+      const format = { minimumFractionDigits: nachkomma, maximumFractionDigits: nachkomma, ...ohneGruppen(this._hass) };
+      return `${Number(wert).toLocaleString(this._zahlSprache(), format)}${einheit ? `\u202f${einheit}` : ""}`;
+    }
+
+    /** Rückfrage vor der Rücknahme mit Ist und neuem Stand; das Fenster bleibt offen, bis der Server geantwortet hat. */
+    async _ruecknahmeFenster(zeile, anlage, nachtrag) {
+      const ist = Number(this._zustand(zeile.entity).state);
+      const nachkomma = this._nachtragStellen(zeile, nachtrag);
+      const zahl = (wert, ziffern) => this._zaehlerText(zeile.entity, wert, ziffern);
+      const passt = ist >= nachtrag.auf;
+      const ort = knoten("div", "dialog-text", [anlage, zeile.teil, zeile.titel].filter(Boolean).join(" · "));
+      ort.dataset.roh = "";
+      const neu = passt ? zahl(ist - (nachtrag.auf - nachtrag.von), nachkomma) : "–";
+      const ergebnis = knoten("div", "zn-ergebnis", this._tRoh("Ist {ist} → neu {neu}", { ist: zahl(ist, nachkomma), neu }));
+      const bleibt = knoten("p", "zn-lage", this._t("Was der Zähler seit dem Nachtrag gezählt hat, bleibt erhalten."));
+      const grund = knoten("p", "zn-grund");
+      grund.setAttribute("role", "alert");
+      const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
+      lage.setAttribute("role", "status");
+      lage.hidden = true;
+      const abweisen = (err) => {
+        grund.textContent = err ? this._zaehlerAbweisung(err, nachkomma, zahl) : "";
+        grund.hidden = !err;
+      };
+      abweisen(passt ? null : { translation_key: "nachtrag_passt_nicht", translation_placeholders: { stand: ist, wert: nachtrag.auf } });
+      const weiter = async (signal) => {
+        abweisen(null);
+        lage.hidden = false;
+        try {
+          return await this._hass.callWS({ type: "heatnexus/nachtraege/zuruecknehmen", entity_id: zeile.entity, zeit: nachtrag.zeit });
+        } catch (err) {
+          console.warn("HeatNexus: Nachtrag nicht rückgängig gemacht", err);
+          if (!signal.aborted) {
+            lage.hidden = true;
+            abweisen(err);
+          }
+          return undefined;
+        }
+      };
+      const antwort = await this._bestaetigen(this._t("Nachtrag rückgängig machen?"), null, null, {
+        ja: "Rückgängig machen",
+        klasse: "zn-dialog",
+        inhalt: [ort, ergebnis, bleibt, grund, lage],
+        weiter,
+        taste: (taste) => (taste.disabled = !passt),
+      });
+      if (!antwort) return this._nachtraegeLaden();
+      this._melden(this._t("Nachtrag rückgängig gemacht."));
+      return this._nachtraegeZeigen(antwort.zaehler || {});
     }
 
     /** Fenster „Zählerstand nachtragen“: Endstand oder Zuschlag, darunter Ist und neuer Stand; Unplausibles sperrt die Taste. */
@@ -415,11 +535,7 @@ export const WartungMixin = (Basis) =>
       lage.setAttribute("role", "status");
       lage.hidden = true;
 
-      const zahl = (wert, stellen) => {
-        if (wert === null || !Number.isFinite(Number(wert))) return "–";
-        const format = { minimumFractionDigits: stellen, maximumFractionDigits: stellen, ...ohneGruppen(this._hass) };
-        return `${Number(wert).toLocaleString(this._zahlSprache(), format)}${einheit ? `\u202f${einheit}` : ""}`;
-      };
+      const zahl = (wert, ziffern) => this._zaehlerText(zeile.entity, wert, ziffern);
       let pruefung = null;
       const zeigen = (abweisung = null) => {
         pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar });
@@ -475,6 +591,8 @@ export const WartungMixin = (Basis) =>
       });
       zeigen();
       if (await antwort) this._melden(this._t("An die Steuerung übertragen."));
+      // Auch nach einem Abbruch: Ohne Antwort der Steuerung kann der Nachtrag trotzdem stehen.
+      this._nachtraegeLaden();
     }
 
     /** Der Grund einer Abweisung vom Server in der Sprache der Anlage, sonst seine Meldung. */

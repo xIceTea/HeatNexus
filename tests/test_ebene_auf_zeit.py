@@ -130,7 +130,7 @@ async def test_ein_nachtrag_auf_zeit_verschiebt_die_gespeicherten_staende():
     await sitzung.oeffnen()
     _put_nachbilden(client, spiel)
     gemeldet = []
-    client.nach_dem_nachtrag = lambda oid, sprung, *wert: gemeldet.append((oid, sprung, *wert))
+    client.nach_dem_nachtrag = lambda oid, sprung, wert, _: gemeldet.append((oid, sprung, wert))
     stunden = f"{KESSEL}/2/81/0"
     # Diese Anlage führt den Zähler in der Infoebene; am LogWIN steht er schreibbar im Service.
     eintrag = sitzung._werte[stunden]
