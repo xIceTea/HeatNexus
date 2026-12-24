@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { browserAttrappe } from "./dom-attrappe.mjs";
 
 const [pfadPanel, pfadZaehler] = process.argv.slice(2);
+const uhr = globalThis.setTimeout;
 browserAttrappe();
 
 await import(pathToFileURL(pfadPanel).href);
@@ -29,7 +30,7 @@ function erwarten(bedingung, text) {
   if (!bedingung) throw new Error(text);
 }
 const abwarten = async () => {
-  for (let runde = 0; runde < 8; runde++) await Promise.resolve();
+  for (let runde = 0; runde < 16; runde++) await Promise.resolve();
 };
 const faelle = [];
 
@@ -413,10 +414,23 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   await abwarten();
   const texte = karte().querySelectorAll(".es-sonderwarnung").map((p) => p.textContent);
   erwarten(texte.includes("Die Nachträge konnten nicht geladen werden."), JSON.stringify(texte));
+  const gemeldet = [];
+  element._melden = (text) => gemeldet.push(text);
   stifte(karte())[0].ausloesen("click");
   await abwarten();
-  erwarten(zustandVon(dialogVon(element)).gesperrt, "ohne Stand der Steuerung ist nichts nachzutragen");
-  faelle.push("Ladefehler: Zeile in der Karte, Fenster gesperrt");
+  erwarten(!dialogVon(element) && gemeldet.join() === "Die Nachträge konnten nicht geladen werden.", `Fehler: ${gemeldet}`);
+
+  // Ohne Verbindung antwortet Home Assistant gar nicht; danach geht die Taste wieder.
+  const attrappe = globalThis.setTimeout;
+  globalThis.setTimeout = (ruf) => uhr(ruf, 0);
+  element._hass.callWS = () => new Promise(() => {});
+  for (const mal of [2, 3]) {
+    stifte(karte())[0].ausloesen("click");
+    await new Promise((weiter) => uhr(weiter, 20));
+    erwarten(!dialogVon(element) && gemeldet.length === mal, `ohne Antwort: ${gemeldet.length}`);
+  }
+  globalThis.setTimeout = attrappe;
+  faelle.push("Ladefehler: Zeile in der Karte, Meldung statt Fenster");
 }
 {
   const { karte } = await mitNachtraegen({ anlagen: [{ name: "Haus" }, { name: "Scheune" }] });

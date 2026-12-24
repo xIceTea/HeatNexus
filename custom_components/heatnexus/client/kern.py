@@ -308,6 +308,8 @@ class WindhagerHttpClient(
         # Je Adresse geht ein Schreiben nach dem anderen hinaus, samt Wiederholungen.
         self._schreibfolgen: dict[str, asyncio.Lock] = {}
         self._nachtraege: dict[str, GesendeterStand] = {}
+        # Gesamtzähler, deren Wert erst in den Bestand darf, wenn Befund und Sensoren zuhören.
+        self.zurueckgehalten: set[str] = set()
         self._session = None
         # Nach `close()` gesetzt: Der Client öffnet dann keine Sitzung mehr.
         self._geschlossen = False

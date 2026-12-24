@@ -17,7 +17,7 @@ export const ZAEHLER = {
   nachtrag_passt_nicht: t("Der Zähler stand schon auf {wert} und steht jetzt auf {stand}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen."),
   nachtrag_nicht_offen: t("Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren."),
   nachtrag_nicht_bestaetigt: t("Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter."),
-  nachtrag_ungeklaert: t("Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin ist kein zweiter Versuch möglich."),
+  nachtrag_ungeklaert: t("Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin lässt sich der Stand nicht ändern."),
   nachtrag_nicht_gesichert: t("Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben."),
   keine_zahl: t("Der Wert ist keine Zahl."),
   zuschlag_positiv: t("Der Betrag muss über null liegen."),

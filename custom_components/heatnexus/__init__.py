@@ -46,7 +46,7 @@ from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
 from .befund.brennstoff_entitaeten import dienst_anmelden_taste as sackdienste
-from .befund.laufzeit import befund_holen
+from .befund.laufzeit import befund_holen, ruecknahmen_vormerken
 from .befund.laufzeit import eintrag_entfernt as befund_entfernen
 from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
 from .blueprints import async_install_blueprints
@@ -581,6 +581,7 @@ async def _anlage_verbinden(
             await _grunddaten_lesen(client, host)
             _grunddaten_merken(client, mem_cache, cache_key)
         verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
+        await ruecknahmen_vormerken(hass, entry.entry_id, host, client)
     except BaseException:
         # Den Zähler sichert sonst der Koordinator, und den gibt es hier noch nicht.
         await protokoll.nachzaehlen(hass, entry.entry_id, host, client)

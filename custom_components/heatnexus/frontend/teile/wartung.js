@@ -25,6 +25,8 @@ const NUR_HEIZEN = "52/50";
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
   "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen lässt sich nur ein Nachtrag aus HeatNexus. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
+// So lange wartet ein Fenster auf den Stand der Steuerung; ohne Verbindung antwortet Home Assistant nie.
+const NACHTRAEGE_WARTEN_MS = 10000;
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
 const VON_SELBST = "pflege_ascheaustragung";
 
@@ -407,11 +409,17 @@ export const WartungMixin = (Basis) =>
       if (!es) return;
       es.nachtraege = es.nachtraege || { zaehler: {}, staende: {}, fehler: false };
       let antwort;
+      let uhr;
       try {
-        antwort = await this._hass.callWS({ type: "heatnexus/nachtraege" });
+        const frist = new Promise((_, nein) => {
+          uhr = setTimeout(() => nein(new Error("frist")), NACHTRAEGE_WARTEN_MS);
+        });
+        antwort = await Promise.race([this._hass.callWS({ type: "heatnexus/nachtraege" }), frist]);
       } catch (err) {
         console.warn("HeatNexus: Nachträge nicht geladen", err);
         antwort = { fehler: true };
+      } finally {
+        clearTimeout(uhr);
       }
       if (this._es === es) this._nachtraegeZeigen(antwort);
     }
@@ -425,7 +433,7 @@ export const WartungMixin = (Basis) =>
       if (!this._inhaltGleich([zaehler, fehler], [alt.zaehler, alt.fehler])) this._esNeuZeichnen();
     }
 
-    /** Stand und Einheit der Steuerung für ein Fenster: Die Entität kann in einer anderen Einheit anzeigen. `null`, solange schon gefragt wird. */
+    /** Stand und Einheit der Steuerung für ein Fenster: Die Entität kann in einer anderen Einheit anzeigen. `null`, solange schon gefragt wird, und nach einer Meldung ohne Antwort. */
     async _zaehlerstand(entity) {
       if (this._zaehlerFragt) return null;
       this._zaehlerFragt = true;
@@ -434,7 +442,13 @@ export const WartungMixin = (Basis) =>
       } finally {
         this._zaehlerFragt = false;
       }
-      return (this._es && this._es.nachtraege.staende[entity]) || { stand: null, einheit: "" };
+      if (!this._es) return null;
+      const { staende, fehler } = this._es.nachtraege;
+      if (fehler) {
+        this._melden(this._t("Die Nachträge konnten nicht geladen werden."));
+        return null;
+      }
+      return staende[entity] || { stand: null, einheit: "" };
     }
 
     /** Je Nachtrag eine Zeile unter seinem Zähler, neueste zuerst; zurücknehmen lässt sich nur der neueste offene. */

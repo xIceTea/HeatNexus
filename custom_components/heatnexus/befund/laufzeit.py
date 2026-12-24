@@ -32,6 +32,7 @@ from ..const import (
     DOMAIN,
     POLL_BEFUND,
     QUELLE_ERZEUGER,
+    RUECKNAHME_UNGEKLAERT,
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
 from ..erkennungsstand import Umzug, systems
@@ -126,6 +127,19 @@ def befund_holen(hass: HomeAssistant) -> BefundVerwaltung:
 def speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
     """Der Speicher einer Anlage; der Schlüssel trägt Eintrag und Adresse ohne Punkte."""
     return Store(hass, 1, f"{DOMAIN}.befund_{entry_id}_{host.replace('.', '_')}")
+
+
+async def ruecknahmen_vormerken(hass: HomeAssistant, entry_id: str, host: str, client: Any) -> None:
+    """Zähler mit begonnener Rücknahme zurückhalten, bis der Sammler zuhört.
+
+    Der erste Abruf nähme den kleineren Stand sonst als Neubeginn des Zählers.
+    """
+    try:
+        archiv = Archiv.aus_dict(await speicher(hass, entry_id, host).async_load())
+    except Exception:  # den unlesbaren Speicher meldet und sichert der Sammler
+        _LOGGER.debug("Befund %s: Speicher nicht lesbar", host, exc_info=True)
+        return
+    client.zurueckgehalten = {a for a in archiv.nachtraege if archiv.begonnene_ruecknahme(a)}
 
 
 async def eintrag_entfernt(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -600,6 +614,10 @@ class Sammler:
         """Nachtrag oder Rücknahme an dieser Anlage: Stände verschieben, festhalten, ins Logbuch."""
         if coordinator is not self.coordinator:
             return
+        if sprung == RUECKNAHME_UNGEKLAERT:
+            self.archiv.ruecknahme_beenden(oid, {"verfallen": True})
+            self.speichern()
+            return
         nachtrag_verbuchen(self.archiv, oid, sprung)
         vorher = round(float(wert) - sprung, 6)
         zeit, benutzer = dt_util.utcnow().isoformat(), getattr(kontext, "user_id", None)
@@ -611,14 +629,12 @@ class Sammler:
             # Spät gemeldet kann der Sprung auch echt gezählt sein; abziehen ließe er sich nicht sicher.
             self.archiv.nachtrag_merken(oid, neu | ({"verfallen": True} if spaet else {}))
         else:
-            zurueck = {"zurueck": zeit, "zurueck_benutzer": benutzer} if sprung else None
-            self.archiv.ruecknahme_beenden(oid, zurueck)
+            self.archiv.ruecknahme_beenden(oid, {"zurueck": zeit, "zurueck_benutzer": benutzer})
         self.archiv.zaehlerstaende[oid] = float(wert)
         self.hass.async_create_task(self.sichern(), f"heatnexus_nachtrag_{self.anlage_id}")
-        if sprung:
-            aenderungen.nachtrag_ins_logbuch(
-                self.hass, self.entry, coordinator, oid, (vorher, wert), sprung < 0, kontext
-            )
+        aenderungen.nachtrag_ins_logbuch(
+            self.hass, self.entry, coordinator, oid, (vorher, wert), sprung < 0, kontext
+        )
 
     def _zaehlerkennung(self, adresse: str) -> str | None:
         return aenderungen.zaehlerbeschreibung(self.coordinator, adresse).get("id")
@@ -627,7 +643,7 @@ class Sammler:
         """Beginnt der Zähler neu oder gehört er zu einem anderen Gerät, verfallen offene Nachträge."""
         if self.archiv.offener_nachtrag(adresse) is None:
             return
-        if self.archiv.zaehlerstand_merken(adresse, stand, self._zaehlerkennung(adresse)):
+        if self.archiv.zaehler_fortschreiben(adresse, stand, self._zaehlerkennung(adresse)):
             self.speichern()
 
     def _zaehlerstaende_merken(self) -> None:
@@ -650,6 +666,8 @@ class Sammler:
             self._client().ruecknahme_uebernehmen(
                 adresse, b["stand"], b["ziel"], alter, Context(user_id=b.get("benutzer"))
             )
+        if (client := self._client()) is not None:
+            client.zurueckgehalten = set()
 
     async def ruecknahme_beginnen(
         self, adresse: str, stand: float, ziel: float, benutzer: str | None
@@ -660,17 +678,21 @@ class Sammler:
             return False
         zeit = dt_util.utcnow().isoformat()
         nachtrag["begonnen"] = {"zeit": zeit, "stand": stand, "ziel": ziel, "benutzer": benutzer}
+        gesichert = False
         try:
             await self.sichern()
             # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
             datei: Store = Store(self.hass, self._store.version, self._store.key)
             abgelegt = ((await datei.async_load()) or {}).get("nachtraege") or {}
-            if abgelegt.get(adresse) == self.archiv.nachtraege[adresse]:
-                return True
+            gesichert = abgelegt.get(adresse) == self.archiv.nachtraege[adresse]
         except Exception:  # ohne gesicherten Beginn wird nicht geschrieben
             _LOGGER.warning("Befund %s: Rücknahme nicht gesichert", self.anlage_id, exc_info=True)
-        self.archiv.ruecknahme_beenden(adresse)
-        return False
+        finally:
+            # Auch nach einem Abbruch: Bis hierher ist nichts an die Anlage gegangen.
+            if not gesichert:
+                self.archiv.ruecknahme_beenden(adresse)
+                self.speichern()
+        return gesichert
 
     @callback
     def _abgerufen(self) -> None:

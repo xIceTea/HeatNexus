@@ -453,3 +453,37 @@ async def test_die_geraeteliste_allein_kennt_jede_kennung(name):
     ohne_werte = verwaiste.bekannte_kennungen(eintrag, {STILL: koordinator})
 
     assert set(mit_werten) - set(ohne_werte) == set()
+
+
+async def test_eine_begonnene_ruecknahme_haelt_den_zaehler_beim_ersten_abruf_zurueck(
+    hass, hass_storage, zwei, monkeypatch
+):
+    """Bis der Befund zuhört; danach liest der Abruf ihn wieder."""
+    from custom_components.heatnexus.befund.laufzeit import speicher
+
+    zaehler, beim_abruf, uebernommen = "/1/60/0/2/81/0", {}, []
+    begonnen = {"zeit": dt_util.utcnow().isoformat(), "stand": 9400, "ziel": 1200}
+    nachtrag = {"zeit": begonnen["zeit"], "vorher": 1200, "sprung": 8200, "begonnen": begonnen}
+    ablage = speicher(hass, zwei.entry_id, DA)
+    hass_storage[ablage.key] = {
+        "version": 1,
+        "key": ablage.key,
+        "data": {"nachtraege": {zaehler: [nachtrag]}},
+    }
+    abruf = Client.fetch_all
+
+    async def mitlesen(self, budget=None):
+        beim_abruf.setdefault(self.host, set(self.zurueckgehalten))
+        return await abruf(self, budget)
+
+    monkeypatch.setattr(Client, "fetch_all", mitlesen)
+    monkeypatch.setattr(
+        Client,
+        "ruecknahme_uebernehmen",
+        lambda self, oid, *_: uebernommen.append((self.host, oid)),
+        raising=False,
+    )
+    await _starten(hass, zwei)
+    assert beim_abruf == {DA: {zaehler}, STILL: set()}
+    assert uebernommen == [(DA, zaehler)]
+    assert Client.clients[DA].zurueckgehalten == set()

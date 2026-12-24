@@ -2166,7 +2166,7 @@
   "Der Zähler stand schon auf {wert} und steht jetzt auf {stand}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen.": "De teller stond al op {wert} en staat nu op {stand}. Deze aanvulling is niet meer ongedaan te maken.",
   "Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren.": "Deze aanvulling is al ongedaan gemaakt, of er is een nieuwere.",
   "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter.": "De installatie heeft het ongedaan maken nog niet gemeld. HeatNexus blijft de stand controleren.",
-  "Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin ist kein zweiter Versuch möglich.": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is een tweede poging niet mogelijk.",
+  "Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin lässt sich der Stand nicht ändern.": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is de stand niet te wijzigen.",
   "Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben.": "Home Assistant kon het ongedaan maken niet opslaan. Er is niets naar de installatie geschreven.",
   "Lässt sich nicht mehr rückgängig machen.": "Niet meer ongedaan te maken.",
   "Die Nachträge konnten nicht geladen werden.": "De aanvullingen konden niet worden geladen.",

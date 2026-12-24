@@ -1149,7 +1149,7 @@ def zaehler() -> dict:
         "Einheit: Stand und Einheit der Steuerung in Fenster und Liste",
         "Fenster: zwei Klicks öffnen eines",
         "Verfallen: Hinweis statt Taste",
-        "Ladefehler: Zeile in der Karte, Fenster gesperrt",
+        "Ladefehler: Zeile in der Karte, Meldung statt Fenster",
         "Zahlenfeld: Name der Anlage",
     ],
 )

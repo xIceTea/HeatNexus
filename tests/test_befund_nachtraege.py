@@ -445,30 +445,141 @@ async def test_nach_einem_neustart_zieht_ein_zweiter_versuch_nicht_noch_einmal_a
     assert anlage.s.gesendet == []
 
 
-@pytest.mark.parametrize(
-    ("stand", "danach"), [("9400", None), ("9401", "nachtrag_ungeklaert"), ("5", None)]
-)
-async def test_nach_einer_stunde_oeffnet_nur_der_unveraenderte_stand_den_nachtrag_wieder(
-    hass, anlage, monkeypatch, stand, danach
-):
+def _eine_stunde_spaeter(monkeypatch) -> None:
     from custom_components.heatnexus.client import transport
+
+    spaeter = transport.time.monotonic() + transport.NACHTRAG_GILT_S + 1
+    monkeypatch.setattr(transport.time, "monotonic", lambda: spaeter)
+
+
+@pytest.mark.parametrize("neustart", [False, True])
+@pytest.mark.parametrize("stand", ["9400", "9401", "5"])
+async def test_nach_einer_stunde_verfaellt_die_ungeklaerte_ruecknahme(
+    hass, anlage, monkeypatch, stand, neustart
+):
+    """Auch beim alten Stand: Die Anlage kann sie ausgeführt und den Sprung seither gezählt haben."""
+    await anlage.s.nachtragen("9400")
+    anlage.s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    if neustart:
+        await _neustart(hass, monkeypatch, anlage, "9400")
+    anlage.s.abrufen(anlage.sammler, stand)
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_ungeklaert", "vor Ablauf"
+
+    _eine_stunde_spaeter(monkeypatch)
+    anlage.s.client._gelesenes_uebernehmen([(STUNDEN, None)])
+    assert anlage.sammler.archiv.begonnene_ruecknahme(STUNDEN), "ohne gelesenen Wert"
+    anlage.s.abrufen(anlage.sammler, stand)
+    anlage.s.nimmt_an, anlage.s.gesendet = True, []
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
+    assert anlage.s.gesendet == []
+
+    await anlage.s.nachtragen("9500")
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == stand
+
+
+@pytest.mark.parametrize(("stand", "aelterer_offen"), [("9500", True), ("5", False)])
+async def test_mit_der_ungeklaerten_ruecknahme_faellt_auch_der_neubeginn_auf(
+    hass, anlage, monkeypatch, stand, aelterer_offen
+):
+    await anlage.s.nachtragen("9400")
+    await anlage.s.nachtragen("9500")
+    anlage.s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    _eine_stunde_spaeter(monkeypatch)
+    anlage.s.abrufen(anlage.sammler, stand)
+    aelter, neuer = anlage.sammler.archiv.nachtraege[STUNDEN]
+    assert "verfallen" in neuer and "begonnen" not in neuer
+    assert ("verfallen" not in aelter) is aelterer_offen
+
+
+async def test_waehrend_einer_offenen_ruecknahme_geht_kein_neuer_nachtrag(
+    hass, anlage, monkeypatch
+):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
 
     await anlage.s.nachtragen("9400")
     anlage.s.nimmt_an = False
     await _zuruecknehmen(anlage.sammler)
-    anlage.s.abrufen(anlage.sammler, "9400")
-    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_ungeklaert", "vor Ablauf"
+    anlage.s.nimmt_an, anlage.s.gesendet = True, []
+    with pytest.raises(WindhagerWriteError) as absage:
+        await anlage.s.nachtragen("9500")
+    assert absage.value.translation_key == "nachtrag_ungeklaert"
+    assert anlage.s.gesendet == []
 
-    spaeter = transport.time.monotonic() + transport.NACHTRAG_GILT_S + 1
-    monkeypatch.setattr(transport.time, "monotonic", lambda: spaeter)
-    anlage.s.abrufen(anlage.sammler, stand)
-    anlage.s.nimmt_an = True
-    if stand == "5":
-        assert await _zuruecknehmen(anlage.sammler) == "nachtrag_ungeklaert"
-        assert anlage.s.gesendet == ["9400", "1200"]
-        return
-    assert await _zuruecknehmen(anlage.sammler) == danach
-    assert anlage.s.stand == ("1200" if danach is None else stand)
+    _eine_stunde_spaeter(monkeypatch)
+    await anlage.s.nachtragen("9500")
+    alt, neu = anlage.sammler.archiv.nachtraege[STUNDEN]
+    assert "verfallen" in alt and "verfallen" not in neu
+
+
+async def test_ein_abbruch_beim_sichern_laesst_die_ruecknahme_offen(
+    hass, hass_storage, anlage, monkeypatch
+):
+    import asyncio
+
+    await anlage.s.nachtragen("9400")
+    await hass.async_block_till_done()
+    haengt = asyncio.Event()
+
+    async def warten(_daten):
+        haengt.set()
+        await asyncio.Event().wait()
+
+    with monkeypatch.context() as m:
+        m.setattr(anlage.sammler._store, "async_save", warten)
+        aufgabe = asyncio.ensure_future(_zuruecknehmen(anlage.sammler))
+        await haengt.wait()
+        aufgabe.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await aufgabe
+    assert "begonnen" not in anlage.sammler.archiv.offener_nachtrag(STUNDEN)
+    assert anlage.s.gesendet == ["9400"]
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == "1200"
+
+
+async def test_der_erste_abruf_nach_dem_neustart_gilt_nicht_als_neubeginn(
+    hass, anlage, monkeypatch
+):
+    """Die Anlage hat die Rücknahme ausgeführt, Home Assistant startet vor dem Verbuchen neu."""
+    from custom_components.heatnexus.befund.laufzeit import ruecknahmen_vormerken
+    from custom_components.heatnexus.sensor import WindhagerAbleitungSensor
+
+    await anlage.s.nachtragen("9400")
+    anlage.s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+
+    neu = Steuerung(hass, monkeypatch, "1200")
+    neu.koordinator.config_entry = anlage.eintrag
+    await ruecknahmen_vormerken(hass, anlage.eintrag.entry_id, HOST, neu.client)
+    werte = neu.koordinator.data["oids"]
+    entity = WindhagerAbleitungSensor(neu.koordinator, neu.koordinator.data["devices"][0])
+    monkeypatch.setattr(entity, "async_write_ha_state", lambda: None)
+
+    def abrufen() -> None:
+        neu.client._gelesenes_uebernehmen([(STUNDEN, neu.stand)])
+        werte[STUNDEN] = neu.client._letzte_werte.get(STUNDEN)
+        entity._handle_coordinator_update()
+
+    abrufen()
+    assert werte[STUNDEN] is None and STUNDEN in neu.client._rest
+    entity._basis, entity._marke = 9390.0, entity._bezugsmarke
+    nachgetragen = neu.client.nach_dem_nachtrag
+
+    def melden(oid, sprung, *angaben):
+        entity.zaehler_nachgetragen(neu.koordinator, oid, sprung)
+        nachgetragen(oid, sprung, *angaben)
+
+    neu.client.nach_dem_nachtrag = melden
+    anlage.eintrag.runtime_data = {"coordinators": {HOST: neu.koordinator}}
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    abrufen()
+    assert (werte[STUNDEN], entity.native_value) == ("1200", 10)
+    sammler = next(iter(anlage.verwaltung.sammler.values()))
+    assert "zurueck" in sammler.archiv.nachtraege[STUNDEN][0]
 
 
 async def test_nach_einer_absage_der_anlage_ist_der_nachtrag_wieder_offen(

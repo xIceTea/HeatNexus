@@ -31,6 +31,7 @@ from ..const import (
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     POLL_CONCURRENCY,
+    RUECKNAHME_UNGEKLAERT,
     SCHREIB_TIMEOUT,
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
@@ -163,6 +164,7 @@ class TransportMixin:
     _zaehlersperren: dict[str, asyncio.Lock]
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
+    zurueckgehalten: set[str]
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""
@@ -521,6 +523,9 @@ class TransportMixin:
         Der neue Wert trägt die Stellen des Stands; was zwischen zwei Schritten liegt, wird abgewiesen.
         """
         m, stand = await self._zaehler_lesen(oid)
+        offen = self._nachtraege.get(oid)
+        if oid in self.zurueckgehalten or (offen and offen.ziel < offen.stand):
+            raise mit_text(WindhagerWriteError, "nachtrag_ungeklaert")
         if dazu is not None and stand is not None:
             value = schreibsperre.zuschlag(str(m["value"]), dazu)
             if value is None:
@@ -626,23 +631,19 @@ class TransportMixin:
         """
         if (offen := self._nachtraege.get(oid)) is None:
             return False
-        jetzt = endliche_zahl(roh)
+        if (jetzt := endliche_zahl(roh)) is None:
+            return False
         zurueck = offen.ziel < offen.stand
-        gemeldet = (
-            jetzt is not None and jetzt >= offen.ziel and not (zurueck and jetzt >= offen.stand)
-        )
-        if not gemeldet:
-            abgelaufen = time.monotonic() - offen.begonnen > NACHTRAG_GILT_S
-            # Eine Rücknahme bleibt ungeklärt, bis die Anlage den alten oder den neuen Stand meldet.
-            if not abgelaufen or (zurueck and jetzt != offen.stand):
-                return False
+        gemeldet = jetzt >= offen.ziel and not (zurueck and jetzt >= offen.stand)
+        if not gemeldet and time.monotonic() - offen.begonnen <= NACHTRAG_GILT_S:
+            return False
         del self._nachtraege[oid]
         if gemeldet:
             # Ein früher geschriebener Stand läge sonst bis zu seinem Ablauf über dem neuen.
             self._vorgemerkt.pop(oid, None)
         if self.nach_dem_nachtrag is not None and (gemeldet or zurueck):
             # Verbucht wird genau das Geschriebene; was die Anlage dabei zählte, bleibt Zuwachs.
-            sprung = round(offen.ziel - offen.stand, 6) if gemeldet else 0.0
+            sprung = round(offen.ziel - offen.stand, 6) if gemeldet else RUECKNAHME_UNGEKLAERT
             self.nach_dem_nachtrag(oid, sprung, str(roh), offen.kontext, offen.spaet)
         return gemeldet
 

@@ -2161,7 +2161,7 @@
   "Der Zähler stand schon auf {wert} und steht jetzt auf {stand}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen.": "The counter had already reached {wert} and now reads {stand}. This entry can no longer be undone.",
   "Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren.": "This entry has already been undone, or there is a newer one.",
   "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter.": "The system has not reported the undone reading yet. HeatNexus keeps checking it.",
-  "Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin ist kein zweiter Versuch möglich.": "The system has not reported the earlier undo yet. Until then, a second attempt is not possible.",
+  "Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin lässt sich der Stand nicht ändern.": "The system has not reported the earlier undo yet. Until then, the reading cannot be changed.",
   "Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben.": "Home Assistant could not save the undo. Nothing was written to the system.",
   "Lässt sich nicht mehr rückgängig machen.": "Can no longer be undone.",
   "Die Nachträge konnten nicht geladen werden.": "The restored readings could not be loaded.",

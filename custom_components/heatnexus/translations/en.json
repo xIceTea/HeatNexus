@@ -1575,7 +1575,7 @@
       "message": "The system has not reported the undone reading yet. HeatNexus keeps checking it."
     },
     "nachtrag_ungeklaert": {
-      "message": "The system has not reported the earlier undo yet. Until then, a second attempt is not possible."
+      "message": "The system has not reported the earlier undo yet. Until then, the reading cannot be changed."
     },
     "nachtrag_nicht_gesichert": {
       "message": "Home Assistant could not save the undo. Nothing was written to the system."

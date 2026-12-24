@@ -604,6 +604,9 @@ class AbrufMixin:
             if wert is FEHLGESCHLAGEN:
                 misslungen.add(oid)
                 continue
+            if oid in self.zurueckgehalten:
+                self._rest.add(oid)
+                continue
             if oid in self._nachtraege:
                 self._nachtrag_pruefen(oid, wert)
             if (plan is not None and oid not in plan) or self._ueberholt(oid, beginn):
@@ -1144,7 +1147,7 @@ class AbrufMixin:
         # Ohne Uhr der Steuerung gilt die Ortszeit von Home Assistant; die Prozesszeit steht oft auf UTC.
         jetzt = bezugszeit or dt_util.now().replace(tzinfo=None)
         grenze = timedelta(minutes=max_alter_min)
-        gebraucht = self.abrufplan
+        gebraucht = self.abrufplan - self.zurueckgehalten
         uebernommen = 0
         for eintrag in daten:
             if not isinstance(eintrag, dict):

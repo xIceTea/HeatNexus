@@ -753,7 +753,7 @@ class Archiv:
             del nachtrag["begonnen"]
             nachtrag |= zurueck or {}
 
-    def zaehlerstand_merken(self, adresse: str, stand: float | None, kennung: str | None) -> bool:
+    def zaehler_fortschreiben(self, adresse: str, stand: float | None, kennung: str | None) -> bool:
         """Den gelesenen Stand fortschreiben; ob dabei offene Nachträge verfallen sind.
 
         Das geschieht, wenn der Stand fällt oder die Entität eine andere Gerätekennung trägt.

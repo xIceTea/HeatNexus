@@ -1575,7 +1575,7 @@
       "message": "De installatie heeft het ongedaan maken nog niet gemeld. HeatNexus blijft de stand controleren."
     },
     "nachtrag_ungeklaert": {
-      "message": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is een tweede poging niet mogelijk."
+      "message": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is de stand niet te wijzigen."
     },
     "nachtrag_nicht_gesichert": {
       "message": "Home Assistant kon het ongedaan maken niet opslaan. Er is niets naar de installatie geschreven."
