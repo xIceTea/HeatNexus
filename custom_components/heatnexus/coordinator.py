@@ -297,8 +297,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         if self._shutdown_requested:
             return
         await super().async_shutdown()
-        if self._frist is not None and not self.erste_antwort.is_set():
-            self._frist.reschedule(self.hass.loop.time())
+        # Eine abgelaufene Frist lässt sich nicht mehr verschieben; ihr Abruf endet ohnehin gerade.
+        frist = self._frist
+        if frist is not None and not frist.expired() and not self.erste_antwort.is_set():
+            frist.reschedule(self.hass.loop.time())
         async with self._abruf_laeuft:
             pass
         try:

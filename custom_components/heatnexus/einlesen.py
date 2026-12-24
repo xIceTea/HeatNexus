@@ -339,7 +339,7 @@ def ausstehende_nachholen(
     entry: ConfigEntry,
     abgewiesen: Iterable[str],
     nachlesen: Callable[[dict], Awaitable[None]],
-) -> None:
+) -> list[asyncio.Task]:
     """Jede ausstehende Steuerung im Hintergrund weiter anfragen; antwortet sie, lädt der Eintrag neu.
 
     Die Aufgaben gehören dem Eintrag und enden mit ihm. `rediscover` wartet nicht auf sie.
@@ -347,13 +347,15 @@ def ausstehende_nachholen(
     for host in abgewiesen:
         neu_anmelden(hass, entry, host)
     offen = ausstehend(entry)
-    for system in systems(entry):
-        if (host := system[CONF_HOST]) in offen:
-            entry.async_create_background_task(
-                hass,
-                _nachholen(hass, entry, system, nachlesen),
-                name=f"{DOMAIN}_nachholen_{host}",
-            )
+    return [
+        entry.async_create_background_task(
+            hass,
+            _nachholen(hass, entry, system, nachlesen),
+            name=f"{DOMAIN}_nachholen_{system[CONF_HOST]}",
+        )
+        for system in systems(entry)
+        if system[CONF_HOST] in offen
+    ]
 
 
 async def _nachholen(
