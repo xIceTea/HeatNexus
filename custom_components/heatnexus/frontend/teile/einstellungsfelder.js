@@ -117,7 +117,7 @@ export const EinstellungsfelderMixin = (Basis) =>
       const zeile = {};
       for (const [spalte] of SPALTEN) {
         minuten = Math.max(minuten, Number(zugriff.nachbar(`abruf_${spalte}`).wert) || 0);
-        zeile[spalte] = minuten ? this._tMit("{n}\u202fmin", { n: minuten }) : "–";
+        zeile[spalte] = minuten ? `${minuten} min` : "–";
       }
       return { ...zeile, tage: this._esHinweisTage(zugriff.adresse, zugriff.nachbar("abruf_einstellwerte").feld) };
     }
