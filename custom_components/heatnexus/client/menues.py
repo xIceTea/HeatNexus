@@ -66,7 +66,13 @@ class MenuesMixin:
         offset = 0
 
         def brauchbar(eintrag) -> bool:
-            return isinstance(eintrag, dict) and eintrag.get(schluessel) is not None
+            if not isinstance(eintrag, dict) or (kennung := eintrag.get(schluessel)) is None:
+                return False
+            # Eine Adresse ist Text, ein `nvIndex` Zahl oder Text; alles andere ist kein Datenpunkt.
+            if not isinstance(kennung, str if schluessel == "OID" else str | int):
+                self._uebersprungen = True
+                return False
+            return True
 
         # Das Bedienteil der Anlage fordert mit count=-1 alle Einträge einer
         # Ebene auf einmal an. Es gibt Steuerungen, die darauf mit einer leeren
@@ -251,7 +257,21 @@ class MenuesMixin:
             return None
         if not isinstance(root[0], dict) or "id" not in root[0]:
             return None
-        return {str(m.get("id")): int(m.get("count") or 0) for m in root}
+        ebenen: dict[str, int] = {}
+        for m in root:
+            if not isinstance(m, dict):
+                # Dahinter kann eine Ebene stecken; die Funktion wird dann einzeln nachgelesen.
+                self._uebersprungen = True
+                self._luecke_merken(prefix)
+                continue
+            try:
+                anzahl = int(m.get("count") or 0)
+            except (TypeError, ValueError, OverflowError):
+                # Ohne Anzahl endet die Ebene mit der ersten kurzen Seite.
+                self._uebersprungen = True
+                anzahl = 0
+            ebenen[str(m.get("id"))] = anzahl
+        return ebenen
 
     async def _read_function_menus(self, prefix: str, fct_type: int | None) -> dict:
         """Alle Datenpunkte einer Funktion über ihre Menü-Ebenen einlesen."""

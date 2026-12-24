@@ -87,6 +87,7 @@ class AttrappenClient:
 
     letzte: AttrappenClient | None = None
     erkennung_unvollstaendig = False
+    uebersprungen = False
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
     bus_fehlt = False

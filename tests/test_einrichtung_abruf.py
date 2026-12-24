@@ -302,7 +302,7 @@ async def test_allgemein_nimmt_kein_intervall_unter_60_sekunden(hass, monkeypatc
     assert formular["description_placeholders"]["intervall"]
 
 
-STRUKTUR = [{"neuronId": "k", "functions": []}]
+STRUKTUR = [{"nodeId": 60, "neuronId": "k", "functions": []}]
 
 
 def _anfragen_zaehlen(monkeypatch, deviceinfo) -> tuple[list[str], list[object]]:

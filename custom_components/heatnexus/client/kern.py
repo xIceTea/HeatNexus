@@ -26,6 +26,7 @@ from ..const import (
     STRUKTUR_WARTETAKTE_MAX,
     UPDATE_INTERVAL,
 )
+from ..exceptions import CannotConnect
 from .ableitungen import AbleitungenMixin
 from .abruf import AbrufMixin
 from .antwortzeit import Messreihe
@@ -40,6 +41,12 @@ from .systemzeit import SystemzeitMixin
 from .transport import GesendeterStand, TransportMixin, wirksamer_port
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _merkmale(devices: list[dict] | None) -> set[tuple]:
+    """Woran eine Entität hängt: Kennung, Art, Einheit und Gerätename je Beschreibung."""
+    felder = ("id", "type", "unit", "device_name")
+    return {tuple(d.get(feld) for feld in felder) for d in devices or ()}
 
 
 class WindhagerHttpClient(
@@ -230,6 +237,10 @@ class WindhagerHttpClient(
         self._wurzel_luecken: set[str] = set()
         # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.
         self._erkennung_mager = False
+        # Der letzte Lauf ließ falsch geformte Angaben der Steuerung aus.
+        self._uebersprungen = False
+        # Liefert die Kennungen aktiver Entitäten früherer Läufe, die der geltende Stand nicht beschreibt.
+        self.registriert: Callable[[], frozenset[str]] = frozenset
         # LON-Adressräume ohne Antwort: Bekanntes bleibt, der Lauf gilt trotzdem als vollständig.
         self._wurzel_ueberbrueckt: set[str] = set()
         # Freie Funktionen aus `/1` mit Namen, dazu jede Menüwurzel ohne Antwort in diesem Lauf.
@@ -267,6 +278,11 @@ class WindhagerHttpClient(
     def magerlauf(self) -> bool:
         """Sagen, ob der letzte Lauf zu wenig fand und der alte Stand stehen blieb."""
         return self._erkennung_mager
+
+    @property
+    def uebersprungen(self) -> bool:
+        """Sagen, ob der letzte Lauf falsch geformte Angaben der Steuerung ausließ."""
+        return self._uebersprungen
 
     @property
     def einlesen_laeuft(self) -> bool:
@@ -386,6 +402,21 @@ class WindhagerHttpClient(
             setattr(self, name, wert)
         self._strukturlauf_gescheitert()
 
+    def _verlust_ausschliessen(self, bekannte: list[dict] | None) -> None:
+        """Den Lauf scheitern lassen, wenn er etwas ausließ und Bekanntes nicht wiederfand.
+
+        Ob es entfallen ist oder hinter der falsch geformten Angabe steckt, ist nicht zu sagen.
+        """
+        if not self._uebersprungen:
+            return
+        fehlt = {m[0] for m in _merkmale(bekannte) - _merkmale(self.devices)}
+        fehlt |= self.registriert() - {d.get("id") for d in self.devices}
+        if fehlt:
+            _LOGGER.debug("%s: nicht wiedergefunden: %s", self.host, sorted(map(str, fehlt)))
+            raise CannotConnect(
+                f"fehlerhafte Angaben der Steuerung, {len(fehlt)} Entitäten fehlten"
+            )
+
     def _strukturlauf_gescheitert(self) -> None:
         """Der alte Abdruck gilt wieder; die Abweichung meldet sich nach wachsender Pause neu."""
         self._struktur_gemeldet = None
@@ -455,6 +486,7 @@ class WindhagerHttpClient(
             nach_discovery = self.request_count
             await self._apply_metadata()
             self._compute_poll_oids()
+            self._verlust_ausschliessen(stand["devices"])
         except BaseException:
             self._stand_zuruecksetzen(stand)
             raise

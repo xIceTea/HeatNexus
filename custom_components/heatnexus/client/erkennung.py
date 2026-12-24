@@ -27,7 +27,7 @@ from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabel
 from ..exceptions import CannotConnect, InvalidAuth, mit_text
 from ..helpers import messgroesse
 from . import gemeinsam, instanzen
-from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
+from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen, struktur_bereinigen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -331,13 +331,15 @@ class ErkennungMixin:
         if status != 200 or not isinstance(daten, list):
             self.werksbezeichnung = {}
             return
-        self.werksbezeichnung = {
-            str(knoten["nodeId"]): str(bezeichnung).strip()
-            for knoten in daten
-            if isinstance(knoten, dict)
-            and knoten.get("nodeId") is not None
-            and (bezeichnung := (knoten.get("device") or {}).get("name"))
-        }
+        self.werksbezeichnung = {}
+        for knoten in daten:
+            if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
+                continue
+            geraet = knoten.get("device") or {}
+            if not isinstance(geraet, dict):
+                self._uebersprungen = True
+            elif bezeichnung := geraet.get("name"):
+                self.werksbezeichnung[str(knoten["nodeId"])] = str(bezeichnung).strip()
 
     def _name_fuer(self, gnmn: str, vorgabe: str | None, gepflegt: str | None = None) -> str | None:
         """Anzeigename eines Datenpunkts.
@@ -503,9 +505,11 @@ class ErkennungMixin:
 
     async def _struktur_lesen(self) -> list[dict]:
         """Knoten und Funktionen der Anlage (`/1`); eine Absage wird zum passenden Fehler."""
-        daten = await self.fetch("/1")
-        if isinstance(daten, list):
-            return daten
+        knoten, uebersprungen = struktur_bereinigen(await self.fetch("/1"))
+        # Ohne einen einzigen Knoten sagt die Antwort nichts über die Anlage.
+        if knoten:
+            self._uebersprungen = self._uebersprungen or uebersprungen
+            return knoten
         if self._letzter_status in (401, 403):
             raise mit_text(InvalidAuth, "anmeldung_abgewiesen", anlage=self.host)
         raise mit_text(
@@ -524,6 +528,7 @@ class ErkennungMixin:
         self._wurzel_luecken = set()
         self._wurzel_ueberbrueckt = set()
         self._wurzel_ohne_antwort = set()
+        self._uebersprungen = False
         json_devices = await self._struktur_lesen()
         self._struktur = self._strukturabdruck(json_devices)
         self._teilnamen = self._teilnamen_lesen(json_devices)
@@ -647,9 +652,11 @@ class ErkennungMixin:
             except Exception as fehler:
                 _LOGGER.debug("Struktur von %s nicht lesbar: %s", self.host, fehler)
                 return
-        if not antwort or not isinstance(antwort, list):
+        knoten, uebersprungen = struktur_bereinigen(antwort)
+        # Hinter einem übersprungenen Eintrag kann Bekanntes stecken; verglichen wird dann nicht.
+        if not knoten or uebersprungen:
             return
-        abdruck = self._strukturabdruck(antwort)
+        abdruck = self._strukturabdruck(knoten)
         if self._struktur is None:
             # Ein Stand ohne Abdruck übernimmt die erste Antwort als Vergleichsstand.
             self._struktur = abdruck

@@ -323,9 +323,12 @@ class MetadatenMixin:
             d["write_prot"] = m.get("writeProt")
         self._auswahl_eingrenzen(d, m)
         self._zahlenbereich(d, m)
-        if m.get("unit") and d["type"] in ("number", "sensor"):
+        if (einheit := m.get("unit")) and d["type"] in ("number", "sensor"):
+            if not isinstance(einheit, str):
+                self._uebersprungen = True
+                einheit = d.get("unit")
             gnmn = gnmn_aus_oid(d.get("oid")) or ""
-            d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
+            d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, einheit)
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke und entsteht abgeschaltet statt dauerhaft
         # „nicht verfügbar“; wer ihn einschaltet, behält ihn. Netzwerkvariablen melden hier immer „-“,

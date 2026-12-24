@@ -420,6 +420,19 @@ async def _grunddaten_lesen(client: WindhagerHttpClient, host: str) -> None:
         raise mit_text(ConfigEntryNotReady, "verbinden_fehler", anlage=host, fehler=err) from err
 
 
+async def _grunddaten_holen(
+    hass: HomeAssistant, entry: ConfigEntry, client: WindhagerHttpClient, host: str
+) -> None:
+    """Die Grunddaten einer Steuerung dieses Eintrags lesen.
+
+    Fehlt nach einer falsch geformten Angabe ihre Seriennummer, scheitert das Laden wie ohne Antwort.
+    """
+    await _grunddaten_lesen(client, host)
+    if client.uebersprungen and verwaiste.steuerung_unbekannt(hass, entry, client):
+        await client.close()
+        raise mit_text(ConfigEntryNotReady, "struktur_unlesbar", anlage=host, status=200)
+
+
 def _grunddaten_merken(client: WindhagerHttpClient, mem_cache: dict, cache_key: str) -> None:
     """Das nächste Laden beginnt mit diesen Grunddaten, bis ein Vollabzug sie ablöst."""
     if client.devices:
@@ -434,7 +447,7 @@ async def _grunddaten_nachlesen(
     scope = umfang_der_anlage(hass, entry, host)
     client = _client_bauen(system, scope)
     try:
-        await _grunddaten_lesen(client, host)
+        await _grunddaten_holen(hass, entry, client, host)
         schluessel = _zwischenspeicher_schluessel(
             system, umfang_fingerprint(scope), scope["sprache"]
         )
@@ -578,7 +591,7 @@ async def _anlage_verbinden(
         if ersatz and not restored:
             raise mit_text(ConfigEntryNotReady, "verbinden_zeitueberschreitung", anlage=host)
         if not restored:
-            await _grunddaten_lesen(client, host)
+            await _grunddaten_holen(hass, entry, client, host)
             _grunddaten_merken(client, mem_cache, cache_key)
         verbindung = await VerbindungLauf.laden(hass, entry.entry_id, host, label)
         await ruecknahmen_vormerken(hass, entry.entry_id, host, client)

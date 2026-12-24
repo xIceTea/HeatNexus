@@ -135,3 +135,57 @@ MELDUNGS_SENSOREN = (
     ("fe01stoerung", "stoerung", "Störung gemeldet", "mdi:alert"),
     ("fe01liste", "message_list", "Meldungsliste", "mdi:format-list-bulleted"),
 )
+
+
+def struktur_bereinigen(daten: object) -> tuple[list[dict], bool]:
+    """Die lesbaren Knoten aus `/1`; dazu, ob ein falsch geformter Eintrag übersprungen wurde.
+
+    Ein Eintrag ohne Knotennummer ist kein Knoten und fällt ohne Vermerk weg.
+    """
+    if not isinstance(daten, list):
+        return [], True
+    knoten: list[dict] = []
+    uebersprungen = False
+    for roh in daten:
+        if isinstance(roh, dict) and roh.get("nodeId") is None:
+            continue
+        if not _knoten_lesbar(roh):
+            uebersprungen = True
+            continue
+        funktionen, fehlt = _funktionen_bereinigen(roh.get("functions", []))
+        uebersprungen = uebersprungen or fehlt
+        knoten.append({**roh, "functions": funktionen})
+    return knoten, uebersprungen
+
+
+def _ist_nummer(wert: object) -> bool:
+    return isinstance(wert, str | int)
+
+
+def _knoten_lesbar(roh: object) -> bool:
+    """An Knoten- und Seriennummer hängen alle Kennungen; geraten wird keine."""
+    if not isinstance(roh, dict) or not _ist_nummer(roh["nodeId"]):
+        return False
+    return roh.get("neuronId") is None or _ist_nummer(roh["neuronId"])
+
+
+def _funktionen_bereinigen(gemeldet: object) -> tuple[list[dict], bool]:
+    """Die lesbaren Funktionen eines Knotens; dazu, ob etwas übersprungen wurde."""
+    if not isinstance(gemeldet, list):
+        return [], True
+    lesbar: list[dict] = []
+    uebersprungen = False
+    for roh in gemeldet:
+        if (
+            not isinstance(roh, dict)
+            or not _ist_nummer(roh.get("fctId"))
+            or isinstance(roh.get("fctType"), list | dict)
+        ):
+            # Eine gesperrte Funktion wertet niemand aus; sie fehlt nicht.
+            uebersprungen = uebersprungen or not (isinstance(roh, dict) and roh.get("lock"))
+            continue
+        if not isinstance(roh.get("name", 0), str | None):
+            uebersprungen = True
+            roh = {**roh, "name": None}
+        lesbar.append(roh)
+    return lesbar, uebersprungen

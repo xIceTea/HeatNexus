@@ -22,6 +22,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import verwaiste
 from .const import (
     AUSSTEHEND_PAUSE,
     BACKOFF_MAX,
@@ -38,7 +39,7 @@ from .erkennungsstand import (
     systems,
     umfang_der_anlage,
 )
-from .stilllegung import abgewaehlte_entitaeten_stilllegen
+from .stilllegung import abgewaehlte_entitaeten_stilllegen, abwahl_ansehen
 from .texte import woerterbuch
 
 _LOGGER = logging.getLogger(__name__)
@@ -159,6 +160,15 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
     entry.async_on_unload(async_call_later(hass, MELDUNG_VERZOEGERUNG, _melden))
 
 
+def _fruehere_kennungen(hass: HomeAssistant, entry: ConfigEntry, client) -> frozenset[str]:
+    """Aktive Entitäten früherer Läufe, die noch niemand beschreibt; Abgewähltes zählt nicht."""
+    daten = laufzeitdaten(entry)
+    if not daten:
+        return frozenset()
+    offen = verwaiste.unbeschrieben(hass, entry, daten["coordinators"], client)
+    return offen - abwahl_ansehen(hass, entry)
+
+
 async def vollabzug(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -181,6 +191,7 @@ async def vollabzug(
     einer Aktualisierung: Die Anzeige steht schon, hier kommt nur dazu, was
     die neue Fassung zusätzlich erkennt.
     """
+    client.registriert = partial(_fruehere_kennungen, hass, entry, client)
     ergebnis = await _einlesen_mit_wiederholung(client, host, war_im_cache)
     if ergebnis == EINLESEN_FEHLER:
         _einlesen_abgeschlossen(hass, entry, host, erfolgreich=False)
