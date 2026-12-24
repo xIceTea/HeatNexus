@@ -427,6 +427,13 @@ def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
     return any(zeile["entity"] not in im_bild for zeile in nutzdaten.get("warmwasser") or ())
 
 
+def _warmwasser_betriebswahl(nutzdaten: dict[str, Any]) -> bool:
+    """Ob eine der Warmwasserkarten im Reiter „Steuerung“ eine eigene Betriebswahl führt."""
+    steuerung = nutzdaten.get("steuerung") or {}
+    karten = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    return any(karte and karte.get("betriebswahl") for karte in karten)
+
+
 # Welche Karte an welchem Feld der Nutzdaten hängt: Pfad mit Punkten oder eine Prüfung wie im
 # Panel. Karten ohne Eintrag gibt es an jeder Anlage. Die Titel sind die Schlüssel von HILFE_KARTEN.
 KARTE_BEDINGUNG: dict[str, Any] = {
@@ -435,7 +442,7 @@ KARTE_BEDINGUNG: dict[str, Any] = {
     "Kessel": "steuerung.kessel",
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
-    "Betriebswahl Warmwasser": "steuerung.warmwasser.betriebswahl",
+    "Betriebswahl Warmwasser": _warmwasser_betriebswahl,
     "Meldungen": "stoerungen",
     # Jede angebotene Taste lässt sich unter „+ Taste“ wählen, auch ohne Vorgabe.
     "Schnellzugriff": "schnellzugriff",
