@@ -109,3 +109,11 @@ def test_fenster_der_auswertung_breiter_als_die_zeitprogramme():
     """Raumnamen und Balken brauchen mehr Platz als die 560 px der Zeitprogramme."""
     stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")
     assert ".dialog.befund-fenster { max-width: clamp(720px, 70vw, 1200px); }" in stil
+
+
+def test_nur_mit_gemessenem_strom_heisst_es_arbeitszahl(farben):
+    """Der COP der Anlage ist eine Momentanzahl; sein Mittel ist keine Arbeitszahl."""
+    assert farben["leistungszahl"] == [
+        "Arbeitszahl der letzten 28 Tage",
+        "Mittlerer COP der letzten 28 Tage",
+    ]
