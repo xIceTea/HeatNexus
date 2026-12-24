@@ -19,7 +19,7 @@ from . import texte
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
-from .erkennungsstand import laufzeitdaten, systems
+from .erkennungsstand import ausstehend, laufzeitdaten, systems
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -251,6 +251,9 @@ async def _offene_fortsetzen(
             (h for h, st in je_anlage.items() if st.umstellung.merker.kennung(praefix) == kennung),
             None,
         )
+        if host is None and ausstehend(entry):
+            # Sie kann zur fehlenden Steuerung gehören; das nächste Laden wertet sie neu aus.
+            continue
         if host is None:
             _LOGGER.warning("Abgebrochene Umstellung des Energy Pilot ohne Anlage: %s", kennung)
             _hinweis_setzen(hass, entry, str(eintrag["host"]), Abbruch("abgebrochen"))

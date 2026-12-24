@@ -205,8 +205,8 @@ def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
     er ändert Bezeichnungen, nicht den Bestand.
 
     Was den Stand weiterhin verwirft: eine andere Anlage, ein geänderter
-    Umfang (Ebenen, Freigaben, Zugang), zu hohes Alter – und der Dienst
-    `heatnexus.rediscover`.
+    Umfang (Ebenen, Freigaben, Zugang) und der Dienst `heatnexus.rediscover`.
+    Ein alter Stand gilt weiter und wird ebenso im Hintergrund abgeglichen.
     """
     if not isinstance(stored, dict) or "data" not in stored:
         return False
@@ -214,10 +214,7 @@ def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
         return False
     if stored.get("scope") != fingerprint:
         return False
-    saved = dt_util.parse_datetime(stored.get("saved") or "")
-    if saved is None:
-        return False
-    return (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
+    return dt_util.parse_datetime(stored.get("saved") or "") is not None
 
 
 def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
@@ -231,14 +228,16 @@ def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
 def abgleich_noetig(stored, version: str, sprache: str) -> bool:
     """Prüfen, ob der Stand im Hintergrund gegen die Anlage abzugleichen ist.
 
-    Zwei Gründe: Er stammt aus einer anderen Fassung der Integration, oder aus
-    einer anderen Sprache. Beide ändern nur, was in den Deskriptoren steht –
-    nicht, welche Datenpunkte es gibt. Der gespeicherte Stand bleibt also
-    gültig und ist sofort da; was sich geändert hat, kommt nach.
+    Drei Gründe: Er stammt aus einer anderen Fassung der Integration oder aus
+    einer anderen Sprache, oder er ist älter als `DISCOVERY_MAX_AGE_DAYS`. Der
+    gespeicherte Stand ist trotzdem sofort da; was sich geändert hat, kommt nach.
     """
     if not isinstance(stored, dict):
         return False
-    return stored.get("version") != version or stored.get("sprache", "de") != sprache
+    if stored.get("version") != version or stored.get("sprache", "de") != sprache:
+        return True
+    saved = dt_util.parse_datetime(stored.get("saved") or "")
+    return saved is None or (dt_util.utcnow() - saved).days > DISCOVERY_MAX_AGE_DAYS
 
 
 def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig: bool) -> None:
@@ -303,6 +302,14 @@ def laufzeitdaten(entry: ConfigEntry) -> dict | None:
     return daten if isinstance(daten, dict) else None
 
 
+def ausstehend(entry: ConfigEntry) -> set[str]:
+    """Adressen der Steuerungen, die beim Laden ohne gespeicherten Stand schwiegen.
+
+    Ihre Kennungen kennt niemand; bis sie antworten, gilt im ganzen Eintrag nichts als verwaist.
+    """
+    return set((laufzeitdaten(entry) or {}).get("ausstehend") or ())
+
+
 def laufzeitdaten_anlegen(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -311,6 +318,7 @@ def laufzeitdaten_anlegen(
     coordinators: dict,
     hintergrund: list,
     einlesen_offen: set[str],
+    ausstehend: set[str],
 ) -> dict:
     """Die Laufzeitdaten eines frisch eingerichteten Eintrags zusammenstellen."""
     return {
@@ -334,6 +342,8 @@ def laufzeitdaten_anlegen(
         "untereintraege": untereintraege_abzug(entry),
         # Anlagen, deren Vollabzug noch läuft – für die Meldung an den Nutzer.
         "einlesen_offen": einlesen_offen,
+        # Adressen ohne Koordinator: Sie schwiegen beim Laden und haben keinen gespeicherten Stand.
+        "ausstehend": ausstehend,
     }
 
 

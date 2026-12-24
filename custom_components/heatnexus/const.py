@@ -750,6 +750,11 @@ ERSTABRUF_TIMEOUT = 180
 # des Eintrags. Wer dann noch schweigt, startet aus dem gespeicherten Stand und folgt nach.
 NACHZUEGLER_FRIST = 10
 
+# Pause (s) vor der ersten Anfrage an eine Steuerung, die beim Laden ohne gespeicherten Stand
+# schwieg. Mit jedem Neuladen ihretwegen verdoppelt sie sich bis zur Obergrenze.
+AUSSTEHEND_PAUSE = 60
+AUSSTEHEND_PAUSE_MAX = 3600
+
 # Zeitfenster (s) für eine einzelne Anfrage. Ohne eigene Grenze wartet aiohttp
 # fünf Minuten auf einen Knoten, der annimmt und dann schweigt. Großzügig
 # bemessen: Eine Menü-Ebene liefert bis zu hundert Datenpunkte auf einmal.
@@ -764,7 +769,7 @@ ABRUF_RESERVE = 5
 
 # Persistenter Discovery-Cache (überlebt HA-Neustart -> schneller Start).
 DISCOVERY_STORE_VERSION = 1
-# Cache nach dieser Zeit verwerfen und neu erkennen (fängt geänderte Anlagen ab).
+# Nach dieser Zeit gleicht der Start den Stand im Hintergrund ab (fängt geänderte Anlagen ab).
 DISCOVERY_MAX_AGE_DAYS = 30
 
 # Wann ein Erkennungslauf als misslungen gilt: Findet er deutlich weniger als

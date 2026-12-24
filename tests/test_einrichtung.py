@@ -473,6 +473,8 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
     from homeassistant.config_entries import ConfigEntryState
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+    from custom_components.heatnexus.exceptions import InvalidAuth
+
     zwei = MockConfigEntry(
         domain=DOMAIN,
         version=2,
@@ -496,15 +498,14 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
 
         async def async_init_basic(self) -> None:
             if self.host == "192.0.2.11":
-                raise OSError("Netzwerk nicht erreichbar")
+                raise InvalidAuth
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
         await hass.async_block_till_done()
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    assert zwei.state is ConfigEntryState.SETUP_ERROR
     assert [c.geschlossen for c in clients] == [True, True]
-    # Die geplante Wiederholung liefe sonst nach dem Test mit dem echten Client.
     await hass.config_entries.async_unload(zwei.entry_id)
 
 
@@ -609,13 +610,16 @@ async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, ha
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
         await hass.async_block_till_done()
+        assert zwei.state is ConfigEntryState.LOADED
+        # Weitere Anfragen an die fehlende zählen dazu; das Entladen schreibt nicht den alten Stand.
+        await protokoll.nachzaehlen(hass, zwei.entry_id, "192.0.2.11", Touch())
+        assert await hass.config_entries.async_unload(zwei.entry_id)
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
-    for host in ("192.0.2.10", "192.0.2.11"):
-        assert hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]["anfragen"] == 25
-    # Die Antwortzeiten der gelungenen Anlage gehen bei der Wiederholung nicht verloren.
+    for host, anfragen in (("192.0.2.10", 25), ("192.0.2.11", 50)):
+        daten = hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]
+        assert daten["anfragen"] == anfragen
+    # Die Antwortzeiten der gelungenen Anlage gehen dabei nicht verloren.
     assert verbindung_lauf.store_key(zwei.entry_id, "192.0.2.10") in hass_storage
-    await hass.config_entries.async_unload(zwei.entry_id)
 
 
 def _zwei_anlagen(hass):
@@ -639,9 +643,11 @@ def _zwei_anlagen(hass):
     return zwei
 
 
-async def test_scheitert_eine_anlage_wartet_die_einrichtung_nicht_auf_die_andere(hass):
+async def test_nach_einem_abgewiesenen_passwort_wartet_die_einrichtung_nicht(hass):
     """Die langsame Anlage wird abgebrochen und geschlossen, statt bis zu ihrem Ende zu warten."""
     from homeassistant.config_entries import ConfigEntryState
+
+    from custom_components.heatnexus.exceptions import InvalidAuth
 
     zwei = _zwei_anlagen(hass)
     clients: list[AttrappenClient] = []
@@ -654,13 +660,13 @@ async def test_scheitert_eine_anlage_wartet_die_einrichtung_nicht_auf_die_andere
         async def async_init_basic(self) -> None:
             if self.host == "192.0.2.10":
                 await asyncio.Event().wait()
-            raise OSError("Netzwerk nicht erreichbar")
+            raise InvalidAuth
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineHaengt):
         await asyncio.wait_for(hass.config_entries.async_setup(zwei.entry_id), timeout=10)
         await hass.async_block_till_done()
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    assert zwei.state is ConfigEntryState.SETUP_ERROR
     assert [c.geschlossen for c in clients] == [True, True]
     await hass.config_entries.async_unload(zwei.entry_id)
 

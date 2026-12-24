@@ -71,7 +71,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import laufzeitdaten, store_key
+from .erkennungsstand import ausstehend, laufzeitdaten, store_key
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
     adresse_lesen,
@@ -313,6 +313,8 @@ def _gleicher_host(a: str, b: str) -> bool:
 def _erreichbar(entry: ConfigEntry, host: str) -> bool:
     """Ob die Steuerung unter ihrer eingetragenen Adresse zuletzt geantwortet hat."""
     if entry.state is not ConfigEntryState.LOADED:
+        return False
+    if host in ausstehend(entry):
         return False
     coordinator = ((laufzeitdaten(entry) or {}).get("coordinators") or {}).get(host)
     return coordinator is None or bool(coordinator.last_update_success)

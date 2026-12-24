@@ -40,6 +40,24 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
+def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
+    """Ein Problem in die Reparaturen von Home Assistant eintragen.
+
+    Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
+    wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
+    und **löst sich von selbst auf**, sobald die Anlage wieder antwortet.
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        f"nicht_erreichbar_{entry.entry_id}_{host}",
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="nicht_erreichbar",
+        translation_placeholders={"anlage": label or host, "grund": grund},
+    )
+
+
 class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     """Fragt eine Anlage zyklisch ab."""
 
@@ -170,21 +188,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         _LOGGER.info("Anlage %s antwortet wieder", self.host)
 
     def _stoerung_melden(self, grund: str) -> None:
-        """Ein Problem in die Reparaturen von Home Assistant eintragen.
-
-        Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
-        wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
-        und **löst sich von selbst auf**, sobald die Anlage wieder antwortet.
-        """
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            f"nicht_erreichbar_{self.config_entry.entry_id}_{self.host}",
-            is_fixable=False,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key="nicht_erreichbar",
-            translation_placeholders={"anlage": self.label or self.host, "grund": grund},
-        )
+        stoerung_melden(self.hass, self.config_entry, self.host, self.label, grund)
 
     def _stoerung_zuruecknehmen(self) -> None:
         ir.async_delete_issue(
@@ -284,7 +288,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         Vor der ersten Antwort hat ein Abruf Minuten Zeit; darauf wartet das Entladen nicht.
 
         Sofort gespeichert: Ein verzögerter Schreibauftrag überschriebe sonst den nächsten Start.
+        Nur einmal: Home Assistant ruft beim Entladen erneut auf, dann kann der Zähler weiter sein.
         """
+        if self._shutdown_requested:
+            return
         await super().async_shutdown()
         if self._frist is not None and not self.erste_antwort.is_set():
             self._frist.reschedule(self.hass.loop.time())

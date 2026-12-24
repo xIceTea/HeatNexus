@@ -13,7 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import protokoll, verwaiste
 from .const import DOMAIN
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import ausstehend, laufzeitdaten
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,8 +52,10 @@ class VerwaisteFlow(RepairsFlow):
         self._gezeigt: set[str] = set()
 
     def _bestand(self) -> tuple[ConfigEntry, dict] | None:
-        """Eintrag und Koordinatoren; None, solange die Anlage nicht geladen ist."""
+        """Eintrag und Koordinatoren; None, solange nicht jede Anlage geladen ist."""
         eintrag = self.hass.config_entries.async_get_entry(self._entry_id)
+        if eintrag is not None and ausstehend(eintrag):
+            return None
         daten = laufzeitdaten(eintrag) if eintrag else None
         koordinatoren = (daten or {}).get("coordinators") or {}
         return (eintrag, koordinatoren) if koordinatoren else None

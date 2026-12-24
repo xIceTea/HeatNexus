@@ -75,11 +75,17 @@ from .dienste import (
     async_register_rediscover_service,
     entitaetsdienste_anmelden,
 )
-from .einlesen import meldungs_id, strukturpruefung_anschliessen, vollabzuege_starten
+from .einlesen import (
+    ausstehende_nachholen,
+    meldungs_id,
+    strukturpruefung_anschliessen,
+    vollabzuege_starten,
+)
 from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
     abgleich_noetig,
     abrufvorgaben_ergaenzen,
+    ausstehend,
     bus_abgewaehlt,
     discovery_cache_valid,
     laufzeit_der_anlage,
@@ -520,7 +526,12 @@ async def _anlage_verbinden(
     )
     abruf = _erster_abruf(entry, client, coordinator, mem_cache, cache_key, restored)
     if not restored:
-        await abruf
+        try:
+            await abruf
+        except BaseException:
+            # Der Eintrag kann ohne diese Anlage laden; ihr Koordinator darf dann nicht übrig bleiben.
+            await _anlage_schliessen(coordinator)
+            raise
         return anlage
     name = f"{DOMAIN}_erstabruf_{host}"
     return anlage._replace(erstabruf=entry.async_create_background_task(hass, abruf, name))
@@ -570,10 +581,12 @@ async def _entitaeten_einrichten(
     """Die Registrierung umstellen und die Plattformen anlegen."""
     # Erst die Kennungen umstellen, dann die Plattformen anlegen: Sonst
     # entstünden neben den umbenannten Einträgen zusätzlich neue.
+    # Auch neben einer ausstehenden Steuerung: Die Paare stammen nur aus den geladenen.
     async_kennungen_umstellen(hass, entry, coordinators)
     # Vor den Plattformen: Ein Gerät, das noch am Haupteintrag hängt, stünde
     # sonst neben seinem Subeintrag ein zweites Mal in der Übersicht.
-    waermequelle.geraete_entflechten(registry, entry)
+    if not ausstehend(entry):
+        waermequelle.geraete_entflechten(registry, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Nur was angelegt ist, darf der Rückbau entladen; sonst wirft Home Assistant.
     entry.runtime_data["plattformen"] = True
@@ -626,6 +639,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except BaseException:
         await _einrichtung_zuruecknehmen(hass, entry, anlagen)
         raise
+    ausstehende_nachholen(
+        hass, entry, lambda s: _client_bauen(s, umfang_der_anlage(hass, entry, s[CONF_HOST]))
+    )
     return True
 
 
@@ -634,36 +650,53 @@ def _wichtigster_fehler(fehler: tuple[BaseException, ...]) -> BaseException:
     return next((f for f in fehler if isinstance(f, ConfigEntryAuthFailed)), fehler[0])
 
 
+async def _anlage_oder_ausfall(
+    hass: HomeAssistant, entry: ConfigEntry, system: dict, mem_cache: dict, version: str
+) -> _Anlage | ConfigEntryNotReady:
+    """Die vorbereitete Anlage; schweigt sie ohne gespeicherten Stand, der Fehler statt eines Abbruchs."""
+    try:
+        return await _anlage_vorbereiten(hass, entry, system, mem_cache, version)
+    except ConfigEntryNotReady as fehler:
+        return fehler
+
+
 async def _anlagen_vorbereiten(
     hass: HomeAssistant, entry: ConfigEntry, systeme: list[dict], mem_cache: dict, version: str
 ) -> list[_Anlage]:
-    """Alle Anlagen gleichzeitig verbinden.
+    """Alle Anlagen gleichzeitig verbinden; zurück kommen die, mit denen der Eintrag lädt.
 
-    Scheitert eine ohne gespeicherten Stand, bricht die Gruppe die übrigen sofort ab, statt auf
-    die langsamste zu warten. Mit Stand hält eine stille Anlage die anderen nicht an.
+    Eine stille ohne gespeicherten Stand fehlt darin, solange eine andere antwortet. Ein
+    abgewiesenes Passwort bricht die Gruppe sofort ab.
     """
     aufgaben: list[asyncio.Task] = []
     try:
         async with asyncio.TaskGroup() as gruppe:
             for system in systeme:
                 aufgaben.append(
-                    gruppe.create_task(_anlage_vorbereiten(hass, entry, system, mem_cache, version))
+                    gruppe.create_task(
+                        _anlage_oder_ausfall(hass, entry, system, mem_cache, version)
+                    )
                 )
-        anlagen = [aufgabe.result() for aufgabe in aufgaben]
+        ergebnisse = [aufgabe.result() for aufgabe in aufgaben]
+        anlagen = [e for e in ergebnisse if isinstance(e, _Anlage)]
+        if not anlagen:
+            raise ergebnisse[0]
         await _erste_abrufe_abwarten(anlagen)
     except BaseExceptionGroup as gruppe_fehler:
         fehler: BaseException = _wichtigster_fehler(gruppe_fehler.exceptions)
     except BaseException as abbruch:
         fehler = abbruch
     else:
+        for system, ergebnis in zip(systeme, ergebnisse, strict=True):
+            if isinstance(ergebnis, ConfigEntryNotReady):
+                _LOGGER.warning(
+                    "%s antwortet nicht und ist noch nicht eingelesen; der Eintrag lädt ohne sie: %s",
+                    system[CONF_HOST],
+                    ergebnis.__cause__ or ergebnis,
+                )
         return anlagen
-    await _anlagen_schliessen(
-        [
-            aufgabe.result()
-            for aufgabe in aufgaben
-            if aufgabe.done() and not aufgabe.cancelled() and aufgabe.exception() is None
-        ]
-    )
+    fertig = [a.result() for a in aufgaben if not a.cancelled() and a.exception() is None]
+    await _anlagen_schliessen([anlage for anlage in fertig if isinstance(anlage, _Anlage)])
     raise fehler
 
 
@@ -762,6 +795,7 @@ async def _anlagen_einbinden(
         coordinators,
         hintergrund,
         {anlage.host for anlage in nachzuladen},
+        {system[CONF_HOST] for system in systems(entry)} - set(coordinators),
     )
     await _entitaeten_einrichten(hass, entry, registry, coordinators)
 
