@@ -181,6 +181,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 - Bei mehreren Einträgen gelten Eco, Comfort, Erklärungen und Außentemperatur überall, egal wo geändert.
 - Automatik: „+“ an einer leeren Heizgrenze trägt nicht mehr den kleinsten Wert ein.
+- „Warmwasser laden abbrechen“ stellt den Heizkreis nicht mehr auf eine veraltete Betriebswahl zurück.
+- Steuerung: Mit „−“ und „+“ geänderte Werte gehen beim schnellen Verlassen der Seite nicht verloren.
+- Dashboard: Das Schaubild erscheint nach dem ersten Einlesen ohne Neuladen der Seite.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.

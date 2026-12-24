@@ -2716,3 +2716,12 @@ def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlau
     teile = durchlauf["schnellzugriffTeil"]
     assert [t["roh"] for t in teile] == [["Heizkreis (1)"], ["Kessel 2"]]
     assert teile[0]["text"].startswith("Betriebswahl · Heizkreis (1)")
+
+
+def test_der_rueckkehrpunkt_gilt_nur_fuer_seine_ladung(abbruch):
+    """Ein alter Rückkehrpunkt stellte den Heizkreis sonst auf Standby."""
+    assert "spätere Ladung: alter Rückkehrpunkt gilt nicht mehr" in abbruch["faelle"]
+    assert "während der Ladung umgestellt: Betriebswahl bleibt" in abbruch["faelle"]
+    assert "gescheiterter Abbruch: der nächste stellt zurück" in abbruch["faelle"]
+    assert "Betriebswahl scheitert einmal: noch einmal gestellt" in abbruch["faelle"]
+    assert "Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück" in abbruch["faelle"]

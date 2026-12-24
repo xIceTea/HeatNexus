@@ -154,7 +154,8 @@ export const EbeneMixin = (Basis) =>
     async _ebeneDirekt(eintrag) {
       try {
         const daten = await this._ebeneRufen("oeffnen", { geraet: eintrag.teil.kennung, ebene: "info" });
-        this._ebeneStarten(eintrag, daten);
+        if (this._abgebaut) this._ebeneSchliessenSenden(eintrag.teil.kennung);
+        else this._ebeneStarten(eintrag, daten);
       } catch (fehler) {
         this._melden(this._sicht(eintrag.anlage)._ebeneFehlertext(fehler));
       }
