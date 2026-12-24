@@ -407,3 +407,23 @@ async def test_ein_gescheiterter_ruecksprung_ueberstimmt_die_neue_wahl_nicht(
     assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1")]
     assert thermostate[0]._modus_davor is None
     assert thermostate[0].raw_selected_mode() == 1
+
+
+async def test_der_merker_uebersteht_ein_neuladen_bei_stiller_anlage(hass, climate, kreise):
+    """Nicht verfügbar sichert Home Assistant keine Attribute; der Rücksprung bleibt trotzdem vorgemerkt."""
+    koordinator, thermostate, _auswahl = kreise
+    alt = thermostate[0]
+    koordinator.last_update_success = False
+    alt.async_write_ha_state()
+    assert climate.ATTR_MODUS_DAVOR not in hass.states.get(alt.entity_id).attributes
+
+    plattform = alt.platform
+    await plattform.async_remove_entity(alt.entity_id)
+    neu = climate.WindhagerThermostatClimate(
+        koordinator, _beschreibung(id=f"SN1{KREIS}", prefix=KREIS)
+    )
+    await plattform.async_add_entities([neu])
+
+    assert neu.entity_id == alt.entity_id
+    assert neu._modus_davor == 0
+    assert neu._vorgabe_gesehen
