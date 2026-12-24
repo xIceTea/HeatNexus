@@ -168,18 +168,75 @@ def _ohne_code(vorlage: str) -> str:
 KOMMENTAR = re.compile(r"/\*.*?\*/|^\s*//.*?$", re.DOTALL | re.MULTILINE)
 
 
+# Tabellen, die jede Sprache selbst führen; der Wächter unten prüft die der Karten.
+EIGENE_TABELLEN = re.compile(
+    r"^const (?:SCHALTWORTE|KARTENTEXTE) = \{.*?^\};", re.DOTALL | re.MULTILINE
+)
+# Ein Satzanfang ohne eines der häufigen Wörter, etwa „Nicht abrufbar: “.
+SATZANFANG = re.compile(r"^[A-ZÄÖÜ][a-zäöüß]{2,} [A-Za-zÄÖÜäöüß]{3,}")
+LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+
+
+def _entschluesselt(text: str) -> str:
+    """Der Text, wie JavaScript ihn liest: Aus einer Unicode-Folge wird das Zeichen."""
+    return re.sub(r"\\u([0-9a-fA-F]{4})", lambda t: chr(int(t[1], 16)), text).replace('\\"', '"')
+
+
+def _frontend():
+    """Der Quelltext jeder Datei ohne Kommentare, Stylesheets und eigene Sprachtabellen."""
+    for datei in sorted((PAKET / "frontend").rglob("*.js")):
+        if datei.parent.name != "stil":
+            quelle = KOMMENTAR.sub("", datei.read_text(encoding="utf-8"))
+            yield datei.relative_to(PAKET).as_posix(), EIGENE_TABELLEN.sub("", quelle)
+
+
 def test_kein_deutscher_template_string_im_frontend():
     """`` `schon ${x} °C` `` geht an jedem Wörterbuch vorbei, auch über mehrere Zeilen."""
     fehlend = []
-    for datei in sorted((PAKET / "frontend").rglob("*.js")):
-        if datei.parent.name == "stil":
-            continue
-        quelle = KOMMENTAR.sub("", datei.read_text(encoding="utf-8"))
+    for pfad, quelle in _frontend():
         for vorlage in VORLAGE.finditer(quelle):
             text = _ohne_code(vorlage.group(1))
-            # Meldungen für die Konsole des Entwicklers, nicht für den Nutzer.
-            if "Error(" in quelle[max(vorlage.start() - 12, 0) : vorlage.start()] or "<" in text:
+            if "<" in text or not re.search(r"[A-Za-zÄÖÜäöüß]{3}", text):
                 continue
-            if re.search(r"[A-Za-zÄÖÜäöüß]{3}", text) and DEUTSCH.search(text):
-                fehlend.append(f"{datei.relative_to(PAKET).as_posix()}: {text.strip()[:100]!r}")
+            if DEUTSCH.search(text) or SATZANFANG.search(text):
+                fehlend.append(f"{pfad}: {text.strip()[:100]!r}")
     assert not fehlend, "\n".join(fehlend)
+
+
+@pytest.mark.parametrize("sprache", SPRACHEN)
+def test_kein_deutscher_text_im_frontend_ohne_eintrag(buecher, sprache):
+    """Auch ein Text, der ohne `_t` in der Kartenauswahl oder einem Fehler steht, fällt hier auf."""
+    buch = buecher[sprache]
+    fehlend = []
+    for pfad, quelle in _frontend():
+        for literal in LITERAL.finditer(re.sub(r'"\s*\+\s*"', "", VORLAGE.sub("", quelle))):
+            text = _entschluesselt(literal.group(1))
+            # Kleingeschriebenes ohne Leerzeichen ist ein Schlüssel oder eine Klasse.
+            if text == text.lower() or not (DEUTSCH.search(text) or SATZANFANG.search(text)):
+                continue
+            # Meldungen für die Konsole des Entwicklers tragen den Vorsatz.
+            if text.startswith("HeatNexus: "):
+                continue
+            if text not in buch.fuer_frontend and buch(text) == text:
+                fehlend.append(f"{pfad}: {text[:100]!r}")
+    assert not fehlend, "\n".join(fehlend)
+
+
+def test_die_kartentexte_stehen_in_jeder_sprache():
+    """Kartenauswahl, Fehler und Ladehinweis erscheinen, bevor das Wörterbuch geladen ist."""
+    quelle = (PAKET / "frontend" / "kartentexte.js").read_text(encoding="utf-8")
+    tabelle = re.search(r"const KARTENTEXTE = \{(.*?)^\};", quelle, re.DOTALL | re.MULTILINE).group(
+        1
+    )
+    texte = {
+        sprache: dict(re.findall(r'(\w+): "([^"]+)"', block))
+        for sprache, block in re.findall(
+            r"^  (\w+): \{(.*?)^  \},", tabelle, re.DOTALL | re.MULTILINE
+        )
+    }
+    deutsch = texte.pop("de")
+    assert set(texte) == set(SPRACHEN)
+    for sprache, eintraege in texte.items():
+        assert set(eintraege) == set(deutsch), sprache
+        gleich = [s for s, text in eintraege.items() if text == deutsch[s]]
+        assert not gleich, f"{sprache} noch deutsch: {gleich}"
