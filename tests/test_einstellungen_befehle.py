@@ -777,6 +777,39 @@ async def test_gemeinsame_werte_gelten_auch_vom_zweiten_eintrag_aus(hass, hass_w
     assert erster.options["update_interval"] == 90
 
 
+async def test_abweichende_gemeinsame_werte_zeigen_den_geltenden_und_gleichen_sich_an(
+    hass, hass_ws_client
+):
+    """Zwei Einträge mit eigenem Eco von früher: Die Seite zeigt, was das Panel nimmt."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.optionsformular import allgemein_schema
+    from custom_components.heatnexus.panel import _uebersteuerung
+
+    erster = MockConfigEntry(
+        domain=DOMAIN, data={"systems": []}, options={"eco_temperatur": 18.0, "hilfe": False}
+    )
+    erster.add_to_hass(hass)
+    zweiter = await _eintrag(hass, PLUS)
+    hass.config_entries.async_update_entry(
+        zweiter, options={**zweiter.options, "eco_temperatur": 16.0, "hilfe": True}
+    )
+
+    def vorbelegt(**wie) -> dict:
+        schema, _ = allgemein_schema(hass, zweiter, {}, **wie)
+        return {str(m): m.default() for m in schema.schema if str(m) in ("eco_temperatur", "hilfe")}
+
+    assert vorbelegt() == {"eco_temperatur": 18.0, "hilfe": False}
+    assert vorbelegt(nur_vorgaben=True)["hilfe"] is True
+
+    antwort = await _speichern(hass, hass_ws_client, zweiter, alle={"eco_temperatur": 16.0})
+    assert antwort["success"], antwort
+    assert _uebersteuerung(hass)["eco"]["temperatur"] == 16.0
+    assert erster.options["eco_temperatur"] == zweiter.options["eco_temperatur"] == 16.0
+    assert zweiter.options["hilfe"] is erster.options["hilfe"] is False
+
+
 async def test_eine_geleerte_aussentemperatur_verschwindet_aus_jedem_eintrag(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
