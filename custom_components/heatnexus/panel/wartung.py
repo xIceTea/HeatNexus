@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from ..dashboard.anlagen import trifft
@@ -30,7 +31,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
     # ordnet sie den Karten zu, die die Auswertung je Kessel füllt.
     alle = [(teil, e) for teil in anlage["teile"] for e in teil["entitaeten"]]
 
-    def zeilen(bedingung) -> list[dict[str, str]]:
+    def zeilen(bedingung: Callable[[dict[str, Any]], bool]) -> list[dict[str, Any]]:
         return [
             {
                 "entity": e["entity_id"],

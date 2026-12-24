@@ -186,7 +186,8 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, lauf: Lauf) -> None:
     # Während des Herunterfahrens sichert Home Assistant verzögert, geschrieben würde sofort.
     if hass.is_stopping or lauf.sperre.locked() or not lauf.coordinator.last_update_success:
         return
-    optionen, heute = entry.options or {}, dt_util.now().date().isoformat()
+    optionen: Mapping[str, Any] = entry.options or {}
+    heute = dt_util.now().date().isoformat()
     async with lauf.sperre:
         if lauf.beendet:
             return

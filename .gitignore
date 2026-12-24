@@ -5,6 +5,7 @@ Thumbs.db
 desktop.ini
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 .coverage
 .superpowers/
 htmlcov/

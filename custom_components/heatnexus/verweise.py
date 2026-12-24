@@ -70,11 +70,11 @@ def verweise_verfolgen(hass: HomeAssistant) -> None:
     if _HORCHER in daten:
         return
 
-    async def umbenannt(ereignis: Event) -> None:
+    async def umbenannt(ereignis: Event[er.EventEntityRegistryUpdatedData]) -> None:
         if ereignis.data.get("action") != "update":
             return
         alt, neu = ereignis.data.get("old_entity_id"), ereignis.data.get("entity_id")
-        if alt and neu and alt != neu:
+        if isinstance(alt, str) and isinstance(neu, str) and alt != neu:
             await verweise_umschreiben(hass, alt, neu)
 
     daten[_HORCHER] = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, umbenannt)
@@ -83,7 +83,7 @@ def verweise_verfolgen(hass: HomeAssistant) -> None:
 async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
     """Jeden gespeicherten Verweis auf `alt` auf `neu` umstellen."""
     for entry in hass.config_entries.async_entries(DOMAIN):
-        optionen = entry.options or {}
+        optionen: Mapping[str, Any] = entry.options or {}
         if allgemein := {f: neu for f in ALLGEMEINE_FELDER if optionen.get(f) == alt}:
             hass.config_entries.async_update_entry(entry, options={**optionen, **allgemein})
         if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
