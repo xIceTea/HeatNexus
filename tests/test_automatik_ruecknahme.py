@@ -439,6 +439,13 @@ async def test_neu_einrichten_stellt_nur_ww_der_nicht_gestarteten_automatik_zuru
     )
     _nur_ww(sz.laufzeit)
     verbindung = _Anlage("6")
+    lesen = verbindung.fetch_oids
+
+    async def langsam(oids) -> dict:
+        await asyncio.sleep(0)
+        return await lesen(oids)
+
+    verbindung.fetch_oids = langsam
     monkeypatch.setattr(ruecknahme, "_verbindung", lambda *_: verbindung)
     zustand = sz.laufzeit.als_dict()
 
@@ -449,7 +456,15 @@ async def test_neu_einrichten_stellt_nur_ww_der_nicht_gestarteten_automatik_zuru
         einmal.setattr(Laufzeit, "starten", scheitert)
         assert await sz.neu_starten(zustand) is None
 
-    await sz.einrichten()
+    # Zweimal „Einrichten“ zugleich: Während der Rücknahme entsteht keine zweite Laufzeit.
+    felder = {"heizkreis": HEIZKREIS, "raeume": ["sensor.wohnzimmer"], "wetter": "weather.home"}
+    erste, zweite = await asyncio.gather(
+        sz.verwaltung.einrichten(sz.eintrag, felder),
+        sz.verwaltung.einrichten(sz.eintrag, dict(felder)),
+        return_exceptions=True,
+    )
 
-    assert verbindung.geschrieben == [(BETRIEBSWAHL, "2")]
+    assert verbindung.geschrieben[0] == (BETRIEBSWAHL, "2")
+    assert isinstance(zweite, ValueError), (erste, zweite)
+    assert sz.laufzeit.konfig is erste
     assert sz.laufzeit.konfig["modus"] == "beobachten"

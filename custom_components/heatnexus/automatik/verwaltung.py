@@ -570,6 +570,8 @@ class Verwaltung:
         if device_id in self._daten["heizkreise"]:
             # Eine Automatik, die nicht gestartet ist, wird ersetzt; ihr nur Warmwasser bliebe stehen.
             await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
+            if device_id in self.laufzeiten:  # zweimal „Einrichten“ zugleich
+                raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
         self._daten["heizkreise"][device_id] = {"konfig": konfig, "zustand": {}}
         try:
             gestartet = await self._starten(entry, device_id)
