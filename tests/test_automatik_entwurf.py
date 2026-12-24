@@ -37,6 +37,7 @@ def faelle() -> dict[str, bool | str]:
         "Modus: zurück auf „Beobachten“ geht",
         "Stil: gespeichert wird nur das geänderte Feld neben den eigenen Werten",
         "Speichern: ein geleertes Feld folgt wieder dem Profil",
+        "Speichern: eine unlesbare Zahl wird nicht gesendet, sondern gemeldet",
         "Takt: eine fremde Änderung baut bei offener Eingabe nicht neu",
         "Speichern: eine fremde Änderung bleibt erhalten",
         "Speichern: die Taste ist so lange gesperrt",

@@ -133,6 +133,17 @@ const GRENZE = "Heizbetrieb bis";
 
 {
   const s = reiter();
+  s.server.hk.konfig.eigene = { hysterese: 1.4 };
+  await s.p._automatikHolen(true);
+  const feld = s.feld(HYSTERESE);
+  Object.defineProperty(feld, "validity", { value: { badInput: true } });
+  s.tippen(feld, "");
+  await s.druecken(s.taste("Speichern"));
+  fall("Speichern: eine unlesbare Zahl wird nicht gesendet, sondern gemeldet", !s.gesendet.length && s.gemeldet.join().includes("Der Wert ist keine Zahl."), [s.gesendet, s.gemeldet]);
+}
+
+{
+  const s = reiter();
   const feld = s.feld(HYSTERESE);
   s.tippen(feld, "1.4");
   s.server.hk.konfig.eigene = { absenkung_k: 1.8 };

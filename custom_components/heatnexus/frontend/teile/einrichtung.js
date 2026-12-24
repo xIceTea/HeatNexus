@@ -331,6 +331,12 @@ export const EinrichtungMixin = (Basis) =>
       const geaendert = (eingabe) => eingabe.value !== anfang.get(eingabe);
       const neueGrenzen = Object.entries(grenzen).filter(([, eingabe]) => geaendert(eingabe));
       const neueWerte = Object.entries(eingaben).filter(([, [, eingabe]]) => geaendert(eingabe));
+      // Eine unlesbare Zahl liefert der Browser leer; sie hieße sonst „Profilwert“.
+      const unlesbar = neueWerte.find(([, [, eingabe]]) => (eingabe.validity || {}).badInput);
+      if (unlesbar) {
+        this._melden(`${unlesbar[1][1].getAttribute("aria-label")}: ${this._t("Der Wert ist keine Zahl.")}`);
+        return;
+      }
       if (!neueGrenzen.every(([, eingabe]) => this._automatikImBereich(eingabe))) return;
       const auftraege = [];
       if (neueGrenzen.length) {
