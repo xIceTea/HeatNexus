@@ -91,6 +91,20 @@ SCHREIBSPERRE: dict[str, str] = {
     "59/7": "mehrere Kessel",
 }
 
+# Texte des Touch, die nur an dieser Baureihe gelten. Bei 6 zeigt er an der Hybridanlage
+# einen anderen Text als neben einem Holzkessel; der Wert behält deshalb seine Nummer.
+AUSWAHLTEXTE: dict[str, dict[int, str]] = {
+    "59/7": {
+        0: "Auto",
+        1: "Auto + Puffer",
+        2: "Auto + Umschaltung + Puffer",
+        3: "Auto + Puffer + Zusatzkessel",
+        4: "Auto + Umschaltung + Puffer + Zusatzkessel",
+        5: "Auto + Umschaltung + Zusatzkessel",
+        7: "Manuell + Puffer + Umschaltung + Auto",
+    },
+}
+
 # Diese Adressen liefert im Schongang der Störspeicher des Bediengeräts statt eines Abrufs.
 AUS_STOERSPEICHER: tuple[str, ...] = ("2/0",)
 

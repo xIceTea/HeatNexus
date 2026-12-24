@@ -18,6 +18,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- BioWIN, LogWIN, AeroWIN: „Anlagenkonfiguration“ nennt das Schema statt der Nummer.
+- Solar: „Hydraulikschema Solar“ zeigt bei 1 bis 5 die Bedeutung statt der Nummer.
+- Werksebene: „Analog-Sollwert“ zeigt „Temperatur“, „Leistung“ oder „Aus“ statt einer Stufe.
 
 ### Behoben
 

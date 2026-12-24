@@ -127,6 +127,32 @@ ENUM_PRAEZISIERUNG: dict[str, dict[str, dict[str, str]]] = {
         },
         "4": {"de": "Einschaltbefehl", "en": "Switch-on command", "nl": "Inschakelcommando"},
     },
+    # Der Hersteller nummeriert nur. Die Texte stehen in der Anleitung der Infinity PLUS, Abschnitt Solar.
+    "58/86": {
+        "1": {"de": "Pufferbeladung", "en": "Buffer charging", "nl": "Bufferlading"},
+        "2": {"de": "Warmwasserbeladung", "en": "DHW charging", "nl": "Warmwaterlading"},
+        "3": {
+            "de": "Pufferbeladung mit Umschaltung für Pufferschnellladung",
+            "en": "Buffer charging with switching for fast buffer charging",
+            "nl": "Bufferlading met omschakeling voor snelle bufferlading",
+        },
+        "4": {
+            "de": "Pufferbeladung mit Umschaltung für Warmwasserbeladung",
+            "en": "Buffer charging with switching for DHW charging",
+            "nl": "Bufferlading met omschakeling voor warmwaterlading",
+        },
+        "5": {
+            "de": "Pufferbeladung mit Umschaltungen für Pufferschnellladung und Warmwasserbeladung",
+            "en": "Buffer charging with switching for fast buffer charging and DHW charging",
+            "nl": "Bufferlading met omschakeling voor snelle bufferlading en warmwaterlading",
+        },
+    },
+    # Die Werksliste nennt die Bedeutung im Namen: „Einstellung WA 0-10V (0 Temperatur, 1 Leistung, 2 Aus)“.
+    "20/106": {
+        "0": {"de": "Temperatur", "en": "Temperature", "nl": "Temperatuur"},
+        "1": {"de": "Leistung", "en": "Power", "nl": "Vermogen"},
+        "2": {"de": "Aus", "en": "Off", "nl": "Uit"},
+    },
 }
 
 

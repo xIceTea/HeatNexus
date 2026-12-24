@@ -502,9 +502,9 @@ Derzeit ist das bei keiner nötig.
 
 | Wert | Bedeutung |
 |---|---|
-| 0 | Stufe 0 |
-| 1 | Stufe 1 |
-| 2 | Stufe 2 |
+| 0 | Temperatur |
+| 1 | Leistung |
+| 2 | Aus |
 | 3 | Stufe 3 |
 
 ### `20/107`
@@ -1303,11 +1303,11 @@ Derzeit ist das bei keiner nötig.
 | Wert | Bedeutung |
 |---|---|
 | 0 | 0 |
-| 1 | 1 |
-| 2 | 2 |
-| 3 | 3 |
-| 4 | 4 |
-| 5 | 5 |
+| 1 | Pufferbeladung |
+| 2 | Warmwasserbeladung |
+| 3 | Pufferbeladung mit Umschaltung für Pufferschnellladung |
+| 4 | Pufferbeladung mit Umschaltung für Warmwasserbeladung |
+| 5 | Pufferbeladung mit Umschaltungen für Pufferschnellladung und Warmwasserbeladung |
 | 6 | 6 |
 | 7 | 7 |
 | 8 | 8 |

@@ -163,6 +163,12 @@ AUSWAHLTEXTE: dict[str, dict[int, str]] = {
         13: "WP + Wärme-Puffer + Kälte-Puffer",
         14: "WP + Wärme-Puffer + Auto",
         15: "WP + Kälte-Puffer + Wärme-Puffer + Auto",
+        16: "WP + Wärme-Puffer + Manuell",
+        17: "WP + Kälte-Puffer + Wärme-Puffer + Manuell",
+        18: "WP + Wärme-Puffer + auto. Zusatzkessel",
+        19: "WP + Kälte-Puffer + Wärme-Puffer + auto. Zusatzkessel",
+        20: "WP + Wärme-Puffer + man. Zusatzkessel",
+        21: "WP + Kälte-Puffer + Wärme-Puffer + man. Zusatzkessel",
     },
 }
 

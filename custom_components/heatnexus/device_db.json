@@ -180,9 +180,9 @@
    "9": "9"
   },
   "20/106": {
-   "0": "Stufe 0",
-   "1": "Stufe 1",
-   "2": "Stufe 2",
+   "0": "Temperatur",
+   "1": "Leistung",
+   "2": "Aus",
    "3": "Stufe 3"
   },
   "20/107": {
@@ -904,7 +904,7 @@
   },
   "58/86": {
    "0": "0",
-   "1": "1",
+   "1": "Pufferbeladung",
    "10": "10",
    "11": "11",
    "12": "12",
@@ -915,12 +915,12 @@
    "17": "17",
    "18": "18",
    "19": "19",
-   "2": "2",
+   "2": "Warmwasserbeladung",
    "20": "20",
    "21": "21",
-   "3": "3",
-   "4": "4",
-   "5": "5",
+   "3": "Pufferbeladung mit Umschaltung für Pufferschnellladung",
+   "4": "Pufferbeladung mit Umschaltung für Warmwasserbeladung",
+   "5": "Pufferbeladung mit Umschaltungen für Pufferschnellladung und Warmwasserbeladung",
    "6": "6",
    "7": "7",
    "8": "8",
@@ -7406,9 +7406,9 @@
      "9": "9"
     },
     "20/106": {
-     "0": "Stage 0",
-     "1": "Stage 1",
-     "2": "Stage 2",
+     "0": "Temperature",
+     "1": "Power",
+     "2": "Off",
      "3": "Stage 3"
     },
     "20/107": {
@@ -8130,7 +8130,7 @@
     },
     "58/86": {
      "0": "0",
-     "1": "1",
+     "1": "Buffer charging",
      "10": "10",
      "11": "11",
      "12": "12",
@@ -8141,12 +8141,12 @@
      "17": "17",
      "18": "18",
      "19": "19",
-     "2": "2",
+     "2": "DHW charging",
      "20": "20",
      "21": "21",
-     "3": "3",
-     "4": "4",
-     "5": "5",
+     "3": "Buffer charging with switching for fast buffer charging",
+     "4": "Buffer charging with switching for DHW charging",
+     "5": "Buffer charging with switching for fast buffer charging and DHW charging",
      "6": "6",
      "7": "7",
      "8": "8",
@@ -11391,9 +11391,9 @@
      "9": "9"
     },
     "20/106": {
-     "0": "Stand 0",
-     "1": "Stand 1",
-     "2": "Stand 2",
+     "0": "Temperatuur",
+     "1": "Vermogen",
+     "2": "Uit",
      "3": "Stand 3"
     },
     "20/107": {
@@ -12115,7 +12115,7 @@
     },
     "58/86": {
      "0": "0",
-     "1": "1",
+     "1": "Bufferlading",
      "10": "10",
      "11": "11",
      "12": "12",
@@ -12126,12 +12126,12 @@
      "17": "17",
      "18": "18",
      "19": "19",
-     "2": "2",
+     "2": "Warmwaterlading",
      "20": "20",
      "21": "21",
-     "3": "3",
-     "4": "4",
-     "5": "5",
+     "3": "Bufferlading met omschakeling voor snelle bufferlading",
+     "4": "Bufferlading met omschakeling voor warmwaterlading",
+     "5": "Bufferlading met omschakeling voor snelle bufferlading en warmwaterlading",
      "6": "6",
      "7": "7",
      "8": "8",

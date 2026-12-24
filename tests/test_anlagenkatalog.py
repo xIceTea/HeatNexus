@@ -332,8 +332,29 @@ async def test_die_anlagenkonfiguration_traegt_texte_nur_an_der_aerowin_deluxe()
 
     (aerowin,) = texte(await _lauf("aerowin-deluxe", "alles")).values()
     assert aerowin[10] == "WP" and aerowin[15] == "WP + Kälte-Puffer + Wärme-Puffer + Auto"
+    assert aerowin[16] == "WP + Wärme-Puffer + Manuell"
+    assert not any(aerowin[wert].isdigit() for wert in range(10, 22))
     for tabelle in texte(await _lauf("duowin", "alles")).values():
         assert "WP" not in tabelle.values()
+
+
+async def test_die_anlagenkonfiguration_nennt_die_schemata_von_biowin_und_logwin():
+    """`59/7`: Jeder Kessel trägt seine eigenen Texte; jeder Wert bleibt eindeutig wählbar."""
+    from custom_components.heatnexus.helpers import enum_texte
+
+    erg = await _lauf("duowin", "alles")
+    tabellen = {
+        d["fct_type"]: enum_texte(d)
+        for d in erg["devices"]
+        if str(d.get("oid")).endswith("/59/7/0")
+    }
+    assert set(tabellen) == {9, 10}
+    assert tabellen[9][1] == "Auto + Puffer" and tabellen[10][1] == "Manuell + Puffer"
+    assert tabellen[10][6] == "Manuell + Puffer + Auto"
+    # Bei 6 hängt der Text am BioWIN vom zweiten Erzeuger ab.
+    assert tabellen[9][6] == "6"
+    for tabelle in tabellen.values():
+        assert len(set(tabelle.values())) == len(tabelle)
 
 
 async def test_das_zufuehrsystem_der_purowin_traegt_auswahltexte():
