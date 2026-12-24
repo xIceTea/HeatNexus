@@ -44,6 +44,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
+- AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

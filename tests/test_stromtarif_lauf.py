@@ -773,6 +773,50 @@ async def test_beenden_waehrend_der_umstellung_schreibt_nicht(lauf):
     assert anlage.geschrieben == []
 
 
+async def test_ein_offenes_neutralstellen_bleibt_vermerkt_bis_es_gelingt(lauf):
+    """Sonst stünde `59/103` Preiskategorie nach dem Abschalten dauerhaft auf günstig oder teuer."""
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
+    anlage.energy_pilot_umstellung = True
+    await lieferung.beenden()
+    assert lieferung.ausstehend
+    anlage.energy_pilot_umstellung = False
+    await lieferung.nach_der_umstellung()
+    assert not lieferung.ausstehend
+
+
+@pytest.mark.parametrize(
+    ("aufbau", "geschrieben", "offen"),
+    [
+        ({}, [("59/103", "1")], False),
+        ({"kategorie": "1"}, [], False),
+        ({"liste": ({"data": [1]}, 200)}, [], False),
+        ({"liste": (None, 500)}, [], True),
+        ({"nicht_lesbar": {"59/103"}}, [], True),
+    ],
+)
+async def test_nachholen_schreibt_nur_die_neutrale_kategorie(lauf, aufbau, geschrieben, offen):
+    anlage = Anlage()
+    anlage.werte[oid("59/103")] = aufbau.get("kategorie", "0")
+    anlage.tarifliste = aufbau.get("liste", ({"data": []}, 200))
+    anlage.nicht_lesbar = aufbau.get("nicht_lesbar", set())
+    lieferung = lauf.Lieferung(anlage, ZONE, ausstehend=True, nur_neutral=True)
+    await lieferung.takt(None, JETZT, 0)
+    assert anlage.geschrieben == geschrieben
+    assert lieferung.ausstehend is offen
+
+
+async def test_nachholen_endet_wenn_die_anlage_immer_ablehnt(lauf):
+    anlage = Anlage()
+    anlage.werte[oid("59/103")] = "0"
+    anlage.ablehnen = {"59/103"}
+    lieferung = lauf.Lieferung(anlage, ZONE, ausstehend=True, nur_neutral=True)
+    for _ in range(lauf.PRUEFVERSUCHE):
+        assert lieferung.ausstehend
+        await lieferung.takt(None, JETZT, 0)
+    assert not lieferung.ausstehend
+
+
 async def test_preisquelle_home_assistant_nach_einer_lieferung(lauf):
     _, lieferung = neu(lauf)
     await lieferung.takt(quelle(lauf), JETZT, 0)

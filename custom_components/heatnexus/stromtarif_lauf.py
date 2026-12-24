@@ -57,6 +57,7 @@ GRUND_KEINE_WAERMEPUMPE = "keine_waermepumpe"
 GRUND_PRUEFUNG_WIEDERHOLT = "pruefung_wiederholt"
 GRUND_BEENDET = "beendet"
 GRUND_UMSTELLUNG = "energy_pilot_umstellung"
+GRUND_NACHHOLEN = "neutral_nachholen"
 
 # Woher die Wärmepumpe ihre Preise hat, als Zustand des Sensors „Preisquelle“.
 QUELLE_HA = "home_assistant"
@@ -120,8 +121,19 @@ def _abgelehnt(fehler: Exception) -> bool:
 class Lieferung:
     """Ein Takt je Minute liefert Marktpreis, Kategorie und Tagesminimum an eine Wärmepumpe."""
 
-    def __init__(self, client, zone: tzinfo, tage: dict | None = None) -> None:
+    def __init__(
+        self,
+        client,
+        zone: tzinfo,
+        tage: dict | None = None,
+        ausstehend: bool = False,
+        nur_neutral: bool = False,
+    ) -> None:
         self.client = client
+        # Ein Neutralstellen ist gescheitert oder ausgelassen; gespeichert, bis es gelingt.
+        self.ausstehend = ausstehend
+        # Die Lieferung ist ausgeschaltet; offen ist nur noch das Neutralstellen.
+        self.nur_neutral = nur_neutral
         # Erst nach dem vollständigen Einlesen bekannt; bis dahin wird je Takt neu gesucht.
         self.praefix: str | None = None
         self.zone = zone
@@ -189,8 +201,12 @@ class Lieferung:
         if liste == GRUND_TOUCH:
             # Das Bediengerät liefert selbst; seine Werte bleiben unberührt.
             self.zuletzt_geliefert = False
+            self.ausstehend = False
         if liste:
             return liste
+        if self.nur_neutral:
+            await self._neutral()
+            return GRUND_NACHHOLEN
         self.zustaendig = True
         bedingung = await self._bedingung()
         if bedingung:
@@ -436,7 +452,7 @@ class Lieferung:
     async def _neutral(self) -> None:
         """`59/103` Preiskategorie = 1, sofern die Werte in der Anlage von hier stammen könnten."""
         self.geliefert_um = None
-        if self.zuletzt_geliefert is False:
+        if self.zuletzt_geliefert is False and not self.ausstehend:
             return
         oid = self._oid(KATEGORIE)
         if self.zuletzt_geliefert is None:
@@ -445,20 +461,32 @@ class Lieferung:
                 return
             if _ganzzahl(gelesen) == rechnung.MITTEL:
                 self.zuletzt_geliefert = False
+                self.ausstehend = False
                 return
         try:
             await self.client.update(oid, str(rechnung.MITTEL))
         except Exception as fehler:
             # Der nächste Takt versucht es erneut.
             self.letzter["neutral"] = str(fehler)
+            if self.nur_neutral and _abgelehnt(fehler):
+                self._ablehnung_zaehlen()
             return
         self.letzter["neutral"] = "ok"
         self.zuletzt_geliefert = False
+        self.ausstehend = False
+
+    def _ablehnung_zaehlen(self) -> None:
+        """Weist die Anlage das nachgeholte Neutralstellen immer wieder ab, endet der Versuch."""
+        self.fehlversuche += 1
+        if self.fehlversuche >= PRUEFVERSUCHE:
+            _LOGGER.warning("Preiskategorie an %s nicht neutral: abgelehnt", self.praefix)
+            self.ausstehend = False
 
     async def beenden(self) -> None:
         """Beim Entladen oder Stopp: laufenden Takt abwarten, dann einmal neutral stellen."""
         self.beendet = True
         self.geliefert_um = None
+        self.ausstehend = self.ausstehend or self._von_hier()
         gesperrt = await self._takt_anhalten()
         try:
             # Steht `50/59` noch auf Einstellen, nimmt die Wärmepumpe `59/103` nicht an.
@@ -518,12 +546,16 @@ class Lieferung:
             return False
         return True
 
+    def _von_hier(self) -> bool:
+        """Ob die Werte in der Anlage von hier stammen können; unbekannt nur ohne Tarif am Bediengerät."""
+        if self.praefix is None:
+            return False
+        return self.zustaendig if self.zuletzt_geliefert is None else self.zuletzt_geliefert
+
     async def _einmal_neutral(self) -> None:
-        # Unbekannt, ob die Werte von hier stammen: nur, wenn kein Bediengerät den Tarif führt.
-        if self.praefix is None or self.zuletzt_geliefert is False:
+        if not self._von_hier():
             return
-        if self.zuletzt_geliefert is None and not self.zustaendig:
-            return
+        self.ausstehend = True
         self.letzter.pop("neutral", None)
         await self._neutral()
         if self.letzter.get("neutral") not in (None, "ok"):
@@ -557,6 +589,7 @@ class Lieferung:
             "gestoppt": self.gestoppt,
             "geprueft": self.geprueft,
             "zuletzt_geliefert": self.zuletzt_geliefert,
+            "neutral_ausstehend": self.ausstehend,
             "pruefung": self.pruefung,
             "letzter_takt": self.letzter,
             "tage": tage,

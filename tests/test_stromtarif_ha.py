@@ -246,6 +246,46 @@ async def test_stopp_von_home_assistant_stellt_genau_einmal_neutral(hass):
     assert anlage.geschrieben == [("59/103", "1")]
 
 
+@pytest.mark.parametrize("hindernis", ["umstellung", "stille"])
+async def test_ausgeschaltet_holt_ein_neustart_das_neutralstellen_nach(hass, freezer, hindernis):
+    """Ohne Vermerk bliebe die Wärmepumpe nach dem Abschalten auf günstig oder teuer stehen."""
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    anlage.werte["/1/60/0/59/103/0"] = "0"
+    anlage.geschrieben.clear()
+    if hindernis == "umstellung":
+        anlage.energy_pilot_umstellung = True
+    else:
+        anlage.stoeren = {"59/103"}
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert anlage.geschrieben == []
+
+    # Neustart mit ausgeschalteter Lieferung.
+    hass.config_entries.async_update_entry(eintrag, options={HOST: {}})
+    eintrag.runtime_data = {"coordinators": {HOST: SimpleNamespace(client=anlage)}}
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == []
+    anlage.energy_pilot_umstellung = False
+    anlage.stoeren = set()
+    freezer.tick(stromtarif_takt.NACHHOLEN_TAKT + timedelta(seconds=1))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
+    assert eintrag.runtime_data["stromtarif"] == {}
+    gespeichert = await stromtarif_takt.tagesablage(hass, eintrag, HOST).async_load()
+    assert "neutral_offen" not in gespeichert
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
 async def test_ohne_eingeschalteten_stromtarif_hoert_niemand_auf_den_stopp(hass):
     from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
