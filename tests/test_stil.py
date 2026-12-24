@@ -756,3 +756,10 @@ def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():
     """Neben dem Feld schöbe sie die Tasten unter dem Finger weg."""
     assert "flex-wrap: wrap" in _regel(".status-zeile:has(> .zahl-feld)")
     assert "flex-basis: 100%" in _regel(".zahl-feld + .rueckmeldung")
+
+
+def test_langer_titel_weicht_dem_zahlenfeld_aus():
+    """Neben dem Fragezeichen bricht ein langes Wort um, statt auf die Pfeiltasten zu ragen."""
+    regel = _regel(".titel.mit-hilfe > span")
+    assert "min-width: 0" in regel
+    assert "overflow-wrap: anywhere" in regel
