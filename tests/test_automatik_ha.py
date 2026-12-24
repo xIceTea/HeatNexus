@@ -89,6 +89,9 @@ class Coordinator:
     def async_add_listener(self, _rueckruf):
         return lambda: None
 
+    async def werte_nachlesen(self, oids) -> dict:
+        return {oid: self.data["oids"].get(oid) for oid in oids}
+
     def nachfassen(self, oids, **kwargs) -> None:
         """Merkt sich jedes gezielte Nachlesen; gelesen wird nichts."""
         self.nachgefasst.append((list(oids), kwargs))

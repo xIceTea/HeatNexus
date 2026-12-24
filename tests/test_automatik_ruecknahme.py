@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import replace
 from datetime import timedelta
 
@@ -111,8 +112,9 @@ async def test_deaktivieren_des_eintrags_stellt_nur_ww_zurueck(szenario, deaktiv
 class _Anlage:
     """Eine eigene Verbindung zur Steuerung, wie sie das Entfernen des Eintrags aufbaut."""
 
-    def __init__(self, steht: str) -> None:
-        self.werte = {BETRIEBSWAHL: steht}
+    def __init__(self, steht: str | None) -> None:
+        self.werte = {} if steht is None else {BETRIEBSWAHL: steht}
+        self.ablehnen = False
         self.geschrieben: list[tuple[str, str]] = []
         self.geschlossen = False
 
@@ -120,6 +122,8 @@ class _Anlage:
         return {oid: self.werte.get(oid) for oid in oids}
 
     async def update(self, oid: str, wert: str) -> None:
+        if self.ablehnen:
+            raise RuntimeError("abgelehnt")
         self.geschrieben.append((oid, wert))
 
     async def close(self) -> None:
@@ -167,3 +171,203 @@ async def test_entfernen_ohne_eigenes_nur_ww_baut_keine_verbindung_auf(hass, sze
     await sz.verwaltung.eintrag_entfernt(sz.eintrag)
 
     assert sz.verwaltung.konfig(HEIZKREIS) is None
+
+
+# --- Gescheiterte Rücknahme ---------------------------------------------------
+async def _gescheitert(szenario, **aenderung):
+    """Nur Warmwasser steht an der Steuerung, sie lehnt die Rücknahme beim Umstellen ab."""
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "6"
+    sz.geschrieben.clear()
+    sz.coordinator.client.ablehnen = True
+    await sz.verwaltung.einstellen(HEIZKREIS, aenderung)
+    return sz
+
+
+async def test_entfernen_abgelehnt_laesst_die_reparaturmeldung_stehen(hass, szenario):
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "6"
+    sz.coordinator.client.ablehnen = True
+
+    await sz.verwaltung.entfernen(HEIZKREIS)
+
+    assert sz.verwaltung.konfig(HEIZKREIS) is None
+    assert ha._issue(hass, "automatik_ruecknahme") is not None
+
+
+@pytest.mark.parametrize("weg", ["automatik", "eintrag"])
+@pytest.mark.parametrize(
+    ("steht", "ablehnen", "gemeldet"),
+    [("6", True, True), (None, False, True), ("6", False, False), ("3", False, False)],
+    ids=["abgelehnt", "ohne_antwort", "angenommen", "von_hand"],
+)
+async def test_entfernen_ohne_laufende_automatik_meldet_den_fehlschlag(
+    hass, szenario, monkeypatch, weg, steht, ablehnen, gemeldet
+):
+    from custom_components.heatnexus.automatik import ruecknahme
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.coordinator.host = HOST
+    hass.config_entries.async_update_entry(
+        sz.eintrag, data={"systems": [{"host": HOST, "port": 8080, "password": "geheim"}]}
+    )
+    _nur_ww(sz.laufzeit)
+    verbindung = _Anlage(steht)
+    verbindung.ablehnen = ablehnen
+    monkeypatch.setattr(ruecknahme, "_verbindung", lambda *_: verbindung)
+    await sz.verwaltung.eintrag_stoppen(sz.eintrag)
+
+    if weg == "automatik":
+        await sz.verwaltung.entfernen(HEIZKREIS)
+    else:
+        await sz.verwaltung.eintrag_entfernt(sz.eintrag)
+
+    assert (ha._issue(hass, "automatik_ruecknahme") is not None) is gemeldet
+    assert sz.verwaltung.konfig(HEIZKREIS) is None
+
+
+@pytest.mark.parametrize("neustart", [False, True], ids=["laeuft_weiter", "neustart"])
+@pytest.mark.parametrize(
+    "aenderung",
+    [{"modus": "beobachten"}, {"modus": "empfehlen"}, {"aktiv": False, "modus": "beobachten"}],
+    ids=["beobachten", "empfehlen", "aus"],
+)
+async def test_gescheiterte_ruecknahme_wird_wiederholt(hass, szenario, aenderung, neustart):
+    """Auch wenn die Regel selbst zurück ins Programm will, zählt nur die angenommene Rücknahme."""
+    from custom_components.heatnexus.automatik import regel
+
+    sz = await _gescheitert(szenario, **aenderung)
+    hass.states.async_set("sensor.wohnzimmer", "17.0", {"device_class": "temperature"})
+    sz.oids[f"{ha.PREFIX}/0/0/0"] = "2.0"
+    if neustart:
+        await _neu_gestartet(hass, sz, sz.laufzeit.als_dict())
+    await sz.takte(3)
+    assert sz.geschrieben == []
+    assert sz.laufzeit.gedaechtnis.saison == regel.NUR_WW
+    assert ha._issue(hass, "automatik_ruecknahme") is not None
+
+    sz.coordinator.client.ablehnen = False
+    await sz.takte(1)
+    assert sz.geschrieben == [(BETRIEBSWAHL, "2")]
+    assert sz.laufzeit.gedaechtnis.saison == regel.HEIZEN
+    assert ha._issue(hass, "automatik_ruecknahme") is None
+
+    sz.oids[BETRIEBSWAHL] = "2"
+    await sz.takte(8)
+    assert sz.geschrieben == [(BETRIEBSWAHL, "2")]
+
+
+@pytest.mark.parametrize("modus", ["beobachten", "empfehlen"])
+async def test_wiederholte_ruecknahme_laesst_die_betriebswahl_von_hand_stehen(
+    hass, szenario, modus
+):
+    """Vor jedem Versuch wird nachgelesen; der Bestand kann eine Umstellung am Gerät noch nicht kennen."""
+    sz = await _gescheitert(szenario, modus=modus)
+    sz.coordinator.client.ablehnen = False
+
+    async def nachlesen(oids) -> dict:
+        sz.oids[BETRIEBSWAHL] = "3"
+        return {oid: sz.oids.get(oid) for oid in oids}
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    await sz.takte(3)
+
+    assert sz.geschrieben == []
+    assert ha._issue(hass, "automatik_ruecknahme") is None
+
+
+async def test_ohne_gelesene_betriebswahl_wartet_die_ruecknahme(hass, szenario):
+    sz = await _gescheitert(szenario, modus="beobachten")
+    sz.coordinator.client.ablehnen = False
+
+    async def nachlesen(_oids) -> None:
+        return None
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    await sz.takte(2)
+
+    assert sz.geschrieben == []
+    assert sz.laufzeit.ruecknahme_offen
+    assert ha._issue(hass, "automatik_ruecknahme") is not None
+
+
+@pytest.mark.parametrize(
+    ("raumsoll", "geschrieben"), [("19.5", [ha.ENDE]), ("22.0", [])], ids=["eigene", "von_hand"]
+)
+async def test_offene_absenkung_endet_nur_wenn_sie_die_eigene_ist(
+    szenario, freezer, raumsoll, geschrieben
+):
+    sz = await szenario(ws=False, modus="schalten", takte=True)
+    assert sz.geschrieben == ha.ABSENKUNG
+    sz.oids[f"{ha.PREFIX}/2/10/0"] = "400"
+    sz.oids[f"{ha.PREFIX}/1/1/0"] = "19.5"
+    sz.geschrieben.clear()
+    sz.coordinator.client.ablehnen = True
+    await sz.modus("beobachten")
+    sz.coordinator.client.ablehnen = False
+    freezer.tick(timedelta(minutes=5))
+    sz.oids[f"{ha.PREFIX}/2/10/0"] = "395"
+    sz.oids[f"{ha.PREFIX}/1/1/0"] = raumsoll
+    sz.laufzeit._merken()
+
+    await sz.takte(1)
+
+    assert sz.geschrieben == geschrieben
+    assert not sz.laufzeit.ruecknahme_offen
+
+
+@pytest.mark.parametrize("raum", ["19.0", "15.0"], ids=["regel", "sicherheit"])
+async def test_automatisch_fuehrt_den_offenen_eingriff_weiter(hass, szenario, freezer, raum):
+    """Zurück auf „Automatisch“ kennt die Regel ihren Eingriff noch und beendet ihn selbst."""
+    sz = await _gescheitert(szenario, modus="beobachten")
+    await sz.takte(6)
+    sz.coordinator.client.ablehnen = False
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set("sensor.wohnzimmer", raum, {"device_class": "temperature"})
+
+    await sz.modus("schalten")
+    await sz.takte(8)
+
+    assert sz.geschrieben[:1] == [(BETRIEBSWAHL, "2")]
+    assert ha._issue(hass, "automatik_ruecknahme") is None
+
+
+async def test_beobachtetes_nur_ww_wird_beim_ausschalten_nicht_geschrieben(hass, szenario):
+    sz = await szenario(ws=False)
+    _nur_ww(sz.laufzeit)
+    sz.laufzeit.steller.freigeben()
+
+    await sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False})
+    await sz.takte(2)
+
+    assert sz.geschrieben == []
+    assert ha._issue(hass, "automatik_ruecknahme") is None
+
+
+async def test_umstellen_waehrend_des_entladens_startet_die_automatik_nicht_wieder(szenario):
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "6"
+    laufzeit = sz.laufzeit
+    begonnen, weiter = asyncio.Event(), asyncio.Event()
+
+    async def langsam(oid: str, wert: str) -> None:
+        begonnen.set()
+        await weiter.wait()
+        await sz.coordinator.client.update(oid, wert)
+
+    laufzeit.steller._schreiben = langsam
+    umstellen = asyncio.create_task(sz.verwaltung.einstellen(HEIZKREIS, {"modus": "empfehlen"}))
+    await begonnen.wait()
+    entladen = asyncio.create_task(sz.verwaltung.eintrag_stoppen(sz.eintrag))
+    await asyncio.sleep(0)
+    weiter.set()
+    await asyncio.gather(umstellen, entladen)
+
+    laeuft = not laufzeit._gestoppt, list(laufzeit._abmelden)
+    laufzeit.stoppen()
+    assert laeuft == (False, [])
+    assert HEIZKREIS not in sz.verwaltung.laufzeiten
+    assert sz.verwaltung.konfig(HEIZKREIS)["modus"] == "empfehlen"

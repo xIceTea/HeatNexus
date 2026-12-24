@@ -680,6 +680,7 @@
   "Pausiert bis {zeit}": "Paused until {zeit}",
   "Automatik ausgeschaltet.": "Automation switched off.",
   "Eigene Eingriffe zurückgenommen.": "Own interventions reverted.",
+  "Eigene Eingriffe noch nicht zurückgenommen, die Automatik versucht es erneut.": "Own interventions not reverted yet, the automation keeps trying.",
   "Heizgrenzen der Steuerung: {text}.": "Controller heating limits: {text}.",
   "Heizbetrieb {heiz}\u202f°C, Absenkbetrieb {absenk}\u202f°C": "Heating mode {heiz}\u202f°C, setback mode {absenk}\u202f°C",
   "Heizbetrieb {wert}\u202f°C": "Heating mode {wert}\u202f°C",
