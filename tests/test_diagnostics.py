@@ -555,3 +555,32 @@ async def test_ein_fehler_der_aufzeichnung_laesst_den_export_stehen(diagnostics,
 
     assert daten["verlauf"] == {"aufgezeichnet": True, "fehler": "RuntimeError"}
     assert daten["anlagen"]["anlage_1"]["werte"]
+
+
+async def test_der_export_nennt_die_aufnahmen_der_eigenen_anlage(diagnostics, hass):
+    from custom_components.heatnexus.befund.laufzeit import SCHLUESSEL
+
+    eigene, fremde = _coordinator(), _coordinator()
+    aufnahme = {"zeit": "2026-12-22T12:00:00", "werte": {"/1/60/0/0/7/0": {"wert": MAC}}}
+    hass.data[SCHLUESSEL] = SimpleNamespace(
+        sammler={
+            "a": SimpleNamespace(
+                coordinator=fremde, archiv=SimpleNamespace(momentaufnahmen={"61": []})
+            ),
+            "b": SimpleNamespace(
+                coordinator=eigene, archiv=SimpleNamespace(momentaufnahmen={"60": [aufnahme]})
+            ),
+        }
+    )
+    eintrag = SimpleNamespace(
+        entry_id="eintrag1",
+        version=1,
+        subentries={},
+        options={},
+        runtime_data={"name": "HeatNexus", "fassung": "1", "coordinators": {ADRESSE: eigene}},
+    )
+    daten = await diagnostics.async_get_config_entry_diagnostics(hass, eintrag)
+    aufnahmen = daten["anlagen"]["anlage_1"]["momentaufnahmen"]
+    assert list(aufnahmen) == ["60"]
+    # Die Schwärzung des Exports gilt auch hier.
+    assert aufnahmen["60"][0]["werte"]["/1/60/0/0/7/0"]["wert"] == "<mac>"

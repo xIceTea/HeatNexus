@@ -36,7 +36,7 @@ flaeche.hass = {
   },
   callService: async () => true,
 };
-flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus" }] } } };
+flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Anlage A" }] } } };
 await abwarten();
 
 /** Eine Minute später: Der Takt fragt nach, sofern er noch läuft. */

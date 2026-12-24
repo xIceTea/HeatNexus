@@ -202,6 +202,7 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         eintrag.pop("hilfe", None)
     for kreis in steuerung.get("heizkreise") or []:
         kreis.pop("betriebswahl_hilfe", None)
+        kreis.pop("dauerhaft_hilfe", None)
     for puffer in steuerung.get("puffer") or []:
         puffer.pop("betriebswahl_hilfe", None)
     for pumpe in steuerung.get("waermepumpen") or []:

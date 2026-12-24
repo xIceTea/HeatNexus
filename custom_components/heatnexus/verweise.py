@@ -39,6 +39,11 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
         liste = list(konfig.get(feld) or [])
         if alt in liste:
             aenderung[feld] = [neu if eintrag == alt else eintrag for eintrag in liste]
+    kurve = konfig.get("heizkurve")
+    raeume = list(kurve.get("raeume") or []) if isinstance(kurve, Mapping) else []
+    if alt in raeume:
+        # Die Verwaltung übernimmt die Felder der Heizkurve einzeln.
+        aenderung["heizkurve"] = {"raeume": [neu if raum == alt else raum for raum in raeume]}
     return aenderung
 
 

@@ -170,6 +170,21 @@ AUSWAHLTEXTE: dict[str, dict[int, str]] = {
 # als Heizen, es zählt aber nicht: Dabei entzieht die Wärmepumpe dem Heizwasser Wärme.
 # Es gibt nur Gesamtzähler; je Größe gilt die erste gemeldete Adresse.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/50/70/0",
+        "/50/26/0",
+        "/50/76/0",
+        "/52/15/0",
+        "/52/16/0",
+        "/52/12/0",
+        "/52/14/0",
+        "/52/72/0",
+        "/51/27/0",
+        "/56/5/0",
+        "/56/6/0",
+        "/52/50/0",
+    ),
     "waermepumpe": {
         "vorlauf": "/50/76/0",
         "phase": "/50/70/0",
@@ -187,5 +202,5 @@ BEFUND = {
         "starts": ("/52/49/0", "/52/57/0"),
         "volumenstrom": "/52/72/0",
         "volumenstrom_min": "/51/27/0",
-    }
+    },
 }

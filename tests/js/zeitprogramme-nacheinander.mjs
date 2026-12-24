@@ -47,7 +47,7 @@ flaeche.hass = {
   },
 };
 const programm = { entity: PROGRAMM, titel: "Heizprogramm", anlagenteil: "Heizkreis", teil: "heizkreis", gruppe: "heizen", art: "raum" };
-flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Heizhaus", zeitprogramme: [programm] }] } } };
+flaeche.panel = { config: { daten: { anlagen: [{ id: "a", name: "Anlage A", zeitprogramme: [programm] }] } } };
 flaeche._gebaut = false;
 flaeche._zeichnen();
 flaeche._aktualisieren();
