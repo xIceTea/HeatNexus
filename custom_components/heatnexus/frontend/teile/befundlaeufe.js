@@ -5,6 +5,7 @@
  * Server eine belegte Grenze mitgibt (`kurz_min`).
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { menge, tagNach } from "./befundkachel.js";
 import { heuteServer, kalenderdatumText, tageszeitText } from "./zeit.js";
 
@@ -13,13 +14,6 @@ const SPUR_LAEUFE = 12;
 const LAEUFE_OFFEN = 5;
 // Auch ein sehr kurzer Lauf bleibt in Spur und Balken zu sehen: mindestens dieser Anteil am längsten.
 const ANTEIL_MIN = 0.06;
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 const URSACHE = {
   hoechstlaufzeit: "Höchstlaufzeit erreicht",

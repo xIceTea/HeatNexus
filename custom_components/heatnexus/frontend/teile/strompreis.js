@@ -6,6 +6,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
+import { knoten } from "./einstellungsfelder.js";
 import { tageszeitText, wochentagText } from "./zeit.js";
 
 const TITEL = "Strompreis";
@@ -40,13 +41,6 @@ const UEBERGABE = {
   fehler: "nicht übernommen",
 };
 const TAGE = [["heute", "Heute"], ["morgen", "Morgen"]];
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 const uhr = (zeit) => zeit.slice(11, 16);
 

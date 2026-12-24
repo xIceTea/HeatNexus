@@ -5,19 +5,13 @@
  * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung.
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { STUFEN } from "./uebersicht.js";
 import { kalenderdatumText } from "./zeit.js";
 
 const REPARATUREN = "/config/repairs";
 // Eine Info-Meldung verlangt keine Handlung und steht nur in der Übersicht.
 const MELDUNGSSTUFEN = ["alarm", "fehler"];
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 const hatZahl = (wert) => wert !== null && wert !== undefined;
 

@@ -5,19 +5,13 @@
  * Server; dasselbe Bild steht im Fenster der Kachel, die „Im Blick“ anheftet.
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { kalenderdatumText } from "./zeit.js";
 
 const HILFE =
   "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.";
 const RAEUME = [["heute", "Heute"], ["monat", "Monat"], ["jahr", "Jahr"]];
 const NAMEN = { waermepumpe: "Wärmepumpe", pellets: "Pellets", hackgut: "Hackgut", scheitholz: "Scheitholz" };
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 export const HeizkostenMixin = (Basis) =>
   class extends Basis {
