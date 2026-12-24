@@ -8,6 +8,12 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+## [1.18.0-beta.2] - 2026-12-24
+
+### Highlight: Einstellungen im Panel, Brennerläufe und Heizkosten
+
+Administratoren ändern alle Einstellungen im Panel, auch Steuerungen und Wärmequellen. „Brennerläufe“ zeigt an BioWIN und PuroWIN jeden Lauf mit Dauer und dem Grund für sein Ende. Die Karte „Strom und Heizkosten“ zeigt an AeroWIN und BioWIN günstige Stunden und was die Wärme kostet. Der Reiter „Wartung“ nennt oben unter „Zu tun“, was ansteht. Die Einrichtung fragt nur noch Adresse und Passwort.
+
 ### Neu
 
 **Abruf**
