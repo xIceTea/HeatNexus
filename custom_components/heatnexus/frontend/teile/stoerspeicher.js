@@ -8,6 +8,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { meldezeitText } from "./zeit.js";
 
 // Art des Eintrags nach dem Kennbuchstaben der Meldung: Alarm, Fehler, Info.
@@ -51,12 +52,7 @@ export const StoerspeicherMixin = (Basis) =>
     /** Je Störung eine Zeile: wie oft sie kam und wann zuletzt. */
     _meldungszahlZeilen(karte, stand) {
       const datum = (tag) => this._kalenderdatum(tag);
-      const element = (klasse, text) => {
-        const el = document.createElement("div");
-        el.className = klasse;
-        el.textContent = text;
-        return el;
-      };
+      const element = (klasse, text) => knoten("div", klasse, text);
       const seit = stand.seit ? this._tMit("seit {datum}", { datum: datum(stand.seit) }) : this._t("in den letzten 12 Monaten");
       karte.appendChild(element("stoerspeicher-herkunft", stand.zeilen.length ? seit : `${this._t("Keine Störung")} ${seit}`));
       stand.zeilen.forEach((zeile) => {
@@ -86,32 +82,22 @@ export const StoerspeicherMixin = (Basis) =>
     }
 
     _stoerspeicherSprung(text, beiKlick) {
-      const taste = document.createElement("button");
+      const taste = knoten("button", "befund-sprung", text);
       taste.type = "button";
-      taste.className = "befund-sprung";
-      taste.textContent = text;
       taste.addEventListener("click", beiKlick);
       return taste;
     }
 
     /** Fenster „Meldungsliste“: alle Einträge wie am Bediengerät, Anliegendes oben. */
     _stoerspeicherFenster(anlage) {
-      const schleier = document.createElement("div");
-      schleier.className = "schleier";
-      const dialog = document.createElement("div");
-      dialog.className = "dialog befund-fenster";
-      const titel = document.createElement("h3");
-      titel.className = "dialog-titel";
-      titel.textContent = this._t("Meldungsliste");
-      const inhalt = document.createElement("div");
-      const leiste = document.createElement("div");
-      leiste.className = "dialog-leiste";
-      const schliessen = document.createElement("button");
+      const schleier = knoten("div", "schleier");
+      const dialog = knoten("div", "dialog befund-fenster");
+      const inhalt = knoten("div");
+      const leiste = knoten("div", "dialog-leiste");
+      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
       schliessen.type = "button";
-      schliessen.className = "dialog-taste";
-      schliessen.textContent = this._t("Schließen");
       leiste.appendChild(schliessen);
-      dialog.append(titel, inhalt, leiste);
+      dialog.append(knoten("h3", "dialog-titel", this._t("Meldungsliste")), inhalt, leiste);
       schleier.appendChild(dialog);
       this._stoerspeicherOffen = { entity: anlage.stoerspeicher, inhalt, schleier, stand: null };
       this._stoerspeicherFensterNeu();
@@ -139,25 +125,18 @@ export const StoerspeicherMixin = (Basis) =>
       if (!eintraege.length) return [this._hinweisKnoten(this._t("Keine Meldungen vorhanden"))];
       const anliegend = eintraege.filter((eintrag) => eintrag.aktiv);
       const verlauf = eintraege.filter((eintrag) => !eintrag.aktiv);
-      const kacheln = document.createElement("div");
-      kacheln.className = "stoerspeicher-kacheln";
+      const kacheln = knoten("div", "stoerspeicher-kacheln");
       kacheln.append(...anliegend.map((eintrag) => this._stoerspeicherKachel(eintrag, entity)));
       if (!verlauf.length) return [kacheln];
-      const kopf = document.createElement("div");
-      kopf.className = "stoerspeicher-kopf";
-      const titel = document.createElement("span");
-      titel.textContent = this._t("Verlauf");
-      kopf.appendChild(titel);
+      const kopf = knoten("div", "stoerspeicher-kopf");
+      kopf.appendChild(knoten("span", null, this._t("Verlauf")));
       if (verlauf.some((eintrag) => eintrag.loeschbar)) {
-        const leeren = document.createElement("button");
+        const leeren = knoten("button", "stoerspeicher-leeren", this._t("Erledigte löschen"));
         leeren.type = "button";
-        leeren.className = "stoerspeicher-leeren";
-        leeren.textContent = this._t("Erledigte löschen");
         leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
         kopf.appendChild(leeren);
       }
-      const liste = document.createElement("div");
-      liste.className = "stoerspeicher";
+      const liste = knoten("div", "stoerspeicher");
       liste.append(...verlauf.map((eintrag) => this._stoerspeicherZeile(eintrag, entity)));
       return anliegend.length ? [kacheln, kopf, liste] : [kopf, liste];
     }
