@@ -19,18 +19,25 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .const import DOMAIN, OVERRIDE_DURATION_MIN
+from .const import (
+    DOMAIN,
+    OVERRIDE_DURATION_MIN,
+    SIGNAL_BETRIEBSWAHL_GEWAEHLT,
+    SIGNAL_BETRIEBSWAHL_UNTERWEGS,
+)
 from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
 from .helpers import get_oid_value
+from .hinweise import hinweis_kennung
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -196,6 +203,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._vorgabe_gesehen = False
         self._ruecksprung_fehler = 0
         self._ruecksprung_naechster = 0.0
+        # Zählt eigene Wahlen der Betriebswahl; ein älterer Rücksprung merkt sich danach nichts mehr.
+        self._wahl = 0
+        # Zahl der Wahlen, die die Auswahl gerade schreibt; so lange wartet der Rücksprung.
+        self._wahl_unterwegs = 0
         self._ablauf_abbrechen = None
         self._device_info = geraet_info(coordinator, device_info)
 
@@ -248,6 +259,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         """
         if self._modus_davor is None or time.monotonic() < self._ruecksprung_naechster:
             return
+        if self._wahl_unterwegs:
+            return
         # Unbekannt heißt nicht abgelaufen.
         rest = self.raw_custom_temp_remaining_time()
         if rest is None:
@@ -275,13 +288,18 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
 
     async def _modus_schreiben(self, modus: int) -> None:
         """Die Betriebswahl setzen; scheitert es, bleibt der Merker für den nächsten Versuch."""
+        wahl = self._wahl
         try:
             await self.client.update(f"{self._prefix}/3/50/0", str(modus))
         except asyncio.CancelledError:
             # Beim Entladen bleibt der Merker, damit der gespeicherte Zustand ihn trägt.
-            self._modus_davor, self._vorgabe_gesehen = modus, True
+            if wahl == self._wahl:
+                self._modus_davor, self._vorgabe_gesehen = modus, True
             raise
         except Exception as err:
+            if wahl != self._wahl:
+                _LOGGER.debug("Rücksprung auf Betriebswahl %s entfällt: neue Wahl", modus)
+                return
             self._optimistic_mode = None
             self._modus_davor, self._vorgabe_gesehen = modus, True
             self._ruecksprung_fehler += 1
@@ -313,7 +331,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         )
 
     def _ruecksprung_kennung(self) -> str:
-        return f"ruecksprung_{self._id}"
+        return hinweis_kennung("ruecksprung", self._id)
 
     def _ruecksprung_erledigt(self) -> None:
         """Rücksprung gelungen oder hinfällig: Zähler, Takt und eine Reparaturmeldung zurücksetzen."""
@@ -329,6 +347,16 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         abläuft, für immer im Heizprogramm stehen.
         """
         await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, self._betriebswahl_gewaehlt
+            )
+        )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_BETRIEBSWAHL_UNTERWEGS, self._betriebswahl_unterwegs
+            )
+        )
         # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
         ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
         if (letzter := await self.async_get_last_state()) is None:
@@ -520,10 +548,30 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self.async_write_ha_state()
 
     def _ruecksprung_verwerfen(self) -> None:
-        """Eine eigene Wahl der Betriebswahl ersetzt den vorgemerkten Rücksprung."""
+        """Eine eigene Wahl der Betriebswahl ersetzt den vorgemerkten oder laufenden Rücksprung."""
+        self._wahl += 1
         self._modus_davor = None
         self._vorgabe_gesehen = False
         self._ruecksprung_erledigt()
+
+    @callback
+    def _betriebswahl_gewaehlt(self, coordinator, prefix: str) -> None:
+        """Eine Wahl über die Auswahl desselben Heizkreises gilt wie eine am Thermostat."""
+        if coordinator is self.coordinator and prefix == self._prefix:
+            self._ruecksprung_verwerfen()
+            # Ein laufender Rücksprung zeigt sonst weiter sein Ziel an.
+            self._optimistic_mode = None
+            self.async_write_ha_state()
+
+    @callback
+    def _betriebswahl_unterwegs(self, coordinator, prefix: str, beginnt: bool) -> None:
+        """Den Rücksprung anhalten, solange die Auswahl schreibt, und ihn danach nachholen."""
+        if coordinator is not self.coordinator or prefix != self._prefix:
+            return
+        # Nach einem Neuladen kann das Ende ohne den Anfang ankommen.
+        self._wahl_unterwegs = max(0, self._wahl_unterwegs + (1 if beginnt else -1))
+        if not self._wahl_unterwegs:
+            self._ruecksprung_pruefen()
 
     def _vorgabe_beenden(self) -> list[tuple[str, str]]:
         """Was eine laufende Vorgabe beendet; sie endet mit einer neuen Betriebswahl."""

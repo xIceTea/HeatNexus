@@ -91,7 +91,7 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 - **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device.
 - **Faults:** They appear in plain text with remedies, plus the message list of the control panel.
 - **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller, system parts without values and modules whose clock is wrong.
-- **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides. Switch the dashboard on in the options.
+- **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides. Switch the dashboard on in the settings.
 - **Languages:** Panel, datapoints and fault texts in German, English and Dutch.
 
 </details>
@@ -118,8 +118,8 @@ These series are supported:
 | **InfoWIN Touch** | Control panel with touchscreen | Supported |
 | **InfoWIN Plus** | Control panel with buttons | Supported |
 | **PuroWIN** | Wood chips, pellets | Supported |
-| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | Supported |
-| **LogWIN** Klassik and Premium, VarioWIN | Log wood | Supported |
+| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe | Pellets | Supported |
+| **LogWIN** Klassik and Premium | Log wood | Supported |
 | **DuoWIN** | Pellets and log wood | Supported |
 | **AeroWIN** Klassik, Premium, Deluxe | Heat pump | Supported |
 | **BioWIN Hybrid** | Hybrid manager for BioWIN and AeroWIN | Supported |
@@ -127,13 +127,14 @@ These series are supported:
 | **Infinity PLUS Wall**, buffer at the boiler | Heating circuit, hot water, buffer | Supported |
 | **Infinity PLUS** | Heating circuit, hot water | Prepared |
 | **BioWIN Alpha** | Pellets | Prepared |
-| **FireWIN**, SilvaWIN, BioWIN XL | Pellets, log wood | Prepared |
+| **FireWIN**, VarioWIN, BioWIN XL | Pellets | Prepared |
+| **SilvaWIN** | Log wood | Prepared |
 | **MultiWIN** | Gas condensing | Prepared |
 | Cascade, other heat pumps, gas and oil boilers, electric heating | | Prepared |
 
 </details>
 
-**Supported:** checked on real systems with a full probe dump or diagnostics export. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
+**Supported:** checked on real systems with a full probe dump or diagnostics export. This applies to the series, not to each variant. **Prepared:** described in the device database, not yet checked on any system. Devices not listed are detected as soon as their type is in the device database.
 
 **Not readable** are devices without an InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, the solar controller of the SolarWIN and the REG standard controller. The BioWIN Ultegra needs an InfoWIN Touch.
 
@@ -141,8 +142,8 @@ These series are supported:
 
 1. Search for **HeatNexus** under *Settings → Marketplace* and download it. Up to Home Assistant 2026.10 the catalog is called HACS. With HACS, restart Home Assistant after the download.
 2. Add the **HeatNexus** integration under *Settings → Devices & services*. Home Assistant usually offers the controller as discovered.
-3. Enter the address of the controller as IP or host name, the user `USER` and the password, factory default `123`. If it was changed, see [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden) (German). Leave the port at 80 unless a port forwarding is in place, see [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
-4. The last step shows what HeatNexus has found and selected. You can change it later under *Configure*.
+3. Enter the address of the controller as IP or host name and the password, factory default `123`. If it was changed, see [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden) (German). Leave the port at 80 unless a port forwarding is in place, see [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port) (German).
+4. The last step shows what HeatNexus has found and selected. You can change it later in the HeatNexus panel under *Settings*.
 
 The first run reads the whole system and takes up to two minutes. HeatNexus writes to a heating system. Service and factory parameters are switched off by default. You use HeatNexus at your own risk.
 

@@ -5,6 +5,7 @@ Der Rahmen steht in der gemeinsamen Sprache, jeder Anlagenabschnitt in der Sprac
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from ..texte import LOVELACE_FELDER, Woerterbuch, uebersetze_baum
@@ -70,7 +71,7 @@ def uebersicht(
     rahmen = _in_sprache(
         ansicht("Übersicht", "uebersicht", meldungsabschnitt(anlagen), badges=badges), gemeinsam
     )
-    sprachen = buecher or [None] * len(anlagen)
+    sprachen: Sequence[Woerterbuch | None] = buecher or [None] * len(anlagen)
     abschnitte = [
         abschnitt
         for anlage, buch in zip(anlagen, sprachen, strict=True)

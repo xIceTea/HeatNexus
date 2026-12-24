@@ -9,7 +9,7 @@
 
 import { IM_BLICK_ANLAGEN, IM_BLICK_MAX, ablegen } from "../ordnung.js";
 
-const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff"];
+const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff", "strom"];
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);

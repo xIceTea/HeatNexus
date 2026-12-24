@@ -138,8 +138,8 @@ def pruefen(roh: Mapping[str, Any], behalten: Collection[str] = ()) -> dict[str,
     profil = roh.get("profil")
     if profil not in PROFILE:
         profil = profil_fuer(heizflaechen)
-    eigene_roh = roh.get("eigene") if isinstance(roh.get("eigene"), Mapping) else {}
-    eigene_roh = _umstieg(eigene_roh)
+    gespeichert = roh.get("eigene")
+    eigene_roh = _umstieg(gespeichert if isinstance(gespeichert, Mapping) else {})
     eigene = {name: wert for name, wert in eigene_roh.items() if name in EIGENE_FELDER}
     ausrichtung = roh.get("ausrichtung")
     if ausrichtung not in AUSRICHTUNGEN:

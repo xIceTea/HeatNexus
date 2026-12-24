@@ -236,6 +236,7 @@ class Knoten {
 
   // --- Suchen -------------------------------------------------------------
   _passt(wahl) {
+    if (wahl.endsWith(":checked")) return this.checked === true && this._passt(wahl.slice(0, -":checked".length));
     if (wahl.startsWith(".")) return this._klassen.contains(wahl.slice(1));
     if (wahl.startsWith("[") && wahl.endsWith("]")) {
       const [name, soll] = wahl.slice(1, -1).split("=");
@@ -403,6 +404,7 @@ export function browserAttrappe() {
     },
   };
   globalThis.window = globalThis;
+  globalThis.location = { pathname: "/heatnexus-anlage", search: "" };
   // Ereignisse am Fenster, etwa `dialog-closed` aus Home Assistant.
   const fenster = new Knoten("#window");
   globalThis.addEventListener = (...werte) => fenster.addEventListener(...werte);

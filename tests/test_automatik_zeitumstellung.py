@@ -68,7 +68,7 @@ def test_abwesenheit_endet_nach_echten_minuten(m, w, start):
 @UMSTELLUNGEN
 def test_vorausschau_rechnet_die_dauer_bis_zum_horizont_echt(m, w, vh, start):
     horizont = start.replace(hour=5)
-    v = vh.Vorhersage("pause", horizont, 20.9, horizont, (), 20.8, 0.2, False)
+    v = vh.Vorhersage("pause", horizont, 20.9, (), 20.8, 0.2, False)
     stand = lage(m, **MILD, jetzt=start, vorhersage=v, modell_freigegeben=True)
 
     e = m.entscheiden(stand, m.Gedaechtnis(), w)

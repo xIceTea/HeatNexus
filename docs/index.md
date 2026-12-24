@@ -57,7 +57,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
 
 <section class="leiste" aria-label="Kurz gesagt" markdown="0">
   <div class="huelle">
-    <div><b>Lokal</b><span>Nur HTTP im eigenen Netz</span></div>
+    <div><b>Lokal</b><span>Nur im eigenen Netz, ohne Cloud</span></div>
     <div><b>Selbst erkannt</b><span>Keine Entitäts-IDs von Hand</span></div>
     <div><b>Dashboard</b><span>Baut sich aus der Anlage</span></div>
     <div><b>Frei</b><span>GPL-3.0, keine Fremdbibliothek</span></div>
@@ -177,8 +177,8 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
 
     <div class="zug">
       <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>PuroWIN</h3><p>Hackgut, wahlweise Pellets</p><span class="stand geprueft">Unterstützt</span></div>
-      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2 und PelletsWIN</p><span class="stand geprueft">Unterstützt</span></div>
-      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz, auch VarioWIN</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-flamme"/></svg><h3>BioWIN</h3><p>Pellets, auch BioWIN 2</p><span class="stand geprueft">Unterstützt</span></div>
+      <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>LogWIN</h3><p>Scheitholz</p><span class="stand geprueft">Unterstützt</span></div>
       <div class="serie"><svg><use href="#sym-scheit"/></svg><h3>DuoWIN</h3><p>Pellets und Scheitholz</p><span class="stand geprueft">Unterstützt</span></div>
       <div class="serie"><svg><use href="#sym-waermepumpe"/></svg><h3>AeroWIN</h3><p>Wärmepumpe</p><span class="stand geprueft">Unterstützt</span></div>
     </div>
@@ -192,12 +192,13 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
             <thead><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
             <tbody>
               <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN</td><td>Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>LogWIN Klassik und Premium, VarioWIN</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe</td><td>Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
+              <tr><td>LogWIN Klassik und Premium</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
               <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
               <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
               <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>FireWIN, SilvaWIN, BioWIN XL</td><td>Pellets, Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>FireWIN, VarioWIN, BioWIN XL</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
+              <tr><td>SilvaWIN</td><td>Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
 <tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>MultiWIN</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
               <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
@@ -226,7 +227,8 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
         </div>
       </div>
       <p class="nachsatz">
-        „Unterstützt“ heißt: an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export.
+        „Unterstützt“ heißt: an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. Das gilt für die
+Baureihe, nicht für jede Ausführung einzeln.
 „Vorbereitet“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
 mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage.
 </p>
@@ -256,8 +258,8 @@ mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage
       <ol class="schritte">
         <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
         <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
-        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, der Benutzer <code>USER</code> und das Passwort, ab Werk <code>123</code>. Ist es geändert, hilft die Anleitung unter „<a href="{{ anleitung }}#passwort-herausfinden">Passwort herausfinden</a>“.</span></li>
-        <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte und Oberfläche bereit. Das Dashboard „Heizung“ lässt sich in den Optionen einschalten.</span></li>
+        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, und das Passwort, ab Werk <code>123</code>. Ist es geändert, hilft die Anleitung unter „<a href="{{ anleitung }}#passwort-herausfinden">Passwort herausfinden</a>“.</span></li>
+        <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte und Oberfläche bereit. Das Dashboard „Heizung“ lässt sich in den Einstellungen einschalten.</span></li>
       </ol>
       <p class="nachsatz">
         Ohne Marketplace oder HACS: Den Ordner <code>custom_components/heatnexus/</code> aus dem

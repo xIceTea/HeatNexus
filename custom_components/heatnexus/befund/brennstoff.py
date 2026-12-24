@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import Any
 
 from ..geraete import BEFUND
-from . import abgas, form, kessel
+from . import abgas, form, kessel, lagerprognose
 from .pflege import JAHR_MIN_TAGE, VORSCHAU_TAGE, datum_vorschau
 
 EINHEIT = {"pellets": "t", "hackgut": "Srm", "scheitholz": "Rm"}
@@ -22,6 +22,8 @@ KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
 KORREKTUREN = 3
 MITTEL_TAGE = 14
 BALD_TAGE = 7
+# So lange bleibt ein Tag für den Energiezähler offen; Tage ohne Zählerstand füllt die Rechnung nach.
+ENERGIE_OFFEN_TAGE = 14
 # Mehr Zuwachs an einem Tag ist kein Verbrauch, sondern ein Sprung im Zähler.
 MAX_JE_TAG = {"zaehler": 1.0, "anheizen": 20.0}
 # Je Funktionstyp der Zähler der Steuerung und was er zählt (Verbrauch oder Anheizvorgänge).
@@ -91,6 +93,47 @@ def tagesverbrauch(
         roh = {t: kwh / nenner for t, kwh in waerme.items()}
     faktor = korrektur(lager) if mit_korrektur else 1.0
     return {t: round(v * faktor, 4) for t, v in roh.items()}
+
+
+def energie_buchen(
+    stand: dict[str, Any], lager: dict[str, Any], roh: dict[str, float], heute: date
+) -> dict[str, Any]:
+    """Den Energiezähler um neuen Verbrauch erhöhen; `gebucht` hält je Tag fest, was schon zählt.
+
+    Ein neuer Heizwert und eine gelernte Korrektur gelten nur für neuen Verbrauch, damit der Zähler nie fällt.
+    """
+    faktor = lager.get("heizwert") or HEIZWERT[lager.get("art", "pellets")]
+    aus_waerme = lager.get("weise") == "waerme"
+    if aus_waerme:
+        # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
+        roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
+    # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
+    grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
+    ab = stand.get("ab")
+    if ab is None:
+        # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
+        tag = heute.isoformat()
+        return {
+            "kwh": 0.0,
+            "ab": tag,
+            "gebucht": {tag: roh.get(tag, 0.0)},
+            "grundlage": grundlage,
+        }
+    gebucht = dict(stand.get("gebucht") or {})
+    if stand.get("grundlage", grundlage) != grundlage:
+        gebucht = {t: m for t, m in roh.items() if t >= ab}
+    neu = 0.0
+    for tag, menge in roh.items():
+        if tag >= ab and (zuwachs := menge - gebucht.get(tag, 0.0)) > 0:
+            neu += zuwachs
+            gebucht[tag] = menge
+    ab = max(ab, (heute - timedelta(days=ENERGIE_OFFEN_TAGE)).isoformat())
+    return {
+        "kwh": round(stand.get("kwh", 0.0) + neu * faktor * korrektur(lager), 3),
+        "ab": ab,
+        "gebucht": {t: m for t, m in gebucht.items() if t >= ab},
+        "grundlage": grundlage,
+    }
 
 
 def bestand(
@@ -415,7 +458,40 @@ def _lagerraum_mit_wirkung(
     }
 
 
-def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> form.Befund:
+def _nach_temperatur(
+    datum: date | None,
+    vorrat: float,
+    verbrauch: dict[str, float],
+    at_je_tag: dict[str, float],
+    heute: date,
+) -> tuple[date | None, dict[str, Any]]:
+    """Das frühere aus dem bisherigen Datum und der Kennlinie, dazu die Spanne, wo sie gilt."""
+    p = lagerprognose.prognose(vorrat, verbrauch, at_je_tag, heute)
+    if p is None:
+        return datum, {}
+
+    def tag(tage: int) -> date:
+        return heute + timedelta(days=tage)
+
+    angaben: dict[str, Any] = {}
+    if p.tage is not None and (datum is None or tag(p.tage) < datum):
+        datum = tag(p.tage)
+        angaben["grundlage"] = "jahresgang" if p.nur_jahresgang else "aussen"
+    if datum is None or not lagerprognose.spanne_gilt(p, (datum - heute).days, heute):
+        return datum, angaben
+    if p.kalt is not None:
+        angaben["frueh"] = min(datum, tag(p.kalt)).isoformat()
+    if p.mild is not None:
+        angaben["spaet"] = max(datum, tag(p.mild)).isoformat()
+    return datum, angaben
+
+
+def befund(
+    lager: dict[str, Any],
+    verbrauch: dict[str, float],
+    heute: date,
+    at_je_tag: dict[str, float] | None = None,
+) -> form.Befund:
     """Tage, bis der Vorrat aufgebraucht ist; das Datum in den Angaben."""
     vorrat = bestand(lager, verbrauch)
     if vorrat is None:
@@ -446,6 +522,9 @@ def befund(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> f
         return form.Befund(
             "brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben | {"ruht": True}
         )
+    if not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
+        datum, mehr = _nach_temperatur(datum, vorrat, verbrauch, at_je_tag or {}, heute)
+        angaben |= mehr
     if datum is None:
         angaben["ueber_jahr"] = True
         return form.Befund("brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben)

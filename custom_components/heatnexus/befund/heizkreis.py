@@ -165,7 +165,8 @@ def naechte(stunden: list[dict[str, Any]]) -> form.Befund:
     for s in stunden:
         if int(s["zeit"][11:13]) < MITTAG and s.get("raeume"):
             je_nacht[s["zeit"][:10]].append(s)
-    werte, geheizt = [], []
+    werte: list[list[Any]] = []
+    geheizt: list[float] = []
     for datum, liste in sorted(je_nacht.items()):
         at = [s["at"] for s in liste if s.get("at") is not None]
         if not at or not NACHT_BAND[0] <= mean(at) <= NACHT_BAND[1]:

@@ -186,7 +186,7 @@ def test_die_ausnahmen_nennen_ihren_grund():
 
 # Messwerte im Panel formatiert `werte.js` (geprüft in `js/zahlenformat-test.mjs`);
 # die Einheit im Rückfragedialog setzt `bedienen.js`.
-def test_der_rueckfragedialog_trennt_nur_vor_grad_schmal():
+def test_der_rueckfragedialog_hat_zahlenfelder_mit_tasten():
     wurzel = Path(__file__).resolve().parents[1]
     lauf = subprocess.run(
         [
@@ -200,7 +200,10 @@ def test_der_rueckfragedialog_trennt_nur_vor_grad_schmal():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert "Einheit: schmal vor °C, normal vor %" in json.loads(lauf.stdout)["faelle"]
+    assert (
+        "Zahlenfeld: Einheit am Wert, Plus zählt einen Schritt weiter"
+        in json.loads(lauf.stdout)["faelle"]
+    )
 
 
 # Auch eine feste Zahl im Text bekommt vor der Einheit das schmale Leerzeichen; Kommentare zählen nicht.

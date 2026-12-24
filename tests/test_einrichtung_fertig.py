@@ -130,7 +130,7 @@ async def test_der_ablauf_hat_genau_zwei_schritte(hass):
         ende = await _weiter(hass, zweiter, {})
 
     assert (erster["type"], erster["step_id"]) == ("form", "user")
-    assert _felder(erster) == ["host", "port", "password"]
+    assert _felder(erster) == ["host", "password", "anschluss"]
     assert (zweiter["type"], zweiter["step_id"]) == ("form", "fertig")
     assert ende["type"] == "create_entry"
 
@@ -242,6 +242,15 @@ async def test_eine_weitere_steuerung_fuehrt_zum_ersten_schritt_zurueck(hass):
         ("Stall", B),
     ]
     assert eintrag.options[A] == eintrag.options[B]
+
+
+async def test_dieselbe_adresse_mit_anderem_port_kommt_nicht_doppelt(hass):
+    with Netz() as netz:
+        ablauf = await _weiter(hass, await _bis_fertig(hass), {"weitere": True})
+        netz.je_host = {A: _struktur(KENNUNG_B)}
+        ablauf = await _weiter(hass, ablauf, _zugang(anschluss={"port": 8081}))
+
+    assert (ablauf["step_id"], ablauf["errors"]) == ("user", {"base": "already_configured"})
 
 
 async def test_ohne_seriennummer_bleibt_die_adresse_die_kennung(hass):

@@ -25,6 +25,7 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
         DOMAIN,
         SPRACHE_WIE_HEATNEXUS,
     )
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
 ALT = "192.0.2.10"
 NEU = "192.0.2.20"
@@ -204,11 +205,21 @@ async def test_dieselbe_steuerung_unter_zwei_adressen_kommt_nur_einmal_in_den_ab
 
 def _vorbelegung(ablauf: dict) -> dict[str, Any]:
     """Die Werte, mit denen das Formular nach einem Fehler wieder erscheint."""
-    return {
+    werte = {
         str(feld.schema): (feld.description or {}).get("suggested_value")
         for feld in ablauf["data_schema"].schema
         if (feld.description or {}).get("suggested_value") is not None
     }
+    return werte | {"port": _port_im_formular(ablauf)}
+
+
+def _port_im_formular(ablauf: dict) -> int:
+    """Der vorbelegte Port; nur ein anderer als 80 steht aufgeklappt da."""
+    abschnitt = ablauf["data_schema"].schema["anschluss"]
+    [feld] = abschnitt.schema.schema
+    port = (feld.description or {}).get("suggested_value", feld.default())
+    assert abschnitt.options["collapsed"] is (port == 80)
+    return port
 
 
 async def test_ohne_verbindung_bleiben_die_eingaben_ausser_dem_passwort(hass):
@@ -221,7 +232,7 @@ async def test_ohne_verbindung_bleiben_die_eingaben_ausser_dem_passwort(hass):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         ablauf = await hass.config_entries.flow.async_configure(
             ablauf["flow_id"],
-            {"host": ALT, "port": 8080, "password": "x"},
+            {"host": ALT, "password": "x", "anschluss": {"port": 8080}},
         )
 
     assert ablauf["errors"] == {"base": "cannot_connect"}
@@ -252,6 +263,8 @@ async def _neu_konfigurieren(
     hass, eintrag, host: str = NEU, verbindung=None, **zusatz: Any
 ) -> dict:
     """Die Adresse der Steuerung im Dialog ändern; zurück kommt das Ergebnis des Schritts."""
+    if "port" in zusatz:
+        zusatz["anschluss"] = {"port": zusatz.pop("port")}
     with (
         patch(
             "custom_components.heatnexus.config_flow.validate_connection",
@@ -355,7 +368,7 @@ async def test_neu_konfigurieren_zieht_den_zaehler_des_zugriffsprotokolls_um(
 async def test_die_einrichtung_speichert_den_port_und_fragt_dort(hass):
     verbindung = _verbindung()
 
-    eintrag = await _neu_einrichten(hass, verbindung, port=8080)
+    eintrag = await _neu_einrichten(hass, verbindung, anschluss={"port": 8080})
 
     assert eintrag.data[CONF_SYSTEMS][0]["host"] == ALT
     assert eintrag.data[CONF_SYSTEMS][0]["port"] == 8080
@@ -398,7 +411,7 @@ async def test_neu_konfigurieren_zeigt_adresse_und_port_der_steuerung(hass, eint
         if feld.description and "suggested_value" in feld.description
     }
     assert vorschlag["host"] == ALT
-    assert vorschlag["port"] == 8080
+    assert _port_im_formular(ablauf) == 8080
 
 
 async def test_neu_konfigurieren_belegt_bei_mehreren_steuerungen_nichts_vor(hass):
@@ -429,6 +442,8 @@ async def test_neu_konfigurieren_belegt_bei_mehreren_steuerungen_nichts_vor(hass
         for feld in ablauf["data_schema"].schema
         if feld.description and "suggested_value" in feld.description
     ]
+    # Eine der beiden hat einen anderen Port; die 80 im Feld darf deshalb nicht versteckt stehen.
+    assert ablauf["data_schema"].schema["anschluss"].options["collapsed"] is False
 
 
 async def test_neu_anmelden_fragt_am_gespeicherten_port(hass, eintrag_mit_port):
@@ -568,7 +583,7 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
         ir.async_create_issue(
             hass,
             DOMAIN,
-            f"{praefix}_{eintrag.entry_id}_{ALT}",
+            hinweis_kennung(praefix, ALT, eintrag.entry_id),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key=praefix,
@@ -579,7 +594,10 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
     await _neu_konfigurieren(hass, eintrag)
 
     offen = [k for (domaene, k) in ir.async_get(hass).issues if domaene == DOMAIN]
-    assert not [k for k in offen if k.endswith(f"_{ALT}")]
+    alt = {
+        hinweis_kennung(a, ALT, eintrag.entry_id) for a in ("nicht_erreichbar", "sprache_neustart")
+    }
+    assert not alt & set(offen)
     assert await alter_stand.async_load() is None
 
 
@@ -931,10 +949,10 @@ async def test_entfernen_raeumt_die_hinweise_des_eintrags_ab(hass, eintrag):
 
     await _einrichten(hass, eintrag)
     for kennung in (
-        f"nicht_erreichbar_{eintrag.entry_id}_{ALT}",
-        f"sprache_neustart_{eintrag.entry_id}_{ALT}",
+        hinweis_kennung("nicht_erreichbar", ALT, eintrag.entry_id),
+        hinweis_kennung("sprache_neustart", ALT, eintrag.entry_id),
         # Eine Adresse, die der Eintrag nicht mehr führt.
-        f"nicht_erreichbar_{eintrag.entry_id}_192.0.2.99",
+        hinweis_kennung("nicht_erreichbar", "192.0.2.99", eintrag.entry_id),
     ):
         ir.async_create_issue(
             hass,
@@ -1111,6 +1129,17 @@ async def test_die_oberflaeche_bleibt_solange_ein_eintrag_sie_will(hass, zuerst,
         await _einrichten(hass, _eintrag_mit_wahl(hass, host, kennung, {schluessel: gewuenscht}))
 
     assert url in hass.data.get(DATA_PANELS, {})
+
+
+async def test_das_zahnrad_oeffnet_das_panel(hass):
+    """Home Assistant führt vom Eintrag zu dem Panel, das seine Domain nennt."""
+    from homeassistant.components.frontend import DATA_PANELS
+
+    from custom_components.heatnexus.const import DOMAIN, PANEL_URL
+
+    await _einrichten(hass, _eintrag_mit_wahl(hass, ALT, KENNUNG, {"panel": True}))
+
+    assert hass.data[DATA_PANELS][PANEL_URL].config_panel_domain == DOMAIN
 
 
 async def test_ein_neuer_eintrag_bringt_das_panel_mit(hass):

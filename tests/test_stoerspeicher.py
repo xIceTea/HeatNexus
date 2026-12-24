@@ -143,12 +143,30 @@ def test_abruf_liest_eintraege_und_kopplung(speicher):
 
 
 def test_ohne_stoerspeicher_fragt_der_abruf_erst_spaeter_wieder(speicher):
-    client, gefragt = _client({"/fehlerlog": (None, 503)})
+    client, gefragt = _client({"/fehlerlog": (None, 404)})
     assert asyncio.run(client._fetch_stoerspeicher()) is None
     assert client.stoerspeicher_vorhanden is False
     for _ in range(5):
         asyncio.run(client._fetch_stoerspeicher())
     assert len(gefragt) == 1
+
+
+def test_erst_drei_absagen_mit_503_heissen_ohne_stoerspeicher(speicher):
+    client, gefragt = _client({"/fehlerlog": (None, 503)})
+    for _ in range(2):
+        assert asyncio.run(client._fetch_stoerspeicher()) is None
+    assert client.stoerspeicher_vorhanden is None
+    for _ in range(5):
+        asyncio.run(client._fetch_stoerspeicher())
+    assert client.stoerspeicher_vorhanden is False
+    assert len(gefragt) == 3
+
+
+def test_aussetzer_bei_der_ersten_frage_verzoegert_die_liste_nur_um_einen_abruf(speicher):
+    client, _ = _client({"/fehlerlog": (None, 503)})
+    assert asyncio.run(client._fetch_stoerspeicher()) is None
+    client._get = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (PARTNER, 200)})[0]._get
+    assert len(asyncio.run(client._fetch_stoerspeicher())) == 1
 
 
 def test_fehlschlag_laesst_den_letzten_stand_stehen(speicher):

@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta, tzinfo
 import math
 
 # Teiler der Einheit auf ct/kWh; maßgeblich ist `unit_of_measurement` der Preis-Entität.
-_FAKTOREN = {
+FAKTOREN = {
     "ct/kwh": 1.0,
     "cent/kwh": 1.0,
     "c/kwh": 1.0,
@@ -36,7 +36,7 @@ class Stunde:
 def faktor(einheit: str | None) -> float | None:
     """Faktor von der Einheit der Quelle auf ct/kWh; `None` bei unbekannter Einheit."""
     schluessel = "".join(str(einheit or "").split()).lower()
-    return _FAKTOREN.get(schluessel)
+    return FAKTOREN.get(schluessel)
 
 
 def _zeitpunkt(roh) -> datetime | None:
@@ -50,7 +50,8 @@ def _zeitpunkt(roh) -> datetime | None:
     return wert.astimezone(UTC) if wert.tzinfo else None
 
 
-def _preis(roh, umrechnung: float) -> float | None:
+def preis_lesen(roh, umrechnung: float) -> float | None:
+    """Eine Zahl der Quelle in ct/kWh; `None`, wenn sie keine ist."""
     try:
         wert = float(roh) * umrechnung
     except (TypeError, ValueError):
@@ -67,7 +68,7 @@ def eintraege_lesen(
         if not isinstance(eintrag, Mapping):
             continue
         beginn, ende = _zeitpunkt(eintrag.get("start_time")), _zeitpunkt(eintrag.get("end_time"))
-        preis = _preis(eintrag.get(preisfeld), umrechnung)
+        preis = preis_lesen(eintrag.get(preisfeld), umrechnung)
         if beginn is None or preis is None:
             continue
         if ende is None or ende <= beginn:

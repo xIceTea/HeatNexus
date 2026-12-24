@@ -8,13 +8,14 @@ sortiert.
 **„Anmeldung abgelehnt"** — gefragt ist der Zugang der Weboberfläche der
 Anlage, nicht der eines Portals. Ab Werk sind das `USER` und `Service`, beide
 mit dem Passwort `123`. Wurde es einmal geändert, gilt das neue sofort auch
-hier — dann in Home Assistant über *Neu anmelden* nachziehen.
+hier — dann in Home Assistant über *Neu anmelden* nachziehen. HeatNexus versucht
+beide Namen. Lehnt die Steuerung beide ab, erscheint das Feld „Benutzername“.
 
 Wie man ein unbekanntes Passwort wiederfindet — am Gerät, in der
 Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
 [Passwort herausfinden](#passwort-herausfinden).
 
-**„Verbindung nicht möglich"** — vorher im Browser prüfen: Unter
+**„Keine Antwort von …“** — vorher im Browser prüfen: Unter
 `http://192.0.2.10` (die IP der eigenen Anlage) muss die Weboberfläche des
 InfoWIN Touch erscheinen. Kommt dort nichts, liegt es nicht an HeatNexus.
 Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
@@ -30,16 +31,16 @@ zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift.
 **Erst die deaktivierten einblenden.** Die Serviceebene wird gelesen, ihre
 Entitäten entstehen aber deaktiviert. In der Geräteansicht steht dafür ein
 Filter *Deaktivierte Entitäten anzeigen*. Wer sie dauerhaft aktiv haben will,
-setzt in den Optionen den Haken *Service-/Werksebene sofort aktivieren*. Zum
+wählt in den Einstellungen unter „Werte“ den Umfang „Auch Fachparameter“. Zum
 Nachsehen genügt auch die [Menüansicht](#ebene-auf-zeit) im Panel.
 
 **Dann die Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner
 Ebene der mitgelieferten Datenbank steht, gilt als Werksebene und erscheint nur
 mit dieser Auswahl.
 
-**Nach einem Umbau an der Heizung** — neuer Heizkreis, neues Modul — die Aktion
-`heatnexus.rediscover` aufrufen. Sie verwirft den gespeicherten Stand und liest
-alles neu.
+**Einen Umbau an der Heizung**, etwa einen neuen Heizkreis oder ein neues Modul,
+erkennt HeatNexus von selbst. Soll es sofort gehen, liest die Aktion
+`heatnexus.rediscover` alles neu ein.
 
 **Nach einer Aktualisierung ist nichts zu tun.** Der gespeicherte Stand wird
 sofort hergestellt und im Hintergrund abgeglichen. Neue Entitäten melden sich
@@ -103,10 +104,9 @@ ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
 Einstellwert der Serviceebene ändert man auch in der
 [Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
 
-**Der Heizkreis ist aus.** Eine Solltemperatur lässt sich in den Betriebsarten
-*Standby* und *WW-Betrieb* nicht setzen. Die Anlage würde dabei nur einen Timer
-stellen, ohne zu heizen — deshalb wird der Schreibversuch abgelehnt statt still
-verschluckt.
+**Der Heizkreis ist aus.** Eine Solltemperatur startet in *Standby* und
+*WW-Betrieb* die Heizung: HeatNexus schaltet für die Dauer der Vorgabe in ein
+Heizprogramm und danach zurück.
 
 **Die Änderung springt zurück.** Geschriebene Werte erscheinen sofort, danach
 liest HeatNexus sie bei der Steuerung nach. Nimmt die Anlage den Wert nicht an,
@@ -120,7 +120,7 @@ der Abstand zusätzlich an der gewählten Laufzeit bis zum Neustart-Hinweis.
 Wie oft welche Werte an der Reihe sind, zeigt die aufgeklappte Karte
 [„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“. Kürzere Abstände
 bringt das Profil „Standard“ oder, am Touch, eine kürzere Laufzeit; beides
-steht unter *Konfigurieren → Steuerung*. Werte, die in Home Assistant gestellt
+steht in den Einstellungen unter „Abruf“. Werte, die in Home Assistant gestellt
 werden, liest HeatNexus in jedem Profil sofort nach.
 
 ## Die Anzeige des InfoWIN Touch bleibt schwarz
@@ -136,7 +136,8 @@ planen lässt, steht unter [InfoWIN Touch](#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 
-Beide sind Schalter in den Optionen. Das Dashboard ist nach einer neuen
+Beide sind Schalter in den Einstellungen unter „Erweitert“. Fehlt das Panel,
+öffnet das Zahnrad am Eintrag dafür einen Dialog. Das Dashboard ist nach einer neuen
 Einrichtung ausgeschaltet. Es wird bei jedem Öffnen neu gebaut und lässt sich
 deshalb nicht bearbeiten. Wer ein eigenes will, ruft die Aktion
 `heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an und fügt den Text
@@ -173,9 +174,9 @@ Ohne Argument startet es geführt; unter Windows genügt ein Doppelklick auf
 `tools/probe.cmd`. Die Sonde fragt IP-Adresse und Passwort, liest die Anlage aus
 und legt am Ende eine ZIP-Datei an, die sich direkt an ein Issue hängen lässt.
 Seriennummer, Netzangaben wie IP- und MAC-Adresse und die Kennungen der Regler
-sind darin geschwärzt. Einen
-älteren Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf
-`probe.cmd` zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
+sind darin geschwärzt, die Namen der Heizkreise bleiben stehen. Einen älteren
+Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf `probe.cmd`
+zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
 
 Die Sonde braucht dieselbe IP-Adresse und dasselbe Passwort wie die
 Integration, nicht das Passwort von Windhager Connect. Scheitert das Lesen der
@@ -186,7 +187,3 @@ Struktur, nennt sie den Grund:
 | Passwort prüfen | Die Steuerung lehnt die Anmeldung ab. |
 | Unter dieser Adresse antwortet keine Windhager-Steuerung | Ein anderes Gerät hat geantwortet, etwa der Router. Die IP-Adresse aus der Integration verwenden. |
 | keine Verbindung | Unter der Adresse antwortet nichts. |
-
-Anders als der Diagnose-Export enthält der Abzug die Kennung und die
-Seriennummer der Anlage. Wer ihn nicht öffentlich anhängen will, sagt es im
-Issue.

@@ -288,8 +288,9 @@ def test_lieferung_ohne_rest_rechnet_weiter(bs):
 def test_reicht_bis_aus_mittel_der_letzten_tage(bs):
     lager = {"art": "hackgut", "weise": "waerme", "bestand": 10.0, "seit": "2026-11-01"}
     je_tag = 120 / (0.9 * 745)
-    verbrauch = {d: je_tag for d in tage(14)}
-    b = bs.befund(lager | {"bestand": 10.0 + 14 * je_tag}, verbrauch, HEUTE)
+    # Unter 14 Tagen gibt es keine Kennlinie, dann gilt allein das Mittel.
+    verbrauch = {d: je_tag for d in tage(13)}
+    b = bs.befund(lager | {"bestand": 10.0 + 13 * je_tag}, verbrauch, HEUTE)
     assert b.art == "brennstoff"
     assert b.wert == 56.0
     assert b.angaben["datum"] == (HEUTE + timedelta(days=56)).isoformat()
@@ -330,7 +331,10 @@ def test_vorjahr_ueberspringt_den_sommer(bs):
         heute,
     )
     assert b.angaben["vorjahr"] is True
-    assert b.angaben["datum"] > "2027-10-01"
+    jahr = {tag[5:]: wert for tag, wert in verbrauch.items() if tag >= "2026-04-01"}
+    assert load_standalone("befund.pflege").vorschau(2.0, heute, jahr) > date(2027, 10, 1)
+    # Die Kennlinie ist vorsichtiger als das Vorjahr, sieht den Sommer aber auch: linear wäre es Mai.
+    assert b.angaben["datum"] > "2027-07-01"
 
 
 def _lager_mit(*lieferungen, bestand, **mehr):
@@ -534,3 +538,63 @@ def test_ohne_lagerraum_bleibt_die_lieferliste_schlank(bs):
     )
     [eintrag] = bs.befund(lager, {}, HEUTE).angaben["lieferungen"]
     assert "danach" not in eintrag and "ohne" not in eintrag
+
+
+def _energie(bs, lager, *laeufe):
+    """Den Energiezähler über mehrere Läufe führen; jeder Lauf ist (Tag, Verbrauch je Tag)."""
+    stand = {}
+    for heute, roh in laeufe:
+        stand = bs.energie_buchen(stand, lager, roh, heute)
+    return stand["kwh"]
+
+
+PELLETS = {"art": "pellets", "weise": "zaehler"}
+GESTERN, VORGESTERN = HEUTE - timedelta(days=1), HEUTE - timedelta(days=2)
+TAG, TAG_1, TAG_2 = HEUTE.isoformat(), GESTERN.isoformat(), VORGESTERN.isoformat()
+
+
+def test_energie_zaehlt_erst_ab_dem_ersten_lauf(bs):
+    assert _energie(bs, PELLETS, (GESTERN, {TAG_2: 0.05, TAG_1: 0.01})) == 0.0
+
+
+def test_energie_waechst_um_den_neuen_verbrauch(bs):
+    laeufe = [(GESTERN, {TAG_1: 0.01}), (GESTERN, {TAG_1: 0.03}), (GESTERN, {TAG_1: 0.03})]
+    assert _energie(bs, PELLETS, *laeufe) == pytest.approx(0.02 * 4800)
+    laeufe.append((HEUTE, {TAG_1: 0.04, TAG: 0.01}))
+    assert _energie(bs, PELLETS, *laeufe) == pytest.approx(0.04 * 4800)
+
+
+def test_energie_holt_tage_ohne_zaehlerstand_nach(bs):
+    laeufe = [(VORGESTERN, {TAG_2: 0.0}), (HEUTE, {}), (HEUTE, {TAG_1: 0.02, TAG: 0.02})]
+    assert _energie(bs, PELLETS, *laeufe) == pytest.approx(0.04 * 4800)
+
+
+def test_energie_faellt_nie(bs):
+    """Ein kleinerer Heizwert und ein zurückgenommener Sack ändern nur, was danach kommt."""
+    stand = bs.energie_buchen({}, PELLETS, {TAG: 0.0}, HEUTE)
+    stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.03}, HEUTE)
+    vorher = stand["kwh"]
+    for lager, menge in ((PELLETS | {"heizwert": 4000.0}, 0.03), (PELLETS, 0.015), (PELLETS, 0.03)):
+        stand = bs.energie_buchen(stand, lager, {TAG: menge}, HEUTE)
+        assert stand["kwh"] == vorher
+
+
+def test_eine_andere_rechenweise_bucht_die_energie_nicht_noch_einmal(bs):
+    stand = bs.energie_buchen({}, PELLETS, {TAG: 0.0}, HEUTE)
+    stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.02}, HEUTE)
+    waerme = {"art": "pellets", "weise": "waerme"}
+    for lager, menge in ((waerme, 0.02), (PELLETS, 0.02)):
+        stand = bs.energie_buchen(stand, lager, {TAG: menge}, HEUTE)
+        assert stand["kwh"] == pytest.approx(96)
+    stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.03}, HEUTE)
+    assert stand["kwh"] == pytest.approx(144)
+
+
+def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
+    lager = {"art": "pellets", "weise": "waerme", "wirkungsgrad": 0.8}
+    stand = {}
+    for kwh, heizwert in ((0.0, 4800.0), (80.0, 4800.0), (80.0, 5000.0)):
+        mit = lager | {"heizwert": heizwert}
+        roh = bs.tagesverbrauch(mit, {TAG: {"kwh": kwh}}, {}, mit_korrektur=False)
+        stand = bs.energie_buchen(stand, mit, roh, HEUTE)
+    assert stand["kwh"] == pytest.approx(100.0, abs=0.6)

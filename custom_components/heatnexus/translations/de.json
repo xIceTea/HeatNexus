@@ -8,7 +8,8 @@
       "unveraendert": "Adresse, Port und Passwort sind unverändert.",
       "adresse_nachgefuehrt": "Die Steuerung antwortet unter einer neuen Adresse. Die Anlage wurde umgestellt.",
       "kein_umzug": "Unter {host} antwortet nicht die Steuerung, die gerade schweigt. Ihre Adresse bleibt unverändert.",
-      "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert."
+      "umzug_nicht_geprueft": "Die Steuerung unter {host} ließ sich nicht prüfen. Die Adresse bleibt unverändert.",
+      "ablage_gesperrt": "Home Assistant konnte die gespeicherten Daten dieser Steuerung nicht schreiben. Es wurde nichts geändert. Bitte den freien Speicherplatz prüfen und es noch einmal versuchen."
     },
     "create_entry": {
       "default": "Die Anlage ist eingerichtet und steht unter „HeatNexus“ in der Seitenleiste."
@@ -31,15 +32,24 @@
         "description": "Adresse und Passwort sind dieselben wie für die Weboberfläche der Steuerung im Browser.",
         "data": {
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "password": "Passwort",
           "username": "Benutzername"
         },
         "data_description": {
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "fertig": {
@@ -86,7 +96,7 @@
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet."
+            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet."
           },
           "abruf": {
             "name": "Abruf",
@@ -126,7 +136,6 @@
         "data": {
           "anlage": "Steuerung",
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "username": "Benutzername",
           "password": "Passwort"
         },
@@ -134,8 +143,18 @@
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist. HeatNexus liest die Anlage dann neu ein.",
           "anlage": "Die Änderung gilt nur für diese Steuerung.",
           "host": "Vor dem Speichern prüft HeatNexus, ob unter dieser Adresse dieselbe Steuerung antwortet.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Leer lassen, wenn es gleich bleibt."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "umzug": {
@@ -184,10 +203,16 @@
           "eco_temperatur": "Eco: Temperatur",
           "eco_dauer": "Eco: Dauer",
           "comfort_temperatur": "Comfort: Temperatur",
-          "comfort_dauer": "Comfort: Dauer"
+          "comfort_dauer": "Comfort: Dauer",
+          "strompreis_art": "Strompreis",
+          "strompreis_fest": "Fester Preis",
+          "strompreis_entitaet": "Preis-Entität",
+          "strompreis_liefert": "Die Entität liefert",
+          "strompreis_zuschlag": "Zuschlag je kWh",
+          "strompreis_steuer": "Steuer"
         },
         "data_description": {
-          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
+          "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Im Schongang kommen Messwerte alle {mess_schongang}, im Profil „Individuell“ gelten eigene Minuten. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
           "dashboard": "Legt ein Dashboard „Heizung“ in der Seitenleiste an, das sich aus den erkannten Geräten aufbaut.",
           "panel": "Legt einen Eintrag „HeatNexus“ in der Seitenleiste an: Anlagenschaubild, Bedienung, Zeitprogramme, Automatik, Auswertung und Wartung. Ohne Panel bleiben nur die Entitäten, der größte Teil von HeatNexus fehlt dann. Empfohlen: an.",
           "meldung_einlesen": "Zeigt eine Meldung, solange HeatNexus die Anlage einliest.",
@@ -202,7 +227,13 @@
           "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
           "comfort_temperatur": "Die Taste „Comfort“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "comfort_dauer": "Wie lange die Comfort-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
-          "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf."
+          "startwerte": "Beim Start übernimmt HeatNexus zuletzt gelesene Werte aus dem Speicher der Steuerung, wenn sie jünger als die gewählte Grenze sind. Die Werte erscheinen so schneller. Bei „aus“ erscheinen sie erst mit dem ersten Abruf.",
+          "strompreis_art": "Woher HeatNexus den Preis nimmt: ein fester Preis oder eine Entität. Er gilt für alle Anlagen.",
+          "strompreis_fest": "Was eine kWh Strom kostet, mit Netz, Abgaben und Steuer. Leer: kein Strompreis.",
+          "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot, Nord Pool oder Tibber.",
+          "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
+          "strompreis_zuschlag": "Netz, Abgaben und Aufschlag des Anbieters ohne Steuer. Gilt nur beim Marktpreis.",
+          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis."
         }
       },
       "system": {
@@ -216,6 +247,9 @@
           "abruf_touch_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
           "abruf_touch_ohne_zaehlung": "Profil und Laufzeit bis zum Neustart-Hinweis",
           "abruf_touch_ohne_zaehlung_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_messwerte": "Messwerte",
+          "abruf_betriebswerte": "Betriebswerte",
+          "abruf_einstellwerte": "Einstellwerte",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -239,6 +273,8 @@
           "marken": "Labels in der Oberfläche zeigen",
           "marken_status": "Diese Labels in den Systemstatus",
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "hybridpreis": "Strompreis an den Hybridmanager übergeben (Vorschau)",
+          "wp_stromzaehler": "Stromzähler der Wärmepumpe",
           "stromtarif_quelle": "Preis-Entität"
         },
         "data_description": {
@@ -260,19 +296,24 @@
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
           "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein.",
-          "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
+          "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
-          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
-          "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
-          "abruf_ohne_ersparnis": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
-          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
-          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
-          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
-          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen."
+          "hybridpreis": "Für den Hybridmanager der BioWIN Hybrid. Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb; danach wählt sie zwischen Wärmepumpe und Pellets. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter. Vorschau heißt: noch nicht an einer Anlage im Betrieb erprobt.",
+          "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
+          "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Messwerte alle {intervall}, Betriebswerte und Einstellwerte alle {einstell_standard}. Im Schongang liest es Messwerte alle {mess_schongang}, Betriebswerte alle {betrieb_schongang} und Einstellwerte alle {einstell_schongang}. Die Dauer von Zündphase und Ausbrand erscheint nur bei Messwerten jede Minute. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
+          "abruf_ohne_ersparnis": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Messwerte alle {intervall}, Betriebswerte und Einstellwerte alle {einstell_standard}. Im Schongang liest es Messwerte alle {mess_schongang}, Betriebswerte alle {betrieb_schongang} und Einstellwerte alle {einstell_schongang}. Die Dauer von Zündphase und Ausbrand erscheint nur bei Messwerten jede Minute. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
+          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
+          "abruf_messwerte": "Gilt nur im Profil „Individuell“, für Temperaturen, Pumpen und Thermostat. Die Dauer von Zündphase und Ausbrand erscheint nur bei 1 min.",
+          "abruf_betriebswerte": "Gilt nur im Profil „Individuell“, für berechnete Sollwerte und die Betriebswahl. Ein kürzerer Wert als bei den Messwerten wird angehoben.",
+          "abruf_einstellwerte": "Gilt nur im Profil „Individuell“, für Stellwerte und Zählerstände. Ein kürzerer Wert als bei den Betriebswerten wird angehoben."
         }
       },
       "system_bus": {
@@ -286,6 +327,9 @@
           "abruf_touch_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
           "abruf_touch_ohne_zaehlung": "Profil und Laufzeit bis zum Neustart-Hinweis",
           "abruf_touch_ohne_zaehlung_2x": "Profil und Laufzeit bis zum Neustart-Hinweis",
+          "abruf_messwerte": "Messwerte",
+          "abruf_betriebswerte": "Betriebswerte",
+          "abruf_einstellwerte": "Einstellwerte",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
           "enable_advanced": "Service-/Werksebene sofort aktivieren",
@@ -300,6 +344,8 @@
           "marken": "Labels in der Oberfläche zeigen",
           "marken_status": "Diese Labels in den Systemstatus",
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
+          "hybridpreis": "Strompreis an den Hybridmanager übergeben (Vorschau)",
+          "wp_stromzaehler": "Stromzähler der Wärmepumpe",
           "stromtarif_quelle": "Preis-Entität",
           "modbus": "Werte über Modbus TCP lesen",
           "modbus_laeuft": "Werte über Modbus TCP lesen",
@@ -327,13 +373,18 @@
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Gewählt werden kann nur, was oben auch gezeigt wird.",
           "stromtarif": "Setzt „Energy Pilot aktivieren“ auf „Ja“ voraus. „Betriebswahl Energy Pilot“ muss auf „Variable Stromtarife“ oder „PV-Überschuss und variable Stromtarife“ stehen. HeatNexus schreibt jede Minute den Preis der laufenden Stunde, die Preiskategorie und das Tagesminimum. Ohne Haken schreibt HeatNexus nichts.",
-          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot. Die Entität braucht das Attribut „data“ mit den Preisen des ganzen Tages.",
-          "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
-          "abruf_ohne_ersparnis": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
-          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
-          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
-          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
-          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
+          "hybridpreis": "Für den Hybridmanager der BioWIN Hybrid. Schreibt einmal am Tag das Mittel des Endpreises als Tarif in die Steuerung, nur im Eco-Betrieb; danach wählt sie zwischen Wärmepumpe und Pellets. Das Zeitprogramm Stromtarife darf nur einen Tarif nutzen. Beim Ausschalten kommt der alte Preis zurück. Die Ersparnis liegt meist unter 1 %, der Kessel startet öfter. Vorschau heißt: noch nicht an einer Anlage im Betrieb erprobt.",
+          "wp_stromzaehler": "Zählt den Strom der Wärmepumpe. Ohne Zähler rechnet HeatNexus ihn aus Wärmemenge und COP.",
+          "stromtarif_quelle": "Am besten den Marktpreis, zum Beispiel von EPEX Spot oder Nord Pool; Tibber geht auch. Andere Entitäten brauchen das Attribut „data“ mit den Preisen des ganzen Tages.",
+          "abruf": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Messwerte alle {intervall}, Betriebswerte und Einstellwerte alle {einstell_standard}. Im Schongang liest es Messwerte alle {mess_schongang}, Betriebswerte alle {betrieb_schongang} und Einstellwerte alle {einstell_schongang}. Die Dauer von Zündphase und Ausbrand erscheint nur bei Messwerten jede Minute. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach. Der Schongang braucht rund {ersparnis} % weniger Abfragen.",
+          "abruf_ohne_ersparnis": "„Automatisch“ heißt an dieser Steuerung: Standard. Im Standard liest HeatNexus Messwerte alle {intervall}, Betriebswerte und Einstellwerte alle {einstell_standard}. Im Schongang liest es Messwerte alle {mess_schongang}, Betriebswerte alle {betrieb_schongang} und Einstellwerte alle {einstell_schongang}. Die Dauer von Zündphase und Ausbrand erscheint nur bei Messwerten jede Minute. Einen in Home Assistant gestellten Wert liest HeatNexus sofort nach.",
+          "abruf_touch": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_2x": "InfoWIN Touch, Software {version}. Seit {seit} hat HeatNexus {anzahl} Abfragen gezählt. Der Neustart-Hinweis kommt voraussichtlich am {am}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
+          "abruf_messwerte": "Gilt nur im Profil „Individuell“, für Temperaturen, Pumpen und Thermostat. Die Dauer von Zündphase und Ausbrand erscheint nur bei 1 min.",
+          "abruf_betriebswerte": "Gilt nur im Profil „Individuell“, für berechnete Sollwerte und die Betriebswahl. Ein kürzerer Wert als bei den Messwerten wird angehoben.",
+          "abruf_einstellwerte": "Gilt nur im Profil „Individuell“, für Stellwerte und Zählerstände. Ein kürzerer Wert als bei den Betriebswerten wird angehoben.",
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_zugang": "Mit dem gespeicherten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
@@ -341,7 +392,7 @@
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
           "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein.",
-          "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Optionen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
+          "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet."
         }
       },
@@ -361,7 +412,6 @@
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",
-          "port": "Port",
           "username": "Benutzername",
           "password": "Passwort"
         },
@@ -369,8 +419,18 @@
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe steht dort die IP-Adresse.",
           "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
-          "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet.",
           "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+        },
+        "sections": {
+          "anschluss": {
+            "name": "Anderer Port",
+            "data": {
+              "port": "Port"
+            },
+            "data_description": {
+              "port": "Bleibt auf 80. Nur ändern, wenn ein Router einen anderen Port an die Steuerung weiterleitet."
+            }
+          }
         }
       },
       "steuerung_entfernen": {
@@ -431,7 +491,9 @@
       "steuerung_entfernt": "Die Steuerung ist entfernt. HeatNexus lädt neu.",
       "letzte_steuerung": "Die letzte Steuerung lässt sich nicht entfernen. Um die ganze Heizung zu entfernen, den Eintrag löschen.",
       "steuerung_fehlt": "Diese Steuerung gehört nicht mehr zu dieser Heizung, oder ihre Adresse hat sich geändert. HeatNexus hat nichts entfernt.",
-      "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind."
+      "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind.",
+      "ablage_gesperrt": "Home Assistant konnte die gespeicherten Daten dieser Steuerung nicht schreiben. Es wurde nichts geändert. Bitte den freien Speicherplatz prüfen und es noch einmal versuchen.",
+      "already_configured": "Diese Adresse steht schon in dieser Heizung."
     }
   },
   "selector": {
@@ -510,7 +572,7 @@
     "bedingungsart": {
       "options": {
         "zustand": "Zustand (an/aus)",
-        "schwelle": "Schwelle (Wert über oder unter einer Grenze)",
+        "schwelle": "Schwelle (ein Wert mit Ein- und Ausschaltgrenze)",
         "differenz": "Differenz zweier Fühler"
       }
     },
@@ -530,14 +592,16 @@
         "schongang_30": "Schongang, 30 Tage",
         "schongang_60": "Schongang, 60 Tage (empfohlen)",
         "schongang_120": "Schongang, 120 Tage",
-        "standard": "Standard"
+        "standard": "Standard",
+        "individuell": "Individuell"
       }
     },
     "profil": {
       "options": {
         "automatisch": "Automatisch",
         "standard": "Standard",
-        "schongang": "Schongang"
+        "schongang": "Schongang",
+        "individuell": "Individuell"
       }
     },
     "lon": {
@@ -562,6 +626,18 @@
       "options": {
         "automatisch": "Automatisch",
         "aus": "Aus"
+      }
+    },
+    "strompreis_art": {
+      "options": {
+        "fest": "Fest",
+        "entitaet": "Entität"
+      }
+    },
+    "strompreis_liefert": {
+      "options": {
+        "marktpreis": "Marktpreis",
+        "endpreis": "Endpreis"
       }
     }
   },
@@ -848,6 +924,9 @@
       "befund_abgasverlust": {
         "name": "Mehrverlust Abgas"
       },
+      "brennstoff_energie": {
+        "name": "Brennstoffenergie"
+      },
       "befund_brennstoff": {
         "name": "Brennstoff reicht bis"
       },
@@ -1075,6 +1154,10 @@
     }
   },
   "issues": {
+    "hybridpreis_alter_tarif": {
+      "title": "{anlage}: Alter Strompreis im Hybridmanager",
+      "description": "HeatNexus konnte den früheren Strompreis nicht in die Steuerung zurückschreiben. Trage am Hybridmanager unter Tarif {tarif} wieder {preis} €/kWh ein."
+    },
     "sparbestand_angebot": {
       "title": "{anlage}: Sparbestand für das InfoWIN Touch",
       "description": "Mit weniger Abfragen wächst das Protokoll des InfoWIN Touch langsamer, und die Werte kommen im Schongang öfter. Dafür lassen sich Thermostat, Automatik, Auswertung und Brennstoff einzeln abwählen, in HeatNexus im Reiter „Wartung“, Karte „Abruf“.\n\nDie Entitäten einer abgewählten Funktion werden abgeschaltet, nicht gelöscht. Der Hinweis verschwindet, sobald eine Wahl übernommen ist, auch wenn alle Funktionen bleiben."
@@ -1085,7 +1168,7 @@
     },
     "verbindung_ueberlastet": {
       "title": "{anlage}: Steuerung überlastet",
-      "description": "Die Steuerung von **{anlage}** beantwortet im Abfrageintervall nicht mehr alle Abfragen. Die Antwortzeit lag zuletzt bei {median} ms.\n\nVerlängere das Abfrageintervall in den Optionen von HeatNexus. Prüfe auch, ob ein zweites Programm dieselbe Steuerung abfragt. Der Hinweis verschwindet von selbst, sobald wieder alle Werte ankommen."
+      "description": "Die Steuerung von **{anlage}** beantwortet im Abfrageintervall nicht mehr alle Abfragen. Die Antwortzeit lag zuletzt bei {median} ms.\n\nVerlängere das Abfrageintervall in den Einstellungen von HeatNexus. Prüfe auch, ob ein zweites Programm dieselbe Steuerung abfragt. Der Hinweis verschwindet von selbst, sobald wieder alle Werte ankommen."
     },
     "verbindung_gestoert": {
       "title": "{anlage}: Verbindung zur Steuerung gestört",
@@ -1161,7 +1244,7 @@
     },
     "automatik_ruecknahme": {
       "title": "Automatik {heizkreis}: Rücknahme gescheitert",
-      "description": "Beim Ausschalten oder Entfernen der Automatik hat die Steuerung die Rücknahme ihrer Eingriffe am Heizkreis **{heizkreis}** abgelehnt. Der Heizkreis kann noch auf „nur Warmwasser“ stehen oder abgesenkt sein.\n\nBitte Betriebswahl und Sollwert des Heizkreises prüfen und von Hand einstellen. Die Meldung verschwindet, sobald eine Rücknahme gelingt."
+      "description": "Die Automatik konnte ihre Eingriffe am Heizkreis **{heizkreis}** beim Ausschalten, Umstellen oder Entfernen nicht zurücknehmen. Der Heizkreis kann noch auf „nur Warmwasser“ stehen oder abgesenkt sein.\n\nBitte Betriebswahl und Sollwert des Heizkreises prüfen und von Hand einstellen. Solange die Automatik eingerichtet ist, versucht sie die Rücknahme erneut; danach verschwindet die Meldung. Nach dem Entfernen der Automatik bleibt die Meldung stehen, auch wenn du sie neu einrichtest; du kannst sie nach dem Prüfen ignorieren."
     },
     "automatik_start": {
       "title": "Automatik {heizkreis}: Start gescheitert",
@@ -1262,11 +1345,11 @@
             "zustaende": "Nur diese Zustände gelten als liefernd, jeder andere als aus. Fehlende Zustände lassen sich in der Liste ergänzen.",
             "gegen": "Ihr Wert wird von der ersten Entität abgezogen.",
             "ein": "Ab diesem Wert gilt die Quelle als liefernd.",
-            "aus": "Erst darunter gilt sie wieder als aus. Leer heißt: derselbe Wert.",
+            "aus": "Ab diesem Wert gilt sie wieder als aus. Liegt er unter dem Einschaltwert, liefert die Quelle bei hohen Werten, liegt er darüber, bei niedrigen. Dazwischen bleibt der letzte Stand. Leer heißt: unter dem Einschaltwert aus.",
             "pumpe": "Zeichnet ein Laufrad in die Leitung der Quelle, solange sie liefert.",
             "vorlauf": "Das Schaubild zeigt sie mit der Beschriftung „Vorlauf“.",
             "ruecklauf": "Das Schaubild zeigt sie mit der Beschriftung „Rücklauf“.",
-            "saecke": "Sackgrößen in kg, getrennt durch Strichpunkt, zum Beispiel 15; 12,5. Je Größe entsteht eine Taste, die einen eingefüllten Sack bucht. Leer heißt aus.",
+            "saecke": "Nur für Brennstoff in Säcken, etwa Pellets. Sackgrößen in kg, getrennt durch Strichpunkt, zum Beispiel 15; 12,5. Je Größe entsteht eine Taste, die einen eingefüllten Sack bucht. Leer heißt aus.",
             "reinigung_h": "Intervall bis zur Reinigung in Stunden, wie es das Gerät angibt. HeatNexus zählt nur die Zeit, in der die Wärmelieferung an ist; Zeiten ohne Home Assistant fehlen. Neuere FireWIN rechnen die Reinigung aus der Brennstoffmenge, der Zähler ist dann eine Näherung. Leer heißt aus."
           }
         }
@@ -1563,7 +1646,7 @@
     },
     "stoerung_zuruecksetzen": {
       "name": "Störung am Kessel zurücksetzen",
-      "description": "Setzt eine anliegende Störung am Kessel zurück. Steuerungen ab Fassung 2 heben sie damit auf. Dafür muss in den Optionen „Störungen am Kessel zurücksetzen erlauben“ eingeschaltet sein.",
+      "description": "Setzt eine anliegende Störung am Kessel zurück. Steuerungen ab Fassung 2 heben sie damit auf. Dafür muss in den Einstellungen „Störungen am Kessel zurücksetzen erlauben“ eingeschaltet sein.",
       "fields": {
         "eintrag": {
           "name": "Eintrag",

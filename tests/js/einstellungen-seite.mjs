@@ -152,7 +152,8 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await sammeln(2);
   await sammeln(3);
   await s.druecken(s.baum.querySelectorAll(".es-ansicht")[0].children[1]);
-  const aufSeite = s.kennungen();
+  // Die Vorlage ist keine Einstellung und steht in beiden Ansichten als eigene Karte.
+  const aufSeite = s.kennungen().filter((n) => n !== "Dashboard-Vorlage");
   pruefen(aufSeite.length > 20 && JSON.stringify([...inListe].sort()) === JSON.stringify([...aufSeite].sort()), "Beide Ansichten zeigen dieselben Felder", { inListe, aufSeite });
   const gesetzt = s.gerufen.filter((n) => n.type === "heatnexus/anordnung/einstellungen");
   pruefen(gesetzt.length === 1 && gesetzt[0].einstellungen.einstellungen_ansicht === "seite", "Umschalter: die Ansicht wird gespeichert", gesetzt);
@@ -327,9 +328,284 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(menue(false).join() === "Anordnung,Darstellung", "Menü: ohne Administratorrechte keine Einstellungen", menue(false));
   const s = await seite({ admin: false });
   pruefen(!s.element._einstellungenOffen() && !s.gerufen.some((n) => n.type === "heatnexus/einstellungen"), "Rechte: ohne Administrator keine Seite und kein Abruf", s.gerufen);
-  const vorlage = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
-  await vorlage.druecken(vorlage.baum.querySelector(".es-weiter"));
-  pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", "Oberfläche: die Dashboard-Vorlage öffnet sich dort", vorlage.gerufen.at(-1));
+  for (const art of ["liste", "seite"]) {
+    localStorage.setItem(ANSICHT, art);
+    const vorlage = await seite();
+    const karten = vorlage.baum.querySelectorAll(".es-vorlage");
+    pruefen(karten.length === 1, `Dashboard-Vorlage: eigene Karte, ${art}`, karten.length);
+    await vorlage.druecken(karten[0].querySelector("button"));
+    pruefen(vorlage.gerufen.at(-1).type === "heatnexus/dashboard_yaml", `Dashboard-Vorlage: die Taste öffnet sie, ${art}`, vorlage.gerufen.at(-1));
+  }
+  ansicht("liste");
+  const oberflaeche = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  pruefen(!oberflaeche.baum.querySelector(".es-weiter"), "Dashboard-Vorlage: nicht mehr unter „Oberfläche“", null);
+}
+
+// --- Zahnrad in Home Assistant und Ausschalten des Panels ----------------------------------
+{
+  const wege = [];
+  globalThis.location = { pathname: "/heatnexus-anlage", search: "?config_entry=e1" };
+  globalThis.history = { state: null, replaceState: (_z, _t, ziel) => wege.push(ziel), pushState: (_z, _t, ziel) => wege.push(ziel) };
+  const oeffnen = (admin, stand) => {
+    const element = new klasse();
+    element._hass = { user: { is_admin: admin }, states: {} };
+    element._es = stand;
+    element._zahnradFolgen();
+    return element._es;
+  };
+  const entwurf = { entwurf: new Map([["x", {}]]) };
+  pruefen(oeffnen(true, null) && wege.at(-1) === "/heatnexus-anlage", "Zahnrad: öffnet die Einstellungen und räumt die Adresse auf", wege);
+  pruefen(oeffnen(true, entwurf) === entwurf, "Zahnrad: behält offene Änderungen", wege);
+  pruefen(oeffnen(false, null) === null, "Zahnrad: ohne Administratorrechte keine Seite", wege);
+  globalThis.location.search = "";
+  pruefen(oeffnen(true, null) === null, "Zahnrad: ohne Zusatz bleibt die Übersicht", wege);
+
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(feld("panel", "erweitert", "schalter", "HeatNexus-Panel", true));
+  const s = await seite({ antwort, ziel: { eintrag: "e1", stelle: null, bereich: "erweitert" } });
+  await s.druecken(s.bei("e1||panel"));
+  await s.druecken(s.taste("Speichern"));
+  const frage = s.baum.querySelector(".es-dialog").textContent;
+  await s.druecken(s.taste("Abbrechen"));
+  pruefen(frage.includes("Wieder einschalten") && !s.gespeichert().length, "Panel aus: nennt den Rückweg und speichert erst nach dem Ja", frage);
+  await s.druecken(s.taste("Speichern"));
+  await s.druecken(s.taste("Ausschalten"));
+  pruefen(s.gespeichert()[0].alle.panel === false && wege.at(-1) === "/config/integrations/integration/heatnexus", "Panel aus: führt danach zu Home Assistant", wege);
+
+  const zwei = structuredClone(antwort);
+  zwei.eintraege.push({ ...structuredClone(zwei.eintraege[0]), entry_id: "e2" });
+  const t = await seite({ antwort: zwei });
+  const [erster] = t.element._es.eintraege;
+  t.element._esZugriff("e1", "", erster.alle.find((f) => f.kennung === "panel")).setzen(false);
+  pruefen(!t.element._esPanelAus(), "Panel aus: fragt nicht, solange ein anderer Eintrag es will", null);
+}
+
+// --- Strompreis: Felder nach der Wahl, Endpreis aus dem Entwurf --------------------------------
+{
+  const bei = (...paare) => ({ nur_bei: Object.fromEntries(paare) });
+  const ausEntitaet = ["strompreis_art", "entitaet"];
+  const vomMarkt = ["strompreis_liefert", "marktpreis"];
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(
+    feld("strompreis_art", "strompreis", "auswahl", "Strompreis", "fest", { auswahl: wahl(["fest", "Fest"], ["entitaet", "Entität"]) }),
+    feld("strompreis_fest", "strompreis", "zahl", "Fester Preis", 34.5, bei(["strompreis_art", "fest"])),
+    feld("strompreis_entitaet", "strompreis", "entitaet", "Preis-Entität", null, { ...bei(ausEntitaet), stand: { faktoren: { "ct/kwh": 1, "€/mwh": 0.1 } } }),
+    feld("strompreis_liefert", "strompreis", "auswahl", "Die Entität liefert", "marktpreis", { ...bei(ausEntitaet), auswahl: wahl(["marktpreis", "Marktpreis"], ["endpreis", "Endpreis"]) }),
+    feld("strompreis_zuschlag", "strompreis", "zahl", "Zuschlag je kWh", 15, bei(ausEntitaet, vomMarkt)),
+    feld("strompreis_steuer", "strompreis", "zahl", "Steuer", 20, bei(ausEntitaet, vomMarkt))
+  );
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("stromtarif_quelle", "erweitert", "entitaet", "Preis-Entität", null, { stand: { vorschlag: "sensor.boerse" } }));
+  const s = await seite({ antwort });
+  Object.assign(s.element._hass.states, {
+    "sensor.boerse": { entity_id: "sensor.boerse", state: "100", attributes: { friendly_name: "Börse", unit_of_measurement: "€ / MWh" } },
+    "sensor.leistung": { entity_id: "sensor.leistung", state: "100", attributes: { unit_of_measurement: "W" } },
+  });
+  const kurz = s.zeilen().find((z) => z.textContent.includes("Strompreis")).querySelector(".es-kurz").textContent;
+  pruefen(kurz.replace(/\s/g, " ") === "34,5 ct/kWh", "Strompreis: der Kurzwert nennt den festen Preis", kurz);
+  await s.druecken(s.zeilen().find((z) => z.textContent.includes("Strompreis")));
+  const sichtbar = () => s.baum.querySelectorAll(".es-zeile").filter((z) => !z.hidden).map((z) => z.querySelector(".es-name").textContent);
+  pruefen(JSON.stringify(sichtbar()) === '["Strompreis","Fester Preis"]', "Strompreis: „Fest“ zeigt nur den Preis", sichtbar());
+  const setzen = (kennung, wert) => s.element._esZugriff("e1", "", antwort.eintraege[0].alle.find((f) => f.kennung === kennung)).setzen(wert);
+  const endpreis = () => s.baum.querySelectorAll(".es-zeile").at(-1).textContent.replace(/\s/g, " ");
+  setzen("strompreis_art", "entitaet");
+  pruefen(sichtbar().length === 6 && !sichtbar().includes("Fester Preis") && endpreis() === "Endpreis jetzt–", "Strompreis: „Entität“ zeigt ihre Felder", sichtbar());
+  setzen("strompreis_entitaet", "sensor.boerse");
+  pruefen(endpreis() === "Endpreis jetzt30,0 ct/kWh", "Strompreis: Zuschlag und Steuer zählen auf den Marktpreis", endpreis());
+  setzen("strompreis_liefert", "endpreis");
+  pruefen(endpreis() === "Endpreis jetzt10,0 ct/kWh" && !sichtbar().includes("Steuer"), "Strompreis: ein Endpreis bleibt, wie er ist", endpreis());
+  setzen("strompreis_entitaet", "sensor.leistung");
+  pruefen(endpreis().includes("braucht eine Einheit"), "Strompreis: eine Entität ohne Preis je kWh nennt den Grund", endpreis());
+
+  const t = await seite({ antwort, ziel: { eintrag: "e1", stelle: null, bereich: "erweitert" } });
+  const taste = t.baum.querySelectorAll("button").find((k) => k.textContent.includes("sensor.boerse übernehmen"));
+  await t.druecken(taste);
+  pruefen(taste.hidden && t.bei("e1|192.0.2.10|stromtarif_quelle").value === "sensor.boerse", "Energy Pilot: übernimmt die Entität des Hauses auf Druck", taste.hidden);
+}
+
+// Nach dem Speichern stimmen auch Eco, Comfort und die Auswertung.
+{
+  const s = await seite({ ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  s.element._befund = {};
+  const eco = s.element._esFelder("e1", "").find((f) => f.kennung === "eco_temperatur");
+  s.element._esZugriff("e1", "", eco).setzen(17);
+  await s.element._esSpeichern();
+  await abwarten();
+  const typen = s.gerufen.map((n) => n.type);
+  pruefen(typen.includes("heatnexus/panel_daten") && s.element._befund === undefined, "Speichern: Panel und Auswertung laden neu", typen);
+}
+
+// Wer die Seite vor der Antwort schließt und wieder öffnet, bekommt ihre Felder.
+{
+  const s = await seite();
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  let los;
+  const spaet = new Promise((fertig) => (los = fertig));
+  const rufen = s.element._hass.callWS;
+  s.element._hass.callWS = (n) => (n.type === "heatnexus/einstellungen" ? spaet : rufen(n));
+  await s.element._esZurueck();
+  s.element._einstellungenOeffnen();
+  await s.element._esZurueck();
+  s.element._einstellungenOeffnen();
+  s.element._hass.callWS = rufen;
+  los(antwort);
+  await abwarten();
+  await s.ablaufen();
+  pruefen(Boolean(s.element._es.eintraege), "Öffnen: ein Abruf der geschlossenen Seite sperrt die neue nicht", s.element._es.eintraege);
+}
+
+// Ein ausgeblendetes Feld geht nicht an den Server.
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].alle.push(
+    feld("strompreis_liefert", "strompreis", "auswahl", "Liefert", "marktpreis", { auswahl: wahl(["marktpreis", "Markt"], ["endpreis", "Ende"]) }),
+    feld("strompreis_zuschlag", "strompreis", "zahl", "Zuschlag", 5, { nur_bei: { strompreis_liefert: "marktpreis" } })
+  );
+  const s = await seite({ antwort });
+  const setzen = (kennung, wert) => s.element._esZugriff("e1", "", s.element._esFelder("e1", "").find((f) => f.kennung === kennung)).setzen(wert);
+  setzen("strompreis_zuschlag", null);
+  setzen("strompreis_liefert", "endpreis");
+  await s.element._esSpeichern();
+  await abwarten();
+  const [auftrag] = s.gespeichert();
+  pruefen(JSON.stringify(auftrag.alle) === '{"strompreis_liefert":"endpreis"}' && !s.element._es.entwurf.size, "Speichern: ausgeblendete Felder bleiben außen vor", auftrag);
+}
+
+// Das Profil „Individuell“ zeigt seine Minuten und die Tage bis zum Neustart-Hinweis zur Eingabe.
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  const { felder } = antwort.eintraege[0].steuerungen[0];
+  felder.find((f) => f.kennung === "abruf").auswahl.push({ wert: "individuell", name: "Individuell", messwerte: null, betriebswerte: null, einstellwerte: null, tage: null });
+  const nur_bei = { abruf: "individuell" };
+  felder.push(
+    feld("abruf_messwerte", "abruf", "zahl", "Messwerte", 1, { nur_bei }),
+    feld("abruf_betriebswerte", "abruf", "zahl", "Betriebswerte", 2, { nur_bei }),
+    feld("abruf_einstellwerte", "abruf", "zahl", "Einstellwerte", 15, { nur_bei, stand: { tage: "2" } })
+  );
+  const s = await seite({ antwort, ziel: { eintrag: "e1", stelle: 0, bereich: "abruf" }, speichern: () => ({ folge: "laedt_neu", anzahl: 0, hinweis_tage: { "192.0.2.10": "31" } }) });
+  const finden = (kennung) => s.element._esFelder("e1", "192.0.2.10").find((f) => f.kennung === kennung);
+  const zugriff = (kennung) => s.element._esZugriff("e1", "192.0.2.10", finden(kennung));
+  const aus = () => s.element._esAusgeblendet("e1", "192.0.2.10", finden("abruf_messwerte"));
+  const zeile = (kennung) => {
+    const el = { classList: { toggle: (_, an) => (el.warnt = an) } };
+    return [s.element._esFolgezeile(finden(kennung), zugriff(kennung), el), Boolean(el.warnt)];
+  };
+  const spalten = () => {
+    const { teil, stellen } = s.element._esHauptwahl(finden("abruf"), zugriff("abruf"));
+    stellen();
+    const taste = teil.children.at(-1).children.at(-1);
+    return taste.children.filter((el) => el.className === "es-zahl").map((el) => el.textContent.replace("\u202f", " "));
+  };
+  pruefen(spalten().join() === "1 min,2 min,15 min,2 Tagen", "Individuell: die Zeile zeigt Minuten und Tage", spalten());
+  const vorher = aus();
+  zugriff("abruf").setzen("individuell");
+  pruefen(vorher && !aus(), "Individuell: die Minuten erscheinen nur bei dieser Wahl", [vorher, aus()]);
+  const wenig = zeile("abruf_einstellwerte");
+  pruefen(wenig[1] && wenig[0].includes("2 Tagen") && wenig[0].includes("ausfallen"), "Individuell: wenige Tage bis zum Hinweis warnen", wenig);
+  zugriff("abruf_messwerte").setzen(5);
+  await s.ablaufen();
+  await abwarten();
+  const viel = zeile("abruf_einstellwerte");
+  pruefen(spalten().join() === "5 min,5 min,15 min,31 Tagen", "Individuell: die Zeile folgt der Eingabe", spalten());
+  pruefen(!viel[1] && !viel[0] && zeile("abruf_messwerte")[0].includes("Ausbrand"), "Individuell: die Tage folgen der Eingabe", viel);
+  pruefen(s.element._abrufProfil({ profil: "individuell" }).textContent.includes("Individuell"), "Individuell: die Karte „Abruf“ nennt das Profil", null);
+}
+
+// Antworten des Servers von Hand: `offen` sammelt jede Prüfung mit ihrem Ausgang.
+const vonHand = async (mehr = {}) => {
+  const offen = [];
+  const speichern = (nachricht) => new Promise((ja, nein) => offen.push({ nachricht, ja, nein: (feld) => nein(Object.assign(new Error(feld), { code: "wert_ungueltig" })) }));
+  const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" }, speichern, ...mehr });
+  const tippen = (kennung, wert) => {
+    const eingabe = s.bei(kennung);
+    eingabe.value = wert;
+    eingabe.ausloesen("input");
+  };
+  return { ...s, offen, tippen };
+};
+const NAME = "e1|192.0.2.10|label";
+
+{
+  const s = await vonHand();
+  s.tippen(NAME, "");
+  await s.ablaufen();
+  s.tippen(NAME, "Keller");
+  s.offen[0].nein("label");
+  await abwarten();
+  await s.ablaufen();
+  s.offen[1].ja({ folge: "sofort", anzahl: 0, hinweis_tage: {} });
+  await abwarten();
+  pruefen(!s.taste("Speichern").disabled && !s.element._es.fehler.size, "Prüfung: eine späte Ablehnung gilt der neuen Eingabe nicht", [...s.element._es.fehler]);
+}
+
+{
+  const s = await vonHand();
+  s.tippen(NAME, "");
+  await s.ablaufen();
+  await s.druecken(s.taste("Verwerfen"));
+  s.offen[0].nein("label");
+  await abwarten();
+  pruefen(!s.gemeldet.length, "Verwerfen: eine späte Ablehnung meldet nichts", s.gemeldet);
+}
+
+{
+  const s = await vonHand();
+  s.element._es.wartetBis = Date.now() + 60000;
+  s.tippen(NAME, "Neu");
+  await s.ablaufen();
+  pruefen(!s.offen.length, "Warten: geprüft wird erst, wenn die Steuerung wieder da ist", s.offen);
+  await s.element._esLesen();
+  await s.ablaufen();
+  pruefen(s.offen.length === 1 && s.offen[0].nachricht.nur_pruefen, "Warten: danach folgt die Prüfung", s.offen);
+}
+
+{
+  const zwei = daten(steuerung("Haus 1", "192.0.2.10"));
+  zwei.eintraege.push({ ...JSON.parse(JSON.stringify(zwei.eintraege[0])), entry_id: "e2" });
+  ansicht("seite");
+  const speichern = (nachricht) => {
+    if (nachricht.entry_id === "e2" && !nachricht.nur_pruefen) throw Object.assign(new Error("weg"), { code: "eintrag_unbekannt" });
+    return { folge: "sofort", anzahl: 0, hinweis_tage: {} };
+  };
+  const s = await seite({ antwort: zwei, speichern });
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.druecken(s.bei("e2||hilfe"));
+  await s.ablaufen();
+  await s.druecken(s.taste("Speichern"));
+  pruefen(s.gemeldet.join() === "Die Einstellungen konnten nicht gespeichert werden.", "Teilfehler: keine Erfolgsmeldung nach dem Fehler", s.gemeldet);
+}
+
+{
+  const zwei = daten(steuerung("Haus 1", "192.0.2.10"));
+  zwei.eintraege.push({ ...JSON.parse(JSON.stringify(zwei.eintraege[0])), entry_id: "e2" });
+  ansicht("seite");
+  const s = await seite({ antwort: zwei, speichern: (nachricht) => ({ folge: nachricht.entry_id === "e2" && !nachricht.nur_pruefen ? "entfernt_entitaeten" : "sofort", anzahl: 3 }) });
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.druecken(s.bei("e2||hilfe"));
+  await s.druecken(s.taste("Speichern"));
+  await s.druecken(s.taste("Abbrechen"));
+  pruefen(s.gespeichert().length === 2 && !s.gemeldet.length, "Teilweise abgelehnt: keine Erfolgsmeldung", s.gemeldet);
+}
+
+{
+  let stand = daten(steuerung("Haus 1", "192.0.2.10", { zustand: "liest_ein" }));
+  const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  const entitaet = () => s.bei("e1||aussentemperatur");
+  const altes = entitaet();
+  altes.focus();
+  altes.value = "sensor.auss";
+  altes.ausloesen("input");
+  // Der Browser meldet `change`, wenn das Feld mit dem Fokus aus der Seite fällt.
+  const ersetzen = s.element._flaecheErsetzen;
+  s.element._flaecheErsetzen = function (...knoten) {
+    altes.ausloesen("change");
+    ersetzen.apply(this, knoten);
+  };
+  stand = daten(steuerung("Haus 1", "192.0.2.10"));
+  await s.ablaufen();
+  pruefen(entitaet() !== altes && entitaet().value === "sensor.auss", "Entität: halb Getipptes übersteht das Neuzeichnen", entitaet().value);
+  pruefen(!s.element._es.entwurf.size, "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht", [...s.element._es.entwurf]);
+  entitaet().ausloesen("blur");
+  pruefen(s.element._es.entwurf.size === 1, "Entität: beim Verlassen des Felds gilt der Text", s.element._es.entwurf.size);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

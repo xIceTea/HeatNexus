@@ -25,9 +25,12 @@ import {
   ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
-import { kesselzustand, phaseGesperrt } from "./kesselzustand.js";
-import { schmalVorGrad } from "./werte.js";
+import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
+import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
+
+// Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
+const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
@@ -326,12 +329,12 @@ export const UebersichtMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       if (!zustand) {
-        wert.textContent = this._t("–");
+        wertZeigen(wert, KEIN_WERT);
         return;
       }
       const ist = zustand.attributes.current_temperature;
       const soll = zustand.attributes.temperature;
-      wert.textContent = ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : "–";
+      wertZeigen(wert, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
       sollzeile.textContent =
         soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : this._t("Raumtemperatur");
 
@@ -409,6 +412,18 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Systemstatus und Störungen
   // -------------------------------------------------------------------
+  /** Die Farbe eines Zustands: nur Betriebszustand des Kessels und Automatik tragen eine; alles andere ist Text. */
+  _zustandsfarbe(entity) {
+    if (!entity || !this._hatWert(entity)) return "";
+    const { state } = this._zustand(entity);
+    const anlagen = this._anlagen();
+    // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
+    const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
+    if (phase !== undefined) return phase;
+    const automatik = anlagen.some((a) => a.regelung && a.regelung.automatik === entity);
+    return automatik && !OHNE_FARBE.includes(state) ? "zustand" : "";
+  }
+
   /** Eine Zeile des Systemstatus; `text` setzt den Wert zusammen, `klick` öffnet die Detailansicht. */
   _statuszeile(entity, titel, symbol, { text = () => this._text(entity), klick = true } = {}) {
     const zeile = document.createElement("div");
@@ -422,21 +437,9 @@ export const UebersichtMixin = (Basis) =>
     zeile.append(links, wert);
     this._bindungen.push(() => {
       const inhalt = text();
-      wert.textContent = inhalt;
-      wert.title = inhalt;
-      // Farbe nach Art des Wertes: kurze Zustände grün, Leistungen orange,
-      // Zahlen blau – so wie im Muster. Ein langer Text bleibt neutral, sonst
-      // leuchtet die halbe Karte. Ein Sensor mit `state_class` ist eine Zahl wie ein Zähler, kein Zustand.
-      const zustand = entity && this._zustand(entity);
-      const einheit = zustand && zustand.attributes.unit_of_measurement;
-      const zahl = zustand && zustand.attributes.state_class;
-      wert.className = "wert";
-      if (einheit === "%" || einheit === "kW") wert.classList.add("warm");
-      else if (!einheit && !zahl && zustand && this._hatWert(entity) && inhalt.length <= 20) {
-        // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
-        const gesperrt = this._anlagen().some((a) => phaseGesperrt(a.kesselzustand, entity, zustand.state));
-        wert.classList.add(gesperrt ? "gesperrt" : "zustand");
-      }
+      wert.className = ["wert", this._zustandsfarbe(entity)].filter(Boolean).join(" ");
+      wertZeigen(wert, inhalt);
+      wert.title = mitBindestrich(inhalt);
     });
     return klick ? this._klickbar(zeile, entity) : zeile;
   }
@@ -1057,6 +1060,8 @@ export const UebersichtMixin = (Basis) =>
               // Was jetzt eingestellt ist, gilt als Rückkehrpunkt.
               const bekannt = jetzt && !OHNE_WERT.includes(String(jetzt.state).toLowerCase());
               const aus = new RegExp(eintrag.betriebswahl_aus, "i");
+              // Eine Ladung kann von selbst enden; ihr Rückkehrpunkt gilt nur, solange die Betriebswahl noch auf WW steht.
+              if (bekannt && !new RegExp(eintrag.betriebswahl_ww, "i").test(jetzt.state)) delete this._wahlVorLadung[eintrag.betriebswahl];
               if (bekannt && aus.test(jetzt.state)) {
                 const ww = this._optionWie(eintrag.betriebswahl, eintrag.betriebswahl_ww);
                 if (ww) {
@@ -1064,11 +1069,8 @@ export const UebersichtMixin = (Basis) =>
                     entity_id: eintrag.betriebswahl,
                     option: ww,
                   });
-                  // Nur was hier verstellt wurde, wird später zurückgestellt.
-                  // Während einer Ladung meldet die Anlage von sich aus
-                  // WW-Betrieb und kehrt danach allein zum vorherigen Stand
-                  // zurück; das Bediengerät schreibt zum Abbrechen ebenfalls
-                  // nur die Freigabe auf Nein.
+                  // Nur was hier verstellt wurde, wird später zurückgestellt;
+                  // sonst genügt zum Abbrechen die Freigabe auf Nein.
                   this._wahlVorLadung[eintrag.betriebswahl] = jetzt.state;
                 }
               }
@@ -1100,6 +1102,7 @@ export const UebersichtMixin = (Basis) =>
     });
 
     const zeichnen = () => {
+      this._rueckkehrVerwerfen(eintrag);
       const zustand = this._zustand(eintrag.entity);
       const an = laeuft();
       taste.classList.toggle("an", an);
@@ -1230,17 +1233,16 @@ export const UebersichtMixin = (Basis) =>
     }
     taste.disabled = true;
     try {
-      await this._uebertragen(
+      const angenommen = await this._uebertragen(
         rueckmeldung,
         async () => {
-          if (ausloeser) {
-            await this._ausloeserAus(eintrag);
-          }
+          // Endet die Ladung, obwohl ein Aufruf scheitert, bietet die Taste keinen zweiten Abbruch mehr an.
+          const zweimal = (ruf) => ruf().catch(ruf);
+          if (ausloeser) await zweimal(() => this._ausloeserAus(eintrag));
           if (wahlWirkt) {
-            await this._hass.callService("select", "select_option", {
-              entity_id: eintrag.betriebswahl,
-              option: ziel,
-            });
+            await zweimal(() =>
+              this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: ziel })
+            );
           }
           // Ab jetzt gilt „steht" – bis die Anlage widerspricht oder die
           // Annahme verfällt. Erst hier, damit ein abgewiesener Aufruf die
@@ -1253,9 +1255,12 @@ export const UebersichtMixin = (Basis) =>
         // Umschalten längst durch ist.
         () => !this._ladungLautAnlage(eintrag, false)
       );
-      delete this._wahlVorLadung[eintrag.betriebswahl];
+      // Scheitert der Abbruch, braucht der nächste Versuch denselben Rückkehrpunkt.
+      if (angenommen) {
+        delete this._wahlVorLadung[eintrag.betriebswahl];
+        this._abbruchNachsetzen(eintrag, ausloeser);
+      }
       this._nachfassen(eintrag);
-      this._abbruchNachsetzen(eintrag, ausloeser);
     } finally {
       // Nicht blind freigeben: Ob die Taste jetzt gesperrt gehört, entscheidet
       // die Annahme, nicht dieser Ablauf.
@@ -1306,7 +1311,11 @@ export const UebersichtMixin = (Basis) =>
    */
   _rueckkehrWahl(eintrag) {
     const gemerkt = this._wahlVorLadung[eintrag.betriebswahl];
-    if (gemerkt) return gemerkt;
+    const jetzt = this._zustand(eintrag.betriebswahl);
+    const bekannt = !!jetzt && !OHNE_WERT.includes(String(jetzt.state).toLowerCase());
+    // Wer die Betriebswahl während der Ladung selbst umstellt, behält seine Wahl.
+    const verstellt = bekannt && !!eintrag.betriebswahl_ww && !new RegExp(eintrag.betriebswahl_ww, "i").test(jetzt.state);
+    if (gemerkt && !verstellt) return gemerkt;
     // **Nie ein Programm raten.** Den ersten Eintrag zu nehmen, der wie ein
     // Zeitprogramm aussieht, geht bis zum zweiten Druck gut: Dann ist der
     // gemerkte Zustand verbraucht, die Ladung aber noch als laufend gemeldet –
@@ -1318,9 +1327,20 @@ export const UebersichtMixin = (Basis) =>
     // Wahl; die Ladung liegt nur vorübergehend darüber. Sie erneut zu setzen
     // beendet den vorübergehenden Zustand und kann nichts verstellen – sie
     // steht ja schon so.
-    const jetzt = this._zustand(eintrag.betriebswahl);
-    if (!jetzt || OHNE_WERT.includes(String(jetzt.state).toLowerCase())) return null;
-    return jetzt.state;
+    return bekannt ? jetzt.state : null;
+  }
+
+  /**
+   * Den Rückkehrpunkt vergessen, sobald die Betriebswahl auf einer dritten Wahl steht.
+   *
+   * Dann hat der Nutzer selbst umgestellt. Der Stand von vor der Ladung zählt nicht:
+   * Kurz nach dem Start kann ihn noch eine alte Lesung melden.
+   */
+  _rueckkehrVerwerfen(eintrag) {
+    const gemerkt = this._wahlVorLadung[eintrag.betriebswahl];
+    if (!gemerkt || !eintrag.betriebswahl_ww || !this._hatWert(eintrag.betriebswahl)) return;
+    const { state } = this._zustand(eintrag.betriebswahl);
+    if (state !== gemerkt && !new RegExp(eintrag.betriebswahl_ww, "i").test(state)) delete this._wahlVorLadung[eintrag.betriebswahl];
   }
 
   /**

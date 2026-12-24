@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -30,6 +31,7 @@ from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch
 from .client.transport import netzadresse
 from .const import (
+    ABSCHNITT_PORT,
     ALL_LEVELS,
     AUTOMATISCH,
     COMFORT_TEMP_STANDARD,
@@ -38,6 +40,7 @@ from .const import (
     CONF_ECO_DAUER,
     CONF_ECO_TEMP,
     CONF_ENABLE_ADVANCED,
+    CONF_HYBRIDPREIS,
     CONF_KESSELART,
     CONF_KESSELWERT,
     CONF_LEVELS,
@@ -50,6 +53,7 @@ from .const import (
     CONF_MODULPUMPE,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
+    CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
     CONF_ZUSATZGRUPPEN,
@@ -131,14 +135,25 @@ def adresse_lesen(eingabe: Mapping[str, Any]) -> tuple[str, int, str]:
     Ein Port im Adressfeld gilt nur, solange das Feld „Port“ auf 80 steht.
     """
     host, im_host, fehler = clean_host(str(eingabe.get(CONF_HOST, "")))
+    port = int({**eingabe, **eingabe.get(ABSCHNITT_PORT, {})}.get(CONF_PORT, STANDARD_PORT))
     if fehler:
-        return "", 0, fehler
-    port = int(eingabe.get(CONF_PORT, STANDARD_PORT))
+        # Den eingegebenen Port behalten: Der Fehler steckt in der Adresse.
+        return "", port, fehler
     if im_host and port == STANDARD_PORT:
         port = im_host
     if not 1 <= port <= HOECHSTER_PORT:
         return "", 0, "ungueltiger_port"
     return host, port, ""
+
+
+def port_abschnitt(port: int = STANDARD_PORT, *, offen: bool = False) -> dict[vol.Marker, section]:
+    """Der Port in einem Abschnitt, zugeklappt, solange er auf 80 steht und nicht `offen` ist."""
+    feld = vol.Schema({vol.Required(CONF_PORT, default=port): port_feld()})
+    return {
+        vol.Optional(ABSCHNITT_PORT): section(
+            feld, {"collapsed": port == STANDARD_PORT and not offen}
+        )
+    }
 
 
 def port_feld() -> NumberSelector:
@@ -324,7 +339,7 @@ def lon_wahl(wert: object) -> bool | None:
 
 def _lon_feldwert(gespeichert: object) -> str:
     """Der Wert des Felds zu einer gespeicherten Wahl."""
-    return {True: LON_AN, False: LON_AUS}.get(lon_wahl(gespeichert), AUTOMATISCH)
+    return {True: LON_AN, False: LON_AUS, None: AUTOMATISCH}[lon_wahl(gespeichert)]
 
 
 def modbus_felder(gespeichert: Mapping[str, Any], zustand: Mapping[str, Any]) -> dict:
@@ -563,6 +578,10 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         ergebnis[CONF_STROMTARIF] = True
     if quelle := str(raw.get(CONF_STROMTARIF_QUELLE) or "").strip():
         ergebnis[CONF_STROMTARIF_QUELLE] = quelle
+    if zaehler := str(raw.get(CONF_WP_STROMZAEHLER) or "").strip():
+        ergebnis[CONF_WP_STROMZAEHLER] = zaehler
+    if raw.get(CONF_HYBRIDPREIS):
+        ergebnis[CONF_HYBRIDPREIS] = True
     return ergebnis
 
 

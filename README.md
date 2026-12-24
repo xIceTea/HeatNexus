@@ -91,7 +91,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
 - **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung, Anlagenteile ohne Werte und Module, deren Uhr falsch geht.
-- **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert. Das Dashboard schaltest du in den Optionen ein.
+- **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert. Das Dashboard schaltest du in den Einstellungen ein.
 - **Sprachen:** Oberfläche, Datenpunkte und Störungstexte gibt es auf Deutsch, Englisch und Niederländisch.
 
 </details>
@@ -118,8 +118,8 @@ Diese Baureihen sind unterstützt:
 | **InfoWIN Touch** | Bediengerät mit Touchscreen | Unterstützt |
 | **InfoWIN Plus** | Bediengerät mit Tasten | Unterstützt |
 | **PuroWIN** | Hackgut, Pellets | Unterstützt |
-| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe, PelletsWIN | Pellets | Unterstützt |
-| **LogWIN** Klassik und Premium, VarioWIN | Scheitholz | Unterstützt |
+| **BioWIN**, BioWIN 2, BioWIN 2 Deluxe | Pellets | Unterstützt |
+| **LogWIN** Klassik und Premium | Scheitholz | Unterstützt |
 | **DuoWIN** | Pellets und Scheitholz | Unterstützt |
 | **AeroWIN** Klassik, Premium, Deluxe | Wärmepumpe | Unterstützt |
 | **BioWIN Hybrid** | Hybridmanager für BioWIN und AeroWIN | Unterstützt |
@@ -127,13 +127,14 @@ Diese Baureihen sind unterstützt:
 | **Infinity PLUS Wall**, Puffer am Kessel | Heizkreis, Warmwasser, Puffer | Unterstützt |
 | **Infinity PLUS** | Heizkreis, Warmwasser | Vorbereitet |
 | **BioWIN Alpha** | Pellets | Vorbereitet |
-| **FireWIN**, SilvaWIN, BioWIN XL | Pellets, Scheitholz | Vorbereitet |
+| **FireWIN**, VarioWIN, BioWIN XL | Pellets | Vorbereitet |
+| **SilvaWIN** | Scheitholz | Vorbereitet |
 | **MultiWIN** | Gas-Brennwert | Vorbereitet |
 | Kaskade, andere Wärmepumpen, Gas- und Ölkessel, E-Heizung | | Vorbereitet |
 
 </details>
 
-**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
+**Unterstützt:** an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. Das gilt für die Baureihe, nicht für jede Ausführung einzeln. **Vorbereitet:** in der Gerätedatenbank beschrieben, noch an keiner Anlage geprüft. Geräte, die hier fehlen, erkennt HeatNexus, sobald ihre Bauart in der Gerätedatenbank steht.
 
 **Nicht auslesbar** sind Geräte ohne InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, der Solarregler der SolarWIN und die REG-Standardregelung. Die BioWIN Ultegra braucht ein InfoWIN Touch.
 
@@ -141,8 +142,8 @@ Diese Baureihen sind unterstützt:
 
 1. Unter *Einstellungen → Marketplace* nach **HeatNexus** suchen und herunterladen. Bis Home Assistant 2026.10 heißt der Katalog HACS. Mit HACS startest du Home Assistant nach dem Herunterladen neu.
 2. Unter *Einstellungen → Geräte & Dienste* die Integration **HeatNexus** hinzufügen. Meist bietet Home Assistant die Steuerung schon als gefunden an.
-3. Die Adresse der Steuerung als IP oder Hostname, den Benutzer `USER` und das Passwort eintragen, ab Werk `123`. Ist es geändert, hilft [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden). Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung, siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
-4. Der letzte Schritt zeigt, was HeatNexus gefunden und gewählt hat. Ändern lässt sich das später unter *Konfigurieren*.
+3. Die Adresse der Steuerung als IP oder Hostname und das Passwort eintragen, ab Werk `123`. Ist es geändert, hilft [Passwort herausfinden](https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden). Der Port bleibt auf 80. Ein anderer gilt nur bei einer Portweiterleitung, siehe [Port](https://xicetea.github.io/HeatNexus/ANLEITUNG#port).
+4. Der letzte Schritt zeigt, was HeatNexus gefunden und gewählt hat. Ändern lässt sich das später im HeatNexus-Panel unter *Einstellungen*.
 
 Der erste Durchlauf liest die ganze Anlage ein und dauert bis zu zwei Minuten. HeatNexus schreibt auf eine Heizungsanlage. Service- und Werksparameter sind ab Werk abgeschaltet. Du nutzt HeatNexus auf eigene Verantwortung.
 

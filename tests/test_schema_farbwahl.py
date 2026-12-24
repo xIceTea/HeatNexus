@@ -288,7 +288,10 @@ def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
     assert re.search(r"\.karten-anlage \{[^}]*color: var\(--hn-marke\)", karten)
     assert re.search(r"\.fragezeichen \{[^}]*color: var\(--hn-marke\)", karten)
     assert re.search(r"\.dialog-taste\.akzent \{[^}]*background: var\(--hn-haupttaste\)", dialog)
-    assert re.search(r"\.dialog-taste\.verwerfen \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
+    assert re.search(
+        r"\.dialog-taste\.verwerfen[^{}]*\{[^}]*color: var\(--hn-verwerfen-text\)", dialog
+    )
+    assert ":hover:not(" not in dialog, "schlägt sonst die Farbe der Haupttaste"
     assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
     zeitprogramme = (stil / "zeitprogramme.js").read_text(encoding="utf-8")
     assert re.search(

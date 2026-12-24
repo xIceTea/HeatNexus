@@ -141,10 +141,6 @@ export const KOPFLEISTE = `
   @media (max-width: 700px) {
     .reiter .rahmen .reiter-griff { width: 36px; height: 36px; }
   }
-  .menue-taste:focus-visible, .werkzeugliste button:focus-visible,
-  .waehler button:focus-visible, .reiter button:focus-visible {
-    outline: 2px solid var(--hn-akzent); outline-offset: 2px;
-  }
   .anlagen-trenner {
     display: flex; align-items: center; gap: 12px;
     margin: 8px 16px 0; padding-top: 16px;

@@ -10,6 +10,7 @@
  */
 
 import { BESTAETIGUNG_MAX_MS, NACHFASS_PLAN, RUECKMELDUNG_MS } from "../ordnung.js";
+import { zahlHuelle } from "./zahlfeld.js";
 import { zeitpunktText } from "./zeit.js";
 
 export const BedienenMixin = (Basis) =>
@@ -122,10 +123,11 @@ export const BedienenMixin = (Basis) =>
         if (vorgabe.max != null) feld.max = vorgabe.max;
         feld.step = vorgabe.step != null ? vorgabe.step : 1;
         feld.value = vorgabe.wert != null ? vorgabe.wert : "";
-        const beschriftung = document.createElement("label");
+        const name = vorgabe.beschriftung || this._t("Wert");
+        feld.setAttribute("aria-label", name);
+        const beschriftung = document.createElement("div");
         beschriftung.className = "dialog-zahl-zeile";
-        beschriftung.append(vorgabe.beschriftung || "Wert", feld);
-        if (vorgabe.einheit) beschriftung.append((vorgabe.einheit === "°C" ? "\u202f" : " ") + vorgabe.einheit);
+        beschriftung.append(name, zahlHuelle(feld, { t: (wort) => this._t(wort), name, einheit: vorgabe.einheit || null, start: vorgabe.min }));
         eingaben.push({ feld, zeile: beschriftung });
       }
 
@@ -222,6 +224,11 @@ export const BedienenMixin = (Basis) =>
       if (abgeloest && vorgang.anzeige !== anzeige) this._loeschen(vorgang.anzeige);
       return !abgeloest;
     });
+    const auftrag = { anzeige, kennung, nachfolger: null };
+    this._unterwegs.forEach((frueher) => {
+      if (frueher.anzeige === anzeige || (!!kennung && frueher.kennung === kennung)) frueher.nachfolger = auftrag;
+    });
+    this._unterwegs.add(auftrag);
     anzeige.dataset.belegt = "1";
     anzeige.className = "rueckmeldung laeuft";
     anzeige.textContent = this._t("wird übertragen …");
@@ -233,6 +240,14 @@ export const BedienenMixin = (Basis) =>
       console.warn("HeatNexus: Befehl abgelehnt", err);
       this._freigeben(anzeige, RUECKMELDUNG_MS);
       return false;
+    } finally {
+      this._unterwegs.delete(auftrag);
+    }
+
+    // Überholt, während der Aufruf lief: Auf diesen Stand wartet niemand mehr.
+    if (auftrag.nachfolger) {
+      if (auftrag.nachfolger.anzeige !== anzeige) this._loeschen(anzeige);
+      return true;
     }
 
     if (!bestaetigt) {

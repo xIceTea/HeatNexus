@@ -13,9 +13,12 @@ verstellt hat.
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 from .conftest import requires_ha
+from .test_plattformen import FakeCoordinator, _beschreibung
 
 pytestmark = requires_ha()
 
@@ -50,6 +53,7 @@ class _Anlage:
         self.optimistisch: list[int] = []
         self._ruecksprung_fehler = 0
         self._ruecksprung_naechster = 0.0
+        self._wahl_unterwegs = 0
         basis = climate.WindhagerBaseThermostat
         self._pruefen = basis._ruecksprung_pruefen.__get__(self)
         self._ruecksprung_erledigt = basis._ruecksprung_erledigt.__get__(self)
@@ -239,3 +243,167 @@ def test_zeitgrenze_ist_kuerzer_als_der_nachlade_burst_lang(climate):
 
     burst = NACHFASS_ANZAHL * NACHFASS_INTERVALL
     assert burst < climate.OPTIMISTIC_MAX_AGE_S
+
+
+# ---------------------------------------------------------------------------
+# Neue Betriebswahl über die Auswahl-Entität
+# ---------------------------------------------------------------------------
+KREIS, NACHBAR = "/1/15/0", "/1/16/0"
+
+
+@pytest.fixture
+async def kreise(hass, climate):
+    """Zwei Heizkreise im Standby mit laufender Vorgabe, dazu die Auswahl des ersten."""
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry, MockEntityPlatform
+
+    from custom_components.heatnexus.select import WindhagerSelect
+
+    koordinator = FakeCoordinator({f"{p}/3/50/0": "0" for p in (KREIS, NACHBAR)})
+    koordinator.last_update_success = True
+    eintrag = MockConfigEntry(domain="heatnexus")
+    eintrag.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={("heatnexus", "SN1")}
+    )
+    # Darüber findet die Entität das Gerät der Steuerung, an dem ihres hängt.
+    koordinator.hass, koordinator.config_entry = hass, eintrag
+    thermostate = [
+        climate.WindhagerThermostatClimate(koordinator, _beschreibung(id=f"SN1{p}", prefix=p))
+        for p in (KREIS, NACHBAR)
+    ]
+    auswahl = WindhagerSelect(
+        koordinator, _beschreibung(oid=f"{KREIS}/3/50/0", type="select", enum="3/50")
+    )
+    plattformen = [
+        MockEntityPlatform(hass, domain=domaene, platform_name="heatnexus")
+        for domaene in ("climate", "select")
+    ]
+    for plattform in plattformen:
+        plattform.config_entry = eintrag
+    await plattformen[0].async_add_entities(thermostate)
+    await plattformen[1].async_add_entities([auswahl])
+    for thermostat in thermostate:
+        await thermostat.async_set_vorgabe(21.0, 120)
+        thermostat._handle_coordinator_update()
+    koordinator.client.geschrieben.clear()
+    yield koordinator, thermostate, auswahl
+    for plattform in plattformen:
+        await plattform.async_reset()
+
+
+async def _programm_1_waehlen(hass, thermostate, auswahl) -> None:
+    await auswahl.async_select_option(auswahl._value_to_label[1])
+    for thermostat in thermostate:
+        thermostat._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_programm_1_ueber_die_auswahl_bleibt_nach_einer_vorgabe_stehen(hass, climate, kreise):
+    """Die Auswahl beendet die Vorgabe; das Thermostat stellt den Standby davor nicht zurück."""
+    koordinator, thermostate, auswahl = kreise
+    await _programm_1_waehlen(hass, thermostate, auswahl)
+
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1"), (f"{KREIS}/2/10/0", "0")]
+    # Der gespeicherte Zustand trägt den Merker nicht mehr über einen Neustart.
+    zustand = hass.states.get(thermostate[0].entity_id)
+    assert climate.ATTR_MODUS_DAVOR not in zustand.attributes
+    assert thermostate[1]._modus_davor == 0, "der andere Heizkreis springt weiter zurück"
+
+
+async def test_eine_gescheiterte_auswahl_laesst_den_ruecksprung_stehen(hass, kreise, monkeypatch):
+    koordinator, thermostate, auswahl = kreise
+
+    async def ablehnen(*_args, **_angaben) -> None:
+        raise OSError("keine Antwort")
+
+    monkeypatch.setattr(koordinator.client, "update", ablehnen)
+    with pytest.raises(OSError):
+        await _programm_1_waehlen(hass, thermostate, auswahl)
+
+    assert thermostate[0]._modus_davor == 0
+
+
+@pytest.mark.parametrize("gelingt", [True, False])
+async def test_der_ruecksprung_wartet_auf_die_antwort_zur_auswahl(
+    hass, kreise, monkeypatch, gelingt
+):
+    """Die Vorgabe läuft ab, während die Auswahl noch schreibt."""
+    koordinator, thermostate, auswahl = kreise
+    schreiben, antwort = koordinator.client.update, asyncio.Event()
+
+    async def verzoegert(oid, wert, **angaben):
+        if (oid, wert) == (f"{KREIS}/3/50/0", "1"):
+            await antwort.wait()
+            if not gelingt:
+                raise OSError("keine Antwort")
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", verzoegert)
+    wahl = hass.async_create_task(auswahl.async_select_option(auswahl._value_to_label[1]))
+    await asyncio.sleep(0)
+    koordinator.data["oids"][f"{KREIS}/2/10/0"] = "0"
+    thermostate[0]._handle_coordinator_update()
+    await asyncio.sleep(0)
+    assert koordinator.client.geschrieben == [], "der Rücksprung wartet"
+
+    antwort.set()
+    await asyncio.gather(wahl, return_exceptions=True)
+    thermostate[0]._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    # Scheitert die Wahl, holt das Thermostat den Rücksprung nach.
+    erwartet = "1" if gelingt else "0"
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", erwartet)]
+    assert thermostate[0]._modus_davor is None
+    assert thermostate[0].raw_selected_mode() == int(erwartet)
+
+
+async def test_eine_gescheiterte_auswahl_holt_den_ruecksprung_ohne_abruf_nach(
+    hass, kreise, monkeypatch
+):
+    """Ohne geänderte Werte meldet sich der Abruf nicht noch einmal."""
+    koordinator, thermostate, auswahl = kreise
+    schreiben = koordinator.client.update
+
+    async def verzoegert(oid, wert, **angaben):
+        if (oid, wert) == (f"{KREIS}/3/50/0", "1"):
+            koordinator.data["oids"][f"{KREIS}/2/10/0"] = "0"
+            thermostate[0]._handle_coordinator_update()
+            raise OSError("keine Antwort")
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", verzoegert)
+    with pytest.raises(OSError):
+        await auswahl.async_select_option(auswahl._value_to_label[1])
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "0")]
+
+
+async def test_ein_gescheiterter_ruecksprung_ueberstimmt_die_neue_wahl_nicht(
+    hass, kreise, monkeypatch
+):
+    """Die Vorgabe ist abgelaufen, der Rücksprung wartet noch auf die Antwort der Anlage."""
+    koordinator, thermostate, auswahl = kreise
+    schreiben, antwort = koordinator.client.update, asyncio.Event()
+
+    async def verzoegert(oid, wert, **angaben):
+        if (oid, wert) == (f"{KREIS}/3/50/0", "0"):
+            await antwort.wait()
+            raise OSError("keine Antwort")
+        return await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", verzoegert)
+    koordinator.data["oids"][f"{KREIS}/2/10/0"] = "0"
+    thermostate[0]._handle_coordinator_update()
+    await auswahl.async_select_option(auswahl._value_to_label[1])
+    antwort.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    monkeypatch.setattr(koordinator.client, "update", schreiben)
+    thermostate[0]._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1")]
+    assert thermostate[0]._modus_davor is None
+    assert thermostate[0].raw_selected_mode() == 1

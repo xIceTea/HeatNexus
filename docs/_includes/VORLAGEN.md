@@ -1,9 +1,9 @@
 # Vorlagen und Aktionen
 
-HeatNexus liefert sieben Automations-Vorlagen und vierzehn Aktionen mit. Die
+HeatNexus liefert sieben Automations-Vorlagen und sechzehn Aktionen mit. Die
 Vorlagen landen bei der Einrichtung unter
 `blueprints/automation/heatnexus/` und werden mit jeder neuen Fassung
-aufgefrischt; welche mitkommen, steht in den Optionen.
+aufgefrischt; welche mitkommen, steht in den Einstellungen unter „Erweitert“.
 
 ## Automations-Vorlagen
 
@@ -51,8 +51,10 @@ Absenken gemerkt. Zur Auswahl stehen Absenkbetrieb, Standby und Heizbetrieb.
 
 ### Betriebsdauer erfassen
 
-Zählt, wie lange die Anlage tatsächlich gelaufen ist — anhand der Betriebsart
-und der Zustände, die als Ruhe gelten.
+Misst, wie lange ein Anlagenteil ununterbrochen läuft. Am Kessel wählst du dafür
+den Sensor „Betriebsphase“, am Heizkreis „Betriebsart“, und dazu die Zustände, die
+als Stillstand gelten. Vorher legst du drei Helfer an: einen Ein-/Ausschalter,
+ein Datum mit Uhrzeit und eine Zahl.
 
 ### Legionellenschutz nachbilden
 
@@ -126,13 +128,14 @@ data:
 ### Behaglichkeitskorrektur
 
 Für Fühler, die dauerhaft zu warm oder zu kalt messen, weil sie ungünstig
-hängen. Der Betrag liegt zwischen −3 und +3 K und wird auf die gemessene
-Raumtemperatur aufgeschlagen.
+hängen. Der Betrag liegt zwischen −3 und +3 K und wird auf den Raumsollwert
+aufgeschlagen: Ein positiver Wert heizt wärmer. Zeigt der Fühler 1 K zu viel an,
+bleibt der Raum zu kühl; dann gehört +1 K hinein.
 
 ### Zeitprogramm setzen
 
-Zwei Wege. Vereinfacht über `switch_points` — mit `weekdays`, sonst gilt es
-täglich:
+Zwei Wege. Vereinfacht über `switch_points`: Mit `weekdays` ändern sich nur die
+genannten Tage, ohne `weekdays` gilt das Programm täglich:
 
 ```yaml
 action: heatnexus.set_time_program
@@ -145,7 +148,7 @@ data:
     - { time: "22:00", value: 18 }
 ```
 
-Oder über `blocks` mit voller Kontrolle über mehrere Wochentag-Gruppen:
+Oder über `blocks`. Das ersetzt das ganze Programm mit allen Wochentag-Gruppen:
 
 ```yaml
 action: heatnexus.set_time_program

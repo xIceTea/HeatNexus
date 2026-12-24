@@ -1263,7 +1263,7 @@ def test_programm_nennt_den_per_betriebswahl_abgeschalteten_heizkreis(m, w, betr
         ),
         (
             "nl",
-            "Geen ingreep – het verwarmingscircuit staat uit op de regeling, buitentemp. 17,6\u202f°C.",
+            "Geen ingreep – het verwarmingscircuit staat uit op de regelaar, buitentemp. 17,6\u202f°C.",
         ),
     ],
 )
@@ -1294,7 +1294,7 @@ def vh(m):
 
 def _vh(vh, stufe, rueckkehr=False, stunden=10):
     bis = MORGEN + timedelta(hours=stunden)
-    return vh.Vorhersage(stufe, bis, 20.9, bis, (), 20.8, 0.2, rueckkehr)
+    return vh.Vorhersage(stufe, bis, 20.9, (), 20.8, 0.2, rueckkehr)
 
 
 def modell_absenkung(m, **felder):

@@ -4,8 +4,8 @@ export const STEUERUNG = `
   /* --- Steuerung ------------------------------------------------------- */
   .regler { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
   .regler button {
-    width: 42px; height: 42px; border-radius: var(--hn-radius-zeile); font: inherit;
-    font-size: var(--hn-zahl-20); font-weight: 600; cursor: pointer; color: inherit;
+    width: 44px; height: 44px; flex: none; border-radius: var(--hn-radius-pille); font: inherit;
+    font-size: var(--hn-zahl-20); font-weight: 400; cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
   }

@@ -75,8 +75,8 @@ Detail mit den Tasten, die für den Eintrag gelten.
 | Störung am Kessel zurücksetzen | Die Störung liegt an, und die Option ist eingeschaltet. | Steuerungen ab Fassung 2 heben damit die Störung am Kessel auf, wie mit der Taste „Zurücksetzen“ an ihrem Bediengerät. |
 
 Das Zurücksetzen am Kessel ist ab Werk ausgeschaltet. Die Option „Störungen am Kessel
-zurücksetzen erlauben“ steht unter Einstellungen → Geräte & Dienste → HeatNexus
-→ Optionen → Allgemein. Sie gilt für die ganze Anlage und bleibt über Updates
+zurücksetzen erlauben“ steht in den
+[Einstellungen](#einstellungen-im-panel) unter „Oberfläche“. Sie gilt für die ganze Anlage und bleibt über Updates
 erhalten. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat. Jede
 Aktion steht mit dem auslösenden Benutzer im Logbuch.
 
@@ -123,9 +123,12 @@ Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unt
 Ascheaustragung.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
-Brennstoff. Der Verbrauch steht bei den Zählerständen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
+Brennstoff. Der Verbrauch steht bei den Zählerständen. Der Sensor „Brennstoffenergie“
+zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
-gesamt und je Einheit.
+gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
+Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
+genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
 - **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
@@ -180,8 +183,8 @@ rechnet HeatNexus die vergangenen Tage aus der Langzeitstatistik nach.
 | Heizkreis | Wärmespeicher, gemessene Heizgrenze, Räume am Ziel, Nachtabsenkung, Vorlauf unter Soll |
 | Kessel | Brennerläufe, Wirkung der Automatik, Energie je Heizgradtag, höchste Kesseltemperatur (ab BioWIN 2, PuroWIN) |
 
-Der Kopf der Karte nennt, wie viele Kennwerte schon ein Ergebnis haben. Kacheln
-und Gruppen mit Ergebnis stehen vorn.
+Kennwerte ohne Ergebnis stehen zugeklappt am Ende der Karte. Die Zeile darüber
+nennt ihre Zahl, ein Tipp klappt sie auf.
 
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
@@ -206,6 +209,23 @@ Ausblenden, und ein späterer Hinweis erscheint wie neu.
 
 Unter „Ansicht bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite
 Kachel nennt unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
+
+### Strompreis und Heizkosten
+
+Die Karte „Strom und Heizkosten“ steht an Anlagen mit Wärmepumpe oder Hybridmanager und braucht
+einen eingetragenen [Strompreis](#strompreis). Gibt es erst einen der beiden Teile, trägt sie dessen
+Namen. „Heizkosten“ erscheint, sobald die ersten Werte gezählt sind. „Strompreis“ erscheint an einer Wärmepumpe ohne Hybridmanager nur mit einem Preis aus
+einer Entität, am Hybridmanager auch mit einem festen Preis.
+
+**Strompreis** zeigt den Endpreis, bei einem Preis aus einer Entität je Stunde für heute und morgen. An einer Wärmepumpe sind günstige
+und teure Stunden gefärbt, dazu steht das nächste günstige Fenster. An einem Hybridmanager zeigt der
+Teil den Preis, bis zu dem Strom günstiger heizt als Pellets. Weitere Tage erscheinen als Prognose,
+wenn die Quelle sie liefert.
+
+**Heizkosten** zeigt, was Wärmepumpe und Pellets heute, im Monat und im Jahr gekostet haben, samt
+Preis je kWh Wärme. Den Strom rechnet HeatNexus mit dem Preis der Stunde ab. Die AeroWIN DELUXE
+zählt ihn selbst; an der BioWIN Hybrid lässt sich in den Einstellungen ein Stromzähler wählen. Ohne
+Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu.
 
 ### So rechnet die Auswertung
 

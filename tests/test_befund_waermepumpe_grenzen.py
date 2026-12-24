@@ -79,6 +79,18 @@ def test_volumenstrom_unter_minimum(gr, minuten, hinweis):
     assert (b.status == gr.form.HINWEIS) is hinweis
 
 
+@pytest.mark.parametrize(("lesungen", "minuten"), [(1, 0), (2, 30)])
+def test_ein_selten_gelesener_volumenstrom_zaehlt_nur_bis_zur_letzten_lesung(gr, lesungen, minuten):
+    """Eine Lesung alle 30 Minuten steht über sechs Takte; allein belegt sie keine Dauer."""
+    abstand = timedelta(minutes=30)
+    proben = []
+    for i in range(6 * lesungen + 1):
+        unter = i < 6 * lesungen
+        m = gr.Messung(0, 0.3 if unter else 0.9, 0.5, leistung=60.0, abstand=abstand)
+        proben.append((BEGINN + timedelta(minutes=5 * i), m))
+    assert _befund(gr, _lauf(gr, proben), "wp_volumenstrom").wert == minuten
+
+
 def test_volumenstrom_knapp_unter_minimum_zaehlt_nicht(gr):
     m = gr.Messung(volumenstrom=0.45, minimum=0.5, leistung=60.0)
     tage = _lauf(gr, [(BEGINN + timedelta(minutes=i), m) for i in range(30)])

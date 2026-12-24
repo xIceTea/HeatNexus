@@ -62,6 +62,21 @@ jobs:
       - run: python tools/changelogregel.py --bereich origin/main...HEAD
       - run: python tools/importpruefung.py
 
+  mypy:
+    name: Typprüfung
+    # Ein Release-Zweig dieses Repos läuft schon beim Push; sein PR startete denselben Lauf ein zweites Mal.
+    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'release/') || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      # Mit Home Assistant, sonst gälten alle Aufrufe dorthin ungeprüft als richtig.
+      - run: pip install -r requirements_test.txt
+      - run: mypy
+
   pytest:
     name: ${{ matrix.titel }}
     # Ein Release-Zweig dieses Repos läuft schon beim Push; sein PR startete denselben Lauf ein zweites Mal.

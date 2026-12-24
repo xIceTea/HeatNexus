@@ -7,7 +7,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
-import { heuteServer, kalenderdatumText } from "./zeit.js";
+import { heuteServer } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
 const STUECKE_MAX = 12;
@@ -130,11 +130,12 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) {
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
-        return letzte ? kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) : "";
+        return letzte ? this._kalenderdatum(letzte.tag) : "";
       }
-      if (a.gereinigt_am) return kalenderdatumText(a.gereinigt_am, this._hass, this._panelSprache());
+      if (a.gereinigt_am) return this._kalenderdatum(a.gereinigt_am);
       if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
+      if (b.art === "heizkosten") return this._hkEuro(b.wert);
       const zahl = this._befundZahl(b.wert);
       const plus = ["naechte", "abgas", "abgasverlust", "starts", "arbeitszahl"].includes(b.art) && b.wert > 0 ? "+" : "";
       return `${plus}${zahl}\u202f${b.einheit || ""}`.trim();
@@ -178,6 +179,7 @@ export const BefundKachelMixin = (Basis) =>
           aussen: "Außenfühler misst zu warm",
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
+          preis: "Kein Preis gemeldet",
         }[b.grund] || "Sammelt noch Tage"
       );
     }
@@ -197,7 +199,9 @@ export const BefundKachelMixin = (Basis) =>
       const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));
-      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)), punkt);
+      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)));
+      // Preis und Kosten sind weder auffällig noch unauffällig.
+      if (!["strompreis", "heizkosten"].includes(b.art)) kopf.appendChild(punkt);
       kachel.appendChild(kopf);
       if (leer) {
         kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
@@ -205,6 +209,9 @@ export const BefundKachelMixin = (Basis) =>
         const zeile = knoten("span", "befund-kachelzeile");
         zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
+        if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
+        const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);
+        if (preisstufe) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t(preisstufe[1])));
         const rest = this._pflegerest(b);
         if (rest) zeile.appendChild(knoten("span", "befund-kachelstufe", rest));
         if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
@@ -285,6 +292,7 @@ export const BefundKachelMixin = (Basis) =>
       if (b.art === "heizgrenze" && b.wert !== null && b.wert !== undefined) return this._spurHeizgrenze(b);
       if (b.art === "energie" && (a.punkte || []).length) return this._spurEnergie(a.punkte);
       if (b.art === "starts" && b.wert !== null && b.wert !== undefined && a.starts) return this._spurStarts(a.starts);
+      if (b.art === "strompreis") return this._spSpur(a);
       if (b.art === "brennstoff") return this._spurVorrat(b);
       if (b.art.startsWith("pflege_")) return this._spurFrist(b);
       if ((a.je_tag || []).length) return this._spurFolge(b);
@@ -435,8 +443,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
         anfang: this._tMit("erledigt {datum}", { datum: this._kurzdatum(a.zuletzt) }),
         ende: rest,
-        vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) }),
-        offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : rest,
+        vergangen: this._tMit("seit {datum} vergangen", { datum: this._kalenderdatum(a.zuletzt) }),
+        offen: a.datum ? this._tMit("bis {datum}", { datum: this._kalenderdatum(a.datum) }) : rest,
       });
     }
 
@@ -448,8 +456,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
         anfang: this._tMit("Lieferung {datum}", { datum: this._kurzdatum(letzte.tag) }),
         ende: this._tMit("reicht bis {datum}", { datum: this._kurzdatum(a.datum) }),
-        vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) }),
-        offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }),
+        vergangen: this._tMit("seit {datum} verbraucht", { datum: this._kalenderdatum(letzte.tag) }),
+        offen: this._tMit("reicht bis {datum}", { datum: this._kalenderdatum(a.datum) }),
       });
     }
 
