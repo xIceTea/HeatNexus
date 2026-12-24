@@ -17,9 +17,11 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
+- Ein mit HeatNexus nachgetragener Zählerstand lässt sich dort rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 ### Behoben
 
+- „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.

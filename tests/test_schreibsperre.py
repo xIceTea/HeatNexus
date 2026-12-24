@@ -280,9 +280,13 @@ def _zaehleranlage(
         return status, ""
 
     client._datapoint_lesen, client._put, client.anlage = lesen, put, anlage
-    client.nach_dem_nachtrag = lambda oid, sprung, *wert: client.gemeldet.append(
-        (oid, sprung, *wert)
-    )
+    client.spaet = []
+
+    def nachgetragen(oid, sprung, wert, _kontext, spaet):
+        client.gemeldet.append((oid, sprung, wert))
+        client.spaet.append(spaet)
+
+    client.nach_dem_nachtrag = nachgetragen
     return client
 
 
@@ -389,7 +393,7 @@ def test_vorgemerkt_wird_der_stand_den_die_anlage_meldet():
     client = _zaehleranlage("1200", rundet=lambda wert: str(int(wert) + 1))
     _zuschlag(client, 300)
     assert client.vorgemerkt == [(BETRIEBSSTUNDEN, "1501")]
-    assert client.gemeldet == [(BETRIEBSSTUNDEN, 301, "1501")]
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 300, "1501")]
 
 
 def test_ein_spaet_gemeldeter_nachtrag_wird_beim_naechsten_lesen_verbucht(caplog):
@@ -534,3 +538,161 @@ def test_die_aktion_schreibt_den_zuschlag():
     koordinator.client = client = _zaehleranlage("1200")
     asyncio.run(zaehler.async_zaehler_nachtragen(dazu=8200))
     assert client.gemeldet == [(BETRIEBSSTUNDEN, 8200, "9400")]
+
+
+# ---------------------------------------------------------------------------
+# Rücknahme eines Nachtrags
+# ---------------------------------------------------------------------------
+# Höchster bekannter Stand und Sprung des Nachtrags: 1200 h auf 9400 h.
+NACHTRAG = (9400.0, 8200.0)
+
+
+def _zuruecknehmen(client, nachtrag=NACHTRAG):
+    """Der Stand, den die Anlage danach meldet und der vorgemerkt wird, sonst ``None``."""
+    client.begonnen, vorgemerkt = [], []
+    client.nach_dem_schreiben = lambda _oid, wert: vorgemerkt.append(wert)
+
+    async def beginnen(stand, ziel):
+        client.begonnen.append((stand, ziel, list(client.gesendet)))
+
+    asyncio.run(client.nachtrag_zuruecknehmen(BETRIEBSSTUNDEN, lambda _: nachtrag, beginnen))
+    return vorgemerkt[0] if vorgemerkt else None
+
+
+@pytest.mark.parametrize(("stand", "danach"), [("9400", "1200"), ("9457", "1257")])
+def test_die_ruecknahme_zieht_den_sprung_ab_und_behaelt_seither_gezaehltes(stand, danach):
+    client = _zaehleranlage(stand)
+    assert _zuruecknehmen(client) == danach
+    assert client.anlage["value"] == danach
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, danach)]
+
+
+def test_die_ruecknahme_traegt_die_stellen_des_stands():
+    client = _zaehleranlage("12.53")
+    assert _zuruecknehmen(client, (12.5, 12.0)) == "0.53"
+
+
+def test_ein_kleinerer_stand_als_der_nachgetragene_wird_abgewiesen():
+    """Nach dem Tausch der Regelung zählt der Zähler neu; der alte Sprung gehört nicht mehr zu ihm."""
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("9399")
+    with pytest.raises(WindhagerWriteError) as fehler:
+        _zuruecknehmen(client)
+    assert fehler.value.translation_key == "nachtrag_passt_nicht"
+    assert fehler.value.translation_placeholders == {
+        "oid": BETRIEBSSTUNDEN,
+        "stand": "9399",
+        "wert": "9400",
+    }
+    assert client.gesendet == []
+
+
+def test_ein_schreibgeschuetzter_zaehler_nimmt_keine_ruecknahme_an():
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("9400")
+    client.anlage["writeProt"] = True
+    with pytest.raises(WindhagerWriteError) as fehler:
+        _zuruecknehmen(client)
+    assert fehler.value.translation_key == "zaehler_schreibgeschuetzt"
+    assert client.gesendet == []
+
+
+@pytest.mark.parametrize("status", [502, None])
+def test_ohne_antwort_entscheidet_auch_bei_der_ruecknahme_die_ruecklesung(status):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("9457", status=status)
+    with pytest.raises(WindhagerWriteError):
+        _zuruecknehmen(client)
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1257")]
+
+
+def test_eine_spaet_gemeldete_ruecknahme_verbucht_das_naechste_lesen():
+    client = _zaehleranlage("9400", nimmt_an=False)
+    assert _zuruecknehmen(client) is None
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "9401")])  # die Anlage zählt nur weiter
+    assert client.gemeldet == []
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1202")])
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1201")]
+
+
+def test_zaehlt_die_anlage_waehrend_der_ruecknahme_weiter_bleibt_das_zuwachs():
+    client = _zaehleranlage("9400", rundet=lambda wert: str(int(wert) + 1))
+    assert _zuruecknehmen(client) == "1201"
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1201")]
+
+
+def test_liest_der_abruf_vor_der_antwort_auf_den_put_ist_der_sprung_schon_verbucht():
+    """Sonst gälte der kleinere Stand als Neubeginn, und der Sprung verschöbe ihn ein zweites Mal."""
+    client = _zaehleranlage("9400")
+    put, gesehen = client._put, []
+
+    async def abruf_dazwischen(url, rumpf, oid):
+        antwort = await put(url, rumpf, oid)
+        client._gelesenes_uebernehmen([(oid, client.anlage["value"])])
+        gesehen.extend(client.gemeldet)
+        return antwort
+
+    client._put = abruf_dazwischen
+    _zuruecknehmen(client)
+    assert gesehen == [(BETRIEBSSTUNDEN, -8200, "1200")]
+    assert client.gemeldet == gesehen
+
+
+def test_eine_abgelehnte_ruecknahme_verbucht_spaeter_nichts():
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("9400", status=409, nimmt_an=False)
+    with pytest.raises(WindhagerWriteError) as fehler:
+        _zuruecknehmen(client)
+    assert fehler.value.translation_key == "wert_abgelehnt"
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1200")])
+    assert client.gemeldet == []
+
+
+@pytest.mark.parametrize("weg", ["update", "_schreiben_roh"])
+def test_dienst_zahlenfeld_und_menueansicht_verringern_auch_nach_einem_nachtrag_nichts(weg):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("1200")
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "9400"))
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(getattr(client, weg)(BETRIEBSSTUNDEN, "1200"))
+    assert fehler.value.translation_key == "zaehler_nur_aufwaerts"
+    assert client.gesendet == [BETRIEBSSTUNDEN]
+
+
+@pytest.mark.parametrize("status", [200, 502])
+def test_nach_der_ruecknahme_zeigt_der_abruf_den_nachgetragenen_stand_nicht_mehr(status):
+    """Die Vormerkung des Nachtrags läge sonst bis zu ihrem Ablauf über dem gelesenen Wert."""
+    import contextlib
+
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("18127", status=status)
+    client.register_poll_oid(BETRIEBSSTUNDEN)
+    with contextlib.suppress(WindhagerWriteError):
+        asyncio.run(client.update(BETRIEBSSTUNDEN, "18227"))
+    client.vormerken(BETRIEBSSTUNDEN, "18227")
+    with contextlib.suppress(WindhagerWriteError):
+        _zuruecknehmen(client, (18227.0, 100.0))
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "18127")])
+    assert client.ueberlagern(dict(client._letzte_werte)) == {BETRIEBSSTUNDEN: "18127"}
+
+
+def test_vor_dem_schreiben_der_ruecknahme_wird_ihr_beginn_gesichert():
+    client = _zaehleranlage("9457")
+    _zuruecknehmen(client)
+    assert client.begonnen == [(9457, 1257, [])]
+
+
+@pytest.mark.parametrize(("nimmt_an", "spaet"), [(True, False), (False, True)])
+def test_nach_dem_nachfassen_gilt_ein_nachtrag_als_spaet(nimmt_an, spaet):
+    client = _zaehleranlage("1200", nimmt_an=nimmt_an)
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "1201"))
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 1, "1201")]
+    assert client.spaet == [spaet]

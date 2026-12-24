@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
 from .client.gemeinsam import ist_touch
-from .client.transport import netzadresse
+from .client.transport import netzadresse, schreibkontext
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -534,7 +534,8 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         """
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
-        await self.coordinator.client.update(self._oid, value, **zuschlag)
+        with schreibkontext(self._context):
+            await self.coordinator.client.update(self._oid, value, **zuschlag)
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:

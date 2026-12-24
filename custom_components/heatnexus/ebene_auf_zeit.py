@@ -32,7 +32,9 @@ from .client.ebene_auf_zeit import (
     SitzungFehler,
     anzeige,
 )
-from .client.schreibsperre import funktionen
+from .client.gemeinsam import gnmn_aus_oid
+from .client.schreibsperre import NUR_AUFWAERTS, funktionen
+from .client.transport import schreibkontext
 from .const import DOMAIN
 from .erkennungsstand import laufzeitdaten
 from .rechte import darf_stellen
@@ -421,11 +423,13 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
         if not darf_stellen(connection.user, lage.entitaeten(msg["oid"])):
             raise SitzungFehler("kein_recht")
         _lebenszeichen(hass, kennung, offen, connection)
-        ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
+        with schreibkontext(connection.context(msg)):
+            ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
     except SitzungFehler as fehler:
         _fehler(connection, msg, fehler)
         return
-    if ergebnis["geschrieben"]:
+    # Der Nachtrag eines Gesamtzählers steht schon im Logbuch, sobald die Anlage ihn meldet.
+    if ergebnis["geschrieben"] and gnmn_aus_oid(msg["oid"]) not in NUR_AUFWAERTS:
         _logbuch(hass, connection, msg, offen, ergebnis)
     if ergebnis.get("bestaetigt"):
         _entitaet_nachziehen(hass, offen, ergebnis["wert"])

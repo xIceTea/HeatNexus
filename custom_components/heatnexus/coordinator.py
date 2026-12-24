@@ -46,7 +46,7 @@ def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
 
     Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
     wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
-    und **löst sich von selbst auf**, sobald die Anlage wieder antwortet.
+    und löst sich von selbst auf, sobald die Anlage wieder antwortet.
     """
     ir.async_create_issue(
         hass,

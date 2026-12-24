@@ -1565,6 +1565,21 @@
     "zaehler_schritt": {
       "message": "This counter counts in steps of {schritt}. The value {wert} does not fit. Data point {oid}."
     },
+    "nachtrag_passt_nicht": {
+      "message": "The counter had already reached {wert} and now reads {stand}. This entry can no longer be undone. Data point {oid}."
+    },
+    "nachtrag_nicht_offen": {
+      "message": "This entry has already been undone, or there is a newer one."
+    },
+    "nachtrag_nicht_bestaetigt": {
+      "message": "The system has not reported the undone reading yet. HeatNexus keeps checking it."
+    },
+    "nachtrag_ungeklaert": {
+      "message": "The system has not reported the earlier undo yet. Until then, the reading cannot be changed."
+    },
+    "nachtrag_nicht_gesichert": {
+      "message": "Home Assistant could not save the undo. Nothing was written to the system."
+    },
     "sack_nicht_zurueck": {
       "message": "No bag of this size was booked today that could be taken back."
     }

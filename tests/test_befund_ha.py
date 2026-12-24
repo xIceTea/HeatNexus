@@ -2303,9 +2303,10 @@ async def test_ein_nachtrag_aendert_die_laufzeit_je_start_nicht(hass, anlage):
         tag[1]: {"starts": 6580, "bh": 18190},
     }
     await sammler.messen(jetzt)
-    async_dispatcher_send(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, Coordinator(), f"{KESSEL}/2/81/0", 1)
+    bh = f"{KESSEL}/2/81/0"
+    async_dispatcher_send(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, Coordinator(), bh, 1, "2", None, False)
     async_dispatcher_send(
-        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}/2/81/0", 8200
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, bh, 8200, "26401", None, False
     )
     sammler.coordinator.data["oids"][f"{KESSEL}/2/81/0"] = "26405"
     await sammler.messen(jetzt + timedelta(hours=1))
@@ -2352,8 +2353,9 @@ async def test_ein_nachtrag_aendert_das_brennstoffbuch_nicht(
     datum = dt_util.now().date()
     for n, stand in zip((2, 1), staende, strict=True):
         sammler.archiv.zaehler_setzen(KESSEL, (datum - timedelta(days=n)).isoformat(), stand)
+    oid, c = f"{KESSEL}{adresse}", sammler.coordinator
     async_dispatcher_send(
-        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}{adresse}", sprung
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, c, oid, sprung, str(heute), None, False
     )
     sammler.archiv.zaehler_setzen(KESSEL, datum.isoformat(), heute)
     verbrauch = brennstoff.tagesverbrauch(lager, {}, sammler.archiv.zaehler(KESSEL))

@@ -472,6 +472,28 @@ def test_ein_nachtrag_aendert_den_tageswert_nicht(sensoren):
     assert entity.extra_state_attributes["basis"] == 9400
 
 
+def test_die_ruecknahme_eines_nachtrags_aendert_den_tageswert_nicht(sensoren):
+    """Der Bezugspunkt geht mit hinunter; sonst gälte der kleinere Stand als Neubeginn."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "9400"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "9407")
+    entity.zaehler_nachgetragen(koordinator, ZAEHLER, -8200, "1207", None)
+    _fortschreiben(entity, koordinator, "1208")
+    assert entity.native_value == 8
+    assert entity.extra_state_attributes["basis"] == 1200
+
+
+def test_die_ruecknahme_der_starts_beginnt_keinen_neuen_lauf(sensoren):
+    entity, koordinator = _ableitung(
+        sensoren, {ZAEHLER: "1200", STARTS: "6040"}, type="zaehler_start", ausloeser_oid=STARTS
+    )
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1203", starts="6040")
+    entity.zaehler_nachgetragen(koordinator, STARTS, -6000, "40", None)
+    _fortschreiben(entity, koordinator, "1204", starts="40")
+    assert entity.native_value == 4
+
+
 def test_ein_nachtrag_an_anderer_stelle_laesst_den_bezugspunkt_stehen(sensoren):
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
     entity._bezugspunkt_pruefen()

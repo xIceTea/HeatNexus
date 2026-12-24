@@ -107,8 +107,8 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         await super().async_will_remove_from_hass()
 
     @callback
-    def zaehler_nachgetragen(self, coordinator: Any, oid: str, sprung: float) -> None:
-        """Ein Nachtrag hebt Bezugspunkt oder Marke um den Sprung; der Zuwachs bleibt, wie er war."""
+    def zaehler_nachgetragen(self, coordinator: Any, oid: str, sprung: float, *_: Any) -> None:
+        """Nachtrag und Rücknahme verschieben Bezugspunkt oder Marke; der Zuwachs bleibt, wie er war."""
         if coordinator is not self.coordinator:
             return
         if oid == self._oid and self._basis is not None:

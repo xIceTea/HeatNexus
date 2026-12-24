@@ -18,8 +18,11 @@ ABSCHNITT_PORT = "anschluss"
 
 # Meldung an die Plattformen, sobald nachträglich Entitäten dazugekommen sind
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
-# Ein Gesamtzähler wurde nachgetragen: Koordinator, Adresse, Sprung; gespeicherte Stände ziehen mit
+# Ein Gesamtzähler wurde nachgetragen (Sprung > 0) oder ein Nachtrag zurückgenommen (Sprung < 0):
+# Koordinator, Adresse, Sprung, zurückgelesener Stand, Kontext, spät gemeldet
 SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
+# Statt eines Sprungs: Ob die Anlage die Rücknahme ausgeführt hat, lässt sich nicht mehr feststellen.
+RUECKNAHME_UNGEKLAERT = 0.0
 # Die Auswahl hat `3/50` Betriebswahl Heizkreis geschrieben; trägt Koordinator und Funktionspräfix.
 SIGNAL_BETRIEBSWAHL_GEWAEHLT = "heatnexus_betriebswahl_gewaehlt"
 # Die Auswahl schreibt gerade `3/50`; trägt zusätzlich, ob das Schreiben beginnt oder endet.
