@@ -374,3 +374,22 @@ def test_die_brennraumtemperatur_verweist_auf_die_hauptreinigung(generator, spra
     if sprache == "de":
         assert "Hauptreinigung" in texte["FE330"]["info"]
         assert texte["AL188"]["text"] == texte["AL188"]["info"] == "Interner Fehler"
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+@pytest.mark.parametrize("meldung", ["E192", "E201", "E203", "I485"])
+def test_codes_aus_den_anleitungen_nennen_text_und_abhilfe(error_texts, meldung, sprache):
+    """Auch Codes, die in der Texttabelle des Herstellers fehlen, stehen nicht als Nummer da."""
+    (eintrag,) = error_texts.parse_messages(f"PUR 09{meldung}", sprache=sprache)
+    assert eintrag["text"] != error_texts._UNBEKANNT[sprache]
+    assert eintrag["info"]
+
+
+def test_die_ausgelieferten_texte_enthalten_jede_ergaenzung(generator, error_texts):
+    for sprache in ("de", *generator.FREMDSPRACHEN):
+        tabelle = error_texts._table(sprache)
+        for code, je_sprache in generator.ERGAENZTE_STOERUNGEN.items():
+            for feld, text in je_sprache[sprache].items():
+                assert tabelle[code][feld] == text
+        for code, vorbild in generator.GLEICHE_STOERUNGEN.items():
+            assert tabelle[code] == tabelle[vorbild]
