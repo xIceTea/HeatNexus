@@ -100,3 +100,18 @@ def test_von_einem_lon_adressraum_bleiben_nur_seine_adressen(anlage):
     anlage.devices, anlage.oids = [], set()
     anlage._wurzel_luecken_ueberbruecken()
     assert [d["id"] for d in anlage.devices] == ["nv"]
+
+
+async def test_eine_ebene_ohne_angekuendigte_laenge_wird_zu_ende_gelesen(anlage, monkeypatch):
+    """Nennt die Menüliste keine Anzahl, endet das Lesen erst mit der kurzen Seite."""
+    seiten = {
+        "": [{"OID": f"{PRAEFIX}/0/{n}/0"} for n in range(10)],
+        "?offset=10": [{"OID": f"{PRAEFIX}/0/{n}/0"} for n in range(10, 14)],
+    }
+
+    async def menue_abruf(url):
+        return seiten[url.partition(f"{PRAEFIX}/7")[2]], 200
+
+    monkeypatch.setattr(anlage, "_menue_abruf", menue_abruf)
+    anlage._menue_luecken = {}
+    assert len(await anlage._read_menu(PRAEFIX, "7", 0, None)) == 14
