@@ -36,24 +36,32 @@ def aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, i
     return gefunden
 
 
+def alarmcode(coordinator: Any, prefix: str) -> int | None:
+    """`2/0` Alarmcode einer Funktion: 0 ohne Störung, `None` ohne Zahl."""
+    wert = get_oid_value(coordinator, ALARMCODE, prefix)
+    stoerung = alarmcode_stoerung(wert)
+    return None if stoerung is None else int(wert) if stoerung else 0
+
+
+def aus_alarmcode(code: int, prefix: str, zeit: datetime) -> tuple[str, str, str, int, int]:
+    """Die Störung zu einem Alarmcode; als Zeit gilt der Abruf."""
+    art = "A" if ist_alarm(code) else "E"
+    tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
+    return tag, uhr, art, code, int(prefix.split("/")[2])
+
+
 def _aus_alarmcode(
     coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime
 ) -> list[tuple[str, str, str, int, int]]:
     """Ein neuer Code je Kessel; der letzte steht im Archiv, damit ein Neustart nicht noch einmal zählt."""
     gefunden = []
     for prefix in kessel:
-        wert = get_oid_value(coordinator, ALARMCODE, prefix)
-        stoerung = alarmcode_stoerung(wert)
-        if stoerung is None:
-            continue
-        code = int(wert) if stoerung else 0
-        if code == archiv.alarmcodes.get(prefix, 0):
+        code = alarmcode(coordinator, prefix)
+        if code is None or code == archiv.alarmcodes.get(prefix, 0):
             continue
         archiv.alarmcodes[prefix] = code
         if code:
-            art = "A" if ist_alarm(code) else "E"
-            tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
-            gefunden.append((tag, uhr, art, code, int(prefix.split("/")[2])))
+            gefunden.append(aus_alarmcode(code, prefix, zeit))
     return gefunden
 
 

@@ -6,18 +6,18 @@ in `geraete/*.py`.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.util import dt as dt_util
 
 from .. import geraete
-from ..client.gemeinsam import alarmcode_stoerung
-from ..error_texts import ist_alarm
 from . import meldungszahl
 
 # Wie der Fehlerspeicher im Feuerungsautomaten.
 JE_KESSEL = 10
+# Kehrt dieselbe Störung in dieser Zeit wieder, zählt die letzte Aufnahme mit, statt einen Platz zu belegen.
+WIEDERKEHR = timedelta(hours=24)
 
 Meldung = tuple[str, str, str, int, int]
 
@@ -43,33 +43,38 @@ class Beobachter:
         return []
 
     def _aus_alarmcode(self, coordinator: Any, zeit: datetime) -> list[Meldung]:
-        neu = []
-        for oid, wert in ((coordinator.data or {}).get("oids") or {}).items():
-            if not oid.endswith(meldungszahl.ALARMCODE):
+        # Als Menge: Zwei Erzeuger eines Knotens können denselben Code führen.
+        neu = set()
+        for prefix in _erzeuger(coordinator):
+            code = meldungszahl.alarmcode(coordinator, prefix)
+            if code is None:
                 continue
-            stoerung = alarmcode_stoerung(wert)
-            if stoerung is None:
-                continue
-            code = int(float(wert)) if stoerung else 0
-            vorher = self._codes.get(oid)
-            self._codes[oid] = code
+            vorher = self._codes.get(prefix)
+            self._codes[prefix] = code
             if code and vorher is not None and code != vorher:
-                art = "A" if ist_alarm(code) else "E"
-                tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
-                neu.append((tag, uhr, art, code, int(oid.split("/")[2])))
-        return neu
+                neu.add(meldungszahl.aus_alarmcode(code, prefix, zeit))
+        return sorted(neu)
+
+
+def _erzeuger(coordinator: Any) -> dict[str, tuple[str, ...]]:
+    """Je Erzeuger seine Adressen; Puffer und Heizkreise desselben Knotens führen keine."""
+    gefunden: dict[str, tuple[str, ...]] = {}
+    for d in (coordinator.data or {}).get("devices") or []:
+        teile = str(d.get("oid") or "").split("/")
+        adressen = geraete.BEFUND.get(d.get("fct_type"), {}).get("momentaufnahme")
+        if len(teile) >= 4 and adressen:
+            gefunden["/".join(teile[:4])] = adressen
+    return gefunden
 
 
 def _adressen(coordinator: Any, knoten: int) -> list[str]:
-    """Die Adressen der Erzeuger an einem Knoten; an der DuoWIN sind es zwei Funktionen."""
-    gefunden: dict[str, None] = {}
-    for d in (coordinator.data or {}).get("devices") or []:
-        teile = str(d.get("oid") or "").split("/")
-        if len(teile) < 4 or teile[2] != str(knoten):
-            continue
-        for adresse in geraete.BEFUND.get(d.get("fct_type"), {}).get("momentaufnahme", ()):
-            gefunden["/".join(teile[:4]) + adresse] = None
-    return list(gefunden)
+    """Die Adressen der Erzeuger an einem Knoten; mit Wärmepumpe am Kessel sind es zwei Funktionen."""
+    return [
+        f"{prefix}{adresse}"
+        for prefix, adressen in _erzeuger(coordinator).items()
+        if prefix.split("/")[2] == str(knoten)
+        for adresse in adressen
+    ]
 
 
 def messen(coordinator: Any, archiv: Any, beobachter: Beobachter, zeit: datetime) -> bool:
@@ -84,16 +89,25 @@ def messen(coordinator: Any, archiv: Any, beobachter: Beobachter, zeit: datetime
         if not werte:
             continue
         liste = archiv.momentaufnahmen.setdefault(str(knoten), [])
-        liste.append(
-            {
-                "zeit": zeit.isoformat(timespec="seconds"),
-                "meldungen": [_meldung(m, zeit) for m in meldungen],
-                "werte": werte,
-            }
-        )
-        del liste[:-JE_KESSEL]
+        jetzt = zeit.isoformat(timespec="seconds")
+        if liste and _kehrt_wieder(liste[-1], meldungen, zeit):
+            liste[-1] |= {"wiederholt": liste[-1].get("wiederholt", 0) + 1, "zuletzt": jetzt}
+        else:
+            eintraege = [_meldung(m, zeit) for m in meldungen]
+            liste.append({"zeit": jetzt, "meldungen": eintraege, "werte": werte})
+            del liste[:-JE_KESSEL]
         aufgenommen = True
     return aufgenommen
+
+
+def _kehrt_wieder(aufnahme: dict[str, Any], meldungen: list[Meldung], zeit: datetime) -> bool:
+    """Ob die letzte Aufnahme dieselben Störungen führt und jünger ist als `WIEDERKEHR`."""
+    try:
+        bekannt = {(m["art"], m["code"]) for m in aufnahme["meldungen"]}
+        zuletzt = datetime.fromisoformat(aufnahme.get("zuletzt") or aufnahme["zeit"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return bekannt == {(m[2], m[3]) for m in meldungen} and zeit - zuletzt < WIEDERKEHR
 
 
 def _meldung(meldung: Meldung, zeit: datetime) -> dict[str, Any]:
