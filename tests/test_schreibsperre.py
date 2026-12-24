@@ -713,3 +713,46 @@ def test_nach_dem_nachfassen_gilt_ein_nachtrag_als_spaet(nimmt_an, spaet):
     client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])
     assert client.gemeldet == [(BETRIEBSSTUNDEN, 1, "1201")]
     assert client.spaet == [spaet]
+
+
+@pytest.mark.parametrize("uhr", ["monotonic", "time"])
+@pytest.mark.parametrize("versuche", [0, 1])
+def test_ein_zaehlerstand_aus_einem_alten_lesen_geht_nicht_mehr_hinaus(monkeypatch, uhr, versuche):
+    """Wird Home Assistant zwischen Lesen und Schreiben angehalten, läge der Wert unter dem echten Stand."""
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.client import transport
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("1200")
+    del client._put
+    monkeypatch.setattr(transport, "SCHREIB_WIEDERHOLPAUSE_S", 0)
+    gesendet, echt = [], getattr(transport.time, uhr)
+
+    def anhalten():
+        spaeter = echt() + transport.ZAEHLER_FRISCH_S + 1
+        monkeypatch.setattr(transport.time, uhr, lambda: spaeter)
+
+    @asynccontextmanager
+    async def antwort(*_a, **_k):
+        gesendet.append(1)
+        anhalten()
+
+        async def lesen():
+            return b""
+
+        yield SimpleNamespace(status=502, read=lesen)
+
+    async def sitzung():
+        if not versuche:
+            anhalten()
+
+    client._ensure_session = sitzung
+    client._session = SimpleNamespace(request=antwort)
+    with pytest.raises(WindhagerWriteError) as fehler:
+        asyncio.run(client.update(BETRIEBSSTUNDEN, "1203"))
+    assert len(gesendet) == versuche
+    # Ein schon gesendeter Versuch kann gewirkt haben; ohne Versuch steht das Ergebnis fest.
+    erwartet = "schreiben_ohne_antwort" if versuche else "zaehler_stand_unbekannt"
+    assert fehler.value.translation_key == erwartet

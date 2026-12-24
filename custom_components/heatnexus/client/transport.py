@@ -54,6 +54,8 @@ SCHREIBVORGAENGE_MAX = 50
 OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"})
 # Meldet die Anlage einen Nachtrag nicht binnen dieser Zeit, gilt er als nicht übernommen.
 NACHTRAG_GILT_S = 3600
+# Ein Zähler wird aus dem gelesenen Stand geschrieben; danach hätte er schon weitergezählt.
+ZAEHLER_FRISCH_S = 10
 
 
 @contextmanager
@@ -64,6 +66,10 @@ def schreibherkunft(name: str) -> Iterator[None]:
         yield
     finally:
         SCHREIBHERKUNFT.reset(marke)
+
+
+class ZaehlerVeraltet(Exception):
+    """Der gelesene Zählerstand ist zu alt, um daraus noch zu schreiben."""
 
 
 class GesendeterStand(NamedTuple):
@@ -162,6 +168,7 @@ class TransportMixin:
     _funktionstypen: dict[str, int]
     # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
     _zaehlersperren: dict[str, asyncio.Lock]
+    _zaehler_gelesen: dict[str, tuple[float, float]]
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
     zurueckgehalten: set[str]
@@ -324,10 +331,15 @@ class TransportMixin:
             self.messreihe.antwort(dauer)
 
     @asynccontextmanager
-    async def _anfrage(self, methode: str, url, **kwargs):
-        """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`."""
+    async def _anfrage(self, methode: str, url, *, zaehler: str | None = None, **kwargs):
+        """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`.
+
+        Für `zaehler` geht sie nur hinaus, solange dessen Stand frisch gelesen ist.
+        """
         async with self._semaphore:
             await self._ensure_session()
+            if zaehler is not None and not self._zaehler_frisch(zaehler):
+                raise ZaehlerVeraltet
             async with self._session.request(methode, url, **kwargs) as antwort:
                 yield antwort
 
@@ -459,11 +471,16 @@ class TransportMixin:
     async def _put_mit_wiederholung(self, url, rumpf: bytes, oid: str) -> tuple[int, str]:
         """Die Versuche von `_put`; nur ein Gateway-Fehler wird wiederholt."""
         frist = aiohttp.ClientTimeout(total=SCHREIB_TIMEOUT, sock_connect=VERBINDUNG_TIMEOUT)
+        mehr = {"zaehler": oid} if gnmn_aus_oid(oid) in schreibsperre.NUR_AUFWAERTS else {}
         for versuch in range(SCHREIB_WIEDERHOLUNGEN + 1):
             try:
-                async with self._anfrage("PUT", url, data=rumpf, timeout=frist) as ret:
+                async with self._anfrage("PUT", url, data=rumpf, timeout=frist, **mehr) as ret:
                     status = ret.status
                     body = self._decode(await ret.read()) if status >= 400 else ""
+            except ZaehlerVeraltet as fehler:
+                if versuch:
+                    break  # Der vorige Versuch kann gewirkt haben; es bleibt bei dessen Gateway-Fehler.
+                raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
             except (aiohttp.ClientError, TimeoutError) as fehler:
                 raise mit_text(
                     WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage=self.host
@@ -503,8 +520,15 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
+    def _zaehler_frisch(self, oid: str) -> bool:
+        """Ob der Stand gerade erst gelesen ist; eine angehaltene Instanz zeigt nur eine der Uhren."""
+        laufzeit, wanduhr = self._zaehler_gelesen[oid]
+        alter = max(time.monotonic() - laufzeit, time.time() - wanduhr)
+        return alter <= ZAEHLER_FRISCH_S
+
     async def _zaehler_lesen(self, oid: str) -> tuple[dict[str, Any], float | None]:
         """Metadaten und Stand eines Gesamtzählers frisch von der Anlage."""
+        self._zaehler_gelesen[oid] = (time.monotonic(), time.time())
         try:
             daten, status = await self._datapoint_lesen(oid)
         except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
