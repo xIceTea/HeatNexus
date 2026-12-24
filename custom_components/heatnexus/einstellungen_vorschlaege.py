@@ -20,6 +20,7 @@ from .befund.laufzeit import befund_holen
 from .const import CONF_AUSSENTEMPERATUR
 from .erkennungsstand import laufzeitdaten, systems
 from .kanonisch import schluessel
+from .optionsformular import mit_gemeinsamen
 from .registrierung import geraet_suchen
 
 QUELLEN = "quellen"
@@ -92,6 +93,6 @@ async def vorschlaege(
     if vorrat := _brennstoff(hass, entry):
         punkte.append(vorrat)
     if not any(_misst_aussen(c) for c in coordinators):
-        gewaehlt = bool(optionen.get(CONF_AUSSENTEMPERATUR))
+        gewaehlt = bool(mit_gemeinsamen(hass, optionen).get(CONF_AUSSENTEMPERATUR))
         punkte.append({"punkt": AUSSENTEMPERATUR, "eingerichtet": gewaehlt})
     return [p for p in punkte if merkname(entry.entry_id, p["punkt"]) not in ignoriert]

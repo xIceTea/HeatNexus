@@ -98,4 +98,12 @@ const ergebnis = {};
   ergebnis.ohne_wert = [[...gesendet], String(feld.value)];
 }
 
+{
+  const element = new klasse();
+  const grenzen = {};
+  const zeile = element._automatikGrenzZeile("Heizbetrieb bis", null, 0, 30, true, grenzen, "heizbetrieb");
+  zeile.querySelectorAll(".zahl-taste").at(-1).ausloesen("click");
+  ergebnis.grenze_ohne_wert = String(grenzen.heizbetrieb.value);
+}
+
 process.stdout.write(JSON.stringify(ergebnis), () => process.exit(0));

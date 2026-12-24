@@ -460,7 +460,7 @@ def kurzwerte_allgemein(
     hass: HomeAssistant, entry: ConfigEntry, felder: Mapping[str, Feld], vorlagen: Mapping[str, str]
 ) -> dict[str, str | int]:
     """Je Bereich, was hinter seinem Namen steht; „Erweitert“ zählt die Abweichungen."""
-    vorgaben, _ = allgemein_schema(hass, _ohne_optionen(entry), vorlagen)
+    vorgaben, _ = allgemein_schema(hass, entry, vorlagen, nur_vorgaben=True)
     sprache = felder[CONF_SPRACHE]
     return {
         OBERFLAECHE: _text(sprache, sprache.angaben["wert"]),

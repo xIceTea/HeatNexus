@@ -159,15 +159,14 @@ export const EinrichtungMixin = (Basis) =>
         const platz = zeile.querySelector(".eingabe");
         if (eingabe.type === "number") {
           platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
-          zeilen[feld.name] = zeile;
-          return;
-        }
-        platz.appendChild(eingabe);
-        if (feld.einheit && feld.art !== "wahl") {
-          const einheit = document.createElement("span");
-          einheit.className = "einheit";
-          einheit.textContent = this._t(feld.einheit);
-          platz.appendChild(einheit);
+        } else {
+          platz.appendChild(eingabe);
+          if (feld.einheit && feld.art !== "wahl") {
+            const einheit = document.createElement("span");
+            einheit.className = "einheit";
+            einheit.textContent = this._t(feld.einheit);
+            platz.appendChild(einheit);
+          }
         }
         zeilen[feld.name] = zeile;
       });
@@ -292,7 +291,7 @@ export const EinrichtungMixin = (Basis) =>
       eingabe.value = wert === null || wert === undefined ? "" : String(wert);
       eingabe.disabled = !darf;
       eingabe.setAttribute("aria-label", this._t(titel));
-      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C", start: min }));
+      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C" }));
       grenzen[name] = eingabe;
       return zeile;
     }
