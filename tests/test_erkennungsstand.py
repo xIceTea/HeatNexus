@@ -370,6 +370,25 @@ def test_ein_abgeschalteter_bus_waehlt_seine_netzwerkvariablen_ab(stilllegung):
     }
 
 
+def test_ein_abgewaehlter_grundumfang_nimmt_seine_netzwerkvariablen_mit(stilllegung, monkeypatch):
+    alt = _umfang(["info"], lon_grundumfang=True)
+    neu = _umfang(["info"], lon_grundumfang=False)
+    kennung = "SN1-nv-0-1-nvostatus"
+    assert set(stilllegung.abgewaehlte_kennungen(alt, neu, _ALTE_BESCHREIBUNGEN)) == {kennung}
+
+    eintrag = SimpleNamespace(unique_id=kennung, entity_id="sensor.status", domain="sensor")
+    register = SimpleNamespace(
+        async_get=lambda _hass: None, async_entries_for_config_entry=lambda *_: [eintrag]
+    )
+    monkeypatch.setattr(stilllegung, "er", register)
+    client = SimpleNamespace(
+        lon=False, devices=[{"id": kennung, "nv_name": "nvoStatus", "level": "info"}]
+    )
+    entry = SimpleNamespace(entry_id="eintrag")
+    assert stilllegung.entfallende_entitaeten(None, entry, alt, neu, client) == {"sensor.status"}
+    assert stilllegung.entfallende_entitaeten(None, entry, alt, alt, client) == set()
+
+
 def test_eine_entfernte_anlage_waehlt_alles_ohne_geraeteschutz_ab(stilllegung):
     kennungen = stilllegung.abgewaehlte_kennungen(_umfang(["info"]), None, _ALTE_BESCHREIBUNGEN)
     assert set(kennungen) == {d["id"] for d in _ALTE_BESCHREIBUNGEN}

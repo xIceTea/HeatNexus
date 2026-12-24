@@ -122,20 +122,24 @@ def uebernehmen(
     neu[CONF_LAUFZEIT] = tage if tage is not None else laufzeit_gueltig(alt.get(CONF_LAUFZEIT))
 
 
+def _laufzeit_text(gerechnet: Mapping[str, Any], tage: int) -> str:
+    """Die gewählte Laufzeit, wenn der Schongang sie hält, sonst die gerechneten Tage."""
+    if gerechnet["laufzeit_gehalten"] is not False:
+        return str(tage)
+    return tage_text(gerechnet["tage_bis_hinweis"] or 0)
+
+
 def tabelle_touch(schongang: float, standard: float, intervall: int) -> dict[str, str]:
     """Platzhalter der Tabelle am InfoWIN Touch: Alter der Werte und Tage bis zum Hinweis je Zeile."""
     werte: dict[str, str] = {}
     for tage in LAUFZEITEN_TAGE:
         gerechnet = rechnung(schongang, intervall, POLL_TAKTE_UNTER_BUDGET, tage)
         alter = gerechnet["alter_s"]
-        gehalten = gerechnet["laufzeit_gehalten"] is not False
         werte |= {
             f"mess_{tage}": dauer(alter[POLL_FAST]),
             f"betrieb_{tage}": dauer(alter[POLL_NORMAL]),
             f"einstell_{tage}": dauer(alter[POLL_SLOW]),
-            f"tage_{tage}": str(tage)
-            if gehalten
-            else tage_text(gerechnet["tage_bis_hinweis"] or 0),
+            f"tage_{tage}": _laufzeit_text(gerechnet, tage),
         }
     gerechnet = rechnung(standard, intervall, poll_takte(intervall))
     return werte | {
@@ -180,14 +184,11 @@ def vorschau_touch(funktionstypen: list[int]) -> dict[str, str]:
     """Platzhalter vor dem ersten Einlesen: Abfragen je Durchlauf im Schongang und was daraus folgt."""
     schongang = schaetzung(funktionstypen, POLL_TAKTE_UNTER_BUDGET, schongang=True)
     gerechnet = rechnung(schongang, UPDATE_INTERVAL, POLL_TAKTE_UNTER_BUDGET, LAUFZEIT_VORGABE)
-    gehalten = gerechnet["laufzeit_gehalten"] is not False
     return {
         "schongang": str(round(schongang)),
         "mess": dauer(gerechnet["alter_s"][POLL_FAST]),
         "einstell": dauer(gerechnet["alter_s"][POLL_SLOW]),
-        "tage": str(LAUFZEIT_VORGABE)
-        if gehalten
-        else tage_text(gerechnet["tage_bis_hinweis"] or 0),
+        "tage": _laufzeit_text(gerechnet, LAUFZEIT_VORGABE),
     }
 
 
