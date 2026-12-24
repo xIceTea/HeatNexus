@@ -60,7 +60,9 @@ def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) 
             optionen[feld] = umbenannt[alt]
     for host, je_anlage in optionen.items():
         if isinstance(je_anlage, Mapping):
-            neu = {f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt}
+            neu = {
+                f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt
+            }
             optionen[host] = {**je_anlage, **neu}
 
 
