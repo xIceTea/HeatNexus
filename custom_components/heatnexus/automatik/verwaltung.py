@@ -613,6 +613,8 @@ class Verwaltung:
                 laufzeit.beobachtet_seit = dt_util.now()
             if gewechselt:
                 laufzeit.ruhe_loesen()
+            # Vor dem Neustart: Der Speicher darf den neuen Zustand nie mit dem alten Modus sichern.
+            eintrag["konfig"] = neu
             # Ein Fehler beim Neustart zählt danach: Die Laufzeit hat die neue Konfiguration schon.
             try:
                 await laufzeit.neu_starten(neu)
@@ -676,6 +678,7 @@ class Verwaltung:
             DOMAIN,
             kennung,
             is_fixable=False,
+            is_persistent=True,
             severity=ir.IssueSeverity.ERROR,
             translation_key="automatik_ruecknahme",
             translation_placeholders={

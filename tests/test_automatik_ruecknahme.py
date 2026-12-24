@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import copy
 from dataclasses import replace
 from datetime import timedelta
 
@@ -194,7 +195,7 @@ async def test_entfernen_abgelehnt_laesst_die_reparaturmeldung_stehen(hass, szen
     await sz.verwaltung.entfernen(HEIZKREIS)
 
     assert sz.verwaltung.konfig(HEIZKREIS) is None
-    assert ha._issue(hass, "automatik_ruecknahme") is not None
+    assert ha._issue(hass, "automatik_ruecknahme").is_persistent
 
 
 @pytest.mark.parametrize("weg", ["automatik", "eintrag"])
@@ -224,7 +225,8 @@ async def test_entfernen_ohne_laufende_automatik_meldet_den_fehlschlag(
     else:
         await sz.verwaltung.eintrag_entfernt(sz.eintrag)
 
-    assert (ha._issue(hass, "automatik_ruecknahme") is not None) is gemeldet
+    meldung = ha._issue(hass, "automatik_ruecknahme")
+    assert (meldung is not None and meldung.is_persistent) is gemeldet
     assert sz.verwaltung.konfig(HEIZKREIS) is None
 
 
@@ -318,6 +320,55 @@ async def test_offene_absenkung_endet_nur_wenn_sie_die_eigene_ist(
     assert not sz.laufzeit.ruecknahme_offen
 
 
+async def test_waehrend_der_warmwasserladung_wartet_die_wiederholung(hass, szenario):
+    """In der Ladung ist eine Umstellung von Hand nicht zu erkennen; geschrieben wird erst danach."""
+    sz = await _gescheitert(szenario, modus="beobachten")
+    sz.coordinator.client.ablehnen = False
+    sz.oids[BETRIEBSWAHL] = "3"
+    sz.oids[f"{ha.PREFIX}/2/9/0"] = "3"
+    await sz.takte(2)
+    assert sz.geschrieben == []
+    assert sz.laufzeit.ruecknahme_offen
+
+    sz.oids[f"{ha.PREFIX}/2/9/0"] = "1"
+    await sz.takte(1)
+    assert sz.geschrieben == []
+    assert ha._issue(hass, "automatik_ruecknahme") is None
+
+
+async def test_nach_dem_ende_der_absenkung_ist_nichts_mehr_offen(szenario, freezer):
+    sz = await szenario(ws=False, modus="schalten", takte=True)
+    sz.coordinator.client.ablehnen = True
+    await sz.modus("beobachten")
+    assert sz.laufzeit.ruecknahme_offen
+
+    async def nachlesen(_oids) -> dict:
+        return {}
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    freezer.tick(timedelta(days=3))
+    await sz.takte(1)
+
+    assert not sz.laufzeit.ruecknahme_offen
+
+
+async def test_neuer_modus_steht_schon_waehrend_des_neustarts_im_speicher(szenario):
+    """Sonst fände ein Neustart von Home Assistant „Beobachten“ ohne offene Rücknahme vor."""
+    sz = await _gescheitert(szenario, modus="beobachten")
+    holen = sz.laufzeit._prognose_holen
+    abzug = {}
+
+    async def zwischendurch():
+        abzug.update(copy.deepcopy(sz.verwaltung._abzug()["heizkreise"][HEIZKREIS]))
+        return await holen()
+
+    sz.laufzeit._prognose_holen = zwischendurch
+    await sz.modus("schalten")
+
+    assert abzug["zustand"]["ruecknahme_offen"] is False
+    assert abzug["konfig"]["modus"] == "schalten"
+
+
 @pytest.mark.parametrize("raum", ["19.0", "15.0"], ids=["regel", "sicherheit"])
 async def test_automatisch_fuehrt_den_offenen_eingriff_weiter(hass, szenario, freezer, raum):
     """Zurück auf „Automatisch“ kennt die Regel ihren Eingriff noch und beendet ihn selbst."""
@@ -334,12 +385,13 @@ async def test_automatisch_fuehrt_den_offenen_eingriff_weiter(hass, szenario, fr
     assert ha._issue(hass, "automatik_ruecknahme") is None
 
 
-async def test_beobachtetes_nur_ww_wird_beim_ausschalten_nicht_geschrieben(hass, szenario):
+@pytest.mark.parametrize("modus", ["beobachten", "schalten"])
+async def test_beobachtetes_nur_ww_wird_beim_ausschalten_nicht_geschrieben(hass, szenario, modus):
     sz = await szenario(ws=False)
     _nur_ww(sz.laufzeit)
     sz.laufzeit.steller.freigeben()
 
-    await sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False})
+    await sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False, "modus": modus})
     await sz.takte(2)
 
     assert sz.geschrieben == []

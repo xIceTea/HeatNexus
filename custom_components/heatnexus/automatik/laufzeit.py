@@ -1010,14 +1010,19 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     async def _ruecknahme_nachholen(self, jetzt: datetime) -> None:
         """Erst nachlesen, dann zurücknehmen; was inzwischen von Hand umgestellt ist, bleibt stehen."""
-        if self.beobachten and not self.ruecknahme_offen:
-            await self._zuruecknehmen()  # nur Beobachtetes, an der Steuerung steht nichts
+        g = self.gedaechtnis
+        abgelaufen = g.saison != regel.NUR_WW and not regel.absenkung_laeuft(g, jetzt)
+        if abgelaufen or (self.beobachten and not self.ruecknahme_offen):
+            # An der Steuerung steht nichts Eigenes; es geht nichts hinaus.
+            await self._zuruecknehmen()
             return
         adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
         gelesen = await self.coordinator.werte_nachlesen(adressen)
         if (gelesen or {}).get(f"{self.prefix}{OID_BETRIEBSWAHL}") is None:
             self._ruecknahme_gescheitert()
             return
+        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+            return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
         if grund := self._von_hand(None, jetzt):
             self.steller.vermerken(jetzt, "eingriff", grund)
             self.gedaechtnis = regel.ohne_absenkung(self.gedaechtnis)
@@ -1030,7 +1035,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _ruecknahme_gescheitert(self) -> None:
         """Der Eingriff bleibt im Gedächtnis; die Meldung steht, bis die Rücknahme gelingt."""
         self.ruecknahme_offen = True
-        self._meldung(self._ruecknahme_kennung, "automatik_ruecknahme")
+        self._meldung(self._ruecknahme_kennung, "automatik_ruecknahme", bleibt=True)
         self._speichern()
 
     def ruecknahme_erledigt(self) -> None:
@@ -1041,7 +1046,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     async def _zuruecknehmen(self) -> None:
         jetzt = dt_util.now()
         aktionen: list[regel.Aktion] = []
-        if self.gedaechtnis.saison == regel.NUR_WW:
+        # Ohne erwarteten Wert ist nur Warmwasser bloß beobachtet und steht nicht an der Steuerung.
+        if self.gedaechtnis.saison == regel.NUR_WW and self.steller.stand.erwartet is not None:
             if (fremd := self._fremde_betriebswahl()) is None:
                 aktionen.append(regel.Aktion("zurueck", sicherheit=True))
             else:
@@ -1157,6 +1163,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         kennung: str,
         schluessel: str,
         stufe: ir.IssueSeverity = ir.IssueSeverity.ERROR,
+        bleibt: bool = False,
         **platzhalter: str,
     ) -> None:
         ir.async_create_issue(
@@ -1164,6 +1171,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             DOMAIN,
             kennung,
             is_fixable=False,
+            is_persistent=bleibt,
             severity=stufe,
             translation_key=schluessel,
             translation_placeholders={"heizkreis": self.name, **platzhalter},
