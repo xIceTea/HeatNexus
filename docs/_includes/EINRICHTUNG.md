@@ -212,9 +212,9 @@ Klasse, und die Klasse bestimmt, wie oft er an der Reihe ist:
 
 | Klasse | Ziel | Was dazugehört |
 |---|---|---|
-| schnell | jeder Durchlauf | Thermostate, Temperaturen, Pumpen, Betriebsphase, Meldungen |
-| mittel | 2 min | Einstellwerte im Profil „Standard“ und alles Übrige |
-| träge | 15 min | Zähler, Laufzeiten, träge Einheiten, deaktiviert angelegte Werte, im Profil „Schongang“ auch die Einstellwerte |
+| schnell | jeder Durchlauf, im Schongang ohne Touch 2 min | Thermostate, Temperaturen, Pumpen, Betriebsphase, Meldungen |
+| mittel | 2 min, im Schongang ohne Touch 5 min | Einstellwerte im Profil „Standard“ und alles Übrige |
+| träge | 15 min | Zähler, Laufzeiten, träge Einheiten, deaktiviert angelegte Werte, in den Profilen „Schongang“ und „Individuell“ auch die Einstellwerte |
 
 Welcher Klasse ein Wert zufällt, entscheidet die Art des Werts: Plattform,
 Name, Zustandsklasse und Einheit. Die Bedienebene spielt dabei keine Rolle,
@@ -227,7 +227,7 @@ Anfragen nacheinander, mehr Gleichzeitigkeit verkürzt einen Durchlauf nicht.
 Eine deaktivierte Entität kostet dagegen keine einzige Abfrage. Wer weniger
 abfragen will, schaltet deshalb ab, was er nicht braucht.
 
-### Profil: Standard oder Schongang
+### Profil: Standard, Schongang oder Individuell
 
 Jede Steuerung hat ein eigenes Profil. Es steht in den Einstellungen unter
 „Abruf“ und lässt sich jederzeit wechseln, ohne dass HeatNexus die Anlage
@@ -235,15 +235,22 @@ neu einliest.
 
 - **Standard** liest Einstellwerte im mittleren Takt, beim Abfrageintervall
   von 60 Sekunden also alle 2 Minuten.
-- **Schongang** liest Einstellwerte im trägen Takt, bei 60 Sekunden also alle
-  15 Minuten. Am InfoWIN Touch gilt stattdessen ein fester Takt, den der
+- **Schongang** liest Messwerte alle 2, Betriebswerte alle 5 und Einstellwerte
+  alle 15 Minuten. Am InfoWIN Touch gilt stattdessen ein fester Takt, den der
   Abschnitt [Laufzeit bis zum Hinweis](#laufzeit-bis-zum-hinweis) beschreibt.
   Berechnete Sollwerte und die Nennleistung liest er ebenfalls
   seltener. Den Alarmcode des Kessels übernimmt er aus der Meldungsliste des
   Bediengeräts, sofern es eine führt.
+- **Individuell** nimmt eigene Minuten: 1 bis 30 für Messwerte, bis 60 für
+  Betriebswerte und bis 180 für Einstellwerte. Betriebswerte liest HeatNexus
+  höchstens so oft wie Messwerte und Einstellwerte höchstens so oft wie
+  Betriebswerte. Ein kürzerer Wert wird beim Speichern angehoben.
+
+Ab 2 Minuten für Messwerte entfällt in der Auswertung die Dauer von Zündphase und
+Ausbrand, weil der Abstand dafür zu groß ist.
 
 Auch im Schongang bleiben die Werte des Thermostats und die Werte, aus denen
-die Automatik entscheidet, in jedem Durchlauf. Einstellwerte, die auch die
+die Automatik entscheidet, im Takt der Messwerte. Einstellwerte, die auch die
 Steuerung oder ihr Programm umstellt, bleiben im mittleren Takt: Betriebswahl,
 Freigabe der Warmwasser-Einmalladung, Urlaubsprogramm, Eco/Comfort-Temperatur,
 Modus der Zirkulationspumpe und an der BioWIN die Sonden 1 bis 8.
@@ -315,9 +322,9 @@ braucht und wie oft HeatNexus damit Messwerte und Einstellwerte liest. Diese
 Zahlen sind aus den Funktionen der Anlage geschätzt.
 
 Ändern lässt sich das in den Einstellungen unter „Abruf“. Eine Liste verbindet
-dort Profil und Laufzeit: Schongang mit 7, 14, 30, 60 oder 120 Tagen oder
-Standard. Jede Zeile nennt, wie oft HeatNexus damit Messwerte, Betriebswerte und
-Einstellwerte liest. Dort stehen auch die bisher gezählten Abfragen und das
+dort Profil und Laufzeit: Schongang mit 7, 14, 30, 60 oder 120 Tagen,
+Standard oder Individuell. Außer bei Individuell nennt jede Zeile, wie oft
+HeatNexus damit Messwerte, Betriebswerte und Einstellwerte liest. Dort stehen auch die bisher gezählten Abfragen und das
 Datum des Hinweises.
 
 Im Schongang wählt man die Laufzeit, und der Abstand der Durchläufe folgt.
