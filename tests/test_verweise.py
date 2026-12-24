@@ -21,6 +21,20 @@ def test_automatik_nennt_nur_geaenderte_felder():
     assert automatik_umschreiben(konfig, "sensor.q", "sensor.z") == {}
 
 
+def test_auch_die_raeume_der_heizkurve_folgen():
+    """Sonst gilt der umbenannte Raum der Heizkurve als nicht erreichbar, und sie steht."""
+    from custom_components.heatnexus.verweise import automatik_umschreiben
+
+    konfig = {
+        "raeume": ["climate.a"],
+        "heizkurve": {"aktiv": True, "raeume": ["climate.a", "climate.b"]},
+    }
+    assert automatik_umschreiben(konfig, "climate.a", "climate.c") == {
+        "raeume": ["climate.c"],
+        "heizkurve": {"raeume": ["climate.c", "climate.b"]},
+    }
+
+
 def test_bedingung_ohne_treffer_bleibt_unveraendert():
     from custom_components.heatnexus.verweise import bedingung_umschreiben
 

@@ -11,7 +11,7 @@
 
 import { ANNAHME_MS, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
 import { stufe, zahlHuelle } from "./zahlfeld.js";
-import { KEIN_WERT, wertZeigen } from "./werte.js";
+import { KEIN_WERT, stellenVon, wertZeigen } from "./werte.js";
 
 export const SteuerungMixin = (Basis) =>
   class extends Basis {
@@ -279,6 +279,13 @@ export const SteuerungMixin = (Basis) =>
         })
       );
     }
+    if (kreis.dauerhaft) {
+      const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe);
+      // Nicht jeder Browser kennt die deutsche Silbentrennung; das weiche Trennzeichen setzt den Strich überall.
+      const wort = zeile.querySelector(".titel").querySelector("span");
+      wort.textContent = wort.textContent.replace("keitskorrektur", "keits\u00adkorrektur");
+      karte.appendChild(zeile);
+    }
     if (kreis.programm) {
       const trenner = document.createElement("div");
       trenner.className = "trenner";
@@ -458,12 +465,18 @@ export const SteuerungMixin = (Basis) =>
    * etwa. Grenzen und Schrittweite meldet die Anlage selbst; erfunden wird
    * hier nichts.
    */
-  _zahlFeld(titel, entity) {
+  _zahlFeld(titel, entity, hilfe) {
     const zeile = document.createElement("div");
     zeile.className = "status-zeile";
     const links = document.createElement("div");
     links.className = "titel";
-    links.textContent = titel;
+    const wort = document.createElement("span");
+    wort.textContent = this._t(titel);
+    links.appendChild(wort);
+    if (hilfe) {
+      links.classList.add("mit-hilfe");
+      links.appendChild(this._fragezeichen(titel, () => hilfe));
+    }
     const feld = document.createElement("input");
     feld.type = "number";
     feld.setAttribute("aria-label", titel);
@@ -493,8 +506,14 @@ export const SteuerungMixin = (Basis) =>
     const senden = async () => {
       warteschlange = null;
       // Ein geleertes Feld und ein einzelnes „−“ liefern "", und `Number("")` wäre 0.
-      const wert = feld.value === "" ? NaN : Number(feld.value);
-      if (!Number.isFinite(wert)) return;
+      const roh = feld.value === "" ? NaN : Number(feld.value);
+      if (!Number.isFinite(roh)) return;
+      // Die Anlage rundet ab ihrer unteren Grenze auf die Schrittweite; die Bestätigung wartet auf denselben Wert.
+      const schritt = Number(feld.step);
+      const basis = Number(feld.min) || 0;
+      const stellen = Math.max(stellenVon(schritt), stellenVon(basis));
+      const wert = schritt > 0 ? Number((basis + Math.round((roh - basis) / schritt) * schritt).toFixed(stellen)) : roh;
+      if (wert !== roh) feld.value = String(wert);
       const gesendet = (angenommen = { wert, seit: Date.now() });
       zuletztGesendet = wert;
       const uebertragen = await this._uebertragen(
