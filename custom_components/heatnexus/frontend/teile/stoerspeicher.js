@@ -8,7 +8,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
-import { kalenderdatumText, meldezeitText } from "./zeit.js";
+import { meldezeitText } from "./zeit.js";
 
 // Art des Eintrags nach dem Kennbuchstaben der Meldung: Alarm, Fehler, Info.
 const ARTEN = {
@@ -50,7 +50,7 @@ export const StoerspeicherMixin = (Basis) =>
 
     /** Je Störung eine Zeile: wie oft sie kam und wann zuletzt. */
     _meldungszahlZeilen(karte, stand) {
-      const datum = (tag) => kalenderdatumText(tag, this._hass, this._panelSprache());
+      const datum = (tag) => this._kalenderdatum(tag);
       const element = (klasse, text) => {
         const el = document.createElement("div");
         el.className = klasse;

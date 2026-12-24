@@ -7,7 +7,7 @@
 
 import { knoten } from "./einstellungsfelder.js";
 import { menge, tagNach } from "./befundkachel.js";
-import { heuteServer, kalenderdatumText, tageszeitText } from "./zeit.js";
+import { heuteServer, tageszeitText } from "./zeit.js";
 
 // So viele Läufe trägt die Spur; so viele stehen im Fenster mindestens offen, immer in ganzen Tagen.
 const SPUR_LAEUFE = 12;
@@ -162,7 +162,7 @@ export const BefundLaeufeMixin = (Basis) =>
     _lauftagname(datum) {
       const heute = heuteServer(this._hass);
       if (datum === heute) return this._t("Heute");
-      return datum === tagNach(heute, -1) ? this._t("Gestern") : kalenderdatumText(datum, this._hass, this._panelSprache());
+      return datum === tagNach(heute, -1) ? this._t("Gestern") : this._kalenderdatum(datum);
     }
 
     /** Beginn, Balken und Dauer in einer Zeile, darunter die Merkmale. */

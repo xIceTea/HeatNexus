@@ -6,7 +6,6 @@
  */
 
 import { knoten } from "./einstellungsfelder.js";
-import { kalenderdatumText } from "./zeit.js";
 
 const HILFE =
   "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.";
@@ -110,7 +109,7 @@ export const HeizkostenMixin = (Basis) =>
 
     _hkSeit({ seit }) {
       if (!seit) return [];
-      const datum = kalenderdatumText(seit, this._hass, this._panelSprache());
+      const datum = this._kalenderdatum(seit);
       return [knoten("div", "befund-leise", this._tMit("Gezählt seit {datum}", { datum }))];
     }
 

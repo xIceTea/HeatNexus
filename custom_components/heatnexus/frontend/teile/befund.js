@@ -264,6 +264,11 @@ export const BefundMixin = (Basis) =>
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
     }
 
+    /** Tag, Monat und Jahr in der Sprache des Panels. */
+    _kalenderdatum(datum) {
+      return kalenderdatumText(datum, this._hass, this._panelSprache());
+    }
+
     /** Tag und Monat in der Sprache des Panels. */
     _kurzdatum(datum) {
       return kurzdatumText(datum, this._hass, this._panelSprache());
@@ -433,7 +438,7 @@ export const BefundMixin = (Basis) =>
       const karte = this._karte(this._t("Auswertung"), this._t(HILFE_BEOBACHTUNG));
       karte.classList.add("befund-karte", "mit-seit");
       const kopf = karte.querySelector(".kartenkopf");
-      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(lage.seit, this._hass, this._panelSprache()) }) : this._t("Sammelt seit dem Start");
+      const seit = lage.seit ? this._tMit("Daten seit {datum}", { datum: this._kalenderdatum(lage.seit) }) : this._t("Sammelt seit dem Start");
       const hilfe = kopf.querySelector(".fragezeichen");
       // Ausgeblendete Gruppen zählen nicht mit; beim Bearbeiten stehen sie blass an ihrem Platz.
       const versteckt = this._befundGruppenVersteckt();
@@ -671,7 +676,7 @@ export const BefundMixin = (Basis) =>
       if (mitErgebnis.length) gruppe.stellen = mitErgebnis;
       const kachel = knoten("div", "automatik-wert breit befund-kompakt");
       const kopf = knoten("div", "befund-kompakt-kopf");
-      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: kalenderdatumText(stand.lage.seit, this._hass, this._panelSprache()) }) : "";
+      const seit = stand.lage.seit ? this._tMit("Daten seit {datum}", { datum: this._kalenderdatum(stand.lage.seit) }) : "";
       const alle = knoten("button", "befund-sprung", this._t("Alle Kennwerte"));
       alle.type = "button";
       alle.addEventListener("click", () => this._befundOeffnen());
@@ -748,7 +753,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "brennstoff") {
         if (a.leer) return this._t("Lager leer?");
         if (!a.datum) return "";
-        const tag = (wert) => kalenderdatumText(wert, this._hass, this._panelSprache());
+        const tag = (wert) => this._kalenderdatum(wert);
         if (a.frueh && a.spaet) return this._tMit("reicht etwa bis {datum} ({frueh} bis {spaet})", { datum: tag(a.datum), frueh: tag(a.frueh), spaet: tag(a.spaet) });
         if (a.frueh) return this._tMit("reicht etwa bis {datum} (frühestens {frueh})", { datum: tag(a.datum), frueh: tag(a.frueh) });
         return this._tMit("reicht etwa bis {datum}", { datum: tag(a.datum) });
@@ -756,10 +761,10 @@ export const BefundMixin = (Basis) =>
       if (a.ereignis) {
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
         if (!letzte) return this._t("Noch kein Kaminkehrer-Einsatz.");
-        return this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) });
+        return this._tMit("zuletzt am {datum}", { datum: this._kalenderdatum(letzte.tag) });
       }
       if (b.art.startsWith("pflege_")) {
-        return a.datum ? this._tMit(b.art === "pflege_ascheaustragung" ? "etwa am {datum}" : "fällig etwa am {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : "";
+        return a.datum ? this._tMit(b.art === "pflege_ascheaustragung" ? "etwa am {datum}" : "fällig etwa am {datum}", { datum: this._kalenderdatum(a.datum) }) : "";
       }
       if (b.art === "heizgrenze") return this._befundUrteil(b);
       if (b.art === "pufferlage") {
@@ -808,7 +813,7 @@ export const BefundMixin = (Basis) =>
         [a.sockel, "Sockel ohne Heizen", (w) => this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(w) })],
         [a.gerade, "Mehr Wärme je Kelvin kälter", (w) => `${this._befundZahl(w)}\u202fkWh`],
         [a.ohne_gradtag || null, "Heiztage ohne Gradtag nach VDI 3807", (w) => String(w)],
-        [b.art === "kesseltemperatur" ? a.kalt : null, "Nahe der Mindesttemperatur", ([tag, n]) => this._tMit("{n}\u202fmin am {datum}", { n: this._befundZahl(n, 0), datum: kalenderdatumText(tag, this._hass, this._panelSprache()) })],
+        [b.art === "kesseltemperatur" ? a.kalt : null, "Nahe der Mindesttemperatur", ([tag, n]) => this._tMit("{n}\u202fmin am {datum}", { n: this._befundZahl(n, 0), datum: this._kalenderdatum(tag) })],
         ...this._befundLaufzeilen(b),
         ...this._befundWirkungszeilen(b),
         [b.art === "pufferlage" ? a.schwelle : null, a.bei_anforderung ? "Schwelle bei einer Anforderung" : "Schwelle", grad],
@@ -822,12 +827,12 @@ export const BefundMixin = (Basis) =>
         [a.rest_kg, "Brennstoff bis zur Austragung", (w) => `${this._befundZahl(w)}\u202fkg`],
         [a.kg_je_tag, "Verbrauch je Tag", (w) => `${this._befundZahl(w)}\u202fkg`],
         // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
-        [a.zuletzt && !(a.erledigt || []).length ? kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
+        [a.zuletzt && !(a.erledigt || []).length ? this._kalenderdatum(a.zuletzt) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
-        [a.gemeldet ? kalenderdatumText(a.gemeldet, this._hass, this._panelSprache()) : null, "Wartung gemeldet am", (w) => w],
-        [a.bezug_seit ? kalenderdatumText(a.bezug_seit, this._hass, this._panelSprache()) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
+        [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
+        [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
         [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)}\u202f%`],
         [a.arbeitszahl_jetzt, "Arbeitszahl der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
@@ -902,7 +907,7 @@ export const BefundMixin = (Basis) =>
       const zeile = knoten("div", "befund-lieferzeile");
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
       const text = [
-        kalenderdatumText(l.tag, this._hass, this._panelSprache()),
+        this._kalenderdatum(l.tag),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
         l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)}\u202f€` : null,
@@ -934,7 +939,7 @@ export const BefundMixin = (Basis) =>
         .map((e) => {
           const zeile = knoten("div", "befund-erledigt-zeile");
           zeile.append(
-            knoten("span", null, kalenderdatumText(e.tag, this._hass, this._panelSprache())),
+            knoten("span", null, this._kalenderdatum(e.tag)),
             knoten("span", "befund-leise", quelle[e.quelle] || e.quelle)
           );
           // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
@@ -971,7 +976,7 @@ export const BefundMixin = (Basis) =>
       const anzahl = (zahl) => (zahl === null || zahl === undefined ? [] : [this._tMit(zahl === 1 ? "{n} Eingriff" : "{n} Eingriffe", { n: zahl })]);
       const woche = ([montag, block, stunden, zahl]) => [
         stunden,
-        this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: kalenderdatumText(montag, this._hass, this._panelSprache()) }),
+        this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: this._kalenderdatum(montag) }),
         (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)}\u202fh`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
       const komfort = (wert) => this._tMit("{k}\u202fK·h je Woche", { k: this._befundZahl(wert) });

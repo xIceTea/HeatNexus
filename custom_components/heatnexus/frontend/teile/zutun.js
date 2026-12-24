@@ -7,7 +7,6 @@
 
 import { knoten } from "./einstellungsfelder.js";
 import { STUFEN } from "./uebersicht.js";
-import { kalenderdatumText } from "./zeit.js";
 
 const REPARATUREN = "/config/repairs";
 // Eine Info-Meldung verlangt keine Handlung und steht nur in der Übersicht.
@@ -121,7 +120,7 @@ export const ZuTunMixin = (Basis) =>
 
     _zuTunZuletzt(b) {
       const { zuletzt } = b.angaben || {};
-      return zuletzt ? this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(zuletzt, this._hass, this._panelSprache()) }) : "";
+      return zuletzt ? this._tMit("zuletzt am {datum}", { datum: this._kalenderdatum(zuletzt) }) : "";
     }
 
     /** „Reinigung in 3 Tagen fällig“; ohne Termin nur, dass sie fällig ist. */
