@@ -700,9 +700,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except BaseException:
         await _einrichtung_zuruecknehmen(hass, entry, anlagen)
         raise
-    ausstehende_nachholen(
-        hass, entry, abgewiesen, partial(_grunddaten_nachlesen, hass, entry, mem_cache)
-    )
+    nachlesen = partial(_grunddaten_nachlesen, hass, entry, mem_cache)
+    # Gemerkt, denn nach gescheitertem Entladen bricht Home Assistant sie beim Löschen nicht selbst ab.
+    entry.runtime_data["nachholen"] = ausstehende_nachholen(hass, entry, abgewiesen, nachlesen)
     return True
 
 
@@ -1086,7 +1086,7 @@ async def _betrieb_beenden(entry: ConfigEntry) -> None:
     # Erst den Vollabzug beenden, dann die Verbindung schließen. Andersherum
     # läuft die Hintergrundaufgabe in eine geschlossene Verbindung und
     # meldet „Connector is closed".
-    await _aufgaben_beenden(daten.get("hintergrund", []))
+    await _aufgaben_beenden([*daten.get("hintergrund", []), *daten.get("nachholen", [])])
     for coordinator in daten.get("coordinators", {}).values():
         await _anlage_schliessen(coordinator)
     # Die Laufzeitdaten ausdrücklich abräumen. An ihnen hängen der
