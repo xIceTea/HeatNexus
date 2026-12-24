@@ -2288,6 +2288,7 @@
   "Für alle": "Voor alle",
   "1 Änderung": "1 wijziging",
   "Wird gespeichert …": "Wordt opgeslagen …",
+  "{name}: Bitte einen Wert von {von} bis {bis}\u202f°C eingeben.": "{name}: Voer een waarde in van {von} tot {bis}\u202f°C.",
   "Eine Eingabe passt nicht.": "Een invoer is niet geldig.",
   "Automationen und Dashboards mit den alten IDs müssen danach angepasst werden.": "Automatiseringen en dashboards met de oude ID's moeten daarna worden aangepast.",
   "Falsche Werte verstellen die Regelung.": "Verkeerde waarden ontregelen de regeling.",
