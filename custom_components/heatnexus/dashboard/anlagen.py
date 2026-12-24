@@ -184,7 +184,10 @@ def _nachtrag(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]
     """Obergrenze und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
     return {
         b["id"]: {
-            "hoechst": hoechster_nachtrag("0", endliche_zahl(b.get("max"))),
+            # Ohne gemeldeten Bereich hängt die Grenze am Schritt des Stands; die prüft erst der Dienst.
+            "hoechst": None
+            if (hoechst := endliche_zahl(b.get("max"))) is None
+            else hoechster_nachtrag("0", hoechst),
             "beschreibbar": b.get("write_prot") is False,
         }
         for b in beschreibungen
