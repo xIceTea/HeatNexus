@@ -196,3 +196,5 @@ def test_der_fokus_haelt_unter_der_klebenden_leiste(befund):
     assert befund["leistenhoehe"] == "180px"
     stil = (PANEL_JS.parent / "stil" / "allgemein.js").read_text(encoding="utf-8")
     assert "scroll-margin-top: var(--hn-leiste, 0px)" in stil
+    seite = (PANEL_JS.parent / "stil" / "einstellungen.js").read_text(encoding="utf-8")
+    assert ".es-seite { --hn-leiste: 76px;" in seite, "Auch der Kopf der Einstellungen klebt"
