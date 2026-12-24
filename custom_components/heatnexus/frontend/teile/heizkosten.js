@@ -5,19 +5,12 @@
  * Server; dasselbe Bild steht im Fenster der Kachel, die „Im Blick“ anheftet.
  */
 
-import { kalenderdatumText } from "./zeit.js";
+import { knoten } from "./einstellungsfelder.js";
 
 const HILFE =
   "Wärme und Kosten je Erzeuger, jede kWh zum Preis ihrer Zeit. Gezählt wird ab dem Tag, an dem der Strompreis eingetragen wurde. „Geschätzt“ heißt: Der Strom ist aus Wärmemenge und COP gerechnet, beim Kessel der Preis je kWh mit dem Wirkungsgrad.";
 const RAEUME = [["heute", "Heute"], ["monat", "Monat"], ["jahr", "Jahr"]];
 const NAMEN = { waermepumpe: "Wärmepumpe", pellets: "Pellets", hackgut: "Hackgut", scheitholz: "Scheitholz" };
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 export const HeizkostenMixin = (Basis) =>
   class extends Basis {
@@ -38,7 +31,8 @@ export const HeizkostenMixin = (Basis) =>
       const schnitt = knoten("span", "hk-schnitt");
       const liste = knoten("div", "hk-liste");
       kopf.append(summe, knoten("span", "sp-einheit", "€"), schnitt);
-      const umschalter = this._hkUmschalter((raum) => {
+      const umschalter = this._spUmschalter("hk-umschalter", RAEUME, this._hkRaum || "heute", (raum) => {
+        this._hkRaum = raum;
         const stand = a.zeitraeume[raum];
         summe.textContent = this._festeZahl(stand.kosten, 2);
         schnitt.textContent = this._hkSchnitt(stand);
@@ -60,27 +54,6 @@ export const HeizkostenMixin = (Basis) =>
       const kwh = mitWaerme.reduce((summe, e) => summe + e.kwh, 0);
       const cent = mitWaerme.reduce((summe, e) => summe + e.kwh * e.je_kwh, 0);
       return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._festeZahl(cent / kwh, 1) });
-    }
-
-    _hkUmschalter(zeigen) {
-      const leiste = knoten("div", "befund-umschalter hk-umschalter");
-      const waehlen = (gewaehlt) => {
-        this._hkRaum = gewaehlt;
-        tasten.forEach(([raum, taste]) => {
-          taste.classList.toggle("aktiv", raum === gewaehlt);
-          taste.setAttribute("aria-pressed", String(raum === gewaehlt));
-        });
-        zeigen(gewaehlt);
-      };
-      const tasten = RAEUME.map(([raum, name]) => {
-        const taste = knoten("button", "befund-umschalt", this._t(name));
-        taste.type = "button";
-        taste.addEventListener("click", () => waehlen(raum));
-        leiste.appendChild(taste);
-        return [raum, taste];
-      });
-      waehlen(this._hkRaum || "heute");
-      return leiste;
     }
 
     _hkErzeuger({ erzeuger }) {
@@ -116,7 +89,7 @@ export const HeizkostenMixin = (Basis) =>
 
     _hkSeit({ seit }) {
       if (!seit) return [];
-      const datum = kalenderdatumText(seit, this._hass, this._panelSprache());
+      const datum = this._kalenderdatum(seit);
       return [knoten("div", "befund-leise", this._tMit("Gezählt seit {datum}", { datum }))];
     }
 

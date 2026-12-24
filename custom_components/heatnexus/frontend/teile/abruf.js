@@ -5,7 +5,7 @@
  */
 
 import { ohneGruppen } from "./werte.js";
-import { kalenderdatumText, zeitTeile, zeitzone } from "./zeit.js";
+import { zeitTeile, zeitzone } from "./zeit.js";
 
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
@@ -195,7 +195,7 @@ export const AbrufMixin = (Basis) =>
       ];
       // Erreicht ist das Datum immer heute; dann sprechen Abzeichen und Meldung.
       if (!protokoll.hinweis_erreicht && protokoll.hinweis_am) {
-        const am = kalenderdatumText(protokoll.hinweis_am, this._hass, this._panelSprache());
+        const am = this._kalenderdatum(protokoll.hinweis_am);
         teile.push(this._abrufZeile(this._t("Neustart-Hinweis voraussichtlich am"), am));
       }
       const meldung = this._abrufMeldung(abruf, protokoll);
@@ -206,7 +206,7 @@ export const AbrufMixin = (Basis) =>
     /** Der Kalendertag eines Zeitpunkts in der Zone der Anzeige. */
     _abrufTag(zeitpunkt) {
       const { jahr, monat, tag } = zeitTeile(zeitpunkt, zeitzone(this._hass));
-      return kalenderdatumText(`${jahr}-${monat}-${tag}`, this._hass, this._panelSprache());
+      return this._kalenderdatum(`${jahr}-${monat}-${tag}`);
     }
 
     /** „51.100 Abfragen“; eingesetzt ohne `_tMit`, das den Tausenderpunkt sonst als Dezimalzeichen läse. */
