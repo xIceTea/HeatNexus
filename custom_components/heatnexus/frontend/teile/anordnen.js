@@ -427,7 +427,7 @@ export const AnordnenMixin = (Basis) =>
       const taste = document.createElement("button");
       taste.type = "button";
       taste.textContent = name;
-      taste.title = wert === 0 ? "So viele Spalten, wie nebeneinander passen" : `${name} Spalten`;
+      taste.title = [this._t("So viele Spalten, wie nebeneinander passen"), this._t("1 Spalte")][wert] || this._tMit("{n} Spalten", { n: wert });
       taste.setAttribute("aria-pressed", String(wert === jetzt));
       taste.addEventListener("click", () => this._spaltenSetzen(wert));
       wahl.appendChild(taste);

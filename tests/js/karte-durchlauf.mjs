@@ -377,6 +377,19 @@ editor.setConfig({ anlage: anlagen[0].id });
 bilanz.listeOhneWerte = editor._liste().children.length;
 // Der Editor nennt, was die Karte aus der Darstellung des Panels übernimmt.
 bilanz.hinweis = editor._hinweisText();
+// Ein geleertes Textfeld meldet `undefined`; gespeichert wird der leere Text, der die Überschrift ausblendet.
+editor.setConfig({ anlage: anlagen[0].id });
+editor._hauptGeaendert({ ...editor._daten(), titel_bild: undefined });
+bilanz.titelGeleert = [editor._config.titel_bild, editor._config.titel_liste];
+// Die Liste nennt Namen und Anlagenteil aus der gewählten Anlage; ein Wechsel der Anlage zeichnet sie neu.
+editor._config = { anlage: "fremd", zusatzwerte: ["sensor.kessel"] };
+editor._listeKnoten = editor._liste();
+editor._listeStand = undefined;
+editor._listeAuffrischen();
+editor._config = { ...editor._config, anlage: anlagen[0].id };
+editor._listeAuffrischen();
+bilanz.listeNachAnlagenwechsel = String(editor._listeKnoten.children[1].textContent || "");
+editor.setConfig({ anlage: anlagen[0].id });
 
 // Eigene Zeichnung je Anlagenteil und der Mischer als Schalter.
 const gezeichnet = new Klasse();

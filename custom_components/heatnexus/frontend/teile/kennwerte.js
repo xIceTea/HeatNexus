@@ -39,6 +39,12 @@ export function aussenBereich(grenze) {
   return [Number(grenze) - 12, Number(grenze) + 8];
 }
 
+/** Schaltpunkt für die Achse: ganze Grad ohne Nachkommastelle, sonst mit einer. */
+export function schaltpunkt(wert) {
+  const gerundet = Math.round(Number(wert) * 10) / 10;
+  return zahl(gerundet, Number.isInteger(gerundet) ? 0 : 1);
+}
+
 function knoten(tag, klasse = "", text = null) {
   const element = document.createElement(tag);
   if (klasse) element.className = klasse;
@@ -145,8 +151,8 @@ export const KennwerteMixin = (Basis) =>
           bezug === null
             ? []
             : [
-                this._tMit("Heizt unter {ein}\u202f°C", { ein: zahl(bezug - hysterese, 0) }),
-                this._tMit("Aus über {aus}\u202f°C", { aus: zahl(bezug + hysterese, 0) }),
+                this._tMit("Heizt unter {ein}\u202f°C", { ein: schaltpunkt(bezug - hysterese) }),
+                this._tMit("Aus über {aus}\u202f°C", { aus: schaltpunkt(bezug + hysterese) }),
               ],
       });
       const fuss = [];
@@ -158,14 +164,15 @@ export const KennwerteMixin = (Basis) =>
         "aussentemperatur",
         "Außentemperatur",
         vorhanden(k.at) ? this._dezimal(`${zahl(k.at)}\u202f°C`) : KEIN_WERT,
-        this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }),
+        vorhanden(k.at_gedaempft) ? this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }) : "",
         skala,
         fuss
       );
       const hinweis = "Die gedämpfte Außentemperatur entscheidet über nur Warmwasser. Die Steuerung rechnet mit der aktuellen Außentemperatur.";
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Außentemperatur", hinweis));
       this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).aussen);
-      this._klickbar(kachel.querySelector(".neben"), (kreis.entitaeten || {}).gedaempft);
+      const neben = kachel.querySelector(".neben");
+      if (neben) this._klickbar(neben, (kreis.entitaeten || {}).gedaempft);
       return kachel;
     }
 

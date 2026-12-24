@@ -48,6 +48,7 @@ export const KARTEN = `
   .falt-inhalt > h3:first-child { margin-top: 0; }
   /* Neben einer offenen Karte bleibt eine zugeklappte so flach wie ihr Kopf. */
   .raster > .faltkarte:not(.auf) { align-self: start; }
+  .raster > .klappkarte:not([open]) { align-self: start; }
   .karte {
     background: var(--hn-karte);
     border: 1px solid var(--hn-flaeche);
