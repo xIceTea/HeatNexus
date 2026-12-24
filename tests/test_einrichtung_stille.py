@@ -1,0 +1,330 @@
+"""Zwei Steuerungen in einem Eintrag, von denen beim Start eine schweigt.
+
+Die erreichbare Anlage startet sofort. Die stille beginnt mit ihrem gespeicherten
+Erkennungsstand, und ihre Entitäten bekommen ohne Neuladen wieder Werte.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import timedelta
+from types import SimpleNamespace
+from typing import Any, ClassVar
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from . import test_einrichtung as _einrichtung
+from .anlagenkatalog import anlagen, erkennen
+from .conftest import ha_fehlt, requires_frontend, requires_ha, requires_moderne_ha
+
+pytestmark = [requires_ha(), requires_frontend(), requires_moderne_ha()]
+
+if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.util import dt as dt_util
+
+    import custom_components.heatnexus as heatnexus
+    from custom_components.heatnexus import einlesen, verwaiste
+    from custom_components.heatnexus.befund import lagerraum
+    from custom_components.heatnexus.const import AUTH_FEHLER_GRENZE, DOMAIN
+
+DA, STILL = "192.0.2.10", "192.0.2.11"
+NEURON = {DA: "0000ABCD0010", STILL: "0000ABCD0011"}
+WERT_OID = "/1/15/0/0/7/0"
+
+
+def _deskriptoren(host: str) -> list[dict[str, Any]]:
+    return [
+        {
+            **d,
+            "id": d["id"].replace("0000ABCD1234", NEURON[host]),
+            "device_id": d["device_id"].replace("0000ABCD1234", NEURON[host]),
+        }
+        for d in _einrichtung.ZUSAETZLICH
+    ]
+
+
+class Client(_einrichtung.AttrappenClient):
+    """Je Adresse eine Anlage; `stumm` legt fest, wie eine Adresse auf den Abruf antwortet."""
+
+    stumm: ClassVar[dict[str, str]] = {}
+    clients: ClassVar[dict[str, Client]] = {}
+    _vollstaendig = True
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Wie die Attrappe, mit eigenen Kennungen je Adresse."""
+        super().__init__(**kwargs)
+        self.devices = _deskriptoren(self.host)
+        self.exportiert = {"devices": self.devices, "geraeteinfo": {"device": "MB66xx"}}
+        self.gelesen_einzeln: list[str] = []
+        self.wiederherstellt = False
+        Client.clients[self.host] = self
+
+    @property
+    def geraeteliste(self) -> list[dict[str, Any]]:
+        return self.devices
+
+    def restore_discovery(self, daten: dict[str, Any]) -> None:
+        super().restore_discovery(daten)
+        self.geraeteinfo = dict(daten.get("geraeteinfo") or {})
+        self.wiederherstellt = True
+
+    def steuerung_kennung(self) -> str:
+        return NEURON[self.host]
+
+    async def async_init(self, erzwingen: bool = False) -> None:
+        self.init_aufgerufen += 1
+
+    async def fetch_oids(self, oids: list[str]) -> dict[str, str]:
+        self.gelesen_einzeln += oids
+        return {}
+
+    async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+        art = self.stumm.get(self.host)
+        if art == "haengt":
+            await asyncio.Event().wait()
+        if art == "passwort":
+            self.auth_errors += AUTH_FEHLER_GRENZE
+        if art:
+            raise OSError("Anlage antwortet nicht")
+        werte = {WERT_OID: "63.5", "/1/15/0/2/1/0": "1"}
+        return {"devices": self.devices, "oids": werte, "objects": {}, "status": {}}
+
+
+@pytest.fixture(autouse=True)
+def _umgebung(enable_custom_integrations, monkeypatch):
+    """Eigene Integrationen erlauben, jede Anlage erreichbar, kurze Frist für Nachzügler."""
+    monkeypatch.setattr(Client, "stumm", {})
+    monkeypatch.setattr(Client, "clients", {})
+    monkeypatch.setattr(heatnexus, "NACHZUEGLER_FRIST", 0.05, raising=False)
+    monkeypatch.setattr(einlesen, "MELDUNG_VERZOEGERUNG", 0)
+    with patch("custom_components.heatnexus.WindhagerHttpClient", Client):
+        yield
+
+
+@pytest.fixture
+async def zwei(hass):
+    """Ein Eintrag mit zwei Steuerungen, deren Erkennungsstände gespeichert sind; entladen."""
+    eintrag = _einrichtung._zwei_anlagen(hass)
+    assert await hass.config_entries.async_setup(eintrag.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert await hass.config_entries.async_unload(eintrag.entry_id)
+    await hass.async_block_till_done()
+    yield eintrag
+    await _vorstellen(hass, 1)
+    # Entlädt auch die geplante Wiederholung; sie liefe sonst nach dem Test mit dem echten Client.
+    await hass.config_entries.async_unload(eintrag.entry_id)
+    await hass.async_block_till_done()
+
+
+async def _vorstellen(hass, sekunden: float) -> None:
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=sekunden))
+    await hass.async_block_till_done()
+
+
+async def _starten(hass, eintrag) -> None:
+    await asyncio.wait_for(hass.config_entries.async_setup(eintrag.entry_id), timeout=20)
+    await hass.async_block_till_done()
+
+
+def _zustand(hass, host: str) -> str:
+    kennung = f"{NEURON[host]}-0-0-7-0"
+    entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, kennung)
+    assert entity_id is not None
+    return hass.states.get(entity_id).state
+
+
+def _registrierung(hass, eintrag) -> dict[str, tuple[str, Any]]:
+    return {
+        e.entity_id: (e.unique_id, e.disabled_by)
+        for e in er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
+    }
+
+
+def _koordinator(eintrag, host: str):
+    return eintrag.runtime_data["coordinators"][host]
+
+
+@pytest.mark.parametrize("art", ["fehler", "haengt"])
+async def test_eine_stille_anlage_haelt_die_andere_nicht_an(hass, zwei, art):
+    """Der Eintrag lädt; die Entitäten der stillen Anlage bleiben und sind nicht verfügbar."""
+    vorher = _registrierung(hass, zwei)
+    Client.stumm[STILL] = art
+    await _starten(hass, zwei)
+
+    assert zwei.state is ConfigEntryState.LOADED
+    assert _zustand(hass, DA) == "63.5"
+    assert _zustand(hass, STILL) == "unavailable"
+    assert _registrierung(hass, zwei) == vorher
+    assert verwaiste.finden(hass, zwei, zwei.runtime_data["coordinators"]) == []
+    hinweis = verwaiste.HINWEIS.format(entry_id=zwei.entry_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, hinweis) is None
+    # Je Entität eine Einzelabfrage an eine stille Anlage füllte nur deren Warteschlange.
+    assert Client.clients[STILL].gelesen_einzeln == []
+
+
+async def test_die_stille_anlage_kommt_ohne_neuladen_zurueck(hass, zwei):
+    """Der nächste Abruf im Takt bringt die Werte; geladen wird dabei nichts neu."""
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    client = Client.clients[STILL]
+
+    Client.stumm.clear()
+    await _koordinator(zwei, STILL).async_refresh()
+    await hass.async_block_till_done()
+
+    assert _zustand(hass, STILL) == "63.5"
+    assert Client.clients[STILL] is client
+    assert not client.geschlossen
+
+
+async def test_die_stille_anlage_wird_im_takt_weiter_gefragt(hass, zwei):
+    """Nach dem gescheiterten ersten Abruf steht der nächste an, auch ohne Zutun."""
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    client = Client.clients[STILL]
+    Client.stumm.clear()
+
+    await _vorstellen(hass, 600)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _zustand(hass, STILL) == "63.5"
+    assert Client.clients[STILL] is client
+
+
+async def test_ein_langer_erster_abruf_folgt_nach(hass, zwei, monkeypatch):
+    """Ein Abruf, der die Frist überschreitet, läuft weiter und liefert ohne zweiten Anlauf."""
+    tor = asyncio.Event()
+    abrufe: list[str] = []
+    echt = Client.fetch_all
+
+    async def langsam(self, budget: float | None = None) -> dict[str, Any]:
+        abrufe.append(self.host)
+        if self.host == STILL:
+            await tor.wait()
+        return await echt(self, budget)
+
+    monkeypatch.setattr(Client, "fetch_all", langsam)
+    await _starten(hass, zwei)
+    assert _zustand(hass, STILL) == "unavailable"
+
+    tor.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _zustand(hass, STILL) == "63.5"
+    assert abrufe.count(STILL) == 1
+
+
+async def test_ohne_je_gelesene_werte_bleibt_jeder_fehlschlag_einer(hass, zwei):
+    """Die Geräteliste allein ist kein Stand: Kein Fehlschlag macht die Anlage „erreichbar“."""
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    koordinator = _koordinator(zwei, STILL)
+
+    verlauf = [koordinator.last_update_success]
+    for _ in range(3):
+        await koordinator.async_refresh()
+        verlauf.append(koordinator.last_update_success)
+
+    assert verlauf == [False] * 4
+    meldung = f"nicht_erreichbar_{zwei.entry_id}_{STILL}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, meldung) is not None
+
+
+async def test_schweigen_alle_wird_die_einrichtung_wiederholt(hass, zwei):
+    Client.stumm.update({DA: "fehler", STILL: "fehler"})
+    vorher = _registrierung(hass, zwei)
+    await _starten(hass, zwei)
+
+    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    assert [c.geschlossen for c in Client.clients.values()] == [True, True]
+    assert _registrierung(hass, zwei) == vorher
+
+
+async def test_ein_abgewiesenes_passwort_ist_keine_stille(hass, zwei):
+    """Home Assistant fragt nur nach dem Passwort, wenn der Eintrag selbst daran scheitert."""
+    Client.stumm[STILL] = "passwort"
+    await _starten(hass, zwei)
+
+    assert zwei.state is ConfigEntryState.SETUP_ERROR
+    ablaeufe = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert [a["context"]["source"] for a in ablaeufe] == ["reauth"]
+    assert [c.geschlossen for c in Client.clients.values()] == [True, True]
+
+
+async def test_eine_einzelne_stille_steuerung_wird_wiederholt(hass):
+    """Ohne zweite Steuerung gibt es nichts, was der Eintrag ohne sie zeigen könnte."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    einer = MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        title="Eine",
+        data={"name": "Eine", "systems": [{"host": DA, "password": "geheim", "label": "Haus"}]},
+        options={},
+    )
+    einer.add_to_hass(hass)
+    await _starten(hass, einer)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await hass.config_entries.async_unload(einer.entry_id)
+
+    Client.stumm[DA] = "fehler"
+    await _starten(hass, einer)
+    assert Client.clients[DA].wiederherstellt
+    assert einer.state is ConfigEntryState.SETUP_RETRY
+    assert Client.clients[DA].geschlossen
+    await hass.config_entries.async_unload(einer.entry_id)
+
+
+async def test_der_abgleich_wartet_auf_die_erste_antwort(hass, zwei, monkeypatch):
+    """Nach einer Aktualisierung liest der Vollabzug erst, wenn die stille Anlage antwortet."""
+    monkeypatch.setattr(heatnexus, "abgleich_noetig", lambda *_: True)
+    hass.data[DOMAIN]["_discovery_cache"].clear()
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    await asyncio.sleep(0)
+    assert Client.clients[DA].init_aufgerufen == 1
+    assert Client.clients[STILL].init_aufgerufen == 0
+
+    Client.stumm.clear()
+    await _koordinator(zwei, STILL).async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert Client.clients[STILL].init_aufgerufen == 1
+
+
+async def test_entladen_beendet_den_haengenden_ersten_abruf(hass, zwei):
+    Client.stumm[STILL] = "haengt"
+    await _starten(hass, zwei)
+
+    assert await asyncio.wait_for(hass.config_entries.async_unload(zwei.entry_id), timeout=10)
+    assert [c.geschlossen for c in Client.clients.values()] == [True, True]
+
+
+async def test_das_warnlevel_braucht_keinen_bestand():
+    """Schreiben geht auch, bevor die Anlage zum ersten Mal abgerufen ist."""
+    client = SimpleNamespace(update=AsyncMock(), nachlesen=AsyncMock(return_value="5.0"))
+    koordinator = SimpleNamespace(client=client, data=None, async_update_listeners=lambda: None)
+    await lagerraum.warnlevel_setzen(koordinator, "/1/15/0", 5.0)
+    client.update.assert_awaited_once()
+
+
+@pytest.mark.parametrize("name", anlagen())
+async def test_die_geraeteliste_allein_kennt_jede_kennung(name):
+    """Ohne Werte darf keine Kennung fehlen: Sie gälte sonst als verwaist und würde stillgelegt."""
+    client, _, daten = await erkennen(name, "alles")
+    eintrag = SimpleNamespace(entry_id="abc", options={}, data={}, subentries={})
+    koordinator = SimpleNamespace(
+        client=client, data=daten, host=STILL, label="Haus", config_entry=eintrag, hass=None
+    )
+    eintrag.runtime_data = {"coordinators": {STILL: koordinator}}
+    mit_werten = verwaiste.bekannte_kennungen(eintrag, {STILL: koordinator})
+    # Ob die Steuerung Störspeicher und Uhr führt, weiß ein frisch gestarteter Client noch nicht.
+    client.stoerspeicher_vorhanden = client.systemzeit_vorhanden = None
+    koordinator.data = {"devices": client.geraeteliste, "oids": {}, "objects": {}, "status": {}}
+    ohne_werte = verwaiste.bekannte_kennungen(eintrag, {STILL: koordinator})
+
+    assert set(mit_werten) - set(ohne_werte) == set()

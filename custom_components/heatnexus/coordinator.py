@@ -91,6 +91,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.verbindung = verbindung
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
+        # Gesetzt, sobald die Anlage seit dem Start einmal Werte geliefert hat.
+        self.erste_antwort = asyncio.Event()
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
         self._uhrenpruefung = Uhrenpruefung()
@@ -99,6 +101,31 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def takt(self) -> int:
         """Das gewählte Abfrageintervall in Sekunden, ohne Rückfall nach Fehlschlägen."""
         return int(self._takt)
+
+    @callback
+    def ohne_antwort_starten(self) -> None:
+        """Mit der gespeicherten Geräteliste ohne Werte beginnen, solange die Anlage schweigt.
+
+        Die Liste hält die Entitäten fest; bis zur ersten Antwort sind sie „nicht verfügbar“.
+        """
+        self.data = {
+            "devices": self.client.geraeteliste,
+            "oids": {},
+            "objects": {},
+            "status": {},
+        }
+        self.last_update_success = False
+
+    @callback
+    def async_set_updated_data(self, data: dict) -> None:
+        """Einen anderswo gelesenen Stand der Anlage übernehmen; auch er ist eine Antwort."""
+        self.erste_antwort.set()
+        super().async_set_updated_data(data)
+
+    @property
+    def _ohne_werte(self) -> bool:
+        """Ob es keinen gelesenen Stand gibt; die Geräteliste allein ist keiner."""
+        return not self.data or not self.erste_antwort.is_set()
 
     def _rueckfall_s(self) -> int:
         """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
@@ -299,6 +326,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
+                self.erste_antwort.set()
                 self._rueckkehr_protokollieren()
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
@@ -318,7 +346,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Ein verpasster Abruf lässt die zuletzt gelesenen Werte stehen. Gibt es
             # noch keine, bleibt es ein Fehlschlag: Ein leeres Ergebnis als Erfolg zeigte
             # jedem Leser eine Anlage ohne Datenpunkte, und die Entitäten würden stillgelegt.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(UpdateFailed, "keine_werte", anlage=self.host, fehler=err) from err
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
@@ -334,7 +362,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
             # Alle Entitäten für einen Takt auf „nicht verfügbar" zu setzen
             # reißt jede Statistik auf. Ohne Werte bleibt es ein Fehlschlag.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err

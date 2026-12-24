@@ -246,23 +246,26 @@ def vollabzuege_starten(
     if any(not anlage.restored for anlage in anlagen):
         einlesen_melden(hass, entry)
 
+    async def _nach_der_ersten_antwort(anlage) -> None:
+        # Der Abgleich einer stillen Anlage liefe sonst in seine Wiederholungen und gäbe auf.
+        await anlage.coordinator.erste_antwort.wait()
+        await vollabzug(
+            hass,
+            entry,
+            anlage.coordinator,
+            anlage.client,
+            anlage.store,
+            anlage.host,
+            anlage.fingerprint,
+            anlage.cache_key,
+            mem_cache,
+            version,
+            anlage.restored,
+        )
+
     return [
         entry.async_create_background_task(
-            hass,
-            vollabzug(
-                hass,
-                entry,
-                anlage.coordinator,
-                anlage.client,
-                anlage.store,
-                anlage.host,
-                anlage.fingerprint,
-                anlage.cache_key,
-                mem_cache,
-                version,
-                anlage.restored,
-            ),
-            name=f"{DOMAIN}_vollabzug_{anlage.host}",
+            hass, _nach_der_ersten_antwort(anlage), name=f"{DOMAIN}_vollabzug_{anlage.host}"
         )
         for anlage in anlagen
     ]

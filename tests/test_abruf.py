@@ -145,7 +145,7 @@ async def test_ein_fehlschlag_liefert_die_aktuelle_geraeteliste(coordinator, feh
     """
     teil = [{"id": "a"}]
     voll = [{"id": "a"}, {"id": "b"}]
-    coordinator.data = {"oids": {"/1/60/0/0/7/0": "61.5"}, "devices": teil}
+    coordinator.async_set_updated_data({"oids": {"/1/60/0/0/7/0": "61.5"}, "devices": teil})
     coordinator.client.geraeteliste = voll
     coordinator.client.fetch_all.side_effect = fehler
 

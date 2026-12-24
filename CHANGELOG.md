@@ -228,6 +228,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Verbindung**
 - InfoWIN Touch: Abfragen einer gescheiterten Einrichtung zählen für den Hinweis zum Protokoll mit.
+- HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 
 ## [1.18.0-beta.1] - 2026-12-21
 
