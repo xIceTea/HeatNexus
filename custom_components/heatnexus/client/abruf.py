@@ -639,7 +639,9 @@ class AbrufMixin:
             return werte
         jetzt = time.monotonic()
         for oid, (wert, seit) in list(self._vorgemerkt.items()):
-            if jetzt - seit > VORMERK_MAX_ALTER_S or (oid in werte and str(werte[oid]) == wert):
+            if jetzt - seit > VORMERK_MAX_ALTER_S or (
+                oid in werte and gleicher_wert(werte[oid], wert)
+            ):
                 del self._vorgemerkt[oid]
                 continue
             werte[oid] = wert

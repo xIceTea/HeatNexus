@@ -941,6 +941,15 @@ async def test_die_vormerkung_endet_mit_der_bestaetigung(client):
     assert c.ueberlagern({"/1/60/0/9/75/0": "1"}) == {"/1/60/0/9/75/0": "1"}
 
 
+async def test_die_vormerkung_endet_auch_bei_anderer_schreibweise(client):
+    """Die Anlage meldet „21.0“, wo „21“ geschrieben wurde; eine spätere Bedienung am Gerät zählt."""
+    c = client(_Antwort(200, b"{}"))
+    await c.update("/1/60/0/9/75/0", "21")
+
+    assert c.ueberlagern({"/1/60/0/9/75/0": "21.0"}) == {"/1/60/0/9/75/0": "21.0"}
+    assert c.ueberlagern({"/1/60/0/9/75/0": "19.0"}) == {"/1/60/0/9/75/0": "19.0"}
+
+
 async def test_die_vormerkung_verfaellt(client, monkeypatch):
     """Ohne Frist bliebe ein nie bestätigter Wert für immer stehen."""
     from custom_components.heatnexus.const import VORMERK_MAX_ALTER_S
