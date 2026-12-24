@@ -53,33 +53,44 @@ def _ganzzahl(wert: Any) -> int | None:
         return None
 
 
-async def nach_dem_entfernen(entry: ConfigEntry, zustaende: Iterable[Any]) -> None:
-    """Eigenes nur Warmwasser zurückstellen; eine inzwischen geänderte Betriebswahl bleibt stehen."""
+async def nach_dem_entfernen(entry: ConfigEntry, zustaende: Iterable[Any]) -> bool:
+    """Eigenes nur Warmwasser zurückstellen; eine inzwischen geänderte Betriebswahl bleibt stehen.
+
+    `False`, wenn ein eigener Eingriff noch an der Steuerung stehen kann.
+    """
     offen = [o for zustand in zustaende if (o := offene_betriebswahl(zustand)) is not None]
     if not offen:
-        return
+        return True
+    erledigt = True
     zugang = {s.get(CONF_HOST): s for s in (entry.data or {}).get(CONF_SYSTEMS) or ()}
     for host, oid, erwartet, vorher in offen:
         if (system := zugang.get(host)) is None:
             _LOGGER.warning("Automatik: Anlage %s unbekannt, %s bleibt auf %s", host, oid, erwartet)
+            erledigt = False
             continue
         benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
         verbindung = _verbindung(host, port_von(system), system.get(CONF_PASSWORD), benutzer)
         try:
-            await _zurueckstellen(verbindung, oid, erwartet, vorher)
+            erledigt &= await _zurueckstellen(verbindung, oid, erwartet, vorher)
         except Exception as fehler:  # das Entfernen des Eintrags geht weiter
             _LOGGER.warning("Automatik: %s nicht zurückgestellt: %s", oid, fehler)
+            erledigt = False
         finally:
             await verbindung.close()
+    return erledigt
 
 
-async def _zurueckstellen(verbindung: Any, oid: str, erwartet: int, vorher: int) -> None:
+async def _zurueckstellen(verbindung: Any, oid: str, erwartet: int, vorher: int) -> bool:
     betriebsart = oid.removesuffix(OID_BETRIEBSWAHL) + BETRIEBSART
     werte = await verbindung.fetch_oids([oid, betriebsart])
-    aktuell = _ganzzahl(werte.get(oid))
+    # Ohne Antwort ist offen, ob der eigene Wert noch steht oder jemand umgestellt hat.
+    if (aktuell := _ganzzahl(werte.get(oid))) is None:
+        _LOGGER.warning("Automatik: %s nicht lesbar, nicht zurückgestellt", oid)
+        return False
     # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
     if aktuell != erwartet and _ganzzahl(werte.get(betriebsart)) not in WW_LADUNG:
         _LOGGER.info("Automatik: %s steht auf %s, nicht zurückgestellt", oid, aktuell)
-        return
+        return True
     await verbindung.update(oid, str(vorher))
     _LOGGER.info("Automatik: %s auf %s zurückgestellt", oid, vorher)
+    return True

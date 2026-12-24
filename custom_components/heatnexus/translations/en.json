@@ -1244,7 +1244,7 @@
     },
     "automatik_ruecknahme": {
       "title": "Automation {heizkreis}: undo failed",
-      "description": "When the automation was switched off or removed, the controller rejected undoing its interventions on the heating circuit **{heizkreis}**. The heating circuit may still be set to hot water only or run at a lowered setpoint.\n\nPlease check the operating mode and setpoint of the heating circuit and set them manually. This message disappears as soon as an undo succeeds."
+      "description": "The automation could not undo its interventions on the heating circuit **{heizkreis}** when it was switched off, changed to another mode or removed. The heating circuit may still be set to hot water only or run at a lowered setpoint.\n\nPlease check the operating mode and setpoint of the heating circuit and set them manually. As long as the automation is set up, it keeps trying to undo them; this message then disappears. After the automation has been removed, this message stays; you can ignore it after checking."
     },
     "automatik_start": {
       "title": "Automation {heizkreis}: start failed",
