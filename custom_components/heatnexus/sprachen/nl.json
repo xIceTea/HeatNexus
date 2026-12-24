@@ -2063,6 +2063,7 @@
   "Estrichprogramm nur lesbar": "Dekvloerprogramma alleen leesbaar",
   "Kein Bereich von der Steuerung": "Geen bereik van de regelaar",
   "In HeatNexus gesperrt": "Geblokkeerd in HeatNexus",
+  "Dein Benutzer darf diesen Wert nicht ändern.": "Je gebruiker mag deze waarde niet wijzigen.",
   "Der aktuelle Wert {wert} liegt außerhalb des Bereichs.": "De huidige waarde {wert} ligt buiten het bereik.",
   "Die Anlagen konnten nicht geladen werden.": "De installaties konden niet worden geladen.",
   "Die Karte übernimmt „Bei wenig Platz“, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers.": "De kaart neemt „Bij weinig ruimte”, waarden en labels over uit „Uiterlijk” in HeatNexus. De keuze van de aangemelde gebruiker geldt.",

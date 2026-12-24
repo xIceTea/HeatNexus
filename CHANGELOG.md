@@ -103,6 +103,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Dashboard-Vorlage“ steht jetzt als eigene Karte unter „Einstellungen“.
 - „Einstellungen“ zeigt die Karten auf breiten Bildschirmen in zwei Spalten.
 - Wartung: Der Brennstoffverbrauch steht bei den Zählerständen, der Befüllgrad im Fenster des Vorrats.
+- Menüansicht: Wer in Home Assistant nur Leserechte hat, kann keine Werte mehr ändern.
 
 **Home Assistant**
 - Hilfetexte, Einrichtung und Reparaturmeldungen sind kürzer.

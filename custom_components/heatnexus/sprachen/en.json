@@ -2058,6 +2058,7 @@
   "Estrichprogramm nur lesbar": "Screed programme read only",
   "Kein Bereich von der Steuerung": "No range from the controller",
   "In HeatNexus gesperrt": "Locked in HeatNexus",
+  "Dein Benutzer darf diesen Wert nicht ändern.": "Your user is not allowed to change this value.",
   "Der aktuelle Wert {wert} liegt außerhalb des Bereichs.": "The current value {wert} is outside the range.",
   "Die Anlagen konnten nicht geladen werden.": "The systems could not be loaded.",
   "Die Karte übernimmt „Bei wenig Platz“, Werte und Beschriftung aus der „Darstellung“ in HeatNexus. Es gilt die Wahl des angemeldeten Benutzers.": "The card takes “When space is tight”, values and labels from “Appearance” in HeatNexus. The choice of the logged-in user applies.",
