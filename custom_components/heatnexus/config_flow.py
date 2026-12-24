@@ -8,6 +8,7 @@ Adresse). In Home Assistant erscheint das als ein Gerät mit Untergeräten.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from contextlib import suppress
 import ipaddress
 import logging
 import re
@@ -40,14 +41,12 @@ import voluptuous as vol
 from . import (
     abrufwahl,
     device_db,
-    protokoll,
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     ANLEITUNG_PASSWORT,
-    BEFUND_UMZUG,
     CONF_DASHBOARD,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -80,7 +79,7 @@ from .formulare import (
     energy_pilot_praefix,
     modbus_vorschau,
     normalize_options,
-    port_feld,
+    port_abschnitt,
     validate_connection,
     wert_lesen,
     zusammenfassung,
@@ -89,15 +88,17 @@ from .formulare import (
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
+    gemeinsames_verteilen,
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
-    steuerung_uebernehmen,
+    steuerungen_uebernehmen,
 )
 from .optionsformular import (
     abruffeld,
     allgemein_schema,
     koordinator,
+    mit_gemeinsamen,
     modbusfelder,
     system_schema,
     zusatzkandidaten,
@@ -188,14 +189,14 @@ def _anzeigename(system: Mapping[str, Any]) -> str:
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
-def _zugang_schema(adresse: str = "") -> vol.Schema:
+def _zugang_schema(adresse: str = "", port: int = STANDARD_PORT) -> vol.Schema:
     """Adresse, Port und Passwort einer Steuerung."""
     host = vol.Required(CONF_HOST, default=adresse) if adresse else vol.Required(CONF_HOST)
     return vol.Schema(
         {
             host: str,
-            vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
             vol.Required(CONF_PASSWORD): str,
+            **port_abschnitt(port),
         }
     )
 
@@ -459,6 +460,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Adresse und Zugang einer Steuerung; für jede weitere kommt der Schritt noch einmal."""
         errors: dict[str, str] = {}
+        port = STANDARD_PORT
         platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
@@ -468,7 +470,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 return await self.async_step_fertig()
             errors["base"] = fehler
 
-        schema = _zugang_schema("" if self._systeme else self._gefunden).extend(
+        schema = _zugang_schema("" if self._systeme else self._gefunden, port).extend(
             _namensfeld(user_input, errors.get("base", ""))
         )
         return self.async_show_form(
@@ -482,7 +484,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         self, eingabe: Mapping[str, Any], host: str, port: int, platzhalter: dict[str, str]
     ) -> str:
         """Die Steuerung anmelden, erkennen und in den Ablauf nehmen; sonst der Fehlerschlüssel."""
-        if any(_gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme):
+        # Koordinatoren und Optionen liegen je Adresse; ein anderer Port reicht nicht zur Unterscheidung.
+        if any(_gleicher_host(s[CONF_HOST], host) for s in self._systeme):
             return "already_configured"
         passwort = eingabe[CONF_PASSWORD]
         info: dict = {}
@@ -710,22 +713,22 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                     entry, alt, neu_host, benutzer, port, passwort=zugang[CONF_PASSWORD]
                 )
 
+        if user_input is None:
+            port = port_von(systeme[0]) if len(systeme) == 1 else STANDARD_PORT
+        # Bei mehreren steht 80 da; hat eine Steuerung einen anderen Port, muss das Feld zu sehen sein.
+        anderer = any(port_von(s) != STANDARD_PORT for s in systeme)
         schema = vol.Schema(
             {
                 **_anlagenwahl("anlage", systeme),
                 vol.Required(CONF_HOST): str,
-                vol.Required(CONF_PORT, default=STANDARD_PORT): port_feld(),
                 **namensfeld,
                 vol.Optional(CONF_PASSWORD): str,
+                **port_abschnitt(port, offen=anderer),
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.
         # Bei mehreren passte die Vorbelegung nicht zur Auswahl.
-        vorschlag = (
-            {CONF_HOST: systeme[0][CONF_HOST], CONF_PORT: port_von(systeme[0])}
-            if len(systeme) == 1
-            else {}
-        )
+        vorschlag = {CONF_HOST: systeme[0][CONF_HOST]} if len(systeme) == 1 else {}
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
@@ -785,27 +788,45 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         neue = {CONF_HOST: neu_host, CONF_PORT: port, CONF_USERNAME: benutzer}
         if passwort is not None:
             neue[CONF_PASSWORD] = passwort
-        systeme = entry.data.get(CONF_SYSTEMS, [])
-        neu = [s | neue if s[CONF_HOST] == alt else s for s in systeme]
-        # Die Optionen sind je Adresse abgelegt und ziehen mit um.
-        optionen = dict(entry.options)
-        if alt in optionen:
-            optionen[neu_host] = optionen.pop(alt)
-        if neu_host != alt:
-            # Der geladene Umfang zieht mit, sonst gilt die alte Adresse als abgewählt.
-            umfang = (laufzeitdaten(entry) or {}).get("umfang")
-            if isinstance(umfang, dict) and alt in umfang:
-                umfang[neu_host] = umfang.pop(alt)
-            # Erst umziehen: Sonst legt ein Durchlauf den Hinweis der alten Adresse neu an.
-            await protokoll.umziehen(self.hass, entry.entry_id, alt, neu_host)
-            adresshinweise_entfernen(self.hass, entry.entry_id, alt)
-            await Store(self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)).async_remove()
-            self._quellen_umstellen(entry, alt, neu_host)
-            # Das Archiv zieht erst beim Neuladen um, nachdem der alte Sammler gespeichert hat.
-            self.hass.data.setdefault(BEFUND_UMZUG, {})[(entry.entry_id, neu_host)] = alt
-        return self._uebernehmen_und_beenden(
-            entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
-        )
+        async with steuerungen.sperre(self.hass):
+            self._noch_offen()
+            systeme = entry.data.get(CONF_SYSTEMS, [])
+            hosts = {s[CONF_HOST] for s in systeme}
+            # Ein zweiter Ablauf kann die Steuerung während der Prüfung schon umgestellt haben.
+            if alt not in hosts or neu_host in hosts - {alt}:
+                return self.async_abort(reason="already_configured")
+            umzuege = []
+            if neu_host != alt:
+                await steuerungen.reste_beiseitelegen(self.hass, entry, neu_host)
+                umzuege = await steuerungen.archive_kopieren(self.hass, entry, alt, neu_host)
+                # Ab hier ohne Pause bis zum Schreiben: Eine geänderte Quelle lädt schon neu.
+                self._laufendes_umstellen(entry, alt, neu_host)
+            # Die Optionen sind je Adresse abgelegt und ziehen mit um.
+            optionen = dict(entry.options)
+            if alt in optionen:
+                optionen[neu_host] = optionen.pop(alt)
+            neu = [s | neue if s[CONF_HOST] == alt else s for s in systeme]
+            ergebnis = self._uebernehmen_und_beenden(
+                entry, {**entry.data, CONF_SYSTEMS: neu}, grund, options=optionen
+            )
+            # Erst jetzt gilt die neue Adresse; bis hierher lag alles auch noch unter der alten.
+            for umzug in umzuege:
+                await umzug.abschliessen()
+            if neu_host != alt:
+                with suppress(OSError):
+                    await Store(
+                        self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)
+                    ).async_remove()
+            return ergebnis
+
+    def _laufendes_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:
+        """Umfang, Hinweise und Wärmequellen auf die neue Adresse umstellen."""
+        # Der geladene Umfang zieht mit, sonst gilt die alte Adresse als abgewählt.
+        umfang = (laufzeitdaten(entry) or {}).get("umfang")
+        if isinstance(umfang, dict) and alt in umfang:
+            umfang[neu_host] = umfang.pop(alt)
+        adresshinweise_entfernen(self.hass, entry.entry_id, alt)
+        self._quellen_umstellen(entry, alt, neu_host)
 
     def _quellen_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:
         """Die Wärmequellen der Anlage an die neue Adresse hängen."""
@@ -911,6 +932,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     ) -> ConfigFlowResult:
         """Eine weitere Steuerung an den Eintrag hängen; danach lädt er neu."""
         errors: dict[str, str] = {}
+        port = STANDARD_PORT
         platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
@@ -947,7 +969,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="steuerung_neu",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({vol.Optional(CONF_LABEL): str})
-                .extend(_zugang_schema().schema)
+                .extend(_zugang_schema(port=port).schema)
                 .extend(_namensfeld(user_input, errors.get("base", ""))),
                 _ohne_passwort(user_input),
             ),
@@ -1011,8 +1033,10 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
         if user_input is not None:
+            options = mit_gemeinsamen(self.hass, options)
             allgemein_uebernehmen(options, user_input, vorlagen)
             sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
+            gemeinsames_verteilen(self.hass, self.config_entry, options)
             return self.async_create_entry(data=options)
 
         schema, intervall = allgemein_schema(self.hass, self.config_entry, vorlagen)
@@ -1073,7 +1097,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             # was die Gruppen ergeben.
             self._offen = (host, eingabe)
             return await self.async_step_zusatzwerte()
-        steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+        steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
         return self.async_create_entry(data=options)
 
     def _modbusfelder(self, host: str, je_anlage: Mapping[str, Any]) -> tuple[dict, dict[str, str]]:
@@ -1116,7 +1140,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             options = dict(self.config_entry.options)
             gewaehlt = user_input.get(CONF_ZUSATZWERTE, [])
             eingabe = mit_einzelwerten(eingabe, kandidaten, gewaehlt)
-            steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+            steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
             return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="zusatzwerte",

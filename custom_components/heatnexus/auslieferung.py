@@ -127,7 +127,7 @@ async def _ressourcen(hass: HomeAssistant) -> Any:
     except ImportError:  # pragma: no cover
         return None
     ressourcen = getattr(hass.data.get(LOVELACE_DATA), "resources", None)
-    if not hasattr(ressourcen, "async_create_item"):
+    if ressourcen is None or not hasattr(ressourcen, "async_create_item"):
         return None
     await ressourcen.async_get_info()
     return ressourcen

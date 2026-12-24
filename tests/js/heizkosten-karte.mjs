@@ -22,7 +22,7 @@ const pruefen = (bedingung, fall, beleg) => {
 };
 const text = (knoten) => String((knoten && knoten.textContent) || "").replaceAll("\u202f", " ");
 const wp = (kosten, kwh, je_kwh, mehr = {}) => ({ art: "waermepumpe", geschaetzt: true, name: null, kosten, kwh, je_kwh, kuehlt: false, ...mehr });
-const pellets = (kosten, kwh, je_kwh) => ({ art: "pellets", geschaetzt: false, name: null, kosten, kwh, je_kwh, kuehlt: false });
+const pellets = (kosten, kwh, je_kwh) => ({ art: "pellets", geschaetzt: true, name: null, kosten, kwh, je_kwh, kuehlt: false });
 const befund = (angaben) => ({ art: "heizkosten", status: "unauffaellig", wert: angaben.zeitraeume.heute.kosten, einheit: "€", stufe: "", angaben });
 const angaben = {
   zeitraeume: {
@@ -38,7 +38,7 @@ const karte = element._hkInhalt(befund(angaben));
 const reihen = () => karte.querySelectorAll(".hk-erzeuger").map((e) => e.children.map(text).filter(Boolean).join(" | "));
 pruefen(text(karte.querySelector(".sp-kopf")).startsWith("6,86€Ø 12,9 ct/kWh"), "Oben stehen Summe und Preis je kWh von heute", text(karte.querySelector(".sp-kopf")));
 pruefen(reihen()[0] === "Wärmepumpe3,82 € | 31 kWh Wärme zu 12,3 ct, geschätzt", "Gerechneter Strom ist gekennzeichnet", reihen());
-pruefen(reihen()[1] === "Pellets3,04 € | 22 kWh Wärme zu 13,8 ct", "Der Kessel nennt Wärme und Preis", reihen());
+pruefen(reihen()[1] === "Pellets3,04 € | 22 kWh Wärme zu 13,8 ct, geschätzt", "Der Kessel nennt Wärme und Preis", reihen());
 pruefen(!karte.querySelector(".befund-leise"), "Ein voller Zeitraum nennt keinen Beginn", null);
 karte.querySelectorAll(".befund-umschalt")[1].ausloesen("click");
 pruefen(text(karte.querySelector(".sp-kopf")).startsWith("80,00€"), "Der Umschalter zeigt den Monat", text(karte.querySelector(".sp-kopf")));
@@ -60,7 +60,15 @@ const anlage = { id: "a1", name: "Haus" };
 element._anlagen = () => [anlage];
 element._befund = { a1: { abschnitte: [{ art: "strom", kennung: "strom", befunde: [befund(angaben)] }] } };
 const karten = element._spKarten(null);
-pruefen(karten.length === 1 && karten[0].id === "heizkosten" && karten[0].breite === 1, "Die Karte steht auch ohne Karte „Strompreis“", karten.map((k) => k.id));
+pruefen(karten.length === 1 && karten[0].id === "kosten" && karten[0].titel === "Heizkosten", "Ohne Preisverlauf heißt die Karte „Heizkosten“", karten.map((k) => k.id));
+const preis = { art: "strompreis", status: "unauffaellig", wert: null, angaben: { jetzt: null } };
+element._befund.a1.abschnitte[0].befunde.unshift(preis);
+const [beide] = element._spKarten(null);
+pruefen(
+  beide.titel === "Strom und Heizkosten" && beide.knoten.querySelectorAll("h3").map(text).join() === "Strompreis,Heizkosten",
+  "Strompreis und Heizkosten stehen in einer Karte",
+  beide.titel
+);
 pruefen(element._befundKachelwert(befund(angaben)).replaceAll("\u202f", " ") === "6,86 €", "Die Kachel nennt die Kosten von heute", null);
 
 console.log(JSON.stringify({ faelle }));

@@ -371,6 +371,60 @@ async def test_der_takt_uebergibt_nur_eingeschaltet_und_raeumt_nach_dem_ausschal
     assert client.werte[TARIF] == "0.35"
 
 
+@pytest.mark.parametrize("weg", ["geloescht", "deaktiviert"])
+async def test_nach_gescheitertem_entladen_schreibt_der_takt_nicht_mehr(
+    hass, monkeypatch, freezer, weg
+):
+    from datetime import timedelta
+    from unittest.mock import AsyncMock
+
+    from homeassistant.config_entries import ConfigEntryDisabler
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import (
+        MockConfigEntry,
+        async_fire_time_changed,
+    )
+
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus import hybridpreis
+    from custom_components.heatnexus.const import DOMAIN
+
+    lauf, client = _lauf()
+    host = "192.0.2.10"
+    eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        data={"systems": [{"host": host}]},
+        options={"strompreis_fest": 31.4, host: {"hybridpreis": True}},
+    )
+    eintrag.add_to_hass(hass)
+    eintrag.runtime_data = {"coordinators": {host: lauf.coordinator}}
+    for name in ("_ablaeufe_stoppen", "_anlage_schliessen"):
+        monkeypatch.setattr(modul, name, AsyncMock())
+    monkeypatch.setattr(hybridpreis, "entfernen", AsyncMock())
+    monkeypatch.setattr(
+        hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)
+    )
+    await hybridpreis.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.geschrieben == [(TARIF, "0.31")]
+
+    if weg == "deaktiviert":
+        object.__setattr__(eintrag, "disabled_by", ConfigEntryDisabler.USER)
+        assert await modul.async_unload_entry(hass, eintrag) is False
+    else:
+        await modul.async_remove_entry(hass, eintrag)
+    # Am nächsten Tag stünde mit neuem Preis der nächste Schreibvorgang an.
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, "strompreis_fest": 28}
+    )
+    freezer.tick(timedelta(days=1))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await eintrag._async_process_on_unload(hass)
+
+    assert client.geschrieben == [(TARIF, "0.31")]
+
+
 def _merker(kennung="SN1-2", **mehr):
     werte = {"vorher": 0.35, "neu": 0.31, "zuletzt": 0.31, "tag": TAG, "grund": None}
     return {"kennung": kennung, "host": "192.0.2.10", "adresse": TARIF, **werte, **mehr}

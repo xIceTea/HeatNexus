@@ -1110,7 +1110,7 @@ def test_eingaben_der_auswertung(eingabe, fall):
     assert fall in eingabe["faelle"]
 
 
-# Fenster „Zählerstand nachtragen“ im Reiter „Wartung“.
+# Fenster „Zählerstand nachtragen“ in den Sondereinstellungen.
 ZAEHLER = Path(__file__).parent / "js" / "zaehler-nachtragen.mjs"
 ZAEHLER_JS = PANEL_JS.parent / "teile" / "zaehler.js"
 
@@ -1133,13 +1133,13 @@ def zaehler() -> dict:
     "fall",
     [
         "Rechnen: Endstand, Zuschlag in Schritten des Stands, jeder Grund",
-        "Stift: nur am verfügbaren Zähler mit Angaben",
+        "Sondereinstellungen: Warnung, Zeile je Zähler, Wartung ohne Taste",
         "Endstand: Ist → neu live, Dienst mit wert",
         "Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu",
         "Rot: Grund, gesperrte Taste, kein Aufruf",
         "Schreibgeschützt: rot beim Öffnen",
         "Abweisung: Text des Servers ohne Datenpunkt",
-        "Farbe: Zähler ohne Einheit neutral, Zustand grün",
+        "Farbe: Zähler und Zustand in Textfarbe",
         "Übertragung: Zeile bis zur Antwort",
         "Übertragung: Zeile weg nach Abweisung",
     ],
@@ -1721,7 +1721,7 @@ def test_die_auswertung_ist_eine_karte_mit_einer_kachel_je_kennwert(durchlauf):
 
 def test_haus_und_heizkreis_bilden_eine_gruppe(durchlauf):
     """Der Name trägt das Wort „Heizkreis“ schon; die Art steht dann nicht davor."""
-    assert durchlauf["befund"]["gruppen"] == ["Heizkreis"]
+    assert durchlauf["befund"]["gruppen"] == ["Heizkreis", "Heizkreis"]
 
 
 def test_die_kachel_zeigt_zahl_stufe_und_spur(durchlauf):
@@ -1737,10 +1737,14 @@ def test_ein_kennwert_ohne_ergebnis_ist_eine_gestrichelte_kachel_mit_grund(durch
     assert befund["gruende"] == ["Braucht Räume", "Sammelt noch Tage"]
 
 
-def test_der_kopf_der_karte_zaehlt_die_kennwerte_und_nennt_den_beginn(durchlauf):
+def test_kennwerte_ohne_ergebnis_stehen_eingeklappt_am_ende(durchlauf):
+    assert durchlauf["befund"]["eingeklappt"] == ["2 Kennwerte noch ohne Ergebnis", False]
+
+
+def test_der_kopf_der_karte_nennt_den_beginn(durchlauf):
     befund = durchlauf["befund"]
     assert befund["kopfzahl"] == ""
-    assert befund["seit"] == "Daten seit 01.08.2026 · 1 von 3 mit Ergebnis"
+    assert befund["seit"] == "Daten seit 01.08.2026"
 
 
 def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
@@ -1812,10 +1816,13 @@ def test_eine_lange_reihe_fasst_die_spur_zusammen_und_das_fenster_zeigt_jeden_ta
 def test_was_an_allen_heizkreisen_gleich_fehlt_steht_einmal(durchlauf):
     """Nur der Kennwert mit demselben Grund an beiden Heizkreisen wandert in die gemeinsame Gruppe."""
     mehrere = durchlauf["befund"]["mehrere"]
-    assert mehrere["gruppen"] == ["Heizkreis A", "Heizkreis B", "Alle Heizkreise"]
+    kreise = ["Heizkreis A", "Heizkreis B"]
+    assert mehrere["gruppen"] == [*kreise, *kreise, "Alle Heizkreise"]
     assert mehrere["jeGruppe"] == [
-        ["Vorlauf unter Soll", "Nachtabsenkung"],
-        ["Vorlauf unter Soll", "Nachtabsenkung"],
+        ["Vorlauf unter Soll"],
+        ["Vorlauf unter Soll"],
+        ["Nachtabsenkung"],
+        ["Nachtabsenkung"],
         ["Wärmespeicher des Hauses"],
     ]
 
@@ -1826,7 +1833,7 @@ def test_alle_anlagen_stehen_in_einer_auswertung(durchlauf):
     assert alle["karten"] == 1
     assert alle["trenner"] == 0
     assert alle["kopfzahl"] == "1 Hinweis"
-    assert alle["seit"] == "Daten seit 15.07.2026 · 4 von 6 mit Ergebnis"
+    assert alle["seit"] == "Daten seit 15.07.2026"
     assert alle["verweise"] == 0
 
 
@@ -1836,6 +1843,7 @@ def test_unter_alle_nennt_jede_gruppe_ihre_anlage(durchlauf):
         "Anlage A Heizkreis",
         "Anlage B Heizkreis 2",
         "Anlage B Kessel PuroWIN",
+        "Anlage A Heizkreis",
     ]
 
 
@@ -1847,17 +1855,15 @@ def test_ohne_kessel_steht_der_verweis_als_gestrichelte_zeile(durchlauf):
 
 def test_die_automatik_zeigt_die_kacheln_ihres_heizkreises(durchlauf):
     kompakt = durchlauf["befund"]["automatik"]
-    assert kompakt["kacheln"] == 3
+    assert kompakt["kacheln"] == 1
     assert kompakt["optimierung"] == 0
     assert kompakt["fenster"] == "Vorlauf unter Soll"
     assert kompakt["nachKlick"] == "befund"
 
 
 def test_pflege_und_brennstoff_stehen_nicht_mehr_in_der_auswertung(durchlauf):
-    """Die Auswertung zählt nur ihre eigenen Kennwerte."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["auswertung"] == ["Vorlauf unter Soll"]
-    assert wartung["auswertungZahl"].endswith("1 von 1 mit Ergebnis")
 
 
 def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
@@ -1884,7 +1890,7 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; die erste Taste öffnet ihren Dialog."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
-    assert wartung["wert"] == "21.5 °C"
+    assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen", "Vorrat zählen"]
     assert wartung["dialog"] == "Lieferung eintragen"
 
@@ -2039,10 +2045,9 @@ def test_die_gruppen_der_auswertung_sind_felder_eines_rasters(durchlauf):
     raster = durchlauf["befundGruende"]["raster"]
     assert [feld["teile"] for feld in raster] == [
         ["befund-gruppenname", "befund-kacheln"],
-        ["befund-gruppenname", "befund-kacheln"],
         ["zp-ohne-fenster"],
     ]
-    assert [feld["ganz"] for feld in raster] == [False, False, True]
+    assert [feld["ganz"] for feld in raster] == [False, True]
     assert durchlauf["befundGruende"]["name"] == "Hebebühne"
 
 
@@ -2172,7 +2177,7 @@ def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     assert "kein Eingriff" in text
     assert "0 Eingriffe" not in text
     assert "3,5\u202fK·h je Woche" in text
-    assert "-40 bis -24\u202f%" in text
+    assert "−40 bis −24\u202f%" in text
     assert "bereinigt um den Ertrag der PV-Anlage" in text
     # Die Laufzeit liegt im Rauschen und erscheint nicht.
     assert "Laufzeit je Gradtag" not in text
@@ -2711,3 +2716,12 @@ def test_der_anlagenteil_im_schnellzugriff_steht_als_name_der_steuerung(durchlau
     teile = durchlauf["schnellzugriffTeil"]
     assert [t["roh"] for t in teile] == [["Heizkreis (1)"], ["Kessel 2"]]
     assert teile[0]["text"].startswith("Betriebswahl · Heizkreis (1)")
+
+
+def test_der_rueckkehrpunkt_gilt_nur_fuer_seine_ladung(abbruch):
+    """Ein alter Rückkehrpunkt stellte den Heizkreis sonst auf Standby."""
+    assert "spätere Ladung: alter Rückkehrpunkt gilt nicht mehr" in abbruch["faelle"]
+    assert "während der Ladung umgestellt: Betriebswahl bleibt" in abbruch["faelle"]
+    assert "gescheiterter Abbruch: der nächste stellt zurück" in abbruch["faelle"]
+    assert "Betriebswahl scheitert einmal: noch einmal gestellt" in abbruch["faelle"]
+    assert "Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück" in abbruch["faelle"]

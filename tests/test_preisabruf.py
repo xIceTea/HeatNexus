@@ -174,3 +174,28 @@ async def test_das_attribut_data_geht_vor_und_andere_entitaeten_rufen_nichts_ab(
     _, entity_id = _entitaet(hass, "nordpool")
     assert not kann_tagespreise(hass, entity_id)
     assert tagespreise(hass, entity_id) is None
+
+
+@requires_ha()
+async def test_preise_von_heute_bleiben_wenn_der_folgetag_scheitert(hass, freezer, berlin, caplog):
+    freezer.move_to(NACHMITTAG)
+    _, entity_id = _entitaet(hass, "nordpool")
+
+    def antwort(daten):
+        if daten["date"] == "2026-01-06":
+            raise HomeAssistantError("keine Verbindung")
+        return _nordpool_tag(daten)
+
+    _dienst(hass, "nordpool", antwort)
+    _lesen(hass, entity_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(_lesen(hass, entity_id)) == 24
+
+    # Der anhaltende Fehler steht einmal als Warnung im Protokoll.
+    freezer.tick(timedelta(minutes=31))
+    _lesen(hass, entity_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    warnungen = [
+        r for r in caplog.records if "Folgetag" in r.getMessage() and r.levelname == "WARNING"
+    ]
+    assert len(warnungen) == 1

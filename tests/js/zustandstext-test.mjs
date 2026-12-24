@@ -23,7 +23,7 @@ flaeche._zustaende = { automatik_system_status: { bereit: "Active" } };
 
 assert.equal(flaeche._text("sensor.status"), "Active");
 assert.equal(flaeche._text("sensor.fremd"), "Aktiv");
-assert.equal(flaeche._text("sensor.temperatur"), "21.5 °C");
+assert.equal(flaeche._text("sensor.temperatur"), "21.5\u202f°C");
 // Ein und Aus eigener Melder stehen in der Sprache des Panels, mit den Wörtern von Home Assistant.
 flaeche._daten = { sprache: "en" };
 Object.assign(flaeche._hass.states, {

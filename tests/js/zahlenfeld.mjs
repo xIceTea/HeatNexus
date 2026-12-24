@@ -98,4 +98,50 @@ const ergebnis = {};
   ergebnis.ohne_wert = [[...gesendet], String(feld.value)];
 }
 
+{
+  const element = new klasse();
+  const grenzen = {};
+  const zeile = element._automatikGrenzZeile("Heizbetrieb bis", null, 0, 30, true, grenzen, "heizbetrieb");
+  zeile.querySelectorAll(".zahl-taste").at(-1).ausloesen("click");
+  ergebnis.grenze_ohne_wert = String(grenzen.heizbetrieb.value);
+}
+
+{
+  const { feld, gesendet } = bauen("10", { min: 0, max: 60, step: 1 });
+  feld.focus();
+  feld.value = "15";
+  feld.ausloesen("input");
+  uhr.zeitBis(15000);
+  await abwarten();
+  feld.ausloesen("change");
+  await abwarten();
+  ergebnis.einmal_gesendet = [...gesendet];
+}
+
+{
+  const { element, zeile, gesendet } = bauen("10", { min: 0, max: 60, step: 1 });
+  zeile.querySelectorAll("button")[1].ausloesen("click");
+  element.disconnectedCallback();
+  await abwarten();
+  ergebnis.beim_verlassen = [...gesendet];
+}
+
+{
+  const element = new klasse();
+  element._hass = { states: { [KENNUNG]: { state: "10", attributes: {} } } };
+  element._aktualisieren = () => {};
+  const anzeige = document.createElement("div");
+  const steht = (wert) => () => Number(element._hass.states[KENNUNG].state) === wert;
+  const fertig = [];
+  const senden = (wert) =>
+    element._uebertragen(anzeige, () => new Promise((weiter) => fertig.push(weiter)), steht(wert), KENNUNG);
+  senden(15);
+  senden(16);
+  for (const weiter of fertig) {
+    weiter();
+    await abwarten();
+  }
+  ergebnis.ueberholt_wartend = element._wartend.length;
+}
+
 process.stdout.write(JSON.stringify(ergebnis), () => process.exit(0));

@@ -148,11 +148,86 @@ async def test_service_und_werksebene_nur_fuer_administratoren(
     assert not anlage.spiel.anfragen
 
 
-async def test_ohne_administrator_info_und_betreiber_lesen_und_stellen(
+async def _anmelden(hass, richtlinie=None) -> str:
+    """Ein Zugang ohne Administratorrecht: ein gewöhnlicher Nutzer oder einer mit eigener Richtlinie."""
+    from homeassistant.auth.const import GROUP_ID_USER
+    from homeassistant.auth.models import Group
+    from pytest_homeassistant_custom_component.common import CLIENT_ID, MockUser
+
+    gruppe = await hass.auth.async_get_group(GROUP_ID_USER)
+    if richtlinie is not None:
+        gruppe = Group(name="Eigene", policy=richtlinie)
+    nutzer = MockUser(groups=[gruppe]).add_to_hass(hass)
+    token = await hass.auth.async_create_refresh_token(nutzer, CLIENT_ID)
+    return hass.auth.async_create_access_token(token)
+
+
+async def _betreiberwert(ws, kennung: str) -> dict:
+    antwort = await _senden(ws, type="heatnexus/service/lesen", geraet=kennung, ebene="operate")
+    werte = [w for b in antwort["result"]["bereiche"] for w in b["werte"]]
+    return next(w for w in werte if w["oid"] == BETREIBER)
+
+
+async def test_nur_leserecht_sieht_die_betreiberebene_und_stellt_nichts(
     hass, hass_ws_client, hass_read_only_access_token, anlage
 ):
-    """Wie am Bediengerät frei; Service, Werk und Aufnehmen bleiben gesperrt, auch in der offenen Sitzung."""
     ws = await hass_ws_client(hass, hass_read_only_access_token)
+    geruest = await _senden(
+        ws, type="heatnexus/service/oeffnen", geraet=anlage.kennung, ebene="operate"
+    )
+    werte = [w for b in geruest["result"]["bereiche"] for w in b["werte"]]
+    ungelesen = next(w for w in werte if w["oid"] == BETREIBER)
+    assert (ungelesen["gelesen"], ungelesen["nur_lesen"]) == (False, "kein_recht")
+    await hass.data["heatnexus_ebene_auf_zeit"][anlage.kennung].aufgabe
+    wert = await _betreiberwert(ws, anlage.kennung)
+    assert wert["wert"] is not None
+    assert (wert["schreibbar"], wert["nur_lesen"]) == (False, "kein_recht")
+
+    geschrieben = _put_nachbilden(anlage.client, anlage.spiel)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=BETREIBER, wert=3
+    )
+    assert antwort["error"]["code"] == "kein_recht"
+    assert not geschrieben and not anlage.uebernommen
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
+@pytest.mark.parametrize("steuern", [True, False])
+async def test_eigene_richtlinie_zaehlt_je_entitaet(hass, hass_ws_client, anlage, steuern):
+    """Hat die Adresse eine Entität, entscheidet deren Recht, nicht das für alle Entitäten."""
+    from homeassistant.helpers import entity_registry as er
+
+    entity_id = (
+        er.async_get(hass)
+        .async_get_or_create(
+            "number", "heatnexus", anlage.client._kennung(BETREIBER), config_entry=anlage.eintrag
+        )
+        .entity_id
+    )
+    frei = entity_id if steuern else "number.andere"
+    richtlinie = {
+        "entities": {
+            "entity_ids": {frei: {"read": True, "control": True}},
+            "all": {"read": True},
+        }
+    }
+    ws = await hass_ws_client(hass, await _anmelden(hass, richtlinie))
+    assert (await _oeffnen(hass, ws, anlage.kennung))["success"]
+    assert (await _betreiberwert(ws, anlage.kennung))["schreibbar"] is steuern
+
+    _put_nachbilden(anlage.client, anlage.spiel)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=BETREIBER, wert=3
+    )
+    assert antwort["success"] is steuern, antwort
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
+async def test_ohne_administrator_info_und_betreiber_lesen_und_stellen(
+    hass, hass_ws_client, anlage
+):
+    """Wie am Bediengerät frei; Service, Werk und Aufnehmen bleiben gesperrt, auch in der offenen Sitzung."""
+    ws = await hass_ws_client(hass, await _anmelden(hass))
     offen = await _oeffnen(hass, ws, anlage.kennung)
     assert offen["success"], offen
     assert set(offen["result"]["anzahl"]) == {"info", "operate"}

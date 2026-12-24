@@ -34,7 +34,7 @@ def _eigene_integration(enable_custom_integrations):
 
 
 async def test_die_felder_stehen_im_eigenen_bereich_und_nennen_ihre_bedingung(hass, hass_ws_client):
-    await _eintrag(hass, PLUS)
+    await _eintrag(hass, WAERMEPUMPE)
     felder = _je_kennung((await _lesen(hass, hass_ws_client))["alle"])
     preis = {k: f for k, f in felder.items() if f["bereich"] == "strompreis"}
 
@@ -56,11 +56,26 @@ async def test_die_felder_stehen_im_eigenen_bereich_und_nennen_ihre_bedingung(ha
     assert preis["strompreis_entitaet"]["stand"]["faktoren"]["€/mwh"] == 0.1
 
 
+@pytest.mark.parametrize("eingetragen", [False, True])
+async def test_ohne_waermepumpe_fehlt_der_strompreis_solange_keiner_eingetragen_ist(
+    hass, hass_ws_client, eingetragen
+):
+    eintrag = await _eintrag(hass, PLUS)
+    if eingetragen:
+        hass.config_entries.async_update_entry(
+            eintrag, options={**eintrag.options, "strompreis_fest": 30.0}
+        )
+        await hass.async_block_till_done()
+
+    felder = (await _lesen(hass, hass_ws_client))["alle"]
+    assert ("strompreis" in {f["bereich"] for f in felder}) is eingetragen
+
+
 @pytest.mark.parametrize("eingabe", [{"strompreis_fest": 34.5}, ENTITAET])
 async def test_speichern_wirkt_sofort_und_laesst_den_energy_pilot_stehen(
     hass, hass_ws_client, eingabe
 ):
-    eintrag = await _eintrag(hass, PLUS, stromtarif=True, stromtarif_quelle="sensor.markt")
+    eintrag = await _eintrag(hass, WAERMEPUMPE, stromtarif=True, stromtarif_quelle="sensor.markt")
     # Das erste Speichern schreibt Intervall und Sprache aus und lädt deshalb einmal neu.
     await _speichern(hass, hass_ws_client, eintrag, alle={"hilfe": False})
     vorher = deepcopy(eintrag.options[HOST])
@@ -74,7 +89,7 @@ async def test_speichern_wirkt_sofort_und_laesst_den_energy_pilot_stehen(
 
 
 async def test_leeren_nimmt_den_preis_zurueck(hass, hass_ws_client):
-    eintrag = await _eintrag(hass, PLUS)
+    eintrag = await _eintrag(hass, WAERMEPUMPE)
     await _speichern(hass, hass_ws_client, eintrag, alle={"strompreis_fest": 34.5})
     await _speichern(hass, hass_ws_client, eintrag, alle={"strompreis_fest": None})
 
@@ -86,7 +101,7 @@ async def test_leeren_nimmt_den_preis_zurueck(hass, hass_ws_client):
     [{"strompreis_fest": 0}, {"strompreis_steuer": 120}, {"strompreis_entitaet": "light.flur"}],
 )
 async def test_eine_unpassende_eingabe_wird_abgewiesen(hass, hass_ws_client, eingabe):
-    eintrag = await _eintrag(hass, PLUS)
+    eintrag = await _eintrag(hass, WAERMEPUMPE)
     antwort = await _speichern(hass, hass_ws_client, eintrag, alle=eingabe)
 
     assert antwort["error"]["code"] == "wert_ungueltig"
@@ -94,7 +109,7 @@ async def test_eine_unpassende_eingabe_wird_abgewiesen(hass, hass_ws_client, ein
 
 
 async def test_der_dialog_speichert_dasselbe(hass, hass_ws_client):
-    eintrag = await _eintrag(hass, PLUS)
+    eintrag = await _eintrag(hass, WAERMEPUMPE)
     vorher = deepcopy(dict(eintrag.options))
     await _dialog(hass, eintrag, "allgemein", dict(ENTITAET))
     ueber_dialog = dict(eintrag.options)

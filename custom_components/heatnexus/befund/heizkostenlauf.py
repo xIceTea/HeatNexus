@@ -136,7 +136,8 @@ def befund(coordinator: Any, archiv: Any, mit_zaehler: bool, heute: date) -> dic
         abweichung = abweichung or heizkosten.preise_abweichend(*preise)
         if not any(preise):
             ohne_preis.append(lager.get("art", "pellets"))
-        erzeuger.append((z, {"art": lager.get("art", "pellets"), "geschaetzt": False}))
+        # Kein Kessel misst die Wärme je Einheit Brennstoff; sie folgt aus Heizwert und Wirkungsgrad.
+        erzeuger.append((z, {"art": lager.get("art", "pellets"), "geschaetzt": True}))
     je_art = Counter(angaben["art"] for _, angaben in erzeuger)
     for z, angaben in erzeuger:
         angaben["name"] = (

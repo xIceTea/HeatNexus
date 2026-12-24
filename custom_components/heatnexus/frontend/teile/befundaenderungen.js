@@ -5,6 +5,7 @@
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { tageszeitText } from "./zeit.js";
 
 const TITEL = "An der Anlage geändert";
@@ -12,13 +13,6 @@ const HILFE =
   "Einstellungen der letzten 14 Tage, die am Bediengerät oder in der App geändert wurden. Die Uhrzeit kann bis zu 20 Minuten nachlaufen, Änderungen während eines Neustarts fehlen. Neue Software eines Moduls bleibt ein Jahr stehen.";
 // So viele Änderungen stehen mindestens offen, immer in ganzen Tagen.
 const OFFEN = 8;
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 export const BefundAenderungenMixin = (Basis) =>
   class extends Basis {

@@ -173,6 +173,21 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
     assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
 
 
+def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
+    """Die Wärme je Einheit Brennstoff folgt aus dem Wirkungsgrad, gemessen wird sie nicht."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+
+    kessel = SimpleNamespace(prefix=KESSEL, device_id="k", fct_type=9)
+    archiv = SimpleNamespace(kosten_tage=lambda _: {TAG: {"kwh": 20.0, "ct": 200.0}})
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: {"art": "pellets"})
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400.0, None))
+    b = heizkostenlauf.befund(None, archiv, False, HEUTE)
+    [zeile] = b["angaben"]["zeitraeume"]["heute"]["erzeuger"]
+    assert (zeile["art"], zeile["geschaetzt"]) == ("pellets", True)
+
+
 def test_ein_sprung_oder_ruecksprung_im_zaehler_ist_kein_verbrauch():
     tage = _buchen(
         [
@@ -315,6 +330,18 @@ async def test_die_karte_der_biowin_hybrid(hass, hass_ws_client, zaehler, kosten
     assert neu.kosten == sammler.archiv.kosten
     assert neu.kosten_stand == sammler.archiv.kosten_stand
     await verwaltung.eintrag_stoppen(eintrag)
+
+
+@pytest.mark.parametrize(("weitere", "angeboten"), [([], True), ([AEROWIN], False)])
+def test_den_stromzaehler_gibt_es_nur_bei_einer_waermepumpe(monkeypatch, weitere, angeboten):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import optionsformular
+
+    pumpen = [SimpleNamespace(prefix=p, fct_type=7) for p in [PUMPE, *weitere]]
+    monkeypatch.setattr(optionsformular, "koordinator", lambda *_: object())
+    monkeypatch.setattr(optionsformular, "waermepumpen", lambda _: pumpen)
+    assert bool(optionsformular._stromzaehlerfeld(None, "192.0.2.10", {})) is angeboten
 
 
 async def test_ohne_strompreis_zaehlt_nichts_und_der_alte_stand_verfaellt(hass, hass_ws_client):

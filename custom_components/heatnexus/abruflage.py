@@ -10,8 +10,19 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from .client.abrufumfang import ANFRAGEN_BIS_HINWEIS, ZEILE_BYTE, rechnung
-from .const import POLL_FAST, POLL_NORMAL, POLL_SLOW
+from .client.abrufumfang import (
+    ANFRAGEN_BIS_HINWEIS,
+    ZEILE_BYTE,
+    rechnung,
+)
+from .const import (
+    CONF_UPDATE_INTERVAL,
+    POLL_FAST,
+    POLL_NORMAL,
+    POLL_SLOW,
+    PROFIL_INDIVIDUELL,
+    UPDATE_INTERVAL,
+)
 from .protokoll import DRINGEND_BYTE
 
 
@@ -21,6 +32,13 @@ def hinweis_am(anfragen_bisher: int, anfragen: float, abstand_s: float) -> date 
         return None
     rest = max(0, ANFRAGEN_BIS_HINWEIS - anfragen_bisher)
     return (dt_util.now() + timedelta(seconds=rest / anfragen * abstand_s)).date()
+
+
+def standardtakt(entry, coordinator) -> int:
+    """Das eingestellte Abfrageintervall; im Profil „Individuell“ hat der Koordinator einen eigenen Takt."""
+    if coordinator.client.profil != PROFIL_INDIVIDUELL:
+        return int(coordinator.takt)
+    return int((entry.options or {}).get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL))
 
 
 def _laufzeit(budget) -> int | None:

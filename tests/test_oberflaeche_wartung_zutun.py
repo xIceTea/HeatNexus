@@ -38,6 +38,7 @@ def faelle() -> list[str]:
         "Pflege: Frist in Worten",
         "Kopf: zählt die Punkte",
         "Leer: nennt die nächste Pflege",
+        "Leer: nennt neben dem nächsten Termin das fehlende Datum",
         "Leer: ohne Termin der Rest",
         "Leer: am Tag davor „morgen“",
         "Leer: ohne Datum kein Grün",

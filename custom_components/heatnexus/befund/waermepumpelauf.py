@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..const import OID_SOFTWAREVERSION
@@ -140,12 +140,17 @@ def _dauerbetrieb(
 ) -> None:
     """Starts je Stunde, Volumenstrom unter Minimum und Laufzeit der E-Heizung fortschreiben."""
     fluss, minimum = VOLUMENSTROM.get(z.fct_type, (None, None))
+    volumenstrom = abgerufen(coordinator, z.prefix, fluss)
+    abstand = timedelta(0)
+    if volumenstrom is not None:
+        abstand = coordinator.client.leseabstand(f"{z.prefix}{fluss}")
     messung = waermepumpe_grenzen.Messung(
         _starts(coordinator, z),
-        abgerufen(coordinator, z.prefix, fluss),
+        volumenstrom,
         abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
+        abstand,
     )
     tag = zeit.date().isoformat()
     lauf, eintrag = waermepumpe_grenzen.fortschreiben(

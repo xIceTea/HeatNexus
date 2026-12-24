@@ -11,6 +11,7 @@
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
+import { mitMinus } from "./werte.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -147,7 +148,7 @@ export const PROFIL_JE_FLAECHE = { heizkoerper: "schnell", gemischt: "standard",
 /** Zahl mit Komma; ohne Wert ein Strich. */
 export function zahl(wert, stellen = 1) {
   if (wert === null || wert === undefined || Number.isNaN(Number(wert))) return "–";
-  return Number(wert).toFixed(stellen).replace(".", ",");
+  return mitMinus(Number(wert).toFixed(stellen).replace(".", ","));
 }
 
 /** Abweichung in Kelvin mit Vorzeichen; ohne Wert ein Strich. */
@@ -422,6 +423,7 @@ export const AutomatikMixin = (Basis) =>
       }
       if (!erzwingen && this._automatikZeit && Date.now() - this._automatikZeit < AUTOMATIK_TAKT_MS) return;
       if (gespeichert) this._automatikGespeichert = gespeichert;
+      if (erzwingen) this._automatikNeubau = true;
       this._automatikLaeuft = this._automatikLaden();
       try {
         await this._automatikLaeuft;
@@ -434,9 +436,11 @@ export const AutomatikMixin = (Basis) =>
       try {
         this._automatik = await this._hass.callWS({ type: "heatnexus/automatik" });
         this._automatikZeit = Date.now();
-        // Der Neuaufbau ersetzt den ganzen Baum; ein offener Dialog ginge mit.
-        const dialogOffen = Boolean(this.shadowRoot.querySelector(".schleier"));
-        if (this._reiter === "automatik" && !this._automatikBearbeitet && !dialogOffen) this._automatikNeuZeichnen();
+        // Der Takt stört weder Tippen noch Dialog; nach einer eigenen Änderung zeigt der Reiter immer den neuen Stand.
+        const ruhig = !this._automatikBearbeitet && !this.shadowRoot.querySelector(".schleier");
+        const neubau = this._automatikNeubau || ruhig;
+        this._automatikNeubau = false;
+        if (this._reiter === "automatik" && neubau) this._automatikNeuZeichnen();
         else this._automatikGespeichert = null;
       } catch (err) {
         this._automatikZeit = Date.now();
@@ -444,10 +448,13 @@ export const AutomatikMixin = (Basis) =>
       }
     }
 
-    /** Die Automatik neu aufbauen, ohne dass die Seite nach oben springt. */
+    /** Die Automatik neu aufbauen, ohne dass die Seite nach oben springt oder das Eingabefeld den Fokus verliert. */
     _automatikNeuZeichnen() {
+      const { feld } = (this.shadowRoot.activeElement || {}).dataset || {};
       this._gebaut = false;
       this._zeichnenAnOrt();
+      const ziel = feld && [...this.shadowRoot.querySelectorAll("[data-feld]")].find((e) => e.dataset.feld === feld);
+      if (ziel) ziel.focus({ preventScroll: true });
     }
 
     _automatikUhrStellen() {
@@ -462,9 +469,11 @@ export const AutomatikMixin = (Basis) =>
       }, AUTOMATIK_TAKT_MS);
     }
 
-    async _automatikAufruf(nachricht, gespeichert = null) {
+    /** Eine eigene Änderung senden und neu laden; `danach` läuft nur, wenn der Server sie angenommen hat. */
+    async _automatikAufruf(nachricht, gespeichert = null, danach = null) {
       try {
         await this._hass.callWS(nachricht);
+        if (danach) danach();
         this._automatikBearbeitet = this._automatikHatEntwurf();
         await this._automatikHolen(true, gespeichert);
         return true;
@@ -474,10 +483,11 @@ export const AutomatikMixin = (Basis) =>
       }
     }
 
-    _automatikEinstellen(kreis, aenderung, gespeichert = null) {
+    _automatikEinstellen(kreis, aenderung, gespeichert = null, danach = null) {
       return this._automatikAufruf(
         { type: "heatnexus/automatik/einstellen", heizkreis: kreis.heizkreis, ...aenderung },
-        gespeichert
+        gespeichert,
+        danach
       );
     }
 

@@ -132,6 +132,7 @@ def _eintrag(
         werte=asdict(werte),
         # Die Vorgabe, gegen die „Erweitert“ eigene Werte zeigt: Profil samt Ausrichtung.
         vorgabe=asdict(profile.vorgabe(laufzeit.konfig["profil"], laufzeit.konfig["ausrichtung"])),
+        bereiche=profile.GRENZEN,
         zustand=laufzeit.zustand.value,
         heizkreis_aus=regel.heizkreis_aus(lage),
         begruendung=laufzeit.begruendung,
@@ -151,7 +152,8 @@ def _eintrag(
             "raeume": tagesansicht.raumwerte(laufzeit),
             "raum_art": laufzeit.konfig["raum_art"],
             "heizgrenze": regel.grenze(lage, werte) if lage else None,
-            "grenze_steuerung": lage.grenze_steuerung if lage else None,
+            # Frisch gelesen: Der letzte Regellauf kennt eine gerade gespeicherte Grenze noch nicht.
+            "grenze_steuerung": laufzeit.grenze_heizbetrieb(),
             "grenze_absenk": laufzeit.grenze_absenk(),
             "versatz": werte.grenze_versatz,
             "hysterese": werte.hysterese,

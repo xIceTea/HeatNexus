@@ -6,6 +6,7 @@
 
 import { WERTEGROESSEN } from "../ordnung.js";
 import { MODUL, teilAn } from "./strang.js";
+import { KEIN_WERT, mitBindestrich } from "./werte.js";
 
 // Schmaler steht ein Anlagenteil, rücken seine Zahlen bei „Automatisch“ unter das Bild.
 const UNTER_AB = 100;
@@ -76,13 +77,13 @@ export const SchaubildWerteMixin = (Basis) =>
     _markentext(eintrag) {
       if (!eintrag.attribut) return this._text(eintrag.entity);
       const wert = this._attributwert(eintrag);
-      if (wert === null) return "–";
+      if (wert === null) return KEIN_WERT;
       const einheit = ((this._hass.config && this._hass.config.unit_system) || {}).temperature || "°C";
       const attributes = { unit_of_measurement: einheit, device_class: "temperature", state_class: "measurement" };
       const fuehler = { entity_id: FUEHLER, state: wert.toFixed(einheit === "°C" ? 1 : 0), attributes };
       const text = this._zahlZustand(FUEHLER, fuehler);
-      if (text) return text;
-      return this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state}\u202f${einheit}`;
+      const roh = this._hass.formatEntityState ? this._hass.formatEntityState(fuehler) : `${fuehler.state}\u202f${einheit}`;
+      return this._anzeigetext(fuehler, text || roh);
     }
 
     /** Die Zahlen an den Anlagenteilen einer Reihe. */
@@ -188,7 +189,7 @@ export const SchaubildWerteMixin = (Basis) =>
       flaeche.dataset.stufe = "anteil";
       flaeche.hidden = false;
       flaeche.style.setProperty("--hn-leer", oben);
-      flaeche.title = prozent > 0 ? `${this._t("Vorratsbehälter")} – ${this._text(eintrag.entity)}` : eintrag.titel;
+      flaeche.title = prozent > 0 ? `${this._t("Vorratsbehälter")} – ${mitBindestrich(this._text(eintrag.entity))}` : eintrag.titel;
     }
 
     /** Die Körnung füllt den Behälter bis zur Stufe; ein Fehler zeigt ihn leer mit orangem Umriss und „!“. */
@@ -218,7 +219,7 @@ export const SchaubildWerteMixin = (Basis) =>
             const stufe = (zustand && stufen[String(zustand.state).trim()]) || "";
             flaeche.dataset.stufe = stufe;
             flaeche.hidden = !stufe;
-            flaeche.title = `${eintrag.titel} – ${this._text(eintrag.entity)}`;
+            flaeche.title = `${eintrag.titel} – ${mitBindestrich(this._text(eintrag.entity))}`;
           });
         });
     }

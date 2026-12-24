@@ -39,6 +39,9 @@ def nachladen() -> dict:
         "Nach dem Abbau des Panels wartet nichts mehr",
         "Nach einem Fehler bleibt der letzte Stand",
         "Nach einem Fehler folgt ein neuer Versuch",
+        "Ein frischer Stand bleibt",
+        "Verdeckt lädt nichts",
+        "Ein alter Stand lädt auch ohne Bedienung neu",
     ],
 )
 def test_befund_laedt_nach(nachladen, fall):

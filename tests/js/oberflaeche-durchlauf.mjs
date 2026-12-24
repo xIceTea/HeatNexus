@@ -1575,7 +1575,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
       return nachricht.type === "heatnexus/automatik" ? neuerStand : {};
     };
     flaeche._reiter = "automatik";
-    // Die Attrappe kennt kein `:checked`; die Nachricht steht deshalb fest.
+    // Die Nachricht steht fest; der Dialog braucht hier keine Auswahl.
     flaeche._automatikDialogNachricht = (k) => ({ type: "heatnexus/automatik/einstellen", heizkreis: k.heizkreis, raeume: [raum], wetter: "weather.test" });
     flaeche._dialogeSchliessen();
     await flaeche._automatikDialog(bearbeitet);
@@ -2085,6 +2085,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     stuecke: kacheln()[0].querySelectorAll(".zp-stueck").length,
     kopfzahl: text(wurzel.querySelector(".befund-kopfzahl")),
     seit: text(wurzel.querySelector(".befund-seit")),
+    eingeklappt: [text(wurzel.querySelector(".befund-ohneliste").querySelector("summary")), wurzel.querySelector(".befund-ohneliste").open],
     voll: wurzel.querySelector(".raster").children[0].classList.contains("voll"),
   };
 

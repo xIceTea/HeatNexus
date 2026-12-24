@@ -28,6 +28,7 @@ if not ha_fehlt():
 
     from custom_components.heatnexus.const import AUTH_FEHLER_GRENZE, DOMAIN
     from custom_components.heatnexus.coordinator import WindhagerDataUpdateCoordinator
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
 
 @pytest.fixture
@@ -47,7 +48,8 @@ def coordinator(hass):
 
 def _stoerung(hass, coordinator):
     return ir.async_get(hass).async_get_issue(
-        DOMAIN, f"nicht_erreichbar_{coordinator.config_entry.entry_id}_{coordinator.host}"
+        DOMAIN,
+        hinweis_kennung("nicht_erreichbar", coordinator.host, coordinator.config_entry.entry_id),
     )
 
 
@@ -93,7 +95,10 @@ async def test_der_eintrag_verschwindet_von_selbst(hass, coordinator):
 
 def _zirkulation(hass, coordinator):
     return ir.async_get(hass).async_get_issue(
-        DOMAIN, f"zirkulation_ohne_ein_{coordinator.config_entry.entry_id}_{coordinator.host}"
+        DOMAIN,
+        hinweis_kennung(
+            "zirkulation_ohne_ein", coordinator.host, coordinator.config_entry.entry_id
+        ),
     )
 
 

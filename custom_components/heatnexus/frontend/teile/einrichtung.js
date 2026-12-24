@@ -8,11 +8,16 @@
  */
 
 import { AUSRICHTUNGEN, FELDER, HEIZFLAECHEN, PROFILE, PROFIL_JE_FLAECHE, VERALTET_STUNDEN, schalterKnopf, zahl } from "./automatik.js";
+import { mitBindestrich } from "./werte.js";
+import { zahlHuelle } from "./zahlfeld.js";
 
 // So lange steht „übernommen ✓“ neben den Tasten.
 const GESPEICHERT_MS = 4000;
 // Ab so vielen Einträgen steht über einer Hakenliste ein Suchfeld.
 const SUCHE_AB = 7;
+
+/** Text für den Vergleich mit einer Eingabe: klein, mit „-“ und gewöhnlichen Leerzeichen. */
+const suchtext = (text) => mitBindestrich(text).replace(/[\u00a0\u202f]/g, " ").toLowerCase();
 
 // Die Einstellungen in Gruppen; „heizbetrieb“ und „absenkbetrieb“ sind die Heizgrenzen der Steuerung.
 export const EINSTELLUNGSGRUPPEN = [
@@ -23,6 +28,18 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Benachrichtigungen", ["melden", "befund_melden"]],
   ["Wirkung", ["messung"]],
 ];
+
+/** Ob die Eingabe etwas anderes sagt als `anfang`; „18.0“ ist dasselbe wie „18“. */
+function geaendert(eingabe, anfang) {
+  const { value } = eingabe;
+  const vorher = anfang.get(eingabe);
+  if (unlesbar(eingabe)) return true;
+  if (eingabe.type !== "number" || value === "" || vorher === "") return value !== vorher;
+  return Number(value) !== Number(vorher);
+}
+
+/** Eine unlesbare Eingabe liefert der Browser als leeren Text. */
+const unlesbar = (eingabe) => !!(eingabe.validity || {}).badInput;
 
 export const EinrichtungMixin = (Basis) =>
   class extends Basis {
@@ -42,6 +59,11 @@ export const EinrichtungMixin = (Basis) =>
         else {
           // Zuklappen verwirft, was nicht gespeichert ist, und gibt das Nachladen frei.
           this._automatikOffen.delete(kreis.heizkreis);
+          namen.forEach((name, eingabe) => {
+            if (eingabe.value === anfang.get(eingabe)) return;
+            eingabe.value = anfang.get(eingabe);
+            eingabe.dispatchEvent(new Event("change"));
+          });
           this._automatikEntwurfVerwerfen(kreis.heizkreis);
         }
       });
@@ -51,7 +73,6 @@ export const EinrichtungMixin = (Basis) =>
       const tasten = document.createElement("div");
       tasten.className = "automatik-einstellungstasten";
       const zuruecksetzen = this._automatikTaste("Profilwerte wiederherstellen", "automatik-knopf leise");
-      zuruecksetzen.disabled = !darf || !felder.abweichend;
       zuruecksetzen.addEventListener("click", () => this._automatikSpeichern(kreis, { eigene: {} }));
       const speichern = this._automatikTaste("Speichern", "automatik-knopf speichern");
       speichern.addEventListener("click", () => this._automatikAllesSpeichern(kreis, eingaben, grenzen, anfang));
@@ -71,14 +92,22 @@ export const EinrichtungMixin = (Basis) =>
       const entwurf = this._automatikEntwurf(kreis.heizkreis);
       const namen = new Map([...Object.entries(eingaben).map(([n, [, e]]) => [e, n]), ...Object.entries(grenzen).map(([n, e]) => [e, n])]);
       const pruefen = () => {
+        // Ein Feld, das beim Neuaufbau den Fokus verliert, meldet sich noch einmal; es zählt nicht mehr.
+        if (this._automatikFormulare[kreis.heizkreis] !== pruefen) return;
+        const gesendet = (this._automatikSpeichert || {})[kreis.heizkreis];
         namen.forEach((name, eingabe) => {
-          if (eingabe.value === anfang.get(eingabe)) delete entwurf[name];
+          // Während des Speicherns ist auch der alte Wert eine Änderung am gesendeten.
+          const unterwegs = gesendet && name in gesendet && name in entwurf;
+          if (!geaendert(eingabe, anfang) && !unterwegs) delete entwurf[name];
           else entwurf[name] = eingabe.value;
         });
-        speichern.disabled = !darf || !Object.keys(entwurf).length;
+        speichern.disabled = !darf || !!gesendet || !Object.keys(entwurf).length;
+        zuruecksetzen.disabled = !darf || !!gesendet || !felder.abweichend;
         this._automatikBearbeitet = this._automatikHatEntwurf();
       };
+      this._automatikFormulare = { ...this._automatikFormulare, [kreis.heizkreis]: pruefen };
       namen.forEach((name, eingabe) => {
+        eingabe.dataset.feld = `${kreis.heizkreis}|${name}`;
         if (name in entwurf) eingabe.value = entwurf[name];
         eingabe.addEventListener("input", pruefen);
         eingabe.addEventListener("change", pruefen);
@@ -151,12 +180,18 @@ export const EinrichtungMixin = (Basis) =>
         const eingabe = this._automatikEingabe(feld, wert, darf);
         eingabe.setAttribute("aria-label", this._t(feld.titel));
         eingaben[feld.name] = [feld, eingabe];
-        zeile.querySelector(".eingabe").appendChild(eingabe);
-        if (feld.einheit && feld.art !== "wahl") {
-          const einheit = document.createElement("span");
-          einheit.className = "einheit";
-          einheit.textContent = this._t(feld.einheit);
-          zeile.querySelector(".eingabe").appendChild(einheit);
+        const platz = zeile.querySelector(".eingabe");
+        if (eingabe.type === "number") {
+          [eingabe.min, eingabe.max] = ((kreis.bereiche || {})[feld.name] || ["", ""]).map(String);
+          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
+        } else {
+          platz.appendChild(eingabe);
+          if (feld.einheit && feld.art !== "wahl") {
+            const einheit = document.createElement("span");
+            einheit.className = "einheit";
+            einheit.textContent = this._t(feld.einheit);
+            platz.appendChild(einheit);
+          }
         }
         zeilen[feld.name] = zeile;
       });
@@ -180,7 +215,7 @@ export const EinrichtungMixin = (Basis) =>
       sperren();
     }
 
-    /** Kopf der Karte: Pfeil, Titel und das Profil mit der Zahl eigener Werte. */
+    /** Kopf der Karte: Titel, das Profil mit der Zahl eigener Werte und der Pfeil. */
     _automatikEinstellungskopf(kreis, abweichend) {
       const kopf = document.createElement("summary");
       kopf.className = "automatik-einstellungskopf";
@@ -196,7 +231,7 @@ export const EinrichtungMixin = (Basis) =>
         ? `${profilText} · ${this._tMit(abweichend === 1 ? "{zahl} Wert weicht ab" : "{zahl} Werte weichen ab", { zahl: abweichend })}`
         : profilText;
       titelblock.append(titel, unter);
-      kopf.append(this._symbolKnoten("mdi:chevron-down", "pfeil"), titelblock);
+      kopf.append(titelblock, this._symbolKnoten("mdi:chevron-down", "pfeil"));
       return kopf;
     }
 
@@ -211,8 +246,12 @@ export const EinrichtungMixin = (Basis) =>
       return Object.values(this._automatikEntwuerfe || {}).some((entwurf) => Object.keys(entwurf).length);
     }
 
-    _automatikEntwurfVerwerfen(heizkreis) {
-      if (this._automatikEntwuerfe) delete this._automatikEntwuerfe[heizkreis];
+    /** Den Entwurf leeren; mit `stand` nur, was seitdem unverändert ist. */
+    _automatikEntwurfVerwerfen(heizkreis, stand = null) {
+      const entwurf = this._automatikEntwurf(heizkreis);
+      Object.keys(entwurf).forEach((name) => {
+        if (!stand || entwurf[name] === stand[name]) delete entwurf[name];
+      });
       this._automatikBearbeitet = this._automatikHatEntwurf();
     }
 
@@ -244,9 +283,9 @@ export const EinrichtungMixin = (Basis) =>
       });
       wahl.addEventListener("change", async () => {
         // Gespeicherte eigene Werte bleiben; nur offene Eingaben gingen beim Neuaufbau verloren.
-        const offen = Object.keys(this._automatikEntwurf(kreis.heizkreis)).length;
+        const stand = { ...this._automatikEntwurf(kreis.heizkreis) };
         const ja =
-          !offen ||
+          !Object.keys(stand).length ||
           (await this._bestaetigen(
             this._t("Profil wechseln?"),
             this._t("Nicht gespeicherte Änderungen gehen dabei verloren."),
@@ -257,8 +296,8 @@ export const EinrichtungMixin = (Basis) =>
           wahl.value = kreis.konfig.profil;
           return;
         }
-        this._automatikEntwurfVerwerfen(kreis.heizkreis);
-        this._automatikEinstellen(kreis, { profil: wahl.value });
+        const verwerfen = () => this._automatikEntwurfVerwerfen(kreis.heizkreis, stand);
+        if (!(await this._automatikEinstellen(kreis, { profil: wahl.value }, null, verwerfen))) wahl.value = kreis.konfig.profil;
       });
       zeile.querySelector(".eingabe").appendChild(wahl);
       return zeile;
@@ -281,47 +320,73 @@ export const EinrichtungMixin = (Basis) =>
       eingabe.value = wert === null || wert === undefined ? "" : String(wert);
       eingabe.disabled = !darf;
       eingabe.setAttribute("aria-label", this._t(titel));
-      const einheit = document.createElement("span");
-      einheit.className = "einheit";
-      einheit.textContent = "°C";
-      zeile.querySelector(".eingabe").append(eingabe, einheit);
+      zeile.querySelector(".eingabe").append(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(titel), einheit: "°C" }));
       grenzen[name] = eingabe;
       return zeile;
     }
 
+    /** Ob die Eingabe lesbar ist und im Bereich ihres Felds liegt; sonst sagt eine Meldung, was fehlt. */
+    _automatikGueltig(eingabe, einheit = "°C", leerErlaubt = false) {
+      const { value, min, max, type } = eingabe;
+      if (leerErlaubt && value === "" && !unlesbar(eingabe)) return true;
+      const name = eingabe.getAttribute("aria-label");
+      if (type === "time" && unlesbar(eingabe)) {
+        this._melden(this._tMit("{name}: Die Uhrzeit ist unvollständig.", { name }));
+        return false;
+      }
+      if (type !== "number" || (value !== "" && (max === "" || (Number(value) >= Number(min) && Number(value) <= Number(max))))) return true;
+      const bis = `${this._dezimal(String(max))}\u202f${einheit ? this._t(einheit) : ""}`.trim();
+      this._melden(this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._dezimal(String(min)), bis }));
+      return false;
+    }
+
     /**
-     * Erst die Heizgrenzen an die Steuerung, dann die eigenen Werte, danach einmal
-     * nachladen. Scheitert ein Schritt, bleibt der Entwurf mit den Eingaben stehen.
+     * Nur Geändertes senden: erst die Heizgrenzen an die Steuerung, dann die eigenen Werte, danach
+     * einmal nachladen. Scheitert ein Schritt, bleibt der Entwurf mit den Eingaben stehen.
      */
     async _automatikAllesSpeichern(kreis, eingaben, grenzen, anfang) {
-      const geaendert = (eingabe) => eingabe.value !== anfang.get(eingabe);
+      const { heizkreis } = kreis;
+      this._automatikSpeichert = this._automatikSpeichert || {};
+      if (this._automatikSpeichert[heizkreis]) return;
+      const neueGrenzen = Object.entries(grenzen).filter(([, eingabe]) => geaendert(eingabe, anfang));
+      const neueWerte = Object.entries(eingaben).filter(([, [, eingabe]]) => geaendert(eingabe, anfang));
+      if (!neueWerte.every(([, [feld, eingabe]]) => this._automatikGueltig(eingabe, feld.einheit, true))) return;
+      if (!neueGrenzen.every(([, eingabe]) => this._automatikGueltig(eingabe))) return;
+      const auftraege = [];
+      if (neueGrenzen.length) {
+        const werte = Object.fromEntries(neueGrenzen.map(([name, eingabe]) => [name, Number(eingabe.value)]));
+        auftraege.push({ type: "heatnexus/automatik/heizgrenzen", heizkreis, ...werte });
+      }
+      if (neueWerte.length) {
+        auftraege.push({ type: "heatnexus/automatik/einstellen", heizkreis, eigene: this._automatikEigene(kreis, neueWerte) });
+      }
+      const gesendet = { ...this._automatikEntwurf(heizkreis) };
+      this._automatikSpeichert[heizkreis] = gesendet;
+      let fertig;
+      this._automatikSpeichernEnde = new Promise((ja) => (fertig = ja));
+      this._automatikFormulare[heizkreis]();
+      let erledigt = 0;
       try {
-        if (Object.values(grenzen).some(geaendert)) {
-          const nachricht = { type: "heatnexus/automatik/heizgrenzen", heizkreis: kreis.heizkreis };
-          Object.entries(grenzen).forEach(([name, eingabe]) => {
-            if (eingabe.value !== "") nachricht[name] = Number(eingabe.value);
-          });
-          await this._hass.callWS(nachricht);
-        }
-        if (Object.values(eingaben).some(([, eingabe]) => geaendert(eingabe))) {
-          await this._hass.callWS({
-            type: "heatnexus/automatik/einstellen",
-            heizkreis: kreis.heizkreis,
-            eigene: this._automatikEigene(eingaben),
-          });
+        for (const auftrag of auftraege) {
+          await this._hass.callWS(auftrag);
+          erledigt += 1;
         }
       } catch (err) {
         this._melden((err && err.message) || this._t("Die Automatik hat die Änderung nicht übernommen."));
-        return;
       }
-      this._automatikEntwurfVerwerfen(kreis.heizkreis);
-      await this._automatikHolen(true, kreis.heizkreis);
+      delete this._automatikSpeichert[heizkreis];
+      const alles = erledigt === auftraege.length;
+      if (alles) this._automatikEntwurfVerwerfen(heizkreis, gesendet);
+      else if (this._reiter === "automatik") this._automatikNeuZeichnen();
+      if (erledigt) await this._automatikHolen(true, alles ? heizkreis : null);
+      fertig();
     }
 
     /** Speichern der eigenen Werte; nach dem Neuaufbau steht dort „übernommen ✓“. */
     async _automatikSpeichern(kreis, aenderung) {
-      this._automatikEntwurfVerwerfen(kreis.heizkreis);
-      await this._automatikEinstellen(kreis, aenderung, kreis.heizkreis);
+      const stand = { ...this._automatikEntwurf(kreis.heizkreis) };
+      const verwerfen = () => this._automatikEntwurfVerwerfen(kreis.heizkreis, stand);
+      await this._automatikEinstellen(kreis, aenderung, kreis.heizkreis, verwerfen);
     }
 
     async _automatikHausmodellNeu(kreis) {
@@ -343,7 +408,8 @@ export const EinrichtungMixin = (Basis) =>
         { ja: this._t("Entfernen") }
       );
       if (!ja) return;
-      await this._automatikAufruf({ type: "heatnexus/automatik/entfernen", heizkreis: kreis.heizkreis });
+      const verwerfen = () => this._automatikEntwurfVerwerfen(kreis.heizkreis);
+      await this._automatikAufruf({ type: "heatnexus/automatik/entfernen", heizkreis: kreis.heizkreis }, null, verwerfen);
     }
 
     /** Eine Zeile: Titel links (ein Klick erklärt ihn), darunter der Profilwert, rechts die Eingabe. */
@@ -424,14 +490,22 @@ export const EinrichtungMixin = (Basis) =>
       return schalter;
     }
 
-    _automatikEigene(eingaben) {
-      const eigene = {};
-      Object.entries(eingaben).forEach(([name, [feld, eingabe]]) => {
+    /** Die eigenen Werte im zuletzt geladenen Stand; die Karte kann bei offener Eingabe älter sein. */
+    _automatikEigeneStand(kreis) {
+      const neu = ((this._automatik || {}).heizkreise || []).find((k) => k.heizkreis === kreis.heizkreis);
+      return { ...((neu || kreis).konfig || kreis.konfig).eigene };
+    }
+
+    /** Die geänderten Felder über den eigenen Werten; der Server ersetzt sie als Ganzes, ein leeres Feld folgt dem Profil. */
+    _automatikEigene(kreis, geaendert) {
+      const eigene = this._automatikEigeneStand(kreis);
+      geaendert.forEach(([name, [feld, eingabe]]) => {
         if (feld.art === "janein") eigene[name] = eingabe.value === "true";
         else if (feld.art === "auswahl") eigene[name] = eingabe.value;
         else if (feld.art === "wahl") eigene[name] = Number(eingabe.value);
         else if (feld.art === "zeit") eigene[name] = eingabe.value || "";
         else if (eingabe.value !== "") eigene[name] = Number(eingabe.value);
+        else delete eigene[name];
       });
       return eigene;
     }
@@ -511,9 +585,11 @@ export const EinrichtungMixin = (Basis) =>
           this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
           return;
         }
-        if (!(await this._automatikAufruf(nachricht))) return;
-        weg();
-        if (this._reiter === "automatik" && !this._automatikBearbeitet) this._automatikNeuZeichnen();
+        if (!this._automatikGueltig(felder.raumZiel, "°C", true)) return;
+        einrichten.disabled = true;
+        const ja = await this._automatikAufruf(nachricht);
+        einrichten.disabled = false;
+        if (ja) weg();
       });
     }
 
@@ -603,7 +679,7 @@ export const EinrichtungMixin = (Basis) =>
           [
             b("Räume wählen, die dieser Heizkreis versorgt und die für das Haus typisch sind. Keller, Bad oder Wintergarten verfälschen das Mittel und das Hausmodell.", f.raeume),
             b("Zählt", f.raumArt),
-            b("Wunschtemperatur für Temperaturfühler, °C (leer: Sollwert des Heizkreises)", f.raumZiel),
+            b("Wunschtemperatur für Temperaturfühler, °C (leer: Sollwert des Heizkreises)", zahlHuelle(f.raumZiel, { t: (text) => this._t(text), name: this._t("Wunschtemperatur"), einheit: "°C", start: 20 })),
           ],
         ],
         [
@@ -713,7 +789,7 @@ export const EinrichtungMixin = (Basis) =>
         }
         const zeile = this._automatikMitText(haken, teile.join(" · "));
         if (alter > VERALTET_STUNDEN) zeile.classList.add("veraltet");
-        zeile.dataset.suche = [...teile, eintrag.entity_id].join(" ").toLowerCase();
+        zeile.dataset.suche = suchtext([...teile, eintrag.entity_id].join(" "));
         liste.appendChild(zeile);
       });
       return alle.length < SUCHE_AB ? liste : this._automatikSuche(liste);
@@ -733,7 +809,7 @@ export const EinrichtungMixin = (Basis) =>
       leer.textContent = this._t("Kein Eintrag passt zu dieser Suche.");
       leer.hidden = true;
       feld.addEventListener("input", () => {
-        const wort = feld.value.trim().toLowerCase();
+        const wort = suchtext(feld.value.trim());
         let treffer = 0;
         liste.querySelectorAll(".automatik-haken-zeile").forEach((zeile) => {
           zeile.hidden = !!wort && !zeile.dataset.suche.includes(wort);

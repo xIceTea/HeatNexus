@@ -7,7 +7,7 @@ Home Assistant.
 
 **Neue Anlagenteile dürfen die Anordnung nicht zerreißen.** Deshalb wird nicht
 die Reihenfolge als solche gespeichert, sondern die Reihenfolge *bekannter
-Kennungen*. Beim Anzeigen mischt ``ordnung_anwenden`` beides zusammen: Was der
+Kennungen*. Beim Anzeigen mischt ``ordnungAnwenden`` in ``frontend/ordnung.js`` beides: Was der
 Nutzer sortiert hat, behält seinen Platz; was neu dazukommt, rutscht an die
 Stelle, an der es von Haus aus stünde – hinter seinen Vorgänger aus der
 Standardreihenfolge. Kennungen, die es nicht mehr gibt, fallen still weg,
@@ -30,7 +30,6 @@ from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
 from .const import DOMAIN
-from .helpers import ordnung_anwenden  # noqa: F401  (Teil der Schnittstelle dieses Moduls)
 from .schema import ALTE_FARBSAETZE, FARBSAETZE, HELLIGKEITEN, farbwahl_uebersetzen
 
 # Fassung des Speicherformats. Fassung 2 teilt den alten Farbsatz in Satz und
@@ -245,6 +244,8 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
 GESEHEN = "einstellungen_gesehen"
 GESEHEN_MAX = 512
 GESEHENLISTE = vol.All([_kennung], vol.Length(max=GESEHEN_MAX))
+# Ignorierte Punkte der Karte „HeatNexus vervollständigen“, je „<eintrag>|<punkt>“; auch sie wachsen nur.
+IGNORIERT = "vorschlaege_ignoriert"
 
 
 class _AnordnungStore(Store):
@@ -323,21 +324,44 @@ async def einstellungen_setzen(
     await _sichern(hass, alle)
 
 
+async def _gemerkte(hass: HomeAssistant, benutzer_id: str, liste: str) -> frozenset[str] | None:
+    """Eine wachsende Liste des Benutzers; `None`, solange nichts darin steht."""
+    eigene = (await _laden(hass)).get(benutzer_id) or {}
+    gemerkt = (eigene.get(EINSTELLUNGEN) or {}).get(liste)
+    return None if gemerkt is None else frozenset(gemerkt)
+
+
+async def _dazu_merken(
+    hass: HomeAssistant, benutzer_id: str, liste: str, kennungen: list[str]
+) -> None:
+    bisher = await _gemerkte(hass, benutzer_id, liste)
+    neu = frozenset(kennungen) | (bisher or frozenset())
+    if neu != bisher and len(neu) <= GESEHEN_MAX:
+        await einstellungen_setzen(hass, benutzer_id, {liste: sorted(neu)})
+
+
 async def gesehene_einstellungen(hass: HomeAssistant, benutzer_id: str) -> frozenset[str] | None:
     """Die gesehenen Einstellungen; `None`, solange der Benutzer die Seite nie geöffnet hat."""
-    eigene = (await _laden(hass)).get(benutzer_id) or {}
-    gesehen = (eigene.get(EINSTELLUNGEN) or {}).get(GESEHEN)
-    return None if gesehen is None else frozenset(gesehen)
+    return await _gemerkte(hass, benutzer_id, GESEHEN)
 
 
 async def einstellungen_als_gesehen(
     hass: HomeAssistant, benutzer_id: str, kennungen: list[str]
 ) -> None:
     """Kennungen zu den gesehenen legen; auch eine leere Liste hält fest, dass die Seite offen war."""
-    bisher = await gesehene_einstellungen(hass, benutzer_id)
-    neu = frozenset(kennungen) | (bisher or frozenset())
-    if neu != bisher and len(neu) <= GESEHEN_MAX:
-        await einstellungen_setzen(hass, benutzer_id, {GESEHEN: sorted(neu)})
+    await _dazu_merken(hass, benutzer_id, GESEHEN, kennungen)
+
+
+async def ignorierte_vorschlaege(hass: HomeAssistant, benutzer_id: str) -> frozenset[str]:
+    """Die Punkte, die der Benutzer nicht mehr vorgeschlagen haben will."""
+    return await _gemerkte(hass, benutzer_id, IGNORIERT) or frozenset()
+
+
+async def vorschlaege_ignorieren(
+    hass: HomeAssistant, benutzer_id: str, kennungen: list[str]
+) -> None:
+    """Punkte zu den ignorierten legen."""
+    await _dazu_merken(hass, benutzer_id, IGNORIERT, kennungen)
 
 
 async def anordnung_zuruecksetzen(

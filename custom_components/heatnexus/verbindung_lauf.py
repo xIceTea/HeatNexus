@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 import logging
 import math
 from statistics import median
@@ -16,6 +17,8 @@ from homeassistant.helpers.storage import Store
 from . import verbindung as vb
 from .client.antwortzeit import Messreihe
 from .const import DOMAIN
+from .erkennungsstand import Umzug, beiseitelegen
+from .hinweise import hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,9 +32,22 @@ def store_key(entry_id: str, host: str) -> str:
     return f"{DOMAIN}_antwortzeit_{entry_id}_{host.replace('.', '_')}"
 
 
+def speicher(hass: HomeAssistant, entry_id: str, host: str) -> Store:
+    """Der Speicher der Stundenwerte einer Steuerung."""
+    return Store(hass, STORE_VERSION, store_key(entry_id, host))
+
+
+def umzug(
+    hass: HomeAssistant, entry_id: str, alt: str, neu: str, lauf: VerbindungLauf | None
+) -> Umzug:
+    """Der Umzug der Stundenwerte; `lauf` ist die laufende Bewertung der alten Adresse."""
+    ziel = speicher(hass, entry_id, neu)
+    return lauf.umzug(ziel) if lauf else Umzug(speicher(hass, entry_id, alt), ziel)
+
+
 def issue_key(entry_id: str, host: str) -> str:
     """Kennung des Reparatureintrags einer Steuerung."""
-    return f"verbindung_{entry_id}_{host}"
+    return hinweis_kennung("verbindung", host, entry_id)
 
 
 def stunde_jetzt() -> str:
@@ -119,7 +135,7 @@ class VerbindungLauf:
     async def laden(
         cls, hass: HomeAssistant, entry_id: str, host: str, label: str
     ) -> VerbindungLauf:
-        store: Store = Store(hass, STORE_VERSION, store_key(entry_id, host))
+        store = speicher(hass, entry_id, host)
         try:
             daten = await store.async_load() or {}
             stunden = _stunden_lesen(daten, stunde_jetzt())
@@ -127,6 +143,8 @@ class VerbindungLauf:
         except Exception as err:
             _LOGGER.warning("Gespeicherte Antwortzeiten von %s nicht lesbar: %s", host, err)
             stunden, vorlaeufig = [], None
+            # Das nächste Speichern ersetzte sonst die unlesbare Datei.
+            await beiseitelegen(store)
         return cls(hass, entry_id, host, label, store, stunden, vorlaeufig=vorlaeufig)
 
     def nach_abruf(self, messreihe: Messreihe, noch_offen: int, erfolgreich: bool = True) -> None:
@@ -252,6 +270,10 @@ class VerbindungLauf:
     def _zuruecknehmen(self) -> None:
         ir.async_delete_issue(self.hass, DOMAIN, issue_key(self._entry_id, self._host))
         self._gemeldet = None
+
+    def umzug(self, ziel: Store) -> Umzug:
+        """Der Umzug der laufenden Bewertung."""
+        return Umzug(self._store, ziel, self._daten, partial(setattr, self, "_store"))
 
     async def async_entladen(self) -> None:
         """Bewertung beenden, Eintrag zurücknehmen und die Stunden sofort speichern."""
