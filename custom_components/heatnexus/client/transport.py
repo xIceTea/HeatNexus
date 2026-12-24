@@ -404,7 +404,7 @@ class TransportMixin:
             data, status = await self._datapoint_lesen(oid)
             if self._abmelden(oid, data, status):
                 return oid, None
-            if status in (0, 401, 403) or status >= 500:
+            if status != 200:
                 # Abgewiesen oder vom vorgeschalteten Webserver beantwortet: kein Messwert.
                 # Den Anmeldefehler zählt `_get`.
                 _LOGGER.debug("Lesen von %s scheitert mit HTTP %s", oid, status)
@@ -412,13 +412,17 @@ class TransportMixin:
                     CannotConnect, "wert_abruf_status", anlage=self.host, status=status
                 )
                 return oid, FEHLGESCHLAGEN
-            if status == 200 and data is None:
-                # Ein unlesbarer Rumpf ist keine Auskunft über den Wert.
+            value = data.get("value") if isinstance(data, dict) else None
+            if (
+                not isinstance(data, dict)
+                or isinstance(value, list | dict)
+                or ("value" not in data and ("code" in data or not data))
+            ):
+                # Ein unlesbarer Rumpf oder eine Fehlermeldung ist keine Auskunft über den Wert.
                 self._letzter_lesefehler = mit_text(
                     CannotConnect, "werte_nicht_lesbar", anlage=self.host
                 )
                 return oid, FEHLGESCHLAGEN
-            value = data.get("value") if isinstance(data, dict) else None
             return oid, self._wert_oder_none(value)
         except Exception as e:
             # Je Adresse nur Debug: Bei einem Ausfall scheitert jede. Die Sammelzeile

@@ -124,15 +124,18 @@ class MetadatenMixin:
         self.modbus_erkannt(meta)
         await self._programme_am_objekt(meta, missing)
 
-        # Ohne Antwort der Anlage bleibt ein schon bekannter Datenpunkt, wie er war.
+        # Ohne Auskunft der Anlage bleibt ein schon bekannter Datenpunkt, wie er war.
         vorher = {d.get("id"): d for d in self._geraete_waehrend_einlesen or ()}
+        ohne_auskunft = {oid for oid in offen if oid not in meta and oid not in missing}
         kept = []
         for d in self.devices:
             oid = d.get("oid")
             if oid in missing and d["type"] != "climate":
                 _LOGGER.debug("%s (%s) entfällt: an dieser Anlage nicht vorhanden", d["name"], oid)
                 continue
-            if oid in self._metadaten_luecken and d["type"] == "auto" and d.get("id") in vorher:
+            if oid in ohne_auskunft and d["type"] != "climate" and d.get("id") in vorher:
+                # Auch eine Fehlantwort (401, 500, unlesbar) sagt nichts über einen bekannten Datenpunkt.
+                self._metadaten_luecken.add(oid)
                 kept.append(dict(vorher[d["id"]]))
                 continue
             if self._deskriptor_verfeinern(d, meta.get(oid), meta):
@@ -225,7 +228,7 @@ class MetadatenMixin:
             elif status == 404 or (status == 409 and "invalid Identifier" in reason):
                 # Datenpunkt existiert auf dieser Anlage nicht
                 missing.add(oid)
-            elif isinstance(data, dict) and "code" not in data:
+            elif isinstance(data, dict) and data and "code" not in data:
                 meta[oid] = data
         if luecken:
             _LOGGER.warning(
@@ -321,6 +324,8 @@ class MetadatenMixin:
             d["typeId"] = 30
             d["subtypeId"] = m.get("subtypeId", 9)
             d["write_prot"] = m.get("writeProt")
+        if not isinstance(m.get("unit"), str | None):
+            m = {**m, "unit": None}
         self._auswahl_eingrenzen(d, m)
         self._zahlenbereich(d, m)
         if m.get("unit") and d["type"] in ("number", "sensor"):
@@ -468,6 +473,9 @@ class MetadatenMixin:
         for oid, (data, status) in zip(offen, antworten, strict=True):
             if status == 200 and isinstance(data, dict) and data.get("typeId") == 30:
                 meta[oid] = data
+                missing.discard(oid)
+            elif status not in (404, 409):
+                # Der Endpunkt hat nichts über das Programm gesagt; es gilt nicht als fehlend.
                 missing.discard(oid)
 
     @staticmethod

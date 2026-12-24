@@ -832,11 +832,20 @@ class AbrufMixin:
             if nid is None:
                 continue
             genannt.add(str(nid))
-            msgs = [str(v) for k, v in dev.items() if self._FEMSG_RE.match(k) and v]
+            msgs = [
+                v for k, v in dev.items() if self._FEMSG_RE.match(k) and v and isinstance(v, str)
+            ]
             if msgs:
                 out[str(nid)] = "  ".join(msgs)
+        if not genannt:
+            # Eine Antwort ohne Knoten sagt nichts über die Meldungen.
+            return dict(self._letzte_meldungen), None
         # Fehlt ein Knoten zum ersten Mal, ist das noch keine Auskunft über seine Meldung.
         fehlt = self._letzte_meldungen.keys() - genannt
+        # Ein unlesbarer Eintrag kann jeder Knoten sein; dann gilt keiner als vermisst.
+        if any(not isinstance(dev, dict) for dev in devs):
+            self._knoten_vermisst, fehlt = set(), set()
+            out.update({n: m for n, m in self._letzte_meldungen.items() if n not in genannt})
         out.update({nid: self._letzte_meldungen[nid] for nid in fehlt - self._knoten_vermisst})
         self._knoten_vermisst = fehlt
         self._letzte_meldungen = out

@@ -22,7 +22,7 @@ from ..const import (
 )
 from ..device_db import get_layers
 from . import instanzen
-from .gemeinsam import gelesene_ebenen, kuratierte_adressen
+from .gemeinsam import endliche_zahl, gelesene_ebenen, kuratierte_adressen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -66,7 +66,11 @@ class MenuesMixin:
         offset = 0
 
         def brauchbar(eintrag) -> bool:
-            return isinstance(eintrag, dict) and eintrag.get(schluessel) is not None
+            # Eine Adresse ist Text, ein `nvIndex` Zahl oder Text; alles andere ist kein Datenpunkt.
+            kennung = eintrag.get(schluessel) if isinstance(eintrag, dict) else None
+            if schluessel == "OID":
+                return isinstance(kennung, str)
+            return isinstance(kennung, str | int) and not isinstance(kennung, bool)
 
         # Das Bedienteil der Anlage fordert mit count=-1 alle Einträge einer
         # Ebene auf einmal an. Es gibt Steuerungen, die darauf mit einer leeren
@@ -250,7 +254,15 @@ class MenuesMixin:
             return None
         if not isinstance(root[0], dict) or "id" not in root[0]:
             return None
-        return {str(m.get("id")): int(m.get("count") or 0) for m in root}
+        ebenen: dict[str, int] = {}
+        for m in root:
+            kennung = m.get("id") if isinstance(m, dict) else None
+            if not isinstance(kennung, str | int) or isinstance(kennung, bool):
+                # Ein unlesbarer Eintrag kann eine Ebene sein; die Funktion wird einzeln nachgelesen.
+                self._luecke_merken(prefix)
+                continue
+            ebenen[str(kennung)] = max(int(endliche_zahl(m.get("count")) or 0), 0)
+        return ebenen
 
     async def _read_function_menus(self, prefix: str, fct_type: int | None) -> dict:
         """Alle Datenpunkte einer Funktion über ihre Menü-Ebenen einlesen."""

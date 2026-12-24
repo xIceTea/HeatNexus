@@ -28,6 +28,7 @@ import voluptuous as vol
 
 from . import abrufwahl
 from .client import WindhagerHttpClient
+from .client.erkennung import struktur_bereinigen
 from .client.gemeinsam import ist_touch
 from .client.transport import netzadresse
 from .const import (
@@ -192,7 +193,7 @@ async def validate_connection(
         raise InvalidAuth
     if status != 200 or not isinstance(data, list):
         raise CannotConnect
-    return data
+    return struktur_bereinigen(data)[0]
 
 
 def energy_pilot_praefix(struktur: list | None) -> str | None:
@@ -270,7 +271,8 @@ def beschreibe(struktur: list) -> str:
     namen = []
     for knoten in struktur:
         for funktion in knoten.get("functions", []):
-            if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
+            typ = funktion.get("fctType")
+            if not funktion.get("lock") and typ is not None and typ >= 0:
                 namen.append(str(funktion.get("name", "")).strip())
     return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
 

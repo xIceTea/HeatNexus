@@ -230,6 +230,8 @@ class WindhagerHttpClient(
         self._wurzel_luecken: set[str] = set()
         # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.
         self._erkennung_mager = False
+        # `/1` enthielt im letzten Lauf Einträge, die nicht zu lesen waren.
+        self._struktur_unlesbar = False
         # LON-Adressräume ohne Antwort: Bekanntes bleibt, der Lauf gilt trotzdem als vollständig.
         self._wurzel_ueberbrueckt: set[str] = set()
         # Freie Funktionen aus `/1` mit Namen, dazu jede Menüwurzel ohne Antwort in diesem Lauf.
@@ -245,6 +247,7 @@ class WindhagerHttpClient(
         # Pause nach gescheiterten Läufen, in langsamen Takten: zuletzt gewählt und noch offen.
         self._struktur_pause = 0
         self._struktur_wartetakte = 0
+        self._einlesesperre = asyncio.Lock()
 
     @property
     def stumme_teile(self) -> list[str]:
@@ -261,7 +264,12 @@ class WindhagerHttpClient(
     @property
     def erkennung_unvollstaendig(self) -> bool:
         """Sagen, ob der letzte Erkennungslauf Adressen ohne Antwort zurückließ."""
-        return bool(self._metadaten_luecken or self._wurzel_luecken or self._erkennung_mager)
+        return bool(
+            self._metadaten_luecken
+            or self._wurzel_luecken
+            or self._erkennung_mager
+            or self._struktur_unlesbar
+        )
 
     @property
     def magerlauf(self) -> bool:
@@ -373,6 +381,12 @@ class WindhagerHttpClient(
         "lon",
         "bus_fehlt",
         "mit_adressraum",
+        "_metadaten_luecken",
+        "_wurzel_luecken",
+        "_wurzel_ueberbrueckt",
+        "_wurzel_ohne_antwort",
+        "_teilnamen",
+        "_struktur_unlesbar",
     )
 
     def _stand_sichern(self) -> dict:
@@ -438,6 +452,12 @@ class WindhagerHttpClient(
         vollständiger Stand vorliegt – so gleicht eine neue Fassung der
         Integration einen aus dem Cache übernommenen Stand ab.
         """
+        # Ein zweiter Lauf sicherte sonst den halben Stand des ersten als Rückfall.
+        async with self._einlesesperre:
+            await self._vollstaendig_einlesen(erzwingen)
+
+    async def _vollstaendig_einlesen(self, erzwingen: bool) -> None:
+        """Der Lauf von `async_init`; es läuft immer nur einer."""
         if self._vollstaendig and not erzwingen:
             return
 

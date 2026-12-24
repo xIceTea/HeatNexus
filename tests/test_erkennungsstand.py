@@ -426,6 +426,22 @@ def _koordinator(daten):
     )
 
 
+def test_ein_lauf_mit_luecken_legt_nichts_still(stilllegung, hass):
+    """Nach einem Erkennungslauf mit Lücken fehlen Beschreibungen, die es an der Anlage gibt."""
+    from homeassistant.helpers import entity_registry as er
+
+    eintrag, entitaet = _eintrag_in_hass(hass)
+    koordinator = _koordinator({"devices": [{"id": "anderer", "device_id": "geraet"}]})
+    stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": koordinator})
+    register = er.async_get(hass)
+    assert register.async_get(entitaet).disabled_by is not None
+
+    register.async_update_entity(entitaet, disabled_by=None)
+    koordinator.client.erkennung_unvollstaendig = True
+    stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": koordinator})
+    assert register.async_get(entitaet).disabled_by is None
+
+
 def test_ein_abruf_ohne_daten_legt_nichts_still(stilllegung, hass):
     """Eine Zeitüberschreitung ist kein weggefallener Datenpunkt.
 

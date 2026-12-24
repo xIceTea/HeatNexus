@@ -148,6 +148,62 @@ def name_override(fct_type: object, gnmn: str) -> str | None:
 _STATISCHE_ADRESSE = _re.compile(r"^0*(\d+)[:/]0*(\d+)(?:/\d+)?$")
 
 
+def _ganzzahl(wert: object) -> int | None:
+    """Eine ganze Zahl aus Zahl oder Ziffernfolge; alles andere ist keine."""
+    if isinstance(wert, int) and not isinstance(wert, bool):
+        return wert
+    if isinstance(wert, str) and _re.fullmatch(r"-?\d+", wert.strip()):
+        return int(wert)
+    return None
+
+
+def _funktion_bereinigt(roh: object) -> dict | None:
+    """Eine Funktion aus `/1` mit Nummer und Typ als Zahl; ohne lesbare Nummer None."""
+    if not isinstance(roh, dict) or (nummer := _ganzzahl(roh.get("fctId"))) is None or nummer < 0:
+        return None
+    typ, name, sperre = roh.get("fctType"), roh.get("name"), roh.get("lock")
+    if (typ is not None and _ganzzahl(typ) is None) or isinstance(sperre, list | dict):
+        return None
+    if isinstance(sperre, str):
+        sperre = sperre.strip().lower() not in ("", "0", "false")
+    return {
+        **roh,
+        "fctId": nummer,
+        "fctType": _ganzzahl(typ),
+        "lock": bool(sperre),
+        "name": name if isinstance(name, str) else "",
+    }
+
+
+def struktur_bereinigen(daten: object) -> tuple[list[dict], bool]:
+    """Die Knoten aus `/1` in lesbarer Form; dazu, ob ein unlesbarer Eintrag wegfiel.
+
+    Einträge ohne Knotennummer zählen nicht als Knoten und fallen ohne Vermerk weg.
+    """
+    knoten: list[dict] = []
+    unlesbar = not isinstance(daten, list)
+    for roh in daten if isinstance(daten, list) else ():
+        if isinstance(roh, dict) and roh.get("nodeId") is None:
+            continue
+        nummer = _ganzzahl(roh.get("nodeId")) if isinstance(roh, dict) else None
+        if nummer is None or nummer < 0:
+            unlesbar = True
+            continue
+        funktionen = roh.get("functions", [])
+        lesbar = (
+            list(map(_funktion_bereinigt, funktionen)) if isinstance(funktionen, list) else [None]
+        )
+        unlesbar = unlesbar or None in lesbar
+        eintrag = {**roh, "nodeId": nummer, "functions": [f for f in lesbar if f is not None]}
+        # Eine unlesbare Seriennummer ergäbe neue Kennungen; ohne sie gilt die bekannte weiter.
+        seriennummer = roh.get("neuronId")
+        if not isinstance(seriennummer, str | None) and _ganzzahl(seriennummer) is None:
+            unlesbar = True
+            del eintrag["neuronId"]
+        knoten.append(eintrag)
+    return knoten, unlesbar
+
+
 def statische_positionen(xml: str) -> set[str]:
     """Adressen aus einer Ressourcendatei der statischen Navigation lesen.
 
@@ -332,11 +388,13 @@ class ErkennungMixin:
             self.werksbezeichnung = {}
             return
         self.werksbezeichnung = {
-            str(knoten["nodeId"]): str(bezeichnung).strip()
+            str(knoten["nodeId"]): bezeichnung.strip()
             for knoten in daten
             if isinstance(knoten, dict)
-            and knoten.get("nodeId") is not None
-            and (bezeichnung := (knoten.get("device") or {}).get("name"))
+            and _ganzzahl(knoten.get("nodeId")) is not None
+            and isinstance(geraet := knoten.get("device"), dict)
+            and isinstance(bezeichnung := geraet.get("name"), str)
+            and bezeichnung.strip()
         }
 
     def _name_fuer(self, gnmn: str, vorgabe: str | None, gepflegt: str | None = None) -> str | None:
@@ -504,8 +562,10 @@ class ErkennungMixin:
     async def _struktur_lesen(self) -> list[dict]:
         """Knoten und Funktionen der Anlage (`/1`); eine Absage wird zum passenden Fehler."""
         daten = await self.fetch("/1")
-        if isinstance(daten, list):
-            return daten
+        knoten, self._struktur_unlesbar = struktur_bereinigen(daten)
+        # Eine Liste ohne Knoten ist keine Auskunft über die Anlage; der bekannte Stand bleibt.
+        if knoten:
+            return knoten
         if self._letzter_status in (401, 403):
             raise mit_text(InvalidAuth, "anmeldung_abgewiesen", anlage=self.host)
         raise mit_text(
@@ -647,7 +707,8 @@ class ErkennungMixin:
             except Exception as fehler:
                 _LOGGER.debug("Struktur von %s nicht lesbar: %s", self.host, fehler)
                 return
-        if not antwort or not isinstance(antwort, list):
+        antwort, unlesbar = struktur_bereinigen(antwort)
+        if not antwort or unlesbar:
             return
         abdruck = self._strukturabdruck(antwort)
         if self._struktur is None:

@@ -312,6 +312,11 @@ def _abgleich_moeglich(hass: HomeAssistant, entry: ConfigEntry, coordinators: di
     if not all(getattr(c.client, "_vollstaendig", False) for c in coordinators.values()):
         # Vor dem Vollabzug ist die Liste noch unvollständig – nichts anfassen.
         return False
+    if any(
+        getattr(c.client, "erkennung_unvollstaendig", False) is True for c in coordinators.values()
+    ):
+        # Nach einem Lauf mit Lücken fehlen Beschreibungen, die es an der Anlage gibt.
+        return False
     # Keine Daten heißen nicht: keine Datenpunkte. Ein Erkennungsstand aus dem
     # Zwischenspeicher gilt sofort als vollständig, der erste Abruf kann aber
     # in die Zeitüberschreitung laufen. Dann gälte jede Entität als abgewählt.
