@@ -595,3 +595,42 @@ async def test_der_stopp_haelt_seine_grenze_auch_beim_nachholen_des_stromtarifs(
     monkeypatch.setattr(energy_pilot, "STOPP_GRENZE_S", 0.2)
     await asyncio.wait_for(energy_pilot.eintrag_stoppen(hass, eintrag), 5)
     assert client.werte[oid("50/59")] == "1"
+
+
+@pytest.mark.parametrize(("spaeter_s", "fortgesetzt"), [(60, True), (4000, False)])
+async def test_an_einer_stillen_anlage_wartet_die_fortsetzung(
+    hass, monkeypatch, spaeter_s, fortgesetzt
+):
+    """Vor der ersten Antwort geht nichts hinaus; danach gilt die Frist seit dem Abbruch."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    antwort = eintrag.runtime_data["coordinators"][HOST].erste_antwort
+    antwort.clear()
+    await _ablage(hass, eintrag).async_save(_offen(10))
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await asyncio.sleep(0.05)
+    assert client.protokoll == []
+    with pytest.raises(energy_pilot.Abbruch):
+        energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+
+    jetzt = time.time() + spaeter_s
+    monkeypatch.setattr(energy_pilot.time, "time", lambda: jetzt)
+    antwort.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (("50/59", "3") in _geschrieben(client)) is fortgesetzt
+    assert await _ablage(hass, eintrag).async_load() is None
+
+
+async def test_neuladen_beim_warten_verlaengert_die_frist_nicht(hass):
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    eintrag.runtime_data["coordinators"][HOST].erste_antwort.clear()
+    offen = _offen(600)
+    await _ablage(hass, eintrag).async_save(offen)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await asyncio.sleep(0.05)
+    await energy_pilot.eintrag_stoppen(hass, eintrag)
+    assert client.protokoll == []
+    assert await _ablage(hass, eintrag).async_load() == offen

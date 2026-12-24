@@ -152,6 +152,8 @@ class Steuerung:
     praefix: str | None = None
     # Das Ziel des laufenden Ablaufs; `None` beim bloßen Zurückstellen.
     ziel: int | None = None
+    # Der Ablauf wartet auf die erste Antwort der Anlage und hat noch nichts geschrieben.
+    wartet: bool = False
 
 
 def steuerung(entry: ConfigEntry | None, host: str) -> Steuerung | None:
@@ -231,8 +233,9 @@ async def _merker_auswerten(
         if st.aufgabe is not None and not st.aufgabe.done():
             continue
         _LOGGER.info("Grundzustand an %s wird nach einer offenen Umstellung zurückgestellt", host)
-        ziel = (offen.pop(kennung, None) or {}).get("ziel")
-        _aufgabe(hass, entry, host, praefix, ziel, zurueck_zuerst=ziel is not None)
+        eintrag = offen.pop(kennung, None) or {}
+        ziel, seit = eintrag.get("ziel"), eintrag.get("seit")
+        _aufgabe(hass, entry, host, praefix, ziel, zurueck_zuerst=ziel is not None, seit=seit)
 
 
 async def _offene_fortsetzen(
@@ -254,7 +257,7 @@ async def _offene_fortsetzen(
             await ablage.offen_aendern(kennung, None)
             continue
         _LOGGER.info("Energy Pilot an %s: abgebrochene Umstellung wird fortgesetzt", host)
-        _aufgabe(hass, entry, host, praefix, int(eintrag["ziel"]))
+        _aufgabe(hass, entry, host, praefix, int(eintrag["ziel"]), seit=eintrag["seit"])
 
 
 def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: dict) -> None:
@@ -277,12 +280,14 @@ def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: di
 
 
 def anstossen(hass: HomeAssistant, entry: ConfigEntry, host: str, praefix: str, ziel: int) -> None:
-    """Den Ablauf im Hintergrund starten; läuft schon einer, `Abbruch("laeuft")`."""
+    """Den Ablauf im Hintergrund starten; läuft schon einer oder schweigt die Anlage, `Abbruch`."""
     st = steuerung(entry, host)
     if st is None:
         return
     if st.umstellung.laeuft or (st.aufgabe is not None and not st.aufgabe.done()):
         raise Abbruch("laeuft")
+    if not st.coordinator.erste_antwort.is_set():
+        raise Abbruch("nicht_erreichbar")
     _aufgabe(hass, entry, host, praefix, ziel)
 
 
@@ -293,18 +298,26 @@ def _aufgabe(
     praefix: str,
     ziel: int | None,
     zurueck_zuerst: bool = False,
+    seit: float | None = None,
 ) -> None:
+    """Den Ablauf starten; `seit` ist der Zeitpunkt, an dem eine Umstellung abgebrochen wurde."""
     st = steuerung(entry, host)
     if st is None:
         return
     st.praefix, st.ziel = praefix, ziel
 
     async def lauf() -> None:
+        # Eine stille Anlage nähme nichts an, und die Umstellung gälte danach als erledigt.
+        st.wartet = True
+        await st.coordinator.erste_antwort.wait()
+        st.wartet = False
         try:
             with schreibherkunft(HERKUNFT):
                 if ziel is None or zurueck_zuerst:
                     await st.umstellung.zurueckstellen(praefix)
                 if ziel is not None:
+                    if seit is not None and time.time() - seit > FORTSETZEN_S:
+                        raise Abbruch("veraltet")
                     await st.umstellung.ausfuehren(praefix, ziel)
                     ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
         except Abbruch as abbruch:
@@ -370,7 +383,8 @@ async def _anhalten_in_frist(
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await st.aufgabe
-        if st.ziel is not None and st.praefix:
+        # Wer noch wartete, steht schon in der Ablage; neu vermerkt, begänne seine Frist von vorn.
+        if st.ziel is not None and st.praefix and not st.wartet:
             await _offen_merken(hass, entry, host, st)
     gemerkt = await st.umstellung.merker.lesen()
     if (praefix := gemerkt or st.praefix) and (gemerkt or st.umstellung.laeuft):

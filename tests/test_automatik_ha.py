@@ -6,6 +6,7 @@ wird und was nicht.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 import json
@@ -62,6 +63,8 @@ class Coordinator:
     def __init__(self) -> None:
         """Ein Heizkreis mit Sollwert 21 °C in Programm 1."""
         self.client = Client()
+        self.erste_antwort = asyncio.Event()
+        self.erste_antwort.set()
         self.nachgefasst: list[tuple[list[str], dict]] = []
         self.data = {
             "devices": [
@@ -1920,6 +1923,26 @@ async def test_regel_wartet_auf_die_werte_der_steuerung(hass, szenario, anlage, 
     assert laufzeit._wartet is False
     # Eine Einstellung der Steuerung bleibt gültig, bis ein neuer Wert gelesen ist.
     assert laufzeit.lage.grenze_steuerung == 18.0
+
+
+async def test_ohne_erste_antwort_der_steuerung_wartet_die_regel_ohne_frist(
+    hass, szenario, anlage, freezer
+):
+    """Eine beim Start stille Steuerung liefert auch nach der Frist keine Werte zum Rechnen."""
+    _, coordinator = anlage
+    werte = dict(coordinator.data["oids"])
+    coordinator.data["oids"].clear()
+    coordinator.erste_antwort.clear()
+    sz = await szenario(ws=False)
+    freezer.tick(timedelta(hours=2))
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit._wartet is True
+
+    coordinator.data["oids"].update(werte)
+    coordinator.erste_antwort.set()
+    sz.laufzeit._merken()
+    await hass.async_block_till_done()
+    assert sz.laufzeit._wartet is False
 
 
 async def test_waehrend_die_regel_wartet_rechnen_auch_die_summensensoren(hass, szenario):
