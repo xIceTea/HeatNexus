@@ -105,6 +105,19 @@ async def test_ein_wert_der_entitaet_steht_sofort_da_und_bleibt_nach_der_vormerk
     assert stand["oids"][HEIZBETRIEB] == "21.5"
 
 
+async def test_ein_bestaetigter_wert_der_menueansicht_loest_eine_aeltere_vormerkung_ab(
+    hass, anlage
+):
+    """Sonst zeigt der nächste Durchlauf wieder den Wert, den die Entität kurz zuvor schrieb."""
+    client = anlage.client
+    client.vormerken(HEIZBETRIEB, "21.5")
+
+    anlage.koordinator.wert_uebernehmen(HEIZBETRIEB, "19.0")
+
+    stand = await client.fetch_all()
+    assert stand["oids"][HEIZBETRIEB] == "19.0"
+
+
 async def test_setzt_die_anlage_den_auftrag_spaeter_um_liest_der_schreibweg_weiter(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
     client.profil_waehlen(PROFIL_SCHONGANG)

@@ -47,8 +47,9 @@ OHNE_EINTRAG = (
 
 
 def _arten(arten: tuple[str, ...]) -> str:
-    # Die längere Art zuerst: „protokoll_dringend“ beginnt mit „protokoll“.
-    return "|".join(sorted(arten, key=len, reverse=True))
+    # Die längere Art zuerst und ohne Rückgriff auf die kürzere: „protokoll_dringend“ beginnt
+    # mit „protokoll“, und seine neue Kennung gälte sonst als alte mit dem Eintrag „dringend“.
+    return f"(?>{'|'.join(sorted(arten, key=len, reverse=True))})"
 
 
 _KENNUNG = re.compile(
