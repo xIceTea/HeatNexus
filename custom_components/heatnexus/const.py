@@ -795,15 +795,10 @@ FCT_CLIMATE_TYPES = frozenset({FCT_CLIMATE, FCT_HEIZKREIS_INFINITY})
 # `nvIndex`, die Gruppe fällt weg). Deshalb läuft er nicht durch die
 # gewöhnliche Erkennung, sondern über einen eigenen Weg.
 FCT_NV = -1
-FCT_BOILER_SWITCH = 15  # Umschaltung Automatikkessel/Festbrennstoff/Puffer
 FCT_BUFFER = 16  # B-PLMi Pufferspeicher
 FCT_ZSP = 20  # ZSP Pumpen-/Relaismodul (Pumpe, ext. Wärmeanforderung, Sammelalarm)
 FCT_PUROWIN = 25  # PuroWIN Hackgutkessel
 FCT_BIOWIN = 9  # BioWIN Pelletskessel
-
-# Legacy names kept for compatibility
-CLIMATE_FUNCTION_TYPE = FCT_CLIMATE
-HEATER_FUNCTION_TYPE = 9
 
 # ---------------------------------------------------------------------------
 # Auswahltabellen, die von der Geräte-Datenbank abweichen

@@ -1294,7 +1294,7 @@ def vh(m):
 
 def _vh(vh, stufe, rueckkehr=False, stunden=10):
     bis = MORGEN + timedelta(hours=stunden)
-    return vh.Vorhersage(stufe, bis, 20.9, bis, (), 20.8, 0.2, rueckkehr)
+    return vh.Vorhersage(stufe, bis, 20.9, (), 20.8, 0.2, rueckkehr)
 
 
 def modell_absenkung(m, **felder):
