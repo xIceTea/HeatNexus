@@ -43,8 +43,7 @@ Was du nicht brauchst, lässt sich dort ignorieren.
 - **Sondereinstellungen:** Beginnt ein Gesamtzähler nach einer Reparatur wieder bei
   null, lässt sich hier der alte Stand nachtragen, etwa bei Betriebsstunden und
   Brennerstarts. Das geschieht auf eigene Gefahr: Der neue Stand steht dauerhaft in der
-  Steuerung und lässt sich nur erhöhen. Unter dem Zähler steht, wer wann etwas
-  nachgetragen hat; der neueste Nachtrag lässt sich dort rückgängig machen.
+  Steuerung und lässt sich nicht zurückdrehen.
 
 Ist das Panel ausgeschaltet oder antwortet die Steuerung nicht, öffnet das Zahnrad
 einen Dialog mit denselben Einstellungen. Das Panel schaltest du dort unter
