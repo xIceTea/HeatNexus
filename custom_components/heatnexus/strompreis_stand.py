@@ -153,10 +153,13 @@ def _tag(stunden: list[stromtarif.Stunde], tag: date) -> list[stromtarif.Stunde]
     return stromtarif.tag_vollstaendig(stunden, tag, zone) or []
 
 
+def _mittel(tag: list[stromtarif.Stunde]) -> float | None:
+    return sum(s.preis for s in tag) / len(tag) if tag else None
+
+
 def tagesmittel(stunden: list[stromtarif.Stunde], jetzt: datetime) -> float | None:
     """Das Mittel des laufenden Tages in ct/kWh; ohne vollständigen Tag `None`."""
-    heute = _tag(stunden, dt_util.as_local(jetzt).date())
-    return sum(s.preis for s in heute) / len(heute) if heute else None
+    return _mittel(_tag(stunden, dt_util.as_local(jetzt).date()))
 
 
 def _stufen(tag: list[stromtarif.Stunde]) -> dict[datetime, int]:
@@ -228,7 +231,7 @@ def stand(
         _tag(quelle.stunden, ort.date()),
         _tag(quelle.stunden, ort.date() + timedelta(days=1)),
     )
-    mittel = tagesmittel(quelle.stunden, jetzt)
+    mittel = _mittel(heute)
     ergebnis: dict[str, Any] = {
         "fest": quelle.fest,
         "hybrid": anlage.hybrid is not None,
