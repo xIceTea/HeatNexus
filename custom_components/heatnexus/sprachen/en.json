@@ -331,7 +331,7 @@
   "Verlauf (24 Stunden)": "History (24 hours)",
   "Verlauf (48 Stunden)": "History (48 hours)",
   "Verlängerung": "Extension",
-  "Macht den Heizkreis dauerhaft wärmer oder kälter. Heizbetrieb, Absenkbetrieb und Zeitprogramme verschieben sich um denselben Betrag, höchstens um 3 K. Die eingestellten Solltemperaturen bleiben stehen. Der Wert gilt, bis du ihn zurückstellst.": "Makes the heating circuit permanently warmer or cooler. Heating mode, setback mode and time programs shift by the same amount, by 3 K at most. The temperatures you have set stay as they are. The value applies until you reset it. The controller calls it “Optimisation Correction”.",
+  "Plus heizt den Heizkreis dauerhaft wärmer, Minus kälter. Heizbetrieb, Absenkbetrieb und Zeitprogramme verschieben sich um denselben Betrag, höchstens um 3 K. Die eingestellten Solltemperaturen bleiben stehen. Der Wert gilt, bis du ihn zurückstellst.": "Plus makes the heating circuit permanently warmer, minus cooler. Heating mode, setback mode and time programs shift by the same amount, 3 K at most. The set temperatures stay unchanged. The value applies until you reset it.",
   "Verstanden": "Understood",
   "Verwerfen": "Discard",
   "Vorgabe beenden und zum Programm zurückkehren": "End override and return to the program",

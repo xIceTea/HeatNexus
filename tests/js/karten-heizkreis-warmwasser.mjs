@@ -140,6 +140,20 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   pruefen(feld.value === "0.5" && feld.min === "-3" && feld.max === "3", "Behaglichkeitskorrektur: Feld mit Wert und Grenzen der Anlage", feld.value);
   pruefen(!!mit.querySelector(".fragezeichen"), "Behaglichkeitskorrektur: Zeile mit „?“", null);
   pruefen(!zeile(heizkreis({ "climate.hk": thermostat() })), "Behaglichkeitskorrektur: ohne Einsteller keine Zeile", null);
+
+  // Die Anlage rundet auf ihre Schrittweite; gesendet und bestätigt wird deshalb der gerundete Wert.
+  const element = panel({ "climate.hk": thermostat(), "number.dauerhaft": wert });
+  const aufrufe = [];
+  element._hass.callService = async (bereich, dienst, daten) => aufrufe.push(daten.value);
+  const getippt = zeile({ karte: element._heizkreisKarte(kreis) });
+  binden(element);
+  getippt.querySelector("input").value = "0.75";
+  getippt.querySelector("input").dispatchEvent(new Event("change"));
+  for (let runde = 0; runde < 8; runde++) await Promise.resolve();
+  element._hass.states["number.dauerhaft"] = { ...wert, state: "0.8" };
+  element._pruefeWartende();
+  const stand = [aufrufe.join(), getippt.querySelector("input").value, text(getippt.querySelector(".rueckmeldung"))];
+  pruefen(stand.join("|") === "0.8|0.8|übernommen ✓", "Behaglichkeitskorrektur: Zwischenwert wird gerundet gesendet und bestätigt", stand);
 }
 
 {

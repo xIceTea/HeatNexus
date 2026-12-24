@@ -135,7 +135,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"behaglichkeit",
-        "Macht den Heizkreis dauerhaft wärmer oder kälter. Heizbetrieb, Absenkbetrieb und Zeitprogramme verschieben sich um denselben Betrag, höchstens um 3 K. Die eingestellten Solltemperaturen bleiben stehen. Der Wert gilt, bis du ihn zurückstellst.",
+        "Plus heizt den Heizkreis dauerhaft wärmer, Minus kälter. Heizbetrieb, Absenkbetrieb und Zeitprogramme verschieben sich um denselben Betrag, höchstens um 3 K. Die eingestellten Solltemperaturen bleiben stehen. Der Wert gilt, bis du ihn zurückstellst.",
     ),
     (
         r"^(eco/comfort )?(temperatur|dauer)$",

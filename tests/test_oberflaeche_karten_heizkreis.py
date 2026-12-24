@@ -43,6 +43,7 @@ def faelle() -> list[str]:
         "Behaglichkeitskorrektur: Feld mit Wert und Grenzen der Anlage",
         "Behaglichkeitskorrektur: Zeile mit „?“",
         "Behaglichkeitskorrektur: ohne Einsteller keine Zeile",
+        "Behaglichkeitskorrektur: Zwischenwert wird gerundet gesendet und bestätigt",
         "Warmwasser gesperrt: steht am Heizkreis der Übersicht",
         "Warmwasser gesperrt: die Karte nennt die Betriebswahl",
         "Warmwasser gesperrt: Urlaubsprogramm trotz Programm 1",

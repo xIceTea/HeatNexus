@@ -97,7 +97,8 @@ def test_behaglichkeitskorrektur_nur_mit_einsteller(panel, bereich):
     kreis = _daten(panel, heizkreis)["steuerung"]["heizkreise"][0]
 
     assert kreis["dauerhaft"] == (kennung if bereich == "number" else None)
-    assert ("dauerhaft wärmer oder kälter" in kreis["dauerhaft_hilfe"]) is (bereich == "number")
+    # Die Hilfe nennt, welches Vorzeichen wärmt.
+    assert ("Plus heizt den Heizkreis" in kreis["dauerhaft_hilfe"]) is (bereich == "number")
 
 
 def test_die_betriebsphase_erklaert_nur_den_kessel(panel):
