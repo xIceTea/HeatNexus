@@ -1270,30 +1270,12 @@ class AbrufMixin:
         tick = self._tick
         if tick:
             self._tick += 1
-        # Zeitprogramme und Status ändern sich selten und kosten je eine
-        # eigene Anfrage – sie laufen im langsamen Takt mit. Sie kommen vor den
-        # Werten an die Reihe: Sonst bliebe bei knapper Zeit für sie nie
-        # welche übrig.
-        langsamer_takt = self._takte()[POLL_SLOW]
-        langsam_faellig = tick == 0 or tick % langsamer_takt == 0
-        # Objekte entstehen erst im Vollabzug, also nach dem ersten Durchlauf.
-        # Gezählt wird jede Adresse einzeln: Ein gelesenes Zeitprogramm sagt
-        # nichts über einen Textwert, der erst später dazukommt.
-        if any(
-            d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
-        ):
-            langsam_faellig = True
-        await self._programme_nachholen(letzter_versuch=langsam_faellig)
-        if langsam_faellig or self._objekte_offen:
-            # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
-            objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None
-            self._letzte_objekte = await self._fetch_time_programs(objekt_ende)
-        status, antwort = await self._meldungen_lesen()
-        if langsam_faellig:
-            await self._struktur_pruefen(antwort)
-            await self._schaltwerte_pruefen()
-        mit_stoerspeicher = await self._fetch_stoerspeicher(status) is not None
-        systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
+        try:
+            mit_stoerspeicher, systemzeit = await self._vor_den_werten(tick, poll_begonnen, budget)
+        except BaseException:
+            # Der Zähler steht schon weiter: Ohne den Vermerk warteten die trägen Adressen eine Runde.
+            self._rest |= self._faellig(tick) - self._abgemeldet
+            raise
         faellig = self._faellig(tick)
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
@@ -1325,6 +1307,36 @@ class AbrufMixin:
             "stoerspeicher": stoerspeicher,
             "systemzeit": systemzeit,
         }
+
+    async def _vor_den_werten(
+        self, tick: int, poll_begonnen: float, budget: float | None
+    ) -> tuple[bool, dict | None]:
+        """Zeitprogramme, Meldungen, Störspeicher und Uhr; zurück kommt, ob es einen Störspeicher gibt."""
+        # Zeitprogramme und Status ändern sich selten und kosten je eine
+        # eigene Anfrage – sie laufen im langsamen Takt mit. Sie kommen vor den
+        # Werten an die Reihe: Sonst bliebe bei knapper Zeit für sie nie
+        # welche übrig.
+        langsamer_takt = self._takte()[POLL_SLOW]
+        langsam_faellig = tick == 0 or tick % langsamer_takt == 0
+        # Objekte entstehen erst im Vollabzug, also nach dem ersten Durchlauf.
+        # Gezählt wird jede Adresse einzeln: Ein gelesenes Zeitprogramm sagt
+        # nichts über einen Textwert, der erst später dazukommt.
+        if any(
+            d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
+        ):
+            langsam_faellig = True
+        await self._programme_nachholen(letzter_versuch=langsam_faellig)
+        if langsam_faellig or self._objekte_offen:
+            # Höchstens die Hälfte des Zeitfensters; der Rest gehört den Werten.
+            objekt_ende = poll_begonnen + budget * OBJEKTE_ANTEIL if budget else None
+            self._letzte_objekte = await self._fetch_time_programs(objekt_ende)
+        status, antwort = await self._meldungen_lesen()
+        if langsam_faellig:
+            await self._struktur_pruefen(antwort)
+            await self._schaltwerte_pruefen()
+        mit_stoerspeicher = await self._fetch_stoerspeicher(status) is not None
+        systemzeit = await self._systemzeit_lesen() if langsam_faellig else self._systemzeit
+        return mit_stoerspeicher, systemzeit
 
     def _rest_zaehler(self) -> tuple[int, int]:
         """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""

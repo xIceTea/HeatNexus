@@ -176,3 +176,31 @@ async def test_ein_abruf_ohne_werte_erbt_keinen_alten_rest(client, monkeypatch):
         await client.fetch_all()
 
     assert client.noch_offen == 0
+
+
+async def test_ein_abbruch_vor_den_werten_laesst_das_faellige_offen(client, monkeypatch):
+    """Der Zähler rückt vor dem Lesen weiter; träge Adressen warteten sonst eine volle Runde."""
+    import asyncio
+
+    from custom_components.heatnexus.const import POLL_SLOW
+
+    client.poll_oids = {"/oid/fast", "/oid/slow"}
+    client.poll_class = {"/oid/fast": "fast", "/oid/slow": "slow"}
+    gefragt = _anlage(client, monkeypatch, {"/oid/fast": "1", "/oid/slow": "1"})
+    await client.fetch_all()
+    client._tick = client._takte()[POLL_SLOW]
+    gefragt.clear()
+
+    lesen = client._meldungen_lesen
+
+    async def haengt():
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(client, "_meldungen_lesen", haengt)
+    with pytest.raises(asyncio.CancelledError):
+        await client.fetch_all()
+    assert gefragt == []
+
+    monkeypatch.setattr(client, "_meldungen_lesen", lesen)
+    await client.fetch_all()
+    assert "/oid/slow" in gefragt
