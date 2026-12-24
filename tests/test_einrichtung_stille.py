@@ -52,6 +52,7 @@ class Client(_einrichtung.AttrappenClient):
 
     stumm: ClassVar[dict[str, str]] = {}
     clients: ClassVar[dict[str, Client]] = {}
+    tor: ClassVar[asyncio.Event]
     _vollstaendig = True
 
     def __init__(self, **kwargs: Any) -> None:
@@ -61,6 +62,7 @@ class Client(_einrichtung.AttrappenClient):
         self.exportiert = {"devices": self.devices, "geraeteinfo": {"device": "MB66xx"}}
         self.gelesen_einzeln: list[str] = []
         self.wiederherstellt = False
+        self.erster_abruf = True
         Client.clients[self.host] = self
 
     @property
@@ -82,8 +84,21 @@ class Client(_einrichtung.AttrappenClient):
         self.gelesen_einzeln += oids
         return {}
 
+    async def vorabstand(self, _max_alter_min: int) -> dict[str, Any] | None:
+        art = self.stumm.get(self.host)
+        if art == "traege":
+            await self.tor.wait()
+        if art not in ("traege", "vorab"):
+            return None
+        return {"devices": self.devices, "oids": {WERT_OID: "11.0"}, "objects": {}, "status": {}}
+
     async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
         art = self.stumm.get(self.host)
+        if art == "vorab":
+            await self.tor.wait()
+            art = None
+        if art == "traege":
+            art = None
         if art == "haengt":
             await asyncio.Event().wait()
         if art == "passwort":
@@ -99,6 +114,7 @@ def _umgebung(enable_custom_integrations, monkeypatch):
     """Eigene Integrationen erlauben, jede Anlage erreichbar, kurze Frist für Nachzügler."""
     monkeypatch.setattr(Client, "stumm", {})
     monkeypatch.setattr(Client, "clients", {})
+    monkeypatch.setattr(Client, "tor", asyncio.Event(), raising=False)
     monkeypatch.setattr(heatnexus, "NACHZUEGLER_FRIST", 0.05, raising=False)
     monkeypatch.setattr(einlesen, "MELDUNG_VERZOEGERUNG", 0)
     with patch("custom_components.heatnexus.WindhagerHttpClient", Client):
@@ -217,6 +233,77 @@ async def test_ein_langer_erster_abruf_folgt_nach(hass, zwei, monkeypatch):
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _zustand(hass, STILL) == "63.5"
     assert abrufe.count(STILL) == 1
+
+
+async def test_ein_traeger_vorabstand_kostet_den_ersten_abruf_nicht(hass, zwei):
+    """Endet der Vorabstand erst nach der Frist, folgt der volle Abruf ohne den nächsten Takt."""
+    Client.stumm[STILL] = "traege"
+    await _starten(hass, zwei)
+    assert _zustand(hass, STILL) == "unavailable"
+
+    Client.tor.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _zustand(hass, STILL) == "63.5"
+
+
+async def test_ein_spaeter_vorabstand_ersetzt_keinen_vollen_abruf(hass, zwei):
+    Client.stumm[STILL] = "traege"
+    await _starten(hass, zwei)
+    await _koordinator(zwei, STILL).async_refresh()
+    assert _koordinator(zwei, STILL).data["oids"][WERT_OID] == "63.5"
+
+    Client.tor.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _koordinator(zwei, STILL).data["oids"][WERT_OID] == "63.5"
+
+
+async def test_mit_vorabstand_liest_nur_der_volle_abruf(hass, zwei, monkeypatch):
+    """Bis er fertig ist, stehen die Werte des Vorabstands da; nichts fragt daneben."""
+    monkeypatch.setattr(heatnexus, "abgleich_noetig", lambda *_: True)
+    hass.data[DOMAIN]["_discovery_cache"].clear()
+    Client.stumm[STILL] = "vorab"
+    await _starten(hass, zwei)
+    client = Client.clients[STILL]
+    assert _zustand(hass, STILL) == "11.0"
+    assert (client.gelesen_einzeln, client.init_aufgerufen) == ([], 0)
+
+    Client.tor.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _zustand(hass, STILL) == "63.5"
+    assert client.init_aufgerufen == 1
+
+
+async def test_die_erste_antwort_gilt_erst_mit_den_werten_im_bestand(hass, zwei, monkeypatch):
+    """Zwischen Abruf und Bestand liegt noch Arbeit; wer auf die Antwort wartet, braucht die Werte."""
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    koordinator = _koordinator(zwei, STILL)
+    gesehen = []
+
+    async def nacharbeit(_vorher: int) -> None:
+        gesehen.append((koordinator.erste_antwort.is_set(), koordinator.data["oids"]))
+
+    monkeypatch.setattr(koordinator, "_protokoll_fuehren", nacharbeit)
+    Client.stumm.clear()
+    await koordinator.async_refresh()
+    assert gesehen == [(False, {})]
+    assert koordinator.erste_antwort.is_set()
+    assert koordinator.data["oids"][WERT_OID] == "63.5"
+
+
+async def test_entladen_wartet_nicht_auf_einen_haengenden_abruf_im_takt(hass, zwei):
+    """Bis zur ersten Antwort hat jeder Abruf Minuten Zeit, nicht nur der erste."""
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    Client.stumm[STILL] = "haengt"
+    abruf = hass.async_create_background_task(
+        _koordinator(zwei, STILL).async_refresh(), "takt", eager_start=True
+    )
+    await asyncio.sleep(0.01)
+
+    assert await asyncio.wait_for(hass.config_entries.async_unload(zwei.entry_id), timeout=5)
+    await abruf
+    assert Client.clients[STILL].geschlossen
 
 
 async def test_ohne_je_gelesene_werte_bleibt_jeder_fehlschlag_einer(hass, zwei):

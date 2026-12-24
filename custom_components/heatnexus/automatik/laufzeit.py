@@ -1285,6 +1285,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         Bis zur ersten Antwort der Steuerung immer, danach höchstens `STEUERUNG_WARTEN`.
         """
         if not self.coordinator.erste_antwort.is_set():
+            # Die Frist für einzelne fehlende Werte beginnt erst mit der Antwort.
+            self._gestartet = jetzt
             return True
         oids = (self.coordinator.data or {}).get("oids") or {}
         fehlt = any(

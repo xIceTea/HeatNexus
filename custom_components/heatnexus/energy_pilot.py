@@ -309,6 +309,8 @@ def _aufgabe(
     async def lauf() -> None:
         # Eine stille Anlage nähme nichts an, und die Umstellung gälte danach als erledigt.
         st.wartet = True
+        if ziel is None or zurueck_zuerst:
+            st.umstellung.vormerken(praefix)
         await st.coordinator.erste_antwort.wait()
         st.wartet = False
         try:
@@ -383,8 +385,10 @@ async def _anhalten_in_frist(
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await st.aufgabe
-        # Wer noch wartete, steht schon in der Ablage; neu vermerkt, begänne seine Frist von vorn.
-        if st.ziel is not None and st.praefix and not st.wartet:
+        # Wer noch wartete, steht samt Merker in der Ablage; der nächste Start beginnt damit von vorn.
+        if st.wartet:
+            return
+        if st.ziel is not None and st.praefix:
             await _offen_merken(hass, entry, host, st)
     gemerkt = await st.umstellung.merker.lesen()
     if (praefix := gemerkt or st.praefix) and (gemerkt or st.umstellung.laeuft):

@@ -634,3 +634,26 @@ async def test_neuladen_beim_warten_verlaengert_die_frist_nicht(hass):
     await energy_pilot.eintrag_stoppen(hass, eintrag)
     assert client.protokoll == []
     assert await _ablage(hass, eintrag).async_load() == offen
+
+
+async def test_bis_zum_zurueckstellen_an_einer_stillen_anlage_ruht_der_stromtarif(hass):
+    """`50/59` steht noch auf Einstellen; der Merker übersteht auch ein Neuladen."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    antwort = eintrag.runtime_data["coordinators"][HOST].erste_antwort
+    antwort.clear()
+    client.werte[oid("50/59")] = "3"
+    await _ablage(hass, eintrag).async_save(MERKER)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await asyncio.sleep(0.05)
+    assert client.energy_pilot_umstellung is True
+    await energy_pilot.eintrag_stoppen(hass, eintrag)
+    assert client.protokoll == []
+    assert await _ablage(hass, eintrag).async_load() == MERKER
+
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    antwort.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == [("50/59", "1")]
+    assert client.energy_pilot_umstellung is False

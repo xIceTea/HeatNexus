@@ -437,7 +437,8 @@ async def _vorabstand_setzen(
         # nicht anhalten, aber auch nicht spurlos bleiben.
         _LOGGER.debug("%s: kein Vorabstand: %s", host, fehler)
     else:
-        if stand:
+        # Mit gespeichertem Stand kann der Takt schon alles gelesen haben.
+        if stand and not coordinator.erste_antwort.is_set():
             coordinator.async_set_updated_data(stand)
 
 
@@ -453,7 +454,11 @@ async def _erster_abruf(
     if restored and not client.geraeteinfo:
         await _geraeteinfo_nachholen(client, mem_cache, cache_key)
     await _vorabstand_setzen(entry, client, coordinator, coordinator.host)
-    await coordinator.async_config_entry_first_refresh()
+    if entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+        await coordinator.async_config_entry_first_refresh()
+    elif not coordinator.erste_antwort.is_set():
+        # Nach der Frist ist der Eintrag geladen; Home Assistant lässt den ersten Abruf dann nicht mehr zu.
+        await coordinator.async_refresh()
 
 
 async def _anlage_vorbereiten(
@@ -697,7 +702,9 @@ async def _erste_abrufe_abwarten(anlagen: list[_Anlage]) -> None:
         if anlage.client.auth_errors >= AUTH_FEHLER_GRENZE:
             raise mit_text(ConfigEntryAuthFailed, "anmeldung_abgewiesen", anlage=anlage.host)
         _LOGGER.info("%s antwortet noch nicht und startet aus dem gespeicherten Stand", anlage.host)
-        anlage.coordinator.ohne_antwort_starten()
+        # Ein Vorabstand bleibt stehen, bis der volle Abruf ihn ablöst.
+        if not anlage.coordinator.data:
+            anlage.coordinator.ohne_antwort_starten()
 
 
 async def _nachzuegler_abwarten(hass: HomeAssistant, entry: ConfigEntry, anlage: _Anlage) -> None:

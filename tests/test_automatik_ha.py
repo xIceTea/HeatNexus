@@ -1938,8 +1938,14 @@ async def test_ohne_erste_antwort_der_steuerung_wartet_die_regel_ohne_frist(
     await sz.laufzeit.auswerten()
     assert sz.laufzeit._wartet is True
 
+    # Fehlt nach der Antwort noch ein Wert, beginnt die Frist dafür erst jetzt.
+    grenze = werte.pop(f"{PREFIX}/3/21/0")
     coordinator.data["oids"].update(werte)
     coordinator.erste_antwort.set()
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit._wartet is True
+
+    coordinator.data["oids"][f"{PREFIX}/3/21/0"] = grenze
     sz.laufzeit._merken()
     await hass.async_block_till_done()
     assert sz.laufzeit._wartet is False
