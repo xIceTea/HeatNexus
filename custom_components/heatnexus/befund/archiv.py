@@ -761,7 +761,7 @@ class Archiv:
         return {tag: dict(v) for tag, v in self.kosten.get(kennung, {}).items()}
 
     def kuerzen(self, heute: date) -> None:
-        """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen."""
+        """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen; der Vorrat braucht mitunter mehr."""
         grenze_s = (heute - timedelta(days=STUNDEN_TAGE)).isoformat()
         grenze_t = (heute - timedelta(days=TAGE_TAGE)).isoformat()
         for quelle in (self.stunden_hk, self.stunden_k):
@@ -770,12 +770,20 @@ class Archiv:
         je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kosten)
         for quelle in (*je_tag, self.kessellauf, self.kesselzaehler):
             for kennung, eintraege in quelle.items():
-                quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
+                grenze = self._vorrat_ab(kennung, grenze_t) if quelle is self.tage_k else grenze_t
+                quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze}
         self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}
         self.meldungen = {d: v for d, v in self.meldungen.items() if d >= grenze_t}
-        for eintrag in self.brennstoff.values():
+        for kennung, eintrag in self.brennstoff.items():
             if "zaehler" in eintrag:
-                eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze_t}
+                grenze = self._vorrat_ab(kennung, grenze_t)
+                eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze}
+
+    def _vorrat_ab(self, kennung: str, grenze: str) -> str:
+        """Der Vorrat ist die letzte Lieferung minus Verbrauch seither; ab ihr bleibt jeder Tag stehen."""
+        lager = self.lager(kennung)
+        seit = lager.get("seit") if lager.get("bestand") is not None else None
+        return min(grenze, seit) if seit else grenze
 
 
 def _zahlen_je(roh: Any) -> dict[str, dict[str, float]]:
