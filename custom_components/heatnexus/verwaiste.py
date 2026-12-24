@@ -18,6 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import waermequelle
 from .const import DOMAIN
+from .erkennungsstand import ausstehend
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -174,7 +175,7 @@ def finden(
     Der Plattformwechsel eines Datenpunkts lässt die alte Zeile stehen. Was der
     Nutzer behalten will, zählt nur mit `behaltene=True`.
     """
-    if not coordinators or not abzug_steht(coordinators):
+    if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
         return []
     from .automatik.verwaltung import AUTOMATIK_MARKE, verwaltung_holen
 
@@ -247,12 +248,14 @@ def geraet_entfernbar(
 ) -> bool:
     """Ob der Nutzer das Gerät löschen darf: Die Anlage meldet nichts mehr, was daran hängt.
 
-    Vor dem Vollabzug bleibt jedes Gerät. Ein Baustein, der nur schweigt,
-    sähe sonst aus wie ein entfernter.
+    Vor dem Vollabzug und solange eine Steuerung aussteht, bleibt jedes Gerät.
+    Ein Baustein, der nur schweigt, sähe sonst aus wie ein entfernter.
     """
     from .automatik.verwaltung import verwaltung_holen
 
-    if not coordinators or not abzug_steht(coordinators) or not verwaltung_holen(hass).geladen:
+    if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
+        return False
+    if not verwaltung_holen(hass).geladen:
         return False
     eigene = {wert for bereich, wert in geraet.identifiers if bereich == DOMAIN}
     if not eigene or eigene & _bestehende_geraete(entry, coordinators):

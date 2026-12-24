@@ -21,7 +21,7 @@ from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import ausstehend, laufzeitdaten
 from .hinweise import ADRESSE_IM_TEXT
 from .stromtarif_lauf import Lieferung
 
@@ -99,6 +99,10 @@ async def async_get_config_entry_diagnostics(
             # Werte des Kessels bei den letzten Störungen, je Knoten.
             "momentaufnahmen": momentaufnahmen(hass, coordinator),
         }
+        nummer_je_host[host] = f"anlage_{nummer}"
+    # Eine ausstehende Steuerung hat keinen Koordinator; genannt wird sie, und ihre Adresse fällt weg.
+    for nummer, host in enumerate(sorted(ausstehend(entry)), start=len(anlagen) + 1):
+        anlagen[f"anlage_{nummer}"] = {"ausstehend": True}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)

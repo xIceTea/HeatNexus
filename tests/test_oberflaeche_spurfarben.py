@@ -99,7 +99,7 @@ def test_naechte_im_fenster_zeigen_die_richtung(farben):
     assert farben["fenster"]["naechte"][:3] == ["punkt an", "punkt warm", "punkt kalt"]
 
 
-def test_fenster_der_auswertung_so_breit_wie_die_zeitprogramme():
-    """Raumnamen und Balken brauchen Platz; 560 px wie das Fenster der Zeitprogramme."""
+def test_fenster_der_auswertung_breiter_als_die_zeitprogramme():
+    """Raumnamen und Balken brauchen mehr Platz als die 560 px der Zeitprogramme."""
     stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")
-    assert ".dialog.befund-fenster { max-width: 560px; }" in stil
+    assert ".dialog.befund-fenster { max-width: 720px; }" in stil

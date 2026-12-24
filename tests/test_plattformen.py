@@ -72,6 +72,8 @@ class FakeCoordinator:
     def __init__(self, werte: dict[str, str | None] | None = None) -> None:
         """Koordinator mit einem festen Satz Rohwerte."""
         self.client = FakeClient()
+        self.erste_antwort = asyncio.Event()
+        self.erste_antwort.set()
         self.data = {"oids": dict(werte or {}), "devices": [], "objects": {}, "status": {}}
         # Wie am echten Koordinator steht Geschriebenes sofort im Bestand.
         self.client.nach_dem_schreiben = self.data["oids"].__setitem__

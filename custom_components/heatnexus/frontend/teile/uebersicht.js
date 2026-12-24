@@ -195,7 +195,8 @@ export const UebersichtMixin = (Basis) =>
     this._bindungen.push(() => {
       const stufe = this._stoerungsstufe(anlage);
       const zustand = kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
-      for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, stufe === name);
+      const farbe = stufe === "unbekannt" ? "fehler" : stufe;
+      for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, farbe === name);
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
@@ -616,11 +617,12 @@ export const UebersichtMixin = (Basis) =>
 
   /**
    * Nur die Kreise, an denen die Automatik vom Programm abweicht oder die die Steuerung abgeschaltet hat,
-   * je Kreis eine Zeile; sonst „Heizen nach Programm“.
+   * je Kreis eine Zeile; sonst „Heizen nach Programm“, ohne jeden Stand ein Strich.
    */
   _kreiseText(kreise) {
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
     const zustand = (kreis) => this._zustand(kreis.automatik) || {};
+    if (!kreise.some((kreis) => this._hatWert(kreis.automatik))) return KEIN_WERT;
     const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
     const abweichend = kreise
       .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
