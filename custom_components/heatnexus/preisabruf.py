@@ -127,10 +127,17 @@ async def _nordpool(
     geraet, zone = _geraet(hass, eintrag), await dt_util.async_get_time_zone(BOERSENZEIT)
     gebiet = next((k[1] for k in geraet.identifiers if k[0] == NORDPOOL), None) if geraet else None
     tag, letzter = beginn.astimezone(zone).date(), (ende - STUNDE).astimezone(zone).date()
-    preise = []
+    preise: list[tuple[Any, Any, float]] = []
     while gebiet and tag <= letzter:
         daten = {"config_entry": eintrag.config_entry_id, "date": tag.isoformat(), "areas": gebiet}
-        antwort = await _rufen(hass, NORDPOOL, daten)
+        try:
+            antwort = await _rufen(hass, NORDPOOL, daten)
+        except Exception as fehler:
+            if not preise:
+                raise
+            # Die Preise von heute gelten auch, wenn der Folgetag noch fehlt; der nächste Abruf holt ihn.
+            _LOGGER.debug("Strompreise für %s nicht abrufbar: %s", tag, fehler)
+            break
         preise += [
             (p["start"], p["end"], p["price"] / 1000)
             for p in antwort.get(gebiet) or ()

@@ -182,7 +182,7 @@ def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     anlagen = {}
     vorhersagen: dict[str | None, float | None] = {}
-    for anlage_id, sammler in befund_holen(hass).sammler.items():
+    for anlage_id, sammler in list(befund_holen(hass).sammler.items()):
         if not _darf(hass, connection.user, sammler):
             continue
         stand = sammler.stand()
