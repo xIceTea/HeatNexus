@@ -196,7 +196,7 @@ export const AUTOMATIK = `
   .automatik-wert.breit { grid-column: span 2; }
   .automatik-wert .werte { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .automatik-wert .zahl { font-size: var(--hn-zahl-30); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .automatik-wert.sonne .zahl { color: var(--hn-sonne); }
+  .automatik-wert.sonne .zahl:not(.ohne-wert) { color: var(--hn-sonne); }
   .automatik-wert .neben { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .automatik-wert .fuss { font-size: var(--hn-schrift-11); margin-top: 8px; color: var(--hn-gedaempft); line-height: 1.4; }
   .automatik-wert .automatik-knopf { margin-top: 10px; }

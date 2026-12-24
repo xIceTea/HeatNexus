@@ -12,6 +12,7 @@ import { BESCHRIFTUNG, STRANGGROESSEN, farbenUmstellen, schaubildAdresse, schaub
 import { SchaubildAutomatikMixin } from "./schaubildautomatik.js";
 import { SchaubildWerteMixin } from "./schaubildwerte.js";
 import { HOEHE, MODUL, RAND, nurNamen, ohneNamen, reihenPlanen, teilAn, teileAus } from "./strang.js";
+import { mitBindestrich } from "./werte.js";
 
 export const SchaubildMixin = (Basis) =>
   class extends SchaubildAutomatikMixin(SchaubildWerteMixin(Basis)) {
@@ -119,7 +120,7 @@ export const SchaubildMixin = (Basis) =>
     };
     if (!geschichtet) {
       koerper.style.background = farbe(oben);
-      koerper.title = `${eintrag.titel} – ${this._text(eintrag.oben)}`;
+      koerper.title = `${eintrag.titel} – ${mitBindestrich(this._text(eintrag.oben))}`;
       return;
     }
     // Die Haltepunkte liegen auf den gezeichneten Dämmnähten: Der
@@ -150,7 +151,7 @@ export const SchaubildMixin = (Basis) =>
       ? this._tMit("{titel}: oben {oben}, Mitte {mitte}, unten {unten}", werte)
       : this._tMit("{titel}: oben {oben}, unten {unten}", werte);
     if (!eintrag.beladegrad || !this._hatWert(eintrag.beladegrad)) return titel;
-    return `${titel}, ${this._tMit("Beladegrad {wert}", { wert: this._text(eintrag.beladegrad) })}`;
+    return `${titel}, ${this._tMit("Beladegrad {wert}", { wert: mitBindestrich(this._text(eintrag.beladegrad)) })}`;
   }
 
   /**
@@ -532,7 +533,7 @@ export const SchaubildMixin = (Basis) =>
           glied.style.background = fuellung;
         });
         koerper.classList.toggle("heiss", anteil > 0.66);
-        koerper.title = this._tMit("{titel} – Vorlauf {wert}", { titel: eintrag.titel, wert: this._text(eintrag.entity) });
+        koerper.title = this._tMit("{titel} – Vorlauf {wert}", { titel: eintrag.titel, wert: mitBindestrich(this._text(eintrag.entity)) });
       });
     });
 
@@ -706,7 +707,7 @@ export const SchaubildMixin = (Basis) =>
       });
       huelle.appendChild(this._klickbar(ventil, eintrag.entity));
       this._bindungen.push(() => {
-        ventil.title = `${eintrag.titel} – ${this._text(eintrag.entity)}`;
+        ventil.title = `${eintrag.titel} – ${mitBindestrich(this._text(eintrag.entity))}`;
       });
     });
 

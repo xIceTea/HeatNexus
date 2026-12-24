@@ -18,6 +18,8 @@ export const ALLGEMEIN = `
   :focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   /* Gleich breite Ziffern: Ein Wert, der sich bei jedem Abruf ändert, bleibt stehen. */
   .status-zeile .wert, .zeile .wert, .erzeuger-werte, .gross .zahl, .regler .zahl, .befund-wert .zahl { font-variant-numeric: tabular-nums; }
+  /* Ein fehlender Wert tritt zurück, auch als große Zahl und in der Farbe der Sonne. */
+  :is(.status-zeile, .zeile, .gross, .regler, .automatik-wert) .ohne-wert.ohne-wert { color: var(--hn-gedaempft); font-weight: 400; }
   .hinweis { color: var(--hn-gedaempft); font-size: var(--hn-schrift-14); padding: 6px 0; }
   .yaml-feld {
     width: 100%; min-height: 46vh; resize: vertical;

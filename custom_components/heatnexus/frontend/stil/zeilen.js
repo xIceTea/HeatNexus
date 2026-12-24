@@ -76,7 +76,6 @@ export const ZEILEN = `
   .status-zeile.mit-teil .titel { white-space: normal; overflow-wrap: anywhere; }
   .status-zeile .wert.zustand { color: var(--hn-gut); }
   .status-zeile .wert.gesperrt { color: var(--hn-info); }
-  .status-zeile .wert.warm { color: var(--hn-warm); }
   .status-erzeuger + .status-erzeuger { border-top: 1px solid var(--hn-flaeche); }
   .status-erzeuger > summary {
     display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none;
@@ -86,7 +85,7 @@ export const ZEILEN = `
   .status-erzeuger[open] > summary { border-bottom: 1px solid var(--hn-flaeche); }
   .erzeuger-name { font-weight: 600; font-size: var(--hn-schrift-14); flex: none; }
   .erzeuger-werte {
-    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-warm);
+    flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-wert);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }

@@ -15,7 +15,7 @@ export const HILFE = `
   .hilfe-eintrag { border-top: 1px solid var(--hn-flaeche); }
   .hilfe-eintrag:first-child { border-top: none; }
   .hilfe-eintrag summary {
-    display: flex; align-items: center; gap: 12px; min-height: 44px; list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; box-sizing: border-box; list-style: none; cursor: pointer;
     font-weight: 500; border-radius: var(--hn-radius-feld);
   }
   .hilfe-eintrag summary::-webkit-details-marker { display: none; }

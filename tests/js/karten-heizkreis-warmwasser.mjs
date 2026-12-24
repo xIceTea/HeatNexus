@@ -92,7 +92,42 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   };
   pruefen(farbe("Brenner gesperrt") === "wert gesperrt", "Betriebsphase: gesperrt in der Farbe der Plakette", farbe("Brenner gesperrt"));
   pruefen(farbe("Modulation") === "wert zustand", "Betriebsphase: im Betrieb grün", farbe("Modulation"));
-  pruefen(farbe("Brenner gesperrt", "sensor.andere") === "wert zustand", "Betriebsphase: nur an der Phase des Kessels", null);
+  pruefen(farbe("Brenner gesperrt", "sensor.andere") === "wert", "Betriebsphase: nur an der Phase des Kessels", farbe("Brenner gesperrt", "sensor.andere"));
+  pruefen(farbe("Standby nach langer Sperrzeit") === "wert zustand", "Betriebsphase: Farbe hängt nicht an der Textlänge", farbe("Standby nach langer Sperrzeit"));
+}
+{
+  // Die Zeile einer Entität: Klasse und Text, wie sie im Systemstatus stehen.
+  const zeile = (state, attributes = {}, entity = "sensor.wert") => {
+    const element = panel({ [entity]: { state, attributes } });
+    element._hass.formatEntityState = (z) => `${String(z.state).replace(".", ",")}${attributes.unit_of_measurement ? ` ${attributes.unit_of_measurement}` : ""}`;
+    element._daten.anlagen[0].regelung = { automatik: "sensor.automatik" };
+    const knoten = element._statuszeile(entity, "Wert").querySelector(".wert");
+    binden(element);
+    return knoten;
+  };
+  const probe = (knoten) => `${knoten.className}|${knoten.textContent}`;
+  const gleich = (knoten, soll, fall) => pruefen(probe(knoten) === soll, fall, probe(knoten));
+  gleich(zeile("Gesperrt"), "wert|Gesperrt", "Farbe: ein kurzer Text bleibt in Textfarbe");
+  gleich(zeile("0", { unit_of_measurement: "%" }), "wert|0\u202f%", "Farbe: 0 % ist nicht orange");
+  gleich(zeile("12.5", { unit_of_measurement: "kW" }), "wert|12,5\u202fkW", "Farbe: eine Leistung steht in Textfarbe");
+  gleich(zeile("programm", {}, "sensor.automatik"), "wert zustand|programm", "Farbe: die Automatik behält ihre");
+  gleich(zeile("keine_daten", {}, "sensor.automatik"), "wert|keine_daten", "Farbe: eine Automatik ohne Daten ist nicht grün");
+  gleich(zeile("unavailable", { unit_of_measurement: "%" }), "wert ohne-wert|–", "Ohne Wert: gedämpfter Strich ohne Einheit");
+  gleich(zeile("-1.4", { unit_of_measurement: "°C" }), "wert|−1,4\u202f°C", "Zahl: Minuszeichen und schmaler Abstand");
+  pruefen(zeile("-1.4", { unit_of_measurement: "°C" }).title === "-1,4\u202f°C", "Zahl: title behält „-“", null);
+  gleich(zeile("7", { unit_of_measurement: "h", device_class: "duration" }), "wert|7\u202fh", "Zahl: Dauer mit schmalem Abstand");
+  gleich(zeile("-abc"), "wert|-abc", "Text: ein Bindestrich im Text bleibt");
+}
+{
+  const element = panel({});
+  pruefen(element._zahlText(-5) === "−5" && element._festeZahl(-0.8, 1) === "−0,8", "Zahl: beide Schreibweisen mit Minuszeichen", [element._zahlText(-5), element._festeZahl(-0.8, 1)]);
+  const sonne = (sonnenquote) => element._kachelSonne({ id: "hk", werte: {}, konfig: {}, kennwerte: { sonnenquote } }).querySelector(".zahl");
+  pruefen(sonne(null).textContent === "–" && sonne(null).classList.contains("ohne-wert"), "Sonne heute: ohne Quote ein gedämpfter Strich ohne „%“", sonne(null).textContent);
+}
+{
+  const { karte } = heizkreis({ "climate.hk": thermostat({ current_temperature: null }) });
+  const zahl = karte.querySelector(".gross .zahl") || karte.querySelector(".zahl");
+  pruefen(text(zahl) === "–" && zahl.classList.contains("ohne-wert"), "Raumtemperatur: ohne Fühler ein gedämpfter Strich", text(zahl));
 }
 
 {
