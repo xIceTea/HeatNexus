@@ -13,6 +13,7 @@ from .kessellauf import NOTBETRIEB
 from .pflegeziele import Ziel, ziele
 
 ALARMCODE = "/2/0/0"
+BETRIEBSSTUNDEN = "/2/81/0"
 
 
 def beschreibungen(coordinator: Any) -> list[dict[str, Any]]:
@@ -50,7 +51,29 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             if neu.get("abgestellt"):
                 # Ohne Meldung läuft keine Frist; nach dem Einschalten zählt sie ab dem neuen Tag.
                 neu["gemeldet"] = None
+        if _streikt(coordinator, z):
+            _streik_merken(coordinator, z, neu, wert)
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
+
+
+def _streikt(coordinator: Any, z: Ziel) -> bool:
+    """Ob der Kessel taktet, wenn diese Pflege liegen bleibt; belegt nur für die genannten Klassen."""
+    klassen = z.pflege.streik_klassen
+    klasse = geraeteklassen(coordinator).get(z.prefix.split("/")[2])
+    return z.pflege.streik is not None and (not klassen or klasse in klassen)
+
+
+def _streik_merken(coordinator: Any, z: Ziel, eintrag: dict[str, Any], rest: Any) -> None:
+    """Den Schalter und die Betriebsstunden festhalten, zuletzt mit Rest und jetzt."""
+    schalter = get_oid_value(coordinator, z.pflege.streik, z.prefix)
+    if schalter is not None:
+        eintrag["streik"] = schalter != 0
+    stunden = get_oid_value(coordinator, BETRIEBSSTUNDEN, z.prefix)
+    if rest is None or stunden is None:
+        return
+    eintrag["bh"] = stunden
+    if rest > 0:
+        eintrag["bh_mit_rest"] = stunden
 
 
 def _merken(eintrag: dict[str, Any], feld: str, wert: Any, treffer: Any) -> None:
@@ -99,9 +122,11 @@ def _ereignis_messen(archiv: Any, z: Any, wert: Any, heute: date) -> None:
 def abruf(coordinator: Any) -> set[str]:
     """Was die Pflege auch ohne aktivierte Entität liest: Ereignisse, Ascheaustragung, Schalter.
 
-    Die übrigen Restzähler behalten den Takt ihrer Entitäten.
+    Die übrigen Restzähler behalten den Takt ihrer Entitäten. `41/51` Streikbetrieb liefert die
+    Steuerung auch ohne Beschreibung; gelesen wird er erst, wenn eine Pflege liegen bleibt.
     """
     adressen: set[str] = set()
+    streik: set[str] = set()
     for z in pflegeziele_von(coordinator):
         if z.pflege.weise in (pflege.EREIGNIS, pflege.SELBST):
             adressen.add(f"{z.prefix}{z.pflege.adresse}")
@@ -109,7 +134,11 @@ def abruf(coordinator: Any) -> set[str]:
             adressen.add(f"{z.prefix}{ALARMCODE}")
         if z.pflege.schalter:
             adressen.add(f"{z.prefix}{z.pflege.schalter}")
-    return {a for a in adressen if beschrieben(coordinator, a)}
+        if _streikt(coordinator, z):
+            rest = get_oid_value(coordinator, z.pflege.adresse, z.prefix)
+            if rest is not None and rest <= 0:
+                streik.add(f"{z.prefix}{z.pflege.streik}")
+    return {a for a in adressen if beschrieben(coordinator, a)} | streik
 
 
 def ziele_mit_entitaet(coordinator: Any) -> list[Ziel]:

@@ -57,6 +57,8 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Pflege: nur Fälliges steht da", titel(karte), ["Reinigung in 3 Tagen fällig"]);
   gleich("Pflege: Gerät und Rest darunter", angaben(karte), ["BioWIN · Rest 21\u202fh"]);
   const { karte: woche } = bauen({ pflege: [befund("pflege_asche", "hinweis", -4, { zuletzt: "2026-12-01" })] });
+  const liegt = bauen({ pflege: [befund("pflege_reinigung", "hinweis", 0, { rest_h: 0, notbetrieb_in_h: 60 })] }).karte;
+  gleich("Pflege: Stunden bis zum Notbetrieb", angaben(liegt), ["BioWIN · Notbetrieb in etwa 60\u202fh"]);
   gleich("Pflege: ohne Rest der Tag der letzten", angaben(woche)[0].startsWith("BioWIN · zuletzt am "), true);
   gleich("Kopf: zählt die Punkte", [text(abzeichen(karte)), abzeichen(karte).hidden], ["1 Hinweis", false]);
 }

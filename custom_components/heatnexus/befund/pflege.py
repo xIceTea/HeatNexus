@@ -31,6 +31,8 @@ SPRUNG_ANTEIL = 0.1
 # Ein Rücksetzen hebt den Zähler auf das ganze Intervall; ein gelernter kleiner Höchstwert darf
 # Schwankungen um wenige Stunden nicht zur erledigten Pflege machen.
 SPRUNG_MIN_H = 24.0
+# So viele Betriebsstunden nach Ablauf eines Restzählers geht der Kessel in den Notbetrieb.
+NOTBETRIEB_NACH_H = 100.0
 # Ab hier ist das `max` eines Datenpunkts sein Wertebereich, kein Intervall.
 OHNE_MAX = 65534
 BALD_TAGE = 7
@@ -57,6 +59,9 @@ class Pflege:
     turnus_monate: int | None = None
     # Der Schalter, mit dem die Steuerung diese Meldung an- und abstellt.
     schalter: str | None = None
+    # `41/51` Streikbetrieb: Bleibt diese Pflege liegen, taktet der Kessel; leere Klassen heißt alle.
+    streik: str | None = None
+    streik_klassen: tuple[str, ...] = ()
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -221,6 +226,18 @@ def fortschreiben(
     return neu | {"rest": rest}
 
 
+def notbetrieb_in(eintrag: dict[str, Any]) -> float | None:
+    """Betriebsstunden bis zum Notbetrieb wegen einer liegen gebliebenen Pflege.
+
+    `None` ohne eingeschalteten Streikbetrieb, ohne gesehenen Ablauf und sobald die Stunden um sind.
+    """
+    rest, bh, ablauf = (zahl(eintrag.get(f)) for f in ("rest", "bh", "bh_mit_rest"))
+    if not eintrag.get("streik") or rest is None or rest > 0 or bh is None or ablauf is None:
+        return None
+    seither = bh - ablauf
+    return NOTBETRIEB_NACH_H - seither if 0 <= seither < NOTBETRIEB_NACH_H else None
+
+
 def laufzeit_stand(
     eintrag: dict[str, Any], rest: float, heute: date, intervall: object
 ) -> dict[str, Any]:
@@ -343,6 +360,8 @@ def _zaehler(
         # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
         angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
     if rest <= 0:
+        if (stunden := notbetrieb_in(eintrag)) is not None:
+            angaben["notbetrieb_in_h"] = stunden
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
     if stufe == form.SAMMELT and not jahr:

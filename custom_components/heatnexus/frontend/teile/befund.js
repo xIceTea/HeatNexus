@@ -88,6 +88,10 @@ const HILFE_WAERMEPUMPE =
 const HILFE_PFLEGE =
   "Das Datum schätzt, wann die nächste Pflege fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
+// Statt `HILFE_PFLEGE`, solange bei eingeschaltetem `41/51` Streikbetrieb eine Reinigung liegen bleibt.
+const HILFE_NOTBETRIEB =
+  "Diese Reinigung ist überfällig, und am Kessel ist der Streikbetrieb eingeschaltet. Bleibt sie etwa 100 Betriebsstunden liegen, taktet der Kessel im Notbetrieb. Das endet, sobald die Reinigung erledigt und am Kessel bestätigt ist.";
+
 const HILFE_WARTUNG =
   "Fällig ist die Wartung, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Steht auf der Prüfplakette ein früheres Datum, gilt dieses. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
 
@@ -287,6 +291,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "strompreis") return this._spHilfe(b);
       if (b.art === "heizkosten") return this._hkHilfe();
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
+      if (this._befundNotbetriebIn(b) !== null) return this._t(HILFE_NOTBETRIEB);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
       const einstellungen = (b.vergleich || {}).einstellungen || [];
       if (b.art === "kesseltemperatur" && einstellungen.length) texte.push(HILFE_MINDESTTEMPERATUR);

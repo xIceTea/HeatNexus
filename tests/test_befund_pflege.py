@@ -625,3 +625,60 @@ def test_die_austragung_traegt_nur_den_termin(lauf):
     assert [z.pflege.art for z in lauf.ziele_mit_entitaet(c)].count("ascheaustragung") == 1
     eigene = {k: d for k, d in lauf.kennungen(c).items() if "ascheaustragung" in k}
     assert eigene == {"bio-befund-pflege-ascheaustragung": "sensor"}
+
+
+def _kessel(lauf, werte, fct=9, klasse="1415"):
+    from types import SimpleNamespace
+
+    arten = {9: ("/20/61/0", "/20/62/0"), 25: ("/39/91/0", "/39/92/0")}[fct]
+    beschreibungen = [{"oid": f"/1/60/0{a}", "fct_type": fct, "device_id": "kessel"} for a in arten]
+    daten = {"devices": beschreibungen, "oids": {f"/1/60/0{a}": w for a, w in werte.items()}}
+    return SimpleNamespace(data=daten, client=SimpleNamespace(geraeteklasse={"60": klasse}))
+
+
+def _bis_notbetrieb(p, lauf, staende, adresse="/20/61/0", art="reinigung", **kessel):
+    """Die Stände `(Rest, Betriebsstunden, Streikbetrieb)` nacheinander messen; danach der Befund."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    for rest, bh, streik in staende:
+        werte = {adresse: rest, "/2/81/0": bh, "/41/51/0": streik}
+        c = _kessel(lauf, {a: w for a, w in werte.items() if w is not None}, **kessel)
+        lauf.messen(c, archiv, HEUTE)
+    pflege = next(z.pflege for z in lauf.pflegeziele_von(c) if z.pflege.art == art)
+    angaben = p.befund(pflege, archiv.pflege_eintrag("/1/60/0", art), HEUTE).angaben
+    return angaben.get("notbetrieb_in_h")
+
+
+@pytest.mark.parametrize(
+    ("staende", "stunden"),
+    [
+        ([("5", "1000", None), ("0", "1004", "1")], 96),
+        ([("5", "1000", None), ("0", "1004", "1"), ("0", "1099", None)], 1),
+        # Eingeschaltet, aber die Stunden sind um: Dann meldet die Steuerung den Notbetrieb selbst.
+        ([("5", "1000", None), ("0", "1100", "1")], None),
+        ([("5", "1000", None), ("0", "1004", "0")], None),
+        # Solange der Schalter nicht gelesen ist, steht nichts da.
+        ([("5", "1000", None), ("0", "1004", None)], None),
+        # Wann der Zähler ablief, hat niemand gesehen.
+        ([("0", "1004", "1")], None),
+        ([("5", "1000", "1"), ("0", "1050", "1"), ("300", "1060", "1")], None),
+        # Ein getauschter Automat beginnt die Betriebsstunden von vorn.
+        ([("5", "1000", "1"), ("0", "3", "1")], None),
+    ],
+)
+def test_streikbetrieb_kuendigt_den_notbetrieb_an(p, lauf, staende, stunden):
+    assert _bis_notbetrieb(p, lauf, staende) == stunden
+
+
+def test_der_notbetrieb_gilt_nur_wo_er_belegt_ist(p, lauf):
+    staende = [("5", "1000", None), ("0", "1010", "1")]
+    purowin = {"adresse": "/39/91/0", "art": "asche", "fct": 25, "klasse": "1414"}
+    assert _bis_notbetrieb(p, lauf, staende, **purowin) == 90
+    assert _bis_notbetrieb(p, lauf, staende, klasse="1403") is None
+
+
+@pytest.mark.parametrize(
+    ("rest", "klasse", "gelesen"), [("0", "1415", True), ("5", "1415", False), ("0", "1403", False)]
+)
+def test_den_streikbetrieb_liest_erst_eine_ueberfaellige_pflege(lauf, rest, klasse, gelesen):
+    c = _kessel(lauf, {"/20/61/0": rest, "/20/62/0": "400"}, klasse=klasse)
+    assert ("/1/60/0/41/51/0" in lauf.abruf(c)) is gelesen
