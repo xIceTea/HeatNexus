@@ -76,6 +76,8 @@ pruefen(ueblich === "Üblich: Zündphase 6 min", "Übliche Dauer nur mit Wert", 
 
 const frost = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 60, { zuendung: 6, frost: true }]] }));
 pruefen(frost[0].merkmale === "Frostschutzstart · Zündphase 6 min", "Ein Frostschutzstart steht vorn", frost);
+const anlass = zeilen(befund({ laufliste: [["2026-10-02", "05:00", 90, { frost: true, anlass: ["puffer", "warmwasser"], zuendung: 6 }]] }));
+pruefen(anlass[0].merkmale === "Anforderung: Puffer, Warmwasser · Zündphase 6 min", "Fordert ein Verbraucher an, steht er statt des Frostschutzes", anlass);
 
 const wochen = element._befundVergleichszeilen(befund({}, { zaehlerwochen: [["Blockade Entaschung", 0, 2], ["Blockade Stokerschnecke", 3, null]] })).map(([text, wert]) => `${text}: ${wert}`);
 pruefen(wochen.join("|") === "Blockade Entaschung: 0 in 7 Tagen, davor 2|Blockade Stokerschnecke: 3 in 7 Tagen", "Zähler mit Zuwachs je Woche", wochen);
