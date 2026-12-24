@@ -217,6 +217,11 @@ assert.equal(kennwerte.skalaProzent(-3, 6, 26), 0);
 assert.equal(kennwerte.skalaProzent(null, 0, 10), null);
 assert.deepEqual(kennwerte.aussenBereich(18), [6, 26]);
 assert.deepEqual(kennwerte.aussenBereich(null), [5, 25]);
+// Schaltpunkte auf halbe und zehntel Grad stehen mit ihrer Nachkommastelle auf der Achse.
+assert.equal(kennwerte.schaltpunkt(17 - 0.5), "16,5");
+assert.equal(kennwerte.schaltpunkt(17 + 0.5), "17,5");
+assert.equal(kennwerte.schaltpunkt(17.2 - 0.2), "17");
+assert.equal(kennwerte.schaltpunkt(16), "16");
 // Uhrzeiten folgen der Zeitzone und dem Zeitformat aus Home Assistant, nicht dem Browser.
 const zeit = await import(new URL("./zeit.js", pathToFileURL(process.argv[2])).href);
 const sieben = "2026-09-28T07:00:00+02:00";
