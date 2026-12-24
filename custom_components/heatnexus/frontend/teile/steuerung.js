@@ -104,7 +104,7 @@ export const SteuerungMixin = (Basis) =>
             }),
           () => {
             const jetzt = this._zustand(kreis.entity);
-            return !!jetzt && Math.abs(Number(jetzt.attributes.temperature) - temperatur) < 0.3;
+            return !!jetzt && this._stehtAuf(jetzt.attributes.temperature, temperatur);
           },
           kreis.entity
         );
@@ -123,12 +123,12 @@ export const SteuerungMixin = (Basis) =>
       const aktiv =
         !!zustand &&
         zustand.attributes.override_aktiv === true &&
-        Math.abs(soll - Number(werte.temperatur)) < 0.3;
+        this._stehtAuf(soll, werte.temperatur);
       taste.classList.toggle("an", aktiv);
       rueckmeldung.className = "rueckmeldung";
       const grad = Number(werte.temperatur);
       rueckmeldung.textContent = Number.isFinite(grad)
-        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
+        ? `${this._gradText(Math.round(this._vonCelsius(grad) * 10) / 10)} · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
         : "";
     });
     return taste;

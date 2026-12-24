@@ -164,21 +164,44 @@ def erledigt_seit_stand(
     return sprung(alt, rest, _hoechst_mit(eintrag, rest, max_feld))
 
 
+def _menge_verringert(
+    kleiner: dict[str, Any] | None, rest: float, voll: float
+) -> tuple[dict[str, Any] | None, float]:
+    """Ob die Menge bis zur Austragung kleiner gestellt ist: erst nach zwei gleich niedrigen Ständen.
+
+    Ein einzelner niedriger Stand entsteht auch, wenn HeatNexus während der Austragung aus war.
+    Zurück kommen der gemerkte niedrige Stand und die Menge, die jetzt gilt.
+    """
+    spielraum = SPRUNG_ANTEIL * voll
+    if voll - rest <= spielraum:
+        return None, voll
+    if kleiner and abs(rest - kleiner["rest"]) <= spielraum:
+        return None, max(rest, kleiner["rest"])
+    return {"rest": rest}, voll
+
+
 def _selbst_fortschreiben(eintrag: dict[str, Any], rest: float, heute: date) -> dict[str, Any]:
     """Den Verbrauch über jede Austragung hinweg zählen; der Verlauf führt ihn als fallenden Stand."""
     tag, alt = heute.isoformat(), zahl(eintrag.get("rest"))
     voll = max(x for x in (zahl(eintrag.get("hoechst")), alt, rest) if x is not None)
     neu, verbraucht = dict(eintrag), zahl(eintrag.get("verbraucht")) or 0.0
+    verlauf = dict(eintrag.get("verlauf") or {})
     if alt is not None and rest - alt > SPRUNG_ANTEIL * voll:
         neu["zuletzt"] = tag
-        # Weit unter dem alten Höchststand ist die Menge bis zur Austragung kleiner gestellt.
-        if voll - rest > SPRUNG_ANTEIL * voll:
-            voll = rest
-        verbraucht += alt + voll - rest
+        frueher = eintrag.get("kleiner")
+        kleiner, gilt = _menge_verringert(frueher, rest, voll)
+        if gilt < voll:
+            # Die erste niedrige Austragung zählte noch mit der alten Menge.
+            zuviel = voll - gilt
+            verbraucht -= zuviel
+            verlauf = {d: r + zuviel if d >= frueher["tag"] else r for d, r in verlauf.items()}
+            voll = gilt
+        verbraucht += alt + max(0.0, voll - rest)
+        neu["kleiner"] = kleiner and kleiner | {"tag": tag}
     elif alt is not None:
         verbraucht += max(0.0, alt - rest)
     grenze = (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
-    verlauf = {**(eintrag.get("verlauf") or {}), tag: -round(verbraucht, 3)}
+    verlauf[tag] = -round(verbraucht, 3)
     return neu | {
         "hoechst": voll,
         "verbraucht": round(verbraucht, 3),

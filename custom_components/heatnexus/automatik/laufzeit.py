@@ -515,9 +515,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     # --- Auslöser ------------------------------------------------------------
     @callback
     def _merken(self, *_: Any) -> None:
-        # Ein gescheiterter Abruf weckt hier auch; seine Werte sind die alten.
-        if getattr(self.coordinator, "last_update_success", True):
-            self._abgerufen = dt_util.now()
+        # Auch ein gescheiterter Abruf oder ein eigenes Schreiben weckt hier; frisch gelesen ist dann nichts.
+        self._abgerufen = self.coordinator.gelesen_um
         # Nur ein neuer Wert ist ein frisch gelesener; Nachlesen anderer Adressen weckt hier auch.
         if (rest := self._wert(OID_DAUER)) != self._restzeit[0]:
             self._restzeit = (rest, dt_util.now())
@@ -1362,8 +1361,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return True
         oids = (self.coordinator.data or {}).get("oids") or {}
         noetig = {f"{self.prefix}{adresse}" for adresse in ABRUF if adresse not in ZUGABEN}
-        bekannt = getattr(self.coordinator.client, "oids", None) or ()
-        noetig |= {f"{self.prefix}{BEHAGLICHKEIT}"} & set(bekannt)
+        behaglichkeit = f"{self.prefix}{BEHAGLICHKEIT}"
+        if behaglichkeit in (getattr(self.coordinator.client, "oids", None) or ()):
+            noetig.add(behaglichkeit)
         fehlt = any(oid not in oids for oid in noetig)
         return fehlt and jetzt - self._gestartet < STEUERUNG_WARTEN
 

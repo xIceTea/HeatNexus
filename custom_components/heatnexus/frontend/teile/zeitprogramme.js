@@ -47,6 +47,11 @@ const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gesp
 const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
 
 const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
+const OHNE_ANTWORT = "Die Steuerung hat nicht geantwortet. Ob die Änderung gilt, zeigt der nächste Abruf.";
+const STUMM = ["schreiben_nicht_erreichbar", "schreiben_ohne_antwort"];
+// Bricht die Verbindung zu Home Assistant ab, kommt statt eines Fehlers eine Zahl.
+const schreibhinweis = (fehler) =>
+  typeof fehler === "number" || STUMM.includes(fehler && fehler.translation_key) ? OHNE_ANTWORT : ABGELEHNT;
 
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
@@ -760,10 +765,12 @@ export const ZeitprogrammeMixin = (Basis) =>
    * Die Anlage kennt keinen Weg, einen einzelnen Schaltpunkt zu ändern.
    * `heatnexus.set_time_program` liest das Objekt vorher und tauscht nur den
    * Wert aus, damit der Umschlag des Geräts erhalten bleibt.
+   *
+   * Ein `entwurf` (`basis`, `neu`, `hinweis`) öffnet gleich den Editor mit nicht übernommenen Eingaben.
    */
-  _zeitprogrammBearbeiten(programm, rueckmeldung) {
+  _zeitprogrammBearbeiten(programm, rueckmeldung, entwurf = null) {
     const zustand = this._zustand(programm.entity);
-    let bloecke = bloeckeLesen(zustand && zustand.attributes && zustand.attributes.blocks);
+    let bloecke = entwurf ? entwurf.basis : bloeckeLesen(zustand && zustand.attributes && zustand.attributes.blocks);
     if (!bloecke.length) return;
     const grenzen = this._zpGrenzen(bloecke, programm);
 
@@ -807,8 +814,8 @@ export const ZeitprogrammeMixin = (Basis) =>
     // Im Lesezustand liegt hier nichts; erst *Bearbeiten* legt den Editor an.
     let editor = null;
     let bezeichnungFeld = null;
-    dialog._bearbeiten = () => {
-      editor = editorKnoten(bloecke, { grenzen, t: this._t.bind(this) });
+    dialog._bearbeiten = (inhalt = bloecke) => {
+      editor = editorKnoten(inhalt, { grenzen, t: this._t.bind(this) });
       bezeichnungFeld = this._bezeichnungFeld(programm);
       platz.replaceChildren(bezeichnungFeld.zeile, editor.knoten);
       meldung.textContent = "";
@@ -869,8 +876,15 @@ export const ZeitprogrammeMixin = (Basis) =>
       // Der Neuaufbau ersetzt die Karte; die Rückmeldung gehört an die neue.
       if (neueBezeichnung) await this._datenHolen();
       if (gleich(neu, bloecke)) return;
-      await this._programmSchreiben(programm, neu, rueckmeldung);
+      const hinweis = await this._programmSchreiben(programm, neu, rueckmeldung);
+      if (!hinweis || this._zpOffen || this.shadowRoot.querySelector(".schleier")) return;
+      this._zeitprogrammBearbeiten({ ...programm, bezeichnung }, rueckmeldung, { basis: bloecke, neu, hinweis });
     });
+
+    if (!entwurf) return;
+    dialog._bearbeiten(entwurf.neu);
+    meldung.className = "zp-meldung fehler";
+    meldung.textContent = entwurf.hinweis;
   }
 
   /** Ob ein Schreiben dieses Programms noch auf die Antwort der Anlage wartet. */
@@ -878,19 +892,29 @@ export const ZeitprogrammeMixin = (Basis) =>
     return [...this._unterwegs].some((auftrag) => auftrag.kennung === entity);
   }
 
-  /** Das ganze Programm schreiben; übernommen ist es erst, wenn die Anlage dasselbe zurückmeldet. */
+  /**
+   * Das ganze Programm schreiben; übernommen ist es erst, wenn die Anlage dasselbe zurückmeldet.
+   * Zurück kommt der Hinweis, warum es nicht gelang, sonst nichts.
+   */
   async _programmSchreiben(programm, neu, rueckmeldung) {
     const anzeige =
       [...this.shadowRoot.querySelectorAll(".rueckmeldung")].find(
         (knoten) => knoten.dataset.programm === programm.entity
       ) || rueckmeldung;
-    const angenommen = await this._uebertragen(
+    let hinweis = "";
+    await this._uebertragen(
       anzeige,
-      () =>
-        this._hass.callService("heatnexus", "set_time_program", {
-          entity_id: programm.entity,
-          blocks: nachDienst(neu),
-        }),
+      async () => {
+        try {
+          await this._hass.callService("heatnexus", "set_time_program", {
+            entity_id: programm.entity,
+            blocks: nachDienst(neu),
+          });
+        } catch (fehler) {
+          hinweis = this._t(schreibhinweis(fehler));
+          throw fehler;
+        }
+      },
       () => {
         const jetzt = this._zustand(programm.entity);
         const gemeldet = bloeckeLesen(jetzt && jetzt.attributes && jetzt.attributes.blocks);
@@ -899,7 +923,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       programm.entity
     );
     this._nachfassen({ entity: programm.entity });
-    return angenommen;
+    return hinweis;
   }
 
   /** Die eigene Bezeichnung unter der Reiterleiste ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
@@ -982,11 +1006,11 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!reihe) this._melden(hinweis);
   }
 
-  /** Lehnt die Steuerung ab, öffnet der Editor wieder mit den Eingaben, sofern keiner offen ist. */
+  /** Gelingt das Schreiben nicht, öffnet der Editor wieder mit den Eingaben, sofern keiner offen ist. */
   async _zeileSchreiben(programm, neu, rueckmeldung, offen) {
-    const angenommen = await this._programmSchreiben(programm, neu, rueckmeldung);
-    if (angenommen || this._zpOffen) return;
-    this._zpOffen = { ...offen, hinweis: this._t(ABGELEHNT) };
+    const hinweis = await this._programmSchreiben(programm, neu, rueckmeldung);
+    if (!hinweis || this._zpOffen) return;
+    this._zpOffen = { ...offen, hinweis };
     this._zpNeuMitFokus(this._zeilenWahl(programm, offen));
   }
 

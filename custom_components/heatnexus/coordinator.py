@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 from typing import TYPE_CHECKING
 
@@ -13,6 +13,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
 from .const import (
@@ -112,6 +113,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._abruf_laeuft = asyncio.Lock()
         # Gesetzt, sobald seit dem Start ein voller Abruf im Bestand steht; ein Vorabstand zählt nicht.
         self.erste_antwort = asyncio.Event()
+        # Ende des letzten gelungenen Abrufs; die ersten Fehlschläge lassen `last_update_success` wahr.
+        self.gelesen_um: datetime | None = None
         # Der Bestand ohne Werte, mit dem eine stille Anlage beginnt.
         self._startbestand: dict | None = None
         # Die Frist des laufenden Abrufs; `async_shutdown` lässt sie bei einer stillen Anlage ablaufen.
@@ -234,6 +237,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
+                if erfolgreich:
+                    self.gelesen_um = dt_util.now()
                 if erfolgreich and not self._ohne_werte:
                     # Wer ab hier schreibt oder nachliest, ändert schon den neuen Stand.
                     self.data = daten

@@ -43,8 +43,10 @@ class Stunde:
 
 
 def preiseinheit(waehrung: str | None) -> str:
-    """Hundertstel je kWh in der Währung von Home Assistant, sonst ct/kWh."""
-    return f"{HUNDERTSTEL.get(waehrung or '', 'ct')}/kWh"
+    """Hundertstel je kWh in der Währung von Home Assistant; ohne eigenen Namen Code und „-ct“."""
+    if waehrung in (None, "", "EUR"):
+        return "ct/kWh"
+    return f"{HUNDERTSTEL.get(waehrung, f'{waehrung}-ct')}/kWh"
 
 
 def faktor(einheit: str | None) -> float | None:

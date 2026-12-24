@@ -103,4 +103,21 @@ const wieder = wurzel.querySelector(".zp-zeileneditor");
 befund.nachAblehnung = wieder ? [...wieder.querySelectorAll(".zp-wert")].pop().value : null;
 befund.ablehnung = wieder ? String(wieder.querySelector(".zp-meldung").textContent || "") : "";
 
+// Ohne Antwort steht dort, dass der Stand offen ist; dasselbe gilt für das ganze Programm.
+flaeche._zpOffen = null;
+const ganz = () => wurzel.querySelectorAll(".zp-dialog").at(-1);
+const betont = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("betont"));
+flaeche._zeitprogrammBearbeiten(programm, document.createElement("div"));
+betont().ausloesen("click");
+const letzterWert = [...ganz().querySelectorAll(".zp-wert")].at(-1);
+letzterWert.value = "24";
+letzterWert.ausloesen("change");
+betont().ausloesen("click");
+await abwarten();
+befund.dialogZuBisZurAntwort = !ganz();
+abweisen(Object.assign(new Error("Zeit abgelaufen"), { translation_key: "schreiben_nicht_erreichbar" }));
+await abwarten();
+befund.dialogWieder = ganz() ? [...ganz().querySelectorAll(".zp-wert")].at(-1).value : null;
+befund.dialogHinweis = ganz() ? String(ganz().querySelector(".zp-meldung").textContent || "") : "";
+
 console.log(JSON.stringify(befund));

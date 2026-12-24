@@ -66,6 +66,9 @@ class Coordinator:
         self.erste_antwort = asyncio.Event()
         self.erste_antwort.set()
         self.nachgefasst: list[tuple[list[str], dict]] = []
+        # Antwortet die Anlage, liegt der letzte gelungene Abruf gerade zurück.
+        self.antwortet = True
+        self._gelesen_um: datetime | None = None
         self.data = {
             "devices": [
                 {
@@ -88,6 +91,13 @@ class Coordinator:
                 f"{PREFIX}/3/2/0": "5.0",
             },
         }
+
+    @property
+    def gelesen_um(self) -> datetime | None:
+        """Ende des letzten gelungenen Abrufs."""
+        if self.antwortet:
+            self._gelesen_um = _jetzt()
+        return self._gelesen_um
 
     def async_add_listener(self, _rueckruf):
         return lambda: None
@@ -887,12 +897,14 @@ async def test_geaenderter_raumsoll_der_pause_gilt_als_handeingriff(szenario, fr
     assert laufzeit.pausiert_bis is None
 
     # Auch ein gescheiterter Abruf weckt die Automatik; gelesen hat er nichts.
-    sz.coordinator.last_update_success = False
+    # Die ersten beiden Fehlschläge lassen auch `last_update_success` noch wahr.
+    sz.coordinator.last_update_success = True
+    sz.coordinator.antwortet = False
     laufzeit._merken()
     await laufzeit.auswerten()
     assert laufzeit.pausiert_bis is None
 
-    sz.coordinator.last_update_success = True
+    sz.coordinator.antwortet = True
     laufzeit._merken()
     await laufzeit.auswerten()
 

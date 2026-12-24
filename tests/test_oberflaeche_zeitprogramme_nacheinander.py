@@ -48,3 +48,9 @@ def test_nach_einer_ablehnung_steht_der_editor_mit_den_eingaben_wieder_da(befund
     assert befund["geschlossenBisZurAntwort"] is True
     assert befund["nachAblehnung"] == "23"
     assert befund["ablehnung"] == "Die Steuerung hat die Eingabe nicht angenommen."
+
+
+def test_ohne_antwort_steht_der_dialog_des_ganzen_programms_wieder_mit_den_eingaben_da(befund):
+    assert befund["dialogZuBisZurAntwort"] is True
+    assert befund["dialogWieder"] == "24"
+    assert befund["dialogHinweis"].startswith("Die Steuerung hat nicht geantwortet.")

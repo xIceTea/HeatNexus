@@ -579,6 +579,19 @@ def test_eine_kleiner_gestellte_menge_zaehlt_nicht_als_verbrauch(p):
     assert b.angaben["kg_je_tag"] == pytest.approx(20.0, abs=0.5)
 
 
+def test_eine_austragung_waehrend_heatnexus_aus_war_gilt_nicht_als_kleinere_menge(p):
+    """Von 30 über die Austragung auf 60 bei 100 voll sind 70 kg verbraucht."""
+    eintrag = p.fortschreiben({}, 100.0, HEUTE - timedelta(days=5), 65535, austragung(p))
+    eintrag = p.fortschreiben(eintrag, 30.0, HEUTE - timedelta(days=4), 65535, austragung(p))
+    eintrag = p.fortschreiben(eintrag, 60.0, HEUTE, 65535, austragung(p))
+    assert eintrag["verbraucht"] == 140.0
+    assert eintrag["hoechst"] == 100.0
+    # Die nächste Austragung wurde gesehen; die Menge ist unverändert.
+    eintrag = p.fortschreiben(eintrag, 0.0, HEUTE, 65535, austragung(p))
+    eintrag = p.fortschreiben(eintrag, 100.0, HEUTE, 65535, austragung(p))
+    assert (eintrag["verbraucht"], eintrag["hoechst"], eintrag["kleiner"]) == (200.0, 100.0, None)
+
+
 def test_die_austragung_sammelt_zuerst(p):
     assert p.befund(austragung(p), ausgetragen(p, 4), HEUTE).status == "sammelt"
 
