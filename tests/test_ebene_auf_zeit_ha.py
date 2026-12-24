@@ -785,3 +785,22 @@ async def test_neu_lesen_liest_nur_die_menues_des_bereichs_und_sperrt_kurz(
     )
     assert not anlage.spiel.anfragen, f"innerhalb von {NACHLESEN_S} s fragt es die Anlage nicht"
     await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)
+
+
+async def test_ohne_ruecklesung_liest_der_naechste_durchlauf_die_adresse(
+    hass, hass_ws_client, anlage
+):
+    """Ein angenommener, unbestätigter Wert wartet nicht auf den Takt seiner Entität."""
+    client = anlage.client
+    client.register_poll_oid(HYSTERESE)
+    client._rest.discard(HYSTERESE)
+    ws = await hass_ws_client(hass)
+    await _oeffnen(hass, ws, anlage.kennung)
+    _put_nachbilden(client, anlage.spiel)
+    _datapoint_wirft(client, 100)
+    antwort = await _senden(
+        ws, type="heatnexus/service/schreiben", geraet=anlage.kennung, oid=HYSTERESE, wert=-6
+    )
+    assert antwort["result"]["geschrieben"] is True and antwort["result"]["bestaetigt"] is False
+    assert HYSTERESE in client._rest
+    await _senden(ws, type="heatnexus/service/schliessen", geraet=anlage.kennung)

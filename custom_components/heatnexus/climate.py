@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from datetime import date
 import logging
 import time
+from typing import Any
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import (
@@ -21,7 +23,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
@@ -359,17 +361,31 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         )
         # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
         ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
-        if (letzter := await self.async_get_last_state()) is None:
+        if (merker := await self._gemerkte_merker()) is None:
             return
         erlaubt = self._preset_modes
-        self._modus_vor_aus = _gemerkter_modus(letzter.attributes, ATTR_MODUS_VOR_AUS, erlaubt)
-        if (davor := _gemerkter_modus(letzter.attributes, ATTR_MODUS_DAVOR, erlaubt)) is None:
+        self._modus_vor_aus = _gemerkter_modus(merker, ATTR_MODUS_VOR_AUS, erlaubt)
+        if (davor := _gemerkter_modus(merker, ATTR_MODUS_DAVOR, erlaubt)) is None:
             return
         self._modus_davor = davor
         # Über einen Neustart hinweg gilt die Vorgabe als gesehen: Der Merker
         # entsteht nur mit einer laufenden Vorgabe, und der erste Abruf danach
         # liest alle Werte gemeinsam.
         self._vorgabe_gesehen = True
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Die Merker für den Neustart; Attribute sichert Home Assistant bei „nicht verfügbar“ nicht."""
+        return RestoredExtraData(
+            {ATTR_MODUS_DAVOR: self._modus_davor, ATTR_MODUS_VOR_AUS: self._modus_vor_aus}
+        )
+
+    async def _gemerkte_merker(self) -> Mapping[str, Any] | None:
+        """Die abgelegten Merker; Bestände früherer Fassungen stehen nur in den Attributen."""
+        if (daten := await self.async_get_last_extra_data()) is not None:
+            return daten.as_dict()
+        letzter = await self.async_get_last_state()
+        return None if letzter is None else letzter.attributes
 
     async def async_will_remove_from_hass(self) -> None:
         """Den geplanten Ablauf verwerfen; beim Abschalten erfährt der Abruf es selbst."""
@@ -419,6 +435,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         try:
             for adresse, wert in werte:
                 await self.client.update(f"{self._prefix}{adresse}", wert)
+        except asyncio.CancelledError:
+            # Ohne geschriebene Dauer liefe nie eine Vorgabe ab; der nächste Abruf prüft den Rücksprung.
+            if self._modus_davor is not None:
+                self._vorgabe_gesehen = True
+            raise
         except Exception:
             (
                 self._optimistic_target,
