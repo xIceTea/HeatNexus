@@ -46,6 +46,14 @@ wenn dort Vorabversionen zugelassen sind.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
+- Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
+- Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
+- Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
+- Karteneditor: Die Liste „Anordnung“ zeigt nach einem Wechsel der Anlage die richtigen Namen.
+- Anordnung: Der Hinweis an der Spaltenwahl lautet „1 Spalte“ und ist übersetzt.
+- Übersicht: Zugeklappte Karten sind flach und lassen keinen leeren Kasten stehen.
+- Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
+- Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

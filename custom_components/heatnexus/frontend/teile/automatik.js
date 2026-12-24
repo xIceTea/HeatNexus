@@ -417,7 +417,8 @@ export const AutomatikMixin = (Basis) =>
      * älter sein kann als die gerade geschriebene Änderung; `gespeichert` meldet sie danach.
      */
     async _automatikHolen(erzwingen = false, gespeichert = null) {
-      if (this._automatikLaeuft) {
+      // Mehrere erzwungene Abrufe stellen sich an; sonst liefen nach dem Warten zwei zugleich.
+      while (this._automatikLaeuft) {
         if (!erzwingen) return;
         await this._automatikLaeuft;
       }
