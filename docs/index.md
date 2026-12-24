@@ -57,7 +57,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto ‚Ä
 
 <section class="leiste" aria-label="Kurz gesagt" markdown="0">
   <div class="huelle">
-    <div><b>Lokal</b><span>Nur HTTP im eigenen Netz</span></div>
+    <div><b>Lokal</b><span>Nur im eigenen Netz, ohne Cloud</span></div>
     <div><b>Selbst erkannt</b><span>Keine Entit√§ts-IDs von Hand</span></div>
     <div><b>Dashboard</b><span>Baut sich aus der Anlage</span></div>
     <div><b>Frei</b><span>GPL-3.0, keine Fremdbibliothek</span></div>

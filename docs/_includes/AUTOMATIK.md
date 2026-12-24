@@ -38,8 +38,8 @@ Kalte Räume, fordernde Thermostate und die Sicherheitsregel wirken sofort.
 | Träge | 4 Prüfungen | 8 Prüfungen | 90 min |
 
 Die Sonne löst einen Eingriff erst ab dem **frühesten Beginn** aus. Ab Werk ist
-das der Sonnenaufgang. Unter „Erweitert“ lässt sich eine feste Uhrzeit oder
-„Ohne Sperre“ wählen. Andere Anlässe, etwa eine milde Außentemperatur, gelten zu
+das der Sonnenaufgang. Unter „Einstellungen“ → „Zeitplan“ lässt sich eine feste
+Uhrzeit oder „Ohne Sperre“ wählen. Andere Anlässe, etwa eine milde Außentemperatur, gelten zu
 jeder Zeit.
 
 Zwischen zwei Einträgen im **Protokoll** steht eine aufklappbare Zeile mit den
@@ -81,7 +81,7 @@ und legt fest, wie weit die Automatik von der Heizgrenze der Steuerung abweicht:
   erst ab 10 % mehr Sonnenquote, 0,5 K weniger Absenkung, kein „sehr sonnig“,
   Räume erst nach drei Stunden ruhig.
 
-Unter „Erweitert“ lässt sich jeder Wert einzeln ändern; eigene Werte gehen der
+Unter „Einstellungen“ lässt sich jeder Wert einzeln ändern; eigene Werte gehen der
 Ausrichtung vor. Ein Wechsel von Profil, Ausrichtung oder Heizflächen ändert nur
 Werte ohne eigene Vorgabe. „Profilwerte wiederherstellen“ nimmt alle eigenen
 Werte zurück.
@@ -121,7 +121,7 @@ Weitere Regeln:
 - Fährt die Steuerung ein eigenes Programm – Urlaub, Estrich, Hand-, Test- oder
   Kaminkehrerbetrieb –, greift die Automatik nicht ein.
 - Höchstens vier Eingriffe am Tag gehen an die Steuerung; die Zahl lässt sich
-  einstellen.
+  einstellen. Die Rückkehr ins Programm und Schritte der Heizkurve zählen nicht mit.
 - Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
@@ -158,8 +158,8 @@ tatsächlichen PV-Ertrag vergleicht sie ebenso die PV-Prognose mit dem Ertrag
 und bildet einen Faktor, etwa „Sonne angepasst −12 %“. Das Verfahren entspricht
 der Prognoseanpassung von evcc.
 
-- Die Korrektur wirkt nach sieben Tagen mit Daten. Unter „Erweitert“ lässt sich
-  das Lernfenster auf 3, 7 oder 14 Tage stellen; bei 3 Tagen wirkt sie nach
+- Die Korrektur wirkt nach sieben Tagen mit Daten. Unter „Einstellungen“ →
+  „Schutz und Prognose“ lässt sich das Lernfenster auf 3, 7 oder 14 Tage stellen; bei 3 Tagen wirkt sie nach
   drei Tagen.
 - Der Schalter **Prognose anpassen** schaltet die Korrektur für Anzeige und
   Entscheidung ab. Gelernt wird weiter.
@@ -239,7 +239,8 @@ jeden Raum mit seinem eigenen Ziel:
 - **Nur Warmwasser** setzt mit Thermostaten zusätzlich voraus, dass seit zwei
   Stunden kein Raum Wärme angefordert hat.
 - Mit Thermostaten ist der **Sonnentag** ab Werk aus. Die Thermostate öffnen bei
-  abgesenktem Sollwert nur weiter. Unter „Erweitert“ lässt er sich einschalten.
+  abgesenktem Sollwert nur weiter. Unter „Einstellungen“ →
+  „Sonnentag“ lässt er sich einschalten.
 
 Die Raum-Kachel zeigt dann die Abweichung der Räume von ihrem Ziel, im Mittel
 oder für den kältesten Raum.
@@ -312,8 +313,8 @@ Warmwasser:
   Warmwasser eine Prognose 1 K unter der Heizgrenze.
 - Beginnt eine gewählte Quelle zu liefern, prüft die Automatik sofort, statt
   bis zur nächsten Prüfung im Takt zu warten.
-- Hat vier Stunden nach Beginn einer Absenkung keine gewählte Quelle Wärme
-  geliefert, beendet die Automatik die Absenkung.
+- Hat eine gewählte Quelle die Absenkung ausgelöst und liefert vier Stunden danach
+  keine mehr Wärme, beendet die Automatik die Absenkung.
 - Die Sonnen-Kachel nennt, ob eine Quelle liefert oder wie lange heute schon.
   Im Stundenraster tragen diese Stunden oben einen Strich.
 
@@ -362,7 +363,7 @@ Darunter steht je Heizkreis das Gerät **Automatik <Heizkreis>**. Es führt:
 - den Sensor **Empfehlung** und die Tasten **Empfehlung übernehmen** und
   **Empfehlung verwerfen**,
 - die Werte, mit denen sie rechnet: **Gedämpfte Außentemperatur**,
-  **Heizgrenze** (die der Steuerung samt Ausrichtung), **Räume zum Ziel**,
+  **Heizgrenze** (die der Steuerung samt Ausrichtung), **Abstand zum Raumziel**,
   **Sonnenquote heute**,
 - **Eingriffe heute** mit dem Budget als Attribut, **Letzter Eingriff** mit
   dem Grund, **Frühester Beginn**,

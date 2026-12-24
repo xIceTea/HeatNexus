@@ -383,11 +383,11 @@ ist nach einem Neustart sofort da.
 | Schalter | Vorgabe | Wirkung |
 |---|---|---|
 | Dashboard | aus | Legt das mitgelieferte Dashboard an. Es wird bei jedem Öffnen neu gebaut. |
-| Eigene Oberfläche | an | Die HeatNexus-Seite in der Seitenleiste. |
+| HeatNexus-Panel | an | Die HeatNexus-Seite in der Seitenleiste. |
 | Erklärungen | an | Die „?"-Knöpfe in der eigenen Oberfläche. |
 | Systemuhr und Systemdatum | aus | Uhrzeit und Datum der Steuerung als eigene Entitäten. |
 | Meldung beim Einlesen | aus | Benachrichtigung, während die Anlage gelesen wird. |
-| LON-Adressraum | je nach Gerät | Liest einen zweiten Adressraum mit. Bringt nur dort zusätzliche Werte, wo die Steuerung auf dem normalen Weg wenig meldet. |
+| Werte vom LON-Bus lesen | je nach Gerät | Liest einen zweiten Adressraum mit. Bringt nur dort zusätzliche Werte, wo die Steuerung auf dem normalen Weg wenig meldet. |
 | Zusatzwerte | Laufzeit, Zähler | Abgeleitete Werte, gruppenweise an- und abwählbar. |
 | Automations-Vorlagen | alle | Welche Blueprints mitgeliefert werden. |
 
@@ -517,8 +517,8 @@ Preise der Anlage, etwa je kWh, tragen die Währung, die die Anlage unter
   dem Textwerk der Steuerung oder aus den Herstellerdaten. Die eigene
   Oberfläche, das Dashboard, das Schaubild und die Störungstexte gibt es auf
   Deutsch, Englisch und Niederländisch; in jeder anderen Sprache von Home
-  Assistant erscheinen sie englisch. `Automatisch` lässt die Datenpunkte
-  deutsch und richtet die Oberfläche nach Home Assistant.
+  Assistant erscheinen sie englisch. `Automatisch` richtet beides nach Home
+  Assistant.
 
   Zwei Dinge ändern sich dabei nicht. Die Bezeichner der Entitäten
   (`sensor.kesseltemperatur_ist`) vergibt Home Assistant einmal und behält sie;

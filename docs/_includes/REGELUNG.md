@@ -75,10 +75,10 @@ Kessel-Sollwert            76 °C
 
 Zwei Werte begrenzen das Ergebnis nach oben:
 
-| Adresse | Bedeutung | ab Werk |
-|---|---|---|
-| `12/39` | Maximalwert der Solltemperatur | 80 °C |
-| `9/57` | Solltemperatur bei externer Wärmeanforderung | 80 °C |
+| Adresse | Bedeutung | ab Werk an der PuroWIN | ab Werk an der BioWIN |
+|---|---|---|---|
+| `12/39` | Maximalwert der Solltemperatur | 80 °C | 75 °C |
+| `9/57` | Solltemperatur bei externer Wärmeanforderung | 80 °C | 70 °C |
 
 `12/39` ist eine harte Obergrenze. Liegt sie unter dem berechneten Sollwert,
 wird gekappt. Eine höhere Überhöhung oder Hysterese bleibt dann wirkungslos.
