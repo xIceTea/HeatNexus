@@ -21,7 +21,7 @@ const pruefen = (bedingung, fall, beleg) => {
 };
 const text = (knoten) => String((knoten && knoten.textContent) || "");
 
-const PHASE = { phase: "sensor.phase", regeln: [{ quelle: "phase", wenn: ["Brenner gesperrt"] }] };
+const PHASE = { phase: "sensor.phase", phasen: { "sensor.phase": { gesperrt: ["Brenner gesperrt"], neutral: ["Verkleidungstür offen"] } } };
 const thermostat = (mehr = {}) => ({ state: "heat", attributes: { current_temperature: 20.4, temperature: 20.5, ...mehr } });
 
 const panel = (states, hilfe = { Heizkreise: "Erklärung" }) => {
@@ -91,6 +91,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
     return zeile.querySelector(".wert").className;
   };
   pruefen(farbe("Brenner gesperrt") === "wert gesperrt", "Betriebsphase: gesperrt in der Farbe der Plakette", farbe("Brenner gesperrt"));
+  pruefen(farbe("Verkleidungstür offen") === "wert", "Betriebsphase: offene Tür ist nicht grün", farbe("Verkleidungstür offen"));
   pruefen(farbe("Modulation") === "wert zustand", "Betriebsphase: im Betrieb grün", farbe("Modulation"));
   pruefen(farbe("Brenner gesperrt", "sensor.andere") === "wert", "Betriebsphase: nur an der Phase des Kessels", farbe("Brenner gesperrt", "sensor.andere"));
   pruefen(farbe("Standby nach langer Sperrzeit") === "wert zustand", "Betriebsphase: Farbe hängt nicht an der Textlänge", farbe("Standby nach langer Sperrzeit"));

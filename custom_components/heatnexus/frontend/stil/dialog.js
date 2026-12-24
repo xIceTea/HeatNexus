@@ -48,7 +48,7 @@ export const DIALOG = `
     border: 1px solid var(--hn-linie);
   }
   .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
-  .dialog-taste:hover:not(:disabled) { background: var(--hn-linie); }
+  .dialog-taste:hover:where(:not(:disabled)) { background: var(--hn-linie); }
   .dialog-taste.verwerfen, .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {

@@ -25,7 +25,7 @@ import {
   ordnungAnwenden,
 } from "../ordnung.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
-import { kesselzustand, phaseGesperrt } from "./kesselzustand.js";
+import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
 import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
 import { uhrzeitText } from "./zeit.js";
 
@@ -418,8 +418,8 @@ export const UebersichtMixin = (Basis) =>
     const { state } = this._zustand(entity);
     const anlagen = this._anlagen();
     // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
-    if (anlagen.some((a) => phaseGesperrt(a.kesselzustand, entity, state))) return "gesperrt";
-    if (anlagen.some((a) => a.kesselzustand && a.kesselzustand.phase === entity)) return "zustand";
+    const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
+    if (phase !== undefined) return phase;
     const automatik = anlagen.some((a) => a.regelung && a.regelung.automatik === entity);
     return automatik && !OHNE_FARBE.includes(state) ? "zustand" : "";
   }

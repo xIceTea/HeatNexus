@@ -114,13 +114,13 @@ const zustandVon = (dialog) => ({
   faelle.push("Stift: nur am verfügbaren Zähler mit Angaben");
 }
 
-// --- Zählerstände neutral, Zustände weiter grün ---------------------------------------
+// --- Zählerstände und Zustände in Textfarbe ---------------------------------------
 {
   const { karte } = panelBauen();
   const werte = karte.querySelectorAll(".wert");
   const gruen = werte.filter((wert) => wert.classList.contains("zustand")).map((wert) => wert.textContent);
-  erwarten(werte.length === 4 && JSON.stringify(gruen) === '["Heizen"]', `grün: ${JSON.stringify(gruen)}`);
-  faelle.push("Farbe: Zähler ohne Einheit neutral, Zustand grün");
+  erwarten(werte.length === 4 && JSON.stringify(gruen) === "[]", `grün: ${JSON.stringify(gruen)}`);
+  faelle.push("Farbe: Zähler und Zustand in Textfarbe");
 }
 
 // --- Gültiger Endstand: Zeile rechnet live, Dienst bekommt den Wert -----------------

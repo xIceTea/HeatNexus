@@ -6,6 +6,8 @@
  * Element mit `position: relative`; Strich und Blase hängen an ihr und bleiben in ihren Grenzen.
  */
 
+import { mitBindestrich } from "./werte.js";
+
 // Ab dieser Strecke in Pixeln gilt ein Finger als gezogen, nicht als getippt.
 const ZIEHEN_PX = 6;
 
@@ -53,7 +55,7 @@ export function strichAnbringen(flaeche, ziele, { taste = null, tasten = true, b
     flaeche.setAttribute("aria-valuemin", "1");
     flaeche.setAttribute("aria-valuemax", String(ziele.length));
     flaeche.setAttribute("aria-valuenow", "1");
-    flaeche.setAttribute("aria-valuetext", ziele[0][1]);
+    flaeche.setAttribute("aria-valuetext", mitBindestrich(ziele[0][1]));
   }
   let stelle = -1;
   let finger = null;
@@ -76,7 +78,7 @@ export function strichAnbringen(flaeche, ziele, { taste = null, tasten = true, b
     flaeche.classList.add("mit-strich");
     if (eigen) {
       flaeche.setAttribute("aria-valuenow", String(stelle + 1));
-      flaeche.setAttribute("aria-valuetext", text);
+      flaeche.setAttribute("aria-valuetext", mitBindestrich(text));
     }
   };
   const verbergen = () => {

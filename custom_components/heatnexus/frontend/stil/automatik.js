@@ -325,8 +325,8 @@ export const AUTOMATIK = `
     font-size: var(--hn-schrift-12); color: var(--hn-gedaempft);
   }
   .automatik-schalter.klein { font-size: var(--hn-schrift-12); font-weight: 500; gap: 8px; }
-  .automatik-schalter.klein i { width: 32px; height: 18px; border-radius: calc(var(--hn-radius-feld) - 2px); }
-  .automatik-schalter.klein i::after { top: 2px; left: 2px; width: 12px; height: 12px; border-radius: calc(var(--hn-radius-feld) - 4px); }
+  .automatik-schalter.klein i { width: 32px; height: 18px; }
+  .automatik-schalter.klein i::after { top: 2px; left: 2px; width: 12px; height: 12px; }
   .automatik-schalter.klein i::before { top: 4px; left: 21px; width: 3px; height: 6px; }
   .automatik-schalter.klein.an i::after { transform: translateX(14px); }
   .automatik-korrekturmarke {

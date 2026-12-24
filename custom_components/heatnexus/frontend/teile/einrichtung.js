@@ -8,12 +8,16 @@
  */
 
 import { AUSRICHTUNGEN, FELDER, HEIZFLAECHEN, PROFILE, PROFIL_JE_FLAECHE, VERALTET_STUNDEN, schalterKnopf, zahl } from "./automatik.js";
+import { mitBindestrich } from "./werte.js";
 import { zahlHuelle } from "./zahlfeld.js";
 
 // So lange steht „übernommen ✓“ neben den Tasten.
 const GESPEICHERT_MS = 4000;
 // Ab so vielen Einträgen steht über einer Hakenliste ein Suchfeld.
 const SUCHE_AB = 7;
+
+/** Text für den Vergleich mit einer Eingabe: klein, mit „-“ und gewöhnlichen Leerzeichen. */
+const suchtext = (text) => mitBindestrich(text).replace(/[\u00a0\u202f]/g, " ").toLowerCase();
 
 // Die Einstellungen in Gruppen; „heizbetrieb“ und „absenkbetrieb“ sind die Heizgrenzen der Steuerung.
 export const EINSTELLUNGSGRUPPEN = [
@@ -717,7 +721,7 @@ export const EinrichtungMixin = (Basis) =>
         }
         const zeile = this._automatikMitText(haken, teile.join(" · "));
         if (alter > VERALTET_STUNDEN) zeile.classList.add("veraltet");
-        zeile.dataset.suche = [...teile, eintrag.entity_id].join(" ").toLowerCase();
+        zeile.dataset.suche = suchtext([...teile, eintrag.entity_id].join(" "));
         liste.appendChild(zeile);
       });
       return alle.length < SUCHE_AB ? liste : this._automatikSuche(liste);
@@ -737,7 +741,7 @@ export const EinrichtungMixin = (Basis) =>
       leer.textContent = this._t("Kein Eintrag passt zu dieser Suche.");
       leer.hidden = true;
       feld.addEventListener("input", () => {
-        const wort = feld.value.trim().toLowerCase();
+        const wort = suchtext(feld.value.trim());
         let treffer = 0;
         liste.querySelectorAll(".automatik-haken-zeile").forEach((zeile) => {
           zeile.hidden = !!wort && !zeile.dataset.suche.includes(wort);

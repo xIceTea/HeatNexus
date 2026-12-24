@@ -1139,7 +1139,7 @@ def zaehler() -> dict:
         "Rot: Grund, gesperrte Taste, kein Aufruf",
         "Schreibgeschützt: rot beim Öffnen",
         "Abweisung: Text des Servers ohne Datenpunkt",
-        "Farbe: Zähler ohne Einheit neutral, Zustand grün",
+        "Farbe: Zähler und Zustand in Textfarbe",
         "Übertragung: Zeile bis zur Antwort",
         "Übertragung: Zeile weg nach Abweisung",
     ],
@@ -1890,7 +1890,7 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; die erste Taste öffnet ihren Dialog."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
-    assert wartung["wert"] == "21.5 °C"
+    assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen", "Vorrat zählen"]
     assert wartung["dialog"] == "Lieferung eintragen"
 
@@ -2177,7 +2177,7 @@ def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
     assert "kein Eingriff" in text
     assert "0 Eingriffe" not in text
     assert "3,5\u202fK·h je Woche" in text
-    assert "-40 bis -24\u202f%" in text
+    assert "−40 bis −24\u202f%" in text
     assert "bereinigt um den Ertrag der PV-Anlage" in text
     # Die Laufzeit liegt im Rauschen und erscheint nicht.
     assert "Laufzeit je Gradtag" not in text

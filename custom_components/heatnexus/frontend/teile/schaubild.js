@@ -143,9 +143,9 @@ export const SchaubildMixin = (Basis) =>
   _pufferTitel(eintrag, mitMitte) {
     const werte = {
       titel: eintrag.titel,
-      oben: this._text(eintrag.oben),
-      mitte: mitMitte ? this._text(eintrag.mitte) : "",
-      unten: this._text(eintrag.unten),
+      oben: mitBindestrich(this._text(eintrag.oben)),
+      mitte: mitMitte ? mitBindestrich(this._text(eintrag.mitte)) : "",
+      unten: mitBindestrich(this._text(eintrag.unten)),
     };
     const titel = mitMitte
       ? this._tMit("{titel}: oben {oben}, Mitte {mitte}, unten {unten}", werte)
