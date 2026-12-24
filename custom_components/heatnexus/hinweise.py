@@ -25,7 +25,7 @@ async def schluessel_laden(hass: HomeAssistant) -> None:
     global _schluessel
     if _schluessel:
         return
-    ablage = Store(hass, 1, f"{DOMAIN}_hinweise", private=True)
+    ablage: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}_hinweise", private=True)
     if not (daten := await ablage.async_load()):
         daten = {"schluessel": secrets.token_hex(16)}
         await ablage.async_save(daten)
