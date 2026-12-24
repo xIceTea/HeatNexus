@@ -429,6 +429,9 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
         _logbuch(hass, connection, msg, offen, ergebnis)
     if ergebnis.get("bestaetigt"):
         _entitaet_nachziehen(hass, offen, ergebnis["wert"])
+    elif ergebnis["geschrieben"]:
+        # Unbestätigt zeigte die Entität bis zu ihrem Takt den alten Wert; der nächste Durchlauf liest.
+        offen.sitzung.client.nachholen([msg["oid"]])
     connection.send_result(msg["id"], ergebnis)
 
 
