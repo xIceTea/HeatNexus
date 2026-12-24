@@ -120,11 +120,11 @@ async def test_ungueltige_automatik_haelt_die_uebrigen_nicht_auf(hass):
         def konfigurationen(self):
             return [("hk1", {"aussen": "sensor.x"}), ("hk2", {"aussen": "sensor.x"})]
 
-        async def einstellen(self, device_id: str, aenderung: dict) -> dict:
+        async def umschreiben(self, device_id: str, aendern) -> bool:
             if device_id == "hk1":
                 raise ValueError("Raumfühler und Wetter-Entität sind nötig.")
             self.eingestellt.append(device_id)
-            return aenderung
+            return bool(aendern({"aussen": "sensor.x"}))
 
     verwaltung = Verwaltung()
     with patch.object(verweise, "verwaltung_holen", return_value=verwaltung):

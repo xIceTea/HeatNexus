@@ -356,7 +356,7 @@ async def test_entfernen_ohne_laufende_automatik_stellt_nur_warmwasser_zurueck(h
     ):
         await steuerungen.entfernen(hass, eintrag, A)
 
-    zurueck.assert_awaited_once_with(eintrag, [zustand])
+    zurueck.assert_awaited_once_with(eintrag, zustand)
 
 
 async def test_ohne_seriennummer_bleibt_die_kennung_des_eintrags(hass, anlage):

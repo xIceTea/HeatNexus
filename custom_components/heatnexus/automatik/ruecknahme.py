@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -53,31 +53,27 @@ def _ganzzahl(wert: Any) -> int | None:
         return None
 
 
-async def nach_dem_entfernen(entry: ConfigEntry, zustaende: Iterable[Any]) -> bool:
+async def nach_dem_entfernen(entry: ConfigEntry, zustand: Any) -> bool:
     """Eigenes nur Warmwasser zurückstellen; eine inzwischen geänderte Betriebswahl bleibt stehen.
 
     `False`, wenn ein eigener Eingriff noch an der Steuerung stehen kann.
     """
-    offen = [o for zustand in zustaende if (o := offene_betriebswahl(zustand)) is not None]
-    if not offen:
+    if (offen := offene_betriebswahl(zustand)) is None:
         return True
-    erledigt = True
-    zugang = {s.get(CONF_HOST): s for s in (entry.data or {}).get(CONF_SYSTEMS) or ()}
-    for host, oid, erwartet, vorher in offen:
-        if (system := zugang.get(host)) is None:
-            _LOGGER.warning("Automatik: Anlage %s unbekannt, %s bleibt auf %s", host, oid, erwartet)
-            erledigt = False
-            continue
-        benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
-        verbindung = _verbindung(host, port_von(system), system.get(CONF_PASSWORD), benutzer)
-        try:
-            erledigt &= await _zurueckstellen(verbindung, oid, erwartet, vorher)
-        except Exception as fehler:  # das Entfernen des Eintrags geht weiter
-            _LOGGER.warning("Automatik: %s nicht zurückgestellt: %s", oid, fehler)
-            erledigt = False
-        finally:
-            await verbindung.close()
-    return erledigt
+    host, oid, erwartet, vorher = offen
+    systeme = (entry.data or {}).get(CONF_SYSTEMS) or ()
+    if (system := next((s for s in systeme if s.get(CONF_HOST) == host), None)) is None:
+        _LOGGER.warning("Automatik: Anlage %s unbekannt, %s bleibt auf %s", host, oid, erwartet)
+        return False
+    benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
+    verbindung = _verbindung(host, port_von(system), system.get(CONF_PASSWORD), benutzer)
+    try:
+        return await _zurueckstellen(verbindung, oid, erwartet, vorher)
+    except Exception as fehler:  # das Entfernen des Eintrags geht weiter
+        _LOGGER.warning("Automatik: %s nicht zurückgestellt: %s", oid, fehler)
+        return False
+    finally:
+        await verbindung.close()
 
 
 async def _zurueckstellen(verbindung: Any, oid: str, erwartet: int, vorher: int) -> bool:
