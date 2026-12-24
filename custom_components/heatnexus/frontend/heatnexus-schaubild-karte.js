@@ -28,6 +28,8 @@ const ELEMENT = "heatnexus-schaubild";
 const ALLE = "alle";
 // So lange wartet die Karte nach einem Ladefehler, bis sie noch einmal fragt.
 const NEUVERSUCH_MS = 10000;
+// So lange gilt eine leere Antwort als laufendes Einlesen; danach gibt es keine Anlage mehr.
+const LEER_GILT_MS = 15 * 60 * 1000;
 
 const Grundlage = SchaubildMixin(BausteineMixin(WerteMixin(HTMLElement)));
 
@@ -41,6 +43,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
     this._gebaut = false;
     // Bis zur ersten Antwort ist offen, ob es Anlagen gibt.
     this._beantwortet = false;
+    this._leerSeit = 0;
     this._darstellung = {};
   }
 
@@ -215,8 +218,12 @@ class HeatNexusSchaubildKarte extends Grundlage {
         .catch(() => ({}));
       const anlagen = await this._hass.callWS(anfrage);
       this._leereAntwort = !anlagen.length;
-      // Bis zum Ende des Einlesens bleibt das gemerkte Bild stehen.
-      if (anlagen.length) this._anlagen = anlagen;
+      // Bis zum Ende des Einlesens bleibt das gemerkte Bild stehen, ohne neu gebaut zu werden.
+      const weiterLeer = this._leereAntwort && this._leerSeit > 0;
+      this._leerSeit = this._leereAntwort ? this._leerSeit || Date.now() : 0;
+      const gilt = !this._leereAntwort || Date.now() - this._leerSeit >= LEER_GILT_MS;
+      if (weiterLeer && (!gilt || !this._anlagen.length)) return;
+      if (gilt) this._anlagen = anlagen;
       this._darstellung = await darstellung;
       if (!this._texte) {
         const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
@@ -228,7 +235,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (!this._zustaende) {
         this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
       }
-      if (anlagen.length) this._inSpeicher(anlagen);
+      if (gilt) this._inSpeicher(anlagen);
     } catch (err) {
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
       // Ein schon gezeichneter Aufbau bleibt stehen; seine Werte kommen aus `hass.states`.

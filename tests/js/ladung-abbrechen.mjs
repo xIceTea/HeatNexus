@@ -604,6 +604,18 @@ const abschaltungen = (gerufen) =>
   wahl = await halb.druecken();
   if (wahl.join() !== "Standby") throw new Error("die gescheiterte Betriebswahl wurde nicht wiederholt");
   faelle.push("Betriebswahl scheitert einmal: noch einmal gestellt");
+
+  const verloren = await starten();
+  verloren.stand("WW-Betrieb", true);
+  let abgeschaltet = 0;
+  const weiter = verloren.element._hass.callService;
+  verloren.element._hass.callService = async (bereich, name, daten) => {
+    if (name === "turn_off" && ++abgeschaltet === 1) throw new Error("Zeitüberschreitung");
+    return weiter(bereich, name, daten);
+  };
+  wahl = await verloren.druecken();
+  if (wahl.join() !== "Standby") throw new Error("nach verlorener Antwort wurde nicht zurückgestellt");
+  faelle.push("Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück");
 }
 
 console.log(JSON.stringify({ faelle }, null, 1));

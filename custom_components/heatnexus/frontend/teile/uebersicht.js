@@ -1238,14 +1238,13 @@ export const UebersichtMixin = (Basis) =>
       const angenommen = await this._uebertragen(
         rueckmeldung,
         async () => {
-          if (ausloeser) {
-            await this._ausloeserAus(eintrag);
-          }
+          // Endet die Ladung, obwohl ein Aufruf scheitert, bietet die Taste keinen zweiten Abbruch mehr an.
+          const zweimal = (ruf) => ruf().catch(ruf);
+          if (ausloeser) await zweimal(() => this._ausloeserAus(eintrag));
           if (wahlWirkt) {
-            const zurueckstellen = () =>
-              this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: ziel });
-            // Die Ladung ist schon beendet; ein zweiter Druck käme hier nicht mehr an.
-            await zurueckstellen().catch(zurueckstellen);
+            await zweimal(() =>
+              this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: ziel })
+            );
           }
           // Ab jetzt gilt „steht" – bis die Anlage widerspricht oder die
           // Annahme verfällt. Erst hier, damit ein abgewiesener Aufruf die

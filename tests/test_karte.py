@@ -266,6 +266,11 @@ def test_die_karte_fragt_nach_einer_leeren_antwort_spaeter_neu(durchlauf):
     assert durchlauf["nachLeererAntwort"] == [2, True]
 
 
+def test_eine_entfernte_anlage_verschwindet_aus_der_karte(durchlauf):
+    """Das gemerkte Bild bleibt während des Einlesens stehen, aber nicht auf Dauer."""
+    assert durchlauf["nachDemEntfernen"] == [True, False, 0]
+
+
 def test_die_zeile_nennt_zuerst_den_datenpunkt(durchlauf):
     """Links der Datenpunkt, rechts der Wert, das Anlagenteil klein darunter."""
     assert durchlauf["nameLinks"] == "Kesseltemperatur Ist"

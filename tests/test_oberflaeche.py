@@ -2724,3 +2724,4 @@ def test_der_rueckkehrpunkt_gilt_nur_fuer_seine_ladung(abbruch):
     assert "während der Ladung umgestellt: Betriebswahl bleibt" in abbruch["faelle"]
     assert "gescheiterter Abbruch: der nächste stellt zurück" in abbruch["faelle"]
     assert "Betriebswahl scheitert einmal: noch einmal gestellt" in abbruch["faelle"]
+    assert "Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück" in abbruch["faelle"]

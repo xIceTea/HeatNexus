@@ -131,6 +131,24 @@ await wartend._laden;
 Date.now = uhr;
 bilanz.nachLeererAntwort = [leereAbrufe, wartend._anlagen.length > 0];
 
+// Bleibt die Liste leer, ist die Anlage entfernt: Bild und Speicher gelten dann nicht mehr.
+const entfernt = new Klasse();
+entfernt.setConfig({ farbsatz: "petrol" });
+const ohneAnlage = () => ({ states: {}, themes: { darkMode: true }, callWS: async ({ type }) => (type === "heatnexus/schaubild" ? [] : {}) });
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+const erstesBild = entfernt.shadowRoot.querySelector("img");
+Date.now = () => uhr() + 11000;
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+const nochDasselbe = !!erstesBild && entfernt.shadowRoot.querySelector("img") === erstesBild;
+Date.now = () => uhr() + 16 * 60 * 1000;
+entfernt.hass = ohneAnlage();
+await entfernt._laden;
+Date.now = uhr;
+bilanz.nachDemEntfernen = [nochDasselbe, !!entfernt.shadowRoot.querySelector("img"), entfernt._ausSpeicher().length];
+wartend._inSpeicher(anlagen);
+
 const bild = karte.shadowRoot.querySelector("img");
 bilanz.bildVorhanden = !!bild;
 // Die Plaketten der Übersicht hängt das Panel an; die Karte zeigt nur das Bild.
