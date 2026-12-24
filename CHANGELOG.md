@@ -25,6 +25,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
+- Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung ihre Länge nicht nennt.
+- Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
