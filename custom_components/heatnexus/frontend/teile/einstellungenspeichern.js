@@ -192,6 +192,11 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       return {
         schluessel,
         adresse,
+        // Ein anderes Feld derselben Steuerung mit seinem gerade eingestellten Wert.
+        nachbar: (kennung) => {
+          const anderes = this._esFelder(eintrag, adresse).find((f) => f.kennung === kennung);
+          return anderes ? { feld: anderes, wert: this._esZugriff(eintrag, adresse, anderes).wert() } : {};
+        },
         wert: () => (es.entwurf.has(schluessel) ? es.entwurf.get(schluessel).wert : feld.wert),
         geaendert: () => es.entwurf.has(schluessel),
         fehler: () => es.fehler.get(schluessel) || "",

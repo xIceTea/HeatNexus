@@ -478,6 +478,7 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   const nur_bei = { abruf: "individuell" };
   felder.push(
     feld("abruf_messwerte", "abruf", "zahl", "Messwerte", 1, { nur_bei }),
+    feld("abruf_betriebswerte", "abruf", "zahl", "Betriebswerte", 2, { nur_bei }),
     feld("abruf_einstellwerte", "abruf", "zahl", "Einstellwerte", 15, { nur_bei, stand: { tage: "2" } })
   );
   const s = await seite({ antwort, ziel: { eintrag: "e1", stelle: 0, bereich: "abruf" }, speichern: () => ({ folge: "laedt_neu", anzahl: 0, hinweis_tage: { "192.0.2.10": "31" } }) });
@@ -488,6 +489,13 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
     const el = { classList: { toggle: (_, an) => (el.warnt = an) } };
     return [s.element._esFolgezeile(finden(kennung), zugriff(kennung), el), Boolean(el.warnt)];
   };
+  const spalten = () => {
+    const { teil, stellen } = s.element._esHauptwahl(finden("abruf"), zugriff("abruf"));
+    stellen();
+    const taste = teil.children.at(-1).children.at(-1);
+    return taste.children.filter((el) => el.className === "es-zahl").map((el) => el.textContent.replace("\u202f", " "));
+  };
+  pruefen(spalten().join() === "1 min,2 min,15 min,2 Tagen", "Individuell: die Zeile zeigt Minuten und Tage", spalten());
   const vorher = aus();
   zugriff("abruf").setzen("individuell");
   pruefen(vorher && !aus(), "Individuell: die Minuten erscheinen nur bei dieser Wahl", [vorher, aus()]);
@@ -497,7 +505,8 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   await s.ablaufen();
   await abwarten();
   const viel = zeile("abruf_einstellwerte");
-  pruefen(!viel[1] && viel[0].includes("31 Tagen") && zeile("abruf_messwerte")[0].includes("Ausbrand"), "Individuell: die Tage folgen der Eingabe", viel);
+  pruefen(spalten().join() === "5 min,5 min,15 min,31 Tagen", "Individuell: die Zeile folgt der Eingabe", spalten());
+  pruefen(!viel[1] && !viel[0] && zeile("abruf_messwerte")[0].includes("Ausbrand"), "Individuell: die Tage folgen der Eingabe", viel);
   pruefen(s.element._abrufProfil({ profil: "individuell" }).textContent.includes("Individuell"), "Individuell: die Karte „Abruf“ nennt das Profil", null);
 }
 

@@ -95,15 +95,31 @@ export const EinstellungsfelderMixin = (Basis) =>
     _esFolgezeile(feld, zugriff, zeile) {
       if (feld.kennung === "abruf_messwerte") return Number(zugriff.wert()) > 1 ? this._t(T_ZUENDDAUER) : "";
       if (feld.kennung === "abruf_einstellwerte") {
-        const tage = (this._es.hinweisTage || {})[zugriff.adresse] || (feld.stand || {}).tage;
+        const tage = this._esHinweisTage(zugriff.adresse, feld);
         const wenig = Boolean(tage) && (tage.startsWith("<") || Number(tage) < WARNEN_UNTER_TAGEN);
         zeile.classList.toggle("es-warnung", wenig);
-        if (!tage) return "";
+        if (!wenig) return "";
         const satz = this._t("Hinweis zum Neustart nach {tage}.").replace("{tage}", this._esTage(tage));
-        return wenig ? `${satz} ${this._t("Ohne Neustart kann die Anzeige des InfoWIN Touch ausfallen.")}` : satz;
+        return `${satz} ${this._t("Ohne Neustart kann die Anzeige des InfoWIN Touch ausfallen.")}`;
       }
       const text = (zugriff.wert() ? FOLGE_AN : FOLGE_AUS)[feld.kennung];
       return text ? this._t(text) : "";
+    }
+
+    /** Tage bis zum Neustart-Hinweis mit den eigenen Minuten: aus der letzten Prüfung, sonst der gespeicherte Stand. */
+    _esHinweisTage(adresse, feld) {
+      return (this._es.hinweisTage || {})[adresse] || ((feld && feld.stand) || {}).tage;
+    }
+
+    /** Die Zeile „Individuell“ mit den eingestellten Minuten; ein kürzerer Wert als links davon wird angehoben. */
+    _esEigeneZeile(zugriff) {
+      let minuten = 0;
+      const zeile = {};
+      for (const [spalte] of SPALTEN) {
+        minuten = Math.max(minuten, Number(zugriff.nachbar(`abruf_${spalte}`).wert) || 0);
+        zeile[spalte] = minuten ? this._tMit("{n}\u202fmin", { n: minuten }) : "–";
+      }
+      return { ...zeile, tage: this._esHinweisTage(zugriff.adresse, zugriff.nachbar("abruf_einstellwerte").feld) };
     }
 
     _esPunkt() {
@@ -203,14 +219,24 @@ export const EinstellungsfelderMixin = (Basis) =>
         huelle.appendChild(kopf);
       }
       const warnungen = [];
+      const eigene = [];
       const tasten = feld.auswahl.map((eintrag) => {
         const taste = knoten("button");
         const text = knoten("span", "es-wahltext");
         text.append(roh("b", "", eintrag.name), ...this._esWahlzeilen(feld, eintrag));
         taste.append(knoten("span", "es-knopf"), text);
         if (tabelle) {
-          taste.append(...SPALTEN.map(([spalte]) => knoten("span", "es-zahl", eintrag[spalte])));
-          if (mitTagen) taste.append(knoten("span", "es-zahl", this._esTage(eintrag.tage)));
+          const zahlen = [...SPALTEN, ...(mitTagen ? ["tage"] : [])].map(() => knoten("span", "es-zahl"));
+          const eng = (mitTagen ? ["abstand", "tage"] : ["abstand"]).map(() => knoten("small", "eng"));
+          const fuellen = (angaben) => {
+            const texte = [...SPALTEN.map(([spalte]) => angaben[spalte]), this._esTage(angaben.tage)];
+            zahlen.forEach((zahl, i) => (zahl.textContent = texte[i]));
+            this._esEngzeilen(angaben).forEach((zeile, i) => eng[i] && (eng[i].textContent = zeile));
+          };
+          text.append(...eng);
+          taste.append(...zahlen);
+          if (eintrag.messwerte) fuellen(eintrag);
+          else eigene.push(() => fuellen(this._esEigeneZeile(zugriff)));
           const warnung = this._esProfilwarnung(eintrag);
           if (warnung) {
             taste.appendChild(warnung);
@@ -223,6 +249,7 @@ export const EinstellungsfelderMixin = (Basis) =>
       huelle.appendChild(liste);
       const stellen = () => {
         gewaehlt();
+        eigene.forEach((fuellen) => fuellen());
         warnungen.forEach(([warnung, wert]) => (warnung.hidden = zugriff.wert() !== wert));
       };
       return { teil: huelle, breit: true, stellen };
@@ -245,13 +272,14 @@ export const EinstellungsfelderMixin = (Basis) =>
       const entspricht = eintrag.wert === "automatisch" && feld.auswahl.find(({ wert }) => wert === stand.automatisch);
       if (entspricht) zeilen.push(roh("small", "", entspricht.name));
       if (stand.ersparnis && eintrag.wert === "schongang") klein(this._tMit("Rund {n}\u202f% weniger Abfragen", { n: stand.ersparnis }));
-      if (!eintrag.messwerte) {
-        klein(this._t("Eigene Minuten für jede Art von Werten"));
-        return zeilen;
-      }
-      klein(this._t("Messwerte alle {mess}, Einstellwerte alle {einstell}").replace("{mess}", eintrag.messwerte).replace("{einstell}", eintrag.einstellwerte), "eng");
-      if (eintrag.tage) klein(this._t("Hinweis nach {tage}").replace("{tage}", this._esTage(eintrag.tage)), "eng");
+      if (!eintrag.messwerte) klein(this._t("Eigene Minuten für jede Art von Werten"));
       return zeilen;
+    }
+
+    /** Die Spalten als Text für schmale Bildschirme, die keine Tabelle zeigen. */
+    _esEngzeilen({ messwerte, einstellwerte, tage }) {
+      const abstand = this._t("Messwerte alle {mess}, Einstellwerte alle {einstell}");
+      return [abstand.replace("{mess}", messwerte).replace("{einstell}", einstellwerte), this._t("Hinweis nach {tage}").replace("{tage}", this._esTage(tage))];
     }
 
     /** „60 Tagen“, wie es hinter „Hinweis nach“ steht; unter einem Tag kommt „< 1“ vom Server. */
