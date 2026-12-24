@@ -109,6 +109,14 @@ def faelle() -> list[str]:
         "Individuell: die Zeile folgt der Eingabe",
         "Individuell: die Tage folgen der Eingabe",
         "Individuell: die Karte „Abruf“ nennt das Profil",
+        "Prüfung: eine späte Ablehnung gilt der neuen Eingabe nicht",
+        "Verwerfen: eine späte Ablehnung meldet nichts",
+        "Warten: geprüft wird erst, wenn die Steuerung wieder da ist",
+        "Warten: danach folgt die Prüfung",
+        "Teilfehler: keine Erfolgsmeldung nach dem Fehler",
+        "Entität: halb Getipptes übersteht das Neuzeichnen",
+        "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht",
+        "Entität: beim Verlassen des Felds gilt der Text",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

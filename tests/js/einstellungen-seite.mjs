@@ -510,4 +510,90 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(s.element._abrufProfil({ profil: "individuell" }).textContent.includes("Individuell"), "Individuell: die Karte „Abruf“ nennt das Profil", null);
 }
 
+// Antworten des Servers von Hand: `offen` sammelt jede Prüfung mit ihrem Ausgang.
+const vonHand = async (mehr = {}) => {
+  const offen = [];
+  const speichern = (nachricht) => new Promise((ja, nein) => offen.push({ nachricht, ja, nein: (feld) => nein(Object.assign(new Error(feld), { code: "wert_ungueltig" })) }));
+  const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" }, speichern, ...mehr });
+  const tippen = (kennung, wert) => {
+    const eingabe = s.bei(kennung);
+    eingabe.value = wert;
+    eingabe.ausloesen("input");
+  };
+  return { ...s, offen, tippen };
+};
+const NAME = "e1|192.0.2.10|label";
+
+{
+  const s = await vonHand();
+  s.tippen(NAME, "");
+  await s.ablaufen();
+  s.tippen(NAME, "Keller");
+  s.offen[0].nein("label");
+  await abwarten();
+  await s.ablaufen();
+  s.offen[1].ja({ folge: "sofort", anzahl: 0, hinweis_tage: {} });
+  await abwarten();
+  pruefen(!s.taste("Speichern").disabled && !s.element._es.fehler.size, "Prüfung: eine späte Ablehnung gilt der neuen Eingabe nicht", [...s.element._es.fehler]);
+}
+
+{
+  const s = await vonHand();
+  s.tippen(NAME, "");
+  await s.ablaufen();
+  await s.druecken(s.taste("Verwerfen"));
+  s.offen[0].nein("label");
+  await abwarten();
+  pruefen(!s.gemeldet.length, "Verwerfen: eine späte Ablehnung meldet nichts", s.gemeldet);
+}
+
+{
+  const s = await vonHand();
+  s.element._es.wartetBis = Date.now() + 60000;
+  s.tippen(NAME, "Neu");
+  await s.ablaufen();
+  pruefen(!s.offen.length, "Warten: geprüft wird erst, wenn die Steuerung wieder da ist", s.offen);
+  await s.element._esLesen();
+  await s.ablaufen();
+  pruefen(s.offen.length === 1 && s.offen[0].nachricht.nur_pruefen, "Warten: danach folgt die Prüfung", s.offen);
+}
+
+{
+  const zwei = daten(steuerung("Haus 1", "192.0.2.10"));
+  zwei.eintraege.push({ ...JSON.parse(JSON.stringify(zwei.eintraege[0])), entry_id: "e2" });
+  ansicht("seite");
+  const speichern = (nachricht) => {
+    if (nachricht.entry_id === "e2" && !nachricht.nur_pruefen) throw Object.assign(new Error("weg"), { code: "eintrag_unbekannt" });
+    return { folge: "sofort", anzahl: 0, hinweis_tage: {} };
+  };
+  const s = await seite({ antwort: zwei, speichern });
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.druecken(s.bei("e2||hilfe"));
+  await s.ablaufen();
+  await s.druecken(s.taste("Speichern"));
+  pruefen(s.gemeldet.join() === "Die Einstellungen konnten nicht gespeichert werden.", "Teilfehler: keine Erfolgsmeldung nach dem Fehler", s.gemeldet);
+}
+
+{
+  let stand = daten(steuerung("Haus 1", "192.0.2.10", { zustand: "liest_ein" }));
+  const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: null, bereich: "oberflaeche" } });
+  const entitaet = () => s.bei("e1||aussentemperatur");
+  const altes = entitaet();
+  altes.focus();
+  altes.value = "sensor.auss";
+  altes.ausloesen("input");
+  // Der Browser meldet `change`, wenn das Feld mit dem Fokus aus der Seite fällt.
+  const ersetzen = s.element._flaecheErsetzen;
+  s.element._flaecheErsetzen = function (...knoten) {
+    altes.ausloesen("change");
+    ersetzen.apply(this, knoten);
+  };
+  stand = daten(steuerung("Haus 1", "192.0.2.10"));
+  await s.ablaufen();
+  pruefen(entitaet() !== altes && entitaet().value === "sensor.auss", "Entität: halb Getipptes übersteht das Neuzeichnen", entitaet().value);
+  pruefen(!s.element._es.entwurf.size, "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht", [...s.element._es.entwurf]);
+  entitaet().ausloesen("blur");
+  pruefen(s.element._es.entwurf.size === 1, "Entität: beim Verlassen des Felds gilt der Text", s.element._es.entwurf.size);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

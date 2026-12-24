@@ -196,6 +196,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Mit „−“ und „+“ geänderte Werte gehen beim schnellen Verlassen der Seite nicht verloren.
 - Dashboard: Das Schaubild erscheint nach dem ersten Einlesen ohne Neuladen der Seite.
 - Dashboard: Das Schaubild rechnet nur noch neu, wenn sich ein gezeigter Wert ändert.
+- „Einstellungen“: „Speichern“ bleibt nicht mehr gesperrt, wenn die Eingabe inzwischen stimmt.
+- „Einstellungen“: Fehler- und Erfolgsmeldungen erscheinen nur noch, wenn sie zutreffen.
+- „Einstellungen“: Eine halb getippte Entität bleibt stehen, während eine Steuerung eingelesen wird.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
