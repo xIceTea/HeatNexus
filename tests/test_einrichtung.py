@@ -1028,6 +1028,29 @@ async def test_neu_erkennen_kennzeichnet_einen_unfertigen_vollabzug(hass, eintra
     assert anlage["vollstaendig"] is False
 
 
+async def test_neu_erkennen_liest_nach_einer_absage_die_uebrigen_eintraege_ein(hass, eintrag):
+    from homeassistant.config_entries import OperationNotAllowed
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    MockConfigEntry(domain=DOMAIN, version=2, title="Zweite Anlage", data={}).add_to_hass(hass)
+    assert await _einrichten(hass, eintrag) is True
+    gerufen = []
+
+    async def neu_laden(entry_id):
+        gerufen.append(entry_id)
+        if len(gerufen) == 1:
+            raise OperationNotAllowed("Eintrag lädt gerade")
+        return True
+
+    with (
+        patch.object(hass.config_entries, "async_reload", neu_laden),
+        pytest.raises(OperationNotAllowed, match="Eintrag lädt gerade"),
+    ):
+        await hass.services.async_call(DOMAIN, "rediscover", {}, blocking=True)
+
+    assert len(gerufen) == 2
+
+
 async def _untereintrag_hinzufuegen(hass, eintrag, art: str) -> bool:
     """Einen Untereintrag anlegen; zurück kommt, ob der Eintrag neu laden wollte."""
     from types import MappingProxyType

@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from functools import partial
 from typing import Any
 
+from homeassistant.config_entries import OperationNotAllowed
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
@@ -110,12 +111,19 @@ def async_register_rediscover_service(hass: HomeAssistant) -> None:
         if not eintraege:
             raise mit_text(ServiceValidationError, "keine_anlage_zum_einlesen")
         hass.data.get(DOMAIN, {}).get("_discovery_cache", {}).clear()
+        absagen: list[str] = []
         for eintrag in eintraege:
             for system in systems(eintrag):
                 await Store(
                     hass, DISCOVERY_STORE_VERSION, store_key(eintrag, system[CONF_HOST])
                 ).async_remove()
-            await hass.config_entries.async_reload(eintrag.entry_id)
+            try:
+                await hass.config_entries.async_reload(eintrag.entry_id)
+            except OperationNotAllowed as absage:
+                # Die übrigen Einträge lesen trotzdem neu ein.
+                absagen.append(str(absage))
+        if absagen:
+            raise OperationNotAllowed("; ".join(absagen))
         aufgaben = [
             aufgabe
             for eintrag in eintraege

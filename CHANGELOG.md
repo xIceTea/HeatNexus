@@ -141,6 +141,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 - Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
 - Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
+- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn einer gerade lädt.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
