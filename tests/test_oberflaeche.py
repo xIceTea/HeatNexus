@@ -1110,7 +1110,7 @@ def test_eingaben_der_auswertung(eingabe, fall):
     assert fall in eingabe["faelle"]
 
 
-# Fenster „Zählerstand nachtragen“ im Reiter „Wartung“.
+# Fenster „Zählerstand nachtragen“ in den Sondereinstellungen.
 ZAEHLER = Path(__file__).parent / "js" / "zaehler-nachtragen.mjs"
 ZAEHLER_JS = PANEL_JS.parent / "teile" / "zaehler.js"
 
@@ -1133,7 +1133,7 @@ def zaehler() -> dict:
     "fall",
     [
         "Rechnen: Endstand, Zuschlag in Schritten des Stands, jeder Grund",
-        "Stift: nur am verfügbaren Zähler mit Angaben",
+        "Sondereinstellungen: Warnung, Zeile je Zähler, Wartung ohne Taste",
         "Endstand: Ist → neu live, Dienst mit wert",
         "Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu",
         "Rot: Grund, gesperrte Taste, kein Aufruf",

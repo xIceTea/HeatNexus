@@ -40,6 +40,10 @@ Was du nicht brauchst, lässt sich dort ignorieren.
 - **Steuerung entfernen:** Mit ihr entfernt HeatNexus ihre Geräte und Entitäten.
 - **Wärmequellen:** hinzufügen, ändern und entfernen, siehe
   [Weitere Wärmequellen](#wärmequellen-ohne-anschluss-an-die-steuerung).
+- **Sondereinstellungen:** Beginnt ein Gesamtzähler nach einer Reparatur wieder bei
+  null, lässt sich hier der alte Stand nachtragen, etwa bei Betriebsstunden und
+  Brennerstarts. Das geschieht auf eigene Gefahr: Der neue Stand steht dauerhaft in der
+  Steuerung und lässt sich nicht zurückdrehen.
 
 Ist das Panel ausgeschaltet oder antwortet die Steuerung nicht, öffnet das Zahnrad
 einen Dialog mit denselben Einstellungen. Das Panel schaltest du dort unter

@@ -2148,6 +2148,8 @@
   "Neuer Stand": "New reading",
   "Erhöhen um": "Increase by",
   "Nachtragen": "Restore",
+  "Sondereinstellungen": "Special settings",
+  "Auf eigene Gefahr. Der neue Stand wird dauerhaft in die Steuerung geschrieben und lässt sich nicht zurückdrehen. Gedacht ist das für Zähler, die nach einer Reparatur wieder bei null beginnen.": "At your own risk. The new reading is written to the controller permanently and cannot be turned back. It is meant for counters that start at zero again after a repair.",
   "Ist {ist} → neu {neu}": "Now {ist} → new {neu}",
   "Wird übertragen …": "Transferring …",
   "Der Wert ist keine Zahl.": "The value is not a number.",

@@ -106,6 +106,7 @@ export const EINSTELLUNGEN = `
   .es-koerper .es-vorlage { padding-top: 8px; padding-bottom: 8px; }
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
   .es-tun ha-icon { color: var(--hn-akzent); }
   .es-quelle > .es-text { flex-basis: 120px; }
   .es-quellentasten { display: flex; flex: none; align-items: center; gap: 4px; }

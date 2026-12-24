@@ -8,6 +8,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Geändert
+
+- „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
+
 ## [1.18.0-beta.2] - 2026-12-24
 
 ### Highlight: Einstellungen im Panel, Brennerläufe und Heizkosten

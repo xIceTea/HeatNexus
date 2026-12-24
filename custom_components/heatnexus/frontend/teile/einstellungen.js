@@ -242,9 +242,10 @@ export const EinstellungenMixin = (Basis) =>
       return karte;
     }
 
-    /** Was für die ganze Seite gilt und zuletzt steht: Vorlage und Version. */
+    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage und Version. */
     _esAbschluss() {
-      return [this._es.eintraege ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
+      const da = Boolean(this._es.eintraege);
+      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
     }
 
     // --- Seite ---------------------------------------------------------------
