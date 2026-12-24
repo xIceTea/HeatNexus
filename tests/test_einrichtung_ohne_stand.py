@@ -12,7 +12,7 @@ from datetime import timedelta
 import time
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -325,6 +325,19 @@ async def test_entladen_beendet_das_nachholen(hass, ohne, monkeypatch):
     await hass.async_block_till_done()
     assert ohne.state is ConfigEntryState.NOT_LOADED
     assert Client.clients[STILL].geschlossen
+
+
+async def test_das_loeschen_beendet_das_nachholen_auch_nach_gescheitertem_entladen(hass, ohne):
+    """Home Assistant bricht die Aufgaben des Eintrags dann nicht selbst ab."""
+    Client.stumm[STILL] = "fehler"
+    await _stille._starten(hass, ohne)
+    [aufgabe] = _nachholer(ohne)
+
+    bleibt = AsyncMock(return_value=False)
+    with patch.object(hass.config_entries, "async_unload_platforms", bleibt):
+        assert not await heatnexus.async_unload_entry(hass, ohne)
+    await heatnexus.async_remove_entry(hass, ohne)
+    assert aufgabe.done()
 
 
 @pytest.mark.parametrize("beim_laden", ["abgewiesen", "fehler"])

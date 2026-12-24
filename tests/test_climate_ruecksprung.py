@@ -407,3 +407,50 @@ async def test_ein_gescheiterter_ruecksprung_ueberstimmt_die_neue_wahl_nicht(
     assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1")]
     assert thermostate[0]._modus_davor is None
     assert thermostate[0].raw_selected_mode() == 1
+
+
+async def test_der_merker_uebersteht_ein_neuladen_bei_stiller_anlage(hass, climate, kreise):
+    """Nicht verfügbar sichert Home Assistant keine Attribute; der Rücksprung bleibt trotzdem vorgemerkt."""
+    koordinator, thermostate, _auswahl = kreise
+    alt = thermostate[0]
+    koordinator.last_update_success = False
+    alt.async_write_ha_state()
+    assert climate.ATTR_MODUS_DAVOR not in hass.states.get(alt.entity_id).attributes
+
+    plattform = alt.platform
+    await plattform.async_remove_entity(alt.entity_id)
+    neu = climate.WindhagerThermostatClimate(
+        koordinator, _beschreibung(id=f"SN1{KREIS}", prefix=KREIS)
+    )
+    await plattform.async_add_entities([neu])
+
+    assert neu.entity_id == alt.entity_id
+    assert neu._modus_davor == 0
+    assert neu._vorgabe_gesehen
+
+
+async def test_eine_abgebrochene_vorgabe_laesst_das_heizprogramm_nicht_stehen(
+    hass, kreise, monkeypatch
+):
+    """Bricht der Aufruf nach der Umschaltung ab, stellt der nächste Abruf den Standby wieder her."""
+    koordinator, thermostate, _auswahl = kreise
+    kreis = thermostate[0]
+    kreis._ruecksprung_verwerfen()
+    koordinator.data["oids"].update({f"{KREIS}/3/50/0": "0", f"{KREIS}/2/10/0": "0"})
+    schreiben = koordinator.client.update
+
+    async def abbrechen(oid, wert, **angaben):
+        if oid == f"{KREIS}/3/4/0":
+            raise asyncio.CancelledError
+        await schreiben(oid, wert, **angaben)
+
+    monkeypatch.setattr(koordinator.client, "update", abbrechen)
+    with pytest.raises(asyncio.CancelledError):
+        await kreis.async_set_vorgabe(21.0, 120)
+    assert koordinator.client.geschrieben == [(f"{KREIS}/3/50/0", "1")]
+
+    kreis._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert koordinator.client.geschrieben[-1] == (f"{KREIS}/3/50/0", "0")
+    assert kreis._modus_davor is None

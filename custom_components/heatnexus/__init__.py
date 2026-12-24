@@ -701,9 +701,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except BaseException:
         await _einrichtung_zuruecknehmen(hass, entry, anlagen)
         raise
-    ausstehende_nachholen(
-        hass, entry, abgewiesen, partial(_grunddaten_nachlesen, hass, entry, mem_cache)
-    )
+    nachlesen = partial(_grunddaten_nachlesen, hass, entry, mem_cache)
+    # Gemerkt, denn nach gescheitertem Entladen bricht Home Assistant sie beim Löschen nicht selbst ab.
+    entry.runtime_data["nachholen"] = ausstehende_nachholen(hass, entry, abgewiesen, nachlesen)
     return True
 
 
@@ -741,14 +741,16 @@ async def _anlagen_vorbereiten(
         )
         for system in systeme
     }
+    vorbereitungen = list(aufgaben.values())
     ersatz: dict[str, _Anlage] = {}
     try:
-        geantwortet = await _antworten_abwarten(aufgaben.values())
-        await _aufgaben_beenden(list(aufgaben.values()))
+        geantwortet = await _antworten_abwarten(vorbereitungen)
+        await _aufgaben_beenden(vorbereitungen)
         fehler = {host: _startfehler(aufgabe, host) for host, aufgabe in aufgaben.items()}
         anlagen = {host: a.result() for host, a in aufgaben.items() if fehler[host] is None}
-        if not geantwortet and all(map(_abruffehler, anlagen.values())):
-            raise _wichtigster_fehler([*fehler.values(), *map(_abruffehler, anlagen.values())])
+        abruffehler = [_abruffehler(anlage) for anlage in anlagen.values()]
+        if not geantwortet and all(abruffehler):
+            raise _wichtigster_fehler([*fehler.values(), *abruffehler])
         for system in systeme:
             if isinstance(fehler[host := system[CONF_HOST]], ConfigEntryNotReady):
                 with suppress(ConfigEntryNotReady):
@@ -756,8 +758,8 @@ async def _anlagen_vorbereiten(
                         hass, entry, system, mem_cache, version, ersatz=True
                     )
     except BaseException:
-        await _aufgaben_beenden(list(aufgaben.values()))
-        fertig = [a for a in aufgaben.values() if not a.cancelled() and a.exception() is None]
+        await _aufgaben_beenden(vorbereitungen)
+        fertig = [a for a in vorbereitungen if not a.cancelled() and a.exception() is None]
         await _anlagen_schliessen([*(a.result() for a in fertig), *ersatz.values()])
         raise
     anlagen |= ersatz
@@ -1087,7 +1089,7 @@ async def _betrieb_beenden(entry: ConfigEntry) -> None:
     # Erst den Vollabzug beenden, dann die Verbindung schließen. Andersherum
     # läuft die Hintergrundaufgabe in eine geschlossene Verbindung und
     # meldet „Connector is closed".
-    await _aufgaben_beenden(daten.get("hintergrund", []))
+    await _aufgaben_beenden([*daten.get("hintergrund", []), *daten.get("nachholen", [])])
     for coordinator in daten.get("coordinators", {}).values():
         await _anlage_schliessen(coordinator)
     # Die Laufzeitdaten ausdrücklich abräumen. An ihnen hängen der

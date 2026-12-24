@@ -312,6 +312,33 @@ async def test_entladen_wartet_nicht_auf_einen_haengenden_abruf_im_takt(hass, zw
     assert Client.clients[STILL].geschlossen
 
 
+async def test_entladen_vertraegt_eine_eben_abgelaufene_frist(hass, zwei, monkeypatch):
+    """Räumt der Abruf nach seiner Frist noch auf, lässt sie sich nicht mehr vorziehen."""
+    from custom_components.heatnexus import coordinator as modul
+
+    Client.stumm[STILL] = "fehler"
+    await _starten(hass, zwei)
+    monkeypatch.setattr(modul, "ERSTABRUF_TIMEOUT", 0.01)
+    raeumt_auf = asyncio.Event()
+
+    async def haengt(self, budget: float | None = None) -> dict[str, Any]:
+        try:
+            await asyncio.Event().wait()
+        finally:
+            raeumt_auf.set()
+            await asyncio.sleep(0.05)
+        return {}
+
+    monkeypatch.setattr(Client, "fetch_all", haengt)
+    abruf = hass.async_create_background_task(
+        _koordinator(zwei, STILL).async_refresh(), "takt", eager_start=True
+    )
+    await raeumt_auf.wait()
+
+    assert await hass.config_entries.async_unload(zwei.entry_id)
+    await abruf
+
+
 async def test_ohne_je_gelesene_werte_bleibt_jeder_fehlschlag_einer(hass, zwei):
     """Die Geräteliste allein ist kein Stand: Kein Fehlschlag macht die Anlage „erreichbar“."""
     Client.stumm[STILL] = "fehler"

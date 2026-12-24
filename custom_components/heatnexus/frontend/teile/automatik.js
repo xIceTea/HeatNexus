@@ -458,7 +458,8 @@ export const AutomatikMixin = (Basis) =>
     }
 
     _automatikUhrStellen() {
-      if (this._automatikUhr) return;
+      // Der Abbau der Oberfläche beendet den Takt; nach der Rückkehr entsteht er neu.
+      if (this._automatikUhr && this._zeitgeberListe.has(this._automatikUhr)) return;
       this._automatikUhr = this._takt(() => {
         if (!this.isConnected || this._reiter !== "automatik") {
           this._zeitgeberLoesen(this._automatikUhr);

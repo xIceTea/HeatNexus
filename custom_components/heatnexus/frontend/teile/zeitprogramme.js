@@ -43,6 +43,9 @@ import {
 // Ein offener Zeileneditor speichert nicht über einen neueren Stand der Anlage hinweg.
 const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gespeichert, die Ansicht zeigt den aktuellen Stand.";
 
+// Bis die Anlage antwortet, kennt die Ansicht den geschriebenen Stand nicht; ein zweites Speichern schriebe über ihn hinweg.
+const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
+
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
 
@@ -817,6 +820,11 @@ export const ZeitprogrammeMixin = (Basis) =>
         dialog._bearbeiten();
         return;
       }
+      if (this._zpUnterwegs(programm.entity)) {
+        meldung.className = "zp-meldung fehler";
+        meldung.textContent = this._t(UNTERWEGS);
+        return;
+      }
       // Wie der Zeileneditor: Über einen neueren Stand der Anlage wird nicht geschrieben.
       const aktuell = this._bloecke(programm.entity) || [];
       if (!gleich(aktuell, bloecke)) {
@@ -861,6 +869,11 @@ export const ZeitprogrammeMixin = (Basis) =>
       if (gleich(neu, bloecke)) return;
       await this._programmSchreiben(programm, neu, rueckmeldung);
     });
+  }
+
+  /** Ob ein Schreiben dieses Programms noch auf die Antwort der Anlage wartet. */
+  _zpUnterwegs(entity) {
+    return [...this._unterwegs].some((auftrag) => auftrag.kennung === entity);
   }
 
   /** Das ganze Programm schreiben; übernommen ist es erst, wenn die Anlage dasselbe zurückmeldet. */
@@ -989,6 +1002,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       abbrechen: schliessen,
       vortag: (block) => zeilenvortag(blockEinsetzen(bloecke, blockStelle(bloecke), block), block.tage),
       speichern: (block) => {
+        if (this._zpUnterwegs(programm.entity)) return [t(UNTERWEGS)];
         const aktuell = this._bloecke(programm.entity) || [];
         if (!gleich(aktuell, offen.basis)) {
           this._zeileAbgleichen(programm, aktuell, nachbarnZusammenfassen(blockraster(aktuell, t), t));
