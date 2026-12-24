@@ -13,6 +13,8 @@ KAMINKEHRER = 9
 BRENNER_EIN = 13
 # `37/10` min. Wärmeanforderung ab Werk; darunter zählt die Steuerung einen Sollwert als „kein Bedarf“.
 BEDARF_C = 10.0
+# Größter Wert von `5/0` Hysterese Ein; er gilt, solange die Hysterese nicht gelesen ist.
+HYSTERESE_MAX_K = 20.0
 
 
 @dataclass(frozen=True)
@@ -33,6 +35,9 @@ class Verbraucher:
     ladepumpe: float | None = None
     ww_ist: float | None = None
     ww_soll: float | None = None
+    ww_hysterese: float | None = None
+    # Ob der Abruf des Moduls überhaupt ein Signal zum Warmwasser führt.
+    ww_signal: bool = True
 
 
 def _puffer_fordert(p: Puffer) -> bool | None:
@@ -48,7 +53,11 @@ def _laedt_warmwasser(v: Verbraucher) -> bool | None:
         return v.ladepumpe > 0
     if v.ww_ist is None or v.ww_soll is None:
         return None
-    return v.ww_ist < v.ww_soll
+    if v.ww_ist >= v.ww_soll:
+        return False
+    # Zwischen Einschaltpunkt und Sollwert lädt die Anlage oder das Wasser kühlt nur ab.
+    band = HYSTERESE_MAX_K if v.ww_hysterese is None else v.ww_hysterese
+    return True if v.ww_ist < v.ww_soll - band else None
 
 
 def anlass(
@@ -72,9 +81,9 @@ def anlass(
         return ()
     kreise = list(verbraucher)
     wasser = [_laedt_warmwasser(v) for v in kreise]
-    # Ohne Beleg zum Warmwasser hieße jede Ladung im Winter „Heizkreis“.
-    heizt = any(w is not None for w in wasser) and any(
-        (v.vorlauf_soll or 0) >= BEDARF_C for v in kreise
-    )
+    # Ohne Beleg zum Warmwasser hieße jede Ladung im Winter „Heizkreis“; das gilt für jeden Kreis mit Signal.
+    offen = any(w is None and v.ww_signal for v, w in zip(kreise, wasser, strict=True))
+    belegt = any(w is not None for w in wasser) and not offen
+    heizt = belegt and any((v.vorlauf_soll or 0) >= BEDARF_C for v in kreise)
     gefunden = {"puffer": any(speicher), "warmwasser": any(wasser), "heizkreis": heizt}
     return tuple(name for name, fordert in gefunden.items() if fordert)

@@ -2186,7 +2186,7 @@
   "Höchstlaufzeit erreicht": "Maximale looptijd bereikt",
   "Reinigungsausbrand": "Reinigingsuitbranden",
   "von Hand umgestellt": "met de hand gewijzigd",
-  "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, wer die Wärme anforderte und warum der Lauf endete. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.": "Hier staan de brandercycli met hun duur en, voor zover bekend, wat de warmte vroeg en waarom de cyclus eindigde. Bij de BioWIN 2 is een cyclus geel die zonder bekende reden minder dan 60 minuten duurde. Bij een vorstbeveiligingsstart begon de ontsteking onder 12\u202f°C keteltemperatuur.",
+  "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für Anforderung und Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.": "Hier staan de brandercycli met hun duur en, voor zover bekend, de reden van de warmtevraag en van het einde. Bij de BioWIN 2 is een cyclus geel die zonder bekende reden minder dan 60 minuten duurde. Bij een vorstbeveiligingsstart begon de ontsteking onder 12\u202f°C keteltemperatuur.",
   "Notbetrieb": "Noodbedrijf",
   "Störung": "Storing",
   "Zündphase {n}\u202fmin": "Ontsteking {n}\u202fmin",

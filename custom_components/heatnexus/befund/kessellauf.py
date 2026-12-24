@@ -133,7 +133,11 @@ class Verfolger:
             self._frost = kalt and t.zuendet_selbst
             self._anlass = ()
         if t.phase in (ZUENDPHASE, STABILISIERUNG):
-            self._anlass = t.anlass or self._anlass
+            # Der erste Beleg gilt: Was später dazukommt, hat den Lauf nicht angefordert.
+            self._anlass = self._anlass or t.anlass
+        elif t.phase not in BETRIEBSPHASEN:
+            # Auch ohne gelesene Zündphase beginnt der nächste Lauf ohne den alten Anlass.
+            self._anlass = ()
         if t.phase in BETRIEBSPHASEN:
             self._brennt(archiv, kessel, t)
         else:
@@ -167,8 +171,8 @@ class Verfolger:
             self._alarm, self._grund = t.alarm, None
         if self._phase == ZUENDPHASE and self._frost:
             archiv.lauf_merken(kessel, {"frost": True})
-        if t.phase == STABILISIERUNG or self._phase == ZUENDPHASE:
-            archiv.lauf_merken(kessel, {"anlass": list(self._anlass)} if self._anlass else {})
+        if self._anlass and (t.phase == STABILISIERUNG or self._phase == ZUENDPHASE):
+            archiv.lauf_merken(kessel, {"anlass": list(self._anlass)})
         if t.phase == MODULATION:
             self._grund = None
             if t.temperatur is not None and t.zuendet_selbst:

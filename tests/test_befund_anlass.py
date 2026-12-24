@@ -33,8 +33,16 @@ def test_das_puffermodul_ohne_ausgang_nennt_die_betriebsart(m):
         ({"betriebsart": 3}, ("warmwasser",)),
         ({"betriebsart": 2, "ladepumpe": 1}, ()),
         ({"ladepumpe": 1}, ("warmwasser",)),
-        ({"ww_ist": 40.0, "ww_soll": 48.0}, ("warmwasser",)),
-        ({"ww_ist": 40.0, "ww_soll": 48.0, "vorlauf_soll": 35.0}, ("warmwasser", "heizkreis")),
+        ({"ww_ist": 40.0, "ww_soll": 48.0, "ww_hysterese": 5.0}, ("warmwasser",)),
+        (
+            {"ww_ist": 40.0, "ww_soll": 48.0, "ww_hysterese": 5.0, "vorlauf_soll": 35.0},
+            ("warmwasser", "heizkreis"),
+        ),
+        # Zwischen Einschaltpunkt und Sollwert ist offen, ob eine Ladung läuft.
+        ({"ww_ist": 46.0, "ww_soll": 48.0, "ww_hysterese": 5.0, "vorlauf_soll": 35.0}, ()),
+        # Ohne gelesene Hysterese gilt ihr größter Wert.
+        ({"ww_ist": 40.0, "ww_soll": 48.0}, ()),
+        ({"ww_ist": 20.0, "ww_soll": 48.0}, ("warmwasser",)),
         ({"ww_ist": 50.0, "ww_soll": 48.0, "vorlauf_soll": 35.0}, ("heizkreis",)),
         ({"ww_ist": 50.0, "ww_soll": 48.0, "vorlauf_soll": 5.0}, ()),
         ({"vorlauf_soll": 35.0}, ()),
@@ -43,6 +51,16 @@ def test_das_puffermodul_ohne_ausgang_nennt_die_betriebsart(m):
 def test_warmwasser_und_heizkreis(m, kreis, erwartet):
     """Der Heizkreis steht nur da, wenn die Anlage auch das Warmwasser erkennen lässt."""
     assert m.anlass(3, 60.0, [], [m.Verbraucher(**kreis)]) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("zweiter", "erwartet"),
+    [({}, ()), ({"betriebsart": 2}, ("heizkreis",)), ({"ww_signal": False}, ("heizkreis",))],
+    ids=["warmwasser_offen", "warmwasser_bekannt", "ohne_warmwasser"],
+)
+def test_ein_kreis_mit_offenem_warmwasser_verhindert_den_heizkreis(m, zweiter, erwartet):
+    erster = m.Verbraucher(vorlauf_soll=35.0, betriebsart=2)
+    assert m.anlass(3, 60.0, [], [erster, m.Verbraucher(**zweiter)]) == erwartet
 
 
 @pytest.mark.parametrize(("art", "erwartet"), [(9, "kaminkehrer"), (8, "handbetrieb")])

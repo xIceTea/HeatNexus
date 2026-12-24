@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import time
@@ -92,55 +93,64 @@ def _bauart(coordinator: Any, prefix: str) -> str | None:
 
 def _letztes_ende(archiv: Archiv, prefix: str) -> datetime | None:
     """Ende des jüngsten abgeschlossenen Laufs in Ortszeit ohne Zone."""
-    for tag, laeufe in reversed(archiv.laeufe(prefix).items()):
-        if laeufe:
-            beginn = datetime.fromisoformat(f"{tag}T{laeufe[-1][0]}")
-            return beginn + timedelta(minutes=laeufe[-1][1])
-    return None
+    tage = archiv.kessellauf.get(prefix, {})
+    if not (belegt := [tag for tag, v in tage.items() if v.get("laeufe")]):
+        return None
+    beginn, minuten = tage[max(belegt)]["laeufe"][-1][:2]
+    return datetime.fromisoformat(f"{max(belegt)}T{beginn}") + timedelta(minutes=minuten)
 
 
-def _anlass(coordinator: Any, archiv: Archiv, prefix: str, kessel: list[str]) -> tuple[str, ...]:
+def _anlass(
+    coordinator: Any, archiv: Archiv, prefix: str, kessel: list[str], zeit: datetime
+) -> tuple[str, ...]:
     """Wer diesem Kessel Wärme abverlangt; leer am Holzkessel und bei mehreren Kesseln an einer Steuerung."""
     if _bauart(coordinator, prefix) == "scheitholz":
         return ()
     ende = _letztes_ende(archiv, prefix)
 
     def frisch(teil: str, adresse: str) -> float | None:
-        """Nur Werte aus dem laufenden Abruf, die nach dem vorigen Lauf gelesen wurden."""
-        gelesen = (
-            _gelesen(coordinator, teil, adresse) if im_abruf(coordinator, teil, adresse) else None
-        )
-        if gelesen is None or (ende and gelesen[0].replace(tzinfo=None) < ende):
+        """Nur Werte aus dem laufenden Abruf, nach dem vorigen Lauf und im Takt der Adresse gelesen."""
+        if not im_abruf(coordinator, teil, adresse):
             return None
-        return gelesen[1]
+        gelesen = _gelesen(coordinator, teil, adresse)
+        alt = zeit - lauf_luecke(_abstand(coordinator, teil, adresse))
+        if gelesen is None or gelesen[0] < alt:
+            return None
+        return None if ende and gelesen[0].replace(tzinfo=None) < ende else gelesen[1]
 
     betriebsart, soll = frisch(prefix, "/2/59/0"), frisch(prefix, "/1/7/0")
-    if sum(_bauart(coordinator, p) != "scheitholz" for p in kessel) > 1:
-        return anlass.anlass(betriebsart, soll, (), ())
     waermepumpe = "waermepumpe" in {
         geraete.KESSELART_JE_KLASSE.get(k) for k in geraeteklassen(coordinator).values()
     }
     speicher = [p for p, _ in pufferlauf.puffer(coordinator)]
     # Führt das Modul einen Brenner statt eines Puffers, sagt sein Ausgang nichts über den Anlass.
     fremd = any(pufferlauf.modulfunktion(coordinator, p) in (0, 1) for p in speicher)
-    if fremd or (waermepumpe and soll is None):
+    mehrere = sum(_bauart(coordinator, p) != "scheitholz" for p in kessel) > 1
+    if mehrere or fremd or (waermepumpe and soll is None):
         return anlass.anlass(betriebsart, soll, (), ())
     beschreibungen = (coordinator.data or {}).get("devices") or []
     kreise = {
-        "/".join(str(d.get("oid") or "").split("/")[:4])
+        "/".join(str(d["oid"]).split("/")[:4])
         for d in beschreibungen
-        if d.get("fct_type") in VERBRAUCHER
+        if d.get("fct_type") in VERBRAUCHER and d.get("oid")
     }
     return anlass.anlass(
         betriebsart,
         soll,
         [anlass.Puffer(frisch(p, "/1/100/0"), frisch(p, "/2/9/0")) for p in speicher],
-        [
-            anlass.Verbraucher(
-                *(frisch(p, a) for a in ("/1/2/0", "/2/9/0", "/1/66/0", "/0/4/0", "/1/4/0"))
-            )
-            for p in sorted(kreise)
-        ],
+        [_verbraucher(coordinator, p, frisch) for p in sorted(kreise)],
+    )
+
+
+def _verbraucher(
+    coordinator: Any, prefix: str, frisch: Callable[[str, str], float | None]
+) -> anlass.Verbraucher:
+    """Die Signale eines Heizkreises; die Hysterese ist eine Einstellung und gilt, solange sie im Abruf ist."""
+    signale = ("/2/9/0", "/1/66/0", "/0/4/0")
+    return anlass.Verbraucher(
+        *(frisch(prefix, a) for a in ("/1/2/0", *signale, "/1/4/0")),
+        ww_hysterese=abgerufen(coordinator, prefix, "/5/0/0"),
+        ww_signal=any(im_abruf(coordinator, prefix, a) for a in signale),
     )
 
 
@@ -216,7 +226,7 @@ def messen(
         if adresse == PHASE:
             takt = _takt(coordinator, p, wert, zeit, mindest)
             if takt.phase in (ZUENDPHASE, STABILISIERUNG):
-                takt = replace(takt, anlass=_anlass(coordinator, archiv, p, kessel))
+                takt = replace(takt, anlass=_anlass(coordinator, archiv, p, kessel, zeit))
             verfolger.setdefault(p, Verfolger()).takt(archiv, p, takt)
         else:
             abstand = verfolger.setdefault(p, Verfolger()).rueckblick(

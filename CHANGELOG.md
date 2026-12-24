@@ -10,7 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
-- BioWIN, DuoWIN, PuroWIN: „Brennerläufe“ nennt, wer die Wärme angefordert hat.
+- BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 
 ### Geändert
 

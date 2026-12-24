@@ -380,6 +380,21 @@ def test_der_anlass_der_zuendung_steht_am_lauf(ablauf):
     assert "anlass" not in zweiter
 
 
+def test_ohne_gelesene_zuendphase_bleibt_der_anlass_des_vorigen_laufs_weg(ablauf):
+    ablauf.phase(ZUENDUNG, 6, anlass=("puffer",)).phase(STABIL, 4).phase(MODULATION, 60)
+    ablauf.phase(STANDBY, 5).phase(STABIL, 4).phase(MODULATION, 60).phase(STANDBY, 1)
+    erster, zweiter = (ablauf.kl.merkmale(lauf) for lauf in ablauf.laeufe())
+    assert erster["anlass"] == ["puffer"]
+    assert "anlass" not in zweiter
+
+
+def test_wer_zuerst_anfordert_bleibt_der_anlass(ablauf):
+    """Mit warmem Kessel lädt oft auch das Warmwasser; angefordert hat es den Lauf nicht."""
+    ablauf.phase(ZUENDUNG, 6, anlass=("puffer",)).phase(STABIL, 4, anlass=("warmwasser",))
+    ablauf.phase(MODULATION, 30).phase(STANDBY, 1)
+    assert ablauf.merkmale()["anlass"] == ["puffer"]
+
+
 def test_nach_einer_abrufluecke_gibt_es_keinen_anlass(ablauf):
     ablauf.phase(ZUENDUNG, 3, anlass=("puffer",))
     ablauf.zeit += timedelta(hours=2)

@@ -314,6 +314,48 @@ def test_der_puffer_steht_als_anlass_am_lauf(ausgang, modulfunktion, erwartet):
     assert (laeufe[0][3] if len(laeufe[0]) > 3 else {}).get("anlass") == erwartet
 
 
+def test_ein_alter_wert_ist_auch_vor_dem_ersten_lauf_kein_beleg():
+    """Ohne vorigen Lauf im Archiv zählt nur, was im Takt der Adresse gelesen wurde."""
+    from homeassistant.util import dt as dt_util
+
+    anlage = _anlage_mit_puffer("1")
+    lesen = anlage.lesen
+    alt = dt_util.as_utc(START.replace(tzinfo=dt_util.get_default_time_zone())) - timedelta(hours=3)
+
+    def ohne_puffer(zeit: datetime, **werte: str) -> None:
+        lesen(zeit, **werte)
+        anlage.client.gelesen["/1/16/1/1/100/0"] = alt
+
+    anlage.lesen = ohne_puffer
+    laeufe = lauf(anlage, [(6, 10), (7, 5), (8, 60), (2, 5)], **{"1_7": "77.0", "2_59": "3"})
+    assert "anlass" not in (laeufe[0][3] if len(laeufe[0]) > 3 else {})
+
+
+@pytest.mark.parametrize(
+    ("signal", "erwartet"), [((), ["heizkreis"]), (("0/4",), None)], ids=["ohne", "offen"]
+)
+def test_ein_zweiter_kreis_hindert_den_heizkreis_nur_mit_offenem_warmwasser(signal, erwartet):
+    """Führt der zweite Kreis `0/4` WW-Temperatur ohne Sollwert, ist sein Warmwasser nicht belegt."""
+    anlage = Anlage(im_abruf=("2/59", "1/7"))
+    erster, zweiter = "/1/15/0", "/1/17/0"
+    anlage.data["devices"] += [
+        {"type": "climate", "fct_type": 14, "oid": f"{kreis}/0/1/0", "device_id": kreis}
+        for kreis in (erster, zweiter)
+    ]
+    fest = {f"{erster}/1/2/0": "35.0", f"{erster}/2/9/0": "1", f"{zweiter}/1/2/0": "0.0"}
+    fest |= {f"{zweiter}/{adresse}/0": "40.0" for adresse in signal}
+    anlage.client.abrufplan |= set(fest)
+    setzen = anlage.setzen
+
+    def mit_kreisen(**werte: str) -> None:
+        setzen(**werte)
+        anlage.data["oids"] |= fest
+
+    anlage.setzen = mit_kreisen
+    laeufe = lauf(anlage, [(6, 10), (7, 5), (8, 60), (2, 5)], **{"1_7": "70.0", "2_59": "3"})
+    assert (laeufe[0][3] if len(laeufe[0]) > 3 else {}).get("anlass") == erwartet
+
+
 def test_am_holzkessel_gibt_es_keinen_anlass():
     anlage = _anlage_mit_puffer("1")
     anlage.client.geraeteklasse = {"60": "1404"}
