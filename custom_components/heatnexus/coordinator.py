@@ -403,6 +403,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """Einen anderswo gelesenen Wert des Abrufplans in den Bestand legen und die Zuhörer wecken."""
         if oid not in self.client.abrufplan or self.data is None:
             return
+        # Ein kurz zuvor geschriebener Wert läge sonst beim nächsten Durchlauf wieder darüber.
+        self.client._vorgemerkt.pop(oid, None)
         self.client._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
         self.data.setdefault("oids", {})[oid] = wert
         self.async_update_listeners()
