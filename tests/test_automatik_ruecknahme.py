@@ -423,3 +423,33 @@ async def test_umstellen_waehrend_des_entladens_startet_die_automatik_nicht_wied
     assert laeuft == (False, [])
     assert HEIZKREIS not in sz.verwaltung.laufzeiten
     assert sz.verwaltung.konfig(HEIZKREIS)["modus"] == "empfehlen"
+
+
+async def test_neu_einrichten_stellt_nur_ww_der_nicht_gestarteten_automatik_zurueck(
+    hass, szenario, monkeypatch
+):
+    """Startet die Automatik nicht, bietet das Panel das Einrichten an; ihr Eingriff bliebe sonst stehen."""
+    from custom_components.heatnexus.automatik import ruecknahme
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.coordinator.host = HOST
+    hass.config_entries.async_update_entry(
+        sz.eintrag, data={"systems": [{"host": HOST, "port": 8080, "password": "geheim"}]}
+    )
+    _nur_ww(sz.laufzeit)
+    verbindung = _Anlage("6")
+    monkeypatch.setattr(ruecknahme, "_verbindung", lambda *_: verbindung)
+    zustand = sz.laufzeit.als_dict()
+
+    async def scheitert(*_, **__) -> None:
+        raise RuntimeError("Start gescheitert")
+
+    with monkeypatch.context() as einmal:
+        einmal.setattr(Laufzeit, "starten", scheitert)
+        assert await sz.neu_starten(zustand) is None
+
+    await sz.einrichten()
+
+    assert verbindung.geschrieben == [(BETRIEBSWAHL, "2")]
+    assert sz.laufzeit.konfig["modus"] == "beobachten"
