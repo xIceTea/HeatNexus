@@ -88,6 +88,7 @@ def test_die_auswahl_der_betriebswahl_beendet_das_ferienprogramm(monkeypatch):
     from custom_components.heatnexus import select as modul
 
     monkeypatch.setattr(modul, "heute", lambda: HEUTE)
+    monkeypatch.setattr(modul, "async_dispatcher_send", lambda *_: None)
     entity, koordinator = _entitaet(
         modul.WindhagerSelect,
         {f"{PRAEFIX}/3/50/0": "1", f"{PRAEFIX}/3/78/0": "24.12.2026"},
@@ -112,6 +113,7 @@ def test_ohne_ferienprogramm_schreibt_die_auswahl_nur_die_betriebswahl(monkeypat
     from custom_components.heatnexus import select as modul
 
     monkeypatch.setattr(modul, "heute", lambda: HEUTE)
+    monkeypatch.setattr(modul, "async_dispatcher_send", lambda *_: None)
     entity, koordinator = _entitaet(
         modul.WindhagerSelect,
         {f"{PRAEFIX}/3/50/0": "1", f"{PRAEFIX}/3/78/0": "22.08.2026"},
@@ -214,9 +216,10 @@ def test_andere_auswahlen_beenden_kein_ferienprogramm():
     ("dauer", "erwartet"),
     [("120", [("3/50", "0"), ("2/10", "0")]), ("0", [("3/50", "0")]), (None, [("3/50", "0")])],
 )
-def test_die_auswahl_der_betriebswahl_beendet_eine_laufende_vorgabe(dauer, erwartet):
+def test_die_auswahl_der_betriebswahl_beendet_eine_laufende_vorgabe(monkeypatch, dauer, erwartet):
     from custom_components.heatnexus import select as modul
 
+    monkeypatch.setattr(modul, "async_dispatcher_send", lambda *_: None)
     entity, koordinator = _entitaet(
         modul.WindhagerSelect,
         {f"{PRAEFIX}/3/50/0": "1", f"{PRAEFIX}/2/10/0": dauer},

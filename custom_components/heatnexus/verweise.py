@@ -1,7 +1,6 @@
 """Gespeicherte Verweise auf Entitäten folgen, wenn deren ID umbenannt wird.
 
-Automatik, Wärmequellen, die gewählte Außentemperatur und die Preis-Entität des
-Stromtarifs halten Entitäts-IDs fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
+Automatik, Wärmequellen, die Fühler unter „Allgemein“ und die Preis-Entitäten halten Entitäts-IDs fest. Ohne Nachziehen zeigten sie nach einer Umbenennung ins Leere.
 """
 
 from __future__ import annotations
@@ -13,15 +12,23 @@ from typing import Any
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from . import waermequelle
+from . import strompreis, waermequelle
 from .automatik.verwaltung import verwaltung_holen
-from .const import CONF_AUSSENTEMPERATUR, CONF_STROMTARIF_QUELLE, DOMAIN
+from .const import (
+    CONF_AUSSENTEMPERATUR,
+    CONF_HEIZRAUM,
+    CONF_STROMTARIF_QUELLE,
+    CONF_WP_STROMZAEHLER,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 AUTOMATIK_FELDER = ("wetter", "pv", "pv_ist", "aussen")
 AUTOMATIK_LISTEN = ("raeume", "personen", "fenster", "vorrang")
 BEDINGUNG_FELDER = ("quelle", "gegen")
+ALLGEMEINE_FELDER = (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, strompreis.CONF_ENTITAET)
+ANLAGENFELDER = (CONF_STROMTARIF_QUELLE, CONF_WP_STROMZAEHLER)
 _HORCHER = "verweise_horcher"
 
 
@@ -38,12 +45,25 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
 def anlagenoptionen_umschreiben(
     optionen: Mapping[str, Any], alt: str, neu: str
 ) -> dict[str, dict[str, Any]]:
-    """Die Optionen je Anlage, deren Preis-Entität des Stromtarifs `alt` nennt, mit `neu`."""
+    """Die Optionen je Anlage, deren Preis-Entität oder Stromzähler `alt` nennt, mit `neu`."""
     return {
-        host: {**je_anlage, CONF_STROMTARIF_QUELLE: neu}
+        host: {**je_anlage, **{f: neu for f in ANLAGENFELDER if je_anlage.get(f) == alt}}
         for host, je_anlage in optionen.items()
-        if isinstance(je_anlage, Mapping) and je_anlage.get(CONF_STROMTARIF_QUELLE) == alt
+        if isinstance(je_anlage, Mapping) and any(je_anlage.get(f) == alt for f in ANLAGENFELDER)
     }
+
+
+def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) -> None:
+    """Noch nicht gespeicherte Optionen auf die neuen IDs umstellen; `umbenannt` nennt je alter ID die neue."""
+    for feld in ALLGEMEINE_FELDER:
+        if (alt := optionen.get(feld, "")) in umbenannt:
+            optionen[feld] = umbenannt[alt]
+    for host, je_anlage in optionen.items():
+        if isinstance(je_anlage, Mapping):
+            neu = {
+                f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt
+            }
+            optionen[host] = {**je_anlage, **neu}
 
 
 def bedingung_umschreiben(regel: Mapping[str, Any], alt: str, neu: str) -> dict[str, Any] | None:
@@ -63,11 +83,11 @@ def verweise_verfolgen(hass: HomeAssistant) -> None:
     if _HORCHER in daten:
         return
 
-    async def umbenannt(ereignis: Event) -> None:
+    async def umbenannt(ereignis: Event[er.EventEntityRegistryUpdatedData]) -> None:
         if ereignis.data.get("action") != "update":
             return
         alt, neu = ereignis.data.get("old_entity_id"), ereignis.data.get("entity_id")
-        if alt and neu and alt != neu:
+        if isinstance(alt, str) and isinstance(neu, str) and alt != neu:
             await verweise_umschreiben(hass, alt, neu)
 
     daten[_HORCHER] = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, umbenannt)
@@ -76,10 +96,9 @@ def verweise_verfolgen(hass: HomeAssistant) -> None:
 async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
     """Jeden gespeicherten Verweis auf `alt` auf `neu` umstellen."""
     for entry in hass.config_entries.async_entries(DOMAIN):
-        if (entry.options or {}).get(CONF_AUSSENTEMPERATUR) == alt:
-            hass.config_entries.async_update_entry(
-                entry, options={**entry.options, CONF_AUSSENTEMPERATUR: neu}
-            )
+        optionen: Mapping[str, Any] = entry.options or {}
+        if allgemein := {f: neu for f in ALLGEMEINE_FELDER if optionen.get(f) == alt}:
+            hass.config_entries.async_update_entry(entry, options={**optionen, **allgemein})
         if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
             hass.config_entries.async_update_entry(entry, options={**entry.options, **anlagen})
         for sub in waermequelle.subeintraege(entry):
@@ -90,13 +109,14 @@ async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
                 )
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()
-    for device_id, konfig in verwaltung.konfigurationen():
-        if not (aenderung := automatik_umschreiben(konfig, alt, neu)):
-            continue
+    for device_id, _konfig in verwaltung.konfigurationen():
         # Eine ungültige Automatik hält die übrigen nicht auf.
         try:
-            await verwaltung.einstellen(device_id, aenderung)
+            geaendert = await verwaltung.umschreiben(
+                device_id, lambda konfig: automatik_umschreiben(konfig, alt, neu)
+            )
         except ValueError as fehler:
             _LOGGER.warning("Automatik %s folgt %s nicht: %s", device_id, neu, fehler)
             continue
-        _LOGGER.debug("Automatik %s folgt %s -> %s", device_id, alt, neu)
+        if geaendert:
+            _LOGGER.debug("Automatik %s folgt %s -> %s", device_id, alt, neu)

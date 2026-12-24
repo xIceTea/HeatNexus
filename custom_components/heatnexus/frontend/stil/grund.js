@@ -134,6 +134,8 @@ export const GRUND = `
     --hn-zahl-20: calc(20px * var(--ha-font-size-scale, 1));
     --hn-zahl-30: calc(30px * var(--ha-font-size-scale, 1));
     --hn-zahl-44: calc(44px * var(--ha-font-size-scale, 1));
+    /* Dauer einer Antwort auf Zeiger und Druck; Home Assistant kürzt sie bei reduzierter Bewegung. */
+    --hn-dauer: var(--ha-animation-duration-fast, 150ms);
     /* Schatten von Home Assistant; der Rückfall gilt nur außerhalb davon. */
     --hn-schatten-angehoben: var(--ha-box-shadow-s, 0 1px 2px 0 rgba(0, 0, 0, 0.08), 0 1px 3px 0 rgba(0, 0, 0, 0.12));
     --hn-schatten-schwebend: var(--ha-box-shadow-l, 0 6px 12px -3px rgba(0, 0, 0, 0.12), 0 16px 32px -6px rgba(0, 0, 0, 0.2));
@@ -153,4 +155,5 @@ export const GRUND = `
     box-sizing: border-box;
   }
   * { box-sizing: border-box; }
+  @media (prefers-reduced-motion: reduce) { :host { --hn-dauer: 0ms; } }
 `;

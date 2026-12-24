@@ -375,7 +375,7 @@ export const SCHAUBILD = `
   .schaubild .hybrid-teil.lampe.an { animation: lampe-blinken 2.6s ease-in-out infinite; }
   .schaubild .hybrid-teil.lampe.klickbar { pointer-events: auto; cursor: pointer; }
   .schaubild .hybrid-ventil { position: absolute; cursor: pointer; border-radius: var(--hn-radius-feld); }
-  .schaubild .hybrid-ventil:focus-visible { outline: 2px solid var(--hn-uebergabe); }
+  .schaubild .hybrid-ventil:focus-visible { outline-color: var(--hn-uebergabe); }
   /* Am Lüfter ist die Glut rund wie das Gitter, und das Rad dreht schneller. */
   .schaubild .uebergabe.luefter { border-radius: var(--hn-radius-kreis); }
   .schaubild .uebergabe.luefter .glut { top: 50%; }
@@ -441,6 +441,7 @@ export const SCHAUBILD = `
   /* Die Untergrenze der Schrift gilt bis zur halben Größe der Zeichnung; darunter schrumpfen
      die Marken mit ihr, damit sie am Handy nicht über die Nachbarteile reichen. */
   .schaubild .marke-wert {
+    font-variant-numeric: tabular-nums;
     position: absolute; transform: translate(-50%, -50%);
     background: var(--hn-marke-grund, rgba(10, 14, 19, 0.72)); color: var(--hn-marke-schrift, #fff);
     font-size: clamp(
@@ -511,9 +512,6 @@ export const SCHAUBILD = `
     color: inherit; background: transparent;
   }
   .linie-weg:hover { color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
-  .linie-weg:focus-visible, .linien-standard:focus-visible, .linien-suche:focus-visible {
-    outline: 2px solid var(--hn-akzent); outline-offset: 2px;
-  }
   .linien-leer { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); padding: 4px 0; }
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }

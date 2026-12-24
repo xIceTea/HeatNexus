@@ -192,7 +192,9 @@ export const HilfeMixin = (Basis) =>
           const block = document.createElement("details");
           block.className = "hilfe-eintrag";
           const kopf = document.createElement("summary");
-          kopf.textContent = eintrag.titel;
+          const name = document.createElement("span");
+          name.textContent = eintrag.titel;
+          kopf.append(name, this._symbolKnoten("mdi:chevron-down", "pfeil"));
           block.appendChild(kopf);
           const text = document.createElement("p");
           // `textContent`, nicht `innerHTML`: Die Texte tragen Aufzählungen und

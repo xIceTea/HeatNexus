@@ -89,6 +89,9 @@ class Coordinator:
     def async_add_listener(self, _rueckruf):
         return lambda: None
 
+    async def werte_nachlesen(self, oids) -> dict:
+        return {oid: self.data["oids"].get(oid) for oid in oids}
+
     def nachfassen(self, oids, **kwargs) -> None:
         """Merkt sich jedes gezielte Nachlesen; gelesen wird nichts."""
         self.nachgefasst.append((list(oids), kwargs))
@@ -682,6 +685,16 @@ async def test_kennwerte_nennen_die_grenzen_der_steuerung(szenario):
     }
     assert (kennwerte["heizgrenze"], kennwerte["hysterese"]) == (16.0, 1.0)
     assert (kennwerte["sonne_schwelle"], kennwerte["stark_quote"]) == (45.0, 80.0)
+
+
+async def test_eine_gesetzte_grenze_steht_vor_dem_naechsten_lauf_da(szenario):
+    sz = await szenario(zeit=None)
+    sz.oids[f"{PREFIX}/3/21/0"] = "17.0"
+
+    kreis = await sz.kreis()
+
+    assert kreis["kennwerte"]["grenze_steuerung"] == 17.0
+    assert kreis["bereiche"]["hysterese"] == [0.5, 3.0]
 
 
 async def test_regellauf_zeigt_den_zaehler(szenario):

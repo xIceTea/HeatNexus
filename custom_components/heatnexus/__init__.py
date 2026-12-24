@@ -31,6 +31,7 @@ from . import (
     device_db,
     energy_pilot,
     error_texts,
+    hybridpreis,
     protokoll,
     sparbestand,
     stromtarif_takt,
@@ -316,6 +317,7 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
         sprache=scope["sprache"],
     )
     client.profil_waehlen(scope.get("profil"))
+    client.abrufminuten = scope["abrufminuten"]
     client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
     client.modbus = bool(scope.get("modbus"))
     client.modbus_port = scope.get("modbus_port")
@@ -552,6 +554,7 @@ async def _entitaeten_einrichten(
     await befund_holen(hass).eintrag_starten(entry)
     await stromtarif_takt.eintrag_starten(hass, entry)
     await energy_pilot.eintrag_starten(hass, entry)
+    await hybridpreis.eintrag_starten(hass, entry)
     async_entity_ids_umstellen(hass, entry)
     # Beim ersten Lauf steht in der Registrierung noch der alte Anzeigename –
     # die Plattformen melden ihn erst danach an. Ein zweiter Lauf, sobald Home
@@ -859,29 +862,42 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten.pop("neuladen", None)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Einen Konfigurationseintrag entladen."""
+async def _ablaeufe_stoppen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Alles anhalten, was von selbst an die Steuerung schreibt oder auswertet."""
     # Zuerst über die noch offene Verbindung: `50/59` in den Grundzustand, dann die Preiskategorie neutral.
     await energy_pilot.eintrag_stoppen(hass, entry)
     await stromtarif_takt.eintrag_stoppen(hass, entry)
     await verwaltung_holen(hass).eintrag_stoppen(entry)
     await befund_holen(hass).eintrag_stoppen(entry)
+
+
+async def _betrieb_beenden(entry: ConfigEntry) -> None:
+    """Den Vollabzug beenden, die Verbindungen schließen und die Laufzeitdaten abräumen."""
+    daten = laufzeitdaten(entry) or {}
+    # Erst den Vollabzug beenden, dann die Verbindung schließen. Andersherum
+    # läuft die Hintergrundaufgabe in eine geschlossene Verbindung und
+    # meldet „Connector is closed".
+    await _aufgaben_beenden(daten.get("hintergrund", []))
+    for coordinator in daten.get("coordinators", {}).values():
+        await _anlage_schliessen(coordinator)
+    # Die Laufzeitdaten ausdrücklich abräumen. An ihnen hängen der
+    # Zeitgeber der Einlese-Meldung und die Geräteliste des Dashboards;
+    # bleiben sie stehen, meldet HeatNexus eine Anlage als bereit, die es
+    # nicht mehr gibt.
+    entry.runtime_data = None
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Einen Konfigurationseintrag entladen."""
+    await _ablaeufe_stoppen(hass, entry)
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        daten = laufzeitdaten(entry) or {}
-        # Erst den Vollabzug beenden, dann die Verbindung schließen. Andersherum
-        # läuft die Hintergrundaufgabe in eine geschlossene Verbindung und
-        # meldet „Connector is closed".
-        await _aufgaben_beenden(daten.get("hintergrund", []))
-        for coordinator in daten.get("coordinators", {}).values():
-            await _anlage_schliessen(coordinator)
-        # Die Laufzeitdaten ausdrücklich abräumen. An ihnen hängen der
-        # Zeitgeber der Einlese-Meldung und die Geräteliste des Dashboards;
-        # bleiben sie stehen, meldet HeatNexus eine Anlage als bereit, die es
-        # nicht mehr gibt.
-        entry.runtime_data = None
+        await _betrieb_beenden(entry)
         # Panel und Dashboard bleiben nur, wenn ein anderer Eintrag sie will.
         await _oberflaechen_einrichten(hass, None)
+    elif entry.disabled_by is not None:
+        # Deaktiviert startet nichts neu; nur die Plattformen bleiben bis zum Neustart stehen.
+        hybridpreis.eintrag_stoppen(entry)
     else:
         # Der Eintrag bleibt geladen; dann läuft auch weiter, was zu ihm gehört.
         await verwaltung_holen(hass).eintrag_starten(entry)
@@ -904,10 +920,16 @@ async def async_remove_config_entry_device(
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Gespeicherten Erkennungsstand und Dashboard abräumen."""
+    # Home Assistant entfernt den Eintrag auch nach gescheitertem Entladen; dann läuft noch alles.
+    if laufzeitdaten(entry):
+        await _ablaeufe_stoppen(hass, entry)
+        hybridpreis.eintrag_stoppen(entry)
+        await _betrieb_beenden(entry)
     await verwaltung_holen(hass).eintrag_entfernt(entry)
     await befund_entfernen(hass, entry)
     await stromtarif_takt.entfernen(hass, entry)
     await energy_pilot.entfernen(hass, entry)
+    await hybridpreis.entfernen(hass, entry)
     persistent_notification.async_dismiss(hass, meldungs_id(entry))
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)

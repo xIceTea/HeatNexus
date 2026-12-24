@@ -26,12 +26,15 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, strompreis
+from .client.abrufumfang import abrufminuten
 from .const import (
     ABRUF_FELDER,
+    ABRUFMINUTEN,
     ADVANCED_LEVELS,
     AUTOMATISCH,
     CONF_ABRUF,
+    CONF_ABRUF_EINSTELLWERTE,
     CONF_AUSSENTEMPERATUR,
     CONF_ENABLE_ADVANCED,
     CONF_HEIZRAUM,
@@ -44,6 +47,7 @@ from .const import (
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
     CONF_STOERUNG_ZURUECKSETZEN,
+    CONF_STROMTARIF_QUELLE,
     CONF_WRITABLE_ADVANCED,
     CONF_ZUSATZGRUPPEN,
     CONF_ZUSATZWERTE,
@@ -54,6 +58,7 @@ from .const import (
     LEVEL_SERVICE,
     MARKEN_MAX_KARTEN,
     MODBUS_FELDER,
+    PROFIL_INDIVIDUELL,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
 )
@@ -67,11 +72,14 @@ from .optionsformular import (
     system_schema,
     zusatzkandidaten,
 )
+from .preisabruf import kann_tagespreise
 from .stilllegung import im_grundbestand
+from .stromtarif import FAKTOREN
 
 VERBINDUNG = "verbindung"
 ABRUF = "abruf"
 WERTE = "werte"
+STROMPREIS = "strompreis"
 OBERFLAECHE = "oberflaeche"
 ERWEITERT = "erweitert"
 
@@ -89,8 +97,9 @@ OHNE_FELD = frozenset({CONF_ZUSATZGRUPPEN})
 
 BEREICHE = {
     **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS), VERBINDUNG),
-    CONF_ABRUF: ABRUF,
+    **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
+    **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
     **dict.fromkeys(
         (
             CONF_HILFE,
@@ -104,6 +113,9 @@ BEREICHE = {
         OBERFLAECHE,
     ),
 }
+
+# Felder, die nur bei einer Wahl in anderen Feldern gelten.
+NUR_BEI = strompreis.NUR_BEI | {s: {CONF_ABRUF: PROFIL_INDIVIDUELL} for s, *_ in ABRUFMINUTEN}
 
 FALSCHER_TYP = "falscher_typ"
 WERT_UNGUELTIG = "wert_ungueltig"
@@ -183,6 +195,7 @@ async def ablauftexte_laden(hass: HomeAssistant, sprache: str) -> dict[str, dict
     stellen = {
         "options": {
             "step.steuerung_neu.data.": "felder",
+            "step.steuerung_neu.sections.anschluss.data.": "felder",
             "error.": "meldungen",
             "abort.": "meldungen",
         },
@@ -289,6 +302,7 @@ def _beschreiben(
                 "auswahl": auswahl,
                 "grenzen": _grenzen(kennung, pruefer),
                 "stand": None,
+                "nur_bei": NUR_BEI.get(kennung),
             },
         )
     return felder
@@ -299,7 +313,11 @@ def allgemeine_felder(
 ) -> dict[str, Feld]:
     """Die Felder für alle Steuerungen des Eintrags."""
     schema, _ = allgemein_schema(hass, entry, vorlagen)
-    return _beschreiben(hass, schema, "allgemein", texte)
+    felder = _beschreiben(hass, schema, "allgemein", texte)
+    # Damit rechnet das Panel den Endpreis schon beim Eintragen.
+    if strompreis.CONF_ENTITAET in felder:
+        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
+    return felder
 
 
 def umfang_wahl(je_anlage: Mapping[str, Any]) -> str:
@@ -333,11 +351,16 @@ def steuerungsfelder(
     felder = _beschreiben(hass, schema, "system", texte)
     if CONF_ZUSATZWERTE in felder:
         _gruppen_ergaenzen(felder[CONF_ZUSATZWERTE].angaben["auswahl"], kandidaten, texte)
+    if CONF_STROMTARIF_QUELLE in felder:
+        felder[CONF_STROMTARIF_QUELLE].angaben["stand"] = _quellenvorschlag(hass, entry)
     client = getattr(koordinator(entry, host), "client", None)
     if client is not None:
         felder[CONF_ABRUF].angaben["stand"] = _abruf_ergaenzen(
             felder[CONF_ABRUF].angaben, client, laufzeit_der_anlage(entry, host), abruftext
         )
+        felder[CONF_ABRUF_EINSTELLWERTE].angaben["stand"] = {
+            "tage": hinweis_tage(client, je_anlage)
+        }
         felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
         felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices)
         if CONF_MODBUS in felder:
@@ -347,6 +370,18 @@ def steuerungsfelder(
                 **{k: zustand[k] for k in ("liest", "ausfall", "hinweis", "port")},
             }
     return felder
+
+
+def hinweis_tage(client: Any, je_anlage: Mapping[str, Any]) -> str | None:
+    """Tage bis zum Neustart-Hinweis im Profil „Individuell“ mit diesen Optionen, nur am InfoWIN Touch."""
+    tage = abrufwahl.tage_individuell(client, abrufminuten(je_anlage))
+    return None if tage is None else abrufwahl.tage_text(tage)
+
+
+def _quellenvorschlag(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str] | None:
+    """Die Preis-Entität des Hauses für den Energy Pilot, sofern sie die Preise des ganzen Tages führt."""
+    entitaet = (entry.options or {}).get(strompreis.CONF_ENTITAET)
+    return {"vorschlag": entitaet} if entitaet and kann_tagespreise(hass, entitaet) else None
 
 
 def _gruppen_ergaenzen(auswahl: list[dict], kandidaten: list[dict], texte: Mapping) -> None:
@@ -375,8 +410,12 @@ def _abruf_ergaenzen(
     }
 
 
-def _zeile(mess: str, betrieb: str, einstell: str, tage: str | None) -> dict[str, str | None]:
-    return {"messwerte": mess, "betriebswerte": betrieb, "einstellwerte": einstell, "tage": tage}
+def _zeile(
+    mess: str | None, betrieb: str | None, einstell: str | None, tage: str | None
+) -> dict[str, str | None]:
+    """Eine Tabellenzeile; vor der Einheit steht wie überall im Panel das schmale Leerzeichen."""
+    dauern = {"messwerte": mess, "betriebswerte": betrieb, "einstellwerte": einstell}
+    return {k: d and d.replace(" ", "\u202f") for k, d in dauern.items()} | {"tage": tage}
 
 
 def _zeilen_touch(p: Mapping[str, str]) -> dict[str, dict]:
@@ -389,15 +428,18 @@ def _zeilen_touch(p: Mapping[str, str]) -> dict[str, dict]:
     }
     standard = p["standard_einstell"]
     zeilen[PROFIL_STANDARD] = _zeile(p["standard_mess"], standard, standard, p["standard_tage"])
-    return zeilen
+    return zeilen | {PROFIL_INDIVIDUELL: _zeile(None, None, None, None)}
 
 
 def _zeilen_plus(p: Mapping[str, str]) -> dict[str, dict]:
-    """Beide Profile ohne Zugriffsprotokoll; Betriebswerte laufen im Schongang wie im Standard."""
+    """Die Profile ohne Zugriffsprotokoll; eigene Minuten stehen in ihren Feldern."""
     mess, betrieb = p["intervall"], p["einstell_standard"]
     return {
         PROFIL_STANDARD: _zeile(mess, betrieb, betrieb, None),
-        PROFIL_SCHONGANG: _zeile(mess, betrieb, p["einstell_schongang"], None),
+        PROFIL_SCHONGANG: _zeile(
+            p["mess_schongang"], p["betrieb_schongang"], p["einstell_schongang"], None
+        ),
+        PROFIL_INDIVIDUELL: _zeile(None, None, None, None),
     }
 
 
@@ -441,7 +483,7 @@ def kurzwerte_allgemein(
     hass: HomeAssistant, entry: ConfigEntry, felder: Mapping[str, Feld], vorlagen: Mapping[str, str]
 ) -> dict[str, str | int]:
     """Je Bereich, was hinter seinem Namen steht; „Erweitert“ zählt die Abweichungen."""
-    vorgaben, _ = allgemein_schema(hass, _ohne_optionen(entry), vorlagen)
+    vorgaben, _ = allgemein_schema(hass, entry, vorlagen, nur_vorgaben=True)
     sprache = felder[CONF_SPRACHE]
     return {
         OBERFLAECHE: _text(sprache, sprache.angaben["wert"]),

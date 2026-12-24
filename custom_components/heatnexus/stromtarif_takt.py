@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -20,7 +21,8 @@ from homeassistant.util import dt as dt_util
 
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
-from .erkennungsstand import laufzeitdaten, systems
+from .erkennungsstand import Umzug, laufzeitdaten, systems
+from .preisabruf import tagespreise
 from .stromtarif_lauf import TAKT, Lieferung, Quelle
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,6 +86,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         client = coordinator.client
         ablage = tagesablage(hass, entry, host)
         gespeichert = await ablage.async_load() or {}
+        # Während des Ladens kann das Entladen begonnen haben: `eintrag_stoppen` nimmt die Läufe heraus.
+        if daten.get(_LAEUFE) is not laeufe:
+            return
+        # Oder eine weitere Änderung der Optionen ist eingetroffen.
+        if host in laeufe or einstellung(entry, host) != quelle:
+            continue
         lieferung = Lieferung(client, dt_util.get_default_time_zone(), gespeichert.get("tage"))
         client.stromtarif = lieferung
         lauf = Lauf(lieferung, quelle, ablage)
@@ -127,7 +135,7 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
         Quelle(
             zustand.state,
             zustand.attributes.get("unit_of_measurement"),
-            zustand.attributes.get("data"),
+            tagespreise(hass, lauf.quelle),
         )
         if zustand
         else None
@@ -176,7 +184,9 @@ async def eintrag_stoppen(
     daten = laufzeitdaten(entry) or {}
     if nur is None and (abmelden := daten.pop(_STOPP, None)):
         abmelden()
-    laeufe: dict[str, Lauf] = daten.get(_LAEUFE) or {}
+    laeufe: dict[str, Lauf] = (
+        daten.pop(_LAEUFE, None) if nur is None else daten.get(_LAEUFE)
+    ) or {}
     gestoppt = {h: laeufe.pop(h) for h in list(laeufe) if nur is None or h in nur}
     for lauf in gestoppt.values():
         if lauf.abmelden:
@@ -227,6 +237,17 @@ def nur_stromtarif_geaendert(alt: dict[str, Any], neu: dict[str, Any]) -> set[st
     if ohne(alt) != ohne(neu):
         return set()
     return {k for k in neu if alt.get(k) != neu.get(k)}
+
+
+def umzug(hass: HomeAssistant, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
+    """Der Umzug der Tageslisten auf die neue Adresse, mit laufendem Takt oder ohne."""
+    ziel = tagesablage(hass, entry, neu)
+    lauf = ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).get(alt)
+    if lauf is None:
+        return Umzug(tagesablage(hass, entry, alt), ziel)
+    return Umzug(
+        lauf.ablage, ziel, lambda: {"tage": lauf.lieferung.tage}, partial(setattr, lauf, "ablage")
+    )
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:

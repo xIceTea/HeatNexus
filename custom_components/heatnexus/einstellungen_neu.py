@@ -64,10 +64,13 @@ REPOSITORY = "1318436907"
 
 
 def neue_kennzeichnen(felder: Iterable[dict[str, Any]], gesehen: frozenset[str] | None) -> None:
-    """Jedes Feld nennt, ob es für diesen Benutzer neu ist."""
+    """Jedes Feld nennt, ob es für diesen Benutzer neu ist.
+
+    Ein Feld, das erst mit einer Wahl erscheint, zählt nicht: Ausgeblendet bliebe sein Punkt stehen.
+    """
     bekannt = BESTAND | (gesehen or frozenset())
     for feld in felder:
-        feld["neu"] = feld["kennung"] not in bekannt
+        feld["neu"] = feld["kennung"] not in bekannt and not feld.get("nur_bei")
 
 
 def erster_start(entry: ConfigEntry, verbunden: bool) -> str | None:

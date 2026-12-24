@@ -5,19 +5,12 @@
  * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung.
  */
 
+import { knoten } from "./einstellungsfelder.js";
 import { STUFEN } from "./uebersicht.js";
-import { kalenderdatumText } from "./zeit.js";
 
 const REPARATUREN = "/config/repairs";
 // Eine Info-Meldung verlangt keine Handlung und steht nur in der Übersicht.
 const MELDUNGSSTUFEN = ["alarm", "fehler"];
-
-function knoten(tag, klasse, text) {
-  const el = document.createElement(tag);
-  if (klasse) el.className = klasse;
-  if (text !== undefined && text !== null) el.textContent = text;
-  return el;
-}
 
 const hatZahl = (wert) => wert !== null && wert !== undefined;
 
@@ -127,7 +120,7 @@ export const ZuTunMixin = (Basis) =>
 
     _zuTunZuletzt(b) {
       const { zuletzt } = b.angaben || {};
-      return zuletzt ? this._tMit("zuletzt am {datum}", { datum: kalenderdatumText(zuletzt, this._hass, this._panelSprache()) }) : "";
+      return zuletzt ? this._tMit("zuletzt am {datum}", { datum: this._kalenderdatum(zuletzt) }) : "";
     }
 
     /** „Reinigung in 3 Tagen fällig“; ohne Termin nur, dass sie fällig ist. */
@@ -198,6 +191,8 @@ export const ZuTunMixin = (Basis) =>
           ? this._tMit(n === 1 ? "Nächste Pflege: {name} morgen" : "Nächste Pflege: {name} in {n} Tagen", { name, n })
           : this._tMit("Nächste Pflege: {name}, {rest}", { name, rest: this._befundFrist(naechste.b) });
         text.appendChild(knoten("span", "befund-band-angabe", angabe));
+        const ohneDatum = [...new Set(pflege.filter((stelle) => stelle.b.grund === "zuletzt").map((stelle) => this._befundTitel(stelle.b)))];
+        if (ohneDatum.length) text.appendChild(knoten("span", "befund-band-angabe", this._tMit("Datum fehlt: {name}", { name: ohneDatum.join(", ") })));
       }
       zeile.append(knoten("i", `befund-punkt st-${unbekannt ? "braucht_daten" : "unauffaellig"}`), text);
       return zeile;

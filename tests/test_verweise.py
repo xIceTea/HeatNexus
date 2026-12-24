@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -118,11 +120,11 @@ async def test_ungueltige_automatik_haelt_die_uebrigen_nicht_auf(hass):
         def konfigurationen(self):
             return [("hk1", {"aussen": "sensor.x"}), ("hk2", {"aussen": "sensor.x"})]
 
-        async def einstellen(self, device_id: str, aenderung: dict) -> dict:
+        async def umschreiben(self, device_id: str, aendern) -> bool:
             if device_id == "hk1":
                 raise ValueError("Raumfühler und Wetter-Entität sind nötig.")
             self.eingestellt.append(device_id)
-            return aenderung
+            return bool(aendern({"aussen": "sensor.x"}))
 
     verwaltung = Verwaltung()
     with patch.object(verweise, "verwaltung_holen", return_value=verwaltung):
@@ -145,6 +147,26 @@ def test_preis_entitaet_des_stromtarifs_folgt_je_anlage():
     assert anlagenoptionen_umschreiben(optionen, "sensor.x", "sensor.y") == {}
 
 
+def test_noch_nicht_gespeicherte_optionen_folgen():
+    from custom_components.heatnexus.verweise import optionen_nachziehen
+
+    optionen = {
+        "aussentemperatur": "sensor.a_x",
+        "heizraum": "sensor.fremd",
+        "sprache": "de",
+        "192.0.2.10": {"wp_stromzaehler": "sensor.a_b_x", "modbus": True},
+    }
+    # Eine neue ID kann einer anderen alten gleichen; jeder Verweis rückt nur einmal weiter.
+    optionen_nachziehen(optionen, {"sensor.a_b_x": "sensor.a_b_b_x", "sensor.a_x": "sensor.a_b_x"})
+
+    assert optionen == {
+        "aussentemperatur": "sensor.a_b_x",
+        "heizraum": "sensor.fremd",
+        "sprache": "de",
+        "192.0.2.10": {"wp_stromzaehler": "sensor.a_b_b_x", "modbus": True},
+    }
+
+
 async def test_umbenannte_preis_entitaet_landet_in_den_optionen(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -158,3 +180,16 @@ async def test_umbenannte_preis_entitaet_landet_in_den_optionen(hass):
     eintrag.add_to_hass(hass)
     await verweise_umschreiben(hass, "sensor.preis", "sensor.markt")
     assert eintrag.options["192.0.2.10"]["stromtarif_quelle"] == "sensor.markt"
+
+
+@pytest.mark.parametrize("feld", ["aussentemperatur", "heizraum", "strompreis_entitaet"])
+async def test_umbenannte_entitaet_unter_allgemein_folgt(hass, feld):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    eintrag = MockConfigEntry(domain=DOMAIN, options={feld: "sensor.alt", "sprache": "de"})
+    eintrag.add_to_hass(hass)
+    await verweise_umschreiben(hass, "sensor.alt", "sensor.neu")
+    assert eintrag.options == {feld: "sensor.neu", "sprache": "de"}

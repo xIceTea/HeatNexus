@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 import time
 from types import SimpleNamespace
+
+import pytest
 
 from .conftest import requires_ha
 from .test_stromtarif_lauf import Anlage
@@ -424,3 +427,84 @@ async def test_der_takt_schreibt_mit_eigener_herkunft(hass):
     await hass.async_block_till_done(wait_background_tasks=True)
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     assert herkunft == ["stromtarif"] * 4
+
+
+@requires_ha()
+@pytest.mark.parametrize(
+    "danach", [{**EIN, "stromtarif": False}, {**EIN, "stromtarif_quelle": "sensor.anderer_preis"}]
+)
+async def test_zweite_aenderung_waehrend_des_ladens_laesst_keinen_alten_takt(
+    hass, monkeypatch, danach
+):
+    import custom_components.heatnexus as heatnexus
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, {})
+    eintrag.runtime_data["optionen"] = {HOST: {}}
+    laden, weiter = stromtarif_takt.Store.async_load, asyncio.Event()
+    starten, offen = stromtarif_takt.async_track_time_interval, []
+
+    async def langsam(self):
+        await weiter.wait()
+        return await laden(self)
+
+    def gezaehlt(*argumente):
+        ende = starten(*argumente)
+        offen.append(ende)
+
+        def abmelden():
+            offen.remove(ende)
+            ende()
+
+        return abmelden
+
+    monkeypatch.setattr(stromtarif_takt.Store, "async_load", langsam)
+    monkeypatch.setattr(stromtarif_takt, "async_track_time_interval", gezaehlt)
+    eintrag.add_update_listener(heatnexus._async_options_updated)
+    for neu in (EIN, danach):
+        hass.config_entries.async_update_entry(eintrag, options={HOST: neu})
+        for _ in range(10):
+            await asyncio.sleep(0)
+    weiter.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    laeufe = eintrag.runtime_data["stromtarif"]
+    assert [lauf.quelle for lauf in laeufe.values()] == (
+        [danach["stromtarif_quelle"]] if danach["stromtarif"] else []
+    )
+    if not danach["stromtarif"]:
+        assert not anlage.geschrieben
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert not offen
+
+
+@requires_ha()
+async def test_entladen_waehrend_des_ladens_hinterlaesst_keinen_takt(hass, monkeypatch):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    laden, weiter = stromtarif_takt.Store.async_load, asyncio.Event()
+
+    async def langsam(self):
+        await weiter.wait()
+        return await laden(self)
+
+    monkeypatch.setattr(stromtarif_takt.Store, "async_load", langsam)
+    start = hass.async_create_task(stromtarif_takt.eintrag_starten(hass, eintrag))
+    await asyncio.sleep(0)
+    daten = eintrag.runtime_data
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    eintrag.runtime_data = None
+    weiter.set()
+    await start
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    laeufe = daten.get("stromtarif") or {}
+    for lauf in laeufe.values():
+        lauf.abmelden()
+    assert not laeufe
+    assert not anlage.geschrieben

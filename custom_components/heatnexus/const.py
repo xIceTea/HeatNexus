@@ -13,11 +13,17 @@ ANLEITUNG_PASSWORT = "https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-her
 # Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
 # nur über eine Weiterleitung im Router zustande.
 STANDARD_PORT = 80
+# Abschnitt der Formulare, in dem der Port steht.
+ABSCHNITT_PORT = "anschluss"
 
 # Meldung an die Plattformen, sobald nachträglich Entitäten dazugekommen sind
 SIGNAL_NEUE_ENTITAETEN = "heatnexus_neue_entitaeten_{}"
 # Ein Gesamtzähler wurde nachgetragen: Koordinator, Adresse, Sprung; gespeicherte Stände ziehen mit
 SIGNAL_ZAEHLER_NACHGETRAGEN = "heatnexus_zaehler_nachgetragen"
+# Die Auswahl hat `3/50` Betriebswahl Heizkreis geschrieben; trägt Koordinator und Funktionspräfix.
+SIGNAL_BETRIEBSWAHL_GEWAEHLT = "heatnexus_betriebswahl_gewaehlt"
+# Die Auswahl schreibt gerade `3/50`; trägt zusätzlich, ob das Schreiben beginnt oder endet.
+SIGNAL_BETRIEBSWAHL_UNTERWEGS = "heatnexus_betriebswahl_unterwegs"
 
 # ---------------------------------------------------------------------------
 # Konfiguration (Einrichtungsdialog und Optionen)
@@ -231,6 +237,10 @@ CONF_MODULPUMPE = "modulpumpe"
 # Strompreise aus einer Preis-Entität an den Energy Pilot der Wärmepumpe liefern; ab Werk aus.
 CONF_STROMTARIF = "stromtarif"
 CONF_STROMTARIF_QUELLE = "stromtarif_quelle"
+# Eigener Stromzähler der Wärmepumpe einer BioWIN Hybrid; ohne ihn rechnet die Karte „Heizkosten“ den Strom.
+CONF_WP_STROMZAEHLER = "wp_stromzaehler"
+# Den Strompreis des Tages als Tarif in den Hybridmanager schreiben; ab Werk aus.
+CONF_HYBRIDPREIS = "hybridpreis"
 KESSELWERT_LEISTUNG = "leistung"
 KESSELWERT_BRENNKAMMER = "brennkammer"
 KESSELWERTE = (KESSELWERT_LEISTUNG, KESSELWERT_BRENNKAMMER)
@@ -411,6 +421,8 @@ POLL_ZIEL_SEKUNDEN = {
     POLL_SLOW: 900,
     POLL_TAEGLICH: 86400,
 }
+# Im Schongang ohne InfoWIN Touch; dort bestimmt sonst das Budget den Abstand.
+POLL_ZIEL_SCHONGANG = {**POLL_ZIEL_SEKUNDEN, POLL_FAST: 120, POLL_NORMAL: 300}
 # Unter dem Budget des InfoWIN Touch fest je Durchlauf, unabhängig vom Intervall.
 POLL_TAKTE_UNTER_BUDGET = {POLL_FAST: 1, POLL_NORMAL: 4, POLL_BEFUND: 10, POLL_SLOW: 30}
 
@@ -430,7 +442,20 @@ POLL_TYPEN_STELLWERT = frozenset({"number", "select", "switch", "date", "time"})
 CONF_PROFIL = "profil"
 PROFIL_STANDARD = "standard"
 PROFIL_SCHONGANG = "schongang"
-PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
+PROFIL_INDIVIDUELL = "individuell"
+PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG, PROFIL_INDIVIDUELL)
+# Profile, in denen Einstellwerte in der trägen Klasse laufen statt in der mittleren.
+PROFILE_EINSTELLWERTE_TRAEGE = frozenset({PROFIL_SCHONGANG, PROFIL_INDIVIDUELL})
+# Minuten im Profil „Individuell“ je Anlage: Schlüssel, Vorgabe und größter Wert, von schnell nach träge.
+CONF_ABRUF_MESSWERTE = "abruf_messwerte"
+CONF_ABRUF_BETRIEBSWERTE = "abruf_betriebswerte"
+CONF_ABRUF_EINSTELLWERTE = "abruf_einstellwerte"
+ABRUFMINUTEN = (
+    (CONF_ABRUF_MESSWERTE, 1, 30),
+    (CONF_ABRUF_BETRIEBSWERTE, 2, 60),
+    (CONF_ABRUF_EINSTELLWERTE, 15, 180),
+)
+ABRUFMINUTEN_VORGABE = tuple(vorgabe for _, vorgabe, _ in ABRUFMINUTEN)
 # Am InfoWIN Touch im Schongang: Tage bis zum Hinweis auf das Zugriffsprotokoll, je Anlage.
 CONF_LAUFZEIT = "laufzeit_tage"
 LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
@@ -724,9 +749,6 @@ LESE_WIEDERHOLBAR = frozenset({502, 503})
 LESE_WIEDERHOLUNGEN = 1
 LESE_WIEDERHOLPAUSE_S = 1.0
 
-# Nach einem Adresswechsel: je (Eintrag, neue Adresse) die alte, deren Befund-Archiv umzieht.
-BEFUND_UMZUG = f"{DOMAIN}_befund_umzug"
-
 
 # Timeout (s) für die einmalige Erstinitialisierung (Discovery + Metadaten
 # aller Datenpunkte inkl. Serviceebene). Bewusst großzügig, da getrennt vom
@@ -773,15 +795,10 @@ FCT_CLIMATE_TYPES = frozenset({FCT_CLIMATE, FCT_HEIZKREIS_INFINITY})
 # `nvIndex`, die Gruppe fällt weg). Deshalb läuft er nicht durch die
 # gewöhnliche Erkennung, sondern über einen eigenen Weg.
 FCT_NV = -1
-FCT_BOILER_SWITCH = 15  # Umschaltung Automatikkessel/Festbrennstoff/Puffer
 FCT_BUFFER = 16  # B-PLMi Pufferspeicher
 FCT_ZSP = 20  # ZSP Pumpen-/Relaismodul (Pumpe, ext. Wärmeanforderung, Sammelalarm)
 FCT_PUROWIN = 25  # PuroWIN Hackgutkessel
 FCT_BIOWIN = 9  # BioWIN Pelletskessel
-
-# Legacy names kept for compatibility
-CLIMATE_FUNCTION_TYPE = FCT_CLIMATE
-HEATER_FUNCTION_TYPE = 9
 
 # ---------------------------------------------------------------------------
 # Auswahltabellen, die von der Geräte-Datenbank abweichen

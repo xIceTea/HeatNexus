@@ -6,17 +6,24 @@ Freigaben, Intervall, Zugang) entscheidet, ob er noch gilt.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from contextlib import suppress
 from copy import deepcopy
+from dataclasses import dataclass
+import logging
+import os
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .client.abrufumfang import laufzeit_gueltig
+from . import strompreis
+from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
@@ -35,6 +42,7 @@ from .const import (
     CONF_PROFIL,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
+    CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
     CONF_ZUSATZWERTE,
@@ -43,11 +51,14 @@ from .const import (
     DISCOVERY_MAX_AGE_DAYS,
     DOMAIN,
     MODBUS_AUS,
+    PROFIL_INDIVIDUELL,
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
 from .texte import sprache_des_eintrags
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def store_key(entry: ConfigEntry, host: str) -> str:
@@ -55,18 +66,75 @@ def store_key(entry: ConfigEntry, host: str) -> str:
     return f"{DOMAIN}_discovery_{entry.entry_id}_{host.replace('.', '_')}"
 
 
+async def beiseitelegen(store: Store) -> bool:
+    """Die Datei umbenennen, auch eine unlesbare; `False`, wenn sie liegen bleibt."""
+    ziel = f"{store.path}.beiseite-{dt_util.now():%Y%m%d%H%M%S%f}"
+    try:
+        with suppress(FileNotFoundError):
+            await store.hass.async_add_executor_job(os.replace, store.path, ziel)
+        await store.async_remove()
+    except OSError as fehler:
+        _LOGGER.warning("Speicher %s lässt sich nicht beiseitelegen: %s", store.key, fehler)
+        return False
+    return True
+
+
+@dataclass
+class Umzug:
+    """Eine Ablage auf dem Weg zur neuen Adresse; bis zum Abschluss bleibt die alte Datei liegen.
+
+    `daten` liefert den Stand des laufenden Teils, `umhaengen` gibt ihm den Speicher zum Schreiben.
+    """
+
+    alt: Store
+    neu: Store
+    daten: Callable[[], Any] | None = None
+    umhaengen: Callable[[Store], None] = lambda _store: None
+    kopiert: bool = False
+
+    async def kopieren(self) -> None:
+        """Unter der neuen Adresse ablegen; bricht den Ablauf ab, wenn dort danach nichts steht."""
+        if self.alt.key == self.neu.key:
+            return
+        try:
+            inhalt = self.daten() if self.daten else await self.alt.async_load()
+        except Exception as fehler:
+            # Eine unlesbare Datei hält den Adresswechsel nicht auf.
+            _LOGGER.warning("Speicher %s nicht lesbar: %s", self.alt.key, fehler)
+            await beiseitelegen(self.alt)
+            return
+        if inhalt is None:
+            return
+        await self.neu.async_save(inhalt)
+        # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+        pruefung: Store = Store(self.neu.hass, self.neu.version, self.neu.key)
+        if await pruefung.async_load() is None:
+            raise AbortFlow("ablage_gesperrt")
+        self.kopiert = True
+
+    async def abschliessen(self) -> None:
+        """Die alte Datei löschen, wenn ihr Inhalt an der neuen Adresse liegt."""
+        if self.kopiert:
+            with suppress(OSError):
+                await self.alt.async_remove()
+
+
 def systems(entry: ConfigEntry) -> list[dict]:
     """Anlagen dieses Eintrags."""
     return list(entry.data.get(CONF_SYSTEMS, []))
 
 
-# Optionen, die allein das Schaubild betreffen: Sie ändern keine Entität und
+# Optionen, die allein Schaubild und Heizkosten betreffen: Sie ändern keine Entität und
 # keinen Abruf, also braucht ihre Änderung kein Neuladen.
-NUR_ANZEIGE_OPTIONEN = frozenset({CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE})
+NUR_ANZEIGE_OPTIONEN = frozenset(
+    {CONF_KESSELART, CONF_KESSELWERT, CONF_MODULPUMPE, CONF_WP_STROMZAEHLER}
+)
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
-# Eco, Comfort und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
-NUR_OBERFLAECHE_OPTIONEN = frozenset({CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG)})
+# Eco, Comfort, Strompreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+NUR_OBERFLAECHE_OPTIONEN = frozenset(
+    {CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG), *strompreis.OPTIONEN}
+)
 
 
 def laufzeit_der_anlage(entry: ConfigEntry, host: str) -> int:
@@ -80,6 +148,8 @@ def umfang_der_anlage(
     """Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang), auf Wunsch zu anderen Optionen."""
     options = (entry.options if options is None else options) or {}
     je_anlage = options.get(host) or {}
+    minuten = abrufminuten(je_anlage)
+    individuell = je_anlage.get(CONF_PROFIL) == PROFIL_INDIVIDUELL
     system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     return {
         "levels": list(je_anlage.get(CONF_LEVELS, DEFAULT_LEVELS)),
@@ -93,7 +163,10 @@ def umfang_der_anlage(
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
         "modbus": je_anlage.get(CONF_MODBUS) != MODBUS_AUS,
         "modbus_port": je_anlage.get(CONF_MODBUS_PORT),
-        "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "update_interval": grundtakt_s(minuten)
+        if individuell
+        else int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "abrufminuten": minuten,
         "username": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
         # gleiche Sprache neu ein, obwohl sich nichts ändert.
@@ -299,7 +372,7 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
 
 
 def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
-    """Ob sich ausschließlich Eco, Comfort oder die Erklärungen geändert haben, oben oder je Anlage."""
+    """Ob sich ausschließlich Eco, Comfort, Strompreis oder die Erklärungen geändert haben, oben oder je Anlage."""
     if not alt or alt == neu:
         return False
     oben = {

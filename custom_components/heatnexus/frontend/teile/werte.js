@@ -18,8 +18,19 @@ const STELLWERT_DOMAENEN = ["number", "input_number", "counter"];
 const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "millisecond" };
 // Sprachen mit Leerzeichen vor „%“, wie `blankBeforePercent` in Home Assistant.
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
-// Dauern formatiert `Intl` schmal ohne Abstand („1.234h“); vor einer Einheit steht wie sonst in HA ein Leerzeichen.
-const mitAbstand = (text) => String(text).replace(/(\d)(\p{L})/gu, "$1 $2");
+// Dauern formatiert `Intl` ohne Abstand („1.234h“), Home Assistant mit einem breiten; die Anzeige trennt schmal.
+const mitAbstand = (text) => String(text).replace(/(\d)[ \u00a0]?(\p{L})/gu, "$1\u202f$2");
+/** Ein Zahlentext mit dem Minuszeichen der Anzeige; Eingaben und alles, was gesendet wird, behalten „-“. */
+export const mitMinus = (text) => String(text).replace(/^-(?=\d)/, "−");
+/** Derselbe Text für `title` und Vorleser, mit dem gewöhnlichen „-“. */
+export const mitBindestrich = (text) => String(text).replace(/−(?=\d)/g, "-");
+/** Der Strich für einen fehlenden Wert. */
+export const KEIN_WERT = "–";
+/** Den Wert in seinen Knoten schreiben; ohne Wert steht der Strich gedämpft da. */
+export function wertZeigen(knoten, text) {
+  knoten.textContent = text;
+  knoten.classList.toggle("ohne-wert", text === KEIN_WERT);
+}
 // Attribute tragen vor °C ein normales Leerzeichen, weil Vorlagen sie lesen; die Anzeige trennt schmal.
 export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u202f°C");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
@@ -50,14 +61,38 @@ export const WerteMixin = (Basis) =>
       return this._hass && this._hass.states ? this._hass.states[entity] : undefined;
     }
 
+    /** Ob sich etwas geändert hat, das die Anzeige liest: gelesene Entitäten oder Umgebung. */
+    _hassGeaendert(alt, neu) {
+      const umgebung = ["entities", "devices", "language", "locale", "config", "user", "themes", "formatEntityState"];
+      if (umgebung.some((schluessel) => alt[schluessel] !== neu[schluessel])) return true;
+      if (alt.states === neu.states) return false;
+      const gelesen = this._gelesen || new Set();
+      for (const entitaet of gelesen) {
+        if ((alt.states || {})[entitaet] !== (neu.states || {})[entitaet]) return true;
+      }
+      return false;
+    }
+
     _hatWert(entity) {
       const zustand = this._zustand(entity);
       return !!zustand && !OHNE_WERT.includes(String(zustand.state).toLowerCase());
     }
 
+    /** Der Zustand als Text der Anzeige: Minuszeichen bei Zahlen, schmaler Abstand vor der Einheit. */
     _text(entity) {
+      const text = this._zustandstext(entity);
+      return this._hatWert(entity) ? this._anzeigetext(this._zustand(entity), text) : text;
+    }
+
+    _anzeigetext({ state, attributes = {} }, text) {
+      const einheit = attributes.unit_of_measurement;
+      const schmal = einheit && text.endsWith(einheit) ? text.slice(0, -einheit.length).replace(/[ \u00a0]$/, "\u202f") + einheit : text;
+      return Number.isFinite(Number(state)) ? mitMinus(schmal) : schmal;
+    }
+
+    _zustandstext(entity) {
       const zustand = this._zustand(entity);
-      if (!this._hatWert(entity)) return "–";
+      if (!this._hatWert(entity)) return KEIN_WERT;
       const eigen = this._eigenerZustand(entity, zustand.state);
       if (eigen) return eigen;
       const zahl = this._zahlZustand(entity, zustand) || this._datumZustand(entity, zustand) || this._zeitZustand(entity, zustand);
@@ -133,7 +168,7 @@ export const WerteMixin = (Basis) =>
       }
       const text = zahl.toLocaleString(sprache, format);
       if (!einheit) return text;
-      const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : einheit === "°C" ? "\u202f" : " ";
+      const leer = einheit === "°" || (einheit === "%" && !LEER_VOR_PROZENT.includes(grundsprache(sprache))) ? "" : "\u202f";
       return `${text}${leer}${einheit}`;
     }
 
@@ -192,9 +227,15 @@ export const WerteMixin = (Basis) =>
     /** Eine Zahl mit dem Dezimalzeichen der Anlagensprache; ohne Wert ein Strich. */
     _zahlText(wert, stellen) {
       const zahl = Number(wert);
-      if (wert === null || wert === undefined || wert === "" || !Number.isFinite(zahl)) return "–";
-      const text = zahl.toFixed(stellen ?? (Number.isInteger(zahl) ? 0 : 1));
+      if (wert === null || wert === undefined || wert === "" || !Number.isFinite(zahl)) return KEIN_WERT;
+      const text = mitMinus(zahl.toFixed(stellen ?? (Number.isInteger(zahl) ? 0 : 1)));
       return this._dezimalpunkt() ? text : text.replace(".", ",");
+    }
+
+    /** Eine Zahl mit fester Zahl an Nachkommastellen im Zahlenformat des Nutzers. */
+    _festeZahl(wert, stellen, hoechstens = stellen) {
+      const format = { minimumFractionDigits: stellen, maximumFractionDigits: hoechstens, ...ohneGruppen(this._hass) };
+      return mitMinus(wert.toLocaleString(this._zahlSprache(), format));
     }
 
     /**
@@ -312,7 +353,7 @@ export const WerteMixin = (Basis) =>
         const zahl = ersatzUnterNull ? this._zahl(entity) : null;
         const ohneAnforderung = ersatzUnterNull && !(zahl !== null && zahl > 0);
         const gemessen = form.einheit === false ? this._textOhneEinheit(entity) : this._text(entity);
-        wert.textContent = ohneAnforderung ? ersatzUnterNull : gemessen;
+        wertZeigen(wert, ohneAnforderung ? ersatzUnterNull : gemessen);
         unten.textContent = untenText;
         // Lange Texte („Betriebsbereit") umbrechen statt zu schrumpfen.
         wert.classList.toggle("lang", wert.textContent.length > 8);

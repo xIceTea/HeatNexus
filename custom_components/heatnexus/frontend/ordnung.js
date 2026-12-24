@@ -727,8 +727,7 @@ export function reihenfolgeMischen(basis, rest) {
  * **Neue Anlagenteile dürfen die Anordnung nicht zerreißen.** Gespeichert ist
  * nur die Reihenfolge bekannter Kennungen; was neu dazukommt, landet an der
  * Stelle, an der es von Haus aus stünde, und nicht am Ende. Kennungen, die es
- * nicht mehr gibt, fallen still weg. Dieselbe Rechnung steht in
- * `anordnung.ordnung_anwenden` auf der Serverseite.
+ * nicht mehr gibt, fallen still weg.
  */
 export function ordnungAnwenden(standard, gespeichert) {
   const vorhanden = new Set(standard);

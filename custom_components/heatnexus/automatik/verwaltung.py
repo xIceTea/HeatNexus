@@ -7,6 +7,7 @@ die Update-Listener des Eintrags und kann die ganze Integration neu laden.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
 from pathlib import Path
@@ -412,19 +413,24 @@ class Verwaltung:
         @callback
         def _neu() -> None:
             entry.async_create_task(
-                self.hass, self._nachholen(entry), f"heatnexus_nachholen_{entry.entry_id}"
+                self.hass,
+                self._nachholen(entry, nach_signal=True),
+                f"heatnexus_nachholen_{entry.entry_id}",
             )
 
         entry.async_on_unload(
             async_dispatcher_connect(self.hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id), _neu)
         )
 
-    async def _nachholen(self, entry: ConfigEntry) -> None:
+    async def _nachholen(self, entry: ConfigEntry, *, nach_signal: bool = False) -> None:
         # Ein Heizkreis kann erst nach dem Vollabzug bekannt sein.
         abgewaehlt = self._im_sparbestand(entry)
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
-            if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
-                return  # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen
+            # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen. Nach gescheitertem
+            # Entladen gilt derselbe Zustand noch, deshalb prüft ihn nur das Signal.
+            entlaedt = entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS
+            if entry.disabled_by is not None or (nach_signal and entlaedt):
+                return
             konfig = eintrag.get("konfig") or {}
             if device_id in abgewaehlt:
                 continue
@@ -537,7 +543,8 @@ class Verwaltung:
             for k, e in kreise.items()
             if (e.get("konfig") or {}).get("entry_id") == entry.entry_id
         ]
-        await ruecknahme.nach_dem_entfernen(entry, [kreise[k].get("zustand") for k in weg])
+        for device_id in weg:
+            await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
         self._daten["heizkreise"] = {k: e for k, e in kreise.items() if k not in weg}
         for device_id in weg:
             await lernablage.entfernen(self.hass, device_id)
@@ -583,6 +590,16 @@ class Verwaltung:
         async with self._sperre(device_id):
             return await self._einstellen(device_id, aenderung)
 
+    async def umschreiben(
+        self, device_id: str, aendern: Callable[[dict[str, Any]], dict[str, Any]]
+    ) -> bool:
+        """`aendern` auf die geltenden Einstellungen anwenden; so überschreiben sich zwei Änderungen nicht."""
+        async with self._sperre(device_id):
+            aenderung = aendern(self.konfig(device_id) or {})
+            if aenderung:
+                await self._einstellen(device_id, aenderung)
+            return bool(aenderung)
+
     async def _einstellen(self, device_id: str, aenderung: dict[str, Any]) -> dict[str, Any]:
         eintrag = self._daten["heizkreise"].get(device_id)
         if eintrag is None:
@@ -606,12 +623,14 @@ class Verwaltung:
             if schreibt_alt and not selbst_neu and gewechselt:
                 await laufzeit.zuruecknehmen()
             # Nur Beobachtetes verwerfen; ein nicht zurückgenommener Eingriff bleibt bekannt.
-            if schreibt_neu and alt["modus"] == "beobachten":
+            if schreibt_neu and alt["modus"] == "beobachten" and not laufzeit.ruecknahme_offen:
                 laufzeit.gedaechtnis_leeren()
             if neu["modus"] == "beobachten" and alt["modus"] != "beobachten":
                 laufzeit.beobachtet_seit = dt_util.now()
             if gewechselt:
                 laufzeit.ruhe_loesen()
+            # Vor dem Neustart: Der Speicher darf den neuen Zustand nie mit dem alten Modus sichern.
+            eintrag["konfig"] = neu
             # Ein Fehler beim Neustart zählt danach: Die Laufzeit hat die neue Konfiguration schon.
             try:
                 await laufzeit.neu_starten(neu)
@@ -663,20 +682,37 @@ class Verwaltung:
             await self._entfernen(device_id)
         self._sperren.pop(device_id, None)
 
-    async def _ohne_laufzeit_zuruecknehmen(self, device_id: str, zustand: Any) -> None:
+    async def _ohne_laufzeit_zuruecknehmen(self, entry: ConfigEntry, device_id: str) -> None:
         """Ein nicht geladener Eintrag hat keine laufende Automatik; nur Warmwasser bliebe sonst stehen."""
-        entry_id = (self.konfig(device_id) or {}).get("entry_id")
-        if entry := self.hass.config_entries.async_get_entry(entry_id or ""):
-            await ruecknahme.nach_dem_entfernen(entry, [zustand])
+        kennung = f"automatik_ruecknahme_{device_id}"
+        ir.async_delete_issue(self.hass, DOMAIN, kennung)
+        zustand = self._daten["heizkreise"][device_id].get("zustand")
+        if await ruecknahme.nach_dem_entfernen(entry, zustand):
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            kennung,
+            is_fixable=False,
+            is_persistent=True,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key="automatik_ruecknahme",
+            translation_placeholders={
+                "heizkreis": geraetename(self.hass, device_id, entry.entry_id, device_id)
+            },
+        )
 
     async def _entfernen(self, device_id: str) -> None:
         if (laufzeit := self.laufzeiten.pop(device_id, None)) is not None:
             laufzeit.stoppen()
             await laufzeit.zuruecknehmen()
             laufzeit.meldung_entfernen()
-        elif zustand := (self._daten["heizkreise"].get(device_id) or {}).get("zustand"):
-            await self._ohne_laufzeit_zuruecknehmen(device_id, zustand)
-        for art in ("automatik_ruecknahme", "automatik_sicherheit", "automatik_start"):
+        elif entry := self.hass.config_entries.async_get_entry(
+            (self.konfig(device_id) or {}).get("entry_id") or ""
+        ):
+            await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
+        # Die Meldung einer gescheiterten Rücknahme bleibt: Der Eingriff steht noch an der Steuerung.
+        for art in ("automatik_sicherheit", "automatik_start"):
             ir.async_delete_issue(self.hass, DOMAIN, f"{art}_{device_id}")
         await lernablage.entfernen(self.hass, device_id)
         entry_id = ((self._daten["heizkreise"].pop(device_id, None) or {}).get("konfig") or {}).get(

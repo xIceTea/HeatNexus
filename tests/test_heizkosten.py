@@ -1,0 +1,369 @@
+"""Heizkosten: Verbrauch zum Preis seiner Zeit buchen, je Zeitraum summieren, als Karte ausgeben."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from types import SimpleNamespace
+
+import pytest
+
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+HEUTE = date(2026, 1, 5)
+TAG = "2026-01-05"
+HYBRID, PUMPE, KESSEL, AEROWIN = "/1/60/2", "/1/60/1", "/1/60/0", "/1/61/1"
+
+
+def _hk():
+    from custom_components.heatnexus.befund import heizkosten
+
+    return heizkosten
+
+
+def _buchen(schritte, **fest):
+    hk = _hk()
+    tage, stand = {}, {}
+    for heute, preis, werte in schritte:
+        m = hk.Messung(
+            {n: werte[n] for n in ("heizen", "ww") if n in werte},
+            strom=werte.get("strom"),
+            kuehlen=werte.get("kuehlen"),
+            cop=werte.get("cop"),
+            zeit=werte.get("zeit"),
+            **({"zaehler": werte["zaehler"]} if "zaehler" in werte else {}),
+            **fest,
+        )
+        tage, stand = hk.pumpe_buchen(tage, stand, m, preis, heute)
+    return tage
+
+
+def test_jede_kwh_zaehlt_zum_preis_ihrer_zeit():
+    tage = _buchen(
+        [
+            (HEUTE, 20, {"heizen": 100, "strom": 50}),
+            (HEUTE, 20, {"heizen": 106, "strom": 52}),
+            (HEUTE, 40, {"heizen": 109, "strom": 53}),
+        ]
+    )
+    # 2 kWh zu 20 ct und 1 kWh zu 40 ct; der Stand vor dem ersten Lauf zählt nicht.
+    assert tage[TAG]["ct"] == 80
+    assert tage[TAG]["kwh"] == 9
+
+
+def test_ohne_stromzaehler_rechnet_der_cop_und_mitternacht_setzt_den_tageszaehler_zurueck():
+    morgen = date(2026, 1, 6)
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 10, "ww": 2, "cop": 3}),
+            (HEUTE, 30, {"heizen": 12, "ww": 3, "cop": 3}),
+            (morgen, 30, {"heizen": 1.5, "ww": 0, "cop": 3}),
+        ],
+        taeglich=True,
+    )
+    assert tage[TAG] == {"kwh": 3, "ct": 30, "kuehlen": 0, "geschaetzt": 1}
+    assert tage["2026-01-06"]["kwh"] == 1.5
+
+
+def test_ohne_preis_wartet_der_verbrauch_auf_den_naechsten():
+    tage = _buchen(
+        [
+            (HEUTE, 20, {"heizen": 0, "strom": 0}),
+            (HEUTE, None, {"heizen": 4, "strom": 1}),
+            (HEUTE, 20, {"heizen": 8, "strom": 2}),
+        ]
+    )
+    assert tage[TAG]["ct"] == 40
+
+
+@pytest.mark.parametrize(
+    "letzter",
+    [{"strom": 102, "zaehler": "strom a"}, {"strom": 450, "zaehler": "strom b"}],
+    ids=["ausfall", "wechsel"],
+)
+def test_nach_ausfall_oder_wechsel_des_stromzaehlers_zaehlt_kein_strom_doppelt(letzter):
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 3, "strom": 100, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 6, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 9, "cop": 3} | letzter),
+        ],
+        taeglich=True,
+    )
+    # Zweimal 3 kWh Wärme mit COP 3 sind 2 kWh Strom.
+    assert tage[TAG] == {"kwh": 6, "ct": 60, "kuehlen": 0, "geschaetzt": 1}
+
+
+def test_ein_anderer_stromzaehler_beginnt_ohne_seinen_alten_stand():
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 3, "strom": 100, "zaehler": "strom a", "cop": 3}),
+            (HEUTE, 30, {"heizen": 6, "strom": 450, "zaehler": "strom b", "cop": 3}),
+        ],
+        taeglich=True,
+    )
+    assert tage[TAG]["ct"] == 30
+
+
+@pytest.mark.parametrize(("stunde", "waerme"), [(0, 5), (12, 15)])
+def test_nach_einer_nacht_ohne_messung_zaehlt_der_tageszaehler_ab_null(stunde, waerme):
+    morgen = date(2026, 1, 6)
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 10, "cop": 3, "zeit": datetime(2026, 1, 5, 23, 55, tzinfo=UTC)}),
+            (
+                morgen,
+                30,
+                {"heizen": 15, "cop": 3, "zeit": datetime(2026, 1, 6, stunde, 1, tzinfo=UTC)},
+            ),
+        ],
+        taeglich=True,
+    )
+    assert tage["2026-01-06"]["kwh"] == waerme
+
+
+def test_springt_ein_zaehler_zaehlt_der_ganze_schritt_nicht():
+    tage = _buchen(
+        [(HEUTE, 30, {"heizen": 0, "strom": 0}), (HEUTE, 30, {"heizen": 640, "strom": 200})]
+    )
+    assert (tage[TAG]["kwh"], tage[TAG]["ct"]) == (0, 0)
+
+
+def test_nach_pause_oder_neuer_rechenweise_wird_kein_alter_verbrauch_gebucht():
+    hk = _hk()
+    vorher = {TAG: {"kwh": 10, "ct": 100, "menge": 0.01}}
+    pause = hk.brennstoff_buchen(vorher, {TAG: 0.05}, 3840, 40000, HEUTE, neu_ansetzen=True)
+    assert pause == {TAG: {"kwh": 10, "ct": 100, "menge": 0.05}}
+    waerme = hk.brennstoff_buchen(vorher, {TAG: 80}, 1, 10, HEUTE, "waerme")
+    assert waerme == {TAG: {"kwh": 10, "ct": 100, "waerme": 80}}
+    assert hk.brennstoff_buchen(waerme, {TAG: 90}, 1, 10, HEUTE, "waerme")[TAG]["ct"] == 200
+
+
+def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
+    from custom_components.heatnexus.befund import heizkostenlauf
+
+    lager = {"art": "pellets", "weise": "waerme", "heizwert": 4800, "wirkungsgrad": 0.8}
+    archiv = SimpleNamespace(
+        kosten={},
+        kosten_stand={},
+        tage_k={},
+        kosten_tage=lambda p: dict(archiv.kosten.get(p, {})),
+    )
+    waerme = 80.0
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
+    )
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager)
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf,
+        "verbrauch_roh",
+        lambda _a, _p, lager: {TAG: waerme / (lager["heizwert"] * lager["wirkungsgrad"])},
+    )
+    zeit = datetime(2026, 1, 5, 12, tzinfo=UTC)
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    waerme = 118.4
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    # 38,4 kWh Wärme sind 10 kg zu 400 €/t.
+    assert (archiv.kosten[KESSEL][TAG]["kwh"], archiv.kosten[KESSEL][TAG]["ct"]) == (38.4, 400)
+    lager["heizwert"] = 4200
+    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
+
+
+def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
+    """Die Wärme je Einheit Brennstoff folgt aus dem Wirkungsgrad, gemessen wird sie nicht."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+
+    kessel = SimpleNamespace(prefix=KESSEL, device_id="k", fct_type=9)
+    archiv = SimpleNamespace(kosten_tage=lambda _: {TAG: {"kwh": 20.0, "ct": 200.0}})
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: {"art": "pellets"})
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400.0, None))
+    b = heizkostenlauf.befund(None, archiv, False, HEUTE)
+    [zeile] = b["angaben"]["zeitraeume"]["heute"]["erzeuger"]
+    assert (zeile["art"], zeile["geschaetzt"]) == ("pellets", True)
+
+
+def test_ein_sprung_oder_ruecksprung_im_zaehler_ist_kein_verbrauch():
+    tage = _buchen(
+        [
+            (HEUTE, 20, {"heizen": 1000, "strom": 500}),
+            (HEUTE, 20, {"heizen": 5, "strom": 2}),
+            (HEUTE, 20, {"heizen": 9000, "strom": 4000}),
+        ]
+    )
+    assert tage[TAG]["kwh"] == 0 and tage[TAG]["ct"] == 0
+
+
+def test_der_kessel_bucht_neuen_verbrauch_und_alter_bleibt_beim_alten_preis():
+    hk = _hk()
+    tage = hk.brennstoff_buchen({}, {"2026-01-04": 0.05, TAG: 0.01}, 3840, 40000, HEUTE)
+    tage = hk.brennstoff_buchen(tage, {"2026-01-04": 0.05, TAG: 0.02}, 3840, 40000, HEUTE)
+    tage = hk.brennstoff_buchen(tage, {TAG: 0.03}, 3840, 50000, HEUTE)
+    # 10 kg zu 400 €/t und 10 kg zu 500 €/t; der Vortag und die ersten 10 kg lagen vor dem Beginn.
+    assert tage == {TAG: {"kwh": 76.8, "ct": 900, "menge": 0.03}}
+    assert hk.brennstoff_buchen({}, {TAG: 0.02}, 3840, None, HEUTE) == {}
+
+
+def test_zeitraeume_summieren_heute_monat_und_jahr():
+    tage = {
+        "2025-12-31": {"kwh": 100, "ct": 1000},
+        "2026-01-01": {"kwh": 40, "ct": 400},
+        TAG: {"kwh": 10, "ct": 150, "kuehlen": 0},
+        "2026-02-02": {"kwh": 5, "ct": 100, "kuehlen": 3},
+    }
+    raeume = _hk().zeitraeume([({"art": "waermepumpe"}, tage)], date(2026, 2, 2))
+    assert raeume["jahr"]["kosten"] == 6.5
+    assert raeume["jahr"]["seit"] is None
+    [pumpe] = raeume["jahr"]["erzeuger"]
+    # Der Tag mit Kühlen zählt zu den Kosten, nicht zum Preis je kWh Wärme.
+    assert (pumpe["kwh"], pumpe["je_kwh"], pumpe["kuehlt"]) == (55, 11, True)
+    [heute] = raeume["heute"]["erzeuger"]
+    assert heute["je_kwh"] is None
+    neu = _hk().zeitraeume([({}, {TAG: {"kwh": 1, "ct": 1}})], date(2026, 1, 9))
+    assert neu["monat"]["seit"] == TAG and neu["heute"]["seit"] is None
+    erster = _hk().zeitraeume([({}, {TAG: {"kwh": 1, "ct": 1}})], HEUTE)
+    assert erster["heute"]["seit"] == TAG
+
+
+def test_die_pelletpreise_erscheinen_nur_bei_deutlichem_abstand():
+    hk = _hk()
+    assert hk.preise_abweichend(400, 420) is None
+    assert hk.preise_abweichend(None, 420) is None
+    assert hk.preise_abweichend(400, 480) == {"steuerung": 400, "lieferung": 480}
+    lieferungen = [{"menge": 2}, {"menge": 4, "preis": 1600}, {"menge": 1, "preis": 100}]
+    assert hk.lieferpreis(lieferungen) == 400
+
+
+def _beschreibung(prefix, fct, adresse, **mehr):
+    geraet = {"fct_type": fct, "device_id": f"g{fct}", "device_name": f"Gerät {fct}"}
+    return {"oid": f"{prefix}{adresse}", "prefix": prefix, "type": "sensor", **geraet, **mehr}
+
+
+def _anlage(oids, *beschreibungen):
+    return SimpleNamespace(
+        data={"devices": list(beschreibungen), "oids": oids, "objects": {}},
+        host="192.0.2.10",
+        label="Anlage",
+        last_update_success=True,
+        async_add_listener=lambda _r: lambda: None,
+        client=SimpleNamespace(
+            steuerung_kennung=lambda: "steuerung-SN1",
+            is_touch=False,
+            devices=list(beschreibungen),
+            register_poll_oid=lambda oid, _klasse=None: None,
+            unregister_poll_oid=lambda oid, _klasse=None: None,
+        ),
+    )
+
+
+def _hybrid():
+    return _anlage(
+        {
+            f"{HYBRID}/54/0/0": "400",
+            f"{PUMPE}/52/60/0": "10.0",
+            f"{PUMPE}/52/62/0": "2.0",
+            f"{PUMPE}/52/87/0": "3.0",
+        },
+        _beschreibung(HYBRID, 26, "/50/7/0"),
+        *(_beschreibung(PUMPE, 7, a) for a in ("/52/60/0", "/52/87/0", "/52/51/0", "/52/62/0")),
+    )
+
+
+async def _eintrag(hass, anlage, **optionen):
+    from homeassistant.config_entries import ConfigEntryState
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = MockConfigEntry(domain=DOMAIN, state=ConfigEntryState.LOADED, options=optionen)
+    eintrag.add_to_hass(hass)
+    eintrag.runtime_data = {"coordinators": {"192.0.2.10": anlage}}
+    verwaltung = befund_holen(hass)
+    await verwaltung.eintrag_starten(eintrag)
+    [sammler] = verwaltung.sammler.values()
+    return verwaltung, eintrag, sammler
+
+
+async def _strom(hass, hass_ws_client):
+    from custom_components.heatnexus.befund.websocket import async_register_befund
+
+    async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    [stand] = (await client.receive_json())["result"]["anlagen"].values()
+    abschnitte = [a for a in stand["abschnitte"] if a["art"] == "strom"]
+    return {b["art"]: b for a in abschnitte for b in a["befunde"]}
+
+
+@pytest.mark.parametrize(
+    ("zaehler", "kosten", "geschaetzt"), [(None, 0.6, True), ("sensor.zaehler", 0.3, False)]
+)
+async def test_die_karte_der_biowin_hybrid(hass, hass_ws_client, zaehler, kosten, geschaetzt):
+    from homeassistant.util import dt as dt_util
+
+    anlage = _hybrid()
+    optionen = {"strompreis_fest": 30.0}
+    if zaehler:
+        optionen["192.0.2.10"] = {"wp_stromzaehler": zaehler}
+    hass.states.async_set("sensor.zaehler", "5000", {"unit_of_measurement": "Wh"})
+    verwaltung, eintrag, sammler = await _eintrag(hass, anlage, **optionen)
+    await sammler.messen(dt_util.now())
+    anlage.data["oids"][f"{PUMPE}/52/60/0"] = "16.0"
+    hass.states.async_set("sensor.zaehler", "6000", {"unit_of_measurement": "Wh"})
+    await sammler.messen(dt_util.now())
+
+    b = (await _strom(hass, hass_ws_client))["heizkosten"]
+    assert b["wert"] == kosten
+    [pumpe] = b["angaben"]["zeitraeume"]["heute"]["erzeuger"]
+    assert (pumpe["art"], pumpe["kwh"], pumpe["geschaetzt"]) == ("waermepumpe", 6, geschaetzt)
+
+    # Der gespeicherte Stand trägt Tage und Zählerstand über einen Neustart.
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    neu = Archiv.aus_dict(sammler.archiv.als_dict())
+    assert neu.kosten == sammler.archiv.kosten
+    assert neu.kosten_stand == sammler.archiv.kosten_stand
+    await verwaltung.eintrag_stoppen(eintrag)
+
+
+@pytest.mark.parametrize(("weitere", "angeboten"), [([], True), ([AEROWIN], False)])
+def test_den_stromzaehler_gibt_es_nur_bei_einer_waermepumpe(monkeypatch, weitere, angeboten):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import optionsformular
+
+    pumpen = [SimpleNamespace(prefix=p, fct_type=7) for p in [PUMPE, *weitere]]
+    monkeypatch.setattr(optionsformular, "koordinator", lambda *_: object())
+    monkeypatch.setattr(optionsformular, "waermepumpen", lambda _: pumpen)
+    assert bool(optionsformular._stromzaehlerfeld(None, "192.0.2.10", {})) is angeboten
+
+
+async def test_ohne_strompreis_zaehlt_nichts_und_der_alte_stand_verfaellt(hass, hass_ws_client):
+    from homeassistant.util import dt as dt_util
+
+    verwaltung, eintrag, sammler = await _eintrag(hass, _hybrid())
+    sammler.archiv.kosten_stand = {PUMPE: {"heizen": 1.0}}
+    await sammler.messen(dt_util.now())
+    assert sammler.archiv.kosten == {} and sammler.archiv.kosten_stand == {}
+    assert await _strom(hass, hass_ws_client) == {}
+    await verwaltung.eintrag_stoppen(eintrag)
+
+
+def test_der_stromzaehler_folgt_einer_umbenennung_und_laedt_nicht_neu():
+    from custom_components.heatnexus.erkennungsstand import NUR_ANZEIGE_OPTIONEN
+    from custom_components.heatnexus.formulare import normalize_options
+    from custom_components.heatnexus.verweise import anlagenoptionen_umschreiben
+
+    optionen = {"192.0.2.10": {"wp_stromzaehler": "sensor.a", "stromtarif_quelle": "sensor.b"}}
+    assert anlagenoptionen_umschreiben(optionen, "sensor.a", "sensor.c") == {
+        "192.0.2.10": {"wp_stromzaehler": "sensor.c", "stromtarif_quelle": "sensor.b"}
+    }
+    assert "wp_stromzaehler" in NUR_ANZEIGE_OPTIONEN
+    assert normalize_options({"wp_stromzaehler": " sensor.a "})["wp_stromzaehler"] == "sensor.a"
+    assert "wp_stromzaehler" not in normalize_options({})

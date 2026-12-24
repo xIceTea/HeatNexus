@@ -5,7 +5,7 @@
  */
 
 import { ohneGruppen } from "./werte.js";
-import { kalenderdatumText, zeitTeile, zeitzone } from "./zeit.js";
+import { zeitTeile, zeitzone } from "./zeit.js";
 
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
@@ -15,6 +15,8 @@ const STUNDE_S = 3600;
 // Bis anderthalb Stunden in Minuten, darüber in Stunden, wie die Liste in den Optionen.
 const MINUTEN_BIS_S = 90 * MINUTE_S;
 const SCHONGANG = "schongang";
+const STANDARD = "standard";
+const PROFILE = { standard: t("Standard"), schongang: t("Schongang"), individuell: t("Individuell") };
 const OHNE = "–";
 
 const ALTER = [
@@ -102,7 +104,7 @@ export const AbrufMixin = (Basis) =>
       const grund = ausfall ? null : MODBUS_STAND[hinweis];
       if (grund && !stufe) kopf.push(abzeichen("hinweis falt-leise", this._tMit("{n} Hinweis", { n: 1 })));
       const modbus = grund ? this._t(grund[0]) : !ausfall && werte > 0 ? this._t("Modbus aktiv") : "";
-      const profil = this._t(abruf.profil === SCHONGANG ? "Schongang" : "Standard");
+      const profil = this._t(PROFILE[abruf.profil]);
       kopf.push(this._faltText([profil, modbus].filter(Boolean).join(" · ")));
       return kopf;
     }
@@ -137,10 +139,7 @@ export const AbrufMixin = (Basis) =>
     }
 
     _abrufProfil(abruf) {
-      let wert = this._t("Standard");
-      if (abruf.profil === SCHONGANG) {
-        wert = abruf.laufzeit_tage ? this._tMit("Schongang, {tage} Tage", { tage: abruf.laufzeit_tage }) : this._t("Schongang");
-      }
+      const wert = abruf.laufzeit_tage ? this._tMit("Schongang, {tage} Tage", { tage: abruf.laufzeit_tage }) : this._t(PROFILE[abruf.profil]);
       const zeile = this._abrufZeile(this._t("Profil"), wert);
       const { eintrag, schritt } = abruf.optionen || {};
       // Einstellungen ändern nur Administratoren; für alle anderen bliebe der Weg ohne Ziel.
@@ -175,7 +174,7 @@ export const AbrufMixin = (Basis) =>
         knoten("h3", null, this._t("Abfrageintervall")),
         ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld]))),
       ];
-      if (abruf.profil === SCHONGANG) teile.push(knoten("p", "ab-neben", this._t(T_NACHLESEN)));
+      if (abruf.profil !== STANDARD) teile.push(knoten("p", "ab-neben", this._t(T_NACHLESEN)));
       return teile;
     }
 
@@ -196,7 +195,7 @@ export const AbrufMixin = (Basis) =>
       ];
       // Erreicht ist das Datum immer heute; dann sprechen Abzeichen und Meldung.
       if (!protokoll.hinweis_erreicht && protokoll.hinweis_am) {
-        const am = kalenderdatumText(protokoll.hinweis_am, this._hass, this._panelSprache());
+        const am = this._kalenderdatum(protokoll.hinweis_am);
         teile.push(this._abrufZeile(this._t("Neustart-Hinweis voraussichtlich am"), am));
       }
       const meldung = this._abrufMeldung(abruf, protokoll);
@@ -207,7 +206,7 @@ export const AbrufMixin = (Basis) =>
     /** Der Kalendertag eines Zeitpunkts in der Zone der Anzeige. */
     _abrufTag(zeitpunkt) {
       const { jahr, monat, tag } = zeitTeile(zeitpunkt, zeitzone(this._hass));
-      return kalenderdatumText(`${jahr}-${monat}-${tag}`, this._hass, this._panelSprache());
+      return this._kalenderdatum(`${jahr}-${monat}-${tag}`);
     }
 
     /** „51.100 Abfragen“; eingesetzt ohne `_tMit`, das den Tausenderpunkt sonst als Dezimalzeichen läse. */

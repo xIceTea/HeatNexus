@@ -103,7 +103,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
     formular("reconfigure", { errors: { base: "cannot_connect" }, description_placeholders: { adresse: "192.0.2.20" } }),
     formular("reconfigure", { errors: { base: "andere_steuerung" } }),
     formular("reconfigure", { errors: { base: "invalid_auth" } }),
-    () => abgelehnt(400, { errors: { port: "Value 0 is too small" } }),
+    () => abgelehnt(400, { errors: { base: ["Value 0.0 is too small for dictionary value @ data['anschluss']['port']"] } }),
     abschluss("reconfigure_successful"),
   ]);
   const name = s.bei("e1|192.0.2.11|label");
@@ -111,13 +111,15 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   name.ausloesen("input");
   await s.druecken("Adresse ändern");
   pruefen(s.rufe.length === 0 && s.feld("host").value === "192.0.2.11" && s.feld("port").value === "80" && !s.feld("username"), "Adresse: vorbelegt mit dem Stand, ohne einen Ablauf zu beginnen", s.rufe);
+  const klappe = s.dialog().querySelector(".es-portklappe");
+  pruefen(klappe && !klappe.open && klappe.textContent.includes("Anderer Port"), "Port: bei 80 eingeklappt", klappe && klappe.open);
   const passwort = s.feld("password");
   pruefen(passwort.type === "password" && passwort.value === "", "Passwort: verdeckt und nie vorbelegt", passwort.value);
   s.feld("host").value = " 192.0.2.20 ";
   await s.druecken("Prüfen und speichern");
   pruefen(JSON.stringify(s.rufe[0]) === JSON.stringify(["POST", EINTRAG, { handler: "heatnexus", entry_id: "e1" }]), "Adresse: beginnt „Neu konfigurieren“ am Eintrag", s.rufe[0]);
   pruefen(
-    JSON.stringify(s.rufe[1]) === JSON.stringify(["POST", `${EINTRAG}/f1`, { anlage: "192.0.2.11", host: "192.0.2.20", port: 80 }]),
+    JSON.stringify(s.rufe[1]) === JSON.stringify(["POST", `${EINTRAG}/f1`, { anlage: "192.0.2.11", host: "192.0.2.20", anschluss: { port: 80 } }]),
     "Passwort: ein leeres Feld wird nicht mitgeschickt", s.rufe[1]
   );
   pruefen(JSON.stringify(s.fehler()) === '[["es-fensterfehler-host","Keine Antwort von 192.0.2.20."]]' && s.feld("host").getAttribute("aria-invalid") === "true", "Falsche Adresse: der Fehler steht am Feld", s.fehler());
@@ -129,6 +131,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   s.feld("port").value = "";
   await s.druecken("Prüfen und speichern");
   pruefen(s.fehler()[0][0] === "es-fensterfehler-port" && s.fehler()[0][1] === ablauf.meldungen.ungueltiger_port, "Port: eine Ablehnung des Formulars steht am Port", s.fehler());
+  pruefen(klappe.open, "Port: die Ablehnung klappt ihn auf", klappe.open);
   s.feld("port").value = "80";
   await s.druecken("Prüfen und speichern");
   pruefen(!s.dialog() && passwort.value === "" && !JSON.stringify(s.gemeldet).includes(GEHEIM), "Passwort: nach dem Abschluss verworfen", passwort.value);
@@ -194,7 +197,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   const erwartet = [
     ["POST", OPTIONEN, { handler: "e1" }],
     ["POST", `${OPTIONEN}/f1`, { next_step_id: "steuerung_neu" }],
-    ["POST", `${OPTIONEN}/f1`, { label: "Haus 3", host: "192.0.2.12", port: 80, password: GEHEIM }],
+    ["POST", `${OPTIONEN}/f1`, { label: "Haus 3", host: "192.0.2.12", password: GEHEIM, anschluss: { port: 80 } }],
   ];
   pruefen(JSON.stringify(s.rufe) === JSON.stringify(erwartet), `Hinzufügen: geht über die Optionen, mit Namen (${fall})`, s.rufe);
   pruefen(!s.dialog() && s.gemeldet.join() === ablauf.meldungen.steuerung_hinzugefuegt && s.element._neuesLaedt, `Hinzufügen: danach fragt das Panel nach (${fall})`, s.gemeldet);
@@ -211,7 +214,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
     { ziel: null }
   );
   await s.druecken("Steuerung hinzufügen");
-  pruefen(!s.feld("username") && s.dialog().textContent.includes("Ab Werk 123."), "Benutzername: das Fenster fragt zuerst nur nach dem Passwort", s.dialog().textContent);
+  pruefen(!s.feld("username") && !s.dialog().textContent.includes("Ab Werk"), "Benutzername: das Fenster fragt zuerst nur nach dem Passwort", s.dialog().textContent);
   s.feld("host").value = "192.0.2.12";
   s.feld("password").value = GEHEIM;
   await s.druecken("Prüfen und hinzufügen");

@@ -55,8 +55,8 @@ def _neue_option(monkeypatch) -> None:
 
     vorher = einstellungen_felder.allgemein_schema
 
-    def _schema(*angaben):
-        schema, platzhalter = vorher(*angaben)
+    def _schema(*angaben, **weitere):
+        schema, platzhalter = vorher(*angaben, **weitere)
         return schema.extend({vol.Required("brandneu", default=False): bool}), platzhalter
 
     monkeypatch.setattr(einstellungen_felder, "allgemein_schema", _schema)
@@ -83,8 +83,10 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
 async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
     hass, hass_ws_client, monkeypatch
 ):
+    from custom_components.heatnexus.strompreis import OPTIONEN
+
     await _eintrag(hass, PLUS)
-    await _gesehen(hass, hass_ws_client)
+    await _gesehen(hass, hass_ws_client, *OPTIONEN)
     assert (await _antwort(hass, hass_ws_client))["nie_geoeffnet"] is False
 
     _neue_option(monkeypatch)

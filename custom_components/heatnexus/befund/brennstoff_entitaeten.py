@@ -1,4 +1,4 @@
-"""Brennstoff als Entitäten: Vorrat mit Lieferdienst, Heizwert bzw. Füllmenge, Datum „reicht bis“."""
+"""Brennstoff als Entitäten: Vorrat mit Lieferdienst, Heizwert bzw. Füllmenge, Datum, Energie."""
 
 from __future__ import annotations
 
@@ -9,13 +9,14 @@ from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfEnergy
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
@@ -24,7 +25,14 @@ from ..exceptions import mit_text
 from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
-from .brennstofflauf import einstellung, liefern, vorgabe, vorrat_jetzt, ziele_von
+from .brennstofflauf import (
+    einstellung,
+    liefern,
+    verbrauch_roh,
+    vorgabe,
+    vorrat_jetzt,
+    ziele_von,
+)
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
 from .laufzeit import Sammler
 
@@ -186,6 +194,8 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
+            "fruehestens": a.get("frueh"),
+            "spaetestens": a.get("spaet"),
             "lieferungen": [
                 {
                     k: eintrag[k]
@@ -195,6 +205,47 @@ class BrennstoffReichweite(_Lager, SensorEntity):
                 for eintrag in a.get("lieferungen") or []
             ],
         }
+
+
+class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
+    """Energie im verbrauchten Brennstoff als Zähler für das Energie-Dashboard."""
+
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 0
+
+    def __init__(self, anlage_id: str, ziel: AbgasZiel) -> None:
+        super().__init__(anlage_id, ziel)
+        self._attr_unique_id = entitaetskennung.energie(ziel.device_id)
+        self._attr_translation_key = "brennstoff_energie"
+        self._stand: dict[str, Any] = {}
+
+    @property
+    def native_value(self) -> float | None:
+        return self._stand.get("kwh")
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        return RestoredExtraData(self._stand)
+
+    async def async_added_to_hass(self) -> None:
+        if (daten := await self.async_get_last_extra_data()) is not None:
+            self._stand = daten.as_dict()
+        self._buchen()
+        await super().async_added_to_hass()
+
+    @callback
+    def _stand_neu(self) -> None:
+        self._buchen()
+        super()._stand_neu()
+
+    def _buchen(self) -> None:
+        if (s := self._sammler) is None:
+            return
+        lager = self._lager()
+        roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)
+        self._stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
 
 
 class BrennstoffVorrat(_Lager, NumberEntity):
@@ -403,9 +454,13 @@ def anmelden_taste(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCall
 
 @callback
 def anmelden_sensor(hass: HomeAssistant, entry: ConfigEntry, add: AddEntitiesCallback) -> None:
-    """Je Kessel mit Lager das Datum „reicht bis“."""
+    """Je Kessel mit Lager das Datum „reicht bis“ und der Energiezähler."""
     je_ziel_anmelden(
-        hass, entry, add, ziele_von, lambda s, z: [BrennstoffReichweite(s.anlage_id, z)]
+        hass,
+        entry,
+        add,
+        ziele_von,
+        lambda s, z: [BrennstoffReichweite(s.anlage_id, z), BrennstoffEnergie(s.anlage_id, z)],
     )
 
 

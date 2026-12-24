@@ -123,9 +123,12 @@ Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unt
 Ascheaustragung.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
-Brennstoff. Der Verbrauch steht bei den Zählerständen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
+Brennstoff. Der Verbrauch steht bei den Zählerständen. Der Sensor „Brennstoffenergie“
+zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
-gesamt und je Einheit.
+gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
+Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
+genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
 - **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
@@ -206,6 +209,23 @@ Ausblenden, und ein späterer Hinweis erscheint wie neu.
 
 Unter „Ansicht bearbeiten“ stellst du Kacheln breiter oder schmaler. Eine breite
 Kachel nennt unter der Spur den Zeitraum; „Brennerläufe“ ist von Anfang an breit.
+
+### Strompreis und Heizkosten
+
+Beide Karten stehen an Anlagen mit Wärmepumpe oder Hybridmanager unter „Strom“ und brauchen
+einen eingetragenen [Strompreis](#strompreis). „Heizkosten“ erscheint, sobald die ersten Werte
+gezählt sind. „Strompreis“ erscheint an einer Wärmepumpe ohne Hybridmanager nur mit einem Preis aus
+einer Entität, am Hybridmanager auch mit einem festen Preis.
+
+**Strompreis** zeigt den Endpreis, bei einem Preis aus einer Entität je Stunde für heute und morgen. An einer Wärmepumpe sind günstige
+und teure Stunden gefärbt, dazu steht das nächste günstige Fenster. An einem Hybridmanager zeigt die
+Karte den Preis, bis zu dem Strom günstiger heizt als Pellets. Weitere Tage erscheinen als Prognose,
+wenn die Quelle sie liefert.
+
+**Heizkosten** zeigt, was Wärmepumpe und Pellets heute, im Monat und im Jahr gekostet haben, samt
+Preis je kWh Wärme. Den Strom rechnet HeatNexus mit dem Preis der Stunde ab. Die AeroWIN DELUXE
+zählt ihn selbst; an der BioWIN Hybrid lässt sich in den Einstellungen ein Stromzähler wählen. Ohne
+Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu.
 
 ### So rechnet die Auswertung
 

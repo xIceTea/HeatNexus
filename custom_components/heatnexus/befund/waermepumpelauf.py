@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ..const import OID_SOFTWAREVERSION
@@ -107,7 +107,8 @@ def _kwh(coordinator: Any, z: WpZiel, adresse: str | None) -> float | None:
     return round(wert * waermepumpe.faktor((z.einheit or {}).get(adresse)), 3)
 
 
-def _zaehler(coordinator: Any, z: WpZiel) -> dict[str, float | None]:
+def zaehler(coordinator: Any, z: WpZiel) -> dict[str, float | None]:
+    """Die Zählerstände der Arbeitszahl; an fctType 27 in kWh."""
     if z.fct_type == 7:
         return {n: get_oid_value(coordinator, a, z.prefix) for n, a in TAGESZAEHLER.items()}
     return {
@@ -139,12 +140,17 @@ def _dauerbetrieb(
 ) -> None:
     """Starts je Stunde, Volumenstrom unter Minimum und Laufzeit der E-Heizung fortschreiben."""
     fluss, minimum = VOLUMENSTROM.get(z.fct_type, (None, None))
+    volumenstrom = abgerufen(coordinator, z.prefix, fluss)
+    abstand = timedelta(0)
+    if volumenstrom is not None:
+        abstand = coordinator.client.leseabstand(f"{z.prefix}{fluss}")
     messung = waermepumpe_grenzen.Messung(
         _starts(coordinator, z),
-        abgerufen(coordinator, z.prefix, fluss),
+        volumenstrom,
         abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
+        abstand,
     )
     tag = zeit.date().isoformat()
     lauf, eintrag = waermepumpe_grenzen.fortschreiben(
@@ -175,7 +181,7 @@ def messen(
         )
         gezaehlt = waermepumpe.zaehlt(z.fct_type, probe, ww_vorher.get(z.prefix))
         tage = waermepumpe.sammeln(
-            archiv.wp_tage(z.prefix), zeit, z.fct_type, probe, gezaehlt, _zaehler(coordinator, z)
+            archiv.wp_tage(z.prefix), zeit, z.fct_type, probe, gezaehlt, zaehler(coordinator, z)
         )
         archiv.wp_setzen(z.prefix, tage)
         _dauerbetrieb(coordinator, archiv, z, zeit, probe)

@@ -14,7 +14,7 @@ export const AUTOMATIK = `
     content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--hn-radius-kreis);
     background: var(--hn-akzent); box-shadow: 0 0 0 2px var(--hn-grund);
   }
-  .automatik-bereich h3 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 700; text-transform: none; letter-spacing: normal; opacity: 1; }
+  .automatik-bereich h3 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; letter-spacing: 0.2px; color: var(--hn-text); }
 
   /* Kopfkarte */
   .karte.automatik { padding: var(--hn-abstand-karte); }
@@ -89,18 +89,20 @@ export const AUTOMATIK = `
     display: inline-flex; align-items: center; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);
   }
   .automatik-gruppentitel .fragezeichen { width: 18px; height: 18px; font-size: var(--hn-schrift-11); }
-  /* Schalter: Text vorn, dahinter eine eckige Spur wie die Segmenttasten; eingeschaltet mit Haken. */
+  /* Schalter: Text vorn, dahinter eine runde Spur; eingeschaltet mit Haken. */
   .automatik-schalter {
-    display: inline-flex; align-items: center; gap: 12px; padding: 0; cursor: pointer;
-    background: none; border: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); font-weight: 600;
+    position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 0; cursor: pointer;
+    border-radius: var(--hn-radius-feld); background: none; border: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); font-weight: 600;
   }
+  /* Die Tippfläche reicht über die Spur hinaus auf 44 px. */
+  .automatik-schalter::after { content: ""; position: absolute; inset: -10px 0; }
   .automatik-schalter i {
-    flex: none; width: 42px; height: 24px; border-radius: var(--hn-radius-feld); position: relative;
+    flex: none; width: 42px; height: 24px; border-radius: var(--hn-radius-pille); position: relative;
     background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
     transition: background 0.2s, border-color 0.2s;
   }
   .automatik-schalter i::after {
-    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: calc(var(--hn-radius-feld) - 3px);
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: var(--hn-radius-kreis);
     background: var(--hn-gedaempft); transition: transform 0.2s, background 0.2s;
   }
   /* Der Haken sitzt im Knopf der eingeschalteten Seite. */
@@ -114,7 +116,6 @@ export const AUTOMATIK = `
   }
   .automatik-schalter.an i::after { transform: translateX(18px); background: var(--hn-akzent); }
   .automatik-schalter.an i::before { opacity: 1; }
-  .automatik-schalter:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 3px; border-radius: var(--hn-radius-feld); }
   @media (prefers-reduced-motion: reduce) {
     .automatik-schalter i, .automatik-schalter i::before, .automatik-schalter i::after { transition: none; }
   }
@@ -136,7 +137,6 @@ export const AUTOMATIK = `
   /* Was gerade wirkt: getönte Fläche und Punkt wie das laufende Zeitprogramm, ohne zweiten Rand. */
   .automatik-segment button.gilt { background: var(--hn-gilt-flaeche); color: var(--hn-text); }
   .automatik-punkt-gilt { flex: none; width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-gilt); }
-  .automatik-segment button:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-hinweis {
     display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px 14px;
     border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-13);
@@ -161,10 +161,8 @@ export const AUTOMATIK = `
     padding: 8px 16px; border-radius: var(--hn-radius-taste); border: 1px solid transparent; cursor: pointer; white-space: nowrap;
     font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
     background: var(--hn-akzent); color: var(--hn-akzent-text);
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
   }
   .automatik-knopf:hover:not([disabled]) { filter: brightness(1.08); }
-  .automatik-knopf:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .automatik-knopf.leise { background: transparent; color: inherit; border-color: var(--hn-linie); }
   .automatik-knopf.leise:hover:not([disabled]) { background: var(--hn-flaeche); filter: none; }
   .automatik-knopf.umriss {
@@ -181,8 +179,8 @@ export const AUTOMATIK = `
     opacity: 1; background: var(--hn-flaeche); color: var(--hn-gedaempft); border-color: var(--hn-linie);
   }
   .automatik-gespeichert { align-self: center; font-size: var(--hn-schrift-12); color: var(--hn-gut); }
-  .automatik-bereich .klickbar { border-radius: var(--hn-radius-feld); }
-  .automatik-bereich .klickbar:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  /* Nur Teile ohne eigenen Radius: Eine Pille bleibt eine Pille. */
+  :where(.automatik-bereich .klickbar) { border-radius: var(--hn-radius-feld); }
 
   /* Kennwerte */
   .automatik-werte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -198,7 +196,7 @@ export const AUTOMATIK = `
   .automatik-wert.breit { grid-column: span 2; }
   .automatik-wert .werte { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
   .automatik-wert .zahl { font-size: var(--hn-zahl-30); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .automatik-wert.sonne .zahl { color: var(--hn-sonne); }
+  .automatik-wert.sonne .zahl:not(.ohne-wert) { color: var(--hn-sonne); }
   .automatik-wert .neben { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .automatik-wert .fuss { font-size: var(--hn-schrift-11); margin-top: 8px; color: var(--hn-gedaempft); line-height: 1.4; }
   .automatik-wert .automatik-knopf { margin-top: 10px; }
@@ -293,9 +291,8 @@ export const AUTOMATIK = `
     border-radius: var(--hn-radius-taste); padding: 6px 0 5px; background: none; border: 1px solid transparent;
   }
   .automatik-stunde:hover { background: var(--hn-flaeche); }
-  .automatik-stunde:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   .automatik-stunde.gezeigt { background: var(--hn-flaeche); border-color: var(--hn-linie); }
-  .automatik-stunde.plan .sym, .automatik-stunde.plan .t, .automatik-stunde.plan .raum { opacity: 0.55; }
+  .automatik-stunde.plan .sym { opacity: 0.55; }
   .automatik-stunde.plan .streifen { opacity: 0.45; }
   .automatik-stunde .sym { font-size: var(--hn-schrift-14); line-height: 1.4; color: var(--hn-gedaempft); }
   .automatik-stunde .sym.sonne { color: var(--hn-sonne); }
@@ -303,8 +300,7 @@ export const AUTOMATIK = `
   .automatik-stunde .sym.wolke { color: var(--hn-gedaempft); }
   .automatik-stunde .uhr { white-space: nowrap; }
   .automatik-stunde .t { font-size: var(--hn-schrift-14); font-weight: 700; color: var(--hn-text); }
-  .automatik-stunde .t.kalt { color: var(--hn-text); }
-  .automatik-stunde .t.warm { color: var(--hn-text); }
+  .automatik-stunde.plan .t { color: var(--hn-gedaempft); }
   .automatik-stunde .streifen {
     height: 3px; border-radius: var(--hn-radius-pille); margin: 6px 6px 5px;
     background: color-mix(in srgb, var(--hn-text) 30%, transparent);
@@ -329,8 +325,8 @@ export const AUTOMATIK = `
     font-size: var(--hn-schrift-12); color: var(--hn-gedaempft);
   }
   .automatik-schalter.klein { font-size: var(--hn-schrift-12); font-weight: 500; gap: 8px; }
-  .automatik-schalter.klein i { width: 32px; height: 18px; border-radius: calc(var(--hn-radius-feld) - 2px); }
-  .automatik-schalter.klein i::after { top: 2px; left: 2px; width: 12px; height: 12px; border-radius: calc(var(--hn-radius-feld) - 4px); }
+  .automatik-schalter.klein i { width: 32px; height: 18px; }
+  .automatik-schalter.klein i::after { top: 2px; left: 2px; width: 12px; height: 12px; }
   .automatik-schalter.klein i::before { top: 4px; left: 21px; width: 3px; height: 6px; }
   .automatik-schalter.klein.an i::after { transform: translateX(14px); }
   .automatik-korrekturmarke {
@@ -405,17 +401,21 @@ export const AUTOMATIK = `
     cursor: pointer; list-style: none;
   }
   .automatik-einstellungskopf::-webkit-details-marker { display: none; }
-  .automatik-einstellungskopf .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }
-  .automatik-erweitert[open] .automatik-einstellungskopf .pfeil { transform: none; }
+  .automatik-einstellungskopf { position: relative; padding-right: calc(var(--hn-abstand-karte-x) + 32px); }
+  .automatik-einstellungskopf .pfeil {
+    position: absolute; top: calc(50% - 10px); right: var(--hn-abstand-karte-x);
+    --mdc-icon-size: 20px; opacity: 0.6; transition: transform var(--hn-dauer);
+  }
+  .automatik-erweitert[open] .automatik-einstellungskopf .pfeil { transform: rotate(180deg); }
   .automatik-einstellungskopf .titelblock { flex: 1; min-width: 180px; }
   .automatik-einstellungskopf .unter { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); margin-top: 2px; }
   .karte.automatik-erweitert { position: relative; }
   /* Die Tasten stehen nach dem summary und sitzen optisch in dessen Zeile; zugeklappt sind sie verborgen. */
   .automatik-einstellungstasten {
     display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
-    position: absolute; top: 14px; right: var(--hn-abstand-karte-x);
+    position: absolute; top: 14px; right: calc(var(--hn-abstand-karte-x) + 32px);
   }
-  .automatik-erweitert[open] > .automatik-einstellungskopf { padding-right: 380px; }
+  .automatik-erweitert[open] > .automatik-einstellungskopf { padding-right: 412px; }
   .automatik-erweitert:not([open]) .automatik-einstellungstasten { display: none; }
   .automatik-gruppen {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 0 var(--hn-abstand-karte-x) 4px;
@@ -424,8 +424,7 @@ export const AUTOMATIK = `
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 4px 16px 6px; min-width: 0;
   }
   .automatik-einstellungsgruppe h4 {
-    margin: 10px 0 4px; font-size: var(--hn-schrift-11); font-weight: 700; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--hn-gedaempft);
+    margin: 10px 0 4px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .automatik-feld {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -436,9 +435,8 @@ export const AUTOMATIK = `
   .automatik-feldtitel {
     padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); text-align: left;
   }
-  button.automatik-feldtitel { cursor: help; }
+  button.automatik-feldtitel { cursor: help; border-radius: var(--hn-radius-klein); }
   button.automatik-feldtitel:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
-  button.automatik-feldtitel:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; border-radius: var(--hn-radius-klein); }
   .automatik-feld.geaendert .automatik-feldtitel::after {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: var(--hn-radius-kreis);
     background: var(--hn-akzent); vertical-align: middle;
@@ -446,16 +444,15 @@ export const AUTOMATIK = `
   .automatik-feld .profilwert { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-feld.gesperrt { opacity: var(--hn-gesperrt); }
   .automatik-feld .eingabe { display: flex; align-items: center; gap: 8px; flex: none; }
-  .automatik-feld input, .automatik-feld select {
+  .automatik-feld .eingabe > input, .automatik-feld select {
     padding: 6px 10px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-14);
     background: var(--hn-grund); color: inherit; border: 1px solid var(--hn-linie);
   }
-  .automatik-feld input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
-  .automatik-feld input[type="time"] { width: 96px; }
+  .automatik-feld .eingabe > input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+  .automatik-feld .eingabe > input[type="time"] { width: 96px; }
   .automatik-feld select { min-width: 100px; }
   .automatik-feld.breit select { min-width: 200px; }
-  .automatik-feld.geaendert input, .automatik-feld.geaendert select { border-color: color-mix(in srgb, var(--hn-akzent) 55%, transparent); }
-  .automatik-feld input:focus-visible, .automatik-feld select:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+  .automatik-feld.geaendert .eingabe > input, .automatik-feld.geaendert .zahl-feld, .automatik-feld.geaendert select { border-color: color-mix(in srgb, var(--hn-akzent) 55%, transparent); }
   .automatik-feld .einheit { width: 28px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .automatik-leiste { display: flex; gap: 8px; margin: 0; padding: 16px var(--hn-abstand-karte-x); flex-wrap: wrap; }
 
@@ -469,7 +466,7 @@ export const AUTOMATIK = `
   .automatik-verweis:hover { text-decoration: underline; }
   .automatik-protokolltag {
     margin: 16px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--hn-linie);
-    font-size: var(--hn-schrift-11); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hn-gedaempft);
+    font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .automatik-protokoll { list-style: none; margin: 0; padding: 0; }
   .automatik-protokoll li {
@@ -538,7 +535,6 @@ export const AUTOMATIK = `
     font-size: var(--hn-schrift-17); line-height: 1; cursor: pointer;
   }
   .dialog-schliessen:hover { background: var(--hn-flaeche); opacity: 1; }
-  .dialog-schliessen:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .automatik-dialog section { margin-top: 14px; }
   .automatik-dialog h4 { margin: 0 0 6px; font-size: var(--hn-schrift-13); font-weight: 600; opacity: 0.7; }
   .automatik-dialog select { margin-top: 6px; }
@@ -555,7 +551,6 @@ export const AUTOMATIK = `
     border-radius: var(--hn-radius-feld); border: 1px solid var(--hn-linie);
     background: var(--hn-flaeche); color: inherit; font: inherit;
   }
-  .automatik-suche:focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
   .automatik-suche-leer { margin: 4px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   @media (max-width: 900px) {
     .automatik-gruppen { grid-template-columns: minmax(0, 1fr); }
@@ -578,6 +573,6 @@ export const AUTOMATIK = `
     .automatik-hinweis .text { flex: 1 1 100%; }
     .automatik-stundenlegende { margin-left: 0; }
     .automatik-einstellungstasten { position: static; padding: 0 20px 12px; }
-    .automatik-erweitert[open] > .automatik-einstellungskopf { padding-right: 20px; }
+    .automatik-erweitert[open] > .automatik-einstellungskopf { padding-right: calc(var(--hn-abstand-karte-x) + 32px); }
   }
 `;

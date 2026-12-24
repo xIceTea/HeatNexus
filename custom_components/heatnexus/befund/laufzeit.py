@@ -20,21 +20,20 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .. import waermequelle
+from .. import strompreis, strompreis_stand, waermequelle
 from ..automatik.eingaben import raum_messung, raumwert
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
 from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
 from ..const import (
-    BEFUND_UMZUG,
     CONF_HEIZRAUM,
     DOMAIN,
     POLL_BEFUND,
     QUELLE_ERZEUGER,
     SIGNAL_ZAEHLER_NACHGETRAGEN,
 )
-from ..erkennungsstand import systems
+from ..erkennungsstand import Umzug, systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
@@ -46,6 +45,7 @@ from . import (
     brennstoff,
     brennstofflauf,
     entitaetskennung,
+    heizkostenlauf,
     kessellauf,
     laufliste,
     meldungszahl,
@@ -145,11 +145,6 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
-def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
-    """Grenze je Start und Einstellungen der Baureihe des Kessels; leer ohne Beleg."""
-    return laufliste.der_baureihe(coordinator, prefix, "takt")
-
-
 def hat_kessel(coordinator: Any) -> bool:
     """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
@@ -174,7 +169,7 @@ def abruf(coordinator: Any) -> set[str]:
     je_kreis = (*HEIZKREIS.values(), RESTZEIT, BETRIEBSWAHL)
     adressen = {f"{p}{a}" for p in kreise if p for a in je_kreis}
     for p in kessel_mit_startzaehler(coordinator):
-        einstellungen = takt_der_baureihe(coordinator, p).get("einstellungen", ())
+        einstellungen = laufliste.der_baureihe(coordinator, p, "takt").get("einstellungen", ())
         adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
@@ -325,7 +320,7 @@ class Sammler:
     # --- Speicher -----------------------------------------------------------
     async def laden(self) -> None:
         try:
-            self.archiv = Archiv.aus_dict(await self._laden_oder_umziehen())
+            self.archiv = Archiv.aus_dict(await self._store.async_load())
         except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
             _LOGGER.warning(
                 "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True
@@ -336,17 +331,15 @@ class Sammler:
                 self.nachrechnen(), f"heatnexus_befund_{self.anlage_id}"
             )
 
-    async def _laden_oder_umziehen(self) -> Any:
-        """Das eigene Archiv; nach einem Adresswechsel das der alten Adresse."""
-        roh = await self._store.async_load()
-        alt = self.hass.data.get(BEFUND_UMZUG, {}).pop((self.entry.entry_id, self._host), None)
-        if roh is not None or not alt:
-            return roh
-        alter = speicher(self.hass, self.entry.entry_id, alt)
-        if (roh := await alter.async_load()) is not None:
-            await self._store.async_save(roh)
-            await alter.async_remove()
-        return roh
+    @property
+    def host(self) -> str:
+        """Die Adresse der Steuerung, wie sie geladen wurde."""
+        return self._host
+
+    def umzug(self, ziel: Store) -> Umzug:
+        """Der Umzug des laufenden Archivs; ein unlesbares zieht als Datei um."""
+        daten = None if self._schreibschutz else self.archiv.als_dict
+        return Umzug(self._store, ziel, daten, partial(setattr, self, "_store"))
 
     async def _unlesbar_sichern(self) -> None:
         """Wie die Automatik: Die unlesbare Datei bleibt als Kopie, bevor ein Speichern sie ersetzt."""
@@ -395,6 +388,8 @@ class Sammler:
             if teil not in self.aus
             for oid in adressen
         }
+        if BEFUND not in self.aus:
+            noetig |= strompreis_stand.abruf(self.coordinator, self.entry.options or {})
         for oid in sorted(noetig - self._abruf):
             anmelden(oid, POLL_BEFUND)
             self._abruf.add(oid)
@@ -533,6 +528,7 @@ class Sammler:
             lambda: waermepumpelauf.messen(c, archiv, self._wp_lauf, zeit),
             self._wp_lauf,
         )
+        self._schritt("heizkosten", lambda: self._kosten_buchen(jetzt, zeit), None)
         if geschlossen:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
@@ -540,6 +536,26 @@ class Sammler:
         elif gezaehlt or software:
             # Gezählte Laufzeit und ein Softwarewechsel lassen sich nach einem Neustart nicht nachholen.
             self.speichern()
+
+    def stromzaehler(self) -> str | None:
+        """Der gewählte Stromzähler der Wärmepumpe dieser Anlage."""
+        return heizkostenlauf.zaehler_der_anlage(self.entry.options or {}, self._host)
+
+    def _kosten_buchen(self, jetzt: datetime, zeit: datetime) -> None:
+        """Wärme und Kosten je Erzeuger; ohne Strompreis oder Wärmepumpe zählt nichts."""
+        optionen = self.entry.options or {}
+        preise = strompreis.lesen(self.hass, optionen, jetzt)
+        if (
+            BEFUND in self.aus
+            or preise is None
+            or strompreis_stand.anlage_von(self.coordinator) is None
+        ):
+            # Der alte Stand verfällt; sonst zählte die Pause später auf einen Tag.
+            self.archiv.kosten_stand = {}
+            return
+        zaehler = self.stromzaehler()
+        strom = heizkostenlauf.zaehlerstand(self.hass, zaehler)
+        heizkostenlauf.messen(self.coordinator, self.archiv, preise.jetzt, strom, zeit, zaehler)
 
     def _ohne_anlage(self, zeit: datetime) -> None:
         """Antwortet die Anlage nicht, sind ihre Werte alt; gezählt werden nur eigene Wärmequellen."""
@@ -757,7 +773,7 @@ class Sammler:
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:
         starts, bh = self._wert(prefix, STARTS), self._wert(prefix, BH)
-        takt = takt_der_baureihe(self.coordinator, prefix)
+        takt = laufliste.der_baureihe(self.coordinator, prefix, "takt")
         lauf = laufliste.der_baureihe(self.coordinator, prefix, "lauf")
         mindest = lauf.get("mindesttemperatur", {}).values()
         return auswertung.Kessel(
@@ -1013,6 +1029,14 @@ class BefundVerwaltung:
                 sammler.melden()
             except Exception:  # der Befund ist eine Zugabe; der Betrieb läuft weiter
                 _LOGGER.debug("Befund %s: Messung fehlgeschlagen", sammler.anlage_id, exc_info=True)
+
+    def umzug(self, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
+        """Der Umzug des Archivs einer Steuerung auf ihre neue Adresse, geladen oder nicht."""
+        ziel = speicher(self.hass, entry.entry_id, neu)
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id and sammler.host == alt:
+                return sammler.umzug(ziel)
+        return Umzug(speicher(self.hass, entry.entry_id, alt), ziel)
 
     async def eintrag_stoppen(self, entry: ConfigEntry) -> None:
         if (abmelden := self._abmelden.pop(entry.entry_id, None)) is not None:

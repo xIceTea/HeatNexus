@@ -289,6 +289,25 @@ async def test_websocket_liefert_anlagen(hass, hass_ws_client, anlage):
     assert {"lage", "abschnitte", "anlage", "stand"} <= set(stand)
 
 
+async def test_websocket_antwortet_wenn_ein_eintrag_waehrenddessen_neu_laedt(
+    hass, hass_ws_client, anlage, monkeypatch
+):
+    from custom_components.heatnexus.befund import websocket
+
+    verwaltung, _ = anlage
+
+    async def neu_laden(*_):
+        verwaltung.sammler.clear()
+
+    monkeypatch.setattr(websocket, "_nacht_einsetzen", neu_laden)
+    websocket.async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    antwort = await client.receive_json()
+    assert antwort["success"]
+    assert len(antwort["result"]["anlagen"]) == 1
+
+
 async def test_entfernen_verwirft_das_archiv(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -749,7 +768,7 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     purowin_abgas(sammler)
     heute = dt_util.now().date()
     sammler.archiv.tage_k[KESSEL] = {
-        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 15)
+        (heute - timedelta(days=i)).isoformat(): {"kwh": 120.0} for i in range(1, 14)
     }
     zahlen, sensoren = [], []
     be.anmelden_number(hass, eintrag, zahlen.extend)
@@ -770,6 +789,61 @@ async def test_brennstoff_vorrat_lieferung_und_reichweite(hass, anlage):
     assert vorrat.native_value == 25.0
     # Die Kennungen stehen am Sensor; ein eingetragener Bestand gehört nicht dazu.
     assert [e["id"] for e in reichweite.extra_state_attributes["lieferungen"]] == [2]
+    assert reichweite.extra_state_attributes["fruehestens"] is None
+    angaben = {"datum": "2026-12-21", "frueh": "2026-12-12", "spaet": "2027-01-03"}
+    reichweite._befund = lambda: {"angaben": angaben}
+    attribute = reichweite.extra_state_attributes
+    assert (attribute["fruehestens"], attribute["spaetestens"]) == ("2026-12-12", "2027-01-03")
+
+
+async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage, monkeypatch):
+    """Der wiederhergestellte Stand zählt weiter; Verbrauch aus der Zeit ohne Home Assistant kommt dazu."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    heute = dt_util.now().date()
+    gestern = (heute - timedelta(days=1)).isoformat()
+    sammler.archiv.tage_k[KESSEL] = {gestern: {"kwh": 0.0}}
+
+    def zaehler():
+        sensoren = []
+        be.anmelden_sensor(hass, eintrag, sensoren.extend)
+        sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+        sensor.hass = hass
+        sensor.entity_id = "sensor.brennstoffenergie"
+        monkeypatch.setattr(sensor, "async_write_ha_state", lambda: None)
+        return sensor
+
+    erster = zaehler()
+    gespeichert = {"kwh": 500.0, "ab": gestern, "gebucht": {gestern: 0.0}}
+    monkeypatch.setattr(erster, "async_get_last_extra_data", _antwort(None))
+    await erster.async_added_to_hass()
+    assert erster.native_value == 0.0
+
+    zweiter = zaehler()
+    monkeypatch.setattr(
+        zweiter, "async_get_last_extra_data", _antwort(be.RestoredExtraData(gespeichert))
+    )
+    await zweiter.async_added_to_hass()
+    assert zweiter.native_value == 500.0
+    sammler.archiv.tage_k[KESSEL] = {gestern: {"kwh": 80.0}}
+    sammler.aktualisieren()
+    await hass.async_block_till_done()
+    assert zweiter.native_value == pytest.approx(600.0, abs=1.0)
+    assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
+
+
+def _antwort(wert):
+    async def geben():
+        return wert
+
+    return geben
 
 
 def test_lieferung_speichert_nur_eigene_werte():
@@ -1810,7 +1884,10 @@ def test_dauerbetrieb_nur_aus_abgerufenen_werten(im_abruf, felder):
     oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
     koordinator = SimpleNamespace(
         data={"devices": [d(a) for a in ("60/18", "52/81", "52/50", "50/70")], "oids": oids},
-        client=SimpleNamespace(abrufplan={f"/1/61/0/{a}/0" for a in im_abruf}),
+        client=SimpleNamespace(
+            abrufplan={f"/1/61/0/{a}/0" for a in im_abruf},
+            leseabstand=lambda _oid: timedelta(minutes=1),
+        ),
     )
     archiv = Archiv()
     waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))
