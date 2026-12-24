@@ -26,7 +26,7 @@ from ..const import (
     STRUKTUR_WARTETAKTE_MAX,
     UPDATE_INTERVAL,
 )
-from ..exceptions import CannotConnect
+from ..exceptions import CannotConnect, mit_text
 from .ableitungen import AbleitungenMixin
 from .abruf import AbrufMixin
 from .antwortzeit import Messreihe
@@ -413,9 +413,7 @@ class WindhagerHttpClient(
         fehlt |= self.registriert() - {d.get("id") for d in self.devices}
         if fehlt:
             _LOGGER.debug("%s: nicht wiedergefunden: %s", self.host, sorted(map(str, fehlt)))
-            raise CannotConnect(
-                f"fehlerhafte Angaben der Steuerung, {len(fehlt)} Entitäten fehlten"
-            )
+            raise mit_text(CannotConnect, "struktur_unlesbar", anlage=self.host, status=200)
 
     def _strukturlauf_gescheitert(self) -> None:
         """Der alte Abdruck gilt wieder; die Abweichung meldet sich nach wachsender Pause neu."""
