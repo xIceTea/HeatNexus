@@ -618,16 +618,34 @@ async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_c
     assert anlage.s.gesendet == ["1300"]
 
 
-async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(
-    hass, anlage, monkeypatch
-):
+async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(hass, anlage):
     await anlage.s.nachtragen("1300")
     anlage.s.abrufen(anlage.sammler, "5000")
-    await _neustart(hass, monkeypatch, anlage, "3000")
+    anlage.s.stand = "3000"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_passt_nicht"
     anlage.s.stand = "6000"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
+    assert anlage.s.gesendet == ["1300"]
+
+
+@pytest.mark.parametrize("sprung", [8200, 5000], ids=["echt", "von_hand_geaendert"])
+async def test_ein_nachtrag_aus_der_speicherdatei_laesst_sich_nicht_abziehen(
+    hass, hass_ws_client, hass_storage, anlage, monkeypatch, sprung
+):
+    """Die Datei lässt sich ändern oder aus einer Sicherung holen; abgezogen wird nur selbst Geschriebenes."""
+    await anlage.s.nachtragen("9400")
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+    _abgelegt(hass_storage, anlage.sammler)["nachtraege"][STUNDEN][0]["sprung"] = sprung
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    await _neustart(hass, monkeypatch, anlage, "9400")
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
     assert anlage.s.gesendet == []
+    [nachtrag] = await _liste(await hass_ws_client(hass))
+    assert nachtrag["verfallen"] and nachtrag["von"] == 1200
+
+    await anlage.s.nachtragen("9500")
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == "9400"
 
 
 async def test_ein_nachtrag_nach_dem_neubeginn_oeffnet_den_aelteren_nicht(hass, anlage):

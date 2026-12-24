@@ -346,6 +346,7 @@ class Sammler:
     async def laden(self) -> None:
         try:
             self.archiv = Archiv.aus_dict(await self._store.async_load())
+            self.archiv.nachtraege_schliessen()
         except Exception:  # ein defekter Befund darf die Einrichtung nicht aufhalten
             _LOGGER.warning(
                 "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True

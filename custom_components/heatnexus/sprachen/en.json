@@ -2151,7 +2151,7 @@
   "Erhöhen um": "Increase by",
   "Nachtragen": "Restore",
   "Sondereinstellungen": "Special settings",
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen lässt sich nur ein Nachtrag aus HeatNexus. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.": "At your own risk. A reading can only be increased. Only entries made with HeatNexus can be undone. Warranty and maintenance depend on the operating hours. If a reading drops by more than 10\u202f%, Home Assistant's long-term statistics add the whole new reading.",
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur bis zum nächsten Neustart. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.": "At your own risk. A reading can only be increased. Entries can only be undone until the next restart. Warranty and maintenance depend on the operating hours. If a reading drops by more than 10\u202f%, Home Assistant's long-term statistics add the whole new reading.",
   "Rückgängig machen": "Undo",
   "Nachtrag rückgängig machen": "Undo restored reading",
   "Nachtrag rückgängig machen?": "Undo restored reading?",

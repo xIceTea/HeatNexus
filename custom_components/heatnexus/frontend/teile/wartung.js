@@ -24,7 +24,7 @@ const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen lässt sich nur ein Nachtrag aus HeatNexus. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur bis zum nächsten Neustart. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
 // So lange wartet ein Fenster auf den Stand der Steuerung; ohne Verbindung antwortet Home Assistant nie.
 const NACHTRAEGE_WARTEN_MS = 10000;
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.

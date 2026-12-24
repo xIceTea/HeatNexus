@@ -745,6 +745,16 @@ class Archiv:
         """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
         return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
 
+    def nachtraege_schliessen(self) -> None:
+        """Offene Nachträge aus der Speicherdatei verfallen: Sie lässt sich ändern, abgezogen wird nichts daraus.
+
+        Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
+        """
+        for liste in self.nachtraege.values():
+            for nachtrag in liste:
+                if _offen(nachtrag) and "begonnen" not in nachtrag:
+                    nachtrag["verfallen"] = True
+
     def nachtrag_merken(self, adresse: str, nachtrag: dict[str, Any]) -> None:
         """Einen Nachtrag festhalten; über der Höchstzahl fallen die ältesten heraus."""
         liste = self.nachtraege.setdefault(adresse, [])

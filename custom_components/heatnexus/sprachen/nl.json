@@ -2156,7 +2156,7 @@
   "Erhöhen um": "Verhogen met",
   "Nachtragen": "Aanvullen",
   "Sondereinstellungen": "Speciale instellingen",
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen lässt sich nur ein Nachtrag aus HeatNexus. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.": "Op eigen risico. Een tellerstand kan alleen worden verhoogd. Alleen een aanvulling uit HeatNexus is ongedaan te maken. Garantie en onderhoud hangen af van de bedrijfsuren. Daalt een stand meer dan 10\u202f%, dan telt de langetermijnstatistiek van Home Assistant de hele nieuwe stand erbij.",
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur bis zum nächsten Neustart. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.": "Op eigen risico. Een tellerstand kan alleen worden verhoogd. Ongedaan maken kan alleen tot de volgende herstart. Garantie en onderhoud hangen af van de bedrijfsuren. Daalt een stand meer dan 10\u202f%, dan telt de langetermijnstatistiek van Home Assistant de hele nieuwe stand erbij.",
   "Rückgängig machen": "Ongedaan maken",
   "Nachtrag rückgängig machen": "Aanvulling ongedaan maken",
   "Nachtrag rückgängig machen?": "Aanvulling ongedaan maken?",
