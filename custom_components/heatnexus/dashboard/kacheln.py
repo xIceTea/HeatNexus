@@ -36,7 +36,7 @@ KESSEL_NEBEN = (
     ("flue_gas_temperature", "Abgas"),
     ("return_temperature", "Rücklauf"),
 )
-KESSEL_WERTE = (
+KESSEL_WERTE: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("combustion_chamber_temperature", "Brennkammer", {}),
     ("burner_starts", "Brennerstarts", GANZ),
     ("operating_hours", "Betriebsstunden", GANZ),
@@ -45,7 +45,7 @@ KESSEL_WERTE = (
     ("maintenance_main_cleaning_hours", "Hauptreinigung", {**GANZ, "warnung_unter": 50}),
     ("maintenance_service_hours", "Wartung", {**GANZ, "warnung_unter": 50}),
 )
-HEIZKREIS_WERTE = (
+HEIZKREIS_WERTE: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("flow_temperature", "Vorlauf", {}),
     ("flow_temperature_target", "Vorlauf Soll", {}),
     ("room_temperature", "Raum", {}),
@@ -53,7 +53,7 @@ HEIZKREIS_WERTE = (
     ("circuit_pump", "Pumpe", SCHALTER),
     ("dhw_temperature", "Warmwasser", {}),
 )
-WARMWASSER_WERTE = (
+WARMWASSER_WERTE: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("dhw_temperature", "Warmwasser", {}),
     ("dhw_temperature_target", "Soll", {}),
     ("dhw_charge_pump", "Ladepumpe", SCHALTER),

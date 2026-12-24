@@ -97,11 +97,11 @@ def _hinweise_entfernen(hass: HomeAssistant, entry_id: str, host: str) -> None:
 def _stand_lesen(daten: dict[str, Any]) -> tuple[int, str | None, bool]:
     """Anfragen, Beginn und ob der Stand unbekannt ist; ohne brauchbare Zahl ist er es."""
     wert, seit = daten.get("anfragen"), daten.get("seit")
-    brauchbar = isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0
+    zahl = wert if isinstance(wert, int) and not isinstance(wert, bool) and wert >= 0 else None
     return (
-        wert if brauchbar else 0,
+        zahl or 0,
         seit if isinstance(seit, str) else None,
-        not brauchbar or daten.get("unbekannt") is True,
+        zahl is None or daten.get("unbekannt") is True,
     )
 
 

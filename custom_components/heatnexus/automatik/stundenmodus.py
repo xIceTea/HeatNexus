@@ -27,7 +27,7 @@ def _ereignisse(
     Ein Eingriff von einem Vortag (z. B. nur_ww über Mitternacht) zählt als
     Startzustand mit; nur Eingriffe nach `tag` werden verworfen.
     """
-    liste = []
+    liste: list[tuple[datetime, str, datetime | None]] = []
     for eintrag in protokoll:
         if eintrag.get("art") != "geschrieben":
             continue
