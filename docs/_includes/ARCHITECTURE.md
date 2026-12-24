@@ -278,7 +278,9 @@ dem eingestellten Abfrageintervall, das mindestens 60 s beträgt
 
 Das Profil je Steuerung verschiebt die Klassen. Im Profil `schongang` laufen
 Einstellwerte in `slow` statt in `normal`, außer Werten, die die Steuerung selbst
-umstellt, und den Werten von Thermostat und Automatik. Am InfoWIN Touch zählt
+umstellt, und den Werten von Thermostat und Automatik. Ohne InfoWIN Touch gelten
+dort die Ziele 120, 300 und 900 s. Im Profil `individuell` kommen die Ziele aus
+den eingetragenen Minuten je Klasse. Am InfoWIN Touch zählt
 `protokoll.py` die Abfragen; im Schongang streckt es den Abstand nach der
 gewählten Laufzeit, und die Klassen laufen fest in jedem 1., 4. und 30. Durchlauf.
 
@@ -356,7 +358,7 @@ von Hand gepflegt.
 | `ebene_auf_zeit.py`, `aufnehmen.py` | Menüansicht: Ebenen auf Zeit öffnen, einzelne Werte aufnehmen |
 | `schreibfolge.py`, `freigabe.py`, `ferienprogramm.py`, `zirkulation.py` | was vor und nach einer Bedienung gilt |
 | `energy_pilot.py`, `energy_pilot_lauf.py`, `stromtarif.py`, `stromtarif_lauf.py`, `stromtarif_takt.py` | Energy Pilot und lokaler Stromtarif der Wärmepumpe |
-| `strompreis.py`, `strompreis_stand.py`, `preisabruf.py`, `hybridpreis.py` | Strompreis und seine Quellen, Karte „Strompreis“, Übergabe an den Hybridmanager |
+| `strompreis.py`, `strompreis_stand.py`, `preisabruf.py`, `hybridpreis.py` | Strompreis und seine Quellen, Karte „Strom und Heizkosten“, Übergabe an den Hybridmanager |
 | `waermequelle.py` | Wärmequellen ohne Windhager-Steuerung |
 | `moduluhren.py`, `repairs.py` | Reparaturhinweise |
 | `auslieferung.py`, `karte.py` | Frontend-Dateien und die Lovelace-Karte ausliefern |
