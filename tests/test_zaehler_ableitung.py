@@ -507,6 +507,8 @@ async def _anmelden(hass, entity):
 
     entity.entity_id = "sensor.pruefwert"
     entity.coordinator.config_entry = None
+    # Ohne Konfigurationseintrag darf Home Assistant kein Gerät anlegen.
+    entity._attr_device_info = None
     entity.coordinator.last_update_success = True
     plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
     await plattform.async_add_entities([entity])
