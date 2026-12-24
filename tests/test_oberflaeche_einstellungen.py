@@ -118,6 +118,8 @@ def faelle() -> list[str]:
         "Entität: halb Getipptes übersteht das Neuzeichnen",
         "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht",
         "Entität: beim Verlassen des Felds gilt der Text",
+        "Zahl: Unlesbares geht nicht als geleertes Feld an den Server",
+        "Zahl: ein geleertes Feld entfernt den Wert",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):
