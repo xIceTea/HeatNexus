@@ -280,9 +280,13 @@ def _zaehleranlage(
         return status, ""
 
     client._datapoint_lesen, client._put, client.anlage = lesen, put, anlage
-    client.nach_dem_nachtrag = lambda oid, sprung, wert, _kontext: client.gemeldet.append(
-        (oid, sprung, wert)
-    )
+    client.spaet = []
+
+    def nachgetragen(oid, sprung, wert, _kontext, spaet):
+        client.gemeldet.append((oid, sprung, wert))
+        client.spaet.append(spaet)
+
+    client.nach_dem_nachtrag = nachgetragen
     return client
 
 
@@ -389,7 +393,7 @@ def test_vorgemerkt_wird_der_stand_den_die_anlage_meldet():
     client = _zaehleranlage("1200", rundet=lambda wert: str(int(wert) + 1))
     _zuschlag(client, 300)
     assert client.vorgemerkt == [(BETRIEBSSTUNDEN, "1501")]
-    assert client.gemeldet == [(BETRIEBSSTUNDEN, 301, "1501")]
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 300, "1501")]
 
 
 def test_ein_spaet_gemeldeter_nachtrag_wird_beim_naechsten_lesen_verbucht(caplog):
@@ -539,12 +543,20 @@ def test_die_aktion_schreibt_den_zuschlag():
 # ---------------------------------------------------------------------------
 # Rücknahme eines Nachtrags
 # ---------------------------------------------------------------------------
-# Stand vor dem Nachtrag und sein Sprung: 1200 h auf 9400 h.
-NACHTRAG = (1200.0, 8200.0)
+# Höchster bekannter Stand und Sprung des Nachtrags: 1200 h auf 9400 h.
+NACHTRAG = (9400.0, 8200.0)
 
 
 def _zuruecknehmen(client, nachtrag=NACHTRAG):
-    return asyncio.run(client.nachtrag_zuruecknehmen(BETRIEBSSTUNDEN, lambda: nachtrag))
+    """Der Stand, den die Anlage danach meldet und der vorgemerkt wird, sonst ``None``."""
+    client.begonnen, vorgemerkt = [], []
+    client.nach_dem_schreiben = lambda _oid, wert: vorgemerkt.append(wert)
+
+    async def beginnen(stand, ziel):
+        client.begonnen.append((stand, ziel, list(client.gesendet)))
+
+    asyncio.run(client.nachtrag_zuruecknehmen(BETRIEBSSTUNDEN, lambda _: nachtrag, beginnen))
+    return vorgemerkt[0] if vorgemerkt else None
 
 
 @pytest.mark.parametrize(("stand", "danach"), [("9400", "1200"), ("9457", "1257")])
@@ -557,7 +569,7 @@ def test_die_ruecknahme_zieht_den_sprung_ab_und_behaelt_seither_gezaehltes(stand
 
 def test_die_ruecknahme_traegt_die_stellen_des_stands():
     client = _zaehleranlage("12.53")
-    assert _zuruecknehmen(client, (0.5, 12.0)) == "0.53"
+    assert _zuruecknehmen(client, (12.5, 12.0)) == "0.53"
 
 
 def test_ein_kleinerer_stand_als_der_nachgetragene_wird_abgewiesen():
@@ -651,3 +663,36 @@ def test_dienst_zahlenfeld_und_menueansicht_verringern_auch_nach_einem_nachtrag_
         asyncio.run(getattr(client, weg)(BETRIEBSSTUNDEN, "1200"))
     assert fehler.value.translation_key == "zaehler_nur_aufwaerts"
     assert client.gesendet == [BETRIEBSSTUNDEN]
+
+
+@pytest.mark.parametrize("status", [200, 502])
+def test_nach_der_ruecknahme_zeigt_der_abruf_den_nachgetragenen_stand_nicht_mehr(status):
+    """Die Vormerkung des Nachtrags läge sonst bis zu ihrem Ablauf über dem gelesenen Wert."""
+    import contextlib
+
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    client = _zaehleranlage("18127", status=status)
+    client.register_poll_oid(BETRIEBSSTUNDEN)
+    with contextlib.suppress(WindhagerWriteError):
+        asyncio.run(client.update(BETRIEBSSTUNDEN, "18227"))
+    client.vormerken(BETRIEBSSTUNDEN, "18227")
+    with contextlib.suppress(WindhagerWriteError):
+        _zuruecknehmen(client, (18227.0, 100.0))
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "18127")])
+    assert client.ueberlagern(dict(client._letzte_werte)) == {BETRIEBSSTUNDEN: "18127"}
+
+
+def test_vor_dem_schreiben_der_ruecknahme_wird_ihr_beginn_gesichert():
+    client = _zaehleranlage("9457")
+    _zuruecknehmen(client)
+    assert client.begonnen == [(9457, 1257, [])]
+
+
+@pytest.mark.parametrize(("nimmt_an", "spaet"), [(True, False), (False, True)])
+def test_nach_dem_nachfassen_gilt_ein_nachtrag_als_spaet(nimmt_an, spaet):
+    client = _zaehleranlage("1200", nimmt_an=nimmt_an)
+    asyncio.run(client.update(BETRIEBSSTUNDEN, "1201"))
+    client._gelesenes_uebernehmen([(BETRIEBSSTUNDEN, "1201")])
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 1, "1201")]
+    assert client.spaet == [spaet]

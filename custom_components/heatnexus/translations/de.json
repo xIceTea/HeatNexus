@@ -1566,13 +1566,19 @@
       "message": "Dieser Zähler läuft in Schritten von {schritt}. Der Wert {wert} passt nicht dazu. Datenpunkt {oid}."
     },
     "nachtrag_passt_nicht": {
-      "message": "Der Zähler steht auf {stand} und damit unter dem nachgetragenen Stand {wert}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen. Datenpunkt {oid}."
+      "message": "Der Zähler stand schon auf {wert} und steht jetzt auf {stand}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen. Datenpunkt {oid}."
     },
     "nachtrag_nicht_offen": {
       "message": "Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren."
     },
     "nachtrag_nicht_bestaetigt": {
-      "message": "Die Anlage hat den neuen Stand nicht bestätigt. Der Nachtrag bleibt bestehen."
+      "message": "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter."
+    },
+    "nachtrag_ungeklaert": {
+      "message": "Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin ist kein zweiter Versuch möglich."
+    },
+    "nachtrag_nicht_gesichert": {
+      "message": "Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben."
     },
     "sack_nicht_zurueck": {
       "message": "Heute ist kein Sack dieser Größe gebucht, der sich zurücknehmen ließe."

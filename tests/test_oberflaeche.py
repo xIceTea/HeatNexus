@@ -1145,6 +1145,11 @@ def zaehler() -> dict:
         "Nachträge: Zeit, Benutzer, Stände, Taste am neuesten offenen",
         "Rücknahme: Rückfrage, Aufruf, neue Liste",
         "Rücknahme: Abweisung im Fenster, gesperrt bei neu begonnenem Zähler",
+        "Einheit: Stand und Einheit der Steuerung in Fenster und Liste",
+        "Fenster: zwei Klicks öffnen eines",
+        "Verfallen: Hinweis statt Taste",
+        "Ladefehler: Zeile in der Karte, Fenster gesperrt",
+        "Zahlenfeld: Name der Anlage",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

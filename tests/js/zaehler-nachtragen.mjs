@@ -59,6 +59,12 @@ const faelle = [];
 
 const PHASE = "sensor.biowin_betriebsphase";
 
+// Was der Server zu jedem Zähler nennt: Stand und Einheit der Steuerung.
+const staende = (stunden) => ({
+  [STUNDEN]: { stand: stunden, einheit: "h", anlage: "Scheune" },
+  [BRENNSTOFF]: { stand: "42.004", einheit: "t", anlage: "Haus" },
+});
+
 function panelBauen({ fehler = null, warten = null, stunden = "23800" } = {}) {
   const element = new klasse();
   const gerufen = [];
@@ -80,7 +86,7 @@ function panelBauen({ fehler = null, warten = null, stunden = "23800" } = {}) {
       if (warten) await warten;
       if (fehler) throw fehler;
     },
-    callWS: async () => ({}),
+    callWS: async () => ({ zaehler: {}, staende: staende(stunden) }),
   };
   element._bindungen = [];
   element._es = { offen: new Set() };
@@ -122,6 +128,7 @@ const zustandVon = (dialog) => ({
   const zwei = panelBauen().element;
   zwei._anlagen = () => ["Haus", "Scheune"].map((name) => ({ name, wartung: { zaehler: [ZEILEN[0]] } }));
   stifte(zwei._sonderkarte()[0])[1].ausloesen("click");
+  await abwarten();
   const ort = dialogVon(zwei).querySelector(".dialog-text").textContent;
   erwarten(ort === "Scheune · BioWIN · Betriebsstunden", `Fenster bei zwei Anlagen: ${ort}`);
   const ohne = panelBauen().element;
@@ -143,6 +150,7 @@ const zustandVon = (dialog) => ({
 {
   const { element, gerufen, karte } = panelBauen();
   stifte(karte)[0].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   erwarten(dialog, "kein Fenster nach dem Stift");
   const leer = zustandVon(dialog);
@@ -162,6 +170,7 @@ const zustandVon = (dialog) => ({
 {
   const { element, gerufen, karte } = panelBauen();
   stifte(karte)[1].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   taste(dialog, "Erhöhen um").ausloesen("click");
   tippen(dialog, "12");
@@ -181,6 +190,7 @@ const zustandVon = (dialog) => ({
   });
   const { element, karte } = panelBauen({ warten });
   stifte(karte)[0].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   const lage = () => {
     const zeile = dialog.querySelector(".zn-lage");
@@ -200,6 +210,7 @@ const zustandVon = (dialog) => ({
   const fehler = Object.assign(new Error("x"), { translation_key: "zaehler_nur_aufwaerts", translation_placeholders: { stand: "24600", wert: "24500" } });
   const { element, karte } = panelBauen({ fehler });
   stifte(karte)[0].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   tippen(dialog, "24500");
   taste(dialog, "Nachtragen").ausloesen("click");
@@ -212,6 +223,7 @@ const zustandVon = (dialog) => ({
 {
   const { element, gerufen, karte } = panelBauen();
   stifte(karte)[0].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   const faelleRot = [
     ["23500", "Der neue Wert 23.500\u202fh muss über dem aktuellen Stand 23.800\u202fh liegen."],
@@ -239,6 +251,7 @@ const zustandVon = (dialog) => ({
 {
   const { element } = panelBauen();
   element._zaehlerFenster({ ...ZEILEN[0], nachtrag: { hoechst: 65534, beschreibbar: false } });
+  await abwarten();
   const zu = zustandVon(dialogVon(element));
   erwarten(zu.rot && zu.gesperrt && zu.grund === "Die Anlage meldet diesen Zähler als schreibgeschützt.", JSON.stringify(zu));
   faelle.push("Schreibgeschützt: rot beim Öffnen");
@@ -252,6 +265,7 @@ const zustandVon = (dialog) => ({
   });
   const { element, gerufen, karte } = panelBauen({ fehler });
   stifte(karte)[0].ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   tippen(dialog, "24500");
   taste(dialog, "Nachtragen").ausloesen("click");
@@ -276,7 +290,7 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   if (anlagen) element._anlagen = () => anlagen;
   element._hass.callWS = async (nachricht) => {
     rufe.push(nachricht);
-    return nachricht.type === "heatnexus/nachtraege" ? { zaehler } : antworten();
+    return nachricht.type === "heatnexus/nachtraege" ? { zaehler, staende: staende(stunden) } : antworten();
   };
   let karte = null;
   let gezeichnet = 0;
@@ -313,12 +327,13 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   const danach = NACHTRAEGE.map((n, i) => (i ? n : { ...n, zurueck: "2026-12-04T10:00:00+00:00", zurueck_benutzer: "Alex" }));
   const { element, gerufen, rufe, karte } = await mitNachtraegen({ antworten: () => ({ zaehler: { [STUNDEN]: danach } }) });
   taste(karte(), "Rückgängig machen").ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(element);
   erwarten(dialog.querySelector(".zn-ergebnis").textContent === "Ist 23.800\u202fh → neu 23.400\u202fh", dialog.querySelector(".zn-ergebnis").textContent);
-  erwarten(rufe.length === 1, "ohne Bestätigung geschrieben");
+  erwarten(rufe.every(({ type }) => type === "heatnexus/nachtraege"), "ohne Bestätigung geschrieben");
   taste(dialog, "Rückgängig machen").ausloesen("click");
   await abwarten();
-  erwarten(JSON.stringify(rufe[1]) === JSON.stringify({ type: "heatnexus/nachtraege/zuruecknehmen", entity_id: STUNDEN, zeit: NACHTRAEGE[0].zeit }), JSON.stringify(rufe[1]));
+  erwarten(JSON.stringify(rufe[2]) === JSON.stringify({ type: "heatnexus/nachtraege/zuruecknehmen", entity_id: STUNDEN, zeit: NACHTRAEGE[0].zeit }), JSON.stringify(rufe[2]));
   erwarten(!dialogVon(element) && gerufen.length === 0, "Fenster offen oder Dienst gerufen");
   erwarten(JSON.stringify(karte().querySelectorAll(".es-nachtrag").map((zeile) => stifte(zeile).length)) === "[0,0,1]", "die Taste rückt zum nächsten offenen");
   faelle.push("Rücknahme: Rückfrage, Aufruf, neue Liste");
@@ -329,15 +344,85 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   };
   const { element, karte } = await mitNachtraegen({ antworten });
   taste(karte(), "Rückgängig machen").ausloesen("click");
+  await abwarten();
   taste(dialogVon(element), "Rückgängig machen").ausloesen("click");
   await abwarten();
   const grund = dialogVon(element).querySelector(".zn-grund");
-  erwarten(!grund.hidden && grund.textContent === "Die Anlage hat den neuen Stand nicht bestätigt. Der Nachtrag bleibt bestehen.", grund.textContent);
+  erwarten(!grund.hidden && grund.textContent === "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter.", grund.textContent);
   const kleiner = await mitNachtraegen({ stunden: "12" });
   taste(kleiner.karte(), "Rückgängig machen").ausloesen("click");
+  await abwarten();
   const dialog = dialogVon(kleiner.element);
-  erwarten(taste(dialog, "Rückgängig machen").disabled && dialog.querySelector(".zn-grund").textContent.startsWith("Der Zähler steht auf 12\u202fh und damit unter dem nachgetragenen Stand 23.700\u202fh."), dialog.querySelector(".zn-grund").textContent);
+  erwarten(taste(dialog, "Rückgängig machen").disabled && dialog.querySelector(".zn-grund").textContent.startsWith("Der Zähler stand schon auf 23.700\u202fh und steht jetzt auf 12\u202fh."), dialog.querySelector(".zn-grund").textContent);
   faelle.push("Rücknahme: Abweisung im Fenster, gesperrt bei neu begonnenem Zähler");
+}
+
+// --- Andere Einheit an der Entität: Fenster und Liste bleiben bei der Einheit der Steuerung ------------
+{
+  const inTagen = (element) => {
+    element._hass.states[STUNDEN] = { entity_id: STUNDEN, state: "991.667", attributes: { unit_of_measurement: "d" } };
+  };
+  const { element, gerufen, karte } = panelBauen();
+  inTagen(element);
+  stifte(karte)[0].ausloesen("click");
+  await abwarten();
+  const dialog = dialogVon(element);
+  tippen(dialog, "24500");
+  const gut = zustandVon(dialog);
+  erwarten(gut.zeile === "Ist 23.800\u202fh → neu 24.500\u202fh" && !gut.gesperrt, `nachtragen: ${JSON.stringify(gut)}`);
+  erwarten(dialog.querySelector(".dialog-zahl-zeile").textContent.endsWith("h"), "Einheit am Feld");
+  tippen(dialog, "1000");
+  erwarten(zustandVon(dialog).gesperrt && gerufen.length === 0, "1000 d gälten der Steuerung als 1000 h");
+
+  const liste = await mitNachtraegen();
+  inTagen(liste.element);
+  erwarten(liste.karte().querySelector(".es-nachtrag").querySelector(".es-name").textContent === "23.300\u202fh → 23.700\u202fh", "Liste");
+  taste(liste.karte(), "Rückgängig machen").ausloesen("click");
+  await abwarten();
+  const ergebnis = dialogVon(liste.element).querySelector(".zn-ergebnis").textContent;
+  erwarten(ergebnis === "Ist 23.800\u202fh → neu 23.400\u202fh" && !taste(dialogVon(liste.element), "Rückgängig machen").disabled, ergebnis);
+  faelle.push("Einheit: Stand und Einheit der Steuerung in Fenster und Liste");
+}
+
+// --- Zwei Klicks, während der Server noch antwortet: ein Fenster ---------------------------------
+{
+  const { element, karte } = panelBauen();
+  stifte(karte)[0].ausloesen("click");
+  stifte(karte)[0].ausloesen("click");
+  await abwarten();
+  erwarten(element.shadowRoot.querySelectorAll(".zn-dialog").length === 1, "zwei Fenster");
+  faelle.push("Fenster: zwei Klicks öffnen eines");
+}
+
+// --- Verfallene Nachträge, Ladefehler, Name der Anlage ------------------------------------------
+{
+  const verfallen = NACHTRAEGE.map((n, i) => (i ? n : { ...n, verfallen: true }));
+  const { karte } = await mitNachtraegen({ zaehler: { [STUNDEN]: verfallen } });
+  const zeilen = karte().querySelectorAll(".es-nachtrag");
+  const hinweis = zeilen[0].querySelectorAll(".es-unter").map((u) => u.textContent)[1];
+  erwarten(hinweis === "Lässt sich nicht mehr rückgängig machen.", `Hinweis: ${hinweis}`);
+  erwarten(JSON.stringify(zeilen.map((zeile) => stifte(zeile).length)) === "[0,0,1]", "Taste an einem verfallenen Nachtrag");
+  faelle.push("Verfallen: Hinweis statt Taste");
+}
+{
+  const { element, karte } = await mitNachtraegen();
+  element._hass.callWS = async () => {
+    throw new Error("weg");
+  };
+  await element._nachtraegeLaden();
+  await abwarten();
+  const texte = karte().querySelectorAll(".es-sonderwarnung").map((p) => p.textContent);
+  erwarten(texte.includes("Die Nachträge konnten nicht geladen werden."), JSON.stringify(texte));
+  stifte(karte())[0].ausloesen("click");
+  await abwarten();
+  erwarten(zustandVon(dialogVon(element)).gesperrt, "ohne Stand der Steuerung ist nichts nachzutragen");
+  faelle.push("Ladefehler: Zeile in der Karte, Fenster gesperrt");
+}
+{
+  const { karte } = await mitNachtraegen({ anlagen: [{ name: "Haus" }, { name: "Scheune" }] });
+  const unter = karte().querySelectorAll(".es-unter")[0].textContent;
+  erwarten(unter.startsWith("Scheune · "), `Zahlenfeld bei zwei Anlagen: ${unter}`);
+  faelle.push("Zahlenfeld: Name der Anlage");
 }
 
 console.log(JSON.stringify({ faelle }));

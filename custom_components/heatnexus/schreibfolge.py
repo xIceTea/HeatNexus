@@ -45,7 +45,7 @@ class Schreibfolge:
         coordinator.client.nach_dem_schreiben = self.geschrieben
         coordinator.client.nach_dem_nachtrag = self.nachgetragen
 
-    def nachgetragen(self, oid: str, sprung: float, wert: str, kontext: Any) -> None:
+    def nachgetragen(self, oid: str, sprung: float, wert: str, kontext: Any, spaet: bool) -> None:
         """Wer Stände des Zählers speichert, verschiebt sie um den Sprung; der Nachtrag gilt trotzdem.
 
         Danach zeigt die Anzeige den neuen Stand, sonst gälte der alte als Neubeginn des Zählers.
@@ -53,7 +53,7 @@ class Schreibfolge:
         try:
             k = self._coordinator
             async_dispatcher_send(
-                k.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, k, oid, sprung, wert, kontext
+                k.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, k, oid, sprung, wert, kontext, spaet
             )
             werte = (k.data or {}).get("oids")
             if werte is not None and oid in werte and werte[oid] != wert:

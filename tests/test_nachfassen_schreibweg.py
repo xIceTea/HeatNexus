@@ -522,7 +522,7 @@ async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
     with transport.schreibkontext(kontext):
         await getattr(anlage.client, weg)(oid, "9400")
     await hass.async_block_till_done()
-    assert gehoert == [(anlage.koordinator, oid, 8200, "9400", kontext, "1200")], (
+    assert gehoert == [(anlage.koordinator, oid, 8200, "9400", kontext, False, "1200")], (
         "erst verschieben, dann zeigen"
     )
     assert werte[oid] == "9400"
