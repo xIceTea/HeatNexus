@@ -2,22 +2,26 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import logging
+import re
 from typing import Any
 
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import issue_registry as ir
 
 from . import protokoll, verwaiste
 from .const import DOMAIN
-from .erkennungsstand import ausstehend, laufzeitdaten
+from .erkennungsstand import anlagenname, ausstehend, laufzeitdaten, systems
+from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung, schluessel_laden
 
 _LOGGER = logging.getLogger(__name__)
 
-# Hinweise, deren Kennung auf `<präfix>_<entry_id>_<adresse>` endet.
+# Hinweise zu einer Adresse des Eintrags.
 ADRESSHINWEISE = (
     "energy_pilot_gescheitert",
     "moduluhren",
@@ -32,15 +36,73 @@ ADRESSHINWEISE = (
     "stumme_teile",
     "zirkulation_ohne_ein",
 )
+MIT_EINTRAG = (*ADRESSHINWEISE, "hybridpreis_alter_tarif", "verbindung")
+OHNE_EINTRAG = (
+    "automatik_prognose",
+    "automatik_ruecknahme",
+    "automatik_sicherheit",
+    "automatik_start",
+    "ruecksprung",
+)
+
+
+def _arten(arten: tuple[str, ...]) -> str:
+    # Die längere Art zuerst: „protokoll_dringend“ beginnt mit „protokoll“.
+    return "|".join(sorted(arten, key=len, reverse=True))
+
+
+_KENNUNG = re.compile(
+    rf"(?:({_arten(MIT_EINTRAG)})_([0-9A-Za-z]+)|({_arten(OHNE_EINTRAG)}))_(?![0-9a-f]{{10}}$)(.+)"
+)
+
+
+async def kennungen_umstellen(hass: HomeAssistant) -> None:
+    """Hinweise mit Adresse oder Seriennummer in der Kennung umbenennen; ignorierte bleiben ignoriert."""
+    await schluessel_laden(hass)
+    register = ir.async_get(hass)
+    for (domaene, alt), hinweis in list(register.issues.items()):
+        treffer = _KENNUNG.fullmatch(alt) if domaene == DOMAIN else None
+        if treffer is None:
+            continue
+        art, entry_id, merkmal = treffer[1] or treffer[3], treffer[2] or "", treffer[4]
+        neu = hinweis_kennung(art, merkmal, entry_id)
+        if (DOMAIN, neu) not in register.issues or hinweis.dismissed_version:
+            register.issues[(DOMAIN, neu)] = replace(
+                hinweis,
+                issue_id=neu,
+                translation_placeholders=_ohne_adresse(hass, hinweis, entry_id, merkmal),
+            )
+        # Das Löschen speichert das Register samt der neuen Kennung.
+        ir.async_delete_issue(hass, DOMAIN, alt)
+
+
+def _ohne_adresse(
+    hass: HomeAssistant, hinweis: ir.IssueEntry, entry_id: str, merkmal: str
+) -> dict[str, str] | None:
+    """Die Platzhalter eines bleibenden Hinweises, mit dem Namen der Anlage statt ihrer Adresse."""
+    eintrag = hass.config_entries.async_get_entry(entry_id) if entry_id else None
+    hosts = {s[CONF_HOST] for s in systems(eintrag)} if eintrag else set()
+
+    def name(wert: str) -> str:
+        if wert in hosts:
+            return anlagenname(hass, eintrag, wert)
+        if wert != merkmal and not ADRESSE_IM_TEXT.search(wert):
+            return wert
+        return anlagenname(hass, eintrag, merkmal) if eintrag else "HeatNexus"
+
+    platzhalter = hinweis.translation_placeholders
+    return platzhalter and {k: name(v) for k, v in platzhalter.items()}
 
 
 def adresshinweise_entfernen(hass: HomeAssistant, entry_id: str, host: str = "") -> None:
     """Die Hinweise einer Adresse des Eintrags löschen; ohne Adresse die aller Adressen."""
-    anfaenge = tuple(f"{praefix}_{entry_id}_" for praefix in ADRESSHINWEISE)
+    if host:
+        for art in ADRESSHINWEISE:
+            ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(art, host, entry_id))
+        return
+    anfaenge = tuple(f"{art}_{entry_id}_" for art in ADRESSHINWEISE)
     for domaene, kennung in list(ir.async_get(hass).issues):
-        if domaene != DOMAIN or not kennung.startswith(anfaenge):
-            continue
-        if not host or kennung in {anfang + host for anfang in anfaenge}:
+        if domaene == DOMAIN and kennung.startswith(anfaenge):
             ir.async_delete_issue(hass, DOMAIN, kennung)
 
 

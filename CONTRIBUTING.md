@@ -9,6 +9,7 @@ pip install -r requirements_test.txt   # Python 3.14
 pytest
 ruff check custom_components tests tools
 ruff format custom_components tests tools
+mypy
 python tools/strukturregel.py
 python tools/importpruefung.py
 python tools/kommentarregel.py --bereich origin/main...HEAD
@@ -21,6 +22,10 @@ Dieselben Prüfungen laufen auf GitHub.
 Funktionen bleiben unter der Grenze. Ältere Funktionen darüber stehen in
 `tools/strukturregel.json` und dürfen nicht wachsen. Nach einer Verkleinerung
 schreibt `--aktualisieren` den neuen Stand fest.
+
+`mypy` prüft die Typangaben. Module mit offenen Meldungen stehen in der Liste in
+`pyproject.toml`. Wer ein Modul davon bereinigt, streicht es dort. Neue Module
+kommen nicht hinzu.
 
 Die Logiktests laufen ohne Home-Assistant-Installation. Tests, die Home
 Assistant benötigen, werden ohne installierte Umgebung übersprungen; die

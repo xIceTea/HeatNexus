@@ -48,6 +48,7 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
     from custom_components.heatnexus.dashboard import dashboard_als_yaml
     from custom_components.heatnexus.erkennungsstand import store_key
     from custom_components.heatnexus.exceptions import InvalidAuth
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
 DA, STILL, NEURON = _stille.DA, _stille.STILL, _stille.NEURON
 Client = _stille.Client
@@ -305,7 +306,7 @@ async def test_eine_dauerhaft_stille_wird_gefragt_und_gemeldet(hass, ohne, monke
     assert [c.host for c in clients].count(DA) == 1
     assert all(c.geschlossen for c in clients if c.host == STILL)
     meldung = ir.async_get(hass).async_get_issue(
-        DOMAIN, f"nicht_erreichbar_{ohne.entry_id}_{STILL}"
+        DOMAIN, hinweis_kennung("nicht_erreichbar", STILL, ohne.entry_id)
     )
     assert meldung.translation_placeholders["anlage"] == "Haus B"
 

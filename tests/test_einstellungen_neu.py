@@ -55,8 +55,8 @@ def _neue_option(monkeypatch) -> None:
 
     vorher = einstellungen_felder.allgemein_schema
 
-    def _schema(*angaben):
-        schema, platzhalter = vorher(*angaben)
+    def _schema(*angaben, **weitere):
+        schema, platzhalter = vorher(*angaben, **weitere)
         return schema.extend({vol.Required("brandneu", default=False): bool}), platzhalter
 
     monkeypatch.setattr(einstellungen_felder, "allgemein_schema", _schema)

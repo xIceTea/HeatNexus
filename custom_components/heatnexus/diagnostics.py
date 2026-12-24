@@ -21,6 +21,7 @@ from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import ausstehend, laufzeitdaten
+from .hinweise import ADRESSE_IM_TEXT
 from .stromtarif_lauf import Lieferung
 
 # Zugangsdaten und eindeutige Gerätekennungen bleiben draußen.
@@ -46,9 +47,8 @@ ZU_SCHWAERZEN = {
     "checknumber",
 }
 
-# IPv4-Adresse als ganzer Wert bzw. irgendwo im Text.
+# IPv4-Adresse als ganzer Wert.
 _ADRESSE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
-_ADRESSE_IM_TEXT = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 # MAC-Adresse irgendwo im Text, durchgehend mit Doppelpunkt oder Bindestrich.
 # Gemischt wäre es eine Zeitspanne wie „06:00-08:00-12:00“.
 _MAC_IM_TEXT = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
@@ -259,7 +259,7 @@ def _ersetzen(wert: Any, reihenfolge: list[tuple[str, str]]) -> Any:
             if bekannt in wert:
                 wert = wert.replace(bekannt, platzhalter)
         wert = _PERSON_IM_TEXT.sub("person.<name>", wert)
-        return _MAC_IM_TEXT.sub("<mac>", _ADRESSE_IM_TEXT.sub("<adresse>", wert))
+        return _MAC_IM_TEXT.sub("<mac>", ADRESSE_IM_TEXT.sub("<adresse>", wert))
     return wert
 
 

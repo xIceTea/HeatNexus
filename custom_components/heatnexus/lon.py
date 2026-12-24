@@ -578,7 +578,7 @@ def kennungsteil(nv_name: str | None, menu_id: str, index) -> str:
 
 def ab_werk(eintrag: dict | None) -> bool:
     """Ob ein Eintrag ab Werk eingeschaltet sein darf: benannt und nicht ausdrücklich aus."""
-    return bool(eintrag) and eintrag.get("ab_werk", True)
+    return eintrag.get("ab_werk", True) if eintrag else False
 
 
 def ist_eingang(nv_name: str | None) -> bool:

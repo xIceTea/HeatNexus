@@ -1,8 +1,8 @@
 """WebSocket-Befehle der Menüansicht: die Bedienebenen eines Geräts auf Zeit öffnen, lesen, schreiben.
 
-Info und Betreiber für alle Nutzer, Service und Werk nur für Administratoren. Eine Sitzung je Gerät endet mit
-ihrer letzten Verbindung, beim Entladen, nach 15 min ohne Lebenszeichen, spätestens nach 60 min. Öffnen
-antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
+Info und Betreiber für alle, Service und Werk für Administratoren; stellen darf, wer die Entität steuern darf.
+Eine Sitzung je Gerät endet mit ihrer letzten Verbindung, beim Entladen, nach 15 min Ruhe, spätestens nach 60 min.
+Öffnen antwortet sofort mit dem Gerüst; die Menüs liest eine Aufgabe, an die sich jede Verbindung hängt.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from .client.ebene_auf_zeit import (
 from .client.schreibsperre import funktionen
 from .const import DOMAIN
 from .erkennungsstand import laufzeitdaten
+from .rechte import darf_stellen
 from .registrierung import geraet_suchen
 
 RUHE_S = 15 * 60
@@ -286,10 +287,13 @@ def _antwort(kennung: str, offen: Offen, ebene: str, connection) -> dict[str, An
 
 
 def _bereiche(bereiche: list[dict], offen: Offen, connection) -> list[dict]:
-    """Für Administratoren trägt jeder Wert, ob er in Home Assistant aufgenommen ist."""
-    if not connection.user.is_admin:
-        return bereiche
+    """Für Administratoren trägt jeder Wert, ob er aufgenommen ist; für alle anderen, ob sie ihn stellen dürfen."""
     lage = aufnehmen.Lage(connection.hass, offen.entry_id, offen.sitzung.client)
+    if not connection.user.is_admin:
+        return [
+            {**bereich, "werte": [_nach_recht(w, lage, connection.user) for w in bereich["werte"]]}
+            for bereich in bereiche
+        ]
     return [
         {
             **bereich,
@@ -302,6 +306,13 @@ def _bereiche(bereiche: list[dict], offen: Offen, connection) -> list[dict]:
         }
         for bereich in bereiche
     ]
+
+
+def _nach_recht(wert: dict, lage: aufnehmen.Lage, benutzer: Any) -> dict:
+    """Ohne Recht zum Stellen erscheint ein Wert nur lesbar, auch bevor er gelesen ist."""
+    if wert["nur_lesen"] or darf_stellen(benutzer, lage.entitaeten(wert["oid"])):
+        return wert
+    return {**wert, "schreibbar": False, "nur_lesen": "kein_recht"}
 
 
 def _anbieten(offen: Offen, lage: aufnehmen.Lage, oid: str) -> bool:
@@ -406,6 +417,9 @@ async def _ws_schreiben(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     try:
         offen = _offen(hass, kennung)
         _zugang(connection, offen.sitzung.ebene(msg["oid"]))
+        lage = aufnehmen.Lage(hass, offen.entry_id, offen.sitzung.client)
+        if not darf_stellen(connection.user, lage.entitaeten(msg["oid"])):
+            raise SitzungFehler("kein_recht")
         _lebenszeichen(hass, kennung, offen, connection)
         ergebnis = await offen.sitzung.schreiben(msg["oid"], msg["wert"])
     except SitzungFehler as fehler:

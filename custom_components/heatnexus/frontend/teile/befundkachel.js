@@ -7,7 +7,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
-import { heuteServer, kalenderdatumText } from "./zeit.js";
+import { heuteServer } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
 const STUECKE_MAX = 12;
@@ -130,9 +130,9 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) {
         const letzte = [...(a.erledigt || [])].sort((x, y) => (x.tag < y.tag ? 1 : -1))[0];
-        return letzte ? kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) : "";
+        return letzte ? this._kalenderdatum(letzte.tag) : "";
       }
-      if (a.gereinigt_am) return kalenderdatumText(a.gereinigt_am, this._hass, this._panelSprache());
+      if (a.gereinigt_am) return this._kalenderdatum(a.gereinigt_am);
       if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
       if (b.art === "heizkosten") return this._hkEuro(b.wert);
@@ -443,8 +443,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
         anfang: this._tMit("erledigt {datum}", { datum: this._kurzdatum(a.zuletzt) }),
         ende: rest,
-        vergangen: this._tMit("seit {datum} vergangen", { datum: kalenderdatumText(a.zuletzt, this._hass, this._panelSprache()) }),
-        offen: a.datum ? this._tMit("bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }) : rest,
+        vergangen: this._tMit("seit {datum} vergangen", { datum: this._kalenderdatum(a.zuletzt) }),
+        offen: a.datum ? this._tMit("bis {datum}", { datum: this._kalenderdatum(a.datum) }) : rest,
       });
     }
 
@@ -456,8 +456,8 @@ export const BefundKachelMixin = (Basis) =>
       return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
         anfang: this._tMit("Lieferung {datum}", { datum: this._kurzdatum(letzte.tag) }),
         ende: this._tMit("reicht bis {datum}", { datum: this._kurzdatum(a.datum) }),
-        vergangen: this._tMit("seit {datum} verbraucht", { datum: kalenderdatumText(letzte.tag, this._hass, this._panelSprache()) }),
-        offen: this._tMit("reicht bis {datum}", { datum: kalenderdatumText(a.datum, this._hass, this._panelSprache()) }),
+        vergangen: this._tMit("seit {datum} verbraucht", { datum: this._kalenderdatum(letzte.tag) }),
+        offen: this._tMit("reicht bis {datum}", { datum: this._kalenderdatum(a.datum) }),
       });
     }
 

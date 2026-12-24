@@ -497,3 +497,69 @@ def test_eine_frisch_eingeschaltete_ableitung_hat_noch_keinen_bezugspunkt(sensor
     """Ohne gespeicherten Zustand und vor dem ersten Abruf steht nur der leere Bezugspunkt da."""
     entity, _ = _ableitung(sensoren, {}, type="zaehler_heute")
     assert entity.extra_state_attributes == {"basis": None, "marke": None, "last_reset": None}
+
+
+# ---------------------------------------------------------------------------
+# Neustart
+# ---------------------------------------------------------------------------
+async def _anmelden(hass, entity):
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    entity.entity_id = "sensor.pruefwert"
+    entity.coordinator.config_entry = None
+    # Ohne Konfigurationseintrag darf Home Assistant kein Gerät anlegen.
+    entity._attr_device_info = None
+    entity.coordinator.last_update_success = True
+    plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+    await plattform.async_add_entities([entity])
+    entity._handle_coordinator_update()
+
+
+@pytest.mark.parametrize("erreichbar", [True, False])
+async def test_der_tageswert_uebersteht_den_neustart(hass, sensoren, erreichbar):
+    """Nicht verfügbare Entitäten speichert Home Assistant ohne Attribute."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    await _anmelden(hass, entity)
+    koordinator.data["oids"][ZAEHLER] = "1207"
+    koordinator.last_update_success = erreichbar
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = _ableitung(sensoren, {ZAEHLER: "1208"}, type="zaehler_heute")
+    await _anmelden(hass, danach)
+    assert danach.native_value == 8
+
+
+async def test_die_laufzeit_uebersteht_den_neustart_ohne_verbindung(hass, sensoren):
+    def laufzeit():
+        return _entitaet(
+            sensoren.WindhagerLaufzeitSensor,
+            {ZAEHLER: "3"},
+            oid=ZAEHLER,
+            type="laufzeit_heute",
+            name="Laufzeit heute",
+            laufphasen=[8],
+        )
+
+    entity, koordinator = laufzeit()
+    await _anmelden(hass, entity)
+    entity._heute = 42.0
+    koordinator.last_update_success = False
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = laufzeit()
+    await _anmelden(hass, danach)
+    assert danach.native_value == 42.0
+
+
+async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache
+
+    marke = dt_util.now().date().isoformat()
+    alt = State("sensor.pruefwert", "7", {"basis": 1200.0, "marke": marke})
+    mock_restore_cache(hass, [alt])
+    entity, _ = _ableitung(sensoren, {ZAEHLER: "1208"}, type="zaehler_heute")
+    await _anmelden(hass, entity)
+    assert entity.native_value == 8

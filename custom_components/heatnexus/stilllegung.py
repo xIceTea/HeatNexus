@@ -59,14 +59,19 @@ def _bus_abgewaehlt(alt: dict, neu: dict) -> bool:
     return alt.get("lon", False) is not False and neu.get("lon", False) is False
 
 
+def _bus_verkleinert(alt: dict, neu: dict) -> bool:
+    """Ob der Bus oder sein Grundumfang abgewählt wurde."""
+    return _bus_abgewaehlt(alt, neu) or (
+        bool(alt.get("lon_grundumfang")) and not neu.get("lon_grundumfang")
+    )
+
+
 def _teil_der_abwahl(alt: dict, neu: dict) -> Callable[[dict], bool]:
     """Prüfung, ob eine alte Beschreibung zum abgewählten Teil des Umfangs gehört."""
     ebenen = set(alt.get("levels") or ()) - set(neu.get("levels") or ())
     zusatz = set(alt.get("zusatzwerte") or ()) - set(neu.get("zusatzwerte") or ())
     fach_gesperrt = bool(alt.get("writable_advanced")) and not neu.get("writable_advanced")
-    bus_weg = _bus_abgewaehlt(alt, neu) or (
-        bool(alt.get("lon_grundumfang")) and not neu.get("lon_grundumfang")
-    )
+    bus_weg = _bus_verkleinert(alt, neu)
 
     def passt(beschreibung: dict) -> bool:
         kennung = beschreibung.get("id") or ""
@@ -143,9 +148,7 @@ def entfallende_entitaeten(
     aufgenommen = set(neu.get("aufgenommen") or ())
     # „Automatisch“ löst erst die Erkennung auf; bis dahin gilt, was der Client gerade liest.
     bus = neu.get("lon") if neu.get("lon") is not None else client.lon
-    bus_kleiner = _bus_abgewaehlt(alt, neu) or (
-        bool(alt.get("lon_grundumfang")) and not neu.get("lon_grundumfang")
-    )
+    bus_kleiner = _bus_verkleinert(alt, neu)
     weg: set[str] = set()
     nur_eingabe: set[str] = set()
     for d in client.devices:

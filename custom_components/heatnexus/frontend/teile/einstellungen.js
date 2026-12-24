@@ -242,9 +242,10 @@ export const EinstellungenMixin = (Basis) =>
       return karte;
     }
 
-    /** Was für die ganze Seite gilt und zuletzt steht: Vorlage und Version. */
+    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage und Version. */
     _esAbschluss() {
-      return [this._es.eintraege ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
+      const da = Boolean(this._es.eintraege);
+      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
     }
 
     // --- Seite ---------------------------------------------------------------
@@ -267,7 +268,11 @@ export const EinstellungenMixin = (Basis) =>
     _einstellungenSeite() {
       const es = this._es;
       const aktiv = this.shadowRoot.activeElement;
-      if (!es.fokus && aktiv && aktiv.dataset && aktiv.dataset.feld) es.fokus = aktiv.dataset.feld;
+      if (!es.fokus && aktiv && aktiv.dataset && aktiv.dataset.feld) {
+        es.fokus = aktiv.dataset.feld;
+        // Eine halb getippte Entität steht noch nicht im Entwurf; ihr Text zieht mit um.
+        es.getippt = aktiv.getAttribute("list") ? aktiv.value : null;
+      }
       this._esBindungen = [];
       const seite = knoten("div", "es-seite");
       const gruppen = es.eintraege ? this._esGruppen() : [];
@@ -305,11 +310,16 @@ export const EinstellungenMixin = (Basis) =>
     _einstellungenGezeigt(seite) {
       const es = this._es;
       if (es.eintraege) this._neuBeobachten(seite);
-      const { fokus } = es;
+      const { fokus, getippt } = es;
       if (!fokus || (fokus !== "kopf" && !es.eintraege)) return;
-      es.fokus = null;
+      Object.assign(es, { fokus: null, getippt: null });
       const ziel = [...seite.querySelectorAll("[data-feld]")].find((element) => element.dataset.feld === fokus);
       if (!ziel) return;
+      if (getippt && getippt !== ziel.value) {
+        ziel.value = getippt;
+        // Ein gesetzter Text meldet beim Verlassen kein `change`; ohne das bliebe er nur stehen.
+        ziel.addEventListener("blur", () => ziel.dispatchEvent(new Event("change")), { once: true });
+      }
       const sprung = ziel.classList.contains("es-karte");
       ziel.focus({ preventScroll: !sprung });
       if (sprung && ziel.scrollIntoView) ziel.scrollIntoView({ block: "start" });

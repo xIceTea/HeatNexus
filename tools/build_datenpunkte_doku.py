@@ -28,7 +28,6 @@ import sys
 
 WURZEL = Path(__file__).resolve().parent.parent
 DB = WURZEL / "custom_components" / "heatnexus" / "device_db.json"
-FEHLERTEXTE = WURZEL / "custom_components" / "heatnexus" / "error_texts_de.json"
 ZIEL_DATENPUNKTE = WURZEL / "docs" / "_includes" / "DATAPOINTS.md"
 ZIEL_ENUMS = WURZEL / "docs" / "_includes" / "ENUMS.md"
 

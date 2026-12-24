@@ -236,6 +236,7 @@ class Knoten {
 
   // --- Suchen -------------------------------------------------------------
   _passt(wahl) {
+    if (wahl.endsWith(":checked")) return this.checked === true && this._passt(wahl.slice(0, -":checked".length));
     if (wahl.startsWith(".")) return this._klassen.contains(wahl.slice(1));
     if (wahl.startsWith("[") && wahl.endsWith("]")) {
       const [name, soll] = wahl.slice(1, -1).split("=");

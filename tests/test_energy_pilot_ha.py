@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import eintrag_enden_lassen, requires_ha
 from .test_energy_pilot_lauf import Anlage, oid
 from .test_plattformen import FakeCoordinator
 
@@ -657,3 +657,24 @@ async def test_bis_zum_zurueckstellen_an_einer_stillen_anlage_ruht_der_stromtari
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _geschrieben(client) == [("50/59", "1")]
     assert client.energy_pilot_umstellung is False
+
+
+@pytest.mark.parametrize(("weg", "ablage"), [("geloescht", None), ("deaktiviert", OFFEN)])
+async def test_nach_gescheitertem_entladen_laeuft_keine_umstellung_weiter(
+    hass, monkeypatch, weg, ablage
+):
+    """`50/59` steht wieder im Grundzustand; nur ein deaktivierter Eintrag merkt sich das Ziel."""
+    from custom_components.heatnexus import energy_pilot
+
+    eintrag, client = _eintrag(hass)
+    client.einstieg_nach = None
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    energy_pilot.anstossen(hass, eintrag, HOST, PRAEFIX, 1)
+    await _bis_eingestellt(client)
+
+    client.einstieg_nach = 0
+    await eintrag_enden_lassen(hass, monkeypatch, eintrag, weg)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
+    assert client.werte[oid("60/5")] == "0"
+    assert _ohne_zeit(await _ablage(hass, eintrag).async_load()) == ablage

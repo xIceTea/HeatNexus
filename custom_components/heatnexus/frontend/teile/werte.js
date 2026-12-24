@@ -61,6 +61,18 @@ export const WerteMixin = (Basis) =>
       return this._hass && this._hass.states ? this._hass.states[entity] : undefined;
     }
 
+    /** Ob sich etwas geändert hat, das die Anzeige liest: gelesene Entitäten oder Umgebung. */
+    _hassGeaendert(alt, neu) {
+      const umgebung = ["entities", "devices", "language", "locale", "config", "user", "themes", "formatEntityState"];
+      if (umgebung.some((schluessel) => alt[schluessel] !== neu[schluessel])) return true;
+      if (alt.states === neu.states) return false;
+      const gelesen = this._gelesen || new Set();
+      for (const entitaet of gelesen) {
+        if ((alt.states || {})[entitaet] !== (neu.states || {})[entitaet]) return true;
+      }
+      return false;
+    }
+
     _hatWert(entity) {
       const zustand = this._zustand(entity);
       return !!zustand && !OHNE_WERT.includes(String(zustand.state).toLowerCase());

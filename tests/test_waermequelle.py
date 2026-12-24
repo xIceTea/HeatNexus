@@ -722,6 +722,37 @@ async def test_beim_aendern_bleibt_die_kennung_der_quelle(hass):
     assert geaendert.data["bedingung"]["zustaende"] == ["Solaranlage aktiv"]
 
 
+@pytest.mark.parametrize(
+    ("regel", "eingabe", "feld"),
+    [
+        ({"art": "schwelle", "ein": 60, "aus": 45}, {"ein": 50}, "aus"),
+        ({"art": "zustand", "zustaende": ["on"]}, {}, "zustaende"),
+    ],
+    ids=["aus", "zustaende"],
+)
+async def test_ein_geleertes_feld_bleibt_nach_einem_eingabefehler_leer(hass, regel, eingabe, feld):
+    """Die Sackgröße ist falsch; das Formular darf den alten Wert nicht wieder vorschlagen."""
+    hass.states.async_set("binary_sensor.brenner", "on")
+    ofen = {
+        "id": "q1",
+        "name": "Ofen",
+        "art": "kessel",
+        "bedingung": {"quelle": "binary_sensor.brenner", **regel},
+    }
+    eintrag, sub, ablauf = await _aenderung_beginnen(hass, ofen)
+    erster = {"name": "Ofen", "art": "kessel", "quelle": "binary_sensor.brenner"}
+    weiter = hass.config_entries.subentries.async_configure
+    await weiter(ablauf["flow_id"], {**erster, "bedingung_art": regel["art"]})
+
+    abgelehnt = await weiter(ablauf["flow_id"], {**eingabe, "saecke": "15 kg"})
+    assert abgelehnt["errors"] == {"saecke": "saecke_ungueltig"}
+    assert _vorbelegung(abgelehnt["data_schema"], feld) is None
+
+    ergebnis = await weiter(ablauf["flow_id"], {**eingabe, "saecke": "15"})
+    assert ergebnis["type"] == "abort"
+    assert not eintrag.subentries[sub.subentry_id].data["bedingung"].get(feld)
+
+
 async def _aendern(hass, eintrag, sub, erster_schritt, leitung=None):
     """Eine Quelle mit den Feldern des ersten Schritts und der Leitung zu Ende ändern."""
     from custom_components.heatnexus.const import SUBEINTRAG_QUELLE

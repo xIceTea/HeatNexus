@@ -15,7 +15,7 @@ from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from . import texte
+from . import hinweise, texte
 from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
@@ -164,7 +164,7 @@ def steuerung(entry: ConfigEntry | None, host: str) -> Steuerung | None:
 
 def hinweis_kennung(entry: ConfigEntry, host: str) -> str:
     """Kennung der Reparaturmeldung einer Anlage."""
-    return f"{HINWEIS}_{entry.entry_id}_{host}"
+    return hinweise.hinweis_kennung(HINWEIS, host, entry.entry_id)
 
 
 def einschalten_vormerken(hass: HomeAssistant, kennung: str, je_anlage: dict[str, str]) -> None:

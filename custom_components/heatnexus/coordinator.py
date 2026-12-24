@@ -28,6 +28,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
+from .hinweise import hinweis_kennung
 from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
@@ -50,7 +51,7 @@ def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
     ir.async_create_issue(
         hass,
         DOMAIN,
-        f"nicht_erreichbar_{entry.entry_id}_{host}",
+        hinweis_kennung("nicht_erreichbar", host, entry.entry_id),
         is_fixable=False,
         severity=ir.IssueSeverity.ERROR,
         translation_key="nicht_erreichbar",
@@ -187,20 +188,21 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._ausfall_gemeldet = False
         _LOGGER.info("Anlage %s antwortet wieder", self.host)
 
+    def _hinweis_kennung(self, art: str) -> str:
+        return hinweis_kennung(art, self.host, self.config_entry.entry_id)
+
     def _stoerung_melden(self, grund: str) -> None:
         stoerung_melden(self.hass, self.config_entry, self.host, self.label, grund)
 
     def _stoerung_zuruecknehmen(self) -> None:
-        ir.async_delete_issue(
-            self.hass, DOMAIN, f"nicht_erreichbar_{self.config_entry.entry_id}_{self.host}"
-        )
+        ir.async_delete_issue(self.hass, DOMAIN, self._hinweis_kennung("nicht_erreichbar"))
 
     def _zirkulation_pruefen(self, daten: dict) -> None:
         """Ein Reparatureintrag, solange die Zirkulationspumpe nach ihren Schaltzeiten nie läuft."""
         stillstand = steht_still(daten)
         if stillstand is None:
             return
-        kennung = f"zirkulation_ohne_ein_{self.config_entry.entry_id}_{self.host}"
+        kennung = self._hinweis_kennung("zirkulation_ohne_ein")
         if not stillstand:
             ir.async_delete_issue(self.hass, DOMAIN, kennung)
             return
@@ -233,6 +235,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
                 if erfolgreich and not erster:
+                    # Wer während der Prüfung schreibt oder nachliest, ändert schon den neuen Stand.
+                    self.data = daten
                     await self._moduluhren_pruefen(daten)
                 return daten
             finally:

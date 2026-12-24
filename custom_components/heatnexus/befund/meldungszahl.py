@@ -61,15 +61,14 @@ def messen(coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime) -> 
     """Neue Störungen ins Archiv; wahr, wenn sich etwas geändert hat."""
     speicher = (coordinator.data or {}).get("stoerspeicher")
     if speicher is not None:
-        neue = _aus_speicher(speicher)
-        vorher = {}
+        neue, geaendert = _aus_speicher(speicher), False
     elif getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
         vorher = dict(archiv.alarmcodes)
         neue = _aus_alarmcode(coordinator, archiv, kessel, zeit)
+        geaendert = archiv.alarmcodes != vorher
     else:
         # Noch nicht gefragt oder gerade ohne Antwort.
         return False
-    geaendert = speicher is None and archiv.alarmcodes != vorher
     if archiv.meldungen_seit is None:
         archiv.meldungen_seit = zeit.date().isoformat()
         geaendert = True

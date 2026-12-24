@@ -92,12 +92,13 @@ from .optionen_uebernehmen import (
     mit_einzelwerten,
     sprache_verteilen,
     steuerung_lesen,
-    steuerung_uebernehmen,
+    steuerungen_uebernehmen,
 )
 from .optionsformular import (
     abruffeld,
     allgemein_schema,
     koordinator,
+    mit_gemeinsamen,
     modbusfelder,
     system_schema,
     zusatzkandidaten,
@@ -488,7 +489,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         self, eingabe: Mapping[str, Any], host: str, port: int, platzhalter: dict[str, str]
     ) -> str:
         """Die Steuerung anmelden, erkennen und in den Ablauf nehmen; sonst der Fehlerschlüssel."""
-        if any(_gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme):
+        # Koordinatoren und Optionen liegen je Adresse; ein anderer Port reicht nicht zur Unterscheidung.
+        if any(_gleicher_host(s[CONF_HOST], host) for s in self._systeme):
             return "already_configured"
         passwort = eingabe[CONF_PASSWORD]
         info: dict = {}
@@ -1036,6 +1038,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
         if user_input is not None:
+            options = mit_gemeinsamen(self.hass, options)
             allgemein_uebernehmen(options, user_input, vorlagen)
             sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
             gemeinsames_verteilen(self.hass, self.config_entry, options)
@@ -1099,7 +1102,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             # was die Gruppen ergeben.
             self._offen = (host, eingabe)
             return await self.async_step_zusatzwerte()
-        steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+        steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
         return self.async_create_entry(data=options)
 
     def _modbusfelder(self, host: str, je_anlage: Mapping[str, Any]) -> tuple[dict, dict[str, str]]:
@@ -1142,7 +1145,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             options = dict(self.config_entry.options)
             gewaehlt = user_input.get(CONF_ZUSATZWERTE, [])
             eingabe = mit_einzelwerten(eingabe, kandidaten, gewaehlt)
-            steuerung_uebernehmen(self.hass, self.config_entry, host, eingabe, options)
+            steuerungen_uebernehmen(self.hass, self.config_entry, {host: eingabe}, options)
             return self.async_create_entry(data=options)
         return self.async_show_form(
             step_id="zusatzwerte",

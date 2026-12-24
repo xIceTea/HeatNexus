@@ -18,6 +18,7 @@ from . import verbindung as vb
 from .client.antwortzeit import Messreihe
 from .const import DOMAIN
 from .erkennungsstand import Umzug, beiseitelegen
+from .hinweise import hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ def umzug(
 
 def issue_key(entry_id: str, host: str) -> str:
     """Kennung des Reparatureintrags einer Steuerung."""
-    return f"verbindung_{entry_id}_{host}"
+    return hinweis_kennung("verbindung", host, entry_id)
 
 
 def stunde_jetzt() -> str:

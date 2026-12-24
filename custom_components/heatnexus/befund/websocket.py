@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from statistics import mean
 from typing import Any
 
@@ -75,7 +76,7 @@ async def _nacht_einsetzen(
                 befund["angaben"]["nacht"] = haus.nacht(befund["wert"], raum, aussen)
 
 
-def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str] | None:
+def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str | None] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
         vorrat = register.async_get_entity_id("number", DOMAIN, entitaetskennung.vorrat(device_id))
@@ -95,7 +96,7 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             else entitaetskennung.pflege_teil(device_id, pflege_art, "zuletzt")
         )
         if datum := register.async_get_entity_id("date", DOMAIN, kennung):
-            eingabe = {"art": "datum", "entity": datum, "pflege": pflege_art}
+            eingabe: dict[str, str | None] = {"art": "datum", "entity": datum, "pflege": pflege_art}
             # Nach gezählter Laufzeit setzt die Karte auch den Rest und bucht die Erledigung.
             basis = kennung.removesuffix("-zuletzt")
             erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
@@ -162,7 +163,8 @@ def _wartung_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, A
 
 def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
     """Der Abschnitt „Strom“ mit Preis und Heizkosten; ohne eingetragenen Strompreis fehlt er."""
-    optionen, c = sammler.entry.options or {}, sammler.coordinator
+    optionen: Mapping[str, Any] = sammler.entry.options or {}
+    c = sammler.coordinator
     if not strompreis.eingetragen(optionen) or strompreis_stand.anlage_von(c) is None:
         return
     preis = strompreis_stand.stand(hass, optionen, c, sammler.archiv.wp_tage, dt_util.utcnow())
@@ -180,7 +182,7 @@ def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     anlagen = {}
     vorhersagen: dict[str | None, float | None] = {}
-    for anlage_id, sammler in befund_holen(hass).sammler.items():
+    for anlage_id, sammler in list(befund_holen(hass).sammler.items()):
         if not _darf(hass, connection.user, sammler):
             continue
         stand = sammler.stand()

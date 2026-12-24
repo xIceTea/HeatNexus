@@ -262,6 +262,8 @@ async def test_nach_dem_letzten_versuch_bleibt_der_merker_mit_reparaturmeldung(
     thermostat, meldungen
 ):
     """Der Kreis darf nicht still im Heizprogramm bleiben: Meldung, Merker bleibt, langsamer Takt."""
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     entitaet, koordinator, modul = thermostat
     _scheitert_bei(koordinator, "/3/50/0")
     for _ in range(modul.RUECKSPRUNG_VERSUCHE):
@@ -269,7 +271,7 @@ async def test_nach_dem_letzten_versuch_bleibt_der_merker_mit_reparaturmeldung(
     assert entitaet._modus_davor == 6
     assert entitaet._vorgabe_gesehen is True
     [(kennung, angaben)] = meldungen["angelegt"]
-    assert kennung == "ruecksprung_SN1-15-0-1-1-0"
+    assert kennung == hinweis_kennung("ruecksprung", "SN1-15-0-1-1-0")
     assert angaben["translation_key"] == "ruecksprung_gescheitert"
 
     # Im langsamen Takt prüft der nächste Abruf nicht sofort wieder.
@@ -286,17 +288,21 @@ async def test_nach_dem_letzten_versuch_bleibt_der_merker_mit_reparaturmeldung(
 
 
 async def test_ein_spaeter_gelungener_ruecksprung_entfernt_die_meldung(thermostat, meldungen):
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     entitaet, _, modul = thermostat
     entitaet._ruecksprung_fehler = modul.RUECKSPRUNG_VERSUCHE
     entitaet._ruecksprung_naechster = 1e12
     await entitaet._modus_schreiben(6)
-    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
+    assert meldungen["entfernt"] == [hinweis_kennung("ruecksprung", "SN1-15-0-1-1-0")]
     assert entitaet._ruecksprung_fehler == 0
     assert entitaet._ruecksprung_naechster == 0.0
 
 
 async def test_neuladen_raeumt_eine_alte_ruecksprungmeldung(thermostat, meldungen, monkeypatch):
     """Nach dem Neuladen fehlt der Zähler; eine stehengebliebene Meldung darf nicht hängen bleiben."""
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     entitaet, _, modul = thermostat
 
     async def nichts(_self) -> None:
@@ -308,7 +314,7 @@ async def test_neuladen_raeumt_eine_alte_ruecksprungmeldung(thermostat, meldunge
     monkeypatch.setattr(modul.CoordinatorEntity, "async_added_to_hass", nichts)
     entitaet.async_get_last_state = kein_zustand
     await entitaet.async_added_to_hass()
-    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
+    assert meldungen["entfernt"] == [hinweis_kennung("ruecksprung", "SN1-15-0-1-1-0")]
 
 
 async def test_ein_abbruch_beim_schreiben_behaelt_den_merker(thermostat):
@@ -326,11 +332,13 @@ async def test_ein_abbruch_beim_schreiben_behaelt_den_merker(thermostat):
 
 
 async def test_eine_eigene_wahl_entfernt_die_meldung(thermostat, meldungen):
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
     entitaet, _, modul = thermostat
     entitaet._modus_davor = 6
     entitaet._ruecksprung_fehler = modul.RUECKSPRUNG_VERSUCHE
     await entitaet.async_set_preset_mode("4")
-    assert meldungen["entfernt"] == ["ruecksprung_SN1-15-0-1-1-0"]
+    assert meldungen["entfernt"] == [hinweis_kennung("ruecksprung", "SN1-15-0-1-1-0")]
 
 
 async def test_ein_gelungener_ruecksprung_setzt_die_versuche_zurueck(thermostat):

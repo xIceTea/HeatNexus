@@ -1649,19 +1649,6 @@ def run_diagnose(probe: Probe, menus: dict) -> dict:
     return findings
 
 
-# Datenpunkte, die die Anlage als Struktur führt, aber in keiner Menü-Ebene
-# nennt. Sie stehen in `res/xml/StaticNavAssignment.xml`, das die Steuerung
-# ohne Anmeldung ausliefert:
-#
-#     <staticentry type="errorlog"   oidextension="2/90/0"/>
-#     <staticentry type="timeprogram" oidextension="4/80/0"/>
-#     <staticentry type="parameter"  oidextension="4/42/0"/>
-#
-# `2/90` ist der **Störspeicher** – die Meldungsliste des Bediengeräts. Weil
-# sie in keinem Menü steht, hat der Menü-Abzug sie nie gefunden. Die vollständige
-# Liste holt `statische_navigation` von der Anlage; das hier ist der Rückfall.
-STATISCHE_OBJEKTE = ("2/90/0", "4/80/0")
-
 # Kesselknoten + 30 und die Plätze ohne Kessel: Dort sitzt das Netzwerk- oder Bediengerät
 # selbst. Es führt nur Netzwerkvariablen; eine Objektanfrage hängt bis zur Zeitgrenze.
 MASTER_KNOTEN = frozenset({85, 90, 95, 96, 97, 100})

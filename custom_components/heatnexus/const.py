@@ -421,6 +421,8 @@ POLL_ZIEL_SEKUNDEN = {
     POLL_SLOW: 900,
     POLL_TAEGLICH: 86400,
 }
+# Im Schongang ohne InfoWIN Touch; dort bestimmt sonst das Budget den Abstand.
+POLL_ZIEL_SCHONGANG = {**POLL_ZIEL_SEKUNDEN, POLL_FAST: 120, POLL_NORMAL: 300}
 # Unter dem Budget des InfoWIN Touch fest je Durchlauf, unabhängig vom Intervall.
 POLL_TAKTE_UNTER_BUDGET = {POLL_FAST: 1, POLL_NORMAL: 4, POLL_BEFUND: 10, POLL_SLOW: 30}
 
@@ -440,7 +442,20 @@ POLL_TYPEN_STELLWERT = frozenset({"number", "select", "switch", "date", "time"})
 CONF_PROFIL = "profil"
 PROFIL_STANDARD = "standard"
 PROFIL_SCHONGANG = "schongang"
-PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG)
+PROFIL_INDIVIDUELL = "individuell"
+PROFILE = (PROFIL_STANDARD, PROFIL_SCHONGANG, PROFIL_INDIVIDUELL)
+# Profile, in denen Einstellwerte in der trägen Klasse laufen statt in der mittleren.
+PROFILE_EINSTELLWERTE_TRAEGE = frozenset({PROFIL_SCHONGANG, PROFIL_INDIVIDUELL})
+# Minuten im Profil „Individuell“ je Anlage: Schlüssel, Vorgabe und größter Wert, von schnell nach träge.
+CONF_ABRUF_MESSWERTE = "abruf_messwerte"
+CONF_ABRUF_BETRIEBSWERTE = "abruf_betriebswerte"
+CONF_ABRUF_EINSTELLWERTE = "abruf_einstellwerte"
+ABRUFMINUTEN = (
+    (CONF_ABRUF_MESSWERTE, 1, 30),
+    (CONF_ABRUF_BETRIEBSWERTE, 2, 60),
+    (CONF_ABRUF_EINSTELLWERTE, 15, 180),
+)
+ABRUFMINUTEN_VORGABE = tuple(vorgabe for _, vorgabe, _ in ABRUFMINUTEN)
 # Am InfoWIN Touch im Schongang: Tage bis zum Hinweis auf das Zugriffsprotokoll, je Anlage.
 CONF_LAUFZEIT = "laufzeit_tage"
 LAUFZEITEN_TAGE = (7, 14, 30, 60, 120)
@@ -796,15 +811,10 @@ FCT_CLIMATE_TYPES = frozenset({FCT_CLIMATE, FCT_HEIZKREIS_INFINITY})
 # `nvIndex`, die Gruppe fällt weg). Deshalb läuft er nicht durch die
 # gewöhnliche Erkennung, sondern über einen eigenen Weg.
 FCT_NV = -1
-FCT_BOILER_SWITCH = 15  # Umschaltung Automatikkessel/Festbrennstoff/Puffer
 FCT_BUFFER = 16  # B-PLMi Pufferspeicher
 FCT_ZSP = 20  # ZSP Pumpen-/Relaismodul (Pumpe, ext. Wärmeanforderung, Sammelalarm)
 FCT_PUROWIN = 25  # PuroWIN Hackgutkessel
 FCT_BIOWIN = 9  # BioWIN Pelletskessel
-
-# Legacy names kept for compatibility
-CLIMATE_FUNCTION_TYPE = FCT_CLIMATE
-HEATER_FUNCTION_TYPE = 9
 
 # ---------------------------------------------------------------------------
 # Auswahltabellen, die von der Geräte-Datenbank abweichen

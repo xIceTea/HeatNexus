@@ -30,6 +30,7 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
     from custom_components.heatnexus import einlesen, verwaiste
     from custom_components.heatnexus.befund import lagerraum
     from custom_components.heatnexus.const import AUTH_FEHLER_GRENZE, DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
 
 DA, STILL = "192.0.2.10", "192.0.2.11"
 NEURON = {DA: "0000ABCD0010", STILL: "0000ABCD0011"}
@@ -323,7 +324,7 @@ async def test_ohne_je_gelesene_werte_bleibt_jeder_fehlschlag_einer(hass, zwei):
         verlauf.append(koordinator.last_update_success)
 
     assert verlauf == [False] * 4
-    meldung = f"nicht_erreichbar_{zwei.entry_id}_{STILL}"
+    meldung = hinweis_kennung("nicht_erreichbar", STILL, zwei.entry_id)
     assert ir.async_get(hass).async_get_issue(DOMAIN, meldung) is not None
 
 

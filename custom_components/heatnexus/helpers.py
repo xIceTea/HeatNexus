@@ -8,6 +8,7 @@ Client.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 import re
 from typing import Any
@@ -93,44 +94,6 @@ def zustand_zusatz(roh: str) -> dict[str, Any]:
     }
 
 
-def reihenfolge_mischen(basis: list[str], rest: list[str]) -> list[str]:
-    """Zwei Reihenfolgen zusammenführen: ``basis`` gilt, ``rest`` füllt auf.
-
-    Was in ``basis`` steht, behält seinen Platz. Alles, was nur in ``rest``
-    steht, wird dort eingefügt, wo es nach ``rest`` hingehört: direkt hinter
-    dem nächsten Vorgänger, der bereits einen Platz hat. Hat es keinen, kommt
-    es nach vorn.
-    """
-    ergebnis = list(basis)
-    for stelle, eintrag in enumerate(rest):
-        if eintrag in ergebnis:
-            continue
-        ziel = 0
-        for vorheriger in reversed(rest[:stelle]):
-            if vorheriger in ergebnis:
-                ziel = ergebnis.index(vorheriger) + 1
-                break
-        ergebnis.insert(ziel, eintrag)
-    return ergebnis
-
-
-def ordnung_anwenden(standard: list[str], gespeichert: list[str]) -> list[str]:
-    """Eine gespeicherte Reihenfolge auf das anwenden, was es wirklich gibt.
-
-    Gebraucht wird das für die selbst gewählte Anordnung der Karten in der
-    Oberfläche. **Ein neu erkanntes Anlagenteil darf sie nicht zerreißen:**
-    Gespeichert ist nur die Reihenfolge bekannter Kennungen; was neu
-    dazukommt, landet an der Stelle, an der es von Haus aus stünde, und nicht
-    am Ende. Kennungen, die es nicht mehr gibt, fallen still weg.
-
-    Dieselbe Rechnung steht als ``ordnungAnwenden`` in
-    ``frontend/heatnexus-panel.js``; ``tests/test_anordnung.py`` hält beide
-    Fassungen gegeneinander.
-    """
-    vorhanden = set(standard)
-    return reihenfolge_mischen([e for e in gespeichert if e in vorhanden], standard)
-
-
 def parse_value(value: Any, as_type: type = float, oid: str | None = None) -> Any | None:
     """Safely parse a value with error handling."""
     if value is None:
@@ -172,7 +135,9 @@ def lesetyp(typ: str, einheit: str | None) -> str:
     return READONLY_FALLBACK[typ]
 
 
-def poll_takte(intervall: int | None) -> dict[str, int]:
+def poll_takte(
+    intervall: int | None, ziele: Mapping[str, int] = POLL_ZIEL_SEKUNDEN
+) -> dict[str, int]:
     """Wie viele Durchläufe eine Poll-Klasse aussetzt.
 
     Der Takt hängt am eingestellten Abfrageintervall: „alle 15 Minuten" muss
@@ -181,7 +146,7 @@ def poll_takte(intervall: int | None) -> dict[str, int]:
     zweieinhalb Stunden geworden.
     """
     takt = max(1, int(intervall or UPDATE_INTERVAL))
-    return {klasse: max(1, round(ziel / takt)) for klasse, ziel in POLL_ZIEL_SEKUNDEN.items()}
+    return {klasse: max(1, round(ziel / takt)) for klasse, ziel in ziele.items()}
 
 
 def mit_waehrung(einheit: str | None, coordinator: Any) -> str | None:

@@ -115,7 +115,6 @@ class KurveMixin:
         self.kurve = heizkurve.stand_aus_dict(z.get("heizkurve"))
         self.kurve_spuren = heizkurve.Spuren()
         self.kurve_ergebnis: heizkurve.Ergebnis | None = None
-        self.kurve_wartet: str | None = None
         self._vorlauf_laeuft = False
 
     def kurve_als_dict(self) -> dict[str, Any]:
