@@ -413,7 +413,9 @@ def _abruf_ergaenzen(
 def _zeile(
     mess: str | None, betrieb: str | None, einstell: str | None, tage: str | None
 ) -> dict[str, str | None]:
-    return {"messwerte": mess, "betriebswerte": betrieb, "einstellwerte": einstell, "tage": tage}
+    """Eine Tabellenzeile; vor der Einheit steht wie überall im Panel das schmale Leerzeichen."""
+    dauern = {"messwerte": mess, "betriebswerte": betrieb, "einstellwerte": einstell}
+    return {k: d and d.replace(" ", "\u202f") for k, d in dauern.items()} | {"tage": tage}
 
 
 def _zeilen_touch(p: Mapping[str, str]) -> dict[str, dict]:
