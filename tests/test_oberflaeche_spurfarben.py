@@ -99,6 +99,12 @@ def test_naechte_im_fenster_zeigen_die_richtung(farben):
     assert farben["fenster"]["naechte"][:3] == ["punkt an", "punkt warm", "punkt kalt"]
 
 
+def test_fenster_stehen_mittig_ueber_dem_panel():
+    """Neben der Seitenleiste von Home Assistant, nicht über ihr."""
+    stil = (FRONTEND / "stil" / "dialog.js").read_text(encoding="utf-8")
+    assert "padding-left: calc(16px + var(--ha-sidebar-width, 0px));" in stil
+
+
 def test_fenster_der_auswertung_breiter_als_die_zeitprogramme():
     """Raumnamen und Balken brauchen mehr Platz als die 560 px der Zeitprogramme."""
     stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")

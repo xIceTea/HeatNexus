@@ -22,6 +22,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
