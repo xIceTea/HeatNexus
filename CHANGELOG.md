@@ -200,7 +200,8 @@ wenn dort Vorabversionen zugelassen sind.
 **Wärmepumpe**
 - AeroWIN: Ein Strompreis über dem Höchstwert der Anlage wird auf diesen gekürzt.
 - AeroWIN: Bei gleichem Strompreis zu jeder Stunde gilt der Tag nicht mehr als teuer.
-- AeroWIN: Sofort wieder abgeschaltet, liefert HeatNexus dem Energy Pilot keine Strompreise mehr.
+- AeroWIN: Wer die Strompreise für den Energy Pilot sofort wieder abschaltet, startet keine Lieferung mehr.
+- Nord Pool: Die Preise von heute bleiben, wenn der Abruf für morgen scheitert.
 
 **Abruf**
 - InfoWIN Touch: Der Abruf läuft weiter, wenn sich die Modbus-Zuordnung währenddessen ändert.
