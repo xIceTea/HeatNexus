@@ -14,6 +14,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
+- Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
