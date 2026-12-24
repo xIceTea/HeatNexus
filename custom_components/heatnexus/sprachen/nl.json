@@ -2153,6 +2153,8 @@
   "Neuer Stand": "Nieuwe stand",
   "Erhöhen um": "Verhogen met",
   "Nachtragen": "Aanvullen",
+  "Sondereinstellungen": "Speciale instellingen",
+  "Auf eigene Gefahr. Der neue Stand wird dauerhaft in die Steuerung geschrieben und lässt sich nicht zurückdrehen. Gedacht ist das für Zähler, die nach einer Reparatur wieder bei null beginnen.": "Op eigen risico. De nieuwe stand wordt blijvend naar de regelaar geschreven en kan niet worden teruggedraaid. Bedoeld voor tellers die na een reparatie weer bij nul beginnen.",
   "Ist {ist} → neu {neu}": "Nu {ist} → nieuw {neu}",
   "Wird übertragen …": "Transferring …",
   "Der Wert ist keine Zahl.": "De waarde is geen getal.",
