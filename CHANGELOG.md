@@ -124,6 +124,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Reparaturmeldung bleibt stehen, wenn die Rücknahme beim Entfernen der Automatik scheitert.
 - „Beobachten“ und „Empfehlen“ wiederholen eine gescheiterte Rücknahme, bis die Steuerung sie annimmt.
 - Eine Betriebswahl von Hand bleibt bestehen, wenn die Automatik eine Rücknahme wiederholt.
+- Modus und Stil zeigen auch bei einer offenen Eingabe sofort den neuen Stand.
+- „Speichern“ in den Einstellungen sendet nur geänderte Werte, auch bei den Heizgrenzen.
+- Was beim Speichern oder nach dem Zuklappen getippt wird, geht nicht mehr verloren.
+- Unlesbare und unzulässige Werte werden gemeldet, statt als übernommen zu gelten.
+- Eine gespeicherte Heizgrenze steht sofort im Feld, nicht erst nach der nächsten Prüfung.
+- Nach „Automatik entfernen“ laden die übrigen Heizkreise auch bei offener Eingabe wieder nach.
+- Lehnt HeatNexus ein neues Profil ab, zeigt die Auswahl wieder das gespeicherte.
 
 **Auswertung**
 - Nach einem Ladefehler bleiben die Kacheln stehen, und der Stand lädt kurz darauf neu.
@@ -193,6 +200,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Mit „−“ und „+“ geänderte Werte gehen beim schnellen Verlassen der Seite nicht verloren.
 - Dashboard: Das Schaubild erscheint nach dem ersten Einlesen ohne Neuladen der Seite.
 - Dashboard: Das Schaubild rechnet nur noch neu, wenn sich ein gezeigter Wert ändert.
+- „Einstellungen“: „Speichern“ bleibt nicht mehr gesperrt, wenn die Eingabe inzwischen stimmt.
+- „Einstellungen“: Fehler- und Erfolgsmeldungen erscheinen nur noch, wenn sie zutreffen.
+- „Einstellungen“: Eine halb getippte Entität bleibt stehen, während eine Steuerung eingelesen wird.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.

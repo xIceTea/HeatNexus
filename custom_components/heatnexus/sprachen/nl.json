@@ -2288,6 +2288,8 @@
   "Für alle": "Voor alle",
   "1 Änderung": "1 wijziging",
   "Wird gespeichert …": "Wordt opgeslagen …",
+  "{name}: Bitte einen Wert von {von} bis {bis} eingeben.": "{name}: Voer een waarde in van {von} tot {bis}.",
+  "{name}: Die Uhrzeit ist unvollständig.": "{name}: De tijd is onvolledig.",
   "Eine Eingabe passt nicht.": "Een invoer is niet geldig.",
   "Automationen und Dashboards mit den alten IDs müssen danach angepasst werden.": "Automatiseringen en dashboards met de oude ID's moeten daarna worden aangepast.",
   "Falsche Werte verstellen die Regelung.": "Verkeerde waarden ontregelen de regeling.",

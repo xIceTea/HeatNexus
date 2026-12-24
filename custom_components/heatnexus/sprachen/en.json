@@ -2283,6 +2283,8 @@
   "Für alle": "For all",
   "1 Änderung": "1 change",
   "Wird gespeichert …": "Saving …",
+  "{name}: Bitte einen Wert von {von} bis {bis} eingeben.": "{name}: Please enter a value from {von} to {bis}.",
+  "{name}: Die Uhrzeit ist unvollständig.": "{name}: The time is incomplete.",
   "Eine Eingabe passt nicht.": "One entry is not valid.",
   "Automationen und Dashboards mit den alten IDs müssen danach angepasst werden.": "Automations and dashboards that use the old IDs must then be adjusted.",
   "Falsche Werte verstellen die Regelung.": "Wrong values upset the control.",

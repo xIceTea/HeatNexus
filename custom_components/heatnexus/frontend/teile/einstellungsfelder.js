@@ -444,7 +444,8 @@ export const EinstellungsfelderMixin = (Basis) =>
       const setzen = () => zugriff.setzen(teil.value.trim() || null);
       // Halb getippte Kennungen gehen nicht an den Server; beim Verlassen des Felds gilt der Text.
       teil.addEventListener("input", () => (!teil.value || zustaende[teil.value]) && setzen());
-      teil.addEventListener("change", setzen);
+      // Beim Neuzeichnen verliert das alte Feld den Fokus; sein Text zieht um und gilt noch nicht.
+      teil.addEventListener("change", () => (this._es || {}).getippt || setzen());
       const name = roh("div", "es-unter");
       const vorschlag = this._esVorschlagtaste(feld, zugriff);
       huelle.append(teil, liste, name, ...(vorschlag ? [vorschlag] : []));

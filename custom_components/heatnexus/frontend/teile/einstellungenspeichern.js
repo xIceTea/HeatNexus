@@ -108,7 +108,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
-      if (nachgeladen) this._esPanelAuffrischen();
+      if (nachgeladen) {
+        this._esPanelAuffrischen();
+        this._esPruefenPlanen();
+      }
     }
 
     /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */
@@ -173,6 +176,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         es.fehler.delete(schluessel);
       });
       es.folge = null;
+      this._esPruefungVerfaellt();
       if (es.entwurf.size) this._esPruefenPlanen();
     }
 
@@ -204,6 +208,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
           if (gleich(feld, feld.wert, wert)) es.entwurf.delete(schluessel);
           else es.entwurf.set(schluessel, { eintrag, adresse, feld, wert });
           es.fehler.clear();
+          this._esPruefungVerfaellt();
           if (!es.entwurf.size) Object.assign(es, { folge: null, hinweisTage: null });
           this._esStellen();
           this._esPruefenPlanen();
@@ -238,11 +243,18 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esPruefung = this._zeitgeber(() => this._esPruefen(), PRUEFEN_NACH_MS);
     }
 
-    /** Was das Speichern auslöst; eine Antwort auf einen älteren Entwurf zählt nicht. */
+    /** Eine Antwort, die noch unterwegs ist, gilt einem älteren Entwurf und zählt nicht mehr. */
+    _esPruefungVerfaellt() {
+      const es = this._es;
+      if (es) es.lauf = (es.lauf || 0) + 1;
+    }
+
+    /** Was das Speichern auslöst. Solange die Seite auf einen Eintrag wartet, kennt der Server die Steuerung nicht; geprüft wird danach. */
     async _esPruefen() {
       const es = this._es;
-      if (!es || !es.entwurf.size || es.speichert) return;
-      const lauf = (es.lauf = (es.lauf || 0) + 1);
+      if (!es || !es.entwurf.size || es.speichert || es.wartetBis) return;
+      this._esPruefungVerfaellt();
+      const { lauf } = es;
       try {
         const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
         if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
@@ -275,6 +287,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     }
 
     _esVerwerfen() {
+      this._esPruefungVerfaellt();
       Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null, hinweisTage: null });
       this._esNeuZeichnen();
     }
@@ -291,13 +304,18 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         if (this._esAusgeblendet(eintrag, adresse, feld)) es.entwurf.delete(schluessel);
       });
       es.speichert = true;
-      es.lauf = (es.lauf || 0) + 1;
+      this._esPruefungVerfaellt();
       this._esStellen();
       const antworten = [];
+      let meldung;
       try {
         for (const auftrag of this._esAuftraege()) {
           const antwort = await this._esSenden(auftrag);
-          if (!antwort) break;
+          if (!antwort) {
+            // Ohne Zustimmung blieb ein Teil offen; „gespeichert“ gälte nicht für alles.
+            meldung = null;
+            break;
+          }
           // Nach dem Abbau liest das nächste Element den Stand selbst.
           if (this._es !== es) return;
           antworten.push(antwort);
@@ -306,12 +324,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       } catch (err) {
         if (this._es !== es) return;
         this._esAblehnen(err);
+        // Der Fehler steht schon da; „gespeichert“ gälte nur für einen Teil.
+        meldung = null;
       }
       es.speichert = false;
       if (panelAus && !es.entwurf.size) {
         this._es = null;
         this._seiteWechseln(INTEGRATIONSSEITE);
-      } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge);
+      } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge, meldung);
       else this._esStellen();
     }
 
@@ -340,7 +360,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     /** Nach dem Speichern neu lesen; bis der Eintrag wieder geladen ist, zeigt die Seite das Warten an. */
     _esAuffrischen(folge, meldung = "Einstellungen gespeichert.") {
       const es = this._es;
-      this._melden(meldung);
+      if (meldung) this._melden(meldung);
       if (folge === SOFORT) {
         this._esPanelAuffrischen();
         this._esNeuZeichnen();
