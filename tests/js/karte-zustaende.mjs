@@ -58,6 +58,19 @@ ladend.setConfig({});
 ladend._zeichnen();
 const hinweis = () => ladend.shadowRoot.querySelector(".hinweis").textContent;
 assert.equal(hinweis(), "Das Schaubild wird geladen.");
+// Ohne Wörterbuch gilt die Sprache des Nutzers, auch wenn der Abruf scheitert.
+document.documentElement = { lang: "nl" };
+ladend._gebaut = false;
+ladend._zeichnen();
+assert.equal(hinweis(), "Het schema wordt geladen.");
+ladend._abrufFehler = true;
+ladend._gebaut = false;
+ladend._zeichnen();
+assert.equal(hinweis(), "Het schema kon niet worden geladen.");
+document.documentElement = undefined;
+ladend._abrufFehler = false;
+ladend._gebaut = false;
+ladend._zeichnen();
 ladend.hass = {
   states: {},
   entities: {},

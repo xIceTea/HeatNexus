@@ -2480,5 +2480,10 @@
   "{n} Kennwert noch ohne Ergebnis": "{n} value without a result yet",
   "{n} Kennwerte noch ohne Ergebnis": "{n} values without a result yet",
   "Anderer Port": "Different port",
-  "Wunschtemperatur": "Target temperature"
+  "Wunschtemperatur": "Target temperature",
+  "Nicht abrufbar: {grund}": "Not available: {grund}",
+  "Entität": "Entity",
+  "Nachkommastellen": "Decimal places",
+  "Warnfarbe unter": "Warning colour below",
+  "Art der Anzeige": "Display type"
 }

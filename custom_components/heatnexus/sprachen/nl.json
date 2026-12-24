@@ -1230,7 +1230,7 @@
   "Hinweis": "Opmerking",
   "sammelt": "verzamelt",
   "belastbar": "betrouwbaar",
-  "Braucht Räume. Die Räume werden in der Automatik gewählt.": "Heeft ruimtes nodig. De ruimtes worden in de automatiek gekozen.",
+  "Braucht Räume. Die Räume werden in der Automatik gewählt.": "Heeft ruimtes nodig. De ruimtes worden in de automatische regeling gekozen.",
   "Dafür fehlen die Zähler des Kessels.": "De tellers van de ketel ontbreken.",
   "Braucht Kesselleistung und Nennleistung.": "Heeft ketelvermogen en nominaal vermogen nodig.",
   "Sammelt noch Tage.": "Verzamelt nog dagen.",
@@ -1263,8 +1263,8 @@
   "Die Karte zeigt, wie lange der Brenner je Start läuft, im Mittel der letzten 28 Heiztage. Eine Stunde oder mehr ist ein guter Wert. An der BioWIN 2 steht die Minimale Laufzeit ab Werk auf 60 Minuten, darunter erscheint ein Hinweis.": "De kaart toont hoe lang de brander per start loopt, gemiddeld over de laatste 28 stookdagen. Een uur of meer is een goede waarde. Bij de BioWIN 2 staat de minimale looptijd af fabriek op 60 minuten; daaronder verschijnt een opmerking.",
   "Eingestellt an der Steuerung: {liste}.": "Ingesteld op de regelaar: {liste}.",
   "je Start · {n} Starts am Tag · {p}\u202f% der Läufe unter der Minimalen Laufzeit": "per start · {n} starts per dag · {p}\u202f% van de branderlopen onder de minimale looptijd",
-  "Zur Automatik": "Naar automatiek",
-  "Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.": "Het huismodel ontstaat zodra de automatiek voor dit circuit is ingericht. De modus „Observeren” volstaat; er wordt dan niets geschreven.",
+  "Zur Automatik": "Naar automatische regeling",
+  "Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.": "Het huismodel ontstaat zodra de automatische regeling voor dit circuit is ingericht. De modus „Observeren” volstaat; er wordt dan niets geschreven.",
   "Zeitkonstante": "tijdconstante",
   "der Heizstunden mehr als 3\u202fK unter Soll": "van de stookuren meer dan 3\u202fK onder de setpoint",
   "Ohne Heizung ab jetzt: nach {h}\u202fh {k}\u202fK kühler ({von} → {nach}\u202f°C), bei {aussen}\u202f°C außen": "Zonder verwarming vanaf nu: na {h}\u202fh {k}\u202fK koeler ({von} → {nach}\u202f°C), bij {aussen}\u202f°C buiten",
@@ -2485,5 +2485,10 @@
   "{n} Kennwert noch ohne Ergebnis": "{n} waarde nog zonder resultaat",
   "{n} Kennwerte noch ohne Ergebnis": "{n} waarden nog zonder resultaat",
   "Anderer Port": "Andere poort",
-  "Wunschtemperatur": "Gewenste temperatuur"
+  "Wunschtemperatur": "Gewenste temperatuur",
+  "Nicht abrufbar: {grund}": "Niet beschikbaar: {grund}",
+  "Entität": "Entiteit",
+  "Nachkommastellen": "Decimalen",
+  "Warnfarbe unter": "Waarschuwingskleur onder",
+  "Art der Anzeige": "Soort weergave"
 }

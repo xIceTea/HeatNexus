@@ -74,6 +74,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht: Zugeklappte Karten sind flach und lassen keinen leeren Kasten stehen.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
+- Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

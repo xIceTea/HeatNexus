@@ -48,6 +48,24 @@ def test_jede_karte_hat_erstkonfiguration_und_formular(bilanz):
     assert {"oben", "mitte", "unten"} <= set(bilanz["formular"]["heatnexus-puffer"])
 
 
+def test_die_kartenauswahl_folgt_der_sprache_des_nutzers(bilanz):
+    auswahl = bilanz["auswahl"]
+    assert "HeatNexus Anlagenschaubild: Die Anlage als Schaubild" in auswahl["de"][-1]
+    assert auswahl["en"][-1].startswith("HeatNexus System diagram: The system")
+    assert auswahl["nl-BE"][-1].startswith("HeatNexus Installatieschema: De installatie")
+    assert auswahl["fr"] == auswahl["en"]
+    assert bilanz["fehlerFranzoesisch"] == "Unknown colour set: bunt"
+
+
+def test_jedes_feld_einer_wertzeile_ist_beschriftet_und_uebersetzt(bilanz):
+    """Ohne `label` zeigt der Editor den deutschen Schlüssel, etwa „warnung_unter“."""
+    felder = set(bilanz["zeilenfelder"])
+    assert {"Entität", "Nachkommastellen", "Warnfarbe unter", "Text für aus"} <= felder
+    for sprache in ("en", "nl"):
+        datei = FRONTEND.parent / "sprachen" / f"{sprache}.json"
+        assert not felder - set(json.loads(datei.read_text(encoding="utf-8")))
+
+
 def test_fehlende_entitaeten_ergeben_striche_statt_fehler(bilanz):
     assert bilanz["ohneEntitaeten"] == dict.fromkeys(NAMEN, True)
     assert bilanz["leereKonfiguration"] is True

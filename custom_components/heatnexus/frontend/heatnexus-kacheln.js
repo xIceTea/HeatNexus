@@ -8,6 +8,7 @@
  */
 
 import { anmelden } from "./kartenhuelle.js";
+import { kartentext } from "./kartentexte.js";
 import { ZAHLENFORMAT, grundsprache, ohneGruppen, schaltwort } from "./teile/werte.js";
 
 const LEER = "–";
@@ -149,6 +150,12 @@ const BESCHRIFTUNG = {
   name_mitte: "Beschriftung Mitte",
   unten: "Fühler unten",
   name_unten: "Beschriftung unten",
+  // Felder einer Wertzeile; ohne Beschriftung zeigt der Editor den Schlüssel.
+  entity: "Entität",
+  name: "Name",
+  stellen: "Nachkommastellen",
+  warnung_unter: "Warnfarbe unter",
+  art: "Art der Anzeige",
 };
 
 /** Übersetzt in die Sprache des Panels. Das Formular entsteht ohne Karte, deshalb kommt `hass` vom Wurzelelement. */
@@ -158,8 +165,18 @@ async function uebersetzer() {
   return (text) => texte[text] || text;
 }
 
+/** Die Felder einer Wertzeile beschriftet Home Assistant nur über ihr eigenes `label`. */
+function mitZeilen(feld, t) {
+  const zeile = feld.selector.object;
+  if (!zeile) return feld;
+  const fields = Object.fromEntries(
+    Object.entries(zeile.fields).map(([name, angabe]) => [name, { ...angabe, label: t(BESCHRIFTUNG[name]) }])
+  );
+  return { ...feld, selector: { object: { ...zeile, fields } } };
+}
+
 function formular(schema, t) {
-  return { schema, computeLabel: (feld) => t(BESCHRIFTUNG[feld.name]) };
+  return { schema: schema.map((feld) => mitZeilen(feld, t)), computeLabel: (feld) => t(BESCHRIFTUNG[feld.name]) };
 }
 
 class Grundkarte extends HTMLElement {
@@ -170,7 +187,7 @@ class Grundkarte extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config) throw new Error("Konfiguration fehlt");
+    if (!config) throw new Error(kartentext("konfiguration"));
     this._config = config;
     this._neuZeichnen();
   }
@@ -417,16 +434,17 @@ class HeatNexusPuffer extends Grundkarte {
 }
 
 const KARTEN = [
-  ["heatnexus-leitwert", HeatNexusLeitwert, "HeatNexus Leitwert", "Zustand und Kesseltemperatur groß, Nebenwerte klein."],
-  ["heatnexus-kennwerte", HeatNexusKennwerte, "HeatNexus Kennwerte", "Werte im Raster; ein Tipp öffnet den Verlauf."],
-  ["heatnexus-puffer", HeatNexusPuffer, "HeatNexus Puffer", "Puffersäule mit Temperaturen oben, Mitte und unten."],
+  ["heatnexus-leitwert", HeatNexusLeitwert, "HeatNexus Leitwert", "leitwert"],
+  ["heatnexus-kennwerte", HeatNexusKennwerte, "HeatNexus Kennwerte", "kennwerte"],
+  ["heatnexus-puffer", HeatNexusPuffer, "HeatNexus Puffer", "puffer"],
 ];
 
 window.customCards = window.customCards || [];
-for (const [name, klasse, titel, beschreibung] of KARTEN) {
+for (const [name, klasse, titel, text] of KARTEN) {
   anmelden(name, klasse);
   if (!window.customCards.some((k) => k.type === name)) {
-    window.customCards.push({ type: name, name: titel, description: beschreibung, preview: true });
+    // Erst beim Öffnen der Kartenauswahl gelesen, dann steht die Sprache fest.
+    window.customCards.push({ type: name, name: titel, get description() { return kartentext(text); }, preview: true });
   }
 }
 
