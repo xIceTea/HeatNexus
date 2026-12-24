@@ -26,6 +26,8 @@ REGELN: tuple[tuple[tuple[int, ...], bool | None, str | None, str, str], ...] = 
     ((0,), False, "Kessel ausgeschaltet", "mdi:power-off", "kessel_aus"),
 )
 PHASEN_GESPERRT = ((0, 9), "mdi:lock-outline")
+# Brenner aus, Verkleidungstür offen, Abbruch der Zündung: weder in Betrieb noch gesperrt.
+PHASEN_NEUTRAL = (4, 12, 14)
 TEXTE = (OFFLINE[0], *(text for _, _, text, _, _ in REGELN if text))
 
 
@@ -69,6 +71,18 @@ def _regeln(art: dict, wahl: dict | None, phase: dict | None) -> list[dict[str, 
     return regeln
 
 
+def _phasen(teile: list[dict[str, Any]]) -> dict[str, dict[str, list[str]]]:
+    """Je Kessel der Anlage seine Betriebsphase mit den Texten, die gesperrt oder ohne Farbe stehen."""
+    phasen = [p for t in teile if _finden(t, BETRIEBSART) and (p := _finden(t, PHASE))]
+    return {
+        p["entity_id"]: {
+            "gesperrt": _texte(p, PHASE, PHASEN_GESPERRT[0]),
+            "neutral": _texte(p, PHASE, PHASEN_NEUTRAL),
+        }
+        for p in phasen
+    }
+
+
 def kesselzustand(anlage: dict[str, Any]) -> dict[str, Any] | None:
     """Was den Zustand im Kopf bestimmt: der erste Kessel, sonst nur die Erreichbarkeit."""
     kessel = next((t for t in anlage["teile"] if _finden(t, BETRIEBSART)), None)
@@ -85,6 +99,7 @@ def kesselzustand(anlage: dict[str, Any]) -> dict[str, Any] | None:
         "betriebsart": art["entity_id"] if art else None,
         "betriebswahl": wahl["entity_id"] if wahl else None,
         "phase": phase["entity_id"] if phase else None,
+        "phasen": _phasen(anlage["teile"]),
         "serviceausbrand": _texte(wahl, BETRIEBSWAHL, (SERVICEAUSBRAND,)) if wahl else [],
         "offline": {"text": OFFLINE[0], "symbol": OFFLINE[1]},
         "regeln": _regeln(art, wahl, phase) if art else [],

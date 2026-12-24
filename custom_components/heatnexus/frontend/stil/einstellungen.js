@@ -16,8 +16,7 @@ export const EINSTELLUNGEN = `
   .es-koerper .karte { display: block; margin: 0; }
   .es-eintrag { margin: 8px 0 -4px 16px; font-size: var(--hn-schrift-17); font-weight: 600; text-transform: none; letter-spacing: 0; opacity: 1; }
   .es-gruppentitel {
-    margin: 8px 0 -8px 16px; font-size: var(--hn-schrift-13); font-weight: 600; letter-spacing: 0.6px;
-    text-transform: uppercase; color: var(--hn-gedaempft); opacity: 1;
+    margin: 8px 0 -8px 16px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .es-koerper > .es-eintrag:first-child, .es-koerper > .es-gruppentitel:first-child,
   .es-spalten:first-child > .es-spalte:first-child > .es-eintrag:first-child,
@@ -141,9 +140,6 @@ export const EINSTELLUNGEN = `
   }
   .es-eingabe option { background: var(--hn-karte); color: var(--hn-text); }
   .es-eingabe[aria-invalid="true"] { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
-  .es-eingabe:focus-visible, .es-seite button:focus-visible, .es-seite summary:focus-visible, .es-haken input:focus-visible {
-    outline: 2px solid var(--hn-akzent); outline-offset: 2px;
-  }
   .es-eingabehuelle { max-width: 100%; }
   .es-eingabehuelle.zahl { display: flex; align-items: center; gap: 8px; }
   .es-eingabehuelle.zahl .es-eingabe { width: 104px; text-align: right; font-variant-numeric: tabular-nums; }

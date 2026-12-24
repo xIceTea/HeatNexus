@@ -4,7 +4,7 @@
  * Service und Werk nur für Administratoren nach Warnung; sie nehmen Werte auch in Home Assistant auf.
  */
 
-import { schmalVorGrad, stellenVon } from "./werte.js";
+import { mitMinus, schmalVorGrad, stellenVon } from "./werte.js";
 import { zahlHuelle } from "./zahlfeld.js";
 import { uhrzeitText } from "./zeit.js";
 import { ZAEHLER } from "./zaehler.js";
@@ -1007,7 +1007,7 @@ export const EbeneMixin = (Basis) =>
         const wahl = (eintrag.auswahl || []).find((moeglich) => moeglich.wert === zahl);
         if (wahl) return wahl.text;
       }
-      if (String(roh) === String(eintrag.wert) && eintrag.text) return eintrag.text;
+      if (String(roh) === String(eintrag.wert) && eintrag.text) return Number.isFinite(zahl) ? mitMinus(eintrag.text) : eintrag.text;
       if (!Number.isFinite(zahl) || !/^\s*-?\d/.test(String(roh))) return String(roh);
       const stellen = eintrag.art === "zahl" ? stellenVon(eintrag.schritt) : stellenVon(zahl);
       const text = this._zahlText(zahl, stellen);

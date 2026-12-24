@@ -11,6 +11,7 @@
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
+import { mitMinus } from "./werte.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -147,7 +148,7 @@ export const PROFIL_JE_FLAECHE = { heizkoerper: "schnell", gemischt: "standard",
 /** Zahl mit Komma; ohne Wert ein Strich. */
 export function zahl(wert, stellen = 1) {
   if (wert === null || wert === undefined || Number.isNaN(Number(wert))) return "–";
-  return Number(wert).toFixed(stellen).replace(".", ",");
+  return mitMinus(Number(wert).toFixed(stellen).replace(".", ","));
 }
 
 /** Abweichung in Kelvin mit Vorzeichen; ohne Wert ein Strich. */
