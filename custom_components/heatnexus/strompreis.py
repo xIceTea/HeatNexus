@@ -77,14 +77,15 @@ def _zahl(kleinste: float, groesste: float, einheit: str) -> NumberSelector:
     )
 
 
-def felder(options: Mapping[str, Any]) -> dict[Any, Any]:
+def felder(options: Mapping[str, Any], waehrung: str | None = None) -> dict[Any, Any]:
     """Die Felder im Schritt „Allgemein“, vorbelegt mit der gespeicherten Wahl."""
+    einheit = stromtarif.preiseinheit(waehrung)
     arten: dict[str, Any] = {
         CONF_ART: _wahl((FEST, ENTITAET), CONF_ART),
-        CONF_FEST: _zahl(0.01, 500, "ct/kWh"),
+        CONF_FEST: _zahl(0.01, 500, einheit),
         CONF_ENTITAET: EntitySelector(EntitySelectorConfig(domain="sensor")),
         CONF_LIEFERT: _wahl((MARKTPREIS, ENDPREIS), CONF_LIEFERT),
-        CONF_ZUSCHLAG: _zahl(0, 200, "ct/kWh"),
+        CONF_ZUSCHLAG: _zahl(0, 200, einheit),
         CONF_STEUER: _zahl(0, 100, "%"),
     }
     schema = {}

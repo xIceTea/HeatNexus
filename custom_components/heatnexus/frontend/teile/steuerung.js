@@ -104,7 +104,7 @@ export const SteuerungMixin = (Basis) =>
             }),
           () => {
             const jetzt = this._zustand(kreis.entity);
-            return !!jetzt && Math.abs(Number(jetzt.attributes.temperature) - temperatur) < 0.3;
+            return !!jetzt && this._stehtAuf(jetzt.attributes.temperature, temperatur);
           },
           kreis.entity
         );
@@ -123,12 +123,12 @@ export const SteuerungMixin = (Basis) =>
       const aktiv =
         !!zustand &&
         zustand.attributes.override_aktiv === true &&
-        Math.abs(soll - Number(werte.temperatur)) < 0.3;
+        this._stehtAuf(soll, werte.temperatur);
       taste.classList.toggle("an", aktiv);
       rueckmeldung.className = "rueckmeldung";
       const grad = Number(werte.temperatur);
       rueckmeldung.textContent = Number.isFinite(grad)
-        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
+        ? `${this._gradText(Math.round(this._vonCelsius(grad) * 10) / 10)} · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
         : "";
     });
     return taste;
@@ -298,7 +298,7 @@ export const SteuerungMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       const ist = zustand && zustand.attributes.current_temperature;
-      wertZeigen(zahl, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
+      wertZeigen(zahl, ist !== undefined && ist !== null ? this._gradText(ist) : KEIN_WERT);
       wertZeigen(sollZahl, this._sollwertText(kreis.entity, zustand && zustand.attributes.temperature));
       const rest = this._restzeit(zustand);
       laufzeit.style.display = rest ? "inline-flex" : "none";
@@ -591,7 +591,7 @@ export const SteuerungMixin = (Basis) =>
     const warten = this._sollwertWartet[entity];
     if (warten && soll === warten.vorher && Date.now() < warten.bis) return this._t("lädt …");
     if (warten) delete this._sollwertWartet[entity];
-    return soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : KEIN_WERT;
+    return soll !== undefined && soll !== null ? this._gradText(soll) : KEIN_WERT;
   }
 
   _auswahlFeld(titel, entity, hilfe, verwandte) {

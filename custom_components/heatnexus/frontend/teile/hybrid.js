@@ -143,7 +143,7 @@ export const HybridMixin = (Basis) =>
       }
       const cop = this._hybridCop(w.cop);
       const copHeute = this._hybridCop(w.cop_heute);
-      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._festeZahl(preis * 100, 2)}\u202fct/kWh`];
+      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._festeZahl(preis * 100, 2)}\u202f${this._mitWaehrung("ct/kWh")}`];
       if (cop !== null) teile.push(`${this._t("COP aktuell")}: ${this._festeZahl(cop, 1)}`);
       if (copHeute !== null) teile.push(`${this._t("COP Heizen heute")}: ${this._festeZahl(copHeute, 1)}`);
       kopf.textContent = teile.join(" · ");

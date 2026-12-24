@@ -21,11 +21,13 @@ FAKTOREN = {
     "eur/mwh": 0.1,
 }
 # Andere Währungen rechnen gleich: Hundertstel je kWh, etwa Öre oder Rappen.
-for _waehrung, _hundertstel in (("sek", "öre"), ("nok", "øre"), ("dkk", "øre"), ("chf", "rp")):
+HUNDERTSTEL = {"SEK": "öre", "NOK": "øre", "DKK": "øre", "CHF": "Rp."}
+for _waehrung, _hundertstel in HUNDERTSTEL.items():
     FAKTOREN |= {
-        f"{_hundertstel}/kwh": 1.0,
-        f"{_waehrung}/kwh": 100.0,
-        f"{_waehrung}/mwh": 0.1,
+        f"{_hundertstel}/kwh".lower(): 1.0,
+        f"{_hundertstel}/kwh".lower().replace(".", ""): 1.0,
+        f"{_waehrung}/kwh".lower(): 100.0,
+        f"{_waehrung}/mwh".lower(): 0.1,
     }
 STUNDE = timedelta(hours=1)
 # Preiskategorie: 1 lässt die Raumsollwerte unverändert.
@@ -38,6 +40,13 @@ class Stunde:
 
     beginn: datetime
     preis: float
+
+
+def preiseinheit(waehrung: str | None) -> str:
+    """Hundertstel je kWh in der Währung von Home Assistant; ohne eigenen Namen Code und „-ct“."""
+    if waehrung in (None, "", "EUR"):
+        return "ct/kWh"
+    return f"{HUNDERTSTEL.get(waehrung, f'{waehrung}-ct')}/kWh"
 
 
 def faktor(einheit: str | None) -> float | None:

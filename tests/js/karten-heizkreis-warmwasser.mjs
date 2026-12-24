@@ -199,6 +199,28 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 
 {
+  const element = panel({ "climate.hk": thermostat({ current_temperature: 69, temperature: 70 }) });
+  element._hass.config = { unit_system: { temperature: "°F" } };
+  const texte = [element._heizkreiszeile(KREIS), element._heizkreisKarte(KREIS)];
+  binden(element);
+  pruefen(texte.every((k) => text(k).includes("70\u202f°F") && !text(k).includes("70\u202f°C")), "Fahrenheit: Ist und Soll in der Einheit von Home Assistant", texte.map(text));
+}
+
+{
+  // Die Vorgabe ist in °C gespeichert; 22,5 °C meldet Home Assistant in °F als 72.
+  const stand = thermostat({ temperature: 72, override_aktiv: true });
+  const element = panel({ "climate.hk": stand });
+  element._hass.config = { unit_system: { temperature: "°F" } };
+  element._daten.uebersteuerung = { comfort: { temperatur: 22.5, dauer: 60 } };
+  const taste = element._uebersteuerungsTaste(KREIS, "comfort", "Comfort", "mdi:sofa");
+  binden(element);
+  pruefen(text(taste).includes("72,5 °F") && taste.classList.contains("an"), "Fahrenheit: Comfort nennt °F und erkennt ihren Stand", text(taste));
+  stand.attributes.temperature = 71;
+  binden(element);
+  pruefen(!taste.classList.contains("an"), "Fahrenheit: ein anderer Sollwert ist nicht Comfort", null);
+}
+
+{
   const element = panel({});
   element._reiter = "zeitprogramme";
   const titel = text(element._raster(null, [], "Diese Anlage meldet keine Zeitprogramme.").querySelector("h2"));

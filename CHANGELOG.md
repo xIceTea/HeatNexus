@@ -47,6 +47,18 @@ wenn dort Vorabversionen zugelassen sind.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
+- AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
+- AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
+- Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
+- Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
+- Heizkosten: Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
+- Strompreise von Nord Pool und Tibber werden außerhalb der mitteleuropäischen Zeit nicht mehr halbstündlich abgefragt.
+- BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
+- Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
+- Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
+- Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
+- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 - Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.

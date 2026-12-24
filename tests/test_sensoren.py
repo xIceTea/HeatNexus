@@ -13,6 +13,7 @@ der Fantasie.
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -1182,3 +1183,27 @@ def test_das_nachtragen_ist_eine_aktion_der_gesamtzaehler(sensoren):
     assert methode == "async_zaehler_nachtragen"
     assert merkmale == [SensorMerkmal.ZAEHLER_NACHTRAGEN]
     assert [str(k) for k in schema] == ["wert", "dazu"]
+
+
+async def test_abgemeldet_wird_was_angemeldet_ist(sensoren, monkeypatch):
+    """Ein Einlesen dazwischen ändert die bekannten Adressen; die Zählung im Abruf bliebe sonst stehen."""
+    from custom_components.heatnexus.binary_sensor import WindhagerBinarySensor, WindhagerEntity
+
+    async def nichts(_self):
+        return None
+
+    monkeypatch.setattr(WindhagerEntity, "async_added_to_hass", nichts)
+    monkeypatch.setattr(WindhagerEntity, "async_will_remove_from_hass", nichts)
+    oder = [{"adresse": "0/9"}, {"adresse": "0/10"}]
+    entity, koordinator = _entitaet(WindhagerBinarySensor, {}, oid="/1/60/0/0/8/0", oder=oder)
+    offen = []
+    koordinator.client = SimpleNamespace(
+        oids={"/1/60/0/0/9/0"},
+        register_poll_oid=lambda oid, klasse=None: offen.append((oid, klasse)),
+        unregister_poll_oid=lambda oid, klasse=None: offen.remove((oid, klasse)),
+    )
+    await entity.async_added_to_hass()
+    assert [oid for oid, _ in offen] == ["/1/60/0/0/9/0"]
+    koordinator.client.oids = {"/1/60/0/0/10/0"}
+    await entity.async_will_remove_from_hass()
+    assert offen == []
