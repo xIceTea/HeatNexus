@@ -148,7 +148,11 @@ def _verbraucher(
     """Die Signale eines Heizkreises; die Hysterese ist eine Einstellung und gilt, solange sie im Abruf ist."""
     signale = ("/2/9/0", "/1/66/0", "/0/4/0")
     return anlass.Verbraucher(
-        *(frisch(prefix, a) for a in ("/1/2/0", *signale, "/1/4/0")),
+        vorlauf_soll=frisch(prefix, "/1/2/0"),
+        betriebsart=frisch(prefix, "/2/9/0"),
+        ladepumpe=frisch(prefix, "/1/66/0"),
+        ww_ist=frisch(prefix, "/0/4/0"),
+        ww_soll=frisch(prefix, "/1/4/0"),
         ww_hysterese=abgerufen(coordinator, prefix, "/5/0/0"),
         ww_signal=any(im_abruf(coordinator, prefix, a) for a in signale),
     )
