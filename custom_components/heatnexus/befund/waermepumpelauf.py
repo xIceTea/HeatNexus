@@ -140,13 +140,17 @@ def _dauerbetrieb(
 ) -> None:
     """Starts je Stunde, Volumenstrom unter Minimum und Laufzeit der E-Heizung fortschreiben."""
     fluss, minimum = VOLUMENSTROM.get(z.fct_type, (None, None))
+    volumenstrom = abgerufen(coordinator, z.prefix, fluss)
+    abstand = timedelta(0)
+    if volumenstrom is not None:
+        abstand = coordinator.client.leseabstand(f"{z.prefix}{fluss}")
     messung = waermepumpe_grenzen.Messung(
         _starts(coordinator, z),
-        abgerufen(coordinator, z.prefix, fluss),
+        volumenstrom,
         abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
-        coordinator.client.leseabstand(f"{z.prefix}{fluss}") if fluss else timedelta(0),
+        abstand,
     )
     tag = zeit.date().isoformat()
     lauf, eintrag = waermepumpe_grenzen.fortschreiben(

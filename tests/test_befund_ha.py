@@ -1865,7 +1865,10 @@ def test_dauerbetrieb_nur_aus_abgerufenen_werten(im_abruf, felder):
     oids = {f"/1/61/0/{gnmn}/0": wert for gnmn, wert in werte.items()}
     koordinator = SimpleNamespace(
         data={"devices": [d(a) for a in ("60/18", "52/81", "52/50", "50/70")], "oids": oids},
-        client=SimpleNamespace(abrufplan={f"/1/61/0/{a}/0" for a in im_abruf}),
+        client=SimpleNamespace(
+            abrufplan={f"/1/61/0/{a}/0" for a in im_abruf},
+            leseabstand=lambda _oid: timedelta(minutes=1),
+        ),
     )
     archiv = Archiv()
     waermepumpelauf.messen(koordinator, archiv, {}, datetime(2026, 12, 1, 12))
