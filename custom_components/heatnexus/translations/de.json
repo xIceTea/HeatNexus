@@ -1554,7 +1554,7 @@
       "message": "Die Anlage meldet diesen Zähler als schreibgeschützt. Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
     },
     "zaehler_ueber_hoechstwert": {
-      "message": "Der Wert {wert} liegt über dem Höchstwert {max}, den die Anlage für diesen Zähler meldet. Datenpunkt {oid}."
+      "message": "Der Wert {wert} liegt über {max}. Weiter lässt sich dieser Zähler nicht erhöhen, sonst läuft er über. Datenpunkt {oid}."
     },
     "zaehler_wert_oder_dazu": {
       "message": "Genau eines der Felder „Wert“ oder „Erhöhen um“ muss ausgefüllt sein."
@@ -1569,7 +1569,7 @@
       "message": "Der Zähler stand schon auf {wert} und steht jetzt auf {stand}. Dieser Nachtrag lässt sich nicht mehr rückgängig machen. Datenpunkt {oid}."
     },
     "nachtrag_nicht_offen": {
-      "message": "Dieser Nachtrag ist schon rückgängig gemacht, oder es gibt einen neueren."
+      "message": "Dieser Nachtrag lässt sich nicht mehr rückgängig machen."
     },
     "nachtrag_nicht_bestaetigt": {
       "message": "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter."

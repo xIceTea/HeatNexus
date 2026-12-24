@@ -57,7 +57,7 @@ def meldungsstufe(daten: dict[str, Any]) -> str:
     """
     speicher = [e for e in daten.get("stoerspeicher") or [] if e.get("aktiv")]
     arten = {{"A": "alarm", "I": "info"}.get(e.get("symbol"), "fehler") for e in speicher}
-    im_speicher = {(e.get("symbol") or None, str(e.get("code"))) for e in speicher}
+    im_speicher = {(e.get("symbol") or None, _codetext(e.get("code"))) for e in speicher}
     for roh in (daten.get("status") or {}).values():
         codes = meldungscodes(roh)
         if not codes or all(_im_speicher(art, code, im_speicher) for art, code in codes):
@@ -68,7 +68,12 @@ def meldungsstufe(daten: dict[str, Any]) -> str:
 
 def _im_speicher(art: str, code: int, eintraege: set[tuple[Any, str]]) -> bool:
     # Ein Eintrag ohne Kennbuchstaben deckt jede Meldung mit seinem Code.
-    return (art, str(code)) in eintraege or (None, str(code)) in eintraege
+    return (art, _codetext(code)) in eintraege or (None, _codetext(code)) in eintraege
+
+
+def _codetext(code: Any) -> str:
+    """Der Code ohne führende Nullen; der Störspeicher darf ihn als Zahl oder Text führen."""
+    return str(code).strip().lstrip("0")
 
 
 def _kessel(beschreibungen: list[dict]) -> str | None:

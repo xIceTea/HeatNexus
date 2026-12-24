@@ -95,7 +95,8 @@ class MenuesMixin:
                 break
             items.extend(fresh)
             seen.update(i[schluessel] for i in fresh)
-            if len(items) >= expected or len(data) < MENU_PAGE_SIZE:
+            # Ohne angekündigte Anzahl endet die Ebene erst mit der kurzen Seite.
+            if (expected and len(items) >= expected) or len(data) < MENU_PAGE_SIZE:
                 break
             if (
                 offset == 0

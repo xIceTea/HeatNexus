@@ -554,6 +554,15 @@ def test_der_editor_belegt_die_ueberschriften_in_der_sprache_vor(durchlauf):
     assert durchlauf["vorbelegtEnglisch"] == ["Plant overview", "Values"]
 
 
+def test_ein_geleertes_feld_blendet_die_ueberschrift_aus(durchlauf):
+    """Das Textfeld meldet ein geleertes Feld ohne Wert; die Karte blendet nur bei leerem Text aus."""
+    assert durchlauf["titelGeleert"] == ["", "Werte"]
+
+
+def test_die_liste_des_editors_folgt_der_gewaehlten_anlage(durchlauf):
+    assert "PuroWIN" in durchlauf["listeNachAnlagenwechsel"]
+
+
 def test_alle_anlagen_stehen_zur_wahl(durchlauf):
     assert durchlauf["editorAnlagen"][0] == "Alle Anlagen"
 

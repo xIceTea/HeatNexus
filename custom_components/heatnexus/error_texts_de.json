@@ -476,6 +476,18 @@
   "info": "Bedienungsanleitung beachten",
   "text": "Pumpe Wärmeerzeuger defekt"
  },
+ "FE192": {
+  "info": "Kabel und Stecker vom InfoWIN Plus zum BUML-TTL oder zur MultiWIN prüfen. Kundendienst oder Heizungsfachmann verständigen.",
+  "text": "Verbindung zum BUML-TTL oder zur MultiWIN gestört"
+ },
+ "FE201": {
+  "info": "Der Stellmotor braucht zum Öffnen und Schließen unterschiedlich lang. Meldung zurücksetzen. Kommt sie wieder, Kundendienst oder Heizungsfachmann verständigen.",
+  "text": "Primärluftklappe: Laufzeiten weichen ab"
+ },
+ "FE203": {
+  "info": "Der Stellmotor braucht zum Öffnen und Schließen unterschiedlich lang. Meldung zurücksetzen. Kommt sie wieder, Kundendienst oder Heizungsfachmann verständigen.",
+  "text": "Sekundärluftklappe: Laufzeiten weichen ab"
+ },
  "FE204": {
   "behebung": "Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Bedienungsanleitung beachten",
@@ -888,6 +900,10 @@
   "behebung": "Abgastemperaturfühler beim Wärmetauscher tauschen, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Abgastemperaturfühler und Anschlüsse überprüfen",
   "text": "Abgastemperaturfühler vor Wärmetauscher defekt"
+ },
+ "IN485": {
+  "info": "Der Kessel heizt weiter. Das Schaltfeld ist im Mittel über 15 Minuten wärmer als 60 °C. Kundendienst oder Heizungsfachmann verständigen.",
+  "text": "Kesselschaltfeld zu warm"
  },
  "IN495": {
   "info": "Bedienungsanleitung beachten",
