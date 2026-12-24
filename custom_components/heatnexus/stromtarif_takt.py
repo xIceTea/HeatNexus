@@ -24,7 +24,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import Umzug, laufzeitdaten, systems
 from .preisabruf import tagespreise
-from .stromtarif_lauf import TAKT, Lieferung, Quelle
+from .stromtarif_lauf import TAKT, Lieferung, Quelle, kategorien_lesen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ HINWEIS = "stromtarif_pruefung"
 HERKUNFT = "stromtarif"
 _LAEUFE = "stromtarif"
 _STOPP = "stromtarif_stopp"
-_NEUTRAL_OFFEN = "neutral_offen"
+_KATEGORIEN = "kategorien"
 # Alle Anlagen zusammen; die Stopp-Phase von Home Assistant wartet höchstens 100 s.
 STOPP_GRENZE_S = 60.0
 # So oft wird ein offenes Neutralstellen bei ausgeschalteter Lieferung erneut versucht.
@@ -53,21 +53,22 @@ class Lauf:
     lieferung: Lieferung
     quelle: str
     ablage: Store
-    # Ob in der Ablage ein offenes Neutralstellen vermerkt ist.
-    vermerkt: bool = False
+    # Was zuletzt in die Ablage ging; gespeichert wird nur, was sich geändert hat.
+    gesichert: dict[str, Any] = field(default_factory=dict)
     begonnen: float = field(default_factory=time.monotonic)
     abmelden: CALLBACK_TYPE | None = None
 
 
-def _inhalt(lauf: Lauf) -> dict[str, Any]:
-    """Was von einer Anlage gespeichert wird: Tageslisten und ein offenes Neutralstellen."""
-    offen = {_NEUTRAL_OFFEN: True} if lauf.lieferung.ausstehend else {}
-    return {"tage": lauf.lieferung.tage, **offen}
+def _inhalt(lieferung: Lieferung) -> dict[str, Any]:
+    """Was von einer Anlage gespeichert wird: Tageslisten und die zuletzt geschriebene Kategorie."""
+    return {"tage": dict(lieferung.tage), _KATEGORIEN: list(lieferung.kategorien)}
 
 
 async def _sichern(lauf: Lauf) -> None:
-    lauf.vermerkt = lauf.lieferung.ausstehend
-    await lauf.ablage.async_save(_inhalt(lauf))
+    inhalt = _inhalt(lauf.lieferung)
+    if inhalt != lauf.gesichert:
+        await lauf.ablage.async_save(inhalt)
+        lauf.gesichert = inhalt
 
 
 def einstellung(entry: ConfigEntry, host: str) -> str | None:
@@ -110,19 +111,18 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         # Oder eine weitere Änderung der Optionen ist eingetroffen.
         if host in laeufe or einstellung(entry, host) != quelle:
             continue
-        offen = bool(gespeichert.get(_NEUTRAL_OFFEN))
-        if quelle is None and not offen:
-            continue
         lieferung = Lieferung(
             client,
             dt_util.get_default_time_zone(),
             gespeichert.get("tage"),
-            ausstehend=offen,
+            kategorien_lesen(gespeichert.get(_KATEGORIEN)),
             nur_neutral=quelle is None,
         )
         if quelle is not None:
             client.stromtarif = lieferung
-        lauf = Lauf(lieferung, quelle or "", ablage, offen)
+        elif not lieferung.ausstehend:
+            continue
+        lauf = Lauf(lieferung, quelle or "", ablage, _inhalt(lieferung))
         laeufe[host] = lauf
 
         async def takt(_jetzt: datetime | None = None, _lauf=lauf, _host=host) -> None:
@@ -178,14 +178,12 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
         # Nach dem Beenden zählt weder Lieferung noch Reparatur; der Eintrag ist schon abgeräumt.
         return
     if lieferung.nur_neutral:
-        if not lieferung.ausstehend:
-            await _nachgeholt(entry, host, lauf)
+        if lieferung.aufgegeben or not lieferung.ausstehend:
+            await _nachholen_beenden(entry, host, lauf)
         return
     async_dispatcher_send(hass, signal(entry.entry_id, host))
     lieferung.client.stromtarif_geliefert = lieferung.geliefert_um
-    if lieferung.tage_geaendert:
-        lieferung.tage_geaendert = False
-        await _sichern(lauf)
+    await _sichern(lauf)
     if lieferung.reparatur_offen:
         lieferung.reparatur_offen = False
         _hinweis_setzen(hass, entry, host, lieferung.gestoppt or "")
@@ -193,8 +191,8 @@ async def _takt(hass: HomeAssistant, entry: ConfigEntry, host: str, lauf: Lauf) 
         ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
 
 
-async def _nachgeholt(entry: ConfigEntry, host: str, lauf: Lauf) -> None:
-    """Das offene Neutralstellen ist erledigt: Takt anhalten und den Vermerk löschen."""
+async def _nachholen_beenden(entry: ConfigEntry, host: str, lauf: Lauf) -> None:
+    """Das offene Neutralstellen ist erledigt oder aufgegeben: Takt anhalten, Stand speichern."""
     laeufe = (laufzeitdaten(entry) or {}).get(_LAEUFE) or {}
     if laeufe.get(host) is lauf:
         laeufe.pop(host)
@@ -239,8 +237,7 @@ async def eintrag_stoppen(
     except TimeoutError:
         _LOGGER.warning("Stromtarif: Preiskategorie nicht in %s s neutral gestellt", STOPP_GRENZE_S)
     for host, lauf in gestoppt.items():
-        if lauf.vermerkt != lauf.lieferung.ausstehend:
-            await _sichern(lauf)
+        await _sichern(lauf)
         lauf.lieferung.client.stromtarif_geliefert = None
         async_dispatcher_send(hass, signal(entry.entry_id, host))
 
@@ -260,6 +257,7 @@ def neu_pruefen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
         lauf.lieferung.gestoppt = None
         lauf.lieferung.geprueft = False
         lauf.lieferung.fehlversuche = 0
+        lauf.lieferung.neutral_fehler = 0
     ir.async_delete_issue(hass, DOMAIN, hinweis_kennung(entry, host))
 
 
@@ -289,7 +287,9 @@ def umzug(hass: HomeAssistant, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
     lauf = ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).get(alt)
     if lauf is None:
         return Umzug(tagesablage(hass, entry, alt), ziel)
-    return Umzug(lauf.ablage, ziel, lambda: _inhalt(lauf), partial(setattr, lauf, "ablage"))
+    return Umzug(
+        lauf.ablage, ziel, lambda: _inhalt(lauf.lieferung), partial(setattr, lauf, "ablage")
+    )
 
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:

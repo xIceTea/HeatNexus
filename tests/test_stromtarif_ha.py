@@ -22,7 +22,7 @@ def _anlage_mit_tarif() -> Anlage:
 
 
 def _quellzustand(hass):
-    """Preis-Entität wie EPEX Spot mit den Stunden des heutigen Ortstags."""
+    """Preis-Entität wie EPEX Spot mit den Stunden des heutigen Ortstags; die laufende ist günstig."""
     from homeassistant.util import dt as dt_util
 
     anfang = dt_util.as_utc(dt_util.start_of_local_day())
@@ -33,7 +33,9 @@ def _quellzustand(hass):
             {
                 "start_time": dt_util.as_local(anfang).isoformat(),
                 "end_time": dt_util.as_local(anfang + timedelta(hours=1)).isoformat(),
-                "price_per_kwh": (10.0 + len(daten)) / 100,
+                "price_per_kwh": 0.05
+                if anfang <= dt_util.utcnow() < anfang + timedelta(hours=1)
+                else (10.0 + len(daten)) / 100,
             }
         )
         anfang += timedelta(hours=1)
@@ -259,7 +261,6 @@ async def test_ausgeschaltet_holt_ein_neustart_das_neutralstellen_nach(hass, fre
     eintrag = _eintrag(hass, anlage, EIN)
     await stromtarif_takt.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
-    anlage.werte["/1/60/0/59/103/0"] = "0"
     anlage.geschrieben.clear()
     if hindernis == "umstellung":
         anlage.energy_pilot_umstellung = True
@@ -282,8 +283,121 @@ async def test_ausgeschaltet_holt_ein_neustart_das_neutralstellen_nach(hass, fre
     assert anlage.geschrieben == [("59/103", "1")]
     assert eintrag.runtime_data["stromtarif"] == {}
     gespeichert = await stromtarif_takt.tagesablage(hass, eintrag, HOST).async_load()
-    assert "neutral_offen" not in gespeichert
+    assert gespeichert["kategorien"] == [1]
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+def _neustart(eintrag, *anlagen):
+    """Wie nach einem Neustart: Nur Optionen und Speicher bleiben."""
+    from custom_components.heatnexus.erkennungsstand import systems
+
+    eintrag.runtime_data = {
+        "coordinators": {
+            system["host"]: SimpleNamespace(client=anlage)
+            for system, anlage in zip(systems(eintrag), anlagen, strict=True)
+        }
+    }
+
+
+async def test_nach_einem_absturz_gilt_die_gespeicherte_kategorie(hass):
+    """Ohne geordnetes Beenden stellt der nächste Start neutral, was von HeatNexus stammt."""
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    _quellzustand(hass)
+    eintrag = _eintrag(hass, anlage, EIN)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    eintrag.runtime_data["stromtarif"][HOST].abmelden()
+    eintrag.runtime_data["stromtarif_stopp"]()
+    anlage.geschrieben.clear()
+    hass.config_entries.async_update_entry(eintrag, options={HOST: {}})
+    _neustart(eintrag, anlage)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+@pytest.mark.parametrize("inhalt", [{"tage": {}}, {"tage": {}, "neutral_offen": True}])
+@pytest.mark.parametrize("optionen", [EIN, {}])
+async def test_ein_alter_speicherstand_laedt_und_belegt_kein_eigenes_schreiben(
+    hass, inhalt, optionen
+):
+    from custom_components.heatnexus import stromtarif_takt
+
+    anlage = _anlage_mit_tarif()
+    anlage.werte["/1/60/0/59/103/0"] = "0"
+    eintrag = _eintrag(hass, anlage, optionen)
+    await stromtarif_takt.tagesablage(hass, eintrag, HOST).async_save(inhalt)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert bool(eintrag.runtime_data["stromtarif"]) is bool(optionen)
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert anlage.geschrieben == []
+
+
+async def test_aufgegeben_endet_der_takt_und_der_naechste_start_holt_nach(hass, freezer):
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.stromtarif_lauf import PRUEFVERSUCHE
+
+    anlage = _anlage_mit_tarif()
+    anlage.werte["/1/60/0/59/103/0"] = "0"
+    anlage.nicht_lesbar = {"59/103"}
+    eintrag = _eintrag(hass, anlage, {})
+    ablage = stromtarif_takt.tagesablage(hass, eintrag, HOST)
+    await ablage.async_save({"tage": {}, "kategorien": [0]})
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for _ in range(PRUEFVERSUCHE - 1):
+        assert eintrag.runtime_data["stromtarif"]
+        freezer.tick(stromtarif_takt.NACHHOLEN_TAKT + timedelta(seconds=1))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert eintrag.runtime_data["stromtarif"] == {}
+    assert (await ablage.async_load())["kategorien"] == [0]
+
+    anlage.nicht_lesbar = set()
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    _neustart(eintrag, anlage)
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+async def test_zwei_eintraege_halten_ihre_kategorie_getrennt(hass):
+    """Nur die belieferte Anlage wird zurückgestellt, auch wenn beide auf günstig stehen."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+
+    zweiter = "192.0.2.11"
+    beliefert, fremd = _anlage_mit_tarif(), _anlage_mit_tarif()
+    fremd.werte["/1/60/0/59/103/0"] = "0"
+    _quellzustand(hass)
+    erster_eintrag = _eintrag(hass, beliefert, EIN)
+    # Derselbe Schalter, aber die Preis-Entität gibt es nicht: Hier wird nie geliefert.
+    zweiter_eintrag = MockConfigEntry(
+        domain=DOMAIN,
+        data={CONF_SYSTEMS: [{"host": zweiter, "label": "Hof"}]},
+        options={zweiter: {**EIN, "stromtarif_quelle": "sensor.gibt_es_nicht"}},
+    )
+    zweiter_eintrag.add_to_hass(hass)
+    _neustart(zweiter_eintrag, fremd)
+    for eintrag in (erster_eintrag, zweiter_eintrag):
+        await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert beliefert.werte["/1/60/0/59/103/0"] == "0"
+    beliefert.geschrieben.clear()
+    for eintrag in (erster_eintrag, zweiter_eintrag):
+        await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+    assert beliefert.geschrieben == [("59/103", "1")]
+    assert fremd.geschrieben == []
 
 
 async def test_ohne_eingeschalteten_stromtarif_hoert_niemand_auf_den_stopp(hass):

@@ -17,6 +17,8 @@ TAG = date(2026, 12, 1)
 # Mittag Ortszeit; die Preise steigen mit der Stunde, Stunde 12 liegt im mittleren Drittel.
 JETZT = datetime(2026, 12, 1, 12, 30, tzinfo=ZONE).astimezone(UTC)
 PREISE = [5.0 + i for i in range(24)]
+# Stunde 1 Ortszeit ist die günstigste: Kategorie 0.
+FRUEH = datetime(2026, 12, 1, 1, 30, tzinfo=ZONE).astimezone(UTC)
 
 
 @pytest.fixture(scope="module")
@@ -74,6 +76,7 @@ class Anlage:
         self.geschrieben: list[tuple[str, str]] = []
         self.gelesen_meta: list[str] = []
         self.ablehnen: set[str] = set()
+        self.abgelehnt = 0
         # PUT ohne Antwort der Anlage; Metadaten mit Ausnahme oder Status statt Antwort.
         self.stoeren: set[str] = set()
         self.meta_stoerung: dict[str, object] = {}
@@ -112,6 +115,7 @@ class Anlage:
     async def update(self, adresse: str, wert):
         gnmn = _gnmn(adresse)
         if gnmn in self.ablehnen:
+            self.abgelehnt += 1
             raise Schreibfehler("wert_abgelehnt")
         if gnmn in self.stoeren:
             raise Schreibfehler("schreiben_nicht_erreichbar")
@@ -133,9 +137,10 @@ def quelle(lauf, preise=PREISE, tag=TAG, zustand="0.17", einheit="€/kWh"):
     return lauf.Quelle(zustand, einheit, daten)
 
 
-def neu(lauf, anlage=None, tage=None):
+def neu(lauf, anlage=None, tage=None, kategorien=None):
+    """`kategorien` ist die gespeicherte, von HeatNexus zuletzt geschriebene Preiskategorie."""
     anlage = anlage or Anlage()
-    return anlage, lauf.Lieferung(anlage, ZONE, tage)
+    return anlage, lauf.Lieferung(anlage, ZONE, tage, kategorien)
 
 
 async def test_liefert_marktpreis_kategorie_und_tagesminimum(lauf):
@@ -207,7 +212,7 @@ async def test_energy_pilot_aus_stellt_neutral(lauf):
 
 
 async def test_nach_dem_start_wird_neutral_gestellt_wenn_die_kategorie_abweicht(lauf):
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.werte[oid("59/103")] = "0"
     anlage.werte[oid("59/99")] = "0"
     await lieferung.takt(quelle(lauf), JETZT, 0)
@@ -217,7 +222,7 @@ async def test_nach_dem_start_wird_neutral_gestellt_wenn_die_kategorie_abweicht(
 
 @pytest.mark.parametrize("zustand", ["unavailable", "unknown", None])
 async def test_quelle_ohne_zustand_gilt_im_anlauf_nicht_als_ausfall(lauf, zustand):
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[2])
     anlage.werte[oid("59/103")] = "2"
     grund = await lieferung.takt(lauf.Quelle(zustand, None, None), JETZT, 30)
     assert grund == lauf.GRUND_ANLAUF
@@ -260,7 +265,7 @@ async def test_unbekannte_einheit_gilt_als_ausfall(lauf):
 async def test_der_gemerkte_tag_gilt_wenn_vergangene_stunden_fehlen(lauf):
     anlage, lieferung = neu(lauf)
     await lieferung.takt(quelle(lauf), JETZT - timedelta(hours=10), 0)
-    assert lieferung.tage_geaendert and "2026-12-01" in lieferung.tage
+    assert "2026-12-01" in lieferung.tage
     rest = quelle(lauf)
     gekuerzt = lauf.Quelle(rest.zustand, rest.einheit, rest.daten[10:])
     assert await lieferung.takt(gekuerzt, JETZT, 60) == lauf.LIEFERT
@@ -309,7 +314,7 @@ async def test_fehlende_adresse_stoppt_vor_dem_ersten_schreiben(lauf, fehlt):
 
 
 async def test_schreibschutz_stoppt_und_danach_wird_nichts_geschrieben(lauf):
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.meta["59/103"]["writeProt"] = True
     anlage.werte[oid("59/103")] = "0"
     assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_GESTOPPT
@@ -327,15 +332,19 @@ async def test_abgelehnter_schreibzugriff_im_ersten_takt_stoppt(lauf):
 
 
 @pytest.mark.parametrize(
-    ("gnmn", "gespeichert"), [("59/102", "15.8"), ("59/103", "0"), ("59/104", "7")]
+    ("gnmn", "gespeichert", "neutral"),
+    # Eine Kategorie, die HeatNexus nicht geschrieben hat, bleibt stehen.
+    [("59/102", "15.8", True), ("59/103", "2", False), ("59/104", "7", True)],
 )
-async def test_abweichender_gespeicherter_wert_stoppt_und_stellt_neutral(lauf, gnmn, gespeichert):
+async def test_abweichender_gespeicherter_wert_stoppt_und_stellt_neutral(
+    lauf, gnmn, gespeichert, neutral
+):
     anlage, lieferung = neu(lauf)
     anlage.verfaelschen[gnmn] = gespeichert
-    assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_GESTOPPT
-    assert anlage.geschrieben[-1] == ("59/103", "1")
+    assert await lieferung.takt(quelle(lauf), FRUEH, 0) == lauf.GRUND_GESTOPPT
+    assert (anlage.geschrieben[-1] == ("59/103", "1")) is neutral
     zahl = len(anlage.geschrieben)
-    await lieferung.takt(quelle(lauf), JETZT, 60)
+    await lieferung.takt(quelle(lauf), FRUEH, 60)
     assert len(anlage.geschrieben) == zahl
 
 
@@ -371,10 +380,10 @@ async def test_beenden_ohne_lieferung_schreibt_nichts(lauf):
 
 async def test_beenden_versucht_es_nur_einmal(lauf):
     anlage, lieferung = neu(lauf)
-    await lieferung.takt(quelle(lauf), JETZT, 0)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
     anlage.ablehnen = {"59/103"}
     await lieferung.beenden()
-    assert lieferung.zuletzt_geliefert is False
+    assert anlage.abgelehnt == 1 and lieferung.ausstehend
 
 
 async def test_fehlgeschlagenes_neutralstellen_wird_im_naechsten_takt_wiederholt(lauf):
@@ -439,12 +448,8 @@ async def test_diagnose_nennt_tage_mit_kategorie_und_pruefung(lauf):
     assert diagnose["letzter_takt"]["grund"] == lauf.LIEFERT
 
 
-# Stunde 1 Ortszeit ist die günstigste: Kategorie 0.
-FRUEH = datetime(2026, 12, 1, 1, 30, tzinfo=ZONE).astimezone(UTC)
-
-
 async def test_beenden_im_anlauf_stellt_eine_abweichende_kategorie_neutral(lauf):
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.werte[oid("59/103")] = "0"
     grund = await lieferung.takt(lauf.Quelle("unavailable", None, None), JETZT, 30)
     assert grund == lauf.GRUND_ANLAUF
@@ -471,6 +476,7 @@ async def test_beenden_ohne_tarifdienst_des_bediengeraets_schreibt_nichts(lauf):
 
 async def test_beenden_wartet_auf_den_laufenden_takt(lauf):
     anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
     sperre = asyncio.Event()
     original = anlage.update
 
@@ -554,7 +560,7 @@ async def test_nicht_lesbarer_wert_beim_zuruecklesen_stoppt_nicht(lauf):
 
 
 async def test_stopp_vor_den_metadaten_der_kategorie_stellt_neutral(lauf):
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.werte[oid("59/103")] = "0"
     del anlage.meta["59/102"]
     assert await lieferung.takt(quelle(lauf), JETZT, 0) == lauf.GRUND_GESTOPPT
@@ -584,7 +590,7 @@ async def test_platzhalter_statt_zahl_gilt_als_nicht_lesbar(lauf):
 
 async def test_haengender_takt_wird_beim_beenden_abgebrochen(lauf, monkeypatch):
     monkeypatch.setattr(lauf, "BEENDEN_WARTEN_S", 0.05)
-    anlage, lieferung = neu(lauf)
+    anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.werte[oid("59/103")] = "0"
     sperre = asyncio.Event()
     original = anlage.update
@@ -604,7 +610,7 @@ async def test_haengender_takt_wird_beim_beenden_abgebrochen(lauf, monkeypatch):
     for _ in range(20):
         await asyncio.sleep(0)
     assert anlage.geschrieben == [("59/103", "1")]
-    assert lieferung.zuletzt_geliefert is False
+    assert not lieferung.ausstehend
 
 
 async def test_ein_takt_der_nach_dem_beenden_endet_liefert_nicht(lauf):
@@ -785,36 +791,181 @@ async def test_ein_offenes_neutralstellen_bleibt_vermerkt_bis_es_gelingt(lauf):
     assert not lieferung.ausstehend
 
 
+def nachholen(lauf, anlage, kategorien=(0,)):
+    """Lieferung ausgeschaltet; offen ist nur noch das Neutralstellen aus dem Speicher."""
+    return lauf.Lieferung(anlage, ZONE, None, list(kategorien), nur_neutral=True)
+
+
 @pytest.mark.parametrize(
     ("aufbau", "geschrieben", "offen"),
     [
         ({}, [("59/103", "1")], False),
         ({"kategorie": "1"}, [], False),
+        ({"kategorie": "2"}, [], False),
         ({"liste": ({"data": [1]}, 200)}, [], False),
+        ({"liste": (None, 404)}, [], True),
         ({"liste": (None, 500)}, [], True),
         ({"nicht_lesbar": {"59/103"}}, [], True),
     ],
 )
-async def test_nachholen_schreibt_nur_die_neutrale_kategorie(lauf, aufbau, geschrieben, offen):
+async def test_nachholen_schreibt_nur_ueber_den_eigenen_wert(lauf, aufbau, geschrieben, offen):
     anlage = Anlage()
     anlage.werte[oid("59/103")] = aufbau.get("kategorie", "0")
     anlage.tarifliste = aufbau.get("liste", ({"data": []}, 200))
     anlage.nicht_lesbar = aufbau.get("nicht_lesbar", set())
-    lieferung = lauf.Lieferung(anlage, ZONE, ausstehend=True, nur_neutral=True)
+    lieferung = nachholen(lauf, anlage)
     await lieferung.takt(None, JETZT, 0)
     assert anlage.geschrieben == geschrieben
     assert lieferung.ausstehend is offen
 
 
-async def test_nachholen_endet_wenn_die_anlage_immer_ablehnt(lauf):
+@pytest.mark.parametrize(
+    ("weg", "vermerk"),
+    [
+        ("abgelehnt", False),
+        ("ohne_antwort", True),
+        ("nicht_lesbar", True),
+        ("liste_404", False),
+        ("liste_503", True),
+        ("ohne_waermepumpe", True),
+    ],
+)
+async def test_nachholen_endet_nach_wenigen_fehlschlaegen(lauf, weg, vermerk):
+    """Eine klare Absage löscht den Vermerk; ohne Auskunft bleibt er für den nächsten Start."""
     anlage = Anlage()
     anlage.werte[oid("59/103")] = "0"
-    anlage.ablehnen = {"59/103"}
-    lieferung = lauf.Lieferung(anlage, ZONE, ausstehend=True, nur_neutral=True)
+    if weg == "abgelehnt":
+        anlage.ablehnen = {"59/103"}
+    elif weg == "ohne_antwort":
+        anlage.stoeren = {"59/103"}
+    elif weg == "nicht_lesbar":
+        anlage.nicht_lesbar = {"59/103"}
+    elif weg == "ohne_waermepumpe":
+        anlage.devices = []
+    else:
+        anlage.tarifliste = (None, int(weg.removeprefix("liste_")))
+    lieferung = nachholen(lauf, anlage)
     for _ in range(lauf.PRUEFVERSUCHE):
-        assert lieferung.ausstehend
+        assert lieferung.ausstehend and not lieferung.aufgegeben
         await lieferung.takt(None, JETZT, 0)
+    assert lieferung.aufgegeben
+    assert lieferung.ausstehend is vermerk
+    assert anlage.geschrieben == []
+
+
+async def test_ohne_eigene_lieferung_entsteht_kein_vermerk(lauf):
+    """Nicht lesbar und nie geliefert: Der Wert in der Anlage gehört nicht HeatNexus."""
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("59/103")] = "0"
+    anlage.nicht_lesbar = {"59/103"}
+    await lieferung.takt(lauf.Quelle("unavailable", None, None), JETZT, 0)
+    await lieferung.beenden()
+    assert not lieferung.ausstehend and lieferung.kategorien == []
+    anlage.nicht_lesbar = set()
+    await lieferung.nach_der_umstellung()
+    assert anlage.geschrieben == []
+
+
+async def test_nie_geliefert_wird_auf_keinem_weg_geschrieben(lauf):
+    for weg in ("quelle", "energy_pilot", "stopp", "umstellung", "beenden"):
+        anlage, lieferung = neu(lauf)
+        anlage.werte[oid("59/103")] = "0"
+        stand = quelle(lauf)
+        if weg == "energy_pilot":
+            anlage.werte[oid("60/5")] = "0"
+        elif weg == "stopp":
+            anlage.meta["59/102"]["writeProt"] = True
+        else:
+            stand = lauf.Quelle("unavailable", None, None)
+        for minute in range(3):
+            await lieferung.takt(stand, JETZT, lauf.ANLAUF_S + 60 * minute + 1)
+        if weg == "umstellung":
+            await lieferung.vor_der_umstellung(True, lambda: None)
+        await lieferung.beenden()
+        assert anlage.geschrieben == [], weg
+
+
+@pytest.mark.parametrize("weg", ["quelle", "umstellung", "beenden"])
+async def test_ein_fremd_veraenderter_wert_bleibt_stehen(lauf, weg):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    anlage.werte[oid("59/103")] = "2"
+    if weg == "quelle":
+        await lieferung.takt(lauf.Quelle("unavailable", None, None), FRUEH, 60)
+    elif weg == "umstellung":
+        await lieferung.vor_der_umstellung(True, lambda: None)
+    else:
+        await lieferung.beenden()
+    assert anlage.geschrieben == []
     assert not lieferung.ausstehend
+
+
+async def test_ein_spaet_uebernommener_wert_gilt_nicht_als_fremd(lauf):
+    """Kurz nach dem Schreiben meldet die Anlage noch den alten Wert."""
+    anlage, lieferung = neu(lauf)
+    anlage.werte[oid("59/103")] = "2"
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.geschrieben.clear()
+    anlage.verzoegern = {"59/103": 2}
+    await lieferung.beenden()
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+@pytest.mark.parametrize("steht", ["0", "2"])
+async def test_nach_einem_schreiben_ohne_antwort_gelten_beide_werte_als_eigene(lauf, steht):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.stoeren = {"59/103"}
+    await lieferung.takt(quelle(lauf), JETZT + timedelta(hours=8), 60)
+    assert lieferung.kategorien == [0, 2]
+    anlage.stoeren = set()
+    anlage.geschrieben.clear()
+    anlage.werte[oid("59/103")] = steht
+    await lieferung.beenden()
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
+async def test_abgelehnte_kategorie_gilt_nicht_als_eigene(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.ablehnen = {"59/103"}
+    await lieferung.takt(quelle(lauf), JETZT + timedelta(hours=8), 60)
+    assert lieferung.kategorien == [0]
+
+
+async def test_nach_gescheitertem_neutral_vor_dem_ausschalten_endet_der_versuch(lauf):
+    """Sonst ginge an eine Wärmepumpe ohne Energy Pilot jede Minute ein Schreiben hinaus."""
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.ablehnen = {"59/103"}
+    await lieferung.vor_der_umstellung(True, lambda: None)
+    anlage.werte[oid("60/5")] = "0"
+    del anlage.werte[oid("59/99")]
+    for minute in range(20):
+        await lieferung.takt(quelle(lauf), FRUEH, 60 * minute)
+    assert anlage.abgelehnt == lauf.PRUEFVERSUCHE
+    assert not lieferung.ausstehend
+
+
+async def test_der_stopp_schreibt_nicht_ueber_den_tarif_des_bediengeraets(lauf):
+    anlage, lieferung = neu(lauf)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    anlage.stoeren = {"59/103"}
+    lieferung.geprueft = False
+    anlage.meta["59/102"]["writeProt"] = True
+    assert await lieferung.takt(quelle(lauf), FRUEH, 60) == lauf.GRUND_GESTOPPT
+    anlage.stoeren = set()
+    anlage.geschrieben.clear()
+    anlage.tarifliste = ({"data": [{"price_category": 0}]}, 200)
+    assert await lieferung.takt(quelle(lauf), FRUEH, 120) == lauf.GRUND_GESTOPPT
+    assert anlage.geschrieben == [] and not lieferung.ausstehend
+
+
+@pytest.mark.parametrize("roh", [None, "0", {"0": 1}, [7], ["0"], [True]])
+def test_unlesbare_kategorien_im_speicher_belegen_nichts(lauf, roh):
+    assert lauf.kategorien_lesen(roh) == []
+    assert lauf.kategorien_lesen([2, 0, 0]) == [0, 2]
 
 
 async def test_preisquelle_home_assistant_nach_einer_lieferung(lauf):

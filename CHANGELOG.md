@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
+- AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
 - Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
 - Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
