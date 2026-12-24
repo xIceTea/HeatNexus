@@ -96,15 +96,20 @@ def _fehlt(preise: list[dict[str, Any]], beginn: datetime, ende: datetime) -> bo
 
 async def _holen(hass: HomeAssistant, eintrag: er.RegistryEntry, ablage: Ablage) -> None:
     holen = _nordpool if eintrag.platform == NORDPOOL else _tibber
+    preise: list[dict[str, Any]] = []
+    fehler: Exception | None = None
     try:
-        preise = await holen(hass, eintrag, *_zeitraum())
-    except Exception as fehler:
+        preise, fehler = await holen(hass, eintrag, *_zeitraum())
+    except Exception as err:
+        fehler = err
+    if fehler is not None:
         # Eine anhaltende Störung steht einmal als Warnung im Protokoll.
         stufe = logging.DEBUG if ablage.gestoert else logging.WARNING
-        _LOGGER.log(stufe, "Strompreise zu %s nicht abrufbar: %s", eintrag.entity_id, fehler)
-        ablage.gestoert = True
-        return
-    ablage.gestoert = False
+        satz = "Strompreise zu %s nicht abrufbar: %s"
+        if preise:
+            satz = "Strompreise zu %s für den Folgetag nicht abrufbar: %s"
+        _LOGGER.log(stufe, satz, eintrag.entity_id, fehler)
+    ablage.gestoert = fehler is not None
     if preise:
         ablage.preise = preise
 
@@ -122,27 +127,35 @@ def _geraet(hass: HomeAssistant, eintrag: er.RegistryEntry) -> dr.DeviceEntry | 
 
 async def _nordpool(
     hass: HomeAssistant, eintrag: er.RegistryEntry, beginn: datetime, ende: datetime
-) -> list[dict[str, Any]]:
-    """Je Liefertag ein Aufruf; der Dienst rechnet je MWh, die Entität je kWh."""
+) -> tuple[list[dict[str, Any]], Exception | None]:
+    """Je Liefertag ein Aufruf; der Dienst rechnet je MWh, die Entität je kWh.
+
+    Scheitert der Folgetag, kommen die Preise von heute zusammen mit dem Fehler zurück.
+    """
     geraet, zone = _geraet(hass, eintrag), await dt_util.async_get_time_zone(BOERSENZEIT)
     gebiet = next((k[1] for k in geraet.identifiers if k[0] == NORDPOOL), None) if geraet else None
     tag, letzter = beginn.astimezone(zone).date(), (ende - STUNDE).astimezone(zone).date()
-    preise = []
+    preise: list[tuple[Any, Any, float]] = []
     while gebiet and tag <= letzter:
         daten = {"config_entry": eintrag.config_entry_id, "date": tag.isoformat(), "areas": gebiet}
-        antwort = await _rufen(hass, NORDPOOL, daten)
+        try:
+            antwort = await _rufen(hass, NORDPOOL, daten)
+        except Exception as fehler:
+            if not preise:
+                raise
+            return _ordnen(preise), fehler
         preise += [
             (p["start"], p["end"], p["price"] / 1000)
             for p in antwort.get(gebiet) or ()
             if p.get("price") is not None
         ]
         tag += timedelta(days=1)
-    return _ordnen(preise)
+    return _ordnen(preise), None
 
 
 async def _tibber(
     hass: HomeAssistant, eintrag: er.RegistryEntry, beginn: datetime, ende: datetime
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], Exception | None]:
     """Alle Wohnungen des Kontos in einem Aufruf; die Entität gehört zu der mit ihrem Gerätenamen."""
     daten = {"start": beginn.isoformat(), "end": ende.isoformat()}
     wohnungen = (await _rufen(hass, TIBBER, daten)).get("prices") or {}
@@ -150,7 +163,7 @@ async def _tibber(
     preise = wohnungen.get(geraet.name) if geraet else None
     if preise is None and len(wohnungen) == 1:
         [preise] = wohnungen.values()
-    return _ordnen((p["start_time"], None, p["price"]) for p in preise or ())
+    return _ordnen((p["start_time"], None, p["price"]) for p in preise or ()), None
 
 
 def _ordnen(preise: Iterable[tuple[Any, Any, float]]) -> list[dict[str, Any]]:

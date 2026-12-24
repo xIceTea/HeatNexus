@@ -149,7 +149,10 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     abruf = _je_kennung(steuerung["felder"])["abruf"]
     je_wert = {o["wert"]: o for o in abruf["auswahl"]}
 
-    assert len(je_wert) == 7
+    assert len(je_wert) == 8
+    # Eigene Minuten stehen in ihren Feldern, nicht in der Zeile.
+    eigene = je_wert.pop("individuell")
+    assert (eigene["messwerte"], eigene["einstellwerte"], eigene["tage"]) == (None, None, None)
     assert all(o["messwerte"] and o["betriebswerte"] and o["tage"] for o in je_wert.values())
     assert abruf["wert"] == "automatisch"
     assert abruf["stand"]["wirksam"] == "schongang_30"
@@ -163,7 +166,12 @@ async def test_plus_nennt_beide_profile_ohne_tage(hass, hass_ws_client):
     await _eintrag(hass, PLUS)
     abruf = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])["abruf"]
 
-    assert [o["wert"] for o in abruf["auswahl"]] == ["automatisch", "standard", "schongang"]
+    assert [o["wert"] for o in abruf["auswahl"]] == [
+        "automatisch",
+        "standard",
+        "schongang",
+        "individuell",
+    ]
     assert {o["tage"] for o in abruf["auswahl"]} == {None}
     assert abruf["stand"]["wirksam"] == "standard"
 
@@ -259,6 +267,50 @@ async def test_panel_und_dialog_speichern_dasselbe(
     assert (dict(eintrag.data), dict(eintrag.options)) == ueber_dialog
 
 
+@pytest.mark.parametrize("weg", ["dialog", "panel"])
+async def test_umbenannte_ids_ziehen_die_preis_entitaeten_nach(hass, hass_ws_client, weg):
+    """Das Umbenennen ändert die gespeicherten Optionen; das Speichern danach stellt sie nicht zurück."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.verweise import verweise_verfolgen
+
+    alt, neu = "sensor.haus_1_preis", "sensor.keller_preis"
+    eintrag = await _eintrag(hass, PLUS, PLUS, stromtarif_quelle=alt)
+    hass.config_entries.async_update_entry(
+        eintrag, options={**eintrag.options, "strompreis_entitaet": alt}
+    )
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "haus1")}, name="Haus 1"
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "preis",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        suggested_object_id="haus_1_preis",
+    )
+    verweise_verfolgen(hass)
+
+    eingabe = {"label": "Keller", "ids_anpassen": True}
+    if weg == "dialog":
+        assert (await _dialog(hass, eintrag, "anlage_0", eingabe))["type"] == "create_entry"
+    else:
+        # Die zweite Steuerung wird mitgespeichert und verweist auf eine Entität der ersten.
+        beide = {HOST: eingabe, ZWEITER: {"modulpumpe": True}}
+        antwort = await _speichern(
+            hass, hass_ws_client, eintrag, bestaetigt=True, steuerungen=beide
+        )
+        assert antwort["success"], antwort
+    await hass.async_block_till_done()
+
+    assert er.async_get(hass).async_get(neu) is not None
+    assert eintrag.options["strompreis_entitaet"] == neu
+    assert [eintrag.options[h]["stromtarif_quelle"] for h in (HOST, ZWEITER)] == [neu, neu]
+
+
 async def test_nur_pruefen_speichert_nichts(hass, hass_ws_client):
     eintrag = await _eintrag(hass, PLUS)
     vorher = (deepcopy(dict(eintrag.data)), deepcopy(dict(eintrag.options)))
@@ -272,7 +324,7 @@ async def test_nur_pruefen_speichert_nichts(hass, hass_ws_client):
         bestaetigt=True,
     )
 
-    assert antwort["result"] == {"folge": "laedt_neu", "anzahl": 0}
+    assert antwort["result"] == {"folge": "laedt_neu", "anzahl": 0, "hinweis_tage": {}}
     assert (dict(eintrag.data), dict(eintrag.options)) == vorher
 
 

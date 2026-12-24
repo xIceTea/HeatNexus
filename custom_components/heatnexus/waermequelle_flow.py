@@ -503,6 +503,7 @@ class WaermequelleSubentryFlow(ConfigSubentryFlow):
                 return self._sichern(quelle)
             # Nach einem Fehler steht wieder da, was eingegeben wurde.
             self._stand = stand_zusammenfuehren(self._stand, eingabe)
+            self._stand["bedingung"].update({feld: eingabe[feld] for feld in ("aus", "zustaende")})
             regel = dict(self._stand.get("bedingung") or {})
 
         schema = regel_schema(

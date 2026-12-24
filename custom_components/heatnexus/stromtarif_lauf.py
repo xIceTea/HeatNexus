@@ -354,11 +354,11 @@ class Lieferung:
         self.letzter["geschrieben"] = texte
         self.letzter["ergebnis"] = ergebnis
         if not self.geprueft:
-            fehler = await self._zuruecklesen(texte, ergebnis, abgelehnt)
+            ablehnung = await self._zuruecklesen(texte, ergebnis, abgelehnt)
             if self.beendet:
                 return GRUND_BEENDET
-            if fehler:
-                return await self._pruefung_gescheitert(*fehler)
+            if ablehnung:
+                return await self._pruefung_gescheitert(*ablehnung)
             self.geprueft = True
             self.fehlversuche = 0
         if any(e != "ok" for e in ergebnis.values()):

@@ -339,7 +339,7 @@ def lon_wahl(wert: object) -> bool | None:
 
 def _lon_feldwert(gespeichert: object) -> str:
     """Der Wert des Felds zu einer gespeicherten Wahl."""
-    return {True: LON_AN, False: LON_AUS}.get(lon_wahl(gespeichert), AUTOMATISCH)
+    return {True: LON_AN, False: LON_AUS, None: AUTOMATISCH}[lon_wahl(gespeichert)]
 
 
 def modbus_felder(gespeichert: Mapping[str, Any], zustand: Mapping[str, Any]) -> dict:

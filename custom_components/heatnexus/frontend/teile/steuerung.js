@@ -489,12 +489,14 @@ export const SteuerungMixin = (Basis) =>
     // zwei Sekunden später auf den neuen - man sah zu, wie die eigene Eingabe
     // verschwand und wiederkam.
     let angenommen = null;
+    let zuletztGesendet = null;
     const senden = async () => {
       warteschlange = null;
       // Ein geleertes Feld und ein einzelnes „−“ liefern "", und `Number("")` wäre 0.
       const wert = feld.value === "" ? NaN : Number(feld.value);
       if (!Number.isFinite(wert)) return;
       const gesendet = (angenommen = { wert, seit: Date.now() });
+      zuletztGesendet = wert;
       const uebertragen = await this._uebertragen(
         rueckmeldung,
         () => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }),
@@ -506,18 +508,20 @@ export const SteuerungMixin = (Basis) =>
       );
       // Nach einer Ablehnung steht wieder der Wert der Anlage da, nicht die Eingabe.
       if (!uebertragen && angenommen === gesendet) {
-        angenommen = null;
+        angenommen = zuletztGesendet = null;
         this._aktualisieren();
       }
     };
     const anstossen = () => {
       if (warteschlange) this._zeitgeberLoesen(warteschlange);
-      warteschlange = this._zeitgeber(senden, ZAHL_VERZOEGERUNG_MS);
+      warteschlange = this._zeitgeber(senden, ZAHL_VERZOEGERUNG_MS, true);
     };
     feld.addEventListener("input", anstossen);
     // Wer das Feld verlässt oder Enter drückt, will nicht warten.
     feld.addEventListener("change", () => {
       if (warteschlange) this._zeitgeberLoesen(warteschlange);
+      // `change` folgt auch auf eine Eingabe, die nach der Wartezeit schon gesendet ist.
+      else if (Number(feld.value) === zuletztGesendet) return;
       senden();
     });
     // Ein leer verlassenes Feld zeigt gleich wieder den Wert der Anlage.

@@ -16,6 +16,7 @@ from homeassistant.core import HomeAssistant
 from . import abrufwahl, aufnehmen, sparbestand, strompreis, stromtarif_takt
 from .const import (
     ABRUF_FELDER,
+    ABRUFMINUTEN,
     CONF_AUSSENTEMPERATUR,
     CONF_HEIZRAUM,
     CONF_IDS_ANPASSEN,
@@ -44,6 +45,7 @@ from .formulare import (
 from .geraetetexte import SPRACHE_AUTO
 from .migration import entity_ids_umbenennen
 from .optionsformular import ALLGEMEINE_SCHALTER, GEMEINSAM
+from .verweise import optionen_nachziehen
 
 
 def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -> None:
@@ -131,6 +133,7 @@ def steuerung_lesen(
     user_input = dict(user_input)
     gewaehlt = [user_input.pop(feld, None) for feld in ABRUF_FELDER]
     wahl = next((w for w in gewaehlt if w), None)
+    minuten = {s: user_input.pop(s) for s, *_ in ABRUFMINUTEN if s in user_input}
     bezeichnung = (user_input.pop(CONF_LABEL, None) or "").strip()
     ids_anpassen = bool(user_input.pop(CONF_IDS_ANPASSEN, False))
     gruppen = user_input.pop(CONF_ZUSATZGRUPPEN, [])
@@ -146,7 +149,7 @@ def steuerung_lesen(
         user_input[CONF_ZUSATZWERTE] = list(je_anlage.get(CONF_ZUSATZWERTE, []))
     neu = normalize_options(user_input)
     neu.update({s: je_anlage[s] for s, *_ in UEBERSTEUERUNG if s in je_anlage})
-    abrufwahl.uebernehmen(je_anlage, neu, wahl)
+    abrufwahl.uebernehmen(je_anlage, neu, wahl, minuten)
     sparbestand.behalten(je_anlage, neu)
     aufnehmen.behalten(je_anlage, neu)
     return Steuerungseingabe(neu, bezeichnung, ids_anpassen, gruppen)
@@ -161,15 +164,20 @@ def mit_einzelwerten(
     return replace(eingabe, optionen={**eingabe.optionen, CONF_ZUSATZWERTE: einzeln})
 
 
-def steuerung_uebernehmen(
-    hass: HomeAssistant, entry: ConfigEntry, host: str, eingabe: Steuerungseingabe, options: dict
+def steuerungen_uebernehmen(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    eingaben: Mapping[str, Steuerungseingabe],
+    options: dict[str, Any],
 ) -> None:
-    """Die Eingabe in die Optionen setzen, dazu die Bezeichnung in die Daten des Eintrags."""
-    options[host] = eingabe.optionen
-    bezeichnung_uebernehmen(hass, entry, host, eingabe, options)
-    # Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf.
-    if eingabe.optionen.get(CONF_STROMTARIF):
-        stromtarif_takt.neu_pruefen(hass, entry, host)
+    """Die Eingaben in die Optionen setzen, dazu die Bezeichnungen in die Daten des Eintrags."""
+    # Erst alle Optionen: Eine Umbenennung zieht auch die Verweise der anderen Steuerungen nach.
+    options.update({host: eingabe.optionen for host, eingabe in eingaben.items()})
+    for host, eingabe in eingaben.items():
+        bezeichnung_uebernehmen(hass, entry, host, eingabe, options)
+        # Erneutes Speichern hebt einen Stopp nach fehlgeschlagener Selbstprüfung auf.
+        if eingabe.optionen.get(CONF_STROMTARIF):
+            stromtarif_takt.neu_pruefen(hass, entry, host)
 
 
 def bezeichnung_uebernehmen(
@@ -185,10 +193,8 @@ def bezeichnung_uebernehmen(
     if eingabe.ids_anpassen and eingabe.bezeichnung:
         alt = vorher.get(CONF_LABEL) or host
         umbenannt = entity_ids_umbenennen(hass, entry, alt, eingabe.bezeichnung)
-        # Die gewählte Außentemperatur zieht mit, sonst zeigt sie ins Leere.
-        for feld in (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM):
-            if (gewaehlt := options.get(feld)) in umbenannt:
-                options[feld] = umbenannt[gewaehlt]
+        # Diese Optionen überschreiben gleich die gespeicherten, in denen die neuen IDs schon stehen.
+        optionen_nachziehen(options, umbenannt)
     if neu == vorher:
         return
     neue = [neu if s[CONF_HOST] == host else s for s in systeme]

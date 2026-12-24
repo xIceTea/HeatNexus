@@ -82,11 +82,17 @@ def bereitet_warmwasser(entitaeten: list[dict[str, Any]]) -> bool:
     return False
 
 
-def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt.
+def _anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Den Anlagenteil nur dort lassen, wo derselbe Titel mehrfach vorkommt."""
+    titel = Counter(zeile["titel"] for zeile in zeilen)
+    for zeile in zeilen:
+        if titel[zeile["titel"]] == 1:
+            del zeile["anlagenteil"]
+    return zeilen
 
-    Den Anlagenteil nennt eine Zeile nur, wenn ihr Titel mehrfach vorkommt.
-    """
+
+def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
     if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
         return []
     zeilen = [
@@ -98,11 +104,7 @@ def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
         and not e.get("abgeleitet")
         and trifft(e, WARMWASSER, *WARMWASSER_SCHLUESSEL)
     ][:WARMWASSER_MAX]
-    titel = Counter(zeile["titel"] for zeile in zeilen)
-    for zeile in zeilen:
-        if titel[zeile["titel"]] == 1:
-            del zeile["anlagenteil"]
-    return zeilen
+    return _anlagenteil_bei_gleichem_titel(zeilen)
 
 
 def _ladeschwelle(entitaeten: list[dict[str, Any]]) -> dict[str, Any]:
@@ -512,12 +514,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
             if _passt(mustername(treffer), KAMINKEHRER):
                 karte.update(kaminkehrer_bedienung(teil["entitaeten"]))
             karten.append(karte | {"anlagenteil": teil["name"]})
-    # Den Kessel nennt nur, wer sich sonst nicht unterscheiden ließe.
-    titel = Counter(karte["titel"] for karte in karten)
-    for karte in karten:
-        if titel[karte["titel"]] == 1:
-            del karte["anlagenteil"]
-    return karten
+    return _anlagenteil_bei_gleichem_titel(karten)
 
 
 def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict[str, Any] | None:

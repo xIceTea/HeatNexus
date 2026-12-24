@@ -252,6 +252,9 @@ async def test_der_alarmcode_kommt_auch_ohne_touch_aus_dem_stoerspeicher():
 
 
 async def test_der_umfang_eines_anderen_profils_laesst_den_abruf_unberuehrt():
+    from custom_components.heatnexus.client.abrufumfang import ziele_im_profil
+    from custom_components.heatnexus.helpers import poll_takte
+
     client = await anlage("biowin-1415-touch2")
     client.geraeteinfo = {"device": "MB6621", "version": "0.10.8"}
     client.stoerspeicher_vorhanden = True
@@ -261,7 +264,10 @@ async def test_der_umfang_eines_anderen_profils_laesst_den_abruf_unberuehrt():
     # Eine eben angemeldete Entität wartet auf ihr Erstlesen.
     client._rest.add(alarmcode)
 
-    schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)
+    schongang = client.abrufumfang_im_profil(
+        PROFIL_SCHONGANG,
+        poll_takte(client.update_interval, ziele_im_profil(PROFIL_SCHONGANG, client.ist_touch, ())),
+    )
 
     assert alarmcode in client._rest
     assert client._plan_zwischenstand is zwischenstand

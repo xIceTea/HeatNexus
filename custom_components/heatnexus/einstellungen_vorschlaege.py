@@ -5,7 +5,7 @@ Ein Punkt fragt nach etwas, das HeatNexus nicht selbst erkennt. Eine Vorgabe, di
 
 from __future__ import annotations
 
-from collections.abc import Container
+from collections.abc import Container, Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -71,7 +71,7 @@ async def vorschlaege(
 
     `felder` sind die Kennungen der Seite: Ohne Feld führte „Einrichten“ ins Leere.
     """
-    optionen = entry.options or {}
+    optionen: Mapping[str, Any] = entry.options or {}
     coordinators = list(((laufzeitdaten(entry) or {}).get("coordinators") or {}).values())
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()

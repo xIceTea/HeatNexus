@@ -534,4 +534,106 @@ const abschaltungen = (gerufen) =>
   faelle.push("Ablehnung: Grund übersetzt");
 }
 
+// --- Der Rückkehrpunkt gehört zu genau einer Ladung --------------------------
+{
+  const optionen = ["Standby", "Programm 1", "Heizbetrieb", "WW-Betrieb"];
+  const zusatz = { betriebswahl_aus: "^standby", betriebswahl_ww: "^ww" };
+  const starten = async () => {
+    const lauf = panelBauen({ laedt: false, optionen, zusatz });
+    lauf.stand = (wahl, laedt) => {
+      lauf.element._hass.states[BETRIEBSWAHL].state = wahl;
+      lauf.element._hass.states[BETRIEBSART].state = laedt ? "Warmwasser Einmalladung" : "Heizbetrieb";
+      lauf.element._ladungAnnahmen = {};
+      lauf.gerufen.length = 0;
+      lauf.element._bindungen.forEach((bindung) => bindung());
+    };
+    lauf.druecken = async () => {
+      lauf.taste.ausloesen("click");
+      await abwarten();
+      return lauf.gerufen.filter((r) => r.dienst === "select_option").map((r) => r.daten.option);
+    };
+    lauf.stand("Standby", false);
+    const gewaehlt = await lauf.druecken();
+    if (gewaehlt.join() !== "WW-Betrieb") throw new Error(`Start aus Standby wählte ${gewaehlt}`);
+    return lauf;
+  };
+
+  const spaeter = await starten();
+  spaeter.stand("Heizbetrieb", false);
+  await spaeter.druecken();
+  spaeter.stand("WW-Betrieb", true);
+  let wahl = await spaeter.druecken();
+  if (wahl.length) throw new Error(`Abbruch einer späteren Ladung stellte auf ${wahl}`);
+  faelle.push("spätere Ladung: alter Rückkehrpunkt gilt nicht mehr");
+
+  const verstellt = await starten();
+  verstellt.stand("Heizbetrieb", true);
+  wahl = await verstellt.druecken();
+  if (wahl.length) throw new Error(`Abbruch überschrieb die neue Betriebswahl mit ${wahl}`);
+  faelle.push("während der Ladung umgestellt: Betriebswahl bleibt");
+
+  const gescheitert = await starten();
+  gescheitert.stand("WW-Betrieb", true);
+  const rufen = gescheitert.element._hass.callService;
+  gescheitert.element._hass.callService = async () => {
+    throw new Error("Zeitüberschreitung");
+  };
+  const warnen = console.warn;
+  console.warn = () => {};
+  await gescheitert.druecken();
+  console.warn = warnen;
+  gescheitert.element._hass.callService = rufen;
+  for (let runde = 0; runde < 4; runde++) {
+    zeit.zeitLaufenLassen();
+    await abwarten();
+  }
+  if (abschaltungen(gescheitert.gerufen)) throw new Error("nach einem gescheiterten Abbruch wurde nachgesetzt");
+  gescheitert.stand("WW-Betrieb", true);
+  wahl = await gescheitert.druecken();
+  if (wahl.join() !== "Standby") throw new Error(`zweiter Abbruch stellte auf ${wahl || "nichts"} statt Standby`);
+  faelle.push("gescheiterter Abbruch: der nächste stellt zurück");
+
+  const fremd = await starten();
+  // Die Ladung endet von selbst; der Nutzer heizt und wählt später selbst WW-Betrieb.
+  fremd.stand("WW-Betrieb", true);
+  fremd.stand("WW-Betrieb", false);
+  fremd.stand("Heizbetrieb", false);
+  fremd.stand("WW-Betrieb", true);
+  wahl = await fremd.druecken();
+  if (wahl.length) throw new Error(`Abbruch einer fremden Ladung stellte auf ${wahl}`);
+  faelle.push("Ladung vom Gerät: eigene Wahl des Nutzers bleibt");
+
+  const verspaetet = await starten();
+  // Eine alte Lesung meldet noch einmal Standby, dann steht die Betriebswahl die ganze Ladung über auf WW.
+  verspaetet.stand("Standby", false);
+  verspaetet.stand("WW-Betrieb", true);
+  wahl = await verspaetet.druecken();
+  if (wahl.join() !== "Standby") throw new Error("nach einer alten Lesung fehlte der Rückkehrpunkt");
+  faelle.push("alte Lesung nach dem Start: Rückkehrpunkt bleibt");
+
+  const halb = await starten();
+  halb.stand("WW-Betrieb", true);
+  let versuche = 0;
+  const dienst = halb.element._hass.callService;
+  halb.element._hass.callService = async (bereich, name, daten) => {
+    if (name === "select_option" && ++versuche === 1) throw new Error("Zeitüberschreitung");
+    return dienst(bereich, name, daten);
+  };
+  wahl = await halb.druecken();
+  if (wahl.join() !== "Standby") throw new Error("die gescheiterte Betriebswahl wurde nicht wiederholt");
+  faelle.push("Betriebswahl scheitert einmal: noch einmal gestellt");
+
+  const verloren = await starten();
+  verloren.stand("WW-Betrieb", true);
+  let abgeschaltet = 0;
+  const weiter = verloren.element._hass.callService;
+  verloren.element._hass.callService = async (bereich, name, daten) => {
+    if (name === "turn_off" && ++abgeschaltet === 1) throw new Error("Zeitüberschreitung");
+    return weiter(bereich, name, daten);
+  };
+  wahl = await verloren.druecken();
+  if (wahl.join() !== "Standby") throw new Error("nach verlorener Antwort wurde nicht zurückgestellt");
+  faelle.push("Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück");
+}
+
 console.log(JSON.stringify({ faelle }, null, 1));

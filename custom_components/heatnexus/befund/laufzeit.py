@@ -145,11 +145,6 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
-def takt_der_baureihe(coordinator: Any, prefix: str) -> dict[str, Any]:
-    """Grenze je Start und Einstellungen der Baureihe des Kessels; leer ohne Beleg."""
-    return laufliste.der_baureihe(coordinator, prefix, "takt")
-
-
 def hat_kessel(coordinator: Any) -> bool:
     """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
@@ -174,7 +169,7 @@ def abruf(coordinator: Any) -> set[str]:
     je_kreis = (*HEIZKREIS.values(), RESTZEIT, BETRIEBSWAHL)
     adressen = {f"{p}{a}" for p in kreise if p for a in je_kreis}
     for p in kessel_mit_startzaehler(coordinator):
-        einstellungen = takt_der_baureihe(coordinator, p).get("einstellungen", ())
+        einstellungen = laufliste.der_baureihe(coordinator, p, "takt").get("einstellungen", ())
         adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
@@ -778,7 +773,7 @@ class Sammler:
 
     def _kessel(self, prefix: str) -> auswertung.Kessel:
         starts, bh = self._wert(prefix, STARTS), self._wert(prefix, BH)
-        takt = takt_der_baureihe(self.coordinator, prefix)
+        takt = laufliste.der_baureihe(self.coordinator, prefix, "takt")
         lauf = laufliste.der_baureihe(self.coordinator, prefix, "lauf")
         mindest = lauf.get("mindesttemperatur", {}).values()
         return auswertung.Kessel(

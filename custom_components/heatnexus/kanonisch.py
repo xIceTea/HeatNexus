@@ -143,7 +143,7 @@ def gnmn(unique_id: str | None) -> str | None:
     # Von hinten den letzten Block aus mindestens vier Zahlen suchen. `teile`
     # bleibt vollständig: Die Prüfung weiter unten braucht auch den Zusatz.
     ende = len(_ohne_endung(unique_id)[0])
-    zahlen = []
+    zahlen: list[str] = []
     stelle = ende
     while stelle > 0 and teile[stelle - 1].isdigit():
         stelle -= 1

@@ -83,6 +83,10 @@ class Lage:
             return AN if any(e.disabled_by is None for e in treffer) else AUS
         return WARTET if kennung in self._liste else OHNE
 
+    def entitaeten(self, oid: str) -> list[str]:
+        """Die Entitäten der Adresse, auch abgeschaltete."""
+        return [e.entity_id for e in self._eintraege.get(self.client._kennung(oid), ())]
+
     def angabe(self, oid: str, vorgemerkt: bool | None) -> dict[str, Any]:
         """Zustand, Vormerkung und Kosten eines Werts für die Ansicht."""
         zustand = self.zustand(oid)

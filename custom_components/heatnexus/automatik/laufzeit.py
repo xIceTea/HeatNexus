@@ -51,6 +51,7 @@ from .messwoche import HAETTE, MesswocheMixin
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
+    OID_BETRIEBSWAHL,
     OID_DAUER,
     SCHONFRIST,
     WW_LADUNG,
@@ -207,6 +208,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._prognose_gesichert = prognose_gesichert or (lambda _wetter, _art: None)
         z = zustand or {}
         self.gedaechtnis = regel.gedaechtnis_aus_dict(z.get("gedaechtnis"))
+        # Eine Rücknahme ist gescheitert; der Eingriff im Gedächtnis steht noch an der Steuerung.
+        self.ruecknahme_offen = z.get("ruecknahme_offen") is True
         self.steller = Steller(
             self.prefix,
             beschreibung.get("preset_allowed") or [],
@@ -315,6 +318,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return {
             "gedaechtnis": regel.gedaechtnis_als_dict(self.gedaechtnis),
             "stand": self.steller.stand.als_dict(),
+            "ruecknahme_offen": self.ruecknahme_offen,
             # Wohin eine Rücknahme schreibt, wenn der Eintrag ohne laufende Verbindung entfernt wird.
             "host": getattr(self.coordinator, "host", None),
             "prefix": self.prefix,
@@ -352,6 +356,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._sperre = asyncio.Lock()
         self._vorgemerkt = False
         self._gestoppt = False
+        self._beendet = False
         self._laufend: asyncio.Task[Any] | None = None
         self._aufgaben: set[asyncio.Task[Any]] = set()
         self._angemeldet = False
@@ -391,6 +396,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         `im_hintergrund` lässt Prognose und ersten Lauf nach dem Start folgen; das Setup wartet nicht.
         """
         self._gestoppt = False
+        if self.aktiv and self.konfig["modus"] == "schalten":
+            self.ruecknahme_erledigt()
         self._sonnenzeiten.clear()
         self._gestartet = dt_util.now()
         self._ausloeser_anmelden()
@@ -399,7 +406,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         else:
             await self._prognose_takt(self._gestartet)
             await self.auswerten()
-        self._nebenlaeufe_starten(self._gestartet.date())
+        # Beim Warten auf Prognose und Lauf kann das Entladen dazwischenkommen.
+        if not self._gestoppt:
+            self._nebenlaeufe_starten(self._gestartet.date())
 
     def _nebenlaeufe_starten(self, heute: date) -> None:
         """Nachtragen und Hausmodell; was heute schon lief oder noch läuft, bleibt."""
@@ -424,7 +433,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def modell_neu_lernen(self) -> None:
         """Das Hausmodell verwerfen und sofort neu lernen; ein laufender Lernlauf endet vorher."""
         self._lernen_beenden()
-        self.hausmodell_neu(sofort=True)
+        self.hausmodell_neu(sofort=not self._beendet)
 
     def _ausloeser_anmelden(self) -> None:
         client = self.coordinator.client
@@ -474,7 +483,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             pass
 
     def stoppen(self) -> None:
-        """Alle Auslöser abmelden und die Arbeit im Hintergrund abbrechen."""
+        """Endgültig anhalten: Auslöser abmelden und die Arbeit im Hintergrund abbrechen."""
+        self._beendet = True
         self.aussetzen()
         if self._nachladen is not None and not self._nachladen.done():
             self._nachladen.cancel()
@@ -496,7 +506,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         await self.abwarten()
         self.konfig = konfig
-        await self.starten()
+        # Entlädt der Eintrag, während umgestellt wird, läuft diese Laufzeit nicht wieder an.
+        if not self._beendet:
+            await self.starten()
 
     # --- Auslöser ------------------------------------------------------------
     @callback
@@ -590,8 +602,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             # Die Vorgabe der Heizkurve endet ebenso sofort, nicht erst am Schaltpunkt.
             g = self.gedaechtnis
             kurve = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
-            if (g.saison == regel.NUR_WW or kurve) and not self._steuerung_fehlt(jetzt):
-                await self._zuruecknehmen()
+            offen = self.ruecknahme_offen or g.saison == regel.NUR_WW or kurve
+            if offen and not self._steuerung_fehlt(jetzt):
+                await self._ruecknahme_nachholen(jetzt)
             # Ohne Automatik gibt es keinen Block der Messung; das Archiv vermerkt keinen.
             self.messblock = None
             self._setzen(regel.Zustand.AUS, "Automatik ausgeschaltet.")
@@ -599,6 +612,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._wartet = self._steuerung_fehlt(jetzt)
         if self._wartet:
             self._warten(bestaetigung, takt)
+            return
+        if self.ruecknahme_offen and self.konfig["modus"] != "schalten":
+            await self._ohne_regel_zuruecknehmen(jetzt)
             return
         await self._messwoche_wechseln(jetzt)
         lage = self._handeingriff_pruefen(lage, jetzt)
@@ -728,22 +744,25 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
         if self.beobachten:
             return lage
+        if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
+            return lage
+        self._pausieren(jetzt, grund)
+        return replace(lage, pausiert_bis=self.pausiert_bis)
+
+    def _von_hand(self, betriebswahl: int | None, jetzt: datetime) -> str | None:
+        """Der Handeingriff gegen eine eigene Aktion; ohne `betriebswahl` zählt nur die Absenkung."""
         rest = self._wert(OID_DAUER)
         wert, seit = self._restzeit
-        grund = self.steller.handeingriff(
+        return self.steller.handeingriff(
             self.gedaechtnis,
             jetzt=jetzt,
-            betriebswahl=lage.betriebswahl,
+            betriebswahl=betriebswahl,
             rest_min=rest,
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
             abgerufen=self._abgerufen,
             raumsoll=self._wert("/1/1/0"),
             gelesen=seit if wert == rest else None,
         )
-        if not grund:
-            return lage
-        self._pausieren(jetzt, grund)
-        return replace(lage, pausiert_bis=self.pausiert_bis)
 
     async def _ausfuehren(
         self, entscheidung: regel.Entscheidung, lage: regel.Lage, jetzt: datetime, bestaetigt: bool
@@ -975,12 +994,60 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     async def zuruecknehmen(self) -> None:
         """Eigene Eingriffe zurücknehmen und das Gedächtnis leeren; nie während eines Laufs."""
         async with self._sperre:
+            # Eine früher ignorierte Meldung bliebe sonst auch bei einem neuen Fehlschlag verborgen.
+            ir.async_delete_issue(self.hass, DOMAIN, self._ruecknahme_kennung)
             await self._zuruecknehmen()
+
+    async def _ohne_regel_zuruecknehmen(self, jetzt: datetime) -> None:
+        """Außer in „Automatisch“ ruht die Regel, bis der offene eigene Eingriff zurückgenommen ist."""
+        self.empfehlung = None
+        await self._ruecknahme_nachholen(jetzt)
+        if self.ruecknahme_offen:
+            text = "Eigene Eingriffe noch nicht zurückgenommen, die Automatik versucht es erneut."
+        else:
+            text = "Eigene Eingriffe zurückgenommen."
+        self._setzen(regel.zustand_aus(self.gedaechtnis, jetzt), text)
+
+    async def _ruecknahme_nachholen(self, jetzt: datetime) -> None:
+        """Erst nachlesen, dann zurücknehmen; was inzwischen von Hand umgestellt ist, bleibt stehen."""
+        g = self.gedaechtnis
+        abgelaufen = g.saison != regel.NUR_WW and not regel.absenkung_laeuft(g, jetzt)
+        if abgelaufen or (self.beobachten and not self.ruecknahme_offen):
+            # An der Steuerung steht nichts Eigenes; es geht nichts hinaus.
+            await self._zuruecknehmen()
+            return
+        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
+        gelesen = await self.coordinator.werte_nachlesen(adressen)
+        if (gelesen or {}).get(f"{self.prefix}{OID_BETRIEBSWAHL}") is None:
+            self._ruecknahme_gescheitert()
+            return
+        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+            return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
+        if grund := self._von_hand(None, jetzt):
+            self.steller.vermerken(jetzt, "eingriff", grund)
+            self.gedaechtnis = regel.ohne_absenkung(self.gedaechtnis)
+        await self._zuruecknehmen()
+
+    @property
+    def _ruecknahme_kennung(self) -> str:
+        return f"automatik_ruecknahme_{self.device_id}"
+
+    def _ruecknahme_gescheitert(self) -> None:
+        """Der Eingriff bleibt im Gedächtnis; die Meldung steht, bis die Rücknahme gelingt."""
+        self.ruecknahme_offen = True
+        self._meldung(self._ruecknahme_kennung, "automatik_ruecknahme", bleibt=True)
+        self._speichern()
+
+    def ruecknahme_erledigt(self) -> None:
+        """Nichts mehr zurückzunehmen: zurückgestellt, oder „Automatisch“ führt den Eingriff weiter."""
+        self.ruecknahme_offen = False
+        ir.async_delete_issue(self.hass, DOMAIN, self._ruecknahme_kennung)
 
     async def _zuruecknehmen(self) -> None:
         jetzt = dt_util.now()
         aktionen: list[regel.Aktion] = []
-        if self.gedaechtnis.saison == regel.NUR_WW:
+        # Ohne erwarteten Wert ist nur Warmwasser bloß beobachtet und steht nicht an der Steuerung.
+        if self.gedaechtnis.saison == regel.NUR_WW and self.steller.stand.erwartet is not None:
             if (fremd := self._fremde_betriebswahl()) is None:
                 aktionen.append(regel.Aktion("zurueck", sicherheit=True))
             else:
@@ -989,7 +1056,6 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 )
         if regel.absenkung_laeuft(self.gedaechtnis, jetzt):
             aktionen.append(regel.Aktion("absenkung_ende", sicherheit=True))
-        kennung = f"automatik_ruecknahme_{self.device_id}"
         if aktionen:
             entscheidung = regel.Entscheidung(
                 regel.Zustand.AUS,
@@ -1002,16 +1068,16 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 jetzt=jetzt,
                 betriebswahl=_ganzzahl(self._wert("/3/50/0")),
                 budget=0,
-                beobachten=self.beobachten,
+                # Ein offener Eingriff steht wirklich an der Steuerung, auch im Beobachten.
+                beobachten=self.beobachten and not self.ruecknahme_offen,
                 erzwingen=True,
             ):
                 # Das Gedächtnis bleibt, damit ein Wiedereinschalten den Eingriff kennt.
                 erledigt = self.steller.erledigt
                 self.gedaechtnis = regel.nach_teilerfolg(self.gedaechtnis, erledigt, jetzt)
-                self._meldung(kennung, "automatik_ruecknahme")
-                self._speichern()
+                self._ruecknahme_gescheitert()
                 return
-        ir.async_delete_issue(self.hass, DOMAIN, kennung)
+        self.ruecknahme_erledigt()
         g = self.gedaechtnis
         if aktionen and g.absenkung_soll is not None and g.absenkung_basis is not None:
             self._soll_ersatz = (g.absenkung_soll, g.absenkung_basis, jetzt)
@@ -1097,6 +1163,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         kennung: str,
         schluessel: str,
         stufe: ir.IssueSeverity = ir.IssueSeverity.ERROR,
+        bleibt: bool = False,
         **platzhalter: str,
     ) -> None:
         ir.async_create_issue(
@@ -1104,6 +1171,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             DOMAIN,
             kennung,
             is_fixable=False,
+            is_persistent=bleibt,
             severity=stufe,
             translation_key=schluessel,
             translation_placeholders={"heizkreis": self.name, **platzhalter},
@@ -1130,7 +1198,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.stufen_zeit = ortszeit(z.get("stufen_zeit"))
         self.stufen_start = ortszeit(z.get("stufen_start"))
 
-    def _heizgrenze(self) -> float | None:
+    def grenze_heizbetrieb(self) -> float | None:
+        """TA Heizbetrieb (`3/21`); bis zum ersten Abruf nach dem Start die zuletzt gelesene."""
         if (wert := self._wert("/3/21/0")) is not None:
             self.grenze_zuletzt = wert
         self.grenze_absenk()
@@ -1455,7 +1524,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             sonnenuntergang=untergang,
             betriebswahl=_ganzzahl(self._wert("/3/50/0")),
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
-            grenze_steuerung=self._heizgrenze(),
+            grenze_steuerung=self.grenze_heizbetrieb(),
             daten_ok=daten_ok,
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
