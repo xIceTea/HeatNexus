@@ -16,8 +16,8 @@ from homeassistant.helpers import entity_registry as er
 
 from .. import device_db, geraete, texte, waermequelle
 from ..bezeichnung import bezeichnung_lesen
-from ..client.gemeinsam import gnmn_aus_oid
-from ..client.schreibsperre import NUR_AUFWAERTS
+from ..client.gemeinsam import endliche_zahl, gnmn_aus_oid
+from ..client.schreibsperre import NUR_AUFWAERTS, hoechster_nachtrag
 from ..const import (
     AUTOMATIK_GERAET_ENDUNG,
     CONF_AUSSENTEMPERATUR,
@@ -181,9 +181,15 @@ def _angeboten(beschreibungen: list[dict[str, Any]]) -> dict[str, list[int]]:
 
 
 def _nachtrag(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Höchstwert und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
+    """Obergrenze und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
     return {
-        b["id"]: {"hoechst": b.get("max"), "beschreibbar": b.get("write_prot") is False}
+        b["id"]: {
+            # Ohne gemeldeten Bereich hängt die Grenze am Schritt des Stands; die prüft erst der Dienst.
+            "hoechst": None
+            if (hoechst := endliche_zahl(b.get("max"))) is None
+            else hoechster_nachtrag("0", hoechst),
+            "beschreibbar": b.get("write_prot") is False,
+        }
         for b in beschreibungen
         if b.get("id") and b.get("type") == "sensor" and gnmn_aus_oid(b.get("oid")) in NUR_AUFWAERTS
     }

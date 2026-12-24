@@ -1554,7 +1554,7 @@
       "message": "The system reports this counter as write-protected. Home Assistant only shows it. Data point {oid}."
     },
     "zaehler_ueber_hoechstwert": {
-      "message": "The value {wert} is above the maximum {max} that the system reports for this counter. Data point {oid}."
+      "message": "The value {wert} is above {max}. This counter cannot be raised any further, or it would overflow. Data point {oid}."
     },
     "zaehler_wert_oder_dazu": {
       "message": "Exactly one of the fields “Value” or “Increase by” must be filled in."
@@ -1569,7 +1569,7 @@
       "message": "The counter had already reached {wert} and now reads {stand}. This entry can no longer be undone. Data point {oid}."
     },
     "nachtrag_nicht_offen": {
-      "message": "This entry has already been undone, or there is a newer one."
+      "message": "This entry can no longer be undone."
     },
     "nachtrag_nicht_bestaetigt": {
       "message": "The system has not reported the undone reading yet. HeatNexus keeps checking it."

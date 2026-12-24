@@ -228,7 +228,7 @@ const zustandVon = (dialog) => ({
   const dialog = dialogVon(element);
   const faelleRot = [
     ["23500", "Der neue Wert 23.500\u202fh muss über dem aktuellen Stand 23.800\u202fh liegen."],
-    ["70000", "Der Wert 70.000\u202fh liegt über dem Höchstwert 65.534\u202fh"],
+    ["70000", "Der Wert 70.000\u202fh liegt über 65.534\u202fh"],
     ["12x", "Der Wert ist keine Zahl."],
   ];
   for (const [eingabe, satz] of faelleRot) {
@@ -316,7 +316,7 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   erwarten(/ · Automation$/.test(texte[2][1]), JSON.stringify(texte[2]));
   erwarten(JSON.stringify(zeilen.map((zeile) => stifte(zeile).length)) === "[1,0,0]", "Taste nur am neuesten offenen Nachtrag");
   const hinweis = karte().querySelector(".es-sonderwarnung").textContent;
-  erwarten(["nur erhöhen", "Nachtrag aus HeatNexus", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
+  erwarten(["nur erhöhen", "ersten Stunde", "nächsten Neustart", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
   const nurZahlenfeld = await mitNachtraegen({ anlagen: [{ name: "Haus" }] });
   const tasten = stifte(nurZahlenfeld.karte()).map((t) => t.textContent);
   erwarten(JSON.stringify(tasten) === '["Rückgängig machen"]', `Zähler mit Zahlenfeld: ${JSON.stringify(tasten)}`);
