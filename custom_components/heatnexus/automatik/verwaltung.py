@@ -412,19 +412,23 @@ class Verwaltung:
         @callback
         def _neu() -> None:
             entry.async_create_task(
-                self.hass, self._nachholen(entry), f"heatnexus_nachholen_{entry.entry_id}"
+                self.hass,
+                self._nachholen(entry, nach_signal=True),
+                f"heatnexus_nachholen_{entry.entry_id}",
             )
 
         entry.async_on_unload(
             async_dispatcher_connect(self.hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id), _neu)
         )
 
-    async def _nachholen(self, entry: ConfigEntry) -> None:
+    async def _nachholen(self, entry: ConfigEntry, *, nach_signal: bool = False) -> None:
         # Ein Heizkreis kann erst nach dem Vollabzug bekannt sein.
         abgewaehlt = self._im_sparbestand(entry)
         for device_id, eintrag in list(self._daten["heizkreise"].items()):
-            if entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
-                return  # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen
+            # `eintrag_stoppen` hält an; eine neue Laufzeit bliebe danach stehen. Nach gescheitertem
+            # Entladen gilt derselbe Zustand noch, deshalb prüft ihn nur das Signal.
+            if nach_signal and entry.state is ConfigEntryState.UNLOAD_IN_PROGRESS:
+                return
             konfig = eintrag.get("konfig") or {}
             if device_id in abgewaehlt:
                 continue

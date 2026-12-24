@@ -53,6 +53,19 @@ def anlagenoptionen_umschreiben(
     }
 
 
+def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) -> None:
+    """Noch nicht gespeicherte Optionen auf die neuen IDs umstellen; `umbenannt` nennt je alter ID die neue."""
+    for feld in ALLGEMEINE_FELDER:
+        if (alt := optionen.get(feld, "")) in umbenannt:
+            optionen[feld] = umbenannt[alt]
+    for host, je_anlage in optionen.items():
+        if isinstance(je_anlage, Mapping):
+            neu = {
+                f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt
+            }
+            optionen[host] = {**je_anlage, **neu}
+
+
 def bedingung_umschreiben(regel: Mapping[str, Any], alt: str, neu: str) -> dict[str, Any] | None:
     """Die Bedingung mit der neuen ID; `None`, wenn sie `alt` nicht nennt."""
     if not any(regel.get(feld) == alt for feld in BEDINGUNG_FELDER):

@@ -120,6 +120,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Automatik einrichten“ bietet von HeatNexus nur noch Raumtemperaturen als Räume an.
 - Adaptive Heizkurve: Bleibt nur ein Thermostat gewählt, senkt sie den Raumsoll höchstens um 1 K.
 - Ist der Sensor der Automatik abgeschaltet, nennt die Übersicht keinen Zustand mehr dafür.
+- Die Automatik läuft weiter, wenn Home Assistant HeatNexus nicht entladen kann.
 - Die Reparaturmeldung bleibt stehen, wenn die Rücknahme beim Entfernen der Automatik scheitert.
 - „Beobachten“ und „Empfehlen“ wiederholen eine gescheiterte Rücknahme, bis die Steuerung sie annimmt.
 - Eine Betriebswahl von Hand bleibt bestehen, wenn die Automatik eine Rücknahme wiederholt.
@@ -139,7 +140,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
-- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer.
+- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer, auch nach einem Eingabefehler.
+- Die Einrichtung lehnt zwei Steuerungen mit gleicher Adresse und verschiedenen Ports ab.
+- Nach dem Anpassen der Entitäts-IDs gelten gewählte Preis-Entität und Stromzähler der Wärmepumpe weiter.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.

@@ -6,6 +6,7 @@ import asyncio
 from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -298,6 +299,59 @@ async def test_neue_entitaeten_beim_entladen_starten_keine_automatik(hass, szena
     await hass.async_block_till_done()
 
     assert HEIZKREIS not in sz.verwaltung.laufzeiten
+
+
+async def test_nach_gescheitertem_entladen_laeuft_die_automatik_weiter(hass, szenario):
+    """Home Assistant meldet bis zur Rückkehr `UNLOAD_IN_PROGRESS`, auch beim Neustart der Automatik."""
+    from homeassistant.config_entries import ConfigEntryState
+
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+
+    sz = await szenario(ws=False)
+    vorher = sz.laufzeit
+    sz.coordinator.async_update_listeners = lambda: None
+
+    async def bleibt(*_a) -> bool:
+        return False
+
+    with patch.object(hass.config_entries, "async_unload_platforms", bleibt):
+        sz.eintrag.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
+        assert await modul.async_unload_entry(hass, sz.eintrag) is False
+        sz.eintrag.mock_state(hass, ConfigEntryState.FAILED_UNLOAD)
+    laufzeit = sz.verwaltung.laufzeiten.get(HEIZKREIS)
+    await sz.verwaltung.eintrag_stoppen(sz.eintrag)
+    await befund_holen(hass).eintrag_stoppen(sz.eintrag)
+
+    assert laufzeit is not None and laufzeit is not vorher
+
+
+async def test_ueberholt_das_entladen_ein_nachholen_startet_kein_weiterer_heizkreis(
+    hass, szenario, monkeypatch
+):
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.heatnexus.const import SIGNAL_NEUE_ENTITAETEN
+
+    sz = await szenario(ws=False)
+    kreise = sz.verwaltung._daten["heizkreise"]
+    monkeypatch.setitem(kreise, "zweiter", kreise[HEIZKREIS])
+    sz.verwaltung.laufzeiten.pop(HEIZKREIS).stoppen()
+    gestartet, weiter = [], asyncio.Event()
+
+    async def starten(_entry, device_id, **_kw):
+        gestartet.append(device_id)
+        await weiter.wait()
+
+    monkeypatch.setattr(sz.verwaltung, "_starten", starten)
+    async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(sz.eintrag.entry_id))
+    await asyncio.sleep(0)
+    sz.eintrag.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
+    weiter.set()
+    await hass.async_block_till_done()
+
+    assert gestartet == [HEIZKREIS]
 
 
 # --- Start ------------------------------------------------------------------
