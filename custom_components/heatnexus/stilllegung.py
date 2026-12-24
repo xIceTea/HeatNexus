@@ -18,7 +18,7 @@ from homeassistant.helpers.storage import Store
 from . import geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
 from .const import ADVANCED_LEVELS, DOMAIN, FCT_ENTITY_MAP, SIGNAL_NEUE_ENTITAETEN
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import ausstehend, laufzeitdaten
 from .lon import im_grundumfang
 
 _LOGGER = logging.getLogger(__name__)
@@ -305,6 +305,10 @@ def _abgewaehlt(unique_id: str | None, abgewaehlt: dict[str, str | None], geantw
 
 def _abgleich_moeglich(hass: HomeAssistant, entry: ConfigEntry, coordinators: dict) -> bool:
     """Ob der Bestand der Anlage für den Abgleich taugt."""
+    if ausstehend(entry):
+        # Die Kennungen der fehlenden Steuerung sind unbekannt; ein früherer Hinweis zählte ohne sie.
+        verwaiste.hinweis_pflegen(hass, entry, 0)
+        return False
     if not all(getattr(c.client, "_vollstaendig", False) for c in coordinators.values()):
         # Vor dem Vollabzug ist die Liste noch unvollständig – nichts anfassen.
         return False

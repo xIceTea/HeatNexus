@@ -54,7 +54,7 @@ class Client(_einrichtung.AttrappenClient):
     stumm: ClassVar[dict[str, str]] = {}
     clients: ClassVar[dict[str, Client]] = {}
     tor: ClassVar[asyncio.Event]
-    _vollstaendig = True
+    _vollstaendig = False
 
     def __init__(self, **kwargs: Any) -> None:
         """Wie die Attrappe, mit eigenen Kennungen je Adresse."""
@@ -73,13 +73,17 @@ class Client(_einrichtung.AttrappenClient):
     def restore_discovery(self, daten: dict[str, Any]) -> None:
         super().restore_discovery(daten)
         self.geraeteinfo = dict(daten.get("geraeteinfo") or {})
-        self.wiederherstellt = True
+        self.wiederherstellt = self._vollstaendig = daten.get("vollstaendig", True)
+
+    def export_discovery(self) -> dict[str, Any]:
+        return {**super().export_discovery(), "vollstaendig": self._vollstaendig}
 
     def steuerung_kennung(self) -> str:
         return NEURON[self.host]
 
     async def async_init(self, erzwingen: bool = False) -> None:
         self.init_aufgerufen += 1
+        self._vollstaendig = True
 
     async def fetch_oids(self, oids: list[str]) -> dict[str, str]:
         self.gelesen_einzeln += oids
@@ -117,6 +121,7 @@ def _umgebung(enable_custom_integrations, monkeypatch):
     monkeypatch.setattr(Client, "clients", {})
     monkeypatch.setattr(Client, "tor", asyncio.Event(), raising=False)
     monkeypatch.setattr(heatnexus, "NACHZUEGLER_FRIST", 0.05, raising=False)
+    monkeypatch.setattr(heatnexus, "OHNE_STAND_FRIST", 0.1, raising=False)
     monkeypatch.setattr(einlesen, "MELDUNG_VERZOEGERUNG", 0)
     with patch("custom_components.heatnexus.WindhagerHttpClient", Client):
         yield
@@ -333,15 +338,47 @@ async def test_schweigen_alle_wird_die_einrichtung_wiederholt(hass, zwei):
     assert _registrierung(hass, zwei) == vorher
 
 
-async def test_ein_abgewiesenes_passwort_ist_keine_stille(hass, zwei):
-    """Home Assistant fragt nur nach dem Passwort, wenn der Eintrag selbst daran scheitert."""
+async def _anmeldungen(hass) -> list[str]:
+    """Die im Dialog zum Passwort vorgewählten Adressen, je offenem Ablauf eine."""
+    ablaeufe = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert {a["context"]["source"] for a in ablaeufe} <= {"reauth"}
+    formulare = [await hass.config_entries.flow.async_configure(a["flow_id"]) for a in ablaeufe]
+    return [
+        feld.default()
+        for formular in formulare
+        for feld in formular["data_schema"].schema
+        if feld == "host"
+    ]
+
+
+async def test_ein_abgewiesenes_passwort_haelt_die_andere_nicht_an(hass, zwei):
+    """Der Eintrag bleibt geladen; Home Assistant fragt nach dem Passwort der einen."""
+    vorher = _registrierung(hass, zwei)
     Client.stumm[STILL] = "passwort"
     await _starten(hass, zwei)
 
+    assert zwei.state is ConfigEntryState.LOADED
+    assert (_zustand(hass, DA), _zustand(hass, STILL)) == ("63.5", "unavailable")
+    assert _registrierung(hass, zwei) == vorher
+    assert await _anmeldungen(hass) == [STILL]
+
+
+async def test_antwortet_keine_bleibt_das_passwort_der_fehler_des_eintrags(hass, zwei):
+    Client.stumm.update({DA: "fehler", STILL: "passwort"})
+    await _starten(hass, zwei)
+
     assert zwei.state is ConfigEntryState.SETUP_ERROR
-    ablaeufe = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
-    assert [a["context"]["source"] for a in ablaeufe] == ["reauth"]
+    assert await _anmeldungen(hass) == [STILL]
     assert [c.geschlossen for c in Client.clients.values()] == [True, True]
+
+
+async def test_ein_haengender_vorabstand_haelt_den_ersten_abruf_nicht_auf(hass, zwei, monkeypatch):
+    """Der Lesespeicher ist eine Beigabe mit eigener Frist; danach folgt der volle Abruf."""
+    monkeypatch.setattr(heatnexus, "VORABSTAND_FRIST", 0.02, raising=False)
+    monkeypatch.setattr(heatnexus, "NACHZUEGLER_FRIST", 5)
+    Client.stumm[STILL] = "traege"
+    await _starten(hass, zwei)
+    assert _zustand(hass, STILL) == "63.5"
 
 
 async def test_eine_einzelne_stille_steuerung_wird_wiederholt(hass):

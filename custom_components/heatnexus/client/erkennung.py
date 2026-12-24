@@ -1030,6 +1030,7 @@ class ErkennungMixin:
             "modbus_typen": dict(self.modbus_typen),
             "lon": self.lon and not self.bus_fehlt,
             "adressraum": self.mit_adressraum,
+            "vollstaendig": self._vollstaendig,
         }
 
     def restore_discovery(self, data: dict) -> None:
@@ -1069,7 +1070,7 @@ class ErkennungMixin:
         self._compute_poll_oids()
         # object-Unterstützung aus dem Cache übernehmen (kein erneutes Probing).
         self._objects_supported = data.get("objects_supported")
-        self._vollstaendig = True
+        self._vollstaendig = bool(data.get("vollstaendig", True))
 
 
 def _typ_bekannt(fct_type) -> bool:
