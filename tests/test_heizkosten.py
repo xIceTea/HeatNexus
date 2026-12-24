@@ -173,6 +173,21 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
     assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
 
 
+def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
+    """Die Wärme je Einheit Brennstoff folgt aus dem Wirkungsgrad, gemessen wird sie nicht."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+
+    kessel = SimpleNamespace(prefix=KESSEL, device_id="k", fct_type=9)
+    archiv = SimpleNamespace(kosten_tage=lambda _: {TAG: {"kwh": 20.0, "ct": 200.0}})
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: {"art": "pellets"})
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400.0, None))
+    b = heizkostenlauf.befund(None, archiv, False, HEUTE)
+    [zeile] = b["angaben"]["zeitraeume"]["heute"]["erzeuger"]
+    assert (zeile["art"], zeile["geschaetzt"]) == ("pellets", True)
+
+
 def test_ein_sprung_oder_ruecksprung_im_zaehler_ist_kein_verbrauch():
     tage = _buchen(
         [
