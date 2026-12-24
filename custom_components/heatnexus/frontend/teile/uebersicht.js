@@ -1069,11 +1069,8 @@ export const UebersichtMixin = (Basis) =>
                     entity_id: eintrag.betriebswahl,
                     option: ww,
                   });
-                  // Nur was hier verstellt wurde, wird später zurückgestellt.
-                  // Während einer Ladung meldet die Anlage von sich aus
-                  // WW-Betrieb und kehrt danach allein zum vorherigen Stand
-                  // zurück; das Bediengerät schreibt zum Abbrechen ebenfalls
-                  // nur die Freigabe auf Nein.
+                  // Nur was hier verstellt wurde, wird später zurückgestellt;
+                  // sonst genügt zum Abbrechen die Freigabe auf Nein.
                   this._wahlVorLadung[eintrag.betriebswahl] = jetzt.state;
                 }
               }
@@ -1105,6 +1102,7 @@ export const UebersichtMixin = (Basis) =>
     });
 
     const zeichnen = () => {
+      this._rueckkehrVerwerfen(eintrag);
       const zustand = this._zustand(eintrag.entity);
       const an = laeuft();
       taste.classList.toggle("an", an);
@@ -1330,6 +1328,19 @@ export const UebersichtMixin = (Basis) =>
     // beendet den vorübergehenden Zustand und kann nichts verstellen – sie
     // steht ja schon so.
     return bekannt ? jetzt.state : null;
+  }
+
+  /**
+   * Den Rückkehrpunkt vergessen, sobald die Betriebswahl auf einer dritten Wahl steht.
+   *
+   * Dann hat der Nutzer selbst umgestellt. Der Stand von vor der Ladung zählt nicht:
+   * Kurz nach dem Start kann ihn noch eine alte Lesung melden.
+   */
+  _rueckkehrVerwerfen(eintrag) {
+    const gemerkt = this._wahlVorLadung[eintrag.betriebswahl];
+    if (!gemerkt || !eintrag.betriebswahl_ww || !this._hatWert(eintrag.betriebswahl)) return;
+    const { state } = this._zustand(eintrag.betriebswahl);
+    if (state !== gemerkt && !new RegExp(eintrag.betriebswahl_ww, "i").test(state)) delete this._wahlVorLadung[eintrag.betriebswahl];
   }
 
   /**

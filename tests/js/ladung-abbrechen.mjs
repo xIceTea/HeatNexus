@@ -593,6 +593,24 @@ const abschaltungen = (gerufen) =>
   if (wahl.join() !== "Standby") throw new Error(`zweiter Abbruch stellte auf ${wahl || "nichts"} statt Standby`);
   faelle.push("gescheiterter Abbruch: der nächste stellt zurück");
 
+  const fremd = await starten();
+  // Die Ladung endet von selbst; der Nutzer heizt und wählt später selbst WW-Betrieb.
+  fremd.stand("WW-Betrieb", true);
+  fremd.stand("WW-Betrieb", false);
+  fremd.stand("Heizbetrieb", false);
+  fremd.stand("WW-Betrieb", true);
+  wahl = await fremd.druecken();
+  if (wahl.length) throw new Error(`Abbruch einer fremden Ladung stellte auf ${wahl}`);
+  faelle.push("Ladung vom Gerät: eigene Wahl des Nutzers bleibt");
+
+  const verspaetet = await starten();
+  // Eine alte Lesung meldet noch einmal Standby, dann steht die Betriebswahl die ganze Ladung über auf WW.
+  verspaetet.stand("Standby", false);
+  verspaetet.stand("WW-Betrieb", true);
+  wahl = await verspaetet.druecken();
+  if (wahl.join() !== "Standby") throw new Error("nach einer alten Lesung fehlte der Rückkehrpunkt");
+  faelle.push("alte Lesung nach dem Start: Rückkehrpunkt bleibt");
+
   const halb = await starten();
   halb.stand("WW-Betrieb", true);
   let versuche = 0;
