@@ -17,6 +17,7 @@ if not ha_fehlt():
     from custom_components.heatnexus.client.abrufumfang import rechnung
     from custom_components.heatnexus.const import (
         ABRUF_FELDER,
+        ABRUFMINUTEN,
         AUTOMATISCH,
         CONF_ABRUF,
         CONF_LAUFZEIT,
@@ -28,6 +29,7 @@ if not ha_fehlt():
         POLL_NORMAL,
         POLL_SLOW,
         POLL_TAKTE_UNTER_BUDGET,
+        PROFIL_INDIVIDUELL,
         PROFIL_SCHONGANG,
         PROFIL_STANDARD,
     )
@@ -78,24 +80,45 @@ async def test_ohne_touch_ist_automatisch_vorgewaehlt(monkeypatch):
 
 async def test_die_laufzeit_gibt_es_nur_am_touch(monkeypatch):
     felder, _ = (await _optionen(OHNE_TOUCH, monkeypatch))._abruf(HOST)
-    assert [str(k) for k in felder] == [CONF_ABRUF]
-    assert _werte(felder, CONF_ABRUF) == [AUTOMATISCH, PROFIL_STANDARD, PROFIL_SCHONGANG]
+    assert [str(k) for k in felder] == [CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)]
+    assert _werte(felder, CONF_ABRUF) == [
+        AUTOMATISCH,
+        PROFIL_STANDARD,
+        PROFIL_SCHONGANG,
+        PROFIL_INDIVIDUELL,
+    ]
 
 
 async def test_jede_zeile_am_touch_nennt_drei_angaben_zur_frische(monkeypatch):
     felder, platzhalter = (await _optionen(TOUCH, monkeypatch))._abruf(HOST)
-    assert len(_werte(felder, str(_abruffeld(felder)))) == len(LAUFZEITEN_TAGE) + 2
+    assert len(_werte(felder, str(_abruffeld(felder)))) == len(LAUFZEITEN_TAGE) + 3
     for tage in LAUFZEITEN_TAGE:
         for angabe in ("mess", "betrieb", "einstell", "tage"):
             assert platzhalter[f"{angabe}_{tage}"], (angabe, tage)
     assert platzhalter["standard_mess"] and platzhalter["standard_einstell"]
 
 
+async def test_die_tabelle_am_touch_zaehlt_tageswerte_nicht_in_jedem_durchlauf(monkeypatch):
+    """Sonst nennt der Dialog einen längeren Abstand als der Abruf und die Karte „Abruf“."""
+    optionen = await _optionen(TOUCH, monkeypatch)
+    client = optionen.config_entry.runtime_data["coordinators"][HOST].client
+    rechnen, benutzt = client.abrufumfang_im_profil, {}
+    monkeypatch.setattr(
+        client,
+        "abrufumfang_im_profil",
+        lambda profil, takte: benutzt.update({profil: takte}) or rechnen(profil, takte),
+    )
+    optionen._abruf(HOST)
+    assert benutzt[PROFIL_SCHONGANG]["taeglich"] > 50
+
+
 @pytest.mark.parametrize("tage", [14, 120])
 async def test_das_budget_haelt_die_kuerzeste_und_die_laengste_laufzeit(tage):
     client, _, _ = await erkennen("biowin-1415-touch2", "betreiber")
     client.geraeteinfo = dict(TOUCH)
-    anfragen = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
+    anfragen = client.abrufumfang_im_profil(PROFIL_SCHONGANG, POLL_TAKTE_UNTER_BUDGET)[
+        "anfragen_je_durchlauf"
+    ]
 
     werte = rechnung(anfragen, 60, POLL_TAKTE_UNTER_BUDGET, tage)
 
@@ -107,15 +130,15 @@ async def test_das_budget_haelt_die_kuerzeste_und_die_laengste_laufzeit(tage):
 
 def test_profil_und_laufzeit_stehen_nach_dem_speichern_immer_da():
     neu: dict = {}
-    abrufwahl.uebernehmen({}, neu, "schongang_60")
+    abrufwahl.uebernehmen({}, neu, "schongang_60", {})
     assert neu == {CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: LAUFZEIT_VORGABE}
     # Ohne Laufzeit in der Wahl bleibt die gespeicherte.
     neu = {}
-    abrufwahl.uebernehmen({CONF_LAUFZEIT: 30}, neu, PROFIL_STANDARD)
+    abrufwahl.uebernehmen({CONF_LAUFZEIT: 30}, neu, PROFIL_STANDARD, {})
     assert neu == {CONF_PROFIL: PROFIL_STANDARD, CONF_LAUFZEIT: 30}
     # Ohne gültige Wahl bleibt beides, wie es war.
     neu = {}
-    abrufwahl.uebernehmen({CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}, neu, None)
+    abrufwahl.uebernehmen({CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}, neu, None, {})
     assert neu == {CONF_PROFIL: PROFIL_SCHONGANG, CONF_LAUFZEIT: 14}
 
 
@@ -424,7 +447,9 @@ async def test_ohne_ersparnis_nennt_die_erklaerung_keinen_anteil(monkeypatch):
     optionen = await _optionen(OHNE_TOUCH, monkeypatch)
     client = optionen.config_entry.runtime_data["coordinators"][HOST].client
     monkeypatch.setattr(
-        type(client), "abrufumfang_im_profil", lambda _self, _profil: {"anfragen_je_durchlauf": 40}
+        type(client),
+        "abrufumfang_im_profil",
+        lambda _self, _profil, _takte: {"anfragen_je_durchlauf": 40},
     )
 
     felder, platzhalter = optionen._abruf(HOST)

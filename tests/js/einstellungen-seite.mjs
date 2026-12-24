@@ -470,4 +470,44 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   pruefen(JSON.stringify(auftrag.alle) === '{"strompreis_liefert":"endpreis"}' && !s.element._es.entwurf.size, "Speichern: ausgeblendete Felder bleiben außen vor", auftrag);
 }
 
+// Das Profil „Individuell“ zeigt seine Minuten und die Tage bis zum Neustart-Hinweis zur Eingabe.
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  const { felder } = antwort.eintraege[0].steuerungen[0];
+  felder.find((f) => f.kennung === "abruf").auswahl.push({ wert: "individuell", name: "Individuell", messwerte: null, betriebswerte: null, einstellwerte: null, tage: null });
+  const nur_bei = { abruf: "individuell" };
+  felder.push(
+    feld("abruf_messwerte", "abruf", "zahl", "Messwerte", 1, { nur_bei }),
+    feld("abruf_betriebswerte", "abruf", "zahl", "Betriebswerte", 2, { nur_bei }),
+    feld("abruf_einstellwerte", "abruf", "zahl", "Einstellwerte", 15, { nur_bei, stand: { tage: "2" } })
+  );
+  const s = await seite({ antwort, ziel: { eintrag: "e1", stelle: 0, bereich: "abruf" }, speichern: () => ({ folge: "laedt_neu", anzahl: 0, hinweis_tage: { "192.0.2.10": "31" } }) });
+  const finden = (kennung) => s.element._esFelder("e1", "192.0.2.10").find((f) => f.kennung === kennung);
+  const zugriff = (kennung) => s.element._esZugriff("e1", "192.0.2.10", finden(kennung));
+  const aus = () => s.element._esAusgeblendet("e1", "192.0.2.10", finden("abruf_messwerte"));
+  const zeile = (kennung) => {
+    const el = { classList: { toggle: (_, an) => (el.warnt = an) } };
+    return [s.element._esFolgezeile(finden(kennung), zugriff(kennung), el), Boolean(el.warnt)];
+  };
+  const spalten = () => {
+    const { teil, stellen } = s.element._esHauptwahl(finden("abruf"), zugriff("abruf"));
+    stellen();
+    const taste = teil.children.at(-1).children.at(-1);
+    return taste.children.filter((el) => el.className === "es-zahl").map((el) => el.textContent.replace("\u202f", " "));
+  };
+  pruefen(spalten().join() === "1 min,2 min,15 min,2 Tagen", "Individuell: die Zeile zeigt Minuten und Tage", spalten());
+  const vorher = aus();
+  zugriff("abruf").setzen("individuell");
+  pruefen(vorher && !aus(), "Individuell: die Minuten erscheinen nur bei dieser Wahl", [vorher, aus()]);
+  const wenig = zeile("abruf_einstellwerte");
+  pruefen(wenig[1] && wenig[0].includes("2 Tagen") && wenig[0].includes("ausfallen"), "Individuell: wenige Tage bis zum Hinweis warnen", wenig);
+  zugriff("abruf_messwerte").setzen(5);
+  await s.ablaufen();
+  await abwarten();
+  const viel = zeile("abruf_einstellwerte");
+  pruefen(spalten().join() === "5 min,5 min,15 min,31 Tagen", "Individuell: die Zeile folgt der Eingabe", spalten());
+  pruefen(!viel[1] && !viel[0] && zeile("abruf_messwerte")[0].includes("Ausbrand"), "Individuell: die Tage folgen der Eingabe", viel);
+  pruefen(s.element._abrufProfil({ profil: "individuell" }).textContent.includes("Individuell"), "Individuell: die Karte „Abruf“ nennt das Profil", null);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

@@ -103,6 +103,12 @@ def faelle() -> list[str]:
         "Speichern: Panel und Auswertung laden neu",
         "Öffnen: ein Abruf der geschlossenen Seite sperrt die neue nicht",
         "Speichern: ausgeblendete Felder bleiben außen vor",
+        "Individuell: die Minuten erscheinen nur bei dieser Wahl",
+        "Individuell: wenige Tage bis zum Hinweis warnen",
+        "Individuell: die Zeile zeigt Minuten und Tage",
+        "Individuell: die Zeile folgt der Eingabe",
+        "Individuell: die Tage folgen der Eingabe",
+        "Individuell: die Karte „Abruf“ nennt das Profil",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

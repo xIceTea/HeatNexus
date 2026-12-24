@@ -191,6 +191,12 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const schluessel = schluesselVon(eintrag, adresse, feld.kennung);
       return {
         schluessel,
+        adresse,
+        // Ein anderes Feld derselben Steuerung mit seinem gerade eingestellten Wert.
+        nachbar: (kennung) => {
+          const anderes = this._esFelder(eintrag, adresse).find((f) => f.kennung === kennung);
+          return anderes ? { feld: anderes, wert: this._esZugriff(eintrag, adresse, anderes).wert() } : {};
+        },
         wert: () => (es.entwurf.has(schluessel) ? es.entwurf.get(schluessel).wert : feld.wert),
         geaendert: () => es.entwurf.has(schluessel),
         fehler: () => es.fehler.get(schluessel) || "",
@@ -198,7 +204,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
           if (gleich(feld, feld.wert, wert)) es.entwurf.delete(schluessel);
           else es.entwurf.set(schluessel, { eintrag, adresse, feld, wert });
           es.fehler.clear();
-          if (!es.entwurf.size) es.folge = null;
+          if (!es.entwurf.size) Object.assign(es, { folge: null, hinweisTage: null });
           this._esStellen();
           this._esPruefenPlanen();
         },
@@ -241,6 +247,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
         if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
         es.folge = this._esSchwerste(antworten);
+        es.hinweisTage = Object.assign({}, ...antworten.map((antwort) => antwort.hinweis_tage));
       } catch (err) {
         if (this._es !== es || es.lauf !== lauf) return;
         es.folge = null;
@@ -268,7 +275,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     }
 
     _esVerwerfen() {
-      Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null });
+      Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null, hinweisTage: null });
       this._esNeuZeichnen();
     }
 

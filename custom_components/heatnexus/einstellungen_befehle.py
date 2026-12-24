@@ -47,6 +47,7 @@ from .einstellungen_felder import (
     Feld,
     ablauftexte_laden,
     allgemeine_felder,
+    hinweis_tage,
     kurzwerte_allgemein,
     kurzwerte_steuerung,
     steuerungsfelder,
@@ -205,6 +206,16 @@ def _steuerungseingabe(
     return replace(eingabe, optionen={**eingabe.optionen, CONF_ZUSATZWERTE: bisher})
 
 
+def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str, str]:
+    """Je InfoWIN Touch die Tage bis zum Neustart-Hinweis mit den eingegebenen Minuten."""
+    tage = {}
+    for host, eingabe in eingaben.items():
+        client = getattr(koordinator(entry, host), "client", None)
+        if client is not None and (text := hinweis_tage(client, eingabe.optionen)):
+            tage[host] = text
+    return tage
+
+
 @callback
 def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict) -> dict:
     """Erst alles prüfen und die Folge bestimmen, dann alles zusammen speichern."""
@@ -235,7 +246,9 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
-    if msg["nur_pruefen"] or (ergebnis["folge"] == ENTFERNT and not msg["bestaetigt"]):
+    if msg["nur_pruefen"]:
+        return ergebnis | {"hinweis_tage": _hinweistage(entry, eingaben)}
+    if ergebnis["folge"] == ENTFERNT and not msg["bestaetigt"]:
         return ergebnis
     if alle:
         sprache_verteilen(hass, entry, optionen[CONF_SPRACHE])

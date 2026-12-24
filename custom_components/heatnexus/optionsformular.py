@@ -55,6 +55,7 @@ from .const import (
     DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
+    POLL_ZIEL_SCHONGANG,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
     SPRACHE_BESCHRIFTUNG,
@@ -75,6 +76,7 @@ from .formulare import (
     zusatzgruppen_feld,
 )
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
+from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
 
@@ -257,18 +259,28 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
     client = getattr(coordinator, "client", None)
     if client is None:
         return {}, {}
-    intervall = coordinator.takt
-    standard = client.abrufumfang_im_profil(PROFIL_STANDARD)["anfragen_je_durchlauf"]
-    schongang = client.abrufumfang_im_profil(PROFIL_SCHONGANG)["anfragen_je_durchlauf"]
+    intervall = abruflage.standardtakt(entry, coordinator)
+    minuten = abrufwahl.minutenfelder((entry.options or {}).get(host) or {})
+    schonend = (
+        abrufwahl.takte_am_touch(client, intervall, laufzeit_der_anlage(entry, host))
+        if client.ist_touch
+        else poll_takte(intervall, POLL_ZIEL_SCHONGANG)
+    )
+    standard, schongang = (
+        client.abrufumfang_im_profil(profil, takte)["anfragen_je_durchlauf"]
+        for profil, takte in (
+            (PROFIL_STANDARD, poll_takte(intervall)),
+            (PROFIL_SCHONGANG, schonend),
+        )
+    )
     if not client.ist_touch:
         weniger = abrufwahl.ersparnis(standard, schongang)
         feld = abrufwahl.feld_der_optionen(
             False, ersparnis=bool(weniger), gezaehlt=False, zweier=False
         )
         platzhalter = abrufwahl.einstelltakt(intervall)
-        return abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld), (
-            platzhalter | {"ersparnis": weniger} if weniger else platzhalter
-        )
+        profil = abrufwahl.feld_profil(abrufwahl.optionswert(client.profil_wahl, None), feld)
+        return profil | minuten, (platzhalter | {"ersparnis": weniger} if weniger else platzhalter)
     laufzeit = laufzeit_der_anlage(entry, host)
     vorgabe = abrufwahl.optionswert(client.profil_wahl, laufzeit)
     gezaehlt = zaehlung(coordinator)
@@ -278,10 +290,11 @@ def abruffeld(entry: ConfigEntry, host: str) -> tuple[dict, dict[str, str]]:
         gezaehlt=bool(gezaehlt),
         zweier=abrufwahl.software_2x(client.geraeteinfo),
     )
-    return abrufwahl.feld_touch(vorgabe, feld), {
+    return abrufwahl.feld_touch(vorgabe, feld) | minuten, {
         "laufzeit": str(laufzeit),
         "version": abrufwahl.fassung(client.geraeteinfo),
         **abrufwahl.tabelle_touch(schongang, standard, intervall),
+        **abrufwahl.zeile_individuell(entry.options.get(host) or {}, client),
         **gezaehlt,
     }
 

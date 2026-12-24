@@ -22,6 +22,9 @@ from .automatik.verwaltung import verwaltung_holen
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import speicher as befund_speicher
 from .const import (
+    CONF_ABRUF_BETRIEBSWERTE,
+    CONF_ABRUF_EINSTELLWERTE,
+    CONF_ABRUF_MESSWERTE,
     CONF_AUFGENOMMEN,
     CONF_HYBRIDPREIS,
     CONF_LON,
@@ -51,6 +54,9 @@ EIGENE_OPTIONEN = (
     CONF_ZUSATZWERTE,
     CONF_AUFGENOMMEN,
     CONF_PROFIL,
+    CONF_ABRUF_MESSWERTE,
+    CONF_ABRUF_BETRIEBSWERTE,
+    CONF_ABRUF_EINSTELLWERTE,
     CONF_LON,
     CONF_MODBUS,
     CONF_MODBUS_PORT,

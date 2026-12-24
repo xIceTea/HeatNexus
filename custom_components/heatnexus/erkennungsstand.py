@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import strompreis
-from .client.abrufumfang import laufzeit_gueltig
+from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
@@ -51,6 +51,7 @@ from .const import (
     DISCOVERY_MAX_AGE_DAYS,
     DOMAIN,
     MODBUS_AUS,
+    PROFIL_INDIVIDUELL,
     SUBEINTRAG_AUTOMATIK,
     UPDATE_INTERVAL,
 )
@@ -147,6 +148,8 @@ def umfang_der_anlage(
     """Umfang einer Anlage (Ebenen, Freigaben, Intervall, Zugang), auf Wunsch zu anderen Optionen."""
     options = (entry.options if options is None else options) or {}
     je_anlage = options.get(host) or {}
+    minuten = abrufminuten(je_anlage)
+    individuell = je_anlage.get(CONF_PROFIL) == PROFIL_INDIVIDUELL
     system = next((s for s in systems(entry) if s.get(CONF_HOST) == host), {})
     return {
         "levels": list(je_anlage.get(CONF_LEVELS, DEFAULT_LEVELS)),
@@ -160,7 +163,10 @@ def umfang_der_anlage(
         "lon_grundumfang": bool(je_anlage.get(CONF_LON_GRUNDUMFANG, True)),
         "modbus": je_anlage.get(CONF_MODBUS) != MODBUS_AUS,
         "modbus_port": je_anlage.get(CONF_MODBUS_PORT),
-        "update_interval": int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "update_interval": grundtakt_s(minuten)
+        if individuell
+        else int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)),
+        "abrufminuten": minuten,
         "username": system.get(CONF_USERNAME) or DEFAULT_USERNAME,
         # Aufgelöst, nicht „auto": Sonst läse die Wahl von „auto" auf die
         # gleiche Sprache neu ein, obwohl sich nichts ändert.

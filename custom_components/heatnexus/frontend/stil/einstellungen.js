@@ -166,6 +166,7 @@ export const EINSTELLUNGEN = `
   .es-wahltext b { display: block; font-size: var(--hn-schrift-14); font-weight: 600; }
   .es-wahl small { display: block; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-gedaempft); }
   .es-wahl small.es-warnung { grid-column: 2 / -1; color: var(--hn-warnung); }
+  .es-unter.es-warnung { color: var(--hn-warnung); }
   .es-wahl .eng { display: none; }
   .es-wahlkopf { display: grid; align-items: end; padding: 0 13px 4px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .es-wahlkopf span:nth-child(n+3), .es-zahl { text-align: right; font-size: var(--hn-schrift-13); font-variant-numeric: tabular-nums; }
