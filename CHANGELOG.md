@@ -137,7 +137,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 **Einrichtung**
 - Eine neue Wärmequelle übernimmt Namen und Bereich einer entfernten nicht mehr.
-- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer.
+- Beim Ändern einer Wärmequelle bleiben geleerte Felder leer, auch nach einem Eingabefehler.
 - „Neu konfigurieren“ lehnt eine andere Steuerung derselben Heizung ab.
 - Eine entfernte Steuerung hinterlässt keine Geräte, auch wenn HeatNexus nicht geladen ist.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
