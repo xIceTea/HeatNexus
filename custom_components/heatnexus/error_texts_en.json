@@ -51,6 +51,10 @@
   "info": "Follow operating manual",
   "text": "Hopper auger blocked"
  },
+ "AL125": {
+  "info": "Follow operating manual",
+  "text": "Ashbox not available"
+ },
  "AL128": {
   "info": "Clean boiler and burner",
   "text": "No flame formation in control mode"
@@ -402,6 +406,18 @@
  "AL94": {
   "info": "Follow operating manual",
   "text": "Heat generator pump defective"
+ },
+ "FE192": {
+  "info": "Check cable and plugs from the InfoWIN Plus to the BUML-TTL or the MultiWIN. Contact customer service or a heating specialist.",
+  "text": "Connection to BUML-TTL or MultiWIN disturbed"
+ },
+ "FE201": {
+  "info": "The actuator takes different times to open and close. Reset the message. If it returns, contact customer service or a heating specialist.",
+  "text": "Primary airflap: running times differ"
+ },
+ "FE203": {
+  "info": "The actuator takes different times to open and close. Reset the message. If it returns, contact customer service or a heating specialist.",
+  "text": "Secondary airflap: running times differ"
  },
  "FE204": {
   "info": "Follow operating manual",
@@ -761,6 +777,10 @@
  "IN481": {
   "info": "Verify flue gas temperature sensor and connections",
   "text": "Flue gas temperature before heat exchanger defective"
+ },
+ "IN485": {
+  "info": "The boiler keeps heating. The panel averages more than 60 °C over 15 minutes. Contact customer service or a heating specialist.",
+  "text": "Boiler control panel too warm"
  },
  "IN495": {
   "info": "Follow operating manual",

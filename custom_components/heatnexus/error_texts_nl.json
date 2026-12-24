@@ -51,6 +51,10 @@
   "info": "Handleiding raadplegen",
   "text": "Vijzel in reservoir blokkeert"
  },
+ "AL125": {
+  "info": "Handboek raadplegen",
+  "text": "Asbak niet beschikbaar"
+ },
  "AL128": {
   "info": "Ketel en brander schoonmaken",
   "text": "Geen stabiele vlam in regelbedrijf"
@@ -402,6 +406,18 @@
  "AL94": {
   "info": "Handleiding raadplegen",
   "text": "Warmtegeneratorpomp defect"
+ },
+ "FE192": {
+  "info": "Kabel en stekkers van de InfoWIN Plus naar de BUML-TTL of de MultiWIN controleren. Klantenservice of verwarmingsinstallateur waarschuwen.",
+  "text": "Verbinding met BUML-TTL of MultiWIN gestoord"
+ },
+ "FE201": {
+  "info": "De stelmotor heeft voor openen en sluiten verschillend lang nodig. Melding resetten. Komt ze terug, klantenservice of verwarmingsinstallateur waarschuwen.",
+  "text": "Primaire luchtschuif: looptijden wijken af"
+ },
+ "FE203": {
+  "info": "De stelmotor heeft voor openen en sluiten verschillend lang nodig. Melding resetten. Komt ze terug, klantenservice of verwarmingsinstallateur waarschuwen.",
+  "text": "Secundaire luchtschuif: looptijden wijken af"
  },
  "FE204": {
   "info": "Handboek raadplegen",
@@ -761,6 +777,10 @@
  "IN481": {
   "info": "Rookgassensor en kabel controleren",
   "text": "RG-temp.sensor van warmtewisselaar defect"
+ },
+ "IN485": {
+  "info": "De ketel blijft verwarmen. Het paneel is gemiddeld over 15 minuten warmer dan 60 °C. Klantenservice of verwarmingsinstallateur waarschuwen.",
+  "text": "Schakelpaneel van de ketel te warm"
  },
  "IN495": {
   "info": "Handleiding raadplegen",

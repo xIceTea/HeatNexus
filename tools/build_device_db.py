@@ -579,6 +579,76 @@ ERGAENZTE_STOERUNGEN: dict[str, dict[str, dict[str, str]]] = {
         "en": {"text": "Fatal error heat generator status = 3"},
         "nl": {"text": "Fatale fout warmteopwekker status = 3"},
     },
+    # Bedienungsanleitung HMX, Tabellen „FE - Meldungen“ und „I - Meldungen“.
+    "FE201": {
+        "de": {
+            "text": "Primärluftklappe: Laufzeiten weichen ab",
+            "info": "Der Stellmotor braucht zum Öffnen und Schließen unterschiedlich lang. Meldung "
+            "zurücksetzen. Kommt sie wieder, Kundendienst oder Heizungsfachmann verständigen.",
+        },
+        "en": {
+            "text": "Primary airflap: running times differ",
+            "info": "The actuator takes different times to open and close. Reset the message. "
+            "If it returns, contact customer service or a heating specialist.",
+        },
+        "nl": {
+            "text": "Primaire luchtschuif: looptijden wijken af",
+            "info": "De stelmotor heeft voor openen en sluiten verschillend lang nodig. Melding "
+            "resetten. Komt ze terug, klantenservice of verwarmingsinstallateur waarschuwen.",
+        },
+    },
+    "FE203": {
+        "de": {
+            "text": "Sekundärluftklappe: Laufzeiten weichen ab",
+            "info": "Der Stellmotor braucht zum Öffnen und Schließen unterschiedlich lang. Meldung "
+            "zurücksetzen. Kommt sie wieder, Kundendienst oder Heizungsfachmann verständigen.",
+        },
+        "en": {
+            "text": "Secondary airflap: running times differ",
+            "info": "The actuator takes different times to open and close. Reset the message. "
+            "If it returns, contact customer service or a heating specialist.",
+        },
+        "nl": {
+            "text": "Secundaire luchtschuif: looptijden wijken af",
+            "info": "De stelmotor heeft voor openen en sluiten verschillend lang nodig. Melding "
+            "resetten. Komt ze terug, klantenservice of verwarmingsinstallateur waarschuwen.",
+        },
+    },
+    "IN485": {
+        "de": {
+            "text": "Kesselschaltfeld zu warm",
+            "info": "Der Kessel heizt weiter. Das Schaltfeld ist im Mittel über 15 Minuten wärmer "
+            "als 60 °C. Kundendienst oder Heizungsfachmann verständigen.",
+        },
+        "en": {
+            "text": "Boiler control panel too warm",
+            "info": "The boiler keeps heating. The panel averages more than 60 °C over 15 minutes. "
+            "Contact customer service or a heating specialist.",
+        },
+        "nl": {
+            "text": "Schakelpaneel van de ketel te warm",
+            "info": "De ketel blijft verwarmen. Het paneel is gemiddeld over 15 minuten warmer dan "
+            "60 °C. Klantenservice of verwarmingsinstallateur waarschuwen.",
+        },
+    },
+    # Bedienungsanleitung Digitalregler RAM 850, Störungstabelle.
+    "FE192": {
+        "de": {
+            "text": "Verbindung zum BUML-TTL oder zur MultiWIN gestört",
+            "info": "Kabel und Stecker vom InfoWIN Plus zum BUML-TTL oder zur MultiWIN prüfen. "
+            "Kundendienst oder Heizungsfachmann verständigen.",
+        },
+        "en": {
+            "text": "Connection to BUML-TTL or MultiWIN disturbed",
+            "info": "Check cable and plugs from the InfoWIN Plus to the BUML-TTL or the MultiWIN. "
+            "Contact customer service or a heating specialist.",
+        },
+        "nl": {
+            "text": "Verbinding met BUML-TTL of MultiWIN gestoord",
+            "info": "Kabel en stekkers van de InfoWIN Plus naar de BUML-TTL of de MultiWIN "
+            "controleren. Klantenservice of verwarmingsinstallateur waarschuwen.",
+        },
+    },
 }
 
 
@@ -608,9 +678,9 @@ def berichtige_stoerungen(tabelle: dict[str, dict[str, str]], sprache: str) -> N
             tabelle[code].update(texte)
 
 
-# Codes, denen die Texttabelle des Touch-Bediengeräts (PW_ErrorTexte) denselben
-# Wortlaut gibt wie einem bekannten Code. Sie übernehmen dessen Eintrag.
-GLEICHE_STOERUNGEN = {"AL107": "AL17"}
+# Codes, denen der Hersteller dieselbe Bedeutung gibt wie einem bekannten Code.
+# Sie übernehmen dessen Eintrag samt Abhilfe.
+GLEICHE_STOERUNGEN = {"AL107": "AL17", "AL125": "AL119"}
 
 
 def ergaenze_gleiche(tabelle: dict[str, dict[str, str]]) -> None:
