@@ -44,6 +44,7 @@ const EBENEN = [
 const FACH = new Set(["service", "oem"]);
 // In diesen Ebenen trägt ein schreibbarer Wert den Stift.
 const STELLBAR = new Set(["operate", "service"]);
+const T_KEIN_RECHT = t("Dein Benutzer darf diesen Wert nicht ändern.");
 // Fehlercodes der WebSocket-Befehle; `unauthorized` sendet Home Assistant selbst.
 const FEHLER = {
   unbekanntes_geraet: t("Das Gerät ist nicht geladen."),
@@ -56,6 +57,7 @@ const FEHLER = {
   unbekannter_wert: t("Der Wert fehlt in der Sitzung."),
   nur_lesbar: t("Dieser Wert ist nur lesbar."),
   ungueltiger_wert: t("Der Wert liegt außerhalb des erlaubten Bereichs."),
+  kein_recht: T_KEIN_RECHT,
   unauthorized: T_ADMIN,
 };
 const FEHLER_SONST = t("Die Anfrage an Home Assistant ist fehlgeschlagen.");
@@ -66,6 +68,7 @@ const GRUND = {
   estrich: t("Estrichprogramm nur lesbar"),
   ohne_bereich: t("Kein Bereich von der Steuerung"),
   gesperrt: t("In HeatNexus gesperrt"),
+  kein_recht: T_KEIN_RECHT,
 };
 
 function knoten(tag, klasse, text) {
