@@ -42,8 +42,8 @@ Administratoren ändern alle Einstellungen im Panel, auch Steuerungen und Wärme
 - BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn kein Brennerlauf 60 °C Kesseltemperatur erreicht.
 - BioWIN: Ein Sensor nennt an der BioWIN 2 den Tag der nächsten Ascheaustragung.
 - BioWIN, PuroWIN: Der Wartungstermin liegt spätestens zwölf Monate nach der letzten Wartung.
-- BioWIN: Ein Hinweis erscheint an der BioWIN 2, wenn die Freigabezeit die Zuführung zu lange sperrt.
-- BioWIN, PuroWIN: Ein Hinweis erscheint, wenn der Kessel lange nahe der Mindesttemperatur bleibt (ab BioWIN 2).
+- BioWIN: Ein Hinweis erscheint, wenn die Freigabezeit die Zuführung zu lange sperrt (BioWIN 2).
+- BioWIN, PuroWIN: Ein Hinweis erscheint bei langem Lauf nahe der Mindesttemperatur (ab BioWIN 2).
 - PuroWIN: Unter „Befüllung anfordern“ steht, wann der Lagerraum zuletzt befüllt wurde.
 
 **Oberfläche**
@@ -163,7 +163,7 @@ Administratoren ändern alle Einstellungen im Panel, auch Steuerungen und Wärme
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 - Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
 - Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
-- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn sich einer nicht neu laden lässt.
+- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn einer nicht neu lädt.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
@@ -199,7 +199,7 @@ Administratoren ändern alle Einstellungen im Panel, auch Steuerungen und Wärme
 - Lehnt die Anlage eine Zahl ab, zeigt das Feld gleich wieder den gültigen Wert.
 - Der Grund, warum sich eine Ladung nicht abbrechen lässt, steht in der gewählten Sprache.
 - Dashboard: Das Schaubild bleibt bei einem Ladefehler stehen und lädt kurz darauf neu.
-- Wartung: Fehlt das Datum einer Pflege, nennen „Pflege“ und „Zu tun“ es auch neben anderen Terminen.
+- Wartung: „Pflege“ und „Zu tun“ nennen ein fehlendes Pflegedatum auch neben anderen Terminen.
 - „Meldungen“ zeigt ohne Verbindung zur Steuerung nicht mehr „Keine Störung“.
 - Der Verlauf zeigt keine Fehlerkarte mehr, wenn keine Linie gewählt ist.
 - Bei mehreren Einträgen gelten Eco, Comfort, Erklärungen und Außentemperatur überall, egal wo geändert.
@@ -216,7 +216,7 @@ Administratoren ändern alle Einstellungen im Panel, auch Steuerungen und Wärme
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
 - BioWIN, LogWIN: „Betriebswahl“ zeigt nicht mehr „AUS“, während der Kessel läuft ([#236](https://github.com/xIceTea/HeatNexus/issues/236)).
 - Rückfrage und Hilfe warnen: Bei ausgeschaltetem Kessel ist der Frostschutz nicht aktiv.
-- Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur ihren eigenen Zähler.
+- Die Hilfe sagt nicht mehr, jede Bestätigungstaste betreffe nur einen Zähler.
 
 **Meldungen**
 - FE323 und FE330 nennen jetzt den richtigen Hinweis. AL188 steht auf Deutsch.
