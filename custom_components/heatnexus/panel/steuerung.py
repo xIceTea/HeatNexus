@@ -92,6 +92,18 @@ def _anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[s
     return zeilen
 
 
+def _mit_geraetenamen(paare: list[tuple[dict[str, Any], dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Den Karten gleicher Art den Namen ihres Geräts geben; gleiche Namen bekommen eine Nummer."""
+    if len(paare) > 1:
+        namen = Counter(teil["name"] for teil, _ in paare)
+        nummern: Counter[str] = Counter()
+        for teil, karte in paare:
+            name = teil["name"]
+            nummern[name] += 1
+            karte["anlagenteil"] = f"{name} {nummern[name]}" if namen[name] > 1 else name
+    return [karte for _, karte in paare]
+
+
 def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
     if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
@@ -456,20 +468,67 @@ def _warmwasser_taste(
     }
 
 
-def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Die Bedienkarte des Warmwassers; ohne Warmwasserbereitung entfällt sie."""
+def _eigene_ww_betriebswahl(entitaeten: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Nur ein eigenes Warmwassermodul führt `58/38`; sonst gilt die Betriebswahl des Heizkreises."""
+    return next(
+        (e for e in entitaeten if e["bereich"] == "select" and e.get("adresse") == WW_BETRIEBSWAHL),
+        None,
+    )
+
+
+def _warmwasser_geraete(anlage: dict[str, Any]) -> list[dict[str, Any]]:
+    """Die Teile mit eigenem Warmwasser: ein Istwert und dazu Auslöser oder Betriebswahl.
+
+    Heizkreise ohne Speicher führen den Auslöser auch, aber keinen Istwert.
+    """
+    return [
+        teil
+        for teil in anlage["teile"]
+        if erster(teil["entitaeten"], WARMWASSER_IST_KENNWERT, "dhw_temperature") is not None
+        and (ww_ausloeser(teil) or _eigene_ww_betriebswahl(teil["entitaeten"])) is not None
+    ]
+
+
+def _warmwasser_karten(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Je Gerät mit eigenem Warmwasser eine Karte; ohne Warmwasserbereitung keine.
+
+    Vorn steht der Teil, über den auch der Schnellzugriff lädt.
+    """
     if not bereitet_warmwasser(alle):
-        return None
-    kreis = _warmwasser_kreis(anlage, alle)
+        return []
     # Die Ladung gehört zum Teil, der ihren Auslöser führt; dort stehen Betriebsart und Pumpe.
     ww_teil, ausloeser = ladeteil(anlage)
-    laden = ausloeser["entity_id"] if ausloeser else None
-    if ww_teil is not None:
-        kreis = ww_teil["entitaeten"]
-    # Nur ein eigenes Warmwassermodul führt `58/38`; sonst gilt die Betriebswahl des Heizkreises.
-    wahl = next(
-        (e for e in kreis if e["bereich"] == "select" and e.get("adresse") == WW_BETRIEBSWAHL), None
+    kreis = _warmwasser_kreis(anlage, alle) if ww_teil is None else ww_teil["entitaeten"]
+    geraete = _warmwasser_geraete(anlage)
+    # Bei mehreren Geräten zeigt jede Karte nur eigene Werte.
+    eigene = len(geraete) > 1 and any(teil["entitaeten"] is kreis for teil in geraete)
+    erste = _warmwasser_karte(ww_teil, ausloeser, kreis, kreis if eigene else alle)
+    if len(geraete) < 2:
+        return [erste]
+    # Das Gerät, dessen Istwert die erste Karte zeigt, bekommt keine zweite.
+    gezeigt = next(
+        teil
+        for teil in anlage["teile"]
+        if any(e["entity_id"] == erste["ist"] for e in teil["entitaeten"])
     )
+    paare = [(gezeigt, erste)]
+    for teil in geraete:
+        if teil is not gezeigt:
+            entitaeten = teil["entitaeten"]
+            karte = _warmwasser_karte(teil, ww_ausloeser(teil), entitaeten, entitaeten)
+            paare.append((teil, {"id": teil["id"], **karte}))
+    return _mit_geraetenamen(paare)
+
+
+def _warmwasser_karte(
+    ww_teil: dict[str, Any] | None,
+    ausloeser: dict[str, Any] | None,
+    kreis: list[dict[str, Any]],
+    alle: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Die Bedienkarte eines Warmwassers; `alle` springt ein, wo der Kreis einen Wert nicht führt."""
+    laden = ausloeser["entity_id"] if ausloeser else None
+    wahl = _eigene_ww_betriebswahl(kreis)
     # Auch ein Kreis ohne Speicher meldet einen Sollwert; der Kreis mit der Ladung geht vor.
     muster = r"\bww[- ]temperatur aktueller|\bwarmwasser ist"
     ist = erster(kreis, muster, "dhw_temperature") or erster(alle, muster, "dhw_temperature")
@@ -490,7 +549,7 @@ def _warmwasser_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dic
         "betriebswahl": wahl["entity_id"] if wahl else None,
         "betriebswahl_hilfe": HILFE_KARTEN["Betriebswahl Warmwasser"] if wahl else "",
         "taste": _warmwasser_taste(ausloeser, alle, kreis, (ww_teil or {}).get("fct_type"))
-        if laden
+        if ausloeser
         else None,
     }
 
@@ -521,23 +580,37 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
     return _anlagenteil_bei_gleichem_titel(karten)
 
 
-def _lagerraum_karte(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Lagerraumbefüllung: anfordern und dann ablesen, ob freigegeben ist.
+def _lagerraum_karten(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Je Kessel mit eigener Lagerraumbefüllung eine Karte.
 
     Ohne die Anforderungstaste hat die Karte keinen Zweck.
     """
-    anfordern = kennung_suchen(alle, LAGERRAUM_ANFORDERN, ("switch", "button"))
-    if anfordern is None:
-        return None
-    # Betriebsart und Zeilen gehören zum Kessel der Taste; ein Zusatzkessel führt eigene.
-    kessel = next(
-        (
-            teil["entitaeten"]
-            for teil in anlage["teile"]
-            if any(e["entity_id"] == anfordern for e in teil["entitaeten"])
-        ),
-        alle,
-    )
+    kessel = [
+        (teil, anfordern)
+        for teil in anlage["teile"]
+        if (
+            anfordern := kennung_suchen(
+                teil["entitaeten"], LAGERRAUM_ANFORDERN, ("switch", "button")
+            )
+        )
+    ]
+    paare = []
+    for teil, anfordern in kessel:
+        entitaeten = teil["entitaeten"]
+        # Bei mehreren Kesseln zeigt jede Karte nur eigene Werte.
+        rest = entitaeten if len(kessel) > 1 else alle
+        karte = _lagerraum_karte(anfordern, entitaeten, rest)
+        paare.append((teil, {"id": teil["id"], **karte} if paare else karte))
+    return _mit_geraetenamen(paare)
+
+
+def _lagerraum_karte(
+    anfordern: str, kessel: list[dict[str, Any]], alle: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Lagerraumbefüllung: anfordern und dann ablesen, ob freigegeben ist.
+
+    Betriebsart und Zeilen gehören zum Kessel der Taste; `alle` springt ein, wo er einen Wert nicht führt.
+    """
     zeilen = [
         {"entity": treffer["entity_id"], "titel": beschriftung}
         for muster, beschriftung, schluessel in LAGERRAUM_ZEILEN
@@ -679,11 +752,16 @@ def steuerung(anlage: dict[str, Any]) -> dict[str, Any]:
     Kessel. Was nur abgelesen wird, gehört in die Übersicht.
     """
     alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
+    # Das erste Gerät behält sein Feld und damit seine gespeicherte Stelle in der Anordnung.
+    warmwasser = _warmwasser_karten(anlage, alle)
+    lagerraum = _lagerraum_karten(anlage, alle)
     return {
         "heizkreise": _heizkreise(anlage),
-        "warmwasser": _warmwasser_karte(anlage, alle),
+        "warmwasser": warmwasser[0] if warmwasser else None,
+        "warmwasser_weitere": warmwasser[1:],
         "puffer": _puffer_karten(anlage),
         "kessel": _kessel_karten(anlage),
-        "lagerraum": _lagerraum_karte(anlage, alle),
+        "lagerraum": lagerraum[0] if lagerraum else None,
+        "lagerraum_weitere": lagerraum[1:],
         "waermepumpen": _waermepumpen_karten(anlage),
     }

@@ -208,11 +208,12 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         puffer.pop("betriebswahl_hilfe", None)
     for pumpe in steuerung.get("waermepumpen") or []:
         pumpe.pop("silentmode_hilfe", None)
-    if steuerung.get("lagerraum"):
-        steuerung["lagerraum"].pop("hilfe", None)
-    if wasser := steuerung.get("warmwasser"):
-        wasser.pop("betriebswahl_hilfe", None)
-        (wasser.get("taste") or {}).pop("hilfe", None)
+    for lagerraum in (steuerung.get("lagerraum"), *(steuerung.get("lagerraum_weitere") or [])):
+        (lagerraum or {}).pop("hilfe", None)
+    for wasser in (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or [])):
+        if wasser:
+            wasser.pop("betriebswahl_hilfe", None)
+            (wasser.get("taste") or {}).pop("hilfe", None)
 
 
 def _eingeschaltet(register: er.EntityRegistry, domaene: str, kennung: str) -> str | None:
