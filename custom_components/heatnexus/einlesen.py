@@ -327,8 +327,9 @@ def _nach_strukturaenderung(
 
 def neu_anmelden(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
     """Nach dem Passwort dieser Steuerung fragen, je Laden einmal; der Eintrag bleibt geladen."""
-    abgewiesen = entry.runtime_data["abgewiesen"]
-    if host not in abgewiesen:
+    # Beim Entladen laufen die Aufgaben noch kurz weiter.
+    abgewiesen = (laufzeitdaten(entry) or {}).get("abgewiesen")
+    if abgewiesen is not None and host not in abgewiesen:
         abgewiesen.add(host)
         entry.async_start_reauth(hass)
 

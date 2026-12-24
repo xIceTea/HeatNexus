@@ -264,6 +264,21 @@ async def test_die_ganze_einrichtung_hat_eine_obergrenze(hass, monkeypatch):
     await hass.config_entries.async_unload(eintrag.entry_id)
 
 
+async def test_eine_antwort_im_letzten_moment_zaehlt(hass, monkeypatch):
+    """Gelingt der erste Abruf erst beim Auswerten der Frist, lädt der Eintrag."""
+    abwarten = heatnexus._antworten_abwarten
+
+    async def zu_spaet(vorbereitungen) -> bool:
+        await abwarten(vorbereitungen)
+        return False
+
+    monkeypatch.setattr(heatnexus, "_antworten_abwarten", zu_spaet)
+    eintrag = _stille._einrichtung._zwei_anlagen(hass)
+    await _stille._starten(hass, eintrag)
+    assert eintrag.state is ConfigEntryState.LOADED
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
 def test_die_fristen_liegen_unter_der_von_home_assistant():
     """300 s hat eine Einrichtung; ein voller erster Abruf nach dem Vorabstand passt hinein."""
     assert const.EINRICHTUNG_FRIST <= 240
@@ -379,6 +394,37 @@ async def test_ein_alter_stand_wird_beim_start_neu_gelesen(hass, zwei, hass_stor
     for client in Client.clients.values():
         assert not client.wiederherstellt
         assert (client.basic_aufgerufen, client.init_aufgerufen) == (1, 1)
+
+
+async def test_der_ersatzstand_kommt_ohne_anfrage_aus(hass, zwei, monkeypatch):
+    """Das Nachlegen aufgenommener Werte wartete sonst ohne Obergrenze auf die stille Steuerung."""
+    gefragt = []
+
+    async def nachlegen(client, *_: Any) -> bool:
+        if client.host == STILL:
+            gefragt.append(client.host)
+            await asyncio.Event().wait()
+        return True
+
+    monkeypatch.setattr(heatnexus.aufnehmen, "nachlegen", nachlegen)
+    await _stille._starten(hass, zwei)
+    assert zwei.state is ConfigEntryState.LOADED
+    assert gefragt == [STILL]
+    assert Client.clients[STILL].wiederherstellt
+
+
+async def test_geraeteangaben_machen_einen_alten_stand_nicht_frisch(hass, zwei, hass_storage):
+    _altern(hass, hass_storage, zwei, STILL)
+    hass_storage[store_key(zwei, STILL)]["data"]["data"].pop("geraeteinfo")
+    Client.stumm[STILL] = "fehler"
+    await _stille._starten(hass, zwei)
+    assert Client.clients[STILL].wiederherstellt
+    assert not [s for s in hass.data[DOMAIN]["_discovery_cache"] if s.startswith(STILL)]
+
+
+def test_nach_dem_entladen_fragt_niemand_nach_dem_passwort():
+    eintrag = SimpleNamespace(runtime_data=None)
+    einlesen.neu_anmelden(None, eintrag, STILL)
 
 
 async def test_schweigen_alle_hilft_auch_ein_alter_stand_nicht(hass, zwei, hass_storage):

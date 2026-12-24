@@ -365,6 +365,8 @@ async def _erkennungsstand_laden(
         if not cached.get("vollstaendig", True):
             # Nur die Grunddaten: Der Client überspringt ihr Lesen, der Vollabzug folgt.
             return False, False
+        if auch_alt:
+            return True, True
         nachgelegt = await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
         return True, client.bus_fehlt or not nachgelegt
     stored = await store.async_load()
@@ -587,7 +589,9 @@ async def _anlage_verbinden(
     anlage = _Anlage(
         host, label, coordinator, client, store, fingerprint, cache_key, restored, abgleichen
     )
-    abruf = _erster_abruf(entry, client, coordinator, mem_cache, cache_key, restored)
+    # Zum Ersatz liest der Vollabzug alles neu; nachgelesene Geräteangaben machten ihn im Speicher frisch.
+    frisch = restored and not ersatz
+    abruf = _erster_abruf(entry, client, coordinator, mem_cache, cache_key, frisch)
     name = f"{DOMAIN}_erstabruf_{host}"
     return anlage._replace(erstabruf=entry.async_create_background_task(hass, abruf, name))
 
@@ -740,7 +744,7 @@ async def _anlagen_vorbereiten(
         await _aufgaben_beenden(list(aufgaben.values()))
         fehler = {host: _startfehler(aufgabe, host) for host, aufgabe in aufgaben.items()}
         anlagen = {host: a.result() for host, a in aufgaben.items() if fehler[host] is None}
-        if not geantwortet:
+        if not geantwortet and all(map(_abruffehler, anlagen.values())):
             raise _wichtigster_fehler([*fehler.values(), *map(_abruffehler, anlagen.values())])
         for system in systeme:
             if isinstance(fehler[host := system[CONF_HOST]], ConfigEntryNotReady):
