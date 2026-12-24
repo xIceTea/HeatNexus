@@ -484,7 +484,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         self, eingabe: Mapping[str, Any], host: str, port: int, platzhalter: dict[str, str]
     ) -> str:
         """Die Steuerung anmelden, erkennen und in den Ablauf nehmen; sonst der Fehlerschlüssel."""
-        if any(_gleicher_host(s[CONF_HOST], host) and s[CONF_PORT] == port for s in self._systeme):
+        # Koordinatoren und Optionen liegen je Adresse; ein anderer Port reicht nicht zur Unterscheidung.
+        if any(_gleicher_host(s[CONF_HOST], host) for s in self._systeme):
             return "already_configured"
         passwort = eingabe[CONF_PASSWORD]
         info: dict = {}
