@@ -19,7 +19,6 @@ from .const import (
     ABRUFMINUTEN,
     CONF_AUSSENTEMPERATUR,
     CONF_HEIZRAUM,
-    CONF_HILFE,
     CONF_IDS_ANPASSEN,
     CONF_LABEL,
     CONF_SPRACHE,
@@ -45,10 +44,7 @@ from .formulare import (
 )
 from .geraetetexte import SPRACHE_AUTO
 from .migration import entity_ids_umbenennen
-from .optionsformular import ALLGEMEINE_SCHALTER
-
-# Diese Werte liest das Panel für alle Einträge gemeinsam.
-GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
+from .optionsformular import ALLGEMEINE_SCHALTER, GEMEINSAM
 
 
 def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -> None:
@@ -108,17 +104,15 @@ def sprache_verteilen(hass: HomeAssistant, entry: ConfigEntry, wahl: str) -> Non
 def gemeinsames_verteilen(
     hass: HomeAssistant, entry: ConfigEntry, optionen: Mapping[str, Any]
 ) -> None:
-    """Geänderte gemeinsame Werte gehen an jeden anderen Eintrag; Unverändertes bleibt dort stehen."""
-    vorher = entry.options or {}
-    geaendert = [s for s in GEMEINSAM if optionen.get(s) != vorher.get(s)]
-    if not geaendert:
-        return
+    """Die gemeinsamen Werte gehen an jeden anderen Eintrag, auch wenn sie dort bisher abwichen."""
+    gemeinsam = {s: optionen[s] for s in GEMEINSAM if s in optionen}
     for eintrag in hass.config_entries.async_entries(DOMAIN):
         if eintrag.entry_id == entry.entry_id:
             continue
-        neu = {s: w for s, w in (eintrag.options or {}).items() if s not in geaendert}
-        neu |= {s: optionen[s] for s in geaendert if s in optionen}
-        hass.config_entries.async_update_entry(eintrag, options=neu)
+        vorher = eintrag.options or {}
+        neu = {s: w for s, w in vorher.items() if s not in GEMEINSAM} | gemeinsam
+        if neu != vorher:
+            hass.config_entries.async_update_entry(eintrag, options=neu)
 
 
 @dataclass(frozen=True)

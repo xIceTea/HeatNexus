@@ -66,7 +66,7 @@ from .optionen_uebernehmen import (
     steuerung_lesen,
     steuerung_uebernehmen,
 )
-from .optionsformular import koordinator, zusatzkandidaten
+from .optionsformular import koordinator, mit_gemeinsamen, zusatzkandidaten
 from .texte import sprache_der_oberflaeche
 
 WERTE = {str: object}
@@ -228,6 +228,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     felder = allgemeine_felder(hass, entry, vorlagen, texte)
     alle = _geaenderte(felder, msg["alle"])
     if alle:
+        optionen = mit_gemeinsamen(hass, optionen)
         allgemein_uebernehmen(optionen, _formular(felder, alle), vorlagen)
     systeme = {system[CONF_HOST]: system for system in systems(entry)}
     eingaben: dict[str, Steuerungseingabe] = {}

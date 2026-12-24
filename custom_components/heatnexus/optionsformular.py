@@ -52,6 +52,7 @@ from .const import (
     CONF_VORLAGEN,
     CONF_WP_STROMZAEHLER,
     CONF_ZUSATZWERTE,
+    DOMAIN,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
     POLL_ZIEL_SCHONGANG,
@@ -63,18 +64,24 @@ from .const import (
     STARTWERTE_WAHL,
     UPDATE_INTERVAL,
 )
+from .dashboard.anlagen import gewaehlte_aussentemperatur
 from .erkennungsstand import laufzeit_der_anlage
 from .formulare import (
+    UEBERSTEUERUNG,
     gruppen_ableiten,
     level_schema,
     modbus_felder,
     uebersteuerung_felder,
+    uebersteuerung_gespeichert,
     zusatzgruppen_feld,
 )
 from .geraetetexte import SPRACHE_AUTO, SPRACHEN
 from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
+
+# Diese Werte liest das Panel für alle Einträge gemeinsam.
+GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
 
 SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
 ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)
@@ -154,11 +161,30 @@ def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
     return strompreis.felder(options)
 
 
+def mit_gemeinsamen(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
+    """Die Optionen mit den Werten, die bei mehreren Einträgen gelten: Der erste Eintrag mit Wahl zählt."""
+    eintraege = hass.config_entries.async_entries(DOMAIN)
+    if len(eintraege) < 2:
+        return dict(options)
+    gilt: dict[str, Any] = {}
+    for eintrag in eintraege:
+        eigene = eintrag.options or {}
+        wahl = {s: eigene[s] for s in GEMEINSAM if s in eigene}
+        gilt = wahl | uebersteuerung_gespeichert(eigene) | gilt
+    if CONF_AUSSENTEMPERATUR in gilt and (aussen := gewaehlte_aussentemperatur(hass)):
+        gilt[CONF_AUSSENTEMPERATUR] = aussen
+    return {**options, **gilt}
+
+
 def allgemein_schema(
-    hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str]
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    vorlagen: Mapping[str, str],
+    *,
+    nur_vorgaben: bool = False,
 ) -> tuple[vol.Schema, int]:
-    """Das Formular „Allgemein“, vorbelegt mit den Optionen des Eintrags, und das Intervall darin."""
-    options = dict(entry.options)
+    """Das Formular „Allgemein“, vorbelegt mit den geltenden Optionen, und das Intervall darin."""
+    options = {} if nur_vorgaben else mit_gemeinsamen(hass, entry.options)
     # Ein alter Wert unter der Untergrenze ließe „Absenden“ ohne Änderung scheitern.
     intervall = max(MIN_UPDATE_INTERVAL, int(options.get(CONF_UPDATE_INTERVAL, UPDATE_INTERVAL)))
     schema = vol.Schema(

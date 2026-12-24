@@ -173,7 +173,7 @@ export const WartungMixin = (Basis) =>
       const karte = this._karte("Pflege");
       karte.classList.add("befund-karte");
       const alle = gruppen.flatMap((gruppe) => gruppe.stellen).filter((stelle) => stelle.b.art !== VON_SELBST);
-      this._wartungKopfzahl(karte, alle, alle.every((stelle) => stelle.b.grund === "zuletzt" || stelle.b.art === VERDAMPFER) ? this._t("Datum fehlt") : null);
+      this._wartungKopfzahl(karte, alle, alle.some((stelle) => this._befundLeer(stelle.b) && (stelle.b.grund === "zuletzt" || stelle.b.art === VERDAMPFER)) ? this._t("Datum fehlt") : null);
       gruppen.forEach((gruppe) => {
         this._wartungGeraet(karte, gruppe, gruppen.length > 1);
         const selbst = gruppe.stellen.filter((stelle) => stelle.b.art === VON_SELBST);

@@ -2359,7 +2359,6 @@
   "HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.": "HeatNexus verwijdert ook apparaten, entiteiten en automatische regeling van deze regelaar. Eerst draait de automatische regeling haar ingrepen op de verwarming terug. Verwijderen kan niet ongedaan worden gemaakt.",
   "Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte noch einmal entfernen.": "De bevestiging is verlopen, bijvoorbeeld doordat Home Assistant opnieuw is gestart. De regelaar is niet verwijderd. Verwijder hem opnieuw.",
   "Die Verbindung wird geprüft …": "De verbinding wordt gecontroleerd …",
-  "Ab Werk 123. Ist es geändert, hilft die Anleitung von HeatNexus.": "Af fabriek 123. Is het gewijzigd, dan helpt de handleiding van HeatNexus.",
   "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
   "Wärmequelle hinzufügen": "Warmtebron toevoegen",
   "Wärmequelle entfernen": "Warmtebron verwijderen",
