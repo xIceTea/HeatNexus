@@ -12,6 +12,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 
+### Behoben
+
+- Blau und Grün sind in den Balken der Auswertung deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+
 ## [1.18.0-beta.2] - 2026-12-24
 
 ### Highlight: Einstellungen im Panel, Brennerläufe und Heizkosten

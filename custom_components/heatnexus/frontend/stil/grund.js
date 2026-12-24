@@ -63,6 +63,8 @@ export const GRUND = `
     --hn-gut: ${aufKarte("#7bd88f", 0.21)};
     --hn-warm: ${aufKarte("#ffab6f", 0.22)};
     --hn-info: ${aufKarte("#64b5f6", 0.27)};
+    /* Kräftiges Blau für Balken und Punkte; neben Grün deutlicher als das Blau der Schrift. */
+    --hn-kalt: ${aufKarte("#2b8cff", 0.75)};
     --hn-fehler: ${aufKarte("#ff8a80", 0.28)};
     /* Fehler als Schrift auf rotem Hauch („Löschen“). */
     --hn-fehler-schrift: color-mix(in srgb, var(--hn-fehler) 70%, var(--hn-text));

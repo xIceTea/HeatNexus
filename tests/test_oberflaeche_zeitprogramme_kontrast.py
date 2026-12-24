@@ -577,6 +577,18 @@ def test_menge_und_bewertung_heben_sich_ab(stand, rolle):
     assert not zu_schwach, zu_schwach
 
 
+def test_zu_kalt_und_am_ziel_sind_zu_unterscheiden(stand):
+    """In „Räume am Ziel“ stoßen Blau und Grün im selben Balken aneinander."""
+    host = _variablen(_regeln(stand["stil"])[":host"])
+    zu_nah = []
+    for name, satz in _saetze(stand).items():
+        umgebung = {**host, **satz}
+        kalt, gut = (_oklab(_wert(f"var({r})", umgebung)[0]) for r in ("--bk-kalt", "--bk-gut"))
+        if (abstand := math.dist(kalt, gut)) < 0.2:
+            zu_nah.append(f"{name}: {abstand:.3f}")
+    assert not zu_nah, zu_nah
+
+
 def test_jede_stufe_der_menge_hebt_sich_ab(stand):
     """Auch die blasseste Stufe einer Spur hält 3:1 zu Karte und Grund, nicht nur die volle Rolle."""
     host = _variablen(_regeln(stand["stil"])[":host"])

@@ -7,7 +7,7 @@ export const BEFUND = `
   :host {
     --bk-gut: var(--hn-gut);
     --bk-hinweis: var(--hn-warnung);
-    --bk-kalt: var(--hn-info);
+    --bk-kalt: var(--hn-kalt);
     --bk-warm: var(--hn-warm);
   }
   .befund-karte .kartenkopf { flex-wrap: wrap; }
