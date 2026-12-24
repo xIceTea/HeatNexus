@@ -6,7 +6,7 @@ Schalter bewirken.
 
 ## Ablauf
 
-Die Einrichtung hat zwei Schritte. Der erste fragt Adresse, Port und Passwort
+Die Einrichtung hat zwei Schritte. Der erste fragt Adresse und Passwort
 der Steuerung. Der zweite zeigt, was HeatNexus gefunden und gewählt
 hat: die Software und die Funktionen der Steuerung, die Verbindung und den
 Abruf. Einzutragen gibt es dort wenig:
@@ -32,6 +32,9 @@ Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“ und
 Felder unter „Erweitert“ nur für eine. Vor dem Speichern nennt die Seite die Folge,
 etwa ein neues Einlesen.
 
+Die Karte „HeatNexus vervollständigen“ oben auf der Seite nennt, was sich noch einrichten lässt.
+Was du nicht brauchst, lässt sich dort ignorieren.
+
 - **Adresse ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
 - **Steuerung hinzufügen:** bis zu sechs je Eintrag.
 - **Steuerung entfernen:** Mit ihr entfernt HeatNexus ihre Geräte und Entitäten.
@@ -55,14 +58,15 @@ Kommt sie, stimmt die IP.
 
 ### Port
 
-Die Weboberfläche des Bediengeräts liegt auf Port 80. Deshalb steht das Feld
-„Port“ auf 80 und bleibt im Heimnetz unverändert.
+Die Weboberfläche des Bediengeräts liegt auf Port 80. Im Heimnetz ist deshalb
+nichts einzutragen. Das Feld „Port“ steht zugeklappt unter „Anderer Port“.
 
 Anders ist es, wenn zwischen Home Assistant und dem Bediengerät ein Router
 steht, der Port 80 nicht durchlässt. Dann richtet man an diesem Router eine
 Portweiterleitung von einem freien Port, etwa 8080, auf Port 80 des
 Bediengeräts ein. Ins Feld „IP-Adresse der Steuerung“ gehört dann die Adresse
-des Routers, ins Feld „Port“ der gewählte Port. Das Passwort bleibt dasselbe. Im Browser erscheint die Weboberfläche dann unter
+des Routers, unter „Anderer Port“ ins Feld „Port“ der gewählte Port. Das Passwort
+bleibt dasselbe. Im Browser erscheint die Weboberfläche dann unter
 `http://<IP des Routers>:8080`.
 
 Der Errichter der Anlage richtet die Weiterleitung ein, wenn der Router zur
