@@ -56,6 +56,21 @@ async def test_ein_abgebrochener_lauf_stellt_den_stand_wieder_her(client, monkey
     assert client._vollstaendig is False
 
 
+@pytest.mark.parametrize("vollstaendig", [False, True])
+def test_ein_uebernommener_stand_weiss_ob_er_vollstaendig_ist(client, vollstaendig):
+    """Nur Grunddaten: Der Vollabzug steht noch aus, und nichts gilt bis dahin als verwaist."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client._vollstaendig = vollstaendig
+    neu = WindhagerHttpClient("192.0.2.10", "geheim")
+    neu.restore_discovery(client.export_discovery())
+    assert neu._vollstaendig is vollstaendig
+    # Vor dieser Angabe gespeicherte Stände stammen immer aus einem Vollabzug.
+    alt = {k: w for k, w in client.export_discovery().items() if k != "vollstaendig"}
+    neu.restore_discovery(alt)
+    assert neu._vollstaendig is True
+
+
 async def test_waehrend_des_laufs_liefert_der_abruf_den_bekannten_stand(client, monkeypatch):
     gesehen: list = []
 

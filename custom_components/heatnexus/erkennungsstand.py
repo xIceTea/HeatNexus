@@ -200,8 +200,8 @@ def umfang_fingerprint(scope: dict) -> str:
     )
 
 
-def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
-    """Gespeicherten Erkennungsstand auf Gültigkeit prüfen.
+def discovery_cache_valid(stored, host: str, fingerprint: str, auch_alt: bool = False) -> bool:
+    """Gespeicherten Erkennungsstand auf Gültigkeit prüfen, mit `auch_alt` ohne Rücksicht auf sein Alter.
 
     Die Version der Integration steht bewusst **nicht** in dieser Prüfung:
     Sonst läse HeatNexus nach jeder Aktualisierung die ganze Anlage neu ein –
@@ -224,7 +224,7 @@ def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
     saved = dt_util.parse_datetime(stored.get("saved") or "")
     if saved is None:
         return False
-    return (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
+    return auch_alt or (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
 
 
 def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
@@ -238,10 +238,8 @@ def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
 def abgleich_noetig(stored, version: str, sprache: str) -> bool:
     """Prüfen, ob der Stand im Hintergrund gegen die Anlage abzugleichen ist.
 
-    Zwei Gründe: Er stammt aus einer anderen Fassung der Integration, oder aus
-    einer anderen Sprache. Beide ändern nur, was in den Deskriptoren steht –
-    nicht, welche Datenpunkte es gibt. Der gespeicherte Stand bleibt also
-    gültig und ist sofort da; was sich geändert hat, kommt nach.
+    Eine andere Fassung oder Sprache ändert nur, was in den Deskriptoren steht, nicht,
+    welche Datenpunkte es gibt. Der Stand bleibt gültig und ist sofort da; Geändertes kommt nach.
     """
     if not isinstance(stored, dict):
         return False
@@ -320,6 +318,14 @@ def laufzeitdaten(entry: ConfigEntry) -> dict | None:
     return daten if isinstance(daten, dict) else None
 
 
+def ausstehend(entry: ConfigEntry) -> set[str]:
+    """Adressen der Steuerungen, die beim Laden ohne brauchbaren Stand schwiegen oder ablehnten.
+
+    Ihre Kennungen kennt niemand; bis sie antworten, gilt im ganzen Eintrag nichts als verwaist.
+    """
+    return set((laufzeitdaten(entry) or {}).get("ausstehend") or ())
+
+
 def laufzeitdaten_anlegen(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -328,6 +334,7 @@ def laufzeitdaten_anlegen(
     coordinators: dict,
     hintergrund: list,
     einlesen_offen: set[str],
+    ausstehend: set[str],
 ) -> dict:
     """Die Laufzeitdaten eines frisch eingerichteten Eintrags zusammenstellen."""
     return {
@@ -351,6 +358,10 @@ def laufzeitdaten_anlegen(
         "untereintraege": untereintraege_abzug(entry),
         # Anlagen, deren Vollabzug noch läuft – für die Meldung an den Nutzer.
         "einlesen_offen": einlesen_offen,
+        # Adressen ohne Koordinator: Sie schwiegen oder lehnten ab und haben keinen gespeicherten Stand.
+        "ausstehend": ausstehend,
+        # Adressen, für die dieses Laden schon nach dem Passwort gefragt hat.
+        "abgewiesen": set(),
     }
 
 

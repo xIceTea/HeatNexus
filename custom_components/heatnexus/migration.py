@@ -28,6 +28,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .entity import steuerung_kennung
+from .erkennungsstand import ausstehend
 from .geraete import ENTITAETEN
 from .registrierung import geraet_suchen
 
@@ -292,7 +293,9 @@ def _heizstart_nachziehen(hass: HomeAssistant, entry: ConfigEntry) -> int:
 
 
 def async_entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Die Entitäts-IDs an das Namensschema angleichen."""
+    """Die Entitäts-IDs an das Namensschema angleichen, sobald keine Steuerung mehr aussteht."""
+    if ausstehend(entry):
+        return
     umbenannt = _entity_ids_umstellen(hass, entry) + _heizstart_nachziehen(hass, entry)
     if umbenannt:
         _LOGGER.info(

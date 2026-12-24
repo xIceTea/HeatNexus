@@ -35,6 +35,10 @@ def faelle() -> list[str]:
         "Meldung: deutscher Text wird übersetzt",
         "Meldung: schon übersetzter Text bleibt",
         "Schaubild: abgelehnte Taste meldet den Fehler",
+        "Leerer Reiter: nennt die stille Steuerung",
+        "Plakette: ohne Meldungsstand in Warnfarbe",
+        "Leerer Reiter: eigener Text bei Antwort",
+        "Heizkreise: ohne Stand ein Strich",
     ],
 )
 def test_meldung(faelle: list[str], fall: str) -> None:

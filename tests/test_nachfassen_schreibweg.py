@@ -530,6 +530,7 @@ async def test_ein_schreiben_waehrend_der_uhrenpruefung_bleibt_stehen(hass, anla
     async def pruefen(_daten):
         await anlage.client.update(HEIZBETRIEB, "21.5")
 
+    anlage.koordinator.erste_antwort.set()
     monkeypatch.setattr(anlage.koordinator, "_moduluhren_pruefen", pruefen)
     stand = await anlage.koordinator._async_update_data()
 
