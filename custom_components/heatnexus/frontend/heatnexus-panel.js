@@ -129,6 +129,7 @@ class HeatNexusPanel extends Grundlage {
     // Betriebswahl je Kreis, wie sie **vor** einer Warmwasserladung stand.
     // Beim Abbrechen wird genau die wiederhergestellt.
     this._wahlVorLadung = {};
+    this._unterwegs = new Set();
   }
 
   /**
@@ -187,20 +188,22 @@ class HeatNexusPanel extends Grundlage {
     if (super.disconnectedCallback) super.disconnectedCallback();
     this._anordnungSchreiben();
     this._dialogeSchliessen();
+    const nachholen = [...this._zeitgeberListe.values()].filter((auftrag) => auftrag.nachholen);
     this._zeitgeberListe.forEach((auftrag) => auftrag.loesen());
     this._zeitgeberListe.clear();
+    nachholen.forEach((auftrag) => auftrag.nachholen());
     if (this._bildGeplant) cancelAnimationFrame(this._bildGeplant);
     this._bildGeplant = 0;
     if (this._aufbauAbbruch) this._aufbauAbbruch.abort();
   }
 
-  /** Eine einmalige Verzögerung, die der Abbau der Oberfläche beendet. */
-  _zeitgeber(ruf, ms) {
+  /** Eine einmalige Verzögerung, die der Abbau der Oberfläche beendet; mit `nachholen` läuft sie dann sofort. */
+  _zeitgeber(ruf, ms, nachholen = false) {
     const kennung = setTimeout(() => {
       this._zeitgeberListe.delete(kennung);
       ruf();
     }, ms);
-    this._zeitgeberListe.set(kennung, { loesen: () => clearTimeout(kennung) });
+    this._zeitgeberListe.set(kennung, { loesen: () => clearTimeout(kennung), nachholen: nachholen ? ruf : null });
     return kennung;
   }
 
@@ -370,7 +373,8 @@ class HeatNexusPanel extends Grundlage {
   // Aufbau
   // -------------------------------------------------------------------
   _zeichnen() {
-    if (!this._hass || !this._daten) return;
+    // Eine späte Antwort baut ein verlassenes Panel nicht neu auf; das übernimmt `connectedCallback`.
+    if (!this._hass || !this._daten || this._abgebaut) return;
     if (!this._gebaut) {
       // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
       if (this._reiter !== "zeitprogramme") this._zpWahl = null;

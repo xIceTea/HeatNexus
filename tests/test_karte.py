@@ -261,6 +261,11 @@ def test_die_karte_behaelt_nach_einem_fehler_ihr_bild_und_fragt_spaeter_neu(durc
     assert durchlauf["karteNachgeholt"] == [2, False]
 
 
+def test_die_karte_fragt_nach_einer_leeren_antwort_spaeter_neu(durchlauf):
+    assert durchlauf["bildNachLeererAntwort"] is True
+    assert durchlauf["nachLeererAntwort"] == [2, True]
+
+
 def test_die_zeile_nennt_zuerst_den_datenpunkt(durchlauf):
     """Links der Datenpunkt, rechts der Wert, das Anlagenteil klein darunter."""
     assert durchlauf["nameLinks"] == "Kesseltemperatur Ist"

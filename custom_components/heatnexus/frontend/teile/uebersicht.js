@@ -1060,6 +1060,8 @@ export const UebersichtMixin = (Basis) =>
               // Was jetzt eingestellt ist, gilt als Rückkehrpunkt.
               const bekannt = jetzt && !OHNE_WERT.includes(String(jetzt.state).toLowerCase());
               const aus = new RegExp(eintrag.betriebswahl_aus, "i");
+              // Eine Ladung kann von selbst enden; ihr Rückkehrpunkt gilt nur, solange die Betriebswahl noch auf WW steht.
+              if (bekannt && !new RegExp(eintrag.betriebswahl_ww, "i").test(jetzt.state)) delete this._wahlVorLadung[eintrag.betriebswahl];
               if (bekannt && aus.test(jetzt.state)) {
                 const ww = this._optionWie(eintrag.betriebswahl, eintrag.betriebswahl_ww);
                 if (ww) {
@@ -1233,17 +1235,17 @@ export const UebersichtMixin = (Basis) =>
     }
     taste.disabled = true;
     try {
-      await this._uebertragen(
+      const angenommen = await this._uebertragen(
         rueckmeldung,
         async () => {
           if (ausloeser) {
             await this._ausloeserAus(eintrag);
           }
           if (wahlWirkt) {
-            await this._hass.callService("select", "select_option", {
-              entity_id: eintrag.betriebswahl,
-              option: ziel,
-            });
+            const zurueckstellen = () =>
+              this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: ziel });
+            // Die Ladung ist schon beendet; ein zweiter Druck käme hier nicht mehr an.
+            await zurueckstellen().catch(zurueckstellen);
           }
           // Ab jetzt gilt „steht" – bis die Anlage widerspricht oder die
           // Annahme verfällt. Erst hier, damit ein abgewiesener Aufruf die
@@ -1256,9 +1258,12 @@ export const UebersichtMixin = (Basis) =>
         // Umschalten längst durch ist.
         () => !this._ladungLautAnlage(eintrag, false)
       );
-      delete this._wahlVorLadung[eintrag.betriebswahl];
+      // Scheitert der Abbruch, braucht der nächste Versuch denselben Rückkehrpunkt.
+      if (angenommen) {
+        delete this._wahlVorLadung[eintrag.betriebswahl];
+        this._abbruchNachsetzen(eintrag, ausloeser);
+      }
       this._nachfassen(eintrag);
-      this._abbruchNachsetzen(eintrag, ausloeser);
     } finally {
       // Nicht blind freigeben: Ob die Taste jetzt gesperrt gehört, entscheidet
       // die Annahme, nicht dieser Ablauf.
@@ -1309,7 +1314,11 @@ export const UebersichtMixin = (Basis) =>
    */
   _rueckkehrWahl(eintrag) {
     const gemerkt = this._wahlVorLadung[eintrag.betriebswahl];
-    if (gemerkt) return gemerkt;
+    const jetzt = this._zustand(eintrag.betriebswahl);
+    const bekannt = !!jetzt && !OHNE_WERT.includes(String(jetzt.state).toLowerCase());
+    // Wer die Betriebswahl während der Ladung selbst umstellt, behält seine Wahl.
+    const verstellt = bekannt && !!eintrag.betriebswahl_ww && !new RegExp(eintrag.betriebswahl_ww, "i").test(jetzt.state);
+    if (gemerkt && !verstellt) return gemerkt;
     // **Nie ein Programm raten.** Den ersten Eintrag zu nehmen, der wie ein
     // Zeitprogramm aussieht, geht bis zum zweiten Druck gut: Dann ist der
     // gemerkte Zustand verbraucht, die Ladung aber noch als laufend gemeldet –
@@ -1321,9 +1330,7 @@ export const UebersichtMixin = (Basis) =>
     // Wahl; die Ladung liegt nur vorübergehend darüber. Sie erneut zu setzen
     // beendet den vorübergehenden Zustand und kann nichts verstellen – sie
     // steht ja schon so.
-    const jetzt = this._zustand(eintrag.betriebswahl);
-    if (!jetzt || OHNE_WERT.includes(String(jetzt.state).toLowerCase())) return null;
-    return jetzt.state;
+    return bekannt ? jetzt.state : null;
   }
 
   /**

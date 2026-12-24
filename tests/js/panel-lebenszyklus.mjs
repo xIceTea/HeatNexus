@@ -305,4 +305,34 @@ const befund = {};
   befund.reiterAusrichtungen = aufrufe;
 }
 
+// --- Eine späte Antwort weckt ein verlassenes Panel nicht ------------------
+{
+  let antworten;
+  const { flaeche } = bauen({
+    ws: ({ type }) =>
+      type === "heatnexus/panel_daten" ? new Promise((weiter) => (antworten = weiter)) : Promise.resolve({}),
+  });
+  await abwarten();
+  flaeche.disconnectedCallback();
+  const vorher = zeit.fenster.hoererZahl("dialog-closed");
+  antworten({ anlagen: [...DATEN.anlagen, anlage("Werkstatt", "c")] });
+  await abwarten();
+  befund.hoererNachSpaeterAntwort = zeit.fenster.hoererZahl("dialog-closed") - vorher;
+}
+
+{
+  let antworten;
+  const { flaeche, gerufen } = bauen({
+    ws: ({ type }) =>
+      type === "heatnexus/service/oeffnen" ? new Promise((weiter) => (antworten = weiter)) : Promise.resolve({}),
+  });
+  await abwarten();
+  flaeche._ebeneDirekt({ anlage: DATEN.anlagen[0], teil: { kennung: "g1", name: "Kessel" } });
+  flaeche.disconnectedCallback();
+  gerufen.length = 0;
+  antworten({ rest_s: 600, rest_spaetestens_s: 3600, ebene: "info", bereiche: [], liest: false });
+  await abwarten();
+  befund.ebeneNachVerlassen = { offen: !!flaeche._ebene, gerufen: gerufen.map((ruf) => ruf.type) };
+}
+
 process.stdout.write(JSON.stringify(befund, null, 2));

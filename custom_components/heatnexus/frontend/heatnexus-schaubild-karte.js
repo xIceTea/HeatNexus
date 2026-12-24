@@ -108,7 +108,9 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._laden = this._datenHolen();
       return;
     }
-    if (this._abrufFehler && Date.now() - this._abgefragt >= NEUVERSUCH_MS) this._laden = this._datenHolen();
+    // Während des Einlesens antwortet der Server mit einer leeren Liste.
+    const offen = this._abrufFehler || this._leereAntwort;
+    if (offen && Date.now() - this._abgefragt >= NEUVERSUCH_MS) this._laden = this._datenHolen();
     this._aktualisieren();
   }
 
@@ -189,6 +191,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
 
   async _datenHolen() {
     this._abrufFehler = false;
+    this._leereAntwort = false;
     this._abgefragt = Date.now();
     // Der Aufbau von vorhin, bis der frische da ist. Die Werte darin stammen
     // ohnehin aus `hass.states`, es steht also nichts Altes in den Zeilen.
@@ -210,7 +213,10 @@ class HeatNexusSchaubildKarte extends Grundlage {
         .callWS({ type: "heatnexus/anordnung" })
         .then((anordnung) => (anordnung && anordnung.einstellungen) || {})
         .catch(() => ({}));
-      this._anlagen = await this._hass.callWS(anfrage);
+      const anlagen = await this._hass.callWS(anfrage);
+      this._leereAntwort = !anlagen.length;
+      // Bis zum Ende des Einlesens bleibt das gemerkte Bild stehen.
+      if (anlagen.length) this._anlagen = anlagen;
       this._darstellung = await darstellung;
       if (!this._texte) {
         const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
@@ -222,7 +228,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (!this._zustaende) {
         this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
       }
-      if (this._anlagen.length) this._inSpeicher(this._anlagen);
+      if (anlagen.length) this._inSpeicher(anlagen);
     } catch (err) {
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
       // Ein schon gezeichneter Aufbau bleibt stehen; seine Werte kommen aus `hass.states`.
