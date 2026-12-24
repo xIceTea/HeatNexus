@@ -40,6 +40,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
     this._config = {};
     this._anlagen = [];
     this._bindungen = [];
+    this._gelesen = new Set();
     this._gebaut = false;
     // Bis zur ersten Antwort ist offen, ob es Anlagen gibt.
     this._beantwortet = false;
@@ -104,9 +105,9 @@ class HeatNexusSchaubildKarte extends Grundlage {
   }
 
   set hass(hass) {
-    const erster = !this._hass;
+    const vorher = this._hass;
     this._hass = hass;
-    if (erster) {
+    if (!vorher) {
       // Der Vorgang wird gemerkt, damit die Prüfung ihn abwarten kann.
       this._laden = this._datenHolen();
       return;
@@ -114,7 +115,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
     // Während des Einlesens antwortet der Server mit einer leeren Liste.
     const offen = this._abrufFehler || this._leereAntwort;
     if (offen && Date.now() - this._abgefragt >= NEUVERSUCH_MS) this._laden = this._datenHolen();
-    this._aktualisieren();
+    if (this._hassGeaendert(vorher, hass)) this._aktualisieren();
   }
 
   /** Die Wahlen aus „Darstellung“ in der Seitenleiste; Farbsatz und Schrift stellt der Editor. */
@@ -273,6 +274,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
   _zeichnen() {
     if (!this.shadowRoot || this._gebaut) return;
     this._bindungen = [];
+    this._gelesen = new Set();
     this.shadowRoot.replaceChildren();
     const stil = document.createElement("style");
     stil.textContent = STIL;

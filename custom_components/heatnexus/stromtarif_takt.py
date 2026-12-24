@@ -86,7 +86,10 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         client = coordinator.client
         ablage = tagesablage(hass, entry, host)
         gespeichert = await ablage.async_load() or {}
-        # Während des Ladens kann eine weitere Änderung der Optionen eingetroffen sein.
+        # Während des Ladens kann das Entladen begonnen haben: `eintrag_stoppen` nimmt die Läufe heraus.
+        if daten.get(_LAEUFE) is not laeufe:
+            return
+        # Oder eine weitere Änderung der Optionen ist eingetroffen.
         if host in laeufe or einstellung(entry, host) != quelle:
             continue
         lieferung = Lieferung(client, dt_util.get_default_time_zone(), gespeichert.get("tage"))
@@ -181,7 +184,9 @@ async def eintrag_stoppen(
     daten = laufzeitdaten(entry) or {}
     if nur is None and (abmelden := daten.pop(_STOPP, None)):
         abmelden()
-    laeufe: dict[str, Lauf] = daten.get(_LAEUFE) or {}
+    laeufe: dict[str, Lauf] = (
+        daten.pop(_LAEUFE, None) if nur is None else daten.get(_LAEUFE)
+    ) or {}
     gestoppt = {h: laeufe.pop(h) for h in list(laeufe) if nur is None or h in nur}
     for lauf in gestoppt.values():
         if lauf.abmelden:

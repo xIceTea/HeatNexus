@@ -141,6 +141,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Ein geschlossener Dialog speichert nichts mehr, auch wenn die Prüfung noch läuft.
 - Nach einem Adresswechsel zeigt die Auswertung nicht mehr die Daten einer entfernten Steuerung.
 - Beim Adresswechsel bleiben auch Antwortzeiten und Tagespreise des Stromtarifs erhalten.
+- „Anlage neu erkennen“ liest die übrigen Einträge auch ein, wenn einer gerade lädt.
 
 **Oberfläche**
 - „Brenner gesperrt“ erscheint im Systemstatus nicht mehr in Grün.
@@ -184,6 +185,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Warmwasser laden abbrechen“ stellt den Heizkreis nicht mehr auf eine veraltete Betriebswahl zurück.
 - Steuerung: Mit „−“ und „+“ geänderte Werte gehen beim schnellen Verlassen der Seite nicht verloren.
 - Dashboard: Das Schaubild erscheint nach dem ersten Einlesen ohne Neuladen der Seite.
+- Dashboard: Das Schaubild rechnet nur noch neu, wenn sich ein gezeigter Wert ändert.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.

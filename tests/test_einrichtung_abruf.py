@@ -246,6 +246,9 @@ async def test_der_sensor_nennt_das_datum_des_hinweises(monkeypatch):
     client.geraeteinfo = dict(OHNE_TOUCH)
     ohne = SimpleNamespace(client=client, protokoll=None)
     assert neustart_hinweis.kennungen({HOST: ohne}) == set()
+    # Blieb die Frage nach dem Modell unbeantwortet, gilt ein vorhandener Sensor nicht als verwaist.
+    client.geraeteinfo = {}
+    assert neustart_hinweis.kennungen({HOST: ohne}) == {neustart_hinweis.kennung(ohne)}
 
 
 def test_die_dauer_traegt_ein_einheitenzeichen_jeder_sprache():

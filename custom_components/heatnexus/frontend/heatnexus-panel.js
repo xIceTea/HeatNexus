@@ -239,18 +239,6 @@ class HeatNexusPanel extends Grundlage {
     this._zeichnenPlanen();
   }
 
-  /** Ob sich etwas geändert hat, das die Anzeige liest: gelesene Entitäten oder Umgebung. */
-  _hassGeaendert(alt, neu) {
-    const umgebung = ["entities", "devices", "language", "locale", "config", "user", "themes"];
-    if (umgebung.some((schluessel) => alt[schluessel] !== neu[schluessel])) return true;
-    if (alt.states === neu.states) return false;
-    const gelesen = this._gelesen || new Set();
-    for (const entitaet of gelesen) {
-      if ((alt.states || {})[entitaet] !== (neu.states || {})[entitaet]) return true;
-    }
-    return false;
-  }
-
   /** Mehrere Zustandsmeldungen kurz hintereinander ergeben einen Durchlauf je Bild. */
   _zeichnenPlanen() {
     if (!this._gebaut) {

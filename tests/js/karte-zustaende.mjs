@@ -42,6 +42,15 @@ deutsch.hass = {
 };
 await deutsch._laden;
 assert.equal(deutsch._text("sensor.temp"), "21,5\u202f°C");
+// Eine fremde Entität rechnet nichts neu, eine gelesene und eine geänderte Umgebung schon.
+let durchlaeufe = 0;
+deutsch._bindungen = [() => { durchlaeufe += 1; }];
+const setzen = (neu) => { deutsch.hass = { ...deutsch._hass, ...neu }; return durchlaeufe; };
+const zustand = (state) => ({ state, attributes: { unit_of_measurement: "°C" } });
+assert.equal(setzen({ states: { ...deutsch._hass.states, "light.fremd": { state: "on", attributes: {} } } }), 0);
+assert.equal(setzen({ states: { ...deutsch._hass.states, "sensor.temp": zustand("22") } }), 1);
+assert.equal(setzen({ themes: { darkMode: true } }), 2);
+assert.equal(setzen({ formatEntityState: () => "22,0 °C" }), 3);
 // Bis zur ersten Antwort ist offen, ob es Anlagen gibt.
 let antworte;
 const ladend = new Klasse();
