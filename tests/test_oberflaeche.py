@@ -1143,6 +1143,14 @@ def zaehler() -> dict:
         "Farbe: Zähler und Zustand in Textfarbe",
         "Übertragung: Zeile bis zur Antwort",
         "Übertragung: Zeile weg nach Abweisung",
+        "Nachträge: Zeit, Benutzer, Stände, Taste am neuesten offenen",
+        "Rücknahme: Rückfrage, Aufruf, neue Liste",
+        "Rücknahme: Abweisung im Fenster, gesperrt bei neu begonnenem Zähler",
+        "Einheit: Stand und Einheit der Steuerung in Fenster und Liste",
+        "Fenster: zwei Klicks öffnen eines",
+        "Verfallen: Hinweis statt Taste",
+        "Ladefehler: Zeile in der Karte, Meldung statt Fenster",
+        "Zahlenfeld: Name der Anlage",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

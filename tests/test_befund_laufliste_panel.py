@@ -47,6 +47,7 @@ def laufliste() -> dict:
         "Zündphase, Ausbrand und Kesseltemperatur je Lauf",
         "Übliche Dauer nur mit Wert",
         "Ein Frostschutzstart steht vorn",
+        "Fordert ein Verbraucher an, steht er statt des Frostschutzes",
         "Zähler mit Zuwachs je Woche",
         "Kesseltemperatur mit Spur, Beisatz und Erklärung",
         "Ein Kessel nahe der Mindesttemperatur nennt Dauer, Tag und Einstellung",

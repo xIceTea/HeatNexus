@@ -20,6 +20,13 @@ FAKTOREN = {
     "€/mwh": 0.1,
     "eur/mwh": 0.1,
 }
+# Andere Währungen rechnen gleich: Hundertstel je kWh, etwa Öre oder Rappen.
+for _waehrung, _hundertstel in (("sek", "öre"), ("nok", "øre"), ("dkk", "øre"), ("chf", "rp")):
+    FAKTOREN |= {
+        f"{_hundertstel}/kwh": 1.0,
+        f"{_waehrung}/kwh": 100.0,
+        f"{_waehrung}/mwh": 0.1,
+    }
 STUNDE = timedelta(hours=1)
 # Preiskategorie: 1 lässt die Raumsollwerte unverändert.
 GUENSTIG, MITTEL, TEUER = 0, 1, 2

@@ -107,6 +107,23 @@ def test_jede_einheit_ergibt_dieselben_werte(st, einheit, faktor):
     assert [s.preis for s in liste] == pytest.approx(preise)
 
 
+@pytest.mark.parametrize(
+    ("einheit", "faktor"),
+    [
+        ("SEK/kWh", 100.0),
+        ("NOK/kWh", 100.0),
+        ("DKK/kWh", 100.0),
+        ("CHF/kWh", 100.0),
+        ("SEK/MWh", 0.1),
+        ("öre/kWh", 1.0),
+        ("Øre/kWh", 1.0),
+        ("Rp/kWh", 1.0),
+    ],
+)
+def test_andere_waehrungen_rechnen_in_hundertstel_je_kwh(st, einheit, faktor):
+    assert st.faktor(einheit) == faktor
+
+
 def test_unbekannte_einheit_liefert_keinen_faktor(st):
     assert st.faktor("kWh") is None
     assert st.faktor(None) is None

@@ -1565,6 +1565,21 @@
     "zaehler_schritt": {
       "message": "Deze teller loopt in stappen van {schritt}. De waarde {wert} past daar niet bij. Datapunt {oid}."
     },
+    "nachtrag_passt_nicht": {
+      "message": "De teller stond al op {wert} en staat nu op {stand}. Deze aanvulling is niet meer ongedaan te maken. Datapunt {oid}."
+    },
+    "nachtrag_nicht_offen": {
+      "message": "Deze aanvulling is al ongedaan gemaakt, of er is een nieuwere."
+    },
+    "nachtrag_nicht_bestaetigt": {
+      "message": "De installatie heeft het ongedaan maken nog niet gemeld. HeatNexus blijft de stand controleren."
+    },
+    "nachtrag_ungeklaert": {
+      "message": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is de stand niet te wijzigen."
+    },
+    "nachtrag_nicht_gesichert": {
+      "message": "Home Assistant kon het ongedaan maken niet opslaan. Er is niets naar de installatie geschreven."
+    },
     "sack_nicht_zurueck": {
       "message": "Er is vandaag geen zak van deze grootte geboekt die terug te nemen is."
     }

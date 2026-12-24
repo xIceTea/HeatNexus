@@ -74,6 +74,29 @@ def test_ein_neuer_tag_setzt_den_bezugspunkt_neu(sensoren):
     assert entity.native_value == 0
 
 
+def test_der_zuwachs_ueber_mitternacht_zaehlt_zum_neuen_tag(sensoren):
+    """Zwischen dem letzten Abruf des alten und dem ersten des neuen Tags läuft der Zähler weiter."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    _fortschreiben(entity, koordinator, "1210.5")
+    assert entity.native_value == 0.5
+    assert entity._marke == dt_util.now().date().isoformat()
+
+
+def test_ein_alter_stand_gilt_am_neuen_tag_nicht(sensoren, monkeypatch):
+    """Nach einer langen Lücke gehört der Zuwachs nicht mehr zum neuen Tag."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    spaeter = dt_util.utcnow() + sensoren.ableitungen.LUECKE_TAGESWECHSEL * 2
+    monkeypatch.setattr(sensoren.ableitungen.dt_util, "utcnow", lambda: spaeter)
+    _fortschreiben(entity, koordinator, "1230")
+    assert entity.native_value == 0
+
+
 def test_ein_kleinerer_stand_gilt_als_neuanfang(sensoren):
     """Tauscht jemand die Steuerung, beginnt ihr Zählwerk von vorn."""
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
@@ -470,6 +493,28 @@ def test_ein_nachtrag_aendert_den_tageswert_nicht(sensoren):
     _fortschreiben(entity, koordinator, "9408")
     assert entity.native_value == 8
     assert entity.extra_state_attributes["basis"] == 9400
+
+
+def test_die_ruecknahme_eines_nachtrags_aendert_den_tageswert_nicht(sensoren):
+    """Der Bezugspunkt geht mit hinunter; sonst gälte der kleinere Stand als Neubeginn."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "9400"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "9407")
+    entity.zaehler_nachgetragen(koordinator, ZAEHLER, -8200, "1207", None)
+    _fortschreiben(entity, koordinator, "1208")
+    assert entity.native_value == 8
+    assert entity.extra_state_attributes["basis"] == 1200
+
+
+def test_die_ruecknahme_der_starts_beginnt_keinen_neuen_lauf(sensoren):
+    entity, koordinator = _ableitung(
+        sensoren, {ZAEHLER: "1200", STARTS: "6040"}, type="zaehler_start", ausloeser_oid=STARTS
+    )
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1203", starts="6040")
+    entity.zaehler_nachgetragen(koordinator, STARTS, -6000, "40", None)
+    _fortschreiben(entity, koordinator, "1204", starts="40")
+    assert entity.native_value == 4
 
 
 def test_ein_nachtrag_an_anderer_stelle_laesst_den_bezugspunkt_stehen(sensoren):

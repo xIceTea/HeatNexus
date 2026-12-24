@@ -25,6 +25,9 @@ from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from ..lon import pmx_status
 from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
 
+# Ältere Stände gelten am Tageswechsel nicht mehr als der Stand um Mitternacht.
+LUECKE_TAGESWECHSEL = timedelta(hours=2)
+
 
 class _StandMerker(RestoreEntity):
     """Legt den Stand auch dann für den Neustart ab, wenn die Entität gerade nicht verfügbar ist.
@@ -73,6 +76,8 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         self._ausloeser_oid = device_info.get("ausloeser_oid")
         self._basis: float | None = None
         self._marke: str | None = None
+        # Letzter gelesener Stand mit seiner Zeit, für den Wechsel des Tages.
+        self._letzter: tuple[float, datetime] | None = None
 
     @property
     def _bezugsmarke(self) -> str | None:
@@ -107,12 +112,14 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         await super().async_will_remove_from_hass()
 
     @callback
-    def zaehler_nachgetragen(self, coordinator: Any, oid: str, sprung: float) -> None:
-        """Ein Nachtrag hebt Bezugspunkt oder Marke um den Sprung; der Zuwachs bleibt, wie er war."""
+    def zaehler_nachgetragen(self, coordinator: Any, oid: str, sprung: float, *_: Any) -> None:
+        """Nachtrag und Rücknahme verschieben Bezugspunkt oder Marke; der Zuwachs bleibt, wie er war."""
         if coordinator is not self.coordinator:
             return
         if oid == self._oid and self._basis is not None:
             self._basis = round(self._basis + sprung, 6)
+        if oid == self._oid and self._letzter is not None:
+            self._letzter = (round(self._letzter[0] + sprung, 6), self._letzter[1])
         if oid == self._ausloeser_oid and (marke := zahl_aus_zustand(self._marke)) is not None:
             self._marke = str(float(marke + sprung))
 
@@ -132,11 +139,20 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
             return
         # Ein kleinerer Stand heißt: Der Zähler der Anlage hat neu begonnen.
         if self._basis is None or marke != self._marke or wert < self._basis:
-            self._basis = wert
+            self._basis = self._stand_davor(wert)
             self._marke = marke
             self._attr_last_reset = (
                 dt_util.utcnow() if self._ausloeser_oid else dt_util.start_of_local_day()
             )
+        self._letzter = (wert, dt_util.utcnow())
+
+    def _stand_davor(self, wert: float) -> float:
+        """Am Tageswechsel der Stand des letzten Abrufs: Der Zuwachs seither zählt zum neuen Tag."""
+        if self._ausloeser_oid or self._basis is None or self._letzter is None:
+            return wert
+        davor, um = self._letzter
+        frisch = dt_util.utcnow() - um <= LUECKE_TAGESWECHSEL
+        return davor if frisch and self._basis <= davor <= wert else wert
 
     @property
     def native_value(self) -> int | float | None:

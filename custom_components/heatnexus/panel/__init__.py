@@ -39,6 +39,7 @@ from ..auslieferung import async_dateien_ausliefern, async_fassung
 from ..automatik.verwaltung import system_unique_id
 from ..automatik.verwaltung import unique_id as automatik_kennung
 from ..automatik.websocket import async_register_automatik
+from ..befund.nachtraege import async_register_nachtraege
 from ..befund.websocket import async_register_befund
 from ..bezeichnung import async_register_bezeichnung
 from ..const import (
@@ -339,6 +340,7 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_bezeichnung(hass)
     async_register_automatik(hass)
     async_register_befund(hass)
+    async_register_nachtraege(hass)
     async_register_ebene_auf_zeit(hass)
     async_register_sparbestand(hass)
     async_register_einstellungen(hass)

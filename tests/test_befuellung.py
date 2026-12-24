@@ -117,3 +117,40 @@ async def test_der_erste_start_liest_die_aufzeichnung(recorder_mock, hass, freez
     await async_wait_recording_done(hass)
     await entity._aus_verlauf()
     assert _beginn(entity) == beginn.isoformat()
+
+
+@pytest.mark.parametrize("lief_schon", [True, False])
+async def test_ein_neustart_nach_einem_ausfall_fragt_die_aufzeichnung(
+    recorder_mock, hass, freezer, lief_schon
+):
+    """„Nicht verfügbar“ trägt keinen Beginn; eine laufende Freigabe beginnt damit nicht neu."""
+    from pytest_homeassistant_custom_component.components.recorder.common import (
+        async_wait_recording_done,
+    )
+
+    entity, _ = _sensor("1")
+    entity.hass, entity.entity_id = hass, "sensor.freigabe"
+    entity.async_write_ha_state = lambda: None
+    entity.async_on_remove = lambda _: None
+    gesperrt, frei = entity._labels[0], entity._labels[1]
+    beginn = None
+    for zustand in (gesperrt, frei, "unavailable") if lief_schon else (gesperrt, "unavailable"):
+        freezer.tick(timedelta(hours=1))
+        hass.states.async_set(entity.entity_id, zustand)
+        if zustand == frei:
+            beginn = hass.states.get(entity.entity_id).last_changed
+    await async_wait_recording_done(hass)
+    freezer.tick(timedelta(hours=1))
+    alt = hass.states.get(entity.entity_id)
+
+    async def letzter():
+        return alt
+
+    entity.async_get_last_state = letzter
+    await entity.async_added_to_hass()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    from homeassistant.util import dt as dt_util
+
+    erwartet = beginn if lief_schon else dt_util.utcnow()
+    assert _beginn(entity) == erwartet.isoformat()
