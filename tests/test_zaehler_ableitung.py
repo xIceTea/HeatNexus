@@ -74,6 +74,29 @@ def test_ein_neuer_tag_setzt_den_bezugspunkt_neu(sensoren):
     assert entity.native_value == 0
 
 
+def test_der_zuwachs_ueber_mitternacht_zaehlt_zum_neuen_tag(sensoren):
+    """Zwischen dem letzten Abruf des alten und dem ersten des neuen Tags läuft der Zähler weiter."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    _fortschreiben(entity, koordinator, "1210.5")
+    assert entity.native_value == 0.5
+    assert entity._marke == dt_util.now().date().isoformat()
+
+
+def test_ein_alter_stand_gilt_am_neuen_tag_nicht(sensoren, monkeypatch):
+    """Nach einer langen Lücke gehört der Zuwachs nicht mehr zum neuen Tag."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    spaeter = dt_util.utcnow() + sensoren.ableitungen.LUECKE_TAGESWECHSEL * 2
+    monkeypatch.setattr(sensoren.ableitungen.dt_util, "utcnow", lambda: spaeter)
+    _fortschreiben(entity, koordinator, "1230")
+    assert entity.native_value == 0
+
+
 def test_ein_kleinerer_stand_gilt_als_neuanfang(sensoren):
     """Tauscht jemand die Steuerung, beginnt ihr Zählwerk von vorn."""
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
