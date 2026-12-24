@@ -316,7 +316,7 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   erwarten(/ · Automation$/.test(texte[2][1]), JSON.stringify(texte[2]));
   erwarten(JSON.stringify(zeilen.map((zeile) => stifte(zeile).length)) === "[1,0,0]", "Taste nur am neuesten offenen Nachtrag");
   const hinweis = karte().querySelector(".es-sonderwarnung").textContent;
-  erwarten(["nur erhöhen", "Nachtrag aus HeatNexus", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
+  erwarten(["nur erhöhen", "ersten Stunde", "nächsten Neustart", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
   const nurZahlenfeld = await mitNachtraegen({ anlagen: [{ name: "Haus" }] });
   const tasten = stifte(nurZahlenfeld.karte()).map((t) => t.textContent);
   erwarten(JSON.stringify(tasten) === '["Rückgängig machen"]', `Zähler mit Zahlenfeld: ${JSON.stringify(tasten)}`);
