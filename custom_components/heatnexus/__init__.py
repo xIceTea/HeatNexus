@@ -740,14 +740,16 @@ async def _anlagen_vorbereiten(
         )
         for system in systeme
     }
+    vorbereitungen = list(aufgaben.values())
     ersatz: dict[str, _Anlage] = {}
     try:
-        geantwortet = await _antworten_abwarten(aufgaben.values())
-        await _aufgaben_beenden(list(aufgaben.values()))
+        geantwortet = await _antworten_abwarten(vorbereitungen)
+        await _aufgaben_beenden(vorbereitungen)
         fehler = {host: _startfehler(aufgabe, host) for host, aufgabe in aufgaben.items()}
         anlagen = {host: a.result() for host, a in aufgaben.items() if fehler[host] is None}
-        if not geantwortet and all(map(_abruffehler, anlagen.values())):
-            raise _wichtigster_fehler([*fehler.values(), *map(_abruffehler, anlagen.values())])
+        abruffehler = [_abruffehler(anlage) for anlage in anlagen.values()]
+        if not geantwortet and all(abruffehler):
+            raise _wichtigster_fehler([*fehler.values(), *abruffehler])
         for system in systeme:
             if isinstance(fehler[host := system[CONF_HOST]], ConfigEntryNotReady):
                 with suppress(ConfigEntryNotReady):
@@ -755,8 +757,8 @@ async def _anlagen_vorbereiten(
                         hass, entry, system, mem_cache, version, ersatz=True
                     )
     except BaseException:
-        await _aufgaben_beenden(list(aufgaben.values()))
-        fertig = [a for a in aufgaben.values() if not a.cancelled() and a.exception() is None]
+        await _aufgaben_beenden(vorbereitungen)
+        fertig = [a for a in vorbereitungen if not a.cancelled() and a.exception() is None]
         await _anlagen_schliessen([*(a.result() for a in fertig), *ersatz.values()])
         raise
     anlagen |= ersatz
