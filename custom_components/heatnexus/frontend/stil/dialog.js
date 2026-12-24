@@ -34,6 +34,8 @@ export const DIALOG = `
     --hn-rand-oben: max(16px, env(safe-area-inset-top, 0px));
     --hn-rand-unten: max(16px, env(safe-area-inset-bottom, 0px));
     padding-top: var(--hn-rand-oben); padding-bottom: var(--hn-rand-unten);
+    /* Mittig über dem Panel, nicht über der Seitenleiste; am Handy setzt Home Assistant keine Breite. */
+    padding-left: calc(16px + var(--ha-sidebar-width, 0px));
   }
   .dialog:not(.automatik-dialog) > .dialog-leiste, .dialog > .d-inhalt > .dialog-leiste {
     position: sticky; bottom: -22px; z-index: 1;

@@ -162,7 +162,7 @@ export const BEFUND = `
   .kartenkopf + .befund-verweis { margin-top: 0; }
 
   /* Fenster eines Kennwerts. */
-  .dialog.befund-fenster { max-width: 720px; }
+  .dialog.befund-fenster { max-width: clamp(720px, 70vw, 1200px); }
   .befund-detail { display: flex; flex-direction: column; gap: 12px; }
   .befund-detail > .befund-feld, .befund-detail > .befund-vergleich, .befund-detail > .befund-erledigt,
   .befund-detail > .befund-lieferungen { margin-top: 0; }
