@@ -16,6 +16,9 @@ export const ALLGEMEIN = `
   .status-zeile.klickbar:hover { background: var(--hn-flaeche); border-radius: var(--hn-radius-feld); }
   /* Ein Ring für jedes Bedienelement mit der Tastatur; Ausnahmen setzen nur einen anderen Abstand. */
   :focus-visible { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
+  /* Was den Fokus bekommt, hält unter der klebenden Leiste; in der Leiste selbst gilt das nicht. */
+  :is(button, select, input, summary, [tabindex="0"]) { scroll-margin-top: var(--hn-leiste, 0px); }
+  .leiste { --hn-leiste: 0px; }
   /* Gleich breite Ziffern: Ein Wert, der sich bei jedem Abruf ändert, bleibt stehen. */
   .status-zeile .wert, .zeile .wert, .erzeuger-werte, .gross .zahl, .regler .zahl, .befund-wert .zahl { font-variant-numeric: tabular-nums; }
   /* Ein fehlender Wert tritt zurück, auch als große Zahl und in der Farbe der Sonne. */

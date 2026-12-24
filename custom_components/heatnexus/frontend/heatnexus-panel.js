@@ -498,13 +498,17 @@ class HeatNexusPanel extends Grundlage {
     this._nachUnterbrechungNeuZeichnen();
     const alteLeiste = this.shadowRoot.querySelector(".reiter");
     const vorher = (alteLeiste && alteLeiste.scrollLeft) || 0;
+    // Wer mit der Tastatur bedient, steht nach dem Neuaufbau wieder an derselben Stelle.
+    const aktiv = this.shadowRoot.activeElement;
+    const tastatur = aktiv && !aktiv.closest(".schleier") && aktiv.matches && aktiv.matches(":focus-visible");
+    const wiederfinden = tastatur ? this._fokusStelle(aktiv) : null;
     this._flaecheErsetzen(...stil, inhalt);
     this._reiterZeigen(inhalt, vorher);
     if (this._tastaturFokus) {
       const taste = inhalt.querySelector(this._tastaturFokus);
       this._tastaturFokus = null;
       if (taste) taste.focus();
-    }
+    } else if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
     this._verlaufKarteLaden();
     this._lageMerken();
     this._reiterWechsel(gewaehlt);
@@ -658,6 +662,8 @@ class HeatNexusPanel extends Grundlage {
       punkt.appendChild(text);
       punkt.addEventListener("click", () => {
         zu();
+        // Der Punkt verschwindet mit dem Menü; ein Fenster gibt den Fokus so an die Menütaste zurück.
+        taste.focus();
         ruf();
       });
       liste.appendChild(punkt);
@@ -789,6 +795,8 @@ class HeatNexusPanel extends Grundlage {
     const leiste = inhalt.querySelector(".reiter");
     if (!leiste) return;
     leiste.scrollLeft = vorher;
+    // Die klebende Leiste verdeckt sonst, was die Tabulatortaste nach oben ins Bild holt.
+    inhalt.style.setProperty("--hn-leiste", `${leiste.parentElement.offsetHeight || 0}px`);
     // Beim ersten Aufbau haben Tasten und Symbole oft noch keine Breite; ein Bild später stimmt sie.
     if (nochmal) requestAnimationFrame(() => this.isConnected && this._reiterZeigen(inhalt, leiste.scrollLeft, false));
     const taste = leiste.querySelector('[aria-selected="true"]');

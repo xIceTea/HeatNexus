@@ -2510,7 +2510,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 3
+    assert len(json.loads(lauf.stdout)["faelle"]) == 5
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

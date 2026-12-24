@@ -2,7 +2,7 @@
 
 export const EINSTELLUNGEN = `
   /* --- Seite „Einstellungen“ ------------------------------------------- */
-  .es-seite { container: es-seite / inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .es-seite { --hn-leiste: 76px; container: es-seite / inline-size; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
   .es-kopf { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 16px 8px 8px; }
   .es-titel { flex: 1; min-width: 0; }
   .es-kopf h1 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; line-height: 1.25; outline: none; }
@@ -77,7 +77,7 @@ export const EINSTELLUNGEN = `
   }
 
   /* Karte und Zeilen eines Bereichs. */
-  .es-koerper .es-karte { padding-top: 8px; padding-bottom: 8px; outline: none; scroll-margin-top: 76px; }
+  .es-koerper .es-karte { padding-top: 8px; padding-bottom: 8px; outline: none; scroll-margin-top: var(--hn-leiste); }
   .es-kartenkopf h3 { flex: 1; margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; opacity: 1; color: inherit; }
   .es-koerper .es-kartenkopf { display: flex; align-items: center; min-height: 44px; margin: 0; }
   .es-karte.klappkarte[open] > summary { margin-bottom: 0; }
