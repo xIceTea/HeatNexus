@@ -185,6 +185,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Warmwasser laden abbrechen“ stellt den Heizkreis nicht mehr auf eine veraltete Betriebswahl zurück.
 - Steuerung: Mit „−“ und „+“ geänderte Werte gehen beim schnellen Verlassen der Seite nicht verloren.
 - Dashboard: Das Schaubild erscheint nach dem ersten Einlesen ohne Neuladen der Seite.
+- Dashboard: Das Schaubild rechnet nur noch neu, wenn sich ein gezeigter Wert ändert.
 
 **Kessel**
 - BioWIN, PuroWIN: Ein Ausfall der Steuerung verlängert keinen Brennerlauf mehr.
