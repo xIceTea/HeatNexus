@@ -35,6 +35,7 @@ def faelle() -> list[str]:
         "Pflege: nur Fälliges steht da",
         "Pflege: Gerät und Rest darunter",
         "Pflege: Stunden bis zum Notbetrieb",
+        "Pflege: Notbetrieb ohne bekannte Stunden",
         "Pflege: ohne Rest der Tag der letzten",
         "Pflege: Frist in Worten",
         "Kopf: zählt die Punkte",

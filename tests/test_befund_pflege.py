@@ -637,7 +637,7 @@ def _kessel(lauf, werte, fct=9, klasse="1415"):
 
 
 def _bis_notbetrieb(p, lauf, staende, adresse="/20/61/0", art="reinigung", **kessel):
-    """Die Stände `(Rest, Betriebsstunden, Streikbetrieb)` nacheinander messen; danach der Befund."""
+    """Die Stände `(Rest, Betriebsstunden, Streikbetrieb)` messen; danach Notbetrieb und Stunden."""
     archiv = load_standalone("befund.archiv").Archiv()
     for rest, bh, streik in staende:
         werte = {adresse: rest, "/2/81/0": bh, "/41/51/0": streik}
@@ -645,41 +645,42 @@ def _bis_notbetrieb(p, lauf, staende, adresse="/20/61/0", art="reinigung", **kes
         lauf.messen(c, archiv, HEUTE)
     pflege = next(z.pflege for z in lauf.pflegeziele_von(c) if z.pflege.art == art)
     angaben = p.befund(pflege, archiv.pflege_eintrag("/1/60/0", art), HEUTE).angaben
-    return angaben.get("notbetrieb_in_h")
+    return angaben.get("notbetrieb", False), angaben.get("notbetrieb_in_h")
 
 
 @pytest.mark.parametrize(
     ("staende", "stunden"),
     [
-        ([("5", "1000", None), ("0", "1009", "1")], 96),
-        ([("5", "1000", None), ("0", "1009", "1"), ("0", "1104", None)], 1),
-        # Läuft der Zähler ab, während Home Assistant aus ist, zählt der Rest von davor mit.
-        ([("60", "1000", None), ("0", "1070", "1")], 90),
-        ([("120", "1000", None), ("0", "1170", "1")], 50),
+        ([("5", "1000", None), ("0", "1009", "1")], (True, 96)),
+        # Nach dem Ablauf zählen nur noch die Betriebsstunden, auch über eine Pause hinweg.
+        ([("5", "1000", None), ("0", "1009", "1"), ("0", "1104", None)], (True, 1)),
+        # Läuft der Zähler in einer Pause ab, steht der Zeitpunkt nicht fest.
+        ([("60", "1000", None), ("0", "1120", "1")], (True, None)),
+        ([("60", "1000", None), ("0", "1120", "1"), ("0", "1121", "1")], (True, None)),
         # Spätestens mit dem ersten Abruf ohne Rest ist er abgelaufen.
-        ([("5", "1000", None), ("0", "1002", "1"), ("0", "1012", None)], 90),
-        # Eingeschaltet, aber die Stunden sind um: Dann meldet die Steuerung den Notbetrieb selbst.
-        ([("5", "1000", None), ("0", "1105", "1")], None),
-        ([("5", "1000", None), ("0", "1004", "0")], None),
+        ([("5", "1000", None), ("0", "1002", "1"), ("0", "1012", None)], (True, 90)),
+        # Sind die Stunden um, steht keine Zahl mehr da.
+        ([("5", "1000", None), ("0", "1005", "1"), ("0", "1105", "1")], (True, None)),
+        ([("5", "1000", None), ("0", "1004", "0")], (False, None)),
         # Solange der Schalter nicht gelesen ist, steht nichts da.
-        ([("5", "1000", None), ("0", "1004", None)], None),
+        ([("5", "1000", None), ("0", "1004", None)], (False, None)),
         # Wann der Zähler ablief, hat niemand gesehen.
-        ([("0", "1004", "1")], None),
-        ([("5", "1000", "1"), ("0", "1050", "1"), ("300", "1060", "1")], None),
+        ([("0", "1004", "1")], (True, None)),
+        ([("5", "1000", "1"), ("0", "1050", "1"), ("300", "1060", "1")], (False, None)),
         # Ein getauschter Automat beginnt die Betriebsstunden von vorn.
-        ([("5", "1000", "1"), ("0", "3", "1")], None),
-        ([("5", "1000", "1"), ("0", "3", "1"), ("0", "1010", "1")], None),
+        ([("5", "1000", "1"), ("0", "3", "1")], (True, None)),
+        ([("5", "1000", "1"), ("0", "3", "1"), ("0", "1010", "1")], (True, None)),
     ],
 )
 def test_streikbetrieb_kuendigt_den_notbetrieb_an(p, lauf, staende, stunden):
     assert _bis_notbetrieb(p, lauf, staende) == stunden
 
 
-def test_der_notbetrieb_gilt_nur_wo_er_belegt_ist(p, lauf):
+def test_der_notbetrieb_nennt_stunden_nur_wo_sie_belegt_sind(p, lauf):
     staende = [("5", "1000", None), ("0", "1010", "1")]
     purowin = {"adresse": "/39/91/0", "art": "asche", "fct": 25, "klasse": "1414"}
-    assert _bis_notbetrieb(p, lauf, staende, **purowin) == 95
-    assert _bis_notbetrieb(p, lauf, staende, klasse="1403") is None
+    assert _bis_notbetrieb(p, lauf, staende, **purowin) == (True, None)
+    assert _bis_notbetrieb(p, lauf, staende, klasse="1403") == (False, None)
 
 
 @pytest.mark.parametrize(

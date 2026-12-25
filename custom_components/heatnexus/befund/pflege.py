@@ -31,8 +31,9 @@ SPRUNG_ANTEIL = 0.1
 # Ein Rücksetzen hebt den Zähler auf das ganze Intervall; ein gelernter kleiner Höchstwert darf
 # Schwankungen um wenige Stunden nicht zur erledigten Pflege machen.
 SPRUNG_MIN_H = 24.0
-# So viele Betriebsstunden nach Ablauf eines Restzählers geht der Kessel in den Notbetrieb.
-NOTBETRIEB_NACH_H = 100.0
+# Der Restzähler sinkt nach Brennstoffmenge, nicht nach Betriebsstunden: Liegen mehr als so viele
+# zwischen zwei Abrufen, steht nicht fest, wann er ablief.
+ABLAUF_LUECKE_H = 10.0
 # Ab hier ist das `max` eines Datenpunkts sein Wertebereich, kein Intervall.
 OHNE_MAX = 65534
 BALD_TAGE = 7
@@ -62,6 +63,8 @@ class Pflege:
     # `41/51` Streikbetrieb: Bleibt diese Pflege liegen, taktet der Kessel; leere Klassen heißt alle.
     streik: str | None = None
     streik_klassen: tuple[str, ...] = ()
+    # Betriebsstunden vom Ablauf des Zählers bis zum Notbetrieb; `None` kündigt ihn ohne Zahl an.
+    notbetrieb_nach_h: float | None = None
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -230,26 +233,27 @@ def ablaufstand(eintrag: dict[str, Any], rest: float, bh: float) -> float | None
     """Betriebsstunden beim Ablauf des Restzählers, auch wenn er zwischen zwei Abrufen ablief.
 
     `bh + rest` ist eine Schätzung, spätestens beim ersten Abruf ohne Rest war der Zähler abgelaufen.
-    Fallen die Betriebsstunden, ist der Automat getauscht und der Ablauf unbekannt.
+    Nach einer langen Lücke und bei gefallenen Betriebsstunden ist der Ablauf unbekannt.
     """
     if rest > 0:
         return bh + rest
     zuvor, ablauf = zahl(eintrag.get("bh")), zahl(eintrag.get("bh_ablauf"))
     if zuvor is None or ablauf is None or bh < zuvor:
         return None
+    if ablauf > zuvor and bh - zuvor > ABLAUF_LUECKE_H:
+        return None
     return min(ablauf, bh)
 
 
-def notbetrieb_in(eintrag: dict[str, Any]) -> float | None:
-    """Betriebsstunden bis zum Notbetrieb wegen einer liegen gebliebenen Pflege.
-
-    `None` ohne eingeschalteten Streikbetrieb, ohne gesehenen Ablauf und sobald die Stunden um sind.
-    """
-    rest, bh, ablauf = (zahl(eintrag.get(f)) for f in ("rest", "bh", "bh_ablauf"))
-    if not eintrag.get("streik") or rest is None or rest > 0 or bh is None or ablauf is None:
-        return None
-    seither = bh - ablauf
-    return NOTBETRIEB_NACH_H - seither if 0 <= seither < NOTBETRIEB_NACH_H else None
+def notbetrieb_angaben(pflege: Pflege, eintrag: dict[str, Any]) -> dict[str, Any]:
+    """Der drohende Notbetrieb einer abgelaufenen Pflege, mit Betriebsstunden nur bei bekanntem Ablauf."""
+    if not eintrag.get("streik"):
+        return {}
+    bh, ablauf = zahl(eintrag.get("bh")), zahl(eintrag.get("bh_ablauf"))
+    if pflege.notbetrieb_nach_h is None or bh is None or ablauf is None:
+        return {"notbetrieb": True}
+    stunden = pflege.notbetrieb_nach_h - (bh - ablauf)
+    return {"notbetrieb": True} | ({"notbetrieb_in_h": stunden} if stunden > 0 else {})
 
 
 def laufzeit_stand(
@@ -374,8 +378,7 @@ def _zaehler(
         # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
         angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
     if rest <= 0:
-        if (stunden := notbetrieb_in(eintrag)) is not None:
-            angaben["notbetrieb_in_h"] = stunden
+        angaben |= notbetrieb_angaben(pflege, eintrag)
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
     if stufe == form.SAMMELT and not jahr:

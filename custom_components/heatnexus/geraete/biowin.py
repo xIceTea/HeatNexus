@@ -252,6 +252,7 @@ BEFUND = {
             "adresse": "/20/61/0",
             "streik": "/41/51/0",
             "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
         },
         {
             "art": "hauptreinigung",
@@ -259,6 +260,7 @@ BEFUND = {
             "adresse": "/20/62/0",
             "streik": "/41/51/0",
             "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
         },
         # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
         {
