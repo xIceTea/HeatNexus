@@ -47,7 +47,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
 - Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
 - Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
-- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine Absenkung oder Heizpause der Automatik.
+- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
