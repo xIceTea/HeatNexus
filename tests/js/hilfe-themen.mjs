@@ -194,6 +194,8 @@ const befund = {};
   flaeche._befundLaeuft = Promise.resolve();
   flaeche._hilfeSpringen({ anlage: flaeche._anlagen()[0], reiter: "wartung", karte: "pflege" });
   const vorher = lage(seite);
+  // So steht es nach dem Laden: der Abruf ist beendet, der Stand da.
+  flaeche._befundLaeuft = null;
   flaeche._befund = { a: { lage: {}, abschnitte: [{ art: "pflege", kennung: "K", titel: "Kessel", befunde: [{ art: "pflege_asche", status: "sammelt", wert: null, angaben: {} }] }] } };
   flaeche._befundZeit = Date.now();
   flaeche._gebaut = false;
