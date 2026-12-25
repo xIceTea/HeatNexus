@@ -134,7 +134,7 @@ export const BefundKachelMixin = (Basis) =>
         return letzte ? this._kalenderdatum(letzte.tag) : "";
       }
       if (a.gereinigt_am) return this._kalenderdatum(a.gereinigt_am);
-      if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
+      if (b.art === "brennstoff") return this._vorratText(Number(a.bestand), a.einheit);
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
       if (b.art === "heizkosten") return this._hkEuro(b.wert);
       const zahl = this._befundZahl(b.wert);
