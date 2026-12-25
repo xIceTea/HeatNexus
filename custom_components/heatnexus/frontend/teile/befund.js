@@ -858,7 +858,7 @@ export const BefundMixin = (Basis) =>
         [a.zuletzt && !(a.erledigt || []).length ? this._kalenderdatum(a.zuletzt) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
-        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
+        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Verbrauch angepasst um", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
         [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],

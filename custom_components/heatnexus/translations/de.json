@@ -1518,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bei gezählten Säcken lässt sich der Verbrauch nicht anpassen."
+    },
     "lieferung_unbekannt": {
       "message": "Eine Lieferung mit der Kennung {lieferung} gibt es nicht."
     },
@@ -1752,6 +1755,16 @@
         "lieferung": {
           "name": "Lieferung",
           "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Verbrauch anpassen",
+      "description": "Erhöht oder senkt den gerechneten Brennstoffverbrauch. Der Vorrat seit der letzten Lieferung wird neu gerechnet.",
+      "fields": {
+        "prozent": {
+          "name": "Prozent",
+          "description": "Über 0 für mehr Verbrauch als gerechnet, unter 0 für weniger."
         }
       }
     },

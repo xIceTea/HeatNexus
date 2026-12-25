@@ -351,6 +351,10 @@ export const BEFUND = `
   .befund-felder { display: grid; grid-template-columns: fit-content(50%) auto minmax(0, 1fr); align-items: center; gap: 12px 10px; margin-top: 18px; }
   .befund-felder .dialog-zahl-zeile { display: contents; }
   .befund-felder .dialog-zahl-zeile[hidden] { display: none; }
+  .befund-felder .zahl-feld { grid-column: 2 / -1; }
+  .befund-felder .zahl-feld + span { display: none; }
+  .befund-felder .zahl-wert { flex: 1; justify-content: center; }
+  .befund-felder .zahl-wert input { flex: none; width: 4ch; }
   /* Alle Felder gleich breit; der Liefertag passt hinein, ein Lieferant mit üblicher Länge auch. */
   .befund-felder .dialog-zahl { box-sizing: border-box; width: 150px; }
   .befund-felder .befund-datum { grid-column: 2 / 4; justify-self: start; }

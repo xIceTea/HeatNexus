@@ -97,6 +97,21 @@ def test_korrektur_wirkt_auf_den_verbrauch(bs):
     assert next(iter(verbrauch.values())) == pytest.approx(1.3 * 120 / (0.8 * 745), abs=1e-4)
 
 
+def test_anpassung_in_prozent_ersetzt_die_gelernte_korrektur(bs):
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.5, 0.8]}
+    mehr = bs.mit_anpassung(lager, 12)
+    assert bs.korrektur(mehr) == pytest.approx(1.12)
+    assert bs.korrektur(bs.mit_anpassung(mehr, -20)) == pytest.approx(0.8)
+    assert bs.mit_anpassung(mehr, 0)["korrekturen"] == []
+
+
+def test_die_anpassung_nennt_den_verbrauch_ohne_korrektur(bs):
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.25]}
+    angaben = bs._anpassung(lager, {"2026-11-02": 5.0})
+    assert angaben == {"anpassung": {"prozent": 25, "gebucht": 10.0, "verbraucht": 4.0}}
+    assert bs._anpassung(lager | {"von_hand": True}, {}) == {}
+
+
 def test_bestand_zieht_verbrauch_seit_lieferung_ab(bs):
     lager = {"bestand": 10.0, "seit": "2026-11-17"}
     verbrauch = {"2026-11-16": 1.0, "2026-11-18": 0.5, "2026-11-19": 0.5}

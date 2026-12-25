@@ -6,6 +6,7 @@
  * und über die Taste der Integration.
  */
 
+import { zahlHuelle } from "./zahlfeld.js";
 import { heuteServer } from "./zeit.js";
 
 // Titel und Fragen je Pflege; der Schlüssel kommt vom Server (`eingabe.pflege`).
@@ -181,7 +182,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
     _vorratAnpassen(entity, b) {
-      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b)], nachher: () => this._vorgangFertig(b) });
+      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
     }
 
     _lieferModus(entity, b) {
@@ -249,12 +250,36 @@ export const BefundEingabeMixin = (Basis) =>
       if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
       const lesen = () => feldMenge(vorrat);
       return {
-        name: this._t("Noch im Lager"),
+        name: this._t("Im Lager"),
         frage: () => this._t("Wie viel ist noch im Lager?"),
         felder: [[this._t("Vorrat"), vorrat, einheit]],
         danach: () => this._vorratText(lesen(), einheit),
         lesen,
         speichern: (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false),
+      };
+    }
+
+    /** Der Verbrauch in Prozent mehr oder weniger als gerechnet; der Vorrat danach gilt seit der letzten Befüllung. */
+    _verbrauchModus(entity, b) {
+      const { einheit = "", anpassung } = b.angaben || {};
+      if (!anpassung) return null;
+      const prozent = this._befundZahlfeld();
+      Object.assign(prozent, { min: "-50", max: "100", step: "1", value: String(anpassung.prozent) });
+      const name = this._t("Anpassung");
+      const lesen = () => {
+        const wert = feldZahl(prozent);
+        return Number.isInteger(wert) && wert >= -50 && wert <= 100 ? wert : null;
+      };
+      return {
+        name: this._t("Verbrauch"),
+        frage: () => "",
+        felder: [[name, zahlHuelle(prozent, { t: (text) => this._t(text), name, einheit: "%" }), ""]],
+        danach: () => {
+          const wert = lesen();
+          return wert === null ? null : this._vorratText(Math.max(anpassung.gebucht - anpassung.verbraucht * (1 + wert / 100), 0), einheit);
+        },
+        lesen,
+        speichern: (wert) => this._hass.callService("heatnexus", "brennstoff_verbrauch_anpassen", { prozent: wert }, { entity_id: entity }, false),
       };
     }
 
@@ -536,7 +561,8 @@ export const BefundEingabeMixin = (Basis) =>
     _befundFelder(felder) {
       const raster = element("div", "befund-felder");
       felder.forEach(([beschriftung, feld, einheit, gruppe]) => {
-        const zeile = element("label", "dialog-zahl-zeile");
+        // Ein `label` um „− Wert +“ gäbe den Tipp auf den Namen an die erste Taste weiter.
+        const zeile = element(feld.className === "zahl-feld" ? "div" : "label", "dialog-zahl-zeile");
         if (gruppe) zeile.dataset.gruppe = gruppe;
         zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
         raster.appendChild(zeile);

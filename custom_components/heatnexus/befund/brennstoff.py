@@ -58,6 +58,26 @@ def korrektur(lager: dict[str, Any]) -> float:
     return sum(werte) / len(werte) if werte else 1.0
 
 
+def mit_anpassung(lager: dict[str, Any], prozent: int) -> dict[str, Any]:
+    """Der Verbrauch um `prozent` mehr oder weniger als gerechnet, statt der gelernten Korrekturen."""
+    return lager | {"korrekturen": [round(1 + prozent / 100, 2)] if prozent else []}
+
+
+def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float]) -> dict[str, Any]:
+    """Womit das Fenster den Vorrat zur neuen Anpassung rechnet; gezählte Säcke haben keine."""
+    if lager.get("von_hand") or lager.get("bestand") is None:
+        return {}
+    gebucht = lager["bestand"]
+    roh = bestand(lager, verbrauch, klemmen=False) or 0.0
+    return {
+        "anpassung": {
+            "prozent": round((korrektur(lager) - 1) * 100),
+            "gebucht": gebucht,
+            "verbraucht": round((gebucht - roh) / korrektur(lager), 4),
+        }
+    }
+
+
 def _deltas(zaehler: dict[str, float], grenze: float) -> dict[str, float]:
     """Zuwachs je Tag; über Tage ohne Stand verteilt er sich gleich auf jeden dieser Tage."""
     staende = sorted((t, w) for t, w in zaehler.items() if w is not None)
@@ -508,7 +528,9 @@ def befund(
         "vorjahr": bool(jahr),
         "lieferungen": lieferungen,
         "kosten": kosten_je_jahr(lieferungen),
-    } | _lagerraum_mit_wirkung(lager, verbrauch, vorrat, lieferungen)
+    }
+    angaben |= _lagerraum_mit_wirkung(lager, verbrauch, vorrat, lieferungen)
+    angaben |= _anpassung(lager, verbrauch)
     gezaehlt = lager.get("weise") == "zaehler" or bool(lager.get("korrekturen"))
     stufe = form.BELASTBAR if gezaehlt else form.VORLAEUFIG
     if vorrat <= 0:

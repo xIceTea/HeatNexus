@@ -1518,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Item {eintrag} kan pas worden verwijderd als de storing niet meer actief is."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bij getelde zakken kan het verbruik niet worden aangepast."
+    },
     "lieferung_unbekannt": {
       "message": "Er is geen levering met kenmerk {lieferung}."
     },
@@ -1752,6 +1755,16 @@
         "lieferung": {
           "name": "Levering",
           "description": "Kenmerk van de levering, zoals het attribuut `lieferungen` van de sensor „Brandstof volstaat tot” het noemt."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Verbruik aanpassen",
+      "description": "Verhoogt of verlaagt het berekende brandstofverbruik. De voorraad sinds de laatste levering wordt opnieuw berekend.",
+      "fields": {
+        "prozent": {
+          "name": "Procent",
+          "description": "Boven 0 voor meer verbruik dan berekend, onder 0 voor minder."
         }
       }
     },

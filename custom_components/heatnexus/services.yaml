@@ -325,6 +325,28 @@ brennstoff_lieferung_aendern:
       selector:
         date:
 
+brennstoff_verbrauch_anpassen:
+  name: Verbrauch anpassen
+  description: >-
+    Erhöht oder senkt den gerechneten Brennstoffverbrauch. Der Vorrat seit der
+    letzten Lieferung wird neu gerechnet.
+  target:
+    entity:
+      integration: heatnexus
+      domain: number
+  fields:
+    prozent:
+      name: Prozent
+      description: Über 0 für mehr Verbrauch als gerechnet, unter 0 für weniger.
+      required: true
+      selector:
+        number:
+          min: -50
+          max: 100
+          step: 1
+          mode: box
+          unit_of_measurement: "%"
+
 brennstoff_lieferung_loeschen:
   name: Lieferung löschen
   description: >-

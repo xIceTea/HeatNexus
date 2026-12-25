@@ -294,7 +294,7 @@ const LIEFERUNGEN = {
 
 {
   const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
-  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
   const vorrat = feldZu(element, "Vorrat");
   if (vorrat.value !== "15") throw new Error(`Vorgabe ${vorrat.value} statt des gerechneten Vorrats`);
   vorrat.value = "7.5";
@@ -343,7 +343,7 @@ const LIEFERUNGEN = {
 
 {
   const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
-  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
   taste(element.shadowRoot, "Abbrechen").ausloesen("click");
   await abwarten();
   if (gerufen.length || element.shadowRoot.querySelector(".schleier")) throw new Error("Abbruch schrieb oder blieb offen");
@@ -464,11 +464,30 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   feldZu(element, "Rest vor der Lieferung").value = "3";
   dialog.ausloesen("input");
   if (danach(element) !== "8\u202fSrm") throw new Error(danach(element));
-  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
   if (!dialogtext(element).includes("Wie viel ist noch im Lager?") || danach(element) !== "15\u202fSrm") throw new Error(danach(element));
   const klappe = element.shadowRoot.querySelector(".befund-mehr");
   if (klappe.open || !klappe.textContent.includes("Preis")) throw new Error("weitere Angaben nicht eingeklappt");
   faelle.push("Vorrat anpassen: Umschalter und Vorrat danach");
+}
+
+{
+  // Der Verbrauch in Prozent: Minus und Plus, der Vorrat danach rechnet seit der letzten Befüllung.
+  const b = structuredClone(BRENNSTOFF);
+  b.angaben.anpassung = { prozent: 0, gebucht: 20, verbraucht: 5 };
+  const { element, gerufen } = oeffnen(b, "Anpassen");
+  taste(element.shadowRoot, "Verbrauch").ausloesen("click");
+  if (danach(element) !== "15\u202fSrm") throw new Error(danach(element));
+  const huelle = element.shadowRoot.querySelector(".zahl-feld");
+  const feld = huelle.querySelector("input");
+  feld.value = "19";
+  huelle.querySelectorAll(".zahl-taste")[1].ausloesen("click");
+  element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  if (feld.value !== "20" || danach(element) !== "14\u202fSrm") throw new Error(`${feld.value} ${danach(element)}`);
+  taste(element.shadowRoot, "Speichern").ausloesen("click");
+  await abwarten();
+  if (gerufen.length !== 1 || gerufen[0].dienst !== "brennstoff_verbrauch_anpassen" || gerufen[0].daten.prozent !== 20) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Vorrat anpassen: Verbrauch in Prozent");
 }
 
 {

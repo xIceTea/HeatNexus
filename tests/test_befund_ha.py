@@ -999,6 +999,34 @@ async def test_lieferung_aendern_und_loeschen_per_dienst(hass, brennstoffzahlen)
     assert lager["bestand"] == pytest.approx(bestand - 4.0)
 
 
+async def test_verbrauch_anpassen_per_dienst(hass, brennstoffzahlen):
+    """Der Dienst setzt nur die Rechnung; außerhalb der Grenzen und bei gezählten Säcken lehnt er ab."""
+    from homeassistant.exceptions import ServiceValidationError
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0)
+
+    async def anpassen(prozent):
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_verbrauch_anpassen",
+            {"prozent": prozent},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+
+    await anpassen(12)
+    assert sammler.archiv.lager(KESSEL)["korrekturen"] == [1.12]
+    assert sammler.archiv.lager(KESSEL)["bestand"] == pytest.approx(3.0)
+    with pytest.raises(vol.Invalid):
+        await anpassen(101)
+    sammler.archiv.lager_setzen(KESSEL, sammler.archiv.lager(KESSEL) | {"von_hand": True})
+    with pytest.raises(ServiceValidationError):
+        await anpassen(5)
+    assert sammler.archiv.lager(KESSEL)["korrekturen"] == [1.12]
+
+
 async def test_lieferung_per_dienst_nur_fuer_echte_lieferungen(hass, brennstoffzahlen):
     """Eine unbekannte Kennung und ein eingetragener Bestand werden mit Meldung abgewiesen."""
     from homeassistant.exceptions import ServiceValidationError
