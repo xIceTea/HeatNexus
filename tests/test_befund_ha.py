@@ -358,6 +358,10 @@ async def test_sensoren_je_heizkreis_und_kessel(hass, anlage):
     for sensor in angelegt:
         sensor.hass = hass
         assert sensor.extra_state_attributes["status"] is not None, sensor.unique_id
+    # „Räume am Ziel“ zählt ganze Prozent, wie an der Kachel der Auswertung.
+    stellen = {s.unique_id.rsplit("-", 1)[1]: s.suggested_display_precision for s in angelegt}
+    assert stellen["raeume"] == 0
+    assert stellen["naechte"] == 1
 
 
 async def test_ein_spaeter_bekannter_kessel_bekommt_seine_sensoren(hass, anlage):
