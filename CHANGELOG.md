@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, LogWIN, AeroWIN: „Anlagenkonfiguration“ nennt das Schema statt der Nummer.
 - Solar: „Hydraulikschema Solar“ zeigt bei 1 bis 5 die Bedeutung statt der Nummer.
 - Werksebene: „Analog-Sollwert“ zeigt „Temperatur“, „Leistung“ oder „Aus“ statt einer Stufe.
+- Automationen mit den alten Texten von „Anlagenkonfiguration“, „Hydraulikschema Solar“ oder „Analog-Sollwert“ brauchen die neuen.
 
 ### Behoben
 
