@@ -24,6 +24,7 @@ import {
   ablegen,
   ordnungAnwenden,
 } from "../ordnung.js";
+import { zeilenKennung } from "../statusplatz.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
 import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
@@ -339,45 +340,52 @@ export const UebersichtMixin = (Basis) =>
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
     if (plaketten) karte.appendChild(plaketten);
-    const teile = this._statusTeile(anlage, (eintrag) => !imBild.has(eintrag.entity));
+    const auswahl = this._statusAuswahl(anlage, imBild);
+    const teile = this._statusTeile(anlage, auswahl);
     const kennungen = ordnungAnwenden(teile.map((teil) => teil.kennung), this._statusOrdnung(anlage));
     const gezeigt = kennungen.map((kennung) => teile.find((teil) => teil.kennung === kennung)).filter((teil) => teil.knoten.length);
-    if (!gezeigt.length) {
-      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
-      if (imBild.size) return plaketten ? karte : null;
+    if (this._anordnen) this._statusKopf(anlage, karte, imBild);
+    this._statusStand = { ...this._statusStand, [anlage.id]: this._statusVerlegt(anlage) };
+    if (!gezeigt.length && !this._anordnen) {
+      // Stehen die Werte woanders, fehlt nichts; ohne Plaketten entfällt die Karte dann.
+      if (plaketten) return karte;
+      if (auswahl.zeilen.length || imBild.size) return null;
       karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
       return karte;
     }
     const sichtbar = gezeigt.map((teil) => teil.kennung);
     gezeigt.forEach((teil) => {
-      if (this._anordnen) karte.appendChild(this._statusRahmen(anlage, teil, kennungen, sichtbar));
+      if (this._anordnen) karte.appendChild(this._statusRahmen(anlage, teil, kennungen, sichtbar, auswahl));
       else karte.append(...teil.knoten);
     });
+    if (this._anordnen && auswahl.entfernt.length) {
+      const zeilen = auswahl.entfernt.map((kennung) => auswahl.zeilen.find((zeile) => zeile.kennung === kennung));
+      karte.appendChild(this._entferntListe(zeilen, `status|${anlage.id}|`, (kennung) => {
+        this._tastaturFokus = `[data-status="${this._kartenVorwahl(anlage)}${kennung}"]`;
+        this._statusUmschalten(anlage, kennung, imBild);
+      }));
+    }
     return karte;
   }
 
   /**
    * Die Einträge des Systemstatus in ihrer Standardfolge: Statuszeilen, je Erzeuger ein Block, die Leitwerte,
-   * die keine andere Karte zeigt, zuletzt die Regelung. Ein Eintrag ohne Knoten steht im Schaubild.
+   * die keine andere Karte zeigt, hinzugefügte Werte, zuletzt die Regelung. Ein Eintrag ohne Knoten steht woanders.
    */
-  _statusTeile(anlage, frei) {
-    const erzeuger = anlage.erzeuger || [];
-    const belegt = new Set([
-      ...(anlage.warmwasser || []).map((eintrag) => eintrag.entity),
-      ...(anlage.status || []).map((eintrag) => eintrag.entity),
-      ...erzeuger.flatMap((block) => [...(block.kopf || []), ...(block.zeilen || [])]).map((eintrag) => eintrag.entity),
-    ]);
-    const zeile = (eintrag, bauen) => (frei(eintrag) ? [bauen()] : []);
+  _statusTeile(anlage, auswahl) {
+    const { zeilen, gezeigt, imBild } = auswahl;
+    const teile = (gruppe, bauen) =>
+      zeilen
+        .filter((zeile) => zeile.gruppe === gruppe)
+        .map((zeile) => ({ kennung: zeile.kennung, wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
+    const einfach = (zeile) => this._statuszeile(zeile.entity, zeile.titel, zeile.symbol);
     return [
-      ...(anlage.status || []).map((eintrag) => ({
-        kennung: `status:${eintrag.entity}`,
-        knoten: zeile(eintrag, () => this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)),
-      })),
-      ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, frei)] })),
-      ...(anlage.kennwerte || [])
-        .filter((kennwert) => !belegt.has(kennwert.entity))
-        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
-      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
+      ...teile("status", einfach),
+      ...(anlage.erzeuger || []).map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, auswahl)] })),
+      ...teile("leitwert", (zeile) => this._leitwertzeile(zeile.eintrag)),
+      // Angebotene, nicht gewählte Werte gehören nicht in die gespeicherte Reihenfolge.
+      ...teile("wert", einfach).filter((teil) => teil.knoten.length),
+      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, (eintrag) => !imBild.has(eintrag.entity)) : [] },
     ];
   }
 
@@ -395,10 +403,10 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * In der Anordnung: ein Eintrag gesperrt im Rahmen mit Pfeilen nach oben und unten. Ziehen und die
+   * In der Anordnung: ein Eintrag gesperrt im Rahmen mit Pfeilen, eine Wertzeile auch mit Entfernen. Ziehen und die
    * Pfeiltasten wirken nur am Rahmen; unter „Alle“ nimmt ein Eintrag nur Einträge seiner Anlage an.
    */
-  _statusRahmen(anlage, teil, kennungen, sichtbar) {
+  _statusRahmen(anlage, teil, kennungen, sichtbar, auswahl) {
     // Mit der Anlage davor bleiben Kennung, Fokus und Ziehen unter „Alle“ bei ihrer Karte.
     const vorwahl = this._kartenVorwahl(anlage);
     const mit = (liste) => liste.map((k) => vorwahl + k);
@@ -411,7 +419,16 @@ export const UebersichtMixin = (Basis) =>
     const inhalt = teil.knoten.length === 1 ? teil.knoten[0] : document.createElement("div");
     if (inhalt !== teil.knoten[0]) inhalt.append(...teil.knoten);
     inhalt.setAttribute("inert", "");
-    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, senkrecht: true });
+    const entfernen = teil.wert
+      ? () => {
+          // Entferntes steht unter „Entfernt“; ein hinzugefügter Wert verschwindet, dann bleibt der Fokus an „+ Wert“.
+          const stelle = `status|${anlage.id}`;
+          this._tastaturFokus = auswahl.hinzugefuegt.has(teil.kennung) ? `[data-plus="${stelle}"]` : `[data-zurueck="${stelle}|${teil.kennung}"]`;
+          this._statusUmschalten(anlage, teil.kennung, auswahl.imBild);
+        }
+      : undefined;
+    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, entfernen, senkrecht: true });
+    if (auswahl.hinzugefuegt.has(teil.kennung)) this._alsHinzugefuegt(rahmen, inhalt.querySelector(".titel"));
     rahmen.classList.add("status-eintrag");
     rahmen.dataset.status = kennung;
     rahmen.setAttribute("tabindex", "0");
@@ -444,7 +461,8 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /** Ein Erzeuger im Systemstatus: Name, Kopfwerte und Pfeil; offen je Anlage, unter „Alle“ zu. */
-  _erzeugerblock(block, frei = () => true) {
+  _erzeugerblock(block, auswahl) {
+    const frei = (eintrag) => auswahl.gezeigt.has(zeilenKennung(eintrag));
     const schluessel = `${this._alleAnlagen() ? "alle" : "anlage"}:${block.id}`;
     const bereich = document.createElement("details");
     bereich.className = "status-erzeuger";
@@ -460,7 +478,9 @@ export const UebersichtMixin = (Basis) =>
     kopf.append(name, werte, this._symbolKnoten("mdi:chevron-down", "pfeil"));
     bereich.appendChild(kopf);
     (block.zeilen || []).filter(frei).forEach((eintrag) => {
-      bereich.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
+      const zeile = this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol);
+      if (this._anordnen && auswahl.hinzugefuegt.has(zeilenKennung(eintrag))) this._alsHinzugefuegt(zeile, zeile.querySelector(".titel"));
+      bereich.appendChild(zeile);
     });
     this._bindungen.push(() => {
       werte.textContent = (block.kopf || [])

@@ -126,7 +126,46 @@ export const ANORDNEN = `
   .status-eintrag .status-abschnitt { margin-top: 0; border-top: none; }
   .status-eintrag.ziel-vor { box-shadow: 0 -3px 0 0 var(--hn-akzent); }
   .status-eintrag.ziel-nach { box-shadow: 0 3px 0 0 var(--hn-akzent); }
+  /* Abweichung vom Standard, nur in der Anordnung: Marke im Kopf, Hinzugefügtes getönt, Entferntes am Fuß der Karte. */
+  .karte-angepasst {
+    flex: none; padding: 3px 9px; border-radius: var(--hn-radius-pille); background: var(--hn-flaeche);
+    font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-akzent-schrift);
+  }
+  .hinzugefuegt { background: color-mix(in srgb, var(--hn-akzent) 9%, var(--hn-karte)); }
+  .schieberahmen.hinzugefuegt { border-color: var(--hn-akzent); }
+  .hinzugefuegt > .befund-kachel, .hinzugefuegt > .kachel-rahmen { background: transparent; }
+  .marke-dazu { flex: none; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-akzent-schrift); white-space: nowrap; }
+  /* Die Marke steht am Namen, der Wert bleibt rechts. */
+  .hinzugefuegt .titel:has(+ .marke-dazu) { flex: 0 1 auto; }
+  .status-zeile > .marke-dazu { margin-right: auto; }
+  .befund-imblick-eintrag > .marke-dazu { padding: 6px 9px 0; }
+  .entfernt-liste { margin-top: 12px; }
+  .entfernt-kopf { font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
+  .entfernt-zeile {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 9px 0 10px;
+    border: 0; border-radius: var(--hn-radius-taste); background: none; color: var(--hn-gedaempft);
+    font: inherit; font-size: var(--hn-schrift-14); text-align: left; cursor: pointer;
+  }
+  .entfernt-zeile:hover { background: var(--hn-flaeche); color: var(--hn-text); }
+  .entfernt-name { flex: 1; min-width: 0; text-decoration: line-through; overflow-wrap: anywhere; }
+  /* Wahlfenster: Ort unter dem Namen, die weiteren Werte eingeklappt. */
+  .imblick-name { min-width: 0; }
+  .imblick-ort { display: block; margin-top: 1px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
+  .imblick-weitere { margin-top: 8px; border-top: 1px solid var(--hn-linie); }
+  .imblick-weitere > .imblick-zeile { width: 100%; margin-top: 2px; }
+  .imblick-weitere > summary {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 6px;
+    border-radius: var(--hn-radius-feld); cursor: pointer; list-style: none;
+  }
+  .imblick-weitere > summary::-webkit-details-marker { display: none; }
+  .imblick-weitere .imblick-anzahl { flex: 1; font-weight: 400; }
+  .imblick-weitere > summary .pfeil { --mdc-icon-size: 20px; transition: transform var(--hn-dauer); }
+  .imblick-weitere[open] > summary .pfeil { transform: rotate(180deg); }
   @media (max-width: 700px) {
     .schiebeleiste .reiter-griff { width: 36px; height: 36px; }
+    /* Neben Wert und drei Tasten bleibt kein Platz; die Marke rückt unter die Zeile. */
+    .status-zeile.hinzugefuegt, .status-eintrag.hinzugefuegt > .status-zeile { flex-wrap: wrap; row-gap: 2px; }
+    .hinzugefuegt .titel:has(+ .marke-dazu) { flex: 1; }
+    .status-zeile > .marke-dazu { order: 9; flex: 1 0 100%; }
   }
 `;

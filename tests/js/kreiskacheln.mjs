@@ -225,8 +225,12 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
     element._imBlickKennungen = () => ["k"];
     return arten(element);
   };
-  pruefen(mitPflege({ quittung: "button.rein" }) === "kaminkehrer", "Schnellzugriff: Reinigung steht an der Kachel", mitPflege({ quittung: "button.rein" }));
-  pruefen(mitPflege(null) === "reinigung,kaminkehrer", "Schnellzugriff: Kachel ohne Taste lässt Reinigung stehen", mitPflege(null));
+  for (const taste of ["erledigt", "zuruecksetzen"]) {
+    const ergebnis = mitPflege({ art: "datum", entity: "date.rein", pflege: "reinigung", [taste]: "button.rein" });
+    pruefen(ergebnis === "kaminkehrer", `Schnellzugriff: Reinigung steht an der Kachel (${taste})`, ergebnis);
+  }
+  const nurDatum = mitPflege({ art: "datum", entity: "date.rein", pflege: "reinigung" });
+  pruefen(nurDatum === "reinigung,kaminkehrer", "Schnellzugriff: Kachel nur mit Datum lässt Reinigung stehen", nurDatum);
 }
 
 console.log(JSON.stringify(faelle));

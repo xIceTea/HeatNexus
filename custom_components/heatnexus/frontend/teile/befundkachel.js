@@ -7,6 +7,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
+import { GRUND_KURZ, fortschrittKnoten } from "./fortschritt.js";
 import { heuteServer } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
@@ -161,11 +162,6 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) return this._t("Noch kein Einsatz");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Rest fehlt");
-      // Das Hausmodell zählt Vergleichstage bis zur Freigabe; die Kachel nennt den Stand.
-      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
-        if (a.vergleiche < a.noetig) return this._tMit("{n} von {m} Vergleichstagen", { n: a.vergleiche, m: a.noetig });
-        return this._t("Modell noch zu ungenau");
-      }
       return this._t(
         {
           raeume: "Braucht Räume",
@@ -180,15 +176,49 @@ export const BefundKachelMixin = (Basis) =>
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
           preis: "Kein Preis gemeldet",
+          ...GRUND_KURZ,
         }[b.grund] || "Sammelt noch Tage"
       );
     }
 
     /**
-     * Eine Kachel; ein Tipp öffnet das Fenster mit den Einzelheiten. `stelle` trägt Abschnitt,
-     * Kennwert und, wenn mehrere Anlagen zusammenstehen, die Anlage.
+     * Eine Kachel im Rahmen, darunter die Taste, wenn sich etwas eintragen lässt. In der Anordnung
+     * (`spurTasten` aus) steht sie allein, weil dort ein eigener Rahmen die Griffe trägt.
      */
     _befundKachel(stelle, name = null, { spurTasten = true, breit = false } = {}) {
+      const kachel = this._befundKachelknopf(stelle, name, { spurTasten, breit });
+      if (!spurTasten) return kachel;
+      const rahmen = this._kachelRahmen(kachel, breit);
+      const aktion = this._befundAktion(stelle.b);
+      if (aktion) {
+        const fuss = knoten("button", "kachel-fuss", aktion.text);
+        fuss.type = "button";
+        fuss.setAttribute("aria-label", `${aktion.text}: ${name || this._befundTitel(stelle.b)}`);
+        fuss.addEventListener("click", aktion.tun);
+        rahmen.appendChild(fuss);
+      }
+      return rahmen;
+    }
+
+    _kachelRahmen(kachel, breit = false) {
+      const rahmen = knoten("div", `kachel-rahmen${breit ? " breit" : ""}`);
+      rahmen.appendChild(kachel);
+      return rahmen;
+    }
+
+    /** Die große Zahl mit kleiner Einheit; ein Datum oder ein Wort steht eine Stufe kleiner. */
+    _befundGrosseZahl(b) {
+      const text = this._befundKachelwert(b);
+      const a = b.angaben || {};
+      const teile = a.ereignis || a.gereinigt_am ? null : text.match(/^([+\-\u2212]?\d[\d.,]*)([\s\u202f]*)(.{0,8})$/);
+      const zahl = knoten("span", `befund-kachelzahl${teile ? "" : " wort"}`, teile ? "" : text);
+      if (teile) zahl.append(teile[1]);
+      if (teile && teile[3]) zahl.appendChild(knoten("small", null, teile[2] + teile[3]));
+      return zahl;
+    }
+
+    /** Die Kachel selbst; ein Tipp öffnet das Fenster mit den Einzelheiten. */
+    _befundKachelknopf(stelle, name, { spurTasten, breit }) {
       const b = stelle.b;
       const leer = this._befundLeer(b);
       const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}${breit ? " breit" : ""}`);
@@ -204,10 +234,11 @@ export const BefundKachelMixin = (Basis) =>
       if (!["strompreis", "heizkosten"].includes(b.art)) kopf.appendChild(punkt);
       kachel.appendChild(kopf);
       if (leer) {
-        kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
+        const fortschritt = b.fortschritt && fortschrittKnoten(b.fortschritt, (text) => this._t(text));
+        kachel.appendChild(fortschritt || knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
       } else {
         const zeile = knoten("span", "befund-kachelzeile");
-        zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
+        zeile.appendChild(this._befundGrosseZahl(b));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
         if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
         const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);

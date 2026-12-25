@@ -142,10 +142,26 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
 
 
+def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger():
+    """Fläche statt Rand, Fuß und Stelltasten mindestens 44 px, die große Zahl trägt die Stufe 32."""
+    rahmen = _regel(".kachel-rahmen")
+    assert "border:" not in rahmen
+    assert "border-radius: var(--hn-radius-karte)" in rahmen
+    assert "background: var(--hn-flaeche)" in rahmen
+    assert "border: 0" in _regel(".kachel-rahmen > .befund-kachel")
+    assert "min-height: 44px" in _regel(".kachel-fuss, .kachel-stell")
+    stell = _regel(".kachel-stell button")
+    assert "width: 44px" in stell and "height: 44px" in stell
+    assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
+
+
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
 # Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {
     # Auswahl
+    # Eigene Wahl in der Anordnung: „Angepasst“ an der Karte, „Hinzugefügt“ am Eintrag.
+    ".karte-angepasst",
+    ".marke-dazu",
     '.spaltenwahl button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
@@ -161,6 +177,7 @@ AKZENT_ERLAUBT = {
     ".befund-sprung",
     ".befund-plus",
     ".befund-kachel.plus",
+    ".kachel-fuss",
     ".befund-band-taste",
     ".taste.an",
     ".eb-oeffnen",
@@ -636,7 +653,7 @@ def test_teile_setzen_keine_schriftgroesse(datei):
 def test_schriftstufen_stehen_in_grund():
     erwartet = [
         *(f"--hn-schrift-{n}" for n in (11, 12, 13, 14, 17)),
-        *(f"--hn-zahl-{n}" for n in (20, 30, 44)),
+        *(f"--hn-zahl-{n}" for n in (20, 30, 32, 44)),
     ]
     assert erwartet == SCHRIFTSTUFEN
 

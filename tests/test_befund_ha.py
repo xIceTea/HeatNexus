@@ -1482,6 +1482,33 @@ async def test_die_reinigung_nach_laufzeit_traegt_rest_und_erledigt(hass, anlage
     assert "rest" not in _eingabe(register, "G1", "pflege_reinigung")
 
 
+async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, anlage):
+    """Reinigung und Hauptreinigung tragen ihre Taste; Asche und Wartung nie, eine abgeschaltete auch nicht."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.websocket import _eingabe
+    from custom_components.heatnexus.const import DOMAIN
+
+    register = er.async_get(hass)
+    for art in ("reinigung", "hauptreinigung", "wartung", "asche"):
+        register.async_get_or_create("date", DOMAIN, f"G1-pflege-{art}-zuletzt")
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_reinigung")
+    tasten = {
+        zusatz: register.async_get_or_create("button", DOMAIN, f"G1-39-94-0-{zusatz}").entity_id
+        for zusatz in ("reinigung", "hauptreinigung", "wartung", "hauptreinigung_asche")
+    }
+    for art in ("reinigung", "hauptreinigung"):
+        assert _eingabe(register, "G1", f"pflege_{art}")["zuruecksetzen"] == tasten[art]
+    for art in ("asche", "wartung"):
+        assert "zuruecksetzen" not in _eingabe(register, "G1", f"pflege_{art}")
+    register.async_update_entity(
+        tasten["reinigung"], disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_reinigung")
+    # Am Abgas hängt dasselbe Datum, aber keine Pflege zum Abhaken.
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "abgas")
+
+
 async def test_der_brennstoff_einer_quelle_zeigt_auf_ihren_vorrat(hass, anlage, monkeypatch):
     """Eine Wärmequelle steht in keiner Geräteliste der Steuerung; ihre Kennung ist das Gerät."""
     from homeassistant.helpers import entity_registry as er

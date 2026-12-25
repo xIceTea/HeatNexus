@@ -20,6 +20,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Sollwert und Laden.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
+- Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Fenster nimmt Lieferung und gezählten Bestand auf und zeigt den Vorrat danach.
+- BioWIN, PuroWIN: „Erledigt“ setzt auf Wunsch den Zähler für Reinigung oder Hauptreinigung zurück.
+- Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
+- Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
+- Übersicht: Zählerstände, Pflege und Vorrat stehen nicht mehr doppelt im Systemstatus.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.

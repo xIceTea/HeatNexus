@@ -324,8 +324,8 @@ export const KreiskachelnMixin = (Basis) =>
       if (!PFLEGE[art] || !this._befund || this._uebersichtAusgeblendet(anlage, "imblick")) return false;
       const stellen = this._imBlickStellen(anlage);
       const gezeigt = this._imBlickKennungen(anlage.id, stellen);
-      // Die Taste am Fuß drückt dieselbe Entität; sie steht in der Eingabe des Kennwerts.
-      const drueckt = (b) => JSON.stringify(b.eingabe || null).includes(`"${eintrag.entity}"`);
+      // „Erledigt“ am Fuß der Kachel drückt dieselbe Taste wie der Schnellzugriff.
+      const drueckt = (b) => Boolean(this._befundAktion(b)) && [b.eingabe.erledigt, b.eingabe.zuruecksetzen].includes(eintrag.entity);
       return stellen.some((s) => s.b.art === PFLEGE[art] && drueckt(s.b) && gezeigt.includes(this._befundKennung(s)));
     }
 

@@ -33,8 +33,10 @@ from .const import DOMAIN
 from .schema import ALTE_FARBSAETZE, FARBSAETZE, HELLIGKEITEN, farbwahl_uebersetzen
 
 # Fassung des Speicherformats. Fassung 2 teilt den alten Farbsatz in Satz und
-# Helligkeit; `_AnordnungStore._async_migrate_func` übersetzt Fassung 1.
+# Helligkeit, Unterfassung 2 kennzeichnet Nutzer mit eigener Reihenfolge im Systemstatus.
+# Eine Unterfassung hält die Datei für ältere Stände der Integration lesbar.
 ANORDNUNG_STORE_VERSION = 2
+ANORDNUNG_STORE_UNTERFASSUNG = 2
 ANORDNUNG_STORE_KEY = f"{DOMAIN}.anordnung"
 
 # Reiter, die eine eigene Anordnung haben.
@@ -172,6 +174,20 @@ STATUS_ORDNUNG = vol.All(
     vol.Length(max=STATUS_ORDNUNG_ANLAGEN),
 )
 
+# Eigene Auswahl der Zeilen im Systemstatus je Anlage; ohne Eintrag gilt die Vorgabe, eine leere
+# Liste zeigt keine. Mehr Platz als die Reihenfolge, weil auch Zeilen im Block eines Erzeugers zählen.
+STATUS_WAHL_MAX = 256
+STATUS_WAHL = vol.All(
+    {_kennung: vol.All([_kennung], _ohne_doppelte, vol.Length(max=STATUS_WAHL_MAX))},
+    vol.Length(max=STATUS_ORDNUNG_ANLAGEN),
+)
+# True bei Nutzern, die den Systemstatus schon vor den Rollen der Zeilen geordnet haben: Sie
+# behalten alle Zeilen. False hält fest, dass die Reihenfolge erst danach entstand.
+STATUS_BESTAND = "status_bestand"
+
+# Farbe der Heizkreiskacheln: ohne oder nach dem Istwert.
+KREISFARBEN = ("neutral", "temperatur")
+
 # Ausgeblendete Gruppen der Auswertung, je „<anlage>|<art>|<gerät>“. Muss zu `GRUPPEN_MAX` in `frontend/ordnung.js` passen.
 GRUPPEN_MAX = 128
 GRUPPENLISTE = vol.All([_kennung], vol.Length(max=GRUPPEN_MAX))
@@ -191,11 +207,12 @@ HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
 # Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu
 # `MIT_DEM_REITER` in `frontend/ordnung.js` passen.
 MIT_DEM_REITER = {
-    "uebersicht": ("im_blick", "schnellzugriff", "status_ordnung"),
-    "befund": ("gruppen_versteckt", "kacheln_breit", "kacheln_schmal"),
+    "uebersicht": ("im_blick", "schnellzugriff", "status_ordnung", "status_wahl", STATUS_BESTAND),
+    "befund": ("gruppen_versteckt", "kacheln_breit", "kacheln_schmal", "kennwerte_offen"),
 }
 
-# Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff` und `status_ordnung` tragen die Anlage selbst.
+# Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff`, `status_ordnung`
+# und `status_wahl` tragen die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
         # Alte Werte schickt ein Browser mit dem Stand vor dem Update; sie werden übersetzt.
@@ -228,6 +245,11 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("im_blick"): IM_BLICK,
         vol.Optional("schnellzugriff"): SCHNELLZUGRIFF_WAHL,
         vol.Optional("status_ordnung"): STATUS_ORDNUNG,
+        vol.Optional("status_wahl"): STATUS_WAHL,
+        vol.Optional(STATUS_BESTAND): bool,
+        vol.Optional("kreisfarbe"): vol.In(KREISFARBEN),
+        # Ob die Auswertung ihre Kennwerte ohne Ergebnis aufgeklappt zeigt.
+        vol.Optional("kennwerte_offen"): bool,
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
@@ -258,6 +280,8 @@ class _AnordnungStore(Store):
             kennung: _farbwahl_im_eintrag(eintrag)
             for kennung, eintrag in (daten.get("benutzer") or {}).items()
         }
+        if (alte_fassung, alte_unterfassung) < (2, 2):
+            benutzer = {k: _bestand_kennzeichnen(eintrag) for k, eintrag in benutzer.items()}
         return {**daten, "benutzer": benutzer}
 
 
@@ -269,11 +293,26 @@ def _farbwahl_im_eintrag(eintrag: dict[str, Any]) -> dict[str, Any]:
     return {**eintrag, EINSTELLUNGEN: farbwahl_uebersetzen(einstellungen)}
 
 
+def _bestand_kennzeichnen(eintrag: dict[str, Any]) -> dict[str, Any]:
+    """Den Bestand kennzeichnen; was dazu schon gespeichert ist, gilt auch nach einem Rückweg weiter."""
+    einstellungen = eintrag.get(EINSTELLUNGEN) or {}
+    if STATUS_BESTAND in einstellungen or not any(
+        (einstellungen.get("status_ordnung") or {}).values()
+    ):
+        return eintrag
+    return {**eintrag, EINSTELLUNGEN: {**einstellungen, STATUS_BESTAND: True}}
+
+
 def _store(hass: HomeAssistant) -> Store:
     """Der Speicher – einer für die ganze Integration, Benutzer darin getrennt."""
     speicher = hass.data.get(f"{DOMAIN}_anordnung_store")
     if speicher is None:
-        speicher = _AnordnungStore(hass, ANORDNUNG_STORE_VERSION, ANORDNUNG_STORE_KEY)
+        speicher = _AnordnungStore(
+            hass,
+            ANORDNUNG_STORE_VERSION,
+            ANORDNUNG_STORE_KEY,
+            minor_version=ANORDNUNG_STORE_UNTERFASSUNG,
+        )
         hass.data[f"{DOMAIN}_anordnung_store"] = speicher
     return speicher
 
@@ -318,8 +357,11 @@ async def einstellungen_setzen(
     """Die Einstellungen eines Benutzers ergänzen – Reiter bleiben unberührt."""
     alle = dict(await _laden(hass))
     eigene = dict(alle.get(benutzer_id) or {})
+    bisher = eigene.get(EINSTELLUNGEN) or {}
     neu = farbwahl_uebersetzen(einstellungen)
-    eigene[EINSTELLUNGEN] = {**(eigene.get(EINSTELLUNGEN) or {}), **neu}
+    if "status_ordnung" in neu:
+        neu = {STATUS_BESTAND: bisher.get(STATUS_BESTAND, False), **neu}
+    eigene[EINSTELLUNGEN] = {**bisher, **neu}
     alle[benutzer_id] = eigene
     await _sichern(hass, alle)
 

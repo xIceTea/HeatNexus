@@ -28,6 +28,7 @@ import { HILFE } from "./stil/hilfe.js";
 import { AUTOMATIK } from "./stil/automatik.js";
 import { BEFUND } from "./stil/befund.js";
 import { KREISKACHELN } from "./stil/kreiskacheln.js";
+import { FORTSCHRITT } from "./stil/fortschritt.js";
 import { EBENE } from "./stil/ebene.js";
 import { ABRUF } from "./stil/abruf.js";
 import { EINSTELLUNGEN } from "./stil/einstellungen.js";
@@ -51,6 +52,7 @@ export const STIL = [
   AUTOMATIK,
   BEFUND,
   KREISKACHELN,
+  FORTSCHRITT,
   EBENE,
   ABRUF,
   EINSTELLUNGEN,

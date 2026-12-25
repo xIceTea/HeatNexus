@@ -2301,7 +2301,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const karten = () => wurzel.querySelector(".raster").children;
   const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
   const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
-  const tasten = (wo) => [...wo.querySelectorAll(".zp-taste")].map(text);
+  const tasten = (wo) => [...wo.querySelectorAll(".kachel-fuss"), ...wo.querySelectorAll(".zp-taste")].map(text);
   const vorherDaten = flaeche._daten;
 
   zeigen("befund", { [anlage.id]: stand });
@@ -2319,7 +2319,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     wert: text(brennstoff.querySelector(".befund-kachelwert")),
     tasten: tasten(brennstoff),
   });
-  [...brennstoff.querySelectorAll(".zp-taste")][0].ausloesen("click");
+  brennstoff.querySelector(".kachel-fuss").ausloesen("click");
   bilanz.wartungKacheln.dialog = text(wurzel.querySelector(".dialog-titel"));
   flaeche._dialogeSchliessen();
 
@@ -2424,7 +2424,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     zurueck: paare.map((paar) => paar.querySelector(".befund-sackzurueck").getAttribute("aria-label")),
     aufrufe: dienstAufrufe.slice(vorSack),
     meldungen: quellenMeldungen.slice(),
-    lagertasten: tasten(quellenKarte.querySelector(".befund-lagertasten")),
+    fuss: quellenKarte.querySelectorAll(".kachel-fuss").map(text),
     pflegeLeer: leerePflege.classList.contains("leer"),
     pflegeGrund: text(leerePflege.querySelector(".befund-kachelgrund")),
   };
@@ -2438,9 +2438,9 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   karte("Pflege").querySelector(".befund-kachel").ausloesen("click");
   const zeilen = wurzel.querySelector(".befund-vergleich").children.map(text);
   const vorErledigt = dienstAufrufe.length;
-  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Reinigung erledigt").ausloesen("click");
+  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Erledigt").ausloesen("click");
   const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
-  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Speichern").ausloesen("click");
   await sackRunde();
   bilanz.wartungKacheln.quelle.fensterMitRest = {
     zeilen,
@@ -2558,8 +2558,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const anlageId = (daten.anlagen[0] || {}).id;
   const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
   const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
-  const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
-  const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
+  const speicher = { ...befund("waermespeicher", "sammelt", null, { tage: 13 }), fortschritt: { stand: 1, ziel: 14, art: "vergleichstage" } };
+  const fertig = befund("waermespeicher", "sammelt", null, {}, "ungenau");
   const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]], bezug_k: 57.3 }), einheit: "K" };
   const spur = flaeche._befundSpur(abgas);
   // Im Fenster jeder Tag als Balken: die Achse mit Einheit, der Bezug als Linie.
@@ -2568,8 +2568,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const bildtexte = bild.querySelectorAll("text").map((knoten) => knoten.textContent);
   bilanz.befundGruende = {
     aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
-    speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
-    ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
+    speicher: flaeche._befundGrund(speicher),
+    ungenau: flaeche._befundGrund(fertig),
     abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
   };
   flaeche._befund = {
