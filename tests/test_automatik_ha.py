@@ -2178,12 +2178,13 @@ async def test_ohne_absenkung_zaehlt_die_abwesenheit_nach_dem_start_neu(hass, sz
     assert sz.laufzeit.lage.abwesend is True
 
 
-async def test_die_regel_wartet_auf_die_behaglichkeit_wenn_die_steuerung_sie_fuehrt(
-    szenario, anlage
+@pytest.mark.parametrize("adresse", ["3/58", "3/53"])
+async def test_die_regel_wartet_auf_werte_die_nicht_jede_steuerung_fuehrt(
+    szenario, anlage, adresse
 ):
-    """Ungelesen gälte `3/58` Behaglichkeit Korrekturwert als 0, das Ziel läge daneben."""
+    """`3/58` Behaglichkeit Korrekturwert, `3/53` Absenkbetrieb: Ungelesen rechnete die Regel falsch."""
     _, coordinator = anlage
-    adresse = f"{PREFIX}/3/58/0"
+    adresse = f"{PREFIX}/{adresse}/0"
     coordinator.client.oids = {adresse}
     sz = await szenario(ws=False)
     await sz.laufzeit.auswerten()
@@ -2254,6 +2255,45 @@ async def test_nach_dem_start_gelten_die_zuletzt_gelesenen_heizgrenzen(szenario)
     await neu.auswerten()
 
     assert (neu.lage.grenze_steuerung, neu.lage.grenze_absenk) == (18.0, 5.0)
+
+
+async def test_nach_dem_start_gilt_der_zuletzt_gelesene_absenkbetrieb(szenario):
+    """Fehlte `3/53` Absenkbetrieb bis zum Abruf, rechnete die laufende Heizpause wie ohne ihn."""
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert (sz.laufzeit.lage.absenkbetrieb, sz.laufzeit.lage.infinity) == (None, False)
+    sz.oids[f"{PREFIX}/3/53/0"] = "14.0"
+    await sz.laufzeit.auswerten()
+    zustand = sz.laufzeit.als_dict()
+    del sz.oids[f"{PREFIX}/3/53/0"]
+    neu = await sz.neu_starten(zustand)
+    await neu.auswerten()
+    assert neu.lage.absenkbetrieb == 14.0
+
+
+async def test_der_typ_des_heizkreises_kommt_aus_der_beschreibung(szenario, anlage):
+    _, coordinator = anlage
+    coordinator.data["devices"][0]["fct_type"] = 1
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.infinity is True
+
+
+async def test_eine_waermere_stunde_schreibt_die_heizpause_nicht_neu(szenario, freezer):
+    """`3/53` Absenkbetrieb 14 °C; die Pause endet 2,5 K unter der höchsten AT."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids.update({f"{PREFIX}/3/53/0": "14.0", f"{PREFIX}/0/0/0": "18.6"})
+    sz.laufzeit.stunden = _stundenprognose(19.5)
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "14.0"), (f"{PREFIX}/2/10/0", "400")]
+    sz.geschrieben.clear()
+    sz.laufzeit.stunden = _stundenprognose(12.0)
+    for at in ("20.5", "17.1"):
+        freezer.tick(timedelta(minutes=61))
+        sz.oids.update({f"{PREFIX}/0/0/0": at, f"{PREFIX}/1/2/0": "0.0"})
+        await sz.takte()
+        assert (sz.geschrieben, sz.laufzeit.zustand.value) == ([], "heizpause")
+    assert sz.laufzeit.als_dict()["gedaechtnis"]["pause_at_max"] == 20.5
 
 
 async def test_laufzeiten_ohne_speicherstand_kommen_aus_dem_protokoll(hass, freezer):

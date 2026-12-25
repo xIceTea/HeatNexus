@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import AUTOMATIK_ABRUF, DOMAIN
+from ..const import AUTOMATIK_ABRUF, DOMAIN, FCT_HEIZKREIS_INFINITY
 from ..helpers import get_oid_value
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
@@ -85,12 +85,13 @@ MODUS_ARTEN = ("absenkung", "nur_ww", "heizpause")
 RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder geschlossen gilt
 # Diese Adressen braucht die Automatik, auch wenn keine Entität sie abonniert.
 # Heizgrenzen der Steuerung (`3/21`, `3/2`) gehören dazu: an ihnen richtet sich die Regel aus.
-# Vorlauf-Ist (Hausmodell) und Behaglichkeit sind Zugaben; auf die Behaglichkeit wartet die Regel,
-# wenn die Steuerung sie führt: Ungelesen gälte sie als 0.
+# Vorlauf-Ist (Hausmodell), Behaglichkeit und Raumsoll Absenkbetrieb sind Zugaben; auf die beiden letzten
+# wartet die Regel, wenn die Steuerung sie führt.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
+ABSENKBETRIEB = "/3/53/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
-ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
+ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT, ABSENKBETRIEB}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
     "absenkbetrieb": ("/3/2/0", "Absenkbetrieb"),
@@ -199,6 +200,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.entry_id = entry_id
         self.device_id: str = beschreibung["device_id"]
         self.prefix: str = beschreibung.get("prefix", "")
+        self.infinity = beschreibung.get("fct_type") == FCT_HEIZKREIS_INFINITY
         # Die Steuerung meldet Umlaute mitunter als Ersatzzeichen; das Gerät trägt den gepflegten Namen.
         self._rohname: str = beschreibung.get("device_name") or self.device_id
         self.konfig = konfig
@@ -343,6 +345,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             "begruendung": self.begruendung,
             "grenze_steuerung": self.grenze_zuletzt,
             "grenze_absenk": self.absenk_zuletzt,
+            "absenkbetrieb": self.absenkbetrieb_zuletzt,
             "empfehlung": self.empfehlung,
             "verworfen": self.verworfen,
             "hausmodell": hausmodell.als_dict(self.hausmodell) if self.hausmodell else None,
@@ -1227,6 +1230,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Heizgrenzen sind Einstellungen; bis zum ersten Abruf gelten die zuletzt gelesenen."""
         self.grenze_zuletzt: float | None = _kommazahl(z.get("grenze_steuerung"))
         self.absenk_zuletzt: float | None = _kommazahl(z.get("grenze_absenk"))
+        self.absenkbetrieb_zuletzt: float | None = _kommazahl(z.get("absenkbetrieb"))
 
     def _stufen_laden(self, z: dict[str, Any]) -> None:
         """Die gedämpfte AT mit ihrem Zeitpunkt und dem Beginn der laufenden Dämpfung."""
@@ -1252,6 +1256,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if (wert := self._wert("/3/2/0")) is not None:
             self.absenk_zuletzt = wert
         return self.absenk_zuletzt
+
+    def absenkbetrieb(self) -> float | None:
+        """Raumsoll Absenkbetrieb (`3/53`); nach dem ersten Abruf immer der zuletzt gelesene."""
+        if (wert := self._wert(ABSENKBETRIEB)) is not None:
+            self.absenkbetrieb_zuletzt = wert
+        return self.absenkbetrieb_zuletzt
 
     def _ablauf_merken(self, jetzt: datetime) -> None:
         """Läuft eine eigene Absenkung ab, gilt bis zum Abruf der Raumsoll vor dem Eingriff."""
@@ -1397,9 +1407,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return True
         oids = (self.coordinator.data or {}).get("oids") or {}
         noetig = {f"{self.prefix}{adresse}" for adresse in ABRUF if adresse not in ZUGABEN}
-        behaglichkeit = f"{self.prefix}{BEHAGLICHKEIT}"
-        if behaglichkeit in (getattr(self.coordinator.client, "oids", None) or ()):
-            noetig.add(behaglichkeit)
+        gefuehrt = getattr(self.coordinator.client, "oids", None) or ()
+        noetig |= {f"{self.prefix}{a}" for a in (BEHAGLICHKEIT, ABSENKBETRIEB)} & set(gefuehrt)
         fehlt = any(oid not in oids for oid in noetig)
         return fehlt and jetzt - self._gestartet < STEUERUNG_WARTEN
 
@@ -1593,6 +1602,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             fruehester_beginn=dynamik.fruehester_beginn(self.werte, jetzt, aufgang),
             at_prognose=self._at_prognose(stundenwerte, jetzt),
             grenze_absenk=self.grenze_absenk(),
+            absenkbetrieb=self.absenkbetrieb(),
+            infinity=self.infinity,
             absenkung_moeglich=self._wert("/2/10/0") is not None,
             restzeit=self._restzeit_jetzt(jetzt),
             at_steuerung=self._wert("/0/0/0"),
