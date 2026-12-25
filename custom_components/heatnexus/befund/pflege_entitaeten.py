@@ -120,6 +120,11 @@ class PflegeZuletzt(_Pflege, DateEntity):
         return date.fromisoformat(zuletzt) if zuletzt else None
 
     async def async_set_value(self, value: date) -> None:
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute, intervall = dt_util.now().date(), self._ziel.max_feld
+            neu = pflege.laufzeit_nachgetragen(self._eintrag(), value, heute, intervall)
+            self._eintrag_setzen(neu)
+            return
         self._zuletzt_setzen(value, "nachgetragen")
 
     async def async_erledigung_loeschen(self, tag: date) -> None:

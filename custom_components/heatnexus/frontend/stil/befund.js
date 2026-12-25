@@ -90,12 +90,15 @@ export const BEFUND = `
   .befund-gruppe { min-width: 0; }
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
-  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
+  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; container-type: inline-size; }
   /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
-  @container (min-width: 272px) { .befund-kacheln > .breit { grid-column: span 2; } }
+  @container (min-width: 284px) { .befund-kacheln > .breit { grid-column: span 2; } }
+  /* Bei genau zwei Spalten geht eine einzelne letzte Kachel über beide. */
+  @container (min-width: 284px) and (max-width: 429px) {
+    .befund-kacheln:not(:has(> .breit)) > .kachel-rahmen:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
   .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
   .befund-kachelhuelle { position: relative; display: flex; flex-direction: column; min-width: 0; }
-  .befund-kachelhuelle > .befund-kachel { flex: 1; min-width: 0; }
   .befund-plus ha-icon { --mdc-icon-size: 16px; margin-right: 6px; }
   /* Beim Bearbeiten: Gruppenname im Rahmen wie ein Reiter; eine ausgeblendete Gruppe bleibt blass stehen. */
   .befund-gruppenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
@@ -134,10 +137,44 @@ export const BEFUND = `
   .befund-kachelzeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
   .befund-kachelzahl { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .befund-kachelstufe { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); }
-  .befund-kachel.leer { border-style: dashed; }
+  .befund-kachel.leer:not(:has(.fortschritt)) { border-style: dashed; }
   .befund-kachelgrund { font-size: var(--hn-schrift-12); line-height: 1.35; color: var(--hn-gedaempft); }
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  /* Kachelform der Übersicht: ruhige Fläche ohne Rand um Kachel und Fuß. Der Fuß ist eine Taste (.kachel-fuss)
+     oder stellt mit − und + (.kachel-stell); beide sind mindestens 44 px hoch. */
+  .kachel-rahmen {
+    display: flex; flex-direction: column; min-width: 0; padding: 12px;
+    border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
+  }
+  .befund-kachelhuelle > .kachel-rahmen { flex: 1; min-width: 0; }
+  .kachel-rahmen > .befund-kachel { flex: 1; padding: 0 2px; border: 0; border-radius: var(--hn-radius-feld); background: none; }
+  .kachel-rahmen > .befund-kachel + * { margin-top: 10px; }
+  .kachel-rahmen .befund-kachelkopf { font-size: var(--hn-schrift-14); }
+  .kachel-rahmen .befund-kachelname { font-weight: 600; color: var(--hn-text); }
+  .kachel-rahmen .befund-kachelkopf .befund-punkt { margin-top: 5px; }
+  .kachel-rahmen .befund-kachelkopf.mit-ort .befund-punkt { margin-top: 0; top: 5px; }
+  .befund-imblick .kachel-rahmen .befund-kachelkopf { min-height: 1.3em; }
+  .kachel-rahmen .befund-kachelzahl { font-size: var(--hn-zahl-32); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; }
+  .kachel-rahmen .befund-kachelzahl > small { font-size: var(--hn-schrift-14); letter-spacing: 0; }
+  /* Ein Datum oder ein Wort statt einer Zahl passt in der großen Schrift nicht in die Kachel. */
+  .kachel-rahmen .befund-kachelzahl.wort { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.75; letter-spacing: 0; }
+  .kachel-fuss, .kachel-stell {
+    box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0; border: 0;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-karte); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
+  }
+  .kachel-fuss { justify-content: center; padding: 6px 10px; color: var(--hn-akzent-schrift); cursor: pointer; }
+  .kachel-fuss:hover { background: color-mix(in srgb, var(--hn-text) 5%, var(--hn-karte)); }
+  .kachel-fuss:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .kachel-stell { justify-content: space-between; color: var(--hn-text); }
+  .kachel-stell > span { min-width: 0; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
+  .kachel-stell small { display: block; font-size: var(--hn-schrift-11); font-weight: 500; color: var(--hn-gedaempft); }
+  .kachel-stell button {
+    flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--hn-radius-zeile);
+    background: none; color: inherit; font: inherit; font-size: var(--hn-zahl-20); font-weight: 400; cursor: pointer;
+  }
+  .kachel-stell button:hover { background: var(--hn-flaeche); }
+  .kachel-stell button:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
   /* Sacktasten einer Wärmequelle: Buchen und Rücknahme als ein Paar, die Rücknahme leise. */
   .befund-saecke { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
@@ -319,15 +356,32 @@ export const BEFUND = `
     .befund-felder .dialog-zahl { width: 116px; }
     .befund-felder .befund-datum { padding: 8px 4px; font: inherit; font-size: var(--hn-schrift-13); }
   }
-  /* Was Speichern an die Steuerung gibt, steht in normaler Schrift direkt über den Tasten. */
-  .dialog-leiste.mit-zusatz { flex-wrap: wrap; }
-  .dialog-leiste > .befund-warnlevel { flex: 1 0 100%; font-size: var(--hn-schrift-14); line-height: 1.45; }
   .befund-felder .dialog-zahl:disabled { opacity: var(--hn-gesperrt); cursor: not-allowed; }
   /* Ein gesperrtes Feld nennt im Platzhalter den Grund und nimmt dafür die Spalte der Einheit dazu. */
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) + span { display: none; }
   .befund-felder .dialog-zahl:disabled::placeholder { font-size: var(--hn-schrift-13); }
   .befund-felder select.dialog-zahl { font: inherit; }
+  /* Eingabefenster: Umschalter über die ganze Breite, Felder rechts, das Ergebnis als ruhige Zeile. */
+  .befund-form .befund-felder { grid-template-columns: minmax(0, 1fr) auto auto; margin-top: 12px; }
+  .befund-form .befund-felder .befund-datum, .befund-form .befund-felder .befund-text { grid-column: 2 / 4; justify-self: end; }
+  .befund-form .befund-felder .befund-text + span { display: none; }
+  .befund-form .dialog-zahl:not(.befund-text, select) { text-align: right; }
+  .befund-form > .befund-umschalter, .befund-mehr > .befund-umschalter { display: flex; margin: 0 0 12px; }
+  .befund-form .befund-umschalt { flex: 1; min-height: 38px; font-weight: 600; }
+  .befund-mehr > summary {
+    display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; list-style: none;
+    font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); cursor: pointer;
+  }
+  .befund-mehr > summary::-webkit-details-marker { display: none; }
+  .befund-mehr[open] > summary .pfeil { transform: rotate(180deg); }
+  .befund-mehr > .befund-felder { margin-top: 0; }
+  .befund-danach {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
+  }
+  .befund-danach > b { font-size: var(--hn-zahl-20); font-variant-numeric: tabular-nums; }
+  .befund-modus > .befund-warnlevel { margin-top: 12px; font-size: var(--hn-schrift-14); line-height: 1.45; }
   .befund-umschalter { display: inline-flex; margin-top: 16px; padding: 3px; gap: 3px; background: var(--hn-flaeche); border-radius: var(--hn-radius-zeile); }
   .befund-umschalt { font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); background: none; border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); padding: 6px 16px; cursor: pointer; }
   .befund-umschalt.aktiv {

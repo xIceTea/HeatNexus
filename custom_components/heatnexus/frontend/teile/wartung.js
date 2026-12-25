@@ -183,8 +183,6 @@ export const WartungMixin = (Basis) =>
         karte.appendChild(this._befundGruppenteile({ ...gruppe, stellen: gruppe.stellen.filter((stelle) => !selbst.includes(stelle)) })[1]);
         // Ohne gelesenen Wert sagt die Zeile nichts.
         selbst.filter((stelle) => stelle.b.grund !== "pflege").forEach((stelle) => karte.appendChild(this._wartungVonSelbst(stelle)));
-        const verdampfer = gruppe.stellen.find((stelle) => stelle.b.art === VERDAMPFER);
-        if (verdampfer) karte.append(...this._wartungVerdampfer(verdampfer.b));
       });
       return karte;
     }
@@ -202,18 +200,9 @@ export const WartungMixin = (Basis) =>
       return zeile;
     }
 
-    /** Die Taste unter der Kachel; dieselbe Entität wie in Home Assistant. */
-    _wartungVerdampfer(b) {
-      const { erledigt } = b.eingabe || {};
-      if (!erledigt) return [];
-      const leiste = knoten("div", "zp-karteleiste befund-lagertasten");
-      leiste.appendChild(this._wartungTaste(this._t("Verdampfer gereinigt"), () => this._befundErledigtDruecken(erledigt, b)));
-      return [leiste];
-    }
-
     /**
      * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
-     * der Steuerung, am Fuß die Eingaben. Ohne Lager in der Auswertung bleibt die Liste.
+     * der Steuerung. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
      */
     _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
@@ -237,7 +226,7 @@ export const WartungMixin = (Basis) =>
         werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
-        karte.append(...[kacheln, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
+        karte.append(...[kacheln, saecke, this._wartungLagertasten(tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);
@@ -269,25 +258,19 @@ export const WartungMixin = (Basis) =>
       this._bindungen.push(() => {
         wert.textContent = this._text(zeile.entity);
       });
-      return this._klickbar(kachel, zeile.entity);
+      return this._kachelRahmen(this._klickbar(kachel, zeile.entity));
     }
 
-    /** Die Tasten am Lager stehen immer da, auch bevor ein Vorrat bekannt ist. */
-    _wartungLagertasten(b, tasten) {
+    /** Die Tasten der Steuerung am Lager. */
+    _wartungLagertasten(tasten) {
+      if (!tasten.length) return null;
       const leiste = knoten("div", "zp-karteleiste befund-lagertasten");
-      const eingabe = b.eingabe && b.eingabe.entity ? b.eingabe : null;
-      if (eingabe) {
-        leiste.append(
-          this._wartungTaste(this._t("Lieferung eintragen"), () => this._befundBefuellung(eingabe.entity, b), true),
-          this._wartungTaste(this._t("Vorrat zählen"), () => this._befundBestand(eingabe.entity, b))
-        );
-      }
       tasten.forEach((taste) => leiste.appendChild(this._wartungBehaelter(taste)));
-      return leiste.children.length ? leiste : null;
+      return leiste;
     }
 
-    _wartungTaste(text, beiKlick, betont = false) {
-      const taste = knoten("button", `zp-taste${betont ? " betont" : ""}`, text);
+    _wartungTaste(text, beiKlick) {
+      const taste = knoten("button", "zp-taste", text);
       taste.type = "button";
       taste.addEventListener("click", beiKlick);
       return taste;

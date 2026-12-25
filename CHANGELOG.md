@@ -17,6 +17,9 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Fenster nimmt Lieferung und gezählten Bestand auf und zeigt den Vorrat danach.
+- BioWIN, PuroWIN: „Erledigt“ setzt auf Wunsch den Zähler für Reinigung oder Hauptreinigung zurück.
 - Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
 - Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
 - Übersicht: Zählerstände, Pflege und Vorrat stehen nicht mehr doppelt im Systemstatus.

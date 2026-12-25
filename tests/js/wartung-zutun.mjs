@@ -27,7 +27,7 @@ function bauen({ pflege = [], lager = [], abruf = null, stoerung = null, admin =
   }
   element._bindungen = [];
   element.gerufen = [];
-  for (const name of ["_befundBefuellung", "_befundErledigtDruecken", "_befundFensterOeffnen", "_zeichnen"]) {
+  for (const name of ["_vorratAnpassen", "_pflegeErledigt", "_befundFensterOeffnen", "_zeichnen"]) {
     element[name] = () => element.gerufen.push(name);
   }
   const anlage = { id: "a", wartung: { abruf }, stoerungen: [{ entity: "sensor.klartext" }] };
@@ -85,9 +85,9 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   const quelle = befund("pflege_reinigung", "hinweis", 2, { rest_h: 10 }, { art: "datum", entity: "date.q", erledigt: "button.q" });
   const vorrat = befund("brennstoff", "hinweis", 5, { bestand: 0.4, einheit: "t", datum: "2099-01-01" }, { art: "vorrat", entity: "number.v" });
   const { element, karte } = bauen({ pflege: [REINIGUNG, quelle], lager: [vorrat] });
-  gleich("Tasten: je nach Punkt", tasten(karte), ["Reinigung erledigt", "Ansehen", "Lieferung eintragen"]);
+  gleich("Tasten: je nach Punkt", tasten(karte), ["Erledigt", "Ansehen", "Anpassen"]);
   karte.querySelectorAll(".zp-taste").forEach((taste) => taste.ausloesen("click"));
-  gleich("Tasten: öffnen die vorhandenen Fenster", element.gerufen, ["_befundErledigtDruecken", "_befundFensterOeffnen", "_befundBefuellung"]);
+  gleich("Tasten: öffnen die vorhandenen Fenster", element.gerufen, ["_pflegeErledigt", "_befundFensterOeffnen", "_vorratAnpassen"]);
   gleich("Vorrat: Reichweite im Titel", titel(karte)[2], "Der Vorrat im Lager reicht noch 5 Tage");
   const leer = bauen({ lager: [befund("brennstoff", "hinweis", 0, { bestand: 0, einheit: "t", leer: true })] });
   gleich("Vorrat: aufgebraucht", titel(leer.karte), ["Der Vorrat im Lager ist rechnerisch aufgebraucht"]);
