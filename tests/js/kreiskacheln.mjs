@@ -241,6 +241,19 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   pruefen(kachel.querySelector(".kachel-stell").querySelectorAll("button").every((taste) => taste.disabled), "Sollwert: ohne Recht gesperrt", null);
 }
 
+{
+  const { element, aufrufe } = aufbau({ mehr: { "climate.hk": { ...klima(), state: "off" } } });
+  const tasten = stelltasten(element);
+  tasten[1].ausloesen("click");
+  await ablaufen(element);
+  pruefen(tasten.every((taste) => taste.disabled) && !aufrufe.length, "Sollwert: ein ausgeschalteter Heizkreis bleibt aus", aufrufe);
+  const wartend = aufbau();
+  stelltasten(wartend.element)[1].ausloesen("click");
+  wartend.element._hass.states["climate.hk"] = { ...klima(), state: "off" };
+  await ablaufen(wartend.element);
+  pruefen(!wartend.aufrufe.length && wartend.element._sollGezeigt("climate.hk") === 21, "Sollwert: ein wartender Wert verfällt, wenn der Kreis inzwischen aus ist", wartend.aufrufe);
+}
+
 // --- Ladezeiten ---
 {
   const WOCHE = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];

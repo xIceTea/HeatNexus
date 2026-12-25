@@ -489,7 +489,7 @@ export const BausteineMixin = (Basis) =>
      * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
      * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
      */
-    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen, senkrecht = false }) {
+    _schieberahmen(inhalt, { kennung, sichtbar = [], schieben, entfernen, senkrecht = false }) {
       const stelle = sichtbar.indexOf(kennung);
       const griff = (symbol, titel, gesperrt, aktion) => {
         const taste = document.createElement("button");
@@ -516,11 +516,12 @@ export const BausteineMixin = (Basis) =>
       trenner.className = "trenner";
       const leiste = document.createElement("div");
       leiste.className = "schiebeleiste";
-      leiste.append(
+      if (schieben) leiste.append(
         senkrecht ? pfeil("mdi:chevron-up", "Nach oben", -1) : pfeil("mdi:chevron-left", "Nach vorn", -1),
         senkrecht ? pfeil("mdi:chevron-down", "Nach unten", 1) : pfeil("mdi:chevron-right", "Nach hinten", 1)
       );
-      if (entfernen) leiste.append(trenner, griff("mdi:close", "Entfernen", false, entfernen));
+      if (schieben && entfernen) leiste.append(trenner);
+      if (entfernen) leiste.append(griff("mdi:close", "Entfernen", false, entfernen));
       const rahmen = document.createElement("div");
       rahmen.className = "schieberahmen";
       rahmen.append(inhalt, leiste);

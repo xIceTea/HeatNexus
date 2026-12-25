@@ -25,7 +25,15 @@ export const KREISKACHELN = `
     .kreiskacheln > :last-child { grid-column: var(--rest-5); }
   }
   .kreiskachel-weitere { margin-top: 10px; }
-  .kreiskachel-weitere > summary + .status-zeile { margin-top: 4px; }
+  .kreiskachel-weitere > summary + :is(.status-zeile, .status-eintrag) { margin-top: 4px; }
+  .kreis-dazu { margin-top: 10px; }
+  /* In der Anordnung trägt der Rahmen nur „Entfernen“; die Kacheln einer Reihe bleiben gleich hoch. */
+  .status-eintrag.kreis-eintrag { cursor: default; }
+  .kreis-eintrag > .kreiskachel { flex: 1; }
+  /* Die Karte ist oft nur eine Spalte breit; „Hinzugefügt“ steht deshalb immer unter der Zeile. */
+  .kreis-eintrag.hinzugefuegt > .status-zeile { flex-wrap: wrap; row-gap: 2px; }
+  .kreis-eintrag.hinzugefuegt .titel:has(+ .marke-dazu) { flex: 1; }
+  .kreis-eintrag.hinzugefuegt > .status-zeile > .marke-dazu { order: 9; flex: 1 0 100%; }
   .kreiskachel { font-variant-numeric: tabular-nums; }
   .kreiskachel > .befund-kachel { gap: 0; }
   .kreiskachel > .befund-kachel:not(.klickbar) { cursor: default; }

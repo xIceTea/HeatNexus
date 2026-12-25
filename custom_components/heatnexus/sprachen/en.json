@@ -1818,6 +1818,8 @@
   "im Systemstatus": "in the system status",
   "Die Auswahl für den Systemstatus konnte nicht gespeichert werden.": "The selection for the system status could not be saved.",
   "Der Systemstatus merkt sich höchstens {max} Änderungen.": "The system status remembers at most {max} changes.",
+  "Diese Karte merkt sich höchstens {max} Änderungen.": "This card remembers at most {max} changes.",
+  "auf der Kachel „{name}“": "on the “{name}” tile",
   "Kennwerte aus Auswertung und Wartung hier anheften.": "Pin metrics from Analysis and Maintenance here.",
   "Antippen heftet an oder ab.": "Tap to pin or unpin.",
   "Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.": "Nothing selected yet. The window of a metric offers “Show in overview”.",

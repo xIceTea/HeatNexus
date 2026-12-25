@@ -1823,6 +1823,8 @@
   "im Systemstatus": "in de systeemstatus",
   "Die Auswahl für den Systemstatus konnte nicht gespeichert werden.": "De keuze voor de systeemstatus kon niet worden opgeslagen.",
   "Der Systemstatus merkt sich höchstens {max} Änderungen.": "De systeemstatus onthoudt maximaal {max} wijzigingen.",
+  "Diese Karte merkt sich höchstens {max} Änderungen.": "Deze kaart onthoudt maximaal {max} wijzigingen.",
+  "auf der Kachel „{name}“": "op de tegel „{name}”",
   "Kennwerte aus Auswertung und Wartung hier anheften.": "Zet hier kengetallen uit Analyse en Onderhoud vast.",
   "Antippen heftet an oder ab.": "Tik om vast te zetten of los te maken.",
   "Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.": "Nog niets gekozen. In het venster van een kengetal staat ‘In overzicht tonen’.",

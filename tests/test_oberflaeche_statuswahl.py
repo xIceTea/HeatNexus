@@ -1,4 +1,4 @@
-"""Plätze ab Werk und Wahl der Werte im Systemstatus, in Node gefahren: die Logik für sich und im Panel."""
+"""Plätze ab Werk und Wahl der Werte im Systemstatus und an den Heizkreisen, in Node gefahren: die Logik für sich und im Panel."""
 
 from __future__ import annotations
 
@@ -18,7 +18,11 @@ JS = Path(__file__).parent / "js"
 
 @pytest.mark.parametrize(
     ("skript", "modul"),
-    [("statusplatz.mjs", "statusplatz.js"), ("statuswahl.mjs", "heatnexus-panel.js")],
+    [
+        ("statusplatz.mjs", "statusplatz.js"),
+        ("statuswahl.mjs", "heatnexus-panel.js"),
+        ("kreiswahl.mjs", "heatnexus-panel.js"),
+    ],
 )
 def test_statuswahl(skript, modul):
     lauf = subprocess.run(

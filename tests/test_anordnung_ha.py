@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -340,6 +342,7 @@ async def test_reiter_uebersicht_zuruecksetzen_nimmt_schnellzugriff_und_im_blick
         "status_ordnung": {"anlage1": ["regelung"]},
         "status_wahl": {"anlage1": ["status:sensor.a"]},
         "status_bestand": True,
+        "kreis_wahl": {"anlage1": ["weg:kreis:climate.a"]},
         "kopf": "farbig",
     }
     await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
@@ -598,7 +601,8 @@ async def test_zwei_gleichzeitige_erste_zugriffe_behalten_beide_aenderungen(hass
     assert (await anordnung_lesen(hass, "b")) == {"uebersicht": {"spalten": 2}}
 
 
-async def test_die_auswahl_im_systemstatus_wird_je_anlage_gespeichert(hass, hass_ws_client):
+@pytest.mark.parametrize("schluessel", ["status_wahl", "kreis_wahl"])
+async def test_die_auswahl_der_werte_wird_je_anlage_gespeichert(hass, hass_ws_client, schluessel):
     from custom_components.heatnexus.anordnung import (
         STATUS_ORDNUNG_ANLAGEN,
         STATUS_WAHL_MAX,
@@ -609,19 +613,19 @@ async def test_die_auswahl_im_systemstatus_wird_je_anlage_gespeichert(hass, hass
     client = await hass_ws_client(hass)
     wahl = {"anlage1": ["status:sensor.b", "status:sensor.a", "status:sensor.b"], "anlage2": []}
     antwort = await _senden(
-        client, type="heatnexus/anordnung/einstellungen", einstellungen={"status_wahl": wahl}
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={schluessel: wahl}
     )
     assert antwort["success"], antwort
     gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]["einstellungen"]
     assert gelesen == {
-        "status_wahl": {"anlage1": ["status:sensor.b", "status:sensor.a"], "anlage2": []}
+        schluessel: {"anlage1": ["status:sensor.b", "status:sensor.a"], "anlage2": []}
     }
 
     zu_viele = {"anlage1": [f"status:sensor.{nummer}" for nummer in range(STATUS_WAHL_MAX + 1)]}
     zu_viele_anlagen = {f"anlage{nummer}": [] for nummer in range(STATUS_ORDNUNG_ANLAGEN + 1)}
     for falsch in (["a"], {"anlage1": "a"}, {"anlage1": [""]}, zu_viele, zu_viele_anlagen):
         antwort = await _senden(
-            client, type="heatnexus/anordnung/einstellungen", einstellungen={"status_wahl": falsch}
+            client, type="heatnexus/anordnung/einstellungen", einstellungen={schluessel: falsch}
         )
         assert not antwort["success"], falsch
 
