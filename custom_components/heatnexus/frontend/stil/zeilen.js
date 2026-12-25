@@ -46,9 +46,11 @@ export const ZEILEN = `
   .status-zeile:has(+ .status-abschnitt) { border-bottom-color: transparent; }
   .status-zeile:has(+ .trenner) { border-bottom-color: transparent; }
   .status-zeile .titel {
-    flex: 1; font-size: var(--hn-schrift-14); min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; font-size: var(--hn-schrift-14); min-width: min-content;
   }
+  /* Neben einem Zahlenfeld gibt der Name nach; sonst rutscht das Feld in eine eigene Zeile. */
+  .status-zeile:has(> .zahl-feld) .titel { min-width: 0; }
+  /* Der Name bricht zwischen Wörtern um und bleibt ganz; gekürzt wird nur der Wert. */
   /* Lange Werte (z.B. ein ganzes Zeitprogramm) sprengten die Karte über
      zwanzig Zeilen. Sie werden gekürzt; der volle Text steht im Tooltip und
      in der Detailansicht. */

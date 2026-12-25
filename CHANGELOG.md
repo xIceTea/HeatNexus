@@ -97,6 +97,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
 - Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
 - Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
+- Am Handy sind „×“ im Verlauf, Feldtitel der Automatik, Pumpen und Mischer leichter zu treffen.
+- Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
+- Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
+- Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

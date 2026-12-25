@@ -126,6 +126,66 @@ const bauen = (texte) => {
   });
 }
 
+// --- Umsortieren in einer Karte ---------------------------------------------------
+{
+  const element = bauen();
+  element._anordnen = true;
+  const anlage = {
+    id: "a",
+    name: "Anlage",
+    status: [
+      { entity: "sensor.aussen", titel: "Außentemperatur", symbol: "mdi:thermometer" },
+      { entity: "sensor.abgas", titel: "Abgastemperatur", symbol: "mdi:thermometer" },
+    ],
+  };
+  const griffe = (rahmen) => rahmen.querySelectorAll(".reiter-griff").map(name);
+  const status = element._statuskarte(anlage).querySelectorAll(".schieberahmen")[0];
+  gleich([name(status), status.getAttribute("role")], ["Außentemperatur", "group"], "Systemstatus: der Rahmen nennt seinen Eintrag");
+  gleich(griffe(status), ["Nach oben: Außentemperatur", "Nach unten: Außentemperatur"], "Systemstatus: die Pfeile ebenso");
+
+  const roh = { kennung: "k", titel: "Betriebswahl", anlagenteil: "Puffer" };
+  const schnell = element._schnellzugriffRahmen(anlage, document.createElement("div"), roh, ["k"], ["k"]);
+  gleich(
+    griffe(schnell),
+    ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Betriebswahl · Puffer`),
+    "Schnellzugriff: Pfeile und „Entfernen“ nennen die Bedienung"
+  );
+
+  const stelle = { b: { art: "strompreis" }, abschnitt: { kennung: "bad" }, ort: "Bad" };
+  const blick = element._imBlickEintrag(anlage, stelle, "Strompreis · Bad", document.createElement("div"), ["k"], ["k"]);
+  gleich(
+    griffe(blick),
+    ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Strompreis · Bad`),
+    "Im Blick: Pfeile und „Entfernen“ nennen den Kennwert"
+  );
+}
+
+// --- Kopfleiste und Feldtitel --------------------------------------------------------
+{
+  const element = bauen();
+  const titel = element._automatikFeld("Profil", "", false, "Hilfe").querySelector(".automatik-feldtitel");
+  gleich(name(titel), "Erklärung zu Profil", "Automatik: der Feldtitel heißt anders als sein Feld");
+  const quelle = readFileSync(pfadPanel, "utf-8");
+  pruefen(quelle.includes('aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: '), "Kopfleiste: die Außentemperatur nennt ihren Namen", null);
+}
+
+// --- Native Bedienelemente ----------------------------------------------------------
+{
+  const element = bauen();
+  const schema = (farbsatz, helligkeit, dunkel) => {
+    element._hass.themes = { darkMode: dunkel };
+    element._farbsatz = () => farbsatz;
+    element._helligkeit = () => helligkeit;
+    element._paletteAnwenden();
+    return element.style.colorScheme;
+  };
+  gleich(
+    [schema("heatnexus", "hell", true), schema("heatnexus", "dunkel", false), schema("home_assistant", "auto", true)],
+    ["light", "dark", ""],
+    "Farbsatz: Auswahllisten folgen dem festen Satz, sonst Home Assistant"
+  );
+}
+
 // --- Editoren der Zeitprogramme -----------------------------------------------------
 {
   const punkte = () => [{ zeit: 360, wert: 21 }, { zeit: 1320, wert: 16 }];

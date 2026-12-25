@@ -810,6 +810,14 @@ export const SchaubildMixin = (Basis) =>
       marke.style.left = eintrag.left;
       marke.style.top = eintrag.top;
       marke.appendChild(this._laufrad());
+      if (eintrag.entity) {
+        const flaeche = document.createElement("div");
+        flaeche.className = "pumpenflaeche";
+        flaeche.style.left = eintrag.left;
+        flaeche.style.top = eintrag.top;
+        flaeche.addEventListener("click", () => marke.click());
+        huelle.appendChild(flaeche);
+      }
       huelle.appendChild(this._klickbar(marke, eintrag.entity));
       this._bindungen.push(() => {
         // Manche Pumpen melden keinen Zustand, sondern ihre Drehzahl.

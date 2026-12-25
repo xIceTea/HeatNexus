@@ -487,16 +487,16 @@ export const BausteineMixin = (Basis) =>
      * Ein Eintrag zum Umsortieren in der Anordnung: Der Rahmen umschließt den Inhalt und eine Leiste
      * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
      * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
-     * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
+     * zeigen die Pfeile nach oben und unten; `name` nennt Vorlesern den Eintrag an jeder Taste. Ohne `entfernen` fehlen Trenner und „Entfernen“.
      */
-    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen, senkrecht = false }) {
+    _schieberahmen(inhalt, { kennung, name, sichtbar, schieben, entfernen, senkrecht = false }) {
       const stelle = sichtbar.indexOf(kennung);
       const griff = (symbol, titel, gesperrt, aktion) => {
         const taste = document.createElement("button");
         taste.type = "button";
         taste.className = "reiter-griff";
         taste.title = this._t(titel);
-        taste.setAttribute("aria-label", this._t(titel));
+        taste.setAttribute("aria-label", `${this._t(titel)}: ${name}`);
         taste.disabled = gesperrt;
         taste.appendChild(this._symbolKnoten(symbol));
         taste.addEventListener("click", aktion);
@@ -523,6 +523,8 @@ export const BausteineMixin = (Basis) =>
       if (entfernen) leiste.append(trenner, griff("mdi:close", "Entfernen", false, entfernen));
       const rahmen = document.createElement("div");
       rahmen.className = "schieberahmen";
+      rahmen.setAttribute("role", "group");
+      rahmen.setAttribute("aria-label", name);
       rahmen.append(inhalt, leiste);
       return rahmen;
     }

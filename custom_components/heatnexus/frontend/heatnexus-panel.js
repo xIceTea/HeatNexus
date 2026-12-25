@@ -389,7 +389,10 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    const schluessel = paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus());
+    const palette = PALETTEN[schluessel] || {};
+    // Auswahllisten, Datumsfelder und Rollbalken zeichnet der Browser; ohne festen Satz gilt die Wahl von Home Assistant.
+    this.style.colorScheme = schluessel ? (schluessel.endsWith("_hell") ? "light" : "dark") : "";
     // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
     [...this.style]
       .filter((name) => name.startsWith("--hn-") && !(name in palette))
@@ -582,6 +585,7 @@ class HeatNexusPanel extends Grundlage {
       leiste.appendChild(this._klickbar(aussen, anlage.aussentemperatur));
       this._bindungen.push(() => {
         wert.textContent = this._text(anlage.aussentemperatur);
+        aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: ${wert.textContent}`);
       });
     }
 

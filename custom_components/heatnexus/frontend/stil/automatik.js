@@ -434,11 +434,16 @@ export const AUTOMATIK = `
     padding: 9px 0; border-top: 1px solid var(--hn-flaeche); min-height: 48px;
   }
   .automatik-einstellungsgruppe h4 + .automatik-feld { border-top: none; }
-  .automatik-feldtext { min-width: 0; }
+  .automatik-feldtext { position: relative; min-width: 0; }
   .automatik-feldtitel {
     padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); text-align: left;
   }
   button.automatik-feldtitel { cursor: help; border-radius: var(--hn-radius-klein); }
+  /* Mittig zur Zeile, die mindestens 48 px hoch ist; so berühren sich die Tippflächen zweier Zeilen nicht. */
+  button.automatik-feldtitel::before {
+    content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 100%; min-width: var(--hn-tippziel); height: max(var(--hn-tippziel), 100%);
+  }
   button.automatik-feldtitel:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
   .automatik-feld.geaendert .automatik-feldtitel::after {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: var(--hn-radius-kreis);

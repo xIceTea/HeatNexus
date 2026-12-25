@@ -71,7 +71,7 @@ element._anordnen = true;
   const plus = karte.querySelector(".kartenkopf").querySelector(".befund-plus");
   pruefen(plus && plus.getAttribute("aria-label") === "Kennwert hinzufügen", "Bearbeiten: „+“ im Kopf der Karte", plus && plus.getAttribute("aria-label"));
   pruefen(text(plus).trim() === "+ Kennwert", "Bearbeiten: „+“ trägt die Beschriftung „Kennwert“", text(plus));
-  const weg = karte.querySelectorAll(".reiter-griff").filter((taste) => taste.getAttribute("aria-label") === "Entfernen");
+  const weg = karte.querySelectorAll(".reiter-griff").filter((taste) => taste.title === "Entfernen");
   pruefen(weg.length === 2, "Bearbeiten: jede Kachel hat Entfernen", weg.length);
 
   // Wie am Reiter: ein Rahmen um Kachel und Leiste; die Leiste trägt Pfeile, Trenner und Entfernen.
@@ -79,7 +79,7 @@ element._anordnen = true;
   const klassen = (knoten) => String((knoten && knoten.className) || "").split(" ");
   const aufbau = eintraege.map((e) => e.children.map((kind) => klassen(kind)[0]));
   pruefen(eintraege.length === 2 && eintraege.every((e) => klassen(e).includes("schieberahmen")) && aufbau.every((a) => JSON.stringify(a) === '["befund-kachel","schiebeleiste"]'), "Bearbeiten: ein Rahmen umschließt Kachel und Leiste", aufbau);
-  const leiste = eintraege[0].children[1].children.map((kind) => `${kind.className}:${kind.getAttribute("aria-label") || ""}`);
+  const leiste = eintraege[0].children[1].children.map((kind) => `${kind.className}:${kind.title || ""}`);
   pruefen(JSON.stringify(leiste) === JSON.stringify(["reiter-griff:Nach vorn", "reiter-griff:Nach hinten", "trenner:", "reiter-griff:Entfernen"]), "Bearbeiten: Leiste wie am Reiter mit Pfeilen, Trenner und Entfernen", leiste);
 
   plus.ausloesen("click");
@@ -139,7 +139,7 @@ element._anordnen = true;
   // Tasten ohne Maus und ohne Ziehen: „Nach vorn“ und „Nach hinten“ wie am Griff der Karten.
   const schieben = (stelle) => element._imBlick(ANLAGE).querySelectorAll(".befund-imblick-eintrag")[stelle].querySelector(".schiebeleiste").querySelectorAll("button");
   const [vorn0, hinten0, weg0] = schieben(0);
-  pruefen(vorn0.getAttribute("aria-label") === "Nach vorn" && hinten0.getAttribute("aria-label") === "Nach hinten", "Tasten: Nach vorn und Nach hinten an jeder Kachel", [vorn0.getAttribute("aria-label"), hinten0.getAttribute("aria-label")]);
+  pruefen(vorn0.title === "Nach vorn" && hinten0.title === "Nach hinten", "Tasten: Nach vorn und Nach hinten an jeder Kachel", [vorn0.getAttribute("aria-label"), hinten0.getAttribute("aria-label")]);
   const [vorn1, hinten1, weg1] = schieben(1);
   pruefen(vorn0.disabled === true && hinten1.disabled === true && hinten0.disabled === false && vorn1.disabled === false, "Tasten: am Rand gesperrt", [vorn0.disabled, hinten0.disabled, vorn1.disabled, hinten1.disabled]);
   pruefen(weg0.disabled === false && weg1.disabled === false, "Tasten: Entfernen ist am Rand nicht gesperrt", [weg0.disabled, weg1.disabled]);

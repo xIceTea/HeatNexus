@@ -150,7 +150,7 @@ export const BefundBlickMixin = (Basis) =>
         const name = mehrfach(stelle) ? `${this._befundTitel(stelle.b)} · ${stelle.ort}` : null;
         // Unter „Bearbeiten“ verschieben die Pfeile die Kachel; die Spur bleibt dann still.
         const kachel = this._befundKachel(stelle, name, { spurTasten: !plus });
-        kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, kachel, kennungen, gewaehlt.map(sichtbar)) : kachel);
+        kacheln.appendChild(plus ? this._imBlickEintrag(anlage, stelle, name || this._befundTitel(stelle.b), kachel, kennungen, gewaehlt.map(sichtbar)) : kachel);
       });
       if (plus) kacheln.appendChild(this._imBlickNeueKachel(anlage));
       inhalt.appendChild(kacheln);
@@ -176,10 +176,11 @@ export const BefundBlickMixin = (Basis) =>
      * Eine angeheftete Kachel in der Anordnung: im Rahmen mit Pfeilen und Entfernen wie ein Reiter,
      * zum Ziehen wie die Karten. Am Handy gibt es kein Ziehen; dort schieben die Pfeile.
      */
-    _imBlickEintrag(anlage, stelle, kachel, kennungen, sichtbar) {
+    _imBlickEintrag(anlage, stelle, name, kachel, kennungen, sichtbar) {
       const kennung = this._befundKennung(stelle);
       const eintrag = this._schieberahmen(kachel, {
         kennung,
+        name,
         sichtbar,
         schieben: (richtung) => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung),
         entfernen: () => this._imBlickSetzen(anlage.id, kennungen.filter((k) => k !== kennung)),

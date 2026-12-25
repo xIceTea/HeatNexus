@@ -782,3 +782,30 @@ def test_langer_titel_weicht_dem_zahlenfeld_aus():
     regel = _regel(".titel.mit-hilfe > span")
     assert "min-width: 0" in regel
     assert "overflow-wrap: anywhere" in regel
+
+
+def test_kleine_ziele_sind_am_finger_44_pixel_gross():
+    """Die Tippfläche wächst über das Zeichen hinaus; die sichtbare Größe bleibt."""
+    assert "--hn-tippziel: 24px" in STIL
+    assert "@media (pointer: coarse) { :host { --hn-tippziel: 44px; } }" in STIL
+    for auswahl in (
+        ".linie-weg::after",
+        "button.automatik-feldtitel::before",
+        ".schaubild .mischer::after",
+        ".schaubild .pumpenflaeche",
+    ):
+        assert "var(--hn-tippziel)" in _regel(auswahl), auswahl
+
+
+def test_tippflaechen_stossen_nicht_aneinander():
+    """Im Schaubild begrenzt die Zeichnung sie, im Verlauf der Abstand der Zeilen."""
+    for auswahl in (".schaubild .mischer::after", ".schaubild .pumpenflaeche"):
+        assert "calc(var(--hn-einheit) *" in _regel(auswahl), auswahl
+    assert "@media (pointer: coarse) { .linienwahl { row-gap: 16px; } }" in STIL
+
+
+def test_der_name_einer_statuszeile_bleibt_ganz():
+    """Gekürzt wird nur der Wert; sein Tooltip und die Detailansicht nennen ihn ganz."""
+    regel = _regel("\n  .status-zeile .titel")
+    assert "text-overflow" not in regel and "nowrap" not in regel
+    assert "min-width: min-content" in regel

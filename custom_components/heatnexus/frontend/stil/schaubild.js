@@ -141,6 +141,19 @@ export const SCHAUBILD = `
     transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .schaubild .mischer:hover .zeiger { background: var(--hn-akzent); }
+  /* Tippflächen wachsen mit der Zeichnung nur so weit, dass sie an keine Nachbarmarke stoßen. */
+  .schaubild .mischer::after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(50% - min(var(--hn-tippziel) / 2, var(--hn-einheit) * 30));
+    width: min(var(--hn-tippziel), calc(var(--hn-einheit) * 82)); aspect-ratio: 1;
+  }
+  /* Die Pumpe schneidet ihren Inhalt ab, deshalb liegt ihre Tippfläche als eigenes Element dahinter.
+     Sie beginnt an der Oberkante der Marke und reicht nach unten; darüber stehen Kessel und Speicher. */
+  .schaubild .pumpenflaeche {
+    position: absolute; cursor: pointer;
+    transform: translate(-50%, calc(var(--hn-markengroesse) * -0.59));
+    width: min(var(--hn-tippziel), calc(var(--hn-einheit) * 82)); aspect-ratio: 1;
+  }
 
   /* Der Heizkörper, eingefärbt nach seiner Vorlauftemperatur.
 
@@ -510,11 +523,17 @@ export const SCHAUBILD = `
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .linie-weg {
-    width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
+    position: relative; width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
     font: inherit; font-size: var(--hn-schrift-14); line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
   .linie-weg:hover { color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
+  .linie-weg::after {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: var(--hn-tippziel); height: var(--hn-tippziel);
+  }
+  /* Mit mehr Abstand zwischen den Zeilen überlappen die Tippflächen am Finger nicht. */
+  @media (pointer: coarse) { .linienwahl { row-gap: 16px; } }
   .linien-leer { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); padding: 4px 0; }
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }

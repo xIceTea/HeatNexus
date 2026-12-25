@@ -424,6 +424,7 @@ export const EinrichtungMixin = (Basis) =>
       if (hilfe) {
         beschriftung.type = "button";
         beschriftung.title = this._t(hilfe);
+        beschriftung.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
         beschriftung.addEventListener("click", () => this._erklaeren(titel, hilfe));
       }
       text.appendChild(beschriftung);

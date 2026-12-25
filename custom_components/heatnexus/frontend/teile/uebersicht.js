@@ -484,13 +484,14 @@ export const UebersichtMixin = (Basis) =>
     return [
       ...(anlage.status || []).map((eintrag) => ({
         kennung: `status:${eintrag.entity}`,
+        name: eintrag.titel,
         knoten: zeile(eintrag, () => this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)),
       })),
-      ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, frei)] })),
+      ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, name: block.name, knoten: [this._erzeugerblock(block, frei)] })),
       ...(anlage.kennwerte || [])
         .filter((kennwert) => !belegt.has(kennwert.entity))
-        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
-      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
+        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, name: kennwert.titel, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
+      { kennung: "regelung", name: this._t("Regelung"), knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
     ];
   }
 
@@ -524,7 +525,7 @@ export const UebersichtMixin = (Basis) =>
     const inhalt = teil.knoten.length === 1 ? teil.knoten[0] : document.createElement("div");
     if (inhalt !== teil.knoten[0]) inhalt.append(...teil.knoten);
     inhalt.setAttribute("inert", "");
-    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, senkrecht: true });
+    const rahmen = this._schieberahmen(inhalt, { kennung, name: teil.name, sichtbar: gezeigt, schieben, senkrecht: true });
     rahmen.classList.add("status-eintrag");
     rahmen.dataset.status = kennung;
     rahmen.setAttribute("tabindex", "0");
@@ -759,7 +760,7 @@ export const UebersichtMixin = (Basis) =>
     eintraege.forEach((roh) => {
       const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
       knoten.dataset.schnellzugriff = roh.kennung;
-      const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
+      const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh, kennungen, sichtbar) : knoten;
       if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
       gitter.appendChild(platz);
     });
@@ -774,9 +775,14 @@ export const UebersichtMixin = (Basis) =>
     return karte;
   }
 
+  /** Der Name einer Bedienung, mit Anlagenteil, wenn mehrere gleich heißen. */
+  _schnellzugriffName(roh) {
+    return roh.anlagenteil ? `${roh.titel} · ${roh.anlagenteil}` : roh.titel;
+  }
+
   /** Eine Taste oder ein Auswahlfeld; gleichnamige Bedienungen verschiedener Anlagenteile tragen ihren Teil. */
   _schnellzugriffKnoten(roh, auswahl) {
-    const titel = roh.anlagenteil ? `${roh.titel} · ${roh.anlagenteil}` : roh.titel;
+    const titel = this._schnellzugriffName(roh);
     if (auswahl) {
       const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel);
       this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
@@ -867,7 +873,8 @@ export const UebersichtMixin = (Basis) =>
    * In der Anordnung: die Taste gesperrt im Rahmen mit Pfeilen und Entfernen. Ziehen und die
    * Pfeiltasten wirken nur am Rahmen; so ändert kein Pfeil den Wert eines Auswahlfelds.
    */
-  _schnellzugriffRahmen(anlage, knoten, kennung, kennungen, sichtbar) {
+  _schnellzugriffRahmen(anlage, knoten, roh, kennungen, sichtbar) {
+    const { kennung } = roh;
     knoten.setAttribute("inert", "");
     const schieben = (richtung) => {
       const nachbarin = sichtbar[sichtbar.indexOf(kennung) + richtung];
@@ -875,6 +882,7 @@ export const UebersichtMixin = (Basis) =>
     };
     const rahmen = this._schieberahmen(knoten, {
       kennung,
+      name: this._schnellzugriffName(roh),
       sichtbar,
       schieben,
       entfernen: () => this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung)),
