@@ -16,8 +16,9 @@ STIL = "".join(
 
 
 def _regel(auswahl: str) -> str:
-    """Der Rumpf einer CSS-Regel."""
-    treffer = re.search(re.escape(auswahl) + r"\s*\{([^}]*)\}", STIL)
+    """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
+    muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
+    treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
