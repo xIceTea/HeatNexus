@@ -42,6 +42,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
 - PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
@@ -105,6 +106,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Ein zweites Warmwassermodul und ein zweiter Kessel mit Lagerraumbefüllung haben eigene Karten.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
 - AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, stellt HeatNexus die Preiskategorie später trotzdem neutral.
+- Heizkosten: Ein zurückgenommener Sack zählt nicht mehr mit.
 - Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
 - Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.

@@ -926,6 +926,18 @@ async def test_nach_einem_schreiben_ohne_antwort_gelten_beide_werte_als_eigene(l
     assert anlage.geschrieben == [("59/103", "1")]
 
 
+async def test_auch_das_erste_schreiben_ohne_antwort_wird_zurueckgestellt(lauf):
+    anlage, lieferung = neu(lauf)
+    anlage.stoeren = {"59/103"}
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    assert lieferung.kategorien == [0]
+    anlage.stoeren = set()
+    anlage.geschrieben.clear()
+    anlage.werte[oid("59/103")] = "0"
+    await lieferung.beenden()
+    assert anlage.geschrieben == [("59/103", "1")]
+
+
 async def test_abgelehnte_kategorie_gilt_nicht_als_eigene(lauf):
     anlage, lieferung = neu(lauf)
     await lieferung.takt(quelle(lauf), FRUEH, 0)

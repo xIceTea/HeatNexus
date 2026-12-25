@@ -120,6 +120,7 @@ def messen(
             menge,
             # Ohne Stand war die Rechnung ausgeschaltet; der Verbrauch der Pause zählt nicht.
             neu_ansetzen=z.prefix not in archiv.kosten_stand,
+            ruecknahme=bool(lager.get("von_hand")),
         )
         archiv.kosten_stand[z.prefix] = {heizkosten.ZEIT: zeit.timestamp()}
 

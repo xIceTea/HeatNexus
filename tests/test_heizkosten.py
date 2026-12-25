@@ -246,6 +246,17 @@ def test_der_kessel_bucht_neuen_verbrauch_und_alter_bleibt_beim_alten_preis():
     assert hk.brennstoff_buchen({}, {TAG: 0.02}, 3840, None, HEUTE) == {}
 
 
+def test_ein_zurueckgenommener_sack_kostet_nichts():
+    hk = _hk()
+    tage = hk.brennstoff_buchen({}, {TAG: 0.0}, 3840, 40000, HEUTE, ruecknahme=True)
+    gebucht = hk.brennstoff_buchen(tage, {TAG: 0.015}, 3840, 40000, HEUTE, ruecknahme=True)
+    assert gebucht[TAG]["ct"] == 600
+    zurueck = hk.brennstoff_buchen(gebucht, {TAG: 0.0}, 3840, 40000, HEUTE, ruecknahme=True)
+    assert zurueck == {TAG: {"kwh": 0, "ct": 0, "menge": 0.0}}
+    # Ein Zähler am Kessel läuft nicht zurück; ein kleinerer Stand ändert dort nichts.
+    assert hk.brennstoff_buchen(gebucht, {TAG: 0.0}, 3840, 40000, HEUTE) == gebucht
+
+
 def test_zeitraeume_summieren_heute_monat_und_jahr():
     tage = {
         "2025-12-31": {"kwh": 100, "ct": 1000},

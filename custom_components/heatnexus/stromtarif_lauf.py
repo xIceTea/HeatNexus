@@ -406,9 +406,8 @@ class Lieferung:
     async def _kategorie_schreiben(self, kategorie: int) -> None:
         """`59/103` Preiskategorie schreiben und merken, was danach von hier in der Anlage steht."""
         vorher = self.kategorien
-        if vorher:
-            # Bleibt die Antwort aus, kann der alte oder der neue Wert stehen.
-            self.kategorien = sorted({*vorher, kategorie})
+        # Bleibt die Antwort aus, kann der alte oder der neue Wert stehen; auch beim ersten Schreiben.
+        self.kategorien = sorted({*vorher, kategorie})
         try:
             await self.client.update(self._oid(KATEGORIE), str(kategorie))
         except Exception as fehler:
