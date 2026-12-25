@@ -30,7 +30,7 @@ export const TASTEN = `
     transition: background-color var(--hn-dauer), border-color var(--hn-dauer), color var(--hn-dauer), transform var(--hn-dauer);
   }
   @media (prefers-reduced-motion: no-preference) {
-    :is(.taste, .zp-taste, .dialog-taste, .automatik-knopf, .befund-sprung, .zahl-taste, .regler button):active:not(:disabled, :has(.fragezeichen:active)) {
+    :is(.taste, .zp-taste, .dialog-taste, .automatik-knopf, .befund-sprung, .zahl-taste, .regler button):active:not(:disabled) {
       transform: scale(0.98);
     }
   }

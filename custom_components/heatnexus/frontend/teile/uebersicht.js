@@ -770,13 +770,13 @@ export const UebersichtMixin = (Basis) =>
 
   /** Eine Taste oder ein Auswahlfeld; gleichnamige Bedienungen verschiedener Anlagenteile tragen ihren Teil. */
   _schnellzugriffKnoten(roh, auswahl) {
+    const titel = roh.anlagenteil ? `${roh.titel} · ${roh.anlagenteil}` : roh.titel;
     if (auswahl) {
-      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe);
+      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel);
       this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
       return huelle;
     }
-    const eintrag = roh.anlagenteil ? { ...roh, titel: `${roh.titel} · ${roh.anlagenteil}` } : roh;
-    const taste = this._bedientaste(eintrag, false);
+    const taste = this._bedientaste({ ...roh, titel }, false);
     const beschriftung = taste.querySelector(".beschriftung");
     if (roh.anlagenteil && beschriftung) beschriftung.textContent = roh.titel;
     this._anlagenteilAnhaengen(beschriftung, roh);
@@ -944,7 +944,7 @@ export const UebersichtMixin = (Basis) =>
     ziel.append(" · ", teil);
   }
 
-  /** Eine Kachel, die einen Befehl auslöst – mit Rückfrage und Rückmeldung. */
+  /** Eine Kachel, die einen Befehl auslöst – mit Rückfrage und Rückmeldung; mit Erklärung liegt das „?“ in einer Hülle über ihr. */
   _bedientaste(eintrag, breit) {
     const bereich = eintrag.entity.split(".")[0];
     // Manche Bedienungen melden ihren Zustand woanders: Die Warmwasserladung
@@ -960,7 +960,6 @@ export const UebersichtMixin = (Basis) =>
     const taste = document.createElement("button");
     taste.className = "taste";
     taste.type = "button";
-    if (breit) taste.style.marginTop = "10px";
     taste.appendChild(this._symbolKnoten(eintrag.symbol || "mdi:gesture-tap-button"));
     const beschriftung = document.createElement("div");
     beschriftung.className = "beschriftung";
@@ -968,11 +967,15 @@ export const UebersichtMixin = (Basis) =>
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     taste.append(beschriftung, rueckmeldung);
+    let knoten = taste;
     if (eintrag.hilfe) {
       const hinweis = this._fragezeichen(eintrag.titel, eintrag.hilfe);
       hinweis.classList.add("auf-taste");
-      taste.appendChild(hinweis);
+      knoten = document.createElement("div");
+      knoten.className = "taste-huelle";
+      knoten.append(taste, hinweis);
     }
+    if (breit) knoten.style.marginTop = "10px";
 
     taste.addEventListener("click", async () => {
       // In der Anordnung steht die Taste gesperrt im Rahmen und löst nichts aus.
@@ -1126,7 +1129,7 @@ export const UebersichtMixin = (Basis) =>
     };
     taste._zeichnen = zeichnen;
     this._bindungen.push(zeichnen);
-    return taste;
+    return knoten;
   }
 
   /**

@@ -87,6 +87,12 @@ export const KennwerteMixin = (Basis) =>
       return kachel;
     }
 
+    /** Die große Zahl öffnet ihre Entität; ein Vorleser nennt den Titel der Kachel dazu. */
+    _zahlKlickbar(kachel, titel, entity) {
+      const zahl = this._klickbar(kachel.querySelector(".zahl"), entity);
+      if (entity) zahl.setAttribute("aria-label", `${this._t(titel)}: ${zahl.textContent}`);
+    }
+
     /** Zonen als Flächen, Marken als Linien, Werte als Punkt oder Strich. */
     _skala({ von, bis, zonen = [], marken = [], punkte = [], achse = [], wertText = null }) {
       const rahmen = knoten("div", "automatik-skala");
@@ -170,7 +176,7 @@ export const KennwerteMixin = (Basis) =>
       );
       const hinweis = "Die gedämpfte Außentemperatur entscheidet über nur Warmwasser. Die Steuerung rechnet mit der aktuellen Außentemperatur.";
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Außentemperatur", hinweis));
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).aussen);
+      this._zahlKlickbar(kachel, "Außentemperatur", (kreis.entitaeten || {}).aussen);
       const neben = kachel.querySelector(".neben");
       if (neben) this._klickbar(neben, (kreis.entitaeten || {}).gedaempft);
       return kachel;
@@ -215,7 +221,7 @@ export const KennwerteMixin = (Basis) =>
       const jetzt = this._sonneJetzt(kreis);
       const beisatz = jetzt ? this._tMit("Jetzt: {wetter}", { wetter: jetzt }) : this._t("Sonnenquote");
       const kachel = this._kachel("sonne", "Sonne heute", vorhanden(k.sonnenquote) ? `${zahl(k.sonnenquote, 0)}\u202f%` : KEIN_WERT, beisatz, skala, [aus]);
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).sonnenquote);
+      this._zahlKlickbar(kachel, "Sonne heute", (kreis.entitaeten || {}).sonnenquote);
       if (jetzt) this._klickbar(kachel.querySelector(".neben"), (kreis.konfig || {}).wetter);
       const vorrangZeile = kachel.querySelector(".vorrang-zeile");
       if (vorrangZeile && k.vorrang) this._klickbar(vorrangZeile, k.vorrang.entity);
@@ -328,7 +334,7 @@ export const KennwerteMixin = (Basis) =>
 
     /** Die Abweichung öffnet die Entität der Automatik, jeder Raum seine eigene. */
     _raumKlickbar(kreis, kachel) {
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).abweichung);
+      this._zahlKlickbar(kachel, "Räume zum Ziel", (kreis.entitaeten || {}).abweichung);
       const raeume = (kreis.kennwerte || {}).raeume || [];
       kachel.querySelectorAll(".raeume .raum").forEach((zeile, i) => this._klickbar(zeile, (raeume[i] || {}).entity_id));
       return kachel;

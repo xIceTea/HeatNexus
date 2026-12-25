@@ -91,9 +91,11 @@ export const BefundEingabeMixin = (Basis) =>
       }
     }
 
-    _befundTaste(text, beiKlick) {
+    /** `eintrag` nennt Vorlesern, wozu eine Taste gehört, die je Zeile wiederkehrt. */
+    _befundTaste(text, beiKlick, eintrag = "") {
       const taste = element("button", "befund-sprung", text);
       taste.type = "button";
+      if (eintrag) taste.setAttribute("aria-label", `${text}: ${eintrag}`);
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
         beiKlick();

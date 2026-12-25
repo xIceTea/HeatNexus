@@ -606,7 +606,8 @@ export const SteuerungMixin = (Basis) =>
     return soll !== undefined && soll !== null ? this._gradText(soll) : KEIN_WERT;
   }
 
-  _auswahlFeld(titel, entity, hilfe, verwandte) {
+  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile. */
+  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel) {
     const feld = document.createElement("div");
     feld.className = "feld";
     const beschriftung = document.createElement("div");
@@ -617,9 +618,9 @@ export const SteuerungMixin = (Basis) =>
     // Gerade der Brennstoff braucht die Erklärung: Welche der vier
     // Einstellungen richtig ist, sieht man der Auswahlliste nicht an.
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
-    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
+    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name));
     const auswahl = document.createElement("select");
-    auswahl.setAttribute("aria-label", this._t(titel));
+    auswahl.setAttribute("aria-label", this._t(name));
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     feld.append(beschriftung, auswahl, rueckmeldung);
@@ -656,7 +657,7 @@ export const SteuerungMixin = (Basis) =>
       const zustand = this._zustand(entity);
       const gemeldet = this._gemeldeterWert(zustand);
       this._auswahlOptionen(auswahl, entity, zustand, gemeldet);
-      this._gemeldetErklaeren(beschriftung, titel, text, entity);
+      this._gemeldetErklaeren(beschriftung, titel, text, entity, name);
       if (rueckmeldung.dataset.belegt === "1") return;
       // Die Rückmeldung gehört ausdrücklich zurückgesetzt. Ohne das blieb
       // „übernommen ✓" für immer stehen: `_freigeben` löscht nur die Sperre
@@ -707,12 +708,12 @@ export const SteuerungMixin = (Basis) =>
   }
 
   /** Ohne eigene Hilfe erscheint das Fragezeichen nur, solange ein Wert außerhalb der Liste gemeldet ist. */
-  _gemeldetErklaeren(beschriftung, titel, text, entity) {
+  _gemeldetErklaeren(beschriftung, titel, text, entity, name) {
     const gemeldet = this._gemeldeterWert(this._zustand(entity)) !== null;
     let frage = beschriftung.querySelector(".fragezeichen");
     if (!frage && !gemeldet) return;
     if (!frage) {
-      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity));
+      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name);
       beschriftung.appendChild(frage);
     }
     frage.hidden = !gemeldet && !text;

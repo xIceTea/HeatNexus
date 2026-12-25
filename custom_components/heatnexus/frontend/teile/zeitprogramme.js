@@ -325,11 +325,12 @@ export const ZeitprogrammeMixin = (Basis) =>
     const vorlaufRueckmeldung = vorlauf ? this._rueckmeldung(vorlauf) : null;
     const stift = this._zpTaste("", "zp-stift", () => {
       this._zpBenennen = this._zpBenennen === programm.entity ? null : programm.entity;
-      this._aktualisieren();
+      // Geöffnet steht der Fokus im Namensfeld, geschlossen bleibt er am Stift.
+      this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift");
     });
     stift.appendChild(this._symbolKnoten("mdi:pencil-outline"));
     stift.title = this._t("Bezeichnung ändern");
-    stift.setAttribute("aria-label", this._t("Bezeichnung ändern"));
+    stift.setAttribute("aria-label", `${this._t("Bezeichnung ändern")}: ${this._programmTitel(programm)}`);
     return {
       rueckmeldung,
       vorlaufRueckmeldung,
@@ -430,6 +431,8 @@ export const ZeitprogrammeMixin = (Basis) =>
       titel.appendChild(this._programmName(programm, "zp-programmname"));
       kopf.appendChild(titel);
     }
+    const benennt = this._zpBenennen === programm.entity;
+    eigene.stift.setAttribute("aria-expanded", String(benennt));
     kopf.appendChild(eigene.stift);
     knoten.appendChild(kopf);
     const hinweis = this._lageZeile(gruppe, stand);
@@ -437,7 +440,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     // Mit mehreren Programmen steht „Aktivieren“ gleich unter den Reitern; lange Programme schöben es sonst weit nach unten.
     const oben = stand.sichtbar.length > 1;
     if (oben) knoten.appendChild(this._zpLeiste([eigene.aktivieren, eigene.rueckmeldung], "oben"));
-    if (this._zpBenennen === programm.entity) knoten.appendChild(this._benennenKnoten(programm));
+    if (benennt) knoten.appendChild(this._benennenKnoten(programm));
     const zeit = this._ortszeit();
     knoten.appendChild(this._tageszeilen(programm, zeit, eigene.rueckmeldung, gruppe.sprache));
     const vorlaufBloecke = vorlauf ? this._bloecke(vorlauf.entity) : null;
@@ -694,6 +697,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     taste.type = "button";
     taste.className = "zp-taste zp-aktivieren";
     taste.textContent = this._t("Aktivieren");
+    taste.setAttribute("aria-label", `${this._t("Aktivieren")}: ${this._programmTitel(programm)}`);
     taste.hidden = true;
     taste.addEventListener("click", () => this._zeitprogrammAktivieren(programm, rueckmeldung));
     return taste;
@@ -933,7 +937,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     meldung.className = "zp-meldung";
     const schliessen = () => {
       this._zpBenennen = null;
-      this._aktualisieren();
+      this._zpNeuMitFokus(".zp-stift");
     };
     const speichern = this._zpTaste("Speichern", "zp-taste betont zp-speichern", async () => {
       const bezeichnung = feld.value.trim();
