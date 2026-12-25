@@ -304,8 +304,10 @@ def test_im_balken_stehen_auf_wunsch_die_werte(durchlauf):
 
 
 def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
-    """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot, Akzentfarbe oder eigene Farben."""
+    """Wahl unter „Darstellung“: Grau bis Orange, Wärmeskala, Blau bis Kupfer, Blau bis Rot, Akzentfarbe oder eigene Farben."""
     toene = durchlauf["heute"]["farbskala"]
+    assert toene["glut"] and all("--hn-glut" in ton for ton in toene["glut"]), toene
+    assert toene["kupfer"] and all("--hn-kupfer" in ton for ton in toene["kupfer"]), toene
     assert toene["waerme"] and all("--hn-waerme" in ton for ton in toene["waerme"]), toene
     assert toene["blaurot"] and all(
         any(f in ton for f in ("--hn-blau", "--hn-orange", "--hn-rot")) for ton in toene["blaurot"]
@@ -602,7 +604,7 @@ def test_das_zeichen_oeffnet_die_seitenleiste_oder_eine_taste_davor(durchlauf):
 def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
     """Ein Klick zeigt die Wahl als Vorschau: „Übernehmen“ speichert sie, „Verwerfen“ stellt die alte zurück."""
     darstellung = durchlauf["darstellung"]
-    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 4]
+    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 6]
     assert darstellung["anfangs"][1:] == [
         ["dunkel"],
         ["standard"],
@@ -618,7 +620,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["neutral"],
         ["tabelle"],
         ["zusammen"],
-        ["waerme"],
+        ["glut"],
     ]
     assert darstellung["nachKlick"][1:] == [
         ["dunkel"],
@@ -635,7 +637,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["neutral"],
         ["tabelle"],
         ["zusammen"],
-        ["waerme"],
+        ["glut"],
     ]
     assert darstellung["kopfNachKlick"] == "farbig"
     assert darstellung["leisteNachKlick"] == {"text": "Verwerfen", "rot": True, "uebernehmen": True}

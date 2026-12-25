@@ -188,8 +188,10 @@ export const ZP_KARTEN = [
 
 // Wie die Balken eines Zeitprogramms die Temperatur färben. Muss zu `ZP_FARBSKALEN` in `anordnung.py` passen.
 export const ZP_FARBSKALEN = [
-  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
+  { schluessel: "glut", titel: "Grau bis Orange", hinweis: "Grau kühl, Orange warm" },
   { schluessel: "akzent", titel: "Akzentfarbe", hinweis: "Ein Ton, die Stärke folgt der Temperatur" },
+  { schluessel: "kupfer", titel: "Blau bis Kupfer", hinweis: "Blau kühl, Kupfer warm" },
+  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
   { schluessel: "blaurot", titel: "Blau bis Rot", hinweis: "Blau kühl, Orange normal, Rot warm" },
   { schluessel: "eigene", titel: "Eigene Farben", hinweis: "Drei Farben selbst wählen" },
 ];

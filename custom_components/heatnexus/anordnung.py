@@ -127,7 +127,7 @@ ZP_SCHALTZEITEN = ("tabelle", "spur")
 # Muss zu `ZP_KARTEN` in `frontend/ordnung.js` passen.
 ZP_KARTEN = ("zusammen", "getrennt")
 # Farbskala der Spuren in den Zeitprogrammen. Muss zu `ZP_FARBSKALEN` in `frontend/ordnung.js` passen.
-ZP_FARBSKALEN = ("waerme", "akzent", "blaurot", "eigene")
+ZP_FARBSKALEN = ("glut", "akzent", "kupfer", "waerme", "blaurot", "eigene")
 # Frei gewählte Farben. Die Schlüssel müssen zu `FREIE_FARBEN` in `frontend/ordnung.js`
 # passen; die Deckkraft der Beschriftung steht in Prozent.
 FARBE = vol.Match(r"^#[0-9a-fA-F]{6}$")

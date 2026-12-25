@@ -76,7 +76,7 @@ const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme", eigene = und
     stil: JSON.parse(JSON.stringify(stueck.style)),
   }});
 }};
-const FARBSKALEN = ["waerme", "akzent", "blaurot"];
+const FARBSKALEN = ["glut", "akzent", "kupfer", "waerme", "blaurot"];
 for (const farbskala of FARBSKALEN) {{
   for (let wert = 14; wert <= 26; wert += 0.25) {{
     lesen("raum", wert, "wert", [[0, 13], [600, wert]], 1, farbskala);
@@ -518,7 +518,7 @@ def _geordnet(werte: list[float]) -> bool:
 
 
 def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
-    """Wärme- und Akzentskala über die ganze Spanne, Blau bis Rot innerhalb jeder Tonfamilie."""
+    """Skalen über die ganze Spanne; Blau bis Rot und Blau bis Kupfer innerhalb jeder Tonfamilie."""
     regeln = _regeln(stand["css"])
     ungeordnet = []
     for name, satz in _saetze(stand).items():
@@ -526,14 +526,17 @@ def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
         for farbskala, arten in stand["skalenfarben"].items():
             for art, farben in arten.items():
                 hell = [_leuchtdichte(_wert(f, umgebung)) for f in farben]
-                teile = [hell[0:3], hell[3:6], hell[6:9]] if farbskala == "blaurot" else [hell]
+                teile = {
+                    "blaurot": [hell[0:3], hell[3:6], hell[6:9]],
+                    "kupfer": [hell[0:4], hell[5:9]],
+                }.get(farbskala, [hell])
                 if not all(_geordnet(teil) for teil in teile):
                     ungeordnet.append(f"{name} {farbskala} {art}")
     assert not ungeordnet, ungeordnet
 
 
 def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
-    familien = ("--hn-waerme", "--hn-blau", "--hn-orange", "--hn-rot")
+    familien = ("--hn-glut", "--hn-kupfer", "--hn-waerme", "--hn-blau", "--hn-orange", "--hn-rot")
     stufen = {k: v for k, v in _regeln(stand["css"])[":host"].items() if k.startswith(familien)}
     assert stufen and not any("--hn-grund" in wert for wert in stufen.values())
     # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.

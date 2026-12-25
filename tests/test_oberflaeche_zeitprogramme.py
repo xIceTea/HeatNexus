@@ -134,18 +134,18 @@ def test_ein_tag_ohne_abschnitte_hat_keine_schaltzeiten(ansicht):
     assert ansicht["leer"] == []
 
 
-def test_die_waermeskala_reicht_von_grau_blau_bis_orange_rot(ansicht):
-    """Ohne Wahl gilt die Wärmeskala: feste Stufen, dazwischen gemischt in oklab."""
-    assert ansicht["kalt"] == "var(--hn-waerme0)"
-    assert ansicht["warm"] == "var(--hn-waerme4)"
+def test_die_balken_reichen_von_grau_bis_orange(ansicht):
+    """Ohne Wahl gilt „Grau bis Orange“: ein Ton, dessen Stärke der Temperatur folgt."""
+    assert ansicht["kalt"] == "color-mix(in oklab, var(--hn-glut) 0%, var(--hn-skala-ruhe))"
+    assert ansicht["warm"] == "color-mix(in oklab, var(--hn-glut) 100%, var(--hn-skala-ruhe))"
     assert ansicht["mitte"].startswith("color-mix(in oklab,")
     assert "rgb(" not in ansicht["mitte"]
 
 
 def test_warmwasser_nutzt_dieselbe_farbfamilie_auf_eigener_spanne(ansicht):
     assert (ansicht["wasser_kalt"], ansicht["wasser_warm"]) == (
-        "var(--hn-waerme0)",
-        "var(--hn-waerme4)",
+        "color-mix(in oklab, var(--hn-glut) 0%, var(--hn-skala-ruhe))",
+        "color-mix(in oklab, var(--hn-glut) 100%, var(--hn-skala-ruhe))",
     )
 
 
