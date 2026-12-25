@@ -240,7 +240,9 @@ export const UebersichtMixin = (Basis) =>
   // Heizkreise und Warmwasser
   // -------------------------------------------------------------------
   /** Der Zustand, der die Warmwasserladung gerade sperrt, etwa „Absenkbetrieb“; ohne Sperre leer. */
-  _warmwasserSperre(sperre) {
+  _warmwasserSperre(sperre, taste) {
+    // Eine Einmalladung läuft auch dort, wo die Betriebswahl das Laden nach Programm sperrt.
+    if (taste && this._ladungLautAnlage(taste, false)) return "";
     // Ohne gemessene Temperatur hängt kein Speicher am Kreis.
     if (!sperre || !Number.isFinite(parseFloat((this._zustand(sperre.ist) || {}).state))) return "";
     const zustand = (entity) => (entity ? (this._zustand(entity) || {}).state : undefined);
@@ -386,15 +388,15 @@ export const UebersichtMixin = (Basis) =>
     const teile = (gruppe, bauen) =>
       zeilen
         .filter((zeile) => zeile.gruppe === gruppe)
-        .map((zeile) => ({ kennung: zeile.kennung, wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
+        .map((zeile) => ({ kennung: zeile.kennung, name: [this._t(zeile.titel), zeile.teil].filter(Boolean).join(" · "), wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
     const einfach = (zeile) => this._statuszeile(zeile.entity, zeile.titel, zeile.symbol);
     return [
       ...teile("status", einfach),
-      ...(anlage.erzeuger || []).map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, auswahl)] })),
+      ...(anlage.erzeuger || []).map((block) => ({ kennung: `erzeuger:${block.id}`, name: block.name, knoten: [this._erzeugerblock(block, auswahl)] })),
       ...teile("leitwert", (zeile) => this._leitwertzeile(zeile.eintrag)),
       // Angebotene, nicht gewählte Werte gehören nicht in die gespeicherte Reihenfolge.
       ...teile("wert", einfach).filter((teil) => teil.knoten.length),
-      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, (eintrag) => !imBild.has(eintrag.entity)) : [] },
+      { kennung: "regelung", name: this._t("Regelung"), knoten: anlage.regelung ? this._regelung(anlage, (eintrag) => !imBild.has(eintrag.entity)) : [] },
     ];
   }
 
@@ -436,7 +438,7 @@ export const UebersichtMixin = (Basis) =>
           this._statusUmschalten(anlage, teil.kennung, auswahl.imBild);
         }
       : undefined;
-    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, entfernen, senkrecht: true });
+    const rahmen = this._schieberahmen(inhalt, { kennung, name: teil.name, sichtbar: gezeigt, schieben, entfernen, senkrecht: true });
     if (auswahl.hinzugefuegt.has(teil.kennung)) this._alsHinzugefuegt(rahmen, inhalt.querySelector(".titel"));
     rahmen.classList.add("status-eintrag");
     rahmen.dataset.status = kennung;
@@ -696,7 +698,7 @@ export const UebersichtMixin = (Basis) =>
   _schnellzugriffKnoten(roh, auswahl) {
     const titel = roh.anlagenteil ? `${roh.titel} · ${roh.anlagenteil}` : roh.titel;
     if (auswahl) {
-      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel);
+      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel, roh.frage);
       this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
       return huelle;
     }
@@ -762,8 +764,13 @@ export const UebersichtMixin = (Basis) =>
     this._schnellzugriffSetzen(anlage, [...jetzt, kennung]);
   }
 
+  _schnellzugriffName(anlage, kennung) {
+    const eintrag = [...(anlage.schnellzugriff || []), ...(anlage.schnellzugriff_ruhend || [])].find((e) => e.kennung === kennung);
+    return eintrag ? [this._t(eintrag.titel), eintrag.anlagenteil].filter(Boolean).join(" · ") : "";
+  }
+
   _schnellzugriffPlus(anlage) {
-    const plus = this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage));
+    const plus = this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage), "Schnellzugriff");
     plus.dataset.plus = `schnellzugriff|${anlage.id}`;
     return plus;
   }
@@ -804,6 +811,7 @@ export const UebersichtMixin = (Basis) =>
     };
     const rahmen = this._schieberahmen(knoten, {
       kennung,
+      name: this._schnellzugriffName(anlage, kennung),
       sichtbar,
       schieben,
       entfernen: () => {
@@ -948,22 +956,17 @@ export const UebersichtMixin = (Basis) =>
       // Zu warm für eine Ladung: Die Anlage nimmt den Auftrag gar nicht an,
       // und die Taste stünde minutenlang auf „wird ausgeführt …". Lieber
       // gleich sagen, warum nichts passiert.
-      if (eintrag.ist && eintrag.soll) {
-        const ist = this._zahl(eintrag.ist);
-        const soll = this._zahl(eintrag.soll);
+      const zuWarm = (soll) => {
+        const ist = eintrag.ist ? this._zahl(eintrag.ist) : null;
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
         const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
-        if (ist !== null && soll !== null && ist > soll - abstand) {
-          this._abgelehnt(
-            taste,
-            rueckmeldung,
-            this._tMit("schon {ist}\u202f°C – erst ab {ab}\u202f°C", {
-              ist: Math.round(ist),
-              ab: Math.round(soll - abstand),
-            })
-          );
-          return;
-        }
+        if (ist === null || soll === null || ist <= soll - abstand) return "";
+        return this._tMit("schon {ist}\u202f°C – erst ab {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
+      };
+      const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
+      if (grund) {
+        this._abgelehnt(taste, rueckmeldung, grund);
+        return;
       }
 
       // Werte, die zum Vorgang gehören, werden im selben Dialog abgefragt und
@@ -976,7 +979,7 @@ export const UebersichtMixin = (Basis) =>
         felder.push(this._zahlenfeld(eintrag.laufzeit, "Laufzeit", "min"));
       }
       if (eintrag.laden_temperatur) {
-        felder.push(this._zahlenfeld(eintrag.laden_temperatur, "Ladetemperatur", "°C"));
+        felder.push({ ...this._zahlenfeld(eintrag.laden_temperatur, "Ladetemperatur", "°C"), pruefen: zuWarm });
       }
       let werte = null;
       if (felder.length) {
@@ -1104,6 +1107,8 @@ export const UebersichtMixin = (Basis) =>
   _ladungAnnehmen(entity, laeuft) {
     this._ladungAnnahmen = this._ladungAnnahmen || {};
     this._ladungAnnahmen[entity] = { laeuft, seit: Date.now() };
+    // Ohne neuen Zustand zeichnet niemand die Taste; die Sperre bliebe über ihre Zeit hinaus.
+    this._zeitgeber(() => this._aktualisieren(), SPERRE_MS + 100);
   }
 
   /**

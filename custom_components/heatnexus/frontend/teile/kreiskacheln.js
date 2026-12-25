@@ -130,11 +130,10 @@ export const KreiskachelnMixin = (Basis) =>
     _kachelZurZeile(anlage, zeile, { gezeigt }) {
       if (zeile.bereich === WASSER) return this._warmwasserkachel(zeile.quelle);
       const kreis = zeile.quelle;
+      const speicher = kreis.warmwasser_sperre && this._warmwasserSpeicher(anlage).find((s) => s.sperre && s.sperre.ist === kreis.warmwasser_sperre.ist);
       // Die Sperre steht an der Kachel des Speichers; am Heizkreis nur, wenn dort keine zu sehen ist.
-      const doppelt = kreis.warmwasser_sperre
-        && !this._uebersichtAusgeblendet(anlage, WASSER)
-        && this._warmwasserSpeicher(anlage).some((s) => s.sperre && s.sperre.ist === kreis.warmwasser_sperre.ist && gezeigt.has(speicherKennung(s)));
-      return this._heizkreiskachel(doppelt ? { ...kreis, warmwasser_sperre: null } : kreis);
+      const doppelt = speicher && !this._uebersichtAusgeblendet(anlage, WASSER) && gezeigt.has(speicherKennung(speicher));
+      return this._heizkreiskachel(doppelt ? { ...kreis, warmwasser_sperre: null } : { ...kreis, ladetaste: speicher && speicher.taste });
     }
 
     _kachelgitter(kacheln) {
@@ -237,7 +236,7 @@ export const KreiskachelnMixin = (Basis) =>
         unter.textContent = [
           attribute.preset_mode ? this._presetName(zustand) : "",
           restzeit,
-          this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "",
+          this._warmwasserSperre(kreis.warmwasser_sperre, kreis.ladetaste) ? this._t("Warmwasser gesperrt") : "",
         ].filter(Boolean).join(" · ");
         const wert = this._sollGezeigt(kreis.entity);
         wertZeigen(soll, wert === null ? KEIN_WERT : `${this._kachelgrad(wert)}\u202f${this._gradEinheit()}`);
@@ -310,7 +309,7 @@ export const KreiskachelnMixin = (Basis) =>
       const { wert } = entwurf;
       let fehler = null;
       try {
-        await this._hass.callService("climate", "set_temperature", { entity_id: entity, temperature: wert }, undefined, false);
+        await this._stellen("climate", "set_temperature", { entity_id: entity, temperature: wert }, false);
       } catch (err) {
         fehler = err;
       }
@@ -369,7 +368,7 @@ export const KreiskachelnMixin = (Basis) =>
 
     /** Was die Ladung gerade bestimmt: Sperre, laufende Einmalladung, eigene Betriebswahl oder das Programm. */
     _ladezeile(wasser) {
-      if (this._warmwasserSperre(wasser.sperre)) return this._t("Warmwasser gesperrt");
+      if (this._warmwasserSperre(wasser.sperre, wasser.taste)) return this._t("Warmwasser gesperrt");
       if (wasser.taste && this._ladungLautAnlage(wasser.taste, false)) return this._t("Lädt jetzt");
       const wahl = wasser.betriebswahl && this._zustand(wasser.betriebswahl);
       if (wahl && /^standby$/i.test(wahl.state)) return this._text(wasser.betriebswahl);

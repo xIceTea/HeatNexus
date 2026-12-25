@@ -53,6 +53,9 @@ export const KREISKACHELN = `
   .kreiskachel-laden { flex-direction: column; }
   .kreiskachel-laden .rueckmeldung { min-height: 0; }
   .kreiskachel-laden .rueckmeldung:not([data-belegt]) { display: none; }
+  /* Die Rückmeldung steht an der Stelle der Beschriftung; so bleibt die Taste gleich hoch. */
+  .kreiskachel-laden .rueckmeldung { font-size: var(--hn-schrift-12); line-height: 1.25; }
+  .kreiskachel-laden:has(> .rueckmeldung[data-belegt]) > .beschriftung { display: none; }
   .kreiskachel-laden.blinkt { animation: taste-abgewiesen 0.6s ease-in-out 2; }
 
   /* Farbe nach Temperatur: ein zarter Ton auf der ruhigen Fläche, die Schrift bleibt die gewohnte. */

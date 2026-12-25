@@ -38,6 +38,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
+- Liegt eine Eingabe außerhalb der Grenzen, bleibt das Fenster offen und der erlaubte Bereich steht darunter.
+- Im Schnellzugriff sind lange Auswahlwerte auch am Handy vollständig zu lesen.
+- Ein eben geänderter Sollwert geht beim Schließen der Seite nicht mehr verloren.
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
 - Bei Steuerungen mit Software 0.x rechnet „Zählerstand nachtragen“ immer mit dem aktuellen Stand.
 - „Zählerstand nachtragen“ nennt den Grund, wenn die Steuerung zu langsam antwortet.

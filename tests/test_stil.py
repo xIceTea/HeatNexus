@@ -48,6 +48,7 @@ def test_safari_vergroessert_lange_zeilen_nicht():
 # Eigener Ring nur, wo ihn ein anderes Element trägt als das mit dem Fokus.
 RING_AM_ELTERNTEIL = {
     ".zahl-feld:has(input:focus-visible)": "die ganze Pille trägt den Ring des Felds",
+    ".schnellzugriff-huelle .auswahl-huelle:has(> select:focus-visible)": "das Auswahlfeld selbst ist unsichtbar",
     ".falt-taste:focus-visible::after": "die Tippfläche über dem Kopf trägt den Ring",
     ".falt-taste:focus-visible": "schaltet dafür den eigenen Ring ab",
 }
@@ -165,10 +166,19 @@ def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
     kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
     assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
-    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .feld > select")
+    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .auswahl-huelle")
     assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
     assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
-    assert "display: none" in _regel(".schnellzugriff-huelle .feld > .rueckmeldung:empty")
+    # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.
+    assert "min-height: 1.4em" in _regel(".schnellzugriff-huelle .rueckmeldung")
+    # Lange Werte brechen um, statt abgeschnitten zu werden.
+    assert "overflow-wrap: anywhere" in _regel(".schnellzugriff-huelle .auswahl-text")
+
+
+def test_schatten_ueber_der_fensterleiste_nur_beim_scrollen():
+    """Ohne die Klasse `scrollt` trägt keine Leiste einen Schatten."""
+    regeln = re.findall(r"([^{}]*)\{[^{}]*var\(--hn-schatten-leiste\)", _ohne_kommentare(STIL))
+    assert regeln and all(".scrollt" in teil for regel in regeln for teil in regel.split(","))
 
 
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
