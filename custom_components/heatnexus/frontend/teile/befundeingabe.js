@@ -205,7 +205,7 @@ export const BefundEingabeMixin = (Basis) =>
       };
       return {
         name: this._t("Geliefert"),
-        frage: () => this._t("Wie viel wurde geliefert?"),
+        frage: () => "",
         felder: [
           [this._t("Menge"), menge, einheit, "menge"],
           ...(saecke ? saecke.felder : []),
@@ -251,7 +251,7 @@ export const BefundEingabeMixin = (Basis) =>
       const lesen = () => feldMenge(vorrat);
       return {
         name: this._t("Im Lager"),
-        frage: () => this._t("Wie viel ist noch im Lager?"),
+        frage: () => "",
         felder: [[this._t("Vorrat"), vorrat, einheit]],
         danach: () => this._vorratText(lesen(), einheit),
         lesen,
@@ -431,7 +431,7 @@ export const BefundEingabeMixin = (Basis) =>
       this._befundFenster({
         titel: this._t("Lieferung ändern"),
         modi: [{
-          frage: () => this._t("Was soll sich ändern? Eine neue Menge ändert auch den Vorrat, außer er wurde danach neu eingetragen."),
+          frage: () => this._t("Eine neue Menge ändert auch den Vorrat, außer er wurde danach neu eingetragen."),
           felder: [
             [this._t("Menge"), menge, einheit],
             [this._t("Preis"), preis, this._mitWaehrung("€")],
@@ -458,8 +458,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _erledigungLoeschen(b, tag) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const frage = this._t("Diesen Tag aus der Liste der Erledigungen löschen?");
-      if (!(await this._bestaetigen(this._t("Erledigung löschen"), frage, null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen" }))) return;
       try {
         await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
         this._befundLaden();
@@ -472,7 +471,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _lieferungLoeschen(b, lieferung, l = {}) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, außer er wurde danach neu eingetragen.")];
+      const saetze = [this._t("Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.")];
       // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert; nur die zuletzt eingetragene Befüllung ändert ihn.
       const lagerraum = (b.angaben || {}).lagerraum;
       if (lagerraum && typeof l.ohne === "number") {
@@ -480,7 +479,7 @@ export const BefundEingabeMixin = (Basis) =>
           ? this._warnlevelText(l.ohne, lagerraum.hoechst)
           : this._t("Das Warnlevel Lagerraum der Steuerung bleibt unverändert."));
       }
-      if (!(await this._bestaetigen(this._t("Lieferung löschen"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
         this._befundLaden();
