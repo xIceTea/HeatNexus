@@ -29,7 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
-- BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung oder Hauptreinigung zurück.
+- BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
 - Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
 - Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
 - Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
@@ -42,6 +42,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
+- PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
 - Vorrat: Ein berichtigter Bestand verfälscht die Verbrauchsberechnung nicht mehr.
 - Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.

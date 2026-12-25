@@ -17,7 +17,7 @@ import voluptuous as vol
 from .. import hybridpreis, strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
-from ..geraete.quittung import pflegeauswahl, pflegetaste
+from ..geraete.quittung import aschetonne, pflegeauswahl, pflegetaste
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
 from . import (
@@ -88,6 +88,16 @@ def _taste(register: er.EntityRegistry, kennung: str | None, bereich: str = "but
     return entity_id if eintrag and eintrag.disabled_by is None else None
 
 
+def _zaehlertaste(register: er.EntityRegistry, device_id: str, pflege_art: str) -> str | None:
+    """Womit sich der Zähler dieser Pflege am Kessel zurücksetzen lässt."""
+    tonne = register.async_get_entity_id("switch", DOMAIN, aschetonne(device_id))
+    if pflege_art == "asche" and tonne:
+        return None
+    return _taste(register, pflegetaste(device_id, pflege_art)) or _taste(
+        register, pflegeauswahl(device_id, pflege_art), "select"
+    )
+
+
 def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str | None] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
@@ -117,8 +127,7 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             elif art.startswith("pflege_") and erledigt:
                 eingabe["erledigt"] = erledigt
             elif art.startswith("pflege_") and (
-                taste := _taste(register, pflegetaste(device_id, pflege_art))
-                or _taste(register, pflegeauswahl(device_id, pflege_art), "select")
+                taste := _zaehlertaste(register, device_id, pflege_art)
             ):
                 eingabe["zuruecksetzen"] = taste
             return eingabe

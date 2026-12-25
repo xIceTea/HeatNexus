@@ -41,7 +41,7 @@ const MIT_QUITTUNG = { ...PFLEGE, wert: 61, angaben: { rest_h: 900 }, eingabe: {
 const BEREIT = { [QUITTUNG]: { entity_id: QUITTUNG, state: "unknown", attributes: {} } };
 
 const abwarten = async () => {
-  for (let runde = 0; runde < 8; runde++) await Promise.resolve();
+  for (let runde = 0; runde < 16; runde++) await Promise.resolve();
 };
 const taste = (wurzel, text) => wurzel.querySelectorAll("button").find((t) => t.textContent === text);
 const felder = (element) => element.shadowRoot.querySelectorAll("input");

@@ -152,7 +152,7 @@ export const BefundBlickMixin = (Basis) =>
       while (inhalt.firstChild) inhalt.firstChild.remove();
       const stellen = this._imBlickStellen(anlage);
       if (this._befund === undefined) {
-        inhalt.appendChild(knoten("div", "befund-leise", this._t("Die Auswertung lädt …")));
+        inhalt.appendChild(knoten("div", "befund-leise", this._t(this._ladetext("befund", "Die Auswertung lädt …"))));
         return;
       }
       const kennungen = this._imBlickKennungen(anlage.id, stellen);

@@ -37,8 +37,6 @@ const BEFUND_TAKT_MS = 5 * 60 * 1000;
 const BEFUND_PRUEFEN_MS = 60 * 1000;
 // Ändert sich ein Sensor der Pflege, hat der Server nach einer Quittung neu gerechnet; kurz danach lädt der Stand.
 const BEFUND_NACHLADEN_MS = 1500;
-// So lange wartet das Panel nach einem misslungenen Laden bis zum nächsten Versuch.
-const BEFUND_NEUVERSUCH_MS = 30 * 1000;
 // Im Sparbestand abgewählt: Die Werte fehlen, also steht statt leerer Kacheln der Weg zurück.
 const T_SPARBESTAND = "Die Auswertung ist im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lässt sie sich wieder anwählen.";
 
@@ -196,19 +194,20 @@ export const BefundMixin = (Basis) =>
     _befundLaden() {
       if (this._befundLaeuft) return;
       const vorher = this._befund;
+      let gescheitert = 0;
       // Auch ein Wurf beim Aufruf landet so im Fehlerzweig statt im Aufbau der Seite.
       this._befundLaeuft = Promise.resolve()
-        .then(() => this._hass.callWS({ type: "heatnexus/befund" }))
+        .then(() => this._abrufen("heatnexus/befund"))
         .then((daten) => {
           this._befund = (daten && daten.anlagen) || {};
           this._befundZeit = Date.now();
+          this._abrufGelungen("befund");
         })
         .catch((err) => {
           console.warn("HeatNexus: Befund konnte nicht geladen werden", err);
           // Der letzte Stand bleibt stehen; ohne ihn fände auch das Beobachten der Pflege nichts mehr.
-          this._befund = vorher || {};
-          this._befundZeit = Date.now();
-          this._befundSpaeter(BEFUND_NEUVERSUCH_MS);
+          this._befund = vorher;
+          gescheitert = this._nochmalSpaeter("befund", () => this._befundLaden());
         })
         .finally(() => {
           this._befundLaeuft = null;
@@ -224,8 +223,9 @@ export const BefundMixin = (Basis) =>
           this._vorgaengePruefen();
           this._befundFensterNeu();
           this._imBlickAlle();
-          // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
-          if (MIT_KACHELN.includes(this._reiter) && !(vorher && this._inhaltGleich(vorher, this._befund))) {
+          // Ein unveränderter Stand baut die Seite nicht neu, sonst spränge sie; ohne Stand zeigt nur der erste Fehlschlag etwas Neues.
+          const neu = vorher ? !this._inhaltGleich(vorher, this._befund) : gescheitert <= 1;
+          if (MIT_KACHELN.includes(this._reiter) && neu) {
             this._gebaut = false;
             this._zeichnen();
           } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
@@ -234,11 +234,17 @@ export const BefundMixin = (Basis) =>
         });
     }
 
+    /** Den Stand holen, wenn er fehlt oder alt ist; nach einem Fehlschlag kommt der nächste Versuch von selbst. */
+    _befundBrauchen() {
+      if (this._versuchWartet("befund")) return;
+      if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+    }
+
     /** Auf einem dauernd offenen Bildschirm den Stand erneuern: Preis und Kosten gelten nur für ihre Stunde. */
     _befundAltern() {
       if (document.visibilityState === "hidden" || this._einstellungenOffen() || this._anordnen || this._befundAndererDialog()) return;
       const gezeigt = MIT_KACHELN.includes(this._reiter) || this._reiter === "automatik" || (this._imBlickKarten || []).length;
-      if (gezeigt && Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      if (gezeigt && !this._versuchWartet("befund") && Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
     }
 
     /** Geänderte Einstellungen machen den Stand ungültig; auch einen, der gerade unterwegs ist. */
@@ -347,7 +353,7 @@ export const BefundMixin = (Basis) =>
 
     /** Die Gruppen einer Anlage für einen anderen Reiter; lädt den Stand, wenn er fehlt oder alt ist. */
     _befundGruppenVon(anlage, arten) {
-      if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      this._befundBrauchen();
       const stand = this._befundStand(anlage);
       return stand ? this._befundGruppen(stand.abschnitte, arten).filter((gruppe) => gruppe.stellen.length) : [];
     }
@@ -431,10 +437,10 @@ export const BefundMixin = (Basis) =>
         return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis(T_SPARBESTAND) }];
       }
       if (this._befund === undefined) {
-        this._befundLaden();
-        return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis("Die Auswertung lädt …") }];
+        this._befundBrauchen();
+        return [{ id: "befund", titel: "Auswertung", knoten: this._befundHinweis(this._ladetext("befund", "Die Auswertung lädt …")) }];
       }
-      if (Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      this._befundBrauchen();
       const stand = anlage ? this._befundStand(anlage) : this._befundGesamt();
       if (!stand) return [];
       const gruppen = this._befundGruppen(stand.abschnitte, AUSWERTUNG);
@@ -691,7 +697,7 @@ export const BefundMixin = (Basis) =>
      * Auswertung, soweit sie ein Ergebnis haben, dazu der Sprung dorthin.
      */
     _befundKompakt(kreis) {
-      if (this._befund === undefined || Date.now() - (this._befundZeit || 0) > BEFUND_TAKT_MS) this._befundLaden();
+      this._befundBrauchen();
       const anlage = this._anlagen().find((a) => a.id === kreis.anlage_id) || { id: kreis.anlage_id, name: "" };
       const stand = this._befundStand(anlage);
       if (!stand) return null;

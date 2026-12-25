@@ -1550,7 +1550,7 @@ async def test_die_reinigung_nach_laufzeit_traegt_rest_und_erledigt(hass, anlage
 
 
 async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, anlage):
-    """Reinigung und Hauptreinigung tragen ihre Taste; Asche und Wartung nie, eine abgeschaltete auch nicht."""
+    """Asche entleeren nimmt die Taste der Reinigung; die Wartung hat keine, eine abgeschaltete zählt nicht."""
     from homeassistant.helpers import entity_registry as er
 
     from custom_components.heatnexus.befund.websocket import _eingabe
@@ -1566,8 +1566,12 @@ async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, an
     }
     for art in ("reinigung", "hauptreinigung"):
         assert _eingabe(register, "G1", f"pflege_{art}")["zuruecksetzen"] == tasten[art]
-    for art in ("asche", "wartung"):
-        assert "zuruecksetzen" not in _eingabe(register, "G1", f"pflege_{art}")
+    assert _eingabe(register, "G1", "pflege_asche")["zuruecksetzen"] == tasten["reinigung"]
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_wartung")
+    # Mit Aschetonne lässt die Taste der Reinigung den Zähler der Asche stehen.
+    register.async_get_or_create("switch", DOMAIN, "G1-39-57-0")
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_asche")
+    assert _eingabe(register, "G1", "pflege_reinigung")["zuruecksetzen"] == tasten["reinigung"]
     register.async_update_entity(
         tasten["reinigung"], disabled_by=er.RegistryEntryDisabler.INTEGRATION
     )

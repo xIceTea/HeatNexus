@@ -313,7 +313,7 @@ export const AutomatikMixin = (Basis) =>
       this._automatikUhrStellen();
       const daten = this._automatik;
       if (!daten) {
-        return [{ id: "automatik", titel: "Automatik", knoten: this._hinweisKnoten("Die Automatik lädt …") }];
+        return [{ id: "automatik", titel: "Automatik", knoten: this._hinweisKnoten(this._ladetext("automatik", "Die Automatik lädt …")) }];
       }
       const alle = daten.heizkreise || [];
       const eigene = alle.filter((kreis) => !anlage || !anlage.id || kreis.anlage_id === anlage.id);
@@ -422,6 +422,7 @@ export const AutomatikMixin = (Basis) =>
         if (!erzwingen) return;
         await this._automatikLaeuft;
       }
+      if (!erzwingen && this._versuchWartet("automatik")) return;
       if (!erzwingen && this._automatikZeit && Date.now() - this._automatikZeit < AUTOMATIK_TAKT_MS) return;
       if (gespeichert) this._automatikGespeichert = gespeichert;
       if (erzwingen) this._automatikNeubau = true;
@@ -435,7 +436,8 @@ export const AutomatikMixin = (Basis) =>
 
     async _automatikLaden() {
       try {
-        this._automatik = await this._hass.callWS({ type: "heatnexus/automatik" });
+        this._automatik = await this._abrufen("heatnexus/automatik");
+        this._abrufGelungen("automatik");
         this._automatikZeit = Date.now();
         // Der Takt stört weder Tippen noch Dialog; nach einer eigenen Änderung zeigt der Reiter immer den neuen Stand.
         const ruhig = !this._automatikBearbeitet && !this.shadowRoot.querySelector(".schleier");
@@ -444,8 +446,9 @@ export const AutomatikMixin = (Basis) =>
         if (this._reiter === "automatik" && neubau) this._automatikNeuZeichnen();
         else this._automatikGespeichert = null;
       } catch (err) {
-        this._automatikZeit = Date.now();
         console.warn("HeatNexus: Automatik konnte nicht geladen werden", err);
+        const zahl = this._nochmalSpaeter("automatik", () => this._reiter === "automatik" && this._automatikHolen());
+        if (zahl === 1 && !this._automatik && this._reiter === "automatik") this._automatikNeuZeichnen();
       }
     }
 
