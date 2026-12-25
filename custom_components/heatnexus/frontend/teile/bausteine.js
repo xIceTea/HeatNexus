@@ -492,7 +492,7 @@ export const BausteineMixin = (Basis) =>
       // Ein Bild später: Ein Aufbau an Ort und Stelle setzt danach noch die alte Lage der Seite.
       requestAnimationFrame(() => {
         // Was fast das Bild füllt, beginnt oben; mittig stünde sein Titel außerhalb.
-        const block = ziel.offsetHeight > innerHeight / 2 ? "start" : "center";
+        const block = ziel.offsetHeight > window.innerHeight / 2 ? "start" : "center";
         if (ziel.scrollIntoView) ziel.scrollIntoView({ block, behavior: ruhig ? "auto" : "smooth" });
       });
     }
