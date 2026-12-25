@@ -350,7 +350,7 @@ export const HilfethemenMixin = (Basis) =>
         return;
       }
       const kennung = this._kartenVorwahl(ziel.anlage) + ziel.karte;
-      const karte = [...this.shadowRoot.querySelectorAll("[data-karte]")].find((element) => element.dataset.karte === kennung);
+      const karte = [...this.shadowRoot.querySelectorAll("[data-kartenkennung]")].find((element) => element.dataset.kartenkennung === kennung);
       const stelle = karte && ziel.stelle ? karte.querySelector(ziel.stelle) : null;
       if (!karte && ziel.karte) return;
       this._hilfeZiel = null;

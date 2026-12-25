@@ -85,8 +85,8 @@ const oeffnen = (seite, thema) => {
 const waehlen = (seite, eintrag) => fensterzeilen(seite).find((z) => text(z) === eintrag).ausloesen("click");
 const lage = ({ flaeche, wurzel }) => {
   const leuchtet = wurzel.querySelector(".angesprungen");
-  const karte = leuchtet && (leuchtet.dataset.karte ? leuchtet : leuchtet.closest("[data-karte]"));
-  return { reiter: flaeche._reiter, anlage: flaeche._anlageIndex, karte: karte ? karte.dataset.karte : null, fenster: wurzel.querySelectorAll(".schleier").length };
+  const karte = leuchtet && (leuchtet.dataset.kartenkennung ? leuchtet : leuchtet.closest("[data-kartenkennung]"));
+  return { reiter: flaeche._reiter, anlage: flaeche._anlageIndex, karte: karte ? karte.dataset.kartenkennung : null, fenster: wurzel.querySelectorAll(".schleier").length };
 };
 const suchen = (seite, wort) => {
   const feld = seite.wurzel.querySelector(".hilfe-suche");
@@ -113,6 +113,8 @@ const befund = {};
   befund.raum = oeffnen(seite, "Raumtemperatur");
   waehlen(seite, "Vorübergehend ändern");
   befund.sprung = lage(seite);
+  // `data-karte` trägt die Einstellungen eines Diagramms; ohne Diagramm darf es nirgends stehen.
+  befund.diagrammplaetze = seite.wurzel.querySelectorAll("[data-karte]").length;
 }
 {
   const seite = bauen([anlage("Haus", "a")]);

@@ -44,6 +44,10 @@ def test_ein_eintrag_springt_zur_karte(hilfe):
     }
 
 
+def test_die_kartenkennung_stoert_die_diagramme_nicht(hilfe):
+    assert hilfe["diagrammplaetze"] == 0
+
+
 def test_betriebsphasen_oeffnet_die_erklaerung(hilfe):
     assert hilfe["phasen"]["reiter"] == "hilfe"
     assert hilfe["phasen"]["text"] == "Was der Kessel gerade tut."

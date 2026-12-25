@@ -106,11 +106,11 @@ for (let k = 0; k < zurHilfe().length; k++) {
       const ziel = { ...wahl(), ort };
       if (ort !== null) zeilen()[o].ausloesen("click");
       const leuchtet = wurzel.querySelector(".angesprungen");
-      const karte = leuchtet && (leuchtet.dataset.karte !== undefined ? leuchtet : leuchtet.closest("[data-karte]"));
+      const karte = leuchtet && (leuchtet.dataset.kartenkennung !== undefined ? leuchtet : leuchtet.closest("[data-kartenkennung]"));
       bilanz.hilfe.push({
         ...ziel,
         reiter: flaeche._reiter,
-        karte: karte ? karte.dataset.karte.split("|").slice(1).join("|") : null,
+        karte: karte ? karte.dataset.kartenkennung.split("|").slice(1).join("|") : null,
         genau: Boolean(leuchtet && leuchtet !== karte),
         erklaert: Boolean(wurzel.querySelector(".erklaerung")),
       });
