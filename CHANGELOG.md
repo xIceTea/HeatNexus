@@ -35,6 +35,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in GBP.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
+- Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
