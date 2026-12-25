@@ -1,27 +1,21 @@
 /** Stil: Kacheln der Karte „Heizkreise und Warmwasser“ (teile/kreiskacheln.js). Zusammengesetzt in `stil.js`. */
 
-import { POL, gegenpol } from "./zeitprogramme.js";
-
-// Das Gegenstück zur Schriftfarbe: Eine Fläche, die sich dorthin mischt, gewinnt an Kontrast.
-const FERN = `calc(1 - ${POL})`;
-const fernpol = (grund) => `color(from ${grund} srgb-linear ${FERN} ${FERN} ${FERN})`;
-
 export const KREISKACHELN = `
   /* --- Heizkreise und Warmwasser als Kacheln --------------------------- */
   .kreiskacheln-huelle { container-type: inline-size; }
-  /* Je 180 px Platz eine Spalte, mindestens zwei; die Zahlen rechnet kachelspalten() ohne einzelnen Rest. */
+  /* Je 165 px Platz eine Spalte, mindestens zwei, auf breiten Karten höchstens 280 px; die Zahlen rechnet kachelspalten() ohne einzelnen Rest. */
   .kreiskacheln { display: grid; gap: 10px; grid-template-columns: repeat(var(--spalten-2), minmax(0, 1fr)); }
   .kreiskacheln > :last-child { grid-column: var(--rest-2); }
-  @container (min-width: 560px) {
-    .kreiskacheln { grid-template-columns: repeat(var(--spalten-3), minmax(0, 1fr)); }
+  @container (min-width: 515px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-3), minmax(0, 280px)); }
     .kreiskacheln > :last-child { grid-column: var(--rest-3); }
   }
-  @container (min-width: 750px) {
-    .kreiskacheln { grid-template-columns: repeat(var(--spalten-4), minmax(0, 1fr)); }
+  @container (min-width: 690px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-4), minmax(0, 280px)); }
     .kreiskacheln > :last-child { grid-column: var(--rest-4); }
   }
-  @container (min-width: 940px) {
-    .kreiskacheln { grid-template-columns: repeat(var(--spalten-5), minmax(0, 1fr)); }
+  @container (min-width: 865px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-5), minmax(0, 280px)); }
     .kreiskacheln > :last-child { grid-column: var(--rest-5); }
   }
   .kreiskachel-weitere { margin-top: 10px; }
@@ -51,19 +45,8 @@ export const KREISKACHELN = `
   .kreiskachel-laden .rueckmeldung:not([data-belegt]) { display: none; }
   .kreiskachel-laden.blinkt { animation: taste-abgewiesen 0.6s ease-in-out 2; }
 
-  /* Farbe nach Temperatur. Schwarz oder Weiß hält auf dem Ton 4,5:1; Flächen darauf rücken von der
-     Schrift weg. Ohne relative Farben im Browser bleibt die Kachel neutral. */
-  @supports (color: color(from transparent srgb r g b)) {
-    .kreiskachel.bunt {
-      --kachel-schrift: ${gegenpol("var(--kachel-ton)")};
-      --kachel-fern: ${fernpol("var(--kachel-ton)")};
-      background: linear-gradient(155deg, color-mix(in srgb, var(--kachel-fern) 18%, var(--kachel-ton)), var(--kachel-ton));
-      color: var(--kachel-schrift);
-    }
-    .kreiskachel.bunt > .befund-kachel, .kreiskachel.bunt > .befund-kachel:hover { background: transparent; color: inherit; }
-    .kreiskachel.bunt :is(.kreiskachel-unter, .kreiskachel-soll small, .rueckmeldung) { color: inherit; }
-    .kreiskachel.bunt > :is(.kachel-stell, .kachel-fuss, .automatik-abzeichen) {
-      background: color-mix(in srgb, var(--kachel-fern) 40%, var(--kachel-ton)); color: inherit;
-    }
-  }
+  /* Farbe nach Temperatur: ein zarter Ton auf der ruhigen Fläche, die Schrift bleibt die gewohnte. */
+  .kreiskachel.bunt { background: color-mix(in srgb, var(--kachel-ton) 24%, var(--hn-flaeche)); }
+  .kreiskachel.bunt :is(.kreiskachel-unter, .kreiskachel-soll small, .rueckmeldung) { color: var(--hn-text); }
+  .kreiskachel.bunt > :is(.kachel-stell, .kachel-fuss) { background: color-mix(in srgb, var(--kachel-ton) 8%, var(--hn-karte)); }
 `;
