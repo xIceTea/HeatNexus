@@ -46,6 +46,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
