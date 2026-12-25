@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
