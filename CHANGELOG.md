@@ -42,6 +42,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
 - PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
