@@ -449,6 +449,8 @@ const LIEFERUNGEN = {
 }
 
 const dialogtext = (element) => element.shadowRoot.querySelector(".dialog").textContent;
+// Der Umschalter und die Felder sagen schon, was gefragt ist.
+const frageVerborgen = (element) => element.shadowRoot.querySelector(".dialog-text").hidden === true;
 const titel = (element) => element.shadowRoot.querySelector(".dialog-titel").textContent;
 const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach").filter((z) => !z.parentNode.hidden).map((z) => z.children[1].textContent).join("|");
 
@@ -456,7 +458,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   // Ein Fenster für beide Fälle; „Vorrat danach“ rechnet wie der Server: Rest, sonst gerechneter Vorrat, plus Menge.
   const { element } = oeffnen(BRENNSTOFF, "Anpassen");
   const dialog = element.shadowRoot.querySelector(".dialog");
-  if (titel(element) !== "Vorrat anpassen" || !dialogtext(element).includes("Wie viel wurde geliefert?")) throw new Error(dialogtext(element));
+  if (titel(element) !== "Vorrat anpassen" || !frageVerborgen(element)) throw new Error(dialogtext(element));
   if (danach(element) !== "–") throw new Error(`ohne Menge: ${danach(element)}`);
   feldZu(element, "Menge").value = "5";
   dialog.ausloesen("input");
@@ -465,7 +467,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   dialog.ausloesen("input");
   if (danach(element) !== "8\u202fSrm") throw new Error(danach(element));
   taste(element.shadowRoot, "Im Lager").ausloesen("click");
-  if (!dialogtext(element).includes("Wie viel ist noch im Lager?") || danach(element) !== "15\u202fSrm") throw new Error(danach(element));
+  if (!frageVerborgen(element) || danach(element) !== "15\u202fSrm") throw new Error(danach(element));
   const klappe = element.shadowRoot.querySelector(".befund-mehr");
   if (klappe.open || !klappe.textContent.includes("Preis")) throw new Error("weitere Angaben nicht eingeklappt");
   faelle.push("Vorrat anpassen: Umschalter und Vorrat danach");
