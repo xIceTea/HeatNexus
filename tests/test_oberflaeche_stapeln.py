@@ -146,6 +146,7 @@ def test_alle_anlagen_haben_dieselbe_spaltenzahl(betrieb):
 
 def test_beim_klappen_wechselt_keine_karte_den_platz(betrieb):
     assert betrieb["klappen"] == {"selbst": 0, "andere": 0, "danach": 0}
+    assert betrieb["klappzeile"] == 0
 
 
 def test_die_gemeinsame_karte_ist_zu_wenn_alle_eingebetteten_es_sind(betrieb):

@@ -33,10 +33,10 @@ const RASTER_SPALTE = 320;
 // Beim Ziehen am Fenster ändert sich die Breite in jedem Bild; gerechnet wird höchstens einmal in dieser Zeit.
 const STAPEL_TAKT_MS = 150;
 
-// Auf oder zu; eine Karte aus mehreren Anlagen nennt den Stand jeder eingebetteten.
+// Auf oder zu, mit „+“ bei offener Klappzeile darin; eine Karte aus mehreren Anlagen nennt den Stand jeder eingebetteten.
 const klappstand = (knoten) => {
   const teile = knoten.classList.contains("verschmolzen") ? [...knoten.children].filter((kind) => kind.classList.contains("eingebettet")) : [knoten];
-  return teile.map((teil) => (teil.matches(ZUGEKLAPPT) ? "zu" : "auf")).join();
+  return teile.map((teil) => (teil.matches(ZUGEKLAPPT) ? "zu" : `auf${teil.querySelector(".kreiskachel-weitere[open]") ? "+" : ""}`)).join();
 };
 // Schaubilder zeichnen sich je nach Breite in Reihen; zum Messen brauchen sie die Zeichnung der fremden Breite.
 const schaubilder = (knoten) => [...knoten.querySelectorAll(".schaubild-strang")].filter((bild) => bild.proben);

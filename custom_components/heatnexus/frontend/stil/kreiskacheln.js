@@ -9,14 +9,23 @@ const fernpol = (grund) => `color(from ${grund} srgb-linear ${FERN} ${FERN} ${FE
 export const KREISKACHELN = `
   /* --- Heizkreise und Warmwasser als Kacheln --------------------------- */
   .kreiskacheln-huelle { container-type: inline-size; }
-  .kreiskacheln { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-  .kreiskacheln-huelle ~ .status-zeile { margin-top: 0; }
-  .kreiskacheln-huelle + .status-zeile { margin-top: 8px; }
-  /* Schmal stehen zwei nebeneinander; eine einzelne letzte Kachel nimmt die ganze Breite. */
-  @container (max-width: 560px) {
-    .kreiskacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kreiskacheln > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Je 180 px Platz eine Spalte, mindestens zwei; die Zahlen rechnet kachelspalten() ohne einzelnen Rest. */
+  .kreiskacheln { display: grid; gap: 10px; grid-template-columns: repeat(var(--spalten-2), minmax(0, 1fr)); }
+  .kreiskacheln > :last-child { grid-column: var(--rest-2); }
+  @container (min-width: 560px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-3), minmax(0, 1fr)); }
+    .kreiskacheln > :last-child { grid-column: var(--rest-3); }
   }
+  @container (min-width: 750px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-4), minmax(0, 1fr)); }
+    .kreiskacheln > :last-child { grid-column: var(--rest-4); }
+  }
+  @container (min-width: 940px) {
+    .kreiskacheln { grid-template-columns: repeat(var(--spalten-5), minmax(0, 1fr)); }
+    .kreiskacheln > :last-child { grid-column: var(--rest-5); }
+  }
+  .kreiskachel-weitere { margin-top: 10px; }
+  .kreiskachel-weitere > summary + .status-zeile { margin-top: 4px; }
   .kreiskachel { font-variant-numeric: tabular-nums; }
   .kreiskachel > .befund-kachel { gap: 0; }
   .kreiskachel > .befund-kachel:not(.klickbar) { cursor: default; }
@@ -25,7 +34,9 @@ export const KREISKACHELN = `
   .kreiskachel-wert { margin-top: 8px; white-space: nowrap; }
   .kreiskachel-wert small { margin-left: 3px; }
   .kreiskachel-wert .zahl.ohne-wert { color: var(--hn-gedaempft); font-weight: 400; }
-  .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 10px; }
+  .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 0; }
+  /* Zwischen Zahl und Fuß kann ein verborgenes Abzeichen stehen; der Abstand hängt deshalb am Fuß selbst. */
+  .kreiskachel > :is(.kachel-stell, .kachel-fuss) { margin-top: 10px; }
   .kreiskachel-soll { flex: 1; font-size: var(--hn-schrift-14); }
   .kreiskachel-laden { flex-direction: column; }
   .kreiskachel-laden .rueckmeldung { min-height: 0; }

@@ -40,33 +40,53 @@ function knoten(tag, klasse, text) {
   return el;
 }
 
+/**
+ * Wie viele von höchstens `platz` Spalten `anzahl` Kacheln füllen, ohne dass eine allein in der letzten Reihe steht.
+ * Geht das nicht auf, bleibt es bei allen Spalten, und die letzte Kachel nimmt ihre Reihe ein (`rest`).
+ */
+export function kachelspalten(anzahl, platz) {
+  const hoechstens = Math.max(1, Math.min(anzahl, platz));
+  for (let spalten = hoechstens; spalten > 1; spalten -= 1) {
+    if (anzahl % spalten !== 1) return { spalten, rest: false };
+  }
+  return { spalten: hoechstens, rest: anzahl > 1 };
+}
+
 export const KreiskachelnMixin = (Basis) =>
   class extends Basis {
     // Je Thermostat der Sollwert, der noch nicht bestätigt ist; er überlebt jeden Neuaufbau.
     _sollEntwuerfe = new Map();
+
+    // Anlagen, deren „Weitere Werte“ offen stehen; auch das überlebt jeden Neuaufbau.
+    _weitereWerteOffen = new Set();
 
     /**
      * Die Karten für Heizkreise und Warmwasser. Ist nur eine der beiden ausgeblendet, stehen sie getrennt
      * unter ihren gewohnten Kennungen; so gilt eine gespeicherte Anordnung weiter.
      */
     _kreiskarten(anlage, imBild) {
-      const kreise = (anlage.heizkreise || []).map((kreis) => this._heizkreiskachel(kreis));
       const speicher = this._warmwasserSpeicher(anlage);
+      // Die Sperre steht an der Kachel des Speichers; am Heizkreis nur, wenn dort keine zu sehen ist.
+      const amSpeicher = new Set(this._uebersichtAusgeblendet(anlage, "warmwasser") ? [] : speicher.map((s) => s.sperre && s.sperre.ist));
+      const kreise = (anlage.heizkreise || []).map((kreis) => {
+        const doppelt = kreis.warmwasser_sperre && amSpeicher.has(kreis.warmwasser_sperre.ist);
+        return this._heizkreiskachel(doppelt ? { ...kreis, warmwasser_sperre: null } : kreis);
+      });
       const wasser = speicher.map((eintrag) => this._warmwasserkachel(eintrag));
       const zeilen = this._warmwasserzeilen(anlage, imBild, speicher);
       const mitWasser = wasser.length > 0 || zeilen.length > 0;
       const getrennt = this._uebersichtAusgeblendet(anlage, "heizkreise") !== this._uebersichtAusgeblendet(anlage, "warmwasser");
       if (kreise.length && mitWasser && !getrennt) {
-        const karte = this._kreiskarte("heizkreise", "Heizkreise und Warmwasser", ["Heizkreise", "Warmwasser"], [...kreise, ...wasser], zeilen);
+        const karte = this._kreiskarte(anlage, "heizkreise", "Heizkreise und Warmwasser", ["Heizkreise", "Warmwasser"], [...kreise, ...wasser], zeilen);
         return [{ ...karte, umfasst: ["warmwasser"] }];
       }
       return [
-        ...(kreise.length ? [this._kreiskarte("heizkreise", "Heizkreise", ["Heizkreise"], kreise, [])] : []),
-        ...(mitWasser ? [this._kreiskarte("warmwasser", "Warmwasser", ["Warmwasser"], wasser, zeilen)] : []),
+        ...(kreise.length ? [this._kreiskarte(anlage, "heizkreise", "Heizkreise", ["Heizkreise"], kreise, [])] : []),
+        ...(mitWasser ? [this._kreiskarte(anlage, "warmwasser", "Warmwasser", ["Warmwasser"], wasser, zeilen)] : []),
       ];
     }
 
-    _kreiskarte(id, titel, hilfen, kacheln, zeilen) {
+    _kreiskarte(anlage, id, titel, hilfen, kacheln, zeilen) {
       const texte = hilfen.map((name) => (this._hilfe || {})[name]).filter(Boolean);
       const hilfe = texte.map((text) => this._t(text)).join("\n\n") || undefined;
       const karte = this._karte(titel, hilfe);
@@ -76,11 +96,30 @@ export const KreiskachelnMixin = (Basis) =>
         // In der Anordnung verstellt kein Klick etwas an der Anlage.
         if (this._anordnen) gitter.setAttribute("inert", "");
         gitter.append(...kacheln);
+        // Wie viele Spalten Platz haben, weiß erst der Stil; er nimmt daraus die passende Zahl.
+        [2, 3, 4, 5].forEach((platz) => {
+          const { spalten, rest } = kachelspalten(kacheln.length, platz);
+          gitter.style.setProperty(`--spalten-${platz}`, String(spalten));
+          gitter.style.setProperty(`--rest-${platz}`, rest ? "1 / -1" : "auto");
+        });
         huelle.appendChild(gitter);
         karte.appendChild(huelle);
       }
-      zeilen.forEach((zeile) => karte.appendChild(zeile));
+      // Unter Kacheln stehen die übrigen Werte eingeklappt; ohne Kachel sind sie der Inhalt der Karte.
+      if (kacheln.length && zeilen.length) karte.appendChild(this._weitereWerte(anlage, zeilen));
+      else zeilen.forEach((zeile) => karte.appendChild(zeile));
       return { id, titel, knoten: karte, hilfe, breite: kacheln.length > 2 ? 2 : 1 };
+    }
+
+    /** Die Klappzeile „Weitere Werte“, ab Werk zu. */
+    _weitereWerte(anlage, zeilen) {
+      const liste = knoten("details", "es-klappliste kreiskachel-weitere");
+      liste.open = this._weitereWerteOffen.has(anlage.id);
+      liste.addEventListener("toggle", () => this._weitereWerteOffen[liste.open ? "add" : "delete"](anlage.id));
+      const kopf = knoten("summary");
+      kopf.append(knoten("span", null, this._t("Weitere Werte")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      liste.append(kopf, ...zeilen);
+      return liste;
     }
 
     /** Rahmen, Name, Unterzeile und Istwert; ein Klick öffnet die Detailansicht von `entity`. */

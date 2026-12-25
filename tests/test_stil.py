@@ -156,6 +156,19 @@ def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger()
     assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
 
 
+def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
+    """Ein verborgenes Abzeichen dazwischen darf den Abstand nicht schlucken."""
+    assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
+
+
+def test_auswahlfelder_im_schnellzugriff_teilen_sich_breite_karten():
+    """Schmal eine Zeile je Feld, ab 500 px im Raster der Tasten."""
+    assert "grid-column: 1 / -1" in _regel(".schnellzugriff-huelle .ganze-zeile")
+    breit = re.search(r"@container \(min-width: 500px\) \{(.*?)\n  \}", STIL, re.S)
+    assert breit and ".ganze-zeile" in breit.group(1) and "grid-column: auto" in breit.group(1)
+    assert "display: none" in _regel(".schnellzugriff-huelle .feld > .rueckmeldung:empty")
+
+
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
 # Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {

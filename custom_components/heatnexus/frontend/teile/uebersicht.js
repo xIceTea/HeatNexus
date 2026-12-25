@@ -650,13 +650,17 @@ export const UebersichtMixin = (Basis) =>
       karte.appendChild(this._schnellzugriffLeer(anlage));
       return karte;
     }
+    const huelle = document.createElement("div");
+    huelle.className = "schnellzugriff-huelle";
     const gitter = document.createElement("div");
     gitter.className = "gitter";
+    huelle.appendChild(gitter);
 
     // **Eine einzelne Taste nimmt die ganze Zeile.** Welche Tasten eine Anlage
     // hergibt, entscheidet sie selbst: An einem reinen Heizkreis bleibt
     // „Warmwasser laden" allein übrig. Im zweispaltigen Raster stand sie dann
-    // als halbe Kachel neben einem leeren Platz.
+    // als halbe Kachel neben einem leeren Platz. Auswahlfelder stehen am Handy
+    // untereinander; auf einer breiten Karte teilen sie sich das Raster der Tasten.
     // Eine Auswahl Nein/Ja mit bekannten Texten ist ein Auslöser und wird Taste.
     const istAuswahl = (eintrag) => Boolean(eintrag.entity) && eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
     const tasten = eintraege.filter((eintrag) => !istAuswahl(eintrag));
@@ -667,11 +671,11 @@ export const UebersichtMixin = (Basis) =>
       const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
       knoten.dataset.schnellzugriff = roh.kennung;
       const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
-      if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
+      if (istAuswahl(roh) || alleinstehend) platz.classList.add("ganze-zeile");
       gitter.appendChild(platz);
     });
 
-    karte.appendChild(gitter);
+    karte.appendChild(huelle);
     // Die eigene Wahl ist Absicht; nur an der Vorgabe steht, dass Plätze fehlen.
     const weitere = alle.filter((eintrag) => !eintraege.includes(eintrag) && !this._anKachel(anlage, eintrag)).length;
     if (weitere > 0 && !hatEigene && !this._anordnen) {

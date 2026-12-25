@@ -39,6 +39,7 @@ class Knoten {
   appendChild(k) { this.children.push(k); return k; }
   get childElementCount() { return this.children.length; }
   matches() { return this.zu === true; }
+  querySelector() { return null; }
   querySelectorAll() { return []; }
   getClientRects() { return this.versteckt ? [] : [1]; }
   getBoundingClientRect() { return { height: this.versteckt ? 0 : this.hoehe }; }

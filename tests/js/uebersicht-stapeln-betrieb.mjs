@@ -49,6 +49,8 @@ class Knoten {
   appendChild(k) { this.children.push(k); k.eltern = this; return k; }
   get childElementCount() { return this.children.length; }
   matches() { return this.zu; }
+  // Die Klappzeile „Weitere Werte“ in der Karte, wenn sie offen ist.
+  querySelector() { return this.innenOffen ? {} : null; }
   querySelectorAll() { return this.bild ? [this.bild] : []; }
   getClientRects() { return [1]; }
   get weite() {
@@ -206,6 +208,23 @@ for (let fall = 0; fall < FAELLE; fall += 1) {
   k[1].knoten.kopf += 20;
   bild(20);
   if (plaetze(raster[0]) !== alt) ergebnis.klappen.danach += 1;
+}
+
+// Eine Klappzeile in der Karte auf und zu: Auch dabei wechselt keine Karte den Platz.
+ergebnis.klappzeile = 0;
+for (let fall = 0; fall < FAELLE; fall += 1) {
+  breite = BREITEN[fall % 4];
+  const k = karten(7, [verlauf()]);
+  const { raster } = aufbau([k]);
+  const karte = k[3].knoten;
+  bild(20);
+  const alt = plaetze(raster[0]);
+  [0, 1].forEach(() => {
+    karte.innenOffen = !karte.innenOffen;
+    karte.kopf += karte.innenOffen ? 400 : -400;
+    bild(20);
+    if (plaetze(raster[0]) !== alt) ergebnis.klappzeile += 1;
+  });
 }
 
 // „Alle“ zusammen: Die gemeinsame Karte gilt als zugeklappt, wenn alle eingebetteten es sind.

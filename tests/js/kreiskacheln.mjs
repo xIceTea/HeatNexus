@@ -11,7 +11,7 @@ import { browserAttrappe } from "./dom-attrappe.mjs";
 const [pfadPanel, pfadTeil] = process.argv.slice(2);
 browserAttrappe();
 await import(pathToFileURL(pfadPanel).href);
-const { ladephase } = await import(pathToFileURL(pfadTeil).href);
+const { kachelspalten, ladephase } = await import(pathToFileURL(pfadTeil).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
 
 const faelle = [];
@@ -98,10 +98,45 @@ const ablaufen = async (element) => {
   pruefen(text(kacheln[1].querySelector(".zahl")) === "–", "Ohne Raumfühler kein Istwert", text(kacheln[1].querySelector(".zahl")));
   const zeilen = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => text(zeile.querySelector(".titel")));
   pruefen(zeilen.join() === "Soll-Temperatur", "Übrige Warmwasserwerte bleiben in der Karte", zeilen);
+  const klappe = (k) => k.knoten.querySelector(".kreiskachel-weitere");
+  pruefen(klappe(karte).querySelectorAll(".status-zeile").length === zeilen.length && !klappe(karte).open, "Sie stehen zugeklappt unter „Weitere Werte“", zeilen);
+  pruefen(text(klappe(karte).querySelector("summary")).startsWith("Weitere Werte"), "Die Klappzeile trägt ihren Namen", text(klappe(karte).querySelector("summary")));
+  klappe(karte).open = true;
+  klappe(karte).ausloesen("toggle");
+  pruefen(klappe(karten(element)[0]).open === true, "Aufgeklappt bleibt aufgeklappt, auch nach einem Neuaufbau", null);
+  const ohneSpeicher = element._kreiskarten({ ...ANLAGE, steuerung: {}, heizkreise: [] }, new Set())[0];
+  pruefen(!klappe(ohneSpeicher) && ohneSpeicher.knoten.querySelectorAll(".status-zeile").length === 2, "Ohne Kachel stehen die Werte offen da", null);
   for (const [versteckt, sichtbar] of [["warmwasser", "heizkreise"], ["heizkreise", "warmwasser"]]) {
     const getrennt = karten(aufbau({ versteckt: [versteckt] }).element);
     const anzahl = Object.fromEntries(getrennt.map((k) => [k.id, kachelnVon(k).length]));
     pruefen(anzahl.heizkreise === 2 && anzahl.warmwasser === 1, `Ausgeblendet „${versteckt}“: „${sichtbar}“ steht allein`, anzahl);
+  }
+}
+
+// --- „Warmwasser gesperrt“ steht einmal ---
+{
+  const sperre = (ist) => ({ ist, wahl: "select.wahl", wahl_gesperrt: ["Standby"], art: null, art_gesperrt: [], art_offen: [] });
+  const zeilen = (versteckt, ist = "sensor.ww") => {
+    const { element } = aufbau({ versteckt, mehr: { "select.wahl": { state: "Standby", attributes: {} } } });
+    const anlage = {
+      ...ANLAGE,
+      heizkreise: [{ ...ANLAGE.heizkreise[0], warmwasser_sperre: sperre(ist) }],
+      steuerung: { warmwasser: { ...ANLAGE.steuerung.warmwasser, sperre: sperre("sensor.ww") } },
+    };
+    const gebaut = element._kreiskarten(anlage, new Set());
+    element._aktualisieren();
+    return gebaut.flatMap((karte) => [...kachelnVon(karte)]).map((kachel) => text(kachel.querySelector(".kreiskachel-unter")).includes("Warmwasser gesperrt")).join();
+  };
+  pruefen(zeilen([]) === "false,true", "Warmwasser gesperrt: nur an der Kachel des Speichers", zeilen([]));
+  pruefen(zeilen(["warmwasser"]).startsWith("true"), "Warmwasser gesperrt: ohne sichtbare Kachel am Heizkreis", zeilen(["warmwasser"]));
+  pruefen(zeilen([], "sensor.soll") === "true,true", "Warmwasser gesperrt: ein anderer Speicher bleibt am Heizkreis genannt", zeilen([], "sensor.soll"));
+}
+
+// --- Spalten ---
+{
+  for (const [anzahl, platz, spalten, rest] of [[4, 3, 2, false], [4, 4, 4, false], [3, 3, 3, false], [5, 4, 3, false], [5, 3, 3, false], [3, 2, 2, true], [7, 3, 3, true], [1, 3, 1, false], [2, 5, 2, false]]) {
+    const ist = kachelspalten(anzahl, platz);
+    pruefen(ist.spalten === spalten && ist.rest === rest, `Spalten: ${anzahl} Kacheln auf ${platz} Plätzen`, ist);
   }
 }
 
