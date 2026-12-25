@@ -94,8 +94,9 @@ export const KARTEN = `
   }
   /* Tippfläche mindestens 24 px (WCAG 2.5.8), auch am kleinen Zeichen mit 18 px. */
   .fragezeichen::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
-  .fragezeichen.auf-taste { position: absolute; top: 6px; right: 6px; }
-  .taste { position: relative; }
+  .fragezeichen.auf-taste { position: absolute; top: 7px; right: 7px; }
+  .taste-huelle { position: relative; display: grid; }
+  .taste[disabled] + .auf-taste { opacity: var(--hn-gesperrt); }
   h2 {
     margin: 0 0 12px;
     font-size: var(--hn-schrift-17);

@@ -28,11 +28,9 @@ export const SteuerungMixin = (Basis) =>
       knoten: this._heizkreisKarte(kreis),
     }));
     karten.push(
-      {
-        id: "warmwasser",
-        titel: "Warmwasser",
-        knoten: steuerung.warmwasser ? this._warmwasserKarte(steuerung.warmwasser) : null,
-      },
+      ...this._kartenJeGeraet("warmwasser", "Warmwasser", [steuerung.warmwasser, ...(steuerung.warmwasser_weitere || [])], (wasser) =>
+        this._warmwasserKarte(wasser)
+      ),
       // Je Puffermodul eine Karte mit seiner Betriebswahl.
       ...(steuerung.puffer || []).map((puffer) => ({
         id: `puffer:${puffer.id}`,
@@ -44,11 +42,9 @@ export const SteuerungMixin = (Basis) =>
         titel: "Kessel",
         knoten: (steuerung.kessel || []).length ? this._kesselKarte(steuerung.kessel) : null,
       },
-      {
-        id: "lagerraum",
-        titel: "Lagerraum befüllen",
-        knoten: steuerung.lagerraum ? this._lagerraumKarte(steuerung.lagerraum) : null,
-      },
+      ...this._kartenJeGeraet("lagerraum", "Lagerraum befüllen", [steuerung.lagerraum, ...(steuerung.lagerraum_weitere || [])], (lagerraum) =>
+        this._lagerraumKarte(lagerraum)
+      ),
       // Je Wärmepumpe mit Silentmode eine Karte, mit oder ohne Hybridmanager.
       ...(steuerung.waermepumpen || []).map((pumpe) => ({
         id: `waermepumpe:${pumpe.id}`,
@@ -59,6 +55,20 @@ export const SteuerungMixin = (Basis) =>
       { id: "hybridmanager", titel: "Hybridmanager", knoten: this._hybridKarte(anlage) }
     );
     return karten;
+  }
+
+  /** Karten gleicher Art: Die erste behält ihre gespeicherte Stelle, weitere hängen an ihrem Gerät. */
+  _kartenJeGeraet(art, titel, geraete, bauen) {
+    return geraete.filter(Boolean).map((geraet, stelle) => ({
+      id: stelle ? `${art}:${geraet.id}` : art,
+      titel: this._mitAnlagenteil(titel, geraet),
+      knoten: bauen(geraet),
+    }));
+  }
+
+  /** Der Titel samt Gerät, wo es mehrere gibt; der Name der Anlage bleibt unübersetzt. */
+  _mitAnlagenteil(titel, geraet) {
+    return geraet.anlagenteil ? `${this._t(titel)} · ${geraet.anlagenteil}` : titel;
   }
 
   /**
@@ -104,7 +114,7 @@ export const SteuerungMixin = (Basis) =>
             }),
           () => {
             const jetzt = this._zustand(kreis.entity);
-            return !!jetzt && Math.abs(Number(jetzt.attributes.temperature) - temperatur) < 0.3;
+            return !!jetzt && this._stehtAuf(jetzt.attributes.temperature, temperatur);
           },
           kreis.entity
         );
@@ -123,12 +133,12 @@ export const SteuerungMixin = (Basis) =>
       const aktiv =
         !!zustand &&
         zustand.attributes.override_aktiv === true &&
-        Math.abs(soll - Number(werte.temperatur)) < 0.3;
+        this._stehtAuf(soll, werte.temperatur);
       taste.classList.toggle("an", aktiv);
       rueckmeldung.className = "rueckmeldung";
       const grad = Number(werte.temperatur);
       rueckmeldung.textContent = Number.isFinite(grad)
-        ? `${this._zahlText(grad)}\u202f°C · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
+        ? `${this._gradText(Math.round(this._vonCelsius(grad) * 10) / 10)} · ${Math.round(Number(werte.dauer) || 0)}\u202fmin`
         : "";
     });
     return taste;
@@ -298,7 +308,7 @@ export const SteuerungMixin = (Basis) =>
     this._bindungen.push(() => {
       const zustand = this._zustand(kreis.entity);
       const ist = zustand && zustand.attributes.current_temperature;
-      wertZeigen(zahl, ist !== undefined && ist !== null ? `${this._zahlText(ist)}\u202f°C` : KEIN_WERT);
+      wertZeigen(zahl, ist !== undefined && ist !== null ? this._gradText(ist) : KEIN_WERT);
       wertZeigen(sollZahl, this._sollwertText(kreis.entity, zustand && zustand.attributes.temperature));
       const rest = this._restzeit(zustand);
       laufzeit.style.display = rest ? "inline-flex" : "none";
@@ -318,6 +328,7 @@ export const SteuerungMixin = (Basis) =>
    */
   _warmwasserKarte(wasser) {
     const karte = this._karte("Warmwasser");
+    this._anlagenteilAnhaengen(karte.querySelector("h2"), wasser);
 
     // Wie bei der Anlage: die Betriebsart im Klartext über dem Wert.
     if (wasser.betriebsart) {
@@ -392,7 +403,8 @@ export const SteuerungMixin = (Basis) =>
       // hier eine eigene, die weder die Ladeschwelle kannte noch abbrechen
       // konnte: In der Übersicht ließ sich eine Ladung beenden, in der
       // Steuerung nicht.
-      karte.appendChild(this._bedientaste(wasser.taste, true));
+      const titel = this._mitAnlagenteil(wasser.taste.titel, wasser);
+      karte.appendChild(this._bedientaste({ ...wasser.taste, titel }, true));
     }
     return karte;
   }
@@ -591,10 +603,11 @@ export const SteuerungMixin = (Basis) =>
     const warten = this._sollwertWartet[entity];
     if (warten && soll === warten.vorher && Date.now() < warten.bis) return this._t("lädt …");
     if (warten) delete this._sollwertWartet[entity];
-    return soll !== undefined && soll !== null ? `${this._zahlText(soll)}\u202f°C` : KEIN_WERT;
+    return soll !== undefined && soll !== null ? this._gradText(soll) : KEIN_WERT;
   }
 
-  _auswahlFeld(titel, entity, hilfe, verwandte) {
+  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile. */
+  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel) {
     const feld = document.createElement("div");
     feld.className = "feld";
     const beschriftung = document.createElement("div");
@@ -605,9 +618,9 @@ export const SteuerungMixin = (Basis) =>
     // Gerade der Brennstoff braucht die Erklärung: Welche der vier
     // Einstellungen richtig ist, sieht man der Auswahlliste nicht an.
     const text = hilfe || (this._hilfe && this._hilfe[titel]);
-    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity)));
+    if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name));
     const auswahl = document.createElement("select");
-    auswahl.setAttribute("aria-label", this._t(titel));
+    auswahl.setAttribute("aria-label", this._t(name));
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
     feld.append(beschriftung, auswahl, rueckmeldung);
@@ -644,7 +657,7 @@ export const SteuerungMixin = (Basis) =>
       const zustand = this._zustand(entity);
       const gemeldet = this._gemeldeterWert(zustand);
       this._auswahlOptionen(auswahl, entity, zustand, gemeldet);
-      this._gemeldetErklaeren(beschriftung, titel, text, entity);
+      this._gemeldetErklaeren(beschriftung, titel, text, entity, name);
       if (rueckmeldung.dataset.belegt === "1") return;
       // Die Rückmeldung gehört ausdrücklich zurückgesetzt. Ohne das blieb
       // „übernommen ✓" für immer stehen: `_freigeben` löscht nur die Sperre
@@ -695,12 +708,12 @@ export const SteuerungMixin = (Basis) =>
   }
 
   /** Ohne eigene Hilfe erscheint das Fragezeichen nur, solange ein Wert außerhalb der Liste gemeldet ist. */
-  _gemeldetErklaeren(beschriftung, titel, text, entity) {
+  _gemeldetErklaeren(beschriftung, titel, text, entity, name) {
     const gemeldet = this._gemeldeterWert(this._zustand(entity)) !== null;
     let frage = beschriftung.querySelector(".fragezeichen");
     if (!frage && !gemeldet) return;
     if (!frage) {
-      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity));
+      frage = this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name);
       beschriftung.appendChild(frage);
     }
     frage.hidden = !gemeldet && !text;
@@ -717,6 +730,7 @@ export const SteuerungMixin = (Basis) =>
    */
   _lagerraumKarte(lagerraum) {
     const karte = this._karte("Lagerraum befüllen");
+    this._anlagenteilAnhaengen(karte.querySelector("h2"), lagerraum);
 
     (lagerraum.zeilen || []).forEach((zeile) => {
       karte.appendChild(this._statuszeile(zeile.entity, zeile.titel));
@@ -729,7 +743,7 @@ export const SteuerungMixin = (Basis) =>
       this._bedientaste(
         {
           entity: lagerraum.anfordern,
-          titel: "Befüllung anfordern",
+          titel: this._mitAnlagenteil("Befüllung anfordern", lagerraum),
           titel_abbrechen: lagerraum.titel_abbrechen,
           abbrechen: lagerraum.abbrechen,
           zustand_an: lagerraum.zustand_an,

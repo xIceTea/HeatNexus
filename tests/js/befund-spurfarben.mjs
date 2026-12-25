@@ -54,4 +54,9 @@ const fenster = {
   naechte: klassen(element._befundBild(befund("naechte", { naechte: tage(20, (i) => [0.2, 1.4, -1.1][i % 3]) })), "circle"),
 };
 
-process.stdout.write(JSON.stringify({ spuren, fenster }, null, 2), () => process.exit(0));
+// Nur mit gemessenem Strom ist das Verhältnis eine Arbeitszahl.
+const leistungszahl = [true, false].map(
+  (inkl_warmwasser) => element._befundVergleichszeilen(befund("arbeitszahl", { arbeitszahl_jetzt: 3.2, inkl_warmwasser }))[0][0]
+);
+
+process.stdout.write(JSON.stringify({ spuren, fenster, leistungszahl }, null, 2), () => process.exit(0));

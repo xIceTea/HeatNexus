@@ -265,15 +265,15 @@ export const BausteineMixin = (Basis) =>
      *
      * Die Anlage bringt zu jeder Einstellung eine Erklärung mit – nur liegt die
      * Anleitung beim Heizen selten daneben. Der Text kommt aus der Integration;
-     * abschalten lässt er sich in den Optionen.
+     * abschalten lässt er sich in den Optionen. `name` steht für Vorleser anstelle des Titels.
      */
-    _fragezeichen(titel, text) {
+    _fragezeichen(titel, text, name = titel) {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "fragezeichen";
       taste.textContent = this._t("?");
       taste.title = this._t("Erklärung");
-      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
+      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(name) }));
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
         // Eine Funktion liefert den Text erst beim Öffnen, für Erklärungen, die vom Zustand abhängen.
@@ -332,7 +332,13 @@ export const BausteineMixin = (Basis) =>
         titel.id = titel.id || `dialog-titel-${this._dialogZaehler}`;
         dialog.setAttribute("aria-labelledby", titel.id);
       }
+      const frage = dialog.querySelector(".dialog-text");
+      if (frage) {
+        frage.id = frage.id || `dialog-text-${(this._dialogZaehler = (this._dialogZaehler || 0) + 1)}`;
+        dialog.setAttribute("aria-describedby", frage.id);
+      }
       const ausloeser = this.shadowRoot.activeElement || null;
+      const ausloeserFinden = ausloeser && this._fokusStelle(ausloeser);
       const abbruch = new AbortController();
       const stapel = this._dialogStapel || (this._dialogStapel = []);
       let offen = true;
@@ -344,6 +350,7 @@ export const BausteineMixin = (Basis) =>
         const stelle = stapel.indexOf(abbrechen);
         if (stelle >= 0) stapel.splice(stelle, 1);
         if (ausloeser && this.shadowRoot.contains(ausloeser)) ausloeser.focus();
+        else if (ausloeser && !this.shadowRoot.querySelector(".schleier")) ausloeserFinden()?.focus({ preventScroll: true });
       };
       const abbrechen = () => {
         if (!offen) return;
@@ -354,6 +361,8 @@ export const BausteineMixin = (Basis) =>
         if (stapel[stapel.length - 1] !== abbrechen) return;
         if (ereignis.key === "Escape") abbrechen();
         else if (ereignis.key === "Tab") this._fokusHalten(dialog, ereignis);
+        // Wer Enter gedrückt hält, öffnet das Fenster und bestätigte es sonst im selben Zug.
+        else if (ereignis.key === "Enter" && ereignis.repeat) ereignis.preventDefault();
       };
       document.addEventListener("keydown", beiTaste, { signal: abbruch.signal });
       schleier.addEventListener(
@@ -370,6 +379,22 @@ export const BausteineMixin = (Basis) =>
       if (fokus) fokus.focus({ preventScroll: true });
       dialog.scrollTop = 0;
       return zu;
+    }
+
+    /**
+     * Findet ein Bedienelement nach einem Neuaufbau wieder: gleiche Art, gleicher Text, gleiche Stelle.
+     * Zahlen zählen nicht, sie ändern sich. Ist es weg, kommt der gewählte Reiter.
+     */
+    _fokusStelle(knoten) {
+      const merkmal = (e) =>
+        (e.textContent || e.getAttribute("aria-label") || e.title || "").replace(/[\d.,−-]+/g, "");
+      const [rolle, text] = [knoten.getAttribute("role"), merkmal(knoten)];
+      const gleiche = () =>
+        [...this.shadowRoot.querySelectorAll(knoten.tagName)].filter(
+          (e) => e.getAttribute("role") === rolle && merkmal(e) === text && !e.closest(".schleier")
+        );
+      const stelle = gleiche().indexOf(knoten);
+      return () => gleiche()[stelle] || this.shadowRoot.querySelector(".reiter")?.querySelector('[aria-selected="true"]');
     }
 
     /** Mausrad und Wischen bewegen nur das Fenster; die Seite dahinter bleibt stehen, auch am Ende der Liste. */

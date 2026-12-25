@@ -484,8 +484,8 @@ class HeatNexusPanel extends Grundlage {
       this._anlagen().forEach((eintrag) => {
         const ueberschrift = document.createElement("div");
         ueberschrift.className = "anlagen-trenner";
-        ueberschrift.textContent = eintrag.name || "Anlage";
-        ueberschrift.dataset.roh = "";
+        ueberschrift.textContent = eintrag.name || this._t("Anlage");
+        if (eintrag.name) ueberschrift.dataset.roh = "";
         const flaeche = this._anlagenInhalt(eintrag);
         flaechen.push(flaeche);
         inhalt.append(ueberschrift, flaeche);
@@ -498,13 +498,17 @@ class HeatNexusPanel extends Grundlage {
     this._nachUnterbrechungNeuZeichnen();
     const alteLeiste = this.shadowRoot.querySelector(".reiter");
     const vorher = (alteLeiste && alteLeiste.scrollLeft) || 0;
+    // Wer mit der Tastatur bedient, steht nach dem Neuaufbau wieder an derselben Stelle.
+    const aktiv = this.shadowRoot.activeElement;
+    const tastatur = aktiv && !aktiv.closest(".schleier") && aktiv.matches && aktiv.matches(":focus-visible");
+    const wiederfinden = tastatur ? this._fokusStelle(aktiv) : null;
     this._flaecheErsetzen(...stil, inhalt);
     this._reiterZeigen(inhalt, vorher);
     if (this._tastaturFokus) {
       const taste = inhalt.querySelector(this._tastaturFokus);
       this._tastaturFokus = null;
       if (taste) taste.focus();
-    }
+    } else if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
     this._verlaufKarteLaden();
     this._lageMerken();
     this._reiterWechsel(gewaehlt);
@@ -589,7 +593,7 @@ class HeatNexusPanel extends Grundlage {
       // "Alle" stellt die Anlagen untereinander - mit Ueberschrift je Anlage,
       // damit man beim Scrollen sieht, wo die naechste anfaengt.
       const eintraege = [{ name: "Alle", index: -1 }].concat(
-        anlagen.map((a, index) => ({ name: a.name || `Anlage ${index + 1}`, index }))
+        anlagen.map((a, index) => ({ name: a.name || this._tMit("Anlage {nummer}", { nummer: index + 1 }), index }))
       );
       eintraege.forEach(({ name, index }) => {
         const taste = document.createElement("button");
@@ -598,7 +602,7 @@ class HeatNexusPanel extends Grundlage {
         taste.setAttribute("aria-selected", String(index === this._anlageIndex));
         taste.dataset.anlage = String(index);
         taste.textContent = name;
-        if (index >= 0) taste.dataset.roh = "";
+        if (index >= 0 && anlagen[index].name) taste.dataset.roh = "";
         taste.addEventListener("click", (ereignis) => {
           this._tastaturFokus = ereignis.detail === 0 ? `[data-anlage="${index}"]` : null;
           this._anlageIndex = index;
@@ -658,6 +662,8 @@ class HeatNexusPanel extends Grundlage {
       punkt.appendChild(text);
       punkt.addEventListener("click", () => {
         zu();
+        // Der Punkt verschwindet mit dem Menü; ein Fenster gibt den Fokus so an die Menütaste zurück.
+        taste.focus();
         ruf();
       });
       liste.appendChild(punkt);
@@ -789,6 +795,8 @@ class HeatNexusPanel extends Grundlage {
     const leiste = inhalt.querySelector(".reiter");
     if (!leiste) return;
     leiste.scrollLeft = vorher;
+    // Die klebende Leiste verdeckt sonst, was die Tabulatortaste nach oben ins Bild holt.
+    inhalt.style.setProperty("--hn-leiste", `${leiste.parentElement.offsetHeight || 0}px`);
     // Beim ersten Aufbau haben Tasten und Symbole oft noch keine Breite; ein Bild später stimmt sie.
     if (nochmal) requestAnimationFrame(() => this.isConnected && this._reiterZeigen(inhalt, leiste.scrollLeft, false));
     const taste = leiste.querySelector('[aria-selected="true"]');

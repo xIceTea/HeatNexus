@@ -223,6 +223,20 @@ def test_der_geltende_reiter_nennt_gilt_als_eigenes_wort(befund, sprache, erwart
     assert _abschnitt(befund, "vorleser")[sprache] == erwartet
 
 
+def test_stift_und_aktivieren_nennen_ihr_programm(befund):
+    assert _abschnitt(befund, "benennen")["namen"] == [
+        "Bezeichnung ändern: Heizprogramm 1",
+        "Aktivieren: Heizprogramm 1",
+    ]
+
+
+def test_der_stift_fuehrt_ins_namensfeld_und_zurueck(befund):
+    teil = _abschnitt(befund, "benennen")
+    assert teil["vorher"] == "false"
+    assert teil["geoeffnet"] == {"offen": "true", "feld": True, "stift": False}
+    assert teil["geschlossen"] == {"offen": "false", "feld": False, "stift": True}
+
+
 def test_im_balken_sagt_ein_satz_dass_antippen_details_zeigt(befund):
     hinweis = _abschnitt(befund, "hinweis")
     assert hinweis["spur"] == ["Antippen zeigt Zeit und Wert."]

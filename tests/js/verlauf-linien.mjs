@@ -143,6 +143,59 @@ bilanz.standard = {
   geschrieben: letzteWahl(leer.gesendet),
 };
 
+// Ein Vorleser folgt der Markierung: Das Feld nennt seine Liste und die markierte Zeile.
+const markiert = () => {
+  const liste = karte.querySelector(".linien-vorschlaege");
+  const kennung = feld.getAttribute("aria-activedescendant");
+  const zeile = liste.children.find((z) => z.id && z.id === kennung);
+  return zeile
+    ? { eintrag: zeile.dataset.entity || "leer", rolle: zeile.getAttribute("role"), gewaehlt: zeile.getAttribute("aria-selected") }
+    : kennung;
+};
+const gerollt = [];
+globalThis.HTMLElement.prototype.__proto__.scrollIntoView = function () {
+  gerollt.push(this.dataset.entity);
+};
+tippen(karte, "");
+const beimOeffnen = markiert();
+feld.ausloesen("keydown", { key: "ArrowDown" });
+const nachPfeil = markiert();
+const ohneTreffer = (tippen(karte, "xyz"), markiert());
+feld.ausloesen("keydown", { key: "Escape" });
+const zweiteListe = leer.element._verlauf(anlage, 24).querySelector(".linien-vorschlaege").id;
+const listenId = karte.querySelector(".linien-vorschlaege").id;
+bilanz.vorleser = {
+  steuertListe: Boolean(listenId) && feld.getAttribute("aria-controls") === listenId,
+  eigeneKennung: listenId !== zweiteListe,
+  listeBenannt: Boolean(karte.querySelector(".linien-vorschlaege").getAttribute("aria-label")),
+  beimOeffnen,
+  nachPfeil,
+  gerollt,
+  ohneTreffer,
+  geschlossen: markiert(),
+};
+
+// Mit der Tastatur entfernt: Der Fokus geht an das nächste ×, ohne eines ins Suchfeld.
+const imFokus = () => {
+  const aktiv = karte.activeElement;
+  if (!aktiv) return null;
+  return aktiv === feld ? "suche" : aktiv.parentElement.dataset.entity;
+};
+const entfernen = (kennung, detail) => {
+  const weg = karte.querySelectorAll(".linie").find((c) => c.dataset.entity === kennung).querySelector(".linie-weg");
+  weg.focus();
+  weg.ausloesen("click", { detail });
+  return imFokus();
+};
+bilanz.fokus = {
+  erstes: entfernen("sensor.kessel", 0),
+  letztes: entfernen("sensor.puffer_oben", 0),
+  standard: (karte.querySelector(".linien-standard").focus(),
+  karte.querySelector(".linien-standard").ausloesen("click", { detail: 0 }),
+  imFokus()),
+  maus: entfernen("sensor.kessel", 1),
+};
+
 // Die nächste Seite liest die Wahl zurück; verschwundene Entitäten fallen weg.
 const wieder = seite((nachricht) =>
   nachricht.type === "frontend/get_user_data"

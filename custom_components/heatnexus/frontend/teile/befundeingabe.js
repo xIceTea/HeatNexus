@@ -91,9 +91,11 @@ export const BefundEingabeMixin = (Basis) =>
       }
     }
 
-    _befundTaste(text, beiKlick) {
+    /** `eintrag` nennt Vorlesern, wozu eine Taste gehört, die je Zeile wiederkehrt. */
+    _befundTaste(text, beiKlick, eintrag = "") {
       const taste = element("button", "befund-sprung", text);
       taste.type = "button";
+      if (eintrag) taste.setAttribute("aria-label", `${text}: ${eintrag}`);
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
         beiKlick();
@@ -137,7 +139,7 @@ export const BefundEingabeMixin = (Basis) =>
           [this._t("Menge"), menge, einheit, "menge"],
           ...(saecke ? saecke.felder : []),
           [this._t("Rest davor (optional)"), rest, einheit],
-          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
           [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
           [this._t("Liefertag"), liefertag, ""],
         ],
@@ -333,7 +335,7 @@ export const BefundEingabeMixin = (Basis) =>
         this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde."),
         [
           [this._t("Menge"), menge, einheit],
-          [this._t("Preis (optional)"), preis, "€"],
+          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
           [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
           [this._t("Liefertag"), liefertag, ""],
         ],

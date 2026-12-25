@@ -367,6 +367,32 @@ const mischung = { zusatzwerte: ["sensor.fremd", "sensor.kessel", "sensor.leistu
 bilanz.mischungBleibt = gemischt(mischung);
 bilanz.mischungSortiert = gemischt(mischung, { zusatzwerte: ["sensor.leistung", "sensor.kessel"] });
 bilanz.mischungErgaenzt = gemischt(mischung, { zusatzwerte: ["sensor.kessel"], weitere: ["sensor.fremd", "sensor.neu"] });
+// Ein Wert, der in beiden Auswahllisten steht, kommt einmal in die Karte.
+bilanz.mischungDoppelt = gemischt(mischung, { weitere: ["sensor.kessel", "sensor.fremd"] });
+// Das Symbol der Anlage füllt das Formular, wird aber erst nach eigener Wahl gespeichert.
+const symbolNach = (config, aendern) => {
+  editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"], ...config });
+  const [eintrag] = editor._eintraege();
+  editor._eintragGeaendert(eintrag.entity, { ...editor._eintragDaten(eintrag, editor._angaben(eintrag.entity)), ...aendern });
+  return editor._eintraege()[0].symbol || null;
+};
+const vorgabe = editor._angaben("sensor.kessel").symbol;
+bilanz.symbolGespeichert = {
+  vorhanden: Boolean(vorgabe),
+  unveraendert: symbolNach({}, { name: "Kessel" }),
+  gewaehlt: symbolNach({}, { symbol: "mdi:star" }),
+  eigenes: symbolNach({ zusatzwerte: [{ entity: "sensor.kessel", symbol: vorgabe }] }, { name: "Kessel" }) === vorgabe,
+  ohneSymbole: symbolNach({ zeilen: { symbol: "aus" } }, { name: "Kessel" }),
+};
+// Die Leertaste öffnet eine Zeile der Liste, ohne die Seite zu blättern; andere Tasten bleiben frei.
+editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"] });
+bilanz.listeTasten = [" ", "Enter", "Tab"].map((key) => {
+  let gehalten = false;
+  editor._offen = null;
+  editor._liste().children[1].ausloesen("keydown", { key, preventDefault: () => (gehalten = true) });
+  return [gehalten, editor._offen === "sensor.kessel"];
+});
+editor._offen = null;
 // Eine neue Karte zeigt die erste Anlage; das Formular ändert daran nichts.
 editor.setConfig({});
 bilanz.neueKarteAnlage = editor._daten().anlage === anlagen[0].id;

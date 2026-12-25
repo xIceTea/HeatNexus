@@ -94,6 +94,8 @@ const marken = (karte) =>
   karte.querySelectorAll(".marke-wert").filter((marke) => !marke.hidden).map((marke) => marke.textContent);
 
 const ergebnis = {};
+const namen = (karte) =>
+  karte.querySelectorAll(".marke-wert").filter((marke) => !marke.hidden).map((marke) => marke.getAttribute("aria-label"));
 
 const unter = aufbauen({ werte_lage: "unter" }, 700);
 ergebnis.unter_leisten = leisten(unter);
@@ -103,6 +105,9 @@ ergebnis.unter_hoehe = unter.querySelectorAll(".strang-reihe").map((fenster) => 
 const bild = aufbauen({ werte_lage: "bild" }, 700);
 ergebnis.bild_leisten = leisten(bild);
 ergebnis.bild_marken = marken(bild);
+ergebnis.bild_namen = namen(bild);
+ergebnis.behaelter_verborgen = bild.querySelector(".vorrat").children.map((teil) => teil.getAttribute("aria-hidden"));
+ergebnis.laufrad_verborgen = panel({})._laufrad().children[0].getAttribute("aria-hidden");
 ergebnis.bild_je_reihe = bild.querySelectorAll(".strang-reihe").map(marken);
 
 // Verkleinern auf 700 px: ein Teil steht unter 100 px breit, die Zahlen rücken unter das Bild.

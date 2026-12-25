@@ -43,12 +43,34 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
+- Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
+- Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
+- Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
+- Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
+- Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
+- Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
+- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
+- Steuerung: Ein zweites Warmwassermodul und ein zweiter Kessel mit Lagerraumbefüllung haben eigene Karten.
+- AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
+- AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
+- Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
+- Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
+- Heizkosten: Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
+- Strompreise von Nord Pool und Tibber werden außerhalb der mitteleuropäischen Zeit nicht mehr halbstündlich abgefragt.
+- AeroWIN Klassik, Premium: Die Auswertung nennt den mittleren COP nicht mehr Arbeitszahl.
+- BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
+- Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
+- Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
+- Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
+- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 - Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
@@ -57,6 +79,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht: Zugeklappte Karten sind flach und lassen keinen leeren Kasten stehen.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
+- Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

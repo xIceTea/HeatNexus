@@ -559,6 +559,25 @@ def test_ein_geleertes_feld_blendet_die_ueberschrift_aus(durchlauf):
     assert durchlauf["titelGeleert"] == ["", "Werte"]
 
 
+def test_ein_wert_aus_beiden_listen_steht_einmal_in_der_karte(durchlauf):
+    assert durchlauf["mischungDoppelt"] == ["sensor.fremd", "sensor.kessel", "sensor.leistung"]
+
+
+def test_das_symbol_der_anlage_wird_nicht_als_eigene_angabe_gespeichert(durchlauf):
+    """Sonst bliebe es stehen, wenn die Integration ihr Symbol ändert, und erschiene trotz „Symbol“ aus."""
+    assert durchlauf["symbolGespeichert"] == {
+        "vorhanden": True,
+        "unveraendert": None,
+        "gewaehlt": "mdi:star",
+        "eigenes": True,
+        "ohneSymbole": None,
+    }
+
+
+def test_die_leertaste_oeffnet_eine_zeile_ohne_zu_blaettern(durchlauf):
+    assert durchlauf["listeTasten"] == [[True, True], [True, True], [False, False]]
+
+
 def test_die_liste_des_editors_folgt_der_gewaehlten_anlage(durchlauf):
     assert "PuroWIN" in durchlauf["listeNachAnlagenwechsel"]
 

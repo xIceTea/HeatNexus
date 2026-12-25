@@ -835,7 +835,8 @@ export const BefundMixin = (Basis) =>
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
         [a.verlust_jetzt, a.luft_geschaetzt === false ? "Abgasverlust zuletzt, Raumluft gemessen" : "Abgasverlust zuletzt, Raumluft 20\u202f°C geschätzt", (w) => `${this._befundZahl(w)}\u202f%`],
-        [a.arbeitszahl_jetzt, "Arbeitszahl der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
+        // Ohne gemessenen Strom ist es ein Mittel aus COP-Werten der Anlage, keine Arbeitszahl.
+        [a.arbeitszahl_jetzt, a.inkl_warmwasser ? "Arbeitszahl der letzten 28 Tage" : "Mittlerer COP der letzten 28 Tage", (w) => this._befundZahl(w, 2)],
         [a.guete_jetzt, "Gütegrad der letzten 28 Tage", (w) => `${this._befundZahl(w * 100)}\u202f%`],
         ...Object.entries(b.art === "arbeitszahl" ? a.baender || {} : {}).sort(([x], [y]) => x - y).map(([unten, [bezug, jetzt]]) => [
           jetzt,
@@ -889,11 +890,11 @@ export const BefundMixin = (Basis) =>
         kosten.forEach(([jahr, k]) =>
           summe.append(
             knoten("span", null, jahr),
-            knoten("span", null, this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
+            knoten("span", null, this._mitWaehrung(this._tMit("{preis}\u202f€ · {je}\u202f€/{einheit}", {
               preis: this._befundZahl(k.preis, 2),
               je: this._befundZahl(k.je_einheit, 2),
               einheit,
-            }))
+            })))
           )
         );
         block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
@@ -906,18 +907,20 @@ export const BefundMixin = (Basis) =>
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
+      const menge = `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
       const text = [
         this._kalenderdatum(l.tag),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
-        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
-        l.preis !== undefined && l.preis !== null ? `${this._befundZahl(l.preis, 2)}\u202f€` : null,
+        menge,
+        l.preis !== undefined && l.preis !== null ? this._mitWaehrung(`${this._befundZahl(l.preis, 2)}\u202f€`) : null,
         l.notiz || null,
       ].filter(Boolean);
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
+      const eintrag = `${this._kalenderdatum(l.tag)}, ${menge}`;
       const tasten = knoten("span", "befund-liefertasten");
       tasten.append(
-        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung)),
-        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l))
+        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag),
+        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag)
       );
       zeile.appendChild(tasten);
       return zeile;
@@ -944,7 +947,7 @@ export const BefundMixin = (Basis) =>
           );
           // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
           const datum = (b.eingabe || {}).art === "datum";
-          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag)) : knoten("span"));
+          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag), this._kalenderdatum(e.tag)) : knoten("span"));
           return zeile;
         });
       this._kurzliste(eintraege, zeilen, "befund-erledigt-liste");

@@ -169,3 +169,15 @@ def test_jeder_vorratsbehaelter_hat_eine_eigene_kennung(werte):
     assert koerner == verweis
     assert umriss == verweis_umriss
     assert koerner != umriss
+
+
+def test_ein_vorleser_erfaehrt_wozu_eine_zahl_gehoert(werte):
+    assert werte["bild_marken"][0] == "71.5\u202f°C"
+    assert werte["bild_namen"][0] == "Kessel 71.5\u202f°C"
+    assert "Vorratsbehälter 63\u202f%" in werte["bild_namen"]
+    assert len(werte["bild_namen"]) == len(werte["bild_marken"])
+
+
+def test_zeichnungen_ohne_aussage_bleiben_dem_vorleser_verborgen(werte):
+    assert werte["behaelter_verborgen"] == ["true", "true"]
+    assert werte["laufrad_verborgen"] == "true"

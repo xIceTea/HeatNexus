@@ -111,4 +111,11 @@ pruefen(
   uebergabe({ preis: 31, grund: null })
 );
 
+element._hass = { ...element._hass, config: { currency: "NOK" } };
+pruefen(
+  text(element._spInhalt(befund(hybrid))).startsWith("37,3øre/kWh") && text(element._befundKachel(stelle)).includes("37,3 øre/kWh") && uebergabe({ preis: 31, grund: null }).endsWith("31,0 øre"),
+  "Mit norwegischen Kronen steht der Preis in Øre",
+  text(element._befundKachel(stelle))
+);
+
 console.log(JSON.stringify({ faelle }));

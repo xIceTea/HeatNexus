@@ -61,6 +61,8 @@ const zeilen = (element, liste) => element._automatikHaken(liste).querySelectorA
   pruefen(thermostat.includes("21,6\u202f°C → 21,5\u202f°C"), "Liste: Thermostat in de mit Komma", thermostat);
   const [ofen] = zeilen(de, KANDIDATEN.vorrang);
   pruefen(ofen.includes(" · Ofen · ") && ofen.endsWith("Ein") && !ofen.includes("on"), "Liste: Ofen mit Bauart und Zustand in de", ofen);
+  de._hass.config = { unit_system: { temperature: "°F" } };
+  pruefen(!zeilen(de, KANDIDATEN.temperatur)[0].includes("°C"), "Liste: Thermostat in der Einheit von Home Assistant", zeilen(de, KANDIDATEN.temperatur));
   const en = panel("en");
   pruefen(zeilen(en, KANDIDATEN.temperatur)[0].includes("21.6\u202f°C"), "Liste: Thermostat in en mit Punkt", zeilen(en, KANDIDATEN.temperatur));
   const [ofenEn] = zeilen(en, KANDIDATEN.vorrang);

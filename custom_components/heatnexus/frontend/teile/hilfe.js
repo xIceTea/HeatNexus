@@ -79,7 +79,7 @@ export const HilfeMixin = (Basis) =>
         const antwort = await this._hass.callWS({ type: "heatnexus/dashboard_yaml" });
         this._yamlZeigen(antwort.yaml || "");
       } catch (err) {
-        this._erklaeren("Dashboard-Vorlage", `Nicht abrufbar: ${err.message || err}`);
+        this._erklaeren("Dashboard-Vorlage", this._tMit("Nicht abrufbar: {grund}", { grund: err.message || err }));
       }
     }
 
