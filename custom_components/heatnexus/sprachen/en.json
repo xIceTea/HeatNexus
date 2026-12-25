@@ -1578,6 +1578,7 @@
   "Den Zähler am Kessel bitte dort zurücksetzen.": "Please reset the boiler's counter on the boiler itself.",
   "Zähler zurücksetzen": "Reset counter",
   "wird aktualisiert …": "updating …",
+  "aktualisiert ✓": "updated ✓",
   "Der Kessel hat noch keinen neuen Zählerstand gemeldet.": "The boiler has not reported a new counter reading yet.",
   "Ausbrand starten": "Start burnout",
   "Starten": "Start",

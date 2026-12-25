@@ -12,7 +12,7 @@ const NACHSEHEN_S = [4, 10, 20, 40, 70];
 const AUFGEBEN_S = 90;
 
 const HOLEN = "wird aktualisiert …";
-const FERTIG = "übernommen ✓";
+const FERTIG = "aktualisiert ✓";
 
 const schluessel = (b) => `${b.art}|${(b.eingabe || {}).entity}`;
 

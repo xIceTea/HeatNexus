@@ -554,7 +554,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   stand = { ...MIT_QUITTUNG, angaben: { rest_h: 1500 } };
   element._befundLaden();
   await abwarten();
-  if (alt.textContent !== "übernommen ✓") throw new Error(`Taste nach dem neuen Stand: ${alt.textContent}`);
+  if (alt.textContent !== "aktualisiert ✓") throw new Error(`Taste nach dem neuen Stand: ${alt.textContent}`);
   faelle.push("Zähler zurücksetzen: Taste zeigt das Holen des neuen Stands");
 }
 
