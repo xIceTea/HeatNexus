@@ -4,6 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+# Was eine Zeile zeigt; danach entscheidet die Oberfläche, wo der Wert ab Werk steht.
+# Ohne Rolle bleibt eine Zeile immer im Systemstatus.
+ZUSTAND = "zustand"
+AUSSEN = "aussen"
+ZAEHLER = "zaehler"
+PFLEGE = "pflege"
+VORRAT = "vorrat"
+GRENZE = "grenze"
+ROLLEN = (ZUSTAND, AUSSEN, ZAEHLER, PFLEGE, VORRAT, GRENZE)
+
 
 @dataclass(frozen=True)
 class Statuszeile:
@@ -11,7 +21,7 @@ class Statuszeile:
 
     `panel` ist der Systemstatus im Panel, `karte` die Liste „Zustand“ der Schaubild-Karte.
     Ab zwei Erzeugern setzt `kopf` den Wert mit `vorsatz` in die Kopfzeile des Erzeugers,
-    `regelung` zieht die Zeile in den Abschnitt „Regelung“.
+    `regelung` zieht die Zeile in den Abschnitt „Regelung“. `rolle` ist eine der `ROLLEN`.
     """
 
     muster: str
@@ -23,11 +33,7 @@ class Statuszeile:
     kopf: bool = False
     vorsatz: str = ""
     regelung: bool = False
-
-    @property
-    def zeile(self) -> tuple[str, str, str, tuple[str, ...]]:
-        """Die Zeile als Eintrag einer Mustervorlage."""
-        return (self.muster, self.titel, self.symbol, self.schluessel)
+    rolle: str = ""
 
 
 # Wie ein Erzeuger gerade läuft. Die Laufzeit entsteht aus dem Zustand: Sie
@@ -41,6 +47,7 @@ BETRIEB: tuple[Statuszeile, ...] = (
         panel=True,
         karte=True,
         kopf=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"^laufzeit(?: aktuell)?$",
@@ -48,6 +55,7 @@ BETRIEB: tuple[Statuszeile, ...] = (
         "mdi:timer-play-outline",
         ("operating_phase_runtime",),
         panel=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"^laufzeit heute$",
@@ -55,6 +63,7 @@ BETRIEB: tuple[Statuszeile, ...] = (
         "mdi:timer-outline",
         ("operating_phase_runtime_today",),
         panel=True,
+        rolle=ZUSTAND,
     ),
 )
 
@@ -62,7 +71,9 @@ BETRIEB: tuple[Statuszeile, ...] = (
 GEMEINSAM: tuple[Statuszeile, ...] = (
     # „Meldung Klartext“ hat keine Adresse: Der Text entsteht aus `FE01msg`
     # und steht in keiner Datenpunkttabelle. Dort bleibt es beim Namen.
-    Statuszeile(r"meldung klartext", "Meldung", "mdi:message-alert-outline", karte=True),
+    Statuszeile(
+        r"meldung klartext", "Meldung", "mdi:message-alert-outline", karte=True, rolle=ZUSTAND
+    ),
     Statuszeile(
         r"au(ß|ss)entemperatur",
         "Außentemperatur",
@@ -70,6 +81,7 @@ GEMEINSAM: tuple[Statuszeile, ...] = (
         ("outdoor_temperature",),
         panel=True,
         karte=True,
+        rolle=AUSSEN,
     ),
     # Wie viel Wärme der Puffer noch hält; danach richtet sich, ob ein Stückholzkessel
     # angeheizt wird. Die Karte zeigt ihn schon an der Pufferkachel.
@@ -79,11 +91,17 @@ GEMEINSAM: tuple[Statuszeile, ...] = (
         "mdi:storage-tank",
         ("buffer_charge_level",),
         panel=True,
+        rolle=ZUSTAND,
     ),
     # Ob der Netzbetreiber gerade sperrt oder zum Einschalten auffordert; nur
     # Anlagen mit SG-Ready-Eingang (Hybridmanager) melden den Zustand.
     Statuszeile(
-        r"^sg ready status$", "SG Ready", "mdi:transmission-tower", panel=True, regelung=True
+        r"^sg ready status$",
+        "SG Ready",
+        "mdi:transmission-tower",
+        panel=True,
+        regelung=True,
+        rolle=ZUSTAND,
     ),
 )
 
@@ -98,6 +116,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         panel=True,
         karte=True,
         kopf=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"brenn(er)?kammertemperatur",
@@ -105,9 +124,15 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:fireplace",
         ("combustion_chamber_temperature",),
         panel=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
-        r"abgastemperatur", "Abgastemperatur", "mdi:smoke", ("flue_gas_temperature",), panel=True
+        r"abgastemperatur",
+        "Abgastemperatur",
+        "mdi:smoke",
+        ("flue_gas_temperature",),
+        panel=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"aktueller brennstoff",
@@ -116,6 +141,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         ("fuel_current",),
         panel=True,
         karte=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"vorratsbeh",
@@ -124,6 +150,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         ("fuel_storage_status",),
         panel=True,
         karte=True,
+        rolle=ZUSTAND,
     ),
     # Der Lagerraum steht neben dem Vorratsbehälter; das Schaubild zeigt nur den Behälter am Kessel.
     # Am Anfang verankert: „Schwelle Befüllgrad Lagerraum für Error“ ist eine Einstellung.
@@ -133,6 +160,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:warehouse",
         panel=True,
         karte=True,
+        rolle=VORRAT,
     ),
     Statuszeile(
         r"^(anzahl der )?brennerstarts$",
@@ -140,6 +168,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:restart",
         ("burner_starts",),
         panel=True,
+        rolle=ZAEHLER,
     ),
     Statuszeile(
         r"^brennerstarts heute$",
@@ -147,6 +176,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:restart",
         ("burner_starts_today",),
         panel=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"^betriebsstunden$",
@@ -154,6 +184,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:clock-outline",
         ("operating_hours",),
         panel=True,
+        rolle=ZAEHLER,
     ),
     Statuszeile(
         r"^betriebsstunden heute$",
@@ -161,6 +192,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:clock-outline",
         ("operating_hours_today",),
         panel=True,
+        rolle=ZUSTAND,
     ),
     Statuszeile(
         r"laufzeit bis ascheentleerung",
@@ -168,6 +200,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:delete-clock-outline",
         ("maintenance_ash_hours",),
         panel=True,
+        rolle=PFLEGE,
     ),
     # Der BioWIN kennt keine Aschetonne, aber eine Reinigung. Die Zeile
     # erscheint nur, wo es den Datenpunkt gibt – am PuroWIN bleibt sie weg.
@@ -177,6 +210,7 @@ KESSEL: tuple[Statuszeile, ...] = (
         "mdi:broom",
         ("maintenance_cleaning_hours",),
         panel=True,
+        rolle=PFLEGE,
     ),
 )
 
@@ -185,7 +219,15 @@ KESSEL: tuple[Statuszeile, ...] = (
 # für das Heizen. Die Namen sind die der AeroWIN an einer BioWIN Hybrid.
 WAERMEPUMPE: tuple[Statuszeile, ...] = (
     *BETRIEB,
-    Statuszeile(r"^aktuelle leistung$", "Leistung", "mdi:gauge", panel=True, karte=True, kopf=True),
+    Statuszeile(
+        r"^aktuelle leistung$",
+        "Leistung",
+        "mdi:gauge",
+        panel=True,
+        karte=True,
+        kopf=True,
+        rolle=ZUSTAND,
+    ),
     Statuszeile(
         r"^cop aktuell$",
         "COP aktuell",
@@ -194,15 +236,36 @@ WAERMEPUMPE: tuple[Statuszeile, ...] = (
         karte=True,
         kopf=True,
         vorsatz="COP",
+        rolle=ZUSTAND,
     ),
-    Statuszeile(r"cop heizen heute$", "COP heute Heizen", "mdi:speedometer", panel=True),
-    Statuszeile(r"cop warmwasser heute$", "COP heute Warmwasser", "mdi:speedometer", panel=True),
-    Statuszeile(r"^vorlauftemperatur( inneneinheit)?$", "Vorlauf", "mdi:thermometer", panel=True),
-    Statuszeile(r"^anzahl starts$", "Starts", "mdi:restart", panel=True),
     Statuszeile(
-        r"^betriebsstunden heizen$", "Betriebsstunden Heizen", "mdi:clock-outline", panel=True
+        r"cop heizen heute$", "COP heute Heizen", "mdi:speedometer", panel=True, rolle=ZUSTAND
     ),
-    Statuszeile(r"^w(ä|ae)rmemenge heizen$", "Wärmemenge Heizen", "mdi:fire", panel=True),
+    Statuszeile(
+        r"cop warmwasser heute$",
+        "COP heute Warmwasser",
+        "mdi:speedometer",
+        panel=True,
+        rolle=ZUSTAND,
+    ),
+    Statuszeile(
+        r"^vorlauftemperatur( inneneinheit)?$",
+        "Vorlauf",
+        "mdi:thermometer",
+        panel=True,
+        rolle=ZUSTAND,
+    ),
+    Statuszeile(r"^anzahl starts$", "Starts", "mdi:restart", panel=True, rolle=ZAEHLER),
+    Statuszeile(
+        r"^betriebsstunden heizen$",
+        "Betriebsstunden Heizen",
+        "mdi:clock-outline",
+        panel=True,
+        rolle=ZAEHLER,
+    ),
+    Statuszeile(
+        r"^w(ä|ae)rmemenge heizen$", "Wärmemenge Heizen", "mdi:fire", panel=True, rolle=ZAEHLER
+    ),
 )
 
 

@@ -338,6 +338,8 @@ async def test_reiter_uebersicht_zuruecksetzen_nimmt_schnellzugriff_und_im_blick
         "schnellzugriff": {"anlage1": ["kessel|kaminkehrer"]},
         "im_blick": {"anlage1": ["hk|raeume"]},
         "status_ordnung": {"anlage1": ["regelung"]},
+        "status_wahl": {"anlage1": ["status:sensor.a"]},
+        "status_bestand": True,
         "kopf": "farbig",
     }
     await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=einstellungen)
@@ -594,3 +596,130 @@ async def test_zwei_gleichzeitige_erste_zugriffe_behalten_beide_aenderungen(hass
 
     assert (await anordnung_lesen(hass, "a")) == {"uebersicht": {"spalten": 1}}
     assert (await anordnung_lesen(hass, "b")) == {"uebersicht": {"spalten": 2}}
+
+
+async def test_die_auswahl_im_systemstatus_wird_je_anlage_gespeichert(hass, hass_ws_client):
+    from custom_components.heatnexus.anordnung import (
+        STATUS_ORDNUNG_ANLAGEN,
+        STATUS_WAHL_MAX,
+        async_register_anordnung,
+    )
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"anlage1": ["status:sensor.b", "status:sensor.a", "status:sensor.b"], "anlage2": []}
+    antwort = await _senden(
+        client, type="heatnexus/anordnung/einstellungen", einstellungen={"status_wahl": wahl}
+    )
+    assert antwort["success"], antwort
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]["einstellungen"]
+    assert gelesen == {
+        "status_wahl": {"anlage1": ["status:sensor.b", "status:sensor.a"], "anlage2": []}
+    }
+
+    zu_viele = {"anlage1": [f"status:sensor.{nummer}" for nummer in range(STATUS_WAHL_MAX + 1)]}
+    zu_viele_anlagen = {f"anlage{nummer}": [] for nummer in range(STATUS_ORDNUNG_ANLAGEN + 1)}
+    for falsch in (["a"], {"anlage1": "a"}, {"anlage1": [""]}, zu_viele, zu_viele_anlagen):
+        antwort = await _senden(
+            client, type="heatnexus/anordnung/einstellungen", einstellungen={"status_wahl": falsch}
+        )
+        assert not antwort["success"], falsch
+
+
+async def test_kreisfarbe_und_klappzeile_werden_gespeichert_und_richtig_zurueckgesetzt(
+    hass, hass_ws_client
+):
+    """Die Farbe gehört zur Darstellung und bleibt; die Klappzeile geht mit der Auswertung zurück."""
+    from custom_components.heatnexus.anordnung import async_register_anordnung
+
+    async_register_anordnung(hass)
+    client = await hass_ws_client(hass)
+    wahl = {"kreisfarbe": "temperatur", "kennwerte_offen": True}
+    antwort = await _senden(client, type="heatnexus/anordnung/einstellungen", einstellungen=wahl)
+    assert antwort["success"], antwort
+    for falsch in ({"kreisfarbe": "bunt"}, {"kennwerte_offen": "ja"}, {"status_bestand": "ja"}):
+        antwort = await _senden(
+            client, type="heatnexus/anordnung/einstellungen", einstellungen=falsch
+        )
+        assert not antwort["success"], falsch
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen", reiter="uebersicht")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"] == wahl
+    await _senden(client, type="heatnexus/anordnung/zuruecksetzen")
+    gelesen = (await _senden(client, type="heatnexus/anordnung"))["result"]
+    assert gelesen["einstellungen"] == {"kreisfarbe": "temperatur"}
+
+
+def _abgelegt(einstellungen: dict, unterfassung: int = 1) -> dict:
+    return {
+        "version": 2,
+        "minor_version": unterfassung,
+        "key": "heatnexus.anordnung",
+        "data": {"benutzer": einstellungen},
+    }
+
+
+async def test_das_update_kennzeichnet_nur_wer_den_systemstatus_schon_geordnet_hat(
+    hass, hass_storage
+):
+    from custom_components.heatnexus.anordnung import anordnung_lesen
+
+    geordnet = {"status_ordnung": {"anlage1": ["regelung"]}, "kopf": "farbig"}
+    hass_storage["heatnexus.anordnung"] = _abgelegt(
+        {
+            "alt": {"einstellungen": geordnet, "uebersicht": {"spalten": 2}},
+            "leer": {"einstellungen": {"status_ordnung": {"anlage1": []}}},
+            "ohne": {"uebersicht": {"spalten": 2}},
+        }
+    )
+    assert await anordnung_lesen(hass, "alt") == {
+        "einstellungen": {**geordnet, "status_bestand": True},
+        "uebersicht": {"spalten": 2},
+    }
+    assert "status_bestand" not in (await anordnung_lesen(hass, "leer"))["einstellungen"]
+    assert await anordnung_lesen(hass, "ohne") == {"uebersicht": {"spalten": 2}}
+    # Die Hauptfassung bleibt, damit ein älterer Stand der Integration die Datei noch lädt.
+    gesichert = hass_storage["heatnexus.anordnung"]
+    assert (gesichert["version"], gesichert["minor_version"]) == (2, 2)
+    assert gesichert["data"]["benutzer"]["alt"]["einstellungen"]["status_bestand"] is True
+
+
+async def test_wer_nach_dem_update_ordnet_gilt_auch_nach_einem_rueckweg_nicht_als_bestand(
+    hass, hass_storage
+):
+    from custom_components.heatnexus.anordnung import (
+        anordnung_lesen,
+        anordnung_zuruecksetzen,
+        einstellungen_setzen,
+    )
+
+    ordnung = {"status_ordnung": {"anlage1": ["regelung"]}}
+    hass_storage["heatnexus.anordnung"] = _abgelegt({"alt": {"einstellungen": ordnung}})
+
+    def neu_laden() -> None:
+        hass.data.pop("heatnexus_anordnung")
+        hass.data.pop("heatnexus_anordnung_store")
+
+    async def bestand(benutzer: str) -> bool | None:
+        return (await anordnung_lesen(hass, benutzer))["einstellungen"].get("status_bestand")
+
+    assert await bestand("alt") is True
+    await einstellungen_setzen(hass, "neu", ordnung)
+    assert await bestand("neu") is False
+    # Weiteres Ordnen nimmt dem Bestand nichts.
+    await einstellungen_setzen(hass, "alt", {"status_ordnung": {"anlage1": ["erzeuger:a"]}})
+    neu_laden()
+    assert (await bestand("alt"), await bestand("neu")) == (True, False)
+
+    # Ein älterer Stand legt die Datei wieder mit Unterfassung 1 ab.
+    stand = hass_storage["heatnexus.anordnung"]["data"]["benutzer"]
+    hass_storage["heatnexus.anordnung"] = _abgelegt(
+        {**stand, "dazwischen": {"einstellungen": ordnung}}
+    )
+    neu_laden()
+    assert (await bestand("alt"), await bestand("neu")) == (True, False)
+    assert await bestand("dazwischen") is True
+
+    await anordnung_zuruecksetzen(hass, "alt", "uebersicht")
+    await einstellungen_setzen(hass, "alt", ordnung)
+    assert await bestand("alt") is False

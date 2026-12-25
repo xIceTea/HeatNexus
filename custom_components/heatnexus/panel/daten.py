@@ -30,7 +30,6 @@ from .muster import (
     VERLAUF,
     VERLAUF_MAX,
     VERLAUF_SCHLUESSEL,
-    Zeile,
 )
 from .programme import zeitprogramme
 from .regelung import regelung
@@ -39,7 +38,7 @@ from .steuerung import (
     steuerung,
     warmwasser_zeilen,
 )
-from .suche import kennung_suchen, zeilen_aus
+from .suche import kennung_suchen, zeilen_aus, zeilen_kennung
 from .wartung import wartung
 
 
@@ -67,16 +66,21 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
 
 
 # Die Zeilen des Systemstatus mit höchstens einem Erzeuger; SG Ready steht im Abschnitt „Regelung“.
-STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel and not z.regelung)
+STATUS_EINZELN: tuple[Statuszeile, ...] = tuple(z for z in EINZELN if z.panel and not z.regelung)
 
 
-def _zeilen(entitaeten: list[dict[str, Any]], zeilen: list[Statuszeile]) -> list[dict[str, str]]:
-    """Je Statuszeile der erste Treffer, mit dem Vorsatz für die Kopfzeile."""
-    gefunden = []
-    for z in zeilen:
-        for treffer in zeilen_aus(entitaeten, (z.zeile,)):
-            gefunden.append({**treffer, "vorsatz": z.vorsatz} if z.vorsatz else treffer)
-    return gefunden
+def _label_zeilen(
+    zeilen: list[dict[str, str]], marken: list[dict[str, str]]
+) -> list[dict[str, str]]:
+    """Die Zeilen aus den Labels mit Kennung; ein Wert, der schon als Statuszeile steht, bekommt eine eigene."""
+    belegt = {z["kennung"] for z in zeilen}
+    return [
+        {
+            **m,
+            "kennung": k if (k := zeilen_kennung(m["entity"])) not in belegt else f"label:{k}",
+        }
+        for m in marken
+    ]
 
 
 def systemstatus(
@@ -88,10 +92,11 @@ def systemstatus(
     Entitäten; oben bleibt, was für die ganze Anlage gilt.
     """
     alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
-    marken = list(marken_status or [])
+    marken = marken_status or []
     erzeuger = erzeuger_von(anlage["teile"])
     if len(erzeuger) < 2:
-        return zeilen_aus(alle, STATUS_EINZELN) + marken, []
+        status = zeilen_aus(alle, STATUS_EINZELN)
+        return status + _label_zeilen(status, marken), []
     bloecke = []
     for teil in erzeuger:
         zeilen = [z for z in statuszeilen_von(teil) if z.panel]
@@ -99,12 +104,14 @@ def systemstatus(
             {
                 "id": teil["id"],
                 "name": teil["name"],
-                "kopf": _zeilen(teil["entitaeten"], [z for z in zeilen if z.kopf]),
-                "zeilen": _zeilen(teil["entitaeten"], [z for z in zeilen if not z.kopf]),
+                "kopf": zeilen_aus(teil["entitaeten"], [z for z in zeilen if z.kopf]),
+                "zeilen": zeilen_aus(teil["entitaeten"], [z for z in zeilen if not z.kopf]),
             }
         )
     oben = [z for z in GEMEINSAM if z.panel and not z.regelung]
-    return _zeilen(alle, oben) + marken, bloecke
+    status = zeilen_aus(alle, oben)
+    belegt = [z for b in bloecke for z in (*b["kopf"], *b["zeilen"])]
+    return status + _label_zeilen(status + belegt, marken), bloecke
 
 
 def _zirkulation_mit_wirkung(
