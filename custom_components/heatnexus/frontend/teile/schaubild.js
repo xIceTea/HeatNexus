@@ -614,9 +614,9 @@ export const SchaubildMixin = (Basis) =>
       });
     });
 
-    // Die Übergabe selbst: Solange angefordert wird, glimmt es im Gehäuse,
-    // das Laufrad dreht sich langsam und die Wärme geht nach außen ab. Das
-    // gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
+    // Die Übergabe selbst: Solange die Pumpe fördert, glimmt es im Gehäuse, das Laufrad
+    // dreht sich und die Wärme geht nach außen ab; ohne Drehzahl zählt die Anforderung.
+    // Das gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
     (anlage.schema_uebergabe || []).forEach((eintrag) => {
       const feld = document.createElement("div");
       feld.className = "uebergabe";
@@ -639,13 +639,21 @@ export const SchaubildMixin = (Basis) =>
       huelle.appendChild(this._klickbar(rad, eintrag.entity));
 
       this._bindungen.push(() => {
-        const soll = this._zahl(eintrag.entity);
-        const an = soll !== null && soll > 0;
+        const antrieb = this._zahl(eintrag.entity);
+        const an = antrieb !== null && antrieb > 0;
+        const soll = eintrag.soll ? this._zahl(eintrag.soll) : antrieb;
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = an
-          ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
-          : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        if (eintrag.soll && antrieb === null) {
+          rad.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (an && !(soll > 0)) {
+          // Im Nachlauf fördert die Pumpe noch, ohne dass eine Temperatur gefordert ist.
+          rad.title = `${eintrag.titel} – ${this._t("Pumpe läuft")}`;
+        } else {
+          rad.title = an
+            ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
+            : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        }
       });
     });
 
@@ -746,7 +754,8 @@ export const SchaubildMixin = (Basis) =>
         marke.classList.toggle("laedt", laedt);
         marke.classList.toggle("entlaedt", !laedt && zieht);
         marke.textContent = laedt ? this._t("lädt") : zieht ? this._t("entlädt") : "";
-        marke.title = `${eintrag.titel} – ${marke.textContent || this._t("keine Förderung")}`;
+        const offen = eintrag.laden && !this._hatWert(eintrag.laden);
+        marke.title = `${eintrag.titel} – ${marke.textContent || this._t(offen ? "kein Wert" : "keine Förderung")}`;
       });
     });
 
@@ -807,7 +816,8 @@ export const SchaubildMixin = (Basis) =>
         const zahl = this._zahl(eintrag.entity);
         const laeuft = zahl !== null ? zahl > 0 : this._istAn(eintrag.entity);
         marke.classList.toggle("laeuft", laeuft);
-        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : "Pumpe steht")}`;
+        const steht = this._hatWert(eintrag.entity) ? "Pumpe steht" : "kein Wert";
+        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : steht)}`;
       });
     });
 

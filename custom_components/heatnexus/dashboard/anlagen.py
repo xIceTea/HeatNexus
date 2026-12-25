@@ -25,6 +25,7 @@ from ..const import (
     CONF_KESSELWERT,
     CONF_MODULPUMPE,
     DOMAIN,
+    FCT_ZSP,
     KESSELART_AUTO,
     KESSELWERT_LEISTUNG,
     QUELLE_KESSEL,
@@ -32,6 +33,7 @@ from ..const import (
     QUELLEN_SYMBOLE,
     QUELLEN_TEMPERATUREN,
 )
+from ..erkennungsstand import ausstehend
 from ..helpers import enum_texte, geraeteklassen, knoten, mustername
 from ..kanonisch import gnmn, ist_ableitung
 from ..kanonisch import schluessel as kanonischer_schluessel
@@ -42,6 +44,7 @@ from ..schema import traegt as _traegt
 from ..sparbestand import ist_waermeerzeuger
 from ..symbole import symbol_je_fct
 from .muster import FCT_RANG, OHNE_WERT, RANG_UNBEKANNT, UEBERSICHT_VORRANG
+from .verbund import DREHZAHL, uebergabepumpe_zuordnen
 
 
 def gewaehlte_aussentemperatur(hass: HomeAssistant) -> str | None:
@@ -195,6 +198,17 @@ def _nachtrag(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]
     }
 
 
+def _pumpenmodule(beschreibungen: list[dict[str, Any]]) -> frozenset[str]:
+    """Die Geräte der ZSP-Module mit `0/22` Pumpensteuerung Drehzahl, auch ohne sichtbare Entität."""
+    return frozenset(
+        b["device_id"]
+        for b in beschreibungen
+        if b.get("device_id")
+        and b.get("fct_type") == FCT_ZSP
+        and gnmn_aus_oid(b.get("oid")) == DREHZAHL
+    )
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -338,6 +352,7 @@ class _Lesestand:
     auswahltexte: dict[str, dict[int, str]]
     angeboten: dict[str, list[int]]
     nachtrag: dict[str, dict[str, Any]]
+    pumpenmodule: frozenset[str]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -350,6 +365,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         auswahltexte=_auswahltexte(beschreibungen),
         angeboten=_angeboten(beschreibungen),
         nachtrag=_nachtrag(beschreibungen),
+        pumpenmodule=_pumpenmodule(beschreibungen),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -477,6 +493,22 @@ def _entitaeten_einsortieren(
             ziel.append(_entitaet(hass, eintrag, stand))
 
 
+def _uebergabepumpen_zuordnen(
+    hass: HomeAssistant, teile: dict[str, dict[str, Any]], stand: _Lesestand
+) -> None:
+    """Je Eintrag die Übergabepumpe zuordnen; fehlt noch eine Steuerung, ist der Aufbau offen."""
+    steuerungen = {t["anlage_id"] for t in teile.values()}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if ausstehend(entry):
+            continue
+        eigene = [
+            t
+            for t in teile.values()
+            if t["eintrag"] == entry.entry_id and t["id"] not in steuerungen
+        ]
+        uebergabepumpe_zuordnen(eigene, stand.pumpenmodule)
+
+
 def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Anlagenteile ihren Steuerungen zuordnen.
 
@@ -544,6 +576,7 @@ def anlagen_lesen(hass: HomeAssistant, benutzer: Any = None) -> list[dict[str, A
     stand = _lesestand(hass)
     teile = _eigene_teile(hass, stand)
     _entitaeten_einsortieren(hass, teile, stand, benutzer)
+    _uebergabepumpen_zuordnen(hass, teile, stand)
     return _gruppieren(teile)
 
 
