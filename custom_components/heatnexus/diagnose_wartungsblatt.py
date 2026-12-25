@@ -10,15 +10,15 @@ from typing import Any
 
 from .const import FCT_BIOWIN, FCT_PUROWIN, OID_SOFTWAREVERSION
 from .device_db import get_name
-from .geraete import quittung
 from .geraete.automatikkessel import FCT_TYPE as FCT_HOLZKESSEL
+from .geraete.quittung import BIOWIN, PUROWIN
 
 _TYP_UND_STUNDEN = ("12/38", "39/61", "2/81")
 _ZUFUEHRUNG = ("14/19", "14/11", "14/10", "14/20")
 # Funktionstyp des Kessels -> Adressen in der Reihenfolge des Blatts.
 ADRESSEN = {
-    FCT_BIOWIN: (*_TYP_UND_STUNDEN, "2/80", "23/103", *quittung.BIOWIN, "14/75", *_ZUFUEHRUNG),
-    FCT_PUROWIN: (*_TYP_UND_STUNDEN, "2/80", *quittung.PUROWIN, "14/75", *_ZUFUEHRUNG),
+    FCT_BIOWIN: (*_TYP_UND_STUNDEN, "2/80", "23/103", *BIOWIN, "14/75", *_ZUFUEHRUNG),
+    FCT_PUROWIN: (*_TYP_UND_STUNDEN, "2/80", *PUROWIN, "14/75", *_ZUFUEHRUNG),
     FCT_HOLZKESSEL: (*_TYP_UND_STUNDEN, "20/112"),
 }
 # Nicht jeder Kessel führt diese Restlaufzeiten; ohne Datenpunkt entfällt die Zeile.
