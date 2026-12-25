@@ -40,6 +40,8 @@ const klappstand = (knoten) => {
 };
 // Schaubilder zeichnen sich je nach Breite in Reihen; zum Messen brauchen sie die Zeichnung der fremden Breite.
 const schaubilder = (knoten) => [...knoten.querySelectorAll(".schaubild-strang")].filter((bild) => bild.proben);
+// Am Rand ist die gedrückte Taste gesperrt; der Fokus geht dann auf ihre Gegenrichtung.
+const GEGENTASTE = { vor: "nach", nach: "vor", schmaler: "breiter", breiter: "schmaler" };
 
 export const AnordnenMixin = (Basis) =>
   class extends Basis {
@@ -358,17 +360,16 @@ export const AnordnenMixin = (Basis) =>
 
     const name = document.createElement("div");
     name.className = "name";
-    const titel = karte.titel || karte.id;
-    name.textContent = titel;
+    name.textContent = karte.titel || karte.id;
     griff.appendChild(name);
 
     // Gesperrt ist eine Richtung, in der ein Schritt nichts verändert.
     const fest = (richtung) => this._schritt(reihenfolge, karte.id, richtung, nachArt) === reihenfolge;
     griff.appendChild(
-      this._griffTaste("mdi:chevron-left", "Nach vorn", titel, fest(-1), () => this._verschieben(karte.id, -1, nachArt))
+      this._griffTaste("vor", "mdi:chevron-left", "Nach vorn", karte, fest(-1), () => this._verschieben(karte.id, -1, nachArt))
     );
     griff.appendChild(
-      this._griffTaste("mdi:chevron-right", "Nach hinten", titel, fest(1), () => this._verschieben(karte.id, 1, nachArt))
+      this._griffTaste("nach", "mdi:chevron-right", "Nach hinten", karte, fest(1), () => this._verschieben(karte.id, 1, nachArt))
     );
 
     // Breite: schmaler, Anzeige, breiter. Vorher lief eine einzige Taste im
@@ -376,7 +377,7 @@ export const AnordnenMixin = (Basis) =>
     // vorn.
     const grenze = Math.min(Number(this._reiterAnordnung().spalten) || BREITE_MAX, BREITE_MAX);
     griff.appendChild(
-      this._griffTaste("mdi:minus", "Schmaler", titel, breite <= 1, () =>
+      this._griffTaste("schmaler", "mdi:minus", "Schmaler", karte, breite <= 1, () =>
         this._breiteAendern(karte.id, breite - 1)
       )
     );
@@ -386,16 +387,17 @@ export const AnordnenMixin = (Basis) =>
     breitenwert.title = this._t("Breite in Spalten");
     griff.appendChild(breitenwert);
     griff.appendChild(
-      this._griffTaste("mdi:plus", "Breiter", titel, breite >= grenze, () =>
+      this._griffTaste("breiter", "mdi:plus", "Breiter", karte, breite >= grenze, () =>
         this._breiteAendern(karte.id, breite + 1)
       )
     );
 
     griff.appendChild(
       this._griffTaste(
+        "auge",
         istVersteckt ? "mdi:eye-off-outline" : "mdi:eye-outline",
         istVersteckt ? "Wieder einblenden" : "Ausblenden",
-        titel,
+        karte,
         false,
         () => this._sichtbarkeitUmschalten(karte.id)
       )
@@ -406,15 +408,31 @@ export const AnordnenMixin = (Basis) =>
     return huelle;
   }
 
-  _griffTaste(symbol, beschriftung, karte, gesperrt, beiKlick) {
+  _griffTaste(art, symbol, beschriftung, karte, gesperrt, beiKlick) {
     const taste = document.createElement("button");
     taste.type = "button";
     taste.title = this._t(beschriftung);
-    taste.setAttribute("aria-label", `${this._t(beschriftung)}: ${this._t(karte)}`);
+    taste.setAttribute("aria-label", `${this._t(beschriftung)}: ${this._t(karte.titel || karte.id)}`);
+    taste.dataset.griff = art;
     taste.disabled = !!gesperrt;
     taste.appendChild(this._symbolKnoten(symbol));
-    taste.addEventListener("click", beiKlick);
+    taste.addEventListener("click", (ereignis) => {
+      beiKlick();
+      if (ereignis.detail === 0) this._griffFokus(karte.id, art);
+    });
     return taste;
+  }
+
+  /** Nach dem Neuzeichnen folgt der Fokus der Tastatur der Karte oder dem Reiter an die neue Stelle. */
+  _griffFokus(kennung, art) {
+    const alle = [".anordner", ".rahmen"].flatMap((wahl) => [...this.shadowRoot.querySelectorAll(wahl)]);
+    const huelle = alle.find((knoten) => knoten.dataset.kennung === kennung);
+    const taste = (gesucht) => huelle && huelle.querySelector(`[data-griff="${gesucht}"]`);
+    const ziel = [taste(art), taste(GEGENTASTE[art])].find((knoten) => knoten && !knoten.disabled);
+    if (!ziel) return;
+    ziel.focus();
+    // Der Neuaufbau hat den Fokus womöglich schon ohne Rollen gesetzt. Erst die Karte, dann ihre Taste, ohne Animation.
+    [huelle, ziel].forEach((knoten) => knoten.scrollIntoView && knoten.scrollIntoView({ block: "nearest", inline: "nearest" }));
   }
 
   /** Ziehen und Ablegen: der schnelle Weg für die Maus. */

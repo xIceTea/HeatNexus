@@ -110,6 +110,7 @@ async def test_die_umstellung_ueberlebt_einen_neustart(hass, eintrag, hass_stora
 
 
 async def test_eine_alte_wahl_gilt_auch_neben_der_neuen_kennung(hass, eintrag):
+    await hinweise.schluessel_laden(hass)
     neu = hinweise.hinweis_kennung("moduluhren", HOST, eintrag.entry_id)
     _anlegen(hass, neu, "moduluhren")
     _anlegen(hass, f"moduluhren_{eintrag.entry_id}_{HOST}", "moduluhren", True)

@@ -1116,6 +1116,15 @@ ZAEHLER = Path(__file__).parent / "js" / "zaehler-nachtragen.mjs"
 ZAEHLER_JS = PANEL_JS.parent / "teile" / "zaehler.js"
 
 
+def test_das_fenster_kennt_jeden_grund_einer_abgewiesenen_zaehleraenderung():
+    """Ohne Eintrag stünde statt des übersetzten Grundes der Text des Servers samt Adresse da."""
+    client = (PANEL_JS.parents[1] / "client" / "transport.py").read_text(encoding="utf-8")
+    gruende = set(re.findall(r'"((?:zaehler|nachtrag)_[a-z_]+)"', client))
+    assert "zaehler_zu_langsam" in gruende
+    bekannt = set(re.findall(r"^  (\w+): t\(", ZAEHLER_JS.read_text(encoding="utf-8"), re.M))
+    assert gruende <= bekannt, sorted(gruende - bekannt)
+
+
 @pytest.fixture(scope="module")
 def zaehler() -> dict:
     """Das Fenster in Node fahren: Rechnen, Rotschaltung, Dienstaufruf."""
@@ -1151,6 +1160,9 @@ def zaehler() -> dict:
         "Verfallen: Hinweis statt Taste",
         "Ladefehler: Zeile in der Karte, Meldung statt Fenster",
         "Zahlenfeld: Name der Anlage",
+        "Trennzeichen: eindeutig gelesen oder abgewiesen",
+        "Tausenderpunkt: gelesen wie angezeigt, Mehrdeutiges gesperrt",
+        "Kleiner Betrag: Hinweis vor dem Bestätigen",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

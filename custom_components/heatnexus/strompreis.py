@@ -140,8 +140,10 @@ def lesen(hass: HomeAssistant, options: Mapping[str, Any], jetzt: datetime) -> P
     if options.get(CONF_ART, FEST) == FEST:
         return Preise(True, float(options[CONF_FEST]), [])
     zustand = hass.states.get(options[CONF_ENTITAET])
-    faktor = stromtarif.faktor(zustand.attributes.get("unit_of_measurement")) if zustand else None
-    if zustand is None or faktor is None:
+    if zustand is None:
+        return Preise(False, None, [])
+    einheit = zustand.attributes.get("unit_of_measurement")
+    if (faktor := stromtarif.faktor(einheit, hass.config.currency)) is None:
         return Preise(False, None, [])
     marktpreise = stromtarif.stundenmittel(
         stromtarif.eintraege_lesen(tagespreise(hass, options[CONF_ENTITAET]), faktor)

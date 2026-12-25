@@ -211,8 +211,8 @@ HILFE_KARTEN = {
     ),
     "Meldungen": (
         "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück, sie schließt sich dann auch am Bediengerät. Störungen am Kessel setzt "
-        "du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
+        "Liste zurück. Am InfoWIN Touch schließt sie sich dann auch am Bediengerät. Störungen "
+        "am Kessel setzt du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
         " auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
@@ -277,7 +277,8 @@ HILFE_KARTEN = {
     "Zählerstände": (
         "Werte, die nur steigen. Home Assistant führt daraus eine "
         "Langzeitstatistik. Wie viel heute und in diesem Monat dazukam, zeigt "
-        "das Dashboard „Heizung“ in der Ansicht „Statistik“."
+        "das Dashboard „Heizung“ in der Ansicht „Statistik“. Einen verlorenen "
+        "Stand trägst du in den Einstellungen unter „Sondereinstellungen“ nach."
     ),
     "Menüansicht": (
         "Hier siehst du die Menüs eines Geräts wie am Bediengerät. Service- und Werksebene "
@@ -352,7 +353,7 @@ SUCHWOERTER: tuple[tuple[str, str], ...] = (
     ),
     (
         r"^zählerstände$",
-        "Verbrauch, Energie, Statistik",
+        "Verbrauch, Energie, Statistik, Zählerstand, nachtragen, rückgängig, Sondereinstellungen",
     ),
     (
         r"^verlauf \(",

@@ -18,11 +18,16 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
-- Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
 
 ### Behoben
 
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
+- Bei Steuerungen mit Software 0.x rechnet „Zählerstand nachtragen“ immer mit dem aktuellen Stand.
+- „Zählerstand nachtragen“ nennt den Grund, wenn die Steuerung zu langsam antwortet.
+- Meldungen: Der Hinweis zum Schließen am Bediengerät gilt nur noch für das InfoWIN Touch.
+- Auch ältere Steuerungen und das InfoWIN Plus erscheinen mit Produktnamen statt mit Gerätekennung.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
@@ -32,24 +37,38 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
-- Strompreise in SEK, NOK, DKK und CHF werden erkannt.
+- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
+- Strompreis: Ein Preis in einer anderen Währung zählt nicht mehr als eigene.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
+- Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
 - Automatik: Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
+- Automatik: Die Heizpause endet, wenn es draußen wieder kühl wird.
+- Automatik: Eine milde Nacht allein löst keine Heizpause mehr aus.
+- Automatik: Bei Abwesenheit bleibt der Heizkreis nach einem Neustart abgesenkt.
+- Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
+- Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
+- Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
+- Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
+- Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
+- „Zählerstand nachtragen“ nimmt Eingaben wie „18.200“ an und lehnt unklare ab.
+- Hilfe: Die Suche findet das Nachtragen von Zählerständen, und die Erklärung nennt den Ort.
+- Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
 - Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
 - Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
-- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
+- Karteneditor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
@@ -69,7 +88,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
 - Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
 - Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
-- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 - Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
@@ -79,6 +97,25 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
+- Vorlage „Störung melden“: Kommt eine weitere Störung dazu, wird auch sie gemeldet.
+- Vorlage „Störung melden“: Nach einem kurzen Verbindungsausfall kommt dieselbe Meldung nicht noch einmal.
+- Schaubild, Dashboard: Der Puffer im Nebengebäude zeigt den Lauf der Übergabepumpe im Hauptgebäude.
+- Schaubild: Das Laufrad am Pumpenmodul folgt der Drehzahl der Pumpe statt der Anforderung.
+- Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
+- Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
+- Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
+- Verlauf: Bei vielen Heizkreisen verteilt sich die Vorauswahl gleichmäßig auf die Anlagenteile.
+- Verlauf: Gleichnamige Linien nennen den Heizkreis oder Kessel.
+- Steuerung: Bei mehreren Warmwasserkreisen erscheinen alle, jeweils mit Namen.
+- Schaubild: Lange Namen werden in der Mitte gekürzt, das letzte Wort bleibt lesbar.
+- Schaubild: Der Füllgrad des Vorratsbehälters ist im hellen Design lesbar.
+- Panel: Vorleser nennen zu jeder Karte die Überschrift, zum Beispiel den Heizkreis.
+- Wartung: Bei mehreren Kesseln steht über den Werten, zu welchem sie gehören.
+- Im Blick: Lange Namen von Heizkreisen brechen seltener mitten im Wort um.
+- Automatik: Das Wort „Ziel“ unter der Skala bricht in schmalen Fenstern nicht mehr um.
+- Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
+- Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
+- Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

@@ -21,6 +21,13 @@ def _anlage_mit_tarif() -> Anlage:
     return Anlage()
 
 
+def _steuerung(client, *, still=False):
+    antwort = asyncio.Event()
+    if not still:
+        antwort.set()
+    return SimpleNamespace(client=client, erste_antwort=antwort)
+
+
 def _quellzustand(hass):
     """Preis-Entität wie EPEX Spot mit den Stunden des heutigen Ortstags; die laufende ist günstig."""
     from homeassistant.util import dt as dt_util
@@ -57,7 +64,7 @@ def _eintrag(hass, anlage, optionen):
         options={HOST: optionen},
     )
     eintrag.add_to_hass(hass)
-    eintrag.runtime_data = {"coordinators": {HOST: SimpleNamespace(client=anlage)}}
+    eintrag.runtime_data = {"coordinators": {HOST: _steuerung(anlage)}}
     return eintrag
 
 
@@ -271,7 +278,7 @@ async def test_ausgeschaltet_holt_ein_neustart_das_neutralstellen_nach(hass, fre
 
     # Neustart mit ausgeschalteter Lieferung.
     hass.config_entries.async_update_entry(eintrag, options={HOST: {}})
-    eintrag.runtime_data = {"coordinators": {HOST: SimpleNamespace(client=anlage)}}
+    eintrag.runtime_data = {"coordinators": {HOST: _steuerung(anlage)}}
     await stromtarif_takt.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert anlage.geschrieben == []
@@ -293,7 +300,7 @@ def _neustart(eintrag, *anlagen):
 
     eintrag.runtime_data = {
         "coordinators": {
-            system["host"]: SimpleNamespace(client=anlage)
+            system["host"]: _steuerung(anlage)
             for system, anlage in zip(systems(eintrag), anlagen, strict=True)
         }
     }
@@ -364,6 +371,35 @@ async def test_aufgegeben_endet_der_takt_und_der_naechste_start_holt_nach(hass, 
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     _neustart(eintrag, anlage)
     await stromtarif_takt.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert anlage.geschrieben == [("59/103", "1")]
+    await stromtarif_takt.eintrag_stoppen(hass, eintrag)
+
+
+async def test_ausgeschaltet_wartet_das_neutralstellen_auf_die_stille_steuerung(hass, freezer):
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus import stromtarif_takt
+    from custom_components.heatnexus.stromtarif_lauf import PRUEFVERSUCHE
+
+    anlage = _anlage_mit_tarif()
+    anlage.werte["/1/60/0/59/103/0"] = "0"
+    anlage.nicht_lesbar = {"59/103"}
+    eintrag = _eintrag(hass, anlage, {})
+    steuerung = _steuerung(anlage, still=True)
+    eintrag.runtime_data = {"coordinators": {HOST: steuerung}}
+    ablage = stromtarif_takt.tagesablage(hass, eintrag, HOST)
+    await ablage.async_save({"tage": {}, "kategorien": [0]})
+    await stromtarif_takt.eintrag_starten(hass, eintrag)
+    for _ in range(PRUEFVERSUCHE + 1):
+        freezer.tick(stromtarif_takt.NACHHOLEN_TAKT + timedelta(seconds=1))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done()
+    assert eintrag.runtime_data["stromtarif"]
+
+    anlage.nicht_lesbar = set()
+    steuerung.erste_antwort.set()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert anlage.geschrieben == [("59/103", "1")]
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
@@ -440,8 +476,8 @@ def _zwei_anlagen(hass, erste, zweite):
     eintrag.add_to_hass(hass)
     eintrag.runtime_data = {
         "coordinators": {
-            HOST: SimpleNamespace(client=erste),
-            zweiter: SimpleNamespace(client=zweite),
+            HOST: _steuerung(erste),
+            zweiter: _steuerung(zweite),
         }
     }
     return eintrag

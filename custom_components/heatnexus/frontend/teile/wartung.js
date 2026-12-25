@@ -51,12 +51,13 @@ export const WartungMixin = (Basis) =>
       const mitRest = pflege.filter((gruppe) => gruppe.stellen.some((stelle) => stelle.b.art !== VERDAMPFER));
       const mitPflege = new Set(mitRest.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
       const rest = (wartung.restlaufzeiten || []).filter((zeile) => !mitPflege.has(zeile.geraet));
+      const mehrere = (anlage.erzeuger || []).length > 1;
       const offene = [
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
-        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
-        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
+        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest, mehrere) },
+        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }, mehrere) },
         { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
-        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
+        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere, mehrere) },
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
       const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
@@ -91,7 +92,7 @@ export const WartungMixin = (Basis) =>
 
     /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
     _wartungZaehler(anlage, zeilen, anlass) {
-      const karte = this._wartungListe("Zählerstände", zeilen);
+      const karte = this._wartungListe("Zählerstände", zeilen, (anlage.erzeuger || []).length > 1);
       if (!karte) return null;
       const stand = this._faltText("");
       this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
@@ -119,18 +120,18 @@ export const WartungMixin = (Basis) =>
     }
 
     /** Eine Karte mit Wertzeilen; ohne Zeilen keine Karte. */
-    _wartungListe(titel, zeilen) {
+    _wartungListe(titel, zeilen, mehrere = false) {
       if (!zeilen || !zeilen.length) return null;
       const karte = this._karte(titel);
-      this._wartungZeilen(karte, zeilen);
+      this._wartungZeilen(karte, zeilen, mehrere);
       return karte;
     }
 
-    _wartungZeilen(karte, zeilen) {
-      // Mischt eine Karte mehrere Anlagenteile, trennt sie eine Zwischenzeile
-      // mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
+    _wartungZeilen(karte, zeilen, mehrere = false) {
+      // Mischt eine Karte mehrere Anlagenteile oder hat die Anlage mehrere Erzeuger, trennt sie
+      // eine Zwischenzeile mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
       // Wärmepumpe gehört.
-      const gemischt = new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
+      const gemischt = mehrere || new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
       let vorher = null;
       zeilen.forEach((zeile) => {
         if (gemischt && zeile.teil !== vorher) {
@@ -214,9 +215,9 @@ export const WartungMixin = (Basis) =>
      * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
      * der Steuerung, am Fuß die Eingaben. Ohne Lager in der Auswertung bleibt die Liste.
      */
-    _wartungBrennstoff(gruppen, wartung) {
+    _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
-      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen);
+      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen, mehrere);
       const karte = this._karte("Brennstoff");
       karte.classList.add("befund-karte");
       this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen), this._t("Vorrat fehlt"));
@@ -239,7 +240,7 @@ export const WartungMixin = (Basis) =>
         karte.append(...[kacheln, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
-      if (uebrige.length) this._wartungZeilen(karte, uebrige);
+      if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);
       return karte;
     }
 
@@ -394,6 +395,7 @@ export const WartungMixin = (Basis) =>
       const taste = knoten("button", "dialog-taste es-taste", this._t("Nachtragen"));
       taste.type = "button";
       taste.setAttribute("aria-label", `${this._t("Zählerstand nachtragen")}: ${zeile.titel}`);
+      taste.dataset.feld = `nachtragen|${zeile.entity}`;
       taste.addEventListener("click", () => this._zaehlerFenster(zeile, anlage));
       this._bindungen.push(() => {
         const zustand = this._zustand(zeile.entity);
@@ -478,6 +480,10 @@ export const WartungMixin = (Basis) =>
         }
         const eintrag = this._esZeile(name, unter, taste);
         eintrag.classList.add("es-nachtrag");
+        // Ohne offenen Nachtrag gibt es keine Taste mehr; der Fokus geht dann auf die neueste Zeile.
+        const stelle = offen ? taste : n === nachtraege[0] && eintrag;
+        if (stelle) stelle.dataset.feld = `ruecknahme|${zeile.entity}`;
+        if (stelle === eintrag) eintrag.setAttribute("tabindex", "-1");
         return eintrag;
       });
     }
@@ -550,7 +556,7 @@ export const WartungMixin = (Basis) =>
     async _zaehlerFenster(zeile, anlage = "") {
       const zaehlerstand = await this._zaehlerstand(zeile.entity);
       if (!zaehlerstand) return;
-      const { stand, einheit } = zaehlerstand;
+      const { stand, einheit, klein = null } = zaehlerstand;
       const { hoechst = null, beschreibbar = true } = zeile.nachtrag || {};
       let modus = "endstand";
       let knopf = null;
@@ -573,25 +579,30 @@ export const WartungMixin = (Basis) =>
       const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
       lage.setAttribute("role", "status");
       lage.hidden = true;
+      const endgueltig = knoten("p", "zn-endgueltig", this._t("Ein so kleiner Betrag lässt sich danach nicht rückgängig machen."));
+      endgueltig.setAttribute("role", "status");
+      endgueltig.hidden = true;
 
       const zahl = (wert, ziffern) => this._zaehlerText(wert, ziffern, einheit);
       let pruefung = null;
       const zeigen = (abweisung = null) => {
-        pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar });
-        const eingabe = String(feld.value ?? "").trim().replace(",", ".");
-        const { neu, stellen, schritt } = pruefung;
+        pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar, dezimal: this._dezimalpunkt() ? "." : "," });
+        const { neu, text: eingabe, stellen, schritt } = pruefung;
         const ist = pruefung.grund === "zaehler_stand_unbekannt" ? "–" : zahl(Number(stand), stellen);
-        ergebnis.textContent = this._tMit("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
+        ergebnis.textContent = this._tRoh("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
         const text = abweisung || (ZAEHLER[pruefung.grund]
-          ? this._tMit(ZAEHLER[pruefung.grund], {
+          ? this._tRoh(ZAEHLER[pruefung.grund], {
             wert: pruefung.grund === "zaehler_schritt" ? zahl(Number(eingabe), (eingabe.split(".")[1] || "").length) : zahl(neu, stellen),
             stand: ist,
             max: zahl(hoechst, stellen),
             schritt: zahl(schritt, stellen),
+            beispiel: Number(stand).toLocaleString(this._zahlSprache(), { useGrouping: false, minimumFractionDigits: stellen, maximumFractionDigits: stellen }),
           })
           : "");
         grund.textContent = text;
         grund.hidden = !text;
+        // Gerundet wie am Server, der den Sprung mit derselben Grenze vergleicht.
+        endgueltig.hidden = Boolean(text || pruefung.grund) || klein === null || Number((neu - Number(stand)).toFixed(6)) > klein;
         const dialog = ergebnis.closest(".dialog");
         if (dialog) dialog.classList.toggle("falsch", Boolean(text));
         if (knopf) knopf.disabled = Boolean(pruefung.grund);
@@ -606,7 +617,7 @@ export const WartungMixin = (Basis) =>
       const weiter = async (signal) => {
         if (pruefung.grund) return undefined;
         lage.hidden = false;
-        const daten = modus === "zuschlag" ? { dazu: Number(feld.value.trim().replace(",", ".")) } : { wert: pruefung.neu };
+        const daten = modus === "zuschlag" ? { dazu: Number(pruefung.text) } : { wert: pruefung.neu };
         try {
           await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
           return true;
@@ -623,7 +634,7 @@ export const WartungMixin = (Basis) =>
         ja: "Nachtragen",
         art: "akzent",
         klasse: "zn-dialog",
-        inhalt: [ort, umschalter, feldzeile, ergebnis, grund, lage],
+        inhalt: [ort, umschalter, feldzeile, ergebnis, endgueltig, grund, lage],
         fokus: feld,
         weiter,
         taste: (taste) => (knopf = taste),
@@ -642,7 +653,7 @@ export const WartungMixin = (Basis) =>
         const ziffern = (roh) => Math.max(stellen, (String(roh ?? "").split(".")[1] || "").length);
         const mitEinheit = (roh) => (roh === undefined || roh === null || roh === "" ? "–" : zahl(Number(roh), ziffern(roh)));
         const angaben = { wert: mitEinheit(werte.wert), stand: mitEinheit(werte.stand), max: mitEinheit(werte.max), schritt: mitEinheit(werte.schritt) };
-        return this._tMit(ZAEHLER[schluessel], angaben);
+        return this._tRoh(ZAEHLER[schluessel], angaben);
       }
       return (err && err.message) || this._t("Die Eingabe konnte nicht gespeichert werden.");
     }

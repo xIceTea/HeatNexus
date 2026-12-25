@@ -14,7 +14,7 @@ export const KARTEN = `
   .klappkarte > summary::-webkit-details-marker { display: none; }
   .klappkarte > summary h2 { flex: 1; margin: 0; }
   .klappkarte > summary .pfeil {
-    flex: none; opacity: 0.5; transition: transform 0.15s ease;
+    flex: none; opacity: 0.5; transition: transform var(--hn-dauer) ease;
     --mdc-icon-size: 20px;
   }
   .klappkarte[open] > summary { margin-bottom: 12px; }
@@ -42,7 +42,7 @@ export const KARTEN = `
   }
   .falt-taste:focus-visible { outline: none; }
   .falt-taste:focus-visible::after { outline: 2px solid var(--hn-akzent); outline-offset: -2px; }
-  .falt-taste .pfeil { opacity: 0.6; transition: transform 0.15s ease; }
+  .falt-taste .pfeil { opacity: 0.6; transition: transform var(--hn-dauer) ease; }
   .faltkarte.auf .falt-taste .pfeil { transform: rotate(180deg); }
   .falt-inhalt { display: flex; flex-direction: column; }
   .falt-inhalt > h3:first-child { margin-top: 0; }

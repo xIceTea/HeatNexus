@@ -57,6 +57,29 @@ const bauen = (texte) => {
   gleich(zahl(element._kachelAussen({ ...kreis, entitaeten: {} })), null, "Automatik: ohne Entität bleibt es Text");
 }
 
+// --- Karten --------------------------------------------------------------------
+{
+  const element = bauen();
+  const karten = ["Bad", "Büro"].map((titel) => element._heizkreisKarte({ titel, entity: `climate.${titel}` }));
+  const kennungen = karten.map((karte) => karte.getAttribute("aria-labelledby"));
+  gleich(
+    [karten.map((karte) => karte.getAttribute("role")), karten.map((karte, nr) => karte.querySelector("h2").id === kennungen[nr]), new Set(kennungen).size],
+    [["group", "group"], [true, true], 2],
+    "Karten: jede ist eine Gruppe mit ihrer Überschrift"
+  );
+}
+
+// --- Wartung -------------------------------------------------------------------
+{
+  const element = bauen();
+  const zeilen = [{ entity: "sensor.stunden", titel: "Betriebsstunden", teil: "BioWIN" }];
+  const koepfe = (erzeuger) => {
+    const karte = element._wartung({ id: "a", erzeuger, wartung: { weitere: zeilen } }).find((k) => k.id === "weiteres").knoten;
+    return karte.querySelectorAll(".status-abschnitt").map((kopf) => kopf.textContent);
+  };
+  gleich([koepfe([]), koepfe([{ id: "1" }, { id: "2" }])], [[], ["BioWIN"]], "Wartung: ab zwei Erzeugern nennt eine Karte den Kessel");
+}
+
 // --- Schnellzugriff ----------------------------------------------------------
 {
   const element = bauen();
