@@ -881,7 +881,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       if (neueBezeichnung) await this._datenHolen();
       if (gleich(neu, bloecke)) return;
       const hinweis = await this._programmSchreiben(programm, neu, rueckmeldung);
-      if (!hinweis || this._zpOffen || this.shadowRoot.querySelector(".schleier")) return;
+      if (!hinweis || this._abgebaut || this._zpOffen || this.shadowRoot.querySelector(".schleier")) return;
       this._zeitprogrammBearbeiten({ ...programm, bezeichnung }, rueckmeldung, { basis: bloecke, neu, hinweis });
     });
 

@@ -485,10 +485,10 @@ class Steller:
 
     def nur_ww_ungeklaert(
         self, betriebswahl: int | None, betriebsart: int | None, abgerufen: datetime | None
-    ) -> bool:
+    ) -> bool | None:
         """Ob nur Warmwasser an der Steuerung vom eigenen Versuch ohne Antwort oder von Hand stammen kann.
 
-        Zeigt ein Abruf danach etwas anderes, ist der Versuch widerlegt und der Vermerk entfällt.
+        `None`: gerade nicht zu sehen. Zeigt ein Abruf etwas anderes, entfällt der Vermerk.
         """
         protokoll = self.stand.protokoll
         stellen = (i for i, e in enumerate(protokoll) if self._schrieb_wahl(e))
@@ -496,7 +496,7 @@ class Steller:
             return False
         gelesen = abgerufen is not None and betriebswahl is not None
         if not gelesen or betriebsart in WW_LADUNG:
-            return False
+            return None
         eintrag = protokoll[stelle]
         if dauer(datetime.fromisoformat(eintrag["zeit"]), abgerufen) < SCHONFRIST:
             return False

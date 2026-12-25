@@ -32,8 +32,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
-- Strompreise in SEK, NOK, DKK und CHF werden erkannt.
-- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in GBP.
+- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
+- Strompreis: Ein Preis in einer anderen Währung zählt nicht mehr als eigene.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
@@ -48,7 +48,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
 - Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
 - Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
-- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine automatische Absenkung oder Heizpause.
+- Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
@@ -63,7 +63,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
 - Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
 - Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
-- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
+- Karteneditor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
@@ -83,7 +83,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
 - Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
 - Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
-- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 - Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.

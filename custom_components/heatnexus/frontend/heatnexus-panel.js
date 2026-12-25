@@ -371,6 +371,10 @@ class HeatNexusPanel extends Grundlage {
       this._gebaut = true;
     }
     this._aktualisieren();
+    // Erst jetzt tragen die neuen Elemente Übersetzung und Werte, an denen die Suche sie erkennt.
+    const wiederfinden = this._wiederfinden;
+    this._wiederfinden = null;
+    if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
   }
 
   _anlagen() {
@@ -508,7 +512,7 @@ class HeatNexusPanel extends Grundlage {
       const taste = inhalt.querySelector(this._tastaturFokus);
       this._tastaturFokus = null;
       if (taste) taste.focus();
-    } else if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
+    } else this._wiederfinden = wiederfinden;
     this._verlaufKarteLaden();
     this._lageMerken();
     this._reiterWechsel(gewaehlt);
