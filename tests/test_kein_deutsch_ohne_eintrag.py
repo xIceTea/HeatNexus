@@ -56,7 +56,11 @@ AUSNAHMEN_DATEI = {
     "automatik/tagesansicht.py": "Sätze aus Teilen; Wächter test_jede_begruendung_kommt_auf_englisch_an",
 }
 # Ein Text, der nur ins Protokoll geht; der Name steht am Ort der Zuweisung.
-NUR_PROTOKOLL = {"Metadaten unvollständig", "Magerschutz, der bekannte Stand bleibt"}
+NUR_PROTOKOLL = {
+    "Metadaten unvollständig",
+    "Magerschutz, der bekannte Stand bleibt",
+    "falsch geformte Angaben übersprungen",
+}
 AUSNAHMEN_KONSTANTE = {
     "SPRACHE_BESCHRIFTUNG": "Rückfall der Auswahlliste; übersetzt über translations/*/selector",
     "KESSELART_BESCHRIFTUNG": "Rückfall der Auswahlliste; übersetzt über translations/*/selector",
