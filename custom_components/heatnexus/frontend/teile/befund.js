@@ -115,7 +115,7 @@ const HILFE_ASCHEAUSTRAGUNG =
 
 // Reinigung einer Wärmequelle nach Betriebsstunden, die HeatNexus selbst zählt.
 const HILFE_LAUFZEIT =
-  "HeatNexus zählt die Betriebsstunden bis zur nächsten Reinigung selbst. Trage den Rest einmal vom Gerät ein. Danach setzt „Reinigung erledigt“ ihn auf das volle Intervall. Zeiten ohne Home Assistant fehlen in der Zählung. Neuere FireWIN rechnen nach Brennstoffmenge, der Wert ist dann eine Näherung.";
+  "HeatNexus zählt die Betriebsstunden bis zur nächsten Reinigung selbst. Trage den Rest einmal vom Gerät ein. Danach setzt „Erledigt“ ihn auf das volle Intervall. Zeiten ohne Home Assistant fehlen in der Zählung. Neuere FireWIN rechnen nach Brennstoffmenge, der Wert ist dann eine Näherung.";
 
 const HILFE_LAUFLISTE =
   "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für Anforderung und Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
@@ -768,7 +768,7 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
       if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
-      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.");
+      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
       if ((b.angaben || {}).gereinigt_am) return "";
