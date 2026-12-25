@@ -250,6 +250,8 @@ UEBERSICHT_ERWARTET = {
         "kennwerte",
     ],
     "duowin-infowinplus": [*["leitwert", "kennwerte"] * 2, "puffer", "tile", "kennwerte"],
+    # Betriebsstunden und Abgas des Kessels stehen erst in der Serviceebene.
+    "gas-oel-kessel": ["leitwert", "tile", "kennwerte", "kennwerte"],
     # LogWIN mit Kennwerten, Puffer an Kaskade, Umschaltung und Solar; die Pumpe am
     # Wärmeerzeuger meldet Kesseltemperatur und Betriebsphase und bleibt ohne Karte.
     "herstellerliste": [
@@ -260,6 +262,8 @@ UEBERSICHT_ERWARTET = {
     ],
     "logwin-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "purowin-uml-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
+    # Kein Teil mit eigener Karte: Solar steht nur im Schaubild.
+    "solar-es-io5500": [],
     "uml-puffer": ["puffer", "tile", "kennwerte"],
 }
 

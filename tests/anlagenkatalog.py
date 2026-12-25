@@ -3,6 +3,7 @@
 Jede Datei beschreibt eine Anlage einer Baureihe: Struktur, Menüs mit den
 Metadaten jedes Datenpunkts, Einzelantworten, Objekte. Messwerte und Namen sind
 ersetzt; Auswahl- und Schaltwerte, Grenzen, Einheiten und Schreibschutz sind die des Geräts.
+Ist eine Anlage konstruiert, sagt es ihr `hinweis`.
 """
 
 from __future__ import annotations
