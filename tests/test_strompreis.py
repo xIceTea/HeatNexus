@@ -68,6 +68,8 @@ async def test_die_preisfelder_nennen_die_waehrung_von_home_assistant(
     felder = _je_kennung((await _lesen(hass, hass_ws_client))["alle"])
     for kennung in ("strompreis_fest", "strompreis_zuschlag"):
         assert felder[kennung]["grenzen"]["einheit"] == einheit
+    teiler = felder["strompreis_entitaet"]["stand"]["faktoren"]
+    assert [teiler[e] for e in (einheit.lower(), f"{waehrung}/mwh".lower())] == [1.0, 0.1]
 
 
 @pytest.mark.parametrize("eingetragen", [False, True])

@@ -31,7 +31,7 @@ from ..const import (
     SIGNAL_NEUE_ENTITAETEN,
     SUBEINTRAG_AUTOMATIK,
 )
-from ..hinweise import eintragsbezug, hinweis_kennung
+from ..hinweise import hinweis_kennung
 from ..registrierung import (
     geraet_suchen,
     geraetename,
@@ -484,14 +484,12 @@ class Verwaltung:
             name = geraetename(
                 self.hass, device_id, entry.entry_id, beschreibung.get("device_name") or device_id
             )
-            self._start_gescheitert(entry, device_id, kennung, name)
+            self._start_gescheitert(device_id, kennung, name)
             raise
         ir.async_delete_issue(self.hass, DOMAIN, kennung)
         return True
 
-    def _start_gescheitert(
-        self, entry: ConfigEntry, device_id: str, kennung: str, name: str
-    ) -> None:
+    def _start_gescheitert(self, device_id: str, kennung: str, name: str) -> None:
         _LOGGER.exception("Automatik %s: Start gescheitert", name)
         if (laufzeit := self.laufzeiten.pop(device_id, None)) is not None:
             laufzeit.stoppen()
@@ -503,7 +501,6 @@ class Verwaltung:
             severity=ir.IssueSeverity.ERROR,
             translation_key="automatik_start",
             translation_placeholders={"heizkreis": name},
-            **eintragsbezug(self.hass, entry.entry_id),
         )
 
     async def eintrag_stoppen(self, entry: ConfigEntry) -> None:

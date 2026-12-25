@@ -18,7 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
-- Im Protokoll stehen Ausfall und Rückkehr einer Steuerung nur noch je einmal.
+- Der Ausfall einer Steuerung steht im Protokoll nur noch einmal.
 - Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
 ### Behoben
@@ -34,8 +34,10 @@ wenn dort Vorabversionen zugelassen sind.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
 - Strompreise in SEK, NOK, DKK und CHF werden erkannt.
+- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in GBP.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
+- Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
@@ -46,6 +48,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Anordnen: Beim Verschieben per Tastatur bleibt der Fokus auf Karte oder Reiter.
+- Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
 - Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.

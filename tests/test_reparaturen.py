@@ -161,9 +161,8 @@ async def test_ausfall_und_rueckkehr_stehen_je_einmal_im_protokoll(coordinator, 
             await coordinator.async_refresh()
 
     assert len(ausfall) == 1
-    # Ältere Fassungen von Home Assistant kennen nur den Fehler.
-    kennt_unerreichbar = modul.UpdateFailedUnreachable is not UpdateFailed
-    assert ausfall[0].levelno == (logging.INFO if kennt_unerreichbar else logging.ERROR)
+    # Home Assistant zeigt ab Werk erst Warnungen; der Ausfall muss auch dann dastehen.
+    assert ausfall[0].levelno >= logging.WARNING
     assert [z.levelno for z in _zeilen(caplog)] == [logging.INFO]
 
 
@@ -179,25 +178,6 @@ async def test_ein_verpasster_abruf_ist_kein_ausfall(coordinator, caplog):
 
     assert coordinator.last_update_success
     assert not _zeilen(caplog)
-
-
-@pytest.mark.parametrize(
-    ("fehler", "unerreichbar"),
-    [(TimeoutError("keine Antwort"), True), (OSError("weg"), True), (KeyError("oids"), False)],
-)
-async def test_nur_ein_ausfall_gilt_als_unerreichbar(
-    coordinator, monkeypatch, fehler, unerreichbar
-):
-    """Ein Fehler im eigenen Code bleibt für Home Assistant ein Fehler."""
-
-    class Unerreichbar(UpdateFailed):
-        pass
-
-    monkeypatch.setattr(modul, "UpdateFailedUnreachable", Unerreichbar)
-    coordinator.client.fetch_all.side_effect = fehler
-    with pytest.raises(UpdateFailed) as gefangen:
-        await coordinator._async_update_data()
-    assert isinstance(gefangen.value, Unerreichbar) is unerreichbar
 
 
 async def test_ohne_stoerung_bleibt_das_protokoll_still(coordinator, caplog):

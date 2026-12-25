@@ -39,11 +39,6 @@ from .zirkulation import steht_still
 if TYPE_CHECKING:
     from .verbindung_lauf import VerbindungLauf
 
-try:
-    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
-except ImportError:  # vor Home Assistant 2026.12
-    UpdateFailedUnreachable = UpdateFailed
-
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -358,15 +353,13 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if self._fehlschlaege >= 3:
                 self._stoerung_melden(woerterbuch(self.hass)("Sie antwortet nicht mehr."))
                 raise mit_text(
-                    UpdateFailedUnreachable, "antwortet_nicht", anlage=self.host, fehler=err
+                    UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
                 ) from err
             # Ein verpasster Abruf lässt die zuletzt gelesenen Werte stehen. Gibt es
             # noch keine, bleibt es ein Fehlschlag: Ein leeres Ergebnis als Erfolg zeigte
             # jedem Leser eine Anlage ohne Datenpunkte, und die Entitäten würden stillgelegt.
             if self._ohne_werte:
-                raise mit_text(
-                    UpdateFailedUnreachable, "keine_werte", anlage=self.host, fehler=err
-                ) from err
+                raise mit_text(UpdateFailed, "keine_werte", anlage=self.host, fehler=err) from err
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
             raise
@@ -376,14 +369,14 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if self._fehlschlaege >= 3:
                 self._stoerung_melden(str(err))
                 raise mit_text(
-                    UpdateFailedUnreachable, "abfrage_fehler", anlage=self.host, fehler=err
+                    UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             # Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
             # Alle Entitäten für einen Takt auf „nicht verfügbar" zu setzen
             # reißt jede Statistik auf. Ohne Werte bleibt es ein Fehlschlag.
             if self._ohne_werte:
                 raise mit_text(
-                    UpdateFailedUnreachable, "abfrage_fehler", anlage=self.host, fehler=err
+                    UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
         except Exception as err:

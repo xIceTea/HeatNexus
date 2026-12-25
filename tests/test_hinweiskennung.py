@@ -210,6 +210,7 @@ def test_jede_art_steht_in_der_umstellung():
 BLEIBEN_SICHTBAR = {
     "automatik/laufzeit.py",
     "automatik/verwaltung.py:automatik_ruecknahme",
+    "automatik/verwaltung.py:automatik_start",
     "climate.py:ruecksprung_gescheitert",
     "hybridpreis.py:HINWEIS",
 }
