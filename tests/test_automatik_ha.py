@@ -2386,11 +2386,85 @@ async def test_eine_verstellte_behaglichkeit_bleibt_ein_handeingriff(szenario, f
     assert sz.laufzeit.pausiert_bis is not None
 
 
-async def test_ohne_lesbare_vorgabe_gilt_die_abweichung_als_handeingriff(szenario, freezer):
+def _nachlesen_ohne_antwort(sz, antwort=None):
+    """Einzelne Anfragen bleiben ohne Antwort; gibt das Zurückstellen."""
+    echt = sz.coordinator.werte_nachlesen
+
+    async def nachlesen(_oids):
+        return antwort
+
+    def wieder_lesbar():
+        sz.coordinator.werte_nachlesen = echt
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    return wieder_lesbar
+
+
+@pytest.mark.parametrize("neustart", [False, True])
+@pytest.mark.parametrize("antwort", [None, {}])
+async def test_eine_fehlende_antwort_macht_die_eigene_vorgabe_nicht_zum_handeingriff(
+    szenario, freezer, antwort, neustart
+):
+    """Ob `1/1` nur um `3/58` daneben liegt, zeigt `3/4`; ohne Antwort wartet der Lauf."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    wieder_lesbar = _nachlesen_ohne_antwort(sz, antwort)
+    if neustart:
+        await sz.neu_starten(sz.laufzeit.als_dict())
+        sz.laufzeit._merken()
+    await sz.takte(3)
+    assert (sz.laufzeit.pausiert_bis, sz.geschrieben) == (None, [])
+    assert sz.laufzeit.gedaechtnis.absenkung_art == "pause"
+
+    wieder_lesbar()
+    await sz.takte(1)
+    assert (sz.laufzeit.pausiert_bis, sz.laufzeit.zustand.value) == (None, "heizpause")
+
+
+async def test_nach_dem_naechsten_abruf_gilt_die_abweichung_als_handeingriff(szenario, freezer):
+    """14,0 °C von Hand zeigen dasselbe `1/1`; länger als bis zum Abruf bleibt das nicht offen."""
     sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
     del sz.oids[f"{PREFIX}/3/4/0"]
+    await sz.takte(3)
+    assert sz.laufzeit.pausiert_bis is None
+
+    freezer.tick(timedelta(minutes=5))
+    # Der Abruf weckt den wartenden Lauf, ohne dass ein Takt nötig ist.
+    sz.laufzeit._merken()
+    await sz.hass.async_block_till_done()
+    assert (sz.laufzeit.pausiert_bis is not None, sz.geschrieben) == (True, [])
+
+
+@pytest.mark.parametrize("wert", [("2/10", "0"), ("3/50", "2")])
+async def test_ein_klarer_handeingriff_wartet_nicht_auf_die_vorgabe(szenario, freezer, wert):
+    """Beendete Vorgabe `2/10` und umgestellte Betriebswahl `3/50` sind auch ohne `3/4` eindeutig."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    _nachlesen_ohne_antwort(sz)
+    sz.oids[f"{PREFIX}/{wert[0]}/0"] = wert[1]
+    sz.laufzeit._merken()
     await sz.laufzeit.auswerten()
     assert (sz.laufzeit.pausiert_bis is not None, sz.geschrieben) == (True, [])
+
+
+async def test_die_offene_ruecknahme_wartet_auf_die_vorgabe(szenario, freezer):
+    """Ohne Antwort auf `3/4` liefe die eigene Vorgabe sonst nach dem Wechsel weiter."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    echt = sz.coordinator.werte_nachlesen
+
+    async def ohne_vorgabe(oids):
+        gelesen = await echt(oids)
+        return {**gelesen, f"{PREFIX}/3/4/0": None} if f"{PREFIX}/3/4/0" in gelesen else gelesen
+
+    sz.coordinator.werte_nachlesen = ohne_vorgabe
+    sz.coordinator.client.ablehnen = True
+    await sz.modus("beobachten")
+    sz.coordinator.client.ablehnen = False
+    await sz.takte(3)
+    assert (sz.laufzeit.ruecknahme_offen, sz.geschrieben) == (True, [])
+    assert sz.laufzeit.gedaechtnis.absenkung_art == "pause"
+
+    sz.coordinator.werte_nachlesen = echt
+    await sz.takte(1)
+    assert (sz.laufzeit.ruecknahme_offen, sz.geschrieben) == (False, [ENDE])
 
 
 async def test_nach_dem_neustart_gilt_die_vorgabe_mit_behaglichkeit_als_eigene(szenario, freezer):

@@ -626,7 +626,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
         await self._messwoche_wechseln(jetzt)
-        lage = await self._handeingriff_pruefen(lage, jetzt)
+        geprueft = await self._handeingriff_pruefen(lage, jetzt)
+        if geprueft is None:
+            # Der nächste Abruf weckt den Lauf wieder.
+            self._wartet = True
+            self._warten(bestaetigung, takt)
+            return
+        lage = geprueft
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
@@ -764,24 +770,30 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         async_dispatcher_send(self.hass, SIGNAL_SYSTEM.format(self.entry_id))
 
-    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
-        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
+    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage | None:
+        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik.
+
+        None: Ob der Raumsoll der eigene ist, zeigt erst der nächste Abruf; bis dahin ruht der Lauf.
+        """
         if self.beobachten:
             return lage
-        await self._korrektur_klaeren()
-        self.gedaechtnis = self.steller.nachgelesen(
-            self.gedaechtnis,
-            jetzt=jetzt,
-            rest_min=lage.restzeit,
-            raumsoll=self._raumsoll(),
-            abgerufen=self._abgerufen,
-            betriebswahl=lage.betriebswahl,
-            betriebsart=lage.betriebsart,
-        )
+        geklaert = await self._korrektur_klaeren()
         pausiert = self.pausiert_bis is not None and jetzt < self.pausiert_bis
+        if geklaert:
+            self.gedaechtnis = self.steller.nachgelesen(
+                self.gedaechtnis,
+                jetzt=jetzt,
+                rest_min=lage.restzeit,
+                raumsoll=self._raumsoll(),
+                abgerufen=self._abgerufen,
+                betriebswahl=lage.betriebswahl,
+                betriebsart=lage.betriebsart,
+            )
+        elif self.steller.unbestaetigt and not pausiert:
+            return None
         if not pausiert:
             if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
-                return lage
+                return lage if geklaert else None
             g = self.gedaechtnis
             nur_wahl = lage.restzeit and self._von_hand(None, jetzt) is None
             self._pausieren(jetzt, grund)
@@ -806,7 +818,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
         if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
             return
-        await self._korrektur_klaeren()
+        if not await self._korrektur_klaeren():
+            return
         ohne = regel.ohne_absenkung(self.gedaechtnis)
         rest, raumsoll = self._wert(OID_DAUER), self._raumsoll()
         if not rest or not passt(self.gedaechtnis, jetzt, rest, raumsoll):
@@ -831,7 +844,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             rest_min=rest,
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
             abgerufen=self._abgerufen,
-            raumsoll=self._raumsoll(),
+            raumsoll=None if self._korrektur_abwarten() else self._raumsoll(),
             gelesen=seit if wert == rest else None,
         )
 
@@ -912,6 +925,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._soll_ersatz: tuple[float, float, datetime] | None = None
         # Ob die Steuerung `3/58` zu einer Vorgabe zählt; das zeigt die erste eigene mit Korrekturwert.
         self._korrektur_zaehlt = False
+        # Seit wann diese Frage mangels Antwort auf `3/4` offen ist; so lange urteilt niemand über `1/1`.
+        self._korrektur_offen: datetime | None = None
         self._hausmodell_laden(z)
         # Was zuletzt in der Seitenleiste steht: Beginn und Begründung der Empfehlung.
         self._gemeldet: tuple[str, str] | None = None
@@ -1101,7 +1116,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
             return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
-        await self._korrektur_klaeren()
+        if not await self._korrektur_klaeren():
+            self._ruecknahme_gescheitert()
+            return
         if grund := self._von_hand(None, jetzt):
             self.steller.vermerken(jetzt, "eingriff", grund)
             self.gedaechtnis = regel.ohne_absenkung(self.gedaechtnis)
@@ -1357,21 +1374,32 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         soll = self._wert("/1/1/0")
         return None if soll is None else round(soll - self._korrektur(), 2)
 
-    async def _korrektur_klaeren(self) -> None:
+    async def _korrektur_klaeren(self) -> bool:
         """Ob die Steuerung `3/58` zu einer Vorgabe zählt, sobald `1/1` nur mit der anderen Annahme passt.
 
         Das entscheidet `3/4`: Steht dort nicht der eigene Raumsoll, kam die Änderung von Hand.
+        False: Die Antwort fehlt noch, und seither gab es keinen Abruf; danach gilt `1/1`, wie es dasteht.
         """
         if not self._andere_annahme_passt():
-            return
+            self._korrektur_offen = None
+            return True
         adresse = f"{self.prefix}{OID_TEMPERATUR}"
         gelesen = await self.coordinator.werte_nachlesen([adresse, f"{self.prefix}/1/1/0"]) or {}
         vorgabe = self._wert(OID_TEMPERATUR) if gelesen.get(adresse) is not None else None
+        if vorgabe is None:
+            self._korrektur_offen = self._korrektur_offen or dt_util.now()
+            return not self._korrektur_abwarten()
+        self._korrektur_offen = None
         soll = self._eigene_vorgabe().absenkung_soll
-        if vorgabe is None or soll is None or abs(vorgabe - soll) >= 0.05:
-            return
-        if self._andere_annahme_passt():
+        eigene = soll is not None and abs(vorgabe - soll) < 0.05
+        if eigene and self._andere_annahme_passt():
             self._korrektur_zaehlt = not self._korrektur_zaehlt
+        return True
+
+    def _korrektur_abwarten(self) -> bool:
+        """Ob seit der fehlenden Antwort auf `3/4` noch kein voller Abruf gelang."""
+        seit = self._korrektur_offen
+        return seit is not None and (self._abgerufen is None or self._abgerufen <= seit)
 
     def _andere_annahme_passt(self) -> bool:
         g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
