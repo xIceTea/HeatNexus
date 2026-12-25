@@ -161,11 +161,13 @@ def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
     assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
 
 
-def test_auswahlfelder_im_schnellzugriff_teilen_sich_breite_karten():
-    """Schmal eine Zeile je Feld, ab 500 px im Raster der Tasten."""
-    assert "grid-column: 1 / -1" in _regel(".schnellzugriff-huelle .ganze-zeile")
-    breit = re.search(r"@container \(min-width: 500px\) \{(.*?)\n  \}", STIL, re.S)
-    assert breit and ".ganze-zeile" in breit.group(1) and "grid-column: auto" in breit.group(1)
+def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
+    """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
+    kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
+    assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
+    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .feld > select")
+    assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
+    assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
     assert "display: none" in _regel(".schnellzugriff-huelle .feld > .rueckmeldung:empty")
 
 
@@ -192,6 +194,7 @@ AKZENT_ERLAUBT = {
     ".befund-plus",
     ".befund-kachel.plus",
     ".kachel-fuss",
+    ".schnellzugriff-huelle .taste > :first-child",
     ".befund-band-taste",
     ".taste.an",
     ".eb-oeffnen",

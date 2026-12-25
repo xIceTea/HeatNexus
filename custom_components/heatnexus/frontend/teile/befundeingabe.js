@@ -87,7 +87,10 @@ export const BefundEingabeMixin = (Basis) =>
           felder: [],
           lesen: () => (this._zuruecksetzbar(e) ? e.zuruecksetzen : null),
           speichern: async (entity) => {
-            await this._hass.callService("button", "press", { entity_id: entity }, undefined, false);
+            const wahl = entity.startsWith("select.");
+            // Ältere Kessel führen statt der Taste eine Auswahl Nein/Ja; „Ja“ steht an zweiter Stelle.
+            const daten = wahl ? { entity_id: entity, option: this._hass.states[entity].attributes.options[1] } : { entity_id: entity };
+            await this._hass.callService(wahl ? "select" : "button", wahl ? "select_option" : "press", daten, undefined, false);
             this._melden(this._t("An die Steuerung übertragen."));
           },
         }],

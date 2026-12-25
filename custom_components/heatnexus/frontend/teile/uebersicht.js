@@ -660,15 +660,8 @@ export const UebersichtMixin = (Basis) =>
     gitter.className = "gitter";
     huelle.appendChild(gitter);
 
-    // **Eine einzelne Taste nimmt die ganze Zeile.** Welche Tasten eine Anlage
-    // hergibt, entscheidet sie selbst: An einem reinen Heizkreis bleibt
-    // „Warmwasser laden" allein übrig. Im zweispaltigen Raster stand sie dann
-    // als halbe Kachel neben einem leeren Platz. Auswahlfelder stehen am Handy
-    // untereinander; auf einer breiten Karte teilen sie sich das Raster der Tasten.
     // Eine Auswahl Nein/Ja mit bekannten Texten ist ein Auslöser und wird Taste.
     const istAuswahl = (eintrag) => Boolean(eintrag.entity) && eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
-    const tasten = eintraege.filter((eintrag) => !istAuswahl(eintrag));
-    const alleinstehend = tasten.length === 1;
     const sichtbar = eintraege.map((eintrag) => eintrag.kennung);
 
     eintraege.forEach((roh) => {
@@ -676,7 +669,6 @@ export const UebersichtMixin = (Basis) =>
       knoten.dataset.schnellzugriff = roh.kennung;
       const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
       if (vorgabe && !vorgabe.includes(roh.kennung)) this._alsHinzugefuegt(platz);
-      if (istAuswahl(roh) || alleinstehend) platz.classList.add("ganze-zeile");
       gitter.appendChild(platz);
     });
 
@@ -879,7 +871,10 @@ export const UebersichtMixin = (Basis) =>
     const teil = document.createElement("span");
     teil.dataset.roh = "";
     teil.textContent = roh.anlagenteil;
-    ziel.append(" · ", teil);
+    const punkt = document.createElement("span");
+    punkt.className = "teil-punkt";
+    punkt.textContent = " · ";
+    ziel.append(punkt, teil);
   }
 
   /** Eine Kachel, die einen Befehl auslöst – mit Rückfrage und Rückmeldung; mit Erklärung liegt das „?“ in einer Hülle über ihr. */

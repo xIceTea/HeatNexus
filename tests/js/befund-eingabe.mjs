@@ -491,6 +491,20 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
 }
 
 {
+  // Ohne Taste führt der Kessel eine Auswahl Nein/Ja; bestätigt wird mit ihrem zweiten Eintrag.
+  const wahl = "select.biowin_reinigung_bestaetigen";
+  const befund = { ...MIT_QUITTUNG, eingabe: { ...MIT_QUITTUNG.eingabe, zuruecksetzen: wahl } };
+  const { element, gerufen } = oeffnen(befund, "Erledigt", { [wahl]: { entity_id: wahl, state: "No", attributes: { options: ["No", "Yes"] } } });
+  taste(element.shadowRoot, "Zähler zurücksetzen").ausloesen("click");
+  await abwarten();
+  const [ruf] = gerufen;
+  if (gerufen.length !== 1 || ruf.bereich !== "select" || ruf.dienst !== "select_option" || ruf.daten.entity_id !== wahl || ruf.daten.option !== "Yes") {
+    throw new Error(JSON.stringify(gerufen));
+  }
+  faelle.push("Zähler zurücksetzen: Auswahl Nein/Ja der Steuerung");
+}
+
+{
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
   taste(element.shadowRoot, "Abbrechen").ausloesen("click");
   await abwarten();

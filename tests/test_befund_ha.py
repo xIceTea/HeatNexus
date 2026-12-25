@@ -1544,6 +1544,10 @@ async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, an
         tasten["reinigung"], disabled_by=er.RegistryEntryDisabler.INTEGRATION
     )
     assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_reinigung")
+    # Ältere BioWIN bestätigen über `14/74` Reinigung bestätigen; die Hauptreinigung kennen sie dort nicht.
+    auswahl = register.async_get_or_create("select", DOMAIN, "G1-14-74-0").entity_id
+    assert _eingabe(register, "G1", "pflege_reinigung")["zuruecksetzen"] == auswahl
+    assert _eingabe(register, "G1", "pflege_hauptreinigung")["zuruecksetzen"] != auswahl
     # Am Abgas hängt dasselbe Datum, aber keine Pflege zum Abhaken.
     assert "zuruecksetzen" not in _eingabe(register, "G1", "abgas")
 

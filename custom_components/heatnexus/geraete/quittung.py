@@ -20,6 +20,11 @@ def pflegetaste(device_id: str, pflege: str) -> str | None:
     return f"{device_id}-39-94-0-{pflege}" if pflege in PFLEGETASTEN else None
 
 
+def pflegeauswahl(device_id: str, pflege: str) -> str | None:
+    """Kennung der Auswahl Nein/Ja an `14/74` Reinigung bestätigen, die ältere BioWIN statt der Taste führen."""
+    return f"{device_id}-14-74-0" if pflege == "reinigung" else None
+
+
 def tasten(zaehler: tuple[str, str, str]) -> list[dict]:
     """Die Quittungstasten einer Baureihe; nachgelesen werden nur ihre eigenen Zähler."""
     return [
