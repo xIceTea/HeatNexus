@@ -38,6 +38,8 @@ TOLERANZ_MIN = 5.0
 RAUMSOLL_TOLERANZ = 0.3
 # Die Steuerung zeigt einen eigenen Schreibvorgang erst mit Verzug; erst ein späterer Abruf zählt.
 SCHONFRIST = timedelta(minutes=3)
+# So lange nach dem letzten Versuch ohne Antwort gilt nur Warmwasser an der Steuerung als eigenes.
+ANNAHME_HOECHSTENS = timedelta(minutes=30)
 # Was `handeingriff` liest; nach dem eigenen Schreiben wird es gezielt nachgelesen.
 GEPRUEFT = (OID_BETRIEBSWAHL, OID_DAUER, "/1/1/0", "/2/9/0")
 # Nach einer Ablehnung wartet der Steller, mit jeder weiteren doppelt so lang.
@@ -80,9 +82,23 @@ def _zaehlt(aktionen: Iterable[Aktion]) -> bool:
     )
 
 
+def _ohne_antwort(fehler: Exception) -> bool:
+    return getattr(fehler, "translation_key", None) in OHNE_ANTWORT
+
+
 def nur_ww_wert(angeboten: Iterable[int]) -> int:
     """„Nur Warmwasser" je Bauart: WW-Betrieb, wo es ihn gibt, sonst Standby."""
     return WW_BETRIEB if WW_BETRIEB in set(angeboten) else STANDBY
+
+
+@dataclass(frozen=True)
+class Unbestaetigt:
+    """Ein Eingriff, auf den die Steuerung nicht geantwortet hat; ob er gilt, zeigt ein Abruf."""
+
+    zeit: datetime
+    entscheidung: Entscheidung
+    betriebswahl: int | None
+    paare: tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -156,6 +172,19 @@ def _absenkung_von_hand(
     return None
 
 
+def passt(g: Gedaechtnis, jetzt: datetime, rest_min: float, raumsoll: float | None) -> bool:
+    """Ob Restzeit und Raumsoll der Steuerung genau die Absenkung im Gedächtnis zeigen."""
+    if not absenkung_laeuft(g, jetzt):
+        return rest_min <= 0
+    if raumsoll is None or g.absenkung_soll is None or rest_min <= 0:
+        return False
+    soll_rest = dauer(jetzt, g.absenkung_bis).total_seconds() / 60
+    return (
+        abs(rest_min - soll_rest) <= TOLERANZ_MIN
+        and abs(raumsoll - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+    )
+
+
 def _zeitpunkt(wert: Any) -> str | None:
     # Ein unlesbarer Zeitpunkt oder einer ohne Zone ließe später jeden Vergleich mit `jetzt` scheitern.
     try:
@@ -191,6 +220,8 @@ class Steller:
         self.empfohlen = False
         # Raumsoll, der nach dem letzten Lauf ohne neue Dauer an der Steuerung steht.
         self.halb_soll: float | None = None
+        # Alle Versuche seit dem letzten Abruf; schon der erste kann gelten, auch wenn spätere verloren gingen.
+        self.unbestaetigt: tuple[Unbestaetigt, ...] = ()
 
     @property
     def angeboten(self) -> tuple[int, ...]:
@@ -295,22 +326,37 @@ class Steller:
             self._empfehlung_vermerken(jetzt, entscheidung, paare)
             return False
         sicherheit = any(aktion.sicherheit for aktion in entscheidung.aktionen)
-        if not erzwingen and self._gesperrt(jetzt, sicherheit):
+        if not erzwingen and self.gesperrt(jetzt, sicherheit):
             return False
         zaehlt = _zaehlt(entscheidung.aktionen)
         if zaehlt and self.stand.eingriffe >= budget:
             self._budget_vermerken(jetzt, budget, paare)
             return False
         if (fehler := await self._alle_schreiben(entscheidung.aktionen, soll_vorher)) is not None:
+            if _ohne_antwort(fehler):
+                self._offen_merken(jetzt, entscheidung, betriebswahl)
             # Was schon angenommen ist, gilt; sonst sähe es beim nächsten Lauf nach einem Handeingriff aus.
             if self.erledigt:
                 self._merken(self.erledigt, betriebswahl, jetzt, False)
             self._abgelehnt(jetzt, fehler, paare, sicherheit)
             return False
+        self.unbestaetigt = ()
         self.stand = replace(self.stand, ablehnungen=0, gesperrt_bis=None)
         self._merken(entscheidung.aktionen, betriebswahl, jetzt, zaehlt)
         self.vermerken(jetzt, "geschrieben", entscheidung.begruendung, paare, entscheidung.aktionen)
         return True
+
+    def _offen_merken(
+        self, jetzt: datetime, entscheidung: Entscheidung, betriebswahl: int | None
+    ) -> None:
+        """Den Schritt ohne Antwort merken, wenn mit ihm die ganze Entscheidung gälte."""
+        rest = entscheidung.aktionen[len(self.erledigt) :]
+        # Bei mehreren offenen Schritten bleibt unklar, welcher gilt; das entscheidet `handeingriff`.
+        einzeln = len(entscheidung.aktionen) == 1 and rest[0].art != "zurueck"
+        if einzeln or [aktion.art for aktion in rest] == ["nur_ww"]:
+            paare = tuple(p for aktion in rest for p in self.schreibvorgaenge(aktion))
+            offen = Unbestaetigt(jetzt, replace(entscheidung, aktionen=rest), betriebswahl, paare)
+            self.unbestaetigt = (*self.unbestaetigt, offen)
 
     async def _alle_schreiben(
         self, aktionen: tuple[Aktion, ...], soll_vorher: float | None
@@ -351,7 +397,7 @@ class Steller:
             )
             self.halb_soll = float(neu)
 
-    def _gesperrt(self, jetzt: datetime, sicherheit: bool = False) -> bool:
+    def gesperrt(self, jetzt: datetime, sicherheit: bool = False) -> bool:
         """Nach einer Ablehnung gesperrt; eine Sicherheitsaktion nur nach ihrer eigenen, und kurz."""
         if not sicherheit:
             bis = self.stand.gesperrt_bis
@@ -392,7 +438,7 @@ class Steller:
         self, jetzt: datetime, fehler: Exception, paare: list[tuple[str, str]], sicherheit: bool
     ) -> None:
         anzahl = self.stand.ablehnungen + 1
-        ohne_antwort = getattr(fehler, "translation_key", None) in OHNE_ANTWORT
+        ohne_antwort = _ohne_antwort(fehler)
         if ohne_antwort:
             anzahl, sperre = self.stand.ablehnungen, SPERRE_OHNE_ANTWORT
         elif sicherheit:
@@ -415,6 +461,7 @@ class Steller:
             _LOGGER.debug("Automatik %s: Eingriff erneut abgelehnt: %s", self._prefix, fehler)
             neu = {**letzter, "zeit": jetzt.isoformat(), "text": text, "sicherheit": sicherheit}
             self.stand = replace(self.stand, protokoll=(neu, *self.stand.protokoll[1:]))
+            self._ungeklaert_merken(ohne_antwort)
             return
         _LOGGER.warning("Automatik %s: Eingriff abgelehnt: %s", self._prefix, fehler)
         self.vermerken(jetzt, "abgelehnt", text, paare)
@@ -425,6 +472,101 @@ class Steller:
                 *self.stand.protokoll[1:],
             ),
         )
+        self._ungeklaert_merken(ohne_antwort)
+
+    def _ungeklaert_merken(self, ohne_antwort: bool) -> None:
+        """Im Protokoll vermerken, dass nur Warmwasser ohne Antwort blieb; das gilt über einen Neustart."""
+        if not ohne_antwort or not self.unbestaetigt:
+            return
+        letzter = self.unbestaetigt[-1]
+        if letzter.entscheidung.gedaechtnis.saison == NUR_WW:
+            neu = {**self.stand.protokoll[0], "ungeklaert": True}
+            self.stand = replace(self.stand, protokoll=(neu, *self.stand.protokoll[1:]))
+
+    def nur_ww_ungeklaert(
+        self, betriebswahl: int | None, betriebsart: int | None, abgerufen: datetime | None
+    ) -> bool:
+        """Ob nur Warmwasser an der Steuerung vom eigenen Versuch ohne Antwort oder von Hand stammen kann.
+
+        Zeigt ein Abruf danach etwas anderes, ist der Versuch widerlegt und der Vermerk entfällt.
+        """
+        protokoll = self.stand.protokoll
+        stellen = (i for i, e in enumerate(protokoll) if self._schrieb_wahl(e))
+        if (stelle := next(stellen, None)) is None or not protokoll[stelle].get("ungeklaert"):
+            return False
+        gelesen = abgerufen is not None and betriebswahl is not None
+        if not gelesen or betriebsart in WW_LADUNG:
+            return False
+        eintrag = protokoll[stelle]
+        if dauer(datetime.fromisoformat(eintrag["zeit"]), abgerufen) < SCHONFRIST:
+            return False
+        if betriebswahl == nur_ww_wert(self._angeboten):
+            return True
+        ohne = {name: wert for name, wert in eintrag.items() if name != "ungeklaert"}
+        neu = (*protokoll[:stelle], ohne, *protokoll[stelle + 1 :])
+        self.stand = replace(self.stand, protokoll=neu)
+        return False
+
+    @staticmethod
+    def _schrieb_wahl(eintrag: Mapping[str, Any]) -> bool:
+        if eintrag.get("art") not in ("geschrieben", "abgelehnt"):
+            return False
+        return any(paar[0] == OID_BETRIEBSWAHL for paar in eintrag.get("werte") or ())
+
+    def nachgelesen(
+        self,
+        g: Gedaechtnis,
+        *,
+        jetzt: datetime,
+        rest_min: float | None,
+        raumsoll: float | None,
+        abgerufen: datetime | None,
+        betriebswahl: int | None = None,
+        betriebsart: int | None = None,
+    ) -> Gedaechtnis:
+        """Das Gedächtnis nach dem Abruf; ein Eingriff ohne Antwort kann trotzdem gelten.
+
+        Ohne genaue Übereinstimmung bleibt es, wie es ist; dann entscheidet `handeingriff`.
+        """
+        if not (offene := self.unbestaetigt):
+            return g
+        # Nur der erste Abruf nach der Schonfrist zählt; später kann der Wert von Hand kommen.
+        if abgerufen is not None:
+            self.unbestaetigt = tuple(
+                offen for offen in offene if dauer(offen.zeit, abgerufen) < SCHONFRIST
+            )
+        nur_ww = [o for o in offene if o.entscheidung.gedaechtnis.saison == NUR_WW]
+        gilt = betriebsart not in WW_LADUNG and betriebswahl == nur_ww_wert(self._angeboten)
+        if nur_ww and gilt:
+            # Liegt der letzte Versuch lange zurück, kann auch jemand von Hand umgestellt haben.
+            if dauer(nur_ww[-1].zeit, jetzt) <= ANNAHME_HOECHSTENS:
+                return self._angenommen(nur_ww[-1], jetzt)
+            return g
+        if rest_min is None or passt(g, jetzt, rest_min, raumsoll):
+            return g
+        absenkungen = [o for o in offene if o not in nur_ww]
+        for offen in absenkungen:
+            if passt(offen.entscheidung.gedaechtnis, jetzt, rest_min, raumsoll):
+                return self._angenommen(offen, jetzt)
+        # Raumsoll oder Dauer allein angenommen: Die alte Absenkung läuft mit dem neuen Wert weiter.
+        for neu in (offen.entscheidung.gedaechtnis for offen in absenkungen):
+            if not (absenkung_laeuft(g, jetzt) and absenkung_laeuft(neu, jetzt)):
+                continue
+            for halb in (
+                replace(g, absenkung_bis=neu.absenkung_bis),
+                replace(g, absenkung_soll=neu.absenkung_soll),
+            ):
+                if passt(halb, jetzt, rest_min, raumsoll):
+                    return halb
+        return g
+
+    def _angenommen(self, offen: Unbestaetigt, jetzt: datetime) -> Gedaechtnis:
+        """Ein Versuch ohne Antwort steht an der Steuerung; ab jetzt gilt er wie ein beantworteter."""
+        self.unbestaetigt = ()
+        aktionen, text = offen.entscheidung.aktionen, offen.entscheidung.begruendung
+        self._merken(aktionen, offen.betriebswahl, offen.zeit, _zaehlt(aktionen))
+        self.vermerken(jetzt, "geschrieben", text, offen.paare, aktionen)
+        return offen.entscheidung.gedaechtnis
 
     def handeingriff(
         self,

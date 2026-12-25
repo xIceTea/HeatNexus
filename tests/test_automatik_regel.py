@@ -1976,6 +1976,36 @@ def test_im_absenkbetrieb_beginnt_keine_pause_aus_der_prognose(m, w, prognose):
     assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
 
 
+@pytest.mark.parametrize("betriebsart", [0, 8, 3])
+def test_ist_der_kreis_schon_aus_traegt_die_prognose_keine_pause(m, w, betriebsart):
+    stand = lage(m, **BALD, at_prognose=(18.2, 18.6), betriebsart=betriebsart)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+
+
+@pytest.mark.parametrize(("betriebsart", "nachts"), [(0, True), (8, True), (3, True), (1, False)])
+def test_eine_pause_bei_abgeschaltetem_kreis_kann_nachts_begonnen_haben(m, w, betriebsart, nachts):
+    stand = lage(m, **BALD, raum=22.4, betriebsart=betriebsart)
+    g = m.entscheiden(stand, m.Gedaechtnis(), w).gedaechtnis
+    assert (g.absenkung_art, g.absenkung_nachts) == (m.PAUSE, nachts)
+
+
+def test_am_morgen_beginnt_bei_abgeschaltetem_kreis_kein_sonnentag(m, w):
+    """Sein Bezug wäre der Absenksoll; die Abwesenheit danach hielte 15 °C."""
+    stand = lage(m, soll=18.0, betriebsart=0)
+    assert m.entscheiden(stand, m.Gedaechtnis(), w).aktionen == ()
+    heizt = m.entscheiden(lage(m, betriebsart=1), m.Gedaechtnis(), w)
+    assert heizt.zustand is m.Zustand.SONNENTAG
+
+
+@pytest.mark.parametrize("betriebsart", [0, 4])
+def test_eine_pause_vom_tag_geht_trotz_abgeschaltetem_kreis_direkt_weiter(m, w, betriebsart):
+    """Den Kreis hat die Pause abgeschaltet; ein Umweg über das Programm kostete einen Schreibvorgang."""
+    stand = _kuehl(m, 10.0, jetzt=MORGEN, abwesend=True, betriebsart=betriebsart)
+    e = m.entscheiden(stand, pause(m), w)
+    assert [(a.art, a.soll) for a in e.aktionen] == [("absenken", 18.0)]
+
+
 def test_warme_raeume_beginnen_die_pause_auch_im_absenkbetrieb(m, w):
     stand = lage(m, **BALD, raum=22.4, at_prognose=(12.6, 12.3), betriebsart=m.ABSENKBETRIEB)
     e = m.entscheiden(stand, m.Gedaechtnis(), w)
@@ -2150,3 +2180,44 @@ def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
 def test_heizkreis_aus_folgt_betriebswahl_und_vorlauf_soll(m, felder, aus):
     assert m.heizkreis_aus(lage(m, **felder)) is aus
     assert m.heizkreis_aus(None) is False
+
+
+@pytest.mark.parametrize(
+    ("abwesend", "erwartet"), [(False, ["absenkung_ende"]), (None, []), (True, [])]
+)
+def test_heimkehr_beendet_die_absenkung_auch_ohne_wettervorhersage(m, w, abwesend, erwartet):
+    stand = lage(m, soll=18.0, abwesend=abwesend, daten_ok=False, prognose_ok=False)
+    e = m.entscheiden(stand, _abgesenkt(m), w)
+    assert [a.art for a in e.aktionen] == erwartet
+
+
+# `2/9` Betriebsart in der Nacht: Absenkbetrieb, durch die Heizgrenze aus, Warmwasserladung.
+NACHTS = [2, 0, 8, 21, 3, 17, 18]
+
+
+@pytest.mark.parametrize("betriebsart", NACHTS)
+def test_abwesenheit_beginnt_erst_mit_dem_heizbetrieb(m, w, betriebsart):
+    """Der Absenksoll als Bezug hielte sonst auch am Tag 15 statt 18 °C."""
+    nachts = lage(m, soll=18.0, abwesend=True, betriebsart=betriebsart)
+    e = m.entscheiden(nachts, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    e = m.entscheiden(lage(m, abwesend=True), m.Gedaechtnis(), w)
+    assert e.gedaechtnis.absenkung_soll == 18.0
+
+
+def test_eine_abwesenheit_vom_tag_verlaengert_auch_nachts(m, w):
+    abgelaufen = replace(_abgesenkt(m), absenkung_bis=MORGEN)
+    stand = lage(m, soll=18.0, abwesend=True, betriebsart=m.ABSENKBETRIEB)
+    e = m.entscheiden(stand, abgelaufen, w)
+    assert [(a.art, a.soll) for a in e.aktionen] == [("absenken", 18.0)]
+
+
+def test_eine_pause_aus_1_17_gilt_als_nachts_begonnen(m):
+    """Der Stand kennt das Feld nicht; mit Absenksoll als Bezug folgten sonst 15 °C."""
+    daten = m.gedaechtnis_als_dict(pause(m))
+    assert m.gedaechtnis_aus_dict(daten) == pause(m)
+    del daten["absenkung_nachts"]
+    assert m.gedaechtnis_aus_dict(daten) == pause(m, absenkung_nachts=True)
+    ohne = m.gedaechtnis_als_dict(_abgesenkt(m))
+    del ohne["absenkung_nachts"]
+    assert m.gedaechtnis_aus_dict(ohne) == _abgesenkt(m)
