@@ -290,7 +290,8 @@ async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
     gefunden = [f"{p}{a}" for p in heizkreise for a in ABRUF if f"{p}{a}" in klassen]
     assert any(oid.endswith("/1/2/0") for oid in gefunden)
     for oid in gefunden:
-        assert klassen[oid] == "fast", oid
+        # `3/53` Absenkbetrieb ändert nur der Nutzer; er kostet im Schongang keine Anfrage mehr als bisher.
+        assert klassen[oid] == ("slow" if oid.endswith("/3/53/0") else "fast"), oid
 
 
 def test_automatikwerte_bleiben_im_schongang_nur_am_heizkreis_schnell():
