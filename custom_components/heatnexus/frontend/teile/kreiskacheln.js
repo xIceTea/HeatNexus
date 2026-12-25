@@ -342,7 +342,7 @@ export const KreiskachelnMixin = (Basis) =>
       const name = this._zeilenName({ titel: "Warmwasser", anlagenteil: wasser.anlagenteil });
       const kachel = this._kreiskachel(name, wasser.ist, "mdi:water-outline");
       const { rahmen, unter } = kachel;
-      if (wasser.taste) rahmen.appendChild(this._ladetaste(wasser.taste));
+      if (wasser.taste) rahmen.appendChild(this._ladetaste(wasser.taste)).dataset.laden = wasser.taste.entity;
       this._bindungen.push(() => {
         const zustand = wasser.ist && this._zustand(wasser.ist);
         const grad = zustand && (zustand.attributes || {}).unit_of_measurement;
@@ -413,6 +413,14 @@ export const KreiskachelnMixin = (Basis) =>
       // „Erledigt“ am Fuß der Kachel drückt dieselbe Taste wie der Schnellzugriff.
       const drueckt = (b) => Boolean(this._befundAktion(b)) && [b.eingabe.erledigt, b.eingabe.zuruecksetzen].includes(eintrag.entity);
       return stellen.some((s) => s.b.art === PFLEGE[art] && drueckt(s.b) && gezeigt.includes(this._befundKennung(s)));
+    }
+
+    /** Die Karte, an deren Kachel das Laden steht, als Ziel der Hilfe; ohne sichtbare Kachel null. */
+    _ladekachelZiel(anlage, wasser) {
+      if (!this._anKachel(anlage, { kennung: `|${LADEN}`, entity: wasser.taste.entity })) return null;
+      const heizkreise = this._kreisAuswahl(anlage).zeilen.some((zeile) => zeile.bereich === HEIZEN && zeile.standard);
+      const karte = heizkreise && !this._uebersichtAusgeblendet(anlage, HEIZEN) ? HEIZEN : WASSER;
+      return { ort: wasser.anlagenteil, reiter: "uebersicht", karte, stelle: `[data-laden="${wasser.taste.entity}"]` };
     }
 
     /** Die Vorgabe ohne Tasten, die an einer Kachel stehen; für sie rücken die nächsten nach. */

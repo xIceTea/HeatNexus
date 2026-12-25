@@ -445,6 +445,7 @@ export const AutomatikMixin = (Basis) =>
         this._automatikNeubau = false;
         if (this._reiter === "automatik" && neubau) this._automatikNeuZeichnen();
         else this._automatikGespeichert = null;
+        if (this._reiter === "hilfe") this._aktualisieren();
       } catch (err) {
         console.warn("HeatNexus: Automatik konnte nicht geladen werden", err);
         const zahl = this._nochmalSpaeter("automatik", () => this._reiter === "automatik" && this._automatikHolen());

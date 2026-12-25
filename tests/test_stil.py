@@ -214,6 +214,7 @@ AKZENT_ERLAUBT = {
     ".eb-oeffnen",
     ".ab-link",
     ".es-tun ha-icon",
+    ".hilfe-kachel ha-icon",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",

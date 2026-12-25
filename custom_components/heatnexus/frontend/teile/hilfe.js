@@ -1,9 +1,8 @@
 /**
  * Reiter „Hilfe“.
  *
- * Alle Erklärungen dieser Anlage an einer Stelle, durchsuchbar. Verteilt hinter
- * den Fragezeichen der Karten sind sie schwer zu treffen, und wer nicht weiß,
- * wonach er sucht, findet den Text nicht, der seine Frage beantwortet.
+ * Oben Themen, die zur passenden Karte führen (`hilfethemen.js`), darunter alle
+ * Erklärungen dieser Anlage. Die Suche geht durch beides.
  *
  * Welche Erklärungen überhaupt gelten, entscheidet die Integration; hier wird
  * nur gefiltert und gezeichnet.
@@ -13,6 +12,7 @@
  */
 
 import { BREITE_MAX } from "../ordnung.js";
+import { knoten } from "./einstellungsfelder.js";
 
 // Kürzere Suchwörter gelten nicht als Wortstamm; „as“ stünde sonst am Anfang vieler Wörter.
 const STAMM_AB = 4;
@@ -140,9 +140,9 @@ export const HilfeMixin = (Basis) =>
       const gruppen = new Map();
       this._anlagen().forEach((anlage) => {
         const sprache = anlage.sprache || "";
-        if (!gruppen.has(sprache)) gruppen.set(sprache, { anlage, namen: [], liste: [], gesehen: new Set() });
+        if (!gruppen.has(sprache)) gruppen.set(sprache, { anlage, anlagen: [], liste: [], gesehen: new Set() });
         const gruppe = gruppen.get(sprache);
-        gruppe.namen.push(anlage.name || "");
+        gruppe.anlagen.push(anlage);
         (anlage.hilfe_liste || []).forEach((eintrag) => {
           const schluessel = `${eintrag.titel}\n${eintrag.hilfe}`;
           if (gruppe.gesehen.has(schluessel)) return;
@@ -151,65 +151,80 @@ export const HilfeMixin = (Basis) =>
         });
       });
       const mehrere = gruppen.size > 1;
-      const karten = [...gruppen.entries()].flatMap(([sprache, { anlage, namen, liste }]) => {
+      const karten = [...gruppen.entries()].flatMap(([sprache, { anlage, anlagen, liste }]) => {
         const sammlung = { ...anlage, hilfe_liste: liste };
-        return this._kartenInSprache(anlage, (sicht) => sicht._hilfeReiter(sammlung)).map((karte) => {
-          if (mehrere) this._anlageMarkieren(karte.knoten, namen.filter(Boolean).join(", "));
+        return this._kartenInSprache(anlage, (sicht) => sicht._hilfeReiter(sammlung, anlagen)).map((karte) => {
+          if (mehrere) this._anlageMarkieren(karte.knoten, anlagen.map(({ name }) => name).filter(Boolean).join(", "));
           return { ...karte, id: mehrere ? `${karte.id}:${sprache}` : karte.id };
         });
       });
       return this._raster({ id: "alle" }, karten, "Keine Erklärungen gefunden.");
     }
 
-    _hilfeReiter(anlage) {
-      const eintraege = zusammenfassen(anlage.hilfe_liste, anlage.sprache);
-      if (!eintraege.length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
+    /**
+     * Suchfeld, Kacheln der Themen und darunter „Begriffe“ mit allen Erklärungen.
+     * Eine Suche ersetzt die Kacheln durch passende Einträge und Begriffe.
+     */
+    _hilfeReiter(anlage, anlagen = [anlage]) {
+      const begriffe = zusammenfassen(anlage.hilfe_liste, anlage.sprache);
+      this._befundBrauchen();
+      if (anlagen.some(({ heizkreise }) => (heizkreise || []).some((kreis) => kreis.automatik))) this._automatikHolen();
+      if (!begriffe.length && !this._hilfeThemen(anlagen).length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
 
-      const karte = this._karte("Hilfe");
-
-      const suchfeld = document.createElement("input");
+      const seite = knoten("div", "hilfe-seite");
+      const suche = knoten("label", "hilfe-suchfeld");
+      const suchfeld = knoten("input", "hilfe-suche");
       suchfeld.type = "search";
-      suchfeld.className = "hilfe-suche";
-      suchfeld.placeholder = this._t("Suchen …");
-      suchfeld.setAttribute("aria-label", this._t("Erklärungen durchsuchen"));
-      karte.appendChild(suchfeld);
+      suchfeld.placeholder = this._t("Suchen");
+      suchfeld.setAttribute("aria-label", this._t("Suchen"));
+      suche.append(this._symbolKnoten("mdi:magnify"), suchfeld);
+      const gitter = knoten("div", "hilfe-gitter");
+      const treffer = knoten("div", "karte hilfe-karte");
+      const klappe = knoten("details", "karte hilfe-karte hilfe-begriffe");
+      const kopf = knoten("summary");
+      kopf.append(knoten("b", null, this._t("Begriffe")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      const liste = knoten("div", "hilfe-liste");
+      klappe.append(kopf, liste);
+      const leer = knoten("p", "hilfe-leer", this._t("Kein Eintrag passt zu dieser Suche."));
+      seite.append(suche, gitter, treffer, klappe, leer);
 
-      const liste = document.createElement("div");
-      liste.className = "hilfe-liste";
-      karte.appendChild(liste);
-
-      const zeichnen = () => {
-        liste.textContent = "";
-        const treffer = filtern(eintraege, suchfeld.value);
-        if (!treffer.length) {
-          const leer = document.createElement("p");
-          leer.className = "hilfe-leer";
-          leer.textContent = this._t("Kein Eintrag passt zu dieser Suche.");
-          liste.appendChild(leer);
-          return;
-        }
-        treffer.forEach((eintrag) => {
-          const block = document.createElement("details");
-          block.className = "hilfe-eintrag";
-          const kopf = document.createElement("summary");
-          const name = document.createElement("span");
-          name.textContent = eintrag.titel;
-          kopf.append(name, this._symbolKnoten("mdi:chevron-down", "pfeil"));
-          block.appendChild(kopf);
-          const text = document.createElement("p");
-          // `textContent`, nicht `innerHTML`: Die Texte tragen Aufzählungen und
-          // Absätze, aber kein Markup.
-          text.textContent = eintrag.hilfe;
-          block.appendChild(text);
-          liste.appendChild(block);
-        });
+      let gezeichnet = "";
+      const kacheln = () => {
+        const themen = this._hilfeThemen(anlagen);
+        const stand = themen.map(({ titel }) => titel).join("|");
+        if (stand === gezeichnet) return;
+        gezeichnet = stand;
+        gitter.replaceChildren(...themen.map((thema) => this._hilfeKachel(thema, anlagen)));
       };
-
+      const zeichnen = () => {
+        const sucht = Boolean((suchfeld.value || "").trim());
+        const eintraege = sucht ? filtern(this._hilfeThemen(anlagen).flatMap((thema) => thema.eintraege), suchfeld.value) : [];
+        const passende = filtern(begriffe, suchfeld.value);
+        gitter.hidden = sucht;
+        treffer.hidden = !eintraege.length;
+        treffer.replaceChildren(...eintraege.map((eintrag) => this._hilfeZeile(knoten("b", null, eintrag.titel), eintrag.thema, () => this._hilfeOeffnen(eintrag))));
+        klappe.hidden = !passende.length;
+        // Passt kein Eintrag, stehen die gefundenen Begriffe gleich offen da.
+        klappe.open = sucht && !eintraege.length;
+        liste.replaceChildren(...passende.map((begriff) => this._hilfeBegriff(begriff)));
+        leer.hidden = Boolean(!sucht || eintraege.length || passende.length);
+      };
       suchfeld.addEventListener("input", zeichnen);
       zeichnen();
+      kacheln();
+      this._bindungen.push(kacheln);
 
       // Fließtext über die volle Breite. Auf einer Spalte stünde die Karte
       // schmal neben leerer Fläche.
-      return [{ id: "hilfe", titel: "Hilfe", knoten: karte, breite: BREITE_MAX }];
+      return [{ id: "hilfe", titel: "Hilfe", knoten: seite, breite: BREITE_MAX }];
+    }
+
+    _hilfeBegriff(eintrag) {
+      const block = knoten("details", "hilfe-eintrag");
+      const kopf = knoten("summary");
+      kopf.append(knoten("span", null, eintrag.titel), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      // `textContent`, nicht `innerHTML`: Die Texte tragen Aufzählungen und Absätze, aber kein Markup.
+      block.append(kopf, knoten("p", null, eintrag.hilfe));
+      return block;
     }
   };

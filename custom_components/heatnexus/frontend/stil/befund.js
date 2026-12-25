@@ -53,13 +53,13 @@ export const BEFUND = `
   .befund-band-zeile.aus { justify-content: space-between; gap: 10px; padding: 6px 6px 6px 28px; }
   .befund-band-zeile.aus .befund-band-name { font-size: var(--hn-schrift-14); }
   .befund-band-zeile.aus .befund-sprung { margin: 0; flex: none; }
-  .befund-kachel.angesprungen { animation: befund-aufleuchten 1.6s ease-out; }
+  .angesprungen { animation: befund-aufleuchten 1.6s ease-out; }
   @keyframes befund-aufleuchten {
     from { box-shadow: 0 0 0 3px var(--hn-akzent); }
     to { box-shadow: 0 0 0 3px transparent; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .befund-kachel.angesprungen { animation: none; outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
+    .angesprungen { animation: none; outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
   }
   /* Karte „Zu tun“ in der Wartung: je Punkt eine Zeile, die Taste rechts, am Handy unter dem Text. */
   .zutun-liste { display: grid; gap: 8px; }
