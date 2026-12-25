@@ -311,10 +311,24 @@ const LIEFERUNGEN = {
   feld.value = "2026-11-01";
   await speichern(element);
   const ruf = gerufen[0];
-  if (gerufen.length !== 1 || ruf.bereich !== "date" || ruf.daten.entity_id !== DATUM || ruf.daten.date !== "2026-11-01") {
-    throw new Error(JSON.stringify(gerufen));
+  if (gerufen.length !== 1 || ruf.dienst !== "pflege_erledigung_aendern" || ruf.ziel.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
+  if (JSON.stringify(ruf.daten) !== '{"tag":"2026-10-24","neuer_tag":"2026-11-01"}') throw new Error(JSON.stringify(ruf));
+  faelle.push("Datum: der richtige Tag ersetzt den eingetragenen");
+}
+
+{
+  const leer = { ...BEREIT, [DATUM]: { entity_id: DATUM, state: "unknown", attributes: {} } };
+  const verdampfer = { art: "arbeitszahl", angaben: {}, eingabe: { art: "datum", entity: DATUM, pflege: "verdampfer" } };
+  for (const [befund, states] of [[MIT_QUITTUNG, leer], [verdampfer, {}]]) {
+    const { element, gerufen } = oeffnen(befund, "Datum nachtragen", states);
+    felder(element)[0].value = "2026-11-01";
+    await speichern(element);
+    const ruf = gerufen[0];
+    if (gerufen.length !== 1 || ruf.bereich !== "date" || ruf.daten.entity_id !== DATUM || ruf.daten.date !== "2026-11-01") {
+      throw new Error(JSON.stringify(gerufen));
+    }
   }
-  faelle.push("Datum: Tag auf die Datumsentität");
+  faelle.push("Datum: ohne Eintrag und am Verdampfer auf die Datumsentität");
 }
 
 {
@@ -537,6 +551,11 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
   await speichern(rest.element);
   if (rest.gerufen.length !== 1 || rest.gerufen[0].bereich !== "number" || rest.gerufen[0].daten.value !== 80) throw new Error(JSON.stringify(rest.gerufen));
   faelle.push("HeatNexus zählt: Erledigt und Reststunden");
+
+  const ohneTaste = oeffnen({ ...ZAEHLT, eingabe: { ...ZAEHLT.eingabe, erledigt: null } }, "Erledigt", REST);
+  await speichern(ohneTaste.element);
+  if (ohneTaste.gerufen.length !== 1 || ohneTaste.gerufen[0].bereich !== "date") throw new Error(JSON.stringify(ohneTaste.gerufen));
+  faelle.push("Erledigt ohne Taste: heute geht an das Datum");
 }
 
 {

@@ -39,8 +39,6 @@ STUFEN = {"vorlaeufig": 7, "belastbar": 14}
 VORSCHAU_TAGE = 365
 # Unter so vielen Tagen Verlauf im letzten Jahr gilt die Vorschau nach Jahreszeit nicht.
 JAHR_MIN_TAGE = 300
-# Ein nachgetragener Tag so lange nach der letzten Pflege ist eine neue, darunter berichtigt er sie.
-NEUE_PFLEGE_TAGE = 3
 # Je Tag gilt die verlässlichste Quelle einer Erledigung: Taste vor nachgetragenem Datum,
 # dieses vor erkanntem Sprung, dieser vor Statistik; ein übernommener Tag ohne Herkunft zuletzt.
 QUELLEN_RANG = {"uebernommen": 0, "statistik": 1, "sprung": 2, "nachgetragen": 3, "taste": 4}
@@ -249,16 +247,35 @@ def fortschreiben(
     return neu | {"rest": rest}
 
 
+def laufzeit_rest(eintrag: dict[str, Any]) -> float | None:
+    """Der Rest samt der Laufzeit über das Intervall hinaus; dann ist er negativ."""
+    rest = zahl(eintrag.get("rest"))
+    return None if rest is None else rest - (zahl(eintrag.get("ueber")) or 0.0)
+
+
+def laufzeit_bekannt_ab(verlauf: dict[str, float]) -> str | None:
+    """Der erste Tag, seit dem die Laufzeit lückenlos gezählt ist.
+
+    Ein Stand von genau null kann eine angehaltene Zählung sein; bis dahin gilt sie als unbekannt.
+    """
+    null = max((d for d, r in verlauf.items() if r == 0), default="")
+    return min((d for d in verlauf if d > null), default=None)
+
+
 def laufzeit_stand(
     eintrag: dict[str, Any], rest: float, heute: date, intervall: object
 ) -> dict[str, Any]:
-    """Den Rest einer Laufzeitpflege setzen und je Tag merken; das Intervall ist die Obergrenze."""
+    """Den Rest einer Laufzeitpflege setzen und je Tag merken; das Intervall ist die Obergrenze.
+
+    Ein negativer Rest steht als null da; die Stunden darüber hinaus führt `ueber`, der Verlauf mit Vorzeichen.
+    """
     tag, grenze = heute.isoformat(), (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
     if (obergrenze := zahl(intervall)) is not None:
         rest = min(rest, obergrenze)
     verlauf = {**(eintrag.get("verlauf") or {}), tag: rest}
     return dict(eintrag) | {
-        "rest": rest,
+        "rest": max(rest, 0.0),
+        "ueber": max(-rest, 0.0),
         "hoechst": zahl(intervall),
         "verlauf": {d: r for d, r in verlauf.items() if d >= grenze},
     }
@@ -267,10 +284,10 @@ def laufzeit_stand(
 def laufzeit_abziehen(
     eintrag: dict[str, Any], stunden: float, heute: date, intervall: object
 ) -> dict[str, Any]:
-    """Gezählte Laufzeit vom Rest abziehen, nicht unter null; ohne gesetzten Rest zählt nichts."""
-    if (rest := zahl(eintrag.get("rest"))) is None:
+    """Gezählte Laufzeit vom Rest abziehen, auch über null hinaus; ohne gesetzten Rest zählt nichts."""
+    if (rest := laufzeit_rest(eintrag)) is None:
         return dict(eintrag)
-    return laufzeit_stand(eintrag, round(max(rest - stunden, 0.0), 6), heute, intervall)
+    return laufzeit_stand(eintrag, round(rest - stunden, 6), heute, intervall)
 
 
 def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -> dict[str, Any]:
@@ -282,21 +299,31 @@ def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -
 def laufzeit_nachgetragen(
     eintrag: dict[str, Any], tag: date, heute: date, intervall: object
 ) -> dict[str, Any]:
-    """Eine Reinigung an einem früheren Tag: der Rest ist das Intervall ohne die Laufzeit seither.
+    """Eine Reinigung eintragen; heute wirkt wie die Taste, ein früherer Tag rechnet die Laufzeit seither ab."""
+    if tag == heute:
+        return laufzeit_erledigt(eintrag, heute, intervall)
+    neu = zuletzt_gesetzt(eintrag, tag.isoformat(), "nachgetragen")
+    return laufzeit_angleichen(eintrag, neu, heute, intervall)
 
-    Vor dem gemerkten Verlauf ist sie unbekannt, vor der letzten Reinigung gilt die spätere; der Rest bleibt.
+
+def laufzeit_angleichen(
+    alt: dict[str, Any], neu: dict[str, Any], heute: date, intervall: object
+) -> dict[str, Any]:
+    """Mit einem anderen Tag der letzten Reinigung ist der Rest das Intervall ohne die Laufzeit seither.
+
+    Bleibt der Tag gleich oder ist die Laufzeit seither unbekannt, bleibt auch der Rest.
     """
-    kurz, zuletzt = tag.isoformat(), eintrag.get("zuletzt") or ""
-    verlauf = eintrag.get("verlauf") or {}
-    neu = zuletzt_gesetzt(eintrag, kurz, "nachgetragen")
-    voll = zahl(intervall)
-    if voll is None or kurz <= zuletzt or not verlauf or kurz < min(verlauf):
+    verlauf, voll, stand = alt.get("verlauf") or {}, zahl(intervall), laufzeit_rest(alt)
+    ab, seit = laufzeit_bekannt_ab(verlauf), neu.get("zuletzt")
+    if voll is None or stand is None or ab is None or not seit:
         return neu
-    staende = [verlauf[d] for d in sorted(verlauf) if d >= kurz]
-    if (rest := zahl(eintrag.get("rest"))) is not None:
-        staende.append(rest)
-    verbraucht = sum(max(a - b, 0.0) for a, b in pairwise(staende))
-    return laufzeit_stand(neu, round(max(voll - verbraucht, 0.0), 6), heute, intervall)
+    if seit == alt.get("zuletzt") or seit < ab:
+        return neu
+    staende = [verlauf[d] for d in sorted(verlauf) if d >= seit] + [stand]
+    rest = round(voll - sum(max(a - b, 0.0) for a, b in pairwise(staende)), 6)
+    # Der Verlauf rückt mit; sonst läse die Abnahme je Tag den neuen Rest als Laufzeit.
+    gerueckt = {d: round(r + rest - stand, 6) for d, r in verlauf.items() if d >= ab}
+    return laufzeit_stand(neu | {"verlauf": gerueckt}, rest, heute, intervall)
 
 
 def _termin(
@@ -390,7 +417,7 @@ def _zaehler(
     if pflege.weise == LAUFZEIT:
         # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
         angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
-        angaben["verlauf_ab"] = min(eintrag.get("verlauf") or {}, default=None)
+        angaben["verlauf_ab"] = laufzeit_bekannt_ab(eintrag.get("verlauf") or {})
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
@@ -473,16 +500,20 @@ def erledigt_ergaenzen(liste: list[dict[str, str]], tag: str, quelle: str) -> li
 
 
 def zuletzt_gesetzt(eintrag: dict[str, Any], tag: str, quelle: str) -> dict[str, Any]:
-    """Eine Erledigung von Hand; ein nachgetragenes Datum korrigiert den bisherigen Tag, außer es liegt deutlich danach."""
-    liste = eintrag.get("erledigt") or []
-    bisher = eintrag.get("zuletzt") if quelle == "nachgetragen" else None
-    if bisher and (date.fromisoformat(tag) - date.fromisoformat(bisher)).days < NEUE_PFLEGE_TAGE:
-        liste = [e for e in liste if e.get("tag") != bisher]
-    liste = erledigt_ergaenzen(liste, tag, quelle)
+    """Eine Erledigung von Hand in die Liste einsortieren; `zuletzt` bleibt der jüngste Tag."""
+    liste = erledigt_ergaenzen(_erledigt(eintrag), tag, quelle)
     zuletzt, gemeldet = liste[-1]["tag"], eintrag.get("gemeldet")
     # Eine Pflege vor der Meldung hat sie nicht erledigt; ihre Frist läuft weiter.
     offen = gemeldet if gemeldet and zuletzt < gemeldet else None
     return dict(eintrag) | {"zuletzt": zuletzt, "gemeldet": offen, "erledigt": liste}
+
+
+def erledigung_geaendert(eintrag: dict[str, Any], tag: str, neuer_tag: str) -> dict[str, Any]:
+    """Einen falschen Tag durch den richtigen ersetzen, gleich wie weit beide auseinanderliegen."""
+    if tag == neuer_tag:
+        return dict(eintrag)
+    ohne = erledigung_entfernt(dict(eintrag) | {"erledigt": _erledigt(eintrag)}, tag)
+    return zuletzt_gesetzt(ohne, neuer_tag, "nachgetragen")
 
 
 def erledigung_bekannt(eintrag: dict[str, Any], tag: str) -> bool:

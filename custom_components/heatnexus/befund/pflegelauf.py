@@ -68,7 +68,7 @@ def laufzeit_zaehlen(
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         dauer = stunden if liefert(z.device_id) else 0.0
         neu = pflege.laufzeit_abziehen(alt, dauer, heute, z.max_feld)
-        geaendert |= neu.get("rest") != alt.get("rest")
+        geaendert |= pflege.laufzeit_rest(neu) != pflege.laufzeit_rest(alt)
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
     return geaendert
 

@@ -656,7 +656,7 @@ async def test_logwin_taste_traegt_heute_ein(hass, anlage):
 
 
 async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
-    """Taste und Datum tragen mit ihrer Herkunft ein; das Datum korrigiert, der Dienst löscht."""
+    """Taste und Datum tragen mit ihrer Herkunft ein; ersetzen und löschen geht nur über die Dienste."""
     from datetime import timedelta
 
     from homeassistant.util import dt as dt_util
@@ -687,6 +687,12 @@ async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
     await asche.async_press()
     assert [e["quelle"] for e in liste()] == ["nachgetragen", "taste"]
     await datum.async_set_value(gestern)
+    assert [e["tag"] for e in liste()][1:] == [str(gestern), str(heute)]
+    assert datum.native_value == heute
+    ziel = {"entity_id": datum.entity_id}
+    aendern = "pflege_erledigung_aendern"
+    tage = {"tag": str(heute), "neuer_tag": str(gestern)}
+    await hass.services.async_call("heatnexus", aendern, tage, target=ziel, blocking=True)
     assert liste() == [
         {"tag": str(heute - timedelta(days=30)), "quelle": "nachgetragen"},
         {"tag": str(gestern), "quelle": "nachgetragen"},
@@ -713,6 +719,36 @@ async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
         )
     assert fehler.value.translation_key == "erledigung_unbekannt"
     assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+    # Ein Tag in der Zukunft wird abgelehnt, am Datum wie am Dienst.
+    morgen = heute + timedelta(days=1)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await datum.async_set_value(morgen)
+    assert fehler.value.translation_key == "erledigung_zukunft"
+    with pytest.raises(ServiceValidationError) as fehler:
+        tage = {"tag": str(heute - timedelta(days=30)), "neuer_tag": str(morgen)}
+        await hass.services.async_call("heatnexus", aendern, tage, target=ziel, blocking=True)
+    assert fehler.value.translation_key == "erledigung_zukunft"
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+
+
+async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage, monkeypatch):
+    """Ist die Taste abgeschaltet, trägt das Datum die Reinigung ein und der Rest beginnt neu."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 500.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 3.0, "zuletzt": str(heute)})
+    await datum.async_set_value(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):
@@ -1480,6 +1516,9 @@ async def test_die_reinigung_nach_laufzeit_traegt_rest_und_erledigt(hass, anlage
     assert quelle["rest"] == eid("number", "Q1-pflege-reinigung-rest")
     assert quelle["erledigt"] == eid("button", "Q1-pflege-reinigung-erledigt")
     assert "rest" not in _eingabe(register, "G1", "pflege_reinigung")
+    # Der Druck auf eine abgeschaltete Taste ginge verloren; die Karte nimmt dann das Datum.
+    register.async_update_entity(quelle["erledigt"], disabled_by=er.RegistryEntryDisabler.USER)
+    assert _eingabe(register, "Q1", "pflege_reinigung")["erledigt"] is None
 
 
 async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, anlage):

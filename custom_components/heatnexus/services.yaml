@@ -348,6 +348,29 @@ brennstoff_lieferung_loeschen:
           step: 1
           mode: box
 
+pflege_erledigung_aendern:
+  name: Pflege-Erledigung ändern
+  description: >-
+    Ersetzt einen falschen Tag in der Liste der Erledigungen einer Pflege durch
+    den richtigen. Das Datum der letzten Pflege folgt danach dem jüngsten Tag.
+  target:
+    entity:
+      integration: heatnexus
+      domain: date
+  fields:
+    tag:
+      name: Eingetragener Tag
+      description: Der falsche Tag, wie er in der Liste steht.
+      required: true
+      selector:
+        date:
+    neuer_tag:
+      name: Richtiger Tag
+      description: Der Tag, an dem die Pflege erledigt wurde.
+      required: true
+      selector:
+        date:
+
 pflege_erledigung_loeschen:
   name: Pflege-Erledigung löschen
   description: >-

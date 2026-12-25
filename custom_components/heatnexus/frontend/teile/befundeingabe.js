@@ -117,7 +117,7 @@ export const BefundEingabeMixin = (Basis) =>
         frage: () => [this._t(texte.wann), zusatz()].filter(Boolean).join(" "),
         felder: [[this._t("Datum"), feld, ""]],
         lesen: () => (this._befundTagGueltig(feld.value) ? feld.value : null),
-        // Nur die Taste gilt als neue Erledigung von heute; ein früherer Tag geht an das Datum.
+        // Heute drückt die Taste; ohne sie und an einem früheren Tag trägt das Datum die Erledigung ein.
         speichern: (tag) => tag === heute && e.erledigt
           ? this._hass.callService("button", "press", { entity_id: e.erledigt }, undefined, false)
           : this._hass.callService("date", "set_value", { entity_id: e.entity, date: tag }, undefined, false),
@@ -158,11 +158,14 @@ export const BefundEingabeMixin = (Basis) =>
       return taste;
     }
 
-    /** Den Tag der letzten Pflege berichtigen. */
+    /** Den Tag der letzten Pflege berichtigen: Der richtige ersetzt den eingetragenen; ohne Eintrag kommt er neu dazu. */
     _befundDatum(b) {
       const e = b.eingabe;
       const stand = this._hass && this._hass.states[e.entity];
-      const feld = this._befundTagfeld(stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null);
+      const bisher = stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null;
+      const feld = this._befundTagfeld(bisher);
+      // Der Verdampfer führt nur den letzten Tag, keine Liste; dort ersetzt das Datum ihn selbst.
+      const ersetzen = bisher && e.pflege !== "verdampfer";
       const wann = this._t((PFLEGE_TEXTE[e.pflege] || PFLEGE_SONST).wann);
       this._befundFenster({
         titel: this._t("Datum nachtragen"),
@@ -171,7 +174,9 @@ export const BefundEingabeMixin = (Basis) =>
           frage: () => (b.art.startsWith("pflege_") ? wann : `${wann} ${this._t("Die Tage danach dienen als Vergleich.")}`),
           felder: [[this._t("Datum"), feld, ""]],
           lesen: () => (this._befundTagGueltig(feld.value) ? feld.value : null),
-          speichern: (datum) => this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum }, undefined, false),
+          speichern: (datum) => ersetzen
+            ? this._hass.callService("heatnexus", "pflege_erledigung_aendern", { tag: bisher, neuer_tag: datum }, { entity_id: e.entity }, false)
+            : this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum }, undefined, false),
         }],
       });
     }

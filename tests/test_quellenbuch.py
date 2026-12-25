@@ -606,3 +606,6 @@ def test_der_takt_meldet_ob_sich_ein_rest_aenderte():
 
     assert not pflegelauf.laufzeit_zaehlen(koordinator, archiv, HEUTE, 5 / 60, lambda _k: False)
     assert pflegelauf.laufzeit_zaehlen(koordinator, archiv, HEUTE, 5 / 60, lambda _k: True)
+    # Auch jenseits des Intervalls zählt und speichert er weiter.
+    archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 0.0})
+    assert pflegelauf.laufzeit_zaehlen(koordinator, archiv, HEUTE, 5 / 60, lambda _k: True)
