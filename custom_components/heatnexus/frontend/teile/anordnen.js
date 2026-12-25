@@ -404,7 +404,7 @@ export const AnordnenMixin = (Basis) =>
         istVersteckt ? "Wieder einblenden" : "Ausblenden",
         karte,
         false,
-        () => this._sichtbarkeitUmschalten(karte.id)
+        () => this._sichtbarkeitUmschalten(karte.id, karte.umfasst)
       )
     );
 
@@ -538,11 +538,13 @@ export const AnordnenMixin = (Basis) =>
     });
   }
 
-  _sichtbarkeitUmschalten(kennung) {
+  /** Eine Karte aus- oder einblenden; `umfasst` nennt die Kennungen weiterer Karten, die in ihr stehen. */
+  _sichtbarkeitUmschalten(kennung, umfasst = []) {
     const anordnung = this._reiterAnordnung();
     const versteckt = new Set(anordnung.versteckt || []);
-    if (versteckt.has(kennung)) versteckt.delete(kennung);
-    else versteckt.add(kennung);
+    const vorwahl = kennung.slice(0, kennung.lastIndexOf("|") + 1);
+    const zeigen = versteckt.has(kennung);
+    [kennung, ...umfasst.map((id) => vorwahl + id)].forEach((id) => (zeigen ? versteckt.delete(id) : versteckt.add(id)));
     this._anordnungSetzen({ ...anordnung, versteckt: [...versteckt] });
   }
 

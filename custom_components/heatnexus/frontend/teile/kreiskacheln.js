@@ -46,7 +46,7 @@ export const KreiskachelnMixin = (Basis) =>
     _sollEntwuerfe = new Map();
 
     /**
-     * Die Karten für Heizkreise und Warmwasser. Ist eine der beiden ausgeblendet, stehen sie getrennt
+     * Die Karten für Heizkreise und Warmwasser. Ist nur eine der beiden ausgeblendet, stehen sie getrennt
      * unter ihren gewohnten Kennungen; so gilt eine gespeicherte Anordnung weiter.
      */
     _kreiskarten(anlage, imBild) {
@@ -55,9 +55,10 @@ export const KreiskachelnMixin = (Basis) =>
       const wasser = speicher.map((eintrag) => this._warmwasserkachel(eintrag));
       const zeilen = this._warmwasserzeilen(anlage, imBild, speicher);
       const mitWasser = wasser.length > 0 || zeilen.length > 0;
-      const getrennt = ["heizkreise", "warmwasser"].some((id) => this._uebersichtAusgeblendet(anlage, id));
+      const getrennt = this._uebersichtAusgeblendet(anlage, "heizkreise") !== this._uebersichtAusgeblendet(anlage, "warmwasser");
       if (kreise.length && mitWasser && !getrennt) {
-        return [this._kreiskarte("heizkreise", "Heizkreise und Warmwasser", ["Heizkreise", "Warmwasser"], [...kreise, ...wasser], zeilen)];
+        const karte = this._kreiskarte("heizkreise", "Heizkreise und Warmwasser", ["Heizkreise", "Warmwasser"], [...kreise, ...wasser], zeilen);
+        return [{ ...karte, umfasst: ["warmwasser"] }];
       }
       return [
         ...(kreise.length ? [this._kreiskarte("heizkreise", "Heizkreise", ["Heizkreise"], kreise, [])] : []),
@@ -281,16 +282,16 @@ export const KreiskachelnMixin = (Basis) =>
       const zeit = this._ladezeit(phase.minute);
       const tag = tagText(phase.tag, (wort) => this._t(wort));
       const bald = phase.tage === 0 || (phase.tage === 1 && phase.minute < jetzt.minute);
-      if (phase.laedt) return bald ? this._tMit("Lädt bis {zeit}", { zeit }) : this._tMit("Lädt bis {tag}, {zeit}", { tag, zeit });
-      if (phase.tage === 0) return this._tMit("Lädt ab {zeit}", { zeit });
-      return phase.tage === 1 ? this._tMit("Lädt morgen ab {zeit}", { zeit }) : this._tMit("Lädt {tag} ab {zeit}", { tag, zeit });
+      if (phase.laedt) return bald ? this._tMit("Lädt bis {zeit} Uhr", { zeit }) : this._tMit("Lädt bis {tag}, {zeit} Uhr", { tag, zeit });
+      if (phase.tage === 0) return this._tMit("Lädt ab {zeit} Uhr", { zeit });
+      return phase.tage === 1 ? this._tMit("Lädt morgen ab {zeit} Uhr", { zeit }) : this._tMit("Lädt {tag} ab {zeit} Uhr", { tag, zeit });
     }
 
-    /** Eine Schaltzeit im Satz: auf Deutsch „16 Uhr“, sonst wie Home Assistant Uhrzeiten zeigt. */
+    /** Eine Schaltzeit im Satz: auf Deutsch vor „Uhr“ in 24 Stunden, volle Stunden kurz, sonst wie Home Assistant Uhrzeiten zeigt. */
     _ladezeit(minute) {
-      const text = tageszeitText(uhrzeit(minute % TAG_MINUTEN), this._hass, this._panelSprache());
-      if (!String(this._panelSprache()).startsWith("de") || !/^\d\d:\d\d$/.test(text)) return text;
-      return `${text.endsWith(":00") ? Number(text.slice(0, 2)) : text} Uhr`;
+      const zeit = uhrzeit(minute % TAG_MINUTEN);
+      if (!String(this._panelSprache()).startsWith("de")) return tageszeitText(zeit, this._hass, this._panelSprache());
+      return zeit.endsWith(":00") ? String(Number(zeit.slice(0, 2))) : zeit;
     }
 
     /**

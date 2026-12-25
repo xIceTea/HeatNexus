@@ -105,6 +105,42 @@ const ablaufen = async (element) => {
   }
 }
 
+// --- Aus- und Einblenden der gemeinsamen Karte, je Anlage und unter „Alle“ ---
+{
+  const griff = (element) => {
+    const raster = element._raster(ANLAGE, element._kreiskarten(ANLAGE, new Set()), "");
+    const huellen = raster.querySelectorAll(".anordner");
+    const tasten = huellen[0].querySelector(".anordner-griff").querySelectorAll("button");
+    return { kennungen: huellen.map((h) => h.dataset.kennung), auge: tasten[tasten.length - 1] };
+  };
+  const { element } = aufbau();
+  element._reiter = "uebersicht";
+  element._anordnen = true;
+  element._anordnungSetzen = (neu) => { element._anordnung = { ...element._anordnung, uebersicht: neu }; };
+  const versteckt = () => (element._anordnung.uebersicht.versteckt || []).join();
+  griff(element).auge.ausloesen("click");
+  pruefen(versteckt() === "a|heizkreise,a|warmwasser", "Ausblenden: einmal genügt für beides", versteckt());
+  const danach = griff(element);
+  pruefen(danach.kennungen.join() === "a|heizkreise", "Ausgeblendet bleibt es eine Karte", danach.kennungen);
+  danach.auge.ausloesen("click");
+  pruefen(versteckt() === "", "Einblenden holt beides zurück", versteckt());
+  element._sichtbarkeitUmschalten("alle|heizkreise", ["warmwasser"]);
+  pruefen(versteckt() === "alle|heizkreise,alle|warmwasser", "Ausblenden: unter „Alle“ ebenso", versteckt());
+}
+{
+  const { element } = aufbau();
+  const nurKreise = { ...ANLAGE, id: "b", name: "Zweite", steuerung: {}, warmwasser: [] };
+  const teile = (...anlagen) => anlagen.flatMap((anlage) =>
+    element._kreiskarten(anlage, new Set()).map((karte) => ({ ...karte, id: `${anlage.id}|${karte.id}`, basis: karte.id, anlage: anlage.name }))
+  );
+  const [gemischt] = element._kartenVerschmelzen(teile(nurKreise, ANLAGE));
+  const kopf = text(gemischt.knoten.querySelector("h2"));
+  pruefen(gemischt.titel === "Heizkreise und Warmwasser" && kopf === gemischt.titel, "Alle: Der Titel nennt auch das Warmwasser der zweiten Anlage", [gemischt.titel, kopf]);
+  pruefen((gemischt.umfasst || []).join() === "warmwasser", "Alle: Ausblenden gilt für beides", gemischt.umfasst);
+  const [ohne] = element._kartenVerschmelzen(teile(nurKreise, { ...nurKreise, id: "c" }));
+  pruefen(ohne.titel === "Heizkreise", "Alle: ohne Warmwasser bleibt „Heizkreise“", ohne.titel);
+}
+
 // --- Sollwert ---
 const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[nummer].querySelector(".kachel-stell").querySelectorAll("button");
 {
@@ -185,6 +221,12 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   pruefen(zeile(1000) === "Lädt bis 20 Uhr", "Ladezeit: gerade", zeile(1000));
   pruefen(zeile(1300) === "Lädt morgen ab 16 Uhr", "Ladezeit: morgen", zeile(1300));
   pruefen(zeile(600, [{ tage: WOCHE, punkte: [{ zeit: 0, wert: 50 }] }]) === "" && zeile(600, null) === "", "Ladezeit: ohne Wechsel oder Programm keine Zeile", null);
+  const frueh = [{ tage: WOCHE, punkte: [{ zeit: 990, wert: 55 }, { zeit: 1200, wert: 40 }] }];
+  pruefen(zeile(600, frueh) === "Lädt ab 16:30 Uhr", "Ladezeit: halbe Stunde", zeile(600, frueh));
+  element._panelSprache = () => "en";
+  element._hass.locale = { language: "en", time_format: "12" };
+  element._texte = { "Lädt ab {zeit} Uhr": "Charges from {zeit}" };
+  pruefen(/^Charges from 4:00\sPM$/.test(zeile(600)), "Ladezeit: englisch ohne „Uhr“", zeile(600));
 }
 {
   const { element } = aufbau();
