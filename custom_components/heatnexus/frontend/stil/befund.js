@@ -274,7 +274,7 @@ export const BEFUND = `
   .befund-stapel .ueber, .befund-legende i.ueber { background: var(--bk-warm); }
   .befund-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--hn-gedaempft); font-size: var(--hn-schrift-12); margin-top: 8px; }
   .befund-legende i { display: inline-block; width: 10px; height: 10px; border-radius: var(--hn-radius-klein); margin-right: 5px; vertical-align: -1px; }
-  .befund-vergleich { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: var(--hn-schrift-14); margin-top: 12px; }
+  .befund-vergleich { display: grid; grid-template-columns: minmax(50%, 1fr) auto; gap: 4px 16px; font-size: var(--hn-schrift-14); margin-top: 12px; }
   .befund-vergleich > span:nth-child(odd) { color: var(--hn-gedaempft); }
   .befund-vergleich > span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
   .befund-erledigt { margin-top: 12px; }
