@@ -46,8 +46,8 @@ steht das Schaubild ganz oben.
 
 **Im Blick.** Die Karte „Im Blick“ zeigt ausgewählte Kennwerte aus Auswertung und
 Wartung. Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und jeder
-Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ ihn
-in die Karte, ein zweiter Tipp nimmt ihn wieder heraus. Unter „Anordnung“ fügt
+Kennwert mit Hinweis. Im Fenster eines Kennwerts legt der Schalter „In Übersicht
+zeigen“ ihn in die Karte oder nimmt ihn wieder heraus. Unter „Anordnung“ fügt
 „+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
 Fenster von „+ Kennwert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
 Anlage.
@@ -121,8 +121,8 @@ Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 <a id="lager"></a>
 
 Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
-Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
-öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
+Der farbige Teil des Balkens zeigt, wie viel Zeit noch bleibt. Im Fenster einer
+Kachel klappt „Zuletzt erledigt“ die Liste der erledigten Tage auf, neueste zuerst, je mit dem Vermerk
 „automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
 Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
 Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unter
@@ -131,9 +131,9 @@ Ascheaustragung.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
 Brennstoff. Der Verbrauch steht bei den Zählerständen. Der Sensor „Brennstoffenergie“
-zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
+zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Im Fenster des Vorrats klappt „Lieferungen“ die Liste auf, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
-gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
+gesamt und je Einheit. Unter „Details“ steht der Tag, bis zu dem der Vorrat reicht. Er rechnet im
 Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
 genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
@@ -203,10 +203,12 @@ nennt ihre Zahl, ein Tipp klappt sie auf.
 
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
-Lauf. Im Fenster stehen die Läufe je Tag mit Beginn, Dauer und, soweit bekannt,
-Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
-je Tag. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
+Lauf. Das Fenster zeigt die Betriebsstunden je Tag. „Letzte Läufe“ klappt die Liste auf, mit Beginn, Dauer und, soweit bekannt,
+Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
 bekannt ist.
+
+Jedes Fenster ist gleich aufgebaut: Wert, Bild und darunter Zeilen zum Aufklappen.
+Vergleichswerte, Quelle und Verlässlichkeit stehen unter „Details“.
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.
