@@ -18,7 +18,7 @@ export const NachladenMixin = (Basis) =>
     _abrufen(type) {
       let uhr;
       const frist = new Promise((_, nein) => {
-        uhr = setTimeout(() => nein(new Error("keine Antwort")), FRIST_MS);
+        uhr = setTimeout(() => nein(new Error("frist")), FRIST_MS);
       });
       return Promise.race([this._hass.callWS({ type }), frist]).finally(() => clearTimeout(uhr));
     }
