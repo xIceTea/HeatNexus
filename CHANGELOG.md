@@ -21,6 +21,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Heizpause setzt den Raumsollwert nie über den Wert für den Absenkbetrieb.
 - Automatik: Nach mildem Beginn endet die Heizpause 2,5 K unter der höchsten Außentemperatur.
 - Automatik: Eine Heizpause beginnt nur noch bei Außentemperaturen über „TA Absenkbetrieb“.
+- Automatik: Das Hausmodell senkt bei Kälte die Raumtemperatur, statt eine Heizpause zu beginnen.
+- Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
 
 ### Behoben
 
@@ -41,6 +43,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
+- Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
 - Automatik: Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
