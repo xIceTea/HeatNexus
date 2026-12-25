@@ -62,6 +62,8 @@ async def _eintrag(hass, *namen: str, geladen: bool = True, **anders):
         client, _, daten = await erkennen(name, "alles")
         if name == TOUCH:
             client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v3.2.0"}
+        if name == PLUS:
+            client.geraeteinfo = {"device": "dhcom1bimx6ull/IWP05", "version": "V 2.42"}
         koordinatoren[host] = SimpleNamespace(
             client=client, data=daten, takt=60, host=host, protokoll=None, last_update_success=True
         )
@@ -164,8 +166,10 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
 
 async def test_plus_nennt_beide_profile_ohne_tage(hass, hass_ws_client):
     await _eintrag(hass, PLUS)
-    abruf = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])["abruf"]
+    steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
+    abruf = _je_kennung(steuerung["felder"])["abruf"]
 
+    assert (steuerung["modell"], steuerung["software"]) == ("InfoWIN Plus", "2.42")
     assert [o["wert"] for o in abruf["auswahl"]] == [
         "automatisch",
         "standard",

@@ -74,6 +74,7 @@ def _client(struktur: list[str] | None):
 
     client = WindhagerHttpClient("192.0.2.10", "x")
     client._struktur = struktur
+    client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
     client.gesendet = []
 
     async def put(url, rumpf, oid):
@@ -754,5 +755,130 @@ def test_ein_zaehlerstand_aus_einem_alten_lesen_geht_nicht_mehr_hinaus(monkeypat
         asyncio.run(client.update(BETRIEBSSTUNDEN, "1203"))
     assert len(gesendet) == versuche
     # Ein schon gesendeter Versuch kann gewirkt haben; ohne Versuch steht das Ergebnis fest.
-    erwartet = "schreiben_ohne_antwort" if versuche else "zaehler_stand_unbekannt"
+    erwartet = "schreiben_ohne_antwort" if versuche else "zaehler_zu_langsam"
     assert fehler.value.translation_key == erwartet
+
+
+# ---------------------------------------------------------------------------
+# Webserver mit Zwischenspeicher
+# ---------------------------------------------------------------------------
+WEBSERVER = {"device": "MB6621", "version": "0.10.8"}
+INFOWIN_PLUS = {"device": "dhcom1bimx6ull_infowin-nand-DH/IWP05", "version": "V 2.42"}
+
+
+def _speicheranlage(speicher: str, bus: str, auskunft: dict = WEBSERVER):
+    """`datapoint` antwortet aus dem Speicher, der nie nachzieht; nur `cacheCtl=0` liest vom Bus."""
+    client = _zaehleranlage(bus)
+    del client._datapoint_lesen
+    client.geraeteinfo = dict(auskunft)
+    client.adressen = []
+
+    async def holen(url, semaphore=None):
+        client.adressen.append(url.split("/api/1.0/", 1)[1])
+        await asyncio.sleep(0)
+        frisch = url.endswith("?cacheCtl=0")
+        return client.anlage | ({} if frisch else {"value": speicher}), 200
+
+    client._get = holen
+    client.register_poll_oid(BETRIEBSSTUNDEN)
+    return client
+
+
+def _abrufen(client) -> str:
+    """Ein Durchlauf liest den Zähler; zurück kommt, was die Entität danach zeigt."""
+    return asyncio.run(client.fetch_oids([BETRIEBSSTUNDEN]))[BETRIEBSSTUNDEN]
+
+
+def test_am_webserver_zaehlt_der_stand_vom_bus_statt_aus_dem_speicher():
+    client = _speicheranlage("1200", "1201")
+    _zuschlag(client, 10)
+    assert client.anlage["value"] == "1211"
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, 10, "1211")]
+    assert client.spaet == [False], "sonst lässt sich der Nachtrag nicht rückgängig machen"
+
+
+def test_am_webserver_behaelt_die_ruecknahme_den_eben_gezaehlten_schritt():
+    client = _speicheranlage("9400", "9401")
+    assert _zuruecknehmen(client) == "1201"
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1201")]
+
+
+def test_nach_der_ruecknahme_liest_auch_der_abruf_am_speicher_vorbei():
+    """Der alte Stand aus dem Speicher gälte sonst als gezählt, sobald die Vormerkung endet."""
+    client = _speicheranlage("9400", "9401")
+    _zuruecknehmen(client)
+    client._vorgemerkt.clear()
+    assert _abrufen(client) == "1201"
+    assert client.gemeldeter_wert(BETRIEBSSTUNDEN) == "1201"
+
+
+def test_eine_lesung_von_vor_der_ruecknahme_bestaetigt_sie_nicht():
+    """9400 aus dem Speicher liegt unter dem Stand 9401 und sähe wie die gelungene Rücknahme aus."""
+    client = _speicheranlage("9400", "9401")
+    beginn, put = client.naechste_folge(), client._put
+
+    async def alter_durchlauf_endet(url, rumpf, oid):
+        client._gelesenes_uebernehmen([(oid, "9400")], beginn=beginn)
+        return await put(url, rumpf, oid)
+
+    client._put = alter_durchlauf_endet
+    assert _zuruecknehmen(client) == "1201"
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1201")]
+
+
+def test_nach_dem_neustart_prueft_der_webserver_die_ruecknahme_frisch():
+    client = _speicheranlage("9400", "1201")
+    client.ruecknahme_uebernehmen(BETRIEBSSTUNDEN, 9401, 1201, 5, None)
+    assert _abrufen(client) == "1201"
+    assert client.gemeldet == [(BETRIEBSSTUNDEN, -8200, "1201")]
+
+
+def test_der_zusatz_endet_eine_stunde_nach_dem_nachtrag(monkeypatch):
+    from custom_components.heatnexus.client import transport
+
+    client = _speicheranlage("1200", "1200")
+    _abrufen(client)
+    assert client.adressen == [f"datapoint{BETRIEBSSTUNDEN}"], "ohne Nachtrag genügt der Speicher"
+    _zuschlag(client, 10)
+    spaeter = transport.time.monotonic() + transport.NACHTRAG_GILT_S + 1
+    monkeypatch.setattr(transport.time, "monotonic", lambda: spaeter)
+    client.adressen.clear()
+    _abrufen(client)
+    assert client.adressen == [f"datapoint{BETRIEBSSTUNDEN}"]
+
+
+@pytest.mark.parametrize(
+    "auskunft",
+    [{"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}, INFOWIN_PLUS, {"device": "MB66xx"}],
+)
+def test_andere_steuerungen_bekommen_den_zusatz_nicht(auskunft):
+    client = _speicheranlage("1200", "1200", auskunft)
+    _zuschlag(client, 10)
+    assert client.gesendet == [BETRIEBSSTUNDEN]
+    assert set(client.adressen) == {f"datapoint{BETRIEBSSTUNDEN}"}
+
+
+@pytest.mark.parametrize("nachgereicht", [True, False])
+def test_ohne_auskunft_der_steuerung_wird_sie_vor_dem_schreiben_geholt(nachgereicht):
+    """Bleibt sie aus, könnte der Stand aus einem Speicher stammen; dann wird nichts geschrieben."""
+    client = _speicheranlage("1200", "1201", {})
+
+    async def auskunft():
+        return dict(WEBSERVER) if nachgereicht else {}
+
+    client.geraeteinfo_holen = auskunft
+    if nachgereicht:
+        _zuschlag(client, 10)
+        assert client.anlage["value"] == "1211"
+    else:
+        assert _zaehler_abgewiesen_dazu(client, 10) == "zaehler_stand_unbekannt"
+
+
+def test_bei_zu_langsamer_antwort_nennt_die_absage_den_grund():
+    client = _zaehler_client(None)
+
+    async def zu_spaet(oid):
+        raise TimeoutError
+
+    client._datapoint_lesen = zu_spaet
+    assert _zaehler_abgewiesen(client, "1500")[0] == "zaehler_zu_langsam"

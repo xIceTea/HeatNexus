@@ -60,8 +60,28 @@ def kuratierte_adressen(fct_type: int | None) -> set[str]:
 
 def ist_touch(geraeteinfo: object) -> bool:
     """Ob die Auskunft der Steuerung ein InfoWIN Touch nennt."""
+    return "mb6620" in _kennung(geraeteinfo)
+
+
+def ist_webserver(geraeteinfo: object) -> bool:
+    """Ob die Auskunft den Webserver nennt; nur er beantwortet `datapoint` aus einem Zwischenspeicher."""
+    return _kennung(geraeteinfo) == "mb6621"
+
+
+def steuerung_name(geraeteinfo: object) -> str | None:
+    """Der Produktname zur gemeldeten Kennung; eine unbekannte bekommt keinen."""
+    if ist_touch(geraeteinfo):
+        return "InfoWIN Touch"
+    if ist_webserver(geraeteinfo):
+        return "Webserver"
+    kennung = _kennung(geraeteinfo)
+    return "InfoWIN Plus" if "infowin-nand" in kennung or "iwp05" in kennung else None
+
+
+def _kennung(geraeteinfo: object) -> str:
+    """`device` aus der Auskunft der Steuerung in Kleinschreibung, sonst leer."""
     info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
-    return "mb6620" in str(info.get("device") or "").lower()
+    return str(info.get("device") or "").strip().lower()
 
 
 def profil_ohne_wahl(geraeteinfo: object) -> str:

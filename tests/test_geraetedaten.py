@@ -131,7 +131,8 @@ def test_steuerung_nennt_modell_und_firmwarestand():
         "serialnumber": "00100918030106159",
     }
     info = steuerung_info(coordinator)
-    assert info["model"] == "MB6621"
+    assert info["model"] == "Webserver"
+    assert info["model_id"] == "MB6621"
     assert info["sw_version"] == "0.10.1"
 
 
@@ -144,6 +145,38 @@ def test_der_touch_heisst_infowin_touch():
 
     assert info["model"] == "InfoWIN Touch"
     assert info["model_id"] == "mb6620-TEM/MB6621"
+
+
+@pytest.mark.parametrize(
+    ("kennung", "name"),
+    [
+        ("mb6620-TEM/MB6621", "InfoWIN Touch"),
+        ("dhcom1bimx6ull_infowin-nand-DH/IWP05", "InfoWIN Plus"),
+        ("dhcom1bimx6ull/IWP05", "InfoWIN Plus"),
+        ("MB6621", "Webserver"),
+        ("MB66xx", None),
+        ("", None),
+    ],
+)
+def test_nur_eine_bekannte_kennung_bekommt_einen_namen(kennung, name):
+    """Eine unbekannte Kennung bleibt auf der Geräteseite, wie die Steuerung sie meldet."""
+    from custom_components.heatnexus.client.gemeinsam import steuerung_name
+
+    assert steuerung_name({"device": kennung}) == name
+    coordinator = _coordinator()
+    coordinator.client.geraeteinfo = {"device": kennung}
+    info = steuerung_info(coordinator)
+    assert info["model"] == (name or kennung or "Steuerung")
+    assert info.get("model_id") == (kennung if name else None)
+
+
+@pytest.mark.parametrize(
+    ("version", "erwartet"), [("V 2.42", "2.42"), ("v2.0.11", "2.0.11"), ("0.10.8", "0.10.8")]
+)
+def test_die_fassung_steht_ohne_v_und_ohne_leerzeichen(version, erwartet):
+    from custom_components.heatnexus.abrufwahl import fassung
+
+    assert fassung({"version": version}) == erwartet
 
 
 @pytest.mark.parametrize(

@@ -607,9 +607,11 @@ class AbrufMixin:
             if oid in self.zurueckgehalten:
                 self._rest.add(oid)
                 continue
+            if self._ueberholt(oid, beginn):
+                continue
             if oid in self._nachtraege:
                 self._nachtrag_pruefen(oid, wert)
-            if (plan is not None and oid not in plan) or self._ueberholt(oid, beginn):
+            if plan is not None and oid not in plan:
                 continue
             self._gilt_ab[oid] = beginn
             verloren = wert is None and self._letzte_werte.get(oid) is not None

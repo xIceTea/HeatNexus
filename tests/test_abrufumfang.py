@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import math
 
 import pytest
 
-from .anlagenkatalog import erkennen
+from .anlagenkatalog import HOST, Nachspiel, erkennen
 from .conftest import ha_fehlt, requires_ha
 
 pytestmark = requires_ha()
@@ -14,7 +15,11 @@ pytestmark = requires_ha()
 if not ha_fehlt():
     from custom_components.heatnexus.client import WindhagerHttpClient
     from custom_components.heatnexus.client import abrufumfang as au
-    from custom_components.heatnexus.const import POLL_TAKTE_UNTER_BUDGET, PROFIL_STANDARD
+    from custom_components.heatnexus.const import (
+        POLL_TAKTE_UNTER_BUDGET,
+        PROFIL_SCHONGANG,
+        PROFIL_STANDARD,
+    )
     from custom_components.heatnexus.helpers import poll_takte
 
 TOUCH = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
@@ -191,6 +196,34 @@ async def test_die_rechnung_sagt_die_nebenanfragen_der_durchlaeufe_voraus(anlage
     )
     nebenher = (client.request_count - vorher - werte) / 30
     assert nebenher == pytest.approx(client.abrufumfang()["nebenher_je_durchlauf"], abs=0.05)
+
+
+async def test_eine_testanlage_als_touch_liest_im_schongang_jede_klasse_in_ihrem_takt():
+    """Die Testanlagen melden `MB66xx` und liefen sonst nur im Standard durch den Abruf."""
+    client = WindhagerHttpClient(HOST, "x")
+    spiel = Nachspiel("biowin-1415-touch2")
+    spiel.daten["endpunkte"]["/api/1.0/info/deviceinfo"] = [dict(TOUCH), 200]
+    spiel.einsetzen(client)
+    await client.async_init_basic()
+    await client.async_init()
+    client.update_interval = 60
+    budget_am(client)
+    assert client.ist_touch and client.profil == PROFIL_SCHONGANG
+    # Erst nach einem trägen Takt ist abgemeldet, was die Anlage nicht führt.
+    runden = POLL_TAKTE_UNTER_BUDGET["slow"]
+    for _ in range(runden):
+        await client.fetch_all()
+
+    plan = {oid: client.abrufklasse(oid) for oid in client.abrufplan}
+    assert {"fast", "normal", "slow"} <= set(plan.values())
+    beginn = len(spiel.anfragen)
+    for _ in range(runden):
+        await client.fetch_all()
+
+    gelesen = Counter(p.removeprefix("/api/1.0/datapoint") for p, _ in spiel.anfragen[beginn:])
+    for oid, klasse in plan.items():
+        if klasse in POLL_TAKTE_UNTER_BUDGET:
+            assert gelesen[oid] == runden // POLL_TAKTE_UNTER_BUDGET[klasse], (oid, klasse)
 
 
 def test_die_texte_rechnen_mit_dem_abstand_unter_dem_budget():

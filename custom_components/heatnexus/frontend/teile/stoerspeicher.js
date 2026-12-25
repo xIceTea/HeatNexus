@@ -316,7 +316,7 @@ export const StoerspeicherMixin = (Basis) =>
         ],
         quittieren: [
           "Meldung zurücksetzen",
-          "Die Meldung gilt als erledigt und schließt sich am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
+          "Die Meldung gilt als erledigt. Am InfoWIN Touch schließt sie sich auch am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
         ],
         loeschen: ["Meldung löschen", "Der Eintrag verschwindet aus der Meldungsliste des Bediengeräts."],
       };

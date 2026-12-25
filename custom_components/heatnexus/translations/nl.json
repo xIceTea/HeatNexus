@@ -1550,6 +1550,9 @@
     "zaehler_stand_unbekannt": {
       "message": "De huidige stand van deze teller is niet bekend. Een nieuwe waarde is pas in te voeren als de installatie de stand meldt. Datapunt {oid}."
     },
+    "zaehler_zu_langsam": {
+      "message": "De regelaar antwoordt op dit moment te traag, daarom is er niets geschreven. Probeer het over enkele minuten opnieuw. Datapunt {oid}."
+    },
     "zaehler_schreibgeschuetzt": {
       "message": "De installatie meldt deze teller als beveiligd tegen schrijven. Home Assistant toont hem alleen. Datapunt {oid}."
     },
@@ -1651,7 +1654,7 @@
     },
     "stoerung_quittieren": {
       "name": "Melding resetten",
-      "description": "Reset een item in de meldingenlijst. De melding sluit op het bedieningspaneel. Een storing aan de ketel blijft bestaan zolang de oorzaak aanwezig is.",
+      "description": "Reset een item in de meldingenlijst. Bij de InfoWIN Touch sluit daarmee ook de melding op het bedieningspaneel. Een storing aan de ketel blijft bestaan zolang de oorzaak aanwezig is.",
       "fields": {
         "eintrag": {
           "name": "Item",

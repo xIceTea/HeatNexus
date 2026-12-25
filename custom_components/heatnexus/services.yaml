@@ -64,9 +64,9 @@ meldungen_loeschen:
 stoerung_quittieren:
   name: Meldung zurücksetzen
   description: >-
-    Setzt einen Eintrag in der Meldungsliste zurück. Die Meldung schließt
-    sich am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre
-    Ursache anliegt.
+    Setzt einen Eintrag in der Meldungsliste zurück. Am InfoWIN Touch schließt
+    sich damit auch die Meldung am Bediengerät. Eine Störung am Kessel bleibt
+    bestehen, solange ihre Ursache anliegt.
   target:
     entity:
       integration: heatnexus

@@ -29,6 +29,7 @@ class Steuerung:
         self.stand, self.status, self.nimmt_an, self.gesendet = stand, 200, True, []
         client = self.client = WindhagerHttpClient(HOST, "x")
         client._struktur = ["60", "60/0/9"]
+        client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
         client._datapoint_lesen, client._put = self._lesen, self._put
         client.register_poll_oid(STUNDEN)
         zaehler = {

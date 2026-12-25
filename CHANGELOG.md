@@ -22,6 +22,10 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
+- „Zählerstand nachtragen“ rechnet am Webserver immer mit dem aktuellen Zählerstand.
+- „Zählerstand nachtragen“ nennt den Grund, wenn die Steuerung zu langsam antwortet.
+- Meldungen: Der Hinweis zum Schließen am Bediengerät gilt nur noch für das InfoWIN Touch.
+- InfoWIN Plus und Webserver stehen mit Produktnamen in Einrichtung, Einstellungen und am Gerät.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.

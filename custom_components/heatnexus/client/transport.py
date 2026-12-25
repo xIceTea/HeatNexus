@@ -42,7 +42,13 @@ from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from . import schreibsperre
 from .antwortzeit import IM_ABRUF
-from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl, gnmn_aus_oid, praefix_aus_oid
+from .gemeinsam import (
+    FEHLGESCHLAGEN,
+    endliche_zahl,
+    gnmn_aus_oid,
+    ist_webserver,
+    praefix_aus_oid,
+)
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -169,6 +175,8 @@ class TransportMixin:
     # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
     _zaehlersperren: dict[str, asyncio.Lock]
     _zaehler_gelesen: dict[str, tuple[float, float]]
+    # Je Gesamtzähler, seit wann der Webserver ihn ohne seinen Zwischenspeicher liest.
+    _frisch_seit: dict[str, float]
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
     zurueckgehalten: set[str]
@@ -445,6 +453,8 @@ class TransportMixin:
         Der vorgeschaltete Webserver weist vereinzelt eine Anfrage ab, die gleich danach gelingt.
         """
         url = f"{self.basis}/api/1.0/datapoint{oid}"
+        if self._ohne_speicher(oid):
+            url += "?cacheCtl=0"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
             data, status = await self._get(url, self._poll_semaphore)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
@@ -480,7 +490,7 @@ class TransportMixin:
             except ZaehlerVeraltet as fehler:
                 if versuch:
                     break  # Der vorige Versuch kann gewirkt haben; es bleibt bei dessen Gateway-Fehler.
-                raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
+                raise mit_text(WindhagerWriteError, "zaehler_zu_langsam", oid=oid) from fehler
             except (aiohttp.ClientError, TimeoutError) as fehler:
                 raise mit_text(
                     WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage=self.host
@@ -526,13 +536,39 @@ class TransportMixin:
         alter = max(time.monotonic() - laufzeit, time.time() - wanduhr)
         return alter <= ZAEHLER_FRISCH_S
 
+    def _speicher_umgehen(self, oid: str) -> None:
+        """Den Webserver diesen Gesamtzähler ab jetzt ohne seinen Zwischenspeicher lesen lassen.
+
+        Eine schon laufende Lesung kann den Stand von vor dem Schreiben tragen und gilt als überholt.
+        """
+        self._frisch_seit[oid] = time.monotonic()
+        if ist_webserver(self.geraeteinfo):
+            self._gilt_ab[oid] = self.naechste_folge()
+
+    def _ohne_speicher(self, oid: str) -> bool:
+        """Ob `cacheCtl=0` an die Lesung gehört; belegt ist der Zusatz nur am Webserver."""
+        seit = self._frisch_seit.get(oid)
+        if seit is None or not ist_webserver(self.geraeteinfo):
+            return False
+        return oid in self._nachtraege or time.monotonic() - seit <= NACHTRAG_GILT_S
+
     async def _zaehler_lesen(self, oid: str) -> tuple[dict[str, Any], float | None]:
-        """Metadaten und Stand eines Gesamtzählers frisch von der Anlage."""
-        self._zaehler_gelesen[oid] = (time.monotonic(), time.time())
+        """Metadaten und Stand eines Gesamtzählers frisch von der Anlage.
+
+        Ohne Auskunft der Steuerung ist offen, ob der Stand aus einem Zwischenspeicher käme.
+        """
         try:
+            if not self.geraeteinfo:
+                await self._lese_geraeteinfo()
+            if not self.geraeteinfo:
+                raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
+            self._speicher_umgehen(oid)
+            self._zaehler_gelesen[oid] = (time.monotonic(), time.time())
             daten, status = await self._datapoint_lesen(oid)
-        except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
+        except (aiohttp.ClientError, CannotConnect) as fehler:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
+        except TimeoutError as fehler:
+            raise mit_text(WindhagerWriteError, "zaehler_zu_langsam", oid=oid) from fehler
         m = daten if status == 200 and isinstance(daten, dict) else {}
         stand = endliche_zahl(m.get("value"))
         if stand is not None:
@@ -675,6 +711,7 @@ class TransportMixin:
     ) -> None:
         """Eine vor dem Neustart begonnene Rücknahme weiter prüfen, bis die Anlage sie meldet."""
         begonnen = time.monotonic() - alter_s
+        self._speicher_umgehen(oid)
         self._nachtraege.setdefault(oid, GesendeterStand(stand, ziel, begonnen, kontext))
 
     async def update(self, oid, value, *, dazu: float | None = None):
