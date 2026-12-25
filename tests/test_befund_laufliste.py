@@ -314,6 +314,21 @@ def test_der_puffer_steht_als_anlass_am_lauf(ausgang, modulfunktion, erwartet):
     assert (laeufe[0][3] if len(laeufe[0]) > 3 else {}).get("anlass") == erwartet
 
 
+@pytest.mark.parametrize(
+    ("typ", "modul", "erwartet"),
+    [(21, "/1/18/0", None), (15, "/1/18/0", None), (15, "/1/16/2", ["puffer"])],
+    ids=["pufferspeicher", "umschaltung", "umschaltung_am_puffermodul"],
+)
+def test_ein_puffer_ohne_ausgang_laesst_den_anlass_offen(typ, modul, erwartet):
+    """Fordert vielleicht dieser Puffer an, wäre jede andere Angabe geraten."""
+    anlage = _anlage_mit_puffer("1")
+    anlage.data["devices"].append(
+        {"type": "sensor", "fct_type": typ, "oid": f"{modul}/1/15/0", "device_id": "Q"}
+    )
+    laeufe = lauf(anlage, [(6, 10), (7, 5), (8, 60), (2, 5)], **{"1_7": "77.0", "2_59": "3"})
+    assert (laeufe[0][3] if len(laeufe[0]) > 3 else {}).get("anlass") == erwartet
+
+
 def test_ein_alter_wert_ist_auch_vor_dem_ersten_lauf_kein_beleg():
     """Ohne vorigen Lauf im Archiv zählt nur, was im Takt der Adresse gelesen wurde."""
     from homeassistant.util import dt as dt_util
