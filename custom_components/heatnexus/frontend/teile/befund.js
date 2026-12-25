@@ -233,6 +233,7 @@ export const BefundMixin = (Basis) =>
           } else if (this._reiter === "hilfe") {
             this._aktualisieren();
           }
+          this._hilfeZielZeigen();
         });
     }
 

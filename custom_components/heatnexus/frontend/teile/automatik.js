@@ -461,6 +461,7 @@ export const AutomatikMixin = (Basis) =>
         console.warn("HeatNexus: Automatik konnte nicht geladen werden", err);
         const zahl = this._nochmalSpaeter("automatik", () => this._reiter === "automatik" && this._automatikHolen());
         if (zahl === 1 && !this._automatik && this._reiter === "automatik") this._automatikNeuZeichnen();
+        this._hilfeZielZeigen();
       }
     }
 

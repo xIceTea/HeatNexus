@@ -112,3 +112,15 @@ def test_der_sprung_zur_automatik_wartet_und_aendert_keine_wahl(hilfe):
 def test_ein_sprung_wartet_auf_nachladende_karten(hilfe):
     assert hilfe["spaeter"]["vorher"]["karte"] is None
     assert hilfe["spaeter"]["nachher"]["karte"] == "a|pflege"
+
+
+def test_ein_alter_stand_laedt_erst_neu(hilfe):
+    assert hilfe["alterStand"] == {
+        "auswertung": [None, "a|pflege"],
+        "auswertungFehler": [None, "a|pflege"],
+        "automatikFehler": [None, "a|automatik:k1"],
+    }
+
+
+def test_ziele_gelten_fuer_die_ansicht_der_einzelnen_anlage(hilfe):
+    assert hilfe["sicht"] == {"gesucht": ["a,0", "b,1"], "danach": -1}

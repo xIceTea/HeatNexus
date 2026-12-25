@@ -231,5 +231,44 @@ const befund = {};
   befund.automatik = { vorher, nachher: lage(seite).karte, stelle: (seite.wurzel.querySelector(".angesprungen") || { dataset: {} }).dataset.stelle, gespeichert: seite.flaeche._einstellungen().heizkreis_wahl ?? null };
 }
 
+// Alter Stand: Der Sprung wartet, bis er neu geladen ist, und leuchtet auch nach einem Fehlschlag auf.
+const altern = async (art, ziel, stand, gelingt) => {
+  let antworten;
+  const ws = (nachricht) => (nachricht.type === `heatnexus/${art}` ? new Promise((fertig, scheitern) => (antworten = () => (gelingt ? fertig(stand) : scheitern(new Error("weg"))))) : {});
+  const seite = bauen([anlage("Haus", "a", { heizkreise: [{ automatik: "sensor.a" }] })], {}, { ws });
+  await abwarten();
+  if (antworten) antworten();
+  await abwarten();
+  seite.flaeche[`_${art}`] = art === "befund" ? stand.anlagen : stand;
+  seite.flaeche[`_${art}Zeit`] = 1;
+  seite.flaeche._versuchAbsagen(art);
+  seite.flaeche._hilfeSpringen({ anlage: seite.flaeche._anlagen()[0], ...ziel });
+  await abwarten();
+  const vorher = lage(seite).karte;
+  antworten();
+  await abwarten();
+  return [vorher, lage(seite).karte];
+};
+{
+  const asche = { art: "pflege_asche", status: "sammelt", wert: null, angaben: {} };
+  const wartung = { anlagen: { a: { lage: {}, abschnitte: [{ art: "pflege", kennung: "K", titel: "Kessel", befunde: [asche] }] } } };
+  const kreise = { darf_aendern: true, heizkreise: [{ heizkreis: "k1", anlage_id: "a", name: "Kreis", eingerichtet: true, zustand: "programm", konfig: { aktiv: true, modus: "schalten" } }] };
+  const zurPflege = { reiter: "wartung", karte: "pflege" };
+  befund.alterStand = {
+    auswertung: await altern("befund", zurPflege, wartung, true),
+    auswertungFehler: await altern("befund", zurPflege, wartung, false),
+    automatikFehler: await altern("automatik", { reiter: "automatik", karte: "automatik:k1", heizkreis: "k1" }, kreise, false),
+  };
+}
+
+// Unter „Alle“ ausgeblendet, an der einzelnen Anlage sichtbar: Es zählt die Ansicht, in die der Sprung führt.
+{
+  const seite = bauen([anlage("Haus", "a"), anlage("Hof", "b")]);
+  const sicht = [];
+  seite.flaeche._hilfeWasser = (gemeint) => (sicht.push([gemeint.id, seite.flaeche._anlageIndex]), []);
+  seite.flaeche._hilfeThemen(seite.flaeche._anlagen());
+  befund.sicht = { gesucht: [...new Set(sicht.map(String))], danach: seite.flaeche._anlageIndex };
+}
+
 console.log(JSON.stringify(befund));
 process.exit(0);

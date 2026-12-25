@@ -111,13 +111,25 @@ export const HilfethemenMixin = (Basis) =>
         const text = anlagen.flatMap((anlage) => anlage.hilfe_liste || []).find((erklaerung) => erklaerung.titel === titel);
         return text ? { ...fertig, erklaerung: text } : null;
       }
-      const ziele = anlagen.flatMap((anlage) => eintrag.ziele(this, anlage).map((ziel) => ({ ...ziel, anlage })));
+      const ziele = anlagen.flatMap((anlage) => this._hilfeAusSicht(anlage, () => eintrag.ziele(this, anlage)).map((ziel) => ({ ...ziel, anlage })));
       return ziele.length ? { ...fertig, ziele } : null;
     }
 
     // -------------------------------------------------------------------
     // Ziele: `{ ort, reiter, karte, stelle }`; `stelle` ist ein Selektor in der Karte
     // -------------------------------------------------------------------
+    /** Ziele suchen, als wäre die Anlage schon gewählt; unter „Alle“ können andere Karten ausgeblendet sein. */
+    _hilfeAusSicht(anlage, suchen) {
+      const vorher = this._anlageIndex;
+      const anlagen = this._anlagen();
+      if (anlagen.length > 1) this._anlageIndex = anlagen.findIndex(({ id }) => id === anlage.id);
+      try {
+        return suchen();
+      } finally {
+        this._anlageIndex = vorher;
+      }
+    }
+
     /** Ob der Reiter und die Karte zu sehen sind, sobald diese Anlage gewählt ist. */
     _hilfeGezeigt(anlage, reiter, karte) {
       const versteckt = ((this._anordnung || {})[reiter] || {}).versteckt || [];
@@ -347,8 +359,9 @@ export const HilfethemenMixin = (Basis) =>
         this._hilfeZiel = null;
         return;
       }
-      // Ein alter Stand der Automatik lädt gerade neu und ersetzt die Karte gleich wieder.
-      if (ziel.reiter === "automatik" && !this._automatikFrisch()) return;
+      // Ein alter Stand lädt gerade neu und ersetzt die Karte gleich wieder; nach einem Fehlschlag bleibt sie stehen.
+      if (ziel.reiter === "automatik" && !this._automatikFrisch() && !this._versuchWartet("automatik")) return;
+      if (ziel.reiter === "wartung" && this._befundLaeuft) return;
       const kennung = this._kartenVorwahl(ziel.anlage) + ziel.karte;
       const passt = (wert) => (ziel.karte.endsWith(":") ? wert.startsWith(kennung) : wert === kennung);
       const karte = [...this.shadowRoot.querySelectorAll("[data-kartenkennung]")].find((element) => passt(element.dataset.kartenkennung));
