@@ -290,6 +290,20 @@ const befund = {};
   ergebnis.darstellungOffen = wurzel.querySelectorAll(".schleier").length;
   document.ausloesen("keydown", { key: "Escape" });
   ergebnis.nachMenue = wurzel.activeElement === wurzel.querySelector(".werkzeuge").querySelector("button");
+
+  // Werte und Übersetzung kommen erst nach dem Aufbau in die Elemente.
+  mitZeilen(["30,5", "40,5"]);
+  const einsetzen = flaeche._aktualisieren;
+  flaeche._aktualisieren = function (...angaben) {
+    einsetzen.apply(this, angaben);
+    const zeile = vorlauf()[1];
+    if (zeile) zeile.textContent = "Betriebswahl Eco";
+  };
+  neu();
+  mitTastatur(wurzel.querySelectorAll("div").find((e) => e.textContent === "Betriebswahl Eco" && e.getAttribute("role") === "button"));
+  neu();
+  ergebnis.spaeterText = alsText();
+  flaeche._aktualisieren = einsetzen;
   befund.fokusHalten = ergebnis;
 
   const kasten = inhalt(flaeche);

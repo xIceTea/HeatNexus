@@ -1228,11 +1228,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
         kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
         lage = self.lage
-        if self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
+        ungeklaert = self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
             lage.betriebswahl, lage.betriebsart, self._abgerufen
-        ):
+        )
+        if ungeklaert:
             self._meldung(kennung, "automatik_nur_ww", ir.IssueSeverity.WARNING)
-        else:
+        # Während einer Warmwasserladung bleibt die Meldung stehen, auch eine ignorierte.
+        elif ungeklaert is not None:
             ir.async_delete_issue(self.hass, DOMAIN, kennung)
 
     def _meldung(

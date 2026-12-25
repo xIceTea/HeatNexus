@@ -3472,6 +3472,29 @@ async def test_ungeklaertes_nur_warmwasser_bleibt_stehen_und_wird_gemeldet(
     assert _issue(hass, "automatik_nur_ww") is None
 
 
+async def test_eine_ignorierte_meldung_bleibt_ueber_eine_warmwasserladung_ignoriert(
+    hass, szenario, freezer
+):
+    """Während der Ladung ist die Betriebswahl nicht zu beurteilen; die Meldung bleibt, wie sie ist."""
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus.automatik.regel import WW_LADUNG
+    from custom_components.heatnexus.const import DOMAIN
+
+    sz = await _nur_ww_ohne_antwort(szenario)
+    freezer.tick(timedelta(minutes=45))
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    meldung = _issue(hass, "automatik_nur_ww")
+    ir.async_ignore_issue(hass, DOMAIN, meldung.issue_id, True)
+
+    for betriebsart in (str(min(WW_LADUNG)), "0"):
+        sz.oids[f"{PREFIX}/2/9/0"] = betriebsart
+        sz.laufzeit._merken()
+        await sz.laufzeit.auswerten()
+        assert _issue(hass, "automatik_nur_ww").dismissed_version is not None
+
+
 async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
     sz = await szenario(ws=False, modus="schalten")
     sz.geschrieben.clear()

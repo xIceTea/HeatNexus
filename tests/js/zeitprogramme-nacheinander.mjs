@@ -120,4 +120,12 @@ await abwarten();
 befund.dialogWieder = ganz() ? [...ganz().querySelectorAll(".zp-wert")].at(-1).value : null;
 befund.dialogHinweis = ganz() ? String(ganz().querySelector(".zp-meldung").textContent || "") : "";
 
+// Wer das Panel inzwischen verlassen hat, bekommt kein Fenster hinter der neuen Seite.
+betont().ausloesen("click");
+await abwarten();
+flaeche.disconnectedCallback();
+abweisen(new Error("abgelehnt"));
+await abwarten();
+befund.dialogNachVerlassen = Boolean(ganz());
+
 console.log(JSON.stringify(befund));

@@ -177,6 +177,7 @@ def test_eine_nach_dem_verlassen_geoeffnete_ebene_wird_gleich_geschlossen(befund
 def test_nach_dem_neuaufbau_steht_der_fokus_an_derselben_stelle(befund):
     fokus = befund["fokusHalten"]
     assert fokus["gleicheStelle"] == "Vorlauf 41,0 °C"
+    assert fokus["spaeterText"] == "Betriebswahl Eco", "Gesucht wird erst mit eingesetzten Werten"
     assert fokus["weg"] is True, "Ohne das Bedienelement gehört der Fokus auf den gewählten Reiter"
     assert fokus["maus"] is True, "Nach einem Mausklick springt kein Fokus"
 

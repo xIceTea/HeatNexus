@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from ..geraete import pufferspeicher, umschaltung
 from ..helpers import get_oid_value
 from . import pufferlage
 from .auswertung import Puffergeraet
@@ -19,6 +20,17 @@ def puffer(coordinator: Any) -> list[tuple[str, str]]:
         if b.get("fct_type") == pufferlage.FCT_PUFFER and oid.endswith(pufferlage.SOLL):
             gefunden.setdefault(oid[: -len(pufferlage.SOLL)], b.get("device_id") or "")
     return sorted(gefunden.items())
+
+
+def ohne_ausgang(coordinator: Any) -> bool:
+    """Ob ein Puffer ohne lesbaren Anforderungsausgang da ist: Typ 21, oder 15 ohne ein Modul des Typs 16."""
+    module: dict[Any, set[str]] = {}
+    for b in beschreibungen(coordinator):
+        module.setdefault(b.get("fct_type"), set()).add("/".join(str(b.get("oid")).split("/")[:3]))
+    mit_ausgang = module.get(pufferlage.FCT_PUFFER, set())
+    return pufferspeicher.FCT_TYPE in module or bool(
+        module.get(umschaltung.FCT_TYPE, set()) - mit_ausgang
+    )
 
 
 def abruf(coordinator: Any) -> set[str]:
