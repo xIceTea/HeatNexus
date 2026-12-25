@@ -257,6 +257,34 @@ async def test_doppelte_herstellernamen_tragen_keine_adresse(anlage, umfang):
     assert not mit_adresse, mit_adresse
 
 
+async def test_benannte_werksebene_der_biowin_2_wird_nicht_schneller_gelesen(monkeypatch):
+    """Takt und Bedienung hängen teils am Namen; der Name darf keine Anfragen hinzufügen."""
+    from custom_components.heatnexus import geraete
+
+    async def lage() -> dict[str, tuple]:
+        client, _, _ = await erkennen("biowin-1415-puffer", "alles")
+        rang = client._KLASSEN_RANG
+        return {
+            d["id"]: (
+                d["type"],
+                d["oid"],
+                d["name"],
+                rang[client._klasse_im_profil(d, "schongang")],
+            )
+            for d in _mit_oid(client.devices)
+        }
+
+    benannt = await lage()
+    monkeypatch.setitem(geraete.NAMEN, 9, {})
+    ohne = await lage()
+    assert benannt.keys() == ohne.keys()
+    neu = [i for i in ohne if ohne[i][2].startswith("Datenpunkt ") and ohne[i][2] != benannt[i][2]]
+    assert "Solltemperatur Kesselregler" in {benannt[i][2] for i in neu}
+    for i in neu:
+        assert benannt[i][:2] == ohne[i][:2]
+        assert benannt[i][3] >= ohne[i][3], benannt[i]
+
+
 @pytest.mark.parametrize(("anlage", "umfang"), FAELLE)
 async def test_der_abruf_fragt_nur_bekannte_adressen(anlage, umfang):
     erg = await _lauf(anlage, umfang)

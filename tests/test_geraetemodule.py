@@ -7,6 +7,7 @@ Funktionstyp doppelt vergeben ist und dass die Angaben zueinander passen.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import pytest
 
@@ -380,6 +381,21 @@ def test_keine_zwei_tasten_eines_geraets_heissen_gleich(geraete):
         (9, "20/102", "Thermoelement Reserve"),
         (25, "20/102", "Aschetemperatur"),
         (9, "43/26", "Solltemperatur Brennkammer"),
+        (9, "20/117", "EnergyHold Kaskadenstatus"),
+        (9, "39/60", "Solltemperatur Kesselregler"),
+        (9, "39/99", "Kaskade Kessel-Solltemperatur"),
+        (9, "39/102", "Kaskade Wärmeanforderung"),
+        (9, "39/111", "Spannung Analogeingang"),
+        (9, "43/2", "Brennstoffmenge bis Hauptreinigung"),
+        (9, "43/6", "Brennraum-Unterdruck bei Fehler"),
+        (9, "43/12", "Temperatur Brennkammer kompensiert"),
+        (9, "43/17", "Brennstoffmenge bis Reinigung"),
+        (9, "43/33", "Maximale Anzahl Saugzyklen"),
+        (9, "43/52", "Erfolgreiche Befüllungen Sonde 1"),
+        (9, "43/59", "Erfolgreiche Befüllungen Sonde 8"),
+        (9, "43/68", "Fehlgeschlagene Befüllungen Sonde 1"),
+        (9, "43/75", "Fehlgeschlagene Befüllungen Sonde 8"),
+        (9, "43/93", "Netzfrequenz"),
         (25, "39/38", "Stokerschnecke Motorstrom"),
         (7, "51/15", "Abtaubedarfsankündigung"),
         (26, "54/42", "Stellgrad Pumpe"),
@@ -391,6 +407,13 @@ def test_werte_ohne_herstellernamen_heissen_wie_in_windhagers_texten(
 ):
     """Die Gerätetabelle führt diese Adressen nicht; ohne Eintrag hießen sie nach ihrer Adresse."""
     assert geraete.NAMEN[fct_type][adresse] == name
+
+
+def test_die_kompensierte_brennkammertemperatur_gilt_nicht_als_messwert(geraete):
+    """Das Schaubild findet die Brennkammertemperatur am Namen; der bereinigte Wert gehört nicht dorthin."""
+    from custom_components.heatnexus.schema.werte import BRENNKAMMER_IST
+
+    assert not re.search(BRENNKAMMER_IST, geraete.NAMEN[9]["43/12"], re.IGNORECASE)
 
 
 def test_der_zustand_der_bivalenz_hat_auswahltexte():
