@@ -16,7 +16,9 @@ Tippfehlern oder englischen Resten; je Eintrag Herstellertext und eigene Fassung
 
 Dazu kommt mit `--abhilfe` eine JSON-Datei mit den Abhilfetexten der
 Störungstabellen aus Windhagers Bedienungsanleitungen. Sie füllt das Feld
-`behebung` der deutschen Störungstexte; `info` bleibt der Herstellertext.
+`behebung` der deutschen Störungstexte; `info` bleibt der Herstellertext. Die
+Fassungen der Fremdsprachen stehen in `tools/abhilfe_sprachen.json` unter dem
+deutschen Text; ändert er sich, bleibt die Übersetzung draußen.
 
 Ergebnis sind diese Dateien der Integration:
 
@@ -56,6 +58,7 @@ REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "custom_components" / "heatnexus"
 EIGENE_NAMEN = Path(__file__).resolve().parent / "datenpunktnamen.json"
 KORREKTUREN = Path(__file__).resolve().parent / "herstellerdaten_korrekturen.json"
+ABHILFE_SPRACHEN = Path(__file__).resolve().parent / "abhilfe_sprachen.json"
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -717,6 +720,25 @@ def ergaenze_behebung(tabelle: dict[str, dict[str, str]], abhilfe: dict) -> int:
     return anzahl
 
 
+def uebersetze_behebung(
+    stoerungen: dict[str, dict[str, dict[str, str]]], fassungen: dict[str, dict[str, str]]
+) -> list[str]:
+    """Jede deutsche `behebung` in die Fremdsprachen übernehmen; zurück kommen Codes ohne Fassung."""
+    ohne = set()
+    for code, eintrag in stoerungen["de"].items():
+        if (behebung := eintrag.get("behebung")) is None:
+            continue
+        for sprache, tabelle in stoerungen.items():
+            if sprache == "de":
+                continue
+            fassung = fassungen.get(behebung, {}).get(sprache)
+            if fassung and code in tabelle:
+                tabelle[code]["behebung"] = fassung
+            else:
+                ohne.add(code)
+    return sorted(ohne)
+
+
 def main() -> int:
     """Kommandozeile."""
     parser = argparse.ArgumentParser(
@@ -760,6 +782,8 @@ def main() -> int:
         ergaenze_stoerungen(stoerungen[sprache], sprache)
         berichtige_stoerungen(stoerungen[sprache], sprache)
         ergaenze_gleiche(stoerungen[sprache])
+    abhilfe_sprachen = json.loads(ABHILFE_SPRACHEN.read_text(encoding="utf-8"))
+    ohne_fassung = uebersetze_behebung(stoerungen, abhilfe_sprachen)
     eigene = json.loads(EIGENE_NAMEN.read_text(encoding="utf-8"))
     eigen_ergaenzt, veraltet = ergaenze_eigene_namen(namen, sprachen, eigene)
     korrekturen = json.loads(KORREKTUREN.read_text(encoding="utf-8"))
@@ -771,6 +795,8 @@ def main() -> int:
     print(f"Funktionstypen  : {len(ebenen)}")
     print(f"Störungstexte   : {len(stoerungen['de'])}")
     print(f"davon Behebung  : {behebungen}" + ("" if args.abhilfe else " (ohne --abhilfe)"))
+    if ohne_fassung:
+        print(f"Behebung fehlt  : {', '.join(ohne_fassung)} (tools/abhilfe_sprachen.json)")
     for sprache, inhalt in sprachen.items():
         print(f"Namen {sprache:<10}: {len(inhalt['names'])}, Enum-Tabellen {len(inhalt['enums'])}")
         print(f"Störungen {sprache:<6}: {len(stoerungen[sprache])}")

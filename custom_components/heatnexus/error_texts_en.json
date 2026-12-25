@@ -1,9 +1,11 @@
 {
  "AL1": {
+  "behebung": "The primary airflap no longer reaches its position. Primary airflap motor or limit switch defective. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Primary airflap blocked or defective",
   "text": "Primary airflap defective"
  },
  "AL10": {
+  "behebung": "The boiler does not start up. The ember bed slider is jammed by a foreign object.\nSwitch off the main switch and secure it with a padlock against being switched on again. Open the ash compartment door carefully (there may still be embers inside) and remove the foreign object. Reset or delete the message and check whether there are any further messages. If there is molten ash or there are large lumps in the ash, the fuel selection should be switched to “slaggy”. If the error returns after the change, a fuel with an ash content of less than 1.5 % must be used. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ember bed slider blocked"
  },
@@ -28,10 +30,12 @@
   "text": "Accumulator sensor TPO defective"
  },
  "AL107": {
+  "behebung": "The fan impeller is jammed or does not move.\na) The fan impeller is dirty: clean it (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages.\nb) The fan plug is loose or has not clicked into place: push the plug together firmly. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Clean impeller",
   "text": "Induced draught fan defective"
  },
  "AL11": {
+  "behebung": "The boiler does not start up. The ash slider is jammed by a foreign object.\nSwitch off the main switch and secure it with a padlock against being switched on again. Open the ash compartment door carefully (there may still be embers inside) and remove the foreign object. Reset or delete the message and check whether there are any further messages. If there is molten ash or there are large lumps in the ash, the fuel selection should be switched to “slaggy”. If the error returns after the change, a fuel with an ash content of less than 1.5 % must be used. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash slider blocked"
  },
@@ -44,10 +48,12 @@
   "text": "ZSK boilersensor defective"
  },
  "AL119": {
+  "behebung": "Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the boiler) – risk of false air entering. Reset or delete the message and check whether there are any further messages.",
   "info": "Follow operating manual",
   "text": "Ashbox not available"
  },
  "AL12": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Empty the hopper and remove foreign objects, see the operating manual of the boiler. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Hopper auger blocked"
  },
@@ -56,10 +62,12 @@
   "text": "No flame formation in control mode"
  },
  "AL129": {
+  "behebung": "The maximum burnout time has been exceeded.\na) The main cleaning of the pellet boiler must be carried out (see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.\nb) Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the pellet boiler) – risk of false air entering.\nc) Contact Windhager customer service or a heating specialist.",
   "info": "Perform main cleaning according to operation manual",
   "text": "Maximum burnout time exceeded"
  },
  "AL13": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Unscrew the maintenance cover at the side of the stoker auger and remove foreign objects from the auger. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Stoker auger blocked"
  },
@@ -68,58 +76,72 @@
   "text": "Combustion chamber temperature too low"
  },
  "AL131": {
+  "behebung": "a) Check the fuel in the storage room and refill if necessary.\nb) The water content of the fuel is too high. Use a permitted fuel – see the operating manual of the boiler. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Flame-out / water content wood chips too high"
  },
  "AL133": {
+  "behebung": "The boiler temperature is above 100 °C. The boiler goes into the burnout phase and the induced draught fan is switched off immediately.\na) Check the water level or pressure in the heating system – top up and bleed.\nb) Air in the heating system – bleed.\nc) Heating pump or DHW tank charging pump jammed or defective – get the pump turning or repair it. Once the boiler water temperature has dropped below 90 °C, remove the cover cap and press release button B7.1 of the safety thermostat firmly, or reset or delete the message, and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify system and filling pressure",
   "text": "Safety temperature shut-down"
  },
  "AL134": {
+  "behebung": "Check the burn-back protection on the stoker auger. If it has tripped, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Overtemperature on stoker auger"
  },
  "AL135": {
+  "behebung": "The boiler goes into the burnout phase and conveys pellets into the combustion chamber.\na) Check the level in the water container (see the operating manual of the pellet boiler). If there is no water in the container (the burn-back protection has tripped), contact Windhager customer service.\nb) Check the burner and remove all pellets from the burner pot.\nc) Open the combustion chamber door, remove the cover cap on the safety thermostat of the auger tube and press release button B8.1 firmly. If ignition does not work the first time (alarm 171), reset or delete the message (the pellets in the auger conveyor have been affected by the higher temperature).",
   "info": "Press release button B8.1",
   "text": "Excess temperature on auger tube"
  },
  "AL144": {
+  "behebung": "The safety temperature limiter or an external safety device has tripped.\na) Check the water level or pressure in the heating system – top up and bleed.\nb) Air in the heating system – bleed.\nc) Heating pump or DHW tank charging pump jammed or defective – get the pump turning or repair it.\nd) Check the external safety device (e.g. low-water cut-off). Once the boiler water temperature has dropped below 90 °C, open the cladding door and the flap, remove the cover cap and press the release button of the safety temperature limiter firmly. If the fault returns, contact Windhager customer service or a heating specialist.",
   "info": "Verify safety devices",
   "text": "Safety temperature shut-down"
  },
  "AL147": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Bottom shut-off slider defective"
  },
  "AL148": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Clean the feed pipe at the shut-off slider. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Top shut-off slider defective"
  },
  "AL149": {
+  "behebung": "Close the storage room door. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify safety devices storage room, follow operating manual",
   "text": "Savety devices storage room"
  },
  "AL15": {
+  "behebung": "The 230 V mains voltage for the automatic firing unit is missing. Contact Windhager customer service or a heating specialist.",
   "info": "Verify 230VAC power supply",
   "text": "230V not reached"
  },
  "AL150": {
+  "behebung": "Fit the cover on the hopper – see the operating manual of the boiler. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify daily hopper suction feed system, following operating manual",
   "text": "Cover of hopper suction feed system open"
  },
  "AL151": {
+  "behebung": "Check the cold water connection, e.g. shut-off valve closed, filter clogged. Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify water supply",
   "text": "No flow at drain rinsing"
  },
  "AL152": {
+  "behebung": "The flushing valve is leaking. Shut off the cold water connection to avoid unnecessary water consumption. Contact Windhager customer service or a heating specialist.",
   "info": "Close water supply",
   "text": "Drain valve doesn´t close"
  },
  "AL153": {
+  "behebung": "Check the cold water connection, e.g. shut-off valve closed, filter clogged. Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify water supply",
   "text": "No flow at heat exchanger rinsing"
  },
  "AL154": {
+  "behebung": "The flushing valve is leaking. Shut off the cold water connection to avoid unnecessary water consumption. Contact Windhager customer service or a heating specialist.",
   "info": "Close water supply",
   "text": "Valve heat exchanger doesn´t close"
  },
@@ -128,14 +150,17 @@
   "text": "Low water cut-off has tripped"
  },
  "AL156": {
+  "behebung": "The boiler goes into the burnout phase. The main cleaning of the pellet boiler must be carried out (see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.\na) Cover of the secondary heating surfaces leaking: check that it is firmly closed (see the operating manual of the pellet boiler). Reset or delete the message.\nb) Primary air pipe blocked with ash: vacuum the primary air pipe (see the operating manual of the pellet boiler).\nc) Combustion chamber door leaking – check the seal and replace it if necessary. Reset or delete the message.\nd) Flue pipe or chimney blocked: have it cleaned. Reset or delete the message.\ne) Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the pellet boiler) – risk of false air entering.\nf) Pressure sensor defective: contact Windhager customer service or a heating specialist.",
   "info": "No negative pressure in combustion chamber or sensor defective",
   "text": "No negative pressure in combustion chamber"
  },
  "AL157": {
+  "behebung": "The boiler goes into the burnout phase. The main cleaning of the boiler must be carried out (see the operating manual of the boiler).\na) Upper cleaning cover at the secondary heating surfaces leaking: check that it is firmly closed (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages.\nb) Combustion chamber door leaking – check the seal and replace it if necessary. Reset or delete the message and check whether there are any further messages.\nc) Flue pipe or chimney blocked: clean it. Reset or delete the message and check whether there are any further messages.\nd) Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the boiler) – risk of false air entering.\ne) Cover of the ash compartment below the secondary heating surfaces leaking: check that it is firmly closed (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Primary air quantity not correct"
  },
  "AL16": {
+  "behebung": "The actual speed deviates from the set speed. The boiler goes into the burnout phase.\na) The fan impeller and fan housing are dirty: clean them. Press the reset button.\nb) The fan plug is loose or has not clicked into place: push the plug (on the rear wall of the boiler) together firmly.\nc) Have the motor of the induced draught fan replaced: contact Windhager customer service or a heating specialist.",
   "info": "Clean impeller and clean blower box",
   "text": "Induced draught fan defective"
  },
@@ -164,26 +189,32 @@
   "text": "Power supply for heat pump missing"
  },
  "AL17": {
+  "behebung": "The fan impeller is jammed or does not move.\na) The fan impeller is dirty: clean it (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages.\nb) The fan plug is loose or has not clicked into place: push the plug together firmly. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Clean impeller",
   "text": "Induced draught fan defective"
  },
  "AL171": {
+  "behebung": "No flame forms during heating up. The heating-up process is aborted.\na) The main cleaning of the pellet boiler must be carried out (see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.\nb) Too much dust in the pellets causes the auger to run empty (a fuel feed may have been started in the meantime). Empty the hopper completely (see the operating manual of the pellet boiler) and remove the dust. Alarm message 171 can appear up to 2 times before the boiler is running again. Reset or delete the message.\nc) The auger conveyor is jammed by a foreign object: clean the hopper (see the operating manual of the pellet boiler), remove the foreign object through the opening above the auger and refill the hopper. Alarm message 171 can appear up to 2 times before the boiler is running again. Reset or delete the message.\nd) Ignition defective: contact Windhager customer service or a heating specialist.",
   "info": "Clean burner pot",
   "text": "Maximum heating time exceeded"
  },
  "AL176": {
+  "behebung": "Clean the lambda probe through the cleaning opening at the ash compartment below the secondary heating surfaces. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Purging not successful"
  },
  "AL179": {
+  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nSwitch off the main switch and secure it with a padlock against being switched on again.\nb) Level control proximity switch dirty. Move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages.\nc) Ignition opening on the cone blocked: clean it. Reset or delete the message. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Primary ignition not successful"
  },
  "AL18": {
+  "behebung": "The actual speed deviates from the set speed. The boiler goes into the burnout phase.\na) The fan impeller is dirty: clean it (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages.\nb) The fan plug is loose or has not clicked into place: push the plug together firmly. Reset or delete the message and check whether there are any further messages.\nc) Have the motor of the induced draught fan replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify ID-Fan and blower box",
   "text": "Induced draught fan unstable"
  },
  "AL180": {
+  "behebung": "Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Secondary ignition not successful"
  },
@@ -192,10 +223,12 @@
   "text": "No communication with MES Module"
  },
  "AL187": {
+  "behebung": "The boiler goes into the burnout phase.\na) Check the connecting cable and plug connection from the InfoWIN Touch to the automatic firing unit. Reset or delete the message and check whether there are any further messages.\nb) Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify linkage of firing automate and connections",
   "text": "No communication with firing automate"
  },
  "AL188": {
+  "behebung": "When this error occurs, a reset is carried out automatically after 1 minute. If the fault returns, contact Windhager customer service or a heating specialist.",
   "info": "Internal error occurred",
   "text": "Internal error occurred"
  },
@@ -216,6 +249,7 @@
   "text": "Combustion chamber door opened in operation"
  },
  "AL197": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Control of suction feed system failed"
  },
@@ -224,90 +258,112 @@
   "text": "System offline"
  },
  "AL2": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Primary air valve does not open"
  },
  "AL20": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Suctionturbine defective"
  },
  "AL27": {
+  "behebung": "a) Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the ignition element replaced: contact Windhager customer service or a heating specialist.",
   "info": "Ignition element defective",
   "text": "Ignition element defective"
  },
  "AL29": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Secondary ignition element defective"
  },
  "AL3": {
+  "behebung": "The secondary airflap no longer reaches its position. Secondary airflap motor or limit switch defective. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Secondary airflap blocked or defective",
   "text": "Secondary airflap defective"
  },
  "AL35": {
+  "behebung": "Switch off both main switches and secure them with a padlock against being switched on again: at the boiler and at control panel 3 – this is located near the storage room. Open the maintenance cover on the transfer block and clean it. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Main relay suction feed system defective"
  },
  "AL37": {
+  "behebung": "No pellets can be fed. The boiler does not start up.\na) The flap in the feed unit does not open by itself – clean the flap and check that it moves freely (see the operating manual of the pellet boiler). Press the reset button.\nb) The suction turbine of the feed unit no longer switches off: unplug the mains plug. Contact Windhager customer service or a heating specialist.",
   "info": "Verify flap in feed unit",
   "text": "Fuel feed flap does not open"
  },
  "AL38": {
+  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "Feed system is not sucking in any fuel"
  },
  "AL39": {
+  "behebung": "The parking position for the shut-off function of the external combustion air intake cannot be reached. The boiler does not start up. Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify changeover unit",
   "text": "Probe switching defective"
  },
  "AL40": {
+  "behebung": "The shut-off unit no longer moves or can no longer close. The boiler goes into the burnout phase and is locked.\na) Shut-off unit jammed: reset the message. If the alarm message remains, contact Windhager customer service or a heating specialist.\nb) Motor of the shut-off unit defective: contact Windhager customer service or a heating specialist.\nc) Limit switch of the shut-off unit defective: contact Windhager customer service or a heating specialist.",
   "info": "Shut-off unit of fuel feed systm does not open or close.",
   "text": "Shut-off unit defect"
  },
  "AL41": {
+  "behebung": "The limit switch for the hopper cover is defective.\na) Check the limit switch: with the cover open, the LED on the switch must not light up; with the cover closed, it must light up. If the switch is defective, contact Windhager customer service or a heating specialist.\nb) Reset the message. If the alarm message returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify switch of fuel hopper cover",
   "text": "Switch fuel hopper cover defective"
  },
  "AL42": {
+  "behebung": "The suction turbine runs continuously or its monitoring is defective. Unplug the boiler at the mains plug and disconnect it from the power supply. Contact Windhager customer service or a heating specialist.",
   "info": "Unplug main power from the boiler",
   "text": "Relay of suction turbine defect"
  },
  "AL43": {
+  "behebung": "Switch off both main switches and secure them with a padlock against being switched on again: at the boiler and at control panel 3 – this is located near the storage room. Open the maintenance cover on the transfer block and clean it. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Fuel conveyor blocked"
  },
  "AL44": {
+  "behebung": "Switch off both main switches and secure them with a padlock against being switched on again: at the boiler and at control panel 3 – this is located near the storage room. Open the maintenance cover on the transfer block and clean it. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Overfilling of fuel conveyor"
  },
  "AL45": {
+  "behebung": "No pellets can be fed and the hopper is empty. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "All select probes without fuel"
  },
  "AL5": {
+  "behebung": "The ash removal motor no longer moves or no longer reaches its end position. The boiler goes into the burnout phase.\na) Burner dirty: clean the burner pot as described in the operating manual of the boiler. Reset the message. If the alarm message remains, contact Windhager customer service or a heating specialist.\nb) Ash removal motor defective: contact Windhager customer service or a heating specialist.\nc) Limit switch defective: contact Windhager customer service or a heating specialist.",
   "info": "Ash removal / Grate shaking defective or blocked. Clean burner pot.",
   "text": "Ash removal / Grate shaking defective"
  },
  "AL50": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of stoker auger defective"
  },
  "AL51": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of fuel conveyor defective"
  },
  "AL52": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of hopper auger defective"
  },
  "AL53": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of fuel conveyor defective"
  },
  "AL54": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of transport auger defective"
  },
  "AL55": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of suction turbine defective"
  },
@@ -316,50 +372,62 @@
   "text": "Burner malfunction"
  },
  "AL6": {
+  "behebung": "The boiler goes into the burnout phase and the induced draught fan is stopped immediately.\na) Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the motor of the auger conveyor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Auger conveyor motor defective",
   "text": "Auger conveyor motor defective"
  },
  "AL62": {
+  "behebung": "The external air flap (optional) does not open.\na) Check the air flap. Reset or delete the message.\nb) Contact Windhager customer service or a heating specialist.",
   "info": "Air intake flap defective or does not open.",
   "text": "Air intake flap defective"
  },
  "AL63": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Open the maintenance cover on the transfer block of the riser/intermediate auger and clean it. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Transport auger blocked"
  },
  "AL64": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Open the maintenance cover on the transfer block of the riser/intermediate auger and clean it. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Overfilling on transport auger"
  },
  "AL68": {
+  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check or adjust the switching travel of the cladding door switch (audible click) – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
   "info": "Verify cladding door sensor",
   "text": "Cladding door switch defective"
  },
  "AL69": {
+  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nb) Level control proximity switch dirty.\nSwitch off the main switch and secure it with a padlock against being switched on again.\nc) Move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify Storage room/Fuel hopper, follow operating manual",
   "text": "Fuel conveyor into the burner doesn´t work"
  },
  "AL7": {
+  "behebung": "The auger conveyor is blocked or no longer moves. The boiler goes into the burnout phase.\na) Reset or delete the message. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the motor of the auger conveyor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Fuel conveyor blocked",
   "text": "Auger conveyor blocked"
  },
  "AL71": {
+  "behebung": "The boiler goes into the burnout phase, but the fan does not run. Switch the emergency heating switch or escape route switch back on. Reset or delete the message and check whether there are any further messages.",
   "info": "Verify switch setting on safety switch and emergency switches",
   "text": "Safety/emergency switch open"
  },
  "AL72": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Savety devices fuel conveyor"
  },
  "AL73": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Internal power supply defective"
  },
  "AL76": {
+  "behebung": "The boiler goes into the burnout phase.\na) Reset or delete the message and check whether there are any further messages. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the boiler sensor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify boiler sensor and connections",
   "text": "Boiler sensor defective"
  },
  "AL78": {
+  "behebung": "The boiler goes into the burnout phase.\na) The Thermocontrol sensor is too cold (< 0 °C). Warm up the sensor. Reset or delete the message and check whether there are any further messages.\nb) Reset or delete the message and check whether there are any further messages. If the fault returns immediately, after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nc) Have the Thermocontrol sensor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify thermocontrol sensor and connections",
   "text": "Thermocontrol sensor defective"
  },
@@ -372,6 +440,7 @@
   "text": "Heating surface cleaning defective"
  },
  "AL81": {
+  "behebung": "The flue gas temperature cannot be displayed. Have the flue gas temperature sensor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify flue gas temperature sensor and connections",
   "text": "Flue gas temperature sensor defective"
  },
@@ -380,18 +449,22 @@
   "text": "Maximum exhaust temperature exceeded"
  },
  "AL88": {
+  "behebung": "a) Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the O2 probe replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify O2 probe and connections",
   "text": "O2 probe defective"
  },
  "AL89": {
+  "behebung": "a) Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.\nb) Have the O2 probe and/or the transformer replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify O2 probe, transformer and connections",
   "text": "O2 probe heating element defective"
  },
  "AL9": {
+  "behebung": "Ash removal blocked. The boiler does not start up.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nSwitch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash removal blocked"
  },
  "AL90": {
+  "behebung": "a) Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the boiler) – risk of false air entering. Reset or delete the message and check whether there are any further messages.\nb) Upper cleaning cover at the secondary heating surfaces leaking: check that it is firmly closed (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages.\nc) Cover of the ash compartment below the secondary heating surfaces leaking: check that it is firmly closed (see the operating manual of the boiler). Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "O2-Value out of the limits. Follow operating manual!",
   "text": "Failure O2-Value"
  },
@@ -416,34 +489,42 @@
   "text": "Secondary airflap: running times differ"
  },
  "FE204": {
+  "behebung": "Contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Valve fluegas recirculation defective"
  },
  "FE206": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify auger conveyor and proximity switch",
   "text": "Monitoring of auger conveyor defective"
  },
  "FE208": {
+  "behebung": "Clean the heating surfaces – see the operating manual of the boiler. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify heating surface mechanism",
   "text": "Heating surfaces mechanism defective"
  },
  "FE209": {
+  "behebung": "Ash removal blocked. The boiler continues to run for a maximum of 20 hours. Before any cleaning, always switch the boiler off first via “Operator level” → “Service burn-off” → “OK”.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nSwitch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash removal blocked"
  },
  "FE214": {
+  "behebung": "Contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash bin conveyor fault"
  },
  "FE226": {
+  "behebung": "a) No fuel in front of the ignition opening. Heating up was not carried out according to the instructions. Press the reset button.\nb) The ignition opening in the lighting door or at the vertical grate is blocked with ash: clean it. Press the reset button.\nc) Ignition element defective: contact Windhager customer service or a heating specialist.",
   "info": "Ignition failurel",
   "text": "No flame during ignition"
  },
  "FE238": {
+  "behebung": "No fuel can be fed. The boiler does not start up. There is no fuel in the storage room. Emergency operation: Switch off the feed system. Fill the hopper with fuel by hand – see the operating manual of the boiler. The boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "Feed system is not sucking in any fuel"
  },
  "FE239": {
+  "behebung": "No pellets can be fed. The boiler does not start up. Reset or delete the message and check whether there are any further messages. If the error returns after the reset, contact Windhager customer service or a heating specialist. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify changeover unit",
   "text": "Probe switching defective"
  },
@@ -452,14 +533,17 @@
   "text": "Shut-off unit of fuel feed system open"
  },
  "FE241": {
+  "behebung": "The hopper cover is open. Close the cover.\na) The hopper cover is open: close the cover.\nb) Pellets are lying on the sealing surface of the cover: remove them and close the cover completely.\nc) Limit switch of the hopper defective: contact Windhager customer service or a heating specialist.",
   "info": "Close cover fuel hopper",
   "text": "Cover fuel hopper open"
  },
  "FE242": {
+  "behebung": "The suction turbine runs continuously or its monitoring is defective. Turn the main switch to the “0” position and secure it with a padlock against being switched on again. Contact Windhager customer service or a heating specialist.",
   "info": "Switch off the main switch and secure it against being switched on again. Contact customer service or a heating specialist.",
   "text": "Suction turbine relay faulty"
  },
  "FE245": {
+  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "All select probes without fuel"
  },
@@ -468,34 +552,42 @@
   "text": "Fuel hopper empty"
  },
  "FE250": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of stoker auger defective"
  },
  "FE251": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of fuel conveyor defective"
  },
  "FE252": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of hopper auger defective"
  },
  "FE253": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of fuel conveyor  defective"
  },
  "FE254": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of transport auger defective"
  },
  "FE255": {
+  "behebung": "Switch off the main switch for at least 30 seconds and only then switch it on again. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Switch the main switch off-on, follow operating manual",
   "text": "Control of suction turbine defective"
  },
  "FE260": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Open the maintenance cover on the transfer block and clean it. With a suction feed system, also check the feed pipe directly next to it and the filter screen in the hopper (see also the operating manual of the boiler) and clean them if necessary. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Fuel conveyor storage room blocked"
  },
  "FE261": {
+  "behebung": "Switch off the main switch and secure it with a padlock against being switched on again. Open the maintenance cover on the transfer block and clean it. With a suction feed system, also check the feed pipe directly next to it and the filter screen in the hopper (see also the operating manual of the boiler) and clean them if necessary. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Overfilling of fuel conveyor storage room"
  },
@@ -504,6 +596,7 @@
   "text": "Loading door switch not operating"
  },
  "FE268": {
+  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check or adjust the switching travel of the cladding door switch (audible click) – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
   "info": "Verify cladding door sensor",
   "text": "Cladding door switch defective"
  },
@@ -512,6 +605,7 @@
   "text": "Flow sensor indoor unit defective"
  },
  "FE281": {
+  "behebung": "The flue gas temperature cannot be displayed. Have the flue gas temperature sensor replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify flue gas temperature sensor and connections",
   "text": "Flue gas temperature sensor defective"
  },
@@ -532,6 +626,7 @@
   "text": "Frost protection heat pump"
  },
  "FE296": {
+  "behebung": "If the mixing valve function is switched on, the flow temperature sensor is monitored. If this sensor fails (open circuit, short circuit), error 296 is displayed. The heating circuit remains in operation; the motorised mixing valve is no longer controlled. Once the error has been corrected, e.g. sensor defective or cable broken, wrong setting under module functions, or if the mixing valve function is switched off, the error is reset.",
   "info": "Verify sensors and connections",
   "text": "Flow temperature sensor defective"
  },
@@ -540,6 +635,7 @@
   "text": "Setpoint not reached"
  },
  "FE298": {
+  "behebung": "The error clears at the next burnout. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Boiler minimum temparture is not reached"
  },
@@ -548,6 +644,7 @@
   "text": "Return temperature sensor defective"
  },
  "FE300": {
+  "behebung": "If the hot water function is switched on, the DHW sensor is monitored. If this sensor fails (open circuit, short circuit), error 300 is displayed. The hot water function is deactivated. Once the error has been corrected or if the hot water function is switched off, the error is reset.",
   "info": "Verify sensors and connections",
   "text": "DHW sensor defective"
  },
@@ -584,10 +681,12 @@
   "text": "Accumulator sensor TPS defective"
  },
  "FE316": {
+  "behebung": "If the solar function is switched on, the collector sensor is monitored. If this sensor fails (open circuit, short circuit), error 316 is displayed. The solar function is deactivated. Once the error has been corrected or if the solar function is switched off, the error is reset.",
   "info": "Verify sensors and connections",
   "text": "Collector sensor defective"
  },
  "FE317": {
+  "behebung": "If the circulation pump with temperature control is activated, the DHW circulation sensor is monitored. If this sensor fails (open circuit, short circuit), error 317 is displayed. The circulation pump control is deactivated. Once the error has been corrected or if the circulation pump with temperature control is switched off, the error is reset.",
   "info": "Verify sensors and connections",
   "text": "Secondary DHW pump sensor defective"
  },
@@ -596,38 +695,47 @@
   "text": "Accumulator sensor TPT defective"
  },
  "FE320": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The cleaning of the pellet boiler must be carried out (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the cleaning must be confirmed.",
   "info": "Empty the ash pan, remove ash from heat exchanger base. Clean thermocontrol sensor",
   "text": "Emergency operation! Cleaning required"
  },
  "FE321": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The main cleaning of the pellet boiler must be carried out (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual.",
   "text": "Emergency operation! Main cleaning required"
  },
  "FE322": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The cleaning of the pellet boiler must be carried out (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the cleaning must be confirmed.",
   "info": "Empty ash container, clean burner and combustion chamber",
   "text": "Emergency operation! Cleaning required"
  },
  "FE323": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The main cleaning of the pellet boiler must be carried out (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual.",
   "text": "Emergency operation! Main cleaning required"
  },
  "FE324": {
+  "behebung": "The maintenance interval of the pellet boiler depends on the operating hours. This is a notice that maintenance must be carried out by Windhager customer service or a service partner. Maintenance must be carried out no later than the date on the maintenance sticker.",
   "info": "Correct servicing is a prerequisite for warranty",
   "text": "Maintenance"
  },
  "FE325": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The ash box of the boiler must be emptied (see the operating manual of the boiler). Once it has been emptied, this cleaning must be confirmed.",
   "info": "Empty ash box, follow operating manual",
   "text": "Emergeny operation! Empty ash box"
  },
  "FE326": {
+  "behebung": "The boiler goes into cycling operation, i.e. it has periods of standstill. The main cleaning of the boiler must be carried out (for cleaning, see the operating manual of the boiler). Once the main cleaning has been carried out, the cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual",
   "text": "Emergency operation! Main cleaning required"
  },
  "FE327": {
+  "behebung": "The maintenance interval of the boiler depends on the operating hours and the fuel consumption. This is a notice that maintenance must be carried out by Windhager customer service or a service partner. Maintenance must be carried out no later than the date on the maintenance sticker.",
   "info": "Correct servicing is a prerequisite for warranty. Arrange service appointement",
   "text": "Maintenance"
  },
  "FE330": {
+  "behebung": "The combustion chamber temperature is too low in the operating phase “Modulation mode”.\na) The main cleaning of the pellet boiler must be carried out (see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.\nb) Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the pellet boiler) – risk of false air entering.\nc) Contact Windhager customer service or a heating specialist.",
   "info": "Perform main cleaning according to operation manual.",
   "text": "Combustion chamber temperature too low"
  },
@@ -635,14 +743,17 @@
   "text": "Combustion chamber temperature too low"
  },
  "FE338": {
+  "behebung": "Check the connecting cable and plug connection to the precipitator. Reset or delete the message. If the error returns after the reset, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Communcation to precipitator interrupted"
  },
  "FE345": {
+  "behebung": "The boiler goes into the burnout phase. Close the cladding door. The door may only be opened when the burner is switched off. If this is not observed, temperature peaks can damage components in the combustion chamber!",
   "info": "Burner locked",
   "text": "Combustion chamber door open"
  },
  "FE346": {
+  "behebung": "The boiler goes into the burnout phase. Close the cladding door. The combustion chamber door or ash compartment door may only be opened when the burner is switched off. If this is not observed, temperature peaks can damage components in the combustion chamber!",
   "info": "Close cladding door, follow operating manual",
   "text": "Cladding door open"
  },
@@ -651,10 +762,12 @@
   "text": "Cover of hopper suction feed system open"
  },
  "FE351": {
+  "behebung": "Check the cold water connection, e.g. shut-off valve closed, filter clogged. Reset or delete the message and check whether there are any further messages. If the error returns after the reset, contact Windhager customer service or a heating specialist.",
   "info": "Verify water supply",
   "text": "Too less flow drain rinsing"
  },
  "FE353": {
+  "behebung": "Check the cold water connection, e.g. shut-off valve closed, filter clogged. Reset or delete the message and check whether there are any further messages. If the error returns after the reset, contact Windhager customer service or a heating specialist.",
   "info": "Verify water supply",
   "text": "Too less flow heat exchanger rinsing"
  },
@@ -679,10 +792,12 @@
   "text": "E-heater does not work"
  },
  "FE372": {
+  "behebung": "The fire was lit with wood that is too wet and/or of poor quality. Heating up was not carried out according to the instructions. Press the reset button.",
   "info": "To low combustion chamber temperature  at start",
   "text": "Starting report"
  },
  "FE373": {
+  "behebung": "Make sure that enough heat is drawn off (open the manual mixing valve, set the control to heat demand/heating mode). Press the reset button. Important: If the control is not demanding any heat (setback) and the DHW tank or buffer tank is charged, do not light the boiler!",
   "info": "Power consumption too low during heating up",
   "text": "Starting report"
  },
@@ -691,6 +806,7 @@
   "text": "Starting report"
  },
  "FE375": {
+  "behebung": "Make sure that enough heat is drawn off (open the manual mixing valve, set the control to heat demand/heating mode). Press the reset button. Important: If the control is not demanding any heat (setback) and the DHW tank or buffer tank is charged, do not light the boiler!",
   "info": "Follow operating manual",
   "text": "Heating up at excessively high boiler or accumulator tank temperature"
  },
@@ -699,18 +815,22 @@
   "text": "Communication failure"
  },
  "FE381": {
+  "behebung": "The enable time set for the feed system is too short, i.e. the fuel in the hopper is used up and the feed system is blocked. Extend the enable time for the feed system in the menu item “Time profile feed system”, or in the menu item “Feed system operating mode” change the operation to “with start time” or “without time control”.",
   "info": "Time program is blocking the feed system. Change enable time in operator level",
   "text": "Fuel hopper empty"
  },
  "FE382": {
+  "behebung": "The boiler does not start up.\na) The flap does not close – clean the flap (see the operating manual of the pellet boiler). It must lie flat against the feed unit over its entire surface. With the flap closed, the indicator light on the proximity switch of the feed unit must be brightly lit. Press the reset button.\nb) Level switch (proximity switch) in the hopper defective – contact Windhager customer service or a heating specialist.\nc) Contact Windhager customer service or a heating specialist. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify flap and switch on the fuel hopper",
   "text": "Flap and switch on fuel hopper defective"
  },
  "FE383": {
+  "behebung": "The boiler does not start up.\na) Clean the hopper, see the operating manual of the boiler. Reset or delete the message and check whether there are any further messages.\nb) Level switch (proximity switch) in the hopper defective – contact Windhager customer service or a heating specialist. Emergency operation: Switch off the feed system. Fill the hopper with fuel by hand – see the operating manual of the boiler. The boiler may continue to operate without the feed system.",
   "info": "Follow operating manual",
   "text": "Level-Control defective"
  },
  "FE384": {
+  "behebung": "Check the internet connection.",
   "info": "Check the internet connection",
   "text": "Variable electricity tariffs download error"
  },
@@ -735,18 +855,22 @@
   "text": "Combustion chamber or ash door open"
  },
  "FE396": {
+  "behebung": "Close the cladding door.",
   "info": "Close cladding door",
   "text": "Cladding door open"
  },
  "IN408": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Heating surface monitoring defective"
  },
  "IN409": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash removal monitoring defective"
  },
  "IN414": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash bin conveyor fault"
  },
@@ -759,10 +883,12 @@
   "text": "One zone in storage room is empty"
  },
  "IN445": {
+  "behebung": "A probe in the storage room was detected as empty. Please check the fuel supply in the storage room. Reset or delete the message and check whether there are any further messages.",
   "info": "Verify fuel level in storage room",
   "text": "One probe without fuel"
  },
  "IN446": {
+  "behebung": "A probe in the storage room was detected as empty. Please check the fuel supply in the storage room. Reset or delete the message and check whether there are any further messages.",
   "info": "Verify fuel level in storage room",
   "text": "Storage room becomes empty"
  },
@@ -771,6 +897,7 @@
   "text": "Re-fill fuel"
  },
  "IN481": {
+  "behebung": "Have the flue gas temperature sensor at the heat exchanger replaced: contact Windhager customer service or a heating specialist.",
   "info": "Verify flue gas temperature sensor and connections",
   "text": "Flue gas temperature before heat exchanger defective"
  },
@@ -799,46 +926,57 @@
   "text": "TP/TW frost protection aktiv"
  },
  "IN511": {
+  "behebung": "Check the flow rate sensor and connections. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Error flow rate sensor"
  },
  "IN512": {
+  "behebung": "Check the heat flow meter and connections. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Error heat flow meter"
  },
  "IN519": {
+  "behebung": "Check that the ash box and its lid are in the correct position and seal tightly (see the operating manual of the boiler) – risk of false air entering.",
   "info": "Follow operating manual",
   "text": "Ashbox not available"
  },
  "IN520": {
+  "behebung": "This is a notice that the pellet boiler must be cleaned within the next 100 operating hours (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the cleaning must be confirmed.",
   "info": "Empty ash pan, remove the ash under the heating surfaces and clean the thermocontrol sensor",
   "text": "Cleaning"
  },
  "IN521": {
+  "behebung": "This is a notice that the main cleaning of the pellet boiler must be carried out within the next 100 operating hours (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual.",
   "text": "Main cleaning"
  },
  "IN522": {
+  "behebung": "This is a notice that the pellet boiler must be cleaned within the next 100 operating hours (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the cleaning must be confirmed.",
   "info": "Empty ash container, clean burner and combustion chamber",
   "text": "Cleaning"
  },
  "IN523": {
+  "behebung": "This is a notice that the main cleaning of the pellet boiler must be carried out within the next 100 operating hours (for cleaning, see the operating manual of the pellet boiler). Once it has been carried out, the main cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual.",
   "text": "Main cleaning"
  },
  "IN524": {
+  "behebung": "The maintenance interval of the pellet boiler depends on the operating hours. This is a notice that maintenance must be carried out by Windhager customer service or a service partner within the next 3 months. Maintenance must then be carried out no later than the date on the maintenance sticker.",
   "info": "Maintenance is key prerequisite for Warranty.",
   "text": "Maintenance"
  },
  "IN525": {
+  "behebung": "This is a notice that the ash box must be emptied within the next 50 operating hours (see the operating manual of the boiler). Once it has been emptied, this cleaning must be confirmed.",
   "info": "Empty ash box, follow operating manual",
   "text": "Empty ash box"
  },
  "IN526": {
+  "behebung": "This is a notice that the main cleaning of the boiler must be carried out within the next 50 operating hours (for cleaning, see the operating manual of the boiler). Once the main cleaning has been carried out, the cleaning must be confirmed.",
   "info": "Perform main cleaning according to operation manual",
   "text": "Main cleaning"
  },
  "IN527": {
+  "behebung": "The maintenance interval of the boiler depends on the operating hours and the fuel consumption. This is a notice that maintenance must be carried out by Windhager customer service or a service partner within the next 3 months. Maintenance must then be carried out no later than the date on the maintenance sticker.",
   "info": "Correct servicing is a prerequisite for warranty. Arrange service appointement within 3 months.",
   "text": "Maintenance"
  },
@@ -847,10 +985,12 @@
   "text": "Condensing benefits too low"
  },
  "IN551": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Too much flow drain rinsing"
  },
  "IN553": {
+  "behebung": "Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Too much flow heat exchanger rinsing"
  },
@@ -867,6 +1007,7 @@
   "text": "External boiler reports fault"
  },
  "IN564": {
+  "behebung": "Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Flame stabilisation time to long"
  },
@@ -883,10 +1024,12 @@
   "text": "Induced draught fan locked on the log boiler"
  },
  "IN581": {
+  "behebung": "The boiler continues to heat until the remaining fuel is used up. Under “Feed system operating mode”, the feed system is “switched off”. In the menu item “Feed system operating mode”, select “with enable time”, “with start time” or “without time control”.",
   "info": "Fuel hopper is almost empty.Re-fill fuel",
   "text": "Re-fill fuel"
  },
  "IN582": {
+  "behebung": "Under “Feed system operating mode”, the feed system is “switched off”. In the menu item “Feed system operating mode”, select “with enable time”, “with start time” or “without time control”.",
   "info": "Fuel hopper empty.Re-fill fuel.Burner is locked",
   "text": "Fuel hopper empty"
  },

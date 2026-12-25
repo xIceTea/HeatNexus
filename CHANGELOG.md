@@ -28,6 +28,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung keine Länge nennt.
 - Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
 - Vier weitere Störcodes erscheinen mit Text und einem Hinweis zur Abhilfe.
+- Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.

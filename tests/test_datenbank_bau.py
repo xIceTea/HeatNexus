@@ -360,6 +360,21 @@ def test_eine_neue_nummer_uebernimmt_die_behebung_der_alten(generator):
     assert "behebung" not in tabelle["AL81"]
 
 
+def test_die_behebung_kommt_nur_zum_passenden_deutschen_text_in_die_sprache(generator):
+    tabellen = {
+        "de": {
+            "FE1": {"behebung": "Tür schließen."},
+            "FE2": {"behebung": "Neu gefasst."},
+            "FE3": {"text": "ohne Abhilfe"},
+        },
+        "en": {"FE1": {}, "FE2": {}, "FE3": {}},
+    }
+    fassungen = {"Tür schließen.": {"en": "Close the door."}, "Alt gefasst.": {"en": "Old."}}
+
+    assert generator.uebersetze_behebung(tabellen, fassungen) == ["FE2"]
+    assert tabellen["en"] == {"FE1": {"behebung": "Close the door."}, "FE2": {}, "FE3": {}}
+
+
 def test_die_ausgelieferten_texte_nennen_die_behebung_unter_beiden_nummern(generator):
     texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
     for neu, alt in generator.GLEICHE_BEHEBUNG.items():

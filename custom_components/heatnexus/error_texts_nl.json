@@ -1,9 +1,11 @@
 {
  "AL1": {
+  "behebung": "De primaire luchtschuif bereikt de positie niet meer. Motor van de primaire luchtschuif of eindschakelaar defect. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Primaire luchtschuif blokkeert of defect.",
   "text": "Primaire luchtschuif defect"
  },
  "AL10": {
+  "behebung": "De ketel gaat niet in bedrijf. De gloeibedschuif zit vast door een vreemd voorwerp.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte voorzichtig (er kan nog gloeiende as aanwezig zijn) en verwijder het vreemde voorwerp. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Zit er gesmolten as of zitten er grote brokken in de as, dan is het raadzaam de brandstofkeuze op „slakken” te zetten. Keert de fout na die wijziging terug, dan moet een brandstof met minder dan 1,5 % asgehalte worden gebruikt. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Gloeibed schuif blokkeert"
  },
@@ -28,10 +30,12 @@
   "text": "Buffersensor TPO defect"
  },
  "AL107": {
+  "behebung": "De waaier van de ventilator zit vast of beweegt niet.\na) De waaier is vuil: reinig hem (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De stekker van de ventilator zit los of is niet vastgeklikt: druk de stekker stevig in elkaar. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schoepenrad rookgas reinigen",
   "text": "Rookgasventilator blokkeert"
  },
  "AL11": {
+  "behebung": "De ketel gaat niet in bedrijf. De asschuif zit vast door een vreemd voorwerp.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte voorzichtig (er kan nog gloeiende as aanwezig zijn) en verwijder het vreemde voorwerp. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Zit er gesmolten as of zitten er grote brokken in de as, dan is het raadzaam de brandstofkeuze op „slakken” te zetten. Keert de fout na die wijziging terug, dan moet een brandstof met minder dan 1,5 % asgehalte worden gebruikt. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "As schuif blokkeert"
  },
@@ -44,10 +48,12 @@
   "text": "ZSK ketelsensor defect"
  },
  "AL119": {
+  "behebung": "Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de ketel) – gevaar voor valse lucht. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.",
   "info": "Handboek raadplegen",
   "text": "Asbak niet beschikbaar"
  },
  "AL12": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Leeg het reservoir en verwijder vreemde voorwerpen, zie de handleiding van de ketel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Vijzel in reservoir blokkeert"
  },
@@ -56,10 +62,12 @@
   "text": "Geen stabiele vlam in regelbedrijf"
  },
  "AL129": {
+  "behebung": "De maximale uitbrandtijd is overschreden.\na) De hoofdreiniging van de pelletketel moet worden uitgevoerd (zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.\nb) Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de pelletketel) – gevaar voor valse lucht.\nc) Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Maximale uitbrandttijd overschreden"
  },
  "AL13": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Schroef het onderhoudsdeksel aan de zijkant van de brandervijzel los en verwijder vreemde voorwerpen uit de vijzel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Brandervijzel blokkeert"
  },
@@ -68,58 +76,72 @@
   "text": "Branderkamertemperatuur te laag"
  },
  "AL131": {
+  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij.\nb) Het vochtgehalte van de brandstof is te hoog. Gebruik een toegestane brandstof – zie de handleiding van de ketel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Vlam dooft / Vochtgehalte brandstof controleren"
  },
  "AL133": {
+  "behebung": "De keteltemperatuur is hoger dan 100 °C. De ketel gaat over op uitbranden en de rookgasventilator wordt onmiddellijk uitgeschakeld.\na) Controleer het waterpeil of de druk in de verwarmingsinstallatie – bijvullen, ontluchten.\nb) Lucht in de verwarmingsinstallatie – ontluchten.\nc) Verwarmingspomp of boilerlaadpomp zit vast of is defect – breng de pomp op gang of repareer hem. Verwijder, zodra de ketelwatertemperatuur onder 90 °C is gedaald, de afdekkap en druk ontgrendelknop B7.1 van de veiligheidsthermostaat stevig in, of reset of verwijder de melding, en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Installatiedruk controleren",
   "text": "Maximum temperatuur beveiliging"
  },
  "AL134": {
+  "behebung": "Controleer de terugbrandbeveiliging op de brandervijzel. Is deze geactiveerd, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Temperatuurbewaking brandervijzel!"
  },
  "AL135": {
+  "behebung": "De ketel gaat over op uitbranden en transporteert pellets naar de branderkamer.\na) Controleer het peil van het waterreservoir (zie de handleiding van de pelletketel). Zit er geen water in (de terugbrandbeveiliging is geactiveerd), neem dan contact op met de klantenservice van Windhager.\nb) Controleer de brander en verwijder alle pellets uit de branderpot.\nc) Open de branderkamerdeur, verwijder de afdekkap van de veiligheidsthermostaat van de vijzelbuis en druk ontgrendelknop B8.1 stevig in. Werkt de ontsteking de eerste keer niet (alarm 171), reset of verwijder dan de melding (de pellets in de transportvijzel zijn door de hogere temperatuur aangetast).",
   "info": "Invoerbuis / sensor controleren",
   "text": "Temperatuur invoerbuis te hoog"
  },
  "AL144": {
+  "behebung": "De veiligheidstemperatuurbegrenzer of een externe veiligheidsvoorziening is geactiveerd.\na) Controleer het waterpeil of de druk in de verwarmingsinstallatie – bijvullen, ontluchten.\nb) Lucht in de verwarmingsinstallatie – ontluchten.\nc) Verwarmingspomp of boilerlaadpomp zit vast of is defect – breng de pomp op gang of repareer hem.\nd) Controleer de externe veiligheidsvoorziening (bijv. watergebrekbeveiliging). Open, zodra de ketelwatertemperatuur onder 90 °C is gedaald, de voordeur van de ketel en de klep, verwijder de afdekkap en druk de ontgrendelknop van de veiligheidstemperatuurbegrenzer stevig in. Keert de storing terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Veiligheidscircuit controleren.",
   "text": "Veiligheidscircuit onderbroken"
  },
  "AL147": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Afsluitschuif onder defect"
  },
  "AL148": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Reinig de toevoerbuis bij de afsluitschuif. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Afsluitschuif boven defect"
  },
  "AL149": {
+  "behebung": "Sluit de deur van de brandstofbunker. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Veiligheidscircuit bunker controleren, handleiding raadplegen",
   "text": "Veiligheidscircuit bunker"
  },
  "AL15": {
+  "behebung": "De netspanning van 230 V voor de branderautomaat ontbreekt. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "controleer 230V voeding",
   "text": "230V spanning ontbreekt"
  },
  "AL150": {
+  "behebung": "Monteer het deksel op het reservoir – zie de handleiding van de ketel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Inspectieluik zuigreservoir controleren, handleiding raadplegen",
   "text": "Inspectieluik zuigreservoir open"
  },
  "AL151": {
+  "behebung": "Controleer de koudwateraansluiting, bijv. afsluiter dicht, filter verstopt. Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding controleren",
   "text": "Geen doorstroming in afloop"
  },
  "AL152": {
+  "behebung": "Het spoelventiel lekt. Sluit de koudwateraansluiting af om onnodig waterverbruik te voorkomen. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding afsluiten",
   "text": "Ventiel van afloop sluit niet"
  },
  "AL153": {
+  "behebung": "Controleer de koudwateraansluiting, bijv. afsluiter dicht, filter verstopt. Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding controleren",
   "text": "Geen doorstroming in warmtewiss. noodkoeling"
  },
  "AL154": {
+  "behebung": "Het spoelventiel lekt. Sluit de koudwateraansluiting af om onnodig waterverbruik te voorkomen. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding afsluiten",
   "text": "Ventiel van noodkoeling sluit niet"
  },
@@ -128,14 +150,17 @@
   "text": "Laagwaterbeveiliging geactiveerd"
  },
  "AL156": {
+  "behebung": "De ketel gaat over op uitbranden. De hoofdreiniging van de pelletketel moet worden uitgevoerd (zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.\na) Deksel van de secundaire verwarmingsoppervlakken lekt: controleer of het goed gesloten is (zie de handleiding van de pelletketel). Reset of verwijder de melding.\nb) Primaire luchtbuis verstopt met as: zuig de primaire luchtbuis schoon (zie de handleiding van de pelletketel).\nc) Branderkamerdeur lekt – controleer de afdichting en vervang die zo nodig. Reset of verwijder de melding.\nd) Rookgasbuis of schoorsteen verstopt: laat deze reinigen. Reset of verwijder de melding.\ne) Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de pelletketel) – gevaar voor valse lucht.\nf) Druksensor defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Geen onderdruk vuurkamer of sensor defect",
   "text": "Onderdruk vuurkamer ontbreekt"
  },
  "AL157": {
+  "behebung": "De ketel gaat over op uitbranden. De hoofdreiniging van de ketel moet worden uitgevoerd (zie de handleiding van de ketel).\na) Bovenste reinigingsdeksel bij de secundaire verwarmingsoppervlakken lekt: controleer of het goed gesloten is (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Branderkamerdeur lekt – controleer de afdichting en vervang die zo nodig. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Rookgasbuis of schoorsteen verstopt: reinig deze. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nd) Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de ketel) – gevaar voor valse lucht.\ne) Deksel van de asruimte onder de secundaire verwarmingsoppervlakken lekt: controleer of het goed gesloten is (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Primairluchthoeveelheid niet correct"
  },
  "AL16": {
+  "behebung": "Het werkelijke toerental wijkt af van het gewenste toerental. De ketel gaat over op uitbranden.\na) De waaier en het ventilatorhuis zijn vuil: reinig ze. Druk op de resetknop.\nb) De stekker van de ventilator zit los of is niet vastgeklikt: druk de stekker (aan de achterwand van de ketel) stevig in elkaar.\nc) Laat de motor van de rookgasventilator vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Rookgasventilatorkast en schoepen reinigen",
   "text": "Rookgasventilator defect"
  },
@@ -164,26 +189,32 @@
   "text": "Stroomtoevoer voor warmtepomp ontbreekt"
  },
  "AL17": {
+  "behebung": "De waaier van de ventilator zit vast of beweegt niet.\na) De waaier is vuil: reinig hem (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De stekker van de ventilator zit los of is niet vastgeklikt: druk de stekker stevig in elkaar. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schoepenrad rookgas reinigen",
   "text": "Rookgasventilator blokkeert"
  },
  "AL171": {
+  "behebung": "Bij het opstarten ontstaat geen vlam. Het opstarten wordt afgebroken.\na) De hoofdreiniging van de pelletketel moet worden uitgevoerd (zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.\nb) Door te veel stof in de pellets loopt de vijzel leeg (mogelijk is er intussen wel een brandstoftoevoer gestart). Leeg het reservoir volledig (zie de handleiding van de pelletketel) en verwijder het stof. Tot de ketel weer in bedrijf gaat, kan de melding alarm 171 tot 2 keer verschijnen. Reset of verwijder de melding.\nc) De transportvijzel zit vast door een vreemd voorwerp: reinig het reservoir (zie de handleiding van de pelletketel), verwijder het vreemde voorwerp via de opening boven de vijzel en vul het reservoir weer. Tot de ketel weer in bedrijf gaat, kan de melding alarm 171 tot 2 keer verschijnen. Reset of verwijder de melding.\nd) Ontsteking defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Brander reinigen",
   "text": "Opstarttijd overschreden"
  },
  "AL176": {
+  "behebung": "Reinig de lambdasonde via de reinigingsopening bij de asruimte onder de secundaire verwarmingsoppervlakken. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Voorspoelen niet succesvol"
  },
  "AL179": {
+  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen.\nb) Naderingsschakelaar van de levelcontrol vuil. Beweeg de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Ontstekingsopening in de conus verstopt: reinig deze. Reset of verwijder de melding. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Primairontsteking niet succesvol"
  },
  "AL18": {
+  "behebung": "Het werkelijke toerental wijkt af van het gewenste toerental. De ketel gaat over op uitbranden.\na) De waaier is vuil: reinig hem (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De stekker van de ventilator zit los of is niet vastgeklikt: druk de stekker stevig in elkaar. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Laat de motor van de rookgasventilator vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Rookgasventilatorkast en schoepen reinigen",
   "text": "Rookgasventilator instabiel"
  },
  "AL180": {
+  "behebung": "Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Secundairtontsteking niet succesvol"
  },
@@ -192,10 +223,12 @@
   "text": "Communicatiefout met MES module"
  },
  "AL187": {
+  "behebung": "De ketel gaat over op uitbranden.\na) Controleer de verbindingskabel en de stekkerverbinding van de InfoWIN Touch naar de branderautomaat. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Aansluitingen / verbinding branderautomaat controleren",
   "text": "Communicatie branderautomaat ontbreekt"
  },
  "AL188": {
+  "behebung": "Als deze fout optreedt, wordt na 1 minuut automatisch een reset uitgevoerd. Keert de storing terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Interne fout",
   "text": "Interne fout"
  },
@@ -216,6 +249,7 @@
   "text": "Branderkamerdeur tijdens bedrijf geopend"
  },
  "AL197": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Aansturing zuigturbine mislukt"
  },
@@ -224,90 +258,112 @@
   "text": "Installatie offline"
  },
  "AL2": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Primaireluchtschuif opent niet"
  },
  "AL20": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Zuigturbine defect"
  },
  "AL27": {
+  "behebung": "a) Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat het ontstekingselement vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Ontsteking defect",
   "text": "Ontsteking defect"
  },
  "AL29": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Secundair ontsteking defect"
  },
  "AL3": {
+  "behebung": "De secundaire luchtschuif bereikt de positie niet meer. Motor van de secundaire luchtschuif of eindschakelaar defect. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Secundaire luchtschuif blokkeert of defect.",
   "text": "Secundaire luchtschuif defect"
  },
  "AL35": {
+  "behebung": "Schakel beide hoofdschakelaars uit en beveilig ze met een hangslot tegen opnieuw inschakelen: bij de ketel en bij schakelpaneel 3 – dit bevindt zich in de buurt van de brandstofbunker. Open het onderhoudsdeksel bij het overdrachtsblok en reinig dit. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Relais zuigmodule defect"
  },
  "AL37": {
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) De klep in de toevoereenheid gaat niet vanzelf open – reinig de klep en controleer of deze soepel beweegt (zie de handleiding van de pelletketel). Druk op de resetknop.\nb) De zuigturbine van de toevoereenheid schakelt niet meer uit: trek de netstekker uit het stopcontact. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Klep brandstoftoevoerunit controleren.",
   "text": "Klep brandstoftoevoer opent niet"
  },
  "AL38": {
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Geen brandstoftoevoer zuigmodule"
  },
  "AL39": {
+  "behebung": "De parkeerpositie voor de afsluitfunctie van de externe verbrandingsluchtaanzuiging kan niet worden bereikt. De ketel gaat niet in bedrijf. Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Omschakelunit controleren",
   "text": "Zuigsondeschakeling defect"
  },
  "AL40": {
+  "behebung": "De terugbrandklep beweegt niet meer of kan niet meer sluiten. De ketel gaat over op uitbranden en is geblokkeerd.\na) Terugbrandklep zit vast: reset de melding. Blijft de alarmmelding staan, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Motor van de terugbrandklep defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nc) Eindschakelaar van de terugbrandklep defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Terugbrandklep opent of sluit niet",
   "text": "Terugbrandklep defect"
  },
  "AL41": {
+  "behebung": "De eindschakelaar van het deksel van het reservoir is defect.\na) Controleer de eindschakelaar: bij een open deksel mag de led op de schakelaar niet branden, bij een gesloten deksel moet deze branden. Is de schakelaar defect, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Reset de melding. Keert de alarmmelding direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schakelcontact inspectieluik controleren",
   "text": "Schakelcontact inspectieluik defect"
  },
  "AL42": {
+  "behebung": "De zuigturbine draait continu of de bewaking van de zuigturbine is defect. Trek de netstekker van de ketel uit het stopcontact en maak de ketel spanningsloos. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Stroom van ketel afzetten",
   "text": "Relais zuigturbine defect"
  },
  "AL43": {
+  "behebung": "Schakel beide hoofdschakelaars uit en beveilig ze met een hangslot tegen opnieuw inschakelen: bij de ketel en bij schakelpaneel 3 – dit bevindt zich in de buurt van de brandstofbunker. Open het onderhoudsdeksel bij het overdrachtsblok en reinig dit. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Bunkervijzel blokkeert"
  },
  "AL44": {
+  "behebung": "Schakel beide hoofdschakelaars uit en beveilig ze met een hangslot tegen opnieuw inschakelen: bij de ketel en bij schakelpaneel 3 – dit bevindt zich in de buurt van de brandstofbunker. Open het onderhoudsdeksel bij het overdrachtsblok en reinig dit. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Bunkervijzel overvuld"
  },
  "AL45": {
+  "behebung": "Er kunnen geen pellets worden toegevoerd en het reservoir is leeg. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Alle geselecteerde zuigsondes zijn leeg"
  },
  "AL5": {
+  "behebung": "De motor van de asuitvoer beweegt niet meer of bereikt de eindpositie niet meer. De ketel gaat over op uitbranden.\na) Brander vuil: reinig de branderpot zoals beschreven in de handleiding van de ketel. Reset de melding. Blijft de alarmmelding staan, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Motor van de asuitvoer defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nc) Eindschakelaar defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Asuitvoer / Schudrooster blokkeert of defect. Brander reinigen.",
   "text": "Asuitvoer / Schudrooster defect"
  },
  "AL50": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing brandervijzel defect"
  },
  "AL51": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing bunkervijzel defect"
  },
  "AL52": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing vijzel reservoir defect"
  },
  "AL53": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing bunkervijzel defect"
  },
  "AL54": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing stijgvijzel defect"
  },
  "AL55": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing zuigturbine defect"
  },
@@ -316,50 +372,62 @@
   "text": "Branderstoring"
  },
  "AL6": {
+  "behebung": "De ketel gaat over op uitbranden en de rookgasventilator wordt onmiddellijk gestopt.\na) Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat de motor van de transportvijzel vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Motor Transportvijzel defect.",
   "text": "Motor Transportvijzel defect"
  },
  "AL62": {
+  "behebung": "De externe luchtklep (optioneel) gaat niet open.\na) Controleer de luchtklep. Reset of verwijder de melding.\nb) Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Luchttoevoerschuif blokkeert of defect. Controleren.",
   "text": "Luchttoevoerschuif defect"
  },
  "AL63": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open het onderhoudsdeksel bij het overdrachtsblok van de stijg-/tussenvijzel en reinig dit. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Stijgvijzel blokkeert"
  },
  "AL64": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open het onderhoudsdeksel bij het overdrachtsblok van de stijg-/tussenvijzel en reinig dit. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Overvulling stijgvijzel"
  },
  "AL68": {
+  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer of verstel de schakelweg van de schakelaar van de voordeur (hoorbare klik) – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schakelaar voordeur controleren",
   "text": "Schakelaar voordeur defect"
  },
  "AL69": {
+  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Naderingsschakelaar van de levelcontrol vuil.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen.\nc) Beweeg de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Brandstofvoorraad / reservoir controleren , handleiding raadplegen!",
   "text": "Brandstoftoevoer naar brander functioneert"
  },
  "AL7": {
+  "behebung": "De transportvijzel is geblokkeerd of beweegt niet meer. De ketel gaat over op uitbranden.\na) Reset of verwijder de melding. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat de motor van de transportvijzel vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Transportvijzel blokkeert",
   "text": "Transportvijzel blokkeert"
  },
  "AL71": {
+  "behebung": "De ketel gaat over op uitbranden, maar de ventilator draait niet. Schakel de noodschakelaar of vluchtwegschakelaar van de verwarming in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.",
   "info": "Nood stop- / veiligheidsschakelaar zelf controleren",
   "text": "Nood stop- / veiligheidsschakelaar geactiveerd"
  },
  "AL72": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Veiligheidsinrichting bunkervijzel"
  },
  "AL73": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Interne stroomvoeding defect"
  },
  "AL76": {
+  "behebung": "De ketel gaat over op uitbranden.\na) Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat de ketelsensor vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Ketelsensor en aansluiting controleren.",
   "text": "Ketelsensor defect"
  },
  "AL78": {
+  "behebung": "De ketel gaat over op uitbranden.\na) De Thermocontrol-sensor is te koud (< 0 °C). Verwarm de sensor. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing direct, na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nc) Laat de Thermocontrol-sensor vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Thermocontrol en aansluitingen controleren",
   "text": "Thermocontrol sensor defect"
  },
@@ -372,6 +440,7 @@
   "text": "Registerreiniging defect"
  },
  "AL81": {
+  "behebung": "De rookgastemperatuur kan niet worden weergegeven. Laat de rookgastemperatuursensor vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Rookgassensor en kabel controleren",
   "text": "Rookgassensor defect"
  },
@@ -380,18 +449,22 @@
   "text": "Maximale uitlaattemperatuur overschreden"
  },
  "AL88": {
+  "behebung": "a) Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat de lambdasonde vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Lambdasonde en aansluitingen controleren",
   "text": "Lambdasonde defect"
  },
  "AL89": {
+  "behebung": "a) Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nb) Laat de lambdasonde en/of de trafo vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Lambdasonde, trafo en aansluitingen controleren",
   "text": "Lambdasonde verwarming defect"
  },
  "AL9": {
+  "behebung": "Asuitvoer geblokkeerd. De ketel gaat niet in bedrijf.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer blokkeert"
  },
  "AL90": {
+  "behebung": "a) Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de ketel) – gevaar voor valse lucht. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Bovenste reinigingsdeksel bij de secundaire verwarmingsoppervlakken lekt: controleer of het goed gesloten is (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Deksel van de asruimte onder de secundaire verwarmingsoppervlakken lekt: controleer of het goed gesloten is (zie de handleiding van de ketel). Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "O2 meetwaarde buiten grenswaarden, handleiding raadplegen!",
   "text": "Fout in O2 meting"
  },
@@ -416,34 +489,42 @@
   "text": "Secundaire luchtschuif: looptijden wijken af"
  },
  "FE204": {
+  "behebung": "Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handboek raadplegen",
   "text": "Uitlaatgasrecirculatieklep defect"
  },
  "FE206": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Transportvijzel en contactsensor controleren",
   "text": "Bewaking van transportvijzel defect"
  },
  "FE208": {
+  "behebung": "Reinig de verwarmingsoppervlakken – zie de handleiding van de ketel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Registerreininging controleren",
   "text": "Registerreininging defect"
  },
  "FE209": {
+  "behebung": "Asuitvoer geblokkeerd. De ketel draait nog maximaal 20 uur. Schakel de ketel vóór elke reiniging altijd eerst uit via „Klantmenu” → „Service uitbrandcyclus” → „OK”.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer blokkeert"
  },
  "FE214": {
+  "behebung": "Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer defect"
  },
  "FE226": {
+  "behebung": "a) Geen brandstof voor de ontstekingsopening. Het opstarten is niet volgens de handleiding uitgevoerd. Druk op de resetknop.\nb) De ontstekingsopening in de aanmaakdeur of bij het verticale rooster is verstopt met as: reinig deze. Druk op de resetknop.\nc) Ontstekingselement defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Ontstekingsfout",
   "text": "Geen vlamstabilisatie bij ontsteking"
  },
  "FE238": {
+  "behebung": "Er kan geen brandstof worden toegevoerd. De ketel gaat niet in bedrijf. Er is geen brandstof in de brandstofbunker. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met brandstof – zie de handleiding van de ketel. De ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Geen brandstoftoevoer zuigmodule"
  },
  "FE239": {
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de fout na de reset terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Omschakelunit controleren",
   "text": "Zuigsondeschakeling defect"
  },
@@ -452,14 +533,17 @@
   "text": "Terugbrandklep openen"
  },
  "FE241": {
+  "behebung": "Het deksel van het reservoir is open. Sluit het deksel.\na) Het deksel van het reservoir is open: sluit het deksel.\nb) Er liggen pellets op het afdichtvlak van het deksel: verwijder ze en sluit het deksel volledig.\nc) Eindschakelaar van het reservoir defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Inspectieluik voorraad sluiten",
   "text": "Inspectieluik voorraad open"
  },
  "FE242": {
+  "behebung": "De zuigturbine draait continu of de bewaking van de zuigturbine is defect. Zet de hoofdschakelaar in stand „0” en beveilig hem met een hangslot tegen opnieuw inschakelen. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar uitschakelen en tegen opnieuw inschakelen beveiligen. Klantenservice of verwarmingsinstallateur waarschuwen.",
   "text": "Relais zuigturbine defect"
  },
  "FE245": {
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Alle geselecteerde zuigsondes zijn leeg"
  },
@@ -468,34 +552,42 @@
   "text": "Reservoir is leeg"
  },
  "FE250": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing brandervijzel defect"
  },
  "FE251": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing bunkervijzel defect"
  },
  "FE252": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing vijzel reservoir defect"
  },
  "FE253": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing bunkervijzel defect"
  },
  "FE254": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing stijgvijzel defect"
  },
  "FE255": {
+  "behebung": "Schakel de hoofdschakelaar minstens 30 seconden uit en pas daarna weer in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Hoofdschakelaar Uit- / Aanschakelen, handleiding raadplegen",
   "text": "Aansturing zuigturbine defect"
  },
  "FE260": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open het onderhoudsdeksel bij het overdrachtsblok en reinig dit. Controleer bij een zuigmodule ook de direct aansluitende toevoerbuis en de filterzeef in het reservoir (zie ook de handleiding van de ketel) en reinig ze zo nodig. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Bunkervijzel blokkeert"
  },
  "FE261": {
+  "behebung": "Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open het onderhoudsdeksel bij het overdrachtsblok en reinig dit. Controleer bij een zuigmodule ook de direct aansluitende toevoerbuis en de filterzeef in het reservoir (zie ook de handleiding van de ketel) en reinig ze zo nodig. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Overvulling bunkervijzel"
  },
@@ -504,6 +596,7 @@
   "text": "Schakelaar vuldeur defect"
  },
  "FE268": {
+  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer of verstel de schakelweg van de schakelaar van de voordeur (hoorbare klik) – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schakelaar voordeur controleren",
   "text": "Schakelaar voordeur defect"
  },
@@ -512,6 +605,7 @@
   "text": "Voorloopsensor binnenunit defect"
  },
  "FE281": {
+  "behebung": "De rookgastemperatuur kan niet worden weergegeven. Laat de rookgastemperatuursensor vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Rookgassensor en kabel controleren",
   "text": "Rookgassensor defect"
  },
@@ -532,6 +626,7 @@
   "text": "Vorstbescherming warmtepomp"
  },
  "FE296": {
+  "behebung": "Als de mengfunctie is ingeschakeld, wordt de aanvoersensor bewaakt. Valt deze sensor uit (onderbreking, kortsluiting), dan wordt fout 296 weergegeven. Het verwarmingscircuit blijft in bedrijf; de motormenger wordt niet meer aangestuurd. Zodra de fout is verholpen, bijv. sensor defect of kabel onderbroken, verkeerde instelling bij de modulefuncties, of als de mengfunctie wordt uitgeschakeld, wordt de fout gereset.",
   "info": "Sensor en aansluiting controleren",
   "text": "Aanvoersensor defect"
  },
@@ -540,6 +635,7 @@
   "text": "Ingestelde temperatuur wordt niet bereikt"
  },
  "FE298": {
+  "behebung": "De fout verdwijnt bij de volgende keer uitbranden. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Ketel-minimale temperatuur niet bereikt"
  },
@@ -548,6 +644,7 @@
   "text": "Retoursensor defect"
  },
  "FE300": {
+  "behebung": "Als de warmwaterfunctie is ingeschakeld, wordt de warmwatersensor bewaakt. Valt deze sensor uit (onderbreking, kortsluiting), dan wordt fout 300 weergegeven. De warmwaterfunctie wordt gedeactiveerd. Zodra de fout is verholpen of als de warmwaterfunctie wordt uitgeschakeld, wordt de fout gereset.",
   "info": "Sensor en aansluiting controleren",
   "text": "Boilersensor defect"
  },
@@ -584,10 +681,12 @@
   "text": "Buffersensor TPS defect"
  },
  "FE316": {
+  "behebung": "Als de zonnefunctie is ingeschakeld, wordt de collectorsensor bewaakt. Valt deze sensor uit (onderbreking, kortsluiting), dan wordt fout 316 weergegeven. De zonnefunctie wordt gedeactiveerd. Zodra de fout is verholpen of als de zonnefunctie wordt uitgeschakeld, wordt de fout gereset.",
   "info": "Sensor en aansluiting controleren",
   "text": "Collector sensor defect"
  },
  "FE317": {
+  "behebung": "Als de circulatiepomp met temperatuurregeling is geactiveerd, wordt de warmwatercirculatiesensor bewaakt. Valt deze sensor uit (onderbreking, kortsluiting), dan wordt fout 317 weergegeven. De regeling van de circulatiepomp wordt gedeactiveerd. Zodra de fout is verholpen of als de circulatiepomp met temperatuurregeling wordt uitgeschakeld, wordt de fout gereset.",
   "info": "Sensor en aansluiting controleren",
   "text": "Circulatiesensor defect"
  },
@@ -596,38 +695,47 @@
   "text": "Buffersensor TPT defect"
  },
  "FE320": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De reiniging van de pelletketel moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de reiniging worden bevestigd.",
   "info": "Aslade ledigen, as onder warmtewiss verwijderen. Thermocontrolsensor reinigen.",
   "text": "Noodbedrijf! Reiniging"
  },
  "FE321": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De hoofdreiniging van de pelletketel moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.",
   "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Noodbedrijf! Hoofdreiniging"
  },
  "FE322": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De reiniging van de pelletketel moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de reiniging worden bevestigd.",
   "info": "Aslade ledigen, branderkamer en brander reinigen.",
   "text": "Noodbedrijf! Reiniging"
  },
  "FE323": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De hoofdreiniging van de pelletketel moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.",
   "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Noodbedrijf! Reinigingstrap 2"
  },
  "FE324": {
+  "behebung": "Het onderhoudsinterval van de pelletketel is afhankelijk van de bedrijfsuren. Dit is een melding dat het onderhoud door de klantenservice van Windhager of een servicepartner moet worden uitgevoerd. Het onderhoud moet uiterlijk op de datum op de onderhoudssticker worden uitgevoerd.",
   "info": "Tijdig onderhoud is garantievoorwaarde!",
   "text": "Onderhoud"
  },
  "FE325": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De ascontainer van de ketel moet worden geleegd (zie de handleiding van de ketel). Na het legen moet deze reiniging worden bevestigd.",
   "info": "Ascontainer ledigen, handleding raadplegen",
   "text": "Noodbedrijf! Ascontiner ledigen"
  },
  "FE326": {
+  "behebung": "De ketel gaat over op pendelend bedrijf, d.w.z. hij heeft perioden van stilstand. De hoofdreiniging van de ketel moet worden uitgevoerd (voor de reiniging: zie de handleiding van de ketel). Na het uitvoeren van de hoofdreiniging moet de reiniging worden bevestigd.",
   "info": "Reiniging 2 volgens handleiding uitvoeren.",
   "text": "Noodbedrijf! Hoofdreiniging"
  },
  "FE327": {
+  "behebung": "Het onderhoudsinterval van de ketel is afhankelijk van de bedrijfsuren en het brandstofverbruik. Dit is een melding dat het onderhoud door de klantenservice van Windhager of een servicepartner moet worden uitgevoerd. Het onderhoud moet uiterlijk op de datum op de onderhoudssticker worden uitgevoerd.",
   "info": "Tijdig onderhoud is garantievoorwaarde! Afspraak inplannen a.u.b.",
   "text": "Onderhoud"
  },
  "FE330": {
+  "behebung": "De branderkamertemperatuur is te laag in de bedrijfsfase „Moduleren”.\na) De hoofdreiniging van de pelletketel moet worden uitgevoerd (zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.\nb) Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de pelletketel) – gevaar voor valse lucht.\nc) Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Groot onderhoud volgens voorschrift uitvoeren.",
   "text": "Branderkamertemparatuur te laag"
  },
@@ -635,14 +743,17 @@
   "text": "Branderkamertemperatuur te laag"
  },
  "FE338": {
+  "behebung": "Controleer de verbindingskabel en de stekkerverbinding naar het elektrostatische fijnstoffilter. Reset of verwijder de melding. Keert de fout na de reset terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "De communicatie met de elektrostatische fijnstoffilters is onderbroken."
  },
  "FE345": {
+  "behebung": "De ketel gaat over op uitbranden. Sluit de voordeur van de ketel. De deur mag alleen worden geopend als de brander is uitgeschakeld. Wordt dit niet in acht genomen, dan kunnen temperatuurpieken onderdelen in de branderkamer beschadigen!",
   "info": "Brander vergrendeld.",
   "text": "Branderkamerdeur open"
  },
  "FE346": {
+  "behebung": "De ketel gaat over op uitbranden. Sluit de voordeur van de ketel. De branderkamerdeur of de deur van de asruimte mag alleen worden geopend als de brander is uitgeschakeld. Wordt dit niet in acht genomen, dan kunnen temperatuurpieken onderdelen in de branderkamer beschadigen!",
   "info": "Voordeur sluiten, handleiding raadplegen",
   "text": "Voordeur open"
  },
@@ -651,10 +762,12 @@
   "text": "Deksel van trechter aanzuigsysteem open"
  },
  "FE351": {
+  "behebung": "Controleer de koudwateraansluiting, bijv. afsluiter dicht, filter verstopt. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de fout na de reset terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding controleren",
   "text": "Doorspoeling van afloop te gering"
  },
  "FE353": {
+  "behebung": "Controleer de koudwateraansluiting, bijv. afsluiter dicht, filter verstopt. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de fout na de reset terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Waterleiding afsluiten",
   "text": "Doorspoeling warmtewiss. Noodkoeling te gering"
  },
@@ -679,10 +792,12 @@
   "text": "E-verwarming functioneert niet"
  },
  "FE372": {
+  "behebung": "Er is opgestart met te nat hout en/of hout van mindere kwaliteit. Het opstarten is niet volgens de handleiding uitgevoerd. Druk op de resetknop.",
   "info": "Branderkamer te koud tijdens opstart",
   "text": "Opstart evaluatie"
  },
  "FE373": {
+  "behebung": "Zorg voor voldoende warmteafname (open de handmenger, zet de regeling op warmtevraag/verwarmingsbedrijf). Druk op de resetknop. Belangrijk: Vraagt de regeling geen warmte (verlaging) en is de boiler of het buffervat geladen, stook de ketel dan niet op!",
   "info": "Te weinig warmteafname bij opstart",
   "text": "Opstartfout"
  },
@@ -691,6 +806,7 @@
   "text": "Opstartfase afgebroken"
  },
  "FE375": {
+  "behebung": "Zorg voor voldoende warmteafname (open de handmenger, zet de regeling op warmtevraag/verwarmingsbedrijf). Druk op de resetknop. Belangrijk: Vraagt de regeling geen warmte (verlaging) en is de boiler of het buffervat geladen, stook de ketel dan niet op!",
   "info": "Handleiding raadplegen",
   "text": "Opstarten bij de te hoge ketel of buffertanktemperatuur"
  },
@@ -699,18 +815,22 @@
   "text": "Communicatiestoring"
  },
  "FE381": {
+  "behebung": "De vrijgavetijd voor de brandstoftoevoer is te kort ingesteld, d.w.z. de brandstof in het reservoir is op en de brandstoftoevoer is geblokkeerd. Verleng de vrijgavetijd voor de brandstoftoevoer in het menupunt „Tijdprofiel brandstoftoevoer” of zet het bedrijf in het menupunt „Bedrijfskeuze brandstoftoevoer” op „met starttijd” of „zonder tijdprogramma”.",
   "info": "Brandstoftoevoer door tijdprogramma inactief. In klantmenu tijden aanpassen.",
   "text": "Reservoir leeg"
  },
  "FE382": {
+  "behebung": "De ketel gaat niet in bedrijf.\na) De klep sluit niet – reinig de klep (zie de handleiding van de pelletketel). Deze moet over het hele oppervlak tegen de toevoereenheid aanliggen. Bij een gesloten klep moet het controlelampje op de naderingsschakelaar van de toevoereenheid fel branden. Druk op de resetknop.\nb) Niveauschakelaar (naderingsschakelaar) in het reservoir defect – neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nc) Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Klep en contactschakelaar van reservoir controleren",
   "text": "Klep of contactschakelaar van reservoir defect"
  },
  "FE383": {
+  "behebung": "De ketel gaat niet in bedrijf.\na) Reinig het reservoir, zie de handleiding van de ketel. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Niveauschakelaar (naderingsschakelaar) in het reservoir defect – neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met brandstof – zie de handleiding van de ketel. De ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Handleiding raadplegen",
   "text": "Vulstandsmelding niet in orde"
  },
  "FE384": {
+  "behebung": "Controleer de internetverbinding.",
   "info": "Controleer de internetverbinding",
   "text": "Variabele elektriciteitstarieven downloadfout"
  },
@@ -735,18 +855,22 @@
   "text": "Branderkamer of asdeur open."
  },
  "FE396": {
+  "behebung": "Sluit de voordeur van de ketel.",
   "info": "Voordeur sluiten",
   "text": "Voordeur geopend"
  },
  "IN408": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Bewaking rookgasreiniging defect"
  },
  "IN409": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Bewaking asuitvoer defect"
  },
  "IN414": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer defect"
  },
@@ -759,10 +883,12 @@
   "text": "1 zone in bunker is leeg"
  },
  "IN445": {
+  "behebung": "Een sonde in de brandstofbunker is als leeg herkend. Controleer de brandstofvoorraad in de brandstofbunker. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.",
   "info": "Waterleiding controleren",
   "text": "Een zuigsonde is leeg"
  },
  "IN446": {
+  "behebung": "Een sonde in de brandstofbunker is als leeg herkend. Controleer de brandstofvoorraad in de brandstofbunker. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.",
   "info": "Waterleiding afsluiten",
   "text": "Bunker raakt leeg"
  },
@@ -771,6 +897,7 @@
   "text": "Brandstof bijvullen"
  },
  "IN481": {
+  "behebung": "Laat de rookgastemperatuursensor bij de warmtewisselaar vervangen: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Rookgassensor en kabel controleren",
   "text": "RG-temp.sensor van warmtewisselaar defect"
  },
@@ -799,46 +926,57 @@
   "text": "TP/TW vorstbewaking actief"
  },
  "IN511": {
+  "behebung": "Controleer de volumestroomsensor en de aansluitingen. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Fout volumestroom sensor"
  },
  "IN512": {
+  "behebung": "Controleer de warmtestroommeter en de aansluitingen. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Fout warmtestroommeter"
  },
  "IN519": {
+  "behebung": "Controleer of de asbak en het deksel van de asbak in de juiste positie zitten en goed afdichten (zie de handleiding van de ketel) – gevaar voor valse lucht.",
   "info": "Handboek raadplegen",
   "text": "Asbak niet beschikbaar"
  },
  "IN520": {
+  "behebung": "Dit is een melding dat de pelletketel binnen de volgende 100 bedrijfsuren moet worden gereinigd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de reiniging worden bevestigd.",
   "info": "Aslade legen, brander en branderkamer reinigen.",
   "text": "Reiniging"
  },
  "IN521": {
+  "behebung": "Dit is een melding dat de hoofdreiniging van de pelletketel binnen de volgende 100 bedrijfsuren moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.",
   "info": "Hoofdreiniging volgens voorschrift uitvoeren",
   "text": "Hoofdreiniging"
  },
  "IN522": {
+  "behebung": "Dit is een melding dat de pelletketel binnen de volgende 100 bedrijfsuren moet worden gereinigd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de reiniging worden bevestigd.",
   "info": "Aslade ledigen, brander en branderkamer reinigen.",
   "text": "Reiniging"
  },
  "IN523": {
+  "behebung": "Dit is een melding dat de hoofdreiniging van de pelletketel binnen de volgende 100 bedrijfsuren moet worden uitgevoerd (voor de reiniging: zie de handleiding van de pelletketel). Na het uitvoeren moet de hoofdreiniging worden bevestigd.",
   "info": "Hoofdreiniging volgens voorschrift uitvoeren.",
   "text": "Hoofdreiniging"
  },
  "IN524": {
+  "behebung": "Het onderhoudsinterval van de pelletketel is afhankelijk van de bedrijfsuren. Dit is een melding dat het onderhoud binnen de volgende 3 maanden door de klantenservice van Windhager of een servicepartner moet worden uitgevoerd. Uiterlijk op de datum op de onderhoudssticker moet het onderhoud zijn uitgevoerd.",
   "info": "Onderhoud is garantievoorwaarde!",
   "text": "Onderhoud"
  },
  "IN525": {
+  "behebung": "Dit is een melding dat de ascontainer binnen de volgende 50 bedrijfsuren moet worden geleegd (zie de handleiding van de ketel). Na het legen moet deze reiniging worden bevestigd.",
   "info": "Ascontainer ledigen, handleiding raadplegen",
   "text": "Ascontainer ledigen"
  },
  "IN526": {
+  "behebung": "Dit is een melding dat de hoofdreiniging van de ketel binnen de volgende 50 bedrijfsuren moet worden uitgevoerd (voor de reiniging: zie de handleiding van de ketel). Na het uitvoeren van de hoofdreiniging moet de reiniging worden bevestigd.",
   "info": "Groot onderhoud volgens handleiding uitvoeren.",
   "text": "Groot onderhoud"
  },
  "IN527": {
+  "behebung": "Het onderhoudsinterval van de ketel is afhankelijk van de bedrijfsuren en het brandstofverbruik. Dit is een melding dat het onderhoud binnen de volgende 3 maanden door de klantenservice van Windhager of een servicepartner moet worden uitgevoerd. Uiterlijk op de datum op de onderhoudssticker moet het onderhoud zijn uitgevoerd.",
   "info": "Tijdig onderhoud is garantievoorwaarde! Afspraak binnen 3 maanden inplannen a.u.b.",
   "text": "Onderhoud"
  },
@@ -847,10 +985,12 @@
   "text": "Condensfunctie niet zinvol"
  },
  "IN551": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Doorspoeling van afloop is te hoog"
  },
  "IN553": {
+  "behebung": "Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Doorspoeling warmtewiss. Noodkoeling te hoog"
  },
@@ -867,6 +1007,7 @@
   "text": "Externe ketel meldt storing"
  },
  "IN564": {
+  "behebung": "Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Looptijd vlamstabilisatie overschreden"
  },
@@ -883,10 +1024,12 @@
   "text": "Rookgasventilator tbv houtketel geblokkeerd"
  },
  "IN581": {
+  "behebung": "De ketel blijft verwarmen tot de resterende brandstof op is. De brandstoftoevoer is in „Bedrijfskeuze brandstoftoevoer” „uitgeschakeld”. Zet het menupunt „Bedrijfskeuze brandstoftoevoer” op „met vrijgavetijd”, „met starttijd” of „zonder tijdprogramma”.",
   "info": "Reservoir is bijna leeg. Brandstof bijvullen.",
   "text": "Brandstof bijvullen"
  },
  "IN582": {
+  "behebung": "De brandstoftoevoer is in „Bedrijfskeuze brandstoftoevoer” „uitgeschakeld”. Zet het menupunt „Bedrijfskeuze brandstoftoevoer” op „met vrijgavetijd”, „met starttijd” of „zonder tijdprogramma”.",
   "info": "Reservoir is leeg. Brandstof biijvullen. Brander vergrendeld",
   "text": "Reservoir is leeg"
  },
