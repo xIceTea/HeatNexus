@@ -252,6 +252,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
         self._weg_seit: datetime | None = None
+        # Eine Absenkung aus der Zeit vor dem Start belegt, dass die Wartezeit schon um war.
+        g = self.gedaechtnis
+        von = g.absenkung_von if g.absenkung_art == regel.ABWESEND else None
+        self._weg_vor_start = None if von is None else von - ABWESEND_NACH
         self._daten_fehlen_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
         # Restzeit `2/10` und seit wann sie so dasteht; sie zählt minütlich herunter.
@@ -1452,15 +1456,20 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 return True
         return self._fenster_bis is not None and jetzt < self._fenster_bis
 
-    def _abwesend(self, jetzt: datetime) -> bool:
+    def _abwesend(self, jetzt: datetime) -> bool | None:
+        """Ob seit 30 Minuten alle weg sind; `None`, solange nach dem Start ein Stand fehlt."""
         personen = self.konfig["personen"]
         if not personen:
             return False
         zustaende = [z.state if (z := self.hass.states.get(p)) else "" for p in personen]
-        if any(zustand == "home" or zustand in nachladen.UNGUELTIG for zustand in zustaende):
-            self._weg_seit = None
+        if "home" in zustaende:
+            self._weg_seit = self._weg_vor_start = None
             return False
-        self._weg_seit = self._weg_seit or jetzt
+        if any(zustand in nachladen.UNGUELTIG for zustand in zustaende):
+            self._weg_seit = None
+            return None if self._weg_vor_start else False
+        self._weg_seit = self._weg_seit or self._weg_vor_start or jetzt
+        self._weg_vor_start = None
         return jetzt - self._weg_seit >= ABWESEND_NACH
 
     @property

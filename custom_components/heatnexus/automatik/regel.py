@@ -37,9 +37,12 @@ VERLAENGERN_REST = timedelta(minutes=5)
 # So lange nach Beginn der Absenkung muss eine Quelle mit Vorrang Wärme geliefert haben.
 VORRANG_PRUEFEN_NACH = timedelta(hours=4)
 VORRANG_MIN_MINUTEN = 15.0
-# Heizpause: Die Steuerung schaltet ab, wenn ihre AT über Raumsoll + 1 K liegt, und heizt unter Raumsoll − 1 K.
+# Heizpause: Der Raumsoll liegt unter der AT der Steuerung, sie schaltet den Kreis ab. Bei Kälte holt sie ihn
+# nicht verlässlich zurück, deshalb hat die Pause ein eigenes Ende (`_pause_kalt_ab`).
 PAUSE = "pause"
 PAUSE_ABSTAND = 1.5
+# Begann die Pause unter dem üblichen Einstieg, endet sie so weit unter dem geschriebenen Raumsoll.
+PAUSE_ENDE_K = 1.0
 # Bereich und Raster der Raumtemperatur-Vorgabe `3/4`, wie alle Steuerungen ihn melden.
 VORGABE_MIN = 6.0
 VORGABE_MAX = 30.0
@@ -144,7 +147,8 @@ class Lage:
     # Seit wann weniger als die Hälfte der eingerichteten Räume einen Wert liefert.
     raeume_fehlen_seit: datetime | None = None
     fenster_offen: bool = False
-    abwesend: bool = False
+    # `None`: Nach dem Start fehlt noch der Stand einer Person.
+    abwesend: bool | None = False
     pausiert_bis: datetime | None = None
     sonnenaufgang: datetime | None = None
     # Ab hier gilt die Sonne als Anlass; `None` heißt ohne Sperre.
@@ -726,6 +730,10 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     if not lage.abwesend:
         if not laeuft:
             return None
+        if lage.abwesend is None:
+            # Weder beenden noch verlängern; die Vorgabe läuft an der Steuerung von selbst ab.
+            text = f"Anwesenheit noch unbekannt – abgesenkt bis {_uhr(g.absenkung_bis)}."
+            return Entscheidung(Zustand.ABWESEND, (), text, g)
         return Entscheidung(
             Zustand.PROGRAMM,
             (Aktion("absenkung_ende"),),
@@ -1009,6 +1017,20 @@ def _pause_schreiben(
     return Entscheidung(Zustand.HEIZPAUSE, (aktion,), text, neu)
 
 
+def _pause_kalt_ab(lage: Lage, g: Gedaechtnis, w: Werte) -> float:
+    """AT der Steuerung, unter der die Pause endet: die Rückkehrgrenze, nach mildem Beginn weniger."""
+    unten = grenze(lage, w) - w.hysterese
+    geschrieben = g.absenkung_soll
+    # Am unteren Anschlag von `3/4` Temperatur sagt der Raumsoll nichts über die AT beim Beginn.
+    if geschrieben is not None and geschrieben <= VORGABE_MIN:
+        return unten - PAUSE_MILD_K - PAUSE_ENDE_K
+    # Üblich beginnt sie 1,5 K über der Rückkehrgrenze. Ein tieferer Raumsoll zeigt einen Beginn darunter;
+    # an der Rückkehrgrenze wäre die Pause dann gleich wieder zu Ende.
+    if geschrieben is None or geschrieben >= vorgabe_begrenzen(unten):
+        return unten
+    return geschrieben - PAUSE_ENDE_K
+
+
 def _pause_ende(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> str | None:
     if (abstand := abweichung(lage, soll)) < -w.rueckkehr_k:
         return f"Räume {kelvin(abstand)} unter Ziel"
@@ -1020,6 +1042,11 @@ def _pause_ende(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> str | None
     heizt = lage.vl_soll is not None and lage.vl_soll > 0
     if nachlauf_vorbei and heizt and not lage.beobachten:
         return "Die Steuerung heizt wieder"
+    # Das Hausmodell rechnet die fallende AT schon ein; seine Pause endet spätestens am Horizont.
+    if g.absenkung_anlass == ANLASS_MODELL or lage.at_steuerung is None:
+        return None
+    if lage.at_steuerung < (kalt := _pause_kalt_ab(lage, g, w)):
+        return f"Außen {_zahl(lage.at_steuerung)}\u202f°C unter {_zahl(kalt)}\u202f°C"
     return None
 
 
@@ -1037,7 +1064,7 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     alt = g.absenkung_soll if g.absenkung_soll is not None else ziel
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
     if ziel is not None and (knapp or ziel >= alt + PAUSE_NACHRUECKEN_K):
-        # Ein tieferer Wert hielte den Heizkreis bei fallender AT länger aus; nachrücken nur nach oben.
+        # Mit einem tieferen Wert sänke auch die AT, unter der die Pause endet; nachrücken nur nach oben.
         ziel = max(ziel, alt)
         bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
         text = f"Heizpause verlängert – {_zahl(ziel)}\u202f°C bis {_uhr(bis)}."

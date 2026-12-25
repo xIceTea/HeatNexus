@@ -155,7 +155,7 @@ def _messen(
             lage.betriebsart != ABSENKBETRIEB and lage.betriebsart not in SONDERBETRIEB,
             lage.betriebsart,
         ),
-        Bewertung("abwesend", lage.abwesend),
+        Bewertung("abwesend", bool(lage.abwesend)),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
         *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),
