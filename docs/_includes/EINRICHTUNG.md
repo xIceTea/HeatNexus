@@ -136,7 +136,7 @@ Wurde das Passwort einmal geändert, gilt das neue sofort auch für die
 Schnittstelle. Drei Wege, es wiederzufinden:
 
 1. **Am Gerät nachsehen.** Am InfoWIN Touch unter *Passwort*. Dort steht es im
-   Klartext und lässt sich auch neu setzen.
+   Klartext.
 2. **In der Weboberfläche der Anlage.** `http://<IP der Anlage>` öffnen,
    anmelden, unter *Passwort* nachsehen. Führt zum selben Parameter wie der Weg
    über das Gerät.
@@ -149,8 +149,7 @@ Schnittstelle. Drei Wege, es wiederzufinden:
    https://connect.windhager.com/systems/<Kennung der Anlage>/settings
    ```
 
-   Auf der Einstellungsseite steht das Webserver-Passwort im Klartext und lässt
-   sich dort auch ändern.
+   Auf der Einstellungsseite steht das Webserver-Passwort im Klartext.
 
 ### Passwort ändern
 
@@ -159,9 +158,10 @@ führen zum selben Parameter. Ein dort gesetztes Passwort gilt sofort auch für
 die Schnittstelle. Danach muss es in Home Assistant über **Neu anmelden**
 nachgezogen werden, sonst meldet die Integration eine abgelehnte Anmeldung.
 
-Ist die Anlage bei Windhager Connect registriert, ändere das Passwort besser dort,
-wie oben im dritten Weg beschrieben. Connect meldet sich mit demselben Passwort an der
-Steuerung an.
+> **Anlage bei Windhager Connect registriert? Dann das Passwort nur ablesen, nicht
+> ändern.** Connect meldet sich mit demselben Passwort an der Steuerung an und erreicht
+> die Anlage nach einer Änderung am Gerät nicht mehr. Auch die App funktioniert dann
+> nicht.
 
 > **Nach dem Verbinden mit Windhager Connect oder myComfort geht nichts mehr?**
 > Windhager vergibt beim ersten Verbinden ein eigenes Passwort, und die Werksangabe
@@ -366,7 +366,8 @@ Welches Gerät wie viele Abfragen braucht, zeigt die Karte
 
 ### Modbus TCP
 
-Ein InfoWIN Touch ab Software 3.1.0 bietet neben HTTP auch Modbus TCP an. Für
+Ein InfoWIN Touch ab Software 3.3.0 bietet neben HTTP auch Modbus TCP an. Für die
+Versionen 3.1.0 bis 3.2.0 gibt es dafür bei Windhager eine eigene Software. Für
 einen Teil der Werte sieht Windhager dort ein Register vor. HeatNexus liest diese
 Werte über Modbus, sobald der Server am Touch läuft. Damit braucht jeder Abruf
 weniger Abfragen über HTTP, und im Schongang kommen die Werte öfter. Erkennung,
