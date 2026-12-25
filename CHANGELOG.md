@@ -17,6 +17,8 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
+- Übersicht: Zählerstände, Pflege und Vorrat stehen nicht mehr doppelt im Systemstatus.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
