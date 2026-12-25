@@ -29,6 +29,7 @@ pruefen(ort(zeile("sensor.x")) === null && ort(zeile("sensor.x", "zustand")) ===
 pruefen(ort(zeile("sensor.x", "neu")) === null, "Eine unbekannte Rolle bleibt", null);
 pruefen(ort(zeile("sensor.aussen", "aussen")) === "kopf" && ort(zeile("sensor.aussen2", "aussen")) === null, "Außen: nur die Entität der Kopfzeile geht", null);
 pruefen(ort(zeile("sensor.zaehler", "zaehler")) === "wartung" && ort(zeile("sensor.zaehler", "zaehler"), lage({ zaehler: new Set() })) === null, "Zähler: nur mit sichtbaren Zählerständen", null);
+pruefen(ort(zeile("number.zusatzkessel_stunden", "zaehler")) === null, "Zusatzkessel: Betriebsstunden als Zahlenfeld stehen nicht unter Zählerständen und bleiben", null);
 pruefen(ort(zeile("sensor.rest1", "pflege")) === "fenster" && ort(zeile("sensor.rest1", "pflege"), lage({ blick: new Set(["k2|pflege_reinigung"]) })) === null, "Pflege: nur mit der Kachel in „Im Blick“", null);
 pruefen(kachelZurZeile(zeile("sensor.rest2", "pflege"), QUELLEN.get("sensor.rest2"), KENNWERTE).kennung === "k2|pflege_reinigung", "Kaskade: jede Zeile findet die Kachel ihres Kessels", null);
 pruefen(ort(zeile("sensor.asche1", "pflege")) === null, "Pflege: eine Kachel für eine andere Arbeit zählt nicht", null);

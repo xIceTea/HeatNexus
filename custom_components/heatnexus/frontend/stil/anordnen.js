@@ -135,6 +135,9 @@ export const ANORDNEN = `
   .schieberahmen.hinzugefuegt { border-color: var(--hn-akzent); }
   .hinzugefuegt > .befund-kachel, .hinzugefuegt > .kachel-rahmen { background: transparent; }
   .marke-dazu { flex: none; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-akzent-schrift); white-space: nowrap; }
+  /* Die Marke steht am Namen, der Wert bleibt rechts. */
+  .hinzugefuegt .titel:has(+ .marke-dazu) { flex: 0 1 auto; }
+  .status-zeile > .marke-dazu { margin-right: auto; }
   .befund-imblick-eintrag > .marke-dazu { padding: 6px 9px 0; }
   .entfernt-liste { margin-top: 12px; }
   .entfernt-kopf { font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
@@ -162,6 +165,7 @@ export const ANORDNEN = `
     .schiebeleiste .reiter-griff { width: 36px; height: 36px; }
     /* Neben Wert und drei Tasten bleibt kein Platz; die Marke rückt unter die Zeile. */
     .status-zeile.hinzugefuegt, .status-eintrag.hinzugefuegt > .status-zeile { flex-wrap: wrap; row-gap: 2px; }
+    .hinzugefuegt .titel:has(+ .marke-dazu) { flex: 1; }
     .status-zeile > .marke-dazu { order: 9; flex: 1 0 100%; }
   }
 `;

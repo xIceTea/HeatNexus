@@ -5,8 +5,8 @@
  * eine Zeile verlässt den Systemstatus nur, wenn ihr anderer Platz denselben Wert zeigt.
  */
 
-// Wie viele Abweichungen je Anlage und für wie viele Anlagen `status_wahl` sie trägt.
-export const STATUS_WAHL_MAX = 64;
+// Wie viele Abweichungen je Anlage und für wie viele Anlagen `status_wahl` trägt. Muss zu `anordnung.py` passen.
+export const STATUS_WAHL_MAX = 256;
 export const STATUS_WAHL_ANLAGEN = 32;
 
 // Vor der Kennung einer Zeile, die der Nutzer herausgenommen hat.
@@ -83,16 +83,21 @@ export function statusAuswahl(zeilen, liste, bestand = false) {
 }
 
 /**
+ * Der Umfang des Bestands als eigene Wahl: die verlegten Zeilen und jene, die nur mangels Kachel noch hier stehen.
+ * Mit eigener Wahl gelten die Plätze ab Werk wieder, deshalb stehen beide darin.
+ */
+export function bestandWahl(zeilen) {
+  return zeilen.filter((z) => z.verlegt || (z.standard && z.rolle && z.rolle !== "zustand")).map((z) => z.kennung);
+}
+
+/**
  * Eine Zeile hinzufügen oder entfernen; zurück kommt die neue Liste für `status_wahl`. Sie hält nur Abweichungen
  * fest, damit ein neues Anlagenteil von selbst erscheint. Der erste Griff übernimmt die Zeilen des Bestands.
  */
 export function wahlUmschalten(zeilen, liste, bestand, kennung) {
   const { gezeigt } = statusAuswahl(zeilen, liste, bestand);
   const { dazu, weg } = wahlLesen(liste);
-  if (bestand && !Array.isArray(liste)) {
-    // Auch Zeilen, die heute nur mangels Kachel hier stehen: Mit eigener Wahl gelten die Plätze ab Werk wieder.
-    zeilen.filter((z) => z.verlegt || (z.rolle && z.rolle !== "zustand" && gezeigt.has(z.kennung))).forEach((z) => dazu.add(z.kennung));
-  }
+  if (bestand && !Array.isArray(liste)) bestandWahl(zeilen).forEach((k) => dazu.add(k));
   const zeile = zeilen.find((z) => z.kennung === kennung) || { standard: false };
   if (gezeigt.has(kennung)) {
     dazu.delete(kennung);
@@ -104,9 +109,9 @@ export function wahlUmschalten(zeilen, liste, bestand, kennung) {
   return [...dazu, ...[...weg].map((k) => WEG + k)];
 }
 
-/** Kennung einer Zeile im Block eines Erzeugers. */
-export function blockKennung(eintrag) {
-  return `zeile:${eintrag.entity}`;
+/** Kennung einer Zeile; der Server liefert sie mit, sonst entsteht sie aus der Entität. */
+export function zeilenKennung(eintrag) {
+  return eintrag.kennung || `status:${eintrag.entity}`;
 }
 
 /** Kennung eines Werts, den der Nutzer aus einer anderen Karte geholt hat. */

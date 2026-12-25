@@ -176,8 +176,12 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   element._anordnung.einstellungen = { status_bestand: true };
   griff(rahmenVon(karte(), "status:sensor.phase"), "Entfernen").ausloesen("click");
   pruefen(titel().length === 4, "Bestand: Entfernen nimmt nur diese eine Zeile heraus", e().status_wahl);
+  element._daten = { anlagen: [ANLAGE, { ...ANLAGE, id: "a2" }] };
   element._statusStandard(ANLAGE);
-  pruefen(gleich(e().status_wahl, { a1: [] }) && karte().querySelectorAll(".status-eintrag").length === 2 && !karte().querySelector(".karte-angepasst"), "Bestand: Standard führt zu den neuen Plätzen", e());
+  pruefen(gleich(e().status_wahl.a2, ["status:sensor.aussen", "status:sensor.starts", "status:sensor.rest"]) && !e().status_wahl.a1, "Bestand: Standard einer Anlage lässt der anderen ihre Zeilen", e().status_wahl);
+  element._daten = { anlagen: [ANLAGE] };
+  element._anordnung.einstellungen.status_wahl = {};
+  pruefen(gleich(e().status_wahl, {}) && e().status_bestand === false && karte().querySelectorAll(".status-eintrag").length === 2 && !karte().querySelector(".karte-angepasst"), "Bestand: Standard führt zu den neuen Plätzen", e());
 }
 {
   setzen({ im_blick: { a1: ["k1|pflege_reinigung", "hk|raeume", "wert:sensor.phase"] } });

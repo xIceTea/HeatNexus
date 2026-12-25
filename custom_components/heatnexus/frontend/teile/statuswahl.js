@@ -9,10 +9,11 @@ import {
   STATUS_WAHL_ANLAGEN,
   STATUS_WAHL_MAX,
   andererPlatz,
-  blockKennung,
+  bestandWahl,
   statusAuswahl,
   wahlUmschalten,
   wertKennung,
+  zeilenKennung,
 } from "../statusplatz.js";
 
 const NICHT_GESPEICHERT = "Die Auswahl für den Systemstatus konnte nicht gespeichert werden.";
@@ -31,9 +32,9 @@ export const StatuswahlMixin = (Basis) =>
     _statusRohzeilen(anlage) {
       const erzeuger = anlage.erzeuger || [];
       const bloecke = erzeuger.flatMap((block) =>
-        [...(block.kopf || []), ...(block.zeilen || [])].map((e) => ({ ...e, gruppe: "block", kennung: blockKennung(e), teil: block.name }))
+        [...(block.kopf || []), ...(block.zeilen || [])].map((e) => ({ ...e, gruppe: "block", kennung: zeilenKennung(e), teil: block.name }))
       );
-      const status = (anlage.status || []).map((e) => ({ ...e, gruppe: "status", kennung: `status:${e.entity}` }));
+      const status = (anlage.status || []).map((e) => ({ ...e, gruppe: "status", kennung: zeilenKennung(e) }));
       const belegt = new Set([...(anlage.warmwasser || []), ...status, ...bloecke].map((e) => e.entity));
       const leitwerte = (anlage.kennwerte || [])
         .filter((e) => !belegt.has(e.entity))
@@ -167,22 +168,39 @@ export const StatuswahlMixin = (Basis) =>
       this._statusWahlSetzen(anlage, neu.length || this._einstellungen().status_bestand === true ? neu : null);
     }
 
-    /** Die Wahl einer Anlage speichern, mit `null` verwerfen; `weiteres` geht im selben Schreibvorgang mit. */
-    _statusWahlSetzen(anlage, liste, weiteres = {}) {
+    /** Die Wahl einer Anlage speichern, mit `null` verwerfen. */
+    _statusWahlSetzen(anlage, liste) {
       const bisher = Object.entries(this._einstellungen().status_wahl || {}).filter(([id]) => id !== anlage.id);
       const wahl = liste ? [...bisher, [anlage.id, liste]] : bisher;
-      this._einstellungSetzen({ status_wahl: Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN)), ...weiteres }, NICHT_GESPEICHERT);
+      this._einstellungSetzen({ status_wahl: Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN)) }, NICHT_GESPEICHERT);
     }
 
     _statusEigen(anlage) {
       return Boolean((this._statusWahl(anlage) || []).length) || this._statusOrdnung(anlage).length > 0 || this._statusBestand(anlage);
     }
 
-    /** Zurück zum Standard dieser Karte; eine leere Wahl hebt den Bestand auf, ohne andere Anlagen zu ändern. */
+    /**
+     * Zurück zum Standard dieser Karte. Der Bestand gilt für alle Anlagen und endet damit; die übrigen
+     * behalten ihre Zeilen als eigene Wahl.
+     */
     _statusStandard(anlage) {
-      const ordnung = Object.entries(this._einstellungen().status_ordnung || {}).filter(([id]) => id !== anlage.id);
-      const bestand = this._einstellungen().status_bestand === true;
-      this._statusWahlSetzen(anlage, bestand ? [] : null, { status_ordnung: Object.fromEntries(ordnung) });
+      const ohne = (liste) => Object.entries(liste || {}).filter(([id]) => id !== anlage.id);
+      const einstellungen = this._einstellungen();
+      const wahl = ohne(einstellungen.status_wahl);
+      const neu = { status_ordnung: Object.fromEntries(ohne(einstellungen.status_ordnung)) };
+      if (einstellungen.status_bestand === true) {
+        neu.status_bestand = false;
+        const uebrige = this._anlagen().filter((andere) => andere.id !== anlage.id && this._statusBestand(andere));
+        uebrige.forEach((andere) => wahl.push([andere.id, bestandWahl(this._statusAuswahl(andere, this._statusImBild(andere)).zeilen).slice(0, STATUS_WAHL_MAX)]));
+      }
+      neu.status_wahl = Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN));
+      this._einstellungSetzen(neu, NICHT_GESPEICHERT);
+    }
+
+    /** Was das sichtbare Schaubild einer Anlage zeigt. */
+    _statusImBild(anlage) {
+      const sichtbar = anlage.schema_svg && !this._uebersichtAusgeblendet(anlage, "schaubild");
+      return new Set(sichtbar ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
     }
 
     /** In der Anordnung im Kopf der Karte: „Angepasst“ und „+ Wert“. */

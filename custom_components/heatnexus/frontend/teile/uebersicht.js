@@ -24,7 +24,7 @@ import {
   ablegen,
   ordnungAnwenden,
 } from "../ordnung.js";
-import { blockKennung } from "../statusplatz.js";
+import { zeilenKennung } from "../statusplatz.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
 import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
@@ -575,7 +575,7 @@ export const UebersichtMixin = (Basis) =>
 
   /** Ein Erzeuger im Systemstatus: Name, Kopfwerte und Pfeil; offen je Anlage, unter „Alle“ zu. */
   _erzeugerblock(block, auswahl) {
-    const frei = (eintrag) => auswahl.gezeigt.has(blockKennung(eintrag));
+    const frei = (eintrag) => auswahl.gezeigt.has(zeilenKennung(eintrag));
     const schluessel = `${this._alleAnlagen() ? "alle" : "anlage"}:${block.id}`;
     const bereich = document.createElement("details");
     bereich.className = "status-erzeuger";
@@ -592,7 +592,7 @@ export const UebersichtMixin = (Basis) =>
     bereich.appendChild(kopf);
     (block.zeilen || []).filter(frei).forEach((eintrag) => {
       const zeile = this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol);
-      if (this._anordnen && auswahl.hinzugefuegt.has(blockKennung(eintrag))) this._alsHinzugefuegt(zeile, zeile.querySelector(".titel"));
+      if (this._anordnen && auswahl.hinzugefuegt.has(zeilenKennung(eintrag))) this._alsHinzugefuegt(zeile, zeile.querySelector(".titel"));
       bereich.appendChild(zeile);
     });
     this._bindungen.push(() => {
