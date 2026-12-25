@@ -78,6 +78,9 @@ const GRUPPENNAMEN = { heizen: "Heizen", warmwasser: "Warmwasser", zirkulation: 
 // Die Folge, in der das Raster die Karten gebaut hat; laufende rücken davor, die übrigen behalten sie.
 const RASTERFOLGE = new WeakMap();
 
+/** Kennung einer aufklappbaren Tageszeile: Programm und Wochentage. */
+const zeilenSchluessel = (programm, reihe) => `${programm.entity}#${reihe.tage.join()}`;
+
 export const ZeitprogrammeMixin = (Basis) =>
   class extends Basis {
   /**
@@ -208,14 +211,12 @@ export const ZeitprogrammeMixin = (Basis) =>
     return programm.wirkung ? this._gilt(programm) : gruppe.eintraege.length === 1;
   }
 
-  /** Sichtbare Programme der Gruppe, das geltende und das, das groß steht. */
+  /** Sichtbare Programme der Gruppe und das geltende. */
   _gruppenStand(gruppe) {
     // Auch das Programm, das gerade nicht gilt, bleibt sichtbar: klein, mit „Aktivieren“.
     const sichtbar = gruppe.eintraege.filter(({ programm }) => this._bloecke(programm.entity) !== null);
     const aktiv = sichtbar.find(({ programm }) => this._giltInGruppe(gruppe, programm)) || null;
-    // Ein einzelnes Programm steht immer groß, auch wenn es gerade nicht wirkt.
-    const gross = gruppe.eintraege.length === 1 ? sichtbar[0] || null : aktiv;
-    return { sichtbar, aktiv, gross };
+    return { sichtbar, aktiv };
   }
 
   /** Der Stand der Auswahl, an der die Gruppe hängt: „Betriebswahl: Heizbetrieb“. */
@@ -229,7 +230,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   /** Was eine Gruppe neu aufbaut: Wochentag, Auswahl, Blöcke, geltendes Programm. Die Minute nicht. */
-  _gruppenKennung(gruppe) {
+  _gruppenKennung(gruppe, tag) {
     const programme = gruppe.eintraege.flatMap(({ programm, vorlauf }) => [programm, vorlauf].filter(Boolean));
     const teile = programme.map((programm) => {
       const stand = this._blockstand(programm.entity);
@@ -241,20 +242,19 @@ export const ZeitprogrammeMixin = (Basis) =>
     const benennen = programme.some((p) => p.entity === this._zpBenennen) ? this._zpBenennen : "";
     const auf = [...(this._zpAuf || [])].filter((schluessel) => programme.some((p) => schluessel.startsWith(`${p.entity}#`)));
     const form = `${this._stilwahl("zeitprogramme")}/${this._stilwahl("zp_karten")}`;
-    return [this._ortszeit().tag, this._wahlText(gruppe), wahl, editor, benennen, auf.join(), form, ...teile].join("|");
+    return [tag, this._wahlText(gruppe), wahl, editor, benennen, auf.join(), form, ...teile].join("|");
   }
 
   /** Die Jetzt-Linien eines Knotens auf die aktuelle Minute setzen, ohne ihn neu zu bauen. */
-  _jetztLinienSetzen(knoten) {
-    const links = `${(this._ortszeit().minute / TAG_MINUTEN) * 100}%`;
+  _jetztLinienSetzen(knoten, minute) {
+    const links = `${(minute / TAG_MINUTEN) * 100}%`;
     knoten.querySelectorAll(".jetzt-linie").forEach((linie) => {
       linie.style.left = links;
     });
   }
 
   /** Geltender Wert und Zeile der laufenden Minute; der Editor darunter bleibt dabei stehen. */
-  _geltendesSetzen(knoten) {
-    const zeit = this._ortszeit();
+  _geltendesSetzen(knoten, zeit) {
     knoten.querySelectorAll(".zp-geltend").forEach((zeile) => zeile._stellen && zeile._stellen(zeit));
     knoten.querySelectorAll("[data-von]").forEach((zeile) => {
       const nun = Number(zeile.dataset.von) <= zeit.minute && zeit.minute < Number(zeile.dataset.bis);
@@ -304,13 +304,14 @@ export const ZeitprogrammeMixin = (Basis) =>
     const teile = new Map(gruppe.eintraege.map((eintrag) => [eintrag.programm.entity, this._programmTeile(eintrag)]));
     let stand = null;
     this._bindungen.push(() => {
-      const kennung = this._gruppenKennung(gruppe);
+      const zeit = this._ortszeit();
+      const kennung = this._gruppenKennung(gruppe, zeit.tag);
       if (kennung !== stand) {
         stand = kennung;
         this._gruppeZeichnen(knoten, gruppe, teile);
       }
-      this._jetztLinienSetzen(knoten);
-      this._geltendesSetzen(knoten);
+      this._jetztLinienSetzen(knoten, zeit.minute);
+      this._geltendesSetzen(knoten, zeit);
       this._tastenSetzen(gruppe, teile);
     });
     return knoten;
@@ -415,7 +416,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _zeilenWahl(programm, reihe) {
-    return `[data-zeile="${programm.entity}#${reihe.tage.join()}"]`;
+    return `[data-zeile="${zeilenSchluessel(programm, reihe)}"]`;
   }
 
   _programmAnsicht(gruppe, stand, teile) {
@@ -469,7 +470,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       kopf.appendChild(name);
     }
     if (mehrere) kopf.appendChild(this._programmWahl(gruppe, stand));
-    else if (zusatz) kopf.appendChild(this._programmName(programm, "zp-programmname", zusatz));
+    else if (zusatz) kopf.appendChild(this._programmName(zusatz));
     return kopf;
   }
 
@@ -517,9 +518,9 @@ export const ZeitprogrammeMixin = (Basis) =>
     return { wert: text, dazu: this._tMit(grad ? "Soll bis {zeit} Uhr" : "bis {zeit} Uhr", ende) };
   }
 
-  _zpLeiste(knoepfe, zusatz) {
+  _zpLeiste(knoepfe) {
     const leiste = document.createElement("div");
-    leiste.className = zusatz ? `zp-karteleiste ${zusatz}` : "zp-karteleiste";
+    leiste.className = "zp-karteleiste";
     leiste.append(...knoepfe.filter(Boolean));
     return leiste;
   }
@@ -592,7 +593,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       const editor = !lesen && this._zeileOffen(programm, reihe);
       const offen = editor || this._zeileAuf(programm, reihe);
       const zeile = this._tageszeile(reihe, grenzen, { heute, sprache }, (ereignis) => this._zeileUmschalten(programm, reihe, ereignis));
-      zeile.dataset.zeile = `${programm.entity}#${reihe.tage.join()}`;
+      zeile.dataset.zeile = zeilenSchluessel(programm, reihe);
       zeile.setAttribute("aria-expanded", String(offen));
       zeile.classList.toggle("offen", offen);
       liste.appendChild(zeile);
@@ -727,10 +728,10 @@ export const ZeitprogrammeMixin = (Basis) =>
     return liste;
   }
 
-  _programmName(programm, klasse, beschriftung) {
+  _programmName(beschriftung) {
     const name = document.createElement("span");
-    name.className = klasse;
-    name.textContent = beschriftung || this._programmTitel(programm);
+    name.className = "zp-programmname";
+    name.textContent = beschriftung;
     name.dataset.roh = "";
     return name;
   }
@@ -1041,13 +1042,13 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _zeileAuf(programm, reihe) {
-    return !!this._zpAuf && this._zpAuf.has(`${programm.entity}#${reihe.tage.join()}`);
+    return !!this._zpAuf && this._zpAuf.has(zeilenSchluessel(programm, reihe));
   }
 
   /** Eine Zeile auf- oder zuklappen; mit ihr schließt auch ihr Editor. */
   _zeileUmschalten(programm, reihe, ereignis = null) {
     if (!this._zpAuf) this._zpAuf = new Set();
-    const schluessel = `${programm.entity}#${reihe.tage.join()}`;
+    const schluessel = zeilenSchluessel(programm, reihe);
     const editor = this._zeileOffen(programm, reihe);
     if (editor) this._zpOffen = null;
     if (this._zpBenennen === programm.entity) this._zpBenennen = null;

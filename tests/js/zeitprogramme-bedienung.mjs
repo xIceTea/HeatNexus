@@ -485,7 +485,7 @@ abschnitt("tastenOrt", () => {
     const geltend = knoten.querySelector(".zp-geltend");
     je[knoten.dataset.gruppe] = [tasten.length, geltend.querySelectorAll(".zp-aktivieren").length];
   });
-  return { je, kopfsymbole: flaeche.shadowRoot.querySelectorAll(".zp-kartensymbol").length };
+  return { je };
 });
 
 // --- Die Programmwahl gilt nur, solange der Reiter offen ist ----------------------------

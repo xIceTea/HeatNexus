@@ -110,12 +110,6 @@ export function nurLesen(programm) {
   return !!programm && programm.art === "tarif";
 }
 
-/** Je Abschnitt die Farbe seiner Temperatur; ein Schaltprogramm färbt nur „Ein“. */
-export function farben(stuecke, grenzen) {
-  if (grenzen.schalt) return stuecke.map((s) => (s.wert >= 0.5 ? farbe(1, grenzen) : null));
-  return stuecke.map((s) => farbe(s.wert, grenzen));
-}
-
 /** Ein Wert, wie Liste und Zeilen ihn schreiben: Tarif, Ein und Aus oder Temperatur. */
 export function wertAnzeige(wert, grenzen, { t = OHNE, sprache } = {}) {
   return grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert >= 0.5 ? "Ein" : "Aus") : temperatur(wert, sprache);
@@ -154,8 +148,7 @@ export function spurteile(stuecke, grenzen, { beschriften = false, t = OHNE, spr
   const grund = grenzen.schalt ? 0 : Math.min(...flaechen.filter((f) => !f.offen).map((f) => f.wert));
   // Ein Tag nur mit Aus wäre sonst eine leere Fläche; er trägt das Wort.
   const ganzAus = grenzen.schalt && flaechen.length === 1 && flaechen[0].wert === 0;
-  const text = (wert) =>
-    grenzen.tarif ? tarifText(wert, t) : grenzen.schalt ? t(wert ? "Ein" : "Aus") : temperatur(wert, sprache);
+  const text = (wert) => wertAnzeige(wert, grenzen, { t, sprache });
   return flaechen.map(({ von, bis, wert, offen }) => {
     // Ohne einzelnen Wert bleibt das Stück ohne Farbe; der Tipp nennt die Werte je Tag.
     if (offen) {

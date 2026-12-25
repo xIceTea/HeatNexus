@@ -277,7 +277,6 @@ def test_aktivieren_steht_neben_dem_was_gilt(befund):
     """Lange Programme schieben die Taste sonst weit nach unten."""
     ort = _abschnitt(befund, "tastenOrt")
     assert ort["je"] == {"heizen": [1, 1], "zirkulation": [1, 1], "puffer": [1, 1], "": [0, 0]}
-    assert ort["kopfsymbole"] == 0
 
 
 def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(befund):

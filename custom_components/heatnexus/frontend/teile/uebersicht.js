@@ -99,7 +99,7 @@ export const UebersichtMixin = (Basis) =>
     // Jeder Wert steht einmal: Was das sichtbare Schaubild zeigt, fehlt in Systemstatus und Warmwasser.
     const bild = this._schaubild(anlage);
     const imBild = bild && !this._uebersichtAusgeblendet(anlage, "schaubild");
-    const gezeigt = new Set(imBild ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
+    const gezeigt = this._statusImBild(anlage);
     const plaketten = this._plaketten(anlage);
     const mitStatus = !this._uebersichtAusgeblendet(anlage, "status");
     // Plaketten im Systemstatus, nach Wahl in „Darstellung“ oder ohne Systemstatus über dem Schaubild.
@@ -110,7 +110,7 @@ export const UebersichtMixin = (Basis) =>
       { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2, dehnt: true },
       { id: "status", titel: "Systemstatus", knoten: status },
       { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
-      ...this._kreiskarten(anlage, gezeigt),
+      ...this._kreiskarten(anlage),
       { id: "schnellzugriff", titel: "Schnellzugriff", knoten: this._schnellzugriff(anlage), breite: 2 },
       { id: "stoerungen", titel: "Meldungen", knoten: this._stoerungskarte(anlage) },
       {
@@ -388,7 +388,7 @@ export const UebersichtMixin = (Basis) =>
     const teile = (gruppe, bauen) =>
       zeilen
         .filter((zeile) => zeile.gruppe === gruppe)
-        .map((zeile) => ({ kennung: zeile.kennung, name: [this._t(zeile.titel), zeile.teil].filter(Boolean).join(" · "), wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
+        .map((zeile) => ({ kennung: zeile.kennung, name: this._zeilenName(zeile), wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
     const einfach = (zeile) => this._statuszeile(zeile.entity, zeile.titel, zeile.symbol);
     return [
       ...teile("status", einfach),
@@ -766,7 +766,7 @@ export const UebersichtMixin = (Basis) =>
 
   _schnellzugriffName(anlage, kennung) {
     const eintrag = [...(anlage.schnellzugriff || []), ...(anlage.schnellzugriff_ruhend || [])].find((e) => e.kennung === kennung);
-    return eintrag ? [this._t(eintrag.titel), eintrag.anlagenteil].filter(Boolean).join(" · ") : "";
+    return eintrag ? this._zeilenName(eintrag) : "";
   }
 
   _schnellzugriffPlus(anlage) {

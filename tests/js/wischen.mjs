@@ -21,7 +21,7 @@ element._wischenAnmelden(flaeche);
 function wisch(reiter, quer, { x = 200, hoch = 0, ziel = { tagName: "DIV" }, finger = 1 } = {}) {
   element._reiter = reiter;
   const punkt = { clientX: x, clientY: 300 };
-  hoerer.touchstart({ touches: Array(finger).fill(punkt), target: { parentElement: flaeche, ...ziel } });
+  hoerer.touchstart({ touches: Array(finger).fill(punkt), target: { isConnected: true, parentElement: flaeche, ...ziel } });
   hoerer.touchend({ changedTouches: [{ clientX: x + quer, clientY: 300 + hoch }] });
   return element._reiter;
 }
@@ -38,6 +38,7 @@ const ergebnis = {
   rollbereich: wisch("uebersicht", -120, { ziel: { stil: { overflowX: "auto" }, scrollWidth: 900, clientWidth: 300 } }),
   diagramm: wisch("uebersicht", -120, { ziel: { stil: { touchAction: "pan-y" } } }),
   feld: wisch("uebersicht", -120, { ziel: { tagName: "INPUT" } }),
+  neu_gebaut: wisch("uebersicht", -120, { ziel: { isConnected: false, tagName: "DIV" } }),
 };
 element._anordnen = true;
 ergebnis.anordnen = wisch("uebersicht", -120);

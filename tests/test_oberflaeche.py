@@ -360,7 +360,6 @@ def test_das_zirkulationsprogramm_der_anderen_art_bleibt_klein_sichtbar(durchlau
     """Steht die Pumpe auf Temperatursteuerung, gilt 5/64; 5/65 lässt sich daneben aktivieren."""
     zirkulation = durchlauf["zirkulation"]
     assert zirkulation["sichtbar"] == ["sensor.zirk_zeit", "sensor.zirk_temp"]
-    assert zirkulation["gross"] == "sensor.zirk_temp"
 
 
 def test_unter_alle_stehen_nur_die_karten_der_anlagen(durchlauf):
@@ -2412,7 +2411,7 @@ def test_die_leiste_eines_fensters_bleibt_sichtbar():
 
 def test_ohne_betriebswahl_gilt_von_mehreren_heizprogrammen_keines(durchlauf):
     """Sonst stünde das erste groß und im Heute-Streifen, ohne dass es belegt gilt."""
-    assert durchlauf["ohneWahl"] == {"aktiv": None, "gross": None, "einzelnAktiv": True}
+    assert durchlauf["ohneWahl"] == {"aktiv": None, "einzelnAktiv": True}
 
 
 def test_der_vorlauf_hat_eine_eigene_rueckmeldung(durchlauf):

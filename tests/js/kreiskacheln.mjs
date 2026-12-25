@@ -73,7 +73,7 @@ const aufbau = ({ einstellungen = {}, versteckt = [], mehr = {} } = {}) => {
   return { element, aufrufe };
 };
 const karten = (element) => {
-  const gebaut = element._kreiskarten(ANLAGE, new Set());
+  const gebaut = element._kreiskarten(ANLAGE);
   element._aktualisieren();
   return gebaut;
 };
@@ -119,7 +119,7 @@ const ablaufen = async (element) => {
   klappe(karte).open = true;
   klappe(karte).ausloesen("toggle");
   pruefen(klappe(karten(element)[0]).open === true, "Aufgeklappt bleibt aufgeklappt, auch nach einem Neuaufbau", null);
-  const ohneSpeicher = element._kreiskarten({ ...ANLAGE, steuerung: {}, heizkreise: [] }, new Set())[0];
+  const ohneSpeicher = element._kreiskarten({ ...ANLAGE, steuerung: {}, heizkreise: [] })[0];
   pruefen(!klappe(ohneSpeicher) && ohneSpeicher.knoten.querySelectorAll(".status-zeile").length === 2, "Ohne Kachel stehen die Werte offen da", null);
   for (const [versteckt, sichtbar] of [["warmwasser", "heizkreise"], ["heizkreise", "warmwasser"]]) {
     const getrennt = karten(aufbau({ versteckt: [versteckt] }).element);
@@ -138,7 +138,7 @@ const ablaufen = async (element) => {
       heizkreise: [{ ...ANLAGE.heizkreise[0], warmwasser_sperre: sperre(ist) }],
       steuerung: { warmwasser: { ...ANLAGE.steuerung.warmwasser, sperre: sperre("sensor.ww") } },
     };
-    const gebaut = element._kreiskarten(anlage, new Set());
+    const gebaut = element._kreiskarten(anlage);
     element._aktualisieren();
     return gebaut.flatMap((karte) => [...kachelnVon(karte)]).map((kachel) => text(kachel.querySelector(".kreiskachel-unter")).includes("Warmwasser gesperrt")).join();
   };
@@ -158,7 +158,7 @@ const ablaufen = async (element) => {
 // --- Aus- und Einblenden der gemeinsamen Karte, je Anlage und unter „Alle“ ---
 {
   const griff = (element) => {
-    const raster = element._raster(ANLAGE, element._kreiskarten(ANLAGE, new Set()), "");
+    const raster = element._raster(ANLAGE, element._kreiskarten(ANLAGE), "");
     const huellen = raster.querySelectorAll(".anordner");
     const tasten = huellen[0].querySelector(".anordner-griff").querySelectorAll("button");
     return { kennungen: huellen.map((h) => h.dataset.kennung), auge: tasten[tasten.length - 1] };
@@ -181,7 +181,7 @@ const ablaufen = async (element) => {
   const { element } = aufbau();
   const nurKreise = { ...ANLAGE, id: "b", name: "Zweite", steuerung: {}, warmwasser: [] };
   const teile = (...anlagen) => anlagen.flatMap((anlage) =>
-    element._kreiskarten(anlage, new Set()).map((karte) => ({ ...karte, id: `${anlage.id}|${karte.id}`, basis: karte.id, anlage: anlage.name }))
+    element._kreiskarten(anlage).map((karte) => ({ ...karte, id: `${anlage.id}|${karte.id}`, basis: karte.id, anlage: anlage.name }))
   );
   const [gemischt] = element._kartenVerschmelzen(teile(nurKreise, ANLAGE));
   const kopf = text(gemischt.knoten.querySelector("h2"));

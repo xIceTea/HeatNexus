@@ -46,6 +46,7 @@ def reiter() -> dict:
         ("rollbereich", "uebersicht"),
         ("diagramm", "uebersicht"),
         ("feld", "uebersicht"),
+        ("neu_gebaut", "uebersicht"),
         ("anordnen", "uebersicht"),
     ],
 )

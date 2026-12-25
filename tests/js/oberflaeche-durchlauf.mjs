@@ -1188,7 +1188,6 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const stand = flaeche._gruppenStand(zirkulation);
   bilanz.zirkulation = {
     sichtbar: stand.sichtbar.map((eintrag) => eintrag.programm.entity),
-    gross: stand.gross && stand.gross.programm.entity,
   };
 
   // Ohne bekannte Betriebswahl gilt von mehreren Heizprogrammen keines.
@@ -1200,7 +1199,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     ],
   });
   const einzeln = flaeche._gruppenStand({ gruppe: "puffer", eintraege: [{ programm: { entity: "sensor.zirk_temp" }, vorlauf: null }] });
-  bilanz.ohneWahl = { aktiv: ohneWahl.aktiv, gross: ohneWahl.gross, einzelnAktiv: !!einzeln.aktiv };
+  bilanz.ohneWahl = { aktiv: ohneWahl.aktiv, einzelnAktiv: !!einzeln.aktiv };
 
   // Ein Vorlaufprogramm meldet sich an seiner eigenen Rückmeldung zurück.
   const teile = flaeche._programmTeile({ programm: { entity: "sensor.raum_1" }, vorlauf: { entity: "sensor.vorlauf_1" } });

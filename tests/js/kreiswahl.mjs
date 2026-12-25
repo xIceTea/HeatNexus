@@ -59,7 +59,8 @@ const setzen = (kreisWahl, versteckt = []) => {
 const wahl = () => (element._einstellungen().kreis_wahl || {}).a;
 const karten = (anlage = ANLAGE, imBild = new Set()) => {
   element._bindungen = [];
-  const gebaut = element._kreiskarten(anlage, imBild);
+  element._statusImBild = () => imBild;
+  const gebaut = element._kreiskarten(anlage);
   element._bindungen.forEach((binden) => binden());
   return gebaut;
 };
@@ -150,7 +151,7 @@ element._anordnen = true;
   const imBild = karten(ANLAGE, new Set(["sensor.pumpe"]))[0].knoten;
   pruefen(gleich(offen(imBild), ["Ladepumpe"]), "Was das Schaubild zeigt, steht hinzugefügt trotzdem hier", offen(imBild));
   setzen(Array.from({ length: 256 }, (_, nummer) => `wert:sensor.alt${nummer}`));
-  element._kreisUmschalten(ANLAGE, "kreis:climate.hk", new Set());
+  element._kreisUmschalten(ANLAGE, "kreis:climate.hk");
   pruefen(wahl().length === 256 && meldungen.at(-1).includes("256"), "Über der Grenze wird nichts gespeichert, sondern gemeldet", meldungen);
 }
 {

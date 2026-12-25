@@ -268,7 +268,7 @@ export const BefundEingabeMixin = (Basis) =>
       const name = this._t("Korrektur");
       const lesen = () => {
         const wert = feldZahl(prozent);
-        return Number.isInteger(wert) && wert >= -50 && wert <= 100 ? wert : null;
+        return Number.isInteger(wert) && wert >= Number(prozent.min) && wert <= Number(prozent.max) ? wert : null;
       };
       const verbrauch = () => {
         const wert = lesen();

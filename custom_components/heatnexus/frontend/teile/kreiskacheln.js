@@ -7,7 +7,7 @@
 
 import { ANNAHME_MS, SCHNELLZUGRIFF_WAHL_MAX } from "../ordnung.js";
 import { farbe, naechsterWechsel, tagText, uhrzeit, wertJetzt } from "../zeitprogramm.js";
-import { KreiswahlMixin, speicherKennung } from "./kreiswahl.js";
+import { HEIZEN, WASSER, KreiswahlMixin, speicherKennung } from "./kreiswahl.js";
 import { KEIN_WERT, wertZeigen } from "./werte.js";
 import { tageszeitText } from "./zeit.js";
 
@@ -15,8 +15,6 @@ import { tageszeitText } from "./zeit.js";
 export const SOLL_PAUSE_MS = 900;
 
 const TAG_MINUTEN = 24 * 60;
-const HEIZEN = "heizkreise";
-const WASSER = "warmwasser";
 const TITEL = { [HEIZEN]: "Heizkreise", [WASSER]: "Warmwasser" };
 const LADEN = "warmwasser_laden";
 // Symbol je `3/50` Betriebswahl Heizkreis, von „Standby“ bis „Handbetrieb“.
@@ -80,8 +78,8 @@ export const KreiskachelnMixin = (Basis) =>
      * Die Karten für Heizkreise und Warmwasser. Ist nur eine der beiden ausgeblendet, stehen sie getrennt
      * unter ihren gewohnten Kennungen; so gilt eine gespeicherte Anordnung weiter.
      */
-    _kreiskarten(anlage, imBild) {
-      const auswahl = this._kreisAuswahl(anlage, imBild);
+    _kreiskarten(anlage) {
+      const auswahl = this._kreisAuswahl(anlage);
       this._kreisStand.set(anlage.id, [...auswahl.gezeigt].join());
       const hat = (bereich) => auswahl.zeilen.some((zeile) => zeile.bereich === bereich && zeile.standard);
       const zu = (bereich) => this._uebersichtAusgeblendet(anlage, bereich);
@@ -97,7 +95,7 @@ export const KreiskachelnMixin = (Basis) =>
 
     /** Eine der Karten; `traegt` heißt, hier wählt der Nutzer Werte. Ohne Inhalt steht sie nur in der Anordnung. */
     _kreiskarte(anlage, id, bereiche, auswahl, traegt) {
-      const { gezeigt, hinzugefuegt, imBild } = auswahl;
+      const { gezeigt, hinzugefuegt } = auswahl;
       const eigene = auswahl.zeilen.filter((zeile) => bereiche.includes(zeile.bereich));
       const sichtbar = eigene.filter((zeile) => gezeigt.has(zeile.kennung));
       const dazu = traegt ? auswahl.zeilen.filter((zeile) => hinzugefuegt.has(zeile.kennung)) : [];
@@ -109,13 +107,13 @@ export const KreiskachelnMixin = (Basis) =>
       const texte = namen.map((name) => (this._hilfe || {})[name]).filter(Boolean);
       const hilfe = texte.map((text) => this._t(text)).join("\n\n") || undefined;
       const karte = this._karte(titel, hilfe);
-      if (this._anordnen && traegt) this._kreisKopf(anlage, karte, kartentitel(bereiche.map((bereich) => TITEL[bereich])), bereiche, imBild);
+      if (this._anordnen && traegt) this._kreisKopf(anlage, karte, kartentitel(bereiche.map((bereich) => TITEL[bereich])), bereiche);
       const rahmen = (zeile, inhalt) => this._kreisRahmen(anlage, zeile, inhalt, auswahl);
       const kacheln = sichtbar.filter((zeile) => zeile.gruppe === "kachel").map((zeile) => rahmen(zeile, this._kachelZurZeile(anlage, zeile, auswahl)));
       if (kacheln.length) karte.appendChild(this._kachelgitter(kacheln));
       if (dazu.length) {
         const liste = knoten("div", "kreis-dazu");
-        liste.append(...dazu.map((zeile) => rahmen(zeile, this._statuszeile(zeile.entity, this._kreisName(zeile), zeile.symbol))));
+        liste.append(...dazu.map((zeile) => rahmen(zeile, this._statuszeile(zeile.entity, this._zeilenName(zeile), zeile.symbol))));
         karte.appendChild(liste);
       }
       // Unter Kacheln stehen die übrigen Werte eingeklappt; ohne Kachel sind sie der Inhalt der Karte.
@@ -123,7 +121,7 @@ export const KreiskachelnMixin = (Basis) =>
       if (kacheln.length && zeilen.length) karte.appendChild(this._weitereWerte(anlage, zeilen));
       else karte.append(...zeilen);
       const entfernt = this._anordnen && traegt ? eigene.filter((zeile) => auswahl.entfernt.includes(zeile.kennung)) : [];
-      if (entfernt.length) karte.appendChild(this._kreisEntferntListe(anlage, entfernt, imBild));
+      if (entfernt.length) karte.appendChild(this._kreisEntferntListe(anlage, entfernt));
       return { id, titel, knoten: karte, hilfe, beides: namen.length === 2, breite: kacheln.length > 2 ? 2 : 1 };
     }
 
@@ -341,7 +339,7 @@ export const KreiskachelnMixin = (Basis) =>
     }
 
     _warmwasserkachel(wasser) {
-      const name = [this._t("Warmwasser"), wasser.anlagenteil].filter(Boolean).join(" · ");
+      const name = this._zeilenName({ titel: "Warmwasser", anlagenteil: wasser.anlagenteil });
       const kachel = this._kreiskachel(name, wasser.ist, "mdi:water-outline");
       const { rahmen, unter } = kachel;
       if (wasser.taste) rahmen.appendChild(this._ladetaste(wasser.taste));

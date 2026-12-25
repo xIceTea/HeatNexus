@@ -77,7 +77,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
       { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
     ],
   };
-  const [karte] = element._kreiskarten(anlage, new Set());
+  const [karte] = element._kreiskarten(anlage);
   const [mit, ohne] = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
   const teil = [...mit.querySelectorAll("span")].pop();
   pruefen(text(mit).endsWith(" · HK2") && text(teil) === "HK2" && teil.dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));

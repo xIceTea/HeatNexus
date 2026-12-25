@@ -176,9 +176,14 @@ export const StatuswahlMixin = (Basis) =>
 
     /** Die Wahl einer Anlage speichern, mit `null` verwerfen. */
     _statusWahlSetzen(anlage, liste) {
-      const bisher = Object.entries(this._einstellungen().status_wahl || {}).filter(([id]) => id !== anlage.id);
+      this._wahlSpeichern("status_wahl", anlage, liste, NICHT_GESPEICHERT);
+    }
+
+    /** Eine Wahl je Anlage unter `schluessel` ablegen; `null` verwirft sie, eine leere Liste bleibt eine Wahl. */
+    _wahlSpeichern(schluessel, anlage, liste, fehltext) {
+      const bisher = Object.entries(this._einstellungen()[schluessel] || {}).filter(([id]) => id !== anlage.id);
       const wahl = liste ? [...bisher, [anlage.id, liste]] : bisher;
-      this._einstellungSetzen({ status_wahl: Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN)) }, NICHT_GESPEICHERT);
+      this._einstellungSetzen({ [schluessel]: Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN)) }, fehltext);
     }
 
     _statusEigen(anlage) {
@@ -235,7 +240,7 @@ export const StatuswahlMixin = (Basis) =>
       const liste = knoten("div", "entfernt-liste");
       liste.appendChild(knoten("div", "entfernt-kopf", this._t("Entfernt")));
       zeilen.forEach((zeile) => {
-        const name = [this._t(zeile.titel), zeile.teil].filter(Boolean).join(" · ");
+        const name = this._zeilenName(zeile);
         const taste = knoten("button", "entfernt-zeile");
         taste.type = "button";
         taste.dataset.zurueck = `${vorsatz}${zeile.kennung}`;
@@ -247,6 +252,11 @@ export const StatuswahlMixin = (Basis) =>
         liste.appendChild(taste);
       });
       return liste;
+    }
+
+    /** „Titel · Anlagenteil“; ohne Anlagenteil nur der Titel. */
+    _zeilenName({ titel, teil, anlagenteil }) {
+      return [this._t(titel), teil || anlagenteil].filter(Boolean).join(" · ");
     }
 
     /** Eine Zeile im Wahlfenster: Häkchen, Name, darunter der Ort, rechts der Wert. */
@@ -273,8 +283,7 @@ export const StatuswahlMixin = (Basis) =>
     _statusFenster(anlage, imBild) {
       const { zeilen } = this._statusAuswahl(anlage, imBild);
       const zeile = (z) => {
-        const name = [this._t(z.titel), z.teil].filter(Boolean).join(" · ");
-        return [this._wahlzeile(name, z.ort, this._text(z.entity)), z.kennung];
+        return [this._wahlzeile(this._zeilenName(z), z.ort, this._text(z.entity)), z.kennung];
       };
       const fremd = (z) => z.verlegt || z.gruppe === "wert";
       this._wahlfenster({
@@ -304,7 +313,7 @@ export const StatuswahlMixin = (Basis) =>
       const { zeilen, gezeigt } = this._statusAuswahl(anlage);
       const status = zeilen.filter((zeile) => zeile.gruppe !== "wert").map((zeile) => ({
         ...zeile,
-        titel: [this._t(zeile.titel), zeile.teil].filter(Boolean).join(" · "),
+        titel: this._zeilenName(zeile),
         ort: gezeigt.has(zeile.kennung) ? this._t("im Systemstatus") : zeile.ort,
       }));
       const fremde = this._statusFremdwerte(anlage, new Set(status.map((wert) => wert.entity)));

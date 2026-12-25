@@ -29,8 +29,8 @@ export const WischenMixin = (Basis) =>
       flaeche.addEventListener("touchstart", (ereignis) => {
         const [finger] = ereignis.touches;
         const amRand = finger.clientX < RAND_PX || finger.clientX > window.innerWidth - RAND_PX;
-        const frei = ereignis.touches.length === 1 && !amRand && !this._anordnen && !gehoertDemZiel(ereignis.target, flaeche);
-        start = frei ? { x: finger.clientX, y: finger.clientY, zeit: Date.now() } : null;
+        const frei = ereignis.touches.length === 1 && !amRand && !this._anordnen;
+        start = frei ? { ziel: ereignis.target, x: finger.clientX, y: finger.clientY, zeit: Date.now() } : null;
       }, passiv);
       flaeche.addEventListener("touchcancel", () => (start = null), passiv);
       flaeche.addEventListener("touchend", (ereignis) => {
@@ -38,8 +38,10 @@ export const WischenMixin = (Basis) =>
         const [finger] = ereignis.changedTouches;
         const [quer, hoch] = [finger.clientX - start.x, finger.clientY - start.y];
         const gewischt = Math.abs(quer) >= WEG_PX && Math.abs(quer) > 2 * Math.abs(hoch) && Date.now() - start.zeit <= DAUER_MS;
+        const { ziel } = start;
         start = null;
-        if (gewischt) this._reiterBlaettern(quer < 0 ? 1 : -1);
+        // Erst hier, damit ein Tipp oder das Blättern nach unten kein Layout auslöst; ein neu gebautes Ziel zählt nicht.
+        if (gewischt && ziel.isConnected && !gehoertDemZiel(ziel, flaeche)) this._reiterBlaettern(quer < 0 ? 1 : -1);
       }, passiv);
     }
 

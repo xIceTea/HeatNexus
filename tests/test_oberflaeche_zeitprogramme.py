@@ -30,7 +30,7 @@ def ansicht(tmp_path_factory) -> dict:
     skript.write_text(
         f"""
 import {{ abschnitte, farbe, skala }} from "{modul}";
-import {{ blockEinsetzen, farben, spurteile, zeitliste }} from "{seite}";
+import {{ blockEinsetzen, spurteile, zeitliste }} from "{seite}";
 
 const p = (paare) => paare.map(([zeit, wert]) => ({{ zeit, wert }}));
 const tag = (paare) => abschnitte(p(paare));
@@ -66,9 +66,9 @@ console.log(JSON.stringify({{
   spur_ohne: spurteile(tag(werktag), raum(werktag), {{ sprache: "de" }}),
   spur_mit: spurteile(tag(werktag), raum(werktag), {{ beschriften: true, sprache: "de" }}),
   spur_schalt: spurteile(tag([[360, 1], [450, 0], [1080, 1], [1260, 0]]), schalt, {{ beschriften: true, sprache: "de" }}),
-  farben_werktag: farben(tag(werktag), raum(werktag)),
+  farben_werktag: spurteile(tag(werktag), raum(werktag)).map((teil) => teil.farbe),
   farben_erwartet: [18, 21, 18, 21.5, 18].map((wert) => farbe(wert, raum(werktag))),
-  farben_schalt: farben(tag([[360, 1], [450, 0]]), schalt),
+  farben_schalt: spurteile(tag([[360, 1], [450, 0]]), schalt).map((teil) => teil.farbe),
   ein_farbe: farbe(1, schalt),
   mit_samstag: mitSamstag.map((b) => b.tage),
   ganze_woche: ganzeWoche.map((b) => b.tage),

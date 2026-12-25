@@ -5,11 +5,11 @@
  * Fenster kommen aus `statuswahl.js`, die Rechnung aus `statusplatz.js`.
  */
 
-import { STATUS_WAHL_ANLAGEN, STATUS_WAHL_MAX, hatWert, statusAuswahl, wahlLesen, wahlUmschalten, wertKennung } from "../statusplatz.js";
+import { STATUS_WAHL_MAX, hatWert, statusAuswahl, wahlLesen, wahlUmschalten, wertKennung } from "../statusplatz.js";
 import { KEIN_WERT } from "./werte.js";
 
-const HEIZEN = "heizkreise";
-const WASSER = "warmwasser";
+export const HEIZEN = "heizkreise";
+export const WASSER = "warmwasser";
 
 /** Kennung der Kachel eines Speichers; ohne Fühler steht die Ladetaste für ihn. */
 export function speicherKennung(speicher) {
@@ -51,7 +51,7 @@ export const KreiswahlMixin = (Basis) =>
     _kreisOrte(anlage, imBild, speicher) {
       const orte = new Map([...imBild].map((entity) => [entity, this._t("im Schaubild")]));
       speicher.forEach((eintrag) => {
-        const name = [this._t("Warmwasser"), eintrag.anlagenteil].filter(Boolean).join(" · ");
+        const name = this._zeilenName({ titel: "Warmwasser", anlagenteil: eintrag.anlagenteil });
         const ort = this._kreisEntfernt(anlage, speicherKennung(eintrag)) ? "" : this._tMit("auf der Kachel „{name}“", { name });
         const gezeigt = [eintrag.ist, this._ladezeile(eintrag) && eintrag.programm].filter(Boolean);
         gezeigt.forEach((entity) => orte.set(entity, ort || orte.get(entity) || ""));
@@ -76,18 +76,18 @@ export const KreiswahlMixin = (Basis) =>
     }
 
     /** Alle Kacheln, Zeilen und wählbaren Werte einer Anlage und was davon zu sehen ist. */
-    _kreisAuswahl(anlage, imBild = this._statusImBild(anlage)) {
+    _kreisAuswahl(anlage) {
       const wahl = this._kreisWahl(anlage);
-      const zeilen = this._kreisStandardzeilen(anlage, imBild);
+      const zeilen = this._kreisStandardzeilen(anlage, this._statusImBild(anlage));
       // Fremde Werte zählen nur mit, wenn einer gewählt ist oder das Fenster sie anbietet.
       if (this._anordnen || (wahl || []).some((kennung) => kennung.startsWith("wert:"))) {
         zeilen.push(...this._kreisFremdwerte(anlage, new Set(zeilen.map((zeile) => zeile.entity))));
       }
-      return { zeilen, imBild, ...statusAuswahl(zeilen, wahl) };
+      return { zeilen, ...statusAuswahl(zeilen, wahl) };
     }
 
-    _kreisUmschalten(anlage, kennung, imBild) {
-      const { zeilen } = this._kreisAuswahl(anlage, imBild);
+    _kreisUmschalten(anlage, kennung) {
+      const { zeilen } = this._kreisAuswahl(anlage);
       const neu = wahlUmschalten(zeilen, this._kreisWahl(anlage), false, kennung);
       if (neu.length > STATUS_WAHL_MAX) {
         this._melden(this._tMit("Diese Karte merkt sich höchstens {max} Änderungen.", { max: STATUS_WAHL_MAX }));
@@ -98,9 +98,7 @@ export const KreiswahlMixin = (Basis) =>
 
     /** Die Abweichungen einer Anlage speichern; eine leere Liste ist der Standard. */
     _kreisWahlSetzen(anlage, liste) {
-      const wahl = Object.entries(this._einstellungen().kreis_wahl || {}).filter(([id]) => id !== anlage.id);
-      if (liste.length) wahl.push([anlage.id, liste]);
-      this._einstellungSetzen({ kreis_wahl: Object.fromEntries(wahl.slice(-STATUS_WAHL_ANLAGEN)) }, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
+      this._wahlSpeichern("kreis_wahl", anlage, liste.length ? liste : null, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
     }
 
     _kreisEigen(anlage) {
@@ -108,19 +106,19 @@ export const KreiswahlMixin = (Basis) =>
     }
 
     /** In der Anordnung im Kopf der Karte: „Angepasst“ und „+ Wert“. */
-    _kreisKopf(anlage, karte, titel, bereiche, imBild) {
-      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._kreisFenster(anlage, titel, bereiche, imBild), titel);
+    _kreisKopf(anlage, karte, titel, bereiche) {
+      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._kreisFenster(anlage, titel, bereiche), titel);
       plus.dataset.plus = `kreis|${anlage.id}`;
       this._kopfMarken(karte, plus, this._kreisEigen(anlage));
     }
 
     /** Am Fuß der Karte, was der Nutzer aus ihr herausgenommen hat. */
-    _kreisEntferntListe(anlage, zeilen, imBild) {
+    _kreisEntferntListe(anlage, zeilen) {
       return this._entferntListe(zeilen, `kreis|${anlage.id}|`, (kennung) => {
         // Eine Zeile kehrt unter „Weitere Werte“ zurück; zugeklappt wäre sie nicht zu sehen.
         if (kennung.startsWith("wasser:")) this._weitereWerteOffen.add(anlage.id);
         this._tastaturFokus = `[data-kreis="${anlage.id}|${kennung}"] .reiter-griff`;
-        this._kreisUmschalten(anlage, kennung, imBild);
+        this._kreisUmschalten(anlage, kennung);
       });
     }
 
@@ -130,10 +128,10 @@ export const KreiswahlMixin = (Basis) =>
       const dazu = auswahl.hinzugefuegt.has(zeile.kennung);
       inhalt.setAttribute("inert", "");
       const rahmen = this._schieberahmen(inhalt, {
-        name: this._kreisName(zeile),
+        name: this._zeilenName(zeile),
         entfernen: () => {
           this._tastaturFokus = dazu ? `[data-plus="kreis|${anlage.id}"]` : `[data-zurueck="kreis|${anlage.id}|${zeile.kennung}"]`;
-          this._kreisUmschalten(anlage, zeile.kennung, auswahl.imBild);
+          this._kreisUmschalten(anlage, zeile.kennung);
         },
       });
       if (dazu) this._alsHinzugefuegt(rahmen, inhalt.querySelector(".titel"));
@@ -141,12 +139,8 @@ export const KreiswahlMixin = (Basis) =>
       if (zeile.gruppe !== "kachel") rahmen.classList.add("status-eintrag");
       rahmen.dataset.kreis = `${anlage.id}|${zeile.kennung}`;
       rahmen.setAttribute("role", "group");
-      rahmen.setAttribute("aria-label", this._kreisName(zeile));
+      rahmen.setAttribute("aria-label", this._zeilenName(zeile));
       return rahmen;
-    }
-
-    _kreisName(zeile) {
-      return [this._t(zeile.titel), zeile.teil].filter(Boolean).join(" · ");
     }
 
     _kreisWert(zeile) {
@@ -155,17 +149,17 @@ export const KreiswahlMixin = (Basis) =>
       return ist === undefined || ist === null ? KEIN_WERT : `${this._kachelgrad(ist)}\u202f${this._gradEinheit()}`;
     }
 
-    _kreisFenster(anlage, titel, bereiche, imBild) {
-      const { zeilen } = this._kreisAuswahl(anlage, imBild);
-      const zeile = (z) => [this._wahlzeile(this._kreisName(z), z.ort, this._kreisWert(z)), z.kennung];
+    _kreisFenster(anlage, titel, bereiche) {
+      const { zeilen } = this._kreisAuswahl(anlage);
+      const zeile = (z) => [this._wahlzeile(this._zeilenName(z), z.ort, this._kreisWert(z)), z.kennung];
       const passt = (z) => (z.bereich ? bereiche.includes(z.bereich) : z.passt);
       this._wahlfenster({
         titel,
         ort: anlage.name,
         hinweis: "Antippen fügt hinzu oder nimmt heraus.",
         gruppen: this._wahlgruppen(zeilen.filter(passt).map(zeile), zeilen.filter((z) => z.gruppe === "wert" && !z.passt).map(zeile)),
-        gewaehlt: (kennung) => this._kreisAuswahl(anlage, imBild).gezeigt.has(kennung),
-        umschalten: (kennung) => this._kreisUmschalten(anlage, kennung, imBild),
+        gewaehlt: (kennung) => this._kreisAuswahl(anlage).gezeigt.has(kennung),
+        umschalten: (kennung) => this._kreisUmschalten(anlage, kennung),
         standard: { eigen: () => this._kreisEigen(anlage), tun: () => this._kreisWahlSetzen(anlage, []) },
       });
     }

@@ -628,10 +628,14 @@ export const SteuerungMixin = (Basis) =>
     const huelle = document.createElement("div");
     huelle.className = "auswahl-huelle";
     huelle.append(anzeige, auswahl);
+    let gezeigt = "";
     const anzeigen = () => {
       const gewaehlt = [...auswahl.children].find((option) => option.value === auswahl.value);
+      const wortlaut = gewaehlt ? gewaehlt.textContent : "";
+      if (wortlaut === gezeigt) return;
+      gezeigt = wortlaut;
       // Nicht jeder Browser trennt deutsche Wörter; das weiche Trennzeichen setzt die Stelle.
-      anzeige.textContent = (gewaehlt ? gewaehlt.textContent : "").replace(/(?<=\p{L}{4})(?=funktion|betrieb|programm)/giu, "\u00ad");
+      anzeige.textContent = wortlaut.replace(/(?<=\p{L}{4})(?=funktion|betrieb|programm)/giu, "\u00ad");
     };
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";

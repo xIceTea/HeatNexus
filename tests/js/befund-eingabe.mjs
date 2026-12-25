@@ -575,6 +575,10 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   element._befundLaden();
   await abwarten();
   if (alt.textContent !== "aktualisiert ✓") throw new Error(`Taste nach dem neuen Stand: ${alt.textContent}`);
+  // Home Assistant hängt das Panel aus, bevor die Bestätigung abläuft: danach ist die Taste wieder frei.
+  element.disconnectedCallback();
+  const danach = kachel().querySelector(".kachel-fuss");
+  if (danach.disabled || danach.textContent !== "Erledigt") throw new Error(`Taste nach dem Wiedereinhängen: ${danach.textContent}`);
   faelle.push("Zähler zurücksetzen: Taste zeigt das Holen des neuen Stands");
 }
 

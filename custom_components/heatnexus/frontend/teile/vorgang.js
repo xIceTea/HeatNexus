@@ -21,6 +21,12 @@ export const VorgangMixin = (Basis) =>
     // Je Kennwert: `text` an der Taste und, solange der Kessel noch nicht geantwortet hat, sein Stand `vorher`.
     _vorgaenge = new Map();
 
+    /** Mit dem Abbau enden die Zeitgeber; ohne sie bliebe die Taste nach dem Wiedereinhängen gesperrt. */
+    disconnectedCallback() {
+      if (super.disconnectedCallback) super.disconnectedCallback();
+      this._vorgaenge.clear();
+    }
+
     /** Die Taste zeigt den laufenden Vorgang ihres Kennwerts, sonst ihre Beschriftung. */
     _vorgangAn(taste, b, name = "") {
       const text = taste.textContent;
