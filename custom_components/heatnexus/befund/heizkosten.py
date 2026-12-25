@@ -123,7 +123,7 @@ def brennstoff_buchen(
 ) -> Tage:
     """Neuen Verbrauch buchen; `menge` nennt das Feld, das je Tag festhält, was schon zählt.
 
-    Mit `ruecknahme` zieht ein kleinerer Verbrauch die Kosten wieder ab, etwa ein zurückgenommener Sack.
+    Mit `ruecknahme` kürzt ein kleinerer Verbrauch den Tag anteilig, etwa ein zurückgenommener Sack.
 
     Verbrauch vor dem ersten Lauf und während einer Pause gehört nicht in die Kosten.
     """
@@ -138,14 +138,19 @@ def brennstoff_buchen(
         if tag < ab:
             continue
         eintrag = neu.get(tag) or {"kwh": 0.0, "ct": 0.0, menge: 0.0}
+        if ruecknahme and stand < eintrag.get(menge, 0.0):
+            # Anteilig statt zum Preis von jetzt; der kann seit dem Buchen ein anderer sein.
+            anteil = stand / eintrag[menge]
+            gekuerzt = {n: round(eintrag[n] * anteil, 4) for n in ("kwh", "ct")}
+            neu[tag] = eintrag | gekuerzt | {menge: stand}
+            continue
         # Rechnet HeatNexus jetzt aus Wärme statt aus dem Zähler, ist der alte Stand nicht vergleichbar.
         zuwachs = 0.0 if neu_ansetzen or menge not in eintrag else stand - eintrag[menge]
-        zaehlt = zuwachs > 0 or (ruecknahme and zuwachs < 0)
-        if not zaehlt and menge in eintrag and not neu_ansetzen:
+        if zuwachs <= 0 and menge in eintrag and not neu_ansetzen:
             continue
         neu[tag] = {
-            "kwh": round(max(eintrag["kwh"] + zuwachs * kwh_je, 0.0), 4),
-            "ct": round(max(eintrag["ct"] + zuwachs * ct_je, 0.0), 4),
+            "kwh": round(eintrag["kwh"] + max(zuwachs, 0.0) * kwh_je, 4),
+            "ct": round(eintrag["ct"] + max(zuwachs, 0.0) * ct_je, 4),
             menge: stand,
         }
     return neu

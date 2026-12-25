@@ -938,6 +938,18 @@ async def test_auch_das_erste_schreiben_ohne_antwort_wird_zurueckgestellt(lauf):
     assert anlage.geschrieben == [("59/103", "1")]
 
 
+@pytest.mark.parametrize("grund", ["anmeldung_abgewiesen", "energy_pilot_schreibsperre"])
+async def test_nie_gesendete_kategorie_gilt_nicht_als_eigene(lauf, monkeypatch, grund):
+    anlage, lieferung = neu(lauf)
+
+    async def update(adresse, wert):
+        raise Schreibfehler(grund)
+
+    monkeypatch.setattr(anlage, "update", update)
+    await lieferung.takt(quelle(lauf), FRUEH, 0)
+    assert lieferung.kategorien == []
+
+
 async def test_abgelehnte_kategorie_gilt_nicht_als_eigene(lauf):
     anlage, lieferung = neu(lauf)
     await lieferung.takt(quelle(lauf), FRUEH, 0)

@@ -115,6 +115,12 @@ def _zahl(wert) -> float | None:
         return None
 
 
+# Bei diesen Absagen steht der Wert sicher nicht in der Anlage.
+NICHT_GESCHRIEBEN = frozenset(
+    {"wert_abgelehnt", "anmeldung_abgewiesen", "energy_pilot_schreibsperre"}
+)
+
+
 def _abgelehnt(fehler: Exception) -> bool:
     """Die Anlage hat den Wert mit 4xx abgewiesen; Zeitüberschreitung und 5xx sind vorübergehend."""
     return getattr(fehler, "translation_key", None) == "wert_abgelehnt"
@@ -411,7 +417,7 @@ class Lieferung:
         try:
             await self.client.update(self._oid(KATEGORIE), str(kategorie))
         except Exception as fehler:
-            if _abgelehnt(fehler):
+            if getattr(fehler, "translation_key", None) in NICHT_GESCHRIEBEN:
                 self.kategorien = vorher
             raise
         self.kategorien = [kategorie]
