@@ -184,7 +184,11 @@ REITER.forEach((reiter) => {
     ),
     bindungen: flaeche._bindungen.length,
     // Zahlen vor einer Einheit, wie sie dastehen; das Dezimalzeichen folgt der Sprache der Anlage.
-    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
+    // Der Istwert einer Kachel steht getrennt von seiner Einheit.
+    zahlen: [
+      ...blaetter(flaeche.shadowRoot),
+      ...[...flaeche.shadowRoot.querySelectorAll(".kreiskachel-wert")].map((wert) => String(wert.textContent)),
+    ].filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
     // Die hervorgehobene Karte: das Programm, auf dem die Betriebswahl steht.
     // Einfache Wähler, keine zusammengesetzten – mehr kann die DOM-Attrappe nicht.
     aktiveKarten: [...flaeche.shadowRoot.querySelectorAll(".karte")]
@@ -2735,7 +2739,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   const vorherReiter = flaeche._reiter;
   zustaende["sensor.hk_automatik"] = { entity_id: "sensor.hk_automatik", state: "programm", attributes: { kurz: null } };
   const vorher = flaeche._bindungen.length;
-  const zeile = flaeche._heizkreiszeile({ entity: "climate.heizkreis", titel: "HK", automatik: "sensor.hk_automatik" });
+  const zeile = flaeche._heizkreiskachel({ entity: "climate.heizkreis", titel: "HK", automatik: "sensor.hk_automatik" });
   const binden = () => flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
   const abzeichen = zeile.querySelector(".automatik-abzeichen");
   binden();
@@ -2753,7 +2757,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   };
   abzeichen.ausloesen("click");
   const reiter = flaeche._reiter;
-  const ohneAutomatik = flaeche._heizkreiszeile({ entity: "climate.heizkreis", titel: "HK" });
+  const ohneAutomatik = flaeche._heizkreiskachel({ entity: "climate.heizkreis", titel: "HK" });
   bilanz.automatikAbzeichen = { imProgramm, sonnentag, reiter, ohne: !ohneAutomatik.querySelector(".automatik-abzeichen") };
   flaeche._reiter = vorherReiter;
   flaeche._gebaut = false;
@@ -3008,7 +3012,11 @@ bilanz.meldungBeimSpeichern = meldungen;
     flaeche._aktualisieren();
     const karten = wurzel.querySelector(".raster").children;
     const karte = (titel) => karten.find((k) => text(k.querySelector("h2")) === titel);
-    const [bild, status, wasser, schnell, kreise] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff", "Heizkreise"].map(karte);
+    const [bild, status, schnell] = ["Anlagenübersicht", "Systemstatus", "Schnellzugriff"].map(karte);
+    // Heizkreise und Warmwasser teilen sich eine Karte; ohne Speicher heißt sie „Heizkreise“.
+    const kreise = karte("Heizkreise und Warmwasser") || karte("Heizkreise");
+    const kacheln = entitaeten(kreise, ".befund-kachel");
+    const klima = (entity) => String(entity).startsWith("climate.");
     return {
       folge: karten.map((k) => text(k.querySelector("h2"))),
       plakettenIn: karten.filter((k) => k.querySelectorAll(".plaketten").length).map((k) => text(k.querySelector("h2"))),
@@ -3016,8 +3024,9 @@ bilanz.meldungBeimSpeichern = meldungen;
       plakettenImStatus: status ? status.querySelectorAll(".plaketten").length : null,
       bild: entitaeten(bild, ".marke-wert"),
       status: entitaeten(status, ".status-zeile"),
-      wasser: entitaeten(wasser, ".status-zeile"),
-      heizkreise: entitaeten(kreise, ".kreis"),
+      wasser: entitaeten(kreise, ".status-zeile"),
+      speicher: kacheln.filter((entity) => !klima(entity)),
+      heizkreise: kacheln.filter(klima),
       schnell: schnell ? schnell.querySelectorAll(".beschriftung").map((b) => text(b)) : [],
     };
   };

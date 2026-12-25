@@ -421,7 +421,9 @@ def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
 
 
 def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
-    """Wie im Panel: Die Karte entfällt, sobald das Schaubild jeden ihrer Werte zeigt."""
+    """Wie im Panel: Je Speicher eine Kachel, dazu die Werte, die das Schaubild nicht zeigt."""
+    if (nutzdaten.get("steuerung") or {}).get("warmwasser"):
+        return True
     im_bild = {wert["entity"] for wert in nutzdaten.get("schema_werte") or ()}
     if not nutzdaten.get("schema_svg"):
         im_bild = set()

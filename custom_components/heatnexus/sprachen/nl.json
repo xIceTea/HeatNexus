@@ -2499,5 +2499,20 @@
   "Entität": "Entiteit",
   "Nachkommastellen": "Decimalen",
   "Warnfarbe unter": "Waarschuwingskleur onder",
-  "Art der Anzeige": "Soort weergave"
+  "Art der Anzeige": "Soort weergave",
+  "Heizkreise und Warmwasser": "Verwarmingscircuits en warm water",
+  "Jetzt laden": "Nu laden",
+  "Laden beenden": "Laden stoppen",
+  "Lädt jetzt": "Laadt nu",
+  "Lädt ab {zeit}": "Laadt vanaf {zeit}",
+  "Lädt morgen ab {zeit}": "Laadt morgen vanaf {zeit}",
+  "Lädt {tag} ab {zeit}": "Laadt {tag} vanaf {zeit}",
+  "Lädt bis {zeit}": "Laadt tot {zeit}",
+  "Lädt bis {tag}, {zeit}": "Laadt tot {tag}, {zeit}",
+  "Der Sollwert konnte nicht übertragen werden.": "De instelwaarde kon niet worden verzonden.",
+  "Kacheln der Heizkreise": "Tegels van de verwarmingscircuits",
+  "Neutral": "Neutraal",
+  "Alle Kacheln in ruhiger Fläche": "Alle tegels in een rustige kleur",
+  "Nach Temperatur": "Op temperatuur",
+  "Farbe der gemessenen Temperatur, in der Farbskala der Zeitprogramme": "Kleur van de gemeten temperatuur, in de kleurschaal van de tijdprogramma's"
 }

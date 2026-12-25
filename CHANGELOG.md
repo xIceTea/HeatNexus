@@ -17,6 +17,9 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Sollwert und Laden.
+- Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
+- Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.

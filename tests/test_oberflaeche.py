@@ -613,7 +613,7 @@ def test_das_zeichen_oeffnet_die_seitenleiste_oder_eine_taste_davor(durchlauf):
 def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
     """Ein Klick zeigt die Wahl als Vorschau: „Übernehmen“ speichert sie, „Verwerfen“ stellt die alte zurück."""
     darstellung = durchlauf["darstellung"]
-    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 4]
+    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 4]
     assert darstellung["anfangs"][1:] == [
         ["dunkel"],
         ["standard"],
@@ -626,6 +626,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["status"],
         ["immer"],
         ["an"],
+        ["neutral"],
         ["tabelle"],
         ["zusammen"],
         ["waerme"],
@@ -642,6 +643,7 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["status"],
         ["immer"],
         ["an"],
+        ["neutral"],
         ["tabelle"],
         ["zusammen"],
         ["waerme"],
@@ -665,7 +667,13 @@ def test_alle_zusammen_verschmilzt_gleiche_karten_zu_einer(durchlauf):
     assert zusammen["raster"] == 1
     assert zusammen["trenner"] == 0
     karten = zusammen["karten"]
-    feste = ["Anlagenübersicht", "Systemstatus", "Heizkreise", "Schnellzugriff", "Meldungen"]
+    feste = [
+        "Anlagenübersicht",
+        "Systemstatus",
+        "Heizkreise und Warmwasser",
+        "Schnellzugriff",
+        "Meldungen",
+    ]
     for titel in feste:
         treffer = [k for k in karten if k["titel"] == titel]
         assert len(treffer) == 1, titel
@@ -2634,9 +2642,10 @@ def test_unter_alle_steht_jeder_automatik_kreis_in_der_sprache_seiner_anlage(zwe
 def test_zahlen_vor_einer_einheit_stehen_mit_komma(durchlauf, reiter):
     """Ist- und Sollwert des Heizkreises kommen roh aus den Attributen der Klima-Entität."""
     # Die übrigen Zahlen formatiert Home Assistant; die Attrappe gibt sie roh zurück.
-    zahlen = durchlauf[reiter]["zahlen"]
-    assert "20,8\u202f°C" in zahlen
-    assert "20.8\u202f°C" not in zahlen
+    # In der Kachel trennt der Stil Zahl und Einheit, in der Zeile ein schmales Leerzeichen.
+    zahlen = [zahl.replace("\u202f", "") for zahl in durchlauf[reiter]["zahlen"]]
+    assert "20,8°C" in zahlen
+    assert "20.8°C" not in zahlen
 
 
 def test_die_zahl_steht_mit_dem_dezimalzeichen_der_anlage(
@@ -2700,13 +2709,15 @@ def test_ohne_sichtbares_schaubild_stehen_die_plaketten_im_systemstatus(durchlau
 def test_kein_wert_steht_doppelt_auf_der_seite(durchlauf, fall):
     """Schaubild, Systemstatus, Warmwasser und Heizkreise teilen sich die Werte; jeder steht genau einmal.
 
-    Ausnahme: Die Karte „Heizkreise“ zeigt am Thermostat Ist neben Soll, auch wenn der Raumfühler woanders steht.
+    Ausnahme: Die Kacheln zeigen Ist neben Soll und den Speicher, auch wenn das Schaubild denselben Fühler zeigt.
     """
     seite = durchlauf["uebersichtSeite"]
     kreise = seite[fall]["heizkreise"]
     assert kreise, "die Karte „Heizkreise“ fehlt im Durchlauf"
     assert all(kreis.startswith("climate.") for kreis in kreise), kreise
-    werte = seite[fall]["bild"] + seite[fall]["status"] + seite[fall]["wasser"] + kreise
+    bild = seite[fall]["bild"]
+    speicher = [wert for wert in seite[fall]["speicher"] if wert not in bild]
+    werte = bild + seite[fall]["status"] + seite[fall]["wasser"] + speicher + kreise
     assert len(werte) == len(set(werte)), sorted(w for w in werte if werte.count(w) > 1)
     assert all(werte.count(kennwert) == 1 for kennwert in seite["kennwerte"]), seite[fall]
     if fall == "sichtbar":

@@ -194,6 +194,12 @@ export const ZP_FARBSKALEN = [
   { schluessel: "eigene", titel: "Eigene Farben", hinweis: "Drei Farben selbst wählen" },
 ];
 
+// Ob die Kacheln der Heizkreise und Speicher ihre Temperatur als Farbe zeigen. Muss zu `KREISFARBEN` in `anordnung.py` passen.
+export const KREISFARBEN = [
+  { schluessel: "neutral", titel: "Neutral", hinweis: "Alle Kacheln in ruhiger Fläche" },
+  { schluessel: "temperatur", titel: "Nach Temperatur", hinweis: "Farbe der gemessenen Temperatur, in der Farbskala der Zeitprogramme" },
+];
+
 // Wie viele Temperaturen ein Puffer im Bild zeigt. Die dritte erscheint nur, wo er einen mittleren Fühler meldet.
 export const PUFFERWERTE = [
   { schluessel: "zwei", titel: "Oben und unten", hinweis: "Zwei Temperaturen, dazwischen der Ladezustand" },
@@ -359,6 +365,7 @@ export const DARSTELLUNG = {
   verbindung: VERBINDUNGSANZEIGEN,
   verbindung_ms: VERBINDUNG_MS,
   plaketten: PLAKETTEN_ORTE,
+  kreisfarbe: KREISFARBEN,
   zeitprogramme: ZP_SCHALTZEITEN,
   zp_karten: ZP_KARTEN,
   zp_farbskala: ZP_FARBSKALEN,

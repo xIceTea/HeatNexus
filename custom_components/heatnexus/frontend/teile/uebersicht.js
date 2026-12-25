@@ -95,22 +95,13 @@ export const UebersichtMixin = (Basis) =>
     // Plaketten im Systemstatus, nach Wahl in „Darstellung“ oder ohne Systemstatus über dem Schaubild.
     const ueberBild = imBild && (this._stilwahl("plaketten") === "schaubild" || !mitStatus);
     if (ueberBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
-    const wasser = this._warmwasserkarte(anlage, gezeigt);
     const status = this._statuskarte(anlage, gezeigt, ueberBild ? null : plaketten);
     const fest = [
       { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2, dehnt: true },
       { id: "status", titel: "Systemstatus", knoten: status },
       { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
-      { id: "heizkreise", titel: "Heizkreise", knoten: this._heizkreiskarte(anlage) },
-      {
-        id: "schnellzugriff",
-        titel: "Schnellzugriff",
-        knoten: this._schnellzugriff(anlage),
-        // Ohne Warmwasserkreis bleibt in der Zeile ein Platz frei; den nimmt
-        // der Schnellzugriff ein, statt ein Loch stehen zu lassen.
-        breite: wasser ? 1 : 2,
-      },
-      { id: "warmwasser", titel: "Warmwasser", knoten: wasser },
+      ...this._kreiskarten(anlage, gezeigt),
+      { id: "schnellzugriff", titel: "Schnellzugriff", knoten: this._schnellzugriff(anlage), breite: 2 },
       { id: "stoerungen", titel: "Meldungen", knoten: this._stoerungskarte(anlage) },
       {
         id: "verlauf24",
@@ -238,47 +229,6 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Heizkreise und Warmwasser
   // -------------------------------------------------------------------
-  /**
-   * Die Heizkreise, unter der Anlagenübersicht in derselben Spalte.
-   *
-   * Dort wächst die Karte nach unten, wenn eine Anlage mehr als einen Kreis
-   * hat, ohne das Schaubild zu verschieben.
-   *
-   * Was es nicht gibt, bekommt auch keine Karte – so hält es die Anlage
-   * selbst: Was keinen Wert liefert, wird ausgeblendet.
-   */
-  _heizkreiskarte(anlage) {
-    const kreise = anlage.heizkreise || [];
-    if (!kreise.length) return null;
-    const karte = this._karte("Heizkreise");
-    kreise.forEach((kreis) => karte.appendChild(this._heizkreiszeile(kreis)));
-    return karte;
-  }
-
-  /**
-   * Warmwasser, unter dem Schaubild und genauso breit.
-   *
-   * Ohne Warmwasserbereitung gibt es keine Karte, ebenso wenn das Schaubild
-   * alle ihre Werte zeigt: Eine leere Karte behauptet, da fehle etwas.
-   */
-  _warmwasserkarte(anlage, imBild) {
-    // Von den Zirkulationsprogrammen steht nur das, das bei der Steuerungsart der Pumpe gilt;
-    // ohne bekannte Steuerungsart bleiben beide stehen.
-    const wasser = (anlage.warmwasser || []).filter(
-      (eintrag) => !imBild.has(eintrag.entity) && (!eintrag.wirkung || !this._zustand(eintrag.wirkung.entity) || this._gilt(eintrag)),
-    );
-    if (!wasser.length) return null;
-    const karte = this._karte("Warmwasser");
-    wasser.forEach((eintrag) => {
-      const zeile = this._statuszeile(eintrag.entity, eintrag.titel);
-      // Der Heizkreis unterscheidet gleiche Titel; er bricht um, statt abgeschnitten zu werden.
-      zeile.classList.toggle("mit-teil", !!eintrag.anlagenteil);
-      this._anlagenteilAnhaengen(zeile.querySelector(".titel"), eintrag);
-      karte.appendChild(zeile);
-    });
-    return karte;
-  }
-
   /** Der Zustand, der die Warmwasserladung gerade sperrt, etwa „Absenkbetrieb“; ohne Sperre leer. */
   _warmwasserSperre(sperre) {
     // Ohne gemessene Temperatur hängt kein Speicher am Kreis.
@@ -288,69 +238,6 @@ export const UebersichtMixin = (Basis) =>
     if (sperre.art_offen.includes(art)) return "";
     if (sperre.art_gesperrt.includes(art)) return this._text(sperre.art);
     return sperre.wahl_gesperrt.includes(zustand(sperre.wahl)) ? this._text(sperre.wahl) : "";
-  }
-
-  /**
-   * Eine Heizkreiszeile nach dem Vorbild der Anlage.
-   *
-   * Links Symbol, Name und die Betriebsart farbig darunter; rechts der große
-   * Ist-Wert mit dem Sollwert klein daneben, dahinter zwei Symbole: die
-   * Betriebsart (Sonne, Mond, Standby …) und das Zeitprogramm.
-   */
-  _heizkreiszeile(kreis) {
-    const zeile = document.createElement("div");
-    zeile.className = "zeile kreis";
-    zeile.appendChild(this._symbolKnoten("mdi:home-outline"));
-
-    const text = document.createElement("div");
-    text.className = "text";
-    const oben = document.createElement("div");
-    oben.className = "titel";
-    oben.textContent = kreis.titel;
-    const unten = document.createElement("div");
-    unten.className = "betriebsart-klein";
-    text.append(oben, unten);
-    if (kreis.automatik) text.appendChild(this._automatikAbzeichen(kreis.automatik));
-
-    const rechts = document.createElement("div");
-    rechts.className = "rechts";
-    const wert = document.createElement("div");
-    wert.className = "wert";
-    const sollzeile = document.createElement("div");
-    sollzeile.className = "bezeichnung";
-    rechts.append(wert, sollzeile);
-
-    const symbole = document.createElement("div");
-    symbole.className = "kreis-symbole";
-    const artSymbol = this._symbolKnoten("mdi:white-balance-sunny");
-    const uhr = this._symbolKnoten("mdi:clock-outline");
-    symbole.append(artSymbol, uhr);
-
-    zeile.append(text, rechts, symbole);
-    this._bindungen.push(() => {
-      const zustand = this._zustand(kreis.entity);
-      if (!zustand) {
-        wertZeigen(wert, KEIN_WERT);
-        return;
-      }
-      const ist = zustand.attributes.current_temperature;
-      const soll = zustand.attributes.temperature;
-      wertZeigen(wert, ist !== undefined && ist !== null ? this._gradText(ist) : KEIN_WERT);
-      sollzeile.textContent =
-        soll !== undefined && soll !== null ? this._gradText(soll) : this._t("Raumtemperatur");
-
-      const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
-      const rest = this._restzeit(zustand);
-      const gesperrt = this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "";
-      unten.textContent = [art, rest, gesperrt].filter(Boolean).join(" · ");
-      // Farbe wie im Muster: Heizen warm, Absenken kühl.
-      const heizt = zustand.state === "heat" || zustand.attributes.hvac_action === "heating";
-      unten.className = `betriebsart-klein ${heizt ? "heizt" : "abgesenkt"}`;
-      artSymbol.setAttribute("icon", heizt ? "mdi:white-balance-sunny" : "mdi:weather-night");
-      artSymbol.className = heizt ? "heizt" : "abgesenkt";
-      uhr.style.display = kreis.programm ? "" : "none";
-    });
-    return this._klickbar(zeile, kreis.entity);
   }
 
   /**
@@ -766,7 +653,7 @@ export const UebersichtMixin = (Basis) =>
 
     karte.appendChild(gitter);
     // Die eigene Wahl ist Absicht; nur an der Vorgabe steht, dass Plätze fehlen.
-    const weitere = alle.length - eintraege.length;
+    const weitere = alle.filter((eintrag) => !eintraege.includes(eintrag) && !this._anKachel(anlage, eintrag)).length;
     if (weitere > 0 && !hatEigene && !this._anordnen) {
       const satz = weitere === 1 ? "Eine weitere Taste lässt sich unter „Anordnung“ auswählen." : "{n} weitere Tasten lassen sich unter „Anordnung“ auswählen.";
       karte.appendChild(this._hinweisKnoten(this._tMit(satz, { n: weitere })));
@@ -807,11 +694,11 @@ export const UebersichtMixin = (Basis) =>
     return taste;
   }
 
-  /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe des Servers. */
+  /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe. */
   _schnellzugriffKennungen(anlage) {
     const eigene = (this._einstellungen().schnellzugriff || {})[anlage.id];
     if (Array.isArray(eigene)) return eigene;
-    return (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe).map((eintrag) => eintrag.kennung);
+    return this._schnellzugriffVorgabe(anlage);
   }
 
   /** Kennungen, die die Wahl behält: angebotene Tasten und solche mit abgeschalteter Entität. */

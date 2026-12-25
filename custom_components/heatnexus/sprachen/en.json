@@ -2494,5 +2494,20 @@
   "Entität": "Entity",
   "Nachkommastellen": "Decimal places",
   "Warnfarbe unter": "Warning colour below",
-  "Art der Anzeige": "Display type"
+  "Art der Anzeige": "Display type",
+  "Heizkreise und Warmwasser": "Heating circuits and hot water",
+  "Jetzt laden": "Charge now",
+  "Laden beenden": "Stop charging",
+  "Lädt jetzt": "Charging now",
+  "Lädt ab {zeit}": "Charges from {zeit}",
+  "Lädt morgen ab {zeit}": "Charges tomorrow from {zeit}",
+  "Lädt {tag} ab {zeit}": "Charges {tag} from {zeit}",
+  "Lädt bis {zeit}": "Charges until {zeit}",
+  "Lädt bis {tag}, {zeit}": "Charges until {tag}, {zeit}",
+  "Der Sollwert konnte nicht übertragen werden.": "The setpoint could not be sent.",
+  "Kacheln der Heizkreise": "Heating circuit tiles",
+  "Neutral": "Neutral",
+  "Alle Kacheln in ruhiger Fläche": "All tiles in a plain colour",
+  "Nach Temperatur": "By temperature",
+  "Farbe der gemessenen Temperatur, in der Farbskala der Zeitprogramme": "Colour of the measured temperature, using the time program colour scale"
 }

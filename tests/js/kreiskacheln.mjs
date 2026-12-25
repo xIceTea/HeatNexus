@@ -1,0 +1,232 @@
+/**
+ * Karte „Heizkreise und Warmwasser“ der Übersicht: Kacheln, Sollwert, Ladezeiten, Farbe, Schnellzugriff.
+ *
+ * Aufruf: `node kreiskacheln.mjs <panel.js> <kreiskacheln.js>`.
+ */
+
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel, pfadTeil] = process.argv.slice(2);
+browserAttrappe();
+await import(pathToFileURL(pfadPanel).href);
+const { ladephase } = await import(pathToFileURL(pfadTeil).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const faelle = [];
+const pruefen = (bedingung, fall, beleg) => {
+  if (!bedingung) throw new Error(`${fall}: ${JSON.stringify(beleg)}`);
+  faelle.push(fall);
+};
+const text = (knoten) => String((knoten && knoten.textContent) || "");
+
+const TASTE = { entity: "switch.laden", titel: "Warmwasser laden", symbol: "mdi:water-boiler", frage: "?" };
+const TASTEN = ["warmwasser_laden|switch.laden", "reinigung|button.rein", "kaminkehrer|button.kk"].map((eintrag) => {
+  const [art, entity] = eintrag.split("|");
+  return { kennung: `t1|${art}`, entity, titel: art, vorgabe: art !== "kaminkehrer" };
+});
+const ANLAGE = {
+  id: "a",
+  name: "Anlage",
+  heizkreise: [{ entity: "climate.hk", titel: "Süd" }, { entity: "climate.ohne", titel: "Nord" }],
+  steuerung: { warmwasser: { ist: "sensor.ww", taste: TASTE }, warmwasser_weitere: [] },
+  warmwasser: [{ entity: "sensor.ww", titel: "Ist" }, { entity: "sensor.soll", titel: "Soll-Temperatur" }],
+  schnellzugriff: TASTEN,
+};
+const klima = (mehr = {}) => ({
+  state: "heat",
+  attributes: { current_temperature: 20.6, temperature: 21, min_temp: 5, max_temp: 22, target_temp_step: 0.5, ...mehr },
+});
+
+const aufbau = ({ einstellungen = {}, versteckt = [], mehr = {} } = {}) => {
+  const element = new klasse();
+  const aufrufe = [];
+  element._hass = {
+    language: "de",
+    locale: { language: "de", number_format: "language" },
+    states: {
+      "climate.hk": klima(),
+      "climate.ohne": klima({ current_temperature: null }),
+      "sensor.ww": { state: "46", attributes: { unit_of_measurement: "°C" } },
+      "sensor.soll": { state: "50", attributes: { unit_of_measurement: "°C" } },
+      "switch.laden": { state: "off", attributes: {} },
+      ...mehr,
+    },
+    callService: async (bereich, dienst, daten) => aufrufe.push([`${bereich}.${dienst}`, daten]),
+  };
+  element._daten = { anlagen: [ANLAGE] };
+  element._anordnung = { einstellungen, uebersicht: { versteckt: versteckt.map((id) => element._kartenVorwahl(ANLAGE) + id) } };
+  element._bindungen = [];
+  element._hilfe = {};
+  element._meldungen = [];
+  element._melden = (satz) => element._meldungen.push(satz);
+  // Zeitgeber von Hand: Die Prüfung löst sie selbst aus.
+  element._uhren = new Map();
+  let nummer = 0;
+  element._zeitgeber = (ruf, ms, nachholen) => {
+    element._uhren.set((nummer += 1), { ruf, ms, nachholen });
+    return nummer;
+  };
+  element._zeitgeberLoesen = (kennung) => element._uhren.delete(kennung);
+  element._aktualisieren = () => element._bindungen.forEach((bindung) => bindung());
+  return { element, aufrufe };
+};
+const karten = (element) => {
+  const gebaut = element._kreiskarten(ANLAGE, new Set());
+  element._aktualisieren();
+  return gebaut;
+};
+const kachelnVon = (karte) => karte.knoten.querySelectorAll(".kreiskachel");
+const ablaufen = async (element) => {
+  const faellig = [...element._uhren].filter(([, uhr]) => uhr.nachholen);
+  for (const [kennung, uhr] of faellig) {
+    element._uhren.delete(kennung);
+    uhr.ruf();
+  }
+  for (let n = 0; n < 6; n += 1) await Promise.resolve();
+};
+
+// --- Karten und gespeicherte Anordnung ---
+{
+  const { element } = aufbau();
+  const [karte, ...rest] = karten(element);
+  pruefen(!rest.length && karte.id === "heizkreise" && karte.titel === "Heizkreise und Warmwasser", "Eine Karte für beides", karte.titel);
+  const kacheln = kachelnVon(karte);
+  pruefen(kacheln.length === 3, "Je Heizkreis und Speicher eine Kachel", kacheln.length);
+  pruefen(text(kacheln[0].querySelector(".zahl")) === "20,6", "Istwert groß", text(kacheln[0].querySelector(".zahl")));
+  pruefen(text(kacheln[1].querySelector(".zahl")) === "–", "Ohne Raumfühler kein Istwert", text(kacheln[1].querySelector(".zahl")));
+  const zeilen = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => text(zeile.querySelector(".titel")));
+  pruefen(zeilen.join() === "Soll-Temperatur", "Übrige Warmwasserwerte bleiben in der Karte", zeilen);
+  for (const [versteckt, sichtbar] of [["warmwasser", "heizkreise"], ["heizkreise", "warmwasser"]]) {
+    const getrennt = karten(aufbau({ versteckt: [versteckt] }).element);
+    const anzahl = Object.fromEntries(getrennt.map((k) => [k.id, kachelnVon(k).length]));
+    pruefen(anzahl.heizkreise === 2 && anzahl.warmwasser === 1, `Ausgeblendet „${versteckt}“: „${sichtbar}“ steht allein`, anzahl);
+  }
+}
+
+// --- Sollwert ---
+const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[nummer].querySelector(".kachel-stell").querySelectorAll("button");
+{
+  const { element, aufrufe } = aufbau();
+  const [runter, hoch] = stelltasten(element);
+  hoch.ausloesen("click");
+  hoch.ausloesen("click");
+  pruefen(!aufrufe.length && element._sollGezeigt("climate.hk") === 22, "Sollwert: erst die Anzeige", element._sollGezeigt("climate.hk"));
+  pruefen(hoch.disabled && !runter.disabled, "Sollwert: an der Grenze gesperrt", hoch.disabled);
+  // Ein Neuaufbau, etwa nach dem Wechsel des Reiters, verliert den Wert nicht.
+  element._bindungen = [];
+  stelltasten(element);
+  await ablaufen(element);
+  await ablaufen(element);
+  const soll = JSON.stringify([["climate.set_temperature", { entity_id: "climate.hk", temperature: 22 }]]);
+  pruefen(JSON.stringify(aufrufe) === soll, "Sollwert: ein Schreibvorgang mit dem letzten Wert", aufrufe);
+  element._hass.states["climate.hk"] = klima({ temperature: 22 });
+  element._aktualisieren();
+  pruefen(!element._sollEntwuerfe.size, "Sollwert: bestätigt gilt der Wert der Anlage", null);
+}
+{
+  const { element, aufrufe } = aufbau();
+  const [runter, hoch] = stelltasten(element);
+  hoch.ausloesen("click");
+  runter.ausloesen("click");
+  await ablaufen(element);
+  pruefen(!aufrufe.length, "Sollwert: hin und zurück schreibt nichts", aufrufe);
+}
+{
+  const { element, aufrufe } = aufbau();
+  let fertig;
+  element._hass.callService = (dienst, art, daten) => {
+    aufrufe.push(daten.temperature);
+    return new Promise((loesen) => { fertig = loesen; });
+  };
+  const [runter] = stelltasten(element);
+  runter.ausloesen("click");
+  await ablaufen(element);
+  runter.ausloesen("click");
+  await ablaufen(element);
+  pruefen(aufrufe.join() === "20.5", "Sollwert: kein zweiter Aufruf, solange der erste läuft", aufrufe);
+  fertig();
+  await ablaufen(element);
+  pruefen(aufrufe.join() === "20.5,20", "Sollwert: danach folgt der neuere Wert", aufrufe);
+}
+{
+  const { element } = aufbau();
+  element._hass.callService = async () => { throw new Error("abgelehnt"); };
+  const [runter] = stelltasten(element);
+  const warnung = console.warn;
+  console.warn = () => {};
+  runter.ausloesen("click");
+  await ablaufen(element);
+  console.warn = warnung;
+  pruefen(element._meldungen.length === 1 && element._sollGezeigt("climate.hk") === 21, "Sollwert: ein Fehler wird gemeldet und zurückgestellt", element._meldungen);
+}
+{
+  const { element } = aufbau({ mehr: { "climate.hk": { ...klima(), state: "unavailable" } } });
+  pruefen(stelltasten(element).every((taste) => taste.disabled), "Sollwert: nicht verfügbar sperrt die Tasten", null);
+  const frei = aufbau().element;
+  const kachel = frei._heizkreiskachel({ entity: "climate.hk", titel: "Süd", gesperrt: true });
+  frei._aktualisieren();
+  pruefen(kachel.querySelector(".kachel-stell").querySelectorAll("button").every((taste) => taste.disabled), "Sollwert: ohne Recht gesperrt", null);
+}
+
+// --- Ladezeiten ---
+{
+  const WOCHE = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+  const bloecke = [{ tage: WOCHE, punkte: [{ zeit: 960, wert: 55 }, { zeit: 1200, wert: 40 }] }];
+  const { element } = aufbau();
+  const zeile = (minute, programm = bloecke) => {
+    element._bloecke = () => programm;
+    element._ortszeit = () => ({ tag: "Mo", minute });
+    return element._ladezeile({ ist: "sensor.ww", programm: "sensor.p" });
+  };
+  pruefen(ladephase(bloecke, { tag: "Mo", minute: 600 }) !== null, "Ladezeit: Programm lesbar", ladephase(bloecke, { tag: "Mo", minute: 600 }));
+  pruefen(zeile(600) === "Lädt ab 16 Uhr", "Ladezeit: heute", zeile(600));
+  pruefen(zeile(1000) === "Lädt bis 20 Uhr", "Ladezeit: gerade", zeile(1000));
+  pruefen(zeile(1300) === "Lädt morgen ab 16 Uhr", "Ladezeit: morgen", zeile(1300));
+  pruefen(zeile(600, [{ tage: WOCHE, punkte: [{ zeit: 0, wert: 50 }] }]) === "" && zeile(600, null) === "", "Ladezeit: ohne Wechsel oder Programm keine Zeile", null);
+}
+{
+  const { element } = aufbau();
+  const ohneTaste = element._warmwasserkachel({ ist: "sensor.ww" });
+  const mit = element._warmwasserkachel({ ist: "sensor.ww", taste: TASTE });
+  element._aktualisieren();
+  pruefen(!ohneTaste.querySelector("button"), "Warmwasser: ohne Auslöser keine Taste", null);
+  const wort = () => text(mit.querySelector(".beschriftung"));
+  pruefen(wort() === "Jetzt laden", "Warmwasser: Taste lädt", wort());
+  element._hass.states["switch.laden"].state = "on";
+  element._aktualisieren();
+  pruefen(wort() === "Laden beenden", "Warmwasser: Taste beendet", wort());
+}
+
+// --- Farbe ---
+{
+  const ton = (einstellungen) => {
+    const { element } = aufbau({ einstellungen });
+    return kachelnVon(karten(element)[0]).map((kachel) => kachel.classList.contains("bunt"));
+  };
+  pruefen(ton({}).join() === "false,false,false", "Farbe: ab Werk neutral", ton({}));
+  pruefen(ton({ kreisfarbe: "temperatur" }).join() === "true,false,true", "Farbe: nach Temperatur, ohne Istwert neutral", ton({ kreisfarbe: "temperatur" }));
+}
+
+// --- Schnellzugriff ---
+{
+  const arten = (element) => element._schnellzugriffKennungen(ANLAGE).map((k) => k.split("|")[1]).join();
+  pruefen(arten(aufbau().element) === "reinigung,kaminkehrer", "Schnellzugriff: Laden steht an der Kachel", arten(aufbau().element));
+  const verborgen = aufbau({ versteckt: ["warmwasser"] }).element;
+  pruefen(arten(verborgen) === "warmwasser_laden,reinigung", "Schnellzugriff: ohne Kachel bleibt Laden", arten(verborgen));
+  const eigene = aufbau({ einstellungen: { schnellzugriff: { a: ["t1|warmwasser_laden"] } } }).element;
+  pruefen(arten(eigene) === "warmwasser_laden", "Schnellzugriff: die eigene Wahl bleibt", arten(eigene));
+  const mitPflege = (eingabe) => {
+    const { element } = aufbau();
+    element._befund = {};
+    element._imBlickStellen = () => [{ b: { art: "pflege_reinigung", eingabe } }];
+    element._befundKennung = () => "k";
+    element._imBlickKennungen = () => ["k"];
+    return arten(element);
+  };
+  pruefen(mitPflege({ quittung: "button.rein" }) === "kaminkehrer", "Schnellzugriff: Reinigung steht an der Kachel", mitPflege({ quittung: "button.rein" }));
+  pruefen(mitPflege(null) === "reinigung,kaminkehrer", "Schnellzugriff: Kachel ohne Taste lässt Reinigung stehen", mitPflege(null));
+}
+
+console.log(JSON.stringify(faelle));

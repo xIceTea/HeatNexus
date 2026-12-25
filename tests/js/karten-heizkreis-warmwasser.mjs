@@ -70,16 +70,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 {
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
-  const karte = element._warmwasserkarte(
+  const zeilen = element._warmwasserzeilen(
     {
       warmwasser: [
         { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
         { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
       ],
     },
-    new Set()
+    new Set(),
+    []
   );
-  const [mit, ohne] = karte.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
+  const [mit, ohne] = zeilen.map((zeile) => zeile.querySelector(".titel"));
   pruefen(text(mit.querySelector("span")) === "HK2" && mit.querySelector("span").dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
   pruefen(!ohne.querySelector("span"), "Warmwasser: eindeutiger Titel bleibt allein", text(ohne));
 }
@@ -172,11 +173,11 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
       "select.hk": { state: wahlwert, attributes: {} },
       "sensor.art": { state: art, attributes: {} },
     });
-    const zeile = element._heizkreiszeile({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
+    const zeile = element._heizkreiskachel({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
     const karte = element._warmwasserKarte({ ist: "sensor.ww", sperre: SPERRE });
     binden(element);
     const hinweis = karte.querySelector(".hinweis");
-    return { zeile: text(zeile.querySelector(".betriebsart-klein")), hinweis: hinweis.hidden ? "" : text(hinweis) };
+    return { zeile: text(zeile.querySelector(".kreiskachel-unter")), hinweis: hinweis.hidden ? "" : text(hinweis) };
   };
   const absenkung = zeigen("Absenkbetrieb", "Absenkbetrieb");
   pruefen(absenkung.zeile.endsWith("Warmwasser gesperrt"), "Warmwasser gesperrt: steht am Heizkreis der Übersicht", absenkung);
@@ -245,7 +246,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 {
   const element = panel({ "climate.hk": thermostat({ current_temperature: 69, temperature: 70 }) });
   element._hass.config = { unit_system: { temperature: "°F" } };
-  const texte = [element._heizkreiszeile(KREIS), element._heizkreisKarte(KREIS)];
+  const texte = [element._heizkreiskachel(KREIS), element._heizkreisKarte(KREIS)];
   binden(element);
   pruefen(texte.every((k) => text(k).includes("70\u202f°F") && !text(k).includes("70\u202f°C")), "Fahrenheit: Ist und Soll in der Einheit von Home Assistant", texte.map(text));
 }
