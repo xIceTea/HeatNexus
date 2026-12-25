@@ -1159,6 +1159,8 @@ class AbrufMixin:
             oid = eintrag.get("OID")
             if oid not in gebraucht or oid in self._letzte_werte:
                 continue
+            if self._ohne_speicher(oid):
+                continue  # Hier kann noch der Stand von vor einem Nachtrag stehen.
             gemessen = self._zeitstempel(eintrag.get("timestamp"))
             # Ein Zeitstempel in der Zukunft ist keine Frische, sondern eine
             # Uhr, die vorgeht. Der Wert bleibt liegen.

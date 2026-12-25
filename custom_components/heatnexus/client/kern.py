@@ -306,7 +306,6 @@ class WindhagerHttpClient(
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         self._zaehler_gelesen: dict[str, tuple[float, float]] = {}
-        self._frisch_seit: dict[str, float] = {}
         # Je Adresse geht ein Schreiben nach dem anderen hinaus, samt Wiederholungen.
         self._schreibfolgen: dict[str, asyncio.Lock] = {}
         self._nachtraege: dict[str, GesendeterStand] = {}

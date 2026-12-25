@@ -63,19 +63,31 @@ def ist_touch(geraeteinfo: object) -> bool:
     return "mb6620" in _kennung(geraeteinfo)
 
 
-def ist_webserver(geraeteinfo: object) -> bool:
-    """Ob die Auskunft den Webserver nennt; nur er beantwortet `datapoint` aus einem Zwischenspeicher."""
+def hat_zwischenspeicher(geraeteinfo: object) -> bool:
+    """Ob die Schnittstelle der Steuerung `datapoint` aus einem Zwischenspeicher beantwortet."""
     return _kennung(geraeteinfo) == "mb6621"
 
 
+# Produktkennung → Name. `device` genügt nicht: InfoWIN Touch und Webserver Touch melden beide `MB6621`.
+PRODUKTNAMEN = {
+    "001004": "InfoWIN Touch",
+    "001006": "Webserver Touch",
+    "001009": "InfoWIN Touch",
+    "011982": "InfoWIN Plus",
+}
+
+
+def produktkennung(geraeteinfo: object) -> str | None:
+    """Die ersten sechs Stellen der Seriennummer; sie nennen das Produkt, nicht das einzelne Gerät."""
+    info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
+    seriennummer = str(info.get("serialnumber") or "")
+    lesbar = len(seriennummer) > 6 and seriennummer[:6].isdigit()
+    return seriennummer[:6] if lesbar else None
+
+
 def steuerung_name(geraeteinfo: object) -> str | None:
-    """Der Produktname zur gemeldeten Kennung; eine unbekannte bekommt keinen."""
-    if ist_touch(geraeteinfo):
-        return "InfoWIN Touch"
-    if ist_webserver(geraeteinfo):
-        return "Webserver"
-    kennung = _kennung(geraeteinfo)
-    return "InfoWIN Plus" if "infowin-nand" in kennung or "iwp05" in kennung else None
+    """Der Produktname der Steuerung; ohne bekannte Produktkennung keiner."""
+    return PRODUKTNAMEN.get(produktkennung(geraeteinfo) or "")
 
 
 def _kennung(geraeteinfo: object) -> str:

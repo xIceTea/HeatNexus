@@ -46,7 +46,7 @@ from .gemeinsam import (
     FEHLGESCHLAGEN,
     endliche_zahl,
     gnmn_aus_oid,
-    ist_webserver,
+    hat_zwischenspeicher,
     praefix_aus_oid,
 )
 
@@ -62,6 +62,8 @@ OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"
 NACHTRAG_GILT_S = 3600
 # Ein Zähler wird aus dem gelesenen Stand geschrieben; danach hätte er schon weitergezählt.
 ZAEHLER_FRISCH_S = 10
+# Gelungen, ohne Antwort oder ohne Anmeldung; jeder andere Status auf `cacheCtl=0` lehnt den Zusatz ab.
+ZUSATZ_NICHT_ABGELEHNT = GATEWAY_FEHLER | {0, 200, 401, 403}
 
 
 @contextmanager
@@ -175,8 +177,8 @@ class TransportMixin:
     # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
     _zaehlersperren: dict[str, asyncio.Lock]
     _zaehler_gelesen: dict[str, tuple[float, float]]
-    # Je Gesamtzähler, seit wann der Webserver ihn ohne seinen Zwischenspeicher liest.
-    _frisch_seit: dict[str, float]
+    # Ob die Steuerung `cacheCtl=0` schon einmal beantwortet hat.
+    _zusatz_angenommen: bool = False
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
     zurueckgehalten: set[str]
@@ -421,7 +423,7 @@ class TransportMixin:
     async def _fetch_oid_rest(self, oid):
         """Einen Wert über `datapoint` lesen; der Datensatz trägt Metadaten, der Abruf nimmt nur den Wert."""
         try:
-            data, status = await self._datapoint_lesen(oid)
+            data, status = await self._datapoint_im_abruf(oid)
             if self._abmelden(oid, data, status):
                 return oid, None
             if status in (0, 401, 403) or status >= 500:
@@ -447,14 +449,45 @@ class TransportMixin:
             self._letzter_lesefehler = e
             return oid, FEHLGESCHLAGEN
 
+    async def _datapoint_im_abruf(self, oid) -> tuple[object, int]:
+        """`_datapoint_lesen`; lehnt die Steuerung `cacheCtl=0` ab, zählt die Antwort ohne den Zusatz.
+
+        Hat sie ihn schon angenommen, kann diese Antwort einen Stand von vor einem Nachtrag tragen.
+        Dann bleibt der letzte Wert stehen.
+        """
+        data, status = await self._datapoint_lesen(oid)
+        if status in ZUSATZ_NICHT_ABGELEHNT or not self._ohne_speicher(oid):
+            return data, status
+        data, status = await self._datapoint_holen(oid)
+        if status == 200 and (self._zusatz_angenommen or oid in self._nachtraege):
+            return None, 0
+        return data, status
+
     async def _datapoint_lesen(self, oid) -> tuple[object, int]:
+        """GET auf `datapoint`, einen Gesamtzähler am Zwischenspeicher der Steuerung vorbei."""
+        if not self._ohne_speicher(oid):
+            return await self._datapoint_holen(oid)
+        data, status = await self._datapoint_holen(oid, "?cacheCtl=0")
+        if status == 200:
+            self._zusatz_angenommen = True
+        return data, status
+
+    def _ohne_speicher(self, oid: str) -> bool:
+        """Ob `cacheCtl=0` an die Lesung gehört: für Gesamtzähler, wo die Steuerung zwischenspeichert.
+
+        Nach einem Nachtrag käme sonst der alte Stand zurück. Ohne Auskunft der Steuerung ist ein
+        Speicher nicht ausgeschlossen, der Zusatz geht dann mit.
+        """
+        if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            return False
+        return not self.geraeteinfo or hat_zwischenspeicher(self.geraeteinfo)
+
+    async def _datapoint_holen(self, oid, zusatz: str = "") -> tuple[object, int]:
         """GET auf `datapoint`; 502 und 503 werden nach kurzer Pause einmal wiederholt.
 
         Der vorgeschaltete Webserver weist vereinzelt eine Anfrage ab, die gleich danach gelingt.
         """
-        url = f"{self.basis}/api/1.0/datapoint{oid}"
-        if self._ohne_speicher(oid):
-            url += "?cacheCtl=0"
+        url = f"{self.basis}/api/1.0/datapoint{oid}{zusatz}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
             data, status = await self._get(url, self._poll_semaphore)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
@@ -536,33 +569,9 @@ class TransportMixin:
         alter = max(time.monotonic() - laufzeit, time.time() - wanduhr)
         return alter <= ZAEHLER_FRISCH_S
 
-    def _speicher_umgehen(self, oid: str) -> None:
-        """Den Webserver diesen Gesamtzähler ab jetzt ohne seinen Zwischenspeicher lesen lassen.
-
-        Eine schon laufende Lesung kann den Stand von vor dem Schreiben tragen und gilt als überholt.
-        """
-        self._frisch_seit[oid] = time.monotonic()
-        if ist_webserver(self.geraeteinfo):
-            self._gilt_ab[oid] = self.naechste_folge()
-
-    def _ohne_speicher(self, oid: str) -> bool:
-        """Ob `cacheCtl=0` an die Lesung gehört; belegt ist der Zusatz nur am Webserver."""
-        seit = self._frisch_seit.get(oid)
-        if seit is None or not ist_webserver(self.geraeteinfo):
-            return False
-        return oid in self._nachtraege or time.monotonic() - seit <= NACHTRAG_GILT_S
-
     async def _zaehler_lesen(self, oid: str) -> tuple[dict[str, Any], float | None]:
-        """Metadaten und Stand eines Gesamtzählers frisch von der Anlage.
-
-        Ohne Auskunft der Steuerung ist offen, ob der Stand aus einem Zwischenspeicher käme.
-        """
+        """Metadaten und Stand eines Gesamtzählers frisch von der Anlage."""
         try:
-            if not self.geraeteinfo:
-                await self._lese_geraeteinfo()
-            if not self.geraeteinfo:
-                raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid)
-            self._speicher_umgehen(oid)
             self._zaehler_gelesen[oid] = (time.monotonic(), time.time())
             daten, status = await self._datapoint_lesen(oid)
         except (aiohttp.ClientError, CannotConnect) as fehler:
@@ -572,6 +581,8 @@ class TransportMixin:
         m = daten if status == 200 and isinstance(daten, dict) else {}
         stand = endliche_zahl(m.get("value"))
         if stand is not None:
+            # Eine früher begonnene Lesung kann darunter liegen und bestätigte sonst eine Rücknahme.
+            self._gilt_ab[oid] = self.naechste_folge()
             # Ein älterer Nachtrag, den die Anlage inzwischen führt, wird vorher verbucht.
             self._nachtrag_pruefen(oid, m["value"])
         return m, stand
@@ -711,7 +722,6 @@ class TransportMixin:
     ) -> None:
         """Eine vor dem Neustart begonnene Rücknahme weiter prüfen, bis die Anlage sie meldet."""
         begonnen = time.monotonic() - alter_s
-        self._speicher_umgehen(oid)
         self._nachtraege.setdefault(oid, GesendeterStand(stand, ziel, begonnen, kontext))
 
     async def update(self, oid, value, *, dazu: float | None = None):

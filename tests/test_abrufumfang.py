@@ -226,6 +226,40 @@ async def test_eine_testanlage_als_touch_liest_im_schongang_jede_klasse_in_ihrem
             assert gelesen[oid] == runden // POLL_TAKTE_UNTER_BUDGET[klasse], (oid, klasse)
 
 
+async def test_frisch_gelesene_gesamtzaehler_kosten_keine_zusaetzliche_anfrage():
+    """An einer Steuerung mit Zwischenspeicher lesen nur sie am Speicher vorbei, im trägen Takt."""
+    from custom_components.heatnexus.client.gemeinsam import gnmn_aus_oid
+    from custom_components.heatnexus.client.schreibsperre import NUR_AUFWAERTS
+
+    gelesen = {}
+    for geraet in ("MB66xx", "MB6621"):
+        client = WindhagerHttpClient(HOST, "x")
+        spiel = Nachspiel("biowin-1415-puffer")
+        spiel.daten["endpunkte"]["/api/1.0/info/deviceinfo"] = [{"device": geraet}, 200]
+        spiel.einsetzen(client)
+        await client.async_init_basic()
+        await client.async_init()
+        client.update_interval = 60
+        urls, holen = [], client._get
+
+        async def merken(url, semaphore=None, urls=urls, holen=holen):
+            urls.append(url.split(HOST, 1)[1])
+            return await holen(url, semaphore)
+
+        client._get = merken
+        for _ in range(client._takte()["slow"]):
+            await client.fetch_all()
+        zaehler = [oid for oid in client.abrufplan if gnmn_aus_oid(oid) in NUR_AUFWAERTS]
+        assert zaehler and {client.abrufklasse(oid) for oid in zaehler} == {"slow"}
+        gelesen[geraet] = urls
+
+    frisch = [u for u in gelesen["MB6621"] if u.endswith("?cacheCtl=0")]
+    assert sorted(frisch) == sorted(f"/api/1.0/datapoint{oid}?cacheCtl=0" for oid in zaehler)
+    assert Counter(u.removesuffix("?cacheCtl=0") for u in gelesen["MB6621"]) == Counter(
+        gelesen["MB66xx"]
+    )
+
+
 def test_die_texte_rechnen_mit_dem_abstand_unter_dem_budget():
     from types import SimpleNamespace
 

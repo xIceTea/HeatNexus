@@ -22,10 +22,20 @@ _aufraeumen = _ablauf._aufraeumen
 
 A, B = "192.0.2.10", "192.0.2.20"
 KENNUNG_A, KENNUNG_B = "0000ABCD1234", "00001111AAAA"
-OHNE_TOUCH = {"device": "MB6621", "version": "0.10.8"}
-PLUS = {"device": "dhcom1bimx6ull_infowin-nand-DH/IWP05", "version": "V 2.42"}
-TOUCH_2 = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
-TOUCH_3 = {"device": "mb6620-TEM/MB6621", "version": "v3.3.0"}
+NUMMER = "{}00000000001"
+OHNE_TOUCH = {"device": "MB6621", "version": "0.10.8", "serialnumber": NUMMER.format("001006")}
+TOUCH_0 = {**OHNE_TOUCH, "serialnumber": NUMMER.format("001009")}
+PLUS = {
+    "device": "dhcom1bimx6ull_infowin-nand-DH/IWP05",
+    "version": "V 2.42",
+    "serialnumber": NUMMER.format("011982"),
+}
+TOUCH_2 = {
+    "device": "mb6620-TEM/MB6621",
+    "version": "v2.0.11",
+    "serialnumber": NUMMER.format("001004"),
+}
+TOUCH_3 = {**TOUCH_2, "version": "v3.3.0"}
 HINWEISE = (
     "server_aus",
     "server_aus_ohne_register",
@@ -357,6 +367,7 @@ LON = {"fctId": 1, "fctType": -1, "lock": False, "name": "NV's"}
         pytest.param(
             OHNE_TOUCH, _struktur(KENNUNG_A, LON), None, ["verbindung_lon", "abruf"], id="lon"
         ),
+        pytest.param(TOUCH_0, _struktur(), None, ["verbindung", "abruf"], id="touch-0"),
         pytest.param(PLUS, _struktur(), None, ["verbindung", "abruf"], id="plus"),
         pytest.param({}, _struktur(), None, ["verbindung"], id="ohne-auskunft"),
         pytest.param(TOUCH_2, _struktur(), None, ["verbindung", "abruf_touch_2x"], id="touch-2"),
@@ -381,8 +392,8 @@ async def test_die_zusammenfassung_nennt_weg_und_abruf(hass, info, struktur, mod
     assert A in platzhalter["steuerung"] and "Kessel" in platzhalter["gefunden"]
     assert "NV's" not in platzhalter["gefunden"]
     if info:
-        name = {"MB6621": "Webserver", PLUS["device"]: "InfoWIN Plus"}.get(
-            info["device"], "InfoWIN Touch"
+        name = {"001006": "Webserver Touch", "011982": "InfoWIN Plus"}.get(
+            info["serialnumber"][:6], "InfoWIN Touch"
         )
         software = info["version"].lstrip("vV ")
         assert platzhalter["steuerung"] == f"{A}, {name}, Software {software}"

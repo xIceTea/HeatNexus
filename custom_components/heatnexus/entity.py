@@ -233,7 +233,9 @@ def steuerung_info(coordinator: Any) -> dict[str, str]:
     info = {"model": geraet or "Steuerung"}
     if name := steuerung_name(auskunft):
         # Die Gerätekennung nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
-        info.update(model=name, model_id=geraet)
+        info["model"] = name
+        if geraet:
+            info["model_id"] = geraet
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
