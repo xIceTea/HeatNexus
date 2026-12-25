@@ -29,7 +29,7 @@ from .client.abrufumfang import (
 )
 from .const import DOMAIN, PROFIL_SCHONGANG
 from .erkennungsstand import Umzug, laufzeit_der_anlage, laufzeitdaten, systems
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -286,6 +286,7 @@ class Protokollbudget:
             translation_key=faellig,
             translation_placeholders={"anlage": anlage},
             data={"entry_id": self._entry_id, "host": self._host, "anlage": anlage},
+            **eintragsbezug(self.hass, self._entry_id),
         )
 
     def diagnose(self) -> dict[str, Any]:

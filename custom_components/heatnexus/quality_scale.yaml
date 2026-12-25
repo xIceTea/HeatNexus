@@ -10,7 +10,11 @@
 rules:
   # ---------------------------------------------------------------- Bronze
   action-setup: done
-  appropriate-polling: done
+  appropriate-polling:
+    status: done
+    comment: >-
+      Die Einrichtung fragt nicht nach dem Takt. In den Optionen lässt er sich
+      ändern, weil die Steuerungen verschieden schnell antworten.
   brands: done
   common-modules: done
   config-flow: done
@@ -83,8 +87,8 @@ rules:
     status: todo
     comment: >-
       Die Namen kommen in der gewählten Sprache aus der Geräte-Datenbank, nicht
-      aus Übersetzungsschlüsseln. Nur die Entitäten der Automatik tragen einen
-      Übersetzungsschlüssel.
+      aus Übersetzungsschlüsseln. Übersetzungsschlüssel tragen vor allem die
+      Entitäten der Automatik, der Auswertung und des Brennstoffs.
   exception-translations: done
   icon-translations:
     status: todo

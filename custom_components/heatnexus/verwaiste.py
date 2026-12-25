@@ -19,6 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from . import waermequelle
 from .const import DOMAIN
 from .erkennungsstand import ausstehend
+from .hinweise import eintragsbezug
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -299,6 +300,7 @@ def hinweis_pflegen(hass: HomeAssistant, entry: ConfigEntry, anzahl: int) -> Non
         translation_key=SCHLUESSEL,
         translation_placeholders={"anzahl": str(anzahl)},
         data={"entry_id": entry.entry_id},
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 

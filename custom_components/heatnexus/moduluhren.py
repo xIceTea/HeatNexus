@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .diagnose_nachfrage import moduluhren
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 from .registrierung import kurzname
 
 _LOGGER = logging.getLogger(__name__)
@@ -127,4 +127,5 @@ class Uhrenpruefung:
             severity=ir.IssueSeverity.WARNING,
             translation_key=await _schluessel(client),
             translation_placeholders={"anlage": anlage, "module": ", ".join(module)},
+            **eintragsbezug(hass, entry_id),
         )

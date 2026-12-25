@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,7 @@ if not ha_fehlt():
         stromtarif_takt,
     )
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
+    from custom_components.heatnexus.coordinator import stoerung_melden
     from custom_components.heatnexus.erkennungsstand import anlagenname
 
 HOST = "192.0.2.10"
@@ -202,3 +204,52 @@ def test_jede_art_steht_in_der_umstellung():
     arten |= {energy_pilot.HINWEIS, hybridpreis.HINWEIS, stromtarif_takt.HINWEIS}
     arten |= {sparbestand.HINWEIS_ANGEBOT, sparbestand.HINWEIS_OHNE_TOUCH}
     assert arten <= {*repairs.MIT_EINTRAG, *repairs.OHNE_EINTRAG}
+
+
+# Der Eingriff steht noch an der Steuerung, auch wenn der Eintrag deaktiviert oder gelöscht ist.
+BLEIBEN_SICHTBAR = {
+    "automatik/laufzeit.py",
+    "automatik/verwaltung.py:automatik_ruecknahme",
+    "climate.py:ruecksprung_gescheitert",
+    "hybridpreis.py:HINWEIS",
+}
+
+
+def _hinweise_ohne_bezug() -> set[str]:
+    """Alle Aufrufe von `async_create_issue`, die den Eintrag nicht nennen."""
+    gefunden = set()
+    for datei in PAKET.rglob("*.py"):
+        for aufruf in ast.walk(ast.parse(datei.read_text(encoding="utf-8"))):
+            if not isinstance(aufruf, ast.Call) or "async_create_issue" not in ast.unparse(
+                aufruf.func
+            ):
+                continue
+            angaben = {a.arg: ast.unparse(a.value) for a in aufruf.keywords if a.arg}
+            if any("eintragsbezug(" in ast.unparse(a.value) for a in aufruf.keywords if not a.arg):
+                continue
+            stelle = datei.relative_to(PAKET).as_posix()
+            text = angaben["translation_key"].strip("'")
+            gefunden.add(stelle if text == "schluessel" else f"{stelle}:{text}")
+    return gefunden
+
+
+def test_jeder_hinweis_nennt_seinen_eintrag():
+    assert _hinweise_ohne_bezug() == BLEIBEN_SICHTBAR
+
+
+async def test_der_bezug_nennt_nur_einen_vorhandenen_eintrag(hass, eintrag, monkeypatch):
+    """Ein Hinweis zu einem unbekannten Eintrag wäre für Home Assistant ein Fehler."""
+    monkeypatch.setattr(hinweise, "_MIT_EINTRAGSBEZUG", True)
+    assert hinweise.eintragsbezug(hass, eintrag.entry_id) == {"config_entry_id": eintrag.entry_id}
+    assert hinweise.eintragsbezug(hass, "unbekannt") == {}
+    monkeypatch.setattr(hinweise, "_MIT_EINTRAGSBEZUG", False)
+    assert hinweise.eintragsbezug(hass, eintrag.entry_id) == {}
+
+
+async def test_ein_deaktivierter_eintrag_blendet_seine_meldung_aus(hass, eintrag):
+    register = ir.async_get(hass)
+    if not hasattr(register, "async_is_hidden"):
+        pytest.skip("Erst ab Home Assistant 2026.11")
+    stoerung_melden(hass, eintrag, HOST, "Anlage", "keine Antwort")
+    kennung = hinweise.hinweis_kennung("nicht_erreichbar", HOST, eintrag.entry_id)
+    assert register.async_is_hidden(register.async_get_issue(DOMAIN, kennung))

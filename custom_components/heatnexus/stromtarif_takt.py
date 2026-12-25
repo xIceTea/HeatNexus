@@ -221,6 +221,7 @@ def _hinweis_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, grund: s
             "anlage": str(system.get(CONF_LABEL) or host),
             "adresse": grund.split(":", 1)[0],
         },
+        **hinweise.eintragsbezug(hass, entry.entry_id),
     )
 
 

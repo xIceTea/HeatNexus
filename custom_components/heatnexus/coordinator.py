@@ -29,7 +29,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
@@ -38,6 +38,11 @@ from .zirkulation import steht_still
 
 if TYPE_CHECKING:
     from .verbindung_lauf import VerbindungLauf
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:  # vor Home Assistant 2026.12
+    UpdateFailedUnreachable = UpdateFailed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +62,7 @@ def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
         severity=ir.IssueSeverity.ERROR,
         translation_key="nicht_erreichbar",
         translation_placeholders={"anlage": label or host, "grund": grund},
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 
@@ -102,9 +108,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._takt = update_interval
         # Fehlschläge in Folge, gleich welcher Art; die erste Antwort setzt sie zurück.
         self._fehlschlaege = 0
-        # Ob der Ausfall schon im Protokoll steht. Eine Anlage, die über Nacht
-        # weg ist, schriebe sonst je Abruf eine Zeile.
-        self._ausfall_gemeldet = False
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
         self.bei_strukturaenderung: Callable[[], None] | None = None
         # Bewertet die Antwortzeiten nach jedem Abruf.
@@ -176,21 +179,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Abruf von %s alle %d s", self.host, neu.total_seconds())
             self.update_interval = neu
 
-    def _ausfall_protokollieren(self, satz: str, *args) -> None:
-        """Den Ausfall einmal deutlich melden, jede Wiederholung nur auf Debug."""
-        if self._ausfall_gemeldet:
-            _LOGGER.debug(satz, *args)
-            return
-        self._ausfall_gemeldet = True
-        _LOGGER.warning(satz, *args)
-
-    def _rueckkehr_protokollieren(self) -> None:
-        """Die Gegenzeile zum gemeldeten Ausfall – sonst bleibt er offen."""
-        if not self._ausfall_gemeldet:
-            return
-        self._ausfall_gemeldet = False
-        _LOGGER.info("Anlage %s antwortet wieder", self.host)
-
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
@@ -217,6 +205,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             severity=ir.IssueSeverity.WARNING,
             translation_key="zirkulation_ohne_ein",
             translation_placeholders={"anlage": self.label or self.host},
+            **eintragsbezug(self.hass, self.config_entry.entry_id),
         )
 
     def _strukturaenderung_weitergeben(self) -> None:
@@ -357,44 +346,44 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
-                self._rueckkehr_protokollieren()
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren(
-                "Zeitüberschreitung beim Abruf von %s (Versuch %d)",
-                self.host,
-                self._fehlschlaege,
+            # Ausfall und Rückkehr schreibt Home Assistant je einmal, sobald die Werte wegfallen.
+            _LOGGER.debug(
+                "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
             if self._fehlschlaege >= 3:
                 self._stoerung_melden(woerterbuch(self.hass)("Sie antwortet nicht mehr."))
                 raise mit_text(
-                    UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
+                    UpdateFailedUnreachable, "antwortet_nicht", anlage=self.host, fehler=err
                 ) from err
             # Ein verpasster Abruf lässt die zuletzt gelesenen Werte stehen. Gibt es
             # noch keine, bleibt es ein Fehlschlag: Ein leeres Ergebnis als Erfolg zeigte
             # jedem Leser eine Anlage ohne Datenpunkte, und die Entitäten würden stillgelegt.
             if self._ohne_werte:
-                raise mit_text(UpdateFailed, "keine_werte", anlage=self.host, fehler=err) from err
+                raise mit_text(
+                    UpdateFailedUnreachable, "keine_werte", anlage=self.host, fehler=err
+                ) from err
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
             raise
         except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
+            _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
                 self._stoerung_melden(str(err))
                 raise mit_text(
-                    UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
+                    UpdateFailedUnreachable, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             # Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
             # Alle Entitäten für einen Takt auf „nicht verfügbar" zu setzen
             # reißt jede Statistik auf. Ohne Werte bleibt es ein Fehlschlag.
             if self._ohne_werte:
                 raise mit_text(
-                    UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
+                    UpdateFailedUnreachable, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
         except Exception as err:

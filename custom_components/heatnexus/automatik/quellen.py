@@ -17,7 +17,7 @@ from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from ..hinweise import hinweis_kennung
+from ..hinweise import eintragsbezug, hinweis_kennung
 from . import eingaben, korrektur, regel
 
 # Bits von `WeatherEntityFeature`: welche Vorhersagearten eine Wetter-Entität liefert.
@@ -311,6 +311,7 @@ class QuellenMixin:
                 self.prognose_kennung,
                 "automatik_prognose",
                 ir.IssueSeverity.WARNING,
+                bezug=eintragsbezug(self.hass, self.entry_id),
                 wetter=self._anzeigename(self.konfig["wetter"]),
             )
 

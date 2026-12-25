@@ -18,6 +18,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Im Protokoll stehen Ausfall und Rückkehr einer Steuerung nur noch je einmal.
+- Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
 ### Behoben
 

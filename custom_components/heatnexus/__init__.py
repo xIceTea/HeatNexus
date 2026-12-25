@@ -485,6 +485,9 @@ async def _vorabstand_setzen(
     else:
         # Mit gespeichertem Stand kann der Takt schon alles gelesen haben.
         if stand and not coordinator.erste_antwort.is_set():
+            if not coordinator.last_update_success:
+                # Home Assistant schreibt die Rückkehr nur nach einem Abruf ins Protokoll.
+                _LOGGER.info("%s antwortet wieder", host)
             coordinator.async_set_updated_data(stand)
 
 
@@ -813,10 +816,11 @@ def _stille_starten(anlagen: dict[str, _Anlage], fehler: dict[str, BaseException
     for host, anlage in anlagen.items():
         if anlage.coordinator.erste_antwort.is_set():
             continue
+        # Ein Vorabstand bleibt stehen, bis der volle Abruf ihn ablöst; die Anlage gilt als erreichbar.
+        if anlage.coordinator.data:
+            continue
         _LOGGER.info("%s antwortet noch nicht und startet ohne Werte", host)
-        # Ein Vorabstand bleibt stehen, bis der volle Abruf ihn ablöst.
-        if not anlage.coordinator.data:
-            anlage.coordinator.ohne_antwort_starten()
+        anlage.coordinator.ohne_antwort_starten()
 
 
 async def _nachzuegler_abwarten(hass: HomeAssistant, entry: ConfigEntry, anlage: _Anlage) -> None:

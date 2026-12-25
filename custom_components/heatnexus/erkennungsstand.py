@@ -56,7 +56,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
-from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung
+from .hinweise import ADRESSE_IM_TEXT, eintragsbezug, hinweis_kennung
 from .texte import fuellen, sprache_des_eintrags, woerterbuch_des_eintrags
 
 _LOGGER = logging.getLogger(__name__)
@@ -265,6 +265,7 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key="sprache_neustart",
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 
@@ -303,6 +304,7 @@ def stumme_teile_melden(
             "anlage": anlagenname(hass, entry, host),
             "teile": ", ".join(teile),
         },
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 

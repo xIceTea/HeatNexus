@@ -13,6 +13,7 @@ Zwei Fälle, die vorher still blieben:
 from __future__ import annotations
 
 import contextlib
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -26,6 +27,7 @@ if not ha_fehlt():
     from homeassistant.helpers import issue_registry as ir
     from homeassistant.helpers.update_coordinator import UpdateFailed
 
+    from custom_components.heatnexus import coordinator as modul
     from custom_components.heatnexus.const import AUTH_FEHLER_GRENZE, DOMAIN
     from custom_components.heatnexus.coordinator import WindhagerDataUpdateCoordinator
     from custom_components.heatnexus.hinweise import hinweis_kennung
@@ -136,33 +138,66 @@ async def test_zirkulation_mit_ein_nimmt_den_eintrag_zurueck(hass, coordinator):
 # ---------------------------------------------------------------------------
 # Was im Protokoll landet
 # ---------------------------------------------------------------------------
-async def test_eine_stumme_anlage_wird_einmal_gemeldet(coordinator, caplog):
-    """Eine Anlage, die eine Nacht lang weg ist, füllt sonst das Protokoll.
-
-    Beim ersten Fehlschlag eine Warnung, danach nur noch auf Debug-Ebene.
-    """
-    coordinator.client.fetch_all.side_effect = TimeoutError("keine Antwort")
-    with caplog.at_level("WARNING"):
-        for _ in range(5):
-            with contextlib.suppress(UpdateFailed):
-                await coordinator._async_update_data()
-
-    warnungen = [satz for satz in caplog.messages if "192.0.2.1" in satz]
-    assert len(warnungen) == 1
+def _zeilen(caplog) -> list:
+    """Was mit der Vorgabe `info` zu dieser Anlage im Protokoll steht."""
+    return [
+        z for z in caplog.records if z.levelno >= logging.INFO and "192.0.2.1" in z.getMessage()
+    ]
 
 
-async def test_die_rueckkehr_steht_im_protokoll(coordinator, caplog):
-    """Ohne diese Zeile bleibt offen, wann die Anlage wieder da war."""
-    coordinator.client.fetch_all.side_effect = TimeoutError("keine Antwort")
-    with contextlib.suppress(UpdateFailed):
-        await coordinator._async_update_data()
-
-    coordinator.client.fetch_all.side_effect = None
-    with caplog.at_level("INFO"):
+@pytest.mark.parametrize("fehler", [TimeoutError("keine Antwort"), OSError("abgebrochen")])
+async def test_ausfall_und_rueckkehr_stehen_je_einmal_im_protokoll(coordinator, caplog, fehler):
+    """Eine Anlage, die eine Nacht lang weg ist, füllt sonst das Protokoll."""
+    coordinator.client.geraeteliste = []
+    with caplog.at_level(logging.INFO):
+        await coordinator.async_refresh()
+        coordinator.client.fetch_all.side_effect = fehler
+        for _ in range(6):
+            await coordinator.async_refresh()
+        ausfall = _zeilen(caplog)
         caplog.clear()
-        await coordinator._async_update_data()
+        coordinator.client.fetch_all.side_effect = None
+        for _ in range(2):
+            await coordinator.async_refresh()
 
-    assert any("wieder" in satz for satz in caplog.messages)
+    assert len(ausfall) == 1
+    # Ältere Fassungen von Home Assistant kennen nur den Fehler.
+    kennt_unerreichbar = modul.UpdateFailedUnreachable is not UpdateFailed
+    assert ausfall[0].levelno == (logging.INFO if kennt_unerreichbar else logging.ERROR)
+    assert [z.levelno for z in _zeilen(caplog)] == [logging.INFO]
+
+
+async def test_ein_verpasster_abruf_ist_kein_ausfall(coordinator, caplog):
+    """Die Werte bleiben stehen, also steht auch nichts im Protokoll."""
+    coordinator.client.geraeteliste = []
+    with caplog.at_level(logging.INFO):
+        await coordinator.async_refresh()
+        coordinator.client.fetch_all.side_effect = TimeoutError("keine Antwort")
+        await coordinator.async_refresh()
+        coordinator.client.fetch_all.side_effect = None
+        await coordinator.async_refresh()
+
+    assert coordinator.last_update_success
+    assert not _zeilen(caplog)
+
+
+@pytest.mark.parametrize(
+    ("fehler", "unerreichbar"),
+    [(TimeoutError("keine Antwort"), True), (OSError("weg"), True), (KeyError("oids"), False)],
+)
+async def test_nur_ein_ausfall_gilt_als_unerreichbar(
+    coordinator, monkeypatch, fehler, unerreichbar
+):
+    """Ein Fehler im eigenen Code bleibt für Home Assistant ein Fehler."""
+
+    class Unerreichbar(UpdateFailed):
+        pass
+
+    monkeypatch.setattr(modul, "UpdateFailedUnreachable", Unerreichbar)
+    coordinator.client.fetch_all.side_effect = fehler
+    with pytest.raises(UpdateFailed) as gefangen:
+        await coordinator._async_update_data()
+    assert isinstance(gefangen.value, Unerreichbar) is unerreichbar
 
 
 async def test_ohne_stoerung_bleibt_das_protokoll_still(coordinator, caplog):
@@ -182,8 +217,6 @@ async def test_der_erste_abruf_bekommt_mehr_zeit(coordinator, monkeypatch):
     dreißig Sekunden; der Abruf lief in die Zeitüberschreitung und es stand
     kein einziger Wert da.
     """
-    from custom_components.heatnexus import coordinator as modul
-
     fenster = []
     monkeypatch.setattr(modul.asyncio, "timeout", lambda s: fenster.append(s) or _offen())
 

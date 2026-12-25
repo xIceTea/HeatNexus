@@ -356,6 +356,7 @@ def _hinweis_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, abbruch:
             "anlage": str(system.get(CONF_LABEL) or host),
             "grund": woerterbuch(GRUENDE.get(abbruch.grund, GRUENDE["fehler"])),
         },
+        **hinweise.eintragsbezug(hass, entry.entry_id),
     )
 
 

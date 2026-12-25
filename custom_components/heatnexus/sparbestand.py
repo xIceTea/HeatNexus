@@ -27,7 +27,7 @@ from .const import (
     PROFIL_STANDARD,
 )
 from .helpers import geraeteklassen, knoten, poll_takte
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 
 # Abgewählte Funktionen je Anlage; ohne Eintrag sind alle an, auch eine später neue.
 CONF_FUNKTIONEN_AUS = "funktionen_aus"
@@ -399,4 +399,5 @@ def hinweise_pflegen(
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=praefix,
                 translation_placeholders={"anlage": anlage},
+                **eintragsbezug(hass, entry.entry_id),
             )
