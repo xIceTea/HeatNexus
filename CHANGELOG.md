@@ -19,6 +19,7 @@ wenn dort Vorabversionen zugelassen sind.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
+- Panel: Beim Öffnen erscheint die eigene Anordnung sofort, ohne zweiten Aufbau.
 
 ### Behoben
 

@@ -165,6 +165,20 @@ def test_die_reiterleiste_richtet_sich_ein_bild_spaeter_noch_einmal_aus(befund):
     assert befund["reiterAusrichtungen"] == 2
 
 
+def test_beim_oeffnen_entsteht_die_oberflaeche_einmal(befund):
+    """Anordnung und Linienwahl kommen kurz nach den Anlagendaten und lösen keinen zweiten Aufbau aus."""
+    assert befund["oeffnen"]["beideDa"] == [1, 1, True]
+
+
+def test_ohne_antwort_auf_die_anordnung_erscheint_die_oberflaeche_nach_kurzer_frist(befund):
+    assert befund["oeffnen"]["haengt"] == [0, 1, 2, 1]
+    assert befund["oeffnen"]["fehler"] == 1
+
+
+def test_wer_beim_warten_geht_findet_die_oberflaeche_bei_der_rueckkehr(befund):
+    assert befund["oeffnen"]["rueckkehr"] == [0, 1]
+
+
 def test_eine_spaete_antwort_baut_ein_verlassenes_panel_nicht_neu_auf(befund):
     assert befund["hoererNachSpaeterAntwort"] == 0
 

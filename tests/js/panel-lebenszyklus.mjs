@@ -384,6 +384,61 @@ const befund = {};
   befund.reiterAusrichtungen = aufrufe;
 }
 
+// --- Öffnen: ein Aufbau mit Anordnung und Linienwahl, ohne auf sie angewiesen zu sein ---
+{
+  const oeffnen = async (nebenbei) => {
+    const aufbauen = klasse.prototype._aufbauen;
+    const { flaeche } = bauen({
+      daten: null,
+      ws: ({ type }) => (type === "heatnexus/panel_daten" ? JSON.parse(JSON.stringify(DATEN)) : nebenbei(type)),
+    });
+    const stand = { aufbauten: 0 };
+    flaeche._aufbauen = function () {
+      stand.aufbauten++;
+      return aufbauen.call(this);
+    };
+    await abwarten();
+    await abwarten();
+    return { flaeche, stand };
+  };
+  const spaeter = async (antwort) => {
+    for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+    return antwort;
+  };
+  const wahl = (type) =>
+    type === "heatnexus/anordnung" ? { hilfe: { spalten: 1 } } : type === "frontend/get_user_data" ? { value: { "Haus 1|24": [] } } : {};
+  const ergebnis = {};
+
+  const beide = await oeffnen((type) => spaeter(wahl(type)));
+  ergebnis.beideDa = [beide.stand.aufbauten, beide.flaeche._anordnung.hilfe?.spalten, Boolean(beide.flaeche._linien)];
+
+  const fehler = await oeffnen(async (type) => {
+    if (type === "heatnexus/anordnung") throw new Error("kaputt");
+    return {};
+  });
+  ergebnis.fehler = fehler.stand.aufbauten;
+
+  let nachreichen;
+  const haengt = await oeffnen((type) =>
+    type === "heatnexus/anordnung" ? new Promise((weiter) => (nachreichen = weiter)) : {}
+  );
+  const vorFrist = haengt.stand.aufbauten;
+  zeit.zeitBis(250);
+  await abwarten();
+  const nachFrist = haengt.stand.aufbauten;
+  nachreichen(wahl("heatnexus/anordnung"));
+  await abwarten();
+  ergebnis.haengt = [vorFrist, nachFrist, haengt.stand.aufbauten, haengt.flaeche._anordnung.hilfe?.spalten];
+
+  const verlassen = await oeffnen((type) => (type === "heatnexus/anordnung" ? new Promise(() => {}) : {}));
+  verlassen.flaeche.disconnectedCallback();
+  await abwarten();
+  const beimVerlassen = verlassen.stand.aufbauten;
+  verlassen.flaeche.connectedCallback();
+  ergebnis.rueckkehr = [beimVerlassen, verlassen.stand.aufbauten];
+  befund.oeffnen = ergebnis;
+}
+
 // --- Eine späte Antwort weckt ein verlassenes Panel nicht ------------------
 {
   let antworten;

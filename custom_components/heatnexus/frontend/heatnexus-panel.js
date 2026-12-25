@@ -76,6 +76,9 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
+/** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
+const ANORDNUNG_FRIST_MS = 250;
+
 const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
@@ -230,8 +233,7 @@ class HeatNexusPanel extends Grundlage {
     if (erster) {
       this._zahnradFolgen();
       this._datenHolen();
-      this._anordnungHolen();
-      this._linienHolen();
+      this._wahlGeholt = Promise.allSettled([this._anordnungHolen(), this._linienHolen()]);
       this._neuesHolen();
     }
     if (!erster) this._befundBeobachten(vorher, hass);
@@ -270,6 +272,7 @@ class HeatNexusPanel extends Grundlage {
     try {
       const daten = await this._hass.callWS({ type: "heatnexus/panel_daten" });
       if (!daten || !daten.anlagen || !daten.anlagen.length) return;
+      if (!this._eigeneDaten) await this._wahlAbwarten();
       const geaendert = !this._inhaltGleich(daten, this._daten);
       this._eigeneDaten = true;
       this._daten = daten;
@@ -282,6 +285,17 @@ class HeatNexusPanel extends Grundlage {
       console.warn("HeatNexus: Aufteilung konnte nicht geladen werden", err);
       this._melden("Die Anlagendaten konnten nicht geladen werden.");
     }
+  }
+
+  /** Der erste Aufbau nimmt die Wahl des Nutzers gleich mit; kommt sie nicht rechtzeitig, folgt sie nach. */
+  _wahlAbwarten() {
+    return new Promise((weiter) => {
+      const uhr = this._zeitgeber(weiter, ANORDNUNG_FRIST_MS, true);
+      Promise.resolve(this._wahlGeholt).then(() => {
+        this._zeitgeberLoesen(uhr);
+        weiter();
+      });
+    });
   }
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
