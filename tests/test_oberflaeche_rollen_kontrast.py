@@ -75,7 +75,6 @@ HAUCH_STELLEN = {
     "Abzeichen Fehler": (".abzeichen.fehler", None),
     "Abzeichen Info": (".abzeichen.info", None),
     "Laufzeit": (".laufzeit", None),
-    "Angeheftet": ('.zp-taste.befund-leisetaste[aria-pressed="true"]', None),
     "Betonte Taste": (".zp-taste.betont", "var(--hn-text)"),
     "Laufende Spanne": (".zp-spanne.jetzt", "var(--hn-text)"),
 }

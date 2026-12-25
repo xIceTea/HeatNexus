@@ -43,16 +43,16 @@ function feldMenge(feld) {
 
 export const BefundEingabeMixin = (Basis) =>
   class extends Basis {
-    /** Die Tasten unten im Fenster eines Kennwerts; ohne Eingabe nichts. */
-    _befundEingabe(b) {
+    /** Ob sich der Tag der letzten Pflege berichtigen lässt: am Messwert, und wo „Erledigt“ den Zähler am Kessel zurücksetzt. */
+    _befundNachtragbar(b) {
       const e = b.eingabe;
-      if (!e || !e.entity) return null;
-      const leiste = element("div", "befund-eingabe");
-      const aktion = this._befundAktion(b);
-      if (aktion) leiste.appendChild(this._vorgangAn(this._befundTaste(aktion.text, aktion.tun), b));
-      // Wo „Erledigt“ den Zähler am Kessel zurücksetzt, trägt HeatNexus den Tag selbst ein; hier lässt er sich berichtigen.
-      if (!aktion || this._zuruecksetzbar(e)) leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(b)));
-      return leiste;
+      return Boolean(e && e.entity) && (!this._befundAktion(b) || this._zuruecksetzbar(e));
+    }
+
+    /** Der eingetragene Tag der letzten Pflege, sonst `null`. */
+    _befundPflegetag(b) {
+      const stand = b.eingabe && b.eingabe.art === "datum" && this._hass && this._hass.states[b.eingabe.entity];
+      return stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null;
     }
 
     /** Was sich an einem Kennwert tun lässt: Vorrat anpassen oder eine Pflege abhaken; ein reiner Messwert hat nichts. */
@@ -146,8 +146,8 @@ export const BefundEingabeMixin = (Basis) =>
     }
 
     /** `eintrag` nennt Vorlesern, wozu eine Taste gehört, die je Zeile wiederkehrt. */
-    _befundTaste(text, beiKlick, eintrag = "") {
-      const taste = element("button", "befund-sprung", text);
+    _befundTaste(text, beiKlick, eintrag = "", klasse = "befund-sprung") {
+      const taste = element("button", klasse, text);
       taste.type = "button";
       if (eintrag) taste.setAttribute("aria-label", `${text}: ${eintrag}`);
       taste.addEventListener("click", (ereignis) => {
@@ -160,8 +160,7 @@ export const BefundEingabeMixin = (Basis) =>
     /** Den Tag der letzten Pflege berichtigen: Der richtige ersetzt den eingetragenen; ohne Eintrag kommt er neu dazu. */
     _befundDatum(b) {
       const e = b.eingabe;
-      const stand = this._hass && this._hass.states[e.entity];
-      const bisher = stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null;
+      const bisher = this._befundPflegetag(b);
       const feld = this._befundTagfeld(bisher);
       // Der Verdampfer führt nur den letzten Tag, keine Liste; dort ersetzt das Datum ihn selbst.
       const ersetzen = bisher && e.pflege !== "verdampfer";

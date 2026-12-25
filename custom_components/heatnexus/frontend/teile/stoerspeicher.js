@@ -91,7 +91,7 @@ export const StoerspeicherMixin = (Basis) =>
     /** Fenster „Meldungsliste“: alle Einträge wie am Bediengerät, Anliegendes oben. */
     _stoerspeicherFenster(anlage) {
       const schleier = knoten("div", "schleier");
-      const dialog = knoten("div", "dialog befund-fenster");
+      const dialog = knoten("div", "dialog befund-fenster breit");
       const inhalt = knoten("div");
       const leiste = knoten("div", "dialog-leiste");
       const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));

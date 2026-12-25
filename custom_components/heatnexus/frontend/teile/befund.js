@@ -50,12 +50,6 @@ function knoten(tag, klasse, text) {
 // Diese Kacheln sind ab Werk breit, bis der Nutzer sie schmal stellt.
 const AB_WERK_BREIT = ["laufzeit"];
 
-function ikone(symbol) {
-  const el = document.createElement("ha-icon");
-  el.setAttribute("icon", symbol);
-  return el;
-}
-
 function svg(tag, attribute = {}, text) {
   const el = document.createElementNS(NS, tag);
   Object.entries(attribute).forEach(([name, wert]) => el.setAttribute(name, String(wert)));
@@ -81,9 +75,9 @@ const TITEL = {
   pflege_jahresreinigung: "Jahresreinigung",
   pflege_kaminkehrer: "Kaminkehrer",
   pflege_verdampfer: "Verdampfer zuletzt gereinigt",
-  abgas: "Abgas über Kessel seit Reinigung",
-  abgasverlust: "Mehrverlust Abgas",
-  brennstoff: "Vorrat im Lager",
+  abgas: "Abgastemperatur",
+  abgasverlust: "Abgasverlust",
+  brennstoff: "Vorrat",
   arbeitszahl: "Gütegrad gegenüber Bezug",
   wp_starts: "Starts je Stunde",
   wp_volumenstrom: "Volumenstrom unter Minimum",
@@ -743,16 +737,11 @@ export const BefundMixin = (Basis) =>
       return this._t({ sammelt: "sammelt", vorlaeufig: "vorläufig", belastbar: "belastbar" }[stufe] || stufe);
     }
 
-    /** Räume und Hausmodell entstehen in der Automatik; der Knopf führt dorthin. */
-    _befundZurAutomatik() {
-      const taste = knoten("button", "befund-sprung", this._t("Zur Automatik"));
-      taste.type = "button";
-      taste.addEventListener("click", () => {
-        this._reiter = "automatik";
-        this._gebaut = false;
-        this._zeichnen();
-      });
-      return taste;
+    /** Räume und Hausmodell entstehen in der Automatik. */
+    _befundOeffneAutomatik() {
+      this._reiter = "automatik";
+      this._gebaut = false;
+      this._zeichnen();
     }
 
     _befundGrund(b) {
@@ -863,8 +852,11 @@ export const BefundMixin = (Basis) =>
         [a.abnahme_je_tag, "Abnahme je Tag", (w) => this._tMit("{h}\u202fh", { h: this._befundZahl(w) })],
         [a.rest_kg, "Brennstoff bis zur Austragung", (w) => `${this._befundZahl(w)}\u202fkg`],
         [a.kg_je_tag, "Verbrauch je Tag", (w) => `${this._befundZahl(w)}\u202fkg`],
-        // Steht die Liste der Erledigungen, nennt sie den letzten Tag schon.
-        [a.zuletzt && !(a.erledigt || []).length ? this._kalenderdatum(a.zuletzt) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
+        [b.art.startsWith("pflege_") && a.datum ? this._befundBeisatz(b) : null, "Nächste Pflege", (w) => w],
+        [a.zuletzt && a.rest_kg !== undefined ? this._kalenderdatum(a.zuletzt) : null, "Zuletzt ausgetragen", (w) => w],
+        [b.art === "brennstoff" && a.datum && !a.leer ? this._befundBeisatz(b) : null, "Reichweite", (w) => w],
+        [b.art === "laufzeit" ? a.starts_tag : null, "Starts am Tag", (w) => this._befundZahl(w)],
+        [b.art === "laufzeit" ? a.anteil_kurz : null, "Läufe unter der Minimalen Laufzeit", (w) => `${this._befundZahl(w * 100, 0)}\u202f%`],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
@@ -882,7 +874,7 @@ export const BefundMixin = (Basis) =>
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
-      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert), null]);
+      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert)]);
     }
 
     /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
@@ -914,7 +906,6 @@ export const BefundMixin = (Basis) =>
       if (b.art !== "brennstoff" || !Array.isArray(lieferungen) || !lieferungen.length) return null;
       const einheit = a.einheit || "";
       const block = knoten("div", "befund-lieferungen");
-      block.appendChild(knoten("div", "befund-leise", this._t("Lieferungen")));
       const liste = knoten("div", "befund-lieferliste");
       // Alle Mengen der Liste mit gleich vielen Nachkommastellen; ganze Zahlen ohne.
       const stellen = lieferungen.every((l) => Number.isInteger(Number(l.menge))) ? 0 : 2;
@@ -936,7 +927,7 @@ export const BefundMixin = (Basis) =>
         );
         block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
       }
-      return block;
+      return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.length), [block]);
     }
 
     /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
@@ -972,24 +963,24 @@ export const BefundMixin = (Basis) =>
       const vonHand = this._t("von Hand");
       const quelle = { sprung: automatisch, statistik: automatisch, taste: vonHand, nachgetragen: vonHand, uebernommen: vonHand };
       const block = knoten("div", "befund-erledigt");
-      block.appendChild(knoten("div", "befund-leise", this._t("Erledigt")));
       const eintraege = knoten("div", "befund-erledigt-liste");
-      const zeilen = [...liste]
-        .sort((x, y) => (x.tag < y.tag ? 1 : -1))
-        .map((e) => {
-          const zeile = knoten("div", "befund-erledigt-zeile");
-          zeile.append(
-            knoten("span", null, this._kalenderdatum(e.tag)),
-            knoten("span", "befund-leise", quelle[e.quelle] || e.quelle)
-          );
-          // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
-          const datum = (b.eingabe || {}).art === "datum";
-          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag), this._kalenderdatum(e.tag)) : knoten("span"));
-          return zeile;
-        });
+      const neueste = [...liste].sort((x, y) => (x.tag < y.tag ? 1 : -1));
+      const zeilen = neueste.map((e) => {
+        const zeile = knoten("div", "befund-erledigt-zeile");
+        zeile.append(
+          knoten("span", null, this._kalenderdatum(e.tag)),
+          knoten("span", "befund-leise", quelle[e.quelle] || e.quelle)
+        );
+        // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
+        const datum = (b.eingabe || {}).art === "datum";
+        zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag), this._kalenderdatum(e.tag)) : knoten("span"));
+        return zeile;
+      });
       this._kurzliste(eintraege, zeilen, "befund-erledigt-liste");
       block.appendChild(eintraege);
-      return block;
+      if (this._befundNachtragbar(b)) block.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(b)));
+      const ereignis = b.angaben.ereignis;
+      return this._befundKlappe("erledigt", this._t(ereignis ? "Einsätze" : "Zuletzt erledigt"), ereignis ? String(liste.length) : this._kalenderdatum(neueste[0].tag), [block]);
     }
 
     /** Die neuesten Zeilen offen, die übrigen eingeklappt in derselben Anordnung. */
@@ -998,6 +989,7 @@ export const BefundMixin = (Basis) =>
       const aeltere = zeilen.slice(KURZLISTE);
       if (!aeltere.length) return;
       const klappe = knoten("details", "befund-aeltere");
+      klappe.dataset.klappe = klasse;
       klappe.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: aeltere.length })));
       const innen = knoten("div", klasse);
       aeltere.forEach((zeile) => innen.appendChild(zeile));
@@ -1037,46 +1029,37 @@ export const BefundMixin = (Basis) =>
       const a = b.angaben || {};
       const lang = (reihe) => (reihe || []).length > SPUR_STUECKE;
       if (b.art === "waermespeicher" && a.nacht) return this._bildNacht(b.wert, a.nacht);
-      if (b.art === "raeume" && Object.keys(a.je_raum || {}).length > 1) return this._bildRaeume(a.je_raum);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Stunden unter Soll je Heiztag", "menge", b.quelle, (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Stunden unter Soll", (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
       }
       if (b.art === "laufzeit" && (lang(a.je_tag) || ((a.je_tag || []).length && this._laufzeilen(b).length))) {
-        return this._bildBalken(a.je_tag, "Betriebsstunden je Tag", "menge", b.quelle, (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: this._kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
+        return this._bildBalken(a.je_tag, "Betriebsstunden", (d, h) => this._tMit("{datum}: {h} Betriebsstunden", { datum: this._kurzdatum(d), h: this._befundZahl(h) }), { einheit: "h" });
       }
       if (b.art === "abgas" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Abgas wärmer als das Kesselwasser, je Tag", "menge", b.quelle, (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: this._kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
+        return this._bildBalken(a.je_tag, a.ohne_reinigungsdatum ? "Linie: erste Tage" : "Linie: nach der Reinigung", (d, k) => this._tMit("{datum}: Abgas {wert}\u202fK wärmer als das Kesselwasser", { datum: this._kurzdatum(d), wert: this._befundZahl(k) }), { einheit: "K", bezug: a.bezug_k });
       }
       if (b.art === "arbeitszahl" && lang(a.je_tag)) {
-        return this._bildBalken(a.je_tag, "Gütegrad je Tag", "menge", b.quelle, (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: this._kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
+        return this._bildBalken(a.je_tag, "Gütegrad in %", (d, g) => this._tMit("{datum}: {g}\u202f%", { datum: this._kurzdatum(d), g: this._befundZahl(g * 100) }), { einheit: "%", mal: 100 });
       }
-      if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte, b.quelle);
+      if (b.art === "energie" && (a.punkte || []).length) return this._bildSignatur(a.punkte);
       return null;
     }
 
-    /** Das Bild eines Kennwerts; eine Fläche ohne eigene Beschriftung heißt wie der Kennwert. */
+    /** Das Bild eines Kennwerts; für Vorleser heißt es wie der Kennwert. */
     _befundBildBenannt(b) {
       const bild = this._befundBild(b);
       if (!bild) return null;
       bild.querySelectorAll(".befund-strichflaeche").forEach((flaeche) => {
-        if (!flaeche.getAttribute("aria-label")) flaeche.setAttribute("aria-label", this._befundTitel(b));
+        flaeche.setAttribute("aria-label", this._befundTitel(b));
       });
       return bild;
     }
 
-    /** Ein Feld für ein Bild; mit `quelle` öffnet die Beschriftung den Verlauf des Sensors dahinter. */
-    _befundFeld(beschriftung, quelle = null) {
+    /** Ein Feld für ein Bild. */
+    _befundFeld() {
       const feld = knoten("div", "befund-feld");
-      if (beschriftung) {
-        const kopf = knoten("div", "befund-leise befund-feldkopf", this._t(beschriftung));
-        if (quelle) kopf.prepend(ikone("mdi:chart-line"));
-        feld.appendChild(this._klickbar(kopf, quelle));
-      }
-      feld.beschriftung = beschriftung ? this._t(beschriftung) : "";
       feld.ziele = [];
-      // Mit Maus zeigt schon das Überfahren den Wert; der Hinweis gilt dem Finger.
-      feld.anzeige = knoten("div", "befund-ablesen befund-leise", this._t("Halten und ziehen zeigt den Wert."));
       return feld;
     }
 
@@ -1095,11 +1078,11 @@ export const BefundMixin = (Basis) =>
     }
 
     /** Das Bild in seine Fläche für den Strich; `viewBox` und Zeichenfläche begrenzen ihn. */
-    _befundFertig(feld, bild, viewBox, zeichnung) {
+    _befundFertig(feld, bild, viewBox, zeichnung, achse = null) {
       const flaeche = knoten("div", "befund-bildflaeche");
       flaeche.appendChild(bild);
-      strichAnbringen(flaeche, feld.ziele, { beschriftung: feld.beschriftung, bereich: zeichenflaeche(viewBox, zeichnung) });
-      feld.append(flaeche, feld.anzeige);
+      strichAnbringen(flaeche, feld.ziele, { bereich: zeichenflaeche(viewBox, zeichnung) });
+      feld.append(flaeche, ...(achse ? [this._befundAchse({ achse })] : []));
       return feld;
     }
 
@@ -1118,9 +1101,9 @@ export const BefundMixin = (Basis) =>
       const f = (t) => nacht.aussen + (nacht.von - nacht.aussen) * Math.exp(-t / tau);
       const unten = f(24) - 0.5;
       const oben = nacht.von + 0.5;
-      const x = (t) => 20 + (t / 24) * 420;
+      const x = (t) => 20 + (t / 24) * 320;
       const y = (v) => 10 + ((oben - v) / (oben - unten)) * 80;
-      const s = svg("svg", { viewBox: "0 0 460 110" });
+      const s = svg("svg", { viewBox: "0 0 360 110" });
       let pfad = "";
       for (let t = 0; t <= 24; t += 0.5) pfad += `${t ? "L" : "M"}${x(t)} ${y(f(t))}`;
       s.append(
@@ -1129,16 +1112,16 @@ export const BefundMixin = (Basis) =>
         svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
         svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8\u202fh"),
-        svg("text", { x: 440, y: 106, "text-anchor": "end" }, "+24\u202fh")
+        svg("text", { x: 340, y: 106, "text-anchor": "end" }, "+24\u202fh")
       );
       for (let t = 0; t <= 24; t += 2) {
         const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
-      return this._befundFertig(feld, s, [460, 110], [20, 440, 10, 90]);
+      return this._befundFertig(feld, s, [360, 110], [20, 340, 10, 90]);
     }
 
-    /** Je Raum ein Balken mit eigenem Strich; die Legende darunter gilt für alle. */
+    /** Je Raum ein Balken mit eigenem Strich; die Farben erklärt die Legende unter der großen Spur. */
     _bildRaeume(jeRaum) {
       const feld = this._befundFeld();
       const klassen = { unter: "unter Ziel", am: "am Ziel ±1\u202fK", leicht: "1–2\u202fK darüber", ueber: "über 2\u202fK darüber" };
@@ -1161,84 +1144,78 @@ export const BefundMixin = (Basis) =>
         zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden}\u202fh`));
         feld.appendChild(zeile);
       });
-      const legende = knoten("div", "befund-legende");
-      Object.entries(klassen).forEach(([klasse, text]) => {
-        const eintrag = knoten("span", null, this._t(text));
-        eintrag.prepend(knoten("i", klasse));
-        legende.appendChild(eintrag);
-      });
-      feld.append(legende, feld.anzeige);
       return feld;
     }
 
     _bildPunkte(naechte) {
-      const feld = this._befundFeld("Raum am Morgen minus Absenkziel, je Nacht");
-      const s = svg("svg", { viewBox: "0 0 460 100" });
-      const x = (i) => 40 + (i * 400) / Math.max(1, naechte.length - 1);
+      const feld = this._befundFeld();
+      const s = svg("svg", { viewBox: "0 0 360 100" });
+      const x = (i) => 40 + (i * 306) / Math.max(1, naechte.length - 1);
       const y = (v) => 50 - Math.max(-2.5, Math.min(2.5, v)) * 16;
       s.append(
-        svg("rect", { x: 30, y: y(NACHT_HINWEIS_K), width: 420, height: y(-NACHT_HINWEIS_K) - y(NACHT_HINWEIS_K), class: "zone" }),
-        svg("line", { x1: 30, x2: 450, y1: y(0), y2: y(0), class: "marke" }),
+        svg("rect", { x: 30, y: y(NACHT_HINWEIS_K), width: 326, height: y(-NACHT_HINWEIS_K) - y(NACHT_HINWEIS_K), class: "zone" }),
+        svg("line", { x1: 30, x2: 356, y1: y(0), y2: y(0), class: "marke" }),
         svg("text", { x: 26, y: y(0) + 4, "text-anchor": "end" }, this._t("Ziel"))
       );
       naechte.forEach(([datum, wert], i) => {
         const text = this._tMit("{datum}: {wert}\u202fK", { datum: this._kurzdatum(datum), wert: (wert > 0 ? "+" : "") + this._befundZahl(wert) });
         s.appendChild(this._befundPunkt(feld, x(i), y(wert), `punkt ${nachtlage(wert)}`, text));
       });
-      return this._befundFertig(feld, s, [460, 100], [30, 450, 10, 90]);
+      return this._befundFertig(feld, s, [360, 100], [30, 356, 10, 90], this._achseVonBis(naechte, "Raum am Morgen minus Absenkziel"));
     }
 
     /**
-     * Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken. Die Achse trägt
-     * `einheit`, Werte in Bruchteilen zeigt sie mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
+     * Balken je Tag; `eintraege` sind [Datum, Wert], `text` beschreibt einen Balken, `mitte` steht unter der Achse.
+     * Der Höchstwert trägt `einheit`, Werte in Bruchteilen zeigt er mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
      */
-    _bildBalken(eintraege, beschriftung, klasse, quelle, text, { einheit = "", mal = 1, bezug = null } = {}) {
-      const feld = this._befundFeld(beschriftung, quelle);
-      const s = svg("svg", { viewBox: "0 0 460 80" });
+    _bildBalken(eintraege, mitte, text, { einheit = "", mal = 1, bezug = null } = {}) {
+      const feld = this._befundFeld();
+      const s = svg("svg", { viewBox: "0 0 360 112" });
       const werte = eintraege.map(([, wert]) => wert || 0);
       const mitBezug = typeof bezug === "number";
       const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
-      const breite = 410 / werte.length;
+      const breite = 356 / werte.length;
       werte.forEach((wert, i) => {
-        const h = (wert / hoch) * 60;
+        const h = (wert / hoch) * 90;
         const g = svg("g");
         g.append(
-          svg("rect", { x: 40 + i * breite, y: 4, width: breite, height: 64, class: "treffer" }),
-          svg("rect", { x: 40 + i * breite + 0.5, y: 68 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: `balken ${klasse}` })
+          svg("rect", { x: 2 + i * breite, y: 4, width: breite, height: 104, class: "treffer" }),
+          svg("rect", { x: 2 + i * breite + 0.5, y: 108 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: "balken menge" })
         );
         this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
         s.appendChild(g);
       });
-      s.append(svg("line", { x1: 40, x2: 450, y1: 68, y2: 68, class: "achse" }), svg("text", { x: 36, y: 14, "text-anchor": "end" }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
+      s.append(svg("line", { x1: 2, x2: 358, y1: 108, y2: 108, class: "achse" }), svg("text", { x: 2, y: 12 }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
       if (mitBezug) {
-        const y = 68 - (bezug / hoch) * 60;
+        const y = 108 - (bezug / hoch) * 90;
         s.append(
-          svg("line", { x1: 40, x2: 450, y1: y, y2: y, class: "marke" }),
-          svg("text", { x: 450, y: y - 3, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert}\u202fK", { wert: this._befundZahl(bezug) }))
+          svg("line", { x1: 2, x2: 358, y1: y, y2: y, class: "marke" }),
+          svg("text", { x: 358, y: 12, "text-anchor": "end", class: "bezug" }, this._tMit("Bezug {wert}\u202fK", { wert: this._befundZahl(bezug) }))
         );
       }
-      return this._befundFertig(feld, s, [460, 80], [40, 450, 4, 68]);
+      return this._befundFertig(feld, s, [360, 112], [2, 358, 4, 108], this._achseVonBis(eintraege, mitte));
     }
 
-    _bildSignatur(punkte, quelle) {
-      const feld = this._befundFeld("Wärme je Tag gegen Außentemperatur · Wochenmittel", quelle);
-      const s = svg("svg", { viewBox: "0 0 460 150" });
+    _bildSignatur(punkte) {
+      const feld = this._befundFeld();
+      const s = svg("svg", { viewBox: "0 0 360 150" });
       const ats = punkte.map(([at]) => at);
       const lo = Math.floor(Math.min(...ats));
       const hi = Math.ceil(Math.max(...ats)) || lo + 1;
       const kwhMax = Math.max(1, ...punkte.map(([, k]) => k));
-      const x = (v) => 40 + ((v - lo) / Math.max(1, hi - lo)) * 400;
+      const x = (v) => 64 + ((v - lo) / Math.max(1, hi - lo)) * 286;
       const y = (v) => 128 - (v / kwhMax) * 112;
-      s.appendChild(svg("line", { x1: 40, x2: 440, y1: 128, y2: 128, class: "achse" }));
+      s.appendChild(svg("line", { x1: 64, x2: 350, y1: 128, y2: 128, class: "achse" }));
       punkte.forEach(([at, kwh]) => {
         const text = `${this._befundZahl(at)}\u202f°C: ${this._tMit("{kwh}\u202fkWh am Tag", { kwh: this._befundZahl(kwh) })}`;
         s.appendChild(this._befundPunkt(feld, x(at), y(kwh), "punkt menge", text, 4));
       });
       s.append(
-        svg("text", { x: 40, y: 144 }, `${lo}\u202f°C`),
-        svg("text", { x: 440, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
-        svg("text", { x: 34, y: 16, "text-anchor": "end" }, `${this._befundZahl(kwhMax, 0)}\u202fkWh`)
+        svg("text", { x: 64, y: 144 }, `${lo}\u202f°C`),
+        svg("text", { x: 207, y: 144, "text-anchor": "middle" }, this._t("kWh am Tag nach Außentemperatur")),
+        svg("text", { x: 350, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
+        svg("text", { x: 2, y: 16 }, `${this._befundZahl(kwhMax, 0)}\u202fkWh`)
       );
-      return this._befundFertig(feld, s, [460, 150], [40, 440, 16, 128]);
+      return this._befundFertig(feld, s, [360, 150], [64, 350, 16, 128]);
     }
   };

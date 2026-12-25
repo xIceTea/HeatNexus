@@ -247,7 +247,7 @@ HILFE_KARTEN = {
         "stehen hier der Vorrat, die Pflege mit Restlaufzeit, jeder Kennwert mit "
         "Hinweis und die Grenzwerte der Wärmepumpe. Weitere fügst du unter "
         "„Anordnung“ mit „+ Wert“ hinzu oder im Fenster eines Kennwerts mit "
-        "„In Übersicht anzeigen“."
+        "„In Übersicht zeigen“."
     ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "
@@ -258,8 +258,8 @@ HILFE_KARTEN = {
         "null, fordert die Anlage die Arbeit an."
     ),
     "Pflege": (
-        "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht "
-        "vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein "
+        "Wann Reinigung, Wartung und Entleerung fällig sind. Der farbige "
+        "Teil des Balkens zeigt, wie viel Zeit noch bleibt. Ein "
         "Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein "
         "Datum nachtragen.\n\n„Läuft von selbst“ nennt, was der Kessel "
         "ohne Zutun erledigt."
