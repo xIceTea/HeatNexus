@@ -35,7 +35,7 @@ export const StatuswahlMixin = (Basis) =>
         [...(block.kopf || []), ...(block.zeilen || [])].map((e) => ({ ...e, gruppe: "block", kennung: zeilenKennung(e), teil: block.name }))
       );
       const status = (anlage.status || []).map((e) => ({ ...e, gruppe: "status", kennung: zeilenKennung(e) }));
-      const belegt = new Set([...(anlage.warmwasser || []), ...status, ...bloecke].map((e) => e.entity));
+      const belegt = new Set([...this._statusWarmwasser(anlage), ...[...status, ...bloecke].map((e) => e.entity)]);
       const leitwerte = (anlage.kennwerte || [])
         .filter((e) => !belegt.has(e.entity))
         .map((e) => ({
@@ -43,6 +43,13 @@ export const StatuswahlMixin = (Basis) =>
           titel: [e.titel, e.untertitel].filter(Boolean).join(" · "),
         }));
       return [...status, ...bloecke, ...leitwerte];
+    }
+
+    /** Was die sichtbare Warmwasserkarte zeigt: ihre Zeilen und den Istwert jeder Speicherkachel. */
+    _statusWarmwasser(anlage) {
+      if (this._uebersichtAusgeblendet(anlage, "warmwasser")) return [];
+      const zeilen = (anlage.warmwasser || []).map((e) => e.entity);
+      return [...zeilen, ...this._warmwasserSpeicher(anlage).map((speicher) => speicher.ist)];
     }
 
     /** Ob dieser Nutzer seinen Systemstatus schon vor den Plätzen ab Werk geordnet hat und deshalb alle Zeilen behält. */
@@ -68,20 +75,17 @@ export const StatuswahlMixin = (Basis) =>
         art: stelle.b.art,
         leer: this._befundLeer(stelle.b),
         verborgen: this._imBlickVerborgen(stelle),
-        entitaeten: [stelle.b.entity, stelle.b.quelle].filter(Boolean),
       };
     }
 
     /** Was dieser Nutzer außerhalb des Systemstatus sieht. Solange die Auswertung lädt, zeigt „Im Blick“ nichts. */
     _statusLage(anlage, zeilen) {
-      const inKachel = zeilen.some((zeile) => ["pflege", "vorrat", "grenze"].includes(zeile.rolle));
+      const inKachel = zeilen.some((zeile) => ["pflege", "vorrat"].includes(zeile.rolle));
       const stellen = inKachel ? this._imBlickStellen(anlage) : [];
       const blick = stellen.length && !this._uebersichtAusgeblendet(anlage, "imblick") ? this._imBlickKennungen(anlage.id, stellen) : [];
-      const wartungZu = this._reiterVersteckt().has("wartung") || this._karteAusgeblendet("wartung", anlage, "zaehler");
       const erste = this._alleAnlagen() ? this._anlagen()[0] || {} : anlage;
       return {
         aussen: (this._alleAnlagen() && (this._daten || {}).aussentemperatur) || erste.aussentemperatur,
-        zaehler: new Set(wartungZu ? [] : ((anlage.wartung || {}).zaehler || []).map((zeile) => zeile.entity)),
         quellen: this._statusQuellen(anlage),
         kennwerte: stellen.map((stelle) => this._statusKennwert(stelle)),
         blick: new Set(blick),
@@ -95,7 +99,7 @@ export const StatuswahlMixin = (Basis) =>
         const stelle = stellen.find((s) => this._befundKennung(s) === platz.kachel);
         return this._tMit("im Fenster der Kachel „{name}“", { name: this._befundTitel(stelle.b) });
       }
-      return this._t({ kopf: "in der Kopfzeile", wartung: "im Reiter Wartung", blick: "in „Im Blick“", bild: "im Schaubild" }[platz.ort]);
+      return this._t({ kopf: "in der Kopfzeile", bild: "im Schaubild" }[platz.ort]);
     }
 
     /** Werte aus Wartung und Kopfzeile, die keine Zeile des Systemstatus sind. */

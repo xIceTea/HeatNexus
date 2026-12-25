@@ -205,6 +205,7 @@ def anlage_daten(
         or aussen_gewaehlt
     )
     status, erzeuger = systemstatus(anlage, marken_status)
+    im_block = {z["entity"] for b in erzeuger for z in (*b["kopf"], *b["zeilen"])}
     bedienung = steuerung(anlage)
     programme = zeitprogramme(anlage)
     nutzdaten = {
@@ -232,7 +233,9 @@ def anlage_daten(
         # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
-        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(anlage["teile"]), programme),
+        "warmwasser": _zirkulation_mit_wirkung(
+            warmwasser_zeilen(anlage["teile"], im_block), programme
+        ),
         "stoerungen": uebersicht.stoerungen(anlage),
         "kesselzustand": kesselzustand(anlage),
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),

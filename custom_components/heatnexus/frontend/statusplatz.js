@@ -23,30 +23,27 @@ const PFLEGE_ZUR_ADRESSE = {
   "20/63": "pflege_wartung",
 };
 
+// Rollen, deren Zeilen ab Werk an anderer Stelle stehen; alle übrigen bleiben im Systemstatus.
+const VERLEGBAR = ["aussen", "pflege", "vorrat"];
+
 /**
  * Der Kennwert, dessen Kachel eine Zeile zeigen könnte; `kennwerte` ist eine Liste aus
- * `{ kennung, geraet, art, leer, verborgen, entitaeten }`, `quelle` die Zeile im Reiter Wartung mit Gerät und Adresse.
+ * `{ kennung, geraet, art, leer, verborgen }`, `quelle` die Zeile im Reiter Wartung mit Gerät und Adresse.
  */
 export function kachelZurZeile(zeile, quelle, kennwerte) {
-  const passt = {
-    pflege: (k) => Boolean(quelle && quelle.geraet) && k.geraet === quelle.geraet && k.art === PFLEGE_ZUR_ADRESSE[quelle.adresse],
-    vorrat: (k) => Boolean(quelle && quelle.geraet) && k.geraet === quelle.geraet && k.art === "brennstoff",
-    grenze: (k) => (k.entitaeten || []).includes(zeile.entity),
-  }[zeile.rolle];
-  return (passt && kennwerte.find((k) => !k.leer && passt(k))) || null;
+  if (!quelle || !quelle.geraet) return null;
+  const art = { pflege: PFLEGE_ZUR_ADRESSE[quelle.adresse], vorrat: "brennstoff" }[zeile.rolle];
+  return (art && kennwerte.find((k) => !k.leer && k.geraet === quelle.geraet && k.art === art)) || null;
 }
 
 /**
  * Der andere Platz einer Zeile, `null`, solange sie im Systemstatus bleibt. `lage`: `aussen` ist die Entität der
- * Kopfzeile, `zaehler` die sichtbaren Zählerstände, `quellen` die Zeilen der Wartung, `blick` die Kennungen in „Im Blick“.
+ * Kopfzeile, `quellen` die Zeilen der Wartung, `blick` die Kennungen in „Im Blick“.
  */
 export function andererPlatz(zeile, lage) {
-  const { entity, rolle } = zeile;
-  if (rolle === "aussen") return entity === lage.aussen ? { ort: "kopf" } : null;
-  if (rolle === "zaehler") return lage.zaehler.has(entity) ? { ort: "wartung" } : null;
-  const kachel = kachelZurZeile(zeile, lage.quellen.get(entity), lage.kennwerte);
-  if (!kachel || !lage.blick.has(kachel.kennung)) return null;
-  return { ort: rolle === "grenze" ? "blick" : "fenster", kachel: kachel.kennung };
+  if (zeile.rolle === "aussen") return zeile.entity === lage.aussen ? { ort: "kopf" } : null;
+  const kachel = kachelZurZeile(zeile, lage.quellen.get(zeile.entity), lage.kennwerte);
+  return kachel && lage.blick.has(kachel.kennung) ? { ort: "fenster", kachel: kachel.kennung } : null;
 }
 
 /** Die Pflege, die „Im Blick“ ab Werk zusätzlich zeigt: je Zeile mit Restlaufzeit ihre Kachel, wenn sie sichtbar wäre. */
@@ -87,7 +84,7 @@ export function statusAuswahl(zeilen, liste, bestand = false) {
  * Mit eigener Wahl gelten die Plätze ab Werk wieder, deshalb stehen beide darin.
  */
 export function bestandWahl(zeilen) {
-  return zeilen.filter((z) => z.verlegt || (z.standard && z.rolle && z.rolle !== "zustand")).map((z) => z.kennung);
+  return zeilen.filter((z) => z.verlegt || (z.standard && VERLEGBAR.includes(z.rolle))).map((z) => z.kennung);
 }
 
 /**

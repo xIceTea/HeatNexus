@@ -60,7 +60,7 @@ const kacheln = () => element._imBlick(ANLAGE).querySelectorAll(".befund-kachel"
 
 element._anordnen = false;
 setzen();
-pruefen(gleich(titel(), ["Betriebszustand", "Eigener Wert"]), "Ab Werk: verlegte Zeilen fehlen, Zustand und Label bleiben", titel());
+pruefen(gleich(titel(), ["Betriebszustand", "Brennerstarts", "Eigener Wert"]), "Ab Werk: verlegte Zeilen fehlen, Zustand, Zähler und Label bleiben", titel());
 pruefen(gleich(kacheln(), ["k1|pflege_hauptreinigung", "k1|pflege_reinigung"]), "„Im Blick“ ab Werk: nächste Pflege und die der ausgeblendeten Zeile", kacheln());
 setzen({ im_blick: { a1: ["hk|raeume"] } });
 pruefen(titel().includes("Bis Reinigung"), "Eigene Wahl in „Im Blick“ ohne die Kachel: die Zeile bleibt", titel());
@@ -68,10 +68,23 @@ setzen({}, { uebersicht: { versteckt: ["a1|imblick"] } });
 pruefen(titel().includes("Bis Reinigung"), "Karte „Im Blick“ ausgeblendet: die Zeile bleibt", titel());
 setzen({}, { wartung: { versteckt: ["a1|pflege"] } });
 pruefen(titel().includes("Bis Reinigung"), "Pflege in der Wartung ausgeblendet: die Zeile bleibt", titel());
-setzen({}, { wartung: { versteckt: ["a1|zaehler"] } });
-pruefen(titel().includes("Brennerstarts"), "Zählerstände ausgeblendet: die Zeile bleibt", titel());
-setzen({ reiter_versteckt: ["wartung"] });
-pruefen(titel().includes("Brennerstarts"), "Reiter Wartung ausgeblendet: die Zeile bleibt", titel());
+{
+  // Grenzwerte der Wärmepumpe stehen mit Wert in „Im Blick“, auch ohne Hinweis; ohne Wert und ausgeblendet nicht.
+  const grenzwerte = { art: "waermepumpe", kennung: "wp", titel: "Wärmepumpe", befunde: [befund("wp_starts", 2), befund("wp_eheizung", 0), befund("wp_volumenstrom", null)] };
+  setzen({}, {}, [PFLEGE, grenzwerte]);
+  pruefen(gleich(kacheln().slice(-2), ["wp|wp_starts", "wp|wp_eheizung"]) && kacheln().length === 4, "„Im Blick“ ab Werk: Grenzwerte mit Wert, auch null", kacheln());
+}
+{
+  // Ohne Schaubild: Der Istwert steht schon in der Speicherkachel, solange deren Karte sichtbar ist.
+  const speicher = {
+    ...ANLAGE, status: [], kennwerte: [{ entity: "sensor.ww", titel: "Warmwasser" }, { entity: "sensor.puffer", titel: "Puffer" }],
+    steuerung: { warmwasser_weitere: [{ ist: "sensor.ww" }] },
+  };
+  setzen();
+  pruefen(gleich(titel(speicher), ["Puffer"]), "Speicherkachel sichtbar: ihr Istwert fehlt im Systemstatus", titel(speicher));
+  setzen({}, { uebersicht: { versteckt: ["a1|warmwasser"] } });
+  pruefen(gleich(titel(speicher), ["Warmwasser", "Puffer"]), "Warmwasser ausgeblendet: der Istwert steht im Systemstatus", titel(speicher));
+}
 setzen({ status_bestand: true });
 pruefen(titel().length === 5 && gleich(kacheln(), ["k1|pflege_hauptreinigung"]), "Bestand: alle Zeilen, „Im Blick“ wie bisher", titel());
 setzen({}, {}, null);
@@ -132,18 +145,18 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   pruefen(!k.querySelector(".karte-angepasst") && !k.querySelector(".hinzugefuegt") && !k.querySelector(".entfernt-liste"), "Standard: keine Marke", null);
   k.querySelector(".befund-plus").ausloesen("click");
   const [passt, weitere] = [fenster().querySelector(".imblick-liste").children, fenster().querySelector(".imblick-weitere")];
-  pruefen(passt.filter((z) => z.className === "imblick-zeile").length === 2 && !weitere.open, "Fenster: Passendes oben, weitere Werte eingeklappt", passt.length);
-  pruefen(wahlzeile("Brennerstarts").querySelector(".imblick-ort").textContent === "im Reiter Wartung", "Fenster: der Ort steht unter dem Namen", null);
+  pruefen(passt.filter((z) => z.className === "imblick-zeile").length === 3 && !weitere.open, "Fenster: Passendes oben, weitere Werte eingeklappt", passt.length);
+  pruefen(wahlzeile("Betriebsstunden").querySelector(".imblick-ort").textContent === "im Reiter Wartung", "Fenster: der Ort steht unter dem Namen", null);
   pruefen(wahlzeile("Bis Reinigung").querySelector(".imblick-ort").textContent === "im Fenster der Kachel „Reinigung“", "Fenster: der Ort nennt die Kachel", null);
-  wahlzeile("Brennerstarts").ausloesen("click");
-  pruefen(gleich(e().status_wahl, { a1: ["status:sensor.starts"] }) && gesendet.at(-1).type === "heatnexus/anordnung/einstellungen", "Hinzufügen speichert je Anlage", e().status_wahl);
-  pruefen(wahlzeile("Brennerstarts").getAttribute("aria-pressed") === "true", "Hinzufügen setzt das Häkchen", null);
+  wahlzeile("Außentemperatur").ausloesen("click");
+  pruefen(gleich(e().status_wahl, { a1: ["status:sensor.aussen"] }) && gesendet.at(-1).type === "heatnexus/anordnung/einstellungen", "Hinzufügen speichert je Anlage", e().status_wahl);
+  pruefen(wahlzeile("Außentemperatur").getAttribute("aria-pressed") === "true", "Hinzufügen setzt das Häkchen", null);
   wahlzeile("Betriebsstunden").ausloesen("click");
   zu();
   k = karte();
   pruefen(k.querySelector(".karte-angepasst").textContent === "Angepasst", "Geänderte Karte: Angepasst", null);
   const neu = k.querySelectorAll(".status-eintrag").filter((r) => r.className.includes("hinzugefuegt")).map((r) => r.dataset.status);
-  pruefen(gleich(neu, ["a1|status:sensor.starts", "a1|wert:sensor.stunden"]) && k.querySelectorAll(".marke-dazu").length === 2, "Hinzugefügte Zeilen sind markiert", neu);
+  pruefen(gleich(neu, ["a1|status:sensor.aussen", "a1|wert:sensor.stunden"]) && k.querySelectorAll(".marke-dazu").length === 2, "Hinzugefügte Zeilen sind markiert", neu);
 
   griff(rahmenVon(k, "status:sensor.phase"), "Entfernen").ausloesen("click");
   pruefen(element._tastaturFokus === '[data-zurueck="status|a1|status:sensor.phase"]', "Entfernen: der Fokus geht an die Zeile unter „Entfernt“", element._tastaturFokus);
@@ -157,7 +170,7 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
 
   element._anordnen = false;
   k = karte();
-  pruefen(titel().includes("Brennerstarts") && !k.querySelector(".karte-angepasst") && !k.querySelector(".marke-dazu"), "Außerhalb der Anordnung ist nichts markiert", null);
+  pruefen(titel().includes("Außentemperatur") && !k.querySelector(".karte-angepasst") && !k.querySelector(".marke-dazu"), "Außerhalb der Anordnung ist nichts markiert", null);
   element._anordnen = true;
 
   element._anordnung.einstellungen = { ...e(), status_ordnung: { a1: ["regelung"], a2: ["x"] }, im_blick: { a1: [] } };
@@ -169,7 +182,7 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
 {
   setzen({ status_bestand: true, status_ordnung: { a1: ["status:sensor.rest"] } });
   const k = karte();
-  pruefen(k.querySelectorAll(".marke-dazu").length === 2 && k.querySelector(".karte-angepasst"), "Bestand: die verlegten Zeilen sind markiert", null);
+  pruefen(k.querySelectorAll(".marke-dazu").length === 1 && k.querySelector(".karte-angepasst"), "Bestand: die verlegten Zeilen sind markiert", null);
   k.querySelector(".befund-plus").ausloesen("click");
   fenster().querySelector(".wahl-standard").ausloesen("click");
   zu();
@@ -178,10 +191,10 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   pruefen(titel().length === 4, "Bestand: Entfernen nimmt nur diese eine Zeile heraus", e().status_wahl);
   element._daten = { anlagen: [ANLAGE, { ...ANLAGE, id: "a2" }] };
   element._statusStandard(ANLAGE);
-  pruefen(gleich(e().status_wahl.a2, ["status:sensor.aussen", "status:sensor.starts", "status:sensor.rest"]) && !e().status_wahl.a1, "Bestand: Standard einer Anlage lässt der anderen ihre Zeilen", e().status_wahl);
+  pruefen(gleich(e().status_wahl.a2, ["status:sensor.aussen", "status:sensor.rest"]) && !e().status_wahl.a1, "Bestand: Standard einer Anlage lässt der anderen ihre Zeilen", e().status_wahl);
   element._daten = { anlagen: [ANLAGE] };
   element._anordnung.einstellungen.status_wahl = {};
-  pruefen(gleich(e().status_wahl, {}) && e().status_bestand === false && karte().querySelectorAll(".status-eintrag").length === 2 && !karte().querySelector(".karte-angepasst"), "Bestand: Standard führt zu den neuen Plätzen", e());
+  pruefen(gleich(e().status_wahl, {}) && e().status_bestand === false && karte().querySelectorAll(".status-eintrag").length === 3 && !karte().querySelector(".karte-angepasst"), "Bestand: Standard führt zu den neuen Plätzen", e());
 }
 {
   setzen({ im_blick: { a1: ["k1|pflege_reinigung", "hk|raeume", "wert:sensor.phase"] } });
@@ -194,6 +207,11 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   pruefen(gleich(eintraege.map((r) => r.className.includes("hinzugefuegt")), [false, true, true]), "„Im Blick“: Hinzugefügtes ist markiert", eintraege.map((r) => r.className));
   pruefen(blick.querySelectorAll(".entfernt-zeile").map((z) => z.getAttribute("aria-label"))[0] === "Wieder anzeigen: Hauptreinigung", "„Im Blick“: Entferntes steht am Fuß", null);
   pruefen(blick.querySelector(".karte-angepasst") && blick.querySelector(".befund-kachelwert").textContent === "7", "„Im Blick“: ein Wert des Systemstatus als Kachel", null);
+  const wertkachel = eintraege[2].querySelector(".befund-kachel");
+  wertkachel.ausloesen("keydown", { key: "ArrowLeft", preventDefault() {} });
+  const gemerkt = element._tastaturFokus.match(/data-kennwert="([^"]+)"/)[1];
+  const ziel = element._imBlick(ANLAGE).querySelector(`[data-kennwert="${gemerkt}"]`);
+  pruefen(gemerkt === "wert:sensor.phase" && ziel.getAttribute("tabindex") === "0" && ziel.className.includes("befund-kachel"), "„Im Blick“: nach dem Pfeil bleibt der Fokus an der Wertkachel", ziel.className);
   blick.querySelector(".entfernt-zeile").ausloesen("click");
   pruefen(e().im_blick.a1.at(-1) === "k1|pflege_hauptreinigung", "„Im Blick“: + holt den Kennwert zurück", e().im_blick);
   blick.querySelector(".befund-plus").ausloesen("click");
