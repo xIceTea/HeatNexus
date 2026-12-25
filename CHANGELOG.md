@@ -10,6 +10,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Hilfe: Themen wie „Raumtemperatur“ oder „Warmwasser“ führen direkt zur passenden Karte.
+- Hilfe: Die Suche findet neben Begriffen auch Aufgaben, zum Beispiel „duschen“ oder „Asche“.
 - Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 - Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.

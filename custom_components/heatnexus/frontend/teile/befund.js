@@ -230,7 +230,10 @@ export const BefundMixin = (Basis) =>
             this._zeichnen();
           } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
             this._automatikNeuZeichnen();
+          } else if (this._reiter === "hilfe") {
+            this._aktualisieren();
           }
+          this._hilfeZielZeigen();
         });
     }
 

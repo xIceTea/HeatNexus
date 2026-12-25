@@ -189,6 +189,7 @@ export const SteuerungMixin = (Basis) =>
     // Sollwertregler
     const regler = document.createElement("div");
     regler.className = "regler";
+    regler.dataset.stelle = "voruebergehend";
     const runter = document.createElement("button");
     runter.type = "button";
     runter.textContent = this._t("−");
@@ -291,6 +292,7 @@ export const SteuerungMixin = (Basis) =>
     }
     if (kreis.dauerhaft) {
       const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe);
+      zeile.dataset.stelle = "dauerhaft";
       // Nicht jeder Browser kennt die deutsche Silbentrennung; das weiche Trennzeichen setzt den Strich überall.
       const wort = zeile.querySelector(".titel").querySelector("span");
       wort.textContent = wort.textContent.replace("keitskorrektur", "keits\u00adkorrektur");
@@ -388,7 +390,9 @@ export const SteuerungMixin = (Basis) =>
       // Ausschaltpunkt der Ladung - sie nur anzuzeigen hiess, zum Verstellen
       // in die Entitaetsliste zu wechseln.
       if (wasser.laden_temperatur) {
-        karte.appendChild(this._zahlFeld("Ladetemperatur", wasser.laden_temperatur));
+        const feld = this._zahlFeld("Ladetemperatur", wasser.laden_temperatur);
+        feld.dataset.stelle = "ladetemperatur";
+        karte.appendChild(feld);
       }
       // Die Einschalthysterese: wie weit die Temperatur unter den Sollwert
       // fallen darf, bevor nachgeladen wird. Sie entscheidet mit, ob ein
@@ -404,7 +408,9 @@ export const SteuerungMixin = (Basis) =>
       // konnte: In der Übersicht ließ sich eine Ladung beenden, in der
       // Steuerung nicht.
       const titel = this._mitAnlagenteil(wasser.taste.titel, wasser);
-      karte.appendChild(this._bedientaste({ ...wasser.taste, titel }, true));
+      const taste = this._bedientaste({ ...wasser.taste, titel }, true);
+      taste.dataset.stelle = "laden";
+      karte.appendChild(taste);
     }
     return karte;
   }

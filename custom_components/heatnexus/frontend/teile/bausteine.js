@@ -14,6 +14,9 @@ import { ablegen } from "../ordnung.js";
 /** Welche Klappkarten offen sind, für die Browsersitzung: Home Assistant baut das Panel nach jedem Seitenwechsel neu. */
 const FALT_SPEICHER = "heatnexus.klappkarten";
 
+// So lange leuchtet ein angesprungenes Element auf, in Millisekunden.
+const AUFLEUCHTEN_MS = 1600;
+
 // Diese Methoden laufen immer am Element selbst, auch aus der Sicht einer Anlage heraus:
 // Sie zeichnen die ganze Fläche oder wählen die Sprache selbst.
 const AM_ELEMENT = new Set(["_zeichnen", "_aufbauen", "_aktualisieren", "_sicht", "_inSprache"]);
@@ -477,6 +480,21 @@ export const BausteineMixin = (Basis) =>
       const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
       lagen.forEach(([element]) => element.scrollTo({ top: 0, behavior: ruhig ? "auto" : "smooth" }));
       return lagen.length > 0;
+    }
+
+    /** Rollt ein Element ins Bild, gibt ihm den Fokus und lässt es kurz aufleuchten. */
+    _anspringen(ziel) {
+      if (ziel.tagName !== "BUTTON" && !ziel.getAttribute("tabindex")) ziel.setAttribute("tabindex", "-1");
+      ziel.focus({ preventScroll: true });
+      ziel.classList.add("angesprungen");
+      setTimeout(() => ziel.classList.remove("angesprungen"), AUFLEUCHTEN_MS);
+      const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Ein Bild später: Ein Aufbau an Ort und Stelle setzt danach noch die alte Lage der Seite.
+      requestAnimationFrame(() => {
+        // Was fast das Bild füllt, beginnt oben; mittig stünde sein Titel außerhalb.
+        const block = ziel.offsetHeight > window.innerHeight / 2 ? "start" : "center";
+        if (ziel.scrollIntoView) ziel.scrollIntoView({ block, behavior: ruhig ? "auto" : "smooth" });
+      });
     }
 
     /** Schließt alle offenen Fenster, zuletzt geöffnetes zuerst; der Abbau der Oberfläche ruft es. */

@@ -232,6 +232,8 @@ def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[d
                 continue
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
             eintrag["kennung"] = _tastenkennung(teil, art)
+            if art == BETRIEBSWAHL and rolle(teil) == "kessel":
+                eintrag["kesselwahl"] = True
             eintraege.append(eintrag)
     _vorgabe_setzen(eintraege)
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.

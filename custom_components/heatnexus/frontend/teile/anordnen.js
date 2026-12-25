@@ -168,6 +168,8 @@ export const AnordnenMixin = (Basis) =>
       // Breiter als die gewählte Spaltenzahl legte das Raster eine zusätzliche Spalte an.
       const hoechstens = spalten > 0 ? Math.min(BREITE_MAX, spalten) : BREITE_MAX;
       const breite = Math.max(1, Math.min(hoechstens, breiten[kennung] || karte.breite || 1));
+      // Daran findet ein Sprung aus der Hilfe die Karte.
+      karte.knoten.dataset.kartenkennung = kennung;
       const knoten = this._anordnen
         ? this._anordner(karte, breite, istVersteckt, reihenfolge, nachArt)
         : karte.knoten;

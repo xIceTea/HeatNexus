@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht
 STUB = """
 globalThis.HTMLElement = class {};
 class Knoten {
-  constructor() { this.kinder = []; this.werte = {}; this.style = { setProperty: (k, v) => { this.werte[k] = v; } };
+  constructor() { this.kinder = []; this.werte = {}; this.dataset = {}; this.style = { setProperty: (k, v) => { this.werte[k] = v; } };
     this.classList = { add() {}, toggle() {} }; }
   appendChild(k) { this.kinder.push(k); return k; }
   get childElementCount() { return this.kinder.length; }
