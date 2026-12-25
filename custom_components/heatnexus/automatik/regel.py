@@ -68,6 +68,11 @@ WAHL_OHNE_HEIZEN = frozenset({0, 6})
 WW_LADUNG = frozenset({3, 17, 18})
 # `2/9` im Absenkbetrieb des Zeitprogramms; `1/1` zeigt dann den Absenksoll.
 ABSENKBETRIEB = 2
+# `2/9`, in denen der Kreis nicht am Tag heizt: Absenkbetrieb und Standby, den die Steuerung über der
+# Heizgrenze am Tag wie in der Nacht zeigt. `1/1` kann dann der Absenksoll sein.
+KREIS_RUHT = frozenset({0, ABSENKBETRIEB, 8, 21})
+# Eine Warmwasserladung verdeckt, ob gerade Tag oder Nacht gilt.
+OHNE_TAGESSOLL = KREIS_RUHT | WW_LADUNG
 # Ohne lesbare Heizgrenze der Steuerung (`3/21`) gilt dieser Wert; außerhalb des Bereichs ebenso.
 HEIZGRENZE_RUECKFALL = 17.0
 HEIZGRENZE_BEREICH = (0.0, 30.0)
@@ -208,7 +213,7 @@ class Gedaechtnis:
     absenkung_soll: float | None = None
     # Woher die laufende Absenkung kommt: quote, vorrang oder modell.
     absenkung_anlass: str | None = None
-    # Ob eine Heizpause im Absenkbetrieb begann; `absenkung_basis` ist dann der Absenksoll.
+    # Ob eine Heizpause nachts begonnen haben kann; `absenkung_basis` ist dann womöglich der Absenksoll.
     absenkung_nachts: bool = False
     verlaengert: bool = False
     # Tag, an dem eine Heizpause endete; am selben Tag beginnt keine neue.
@@ -753,8 +758,8 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
         )
     if lage.betriebswahl not in PROGRAMMWAHL or not lage.absenkung_moeglich:
         return None
-    # Nachts gilt schon der Absenksoll; als Bezug hielte er die Absenkung auch am Tag zu tief.
-    if g.absenkung_art != ABWESEND and lage.betriebsart == ABSENKBETRIEB:
+    # Der Absenksoll als Bezug hielte die Absenkung auch am Tag zu tief; sie beginnt, sobald der Kreis heizt.
+    if g.absenkung_art != ABWESEND and lage.betriebsart in OHNE_TAGESSOLL:
         return None
     if laeuft and dauer(lage.jetzt, g.absenkung_bis) > VERLAENGERN_REST:
         return Entscheidung(
@@ -875,7 +880,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         and (bool(lage.vorrang_laeuft) or sonne_im_fenster(lage))
         and lage.betriebswahl in PROGRAMMWAHL
         and lage.absenkung_moeglich
-        and lage.betriebsart != ABSENKBETRIEB
+        and lage.betriebsart not in (OHNE_TAGESSOLL if lage.abwesend else KREIS_RUHT)
         and (lage.sonnenquote is not None or bool(lage.vorrang_laeuft))
         and lage.sonnenuntergang is not None
     )
@@ -940,8 +945,8 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
 
 def bald_aus(lage: Lage, w: Werte) -> str | None:
     """Die Steuerung schaltet laut Prognose in den nächsten zwei Stunden selbst ab."""
-    # Im Absenkbetrieb ist der Kreis bei milder AT ohnehin aus; die Pause hielte ihn nur am Morgen aus.
-    if len(lage.at_prognose) < 2 or lage.betriebsart == ABSENKBETRIEB:
+    # Nachts ist der Kreis bei milder AT ohnehin aus; die Pause hielte ihn nur am Morgen aus.
+    if len(lage.at_prognose) < 2 or lage.betriebsart in OHNE_TAGESSOLL:
         return None
     schwelle = grenze(lage, w) + w.hysterese
     if min(lage.at_prognose) < schwelle:
@@ -1020,7 +1025,7 @@ def _pause_schreiben(
         absenkung_basis=g.absenkung_basis if erneuern else soll,
         absenkung_soll=ziel,
         absenkung_anlass=g.absenkung_anlass if erneuern else anlass,
-        absenkung_nachts=g.absenkung_nachts if erneuern else lage.betriebsart == ABSENKBETRIEB,
+        absenkung_nachts=g.absenkung_nachts if erneuern else lage.betriebsart in OHNE_TAGESSOLL,
     )
     aktion = Aktion("pause", soll=ziel, minuten=MAX_MINUTEN, erneuern=erneuern)
     return Entscheidung(Zustand.HEIZPAUSE, (aktion,), text, neu)
@@ -1077,6 +1082,8 @@ def _nach_der_pause(
     if g.absenkung_nachts:
         return ende
     neu = ende.gedaechtnis
+    # Der Bezug stammt vom Tag; `2/9` zeigt hier nur, dass die Pause den Kreis abgeschaltet hat.
+    lage = replace(lage, betriebsart=None)
     folge = _abwesenheit(lage, neu, soll, w) or _sonnentag(lage, neu, soll, w)
     if folge.zustand not in (Zustand.ABWESEND, Zustand.SONNENTAG) or not folge.aktionen:
         return ende
