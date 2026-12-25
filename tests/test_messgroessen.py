@@ -182,6 +182,7 @@ def test_kein_zaehler_trotz_zaehlerwort(helpers, name, einheit, erwartet):
     ("name", "einheit"),
     [
         ("Betriebsstunden", "h"),
+        ("Brennerstunden", "h"),
         ("Brennstoffverbrauch gesamt", "t"),
         ("Wärmemengenzähler", "kWh"),
         ("Laufzeit Sekundärzündung gesamt", "h"),

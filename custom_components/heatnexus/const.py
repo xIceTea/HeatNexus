@@ -669,6 +669,7 @@ EINHEITEN["L/h"] = EINHEITEN["l/h"]
 # oben und gehören damit in die Langzeitstatistik als Summe, nicht als Messwert.
 ZAEHLER_WOERTER = (
     "betriebsstunden",
+    "brennerstunden",
     "brennerstarts",
     "anzahl starts",
     "verbrauch",

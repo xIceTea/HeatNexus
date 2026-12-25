@@ -31,6 +31,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
+- Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
 - Strompreise in SEK, NOK, DKK und CHF werden erkannt.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
