@@ -39,7 +39,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
-- Liegt eine Eingabe außerhalb der Grenzen, bleibt das Fenster offen und der erlaubte Bereich steht darunter.
+- Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.
 - Im Schnellzugriff sind lange Auswahlwerte auch am Handy vollständig zu lesen.
 - Ein eben geänderter Sollwert geht beim Schließen der Seite nicht mehr verloren.
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
