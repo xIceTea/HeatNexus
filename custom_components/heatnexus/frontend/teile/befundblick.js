@@ -125,8 +125,9 @@ export const BefundBlickMixin = (Basis) =>
       karte.appendChild(inhalt);
       const plus = this._anordnen ? this._imBlickPlus(anlage) : null;
       if (plus) this._kopfMarken(karte, plus, this._imBlickEigen(anlage));
-      const eintrag = { anlage, karte, inhalt, plus, sicht: this };
+      const eintrag = { anlage, karte, inhalt, plus, sicht: this, bindungen: [] };
       this._imBlickKarten = [...(this._imBlickKarten || []), eintrag];
+      this._bindungen.push(() => eintrag.bindungen.forEach((binden) => binden()));
       this._imBlickFuellen(eintrag);
       return karte;
     }
@@ -142,7 +143,9 @@ export const BefundBlickMixin = (Basis) =>
       this._zeichnenAnOrt();
     }
 
-    _imBlickFuellen({ anlage, karte, inhalt, plus }) {
+    _imBlickFuellen(ziel) {
+      const { anlage, karte, inhalt, plus } = ziel;
+      ziel.bindungen = [];
       while (inhalt.firstChild) inhalt.firstChild.remove();
       const stellen = this._imBlickStellen(anlage);
       if (this._befund === undefined) {
@@ -184,8 +187,9 @@ export const BefundBlickMixin = (Basis) =>
         if (vorgabe && !vorgabe.includes(kennung)) this._alsHinzugefuegt(rahmen);
         kacheln.appendChild(rahmen);
       });
-      // Nach dem Laden der Auswertung füllt sich nur diese Karte; ihre Werte stehen sofort da.
-      this._bindungen.slice(vorher).forEach((binden) => binden());
+      // Die Bindungen gehören der Karte: Füllt sie sich neu, bleiben keine alten Kacheln zurück.
+      ziel.bindungen = this._bindungen.splice(vorher);
+      ziel.bindungen.forEach((binden) => binden());
       if (plus) kacheln.appendChild(this._imBlickNeueKachel(anlage));
       inhalt.appendChild(kacheln);
       if (entfernt.length) inhalt.appendChild(this._imBlickEntfernt(anlage, stellen, entfernt));

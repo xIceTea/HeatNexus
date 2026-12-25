@@ -106,15 +106,17 @@ def waermespeicher(
     if not tau or modell.get("status") != "aktiv":
         # Ein Wert aus wenigen Vergleichstagen ist nicht belegt; erst die Freigabe zählt.
         stand = modell.get("vergleiche")
-        offen = stand is None or stand < FREIGABE_VERGLEICHE
+        fortschritt = (
+            None
+            if stand is None
+            else form.fortschritt(stand, FREIGABE_VERGLEICHE, "vergleichstage")
+        )
         return form.Befund(
             "waermespeicher",
             form.SAMMELT,
             angaben={k: modell.get(k) for k in ("grund", "tage")},
-            grund=None if offen else "ungenau",
-            fortschritt=None
-            if stand is None
-            else form.fortschritt(stand, FREIGABE_VERGLEICHE, "vergleichstage"),
+            grund="ungenau" if stand is not None and fortschritt is None else None,
+            fortschritt=fortschritt,
         )
     bleibt = modell.get("fehler_bleibt")
     sonne = modell.get("sonne_k_h") or 0

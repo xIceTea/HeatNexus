@@ -38,6 +38,12 @@ function feldZahl(feld) {
   return Number(text);
 }
 
+/** Eine Menge ab 0 aus einem Zahlenfeld; leer oder ungültig ist `null`. */
+function feldMenge(feld) {
+  const wert = feldZahl(feld);
+  return wert !== null && Number.isFinite(wert) && wert >= 0 ? wert : null;
+}
+
 export const BefundEingabeMixin = (Basis) =>
   class extends Basis {
     /** Die Tasten unten im Fenster eines Kennwerts; ohne Eingabe nichts. */
@@ -135,10 +141,7 @@ export const BefundEingabeMixin = (Basis) =>
         name: this._t("Reststunden"),
         frage: () => this._t("Wie viele Stunden sind es noch bis zur Reinigung?"),
         felder: [[this._t("Noch"), feld, "h"]],
-        lesen: () => {
-          const wert = feldZahl(feld);
-          return wert !== null && Number.isFinite(wert) && wert >= 0 ? wert : null;
-        },
+        lesen: () => feldMenge(feld),
         speichern: (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false),
       };
     }
@@ -191,6 +194,11 @@ export const BefundEingabeMixin = (Basis) =>
       const saecke = einheit === "t" ? this._saeckeFelder() : null;
       const inSaecken = () => Boolean(saecke) && saecke.modus() === "saecke";
       const mengeJetzt = () => (inSaecken() ? saecke.menge() : feldZahl(menge));
+      // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum gerechneten Vorrat.
+      const vorratDanach = () => {
+        const [m, r] = [mengeJetzt(), feldZahl(rest)];
+        return m === null || !(m > 0) || Number.isNaN(r) ? null : (r === null ? Math.max(Number(bestand) || 0, 0) : r) + m;
+      };
       return {
         name: this._t("Geliefert"),
         frage: () => this._t("Wie viel wurde geliefert?"),
@@ -206,12 +214,8 @@ export const BefundEingabeMixin = (Basis) =>
         ],
         gruppenwahl: saecke ? saecke.kopf : null,
         gruppe: "menge",
-        zusatz: this._warnlevelSatz(b, mengeJetzt, rest),
-        // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum gerechneten Vorrat.
-        danach: () => {
-          const [m, r] = [mengeJetzt(), feldZahl(rest)];
-          return m === null || !(m > 0) || Number.isNaN(r) ? null : this._vorratText((r === null ? Math.max(Number(bestand) || 0, 0) : r) + m, einheit);
-        },
+        zusatz: this._warnlevelSatz(b, vorratDanach),
+        danach: () => this._vorratText(vorratDanach(), einheit),
         lesen: () => this._lieferungLesen({ menge: mengeJetzt(), rest, preis, notiz, liefertag, heute, saecke: inSaecken() ? saecke.anzahl : null }),
         speichern: (daten) => this._lieferungSpeichern(entity, daten),
       };
@@ -240,41 +244,32 @@ export const BefundEingabeMixin = (Basis) =>
       const { einheit = "", bestand } = b.angaben || {};
       const vorrat = this._befundZahlfeld();
       if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
-      const lesen = () => {
-        const v = feldZahl(vorrat);
-        return v !== null && Number.isFinite(v) && v >= 0 ? v : null;
-      };
+      const lesen = () => feldMenge(vorrat);
       return {
         name: this._t("Noch im Lager"),
         frage: () => this._t("Wie viel ist noch im Lager?"),
         felder: [[this._t("Vorrat"), vorrat, einheit]],
-        danach: () => (lesen() === null ? null : this._vorratText(lesen(), einheit)),
+        danach: () => this._vorratText(lesen(), einheit),
         lesen,
         speichern: (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false),
       };
     }
 
     _vorratText(menge, einheit) {
+      if (menge === null) return null;
       return `${this._befundZahl(menge, 2)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
-    /**
-     * Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht:
-     * Rest (sonst der gerechnete Vorrat) plus Menge, auf 0,1 t gerundet, höchstens der Höchstwert.
-     */
-    _warnlevelSatz(b, mengeJetzt, rest) {
+    /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
+    _warnlevelSatz(b, vorratDanach) {
       const lagerraum = (b.angaben || {}).lagerraum;
       if (!lagerraum) return null;
       const satz = element("div", "befund-warnlevel");
-      const vorrat = Math.max(Number((b.angaben || {}).bestand) || 0, 0);
       satz.aktualisieren = () => {
-        const m = mengeJetzt();
-        const r = feldZahl(rest);
-        satz.hidden = m === null || !Number.isFinite(m) || m <= 0 || (r !== null && !Number.isFinite(r));
-        if (satz.hidden) return;
-        satz.textContent = this._warnlevelText((r === null ? vorrat : r) + m, lagerraum.hoechst);
+        const vorrat = vorratDanach();
+        satz.hidden = vorrat === null;
+        if (!satz.hidden) satz.textContent = this._warnlevelText(vorrat, lagerraum.hoechst);
       };
-      satz.aktualisieren();
       return satz;
     }
 
@@ -307,17 +302,11 @@ export const BefundEingabeMixin = (Basis) =>
 
     /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; nur bei der letzten Befüllung und neuem Vorrat. */
     _warnlevelNachAenderung(b, l, menge) {
-      const lagerraum = (b.angaben || {}).lagerraum;
-      if (!lagerraum || !l.zuletzt_eingetragen) return null;
-      const satz = element("div", "befund-warnlevel");
-      satz.aktualisieren = () => {
-        const m = feldZahl(menge);
-        const vorrat = m === null || !Number.isFinite(m) || m <= 0 ? null : this._vorratNachMenge(b, l, m);
-        satz.hidden = vorrat === null;
-        if (!satz.hidden) satz.textContent = this._warnlevelText(vorrat, lagerraum.hoechst);
-      };
-      satz.aktualisieren();
-      return satz;
+      if (!l.zuletzt_eingetragen) return null;
+      return this._warnlevelSatz(b, () => {
+        const m = feldMenge(menge);
+        return m ? this._vorratNachMenge(b, l, m) : null;
+      });
     }
 
     /** Ändern oder Löschen ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
@@ -567,6 +556,7 @@ export const BefundEingabeMixin = (Basis) =>
     _befundModus(modus) {
       const teil = element("div", "befund-modus");
       const rechnend = [];
+      let wahl = null;
       const raster = this._befundFelder(modus.felder);
       if (modus.zeile) rechnend.push(this._befundErgebnis(...modus.zeile));
       if (modus.felder.length) teil.appendChild(raster);
@@ -574,14 +564,14 @@ export const BefundEingabeMixin = (Basis) =>
         const umschalten = (gruppe) => raster.querySelectorAll(".dialog-zahl-zeile").forEach((zeile) => {
           zeile.hidden = Boolean(zeile.dataset.gruppe) && zeile.dataset.gruppe !== gruppe;
         });
-        modus.wahl = modus.gruppenwahl && modus.gruppenwahl(umschalten);
+        wahl = modus.gruppenwahl && modus.gruppenwahl(umschalten);
         umschalten(modus.gruppe);
       }
       if (modus.mehr) {
         const klappe = element("details", "befund-mehr");
         const kopf = element("summary");
         kopf.append(this._symbolKnoten("mdi:chevron-down", "pfeil"), element("span", null, this._t("Weitere Angaben")));
-        klappe.append(kopf, ...[modus.wahl, this._befundFelder(modus.mehr)].filter(Boolean));
+        klappe.append(kopf, ...[wahl, this._befundFelder(modus.mehr)].filter(Boolean));
         teil.appendChild(klappe);
       }
       if (modus.danach) rechnend.push(this._befundErgebnis(this._t("Vorrat danach"), modus.danach));

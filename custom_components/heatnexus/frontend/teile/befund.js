@@ -522,10 +522,7 @@ export const BefundMixin = (Basis) =>
     /** Ob die Klappzeile offen ist, je Nutzer speichern; neu gebaut wird nichts, die Zeile klappt der Browser. */
     _befundOhneMerken(offen) {
       this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), kennwerte_offen: offen } };
-      this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: { kennwerte_offen: offen } }).catch((err) => {
-        console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
-        this._melden("Die Einstellung konnte nicht gespeichert werden.");
-      });
+      this._einstellungSenden({ kennwerte_offen: offen }, "Die Einstellung konnte nicht gespeichert werden.");
     }
 
     /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */

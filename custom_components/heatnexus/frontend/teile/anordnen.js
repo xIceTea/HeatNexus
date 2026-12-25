@@ -104,6 +104,11 @@ export const AnordnenMixin = (Basis) =>
     this._einstellungenMerken();
     this._gebaut = false;
     this._zeichnenAnOrt();
+    this._einstellungSenden(teil, meldung);
+  }
+
+  /** Einstellungen an den Server geben, ohne etwas neu zu bauen. */
+  _einstellungSenden(teil, meldung) {
     this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: teil }).catch((err) => {
       console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
       this._melden(meldung);

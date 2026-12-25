@@ -147,7 +147,7 @@ export const BEFUND = `
     display: flex; flex-direction: column; min-width: 0; padding: 12px;
     border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
   }
-  .befund-kachelhuelle > .kachel-rahmen { flex: 1; min-width: 0; }
+  .befund-kachelhuelle > .kachel-rahmen { flex: 1; }
   .kachel-rahmen > .befund-kachel { flex: 1; padding: 0 2px; border: 0; border-radius: var(--hn-radius-feld); background: none; }
   .kachel-rahmen > .befund-kachel + * { margin-top: 10px; }
   .kachel-rahmen .befund-kachelkopf { font-size: var(--hn-schrift-14); }

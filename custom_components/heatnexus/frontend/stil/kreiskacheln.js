@@ -17,8 +17,8 @@ export const KREISKACHELN = `
     .kreiskacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kreiskacheln > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
-  .kreiskachel { display: flex; flex-direction: column; min-width: 0; font-variant-numeric: tabular-nums; }
-  .kreiskachel > .befund-kachel { flex: 1; gap: 0; }
+  .kreiskachel { font-variant-numeric: tabular-nums; }
+  .kreiskachel > .befund-kachel { gap: 0; }
   .kreiskachel > .befund-kachel:not(.klickbar) { cursor: default; }
   .kreiskachel-name { font-size: var(--hn-schrift-14); font-weight: 600; overflow-wrap: anywhere; }
   .kreiskachel-unter { min-height: 1.4em; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
@@ -26,7 +26,7 @@ export const KREISKACHELN = `
   .kreiskachel-wert small { margin-left: 3px; }
   .kreiskachel-wert .zahl.ohne-wert { color: var(--hn-gedaempft); font-weight: 400; }
   .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 10px; }
-  .kreiskachel-soll { flex: 1; min-width: 0; text-align: center; font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.15; }
+  .kreiskachel-soll { flex: 1; font-size: var(--hn-schrift-14); }
   .kreiskachel-laden { flex-direction: column; }
   .kreiskachel-laden .rueckmeldung { min-height: 0; }
   .kreiskachel-laden .rueckmeldung:not([data-belegt]) { display: none; }

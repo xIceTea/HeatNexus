@@ -186,6 +186,10 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
 {
   setzen({ im_blick: { a1: ["k1|pflege_reinigung", "hk|raeume", "wert:sensor.phase"] } });
   const blick = element._imBlick(ANLAGE);
+  const eintrag = element._imBlickKarten.at(-1);
+  const vorher = [element._bindungen.length, eintrag.bindungen.length];
+  element._imBlickFuellen(eintrag);
+  pruefen(vorher[1] > 0 && gleich([element._bindungen.length, eintrag.bindungen.length], vorher), "„Im Blick“ neu gefüllt: keine Bindungen alter Kacheln bleiben zurück", vorher);
   const eintraege = blick.querySelectorAll(".befund-imblick-eintrag");
   pruefen(gleich(eintraege.map((r) => r.className.includes("hinzugefuegt")), [false, true, true]), "„Im Blick“: Hinzugefügtes ist markiert", eintraege.map((r) => r.className));
   pruefen(blick.querySelectorAll(".entfernt-zeile").map((z) => z.getAttribute("aria-label"))[0] === "Wieder anzeigen: Hauptreinigung", "„Im Blick“: Entferntes steht am Fuß", null);

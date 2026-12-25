@@ -815,7 +815,6 @@ export function artAblegen(reihenfolge, kennung, ziel, davor) {
   return neu.flat();
 }
 
-
 // Abstand der Karten in Pixel. Deckt sich mit `gap` in `stil/raster.js`.
 export const STAPEL_LUECKE = 16;
 // Um einen dieser Faktoren darf ein Stapel die höchste Karte seiner Reihe überragen; der kleinste hält die Folge am besten.
