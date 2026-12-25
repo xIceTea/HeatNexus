@@ -23,6 +23,8 @@ export const ZAEHLER = {
   zuschlag_positiv: t("Der Betrag muss über null liegen."),
 };
 
+// Anteil des gemeldeten Bereichs, bis zu dem der Dienst einen Nachtrag annimmt; `NACHTRAG_ANTEIL` am Server.
+const ANTEIL = 0.9;
 const ZAHL = /^[+-]?\d+(\.\d+)?$/;
 export const stellen = (text) => (String(text).split(".")[1] || "").length;
 // Nachkommastellen ohne Nullen am Ende: `1500.0` liegt im Schritt 1, `2.5` nicht.
@@ -30,7 +32,7 @@ const genau = (text) => stellen(String(text).replace(/(\.\d*?)0+$/, "$1"));
 
 /**
  * Endstand `{ neu, stellen, schritt, grund }` aus Stand (Zustandstext) und Eingabe; `grund` ist ein Schlüssel aus `ZAEHLER` oder "leer".
- * Wie am Server zählt der Stand in Schritten seiner Nachkommastellen; ein Höchstwert gilt nur über dem Stand.
+ * Wie am Server zählt der Stand in Schritten seiner Nachkommastellen; ein Höchstwert gilt, solange der Stand im gemeldeten Bereich liegt.
  */
 export function zaehlerPruefen({ stand, eingabe, modus, hoechst = null, beschreibbar = true }) {
   const ist = ZAHL.test(String(stand ?? "").trim()) ? Number(stand) : null;
@@ -49,6 +51,6 @@ export function zaehlerPruefen({ stand, eingabe, modus, hoechst = null, beschrei
   if (!imSchritt) return ergebnis("zaehler_schritt");
   if (neu <= ist) return ergebnis("zaehler_nur_aufwaerts");
   const oben = Number.isFinite(hoechst) ? hoechst : null;
-  if (oben !== null && ist < oben && neu > oben) return ergebnis("zaehler_ueber_hoechstwert");
+  if (oben !== null && ist < oben / ANTEIL && neu > oben) return ergebnis("zaehler_ueber_hoechstwert");
   return ergebnis(null);
 }

@@ -230,7 +230,7 @@ export const EINSTELLUNGEN = `
     border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14); cursor: pointer; list-style: none;
   }
   .es-klappliste > summary::-webkit-details-marker { display: none; }
-  .es-klappliste .pfeil { --mdc-icon-size: 20px; color: var(--hn-gedaempft); transition: transform 0.15s ease; }
+  .es-klappliste .pfeil { --mdc-icon-size: 20px; color: var(--hn-gedaempft); transition: transform var(--hn-dauer) ease; }
   .es-klappliste[open] .pfeil { transform: rotate(180deg); }
   .es-klappliste > .es-haken { padding: 4px 12px 0; }
 
