@@ -16,6 +16,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Zeitprogramme: Groß steht, was gerade gilt und bis wann; Schaltzeiten lassen sich aufklappen.
+- Zeitprogramme: „Bearbeiten“ und „Umbenennen“ stehen unter den aufgeklappten Schaltzeiten.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.

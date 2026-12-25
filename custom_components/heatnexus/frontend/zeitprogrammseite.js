@@ -285,7 +285,7 @@ export function tagesspur(stuecke, grenzen, { t = OHNE, jetzt = null, beschrifte
     stueck.className = teil.ruhe ? "zp-stueck ruhe" : "zp-stueck";
     if (teil.farbe) stueck.style.setProperty("--zp-ton", teil.farbe);
     stueck.style.flexBasis = `calc(${((teil.bis - teil.von) / TAG_MINUTEN) * 100}% - 2px)`;
-    stueck.textContent = teil.text;
+    if (!schmal) stueck.textContent = teil.text;
     stueck.title = teil.tipp;
     stueck.dataset.tipp = teil.tipp;
     if (tippen) stueck.addEventListener("click", (ereignis) => tippZeigen(spur, stueck, ereignis));

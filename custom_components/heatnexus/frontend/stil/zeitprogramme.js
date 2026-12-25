@@ -116,6 +116,7 @@ export const ZEITPROGRAMME = `
     min-height: 44px; border-top: 1px solid var(--hn-linie); cursor: pointer; font-size: var(--hn-schrift-13);
   }
   .zp-zeile.heute { grid-template-columns: auto minmax(0, 1fr) 20px; border-top: 0; }
+  .zp-zeile:focus-visible { margin: 0 -6px; padding: 0 6px; outline-offset: -2px; border-radius: var(--hn-radius-feld); }
   .zp-zeile:hover .zp-pfeil { color: var(--hn-text); }
   .zp-tagname { white-space: nowrap; }
   .zp-zeilenwort { font-weight: 600; color: var(--hn-akzent-schrift); }
@@ -194,9 +195,9 @@ export const ZEITPROGRAMME = `
   }
   .zp-ze-kopf { font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); text-wrap: pretty; }
   .zp-ze-punkte { display: flex; flex-direction: column; gap: 6px; }
-  .zp-ze-punkt { display: grid; grid-template-columns: auto minmax(0, 7em) minmax(0, 6em) auto auto; gap: 6px 8px; align-items: center; }
+  .zp-ze-punkt { display: grid; grid-template-columns: auto minmax(5.8em, 1fr) minmax(0, 6em) auto auto; gap: 6px; align-items: center; }
   .zp-ze-punkt > .zahl-feld { grid-column: span 2; background: var(--hn-karte); }
-  .zp-ze-punkt .zahl-wert { min-width: 56px; }
+  .zp-ze-punkt .zahl-wert { flex: 1; min-width: 56px; }
   .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zp-ze-feld {
     min-width: 0; padding: 5px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;

@@ -86,17 +86,16 @@ export const ZeitprogrammeMixin = (Basis) =>
   _zeitprogrammeReiter(anlage) {
     this._zeitprogrammUhrStellen();
     const getrennt = this._stilwahl("zp_karten") === "getrennt";
-    const karten = nachTeilen(anlage.zeitprogramme).flatMap((teil) =>
-      (getrennt ? this._teilGetrennt(teil) : [teil]).map((stueck) => ({
-        id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
-        titel: stueck.titel || this._teilTitel(stueck),
-        knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
-        // Die Gruppen stehen nebeneinander, sobald die Karte breit genug ist; ab drei nimmt sie die ganze Zeile.
-        breite: Math.min(2, Math.max(1, stueck.gruppen.length)),
-        voll: stueck.gruppen.length > 2,
-        spalte: ZP_SPALTE,
-      }))
-    );
+    const teile = nachTeilen(anlage.zeitprogramme).flatMap((teil) => (getrennt ? this._teilGetrennt(teil) : [teil]));
+    const karten = teile.map((stueck) => ({
+      id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
+      titel: stueck.titel || this._teilTitel(stueck),
+      knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
+      // Die Gruppen stehen nebeneinander, sobald die Karte breit genug ist; eine einzige mit dreien nimmt die ganze Zeile.
+      breite: Math.min(2, Math.max(1, stueck.gruppen.length)),
+      voll: teile.length === 1 && stueck.gruppen.length > 2,
+      spalte: ZP_SPALTE,
+    }));
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
