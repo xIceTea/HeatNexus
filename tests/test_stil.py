@@ -50,6 +50,7 @@ RING_AM_ELTERNTEIL = {
     ".zahl-feld:has(input:focus-visible)": "die ganze Pille trägt den Ring des Felds",
     ".falt-taste:focus-visible::after": "die Tippfläche über dem Kopf trägt den Ring",
     ".falt-taste:focus-visible": "schaltet dafür den eigenen Ring ab",
+    ".zp-gruppe .ohne-rahmen:focus-visible": "nach einem Mausklick per Skript gesetzter Fokus; die nächste Taste zeigt ihn",
 }
 
 
@@ -194,6 +195,9 @@ AKZENT_ERLAUBT = {
     ".befund-plus",
     ".befund-kachel.plus",
     ".kachel-fuss",
+    ".zp-zeilenwort",
+    ".zp-detailtasten .zp-taste",
+    ".zp-geltend .zp-aktivieren",
     ".schnellzugriff-huelle .taste > :first-child",
     ".befund-band-taste",
     ".taste.an",
@@ -204,8 +208,6 @@ AKZENT_ERLAUBT = {
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",
     ".schaubild .pumpe.laeuft",
-    ".zp-aktiv",
-    ".zp-karte.aktiv .zp-kartensymbol",
     ".zp-jetzt",
 }
 
@@ -757,7 +759,6 @@ def test_ein_tooltip_ist_invertiert(auswahl):
 @pytest.mark.parametrize(
     "auswahl",
     [
-        ".zp-karte.aktiv .zp-kopfbereich .fragezeichen",
         ".linie-weg:hover",
         "  .fragezeichen:hover",
     ],

@@ -132,8 +132,9 @@ export function zeitliste(stuecke, grenzen, { t = OHNE, sprache } = {}) {
   }));
 }
 
-// Ab dieser Länge trägt ein Abschnitt seinen Wert; schmaler passt die Zahl am Handy nicht hinein.
+// Ab dieser Länge trägt ein Abschnitt seinen Wert; ein längerer Text wie „20,5°“ braucht je Zeichen mehr Platz.
 const BESCHRIFTUNG_AB_MINUTEN = 120;
+const MINUTEN_JE_ZEICHEN = 30;
 
 /**
  * Die Abschnitte der Spur: Farbe, Ruhewert, Beschriftung und der Text für den Tipp.
@@ -162,8 +163,8 @@ export function spurteile(stuecke, grenzen, { beschriften = false, t = OHNE, spr
     }
     const ruhe = wert === grund;
     const leer = grenzen.schalt && ruhe;
-    const breit = bis - von >= BESCHRIFTUNG_AB_MINUTEN;
     const kurz = grenzen.schalt || grenzen.tarif ? text(wert) : `${zahlText(wert, sprache)}°`;
+    const breit = bis - von >= Math.max(BESCHRIFTUNG_AB_MINUTEN, kurz.length * MINUTEN_JE_ZEICHEN);
     return {
       von,
       bis,

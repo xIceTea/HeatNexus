@@ -255,7 +255,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   /** Geltender Wert und Zeile der laufenden Minute; der Editor darunter bleibt dabei stehen. */
   _geltendesSetzen(knoten) {
     const zeit = this._ortszeit();
-    knoten.querySelectorAll(".zp-geltend[data-programm]").forEach((zeile) => zeile._stellen(zeit));
+    knoten.querySelectorAll(".zp-geltend").forEach((zeile) => zeile._stellen && zeile._stellen(zeit));
     knoten.querySelectorAll("[data-von]").forEach((zeile) => {
       const nun = Number(zeile.dataset.von) <= zeit.minute && zeit.minute < Number(zeile.dataset.bis);
       zeile.classList.toggle("nun", nun);
@@ -327,10 +327,10 @@ export const ZeitprogrammeMixin = (Basis) =>
   _programmTeile({ programm, vorlauf }) {
     const rueckmeldung = this._rueckmeldung(programm);
     const vorlaufRueckmeldung = vorlauf ? this._rueckmeldung(vorlauf) : null;
-    const stift = this._zpTaste("", "zp-taste zp-stift", () => {
+    const stift = this._zpTaste("", "zp-taste zp-stift", (ereignis) => {
       this._zpBenennen = this._zpBenennen === programm.entity ? null : programm.entity;
       // Geöffnet steht der Fokus im Namensfeld, geschlossen bleibt er am Stift.
-      this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift");
+      this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift", ereignis);
     });
     const beschriftung = document.createElement("span");
     beschriftung.textContent = this._t("Umbenennen");
@@ -396,13 +396,22 @@ export const ZeitprogrammeMixin = (Basis) =>
     const ziel = this._zpFokus ? knoten.querySelector(this._zpFokus) : null;
     const bleibt = fokus && fokus !== this.shadowRoot.activeElement && knoten.contains(fokus) ? fokus : null;
     if (ziel || bleibt) (ziel || bleibt).focus({ preventScroll: true });
+    if (ziel && this._zpMaus) this._ohneRahmen(ziel);
   }
 
   /** Neu zeichnen und danach das Element mit dieser Auswahl fokussieren, sofern es entsteht. */
-  _zpNeuMitFokus(wahl) {
+  _zpNeuMitFokus(wahl, ereignis = null) {
     this._zpFokus = wahl;
+    this._zpMaus = !!ereignis && ereignis.detail > 0;
     this._aktualisieren();
     this._zpFokus = null;
+    this._zpMaus = false;
+  }
+
+  /** Nach einem Mausklick setzt das Neuzeichnen den Fokus per Skript; den Rahmen zeigt erst die nächste Taste. */
+  _ohneRahmen(knoten) {
+    knoten.classList.add("ohne-rahmen");
+    ["keydown", "blur"].forEach((art) => knoten.addEventListener(art, () => knoten.classList.remove("ohne-rahmen"), { once: true }));
   }
 
   _zeilenWahl(programm, reihe) {
@@ -492,7 +501,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     return zeile;
   }
 
-  /** Der Wert dieser Minute und sein Ende: „22 °C“, „Soll bis 23:30 Uhr“; über Mitternacht mit „morgen“ oder dem Tag. */
+  /** Der Wert dieser Minute und sein Ende: Temperatur und „Soll bis 23:30 Uhr“; über Mitternacht mit „morgen“ oder dem Tag. */
   _geltendes(programm, zeit, sprache) {
     const t = this._t.bind(this);
     const bloecke = this._bloecke(programm.entity) || [];
@@ -582,14 +591,14 @@ export const ZeitprogrammeMixin = (Basis) =>
       if (heute && reihe.abschnitte.length) liste.appendChild(this._heuteBalken(reihe, grenzen, gilt ? zeit.minute : null, sprache));
       const editor = !lesen && this._zeileOffen(programm, reihe);
       const offen = editor || this._zeileAuf(programm, reihe);
-      const zeile = this._tageszeile(reihe, grenzen, { heute, sprache }, () => this._zeileUmschalten(programm, reihe));
+      const zeile = this._tageszeile(reihe, grenzen, { heute, sprache }, (ereignis) => this._zeileUmschalten(programm, reihe, ereignis));
       zeile.dataset.zeile = `${programm.entity}#${reihe.tage.join()}`;
       zeile.setAttribute("aria-expanded", String(offen));
       zeile.classList.toggle("offen", offen);
       liste.appendChild(zeile);
       if (editor) liste.appendChild(this._zeileneditor(programm, bloecke, grenzen, eigene.rueckmeldung));
       else if (offen) {
-        const bearbeiten = lesen ? null : () => this._zeileBearbeiten(programm, reihe);
+        const bearbeiten = lesen ? null : (ereignis) => this._zeileBearbeiten(programm, reihe, ereignis);
         const detail = this._tagesdetail(reihe, grenzen, { nun: heute && gilt, sprache });
         // Der Name gilt für das ganze Programm; „Umbenennen“ steht deshalb nur bei heute.
         detail.append(...this._detailTasten(programm, heute ? eigene : {}, bearbeiten));
@@ -986,7 +995,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     return hinweis;
   }
 
-  /** Die eigene Bezeichnung unter der Reiterleiste ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
+  /** Die eigene Bezeichnung unter den Schaltzeiten ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
   _benennenKnoten(programm) {
     const { zeile, feld } = this._bezeichnungFeld(programm);
     const meldung = document.createElement("div");
@@ -1036,7 +1045,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   /** Eine Zeile auf- oder zuklappen; mit ihr schließt auch ihr Editor. */
-  _zeileUmschalten(programm, reihe) {
+  _zeileUmschalten(programm, reihe, ereignis = null) {
     if (!this._zpAuf) this._zpAuf = new Set();
     const schluessel = `${programm.entity}#${reihe.tage.join()}`;
     const editor = this._zeileOffen(programm, reihe);
@@ -1044,14 +1053,14 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (this._zpBenennen === programm.entity) this._zpBenennen = null;
     if (editor || this._zpAuf.has(schluessel)) this._zpAuf.delete(schluessel);
     else this._zpAuf.add(schluessel);
-    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe));
+    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
   }
 
   /** Den Editor einer Zeile öffnen; ein anderer offener schließt sich. */
-  _zeileBearbeiten(programm, reihe) {
+  _zeileBearbeiten(programm, reihe, ereignis = null) {
     this._zpBenennen = null;
     this._zpOffen = this._zeileBinden(programm, reihe, this._bloecke(programm.entity));
-    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe));
+    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
   }
 
   /** Der Editor hält die Tage seiner Zeile und den Stand des Programms beim Öffnen. */

@@ -62,6 +62,6 @@ def test_ohne_vorgabe_bleibt_die_spalte_des_stils(tmp_path):
 def test_zeitprogramme_zusammen_sind_einfach_breit_auf_eigener_spalte():
     quelle = (TEILE / "zeitprogramme.js").read_text(encoding="utf-8")
     stil = (FRONTEND / "stil" / "raster.js").read_text(encoding="utf-8")
-    assert "spalte: getrennt ? 0 : ZP_SPALTE" in quelle
+    assert "spalte: ZP_SPALTE" in quelle
     assert "breite: getrennt" not in quelle
     assert "minmax(var(--raster-spalte, 320px), 1fr)" in stil

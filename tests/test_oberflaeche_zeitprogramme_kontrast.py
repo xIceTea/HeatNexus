@@ -495,21 +495,6 @@ def test_keine_schrift_traegt_das_feste_rot_oder_gelb(stand):
     assert not fest, fest
 
 
-def test_der_leere_reiter_dimmt_mit_farbe(stand):
-    regeln = _regeln(stand["css"])
-    leer = regeln[".zp-reiter button.leer"]
-    assert "opacity" not in leer
-    zu_schwach = []
-    for name, satz in _saetze(stand).items():
-        umgebung = {**_variablen(regeln[":host"]), **satz}
-        flaechen = _flaechen(regeln, satz)
-        flaeche = flaechen.get("flaeche", flaechen["karte"])
-        schrift = _ueber(_wert(leer["color"], umgebung), flaeche)
-        if (wert := _kontrast(schrift, flaeche)) < MINDESTENS:
-            zu_schwach.append(f"{name}: {wert:.2f}")
-    assert not zu_schwach, zu_schwach
-
-
 def test_die_rechnung_trifft_bekannte_werte():
     """Schwarz auf Weiß ergibt 21:1, das Orange von Home Assistant auf Weiß knapp 2:1."""
     weiss, schwarz = _wert("#ffffff", {}), _wert("#000000", {})

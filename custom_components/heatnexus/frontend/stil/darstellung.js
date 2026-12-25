@@ -208,6 +208,9 @@ export const DARSTELLUNG = `
   .dv-tasten { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .dv-tasten .zp-taste { cursor: default; }
   .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
+  .dv-tasten .zp-taste.zp-aktivieren {
+    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
+  }
   .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
 
   /* Schmal deckt das Fenster das Panel; der Streifen oben zeigt die Wahl, darunter blättert nur die Auswahl. */

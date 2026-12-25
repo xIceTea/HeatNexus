@@ -92,7 +92,7 @@ export const ZEITPROGRAMME = `
   /* Gilt nichts, steht ein Wort statt einer Zahl; daneben die Taste, die es ändert. */
   .zp-geltend.ruht { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .zp-geltend.ruht b { font-size: var(--hn-schrift-17); font-weight: 600; letter-spacing: 0; line-height: 1.3; }
-  .zp-geltend .zp-aktivieren { grid-area: 1 / 2 / span 2; min-height: 44px; border-radius: var(--hn-radius-zeile); padding: 0 16px; }
+  .zp-geltend .zp-aktivieren { grid-area: 1 / 2 / span 2; padding: 0 16px; }
   .zp-reiter {
     flex: 1; min-width: 0; display: flex; gap: 3px; padding: 3px; border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche);
   }
@@ -116,7 +116,8 @@ export const ZEITPROGRAMME = `
     min-height: 44px; border-top: 1px solid var(--hn-linie); cursor: pointer; font-size: var(--hn-schrift-13);
   }
   .zp-zeile.heute { grid-template-columns: auto minmax(0, 1fr) 20px; border-top: 0; }
-  .zp-zeile:focus-visible { margin: 0 -6px; padding: 0 6px; outline-offset: -2px; border-radius: var(--hn-radius-feld); }
+  .zp-zeile:focus-visible { margin: 0 -10px; padding: 0 10px; outline-offset: -2px; border-radius: var(--hn-radius-feld); }
+  .zp-gruppe .ohne-rahmen:focus-visible { outline: none; }
   .zp-zeile:hover .zp-pfeil { color: var(--hn-text); }
   .zp-tagname { white-space: nowrap; }
   .zp-zeilenwort { font-weight: 600; color: var(--hn-akzent-schrift); }
@@ -132,11 +133,13 @@ export const ZEITPROGRAMME = `
   }
   .zp-listenzeile.nun { background: var(--zp-innen); font-weight: 600; }
   .zp-detailtasten { gap: 8px; }
-  .zp-detailtasten .zp-taste {
-    flex: 1; justify-content: center; min-height: 44px; border-color: transparent; border-radius: var(--hn-radius-zeile);
+  .zp-detailtasten .zp-taste { flex: 1; }
+  /* Tasten der Karte in der Form von .kachel-fuss: ruhige Fläche, Schrift im Akzent, hoch genug für den Finger. */
+  .zp-detailtasten .zp-taste, .zp-geltend .zp-aktivieren {
+    justify-content: center; min-height: 44px; border-color: transparent; border-radius: var(--hn-radius-zeile);
     background: var(--zp-innen); color: var(--hn-akzent-schrift);
   }
-  .zp-detailtasten .zp-taste:hover { background: var(--hn-linie); }
+  .zp-detailtasten .zp-taste:hover, .zp-geltend .zp-aktivieren:hover { background: var(--hn-linie); }
   .zp-rahmen {
     --zp-unter: var(--hn-grund);
     padding: 3px; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--zp-unter);
@@ -184,7 +187,6 @@ export const ZEITPROGRAMME = `
     display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px dashed var(--hn-linie);
     border-radius: var(--hn-radius-zeile); color: var(--hn-gedaempft); font-size: var(--hn-schrift-13);
   }
-  .zp-ohne-fenster b { color: var(--hn-text); font-weight: 600; }
   .zp-benennen { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--hn-radius-zeile); background: var(--zp-innen, var(--hn-flaeche)); }
   .zp-benennen .zp-bezeichnung-zeile { margin-bottom: 0; }
   .zp-benennen .zp-meldung { margin-top: 0; min-height: 0; }
@@ -240,11 +242,6 @@ export const ZEITPROGRAMME = `
   .zp-taste ha-icon { --mdc-icon-size: 18px; }
   .zp-taste:hover { background: var(--hn-linie); }
   .zp-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
-  /* „Aktivieren“ ist die eine Handlung der Karte und steht deshalb als Haupttaste da. */
-  .zp-taste.zp-aktivieren {
-    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
-  }
-  .zp-taste.zp-aktivieren:hover { filter: brightness(1.08); }
   .zp-taste.betont { background: var(--hn-akzent-hauch); border-color: color-mix(in srgb, var(--hn-akzent) 40%, transparent); }
 
   .dialog.zp-dialog { max-width: 560px; }
