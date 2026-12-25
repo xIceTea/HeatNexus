@@ -90,9 +90,13 @@ export const BEFUND = `
   .befund-gruppe { min-width: 0; }
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
-  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; container-type: inline-size; }
+  .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; container-type: inline-size; }
   /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
-  @container (min-width: 272px) { .befund-kacheln > .breit { grid-column: span 2; } }
+  @container (min-width: 284px) { .befund-kacheln > .breit { grid-column: span 2; } }
+  /* Bei genau zwei Spalten geht eine einzelne letzte Kachel über beide. */
+  @container (min-width: 284px) and (max-width: 429px) {
+    .befund-kacheln:not(:has(> .breit)) > .kachel-rahmen:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
   .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
   .befund-kachelhuelle { position: relative; display: flex; flex-direction: column; min-width: 0; }
   .befund-kachelhuelle > .befund-kachel { flex: 1; min-width: 0; }
@@ -138,6 +142,39 @@ export const BEFUND = `
   .befund-kachelgrund { font-size: var(--hn-schrift-12); line-height: 1.35; color: var(--hn-gedaempft); }
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  /* Kachelform der Übersicht: ruhige Fläche ohne Rand um Kachel und Fuß. Der Fuß ist eine Taste (.kachel-fuss)
+     oder stellt mit − und + (.kachel-stell); beide sind mindestens 44 px hoch. */
+  .kachel-rahmen {
+    display: flex; flex-direction: column; min-width: 0; padding: 12px;
+    border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
+  }
+  .kachel-rahmen > .befund-kachel { flex: 1; padding: 0 2px; border: 0; border-radius: var(--hn-radius-feld); background: none; }
+  .kachel-rahmen > .befund-kachel + * { margin-top: 10px; }
+  .kachel-rahmen .befund-kachelkopf { font-size: var(--hn-schrift-14); }
+  .kachel-rahmen .befund-kachelname { font-weight: 600; color: var(--hn-text); }
+  .kachel-rahmen .befund-kachelkopf .befund-punkt { margin-top: 5px; }
+  .kachel-rahmen .befund-kachelkopf.mit-ort .befund-punkt { margin-top: 0; top: 5px; }
+  .befund-imblick .kachel-rahmen .befund-kachelkopf { min-height: 1.3em; }
+  .kachel-rahmen .befund-kachelzahl { font-size: var(--hn-zahl-32); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; }
+  .kachel-rahmen .befund-kachelzahl > small { margin-left: 1px; font-size: var(--hn-schrift-14); letter-spacing: 0; }
+  /* Ein Datum oder ein Wort statt einer Zahl passt in der großen Schrift nicht in die Kachel. */
+  .kachel-rahmen .befund-kachelzahl.wort { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.75; letter-spacing: 0; }
+  .kachel-fuss, .kachel-stell {
+    box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0; border: 0;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-karte); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
+  }
+  .kachel-fuss { justify-content: center; padding: 6px 10px; color: var(--hn-akzent-schrift); cursor: pointer; }
+  .kachel-fuss:hover { background: color-mix(in srgb, var(--hn-text) 5%, var(--hn-karte)); }
+  .kachel-fuss:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  .kachel-stell { justify-content: space-between; color: var(--hn-text); }
+  .kachel-stell > span { min-width: 0; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
+  .kachel-stell small { display: block; font-size: var(--hn-schrift-11); font-weight: 500; color: var(--hn-gedaempft); }
+  .kachel-stell button {
+    flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--hn-radius-zeile);
+    background: none; color: inherit; font: inherit; font-size: var(--hn-zahl-20); font-weight: 400; cursor: pointer;
+  }
+  .kachel-stell button:hover { background: var(--hn-flaeche); }
+  .kachel-stell button:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .befund-lagertasten { flex-wrap: wrap; gap: 8px; margin-top: 0; padding-top: 12px; }
   /* Sacktasten einer Wärmequelle: Buchen und Rücknahme als ein Paar, die Rücknahme leise. */
   .befund-saecke { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }

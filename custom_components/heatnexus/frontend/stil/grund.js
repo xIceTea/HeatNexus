@@ -147,6 +147,7 @@ export const GRUND = `
     --hn-schrift-17: calc(17px * var(--ha-font-size-scale, 1));
     --hn-zahl-20: calc(20px * var(--ha-font-size-scale, 1));
     --hn-zahl-30: calc(30px * var(--ha-font-size-scale, 1));
+    --hn-zahl-32: calc(32px * var(--ha-font-size-scale, 1));
     --hn-zahl-44: calc(44px * var(--ha-font-size-scale, 1));
     /* Dauer einer Antwort auf Zeiger und Druck; Home Assistant kürzt sie bei reduzierter Bewegung. */
     --hn-dauer: var(--ha-animation-duration-fast, 150ms);
