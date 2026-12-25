@@ -358,7 +358,7 @@ export const SteuerungMixin = (Basis) =>
       hinweis.className = "hinweis";
       karte.appendChild(hinweis);
       this._bindungen.push(() => {
-        const zustand = this._warmwasserSperre(wasser.sperre);
+        const zustand = this._warmwasserSperre(wasser.sperre, wasser.taste);
         hinweis.hidden = !zustand;
         hinweis.textContent = zustand
           ? this._tMit("Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.", { zustand })
@@ -530,7 +530,7 @@ export const SteuerungMixin = (Basis) =>
       zuletztGesendet = wert;
       const uebertragen = await this._uebertragen(
         rueckmeldung,
-        () => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }),
+        () => this._stellen("number", "set_value", { entity_id: entity, value: wert }),
         () => {
           const jetzt = this._zustand(entity);
           return !!jetzt && Math.abs(Number(jetzt.state) - wert) < 0.05;
@@ -606,8 +606,8 @@ export const SteuerungMixin = (Basis) =>
     return soll !== undefined && soll !== null ? this._gradText(soll) : KEIN_WERT;
   }
 
-  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile. */
-  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel) {
+  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile; mit `frage` schreibt es erst nach Bestätigung. */
+  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel, frage = "") {
     const feld = document.createElement("div");
     feld.className = "feld";
     const beschriftung = document.createElement("div");
@@ -621,14 +621,38 @@ export const SteuerungMixin = (Basis) =>
     if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name));
     const auswahl = document.createElement("select");
     auswahl.setAttribute("aria-label", this._t(name));
+    // Ein `select` kürzt lange Werte; in schmalen Kacheln zeigt sie dieser Text mit Umbruch darüber.
+    const anzeige = document.createElement("span");
+    anzeige.className = "auswahl-text";
+    anzeige.setAttribute("aria-hidden", "true");
+    const huelle = document.createElement("div");
+    huelle.className = "auswahl-huelle";
+    huelle.append(anzeige, auswahl);
+    let gezeigt = "";
+    const anzeigen = () => {
+      const gewaehlt = [...auswahl.children].find((option) => option.value === auswahl.value);
+      const wortlaut = gewaehlt ? gewaehlt.textContent : "";
+      if (wortlaut === gezeigt) return;
+      gezeigt = wortlaut;
+      // Nicht jeder Browser trennt deutsche Wörter; das weiche Trennzeichen setzt die Stelle.
+      anzeige.textContent = wortlaut.replace(/(?<=\p{L}{4})(?=funktion|betrieb|programm)/giu, "\u00ad");
+    };
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
-    feld.append(beschriftung, auswahl, rueckmeldung);
+    feld.append(beschriftung, huelle, rueckmeldung);
 
     auswahl.addEventListener("change", async () => {
       // Gesperrt im Rahmen in der Anordnung schreibt das Feld nichts an die Anlage.
       if (auswahl.closest("[inert]")) return;
       const gewaehlt = auswahl.value;
+      anzeigen();
+      if (frage && !(await this._bestaetigen(titel, frage, null, { ja: "Umstellen" }))) {
+        this._aktualisieren();
+        return;
+      }
+      // Während der Rückfrage kann ein neuer Stand das Feld zurückgestellt haben.
+      auswahl.value = gewaehlt;
+      anzeigen();
       if (verwandte && verwandte.entity) this._sollwertAbwarten(verwandte.entity);
       const angenommen = await this._uebertragen(
         rueckmeldung,
@@ -665,6 +689,7 @@ export const SteuerungMixin = (Basis) =>
       rueckmeldung.textContent = "";
       rueckmeldung.className = "rueckmeldung";
       if (zustand) auswahl.value = gemeldet ? "" : zustand.state;
+      anzeigen();
     });
     return feld;
   }

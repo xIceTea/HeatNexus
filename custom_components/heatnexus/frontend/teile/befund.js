@@ -11,6 +11,25 @@ import { NACHT_HINWEIS_K, nachtlage } from "./befundkachel.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 
+// Was ein Kennwert ohne Ergebnis zählt und wie weit er ist; `vergleichstage` am Wärmespeicher hat einen eigenen Satz.
+const FORTSCHRITT_TEXTE = {
+  tage: "Das Datum lässt sich erst nach {m} Tagen schätzen. Stand: {n} von {m}.",
+  heiztage: "Dafür braucht es Heiztage. Stand: {n} von {m}.",
+  sommertage: "Zuerst zählen Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter kommt keiner dazu.",
+  vergleichstage: "Verglichen werden Tage mit ähnlicher Außentemperatur, frühere mit den letzten vier Wochen. Stand: {n} von {m}.",
+};
+
+// Gründe ohne Tagesziel; den kurzen Text der Kachel trägt `fortschritt.js`.
+const GRUND_TEXTE = {
+  heiztage: "Erscheint nach dem ersten Heiztag.",
+  naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
+  schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
+  verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
+  messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
+  sockel: "Zuletzt lag die Wärme nicht über dem Sockel, der auch ohne Heizen anfällt.",
+  ungenau: "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.",
+};
+
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
@@ -96,7 +115,7 @@ const HILFE_ASCHEAUSTRAGUNG =
 
 // Reinigung einer Wärmequelle nach Betriebsstunden, die HeatNexus selbst zählt.
 const HILFE_LAUFZEIT =
-  "HeatNexus zählt die Betriebsstunden bis zur nächsten Reinigung selbst. Trage den Rest einmal vom Gerät ein. Danach setzt „Reinigung erledigt“ ihn auf das volle Intervall. Zeiten ohne Home Assistant fehlen in der Zählung. Neuere FireWIN rechnen nach Brennstoffmenge, der Wert ist dann eine Näherung.";
+  "HeatNexus zählt die Betriebsstunden bis zur nächsten Reinigung selbst. Trage den Rest einmal vom Gerät ein. Danach setzt „Erledigt“ ihn auf das volle Intervall. Zeiten ohne Home Assistant fehlen in der Zählung. Neuere FireWIN rechnen nach Brennstoffmenge, der Wert ist dann eine Näherung.";
 
 const HILFE_LAUFLISTE =
   "Hier stehen die Brennerläufe mit Dauer und, soweit bekannt, dem Grund für Anforderung und Ende. An der BioWIN 2 ist ein Lauf gelb, der ohne bekannten Grund unter 60 Minuten dauerte. Bei einem Frostschutzstart begann die Zündung unter 12\u202f°C Kesseltemperatur.";
@@ -202,6 +221,7 @@ export const BefundMixin = (Basis) =>
             this._befundLaden();
             return;
           }
+          this._vorgaengePruefen();
           this._befundFensterNeu();
           this._imBlickAlle();
           // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
@@ -485,19 +505,25 @@ export const BefundMixin = (Basis) =>
       return !this._befundLeer(b) || Boolean(this._spurLaeufe(b));
     }
 
-    /** Die Kennwerte ohne Ergebnis, eingeklappt; offen, solange es noch gar kein Ergebnis gibt. */
+    /** Die Kennwerte ohne Ergebnis unter einer Klappzeile; ohne Wahl des Nutzers offen, solange es noch gar kein Ergebnis gibt. */
     _befundOhneErgebnis(gruppen, versteckt, offen) {
       const zahlOhne = gruppen.reduce((summe, gruppe) => summe + gruppe.stellen.length, 0);
       const liste = knoten("details", "es-klappliste befund-ohneliste");
-      liste.open = this._befundOhneOffen ?? offen;
+      liste.open = this._einstellungen().kennwerte_offen ?? offen;
       const kopf = knoten("summary");
       kopf.append(
         knoten("span", null, this._tMit(zahlOhne === 1 ? "{n} Kennwert noch ohne Ergebnis" : "{n} Kennwerte noch ohne Ergebnis", { n: zahlOhne })),
         this._symbolKnoten("mdi:chevron-down", "pfeil")
       );
-      kopf.addEventListener("click", () => (this._befundOhneOffen = !liste.open));
+      kopf.addEventListener("click", () => this._befundOhneMerken(!liste.open));
       liste.append(kopf, this._befundRaster(gruppen, versteckt));
       return liste;
+    }
+
+    /** Ob die Klappzeile offen ist, je Nutzer speichern; neu gebaut wird nichts, die Zeile klappt der Browser. */
+    _befundOhneMerken(offen) {
+      this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), kennwerte_offen: offen } };
+      this._einstellungSenden({ kennwerte_offen: offen }, "Die Einstellung konnte nicht gespeichert werden.");
     }
 
     /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
@@ -723,10 +749,12 @@ export const BefundMixin = (Basis) =>
     _befundGrund(b) {
       const a = b.angaben || {};
       if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
-      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
-        if (a.vergleiche < a.noetig) return this._tMit("Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.", { n: a.vergleiche, m: a.noetig });
-        return this._t("Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.");
+      if (b.fortschritt) {
+        const { stand: n, ziel: m, art } = b.fortschritt;
+        const muster = b.art === "waermespeicher" ? "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}." : FORTSCHRITT_TEXTE[art];
+        if (muster) return this._tMit(muster, { n, m });
       }
+      if (GRUND_TEXTE[b.grund]) return this._t(GRUND_TEXTE[b.grund]);
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
       if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
@@ -738,7 +766,7 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
       if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
-      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Reinigung erledigt“ sie auf das Intervall.");
+      if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
       if ((b.angaben || {}).gereinigt_am) return "";
@@ -830,7 +858,7 @@ export const BefundMixin = (Basis) =>
         [a.zuletzt && !(a.erledigt || []).length ? this._kalenderdatum(a.zuletzt) : null, a.rest_kg === undefined ? "Zuletzt erledigt" : "Zuletzt ausgetragen", (w) => w],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
-        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur aus Lieferungen", (w) => `× ${this._befundZahl(w, 2)}`],
+        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
         [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],

@@ -48,7 +48,7 @@ const raeume = {
 const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: "" };
 
 {
-  const kachel = element._befundKachel(stelle);
+  const kachel = element._befundKachel(stelle).querySelector(".befund-kachel");
   const flaeche = kachel.querySelector(".zp-spur");
   const stuecke = flaeche.querySelectorAll(".zp-stueck");
   vermessen(flaeche, stuecke);

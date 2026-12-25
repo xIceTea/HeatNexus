@@ -10,18 +10,43 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
+- Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 
 ### Geändert
 
+- Zeitprogramme: Groß steht, was gerade gilt und bis wann; Schaltzeiten lassen sich aufklappen.
+- Zeitprogramme: „Bearbeiten“ und „Umbenennen“ stehen unter den aufgeklappten Schaltzeiten.
+- Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
+- Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
+- Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.
+- Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
+- Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
+- Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
+- Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
+- BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung oder Hauptreinigung zurück.
+- Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
+- Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
+- Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
+- Übersicht: Pflege, Vorrat und Außentemperatur stehen nicht mehr doppelt im Systemstatus.
+- Wärmepumpe: Starts je Stunde, E-Heizung und Volumenstrom stehen auch ohne Hinweis in „Im Blick“.
+- Anordnung: Im Schnellzugriff ist zu sehen, welche Tasten hinzugefügt oder entfernt wurden.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
 
 ### Behoben
 
+- Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
+- Vorrat: Ein berichtigter Bestand verfälscht die Verbrauchsberechnung nicht mehr.
+- Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.
+- Im Schnellzugriff sind lange Auswahlwerte auch am Handy vollständig zu lesen.
+- Ein eben geänderter Sollwert geht beim Schließen der Seite nicht mehr verloren.
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
 - Bei Steuerungen mit Software 0.x rechnet „Zählerstand nachtragen“ immer mit dem aktuellen Stand.
 - „Zählerstand nachtragen“ nennt den Grund, wenn die Steuerung zu langsam antwortet.

@@ -29,6 +29,7 @@ from .steuerung import (
     bereitet_warmwasser,
     kaminkehrer_bedienung,
     ladeteil,
+    puffer_hilfe,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     warmwasser_sperre,
@@ -171,7 +172,9 @@ def _schnellzugriff_eintrag(
         "titel": beschriftung,
         "symbol": symbol,
         "frage": rueckfrage(mustername(treffer)),
-        "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
+        "hilfe": hilfe_zu(treffer)
+        or hilfe_zu(treffer, beschriftung)
+        or puffer_hilfe(treffer, teil),
     }
     if _passt(beschriftung, WARMWASSER):
         eintrag.update(warmwasser_bedienung(alle, teil["entitaeten"]))

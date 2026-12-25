@@ -6,7 +6,7 @@
 import { menge } from "./befundkachel.js";
 import { zeichenKnoten } from "../zeichen.js";
 import { skala } from "../zeitprogramm.js";
-import { tabelle, tagesspur } from "../zeitprogrammseite.js";
+import { zeitliste, tagesspur } from "../zeitprogrammseite.js";
 
 // Ein Tag eines Heizprogramms mit Morgen, Tag und Abend; der Strich steht am Vormittag.
 const BEISPIELTAG = [
@@ -93,7 +93,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
     _vorschaubildSpur(wert, beschriften) {
       const grenzen = { ...skala([], "raum"), ...this._zpFarbwahl(wert) };
       const sprache = this._sprachcode(this._panelSprache());
-      return { grenzen, sprache, spur: tagesspur(BEISPIELTAG, grenzen, { t: this._t.bind(this), jetzt: JETZT, beschriften, sprache }) };
+      return { grenzen, sprache, spur: tagesspur(BEISPIELTAG, grenzen, { t: this._t.bind(this), jetzt: JETZT, beschriften, schmal: !beschriften, sprache }) };
     }
 
     /** Die Fläche in der Spalte: Kopfzeile, Reiter, eine Karte mit Zeitprogramm, Kachel und Tasten. */
@@ -115,7 +115,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
       const imBalken = wert("zeitprogramme") === "spur";
       const { grenzen, sprache, spur } = this._vorschaubildSpur(wert, imBalken);
       karte.append(kopf, zeile, lage, spur);
-      if (!imBalken) karte.appendChild(this._schaltzeitenTabelle(tabelle(BEISPIELTAG, grenzen, { t: this._t.bind(this), sprache })));
+      if (!imBalken) karte.appendChild(this._schaltzeitenListe(zeitliste(BEISPIELTAG, grenzen, { t: this._t.bind(this), sprache })));
       const unten = knoten("div", "dv-unten");
       unten.append(this._vorschaubildKachel(), this._vorschaubildTasten());
       flaeche.append(this._vorschaubildMarke(wert), reiter, karte, unten);

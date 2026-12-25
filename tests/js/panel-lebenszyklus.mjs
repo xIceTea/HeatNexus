@@ -70,6 +70,19 @@ const befund = {};
   befund.bogenGeteilt = zweite.shadowRoot.adoptedStyleSheets[0] === flaeche.shadowRoot.adoptedStyleSheets[0];
 }
 
+// --- Gestapelt wird mit eingetragenen Werten und nur nach einem Neuaufbau ---
+{
+  const { flaeche } = bauen({ reiter: "uebersicht" });
+  const folge = [];
+  const werte = flaeche._aktualisieren;
+  flaeche._aktualisieren = function eintragen() { folge.push("werte"); return werte.call(this); };
+  flaeche._stapelBeginnen = () => folge.push("stapeln");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._zeichnen();
+  befund.stapelfolge = [...folge];
+}
+
 // --- Gleiche Daten lösen keinen Neuaufbau aus -------------------------------
 {
   const { flaeche } = bauen({ ws: async () => JSON.parse(JSON.stringify(DATEN)) });

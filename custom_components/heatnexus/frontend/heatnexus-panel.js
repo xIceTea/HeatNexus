@@ -47,6 +47,7 @@ import { StrompreisfelderMixin } from "./teile/strompreisfelder.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { VervollstaendigenMixin } from "./teile/vervollstaendigen.js";
 import { ErsterStartMixin } from "./teile/ersterstart.js";
+import { KreiskachelnMixin } from "./teile/kreiskacheln.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
@@ -63,6 +64,8 @@ import { UebersichtMixin } from "./teile/uebersicht.js";
 import { VerlaufMixin } from "./teile/verlauf.js";
 import { WaermepumpeMixin } from "./teile/waermepumpe.js";
 import { WartungMixin } from "./teile/wartung.js";
+import { VorgangMixin } from "./teile/vorgang.js";
+import { WischenMixin } from "./teile/wischen.js";
 import { ZuTunMixin } from "./teile/zutun.js";
 import { WerteMixin } from "./teile/werte.js";
 import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
@@ -76,7 +79,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -86,7 +89,7 @@ const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixi
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(WerteMixin(HTMLElement))))))))))
                   ))
                 )
               )
@@ -96,7 +99,7 @@ const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixi
       )
     )))))
   )
-))))))))))));
+)))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -205,6 +208,15 @@ class HeatNexusPanel extends Grundlage {
     }, ms);
     this._zeitgeberListe.set(kennung, { loesen: () => clearTimeout(kennung), nachholen: nachholen ? ruf : null });
     return kennung;
+  }
+
+  /** Was auf seine Pause wartet, sofort ausführen; verdeckt kann die Seite jederzeit enden. */
+  _nachholen() {
+    [...this._zeitgeberListe].forEach(([kennung, auftrag]) => {
+      if (!auftrag.nachholen) return;
+      this._zeitgeberLoesen(kennung);
+      auftrag.nachholen();
+    });
   }
 
   /** Ein wiederkehrender Takt, den der Abbau der Oberfläche beendet. */
@@ -363,14 +375,17 @@ class HeatNexusPanel extends Grundlage {
   _zeichnen() {
     // Eine späte Antwort baut ein verlassenes Panel nicht neu auf; das übernimmt `connectedCallback`.
     if (!this._hass || !this._daten || this._abgebaut) return;
-    if (!this._gebaut) {
-      // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
-      if (this._reiter !== "zeitprogramme") this._zpWahl = null;
+    const neu = !this._gebaut;
+    if (neu) {
+      // Programmwahl und Aufgeklapptes sind nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
+      if (this._reiter !== "zeitprogramme") this._zpWahl = this._zpAuf = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;
     }
     this._aktualisieren();
+    // Erst mit eingetragenen Werten haben die Karten ihre Höhe.
+    if (neu) this._stapelBeginnen();
     // Erst jetzt tragen die neuen Elemente Übersetzung und Werte, an denen die Suche sie erkennt.
     const wiederfinden = this._wiederfinden;
     this._wiederfinden = null;
@@ -442,6 +457,8 @@ class HeatNexusPanel extends Grundlage {
     this._bindungen = [];
     // Die Karten „Im Blick“ dieses Aufbaus; nach dem Laden der Auswertung füllen sie sich neu.
     this._imBlickKarten = [];
+    // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
+    this._stapelRaster = [];
     this._verlaufskarten = [];
     this._wartend = [];
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
@@ -499,6 +516,8 @@ class HeatNexusPanel extends Grundlage {
       inhalt.appendChild(flaechen[0]);
     }
     this._reiterFlaechen(inhalt, flaechen);
+    flaechen.forEach((flaeche) => flaeche.classList.add("wischflaeche"));
+    this._wischenAnmelden(inhalt);
     this._nachUnterbrechungNeuZeichnen();
     const alteLeiste = this.shadowRoot.querySelector(".reiter");
     const vorher = (alteLeiste && alteLeiste.scrollLeft) || 0;
@@ -542,7 +561,7 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => document.visibilityState === "visible" && anheben(),
+      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.

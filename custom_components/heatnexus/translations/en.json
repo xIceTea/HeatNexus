@@ -1518,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Entry {eintrag} can only be deleted once the fault is no longer present."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bags are counted directly, so there is no consumption to adjust."
+    },
     "lieferung_unbekannt": {
       "message": "There is no delivery with identifier {lieferung}."
     },
@@ -1535,6 +1538,9 @@
     },
     "erledigung_unbekannt": {
       "message": "No completion is recorded on {tag}."
+    },
+    "erledigung_zukunft": {
+      "message": "The day {tag} is in the future."
     },
     "energy_pilot_grundzustand": {
       "message": "The heat pump is not in its basic state (value {wert}), for example because it is being set up at the control unit. The Energy Pilot stays unchanged."
@@ -1749,6 +1755,30 @@
         "lieferung": {
           "name": "Delivery",
           "description": "Identifier of the delivery, as listed in the `lieferungen` attribute of the sensor “Fuel lasts until”."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Adjust consumption",
+      "description": "Raises or lowers the calculated fuel consumption. The stock since the last delivery is recalculated.",
+      "fields": {
+        "prozent": {
+          "name": "Percent",
+          "description": "Above 0 for more consumption than calculated, below 0 for less."
+        }
+      }
+    },
+    "pflege_erledigung_aendern": {
+      "name": "Change care completion",
+      "description": "Replaces a wrong day in the list of completions of a care task with the correct one. The date of the last care then follows the most recent day.",
+      "fields": {
+        "tag": {
+          "name": "Recorded day",
+          "description": "The wrong day as it appears in the list."
+        },
+        "neuer_tag": {
+          "name": "Correct day",
+          "description": "The day on which the care was done."
         }
       }
     },

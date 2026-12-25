@@ -251,7 +251,20 @@ def vergleich(
         key=int,
     )
     if not baender:
-        return form.Befund("arbeitszahl", form.SAMMELT, angaben=angaben)
+        # Gezeigt wird das Luftband, das dem Vergleich am nächsten ist.
+        stand = max(
+            (
+                min(len(bezug.get(b, [])), MIN_BEZUG) + min(len(jetzt.get(b, [])), MIN_JETZT)
+                for b in bezug | jetzt
+            ),
+            default=0,
+        )
+        return form.Befund(
+            "arbeitszahl",
+            form.SAMMELT,
+            angaben=angaben,
+            fortschritt=form.fortschritt(stand, MIN_BEZUG + MIN_JETZT, "vergleichstage"),
+        )
     paare, angaben["baender"] = [], {}
     for b in baender:
         g_b, g_j = _guete(bezug[b]), _guete(jetzt[b])

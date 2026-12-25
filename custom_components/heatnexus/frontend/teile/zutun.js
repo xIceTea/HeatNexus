@@ -139,19 +139,15 @@ export const ZuTunMixin = (Basis) =>
       return this._tMit(n === 1 ? "Der Vorrat im Lager reicht noch {n} Tag" : "Der Vorrat im Lager reicht noch {n} Tage", { n });
     }
 
-    /** Was sich hier eintragen lässt, trägt die Taste ein; sonst öffnet sie das Fenster des Kennwerts. */
+    /** Dieselbe Taste wie am Fuß der Kachel; lässt sich nichts eintragen, öffnet sie das Fenster des Kennwerts. */
     _zuTunTaste({ b }) {
-      const eingabe = b.eingabe || {};
-      if (b.art === "brennstoff" && eingabe.entity) return { text: this._t("Lieferung eintragen"), art: "lieferung" };
-      if (eingabe.erledigt) return { text: this._t("Reinigung erledigt"), art: "erledigt" };
-      return { text: this._t("Ansehen"), art: "fenster" };
+      const aktion = this._befundAktion(b);
+      return aktion ? { text: aktion.text, art: "eintragen" } : { text: this._t("Ansehen"), art: "fenster" };
     }
 
     _zuTunAusfuehren({ taste, stelle }) {
       if (taste.oeffnen) return taste.oeffnen();
-      const b = stelle && stelle.b;
-      if (taste.art === "lieferung") return this._befundBefuellung(b.eingabe.entity, b);
-      if (taste.art === "erledigt") return this._befundErledigtDruecken(b.eingabe.erledigt, b);
+      if (taste.art === "eintragen") return this._befundAktion(stelle.b).tun();
       if (taste.art === "fenster") return this._befundFensterOeffnen(stelle);
       this._reiter = "uebersicht";
       this._gebaut = false;
@@ -170,7 +166,7 @@ export const ZuTunMixin = (Basis) =>
       else if (taste) {
         const knopf = this._wartungTaste(taste.text, () => this._zuTunAusfuehren(eintrag));
         knopf.setAttribute("aria-label", `${taste.text}: ${eintrag.titel}`);
-        zeile.appendChild(knopf);
+        zeile.appendChild(taste.art === "eintragen" ? this._vorgangAn(knopf, eintrag.stelle.b, eintrag.titel) : knopf);
       }
       return zeile;
     }

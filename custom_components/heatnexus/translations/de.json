@@ -1518,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bei gezählten Säcken lässt sich der Verbrauch nicht anpassen."
+    },
     "lieferung_unbekannt": {
       "message": "Eine Lieferung mit der Kennung {lieferung} gibt es nicht."
     },
@@ -1535,6 +1538,9 @@
     },
     "erledigung_unbekannt": {
       "message": "Am {tag} ist keine Erledigung eingetragen."
+    },
+    "erledigung_zukunft": {
+      "message": "Der Tag {tag} liegt in der Zukunft."
     },
     "energy_pilot_grundzustand": {
       "message": "Die Wärmepumpe steht nicht im Grundzustand (Wert {wert}), zum Beispiel weil sie gerade am Bediengerät eingestellt wird. Der Energy Pilot bleibt unverändert."
@@ -1749,6 +1755,30 @@
         "lieferung": {
           "name": "Lieferung",
           "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Verbrauch anpassen",
+      "description": "Erhöht oder senkt den gerechneten Brennstoffverbrauch. Der Vorrat seit der letzten Lieferung wird neu gerechnet.",
+      "fields": {
+        "prozent": {
+          "name": "Prozent",
+          "description": "Über 0 für mehr Verbrauch als gerechnet, unter 0 für weniger."
+        }
+      }
+    },
+    "pflege_erledigung_aendern": {
+      "name": "Pflege-Erledigung ändern",
+      "description": "Ersetzt einen falschen Tag in der Liste der Erledigungen einer Pflege durch den richtigen. Das Datum der letzten Pflege folgt danach dem jüngsten Tag.",
+      "fields": {
+        "tag": {
+          "name": "Eingetragener Tag",
+          "description": "Der falsche Tag, wie er in der Liste steht."
+        },
+        "neuer_tag": {
+          "name": "Richtiger Tag",
+          "description": "Der Tag, an dem die Pflege erledigt wurde."
         }
       }
     },
