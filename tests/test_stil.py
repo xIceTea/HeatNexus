@@ -340,6 +340,25 @@ def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
     assert "fehler-schrift" not in regel
 
 
+def test_die_marke_behaelt_unter_dem_mauszeiger_ihre_gewaehlte_flaeche():
+    """Dunkle Schrift auf hellgrauer Marke verschwand sonst im dunklen Hervorheben."""
+    regel = _regel(".schaubild .marke-wert.klickbar:hover")
+    assert "background: var(--hn-marke-grund, var(--hn-marke-grund-hover))" in regel
+
+
+@pytest.mark.parametrize("auswahl", [".reiter button", ".automatik-stunde"])
+def test_in_rollenden_reihen_liegt_der_fokusring_innen(auswahl):
+    """Eine Reihe mit `overflow-x` schneidet einen Ring außerhalb der Taste ab."""
+    assert "outline-offset: -2px" in _regel(auswahl + ":focus-visible")
+
+
+def test_pfeile_und_schaubild_ruhen_bei_reduzierter_bewegung():
+    """Die Dauer der Pfeile kommt aus der Rolle, die bei reduzierter Bewegung null ist."""
+    css = "".join(p.read_text(encoding="utf-8") for p in (FRONTEND / "stil").glob("*.js"))
+    assert not re.search(r"\.pfeil \{[^}]*transition: transform [0-9.]+m?s", css)
+    assert ".schaubild .pumpe, .schaubild .mischer .zeiger { transition: none; }" in css
+
+
 def test_die_marke_unter_dem_mauszeiger_liest_ihren_grund_aus_einer_rolle():
     regel = _regel(".schaubild .marke-wert.klickbar:hover")
     assert "var(--hn-marke-grund-hover)" in regel

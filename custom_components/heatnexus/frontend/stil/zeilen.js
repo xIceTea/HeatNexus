@@ -88,7 +88,7 @@ export const ZEILEN = `
     flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-wert);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }
+  .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform var(--hn-dauer); }
   .status-erzeuger[open] > summary .pfeil { transform: none; }
   .abhilfe {
     font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);
