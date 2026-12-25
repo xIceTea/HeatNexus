@@ -39,6 +39,7 @@ from .suche import eintrag_suchen, erster, kennung_suchen
 # Mehr Tasten lassen die Karte am Handy rollen.
 SCHNELLZUGRIFF_VORGABE_MAX = 12
 LADEN = "warmwasser_laden"
+BETRIEBSWAHL = "betriebswahl"
 
 
 def _zeile(treffer: dict[str, Any], teil: dict[str, Any], untertitel: str, symbol: str) -> dict:
@@ -194,11 +195,21 @@ def _tastenkennung(teil: dict[str, Any], art: str) -> str:
     return f"{teil.get('kennung') or teil['id']}|{art}"
 
 
+def _vorgabe_setzen(eintraege: list[dict[str, Any]]) -> None:
+    """Die Plätze der Vorgabe vergeben, ohne die Reihenfolge zu ändern.
+
+    Reichen sie nicht, kommen die Betriebswahlen zuletzt: Der Reiter „Steuerung“ führt sie ebenfalls.
+    """
+    folge = sorted(eintraege, key=lambda e: e["kennung"].endswith(f"|{BETRIEBSWAHL}"))
+    for nummer, eintrag in enumerate(folge):
+        eintrag["vorgabe"] = nummer < SCHNELLZUGRIFF_VORGABE_MAX
+
+
 def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Alle Tasten, die der Schnellzugriff anbietet, je mit Kennung und ob sie zur Vorgabe gehört.
 
     Je Anlagenteil und Zeile von `SCHNELLZUGRIFF` gilt der erste Treffer. Ohne eigene Wahl zeigt
-    der Schnellzugriff die ersten zwölf, auch die Tasten, die die Karte „Kessel“ führt.
+    der Schnellzugriff höchstens zwölf, auch die Tasten, die die Karte „Kessel“ führt.
     """
     ladekreis = ladeteil(anlage)[0] if bereitet_warmwasser(alle) else None
     hat_hybrid = any(rolle(teil) == "hybrid" for teil in anlage["teile"])
@@ -219,8 +230,7 @@ def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[d
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
             eintrag["kennung"] = _tastenkennung(teil, art)
             eintraege.append(eintrag)
-    for nummer, eintrag in enumerate(eintraege):
-        eintrag["vorgabe"] = nummer < SCHNELLZUGRIFF_VORGABE_MAX
+    _vorgabe_setzen(eintraege)
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.
     titel = Counter(e["titel"] for e in eintraege)
     for eintrag in eintraege:

@@ -195,7 +195,7 @@ export const BefundKachelMixin = (Basis) =>
       kachel.type = "button";
       kachel.dataset.kennwert = this._befundKennung(stelle);
       kachel.dataset.anlage = stelle.anlageId || "";
-      const kopf = knoten("span", "befund-kachelkopf");
+      const kopf = knoten("span", `befund-kachelkopf${name ? " mit-ort" : ""}`);
       const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));

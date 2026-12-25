@@ -2131,6 +2131,8 @@
   "Antippen fügt hinzu oder nimmt heraus.": "Tap to add or remove.",
   "Tasten der Anlage hier hinzufügen.": "Add buttons of the system here.",
   "Noch keine Taste gewählt. Tasten fügst du unter „Anordnung“ hinzu.": "No button chosen yet. Add buttons under “Layout”.",
+  "Eine weitere Taste lässt sich unter „Anordnung“ auswählen.": "One more button can be selected under “Layout”.",
+  "{n} weitere Tasten lassen sich unter „Anordnung“ auswählen.": "{n} more buttons can be selected under “Layout”.",
   "Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.": "“Quick access” shows at most {max} buttons. Remove one first, then add.",
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "The selection for quick access could not be saved.",
   "Abgeschaltet": "Disabled",

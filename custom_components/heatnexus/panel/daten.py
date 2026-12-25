@@ -13,6 +13,7 @@ Woran ein Datenpunkt erkannt wird, steht in :mod:`.muster`; was er bedeutet, in
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import zip_longest
 from typing import Any
 
 from ..client.ebene_auf_zeit import ebene_je_adresse
@@ -34,6 +35,7 @@ from .muster import (
 from .programme import zeitprogramme
 from .regelung import regelung
 from .steuerung import (
+    anlagenteil_bei_gleichem_titel,
     steuerung,
     warmwasser_zeilen,
 )
@@ -129,6 +131,50 @@ def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
+def _verlauf_rang(eintrag: dict[str, Any]) -> int:
+    """Die Stelle einer Linie in `VERLAUF`; die letzte ist die Außentemperatur."""
+    return next(
+        nummer
+        for nummer, (muster, schluessel) in enumerate(zip(VERLAUF, VERLAUF_SCHLUESSEL, strict=True))
+        if trifft(eintrag, (muster,), schluessel)
+    )
+
+
+def _reihum(je_teil: list[list[dict[str, Any]]], aussen: str | None) -> list[str]:
+    """Die Linien in der Folge, in der sie einen Platz bekommen: je Runde eine je Anlagenteil.
+
+    Die Außentemperatur gilt der ganzen Anlage: Eine steht vorn, weitere kommen zuletzt. Ein
+    Einsteller trägt oft denselben Namen wie der Wert, den er begrenzt; er bekommt keinen Platz.
+    """
+    gruppen, draussen = [], []
+    for linien in je_teil:
+        rang = {e["entity_id"]: _verlauf_rang(e) for e in linien if e["bereich"] == "sensor"}
+        gruppen.append(
+            sorted((k for k in rang if rang[k] < len(VERLAUF) - 1), key=rang.__getitem__)
+        )
+        draussen += [k for k in rang if rang[k] == len(VERLAUF) - 1]
+    draussen.sort(key=lambda k: k != aussen)
+    runden = [k for runde in zip_longest(*gruppen) for k in runde if k]
+    return [*draussen[:1], *runden, *draussen[1:]]
+
+
+def _verlauf(anlage: dict[str, Any], aussen: str | None) -> list[str]:
+    """Die Linien, mit denen der Verlauf beginnt, in der Folge der Anlage."""
+    je_teil = [
+        [
+            e
+            for e in teil["entitaeten"]
+            if e["kategorie"] is None and trifft(e, VERLAUF, *VERLAUF_SCHLUESSEL)
+        ]
+        for teil in anlage["teile"]
+    ]
+    kennungen = [e["entity_id"] for linien in je_teil for e in linien]
+    if len(kennungen) <= VERLAUF_MAX:
+        return kennungen
+    gewaehlt = set(_reihum(je_teil, aussen)[:VERLAUF_MAX])
+    return [k for k in kennungen if k in gewaehlt]
+
+
 def anlage_daten(
     anlage: dict[str, Any],
     aussen_gewaehlt: str | None = None,
@@ -188,20 +234,17 @@ def anlage_daten(
         "schnellzugriff": (tasten := uebersicht.schnellzugriff(anlage, alle)),
         # Gewählte Tasten mit abgeschalteter Entität: Sie bleiben in der Wahl, gezeigt nur im Bearbeiten.
         "schnellzugriff_ruhend": uebersicht.schnellzugriff_ruhend(anlage, tasten),
-        # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der
-        # Wert, den er begrenzt, und gehört nicht als Linie in den Verlauf.
-        "verlauf": [
-            e["entity_id"]
-            for e in alle
-            if e["kategorie"] is None and trifft(e, VERLAUF, *VERLAUF_SCHLUESSEL)
-        ][:VERLAUF_MAX],
+        "verlauf": _verlauf(anlage, aussen),
         # Alles, was sich sonst noch als Linie eignet – in der Ansicht
         # dazuwaehlbar.
-        "verlauf_moeglich": [
-            {"entity": e["entity_id"], "titel": e["name"]}
-            for e in alle
-            if e["kategorie"] is None and e["bereich"] == "sensor"
-        ],
+        "verlauf_moeglich": anlagenteil_bei_gleichem_titel(
+            [
+                {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]}
+                for teil in anlage["teile"]
+                for e in teil["entitaeten"]
+                if e["kategorie"] is None and e["bereich"] == "sensor"
+            ]
+        ),
         # Bilder, Lagen und Bewegung des Schaubilds, wie die Lovelace-Karte sie bekommt.
         **schaubild_nutzdaten(anlage, buch=buch),
     }

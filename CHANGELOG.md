@@ -78,6 +78,17 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
+- Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
+- Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
+- Verlauf: Bei vielen Heizkreisen fehlen deren Temperaturen nicht mehr in der Vorauswahl.
+- Verlauf: Gleichnamige Linien nennen den Heizkreis oder Kessel.
+- Steuerung: Bei mehreren Warmwasserkreisen erscheinen alle, jeweils mit Namen.
+- Schaubild: Lange Namen werden in der Mitte gekürzt, das letzte Wort bleibt lesbar.
+- Schaubild: Der Füllgrad des Vorratsbehälters ist im hellen Design lesbar.
+- Panel: Vorleser nennen zu jeder Karte die Überschrift, zum Beispiel den Heizkreis.
+- Wartung: Bei mehreren Kesseln steht über den Werten, zu welchem sie gehören.
+- Im Blick: Lange Namen von Heizkreisen brechen seltener mitten im Wort um.
+- Automatik: Das Wort „Ziel“ unter der Skala bricht in schmalen Fenstern nicht mehr um.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
