@@ -204,7 +204,7 @@
   "text": "Purging not successful"
  },
  "AL179": {
-  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nSwitch off the main switch and secure it with a padlock against being switched on again.\nb) Level control proximity switch dirty. Move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages.\nc) Ignition opening on the cone blocked: clean it. Reset or delete the message. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
+  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nBefore b) and c), switch off the main switch and secure it with a padlock against being switched on again.\nb) Level control proximity switch dirty. Move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages.\nc) Ignition opening on the cone blocked: clean it. Reset or delete the message. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Primary ignition not successful"
  },
@@ -293,7 +293,7 @@
   "text": "Fuel feed flap does not open"
  },
  "AL38": {
-  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
+  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages.\nc) Only with external combustion air intake: the shut-off unit does not open. Contact Windhager customer service or a heating specialist.\nEmergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "Feed system is not sucking in any fuel"
  },
@@ -397,7 +397,7 @@
   "text": "Cladding door switch defective"
  },
  "AL69": {
-  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nb) Level control proximity switch dirty.\nSwitch off the main switch and secure it with a padlock against being switched on again.\nc) Move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
+  "behebung": "a) Check the fuel in the storage room and refill if necessary. Reset or delete the message and check whether there are any further messages.\nb) Level control proximity switch dirty. Switch off the main switch and secure it with a padlock against being switched on again, then move the level control proximity switch up and down. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify Storage room/Fuel hopper, follow operating manual",
   "text": "Fuel conveyor into the burner doesn´t work"
  },
@@ -504,7 +504,7 @@
   "text": "Heating surfaces mechanism defective"
  },
  "FE209": {
-  "behebung": "Ash removal blocked. The boiler continues to run for a maximum of 20 hours. Before any cleaning, always switch the boiler off first via “Operator level” → “Service burn-off” → “OK”.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nSwitch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
+  "behebung": "Ash removal blocked. PuroWIN: The boiler continues to run for a maximum of 20 hours. Switch the boiler off before any cleaning: PuroWIN via “Operator level” → “Service burn-off” → “OK”, other boilers see the operating manual.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nPuroWIN: Switch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object.\nOther boilers: Open the ash compartment door and remove the foreign object.\nReset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash removal blocked"
  },
@@ -748,7 +748,7 @@
   "text": "Communcation to precipitator interrupted"
  },
  "FE345": {
-  "behebung": "The boiler goes into the burnout phase. Close the cladding door. The door may only be opened when the burner is switched off. If this is not observed, temperature peaks can damage components in the combustion chamber!",
+  "behebung": "The boiler goes into the burnout phase. Close the combustion chamber door (top and bottom, depending on the boiler) and the cladding door. The combustion chamber door may only be opened when the burner is switched off. If this is not observed, temperature peaks can damage components in the combustion chamber!",
   "info": "Burner locked",
   "text": "Combustion chamber door open"
  },

@@ -375,6 +375,41 @@ def test_die_behebung_kommt_nur_zum_passenden_deutschen_text_in_die_sprache(gene
     assert tabellen["en"] == {"FE1": {"behebung": "Close the door."}, "FE2": {}, "FE3": {}}
 
 
+def test_eine_berichtigung_greift_nur_beim_bekannten_wortlaut(generator):
+    tabelle = {
+        "FE1": {"behebung": "Tür offnen."},
+        "FE2": {"behebung": "Neuer Wortlaut."},
+        "FE3": {"text": "ohne Abhilfe"},
+    }
+    korrekturen = {code: [["offnen", "öffnen"]] for code in ("FE1", "FE2", "FE3", "FE4")}
+
+    assert generator.berichtige_behebung(tabelle, korrekturen) == ["FE2"]
+    assert tabelle["FE1"]["behebung"] == "Tür öffnen."
+    assert tabelle["FE2"]["behebung"] == "Neuer Wortlaut."
+
+
+def test_die_ausgelieferten_texte_tragen_jede_berichtigung(generator):
+    texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
+    korrekturen = json.loads(generator.ABHILFE_KORREKTUREN.read_text(encoding="utf-8"))
+    for code, paare in korrekturen.items():
+        for wortlaut, eigene in paare:
+            assert eigene in texte[code]["behebung"], code
+            assert wortlaut not in texte[code]["behebung"], code
+
+
+@pytest.mark.parametrize(
+    ("sprache", "tueren"),
+    [
+        ("de", ("Brennraumtür", "Verkleidungstür")),
+        ("en", ("combustion chamber door", "cladding door")),
+        ("nl", ("branderkamerdeur", "voordeur")),
+    ],
+)
+def test_die_offene_brennraumtuer_nennt_beide_tueren(error_texts, sprache, tueren):
+    (eintrag,) = error_texts.parse_messages("PUR 09E345", sprache=sprache)
+    assert all(tuer in eintrag["behebung"] for tuer in tueren)
+
+
 def test_die_ausgelieferten_texte_nennen_die_behebung_unter_beiden_nummern(generator):
     texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
     for neu, alt in generator.GLEICHE_BEHEBUNG.items():

@@ -1,0 +1,74 @@
+{
+ "AL10": [
+  [
+   "Tritt der Fehler nach der Umstellung wieder muss ein Brennstoff mit kleiner 1,5 % Aschegehalt",
+   "Tritt der Fehler nach der Umstellung wieder auf, muss ein Brennstoff mit weniger als 1,5 % Aschegehalt"
+  ]
+ ],
+ "AL11": [
+  [
+   "Tritt der Fehler nach der Umstellung wieder muss ein Brennstoff mit kleiner 1,5 % Aschegehalt",
+   "Tritt der Fehler nach der Umstellung wieder auf, muss ein Brennstoff mit weniger als 1,5 % Aschegehalt"
+  ]
+ ],
+ "AL38": [
+  [
+   " Notbetrieb: Zuführung ausschalten. Vorr atsbehälter",
+   "\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb: Zuführung ausschalten. Vorratsbehälter"
+  ]
+ ],
+ "AL69": [
+  [
+   "verschmutzt.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nc) Näherungsschalter Levelcontrol nach",
+   "verschmutzt. Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern, dann den Näherungsschalter Levelcontrol nach"
+  ]
+ ],
+ "AL134": [
+  [
+   "Kontrolle der Rückbrandsicherung an der Stokerschnecke, hat diese aufgelöst,",
+   "Rückbrandsicherung an der Stokerschnecke kontrollieren. Hat sie ausgelöst,"
+  ]
+ ],
+ "AL135": [
+  [
+   "Windhager- Kundendienst",
+   "Windhager-Kundendienst"
+  ],
+  [
+   "Schneckenro hr",
+   "Schneckenrohr"
+  ]
+ ],
+ "AL179": [
+  [
+   "\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nb)",
+   "\nVor b) und c) den Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nb)"
+  ]
+ ],
+ "FE209": [
+  [
+   "Ascheaustragung blockiert, Kessel läuft noch max. 20 Stunden. Bei Reinigungen, den Kessel immer vorher über „Betreiberebene“ → „Serviceausband“ → „OK“ ausschalten.",
+   "Ascheaustragung blockiert. PuroWIN: Kessel läuft noch max. 20 Stunden. Vor jeder Reinigung den Kessel ausschalten, PuroWIN über „Betreiberebene“ → „Serviceausbrand“ → „OK“, andere Kessel siehe Bedienungsanleitung."
+  ],
+  [
+   "Fremdteil.\nHauptschalter",
+   "Fremdteil.\nPuroWIN: Hauptschalter"
+  ],
+  [
+   "und Fremdteil entfernen. Meldung",
+   "und Fremdteil entfernen.\nAndere Kessel: Ascheraumtür öffnen und Fremdteil entfernen.\nMeldung"
+  ]
+ ],
+ "FE327": [
+  [
+   "Spätestens dann muss die Wartung lt. dem Datum auf der Wartungsplakette durchgeführt werden.",
+   "Die Wartung muss spätestens zum Datum auf der Wartungsplakette durchgeführt werden."
+  ]
+ ],
+ "FE345": [
+  [
+   "Verkleidungstür schließen. Tür darf",
+   "Brennraumtür (je nach Kessel oben und unten) und Verkleidungstür schließen. Die Brennraumtür darf"
+  ]
+ ]
+}

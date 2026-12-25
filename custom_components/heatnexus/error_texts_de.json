@@ -5,7 +5,7 @@
   "text": "Primärluftklappe defekt"
  },
  "AL10": {
-  "behebung": "Kessel geht nicht in Betrieb. Glutbettschieber steckt durch Fremdteil.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Wenn geschmolzene Asche oder große Brocken in der Asche sind, sollte die Brennstoffauswahl auf „schlackend“ umgestellt werden. Tritt der Fehler nach der Umstellung wieder muss ein Brennstoff mit kleiner 1,5 % Aschegehalt verwendet werden. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "Kessel geht nicht in Betrieb. Glutbettschieber steckt durch Fremdteil.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Wenn geschmolzene Asche oder große Brocken in der Asche sind, sollte die Brennstoffauswahl auf „schlackend“ umgestellt werden. Tritt der Fehler nach der Umstellung wieder auf, muss ein Brennstoff mit weniger als 1,5 % Aschegehalt verwendet werden. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
   "text": "Glutbettschieber blockiert"
  },
@@ -35,7 +35,7 @@
   "text": "Saugzuggebläse steckt"
  },
  "AL11": {
-  "behebung": "Kessel geht nicht in Betrieb. Ascheschieber steckt durch Fremdteil.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Wenn geschmolzene Asche oder große Brocken in der Asche sind, sollte die Brennstoffauswahl auf „schlackend“ umgestellt werden. Tritt der Fehler nach der Umstellung wieder muss ein Brennstoff mit kleiner 1,5 % Aschegehalt verwendet werden. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "Kessel geht nicht in Betrieb. Ascheschieber steckt durch Fremdteil.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Wenn geschmolzene Asche oder große Brocken in der Asche sind, sollte die Brennstoffauswahl auf „schlackend“ umgestellt werden. Tritt der Fehler nach der Umstellung wieder auf, muss ein Brennstoff mit weniger als 1,5 % Aschegehalt verwendet werden. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
   "text": "Ascheschieber blockiert"
  },
@@ -86,12 +86,12 @@
   "text": "Sicherheitstemperatur Abschaltung"
  },
  "AL134": {
-  "behebung": "Kontrolle der Rückbrandsicherung an der Stokerschnecke, hat diese aufgelöst, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
+  "behebung": "Rückbrandsicherung an der Stokerschnecke kontrollieren. Hat sie ausgelöst, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Bedienungsanleitung beachten",
   "text": "Übertemperatur an der Stokerschnecke"
  },
  "AL135": {
-  "behebung": "Kessel geht in den Ausbrand und fördert Pellets in den Brennraum.\na) Füllstand des Wasserbehälters kontrollieren (siehe Bedienungsanleitung Pelletskessel), wenn kein Wasser im Behälter (Rückbrandsicherung hat ausgelöst) Windhager- Kundendienst verständigen.\nb) Brenner kontrollieren, alle Pellets aus dem Brennertopf entfernen.\nc) Brennraumtür öffnen, Abdeckkappe am Sicherheitsthermostat-Schneckenro hr entfernen, Entriegelungsknopf B8.1 fest drücken. Sollte die Zündung das erste Mal nicht funktionieren (Alarm 171), Meldung „Zurücksetzen“ bzw. löschen (Pellets in der Förderschnecke sind durch die höhere Temperatur in Mitleidenschaft gezogen worden).",
+  "behebung": "Kessel geht in den Ausbrand und fördert Pellets in den Brennraum.\na) Füllstand des Wasserbehälters kontrollieren (siehe Bedienungsanleitung Pelletskessel), wenn kein Wasser im Behälter (Rückbrandsicherung hat ausgelöst) Windhager-Kundendienst verständigen.\nb) Brenner kontrollieren, alle Pellets aus dem Brennertopf entfernen.\nc) Brennraumtür öffnen, Abdeckkappe am Sicherheitsthermostat-Schneckenrohr entfernen, Entriegelungsknopf B8.1 fest drücken. Sollte die Zündung das erste Mal nicht funktionieren (Alarm 171), Meldung „Zurücksetzen“ bzw. löschen (Pellets in der Förderschnecke sind durch die höhere Temperatur in Mitleidenschaft gezogen worden).",
   "info": "Schneckenrohr prüfen",
   "text": "Übertemperatur am Schneckenrohr"
  },
@@ -204,7 +204,7 @@
   "text": "Vorspülen nicht erfolgreich"
  },
  "AL179": {
-  "behebung": "a) Brennstoff im Lagerraum kontrollieren, gegebenenfalls nachfüllen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nb) Näherungsschalter Levelcontrol verschmutzt. Näherungsschalter Levelcontrol nach oben und unten bewegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Zündöffnung am Konus verlegt, reinigen. Meldung „Zurücksetzen“ bzw. löschen. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "a) Brennstoff im Lagerraum kontrollieren, gegebenenfalls nachfüllen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nVor b) und c) den Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nb) Näherungsschalter Levelcontrol verschmutzt. Näherungsschalter Levelcontrol nach oben und unten bewegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Zündöffnung am Konus verlegt, reinigen. Meldung „Zurücksetzen“ bzw. löschen. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
   "text": "Primärzündung nicht erfolgreich"
  },
@@ -293,7 +293,7 @@
   "text": "Klappe Brennstoffzuführung öffnet nicht"
  },
  "AL38": {
-  "behebung": "Es können keine Pellets zugeführt werden. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Notbetrieb: Zuführung ausschalten. Vorr atsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
+  "behebung": "Es können keine Pellets zugeführt werden. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb: Zuführung ausschalten. Vorratsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
   "info": "Brennstoffvorrat im Lagerraum und Zuführschlauch\nüberprüfen.",
   "text": "Zuführung saugt keinen Brennstoff an"
  },
@@ -397,7 +397,7 @@
   "text": "Verkleidungstürschalter defekt"
  },
  "AL69": {
-  "behebung": "a) Brennstoff im Lagerraum kontrollieren, gegebenenfalls nachfüllen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Näherungsschalter Levelcontrol verschmutzt.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nc) Näherungsschalter Levelcontrol nach oben und unten bewegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "a) Brennstoff im Lagerraum kontrollieren, gegebenenfalls nachfüllen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Näherungsschalter Levelcontrol verschmutzt. Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern, dann den Näherungsschalter Levelcontrol nach oben und unten bewegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Lagerraum / Vorratsbehälter kontrollieren!\nBedienungsanleitung beachten!",
   "text": "Brennstoffzuführung in den Brenner funktioniert nicht"
  },
@@ -504,7 +504,7 @@
   "text": "Heizflächenreinigung defekt"
  },
  "FE209": {
-  "behebung": "Ascheaustragung blockiert, Kessel läuft noch max. 20 Stunden. Bei Reinigungen, den Kessel immer vorher über „Betreiberebene“ → „Serviceausband“ → „OK“ ausschalten.\na) Aschebox entleeren (siehe Bedienungsanleitung vom Kessel), wenn Aschebox voll ist, den Korrekturwert Reinigungsintervall anpassen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Ascheaustragung steckt durch Fremdteil.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür bzw. Deckel bei Ascheraum unter Nachheizflächen vorsichtig (es kann noch Glut vorhanden sein) öffnen (siehe auch Bedienungsanleitung des Kessels) und Fremdteil entfernen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "Ascheaustragung blockiert. PuroWIN: Kessel läuft noch max. 20 Stunden. Vor jeder Reinigung den Kessel ausschalten, PuroWIN über „Betreiberebene“ → „Serviceausbrand“ → „OK“, andere Kessel siehe Bedienungsanleitung.\na) Aschebox entleeren (siehe Bedienungsanleitung vom Kessel), wenn Aschebox voll ist, den Korrekturwert Reinigungsintervall anpassen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Ascheaustragung steckt durch Fremdteil.\nPuroWIN: Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür bzw. Deckel bei Ascheraum unter Nachheizflächen vorsichtig (es kann noch Glut vorhanden sein) öffnen (siehe auch Bedienungsanleitung des Kessels) und Fremdteil entfernen.\nAndere Kessel: Ascheraumtür öffnen und Fremdteil entfernen.\nMeldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
   "text": "Ascheaustragung blockiert"
  },
@@ -730,7 +730,7 @@
   "text": "Notbetrieb! Hauptreinigung"
  },
  "FE327": {
-  "behebung": "Das Wartungsintervall des Kessels ist von den Betriebsstunden und vom Brennstoffverbrauch abhängig. Hinweis, dass die Wartung durch den Windhager-Kundendienst oder Kundendienstpartner durchgeführt werden muss. Spätestens dann muss die Wartung lt. dem Datum auf der Wartungsplakette durchgeführt werden.",
+  "behebung": "Das Wartungsintervall des Kessels ist von den Betriebsstunden und vom Brennstoffverbrauch abhängig. Hinweis, dass die Wartung durch den Windhager-Kundendienst oder Kundendienstpartner durchgeführt werden muss. Die Wartung muss spätestens zum Datum auf der Wartungsplakette durchgeführt werden.",
   "info": "Die Wartung ist Voraussetzung für die Gerätegarantie. Termin für die Wartung vereinbaren.",
   "text": "Wartung"
  },
@@ -748,7 +748,7 @@
   "text": "Kommunikation zu Staubabscheider unterbrochen"
  },
  "FE345": {
-  "behebung": "Kessel geht in den Ausbrand. Verkleidungstür schließen. Tür darf nur bei ausgeschaltetem Brenner geöffnet werden. Bei Nichtbeachten können durch Temperaturspitzen Bauteile im Brennraum beschädigt werden!",
+  "behebung": "Kessel geht in den Ausbrand. Brennraumtür (je nach Kessel oben und unten) und Verkleidungstür schließen. Die Brennraumtür darf nur bei ausgeschaltetem Brenner geöffnet werden. Bei Nichtbeachten können durch Temperaturspitzen Bauteile im Brennraum beschädigt werden!",
   "info": "Brenner gesperrt.",
   "text": "Brennraumtür offen"
  },

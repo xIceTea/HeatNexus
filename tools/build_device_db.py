@@ -58,6 +58,8 @@ REPO = Path(__file__).resolve().parent.parent
 ZIEL = REPO / "custom_components" / "heatnexus"
 EIGENE_NAMEN = Path(__file__).resolve().parent / "datenpunktnamen.json"
 KORREKTUREN = Path(__file__).resolve().parent / "herstellerdaten_korrekturen.json"
+# Fehler in den Anleitungen: je Code Paare aus deren Wortlaut und eigener Fassung.
+ABHILFE_KORREKTUREN = Path(__file__).resolve().parent / "abhilfe_korrekturen.json"
 ABHILFE_SPRACHEN = Path(__file__).resolve().parent / "abhilfe_sprachen.json"
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -720,6 +722,22 @@ def ergaenze_behebung(tabelle: dict[str, dict[str, str]], abhilfe: dict) -> int:
     return anzahl
 
 
+def berichtige_behebung(
+    tabelle: dict[str, dict[str, str]], korrekturen: dict[str, list[list[str]]]
+) -> list[str]:
+    """Fehler der Anleitungen in `behebung` ersetzen; zurück kommen Codes mit geändertem Wortlaut."""
+    veraltet = set()
+    for code, paare in korrekturen.items():
+        if (behebung := tabelle.get(code, {}).get("behebung")) is None:
+            continue
+        for wortlaut, eigene in paare:
+            if wortlaut not in behebung:
+                veraltet.add(code)
+            behebung = behebung.replace(wortlaut, eigene)
+        tabelle[code]["behebung"] = behebung
+    return sorted(veraltet)
+
+
 def uebersetze_behebung(
     stoerungen: dict[str, dict[str, dict[str, str]]], fassungen: dict[str, dict[str, str]]
 ) -> list[str]:
@@ -771,6 +789,8 @@ def main() -> int:
     berichtige_stoerungen(stoerungen["de"], "de")
     abhilfe = json.loads(args.abhilfe.read_text(encoding="utf-8")) if args.abhilfe else {}
     behebungen = ergaenze_behebung(stoerungen["de"], abhilfe)
+    abhilfe_korrekturen = json.loads(ABHILFE_KORREKTUREN.read_text(encoding="utf-8"))
+    abhilfe_veraltet = berichtige_behebung(stoerungen["de"], abhilfe_korrekturen)
     ergaenze_gleiche_behebung(stoerungen["de"])
     ergaenze_gleiche(stoerungen["de"])
     sprachen = {}
@@ -795,6 +815,8 @@ def main() -> int:
     print(f"Funktionstypen  : {len(ebenen)}")
     print(f"Störungstexte   : {len(stoerungen['de'])}")
     print(f"davon Behebung  : {behebungen}" + ("" if args.abhilfe else " (ohne --abhilfe)"))
+    if abhilfe_veraltet:
+        print(f"Behebung alt    : {', '.join(abhilfe_veraltet)} (tools/abhilfe_korrekturen.json)")
     if ohne_fassung:
         print(f"Behebung fehlt  : {', '.join(ohne_fassung)} (tools/abhilfe_sprachen.json)")
     for sprache, inhalt in sprachen.items():

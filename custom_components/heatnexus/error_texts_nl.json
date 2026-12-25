@@ -204,7 +204,7 @@
   "text": "Voorspoelen niet succesvol"
  },
  "AL179": {
-  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen.\nb) Naderingsschakelaar van de levelcontrol vuil. Beweeg de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Ontstekingsopening in de conus verstopt: reinig deze. Reset of verwijder de melding. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nSchakel vóór b) en c) de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen.\nb) Naderingsschakelaar van de levelcontrol vuil. Beweeg de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Ontstekingsopening in de conus verstopt: reinig deze. Reset of verwijder de melding. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Primairontsteking niet succesvol"
  },
@@ -293,7 +293,7 @@
   "text": "Klep brandstoftoevoer opent niet"
  },
  "AL38": {
-  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Alleen bij externe verbrandingsluchtaanzuiging: de terugbrandklep opent niet. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nNoodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Geen brandstoftoevoer zuigmodule"
  },
@@ -397,7 +397,7 @@
   "text": "Schakelaar voordeur defect"
  },
  "AL69": {
-  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Naderingsschakelaar van de levelcontrol vuil.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen.\nc) Beweeg de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "a) Controleer de brandstof in de brandstofbunker en vul zo nodig bij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) Naderingsschakelaar van de levelcontrol vuil. Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Beweeg daarna de naderingsschakelaar van de levelcontrol omhoog en omlaag. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Brandstofvoorraad / reservoir controleren , handleiding raadplegen!",
   "text": "Brandstoftoevoer naar brander functioneert"
  },
@@ -504,7 +504,7 @@
   "text": "Registerreininging defect"
  },
  "FE209": {
-  "behebung": "Asuitvoer geblokkeerd. De ketel draait nog maximaal 20 uur. Schakel de ketel vóór elke reiniging altijd eerst uit via „Klantmenu” → „Service uitbrandcyclus” → „OK”.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nSchakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "Asuitvoer geblokkeerd. PuroWIN: De ketel draait nog maximaal 20 uur. Schakel de ketel vóór elke reiniging uit: PuroWIN via „Klantmenu” → „Service uitbrandcyclus” → „OK”, andere ketels zie de handleiding.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nPuroWIN: Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp.\nAndere ketels: Open de deur van de asruimte en verwijder het vreemde voorwerp.\nReset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer blokkeert"
  },
@@ -748,7 +748,7 @@
   "text": "De communicatie met de elektrostatische fijnstoffilters is onderbroken."
  },
  "FE345": {
-  "behebung": "De ketel gaat over op uitbranden. Sluit de voordeur van de ketel. De deur mag alleen worden geopend als de brander is uitgeschakeld. Wordt dit niet in acht genomen, dan kunnen temperatuurpieken onderdelen in de branderkamer beschadigen!",
+  "behebung": "De ketel gaat over op uitbranden. Sluit de branderkamerdeur (afhankelijk van de ketel boven en onder) en de voordeur van de ketel. De branderkamerdeur mag alleen worden geopend als de brander is uitgeschakeld. Wordt dit niet in acht genomen, dan kunnen temperatuurpieken onderdelen in de branderkamer beschadigen!",
   "info": "Brander vergrendeld.",
   "text": "Branderkamerdeur open"
  },
