@@ -32,8 +32,13 @@ export const KREISKACHELN = `
   .kreiskachel > .befund-kachel:not(.klickbar) { cursor: default; }
   .kreiskachel-name { font-size: var(--hn-schrift-14); font-weight: 600; overflow-wrap: anywhere; }
   .kreiskachel > .befund-kachel { position: relative; gap: 0; }
-  .kreiskachel-name { padding-right: 24px; }
-  .kreiskachel-symbol { position: absolute; top: -1px; right: 0; --mdc-icon-size: 20px; color: var(--hn-gedaempft); pointer-events: none; }
+  .kreiskachel-name { padding-right: 28px; }
+  /* Jedes Symbol sitzt in einem gleich großen Ring; Ziffern füllen ihr Bild nur zur Hälfte und stehen deshalb größer. */
+  .kreiskachel-symbol {
+    position: absolute; top: -2px; right: 0; box-sizing: border-box; display: grid; place-items: center; width: 22px; height: 22px;
+    border: 1.5px solid; border-radius: var(--hn-radius-kreis); --mdc-icon-size: 14px; color: var(--hn-gedaempft); pointer-events: none;
+  }
+  .kreiskachel-symbol.ziffer { --mdc-icon-size: 20px; }
   .kreiskachel.bunt .kreiskachel-symbol { color: var(--hn-text); }
   .kreiskachel-unter { min-height: 1.4em; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
   /* Unten verankert: So stehen die Zahlen einer Reihe auch bei umbrochenem Namen auf einer Höhe. */
@@ -43,6 +48,7 @@ export const KREISKACHELN = `
   .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 0; }
   /* Zwischen Zahl und Fuß kann ein verborgenes Abzeichen stehen; der Abstand hängt deshalb am Fuß selbst. */
   .kreiskachel > :is(.kachel-stell, .kachel-fuss) { margin-top: 10px; }
+  .kreiskachel > [hidden] { display: none; }
   .kreiskachel-soll { flex: 1; font-size: var(--hn-schrift-14); }
   .kreiskachel-laden { flex-direction: column; }
   .kreiskachel-laden .rueckmeldung { min-height: 0; }

@@ -95,7 +95,7 @@ const ablaufen = async (element) => {
   } });
   const kacheln = kachelnVon(karten(element)[0]);
   const symbole = () => kacheln.map((kachel) => kachel.querySelector(".kreiskachel-symbol").getAttribute("icon")).join();
-  pruefen(symbole() === "mdi:numeric-1-circle-outline,mdi:power-standby,mdi:water-outline", "Symbol je Betriebswahl", symbole());
+  pruefen(symbole() === "mdi:numeric-1,mdi:power,mdi:water-outline", "Symbol je Betriebswahl", symbole());
   element._hass.states["climate.hk"] = klima({ preset_mode: "1", override_aktiv: true, override_restzeit_min: 90 });
   element._hass.states["climate.ohne"] = klima();
   element._aktualisieren();
@@ -262,6 +262,13 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   tasten[1].ausloesen("click");
   await ablaufen(element);
   pruefen(tasten.every((taste) => taste.disabled) && !aufrufe.length, "Sollwert: ein ausgeschalteter Heizkreis bleibt aus", aufrufe);
+  const [kachel] = kachelnVon(karten(element)[0]);
+  const wahl = kachel.querySelector(".kachel-fuss");
+  const stell = kachel.querySelector(".kachel-stell");
+  pruefen(stell.hidden === true && wahl.hidden === false && text(wahl) === "Betriebsart wählen", "Standby: „Betriebsart wählen“ statt − und +", text(wahl));
+  element._hass.states["climate.hk"] = klima();
+  element._aktualisieren();
+  pruefen(stell.hidden === false && wahl.hidden === true, "Eingeschaltet: wieder − und +", null);
   const wartend = aufbau();
   stelltasten(wartend.element)[1].ausloesen("click");
   wartend.element._hass.states["climate.hk"] = { ...klima(), state: "off" };
