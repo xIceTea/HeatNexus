@@ -911,6 +911,112 @@ async def test_geaenderter_raumsoll_der_pause_gilt_als_handeingriff(szenario, fr
     assert laufzeit.pausiert_bis is not None
 
 
+@pytest.mark.parametrize(("at", "endet"), [("17.4", False), ("14.0", True)])
+async def test_bei_kaelte_endet_die_heizpause_statt_sich_zu_verlaengern(
+    szenario, freezer, at, endet
+):
+    """`3/21` TA Heizbetrieb 18 °C, Rückkehr unter 17 °C; der Vorlauf-Soll bleibt dabei 0."""
+    sz = await szenario(modus="schalten")
+    sz.oids[f"{PREFIX}/0/0/0"] = "19.5"
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "18.0"), (f"{PREFIX}/2/10/0", "400")]
+
+    sz.geschrieben.clear()
+    sz.oids[f"{PREFIX}/1/2/0"] = "0.0"
+    sz.oids[f"{PREFIX}/0/0/0"] = at
+    freezer.tick(timedelta(minutes=371))
+    sz.laufzeit.stunden = [s | {"cloud_coverage": 100} for s in _stundenprognose(14.0)]
+    sz.laufzeit._prognose_zeit = _jetzt()
+    await sz.takte(sz.laufzeit.werte.ende_laeufe)
+
+    if endet:
+        assert sz.geschrieben == [ENDE]
+        assert sz.laufzeit.zustand.value == "programm"
+        assert sz.protokoll[0]["text"].startswith("Außen 14,0\u202f°C unter 17,0\u202f°C")
+    else:
+        assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "18.0"), (f"{PREFIX}/2/10/0", "400")]
+        assert sz.laufzeit.zustand.value == "heizpause"
+
+
+async def _pause_dann_kalt(szenario, freezer, modus="schalten", **konfig) -> Szenario:
+    """Eine Heizpause mit 18 °C, nach der Haltezeit fällt die AT auf 12 °C; die Sonne scheint weiter."""
+    sz = await szenario(ws=False, modus=modus, **konfig)
+    sz.oids[f"{PREFIX}/0/0/0"] = "19.5"
+    await sz.takte()
+    if modus == "empfehlen":
+        await sz.laufzeit.empfehlung_uebernehmen()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "18.0"), (f"{PREFIX}/2/10/0", "400")]
+    sz.geschrieben.clear()
+    freezer.tick(timedelta(minutes=61))
+    sz.oids.update({f"{PREFIX}/0/0/0": "12.0", f"{PREFIX}/1/2/0": "0.0"})
+    return sz
+
+
+@pytest.mark.parametrize("modus", ["schalten", "empfehlen"])
+async def test_ohne_budget_oder_zustimmung_endet_die_pause_bei_kaelte_allein(
+    szenario, freezer, modus
+):
+    """Der Sonnentag danach zählt gegen das Budget und braucht Zustimmung, das Ende nicht."""
+    sz = await _pause_dann_kalt(szenario, freezer, modus)
+    steller = sz.laufzeit.steller
+    if modus == "schalten":
+        steller.stand = replace(steller.stand, eingriffe=sz.laufzeit.werte.budget)
+
+    await sz.takte(sz.laufzeit.werte.ende_laeufe)
+    assert sz.geschrieben == [ENDE]
+    assert sz.laufzeit.zustand.value == "programm"
+    assert sz.protokoll[0]["text"] == "Außen 12,0\u202f°C unter 17,0\u202f°C – Heizpause beendet."
+
+    freezer.tick(timedelta(minutes=61))
+    await sz.takte()
+    assert sz.geschrieben == [ENDE]
+    if modus == "empfehlen":
+        assert sz.laufzeit.empfehlung["zustand"] == "sonnentag"
+    else:
+        assert sz.protokoll[0]["art"] == "budget"
+
+
+async def test_mit_budget_geht_die_pause_bei_kaelte_direkt_in_den_sonnentag(szenario, freezer):
+    sz = await _pause_dann_kalt(szenario, freezer)
+    await sz.takte()
+    assert [wert for _, wert in sz.geschrieben] == ["19.5", "400"]
+    assert sz.laufzeit.zustand.value == "sonnentag"
+
+
+async def test_ist_niemand_da_geht_die_pause_direkt_in_die_abwesenheit(hass, szenario, freezer):
+    """Dazwischen heizte das Programm sonst die Haltezeit lang ein leeres Haus."""
+    hass.states.async_set("person.a", "home")
+    sz = await _pause_dann_kalt(szenario, freezer, personen=["person.a"])
+    hass.states.async_set("person.a", "not_home")
+    sz.oids[f"{PREFIX}/0/0/0"] = "19.5"
+    await sz.takte(1)
+    freezer.tick(timedelta(minutes=31))
+    sz.oids[f"{PREFIX}/0/0/0"] = "12.0"
+
+    await sz.takte()
+
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "18.0"), (f"{PREFIX}/2/10/0", "400")]
+    assert sz.laufzeit.zustand.value == "abwesend"
+
+
+async def test_laeuft_die_pause_beim_zaehlen_ab_beginnt_keine_neue(szenario, freezer):
+    """Die Steuerung heizt wieder; bevor das Ende gezählt ist, läuft `2/10` Dauer ab."""
+    sz = await _pause_dann_kalt(szenario, freezer)
+    sz.oids.update({f"{PREFIX}/0/0/0": "19.5", f"{PREFIX}/1/2/0": "35.0"})
+    freezer.tick(timedelta(minutes=335))
+    sz.laufzeit._prognose_zeit = _jetzt()
+    await sz.takte(1)
+    assert sz.laufzeit.anstehend is not None
+    assert sz.geschrieben == []
+
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte()
+
+    assert (f"{PREFIX}/3/4/0", "18.0") not in sz.geschrieben
+    assert sz.laufzeit.zustand.value != "heizpause"
+    assert sz.laufzeit.gedaechtnis.pause_sperre == _jetzt().date().isoformat()
+
+
 # --- Ausschalten und Rücknahme ----------------------------------------------
 @pytest.mark.parametrize("abgelehnt", [False, True], ids=["angenommen", "abgelehnt"])
 async def test_ausschalten_nimmt_die_absenkung_zurueck(hass, szenario, abgelehnt):
@@ -1958,6 +2064,118 @@ async def test_regel_wartet_auf_die_werte_der_steuerung(hass, szenario, anlage, 
     assert laufzeit._wartet is False
     # Eine Einstellung der Steuerung bleibt gültig, bis ein neuer Wert gelesen ist.
     assert laufzeit.lage.grenze_steuerung == 18.0
+
+
+async def _neustart_waehrend_der_abwesenheit(hass, szenario, freezer, person: str | None):
+    """Zehn Minuten nach Beginn der Absenkung startet HA neu; `person` ist ihr Stand danach."""
+    hass.states.async_set("person.a", "not_home")
+    sz = await szenario(ws=False, modus="schalten", personen=["person.a"])
+    freezer.tick(timedelta(minutes=31))
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "18.0"), (f"{PREFIX}/2/10/0", "400")]
+    assert sz.laufzeit.zustand.value == "abwesend"
+
+    sz.geschrieben.clear()
+    zustand = json.loads(json.dumps(sz.laufzeit.als_dict()))
+    freezer.tick(timedelta(minutes=10))
+    if person is None:
+        hass.states.async_remove("person.a")
+    else:
+        hass.states.async_set("person.a", person)
+    await sz.neu_starten(zustand)
+    await sz.takte(1)
+    return sz
+
+
+async def test_neustart_haelt_die_absenkung_bei_abwesenheit(hass, szenario, freezer):
+    sz = await _neustart_waehrend_der_abwesenheit(hass, szenario, freezer, "not_home")
+    freezer.tick(timedelta(minutes=35))
+    await sz.takte()
+
+    assert sz.geschrieben == []
+    assert sz.laufzeit.zustand.value == "abwesend"
+    assert sz.laufzeit.begruendung.startswith("Niemand zu Hause – abgesenkt bis ")
+
+
+async def test_neustart_beendet_die_absenkung_wenn_wieder_jemand_da_ist(hass, szenario, freezer):
+    sz = await _neustart_waehrend_der_abwesenheit(hass, szenario, freezer, "home")
+
+    assert sz.geschrieben == [ENDE]
+    assert sz.protokoll[0]["text"].startswith("Wieder jemand zu Hause")
+
+
+@pytest.mark.parametrize("person", [None, "unknown", "unavailable"])
+@pytest.mark.parametrize(("danach", "geschrieben"), [("not_home", []), ("home", [ENDE])])
+async def test_nach_dem_neustart_wartet_die_absenkung_auf_den_stand_der_personen(
+    hass, szenario, freezer, person, danach, geschrieben
+):
+    sz = await _neustart_waehrend_der_abwesenheit(hass, szenario, freezer, person)
+    assert sz.geschrieben == []
+    assert sz.laufzeit.begruendung.startswith("Anwesenheit unbekannt")
+
+    hass.states.async_set("person.a", danach)
+    await sz.takte(1)
+
+    assert sz.geschrieben == geschrieben
+
+
+@pytest.mark.parametrize("neustart", [False, True])
+async def test_fehlt_kurz_der_stand_einer_person_bleibt_die_absenkung(
+    hass, szenario, freezer, neustart
+):
+    """Nach dem Start steht eine Person kurz auf `not_home`, `unknown`, `not_home`."""
+    if neustart:
+        sz = await _neustart_waehrend_der_abwesenheit(hass, szenario, freezer, "not_home")
+    else:
+        hass.states.async_set("person.a", "not_home")
+        sz = await szenario(ws=False, modus="schalten", personen=["person.a"])
+        freezer.tick(timedelta(minutes=31))
+        await sz.takte()
+        sz.geschrieben.clear()
+    vorher = sz.laufzeit.gedaechtnis
+
+    for person in ("unknown", "not_home", "unavailable", "not_home"):
+        hass.states.async_set("person.a", person)
+        freezer.tick(timedelta(minutes=5))
+        await sz.takte(2)
+        assert sz.geschrieben == [], person
+        assert sz.laufzeit.zustand.value == "abwesend"
+    assert sz.laufzeit.gedaechtnis == vorher
+
+    hass.states.async_set("person.a", "home")
+    await sz.takte(1)
+    assert sz.geschrieben == [ENDE]
+
+
+async def test_eine_im_stillstand_abgelaufene_absenkung_belegt_keine_abwesenheit(
+    hass, szenario, freezer
+):
+    hass.states.async_set("person.a", "not_home")
+    sz = await szenario(ws=False, zeit=NACHT, modus="schalten", personen=["person.a"])
+    freezer.tick(timedelta(minutes=31))
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "abwesend"
+
+    zustand = json.loads(json.dumps(sz.laufzeit.als_dict()))
+    sz.geschrieben.clear()
+    freezer.tick(timedelta(hours=48))
+    await sz.neu_starten(zustand)
+    await sz.takte(1)
+    assert sz.laufzeit.lage.abwesend is False
+    assert sz.geschrieben == []
+
+
+async def test_ohne_absenkung_zaehlt_die_abwesenheit_nach_dem_start_neu(hass, szenario, freezer):
+    hass.states.async_set("person.a", "not_home")
+    sz = await szenario(ws=False, zeit=NACHT, modus="schalten", personen=["person.a"])
+    await sz.neu_starten(json.loads(json.dumps(sz.laufzeit.als_dict())))
+    freezer.tick(timedelta(minutes=29))
+    await sz.takte(1)
+    assert sz.laufzeit.lage.abwesend is False
+
+    freezer.tick(timedelta(minutes=2))
+    await sz.takte(1)
+    assert sz.laufzeit.lage.abwesend is True
 
 
 async def test_die_regel_wartet_auf_die_behaglichkeit_wenn_die_steuerung_sie_fuehrt(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -124,6 +125,16 @@ def test_kalte_raeume_und_fordernde_thermostate_beenden_sofort(d, r, w, felder):
     assert e.entscheidung.aktionen == ende.aktionen
 
 
+@pytest.mark.parametrize(("ruhig", "sofort"), [(False, True), (True, False)])
+def test_das_ende_der_pause_wartet_nicht_auf_den_eingriff_danach(d, r, w, ruhig, sofort):
+    """Fordern die Thermostate Wärme an, gilt der Wechsel in den Sonnentag so rasch wie das Ende."""
+    alt = replace(sonnentag(r).gedaechtnis, absenkung_art=r.PAUSE, absenkung_soll=17.0)
+    folge = replace(sonnentag(r), ende=programm(r, (r.Aktion("absenkung_ende"),)))
+    gehalten = d.Verlauf(halten_bis=MORGEN + timedelta(minutes=30))
+    e = d.stabilisieren(folge, alt, gehalten, lage(r, ruhig=ruhig), w, takt=False)
+    assert (e.entscheidung.aktionen == folge.aktionen) is sofort
+
+
 def test_rueckkehr_aus_nur_warmwasser_bei_kuehlen_raeumen_gilt_sofort(d, r, w):
     alt = r.Gedaechtnis(saison=r.NUR_WW, saison_soll=21.0)
     zurueck = programm(r, (r.Aktion("zurueck"),))
@@ -168,8 +179,6 @@ def test_anstehender_beginn_nennt_sich_in_der_begruendung(d, r, w):
 
 
 def test_ende_einer_stufe_des_hausmodells_gilt_sofort(d, r, w):
-    from dataclasses import replace
-
     alt = replace(sonnentag(r).gedaechtnis, absenkung_anlass=r.ANLASS_MODELL)
     ende = programm(r, (r.Aktion("absenkung_ende"),))
     e = d.stabilisieren(ende, alt, d.Verlauf(), lage(r), w, takt=False)
