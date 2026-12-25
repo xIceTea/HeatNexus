@@ -113,6 +113,32 @@ async def test_jeder_kessel_bekommt_die_zeilen_seiner_bauart():
     assert "23/103/0" not in holz
 
 
+@pytest.mark.parametrize(
+    ("anlage", "namen"),
+    [
+        ("biowin-1415-puffer", {"20/62/0": "Laufzeit bis Hauptreinigung"}),
+        (
+            "purowin-uml-puffer",
+            {"39/91/0": "Laufzeit bis Asche entleeren", "39/92/0": "Laufzeit bis Hauptreinigung"},
+        ),
+    ],
+)
+async def test_die_restlaufzeiten_stehen_nur_im_blatt_wenn_die_anlage_sie_fuehrt(anlage, namen):
+    from custom_components.heatnexus.diagnose_wartungsblatt import wartungsblatt
+
+    koordinator, _ = await _anlage(anlage)
+    zeilen = _kesselzeilen(wartungsblatt(koordinator), "/1/60/0")
+    assert {a: z["name"] for a, z in zeilen.items() if a in namen} == namen
+    assert all(zeilen[a]["wert"] is not None for a in namen)
+
+    daten = koordinator.data
+    ohne = {f"/1/60/0/{a}" for a in namen}
+    koordinator.data = daten | {
+        "devices": [d for d in daten["devices"] if d.get("oid") not in ohne]
+    }
+    assert not namen.keys() & _kesselzeilen(wartungsblatt(koordinator), "/1/60/0").keys()
+
+
 @pytest.mark.parametrize("name", katalog.anlagen())
 async def test_das_blatt_fragt_nichts_nach(name):
     from custom_components.heatnexus.diagnose_wartungsblatt import wartungsblatt

@@ -10,16 +10,19 @@ from typing import Any
 
 from .const import FCT_BIOWIN, FCT_PUROWIN, OID_SOFTWAREVERSION
 from .device_db import get_name
+from .geraete import quittung
 from .geraete.automatikkessel import FCT_TYPE as FCT_HOLZKESSEL
 
 _TYP_UND_STUNDEN = ("12/38", "39/61", "2/81")
 _ZUFUEHRUNG = ("14/19", "14/11", "14/10", "14/20")
 # Funktionstyp des Kessels -> Adressen in der Reihenfolge des Blatts.
 ADRESSEN = {
-    FCT_BIOWIN: (*_TYP_UND_STUNDEN, "2/80", "23/103", "20/61", "20/63", "14/75", *_ZUFUEHRUNG),
-    FCT_PUROWIN: (*_TYP_UND_STUNDEN, "2/80", "39/93", "14/75", *_ZUFUEHRUNG),
+    FCT_BIOWIN: (*_TYP_UND_STUNDEN, "2/80", "23/103", *quittung.BIOWIN, "14/75", *_ZUFUEHRUNG),
+    FCT_PUROWIN: (*_TYP_UND_STUNDEN, "2/80", *quittung.PUROWIN, "14/75", *_ZUFUEHRUNG),
     FCT_HOLZKESSEL: (*_TYP_UND_STUNDEN, "20/112"),
 }
+# Nicht jeder Kessel führt diese Restlaufzeiten; ohne Datenpunkt entfällt die Zeile.
+NUR_GEFUEHRT = {"20/62", "39/91", "39/92"}
 # „Gerätetyp“ heißt auch 12/38; 39/61 nennt die Leistung in kW.
 NAMEN = {"39/61": "Nennleistung"}
 # Acht Byte aus Hersteller, Geräteklasse und Fassung; anderes geht nicht in den Export.
@@ -34,13 +37,19 @@ def wartungsblatt(coordinator: Any) -> dict[str, Any]:
     client = coordinator.client
     daten = coordinator.data or {}
     werte = daten.get("oids") or {}
+    beschreibungen = daten.get("devices") or []
+    gefuehrt = {b.get("oid") for b in beschreibungen}
     auskunft = getattr(client, "geraeteinfo", None) or {}
     return {
         "steuerung": {"geraet": auskunft.get("device"), "fassung": auskunft.get("version")},
         "module": _module(client, werte),
         "kessel": {
-            praefix: [_zeile(werte, praefix, gnmn) for gnmn in ADRESSEN[fct_type]]
-            for praefix, fct_type in _kessel(daten.get("devices") or [])
+            praefix: [
+                _zeile(werte, praefix, gnmn)
+                for gnmn in ADRESSEN[fct_type]
+                if gnmn not in NUR_GEFUEHRT or f"{praefix}/{gnmn}/0" in gefuehrt
+            ]
+            for praefix, fct_type in _kessel(beschreibungen)
         },
     }
 
