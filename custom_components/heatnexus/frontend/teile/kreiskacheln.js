@@ -19,6 +19,11 @@ const HEIZEN = "heizkreise";
 const WASSER = "warmwasser";
 const TITEL = { [HEIZEN]: "Heizkreise", [WASSER]: "Warmwasser" };
 const LADEN = "warmwasser_laden";
+// Symbol je `3/50` Betriebswahl Heizkreis, von „Standby“ bis „Handbetrieb“.
+const ART_SYMBOL = [
+  "mdi:power-standby", "mdi:numeric-1-circle-outline", "mdi:numeric-2-circle-outline", "mdi:numeric-3-circle-outline",
+  "mdi:white-balance-sunny", "mdi:weather-night", "mdi:radiator-off", "mdi:hand-back-right-outline",
+];
 // Tasten des Schnellzugriffs, die auch am Fuß einer Kachel in „Im Blick“ stehen können.
 const PFLEGE = { reinigung: "pflege_reinigung", hauptreinigung: "pflege_hauptreinigung" };
 
@@ -158,7 +163,7 @@ export const KreiskachelnMixin = (Basis) =>
     }
 
     /** Rahmen, Name, Unterzeile und Istwert; ein Klick öffnet die Detailansicht von `entity`. */
-    _kreiskachel(name, entity) {
+    _kreiskachel(name, entity, symbol) {
       const rahmen = knoten("div", "kachel-rahmen kreiskachel");
       rahmen.setAttribute("role", "group");
       const flaeche = knoten("div", "befund-kachel");
@@ -169,10 +174,12 @@ export const KreiskachelnMixin = (Basis) =>
       const zahl = knoten("span", "zahl");
       const einheit = knoten("small");
       wert.append(zahl, einheit);
-      flaeche.append(titel, unter, wert);
+      const zeichen = this._symbolKnoten(symbol, "kreiskachel-symbol");
+      zeichen.setAttribute("aria-hidden", "true");
+      flaeche.append(titel, unter, wert, zeichen);
       rahmen.setAttribute("aria-label", name);
       rahmen.appendChild(this._klickbar(flaeche, entity));
-      return { rahmen, unter, zahl, einheit };
+      return { rahmen, unter, zahl, einheit, zeichen };
     }
 
     /** Eine Temperatur ohne Einheit: in °C immer mit einer Nachkommastelle, in °F meldet Home Assistant ganze Grad. */
@@ -197,7 +204,7 @@ export const KreiskachelnMixin = (Basis) =>
     // Heizkreis
     // -----------------------------------------------------------------
     _heizkreiskachel(kreis) {
-      const kachel = this._kreiskachel(kreis.titel, kreis.entity);
+      const kachel = this._kreiskachel(kreis.titel, kreis.entity, "mdi:radiator");
       const { rahmen, unter } = kachel;
       if (kreis.automatik) rahmen.appendChild(this._automatikAbzeichen(kreis.automatik));
       const stell = knoten("div", "kachel-stell");
@@ -221,9 +228,12 @@ export const KreiskachelnMixin = (Basis) =>
         const attribute = (zustand && zustand.attributes) || {};
         const ist = attribute.current_temperature;
         this._kreiskachelWert(kachel, ist === undefined || ist === null ? NaN : Number(ist), "raum");
+        const restzeit = this._restzeit(zustand);
+        const symbol = restzeit ? "mdi:timer-outline" : ART_SYMBOL[attribute.preset_mode] || "mdi:radiator";
+        if (kachel.zeichen.getAttribute("icon") !== symbol) kachel.zeichen.setAttribute("icon", symbol);
         unter.textContent = [
           attribute.preset_mode ? this._presetName(zustand) : "",
-          this._restzeit(zustand),
+          restzeit,
           this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "",
         ].filter(Boolean).join(" · ");
         const wert = this._sollGezeigt(kreis.entity);
@@ -327,7 +337,7 @@ export const KreiskachelnMixin = (Basis) =>
 
     _warmwasserkachel(wasser) {
       const name = [this._t("Warmwasser"), wasser.anlagenteil].filter(Boolean).join(" · ");
-      const kachel = this._kreiskachel(name, wasser.ist);
+      const kachel = this._kreiskachel(name, wasser.ist, "mdi:water-outline");
       const { rahmen, unter } = kachel;
       if (wasser.taste) rahmen.appendChild(this._ladetaste(wasser.taste));
       this._bindungen.push(() => {

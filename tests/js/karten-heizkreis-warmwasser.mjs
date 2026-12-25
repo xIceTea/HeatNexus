@@ -79,7 +79,8 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   };
   const [karte] = element._kreiskarten(anlage, new Set());
   const [mit, ohne] = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
-  pruefen(text(mit.querySelector("span")) === "HK2" && mit.querySelector("span").dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
+  const teil = [...mit.querySelectorAll("span")].pop();
+  pruefen(text(mit).endsWith(" · HK2") && text(teil) === "HK2" && teil.dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
   pruefen(!ohne.querySelector("span"), "Warmwasser: eindeutiger Titel bleibt allein", text(ohne));
 }
 {
@@ -222,7 +223,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   const kennungen = karten.map((karte) => karte.id).join();
   pruefen(kennungen === "warmwasser,warmwasser:g2,lagerraum,lagerraum:k2", "Zweites Gerät: das erste behält seine Kennung", kennungen);
   const kopf = karten.map((karte) => karte.knoten.querySelector("h2"));
-  pruefen(text(kopf[1]).endsWith(" · Süd") && kopf[1].querySelector("span").dataset.roh === "", "Zweites Gerät: die Karte nennt ihr Gerät", text(kopf[1]));
+  pruefen(text(kopf[1]).endsWith(" · Süd") && [...kopf[1].querySelectorAll("span")].pop().dataset.roh === "", "Zweites Gerät: die Karte nennt ihr Gerät", text(kopf[1]));
   pruefen(karten[1].titel === "Warm water · Süd", "Zweites Gerät: auch beim Anordnen übersetzt und benannt", karten[1].titel);
   const beschriftet = karten.slice(1).map((karte) => text(karte.knoten.querySelector(".taste") && karte.knoten.querySelector(".taste").querySelector(".beschriftung")));
   pruefen(beschriftet.join() === "Warm water laden · Süd,Vullen aanvragen · Kessel 1,Vullen aanvragen · Kessel 2", "Zweites Gerät: die Taste nennt ihr Gerät", beschriftet);

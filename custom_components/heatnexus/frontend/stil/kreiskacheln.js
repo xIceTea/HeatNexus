@@ -29,11 +29,15 @@ export const KREISKACHELN = `
   .kreis-eintrag.hinzugefuegt .titel:has(+ .marke-dazu) { flex: 1; }
   .kreis-eintrag.hinzugefuegt > .status-zeile > .marke-dazu { order: 9; flex: 1 0 100%; }
   .kreiskachel { font-variant-numeric: tabular-nums; }
-  .kreiskachel > .befund-kachel { gap: 0; }
   .kreiskachel > .befund-kachel:not(.klickbar) { cursor: default; }
   .kreiskachel-name { font-size: var(--hn-schrift-14); font-weight: 600; overflow-wrap: anywhere; }
+  .kreiskachel > .befund-kachel { position: relative; gap: 0; }
+  .kreiskachel-name { padding-right: 24px; }
+  .kreiskachel-symbol { position: absolute; top: -1px; right: 0; --mdc-icon-size: 20px; color: var(--hn-gedaempft); pointer-events: none; }
+  .kreiskachel.bunt .kreiskachel-symbol { color: var(--hn-text); }
   .kreiskachel-unter { min-height: 1.4em; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
-  .kreiskachel-wert { margin-top: 8px; white-space: nowrap; }
+  /* Unten verankert: So stehen die Zahlen einer Reihe auch bei umbrochenem Namen auf einer Höhe. */
+  .kreiskachel-wert { margin-top: auto; padding-top: 8px; white-space: nowrap; }
   .kreiskachel-wert small { margin-left: 3px; }
   .kreiskachel-wert .zahl.ohne-wert { color: var(--hn-gedaempft); font-weight: 400; }
   .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 0; }

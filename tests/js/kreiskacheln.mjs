@@ -87,6 +87,21 @@ const ablaufen = async (element) => {
   for (let n = 0; n < 6; n += 1) await Promise.resolve();
 };
 
+// --- Symbole: Betriebswahl am Heizkreis, Tropfen am Warmwasser ---
+{
+  const { element } = aufbau({ mehr: {
+    "climate.hk": klima({ preset_mode: "1" }),
+    "climate.ohne": { ...klima({ preset_mode: "0" }), state: "off" },
+  } });
+  const kacheln = kachelnVon(karten(element)[0]);
+  const symbole = () => kacheln.map((kachel) => kachel.querySelector(".kreiskachel-symbol").getAttribute("icon")).join();
+  pruefen(symbole() === "mdi:numeric-1-circle-outline,mdi:power-standby,mdi:water-outline", "Symbol je Betriebswahl", symbole());
+  element._hass.states["climate.hk"] = klima({ preset_mode: "1", override_aktiv: true, override_restzeit_min: 90 });
+  element._hass.states["climate.ohne"] = klima();
+  element._aktualisieren();
+  pruefen(symbole() === "mdi:timer-outline,mdi:radiator,mdi:water-outline", "Symbol für die Vorgabe auf Zeit", symbole());
+}
+
 // --- Karten und gespeicherte Anordnung ---
 {
   const { element } = aufbau();
