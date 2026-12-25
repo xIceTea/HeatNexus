@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
-- Vorrat: Der gerechnete Verbrauch lässt sich in Prozent an den tatsächlichen anpassen.
+- Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.

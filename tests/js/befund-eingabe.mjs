@@ -474,19 +474,20 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
 {
   // Der Verbrauch in Prozent: Minus und Plus, der Vorrat danach rechnet seit der letzten Befüllung.
   const b = structuredClone(BRENNSTOFF);
-  b.angaben.anpassung = { prozent: 0, gebucht: 20, verbraucht: 5 };
+  b.angaben.anpassung = { prozent: 25, gebucht: 20, verbraucht: 4 };
+  b.angaben.je_tag = 0.5;
   const { element, gerufen } = oeffnen(b, "Anpassen");
   taste(element.shadowRoot, "Verbrauch").ausloesen("click");
-  if (danach(element) !== "15\u202fSrm") throw new Error(danach(element));
+  if (danach(element) !== "0,50\u202fSrm|15\u202fSrm") throw new Error(danach(element));
   const huelle = element.shadowRoot.querySelector(".zahl-feld");
   const feld = huelle.querySelector("input");
-  feld.value = "19";
+  feld.value = "45";
   huelle.querySelectorAll(".zahl-taste")[1].ausloesen("click");
   element.shadowRoot.querySelector(".dialog").ausloesen("input");
-  if (feld.value !== "20" || danach(element) !== "14\u202fSrm") throw new Error(`${feld.value} ${danach(element)}`);
+  if (feld.value !== "50" || danach(element) !== "0,60\u202fSrm|14\u202fSrm") throw new Error(`${feld.value} ${danach(element)}`);
   taste(element.shadowRoot, "Speichern").ausloesen("click");
   await abwarten();
-  if (gerufen.length !== 1 || gerufen[0].dienst !== "brennstoff_verbrauch_anpassen" || gerufen[0].daten.prozent !== 20) throw new Error(JSON.stringify(gerufen));
+  if (gerufen.length !== 1 || gerufen[0].dienst !== "brennstoff_verbrauch_anpassen" || gerufen[0].daten.prozent !== 50) throw new Error(JSON.stringify(gerufen));
   faelle.push("Vorrat anpassen: Verbrauch in Prozent");
 }
 

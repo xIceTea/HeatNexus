@@ -259,20 +259,28 @@ export const BefundEingabeMixin = (Basis) =>
       };
     }
 
-    /** Der Verbrauch in Prozent mehr oder weniger als gerechnet; der Vorrat danach gilt seit der letzten Befüllung. */
+    /** Eine feste Korrektur der Verbrauchsberechnung in Prozent; der Vorrat rechnet damit seit der letzten Befüllung neu. */
     _verbrauchModus(entity, b) {
-      const { einheit = "", anpassung } = b.angaben || {};
+      const { einheit = "", anpassung, je_tag: jeTag } = b.angaben || {};
       if (!anpassung) return null;
       const prozent = this._befundZahlfeld();
-      Object.assign(prozent, { min: "-50", max: "100", step: "1", value: String(anpassung.prozent) });
-      const name = this._t("Anpassung");
+      Object.assign(prozent, { min: "-50", max: "100", step: "5", value: String(anpassung.prozent) });
+      const name = this._t("Korrektur");
       const lesen = () => {
         const wert = feldZahl(prozent);
         return Number.isInteger(wert) && wert >= -50 && wert <= 100 ? wert : null;
       };
+      const verbrauch = () => {
+        const wert = lesen();
+        if (wert === null || !Number.isFinite(jeTag)) return null;
+        const menge = (jeTag / (1 + anpassung.prozent / 100)) * (1 + wert / 100);
+        // Ein Tag braucht wenige Kilogramm; in Tonnen stünden nur Nullen da.
+        return einheit === "t" ? `${this._befundZahl(menge * 1000)}\u202fkg` : `${this._befundZahl(menge, 2)}\u202f${einheit}`;
+      };
       return {
         name: this._t("Verbrauch"),
         frage: () => "",
+        zeile: [this._t("Berechneter Verbrauch je Tag"), verbrauch],
         felder: [[name, zahlHuelle(prozent, { t: (text) => this._t(text), name, einheit: "%" }), ""]],
         danach: () => {
           const wert = lesen();
