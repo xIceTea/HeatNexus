@@ -107,7 +107,7 @@ Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
 zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
-**Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
+**Wartung.** Steht etwas an, nennt es oben die Karte „Zu tun“: fällige Pflege, einen
 knappen Vorrat, eine anliegende Meldung, einen fälligen Neustart des InfoWIN
 Touch oder einen Ausfall von Modbus TCP. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
 länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeile
