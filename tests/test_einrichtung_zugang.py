@@ -215,6 +215,20 @@ async def test_die_vorbelegung_einer_anderen_steuerung_gilt_nicht(hass):
     assert [s["username"] for s in eintrag.data[CONF_SYSTEMS]] == ["Keller", "Service"]
 
 
+async def test_ein_unlesbarer_knoten_haelt_nur_die_einrichtung_auf(hass):
+    """Beim neuen Passwort zählt allein die Anmeldung, und die ist gelungen."""
+    from custom_components.heatnexus.exceptions import AufbauUnlesbar
+
+    with _netz(Steuerung(fehler=AufbauUnlesbar())):
+        ablauf = await _weiter(hass, await _einrichten(hass), {"host": B, "password": RICHTIG})
+        assert ablauf["errors"] == {"base": "aufbau_unlesbar"}
+        eintrag = _eintrag(hass, (A, "USER"))
+        ablauf = await eintrag.start_reauth_flow(hass)
+        ergebnis = await _weiter(hass, ablauf, {"host": A, "password": RICHTIG})
+    assert ergebnis["type"] == "abort"
+    assert eintrag.data[CONF_SYSTEMS][0]["password"] == RICHTIG
+
+
 async def test_die_optionen_lassen_den_namen_stehen(hass):
     from custom_components.heatnexus.optionen_uebernehmen import (
         steuerung_lesen,

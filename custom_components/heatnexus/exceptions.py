@@ -23,6 +23,12 @@ class NameUnbekannt(CannotConnect):
     pass
 
 
+class AufbauUnlesbar(CannotConnect):
+    """Die Steuerung antwortet, nennt aber nicht alle Knoten der Anlage lesbar."""
+
+    pass
+
+
 class InvalidAuth(WindhagerError):
     """Error to indicate there is invalid auth."""
 

@@ -68,11 +68,11 @@ class MenuesMixin:
         def brauchbar(eintrag) -> bool:
             if not isinstance(eintrag, dict) or (kennung := eintrag.get(schluessel)) is None:
                 return False
-            # Eine Adresse ist Text, ein `nvIndex` Zahl oder Text; alles andere ist kein Datenpunkt.
-            if not isinstance(kennung, str if schluessel == "OID" else str | int):
-                self._uebersprungen = True
-                return False
-            return True
+            # Eine Adresse ist Text, ein `nvIndex` Zahl oder Text; ein leerer Wert wie 0 verdeckt nichts.
+            if isinstance(kennung, str if schluessel == "OID" else str | int):
+                return True
+            self._uebersprungen = self._uebersprungen or bool(kennung)
+            return False
 
         # Das Bedienteil der Anlage fordert mit count=-1 alle Einträge einer
         # Ebene auf einmal an. Es gibt Steuerungen, die darauf mit einer leeren

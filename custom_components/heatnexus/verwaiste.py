@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -178,13 +177,6 @@ def finden(
     """
     if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
         return []
-    return _ohne_beschreibung(hass, entry, coordinators, behaltene)
-
-
-def _ohne_beschreibung(
-    hass: HomeAssistant, entry: ConfigEntry, coordinators: dict, behaltene: bool
-) -> list[er.RegistryEntry]:
-    """Was `finden` meldet, ohne zu fragen, ob der Bestand schon aussagekräftig ist."""
     from .automatik.verwaltung import AUTOMATIK_MARKE, verwaltung_holen
 
     geladen = verwaltung_holen(hass).geladen
@@ -205,35 +197,6 @@ def _ohne_beschreibung(
         if erwartet and eintrag.domain != erwartet:
             verwaist.append(eintrag)
     return verwaist
-
-
-@callback
-def unbeschrieben(
-    hass: HomeAssistant, entry: ConfigEntry, coordinators: dict, client: Any
-) -> frozenset[str]:
-    """Kennungen aktiver Entitäten, die dieser Steuerung gehören können und noch niemand beschreibt.
-
-    Ohne gespeicherten Stand sind das vor dem Vollabzug die Entitäten früherer Läufe.
-    """
-    andere = [c.client for c in coordinators.values() if c.client is not client]
-    fremd = {neuron for c in andere for neuron in c.neuron_by_node.values()}
-    return frozenset(
-        e.unique_id
-        for e in _ohne_beschreibung(hass, entry, coordinators, behaltene=True)
-        if e.disabled_by is None and e.unique_id.split("-", 1)[0] not in fremd
-    )
-
-
-@callback
-def steuerung_unbekannt(hass: HomeAssistant, entry: ConfigEntry, client: Any) -> bool:
-    """Ob der Eintrag Steuerungen führt, aber keine unter der Kennung dieses Clients.
-
-    Die Kennung ist die kleinste Seriennummer; fehlt deren Knoten, entstünde die Steuerung doppelt.
-    """
-    geraete = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-    kennungen = {wert for g in geraete for bereich, wert in g.identifiers if bereich == DOMAIN}
-    bekannt = {k for k in kennungen if k.startswith("steuerung-")}
-    return bool(bekannt) and client.steuerung_kennung() not in bekannt
 
 
 def behalten(eintrag: er.RegistryEntry) -> bool:

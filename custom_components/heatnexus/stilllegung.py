@@ -275,11 +275,6 @@ def abwahl_vormerken(
     offen[entry.entry_id] = {**offen.get(entry.entry_id, {}), **kennungen}
 
 
-def abwahl_ansehen(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
-    """Die vorgemerkten Kennungen, ohne die Vormerkung einzulösen."""
-    return set((hass.data.get(DOMAIN, {}).get("_abwahl") or {}).get(entry.entry_id, ()))
-
-
 def abwahl_abholen(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str | None]:
     """Die Vormerkung einlösen – sie gilt genau einmal."""
     offen = hass.data.get(DOMAIN, {}).get("_abwahl")

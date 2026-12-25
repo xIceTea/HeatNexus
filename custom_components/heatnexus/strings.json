@@ -16,6 +16,7 @@
     },
     "error": {
       "cannot_connect": "No response from {adresse}.",
+      "aufbau_unlesbar": "The controller at {adresse} is currently not reporting all parts of the system. Please try again in a few minutes.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
@@ -479,6 +480,7 @@
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
       "cannot_connect": "No response from {adresse}.",
+      "aufbau_unlesbar": "The controller at {adresse} is currently not reporting all parts of the system. Please try again in a few minutes.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
@@ -1486,6 +1488,9 @@
     },
     "wert_abruf_status": {
       "message": "The system {anlage} responds to the request with HTTP {status}."
+    },
+    "angaben_unlesbar": {
+      "message": "The system {anlage} returns malformed data."
     },
     "struktur_unlesbar": {
       "message": "The system {anlage} does not return its structure (HTTP {status})."

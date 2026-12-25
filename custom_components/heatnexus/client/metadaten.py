@@ -323,12 +323,14 @@ class MetadatenMixin:
             d["write_prot"] = m.get("writeProt")
         self._auswahl_eingrenzen(d, m)
         self._zahlenbereich(d, m)
-        if (einheit := m.get("unit")) and d["type"] in ("number", "sensor"):
-            if not isinstance(einheit, str):
-                self._uebersprungen = True
-                einheit = d.get("unit")
+        if m.get("unit") and d["type"] in ("number", "sensor"):
             gnmn = gnmn_aus_oid(d.get("oid")) or ""
-            d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, einheit)
+            einheit = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
+            if not isinstance(einheit, str):
+                _LOGGER.debug("%s (%s) entfällt: unlesbare Einheit", d["name"], d.get("oid"))
+                self._uebersprungen = True
+                return False
+            d["unit"] = einheit
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke und entsteht abgeschaltet statt dauerhaft
         # „nicht verfügbar“; wer ihn einschaltet, behält ihn. Netzwerkvariablen melden hier immer „-“,
@@ -389,7 +391,7 @@ class MetadatenMixin:
     def _schreibschutz_anwenden(self, d: dict, m: dict) -> None:
         """Ein schreibgeschützter Datenpunkt wird nur angezeigt."""
         if m.get("writeProt") is True and d["type"] in self._READONLY_FALLBACK:
-            fallback = lesetyp(d["type"], m.get("unit") or d.get("unit"))
+            fallback = lesetyp(d["type"], d.get("unit") or m.get("unit"))
             _LOGGER.debug(
                 "%s (%s) ist schreibgeschützt und wird nur angezeigt", d["name"], d.get("oid")
             )

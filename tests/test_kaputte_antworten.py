@@ -1,7 +1,7 @@
 """Veränderte Antworten der Steuerung: Einrichtung, Erkennung und Abruf halten sie aus.
 
 Eine Testanlage wird nachgespielt und je Art der Anfrage jede Antwort verändert. Geprüft wird: keine
-unbehandelte Ausnahme, und ein Lauf mit Übersprungenem verliert nichts Bekanntes oder scheitert.
+unbehandelte Ausnahme, und ein Lauf mit Übersprungenem gelingt nur über einem Stand, den er wiederfindet.
 """
 
 from __future__ import annotations
@@ -256,8 +256,8 @@ async def _neu(art: str, veraendern) -> list[str]:
     spiel.stoerung = (art, veraendern)
     for schritt in (client.async_init_basic, client.async_init, client.fetch_all):
         if await _erlaubt(schritt()) is not None:
-            break
-    return []
+            return []
+    return ["trotz Übersprungenem ohne Stand gelungen"] if client.uebersprungen else []
 
 
 @pytest.mark.parametrize("art", sorted(FELDER))
@@ -275,14 +275,143 @@ async def test_veraenderte_antworten(ablauf, art):
 
 @pytest.mark.parametrize("anlage", anlagen())
 async def test_ein_unlesbarer_eintrag_kostet_nur_sich_selbst(anlage):
-    """Steht dauerhaft Unlesbares in `/1`, gelingen Einrichtung und jeder weitere Lauf vollständig."""
-    ungestoert, _spiel, _daten = await _guter_stand(anlage)
-    client, spiel = _client(anlage)
+    """Verdeckt dauerhaft Unlesbares in `/1` nichts Bekanntes, gelingt jeder weitere Lauf."""
+    client, spiel, _daten = await _guter_stand(anlage)
+    vorher = _merkmale(client)
     spiel.stoerung = ("struktur", _dazu(None))
-    for lauf in (client.async_init_basic(), client.async_init(), client.async_init(erzwingen=True)):
-        await lauf
+    await client.async_init(erzwingen=True)
+    assert client.uebersprungen
+    assert _merkmale(client) == vorher
+
+
+def _merkmale(client) -> dict[str, tuple]:
+    return {d["id"]: (d["type"], d.get("unit"), d["device_name"]) for d in client.devices}
+
+
+@pytest.mark.parametrize("eintrag", [None, "x", {"nodeId": 99, "functions": [None]}])
+async def test_ohne_stand_scheitert_ein_lauf_mit_uebersprungenem(eintrag):
+    """Was hinter dem Eintrag steckt, weiß niemand; das Laden scheitert und wird wiederholt."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    client, spiel = _client()
+    spiel.stoerung = ("struktur", _dazu(eintrag))
+    with pytest.raises(CannotConnect) as fehler:
+        await client.async_init_basic()
+    assert fehler.value.translation_key == "angaben_unlesbar"
+
+
+@pytest.mark.parametrize("wert", [["m"], {"x": 1}, 7])
+async def test_ohne_stand_entsteht_keine_entitaet_ohne_ihre_einheit(wert):
+    """Nach den Grunddaten sind die Einheiten der Menüseiten unlesbar; gespeichert würde das bleiben."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    ungestoert, _spiel, _daten = await _guter_stand()
+    client, spiel = _client()
+    await client.async_init_basic()
+    grunddaten = _merkmale(client)
+    spiel.stoerung = ("menueseite", _feld("unit", lambda _alt: wert))
+    with pytest.raises(CannotConnect):
+        await client.async_init()
+    assert not client.export_discovery()["vollstaendig"]
+    assert _merkmale(client) == grunddaten
+    spiel.stoerung = None
+    await client.async_init(erzwingen=True)
+    assert _merkmale(client) == _merkmale(ungestoert)
+
+
+async def test_neues_mit_unlesbarer_einheit_entsteht_nicht():
+    """Kommt mit einer neuen Fassung ein Wert dazu, dessen Einheit unlesbar ist, bleibt er weg."""
+    client, spiel, _daten = await _guter_stand()
+    neu = next(d for d in client.devices if d["type"] == "sensor" and d.get("unit") == "%")
+    client.devices.remove(neu)
+    vorher = _merkmale(client)
+
+    def _einheit(d, s):
+        return [{**e, "unit": ["%"]} if e.get("OID") == neu["oid"] else e for e in d], s
+
+    spiel.stoerung = ("menueseite", _einheit)
+    await client.async_init(erzwingen=True)
+    assert client.uebersprungen
+    assert _merkmale(client) == vorher
+
+
+UNGEWERTET = {
+    "gesperrt ohne Namen": {"fctId": 9, "fctType": 16, "lock": True},
+    "gesperrt ohne Nummer": {"fctType": 16, "lock": True},
+    "gesperrt mit Liste": {"fctId": [9], "fctType": [16], "name": 7, "lock": True},
+    "unbekannt ohne Namen": {"fctId": 9, "fctType": 999, "lock": False},
+    "unbekannt ohne Nummer": {"fctType": 999, "lock": False},
+    "Adressraum ohne Namen": {"fctId": 9, "fctType": -1, "lock": False},
+}
+
+
+@pytest.mark.parametrize("funktion", UNGEWERTET.values(), ids=UNGEWERTET)
+async def test_an_einer_ungewerteten_funktion_fehlt_nichts(funktion):
+    """Sie gilt nie als übersprungen: Einrichtung und Umbau laufen wie ohne sie."""
+
+    def _mit_funktion(d, s):
+        return [{**k, "functions": [*k["functions"], funktion]} for k in d], s
+
+    client, spiel = _client()
+    spiel.stoerung = ("struktur", _mit_funktion)
+    await client.async_init_basic()
+    await client.async_init()
+    assert not client.uebersprungen
+    ungestoert, _spiel, _daten = await _guter_stand()
+    assert _merkmale(client) == _merkmale(ungestoert)
+
+    umbau = {"nodeId": 77, "neuronId": "NEU", "functions": []}
+    for _takt in range(2):
+        await client._struktur_pruefen(_mit_funktion([*spiel.daten["struktur"], umbau], 200)[0])
+    assert client.strukturaenderung_abholen()
+
+
+async def test_eine_null_als_adresse_verdeckt_nichts():
+    """Die Erkennung liest die Datenpunkte einzeln; auch eine neue Anlage wird vollständig."""
+    ungestoert, _spiel, _daten = await _guter_stand()
+    client, spiel = _client()
+    spiel.stoerung = ("menueseite", _feld("OID", lambda _alt: 0))
+    await client.async_init_basic()
+    await client.async_init()
+    assert not client.uebersprungen
+    assert _merkmale(client) == _merkmale(ungestoert)
+
+
+@pytest.mark.parametrize("einheit", [["¤/kWh"], {"x": 1}, 7])
+async def test_eine_gepflegte_einheit_haelt_eine_unlesbare_aus(einheit):
+    """Bei eigener Einheit der Baureihe zählt die der Anlage nicht, auch nicht beim Schreibschutz."""
+    from custom_components.heatnexus.geraete import waermepumpe_direkt
+
+    client, _spiel, _daten = await _guter_stand()
+    gnmn, erwartet = next(iter(waermepumpe_direkt.EINHEITEN.items()))
+    d = client._deskriptor(
+        name="Preis", type="number", oid=f"/1/15/0/{gnmn}/0", fct_type=waermepumpe_direkt.FCT_TYPE
+    )
+    assert client._metadaten_anwenden(d, {"value": "1", "unit": einheit, "writeProt": True})
+    assert (d["type"], d["unit"]) == ("sensor", erwartet)
+    assert not client.uebersprungen
+
+
+@pytest.mark.parametrize("einheit", [["°C"], {"x": 1}, 7])
+async def test_eine_schreibgeschuetzte_zahl_mit_unlesbarer_einheit_wird_uebersprungen(einheit):
+    client, _spiel, _daten = await _guter_stand()
+    d = client._deskriptor(name="Soll", type="number", unit="°C", oid="/1/15/0/3/50/0")
+    assert not client._metadaten_anwenden(d, {"value": "1", "unit": einheit, "writeProt": True})
+    assert client.uebersprungen
+
+
+async def test_ein_unlesbarer_bausteinname_wird_beim_naechsten_lauf_wieder_gelesen():
+    """Auch halb Gelesenes gilt nicht als gelesen, sonst fehlte der Name dauerhaft."""
+    client, spiel, _daten = await _guter_stand()
+    client.werksbezeichnung = {}
+    spiel.daten["endpunkte"]["/api/1.0/nodes"] = [[*NODES, {"nodeId": 16, "device": "x"}], 200]
+    for _lauf in range(2):
+        await client.async_init(erzwingen=True)
         assert client.uebersprungen
-    assert _kennungen(client) == _kennungen(ungestoert)
+    spiel.daten["endpunkte"]["/api/1.0/nodes"] = [NODES, 200]
+    await client.async_init(erzwingen=True)
+    assert not client.uebersprungen
+    assert client.werksbezeichnung == {"15": "Modul"}
 
 
 @pytest.mark.parametrize("wert", [["m"], {"x": 1}, 7])
@@ -331,3 +460,35 @@ async def test_eine_struktur_ohne_lesbaren_knoten_richtet_nichts_ein(monkeypatch
     spiel.stoerung = ("struktur", lambda _d, s: (antwort, s))
     with pytest.raises(CannotConnect):
         await client.async_init_basic()
+
+
+@pytest.mark.parametrize("unlesbar", [None, "x", {"nodeId": 16, "neuronId": ["x"]}])
+async def test_die_einrichtung_lehnt_einen_unlesbaren_knoten_ab(monkeypatch, unlesbar):
+    """Sonst rechnete sie mit der falschen Seriennummer, und die Steuerung entstünde später doppelt."""
+    from custom_components.heatnexus import config_flow, formulare
+
+    struktur = Nachspiel(ANLAGE).daten["struktur"]
+    antwort = struktur
+
+    async def _get(self, url, semaphore=None):
+        return antwort, 200
+
+    monkeypatch.setattr(formulare.WindhagerHttpClient, "_get", _get)
+    gelesen, fehler, _benutzer = await config_flow._anmelden(HOST, "x", 80)
+    assert not fehler
+    assert formulare.anlagenkennung(gelesen) == formulare.anlagenkennung(struktur)
+    antwort = [unlesbar, *struktur[1:]]
+    assert (await config_flow._anmelden(HOST, "x", 80))[:2] == (None, "aufbau_unlesbar")
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_die_neuen_meldungen_stehen_in_jeder_sprache(sprache):
+    from pathlib import Path
+
+    from custom_components import heatnexus
+
+    datei = Path(heatnexus.__file__).parent / "translations" / f"{sprache}.json"
+    texte = json.loads(datei.read_text(encoding="utf-8"))
+    assert "{anlage}" in texte["exceptions"]["angaben_unlesbar"]["message"]
+    for bereich in ("config", "options"):
+        assert "{adresse}" in texte[bereich]["error"]["aufbau_unlesbar"]

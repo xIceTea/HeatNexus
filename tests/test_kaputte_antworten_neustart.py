@@ -94,6 +94,23 @@ class Haus:
 
         return Store(self.hass, DISCOVERY_STORE_VERSION, store_key(self.entry, host))
 
+    async def start_scheitert(self) -> None:
+        """Das Laden scheitert; Home Assistant versucht es von selbst wieder."""
+        from homeassistant.exceptions import ConfigEntryNotReady
+
+        vorher = self.aktive()
+        with pytest.raises(ConfigEntryNotReady):
+            await self.start()
+        assert self.aktive() == vorher
+        assert await self.fassung() is None
+
+    def steuerungen(self) -> set[str]:
+        from homeassistant.helpers import device_registry as dr
+
+        geraete = dr.async_entries_for_config_entry(dr.async_get(self.hass), self.entry.entry_id)
+        kennungen = {wert for g in geraete for _bereich, wert in g.identifiers}
+        return {k for k in kennungen if k.startswith("steuerung-")}
+
     async def start(self, version: str = VERSION_NEU) -> dict[str, int]:
         """Home Assistant startet neu; zurück kommen die vollen Läufe je Steuerung."""
         import custom_components.heatnexus as heatnexus
@@ -117,7 +134,7 @@ class Haus:
                 hass, entry, client, store, host, scope, abdruck, host, mem, version
             )
             if not geladen:
-                await heatnexus._grunddaten_holen(hass, entry, client, host)
+                await heatnexus._grunddaten_lesen(client, host)
             koordinator = self._koordinator(client, host)
             await koordinator.async_refresh()
             self.koordinatoren[host] = koordinator
@@ -183,28 +200,23 @@ def _funktion_null(d, s):
 
 
 def _ohne_adresse(d, s):
-    """Eine Menüseite, deren erste Einträge keine lesbare Adresse führen."""
-    return [{**e, "OID": [e["OID"]]} for e in d[:3]] + d[3:], s
+    """Eine Menüseite, deren erste Einträge keine lesbare Adresse führen; Buswerte haben keine."""
+    return [{**e, "OID": [e["OID"]]} if "OID" in e else e for e in d[:3]] + d[3:], s
 
 
-@pytest.mark.parametrize("stand", ["gespeichert", "neu einlesen"])
 @pytest.mark.parametrize("hosts", [(HOST,), (HOST, ZWEITE)], ids=["eine", "zwei"])
-async def test_ein_verdeckter_knoten_wird_ueber_mehrere_starts_nicht_stillgelegt(
-    hass, hosts, stand
-):
+async def test_ein_verdeckter_knoten_wird_ueber_mehrere_starts_nicht_stillgelegt(hass, hosts):
     """Steckt Bekanntes hinter Unlesbarem, gilt der Lauf als gescheitert, bis `/1` wieder lesbar ist."""
     haus = Haus(hass, hosts)
     await haus.start(VERSION_ALT)
     vorher = haus.aktive()
-    if stand == "neu einlesen":
-        await haus.neu_einlesen()
     haus.spiele[HOST].stoerung = ("struktur", _zweiter_knoten_null)
 
     for _start in range(3):
         laeufe = await haus.start()
         assert laeufe[HOST] == 3
         assert haus.aktive() == vorher
-        assert await haus.fassung() == (VERSION_ALT if stand == "gespeichert" else None)
+        assert await haus.fassung() == VERSION_ALT
     if ZWEITE in hosts:
         assert await haus.fassung(ZWEITE) == VERSION_NEU
 
@@ -215,73 +227,119 @@ async def test_ein_verdeckter_knoten_wird_ueber_mehrere_starts_nicht_stillgelegt
     assert await haus.start() == {}
 
 
-@pytest.mark.parametrize("stand", ["gespeichert", "neu einlesen"])
-async def test_eine_verdeckte_funktion_wird_nicht_stillgelegt(hass, stand):
+async def test_eine_verdeckte_funktion_wird_nicht_stillgelegt(hass):
     """Die Erkennung sucht sie am Knoten; der bekannte Gerätename bleibt."""
     haus = Haus(hass, (HOST,))
     await haus.start(VERSION_ALT)
     vorher, namen = haus.aktive(), haus.geraetenamen()
-    if stand == "neu einlesen":
-        await haus.neu_einlesen()
     haus.spiele[HOST].stoerung = ("struktur", _funktion_null)
     for _start in range(2):
         await haus.start()
         assert haus.aktive() == vorher
-        assert stand == "neu einlesen" or haus.geraetenamen() == namen
+        assert haus.geraetenamen() == namen
+
+
+@pytest.mark.parametrize("stoerung", [_zweiter_knoten_null, _funktion_null, _dazu(None)])
+async def test_ohne_gespeicherten_stand_scheitert_das_laden(hass, stoerung):
+    """Nach `rediscover` fehlt der Vergleich; gespeichert, stillgelegt und angelegt wird nichts."""
+    haus = Haus(hass, (HOST,))
+    await haus.start(VERSION_ALT)
+    vorher, namen = haus.aktive(), haus.geraetenamen()
+    await haus.neu_einlesen()
+    haus.spiele[HOST].stoerung = ("struktur", stoerung)
+    for _start in range(2):
+        await haus.start_scheitert()
     haus.spiele[HOST].stoerung = None
-    await haus.start(VERSION_SPAETER)
+    assert await haus.start(VERSION_SPAETER) == {HOST: 1}
     assert haus.aktive() == vorher
     assert haus.geraetenamen() == namen
 
 
-async def test_dauerhaft_unlesbares_haelt_eine_neue_anlage_nicht_auf(hass):
-    """Verdeckt der Eintrag nichts Bekanntes, gelingen Einrichtung, Aktualisierung und Abwahl."""
+async def test_abgeschaltete_entitaeten_werden_nicht_zum_loeschen_angeboten(hass):
+    """Sind alle Entitäten eines Knotens abgeschaltet, verrät nur `/1` selbst, dass er fehlt."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import verwaiste
+
     haus = Haus(hass, (HOST,))
-    haus.spiele[HOST].stoerung = ("struktur", _dazu(None))
-    assert await haus.start(VERSION_ALT) == {HOST: 1}
-    vorher = haus.aktive()
-    assert vorher
-    assert await haus.start(VERSION_ALT) == {}
-    assert await haus.start(VERSION_NEU) == {HOST: 1}
+    await haus.start(VERSION_ALT)
+    neuron = haus.spiele[HOST].daten["struktur"][1]["neuronId"]
+    register = er.async_get(hass)
+    for e in er.async_entries_for_config_entry(register, haus.entry.entry_id):
+        if e.unique_id.startswith(neuron):
+            register.async_update_entity(e.entity_id, disabled_by=er.RegistryEntryDisabler.USER)
     await haus.neu_einlesen()
-    assert await haus.start(VERSION_SPAETER) == {HOST: 1}
-    assert haus.aktive() == vorher
-    assert await haus.fassung() == VERSION_SPAETER
-
-    hass.config_entries.async_update_entry(haus.entry, options={HOST: {"levels": ["info"]}})
-    assert await haus.start(VERSION_SPAETER) == {HOST: 1}
-    assert vorher - haus.aktive()
+    haus.spiele[HOST].stoerung = ("struktur", _zweiter_knoten_null)
+    await haus.start_scheitert()
+    assert not verwaiste.finden(hass, haus.entry, haus.koordinatoren)
 
 
-async def test_eine_unlesbare_adresse_im_menue_legt_nichts_still(hass):
-    """Die übersprungenen Datenpunkte liest die Erkennung einzeln nach."""
+async def test_dauerhaft_unlesbares_haelt_eine_aktualisierung_nicht_auf(hass):
+    """Verdeckt der Eintrag nichts Bekanntes, gilt der dritte Versuch, und der nächste Start ist ruhig."""
     haus = Haus(hass, (HOST,))
     await haus.start(VERSION_ALT)
     vorher = haus.aktive()
-    haus.spiele[HOST].stoerung = ("menueseite", _ohne_adresse)
-    for loeschen in (False, True):
-        if loeschen:
-            await haus.neu_einlesen()
-        await haus.start()
+    haus.spiele[HOST].stoerung = ("struktur", _dazu(None))
+    for version in (VERSION_NEU, VERSION_SPAETER):
+        assert await haus.start(version) == {HOST: 3}
+        assert await haus.fassung() == version
+        assert await haus.start(version) == {}
         assert haus.aktive() == vorher
 
 
-async def test_fehlt_die_kleinste_seriennummer_scheitert_das_laden(hass):
-    """Ihr Knoten gibt der Steuerung die Kennung; ohne ihn entstünde sie ein zweites Mal."""
-    from homeassistant.exceptions import ConfigEntryNotReady
-    from homeassistant.helpers import device_registry as dr
+async def test_voruebergehend_verdecktes_neues_kommt_mit_der_wiederholung(hass):
+    """Eine neue Fassung liest mehr; steckt das beim ersten Versuch hinter Unlesbarem, folgt ein zweiter."""
+    from homeassistant.helpers import entity_registry as er
 
     haus = Haus(hass, (HOST,))
-    struktur = haus.spiele[HOST].daten["struktur"]
-    struktur.sort(key=lambda k: k["neuronId"])
     await haus.start(VERSION_ALT)
-    geraete = dr.async_entries_for_config_entry(dr.async_get(hass), haus.entry.entry_id)
-    await haus.neu_einlesen()
+    speicher = haus._speicher(HOST)
+    stand = await speicher.async_load()
+    neuron = haus.spiele[HOST].daten["struktur"][1]["neuronId"]
+    alle = stand["data"]["devices"]
+    stand["data"]["devices"] = [d for d in alle if not d["id"].startswith(neuron)]
+    assert len(stand["data"]["devices"]) < len(alle)
+    await speicher.async_save(stand)
+    register = er.async_get(hass)
+    for e in er.async_entries_for_config_entry(register, haus.entry.entry_id):
+        if e.unique_id.startswith(neuron):
+            register.async_remove(e.entity_id)
+    versuche = []
+
+    def _beim_ersten_versuch(d, s):
+        versuche.append(1)
+        return _zweiter_knoten_null(d, s) if len(versuche) == 1 else (d, s)
+
+    haus.spiele[HOST].stoerung = ("struktur", _beim_ersten_versuch)
+    assert await haus.start() == {HOST: 2}
+    gespeichert = (await haus._speicher(HOST).async_load())["data"]["devices"]
+    assert {d["id"] for d in gespeichert} == {d["id"] for d in alle}
+
+
+@pytest.mark.parametrize("gespeichert", [True, False])
+async def test_eine_unlesbare_adresse_im_menue_legt_nichts_still(hass, gespeichert):
+    """Mit Stand liest die Erkennung die Datenpunkte einzeln nach; ohne ihn wird nichts gespeichert."""
+    haus = Haus(hass, (HOST,))
+    await haus.start(VERSION_ALT)
+    vorher = haus.aktive()
+    if not gespeichert:
+        await haus.neu_einlesen()
+    haus.spiele[HOST].stoerung = ("menueseite", _ohne_adresse)
+    assert await haus.start() == {HOST: 3}
+    assert haus.aktive() == vorher
+    assert await haus.fassung() == (VERSION_NEU if gespeichert else None)
+
+
+async def test_eine_neue_steuerung_entsteht_nur_einmal(hass):
+    """Die kleinste Seriennummer gibt ihr die Kennung; ohne deren Knoten scheitert das Laden."""
+    haus = Haus(hass, (HOST,))
+    haus.spiele[HOST].daten["struktur"].sort(key=lambda k: k["neuronId"])
     haus.spiele[HOST].stoerung = ("struktur", _erster(None))
-    with pytest.raises(ConfigEntryNotReady):
-        await haus.start()
-    danach = dr.async_entries_for_config_entry(dr.async_get(hass), haus.entry.entry_id)
-    assert danach == geraete
+    await haus.start_scheitert()
+    assert not haus.steuerungen()
+    haus.spiele[HOST].stoerung = None
+    await haus.start()
+    assert len(haus.steuerungen()) == 1
 
 
 async def test_eine_leere_struktur_laesst_den_gespeicherten_stand_stehen(hass):

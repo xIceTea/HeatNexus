@@ -28,7 +28,7 @@ import voluptuous as vol
 
 from . import abrufwahl
 from .client import WindhagerHttpClient
-from .client.gemeinsam import ist_touch, struktur_bereinigen
+from .client.gemeinsam import ist_touch, knoten_unlesbar, struktur_bereinigen
 from .client.transport import netzadresse
 from .const import (
     ABSCHNITT_PORT,
@@ -82,7 +82,7 @@ from .const import (
     UPDATE_INTERVAL,
     ZUSATZGRUPPEN,
 )
-from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
+from .exceptions import AufbauUnlesbar, CannotConnect, InvalidAuth, NameUnbekannt
 from .geraete import waermepumpe_direkt
 
 _LOGGER = logging.getLogger(__name__)
@@ -190,9 +190,12 @@ async def validate_connection(
 
     if status in (401, 403):
         raise InvalidAuth
-    # Ohne Knoten fehlt die Seriennummer, an der jede Kennung hängt.
-    if status != 200 or not (struktur := struktur_bereinigen(data)[0]):
+    if status != 200 or not isinstance(data, list):
         raise CannotConnect
+    # An den Seriennummern aller Knoten hängt die Kennung der Steuerung; ohne einen wäre sie eine andere.
+    struktur, _uebersprungen = struktur_bereinigen(data)
+    if not struktur or any(map(knoten_unlesbar, data)):
+        raise AufbauUnlesbar
     return struktur
 
 

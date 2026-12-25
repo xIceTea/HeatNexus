@@ -72,7 +72,7 @@ from .const import (
 )
 from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import ausstehend, laufzeitdaten, store_key
-from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
+from .exceptions import AufbauUnlesbar, CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
     adresse_lesen,
     anlagenkennung,
@@ -123,6 +123,9 @@ _RESERVIERTE_NETZE = tuple(
 _MAC_IM_NAMEN = re.compile(r"\[([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5})\]")
 
 
+# Fehlerschlüssel, wenn die Anmeldung gelingt, die Steuerung aber nicht jeden Knoten lesbar nennt.
+AUFBAU_UNLESBAR = "aufbau_unlesbar"
+
 _ANDERER_ZUGANG = {DEFAULT_USERNAME: SERVICE_USERNAME, SERVICE_USERNAME: DEFAULT_USERNAME}
 
 
@@ -143,6 +146,8 @@ async def _verbindung_pruefen(
         return None, "invalid_auth"
     except NameUnbekannt:
         return None, "name_unbekannt"
+    except AufbauUnlesbar:
+        return None, AUFBAU_UNLESBAR
     except CannotConnect:
         return None, "reserviertes_netz" if _im_reservierten_netz(host) else "cannot_connect"
     except Exception:
@@ -643,7 +648,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 _eigener_name(user_input),
             )
             self._noch_offen()
-            if fehler:
+            # Den Aufbau nennt nur eine angemeldete Steuerung; das Passwort stimmt also.
+            if fehler and fehler != AUFBAU_UNLESBAR:
                 errors["base"] = fehler
                 namensfeld = self._namensfeld_zu(host, user_input, fehler, gespeichert)
             else:

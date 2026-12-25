@@ -16,6 +16,7 @@
     },
     "error": {
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "aufbau_unlesbar": "De regelaar op {adresse} meldt op dit moment niet alle delen van de installatie. Probeer het over enkele minuten opnieuw.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
@@ -479,6 +480,7 @@
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
       "cannot_connect": "Geen antwoord van {adresse}.",
+      "aufbau_unlesbar": "De regelaar op {adresse} meldt op dit moment niet alle delen van de installatie. Probeer het over enkele minuten opnieuw.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
@@ -1486,6 +1488,9 @@
     },
     "wert_abruf_status": {
       "message": "De installatie {anlage} beantwoordt de aanvraag met HTTP {status}."
+    },
+    "angaben_unlesbar": {
+      "message": "De installatie {anlage} levert onjuist opgebouwde gegevens."
     },
     "struktur_unlesbar": {
       "message": "De installatie {anlage} levert haar opbouw niet (HTTP {status})."

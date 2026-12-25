@@ -331,15 +331,21 @@ class ErkennungMixin:
         if status != 200 or not isinstance(daten, list):
             self.werksbezeichnung = {}
             return
-        self.werksbezeichnung = {}
-        for knoten in daten:
-            if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
-                continue
-            geraet = knoten.get("device") or {}
-            if not isinstance(geraet, dict):
-                self._uebersprungen = True
-            elif bezeichnung := geraet.get("name"):
-                self.werksbezeichnung[str(knoten["nodeId"])] = str(bezeichnung).strip()
+        geraete_je_knoten = {
+            str(knoten["nodeId"]): knoten.get("device") or {}
+            for knoten in daten
+            if isinstance(knoten, dict) and knoten.get("nodeId") is not None
+        }
+        if not all(isinstance(geraet, dict) for geraet in geraete_je_knoten.values()):
+            # Halb gelesen fragte der nächste Lauf nicht noch einmal.
+            self._uebersprungen = True
+            self.werksbezeichnung = {}
+            return
+        self.werksbezeichnung = {
+            knoten: str(bezeichnung).strip()
+            for knoten, geraet in geraete_je_knoten.items()
+            if (bezeichnung := geraet.get("name"))
+        }
 
     def _name_fuer(self, gnmn: str, vorgabe: str | None, gepflegt: str | None = None) -> str | None:
         """Anzeigename eines Datenpunkts.
@@ -505,7 +511,7 @@ class ErkennungMixin:
 
     async def _struktur_lesen(self) -> list[dict]:
         """Knoten und Funktionen der Anlage (`/1`); eine Absage wird zum passenden Fehler."""
-        knoten, uebersprungen = struktur_bereinigen(await self.fetch("/1"))
+        knoten, uebersprungen = struktur_bereinigen(await self.fetch("/1"), _typ_bekannt)
         # Ohne einen einzigen Knoten sagt die Antwort nichts über die Anlage.
         if knoten:
             self._uebersprungen = self._uebersprungen or uebersprungen
@@ -546,10 +552,9 @@ class ErkennungMixin:
         typen: set[int] = set()
         adressraeume: list[tuple[str, tuple | None]] = []
         for device in json_devices:
-            if device.get("nodeId") is not None:
-                gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
-                typen |= gefunden[0]
-                adressraeume += gefunden[1]
+            gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
+            typen |= gefunden[0]
+            adressraeume += gefunden[1]
         if not nur_kern:
             self.mit_adressraum = bool(adressraeume)
             self._bus_entscheiden(typen)
@@ -588,8 +593,6 @@ class ErkennungMixin:
         """
         abdruck: set[str] = set()
         for knoten in json_devices:
-            if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
-                continue
             abdruck.add(str(knoten["nodeId"]))
             for fct in knoten.get("functions") or ():
                 if fct.get("lock") or not self._funktion_zaehlt(fct.get("fctType")):
@@ -605,8 +608,6 @@ class ErkennungMixin:
         namen: dict[str, str] = {}
         knotennummern: dict[str, str] = {}
         for knoten in json_devices:
-            if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
-                continue
             knotenname = str(knoten.get("name") or "").strip()
             for fct in knoten.get("functions") or ():
                 art = fct.get("fctType")
@@ -652,7 +653,7 @@ class ErkennungMixin:
             except Exception as fehler:
                 _LOGGER.debug("Struktur von %s nicht lesbar: %s", self.host, fehler)
                 return
-        knoten, uebersprungen = struktur_bereinigen(antwort)
+        knoten, uebersprungen = struktur_bereinigen(antwort, _typ_bekannt)
         # Hinter einem übersprungenen Eintrag kann Bekanntes stecken; verglichen wird dann nicht.
         if not knoten or uebersprungen:
             return
@@ -692,8 +693,6 @@ class ErkennungMixin:
     def _seriennummern_sammeln(self, json_devices: list[dict]) -> None:
         """Erst die Seriennummern einsammeln – alle Kennungen hängen daran."""
         for device in json_devices:
-            if device.get("nodeId") is None:
-                continue
             knoten = str(device["nodeId"])
             if neuron := device.get("neuronId"):
                 self.neuron_by_node[knoten] = str(neuron)

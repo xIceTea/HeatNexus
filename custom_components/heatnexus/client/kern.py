@@ -239,8 +239,6 @@ class WindhagerHttpClient(
         self._erkennung_mager = False
         # Der letzte Lauf ließ falsch geformte Angaben der Steuerung aus.
         self._uebersprungen = False
-        # Liefert die Kennungen aktiver Entitäten früherer Läufe, die der geltende Stand nicht beschreibt.
-        self.registriert: Callable[[], frozenset[str]] = frozenset
         # LON-Adressräume ohne Antwort: Bekanntes bleibt, der Lauf gilt trotzdem als vollständig.
         self._wurzel_ueberbrueckt: set[str] = set()
         # Freie Funktionen aus `/1` mit Namen, dazu jede Menüwurzel ohne Antwort in diesem Lauf.
@@ -360,6 +358,7 @@ class WindhagerHttpClient(
         self.request_count = 0
         await self._discover(nur_kern=True)
         await self._apply_metadata()
+        self._verlust_ausschliessen()
         self._compute_poll_oids()
         self._vollstaendig = False
         _LOGGER.info(
@@ -402,18 +401,19 @@ class WindhagerHttpClient(
             setattr(self, name, wert)
         self._strukturlauf_gescheitert()
 
-    def _verlust_ausschliessen(self, bekannte: list[dict] | None) -> None:
-        """Den Lauf scheitern lassen, wenn er etwas ausließ und Bekanntes nicht wiederfand.
+    def _verlust_ausschliessen(self, stand: dict | None = None) -> None:
+        """Den Lauf scheitern lassen, wenn er etwas ausließ und Bekanntes fehlen kann.
 
-        Ob es entfallen ist oder hinter der falsch geformten Angabe steckt, ist nicht zu sagen.
+        Das schließt nur ein vollständiger `stand` aus, den der Lauf ganz wiederfand.
         """
         if not self._uebersprungen:
             return
-        fehlt = {m[0] for m in _merkmale(bekannte) - _merkmale(self.devices)}
-        fehlt |= self.registriert() - {d.get("id") for d in self.devices}
-        if fehlt:
+        if stand and stand["_vollstaendig"]:
+            fehlt = {m[0] for m in _merkmale(stand["devices"]) - _merkmale(self.devices)}
+            if not fehlt:
+                return
             _LOGGER.debug("%s: nicht wiedergefunden: %s", self.host, sorted(map(str, fehlt)))
-            raise mit_text(CannotConnect, "struktur_unlesbar", anlage=self.host, status=200)
+        raise mit_text(CannotConnect, "angaben_unlesbar", anlage=self.host)
 
     def _strukturlauf_gescheitert(self) -> None:
         """Der alte Abdruck gilt wieder; die Abweichung meldet sich nach wachsender Pause neu."""
@@ -484,7 +484,7 @@ class WindhagerHttpClient(
             nach_discovery = self.request_count
             await self._apply_metadata()
             self._compute_poll_oids()
-            self._verlust_ausschliessen(stand["devices"])
+            self._verlust_ausschliessen(stand)
         except BaseException:
             self._stand_zuruecksetzen(stand)
             raise

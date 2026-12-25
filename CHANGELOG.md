@@ -31,8 +31,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
-- Falsch aufgebaute Angaben der Steuerung werden beim Einlesen übersprungen; bekannte Entitäten bleiben aktiv.
+- Falsch aufgebaute Angaben der Steuerung halten eine Aktualisierung nicht mehr auf, solange keine bekannte Entität fehlt.
 - Der bekannte Stand bleibt erhalten, wenn die Steuerung beim Einlesen keine Anlagenteile nennt.
+- Die Einrichtung nennt den Grund, wenn die Steuerung nicht alle Anlagenteile lesbar liefert.
 - Strompreise in SEK, NOK, DKK und CHF werden erkannt.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.

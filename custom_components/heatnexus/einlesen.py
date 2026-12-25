@@ -22,7 +22,6 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import verwaiste
 from .const import (
     AUSSTEHEND_PAUSE,
     BACKOFF_MAX,
@@ -39,7 +38,7 @@ from .erkennungsstand import (
     systems,
     umfang_der_anlage,
 )
-from .stilllegung import abgewaehlte_entitaeten_stilllegen, abwahl_ansehen
+from .stilllegung import abgewaehlte_entitaeten_stilllegen
 from .texte import woerterbuch
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,6 +57,7 @@ EINLESEN_FEHLER = "fehler"
 # Gründe eines Laufs mit Lücken; sie gehen nur ins Protokoll.
 GRUND_METADATEN = "Metadaten unvollständig"
 GRUND_MAGERSCHUTZ = "Magerschutz, der bekannte Stand bleibt"
+GRUND_UEBERSPRUNGEN = "falsch geformte Angaben übersprungen"
 
 TEXT_LAEUFT = (
     "**{titel}** wird gerade vollständig eingelesen.\n\n"
@@ -160,15 +160,6 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
     entry.async_on_unload(async_call_later(hass, MELDUNG_VERZOEGERUNG, _melden))
 
 
-def _fruehere_kennungen(hass: HomeAssistant, entry: ConfigEntry, client) -> frozenset[str]:
-    """Aktive Entitäten früherer Läufe, die noch niemand beschreibt; Abgewähltes zählt nicht."""
-    daten = laufzeitdaten(entry)
-    if not daten:
-        return frozenset()
-    offen = verwaiste.unbeschrieben(hass, entry, daten["coordinators"], client)
-    return offen - abwahl_ansehen(hass, entry)
-
-
 async def vollabzug(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -191,7 +182,6 @@ async def vollabzug(
     einer Aktualisierung: Die Anzeige steht schon, hier kommt nur dazu, was
     die neue Fassung zusätzlich erkennt.
     """
-    client.registriert = partial(_fruehere_kennungen, hass, entry, client)
     ergebnis = await _einlesen_mit_wiederholung(client, host, war_im_cache)
     if ergebnis == EINLESEN_FEHLER:
         _einlesen_abgeschlossen(hass, entry, host, erfolgreich=False)
@@ -247,9 +237,13 @@ async def _einlesen_mit_wiederholung(client, host: str, erzwingen: bool) -> str:
         except Exception as err:
             grund = str(err) or type(err).__name__
         else:
-            if not client.erkennung_unvollstaendig:
+            if client.erkennung_unvollstaendig:
+                grund = GRUND_MAGERSCHUTZ if client.magerlauf else GRUND_METADATEN
+            elif client.uebersprungen and pause is not None:
+                # Dahinter kann Neues stecken; erst der letzte Versuch nimmt das Überspringen hin.
+                grund = GRUND_UEBERSPRUNGEN
+            else:
                 return EINLESEN_VOLL
-            grund = GRUND_MAGERSCHUTZ if client.magerlauf else GRUND_METADATEN
             ergebnis = EINLESEN_LUECKEN
         if pause is None:
             _LOGGER.warning("%s konnte nicht vollständig eingelesen werden: %s", host, grund)

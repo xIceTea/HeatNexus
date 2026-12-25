@@ -149,6 +149,7 @@ class _Client:
         self.fehler = fehler
         self.laeufe = 0
         self.erkennung_unvollstaendig = False
+        self.uebersprungen = False
         self.magerlauf = False
         self.stumme_teile = []
 
@@ -188,6 +189,15 @@ async def test_ein_unvollstaendiger_lauf_wird_wiederholt(ohne_pause):
 
     ergebnis = await ohne_pause._einlesen_mit_wiederholung(client, "192.0.2.10", False)
     assert ergebnis == ohne_pause.EINLESEN_LUECKEN
+    assert client.laeufe == 3
+
+
+async def test_erst_der_letzte_versuch_nimmt_uebersprungenes_hin(ohne_pause):
+    client = _Client([])
+    client.uebersprungen = True
+
+    ergebnis = await ohne_pause._einlesen_mit_wiederholung(client, "192.0.2.10", False)
+    assert ergebnis == ohne_pause.EINLESEN_VOLL
     assert client.laeufe == 3
 
 

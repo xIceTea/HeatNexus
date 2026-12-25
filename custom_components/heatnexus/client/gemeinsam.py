@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import contextlib
 import math
+from typing import Any
 
-from ..const import EXTRA_OIDS_BY_FCT, FCT_ENTITY_MAP, PROFIL_SCHONGANG, PROFIL_STANDARD
+from ..const import (
+    EXTRA_OIDS_BY_FCT,
+    FCT_ENTITY_MAP,
+    FCT_NV,
+    PROFIL_SCHONGANG,
+    PROFIL_STANDARD,
+)
 
 # Die Ebenenliste in der Reihenfolge, in der eine Adresse ihre Ebene bekommt.
 # `overview` ist die Titelseite des Herstellers: Sie hebt eine Adresse aus
@@ -137,24 +145,24 @@ MELDUNGS_SENSOREN = (
 )
 
 
-def struktur_bereinigen(daten: object) -> tuple[list[dict], bool]:
+def struktur_bereinigen(
+    daten: object, ausgewertet: Callable[[Any], bool] = lambda _typ: False
+) -> tuple[list[dict], bool]:
     """Die lesbaren Knoten aus `/1`; dazu, ob ein falsch geformter Eintrag übersprungen wurde.
 
-    Ein Eintrag ohne Knotennummer ist kein Knoten und fällt ohne Vermerk weg.
+    Geprüft werden nur Funktionen, deren Typ `ausgewertet` nennt; ohne Knotennummer ist es kein Knoten.
     """
     if not isinstance(daten, list):
         return [], True
     knoten: list[dict] = []
     uebersprungen = False
     for roh in daten:
-        if isinstance(roh, dict) and roh.get("nodeId") is None:
-            continue
-        if not _knoten_lesbar(roh):
+        if knoten_unlesbar(roh):
             uebersprungen = True
-            continue
-        funktionen, fehlt = _funktionen_bereinigen(roh.get("functions", []))
-        uebersprungen = uebersprungen or fehlt
-        knoten.append({**roh, "functions": funktionen})
+        elif roh.get("nodeId") is not None:
+            funktionen, fehlt = _funktionen_bereinigen(roh.get("functions", []), ausgewertet)
+            uebersprungen = uebersprungen or fehlt
+            knoten.append({**roh, "functions": funktionen})
     return knoten, uebersprungen
 
 
@@ -162,30 +170,38 @@ def _ist_nummer(wert: object) -> bool:
     return isinstance(wert, str | int)
 
 
-def _knoten_lesbar(roh: object) -> bool:
+def knoten_unlesbar(roh: object) -> bool:
     """An Knoten- und Seriennummer hängen alle Kennungen; geraten wird keine."""
-    if not isinstance(roh, dict) or not _ist_nummer(roh["nodeId"]):
+    if not isinstance(roh, dict):
+        return True
+    if (nummer := roh.get("nodeId")) is None:
         return False
-    return roh.get("neuronId") is None or _ist_nummer(roh["neuronId"])
+    return not (_ist_nummer(nummer) and isinstance(roh.get("neuronId"), str | int | None))
 
 
-def _funktionen_bereinigen(gemeldet: object) -> tuple[list[dict], bool]:
-    """Die lesbaren Funktionen eines Knotens; dazu, ob etwas übersprungen wurde."""
+def _funktionen_bereinigen(
+    gemeldet: object, ausgewertet: Callable[[Any], bool]
+) -> tuple[list[dict], bool]:
+    """Die lesbaren Funktionen eines Knotens; dazu, ob etwas übersprungen wurde.
+
+    Gesperrte und nicht ausgewertete Funktionen legt niemand an; an ihnen fehlt deshalb nichts.
+    """
     if not isinstance(gemeldet, list):
         return [], True
     lesbar: list[dict] = []
     uebersprungen = False
     for roh in gemeldet:
-        if (
-            not isinstance(roh, dict)
-            or not _ist_nummer(roh.get("fctId"))
-            or isinstance(roh.get("fctType"), list | dict)
-        ):
-            # Eine gesperrte Funktion wertet niemand aus; sie fehlt nicht.
-            uebersprungen = uebersprungen or not (isinstance(roh, dict) and roh.get("lock"))
-            continue
-        if not isinstance(roh.get("name", 0), str | None):
+        if not isinstance(roh, dict):
             uebersprungen = True
-            roh = {**roh, "name": None}
-        lesbar.append(roh)
+            continue
+        typ = roh.get("fctType")
+        typ_unlesbar = isinstance(typ, list | dict)
+        brauchbar = _ist_nummer(roh.get("fctId"))
+        if not roh.get("lock") and (typ_unlesbar or typ == FCT_NV or ausgewertet(typ)):
+            # Einen LON-Adressraum legt die Erkennung ohne seinen Namen an.
+            benannt = typ == FCT_NV or isinstance(roh.get("name", 0), str | None)
+            brauchbar = brauchbar and benannt and not typ_unlesbar
+            uebersprungen = uebersprungen or not brauchbar
+        if brauchbar:
+            lesbar.append(roh)
     return lesbar, uebersprungen
