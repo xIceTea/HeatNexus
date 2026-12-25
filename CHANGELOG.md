@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
 
 ### Behoben
 
@@ -46,7 +47,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
-- Anordnen: Beim Verschieben per Tastatur bleibt der Fokus auf Karte oder Reiter.
+- Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
+- „Zählerstand nachtragen“ versteht Tausenderpunkte wie in „18.200“ und meldet unklare Eingaben.
+- Hilfe: Die Suche findet das Nachtragen von Zählerständen, und die Erklärung nennt den Ort.
 - Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
@@ -89,7 +92,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
 - Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
 - Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
-- Verlauf: Bei vielen Heizkreisen fehlen deren Temperaturen nicht mehr in der Vorauswahl.
+- Verlauf: Bei vielen Heizkreisen verteilt sich die Vorauswahl gleichmäßig auf die Anlagenteile.
 - Verlauf: Gleichnamige Linien nennen den Heizkreis oder Kessel.
 - Steuerung: Bei mehreren Warmwasserkreisen erscheinen alle, jeweils mit Namen.
 - Schaubild: Lange Namen werden in der Mitte gekürzt, das letzte Wort bleibt lesbar.

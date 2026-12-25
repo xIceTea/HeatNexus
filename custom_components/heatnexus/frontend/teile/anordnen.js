@@ -264,7 +264,10 @@ export const AnordnenMixin = (Basis) =>
     const huelle = alle.find((knoten) => knoten.dataset.kennung === kennung);
     const taste = (gesucht) => huelle && huelle.querySelector(`[data-griff="${gesucht}"]`);
     const ziel = [taste(art), taste(GEGENTASTE[art])].find((knoten) => knoten && !knoten.disabled);
-    if (ziel) ziel.focus();
+    if (!ziel) return;
+    ziel.focus();
+    // Der Neuaufbau hat den Fokus womöglich schon ohne Rollen gesetzt. Erst die Karte, dann ihre Taste, ohne Animation.
+    [huelle, ziel].forEach((knoten) => knoten.scrollIntoView && knoten.scrollIntoView({ block: "nearest", inline: "nearest" }));
   }
 
   /** Ziehen und Ablegen: der schnelle Weg für die Maus. */

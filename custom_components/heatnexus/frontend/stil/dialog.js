@@ -72,7 +72,7 @@ export const DIALOG = `
     background: var(--hn-flaeche); font-size: var(--hn-schrift-14); font-variant-numeric: tabular-nums;
   }
   .zn-grund { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-fehler-schrift); }
-  .zn-lage { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  :is(.zn-lage, .zn-endgueltig) { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zn-dialog.falsch .zn-ergebnis { background: var(--hn-fehler-hauch); color: var(--hn-fehler-schrift); }
   .zn-dialog.falsch .zn-feld { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
 `;

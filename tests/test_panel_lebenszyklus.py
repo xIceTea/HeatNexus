@@ -198,6 +198,16 @@ def test_beim_anordnen_folgt_der_fokus_dem_reiter(befund):
     assert fokus["auge"] == ["Einblenden: Verlauf", "Ausblenden: Verlauf"]
 
 
+def test_beim_anordnen_kommt_die_verschobene_stelle_ins_bild(befund):
+    """Ohne Animation, damit „Bewegung reduzieren“ gilt; die Maus rollt nichts."""
+    assert befund["insBild"] == {
+        "mitte": ["a|Heizkreis 2|nearest|auto", "vor|nearest|auto"],
+        "rand": ["a|Heizkreis 2|nearest|auto", "nach|nearest|auto"],
+        "reiter": ["reiter-verlauf|nearest|auto", "auge|nearest|auto"],
+        "maus": 0,
+    }
+
+
 def test_ein_fenster_gibt_den_fokus_auch_nach_einem_neuaufbau_zurueck(befund):
     fokus = befund["fokusHalten"]
     assert fokus["nachFenster"] == "Vorlauf 32,0 °C"
