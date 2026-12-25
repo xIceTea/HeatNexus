@@ -242,6 +242,8 @@ class KurveMixin:
             return _ANDERE.get(
                 regel.ZUSTAND_JE_ART.get(g.absenkung_art), "Anderer Eingriff geht vor"
             )
+        if g.absenkung_art == regel.KURVE and regel.absenkung_schaltet_ab(lage, g):
+            return regel.KREIS_AUS
         if regel.nur_ww_in_reichweite(lage, g, self.werte):
             return "Nur Warmwasser in Reichweite"
         return None

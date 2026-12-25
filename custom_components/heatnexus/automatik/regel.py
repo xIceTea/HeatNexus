@@ -78,6 +78,9 @@ SONDERBETRIEB = {
 }
 # `2/9` während einer befristeten Vorgabe (`3/4` + `2/10`), gleich wer sie gesetzt hat.
 VORGABE = 4
+# So lange muss der Heizkreis aus sein, bis die Absenkung als Ursache gilt; ein Abruf genügt nicht.
+KREIS_AUS_WARTEN = timedelta(minutes=30)
+KREIS_AUS = "Heizkreis durch die Absenkung abgeschaltet"
 # So weit darf die Restzeit an der Steuerung über der eigenen liegen; die Steuerung zählt in ganzen Minuten.
 VORGABE_TOLERANZ_MIN = 5.0
 
@@ -173,6 +176,8 @@ class Lage:
     brand_seit: datetime | None = None
     # Raumfühler mit `3/7` Kompensation über 0 oder ungelesen: Sie verstärkt jede Absenkung am Vorlauf.
     raumeinfluss: bool = False
+    # Seit wann der Vorlauf-Soll außerhalb einer Warmwasserladung 0 ist.
+    kreis_aus_seit: datetime | None = None
 
     @property
     def modell_steuert(self) -> bool:
@@ -205,6 +210,8 @@ class Gedaechtnis:
     verlaengert: bool = False
     # Tag, an dem eine Heizpause endete; am selben Tag beginnt keine neue.
     pause_sperre: str | None = None
+    # Tag, an dem eine Absenkung den Heizkreis abschaltete; am selben Tag beginnt kein Sonnentag.
+    sonne_sperre: str | None = None
 
 
 @dataclass(frozen=True)
@@ -315,6 +322,26 @@ def absenkung_laeuft(g: Gedaechtnis, jetzt: datetime) -> bool:
         g.absenkung_art is not None
         and g.absenkung_bis is not None
         and dauer(jetzt, g.absenkung_bis) > timedelta(0)
+    )
+
+
+def absenkung_schaltet_ab(lage: Lage, g: Gedaechtnis) -> bool:
+    """Ob der Kreis während der eigenen Vorgabe ausging, obwohl Heizgrenze und Raumsoll ihn heizen ließen.
+
+    Gewollte Abschaltungen zählen nicht; ohne einen der Werte gilt nein.
+    """
+    seit, von = lage.kreis_aus_seit, g.absenkung_von
+    if None in (seit, von, lage.at_steuerung, lage.grenze_steuerung, lage.soll):
+        return False
+    return (
+        g.absenkung_art in (SONNE, KURVE)
+        and absenkung_laeuft(g, lage.jetzt)
+        and lage.betriebswahl in PROGRAMMWAHL
+        and lage.betriebsart in (VORGABE, ABSENKBETRIEB)
+        and bool(lage.restzeit)
+        and seit > von
+        and dauer(seit, lage.jetzt) >= KREIS_AUS_WARTEN
+        and lage.at_steuerung < min(lage.grenze_steuerung, lage.soll) - 1.0
     )
 
 
@@ -548,6 +575,18 @@ def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entsch
     if not lage.fenster_offen:
         return None
     return Entscheidung(Zustand.FENSTER, (), "Fenster offen – Entscheidungen ausgesetzt.", g)
+
+
+def _kreis_aus(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
+    """Schaltet die Absenkung den Heizkreis ab, endet sie; heute beginnt keine neue."""
+    if g.absenkung_art != SONNE or not absenkung_schaltet_ab(lage, g):
+        return None
+    heute = lage.jetzt.date().isoformat()
+    neu = replace(ohne_absenkung(g), sonne_sperre=heute)
+    if g.absenkung_anlass == ANLASS_MODELL:
+        neu = replace(neu, pause_sperre=heute)
+    text = f"{KREIS_AUS} – Absenkung beendet."
+    return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, neu)
 
 
 def _rueckkehr_ohne_prognose(
@@ -893,6 +932,9 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
             f"{_uhr(lage.sonnenuntergang)}.",
             neu,
         )
+    if g.sonne_sperre == lage.jetzt.date().isoformat():
+        text = "Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung."
+        return Entscheidung(Zustand.PROGRAMM, (), text, g)
     minuten = min(MAX_MINUTEN, rest)
     k = sonne_absenkung(lage, w)
     ziel_soll = vorgabe_begrenzen(soll - k)
@@ -1258,7 +1300,15 @@ def entscheiden(lage: Lage, alt: Gedaechtnis, werte: Werte) -> Entscheidung:
     """Nach Vorrang: Sicherheit, Pause, Sonderbetrieb, fremde Vorgabe, Fenster, Daten, dann die Eingriffe."""
     g = _raeumen(lage, alt)
     soll = soll_bezug(lage, g)
-    for pruefung in (_sicherheit, _pause, _sonderbetrieb, _fremde_vorgabe, _fenster, _daten):
+    for pruefung in (
+        _sicherheit,
+        _pause,
+        _sonderbetrieb,
+        _fremde_vorgabe,
+        _fenster,
+        _kreis_aus,
+        _daten,
+    ):
         if (ergebnis := pruefung(lage, g, soll, werte)) is not None:
             return ergebnis
     return _eingriffe(lage, g, soll, werte)

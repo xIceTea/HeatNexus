@@ -39,6 +39,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
 - Automatik: Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
+- Automatik: Eine Absenkung endet, wenn die Steuerung dabei den Heizkreis abschaltet.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.

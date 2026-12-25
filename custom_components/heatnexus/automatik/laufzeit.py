@@ -253,6 +253,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._fenster_bis: datetime | None = None
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
+        self._kreis_aus_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
         # Restzeit `2/10` und seit wann sie so dasteht; sie zählt minütlich herunter.
         self._restzeit: tuple[float | None, datetime | None] = (None, None)
@@ -1240,6 +1241,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._soll_ersatz = None
         return soll
 
+    def _kreis_aus(self, jetzt: datetime) -> datetime | None:
+        """Seit wann der Vorlauf-Soll 0 ist; während der Warmwasserladung und ungelesen zählt es nicht."""
+        vorlauf = self._wert("/1/2/0")
+        aus = vorlauf is not None and vorlauf <= 0
+        laedt = _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
+        self._kreis_aus_seit = (self._kreis_aus_seit or jetzt) if aus and not laedt else None
+        return self._kreis_aus_seit
+
     def _restzeit_jetzt(self, jetzt: datetime) -> float | None:
         """Die Restzeit `2/10` aus dem letzten Abruf, auf `jetzt` fortgeschrieben."""
         rest = self._wert(OID_DAUER)
@@ -1551,6 +1560,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             restzeit=self._restzeit_jetzt(jetzt),
             at_steuerung=self._wert("/0/0/0"),
             vl_soll=self._wert("/1/2/0"),
+            kreis_aus_seit=self._kreis_aus(jetzt),
             beobachten=self.beobachten,
             **self._vorrang_lage(jetzt),
             **self._brand_lage(jetzt),
