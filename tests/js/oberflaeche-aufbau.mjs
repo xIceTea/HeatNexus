@@ -57,6 +57,8 @@ for (const reiter of ["uebersicht", "steuerung", "wartung", "verlauf", "zeitprog
   bilanz[reiter] = { karten: flaeche.shadowRoot.querySelectorAll(".karte").length };
 }
 
+// Die ersten Abrufe enden lassen; solange einer läuft, wartet ein Sprung.
+for (let runde = 0; runde < 20; runde++) await Promise.resolve();
 // Jeden Eintrag der Hilfe antippen: Er zeigt eine Karte oder eine Erklärung und bedient nichts.
 flaeche._befund = Object.fromEntries(
   daten.anlagen.map(({ id }) => [
