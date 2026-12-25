@@ -111,6 +111,8 @@ export const KOPFLEISTE = `
     font-weight: 600; cursor: pointer; color: var(--hn-gedaempft);
   }
   .reiter button:hover { color: var(--hn-text); }
+  /* Die rollende Leiste schnitte einen Ring außerhalb des Reiters unten ab. */
+  .reiter button:focus-visible { outline-offset: -2px; }
   .reiter button[aria-selected="true"] {
     color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent);
   }
