@@ -880,6 +880,39 @@ def test_nach_einer_beendeten_pause_heute_keine_neue(m, w):
     assert all(a.art != "pause" for a in e.aktionen)
 
 
+def _abgesenkt(m):
+    return m.Gedaechtnis(
+        absenkung_art=m.ABWESEND,
+        absenkung_von=MORGEN - timedelta(minutes=300),
+        absenkung_bis=MORGEN + timedelta(minutes=100),
+        absenkung_basis=21.0,
+        absenkung_soll=18.0,
+    )
+
+
+@pytest.mark.parametrize("minuten", [0, 97])
+def test_unbekannte_anwesenheit_beendet_und_verlaengert_nichts(m, w, minuten):
+    stand = lage(m, jetzt=MORGEN + timedelta(minutes=minuten), soll=18.0, abwesend=None)
+    e = m.entscheiden(stand, _abgesenkt(m), w)
+    assert (e.zustand, e.aktionen, e.gedaechtnis) == (m.Zustand.ABWESEND, (), _abgesenkt(m))
+    assert e.begruendung == "Anwesenheit unbekannt – abgesenkt bis 08:40."
+
+
+def test_mit_unbekannter_anwesenheit_beginnt_keine_absenkung(m, w):
+    grau = {"sonnenquote": 10.0, "abwesend": None}
+    assert m.entscheiden(lage(m, **grau), m.Gedaechtnis(), w).aktionen == ()
+    # Auch nach dem Ablauf nicht: Danach gilt wieder das Programm.
+    e = m.entscheiden(lage(m, **grau, jetzt=MORGEN + timedelta(minutes=101)), _abgesenkt(m), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    assert e.gedaechtnis.absenkung_art is None
+
+
+def test_rueckkehr_beendet_die_absenkung_sofort(m, w):
+    e = m.entscheiden(lage(m, soll=18.0, abwesend=False), _abgesenkt(m), w)
+    assert [a.art for a in e.aktionen] == ["absenkung_ende"]
+    assert e.begruendung == "Wieder jemand zu Hause – Absenkung beendet."
+
+
 def test_tiefere_abwesenheit_bleibt_vor_der_heizpause(m, w):
     g = m.Gedaechtnis(
         absenkung_art=m.ABWESEND,
@@ -915,7 +948,7 @@ def test_pause_wird_kurz_vor_ablauf_erneuert(m, w):
 
 def test_erneuern_senkt_den_sollwert_nie(m, w):
     jetzt = MORGEN + timedelta(minutes=380)
-    felder = {**MILD, "at": 14.0, "at_steuerung": 14.0, "jetzt": jetzt}
+    felder = {**MILD, "at": 16.5, "at_steuerung": 16.5, "jetzt": jetzt}
     e = m.entscheiden(lage(m, **felder), pause(m), w)
     assert [(a.art, a.soll, a.erneuern) for a in e.aktionen] == [("pause", 17.0, True)]
     assert e.gedaechtnis.absenkung_soll == 17.0
@@ -944,6 +977,139 @@ def test_pause_endet(m, w, abweichung):
     assert e.gedaechtnis.pause_sperre == jetzt.date().isoformat()
 
 
+# Grenze 17 (Steuerung), Hysterese 1 → Rückkehr unter 16.
+def _kuehl(m, at, **felder):
+    """Eine laufende Pause eine Stunde nach Beginn, trüb, die Räume am Ziel."""
+    werte = {**MILD, "jetzt": MORGEN + timedelta(hours=1), "sonnenquote": 15.0, "vl_soll": 0.0}
+    return lage(m, **{**werte, "at": at, "at_steuerung": at, **felder})
+
+
+@pytest.mark.parametrize(
+    ("geschrieben", "at", "endet"),
+    [
+        (17.0, 16.0, False),  # an der Rückkehrgrenze
+        (17.0, 15.9, True),
+        (19.0, 15.9, True),  # höher geschrieben: Die Rückkehrgrenze gilt trotzdem
+        (16.0, 16.0, False),  # kältester üblicher Beginn: AT 17,5 °C
+        (16.0, 15.9, True),
+        (15.5, 15.9, False),  # Beginn bei AT 17 °C, darunter gilt der Raumsoll
+        (15.5, 14.4, True),
+        (12.0, 11.0, False),  # im milden Band bei 13,5 °C begonnen
+        (12.0, 10.9, True),
+        (None, 16.0, False),
+        (None, 15.9, True),
+    ],
+)
+def test_fallende_at_beendet_die_pause(m, w, geschrieben, at, endet):
+    e = m.entscheiden(_kuehl(m, at), pause(m, absenkung_soll=geschrieben), w)
+    assert [a.art for a in e.aktionen] == (["absenkung_ende"] if endet else [])
+    assert (e.gedaechtnis.absenkung_art is None) is endet
+
+
+@pytest.mark.parametrize(("at", "endet"), [(4.0, False), (3.9, True)])
+def test_am_unteren_anschlag_endet_die_pause_unter_dem_milden_band(m, w, at, endet):
+    """Heizgrenze 10 °C, mildes Band ab 5 °C: 6,0 °C ist geschrieben, gleich bei welcher AT."""
+    stand = _kuehl(m, at, grenze_steuerung=10.0)
+    e = m.entscheiden(stand, pause(m, absenkung_soll=m.VORGABE_MIN), w)
+    assert [a.art for a in e.aktionen] == (["absenkung_ende"] if endet else [])
+
+
+def test_das_ende_bei_kaelte_nennt_seinen_grund_und_sperrt_den_tag(m, w):
+    e = m.entscheiden(_kuehl(m, 15.4), pause(m), w)
+    assert e.begruendung == "Außen 15,4\u202f°C unter 16,0\u202f°C – Heizpause beendet."
+    # Wärmt es am selben Tag wieder auf, beginnt keine neue Pause.
+    spaeter = lage(m, **MILD, jetzt=MORGEN + timedelta(hours=5))
+    folge = m.entscheiden(spaeter, e.gedaechtnis, w)
+    assert all(a.art != "pause" for a in folge.aktionen)
+
+
+def test_bei_kaelte_wird_die_pause_kurz_vor_ablauf_nicht_verlaengert(m, w):
+    jetzt = MORGEN + timedelta(minutes=380)
+    e = m.entscheiden(_kuehl(m, 14.0, jetzt=jetzt), pause(m), w)
+    assert [a.art for a in e.aktionen] == ["absenkung_ende"]
+
+
+def test_steigende_at_hebt_auch_das_ende_der_pause(m, w):
+    """Mild bei 13,5 °C begonnen, mittags 18,5 °C: Abends endet sie an der Rückkehrgrenze."""
+    g = m.entscheiden(lage(m, **TRUEB), m.Gedaechtnis(), w).gedaechtnis
+    mittags = lage(m, **MILD, jetzt=MORGEN + timedelta(hours=5), vl_soll=0.0)
+    g = m.entscheiden(mittags, g, w).gedaechtnis
+    assert g.absenkung_soll == 17.0
+    e = m.entscheiden(_kuehl(m, 15.9, jetzt=MORGEN + timedelta(hours=11)), g, w)
+    assert [a.art for a in e.aktionen] == ["absenkung_ende"]
+
+
+@pytest.mark.parametrize(
+    "felder",
+    [
+        {"at": 13.5, "raum": 22.2, "sonnenquote": 15.0},  # warme Räume im milden Band
+        {"at": 13.0, "at_prognose": (18.0, 18.5)},  # die Prognose trägt, kältester Beginn
+        {"at": 17.5, "mittel_heute": 17.5},  # Tagesmittel, kältester Beginn
+        {"at": 17.5, "sonnenquote": 85.0, "jetzt": MORGEN + timedelta(hours=2)},
+        {
+            "at": 17.5,
+            "sonnenquote": 15.0,
+            "vorrang_laeuft": True,
+            "vorrang_minuten": 90.0,
+        },
+        # Niedrige Heizgrenze: Der Raumsoll steht schon am unteren Anschlag der Vorgabe.
+        {"at": 5.0, "raum": 22.2, "grenze_steuerung": 10.0},
+    ],
+    ids=["raeume", "prognose", "tagesmittel", "sonne", "vorrang", "anschlag"],
+)
+def test_eine_eben_begonnene_pause_haelt_eine_etwas_kaeltere_at_aus(m, w, felder):
+    basis = {"ruhig": True, "sonnenquote": 15.0, "mittel_heute": 12.0, **felder}
+    basis["at_steuerung"] = basis["at"]
+    beginn = m.entscheiden(lage(m, **basis), m.Gedaechtnis(), w)
+    assert [a.art for a in beginn.aktionen] == ["pause"]
+    # Ein halbes Kelvin kälter und der Anlass ist vorbei: Die Pause läuft unverändert weiter.
+    danach = _kuehl(m, basis["at"] - 0.5, grenze_steuerung=basis.get("grenze_steuerung", 17.0))
+    danach = replace(danach, jetzt=beginn.gedaechtnis.absenkung_von + timedelta(minutes=5))
+    e = m.entscheiden(danach, beginn.gedaechtnis, w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.HEIZPAUSE, ())
+    assert e.gedaechtnis == beginn.gedaechtnis
+
+
+def test_nach_nur_warmwasser_unter_der_rueckkehrgrenze_haelt_die_pause(m, w):
+    """Nur Warmwasser endet bei 15 °C an der Kälte, warme Räume tragen danach die Pause."""
+    kuehl = {"at": 15.0, "at_steuerung": 15.0, "at_vor_einer_stunde": 15.0, "raum": 22.2}
+    stand = lage(m, **{**TRUEB, **kuehl}, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(hours=1)), w)
+    assert [a.art for a in e.aktionen] == ["zurueck", "pause"]
+    assert m.entscheiden(_kuehl(m, 14.5), e.gedaechtnis, w).aktionen == ()
+    ende = m.entscheiden(_kuehl(m, 12.4), e.gedaechtnis, w)
+    assert [a.art for a in ende.aktionen] == ["absenkung_ende"]
+
+
+def test_bei_fremdwaerme_folgt_auf_das_ende_bei_kaelte_die_absenkung(m, w):
+    stand = _kuehl(m, 15.0, vorrang_laeuft=True, vorrang_minuten=90.0)
+    e = m.entscheiden(stand, pause(m, absenkung_anlass="vorrang"), w)
+    assert [a.art for a in e.aktionen] == ["absenken"]
+    assert e.begruendung.startswith("Außen 15,0\u202f°C unter 16,0\u202f°C – Heizpause beendet. ")
+
+
+def test_ohne_at_der_steuerung_laeuft_die_pause_aus(m, w):
+    """Ohne den Wert endet nichts vorzeitig, verlängert wird aber auch nicht."""
+    ohne = _kuehl(m, 5.0, at_steuerung=None)
+    assert m.entscheiden(ohne, pause(m), w).zustand == m.Zustand.HEIZPAUSE
+    knapp = replace(ohne, jetzt=MORGEN + timedelta(minutes=390))
+    assert m.entscheiden(knapp, pause(m), w).aktionen == ()
+    vorbei = replace(ohne, jetzt=MORGEN + timedelta(minutes=401))
+    e = m.entscheiden(vorbei, pause(m), w)
+    assert (e.zustand, e.gedaechtnis.absenkung_art) == (m.Zustand.PROGRAMM, None)
+
+
+def test_ohne_wettervorhersage_endet_die_pause_trotzdem_bei_kaelte(m, w):
+    stand = _kuehl(m, 15.0, daten_ok=False, prognose_ok=False)
+    assert [a.art for a in m.entscheiden(stand, pause(m), w).aktionen] == ["absenkung_ende"]
+
+
+def test_mit_lauter_abgeschalteten_raeumen_endet_die_pause_an_der_at(m, w):
+    """Ohne Raum mit Ziel beendet sonst nichts die Pause."""
+    stand = _kuehl(m, 15.0, raum=None, aus=(18.0,))
+    assert [a.art for a in m.entscheiden(stand, pause(m), w).aktionen] == ["absenkung_ende"]
+
+
 def test_endet_die_pause_folgt_der_sonnentag_wenn_er_passt(m, w):
     g = pause(m)
     stand = lage(m, **{**MILD, "ruhig": False}, jetzt=MORGEN + timedelta(hours=3), sonnenquote=85.0)
@@ -952,6 +1118,75 @@ def test_endet_die_pause_folgt_der_sonnentag_wenn_er_passt(m, w):
     assert [a.art for a in e.aktionen] == ["absenken"]
     assert e.gedaechtnis.absenkung_art == m.SONNE
     assert e.begruendung.startswith("Thermostate fordern Wärme an – Heizpause beendet. ")
+
+
+def test_folgt_auf_die_pause_ein_eingriff_liegt_ihr_ende_allein_bei(m, w):
+    """Darf der Sonnentag nicht geschrieben werden, endet die Pause trotzdem."""
+    e = m.entscheiden(_kuehl(m, 12.0, sonnenquote=90.0), pause(m), w)
+    assert (e.zustand, [a.art for a in e.aktionen]) == (m.Zustand.SONNENTAG, ["absenken"])
+    assert (e.ende.zustand, [a.art for a in e.ende.aktionen]) == (
+        m.Zustand.PROGRAMM,
+        ["absenkung_ende"],
+    )
+    assert e.ende.begruendung == "Außen 12,0\u202f°C unter 16,0\u202f°C – Heizpause beendet."
+    assert e.ende.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+@pytest.mark.parametrize("sonnenquote", [15.0, 90.0])
+def test_ist_niemand_da_folgt_auf_die_pause_die_abwesenheit(m, w, sonnenquote):
+    stand = _kuehl(m, 12.0, abwesend=True, sonnenquote=sonnenquote)
+    e = m.entscheiden(stand, pause(m), w)
+    assert e.zustand == m.Zustand.ABWESEND
+    assert [(a.art, a.soll, a.minuten) for a in e.aktionen] == [("absenken", 18.0, 400)]
+    assert e.begruendung == (
+        "Außen 12,0\u202f°C unter 16,0\u202f°C – Heizpause beendet. "
+        "Niemand zu Hause – 18,0\u202f°C bis 14:40."
+    )
+    assert e.gedaechtnis.pause_sperre == "2026-09-27"
+    assert [a.art for a in e.ende.aktionen] == ["absenkung_ende"]
+
+
+@pytest.mark.parametrize("felder", [{"abwesend": True}, {"sonnenquote": 90.0}])
+def test_nach_einer_pause_aus_der_nacht_geht_es_erst_ins_programm(m, w, felder):
+    """Ihr Bezug ist der Absenksoll 18 °C; am Tag ergäbe er 15 statt 18 °C."""
+    nachts = {"jetzt": MORGEN - timedelta(hours=6), "betriebsart": m.ABSENKBETRIEB, "soll": 18.0}
+    g = m.entscheiden(lage(m, **{**TRUEB, **nachts}), m.Gedaechtnis(), w).gedaechtnis
+    assert (g.absenkung_art, g.absenkung_basis, g.absenkung_nachts) == (m.PAUSE, 18.0, True)
+    assert m.gedaechtnis_aus_dict(m.gedaechtnis_als_dict(g)) == g
+    e = m.entscheiden(_kuehl(m, 10.0, jetzt=MORGEN, **felder), g, w)
+    assert (e.zustand, [a.art for a in e.aktionen]) == (m.Zustand.PROGRAMM, ["absenkung_ende"])
+    assert e.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+# Die Vorgabe ist abgelaufen, die Räume liegen 1,6 K über Ziel und trügen eine neue Pause.
+ABGELAUFEN = {"jetzt": MORGEN + timedelta(minutes=402), "raum": 22.6}
+
+
+@pytest.mark.parametrize(
+    "felder",
+    [{"at": 14.5}, {"at": 16.5, "vl_soll": 35.0, "pausenende_zaehlt": True}],
+    ids=["zu_kalt", "steuerung_heizt"],
+)
+def test_laeuft_die_pause_beim_zaehlen_ab_beginnt_heute_keine_neue(m, w, felder):
+    felder = {**ABGELAUFEN, **felder}
+    e = m.entscheiden(_kuehl(m, felder.pop("at"), **felder), pause(m), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    assert e.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+def test_laeuft_die_pause_ohne_ende_ab_darf_eine_neue_beginnen(m, w):
+    e = m.entscheiden(_kuehl(m, 16.5, vl_soll=35.0, **ABGELAUFEN), pause(m), w)
+    assert [a.art for a in e.aktionen] == ["pause"]
+
+
+def test_eine_gestern_abgelaufene_pause_sperrt_heute_nicht(m, w):
+    gestern = pause(
+        m,
+        absenkung_von=MORGEN - timedelta(minutes=1000),
+        absenkung_bis=MORGEN - timedelta(minutes=600),
+    )
+    e = m.entscheiden(_kuehl(m, 14.5, raum=22.6), gestern, w)
+    assert [a.art for a in e.aktionen] == ["pause"]
 
 
 def test_kalte_raeume_beenden_die_pause_ohne_sonnentag(m, w):
@@ -1273,6 +1508,28 @@ def test_ausgeschalteter_heizkreis_auf_englisch_und_niederlaendisch(m, w, sprach
     assert load_standalone("texte").Woerterbuch(sprache).satz(e.begruendung) == erwartet
 
 
+@pytest.mark.parametrize(
+    ("sprache", "kalt", "unbekannt"),
+    [
+        (
+            "en",
+            "Outdoor 15.4\u202f°C below 16.0\u202f°C – heating pause ended.",
+            "Presence unknown – set back until 08:40.",
+        ),
+        (
+            "nl",
+            "Buiten 15,4\u202f°C onder 16,0\u202f°C – verwarmingspauze beëindigd.",
+            "Aanwezigheid onbekend – verlaagd tot 08:40.",
+        ),
+    ],
+)
+def test_ende_bei_kaelte_und_unbekannte_anwesenheit_uebersetzt(m, w, sprache, kalt, unbekannt):
+    satz = load_standalone("texte").Woerterbuch(sprache).satz
+    assert satz(m.entscheiden(_kuehl(m, 15.4), pause(m), w).begruendung) == kalt
+    offen = m.entscheiden(lage(m, soll=18.0, abwesend=None), _abgesenkt(m), w)
+    assert satz(offen.begruendung) == unbekannt
+
+
 def test_programm_mit_vorlauf_heizt(m, w):
     e = m.entscheiden(lage(m, fruehester_beginn=SPAET, vl_soll=42.0), m.Gedaechtnis(), w)
     assert e.begruendung.startswith("Heizt nach Programm")
@@ -1491,6 +1748,15 @@ def test_modellpause_ohne_vorhersage_endet_vor_dem_horizont(m, w):
     assert e.gedaechtnis.absenkung_art is None
 
 
+@pytest.mark.parametrize("prognose_ok", [True, False])
+def test_modellpause_endet_nicht_an_der_at(m, w, prognose_ok):
+    """Das Modell hat die fallende AT eingerechnet; ohne Vorhersage gilt weiter sein Horizont."""
+    stand = _kuehl(m, 8.0, modell_freigegeben=True, prognose_ok=prognose_ok, daten_ok=prognose_ok)
+    e = m.entscheiden(stand, _modellpause(m), w)
+    assert e.aktionen == ()
+    assert e.gedaechtnis == _modellpause(m)
+
+
 def test_modellpause_ohne_vorhersage_wird_nicht_verlaengert(m, w):
     g = pause(
         m,
@@ -1702,9 +1968,19 @@ def test_bald_abschaltende_steuerung_beginnt_die_heizpause_auch_nachts(m, w):
     assert e.begruendung.startswith("AT laut Prognose über 18,0\u202f°C")
 
 
-def test_im_absenkbetrieb_zaehlt_ta_absenkbetrieb(m, w):
-    stand = lage(m, **BALD, at_prognose=(6.5, 7.0), betriebsart=m.ABSENKBETRIEB, grenze_absenk=5.0)
-    assert m.bald_aus(stand, w) == "AT laut Prognose über 6,0\u202f°C"
+@pytest.mark.parametrize("prognose", [(12.6, 12.3), (18.2, 18.6)])
+def test_im_absenkbetrieb_beginnt_keine_pause_aus_der_prognose(m, w, prognose):
+    """`3/2` TA Absenkbetrieb 5 °C: Der Kreis ist nachts aus, die Pause reichte bis in den Morgen."""
+    stand = lage(m, **BALD, at_prognose=prognose, betriebsart=m.ABSENKBETRIEB, grenze_absenk=5.0)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+
+
+def test_warme_raeume_beginnen_die_pause_auch_im_absenkbetrieb(m, w):
+    stand = lage(m, **BALD, raum=22.4, at_prognose=(12.6, 12.3), betriebsart=m.ABSENKBETRIEB)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert [a.art for a in e.aktionen] == ["pause"]
+    assert e.begruendung.startswith("Räume +1,4 K über Ziel")
 
 
 @pytest.mark.parametrize("prognose", [(), (18.2,), (17.5, 18.6)])

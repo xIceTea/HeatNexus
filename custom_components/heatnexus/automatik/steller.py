@@ -70,6 +70,16 @@ def braucht_bestaetigung(aktionen: Iterable[Aktion]) -> bool:
     return any(aktion.art in BESTAETIGEN for aktion in liste)
 
 
+def _zaehlt(aktionen: Iterable[Aktion]) -> bool:
+    """Ob eine Aktion das Tagesbudget belastet; Rückkehr, Sicherheit und Erneuern tun es nicht."""
+    return any(
+        aktion.art not in RUECKKEHR | EIGENES_BUDGET
+        and not aktion.sicherheit
+        and not aktion.erneuern
+        for aktion in aktionen
+    )
+
+
 def nur_ww_wert(angeboten: Iterable[int]) -> int:
     """„Nur Warmwasser" je Bauart: WW-Betrieb, wo es ihn gibt, sonst Standby."""
     return WW_BETRIEB if WW_BETRIEB in set(angeboten) else STANDBY
@@ -234,6 +244,23 @@ class Steller:
             return [(OID_DAUER, "0")]
         raise ValueError(f"Unbekannte Aktion: {aktion.art}")
 
+    def zulaessig(
+        self,
+        entscheidung: Entscheidung,
+        *,
+        jetzt: datetime,
+        budget: int,
+        beobachten: bool,
+        empfehlen: bool,
+    ) -> bool:
+        """Ob `ausfuehren` die Aktionen schriebe oder sie auf Zustimmung oder den nächsten Tag warten."""
+        self._tag_wechseln(jetzt)
+        if beobachten:
+            return True
+        if empfehlen and braucht_bestaetigung(entscheidung.aktionen):
+            return False
+        return not _zaehlt(entscheidung.aktionen) or self.stand.eingriffe < budget
+
     async def ausfuehren(
         self,
         entscheidung: Entscheidung,
@@ -270,12 +297,7 @@ class Steller:
         sicherheit = any(aktion.sicherheit for aktion in entscheidung.aktionen)
         if not erzwingen and self._gesperrt(jetzt, sicherheit):
             return False
-        zaehlt = any(
-            aktion.art not in RUECKKEHR | EIGENES_BUDGET
-            and not aktion.sicherheit
-            and not aktion.erneuern
-            for aktion in entscheidung.aktionen
-        )
+        zaehlt = _zaehlt(entscheidung.aktionen)
         if zaehlt and self.stand.eingriffe >= budget:
             self._budget_vermerken(jetzt, budget, paare)
             return False
