@@ -166,6 +166,19 @@ abschnitt("wahl", () => {
   };
 });
 
+// --- Ein Programm als Wert einer Zeile ----------------------------------------
+abschnitt("alsWert", () => {
+  const woche = [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 1]) }];
+  const { flaeche } = bauen({ bloecke: { "sensor.zirkulation_temperatur": woche } });
+  for (const [entity, eintrag] of Object.entries(flaeche._hass.states)) if (entity.startsWith("sensor.")) eintrag.state = "Mo–Fr: 06:00→21 °C";
+  const lesen = (entity) => flaeche._text(entity);
+  return {
+    heute: lesen("sensor.heizprogramm_1"),
+    morgen: lesen("sensor.zirkulation_zeit"),
+    ohneWechsel: lesen("sensor.zirkulation_temperatur"),
+  };
+});
+
 // --- Gleiche Nachbartage in einer Zeile ---------------------------------------
 const abwarten = async () => {
   for (let runde = 0; runde < 10; runde++) await Promise.resolve();

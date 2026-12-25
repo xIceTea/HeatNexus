@@ -149,7 +149,7 @@ export const ANORDNEN = `
   .entfernt-zeile:hover { background: var(--hn-flaeche); color: var(--hn-text); }
   .entfernt-name { flex: 1; min-width: 0; text-decoration: line-through; overflow-wrap: anywhere; }
   /* Wahlfenster: Ort unter dem Namen, die weiteren Werte eingeklappt. */
-  .imblick-name { min-width: 0; }
+  .imblick-name { min-width: 0; overflow-wrap: anywhere; }
   .imblick-ort { display: block; margin-top: 1px; font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .imblick-weitere { margin-top: 8px; border-top: 1px solid var(--hn-linie); }
   .imblick-weitere > .imblick-zeile { width: 100%; margin-top: 2px; }

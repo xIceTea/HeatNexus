@@ -490,7 +490,7 @@ export const BEFUND = `
   .imblick-liste { display: grid; gap: 2px; }
   .imblick-gruppe { margin: 12px 0 2px; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); }
   .imblick-zeile {
-    display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    display: grid; grid-template-columns: 22px minmax(0, 1fr) fit-content(55%); align-items: center; gap: 10px;
     padding: 8px 6px; border: 0; border-radius: var(--hn-radius-taste); background: transparent;
     font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
@@ -501,7 +501,7 @@ export const BEFUND = `
   }
   .imblick-haken ha-icon { --mdc-icon-size: 14px; }
   .imblick-zeile[aria-pressed="true"] .imblick-haken { background: var(--hn-akzent); border-color: var(--hn-akzent); color: var(--hn-grund); }
-  .imblick-wert { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .imblick-wert { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
   .imblick-wert.befund-leise { font-weight: normal; }
   /* „Standard wiederherstellen“ links, Schließen rechts; am schmalen Handy untereinander. */
   .imblick-auswahl > .dialog-leiste { flex-wrap: wrap; }

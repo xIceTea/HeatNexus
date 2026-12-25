@@ -66,6 +66,14 @@ def test_ein_anderes_programm_ansehen_nennt_das_geltende(befund):
     assert wahl["fokus"] is True
 
 
+def test_ein_programm_steht_als_wert_mit_dem_was_gerade_gilt(befund):
+    """In einer Zeile hat die ganze Woche keinen Platz."""
+    werte = _abschnitt(befund, "alsWert")
+    assert werte["heute"] == "21\u00a0°C bis 22:00 Uhr"
+    assert werte["morgen"] == "Aus bis morgen 06:00 Uhr"
+    assert "bis" not in werte["ohneWechsel"] and "→" not in werte["ohneWechsel"]
+
+
 def test_gleiche_nachbartage_stehen_in_einer_zeile(befund):
     assert _abschnitt(befund, "zusammen")["werktage"] == ["Mo–Fr", "Sa, So"]
 
