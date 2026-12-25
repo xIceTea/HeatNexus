@@ -10,14 +10,20 @@ from __future__ import annotations
 PUROWIN = ("39/91", "39/92", "39/93")
 BIOWIN = ("20/61", "20/62", "20/63")
 
-# Welche Taste an `39/94` Reinigung bestätigen den Restzähler einer Pflege neu startet. Asche entleeren fehlt:
-# Mit Aschetonne setzt den Zähler das Entleeren zurück. Die Wartung quittiert `39/100` Wartung.
-PFLEGETASTEN = ("reinigung", "hauptreinigung")
+# Welche Taste an `39/94` Reinigung bestätigen den Restzähler einer Pflege neu startet. Bei der PuroWIN ist
+# „Reinigung“ das Entleeren der Aschebox. Die Wartung quittiert `39/100` Wartung.
+PFLEGETASTEN = {"reinigung": "reinigung", "asche": "reinigung", "hauptreinigung": "hauptreinigung"}
 
 
 def pflegetaste(device_id: str, pflege: str) -> str | None:
     """Kennung der Taste, die den Zähler dieser Pflege am Kessel zurücksetzt."""
-    return f"{device_id}-39-94-0-{pflege}" if pflege in PFLEGETASTEN else None
+    zusatz = PFLEGETASTEN.get(pflege)
+    return f"{device_id}-39-94-0-{zusatz}" if zusatz else None
+
+
+def aschetonne(device_id: str) -> str:
+    """Kennung von `39/57` Aschetonne entleeren; nur dieser Schalter setzt dort den Zähler der Asche zurück."""
+    return f"{device_id}-39-57-0"
 
 
 def pflegeauswahl(device_id: str, pflege: str) -> str | None:

@@ -52,6 +52,7 @@ import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
 import { HybridMixin } from "./teile/hybrid.js";
+import { NachladenMixin } from "./teile/nachladen.js";
 import { NeuesMixin } from "./teile/neues.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
 import { SparbestandMixin } from "./teile/sparbestand.js";
@@ -89,7 +90,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(WerteMixin(HTMLElement))))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
                   ))
                 )
               )
@@ -247,6 +248,7 @@ class HeatNexusPanel extends Grundlage {
       this._neuesHolen();
     }
     if (!erster) this._befundBeobachten(vorher, hass);
+    if (!erster && hass.connected && vorher.connected === false) this._versucheVorziehen();
     if (!erster && this._gebaut && !this._hassGeaendert(vorher, hass)) return;
     this._zeichnenPlanen();
   }
@@ -280,7 +282,8 @@ class HeatNexusPanel extends Grundlage {
 
   async _datenHolen() {
     try {
-      const daten = await this._hass.callWS({ type: "heatnexus/panel_daten" });
+      const daten = await this._abrufen("heatnexus/panel_daten");
+      this._abrufGelungen("daten");
       if (!daten || !daten.anlagen || !daten.anlagen.length) return;
       const geaendert = !this._inhaltGleich(daten, this._daten);
       this._eigeneDaten = true;
@@ -292,14 +295,15 @@ class HeatNexusPanel extends Grundlage {
     } catch (err) {
       // Ohne frische Daten bleibt der Stand aus der Panel-Konfiguration.
       console.warn("HeatNexus: Aufteilung konnte nicht geladen werden", err);
-      this._melden("Die Anlagendaten konnten nicht geladen werden.");
+      if (this._nochmalSpaeter("daten", () => this._datenHolen()) === 1) this._melden("Die Anlagendaten konnten nicht geladen werden.");
     }
   }
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
     try {
-      const neu = (await this._hass.callWS({ type: "heatnexus/anordnung" })) || {};
+      const neu = (await this._abrufen("heatnexus/anordnung")) || {};
+      this._abrufGelungen("anordnung");
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();
@@ -308,7 +312,7 @@ class HeatNexusPanel extends Grundlage {
       this._zeichnen();
     } catch (err) {
       console.warn("HeatNexus: Anordnung konnte nicht geladen werden", err);
-      this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+      if (this._nochmalSpaeter("anordnung", () => this._anordnungHolen()) === 1) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
     }
   }
 

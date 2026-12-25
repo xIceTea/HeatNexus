@@ -539,8 +539,7 @@ frisch.hass = {
   callWS: async (anfrage) =>
     anfrage.type === "heatnexus/panel_daten" ? frischeDaten : {},
 };
-await Promise.resolve();
-await Promise.resolve();
+for (let runde = 0; runde < 8; runde++) await Promise.resolve();
 frisch.panel = { config: { daten: { anlagen: [{ ...daten.anlagen[0], name: "veraltet" }] } } };
 bilanz.wiederverbunden = { name: frisch._daten && frisch._daten.anlagen[0].name };
 
