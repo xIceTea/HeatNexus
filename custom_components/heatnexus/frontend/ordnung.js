@@ -176,7 +176,7 @@ export const VERBINDUNG_MS = [
 
 // Wo die Schaltzeiten eines Zeitprogramms stehen: als Tabelle unter dem Balken oder als Werte in ihm.
 export const ZP_SCHALTZEITEN = [
-  { schluessel: "tabelle", titel: "Tabelle", hinweis: "Zeiten und Werte unter dem Balken" },
+  { schluessel: "tabelle", titel: "Als Liste", hinweis: "Schmaler Balken, Zeiten und Werte zum Aufklappen" },
   { schluessel: "spur", titel: "Im Balken", hinweis: "Werte im Balken; Antippen zeigt Zeit und Wert" },
 ];
 
@@ -188,8 +188,10 @@ export const ZP_KARTEN = [
 
 // Wie die Balken eines Zeitprogramms die Temperatur färben. Muss zu `ZP_FARBSKALEN` in `anordnung.py` passen.
 export const ZP_FARBSKALEN = [
-  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
+  { schluessel: "glut", titel: "Grau bis Orange", hinweis: "Grau kühl, Orange warm" },
   { schluessel: "akzent", titel: "Akzentfarbe", hinweis: "Ein Ton, die Stärke folgt der Temperatur" },
+  { schluessel: "kupfer", titel: "Blau bis Kupfer", hinweis: "Blau kühl, Kupfer warm" },
+  { schluessel: "waerme", titel: "Wärmeskala", hinweis: "Von kühl nach warm" },
   { schluessel: "blaurot", titel: "Blau bis Rot", hinweis: "Blau kühl, Orange normal, Rot warm" },
   { schluessel: "eigene", titel: "Eigene Farben", hinweis: "Drei Farben selbst wählen" },
 ];

@@ -18,6 +18,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Geändert
 
+- Zeitprogramme: Groß steht, was gerade gilt und bis wann; Schaltzeiten lassen sich aufklappen.
+- Zeitprogramme: „Bearbeiten“ und „Umbenennen“ stehen unter den aufgeklappten Schaltzeiten.
+- Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
 - Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.

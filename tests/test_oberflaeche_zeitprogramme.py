@@ -30,7 +30,7 @@ def ansicht(tmp_path_factory) -> dict:
     skript.write_text(
         f"""
 import {{ abschnitte, farbe, skala }} from "{modul}";
-import {{ blockEinsetzen, farben, ohneFenster, spurteile, tabelle }} from "{seite}";
+import {{ blockEinsetzen, farben, spurteile, zeitliste }} from "{seite}";
 
 const p = (paare) => paare.map(([zeit, wert]) => ({{ zeit, wert }}));
 const tag = (paare) => abschnitte(p(paare));
@@ -49,19 +49,15 @@ const mitSamstag = blockEinsetzen(woche, 0, {{ tage: ["Mo", "Tu", "We", "Th", "F
 const ganzeWoche = blockEinsetzen(woche, 0, {{ tage: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], punkte: p([[360, 21]]) }});
 const neuerBlock = blockEinsetzen([woche[0]], -1, {{ tage: ["Sa", "Su"], punkte: p([[480, 20]]) }});
 const ohneTage = blockEinsetzen(woche, 1, {{ tage: [], punkte: p([[450, 21]]) }});
-const englisch = (text) => ({{ "Übrige Zeit": "Rest of the day" }})[text] || text;
 
 console.log(JSON.stringify({{
-  werktag: tabelle(tag(werktag), raum(werktag), {{ sprache: "de" }}),
-  werktag_englisch: tabelle(tag(werktag), raum(werktag), {{ sprache: "en", t: englisch }}),
-  ganztags: tabelle(tag([[0, 20]]), raum([[0, 20]]), {{ sprache: "de" }}),
-  ueber_mitternacht: tabelle(tag(nacht), raum(nacht), {{ sprache: "de" }}),
-  zirkulation: tabelle(tag([[360, 1], [450, 0], [1080, 1], [1140, 0]]), schalt, {{ sprache: "de" }}),
-  nie_an: tabelle(tag([[360, 0]]), schalt, {{ sprache: "de" }}),
-  leer: tabelle([], raum(werktag), {{ sprache: "de" }}),
-  ohne_fenster: ohneFenster(tabelle(tag([[0, 20]]), raum([[0, 20]]), {{ sprache: "de" }})),
-  mit_fenster: ohneFenster(tabelle(tag(werktag), raum(werktag), {{ sprache: "de" }})),
-  ohne_plan: ohneFenster(tabelle([], raum(werktag), {{ sprache: "de" }})),
+  werktag: zeitliste(tag(werktag), raum(werktag), {{ sprache: "de" }}),
+  werktag_englisch: zeitliste(tag(werktag), raum(werktag), {{ sprache: "en" }}),
+  ganztags: zeitliste(tag([[0, 20]]), raum([[0, 20]]), {{ sprache: "de" }}),
+  ueber_mitternacht: zeitliste(tag(nacht), raum(nacht), {{ sprache: "de" }}),
+  zirkulation: zeitliste(tag([[360, 1], [450, 0], [1080, 1], [1140, 0]]), schalt, {{ sprache: "de" }}),
+  nie_an: zeitliste(tag([[360, 0]]), schalt, {{ sprache: "de" }}),
+  leer: zeitliste([], raum(werktag), {{ sprache: "de" }}),
   kalt: farbe(14, raum(werktag)),
   warm: farbe(25, raum(werktag)),
   mitte: farbe(18, raum(werktag)),
@@ -90,69 +86,66 @@ console.log(JSON.stringify({{
 
 
 def _zeilen(liste):
-    return [(z["stufe"], z["zeit"], z["wert"]) for z in liste]
+    return [(z["zeit"], z["wert"]) for z in liste]
 
 
-def test_die_tabelle_nennt_jedes_fenster_und_die_uebrige_zeit(ansicht):
+def test_die_liste_nennt_den_tag_der_reihe_nach(ansicht):
     assert _zeilen(ansicht["werktag"]) == [
-        ("halb", "05:30 – 08:00", f"21{GESCHUETZT}°C"),
-        ("voll", "16:00 – 22:00", f"21,5{GESCHUETZT}°C"),
-        (None, "Übrige Zeit", f"18{GESCHUETZT}°C"),
+        ("00:00 – 05:30", f"18{GESCHUETZT}°C"),
+        ("05:30 – 08:00", f"21{GESCHUETZT}°C"),
+        ("08:00 – 16:00", f"18{GESCHUETZT}°C"),
+        ("16:00 – 22:00", f"21,5{GESCHUETZT}°C"),
+        ("22:00 – 24:00", f"18{GESCHUETZT}°C"),
     ]
 
 
-def test_die_tabelle_folgt_sprache_und_zahlformat(ansicht):
-    assert _zeilen(ansicht["werktag_englisch"])[-1] == (
-        None,
-        "Rest of the day",
-        f"18{GESCHUETZT}°C",
-    )
+def test_die_liste_folgt_dem_zahlformat(ansicht):
+    assert _zeilen(ansicht["werktag_englisch"])[3] == ("16:00 – 22:00", f"21.5{GESCHUETZT}°C")
 
 
 def test_ein_einziger_wert_gilt_ganztags(ansicht):
-    assert _zeilen(ansicht["ganztags"]) == [("voll", "ganztags", f"20{GESCHUETZT}°C")]
+    assert _zeilen(ansicht["ganztags"]) == [("00:00 – 24:00", f"20{GESCHUETZT}°C")]
 
 
-def test_ein_fenster_ueber_mitternacht_steht_als_eines(ansicht):
+def test_ein_wert_ueber_mitternacht_steht_am_anfang_und_am_ende_des_tages(ansicht):
     assert _zeilen(ansicht["ueber_mitternacht"]) == [
-        ("voll", "22:00 – 06:00", f"22{GESCHUETZT}°C"),
-        (None, "Übrige Zeit", f"18{GESCHUETZT}°C"),
+        ("00:00 – 06:00", f"22{GESCHUETZT}°C"),
+        ("06:00 – 22:00", f"18{GESCHUETZT}°C"),
+        ("22:00 – 24:00", f"22{GESCHUETZT}°C"),
     ]
 
 
 def test_schaltprogramm_nennt_ein_und_aus(ansicht):
-    assert _zeilen(ansicht["zirkulation"]) == [
-        ("voll", "06:00 – 07:30", "Ein"),
-        ("voll", "18:00 – 19:00", "Ein"),
-        (None, "Übrige Zeit", "Aus"),
+    assert [wert for _, wert in _zeilen(ansicht["zirkulation"])] == [
+        "Aus",
+        "Ein",
+        "Aus",
+        "Ein",
+        "Aus",
     ]
-    assert _zeilen(ansicht["nie_an"]) == [(None, "ganztags", "Aus")]
+    assert _zeilen(ansicht["zirkulation"])[1::2] == [
+        ("06:00 – 07:30", "Ein"),
+        ("18:00 – 19:00", "Ein"),
+    ]
+    assert _zeilen(ansicht["nie_an"]) == [("00:00 – 24:00", "Aus")]
 
 
-def test_ein_tag_ohne_abschnitte_hat_keinen_plan(ansicht):
-    assert _zeilen(ansicht["leer"]) == [(None, "Kein Zeitplan", "")]
+def test_ein_tag_ohne_abschnitte_hat_keine_schaltzeiten(ansicht):
+    assert ansicht["leer"] == []
 
 
-def test_ein_tag_mit_einem_wert_hat_kein_zeitfenster(ansicht):
-    assert (ansicht["ohne_fenster"], ansicht["mit_fenster"]) == (True, False)
-
-
-def test_ein_tag_ohne_zeitplan_zeigt_keine_leere_spur(ansicht):
-    assert ansicht["ohne_plan"] is True
-
-
-def test_die_waermeskala_reicht_von_grau_blau_bis_orange_rot(ansicht):
-    """Ohne Wahl gilt die Wärmeskala: feste Stufen, dazwischen gemischt in oklab."""
-    assert ansicht["kalt"] == "var(--hn-waerme0)"
-    assert ansicht["warm"] == "var(--hn-waerme4)"
+def test_die_balken_reichen_von_grau_bis_orange(ansicht):
+    """Ohne Wahl gilt „Grau bis Orange“: ein Ton, dessen Stärke der Temperatur folgt."""
+    assert ansicht["kalt"] == "color-mix(in oklab, var(--hn-glut) 0%, var(--hn-skala-ruhe))"
+    assert ansicht["warm"] == "color-mix(in oklab, var(--hn-glut) 100%, var(--hn-skala-ruhe))"
     assert ansicht["mitte"].startswith("color-mix(in oklab,")
     assert "rgb(" not in ansicht["mitte"]
 
 
 def test_warmwasser_nutzt_dieselbe_farbfamilie_auf_eigener_spanne(ansicht):
     assert (ansicht["wasser_kalt"], ansicht["wasser_warm"]) == (
-        "var(--hn-waerme0)",
-        "var(--hn-waerme4)",
+        "color-mix(in oklab, var(--hn-glut) 0%, var(--hn-skala-ruhe))",
+        "color-mix(in oklab, var(--hn-glut) 100%, var(--hn-skala-ruhe))",
     )
 
 
@@ -185,10 +178,9 @@ def test_ein_schaltprogramm_faerbt_nur_ein(ansicht):
     assert ansicht["farben_schalt"] == [None, ansicht["ein_farbe"], None]
 
 
-def test_die_tabelle_nennt_die_farbe_jeder_zeile(ansicht):
-    zeilen = ansicht["werktag"]
-    assert zeilen[-1]["farbe"] == ansicht["farben_erwartet"][0]
-    assert zeilen[1]["farbe"] == ansicht["farben_erwartet"][3]
+def test_die_liste_nennt_die_farbe_jeder_zeile(ansicht):
+    assert [zeile["farbe"] for zeile in ansicht["werktag"]] == ansicht["farben_erwartet"]
+    assert ansicht["zirkulation"][0]["farbe"] is None
 
 
 def test_ein_tag_wandert_aus_dem_anderen_block(ansicht):
@@ -223,7 +215,7 @@ def tarif(tmp_path_factory) -> dict:
     skript.write_text(
         f"""
 import {{ abschnitte, farbe, skala, wertText }} from "{modul}";
-import {{ nurLesen, spurteile, tabelle }} from "{seite}";
+import {{ nurLesen, spurteile, zeitliste }} from "{seite}";
 
 const p = (paare) => paare.map(([zeit, wert]) => ({{ zeit, wert }}));
 const paare = [[360, 0], [1320, 1]];
@@ -232,14 +224,16 @@ const englisch = (text) => ({{ Tarif: "Tariff" }})[text] || text;
 
 console.log(JSON.stringify({{
   grenzen,
-  tabelle: tabelle(abschnitte(p(paare)), grenzen, {{ sprache: "de" }}),
-  englisch: tabelle(abschnitte(p(paare)), grenzen, {{ sprache: "en", t: englisch }}),
+  tabelle: zeitliste(abschnitte(p(paare)), grenzen, {{ sprache: "de" }}),
+  englisch: zeitliste(abschnitte(p(paare)), grenzen, {{ sprache: "en", t: englisch }}),
   spur: spurteile(abschnitte(p(paare)), grenzen, {{ beschriften: true, sprache: "de" }}),
+  schmal: [[120, 21], [120, 20.5], [150, 20.5]].map(([bis, wert]) =>
+    spurteile([{{ von: 0, bis, wert }}, {{ von: bis, bis: 1440, wert: 24 }}], {{ min: 14, max: 24, art: "raum" }}, {{ beschriften: true, sprache: "de" }})[0].text),
   wert: wertText(4, grenzen),
   farben: [0, 1, 2, 3, 4].map((wert) => farbe(wert, grenzen)),
   schalt_leer: skala([{{ tage: ["Mo"], punkte: [] }}], "schalt"),
   wasser_null: skala([{{ tage: ["Mo"], punkte: p([[360, 0]]) }}], "wasser"),
-  wasser_null_text: tabelle(abschnitte(p([[360, 0]])), skala([{{ tage: ["Mo"], punkte: p([[360, 0]]) }}], "wasser"), {{ sprache: "de" }}),
+  wasser_null_text: zeitliste(abschnitte(p([[360, 0]])), skala([{{ tage: ["Mo"], punkte: p([[360, 0]]) }}], "wasser"), {{ sprache: "de" }}),
   ohne_art_null: skala([{{ tage: ["Mo"], punkte: p([[360, 0]]) }}]),
   nur_lesen: nurLesen({{ art: "tarif" }}),
   raum_bearbeitbar: nurLesen({{ art: "raum" }}),
@@ -261,13 +255,19 @@ def test_das_tarifprogramm_ist_kein_schaltprogramm(tarif):
 
 def test_das_tarifprogramm_nennt_tarife_ohne_grad(tarif):
     assert _zeilen(tarif["tabelle"]) == [
-        ("voll", "22:00 – 06:00", "Tarif 2"),
-        (None, "Übrige Zeit", "Tarif 1"),
+        ("00:00 – 06:00", "Tarif 2"),
+        ("06:00 – 22:00", "Tarif 1"),
+        ("22:00 – 24:00", "Tarif 2"),
     ]
-    assert _zeilen(tarif["englisch"])[-1] == (None, "Übrige Zeit", "Tariff 1")
+    assert _zeilen(tarif["englisch"])[1] == ("06:00 – 22:00", "Tariff 1")
     assert tarif["wert"] == "Tarif 5"
     assert all("°" not in teil["text"] and "°" not in teil["tipp"] for teil in tarif["spur"])
-    assert [teil["text"] for teil in tarif["spur"]] == ["Tarif 2", "Tarif 1", "Tarif 2"]
+    assert [teil["text"] for teil in tarif["spur"]] == ["Tarif 2", "Tarif 1", ""]
+
+
+def test_ein_zu_schmaler_abschnitt_bleibt_ohne_text(tarif):
+    """Zwei Stunden tragen „21°“; „20,5°“ stand dort angeschnitten, auch „Tarif 2“ passt nicht hinein."""
+    assert tarif["schmal"] == ["21°", "", "20,5°"]
 
 
 def test_jeder_tarif_hat_seine_farbe(tarif):
@@ -294,27 +294,28 @@ def tarifzeilen() -> dict:
 
 
 def test_die_zeile_des_tarifprogramms_oeffnet_keinen_editor(tarifzeilen):
+    """Aufklappen zeigt die Zeiten; „Bearbeiten“ gibt es dort nicht."""
     tarif = tarifzeilen["tarif"]
     assert tarif["zeilen"] == 1
-    assert tarif["rollen"] == [None]
-    assert tarif["getippt"] is False
+    assert tarif["rollen"] == ["button"]
     assert tarif["taste"] is False
-    assert "Tarif 5" in tarif["text"][0]
-    assert "°" not in tarif["text"][0]
+    assert tarif["editor"] is False
+    assert "Tarif 5" in tarif["text"]
+    assert all("°" not in wert for wert in tarif["text"])
 
 
 def test_die_zeile_eines_raumprogramms_bleibt_bedienbar(tarifzeilen):
     raum = tarifzeilen["raum"]
     assert raum["rollen"] == ["button"]
-    assert raum["getippt"] is True
     assert raum["taste"] is True
+    assert raum["editor"] is True
 
 
 def test_die_art_vom_server_geht_vor_den_werten(tarif):
     """Ein Schaltprogramm ohne Schaltzeit bleibt eines; ein Wasserprogramm mit 0 zeigt 0 °C."""
     assert tarif["schalt_leer"]["schalt"] is True
     assert tarif["wasser_null"]["schalt"] is False
-    assert _zeilen(tarif["wasser_null_text"]) == [("voll", "ganztags", f"0{GESCHUETZT}°C")]
+    assert _zeilen(tarif["wasser_null_text"]) == [("00:00 – 24:00", f"0{GESCHUETZT}°C")]
 
 
 def test_ohne_art_entscheiden_weiter_die_werte(tarif):
