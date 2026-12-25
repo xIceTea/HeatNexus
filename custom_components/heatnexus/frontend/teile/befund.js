@@ -874,7 +874,7 @@ export const BefundMixin = (Basis) =>
         ]),
         [b.art === "arbeitszahl" && a.inkl_warmwasser ? true : null, "Strom", () => this._t("gesamt, mit Warmwasser")],
       ].filter(([wert]) => wert !== null && wert !== undefined);
-      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert), null]);
+      return zeilen.map(([wert, text, format]) => [this._t(text), format(wert)]);
     }
 
     /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
@@ -989,6 +989,7 @@ export const BefundMixin = (Basis) =>
       const aeltere = zeilen.slice(KURZLISTE);
       if (!aeltere.length) return;
       const klappe = knoten("details", "befund-aeltere");
+      klappe.dataset.klappe = klasse;
       klappe.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: aeltere.length })));
       const innen = knoten("div", klasse);
       aeltere.forEach((zeile) => innen.appendChild(zeile));
@@ -1045,20 +1046,19 @@ export const BefundMixin = (Basis) =>
       return null;
     }
 
-    /** Das Bild eines Kennwerts; eine Fläche ohne eigene Beschriftung heißt wie der Kennwert. */
+    /** Das Bild eines Kennwerts; für Vorleser heißt es wie der Kennwert. */
     _befundBildBenannt(b) {
       const bild = this._befundBild(b);
       if (!bild) return null;
       bild.querySelectorAll(".befund-strichflaeche").forEach((flaeche) => {
-        if (!flaeche.getAttribute("aria-label")) flaeche.setAttribute("aria-label", this._befundTitel(b));
+        flaeche.setAttribute("aria-label", this._befundTitel(b));
       });
       return bild;
     }
 
-    /** Ein Feld für ein Bild; die Beschriftung lesen Vorleser. */
-    _befundFeld(beschriftung = "") {
+    /** Ein Feld für ein Bild. */
+    _befundFeld() {
       const feld = knoten("div", "befund-feld");
-      feld.beschriftung = beschriftung ? this._t(beschriftung) : "";
       feld.ziele = [];
       return feld;
     }
@@ -1081,7 +1081,7 @@ export const BefundMixin = (Basis) =>
     _befundFertig(feld, bild, viewBox, zeichnung, achse = null) {
       const flaeche = knoten("div", "befund-bildflaeche");
       flaeche.appendChild(bild);
-      strichAnbringen(flaeche, feld.ziele, { beschriftung: feld.beschriftung, bereich: zeichenflaeche(viewBox, zeichnung) });
+      strichAnbringen(flaeche, feld.ziele, { bereich: zeichenflaeche(viewBox, zeichnung) });
       feld.append(flaeche, ...(achse ? [this._befundAchse({ achse })] : []));
       return feld;
     }
@@ -1148,7 +1148,7 @@ export const BefundMixin = (Basis) =>
     }
 
     _bildPunkte(naechte) {
-      const feld = this._befundFeld("Raum am Morgen minus Absenkziel");
+      const feld = this._befundFeld();
       const s = svg("svg", { viewBox: "0 0 360 100" });
       const x = (i) => 40 + (i * 306) / Math.max(1, naechte.length - 1);
       const y = (v) => 50 - Math.max(-2.5, Math.min(2.5, v)) * 16;
@@ -1169,7 +1169,7 @@ export const BefundMixin = (Basis) =>
      * Der Höchstwert trägt `einheit`, Werte in Bruchteilen zeigt er mal `mal`; `bezug` zieht eine Linie mit seinem Wert.
      */
     _bildBalken(eintraege, mitte, text, { einheit = "", mal = 1, bezug = null } = {}) {
-      const feld = this._befundFeld(mitte);
+      const feld = this._befundFeld();
       const s = svg("svg", { viewBox: "0 0 360 112" });
       const werte = eintraege.map(([, wert]) => wert || 0);
       const mitBezug = typeof bezug === "number";
@@ -1197,7 +1197,7 @@ export const BefundMixin = (Basis) =>
     }
 
     _bildSignatur(punkte) {
-      const feld = this._befundFeld("Wärme je Tag gegen Außentemperatur · Wochenmittel");
+      const feld = this._befundFeld();
       const s = svg("svg", { viewBox: "0 0 360 150" });
       const ats = punkte.map(([at]) => at);
       const lo = Math.floor(Math.min(...ats));
@@ -1212,6 +1212,7 @@ export const BefundMixin = (Basis) =>
       });
       s.append(
         svg("text", { x: 64, y: 144 }, `${lo}\u202f°C`),
+        svg("text", { x: 207, y: 144, "text-anchor": "middle" }, this._t("kWh am Tag nach Außentemperatur")),
         svg("text", { x: 350, y: 144, "text-anchor": "end" }, `${hi}\u202f°C`),
         svg("text", { x: 2, y: 16 }, `${this._befundZahl(kwhMax, 0)}\u202fkWh`)
       );

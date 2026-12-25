@@ -35,6 +35,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Verlässlichkeit, Vergleichswerte und Quelle stehen im Fenster unter „Details“.
 - Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
+- Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.

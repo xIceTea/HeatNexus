@@ -207,6 +207,7 @@ export const BEFUND = `
   /* Fenster eines Kennwerts: Zahl, Satz, Bild, höchstens eine Haupttaste, darunter Zeilen in Gruppen. Rahmen und
      Kopf teilt es mit .hilfe-fenster, am Handy steht es unten. */
   .dialog.befund-fenster { max-width: 520px; }
+  @media (max-width: 600px) { .dialog.befund-fenster.hilfe-fenster { max-width: none; } }
   .dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(720px, 70vw, 1200px); }
   .befund-fenster .dialog-titel { font-size: var(--hn-zahl-20); }
   .befund-detail { display: flex; flex-direction: column; gap: 16px; }
@@ -224,6 +225,7 @@ export const BEFUND = `
   }
   .bf-haupt:hover { background: var(--hn-linie); }
   .bf-haupt:disabled { cursor: default; color: var(--hn-gedaempft); }
+  .bf-haupt.erfolg { color: var(--hn-gut); }
   .bf-gruppe { padding: 0 14px; border-radius: var(--hn-radius-karte); background: var(--hn-flaeche); }
   .bf-gruppe > :not(:first-child) { border-top: 1px solid var(--hn-linie); }
   .bf-zeile {

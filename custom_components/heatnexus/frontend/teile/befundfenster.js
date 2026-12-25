@@ -16,11 +16,10 @@ const HALBJAHR_MS = 183 * 24 * 60 * 60 * 1000;
 
 // Der kurze Satz unter der Zahl, wo der ausführliche der Hinweise zu lang ist.
 const SATZ = {
-  raeume: "der Heizstunden",
-  vorlauf: "der Heizstunden",
+  raeume: "der Heizstunden am Ziel oder darüber",
+  vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
   laufzeit: "je Start",
   kesseltemperatur: "in den letzten 28 Heiztagen",
-  abgasverlust: "mehr als nach der Reinigung",
   wp_starts: "in den letzten 14 Tagen",
   wp_volumenstrom: "in den letzten 14 Tagen",
   wp_eheizung: "in den letzten 14 Tagen",
@@ -94,14 +93,16 @@ export const BefundFensterMixin = (Basis) =>
 
     _befundFensterFuellen(offen, stelle) {
       offen.titel.textContent = this._befundTitel(stelle.b);
-      const klappen = () => [...offen.inhalt.querySelectorAll(".bf-klappe")];
+      const klappen = () => [...offen.inhalt.querySelectorAll("details")];
+      const bedienbar = () => [...offen.inhalt.querySelectorAll("button, summary, [tabindex]")];
       const auf = new Set(klappen().filter((klappe) => klappe.open).map((klappe) => klappe.dataset.klappe));
-      const imSchalter = Boolean(this.shadowRoot.activeElement && this.shadowRoot.activeElement.classList.contains("befund-nadel"));
+      const stelleFokus = bedienbar().indexOf(this.shadowRoot.activeElement);
       while (offen.inhalt.firstChild) offen.inhalt.firstChild.remove();
       offen.inhalt.append(...this._befundDetail(stelle));
-      // Was aufgeklappt war, bleibt es; der Schalter behält den Fokus.
+      // Was aufgeklappt war, bleibt es; der Fokus bleibt an seiner Stelle.
       klappen().forEach((klappe) => (klappe.open = auf.has(klappe.dataset.klappe)));
-      if (imSchalter) offen.inhalt.querySelector(".befund-nadel").focus({ preventScroll: true });
+      const fokus = stelleFokus < 0 ? null : bedienbar()[stelleFokus];
+      if (fokus) fokus.focus({ preventScroll: true });
     }
 
     /** Alles unter dem Titel. */
@@ -136,7 +137,7 @@ export const BefundFensterMixin = (Basis) =>
       return kopf;
     }
 
-    /** Der Satz unter der Zahl, kurz; Datum, Spanne und Zählweise stehen unter „Details“. */
+    /** Der Satz unter der Zahl, kurz; Datum und Spanne stehen unter „Details“, die Zählweise in der Erklärung. */
     _befundSatz(b) {
       const a = b.angaben || {};
       if (a.ereignis) return this._t("letzter Einsatz");
@@ -145,8 +146,8 @@ export const BefundFensterMixin = (Basis) =>
       // Eine Frist ohne Datum nennt stattdessen, warum es fehlt.
       if (b.wert === null || b.wert === undefined) return this._befundGrund(b);
       const rest = Math.round(a.rest_h ?? NaN);
-      if (b.art.startsWith("pflege_") && rest > 0) return this._tMit(rest === 1 ? "noch {h} Stunde" : "noch {h} Stunden", { h: this._befundZahl(rest) });
-      if (b.art.startsWith("abgas") && a.ohne_reinigungsdatum) return this._t("mehr als in den ersten Tagen");
+      if (b.art.startsWith("pflege_") && a.grenze !== "kalender" && rest > 0) return this._tMit(rest === 1 ? "noch {h} Stunde" : "noch {h} Stunden", { h: this._befundZahl(rest) });
+      if (b.art === "abgas" && a.ohne_reinigungsdatum) return this._t("mehr als in den ersten Tagen");
       if (b.art === "laufzeit" && b.status === "hinweis" && a.anteil_kurz) {
         return this._tMit("{p}\u202f% der Läufe unter der Minimalen Laufzeit", { p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }

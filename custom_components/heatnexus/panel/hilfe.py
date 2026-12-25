@@ -258,8 +258,8 @@ HILFE_KARTEN = {
         "null, fordert die Anlage die Arbeit an."
     ),
     "Pflege": (
-        "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht "
-        "vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein "
+        "Wann Reinigung, Wartung und Entleerung fällig sind. Der farbige "
+        "Teil des Balkens zeigt, wie viel Zeit noch bleibt. Ein "
         "Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein "
         "Datum nachtragen.\n\n„Läuft von selbst“ nennt, was der Kessel "
         "ohne Zutun erledigt."
