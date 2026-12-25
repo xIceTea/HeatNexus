@@ -644,10 +644,14 @@ export const UebersichtMixin = (Basis) =>
       const plus = this._schnellzugriffPlus(anlage);
       // Ohne Taste steht das „+“ allein im Hinweis statt im Kopf.
       plus.hidden = !eintraege.length;
-      karte.querySelector(".kartenkopf").appendChild(plus);
+      this._kopfMarken(karte, plus, hatEigene);
     }
+    // Die Marken gegenüber der Vorgabe stehen nur in der Anordnung.
+    const vorgabe = this._anordnen && hatEigene ? this._schnellzugriffVorgabe(anlage) : null;
+    const entfernt = vorgabe ? alle.filter((e) => vorgabe.includes(e.kennung) && !kennungen.includes(e.kennung)) : [];
     if (!eintraege.length) {
       karte.appendChild(this._schnellzugriffLeer(anlage));
+      if (entfernt.length) karte.appendChild(this._schnellzugriffEntfernt(anlage, entfernt));
       return karte;
     }
     const gitter = document.createElement("div");
@@ -667,11 +671,13 @@ export const UebersichtMixin = (Basis) =>
       const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
       knoten.dataset.schnellzugriff = roh.kennung;
       const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
+      if (vorgabe && !vorgabe.includes(roh.kennung)) this._alsHinzugefuegt(platz);
       if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
       gitter.appendChild(platz);
     });
 
     karte.appendChild(gitter);
+    if (entfernt.length) karte.appendChild(this._schnellzugriffEntfernt(anlage, entfernt));
     // Die eigene Wahl ist Absicht; nur an der Vorgabe steht, dass Plätze fehlen.
     const weitere = alle.filter((eintrag) => !eintraege.includes(eintrag) && !this._anKachel(anlage, eintrag)).length;
     if (weitere > 0 && !hatEigene && !this._anordnen) {
@@ -752,7 +758,18 @@ export const UebersichtMixin = (Basis) =>
   }
 
   _schnellzugriffPlus(anlage) {
-    return this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage));
+    const plus = this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage));
+    plus.dataset.plus = `schnellzugriff|${anlage.id}`;
+    return plus;
+  }
+
+  /** Tasten der Vorgabe, die der eigenen Wahl fehlen; ein Tipp holt sie zurück. */
+  _schnellzugriffEntfernt(anlage, eintraege) {
+    const zeilen = eintraege.map((e) => ({ ...e, teil: e.anlagenteil, symbol: e.symbol || "mdi:gesture-tap-button" }));
+    return this._entferntListe(zeilen, `schnellzugriff|${anlage.id}|`, (kennung) => {
+      this._tastaturFokus = `[data-wahl="${kennung}"]`;
+      this._schnellzugriffUmschalten(anlage, kennung);
+    });
   }
 
   /** Ohne Taste bleibt die Karte stehen und sagt, wie man welche hinzufügt. */
@@ -784,7 +801,11 @@ export const UebersichtMixin = (Basis) =>
       kennung,
       sichtbar,
       schieben,
-      entfernen: () => this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung)),
+      entfernen: () => {
+        const stelle = `schnellzugriff|${anlage.id}`;
+        this._tastaturFokus = this._schnellzugriffVorgabe(anlage).includes(kennung) ? `[data-zurueck="${stelle}|${kennung}"]` : `[data-plus="${stelle}"]`;
+        this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung));
+      },
     });
     rahmen.classList.add("schnellzugriff-eintrag");
     rahmen.dataset.wahl = kennung;

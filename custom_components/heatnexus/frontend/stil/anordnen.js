@@ -138,7 +138,7 @@ export const ANORDNEN = `
   /* Die Marke steht am Namen, der Wert bleibt rechts. */
   .hinzugefuegt .titel:has(+ .marke-dazu) { flex: 0 1 auto; }
   .status-zeile > .marke-dazu { margin-right: auto; }
-  .befund-imblick-eintrag > .marke-dazu { padding: 6px 9px 0; }
+  .befund-imblick-eintrag > .marke-dazu, .schnellzugriff-eintrag > .marke-dazu { padding: 6px 9px 0; }
   .entfernt-liste { margin-top: 12px; }
   .entfernt-kopf { font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
   .entfernt-zeile {
