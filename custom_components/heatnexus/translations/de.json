@@ -1536,6 +1536,9 @@
     "erledigung_unbekannt": {
       "message": "Am {tag} ist keine Erledigung eingetragen."
     },
+    "erledigung_zukunft": {
+      "message": "Der Tag {tag} liegt in der Zukunft."
+    },
     "energy_pilot_grundzustand": {
       "message": "Die Wärmepumpe steht nicht im Grundzustand (Wert {wert}), zum Beispiel weil sie gerade am Bediengerät eingestellt wird. Der Energy Pilot bleibt unverändert."
     },
@@ -1749,6 +1752,20 @@
         "lieferung": {
           "name": "Lieferung",
           "description": "Kennung der Lieferung, wie sie das Attribut `lieferungen` des Sensors „Brennstoff reicht bis“ nennt."
+        }
+      }
+    },
+    "pflege_erledigung_aendern": {
+      "name": "Pflege-Erledigung ändern",
+      "description": "Ersetzt einen falschen Tag in der Liste der Erledigungen einer Pflege durch den richtigen. Das Datum der letzten Pflege folgt danach dem jüngsten Tag.",
+      "fields": {
+        "tag": {
+          "name": "Eingetragener Tag",
+          "description": "Der falsche Tag, wie er in der Liste steht."
+        },
+        "neuer_tag": {
+          "name": "Richtiger Tag",
+          "description": "Der Tag, an dem die Pflege erledigt wurde."
         }
       }
     },
