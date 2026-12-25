@@ -651,10 +651,15 @@ def _bis_notbetrieb(p, lauf, staende, adresse="/20/61/0", art="reinigung", **kes
 @pytest.mark.parametrize(
     ("staende", "stunden"),
     [
-        ([("5", "1000", None), ("0", "1004", "1")], 96),
-        ([("5", "1000", None), ("0", "1004", "1"), ("0", "1099", None)], 1),
+        ([("5", "1000", None), ("0", "1009", "1")], 96),
+        ([("5", "1000", None), ("0", "1009", "1"), ("0", "1104", None)], 1),
+        # Läuft der Zähler ab, während Home Assistant aus ist, zählt der Rest von davor mit.
+        ([("60", "1000", None), ("0", "1070", "1")], 90),
+        ([("120", "1000", None), ("0", "1170", "1")], 50),
+        # Spätestens mit dem ersten Abruf ohne Rest ist er abgelaufen.
+        ([("5", "1000", None), ("0", "1002", "1"), ("0", "1012", None)], 90),
         # Eingeschaltet, aber die Stunden sind um: Dann meldet die Steuerung den Notbetrieb selbst.
-        ([("5", "1000", None), ("0", "1100", "1")], None),
+        ([("5", "1000", None), ("0", "1105", "1")], None),
         ([("5", "1000", None), ("0", "1004", "0")], None),
         # Solange der Schalter nicht gelesen ist, steht nichts da.
         ([("5", "1000", None), ("0", "1004", None)], None),
@@ -663,6 +668,7 @@ def _bis_notbetrieb(p, lauf, staende, adresse="/20/61/0", art="reinigung", **kes
         ([("5", "1000", "1"), ("0", "1050", "1"), ("300", "1060", "1")], None),
         # Ein getauschter Automat beginnt die Betriebsstunden von vorn.
         ([("5", "1000", "1"), ("0", "3", "1")], None),
+        ([("5", "1000", "1"), ("0", "3", "1"), ("0", "1010", "1")], None),
     ],
 )
 def test_streikbetrieb_kuendigt_den_notbetrieb_an(p, lauf, staende, stunden):
@@ -672,7 +678,7 @@ def test_streikbetrieb_kuendigt_den_notbetrieb_an(p, lauf, staende, stunden):
 def test_der_notbetrieb_gilt_nur_wo_er_belegt_ist(p, lauf):
     staende = [("5", "1000", None), ("0", "1010", "1")]
     purowin = {"adresse": "/39/91/0", "art": "asche", "fct": 25, "klasse": "1414"}
-    assert _bis_notbetrieb(p, lauf, staende, **purowin) == 90
+    assert _bis_notbetrieb(p, lauf, staende, **purowin) == 95
     assert _bis_notbetrieb(p, lauf, staende, klasse="1403") is None
 
 

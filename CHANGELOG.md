@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
-- BioWIN, PuroWIN: Bleibt die Reinigung liegen, steht im Reiter „Wartung“, wann der Notbetrieb beginnt.
+- BioWIN, PuroWIN: Der Notbetrieb wegen überfälliger Reinigung wird bei Streikbetrieb „Ein“ angekündigt (ab BioWIN 2).
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 

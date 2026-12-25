@@ -51,29 +51,29 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             if neu.get("abgestellt"):
                 # Ohne Meldung läuft keine Frist; nach dem Einschalten zählt sie ab dem neuen Tag.
                 neu["gemeldet"] = None
-        if _streikt(coordinator, z):
-            _streik_merken(coordinator, z, neu, wert)
+        if streik := _streikadresse(coordinator, z):
+            _streik_merken(coordinator, z.prefix, streik, neu, wert)
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
 
 
-def _streikt(coordinator: Any, z: Ziel) -> bool:
-    """Ob der Kessel taktet, wenn diese Pflege liegen bleibt; belegt nur für die genannten Klassen."""
+def _streikadresse(coordinator: Any, z: Ziel) -> str | None:
+    """Der Schalter, mit dem der Kessel bei liegen gebliebener Pflege taktet; sonst `None`."""
     klassen = z.pflege.streik_klassen
     klasse = geraeteklassen(coordinator).get(z.prefix.split("/")[2])
-    return z.pflege.streik is not None and (not klassen or klasse in klassen)
+    return z.pflege.streik if not klassen or klasse in klassen else None
 
 
-def _streik_merken(coordinator: Any, z: Ziel, eintrag: dict[str, Any], rest: Any) -> None:
-    """Den Schalter und die Betriebsstunden festhalten, zuletzt mit Rest und jetzt."""
-    schalter = get_oid_value(coordinator, z.pflege.streik, z.prefix)
+def _streik_merken(
+    coordinator: Any, prefix: str, streik: str, eintrag: dict[str, Any], rest: Any
+) -> None:
+    """Den Schalter, die Betriebsstunden und ihren Stand beim Ablauf des Zählers festhalten."""
+    schalter = get_oid_value(coordinator, streik, prefix)
     if schalter is not None:
         eintrag["streik"] = schalter != 0
-    stunden = get_oid_value(coordinator, BETRIEBSSTUNDEN, z.prefix)
-    if rest is None or stunden is None:
-        return
-    eintrag["bh"] = stunden
-    if rest > 0:
-        eintrag["bh_mit_rest"] = stunden
+    stunden = get_oid_value(coordinator, BETRIEBSSTUNDEN, prefix)
+    if rest is not None and stunden is not None:
+        eintrag["bh_ablauf"] = pflege.ablaufstand(eintrag, rest, stunden)
+        eintrag["bh"] = stunden
 
 
 def _merken(eintrag: dict[str, Any], feld: str, wert: Any, treffer: Any) -> None:
@@ -134,10 +134,10 @@ def abruf(coordinator: Any) -> set[str]:
             adressen.add(f"{z.prefix}{ALARMCODE}")
         if z.pflege.schalter:
             adressen.add(f"{z.prefix}{z.pflege.schalter}")
-        if _streikt(coordinator, z):
+        if (schalter := _streikadresse(coordinator, z)) and z.pflege.adresse:
             rest = get_oid_value(coordinator, z.pflege.adresse, z.prefix)
             if rest is not None and rest <= 0:
-                streik.add(f"{z.prefix}{z.pflege.streik}")
+                streik.add(f"{z.prefix}{schalter}")
     return {a for a in adressen if beschrieben(coordinator, a)} | streik
 
 

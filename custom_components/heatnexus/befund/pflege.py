@@ -226,12 +226,26 @@ def fortschreiben(
     return neu | {"rest": rest}
 
 
+def ablaufstand(eintrag: dict[str, Any], rest: float, bh: float) -> float | None:
+    """Betriebsstunden beim Ablauf des Restzählers, auch wenn er zwischen zwei Abrufen ablief.
+
+    `bh + rest` ist eine Schätzung, spätestens beim ersten Abruf ohne Rest war der Zähler abgelaufen.
+    Fallen die Betriebsstunden, ist der Automat getauscht und der Ablauf unbekannt.
+    """
+    if rest > 0:
+        return bh + rest
+    zuvor, ablauf = zahl(eintrag.get("bh")), zahl(eintrag.get("bh_ablauf"))
+    if zuvor is None or ablauf is None or bh < zuvor:
+        return None
+    return min(ablauf, bh)
+
+
 def notbetrieb_in(eintrag: dict[str, Any]) -> float | None:
     """Betriebsstunden bis zum Notbetrieb wegen einer liegen gebliebenen Pflege.
 
     `None` ohne eingeschalteten Streikbetrieb, ohne gesehenen Ablauf und sobald die Stunden um sind.
     """
-    rest, bh, ablauf = (zahl(eintrag.get(f)) for f in ("rest", "bh", "bh_mit_rest"))
+    rest, bh, ablauf = (zahl(eintrag.get(f)) for f in ("rest", "bh", "bh_ablauf"))
     if not eintrag.get("streik") or rest is None or rest > 0 or bh is None or ablauf is None:
         return None
     seither = bh - ablauf
