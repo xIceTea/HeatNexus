@@ -358,7 +358,7 @@ def test_badges_der_uebersicht(badges):
     assert stoerung["color"] == "red" and stoerung["visibility"][0]["state"] == "on"
     vorraete = [b for b in liste if b.get("icon") == "mdi:silo"]
     assert liste[-len(vorraete) :] == vorraete
-    assert vorraete[0]["name"] == "Kesselhaus · Vorrat"
+    assert vorraete[0]["name"] == "Kesselhaus · Vorratsbehälter"
     assert vorraete[0]["visibility"] == [
         {
             "condition": "state",
