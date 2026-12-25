@@ -490,7 +490,7 @@ export const UebersichtMixin = (Basis) =>
       ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, name: block.name, knoten: [this._erzeugerblock(block, frei)] })),
       ...(anlage.kennwerte || [])
         .filter((kennwert) => !belegt.has(kennwert.entity))
-        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, name: kennwert.titel, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
+        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, name: this._leitwertname(kennwert), knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
       { kennung: "regelung", name: this._t("Regelung"), knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
     ];
   }
@@ -542,6 +542,11 @@ export const UebersichtMixin = (Basis) =>
     return rahmen;
   }
 
+  /** „Titel · Untertitel“: Bei Warmwasser unterscheidet erst der Untertitel zwei Kreise. */
+  _leitwertname(kennwert) {
+    return [kennwert.titel, kennwert.untertitel].filter(Boolean).join(" · ");
+  }
+
   /**
    * Der Leitwert eines Anlagenteils als Zeile, „Anlagenteil · Wert“.
    *
@@ -553,8 +558,7 @@ export const UebersichtMixin = (Basis) =>
       const zahl = ersatz ? this._zahl(kennwert.entity) : null;
       return ersatz && !(zahl !== null && zahl > 0) ? ersatz : this._text(kennwert.entity);
     };
-    const titel = [kennwert.titel, kennwert.untertitel].filter(Boolean).join(" · ");
-    return this._statuszeile(kennwert.entity, titel, kennwert.symbol, { text });
+    return this._statuszeile(kennwert.entity, this._leitwertname(kennwert), kennwert.symbol, { text });
   }
 
   /** Ein Erzeuger im Systemstatus: Name, Kopfwerte und Pfeil; offen je Anlage, unter „Alle“ zu. */

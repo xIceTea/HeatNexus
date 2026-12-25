@@ -430,11 +430,12 @@ export const AUTOMATIK = `
     margin: 10px 0 4px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .automatik-feld {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
     padding: 9px 0; border-top: 1px solid var(--hn-flaeche); min-height: 48px;
   }
   .automatik-einstellungsgruppe h4 + .automatik-feld { border-top: none; }
-  .automatik-feldtext { position: relative; min-width: 0; }
+  /* Passt das längste Wort des Titels nicht neben das Feld, rutscht das Feld darunter. */
+  .automatik-feldtext { position: relative; flex: 1 1 0; min-width: min-content; }
   .automatik-feldtitel {
     padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); text-align: left;
   }
@@ -444,6 +445,8 @@ export const AUTOMATIK = `
     content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
     width: 100%; min-width: var(--hn-tippziel); height: max(var(--hn-tippziel), 100%);
   }
+  /* Reicht die Tippfläche des Titels bis ans Feld, gehört der Tipp dem Feld. */
+  .automatik-feldtext + * { position: relative; z-index: 1; margin-left: auto; }
   button.automatik-feldtitel:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
   .automatik-feld.geaendert .automatik-feldtitel::after {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: var(--hn-radius-kreis);

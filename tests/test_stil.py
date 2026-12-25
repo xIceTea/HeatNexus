@@ -797,6 +797,13 @@ def test_kleine_ziele_sind_am_finger_44_pixel_gross():
         assert "var(--hn-tippziel)" in _regel(auswahl), auswahl
 
 
+def test_der_feldtitel_nimmt_dem_eingabefeld_keinen_tipp_weg():
+    """Am schmalen Handy rutscht das Feld unter den Titel; wo sich beide berühren, liegt es oben."""
+    assert "z-index: 1" in _regel(".automatik-feldtext + *")
+    assert "min-width: min-content" in _regel("\n  .automatik-feldtext")
+    assert "flex-wrap: wrap" in _regel("\n  .automatik-feld")
+
+
 def test_tippflaechen_stossen_nicht_aneinander():
     """Im Schaubild begrenzt die Zeichnung sie, im Verlauf der Abstand der Zeilen."""
     for auswahl in (".schaubild .mischer::after", ".schaubild .pumpenflaeche"):

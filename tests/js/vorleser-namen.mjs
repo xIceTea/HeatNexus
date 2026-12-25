@@ -274,4 +274,14 @@ const bauen = (texte) => {
   globalThis.getComputedStyle = vorher;
 }
 
+{
+  const kreis = (nr) => ({ entity: `sensor.ww_${nr}`, titel: "Warmwasser", untertitel: `Heizkreis ${nr}` });
+  const teile = bauen()._statusTeile({ id: "a", kennwerte: [kreis(1), kreis(2)] }, () => false);
+  gleich(
+    teile.filter((teil) => teil.kennung.startsWith("leitwert:")).map((teil) => teil.name),
+    ["Warmwasser · Heizkreis 1", "Warmwasser · Heizkreis 2"],
+    "leitwerte-gleichen-titels",
+  );
+}
+
 console.log(JSON.stringify(faelle));
