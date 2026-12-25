@@ -780,6 +780,7 @@ class HeatNexusPanel extends Grundlage {
       rahmen.classList.toggle("an", reiter.schluessel === this._reiter);
       rahmen.classList.toggle("versteckt", versteckt.has(reiter.schluessel));
       const rand = { erster: stelle === 0, letzter: stelle === alle.length - 1 };
+      rahmen.dataset.kennung = `reiter-${reiter.schluessel}`;
       rahmen.append(taste, ...this._reiterGriffe(reiter, versteckt.has(reiter.schluessel), rand));
       leiste.appendChild(rahmen);
     });
@@ -851,10 +852,10 @@ class HeatNexusPanel extends Grundlage {
   /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden; am Rand ist der Pfeil gesperrt. */
   _reiterGriffe(reiter, verborgen, { erster = false, letzter = false } = {}) {
     const tasten = [
-      ["mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
-      ["mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
-      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
-    ].map(([symbol, titel, gesperrt, aktion]) => {
+      ["vor", "mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
+      ["nach", "mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
+      ["auge", verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
+    ].map(([art, symbol, titel, gesperrt, aktion]) => {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "reiter-griff";
@@ -862,7 +863,11 @@ class HeatNexusPanel extends Grundlage {
       taste.setAttribute("aria-label", `${this._t(titel)}: ${this._t(reiter.titel)}`);
       taste.disabled = gesperrt;
       taste.appendChild(this._symbolKnoten(symbol));
-      taste.addEventListener("click", aktion);
+      taste.dataset.griff = art;
+      taste.addEventListener("click", (ereignis) => {
+        aktion();
+        if (ereignis.detail === 0) this._griffFokus(`reiter-${reiter.schluessel}`, art);
+      });
       return taste;
     });
     const trenner = document.createElement("span");

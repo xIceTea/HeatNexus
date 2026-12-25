@@ -49,10 +49,17 @@ def preiseinheit(waehrung: str | None) -> str:
     return f"{HUNDERTSTEL.get(waehrung, f'{waehrung}-ct')}/kWh"
 
 
-def faktor(einheit: str | None) -> float | None:
+def faktoren(waehrung: str | None) -> dict[str, float]:
+    """Alle Einheiten für den Strompreis des Hauses; auch die Währung von Home Assistant zählt dazu."""
+    code = waehrung or "EUR"
+    eigene = {preiseinheit(code): 1.0, f"{code}/kWh": 100.0, f"{code}/MWh": 0.1}
+    return FAKTOREN | {einheit.lower(): teiler for einheit, teiler in eigene.items()}
+
+
+def faktor(einheit: str | None, waehrung: str | None = None) -> float | None:
     """Faktor von der Einheit der Quelle auf ct/kWh; `None` bei unbekannter Einheit."""
     schluessel = "".join(str(einheit or "").split()).lower()
-    return FAKTOREN.get(schluessel)
+    return faktoren(waehrung).get(schluessel)
 
 
 def _zeitpunkt(roh) -> datetime | None:
