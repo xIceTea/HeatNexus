@@ -83,9 +83,16 @@ export const ZEITPROGRAMME = `
   .zp-programmname { min-width: 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); overflow-wrap: anywhere; text-align: right; }
   /* So breit wie der Name des Programms, höchstens bis zum Namen der Gruppe. */
   select.zp-wahl {
-    width: auto; min-width: 0; max-width: 100%; min-height: 36px; padding: 6px 8px 6px 12px; border-color: transparent;
-    background: var(--zp-innen); font-size: var(--hn-schrift-13); font-weight: 600; text-overflow: ellipsis; cursor: pointer;
+    width: auto; min-width: 0; max-width: 100%; min-height: 44px; padding: 6px 32px 6px 12px; border-color: transparent;
+    border-radius: var(--hn-radius-zeile); -webkit-appearance: none; appearance: none;
+    background:
+      linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%) calc(100% - 17px) 50% / 6px 6px no-repeat,
+      linear-gradient(-45deg, transparent 42%, currentColor 42% 58%, transparent 58%) calc(100% - 12px) 50% / 6px 6px no-repeat,
+      var(--zp-innen);
+    font-size: var(--hn-schrift-13); font-weight: 600; text-overflow: ellipsis; cursor: pointer;
   }
+  /* Die Liste malt der Browser; ohne eigene Farben stünde dort im dunklen Thema helle Schrift auf Weiß. */
+  select.zp-wahl option { background: var(--hn-karte); color: var(--hn-text); }
   .zp-geltend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 0 12px; }
   .zp-geltend b { font-size: var(--hn-zahl-30); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .zp-geltend span { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
