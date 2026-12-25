@@ -287,10 +287,19 @@ def test_ein_eingetragener_bestand_ist_keine_lieferung(bs):
     assert [bs.platz_der_lieferung(lager, k) for k in (1, 2, 3)] == [0, None, None]
 
 
-def test_korrektur_begrenzt_und_nur_drei(bs):
+def test_nur_die_letzten_drei_korrekturen_zaehlen(bs):
     lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.0, 1.1, 1.2]}
-    neu = bs.geliefert(lager, 5.0, 0.0, HEUTE, {"2026-11-05": 1.0})
+    neu = bs.geliefert(lager, 5.0, 0.0, HEUTE, {"2026-11-05": 5.0})
     assert neu["korrekturen"] == [1.1, 1.2, 2.0]
+
+
+@pytest.mark.parametrize("rest", [0.0, 9.9, 12.0])
+def test_ein_berichtigter_bestand_ist_keine_korrektur(bs, rest):
+    """Mehr als doppelt oder weniger als halb so viel wie gerechnet: der alte Vorrat stimmte nicht."""
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.1]}
+    neu = bs.geliefert(lager, 0.0, rest, HEUTE, {"2026-11-05": 1.0})
+    assert neu["korrekturen"] == [1.1]
+    assert neu["bestand"] == rest
 
 
 def test_lieferung_ohne_rest_rechnet_weiter(bs):

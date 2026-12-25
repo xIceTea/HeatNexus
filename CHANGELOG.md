@@ -40,6 +40,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
+- Vorrat: Ein berichtigter Bestand verfälscht die Verbrauchsberechnung nicht mehr.
 - Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.
 - Im Schnellzugriff sind lange Auswahlwerte auch am Handy vollständig zu lesen.
 - Ein eben geänderter Sollwert geht beim Schließen der Seite nicht mehr verloren.

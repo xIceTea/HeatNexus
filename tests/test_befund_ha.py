@@ -1207,12 +1207,12 @@ async def test_gezaehlter_bestand_korrigiert_die_rechnung(hass, anlage):
     vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
     vorrat.hass = hass
 
-    await vorrat.async_set_native_value(5.0)
+    await vorrat.async_set_native_value(16.0)
 
     lager = sammler.archiv.lager(KESSEL)
-    assert lager["bestand"] == 5.0
+    assert lager["bestand"] == 16.0
     assert lager["seit"] == heute.isoformat()
-    assert lager["korrekturen"] == [2.0]
+    assert lager["korrekturen"] == [pytest.approx(1.528, abs=0.01)]
 
 
 WARNLEVEL = f"{KESSEL}/43/77/0"

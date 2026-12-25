@@ -199,8 +199,11 @@ def geliefert(
     lernen = not lager.get("von_hand")
     if lernen and rest is not None and lager.get("bestand") is not None and berechnet > 0:
         tatsaechlich = lager["bestand"] - rest
-        gelernt = round(min(KORREKTUR_MAX, max(KORREKTUR_MIN, tatsaechlich / berechnet)), 3)
-        korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
+        verhaeltnis = round(tatsaechlich / berechnet, 3)
+        # Außerhalb der Grenzen war der alte Vorrat falsch eingetragen, nicht der Verbrauch falsch gerechnet.
+        if KORREKTUR_MIN <= verhaeltnis <= KORREKTUR_MAX:
+            gelernt = verhaeltnis
+            korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
     # Ein gerechneter Vorrat unter null heißt leer; der Überhang zählt nicht gegen die neue Menge.
     vorher = rest if rest is not None else max(aktuell or 0.0, 0.0)
     # In den Eintrag kommt nur, was angegeben ist, dazu die gelernte Korrektur für das Löschen.
