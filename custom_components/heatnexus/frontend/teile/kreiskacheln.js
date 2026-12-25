@@ -21,7 +21,7 @@ const TITEL = { [HEIZEN]: "Heizkreise", [WASSER]: "Warmwasser" };
 const LADEN = "warmwasser_laden";
 // Symbol je `3/50` Betriebswahl Heizkreis, von „Standby“ bis „Handbetrieb“.
 const ART_SYMBOL = [
-  "mdi:power-standby", "mdi:numeric-1-circle-outline", "mdi:numeric-2-circle-outline", "mdi:numeric-3-circle-outline",
+  "mdi:power", "mdi:numeric-1", "mdi:numeric-2", "mdi:numeric-3",
   "mdi:white-balance-sunny", "mdi:weather-night", "mdi:radiator-off", "mdi:hand-back-right-outline",
 ];
 // Tasten des Schnellzugriffs, die auch am Fuß einer Kachel in „Im Blick“ stehen können.
@@ -222,7 +222,9 @@ export const KreiskachelnMixin = (Basis) =>
       const soll = knoten("span", "soll-zahl");
       mitte.append(knoten("small", null, this._t("Soll")), soll);
       stell.append(runter, mitte, hoch);
-      rahmen.appendChild(stell);
+      const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebsart wählen")), kreis.entity);
+      wahl.type = "button";
+      rahmen.append(stell, wahl);
       this._bindungen.push(() => {
         const zustand = this._zustand(kreis.entity);
         const attribute = (zustand && zustand.attributes) || {};
@@ -230,6 +232,7 @@ export const KreiskachelnMixin = (Basis) =>
         this._kreiskachelWert(kachel, ist === undefined || ist === null ? NaN : Number(ist), "raum");
         const restzeit = this._restzeit(zustand);
         const symbol = restzeit ? "mdi:timer-outline" : ART_SYMBOL[attribute.preset_mode] || "mdi:radiator";
+        kachel.zeichen.classList.toggle("ziffer", symbol.startsWith("mdi:numeric"));
         if (kachel.zeichen.getAttribute("icon") !== symbol) kachel.zeichen.setAttribute("icon", symbol);
         unter.textContent = [
           attribute.preset_mode ? this._presetName(zustand) : "",
@@ -238,6 +241,9 @@ export const KreiskachelnMixin = (Basis) =>
         ].filter(Boolean).join(" · ");
         const wert = this._sollGezeigt(kreis.entity);
         wertZeigen(soll, wert === null ? KEIN_WERT : `${this._kachelgrad(wert)}\u202f${this._gradEinheit()}`);
+        const aus = !kreis.gesperrt && !!zustand && zustand.state === "off";
+        stell.hidden = aus;
+        wahl.hidden = !aus;
         const frei = wert !== null && this._sollBedienbar(kreis);
         const { min_temp: min, max_temp: max } = attribute;
         runter.disabled = !frei || (Number.isFinite(min) && wert <= min);
@@ -246,7 +252,7 @@ export const KreiskachelnMixin = (Basis) =>
       return rahmen;
     }
 
-    /** Ein ausgeschalteter Kreis bleibt gesperrt: Ein Sollwert schaltete ihn ein. Das geht nur im Fenster der Kachel. */
+    /** Ein Sollwert schaltete einen ausgeschalteten Kreis ein; dort steht deshalb „Betriebsart wählen“ statt − und +. */
     _sollBedienbar(kreis) {
       const zustand = this._zustand(kreis.entity);
       return !kreis.gesperrt && !!zustand && !["unavailable", "unknown", "off"].includes(zustand.state);
