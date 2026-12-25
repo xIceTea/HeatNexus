@@ -80,6 +80,20 @@ wenn dort Vorabversionen zugelassen sind.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
 - Vorlage „Störung melden“: Kommt eine weitere Störung dazu, wird auch sie gemeldet.
 - Vorlage „Störung melden“: Nach einem kurzen Verbindungsausfall kommt dieselbe Meldung nicht noch einmal.
+- Schaubild, Dashboard: Der Puffer im Nebengebäude zeigt den Lauf der Übergabepumpe im Hauptgebäude.
+- Schaubild: Das Laufrad am Pumpenmodul folgt der Drehzahl der Pumpe statt der Anforderung.
+- Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
+- Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
+- Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
+- Verlauf: Bei vielen Heizkreisen fehlen deren Temperaturen nicht mehr in der Vorauswahl.
+- Verlauf: Gleichnamige Linien nennen den Heizkreis oder Kessel.
+- Steuerung: Bei mehreren Warmwasserkreisen erscheinen alle, jeweils mit Namen.
+- Schaubild: Lange Namen werden in der Mitte gekürzt, das letzte Wort bleibt lesbar.
+- Schaubild: Der Füllgrad des Vorratsbehälters ist im hellen Design lesbar.
+- Panel: Vorleser nennen zu jeder Karte die Überschrift, zum Beispiel den Heizkreis.
+- Wartung: Bei mehreren Kesseln steht über den Werten, zu welchem sie gehören.
+- Im Blick: Lange Namen von Heizkreisen brechen seltener mitten im Wort um.
+- Automatik: Das Wort „Ziel“ unter der Skala bricht in schmalen Fenstern nicht mehr um.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

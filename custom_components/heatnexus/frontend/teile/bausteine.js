@@ -244,6 +244,7 @@ export const BausteineMixin = (Basis) =>
       return el;
     }
 
+    /** Eine Karte mit Überschrift; Vorleser hören sie als Gruppe und damit, wozu eine Taste darin gehört. */
     _karte(titel, hilfe) {
       const karte = document.createElement("div");
       karte.className = "karte";
@@ -252,6 +253,10 @@ export const BausteineMixin = (Basis) =>
         kopf.className = "kartenkopf";
         const ueberschrift = document.createElement("h2");
         ueberschrift.textContent = titel;
+        this._kartenZaehler = (this._kartenZaehler || 0) + 1;
+        ueberschrift.id = `karten-titel-${this._kartenZaehler}`;
+        karte.setAttribute("role", "group");
+        karte.setAttribute("aria-labelledby", ueberschrift.id);
         kopf.appendChild(ueberschrift);
         const text = hilfe || (this._hilfe && this._hilfe[titel]);
         if (text) kopf.appendChild(this._fragezeichen(titel, text));

@@ -439,6 +439,26 @@ def test_bestaetigte_modulpumpe_steht_im_bild(schema, werte):
     assert module[0]["pumpe"] == "sensor.zsp_drehzahl"
 
 
+def test_die_uebergabe_haengt_an_der_drehzahl_des_moduls(karte):
+    """Die Lampen folgen weiter `0/95` Analog-Sollwert; ohne Drehzahl folgt ihm auch das Laufrad."""
+    kessel = _teil("Kessel", 25, [("sensor.k", "Kesseltemperatur Ist")])
+    mit = _pumpenmodul()
+    mit["entitaeten"] += _teil("", 20, [("sensor.soll", "Analog-Sollwert")])["entitaeten"]
+    mit["entitaeten"][0]["schluessel"] = "pump_speed"
+    ohne = {**mit, "entitaeten": mit["entitaeten"][1:]}
+
+    bilder = [karte.anlagenschema([kessel, modul]) for modul in (mit, ohne)]
+
+    assert [(b["uebergabe"][0]["entity"], b["uebergabe"][0]["soll"]) for b in bilder] == [
+        ("sensor.zsp_drehzahl", "sensor.soll"),
+        ("sensor.soll", None),
+    ]
+    for bild in bilder:
+        assert {e["entity"] for e in bild["lampen"] if e["zweck"] == "anforderung"} == {
+            "sensor.soll"
+        }
+
+
 def test_abwahl_trifft_nur_das_pumpenmodul(schema, werte):
     heizkreis = _teil(
         "UMLZ HEIZKREIS",

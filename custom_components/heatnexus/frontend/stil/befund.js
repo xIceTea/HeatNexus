@@ -127,6 +127,10 @@ export const BEFUND = `
   }
   .befund-kachelname { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
   .befund-kachelkopf .befund-punkt { margin-top: 4px; }
+  /* Namen mit Ort sind lang: Der Punkt nimmt nur der ersten Zeile Platz, die übrigen nutzen die ganze Breite. */
+  .befund-kachelkopf.mit-ort { position: relative; }
+  .befund-kachelkopf.mit-ort .befund-punkt { position: absolute; top: 0; right: 0; }
+  .befund-kachelkopf.mit-ort .befund-kachelname::before { content: ""; float: right; width: 14px; height: 1.3em; }
   .befund-kachelzeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
   .befund-kachelzahl { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .befund-kachelstufe { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); }
