@@ -51,6 +51,7 @@ import { KreiskachelnMixin } from "./teile/kreiskacheln.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
+import { HilfethemenMixin } from "./teile/hilfethemen.js";
 import { HybridMixin } from "./teile/hybrid.js";
 import { NachladenMixin } from "./teile/nachladen.js";
 import { NeuesMixin } from "./teile/neues.js";
@@ -80,7 +81,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -100,7 +101,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
       )
     )))))
   )
-)))))))))))));
+))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -383,6 +384,7 @@ class HeatNexusPanel extends Grundlage {
     if (neu) {
       // Programmwahl und Aufgeklapptes sind nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
       if (this._reiter !== "zeitprogramme") this._zpWahl = this._zpAuf = null;
+      if (this._reiter !== "automatik") this._automatikKreisJetzt = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;
@@ -390,6 +392,7 @@ class HeatNexusPanel extends Grundlage {
     this._aktualisieren();
     // Erst mit eingetragenen Werten haben die Karten ihre Höhe.
     if (neu) this._stapelBeginnen();
+    if (neu) this._hilfeZielZeigen();
     // Erst jetzt tragen die neuen Elemente Übersetzung und Werte, an denen die Suche sie erkennt.
     const wiederfinden = this._wiederfinden;
     this._wiederfinden = null;

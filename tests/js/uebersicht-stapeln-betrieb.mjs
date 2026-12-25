@@ -37,7 +37,7 @@ let ohneHalt = 0;
 /** Eine Karte aus Text: je schmaler, desto höher. `text` ist ihre Fläche, `kopf` der feste Teil. */
 class Knoten {
   constructor({ kopf = 60, text = 0, zu = false, klassen = [] } = {}) {
-    Object.assign(this, { kopf, text, zu, children: [], klassen: new Set(klassen), werte: {}, bild: null });
+    Object.assign(this, { kopf, text, zu, children: [], dataset: {}, klassen: new Set(klassen), werte: {}, bild: null });
     this.style = { setProperty: (k, v) => (this.werte[k] = v) };
     this.classList = {
       toggle: (k, an) => (an ? this.klassen.add(k) : this.klassen.delete(k)),

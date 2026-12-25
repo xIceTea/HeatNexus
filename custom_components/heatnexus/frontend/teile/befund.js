@@ -125,7 +125,7 @@ const HILFE_VERDAMPFER =
   "Der Tag, an dem der Verdampfer zuletzt gereinigt wurde. Die Steuerung meldet dazu keinen Termin, deshalb trägst du ihn selbst ein. Laut Windhager setzen Laub und Schmutz die Lamellen zu. Die Auswertung vergleicht den Gütegrad der Wärmepumpe mit den ersten Tagen nach der Reinigung.";
 
 const HILFE_KAMINKEHRER =
-  "Vermerkt wird jeder Tag, an dem die Betriebsart beim Abruf die Kaminkehrerfunktion zeigt. Einsätze aus der Zeit vor dieser Liste erscheinen nicht. Einen Termin gibt es dafür nicht.";
+  "Vermerkt wird jeder Tag, an dem die Kaminkehrerfunktion lief. Frühere Einsätze kommen aus der Langzeitstatistik von Home Assistant, soweit sie dort stehen. Einen Termin gibt es dafür nicht.";
 
 // So viele Einträge zeigt eine Liste offen; ältere stehen eingeklappt darunter.
 const KURZLISTE = 5;
@@ -230,7 +230,10 @@ export const BefundMixin = (Basis) =>
             this._zeichnen();
           } else if (this._reiter === "automatik" && !this._automatikBearbeitet && !this._befundAndererDialog()) {
             this._automatikNeuZeichnen();
+          } else if (this._reiter === "hilfe") {
+            this._aktualisieren();
           }
+          this._hilfeZielZeigen();
         });
     }
 

@@ -10,6 +10,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Hilfe: Themen wie „Raumtemperatur“ oder „Warmwasser“ führen direkt zur passenden Karte.
+- Hilfe: Die Suche findet neben Begriffen auch Aufgaben, zum Beispiel „duschen“ oder „Asche“.
 - Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 - Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
@@ -28,6 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Wartung: Die Karte „Zu tun“ erscheint nur noch, wenn etwas ansteht.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
 - Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
@@ -42,6 +45,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
+- Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
+- Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
+- Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
@@ -107,6 +115,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Ein zweites Warmwassermodul und ein zweiter Kessel mit Lagerraumbefüllung haben eigene Karten.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
 - AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, stellt HeatNexus die Preiskategorie später trotzdem neutral.
+- Heizkosten: Ein zurückgenommener Sack zählt nicht mehr mit.
 - Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
 - Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
