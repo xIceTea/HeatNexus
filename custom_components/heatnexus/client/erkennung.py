@@ -692,6 +692,7 @@ class ErkennungMixin:
                 self.neuron_by_node[knoten] = str(neuron)
             if klasse := geraete.geraeteklasse(device.get("programId")):
                 self.geraeteklasse[knoten] = klasse
+                self.programm_id[knoten] = str(device["programId"])
 
     async def _knoten_erkennen(
         self, device: dict, statisch: set[str], nur_kern: bool
@@ -1023,6 +1024,7 @@ class ErkennungMixin:
             "geraeteinfo": dict(self.geraeteinfo),
             "werksbezeichnung": dict(self.werksbezeichnung),
             "geraeteklasse": dict(self.geraeteklasse),
+            "programm_id": dict(self.programm_id),
             "zusatzkandidaten": list(self.zusatzkandidaten),
             "struktur": list(self._struktur) if self._struktur is not None else None,
             "schaltstand": self._schaltstand,
@@ -1045,6 +1047,7 @@ class ErkennungMixin:
         self.geraeteinfo = dict(data.get("geraeteinfo") or {})
         self.werksbezeichnung = dict(data.get("werksbezeichnung") or {})
         self.geraeteklasse = dict(data.get("geraeteklasse") or {})
+        self.programm_id = dict(data.get("programm_id") or {})
         self.modbus_typen = dict(data.get("modbus_typen") or {})
         self._modbus_ziele = None
         self.zusatzkandidaten = [dict(k) for k in data.get("zusatzkandidaten") or []]

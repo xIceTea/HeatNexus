@@ -11,6 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
+- Der Diagnose-Export enthält ein Wartungsblatt mit Softwareständen, Zählern und Wartungswerten des Kessels.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 

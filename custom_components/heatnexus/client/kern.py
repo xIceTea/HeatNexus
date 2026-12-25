@@ -220,6 +220,8 @@ class WindhagerHttpClient(
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
+        # nodeId -> `programId`: Bauart und Softwarestand des Moduls, an jeder Anlage gleich.
+        self.programm_id: dict[str, str] = {}
         # Ist der vollständige Abzug (Menü-Ebenen) bereits gelaufen?
         self._vollstaendig = False
         # Die Geräteliste vor einem laufenden Erkennungslauf; sonst None.

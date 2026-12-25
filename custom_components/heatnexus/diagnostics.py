@@ -21,6 +21,7 @@ from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
+from .diagnose_wartungsblatt import wartungsblatt
 from .erkennungsstand import ausstehend, laufzeitdaten
 from .hinweise import ADRESSE_IM_TEXT
 from .stromtarif_lauf import Lieferung
@@ -39,7 +40,6 @@ ZU_SCHWAERZEN = {
     "password",
     "host",
     "neuronId",
-    "programId",
     "alt_id",
     "alt_device_id",
     # aus `info/deviceinfo`: identifiziert die Anlage eindeutig
@@ -419,6 +419,7 @@ def _anlage(coordinator) -> dict[str, Any]:
         "geraete": async_redact_data(_geraete(beschreibungen), ZU_SCHWAERZEN),
         "meldungen": daten.get("status", {}),
         "stromtarif": _stromtarif(client),
+        "wartungsblatt": wartungsblatt(coordinator),
         # Was die Sichtbarkeitsregeln beim Einlesen wegnahmen, je Adresse mit Regel und Schaltwert.
         "wegnahmebericht": getattr(client, "wegnahmebericht", lambda: None)(),
         "beschreibungen": async_redact_data(beschreibungen, ZU_SCHWAERZEN),
