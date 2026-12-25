@@ -258,7 +258,7 @@ def _ersetzen(wert: Any, reihenfolge: list[tuple[str, str]]) -> Any:
             _ersetzen(schluessel, reihenfolge): _ersetzen(inhalt, reihenfolge)
             for schluessel, inhalt in wert.items()
         }
-    if isinstance(wert, list):
+    if isinstance(wert, list | tuple | set | frozenset):
         return [_ersetzen(eintrag, reihenfolge) for eintrag in wert]
     if isinstance(wert, str):
         for bekannt, platzhalter in reihenfolge:
