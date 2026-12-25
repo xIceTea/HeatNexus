@@ -478,7 +478,6 @@ async def test_allgemein_speichert_das_geaenderte_intervall(hass):
     assert A in eintrag.options
 
 
-@pytest.mark.xfail(strict=True, reason="Der Dialog prüft nicht, ob es die Steuerung noch gibt")
 @pytest.mark.parametrize("offen", ["menue", "formular"])
 async def test_eine_inzwischen_entfernte_steuerung_hinterlaesst_keine_optionen(
     hass, ohne_abruffeld, offen
@@ -500,3 +499,17 @@ async def test_eine_inzwischen_entfernte_steuerung_hinterlaesst_keine_optionen(
         await _weiter(hass, ablauf, {"label": "Stall"})
 
     assert list(eintrag.options) == [A]
+
+
+async def test_das_offene_menue_fuehrt_nach_dem_entfernen_zur_gezeigten_steuerung(
+    hass, ohne_abruffeld
+):
+    """Fällt eine Zeile davor weg, zeigt dieselbe Menüzeile weiter auf ihre Steuerung."""
+    eintrag = _eintrag(hass, (A, KENNUNG_A), (B, KENNUNG_B), (C, KENNUNG_C))
+    ablauf = await hass.config_entries.options.async_init(eintrag.entry_id)
+    with Netz():
+        fenster = await _optionen(hass, eintrag, "steuerung_entfernen")
+        fenster = await _weiter(hass, fenster, {"host": A})
+        await _weiter(hass, fenster, {"verstanden": True})
+    ablauf = await _weiter(hass, ablauf, {"next_step_id": "anlage_1"})
+    assert B in ablauf["description_placeholders"]["anlage"]
