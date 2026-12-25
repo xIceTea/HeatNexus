@@ -236,7 +236,7 @@ async def test_die_volle_kette_steht(hass, caplog, tmp_path, anlage, umfang):
         await _abbauen(hass, eintrag)
 
 
-# Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser.
+# Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser, Solar.
 UEBERSICHT_ERWARTET = {
     "aerowin-deluxe": ["tile", "kennwerte", "kennwerte"],
     "biowin-1403": ["leitwert", "kennwerte", *["tile", "kennwerte"] * 3],
@@ -262,8 +262,8 @@ UEBERSICHT_ERWARTET = {
     ],
     "logwin-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "purowin-uml-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
-    # Kein Teil mit eigener Karte: Solar steht nur im Schaubild.
-    "solar-es-io5500": [],
+    # Solar ES mit Kollektor und Speicher; das IO5500 meldet keine Werte.
+    "solar-es-io5500": ["kennwerte"],
     "uml-puffer": ["puffer", "tile", "kennwerte"],
 }
 

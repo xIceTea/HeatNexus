@@ -1569,6 +1569,22 @@ def test_das_namensmuster_geht_der_uebersichtsebene_vor(panel):
     assert [k["entity"] for k in daten["kennwerte"]] == ["sensor.kessel"]
 
 
+def test_solar_zeigt_den_kollektor_als_leitwert(panel):
+    """Auch mit der Instanz im Namen, und nur solange kein Pufferfühler da ist."""
+    kollektor = entitaet(
+        "sensor.kollektor_1",
+        "Kollektortemperatur (Kollektor 1)",
+        schluessel="collector_temperature",
+    )
+    oben = entitaet("sensor.oben", "Puffertemperatur TPE", schluessel="buffer_top")
+
+    [zeile] = panel.anlage_daten(anlage(teil("Solar", 13, [kollektor])))["kennwerte"]
+    assert (zeile["entity"], zeile["untertitel"]) == ("sensor.kollektor_1", "Kollektor")
+
+    [zeile] = panel.anlage_daten(anlage(teil("Solar", 5, [kollektor, oben])))["kennwerte"]
+    assert zeile["entity"] == "sensor.oben"
+
+
 def test_der_leitwert_nimmt_lieber_einen_gefuellten_wert(panel):
     """Beim ersten Aufbau ist erst ein Teil der Anlage gelesen.
 

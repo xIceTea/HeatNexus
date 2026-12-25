@@ -71,6 +71,13 @@ KENNWERT: tuple[Zeile, ...] = (
     (r"vorlauftemperatur ist", "Vorlauf", "mdi:radiator", ("flow_temperature",)),
     (r"^temperatur ist$", "Temperatur", "mdi:thermometer", ()),
     (r"r(ü|ue)cklauf temperatur", "Rücklauf", "mdi:pipe", ("return_temperature",)),
+    # Zuletzt: Ein Solarmodul mit Pufferfühler zeigt weiter den Puffer.
+    (
+        r"^kollektortemperatur$",
+        "Kollektor",
+        "mdi:solar-power-variant",
+        ("collector_temperature",),
+    ),
 )
 
 # Warmwasser hat keine eigene Funktion: Die Datenpunkte hängen am Heizkreis.

@@ -20,12 +20,13 @@ AKZENT = "#ff8a3d"
 SPALTEN = 3
 VOLLE_BREITE = {"columns": 12}
 
-# Rollen in der Reihenfolge der Übersicht: Kessel, Puffer, Heizkreis, Warmwasser.
+# Rollen in der Reihenfolge der Übersicht: Kessel, Puffer, Heizkreis, Warmwasser, Solar.
 KESSEL = "kessel"
 PUFFERSPEICHER = "puffer"
 HEIZKREIS = "heizkreis"
 WARMWASSER = "warmwasser"
-ROLLEN = (KESSEL, PUFFERSPEICHER, HEIZKREIS, WARMWASSER)
+SOLAR = "solar"
+ROLLEN = (KESSEL, PUFFERSPEICHER, HEIZKREIS, WARMWASSER, SOLAR)
 
 SCHALTER = {"art": "schalter"}
 GANZ = {"stellen": 0}
@@ -58,6 +59,10 @@ WARMWASSER_WERTE: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("dhw_temperature_target", "Soll", {}),
     ("dhw_charge_pump", "Ladepumpe", SCHALTER),
     ("dhw_circulation_pump", "Zirkulation", SCHALTER),
+)
+SOLAR_WERTE: tuple[tuple[str, str, dict[str, Any]], ...] = (
+    ("collector_temperature", "Kollektor", {}),
+    ("solar_storage_temperature", "Speicher", {}),
 )
 PUFFER_FUEHLER = (("oben", "buffer_top", "Oben"), ("mitte", "buffer_middle", "Mitte"))
 PUFFER_UNTEN = ("unten", "buffer_bottom", "Unten")
@@ -102,6 +107,8 @@ def rolle(teil: dict[str, Any]) -> str | None:
         return HEIZKREIS
     if "dhw_temperature" in alle:
         return WARMWASSER
+    if "collector_temperature" in alle:
+        return SOLAR
     return None
 
 
@@ -205,11 +212,15 @@ def teilkarten(teil: dict[str, Any]) -> list[dict[str, Any]]:
     if art == WARMWASSER:
         werte = {"dhw_temperature": entitaeten_je_schluessel(teil)["dhw_temperature"], **werte}
         return _kennwerte(werte, WARMWASSER_WERTE, titel=teil["name"])
+    if art == SOLAR:
+        leit = entitaeten_je_schluessel(teil)["collector_temperature"]
+        werte = {"collector_temperature": leit, **werte}
+        return _kennwerte(werte, SOLAR_WERTE, titel=teil["name"])
     return []
 
 
 def anlagenkarten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
-    """Alle Karten einer Anlage, Kessel vor Puffer vor Heizkreis vor Warmwasser."""
+    """Alle Karten einer Anlage, Kessel vor Puffer vor Heizkreis vor Warmwasser vor Solar."""
     platz = {art: stelle for stelle, art in enumerate(ROLLEN)}
     teile = sorted(anlage["teile"], key=lambda t: platz.get(rolle(t) or "", len(ROLLEN)))
     return [karte for teil in teile for karte in teilkarten(teil)]
