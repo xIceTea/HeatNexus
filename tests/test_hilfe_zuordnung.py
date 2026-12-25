@@ -67,7 +67,8 @@ def test_die_betriebswahl_des_puffers_bekommt_nicht_die_liste_des_heizkreises(pa
     daten = _daten(panel, puffer)
 
     taste = next(e for e in daten["schnellzugriff"] if e["entity"] == "select.betriebswahl_puffer")
-    assert not taste["hilfe"]
+    assert "Puffermodul" in taste["hilfe"]
+    assert "Programm 1 bis 3" not in taste["hilfe"]
     assert not _text_zu(daten, "Betriebswahl")
 
 

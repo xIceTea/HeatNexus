@@ -624,7 +624,7 @@ export const BefundEingabeMixin = (Basis) =>
     }
 
     /** Das erste sichtbare Feld ohne gültigen Wert samt Beschriftung; nur Felder unter „Weitere Angaben“ dürfen leer sein. */
-    _befundFehlfeld({ felder, mehr = [], teil }) {
+    _befundFehlfeld({ felder, mehr = [] }) {
       const gueltig = (feld, leerErlaubt) => {
         if (feld.type === "date") return this._befundTagGueltig(feld.value);
         if (feld.type !== "number") return true;
