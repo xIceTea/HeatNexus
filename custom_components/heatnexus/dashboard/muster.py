@@ -184,10 +184,7 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
     ),
     (
         re.compile(r"gew(ä|ae)hlter brennstoff", re.IGNORECASE),
-        "Die Verbrennungsregelung stellt sich auf den gewählten Brennstoff ein. "
-        "Passt die Angabe nicht zum tatsächlichen Vorrat, läuft der Kessel "
-        "schlechter. Die Änderung wirkt erst, nachdem der Kessel am "
-        "Hauptschalter aus- und wieder eingeschaltet wurde. Wirklich umstellen?",
+        "Gilt erst, wenn der Kessel am Hauptschalter aus- und wieder eingeschaltet wurde.",
     ),
     (
         re.compile(r"estrich", re.IGNORECASE),

@@ -44,7 +44,7 @@ def test_eine_zahl_ausserhalb_der_grenzen_bleibt_im_fenster(lauf):
 
 def test_eine_ladetemperatur_unter_dem_istwert_startet_nichts(lauf):
     kalt, gut = lauf["grenze"]["zuKalt"], lauf["grenze"]["gut"]
-    assert kalt["hinweise"] == ["schon 63\u202f°C – erst ab 35\u202f°C"]
+    assert kalt["hinweise"] == ["schon 63\u202f°C, lädt erst unter 35\u202f°C"]
     assert kalt["gerufen"] == 0
     assert gut["gerufen"] >= 2
 

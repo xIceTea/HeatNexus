@@ -961,7 +961,7 @@ export const UebersichtMixin = (Basis) =>
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
         const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
         if (ist === null || soll === null || ist <= soll - abstand) return "";
-        return this._tMit("schon {ist}\u202f°C – erst ab {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
+        return this._tMit("schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
       };
       const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
       if (grund) {
