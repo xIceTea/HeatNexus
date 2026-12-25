@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, samt Tasten.
+- Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).

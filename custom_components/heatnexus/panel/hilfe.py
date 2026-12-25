@@ -184,7 +184,8 @@ HILFE_KARTEN = {
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
         "der Sollwert. Mit − und + verstellst du den Sollwert. Der neue Wert "
-        "gilt 3 Stunden, danach gilt wieder das Zeitprogramm."
+        "gilt 3 Stunden, danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
+        "„+ Wert“ weitere Werte hinzu."
     ),
     "Warmwasser": (
         "Die eingestellte Warmwassertemperatur ist der Ausschaltpunkt. Geladen "

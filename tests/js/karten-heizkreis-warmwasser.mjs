@@ -70,17 +70,15 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 {
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
-  const zeilen = element._warmwasserzeilen(
-    {
-      warmwasser: [
-        { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
-        { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
-      ],
-    },
-    new Set(),
-    []
-  );
-  const [mit, ohne] = zeilen.map((zeile) => zeile.querySelector(".titel"));
+  const anlage = {
+    id: "a",
+    warmwasser: [
+      { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
+      { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
+    ],
+  };
+  const [karte] = element._kreiskarten(anlage, new Set());
+  const [mit, ohne] = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
   pruefen(text(mit.querySelector("span")) === "HK2" && mit.querySelector("span").dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
   pruefen(!ohne.querySelector("span"), "Warmwasser: eindeutiger Titel bleibt allein", text(ohne));
 }

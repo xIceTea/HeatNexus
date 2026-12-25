@@ -111,6 +111,11 @@ export function zeilenKennung(eintrag) {
   return eintrag.kennung || `status:${eintrag.entity}`;
 }
 
+/** Ob eine Zeile die Entität zeigen kann; eine Taste hat keinen Wert. */
+export function hatWert(entity) {
+  return Boolean(entity) && !entity.startsWith("button.");
+}
+
 /** Kennung eines Werts, den der Nutzer aus einer anderen Karte geholt hat. */
 export function wertKennung(entity) {
   return `wert:${entity}`;

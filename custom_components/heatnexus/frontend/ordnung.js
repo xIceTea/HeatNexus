@@ -401,7 +401,7 @@ export const HEIZKREISWAHL_MAX = 32;
 // Einstellungen, die das Zurücksetzen eines Reiters mit dessen Anordnung löscht. Muss zu
 // `MIT_DEM_REITER` in `anordnung.py` passen.
 export const MIT_DEM_REITER = {
-  uebersicht: ["im_blick", "schnellzugriff", "status_ordnung", "status_wahl", "status_bestand"],
+  uebersicht: ["im_blick", "schnellzugriff", "status_ordnung", "status_wahl", "status_bestand", "kreis_wahl"],
   befund: ["gruppen_versteckt", "kacheln_breit", "kacheln_schmal", "kennwerte_offen"],
 };
 

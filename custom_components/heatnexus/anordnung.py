@@ -207,12 +207,19 @@ HEIZKREISWAHL = vol.All({_kennung: _kennung}, vol.Length(max=HEIZKREISWAHL_MAX))
 # Einstellungen, die „Zurücksetzen“ eines Reiters mit dessen Anordnung löscht; muss zu
 # `MIT_DEM_REITER` in `frontend/ordnung.js` passen.
 MIT_DEM_REITER = {
-    "uebersicht": ("im_blick", "schnellzugriff", "status_ordnung", "status_wahl", STATUS_BESTAND),
+    "uebersicht": (
+        "im_blick",
+        "schnellzugriff",
+        "status_ordnung",
+        "status_wahl",
+        STATUS_BESTAND,
+        "kreis_wahl",
+    ),
     "befund": ("gruppen_versteckt", "kacheln_breit", "kacheln_schmal", "kennwerte_offen"),
 }
 
-# Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff`, `status_ordnung`
-# und `status_wahl` tragen die Anlage selbst.
+# Jede Einstellung gilt für die ganze Oberfläche; `im_blick`, `schnellzugriff`, `status_ordnung`,
+# `status_wahl` und `kreis_wahl` tragen die Anlage selbst.
 EINSTELLUNGEN_SCHEMA = vol.Schema(
     {
         # Alte Werte schickt ein Browser mit dem Stand vor dem Update; sie werden übersetzt.
@@ -247,6 +254,8 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("status_ordnung"): STATUS_ORDNUNG,
         vol.Optional("status_wahl"): STATUS_WAHL,
         vol.Optional(STATUS_BESTAND): bool,
+        # Karte „Heizkreise und Warmwasser“: Abweichungen vom Standard, aufgebaut wie `status_wahl`.
+        vol.Optional("kreis_wahl"): STATUS_WAHL,
         vol.Optional("kreisfarbe"): vol.In(KREISFARBEN),
         # Ob die Auswertung ihre Kennwerte ohne Ergebnis aufgeklappt zeigt.
         vol.Optional("kennwerte_offen"): bool,

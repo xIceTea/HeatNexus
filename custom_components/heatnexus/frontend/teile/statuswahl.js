@@ -10,6 +10,7 @@ import {
   STATUS_WAHL_MAX,
   andererPlatz,
   bestandWahl,
+  hatWert,
   statusAuswahl,
   wahlUmschalten,
   wertKennung,
@@ -45,11 +46,12 @@ export const StatuswahlMixin = (Basis) =>
       return [...status, ...bloecke, ...leitwerte];
     }
 
-    /** Was die sichtbare Warmwasserkarte zeigt: ihre Zeilen und den Istwert jeder Speicherkachel. */
+    /** Was die sichtbare Warmwasserkarte zeigt: ihre Zeilen und den Istwert jeder Speicherkachel, ohne Entferntes. */
     _statusWarmwasser(anlage) {
       if (this._uebersichtAusgeblendet(anlage, "warmwasser")) return [];
-      const zeilen = (anlage.warmwasser || []).map((e) => e.entity);
-      return [...zeilen, ...this._warmwasserSpeicher(anlage).map((speicher) => speicher.ist)];
+      const zeilen = this._kreisStandardzeilen(anlage, new Set());
+      const { gezeigt } = statusAuswahl(zeilen, this._kreisWahl(anlage));
+      return zeilen.filter((zeile) => gezeigt.has(zeile.kennung)).map((zeile) => zeile.entity);
     }
 
     /** Ob dieser Nutzer seinen Systemstatus schon vor den Plätzen ab Werk geordnet hat und deshalb alle Zeilen behält. */
@@ -114,7 +116,7 @@ export const StatuswahlMixin = (Basis) =>
         werte.push({ entity: anlage.aussentemperatur, titel: "Außentemperatur", symbol: "mdi:thermometer", ort: this._t("in der Kopfzeile") });
       }
       const schon = new Set(belegt);
-      return werte.filter((wert) => !schon.has(wert.entity) && schon.add(wert.entity));
+      return werte.filter((wert) => hatWert(wert.entity) && !schon.has(wert.entity) && schon.add(wert.entity));
     }
 
     /** Kennwerte mit eigener Entität und Ergebnis; auch sie lassen sich in den Systemstatus holen. */

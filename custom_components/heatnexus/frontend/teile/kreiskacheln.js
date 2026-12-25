@@ -7,6 +7,7 @@
 
 import { ANNAHME_MS, SCHNELLZUGRIFF_WAHL_MAX } from "../ordnung.js";
 import { farbe, naechsterWechsel, tagText, uhrzeit, wertJetzt } from "../zeitprogramm.js";
+import { KreiswahlMixin, speicherKennung } from "./kreiswahl.js";
 import { KEIN_WERT, wertZeigen } from "./werte.js";
 import { tageszeitText } from "./zeit.js";
 
@@ -14,6 +15,9 @@ import { tageszeitText } from "./zeit.js";
 export const SOLL_PAUSE_MS = 900;
 
 const TAG_MINUTEN = 24 * 60;
+const HEIZEN = "heizkreise";
+const WASSER = "warmwasser";
+const TITEL = { [HEIZEN]: "Heizkreise", [WASSER]: "Warmwasser" };
 const LADEN = "warmwasser_laden";
 // Tasten des Schnellzugriffs, die auch am Fuß einer Kachel in „Im Blick“ stehen können.
 const PFLEGE = { reinigung: "pflege_reinigung", hauptreinigung: "pflege_hauptreinigung" };
@@ -40,46 +44,117 @@ function knoten(tag, klasse, text) {
   return el;
 }
 
+/**
+ * Wie viele von höchstens `platz` Spalten `anzahl` Kacheln füllen, ohne dass eine allein in der letzten Reihe steht.
+ * Geht das nicht auf, bleibt es bei allen Spalten, und die letzte Kachel nimmt ihre Reihe ein (`rest`).
+ */
+export function kachelspalten(anzahl, platz) {
+  const hoechstens = Math.max(1, Math.min(anzahl, platz));
+  for (let spalten = hoechstens; spalten > 1; spalten -= 1) {
+    if (anzahl % spalten !== 1) return { spalten, rest: false };
+  }
+  return { spalten: hoechstens, rest: anzahl > 1 };
+}
+
+function kartentitel(namen) {
+  return namen.length === 2 ? "Heizkreise und Warmwasser" : namen[0];
+}
+
 export const KreiskachelnMixin = (Basis) =>
-  class extends Basis {
+  class extends KreiswahlMixin(Basis) {
     // Je Thermostat der Sollwert, der noch nicht bestätigt ist; er überlebt jeden Neuaufbau.
     _sollEntwuerfe = new Map();
 
+    // Anlagen, deren „Weitere Werte“ offen stehen; auch das überlebt jeden Neuaufbau.
+    _weitereWerteOffen = new Set();
+
+    // Je Anlage, was die Karte zuletzt zeigte; ein Kennwert kommt erst mit der Auswertung dazu.
+    _kreisStand = new Map();
+
     /**
-     * Die Karten für Heizkreise und Warmwasser. Ist eine der beiden ausgeblendet, stehen sie getrennt
+     * Die Karten für Heizkreise und Warmwasser. Ist nur eine der beiden ausgeblendet, stehen sie getrennt
      * unter ihren gewohnten Kennungen; so gilt eine gespeicherte Anordnung weiter.
      */
     _kreiskarten(anlage, imBild) {
-      const kreise = (anlage.heizkreise || []).map((kreis) => this._heizkreiskachel(kreis));
-      const speicher = this._warmwasserSpeicher(anlage);
-      const wasser = speicher.map((eintrag) => this._warmwasserkachel(eintrag));
-      const zeilen = this._warmwasserzeilen(anlage, imBild, speicher);
-      const mitWasser = wasser.length > 0 || zeilen.length > 0;
-      const getrennt = ["heizkreise", "warmwasser"].some((id) => this._uebersichtAusgeblendet(anlage, id));
-      if (kreise.length && mitWasser && !getrennt) {
-        return [this._kreiskarte("heizkreise", "Heizkreise und Warmwasser", ["Heizkreise", "Warmwasser"], [...kreise, ...wasser], zeilen)];
+      const auswahl = this._kreisAuswahl(anlage, imBild);
+      this._kreisStand.set(anlage.id, [...auswahl.gezeigt].join());
+      const hat = (bereich) => auswahl.zeilen.some((zeile) => zeile.bereich === bereich && zeile.standard);
+      const zu = (bereich) => this._uebersichtAusgeblendet(anlage, bereich);
+      const da = [HEIZEN, WASSER].filter(hat);
+      if (da.length === 2 && zu(HEIZEN) === zu(WASSER)) {
+        const karte = this._kreiskarte(anlage, HEIZEN, da, auswahl, true);
+        return karte ? [{ ...karte, umfasst: [WASSER] }] : [];
       }
-      return [
-        ...(kreise.length ? [this._kreiskarte("heizkreise", "Heizkreise", ["Heizkreise"], kreise, [])] : []),
-        ...(mitWasser ? [this._kreiskarte("warmwasser", "Warmwasser", ["Warmwasser"], wasser, zeilen)] : []),
-      ];
+      // Getrennt trägt die sichtbare Karte „+ Wert“ und die hinzugefügten Werte.
+      const traegt = da.find((bereich) => !zu(bereich)) || da[0];
+      return da.map((bereich) => this._kreiskarte(anlage, bereich, [bereich], auswahl, bereich === traegt)).filter(Boolean);
     }
 
-    _kreiskarte(id, titel, hilfen, kacheln, zeilen) {
-      const texte = hilfen.map((name) => (this._hilfe || {})[name]).filter(Boolean);
+    /** Eine der Karten; `traegt` heißt, hier wählt der Nutzer Werte. Ohne Inhalt steht sie nur in der Anordnung. */
+    _kreiskarte(anlage, id, bereiche, auswahl, traegt) {
+      const { gezeigt, hinzugefuegt, imBild } = auswahl;
+      const eigene = auswahl.zeilen.filter((zeile) => bereiche.includes(zeile.bereich));
+      const sichtbar = eigene.filter((zeile) => gezeigt.has(zeile.kennung));
+      const dazu = traegt ? auswahl.zeilen.filter((zeile) => hinzugefuegt.has(zeile.kennung)) : [];
+      if (!sichtbar.length && !dazu.length && !this._anordnen) return null;
+      // Der Titel nennt, was die Karte zeigt; sind alle Kacheln und Zeilen entfernt, nennt er alles, was sie zeigen kann.
+      const genannt = bereiche.filter((bereich) => sichtbar.some((zeile) => zeile.bereich === bereich));
+      const namen = (genannt.length ? genannt : bereiche).map((bereich) => TITEL[bereich]);
+      const titel = kartentitel(namen);
+      const texte = namen.map((name) => (this._hilfe || {})[name]).filter(Boolean);
       const hilfe = texte.map((text) => this._t(text)).join("\n\n") || undefined;
       const karte = this._karte(titel, hilfe);
-      if (kacheln.length) {
-        const huelle = knoten("div", "kreiskacheln-huelle");
-        const gitter = knoten("div", "kreiskacheln");
-        // In der Anordnung verstellt kein Klick etwas an der Anlage.
-        if (this._anordnen) gitter.setAttribute("inert", "");
-        gitter.append(...kacheln);
-        huelle.appendChild(gitter);
-        karte.appendChild(huelle);
+      if (this._anordnen && traegt) this._kreisKopf(anlage, karte, kartentitel(bereiche.map((bereich) => TITEL[bereich])), bereiche, imBild);
+      const rahmen = (zeile, inhalt) => this._kreisRahmen(anlage, zeile, inhalt, auswahl);
+      const kacheln = sichtbar.filter((zeile) => zeile.gruppe === "kachel").map((zeile) => rahmen(zeile, this._kachelZurZeile(anlage, zeile, auswahl)));
+      if (kacheln.length) karte.appendChild(this._kachelgitter(kacheln));
+      if (dazu.length) {
+        const liste = knoten("div", "kreis-dazu");
+        liste.append(...dazu.map((zeile) => rahmen(zeile, this._statuszeile(zeile.entity, this._kreisName(zeile), zeile.symbol))));
+        karte.appendChild(liste);
       }
-      zeilen.forEach((zeile) => karte.appendChild(zeile));
-      return { id, titel, knoten: karte, hilfe, breite: kacheln.length > 2 ? 2 : 1 };
+      // Unter Kacheln stehen die übrigen Werte eingeklappt; ohne Kachel sind sie der Inhalt der Karte.
+      const zeilen = sichtbar.filter((zeile) => zeile.gruppe === "wasser" && zeile.standard).map((zeile) => rahmen(zeile, this._warmwasserzeile(zeile.quelle)));
+      if (kacheln.length && zeilen.length) karte.appendChild(this._weitereWerte(anlage, zeilen));
+      else karte.append(...zeilen);
+      const entfernt = this._anordnen && traegt ? eigene.filter((zeile) => auswahl.entfernt.includes(zeile.kennung)) : [];
+      if (entfernt.length) karte.appendChild(this._kreisEntferntListe(anlage, entfernt, imBild));
+      return { id, titel, knoten: karte, hilfe, beides: namen.length === 2, breite: kacheln.length > 2 ? 2 : 1 };
+    }
+
+    _kachelZurZeile(anlage, zeile, { gezeigt }) {
+      if (zeile.bereich === WASSER) return this._warmwasserkachel(zeile.quelle);
+      const kreis = zeile.quelle;
+      // Die Sperre steht an der Kachel des Speichers; am Heizkreis nur, wenn dort keine zu sehen ist.
+      const doppelt = kreis.warmwasser_sperre
+        && !this._uebersichtAusgeblendet(anlage, WASSER)
+        && this._warmwasserSpeicher(anlage).some((s) => s.sperre && s.sperre.ist === kreis.warmwasser_sperre.ist && gezeigt.has(speicherKennung(s)));
+      return this._heizkreiskachel(doppelt ? { ...kreis, warmwasser_sperre: null } : kreis);
+    }
+
+    _kachelgitter(kacheln) {
+      const huelle = knoten("div", "kreiskacheln-huelle");
+      const gitter = knoten("div", "kreiskacheln");
+      gitter.append(...kacheln);
+      // Wie viele Spalten Platz haben, weiß erst der Stil; er nimmt daraus die passende Zahl.
+      [2, 3, 4, 5].forEach((platz) => {
+        const { spalten, rest } = kachelspalten(kacheln.length, platz);
+        gitter.style.setProperty(`--spalten-${platz}`, String(spalten));
+        gitter.style.setProperty(`--rest-${platz}`, rest ? "1 / -1" : "auto");
+      });
+      huelle.appendChild(gitter);
+      return huelle;
+    }
+
+    /** Die Klappzeile „Weitere Werte“, ab Werk zu. */
+    _weitereWerte(anlage, zeilen) {
+      const liste = knoten("details", "es-klappliste kreiskachel-weitere");
+      liste.open = this._weitereWerteOffen.has(anlage.id);
+      liste.addEventListener("toggle", () => this._weitereWerteOffen[liste.open ? "add" : "delete"](anlage.id));
+      const kopf = knoten("summary");
+      kopf.append(knoten("span", null, this._t("Weitere Werte")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+      liste.append(kopf, ...zeilen);
+      return liste;
     }
 
     /** Rahmen, Name, Unterzeile und Istwert; ein Klick öffnet die Detailansicht von `entity`. */
@@ -161,9 +236,10 @@ export const KreiskachelnMixin = (Basis) =>
       return rahmen;
     }
 
+    /** Ein ausgeschalteter Kreis bleibt gesperrt: Ein Sollwert schaltete ihn ein. Das geht nur im Fenster der Kachel. */
     _sollBedienbar(kreis) {
       const zustand = this._zustand(kreis.entity);
-      return !kreis.gesperrt && !!zustand && !["unavailable", "unknown"].includes(zustand.state);
+      return !kreis.gesperrt && !!zustand && !["unavailable", "unknown", "off"].includes(zustand.state);
     }
 
     /** Der Sollwert der Kachel: der eigene, bis die Anlage ihn meldet, sonst der gemeldete. */
@@ -197,15 +273,22 @@ export const KreiskachelnMixin = (Basis) =>
         // `nachholen`: Wer die Seite vorher verlässt, dessen Wert geht sofort hinaus.
         entwurf.warten = this._zeitgeber(() => {
           entwurf.warten = null;
-          this._sollSenden(entity, entwurf);
+          this._sollSenden(kreis, entwurf);
         }, SOLL_PAUSE_MS, true);
       }
       this._aktualisieren();
     }
 
     /** Den letzten Sollwert schreiben. Während eines Aufrufs wartet ein neuerer Wert, bis dieser fertig ist. */
-    async _sollSenden(entity, entwurf) {
+    async _sollSenden(kreis, entwurf) {
       if (entwurf.laeuft) return;
+      const { entity } = kreis;
+      if (!this._sollBedienbar(kreis)) {
+        // Inzwischen aus oder nicht erreichbar: Der wartende Wert verfällt.
+        this._sollEntwuerfe.delete(entity);
+        if (!this._abgebaut) this._aktualisieren();
+        return;
+      }
       entwurf.laeuft = true;
       entwurf.gesendet = true;
       const { wert } = entwurf;
@@ -218,7 +301,7 @@ export const KreiskachelnMixin = (Basis) =>
       entwurf.laeuft = false;
       if (entwurf.warten) return;
       if (entwurf.wert !== wert) {
-        await this._sollSenden(entity, entwurf);
+        await this._sollSenden(kreis, entwurf);
         return;
       }
       if (fehler) {
@@ -281,35 +364,25 @@ export const KreiskachelnMixin = (Basis) =>
       const zeit = this._ladezeit(phase.minute);
       const tag = tagText(phase.tag, (wort) => this._t(wort));
       const bald = phase.tage === 0 || (phase.tage === 1 && phase.minute < jetzt.minute);
-      if (phase.laedt) return bald ? this._tMit("Lädt bis {zeit}", { zeit }) : this._tMit("Lädt bis {tag}, {zeit}", { tag, zeit });
-      if (phase.tage === 0) return this._tMit("Lädt ab {zeit}", { zeit });
-      return phase.tage === 1 ? this._tMit("Lädt morgen ab {zeit}", { zeit }) : this._tMit("Lädt {tag} ab {zeit}", { tag, zeit });
+      if (phase.laedt) return bald ? this._tMit("Lädt bis {zeit} Uhr", { zeit }) : this._tMit("Lädt bis {tag}, {zeit} Uhr", { tag, zeit });
+      if (phase.tage === 0) return this._tMit("Lädt ab {zeit} Uhr", { zeit });
+      return phase.tage === 1 ? this._tMit("Lädt morgen ab {zeit} Uhr", { zeit }) : this._tMit("Lädt {tag} ab {zeit} Uhr", { tag, zeit });
     }
 
-    /** Eine Schaltzeit im Satz: auf Deutsch „16 Uhr“, sonst wie Home Assistant Uhrzeiten zeigt. */
+    /** Eine Schaltzeit im Satz: auf Deutsch vor „Uhr“ in 24 Stunden, volle Stunden kurz, sonst wie Home Assistant Uhrzeiten zeigt. */
     _ladezeit(minute) {
-      const text = tageszeitText(uhrzeit(minute % TAG_MINUTEN), this._hass, this._panelSprache());
-      if (!String(this._panelSprache()).startsWith("de") || !/^\d\d:\d\d$/.test(text)) return text;
-      return `${text.endsWith(":00") ? Number(text.slice(0, 2)) : text} Uhr`;
+      const zeit = uhrzeit(minute % TAG_MINUTEN);
+      if (!String(this._panelSprache()).startsWith("de")) return tageszeitText(zeit, this._hass, this._panelSprache());
+      return zeit.endsWith(":00") ? String(Number(zeit.slice(0, 2))) : zeit;
     }
 
-    /**
-     * Werte, die sonst nirgends in der Übersicht stehen, etwa Sollwert, Ladepumpe und Zirkulation.
-     * Von den Zirkulationsprogrammen steht nur das geltende da; ohne bekannte Steuerungsart beide.
-     */
-    _warmwasserzeilen(anlage, imBild, speicher) {
-      const gezeigt = new Set([...imBild, ...speicher.map((eintrag) => eintrag.ist)]);
-      // Das Programm steht schon als Ladezeit auf der Kachel.
-      speicher.forEach((eintrag) => this._ladezeile(eintrag) && gezeigt.add(eintrag.programm));
-      return (anlage.warmwasser || [])
-        .filter((eintrag) => !gezeigt.has(eintrag.entity) && (!eintrag.wirkung || !this._zustand(eintrag.wirkung.entity) || this._gilt(eintrag)))
-        .map((eintrag) => {
-          const zeile = this._statuszeile(eintrag.entity, eintrag.titel);
-          // Der Heizkreis unterscheidet gleiche Titel; er bricht um, statt abgeschnitten zu werden.
-          zeile.classList.toggle("mit-teil", !!eintrag.anlagenteil);
-          this._anlagenteilAnhaengen(zeile.querySelector(".titel"), eintrag);
-          return zeile;
-        });
+    /** Ein Wert ohne Kachel, etwa Sollwert, Ladepumpe oder Zirkulation. */
+    _warmwasserzeile(eintrag) {
+      const zeile = this._statuszeile(eintrag.entity, eintrag.titel);
+      // Der Heizkreis unterscheidet gleiche Titel; er bricht um, statt abgeschnitten zu werden.
+      zeile.classList.toggle("mit-teil", !!eintrag.anlagenteil);
+      this._anlagenteilAnhaengen(zeile.querySelector(".titel"), eintrag);
+      return zeile;
     }
 
     // -----------------------------------------------------------------
@@ -318,8 +391,8 @@ export const KreiskachelnMixin = (Basis) =>
     _anKachel(anlage, eintrag) {
       const art = String(eintrag.kennung).split("|").pop();
       if (art === LADEN) {
-        const speicher = this._warmwasserSpeicher(anlage);
-        return !this._uebersichtAusgeblendet(anlage, "warmwasser") && speicher.some((s) => s.taste && s.taste.entity === eintrag.entity);
+        const speicher = this._warmwasserSpeicher(anlage).filter((s) => !this._kreisEntfernt(anlage, speicherKennung(s)));
+        return !this._uebersichtAusgeblendet(anlage, WASSER) && speicher.some((s) => s.taste && s.taste.entity === eintrag.entity);
       }
       if (!PFLEGE[art] || !this._befund || this._uebersichtAusgeblendet(anlage, "imblick")) return false;
       const stellen = this._imBlickStellen(anlage);
@@ -341,11 +414,13 @@ export const KreiskachelnMixin = (Basis) =>
         .map((eintrag) => eintrag.kennung);
     }
 
-    /** Erst die geladene Auswertung zeigt, welche Kacheln eine Taste tragen; ändert das die Vorgabe, baut die Übersicht neu. */
+    /** Erst die geladene Auswertung zeigt, welche Kacheln eine Taste tragen; ändert das die Vorgabe oder die Karte, baut die Übersicht neu. */
     _imBlickAlle() {
       super._imBlickAlle();
       if (!this._gebaut || this._reiter !== "uebersicht") return;
       const anders = this._anlagen().some((anlage) => {
+        const kreise = this._kreisStand.get(anlage.id);
+        if (kreise !== undefined && kreise !== [...this._kreisAuswahl(anlage).gezeigt].join()) return true;
         const gezeigt = this._schnellzugriffStand.get(anlage.id);
         return gezeigt !== undefined && gezeigt !== this._schnellzugriffKennungen(anlage).join();
       });

@@ -44,4 +44,12 @@ export const TASTEN = `
   .rueckmeldung.erfolg { color: var(--hn-gut); }
   .rueckmeldung.fehler { color: var(--hn-fehler); }
   .rueckmeldung.wartet { color: var(--hn-warm); }
+  /* Schnellzugriff: am Handy Felder über die ganze Zeile, breit zwei nebeneinander wie die Tasten. */
+  .schnellzugriff-huelle { container-type: inline-size; }
+  .schnellzugriff-huelle .feld { margin-top: 0; }
+  .schnellzugriff-huelle .feld > .rueckmeldung:empty { display: none; }
+  .schnellzugriff-huelle .ganze-zeile { grid-column: 1 / -1; }
+  @container (min-width: 500px) {
+    .schnellzugriff-huelle .ganze-zeile:not(:last-child:nth-child(odd)) { grid-column: auto; }
+  }
 `;

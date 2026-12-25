@@ -29,6 +29,7 @@ const ANLAGE = {
   ],
   wartung: {
     zaehler: [{ entity: "sensor.starts", titel: "Brennerstarts", geraet: "k1" }, { entity: "sensor.stunden", titel: "Betriebsstunden", geraet: "k1" }],
+    weitere: [{ entity: "button.start", titel: "Ausbrand starten" }],
     restlaufzeiten: [{ entity: "sensor.rest", titel: "Laufzeit bis Reinigung", geraet: "k1", adresse: "20/61" }],
   },
 };
@@ -84,6 +85,14 @@ pruefen(titel().includes("Bis Reinigung"), "Pflege in der Wartung ausgeblendet: 
   pruefen(gleich(titel(speicher), ["Puffer"]), "Speicherkachel sichtbar: ihr Istwert fehlt im Systemstatus", titel(speicher));
   setzen({}, { uebersicht: { versteckt: ["a1|warmwasser"] } });
   pruefen(gleich(titel(speicher), ["Warmwasser", "Puffer"]), "Warmwasser ausgeblendet: der Istwert steht im Systemstatus", titel(speicher));
+  setzen({ kreis_wahl: { a1: ["weg:speicher:sensor.ww"] } });
+  const mitZeile = { ...speicher, warmwasser: [{ entity: "sensor.ww", titel: "Warmwasser Ist" }] };
+  pruefen([speicher, mitZeile].every((a) => gleich(titel(a), ["Warmwasser", "Puffer"])), "Kachel entfernt: der Istwert steht im Systemstatus", titel(mitZeile));
+  const mitZirkulation = { ...speicher, kennwerte: [{ entity: "sensor.zirk", titel: "Zirkulation" }], warmwasser: [{ entity: "sensor.zirk", titel: "Zirkulation" }] };
+  setzen();
+  const vorher = titel(mitZirkulation);
+  setzen({ kreis_wahl: { a1: ["weg:wasser:sensor.zirk"] } });
+  pruefen(!vorher.includes("Zirkulation") && gleich(titel(mitZirkulation), ["Zirkulation"]), "Zeile entfernt: ihr Wert steht im Systemstatus", [vorher, titel(mitZirkulation)]);
 }
 setzen({ status_bestand: true });
 pruefen(titel().length === 5 && gleich(kacheln(), ["k1|pflege_hauptreinigung"]), "Bestand: alle Zeilen, „Im Blick“ wie bisher", titel());
@@ -146,6 +155,7 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   k.querySelector(".befund-plus").ausloesen("click");
   const [passt, weitere] = [fenster().querySelector(".imblick-liste").children, fenster().querySelector(".imblick-weitere")];
   pruefen(passt.filter((z) => z.className === "imblick-zeile").length === 3 && !weitere.open, "Fenster: Passendes oben, weitere Werte eingeklappt", passt.length);
+  pruefen(!wahlzeile("Ausbrand starten"), "Fenster: keine Tasten", null);
   pruefen(wahlzeile("Betriebsstunden").querySelector(".imblick-ort").textContent === "im Reiter Wartung", "Fenster: der Ort steht unter dem Namen", null);
   pruefen(wahlzeile("Bis Reinigung").querySelector(".imblick-ort").textContent === "im Fenster der Kachel „Reinigung“", "Fenster: der Ort nennt die Kachel", null);
   wahlzeile("Außentemperatur").ausloesen("click");
