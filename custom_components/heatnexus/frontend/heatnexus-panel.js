@@ -363,7 +363,8 @@ class HeatNexusPanel extends Grundlage {
   _zeichnen() {
     // Eine späte Antwort baut ein verlassenes Panel nicht neu auf; das übernimmt `connectedCallback`.
     if (!this._hass || !this._daten || this._abgebaut) return;
-    if (!this._gebaut) {
+    const neu = !this._gebaut;
+    if (neu) {
       // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
       if (this._reiter !== "zeitprogramme") this._zpWahl = null;
       this._aufbauen();
@@ -371,6 +372,8 @@ class HeatNexusPanel extends Grundlage {
       this._gebaut = true;
     }
     this._aktualisieren();
+    // Erst mit eingetragenen Werten haben die Karten ihre Höhe.
+    if (neu) this._stapelBeginnen();
   }
 
   _anlagen() {
@@ -505,7 +508,6 @@ class HeatNexusPanel extends Grundlage {
     const tastatur = aktiv && !aktiv.closest(".schleier") && aktiv.matches && aktiv.matches(":focus-visible");
     const wiederfinden = tastatur ? this._fokusStelle(aktiv) : null;
     this._flaecheErsetzen(...stil, inhalt);
-    this._stapelBeginnen();
     this._reiterZeigen(inhalt, vorher);
     if (this._tastaturFokus) {
       const taste = inhalt.querySelector(this._tastaturFokus);

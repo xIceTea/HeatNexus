@@ -810,11 +810,13 @@ export function artAblegen(reihenfolge, kennung, ziel, davor) {
 
 
 // Abstand der Karten in Pixel. Deckt sich mit `gap` in `stil/raster.js`.
-const STAPEL_LUECKE = 16;
+export const STAPEL_LUECKE = 16;
 // Um einen dieser Faktoren darf ein Stapel die höchste Karte seiner Reihe überragen; der kleinste hält die Folge am besten.
 const STAPEL_UEBERHANG = [1.3, 1.6, 2];
-// So viel weniger leere Fläche rechtfertigt weniger Spalten oder mehr Überhang.
-const STAPEL_GEWINN = 0.05;
+// Lagen, die höchstens so viele Pixel höher sind als die niedrigste, gelten als gleich hoch; unter ihnen zählt die leere Fläche.
+const STAPEL_SPIEL = 40;
+// So viele Pixel muss eine andere Lage sparen, damit die stehende ihr weicht: eine kleine Karte, nicht eine Textzeile.
+const STAPEL_WECHSEL = 120;
 
 const zeilenHoehe = (stapel) => stapel.zeilen.reduce((summe, zeile) => summe + zeile.hoehe + STAPEL_LUECKE, -STAPEL_LUECKE);
 
@@ -833,8 +835,8 @@ function stapelFinden(reihe, breite, hoehe) {
   return bester;
 }
 
-/** Freie Spalten einer Reihe auf ihre Stapel verteilen und die Höhen für die endgültige Breite holen. */
-function reiheFuellen(reihe, spalten, hoeheVon) {
+/** Freie Spalten einer Reihe auf ihre Stapel verteilen und jeder Karte ihre Spalte geben. */
+function reiheFuellen(reihe, spalten) {
   const frei = spalten - reihe.reduce((summe, stapel) => summe + stapel.breite, 0);
   for (let nr = 0; nr < frei; nr += 1) reihe[nr % reihe.length].breite += 1;
   let links = 0;
@@ -844,60 +846,41 @@ function reiheFuellen(reihe, spalten, hoeheVon) {
       let spalte = links;
       zeile.karten.forEach((karte) => {
         karte.spalte = spalte;
-        karte.eigen = hoeheVon(karte.id, karte.breite, spalten);
         spalte += karte.breite;
       });
-      zeile.hoehe = Math.max(...zeile.karten.map((karte) => karte.eigen));
     });
     links += stapel.breite;
   });
 }
 
 /** Alle Stapel einer Reihe gleich hoch machen; den Rest nimmt eine dehnbare Karte, sonst die letzte offene. */
-function reiheStrecken(reihe) {
+function reiheStrecken(reihe, jeKennung) {
   const hoechste = Math.max(...reihe.map(zeilenHoehe));
   reihe.forEach((stapel) => {
-    const { zeilen } = stapel;
-    const mit = (merkmal) => zeilen.filter((zeile) => zeile.karten.some(merkmal));
+    const zeilen = stapel.zeilen.filter((zeile) => !zeile.mindest);
+    const mit = (merkmal) => zeilen.filter((zeile) => zeile.karten.some(({ id }) => merkmal(jeKennung.get(id))));
     const ziel = mit((karte) => karte.dehnt)[0] || mit((karte) => !karte.zu).pop() || zeilen[zeilen.length - 1];
     ziel.hoehe += hoechste - zeilenHoehe(stapel);
   });
   return hoechste;
 }
 
-/**
- * Karten in Reihen aus Stapeln legen: gerade Unterkante, jede Reihe so breit wie das Raster.
- * `karten` sind `{ id, breite, zu, dehnt }`, `breite` ist die Mindestbreite; `hoeheVon(id, breite, spalten)` nennt die Höhe.
- */
-export function stapeln(karten, spalten, hoeheVon, ueberhang = STAPEL_UEBERHANG[0]) {
-  const plaetze = [];
+/** Karten auf Reihen aus Stapeln verteilen. Zugeklappte am Ende stehen in einer eigenen Reihe. */
+function reihenBilden({ karten, hoeheVon }, spalten, ueberhang) {
+  const reihen = [];
   let reihe = [];
   let grenze = 0;
-  let oben = 0;
-  let belegt = 0;
   const abschliessen = () => {
     if (!reihe.length) return;
-    reiheFuellen(reihe, spalten, hoeheVon);
-    const hoechste = reiheStrecken(reihe);
-    reihe.forEach((stapel) => {
-      let y = oben;
-      stapel.zeilen.forEach((zeile) => {
-        zeile.karten.forEach(({ id, spalte, breite, eigen }) => {
-          plaetze.push({ id, spalte, breite, oben: y, hoehe: zeile.hoehe });
-          belegt += breite * eigen;
-        });
-        y += zeile.hoehe + STAPEL_LUECKE;
-      });
-    });
-    oben += hoechste + STAPEL_LUECKE;
+    reiheFuellen(reihe, spalten);
+    reihen.push(reihe);
     reihe = [];
     grenze = 0;
   };
-  // Zugeklappte Karten am Ende stehen in einer eigenen Reihe.
   const ersteFlache = karten.reduce((stelle, karte, nr) => (karte.zu ? stelle : nr + 1), 0);
   karten.forEach((vorlage, nr) => {
     if (nr === ersteFlache) abschliessen();
-    const karte = { ...vorlage, breite: Math.min(vorlage.breite || 1, spalten) };
+    const karte = { id: vorlage.id, breite: Math.min(vorlage.breite || 1, spalten) };
     const hoehe = hoeheVon(karte.id, karte.breite, spalten);
     const zeile = { karten: [karte], belegt: karte.breite, hoehe };
     const beginnen = () => {
@@ -917,19 +900,80 @@ export function stapeln(karten, spalten, hoeheVon, ueberhang = STAPEL_UEBERHANG[
     return undefined;
   });
   abschliessen();
-  const hoehe = Math.max(0, oben - STAPEL_LUECKE);
-  return { plaetze, hoehe, leer: hoehe ? 1 - belegt / (spalten * hoehe) : 0 };
+  return reihen;
 }
 
-/** Spaltenzahl und Überhang mit der kleinsten leeren Fläche; `fest` lässt die selbst gewählte stehen. */
-export function stapelWaehlen(karten, spalten, hoeheVon, fest = false) {
-  const wenigste = fest ? spalten : Math.max(Math.min(spalten, 3), spalten - 3);
-  let beste = null;
-  for (let zahl = spalten; zahl >= wenigste; zahl -= 1) {
-    STAPEL_UEBERHANG.forEach((ueberhang) => {
-      const lage = stapeln(karten, zahl, hoeheVon, ueberhang);
-      if (!beste || lage.leer < beste.leer - STAPEL_GEWINN) beste = { ...lage, spalten: zahl };
+/** Plätze und Höhe einer Verteilung mit den Höhen von jetzt; `reihen` behält die gerechneten Zeilenhöhen. */
+function reihenLegen({ karten, hoeheVon }, reihen, spalten) {
+  const jeKennung = new Map(karten.map((karte) => [karte.id, karte]));
+  const plaetze = [];
+  let oben = 0;
+  let belegt = 0;
+  reihen.forEach((reihe) => {
+    reihe.flatMap((stapel) => stapel.zeilen).forEach((zeile) => {
+      const eigene = zeile.karten.map(({ id, breite }) => hoeheVon(id, breite, spalten));
+      zeile.karten.forEach(({ breite }, nr) => (belegt += breite * eigene[nr]));
+      zeile.hoehe = Math.max(zeile.mindest || 0, ...eigene);
     });
+    const hoechste = reiheStrecken(reihe, jeKennung);
+    reihe.forEach((stapel) => {
+      let y = oben;
+      stapel.zeilen.forEach((zeile) => {
+        zeile.karten.forEach(({ id, spalte, breite }) => plaetze.push({ id, spalte, breite, oben: y, hoehe: zeile.hoehe }));
+        y += zeile.hoehe + STAPEL_LUECKE;
+      });
+    });
+    oben += hoechste + STAPEL_LUECKE;
+  });
+  return { reihen, plaetze, hoehe: Math.max(0, oben - STAPEL_LUECKE), belegt };
+}
+
+/** Mehrere Raster mit derselben Spaltenzahl legen; `leer` ist der freie Anteil aller zusammen. */
+function lageAus(gruppen, spalten, reihenVon) {
+  const raster = gruppen.map((gruppe, nr) => reihenLegen(gruppe, reihenVon(gruppe, nr), spalten));
+  const summe = (feld) => raster.reduce((bisher, teil) => bisher + teil[feld], 0);
+  const hoehe = summe("hoehe");
+  return { spalten, raster, hoehe, leer: hoehe ? 1 - summe("belegt") / (spalten * hoehe) : 0 };
+}
+
+/**
+ * Karten in Reihen aus Stapeln legen: gerade Unterkante, jede Reihe so breit wie das Raster.
+ * `karten` sind `{ id, breite, zu, dehnt }`, `breite` ist die Mindestbreite; `hoeheVon(id, breite, spalten)` nennt die Höhe.
+ */
+export function stapeln(karten, spalten, hoeheVon, ueberhang = STAPEL_UEBERHANG[0]) {
+  const lage = lageAus([{ karten, hoeheVon }], spalten, (gruppe) => reihenBilden(gruppe, spalten, ueberhang));
+  return { plaetze: lage.raster[0].plaetze, hoehe: lage.hoehe, leer: lage.leer };
+}
+
+/**
+ * Die niedrigste Lage aus Spaltenzahl und Überhang, gemeinsam für alle Raster in `gruppen` (`{ karten, hoeheVon }`).
+ * `fest` lässt die gewählte Spaltenzahl stehen; die Lage `bisher` weicht nur einer deutlich niedrigeren, mit `halten` keiner.
+ */
+export function stapelWaehlen(gruppen, spalten, { fest = false, bisher = null, halten = false } = {}) {
+  const wenigste = fest ? spalten : Math.max(Math.min(spalten, 3), spalten - 3);
+  const gleicheKarten = ({ karten }, nr) => {
+    const alt = bisher.raster[nr].plaetze.map((platz) => platz.id);
+    return alt.length === karten.length && karten.every((karte) => alt.includes(karte.id));
+  };
+  const steht = bisher && bisher.spalten >= wenigste && bisher.spalten <= spalten && gruppen.every(gleicheKarten)
+    ? lageAus(gruppen, bisher.spalten, (_gruppe, nr) => bisher.raster[nr].reihen)
+    : null;
+  if (steht && halten) return steht;
+  const lagen = [];
+  for (let zahl = spalten; zahl >= wenigste; zahl -= 1) {
+    STAPEL_UEBERHANG.forEach((ueberhang) => lagen.push(lageAus(gruppen, zahl, (gruppe) => reihenBilden(gruppe, zahl, ueberhang))));
   }
-  return beste;
+  const niedrigste = Math.min(...lagen.map((lage) => lage.hoehe));
+  const beste = lagen
+    .filter((lage) => lage.hoehe <= niedrigste + STAPEL_SPIEL)
+    .reduce((bislang, lage) => (lage.leer < bislang.leer ? lage : bislang));
+  return steht && steht.hoehe - beste.hoehe < STAPEL_WECHSEL ? steht : beste;
+}
+
+/** Eine Karte auf- oder zuklappen, ohne dass ihr Kopf wandert: Was im Stapel über ihr steht, behält seine Höhe. */
+export function stapelHalten(lage, id) {
+  lage.raster.flatMap(({ reihen }) => reihen.flat()).forEach(({ zeilen }) => {
+    const stelle = zeilen.findIndex((zeile) => zeile.karten.some((karte) => karte.id === id));
+    if (stelle >= 0) zeilen.forEach((zeile, nr) => (zeile.mindest = nr < stelle ? zeile.hoehe : 0));
+  });
 }

@@ -12,19 +12,15 @@ import pytest
 WURZEL = Path(__file__).resolve().parents[1]
 FRONTEND = WURZEL / "custom_components" / "heatnexus" / "frontend"
 LUECKE = 16
+# So viele Pixel darf die stehende Lage höher sein als eine frische, `STAPEL_WECHSEL` in ordnung.js.
+WECHSEL = 120
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
 
 
-@pytest.fixture(scope="module")
-def lauf() -> dict:
+def _node(skript: str, *argumente: str) -> dict:
     ausgabe = subprocess.run(
-        [
-            "node",
-            str(WURZEL / "tests" / "js" / "uebersicht-stapeln.mjs"),
-            (FRONTEND / "ordnung.js").as_uri(),
-            (FRONTEND / "teile" / "anordnen.js").as_uri(),
-        ],
+        ["node", str(WURZEL / "tests" / "js" / skript), *argumente],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -32,6 +28,17 @@ def lauf() -> dict:
     )
     assert ausgabe.returncode == 0, ausgabe.stderr
     return json.loads(ausgabe.stdout)
+
+
+@pytest.fixture(scope="module")
+def lauf() -> dict:
+    ordnung, anordnen = FRONTEND / "ordnung.js", FRONTEND / "teile" / "anordnen.js"
+    return _node("uebersicht-stapeln.mjs", ordnung.as_uri(), anordnen.as_uri())
+
+
+@pytest.fixture(scope="module")
+def betrieb() -> dict:
+    return _node("uebersicht-stapeln-betrieb.mjs", (FRONTEND / "teile" / "anordnen.js").as_uri())
 
 
 def _je_karte(lage: dict) -> dict:
@@ -105,5 +112,53 @@ def test_messen_und_setzen_ergeben_keine_schleife(lauf):
     assert lauf["nachWachsen"] == 1
     assert lauf["neueLage"] is True
     assert lauf["nachVerschwinden"] == 2
-    assert lauf["gebremst"] <= 6
     assert lauf["abgemeldet"] is True
+
+
+def test_nach_dem_ziehen_am_fenster_steht_die_lage_der_neuen_breite(betrieb):
+    for fall in betrieb["ziehen"]:
+        assert fall["steht"] <= fall["moeglich"]
+        assert abs(fall["hoehe"] - fall["frisch"]) < WECHSEL
+        # 40 Bilder dauern 640 ms; gerechnet wird höchstens alle 150 ms.
+        assert fall["laeufe"] <= 6
+
+
+def test_beim_messen_bleibt_die_hoehe_des_rasters_stehen(betrieb):
+    assert betrieb["halt"] == {"ohneHalt": 0, "danach": ""}
+
+
+def test_gerechnet_wird_mit_dem_inhalt_von_jetzt(betrieb):
+    assert betrieb["veraltet"] == 0
+
+
+def test_ein_neuaufbau_ergibt_immer_dieselbe_lage(betrieb):
+    assert betrieb["nachLaden"] == 0
+    assert betrieb["ladereihenfolge"] == 0
+
+
+def test_eine_textzeile_mehr_stellt_nichts_um(betrieb):
+    assert betrieb["zeile"] == 0
+
+
+def test_alle_anlagen_haben_dieselbe_spaltenzahl(betrieb):
+    assert betrieb["ungleich"] == 0
+
+
+def test_beim_klappen_wechselt_keine_karte_den_platz(betrieb):
+    assert betrieb["klappen"] == {"selbst": 0, "andere": 0, "danach": 0}
+
+
+def test_die_gemeinsame_karte_ist_zu_wenn_alle_eingebetteten_es_sind(betrieb):
+    assert betrieb["gemeinsam"] == {"zu": True, "offen": False}
+
+
+def test_eine_breite_karte_erfindet_keine_spalte(betrieb):
+    assert betrieb["breiteKarte"] == 2
+
+
+def test_mindestspalte_und_abstand_decken_sich_mit_dem_stil():
+    stil = (FRONTEND / "stil" / "raster.js").read_text(encoding="utf-8")
+    anordnen = (FRONTEND / "teile" / "anordnen.js").read_text(encoding="utf-8")
+    assert "const RASTER_SPALTE = 320;" in anordnen
+    assert "var(--raster-spalte, 320px)" in stil
+    assert f"gap: {LUECKE}px;" in stil
