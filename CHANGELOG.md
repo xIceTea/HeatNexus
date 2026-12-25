@@ -78,6 +78,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
+- Vorlage „Störung melden“: Kommt eine weitere Störung dazu, wird auch sie gemeldet.
+- Vorlage „Störung melden“: Nach einem kurzen Verbindungsausfall kommt dieselbe Meldung nicht noch einmal.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
