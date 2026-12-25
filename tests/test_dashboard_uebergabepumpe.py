@@ -28,6 +28,7 @@ if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
         CONF_SYSTEMS,
         DOMAIN,
     )
+    from custom_components.heatnexus.registrierung import uebergeordnet
 
 HOST_2 = "192.0.2.77"
 
@@ -72,7 +73,7 @@ def _eintrag(hass, *steuerungen, quellen=None, erste: int = 1, ausstehend=()):
             geraet = geraete.async_get_or_create(
                 config_entry_id=eintrag.entry_id,
                 identifiers={(DOMAIN, f"S{nummer}M{platz}-0")},
-                via_device=(DOMAIN, f"S{nummer}"),
+                **uebergeordnet(hass, f"S{nummer}", eintrag.entry_id),
                 name=f"Modul {platz}",
             )
             for adresse, wert in werte.items():
@@ -204,7 +205,7 @@ async def test_ein_angelegter_waermeerzeuger_laedt_selbst(hass, art):
     geraet = dr.async_get(hass).async_get_or_create(
         config_entry_id=eintrag.entry_id,
         identifiers={(DOMAIN, "S2-waermequelle-q1")},
-        via_device=(DOMAIN, "S2"),
+        **uebergeordnet(hass, "S2", eintrag.entry_id),
         name="Eigener Erzeuger",
     )
     assert geraet.via_device_id

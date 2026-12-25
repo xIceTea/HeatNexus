@@ -83,7 +83,7 @@ def bereitet_warmwasser(entitaeten: list[dict[str, Any]]) -> bool:
     return False
 
 
-def _anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Den Anlagenteil nur dort lassen, wo derselbe Titel mehrfach vorkommt."""
     titel = Counter(zeile["titel"] for zeile in zeilen)
     for zeile in zeilen:
@@ -108,16 +108,27 @@ def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
     if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
         return []
-    zeilen = [
-        {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]}
+    paare = [
+        (teil, {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]})
         for teil in teile
         for e in teil["entitaeten"]
         if e["kategorie"] is None
         and e["bereich"] != "climate"
         and not e.get("abgeleitet")
         and trifft(e, WARMWASSER, *WARMWASSER_SCHLUESSEL)
-    ][:WARMWASSER_MAX]
-    return _anlagenteil_bei_gleichem_titel(zeilen)
+    ]
+    # Erst benennen, dann kürzen: Der Name eines Speichers hängt nicht davon ab, welche Zeilen passen.
+    anlagenteil_bei_gleichem_titel([zeile for _, zeile in paare])
+    # Teile ohne eigenen Speicher, etwa Zähler der Wärmepumpe, teilen sich eine Grenze.
+    kreise = {id(teil) for teil in teile if bereitet_warmwasser(teil["entitaeten"])}
+    belegt: Counter[int | None] = Counter()
+    zeilen = []
+    for teil, zeile in paare:
+        kreis = id(teil) if id(teil) in kreise else None
+        belegt[kreis] += 1
+        if belegt[kreis] <= WARMWASSER_MAX:
+            zeilen.append(zeile)
+    return zeilen
 
 
 def _ladeschwelle(entitaeten: list[dict[str, Any]]) -> dict[str, Any]:
@@ -580,7 +591,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
             if _passt(mustername(treffer), KAMINKEHRER):
                 karte.update(kaminkehrer_bedienung(teil["entitaeten"]))
             karten.append(karte | {"anlagenteil": teil["name"]})
-    return _anlagenteil_bei_gleichem_titel(karten)
+    return anlagenteil_bei_gleichem_titel(karten)
 
 
 def _lagerraum_karten(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:

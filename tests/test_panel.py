@@ -11,6 +11,7 @@ Zeile aus. Genau das prüft `test_zeilen_entstehen_auch_ohne_werte`.
 
 from __future__ import annotations
 
+from collections import Counter
 import re
 
 import pytest
@@ -304,6 +305,29 @@ def test_warmwasserzeilen_nennen_den_heizkreis_nur_bei_gleichem_titel(panel):
     }
     einer = panel.anlage_daten(anlage(kreis("HK2", ist)))["warmwasser"]
     assert not any("anlagenteil" in z for z in einer)
+
+
+def test_die_warmwasserkarte_zeigt_jeden_speicher_mit_namen(panel):
+    """Die Grenze gilt je Warmwasserkreis; Zähler ohne eigenen Speicher teilen sich eine."""
+    namen = (
+        "Warmwasser Ist-Temperatur",
+        "Warmwasser Soll-Temperatur",
+        "WW-Ladepumpe",
+        "WW-Programm",
+    )
+    namen += ("Zirkulationspumpe", "Zirkulation Sollwert", "WW-Zirkulation Laufzeit")
+
+    def kreis(name: str):
+        return teil(name, 14, [entitaet(f"sensor.{name}_{i}", n) for i, n in enumerate(namen)])
+
+    def zaehler(name: str):
+        werte = [entitaet(f"sensor.{name}_{i}", f"Zähler {i} Warmwasser") for i in range(4)]
+        return teil(name, 7, werte)
+
+    zeilen = panel.anlage_daten(anlage(zaehler("wp1"), zaehler("wp2"), kreis("hk1"), kreis("hk2")))
+    je_teil = Counter(z["entity"].split(".")[1].split("_")[0] for z in zeilen["warmwasser"])
+    assert je_teil == {"wp1": 4, "wp2": 2, "hk1": 6, "hk2": 6}
+    assert {z.get("anlagenteil") for z in zeilen["warmwasser"]} == {"wp1", "wp2", "hk1", "hk2"}
 
 
 def test_abgas_rezirkulation_ist_kein_warmwasser(panel):
@@ -1258,6 +1282,85 @@ def test_die_vorgabe_hat_hoechstens_zwoelf_tasten(panel):
 
     assert len(eintraege) == 14
     assert [e["vorgabe"] for e in eintraege] == [True] * 12 + [False] * 2
+
+
+def test_ohne_genug_plaetze_kommen_die_betriebswahlen_zuletzt(panel):
+    """Die Taste hinter den Heizkreisen behält ihren Platz; auf der Karte bleibt die Reihenfolge."""
+    kreise = [
+        teil(f"HK{nr:02}", 14, [entitaet(f"select.betriebswahl_{nr}", "Betriebswahl")])
+        for nr in range(12)
+    ]
+    kessel = teil("PuroWIN", 25, [entitaet("button.serviceausbrand", "Serviceausbrand")])
+
+    def vorgabe(*teile):
+        eintraege = panel.anlage_daten(anlage(*teile))["schnellzugriff"]
+        return [e["entity"] for e in eintraege if e["vorgabe"]]
+
+    wahlen = [f"select.betriebswahl_{nr}" for nr in range(12)]
+    assert vorgabe(*kreise, kessel) == [*wahlen[:11], "button.serviceausbrand"]
+    assert vorgabe(*kreise[:11], kessel) == [*wahlen[:11], "button.serviceausbrand"]
+
+
+def _verlaufskreis(nr: int):
+    return teil(
+        f"HK{nr}",
+        14,
+        [
+            entitaet(f"sensor.aussen_{nr}", "Außentemperatur"),
+            entitaet(f"sensor.kessel_{nr}", "Kesseltemperatur Ist"),
+            entitaet(f"sensor.vorlauf_{nr}", "Vorlauftemperatur Ist"),
+        ],
+    )
+
+
+def _verlaufskessel():
+    return teil(
+        "PuroWIN",
+        25,
+        [
+            entitaet("sensor.abgas", "Abgastemperatur"),
+            entitaet("number.abgas", "Abgastemperatur maximal"),
+            entitaet("sensor.leistung", "Kesselleistung"),
+            entitaet("sensor.kessel", "Kesseltemperatur Ist"),
+            entitaet("sensor.brennkammer", "Brennkammertemperatur"),
+        ],
+    )
+
+
+def test_der_verlauf_vergibt_seine_plaetze_reihum(panel):
+    """Jeder Heizkreis kommt mit seinem Vorlauf vor, die Außentemperatur nur einmal."""
+    puffer = teil(
+        "Puffer",
+        16,
+        [entitaet("sensor.oben", "Puffer oben"), entitaet("sensor.unten", "Puffer unten")],
+    )
+    kreise = [_verlaufskreis(nr) for nr in range(4)]
+    daten = panel.anlage_daten(anlage(_verlaufskessel(), puffer, *kreise))
+    assert daten["verlauf"] == [
+        "sensor.abgas",
+        "sensor.kessel",
+        "sensor.oben",
+        "sensor.aussen_0",
+        "sensor.vorlauf_0",
+        "sensor.vorlauf_1",
+        "sensor.vorlauf_2",
+        "sensor.vorlauf_3",
+    ]
+
+
+def test_passen_alle_linien_bleibt_der_verlauf_vollstaendig(panel):
+    kessel, kreis = _verlaufskessel(), _verlaufskreis(0)
+    alle = [e["entity_id"] for t in (kessel, kreis) for e in t["entitaeten"]]
+    assert len(alle) == 8
+    assert panel.anlage_daten(anlage(kessel, kreis))["verlauf"] == alle
+
+
+def test_gleiche_linien_nennen_ihren_anlagenteil(panel):
+    linien = panel.anlage_daten(anlage(_verlaufskessel(), _verlaufskreis(0), _verlaufskreis(1)))
+    teile = {e["entity"]: e.get("anlagenteil") for e in linien["verlauf_moeglich"]}
+    assert teile["sensor.kessel"] == "PuroWIN"
+    assert teile["sensor.vorlauf_1"] == "HK1"
+    assert teile["sensor.abgas"] is None
 
 
 def test_je_anlagenteil_und_zeile_gilt_der_erste_treffer(panel):

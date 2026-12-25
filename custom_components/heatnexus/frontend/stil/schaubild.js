@@ -462,7 +462,8 @@ export const SCHAUBILD = `
   }
   /* Nur die Zahl, mittig über dem Behälter und schmal genug für ihn. */
   .schaubild .marke-wert.fuellgrad {
-    background: none; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
+    background: none; padding: 0; color: var(--hn-marke-schrift, var(--hn-text));
+    text-shadow: 0 1px 2px var(--hn-karte), 0 0 3px var(--hn-karte);
     font-size: clamp(
       min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 13 * var(--hn-schrift)),

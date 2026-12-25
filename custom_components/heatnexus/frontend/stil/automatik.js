@@ -251,6 +251,7 @@ export const AUTOMATIK = `
   }
   .automatik-skala .achse > span { min-width: 0; overflow-wrap: anywhere; }
   .automatik-skala .achse > span:last-child:not(:first-child) { text-align: right; }
+  .automatik-skala .achse > span:not(:first-child, :last-child) { flex: none; }
   .automatik-skala .achse .vorrang-zeile { color: var(--hn-gedaempft); }
 
   /* Tagesverlauf */

@@ -2137,6 +2137,8 @@
   "Antippen fügt hinzu oder nimmt heraus.": "Tik om toe te voegen of te verwijderen.",
   "Tasten der Anlage hier hinzufügen.": "Voeg hier knoppen van de installatie toe.",
   "Noch keine Taste gewählt. Tasten fügst du unter „Anordnung“ hinzu.": "Nog geen knop gekozen. Knoppen voeg je toe onder „Indeling”.",
+  "Eine weitere Taste lässt sich unter „Anordnung“ auswählen.": "Er is nog één knop te kiezen onder „Indeling”.",
+  "{n} weitere Tasten lassen sich unter „Anordnung“ auswählen.": "Er zijn nog {n} knoppen te kiezen onder „Indeling”.",
   "Der Schnellzugriff zeigt höchstens {max} Tasten. Erst eine entfernen, dann hinzufügen.": "‘Snelle toegang’ toont hoogstens {max} knoppen. Verwijder er eerst een en voeg dan toe.",
   "Die Auswahl für den Schnellzugriff konnte nicht gespeichert werden.": "De keuze voor snelle toegang kon niet worden opgeslagen.",
   "Abgeschaltet": "Uitgeschakeld",

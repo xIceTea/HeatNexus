@@ -68,9 +68,14 @@ const zeile = (kennung) => zeilen().find((z) => z.dataset.kennung === kennung);
   const karte = element._schnellzugriff(ANLAGE);
   pruefen(JSON.stringify(gezeigt(karte)) === JSON.stringify(VORGABE), "Ohne eigene Wahl: die Vorgabe", gezeigt(karte));
   pruefen(!karte.querySelector(".befund-plus") && !karte.querySelector(".schieberahmen"), "Ohne Bearbeiten: kein „+“, kein Rahmen", null);
+  const hinweis = (anlage) => text(element._schnellzugriff(anlage).querySelector(".hinweis"));
+  const mitMehr = { ...ANLAGE, schnellzugriff: [...TASTEN, taste("SN1-61-0|reinigung", "button.reinigung_2", "Reinigung", "Kessel 2", false)] };
+  const hinweise = [hinweis(ANLAGE), hinweis(mitMehr), hinweis({ ...ANLAGE, schnellzugriff: TASTEN.slice(0, 3) })];
+  pruefen(JSON.stringify(hinweise) === JSON.stringify(["Eine weitere Taste lässt sich unter „Anordnung“ auswählen.", "2 weitere Tasten lassen sich unter „Anordnung“ auswählen.", ""]), "Vorgabe ohne Platz für alle: die Karte nennt die übrigen", hinweise);
 
   wahl(["SN1-60-0|reinigung", "SN1-16-0|betriebswahl"]);
   pruefen(JSON.stringify(gezeigt(element._schnellzugriff(ANLAGE))) === JSON.stringify(["SN1-60-0|reinigung", "SN1-16-0|betriebswahl"]), "Eigene Wahl: genau die gewählten in ihrer Folge", gezeigt(element._schnellzugriff(ANLAGE)));
+  pruefen(hinweis(ANLAGE) === "", "Eigene Wahl: kein Hinweis auf weitere Tasten", hinweis(ANLAGE));
 
   wahl(["SN1-14-0|betriebswahl"]);
   pruefen(JSON.stringify(gezeigt(element._schnellzugriff(ANLAGE))) === JSON.stringify(["SN1-14-0|betriebswahl"]), "Gleiche Tasten an zwei Teilen getrennt wählbar", gezeigt(element._schnellzugriff(ANLAGE)));
