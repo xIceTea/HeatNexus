@@ -165,10 +165,33 @@ element._anordnen = true;
 }
 
 {
+  // Marken gegenüber der Vorgabe wie am Systemstatus, nur in der Anordnung.
+  const marken = (karte) => [Boolean(karte.querySelector(".karte-angepasst")), karte.querySelectorAll(".hinzugefuegt").map((r) => r.dataset.wahl), karte.querySelectorAll(".entfernt-zeile").map((z) => z.dataset.zurueck)];
+  wahl();
+  pruefen(JSON.stringify(marken(element._schnellzugriff(ANLAGE))) === "[false,[],[]]", "Marken: an der Vorgabe keine", marken(element._schnellzugriff(ANLAGE)));
+  wahl(["SN1-16-0|betriebswahl", "SN1-60-0|reinigung", "SN1-14-0|warmwasser_laden"]);
+  const karte = element._schnellzugriff(ANLAGE);
+  pruefen(JSON.stringify(marken(karte)) === JSON.stringify([true, ["SN1-60-0|reinigung"], ["schnellzugriff|anlage-1|SN1-14-0|betriebswahl"]]), "Marken: Angepasst, Hinzugefügt und Entfernt", marken(karte));
+  pruefen(karte.querySelector(".entfernt-zeile").getAttribute("aria-label") === "Wieder anzeigen: Betriebswahl · Heizkreis", "Marken: Entferntes nennt den Anlagenteil", karte.querySelector(".entfernt-zeile").getAttribute("aria-label"));
+  karte.querySelector(".entfernt-zeile").ausloesen("click");
+  pruefen(eigene().at(-1) === "SN1-14-0|betriebswahl" && element._tastaturFokus === '[data-wahl="SN1-14-0|betriebswahl"]', "Marken: + holt die Taste zurück, der Fokus geht mit", element._tastaturFokus);
+  const entfernen = (kennung) => element._schnellzugriff(ANLAGE).querySelectorAll(".schnellzugriff-eintrag").find((r) => r.dataset.wahl === kennung).querySelector(".schiebeleiste").querySelectorAll("button")[2].ausloesen("click");
+  entfernen("SN1-16-0|betriebswahl");
+  const zuVorgabe = element._tastaturFokus;
+  entfernen("SN1-60-0|reinigung");
+  pruefen(zuVorgabe === '[data-zurueck="schnellzugriff|anlage-1|SN1-16-0|betriebswahl"]' && element._tastaturFokus === '[data-plus="schnellzugriff|anlage-1"]', "Entfernen: der Fokus geht an „Entfernt“ oder „+ Taste“", [zuVorgabe, element._tastaturFokus]);
+  element._anordnen = false;
+  pruefen(JSON.stringify(marken(element._schnellzugriff(ANLAGE))) === "[false,[],[]]", "Marken: nur in der Anordnung", null);
+  element._anordnen = true;
+  element._tastaturFokus = null;
+}
+
+{
   wahl([]);
   const karte = element._schnellzugriff(ANLAGE);
   const leer = karte.querySelector(".befund-ohne");
   pruefen(leer && leer.querySelector(".befund-plus") && karte.querySelector(".kartenkopf").querySelector(".befund-plus").hidden === true, "Leer: Hinweis mit „+“", text(leer));
+  pruefen(karte.querySelectorAll(".entfernt-zeile").length === VORGABE.length, "Leer: Entferntes lässt sich zurückholen", null);
 
   const voll = Array.from({ length: 12 }, (_, nr) => `teil${nr}|art`);
   const viele = { ...ANLAGE, schnellzugriff: [...TASTEN, ...voll.map((k) => taste(k, `button.${k}`, "Taste", "Mehr", false))] };

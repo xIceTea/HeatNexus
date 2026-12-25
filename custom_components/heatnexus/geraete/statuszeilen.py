@@ -5,14 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # Was eine Zeile zeigt; danach entscheidet die Oberfläche, wo der Wert ab Werk steht.
-# Ohne Rolle bleibt eine Zeile immer im Systemstatus.
+# Nur `aussen`, `pflege` und `vorrat` ziehen um, alle anderen bleiben im Systemstatus.
 ZUSTAND = "zustand"
 AUSSEN = "aussen"
 ZAEHLER = "zaehler"
 PFLEGE = "pflege"
 VORRAT = "vorrat"
-GRENZE = "grenze"
-ROLLEN = (ZUSTAND, AUSSEN, ZAEHLER, PFLEGE, VORRAT, GRENZE)
+ROLLEN = (ZUSTAND, AUSSEN, ZAEHLER, PFLEGE, VORRAT)
 
 
 @dataclass(frozen=True)

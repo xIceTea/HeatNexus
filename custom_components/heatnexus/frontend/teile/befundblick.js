@@ -13,6 +13,8 @@ import { StatuswahlMixin } from "./statuswahl.js";
 
 // Kennwerte, die im Wahlfenster unter „Passt zu dieser Karte“ stehen, auch ohne Platz in der Vorgabe.
 const PASST = ["pflege", "brennstoff"];
+// Grenzwerte der Wärmepumpe; mit einem Wert stehen sie auch ohne Hinweis in der Vorgabe.
+const GRENZWERTE = ["wp_starts", "wp_eheizung", "wp_volumenstrom"];
 const ALLE_GRUPPEN = ["heizkreis", "kessel", "waermepumpe", "pflege", "brennstoff", "strom"];
 
 function knoten(tag, klasse, text) {
@@ -31,7 +33,7 @@ export const BefundBlickMixin = (Basis) =>
 
     /**
      * Ohne eigene Wahl: der Vorrat, die nächste Pflege, die jemand erledigen muss, die Pflege zu jeder Restlaufzeit,
-     * die deshalb im Systemstatus fehlt, und jeder Hinweis, der nicht ausgeblendet ist.
+     * die deshalb im Systemstatus fehlt, jeder Hinweis und die Grenzwerte der Wärmepumpe; Ausgeblendetes fehlt.
      */
     _imBlickVorgabe(alle) {
       const stellen = alle.filter((stelle) => !this._imBlickVerborgen(stelle));
@@ -46,6 +48,7 @@ export const BefundBlickMixin = (Basis) =>
         naechste,
         ...stellen.filter((s) => statt.includes(this._befundKennung(s))),
         ...stellen.filter((s) => this._befundZaehltAlsHinweis(s)),
+        ...stellen.filter((s) => GRENZWERTE.includes(s.b.art) && !this._befundLeer(s.b)),
       ].filter(Boolean);
       return [...new Set(gewaehlt.map((s) => this._befundKennung(s)))].slice(0, IM_BLICK_MAX);
     }
@@ -182,7 +185,8 @@ export const BefundBlickMixin = (Basis) =>
       gewaehlt.forEach(({ kennung, stelle, wert }) => {
         // Unter „Bearbeiten“ verschieben die Pfeile die Kachel; die Spur bleibt dann still.
         const kachel = stelle ? this._befundKachel(stelle, this._imBlickName(stelle, gezeigt), { spurTasten: !plus }) : this._wartungWertkachel(wert);
-        if (wert) kachel.dataset.kennwert = kennung;
+        // Am Element mit dem Fokus: Nach einem Neuaufbau findet `_tastaturFokus` die Kachel darüber wieder.
+        if (wert) (kachel.querySelector(".befund-kachel") || kachel).dataset.kennwert = kennung;
         const rahmen = plus ? this._imBlickEintrag(anlage, kennung, kachel, kennungen, sichtbar) : kachel;
         if (vorgabe && !vorgabe.includes(kennung)) this._alsHinzugefuegt(rahmen);
         kacheln.appendChild(rahmen);

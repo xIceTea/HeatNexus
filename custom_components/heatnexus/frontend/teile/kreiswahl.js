@@ -5,7 +5,7 @@
  * Fenster kommen aus `statuswahl.js`, die Rechnung aus `statusplatz.js`.
  */
 
-import { STATUS_WAHL_ANLAGEN, STATUS_WAHL_MAX, statusAuswahl, wahlLesen, wahlUmschalten, wertKennung } from "../statusplatz.js";
+import { STATUS_WAHL_ANLAGEN, STATUS_WAHL_MAX, hatWert, statusAuswahl, wahlLesen, wahlUmschalten, wertKennung } from "../statusplatz.js";
 import { KEIN_WERT } from "./werte.js";
 
 const HEIZEN = "heizkreise";
@@ -70,9 +70,8 @@ export const KreiswahlMixin = (Basis) =>
       ].map((wert) => ({ ...wert, passt: true }));
       const uebrige = this._imBlickWerte(anlage);
       const schon = new Set([...belegt, ...eigene.map((wert) => wert.entity), ...uebrige.map((wert) => wert.entity)]);
-      // Eine Taste hat keinen Wert, den eine Zeile zeigen könnte.
       return [...eigene, ...uebrige, ...this._statusKennwerte(anlage, schon)]
-        .filter((wert) => wert.entity && !wert.entity.startsWith("button.") && !belegt.has(wert.entity) && belegt.add(wert.entity))
+        .filter((wert) => hatWert(wert.entity) && !belegt.has(wert.entity) && belegt.add(wert.entity))
         .map((wert) => ({ ...wert, gruppe: "wert", kennung: wertKennung(wert.entity), standard: false }));
     }
 

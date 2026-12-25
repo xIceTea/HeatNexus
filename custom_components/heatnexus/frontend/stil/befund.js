@@ -367,7 +367,8 @@ export const BEFUND = `
   .befund-form .befund-felder .befund-datum, .befund-form .befund-felder .befund-text { grid-column: 2 / 4; justify-self: end; }
   .befund-form .befund-felder .befund-text + span { display: none; }
   .befund-form .dialog-zahl:not(.befund-text, select) { text-align: right; }
-  .befund-form > .befund-umschalter, .befund-mehr > .befund-umschalter { display: flex; margin: 0 0 12px; }
+  .befund-form > .befund-umschalter { display: flex; margin: 0 0 12px; }
+  .befund-modus > .befund-umschalter { display: flex; margin: 12px 0 0; }
   .befund-form .befund-umschalt { flex: 1; min-height: 38px; font-weight: 600; }
   .befund-mehr > summary {
     display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; list-style: none;

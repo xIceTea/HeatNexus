@@ -464,3 +464,28 @@ async def test_jeder_wert_kommt_mit_rolle_und_kennung_im_panel_an(hass, name):
         assert len({z["kennung"] for z in gezeigt}) == len(gezeigt)
     finally:
         await _abbauen(hass, eintrag)
+
+
+@requires_ha()
+def test_der_cop_fuer_warmwasser_steht_nur_im_systemstatus():
+    """Dieselbe Entität steht nicht zusätzlich in der Warmwasserkarte; ohne Block bleibt sie dort."""
+    from custom_components.heatnexus.panel.daten import anlage_daten
+
+    waermepumpe = [
+        _e("sensor.wp_phase", "Betriebsphase"),
+        _e("sensor.wp_cop_ww", "Ø COP Warmwasser heute"),
+        _e("sensor.wp_ww", "Warmwasser Ist-Temperatur"),
+    ]
+    teile = [
+        {"name": f"Teil {nr}", "id": f"g{nr}", "fct_type": fct, "entitaeten": entitaeten}
+        for nr, (fct, entitaeten) in enumerate(
+            [(27, waermepumpe), (9, [_e("sensor.kessel", "Betriebsphase")])]
+        )
+    ]
+    daten = anlage_daten({"name": "Anlage", "teile": teile})
+    im_block = [z["entity"] for b in daten["erzeuger"] for z in b["zeilen"]]
+    assert "sensor.wp_cop_ww" in im_block
+    assert [z["entity"] for z in daten["warmwasser"]] == ["sensor.wp_ww"]
+
+    allein = anlage_daten({"name": "Anlage", "teile": teile[:1]})
+    assert "sensor.wp_cop_ww" in [z["entity"] for z in allein["warmwasser"]]
