@@ -565,7 +565,11 @@ export const BefundEingabeMixin = (Basis) =>
       const rechnend = [];
       let wahl = null;
       const raster = this._befundFelder(modus.felder);
-      if (modus.zeile) rechnend.push(this._befundErgebnis(...modus.zeile));
+      if (modus.zeile) {
+        const zeile = this._befundErgebnis(...modus.zeile);
+        zeile.classList.add("angabe");
+        rechnend.push(zeile);
+      }
       if (modus.felder.length) teil.appendChild(raster);
       if (modus.gruppe) {
         const umschalten = (gruppe) => raster.querySelectorAll(".dialog-zahl-zeile").forEach((zeile) => {

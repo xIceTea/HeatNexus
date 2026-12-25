@@ -385,6 +385,8 @@ export const BEFUND = `
     border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
   }
   .befund-danach > b { font-size: var(--hn-zahl-20); font-variant-numeric: tabular-nums; }
+  /* Eine Angabe zur Frage, kein Ergebnis: so groß wie der Text daneben. */
+  .befund-danach.angabe > b { font-size: inherit; font-weight: 600; }
   .befund-modus > .befund-warnlevel { margin-top: 12px; font-size: var(--hn-schrift-14); line-height: 1.45; }
   .befund-umschalter { display: inline-flex; margin-top: 16px; padding: 3px; gap: 3px; background: var(--hn-flaeche); border-radius: var(--hn-radius-zeile); }
   .befund-umschalt { font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); background: none; border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); padding: 6px 16px; cursor: pointer; }
