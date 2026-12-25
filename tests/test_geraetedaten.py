@@ -161,6 +161,11 @@ def test_der_touch_heisst_infowin_touch():
         ("", "00100900000000001", "InfoWIN Touch"),
         ("MB6621", "99999900000000001", None),
         ("MB6621", "001009", None),
+        # Eine unbekannte oder fehlende Produktkennung nimmt dem Gerät den Namen nicht.
+        ("mb6620-TEM/MB6621", "00100500000000001", "InfoWIN Touch"),
+        ("mb6620-TEM/MB6621", "", "InfoWIN Touch"),
+        ("dhcom1bimx6ull/IWP05", "01198100000000001", "InfoWIN Plus"),
+        ("dhcom1bimx6ull/IWP05", "", "InfoWIN Plus"),
         ("MB6621", "<seriennummer>", None),
         ("MB6621", None, None),
         ("", None, None),

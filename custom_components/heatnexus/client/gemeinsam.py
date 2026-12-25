@@ -73,6 +73,8 @@ PRODUKTNAMEN = {
     "001004": "InfoWIN Touch",
     "001006": "Webserver Touch",
     "001009": "InfoWIN Touch",
+    "011980": "InfoWIN Plus",
+    "011981": "InfoWIN Plus",
     "011982": "InfoWIN Plus",
 }
 
@@ -86,8 +88,12 @@ def produktkennung(geraeteinfo: object) -> str | None:
 
 
 def steuerung_name(geraeteinfo: object) -> str | None:
-    """Der Produktname der Steuerung; ohne bekannte Produktkennung keiner."""
-    return PRODUKTNAMEN.get(produktkennung(geraeteinfo) or "")
+    """Der Produktname der Steuerung; ohne bekannte Produktkennung nach `device`, soweit es eindeutig ist."""
+    if name := PRODUKTNAMEN.get(produktkennung(geraeteinfo) or ""):
+        return name
+    if ist_touch(geraeteinfo):
+        return "InfoWIN Touch"
+    return "InfoWIN Plus" if "iwp05" in _kennung(geraeteinfo) else None
 
 
 def _kennung(geraeteinfo: object) -> str:
