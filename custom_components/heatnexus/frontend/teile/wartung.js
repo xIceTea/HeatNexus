@@ -395,6 +395,7 @@ export const WartungMixin = (Basis) =>
       const taste = knoten("button", "dialog-taste es-taste", this._t("Nachtragen"));
       taste.type = "button";
       taste.setAttribute("aria-label", `${this._t("Zählerstand nachtragen")}: ${zeile.titel}`);
+      taste.dataset.feld = `nachtragen|${zeile.entity}`;
       taste.addEventListener("click", () => this._zaehlerFenster(zeile, anlage));
       this._bindungen.push(() => {
         const zustand = this._zustand(zeile.entity);
@@ -479,6 +480,10 @@ export const WartungMixin = (Basis) =>
         }
         const eintrag = this._esZeile(name, unter, taste);
         eintrag.classList.add("es-nachtrag");
+        // Ohne offenen Nachtrag gibt es keine Taste mehr; der Fokus geht dann auf die neueste Zeile.
+        const stelle = offen ? taste : n === nachtraege[0] && eintrag;
+        if (stelle) stelle.dataset.feld = `ruecknahme|${zeile.entity}`;
+        if (stelle === eintrag) eintrag.setAttribute("tabindex", "-1");
         return eintrag;
       });
     }

@@ -490,7 +490,7 @@
       "steuerung_hinzugefuegt": "Die Steuerung ist hinzugefügt. HeatNexus lädt neu und liest sie ein.",
       "steuerung_entfernt": "Die Steuerung ist entfernt. HeatNexus lädt neu.",
       "letzte_steuerung": "Die letzte Steuerung lässt sich nicht entfernen. Um die ganze Heizung zu entfernen, den Eintrag löschen.",
-      "steuerung_fehlt": "Diese Steuerung gehört nicht mehr zu dieser Heizung, oder ihre Adresse hat sich geändert. HeatNexus hat nichts entfernt.",
+      "steuerung_fehlt": "Diese Steuerung gehört nicht mehr zu dieser Heizung, oder sie hat eine neue Adresse. Es wurde nichts geändert.",
       "steuerung_nicht_zuzuordnen": "HeatNexus kann gerade nicht feststellen, welche Geräte zu dieser Steuerung gehören, und hat nichts entfernt. Bitte noch einmal versuchen, sobald die Steuerungen erreichbar sind.",
       "ablage_gesperrt": "Home Assistant konnte die gespeicherten Daten dieser Steuerung nicht schreiben. Es wurde nichts geändert. Bitte den freien Speicherplatz prüfen und es noch einmal versuchen.",
       "already_configured": "Diese Adresse steht schon in dieser Heizung."
@@ -1241,6 +1241,10 @@
     "automatik_sicherheit": {
       "title": "Automatik {heizkreis}: Rückkehr ins Programm gescheitert",
       "description": "Zur Sicherheit sollte der Heizkreis **{heizkreis}** in sein Programm zurückkehren. Die Steuerung hat das zweimal abgelehnt.\n\nBitte die Betriebswahl des Heizkreises prüfen und von Hand einstellen. Diese Meldung verschwindet, sobald ein Eingriff der Automatik wieder angenommen wird."
+    },
+    "automatik_nur_ww": {
+      "title": "Automatik {heizkreis}: Betriebswahl steht auf „nur Warmwasser“",
+      "description": "Die Steuerung hat nicht geantwortet, als die Automatik den Heizkreis **{heizkreis}** auf „nur Warmwasser“ stellen wollte. Jetzt steht er so und heizt nicht. Vielleicht wurde er auch von Hand umgestellt, deshalb ändert die Automatik daran nichts.\n\nSoll er heizen, bitte in der Betriebswahl ein Heizprogramm wählen. Danach verschwindet die Meldung."
     },
     "automatik_ruecknahme": {
       "title": "Automatik {heizkreis}: Rücknahme gescheitert",

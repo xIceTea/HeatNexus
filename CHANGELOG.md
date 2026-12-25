@@ -35,8 +35,10 @@ wenn dort Vorabversionen zugelassen sind.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
 - Strompreise in SEK, NOK, DKK und CHF werden erkannt.
+- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in GBP.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
+- Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
@@ -48,12 +50,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
 - Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
 - Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
-- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine laufende Absenkung oder Heizpause.
+- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine automatische Absenkung oder Heizpause.
+- Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Anordnen: Beim Verschieben per Tastatur bleibt der Fokus auf Karte oder Reiter.
+- Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
 - Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.

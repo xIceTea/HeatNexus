@@ -120,6 +120,9 @@ def faelle() -> list[str]:
         "Entität: beim Verlassen des Felds gilt der Text",
         "Zahl: Unlesbares geht nicht als geleertes Feld an den Server",
         "Zahl: ein geleertes Feld entfernt den Wert",
+        "Nachtragen: der Fokus bleibt an der Taste",
+        "Rücknahme: der Fokus geht zum nächsten offenen Nachtrag des Zählers",
+        "Rücknahme: ohne offenen Nachtrag geht der Fokus auf die neueste Zeile",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

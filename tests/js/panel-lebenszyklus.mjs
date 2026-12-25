@@ -180,6 +180,47 @@ const befund = {};
   befund.menueNachEscape = [liste.hidden, wurzel.activeElement === taste];
 }
 
+// --- Beim Anordnen folgt der Fokus der Karte; zwei Namen unterscheiden sich nur in der Ziffer ---
+{
+  const { flaeche: ordnen } = bauen();
+  const mitTastatur = (knoten) => {
+    knoten.matches = (wahl) => wahl === ":focus-visible";
+    knoten.focus();
+    return knoten;
+  };
+  ordnen._anlageIndex = 0;
+  ordnen._anordnen = true;
+  ordnen._reiterKarten = () => ({
+    karten: ["Puffer", "Heizkreis 1", "Heizkreis 2"].map((titel) => ({ id: titel, titel, knoten: document.createElement("div") })),
+  });
+  ordnen._gebaut = false;
+  ordnen._zeichnen();
+  const name = () => ordnen.shadowRoot.activeElement && ordnen.shadowRoot.activeElement.getAttribute("aria-label");
+  const griff = (text) => ordnen.shadowRoot.querySelectorAll("button").find((taste) => taste.getAttribute("aria-label") === text);
+  const enter = () => {
+    mitTastatur(ordnen.shadowRoot.activeElement).ausloesen("click", { detail: 0 });
+    return name();
+  };
+  const druecken = (text, mal) => {
+    mitTastatur(griff(text));
+    return Array.from({ length: mal }, enter);
+  };
+  befund.fokusAnordnen = {
+    vorn: druecken("Nach vorn: Heizkreis 2", 2),
+    hinten: druecken("Nach hinten: Heizkreis 2", 2),
+    breiter: druecken("Breiter: Puffer", 3),
+    schmaler: druecken("Schmaler: Puffer", 3),
+    auge: druecken("Ausblenden: Heizkreis 1", 2),
+  };
+  befund.fokusReiter = {
+    links: druecken("Nach links: Steuerung", 2),
+    auge: druecken("Ausblenden: Verlauf", 2),
+  };
+  griff("Nach vorn: Heizkreis 1").focus();
+  griff("Nach vorn: Heizkreis 1").ausloesen("click", { detail: 1 });
+  befund.fokusAnordnen.maus = name();
+}
+
 // --- Der Fokus nach einem Neuaufbau, nach dem Menü und in der Rückfrage -------
 {
   const mitTastatur = (knoten) => {

@@ -3333,3 +3333,189 @@ async def test_umgestellte_betriebswahl_beendet_nur_die_eigene_vorgabe(
     assert sz.geschrieben == erwartet
     assert sz.laufzeit.pausiert_bis is not None
     assert sz.laufzeit.gedaechtnis.absenkung_art is None
+
+
+async def test_vor_dem_beenden_wird_nachgelesen(szenario, freezer):
+    """Nach dem Abruf stellt jemand noch 22,5 °C für drei Stunden ein; das bleibt stehen."""
+    sz = await _pause_dann_kalt(szenario, freezer)
+    alt = {"/3/50/0": "2", "/2/10/0": "340", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in alt.items()})
+    neu = {f"{PREFIX}/2/10/0": "180", f"{PREFIX}/1/1/0": "22.5"}
+
+    async def nachlesen(oids):
+        sz.oids.update(neu)
+        return {oid: sz.oids.get(oid) for oid in oids}
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    sz.laufzeit._merken()
+
+    await sz.laufzeit.auswerten()
+    await sz.laufzeit.auswerten()
+
+    assert sz.geschrieben == []
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.gedaechtnis.absenkung_art is None
+
+
+async def test_ohne_nachlesen_geht_kein_ende_hinaus(szenario, freezer):
+    sz = await _pause_dann_kalt(szenario, freezer)
+    neu = {"/3/50/0": "2", "/2/10/0": "340", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in neu.items()})
+    echt = sz.coordinator.werte_nachlesen
+
+    async def ohne_antwort(_oids):
+        return None
+
+    sz.coordinator.werte_nachlesen = ohne_antwort
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    assert sz.laufzeit.pausiert_bis is not None
+
+    sz.coordinator.werte_nachlesen = echt
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ENDE]
+
+
+@pytest.mark.parametrize("neustart", [False, True])
+async def test_die_pause_gilt_auch_wenn_die_antwort_auf_das_ende_fehlt(szenario, freezer, neustart):
+    """Ohne vollen Abruf dazwischen vergäße die Automatik sonst die umgestellte Betriebswahl."""
+    sz = await _pause_dann_kalt(szenario, freezer)
+    neu = {"/3/50/0": "2", "/2/10/0": "340", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in neu.items()})
+    steller = sz.laufzeit.steller
+    echt = steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        raise _OhneAntwort("keine Antwort")
+
+    steller._schreiben = schreiben
+    sz.laufzeit._merken()
+    sz.coordinator.antwortet = False
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ENDE]
+    bis = sz.laufzeit.pausiert_bis
+    assert bis is not None
+    if neustart:
+        zustand = json.loads(json.dumps(sz.laufzeit.als_dict()))
+        sz.coordinator.antwortet = True
+        await sz.neu_starten(zustand)
+    else:
+        steller._schreiben = echt
+
+    # Die Steuerung hat das Ende angenommen; nachgelesen sind nur die geprüften Adressen.
+    sz.oids.update({f"{PREFIX}/2/10/0": "0", f"{PREFIX}/1/1/0": "21.0", f"{PREFIX}/2/9/0": "1"})
+    for _ in range(6):
+        freezer.tick(timedelta(minutes=5))
+        sz.laufzeit._merken()
+        await sz.laufzeit.auswerten(takt=True)
+
+    assert sz.laufzeit.pausiert_bis == bis
+    assert sz.laufzeit.zustand.value == "pausiert"
+    assert sz.laufzeit.gedaechtnis.absenkung_art is None
+    assert sz.geschrieben == [ENDE]
+
+
+async def test_der_erste_versuch_gilt_auch_wenn_der_zweite_verloren_geht(szenario, freezer):
+    sz = await _wechsel_ohne_antwort(szenario, freezer)
+    steller = sz.laufzeit.steller
+    echt = steller._schreiben
+
+    async def verloren(_oid, _wert):
+        raise _OhneAntwort("keine Antwort")
+
+    # Das Netz fehlt eine Weile: Kein Abruf kommt durch, ein zweiter Versuch geht verloren.
+    steller._schreiben = verloren
+    sz.coordinator.antwortet = False
+    freezer.tick(timedelta(minutes=10))
+    await sz.takte()
+    assert len(steller.unbestaetigt) == 2
+    steller._schreiben = echt
+    sz.coordinator.antwortet = True
+    freezer.tick(timedelta(minutes=5))
+    neu = {"/2/10/0": "380", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in neu.items()})
+    sz.laufzeit._merken()
+
+    await sz.laufzeit.auswerten()
+
+    assert sz.laufzeit.pausiert_bis is None
+    assert sz.laufzeit.gedaechtnis.absenkung_bis == _jetzt() + timedelta(minutes=380)
+    assert steller.unbestaetigt == ()
+
+
+async def _nur_ww_ohne_antwort(szenario) -> Szenario:
+    """Nur Warmwasser geht hinaus und kommt an, die Antwort fehlt."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.geschrieben.clear()
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    steller = sz.laufzeit.steller
+    echt = steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        raise _OhneAntwort("keine Antwort")
+
+    steller._schreiben = schreiben
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/50/0", "6")]
+    steller._schreiben = echt
+    sz.geschrieben.clear()
+    sz.oids.update({f"{PREFIX}/3/50/0": "6", f"{PREFIX}/2/9/0": "0", f"{PREFIX}/1/2/0": "0.0"})
+    return sz
+
+
+async def test_nur_warmwasser_ohne_antwort_kommt_ins_programm_zurueck(hass, szenario, freezer):
+    """`3/50` Betriebswahl Heizkreis = 6 WW-Betrieb gälte sonst als Wahl von Hand, ohne Rückweg."""
+    sz = await _nur_ww_ohne_antwort(szenario)
+    freezer.tick(timedelta(minutes=5))
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    assert sz.laufzeit.steller.stand.betriebswahl_vorher == 1
+    assert _issue(hass, "automatik_nur_ww") is None
+
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/50/0", "1")]
+
+
+@pytest.mark.parametrize("fall", ["neustart", "spaet"])
+async def test_ungeklaertes_nur_warmwasser_bleibt_stehen_und_wird_gemeldet(
+    hass, szenario, freezer, fall
+):
+    """Kam der Wert von der Automatik oder von Hand? Er bleibt, aber der Kreis ist nicht still aus."""
+    sz = await _nur_ww_ohne_antwort(szenario)
+    if fall == "neustart":
+        await sz.neu_starten(json.loads(json.dumps(sz.laufzeit.als_dict())))
+        freezer.tick(timedelta(minutes=5))
+    else:
+        freezer.tick(timedelta(minutes=45))
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+
+    assert sz.geschrieben == []
+    assert sz.laufzeit.gedaechtnis.saison == "heizen"
+    assert _issue(hass, "automatik_nur_ww") is not None
+
+    sz.oids[f"{PREFIX}/3/50/0"] = "1"
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten()
+    assert _issue(hass, "automatik_nur_ww") is None
+    # Widerlegt: Stellt später jemand selbst auf nur Warmwasser, meldet die Automatik nichts.
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.laufzeit.stufen = (12.0, 12.0)
+    await sz.laufzeit.auswerten()
+    assert _issue(hass, "automatik_nur_ww") is None
+
+
+async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
+    sz = await szenario(ws=False, modus="schalten")
+    sz.geschrieben.clear()
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await sz.takte()
+    assert sz.geschrieben == []
+    assert _issue(hass, "automatik_nur_ww") is None

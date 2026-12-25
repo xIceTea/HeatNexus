@@ -157,9 +157,10 @@ def test_unbekannte_anwesenheit_in_der_absenkung_steht_nicht_als_anwesend(mods):
     assert (abwesend.erfuellt, abwesend.entscheidend) == (True, True)
 
 
-def test_milde_prognose_im_absenkbetrieb_ist_erfuellt_die_betriebsart_entscheidet(mods):
+@pytest.mark.parametrize("betriebsart", [2, 0])
+def test_ruht_der_kreis_ist_milde_prognose_erfuellt_die_betriebsart_entscheidet(mods, betriebsart):
     p, r, b = mods
-    stand = lage(r, at_prognose=(19.5, 19.6), betriebsart=r.ABSENKBETRIEB)
+    stand = lage(r, at_prognose=(19.5, 19.6), betriebsart=betriebsart)
     liste = b.bewerten(stand, r.Gedaechtnis(), p.werte("standard"), r.Zustand.PROGRAMM)
     assert next(x for x in liste if x.name == "at_prognose").erfuellt
     assert [x.name for x in liste if x.entscheidend] == ["betriebsart"]

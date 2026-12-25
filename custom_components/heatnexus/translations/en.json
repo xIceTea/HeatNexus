@@ -490,7 +490,7 @@
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
       "steuerung_entfernt": "The controller has been removed. HeatNexus reloads.",
       "letzte_steuerung": "The last controller cannot be removed. To remove the whole heating system, delete the entry.",
-      "steuerung_fehlt": "This controller is no longer part of this heating system, or its address has changed. HeatNexus removed nothing.",
+      "steuerung_fehlt": "This controller is no longer part of this heating system, or its address has changed. Nothing was changed.",
       "steuerung_nicht_zuzuordnen": "HeatNexus cannot tell at the moment which devices belong to this controller and removed nothing. Please try again once the controllers can be reached.",
       "ablage_gesperrt": "Home Assistant could not write the stored data of this controller. Nothing was changed. Please check the free disk space and try again.",
       "already_configured": "This address is already part of this heating system."
@@ -1241,6 +1241,10 @@
     "automatik_sicherheit": {
       "title": "Automation {heizkreis}: return to program failed",
       "description": "For safety, the heating circuit **{heizkreis}** was to return to its program. The controller rejected this twice.\n\nPlease check the operating mode of the heating circuit and set it manually. This message disappears as soon as the controller accepts an intervention of the automation again."
+    },
+    "automatik_nur_ww": {
+      "title": "Automation {heizkreis}: operating mode is set to hot water only",
+      "description": "The controller did not answer when the automation tried to set the heating circuit **{heizkreis}** to hot water only. It is now set that way and does not heat. It may also have been changed manually, so the automation leaves it as it is.\n\nIf it should heat, please select a heating program as the operating mode. This message then disappears."
     },
     "automatik_ruecknahme": {
       "title": "Automation {heizkreis}: undo failed",
