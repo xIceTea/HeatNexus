@@ -79,7 +79,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
 - Schaubild, Dashboard: Der Puffer im Nebengebäude zeigt den Lauf der Übergabepumpe im Hauptgebäude.
-- Schaubild: Das Laufrad am Pumpenmodul dreht sich nur noch, wenn die Pumpe wirklich läuft.
+- Schaubild: Das Laufrad am Pumpenmodul folgt der Drehzahl der Pumpe statt der Anforderung.
 - Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
 
 ## [1.18.0-beta.2] - 2026-12-24
