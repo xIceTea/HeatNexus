@@ -2501,7 +2501,7 @@ KARTENHELFER = Path(__file__).parent / "js" / "verlauf-kartenhelfer.mjs"
 
 
 def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
-    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst."""
+    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst; Diagramme laden in Sichtnähe."""
     lauf = subprocess.run(
         ["node", str(KARTENHELFER), str(PANEL_JS)],
         capture_output=True,
@@ -2510,7 +2510,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 5
+    assert len(json.loads(lauf.stdout)["faelle"]) == 9
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

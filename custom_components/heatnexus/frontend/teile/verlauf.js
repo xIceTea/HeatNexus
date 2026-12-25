@@ -16,6 +16,10 @@ const LINIEN_VORSCHLAEGE = 12;
 // Unter diesem Pfad wird das Dashboard-Modul geladen; eine Seite entsteht dabei nicht.
 const KARTEN_WEG = "heatnexus-kartenhelfer";
 const KARTEN_WARTEN_MS = 5000;
+// So weit vor dem Bildrand beginnt ein Diagramm zu laden.
+const SICHTNAEHE = "400px 0px";
+// Danach laden auch die übrigen aufgeklappten Diagramme; ein Ausdruck zeigt sonst leere Karten.
+const NACHLADEN_MS = 3000;
 // Je Suchfeld eine eigene Kennung: Bei „Alle“ stehen mehrere Verlaufskarten auf einer Seite.
 let listenZaehler = 0;
 
@@ -42,6 +46,9 @@ export async function kartenhelfer() {
   }
   return window.loadCardHelpers ? window.loadCardHelpers() : null;
 }
+
+/** Ob ein Platz etwas zu zeichnen hat; ohne gewählte Linie bleibt er leer. */
+const belegt = (platz) => platz.dataset.karte || JSON.parse(platz.dataset.entities).length;
 
 export const VerlaufMixin = (Basis) =>
   class extends Basis {
@@ -99,6 +106,7 @@ export const VerlaufMixin = (Basis) =>
     wahl.platz.dataset.stunden = String(stunden);
     wahl.platz.dataset.sprache = this._panelSprache();
     wahl.platz.dataset.entities = JSON.stringify([...wahl.gewaehlt]);
+    this._diagrammPlatz(wahl.platz, [...wahl.gewaehlt]);
     karte.appendChild(wahl.platz);
     this._linienChips(wahl);
     return karte;
@@ -332,8 +340,17 @@ export const VerlaufMixin = (Basis) =>
     }
   }
 
+  /** Hält die Höhe des Diagramms frei, bis es geladen ist. Home Assistant zeichnet je Einheit eines. */
+  _diagrammPlatz(platz, kennungen) {
+    const zustaende = (this._hass && this._hass.states) || {};
+    const einheiten = kennungen.map((kennung) => zustaende[kennung]?.attributes?.unit_of_measurement).filter(Boolean);
+    platz.classList.add("diagrammplatz");
+    platz.style.setProperty("--diagramme", String(new Set(einheiten).size));
+  }
+
   async _verlaufNeuLaden(platz, gewaehlt) {
     platz.dataset.entities = JSON.stringify([...gewaehlt]);
+    this._diagrammPlatz(platz, [...gewaehlt]);
     // Home Assistant zeichnet ohne Linie eine Fehlerkarte; der Hinweis steht schon bei den Chips.
     if (!gewaehlt.size) {
       this._verlaufskarteTauschen(platz, null);
@@ -375,10 +392,41 @@ export const VerlaufMixin = (Basis) =>
   async _verlaufKarteLaden() {
     // `data-karte` trägt eine fertige Kartenkonfiguration (Hybridmanager),
     // `data-verlauf` den Verlauf mit wählbaren Linien.
-    const belegt = (platz) => platz.dataset.karte || JSON.parse(platz.dataset.entities).length;
     const plaetze = [...this.shadowRoot.querySelectorAll("[data-verlauf], [data-karte]")].filter(belegt);
     this._verlaufskarten = [];
     if (!plaetze.length) return;
+    if (typeof IntersectionObserver === "function") this._diagrammeBeobachten(plaetze);
+    else await this._diagrammeBauen(plaetze);
+  }
+
+  /** Baut ein Diagramm erst in der Nähe des Bildrands; in einer zugeklappten Karte erst beim Aufklappen. */
+  _diagrammeBeobachten(plaetze) {
+    const offen = new Set(plaetze);
+    const bauen = (faellig) => {
+      faellig.forEach((platz) => {
+        offen.delete(platz);
+        waechter.unobserve(platz);
+      });
+      // Wer schon eine Linie umgestellt hat, hat sein Diagramm bereits.
+      const leer = faellig.filter((platz) => !platz.children.length);
+      if (leer.length) this._diagrammeBauen(leer);
+    };
+    const waechter = new IntersectionObserver(
+      (treffer) => bauen(treffer.filter((t) => t.isIntersecting).map((t) => t.target)),
+      { rootMargin: SICHTNAEHE }
+    );
+    plaetze.forEach((platz) => waechter.observe(platz));
+    const uhr = this._zeitgeber(
+      () => bauen([...offen].filter((platz) => !platz.closest("details:not([open])"))),
+      NACHLADEN_MS
+    );
+    this._aufbauAbbruch.signal.addEventListener("abort", () => {
+      waechter.disconnect();
+      this._zeitgeberLoesen(uhr);
+    });
+  }
+
+  async _diagrammeBauen(plaetze) {
     const helfer = await kartenhelfer();
     if (!helfer) return;
     // Beim Warten kann die Seite gewechselt haben; eine Karte ohne Platz bekäme sonst weiter Werte.

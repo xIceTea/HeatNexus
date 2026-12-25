@@ -499,6 +499,13 @@ export const SCHAUBILD = `
   .leiste-name { font-size: 0.85em; opacity: 0.7; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .leiste-zahl { font-weight: 600; white-space: nowrap; }
 
+  /* Freigehaltene Höhe, wie Home Assistant sie für ein Diagramm je Einheit braucht. */
+  .diagrammplatz { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .diagrammplatz > *, .diagrammplatz::before { grid-area: 1 / 1; }
+  .diagrammplatz::before {
+    content: "";
+    padding-top: calc(var(--diagramme, 0) * clamp(262px, 50% + 45px, 412px) + min(var(--diagramme, 0) * 24px, 24px));
+  }
   .linienwahl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
