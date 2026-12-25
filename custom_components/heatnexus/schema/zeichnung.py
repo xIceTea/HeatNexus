@@ -401,12 +401,21 @@ def _namensbreite(text: str) -> float:
 
 
 def _gekuerzt(text: str) -> str:
-    """Der Text, mit „…“ am Ende auf die Breite einer Namenszeile gekürzt."""
+    """Der Text, mit „…“ in der Mitte auf die Breite einer Namenszeile gekürzt.
+
+    Der Schluss unterscheidet oft zwei Namen; er beginnt an einem Wort, wenn eines in die halbe Zeile passt.
+    """
     if _namensbreite(text) <= NAME_BREITE:
         return text
-    while _namensbreite(f"{text}…") > NAME_BREITE:
-        text = text[:-1]
-    return f"{text.rstrip()}…"
+    halb = (NAME_BREITE - _namensbreite("…")) / 2
+    enden = [text[stelle:] for stelle in range(1, len(text))]
+    enden = [ende for ende in enden if _namensbreite(ende) <= halb]
+    worte = [ende for ende in enden if ende.startswith(" ")]
+    schluss = (worte or enden)[0]
+    anfang = text
+    while _namensbreite(f"{anfang}…{schluss}") > NAME_BREITE:
+        anfang = anfang[:-1]
+    return f"{anfang.rstrip()}…{schluss}"
 
 
 def _namenszeilen(name: str) -> list[str]:

@@ -765,6 +765,12 @@ export const UebersichtMixin = (Basis) =>
     });
 
     karte.appendChild(gitter);
+    // Die eigene Wahl ist Absicht; nur an der Vorgabe steht, dass Plätze fehlen.
+    const weitere = alle.length - eintraege.length;
+    if (weitere > 0 && !hatEigene && !this._anordnen) {
+      const satz = weitere === 1 ? "Eine weitere Taste lässt sich unter „Anordnung“ auswählen." : "{n} weitere Tasten lassen sich unter „Anordnung“ auswählen.";
+      karte.appendChild(this._hinweisKnoten(this._tMit(satz, { n: weitere })));
+    }
     return karte;
   }
 

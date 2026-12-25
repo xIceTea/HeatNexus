@@ -51,12 +51,13 @@ export const WartungMixin = (Basis) =>
       const mitRest = pflege.filter((gruppe) => gruppe.stellen.some((stelle) => stelle.b.art !== VERDAMPFER));
       const mitPflege = new Set(mitRest.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
       const rest = (wartung.restlaufzeiten || []).filter((zeile) => !mitPflege.has(zeile.geraet));
+      const mehrere = (anlage.erzeuger || []).length > 1;
       const offene = [
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
-        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
-        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
+        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest, mehrere) },
+        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }, mehrere) },
         { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
-        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
+        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere, mehrere) },
       ];
       // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
       const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
@@ -91,7 +92,7 @@ export const WartungMixin = (Basis) =>
 
     /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
     _wartungZaehler(anlage, zeilen, anlass) {
-      const karte = this._wartungListe("Zählerstände", zeilen);
+      const karte = this._wartungListe("Zählerstände", zeilen, (anlage.erzeuger || []).length > 1);
       if (!karte) return null;
       const stand = this._faltText("");
       this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
@@ -119,18 +120,18 @@ export const WartungMixin = (Basis) =>
     }
 
     /** Eine Karte mit Wertzeilen; ohne Zeilen keine Karte. */
-    _wartungListe(titel, zeilen) {
+    _wartungListe(titel, zeilen, mehrere = false) {
       if (!zeilen || !zeilen.length) return null;
       const karte = this._karte(titel);
-      this._wartungZeilen(karte, zeilen);
+      this._wartungZeilen(karte, zeilen, mehrere);
       return karte;
     }
 
-    _wartungZeilen(karte, zeilen) {
-      // Mischt eine Karte mehrere Anlagenteile, trennt sie eine Zwischenzeile
-      // mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
+    _wartungZeilen(karte, zeilen, mehrere = false) {
+      // Mischt eine Karte mehrere Anlagenteile oder hat die Anlage mehrere Erzeuger, trennt sie
+      // eine Zwischenzeile mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
       // Wärmepumpe gehört.
-      const gemischt = new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
+      const gemischt = mehrere || new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
       let vorher = null;
       zeilen.forEach((zeile) => {
         if (gemischt && zeile.teil !== vorher) {
@@ -214,9 +215,9 @@ export const WartungMixin = (Basis) =>
      * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
      * der Steuerung, am Fuß die Eingaben. Ohne Lager in der Auswertung bleibt die Liste.
      */
-    _wartungBrennstoff(gruppen, wartung) {
+    _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
-      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen);
+      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen, mehrere);
       const karte = this._karte("Brennstoff");
       karte.classList.add("befund-karte");
       this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen), this._t("Vorrat fehlt"));
@@ -239,7 +240,7 @@ export const WartungMixin = (Basis) =>
         karte.append(...[kacheln, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
-      if (uebrige.length) this._wartungZeilen(karte, uebrige);
+      if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);
       return karte;
     }
 
