@@ -3219,3 +3219,77 @@ async def test_das_laden_behaelt_eigene_werte_gleich_der_vorgabe(hass, szenario)
     await neu.laden()
 
     assert neu._daten["heizkreise"][HEIZKREIS]["konfig"]["eigene"] == {"stark": True}
+
+
+class _OhneAntwort(Exception):
+    translation_key = "schreiben_ohne_antwort"
+
+
+async def _wechsel_ohne_antwort(szenario, freezer) -> Szenario:
+    """Die Pause geht in den Sonnentag über; `2/10` Dauer kommt an, die Antwort fehlt."""
+    sz = await _pause_dann_kalt(szenario, freezer)
+    steller = sz.laufzeit.steller
+    echt = steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        if oid.endswith("/2/10/0"):
+            raise _OhneAntwort("keine Antwort")
+
+    steller._schreiben = schreiben
+    await sz.takte()
+    assert [wert for _, wert in sz.geschrieben] == ["19.5", "400", "18.0"]
+    steller._schreiben = echt
+    sz.geschrieben.clear()
+    freezer.tick(timedelta(minutes=5))
+    return sz
+
+
+@pytest.mark.parametrize(
+    ("rest", "raumsoll", "hand"),
+    [("395", "18.0", False), ("120", "22.5", True), ("395", "22.5", True), ("0", "21.0", True)],
+)
+async def test_angenommen_ohne_antwort_ist_kein_handeingriff(
+    szenario, freezer, rest, raumsoll, hand
+):
+    sz = await _wechsel_ohne_antwort(szenario, freezer)
+    sz.oids.update({f"{PREFIX}/2/10/0": rest, f"{PREFIX}/1/1/0": raumsoll, f"{PREFIX}/2/9/0": "4"})
+    sz.laufzeit._merken()
+
+    await sz.laufzeit.auswerten()
+
+    assert (sz.laufzeit.pausiert_bis is not None) is hand
+    assert sz.geschrieben == []
+    if not hand:
+        g = sz.laufzeit.gedaechtnis
+        assert g.absenkung_art == "pause"
+        assert g.absenkung_bis == _jetzt() + timedelta(minutes=395)
+        await sz.takte()
+        assert [wert for _, wert in sz.geschrieben] == ["19.5", "400"]
+
+
+@pytest.mark.parametrize(
+    ("rest", "raumsoll", "erwartet"),
+    [("340", "18.0", [ENDE]), ("120", "22.5", []), ("0", "21.0", [])],
+)
+async def test_umgestellte_betriebswahl_beendet_nur_die_eigene_vorgabe(
+    szenario, freezer, rest, raumsoll, erwartet
+):
+    """`3/50` Betriebswahl Heizkreis bleibt, wie sie von Hand steht; eine fremde Vorgabe auch."""
+    sz = await _pause_dann_kalt(szenario, freezer)
+    sz.oids.update(
+        {
+            f"{PREFIX}/3/50/0": "2",
+            f"{PREFIX}/2/10/0": rest,
+            f"{PREFIX}/1/1/0": raumsoll,
+            f"{PREFIX}/2/9/0": "4",
+        }
+    )
+    sz.laufzeit._merken()
+
+    await sz.laufzeit.auswerten()
+    await sz.laufzeit.auswerten()
+
+    assert sz.geschrieben == erwartet
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.gedaechtnis.absenkung_art is None

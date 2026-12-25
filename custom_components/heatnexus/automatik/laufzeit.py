@@ -620,7 +620,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
         await self._messwoche_wechseln(jetzt)
-        lage = self._handeingriff_pruefen(lage, jetzt)
+        lage = await self._handeingriff_pruefen(lage, jetzt)
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
@@ -758,12 +758,31 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         async_dispatcher_send(self.hass, SIGNAL_SYSTEM.format(self.entry_id))
 
-    def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
+    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
         """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
         if self.beobachten:
             return lage
+        self.gedaechtnis = self.steller.nachgelesen(
+            self.gedaechtnis,
+            jetzt=jetzt,
+            rest_min=lage.restzeit,
+            raumsoll=self._wert("/1/1/0"),
+            abgerufen=self._abgerufen,
+        )
         if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
             return lage
+        # Bei umgestellter Betriebswahl liefe die eigene Vorgabe sonst ohne Aufsicht weiter.
+        eigene = regel.absenkung_laeuft(self.gedaechtnis, jetzt) and lage.restzeit
+        if eigene and self._von_hand(None, jetzt) is None:
+            ende = regel.Entscheidung(
+                regel.Zustand.PAUSIERT,
+                (regel.Aktion("absenkung_ende", sicherheit=True),),
+                "Eigene Eingriffe zurückgenommen.",
+                regel.ohne_absenkung(self.gedaechtnis),
+            )
+            if not await self._ausfuehren(ende, lage, jetzt, False):
+                # Das Gedächtnis bleibt; der nächste Lauf versucht es wieder.
+                return replace(lage, pausiert_bis=naechster_morgen(jetzt))
         self._pausieren(jetzt, grund)
         return replace(lage, pausiert_bis=self.pausiert_bis)
 
@@ -788,6 +807,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Die Entscheidung schreiben und das Gedächtnis dem anpassen, was die Steuerung annahm."""
         laeuft = regel.absenkung_laeuft(self.gedaechtnis, jetzt)
         zuletzt = self.steller.stand.zuletzt
+        offen = self.steller.unbestaetigt
         angenommen = await self.steller.ausfuehren(
             entscheidung,
             jetzt=jetzt,
@@ -799,7 +819,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             soll_vorher=self.gedaechtnis.absenkung_soll if laeuft else None,
         )
         self._erzwingen = False
-        if self.steller.stand.zuletzt != zuletzt:
+        neu_offen = self.steller.unbestaetigt not in (None, offen)
+        if self.steller.stand.zuletzt != zuletzt or neu_offen:
             # Für den Handeingriff zählt erst ein Abruf nach der Schonfrist; dieses Nachlesen
             # stellt ihn vor dem nächsten Takt bereit.
             adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
@@ -1485,9 +1506,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _pausenende_zaehlt(self) -> bool:
         """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
-        a = self.anstehend
         pause = self.gedaechtnis.absenkung_art == regel.PAUSE
-        return pause and a is not None and a.zustand is not regel.Zustand.NUR_WW
+        return pause and self.anstehend is not None and self.anstehend.pausenende
 
     @property
     def name(self) -> str:

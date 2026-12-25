@@ -2150,3 +2150,39 @@ def test_der_dialogtext_zur_fremdwaerme_nennt_die_bedingungen_der_absenkung(m):
 def test_heizkreis_aus_folgt_betriebswahl_und_vorlauf_soll(m, felder, aus):
     assert m.heizkreis_aus(lage(m, **felder)) is aus
     assert m.heizkreis_aus(None) is False
+
+
+@pytest.mark.parametrize(
+    ("abwesend", "erwartet"), [(False, ["absenkung_ende"]), (None, []), (True, [])]
+)
+def test_heimkehr_beendet_die_absenkung_auch_ohne_wettervorhersage(m, w, abwesend, erwartet):
+    stand = lage(m, soll=18.0, abwesend=abwesend, daten_ok=False, prognose_ok=False)
+    e = m.entscheiden(stand, _abgesenkt(m), w)
+    assert [a.art for a in e.aktionen] == erwartet
+
+
+def test_abwesenheit_beginnt_erst_mit_dem_heizbetrieb(m, w):
+    """Der Absenksoll als Bezug hielte sonst auch am Tag 15 statt 18 °C."""
+    nachts = lage(m, soll=18.0, abwesend=True, betriebsart=m.ABSENKBETRIEB)
+    e = m.entscheiden(nachts, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    e = m.entscheiden(lage(m, abwesend=True), m.Gedaechtnis(), w)
+    assert e.gedaechtnis.absenkung_soll == 18.0
+
+
+def test_eine_abwesenheit_vom_tag_verlaengert_auch_nachts(m, w):
+    abgelaufen = replace(_abgesenkt(m), absenkung_bis=MORGEN)
+    stand = lage(m, soll=18.0, abwesend=True, betriebsart=m.ABSENKBETRIEB)
+    e = m.entscheiden(stand, abgelaufen, w)
+    assert [(a.art, a.soll) for a in e.aktionen] == [("absenken", 18.0)]
+
+
+def test_eine_pause_aus_1_17_gilt_als_nachts_begonnen(m):
+    """Der Stand kennt das Feld nicht; mit Absenksoll als Bezug folgten sonst 15 °C."""
+    daten = m.gedaechtnis_als_dict(pause(m))
+    assert m.gedaechtnis_aus_dict(daten) == pause(m)
+    del daten["absenkung_nachts"]
+    assert m.gedaechtnis_aus_dict(daten) == pause(m, absenkung_nachts=True)
+    ohne = m.gedaechtnis_als_dict(_abgesenkt(m))
+    del ohne["absenkung_nachts"]
+    assert m.gedaechtnis_aus_dict(ohne) == _abgesenkt(m)

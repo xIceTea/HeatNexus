@@ -582,6 +582,8 @@ def _rueckkehr_ohne_prognose(
     if g.absenkung_art == SONNE and (abstand := abweichung(lage, soll)) < -w.rueckkehr_k:
         text = f"Räume {kelvin(abstand)} unter Ziel – Absenkung beendet."
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, ohne_absenkung(g))
+    if g.absenkung_art == ABWESEND and lage.abwesend is False:
+        return _abwesenheit(lage, g, soll, w)
     return None
 
 
@@ -750,6 +752,9 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
             ohne_absenkung(g),
         )
     if lage.betriebswahl not in PROGRAMMWAHL or not lage.absenkung_moeglich:
+        return None
+    # Nachts gilt schon der Absenksoll; als Bezug hielte er die Absenkung auch am Tag zu tief.
+    if g.absenkung_art != ABWESEND and lage.betriebsart == ABSENKBETRIEB:
         return None
     if laeuft and dauer(lage.jetzt, g.absenkung_bis) > VERLAENGERN_REST:
         return Entscheidung(
@@ -1338,4 +1343,7 @@ def gedaechtnis_aus_dict(roh: Any) -> Gedaechtnis:
             except ValueError:
                 return Gedaechtnis()
         werte[name] = wert
+    # Ein Stand vor 1.18 sagt nicht, ob die Pause nachts begann; der Weg über das Programm passt immer.
+    if werte.get("absenkung_art") == PAUSE:
+        werte.setdefault("absenkung_nachts", True)
     return Gedaechtnis(**werte)

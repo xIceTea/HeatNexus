@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
@@ -183,3 +183,46 @@ def test_ende_einer_stufe_des_hausmodells_gilt_sofort(d, r, w):
     ende = programm(r, (r.Aktion("absenkung_ende"),))
     e = d.stabilisieren(ende, alt, d.Verlauf(), lage(r), w, takt=False)
     assert e.entscheidung.aktionen == ende.aktionen
+
+
+def _pause_mit_folge(r, zustand):
+    ende = r.Entscheidung(
+        r.Zustand.PROGRAMM, (r.Aktion("absenkung_ende"),), "kalt", r.Gedaechtnis()
+    )
+    if zustand is r.Zustand.PROGRAMM:
+        return ende
+    folge = (r.Aktion("absenken", soll=19.5, minuten=400),)
+    return r.Entscheidung(zustand, folge, "kalt", r.Gedaechtnis(), ende=ende)
+
+
+def _laufende_pause(r, jetzt, rest=300):
+    bis = jetzt + timedelta(minutes=rest)
+    return r.Gedaechtnis(absenkung_art=r.PAUSE, absenkung_von=jetzt, absenkung_bis=bis)
+
+
+def test_das_ende_der_pause_zaehlt_ueber_wechselnde_folgen_weiter(d, p):
+    r, w = load_standalone("automatik.regel"), p.werte("standard")
+    jetzt = datetime(2026, 9, 27, 12, tzinfo=UTC)
+    lage, g, verlauf = r.Lage(jetzt=jetzt), _laufende_pause(r, jetzt), d.Verlauf()
+    for zustand in (r.Zustand.SONNENTAG, r.Zustand.PROGRAMM):
+        verlauf = d.stabilisieren(
+            _pause_mit_folge(r, zustand), g, verlauf, lage, w, takt=True
+        ).verlauf
+    assert verlauf.zaehler == 2
+    kandidat = _pause_mit_folge(r, r.Zustand.SONNENTAG)
+    assert d.stabilisieren(kandidat, g, verlauf, lage, w, takt=True).entscheidung is kandidat
+
+
+@pytest.mark.parametrize(
+    ("rest", "zaehlte", "erwartet"), [(300, False, True), (-5, False, False), (-5, True, True)]
+)
+def test_nur_eine_laufende_pause_vermerkt_ihr_ende(d, p, rest, zaehlte, erwartet):
+    """Ohne Grund für ein Ende abgelaufen, sperrt der folgende Sonnentag die Pause heute nicht."""
+    r, w = load_standalone("automatik.regel"), p.werte("standard")
+    jetzt = datetime(2026, 9, 27, 12, tzinfo=UTC)
+    lage = r.Lage(jetzt=jetzt, pausenende_zaehlt=zaehlte)
+    kandidat = replace(_pause_mit_folge(r, r.Zustand.SONNENTAG), ende=None)
+    ergebnis = d.stabilisieren(
+        kandidat, _laufende_pause(r, jetzt, rest), d.Verlauf(), lage, w, takt=True
+    )
+    assert ergebnis.anstehend.pausenende is erwartet

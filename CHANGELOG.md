@@ -42,6 +42,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Heizpause endet, wenn es draußen wieder kühl wird.
 - Automatik: Eine milde Nacht allein löst keine Heizpause mehr aus.
 - Automatik: Bei Abwesenheit bleibt der Heizkreis nach einem Neustart abgesenkt.
+- Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
+- Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
+- Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
+- Automatik: Wer die Betriebswahl umstellt, beendet damit auch eine laufende Absenkung oder Heizpause.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.

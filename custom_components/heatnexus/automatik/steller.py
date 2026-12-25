@@ -80,9 +80,23 @@ def _zaehlt(aktionen: Iterable[Aktion]) -> bool:
     )
 
 
+def _ohne_antwort(fehler: Exception) -> bool:
+    return getattr(fehler, "translation_key", None) in OHNE_ANTWORT
+
+
 def nur_ww_wert(angeboten: Iterable[int]) -> int:
     """„Nur Warmwasser" je Bauart: WW-Betrieb, wo es ihn gibt, sonst Standby."""
     return WW_BETRIEB if WW_BETRIEB in set(angeboten) else STANDBY
+
+
+@dataclass(frozen=True)
+class Unbestaetigt:
+    """Ein Eingriff, auf den die Steuerung nicht geantwortet hat; ob er gilt, zeigt ein Abruf."""
+
+    zeit: datetime
+    entscheidung: Entscheidung
+    betriebswahl: int | None
+    paare: tuple[tuple[str, str], ...]
 
 
 @dataclass(frozen=True)
@@ -156,6 +170,19 @@ def _absenkung_von_hand(
     return None
 
 
+def _passt(g: Gedaechtnis, jetzt: datetime, rest_min: float, raumsoll: float | None) -> bool:
+    """Ob Restzeit und Raumsoll der Steuerung genau die Absenkung im Gedächtnis zeigen."""
+    if not absenkung_laeuft(g, jetzt):
+        return rest_min <= 0
+    if raumsoll is None or g.absenkung_soll is None or rest_min <= 0:
+        return False
+    soll_rest = dauer(jetzt, g.absenkung_bis).total_seconds() / 60
+    return (
+        abs(rest_min - soll_rest) <= TOLERANZ_MIN
+        and abs(raumsoll - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+    )
+
+
 def _zeitpunkt(wert: Any) -> str | None:
     # Ein unlesbarer Zeitpunkt oder einer ohne Zone ließe später jeden Vergleich mit `jetzt` scheitern.
     try:
@@ -191,6 +218,7 @@ class Steller:
         self.empfohlen = False
         # Raumsoll, der nach dem letzten Lauf ohne neue Dauer an der Steuerung steht.
         self.halb_soll: float | None = None
+        self.unbestaetigt: Unbestaetigt | None = None
 
     @property
     def angeboten(self) -> tuple[int, ...]:
@@ -301,7 +329,12 @@ class Steller:
         if zaehlt and self.stand.eingriffe >= budget:
             self._budget_vermerken(jetzt, budget, paare)
             return False
+        self.unbestaetigt = None
         if (fehler := await self._alle_schreiben(entscheidung.aktionen, soll_vorher)) is not None:
+            arten = [aktion.art for aktion in entscheidung.aktionen]
+            # Bei mehreren Schritten bleibt offen, welcher gilt; das entscheidet `handeingriff`.
+            if _ohne_antwort(fehler) and len(arten) == 1 and arten[0] not in ("nur_ww", "zurueck"):
+                self.unbestaetigt = Unbestaetigt(jetzt, entscheidung, betriebswahl, tuple(paare))
             # Was schon angenommen ist, gilt; sonst sähe es beim nächsten Lauf nach einem Handeingriff aus.
             if self.erledigt:
                 self._merken(self.erledigt, betriebswahl, jetzt, False)
@@ -392,7 +425,7 @@ class Steller:
         self, jetzt: datetime, fehler: Exception, paare: list[tuple[str, str]], sicherheit: bool
     ) -> None:
         anzahl = self.stand.ablehnungen + 1
-        ohne_antwort = getattr(fehler, "translation_key", None) in OHNE_ANTWORT
+        ohne_antwort = _ohne_antwort(fehler)
         if ohne_antwort:
             anzahl, sperre = self.stand.ablehnungen, SPERRE_OHNE_ANTWORT
         elif sicherheit:
@@ -425,6 +458,43 @@ class Steller:
                 *self.stand.protokoll[1:],
             ),
         )
+
+    def nachgelesen(
+        self,
+        g: Gedaechtnis,
+        *,
+        jetzt: datetime,
+        rest_min: float | None,
+        raumsoll: float | None,
+        abgerufen: datetime | None,
+    ) -> Gedaechtnis:
+        """Das Gedächtnis nach dem Abruf; ein Eingriff ohne Antwort kann trotzdem gelten.
+
+        Ohne genaue Übereinstimmung bleibt es, wie es ist; dann entscheidet `handeingriff`.
+        """
+        if (offen := self.unbestaetigt) is None or rest_min is None:
+            return g
+        # Nur der erste Abruf nach der Schonfrist zählt; später kann der Wert von Hand kommen.
+        if abgerufen is not None and dauer(offen.zeit, abgerufen) >= SCHONFRIST:
+            self.unbestaetigt = None
+        if _passt(g, jetzt, rest_min, raumsoll):
+            return g
+        neu = offen.entscheidung.gedaechtnis
+        if _passt(neu, jetzt, rest_min, raumsoll):
+            self.unbestaetigt = None
+            aktionen, text = offen.entscheidung.aktionen, offen.entscheidung.begruendung
+            self._merken(aktionen, offen.betriebswahl, offen.zeit, _zaehlt(aktionen))
+            self.vermerken(jetzt, "geschrieben", text, offen.paare, aktionen)
+            return neu
+        # Raumsoll oder Dauer allein angenommen: Die alte Absenkung läuft mit dem neuen Wert weiter.
+        if absenkung_laeuft(g, jetzt) and absenkung_laeuft(neu, jetzt):
+            for halb in (
+                replace(g, absenkung_bis=neu.absenkung_bis),
+                replace(g, absenkung_soll=neu.absenkung_soll),
+            ):
+                if _passt(halb, jetzt, rest_min, raumsoll):
+                    return halb
+        return g
 
     def handeingriff(
         self,
