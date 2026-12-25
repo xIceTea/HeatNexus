@@ -52,6 +52,7 @@ const faelle = [];
   erwarten(pruefen("0", "zuschlag").grund === "zuschlag_positiv" && pruefen("-3", "zuschlag").grund === "zuschlag_positiv", "Zuschlag ≤ 0");
   erwarten(pruefen("23800").grund === "zaehler_nur_aufwaerts" && pruefen("100").grund === "zaehler_nur_aufwaerts", "Endstand ≤ Ist");
   erwarten(pruefen("70000").grund === "zaehler_ueber_hoechstwert", "über dem Höchstwert");
+  erwarten(pruefen("23900", "endstand", { hoechst: 22500 }).grund === "zaehler_ueber_hoechstwert", "Stand im letzten Zehntel des Bereichs");
   erwarten(pruefen("70000", "endstand", { hoechst: 1 }).grund === null, "ein Höchstwert unter dem Stand gilt nicht");
   erwarten(pruefen("24500", "endstand", { beschreibbar: false }).grund === "zaehler_schreibgeschuetzt", "schreibgeschützt");
   erwarten(zaehlerPruefen({ stand: "unavailable", eingabe: "5", modus: "endstand" }).grund === "zaehler_stand_unbekannt", "Stand unbekannt");
