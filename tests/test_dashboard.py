@@ -178,6 +178,8 @@ def test_rueckfrage_nur_bei_eingriffen(muster):
     assert muster.rueckfrage("Gewählter Brennstoff")
     # Harmlose Werte bleiben ohne Nachfrage – sonst klickt man sie blind weg.
     assert muster.rueckfrage("WW Einmalladung") == ""
+    # Der Satz schließt wie jeder deutsche Text mit dem Zeichen U+201C.
+    assert not [text for _, text in muster.RUECKFRAGE if "\u201d" in text]
     assert muster.rueckfrage("Kesseltemperatur Ist") == ""
 
 

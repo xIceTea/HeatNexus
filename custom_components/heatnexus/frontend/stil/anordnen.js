@@ -118,7 +118,7 @@ export const ANORDNEN = `
   .schnellzugriff-eintrag { cursor: grab; }
   .schnellzugriff-eintrag.ziel-vor { box-shadow: -3px 0 0 0 var(--hn-akzent); }
   .schnellzugriff-eintrag.ziel-nach { box-shadow: 3px 0 0 0 var(--hn-akzent); }
-  .schnellzugriff-eintrag > .taste { border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
+  .schnellzugriff-eintrag .taste { border-color: transparent; border-radius: calc(var(--hn-radius-zeile) - 3px); }
   /* Systemstatus: Einträge untereinander, die Pfeile rechts daneben; die Linie des Eintrags trägt der Rahmen. */
   .status-eintrag { flex-direction: row; align-items: center; gap: 6px; margin-bottom: 6px; padding-left: 10px; cursor: grab; }
   .status-eintrag > :first-child { flex: 1; min-width: 0; }

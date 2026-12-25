@@ -907,18 +907,20 @@ export const BefundMixin = (Basis) =>
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
+      const menge = `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
       const text = [
         this._kalenderdatum(l.tag),
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
-        `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim(),
+        menge,
         l.preis !== undefined && l.preis !== null ? this._mitWaehrung(`${this._befundZahl(l.preis, 2)}\u202f€`) : null,
         l.notiz || null,
       ].filter(Boolean);
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
+      const eintrag = `${this._kalenderdatum(l.tag)}, ${menge}`;
       const tasten = knoten("span", "befund-liefertasten");
       tasten.append(
-        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung)),
-        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l))
+        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag),
+        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag)
       );
       zeile.appendChild(tasten);
       return zeile;
@@ -945,7 +947,7 @@ export const BefundMixin = (Basis) =>
           );
           // Löschen geht über das Pflegedatum; ein Ereignis wie der Kaminkehrer hat keins.
           const datum = (b.eingabe || {}).art === "datum";
-          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag)) : knoten("span"));
+          zeile.appendChild(datum ? this._befundTaste(this._t("Löschen"), () => this._erledigungLoeschen(b, e.tag), this._kalenderdatum(e.tag)) : knoten("span"));
           return zeile;
         });
       this._kurzliste(eintraege, zeilen, "befund-erledigt-liste");

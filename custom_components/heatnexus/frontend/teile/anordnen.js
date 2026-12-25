@@ -126,6 +126,7 @@ export const AnordnenMixin = (Basis) =>
     // Karten mit breitem Inhalt bringen ihre Mindestspalte mit; das Raster nimmt die größte.
     const spalte = Math.max(0, ...vorhanden.map((karte) => karte.spalte || 0));
     if (spalte) raster.style.setProperty("--raster-spalte", `${spalte}px`);
+    this._spaltenMessen(raster);
     const versteckt = new Set(anordnung.versteckt || []);
     const breiten = anordnung.breite || {};
 
@@ -159,6 +160,20 @@ export const AnordnenMixin = (Basis) =>
     return raster;
   }
 
+  /** Die Zahl der Spalten, die nebeneinander passen, ans Raster geben; breitere Karten legten sonst eine leere Spalte an. */
+  _spaltenMessen(raster) {
+    if (typeof ResizeObserver !== "function") return;
+    let zuletzt = 0;
+    const beobachter = new ResizeObserver(() => {
+      if (!raster.clientWidth || raster.clientWidth === zuletzt) return;
+      zuletzt = raster.clientWidth;
+      raster.style.setProperty("--raster-passt", "1");
+      raster.style.setProperty("--raster-passt", String(getComputedStyle(raster).gridTemplateColumns.split(" ").length));
+    });
+    beobachter.observe(raster);
+    this._aufbauAbbruch?.signal.addEventListener("abort", () => beobachter.disconnect());
+  }
+
   /**
    * Eine Karte im Anordnen-Modus: Griffleiste oben, Karte darunter.
    *
@@ -177,16 +192,17 @@ export const AnordnenMixin = (Basis) =>
 
     const name = document.createElement("div");
     name.className = "name";
-    name.textContent = karte.titel || karte.id;
+    const titel = karte.titel || karte.id;
+    name.textContent = titel;
     griff.appendChild(name);
 
     // Gesperrt ist eine Richtung, in der ein Schritt nichts verändert.
     const fest = (richtung) => this._schritt(reihenfolge, karte.id, richtung, nachArt) === reihenfolge;
     griff.appendChild(
-      this._griffTaste("mdi:chevron-left", "Nach vorn", fest(-1), () => this._verschieben(karte.id, -1, nachArt))
+      this._griffTaste("mdi:chevron-left", "Nach vorn", titel, fest(-1), () => this._verschieben(karte.id, -1, nachArt))
     );
     griff.appendChild(
-      this._griffTaste("mdi:chevron-right", "Nach hinten", fest(1), () => this._verschieben(karte.id, 1, nachArt))
+      this._griffTaste("mdi:chevron-right", "Nach hinten", titel, fest(1), () => this._verschieben(karte.id, 1, nachArt))
     );
 
     // Breite: schmaler, Anzeige, breiter. Vorher lief eine einzige Taste im
@@ -194,7 +210,7 @@ export const AnordnenMixin = (Basis) =>
     // vorn.
     const grenze = Math.min(Number(this._reiterAnordnung().spalten) || BREITE_MAX, BREITE_MAX);
     griff.appendChild(
-      this._griffTaste("mdi:minus", "Schmaler", breite <= 1, () =>
+      this._griffTaste("mdi:minus", "Schmaler", titel, breite <= 1, () =>
         this._breiteAendern(karte.id, breite - 1)
       )
     );
@@ -204,7 +220,7 @@ export const AnordnenMixin = (Basis) =>
     breitenwert.title = this._t("Breite in Spalten");
     griff.appendChild(breitenwert);
     griff.appendChild(
-      this._griffTaste("mdi:plus", "Breiter", breite >= grenze, () =>
+      this._griffTaste("mdi:plus", "Breiter", titel, breite >= grenze, () =>
         this._breiteAendern(karte.id, breite + 1)
       )
     );
@@ -213,6 +229,7 @@ export const AnordnenMixin = (Basis) =>
       this._griffTaste(
         istVersteckt ? "mdi:eye-off-outline" : "mdi:eye-outline",
         istVersteckt ? "Wieder einblenden" : "Ausblenden",
+        titel,
         false,
         () => this._sichtbarkeitUmschalten(karte.id)
       )
@@ -223,11 +240,11 @@ export const AnordnenMixin = (Basis) =>
     return huelle;
   }
 
-  _griffTaste(symbol, beschriftung, gesperrt, beiKlick) {
+  _griffTaste(symbol, beschriftung, karte, gesperrt, beiKlick) {
     const taste = document.createElement("button");
     taste.type = "button";
     taste.title = this._t(beschriftung);
-    taste.setAttribute("aria-label", this._t(beschriftung));
+    taste.setAttribute("aria-label", `${this._t(beschriftung)}: ${this._t(karte)}`);
     taste.disabled = !!gesperrt;
     taste.appendChild(this._symbolKnoten(symbol));
     taste.addEventListener("click", beiKlick);

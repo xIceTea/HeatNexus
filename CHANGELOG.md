@@ -46,7 +46,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
-- Panel: Vorleser nennen zu Zahlen im Schaubild den Namen und zu Rückfragen den Text.
+- Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
+- Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
+- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.

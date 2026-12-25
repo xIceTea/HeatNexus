@@ -265,15 +265,15 @@ export const BausteineMixin = (Basis) =>
      *
      * Die Anlage bringt zu jeder Einstellung eine Erklärung mit – nur liegt die
      * Anleitung beim Heizen selten daneben. Der Text kommt aus der Integration;
-     * abschalten lässt er sich in den Optionen.
+     * abschalten lässt er sich in den Optionen. `name` steht für Vorleser anstelle des Titels.
      */
-    _fragezeichen(titel, text) {
+    _fragezeichen(titel, text, name = titel) {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "fragezeichen";
       taste.textContent = this._t("?");
       taste.title = this._t("Erklärung");
-      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
+      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(name) }));
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
         // Eine Funktion liefert den Text erst beim Öffnen, für Erklärungen, die vom Zustand abhängen.

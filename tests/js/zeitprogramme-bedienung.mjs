@@ -354,6 +354,28 @@ abschnitt("vorleser", () => {
   return { achsen, de: beschriftung("de"), en: beschriftung("en"), nl: beschriftung("nl") };
 });
 
+// --- Vorleser: Stift und „Aktivieren“ nennen ihr Programm, der Fokus folgt dem Namensfeld -----
+abschnitt("benennen", () => {
+  const { wurzel } = bauen();
+  const heizen = () => gruppe(wurzel, "heizen");
+  const stift = () => heizen().querySelector(".zp-stift");
+  const lage = () => ({
+    offen: stift().getAttribute("aria-expanded"),
+    feld: wurzel.activeElement === heizen().querySelector(".zp-bezeichnung"),
+    stift: wurzel.activeElement === stift(),
+  });
+  const vorher = stift().getAttribute("aria-expanded");
+  stift().focus();
+  stift().ausloesen("click");
+  const geoeffnet = lage();
+  heizen().querySelector(".zp-abbrechen").ausloesen("click");
+  const geschlossen = lage();
+  return {
+    namen: [stift(), heizen().querySelector(".zp-aktivieren")].map((taste) => taste.getAttribute("aria-label")),
+    vorher, geoeffnet, geschlossen,
+  };
+});
+
 // --- Hinweis, dass Antippen Zeit und Wert zeigt --------------------------------------
 abschnitt("hinweis", () => {
   const hinweise = (optionen) =>
