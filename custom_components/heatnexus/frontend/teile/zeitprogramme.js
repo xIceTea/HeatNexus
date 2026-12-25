@@ -512,7 +512,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const wert = wertJetzt(bloecke, zeit);
     if (wert === null) return this._t("Kein Zeitplan");
     const sprache = this._sprachcode(anlage && anlage.sprache);
-    const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache });
+    const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache }).replace("\u00a0", "\u202f");
     const wechsel = naechsterWechsel(bloecke, zeit);
     return wechsel ? `${text} ${this._tMit("bis {zeit} Uhr", this._wechselzeit(wechsel))}` : text;
   }

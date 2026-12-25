@@ -490,7 +490,7 @@ export const BEFUND = `
   .imblick-liste { display: grid; gap: 2px; }
   .imblick-gruppe { margin: 12px 0 2px; font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); }
   .imblick-zeile {
-    display: grid; grid-template-columns: 22px minmax(0, 1fr) fit-content(55%); align-items: center; gap: 10px;
+    display: grid; grid-template-columns: 22px minmax(min-content, 1fr) fit-content(55%); align-items: center; gap: 10px;
     padding: 8px 6px; border: 0; border-radius: var(--hn-radius-taste); background: transparent;
     font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
