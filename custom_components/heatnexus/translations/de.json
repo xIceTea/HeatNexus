@@ -1554,6 +1554,9 @@
     "zaehler_stand_unbekannt": {
       "message": "Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet. Datenpunkt {oid}."
     },
+    "zaehler_zu_langsam": {
+      "message": "Die Steuerung antwortet gerade zu langsam, deshalb wurde nichts geschrieben. Bitte in einigen Minuten erneut versuchen. Datenpunkt {oid}."
+    },
     "zaehler_schreibgeschuetzt": {
       "message": "Die Anlage meldet diesen Zähler als schreibgeschützt. Home Assistant zeigt ihn nur an. Datenpunkt {oid}."
     },
@@ -1655,7 +1658,7 @@
     },
     "stoerung_quittieren": {
       "name": "Meldung zurücksetzen",
-      "description": "Setzt einen Eintrag in der Meldungsliste zurück. Die Meldung schließt sich am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
+      "description": "Setzt einen Eintrag in der Meldungsliste zurück. Am InfoWIN Touch schließt sich damit auch die Meldung am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
       "fields": {
         "eintrag": {
           "name": "Eintrag",

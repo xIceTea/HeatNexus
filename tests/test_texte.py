@@ -530,6 +530,27 @@ def test_jeder_dienst_ist_in_jeder_sprache_beschrieben():
         assert vorhanden == erwartet, datei.name
 
 
+def test_nur_am_touch_schliesst_sich_die_meldung_am_bediengeraet():
+    """Das InfoWIN Plus führt seine Anzeige selbst; dort bleibt sie stehen."""
+    komponente = ORDNER.parent
+    texte = {
+        name: json.loads((komponente / name).read_text(encoding="utf-8"))["services"][
+            "stoerung_quittieren"
+        ]["description"]
+        for name in ("strings.json", *(f"translations/{s}.json" for s in ("de", "en", "nl")))
+    }
+    for sprache in ("en", "nl"):
+        for deutsch, text in json.loads(
+            (ORDNER / f"{sprache}.json").read_text(encoding="utf-8")
+        ).items():
+            if re.search(r"schließt sie sich|schließt sich", deutsch) and "Meldung" in deutsch:
+                texte[f"{sprache}: {deutsch}"] = text
+                texte[deutsch] = deutsch
+    assert len(texte) == 10
+    for stelle, text in texte.items():
+        assert "InfoWIN Touch" in text, stelle
+
+
 def _formularschritte(daten: dict):
     yield from (("config", s, v) for s, v in daten.get("config", {}).get("step", {}).items())
     yield from (("options", s, v) for s, v in daten.get("options", {}).get("step", {}).items())

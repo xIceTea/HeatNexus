@@ -1554,6 +1554,9 @@
     "zaehler_stand_unbekannt": {
       "message": "The current reading of this counter is not known. A new value can only be entered once the system reports the reading. Data point {oid}."
     },
+    "zaehler_zu_langsam": {
+      "message": "The controller is responding too slowly right now, so nothing was written. Please try again in a few minutes. Data point {oid}."
+    },
     "zaehler_schreibgeschuetzt": {
       "message": "The system reports this counter as write-protected. Home Assistant only shows it. Data point {oid}."
     },
@@ -1655,7 +1658,7 @@
     },
     "stoerung_quittieren": {
       "name": "Reset message",
-      "description": "Resets an entry in the message list. The message closes on the control panel. A fault at the boiler remains as long as its cause is present.",
+      "description": "Resets an entry in the message list. On the InfoWIN Touch, this also closes the message on the control panel. A fault at the boiler remains as long as its cause is present.",
       "fields": {
         "eintrag": {
           "name": "Entry",

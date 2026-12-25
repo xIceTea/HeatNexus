@@ -211,8 +211,8 @@ HILFE_KARTEN = {
     ),
     "Meldungen": (
         "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück, sie schließt sich dann auch am Bediengerät. Störungen am Kessel setzt "
-        "du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
+        "Liste zurück. Am InfoWIN Touch schließt sie sich dann auch am Bediengerät. Störungen "
+        "am Kessel setzt du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
         " auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
