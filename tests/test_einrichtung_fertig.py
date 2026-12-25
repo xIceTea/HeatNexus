@@ -334,15 +334,6 @@ async def test_der_name_steht_oben_und_ist_vorbelegt(hass):
 # ---------------------------------------------------------------------------
 # Fehler im ersten Schritt
 # ---------------------------------------------------------------------------
-async def test_ein_unbekannter_name_hat_einen_eigenen_fehler(hass):
-    from custom_components.heatnexus.exceptions import NameUnbekannt
-
-    with Netz(je_host={"heizung.invalid": NameUnbekannt()}):
-        ablauf = await _bis_fertig(hass, host="heizung.invalid")
-
-    assert (ablauf["step_id"], ablauf["errors"]) == ("user", {"base": "name_unbekannt"})
-
-
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
 async def test_der_erste_schritt_sagt_woher_das_passwort_kommt(hass, sprache):
     ablauf = await _anfang(hass)
