@@ -28,12 +28,17 @@ sobald die Steuerung nicht erreichbar ist. Für Automationen
 meldet der Sensor **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und
 Ausfall.
 
+**Heizkreise und Warmwasser** stehen als Kacheln in einer Karte. An einem Heizkreis
+verschieben „−“ und „+“ die Raumtemperatur auf Zeit, am Warmwasser startet „Jetzt laden“
+eine Ladung. Im Standby steht dort stattdessen „Betriebsart wählen“.
+
 Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
-Kaminkehrer, Reinigung und Warmwasser laden.
+Kaminkehrer und Reinigung. Tasten, die schon an einer Kachel stehen, fehlen dort.
 
 Unter „Anordnung“ passt du die Seite je Anlage an. Die Zeilen und Erzeuger des
 Systemstatus ordnest du mit den Pfeilen oder durch Ziehen, ebenso die Tasten des
-Schnellzugriffs. Mit „+ Taste“ wählst du aus, welche Tasten dort erscheinen.
+Schnellzugriffs. Mit „+ Taste“ wählst du aus, welche Tasten dort erscheinen, mit
+„+ Wert“, was im Systemstatus und an den Kacheln steht.
 „Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl. Am Handy
 steht das Schaubild ganz oben.
 
@@ -132,12 +137,14 @@ gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
 Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
 genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
-- **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
+Unter „Anpassen“ stehen drei Eingaben:
+
+- **Geliefert:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
   Tonnen, lässt sich die Menge auch in Säcken angeben, mit 15 kg, 12,5 kg oder
   eigenem Gewicht je Sack.
-- **Vorrat zählen:** trägt ein, was gerade im Lager liegt. Aus Rest und gezähltem
-  Vorrat ergibt sich der tatsächliche Verbrauch.
+- **Im Lager:** trägt ein, was gerade im Lager liegt.
+- **Verbrauch:** gleicht die Berechnung in Prozent an den tatsächlichen Verbrauch an.
 
 An einem Kessel oder Ofen, der als Wärmequelle eingerichtet ist, steht in der
 Karte Brennstoff je Sackgröße eine Taste. Ein Tipp bucht einen eingefüllten
@@ -148,20 +155,26 @@ und „Reinigung erledigt“ setzt den Rest wieder auf das Intervall.
 
 <a id="zeitprogramme"></a>
 
-**Zeitprogramme.** Oben zeigt der Streifen „Heute“ je Heizkreis, Warmwasser und
-Puffer den heutigen Tag des geltenden Programms. Rechts stehen der Wert von jetzt
-und der nächste Wechsel. Gleiche Temperaturen haben überall dieselbe Farbe; die
-Legende steht unter dem Streifen.
+**Zeitprogramme.** Je Heizkreis, Warmwasser und Puffer steht groß, was gerade gilt
+und bis wann. Der Balken darunter zeigt den heutigen Tag. Gleiche Temperaturen haben
+überall dieselbe Farbe.
 
-Darunter steht je Anlagenteil eine Karte. Das geltende Programm erscheint groß als
-Wochenraster mit Blöcken wie „Mo–Fr“ und „Sa, So“, die Werte stehen im Balken, und
-die gerade geltende Zeile ist hervorgehoben. Die übrigen Programme zeigen ihren
-heutigen Tag als schmalen Balken. „Aktivieren“ stellt die zugehörige Auswahl nach
-einer Rückfrage auf dieses Programm.
+Darunter steht je Block wie „Mo–Fr“ oder „Sa, So“ eine Zeile. Ein Tipp klappt ihre
+Schaltzeiten auf, dort stehen auch „Bearbeiten“ und „Umbenennen“. Mehrere Programme
+lassen sich im Auswahlfeld ansehen. Umgestellt wird erst mit „Aktivieren“ und nach
+einer Rückfrage.
 
 Bearbeitet wird in Blöcken und gespeichert als ganzes Programm, so wie die Anlage
 es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
 Sie steht hinter dem Namen des Programms.
+
+**Hilfe.** Themen wie „Raumtemperatur“, „Warmwasser“ oder „Wartung“ führen direkt zur
+passenden Karte. Bei mehreren Heizkreisen fragt HeatNexus vorher, welcher gemeint ist.
+Angezeigt wird nur, was die Anlage hat. Die Suche findet Aufgaben auch mit Wörtern aus
+dem Alltag, zum Beispiel „duschen“ oder „Asche“. Unter „Begriffe“ stehen die Erklärungen
+aller Werte.
+
+Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 
 <a id="automatik"></a>
 

@@ -64,8 +64,8 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <b>Automatik.</b> Der Tagesverlauf zeigt, wann die Automatik absenkt, mit Vorschau auf morgen und übermorgen.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Reiter Zeitprogramme mit Wochenraster"><br>
-<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du als Wochenraster.
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Reiter Zeitprogramme mit dem Programm von heute"><br>
+<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du in Blöcken wie „Mo–Fr“.
 </td>
 </tr>
 </table>

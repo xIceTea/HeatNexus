@@ -64,8 +64,8 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 <b>Automation.</b> The daily course shows when the automation lowers the temperature, with a preview of tomorrow and the day after.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme_en.png" alt="Time programmes tab with weekly grid"><br>
-<b>Time programmes.</b> Heating, hot water and circulation as a weekly grid.
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme_en.png" alt="Time programmes tab showing the programme for today"><br>
+<b>Time programmes.</b> Edit heating, hot water and circulation in blocks such as Mon–Fri.
 </td>
 </tr>
 </table>
