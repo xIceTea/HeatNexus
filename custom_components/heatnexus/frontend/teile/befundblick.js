@@ -163,7 +163,8 @@ export const BefundBlickMixin = (Basis) =>
         return stelle || wert ? { kennung, stelle, wert } : null;
       };
       const gewaehlt = kennungen.map(eintrag).filter(Boolean);
-      karte.hidden = !stellen.length && !gewaehlt.length;
+      // Gewählte Kacheln ohne Werte, etwa kurz nach einem Neustart: Die Karte wartet, statt nach einer Wahl zu fragen.
+      karte.hidden = !gewaehlt.length && (!stellen.length || (kennungen.length > 0 && !plus));
       if (karte.hidden) return;
       const vorgabe = plus && this._imBlickEigen(anlage) ? this._imBlickVorgabe(stellen) : null;
       const entfernt = vorgabe ? vorgabe.filter((kennung) => !kennungen.includes(kennung)) : [];

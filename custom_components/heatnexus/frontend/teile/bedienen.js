@@ -326,7 +326,7 @@ export const BedienenMixin = (Basis) =>
 
   /** Was unter einer Taste steht, wenn gerade nichts übertragen wird. */
   _tastenZustand(bereich, zustand, laeuft) {
-    if (!zustand) return "";
+    if (!zustand || zustand.state === "unavailable") return "";
     if (bereich === "button") {
       const zeitpunkt = new Date(zustand.state);
       if (Number.isNaN(zeitpunkt.getTime())) return this._t("noch nie ausgelöst");

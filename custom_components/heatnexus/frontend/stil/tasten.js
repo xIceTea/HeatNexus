@@ -70,6 +70,6 @@ export const TASTEN = `
     border-radius: var(--hn-radius-zeile); background: var(--hn-karte); color: var(--hn-akzent-schrift);
   }
   .schnellzugriff-huelle .taste > .rueckmeldung { margin-bottom: 10px; }
-  .schnellzugriff-huelle .feld > select { min-height: 44px; margin-top: auto; border-color: transparent; border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-13); font-weight: 600; background: var(--hn-karte); }
+  .schnellzugriff-huelle .feld > select { min-height: 44px; margin-top: auto; border-color: transparent; border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-13); font-weight: 600; padding: 8px 6px 8px 10px; text-overflow: ellipsis; background: var(--hn-karte); }
   .schnellzugriff-huelle .feld > .beschriftung { margin-bottom: 10px; }
 `;

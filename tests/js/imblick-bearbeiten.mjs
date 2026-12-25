@@ -164,6 +164,10 @@ element._anordnen = true;
   element._anordnen = false;
   const ohne = element._imBlick(ANLAGE);
   pruefen(text(ohne.querySelector(".befund-ohne")).startsWith("Noch nichts gewählt."), "Leer ohne Bearbeiten: wie bisher", text(ohne));
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: ["fehlt|art"] } } };
+  pruefen(element._imBlick(ANLAGE).hidden === true, "Gewählte Kachel ohne Werte: Die Karte bleibt weg", null);
+  pruefen(element._tastenZustand("button", { state: "unavailable" }) === "", "Taste ohne Verbindung: kein „noch nie ausgelöst“", null);
+  pruefen(element._tastenZustand("button", { state: "unknown" }) !== "", "Taste, die nie lief: „noch nie ausgelöst“", null);
 }
 
 {
