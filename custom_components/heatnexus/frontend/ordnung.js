@@ -176,7 +176,7 @@ export const VERBINDUNG_MS = [
 
 // Wo die Schaltzeiten eines Zeitprogramms stehen: als Tabelle unter dem Balken oder als Werte in ihm.
 export const ZP_SCHALTZEITEN = [
-  { schluessel: "tabelle", titel: "Tabelle", hinweis: "Zeiten und Werte unter dem Balken" },
+  { schluessel: "tabelle", titel: "Als Liste", hinweis: "Schmaler Balken, Zeiten und Werte zum Aufklappen" },
   { schluessel: "spur", titel: "Im Balken", hinweis: "Werte im Balken; Antippen zeigt Zeit und Wert" },
 ];
 
