@@ -2297,7 +2297,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const karten = () => wurzel.querySelector(".raster").children;
   const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
   const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
-  const tasten = (wo) => [...wo.querySelectorAll(".zp-taste")].map(text);
+  const tasten = (wo) => [...wo.querySelectorAll(".kachel-fuss"), ...wo.querySelectorAll(".zp-taste")].map(text);
   const vorherDaten = flaeche._daten;
 
   zeigen("befund", { [anlage.id]: stand });
@@ -2315,7 +2315,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     wert: text(brennstoff.querySelector(".befund-kachelwert")),
     tasten: tasten(brennstoff),
   });
-  [...brennstoff.querySelectorAll(".zp-taste")][0].ausloesen("click");
+  brennstoff.querySelector(".kachel-fuss").ausloesen("click");
   bilanz.wartungKacheln.dialog = text(wurzel.querySelector(".dialog-titel"));
   flaeche._dialogeSchliessen();
 
@@ -2420,7 +2420,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     zurueck: paare.map((paar) => paar.querySelector(".befund-sackzurueck").getAttribute("aria-label")),
     aufrufe: dienstAufrufe.slice(vorSack),
     meldungen: quellenMeldungen.slice(),
-    lagertasten: tasten(quellenKarte.querySelector(".befund-lagertasten")),
+    fuss: quellenKarte.querySelectorAll(".kachel-fuss").map(text),
     pflegeLeer: leerePflege.classList.contains("leer"),
     pflegeGrund: text(leerePflege.querySelector(".befund-kachelgrund")),
   };
@@ -2434,9 +2434,9 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   karte("Pflege").querySelector(".befund-kachel").ausloesen("click");
   const zeilen = wurzel.querySelector(".befund-vergleich").children.map(text);
   const vorErledigt = dienstAufrufe.length;
-  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Reinigung erledigt").ausloesen("click");
+  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Erledigt").ausloesen("click");
   const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
-  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Speichern").ausloesen("click");
   await sackRunde();
   bilanz.wartungKacheln.quelle.fensterMitRest = {
     zeilen,

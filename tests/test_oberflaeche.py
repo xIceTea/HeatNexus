@@ -1908,21 +1908,17 @@ def test_der_kaminkehrer_ohne_einsatz_ist_eine_gestrichelte_kachel(durchlauf):
 
 
 def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
-    """Neben dem Vorrat stehen die Werte der Steuerung; die erste Taste öffnet ihren Dialog."""
+    """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
     assert wartung["wert"] == "21.5\u202f°C"
-    assert wartung["tasten"] == ["Lieferung eintragen", "Vorrat zählen"]
-    assert wartung["dialog"] == "Lieferung eintragen"
+    assert wartung["tasten"] == ["Anpassen"]
+    assert wartung["dialog"] == "Vorrat anpassen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     behaelter = durchlauf["wartungKacheln"]["behaelter"]
-    assert behaelter["tasten"] == [
-        "Lieferung eintragen",
-        "Vorrat zählen",
-        "Vorratsbehälter befüllt",
-    ]
+    assert behaelter["tasten"] == ["Anpassen", "Vorratsbehälter befüllt"]
     assert behaelter["frage"].startswith("Den Vorratsbehälter als befüllt bestätigen?")
     assert behaelter["aufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.vorratsbehaelter_befuellt"}}
@@ -1949,17 +1945,17 @@ def test_eine_waermequelle_traegt_je_sackgroesse_eine_taste_mit_ruecknahme(durch
         "Sack mit 15\u202fkg gebucht.",
         "Sack mit 15\u202fkg zurückgenommen.",
     ]
-    assert quelle["lagertasten"] == ["Lieferung eintragen", "Vorrat zählen"]
+    assert quelle["fuss"] == ["Anpassen"]
 
 
 def test_die_reinigung_einer_quelle_fuehrt_ohne_rest_zum_eintragen(durchlauf):
-    """Ohne gesetzten Rest ist die Kachel gestrichelt; das Fenster nennt den Weg und trägt die Tasten."""
+    """Ohne gesetzten Rest ist die Kachel gestrichelt; das Fenster nennt den Weg und trägt die Taste."""
     quelle = durchlauf["wartungKacheln"]["quelle"]
     assert quelle["pflegeLeer"] is True
     assert quelle["pflegeGrund"] == "Rest fehlt"
     ohne = quelle["fensterOhneRest"]
     assert ohne["grund"].startswith("Dafür fehlen die Betriebsstunden bis zur Reinigung.")
-    assert ohne["tasten"] == ["Datum nachtragen", "Rest eintragen", "Reinigung erledigt"]
+    assert ohne["tasten"] == ["Erledigt"]
 
 
 def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
@@ -1968,7 +1964,7 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     assert "Rest nach gezählter Laufzeit" in mit["zeilen"]
     assert "Rest laut Steuerung" not in mit["zeilen"]
     assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1000\u202fh"
-    assert mit["erledigtFrage"].startswith("Die Reinigung heute als erledigt eintragen?")
+    assert mit["erledigtFrage"] == "Wann wurde gereinigt? Der Zähler startet dann neu."
     assert mit["erledigtAufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.quelle_reinigung_erledigt"}}
     ]

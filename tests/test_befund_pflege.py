@@ -429,6 +429,26 @@ def test_ein_korrigiertes_datum_ersetzt_den_bisherigen_tag(p):
     assert [e["tag"] for e in getastet["erledigt"]] == ["2026-11-01", "2026-11-20"]
 
 
+def test_ein_deutlich_spaeterer_tag_ist_eine_neue_pflege(p):
+    """„Erledigt“ mit einem Tag Wochen nach der letzten Pflege lässt die letzte in der Liste."""
+    eintrag = {"zuletzt": "2026-09-02", "erledigt": [{"tag": "2026-09-02", "quelle": "sprung"}]}
+    neu = p.zuletzt_gesetzt(eintrag, "2026-11-01", "nachgetragen")
+    assert [e["tag"] for e in neu["erledigt"]] == ["2026-09-02", "2026-11-01"]
+    berichtigt = p.zuletzt_gesetzt(neu, "2026-11-03", "nachgetragen")
+    assert [e["tag"] for e in berichtigt["erledigt"]] == ["2026-09-02", "2026-11-03"]
+
+
+def test_eine_nachgetragene_reinigung_rechnet_die_laufzeit_seither_ab(p):
+    """Der Rest ist das Intervall ohne die seit dem Tag gezählten Stunden; unbekannte Tage ändern ihn nicht."""
+    heute = date(2026, 11, 10)
+    verlauf = {"2026-11-05": 100.0, "2026-11-07": 80.0, "2026-11-09": 60.0}
+    eintrag = {"rest": 55.0, "verlauf": verlauf, "zuletzt": "2026-06-01"}
+    assert p.laufzeit_nachgetragen(eintrag, date(2026, 11, 7), heute, 500.0)["rest"] == 475.0
+    assert p.laufzeit_nachgetragen(eintrag, date(2026, 11, 1), heute, 500.0)["rest"] == 55.0
+    spaeter = eintrag | {"zuletzt": "2026-11-08"}
+    assert p.laufzeit_nachgetragen(spaeter, date(2026, 11, 7), heute, 500.0)["rest"] == 55.0
+
+
 @pytest.mark.parametrize(("tag", "gemeldet"), [("2026-06-10", "2026-11-01"), ("2026-11-05", None)])
 def test_nur_eine_wartung_nach_der_meldung_beendet_die_frist(p, tag, gemeldet):
     """Ein nachgetragenes früheres Datum lässt die laufende Frist stehen."""

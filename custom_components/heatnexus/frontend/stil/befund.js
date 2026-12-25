@@ -99,7 +99,6 @@ export const BEFUND = `
   }
   .befund-kachel .befund-achse { display: block; margin: -2px 2px 0; }
   .befund-kachelhuelle { position: relative; display: flex; flex-direction: column; min-width: 0; }
-  .befund-kachelhuelle > .befund-kachel { flex: 1; min-width: 0; }
   .befund-plus ha-icon { --mdc-icon-size: 16px; margin-right: 6px; }
   /* Beim Bearbeiten: Gruppenname im Rahmen wie ein Reiter; eine ausgeblendete Gruppe bleibt blass stehen. */
   .befund-gruppenkopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
@@ -148,6 +147,7 @@ export const BEFUND = `
     display: flex; flex-direction: column; min-width: 0; padding: 12px;
     border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
   }
+  .befund-kachelhuelle > .kachel-rahmen { flex: 1; min-width: 0; }
   .kachel-rahmen > .befund-kachel { flex: 1; padding: 0 2px; border: 0; border-radius: var(--hn-radius-feld); background: none; }
   .kachel-rahmen > .befund-kachel + * { margin-top: 10px; }
   .kachel-rahmen .befund-kachelkopf { font-size: var(--hn-schrift-14); }
@@ -156,7 +156,7 @@ export const BEFUND = `
   .kachel-rahmen .befund-kachelkopf.mit-ort .befund-punkt { margin-top: 0; top: 5px; }
   .befund-imblick .kachel-rahmen .befund-kachelkopf { min-height: 1.3em; }
   .kachel-rahmen .befund-kachelzahl { font-size: var(--hn-zahl-32); font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; }
-  .kachel-rahmen .befund-kachelzahl > small { margin-left: 1px; font-size: var(--hn-schrift-14); letter-spacing: 0; }
+  .kachel-rahmen .befund-kachelzahl > small { font-size: var(--hn-schrift-14); letter-spacing: 0; }
   /* Ein Datum oder ein Wort statt einer Zahl passt in der großen Schrift nicht in die Kachel. */
   .kachel-rahmen .befund-kachelzahl.wort { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.75; letter-spacing: 0; }
   .kachel-fuss, .kachel-stell {
@@ -356,15 +356,32 @@ export const BEFUND = `
     .befund-felder .dialog-zahl { width: 116px; }
     .befund-felder .befund-datum { padding: 8px 4px; font: inherit; font-size: var(--hn-schrift-13); }
   }
-  /* Was Speichern an die Steuerung gibt, steht in normaler Schrift direkt über den Tasten. */
-  .dialog-leiste.mit-zusatz { flex-wrap: wrap; }
-  .dialog-leiste > .befund-warnlevel { flex: 1 0 100%; font-size: var(--hn-schrift-14); line-height: 1.45; }
   .befund-felder .dialog-zahl:disabled { opacity: var(--hn-gesperrt); cursor: not-allowed; }
   /* Ein gesperrtes Feld nennt im Platzhalter den Grund und nimmt dafür die Spalte der Einheit dazu. */
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) + span { display: none; }
   .befund-felder .dialog-zahl:disabled::placeholder { font-size: var(--hn-schrift-13); }
   .befund-felder select.dialog-zahl { font: inherit; }
+  /* Eingabefenster: Umschalter über die ganze Breite, Felder rechts, das Ergebnis als ruhige Zeile. */
+  .befund-form .befund-felder { grid-template-columns: minmax(0, 1fr) auto auto; margin-top: 12px; }
+  .befund-form .befund-felder .befund-datum, .befund-form .befund-felder .befund-text { grid-column: 2 / 4; justify-self: end; }
+  .befund-form .befund-felder .befund-text + span { display: none; }
+  .befund-form .dialog-zahl:not(.befund-text, select) { text-align: right; }
+  .befund-form > .befund-umschalter, .befund-mehr > .befund-umschalter { display: flex; margin: 0 0 12px; }
+  .befund-form .befund-umschalt { flex: 1; min-height: 38px; font-weight: 600; }
+  .befund-mehr > summary {
+    display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; list-style: none;
+    font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); cursor: pointer;
+  }
+  .befund-mehr > summary::-webkit-details-marker { display: none; }
+  .befund-mehr[open] > summary .pfeil { transform: rotate(180deg); }
+  .befund-mehr > .befund-felder { margin-top: 0; }
+  .befund-danach {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 12px;
+    border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
+  }
+  .befund-danach > b { font-size: var(--hn-zahl-20); font-variant-numeric: tabular-nums; }
+  .befund-modus > .befund-warnlevel { margin-top: 12px; font-size: var(--hn-schrift-14); line-height: 1.45; }
   .befund-umschalter { display: inline-flex; margin-top: 16px; padding: 3px; gap: 3px; background: var(--hn-flaeche); border-radius: var(--hn-radius-zeile); }
   .befund-umschalt { font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); background: none; border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); padding: 6px 16px; cursor: pointer; }
   .befund-umschalt.aktiv {

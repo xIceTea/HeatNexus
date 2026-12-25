@@ -1,20 +1,26 @@
 /**
  * Eingaben der Auswertung: Pflegedatum und Erledigungen, Lieferungen und gezählter Vorrat.
  *
- * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Eingaben schreiben
- * nur in HeatNexus (Datums- und Zahlentitäten, Dienste der Auswertung), nie in die Anlage.
+ * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Eingaben schreiben in HeatNexus
+ * (Datums- und Zahlentitäten, Dienste der Auswertung). An den Kessel geht nur „Zähler zurücksetzen“, nach Bestätigung
+ * und über die Taste der Integration.
  */
 
 import { heuteServer } from "./zeit.js";
 
-// Wie die Pflege im Dialog heißt; der Schlüssel kommt vom Server (`eingabe.pflege`).
-const PFLEGE_TITEL = {
-  reinigung: "Reinigung",
-  hauptreinigung: "Hauptreinigung",
-  wartung: "Wartung",
-  asche: "Asche entleeren",
-  jahresreinigung: "Jahresreinigung",
-  verdampfer: "Verdampferreinigung",
+// Titel und Fragen je Pflege; der Schlüssel kommt vom Server (`eingabe.pflege`).
+const PFLEGE_TEXTE = {
+  reinigung: { titel: "Reinigung erledigt?", wann: "Wann wurde gereinigt?", naechste: "Nächste Reinigung" },
+  hauptreinigung: { titel: "Hauptreinigung erledigt?", wann: "Wann war die Hauptreinigung?", naechste: "Nächste Hauptreinigung" },
+  wartung: { titel: "Wartung erledigt?", wann: "Wann war die Wartung?" },
+  asche: { titel: "Asche entleert?", wann: "Wann wurde die Asche entleert?" },
+  jahresreinigung: { titel: "Jahresreinigung erledigt?", wann: "Wann war die Jahresreinigung?" },
+  verdampfer: { titel: "Verdampfer gereinigt?", wann: "Wann wurde der Verdampfer gereinigt?" },
+};
+const PFLEGE_SONST = { titel: "Pflege erledigt?", wann: "Wann war die letzte Pflege?" };
+const T_ZURUECKSETZEN = {
+  reinigung: "Der Zähler am Kessel startet neu. Bitte nur nach einer Reinigung zurücksetzen.",
+  hauptreinigung: "Der Zähler am Kessel startet neu. Bitte nur nach einer Hauptreinigung zurücksetzen.",
 };
 
 function element(tag, klasse, text) {
@@ -34,61 +40,107 @@ function feldZahl(feld) {
 
 export const BefundEingabeMixin = (Basis) =>
   class extends Basis {
-    /** Die Tasten unter einer Karte oder Zeile; ohne Eingabe nichts. */
+    /** Die Tasten unten im Fenster eines Kennwerts; ohne Eingabe nichts. */
     _befundEingabe(b) {
       const e = b.eingabe;
       if (!e || !e.entity) return null;
       const leiste = element("div", "befund-eingabe");
-      if (e.art === "vorrat") {
-        leiste.append(
-          this._befundTaste(this._t("Lieferung eintragen"), () => this._befundBefuellung(e.entity, b)),
-          this._befundTaste(this._t("Vorrat zählen"), () => this._befundBestand(e.entity, b))
-        );
-        return leiste;
-      }
-      const stand = this._hass && this._hass.states[e.entity];
-      const zuletzt = stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null;
-      // Das bisherige Datum zeigt die Karte selbst; die Taste bringt es nur als Vorgabe mit.
-      leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(e, zuletzt, b.art)));
-      if (e.rest) leiste.appendChild(this._befundTaste(this._t("Rest eintragen"), () => this._befundRest(e.rest)));
-      if (e.erledigt) leiste.appendChild(this._befundTaste(this._t(e.pflege === "verdampfer" ? "Verdampfer gereinigt" : "Reinigung erledigt"), () => this._befundErledigtDruecken(e.erledigt, b)));
+      const aktion = this._befundAktion(b);
+      if (aktion) leiste.appendChild(this._befundTaste(aktion.text, aktion.tun));
+      // Wo „Erledigt“ den Zähler am Kessel zurücksetzt, trägt HeatNexus den Tag selbst ein; hier lässt er sich berichtigen.
+      if (!aktion || this._zuruecksetzbar(e)) leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(b)));
       return leiste;
     }
 
-    /** Die Betriebsstunden bis zur Reinigung, wie sie das Gerät zeigt; eine Erledigung bucht das nicht. */
-    _befundRest(entity) {
+    /** Was sich an einem Kennwert tun lässt: Vorrat anpassen oder eine Pflege abhaken; ein reiner Messwert hat nichts. */
+    _befundAktion(b) {
+      const e = b.eingabe;
+      if (!e || !e.entity) return null;
+      if (e.art === "vorrat") return { text: this._t("Anpassen"), tun: () => this._vorratAnpassen(e.entity, b) };
+      if (!b.art.startsWith("pflege_")) return null;
+      return { text: this._t("Erledigt"), tun: () => (this._zuruecksetzbar(e) ? this._zaehlerZuruecksetzen(b) : this._pflegeErledigt(b)) };
+    }
+
+    /** Ob die Taste der Steuerung da ist und sich drücken lässt. */
+    _zuruecksetzbar(e) {
+      const stand = e.zuruecksetzen && this._hass && this._hass.states[e.zuruecksetzen];
+      return Boolean(stand) && stand.state !== "unavailable";
+    }
+
+    /** Der Kessel zählt selbst: nach Bestätigung genau ein Druck auf seine Taste. Den Tag trägt HeatNexus beim Sprung des Zählers ein. */
+    _zaehlerZuruecksetzen(b) {
+      const e = b.eingabe;
+      const texte = PFLEGE_TEXTE[e.pflege];
+      this._befundFenster({
+        titel: this._t(texte.titel),
+        ja: this._t("Zähler zurücksetzen"),
+        fehltext: this._t("Die Steuerung hat die Eingabe nicht angenommen."),
+        modi: [{
+          frage: () => this._t(T_ZURUECKSETZEN[e.pflege]),
+          zeile: [this._t(texte.naechste), () => this._naechstePflege(b)],
+          felder: [],
+          lesen: () => (this._zuruecksetzbar(e) ? e.zuruecksetzen : null),
+          speichern: async (entity) => {
+            await this._hass.callService("button", "press", { entity_id: entity }, undefined, false);
+            this._melden(this._t("An die Steuerung übertragen."));
+          },
+        }],
+      });
+    }
+
+    /** „in 61 Tagen“, sonst die Frist wie auf der Kachel. */
+    _naechstePflege(b) {
+      const tage = b.wert === null || b.wert === undefined ? 0 : Math.round(b.wert);
+      if (tage > 0) return this._tMit(tage === 1 ? "in {n} Tag" : "in {n} Tagen", { n: tage });
+      return this._befundLeer(b) ? this._befundGrundKurz(b) : this._befundFrist(b);
+    }
+
+    /** Eine Pflege abhaken; zählt HeatNexus die Laufzeit, lassen sich auch die Reststunden setzen. */
+    _pflegeErledigt(b) {
+      const e = b.eingabe;
+      const a = b.angaben || {};
+      const texte = PFLEGE_TEXTE[e.pflege] || PFLEGE_SONST;
+      const heute = heuteServer(this._hass);
+      const feld = this._befundTagfeld(heute);
+      const zusatz = () => {
+        if (e.rest) return this._t(this._zaehltNeu(a, feld.value, heute) ? "Der Zähler startet dann neu." : "Die Reststunden bleiben unverändert.");
+        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Den Zähler am Kessel bitte dort zurücksetzen.") : "";
+      };
+      const modi = [{
+        name: this._t("Erledigt"),
+        frage: () => [this._t(texte.wann), zusatz()].filter(Boolean).join(" "),
+        felder: [[this._t("Datum"), feld, ""]],
+        lesen: () => (this._befundTagGueltig(feld.value) ? feld.value : null),
+        // Nur die Taste gilt als neue Erledigung von heute; ein früherer Tag geht an das Datum.
+        speichern: (tag) => tag === heute && e.erledigt
+          ? this._hass.callService("button", "press", { entity_id: e.erledigt }, undefined, false)
+          : this._hass.callService("date", "set_value", { entity_id: e.entity, date: tag }, undefined, false),
+      }];
+      if (e.rest) modi.push(this._restModus(e.rest));
+      const ohneRest = Boolean(e.rest) && (a.rest_h === undefined || a.rest_h === null);
+      this._befundFenster({ titel: this._t(texte.titel), modi, aktiv: ohneRest ? 1 : 0 });
+    }
+
+    /** Ob der Rest mit diesem Tag neu beginnt: nach der letzten Reinigung und soweit die Laufzeit seither gezählt ist. */
+    _zaehltNeu(a, tag, heute) {
+      return tag === heute || (tag > (a.zuletzt || "") && Boolean(a.verlauf_ab) && tag >= a.verlauf_ab);
+    }
+
+    /** Die Reststunden vom Gerät; eine Erledigung bucht das nicht. */
+    _restModus(entity) {
       const feld = this._befundZahlfeld();
       const stand = this._hass && this._hass.states[entity];
       if (stand && Number.isFinite(Number(stand.state)) && stand.state !== "") feld.value = String(Number(stand.state));
-      this._befundFenster(
-        this._t("Rest eintragen"),
-        this._t("Die Betriebsstunden bis zur nächsten Reinigung, wie sie das Gerät zeigt. Eine Reinigung wird dabei nicht eingetragen."),
-        [[this._t("Rest"), feld, "h"]],
-        () => {
+      return {
+        name: this._t("Reststunden"),
+        frage: () => this._t("Wie viele Stunden sind es noch bis zur Reinigung?"),
+        felder: [[this._t("Noch"), feld, "h"]],
+        lesen: () => {
           const wert = feldZahl(feld);
           return wert !== null && Number.isFinite(wert) && wert >= 0 ? wert : null;
         },
-        (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false)
-      );
-    }
-
-    /** „Reinigung erledigt“ nach Rückfrage: heute als erledigt, ein gezählter Rest steht wieder auf dem Intervall. */
-    async _befundErledigtDruecken(entity, b) {
-      const intervall = (b.angaben || {}).intervall_h;
-      const verdampfer = (b.eingabe || {}).pflege === "verdampfer";
-      const frage = verdampfer
-        ? this._t("Die Verdampferreinigung mit dem heutigen Tag eintragen? Der Vergleich des Gütegrads beginnt damit neu.")
-        : intervall
-        ? this._tMit("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf {h}\u202fh.", { h: this._befundZahl(intervall) })
-        : this._t("Die Reinigung heute als erledigt eintragen? Der Rest steht danach wieder auf dem Intervall.");
-      if (!(await this._bestaetigen(this._t(verdampfer ? "Verdampfer gereinigt" : "Reinigung erledigt"), frage, null, { ja: "Eintragen" }))) return;
-      try {
-        await this._hass.callService("button", "press", { entity_id: entity }, undefined, false);
-        this._befundLaden();
-      } catch (err) {
-        console.warn("HeatNexus: Reinigung nicht eingetragen", err);
-        this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
-      }
+        speichern: (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false),
+      };
     }
 
     /** `eintrag` nennt Vorlesern, wozu eine Taste gehört, die je Zeile wiederkehrt. */
@@ -103,24 +155,31 @@ export const BefundEingabeMixin = (Basis) =>
       return taste;
     }
 
-    _befundDatum(e, zuletzt, art) {
-      const feld = element("input", "dialog-zahl befund-datum");
-      feld.type = "date";
-      feld.max = heuteServer(this._hass);
-      feld.value = zuletzt || heuteServer(this._hass);
-      this._befundFenster(
-        this._t(PFLEGE_TITEL[e.pflege] || "Datum nachtragen"),
-        art.startsWith("pflege_")
-          ? this._t("Der Tag, an dem die Pflege zuletzt erledigt wurde.")
-          : this._t("Der Tag, an dem die Reinigung zuletzt erledigt wurde. Die ersten Tage danach bilden den Bezug für den Vergleich."),
-        [[this._t("Erledigt am"), feld, ""]],
-        () => (/^\d{4}-\d{2}-\d{2}$/.test(feld.value) && feld.value <= heuteServer(this._hass) ? feld.value : null),
-        (datum) => this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum }, undefined, false)
-      );
+    /** Den Tag der letzten Pflege berichtigen. */
+    _befundDatum(b) {
+      const e = b.eingabe;
+      const stand = this._hass && this._hass.states[e.entity];
+      const feld = this._befundTagfeld(stand && /^\d{4}-\d{2}-\d{2}$/.test(stand.state) ? stand.state : null);
+      const wann = this._t((PFLEGE_TEXTE[e.pflege] || PFLEGE_SONST).wann);
+      this._befundFenster({
+        titel: this._t("Datum nachtragen"),
+        modi: [{
+          // Abgas und Gütegrad vergleichen mit den Tagen nach der Reinigung.
+          frage: () => (b.art.startsWith("pflege_") ? wann : `${wann} ${this._t("Die Tage danach dienen als Vergleich.")}`),
+          felder: [[this._t("Datum"), feld, ""]],
+          lesen: () => (this._befundTagGueltig(feld.value) ? feld.value : null),
+          speichern: (datum) => this._hass.callService("date", "set_value", { entity_id: e.entity, date: datum }, undefined, false),
+        }],
+      });
     }
 
-    _befundBefuellung(entity, b) {
-      const einheit = (b.angaben || {}).einheit || "";
+    /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
+    _vorratAnpassen(entity, b) {
+      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b)] });
+    }
+
+    _lieferModus(entity, b) {
+      const { einheit = "", bestand } = b.angaben || {};
       const menge = this._befundZahlfeld();
       const rest = this._befundZahlfeld();
       const preis = this._befundZahlfeld();
@@ -130,43 +189,73 @@ export const BefundEingabeMixin = (Basis) =>
       this._restNurHeute(rest, liefertag, heute);
       // Säcke lassen sich nur in die Lagereinheit Tonne umrechnen; bei Raummeter fehlt das Gewicht.
       const saecke = einheit === "t" ? this._saeckeFelder() : null;
-      const mengeJetzt = () => (saecke && saecke.modus() === "saecke" ? saecke.menge() : feldZahl(menge));
-      const warnlevel = this._warnlevelSatz(b, mengeJetzt, rest);
-      this._befundFenster(
-        this._t("Lieferung eintragen"),
-        this._t("Eine Lieferung oder eine eigene Befüllung des Lagers. Mit dem Rest davor ergibt sich der tatsächliche Verbrauch. Ohne Rest gilt der gerechnete Vorrat. Einen Rest gibt es nur zu einer Lieferung von heute."),
-        [
+      const inSaecken = () => Boolean(saecke) && saecke.modus() === "saecke";
+      const mengeJetzt = () => (inSaecken() ? saecke.menge() : feldZahl(menge));
+      return {
+        name: this._t("Geliefert"),
+        frage: () => this._t("Wie viel wurde geliefert?"),
+        felder: [
           [this._t("Menge"), menge, einheit, "menge"],
           ...(saecke ? saecke.felder : []),
-          [this._t("Rest davor (optional)"), rest, einheit],
-          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
-          [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
           [this._t("Liefertag"), liefertag, ""],
         ],
-        () => {
-          const inSaecken = saecke && saecke.modus() === "saecke";
-          const m = mengeJetzt();
-          const r = feldZahl(rest);
-          const p = feldZahl(preis);
-          const text = String(notiz.value ?? "").trim();
-          if (m === null || !Number.isFinite(m) || m <= 0) return null;
-          if (r !== null && (!Number.isFinite(r) || r < 0)) return null;
-          if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
-          if (!this._befundTagGueltig(liefertag.value)) return null;
-          const daten = r === null ? { menge: m } : { menge: m, rest: r };
-          // Die Anzahl der Säcke nennt später die Lieferliste.
-          if (inSaecken) daten.saecke = feldZahl(saecke.anzahl);
-          if (p !== null) daten.preis = p;
-          if (text) daten.notiz = text.slice(0, 80);
-          // Ohne Angabe gilt heute; nur ein anderer Liefertag geht mit.
-          if (liefertag.value !== heute) daten.tag = liefertag.value;
-          return daten;
+        mehr: [
+          [this._t("Rest vor der Lieferung"), rest, einheit],
+          [this._t("Preis"), preis, this._mitWaehrung("€")],
+          [this._t("Lieferant oder Hersteller"), notiz, ""],
+        ],
+        gruppenwahl: saecke ? saecke.kopf : null,
+        gruppe: "menge",
+        zusatz: this._warnlevelSatz(b, mengeJetzt, rest),
+        // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum gerechneten Vorrat.
+        danach: () => {
+          const [m, r] = [mengeJetzt(), feldZahl(rest)];
+          return m === null || !(m > 0) || Number.isNaN(r) ? null : this._vorratText((r === null ? Math.max(Number(bestand) || 0, 0) : r) + m, einheit);
         },
-        (daten) => this._lieferungSpeichern(entity, daten),
-        saecke ? saecke.kopf : null,
-        "menge",
-        warnlevel
-      );
+        lesen: () => this._lieferungLesen({ menge: mengeJetzt(), rest, preis, notiz, liefertag, heute, saecke: inSaecken() ? saecke.anzahl : null }),
+        speichern: (daten) => this._lieferungSpeichern(entity, daten),
+      };
+    }
+
+    /** Die Angaben einer Lieferung für den Dienst; `null` bei unvollständiger oder ungültiger Eingabe. */
+    _lieferungLesen({ menge, rest, preis, notiz, liefertag, heute, saecke }) {
+      const r = feldZahl(rest);
+      const p = feldZahl(preis);
+      const text = String(notiz.value ?? "").trim();
+      if (menge === null || !Number.isFinite(menge) || menge <= 0) return null;
+      if (r !== null && (!Number.isFinite(r) || r < 0)) return null;
+      if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
+      if (!this._befundTagGueltig(liefertag.value)) return null;
+      const daten = r === null ? { menge } : { menge, rest: r };
+      // Die Anzahl der Säcke nennt später die Lieferliste.
+      if (saecke) daten.saecke = feldZahl(saecke);
+      if (p !== null) daten.preis = p;
+      if (text) daten.notiz = text.slice(0, 80);
+      // Ohne Angabe gilt heute; nur ein anderer Liefertag geht mit.
+      if (liefertag.value !== heute) daten.tag = liefertag.value;
+      return daten;
+    }
+
+    _bestandModus(entity, b) {
+      const { einheit = "", bestand } = b.angaben || {};
+      const vorrat = this._befundZahlfeld();
+      if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
+      const lesen = () => {
+        const v = feldZahl(vorrat);
+        return v !== null && Number.isFinite(v) && v >= 0 ? v : null;
+      };
+      return {
+        name: this._t("Noch im Lager"),
+        frage: () => this._t("Wie viel ist noch im Lager?"),
+        felder: [[this._t("Vorrat"), vorrat, einheit]],
+        danach: () => (lesen() === null ? null : this._vorratText(lesen(), einheit)),
+        lesen,
+        speichern: (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false),
+      };
+    }
+
+    _vorratText(menge, einheit) {
+      return `${this._befundZahl(menge, 2)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
     /**
@@ -300,22 +389,6 @@ export const BefundEingabeMixin = (Basis) =>
       return { felder, kopf, menge, anzahl, modus: () => modus };
     }
 
-    _befundBestand(entity, b) {
-      const vorrat = this._befundZahlfeld();
-      const bestand = (b.angaben || {}).bestand;
-      if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
-      this._befundFenster(
-        this._t("Vorrat zählen"),
-        this._t("Der Vorrat, der jetzt im Lager liegt. Mit dem vorigen Stand ergibt sich der tatsächliche Verbrauch."),
-        [[this._t("Vorrat"), vorrat, (b.angaben || {}).einheit || ""]],
-        () => {
-          const v = feldZahl(vorrat);
-          return v !== null && Number.isFinite(v) && v >= 0 ? v : null;
-        },
-        (wert) => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }, undefined, false)
-      );
-    }
-
     /** Menge, Preis und Notiz einer Lieferung ändern; `lieferung` ist ihre feste Kennung. */
     _lieferungBearbeiten(b, l, lieferung) {
       const entity = (b.eingabe || {}).entity;
@@ -330,31 +403,31 @@ export const BefundEingabeMixin = (Basis) =>
       menge.value = l.menge === undefined || l.menge === null ? "" : String(l.menge);
       preis.value = l.preis === undefined || l.preis === null ? "" : String(l.preis);
       notiz.value = l.notiz || "";
-      this._befundFenster(
-        this._t("Lieferung ändern"),
-        this._t("Menge, Preis und Lieferant lassen sich korrigieren. Eine neue Menge ändert auch den Vorrat, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde."),
-        [
-          [this._t("Menge"), menge, einheit],
-          [this._t("Preis (optional)"), preis, this._mitWaehrung("€")],
-          [this._t("Lieferant oder Hersteller (optional)"), notiz, ""],
-          [this._t("Liefertag"), liefertag, ""],
-        ],
-        () => {
-          const m = feldZahl(menge);
-          const p = feldZahl(preis);
-          if (m === null || !Number.isFinite(m) || m <= 0) return null;
-          if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
-          if (!this._befundTagGueltig(liefertag.value)) return null;
-          // Ein geleertes Preisfeld entfernt den Preis; deshalb geht er immer mit.
-          const daten = { lieferung, menge: m, preis: p, notiz: String(notiz.value ?? "").trim().slice(0, 80) };
-          if (liefertag.value !== l.tag) daten.tag = liefertag.value;
-          return daten;
-        },
-        (daten) => this._korrekturSpeichern("brennstoff_lieferung_aendern", daten, entity),
-        null,
-        null,
-        this._warnlevelNachAenderung(b, l, menge)
-      );
+      this._befundFenster({
+        titel: this._t("Lieferung ändern"),
+        modi: [{
+          frage: () => this._t("Was soll sich ändern? Eine neue Menge ändert auch den Vorrat, außer er wurde danach neu eingetragen."),
+          felder: [
+            [this._t("Menge"), menge, einheit],
+            [this._t("Preis"), preis, this._mitWaehrung("€")],
+            [this._t("Lieferant oder Hersteller"), notiz, ""],
+            [this._t("Liefertag"), liefertag, ""],
+          ],
+          zusatz: this._warnlevelNachAenderung(b, l, menge),
+          lesen: () => {
+            const m = feldZahl(menge);
+            const p = feldZahl(preis);
+            if (m === null || !Number.isFinite(m) || m <= 0) return null;
+            if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
+            if (!this._befundTagGueltig(liefertag.value)) return null;
+            // Ein geleertes Preisfeld entfernt den Preis; deshalb geht er immer mit.
+            const daten = { lieferung, menge: m, preis: p, notiz: String(notiz.value ?? "").trim().slice(0, 80) };
+            if (liefertag.value !== l.tag) daten.tag = liefertag.value;
+            return daten;
+          },
+          speichern: (daten) => this._korrekturSpeichern("brennstoff_lieferung_aendern", daten, entity),
+        }],
+      });
     }
 
     async _erledigungLoeschen(b, tag) {
@@ -467,15 +540,8 @@ export const BefundEingabeMixin = (Basis) =>
       return leiste;
     }
 
-    /**
-     * Ein Fenster mit Feldern; `lesen` gibt die Werte oder `null` bei ungültiger Eingabe,
-     * `speichern` schreibt sie. Danach lädt die Auswertung neu.
-     */
-    _befundFenster(titel, text, felder, lesen, speichern, kopf = null, standardGruppe = null, zusatz = null) {
-      const schleier = element("div", "schleier");
-      const dialog = element("div", "dialog");
-      dialog.append(element("h3", "dialog-titel", titel), element("div", "dialog-text", text));
-      // Drei Spalten je Zeile – Beschriftung, Feld, Einheit –, damit die Felder bündig stehen.
+    /** Felder untereinander: Beschriftung, Feld, Einheit; Zeilen einer Gruppe lassen sich zusammen umschalten. */
+    _befundFelder(felder) {
       const raster = element("div", "befund-felder");
       felder.forEach(([beschriftung, feld, einheit, gruppe]) => {
         const zeile = element("label", "dialog-zahl-zeile");
@@ -483,48 +549,106 @@ export const BefundEingabeMixin = (Basis) =>
         zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
         raster.appendChild(zeile);
       });
-      // Ein Kopf schaltet zwischen Gruppen; Zeilen ohne Gruppe bleiben immer stehen.
-      const umschalten = (gruppe) => {
-        raster.querySelectorAll(".dialog-zahl-zeile").forEach((zeile) => {
+      return raster;
+    }
+
+    /** Eine Zeile mit Beschriftung links und Wert rechts, der mit jeder Eingabe neu rechnet. */
+    _befundErgebnis(beschriftung, wert) {
+      const zeile = element("div", "befund-danach");
+      const zahl = element("b");
+      zeile.append(element("span", null, beschriftung), zahl);
+      zeile.aktualisieren = () => {
+        zahl.textContent = wert() ?? "–";
+      };
+      return zeile;
+    }
+
+    /** Was ein Umschalter des Eingabefensters zeigt: Felder, weitere Angaben eingeklappt, das Ergebnis. */
+    _befundModus(modus) {
+      const teil = element("div", "befund-modus");
+      const rechnend = [];
+      const raster = this._befundFelder(modus.felder);
+      if (modus.zeile) rechnend.push(this._befundErgebnis(...modus.zeile));
+      if (modus.felder.length) teil.appendChild(raster);
+      if (modus.gruppe) {
+        const umschalten = (gruppe) => raster.querySelectorAll(".dialog-zahl-zeile").forEach((zeile) => {
           zeile.hidden = Boolean(zeile.dataset.gruppe) && zeile.dataset.gruppe !== gruppe;
         });
-      };
-      if (kopf) dialog.appendChild(kopf(umschalten));
-      dialog.appendChild(raster);
-      if (standardGruppe) umschalten(standardGruppe);
-      const fehler = element("div", "befund-leise befund-fehler");
-      fehler.hidden = true;
-      const leiste = element("div", "dialog-leiste");
-      // Ein Zusatz steht direkt über den Tasten und rechnet mit jeder Eingabe und jedem Umschalten neu.
-      if (zusatz) {
-        leiste.classList.add("mit-zusatz");
-        leiste.appendChild(zusatz);
-        ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, () => zusatz.aktualisieren()));
+        modus.wahl = modus.gruppenwahl && modus.gruppenwahl(umschalten);
+        umschalten(modus.gruppe);
       }
+      if (modus.mehr) {
+        const klappe = element("details", "befund-mehr");
+        const kopf = element("summary");
+        kopf.append(this._symbolKnoten("mdi:chevron-down", "pfeil"), element("span", null, this._t("Weitere Angaben")));
+        klappe.append(kopf, ...[modus.wahl, this._befundFelder(modus.mehr)].filter(Boolean));
+        teil.appendChild(klappe);
+      }
+      if (modus.danach) rechnend.push(this._befundErgebnis(this._t("Vorrat danach"), modus.danach));
+      teil.append(...rechnend);
+      if (modus.zusatz) teil.appendChild(modus.zusatz);
+      return { ...modus, teil, rechnend: [...rechnend, modus.zusatz].filter(Boolean) };
+    }
+
+    /**
+     * Ein Eingabefenster. Je Eintrag in `modi`: `frage`, `felder`, `lesen` (Werte oder `null` bei ungültiger
+     * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach lädt die Auswertung neu.
+     */
+    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
+      const schleier = element("div", "schleier");
+      const dialog = element("div", "dialog befund-form");
+      const frage = element("div", "dialog-text");
+      const teile = modi.map((modus) => this._befundModus(modus));
+      let gewaehlt = teile[aktiv];
+      const fehler = element("div", "befund-leise befund-fehler");
+      fehler.setAttribute("role", "alert");
+      fehler.hidden = true;
+      const aktualisieren = () => {
+        frage.textContent = gewaehlt.frage();
+        gewaehlt.rechnend.forEach((zeile) => zeile.aktualisieren());
+      };
+      const waehlen = (teil) => {
+        gewaehlt = teil;
+        teile.forEach((anderer) => (anderer.teil.hidden = anderer !== teil));
+        fehler.hidden = true;
+        aktualisieren();
+      };
+      dialog.appendChild(element("h3", "dialog-titel", titel));
+      if (teile.length > 1) dialog.appendChild(this._umschalter(teile.map((teil) => [teil.name, () => waehlen(teil)]), aktiv));
+      dialog.append(frage, ...teile.map(({ teil }) => teil));
+      waehlen(gewaehlt);
+      ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, aktualisieren));
+      const leiste = element("div", "dialog-leiste");
       const abbrechen = element("button", "dialog-taste", this._t("Abbrechen"));
-      const sichern = element("button", "dialog-taste akzent", this._t("Speichern"));
+      const sichern = element("button", "dialog-taste akzent", ja);
       abbrechen.type = sichern.type = "button";
       leiste.append(abbrechen, sichern);
       dialog.append(fehler, leiste);
       schleier.appendChild(dialog);
-      const zu = this._dialogOeffnen(schleier, { fokus: felder[0][1] });
+      const erstes = gewaehlt.felder[0];
+      const zu = this._dialogOeffnen(schleier, { fokus: erstes ? erstes[1] : abbrechen });
       abbrechen.addEventListener("click", zu);
+      // Ein Doppelklick löst zweimal aus, bevor das Fenster zu ist; geschrieben wird einmal.
+      let gesendet = false;
       sichern.addEventListener("click", async () => {
-        const werte = lesen();
+        if (gesendet) return;
+        const werte = gewaehlt.lesen();
         if (werte === null) {
-          fehler.textContent = this._t("Die Eingabe ist unvollständig oder ungültig.");
+          fehler.textContent = erstes ? this._t("Die Eingabe ist unvollständig oder ungültig.") : fehltext;
           fehler.hidden = false;
+          const klappe = gewaehlt.teil.querySelector(".befund-mehr");
+          if (klappe) klappe.open = true;
           return;
         }
-        sichern.disabled = true;
+        gesendet = sichern.disabled = true;
         try {
-          await speichern(werte);
+          await gewaehlt.speichern(werte);
           zu();
           this._befundLaden();
         } catch (err) {
           console.warn("HeatNexus: Eingabe nicht gespeichert", err);
-          sichern.disabled = false;
-          this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
+          gesendet = sichern.disabled = false;
+          this._melden(fehltext);
         }
       });
     }

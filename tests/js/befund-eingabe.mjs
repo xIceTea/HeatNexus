@@ -18,6 +18,7 @@ if (!klasse) throw new Error("Die Oberfläche hat kein Element angemeldet");
 
 const VORRAT = "number.purowin_brennstoffvorrat";
 const DATUM = "date.purowin_letzte_hauptreinigung";
+const QUITTUNG = "button.purowin_hauptreinigung_erledigt";
 
 function panelBauen() {
   const element = new klasse();
@@ -36,14 +37,22 @@ const BRENNSTOFF = { art: "brennstoff", angaben: { einheit: "Srm", bestand: 15 }
 const BRENNSTOFF_T = { art: "brennstoff", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } };
 const PFLEGE = { art: "pflege_hauptreinigung", angaben: {}, eingabe: { art: "datum", entity: DATUM, pflege: "hauptreinigung" } };
 
+const MIT_QUITTUNG = { ...PFLEGE, wert: 61, angaben: { rest_h: 900 }, eingabe: { ...PFLEGE.eingabe, zuruecksetzen: QUITTUNG } };
+const BEREIT = { [QUITTUNG]: { entity_id: QUITTUNG, state: "unknown", attributes: {} } };
+
 const abwarten = async () => {
   for (let runde = 0; runde < 8; runde++) await Promise.resolve();
 };
 const taste = (wurzel, text) => wurzel.querySelectorAll("button").find((t) => t.textContent === text);
 const felder = (element) => element.shadowRoot.querySelectorAll("input");
 
-function oeffnen(befund, beschriftung) {
+/** Das Feld zu einer Beschriftung im offenen Fenster. */
+const feldZu = (element, name) =>
+  element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").find((z) => z.children[0].textContent === name).children[1];
+
+function oeffnen(befund, beschriftung, states = {}) {
   const { element, gerufen } = panelBauen();
+  Object.assign(element._hass.states, states);
   const leiste = element._befundEingabe(befund);
   taste(leiste, beschriftung).ausloesen("click");
   return { element, gerufen, leiste };
@@ -64,7 +73,7 @@ function fenster(element, abschnitt, b) {
 const faelle = [];
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   felder(element)[0].value = "12";
   await speichern(element);
   const ruf = gerufen[0];
@@ -74,16 +83,16 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   felder(element)[0].value = "12";
-  felder(element)[1].value = "3";
+  feldZu(element, "Rest vor der Lieferung").value = "3";
   await speichern(element);
   if (JSON.stringify(gerufen[0].daten) !== '{"menge":12,"rest":3}') throw new Error(JSON.stringify(gerufen));
   faelle.push("Befüllung mit Rest: Menge und Rest");
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   await speichern(element);
   const fehler = element.shadowRoot.querySelector(".befund-fehler");
   if (gerufen.length || !fehler || fehler.hidden) throw new Error("leere Menge wurde geschrieben oder nicht gemeldet");
@@ -91,7 +100,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Anpassen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "3";
   await speichern(element);
@@ -101,7 +110,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Anpassen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "4";
   element.shadowRoot.querySelector(".befund-saecke-gewicht").value = "12.5";
@@ -112,7 +121,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Anpassen");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   const gewicht = element.shadowRoot.querySelector(".befund-saecke-gewicht");
   const eigenesZeile = () => element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").find((z) => z.dataset.gruppe === "saecke_frei");
@@ -128,15 +137,15 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   if (taste(element.shadowRoot, "Säcke")) throw new Error("Säcke bei Raummeter angeboten");
   faelle.push("Befüllung in Raummeter: keine Säcke");
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   felder(element)[0].value = "12";
-  felder(element)[2].value = "600";
+  feldZu(element, "Preis").value = "600";
   element.shadowRoot.querySelector(".befund-text").value = " Firma A ";
   await speichern(element);
   if (JSON.stringify(gerufen[0].daten) !== '{"menge":12,"preis":600,"notiz":"Firma A"}') throw new Error(JSON.stringify(gerufen));
@@ -144,7 +153,7 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   felder(element)[0].value = "4";
   const tag = element.shadowRoot.querySelector(".befund-liefertag");
   if (!tag || tag.value !== tag.max) throw new Error("Liefertag ohne Vorgabe heute");
@@ -155,9 +164,9 @@ const faelle = [];
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
   felder(element)[0].value = "4";
-  const rest = felder(element)[1];
+  const rest = feldZu(element, "Rest vor der Lieferung");
   rest.value = "1";
   const tag = element.shadowRoot.querySelector(".befund-liefertag");
   tag.value = "2026-10-30";
@@ -174,8 +183,8 @@ const faelle = [];
 
 {
   // Das gesperrte Feld sagt selbst, warum es leer bleibt.
-  const { element } = oeffnen(BRENNSTOFF, "Lieferung eintragen");
-  const rest = felder(element)[1];
+  const { element } = oeffnen(BRENNSTOFF, "Anpassen");
+  const rest = feldZu(element, "Rest vor der Lieferung");
   const tag = element.shadowRoot.querySelector(".befund-liefertag");
   tag.value = "2026-10-30";
   tag.ausloesen("change");
@@ -282,9 +291,11 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
-  if (felder(element)[0].value !== "15") throw new Error(`Vorgabe ${felder(element)[0].value} statt des gerechneten Vorrats`);
-  felder(element)[0].value = "7.5";
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
+  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
+  const vorrat = feldZu(element, "Vorrat");
+  if (vorrat.value !== "15") throw new Error(`Vorgabe ${vorrat.value} statt des gerechneten Vorrats`);
+  vorrat.value = "7.5";
   await speichern(element);
   const ruf = gerufen[0];
   if (gerufen.length !== 1 || ruf.bereich !== "number" || ruf.daten.entity_id !== VORRAT || ruf.daten.value !== 7.5) {
@@ -294,7 +305,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(PFLEGE, "Datum nachtragen");
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Datum nachtragen", BEREIT);
   const feld = felder(element)[0];
   if (feld.value !== "2026-10-24") throw new Error(`Vorgabe ${feld.value}`);
   feld.value = "2026-11-01";
@@ -307,7 +318,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(PFLEGE, "Datum nachtragen");
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Datum nachtragen", BEREIT);
   felder(element)[0].value = "2999-01-01";
   await speichern(element);
   if (gerufen.length) throw new Error("ein Tag in der Zukunft wurde geschrieben");
@@ -315,7 +326,8 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(BRENNSTOFF, "Vorrat zählen");
+  const { element, gerufen } = oeffnen(BRENNSTOFF, "Anpassen");
+  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
   taste(element.shadowRoot, "Abbrechen").ausloesen("click");
   await abwarten();
   if (gerufen.length || element.shadowRoot.querySelector(".schleier")) throw new Error("Abbruch schrieb oder blieb offen");
@@ -341,10 +353,10 @@ const LIEFERUNGEN = {
   const mit = fenster(element, abschnitt, einsatz);
   if (!mit.textContent.includes("20.11.2026") || !mit.textContent.includes("automatisch")) throw new Error(mit.textContent);
   const kachel = element._befundKachel({ abschnitt, b: einsatz, anlageId: "a" });
-  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "20.11.2026") throw new Error(kachel.textContent);
+  if (kachel.querySelector(".leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "20.11.2026") throw new Error(kachel.textContent);
   // Ohne Einsatz bleibt eine kleine gestrichelte Kachel; den ganzen Satz nennt das Fenster.
   const leereKachel = element._befundKachel({ abschnitt, b: kaminkehrer([]), anlageId: "a" });
-  if (!leereKachel.classList.contains("leer") || !leereKachel.textContent.includes("Noch kein Einsatz")) throw new Error(leereKachel.textContent);
+  if (!leereKachel.querySelector(".leer") || !leereKachel.textContent.includes("Noch kein Einsatz")) throw new Error(leereKachel.textContent);
   const leer = fenster(element, abschnitt, kaminkehrer([]));
   if (!leer.textContent.includes("Noch kein Kaminkehrer-Einsatz.")) throw new Error(leer.textContent);
   const beisatz = element._befundBeisatz(einsatz);
@@ -365,11 +377,11 @@ const LIEFERUNGEN = {
     angaben: { ueber_jahr: true, rest_h: 900, erledigt: [{ tag: "2026-10-02", quelle: "taste" }] },
   };
   const kachel = element._befundKachel({ abschnitt, b: pflege, anlageId: "a" });
-  if (kachel.classList.contains("leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "über 1 Jahr") throw new Error(kachel.textContent);
+  if (kachel.querySelector(".leer") || kachel.querySelector(".befund-kachelzahl").textContent !== "über 1 Jahr") throw new Error(kachel.textContent);
   const karte = fenster(element, abschnitt, pflege);
   if (!karte.querySelector(".befund-erledigt") || !karte.textContent.includes("Fällig in mehr als einem Jahr.")) throw new Error(karte.textContent);
   const lager = element._befundKachel({ abschnitt, b: brennstoff, anlageId: "a" });
-  if (!lager.classList.contains("leer")) throw new Error("Lager ohne Vorrat zeigt eine Zahl");
+  if (!lager.querySelector(".leer")) throw new Error("Lager ohne Vorrat zeigt eine Zahl");
   if (!fenster(element, abschnitt, brennstoff).querySelector(".befund-lieferungen")) throw new Error("Lieferliste fehlt");
   faelle.push("Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste");
 }
@@ -394,7 +406,7 @@ const LIEFERUNGEN = {
 
 {
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
-  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Anpassen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
   faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
 }
@@ -420,14 +432,127 @@ const LIEFERUNGEN = {
   faelle.push("Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum");
 }
 
+const dialogtext = (element) => element.shadowRoot.querySelector(".dialog").textContent;
+const titel = (element) => element.shadowRoot.querySelector(".dialog-titel").textContent;
+const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach").filter((z) => !z.parentNode.hidden).map((z) => z.children[1].textContent).join("|");
+
 {
-  // Die Tasten im Lager öffnen Dialoge mit ihrem eigenen Namen.
-  for (const name of ["Lieferung eintragen", "Vorrat zählen"]) {
-    const { element } = oeffnen(BRENNSTOFF, name);
-    const titel = element.shadowRoot.querySelector(".dialog-titel");
-    if (!titel || titel.textContent !== name) throw new Error(`Dialogtitel ${titel && titel.textContent} statt ${name}`);
+  // Ein Fenster für beide Fälle; „Vorrat danach“ rechnet wie der Server: Rest, sonst gerechneter Vorrat, plus Menge.
+  const { element } = oeffnen(BRENNSTOFF, "Anpassen");
+  const dialog = element.shadowRoot.querySelector(".dialog");
+  if (titel(element) !== "Vorrat anpassen" || !dialogtext(element).includes("Wie viel wurde geliefert?")) throw new Error(dialogtext(element));
+  if (danach(element) !== "–") throw new Error(`ohne Menge: ${danach(element)}`);
+  feldZu(element, "Menge").value = "5";
+  dialog.ausloesen("input");
+  if (danach(element) !== "20\u202fSrm") throw new Error(danach(element));
+  feldZu(element, "Rest vor der Lieferung").value = "3";
+  dialog.ausloesen("input");
+  if (danach(element) !== "8\u202fSrm") throw new Error(danach(element));
+  taste(element.shadowRoot, "Noch im Lager").ausloesen("click");
+  if (!dialogtext(element).includes("Wie viel ist noch im Lager?") || danach(element) !== "15\u202fSrm") throw new Error(danach(element));
+  const klappe = element.shadowRoot.querySelector(".befund-mehr");
+  if (klappe.open || !klappe.textContent.includes("Preis")) throw new Error("weitere Angaben nicht eingeklappt");
+  faelle.push("Vorrat anpassen: Umschalter und Vorrat danach");
+}
+
+{
+  // Der Kessel zählt: nach Bestätigung genau ein Druck, auch bei Doppelklick; das Datum trägt der Server ein.
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
+  if (titel(element) !== "Hauptreinigung erledigt?" || danach(element) !== "in 61 Tagen") throw new Error(dialogtext(element));
+  if (taste(element.shadowRoot, "Reststunden") || felder(element).length) throw new Error("Umschalter oder Feld beim Zähler am Kessel");
+  if (gerufen.length) throw new Error("geschrieben vor der Bestätigung");
+  const ja = taste(element.shadowRoot, "Zähler zurücksetzen");
+  ja.ausloesen("click");
+  ja.ausloesen("click");
+  await abwarten();
+  ja.ausloesen("click");
+  await abwarten();
+  if (gerufen.length !== 1 || gerufen[0].bereich !== "button" || gerufen[0].dienst !== "press" || gerufen[0].daten.entity_id !== QUITTUNG) {
+    throw new Error(JSON.stringify(gerufen));
   }
-  faelle.push("Lager: Dialogtitel gleich Tastentext");
+  if (element.shadowRoot.querySelector(".schleier")) throw new Error("Fenster bleibt offen");
+  faelle.push("Zähler zurücksetzen: ein Druck auf die Taste der Steuerung");
+}
+
+{
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
+  taste(element.shadowRoot, "Abbrechen").ausloesen("click");
+  await abwarten();
+  if (gerufen.length) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Zähler zurücksetzen: Abbruch schreibt nichts");
+}
+
+{
+  // Fällt die Steuerung bei offenem Fenster aus, geht nichts hinaus.
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
+  element._hass.states = { ...element._hass.states, [QUITTUNG]: { state: "unavailable", attributes: {} } };
+  taste(element.shadowRoot, "Zähler zurücksetzen").ausloesen("click");
+  await abwarten();
+  if (gerufen.length || element.shadowRoot.querySelector(".befund-fehler").hidden) throw new Error(JSON.stringify(gerufen));
+  faelle.push("Zähler zurücksetzen: Steuerung weg, kein Aufruf");
+}
+
+{
+  // Ohne Taste oder mit einer nicht verfügbaren bleibt die Eingabe des Datums.
+  for (const [b, states] of [[MIT_QUITTUNG, {}], [MIT_QUITTUNG, { [QUITTUNG]: { state: "unavailable", attributes: {} } }], [{ ...PFLEGE, angaben: { rest_h: 900 } }, BEREIT]]) {
+    const { element, gerufen } = oeffnen(b, "Erledigt", states);
+    if (taste(element.shadowRoot, "Zähler zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
+    if (!dialogtext(element).includes("Den Zähler am Kessel bitte dort zurücksetzen.")) throw new Error(dialogtext(element));
+    await speichern(element);
+    if (gerufen.length !== 1 || gerufen[0].bereich !== "date" || gerufen[0].daten.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
+  }
+  faelle.push("Ohne Taste der Steuerung: nur das Datum");
+}
+
+const ZAEHLT = {
+  art: "pflege_reinigung",
+  wert: 20,
+  angaben: { laufzeit: true, rest_h: 120, zuletzt: "2026-10-01", verlauf_ab: "2026-11-01" },
+  eingabe: { art: "datum", entity: DATUM, pflege: "reinigung", rest: "number.rest", erledigt: "button.erledigt" },
+};
+const REST = { "number.rest": { state: "120", attributes: {} } };
+
+{
+  // HeatNexus zählt: heute drückt die Taste, ein früherer Tag geht an das Datum, Reststunden an die Zahl.
+  const heute = oeffnen(ZAEHLT, "Erledigt", REST);
+  if (!dialogtext(heute.element).includes("Der Zähler startet dann neu.")) throw new Error(dialogtext(heute.element));
+  await speichern(heute.element);
+  if (heute.gerufen.length !== 1 || heute.gerufen[0].daten.entity_id !== "button.erledigt") throw new Error(JSON.stringify(heute.gerufen));
+
+  const frueher = oeffnen(ZAEHLT, "Erledigt", REST);
+  const dialog = frueher.element.shadowRoot.querySelector(".dialog");
+  feldZu(frueher.element, "Datum").value = "2026-10-20";
+  dialog.ausloesen("input");
+  if (!dialogtext(frueher.element).includes("Die Reststunden bleiben unverändert.")) throw new Error(dialogtext(frueher.element));
+  feldZu(frueher.element, "Datum").value = "2026-11-02";
+  dialog.ausloesen("input");
+  if (!dialogtext(frueher.element).includes("Der Zähler startet dann neu.")) throw new Error(dialogtext(frueher.element));
+  await speichern(frueher.element);
+  if (frueher.gerufen.length !== 1 || frueher.gerufen[0].bereich !== "date" || frueher.gerufen[0].daten.date !== "2026-11-02") throw new Error(JSON.stringify(frueher.gerufen));
+
+  const rest = oeffnen(ZAEHLT, "Erledigt", REST);
+  taste(rest.element.shadowRoot, "Reststunden").ausloesen("click");
+  if (feldZu(rest.element, "Noch").value !== "120") throw new Error("Rest ohne Vorgabe");
+  feldZu(rest.element, "Noch").value = "80";
+  await speichern(rest.element);
+  if (rest.gerufen.length !== 1 || rest.gerufen[0].bereich !== "number" || rest.gerufen[0].daten.value !== 80) throw new Error(JSON.stringify(rest.gerufen));
+  faelle.push("HeatNexus zählt: Erledigt und Reststunden");
+}
+
+{
+  // Der Fuß steht nur, wo sich etwas tun lässt; im Modus Anordnung bleibt die Kachel ohne ihn.
+  const { element } = panelBauen();
+  const abschnitt = { art: "pflege", kennung: "k", titel: "PuroWIN" };
+  const fuss = (b, wahl) => {
+    const taste = element._befundKachel({ abschnitt, b: { status: "unauffaellig", stufe: "belastbar", ...b }, anlageId: "a" }, null, wahl).querySelector(".kachel-fuss");
+    return taste && taste.textContent;
+  };
+  const abgas = { art: "abgas", wert: 3, angaben: {}, eingabe: { art: "datum", entity: DATUM, pflege: "hauptreinigung" } };
+  const texte = [fuss({ ...BRENNSTOFF, wert: 40 }), fuss(ZAEHLT), fuss(abgas), fuss({ art: "laufzeit", wert: 2, angaben: {} }), fuss(ZAEHLT, { spurTasten: false })];
+  if (JSON.stringify(texte) !== '["Anpassen","Erledigt",null,null,null]') throw new Error(JSON.stringify(texte));
+  // Am Messwert mit Reinigungsdatum bleibt das Nachtragen im Fenster.
+  if (!taste(element._befundEingabe(abgas), "Datum nachtragen")) throw new Error("Datum nachtragen fehlt");
+  faelle.push("Fuß der Kachel: Anpassen, Erledigt oder nichts");
 }
 
 {
@@ -523,7 +648,7 @@ const LIEFERUNGEN = {
 {
   // Wo die Steuerung ein Warnlevel Lagerraum führt, nennt der Dialog den Wert, der dorthin geht.
   const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2.04, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
-  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const { element } = oeffnen(lager, "Anpassen");
   const dialog = element.shadowRoot.querySelector(".dialog");
   const satz = () => element.shadowRoot.querySelector(".befund-warnlevel");
   if (!satz() || !satz().hidden) throw new Error("Satz vor der Eingabe sichtbar");
@@ -537,7 +662,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element } = oeffnen(BRENNSTOFF_T, "Lieferung eintragen");
+  const { element } = oeffnen(BRENNSTOFF_T, "Anpassen");
   if (element.shadowRoot.querySelector(".befund-warnlevel")) throw new Error("Warnlevel ohne Lagerraum");
   faelle.push("Lagerraum: ohne Warnlevel an der Steuerung kein Satz");
 }
@@ -545,7 +670,7 @@ const LIEFERUNGEN = {
 {
   // Scheitert nur das Warnlevel, ist die Lieferung gespeichert: Fenster zu, Meldung dazu.
   const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 1, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
-  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const { element } = oeffnen(lager, "Anpassen");
   const gemeldet = [];
   element._melden = (text) => gemeldet.push(text);
   element._hass.callService = async () => {
@@ -625,9 +750,9 @@ const LIEFERUNGEN = {
 {
   // Der Satz zum Warnlevel steht über den Tasten, in normaler Schrift.
   const lager = { art: "brennstoff", angaben: { einheit: "t", bestand: 2, lagerraum: { hoechst: 30 } }, eingabe: { art: "vorrat", entity: VORRAT } };
-  const { element } = oeffnen(lager, "Lieferung eintragen");
+  const { element } = oeffnen(lager, "Anpassen");
   const satz = element.shadowRoot.querySelector(".befund-warnlevel");
-  if (!satz.parentNode.classList.contains("dialog-leiste") || satz.classList.contains("befund-leise")) throw new Error("Satz nicht über den Tasten");
+  if (!satz.parentNode.classList.contains("befund-modus") || satz.classList.contains("befund-leise")) throw new Error("Satz nicht über den Tasten");
   faelle.push("Lagerraum: Satz über den Tasten");
 }
 

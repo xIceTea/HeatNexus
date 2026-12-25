@@ -17,6 +17,9 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Fenster nimmt Lieferung und gezählten Bestand auf und zeigt den Vorrat danach.
+- BioWIN, PuroWIN: „Erledigt“ setzt auf Wunsch den Zähler für Reinigung oder Hauptreinigung zurück.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.

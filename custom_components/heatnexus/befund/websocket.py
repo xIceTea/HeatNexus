@@ -17,6 +17,7 @@ import voluptuous as vol
 from .. import hybridpreis, strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
+from ..geraete.quittung import pflegetaste
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
 from . import (
@@ -80,6 +81,14 @@ async def _nacht_einsetzen(
                 befund["angaben"]["nacht"] = haus.nacht(befund["wert"], raum, aussen)
 
 
+def _zuruecksetzen(register: er.EntityRegistry, device_id: str, pflege_art: str) -> str | None:
+    """Die Taste, die den Zähler am Kessel neu startet; eine abgeschaltete Entität zählt nicht."""
+    kennung = pflegetaste(device_id, pflege_art)
+    entity_id = register.async_get_entity_id("button", DOMAIN, kennung) if kennung else None
+    eintrag = register.async_get(entity_id) if entity_id else None
+    return entity_id if eintrag and eintrag.disabled_by is None else None
+
+
 def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str | None] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
@@ -106,8 +115,12 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
             if rest := register.async_get_entity_id("number", DOMAIN, f"{basis}-rest"):
                 eingabe |= {"rest": rest, "erledigt": erledigt}
-            elif art == "pflege_verdampfer" and erledigt:
+            elif art.startswith("pflege_") and erledigt:
                 eingabe["erledigt"] = erledigt
+            elif art.startswith("pflege_") and (
+                taste := _zuruecksetzen(register, device_id, pflege_art)
+            ):
+                eingabe["zuruecksetzen"] = taste
             return eingabe
     return None
 
