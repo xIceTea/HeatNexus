@@ -48,7 +48,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
-- „Zählerstand nachtragen“ versteht Tausenderpunkte wie in „18.200“ und meldet unklare Eingaben.
+- „Zählerstand nachtragen“ nimmt Eingaben wie „18.200“ an und lehnt unklare ab.
 - Hilfe: Die Suche findet das Nachtragen von Zählerständen, und die Erklärung nennt den Ort.
 - Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.

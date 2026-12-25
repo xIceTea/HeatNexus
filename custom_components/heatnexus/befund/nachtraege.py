@@ -60,7 +60,7 @@ async def _antwort(hass: HomeAssistant) -> dict[str, Any]:
             "einheit": b.get("unit") or "",
             "anlage": c.label or c.host,
             # Bis zu diesem Betrag lässt sich ein Nachtrag nicht zurücknehmen.
-            "klein": IN_DER_FRIST.get(gnmn_aus_oid(b["oid"])),
+            "klein": IN_DER_FRIST.get(gnmn_aus_oid(b["oid"]) or ""),
         }
         if not (nachtraege := sammler.archiv.nachtraege.get(b["oid"])):
             continue
