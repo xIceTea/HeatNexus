@@ -59,7 +59,7 @@ function oeffnen(befund, beschriftung, states = {}) {
 }
 
 async function speichern(element) {
-  taste(element.shadowRoot, "Speichern").ausloesen("click");
+  (taste(element.shadowRoot, "Speichern") || taste(element.shadowRoot, "Eintragen")).ausloesen("click");
   await abwarten();
 }
 
@@ -474,10 +474,10 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
 {
   // Der Kessel zählt: nach Bestätigung genau ein Druck, auch bei Doppelklick; das Datum trägt der Server ein.
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
-  if (titel(element) !== "Hauptreinigung erledigt?" || danach(element) !== "in 61 Tagen") throw new Error(dialogtext(element));
+  if (titel(element) !== "Zähler zurücksetzen?" || danach(element) !== "in 61 Tagen") throw new Error(dialogtext(element));
   if (taste(element.shadowRoot, "Reststunden") || felder(element).length) throw new Error("Umschalter oder Feld beim Zähler am Kessel");
   if (gerufen.length) throw new Error("geschrieben vor der Bestätigung");
-  const ja = taste(element.shadowRoot, "Zähler zurücksetzen");
+  const ja = taste(element.shadowRoot, "Zurücksetzen");
   ja.ausloesen("click");
   ja.ausloesen("click");
   await abwarten();
@@ -495,7 +495,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   const wahl = "select.biowin_reinigung_bestaetigen";
   const befund = { ...MIT_QUITTUNG, eingabe: { ...MIT_QUITTUNG.eingabe, zuruecksetzen: wahl } };
   const { element, gerufen } = oeffnen(befund, "Erledigt", { [wahl]: { entity_id: wahl, state: "No", attributes: { options: ["No", "Yes"] } } });
-  taste(element.shadowRoot, "Zähler zurücksetzen").ausloesen("click");
+  taste(element.shadowRoot, "Zurücksetzen").ausloesen("click");
   await abwarten();
   const [ruf] = gerufen;
   if (gerufen.length !== 1 || ruf.bereich !== "select" || ruf.dienst !== "select_option" || ruf.daten.entity_id !== wahl || ruf.daten.option !== "Yes") {
@@ -516,7 +516,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   // Fällt die Steuerung bei offenem Fenster aus, geht nichts hinaus.
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
   element._hass.states = { ...element._hass.states, [QUITTUNG]: { state: "unavailable", attributes: {} } };
-  taste(element.shadowRoot, "Zähler zurücksetzen").ausloesen("click");
+  taste(element.shadowRoot, "Zurücksetzen").ausloesen("click");
   await abwarten();
   if (gerufen.length || element.shadowRoot.querySelector(".befund-fehler").hidden) throw new Error(JSON.stringify(gerufen));
   faelle.push("Zähler zurücksetzen: Steuerung weg, kein Aufruf");
@@ -526,12 +526,51 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   // Ohne Taste oder mit einer nicht verfügbaren bleibt die Eingabe des Datums.
   for (const [b, states] of [[MIT_QUITTUNG, {}], [MIT_QUITTUNG, { [QUITTUNG]: { state: "unavailable", attributes: {} } }], [{ ...PFLEGE, angaben: { rest_h: 900 } }, BEREIT]]) {
     const { element, gerufen } = oeffnen(b, "Erledigt", states);
-    if (taste(element.shadowRoot, "Zähler zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
+    if (taste(element.shadowRoot, "Zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
     if (!dialogtext(element).includes("Den Zähler am Kessel bitte dort zurücksetzen.")) throw new Error(dialogtext(element));
     await speichern(element);
     if (gerufen.length !== 1 || gerufen[0].bereich !== "date" || gerufen[0].daten.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
   }
   faelle.push("Ohne Taste der Steuerung: nur das Datum");
+}
+
+{
+  // Nach dem Zurücksetzen sagt die Taste, dass der neue Stand geholt wird, bis der Kessel ihn meldet.
+  const { element } = panelBauen();
+  Object.assign(element._hass.states, BEREIT);
+  let stand = MIT_QUITTUNG;
+  const laden = () => ({ anlagen: { a: { lage: {}, abschnitte: [{ art: "pflege", kennung: "k", titel: "PuroWIN", befunde: [stand] }] } } });
+  let geladen = 0;
+  element._hass.callWS = async () => (geladen++, laden());
+  const kachel = () => element._befundKachel({ abschnitt: { art: "pflege", kennung: "k", titel: "PuroWIN" }, b: { status: "unauffaellig", stufe: "belastbar", ...stand }, anlageId: "a" });
+  const alt = element.shadowRoot.appendChild(kachel()).querySelector(".kachel-fuss");
+  alt.ausloesen("click");
+  taste(element.shadowRoot, "Zurücksetzen").ausloesen("click");
+  await abwarten();
+  if (alt.textContent !== "wird aktualisiert …" || !alt.disabled) throw new Error(`Taste nach dem Zurücksetzen: ${alt.textContent}`);
+  // Auch eine neu gebaute Kachel zeigt den laufenden Vorgang.
+  if (kachel().querySelector(".kachel-fuss").textContent !== "wird aktualisiert …") throw new Error("Vorgang geht beim Neubau verloren");
+  if (!geladen) throw new Error("kein neuer Stand geholt");
+  stand = { ...MIT_QUITTUNG, angaben: { rest_h: 1500 } };
+  element._befundLaden();
+  await abwarten();
+  if (alt.textContent !== "übernommen ✓") throw new Error(`Taste nach dem neuen Stand: ${alt.textContent}`);
+  faelle.push("Zähler zurücksetzen: Taste zeigt das Holen des neuen Stands");
+}
+
+{
+  // Eine langsame Steuerung: Bis sie annimmt, sagt die Bestätigung, was geschieht; nach einer Ablehnung geht es erneut.
+  const { element } = oeffnen(MIT_QUITTUNG, "Erledigt", BEREIT);
+  let ablehnen;
+  element._hass.callService = () => new Promise((_, nein) => (ablehnen = nein));
+  const ja = taste(element.shadowRoot, "Zurücksetzen");
+  ja.ausloesen("click");
+  await abwarten();
+  if (ja.textContent !== "wird übertragen …" || !ja.disabled) throw new Error(ja.textContent);
+  ablehnen(new Error("abgelehnt"));
+  await abwarten();
+  if (ja.textContent !== "Zurücksetzen" || ja.disabled || element._vorgaenge.size) throw new Error("nach der Ablehnung nicht wieder bereit");
+  faelle.push("Zähler zurücksetzen: Übertragung und Ablehnung sichtbar");
 }
 
 const ZAEHLT = {

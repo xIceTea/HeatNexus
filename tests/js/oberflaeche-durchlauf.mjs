@@ -2330,7 +2330,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorher = dienstAufrufe.length;
   behaelter.ausloesen("click");
   const frage = text(wurzel.querySelector(".dialog-text"));
-  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ja, ausführen").ausloesen("click");
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ausführen").ausloesen("click");
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
@@ -2440,7 +2440,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorErledigt = dienstAufrufe.length;
   wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Erledigt").ausloesen("click");
   const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
-  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Speichern").ausloesen("click");
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
   await sackRunde();
   bilanz.wartungKacheln.quelle.fensterMitRest = {
     zeilen,

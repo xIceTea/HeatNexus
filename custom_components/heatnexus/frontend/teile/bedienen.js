@@ -142,7 +142,7 @@ export const BedienenMixin = (Basis) =>
       const ausloesen = document.createElement("button");
       ausloesen.type = "button";
       ausloesen.className = `dialog-taste ${art}`;
-      ausloesen.textContent = this._t(ja || "Ja, ausführen");
+      ausloesen.textContent = this._t(ja || "Ausführen");
       leiste.append(abbrechen, ausloesen);
       // `taste` bekommt die Bestätigungstaste, etwa um sie bei unplausibler Eingabe zu sperren.
       if (taste) taste(ausloesen);

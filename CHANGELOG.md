@@ -10,6 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
@@ -25,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung oder Hauptreinigung zurück.
+- Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
 - Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
 - Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
 - Übersicht: Pflege, Vorrat und Außentemperatur stehen nicht mehr doppelt im Systemstatus.

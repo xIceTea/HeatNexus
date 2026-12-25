@@ -72,6 +72,15 @@ const VERBINDUNG = {
   gestoert: { text: "Gestört", symbol: "mdi:lan-disconnect", stufe: "fehler" },
 };
 
+// Was die Bestätigung im Schnellzugriff auslöst, steht auf der Taste.
+const VERB = {
+  warmwasser_laden: "Jetzt laden",
+  reinigung: "Zähler zurücksetzen",
+  hauptreinigung: "Zähler zurücksetzen",
+  serviceausbrand: "Ausbrand starten",
+};
+const verbVon = (eintrag) => VERB[String(eintrag.kennung).split("|").pop()] || (eintrag.titel_abbrechen ? "Starten" : null);
+
 export const UebersichtMixin = (Basis) =>
   class extends Basis {
   // -------------------------------------------------------------------
@@ -927,7 +936,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Ja, beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
           ))
         ) {
           return;
@@ -971,9 +980,9 @@ export const UebersichtMixin = (Basis) =>
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder);
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
         return;
       }
       taste.disabled = true;

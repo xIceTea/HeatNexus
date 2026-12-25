@@ -1068,6 +1068,8 @@ def eingabe() -> dict:
         "Vorrat anpassen: Umschalter und Vorrat danach",
         "Zähler zurücksetzen: ein Druck auf die Taste der Steuerung",
         "Zähler zurücksetzen: Abbruch schreibt nichts",
+        "Zähler zurücksetzen: Taste zeigt das Holen des neuen Stands",
+        "Zähler zurücksetzen: Übertragung und Ablehnung sichtbar",
         "Zähler zurücksetzen: Steuerung weg, kein Aufruf",
         "Ohne Taste der Steuerung: nur das Datum",
         "HeatNexus zählt: Erledigt und Reststunden",

@@ -166,6 +166,9 @@ export const BEFUND = `
   .kachel-fuss { justify-content: center; padding: 6px 10px; color: var(--hn-akzent-schrift); cursor: pointer; }
   .kachel-fuss:hover { background: color-mix(in srgb, var(--hn-text) 5%, var(--hn-karte)); }
   .kachel-fuss:disabled { opacity: var(--hn-gesperrt); cursor: default; }
+  /* Laufende Rückmeldung an der Taste: gesperrt, aber gut lesbar. */
+  .kachel-fuss:is(.laeuft, .erfolg) { opacity: 1; color: var(--hn-gedaempft); }
+  .kachel-fuss.erfolg { color: var(--hn-gut); }
   .kachel-stell { justify-content: space-between; color: var(--hn-text); }
   .kachel-stell > span { min-width: 0; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; }
   .kachel-stell small { display: block; font-size: var(--hn-schrift-11); font-weight: 500; color: var(--hn-gedaempft); }

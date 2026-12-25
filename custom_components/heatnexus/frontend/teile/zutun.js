@@ -166,7 +166,7 @@ export const ZuTunMixin = (Basis) =>
       else if (taste) {
         const knopf = this._wartungTaste(taste.text, () => this._zuTunAusfuehren(eintrag));
         knopf.setAttribute("aria-label", `${taste.text}: ${eintrag.titel}`);
-        zeile.appendChild(knopf);
+        zeile.appendChild(taste.art === "eintragen" ? this._vorgangAn(knopf, eintrag.stelle.b, eintrag.titel) : knopf);
       }
       return zeile;
     }

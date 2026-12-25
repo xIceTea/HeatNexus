@@ -10,17 +10,17 @@ import { heuteServer } from "./zeit.js";
 
 // Titel und Fragen je Pflege; der Schlüssel kommt vom Server (`eingabe.pflege`).
 const PFLEGE_TEXTE = {
-  reinigung: { titel: "Reinigung erledigt?", wann: "Wann wurde gereinigt?", naechste: "Nächste Reinigung" },
-  hauptreinigung: { titel: "Hauptreinigung erledigt?", wann: "Wann war die Hauptreinigung?", naechste: "Nächste Hauptreinigung" },
-  wartung: { titel: "Wartung erledigt?", wann: "Wann war die Wartung?" },
-  asche: { titel: "Asche entleert?", wann: "Wann wurde die Asche entleert?" },
-  jahresreinigung: { titel: "Jahresreinigung erledigt?", wann: "Wann war die Jahresreinigung?" },
-  verdampfer: { titel: "Verdampfer gereinigt?", wann: "Wann wurde der Verdampfer gereinigt?" },
+  reinigung: { titel: "Reinigung eintragen", wann: "Wann wurde gereinigt?" },
+  hauptreinigung: { titel: "Hauptreinigung eintragen", wann: "Wann war die Hauptreinigung?" },
+  wartung: { titel: "Wartung eintragen", wann: "Wann war die Wartung?" },
+  asche: { titel: "Ascheentleerung eintragen", wann: "Wann wurde die Asche entleert?" },
+  jahresreinigung: { titel: "Jahresreinigung eintragen", wann: "Wann war die Jahresreinigung?" },
+  verdampfer: { titel: "Reinigung des Verdampfers eintragen", wann: "Wann wurde der Verdampfer gereinigt?" },
 };
-const PFLEGE_SONST = { titel: "Pflege erledigt?", wann: "Wann war die letzte Pflege?" };
+const PFLEGE_SONST = { titel: "Pflege eintragen", wann: "Wann war die letzte Pflege?" };
 const T_ZURUECKSETZEN = {
-  reinigung: "Der Zähler am Kessel startet neu. Bitte nur nach einer Reinigung zurücksetzen.",
-  hauptreinigung: "Der Zähler am Kessel startet neu. Bitte nur nach einer Hauptreinigung zurücksetzen.",
+  reinigung: "Nach der Reinigung beginnt der Zähler am Kessel von vorn. Den Tag trägt HeatNexus ein, sobald der Kessel den neuen Stand meldet.",
+  hauptreinigung: "Nach der Hauptreinigung beginnt der Zähler am Kessel von vorn. Den Tag trägt HeatNexus ein, sobald der Kessel den neuen Stand meldet.",
 };
 
 function element(tag, klasse, text) {
@@ -52,7 +52,7 @@ export const BefundEingabeMixin = (Basis) =>
       if (!e || !e.entity) return null;
       const leiste = element("div", "befund-eingabe");
       const aktion = this._befundAktion(b);
-      if (aktion) leiste.appendChild(this._befundTaste(aktion.text, aktion.tun));
+      if (aktion) leiste.appendChild(this._vorgangAn(this._befundTaste(aktion.text, aktion.tun), b));
       // Wo „Erledigt“ den Zähler am Kessel zurücksetzt, trägt HeatNexus den Tag selbst ein; hier lässt er sich berichtigen.
       if (!aktion || this._zuruecksetzbar(e)) leiste.appendChild(this._befundTaste(this._t("Datum nachtragen"), () => this._befundDatum(b)));
       return leiste;
@@ -76,14 +76,14 @@ export const BefundEingabeMixin = (Basis) =>
     /** Der Kessel zählt selbst: nach Bestätigung genau ein Druck auf seine Taste. Den Tag trägt HeatNexus beim Sprung des Zählers ein. */
     _zaehlerZuruecksetzen(b) {
       const e = b.eingabe;
-      const texte = PFLEGE_TEXTE[e.pflege];
       this._befundFenster({
-        titel: this._t(texte.titel),
-        ja: this._t("Zähler zurücksetzen"),
+        titel: this._t("Zähler zurücksetzen?"),
+        ja: this._t("Zurücksetzen"),
+        nachher: () => this._vorgangHolen(b),
         fehltext: this._t("Die Steuerung hat die Eingabe nicht angenommen."),
         modi: [{
           frage: () => this._t(T_ZURUECKSETZEN[e.pflege]),
-          zeile: [this._t(texte.naechste), () => this._naechstePflege(b)],
+          zeile: [this._t("Bisher"), () => this._naechstePflege(b)],
           felder: [],
           lesen: () => (this._zuruecksetzbar(e) ? e.zuruecksetzen : null),
           speichern: async (entity) => {
@@ -91,7 +91,6 @@ export const BefundEingabeMixin = (Basis) =>
             // Ältere Kessel führen statt der Taste eine Auswahl Nein/Ja; „Ja“ steht an zweiter Stelle.
             const daten = wahl ? { entity_id: entity, option: this._hass.states[entity].attributes.options[1] } : { entity_id: entity };
             await this._hass.callService(wahl ? "select" : "button", wahl ? "select_option" : "press", daten, undefined, false);
-            this._melden(this._t("An die Steuerung übertragen."));
           },
         }],
       });
@@ -127,7 +126,7 @@ export const BefundEingabeMixin = (Basis) =>
       }];
       if (e.rest) modi.push(this._restModus(e.rest));
       const ohneRest = Boolean(e.rest) && (a.rest_h === undefined || a.rest_h === null);
-      this._befundFenster({ titel: this._t(texte.titel), modi, aktiv: ohneRest ? 1 : 0 });
+      this._befundFenster({ titel: this._t(texte.titel), modi, aktiv: ohneRest ? 1 : 0, ja: this._t("Eintragen"), nachher: () => this._vorgangFertig(b) });
     }
 
     /** Ob der Rest mit diesem Tag neu beginnt: nach der letzten Reinigung und soweit die Laufzeit seither gezählt ist. */
@@ -186,7 +185,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
     _vorratAnpassen(entity, b) {
-      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b)] });
+      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b)], nachher: () => this._vorgangFertig(b) });
     }
 
     _lieferModus(entity, b) {
@@ -592,9 +591,9 @@ export const BefundEingabeMixin = (Basis) =>
 
     /**
      * Ein Eingabefenster. Je Eintrag in `modi`: `frage`, `felder`, `lesen` (Werte oder `null` bei ungültiger
-     * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach lädt die Auswertung neu.
+     * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach folgt `nachher`, und die Auswertung lädt neu.
      */
-    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
+    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), nachher = null, fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
       const schleier = element("div", "schleier");
       const dialog = element("div", "dialog befund-form");
       const frage = element("div", "dialog-text");
@@ -641,13 +640,17 @@ export const BefundEingabeMixin = (Basis) =>
           return;
         }
         gesendet = sichern.disabled = true;
+        // Ein langsamer Kessel antwortet erst nach Sekunden; so lange sagt die Taste, was geschieht.
+        sichern.textContent = this._t("wird übertragen …");
         try {
           await gewaehlt.speichern(werte);
           zu();
+          if (nachher) nachher();
           this._befundLaden();
         } catch (err) {
           console.warn("HeatNexus: Eingabe nicht gespeichert", err);
           gesendet = sichern.disabled = false;
+          sichern.textContent = ja;
           this._melden(fehltext);
         }
       });

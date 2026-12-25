@@ -193,9 +193,8 @@ export const BefundKachelMixin = (Basis) =>
       if (aktion) {
         const fuss = knoten("button", "kachel-fuss", aktion.text);
         fuss.type = "button";
-        fuss.setAttribute("aria-label", `${aktion.text}: ${name || this._befundTitel(stelle.b)}`);
         fuss.addEventListener("click", aktion.tun);
-        rahmen.appendChild(fuss);
+        rahmen.appendChild(this._vorgangAn(fuss, stelle.b, name || this._befundTitel(stelle.b)));
       }
       return rahmen;
     }

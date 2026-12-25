@@ -221,6 +221,7 @@ export const BefundMixin = (Basis) =>
             this._befundLaden();
             return;
           }
+          this._vorgaengePruefen();
           this._befundFensterNeu();
           this._imBlickAlle();
           // Ein unveränderter Stand baut die Seite nicht neu; sonst spränge sie alle fünf Minuten.
