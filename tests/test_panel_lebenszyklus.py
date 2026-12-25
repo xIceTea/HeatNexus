@@ -181,6 +181,17 @@ def test_nach_dem_neuaufbau_steht_der_fokus_an_derselben_stelle(befund):
     assert fokus["maus"] is True, "Nach einem Mausklick springt kein Fokus"
 
 
+def test_beim_anordnen_folgt_der_fokus_der_karte(befund):
+    fokus = befund["fokusAnordnen"]
+    assert fokus["vorn"] == ["Nach vorn: Heizkreis 2", "Nach hinten: Heizkreis 2"]
+    assert fokus["hinten"] == ["Nach hinten: Heizkreis 2", "Nach vorn: Heizkreis 2"]
+    assert fokus["breiter"][0] == "Breiter: Puffer"
+    assert fokus["breiter"][-1] == "Schmaler: Puffer", "Am Rand geht der Fokus zur Gegenrichtung"
+    assert fokus["schmaler"][-1] == "Breiter: Puffer"
+    assert fokus["auge"] == ["Wieder einblenden: Heizkreis 1", "Ausblenden: Heizkreis 1"]
+    assert fokus["maus"] is None, "Nach einem Mausklick springt kein Fokus"
+
+
 def test_ein_fenster_gibt_den_fokus_auch_nach_einem_neuaufbau_zurueck(befund):
     fokus = befund["fokusHalten"]
     assert fokus["nachFenster"] == "Vorlauf 32,0 °C"
