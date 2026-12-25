@@ -27,7 +27,7 @@ ergebnis.leer = stapeln([], 3, () => 0);
 // Messen und Setzen an einer Attrappe: Höhe je Karte, frei änderbar.
 class Knoten {
   constructor(name, hoehe = 0) {
-    Object.assign(this, { name, hoehe, children: [], klassen: new Set(), werte: {}, versteckt: false });
+    Object.assign(this, { name, hoehe, children: [], dataset: {}, klassen: new Set(), werte: {}, versteckt: false });
     this.style = { setProperty: (k, v) => (this.werte[k] = v) };
     this.classList = {
       toggle: (k, an) => (an ? this.klassen.add(k) : this.klassen.delete(k)),
