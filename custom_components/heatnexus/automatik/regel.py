@@ -1291,9 +1291,13 @@ def _modell_ohne_vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) 
 def _absenkung_verboten(
     lage: Lage, g: Gedaechtnis, w: Werte, v: Vorhersage, eigen: bool, ersatz: bool
 ) -> Entscheidung | None:
-    """Wie beim Sonnentag: Absenkung nur eingeschaltet und nicht, wenn das Programm schon absenkt."""
+    """Wie beim Sonnentag: Absenkung nur eingeschaltet und nur mit dem Raumsoll des Tages als Bezug."""
     laeuft = eigen and g.absenkung_art == SONNE
-    if w.sonnentag and (laeuft or lage.betriebsart != ABSENKBETRIEB):
+    ohne_bezug = lage.betriebsart in OHNE_TAGESSOLL
+    if eigen and g.absenkung_art == PAUSE:
+        # Hier zeigt `2/9` auch den abgeschalteten Kreis; der Bezug stammt vom Beginn der Pause.
+        ohne_bezug = g.absenkung_nachts or lage.betriebsart == ABSENKBETRIEB
+    if w.sonnentag and (laeuft or not ohne_bezug):
         return None
     if laeuft:
         text = "Sonnentag ausgeschaltet – Absenkung beendet."
@@ -1335,6 +1339,7 @@ def _vorausschau_stufe(
         absenkung_bis=nach_minuten(lage.jetzt, minuten),
         absenkung_ziel=v.bis,
         absenkung_basis=g.absenkung_basis if gleich else soll,
+        absenkung_nachts=g.absenkung_nachts if eigen else lage.betriebsart in OHNE_TAGESSOLL,
         absenkung_soll=ziel,
         verlaengert=False,
     )

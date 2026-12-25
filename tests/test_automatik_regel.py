@@ -2386,6 +2386,29 @@ def test_ohne_abschaltung_und_ohne_absenkung_greift_das_hausmodell_nicht_ein(m, 
     assert "schaltet den Heizkreis für eine Heizpause nicht ab" in e.begruendung
 
 
+@pytest.mark.parametrize("stufe", ["pause", "absenkung"])
+@pytest.mark.parametrize("betriebsart", [0, 8, 17, 21])
+def test_nachts_nimmt_das_hausmodell_den_absenksoll_nicht_als_bezug(m, w, vh, betriebsart, stufe):
+    """Schaltet die Steuerung den Kreis nachts ab, zeigt `1/1` trotzdem den Absenksoll."""
+    stand = _absenk(m, 5.5, soll=18.0, betriebsart=betriebsart, vorhersage=_vh(vh, stufe))
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen, e.gedaechtnis) == (m.Zustand.PROGRAMM, (), m.Gedaechtnis())
+
+
+@pytest.mark.parametrize(
+    ("beginn", "folge"), [(1, [("absenken", 19.5)]), (0, [("absenkung_ende", None)])]
+)
+def test_nach_der_pause_senkt_das_hausmodell_nur_gegen_den_tagessoll(m, w, vh, beginn, folge):
+    """Während der Pause zeigt `2/9` den abgeschalteten Kreis, auch wenn sie am Tag begann."""
+    soll = 21.0 if beginn else 18.0
+    stand = _absenk(m, 18.5, soll=soll, betriebsart=beginn, vorhersage=_vh(vh, "pause"))
+    g = m.entscheiden(stand, m.Gedaechtnis(), w).gedaechtnis
+    assert (g.absenkung_art, g.absenkung_basis) == (m.PAUSE, soll)
+    stand = _absenk(m, 18.5, soll=14.0, betriebsart=0, vorhersage=_vh(vh, "absenkung"))
+    e = m.entscheiden(stand, g, w)
+    assert [(a.art, a.soll) for a in e.aktionen] == folge
+
+
 def test_wird_es_milder_wechselt_das_hausmodell_einmal_in_die_pause(m, w, vh):
     g, arten = m.Gedaechtnis(), []
     for at in (5.8, 6.2, 5.8, 6.2, 5.8):
