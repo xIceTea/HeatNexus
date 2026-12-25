@@ -17,7 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Geändert
 
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
-- Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 ### Behoben
 
@@ -81,6 +81,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
+- Vorlage „Störung melden“: Kommt eine weitere Störung dazu, wird auch sie gemeldet.
+- Vorlage „Störung melden“: Nach einem kurzen Verbindungsausfall kommt dieselbe Meldung nicht noch einmal.
+- Schaubild, Dashboard: Der Puffer im Nebengebäude zeigt den Lauf der Übergabepumpe im Hauptgebäude.
+- Schaubild: Das Laufrad am Pumpenmodul folgt der Drehzahl der Pumpe statt der Anforderung.
+- Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
 - Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
 - Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
 - Verlauf: Bei vielen Heizkreisen fehlen deren Temperaturen nicht mehr in der Vorauswahl.
@@ -92,6 +97,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Bei mehreren Kesseln steht über den Werten, zu welchem sie gehören.
 - Im Blick: Lange Namen von Heizkreisen brechen seltener mitten im Wort um.
 - Automatik: Das Wort „Ziel“ unter der Skala bricht in schmalen Fenstern nicht mehr um.
+- Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
+- Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
+- Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

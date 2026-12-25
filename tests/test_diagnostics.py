@@ -186,6 +186,17 @@ async def test_der_name_einer_person_bleibt_draussen(diagnostics):
     }
 
 
+@pytest.mark.parametrize("behaelter", [tuple, set, frozenset])
+async def test_kennungen_in_tupeln_und_mengen_werden_ersetzt(diagnostics, behaelter):
+    """Auch verschachtelt; im fertigen Export werden beide ohnehin zu Listen."""
+    werte = {"a": [behaelter(["12345678-0-7-0"])], "b": behaelter(["192.0.2.7"]), "c": (1, None)}
+    assert diagnostics._anonymisieren(werte, {"12345678": "SN1-1"}) == {
+        "a": [["SN1-1-0-7-0"]],
+        "b": ["<adresse>"],
+        "c": [1, None],
+    }
+
+
 async def test_zeitspannen_sehen_nur_aehnlich_aus(diagnostics):
     spannen = "06:00-08:00-12:00"
     assert diagnostics._anonymisieren(spannen, {}) == spannen
