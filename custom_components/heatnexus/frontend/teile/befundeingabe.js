@@ -436,7 +436,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _lieferungLoeschen(b, lieferung, l = {}) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.")];
+      const saetze = [this._t("Diese Lieferung löschen? Der Vorrat sinkt um ihre Menge, außer er wurde danach neu eingetragen.")];
       // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert; nur die zuletzt eingetragene Befüllung ändert ihn.
       const lagerraum = (b.angaben || {}).lagerraum;
       if (lagerraum && typeof l.ohne === "number") {
@@ -567,11 +567,13 @@ export const BefundEingabeMixin = (Basis) =>
         wahl = modus.gruppenwahl && modus.gruppenwahl(umschalten);
         umschalten(modus.gruppe);
       }
+      // „Menge“ oder „Säcke“ steht direkt über den Feldern, die es umschaltet.
+      if (wahl) teil.insertBefore(wahl, raster);
       if (modus.mehr) {
         const klappe = element("details", "befund-mehr");
         const kopf = element("summary");
         kopf.append(this._symbolKnoten("mdi:chevron-down", "pfeil"), element("span", null, this._t("Weitere Angaben")));
-        klappe.append(kopf, ...[wahl, this._befundFelder(modus.mehr)].filter(Boolean));
+        klappe.append(kopf, this._befundFelder(modus.mehr));
         teil.appendChild(klappe);
       }
       if (modus.danach) rechnend.push(this._befundErgebnis(this._t("Vorrat danach"), modus.danach));

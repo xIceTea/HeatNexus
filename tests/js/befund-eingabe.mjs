@@ -101,6 +101,8 @@ const faelle = [];
 
 {
   const { element, gerufen } = oeffnen(BRENNSTOFF_T, "Anpassen");
+  const modus = element.shadowRoot.querySelector(".befund-modus");
+  if (!modus.children[0].className.includes("befund-umschalter") || taste(modus.querySelector(".befund-mehr"), "Säcke")) throw new Error("Säcke nicht neben der Menge");
   taste(element.shadowRoot, "Säcke").ausloesen("click");
   element.shadowRoot.querySelector(".befund-saecke-anzahl").value = "3";
   await speichern(element);
