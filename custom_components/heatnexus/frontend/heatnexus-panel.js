@@ -489,8 +489,8 @@ class HeatNexusPanel extends Grundlage {
       this._anlagen().forEach((eintrag) => {
         const ueberschrift = document.createElement("div");
         ueberschrift.className = "anlagen-trenner";
-        ueberschrift.textContent = eintrag.name || "Anlage";
-        ueberschrift.dataset.roh = "";
+        ueberschrift.textContent = eintrag.name || this._t("Anlage");
+        if (eintrag.name) ueberschrift.dataset.roh = "";
         const flaeche = this._anlagenInhalt(eintrag);
         flaechen.push(flaeche);
         inhalt.append(ueberschrift, flaeche);
@@ -598,7 +598,7 @@ class HeatNexusPanel extends Grundlage {
       // "Alle" stellt die Anlagen untereinander - mit Ueberschrift je Anlage,
       // damit man beim Scrollen sieht, wo die naechste anfaengt.
       const eintraege = [{ name: "Alle", index: -1 }].concat(
-        anlagen.map((a, index) => ({ name: a.name || `Anlage ${index + 1}`, index }))
+        anlagen.map((a, index) => ({ name: a.name || this._tMit("Anlage {nummer}", { nummer: index + 1 }), index }))
       );
       eintraege.forEach(({ name, index }) => {
         const taste = document.createElement("button");
@@ -607,7 +607,7 @@ class HeatNexusPanel extends Grundlage {
         taste.setAttribute("aria-selected", String(index === this._anlageIndex));
         taste.dataset.anlage = String(index);
         taste.textContent = name;
-        if (index >= 0) taste.dataset.roh = "";
+        if (index >= 0 && anlagen[index].name) taste.dataset.roh = "";
         taste.addEventListener("click", (ereignis) => {
           this._tastaturFokus = ereignis.detail === 0 ? `[data-anlage="${index}"]` : null;
           this._anlageIndex = index;

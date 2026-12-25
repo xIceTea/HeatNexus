@@ -208,7 +208,7 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
         re.compile(r"lagerraumbef(ü|ue)llung anfordern|lagerraum bef(ü|ue)llen", re.IGNORECASE),
         "Soll die Lagerraumbefüllung jetzt durchgeführt werden? Die Anlage "
         "gibt sie nur frei, wenn ihr Zustand das zulässt – ob sie freigegeben "
-        "ist und wie lange noch, steht danach unter „Lagerraum befüllen”.",
+        "ist und wie lange noch, steht danach unter „Lagerraum befüllen“.",
     ),
 )
 

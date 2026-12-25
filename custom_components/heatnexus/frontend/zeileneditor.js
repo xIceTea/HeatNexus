@@ -22,7 +22,7 @@ import {
   uhrzeit,
 } from "./zeitprogramm.js";
 import { tagesspur } from "./zeitprogrammseite.js";
-import { zahlHuelle } from "./teile/zahlfeld.js";
+import { zahlHuelle, zahlTastenBenennen } from "./teile/zahlfeld.js";
 
 const OHNE = (text) => text;
 
@@ -37,13 +37,23 @@ function taste(text, klasse, aktion) {
   return knopf;
 }
 
+/** Die Felder und Tasten einer Schaltzeit für Vorleser benennen: der Wert und das Entfernen nach der Uhrzeit. */
+function zeileBenennen(zeile, punkt, nummer, { zeit, wert, weg }, t) {
+  const uhr = uhrzeit(punkt.zeit);
+  zeit.setAttribute("aria-label", `${t("Schaltzeit")} ${nummer + 1}`);
+  const name = `${t(wert.tagName === "SELECT" ? "Schaltzustand" : "Solltemperatur")} ${t("ab")} ${uhr}`;
+  wert.setAttribute("aria-label", name);
+  const huelle = zeile.querySelector(".zahl-feld");
+  if (huelle) zahlTastenBenennen(huelle, name, t);
+  weg.setAttribute("aria-label", `${t("Schaltzeit entfernen")}: ${uhr}`);
+}
+
 /** Das Feld der Schaltzeit; es rastet auf die Viertelstunde und meldet die neue Zeit. */
-export function zeitFeld(punkt, t, geaendert) {
+export function zeitFeld(punkt, geaendert) {
   const feld = document.createElement("input");
   feld.type = "time";
   feld.step = String(ZEITRASTER * 60);
   feld.value = uhrzeit(punkt.zeit);
-  feld.setAttribute("aria-label", t("Schaltzeit"));
   feld.addEventListener("change", () => {
     const gelesen = minuten(feld.value);
     if (gelesen === null) {
@@ -72,7 +82,6 @@ export function wertFeld(punkt, grenzen, t, geaendert) {
     });
     auswahl.value = punkt.wert >= 0.5 ? "1" : "0";
     auswahl.addEventListener("change", () => geaendert(Number(auswahl.value)));
-    auswahl.setAttribute("aria-label", t("Schaltzustand"));
     return auswahl;
   }
   const bereich = grenzen.bereich || FORMATBEREICH;
@@ -90,7 +99,6 @@ export function wertFeld(punkt, grenzen, t, geaendert) {
       geaendert(gerastert);
     } else feld.value = String(punkt.wert);
   });
-  feld.setAttribute("aria-label", t("Solltemperatur"));
   return feld;
 }
 
@@ -101,8 +109,9 @@ function punktZeile(modell, nummer, { grenzen, t, neu }) {
   const ab = document.createElement("span");
   ab.className = "zp-ze-ab";
   ab.textContent = t("ab");
-  const zeit = zeitFeld(punkt, t, (gelesen) => {
+  const zeit = zeitFeld(punkt, (gelesen) => {
     punkt.zeit = gelesen;
+    benennen();
     neu(false);
   });
   zeit.className = "zp-ze-feld";
@@ -122,9 +131,10 @@ function punktZeile(modell, nummer, { grenzen, t, neu }) {
     neu(true);
   });
   weg.title = t("Schaltzeit entfernen");
-  weg.setAttribute("aria-label", t("Schaltzeit entfernen"));
   weg.dataset.fokus = `weg:${nummer}`;
   zeile.append(ab, zeit, ...werte, weg);
+  const benennen = () => zeileBenennen(zeile, punkt, nummer, { zeit, wert, weg }, t);
+  benennen();
   return zeile;
 }
 
@@ -308,10 +318,12 @@ export function editorKnoten(bloecke, optionen = {}) {
   const blockKnoten = (block, stelle) => {
     const kasten = document.createElement("div");
     kasten.className = "zp-block";
+    kasten.setAttribute("role", "group");
 
     const kopf = document.createElement("div");
     kopf.className = "zp-blockkopf";
     kopf.textContent = `${t("Block")} ${stelle + 1} · ${tagesbereich(block.tage, t)}`;
+    kasten.setAttribute("aria-label", kopf.textContent);
     kasten.appendChild(kopf);
 
     const tage = document.createElement("div");
@@ -394,8 +406,9 @@ export function editorKnoten(bloecke, optionen = {}) {
     const zeile = document.createElement("div");
     zeile.className = "zp-punkt";
 
-    const zeit = zeitFeld(punkt, t, (gelesen) => {
+    const zeit = zeitFeld(punkt, (gelesen) => {
       punkt.zeit = gelesen;
+      benennen();
     });
 
     // Die Einheit hinter der Uhrzeit. Ohne sie steht im Editor eine nackte
@@ -417,13 +430,14 @@ export function editorKnoten(bloecke, optionen = {}) {
     weg.className = "zp-weg";
     weg.appendChild(symbol("mdi:trash-can-outline"));
     weg.title = t("Schaltzeit entfernen");
-    weg.setAttribute("aria-label", t("Schaltzeit entfernen"));
     weg.addEventListener("click", () => {
       block.punkte.splice(nummer, 1);
       zeichnen();
     });
 
     zeile.append(zeit, zeitEinheit, werte, weg);
+    const benennen = () => zeileBenennen(zeile, punkt, nummer, { zeit, wert, weg }, t);
+    benennen();
     return zeile;
   };
 

@@ -47,7 +47,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
-- Panel: Vorleser nennen zu Zahlen im Schaubild den Namen und zu Rückfragen den Text.
+- Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
+- Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
+- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
@@ -62,6 +64,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
 - Heizkosten: Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
 - Strompreise von Nord Pool und Tibber werden außerhalb der mitteleuropäischen Zeit nicht mehr halbstündlich abgefragt.
+- AeroWIN Klassik, Premium: Die Auswertung nennt den mittleren COP nicht mehr Arbeitszahl.
 - BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
 - Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
 - Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
