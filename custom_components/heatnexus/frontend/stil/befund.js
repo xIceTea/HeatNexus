@@ -64,7 +64,7 @@ export const BEFUND = `
   }
   /* Karte „Zu tun“ in der Wartung: je Punkt eine Zeile, die Taste rechts, am Handy unter dem Text. */
   .zutun-liste { display: grid; gap: 8px; }
-  .zutun-zeile, .zutun-leer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+  .zutun-zeile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
   .zutun-zeile { padding: 10px 12px; border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); }
   .zutun-zeile.dringend > .befund-punkt { background: var(--hn-fehler); }
   .zutun-zeile > .zp-taste { background: var(--hn-karte); }

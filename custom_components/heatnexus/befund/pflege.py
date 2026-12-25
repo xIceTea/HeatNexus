@@ -57,6 +57,8 @@ class Pflege:
     turnus_monate: int | None = None
     # Der Schalter, mit dem die Steuerung diese Meldung an- und abstellt.
     schalter: str | None = None
+    # Die Restlaufzeit eines Ereignisses; ihre Langzeitstatistik kennt auch frühere Einsätze.
+    restlaufzeit: str | None = None
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -473,6 +475,8 @@ def befund(
 def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object) -> list[str]:
     """Jeder Tag mit erledigter Pflege in einer Stundenreihe `(JJJJ-MM-TT HH, Wert)`."""
     werte = [w for _, w in reihe if zahl(w) is not None]
+    if pflege.weise == EREIGNIS:
+        return sorted({zeit[:10] for zeit, wert in reihe if (zahl(wert) or 0) > 0})
     hoch = hoechst(max_feld, max(werte) if werte else None)
     tage: list[str] = []
     davor = False
