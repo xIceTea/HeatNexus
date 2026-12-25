@@ -57,8 +57,8 @@ PAUSE_EINSTIEG_K = 1.5
 # Bis so weit unter der Rückkehrgrenze trägt eine milde AT die Pause, wenn die Räume deutlich zu warm sind.
 PAUSE_MILD_K = 4.0
 PAUSE_ERNEUERN_REST = timedelta(minutes=30)
-# Mit der längsten Dauer kommt eine Pause an einem Tag auf so viele Vorgaben; mehr löst auch eine kürzere nicht aus.
-PAUSE_VORGABEN_JE_TAG = 3
+# So lange nach Beginn oder Mitternacht erneuert eine gekürzte Pause; danach wäre es die vierte Vorgabe des Tages.
+PAUSE_ERNEUERN_BIS = 2 * (timedelta(minutes=MAX_MINUTEN) - PAUSE_ERNEUERN_REST)
 PAUSE_NACHRUECKEN_K = 1.0
 # Der Vorlauf-Soll steht nach dem Abschalten noch für den Pumpennachlauf.
 PAUSE_NACHLAUF = timedelta(minutes=15)
@@ -458,7 +458,8 @@ def _raeumen(lage: Lage, g: Gedaechtnis, w: Werte) -> Gedaechtnis:
         return g
     neu = ohne_absenkung(g)
     # Läuft die Vorgabe ab, bevor ihr Ende fertig gezählt ist, gilt der Tag wie nach diesem Ende.
-    if g.absenkung_art == PAUSE and (lage.pausenende_zaehlt or _pause_zu_kalt(lage, g, w)):
+    beendet = lage.pausenende_zaehlt or _pause_zu_kalt(lage, g, w)
+    if g.absenkung_art == PAUSE and (beendet or _pause_ausgereizt(g, g.absenkung_bis)):
         return replace(neu, pause_sperre=g.absenkung_bis.date().isoformat())
     return neu
 
@@ -1081,22 +1082,16 @@ def _pause_minuten(lage: Lage, g: Gedaechtnis, w: Werte) -> int:
         if at < kalt:
             # Mit der Reserve zum Erneuern; stimmt die Prognose, endet die Pause vor dem nächsten Schreiben.
             bis = _ganze_minuten(lage.jetzt, zeit + PAUSE_ERNEUERN_REST)
-            minuten = max(MIN_MINUTEN, min(MAX_MINUTEN, bis))
-            return minuten if _kuerzer_erlaubt(lage, g, minuten) else MAX_MINUTEN
+            return max(MIN_MINUTEN, min(MAX_MINUTEN, bis))
     return MAX_MINUTEN
 
 
-def _kuerzer_erlaubt(lage: Lage, g: Gedaechtnis, minuten: int) -> bool:
-    """Ob der Tag auch dann mit seinen Vorgaben auskommt, wenn die Pause entgegen der Prognose weiterläuft."""
-    reserve = PAUSE_ERNEUERN_REST // timedelta(minutes=1)
-    takt = MAX_MINUTEN - reserve
-    mitternacht = lage.jetzt.replace(hour=0, minute=0, second=0, microsecond=0)
-    seit = max(mitternacht, g.absenkung_von or lage.jetzt)
-    bisher = 1 + _ganze_minuten(seit, lage.jetzt) // takt
-    tagesrest = _ganze_minuten(lage.jetzt, mitternacht + timedelta(days=1))
-    rest = tagesrest - (minuten - reserve)
-    folgende = 0 if rest <= 0 else 1 + rest // takt
-    return bisher + folgende <= PAUSE_VORGABEN_JE_TAG
+def _pause_ausgereizt(g: Gedaechtnis, zeit: datetime) -> bool:
+    """Ob eine Pause, die entgegen der Prognose weiterlief, heute nicht mehr erneuert wird."""
+    if not g.pause_gekuerzt or g.absenkung_von is None:
+        return False
+    mitternacht = zeit.replace(hour=0, minute=0, second=0, microsecond=0)
+    return dauer(max(mitternacht, g.absenkung_von), zeit) >= PAUSE_ERNEUERN_BIS
 
 
 def _pause_schreiben(
@@ -1203,6 +1198,7 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     ziel = pause_soll(lage, w)
     alt = g.absenkung_soll if g.absenkung_soll is not None else ziel
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
+    knapp = knapp and not _pause_ausgereizt(g, lage.jetzt)
     # Ohne `3/53` hängt das Ende am geschriebenen Raumsoll: Er rückt mit der AT nach oben, nie nach unten.
     nach_soll = lage.absenkbetrieb is None and ziel is not None
     if ziel is not None and (knapp or (nach_soll and ziel >= alt + PAUSE_NACHRUECKEN_K)):

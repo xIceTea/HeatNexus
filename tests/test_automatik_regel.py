@@ -2461,26 +2461,38 @@ def test_die_vorgabe_reicht_bis_zur_prognosestunde_unter_dem_pausenende(
     assert f"bis {jetzt + timedelta(minutes=minuten):%H:%M}." in e.begruendung
 
 
-@pytest.mark.parametrize(("stunde", "minuten"), [(8, 400), (14, 90)])
-def test_eine_kurze_vorgabe_kostet_den_tag_keine_vierte(m, w, stunde, minuten):
-    """Eine Stunde bis zur Kälte: Am Morgen kämen bei falscher Prognose vier Vorgaben zusammen."""
-    jetzt = NEUN.replace(hour=stunde)
-    stunden = _stunden(jetzt, 18.5, 15.5)
-    stand = _absenk(m, 18.5, jetzt=jetzt, **WARMER_TAG, at_stunden=stunden)
-    assert [a.minuten for a in m.entscheiden(stand, m.Gedaechtnis(), w).aktionen] == [minuten]
-
-
-def test_eine_zu_kalte_prognose_kuerzt_die_pause_nur_einmal(m, w):
-    """Bleibt es wärmer als vorhergesagt, schriebe die Pause sonst jede halbe Stunde neu."""
-    g, minuten, jetzt = m.Gedaechtnis(), [], NEUN
-    while jetzt.date() == NEUN.date():
-        stunden = _stunden(jetzt, 18.5, 18.5, 18.5, 15.5)
-        stand = _absenk(m, 18.5, jetzt=jetzt, **WARMER_TAG, at_stunden=stunden)
-        e = m.entscheiden(stand, g, w)
+def _pausentag(m, w, beginn, stunden=(18.5, 18.5, 15.5)):
+    """Dauer je Vorgabe und Ende, wenn es bis Mitternacht 18,5 °C bleibt und die Prognose Kälte meldet."""
+    g, vorgaben, jetzt = m.Gedaechtnis(), [], beginn
+    while jetzt.date() == beginn.date():
+        felder = {**WARMER_TAG, "at_stunden": _stunden(jetzt, *stunden)}
+        e = m.entscheiden(_absenk(m, 18.5, jetzt=jetzt, **felder), g, w)
         g = e.gedaechtnis
-        minuten += [a.minuten for a in e.aktionen]
+        vorgaben += [a.minuten for a in e.aktionen]
         jetzt += timedelta(minutes=5)
-    assert (len(minuten), sum(x < 400 for x in minuten)) == (3, 1)
+    return vorgaben, g
+
+
+def test_eine_zu_kalte_prognose_kostet_den_tag_keine_vierte_vorgabe(m, w):
+    """Bleibt es wärmer als vorhergesagt, schriebe die Pause sonst jede halbe Stunde neu."""
+    vorgaben, g = _pausentag(m, w, NEUN - timedelta(hours=1))
+    assert vorgaben == [150, 400, 400]
+    # Die dritte Vorgabe läuft vor Mitternacht ab; heute beginnt keine neue Pause.
+    assert (g.absenkung_art, g.pause_sperre) == (None, NEUN.date().isoformat())
+
+
+def test_ohne_kuerzung_laeuft_die_pause_ueber_den_tag(m, w):
+    vorgaben, g = _pausentag(m, w, NEUN - timedelta(hours=1), (18.5,) * 8)
+    assert (vorgaben, g.absenkung_art) == ([400, 400, 400], m.PAUSE)
+
+
+def test_eine_gekuerzte_pause_wird_am_naechsten_tag_wieder_erneuert(m, w):
+    vorgaben, g = _pausentag(m, w, NEUN.replace(hour=16))
+    assert vorgaben == [150, 400]
+    knapp = g.absenkung_bis - timedelta(minutes=20)
+    assert knapp.date() > NEUN.date()
+    e = m.entscheiden(_absenk(m, 18.5, jetzt=knapp), g, w)
+    assert [(a.minuten, a.erneuern) for a in e.aktionen] == [(400, True)]
 
 
 def test_auch_eine_verlaengerte_pause_reicht_nur_bis_zur_kaelte(m, w):
