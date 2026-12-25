@@ -310,7 +310,7 @@ export const StatuswahlMixin = (Basis) =>
 
     /** Werte der Steuerung für „Im Blick“: die Zeilen des Systemstatus und die Werte der übrigen Karten. */
     _imBlickWerte(anlage) {
-      const { zeilen, gezeigt } = this._statusAuswahl(anlage);
+      const { zeilen, gezeigt } = this._statusAuswahl(anlage, this._statusImBild(anlage));
       const status = zeilen.filter((zeile) => zeile.gruppe !== "wert").map((zeile) => ({
         ...zeile,
         titel: this._zeilenName(zeile),

@@ -227,6 +227,11 @@ const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("c
   blick.querySelector(".befund-plus").ausloesen("click");
   pruefen(wahlzeile("Betriebszustand").querySelector(".imblick-ort").textContent === "im Systemstatus" && wahlzeile("Räume am Ziel").querySelector(".imblick-ort").textContent === "im Reiter Auswertung", "„Im Blick“: weitere Werte nennen ihren Ort", null);
   zu();
+  element._statusImBild = () => new Set(["sensor.phase"]);
+  element._imBlick(ANLAGE).querySelector(".befund-plus").ausloesen("click");
+  pruefen(wahlzeile("Betriebszustand").querySelector(".imblick-ort").textContent === "im Schaubild", "„Im Blick“: ein Wert des Schaubilds nennt das Schaubild als Ort", null);
+  zu();
+  delete element._statusImBild;
   setzen();
   pruefen(!element._imBlick(ANLAGE).querySelector(".marke-dazu"), "„Im Blick“: ohne eigene Wahl keine Marke", null);
 }
