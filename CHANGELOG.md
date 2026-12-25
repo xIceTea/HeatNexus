@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Behoben
 
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
