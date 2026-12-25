@@ -1,11 +1,30 @@
 /**
- * Fenster eines Kennwerts der Auswertung: Zahl, Spur mit Achse, Bild, Tabelle, Listen und Tasten.
+ * Fenster eines Kennwerts der Auswertung, für jeden Kennwert gleich aufgebaut: Zahl, ein Satz, ein Bild,
+ * höchstens eine Haupttaste, darunter Zeilen. Eine Zeile öffnet etwas (›) oder klappt auf (⌄).
  *
- * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Kachel zeigt nur Name,
- * Zahl und Spur; alles Übrige und jede Eingabe steht hier.
+ * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin.
  */
 
 import { RAUMKLASSEN, raumanteile } from "./befundkachel.js";
+import { heuteServer, monatText } from "./zeit.js";
+
+// Preis und Kosten haben ein eigenes, breiteres Bild statt Zahl und Spur.
+const GELD = ["strompreis", "heizkosten"];
+// Raumnamen neben ihren Balken brauchen dieselbe Breite.
+const BREIT = [...GELD, "raeume"];
+const HALBJAHR_MS = 183 * 24 * 60 * 60 * 1000;
+
+// Der kurze Satz unter der Zahl, wo der ausführliche der Hinweise zu lang ist.
+const SATZ = {
+  raeume: "der Heizstunden",
+  vorlauf: "der Heizstunden",
+  laufzeit: "je Start",
+  kesseltemperatur: "in den letzten 28 Heiztagen",
+  abgasverlust: "mehr als nach der Reinigung",
+  wp_starts: "in den letzten 14 Tagen",
+  wp_volumenstrom: "in den letzten 14 Tagen",
+  wp_eheizung: "in den letzten 14 Tagen",
+};
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -18,17 +37,18 @@ export const BefundFensterMixin = (Basis) =>
   class extends Basis {
     /** Das Fenster zu einer Kachel öffnen; es bleibt über einem Neuaufbau der Seite stehen. */
     _befundFensterOeffnen(stelle) {
-      this._laufansicht = "laeufe";
-      const schleier = knoten("div", "schleier");
-      const dialog = knoten("div", "dialog befund-fenster");
+      const schleier = knoten("div", "schleier hilfe-schleier");
+      const dialog = knoten("div", `dialog befund-fenster hilfe-fenster${BREIT.includes(stelle.b.art) ? " breit" : ""}`);
+      const kopf = knoten("div", "hilfe-fensterkopf");
       const titel = knoten("h3", "dialog-titel");
       const inhalt = knoten("div", "befund-detail");
-      const leiste = knoten("div", "dialog-leiste");
-      const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
+      const schliessen = knoten("button", "hilfe-zu");
       schliessen.type = "button";
+      schliessen.setAttribute("aria-label", this._t("Schließen"));
+      schliessen.appendChild(this._symbolKnoten("mdi:close"));
       schliessen.addEventListener("click", () => this._befundFensterSchliessen());
-      leiste.appendChild(schliessen);
-      dialog.append(titel, inhalt, leiste);
+      kopf.append(titel, schliessen);
+      dialog.append(kopf, inhalt);
       schleier.appendChild(dialog);
       const offen = { dialog, titel, inhalt, anlageId: stelle.anlageId, kennung: this._befundKennung(stelle), ort: stelle.ort };
       this._befundFensterFuellen(offen, stelle);
@@ -74,11 +94,17 @@ export const BefundFensterMixin = (Basis) =>
 
     _befundFensterFuellen(offen, stelle) {
       offen.titel.textContent = this._befundTitel(stelle.b);
+      const klappen = () => [...offen.inhalt.querySelectorAll(".bf-klappe")];
+      const auf = new Set(klappen().filter((klappe) => klappe.open).map((klappe) => klappe.dataset.klappe));
+      const imSchalter = Boolean(this.shadowRoot.activeElement && this.shadowRoot.activeElement.classList.contains("befund-nadel"));
       while (offen.inhalt.firstChild) offen.inhalt.firstChild.remove();
       offen.inhalt.append(...this._befundDetail(stelle));
+      // Was aufgeklappt war, bleibt es; der Schalter behält den Fokus.
+      klappen().forEach((klappe) => (klappe.open = auf.has(klappe.dataset.klappe)));
+      if (imSchalter) offen.inhalt.querySelector(".befund-nadel").focus({ preventScroll: true });
     }
 
-    /** Alles unter dem Titel: Ort, Zahl, Spur, Bild, Tabelle, Listen und Tasten. */
+    /** Alles unter dem Titel. */
     _befundDetail(stelle) {
       const b = stelle.b;
       const teile = [];
@@ -87,41 +113,13 @@ export const BefundFensterMixin = (Basis) =>
         ort.dataset.roh = "";
         teile.push(ort);
       }
-      if (b.art === "strompreis") return [...teile, this._spInhalt(b), this._befundDetailleiste(stelle)];
-      if (b.art === "heizkosten") return [...teile, this._hkInhalt(b), this._befundDetailleiste(stelle)];
-      teile.push(this._befundDetailkopf(b));
-      const spur = this._befundLeer(b) ? this._spurLaeufe(b) : this._befundSpur(b);
-      if (spur) {
-        const bild = knoten("div", "befund-spur");
-        bild.append(this._befundSpurKnoten(spur, { beschriftung: this._befundTitel(b) }), this._befundAchse(spur));
-        teile.push(bild);
-      }
-      teile.push(
-        this._befundLaeufe(b) || this._befundBildBenannt(b),
-        this._befundTabelle(b),
-        this._wartungBefuellgrad(stelle),
-        this._befundVorschau(b),
-        this._befundErledigt(b),
-        this._befundLieferungen(b),
-        b.art === "raeume" && (b.angaben || {}).zu_warm
-          ? knoten("div", "befund-leise", this._t("Die Räume liegen meist mehr als 1\u202fK über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern."))
-          : null,
-        b.art === "heizgrenze" && b.status === "hinweis" ? this._befundHeizgrenzeHinweis(b) : null,
-        this._befundDetailleiste(stelle)
-      );
+      if (GELD.includes(b.art)) teile.push(b.art === "strompreis" ? this._spInhalt(b) : this._hkInhalt(b));
+      else teile.push(this._befundDetailkopf(b), this._befundEinBild(b), this._befundHaupttaste(b), this._befundZeilen(stelle));
+      teile.push(this._befundFuss(stelle));
       return teile.filter(Boolean);
     }
 
-    /** Die Ursache einer abweichenden Heizgrenze, sonst der Rat aus der Windhager-Anleitung. */
-    _befundHeizgrenzeHinweis(b) {
-      const a = b.angaben || {};
-      const text = a.ursache === "raumsoll"
-        ? this._tMit("Der Heizkreis schaltet schon bei {aus}\u202f°C aus. Die Steuerung schaltet auch aus, sobald es außen 1\u202fK wärmer ist als der Raumtemperatur-Sollwert. Dieser Sollwert liegt unter TA Heizbetrieb.", { aus: this._befundZahl(a.aus) })
-        : this._t("Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.");
-      return knoten("div", "befund-leise", text);
-    }
-
-    /** Zahl mit Beisatz und Zustandspunkt; ohne Ergebnis steht der Grund an ihrer Stelle. */
+    /** Große Zahl, darunter Zustandspunkt und ein kurzer Satz; ohne Ergebnis steht der Grund an ihrer Stelle. */
     _befundDetailkopf(b) {
       if (this._befundLeer(b)) {
         const ohne = knoten("div", "zp-ohne-fenster befund-ohne");
@@ -129,30 +127,124 @@ export const BefundFensterMixin = (Basis) =>
         return ohne;
       }
       const kopf = knoten("div", "befund-wert");
-      const zahl = knoten("span", "zahl", this._befundKachelwert(b));
       const punkt = knoten("i", `befund-punkt st-${b.status}`);
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(b.status));
-      // Eine Frist ohne Datum nennt statt des Beisatzes, warum es fehlt.
-      const ohneZahl = b.wert === null || b.wert === undefined;
-      kopf.append(zahl, punkt, knoten("span", "neben", ohneZahl && !(b.angaben || {}).ereignis ? this._befundGrund(b) : this._befundBeisatz(b)));
+      const satz = knoten("div", "bf-satz");
+      satz.append(punkt, knoten("span", "neben", this._befundSatz(b)));
+      kopf.append(this._befundGrosseZahl(b, "zahl"), satz);
       return kopf;
     }
 
-    /** Die Tabelle des Fensters: Anteile der Räume, Vergleichswerte, Quelle und Verlässlichkeit. */
-    _befundTabelle(b) {
-      const zeilen = [...this._befundRaumzeilen(b), ...this._befundVergleichszeilen(b)];
-      const liste = knoten("div", "befund-vergleich");
-      zeilen.forEach(([text, wert, farbe]) => {
-        const name = knoten("span");
-        if (farbe) {
-          const feld = knoten("i", "zp-feld");
-          feld.style.background = farbe;
-          name.appendChild(feld);
-        }
-        name.appendChild(knoten("span", null, text));
-        liste.append(name, knoten("span", null, wert));
+    /** Der Satz unter der Zahl, kurz; Datum, Spanne und Zählweise stehen unter „Details“. */
+    _befundSatz(b) {
+      const a = b.angaben || {};
+      if (a.ereignis) return this._t("letzter Einsatz");
+      if (a.gereinigt_am) return this._t("zuletzt gereinigt");
+      if (b.art === "brennstoff" && a.datum && !a.leer) return this._befundReichweite(a.datum);
+      // Eine Frist ohne Datum nennt stattdessen, warum es fehlt.
+      if (b.wert === null || b.wert === undefined) return this._befundGrund(b);
+      const rest = Math.round(a.rest_h ?? NaN);
+      if (b.art.startsWith("pflege_") && rest > 0) return this._tMit(rest === 1 ? "noch {h} Stunde" : "noch {h} Stunden", { h: this._befundZahl(rest) });
+      if (b.art.startsWith("abgas") && a.ohne_reinigungsdatum) return this._t("mehr als in den ersten Tagen");
+      if (b.art === "laufzeit" && b.status === "hinweis" && a.anteil_kurz) {
+        return this._tMit("{p}\u202f% der Läufe unter der Minimalen Laufzeit", { p: this._befundZahl(a.anteil_kurz * 100, 0) });
+      }
+      if (b.art === "kesseltemperatur" && a.kalt) return this._befundBeisatz(b);
+      return SATZ[b.art] ? this._t(SATZ[b.art]) : this._befundBeisatz(b);
+    }
+
+    /** „reicht bis Mitte März“; ab einem halben Jahr mit Jahreszahl. */
+    _befundReichweite(datum) {
+      const tag = Number(datum.slice(8, 10));
+      const fern = Date.parse(datum) - Date.parse(heuteServer(this._hass)) > HALBJAHR_MS;
+      const monat = monatText(datum, this._hass, this._panelSprache(), fern);
+      return this._tMit(tag <= 10 ? "reicht bis Anfang {monat}" : tag <= 20 ? "reicht bis Mitte {monat}" : "reicht bis Ende {monat}", { monat });
+    }
+
+    /** Ein Bild je Fenster: jeder Tag als Balken oder Punkt, sonst die Spur der Kachel mit ihrer Achse. */
+    _befundEinBild(b) {
+      const bild = b.art === "raeume" ? null : this._befundBildBenannt(b);
+      if (bild) return bild;
+      const spur = this._befundLeer(b) ? this._spurLaeufe(b) : this._befundSpur(b);
+      if (!spur) return null;
+      const rahmen = knoten("div", "befund-spur");
+      rahmen.append(this._befundSpurKnoten(spur, { beschriftung: this._befundTitel(b) }), b.art === "raeume" ? this._befundRaumlegende(b) : this._befundAchse(spur));
+      return rahmen;
+    }
+
+    /** Die Anteile der Räume unter ihrer Spur; was nicht vorkommt, fehlt. */
+    _befundRaumlegende(b) {
+      const anteile = raumanteile(b.angaben.je_raum);
+      const legende = knoten("div", "befund-legende");
+      RAUMKLASSEN.filter(([klasse]) => anteile[klasse] > 0).forEach(([klasse, text]) => {
+        const eintrag = knoten("span");
+        eintrag.append(knoten("i", klasse), `${this._t(text)} ${anteile[klasse]}\u202f%`);
+        legende.appendChild(eintrag);
       });
+      return legende;
+    }
+
+    /** Was der Kennwert von dir braucht: „Erledigt“, „Anpassen“ oder der Weg zur Automatik. */
+    _befundHaupttaste(b) {
+      const aktion = this._befundAktion(b);
+      if (aktion) return this._vorgangAn(this._befundTaste(aktion.text, aktion.tun, "", "bf-haupt"), b);
+      if (!this._befundLeer(b) || !["raeume", "automatik", "messung"].includes(b.grund)) return null;
+      return this._befundTaste(this._t("Zur Automatik"), () => {
+        this._befundFensterSchliessen();
+        this._befundOeffneAutomatik();
+      }, "", "bf-haupt");
+    }
+
+    /** Die erste Gruppe: Listen und Werte des Kennwerts, zuletzt „Details“. */
+    _befundZeilen(stelle) {
+      const b = stelle.b;
+      const a = b.angaben || {};
+      const laeufe = this._laufzeilen(b);
+      const raeume = Object.keys((b.art === "raeume" && a.je_raum) || {});
+      const stunden = raeume.length ? raumanteile(a.je_raum).stunden : 0;
+      const hilft = this._befundWasHilft(b);
+      const details = [this._befundTabelle(b), this._befundVorschau(b)].filter(Boolean);
+      return this._befundReihe([
+        this._befundErledigt(b),
+        this._befundLetzterTag(b),
+        this._befundLieferungen(b),
+        this._wartungBefuellgrad(stelle),
+        laeufe.length ? this._befundKlappe("laeufe", this._t("Letzte Läufe"), String(laeufe.length), [this._befundLaeufe(b)]) : null,
+        stunden ? this._befundZeile(this._t("Heizstunden"), { wert: this._tMit("{h}\u202fh", { h: this._befundZahl(stunden) }) }) : null,
+        raeume.length > 1 ? this._befundKlappe("raeume", this._t("Räume"), String(raeume.length), [this._bildRaeume(a.je_raum)]) : null,
+        hilft ? this._befundKlappe("hilft", this._t("Was hilft?"), "", [knoten("div", "befund-leise", hilft)]) : null,
+        details.length ? this._befundKlappe("details", this._t("Details"), "", details) : null,
+      ]);
+    }
+
+    /** Der Tag der letzten Pflege als Zeile, wo keine Liste ihn trägt; ein Tipp trägt ihn ein oder berichtigt ihn. */
+    _befundLetzterTag(b) {
+      const a = b.angaben || {};
+      const pflege = b.art.startsWith("pflege_");
+      if (pflege && ((a.erledigt || []).length || a.rest_kg !== undefined || a.gereinigt_am)) return null;
+      const eigener = this._befundPflegetag(b);
+      const tag = eigener || (pflege ? a.zuletzt : null);
+      const tun = this._befundNachtragbar(b) ? () => this._befundDatum(b) : null;
+      if (!tag && !tun) return null;
+      return this._befundZeile(this._t(pflege ? "Zuletzt erledigt" : "Letzte Reinigung"), { wert: tag ? this._kalenderdatum(tag) : this._t("eintragen"), tun });
+    }
+
+    _befundWasHilft(b) {
+      const a = b.angaben || {};
+      if (b.art === "raeume" && a.zu_warm) {
+        return this._t("Die Räume liegen meist mehr als 1\u202fK über dem Ziel. Der Heizkreis liefert mehr Wärme, als sie abnehmen. Laut Windhager-Anleitung hilft: Auslegungstemperatur oder Fußpunkt senken oder Behaglichkeit verringern.");
+      }
+      if (b.art !== "heizgrenze" || b.status !== "hinweis") return "";
+      return a.ursache === "raumsoll"
+        ? this._tMit("Der Heizkreis schaltet schon bei {aus}\u202f°C aus. Die Steuerung schaltet auch aus, sobald es außen 1\u202fK wärmer ist als der Raumtemperatur-Sollwert. Dieser Sollwert liegt unter TA Heizbetrieb.", { aus: this._befundZahl(a.aus) })
+        : this._t("Der Heizkreis heizt bei anderen Außentemperaturen als eingestellt. Laut Windhager-Anleitung hilft: Fühlerwerte, Betriebswahl und eingestellte Heizgrenzen prüfen.");
+    }
+
+    /** Vergleichswerte, Quelle und Verlässlichkeit als Tabelle unter „Details“. */
+    _befundTabelle(b) {
+      const liste = knoten("div", "befund-vergleich");
+      this._befundVergleichszeilen(b).forEach(([text, wert]) => liste.append(knoten("span", null, text), knoten("span", null, wert)));
       if (b.quelle) {
         const zustand = this._hass && this._hass.states[b.quelle];
         const quelle = knoten("span", "befund-quelle", (zustand && zustand.attributes.friendly_name) || this._t("Verlauf"));
@@ -163,35 +255,50 @@ export const BefundFensterMixin = (Basis) =>
       return liste.children.length ? liste : null;
     }
 
-    _befundRaumzeilen(b) {
-      const jeRaum = (b.angaben || {}).je_raum;
-      if (b.art !== "raeume" || !jeRaum) return [];
-      const anteile = raumanteile(jeRaum);
-      const zeilen = RAUMKLASSEN.map(([klasse, text, ton]) => [this._t(text), `${anteile[klasse]}\u202f%`, ton]);
-      if (anteile.stunden) zeilen.push([this._t("Heizstunden"), this._tMit("{h}\u202fh", { h: this._befundZahl(anteile.stunden) }), null]);
-      return zeilen;
+    /** Die letzte Gruppe, in jedem Fenster gleich: Übersicht, Verlauf, Erklärung. */
+    _befundFuss(stelle) {
+      const b = stelle.b;
+      const hilfe = this._befundHilfe(b);
+      return this._befundReihe([
+        this._imBlickTaste(stelle),
+        b.entity ? this._befundZeile(this._t("Verlauf"), { entity: b.entity }) : null,
+        hilfe ? this._befundZeile(this._t("Erklärung"), { tun: () => this._erklaeren(this._befundTitel(b), hilfe) }) : null,
+      ]);
     }
 
-    /** Unten im Fenster: links die Eingaben, rechts leise die Wahl für die Übersicht, Verlauf und Erklärung. */
-    _befundDetailleiste(stelle) {
-      const b = stelle.b;
-      const leiste = knoten("div", "befund-detailleiste");
-      const eingabe = this._befundEingabe(b);
-      if (eingabe) leiste.appendChild(eingabe);
-      if (this._befundLeer(b) && ["raeume", "automatik", "messung"].includes(b.grund)) {
-        const sprung = this._befundZurAutomatik();
-        sprung.addEventListener("click", () => this._befundFensterSchliessen());
-        leiste.appendChild(sprung);
-      }
-      leiste.append(knoten("span", "befund-luecke"), this._imBlickTaste(stelle));
-      if (b.entity) {
-        const verlauf = knoten("button", "zp-taste befund-leisetaste");
-        verlauf.type = "button";
-        verlauf.append(this._symbolKnoten("mdi:chart-line"), knoten("span", null, this._t("Verlauf")));
-        leiste.appendChild(this._klickbar(verlauf, b.entity));
-      }
-      const hilfe = this._befundHilfe(b);
-      if (hilfe) leiste.appendChild(this._fragezeichen(this._befundTitel(b), hilfe));
-      return leiste;
+    /** Zeilen in einer gemeinsamen Fläche; ohne Zeile nichts. */
+    _befundReihe(zeilen) {
+      const da = zeilen.filter(Boolean);
+      if (!da.length) return null;
+      const gruppe = knoten("div", "bf-gruppe");
+      gruppe.append(...da);
+      return gruppe;
+    }
+
+    /** Eine Zeile mit Name und Wert; mit `tun` oder `entity` ist sie eine Taste und trägt den Pfeil. */
+    _befundZeile(text, { wert = "", tun = null, entity = null } = {}) {
+      const taste = Boolean(tun || entity);
+      const zeile = knoten(taste ? "button" : "div", "bf-zeile");
+      zeile.append(knoten("span", null, text));
+      if (wert) zeile.appendChild(knoten("b", null, wert));
+      if (!taste) return zeile;
+      zeile.type = "button";
+      zeile.appendChild(this._symbolKnoten("mdi:chevron-right"));
+      if (tun) zeile.addEventListener("click", tun);
+      return entity ? this._klickbar(zeile, entity) : zeile;
+    }
+
+    /** Eine Zeile, die ihren Inhalt darunter aufklappt; `kennung` hält sie über einen Neuaufbau offen. */
+    _befundKlappe(kennung, text, wert, inhalt) {
+      const klappe = knoten("details", "bf-klappe");
+      klappe.dataset.klappe = kennung;
+      const zeile = knoten("summary", "bf-zeile");
+      zeile.append(knoten("span", null, text));
+      if (wert) zeile.appendChild(knoten("b", null, wert));
+      zeile.appendChild(this._symbolKnoten("mdi:chevron-down"));
+      const innen = knoten("div", "bf-innen");
+      innen.append(...inhalt);
+      klappe.append(zeile, innen);
+      return klappe;
     }
   };

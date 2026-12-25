@@ -106,13 +106,16 @@ export const BefundBlickMixin = (Basis) =>
       this._einstellungSetzen({ im_blick: imBlick }, "Die Auswahl für die Übersicht konnte nicht gespeichert werden.");
     }
 
-    /** Die Taste im Fenster eines Kennwerts. */
+    /** Der Schalter im Fenster eines Kennwerts; die ganze Zeile schaltet. */
     _imBlickTaste(stelle) {
       const drin = this._imBlickGewaehlt(stelle);
-      const taste = knoten("button", "zp-taste befund-leisetaste befund-nadel");
+      const taste = knoten("button", "bf-zeile befund-nadel");
       taste.type = "button";
-      taste.setAttribute("aria-pressed", String(drin));
-      taste.append(this._symbolKnoten(drin ? "mdi:check" : "mdi:pin-outline"), knoten("span", null, this._t(drin ? "In Übersicht" : "In Übersicht anzeigen")));
+      taste.setAttribute("role", "switch");
+      taste.setAttribute("aria-checked", String(drin));
+      const spur = knoten("span", `automatik-schalter${drin ? " an" : ""}`);
+      spur.appendChild(knoten("i"));
+      taste.append(knoten("span", null, this._t("In Übersicht zeigen")), spur);
       taste.addEventListener("click", () => this._imBlickUmschalten(stelle));
       return taste;
     }
@@ -173,7 +176,7 @@ export const BefundBlickMixin = (Basis) =>
       if (!gewaehlt.length) {
         const leer = knoten("div", "zp-ohne-fenster befund-ohne");
         if (plus) leer.append(this._imBlickPlus(anlage), knoten("span", null, this._t("Kennwerte aus Auswertung und Wartung hier anheften.")));
-        else leer.appendChild(knoten("span", null, this._t("Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht anzeigen“.")));
+        else leer.appendChild(knoten("span", null, this._t("Noch nichts gewählt. Im Fenster eines Kennwerts steht „In Übersicht zeigen“.")));
         inhalt.appendChild(leer);
         if (entfernt.length) inhalt.appendChild(this._imBlickEntfernt(anlage, stellen, entfernt));
         return;

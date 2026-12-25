@@ -74,7 +74,9 @@ export const KARTEN = `
   .karte.verschmolzen > .eingebettet + .eingebettet {
     margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hn-linie);
   }
-  .eingebettet .karten-anlage { margin-right: auto; }
+  .eingebettet .karten-anlage {
+    margin-right: auto; padding: 0; background: none; color: var(--hn-gedaempft); font-size: var(--hn-schrift-14); font-weight: 600;
+  }
   .faltkarte.eingebettet .karten-anlage { margin-right: 0; }
   .faltkarte.eingebettet .falt-taste::after { inset: -13px 0; border-radius: var(--hn-radius-zeile); }
   .fragezeichen {

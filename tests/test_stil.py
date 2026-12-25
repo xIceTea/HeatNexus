@@ -200,7 +200,7 @@ AKZENT_ERLAUBT = {
     ".automatik-knopf.umriss",
     ".automatik-verweis",
     ".befund-quelle",
-    ".befund-feldkopf.klickbar",
+    ".bf-haupt",
     ".befund-sprung",
     ".befund-plus",
     ".befund-kachel.plus",
@@ -243,13 +243,6 @@ def test_die_rolle_marke_ist_ueberall_eine_farbe():
     werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
     assert werte
     assert [wert for wert in werte if not wert.startswith(("var(--hn-", "#"))] == []
-
-
-def test_die_angeheftete_taste_ist_gefuellt():
-    """Gedrückt steht die Taste „In Übersicht“ auf einer Fläche im Akzent, nicht nur in anderer Schrift."""
-    regel = _regel('.zp-taste.befund-leisetaste[aria-pressed="true"]')
-    assert "background:" in regel
-    assert "border-color:" in regel
 
 
 def test_fertig_ist_die_haupttaste_der_leiste():

@@ -247,7 +247,7 @@ HILFE_KARTEN = {
         "stehen hier der Vorrat, die Pflege mit Restlaufzeit, jeder Kennwert mit "
         "Hinweis und die Grenzwerte der Wärmepumpe. Weitere fügst du unter "
         "„Anordnung“ mit „+ Wert“ hinzu oder im Fenster eines Kennwerts mit "
-        "„In Übersicht anzeigen“."
+        "„In Übersicht zeigen“."
     ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "

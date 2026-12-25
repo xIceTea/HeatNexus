@@ -525,6 +525,8 @@ def befund(
     lieferungen = lieferliste(lager)
     angaben: dict[str, Any] = {
         "bestand": vorrat,
+        "voll": lager["bestand"],
+        "voll_seit": lager.get("seit") or None,
         "einheit": EINHEIT.get(lager.get("art", "pellets")),
         "je_tag": round(mittel, 4) if mittel is not None else None,
         "korrektur": round(korrektur(lager), 2),

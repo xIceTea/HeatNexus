@@ -1069,7 +1069,7 @@ def eingabe() -> dict:
         "Vorschau: leiser Satz unter der Tabelle",
         "Kosten: Jahre neueste zuerst",
         "Vorrat ohne Einheit: kein Leerzeichen am Ende",
-        "Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand",
+        "Pflege: „Zuletzt erledigt“ trägt die Liste, Herkunft automatisch oder von Hand",
         "Befüllung ohne Rest: nur die Menge",
         "Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert",
         "Lagerraum: ohne Warnlevel an der Steuerung kein Satz",
@@ -1763,7 +1763,8 @@ def test_haus_und_heizkreis_bilden_eine_gruppe(durchlauf):
 def test_die_kachel_zeigt_zahl_stufe_und_spur(durchlauf):
     befund = durchlauf["befund"]
     assert befund["zahl"] == "3,5"
-    assert befund["stufe"] == "vorläufig"
+    # Wie verlässlich der Wert ist, steht im Fenster unter „Details“.
+    assert befund["stufe"] == ""
     assert befund["stuecke"] == 2
 
 
@@ -1788,22 +1789,24 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
     assert fenster["titel"] == "Vorlauf unter Soll"
     assert fenster["ort"] == "Heizkreis"
     assert fenster["zahl"] == "3,5"
-    assert fenster["beisatz"] == "der Heizstunden mehr als 3\u202fK unter Soll"
+    assert fenster["beisatz"] == "der Heizstunden"
     assert fenster["tipps"] == ["01.10.: 0\u202fh unter Soll", "02.10.: 4\u202fh unter Soll"]
     assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
     assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
-    assert fenster["tasten"] == ["In Übersicht anzeigen", "Verlauf", "?", "Schließen"]
+    assert fenster["tasten"] == ["Schließen", "In Übersicht zeigen", "Verlauf", "Erklärung"]
+    assert fenster["klappen"] == ["details"]
     assert fenster["zu"] is True
 
 
 def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
     assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
+    assert durchlauf["befund"]["fenster"]["offenGeblieben"] is True
 
 
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
     ohne = durchlauf["befund"]["ohne"]
     assert ohne["grund"] == "Braucht Räume. Die Räume werden in der Automatik gewählt."
-    assert ohne["tasten"] == ["Zur Automatik", "In Übersicht anzeigen", "?", "Schließen"]
+    assert ohne["tasten"] == ["Schließen", "Zur Automatik", "In Übersicht zeigen", "Erklärung"]
     assert ohne["reiter"] == "automatik"
     assert ohne["zu"] is True
 
@@ -1914,7 +1917,7 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
         "Zählerstände",
         "Menüansicht",
     ]
-    assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
+    assert wartung["pflege"] == ["Asche", "Kaminkehrer"]
     assert wartung["pflegeZahl"] == "1 Hinweis"
 
 
@@ -1925,7 +1928,7 @@ def test_der_kaminkehrer_ohne_einsatz_ist_eine_gestrichelte_kachel(durchlauf):
 def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
-    assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
     assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Anpassen"]
     assert wartung["dialog"] == "Vorrat anpassen"
@@ -1985,7 +1988,7 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     ]
 
 
-KACHELN_BRENNSTOFF = ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+KACHELN_BRENNSTOFF = ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
 
 
 def test_der_befuellgrad_lagerraum_weicht_dem_bekannten_vorrat(durchlauf):
@@ -2007,8 +2010,8 @@ def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
 def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
     """Sie läuft ohne Zutun: keine Kachel, kein Punkt; ein Tipp öffnet das Fenster."""
     mit = durchlauf["wartungKacheln"]["mitVorrat"]
-    assert mit["pflege"] == ["Asche entleeren", "Kaminkehrer"]
-    assert mit["pflegeRest"] == "Rest 85\u202fh"
+    assert mit["pflege"] == ["Asche", "Kaminkehrer"]
+    assert mit["pflegeRest"] == ""
     assert mit["selbst"][0] == "Läuft von selbst: Ascheaustragung"
     assert mit["selbst"][1].startswith("etwa am ")
     assert mit["selbstFenster"] == "Ascheaustragung"
@@ -2034,26 +2037,25 @@ def test_im_blick_zeigt_ohne_eigene_wahl_vorrat_naechste_pflege_und_hinweise(dur
     """Die Karte steht hinter Schaubild und Systemstatus; die nächste Pflege hat die kürzeste Frist."""
     blick = durchlauf["imBlick"]
     assert blick["folge"] == ["Anlagenübersicht", "Systemstatus", "Im Blick"]
-    assert blick["vorgabe"] == ["Vorrat im Lager", "Asche entleeren", "Räume am Ziel"]
+    assert blick["vorgabe"] == ["Vorrat", "Asche", "Räume am Ziel"]
 
 
 def test_die_kachel_in_der_uebersicht_oeffnet_dasselbe_fenster(durchlauf):
     fenster = durchlauf["imBlick"]["fenster"]
-    assert fenster == {"titel": "Vorrat im Lager", "taste": "In Übersicht", "gedrueckt": "true"}
+    assert fenster == {"titel": "Vorrat", "taste": "In Übersicht zeigen", "an": "true"}
 
 
-def test_die_angeheftete_taste_zeigt_ihren_zustand_mit_haekchen(durchlauf):
-    """Angeheftet trägt die Taste ein Häkchen statt der Nadel; der Zustand hängt nicht am Wortlaut allein."""
-    assert durchlauf["imBlick"]["fensterSymbol"] == "mdi:check"
-    assert durchlauf["imBlick"]["abgewaehlt"]["symbol"] == "mdi:pin-outline"
+def test_der_schalter_der_uebersicht_zeigt_seinen_zustand(durchlauf):
+    assert durchlauf["imBlick"]["fensterSchalter"] is True
+    assert durchlauf["imBlick"]["abgewaehlt"]["schalter"] is False
 
 
 def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
     """Der abgewählte Eintrag fehlt, die übrigen der Vorgabe bleiben; gespeichert wird je Anlage."""
     ab = durchlauf["imBlick"]["abgewaehlt"]
-    assert ab["taste"] == "In Übersicht anzeigen"
-    assert ab["gedrueckt"] == "false"
-    assert ab["kacheln"] == ["Asche entleeren", "Räume am Ziel"]
+    assert ab["taste"] == "In Übersicht zeigen"
+    assert ab["an"] == "false"
+    assert ab["kacheln"] == ["Asche", "Räume am Ziel"]
     assert ab["gesendet"]["type"] == "heatnexus/anordnung/einstellungen"
     [eigene] = ab["gesendet"]["einstellungen"]["im_blick"].values()
     assert [k.split("|")[1] for k in eigene] == ["pflege_asche", "raeume"]
@@ -2061,13 +2063,13 @@ def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
 
 def test_in_uebersicht_anzeigen_legt_einen_kennwert_dazu(durchlauf):
     gewaehlt = durchlauf["imBlick"]["gewaehlt"]
-    assert gewaehlt["kacheln"] == ["Asche entleeren", "Räume am Ziel", "Vorlauf unter Soll"]
+    assert gewaehlt["kacheln"] == ["Asche", "Räume am Ziel", "Vorlauf unter Soll"]
     assert gewaehlt["eigene"][-1] == "hk|vorlauf"
 
 
 def test_im_blick_ohne_wahl_nennt_den_weg_und_fehlt_ohne_auswertung(durchlauf):
     blick = durchlauf["imBlick"]
-    assert "In Übersicht anzeigen" in blick["leer"]
+    assert "In Übersicht zeigen" in blick["leer"]
     assert blick["ohneAuswertung"] is True
     assert blick["laedt"] == {"verborgen": False, "text": "Die Auswertung lädt …"}
 
@@ -2224,10 +2226,10 @@ def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
     assert "mehr als 1\u202fK über dem Ziel" in durchlauf["befund"]["zuWarm"]
 
 
-def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):
+def test_mehrere_raeume_stehen_gewichtet_in_der_legende_und_einzeln_im_bild(durchlauf):
     """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel8\u202f%" in text
+    assert "unter Ziel 8\u202f%" in text
     assert "Heizstunden400\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 

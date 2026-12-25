@@ -118,14 +118,14 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
 // Bild im Fenster: Tagesbalken, jeder Tag ein Teil.
 {
   const tage = Array.from({ length: 20 }, (_, i) => [`2026-11-${String(i + 1).padStart(2, "0")}`, 60 + i]);
-  const feld = element._bildBalken(tage, "Abgas wärmer als das Kesselwasser, je Tag", "an", null, (d, k) => `${d}: ${k} K`);
+  const feld = element._bildBalken(tage, "Linie: nach der Reinigung", (d, k) => `${d}: ${k} K`);
   const flaeche = feld.querySelector(".befund-strichflaeche");
   const teile = flaeche.querySelector("svg").children.filter((kind) => kind.tagName === "G");
   vermessen(flaeche, teile, 200);
   flaeche.ausloesen("pointermove", { pointerType: "mouse", clientX: 55 });
   pruefen(sichtbar(flaeche) && blase(flaeche).textContent === "2026-11-06: 65 K", "Tagesbalken: Blase nennt den Tag unter dem Strich", blase(flaeche).textContent);
   pruefen(teile[5].classList.contains("gewaehlt") && !teile[4].classList.contains("gewaehlt"), "Tagesbalken: der Tag unter dem Strich ist hervorgehoben", null);
-  pruefen(flaeche.getAttribute("role") === "slider" && flaeche.getAttribute("aria-label") === "Abgas wärmer als das Kesselwasser, je Tag", "Tagesbalken: fokussierbar mit Beschriftung", flaeche.getAttribute("aria-label"));
+  pruefen(flaeche.getAttribute("role") === "slider" && flaeche.getAttribute("aria-label") === "Linie: nach der Reinigung", "Tagesbalken: fokussierbar mit Beschriftung", flaeche.getAttribute("aria-label"));
 }
 
 // Punktspur: der Punkt, dessen Mitte dem Strich am nächsten liegt.
