@@ -212,6 +212,10 @@ const befund = {};
     schmaler: druecken("Schmaler: Puffer", 3),
     auge: druecken("Ausblenden: Heizkreis 1", 2),
   };
+  befund.fokusReiter = {
+    links: druecken("Nach links: Steuerung", 2),
+    auge: druecken("Ausblenden: Verlauf", 2),
+  };
   griff("Nach vorn: Heizkreis 1").focus();
   griff("Nach vorn: Heizkreis 1").ausloesen("click", { detail: 1 });
   befund.fokusAnordnen.maus = name();

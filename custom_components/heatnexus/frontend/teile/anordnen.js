@@ -258,9 +258,10 @@ export const AnordnenMixin = (Basis) =>
     return taste;
   }
 
-  /** Nach dem Neuzeichnen folgt der Fokus der Tastatur der Karte, auch wenn sie jetzt woanders steht. */
+  /** Nach dem Neuzeichnen folgt der Fokus der Tastatur der Karte oder dem Reiter an die neue Stelle. */
   _griffFokus(kennung, art) {
-    const huelle = [...this.shadowRoot.querySelectorAll(".anordner")].find((knoten) => knoten.dataset.kennung === kennung);
+    const alle = [".anordner", ".rahmen"].flatMap((wahl) => [...this.shadowRoot.querySelectorAll(wahl)]);
+    const huelle = alle.find((knoten) => knoten.dataset.kennung === kennung);
     const taste = (gesucht) => huelle && huelle.querySelector(`[data-griff="${gesucht}"]`);
     const ziel = [taste(art), taste(GEGENTASTE[art])].find((knoten) => knoten && !knoten.disabled);
     if (ziel) ziel.focus();

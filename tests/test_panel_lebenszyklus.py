@@ -192,6 +192,12 @@ def test_beim_anordnen_folgt_der_fokus_der_karte(befund):
     assert fokus["maus"] is None, "Nach einem Mausklick springt kein Fokus"
 
 
+def test_beim_anordnen_folgt_der_fokus_dem_reiter(befund):
+    fokus = befund["fokusReiter"]
+    assert fokus["links"] == ["Nach rechts: Steuerung", "Nach rechts: Steuerung"]
+    assert fokus["auge"] == ["Einblenden: Verlauf", "Ausblenden: Verlauf"]
+
+
 def test_ein_fenster_gibt_den_fokus_auch_nach_einem_neuaufbau_zurueck(befund):
     fokus = befund["fokusHalten"]
     assert fokus["nachFenster"] == "Vorlauf 32,0 °C"

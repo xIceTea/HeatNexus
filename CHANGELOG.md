@@ -45,7 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
-- Anordnen: Beim Verschieben per Tastatur bleibt der Fokus auf der bewegten Karte.
+- Anordnen: Beim Verschieben per Tastatur bleibt der Fokus auf Karte oder Reiter.
 - Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
