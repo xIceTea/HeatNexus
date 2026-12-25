@@ -143,7 +143,7 @@ element._befundLaeuft = null;
 }
 
 element._anordnen = true;
-const griff = (rahmen, name) => rahmen.querySelectorAll(".reiter-griff").find((t) => t.getAttribute("aria-label") === name);
+const griff = (rahmen, name) => rahmen.querySelectorAll(".reiter-griff").find((t) => t.title === name);
 const rahmenVon = (k, kennung) => k.querySelectorAll(".status-eintrag").find((r) => r.dataset.status === `a1|${kennung}`);
 const fenster = () => element.shadowRoot.querySelector(".imblick-auswahl");
 const wahlzeile = (name) => fenster().querySelectorAll(".imblick-zeile").find((z) => z.querySelector(".imblick-name").textContent.startsWith(name));

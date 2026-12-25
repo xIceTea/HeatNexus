@@ -210,6 +210,15 @@ class HeatNexusPanel extends Grundlage {
     return kennung;
   }
 
+  /** Was auf seine Pause wartet, sofort ausführen; verdeckt kann die Seite jederzeit enden. */
+  _nachholen() {
+    [...this._zeitgeberListe].forEach(([kennung, auftrag]) => {
+      if (!auftrag.nachholen) return;
+      this._zeitgeberLoesen(kennung);
+      auftrag.nachholen();
+    });
+  }
+
   /** Ein wiederkehrender Takt, den der Abbau der Oberfläche beendet. */
   _takt(ruf, ms) {
     const kennung = setInterval(ruf, ms);
@@ -552,7 +561,7 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => document.visibilityState === "visible" && anheben(),
+      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.

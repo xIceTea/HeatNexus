@@ -68,7 +68,7 @@ const namen = (k) => k.querySelectorAll(".kreiskachel-name").map(text);
 const offen = (k) => ((k.querySelector(".kreis-dazu") || {}).children || []).map((z) => text((z.className.includes("status-zeile") ? z : z.querySelector(".status-zeile")).querySelector(".titel")));
 const klappe = (k) => k.querySelector(".kreiskachel-weitere").querySelectorAll(".status-zeile").map((z) => text(z.querySelector(".titel")));
 const rahmen = (k, kennung) => k.querySelectorAll(".kreis-eintrag").find((r) => r.dataset.kreis === `a|${kennung}`);
-const weg = (k, kennung) => rahmen(k, kennung).querySelectorAll(".reiter-griff").find((t) => t.getAttribute("aria-label") === "Entfernen").ausloesen("click");
+const weg = (k, kennung) => rahmen(k, kennung).querySelectorAll(".reiter-griff").find((t) => t.title === "Entfernen").ausloesen("click");
 const fenster = () => element.shadowRoot.querySelector(".imblick-auswahl");
 const wahlzeile = (name) => fenster().querySelectorAll(".imblick-zeile").find((z) => text(z.querySelector(".imblick-name")).startsWith(name));
 const zu = () => fenster().querySelectorAll(".dialog-taste").at(-1).ausloesen("click");

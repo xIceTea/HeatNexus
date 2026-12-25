@@ -293,7 +293,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     _vorratText(menge, einheit) {
       if (menge === null) return null;
-      return `${this._befundZahl(menge, 2)}${einheit ? `\u202f${einheit}` : ""}`;
+      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 2)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
     /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
@@ -623,6 +623,20 @@ export const BefundEingabeMixin = (Basis) =>
       return { ...modus, teil, rechnend: [...rechnend, modus.zusatz].filter(Boolean) };
     }
 
+    /** Das erste sichtbare Feld ohne gültigen Wert samt Beschriftung; nur Felder unter „Weitere Angaben“ dürfen leer sein. */
+    _befundFehlfeld({ felder, mehr = [], teil }) {
+      const gueltig = (feld, leerErlaubt) => {
+        if (feld.type === "date") return this._befundTagGueltig(feld.value);
+        if (feld.type !== "number") return true;
+        const wert = feldZahl(feld);
+        return wert === null ? leerErlaubt : Number.isFinite(wert) && wert >= 0;
+      };
+      const sichtbar = felder.filter(([, feld]) => !(feld.closest(".dialog-zahl-zeile") || {}).hidden);
+      const falsch = sichtbar.find(([, feld]) => !gueltig(feld, false)) || mehr.find(([, feld]) => !gueltig(feld, true));
+      // Bleibt keines übrig, steht dort eine 0 oder eine gebrochene Anzahl.
+      return falsch || sichtbar.find(([, feld]) => feld.type === "number" && (feldZahl(feld) === 0 || feld.step === "1")) || sichtbar[0];
+    }
+
     /**
      * Ein Eingabefenster. Je Eintrag in `modi`: `frage`, `felder`, `lesen` (Werte oder `null` bei ungültiger
      * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach folgt `nachher`, und die Auswertung lädt neu.
@@ -652,6 +666,9 @@ export const BefundEingabeMixin = (Basis) =>
       dialog.append(frage, ...teile.map(({ teil }) => teil));
       waehlen(gewaehlt);
       ["input", "change", "click"].forEach((art) => dialog.addEventListener(art, aktualisieren));
+      // Wer etwas ändert oder umschaltet, bessert nach; die Meldung kommt erst beim nächsten Speichern wieder.
+      ["input", "change"].forEach((art) => dialog.addEventListener(art, () => (fehler.hidden = true)));
+      dialog.querySelectorAll(".befund-umschalt").forEach((taste) => taste.addEventListener("click", () => (fehler.hidden = true)));
       const leiste = element("div", "dialog-leiste");
       const abbrechen = element("button", "dialog-taste", this._t("Abbrechen"));
       const sichern = element("button", "dialog-taste akzent", ja);
@@ -668,10 +685,12 @@ export const BefundEingabeMixin = (Basis) =>
         if (gesendet) return;
         const werte = gewaehlt.lesen();
         if (werte === null) {
-          fehler.textContent = erstes ? this._t("Die Eingabe ist unvollständig oder ungültig.") : fehltext;
+          const falsch = erstes ? this._befundFehlfeld(gewaehlt) : null;
+          fehler.textContent = falsch ? this._tMit("„{feld}“ fehlt oder ist ungültig.", { feld: falsch[0] }) : fehltext;
           fehler.hidden = false;
           const klappe = gewaehlt.teil.querySelector(".befund-mehr");
-          if (klappe) klappe.open = true;
+          if (klappe && falsch && (gewaehlt.mehr || []).includes(falsch)) klappe.open = true;
+          if (falsch) falsch[1].focus();
           return;
         }
         gesendet = sichern.disabled = true;

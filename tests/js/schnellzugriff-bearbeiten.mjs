@@ -99,9 +99,9 @@ element._anordnen = true;
   wahl();
   const karte = element._schnellzugriff(ANLAGE);
   const plus = karte.querySelector(".kartenkopf").querySelector(".befund-plus");
-  pruefen(plus && text(plus).trim() === "+ Taste" && plus.getAttribute("aria-label") === "Taste hinzufügen", "Bearbeiten: „+ Taste“ im Kopf der Karte", text(plus));
+  pruefen(plus && text(plus).trim() === "+ Taste" && plus.getAttribute("aria-label") === "Taste hinzufügen: Schnellzugriff", "Bearbeiten: „+ Taste“ im Kopf der Karte", text(plus));
   const rahmen = karte.querySelectorAll(".schieberahmen");
-  const leiste = rahmen[0].querySelector(".schiebeleiste").children.map((kind) => `${kind.className}:${kind.getAttribute("aria-label") || ""}`);
+  const leiste = rahmen[0].querySelector(".schiebeleiste").children.map((kind) => `${kind.className}:${kind.title || ""}`);
   pruefen(rahmen.length === 3 && JSON.stringify(leiste) === JSON.stringify(["reiter-griff:Nach vorn", "reiter-griff:Nach hinten", "trenner:", "reiter-griff:Entfernen"]), "Bearbeiten: Rahmen mit Pfeilen, Trenner und Entfernen", leiste);
   pruefen(rahmen.every((r) => r.children[0].getAttribute("inert") !== null), "Bearbeiten: Tasten und Auswahlfelder sind gesperrt", rahmen.map((r) => r.children[0].getAttribute("inert")));
 

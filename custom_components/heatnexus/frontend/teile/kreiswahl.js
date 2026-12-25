@@ -109,7 +109,7 @@ export const KreiswahlMixin = (Basis) =>
 
     /** In der Anordnung im Kopf der Karte: „Angepasst“ und „+ Wert“. */
     _kreisKopf(anlage, karte, titel, bereiche, imBild) {
-      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._kreisFenster(anlage, titel, bereiche, imBild));
+      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._kreisFenster(anlage, titel, bereiche, imBild), titel);
       plus.dataset.plus = `kreis|${anlage.id}`;
       this._kopfMarken(karte, plus, this._kreisEigen(anlage));
     }
@@ -130,6 +130,7 @@ export const KreiswahlMixin = (Basis) =>
       const dazu = auswahl.hinzugefuegt.has(zeile.kennung);
       inhalt.setAttribute("inert", "");
       const rahmen = this._schieberahmen(inhalt, {
+        name: this._kreisName(zeile),
         entfernen: () => {
           this._tastaturFokus = dazu ? `[data-plus="kreis|${anlage.id}"]` : `[data-zurueck="kreis|${anlage.id}|${zeile.kennung}"]`;
           this._kreisUmschalten(anlage, zeile.kennung, auswahl.imBild);

@@ -727,6 +727,14 @@ def _puffer_kennung(
     return eintrag["entity_id"] if eintrag else None
 
 
+def puffer_hilfe(eintrag: dict[str, Any], teil: dict[str, Any]) -> str:
+    """Der Text am „?“ der Betriebswahl eines Puffers, auf seiner Karte wie im Schnellzugriff."""
+    wahl = teil.get("fct_type") in PUFFER_TYPEN and trifft(
+        eintrag, BETRIEBSWAHL, "buffer_mode_selection"
+    )
+    return HILFE_KARTEN["Betriebswahl Puffer"] if wahl else ""
+
+
 def _puffer_zeilen(entitaeten: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Die Werte unter der Betriebswahl, soweit das Modul sie meldet.
 

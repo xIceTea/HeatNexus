@@ -211,7 +211,7 @@ export const StatuswahlMixin = (Basis) =>
 
     /** In der Anordnung im Kopf der Karte: „Angepasst“ und „+ Wert“. */
     _statusKopf(anlage, karte, imBild) {
-      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._statusFenster(anlage, imBild));
+      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._statusFenster(anlage, imBild), "Systemstatus");
       plus.dataset.plus = `status|${anlage.id}`;
       this._kopfMarken(karte, plus, this._statusEigen(anlage));
     }

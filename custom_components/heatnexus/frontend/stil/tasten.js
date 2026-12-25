@@ -62,14 +62,27 @@ export const TASTEN = `
   /* Der Anlagenteil steht als Unterzeile, wie das Programm an der Heizkreiskachel. */
   .schnellzugriff-huelle .teil-punkt { display: none; }
   .schnellzugriff-huelle .beschriftung [data-roh] { display: block; font-size: var(--hn-schrift-12); font-weight: 400; color: var(--hn-gedaempft); overflow-wrap: anywhere; }
-  .schnellzugriff-huelle .rueckmeldung { padding: 2px 2px 0; font-size: var(--hn-schrift-12); }
-  .schnellzugriff-huelle .feld > .rueckmeldung:empty { display: none; }
+  /* Die Zeile der Rückmeldung hält ihren Platz, damit die Kacheln nicht springen. */
+  .schnellzugriff-huelle .rueckmeldung { box-sizing: content-box; min-height: 1.4em; padding: 2px 2px 0; font-size: var(--hn-schrift-12); line-height: 1.4; }
   /* Das Symbol steht als Bedienfläche unten; gedrückt wird die ganze Kachel. */
   .schnellzugriff-huelle .taste > :first-child {
     display: flex; align-items: center; justify-content: center; order: 1; width: 100%; height: 44px; margin-top: auto;
     border-radius: var(--hn-radius-zeile); background: var(--hn-karte); color: var(--hn-akzent-schrift);
   }
-  .schnellzugriff-huelle .taste > .rueckmeldung { margin-bottom: 10px; }
-  .schnellzugriff-huelle .feld > select { min-height: 44px; margin-top: auto; border-color: transparent; border-radius: var(--hn-radius-zeile); font-size: var(--hn-schrift-13); font-weight: 600; padding: 8px 6px 8px 10px; text-overflow: ellipsis; background: var(--hn-karte); }
-  .schnellzugriff-huelle .feld > .beschriftung { margin-bottom: 10px; }
+  .schnellzugriff-huelle :is(.taste, .feld) > .rueckmeldung { margin-bottom: 10px; }
+  /* Der Text bricht um, das Auswahlfeld liegt unsichtbar darüber und öffnet die Liste. */
+  .auswahl-text { display: none; }
+  .schnellzugriff-huelle .auswahl-huelle {
+    position: relative; order: 1; display: flex; align-items: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
+    padding: 5px 20px 5px 8px; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+  }
+  .schnellzugriff-huelle .auswahl-huelle::after {
+    content: ""; position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; margin-top: -5px;
+    border: solid var(--hn-gedaempft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+  }
+  .schnellzugriff-huelle .auswahl-text {
+    display: block; min-width: 0; font-size: var(--hn-schrift-13); font-weight: 600; line-height: 1.25; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+  }
+  .schnellzugriff-huelle .auswahl-huelle > select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+  .schnellzugriff-huelle .auswahl-huelle:has(> select:focus-visible) { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
 `;
