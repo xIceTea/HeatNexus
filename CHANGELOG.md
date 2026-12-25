@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.

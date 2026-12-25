@@ -586,7 +586,7 @@ class Steller:
         """
         if betriebsart is not None and betriebsart in WW_LADUNG:
             return None
-        if not self._nach_eigenem_schreiben(abgerufen):
+        if not self.nach_eigenem_schreiben(abgerufen):
             return None
         erwartet = self.stand.erwartet
         if erwartet is not None and betriebswahl is not None and betriebswahl != erwartet:
@@ -595,7 +595,7 @@ class Steller:
             return _absenkung_von_hand(g, jetzt, gealtert(rest_min, gelesen, jetzt), raumsoll)
         return None
 
-    def _nach_eigenem_schreiben(self, abgerufen: datetime | None) -> bool:
+    def nach_eigenem_schreiben(self, abgerufen: datetime | None) -> bool:
         """Ob der Abruf frühestens eine Schonfrist nach dem eigenen letzten Schreiben lag."""
         if abgerufen is None:
             return False
