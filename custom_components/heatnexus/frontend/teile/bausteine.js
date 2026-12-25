@@ -378,12 +378,21 @@ export const BausteineMixin = (Basis) =>
         { signal: abbruch.signal }
       );
       this._radImFensterHalten(schleier, abbruch.signal);
+      this._scrollbarMerken(dialog, abbruch.signal);
       stapel.push(abbrechen);
       this.shadowRoot.appendChild(schleier);
       // Ein Fenster beginnt oben; der Fokus auf einer Taste der unteren Leiste scrollt es nicht dorthin.
       if (fokus) fokus.focus({ preventScroll: true });
       dialog.scrollTop = 0;
       return zu;
+    }
+
+    /** `scrollt` am Fenster, solange sein Inhalt nicht ganz hineinpasst; dann trägt die Leiste unten einen Schatten. */
+    _scrollbarMerken(dialog, signal) {
+      if (typeof ResizeObserver === "undefined") return;
+      const beobachter = new ResizeObserver(() => dialog.classList.toggle("scrollt", dialog.scrollHeight > dialog.clientHeight + 1));
+      beobachter.observe(dialog);
+      signal.addEventListener("abort", () => beobachter.disconnect());
     }
 
     /**
@@ -488,15 +497,16 @@ export const BausteineMixin = (Basis) =>
      * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
      * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
      * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
+     * `name` nennt Vorlesern den Eintrag, zu dem die Tasten gehören.
      */
-    _schieberahmen(inhalt, { kennung, sichtbar = [], schieben, entfernen, senkrecht = false }) {
+    _schieberahmen(inhalt, { kennung, name = "", sichtbar = [], schieben, entfernen, senkrecht = false }) {
       const stelle = sichtbar.indexOf(kennung);
       const griff = (symbol, titel, gesperrt, aktion) => {
         const taste = document.createElement("button");
         taste.type = "button";
         taste.className = "reiter-griff";
         taste.title = this._t(titel);
-        taste.setAttribute("aria-label", this._t(titel));
+        taste.setAttribute("aria-label", [this._t(titel), name].filter(Boolean).join(": "));
         taste.disabled = gesperrt;
         taste.appendChild(this._symbolKnoten(symbol));
         taste.addEventListener("click", aktion);
@@ -528,13 +538,13 @@ export const BausteineMixin = (Basis) =>
       return rahmen;
     }
 
-    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung. */
-    _plusTaste(beschriftung, titel, aktion) {
+    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung; `karte` nennt Vorlesern die Karte. */
+    _plusTaste(beschriftung, titel, aktion, karte) {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "befund-plus";
       taste.title = this._t(titel);
-      taste.setAttribute("aria-label", this._t(titel));
+      taste.setAttribute("aria-label", [this._t(titel), karte && this._t(karte)].filter(Boolean).join(": "));
       taste.textContent = this._t(beschriftung);
       taste.addEventListener("click", aktion);
       return taste;
@@ -580,7 +590,7 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
      * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
-     * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl.
+     * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl; steht sonst nichts im Fenster, ist sie offen.
      * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
     _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten, standard }) {
@@ -606,6 +616,7 @@ export const BausteineMixin = (Basis) =>
         const bereich = gruppe.zu ? knoten("details", "imblick-weitere") : liste;
         if (gruppe.zu) {
           kopf.append(knoten("span", "imblick-anzahl", String(gruppe.zeilen.length)), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+          bereich.open = !gruppen.some((andere) => !andere.zu && andere.zeilen.length);
           liste.appendChild(bereich);
         }
         bereich.appendChild(kopf);

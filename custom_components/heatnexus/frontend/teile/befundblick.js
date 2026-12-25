@@ -230,7 +230,7 @@ export const BefundBlickMixin = (Basis) =>
 
     /** Die Taste „+ Wert“; beschriftet, weil die Leiste darüber ein „+“ für die Breite trägt. */
     _imBlickPlus(anlage) {
-      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._imBlickAuswahl(anlage));
+      const plus = this._plusTaste("+ Wert", "Wert hinzufügen", () => this._imBlickAuswahl(anlage), "Im Blick");
       plus.dataset.plus = `imblick|${anlage.id}`;
       return plus;
     }
@@ -244,8 +244,11 @@ export const BefundBlickMixin = (Basis) =>
       const fuss = kachel.querySelector(".kachel-fuss");
       if (fuss) fuss.setAttribute("inert", "");
       const flaeche = kachel.querySelector(".befund-kachel") || kachel;
+      const stellen = this._imBlickStellen(anlage);
+      const stelle = stellen.find((s) => this._befundKennung(s) === kennung);
       const eintrag = this._schieberahmen(kachel, {
         kennung,
+        name: stelle ? this._imBlickName(stelle, stellen) || this._befundTitel(stelle.b) : "",
         sichtbar,
         schieben: (richtung) => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung),
         entfernen: () => {
