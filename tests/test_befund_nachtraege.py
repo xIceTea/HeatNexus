@@ -690,7 +690,9 @@ async def test_stand_und_einheit_kommen_von_der_steuerung(hass, hass_ws_client, 
     antwort = await _ruf(await hass_ws_client(hass), type="heatnexus/nachtraege")
     assert antwort["result"] == {
         "zaehler": {},
-        "staende": {"sensor.stunden": {"stand": "1200", "einheit": "h", "anlage": "Anlage A"}},
+        "staende": {
+            "sensor.stunden": {"stand": "1200", "einheit": "h", "anlage": "Anlage A", "klein": 2}
+        },
     }
 
 

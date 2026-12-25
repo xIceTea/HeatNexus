@@ -21,6 +21,7 @@ export const ZAEHLER = {
   nachtrag_ungeklaert: t("Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin lässt sich der Stand nicht ändern."),
   nachtrag_nicht_gesichert: t("Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben."),
   keine_zahl: t("Der Wert ist keine Zahl."),
+  zahl_mehrdeutig: t("Das Trennzeichen ist nicht eindeutig. Bitte ohne Tausendertrennzeichen eingeben, zum Beispiel {beispiel}."),
   zuschlag_positiv: t("Der Betrag muss über null liegen."),
 };
 
@@ -31,21 +32,40 @@ export const stellen = (text) => (String(text).split(".")[1] || "").length;
 // Nachkommastellen ohne Nullen am Ende: `1500.0` liegt im Schritt 1, `2.5` nicht.
 const genau = (text) => stellen(String(text).replace(/(\.\d*?)0+$/, "$1"));
 
+// Dreiergruppen mit gleichem Trennzeichen, danach höchstens ein anderes Zeichen mit Nachkommastellen.
+const GRUPPEN = /^([+-]?)([1-9]\d{0,2}(?:([.,\s'’])\d{3})(?:\3\d{3})*)(?:([.,])(\d+))?$/;
+
 /**
- * Endstand `{ neu, stellen, schritt, grund }` aus Stand (Zustandstext) und Eingabe; `grund` ist ein Schlüssel aus `ZAEHLER` oder "leer".
+ * Eine getippte Zahl als Text mit Dezimalpunkt; `null`, wenn ein einzelnes Trennzeichen vor drei Ziffern beides heißen kann.
+ * `dezimal` ist das Dezimalzeichen der Anzeige; das andere trennt nur bei Zählern ohne Nachkommastellen sicher Tausender.
+ */
+export function zahlLesen(eingabe, nachkomma, dezimal = ",") {
+  const text = String(eingabe ?? "").trim();
+  const [, zeichen, ganz, trenner, komma, rest] = GRUPPEN.exec(text) || [];
+  if (!ganz || trenner === komma) return text.replace(",", ".");
+  if (/[.,]/.test(trenner) && !komma && ganz.split(trenner).length === 2) {
+    if (trenner === dezimal) return nachkomma ? text.replace(",", ".") : null;
+    if (nachkomma) return null;
+  }
+  return `${zeichen}${ganz.split(trenner).join("")}${komma ? `.${rest}` : ""}`;
+}
+
+/**
+ * Endstand `{ neu, text, stellen, schritt, grund }` aus Stand (Zustandstext) und Eingabe, `text` ist die gelesene Eingabe; `grund` ist ein Schlüssel aus `ZAEHLER` oder "leer".
  * Wie am Server zählt der Stand in Schritten seiner Nachkommastellen; ein Höchstwert gilt, solange der Stand im gemeldeten Bereich liegt.
  */
-export function zaehlerPruefen({ stand, eingabe, modus, hoechst = null, beschreibbar = true }) {
+export function zaehlerPruefen({ stand, eingabe, modus, hoechst = null, beschreibbar = true, dezimal }) {
   const ist = ZAHL.test(String(stand ?? "").trim()) ? Number(stand) : null;
-  const text = String(eingabe ?? "").trim().replace(",", ".");
-  const zahl = ZAHL.test(text) ? Number(text) : null;
   const nachkomma = ist === null ? 0 : stellen(stand);
+  const text = zahlLesen(eingabe, nachkomma, dezimal);
+  const zahl = ZAHL.test(text) ? Number(text) : null;
   const imSchritt = zahl !== null && genau(text) <= nachkomma;
   let neu = null;
   if (imSchritt && ist !== null) neu = modus === "zuschlag" ? Number((ist + zahl).toFixed(nachkomma)) : zahl;
-  const ergebnis = (grund) => ({ neu, stellen: nachkomma, schritt: 10 ** -nachkomma, grund });
+  const ergebnis = (grund) => ({ neu, text, stellen: nachkomma, schritt: 10 ** -nachkomma, grund });
   if (beschreibbar === false) return ergebnis("zaehler_schreibgeschuetzt");
   if (ist === null) return ergebnis("zaehler_stand_unbekannt");
+  if (text === null) return ergebnis("zahl_mehrdeutig");
   if (!text) return ergebnis("leer");
   if (zahl === null) return ergebnis("keine_zahl");
   if (modus === "zuschlag" && zahl <= 0) return ergebnis("zuschlag_positiv");

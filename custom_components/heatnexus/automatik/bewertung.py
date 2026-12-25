@@ -11,7 +11,7 @@ from typing import Any
 
 from .profile import Werte
 from .regel import (
-    ABSENKBETRIEB,
+    KREIS_RUHT,
     PAUSE_SONNE_PLUS,
     PROGRAMMWAHL,
     SAISON_RAUM_K,
@@ -21,7 +21,6 @@ from .regel import (
     Gedaechtnis,
     Lage,
     Zustand,
-    bald_aus,
     grenze,
     raeume_zum_ziel,
     sonne_im_fenster,
@@ -109,7 +108,14 @@ def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
             _rund(heizgrenze),
             "°C",
         ),
-        Bewertung("at_prognose", bald_aus(lage, w) is not None, _rund(prognose), _rund(oben), "°C"),
+        # Ruht der Kreis, beginnt trotzdem keine Pause daraus; das sagt „betriebsart“.
+        Bewertung(
+            "at_prognose",
+            _ueber(prognose, oben, gleich=True),
+            _rund(prognose),
+            _rund(oben),
+            "°C",
+        ),
     ]
 
 
@@ -150,10 +156,11 @@ def _messen(
         Bewertung("programmwahl", lage.betriebswahl in PROGRAMMWAHL, lage.betriebswahl),
         Bewertung(
             "betriebsart",
-            lage.betriebsart != ABSENKBETRIEB and lage.betriebsart not in SONDERBETRIEB,
+            lage.betriebsart not in KREIS_RUHT and lage.betriebsart not in SONDERBETRIEB,
             lage.betriebsart,
         ),
-        Bewertung("abwesend", bool(lage.abwesend)),
+        # `None`: Die Absenkung läuft weiter, obwohl der Stand einer Person fehlt.
+        Bewertung("abwesend", lage.abwesend is not False),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
         *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),

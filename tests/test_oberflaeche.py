@@ -1160,6 +1160,9 @@ def zaehler() -> dict:
         "Verfallen: Hinweis statt Taste",
         "Ladefehler: Zeile in der Karte, Meldung statt Fenster",
         "Zahlenfeld: Name der Anlage",
+        "Trennzeichen: eindeutig gelesen oder abgewiesen",
+        "Tausenderpunkt: gelesen wie angezeigt, Mehrdeutiges gesperrt",
+        "Kleiner Betrag: Hinweis vor dem Bestätigen",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):

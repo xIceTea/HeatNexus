@@ -197,6 +197,11 @@ const befund = {};
   ordnen._zeichnen();
   const name = () => ordnen.shadowRoot.activeElement && ordnen.shadowRoot.activeElement.getAttribute("aria-label");
   const griff = (text) => ordnen.shadowRoot.querySelectorAll("button").find((taste) => taste.getAttribute("aria-label") === text);
+  // Die Attrappe rollt nicht; gemerkt wird, was ins Bild geholt wird: erst die Hülle, dann die Taste.
+  const gerollt = [];
+  Object.getPrototypeOf(document).scrollIntoView = function (wie) {
+    gerollt.push([this.dataset.kennung || this.dataset.griff, wie.block, wie.behavior || "auto"].join("|"));
+  };
   const enter = () => {
     mitTastatur(ordnen.shadowRoot.activeElement).ausloesen("click", { detail: 0 });
     return name();
@@ -216,9 +221,17 @@ const befund = {};
     links: druecken("Nach links: Steuerung", 2),
     auge: druecken("Ausblenden: Verlauf", 2),
   };
+  befund.insBild = {
+    mitte: gerollt.slice(0, 2),
+    rand: gerollt.slice(2, 4),
+    reiter: gerollt.slice(-2),
+  };
+  gerollt.length = 0;
   griff("Nach vorn: Heizkreis 1").focus();
   griff("Nach vorn: Heizkreis 1").ausloesen("click", { detail: 1 });
   befund.fokusAnordnen.maus = name();
+  befund.insBild.maus = gerollt.length;
+  delete Object.getPrototypeOf(document).scrollIntoView;
 }
 
 // --- Der Fokus nach einem Neuaufbau, nach dem Menü und in der Rückfrage -------

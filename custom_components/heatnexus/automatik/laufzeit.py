@@ -61,6 +61,7 @@ from .steller import (
     braucht_bestaetigung,
     gealtert,
     nur_ww_wert,
+    passt,
 )
 from .vorausschau import LERNZEIT, VorausschauMixin
 
@@ -620,7 +621,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
         await self._messwoche_wechseln(jetzt)
-        lage = self._handeingriff_pruefen(lage, jetzt)
+        lage = await self._handeingriff_pruefen(lage, jetzt)
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
@@ -758,14 +759,59 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         async_dispatcher_send(self.hass, SIGNAL_SYSTEM.format(self.entry_id))
 
-    def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
+    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
         """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
         if self.beobachten:
             return lage
-        if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
-            return lage
-        self._pausieren(jetzt, grund)
+        self.gedaechtnis = self.steller.nachgelesen(
+            self.gedaechtnis,
+            jetzt=jetzt,
+            rest_min=lage.restzeit,
+            raumsoll=self._wert("/1/1/0"),
+            abgerufen=self._abgerufen,
+            betriebswahl=lage.betriebswahl,
+            betriebsart=lage.betriebsart,
+        )
+        pausiert = self.pausiert_bis is not None and jetzt < self.pausiert_bis
+        if not pausiert:
+            if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
+                return lage
+            g = self.gedaechtnis
+            nur_wahl = lage.restzeit and self._von_hand(None, jetzt) is None
+            self._pausieren(jetzt, grund)
+            if nur_wahl and regel.absenkung_laeuft(g, jetzt):
+                # Die Pause gilt sofort; die eigene Vorgabe bleibt im Gedächtnis, bis sie beendet ist.
+                self.gedaechtnis = replace(g, saison_seit=jetzt, pause_sperre=None)
+        if regel.absenkung_laeuft(self.gedaechtnis, jetzt):
+            await self._eigene_vorgabe_beenden(lage, jetzt)
         return replace(lage, pausiert_bis=self.pausiert_bis)
+
+    async def _eigene_vorgabe_beenden(self, lage: regel.Lage, jetzt: datetime) -> None:
+        """Nach umgestellter Betriebswahl liefe die eigene Vorgabe ohne Aufsicht weiter.
+
+        Erst nachlesen: Was nicht genau der eigenen entspricht, stammt von Hand und bleibt stehen.
+        """
+        if self.steller.gesperrt(jetzt, sicherheit=True):
+            return
+        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
+        gelesen = await self.coordinator.werte_nachlesen(adressen) or {}
+        if any(gelesen.get(f"{self.prefix}{oid}") is None for oid in (OID_DAUER, "/1/1/0")):
+            return
+        # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
+        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+            return
+        ohne = regel.ohne_absenkung(self.gedaechtnis)
+        rest, raumsoll = self._wert(OID_DAUER), self._wert("/1/1/0")
+        if not rest or not passt(self.gedaechtnis, jetzt, rest, raumsoll):
+            self.gedaechtnis = ohne
+            return
+        ende = regel.Entscheidung(
+            regel.Zustand.PAUSIERT,
+            (regel.Aktion("absenkung_ende", sicherheit=True),),
+            "Eigene Eingriffe zurückgenommen.",
+            ohne,
+        )
+        await self._ausfuehren(ende, lage, jetzt, False)
 
     def _von_hand(self, betriebswahl: int | None, jetzt: datetime) -> str | None:
         """Der Handeingriff gegen eine eigene Aktion; ohne `betriebswahl` zählt nur die Absenkung."""
@@ -788,6 +834,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Die Entscheidung schreiben und das Gedächtnis dem anpassen, was die Steuerung annahm."""
         laeuft = regel.absenkung_laeuft(self.gedaechtnis, jetzt)
         zuletzt = self.steller.stand.zuletzt
+        offen = self.steller.unbestaetigt
         angenommen = await self.steller.ausfuehren(
             entscheidung,
             jetzt=jetzt,
@@ -799,7 +846,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             soll_vorher=self.gedaechtnis.absenkung_soll if laeuft else None,
         )
         self._erzwingen = False
-        if self.steller.stand.zuletzt != zuletzt:
+        if self.steller.stand.zuletzt != zuletzt or self.steller.unbestaetigt != offen:
             # Für den Handeingriff zählt erst ein Abruf nach der Schonfrist; dieses Nachlesen
             # stellt ihn vor dem nächsten Takt bereit.
             adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
@@ -824,6 +871,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         jetzt = dt_util.now()
         self._modus_fortschreiben(jetzt)
         self._aktion_merken(jetzt)
+        self._nur_ww_melden()
         self._seitenleiste()
         self._sichern()
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
@@ -1176,6 +1224,17 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         self._meldung(kennung, "automatik_sicherheit")
 
+    def _nur_ww_melden(self) -> None:
+        """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
+        kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
+        lage = self.lage
+        if self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
+            lage.betriebswahl, lage.betriebsart, self._abgerufen
+        ):
+            self._meldung(kennung, "automatik_nur_ww", ir.IssueSeverity.WARNING)
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, kennung)
+
     def _meldung(
         self,
         kennung: str,
@@ -1485,9 +1544,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _pausenende_zaehlt(self) -> bool:
         """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
-        a = self.anstehend
         pause = self.gedaechtnis.absenkung_art == regel.PAUSE
-        return pause and a is not None and a.zustand is not regel.Zustand.NUR_WW
+        return pause and self.anstehend is not None and self.anstehend.pausenende
 
     @property
     def name(self) -> str:
