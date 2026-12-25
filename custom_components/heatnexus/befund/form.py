@@ -24,6 +24,8 @@ class Befund:
     stufe: str = SAMMELT
     angaben: dict[str, Any] = field(default_factory=dict)
     grund: str | None = None
+    # Stand und Ziel, solange ein Kennwert ohne Ergebnis Tage zählt.
+    fortschritt: dict[str, Any] | None = None
 
 
 def stufe(anzahl: int, vorlaeufig: int, belastbar: int) -> str:
@@ -31,6 +33,11 @@ def stufe(anzahl: int, vorlaeufig: int, belastbar: int) -> str:
     if anzahl >= belastbar:
         return BELASTBAR
     return VORLAEUFIG if anzahl >= vorlaeufig else SAMMELT
+
+
+def fortschritt(stand: int, ziel: int, art: str) -> dict[str, Any] | None:
+    """Wie viele der nötigen Tage da sind; ist das Ziel erreicht, gibt es nichts zu zeigen."""
+    return {"stand": stand, "ziel": ziel, "art": art} if stand < ziel else None
 
 
 def fehlt(art: str, grund: str) -> Befund:

@@ -137,7 +137,7 @@ export const BEFUND = `
   .befund-kachelzeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
   .befund-kachelzahl { font-size: var(--hn-zahl-20); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .befund-kachelstufe { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); }
-  .befund-kachel.leer { border-style: dashed; }
+  .befund-kachel.leer:not(:has(.fortschritt)) { border-style: dashed; }
   .befund-kachelgrund { font-size: var(--hn-schrift-12); line-height: 1.35; color: var(--hn-gedaempft); }
   /* Ein Wert der Steuerung neben dem Vorrat: dieselbe Kachel, die Zahl eine Stufe kleiner. */
   .befund-kachelwert { font-size: var(--hn-schrift-14); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }

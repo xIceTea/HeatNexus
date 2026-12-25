@@ -7,7 +7,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
-import { fortschrittKnoten } from "./fortschritt.js";
+import { GRUND_KURZ, fortschrittKnoten } from "./fortschritt.js";
 import { heuteServer } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
@@ -162,11 +162,6 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) return this._t("Noch kein Einsatz");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Rest fehlt");
-      // Das Hausmodell zählt Vergleichstage bis zur Freigabe; die Kachel nennt den Stand.
-      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
-        if (a.vergleiche < a.noetig) return this._tMit("{n} von {m} Vergleichstagen", { n: a.vergleiche, m: a.noetig });
-        return this._t("Modell noch zu ungenau");
-      }
       return this._t(
         {
           raeume: "Braucht Räume",
@@ -181,6 +176,7 @@ export const BefundKachelMixin = (Basis) =>
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
           preis: "Kein Preis gemeldet",
+          ...GRUND_KURZ,
         }[b.grund] || "Sammelt noch Tage"
       );
     }

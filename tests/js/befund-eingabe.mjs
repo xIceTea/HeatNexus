@@ -870,4 +870,16 @@ const MIT_LAGERRAUM = {
   faelle.push("Karte Brennstoff: Kopf nennt fehlenden Vorrat und leeres Lager");
 }
 
+{
+  // Ohne Ergebnis steht der Fortschritt statt des Grunds; ohne Tagesziel der kurze Grund.
+  const { element } = panelBauen();
+  const abschnitt = { art: "kessel", kennung: "k", titel: "PuroWIN" };
+  const kachel = (mehr) => element._befundKachel({ abschnitt, b: { art: "energie", status: "sammelt", stufe: "sammelt", wert: null, angaben: {}, ...mehr }, anlageId: "a" });
+  const mit = kachel({ fortschritt: { stand: 5, ziel: 7, art: "heiztage" } });
+  if (!mit.querySelector(".fortschritt-balken") || !mit.textContent.includes("5 von 7 Heiztagen") || mit.querySelector(".befund-kachelgrund")) throw new Error(mit.textContent);
+  const ohne = kachel({ grund: "sockel" });
+  if (ohne.querySelector(".fortschritt") || ohne.querySelector(".befund-kachelgrund").textContent !== "Keine Wärme über dem Sockel") throw new Error(ohne.textContent);
+  faelle.push("Ohne Ergebnis: Fortschritt oder kurzer Grund");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

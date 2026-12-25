@@ -1057,7 +1057,14 @@ def eingabe() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Lager: Dialogtitel gleich Tastentext",
+        "Vorrat anpassen: Umschalter und Vorrat danach",
+        "Zähler zurücksetzen: ein Druck auf die Taste der Steuerung",
+        "Zähler zurücksetzen: Abbruch schreibt nichts",
+        "Zähler zurücksetzen: Steuerung weg, kein Aufruf",
+        "Ohne Taste der Steuerung: nur das Datum",
+        "HeatNexus zählt: Erledigt und Reststunden",
+        "Fuß der Kachel: Anpassen, Erledigt oder nichts",
+        "Ohne Ergebnis: Fortschritt oder kurzer Grund",
         "Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen",
         "Vorschau: leiser Satz unter der Tabelle",
         "Kosten: Jahre neueste zuerst",
@@ -2076,14 +2083,10 @@ def test_ohne_tag_unter_der_rechengrenze_nennt_die_kachel_den_aussenfuehler(durc
 
 def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf):
     gruende = durchlauf["befundGruende"]
-    assert gruende["speicher"] == [
-        "1 von 14 Vergleichstagen",
-        "Das Hausmodell gilt erst nach 14 Vergleichstagen. Stand: 1 von 14.",
-    ]
-    assert gruende["ungenau"][0] == "Modell noch zu ungenau"
-    assert gruende["ungenau"][1].startswith(
-        "Das Hausmodell weicht noch zu weit von der Messung ab."
+    assert (
+        gruende["speicher"] == "Das Hausmodell gilt erst nach 14 Vergleichstagen. Stand: 1 von 14."
     )
+    assert gruende["ungenau"].startswith("Das Hausmodell weicht noch zu weit von der Messung ab.")
 
 
 def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):

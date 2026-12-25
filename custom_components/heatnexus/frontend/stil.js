@@ -27,6 +27,7 @@ import { ALLGEMEIN } from "./stil/allgemein.js";
 import { HILFE } from "./stil/hilfe.js";
 import { AUTOMATIK } from "./stil/automatik.js";
 import { BEFUND } from "./stil/befund.js";
+import { FORTSCHRITT } from "./stil/fortschritt.js";
 import { EBENE } from "./stil/ebene.js";
 import { ABRUF } from "./stil/abruf.js";
 import { EINSTELLUNGEN } from "./stil/einstellungen.js";
@@ -49,6 +50,7 @@ export const STIL = [
   HILFE,
   AUTOMATIK,
   BEFUND,
+  FORTSCHRITT,
   EBENE,
   ABRUF,
   EINSTELLUNGEN,

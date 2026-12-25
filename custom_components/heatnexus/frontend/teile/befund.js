@@ -11,6 +11,25 @@ import { NACHT_HINWEIS_K, nachtlage } from "./befundkachel.js";
 import { strichAnbringen } from "./befundstrich.js";
 import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 
+// Was ein Kennwert ohne Ergebnis zählt und wie weit er ist; `vergleichstage` am Wärmespeicher hat einen eigenen Satz.
+const FORTSCHRITT_TEXTE = {
+  tage: "Das Datum lässt sich erst nach {m} Tagen schätzen. Stand: {n} von {m}.",
+  heiztage: "Dafür braucht es Heiztage. Stand: {n} von {m}.",
+  sommertage: "Zuerst zählen Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter kommt keiner dazu.",
+  vergleichstage: "Verglichen werden Tage mit ähnlicher Außentemperatur, frühere mit den letzten vier Wochen. Stand: {n} von {m}.",
+};
+
+// Gründe ohne Tagesziel; den kurzen Text der Kachel trägt `fortschritt.js`.
+const GRUND_TEXTE = {
+  heiztage: "Erscheint nach dem ersten Heiztag.",
+  naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
+  schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
+  verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
+  messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
+  sockel: "Zuletzt lag die Wärme nicht über dem Sockel, der auch ohne Heizen anfällt.",
+  ungenau: "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.",
+};
+
 const NS = "http://www.w3.org/2000/svg";
 // So alt darf der Stand werden, solange der Reiter offen ist; danach lädt er neu.
 const BEFUND_TAKT_MS = 5 * 60 * 1000;
@@ -485,19 +504,28 @@ export const BefundMixin = (Basis) =>
       return !this._befundLeer(b) || Boolean(this._spurLaeufe(b));
     }
 
-    /** Die Kennwerte ohne Ergebnis, eingeklappt; offen, solange es noch gar kein Ergebnis gibt. */
+    /** Die Kennwerte ohne Ergebnis unter einer Klappzeile; ohne Wahl des Nutzers offen, solange es noch gar kein Ergebnis gibt. */
     _befundOhneErgebnis(gruppen, versteckt, offen) {
       const zahlOhne = gruppen.reduce((summe, gruppe) => summe + gruppe.stellen.length, 0);
       const liste = knoten("details", "es-klappliste befund-ohneliste");
-      liste.open = this._befundOhneOffen ?? offen;
+      liste.open = this._einstellungen().kennwerte_offen ?? offen;
       const kopf = knoten("summary");
       kopf.append(
         knoten("span", null, this._tMit(zahlOhne === 1 ? "{n} Kennwert noch ohne Ergebnis" : "{n} Kennwerte noch ohne Ergebnis", { n: zahlOhne })),
         this._symbolKnoten("mdi:chevron-down", "pfeil")
       );
-      kopf.addEventListener("click", () => (this._befundOhneOffen = !liste.open));
+      kopf.addEventListener("click", () => this._befundOhneMerken(!liste.open));
       liste.append(kopf, this._befundRaster(gruppen, versteckt));
       return liste;
+    }
+
+    /** Ob die Klappzeile offen ist, je Nutzer speichern; neu gebaut wird nichts, die Zeile klappt der Browser. */
+    _befundOhneMerken(offen) {
+      this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), kennwerte_offen: offen } };
+      this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: { kennwerte_offen: offen } }).catch((err) => {
+        console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
+        this._melden("Die Einstellung konnte nicht gespeichert werden.");
+      });
     }
 
     /** Die Gruppen der Auswertung, die der Nutzer ausgeblendet hat. */
@@ -723,10 +751,12 @@ export const BefundMixin = (Basis) =>
     _befundGrund(b) {
       const a = b.angaben || {};
       if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
-      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
-        if (a.vergleiche < a.noetig) return this._tMit("Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}.", { n: a.vergleiche, m: a.noetig });
-        return this._t("Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.");
+      if (b.fortschritt) {
+        const { stand: n, ziel: m, art } = b.fortschritt;
+        const muster = b.art === "waermespeicher" ? "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}." : FORTSCHRITT_TEXTE[art];
+        if (muster) return this._tMit(muster, { n, m });
       }
+      if (GRUND_TEXTE[b.grund]) return this._t(GRUND_TEXTE[b.grund]);
       if (b.grund === "raeume") return this._t("Braucht Räume. Die Räume werden in der Automatik gewählt.");
       if (b.grund === "automatik") return this._t("Das Hausmodell entsteht, sobald für diesen Heizkreis die Automatik eingerichtet ist. Der Modus „Beobachten“ genügt; geschrieben wird dann nichts.");
       if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
