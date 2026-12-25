@@ -2554,8 +2554,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const anlageId = (daten.anlagen[0] || {}).id;
   const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
   const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
-  const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
-  const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
+  const speicher = { ...befund("waermespeicher", "sammelt", null, { tage: 13 }), fortschritt: { stand: 1, ziel: 14, art: "vergleichstage" } };
+  const fertig = befund("waermespeicher", "sammelt", null, {}, "ungenau");
   const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]], bezug_k: 57.3 }), einheit: "K" };
   const spur = flaeche._befundSpur(abgas);
   // Im Fenster jeder Tag als Balken: die Achse mit Einheit, der Bezug als Linie.
@@ -2564,8 +2564,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const bildtexte = bild.querySelectorAll("text").map((knoten) => knoten.textContent);
   bilanz.befundGruende = {
     aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
-    speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
-    ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
+    speicher: flaeche._befundGrund(speicher),
+    ungenau: flaeche._befundGrund(fertig),
     abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
   };
   flaeche._befund = {

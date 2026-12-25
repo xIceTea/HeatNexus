@@ -516,7 +516,7 @@ def befund(
         angaben |= {"leer": True, "datum": heute.isoformat()}
         return form.Befund("brennstoff", form.HINWEIS, 0.0, "d", stufe, angaben)
     if mittel is None and not jahr:
-        return form.Befund("brennstoff", form.SAMMELT, angaben=angaben)
+        return form.Befund("brennstoff", form.SAMMELT, angaben=angaben, grund="verbrauch")
     datum, ruht = datum_vorschau(max(vorrat, 0.0), mittel, heute, jahr, ruhe=0.0)
     if ruht:
         return form.Befund(
