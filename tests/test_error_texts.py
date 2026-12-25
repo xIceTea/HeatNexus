@@ -187,6 +187,43 @@ def test_die_uebersetzte_behebung_verliert_nichts(error_texts, sprache):
             assert fremd[code].count(je_sprache[sprache]) == text.count(wort), (code, wort)
 
 
+@pytest.mark.parametrize(
+    ("sprache", "wahl"),
+    [
+        ("de", r"bzw\. Meldung|\bstecken Meldung|kontrollieren bzw\."),
+        ("en", r"\bor reset or delete|\bcheck or adjust"),
+        ("nl", r"\bof reset of verwijder|\bcontroleer of verstel"),
+    ],
+)
+def test_ein_pflichtschritt_steht_nicht_zur_wahl(error_texts, sprache, wahl):
+    """Entriegeln, Prüfen und Zurücksetzen folgen aufeinander und ersetzen einander nicht."""
+    behebungen = _behebungen(error_texts, sprache)
+    assert not [c for c, text in behebungen.items() if re.search(wahl, text, re.I)]
+
+
+@pytest.mark.parametrize(
+    ("sprache", "andere", "warnungen"),
+    [
+        ("de", "Andere Kessel:", ("spannungslos", "noch Glut")),
+        ("en", "Other boilers:", ("power supply", "embers")),
+        ("nl", "Andere ketels:", ("spanningsloos", "gloeiende as")),
+    ],
+)
+def test_die_blockierte_ascheaustragung_warnt_bei_jeder_baureihe(
+    error_texts, sprache, andere, warnungen
+):
+    zeilen = _behebungen(error_texts, sprache)["FE209"].split("\n")
+    (purowin,) = [z for z in zeilen if z.startswith("PuroWIN:")]
+    (uebrige,) = [z for z in zeilen if z.startswith(andere)]
+
+    assert all(wort in uebrige for wort in warnungen)
+    assert warnungen[1] in purowin
+
+
+def test_der_notschalter_der_heizung_ist_englisch_kein_notheizbetrieb(error_texts):
+    assert "heating emergency stop switch" in _behebungen(error_texts, "en")["AL71"]
+
+
 def test_jede_behebung_ist_bereinigter_text(error_texts):
     """Bildverweise und Abschnittsnummern der Anleitung tragen ohne das Heft nichts."""
     behebungen = _behebungen(error_texts, "de")

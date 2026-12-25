@@ -11,6 +11,12 @@
    "Tritt der Fehler nach der Umstellung wieder auf, muss ein Brennstoff mit weniger als 1,5 % Aschegehalt"
   ]
  ],
+ "AL18": [
+  [
+   "zusammen stecken Meldung",
+   "zusammen stecken. Meldung"
+  ]
+ ],
  "AL38": [
   [
    " Notbetrieb: Zuführung ausschalten. Vorr atsbehälter",
@@ -27,6 +33,12 @@
   [
    "verschmutzt.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nc) Näherungsschalter Levelcontrol nach",
    "verschmutzt. Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern, dann den Näherungsschalter Levelcontrol nach"
+  ]
+ ],
+ "AL133": [
+  [
+   "fest drücken bzw. Meldung",
+   "fest drücken. Meldung"
   ]
  ],
  "AL134": [
@@ -62,13 +74,19 @@
   ],
   [
    "und Fremdteil entfernen. Meldung",
-   "und Fremdteil entfernen.\nAndere Kessel: Ascheraumtür öffnen und Fremdteil entfernen.\nMeldung"
+   "und Fremdteil entfernen.\nAndere Kessel: Nach dem Ausbrand den Kessel spannungslos schalten, zum Beispiel den Netzstecker ziehen. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen.\nMeldung"
   ]
  ],
  "FE245": [
   [
    " Notbetrieb:",
    "\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb:"
+  ]
+ ],
+ "FE268": [
+  [
+   "kontrollieren bzw. einstellen",
+   "kontrollieren und bei Bedarf einstellen"
   ]
  ],
  "FE327": [

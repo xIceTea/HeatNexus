@@ -81,7 +81,7 @@
   "text": "Flammenabrisse / Wassergehalt Brennstoff zu hoch"
  },
  "AL133": {
-  "behebung": "Kesseltemperatur ist über 100 °C, Kessel geht in den Ausbrand, Saugzuggebläse wird sofort ausgeschaltet.\na) Wasserstand bzw. Druck in der Heizungsanlage kontrollieren – nachfüllen, entlüften.\nb) Luft in der Heizungsanlage – entlüften.\nc) Heizungspumpe- oder Boilerladepumpe steckt bzw. ist defekt – Pumpe anwerfen oder reparieren. Nach Absinken der Kesselwassertemperatur unter 90 °C, Abdeckkappe entfernen, Entriegelungsknopf B7.1 des Sicherheitsthermostates fest drücken bzw. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "Kesseltemperatur ist über 100 °C, Kessel geht in den Ausbrand, Saugzuggebläse wird sofort ausgeschaltet.\na) Wasserstand bzw. Druck in der Heizungsanlage kontrollieren – nachfüllen, entlüften.\nb) Luft in der Heizungsanlage – entlüften.\nc) Heizungspumpe- oder Boilerladepumpe steckt bzw. ist defekt – Pumpe anwerfen oder reparieren. Nach Absinken der Kesselwassertemperatur unter 90 °C, Abdeckkappe entfernen, Entriegelungsknopf B7.1 des Sicherheitsthermostates fest drücken. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Anlage und Fülldruck überprüfen.",
   "text": "Sicherheitstemperatur Abschaltung"
  },
@@ -209,7 +209,7 @@
   "text": "Primärzündung nicht erfolgreich"
  },
  "AL18": {
-  "behebung": "Die tatsächliche Drehzahl ist abweichend von der Soll-Drehzahl. Kessel geht in den Ausbrand.\na) Gebläserad ist verschmutzt, reinigen (siehe Bedienungsanleitung vom Kessel). Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Gebläsestecker locker bzw. nicht eingerastet, Stecker fest zusammen stecken Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Motor-Saugzuggebläse tauschen, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
+  "behebung": "Die tatsächliche Drehzahl ist abweichend von der Soll-Drehzahl. Kessel geht in den Ausbrand.\na) Gebläserad ist verschmutzt, reinigen (siehe Bedienungsanleitung vom Kessel). Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Gebläsestecker locker bzw. nicht eingerastet, Stecker fest zusammen stecken. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Motor-Saugzuggebläse tauschen, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Saugzuggebläse bzw. Gebläsekasten kontrollieren",
   "text": "Saugzuggebläse instabil"
  },
@@ -392,7 +392,7 @@
   "text": "Überfüllung Steig-/Zwischenschnecke"
  },
  "AL68": {
-  "behebung": "Kessel ausbrennen lassen, Fehler muss behoben werden. Nach dem Ausbrand (Betriebsphase Standby): Verkleidungstür offen – Gebläse muss laufen. Verkleidungstür geschlossen bzw. Anheizabbruch drücken – Gebläse muss stoppen. Ist das nicht der Fall:\na) Verkleidungstürschalter Schaltweg (hörbares Klicken) kontrollieren bzw. einstellen – siehe Montageanleitung Holzvergaserkessel.\nb) Verkleidungstürschalter defekt, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
+  "behebung": "Kessel ausbrennen lassen, Fehler muss behoben werden. Nach dem Ausbrand (Betriebsphase Standby): Verkleidungstür offen – Gebläse muss laufen. Verkleidungstür geschlossen bzw. Anheizabbruch drücken – Gebläse muss stoppen. Ist das nicht der Fall:\na) Verkleidungstürschalter Schaltweg (hörbares Klicken) kontrollieren und bei Bedarf einstellen – siehe Montageanleitung Holzvergaserkessel.\nb) Verkleidungstürschalter defekt, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Verkleidungstürschalter prüfen",
   "text": "Verkleidungstürschalter defekt"
  },
@@ -504,7 +504,7 @@
   "text": "Heizflächenreinigung defekt"
  },
  "FE209": {
-  "behebung": "Ascheaustragung blockiert. PuroWIN: Kessel läuft noch max. 20 Stunden. Vor jeder Reinigung den Kessel ausschalten, PuroWIN über „Betreiberebene“ → „Serviceausbrand“ → „OK“, andere Kessel siehe Bedienungsanleitung.\na) Aschebox entleeren (siehe Bedienungsanleitung vom Kessel), wenn Aschebox voll ist, den Korrekturwert Reinigungsintervall anpassen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Ascheaustragung steckt durch Fremdteil.\nPuroWIN: Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür bzw. Deckel bei Ascheraum unter Nachheizflächen vorsichtig (es kann noch Glut vorhanden sein) öffnen (siehe auch Bedienungsanleitung des Kessels) und Fremdteil entfernen.\nAndere Kessel: Ascheraumtür öffnen und Fremdteil entfernen.\nMeldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
+  "behebung": "Ascheaustragung blockiert. PuroWIN: Kessel läuft noch max. 20 Stunden. Vor jeder Reinigung den Kessel ausschalten, PuroWIN über „Betreiberebene“ → „Serviceausbrand“ → „OK“, andere Kessel siehe Bedienungsanleitung.\na) Aschebox entleeren (siehe Bedienungsanleitung vom Kessel), wenn Aschebox voll ist, den Korrekturwert Reinigungsintervall anpassen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Ascheaustragung steckt durch Fremdteil.\nPuroWIN: Hauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern. Ascheraumtür bzw. Deckel bei Ascheraum unter Nachheizflächen vorsichtig (es kann noch Glut vorhanden sein) öffnen (siehe auch Bedienungsanleitung des Kessels) und Fremdteil entfernen.\nAndere Kessel: Nach dem Ausbrand den Kessel spannungslos schalten, zum Beispiel den Netzstecker ziehen. Ascheraumtür vorsichtig (es kann noch Glut vorhanden sein) öffnen und Fremdteil entfernen.\nMeldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Tritt die Störung nach kurzer Zeit bzw. in regelmäßigen Abständen auf, benachrichtigen Sie bitte den Windhager-Kundendienst oder Heizungsfachmann.",
   "info": "Bedienungsanleitung beachten",
   "text": "Ascheaustragung blockiert"
  },
@@ -596,7 +596,7 @@
   "text": "Fülltürschalter schaltet nicht"
  },
  "FE268": {
-  "behebung": "Kessel ausbrennen lassen, Fehler muss behoben werden. Nach dem Ausbrand (Betriebsphase Standby): Verkleidungstür offen – Gebläse muss laufen. Verkleidungstür geschlossen bzw. Anheizabbruch drücken – Gebläse muss stoppen. Ist das nicht der Fall:\na) Verkleidungstürschalter Schaltweg (hörbares Klicken) kontrollieren bzw. einstellen – siehe Montageanleitung Holzvergaserkessel.\nb) Verkleidungstürschalter defekt, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
+  "behebung": "Kessel ausbrennen lassen, Fehler muss behoben werden. Nach dem Ausbrand (Betriebsphase Standby): Verkleidungstür offen – Gebläse muss laufen. Verkleidungstür geschlossen bzw. Anheizabbruch drücken – Gebläse muss stoppen. Ist das nicht der Fall:\na) Verkleidungstürschalter Schaltweg (hörbares Klicken) kontrollieren und bei Bedarf einstellen – siehe Montageanleitung Holzvergaserkessel.\nb) Verkleidungstürschalter defekt, Windhager-Kundendienst oder Heizungsfachmann verständigen.",
   "info": "Verkleidungstürschalter prüfen",
   "text": "Verkleidungstürschalter defekt"
  },

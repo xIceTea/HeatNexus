@@ -81,7 +81,7 @@
   "text": "Flame-out / water content wood chips too high"
  },
  "AL133": {
-  "behebung": "The boiler temperature is above 100 °C. The boiler goes into the burnout phase and the induced draught fan is switched off immediately.\na) Check the water level or pressure in the heating system – top up and bleed.\nb) Air in the heating system – bleed.\nc) Heating pump or DHW tank charging pump jammed or defective – get the pump turning or repair it. Once the boiler water temperature has dropped below 90 °C, remove the cover cap and press release button B7.1 of the safety thermostat firmly, or reset or delete the message, and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
+  "behebung": "The boiler temperature is above 100 °C. The boiler goes into the burnout phase and the induced draught fan is switched off immediately.\na) Check the water level or pressure in the heating system – top up and bleed.\nb) Air in the heating system – bleed.\nc) Heating pump or DHW tank charging pump jammed or defective – get the pump turning or repair it. Once the boiler water temperature has dropped below 90 °C, remove the cover cap and press release button B7.1 of the safety thermostat firmly. Reset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Verify system and filling pressure",
   "text": "Safety temperature shut-down"
  },
@@ -392,7 +392,7 @@
   "text": "Overfilling on transport auger"
  },
  "AL68": {
-  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check or adjust the switching travel of the cladding door switch (audible click) – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
+  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check the switching travel of the cladding door switch (audible click) and adjust it if necessary – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
   "info": "Verify cladding door sensor",
   "text": "Cladding door switch defective"
  },
@@ -407,7 +407,7 @@
   "text": "Auger conveyor blocked"
  },
  "AL71": {
-  "behebung": "The boiler goes into the burnout phase, but the fan does not run. Switch the emergency heating switch or escape route switch back on. Reset or delete the message and check whether there are any further messages.",
+  "behebung": "The boiler goes into the burnout phase, but the fan does not run. Switch the heating emergency stop switch or escape route switch back on. Reset or delete the message and check whether there are any further messages.",
   "info": "Verify switch setting on safety switch and emergency switches",
   "text": "Safety/emergency switch open"
  },
@@ -504,7 +504,7 @@
   "text": "Heating surfaces mechanism defective"
  },
  "FE209": {
-  "behebung": "Ash removal blocked. PuroWIN: The boiler continues to run for a maximum of 20 hours. Switch the boiler off before any cleaning: PuroWIN via “Operator level” → “Service burn-off” → “OK”, other boilers see the operating manual.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nPuroWIN: Switch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object.\nOther boilers: Open the ash compartment door and remove the foreign object.\nReset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
+  "behebung": "Ash removal blocked. PuroWIN: The boiler continues to run for a maximum of 20 hours. Switch the boiler off before any cleaning: PuroWIN via “Operator level” → “Service burn-off” → “OK”, other boilers see the operating manual.\na) Empty the ash box (see the operating manual of the boiler); if the ash box is full, adjust the correction value for the cleaning interval. Reset or delete the message and check whether there are any further messages.\nb) The ash removal is jammed by a foreign object.\nPuroWIN: Switch off the main switch and secure it with a padlock against being switched on again. Carefully open the ash compartment door or the cover of the ash compartment below the secondary heating surfaces (there may still be embers inside; see also the operating manual of the boiler) and remove the foreign object.\nOther boilers: After burnout, disconnect the boiler from the power supply, for example by pulling the mains plug. Carefully open the ash compartment door (there may still be embers inside) and remove the foreign object.\nReset or delete the message and check whether there are any further messages. If the fault returns after a short time or at regular intervals, contact Windhager customer service or a heating specialist.",
   "info": "Follow operating manual",
   "text": "Ash removal blocked"
  },
@@ -596,7 +596,7 @@
   "text": "Loading door switch not operating"
  },
  "FE268": {
-  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check or adjust the switching travel of the cladding door switch (audible click) – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
+  "behebung": "Let the boiler burn out; the error must be corrected. After burnout (operating phase Standby): cladding door open – the fan must run. Cladding door closed or heating-up abort pressed – the fan must stop. If this is not the case:\na) Check the switching travel of the cladding door switch (audible click) and adjust it if necessary – see the installation manual of the wood gasification boiler.\nb) Cladding door switch defective: contact Windhager customer service or a heating specialist.",
   "info": "Verify cladding door sensor",
   "text": "Cladding door switch defective"
  },

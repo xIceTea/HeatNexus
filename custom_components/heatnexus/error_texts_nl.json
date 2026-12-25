@@ -81,7 +81,7 @@
   "text": "Vlam dooft / Vochtgehalte brandstof controleren"
  },
  "AL133": {
-  "behebung": "De keteltemperatuur is hoger dan 100 °C. De ketel gaat over op uitbranden en de rookgasventilator wordt onmiddellijk uitgeschakeld.\na) Controleer het waterpeil of de druk in de verwarmingsinstallatie – bijvullen, ontluchten.\nb) Lucht in de verwarmingsinstallatie – ontluchten.\nc) Verwarmingspomp of boilerlaadpomp zit vast of is defect – breng de pomp op gang of repareer hem. Verwijder, zodra de ketelwatertemperatuur onder 90 °C is gedaald, de afdekkap en druk ontgrendelknop B7.1 van de veiligheidsthermostaat stevig in, of reset of verwijder de melding, en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "De keteltemperatuur is hoger dan 100 °C. De ketel gaat over op uitbranden en de rookgasventilator wordt onmiddellijk uitgeschakeld.\na) Controleer het waterpeil of de druk in de verwarmingsinstallatie – bijvullen, ontluchten.\nb) Lucht in de verwarmingsinstallatie – ontluchten.\nc) Verwarmingspomp of boilerlaadpomp zit vast of is defect – breng de pomp op gang of repareer hem. Verwijder, zodra de ketelwatertemperatuur onder 90 °C is gedaald, de afdekkap en druk ontgrendelknop B7.1 van de veiligheidsthermostaat stevig in. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Installatiedruk controleren",
   "text": "Maximum temperatuur beveiliging"
  },
@@ -392,7 +392,7 @@
   "text": "Overvulling stijgvijzel"
  },
  "AL68": {
-  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer of verstel de schakelweg van de schakelaar van de voordeur (hoorbare klik) – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer de schakelweg van de schakelaar van de voordeur (hoorbare klik) en stel hem zo nodig af – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schakelaar voordeur controleren",
   "text": "Schakelaar voordeur defect"
  },
@@ -504,7 +504,7 @@
   "text": "Registerreininging defect"
  },
  "FE209": {
-  "behebung": "Asuitvoer geblokkeerd. PuroWIN: De ketel draait nog maximaal 20 uur. Schakel de ketel vóór elke reiniging uit: PuroWIN via „Klantmenu” → „Service uitbrandcyclus” → „OK”, andere ketels zie de handleiding.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nPuroWIN: Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp.\nAndere ketels: Open de deur van de asruimte en verwijder het vreemde voorwerp.\nReset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "Asuitvoer geblokkeerd. PuroWIN: De ketel draait nog maximaal 20 uur. Schakel de ketel vóór elke reiniging uit: PuroWIN via „Klantmenu” → „Service uitbrandcyclus” → „OK”, andere ketels zie de handleiding.\na) Leeg de asbak (zie de handleiding van de ketel); is de asbak vol, pas dan de correctiewaarde van het reinigingsinterval aan. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De asuitvoer zit vast door een vreemd voorwerp.\nPuroWIN: Schakel de hoofdschakelaar uit en beveilig hem met een hangslot tegen opnieuw inschakelen. Open de deur van de asruimte of het deksel van de asruimte onder de secundaire verwarmingsoppervlakken voorzichtig (er kan nog gloeiende as aanwezig zijn; zie ook de handleiding van de ketel) en verwijder het vreemde voorwerp.\nAndere ketels: Maak de ketel na het uitbranden spanningsloos, bijvoorbeeld door de netstekker uit het stopcontact te trekken. Open de deur van de asruimte voorzichtig (er kan nog gloeiende as aanwezig zijn) en verwijder het vreemde voorwerp.\nReset of verwijder de melding en controleer of er nog andere meldingen zijn. Keert de storing na korte tijd of met regelmatige tussenpozen terug, neem dan contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Handleiding raadplegen",
   "text": "Asuitvoer blokkeert"
  },
@@ -596,7 +596,7 @@
   "text": "Schakelaar vuldeur defect"
  },
  "FE268": {
-  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer of verstel de schakelweg van de schakelaar van de voordeur (hoorbare klik) – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
+  "behebung": "Laat de ketel uitbranden; de fout moet worden verholpen. Na het uitbranden (bedrijfsfase Standby): voordeur van de ketel open – de ventilator moet draaien. Voordeur gesloten of afbreken van het opstarten ingedrukt – de ventilator moet stoppen. Is dat niet het geval:\na) Controleer de schakelweg van de schakelaar van de voordeur (hoorbare klik) en stel hem zo nodig af – zie de montagehandleiding van de houtvergasserketel.\nb) Schakelaar van de voordeur defect: neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.",
   "info": "Schakelaar voordeur controleren",
   "text": "Schakelaar voordeur defect"
  },

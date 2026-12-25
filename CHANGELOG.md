@@ -13,6 +13,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
+- Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert
 
@@ -28,8 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung keine Länge nennt.
 - Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
 - Vier weitere Störcodes erscheinen mit Text und einem Hinweis zur Abhilfe.
-- Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
-- Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei offener Brennraumtür und blockierter Ascheaustragung.
+- Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei Übertemperatur, offener Brennraumtür und blockierter Ascheaustragung.
 - Panel: Eine unlesbare Zahl löscht den gespeicherten Preis nicht mehr und wird gemeldet.
 - LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
