@@ -328,7 +328,7 @@
   "text": "Bunkervijzel overvuld"
  },
  "AL45": {
-  "behebung": "Er kunnen geen pellets worden toegevoerd en het reservoir is leeg. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
+  "behebung": "Er kunnen geen pellets worden toegevoerd en het reservoir is leeg. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Alleen bij externe verbrandingsluchtaanzuiging: de terugbrandklep opent niet. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nNoodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Alle geselecteerde zuigsondes zijn leeg"
  },
@@ -543,7 +543,7 @@
   "text": "Relais zuigturbine defect"
  },
  "FE245": {
-  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn. Noodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
+  "behebung": "Er kunnen geen pellets worden toegevoerd. De ketel gaat niet in bedrijf.\na) Geen pellets bij de zuigsonde – stel in het klantmenu onder „Zuigmond omschakeling” een andere sonde in of reset alle sondes met „Sondes resetten”. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nb) De toevoerslang is verstopt – maak hem vrij. Reset of verwijder de melding en controleer of er nog andere meldingen zijn.\nc) Alleen bij externe verbrandingsluchtaanzuiging: de terugbrandklep opent niet. Neem contact op met de klantenservice van Windhager of een verwarmingsinstallateur.\nNoodbedrijf: Schakel de brandstoftoevoer uit. Vul het reservoir met de hand met pellets (zie de handleiding van de pelletketel); de ketel mag zonder brandstoftoevoer in bedrijf blijven.",
   "info": "Bunker en toevoerslang controleren",
   "text": "Alle geselecteerde zuigsondes zijn leeg"
  },

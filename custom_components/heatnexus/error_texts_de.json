@@ -328,7 +328,7 @@
   "text": "Überfüllung Raumaustragung"
  },
  "AL45": {
-  "behebung": "Es können keine Pellets zugeführt werden und der Vorratsbehälter ist leer. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Notbetrieb: Zuführung ausschalten. Vorratsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
+  "behebung": "Es können keine Pellets zugeführt werden und der Vorratsbehälter ist leer. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb: Zuführung ausschalten. Vorratsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
   "info": "Brennstoffvorrat im Lagerraum und Zuführschlauch\nüberprüfen.",
   "text": "Alle ausgewählten Sonden sind leer"
  },
@@ -543,7 +543,7 @@
   "text": "Relais Saugturbine defekt"
  },
  "FE245": {
-  "behebung": "Es können keine Pellets zugeführt werden. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind. Notbetrieb: Zuführung ausschalten. Vorratsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
+  "behebung": "Es können keine Pellets zugeführt werden. Kessel geht nicht in Betrieb.\na) Keine Pellets bei Ansaugsonde – In der Betreiberebene bei „Sondenumschaltung“ eine andere Sonde einstellen oder alle „Sonden zurücksetzen“. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nb) Zuführschlauch ist verlegt – freilegen. Meldung „Zurücksetzen“ bzw. löschen und kontrollieren, ob weitere Meldungen vorhanden sind.\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb: Zuführung ausschalten. Vorratsbehälter von Hand aus mit Pellets befüllen (siehe Bedienungsanleitung Pelletskessel), Kessel darf ohne Zuführung weiterbetrieben werden.",
   "info": "Brennstoffvorrat im Lagerraum und Zuführschlauch\nüberprüfen.",
   "text": "Alle ausgewählten Sonden sind leer"
  },

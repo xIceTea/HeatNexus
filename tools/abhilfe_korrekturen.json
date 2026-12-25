@@ -17,6 +17,12 @@
    "\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb: Zuführung ausschalten. Vorratsbehälter"
   ]
  ],
+ "AL45": [
+  [
+   " Notbetrieb:",
+   "\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb:"
+  ]
+ ],
  "AL69": [
   [
    "verschmutzt.\nHauptschalter ausschalten und mit einem Vorhängeschloss gegen Wiedereinschalten sichern.\nc) Näherungsschalter Levelcontrol nach",
@@ -57,6 +63,12 @@
   [
    "und Fremdteil entfernen. Meldung",
    "und Fremdteil entfernen.\nAndere Kessel: Ascheraumtür öffnen und Fremdteil entfernen.\nMeldung"
+  ]
+ ],
+ "FE245": [
+  [
+   " Notbetrieb:",
+   "\nc) Nur bei externer Verbrennungsluftansaugung: Absperreinheit öffnet nicht. Windhager-Kundendienst oder Heizungsfachmann verständigen.\nNotbetrieb:"
   ]
  ],
  "FE327": [

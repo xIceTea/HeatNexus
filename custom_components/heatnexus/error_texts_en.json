@@ -328,7 +328,7 @@
   "text": "Overfilling of fuel conveyor"
  },
  "AL45": {
-  "behebung": "No pellets can be fed and the hopper is empty. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
+  "behebung": "No pellets can be fed and the hopper is empty. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages.\nc) Only with external combustion air intake: the shut-off unit does not open. Contact Windhager customer service or a heating specialist.\nEmergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "All select probes without fuel"
  },
@@ -543,7 +543,7 @@
   "text": "Suction turbine relay faulty"
  },
  "FE245": {
-  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages. Emergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
+  "behebung": "No pellets can be fed. The boiler does not start up.\na) No pellets at the suction probe – in the operator level under “Probe switching”, set a different probe or reset all probes with “Probe reset”. Reset or delete the message and check whether there are any further messages.\nb) The feed hose is blocked – clear it. Reset or delete the message and check whether there are any further messages.\nc) Only with external combustion air intake: the shut-off unit does not open. Contact Windhager customer service or a heating specialist.\nEmergency operation: Switch off the feed system. Fill the hopper with pellets by hand (see the operating manual of the pellet boiler); the boiler may continue to operate without the feed system.",
   "info": "Verify fuel supply in storage room and feed hose",
   "text": "All select probes without fuel"
  },
