@@ -8,14 +8,14 @@ entscheidet `_decode`.
 from __future__ import annotations
 
 import asyncio
-from collections import deque
-from collections.abc import Awaitable, Callable, Iterator, Mapping
+from collections import Counter, deque
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
 import json
 import logging
 import time
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import aiohttp
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -41,7 +41,7 @@ from ..const import (
 from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from . import schreibsperre
-from .antwortzeit import IM_ABRUF
+from .antwortzeit import IM_ABRUF, Messreihe
 from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl, gnmn_aus_oid, praefix_aus_oid
 
 _LOGGER = logging.getLogger(__name__)
@@ -172,6 +172,39 @@ class TransportMixin:
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
     zurueckgehalten: set[str]
+    # Zugang, Warteschlangen und Zähler; `kern.py` legt sie an.
+    host: str
+    port: int
+    _semaphore: asyncio.Semaphore
+    _poll_semaphore: asyncio.Semaphore
+    request_count: int
+    request_errors: int
+    request_seconds: float
+    queue_seconds: float
+    auth_errors: int
+    fehlantworten: Counter[int]
+    messreihe: Messreihe
+    energy_pilot_umstellung: bool
+    energy_pilot_praefix: str | None
+    _struktur: list[str] | None
+    _vorgemerkt: dict[str, tuple[str, float]]
+
+    if TYPE_CHECKING:
+        # Der Abruf stellt sie bereit (`abruf.py`).
+        def nachholen(self, oids: Iterable[str]) -> None: ...
+
+        def programm_nachholen(self, oid: str) -> None: ...
+
+        def vormerken(self, oid: str, wert: str) -> None: ...
+
+        def naechste_folge(self) -> int: ...
+
+        def _gelesenes_uebernehmen(
+            self,
+            ergebnisse: Iterable[tuple[str, Any]],
+            nur_plan: bool = False,
+            beginn: int | None = None,
+        ) -> set[str]: ...
 
     def anfrage_zaehlen(self) -> None:
         """Eine Anfrage zählen, und für den Durchlauf, wenn sie aus ihm kommt."""

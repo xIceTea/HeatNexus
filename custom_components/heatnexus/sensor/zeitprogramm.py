@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+from typing import Any
 
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.helpers import config_validation as cv
@@ -319,7 +320,7 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             )
 
     @classmethod
-    def _uebrige_bloecke(cls, vorhanden: list, tage: list) -> list:
+    def _uebrige_bloecke(cls, vorhanden: list | None, tage: list) -> list:
         """Die Blöcke des gelesenen Programms ohne die Wochentage, die neu geschrieben werden."""
         uebrig = []
         for block in vorhanden or []:
@@ -352,7 +353,7 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
                 hoechstens=cls.MAX_SCHALTPUNKTE,
                 anzahl=len(points),
             )
-        out = []
+        out: list[dict[str, Any]] = []
         for p in points:
             zeit = _auf_zeitraster(str(p["time"]).strip())
             val = float(p["value"])
@@ -423,7 +424,7 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
             raise mit_text(WindhagerValueError, "schaltpunkte_fehlen")
 
         async with self._aenderung:
-            await self._programm_ersetzen(full_oid, value, ergaenzen=not blocks)
+            await self._programm_ersetzen(str(full_oid), value, ergaenzen=not blocks)
 
     async def _programm_ersetzen(self, full_oid: str, value: list, *, ergaenzen: bool) -> None:
         """Objekt lesen, `value` ersetzen, schreiben und nachlesen; nur unter `_aenderung` aufrufen."""

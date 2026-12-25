@@ -61,7 +61,8 @@ async def nach_dem_entfernen(entry: ConfigEntry, zustand: Any) -> bool:
     if (offen := offene_betriebswahl(zustand)) is None:
         return True
     host, oid, erwartet, vorher = offen
-    systeme = (entry.data or {}).get(CONF_SYSTEMS) or ()
+    daten: Mapping[str, Any] = entry.data or {}
+    systeme = daten.get(CONF_SYSTEMS) or ()
     if (system := next((s for s in systeme if s.get(CONF_HOST) == host), None)) is None:
         _LOGGER.warning("Automatik: Anlage %s unbekannt, %s bleibt auf %s", host, oid, erwartet)
         return False

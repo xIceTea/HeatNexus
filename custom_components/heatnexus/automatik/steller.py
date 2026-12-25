@@ -130,7 +130,7 @@ def gealtert(rest_min: float | None, gelesen: datetime | None, jetzt: datetime) 
 def _absenkung_von_hand(
     g: Gedaechtnis, jetzt: datetime, rest_min: float | None, raumsoll: float | None
 ) -> str | None:
-    if rest_min is not None:
+    if rest_min is not None and g.absenkung_bis is not None:
         soll_rest = dauer(jetzt, g.absenkung_bis).total_seconds() / 60
         if rest_min <= 0 and soll_rest > TOLERANZ_MIN:
             return "Absenkung von Hand beendet."
@@ -223,7 +223,7 @@ class Steller:
         if aktion.art == "zurueck":
             vorher = self.stand.betriebswahl_vorher
             return [(OID_BETRIEBSWAHL, str(PROGRAMM_1 if vorher is None else vorher))]
-        if aktion.art in ("absenken", "pause", "kurve"):
+        if aktion.art in ("absenken", "pause", "kurve") and aktion.soll is not None:
             # Die Heizkurve verschiebt in Zehnteln; alle halten den Bereich, Absenkung und Pause das Raster.
             if aktion.art == "kurve":
                 soll = vorgabe_im_bereich(aktion.soll)

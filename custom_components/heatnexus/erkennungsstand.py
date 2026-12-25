@@ -306,7 +306,7 @@ def stumme_teile_melden(
     )
 
 
-def laufzeitdaten(entry: ConfigEntry) -> dict | None:
+def laufzeitdaten(entry: ConfigEntry | None) -> dict | None:
     """Die Laufzeitdaten eines Konfigurationseintrags, falls er geladen ist.
 
     `runtime_data` gibt es erst, wenn `async_setup_entry` durchgelaufen ist –

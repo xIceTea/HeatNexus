@@ -85,11 +85,11 @@ class WindhagerSwitch(WindhagerEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs) -> None:
         await self._async_write(self._aus)
 
-    async def _async_write(self, value: str) -> None:
+    async def _async_write(self, value: str | None, **zuschlag: float) -> None:
         # Eine Ablehnung ändert an der Anlage nichts; die Anzeige folgt dann weiter der Betriebsart.
         vorher, self._geschrieben_um = self._geschrieben_um, time.monotonic()
         try:
-            await super()._async_write(value)
+            await super()._async_write(value, **zuschlag)
         except WindhagerWriteError:
             self._geschrieben_um = vorher
             raise

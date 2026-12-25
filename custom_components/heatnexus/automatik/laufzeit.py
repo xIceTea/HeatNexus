@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
+    EventStateChangedData,
     async_call_later,
     async_track_state_change_event,
     async_track_time_change,
@@ -179,6 +180,9 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
 
 class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, BrandMixin):
     """Die Automatik eines Heizkreises."""
+
+    # Was die Automatik vorschlägt, solange sie nicht selbst schreibt.
+    empfehlung: dict[str, Any] | None
 
     def __init__(
         self,
@@ -525,7 +529,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._aufgabe(self.auswerten())
 
     @callback
-    def _ereignis(self, event: Event) -> None:
+    def _ereignis(self, event: Event[EventStateChangedData]) -> None:
         entity_id = event.data.get("entity_id")
         alt, neu = event.data.get("old_state"), event.data.get("new_state")
         veraendert = alt is None or neu is None or _messwert(alt) != _messwert(neu)
@@ -834,7 +838,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _offenes_laden(self, z: dict[str, Any]) -> None:
         """Was auf einen Lauf wartet: Bestätigung, offene Empfehlung."""
         self._bestaetigt_offen = False
-        self.empfehlung: dict[str, Any] | None = _gueltige_empfehlung(z.get("empfehlung"))
+        self.empfehlung = _gueltige_empfehlung(z.get("empfehlung"))
         self.verworfen: dict[str, Any] = _gueltig_verworfen(z.get("verworfen"))
         self._soll_ersatz: tuple[float, float, datetime] | None = None
         self._hausmodell_laden(z)
@@ -1414,7 +1418,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
 
     def kwh(self, entity_id: str | None) -> float | None:
-        if (wert := self.zahl(entity_id)) is None:
+        if entity_id is None or (wert := self.zahl(entity_id)) is None:
             return None
         zustand = self.hass.states.get(entity_id)
         einheit = str(zustand.attributes.get("unit_of_measurement") or "") if zustand else ""

@@ -152,7 +152,7 @@ def schreibwert(eintrag: dict, roh: Any) -> str:
 class Sitzung:
     """Die Bedienebenen einer Funktion, gelesen über ihre Menüs, mit eigenem Bestand."""
 
-    def __init__(self, client: Any, praefix: str, fct_type: int | None) -> None:
+    def __init__(self, client: Any, praefix: str, fct_type: int) -> None:
         self.client = client
         self.praefix = praefix
         self.fct_type = fct_type

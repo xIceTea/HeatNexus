@@ -109,7 +109,11 @@ class KurveMixin:
     auswerten: Callable[..., Any]
     aussen_entitaet: Callable[[], str | None]
     device_id: str
-    name: str
+
+    if TYPE_CHECKING:
+
+        @property
+        def name(self) -> str: ...
 
     def _kurve_laden(self, z: dict[str, Any]) -> None:
         self.kurve = heizkurve.stand_aus_dict(z.get("heizkurve"))

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from datetime import date
 import logging
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import (
@@ -18,7 +18,7 @@ from homeassistant.components.climate.const import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -40,6 +40,9 @@ from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
 from .helpers import get_oid_value
 from .hinweise import hinweis_kennung
+
+if TYPE_CHECKING:
+    from .coordinator import WindhagerDataUpdateCoordinator
 
 # Der Coordinator holt jeden Wert gebündelt, und die Anfragen an die Anlage
 # begrenzt der Client über seine eigene Warteschlange. Eine zweite Bremse in
@@ -147,6 +150,8 @@ def _gemerkter_modus(attribute, name: str, erlaubt: list[str]) -> int | None:
 class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
     """Base class for Windhager thermostats."""
 
+    coordinator: WindhagerDataUpdateCoordinator
+
     # Das Thermostat ist die Hauptfunktion seines Geräts und trägt deshalb
     # keinen eigenen Namen: Es heißt wie der Heizkreis, an dem es hängt.
     _attr_has_entity_name = True
@@ -209,7 +214,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._wahl = 0
         # Zahl der Wahlen, die die Auswahl gerade schreibt; so lange wartet der Rücksprung.
         self._wahl_unterwegs = 0
-        self._ablauf_abbrechen = None
+        self._ablauf_abbrechen: CALLBACK_TYPE | None = None
         self._device_info = geraet_info(coordinator, device_info)
 
     @callback
@@ -504,7 +509,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
     OFF_MODES = {0, 6}
 
     @property
-    def hvac_mode(self) -> str:
+    def hvac_mode(self) -> HVACMode:
         """Return hvac operation mode."""
         mode = self.raw_selected_mode()
         if mode is None or mode in self.OFF_MODES:
@@ -512,7 +517,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         return HVACMode.HEAT
 
     @property
-    def hvac_action(self) -> str:
+    def hvac_action(self) -> HVACAction:
         """Return the current running hvac operation."""
         mode = self.raw_selected_mode()
         if mode is None or mode in self.OFF_MODES:
@@ -626,7 +631,7 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
                 self._modus_vor_aus = modus
         else:
             gemerkt, self._modus_vor_aus = self._modus_vor_aus, None
-            new_mode = gemerkt if gemerkt not in (None, *self.OFF_MODES) else HEIZPROGRAMM
+            new_mode = HEIZPROGRAMM if gemerkt is None or gemerkt in self.OFF_MODES else gemerkt
         self._ruecksprung_verwerfen()
         # HEAT behält eine Betriebswahl, die schon heizt; nur Standby und WW-Betrieb schalten um.
         if new_mode and heizt:

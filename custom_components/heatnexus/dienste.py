@@ -38,10 +38,11 @@ def entitaetsdienste_anmelden(
     if PLATTFORMDIENST is None:
         return
     for domaene, anmeldung in je_domaene.items():
-        anmeldung(partial(_plattformdienst, hass, domaene))
+        anmeldung(partial(_plattformdienst, PLATTFORMDIENST, hass, domaene))
 
 
 def _plattformdienst(
+    dienst: Callable[..., None],
     hass: HomeAssistant,
     domaene: str,
     name: str,
@@ -50,7 +51,7 @@ def _plattformdienst(
     required_features: list[int] | None = None,
 ) -> None:
     """Einen Entitätsdienst über `async_register_platform_entity_service` anmelden."""
-    PLATTFORMDIENST(
+    dienst(
         hass,
         DOMAIN,
         name,

@@ -70,6 +70,7 @@ class QuellenMixin:
     """Prognose holen und merken, Sonnenquote, Vorrangquellen."""
 
     _sonnenzeiten: dict[date, tuple[datetime | None, datetime | None]]
+    _prognose_zeit: datetime | None
 
     def tagesmittel(self, tag: date, heute: date | None = None) -> float | None:
         """Tagesmittel der Prognose, um den gelernten Versatz verschoben."""

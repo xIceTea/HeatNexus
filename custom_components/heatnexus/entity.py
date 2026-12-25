@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -30,6 +30,9 @@ from .geraete import modell
 from .helpers import enum_texte, geraeteklassen, parse_value
 from .lon import ungueltig as lon_ungueltig
 from .registrierung import uebergeordnet
+
+if TYPE_CHECKING:
+    from .coordinator import WindhagerDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -329,6 +332,7 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
     statt ``sensor.kesseltemperatur_ist_4``.
     """
 
+    coordinator: WindhagerDataUpdateCoordinator
     _attr_has_entity_name = True
 
     def __init__(self, coordinator: Any, device_info: dict) -> None:
