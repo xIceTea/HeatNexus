@@ -159,7 +159,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
 HILFE_KARTEN = {
     "Anordnung": (
         "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten des Reiters. Am "
-        "Griff verschiebst du sie, änderst die Breite oder blendest sie aus. Die Zahl der Spalten wählst du in der Leiste. „+ Kennwert“ und"
+        "Griff verschiebst du sie, änderst die Breite oder blendest sie aus. Die Zahl der Spalten wählst du in der Leiste. „+ Wert“ und"
         " „+ Taste“ fügen weitere Einträge hinzu. Die Anordnung gilt nur für dich. „Standard "
         "wiederherstellen“ setzt sie zurück."
     ),

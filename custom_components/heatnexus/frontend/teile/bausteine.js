@@ -579,6 +579,7 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
      * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl.
      * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
     _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten, standard }) {
@@ -596,12 +597,20 @@ export const BausteineMixin = (Basis) =>
       liste.appendChild(knoten("div", "befund-leise", this._t(hinweis)));
       const alle = [];
       gruppen.forEach((gruppe) => {
-        const kopf = knoten("div", "imblick-gruppe", gruppe.titel);
-        kopf.dataset.roh = "";
-        liste.appendChild(kopf);
+        if (!gruppe.zeilen.length) return;
+        const kopf = knoten(gruppe.zu ? "summary" : "div", "imblick-gruppe");
+        const name = knoten("span", "", gruppe.titel);
+        name.dataset.roh = "";
+        kopf.appendChild(name);
+        const bereich = gruppe.zu ? knoten("details", "imblick-weitere") : liste;
+        if (gruppe.zu) {
+          kopf.append(knoten("span", "imblick-anzahl", String(gruppe.zeilen.length)), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+          liste.appendChild(bereich);
+        }
+        bereich.appendChild(kopf);
         gruppe.zeilen.forEach(([zeile, wahl]) => {
           alle.push([zeile, wahl]);
-          liste.appendChild(zeile);
+          bereich.appendChild(zeile);
         });
       });
       const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;

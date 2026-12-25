@@ -146,6 +146,9 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
 # Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {
     # Auswahl
+    # Eigene Wahl in der Anordnung: „Angepasst“ an der Karte, „Hinzugefügt“ am Eintrag.
+    ".karte-angepasst",
+    ".marke-dazu",
     '.spaltenwahl button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
