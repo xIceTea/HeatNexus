@@ -50,8 +50,8 @@ const THEMEN = [
     titel: t("Automatik"),
     worte: t("sparen, Sonne, Solar, Sommer, Frühling"),
     eintraege: [
-      { titel: t("Modus wählen"), ziele: (sicht, anlage) => sicht._hilfeAutomatik(anlage) },
-      { titel: t("Einrichtung ändern"), ziele: (sicht, anlage) => sicht._hilfeAutomatik(anlage) },
+      { titel: t("Modus wählen"), ziele: (sicht, anlage) => sicht._hilfeAutomatik(anlage, "modus") },
+      { titel: t("Einrichtung ändern"), ziele: (sicht, anlage) => sicht._hilfeAutomatik(anlage, "einrichtung") },
     ],
   },
   {
@@ -183,14 +183,15 @@ export const HilfethemenMixin = (Basis) =>
       return this._hilfeProgramme(anlage, "heizen", mehrere);
     }
 
-    /** Die eingerichteten Heizkreise der Automatik; solange ihr Stand lädt, führt der Weg zum Reiter. */
-    _hilfeAutomatik(anlage) {
+    /** Die eingerichteten Heizkreise der Automatik; solange ihr Stand lädt, gilt der erste, der erscheint. */
+    _hilfeAutomatik(anlage, stelle) {
+      const ziel = { reiter: "automatik", karte: "automatik:", stelle: `[data-stelle="${stelle}"]` };
       if (this._reiterVersteckt().has("automatik")) return [];
-      if (!this._automatik) return (anlage.heizkreise || []).some((kreis) => kreis.automatik) ? [{ reiter: "automatik" }] : [];
+      if (!this._automatik) return (anlage.heizkreise || []).some((kreis) => kreis.automatik) ? [ziel] : [];
       return (this._automatik.heizkreise || [])
         .filter((kreis) => kreis.eingerichtet && (this._anlagen().length < 2 || kreis.anlage_id === anlage.id))
         .flatMap((kreis) =>
-          this._hilfeErstes(anlage, [{ ort: this._t(kreis.name), reiter: "automatik", karte: `automatik:${kreis.heizkreis}`, heizkreis: kreis.heizkreis }])
+          this._hilfeErstes(anlage, [{ ...ziel, ort: this._t(kreis.name), karte: `automatik:${kreis.heizkreis}`, heizkreis: kreis.heizkreis }])
         );
     }
 
@@ -267,7 +268,8 @@ export const HilfethemenMixin = (Basis) =>
       kachel.append(this._symbolKnoten(thema.symbol), knoten("b", null, thema.titel));
       // Erst beim Öffnen gesucht: Bis dahin kann ein Stand geladen oder eine Karte ausgeblendet sein.
       kachel.addEventListener("click", () => {
-        const jetzt = this._hilfeThemen(anlagen).find(({ titel }) => titel === thema.titel) || thema;
+        const jetzt = this._hilfeThemen(anlagen).find(({ titel }) => titel === thema.titel);
+        if (!jetzt) return;
         this._hilfeFenster(jetzt.titel, jetzt.eintraege.map((eintrag) => ({ titel: knoten("b", null, eintrag.titel), waehlen: () => this._hilfeOeffnen(eintrag) })));
       });
       return kachel;
@@ -329,11 +331,7 @@ export const HilfethemenMixin = (Basis) =>
       const index = anlagen.findIndex(({ id }) => id === ziel.anlage.id);
       if (index >= 0 && anlagen.length > 1) this._anlageIndex = index;
       // Nur für diese Ansicht; die gespeicherte Wahl des Heizkreises bleibt.
-      if (ziel.heizkreis) {
-        const einstellungen = this._einstellungen();
-        const wahl = { ...(einstellungen.heizkreis_wahl || {}), [ziel.anlage.id]: ziel.heizkreis };
-        this._anordnung = { ...this._anordnung, einstellungen: { ...einstellungen, heizkreis_wahl: wahl } };
-      }
+      this._automatikKreisJetzt = ziel.heizkreis || null;
       this._reiter = ziel.reiter;
       this._tastaturFokus = `[data-reiter="${ziel.reiter}"]`;
       this._hilfeZiel = { ...ziel, bis: Date.now() + ZIEL_MS };
@@ -345,16 +343,18 @@ export const HilfethemenMixin = (Basis) =>
     _hilfeZielZeigen() {
       const ziel = this._hilfeZiel;
       if (!ziel) return;
-      if (ziel.reiter !== this._reiter || Date.now() > ziel.bis) {
+      if (ziel.reiter !== this._reiter || Date.now() > ziel.bis || this.shadowRoot.querySelector(".schleier")) {
         this._hilfeZiel = null;
         return;
       }
+      // Ein alter Stand der Automatik lädt gerade neu und ersetzt die Karte gleich wieder.
+      if (ziel.reiter === "automatik" && !this._automatikFrisch()) return;
       const kennung = this._kartenVorwahl(ziel.anlage) + ziel.karte;
-      const karte = [...this.shadowRoot.querySelectorAll("[data-kartenkennung]")].find((element) => element.dataset.kartenkennung === kennung);
-      const stelle = karte && ziel.stelle ? karte.querySelector(ziel.stelle) : null;
-      if (!karte && ziel.karte) return;
-      this._hilfeZiel = null;
+      const passt = (wert) => (ziel.karte.endsWith(":") ? wert.startsWith(kennung) : wert === kennung);
+      const karte = [...this.shadowRoot.querySelectorAll("[data-kartenkennung]")].find((element) => passt(element.dataset.kartenkennung));
       if (!karte) return;
+      const stelle = ziel.stelle ? karte.querySelector(ziel.stelle) : null;
+      this._hilfeZiel = null;
       this._wiederfinden = null;
       this._anspringen(stelle || karte);
     }

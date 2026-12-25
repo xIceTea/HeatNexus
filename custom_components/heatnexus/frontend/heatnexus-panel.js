@@ -384,6 +384,7 @@ class HeatNexusPanel extends Grundlage {
     if (neu) {
       // Programmwahl und Aufgeklapptes sind nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
       if (this._reiter !== "zeitprogramme") this._zpWahl = this._zpAuf = null;
+      if (this._reiter !== "automatik") this._automatikKreisJetzt = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;

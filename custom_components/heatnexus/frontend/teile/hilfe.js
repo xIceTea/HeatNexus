@@ -29,7 +29,8 @@ export function filtern(eintraege, suche) {
   const vorn = [];
   const hinten = [];
   (eintraege || []).forEach((e) => {
-    const stichworte = (e.suchwoerter || "").toLowerCase().split(/[\s,]+/);
+    // „zu warm“ bleibt zusammen; „warm“ allein stünde sonst am Anfang von „Warmwasser“.
+    const stichworte = (e.suchwoerter || "").toLowerCase().split(/\s*,\s*/);
     const kopf = `${e.titel || ""} ${e.suchwoerter || ""}`.toLowerCase();
     // Auch die gebeugte Form trifft: „Geräusche“ beginnt mit „Geräusch“.
     const imKopf = (wort) =>
@@ -188,31 +189,29 @@ export const HilfeMixin = (Basis) =>
       const leer = knoten("p", "hilfe-leer", this._t("Kein Eintrag passt zu dieser Suche."));
       seite.append(suche, gitter, treffer, klappe, leer);
 
-      let gezeichnet = "";
-      const kacheln = () => {
+      let gezeichnet = null;
+      // Auch wenn Auswertung oder Automatik nachladen; ein gleicher Stand bleibt stehen, damit nichts zuklappt.
+      const zeichnen = () => {
         const themen = this._hilfeThemen(anlagen);
-        const stand = themen.map(({ titel }) => titel).join("|");
+        const wort = (suchfeld.value || "").trim();
+        const stand = JSON.stringify([wort, themen.map(({ titel, eintraege }) => [titel, eintraege.map((e) => [e.titel, (e.ziele || []).map((z) => [z.karte, z.stelle])])])]);
         if (stand === gezeichnet) return;
         gezeichnet = stand;
+        const eintraege = wort ? filtern(themen.flatMap((thema) => thema.eintraege), wort) : [];
+        const passende = filtern(begriffe, wort);
+        gitter.hidden = Boolean(wort);
         gitter.replaceChildren(...themen.map((thema) => this._hilfeKachel(thema, anlagen)));
-      };
-      const zeichnen = () => {
-        const sucht = Boolean((suchfeld.value || "").trim());
-        const eintraege = sucht ? filtern(this._hilfeThemen(anlagen).flatMap((thema) => thema.eintraege), suchfeld.value) : [];
-        const passende = filtern(begriffe, suchfeld.value);
-        gitter.hidden = sucht;
         treffer.hidden = !eintraege.length;
         treffer.replaceChildren(...eintraege.map((eintrag) => this._hilfeZeile(knoten("b", null, eintrag.titel), eintrag.thema, () => this._hilfeOeffnen(eintrag))));
         klappe.hidden = !passende.length;
         // Passt kein Eintrag, stehen die gefundenen Begriffe gleich offen da.
-        klappe.open = sucht && !eintraege.length;
+        klappe.open = Boolean(wort) && !eintraege.length;
         liste.replaceChildren(...passende.map((begriff) => this._hilfeBegriff(begriff)));
-        leer.hidden = Boolean(!sucht || eintraege.length || passende.length);
+        leer.hidden = !wort || Boolean(eintraege.length || passende.length);
       };
       suchfeld.addEventListener("input", zeichnen);
       zeichnen();
-      kacheln();
-      this._bindungen.push(kacheln);
+      this._bindungen.push(zeichnen);
 
       // Fließtext über die volle Breite. Auf einer Spalte stünde die Karte
       // schmal neben leerer Fläche.

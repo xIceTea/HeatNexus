@@ -328,7 +328,9 @@ export const AutomatikMixin = (Basis) =>
       // Mehrere Heizkreise stehen nicht untereinander: Chips wählen einen, nur er steht darunter.
       const ort = anlage && anlage.id ? anlage.id : "*alle";
       const gemerkt = (this._einstellungen().heizkreis_wahl || {})[ort];
-      const kreis = benannt.find((k) => k.heizkreis === gemerkt) || benannt[0];
+      const mit = (heizkreis) => benannt.find((k) => k.heizkreis === heizkreis);
+      // Ein Sprung aus der Hilfe zeigt seinen Kreis, ohne die Wahl zu ändern.
+      const kreis = mit(this._automatikKreisJetzt) || mit(gemerkt) || benannt[0];
       if (!kreis) return [];
       // Unter „Alle“ steht jeder Kreis in der Sprache seiner Anlage, wie die übrigen Reiter.
       const ihre = mitAnlage && this._anlagen().find((a) => a.id && a.id === kreis.anlage_id);
@@ -384,9 +386,13 @@ export const AutomatikMixin = (Basis) =>
         }
         taste.addEventListener("click", (ereignis) => {
           this._tastaturFokus = ereignis.detail === 0 ? `[data-heizkreis="${kreis.heizkreis}"]` : null;
+          const vomSprung = this._automatikKreisJetzt;
+          this._automatikKreisJetzt = null;
           const bisher = Object.entries(this._einstellungen().heizkreis_wahl || {}).filter(([schluessel]) => schluessel !== ort);
           const neu = Object.fromEntries([...bisher, [ort, kreis.heizkreis]].slice(-HEIZKREISWAHL_MAX));
           this._einstellungSetzen({ heizkreis_wahl: neu }, "Die Wahl des Heizkreises konnte nicht gespeichert werden.");
+          // Zurück zum gespeicherten Kreis ändert keine Einstellung und baut deshalb sonst nichts neu.
+          if (vomSprung) this._automatikNeuZeichnen();
         });
         wahl.appendChild(taste);
       });
@@ -423,7 +429,7 @@ export const AutomatikMixin = (Basis) =>
         await this._automatikLaeuft;
       }
       if (!erzwingen && this._versuchWartet("automatik")) return;
-      if (!erzwingen && this._automatikZeit && Date.now() - this._automatikZeit < AUTOMATIK_TAKT_MS) return;
+      if (!erzwingen && this._automatikFrisch()) return;
       if (gespeichert) this._automatikGespeichert = gespeichert;
       if (erzwingen) this._automatikNeubau = true;
       this._automatikLaeuft = this._automatikLaden();
@@ -432,6 +438,11 @@ export const AutomatikMixin = (Basis) =>
       } finally {
         this._automatikLaeuft = null;
       }
+    }
+
+    /** Ob der geladene Stand noch gilt; sonst holt der Reiter ihn beim Öffnen neu. */
+    _automatikFrisch() {
+      return Boolean(this._automatikZeit) && Date.now() - this._automatikZeit < AUTOMATIK_TAKT_MS;
     }
 
     async _automatikLaden() {
@@ -540,6 +551,7 @@ export const AutomatikMixin = (Basis) =>
       bearbeiten.className = "automatik-knopf leise klein";
       bearbeiten.textContent = this._t("Einrichtung bearbeiten");
       bearbeiten.disabled = !darf;
+      bearbeiten.dataset.stelle = "einrichtung";
       bearbeiten.addEventListener("click", () => this._automatikDialog(kreis));
       this._klickbar(marke, (kreis.entitaeten || {}).zustand);
       if (kopf) {
@@ -643,6 +655,7 @@ export const AutomatikMixin = (Basis) =>
         darf,
         (wert) => this._automatikEinstellen(kreis, { ausrichtung: wert })
       );
+      modus.dataset.stelle = "modus";
       zeile.append(modus, stil);
       return zeile;
     }

@@ -95,6 +95,20 @@ def test_die_wartung_erscheint_mit_der_auswertung(hilfe):
     assert hilfe["asche"]["karte"] == "a|pflege"
 
 
+def test_suchtreffer_ziehen_mit_der_auswertung_nach(hilfe):
+    assert hilfe["ascheVorher"] == []
+    assert hilfe["ascheNachher"] == 1
+
+
+def test_der_sprung_zur_automatik_wartet_und_aendert_keine_wahl(hilfe):
+    assert hilfe["automatik"] == {
+        "vorher": None,
+        "nachher": "a|automatik:k2",
+        "stelle": "modus",
+        "gespeichert": None,
+    }
+
+
 def test_ein_sprung_wartet_auf_nachladende_karten(hilfe):
     assert hilfe["spaeter"]["vorher"]["karte"] is None
     assert hilfe["spaeter"]["nachher"]["karte"] == "a|pflege"

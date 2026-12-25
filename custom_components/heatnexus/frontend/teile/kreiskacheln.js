@@ -419,7 +419,7 @@ export const KreiskachelnMixin = (Basis) =>
     _ladekachelZiel(anlage, wasser) {
       if (!this._anKachel(anlage, { kennung: `|${LADEN}`, entity: wasser.taste.entity })) return null;
       const heizkreise = this._kreisAuswahl(anlage).zeilen.some((zeile) => zeile.bereich === HEIZEN && zeile.standard);
-      const karte = heizkreise && !this._uebersichtAusgeblendet(anlage, HEIZEN) ? HEIZEN : WASSER;
+      const karte = heizkreise && this._hilfeGezeigt(anlage, "uebersicht", HEIZEN) ? HEIZEN : WASSER;
       return { ort: wasser.anlagenteil, reiter: "uebersicht", karte, stelle: `[data-laden="${wasser.taste.entity}"]` };
     }
 

@@ -490,7 +490,11 @@ export const BausteineMixin = (Basis) =>
       setTimeout(() => ziel.classList.remove("angesprungen"), AUFLEUCHTEN_MS);
       const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Ein Bild später: Ein Aufbau an Ort und Stelle setzt danach noch die alte Lage der Seite.
-      requestAnimationFrame(() => ziel.scrollIntoView && ziel.scrollIntoView({ block: "center", behavior: ruhig ? "auto" : "smooth" }));
+      requestAnimationFrame(() => {
+        // Was fast das Bild füllt, beginnt oben; mittig stünde sein Titel außerhalb.
+        const block = ziel.offsetHeight > innerHeight / 2 ? "start" : "center";
+        if (ziel.scrollIntoView) ziel.scrollIntoView({ block, behavior: ruhig ? "auto" : "smooth" });
+      });
     }
 
     /** Schließt alle offenen Fenster, zuletzt geöffnetes zuerst; der Abbau der Oberfläche ruft es. */

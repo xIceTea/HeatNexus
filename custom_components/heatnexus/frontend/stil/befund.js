@@ -53,7 +53,8 @@ export const BEFUND = `
   .befund-band-zeile.aus { justify-content: space-between; gap: 10px; padding: 6px 6px 6px 28px; }
   .befund-band-zeile.aus .befund-band-name { font-size: var(--hn-schrift-14); }
   .befund-band-zeile.aus .befund-sprung { margin: 0; flex: none; }
-  .angesprungen { animation: befund-aufleuchten 1.6s ease-out; }
+  .angesprungen { animation: befund-aufleuchten 1.6s ease-out; scroll-margin-top: var(--hn-leiste, 0px); outline: none; }
+  :is(.status-zeile, .regler, .zp-gruppe).angesprungen { border-radius: var(--hn-radius-feld); }
   @keyframes befund-aufleuchten {
     from { box-shadow: 0 0 0 3px var(--hn-akzent); }
     to { box-shadow: 0 0 0 3px transparent; }

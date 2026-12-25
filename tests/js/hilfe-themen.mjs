@@ -201,5 +201,35 @@ const befund = {};
   befund.spaeter = { vorher, nachher: lage(seite) };
 }
 
+// Trifft die Auswertung nach dem Tippen ein, kommen ihre Aufgaben zur Trefferliste dazu.
+{
+  const seite = bauen([anlage("Haus", "a")]);
+  befund.ascheVorher = suchen(seite, "Asche").eintraege;
+  seite.flaeche._befund = { a: { lage: {}, abschnitte: [{ art: "pflege", kennung: "K", titel: "Kessel", befunde: [{ art: "pflege_asche", status: "sammelt", wert: null, angaben: {} }] }] } };
+  seite.flaeche._aktualisieren();
+  befund.ascheNachher = seite.wurzel.querySelector(".hilfe-karte").querySelectorAll(".hilfe-zeile").length;
+}
+
+// Automatik: Der Sprung wartet auf den geladenen Stand und zeigt den gewählten Heizkreis.
+{
+  const heizkreis = (kennung) => ({ heizkreis: kennung, anlage_id: "a", name: `Kreis ${kennung}`, eingerichtet: true, zustand: "programm", konfig: { aktiv: true, modus: "schalten" } });
+  const daten = { darf_aendern: true, heizkreise: [heizkreis("k1"), heizkreis("k2")] };
+  let antworten;
+  const ws = (nachricht) => (nachricht.type === "heatnexus/automatik" ? new Promise((fertig) => (antworten = () => fertig(daten))) : {});
+  const seite = bauen([anlage("Haus", "a", { heizkreise: [{ automatik: "sensor.a" }] })], {}, { ws });
+  await abwarten();
+  antworten();
+  await abwarten();
+  oeffnen(seite, "Automatik");
+  waehlen(seite, "Modus wählen");
+  // Bis zum Sprung ist der Stand veraltet; der Reiter holt ihn neu.
+  seite.flaeche._automatikZeit = 1;
+  waehlen(seite, "Kreis k2");
+  const vorher = lage(seite).karte;
+  antworten();
+  await abwarten();
+  befund.automatik = { vorher, nachher: lage(seite).karte, stelle: (seite.wurzel.querySelector(".angesprungen") || { dataset: {} }).dataset.stelle, gespeichert: seite.flaeche._einstellungen().heizkreis_wahl ?? null };
+}
+
 console.log(JSON.stringify(befund));
 process.exit(0);
