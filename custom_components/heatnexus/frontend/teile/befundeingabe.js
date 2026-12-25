@@ -18,10 +18,6 @@ const PFLEGE_TEXTE = {
   verdampfer: { titel: "Reinigung des Verdampfers eintragen", wann: "Wann wurde der Verdampfer gereinigt?" },
 };
 const PFLEGE_SONST = { titel: "Pflege eintragen", wann: "Wann war die letzte Pflege?" };
-const T_ZURUECKSETZEN = {
-  reinigung: "Nach der Reinigung beginnt der Zähler am Kessel von vorn. Den Tag trägt HeatNexus ein, sobald der Kessel den neuen Stand meldet.",
-  hauptreinigung: "Nach der Hauptreinigung beginnt der Zähler am Kessel von vorn. Den Tag trägt HeatNexus ein, sobald der Kessel den neuen Stand meldet.",
-};
 
 function element(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -82,8 +78,8 @@ export const BefundEingabeMixin = (Basis) =>
         nachher: () => this._vorgangHolen(b),
         fehltext: this._t("Die Steuerung hat die Eingabe nicht angenommen."),
         modi: [{
-          frage: () => this._t(T_ZURUECKSETZEN[e.pflege]),
-          zeile: [this._t("Bisher"), () => this._naechstePflege(b)],
+          frage: () => "",
+          zeile: [this._befundTitel(b), () => this._naechstePflege(b)],
           felder: [],
           lesen: () => (this._zuruecksetzbar(e) ? e.zuruecksetzen : null),
           speichern: async (entity) => {
@@ -116,7 +112,7 @@ export const BefundEingabeMixin = (Basis) =>
       };
       const modi = [{
         name: this._t("Erledigt"),
-        frage: () => [this._t(texte.wann), zusatz()].filter(Boolean).join(" "),
+        frage: zusatz,
         felder: [[this._t("Datum"), feld, ""]],
         lesen: () => (this._befundTagGueltig(feld.value) ? feld.value : null),
         // Heute drückt die Taste; ohne sie und an einem früheren Tag trägt das Datum die Erledigung ein.
@@ -608,6 +604,7 @@ export const BefundEingabeMixin = (Basis) =>
       fehler.hidden = true;
       const aktualisieren = () => {
         frage.textContent = gewaehlt.frage();
+        frage.hidden = !frage.textContent;
         gewaehlt.rechnend.forEach((zeile) => zeile.aktualisieren());
       };
       const waehlen = (teil) => {

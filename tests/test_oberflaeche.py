@@ -1983,7 +1983,7 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     assert "Rest nach gezählter Laufzeit" in mit["zeilen"]
     assert "Rest laut Steuerung" not in mit["zeilen"]
     assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1000\u202fh"
-    assert mit["erledigtFrage"] == "Wann wurde gereinigt? Der Zähler startet dann neu."
+    assert mit["erledigtFrage"] == "Der Zähler startet dann neu."
     assert mit["erledigtAufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.quelle_reinigung_erledigt"}}
     ]
