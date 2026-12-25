@@ -1065,6 +1065,9 @@ def _prognose_ab_jetzt(lage: Lage) -> tuple[tuple[datetime, float], ...]:
     if len(lage.at_stunden) < 2 or lage.at_steuerung is None:
         return ()
     (von, vorher), (bis, nachher) = lage.at_stunden[:2]
+    # Bei der Umstellung auf Sommerzeit kann der Wetterdienst denselben Augenblick zweimal liefern.
+    if dauer(von, bis) <= timedelta(0):
+        return ()
     anteil = dauer(von, lage.jetzt) / dauer(von, bis)
     versatz = lage.at_steuerung - (vorher + (nachher - vorher) * anteil)
     return tuple((zeit, at + versatz) for zeit, at in lage.at_stunden[1:])

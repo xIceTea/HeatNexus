@@ -10,6 +10,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import random
 import re
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -2482,6 +2483,16 @@ def test_die_vorgabe_reicht_bis_zur_prognosestunde_unter_dem_pausenende(
     assert [a.minuten for a in e.aktionen] == [minuten]
     assert e.gedaechtnis.absenkung_bis == jetzt + timedelta(minutes=minuten)
     assert f"bis {jetzt + timedelta(minutes=minuten):%H:%M}." in e.begruendung
+
+
+def test_eine_doppelte_prognosestunde_rechnet_wie_ohne_prognose(m, w):
+    """Im März sind 2 und 3 Uhr derselbe Augenblick, wenn der Wetterdienst keine Zeitzone nennt."""
+    wien = ZoneInfo("Europe/Vienna")
+    zwei, *rest = (datetime(2027, 3, 28, stunde, tzinfo=wien) for stunde in (2, 3, 4, 5))
+    stunden = tuple((zeit, 18.5 if zeit.hour < 4 else 10.0) for zeit in (zwei, *rest))
+    stand = _absenk(m, 18.5, jetzt=rest[0], **WARMER_TAG, at_stunden=stunden)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert [a.minuten for a in e.aktionen] == [400]
 
 
 def _pausentag(m, w, beginn, stunden=(18.5, 18.5, 15.5)):
