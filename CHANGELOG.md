@@ -30,6 +30,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Wartung: Die Karte „Zu tun“ erscheint nur noch, wenn etwas ansteht.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
 - Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
@@ -44,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.

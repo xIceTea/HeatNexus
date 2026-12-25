@@ -386,7 +386,13 @@ def _bestandsanlage(lauf):
 def test_eine_bestandsanlage_bekommt_ihre_liste_einmal_nachgerechnet(lauf):
     """Mit `zuletzt`, aber ohne Liste: Sprünge aus dem Verlauf, der bisherige Tag ohne Herkunft."""
     coordinator, archiv = _bestandsanlage(lauf)
-    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}_{adresse}")
+    ziele = [
+        paar
+        for paar in lauf.offen(
+            coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}_{adresse}"
+        )
+        if paar[0].pflege.art != "kaminkehrer"
+    ]
     assert sorted(z.pflege.art for z, _ in ziele) == ["asche", "hauptreinigung", "jahresreinigung"]
     assert dict((z.pflege.art, e) for z, e in ziele)["asche"] is None
     zaehler = next(e for z, e in ziele if z.pflege.art == "hauptreinigung")
@@ -412,9 +418,37 @@ def test_eine_bestandsanlage_bekommt_ihre_liste_einmal_nachgerechnet(lauf):
     ]
 
 
-def test_der_kaminkehrer_braucht_keine_statistik(lauf):
+def test_fruehere_kaminkehrer_einsaetze_kommen_aus_der_restlaufzeit(lauf):
+    """Jeder Tag mit laufender Restlaufzeit gilt; ein live vermerkter Tag bleibt, wie er ist."""
     coordinator, archiv = _bestandsanlage(lauf)
-    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}")
+    live = {"tag": "2026-12-01", "quelle": "sprung"}
+    archiv.pflege_setzen("/1/60/0", "kaminkehrer", {"erledigt": [live]})
+    ziele = [
+        paar
+        for paar in lauf.offen(coordinator, archiv, lambda geraet, adresse: f"{geraet}{adresse}")
+        if paar[0].pflege.art == "kaminkehrer"
+    ]
+    assert [entitaet for _, entitaet in ziele] == ["bio/9/90/0"]
+    reihe = [
+        ("2026-08-25 18", 60.0),
+        ("2026-08-25 19", 0.0),
+        ("2026-11-13 13", 70.0),
+        ("2026-11-13 14", 45.0),
+        ("2026-11-14 08", None),
+        ("2026-12-01 09", 30.0),
+    ]
+    statistik = {"bio/9/90/0": [{"stunde": s, "mean": w} for s, w in reihe]}
+    lauf.eintragen(ziele, archiv, statistik, lambda zeile: zeile["stunde"])
+    assert archiv.pflege_eintrag("/1/60/0", "kaminkehrer")["erledigt"] == [
+        {"tag": "2026-08-25", "quelle": "statistik"},
+        {"tag": "2026-11-13", "quelle": "statistik"},
+        live,
+    ]
+
+
+def test_ohne_restlaufzeit_bleibt_der_kaminkehrer_unberuehrt(lauf):
+    coordinator, archiv = _bestandsanlage(lauf)
+    ziele = lauf.offen(coordinator, archiv, lambda *_: None)
     assert "kaminkehrer" not in {z.pflege.art for z, _ in ziele}
 
 
