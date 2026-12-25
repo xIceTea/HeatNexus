@@ -616,7 +616,7 @@
   "Prognose heute und morgen im Mittel ab {wert}\u202f°C – nur Warmwasser.": "Forecast mean for today and tomorrow at least {wert}\u202f°C – hot water only.",
   "Wieder jemand zu Hause – Absenkung beendet.": "Someone is home again – setback ended.",
   "Niemand zu Hause – abgesenkt bis {zeit}.": "Nobody home – set back until {zeit}.",
-  "Anwesenheit noch unbekannt – abgesenkt bis {zeit}.": "Presence not known yet – set back until {zeit}.",
+  "Anwesenheit unbekannt – abgesenkt bis {zeit}.": "Presence unknown – set back until {zeit}.",
   "Niemand zu Hause – {soll}\u202f°C bis {zeit}.": "Nobody home – {soll}\u202f°C until {zeit}.",
   "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT {at}\u202f°C.": "No intervention – the heating circuit is off at the controller, outdoor temp. {at}\u202f°C.",
   "Heizt nach Programm – gedämpfte AT {at}\u202f°C, Raum {raum}\u202f°C.": "Heating by program – damped outdoor temp. {at}\u202f°C, room {raum}\u202f°C.",

@@ -22,7 +22,6 @@ from .regel import (
     Lage,
     Zustand,
     bald_aus,
-    bald_schwelle,
     grenze,
     raeume_zum_ziel,
     sonne_im_fenster,
@@ -95,7 +94,6 @@ def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
     heizgrenze = grenze(lage, w)
     oben = heizgrenze + w.hysterese
     prognose = min(lage.at_prognose) if lage.at_prognose else None
-    bald = bald_schwelle(lage, w) + w.hysterese
     return [
         Bewertung(
             "at_gedaempft",
@@ -111,7 +109,7 @@ def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
             _rund(heizgrenze),
             "°C",
         ),
-        Bewertung("at_prognose", bald_aus(lage, w) is not None, _rund(prognose), _rund(bald), "°C"),
+        Bewertung("at_prognose", bald_aus(lage, w) is not None, _rund(prognose), _rund(oben), "°C"),
     ]
 
 

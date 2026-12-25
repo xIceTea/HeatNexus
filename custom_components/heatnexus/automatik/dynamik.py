@@ -88,7 +88,8 @@ def _dringend(
     """Was schützt oder Wärme zurückholt, wartet nicht."""
     if kandidat.zustand in SOFORT or any(a.sicherheit for a in kandidat.aktionen):
         return True
-    if vorher not in EINGRIFFE or kandidat.zustand in EINGRIFFE:
+    # Folgt auf eine Heizpause direkt ein Eingriff, ist ihr Ende so dringend wie ohne ihn.
+    if vorher not in EINGRIFFE or (kandidat.zustand in EINGRIFFE and kandidat.ende is None):
         return False
     soll = soll_bezug(lage, alt)
     # Nur Warmwasser endet in der Regel schon ab −SAISON_RAUM_K unter Ziel; das gilt hier ebenso sofort.

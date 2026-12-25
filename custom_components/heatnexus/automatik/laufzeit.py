@@ -252,10 +252,6 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
         self._weg_seit: datetime | None = None
-        # Eine Absenkung aus der Zeit vor dem Start belegt, dass die Wartezeit schon um war.
-        g = self.gedaechtnis
-        von = g.absenkung_von if g.absenkung_art == regel.ABWESEND else None
-        self._weg_vor_start = None if von is None else von - ABWESEND_NACH
         self._daten_fehlen_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
         # Restzeit `2/10` und seit wann sie so dasteht; sie zählt minütlich herunter.
@@ -627,6 +623,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         lage = self._handeingriff_pruefen(lage, jetzt)
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
+        kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
         halten_vorher = self.stabil.halten_bis
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
         entscheidung = self._stabilisieren(kandidat, lage, takt, sofort)
@@ -655,6 +652,20 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return kandidat
         sofort = regel.entscheiden(replace(lage, brand_seit=None), self.gedaechtnis, self.werte)
         return sofort if self._schon_empfohlen(sofort, lage.jetzt) else kandidat
+
+    def _ende_statt_folge(
+        self, kandidat: regel.Entscheidung, jetzt: datetime, bestaetigt: bool
+    ) -> regel.Entscheidung:
+        """Das Ende einer Heizpause wartet weder auf Zustimmung noch auf das Tagesbudget."""
+        if kandidat.ende is None or self.steller.zulaessig(
+            kandidat,
+            jetzt=jetzt,
+            budget=self._budget(bestaetigt),
+            beobachten=self.beobachten,
+            empfehlen=self.empfehlen and not bestaetigt,
+        ):
+            return kandidat
+        return kandidat.ende
 
     def _rueckkehr_nach_dem_start(self, kandidat: regel.Entscheidung) -> bool:
         """Im ersten Lauf nach dem Start gilt die Rückkehr aus nur Warmwasser sofort, ohne Takte zu zählen."""
@@ -1457,20 +1468,26 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return self._fenster_bis is not None and jetzt < self._fenster_bis
 
     def _abwesend(self, jetzt: datetime) -> bool | None:
-        """Ob seit 30 Minuten alle weg sind; `None`, solange nach dem Start ein Stand fehlt."""
+        """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
         personen = self.konfig["personen"]
-        if not personen:
-            return False
         zustaende = [z.state if (z := self.hass.states.get(p)) else "" for p in personen]
-        if "home" in zustaende:
-            self._weg_seit = self._weg_vor_start = None
+        if not personen or "home" in zustaende:
+            self._weg_seit = None
             return False
+        g = self.gedaechtnis
+        abgesenkt = g.absenkung_art == regel.ABWESEND and regel.absenkung_laeuft(g, jetzt)
         if any(zustand in nachladen.UNGUELTIG for zustand in zustaende):
             self._weg_seit = None
-            return None if self._weg_vor_start else False
-        self._weg_seit = self._weg_seit or self._weg_vor_start or jetzt
-        self._weg_vor_start = None
+            return None if abgesenkt else False
+        # Eine laufende Absenkung belegt, dass die Wartezeit um war: nach einem Neustart oder fehlendem Stand.
+        self._weg_seit = self._weg_seit or (jetzt - ABWESEND_NACH if abgesenkt else jetzt)
         return jetzt - self._weg_seit >= ABWESEND_NACH
+
+    def _pausenende_zaehlt(self) -> bool:
+        """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
+        a = self.anstehend
+        pause = self.gedaechtnis.absenkung_art == regel.PAUSE
+        return pause and a is not None and a.zustand is not regel.Zustand.NUR_WW
 
     @property
     def name(self) -> str:
@@ -1561,6 +1578,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             at_steuerung=self._wert("/0/0/0"),
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
+            pausenende_zaehlt=self._pausenende_zaehlt(),
             **self._vorrang_lage(jetzt),
             **self._brand_lage(jetzt),
         )

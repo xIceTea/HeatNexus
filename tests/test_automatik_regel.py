@@ -895,7 +895,7 @@ def test_unbekannte_anwesenheit_beendet_und_verlaengert_nichts(m, w, minuten):
     stand = lage(m, jetzt=MORGEN + timedelta(minutes=minuten), soll=18.0, abwesend=None)
     e = m.entscheiden(stand, _abgesenkt(m), w)
     assert (e.zustand, e.aktionen, e.gedaechtnis) == (m.Zustand.ABWESEND, (), _abgesenkt(m))
-    assert e.begruendung == "Anwesenheit noch unbekannt – abgesenkt bis 08:40."
+    assert e.begruendung == "Anwesenheit unbekannt – abgesenkt bis 08:40."
 
 
 def test_mit_unbekannter_anwesenheit_beginnt_keine_absenkung(m, w):
@@ -1118,6 +1118,75 @@ def test_endet_die_pause_folgt_der_sonnentag_wenn_er_passt(m, w):
     assert [a.art for a in e.aktionen] == ["absenken"]
     assert e.gedaechtnis.absenkung_art == m.SONNE
     assert e.begruendung.startswith("Thermostate fordern Wärme an – Heizpause beendet. ")
+
+
+def test_folgt_auf_die_pause_ein_eingriff_liegt_ihr_ende_allein_bei(m, w):
+    """Darf der Sonnentag nicht geschrieben werden, endet die Pause trotzdem."""
+    e = m.entscheiden(_kuehl(m, 12.0, sonnenquote=90.0), pause(m), w)
+    assert (e.zustand, [a.art for a in e.aktionen]) == (m.Zustand.SONNENTAG, ["absenken"])
+    assert (e.ende.zustand, [a.art for a in e.ende.aktionen]) == (
+        m.Zustand.PROGRAMM,
+        ["absenkung_ende"],
+    )
+    assert e.ende.begruendung == "Außen 12,0\u202f°C unter 16,0\u202f°C – Heizpause beendet."
+    assert e.ende.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+@pytest.mark.parametrize("sonnenquote", [15.0, 90.0])
+def test_ist_niemand_da_folgt_auf_die_pause_die_abwesenheit(m, w, sonnenquote):
+    stand = _kuehl(m, 12.0, abwesend=True, sonnenquote=sonnenquote)
+    e = m.entscheiden(stand, pause(m), w)
+    assert e.zustand == m.Zustand.ABWESEND
+    assert [(a.art, a.soll, a.minuten) for a in e.aktionen] == [("absenken", 18.0, 400)]
+    assert e.begruendung == (
+        "Außen 12,0\u202f°C unter 16,0\u202f°C – Heizpause beendet. "
+        "Niemand zu Hause – 18,0\u202f°C bis 14:40."
+    )
+    assert e.gedaechtnis.pause_sperre == "2026-09-27"
+    assert [a.art for a in e.ende.aktionen] == ["absenkung_ende"]
+
+
+@pytest.mark.parametrize("felder", [{"abwesend": True}, {"sonnenquote": 90.0}])
+def test_nach_einer_pause_aus_der_nacht_geht_es_erst_ins_programm(m, w, felder):
+    """Ihr Bezug ist der Absenksoll 18 °C; am Tag ergäbe er 15 statt 18 °C."""
+    nachts = {"jetzt": MORGEN - timedelta(hours=6), "betriebsart": m.ABSENKBETRIEB, "soll": 18.0}
+    g = m.entscheiden(lage(m, **{**TRUEB, **nachts}), m.Gedaechtnis(), w).gedaechtnis
+    assert (g.absenkung_art, g.absenkung_basis, g.absenkung_nachts) == (m.PAUSE, 18.0, True)
+    assert m.gedaechtnis_aus_dict(m.gedaechtnis_als_dict(g)) == g
+    e = m.entscheiden(_kuehl(m, 10.0, jetzt=MORGEN, **felder), g, w)
+    assert (e.zustand, [a.art for a in e.aktionen]) == (m.Zustand.PROGRAMM, ["absenkung_ende"])
+    assert e.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+# Die Vorgabe ist abgelaufen, die Räume liegen 1,6 K über Ziel und trügen eine neue Pause.
+ABGELAUFEN = {"jetzt": MORGEN + timedelta(minutes=402), "raum": 22.6}
+
+
+@pytest.mark.parametrize(
+    "felder",
+    [{"at": 14.5}, {"at": 16.5, "vl_soll": 35.0, "pausenende_zaehlt": True}],
+    ids=["zu_kalt", "steuerung_heizt"],
+)
+def test_laeuft_die_pause_beim_zaehlen_ab_beginnt_heute_keine_neue(m, w, felder):
+    felder = {**ABGELAUFEN, **felder}
+    e = m.entscheiden(_kuehl(m, felder.pop("at"), **felder), pause(m), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+    assert e.gedaechtnis == m.Gedaechtnis(pause_sperre="2026-09-27")
+
+
+def test_laeuft_die_pause_ohne_ende_ab_darf_eine_neue_beginnen(m, w):
+    e = m.entscheiden(_kuehl(m, 16.5, vl_soll=35.0, **ABGELAUFEN), pause(m), w)
+    assert [a.art for a in e.aktionen] == ["pause"]
+
+
+def test_eine_gestern_abgelaufene_pause_sperrt_heute_nicht(m, w):
+    gestern = pause(
+        m,
+        absenkung_von=MORGEN - timedelta(minutes=1000),
+        absenkung_bis=MORGEN - timedelta(minutes=600),
+    )
+    e = m.entscheiden(_kuehl(m, 14.5, raum=22.6), gestern, w)
+    assert [a.art for a in e.aktionen] == ["pause"]
 
 
 def test_kalte_raeume_beenden_die_pause_ohne_sonnentag(m, w):
@@ -1445,12 +1514,12 @@ def test_ausgeschalteter_heizkreis_auf_englisch_und_niederlaendisch(m, w, sprach
         (
             "en",
             "Outdoor 15.4\u202f°C below 16.0\u202f°C – heating pause ended.",
-            "Presence not known yet – set back until 08:40.",
+            "Presence unknown – set back until 08:40.",
         ),
         (
             "nl",
             "Buiten 15,4\u202f°C onder 16,0\u202f°C – verwarmingspauze beëindigd.",
-            "Aanwezigheid nog onbekend – verlaagd tot 08:40.",
+            "Aanwezigheid onbekend – verlaagd tot 08:40.",
         ),
     ],
 )
@@ -1899,9 +1968,19 @@ def test_bald_abschaltende_steuerung_beginnt_die_heizpause_auch_nachts(m, w):
     assert e.begruendung.startswith("AT laut Prognose über 18,0\u202f°C")
 
 
-def test_im_absenkbetrieb_zaehlt_ta_absenkbetrieb(m, w):
-    stand = lage(m, **BALD, at_prognose=(6.5, 7.0), betriebsart=m.ABSENKBETRIEB, grenze_absenk=5.0)
-    assert m.bald_aus(stand, w) == "AT laut Prognose über 6,0\u202f°C"
+@pytest.mark.parametrize("prognose", [(12.6, 12.3), (18.2, 18.6)])
+def test_im_absenkbetrieb_beginnt_keine_pause_aus_der_prognose(m, w, prognose):
+    """`3/2` TA Absenkbetrieb 5 °C: Der Kreis ist nachts aus, die Pause reichte bis in den Morgen."""
+    stand = lage(m, **BALD, at_prognose=prognose, betriebsart=m.ABSENKBETRIEB, grenze_absenk=5.0)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
+
+
+def test_warme_raeume_beginnen_die_pause_auch_im_absenkbetrieb(m, w):
+    stand = lage(m, **BALD, raum=22.4, at_prognose=(12.6, 12.3), betriebsart=m.ABSENKBETRIEB)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert [a.art for a in e.aktionen] == ["pause"]
+    assert e.begruendung.startswith("Räume +1,4 K über Ziel")
 
 
 @pytest.mark.parametrize("prognose", [(), (18.2,), (17.5, 18.6)])

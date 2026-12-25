@@ -616,7 +616,7 @@
   "Prognose heute und morgen im Mittel ab {wert}\u202f°C – nur Warmwasser.": "Verwachting vandaag en morgen gemiddeld vanaf {wert}\u202f°C – alleen warm water.",
   "Wieder jemand zu Hause – Absenkung beendet.": "Weer iemand thuis – verlaging beëindigd.",
   "Niemand zu Hause – abgesenkt bis {zeit}.": "Niemand thuis – verlaagd tot {zeit}.",
-  "Anwesenheit noch unbekannt – abgesenkt bis {zeit}.": "Aanwezigheid nog onbekend – verlaagd tot {zeit}.",
+  "Anwesenheit unbekannt – abgesenkt bis {zeit}.": "Aanwezigheid onbekend – verlaagd tot {zeit}.",
   "Niemand zu Hause – {soll}\u202f°C bis {zeit}.": "Niemand thuis – {soll}\u202f°C tot {zeit}.",
   "Kein Eingriff – der Heizkreis ist an der Steuerung aus, AT {at}\u202f°C.": "Geen ingreep – het verwarmingscircuit staat uit op de regelaar, buitentemp. {at}\u202f°C.",
   "Heizt nach Programm – gedämpfte AT {at}\u202f°C, Raum {raum}\u202f°C.": "Verwarmt volgens programma – gedempte buitentemp. {at}\u202f°C, ruimte {raum}\u202f°C.",
