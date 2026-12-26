@@ -59,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
 - Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
 - Automatik: Nach einem Ausfall der Steuerung beginnt ein Eingriff erst mit frischen Werten.
+- Automatik: Nach einem Ausfall des Außenfühlers stimmt die gedämpfte Außentemperatur schneller wieder.
 - Zähler: Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
