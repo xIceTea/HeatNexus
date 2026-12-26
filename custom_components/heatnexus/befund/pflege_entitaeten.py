@@ -161,7 +161,11 @@ class PflegeZuletzt(_Pflege, DateEntity):
 
     async def async_erledigung_loeschen(self, tag: date) -> None:
         eintrag = self._eintrag_mit(tag)
-        self._eintrag_setzen(pflege.erledigung_entfernt(eintrag, tag.isoformat()))
+        neu = pflege.erledigung_entfernt(eintrag, tag.isoformat())
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute = dt_util.now().date()
+            neu = pflege.laufzeit_angleichen(eintrag, neu, heute, self._ziel.max_feld)
+        self._eintrag_setzen(neu)
 
 
 class PflegeErledigt(_Pflege, ButtonEntity):

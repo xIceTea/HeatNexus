@@ -96,6 +96,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auch ältere Steuerungen und das InfoWIN Plus erscheinen mit Produktnamen statt mit Gerätekennung.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
+- Thermostat: Eine sofort wiederholte Vorgabe heizt auch, wenn ein Skript die erste abgebrochen hat.
+- Wartung: Nach dem Löschen einer Erledigung stimmen auch die Stunden bis zur nächsten Reinigung.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
 - Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung keine Länge nennt.
 - Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
