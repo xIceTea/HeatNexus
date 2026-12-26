@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from ..client.gemeinsam import ganze_zahl
 from ..geraete import pufferspeicher, umschaltung
 from ..helpers import get_oid_value
 from . import pufferlage
@@ -64,10 +65,7 @@ def modulfunktion(coordinator: Any, prefix: str) -> int | None:
     """`20/4` Modulfunktionen, wie die Erkennung ihn für die Sichtbarkeitsregeln gelesen hat."""
     stand = getattr(getattr(coordinator, "client", None), "_schaltstand", None) or {}
     quelle = (stand.get("quellen") or {}).get(f"{prefix}{pufferlage.MODULFUNKTION}") or {}
-    try:
-        return int(float(quelle.get("value")))
-    except (TypeError, ValueError, OverflowError):
-        return None
+    return ganze_zahl(quelle.get("value"))
 
 
 def messen(

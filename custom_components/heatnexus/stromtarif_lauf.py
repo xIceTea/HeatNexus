@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 from . import stromtarif as rechnung
+from .client.gemeinsam import endliche_zahl, ganze_zahl
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -103,18 +104,8 @@ def preisquelle(lieferung: Lieferung | None) -> str | None:
     return QUELLE_KEINE
 
 
-def _ganzzahl(wert) -> int | None:
-    try:
-        return int(float(wert))
-    except (TypeError, ValueError, OverflowError):
-        return None
-
-
 def _zahl(wert) -> float | None:
-    try:
-        return float(str(wert).replace(",", "."))
-    except (TypeError, ValueError, OverflowError):
-        return None
+    return endliche_zahl(str(wert).replace(",", "."))
 
 
 # Bei diesen Absagen steht der Wert sicher nicht in der Anlage.
@@ -280,7 +271,7 @@ class Lieferung:
 
     async def _bedingung(self) -> str | None:
         """`None`, wenn Energy Pilot aktiv ist und die Betriebswahl variable Tarife nutzt."""
-        pilot = _ganzzahl(await self.client.nachlesen(self._oid(ENERGY_PILOT)))
+        pilot = ganze_zahl(await self.client.nachlesen(self._oid(ENERGY_PILOT)))
         betrieb, unbekannt = await self._betriebswahl()
         self.letzter["bedingung"] = {ENERGY_PILOT: pilot, BETRIEBSWAHL: betrieb or unbekannt}
         if unbekannt:
@@ -305,7 +296,7 @@ class Lieferung:
             return None, "unbekannt"
         if status != 200 or not isinstance(daten, Mapping):
             return None, None
-        return _ganzzahl(daten.get("value")), None
+        return ganze_zahl(daten.get("value")), None
 
     def _werte(self, quelle: Quelle | None, jetzt: datetime) -> rechnung.Werte | None:
         if quelle is None or quelle.zustand in _KEIN_ZUSTAND:
@@ -482,7 +473,7 @@ class Lieferung:
             return f"{gnmn}: nicht_lesbar"
         if gnmn == KATEGORIE:
             return (
-                None if _ganzzahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
+                None if ganze_zahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
             )
         step = _zahl((self.metadaten.get(gnmn) or {}).get("step"))
         toleranz = step if step and step > 0 else TOLERANZ_OHNE_STEP
@@ -543,7 +534,7 @@ class Lieferung:
         for versuch in range(RUECKLESEN_VERSUCHE):
             if versuch:
                 await asyncio.sleep(RUECKLESEN_PAUSE_S)
-            gelesen = _ganzzahl(await self.client.nachlesen(self._oid(KATEGORIE)))
+            gelesen = ganze_zahl(await self.client.nachlesen(self._oid(KATEGORIE)))
             if gelesen is None or gelesen in self.kategorien:
                 break
         return gelesen
