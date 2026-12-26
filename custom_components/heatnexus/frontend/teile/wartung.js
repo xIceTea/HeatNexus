@@ -24,7 +24,7 @@ const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur in der ersten Stunde und bis zum nächsten Neustart, bei sehr kleinen Beträgen gar nicht. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur in der ersten Stunde und bis zum nächsten Neustart, bei sehr kleinen Beträgen gar nicht. Sinkt der Stand dabei um mehr als 10\u202f%, wird die Langzeitstatistik falsch. Garantie und Wartung richten sich nach den Betriebsstunden.";
 // So lange wartet ein Fenster auf den Stand der Steuerung; ohne Verbindung antwortet Home Assistant nie.
 const NACHTRAEGE_WARTEN_MS = 10000;
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
@@ -64,7 +64,7 @@ export const WartungMixin = (Basis) =>
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
-        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true },
+        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
         { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
@@ -276,7 +276,7 @@ export const WartungMixin = (Basis) =>
     _wartungBehaelter(eintrag) {
       const taste = this._wartungTaste(eintrag.titel, async () => {
         const frage = this._t("Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.");
-        if (!(await this._bestaetigen(eintrag.titel, frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, frage, null, { art: "verwerfen" }))) return;
         try {
           await this._hass.callService("button", "press", { entity_id: eintrag.entity });
           this._melden(this._t("An die Steuerung übertragen."));
@@ -327,7 +327,7 @@ export const WartungMixin = (Basis) =>
         if (art === "press") await this._hass.callService("button", "press", { entity_id: sack.entity }, undefined, false);
         else await this._hass.callService("heatnexus", "brennstoff_sack_zuruecknehmen", {}, { entity_id: sack.entity }, false);
         this._melden(art === "press" ? this._tMit("Sack mit {kg}\u202fkg gebucht.", { kg }) : this._tMit("Sack mit {kg}\u202fkg zurückgenommen.", { kg }));
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Sack nicht gebucht", err);
         const keiner = err && err.translation_key === "sack_nicht_zurueck";
@@ -521,6 +521,7 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = await this._bestaetigen(this._t("Nachtrag rückgängig machen?"), null, null, {
         ja: "Rückgängig machen",
+        art: "verwerfen",
         klasse: "zn-dialog",
         inhalt: [ort, ergebnis, bleibt, grund, lage],
         weiter,
@@ -611,7 +612,6 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = this._bestaetigen(this._t("Zählerstand nachtragen"), null, null, {
         ja: "Nachtragen",
-        art: "akzent",
         klasse: "zn-dialog",
         inhalt: [ort, umschalter, feldzeile, ergebnis, endgueltig, grund, lage],
         fokus: feld,

@@ -36,7 +36,7 @@ def test_ein_auswahlfeld_mit_frage_schreibt_erst_nach_bestaetigung(lauf):
 
 
 def test_eine_zahl_ausserhalb_der_grenzen_bleibt_im_fenster(lauf):
-    grenze = "Ladetemperatur: Bitte einen Wert von 10 bis 75\u202f°C eingeben."
+    grenze = "Ladetemperatur: Bitte gib einen Wert von 10 bis 75\u202f°C ein."
     hoch, leer = lauf["grenze"]["zuHoch"], lauf["grenze"]["leer"]
     assert (hoch["hinweise"], hoch["wert"], hoch["gerufen"]) == ([grenze], "999", 0)
     assert (leer["nachEingabe"], leer["hinweise"], leer["gerufen"]) == (0, [grenze], 0)

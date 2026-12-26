@@ -81,6 +81,10 @@ pruefen(text(mix.querySelector(".sp-hinweis")).includes("4,5 ct unter dem Mittel
 element._zeichnen = () => {};
 mix.querySelector(".sp-hinweis").querySelector(".zp-taste").ausloesen("click");
 pruefen(element._reiter === "steuerung", "Die Taste führt zum Tarif in der Steuerung", element._reiter);
+element._einstellungen = () => ({ reiter_versteckt: ["steuerung"] });
+const ohneReiter = element._spInhalt(befund(hybrid)).querySelector(".sp-hinweis");
+pruefen(ohneReiter && !ohneReiter.querySelector(".zp-taste"), "Bei ausgeblendeter Steuerung fehlt die Taste zum Tarif", text(ohneReiter));
+delete element._einstellungen;
 
 const fehlt = element._spInhalt(befund({ ...hybrid, gleichstand: null, fehlt: ["heizwert", "cop"], abstand: null }));
 pruefen(text(fehlt).includes("fehlt: Wärmemenge Pellets, COP Heizen.") && !fehlt.querySelector(".sp-marke") && !fehlt.querySelector(".wp"), "Ohne Heizwert gibt es weder Linie noch Farben", text(fehlt));

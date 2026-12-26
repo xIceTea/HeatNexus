@@ -96,7 +96,19 @@ export const AnordnenMixin = (Basis) =>
     this._einstellungSetzen(teil, "Die Reiterfolge konnte nicht gespeichert werden.");
   }
 
+  /** Der Server ersetzt einen Reiter oder eine Wahl ganz; ohne den geladenen Stand ginge der gespeicherte verloren. */
+  _anordnungGesperrt() {
+    if (this._anordnungFehlt) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+    return Boolean(this._anordnungFehlt);
+  }
+
+  /** Listen und Wahlen je Anlage warten auf den geladenen Stand; ein einzelner Schalter ersetzt nur sich selbst. */
+  _einstellungGesperrt(teil) {
+    return Object.values(teil).some((wert) => wert && typeof wert === "object") && this._anordnungGesperrt();
+  }
+
   _einstellungSetzen(teil, meldung) {
+    if (this._einstellungGesperrt(teil)) return;
     // Ein Klick auf die schon gewählte Kachel baut nichts neu und schreibt nichts.
     const jetzt = this._einstellungen();
     if (Object.entries(teil).every(([schluessel, wert]) => JSON.stringify(jetzt[schluessel]) === JSON.stringify(wert))) return;
@@ -178,18 +190,20 @@ export const AnordnenMixin = (Basis) =>
       const voll = karte.voll && !breiten[kennung];
       if (voll) knoten.classList.add("voll");
       raster.appendChild(knoten);
-      gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt, hoehen: new Map() });
+      gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt, zeitweise: !!karte.zeitweise, hoehen: new Map() });
     });
     // Nur die Übersicht stapelt; beim Anordnen wirken Ziehen und Pfeile im gleichmäßigen Raster.
     if (this._reiter === "uebersicht" && !this._anordnen && this._stapelRaster) {
       this._stapelRaster.push({ raster, karten: gelegt, fest: spalten, spalte: spalte || RASTER_SPALTE });
     }
 
-    if (!raster.childElementCount) {
+    // Eine Karte, die nur zeitweise erscheint, ersetzt den Leertext erst, wenn sie zu sehen ist.
+    if (gelegt.every((karte) => karte.zeitweise)) {
       const reiter = REITER.find((r) => r.schluessel === this._reiter);
       const leer = this._karte(reiter ? reiter.titel : "HeatNexus");
       leer.appendChild(this._hinweisKnoten(leerText));
       raster.appendChild(leer);
+      if (gelegt.length) this._bindungen.push(() => (leer.hidden = gelegt.some((karte) => !karte.knoten.hidden)));
     }
     return raster;
   }
@@ -556,6 +570,7 @@ export const AnordnenMixin = (Basis) =>
 
   /** Eine geänderte Anordnung übernehmen, anzeigen und sichern. */
   _anordnungSetzen(anordnung) {
+    if (this._anordnungGesperrt()) return;
     const reiter = this._reiter;
     this._anordnung = { ...this._anordnung, [reiter]: anordnung };
     this._gebaut = false;
@@ -760,7 +775,7 @@ export const AnordnenMixin = (Basis) =>
       taste.appendChild(text);
       taste.addEventListener("click", async () => {
         // Zweiter Schritt: erst die Rückfrage, dann die Tat.
-        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { art: "verwerfen" }))) return;
         weg();
         eintrag.tun();
       });

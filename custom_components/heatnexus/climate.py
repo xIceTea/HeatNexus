@@ -439,6 +439,8 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
             # Ohne geschriebene Dauer liefe nie eine Vorgabe ab; der nächste Abruf prüft den Rücksprung.
             if self._modus_davor is not None:
                 self._vorgabe_gesehen = True
+            # Ob die Betriebswahl ankam, ist offen; ein neuer Aufruf richtet sich nach dem gelesenen Stand.
+            self._optimistic_mode = None
             raise
         except Exception:
             (
@@ -686,9 +688,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         stand = self._stand()
         # Dauer 0 beendet eine Vorgabe; dafür wird nicht in ein Heizprogramm geschaltet.
         umschalten = mode in self.OFF_MODES and dauer > 0
+        if dauer:
+            # Bis diese Dauer geschrieben ist, meint eine Restzeit 0 noch die Vorgabe davor.
+            self._vorgabe_gesehen = False
         if umschalten:
             self._modus_davor = mode
-            self._vorgabe_gesehen = False
             self._set_optimistic_mode(HEIZPROGRAMM)
             await self._schreiben(stand, ("/3/50/0", str(HEIZPROGRAMM)))
 

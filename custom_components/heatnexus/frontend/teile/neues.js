@@ -37,13 +37,18 @@ export const NeuesMixin = (Basis) =>
       if (!antwort || !antwort.eintraege) return;
       const { eintraege, nie_geoeffnet: nie, fassung, update, ablauf } = antwort;
       const vorher = this._ersterStartFaellig().map((eintrag) => eintrag.entry_id);
+      const las = this._ersterStartLiest();
+      const wartete = this._ersterStartWartet();
       const kennungen = this._neueKennungen(eintraege).filter((kennung) => !(this._neuGesehenHier || new Set()).has(kennung));
       this._neues = { eintraege, fassung, update, ablauf, nie: Boolean(nie) && !this._neuGesehenHier, kennungen: new Set(kennungen) };
       const faellig = this._ersterStartFaellig().map((eintrag) => eintrag.entry_id);
-      if (this._inhaltGleich(vorher, faellig)) return;
+      const liest = this._ersterStartLiest();
+      // Mit dem Ende des Einlesens stehen die ersten Restwerte bereit.
+      if (wartete && !this._ersterStartWartet()) this._befundNachSchreiben();
+      if (las === liest && this._inhaltGleich(vorher, faellig)) return;
       if (!this._einstellungenOffen()) this._gebaut = false;
       // Beim Öffnen des Panels war die Anlage womöglich erst zur Hälfte eingelesen.
-      if (faellig.length) this._datenHolen();
+      if (faellig.length || (las && !liest)) this._datenHolen();
     }
 
     _neueKennungen(eintraege) {
@@ -60,7 +65,7 @@ export const NeuesMixin = (Basis) =>
         if (zustaende.includes("verbunden")) this._datenHolen();
         this._neuesLaedt = !zustaende.length || zustaende.some((zustand) => zustand !== "verbunden");
       }
-      this._neuesOffen = !antwort || this._neuesLaedt || eintraege.some((eintrag) => eintrag.erster_start === "wartet");
+      this._neuesOffen = !antwort || this._neuesLaedt || this._ersterStartWartet();
       if (this._neuesOffen) this._neuesSpaeter();
       else this._neuesRunden = 0;
     }

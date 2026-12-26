@@ -7,7 +7,7 @@ zu wenig oder überschreibt eine Bedienung.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 import random
 import re
 from zoneinfo import ZoneInfo
@@ -97,6 +97,96 @@ def test_zwei_stunden_ohne_daten_in_nur_ww_fuehren_zurueck(m, w):
     stand = lage(m, daten_ok=False, raum=None, daten_fehlen_seit=MORGEN - timedelta(hours=2))
     e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
     assert [a.art for a in e.aktionen] == ["zurueck"]
+
+
+@pytest.mark.parametrize(("stunden", "aktionen"), [(1, []), (2, ["zurueck"])])
+def test_fehlen_die_meisten_raeume_endet_nur_ww_nach_zwei_stunden(m, w, stunden, aktionen):
+    """Ein einzelner warmer Raum darf die übrigen nicht verdecken."""
+    seit = MORGEN - timedelta(hours=stunden)
+    stand = lage(m, at=14.0, raeume_fehlen_seit=seit, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert [a.art for a in e.aktionen] == aktionen
+
+
+def test_fehlende_raeume_beenden_nur_ww_im_sommer_nicht(m, w):
+    """Fühler mit gleichem Wert über Stunden gelten als stumm; bei 26 °C außen eilt nichts."""
+    seit = MORGEN - timedelta(hours=5)
+    stand = lage(m, at=26.0, at_gedaempft=24.0, raum=24.5, raeume_fehlen_seit=seit, betriebswahl=6)
+    assert m.entscheiden(stand, nur_ww(m, timedelta(days=5)), w).aktionen == ()
+
+
+def test_offener_kontakt_wartet_auf_die_meisten_raeume(m, w):
+    stand = lage(
+        m,
+        raum=18.0,
+        fenster_offen=True,
+        fenster_seit=MORGEN - timedelta(hours=1),
+        raeume_fehlen_seit=MORGEN - timedelta(minutes=10),
+        betriebswahl=6,
+    )
+    assert m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w).aktionen == ()
+
+
+def test_frostschutz_nimmt_den_kaelteren_aussenfuehler(m, w):
+    stand = lage(m, at=19.0, at_steuerung=-8.0, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert e.zustand == m.Zustand.SICHERHEIT
+    assert [a.art for a in e.aktionen] == ["zurueck"]
+
+
+@pytest.mark.parametrize(("at_steuerung", "beginnt"), [(-8.0, False), (20.0, True)])
+def test_misst_die_steuerung_frost_beginnt_nur_ww_nicht(m, w, at_steuerung, beginnt):
+    stand = lage(
+        m,
+        at=20.5,
+        at_gedaempft=21.0,
+        mittel_heute=20.0,
+        mittel_morgen=20.0,
+        at_steuerung=at_steuerung,
+        jetzt=SPAET,
+    )
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.gedaechtnis.saison == m.NUR_WW) is beginnt
+
+
+@pytest.mark.parametrize(
+    ("minuten", "raum", "aktionen"),
+    [(5, 18.0, []), (30, 18.0, ["zurueck"]), (30, 21.4, [])],
+)
+def test_offener_kontakt_haelt_nur_ww_hoechstens_eine_halbe_stunde(m, w, minuten, raum, aktionen):
+    seit = MORGEN - timedelta(minutes=minuten)
+    stand = lage(m, raum=raum, fenster_offen=True, fenster_seit=seit, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert [a.art for a in e.aktionen] == aktionen
+
+
+def test_offener_kontakt_laesst_auch_spaeter_keinen_eingriff_beginnen(m, w):
+    seit = MORGEN - timedelta(hours=3)
+    e = m.entscheiden(lage(m, fenster_offen=True, fenster_seit=seit), m.Gedaechtnis(), w)
+    assert e.zustand == m.Zustand.FENSTER
+    assert e.aktionen == ()
+
+
+@pytest.mark.parametrize(
+    ("namen", "stunden", "text"),
+    [
+        (("Küche",), 1, "Fenster offen: Küche, seit {:%H:%M}. "),
+        (("Küche", "Bad"), 1, "Fenster offen: Küche, Bad, seit {:%H:%M}. "),
+        (("Küche",), 30, "Fenster offen: Küche, seit {:%d.%m. %H:%M}. "),
+    ],
+)
+def test_offene_kontakte_stehen_mit_namen_und_beginn_da(m, w, namen, stunden, text):
+    seit = MORGEN - timedelta(hours=stunden)
+    # Home Assistant liefert die Zeit in UTC, gezeigt wird sie in der Zone des Hauses.
+    stand = lage(m, fenster_offen=True, fenster_seit=seit.astimezone(UTC), fenster_namen=namen)
+    begruendung = m.entscheiden(stand, m.Gedaechtnis(), w).begruendung
+    ende = "alle geschlossen sind" if len(namen) > 1 else "es geschlossen ist"
+    assert begruendung == f"{text.format(seit)}Die Automatik entscheidet weiter, sobald {ende}."
+
+
+def test_erkannter_temperatursturz_nennt_kein_fenster(m, w):
+    e = m.entscheiden(lage(m, fenster_offen=True), m.Gedaechtnis(), w)
+    assert e.begruendung == m.FENSTER_TEXT
 
 
 def test_pause_hat_vorrang_vor_allem_ausser_sicherheit(m, w):
@@ -1232,6 +1322,24 @@ def test_ende_des_starken_sonnentags_geht_in_die_heizpause(m, w):
     assert e.zustand == m.Zustand.HEIZPAUSE
     assert e.gedaechtnis.saison == m.HEIZEN
     assert e.gedaechtnis.absenkung_art == m.PAUSE
+
+
+def test_schweigt_die_steuerung_endet_nur_warmwasser_ohne_neue_heizpause(m, w):
+    g = replace(nur_ww(m, timedelta(hours=1)), stark_bis=MORGEN + timedelta(hours=8))
+    jetzt = MORGEN + timedelta(hours=9)
+    e = m.entscheiden(lage(m, **MILD, jetzt=jetzt, betriebswahl=6, stumm=True), g, w)
+    assert [a.art for a in e.aktionen] == ["zurueck"]
+    assert e.zustand == m.Zustand.PROGRAMM
+
+
+def test_schweigt_die_steuerung_verlaengert_sich_nur_laufendes(m, w):
+    """Ein abgelaufener Sonnentag geht bis zu seinem Ziel weiter, ein neuer beginnt nicht."""
+    g = sonnentag(m, absenkung_ziel=MORGEN + timedelta(hours=9))
+    jetzt = MORGEN + timedelta(hours=3, minutes=5)
+    weiter = m.entscheiden(lage(m, jetzt=jetzt, stumm=True), g, w)
+    neu = m.entscheiden(lage(m, jetzt=jetzt, stumm=True), m.Gedaechtnis(), w)
+    assert [a.art for a in weiter.aktionen] == ["absenken"]
+    assert (neu.zustand, neu.aktionen) == (m.Zustand.PROGRAMM, ())
 
 
 def test_nach_beendeter_pause_gleitet_nur_ww_nicht_in_eine_neue(m, w):

@@ -442,6 +442,7 @@ def _entitaet(hass: HomeAssistant, eintrag: Any, stand: _Lesestand) -> dict[str,
         # Feste Entitäten ohne Datenpunkt (der Störspeicher) erkennt man an ihrem Übersetzungsschlüssel.
         "uebersetzung": eintrag.translation_key,
         "name": kurzname(eintrag.name or eintrag.original_name or eintrag.entity_id),
+        "umbenannt": bool(eintrag.name),
         # Muster und Hilfetexte sind deutsch und suchen hier, nicht im Anzeigenamen.
         "name_de": stand.deutsche_namen(eintrag),
         # Der sprachunabhängige Schlüssel, sofern der Datenpunkt einen

@@ -152,16 +152,22 @@ class PflegeZuletzt(_Pflege, DateEntity):
     async def async_erledigung_aendern(self, tag: date, neuer_tag: date) -> None:
         """Einen falschen Tag durch den richtigen ersetzen."""
         _nicht_in_der_zukunft(neuer_tag)
-        eintrag = self._eintrag_mit(tag)
-        neu = pflege.erledigung_geaendert(eintrag, tag.isoformat(), neuer_tag.isoformat())
+        eintrag, alt = self._eintrag_mit(tag), tag.isoformat()
         if self._ziel.pflege.weise == pflege.LAUFZEIT:
-            heute = dt_util.now().date()
-            neu = pflege.laufzeit_angleichen(eintrag, neu, heute, self._ziel.max_feld)
+            heute, intervall = dt_util.now().date(), self._ziel.max_feld
+            neu = pflege.laufzeit_geaendert(eintrag, alt, neuer_tag, heute, intervall)
+        else:
+            neu = pflege.erledigung_geaendert(eintrag, alt, neuer_tag.isoformat())
         self._eintrag_setzen(neu)
 
     async def async_erledigung_loeschen(self, tag: date) -> None:
-        eintrag = self._eintrag_mit(tag)
-        self._eintrag_setzen(pflege.erledigung_entfernt(eintrag, tag.isoformat()))
+        eintrag, alt = self._eintrag_mit(tag), tag.isoformat()
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute = dt_util.now().date()
+            neu = pflege.laufzeit_geloescht(eintrag, alt, heute, self._ziel.max_feld)
+        else:
+            neu = pflege.erledigung_entfernt(eintrag, alt)
+        self._eintrag_setzen(neu)
 
 
 class PflegeErledigt(_Pflege, ButtonEntity):
@@ -210,7 +216,7 @@ class PflegeRest(_Pflege, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         heute = dt_util.now().date()
-        neu = pflege.laufzeit_stand(self._eintrag(), float(value), heute, self._ziel.max_feld)
+        neu = pflege.laufzeit_gesetzt(self._eintrag(), float(value), heute, self._ziel.max_feld)
         self._eintrag_setzen(neu)
 
 

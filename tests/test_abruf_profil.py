@@ -485,6 +485,13 @@ async def test_nach_der_betriebswahl_des_kessels_wird_die_betriebsart_mitgelesen
     assert "/1/60/0/2/59/0" in client.mitzulesen("/1/60/0/9/75/0", "0")[1]
 
 
+async def test_nach_der_bestaetigten_reinigung_wird_der_restzaehler_mitgelesen():
+    """Ohne Nachlesen von `20/61` Laufzeit bis Reinigung wartet das Panel vergeblich auf den neuen Stand."""
+    client = await anlage("biowin-1403")
+    praefix = next(oid for oid in client.abrufplan if oid.endswith("/20/61/0"))[: -len("/20/61/0")]
+    assert f"{praefix}/20/61/0" in client.mitzulesen(f"{praefix}/14/74/0", "1")[1]
+
+
 async def test_der_plan_folgt_jeder_an_und_abmeldung():
     client = await anlage("purowin-uml-puffer")
     erste, zweite = [

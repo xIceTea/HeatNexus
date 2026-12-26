@@ -22,6 +22,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .befund.laufzeit import befund_holen
 from .const import (
     AUSSTEHEND_PAUSE,
     BACKOFF_MAX,
@@ -61,8 +62,8 @@ GRUND_MAGERSCHUTZ = "Magerschutz, der bekannte Stand bleibt"
 TEXT_LAEUFT = (
     "**{titel}** wird gerade vollständig eingelesen.\n\n"
     "Bisher angelegt: {anzahl} Entitäten. "
-    "Je nach Anlage dauert es 30 bis 120 Sekunden, bis alle Werte da "
-    "sind. Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
+    "Das Einlesen dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger. "
+    "Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
 )
 TEXT_FERTIG = (
     "**{titel}** ist vollständig eingelesen: {anzahl} Entitäten.\n\n"
@@ -155,6 +156,9 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
     @callback
     def _melden(_jetzt) -> None:
         _einlesen_abgeschlossen(hass, entry, host, vollstaendig)
+        # Nach einem Einlesen mit Lücken kann der Kessel fehlen; die Nachrechnung wartet auf ein vollständiges.
+        if vollstaendig:
+            befund_holen(hass).eingelesen(entry, host)
 
     entry.async_on_unload(async_call_later(hass, MELDUNG_VERZOEGERUNG, _melden))
 
@@ -382,8 +386,7 @@ async def _nachholen(
             _LOGGER.debug("%s antwortet noch nicht: %s", host, fehler.__cause__ or fehler)
             fehlschlaege += 1
             if fehlschlaege >= 3:
-                grund = woerterbuch(hass)("Sie antwortet nicht mehr.")
-                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host, grund)
+                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host)
         else:
             break
         pause = min(pause * 2, BACKOFF_MAX)

@@ -153,6 +153,25 @@ async def test_kennungen_sind_eindeutig_und_jedes_feld_ist_beschriftet(hass, has
     }
 
 
+async def test_ein_ausgeschaltetes_dashboard_gilt_nicht_als_angepasst(hass, hass_ws_client):
+    """Neue Einträge legen es ausgeschaltet an, ältere eingeschaltet."""
+    eintrag = await _eintrag(hass, PLUS)
+    vorher = (await _lesen(hass, hass_ws_client))["kurz"]["erweitert"]
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, "dashboard": False})
+    await hass.async_block_till_done()
+
+    assert (await _lesen(hass, hass_ws_client))["kurz"]["erweitert"] == vorher
+
+
+async def test_die_zeile_verbindung_nennt_einen_eigenen_port(hass, hass_ws_client):
+    eintrag = await _eintrag(hass, PLUS)
+    system = {**eintrag.data["systems"][0], "port": 8181}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
+
+    assert steuerung["kurz"]["verbindung"] == f"{HOST}:8181"
+
+
 async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     await _eintrag(hass, TOUCH, laufzeit_tage=30)
     steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import json
+import random
 
 import pytest
 
@@ -552,10 +554,187 @@ def test_eine_berichtigte_reinigung_rechnet_den_rest_neu(p, richtig, rest):
     falsch = heute - timedelta(days=8)
     eintrag = p.laufzeit_nachgetragen(eintrag, falsch, heute, 500.0)
     tag = (heute - timedelta(days=richtig)).isoformat()
-    neu = p.erledigung_geaendert(eintrag, falsch.isoformat(), tag)
-    neu = p.laufzeit_angleichen(eintrag, neu, heute, 500.0)
+    neu = p.laufzeit_geaendert(eintrag, falsch.isoformat(), date.fromisoformat(tag), heute, 500.0)
     assert (neu["zuletzt"], neu["rest"]) == (tag, rest)
     assert p.abnahme_je_tag(neu["verlauf"], heute)[0] == 10.0
+
+
+def _ohne_erledigung(p, heute: date) -> dict:
+    """Ein von Hand eingetragener Rest ohne jede Erledigung; heute lief die Quelle schon zehn Stunden."""
+    eintrag = _gelaufen(p, 100.0, 8, heute)
+    del eintrag["zuletzt"]
+    return eintrag
+
+
+@pytest.mark.parametrize("tage", [0, 5, 45])
+@pytest.mark.parametrize("vor_tagen", [0, 3], ids=["taste", "nachgetragen"])
+def test_eine_geloeschte_reinigung_laesst_den_rest_wie_ohne_sie(p, tage, vor_tagen):
+    """Auch ohne Erledigung davor und länger, als der Verlauf reicht."""
+    heute = date(2026, 11, 20)
+    ohne = _ohne_erledigung(p, heute)
+    tag = heute - timedelta(days=vor_tagen)
+    mit = p.laufzeit_nachgetragen(ohne, tag, heute, 500.0)
+    assert mit["rest"] > 400.0
+    for n in range(1, tage + 1):
+        spaeter = heute + timedelta(days=n)
+        ohne = p.laufzeit_abziehen(ohne, 6.0, spaeter, 500.0)
+        mit = p.laufzeit_abziehen(mit, 6.0, spaeter, 500.0)
+    bis = heute + timedelta(days=tage)
+    neu = p.laufzeit_geloescht(json.loads(json.dumps(mit)), tag.isoformat(), bis, 500.0)
+    assert "zuletzt" not in neu
+    assert {k: neu[k] for k in ("rest", "ueber", "verlauf")} == {
+        k: ohne[k] for k in ("rest", "ueber", "verlauf")
+    }
+
+
+@pytest.mark.parametrize("folge", [(0, 1), (1, 0)])
+def test_zwei_reinigungen_lassen_sich_in_jeder_folge_loeschen(p, folge):
+    heute = date(2026, 11, 20)
+    eintrag = ohne = _ohne_erledigung(p, heute)
+    tage = [heute, heute + timedelta(days=4)]
+    for tag in tage:
+        eintrag = p.laufzeit_erledigt(eintrag, tag, 500.0)
+        # Ein zweiter Druck am selben Tag ändert daran nichts.
+        eintrag = p.laufzeit_erledigt(eintrag, tag, 500.0)
+        eintrag = p.laufzeit_abziehen(eintrag, 7.0, tag + timedelta(days=1), 500.0)
+        ohne = p.laufzeit_abziehen(ohne, 7.0, tag + timedelta(days=1), 500.0)
+    bis = tage[-1] + timedelta(days=1)
+    for i in folge:
+        eintrag = p.laufzeit_geloescht(eintrag, tage[i].isoformat(), bis, 500.0)
+    assert (eintrag["rest"], eintrag["erledigt"]) == (ohne["rest"], [])
+
+
+def test_eine_dazwischen_eingetragene_reinigung_zaehlt_nach_dem_loeschen(p):
+    """Bei bekannter Laufzeit rechnet der Rest ab ihr, sonst bleibt er wie vor der Taste."""
+    heute = date(2026, 11, 20)
+    ohne = _ohne_erledigung(p, heute)
+    mit = p.laufzeit_erledigt(ohne, heute, 500.0)
+    for vor_tagen, rest in ((5, 450.0), (200, ohne["rest"])):
+        stand = p.laufzeit_nachgetragen(mit, heute - timedelta(days=vor_tagen), heute, 500.0)
+        assert stand["rest"] == 500.0
+        assert p.laufzeit_geloescht(stand, heute.isoformat(), heute, 500.0)["rest"] == rest
+
+
+def test_ein_von_hand_gesetzter_rest_uebersteht_das_loeschen(p):
+    heute = date(2026, 11, 20)
+    eintrag = p.laufzeit_erledigt(_gelaufen(p, 100.0, 8, heute), heute, 500.0)
+    eintrag = p.laufzeit_gesetzt(eintrag, 42.0, heute, 500.0)
+    assert p.laufzeit_geloescht(eintrag, heute.isoformat(), heute, 500.0)["rest"] == 42.0
+
+
+class _Nachrechnung:
+    """Die Laufzeitpflege als Liste aller Läufe; der Rest ist jedes Mal neu zusammengezählt."""
+
+    VOLL = 500.0
+
+    def __init__(self, tag: date) -> None:
+        self.beginn = self.heute = tag
+        self.laeufe: list[tuple[date, float]] = []
+        self.hand = (0, 200.0)
+        # Je Reinigung die Zahl der Läufe davor; None, wenn sie keinen Rest bestimmt.
+        self.reinigungen: dict[date, int | None] = {}
+
+    def eintragen(self, tag: date, bisher: int | None = None) -> None:
+        if tag == self.heute:
+            self.reinigungen[tag] = len(self.laeufe)
+        elif tag < max(self.beginn, self.heute - timedelta(days=30)):
+            bleibt = self.reinigungen.pop(tag, None)
+            juengste = tag > max(self.reinigungen, default=date.min)
+            self.reinigungen[tag] = bisher if juengste and bisher is not None else bleibt
+        elif tag not in self.reinigungen:
+            self.reinigungen[tag] = sum(d <= tag for d, _ in self.laeufe)
+
+    def aendern(self, tag: date, neuer: date) -> None:
+        if tag != neuer:
+            self.eintragen(neuer, self.reinigungen.pop(tag))
+
+    def setzen(self, rest: float) -> None:
+        self.hand = (len(self.laeufe), rest)
+        self.reinigungen = dict.fromkeys(self.reinigungen)
+
+    def rest(self) -> float:
+        ab, voll = self.hand
+        gueltig = [t for t, n in self.reinigungen.items() if n is not None]
+        if gueltig and self.reinigungen[max(gueltig)] >= ab:
+            ab, voll = self.reinigungen[max(gueltig)], self.VOLL
+        return voll - sum(h for _, h in self.laeufe[ab:])
+
+
+@pytest.mark.parametrize("saat", range(150))
+def test_jede_folge_ergibt_den_nachgerechneten_rest(p, saat):
+    """Taste, Nachtrag, Ändern, Löschen, Rest von Hand und Laufzeit in beliebiger Folge."""
+    zufall = random.Random(saat)
+    soll = _Nachrechnung(date(2026, 11, 1))
+    eintrag = p.laufzeit_gesetzt({}, 200.0, soll.heute, soll.VOLL)
+    for _ in range(40):
+        tag = soll.heute - timedelta(days=zufall.choice([0, 1, 2, 3, 5, 8, 13, 40]))
+        vorhanden = zufall.choice(sorted(soll.reinigungen)) if soll.reinigungen else None
+        schritt = zufall.choice(["lauf"] * 5 + ["eintragen"] * 2 + ["loeschen", "aendern", "hand"])
+        if schritt == "lauf":
+            stunden = zufall.choice([0.0, 2.5, 7.0])
+            soll.heute += timedelta(days=zufall.choice([0, 1, 1, 4]))
+            soll.laeufe += [(soll.heute, stunden)] if stunden else []
+            eintrag = p.laufzeit_abziehen(eintrag, stunden, soll.heute, soll.VOLL)
+        elif schritt == "eintragen":
+            soll.eintragen(tag)
+            eintrag = p.laufzeit_nachgetragen(eintrag, tag, soll.heute, soll.VOLL)
+        elif schritt == "hand":
+            soll.setzen(zufall.choice([0.0, 42.0, 300.0]))
+            eintrag = p.laufzeit_gesetzt(eintrag, soll.hand[1], soll.heute, soll.VOLL)
+        elif vorhanden and schritt == "loeschen":
+            del soll.reinigungen[vorhanden]
+            eintrag = p.laufzeit_geloescht(eintrag, str(vorhanden), soll.heute, soll.VOLL)
+        elif vorhanden:
+            soll.aendern(vorhanden, tag)
+            eintrag = p.laufzeit_geaendert(eintrag, str(vorhanden), tag, soll.heute, soll.VOLL)
+        eintrag = json.loads(json.dumps(eintrag))
+        assert p.laufzeit_rest(eintrag) == pytest.approx(soll.rest()), schritt
+        assert [e["tag"] for e in eintrag.get("erledigt", [])] == sorted(map(str, soll.reinigungen))
+        # Im Verlauf steht nur Laufzeit, kein Sprung aus Eintragen oder Löschen.
+        staende = sorted(eintrag["verlauf"].items())
+        gelaufen = sum(h for d, h in soll.laeufe if str(d) > staende[0][0])
+        assert staende[0][1] - staende[-1][1] == pytest.approx(gelaufen)
+        assert staende == sorted(staende, key=lambda s: -s[1])
+
+
+def test_ein_stand_von_main_behaelt_den_rest_vor_der_taste(p):
+    """Der Verlauf älterer Fassungen springt an der Taste; davor steht der alte Rest."""
+    tage = [date(2026, 11, 1) + timedelta(days=n) for n in range(6)]
+    werte = [150.0, 145.0, 500.0, 495.0, 500.0, 490.0]
+    alt = {
+        "rest": 490.0,
+        "zuletzt": str(tage[4]),
+        "erledigt": [{"tag": str(tage[n]), "quelle": "taste"} for n in (2, 4)],
+        "verlauf": {str(d): w for d, w in zip(tage, werte, strict=True)},
+    }
+    neu = p.laufzeit_geloescht(alt, str(tage[4]), tage[5], 500.0)
+    assert neu["rest"] == 485.0
+    assert p.laufzeit_geloescht(neu, str(tage[2]), tage[5], 500.0)["rest"] == 130.0
+
+
+def test_nach_einer_aelteren_fassung_gilt_deren_rest(p):
+    """Sie ändert Rest und Verlauf und lässt Setzpunkte und gezählte Stunden stehen."""
+    heute = date(2026, 11, 20)
+    eintrag = p.laufzeit_erledigt(_gelaufen(p, 100.0, 8, heute), heute, 500.0)
+    morgen = heute + timedelta(days=1)
+    verlauf = eintrag["verlauf"] | {str(morgen): 470.0}
+    eintrag |= {"rest": 470.0, "verlauf": verlauf}
+    neu = p.laufzeit_abziehen(eintrag, 5.0, morgen, 500.0)
+    assert (neu["rest"], neu["verlauf"][str(heute)]) == (465.0, 500.0)
+
+
+def test_eintraege_ohne_setzpunkt_rechnen_aus_dem_verlauf(p):
+    """So stehen Reinigungen aus älteren Fassungen in der Datei."""
+    heute = date(2026, 11, 20)
+    davor = heute - timedelta(days=6)
+    eintrag = p.laufzeit_erledigt(_gelaufen(p, 100.0, 8, davor), davor, 500.0)
+    eintrag = p.laufzeit_abziehen(eintrag, 30.0, davor + timedelta(days=1), 500.0)
+    eintrag = p.laufzeit_erledigt(eintrag, heute, 500.0)
+    alt = eintrag | {
+        "erledigt": [{k: e[k] for k in ("tag", "quelle")} for e in eintrag["erledigt"]]
+    }
+    neu = p.laufzeit_geloescht(alt, heute.isoformat(), heute, 500.0)
+    assert (neu["rest"], neu["zuletzt"]) == (470.0, davor.isoformat())
 
 
 @pytest.mark.parametrize(("tag", "gemeldet"), [("2026-06-10", "2026-11-01"), ("2026-11-05", None)])

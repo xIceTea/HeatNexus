@@ -138,6 +138,19 @@ async def test_entfernen_raeumt_nur_die_eine_steuerung_ab(hass, anlage):
     assert await Store(hass, 1, store_key(eintrag, A)).async_load() is None
 
 
+async def test_entfernen_vergisst_nur_den_erkennungsstand_dieser_steuerung(hass, anlage):
+    from custom_components.heatnexus import steuerungen
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, _ = anlage
+    gemerkt = hass.data.setdefault(DOMAIN, {}).setdefault("_discovery_cache", {})
+    gemerkt |= {f"{A}|u|de": {}, f"{A}|u|en": {}, f"{A}:8181|u|de": {}, f"{B}|u|de": {}}
+
+    await steuerungen.entfernen(hass, eintrag, A)
+
+    assert set(gemerkt) == {f"{A}:8181|u|de", f"{B}|u|de"}
+
+
 async def test_entfernen_loescht_den_zaehler_des_zugriffsprotokolls(hass, anlage, hass_storage):
     from homeassistant.helpers.storage import Store
 

@@ -39,5 +39,5 @@ export const ALLGEMEIN = `
   .mitte { text-align: center; padding: 18px 0; }
   .mitte ha-icon { --mdc-icon-size: 46px; opacity: 0.8; }
   .mitte .haupt { font-size: var(--hn-schrift-17); font-weight: 600; margin-top: 10px; }
-  .mitte .neben { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); margin-top: 4px; }
+  .mitte .neben { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); margin-top: 4px; white-space: pre-line; }
 `;

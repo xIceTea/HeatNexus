@@ -1147,6 +1147,9 @@ def test_serviceausbrand_fragt_nach(panel, kessel_und_heizkreis):
     daten = panel.anlage_daten(kessel_und_heizkreis)
     eintraege = {e["titel"]: e for e in daten["schnellzugriff"]}
     assert eintraege["Serviceausbrand"]["frage"], "Serviceausbrand muss nachfragen"
+    rot = {titel for titel, e in eintraege.items() if e.get("frage_art") == "verwerfen"}
+    assert "Serviceausbrand" in rot
+    assert not rot & {"Warmwasser laden", "Kaminkehrer", "Brennstoff wählen", "Betriebswahl"}
 
 
 def test_warmwasserladung_fragt_mit_ladetemperatur_nach(panel, kessel_und_heizkreis):
