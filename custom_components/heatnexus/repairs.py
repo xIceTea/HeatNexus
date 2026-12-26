@@ -38,6 +38,7 @@ ADRESSHINWEISE = (
 )
 MIT_EINTRAG = (*ADRESSHINWEISE, "hybridpreis_alter_tarif", "verbindung")
 OHNE_EINTRAG = (
+    "automatik_nur_ww",
     "automatik_prognose",
     "automatik_ruecknahme",
     "automatik_sicherheit",

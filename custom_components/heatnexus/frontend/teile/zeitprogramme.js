@@ -1,5 +1,5 @@
 /**
- * Reiter „Zeitprogramme“: oben der Heute-Streifen, darunter eine Karte je Anlagenteil.
+ * Reiter „Zeitprogramme“: eine Karte je Anlagenteil, darin je Gruppe der geltende Wert und der Balken für heute.
  *
  * Gerechnet wird in ../zeitprogramm.js und ../zeitprogrammseite.js; eingebunden als Mixin in heatnexus-panel.js.
  */
@@ -12,14 +12,18 @@ import {
   istFensterprogramm,
   mitBezeichnung,
   nachDienst,
+  naechsterWechsel,
   ortszeit,
   pruefen,
   TAG_MINUTEN,
   schaltetNie,
   skala,
   tagesbereich,
+  tagText,
   uebersichtKnoten,
+  uhrzeit,
   wertebereich,
+  wertJetzt,
   zeilenvortag,
 } from "../zeitprogramm.js";
 import { editorKnoten, zeileneditorKnoten } from "../zeileneditor.js";
@@ -30,14 +34,13 @@ import {
   herausloesen,
   nachbarnZusammenfassen,
   nurLesen,
-  ohneFenster,
-  reiterNamen,
-  tabelle,
   tageGleich,
+  wahlNamen,
   nachTeilen,
   zeilenStelle,
   tagesspur,
   wertAnzeige,
+  zeitliste,
 } from "../zeitprogrammseite.js";
 
 // Ein offener Zeileneditor speichert nicht über einen neueren Stand der Anlage hinweg.
@@ -61,8 +64,8 @@ const istLeer = (bloecke) => bloecke.every((block) => !block.punkte.length);
 
 // Jetzt-Linie und „ab HH:MM“ rücken auch dann vor, wenn sich an der Anlage nichts ändert.
 const UHR_TAKT_MS = 60 * 1000;
-// Mindestbreite einer Spalte in Pixeln, wenn Heizen, Warmwasser und Zirkulation eine Karte teilen.
-const ZP_SPALTE = 460;
+// Mindestbreite einer Spalte in Pixeln; eine Karte mit zwei Gruppen belegt zwei Spalten.
+const ZP_SPALTE = 340;
 
 // Gelesene Blöcke je Attribut: Home Assistant ersetzt das Attribut bei jeder Änderung;
 // solange es dasselbe ist, gilt auch das Gelesene. Die Nummer kennzeichnet den Stand.
@@ -75,25 +78,27 @@ const GRUPPENNAMEN = { heizen: "Heizen", warmwasser: "Warmwasser", zirkulation: 
 // Die Folge, in der das Raster die Karten gebaut hat; laufende rücken davor, die übrigen behalten sie.
 const RASTERFOLGE = new WeakMap();
 
+/** Kennung einer aufklappbaren Tageszeile: Programm und Wochentage. */
+const zeilenSchluessel = (programm, reihe) => `${programm.entity}#${reihe.tage.join()}`;
+
 export const ZeitprogrammeMixin = (Basis) =>
   class extends Basis {
   /**
-   * Eine Karte je Anlagenteil, in der Einzelansicht mit dem Heute-Streifen davor.
-   *
-   * Unter „Alle“ setzt das Panel einen gemeinsamen Streifen über alle Anlagen.
+   * Eine Karte je Anlagenteil, unter „Darstellung“ wahlweise eine je Gruppe.
    */
   _zeitprogrammeReiter(anlage) {
     this._zeitprogrammUhrStellen();
     const getrennt = this._stilwahl("zp_karten") === "getrennt";
-    const karten = nachTeilen(anlage.zeitprogramme).flatMap((teil) =>
-      (getrennt ? this._teilGetrennt(teil) : [teil]).map((stueck) => ({
-        id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
-        titel: stueck.titel || this._teilTitel(stueck),
-        knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
-        // Zusammen braucht eine Karte Platz für mehrere Programme; zwei passen ab 936 px nebeneinander.
-        spalte: getrennt ? 0 : ZP_SPALTE,
-      }))
-    );
+    const teile = nachTeilen(anlage.zeitprogramme).flatMap((teil) => (getrennt ? this._teilGetrennt(teil) : [teil]));
+    const karten = teile.map((stueck) => ({
+      id: `zeitprogramme:${stueck.kennung || stueck.teil}`,
+      titel: stueck.titel || this._teilTitel(stueck),
+      knoten: this._teilKarte({ ...stueck, sprache: anlage.sprache }),
+      // Die Gruppen stehen nebeneinander, sobald die Karte breit genug ist; eine einzige mit dreien nimmt die ganze Zeile.
+      breite: Math.min(2, Math.max(1, stueck.gruppen.length)),
+      voll: teile.length === 1 && stueck.gruppen.length > 2,
+      spalte: ZP_SPALTE,
+    }));
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
@@ -129,7 +134,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (teil.gruppen.length < 2) return [teil];
     return teil.gruppen.map((gruppe) => {
       const programme = gruppe.eintraege.flatMap(({ programm, vorlauf }) => [programm, vorlauf].filter(Boolean));
-      const name = GRUPPENNAMEN[gruppe.gruppe] ? this._t(GRUPPENNAMEN[gruppe.gruppe]) : this._programmTitel(programme[0]);
+      const name = this._gruppenName(gruppe);
       const titel = this._teilTitel(teil);
       return {
         ...teil,
@@ -206,14 +211,12 @@ export const ZeitprogrammeMixin = (Basis) =>
     return programm.wirkung ? this._gilt(programm) : gruppe.eintraege.length === 1;
   }
 
-  /** Sichtbare Programme der Gruppe, das geltende und das, das groß steht. */
+  /** Sichtbare Programme der Gruppe und das geltende. */
   _gruppenStand(gruppe) {
     // Auch das Programm, das gerade nicht gilt, bleibt sichtbar: klein, mit „Aktivieren“.
     const sichtbar = gruppe.eintraege.filter(({ programm }) => this._bloecke(programm.entity) !== null);
     const aktiv = sichtbar.find(({ programm }) => this._giltInGruppe(gruppe, programm)) || null;
-    // Ein einzelnes Programm steht immer groß, auch wenn es gerade nicht wirkt.
-    const gross = gruppe.eintraege.length === 1 ? sichtbar[0] || null : aktiv;
-    return { sichtbar, aktiv, gross };
+    return { sichtbar, aktiv };
   }
 
   /** Der Stand der Auswahl, an der die Gruppe hängt: „Betriebswahl: Heizbetrieb“. */
@@ -227,7 +230,7 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   /** Was eine Gruppe neu aufbaut: Wochentag, Auswahl, Blöcke, geltendes Programm. Die Minute nicht. */
-  _gruppenKennung(gruppe) {
+  _gruppenKennung(gruppe, tag) {
     const programme = gruppe.eintraege.flatMap(({ programm, vorlauf }) => [programm, vorlauf].filter(Boolean));
     const teile = programme.map((programm) => {
       const stand = this._blockstand(programm.entity);
@@ -237,15 +240,27 @@ export const ZeitprogrammeMixin = (Basis) =>
     const offen = this._zpOffen && programme.some((p) => p.entity === this._zpOffen.entity);
     const editor = offen ? `${this._zpOffen.entity}#${this._zpOffen.tage.join()}#${this._zpOffen.hinweis}` : "";
     const benennen = programme.some((p) => p.entity === this._zpBenennen) ? this._zpBenennen : "";
+    const auf = [...(this._zpAuf || [])].filter((schluessel) => programme.some((p) => schluessel.startsWith(`${p.entity}#`)));
     const form = `${this._stilwahl("zeitprogramme")}/${this._stilwahl("zp_karten")}`;
-    return [this._ortszeit().tag, this._wahlText(gruppe), wahl, editor, benennen, form, ...teile].join("|");
+    return [tag, this._wahlText(gruppe), wahl, editor, benennen, auf.join(), form, ...teile].join("|");
   }
 
   /** Die Jetzt-Linien eines Knotens auf die aktuelle Minute setzen, ohne ihn neu zu bauen. */
-  _jetztLinienSetzen(knoten) {
-    const links = `${(this._ortszeit().minute / TAG_MINUTEN) * 100}%`;
+  _jetztLinienSetzen(knoten, minute) {
+    const links = `${(minute / TAG_MINUTEN) * 100}%`;
     knoten.querySelectorAll(".jetzt-linie").forEach((linie) => {
       linie.style.left = links;
+    });
+  }
+
+  /** Geltender Wert und Zeile der laufenden Minute; der Editor darunter bleibt dabei stehen. */
+  _geltendesSetzen(knoten, zeit) {
+    knoten.querySelectorAll(".zp-geltend").forEach((zeile) => zeile._stellen && zeile._stellen(zeit));
+    knoten.querySelectorAll("[data-von]").forEach((zeile) => {
+      const nun = Number(zeile.dataset.von) <= zeit.minute && zeit.minute < Number(zeile.dataset.bis);
+      zeile.classList.toggle("nun", nun);
+      if (nun) zeile.setAttribute("aria-current", "time");
+      else zeile.removeAttribute("aria-current");
     });
   }
 
@@ -260,37 +275,25 @@ export const ZeitprogrammeMixin = (Basis) =>
     karte.classList.add("zp-karte");
     const ueberschrift = karte.querySelector("h2");
     if (ueberschrift) ueberschrift.dataset.roh = "";
-    // Das Symbol des Anlagenteils; Warmwasser und Zirkulation tragen ihr eigenes.
-    const leit = teil.programme.find((p) => !["warmwasser", "zirkulation"].includes(p.gruppe)) || teil.programme[0];
-    const kopf = karte.querySelector(".kartenkopf");
-    if (kopf && leit.symbol) kopf.insertBefore(this._symbolKnoten(leit.symbol, "zp-kartensymbol"), kopf.firstChild);
-    if (kopf) this._laufMarke(karte, kopf, teil);
-    teil.gruppen.forEach((gruppe) => karte.appendChild(this._gruppeKnoten({ ...gruppe, sprache: teil.sprache })));
+    // Karten mit laufendem Programm rücken nach vorn; sichtbar sagt es der geltende Wert.
+    this._bindungen.push(() => karte.classList.toggle("aktiv", this._laufende(teil).length > 0));
+    const gruppen = document.createElement("div");
+    gruppen.className = "zp-gruppen";
+    const titel = (teil.titel || this._teilTitel(teil)).toLowerCase();
+    teil.gruppen.forEach((gruppe) => {
+      const name = this._gruppenName(gruppe);
+      // Nennt die Karte die Gruppe schon, steht ihr Name nicht zweimal.
+      const doppelt = teil.gruppen.length === 1 && titel.includes(name.toLowerCase());
+      gruppen.appendChild(this._gruppeKnoten({ ...gruppe, name, doppelt, sprache: teil.sprache }));
+    });
+    karte.appendChild(gruppen);
     return karte;
   }
 
-  /** Läuft ein Programm, färben sich Kopf und Symbol im Akzent; die Zeile darunter nennt es, denn Farbe allein sagt es nicht. */
-  _laufMarke(karte, kopf, teil) {
-    const status = document.createElement("div");
-    status.className = "zp-status";
-    const punkt = document.createElement("i");
-    punkt.className = "zp-punkt-gilt";
-    const wort = document.createElement("b");
-    wort.textContent = this._t("Läuft");
-    const namen = document.createElement("span");
-    namen.dataset.roh = "";
-    status.append(punkt, wort, namen);
-    // Kopf und Laufzeile bilden den Bereich, der bei laufendem Programm getönt und unten abgegrenzt ist.
-    const bereich = document.createElement("div");
-    bereich.className = "zp-kopfbereich";
-    karte.insertBefore(bereich, kopf);
-    bereich.append(kopf, status);
-    this._bindungen.push(() => {
-      const laufen = this._laufende(teil);
-      karte.classList.toggle("aktiv", laufen.length > 0);
-      status.hidden = !laufen.length;
-      namen.textContent = laufen.length ? ` · ${laufen.map((programm) => this._programmTitel(programm)).join(", ")}` : "";
-    });
+  /** „Heizen“, „Warmwasser“ …; ein Programm ohne Gruppe trägt seinen eigenen Namen. */
+  _gruppenName(gruppe) {
+    const name = GRUPPENNAMEN[gruppe.gruppe];
+    return name ? this._t(name) : this._programmTitel(gruppe.eintraege[0].programm);
   }
 
   _gruppeKnoten(gruppe) {
@@ -301,12 +304,14 @@ export const ZeitprogrammeMixin = (Basis) =>
     const teile = new Map(gruppe.eintraege.map((eintrag) => [eintrag.programm.entity, this._programmTeile(eintrag)]));
     let stand = null;
     this._bindungen.push(() => {
-      const kennung = this._gruppenKennung(gruppe);
+      const zeit = this._ortszeit();
+      const kennung = this._gruppenKennung(gruppe, zeit.tag);
       if (kennung !== stand) {
         stand = kennung;
         this._gruppeZeichnen(knoten, gruppe, teile);
       }
-      this._jetztLinienSetzen(knoten);
+      this._jetztLinienSetzen(knoten, zeit.minute);
+      this._geltendesSetzen(knoten, zeit);
       this._tastenSetzen(gruppe, teile);
     });
     return knoten;
@@ -323,13 +328,15 @@ export const ZeitprogrammeMixin = (Basis) =>
   _programmTeile({ programm, vorlauf }) {
     const rueckmeldung = this._rueckmeldung(programm);
     const vorlaufRueckmeldung = vorlauf ? this._rueckmeldung(vorlauf) : null;
-    const stift = this._zpTaste("", "zp-stift", () => {
+    const stift = this._zpTaste("", "zp-taste zp-stift", (ereignis) => {
       this._zpBenennen = this._zpBenennen === programm.entity ? null : programm.entity;
-      this._aktualisieren();
+      // Geöffnet steht der Fokus im Namensfeld, geschlossen bleibt er am Stift.
+      this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift", ereignis);
     });
-    stift.appendChild(this._symbolKnoten("mdi:pencil-outline"));
-    stift.title = this._t("Bezeichnung ändern");
-    stift.setAttribute("aria-label", this._t("Bezeichnung ändern"));
+    const beschriftung = document.createElement("span");
+    beschriftung.textContent = this._t("Umbenennen");
+    stift.append(this._symbolKnoten("mdi:pencil-outline"), beschriftung);
+    stift.setAttribute("aria-label", `${this._t("Umbenennen")}: ${this._programmTitel(programm)}`);
     return {
       rueckmeldung,
       vorlaufRueckmeldung,
@@ -369,7 +376,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     return gruppe.eintraege.length ? gruppe.eintraege[0].programm.entity : gruppe.schluessel;
   }
 
-  /** Lagezeile, Programmwahl und Tageszeilen des gezeigten Programms; die Warnung davor. */
+  /** Die Ansicht des gezeigten Programms, davor die Warnung einer Pumpe, die nie läuft. */
   _gruppeZeichnen(knoten, gruppe, teile) {
     // Umgehängte Knöpfe verlieren den Fokus; wer per Tastatur dort stand, bleibt dort.
     const fokus = this.shadowRoot.activeElement;
@@ -386,21 +393,30 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (gezeigt) inhalt.push(this._programmAnsicht(gruppe, { sichtbar, aktiv, gezeigt }, teile));
     knoten.replaceChildren(...inhalt);
     knoten.hidden = !inhalt.length;
-    // Eine Zeile oder ein Reiter entsteht neu; der Fokus geht an den neuen Knoten derselben Stelle.
+    // Eine Zeile oder die Programmwahl entsteht neu; der Fokus geht an den neuen Knoten derselben Stelle.
     const ziel = this._zpFokus ? knoten.querySelector(this._zpFokus) : null;
     const bleibt = fokus && fokus !== this.shadowRoot.activeElement && knoten.contains(fokus) ? fokus : null;
     if (ziel || bleibt) (ziel || bleibt).focus({ preventScroll: true });
+    if (ziel && this._zpMaus) this._ohneRahmen(ziel);
   }
 
   /** Neu zeichnen und danach das Element mit dieser Auswahl fokussieren, sofern es entsteht. */
-  _zpNeuMitFokus(wahl) {
+  _zpNeuMitFokus(wahl, ereignis = null) {
     this._zpFokus = wahl;
+    this._zpMaus = !!ereignis && ereignis.detail > 0;
     this._aktualisieren();
     this._zpFokus = null;
+    this._zpMaus = false;
+  }
+
+  /** Nach einem Mausklick setzt das Neuzeichnen den Fokus per Skript; den Rahmen zeigt erst die nächste Taste. */
+  _ohneRahmen(knoten) {
+    knoten.classList.add("ohne-rahmen");
+    ["keydown", "blur"].forEach((art) => knoten.addEventListener(art, () => knoten.classList.remove("ohne-rahmen"), { once: true }));
   }
 
   _zeilenWahl(programm, reihe) {
-    return `[data-zeile="${programm.entity}#${reihe.tage.join()}"]`;
+    return `[data-zeile="${zeilenSchluessel(programm, reihe)}"]`;
   }
 
   _programmAnsicht(gruppe, stand, teile) {
@@ -408,54 +424,123 @@ export const ZeitprogrammeMixin = (Basis) =>
     const eigene = teile.get(programm.entity);
     const knoten = document.createElement("div");
     knoten.className = "zp-programm";
-    if (programm.wirkung && this._gilt(programm)) knoten.classList.add("aktiv");
-    // Mit Reitern nennt die Leiste das Programm; allein steht sein Name. Daneben nur der Stift.
-    const kopf = document.createElement("div");
-    kopf.className = "zp-kopfzeile";
-    if (stand.sichtbar.length > 1) {
-      // Am Telefon kürzt die Leiste lange Namen; der gemeinsame Anfang steht deshalb einmal darüber.
-      // Ein Anfang, den das Wörterbuch kennt, erscheint übersetzt, auch wenn der ganze Name es nicht ist.
-      const namen = reiterNamen(stand.sichtbar.map(({ programm: eintrag }) => this._programmTitel(eintrag)));
-      if (namen.vorsatz) {
-        const vorsatz = document.createElement("div");
-        vorsatz.className = "zp-vorsatz";
-        vorsatz.textContent = this._t(namen.vorsatz);
-        vorsatz.dataset.roh = "";
-        knoten.appendChild(vorsatz);
-      }
-      kopf.appendChild(this._programmReiter(gruppe, stand, namen.namen));
-    } else {
-      const titel = document.createElement("div");
-      titel.className = "zp-titel";
-      titel.appendChild(this._programmName(programm, "zp-programmname"));
-      kopf.appendChild(titel);
-    }
-    kopf.appendChild(eigene.stift);
-    knoten.appendChild(kopf);
-    const hinweis = this._lageZeile(gruppe, stand);
-    if (hinweis) knoten.appendChild(hinweis);
-    // Mit mehreren Programmen steht „Aktivieren“ gleich unter den Reitern; lange Programme schöben es sonst weit nach unten.
-    const oben = stand.sichtbar.length > 1;
-    if (oben) knoten.appendChild(this._zpLeiste([eigene.aktivieren, eigene.rueckmeldung], "oben"));
-    if (this._zpBenennen === programm.entity) knoten.appendChild(this._benennenKnoten(programm));
+    const kopf = this._programmKopf(gruppe, stand);
+    if (kopf) knoten.appendChild(kopf);
     const zeit = this._ortszeit();
-    knoten.appendChild(this._tageszeilen(programm, zeit, eigene.rueckmeldung, gruppe.sprache));
+    knoten.append(
+      this._jetztZeile(gruppe, stand, programm, eigene.aktivieren),
+      this._zpLeiste([eigene.rueckmeldung]),
+      this._tageszeilen(programm, zeit, eigene, gruppe.sprache, this._wirkt(stand))
+    );
     const vorlaufBloecke = vorlauf ? this._bloecke(vorlauf.entity) : null;
     if (vorlaufBloecke && !istLeer(vorlaufBloecke)) {
       const titel = document.createElement("div");
       titel.className = "zp-abschnitt";
       titel.textContent = this._t("Vorlaufwerte");
-      knoten.append(titel, this._tageszeilen(vorlauf, zeit, eigene.vorlaufRueckmeldung, gruppe.sprache));
+      knoten.appendChild(titel);
+      if (this._wirkt(stand)) knoten.appendChild(this._jetztZeile(gruppe, stand, vorlauf));
+      const teileVorlauf = { rueckmeldung: eigene.vorlaufRueckmeldung };
+      knoten.append(
+        this._tageszeilen(vorlauf, zeit, teileVorlauf, gruppe.sprache, this._wirkt(stand)),
+        this._zpLeiste([eigene.vorlaufRueckmeldung])
+      );
     }
     this._tipphinweis(knoten);
-    const unten = oben ? [eigene.vorlaufRueckmeldung] : [eigene.aktivieren, eigene.rueckmeldung, eigene.vorlaufRueckmeldung];
-    knoten.appendChild(this._zpLeiste(unten));
     return knoten;
   }
 
-  _zpLeiste(knoepfe, zusatz) {
+  /** Ob das gezeigte Programm gerade gilt. */
+  _wirkt({ aktiv, gezeigt }) {
+    return !!aktiv && aktiv === gezeigt;
+  }
+
+  /** Name der Gruppe und rechts die Wahl des Programms; bei nur einem Programm dessen eigene Bezeichnung. */
+  _programmKopf(gruppe, stand) {
+    const { programm } = stand.gezeigt;
+    const mehrere = stand.sichtbar.length > 1;
+    const zusatz = !mehrere && gruppe.gruppe ? programm.bezeichnung : "";
+    if (gruppe.doppelt && !mehrere && !zusatz) return null;
+    const kopf = document.createElement("div");
+    kopf.className = "zp-kopfzeile";
+    if (!gruppe.doppelt) {
+      const name = document.createElement("h3");
+      name.className = "zp-gruppenname";
+      name.textContent = gruppe.name;
+      name.dataset.roh = "";
+      kopf.appendChild(name);
+    }
+    if (mehrere) kopf.appendChild(this._programmWahl(gruppe, stand));
+    else if (zusatz) kopf.appendChild(this._programmName(zusatz));
+    return kopf;
+  }
+
+  /**
+   * Groß, was gerade gilt, und bis wann; gilt das Programm nicht, steht dort die Auswahl der Anlage mit „Aktivieren“.
+   * Mit der Minute ändert sich nur der Text.
+   */
+  _jetztZeile(gruppe, stand, programm, aktivieren = null) {
+    const zeile = document.createElement("div");
+    zeile.className = "zp-geltend";
+    const wert = document.createElement("b");
+    const dazu = document.createElement("span");
+    zeile.append(...[wert, dazu, aktivieren].filter(Boolean));
+    if (!this._wirkt(stand)) {
+      const allein = stand.sichtbar.length === 1 && programm.wirkung;
+      zeile.classList.add("ruht");
+      wert.textContent = this._t(stand.aktiv || allein ? "Nicht aktiv" : "Kein Programm aktiv");
+      dazu.textContent = this._wahlText(gruppe);
+      dazu.dataset.roh = "";
+      return zeile;
+    }
+    zeile.dataset.programm = programm.entity;
+    zeile._stellen = (zeit) => {
+      const text = this._geltendes(programm, zeit, gruppe.sprache);
+      if (wert.textContent !== text.wert) wert.textContent = text.wert;
+      if (dazu.textContent !== text.dazu) dazu.textContent = text.dazu;
+    };
+    zeile._stellen(this._ortszeit());
+    return zeile;
+  }
+
+  /** Als Wert einer Zeile steht bei einem Zeitprogramm, was gerade gilt; die ganze Woche hat dort keinen Platz. */
+  _zustandstext(entity) {
+    if (!this._hatWert(entity) || !this._bloecke(entity)) return super._zustandstext(entity);
+    const anlage = this._anlagen().find((a) => (a.zeitprogramme || []).some((p) => p.entity === entity));
+    const programm = anlage ? anlage.zeitprogramme.find((p) => p.entity === entity) : { entity };
+    const bloecke = this._bloecke(entity);
+    const zeit = this._ortszeit();
+    const wert = wertJetzt(bloecke, zeit);
+    if (wert === null) return this._t("Kein Zeitplan");
+    const sprache = this._sprachcode(anlage && anlage.sprache);
+    const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache }).replace("\u00a0", "\u202f");
+    const wechsel = naechsterWechsel(bloecke, zeit);
+    return wechsel ? `${text} ${this._tMit("bis {zeit} Uhr", this._wechselzeit(wechsel))}` : text;
+  }
+
+  /** „23:30“, über Mitternacht „morgen 06:00“ oder mit dem Tag. */
+  _wechselzeit(wechsel) {
+    const t = this._t.bind(this);
+    const tag = wechsel.tage ? `${wechsel.tage === 1 ? t("morgen") : tagText(wechsel.tag, t)} ` : "";
+    return { zeit: `${tag}${uhrzeit(wechsel.minute)}` };
+  }
+
+  /** Der Wert dieser Minute und sein Ende: Temperatur und „Soll bis 23:30 Uhr“; über Mitternacht mit „morgen“ oder dem Tag. */
+  _geltendes(programm, zeit, sprache) {
+    const t = this._t.bind(this);
+    const bloecke = this._bloecke(programm.entity) || [];
+    const wert = wertJetzt(bloecke, zeit);
+    if (wert === null) return { wert: t("Kein Zeitplan"), dazu: "" };
+    const grenzen = this._zpGrenzen(bloecke, programm);
+    const grad = !grenzen.schalt && !grenzen.tarif;
+    const text = wertAnzeige(wert, grenzen, { t, sprache: this._sprachcode(sprache) });
+    const wechsel = naechsterWechsel(bloecke, zeit);
+    if (!wechsel) return { wert: text, dazu: t(grad ? "Soll, durchgehend" : "durchgehend") };
+    return { wert: text, dazu: this._tMit(grad ? "Soll bis {zeit} Uhr" : "bis {zeit} Uhr", this._wechselzeit(wechsel)) };
+  }
+
+  _zpLeiste(knoepfe) {
     const leiste = document.createElement("div");
-    leiste.className = zusatz ? `zp-karteleiste ${zusatz}` : "zp-karteleiste";
+    leiste.className = "zp-karteleiste";
     leiste.append(...knoepfe.filter(Boolean));
     return leiste;
   }
@@ -469,61 +554,31 @@ export const ZeitprogrammeMixin = (Basis) =>
     knoten.appendChild(hinweis);
   }
 
-  /** Nur wenn kein Programm aktiv ist, ein Satz dazu: „Kein Programm aktiv · Betriebswahl: Standby“. */
-  _lageZeile(gruppe, { sichtbar, aktiv, gezeigt }) {
-    if (aktiv) return null;
-    const allein = sichtbar.length === 1;
-    const stuecke = [this._t(allein && gezeigt.programm.wirkung ? "Nicht aktiv" : "Kein Programm aktiv")];
-    const wahl = this._wahlText(gruppe);
-    if (wahl) stuecke.push(wahl);
-    const zeile = document.createElement("div");
-    zeile.className = "zp-lage";
-    zeile.textContent = stuecke.join(" · ");
-    return zeile;
-  }
-
-  /** Eine Reiterleiste statt Minibalken; der Reiter des geltenden Programms ist eingefärbt. */
-  _programmReiter(gruppe, { sichtbar, aktiv, gezeigt }, namen) {
-    const leiste = document.createElement("div");
-    leiste.className = "zp-reiter";
-    leiste.setAttribute("role", "tablist");
-    sichtbar.forEach((eintrag, n) =>
-      leiste.appendChild(this._programmTab(gruppe, eintrag, { aktiv, gezeigt }, namen[n]))
-    );
-    this._reiterTastatur(leiste);
-    return leiste;
-  }
-
-  _programmTab(gruppe, eintrag, { aktiv, gezeigt }, beschriftung) {
-    const { programm } = eintrag;
-    const taste = document.createElement("button");
-    taste.type = "button";
-    taste.setAttribute("role", "tab");
-    taste.setAttribute("aria-selected", String(eintrag === gezeigt));
-    // Die Beschriftung kann gekürzt sein; vorgelesen wird der ganze Name, beim geltenden mit „gilt“.
-    const titel = this._programmTitel(programm);
-    taste.setAttribute("aria-label", eintrag === aktiv ? this._tMit("{programm}, gilt", { programm: titel }) : titel);
-    taste.dataset.zpreiter = programm.entity;
-    if (eintrag === aktiv) {
-      taste.classList.add("gilt");
-      taste.title = this._t("gilt");
-      const punkt = document.createElement("i");
-      punkt.className = "zp-punkt-gilt";
-      taste.appendChild(punkt);
-    }
-    const name = this._programmName(programm, eintrag === gezeigt ? "zp-programmname" : "zp-mininame", beschriftung);
-    if (istLeer(this._bloecke(programm.entity) || [])) {
-      taste.classList.add("leer");
-      taste.title = this._t("leer");
-    }
-    taste.appendChild(name);
-    if (eintrag === aktiv) taste.appendChild(this._giltMarke());
-    taste.addEventListener("click", () => {
-      if (!this._zpWahl) this._zpWahl = new Map();
-      this._zpWahl.set(this._gruppenSchluessel(gruppe), programm.entity);
-      this._zpNeuMitFokus(`[data-zpreiter="${programm.entity}"]`);
+  /** Die Programme einer Gruppe als Aufklappfeld; sie blättert nur, umgestellt wird mit „Aktivieren“. */
+  _programmWahl(gruppe, { sichtbar, aktiv, gezeigt }) {
+    const wahl = document.createElement("select");
+    wahl.className = "zp-wahl";
+    wahl.setAttribute("aria-label", `${gruppe.name}: ${this._t("Programm")}`);
+    wahl.dataset.zpwahl = this._gruppenSchluessel(gruppe);
+    wahl.dataset.roh = "";
+    const namen = wahlNamen(sichtbar.map(({ programm }) => this._programmTitel(programm)));
+    sichtbar.forEach((eintrag, stelle) => {
+      const { entity } = eintrag.programm;
+      const option = document.createElement("option");
+      option.value = entity;
+      option.selected = eintrag === gezeigt;
+      // Steht ein anderes Programm im Feld, nennt die Liste das geltende.
+      const zusatz = istLeer(this._bloecke(entity) || []) ? "leer" : eintrag === aktiv && aktiv !== gezeigt ? "aktiv" : "";
+      option.textContent = zusatz ? `${namen[stelle]} · ${this._t(zusatz)}` : namen[stelle];
+      wahl.appendChild(option);
     });
-    return taste;
+    wahl.value = gezeigt.programm.entity;
+    wahl.addEventListener("change", () => {
+      if (!this._zpWahl) this._zpWahl = new Map();
+      this._zpWahl.set(this._gruppenSchluessel(gruppe), wahl.value);
+      this._zpNeuMitFokus(".zp-wahl");
+    });
+    return wahl;
   }
 
   /** Zahlen im Klartext folgen dem Zahlenformat des Panels, bei eigener Sprache der Anlage deren. */
@@ -532,10 +587,10 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   /**
-   * Je Block eine Zeile: Tage, eine Spur in einer Farbe, darunter der Klartext; antippen öffnet das Programm.
-   * Ein Programm, das sich nur ansehen lässt, öffnet keinen Editor.
+   * Der Balken für heute, darunter je Block eine Zeile zum Aufklappen, die heutige zuerst.
+   * Bearbeitet wird in der aufgeklappten Zeile; ein Programm, das sich nur ansehen lässt, hat dort keine Taste.
    */
-  _tageszeilen(programm, zeit, rueckmeldung, sprache) {
+  _tageszeilen(programm, zeit, eigene, sprache, gilt) {
     const t = this._t.bind(this);
     const bloecke = this._bloecke(programm.entity) || [];
     const liste = document.createElement("div");
@@ -544,26 +599,56 @@ export const ZeitprogrammeMixin = (Basis) =>
       const leer = document.createElement("div");
       leer.className = "zp-leer";
       leer.textContent = t("Dieses Programm hat keine Schaltzeiten.");
-      liste.appendChild(leer);
+      liste.append(leer, ...this._detailTasten(programm, eigene, null));
       return liste;
     }
     const grenzen = this._zpGrenzen(bloecke, programm);
     const lesen = nurLesen(programm) || istFensterprogramm(bloecke);
     const reihen = nachbarnZusammenfassen(blockraster(bloecke, t), t);
     if (!lesen) this._zeileAbgleichen(programm, bloecke, reihen);
-    reihen.forEach((reihe) => {
-      const heute = reihe.tage.includes(zeit.tag) ? zeit.minute : null;
-      const offen = !lesen && this._zeileOffen(programm, reihe);
-      const oeffnen = lesen ? null : () => this._zeileUmschalten(programm, reihe);
-      const zeile = this._tageszeile(reihe, grenzen, { jetzt: heute, sprache }, oeffnen);
-      zeile.dataset.zeile = `${programm.entity}#${reihe.tage.join()}`;
-      if (!lesen) zeile.setAttribute("aria-expanded", String(offen));
-      if (offen) zeile.classList.add("offen");
+    const istHeute = (reihe) => reihe.tage.includes(zeit.tag);
+    aktiveZuerst(reihen, istHeute).forEach((reihe) => {
+      const heute = istHeute(reihe);
+      if (heute && reihe.abschnitte.length) liste.appendChild(this._heuteBalken(reihe, grenzen, gilt ? zeit.minute : null, sprache));
+      const editor = !lesen && this._zeileOffen(programm, reihe);
+      const offen = editor || this._zeileAuf(programm, reihe);
+      const zeile = this._tageszeile(reihe, grenzen, { heute, sprache }, (ereignis) => this._zeileUmschalten(programm, reihe, ereignis));
+      zeile.dataset.zeile = zeilenSchluessel(programm, reihe);
+      zeile.setAttribute("aria-expanded", String(offen));
+      zeile.classList.toggle("offen", offen);
       liste.appendChild(zeile);
-      if (offen) liste.appendChild(this._zeileneditor(programm, bloecke, grenzen, rueckmeldung));
+      if (editor) liste.appendChild(this._zeileneditor(programm, bloecke, grenzen, eigene.rueckmeldung));
+      else if (offen) {
+        const bearbeiten = lesen ? null : (ereignis) => this._zeileBearbeiten(programm, reihe, ereignis);
+        const detail = this._tagesdetail(reihe, grenzen, { nun: heute && gilt, sprache });
+        // Der Name gilt für das ganze Programm; „Umbenennen“ steht deshalb nur bei heute.
+        detail.append(...this._detailTasten(programm, heute ? eigene : {}, bearbeiten));
+        liste.appendChild(detail);
+      }
     });
     liste.addEventListener("keydown", (ereignis) => this._zeilenPfeil(liste, ereignis));
     return liste;
+  }
+
+  /** Der Balken für heute mit Achse; unter „Darstellung“ wählbar mit den Werten darin. */
+  _heuteBalken(reihe, grenzen, jetzt, sprache) {
+    const inSpur = this._stilwahl("zeitprogramme") === "spur";
+    const art = { t: this._t.bind(this), sprache: this._sprachcode(sprache), beschriften: inSpur, tippen: inSpur, schmal: !inSpur };
+    const heute = document.createElement("div");
+    heute.className = "zp-heute";
+    heute.append(tagesspur(reihe.abschnitte, grenzen, { ...art, jetzt }), achseKnoten());
+    return heute;
+  }
+
+  /** „Bearbeiten“ und „Umbenennen“ einer aufgeklappten Zeile, darunter das Namensfeld. */
+  _detailTasten(programm, { stift }, bearbeiten) {
+    const tasten = [bearbeiten && this._zpTaste("Bearbeiten", "zp-taste zp-bearbeiten", bearbeiten), stift].filter(Boolean);
+    if (!tasten.length) return [];
+    const leiste = this._zpLeiste(tasten);
+    leiste.classList.add("zp-detailtasten");
+    const benennt = !!stift && this._zpBenennen === programm.entity;
+    if (stift) stift.setAttribute("aria-expanded", String(benennt));
+    return benennt ? [leiste, this._benennenKnoten(programm)] : [leiste];
   }
 
   /** Pfeil auf und ab, Pos1 und Ende wandern zwischen den Tageszeilen einer Liste. */
@@ -576,93 +661,97 @@ export const ZeitprogrammeMixin = (Basis) =>
     ziel.focus();
   }
 
-  _tageszeile(reihe, grenzen, { jetzt, sprache }, oeffnen) {
+  /** Eine Zeile zum Aufklappen: heute „Schaltzeiten“ mit den Tagen, sonst die Tage mit einem schmalen Balken. */
+  _tageszeile(reihe, grenzen, { heute, sprache }, umschalten) {
     const t = this._t.bind(this);
     const zeile = document.createElement("div");
-    zeile.className = "zp-zeile";
-    if (oeffnen) {
-      zeile.setAttribute("role", "button");
-      zeile.tabIndex = 0;
-      zeile.title = t("Öffnen");
-    }
+    zeile.className = heute ? "zp-zeile heute" : "zp-zeile";
+    zeile.setAttribute("role", "button");
+    zeile.tabIndex = 0;
     const tag = document.createElement("span");
     tag.className = "zp-tagname";
     tag.textContent = reihe.text;
-    zeile.appendChild(tag);
+    if (heute) {
+      const wort = document.createElement("span");
+      wort.className = "zp-zeilenwort";
+      wort.textContent = t("Schaltzeiten");
+      zeile.append(wort, tag);
+    } else zeile.append(tag, this._zeilenBalken(reihe, grenzen, this._sprachcode(sprache)));
+    zeile.appendChild(this._symbolKnoten("mdi:chevron-down", "zp-pfeil"));
+    zeile.addEventListener("click", umschalten);
+    zeile.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+      ereignis.preventDefault();
+      umschalten();
+    });
+    return zeile;
+  }
+
+  /** Der schmale Balken eines anderen Tags; ein Tag mit nur einem Wert nennt ihn, statt eine Fläche zu zeigen. */
+  _zeilenBalken(reihe, grenzen, sprache) {
+    const t = this._t.bind(this);
+    const zeilen = zeitliste(reihe.abschnitte, grenzen, { t, sprache });
+    if (zeilen.length > 1) return tagesspur(reihe.abschnitte, grenzen, { t, sprache, schmal: true });
+    const text = document.createElement("span");
+    text.className = "zp-zeilenwert";
+    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitplan");
+    return text;
+  }
+
+  /** Was aufgeklappt unter einer Zeile steht: der Wert vom Vortag, der sie abtrennt, und ihre Schaltzeiten. */
+  _tagesdetail(reihe, grenzen, { nun, sprache }) {
+    const t = this._t.bind(this);
     const code = this._sprachcode(sprache);
+    const detail = document.createElement("div");
+    detail.className = "zp-detail";
     if (reihe.vortag !== undefined && reihe.vortag !== null) {
       const vortag = document.createElement("span");
       vortag.className = "zp-vortag";
       const wert = wertAnzeige(reihe.vortag, grenzen, { t, sprache: code });
       vortag.textContent = this._tMit("beginnt mit {wert} vom Vortag", { wert });
-      zeile.appendChild(vortag);
+      detail.appendChild(vortag);
     }
-    const zeilen = tabelle(reihe.abschnitte, grenzen, { t, sprache: code });
-    if (ohneFenster(zeilen)) {
-      const [{ wert }] = zeilen;
-      zeile.appendChild(this._ohneFensterZeile(t(wert ? "Kein Zeitfenster" : "Kein Zeitplan"), wert));
-    } else {
-      // Unter „Darstellung“ wählbar: Werte im Balken oder als Tabelle darunter.
-      const inSpur = this._stilwahl("zeitprogramme") === "spur";
-      zeile.append(
-        tagesspur(reihe.abschnitte, grenzen, { t, jetzt, beschriften: inSpur, tippen: inSpur, sprache: code }),
-        achseKnoten()
-      );
-      if (!inSpur) zeile.appendChild(this._schaltzeitenTabelle(zeilen));
+    const zeilen = zeitliste(reihe.abschnitte, grenzen, { t, sprache: code });
+    if (zeilen.length) detail.appendChild(this._schaltzeitenListe(zeilen, nun));
+    else {
+      const leer = document.createElement("div");
+      leer.className = "zp-leer";
+      leer.textContent = t("Kein Zeitplan");
+      detail.appendChild(leer);
     }
-    if (!oeffnen) return zeile;
-    zeile.addEventListener("click", oeffnen);
-    zeile.addEventListener("keydown", (ereignis) => {
-      if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
-      ereignis.preventDefault();
-      oeffnen();
-    });
-    return zeile;
+    return detail;
   }
 
-  /** „Kein Zeitfenster“ mit dem Wert des ganzen Tags, oder „Kein Zeitplan“; statt einer Spur in einer Farbe. */
-  _ohneFensterZeile(beschriftung, wert) {
-    const zeile = document.createElement("div");
-    zeile.className = "zp-ohne-fenster";
-    const text = document.createElement("span");
-    text.textContent = beschriftung;
-    const was = document.createElement("b");
-    was.textContent = wert;
-    zeile.append(text, was);
-    return zeile;
-  }
-
-  /** Je Fenster Farbfeld, Zeit und Wert; zuletzt „Übrige Zeit“ gedämpft. */
-  _schaltzeitenTabelle(zeilen) {
+  /** Je Abschnitt Farbfeld, Zeit und Wert in der Folge des Tages; mit `nun` ist der laufende hervorgehoben. */
+  _schaltzeitenListe(zeilen, nun = false) {
     const liste = document.createElement("div");
-    liste.className = "zp-tabelle";
-    zeilen.forEach(({ stufe, farbe, zeit, wert }) => {
+    liste.className = "zp-liste";
+    zeilen.forEach(({ von, bis, farbe, zeit, wert }) => {
+      const zeile = document.createElement("div");
+      zeile.className = "zp-listenzeile";
+      if (nun) {
+        zeile.dataset.von = String(von);
+        zeile.dataset.bis = String(bis);
+      }
       const feld = document.createElement("i");
-      feld.className = stufe && farbe ? "zp-feld" : "zp-feld leer";
-      if (stufe && farbe) feld.style.background = farbe;
+      feld.className = farbe ? "zp-feld" : "zp-feld leer";
+      if (farbe) feld.style.background = farbe;
       const wann = document.createElement("span");
-      wann.className = stufe ? "zp-tzeit" : "zp-tzeit rest";
+      wann.className = "zp-tzeit";
       wann.textContent = zeit;
-      const was = document.createElement("span");
-      was.className = stufe ? "zp-twert" : "zp-twert rest";
+      const was = document.createElement("b");
+      was.className = "zp-twert";
       was.textContent = wert;
-      liste.append(feld, wann, was);
+      zeile.append(feld, wann, was);
+      liste.appendChild(zeile);
     });
     return liste;
   }
 
-  /** Für Vorleser; sichtbar sagt es der Punkt. Steht hinter dem Namen, damit dieser vorn bleibt. */
-  _giltMarke() {
-    const marke = document.createElement("span");
-    marke.className = "zp-aktiv";
-    marke.textContent = this._t("gilt");
-    return marke;
-  }
-
-  _programmName(programm, klasse, beschriftung) {
+  _programmName(beschriftung) {
     const name = document.createElement("span");
-    name.className = klasse;
-    name.textContent = beschriftung || this._programmTitel(programm);
+    name.className = "zp-programmname";
+    name.textContent = beschriftung;
     name.dataset.roh = "";
     return name;
   }
@@ -694,6 +783,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     taste.type = "button";
     taste.className = "zp-taste zp-aktivieren";
     taste.textContent = this._t("Aktivieren");
+    taste.setAttribute("aria-label", `${this._t("Aktivieren")}: ${this._programmTitel(programm)}`);
     taste.hidden = true;
     taste.addEventListener("click", () => this._zeitprogrammAktivieren(programm, rueckmeldung));
     return taste;
@@ -877,7 +967,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       if (neueBezeichnung) await this._datenHolen();
       if (gleich(neu, bloecke)) return;
       const hinweis = await this._programmSchreiben(programm, neu, rueckmeldung);
-      if (!hinweis || this._zpOffen || this.shadowRoot.querySelector(".schleier")) return;
+      if (!hinweis || this._abgebaut || this._zpOffen || this.shadowRoot.querySelector(".schleier")) return;
       this._zeitprogrammBearbeiten({ ...programm, bezeichnung }, rueckmeldung, { basis: bloecke, neu, hinweis });
     });
 
@@ -926,14 +1016,14 @@ export const ZeitprogrammeMixin = (Basis) =>
     return hinweis;
   }
 
-  /** Die eigene Bezeichnung unter der Reiterleiste ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
+  /** Die eigene Bezeichnung unter den Schaltzeiten ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
   _benennenKnoten(programm) {
     const { zeile, feld } = this._bezeichnungFeld(programm);
     const meldung = document.createElement("div");
     meldung.className = "zp-meldung";
     const schliessen = () => {
       this._zpBenennen = null;
-      this._aktualisieren();
+      this._zpNeuMitFokus(".zp-stift");
     };
     const speichern = this._zpTaste("Speichern", "zp-taste betont zp-speichern", async () => {
       const bezeichnung = feld.value.trim();
@@ -971,12 +1061,27 @@ export const ZeitprogrammeMixin = (Basis) =>
     return !!offen && offen.entity === programm.entity && offen.tage.join() === reihe.tage.join();
   }
 
-  /** Eine Zeile öffnet ihren Editor; dieselbe Zeile schließt ihn, eine andere übernimmt. */
-  _zeileUmschalten(programm, reihe) {
-    this._zpOffen = this._zeileOffen(programm, reihe)
-      ? null
-      : this._zeileBinden(programm, reihe, this._bloecke(programm.entity));
-    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe));
+  _zeileAuf(programm, reihe) {
+    return !!this._zpAuf && this._zpAuf.has(zeilenSchluessel(programm, reihe));
+  }
+
+  /** Eine Zeile auf- oder zuklappen; mit ihr schließt auch ihr Editor. */
+  _zeileUmschalten(programm, reihe, ereignis = null) {
+    if (!this._zpAuf) this._zpAuf = new Set();
+    const schluessel = zeilenSchluessel(programm, reihe);
+    const editor = this._zeileOffen(programm, reihe);
+    if (editor) this._zpOffen = null;
+    if (this._zpBenennen === programm.entity) this._zpBenennen = null;
+    if (editor || this._zpAuf.has(schluessel)) this._zpAuf.delete(schluessel);
+    else this._zpAuf.add(schluessel);
+    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
+  }
+
+  /** Den Editor einer Zeile öffnen; ein anderer offener schließt sich. */
+  _zeileBearbeiten(programm, reihe, ereignis = null) {
+    this._zpBenennen = null;
+    this._zpOffen = this._zeileBinden(programm, reihe, this._bloecke(programm.entity));
+    this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
   }
 
   /** Der Editor hält die Tage seiner Zeile und den Stand des Programms beim Öffnen. */

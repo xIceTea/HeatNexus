@@ -16,6 +16,8 @@ const LINIEN_VORSCHLAEGE = 12;
 // Unter diesem Pfad wird das Dashboard-Modul geladen; eine Seite entsteht dabei nicht.
 const KARTEN_WEG = "heatnexus-kartenhelfer";
 const KARTEN_WARTEN_MS = 5000;
+// Je Suchfeld eine eigene Kennung: Bei „Alle“ stehen mehrere Verlaufskarten auf einer Seite.
+let listenZaehler = 0;
 
 /**
  * Die Kartenhelfer von Home Assistant. Home Assistant setzt sie erst mit dem Dashboard-Modul;
@@ -55,7 +57,8 @@ export const VerlaufMixin = (Basis) =>
     if (!(anlage.verlauf || []).length) return null;
     const moeglich = (anlage.verlauf_moeglich || anlage.verlauf).map((eintrag) => ({
       entity: eintrag.entity || eintrag,
-      titel: eintrag.titel || "",
+      // Der Anlagenteil steht nur dabei, wo der Titel mehrfach vorkommt.
+      titel: [eintrag.titel, eintrag.anlagenteil].filter(Boolean).join(" · "),
     }));
     const wahl = {
       schluessel: `${anlage.name || ""}|${stunden}`,
@@ -83,9 +86,10 @@ export const VerlaufMixin = (Basis) =>
     wahl.standard.className = "linien-standard";
     wahl.standard.textContent = this._t("Standard");
     wahl.standard.title = this._t("Vorauswahl der Integration wiederherstellen");
-    wahl.standard.addEventListener("click", () => {
+    wahl.standard.addEventListener("click", (ereignis) => {
       wahl.gewaehlt = new Set(wahl.vorauswahl);
       this._linienGeaendert(wahl, null);
+      if (ereignis.detail === 0) this._linienFokus(wahl);
     });
     werkzeuge.appendChild(wahl.standard);
     karte.appendChild(werkzeuge);
@@ -114,9 +118,11 @@ export const VerlaufMixin = (Basis) =>
       weg.className = "linie-weg";
       weg.textContent = "×";
       weg.setAttribute("aria-label", this._tMit("{name} entfernen", { name: wahl.titel(kennung) }));
-      weg.addEventListener("click", () => {
+      weg.addEventListener("click", (ereignis) => {
+        const stelle = [...wahl.gewaehlt].indexOf(kennung);
         wahl.gewaehlt.delete(kennung);
         this._linienGeaendert(wahl, [...wahl.gewaehlt]);
+        if (ereignis.detail === 0) this._linienFokus(wahl, stelle);
       });
       chip.append(name, weg);
       return chip;
@@ -131,6 +137,12 @@ export const VerlaufMixin = (Basis) =>
     const vorauswahl = new Set(wahl.vorauswahl);
     wahl.standard.hidden =
       vorauswahl.size === wahl.gewaehlt.size && [...vorauswahl].every((k) => wahl.gewaehlt.has(k));
+  }
+
+  /** Mit der Tastatur bedient: Der Fokus geht an das nächste ×, ohne eines ins Suchfeld. */
+  _linienFokus(wahl, stelle = -1) {
+    const kreuze = wahl.chips.querySelectorAll(".linie-weg");
+    (kreuze[Math.min(stelle, kreuze.length - 1)] || wahl.suchfeld).focus();
   }
 
   /** Nach jeder Änderung: merken, Chips und Diagramm neu. `null` vergisst die Wahl. */
@@ -154,9 +166,14 @@ export const VerlaufMixin = (Basis) =>
     feld.setAttribute("aria-label", this._t("Sensor für den Verlauf suchen"));
     feld.setAttribute("role", "combobox");
     feld.setAttribute("aria-expanded", "false");
+    feld.setAttribute("aria-autocomplete", "list");
+    wahl.suchfeld = feld;
     const liste = document.createElement("ul");
     liste.className = "linien-vorschlaege";
+    liste.id = `linien-vorschlaege-${++listenZaehler}`;
     liste.setAttribute("role", "listbox");
+    liste.setAttribute("aria-label", this._t("Sensor für den Verlauf suchen"));
+    feld.setAttribute("aria-controls", liste.id);
     liste.hidden = true;
     const aufklappen = document.createElement("button");
     aufklappen.type = "button";
@@ -199,6 +216,8 @@ export const VerlaufMixin = (Basis) =>
       const schritt = ereignis.key === "ArrowDown" ? 1 : -1;
       suche.aktiv = (suche.aktiv + schritt + suche.treffer.length) % suche.treffer.length;
       this._linienVorschlaegeMarkieren(suche);
+      const zeile = suche.liste.children[suche.aktiv];
+      if (zeile.scrollIntoView) zeile.scrollIntoView({ block: "nearest" });
     } else if (offen && ereignis.key === "Enter") {
       ereignis.preventDefault();
       suche.waehlen(suche.treffer[Math.max(suche.aktiv, 0)].entity);
@@ -238,6 +257,8 @@ export const VerlaufMixin = (Basis) =>
     if (offen && !eintraege.length) {
       const leer = document.createElement("li");
       leer.className = "linien-vorschlag leer";
+      leer.setAttribute("role", "option");
+      leer.setAttribute("aria-disabled", "true");
       leer.textContent = this._t(begriff ? "Kein Sensor passt zu dieser Suche." : "Alle Linien sind gewählt.");
       eintraege.push(leer);
     }
@@ -247,10 +268,15 @@ export const VerlaufMixin = (Basis) =>
     this._linienVorschlaegeMarkieren(suche);
   }
 
+  /** Der Fokus bleibt im Feld; `aria-activedescendant` nennt dem Vorleser die markierte Zeile. */
   _linienVorschlaegeMarkieren(suche) {
-    Array.from(suche.liste.children).forEach((zeile, stelle) => {
+    const zeilen = Array.from(suche.liste.children);
+    zeilen.forEach((zeile, stelle) => {
+      zeile.id = `${suche.liste.id}-${stelle}`;
       zeile.setAttribute("aria-selected", String(stelle === suche.aktiv));
     });
+    if (zeilen.length) suche.feld.setAttribute("aria-activedescendant", zeilen[Math.max(suche.aktiv, 0)].id);
+    else suche.feld.removeAttribute("aria-activedescendant");
   }
 
   /**
@@ -314,7 +340,7 @@ export const VerlaufMixin = (Basis) =>
       return;
     }
     const helfer = await kartenhelfer();
-    if (!helfer) return;
+    if (!helfer || !this.shadowRoot.contains(platz)) return;
     const karte = helfer.createCardElement({
       type: "history-graph",
       hours_to_show: Number(platz.dataset.stunden) || 24,
@@ -349,14 +375,14 @@ export const VerlaufMixin = (Basis) =>
   async _verlaufKarteLaden() {
     // `data-karte` trägt eine fertige Kartenkonfiguration (Hybridmanager),
     // `data-verlauf` den Verlauf mit wählbaren Linien.
-    const plaetze = [...this.shadowRoot.querySelectorAll("[data-verlauf], [data-karte]")].filter(
-      (platz) => platz.dataset.karte || JSON.parse(platz.dataset.entities).length
-    );
+    const belegt = (platz) => platz.dataset.karte || JSON.parse(platz.dataset.entities).length;
+    const plaetze = [...this.shadowRoot.querySelectorAll("[data-verlauf], [data-karte]")].filter(belegt);
+    this._verlaufskarten = [];
     if (!plaetze.length) return;
     const helfer = await kartenhelfer();
     if (!helfer) return;
-    this._verlaufskarten = [];
-    plaetze.forEach((platz) => {
+    // Beim Warten kann die Seite gewechselt haben; eine Karte ohne Platz bekäme sonst weiter Werte.
+    plaetze.filter((platz) => this.shadowRoot.contains(platz) && belegt(platz)).forEach((platz) => {
       const karte = helfer.createCardElement(
         platz.dataset.karte
           ? JSON.parse(platz.dataset.karte)
@@ -368,8 +394,7 @@ export const VerlaufMixin = (Basis) =>
       );
       karte.dataset.sprache = platz.dataset.sprache || "";
       karte.hass = this._kartenHass(karte);
-      platz.replaceChildren(karte);
-      this._verlaufskarten.push(karte);
+      this._verlaufskarteTauschen(platz, karte);
     });
   }
 

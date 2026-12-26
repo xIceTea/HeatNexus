@@ -127,7 +127,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"laufzeit bis",
-        "Verbleibende Betriebsstunden bis zur nächsten Arbeit. Läuft der Wert ab, fordert die Anlage sie an; bestätigt wird sie mit der zugehörigen Taste im Reiter Steuerung.",
+        "Verbleibende Betriebsstunden bis zur nächsten Arbeit. Läuft der Wert ab, fordert die Anlage sie an; bestätigt wird sie mit „Erledigt“ an der Kachel oder mit der Taste im Reiter Steuerung.",
     ),
     (
         r"restlaufzeit",
@@ -159,7 +159,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
 HILFE_KARTEN = {
     "Anordnung": (
         "Mit „Anordnung“ im Werkzeugmenü oben rechts ordnest du die Karten des Reiters. Am "
-        "Griff verschiebst du sie, änderst die Breite oder blendest sie aus. Die Zahl der Spalten wählst du in der Leiste. „+ Kennwert“ und"
+        "Griff verschiebst du sie, änderst die Breite oder blendest sie aus. Die Zahl der Spalten wählst du in der Leiste. „+ Wert“ und"
         " „+ Taste“ fügen weitere Einträge hinzu. Die Anordnung gilt nur für dich. „Standard "
         "wiederherstellen“ setzt sie zurück."
     ),
@@ -176,20 +176,22 @@ HILFE_KARTEN = {
         "Plaketten für Meldungen, Sonderbetrieb und Verbindung."
     ),
     "Systemstatus": (
-        "Hier stehen die wichtigsten Werte der ganzen Anlage. Was das Schaubild schon zeigt, "
-        "erscheint hier nur, wenn das Schaubild ausgeblendet ist. Die Plaketten oben melden "
-        "Störungen, Sonderbetrieb und Verbindung. Die Reihenfolge änderst du unter "
-        "„Anordnung“."
+        "Hier stehen die wichtigsten Werte der ganzen Anlage. Was das Schaubild zeigt, steht "
+        "hier nur, wenn es ausgeblendet ist. Pflege und Vorrat stehen in „Im Blick“. Unter "
+        "„Anordnung“ fügt „+ Wert“ weitere Werte hinzu. Die Plaketten oben melden Störungen, "
+        "Sonderbetrieb und Verbindung."
     ),
     "Heizkreise": (
         "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
-        "der Sollwert. Ein am Thermostat gesetzter Wert gilt 3 Stunden und "
-        "stellt danach von selbst zurück; die Zeitprogramme bleiben unberührt."
+        "der Sollwert. Mit − und + verstellst du den Sollwert. Der neue Wert "
+        "gilt 3 Stunden, danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
+        "„+ Wert“ weitere Werte hinzu."
     ),
     "Warmwasser": (
         "Die eingestellte Warmwassertemperatur ist der Ausschaltpunkt. Geladen "
         "wird, sobald die Temperatur um die Einschalthysterese darunter fällt; "
-        "ab Werk sind das 5 K."
+        "ab Werk sind das 5 K. „Jetzt laden“ startet eine Ladung, „Laden beenden“ "
+        "bricht sie ab."
     ),
     "Automatik": (
         "Die Automatik heizt weniger, wenn Sonne oder mildes Wetter das Haus warm halten. Der"
@@ -211,8 +213,8 @@ HILFE_KARTEN = {
     ),
     "Meldungen": (
         "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück, sie schließt sich dann auch am Bediengerät. Störungen am Kessel setzt "
-        "du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
+        "Liste zurück. Am InfoWIN Touch schließt sie sich dann auch am Bediengerät. Störungen "
+        "am Kessel setzt du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
         " auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
@@ -242,9 +244,10 @@ HILFE_KARTEN = {
     ),
     "Im Blick": (
         "Ausgewählte Kennwerte aus Auswertung und Wartung. Ohne eigene Wahl "
-        "stehen hier der Vorrat, die nächste Pflege und jeder Kennwert mit "
-        "Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ "
-        "fest, was hier steht."
+        "stehen hier der Vorrat, die Pflege mit Restlaufzeit, jeder Kennwert mit "
+        "Hinweis und die Grenzwerte der Wärmepumpe. Weitere fügst du unter "
+        "„Anordnung“ mit „+ Wert“ hinzu oder im Fenster eines Kennwerts mit "
+        "„In Übersicht zeigen“."
     ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "
@@ -255,16 +258,16 @@ HILFE_KARTEN = {
         "null, fordert die Anlage die Arbeit an."
     ),
     "Pflege": (
-        "Wann Reinigung, Wartung und Entleerung fällig sind. Die Spur reicht "
-        "vom erledigten Tag bis zur Fälligkeit, der Strich ist heute. Ein "
+        "Wann Reinigung, Wartung und Entleerung fällig sind. Der farbige "
+        "Teil des Balkens zeigt, wie viel Zeit noch bleibt. Ein "
         "Tipp auf eine Kachel zeigt die erledigten Tage; dort lässt sich ein "
         "Datum nachtragen.\n\n„Läuft von selbst“ nennt, was der Kessel "
         "ohne Zutun erledigt."
     ),
     "Restlaufzeiten": (
         "Verbleibende Betriebsstunden bis Ascheentleerung, Hauptreinigung und "
-        "Wartung. Erledigt wird die Arbeit am Kessel, bestätigt im Reiter "
-        "Steuerung."
+        "Wartung. Erledigt wird die Arbeit am Kessel, bestätigt mit „Erledigt“ "
+        "an der Kachel oder im Reiter Steuerung."
     ),
     "Brennstoff": (
         "Der Vorrat im Lager mit seinen Lieferungen. Dazu steht hier, was "
@@ -277,7 +280,8 @@ HILFE_KARTEN = {
     "Zählerstände": (
         "Werte, die nur steigen. Home Assistant führt daraus eine "
         "Langzeitstatistik. Wie viel heute und in diesem Monat dazukam, zeigt "
-        "das Dashboard „Heizung“ in der Ansicht „Statistik“."
+        "das Dashboard „Heizung“ in der Ansicht „Statistik“. Einen verlorenen "
+        "Stand trägst du in den Einstellungen unter „Sondereinstellungen“ nach."
     ),
     "Menüansicht": (
         "Hier siehst du die Menüs eines Geräts wie am Bediengerät. Service- und Werksebene "
@@ -352,7 +356,7 @@ SUCHWOERTER: tuple[tuple[str, str], ...] = (
     ),
     (
         r"^zählerstände$",
-        "Verbrauch, Energie, Statistik",
+        "Verbrauch, Energie, Statistik, Zählerstand, nachtragen, rückgängig, Sondereinstellungen",
     ),
     (
         r"^verlauf \(",
@@ -420,11 +424,22 @@ def nur_angebotene(text: str, eintrag: dict[str, Any]) -> str:
 
 
 def _warmwasserkarte(nutzdaten: dict[str, Any]) -> bool:
-    """Wie im Panel: Die Karte entfällt, sobald das Schaubild jeden ihrer Werte zeigt."""
+    """Wie im Panel: Je Speicher eine Kachel, dazu die Werte, die das Schaubild nicht zeigt."""
+    steuerung = nutzdaten.get("steuerung") or {}
+    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    if any(s and (s.get("ist") or s.get("taste")) for s in speicher):
+        return True
     im_bild = {wert["entity"] for wert in nutzdaten.get("schema_werte") or ()}
     if not nutzdaten.get("schema_svg"):
         im_bild = set()
     return any(zeile["entity"] not in im_bild for zeile in nutzdaten.get("warmwasser") or ())
+
+
+def _warmwasser_betriebswahl(nutzdaten: dict[str, Any]) -> bool:
+    """Ob eine der Warmwasserkarten im Reiter „Steuerung“ eine eigene Betriebswahl führt."""
+    steuerung = nutzdaten.get("steuerung") or {}
+    karten = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    return any(karte and karte.get("betriebswahl") for karte in karten)
 
 
 # Welche Karte an welchem Feld der Nutzdaten hängt: Pfad mit Punkten oder eine Prüfung wie im
@@ -435,7 +450,7 @@ KARTE_BEDINGUNG: dict[str, Any] = {
     "Kessel": "steuerung.kessel",
     "Lagerraum befüllen": "steuerung.lagerraum",
     "Betriebswahl Puffer": "steuerung.puffer",
-    "Betriebswahl Warmwasser": "steuerung.warmwasser.betriebswahl",
+    "Betriebswahl Warmwasser": _warmwasser_betriebswahl,
     "Meldungen": "stoerungen",
     # Jede angebotene Taste lässt sich unter „+ Taste“ wählen, auch ohne Vorgabe.
     "Schnellzugriff": "schnellzugriff",

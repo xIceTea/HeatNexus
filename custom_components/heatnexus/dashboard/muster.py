@@ -184,10 +184,7 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
     ),
     (
         re.compile(r"gew(ä|ae)hlter brennstoff", re.IGNORECASE),
-        "Die Verbrennungsregelung stellt sich auf den gewählten Brennstoff ein. "
-        "Passt die Angabe nicht zum tatsächlichen Vorrat, läuft der Kessel "
-        "schlechter. Die Änderung wirkt erst, nachdem der Kessel am "
-        "Hauptschalter aus- und wieder eingeschaltet wurde. Wirklich umstellen?",
+        "Gilt erst, wenn der Kessel am Hauptschalter aus- und wieder eingeschaltet wurde.",
     ),
     (
         re.compile(r"estrich", re.IGNORECASE),
@@ -208,7 +205,7 @@ RUECKFRAGE: tuple[tuple[re.Pattern, str], ...] = (
         re.compile(r"lagerraumbef(ü|ue)llung anfordern|lagerraum bef(ü|ue)llen", re.IGNORECASE),
         "Soll die Lagerraumbefüllung jetzt durchgeführt werden? Die Anlage "
         "gibt sie nur frei, wenn ihr Zustand das zulässt – ob sie freigegeben "
-        "ist und wie lange noch, steht danach unter „Lagerraum befüllen”.",
+        "ist und wie lange noch, steht danach unter „Lagerraum befüllen“.",
     ),
 )
 

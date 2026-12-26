@@ -55,4 +55,21 @@ flaeche.connectedCallback();
 await abwarten();
 befund.nachDerRueckkehr = await eineMinuteSpaeter();
 
+// Bricht der Abruf ab, folgt der nächste Versuch nach Sekunden und nicht erst mit dem Takt.
+const antworten = flaeche._hass.callWS;
+flaeche._hass.callWS = async (nachricht) => {
+  if (nachricht.type !== "heatnexus/automatik") return antworten(nachricht);
+  abrufe += 1;
+  throw new Error("Verbindung getrennt");
+};
+await eineMinuteSpaeter();
+const abgebrochen = abrufe;
+flaeche._automatikHolen();
+await abwarten();
+befund.vorDemVersuch = abrufe - abgebrochen;
+flaeche._hass.callWS = antworten;
+zeit.zeitBis(3000);
+await abwarten();
+befund.nachDreiSekunden = abrufe - abgebrochen;
+
 console.log(JSON.stringify(befund));

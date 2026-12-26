@@ -184,7 +184,9 @@ def laufzeit(
     angaben["ausbrand_min"] = dauer_median(laeufe or {}, "ausbrand")
     angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
     if not starts:
-        return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)
+        return form.Befund(
+            "laufzeit", form.SAMMELT, angaben=angaben, grund=None if fenster else "heiztage"
+        )
     stufe = form.stufe(len(fenster), **LAUFZEIT_STUFEN)
     wert = round(stunden / starts, 1)
     kurz = grenze_h is not None and stufe != form.SAMMELT and wert < grenze_h
@@ -282,7 +284,8 @@ def energie(
     angaben: dict[str, Any] = {"punkte": punkte, "gerade": _gerade(punkte, heizgrenze)}
     angaben["sockel"] = None
     if len(sommer) < SOCKEL_MIN_TAGE:
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        stand = form.fortschritt(len(sommer), SOCKEL_MIN_TAGE, "sommertage")
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, fortschritt=stand)
     sockel = mean(sommer)
     fenster = [t for t in mit_kwh if gradtage.gradtag(t["at"], grenze) > 0][-FENSTER:]
     gt = sum(gradtage.gradtag(t["at"], grenze) for t in fenster)
@@ -297,9 +300,10 @@ def energie(
         # Genug Heiztage, aber keiner unter der Rechengrenze: Das Tagesmittel außen ist zu hoch.
         if len(heiztage) >= ENERGIE_VORLAEUFIG:
             return replace(form.fehlt("energie", "aussen"), angaben=angaben)
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        stand = form.fortschritt(len(heiztage), ENERGIE_VORLAEUFIG, "heiztage")
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, fortschritt=stand)
     wert = round((sum(t["kwh"] for t in fenster) - sockel * len(fenster)) / gt, 1)
     if wert <= 0:
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, grund="sockel")
     stufe = form.stufe(len(heiztage), ENERGIE_VORLAEUFIG, ENERGIE_BELASTBAR)
     return form.Befund("energie", form.UNAUFFAELLIG, wert, "kWh/Kd", stufe, angaben)

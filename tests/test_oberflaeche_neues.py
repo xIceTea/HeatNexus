@@ -59,6 +59,8 @@ def faelle() -> list[str]:
         "Karte: ein fest gewähltes Profil steht nur einmal da",
         "Karte: ein einzelner Wert steht in der Einzahl",
         "Karte: ohne Touch Standard oder Schongang",
+        "Karte: gespeicherte eigene Minuten bleiben zu sehen (Touch)",
+        "Karte: gespeicherte eigene Minuten bleiben zu sehen (ohne Touch)",
         "Nachfragen: wird nach drei Minuten seltener",
         "Nachfragen: ein Fehler beendet es nicht",
         "Nachfragen: endet mit der Karte",

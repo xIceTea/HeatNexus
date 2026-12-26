@@ -102,6 +102,14 @@ export const GRUND = `
     --hn-gilt: var(--hn-akzent);
     --hn-gilt-flaeche: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-karte));
     --hn-aus: var(--hn-gedaempft);
+    /* Grund der Skalen mit einem Ton: Grau, das sich von der Karte abhebt. */
+    --hn-skala-ruhe: color-mix(in srgb, var(--hn-text) 17%, var(--hn-karte));
+    --hn-glut: oklch(0.71 0.17 50);
+    /* Blau bis Kupfer: Blau wird zur Mitte hin grau, Kupfer zum Ende hin kräftig. */
+    --hn-kupfer0: oklch(0.58 0.09 248);
+    --hn-kupfer1: oklch(0.66 0.025 250);
+    --hn-kupfer2: oklch(0.72 0.08 62);
+    --hn-kupfer3: oklch(0.63 0.17 44);
     /* Stufen der Zeitprogramme. Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
     --hn-waerme0: oklch(0.91 0.03 240);
     --hn-waerme1: oklch(0.83 0.08 92);
@@ -147,6 +155,7 @@ export const GRUND = `
     --hn-schrift-17: calc(17px * var(--ha-font-size-scale, 1));
     --hn-zahl-20: calc(20px * var(--ha-font-size-scale, 1));
     --hn-zahl-30: calc(30px * var(--ha-font-size-scale, 1));
+    --hn-zahl-32: calc(32px * var(--ha-font-size-scale, 1));
     --hn-zahl-44: calc(44px * var(--ha-font-size-scale, 1));
     /* Dauer einer Antwort auf Zeiger und Druck; Home Assistant kürzt sie bei reduzierter Bewegung. */
     --hn-dauer: var(--ha-animation-duration-fast, 150ms);

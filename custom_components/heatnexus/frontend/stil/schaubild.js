@@ -437,6 +437,7 @@ export const SCHAUBILD = `
   @keyframes dreht { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .schaubild .pumpe.laeuft .rad { animation: none; }
+    .schaubild .pumpe, .schaubild .mischer .zeiger { transition: none; }
   }
   /* Die Untergrenze der Schrift gilt bis zur halben Größe der Zeichnung; darunter schrumpfen
      die Marken mit ihr, damit sie am Handy nicht über die Nachbarteile reichen. */
@@ -453,7 +454,8 @@ export const SCHAUBILD = `
     padding: 0.22em 0.6em;
     border-radius: 0.55em; white-space: nowrap;
   }
-  .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund-hover); }
+  /* Eine selbst gewählte Fläche bleibt; das dunkle Hervorheben passte nicht zu dunkler Schrift. */
+  .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund, var(--hn-marke-grund-hover)); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
   /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
   @media (max-width: 700px) {
@@ -462,7 +464,8 @@ export const SCHAUBILD = `
   }
   /* Nur die Zahl, mittig über dem Behälter und schmal genug für ihn. */
   .schaubild .marke-wert.fuellgrad {
-    background: none; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
+    background: none; padding: 0; color: var(--hn-marke-schrift, var(--hn-text));
+    text-shadow: 0 1px 2px var(--hn-karte), 0 0 3px var(--hn-karte);
     font-size: clamp(
       min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 13 * var(--hn-schrift)),

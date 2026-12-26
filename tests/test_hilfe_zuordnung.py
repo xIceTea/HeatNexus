@@ -67,7 +67,8 @@ def test_die_betriebswahl_des_puffers_bekommt_nicht_die_liste_des_heizkreises(pa
     daten = _daten(panel, puffer)
 
     taste = next(e for e in daten["schnellzugriff"] if e["entity"] == "select.betriebswahl_puffer")
-    assert not taste["hilfe"]
+    assert "Puffermodul" in taste["hilfe"]
+    assert "Programm 1 bis 3" not in taste["hilfe"]
     assert not _text_zu(daten, "Betriebswahl")
 
 
@@ -176,6 +177,23 @@ def test_die_ladefreigabe_am_warmwasser_erklaert_die_einmalladung(panel):
     taste = next(e for e in daten["schnellzugriff"] if e["entity"] == "select.ww_ladefreigabe")
     assert "einmalig" in taste["hilfe"]
     assert "einmalig" in _text_zu(daten, "WW-Ladefreigabe starten")
+
+
+@pytest.mark.parametrize(
+    ("speicher", "gezeigt"),
+    [
+        ({"betriebswahl": "select.ww"}, False),
+        ({"ist": "sensor.ww"}, True),
+        ({"taste": {"entity": "switch.ww"}}, True),
+    ],
+)
+def test_die_warmwasserkarte_steht_nur_mit_kachel_oder_zeile_in_der_hilfe(panel, speicher, gezeigt):
+    from custom_components.heatnexus.panel.hilfe import karte_vorhanden
+
+    assert karte_vorhanden("Warmwasser", {"steuerung": {"warmwasser": speicher}}) is gezeigt
+    weitere = {"steuerung": {"warmwasser": None, "warmwasser_weitere": [speicher]}}
+    assert karte_vorhanden("Warmwasser", weitere) is gezeigt
+    assert karte_vorhanden("Warmwasser", {"warmwasser": [{"entity": "sensor.soll"}]}) is True
 
 
 def test_die_heizkurve_steht_nur_an_der_gemessenen_aussentemperatur(panel):
