@@ -197,6 +197,8 @@ class TransportMixin:
     energy_pilot_umstellung: bool
     energy_pilot_praefix: str | None
     _struktur: list[str] | None
+    geraeteinfo: dict
+    _gilt_ab: dict[str, int]
     _vorgemerkt: dict[str, tuple[str, float]]
 
     if TYPE_CHECKING:

@@ -1278,7 +1278,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _nur_ww_melden(self) -> None:
         """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
         kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
-        lage = self.lage
+        if (lage := self.lage) is None:
+            return
         ungeklaert = self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
             lage.betriebswahl, lage.betriebsart, self._abgerufen
         )

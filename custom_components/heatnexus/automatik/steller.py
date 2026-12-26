@@ -176,7 +176,7 @@ def passt(g: Gedaechtnis, jetzt: datetime, rest_min: float, raumsoll: float | No
     """Ob Restzeit und Raumsoll der Steuerung genau die Absenkung im Gedächtnis zeigen."""
     if not absenkung_laeuft(g, jetzt):
         return rest_min <= 0
-    if raumsoll is None or g.absenkung_soll is None or rest_min <= 0:
+    if raumsoll is None or g.absenkung_soll is None or g.absenkung_bis is None or rest_min <= 0:
         return False
     soll_rest = dauer(jetzt, g.absenkung_bis).total_seconds() / 60
     return (
@@ -494,8 +494,7 @@ class Steller:
         stellen = (i for i, e in enumerate(protokoll) if self._schrieb_wahl(e))
         if (stelle := next(stellen, None)) is None or not protokoll[stelle].get("ungeklaert"):
             return False
-        gelesen = abgerufen is not None and betriebswahl is not None
-        if not gelesen or betriebsart in WW_LADUNG:
+        if abgerufen is None or betriebswahl is None or betriebsart in WW_LADUNG:
             return None
         eintrag = protokoll[stelle]
         if dauer(datetime.fromisoformat(eintrag["zeit"]), abgerufen) < SCHONFRIST:
