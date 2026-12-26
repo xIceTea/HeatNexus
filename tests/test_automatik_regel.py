@@ -2495,38 +2495,50 @@ def test_eine_doppelte_prognosestunde_rechnet_wie_ohne_prognose(m, w):
     assert [a.minuten for a in e.aktionen] == [400]
 
 
-def _pausentag(m, w, beginn, stunden=(18.5, 18.5, 15.5)):
-    """Dauer je Vorgabe und Ende, wenn es bis Mitternacht 18,5 °C bleibt und die Prognose Kälte meldet."""
-    g, vorgaben, jetzt = m.Gedaechtnis(), [], beginn
-    while jetzt.date() == beginn.date():
-        felder = {**WARMER_TAG, "at_stunden": _stunden(jetzt, *stunden)}
-        e = m.entscheiden(_absenk(m, 18.5, jetzt=jetzt, **felder), g, w)
+def _pausenverlauf(m, w, beginn, stunden, **felder):
+    """Dauer je Vorgabe und das Ende, wenn es 24 Stunden lang 18,5 °C bleibt."""
+    g, vorgaben = m.Gedaechtnis(), []
+    for schritt in range(0, 24 * 60, 5):
+        jetzt = beginn + timedelta(minutes=schritt)
+        stand = {**WARMER_TAG, "at_stunden": _stunden(jetzt, *stunden), **felder}
+        e = m.entscheiden(_absenk(m, 18.5, jetzt=jetzt, **stand), g, w)
         g = e.gedaechtnis
         vorgaben += [a.minuten for a in e.aktionen]
-        jetzt += timedelta(minutes=5)
-    return vorgaben, g
+        if g.absenkung_art is None:
+            return vorgaben, jetzt, g
+    return vorgaben, None, g
 
 
-def test_eine_zu_kalte_prognose_kostet_den_tag_keine_vierte_vorgabe(m, w):
-    """Bleibt es wärmer als vorhergesagt, schriebe die Pause sonst jede halbe Stunde neu."""
-    vorgaben, g = _pausentag(m, w, NEUN - timedelta(hours=1))
-    assert vorgaben == [150, 400, 400]
-    # Die dritte Vorgabe läuft vor Mitternacht ab; heute beginnt keine neue Pause.
-    assert (g.absenkung_art, g.pause_sperre) == (None, NEUN.date().isoformat())
+@pytest.mark.parametrize("beginn", [NEUN - timedelta(hours=1), NEUN.replace(hour=20)])
+@pytest.mark.parametrize(
+    ("stunden", "erwartet"),
+    [((18.5, 18.5, 15.5), [150, 145, 145]), ((18.5,) * 8, [400, 400, 400])],
+)
+def test_jede_vorgabe_folgt_der_prognose_und_nach_der_dritten_endet_die_pause(
+    m, w, beginn, stunden, erwartet
+):
+    """Gezählt wird je Pause, auch über Mitternacht; bleibt es warm, schriebe sie sonst laufend neu."""
+    vorgaben, ende, g = _pausenverlauf(m, w, beginn, stunden)
+    assert vorgaben == erwartet
+    # Zweimal in der letzten halben Stunde verlängert, die dritte läuft aus.
+    assert ende == beginn + timedelta(minutes=sum(erwartet) - 2 * 25)
+    assert g.pause_sperre == ende.date().isoformat()
 
 
-def test_ohne_kuerzung_laeuft_die_pause_ueber_den_tag(m, w):
-    vorgaben, g = _pausentag(m, w, NEUN - timedelta(hours=1), (18.5,) * 8)
-    assert (vorgaben, g.absenkung_art) == ([400, 400, 400], m.PAUSE)
+def test_ohne_absenkbetrieb_wird_die_pause_weiter_verlaengert(m, w):
+    """Dort kürzt keine Prognose, und das Ende hängt am geschriebenen Raumsoll."""
+    vorgaben, ende, _ = _pausenverlauf(m, w, NEUN, (18.5, 18.5, 15.5), absenkbetrieb=None)
+    assert (vorgaben, ende) == ([400] * 4, None)
 
 
-def test_eine_gekuerzte_pause_wird_am_naechsten_tag_wieder_erneuert(m, w):
-    vorgaben, g = _pausentag(m, w, NEUN.replace(hour=16))
-    assert vorgaben == [150, 400]
-    knapp = g.absenkung_bis - timedelta(minutes=20)
-    assert knapp.date() > NEUN.date()
-    e = m.entscheiden(_absenk(m, 18.5, jetzt=knapp), g, w)
-    assert [(a.minuten, a.erneuern) for a in e.aktionen] == [(400, True)]
+def test_steigt_die_at_noch_rueckt_das_pausenende_mit(m, w):
+    """Beginn bei 15,0 °C, Höchstwert 20,0 °C: Die Pause endet unter 17,0 °C, nicht unter 12,5 °C."""
+    stunden = _stunden(NEUN, 15.0, 17.0, 19.0, 20.0, 17.8, 16.2, 14.9)
+    stand = _absenk(m, 15.0, jetzt=NEUN, raum=23.0, ruhig=True, at_stunden=stunden)
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert [(a.art, a.minuten) for a in e.aktionen] == [("pause", 330)]
+    # Gemerkt wird nur die gemessene AT; die Prognose kann sich noch ändern.
+    assert e.gedaechtnis.pause_at_max == 15.0
 
 
 def test_auch_eine_verlaengerte_pause_reicht_nur_bis_zur_kaelte(m, w):
@@ -2541,10 +2553,12 @@ def test_auch_eine_verlaengerte_pause_reicht_nur_bis_zur_kaelte(m, w):
 
 def test_die_felder_der_pause_ueberstehen_den_speicher(m, w):
     stand = _absenk(m, 18.5, jetzt=NEUN, **WARMER_TAG, at_stunden=_stunden(NEUN, *ABKUEHLUNG))
-    g = replace(m.entscheiden(stand, m.Gedaechtnis(), w).gedaechtnis, absenkung_korrektur=0.5)
+    g = m.entscheiden(stand, m.Gedaechtnis(), w).gedaechtnis
+    g = replace(g, absenkung_korrektur=0.5, pause_vorgaben=2)
     daten = m.gedaechtnis_als_dict(g)
-    assert (m.gedaechtnis_aus_dict(daten), g.pause_gekuerzt) == (g, True)
-    for name in ("absenkung_korrektur", "pause_gekuerzt"):
+    assert m.gedaechtnis_aus_dict(daten) == g
+    for name in ("absenkung_korrektur", "pause_vorgaben"):
         del daten[name]
     aelter = m.gedaechtnis_aus_dict(daten)
-    assert aelter == replace(g, absenkung_korrektur=0.0, pause_gekuerzt=False)
+    # Die laufende Pause hat wenigstens eine Vorgabe geschrieben.
+    assert aelter == replace(g, absenkung_korrektur=0.0, pause_vorgaben=1)

@@ -57,8 +57,8 @@ PAUSE_EINSTIEG_K = 1.5
 # Bis so weit unter der Rückkehrgrenze trägt eine milde AT die Pause, wenn die Räume deutlich zu warm sind.
 PAUSE_MILD_K = 4.0
 PAUSE_ERNEUERN_REST = timedelta(minutes=30)
-# So lange nach Beginn oder Mitternacht erneuert eine gekürzte Pause; danach wäre es die vierte Vorgabe des Tages.
-PAUSE_ERNEUERN_BIS = 2 * (timedelta(minutes=MAX_MINUTEN) - PAUSE_ERNEUERN_REST)
+# So viele Vorgaben schreibt eine Pause; eine zu kalte Prognose kostete sonst laufend Schreibgänge.
+PAUSE_VORGABEN = 3
 PAUSE_NACHRUECKEN_K = 1.0
 # Der Vorlauf-Soll steht nach dem Abschalten noch für den Pumpennachlauf.
 PAUSE_NACHLAUF = timedelta(minutes=15)
@@ -236,8 +236,8 @@ class Gedaechtnis:
     absenkung_nachts: bool = False
     # Höchste AT der Steuerung seit Beginn der Heizpause; ein älterer Stand kennt sie nicht.
     pause_at_max: float | None = None
-    # Ob schon eine Vorgabe dieser Heizpause nur bis zur kalten Prognosestunde reichte.
-    pause_gekuerzt: bool = False
+    # Vorgaben, die diese Heizpause schon geschrieben hat.
+    pause_vorgaben: int = 0
     verlaengert: bool = False
     # Tag, an dem eine Heizpause endete; am selben Tag beginnt keine neue.
     pause_sperre: str | None = None
@@ -329,7 +329,7 @@ def ohne_absenkung(g: Gedaechtnis) -> Gedaechtnis:
         absenkung_anlass=None,
         absenkung_nachts=False,
         pause_at_max=None,
-        pause_gekuerzt=False,
+        pause_vorgaben=0,
         verlaengert=False,
     )
 
@@ -459,7 +459,7 @@ def _raeumen(lage: Lage, g: Gedaechtnis, w: Werte) -> Gedaechtnis:
     neu = ohne_absenkung(g)
     # Läuft die Vorgabe ab, bevor ihr Ende fertig gezählt ist, gilt der Tag wie nach diesem Ende.
     beendet = lage.pausenende_zaehlt or _pause_zu_kalt(lage, g, w)
-    if g.absenkung_art == PAUSE and (beendet or _pause_ausgereizt(g, g.absenkung_bis)):
+    if g.absenkung_art == PAUSE and (beendet or _pause_ausgereizt(lage, g)):
         return replace(neu, pause_sperre=g.absenkung_bis.date().isoformat())
     return neu
 
@@ -1074,27 +1074,23 @@ def _prognose_ab_jetzt(lage: Lage) -> tuple[tuple[datetime, float], ...]:
 
 
 def _pause_minuten(lage: Lage, g: Gedaechtnis, w: Werte) -> int:
-    """Bis zur Prognosestunde unter dem Pausenende; fällt Home Assistant aus, endet die Pause dort.
-
-    Nur einmal je Pause: Läuft sie danach weiter, war die Prognose zu kalt und kostete sonst Schreibgänge.
-    """
-    if lage.absenkbetrieb is None or g.pause_gekuerzt:
+    """Bis zur Prognosestunde unter dem Pausenende; fällt Home Assistant aus, endet die Pause dort."""
+    if lage.absenkbetrieb is None:
         return MAX_MINUTEN
-    kalt = _pause_kalt_ab(lage, g, w)
     for zeit, at in _prognose_ab_jetzt(lage):
-        if at < kalt:
+        # Steigt die AT bis dahin noch, rückt das Pausenende mit ihr nach oben.
+        if g.pause_at_max is not None:
+            g = replace(g, pause_at_max=max(g.pause_at_max, at))
+        if at < _pause_kalt_ab(lage, g, w):
             # Mit der Reserve zum Erneuern; stimmt die Prognose, endet die Pause vor dem nächsten Schreiben.
             bis = _ganze_minuten(lage.jetzt, zeit + PAUSE_ERNEUERN_REST)
             return max(MIN_MINUTEN, min(MAX_MINUTEN, bis))
     return MAX_MINUTEN
 
 
-def _pause_ausgereizt(g: Gedaechtnis, zeit: datetime) -> bool:
-    """Ob eine Pause, die entgegen der Prognose weiterlief, heute nicht mehr erneuert wird."""
-    if not g.pause_gekuerzt or g.absenkung_von is None:
-        return False
-    mitternacht = zeit.replace(hour=0, minute=0, second=0, microsecond=0)
-    return dauer(max(mitternacht, g.absenkung_von), zeit) >= PAUSE_ERNEUERN_BIS
+def _pause_ausgereizt(lage: Lage, g: Gedaechtnis) -> bool:
+    """Ob die Pause ihre letzte Vorgabe geschrieben hat; ohne `3/53` kürzt keine Prognose, dort zählt sie nicht."""
+    return lage.absenkbetrieb is not None and g.pause_vorgaben >= PAUSE_VORGABEN
 
 
 def _pause_schreiben(
@@ -1130,7 +1126,7 @@ def _pause_vorgabe(
         Zustand.HEIZPAUSE,
         (Aktion("pause", soll=ziel, minuten=minuten, erneuern=erneuern),),
         f"{text} {_zahl(ziel)}\u202f°C bis {_uhr(bis)}.",
-        replace(neu, absenkung_bis=bis, pause_gekuerzt=g.pause_gekuerzt or minuten < MAX_MINUTEN),
+        replace(neu, absenkung_bis=bis, pause_vorgaben=g.pause_vorgaben + 1),
     )
 
 
@@ -1201,7 +1197,7 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     ziel = pause_soll(lage, w)
     alt = g.absenkung_soll if g.absenkung_soll is not None else ziel
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
-    knapp = knapp and not _pause_ausgereizt(g, lage.jetzt)
+    knapp = knapp and not _pause_ausgereizt(lage, g)
     # Ohne `3/53` hängt das Ende am geschriebenen Raumsoll: Er rückt mit der AT nach oben, nie nach unten.
     nach_soll = lage.absenkbetrieb is None and ziel is not None
     if ziel is not None and (knapp or (nach_soll and ziel >= alt + PAUSE_NACHRUECKEN_K)):
@@ -1467,4 +1463,6 @@ def gedaechtnis_aus_dict(roh: Any) -> Gedaechtnis:
     # Ein Stand vor 1.18 sagt nicht, ob die Pause nachts begann; der Weg über das Programm passt immer.
     if werte.get("absenkung_art") == PAUSE:
         werte.setdefault("absenkung_nachts", True)
+        # Er zählt auch die Vorgaben nicht; mindestens eine hat die laufende Pause geschrieben.
+        werte.setdefault("pause_vorgaben", 1)
     return Gedaechtnis(**werte)
