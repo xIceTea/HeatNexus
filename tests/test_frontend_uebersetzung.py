@@ -53,6 +53,22 @@ def test_jede_beschriftung_des_karteneditors_steht_in_jedem_woerterbuch():
         assert not fehlen, f"{sprache} ohne: {fehlen}"
 
 
+def test_stunden_stehen_auf_niederlaendisch_als_u():
+    """Niederländisch kürzt Stunden mit „u“ ab; die Einheit geht deshalb immer durch das Wörterbuch."""
+    stunden = re.compile(r"[\d}][\u202f\u00a0 ]h(?!\w)")
+    niederlaendisch = json.loads((WURZEL / "sprachen" / "nl.json").read_text(encoding="utf-8"))
+    assert not [text for text in niederlaendisch.values() if stunden.search(text)]
+
+    roh = re.compile(r"`[^`]*\$\{[^`]*\}\\u202fh\b[^`]*`")
+    fest = [
+        f"{datei.name}: {fund}"
+        for datei in (WURZEL / "frontend").rglob("*.js")
+        for fund in roh.findall(datei.read_text(encoding="utf-8"))
+        if not re.search(r'_tMit\("[^"]*\\u202fh', fund)
+    ]
+    assert not fest, f"Stunden ohne Übersetzung: {fest}"
+
+
 def _betriebsarten() -> dict[str, str]:
     quelle = (WURZEL / "frontend" / "ordnung.js").read_text(encoding="utf-8")
     block = re.search(r"BETRIEBSARTEN = \{(.*?)\};", quelle, re.S).group(1)
