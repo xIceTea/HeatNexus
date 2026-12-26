@@ -64,7 +64,7 @@ Weboberfläche der Anlage unter `http://<IP der Anlage>` nach, ob das Gerät dor
 Steht das Gerät in Home Assistant, liefert aber keine Werte, nennt es ein Eintrag unter
 *Einstellungen → System → Reparaturen*.
 
-## Entitäten ohne Datenpunkt
+## Entitäten ohne Werte
 
 Liefert die Anlage einen Wert nicht mehr, werden die betroffenen Entitäten
 abgeschaltet und bleiben stehen. Name, Symbol, Bereich und Verlauf bleiben damit
@@ -118,7 +118,7 @@ HeatNexus statt des Bedienelements den lesenden Zwilling an. Das ist eine
 Auskunft der Anlage, keine Entscheidung der Integration.
 
 **Die Ebene ist nicht freigegeben.** Entitäten der Service- und Werksebene sind
-ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
+ohne den Haken *Service- und Werksebene bedienbar machen* nur lesbar. Einen
 Einstellwert der Serviceebene ändert man auch in der
 [Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
 

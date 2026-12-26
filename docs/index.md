@@ -71,7 +71,7 @@ beschreibung: HeatNexus liest die Anlage lokal aus, ohne Cloud und ohne Konto �
       <p>Schaubild, Kennwerte, Heizkreise, Warmwasser, Wartung, Verlauf, Zeitprogramme, Auswertung und die Menüansicht des Bediengeräts liegen an einem Ort in der Seitenleiste.</p>
     </div>
     <figure class="schirm">
-      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=4"
+      <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=6"
            alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Wartung, Zeitprogramme" loading="lazy">
     </figure>
   </div>

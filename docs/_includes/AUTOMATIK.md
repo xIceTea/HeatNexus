@@ -153,9 +153,9 @@ Reparaturmeldung.
 Die Wetterprognose gilt für den Ort, nicht für den Fühler an der Nordwand. Die
 Automatik vergleicht deshalb jede Stunde, was die Prognose vorhergesagt hat,
 mit dem Messwert des Außenfühlers. Aus der Abweichung je Tageszeit wird ein
-Versatz, zum Beispiel „Außen angepasst −1,4 K“. Mit einem Zähler für den
+Versatz, zum Beispiel „Außen −1,4 K“. Mit einem Zähler für den
 tatsächlichen PV-Ertrag vergleicht sie ebenso die PV-Prognose mit dem Ertrag
-und bildet einen Faktor, etwa „Sonne angepasst −12 %“. Das Verfahren entspricht
+und bildet einen Faktor, etwa „Sonne −12 %“. Das Verfahren entspricht
 der Prognoseanpassung von evcc.
 
 - Die Korrektur wirkt nach sieben Tagen mit Daten. Unter „Einstellungen“ →
@@ -285,7 +285,7 @@ kehrt die Steuerung also von selbst zur Heizkurve zurück. Im Absenkbetrieb
 schreibt die Automatik nichts, und jeder andere Eingriff geht vor.
 
 **Der Start.** Beim Einschalten spielt die Automatik die sieben Tage davor aus
-dem Rekorder nach; das Protokoll zeigt diese Schritte als nachgespielt. Für
+dem Rekorder nach; das Protokoll zeigt diese Schritte als vorberechnet. Für
 jeden fehlenden Tag beobachtet sie einen Tag lang. Danach schreibt sie im Modus
 „Automatisch“, außer in einer Rechenwoche der Messung.
 

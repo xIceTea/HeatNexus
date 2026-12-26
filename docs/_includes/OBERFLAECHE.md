@@ -5,7 +5,7 @@ Hier steht, was darauf zu sehen ist — damit man es beurteilen kann, ohne die
 Integration erst installieren zu müssen.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
+  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=6" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
 </p>
 
 <p align="center">
@@ -19,7 +19,8 @@ Integration erst installieren zu müssen.
 Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
 Vorlauf der Heizkreise.
 
-Daneben steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
+Die Außentemperatur steht oben in der Kopfzeile. Neben dem Schaubild steht der
+Systemstatus mit Betriebszustand, Abgastemperatur, Brennstoff,
 Vorratsbehälter und den Restlaufzeiten. Was das Schaubild schon zeigt, fehlt dort,
 denn jeder Wert steht nur einmal auf der Seite. Plaketten zeigen, ob die Anlage in
 Ordnung ist und wie die Verbindung zur Steuerung steht. Auch ein Sonderbetrieb des
@@ -28,23 +29,28 @@ sobald die Steuerung nicht erreichbar ist. Für Automationen
 meldet der Sensor **Anlagenzustand** je Steuerung Störung, Sonderbetrieb und
 Ausfall.
 
+**Heizkreise und Warmwasser** stehen als Kacheln in einer Karte. An einem Heizkreis
+verschieben „−“ und „+“ die Raumtemperatur auf Zeit, am Warmwasser startet „Jetzt laden“
+eine Ladung. Im Standby steht dort stattdessen „Betriebswahl ändern“.
+
 Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
-Kaminkehrer, Reinigung und Warmwasser laden.
+Kaminkehrer und Reinigung. Tasten, die schon an einer Kachel stehen, fehlen dort.
 
 Unter „Anordnung“ passt du die Seite je Anlage an. Die Zeilen und Erzeuger des
 Systemstatus ordnest du mit den Pfeilen oder durch Ziehen, ebenso die Tasten des
-Schnellzugriffs. Mit „+ Taste“ wählst du aus, welche Tasten dort erscheinen.
+Schnellzugriffs. Mit „+ Taste“ wählst du aus, welche Tasten dort erscheinen, mit
+„+ Wert“, was im Systemstatus und an den Kacheln steht.
 „Standard wiederherstellen“ im selben Fenster verwirft die eigene Wahl. Am Handy
 steht das Schaubild ganz oben.
 
 <a id="im-blick"></a>
 
 **Im Blick.** Die Karte „Im Blick“ zeigt ausgewählte Kennwerte aus Auswertung und
-Wartung. Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und jeder
-Kennwert mit Hinweis. Im Fenster eines Kennwerts legt „In Übersicht anzeigen“ ihn
-in die Karte, ein zweiter Tipp nimmt ihn wieder heraus. Unter „Anordnung“ fügt
-„+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
-Fenster von „+ Kennwert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
+Wartung. Ohne eigene Wahl stehen dort ein eingetragener Vorrat, die nächste Pflege und jeder
+Kennwert mit Hinweis. Im Fenster eines Kennwerts legt der Schalter „In Übersicht
+zeigen“ ihn in die Karte oder nimmt ihn wieder heraus. Unter „Anordnung“ fügt
+„+ Wert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
+Fenster von „+ Wert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
 Anlage.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
@@ -102,7 +108,7 @@ Sonnenquote geprüft und den Sollwert bis zum Nachmittag abgesenkt. Die Kacheln
 zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
-**Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
+**Wartung.** Steht etwas an, nennt es oben die Karte „Zu tun“: fällige Pflege, einen
 knappen Vorrat, eine anliegende Meldung, einen fälligen Neustart des InfoWIN
 Touch oder einen Ausfall von Modbus TCP. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
 länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeile
@@ -116,52 +122,61 @@ Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 <a id="lager"></a>
 
 Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
-Die Spur reicht vom erledigten Tag bis zur Fälligkeit. Ein Tipp auf eine Kachel
-öffnet die Liste der erledigten Tage, neueste zuerst, je mit dem Vermerk
-„automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
-Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
+Der farbige Teil des Balkens zeigt, wie viel Zeit noch bleibt. Im Fenster einer
+Kachel klappt „Zuletzt erledigt“ die Liste der erledigten Tage auf, neueste zuerst, je mit dem Vermerk
+„automatisch“ oder „von Hand“. Dort lässt sich ein Tag wieder löschen.
+„Datum nachtragen“ fügt einen weiteren Tag hinzu oder ändert den letzten. An einer AeroWIN steht dort der Tag der letzten
 Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unter
 „Läuft von selbst“ nennt die Karte an der BioWIN 2 den Tag der nächsten
 Ascheaustragung.
 
 Die Karte **Brennstoff** zeigt den Vorrat im Lager, den Vorratsbehälter und den
 Brennstoff. Der Verbrauch steht bei den Zählerständen. Der Sensor „Brennstoffenergie“
-zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Ein Tipp auf den Vorrat öffnet die Lieferungen, neueste zuerst, mit
+zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. Im Fenster des Vorrats klappt „Lieferungen“ die Liste auf, neueste zuerst, mit
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
-gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
+gesamt und je Einheit. Unter „Details“ steht der Tag, bis zu dem der Vorrat reicht. Er rechnet im
 Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
 genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
 
-- **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
+Unter „Anpassen“ stehen drei Eingaben:
+
+- **Geliefert:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager
   Tonnen, lässt sich die Menge auch in Säcken angeben, mit 15 kg, 12,5 kg oder
   eigenem Gewicht je Sack.
-- **Vorrat zählen:** trägt ein, was gerade im Lager liegt. Aus Rest und gezähltem
-  Vorrat ergibt sich der tatsächliche Verbrauch.
+- **Im Lager:** trägt ein, was gerade im Lager liegt.
+- **Verbrauch:** gleicht die Berechnung in Prozent an den tatsächlichen Verbrauch an.
 
 An einem Kessel oder Ofen, der als Wärmequelle eingerichtet ist, steht in der
 Karte Brennstoff je Sackgröße eine Taste. Ein Tipp bucht einen eingefüllten
 Sack, und der Pfeil daneben nimmt einen Sack von heute zurück, etwa nach einem
 Fehldruck. Die Karte Pflege zählt für eine solche Quelle die Betriebsstunden bis
-zur Reinigung selbst. Mit „Rest eintragen“ übernimmt man den Stand vom Gerät,
-und „Reinigung erledigt“ setzt den Rest wieder auf das Intervall.
+zur Reinigung selbst. Im Fenster „Reinigung
+eintragen“ übernimmt „Reststunden“ den Stand vom Gerät. „Erledigt“ setzt den
+Rest wieder auf das Intervall.
 
 <a id="zeitprogramme"></a>
 
-**Zeitprogramme.** Oben zeigt der Streifen „Heute“ je Heizkreis, Warmwasser und
-Puffer den heutigen Tag des geltenden Programms. Rechts stehen der Wert von jetzt
-und der nächste Wechsel. Gleiche Temperaturen haben überall dieselbe Farbe; die
-Legende steht unter dem Streifen.
+**Zeitprogramme.** Je Heizkreis, Warmwasser und Puffer steht groß, was gerade gilt
+und bis wann. Der Balken darunter zeigt den heutigen Tag. Gleiche Temperaturen haben
+überall dieselbe Farbe.
 
-Darunter steht je Anlagenteil eine Karte. Das geltende Programm erscheint groß als
-Wochenraster mit Blöcken wie „Mo–Fr“ und „Sa, So“, die Werte stehen im Balken, und
-die gerade geltende Zeile ist hervorgehoben. Die übrigen Programme zeigen ihren
-heutigen Tag als schmalen Balken. „Aktivieren“ stellt die zugehörige Auswahl nach
-einer Rückfrage auf dieses Programm.
+Darunter steht je Block wie „Mo–Fr“ oder „Sa, So“ eine Zeile. Ein Tipp klappt ihre
+Schaltzeiten auf, dort stehen auch „Bearbeiten“ und „Umbenennen“. Mehrere Programme
+lassen sich im Auswahlfeld ansehen. Umgestellt wird erst mit „Aktivieren“ und nach
+einer Rückfrage.
 
 Bearbeitet wird in Blöcken und gespeichert als ganzes Programm, so wie die Anlage
 es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
 Sie steht hinter dem Namen des Programms.
+
+**Hilfe.** Themen wie „Raumtemperatur“, „Warmwasser“ oder „Wartung“ führen direkt zur
+passenden Karte. Bei mehreren Heizkreisen fragt HeatNexus vorher, welcher gemeint ist.
+Angezeigt wird nur, was die Anlage hat. Die Suche findet Aufgaben auch mit Wörtern aus
+dem Alltag, zum Beispiel „duschen“ oder „Asche“. Unter „Begriffe“ stehen die Erklärungen
+aller Werte.
+
+Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 
 <a id="automatik"></a>
 
@@ -190,10 +205,12 @@ nennt ihre Zahl, ein Tipp klappt sie auf.
 
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
-Lauf. Im Fenster stehen die Läufe je Tag mit Beginn, Dauer und, soweit bekannt,
-Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
-je Tag. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
+Lauf. Das Fenster zeigt die Betriebsstunden je Tag. „Letzte Läufe“ klappt die Liste auf, mit Beginn, Dauer und, soweit bekannt,
+Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
 bekannt ist.
+
+Jedes Fenster ist gleich aufgebaut: Wert, Bild und darunter Zeilen zum Aufklappen.
+Vergleichswerte, Quelle und Verlässlichkeit stehen unter „Details“.
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
 auf Wunsch als Hinweis in der Seitenleiste melden.

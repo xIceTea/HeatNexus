@@ -200,7 +200,7 @@ In den [Einstellungen](#einstellungen-im-panel) unter „Werte“ wählst du den
   InfoWIN Touch kostet das rund ein Drittel mehr Abfragen.
 - **Auch Herstellerparameter** nimmt die Werksebene dazu.
 
-Der Schalter **Service-/Werksebene bedienbar machen** erlaubt das Schreiben auf
+Der Schalter **Service- und Werksebene bedienbar machen** erlaubt das Schreiben auf
 diesen Ebenen. Ohne ihn bleiben sie lesbar, aber unveränderlich.
 
 Wer nur gelegentlich nachsieht oder einen Einstellwert der Serviceebene ändert,
@@ -380,7 +380,8 @@ So schaltest du den Server am Touch ein:
    Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss
    danach neu eingestellt werden.
 
-HeatNexus erkennt den Server innerhalb einer Stunde. Ob Modbus läuft oder was
+HeatNexus erkennt den Server innerhalb einer Stunde. Nach einem Software-Update
+des Touch lädst du HeatNexus einmal neu, damit die neue Version gilt. Ob Modbus läuft oder was
 noch fehlt, steht in der Karte [„Abruf“](#abruf-im-reiter-wartung) und in den
 Einstellungen unter „Verbindung“. Zwei Felder gehören dazu:
 
@@ -395,8 +396,8 @@ Ist Modbus nicht erreichbar, liest HeatNexus die Werte über HTTP.
 ## Die erste Minute
 
 Nach dem Einrichten entsteht zuerst ein Grundstock an Entitäten. Danach liest
-HeatNexus die Anlage im Hintergrund ein; je nach Anlage dauert das 30 bis 120
-Sekunden, und in dieser Zeit kommen laufend Entitäten dazu. Direkt nach dem
+HeatNexus die Anlage im Hintergrund ein; das dauert meist bis zu zwei
+Minuten, bei älteren Steuerungen länger, und in dieser Zeit kommen laufend Entitäten dazu. Direkt nach dem
 Einrichten sind also erst wenige Werte zu sehen. Der Stand wird gespeichert und
 ist nach einem Neustart sofort da.
 
@@ -446,7 +447,7 @@ Je Quelle werden angegeben:
 
 Der zweite Schritt fragt nur ab, was zur gewählten Bedingung gehört:
 
-- Beim **Zustand** die Zustände, die als an gelten. Meldet die Entität Klartext
+- Beim **Zustand** die Zustände, in denen die Quelle Wärme liefert. Meldet die Entität Klartext
   statt „an" und „aus", ist die Auswahl Pflicht: „Solaranlage aktiv" gilt dann
   als liefernd, jeder andere Text als aus. Fehlt ein Zustand in der Liste,
   lässt er sich eintragen.

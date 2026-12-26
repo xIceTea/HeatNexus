@@ -50,22 +50,22 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png" alt="Reiter Übersicht mit Heizungsübersicht, Schaubild und Systemstatus"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png?v=2" alt="Reiter Übersicht mit Heizungsübersicht, Schaubild und Systemstatus"><br>
 <b>Übersicht.</b> Je Anlagenteil steht ein Leitwert, daneben das Schaubild und der Systemstatus.
 </td>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png?v=3" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
 <b>Steuerung.</b> Sollwert, Eco und Comfort, Betriebswahl und Warmwasser liegen auf einer Seite.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png?v=3" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
 <b>Automatik.</b> Der Tagesverlauf zeigt, wann die Automatik absenkt, mit Vorschau auf morgen und übermorgen.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Reiter Zeitprogramme mit Wochenraster"><br>
-<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du als Wochenraster.
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png?v=2" alt="Reiter Zeitprogramme mit dem Programm von heute"><br>
+<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du in Blöcken wie „Mo–Fr“.
 </td>
 </tr>
 </table>
@@ -73,7 +73,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <details>
 <summary>Rundgang in Bewegung</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=4" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=6" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
 </p>
 </details>
 
