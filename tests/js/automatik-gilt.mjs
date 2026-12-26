@@ -85,6 +85,11 @@ const lesen = (k) => {
   pruefen(stil.gilt === null && stil.punkte === 0, "Gilt: bei einer Störung gilt kein Stil", stil);
 }
 {
+  const { modus, stil } = lesen(kreis({ messung: true }, { zustand: "sonnentag", nicht_geschrieben: { grund: "ohne_antwort", ab: null }, messblock: "haette" }));
+  pruefen(modus.gilt === null && modus.punkte === 0, "Gilt: nicht geschrieben gilt kein Modus", modus);
+  pruefen(stil.gilt === null && stil.punkte === 0, "Gilt: nicht geschrieben gilt kein Stil", stil);
+}
+{
   const { modus, stil } = lesen(kreis({ aktiv: false }, { zustand: "pausiert" }));
   pruefen(modus.gewaehlt === "aus" && modus.gilt === "aus", "Gilt: ausgeschaltet und pausiert gilt „Aus“", modus);
   pruefen(stil.gilt === null, "Gilt: ausgeschaltet und pausiert gilt kein Stil", stil);

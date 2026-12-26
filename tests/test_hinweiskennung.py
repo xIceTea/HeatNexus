@@ -252,6 +252,6 @@ async def test_ein_deaktivierter_eintrag_blendet_seine_meldung_aus(hass, eintrag
     register = ir.async_get(hass)
     if not hasattr(register, "async_is_hidden"):
         pytest.skip("Erst ab Home Assistant 2026.11")
-    stoerung_melden(hass, eintrag, HOST, "Anlage", "keine Antwort")
+    stoerung_melden(hass, eintrag, HOST, "Anlage")
     kennung = hinweise.hinweis_kennung("nicht_erreichbar", HOST, eintrag.entry_id)
     assert register.async_is_hidden(register.async_get_issue(DOMAIN, kennung))

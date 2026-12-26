@@ -293,7 +293,6 @@ export const BEFUND = `
   .befund-erledigt-liste { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: var(--hn-schrift-14); }
   .befund-erledigt-zeile { display: contents; }
   .befund-erledigt-zeile > :last-child { justify-self: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .befund-erledigt-zeile .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: var(--hn-schrift-12); }
   /* Fenster „Brennerläufe“: je Tag eine Kopfzeile, je Lauf Beginn, Balken, Dauer und Merkmale. */
   .befund-laufliste { display: flex; flex-direction: column; gap: 4px; }
   .befund-lauftag {
@@ -324,11 +323,15 @@ export const BEFUND = `
   .befund-lieferliste { display: grid; gap: 2px; font-size: var(--hn-schrift-14); }
   .befund-lieferzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--hn-linie); }
   .befund-liefertasten { display: inline-flex; gap: 6px; }
-  .befund-liefertasten .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: var(--hn-schrift-12); }
   .befund-felder .befund-text { min-width: 0; }
   .befund-aeltere { grid-column: 1 / -1; }
   .befund-aeltere > summary { cursor: pointer; color: var(--hn-gedaempft); font-size: var(--hn-schrift-13); padding: 4px 0; }
-  .befund-sprung { align-self: flex-start; margin-top: 10px; font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-akzent-schrift); background: none; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-taste); padding: 6px 12px; cursor: pointer; }
+  .befund-sprung {
+    align-self: flex-start; min-height: 24px; margin-top: 10px; padding: 6px 12px; border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-taste);
+    background: none; color: var(--hn-akzent-schrift); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600; cursor: pointer;
+  }
+  /* In einer Zeile und im Kopf der Meldungsliste schmaler. */
+  :is(.befund-erledigt-zeile, .befund-liefertasten, .stoerspeicher-kopf) .befund-sprung { margin-top: 0; padding: 3px 10px; font-size: var(--hn-schrift-12); }
   .befund-feld .treffer { fill: transparent; }
   .befund-feld .stelle { fill: transparent; }
   .befund-feld .gewaehlt .treffer { fill: var(--hn-akzent); opacity: 0.14; }
@@ -373,7 +376,6 @@ export const BEFUND = `
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) + span { display: none; }
   .befund-felder .dialog-zahl:disabled::placeholder { font-size: var(--hn-schrift-13); }
-  .befund-felder select.dialog-zahl { font: inherit; }
   /* Eingabefenster: Umschalter über die ganze Breite, Felder rechts, das Ergebnis als ruhige Zeile. */
   .befund-form .befund-felder { grid-template-columns: minmax(0, 1fr) auto auto; margin-top: 12px; }
   .befund-form .befund-felder .befund-datum, .befund-form .befund-felder .befund-text { grid-column: 2 / 4; justify-self: end; }
@@ -381,7 +383,7 @@ export const BEFUND = `
   .befund-form .dialog-zahl:not(.befund-text, select) { text-align: right; }
   .befund-form > .befund-umschalter { display: flex; margin: 0 0 12px; }
   .befund-modus > .befund-umschalter { display: flex; margin: 12px 0 0; }
-  .befund-form .befund-umschalt { flex: 1; min-height: 38px; font-weight: 600; }
+  .befund-form .befund-umschalt { flex: 1; font-weight: 600; }
   .befund-mehr > summary {
     display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; list-style: none;
     font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); cursor: pointer;

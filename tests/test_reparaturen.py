@@ -36,15 +36,15 @@ if not ha_fehlt():
 @pytest.fixture
 def coordinator(hass):
     eintrag = MagicMock()
-    eintrag.data = {"name": "Heizhaus"}
-    eintrag.title = "Heizhaus"
+    eintrag.data = {"name": "Kesselraum"}
+    eintrag.title = "Kesselraum"
     eintrag.entry_id = "abc123"
     client = MagicMock()
     client.auth_errors = 0
     client.ist_touch = False
     client.fetch_all = AsyncMock(return_value={"oids": {}, "devices": []})
     return WindhagerDataUpdateCoordinator(
-        hass, client, eintrag, "192.0.2.1", "Heizhaus", MagicMock(), update_interval=30
+        hass, client, eintrag, "192.0.2.1", "Kesselraum", MagicMock(), update_interval=30
     )
 
 
@@ -79,7 +79,8 @@ async def test_eine_stumme_anlage_landet_in_den_reparaturen(hass, coordinator):
     eintrag = _stoerung(hass, coordinator)
     assert eintrag is not None
     assert eintrag.severity == ir.IssueSeverity.ERROR
-    assert eintrag.translation_placeholders["anlage"] == "Heizhaus"
+    # Der technische Grund steht nur im Protokoll; Home Assistant nennt ihn oft auf Englisch.
+    assert eintrag.translation_placeholders == {"anlage": "Kesselraum"}
 
 
 async def test_der_eintrag_verschwindet_von_selbst(hass, coordinator):
@@ -118,7 +119,7 @@ async def test_zirkulation_ohne_ein_landet_in_den_reparaturen(hass, coordinator)
     eintrag = _zirkulation(hass, coordinator)
     assert eintrag is not None
     assert eintrag.severity == ir.IssueSeverity.WARNING
-    assert eintrag.translation_placeholders["anlage"] == "Heizhaus"
+    assert eintrag.translation_placeholders["anlage"] == "Kesselraum"
 
 
 async def test_zirkulation_mit_ein_nimmt_den_eintrag_zurueck(hass, coordinator):

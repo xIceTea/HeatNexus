@@ -290,9 +290,9 @@ def test_ein_einzelnes_programm_steht_unter_dem_namen_seiner_gruppe(durchlauf):
 
 
 def test_ein_tag_mit_einem_wert_nennt_ihn_statt_einer_spur(durchlauf):
-    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er keinen Zeitplan hat."""
+    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er kein Zeitprogramm hat."""
     heute = durchlauf["heute"]
-    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitplan"]
+    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitprogramm"]
     assert heute["ohneFensterSpuren"] == 0
 
 
@@ -427,7 +427,7 @@ def test_die_rueckmeldung_durchlaeuft_ihre_drei_stufen(durchlauf):
 
 
 def test_ein_gemeldeter_wert_ausserhalb_der_liste_steht_im_feld(durchlauf):
-    """Statt eines leeren Felds steht der gemeldete Wert gesperrt an erster Stelle."""
+    """Der Wert der Steuerung steht gesperrt an erster Stelle, ohne Wert der Strich."""
     gemeldet = durchlauf["gemeldet"]
     assert gemeldet["klartext"] == {
         "erste": "Gemeldet: Standby (nicht in der Liste)",
@@ -438,10 +438,10 @@ def test_ein_gemeldeter_wert_ausserhalb_der_liste_steht_im_feld(durchlauf):
     }
     assert gemeldet["zahl"]["erste"] == "Gemeldet: 7 (nicht in der Liste)"
     assert gemeldet["ohne"] == {
-        "erste": "Programm 2",
-        "gesperrt": False,
-        "gewaehlt": False,
-        "optionen": 2,
+        "erste": "–",
+        "gesperrt": True,
+        "gewaehlt": True,
+        "optionen": 3,
         "fragezeichen": False,
     }
 
@@ -896,6 +896,10 @@ def test_ein_leeres_feld_schreibt_keine_null(dialog):
     assert "leeres Feld: nichts geschrieben, Fenster offen" in dialog["faelle"]
 
 
+def test_rot_bestaetigt_nur_verlust_oder_stillstand(dialog):
+    assert "Farbe der Bestätigung: rot nur bei Verlust oder Stillstand" in dialog["faelle"]
+
+
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):
     assert "Abbruch: kein Schreibvorgang" in dialog["faelle"]
 
@@ -1094,11 +1098,13 @@ def eingabe() -> dict:
         "Lange Liste: fünf offen, ältere eingeklappt",
         "Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste",
         "Ascheaustragung in kg ohne Frist, Wartung nach Kalender",
+        "Im Blick: Vorrat erst, wenn einer eingetragen ist",
         "Erste Befüllung: Säcke ohne bekannten Vorrat",
         "Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum",
         "Lieferung löschen: erst Rückfrage, dann Kennung",
         "Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt",
         "Bestand: Vorgabe gerechnet, Zahl auf den Vorrat",
+        "Datum: ein weiterer Tag lässt den eingetragenen stehen",
         "Datum: der richtige Tag ersetzt den eingetragenen",
         "Datum: ohne Eintrag und am Verdampfer auf die Datumsentität",
         "Erledigt ohne Taste: heute geht an das Datum",
@@ -1485,35 +1491,36 @@ def test_neu_lernen_steht_in_den_einstellungen_und_fragt_nach(durchlauf):
 def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
     kurve = durchlauf["automatikKurve"]
     assert {fall["neben"] for fall in kurve.values()} == {"Verschiebung des Raumsollwerts"}
-    assert kurve["beobachten"]["fuss"][-1] == "Rechnet nur. Schreiben im Modus „Automatisch“."
-    assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
-    assert kurve["nachgespielt"]["fuss"][-1].startswith(
-        "Aus dem Verlauf nachgespielt, schreibt ab "
+    assert (
+        kurve["beobachten"]["fuss"][-1]
+        == "Nur berechnet. Erst im Modus „Automatisch“ stellt die Automatik die Heizkurve selbst."
     )
-    assert kurve["abgelaufen"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
+    assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
+    assert kurve["nachgespielt"]["fuss"][-1].startswith("Aus dem Verlauf vorberechnet, greift ab ")
+    assert kurve["abgelaufen"]["fuss"][-1].startswith("Rechnet noch, greift ab ")
     assert kurve["schreibt"]["fuss"] == []
 
 
 @pytest.mark.parametrize(
     ("fall", "grund"),
     [
-        ("ohneVerlauf", "Nicht nachgespielt: kein Rekorder."),
-        ("ohneBetriebsart", "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf."),
-        ("frist", "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen."),
-        ("fehler", "Nicht nachgespielt: Verlauf nicht lesbar."),
-        ("keineWerte", "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder."),
+        ("ohneVerlauf", "Nicht vorberechnet: kein Rekorder."),
+        ("ohneBetriebsart", "Nicht vorberechnet: Betriebsart des Heizkreises fehlt im Verlauf."),
+        ("frist", "Nicht vorberechnet: Verlauf nicht innerhalb von 60\u202fs gelesen."),
+        ("fehler", "Nicht vorberechnet: Verlauf nicht lesbar."),
+        ("keineWerte", "Nicht vorberechnet: zu wenige Werte der Räume im Rekorder."),
     ],
 )
 def test_ohne_gezaehlte_tage_nennt_die_kachel_den_grund(durchlauf, fall, grund):
     fuss = durchlauf["automatikKurve"][fall]["fuss"]
-    assert fuss[-2].startswith("Rechnet nur, schreibt ab ")
+    assert fuss[-2].startswith("Rechnet noch, greift ab ")
     assert fuss[-1] == grund
 
 
 def test_ein_nachgespielter_eintrag_traegt_den_zusatz(durchlauf):
     assert durchlauf["automatikKurve"]["schreibt"]["arten"] == [
         "Einstellung",
-        "hätte geschrieben · nachgespielt",
+        "hätte geschrieben · vorberechnet",
     ]
 
 
@@ -1677,7 +1684,7 @@ def test_nur_eine_abweichende_anlage_bringt_ihr_woerterbuch_mit(aufteilung):
     a, b = nutzlast["anlagen"]
     assert (a["sprache"], b["sprache"]) == ("de", "nl")
     assert "texte" not in a
-    assert b["texte"]["Verstanden"] == "Begrepen"
+    assert b["texte"]["Schließen"] == "Sluiten"
     assert nutzlast["texte"] == {}
 
 
@@ -1704,7 +1711,7 @@ def test_die_seite_einer_anlage_steht_in_ihrer_sprache(zwei_sprachen):
     texte = ergebnis["seite"]["anlage"] + ergebnis["seite"]["fenster"]
     reste = sorted(t for t in texte if DEUTSCH_NEBEN_NL.search(ohne_namen(t)))
     assert ergebnis["lang"] == "nl"
-    assert "Begrepen" in ergebnis["seite"]["fenster"]
+    assert "Sluiten" in ergebnis["seite"]["fenster"]
     assert not reste, f"auf der niederländischen Seite noch deutsch: {reste}"
 
 
@@ -1930,13 +1937,13 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
     assert wartung["wert"] == "21.5\u202f°C"
-    assert wartung["tasten"] == ["Anpassen"]
+    assert wartung["tasten"] == ["Lieferung eintragen"]
     assert wartung["dialog"] == "Vorrat anpassen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     behaelter = durchlauf["wartungKacheln"]["behaelter"]
-    assert behaelter["tasten"] == ["Anpassen", "Vorratsbehälter befüllt"]
+    assert behaelter["tasten"] == ["Lieferung eintragen", "Vorratsbehälter befüllt"]
     assert behaelter["frage"].startswith("Den Vorratsbehälter als befüllt bestätigen?")
     assert behaelter["aufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.vorratsbehaelter_befuellt"}}
@@ -1963,7 +1970,7 @@ def test_eine_waermequelle_traegt_je_sackgroesse_eine_taste_mit_ruecknahme(durch
         "Sack mit 15\u202fkg gebucht.",
         "Sack mit 15\u202fkg zurückgenommen.",
     ]
-    assert quelle["fuss"] == ["Anpassen"]
+    assert quelle["fuss"] == ["Lieferung eintragen"]
 
 
 def test_die_reinigung_einer_quelle_fuehrt_ohne_rest_zum_eintragen(durchlauf):
@@ -2088,7 +2095,7 @@ def test_die_gruppen_der_auswertung_sind_felder_eines_rasters(durchlauf):
 def test_ohne_tag_unter_der_rechengrenze_nennt_die_kachel_den_aussenfuehler(durchlauf):
     kurz, lang = durchlauf["befundGruende"]["aussen"]
     assert kurz == "Außenfühler misst zu warm"
-    assert lang.startswith("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze")
+    assert lang.startswith("Laut Außenfühler war es an keinem Heiztag kalt genug")
 
 
 def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf):
@@ -2215,8 +2222,8 @@ def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
 
 def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
     text = durchlauf["befund"]["startsOhneWert"]
-    assert "Noch nicht messbar" in text
-    assert "4 Wochen mit Schreiben" in text
+    assert "Noch kein Ergebnis" in text
+    assert "4 Wochen, in denen die Automatik eingreift" in text
     assert "Starts je Gradtag" not in text
     assert "bis 5\u202f%" not in text
     assert "PV-Anlage" not in text
@@ -2375,7 +2382,7 @@ def test_das_fenster_darstellung_beginnt_oben(durchlauf):
 def test_die_helligkeit_ist_nur_bei_home_assistant_blass(durchlauf):
     assert durchlauf["darstellung"]["helligkeit"] == {
         "anfangs": {"aus": False, "grund": ""},
-        "homeAssistant": {"aus": True, "grund": "Folgt dem Design von Home Assistant"},
+        "homeAssistant": {"aus": True, "grund": "Folgt dem Erscheinungsbild von Home Assistant"},
         "terrakotta": {"aus": False, "grund": ""},
         "windhager": {"aus": False, "grund": ""},
     }

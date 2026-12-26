@@ -345,7 +345,11 @@ class VorausschauMixin:
         heizen = zustaende.get(heizer, [])
         return Reihen(
             [nachladen.raumreihe(zustaende, r, luecken=True) for r in k["raeume"]],
-            nachladen.zeitreihe(zustaende.get(aussen, []), luecken=True) if aussen else [],
+            nachladen.zeitreihe(
+                zustaende.get(aussen, []), luecken=True, bereich=eingaben.AUSSEN_BEREICH
+            )
+            if aussen
+            else [],
             _schaltreihe(heizen) if art == "pumpe" else nachladen.zeitreihe(heizen, luecken=True),
             nachladen.zeitreihe(wetter, "cloud_coverage", luecken=True),
             tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),

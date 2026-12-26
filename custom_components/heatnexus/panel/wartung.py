@@ -24,6 +24,13 @@ BEFUELLGRAD_LAGERRAUM = "43/78"
 ZAEHLERKLASSEN = ("total_increasing", "total")
 
 
+def _titel(e: dict[str, Any]) -> str:
+    """Der Name der Entität; „Vorratsbehälter Status“ heißt wie in der Übersicht, solange ihn niemand umbenennt."""
+    if e.get("schluessel") == "fuel_storage_status" and not e.get("umbenannt"):
+        return "Vorratsbehälter"
+    return e["name"]
+
+
 def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
     """Der Reiter „Wartung": Restlaufzeiten, Brennstoff, Zählerstände und die Taste am Brennstoff."""
     # Jede Zeile trägt ihren Anlagenteil: An einer Anlage mit Kessel und
@@ -35,7 +42,7 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
         return [
             {
                 "entity": e["entity_id"],
-                "titel": e["name"],
+                "titel": _titel(e),
                 "teil": teil["name"],
                 "geraet": teil.get("kennung"),
                 "adresse": e.get("adresse"),

@@ -43,6 +43,8 @@ def faelle() -> list[str]:
         "Gilt: offenes Fenster gilt kein Stil",
         "Gilt: bei einer Störung gilt kein Modus",
         "Gilt: bei einer Störung gilt kein Stil",
+        "Gilt: nicht geschrieben gilt kein Modus",
+        "Gilt: nicht geschrieben gilt kein Stil",
         "Gilt: ausgeschaltet und pausiert gilt „Aus“",
         "Gilt: ausgeschaltet und pausiert gilt kein Stil",
         "Gilt: ausgeschaltet gilt „Aus“",

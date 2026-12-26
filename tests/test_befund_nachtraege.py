@@ -142,16 +142,37 @@ async def test_ein_nachtrag_steht_mit_zeit_benutzer_und_beiden_staenden_da(
     assert neu["zurueck"] is None
 
 
-async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage):
+def _zaehler(hass, anlage, benutzer: str | None):
     from homeassistant.core import Context
 
     from custom_components.heatnexus.sensor import WindhagerGenericSensor
 
     beschreibung = anlage.s.koordinator.data["devices"][1]
     entity = WindhagerGenericSensor(anlage.s.koordinator, beschreibung)
-    entity.async_set_context(Context(user_id="abc"))
-    await entity.async_zaehler_nachtragen(9400)
-    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == "abc"
+    entity.hass = hass
+    entity.async_set_context(Context(user_id=benutzer))
+    return entity
+
+
+async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage, hass_admin_user):
+    await _zaehler(hass, anlage, hass_admin_user.id).async_zaehler_nachtragen(9400)
+    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == hass_admin_user.id
+
+
+@pytest.mark.parametrize("felder", [{"wert": 9400}, {"dazu": 8200}])
+async def test_nur_ein_administrator_traegt_nach(hass, anlage, hass_read_only_user, felder):
+    """Zurücknehmen darf auch nur er; ein gelöschter Benutzer zählt wie einer ohne Recht."""
+    from homeassistant.exceptions import Unauthorized
+
+    for benutzer in (hass_read_only_user.id, "geloescht"):
+        with pytest.raises(Unauthorized):
+            await _zaehler(hass, anlage, benutzer).async_zaehler_nachtragen(**felder)
+    assert anlage.s.gesendet == []
+
+
+async def test_eine_automation_traegt_ohne_benutzer_nach(hass, anlage):
+    await _zaehler(hass, anlage, None).async_zaehler_nachtragen(9400)
+    assert anlage.s.gesendet == ["9400"]
 
 
 async def test_die_ruecknahme_behaelt_gezaehltes_und_geht_je_nachtrag_einmal(
@@ -480,6 +501,8 @@ async def test_mit_der_ungeklaerten_ruecknahme_faellt_auch_der_neubeginn_auf(
     anlage.s.nimmt_an = False
     await _zuruecknehmen(anlage.sammler)
     _eine_stunde_spaeter(monkeypatch)
+    # Ein kleinerer Stand gilt erst mit der zweiten Lesung.
+    anlage.s.abrufen(anlage.sammler, stand)
     anlage.s.abrufen(anlage.sammler, stand)
     aelter, neuer = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert "verfallen" in neuer and "begonnen" not in neuer
@@ -602,6 +625,7 @@ async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_c
     """Der neue Zähler läuft später wieder über den nachgetragenen Stand."""
     await anlage.s.nachtragen("1300")
     anlage.s.abrufen(anlage.sammler, "5000")
+    anlage.s.abrufen(anlage.sammler, "4999")
     anlage.s.abrufen(anlage.sammler, "4999")
     anlage.s.abrufen(anlage.sammler, "9000")
     [nachtrag] = await _liste(await hass_ws_client(hass))
@@ -748,3 +772,17 @@ async def test_ein_abruf_vor_der_antwort_belegt_den_nachtrag_nicht(hass, anlage)
     await anlage.s.nachtragen("9400")
     [nachtrag] = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert nachtrag["verfallen"]
+
+
+async def test_spaete_ruecknahme_gilt_mit_der_ersten_lesung(hass, anlage):
+    """Sonst sähe die Auswertung noch den höheren Stand und ließe den älteren Nachtrag verfallen."""
+    s = anlage.s
+    await s.nachtragen("9400")
+    await s.nachtragen("9500")
+    s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    s.client._gelesenes_uebernehmen([(STUNDEN, "9400")])
+    s.koordinator.data["oids"][STUNDEN] = s.client._letzte_werte[STUNDEN]
+    anlage.sammler._abgerufen()
+    assert s.client._letzte_werte[STUNDEN] == "9400"
+    assert not any(n.get("verfallen") for n in anlage.sammler.archiv.nachtraege[STUNDEN])

@@ -581,6 +581,9 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
         )
     alter_stand = Store(hass, DISCOVERY_STORE_VERSION, store_key(eintrag, ALT))
     await alter_stand.async_save({"data": {}})
+    gemerkt = hass.data[DOMAIN]["_discovery_cache"]
+    assert [s for s in gemerkt if s.startswith(f"{ALT}|")]
+    gemerkt[f"{ALT}:8181|u|de"] = {}
 
     await _neu_konfigurieren(hass, eintrag)
 
@@ -590,6 +593,7 @@ async def test_neu_konfigurieren_raeumt_hinweise_und_erkennungsstand_der_alten_a
     }
     assert not alt & set(offen)
     assert await alter_stand.async_load() is None
+    assert [s for s in gemerkt if s.startswith(ALT)] == [f"{ALT}:8181|u|de"]
 
 
 # ---------------------------------------------------------------------------

@@ -100,6 +100,7 @@ from .erkennungsstand import (
     laufzeitdaten_anlegen,
     neustart_hinweis,
     nur_automatik_untereintrag_geaendert,
+    stand_vergessen,
     store_key,
     systems,
     umfang_der_anlage,
@@ -120,6 +121,7 @@ from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
 from .sensor import dienste_anmelden as sensordienste
 from .sensor.anlagenzustand import adressen as kesselzustand_adressen
+from .speicher import laden_oder_leer
 from .stilllegung import (
     abgeschaltete_kennungen,
     abgewaehlte_entitaeten_stilllegen,
@@ -363,7 +365,7 @@ async def _erkennungsstand_laden(
     cached = mem_cache.get(cache_key)
     if cached is not None and not bus_abgewaehlt(cached, scope):
         client.restore_discovery(cached)
-        await ruhe_festhalten(store, await store.async_load(), scope)
+        await ruhe_festhalten(store, await laden_oder_leer(hass, store), scope)
         if not cached.get("vollstaendig", True):
             # Nur die Grunddaten: Der Client überspringt ihr Lesen, der Vollabzug folgt.
             return False, False
@@ -371,7 +373,7 @@ async def _erkennungsstand_laden(
             return True, True
         nachgelegt = await aufnehmen.nachlegen(client, store, cache_key, mem_cache)
         return True, client.bus_fehlt or not nachgelegt
-    stored = await store.async_load()
+    stored = await laden_oder_leer(hass, store)
     # Ein kleiner gewordener Umfang verwirft den Stand – und genau
     # hier ist die Abwahl noch ablesbar.
     if abgewaehlt := abwahl_aus_stand(stored, scope):
@@ -871,6 +873,7 @@ async def _anlagen_einbinden(
         hintergrund,
         {anlage.host for anlage in nachzuladen},
         {system[CONF_HOST] for system in systems(entry)} - set(coordinators),
+        {anlage.host for anlage in nachzuladen if not anlage.restored},
     )
     hintergrund.extend(
         entry.async_create_background_task(
@@ -1152,9 +1155,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)
     for system in systems(entry):
-        await Store(
-            hass, DISCOVERY_STORE_VERSION, store_key(entry, system[CONF_HOST])
-        ).async_remove()
+        await stand_vergessen(hass, entry, system)
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()

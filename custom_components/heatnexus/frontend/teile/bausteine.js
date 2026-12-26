@@ -310,7 +310,7 @@ export const BausteineMixin = (Basis) =>
       const schliessen = document.createElement("button");
       schliessen.type = "button";
       schliessen.className = "dialog-taste";
-      schliessen.textContent = this._t("Verstanden");
+      schliessen.textContent = this._t("Schließen");
       leiste.appendChild(schliessen);
 
       dialog.append(ueberschrift, inhalt, leiste);

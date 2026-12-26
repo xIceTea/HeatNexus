@@ -46,20 +46,23 @@ export const STUFEN = {
   },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
-    neben: "Ein Hinweis ohne Handlungsbedarf.",
+    neben: "Nur zur Information, du musst nichts tun.",
     abzeichen: "Info-Meldung anliegend", abzeichenSymbol: "mdi:information-outline",
   },
   fehler: {
     symbol: "mdi:alert-outline", farbe: "warnung", haupt: "Fehler-Meldung anliegend",
-    neben: "Ein Fehler sollte zeitnah geprüft werden.",
+    neben: "Bitte prüfe den Fehler bald.",
     abzeichen: "Fehler-Meldung anliegend", abzeichenSymbol: "mdi:alert-outline",
   },
   alarm: {
     symbol: "mdi:shield-alert-outline", farbe: "schlecht", haupt: "Alarm-Meldung anliegend",
-    neben: "Ein Alarm erfordert eine Kontrolle an der Anlage.",
+    neben: "Bitte sieh direkt an der Anlage nach.",
     abzeichen: "Alarm-Meldung anliegend", abzeichenSymbol: "mdi:alert-circle-outline",
   },
 };
+
+// Schweigt die Steuerung, ist das eine Störung der Verbindung, in der Farbe einer Fehler-Meldung.
+const AUSFALL = { symbol: "mdi:lan-disconnect", farbe: "warnung", haupt: "Steuerung nicht erreichbar" };
 
 // Plakette der Verbindung; „stabil“ und „sammelt“ nur, wenn „Darstellung“ sie immer zeigt (Standard).
 const VERBINDUNG_IMMER = {
@@ -188,7 +191,6 @@ export const UebersichtMixin = (Basis) =>
     leiste.className = "plaketten";
     const abzeichen = this._abzeichenKnoten("mdi:check-circle-outline");
     const sonder = this._abzeichenKnoten("mdi:information-outline");
-    sonder.classList.add("sonderbetrieb");
     // Beide öffnen den Sensor „Anlagenzustand“ mit seinem Verlauf.
     this._klickbar(abzeichen, anlage.anlagenzustand);
     this._klickbar(sonder, anlage.anlagenzustand);
@@ -202,6 +204,9 @@ export const UebersichtMixin = (Basis) =>
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
       abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
+      const ausfall = Boolean(this._ausfall(anlage));
+      sonder.classList.toggle("fehler", ausfall);
+      sonder.classList.toggle("sonderbetrieb", !ausfall);
       sonder.style.display = zustand ? "" : "none";
       if (zustand) {
         sonder.lastChild.textContent = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
@@ -273,12 +278,14 @@ export const UebersichtMixin = (Basis) =>
     });
     this._bindungen.push(() => {
       const zustand = this._zustand(entity);
-      const kurz = zustand && zustand.attributes.kurz;
+      const kurz = zustand && !this._ausfallAmKreis(entity) && zustand.attributes.kurz;
       abzeichen.hidden = !kurz;
       if (!kurz) return;
+      const { nicht_geschrieben: offen, gilt } = zustand.attributes;
+      const art = offen ? gilt || "nicht_geschrieben" : zustand.state;
       text.textContent = schmalVorGrad(kurz);
-      abzeichen.dataset.zustand = zustand.state;
-      symbol.setAttribute("icon", AUTOMATIK_SYMBOLE[zustand.state] || "mdi:robot-outline");
+      abzeichen.dataset.zustand = art;
+      symbol.setAttribute("icon", AUTOMATIK_SYMBOLE[art] || "mdi:robot-outline");
     });
     return abzeichen;
   }
@@ -320,8 +327,8 @@ export const UebersichtMixin = (Basis) =>
     // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
     const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
     if (phase !== undefined) return phase;
-    const automatik = anlagen.some((a) => a.regelung && a.regelung.automatik === entity);
-    return automatik && !OHNE_FARBE.includes(state) ? "zustand" : "";
+    const anlage = anlagen.find((a) => a.regelung && a.regelung.automatik === entity);
+    return anlage && !OHNE_FARBE.includes(state) && !this._ausfall(anlage) ? "zustand" : "";
   }
 
   /** Eine Zeile des Systemstatus; `text` setzt den Wert zusammen, `klick` öffnet die Detailansicht. */
@@ -515,7 +522,7 @@ export const UebersichtMixin = (Basis) =>
     const kreise = (anlage.heizkreise || []).filter((kreis) => kreis.automatik);
     const inhalt = [];
     if (automatik && kreise.length) {
-      const zeile = this._statuszeile(null, "Heizkreise", "mdi:radiator", { text: () => this._kreiseText(kreise) });
+      const zeile = this._statuszeile(null, "Heizkreise", "mdi:radiator", { text: () => (this._ausfall(anlage) ? KEIN_WERT : this._kreiseText(kreise)) });
       inhalt.push(this._zurAutomatik(zeile));
     }
     if (hybrid) {
@@ -523,7 +530,9 @@ export const UebersichtMixin = (Basis) =>
     }
     zeilen.filter(frei).forEach((eintrag) => inhalt.push(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)));
     if (automatik) {
-      inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { klick: false })));
+      const wartet = () => this._ausfall(anlage) && (this._zustand(automatik) || {}).state !== "aus";
+      const text = () => (wartet() ? this._t("Wartet auf die Steuerung") : this._text(automatik));
+      inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { text, klick: false })));
     }
     if (!inhalt.length) return [];
     inhalt.forEach((zeile) => zeile.classList.add("umbruch"));
@@ -541,10 +550,17 @@ export const UebersichtMixin = (Basis) =>
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
     const zustand = (kreis) => this._zustand(kreis.automatik) || {};
     if (!kreise.some((kreis) => this._hatWert(kreis.automatik))) return KEIN_WERT;
-    const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
+    const merkmale = (kreis) => zustand(kreis).attributes || {};
+    const aus = (kreis) => zustand(kreis).state === "programm" && !!merkmale(kreis).heizkreis_aus;
+    const offen = (kreis) => !!merkmale(kreis).nicht_geschrieben;
+    const stand = (kreis) => {
+      const { gilt } = merkmale(kreis);
+      if (offen(kreis)) return gilt ? this._eigenerZustand(kreis.automatik, gilt) || gilt : this._t("Nicht geschrieben");
+      return aus(kreis) ? this._t("aus") : this._text(kreis.automatik);
+    };
     const abweichend = kreise
-      .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
-      .map((kreis) => `${kreis.titel}: ${aus(kreis) ? this._t("aus") : this._text(kreis.automatik)}`);
+      .filter((kreis) => offen(kreis) || aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
+      .map((kreis) => `${kreis.titel}: ${stand(kreis)}`);
     return abweichend.length ? abweichend.join("\n") : this._t("Heizen nach Programm");
   }
 
@@ -624,14 +640,23 @@ export const UebersichtMixin = (Basis) =>
     });
 
     this._bindungen.push(() => {
-      const stufe = STUFEN[this._stoerungsstufe(anlage)];
+      const ausfall = this._ausfall(anlage);
+      const stufe = ausfall ? AUSFALL : STUFEN[this._stoerungsstufe(anlage)];
       symbol.setAttribute("icon", stufe.symbol);
       symbol.className = stufe.farbe;
-      haupt.textContent = this._t(stufe.haupt);
-      neben.textContent = this._t(stufe.neben);
+      haupt.textContent = ausfall ? this._ausfallTitel(ausfall, stufe.haupt) : this._t(stufe.haupt);
+      neben.textContent = ausfall ? this._ausfallAbhilfe(ausfall) : this._stoerspeicherHinweis(anlage.stoerspeicher) || this._t(stufe.neben);
     });
     this._stoerspeicherUebersicht(karte, anlage.stoerspeicher);
     return karte;
+  }
+
+  _ausfallAbhilfe(ausfall) {
+    return this._ausfallSatz(
+      ausfall,
+      "Seit {zeit} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.",
+      "Keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist."
+    );
   }
 
   // -------------------------------------------------------------------
@@ -944,7 +969,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück", art: "verwerfen" }
           ))
         ) {
           return;
@@ -983,9 +1008,9 @@ export const UebersichtMixin = (Basis) =>
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag), art: eintrag.frage_art });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag), art: eintrag.frage_art }))) {
         return;
       }
       taste.disabled = true;
@@ -1064,10 +1089,15 @@ export const UebersichtMixin = (Basis) =>
       // **Kein zweiter Druck, solange der erste noch unterwegs ist.** Er
       // träfe auf den alten Zustand und kehrte den ersten wieder um.
       // `.taste[disabled]` blendet ab und zeigt den Warte-Zeiger.
-      taste.disabled = this._ladungWartet(eintrag.entity);
+      const stumm = !!zustand && zustand.state === "unavailable";
+      taste.disabled = stumm || this._ladungWartet(eintrag.entity);
       // Solange eine Übertragung läuft, gehört die Zeile der Rückmeldung.
       if (rueckmeldung.dataset.belegt === "1") return;
       rueckmeldung.className = "rueckmeldung";
+      if (stumm) {
+        rueckmeldung.textContent = this._t("nicht erreichbar");
+        return;
+      }
       rueckmeldung.textContent = eintrag.zustand_an || eintrag.zustand_wenn
         ? (!an && this._zuletztLautAnlage(eintrag.zuletzt)) || this._t(an ? "läuft" : "bereit")
         : this._tastenZustand(bereich, zustand, an);
