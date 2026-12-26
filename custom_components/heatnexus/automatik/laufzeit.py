@@ -265,7 +265,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._prognose_fehlt_seit: datetime | None = None
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
-        self._fenster_offen_seit: datetime | None = None
+        self._fenster_offen_seit: dict[str, datetime] = {}
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
@@ -1652,26 +1652,18 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ):
             self._fenster_bis = jetzt + FENSTER_DAUER
 
-    def _fenster(self, jetzt: datetime) -> bool:
-        if self._fenster_seit() is not None:
-            return True
-        return self._fenster_bis is not None and jetzt < self._fenster_bis
-
-    def _fenster_seit(self) -> datetime | None:
-        """Seit wann ein Fensterkontakt offen meldet; ein kurzer Aussetzer beginnt nicht von vorn."""
-        zustaende = [z for k in self.konfig["fenster"] if (z := self.hass.states.get(k))]
-        offen = [z.last_changed for z in zustaende if z.state == "on"]
-        if offen:
-            self._fenster_offen_seit = self._fenster_offen_seit or min(offen)
-            return self._fenster_offen_seit
-        if all(z.state == "off" for z in zustaende):
-            self._fenster_offen_seit = None
-        return None
-
-    def _offene_fenster(self) -> tuple[str, ...]:
-        """Die Namen der Fensterkontakte, die gerade offen melden."""
-        zustaende = [z for k in self.konfig["fenster"] if (z := self.hass.states.get(k))]
-        return tuple(z.name for z in zustaende if z.state == "on")
+    def _offene_fenster(self) -> list[tuple[datetime, str]]:
+        """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""
+        offen = []
+        for kennung in self.konfig["fenster"]:
+            if (zustand := self.hass.states.get(kennung)) is None:
+                continue
+            if zustand.state == "on":
+                seit = self._fenster_offen_seit.setdefault(kennung, zustand.last_changed)
+                offen.append((seit, zustand.name))
+            elif zustand.state == "off":
+                self._fenster_offen_seit.pop(kennung, None)
+        return offen
 
     def _abwesend(self, jetzt: datetime) -> bool | None:
         """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
@@ -1749,6 +1741,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._raeume_fehlen_seit = jetzt
         aufgang, untergang = self.sonne(jetzt.date())
         stundenwerte = self._stundenwerte(jetzt)
+        offen = self._offene_fenster()
         lage = regel.Lage(
             jetzt=jetzt,
             at=at,
@@ -1771,9 +1764,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
-            fenster_offen=self._fenster(jetzt),
-            fenster_seit=self._fenster_seit(),
-            fenster_namen=self._offene_fenster(),
+            fenster_offen=bool(offen)
+            or (self._fenster_bis is not None and jetzt < self._fenster_bis),
+            fenster_seit=min((seit for seit, _ in offen), default=None),
+            fenster_namen=tuple(name for _, name in offen),
             abwesend=self._abwesend(jetzt),
             pausiert_bis=self.pausiert_bis,
             sonnenaufgang=aufgang,
