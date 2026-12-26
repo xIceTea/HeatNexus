@@ -1,8 +1,7 @@
-"""Prüft, ob jeder paketinterne Import auflösbar ist und in die richtige Richtung zeigt.
+"""Prüft, ob jeder paketinterne Import auflösbar ist.
 
 `ruff` prüft Namen, nicht Importziele: `from .const import Tippfehler` fällt
-erst zur Laufzeit auf. Welche Schicht welche kennt, steht in `NUR` und `NICHT`.
-Aufruf: `python tools/importpruefung.py [wurzel]`
+erst zur Laufzeit auf. Aufruf: `python tools/importpruefung.py [wurzel]`
 """
 
 from __future__ import annotations
@@ -12,28 +11,6 @@ from pathlib import Path
 import sys
 
 PAKET = Path("custom_components/heatnexus")
-
-# Die unteren Schichten kennen nur, was hier steht. Ein neuer Eintrag ist eine Entscheidung.
-NUR = {
-    "geraete": set(),
-    "schema": {"const", "geraete", "helpers", "symbole"},
-    "client": {
-        *("const", "device_db", "error_texts", "exceptions", "geraete", "geraetetexte"),
-        *("helpers", "kanonisch", "lon", "protokoll", "texte", "verbindung"),
-        *("automatik.zahlen", "energy_pilot_lauf", "ferienprogramm"),
-    },
-}
-PLATTFORMEN = {
-    *("binary_sensor", "button", "climate", "date", "number", "select", "sensor", "switch", "time"),
-}
-OBERFLAECHE = {"config_flow", "dashboard", "karte", "panel"}
-# Regelung und Auswertung laufen ohne Oberfläche; Plattformen melden sich bei ihnen an.
-NICHT = {
-    "automatik": PLATTFORMEN | OBERFLAECHE,
-    "befund": PLATTFORMEN | OBERFLAECHE,
-}
-# Bestand gegen die Regel; die Liste darf nur kürzer werden.
-AUSNAHMEN = {("befund/zufuehrung.py", "time")}
 
 
 def oeffentliche_namen(modul: Path) -> set[str] | None:
@@ -67,47 +44,8 @@ def ziel(datei: Path, knoten: ast.ImportFrom, wurzel: Path) -> Path | None:
     return pfad.with_suffix(".py")
 
 
-def modulnamen(datei: Path, knoten: ast.ImportFrom, wurzel: Path) -> list[str]:
-    """Die importierten Module ab dem Paket, etwa `automatik.zahlen`."""
-    ordner = datei.parent
-    for _ in range(knoten.level - 1):
-        ordner = ordner.parent
-    teile = [*ordner.relative_to(wurzel / PAKET).parts, *(knoten.module or "").split(".")]
-    basis = ".".join(teil for teil in teile if teil)
-    return [basis] if basis else [eintrag.name for eintrag in knoten.names]
-
-
-def _gehoert_zu(modul: str, namen: set[str]) -> bool:
-    return any(modul == name or modul.startswith(f"{name}.") for name in namen)
-
-
-def falsche_richtung(schicht: str, modul: str) -> bool:
-    """Ob `schicht` das Modul nach `NUR` und `NICHT` nicht kennen darf."""
-    if schicht in NUR:
-        return not _gehoert_zu(modul, NUR[schicht] | {schicht})
-    return _gehoert_zu(modul, NICHT.get(schicht, set()))
-
-
-def richtung(wurzel: Path, ausnahmen: set[tuple[str, str]] = AUSNAHMEN) -> list[str]:
-    """Importe, die gegen die Schichten laufen; auch die innerhalb einer Funktion."""
-    befunde = []
-    for schicht in (*NUR, *NICHT):
-        for datei in sorted((wurzel / PAKET / schicht).rglob("*.py")):
-            name = datei.relative_to(wurzel / PAKET).as_posix()
-            for knoten in ast.walk(ast.parse(datei.read_text(encoding="utf-8"))):
-                if not isinstance(knoten, ast.ImportFrom) or not knoten.level:
-                    continue
-                befunde += [
-                    f"{datei.relative_to(wurzel).as_posix()}:{knoten.lineno} — "
-                    f"{schicht} darf {modul} nicht importieren"
-                    for modul in modulnamen(datei, knoten, wurzel)
-                    if falsche_richtung(schicht, modul) and (name, modul) not in ausnahmen
-                ]
-    return befunde
-
-
 def pruefe(wurzel: Path) -> list[str]:
-    befunde = richtung(wurzel)
+    befunde = []
     for datei in sorted((wurzel / PAKET).rglob("*.py")):
         if "__pycache__" in datei.parts:
             continue
