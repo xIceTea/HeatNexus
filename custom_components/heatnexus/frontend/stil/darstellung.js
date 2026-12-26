@@ -201,13 +201,16 @@ export const DARSTELLUNG = `
   .dv-lage { display: flex; align-items: center; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .dv-lage i { width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-akzent); }
   .dv-lage b { color: var(--hn-text); font-weight: 600; }
-  .dv-flaeche .zp-tabelle { font-size: var(--hn-schrift-13); column-gap: 10px; row-gap: 3px; }
+  .dv-flaeche .zp-listenzeile { min-height: 24px; font-size: var(--hn-schrift-13); }
   .dv-unten { display: flex; gap: 10px; align-items: stretch; }
   .dv-unten .befund-kachel { flex: 0 1 170px; background: var(--hn-karte); cursor: default; }
   .dv-unten .befund-kachel:hover { background: var(--hn-karte); }
   .dv-tasten { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .dv-tasten .zp-taste { cursor: default; }
   .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
+  .dv-tasten .zp-taste.zp-aktivieren {
+    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
+  }
   .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
 
   /* Schmal deckt das Fenster das Panel; der Streifen oben zeigt die Wahl, darunter blättert nur die Auswahl. */

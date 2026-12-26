@@ -29,6 +29,7 @@ class Steuerung:
         self.stand, self.status, self.nimmt_an, self.gesendet = stand, 200, True, []
         client = self.client = WindhagerHttpClient(HOST, "x")
         client._struktur = ["60", "60/0/9"]
+        client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
         client._datapoint_lesen, client._put = self._lesen, self._put
         client.register_poll_oid(STUNDEN)
         zaehler = {
@@ -689,7 +690,9 @@ async def test_stand_und_einheit_kommen_von_der_steuerung(hass, hass_ws_client, 
     antwort = await _ruf(await hass_ws_client(hass), type="heatnexus/nachtraege")
     assert antwort["result"] == {
         "zaehler": {},
-        "staende": {"sensor.stunden": {"stand": "1200", "einheit": "h", "anlage": "Anlage A"}},
+        "staende": {
+            "sensor.stunden": {"stand": "1200", "einheit": "h", "anlage": "Anlage A", "klein": 2}
+        },
     }
 
 

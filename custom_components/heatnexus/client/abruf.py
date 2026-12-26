@@ -607,9 +607,11 @@ class AbrufMixin:
             if oid in self.zurueckgehalten:
                 self._rest.add(oid)
                 continue
+            if self._ueberholt(oid, beginn):
+                continue
             if oid in self._nachtraege:
                 self._nachtrag_pruefen(oid, wert)
-            if (plan is not None and oid not in plan) or self._ueberholt(oid, beginn):
+            if plan is not None and oid not in plan:
                 continue
             self._gilt_ab[oid] = beginn
             verloren = wert is None and self._letzte_werte.get(oid) is not None
@@ -1157,6 +1159,8 @@ class AbrufMixin:
             oid = eintrag.get("OID")
             if oid not in gebraucht or oid in self._letzte_werte:
                 continue
+            if self._ohne_speicher(oid):
+                continue  # Hier kann noch der Stand von vor einem Nachtrag stehen.
             gemessen = self._zeitstempel(eintrag.get("timestamp"))
             # Ein Zeitstempel in der Zukunft ist keine Frische, sondern eine
             # Uhr, die vorgeht. Der Wert bleibt liegen.

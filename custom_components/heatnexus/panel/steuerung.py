@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Collection
 import contextlib
 import re
 from typing import Any
@@ -83,7 +84,7 @@ def bereitet_warmwasser(entitaeten: list[dict[str, Any]]) -> bool:
     return False
 
 
-def _anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def anlagenteil_bei_gleichem_titel(zeilen: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Den Anlagenteil nur dort lassen, wo derselbe Titel mehrfach vorkommt."""
     titel = Counter(zeile["titel"] for zeile in zeilen)
     for zeile in zeilen:
@@ -104,20 +105,38 @@ def _mit_geraetenamen(paare: list[tuple[dict[str, Any], dict[str, Any]]]) -> lis
     return [karte for _, karte in paare]
 
 
-def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
+def warmwasser_zeilen(
+    teile: list[dict[str, Any]], im_status: Collection[str] = ()
+) -> list[dict[str, str]]:
+    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt.
+
+    `im_status` sind Entitäten, die schon im Block eines Erzeugers stehen.
+    """
     if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
         return []
-    zeilen = [
-        {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]}
+    paare = [
+        (teil, {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]})
         for teil in teile
         for e in teil["entitaeten"]
         if e["kategorie"] is None
         and e["bereich"] != "climate"
         and not e.get("abgeleitet")
         and trifft(e, WARMWASSER, *WARMWASSER_SCHLUESSEL)
-    ][:WARMWASSER_MAX]
-    return _anlagenteil_bei_gleichem_titel(zeilen)
+    ]
+    # Erst benennen, dann kürzen: Der Name eines Speichers hängt nicht davon ab, welche Zeilen passen.
+    anlagenteil_bei_gleichem_titel([zeile for _, zeile in paare])
+    # Teile ohne eigenen Speicher, etwa Zähler der Wärmepumpe, teilen sich eine Grenze.
+    kreise = {id(teil) for teil in teile if bereitet_warmwasser(teil["entitaeten"])}
+    belegt: Counter[int | None] = Counter()
+    zeilen = []
+    for teil, zeile in paare:
+        if zeile["entity"] in im_status:
+            continue
+        kreis = id(teil) if id(teil) in kreise else None
+        belegt[kreis] += 1
+        if belegt[kreis] <= WARMWASSER_MAX:
+            zeilen.append(zeile)
+    return zeilen
 
 
 def _ladeschwelle(entitaeten: list[dict[str, Any]]) -> dict[str, Any]:
@@ -580,7 +599,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
             if _passt(mustername(treffer), KAMINKEHRER):
                 karte.update(kaminkehrer_bedienung(teil["entitaeten"]))
             karten.append(karte | {"anlagenteil": teil["name"]})
-    return _anlagenteil_bei_gleichem_titel(karten)
+    return anlagenteil_bei_gleichem_titel(karten)
 
 
 def _lagerraum_karten(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -706,6 +725,14 @@ def _puffer_kennung(
 ) -> str | None:
     eintrag = _puffer_eintrag(entitaeten, schluessel, adressen, bereich)
     return eintrag["entity_id"] if eintrag else None
+
+
+def puffer_hilfe(eintrag: dict[str, Any], teil: dict[str, Any]) -> str:
+    """Der Text am „?“ der Betriebswahl eines Puffers, auf seiner Karte wie im Schnellzugriff."""
+    wahl = teil.get("fct_type") in PUFFER_TYPEN and trifft(
+        eintrag, BETRIEBSWAHL, "buffer_mode_selection"
+    )
+    return HILFE_KARTEN["Betriebswahl Puffer"] if wahl else ""
 
 
 def _puffer_zeilen(entitaeten: list[dict[str, Any]]) -> list[dict[str, str]]:

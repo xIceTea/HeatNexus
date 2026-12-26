@@ -84,6 +84,56 @@ pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", ge
   pruefen(abrufe === 2, "Nach einem Fehler folgt ein neuer Versuch", abrufe);
 }
 
+// Ohne Stand bleibt der Reiter beim Laden, sagt es und fragt bis zum nächsten Versuch nicht noch einmal.
+{
+  const leer = new klasse();
+  let abrufe = 0;
+  let geht = false;
+  leer._hass = {
+    states: {},
+    callWS: async () => {
+      abrufe += 1;
+      if (!geht) throw new Error("Verbindung getrennt");
+      return { anlagen: { "anlage-1": STAND } };
+    },
+  };
+  leer._zeichnen = () => {};
+  const warnen = console.warn;
+  console.warn = () => {};
+  leer._befundLaden();
+  await leer._befundLaeuft;
+  leer._befundBrauchen();
+  pruefen(abrufe === 1 && leer._befund === undefined, "Ohne Stand wartet der Aufbau auf den angesetzten Versuch", abrufe);
+  pruefen(leer._ladetext("befund", "lädt") !== "lädt", "Der Hinweis nennt den neuen Versuch", leer._ladetext("befund", "lädt"));
+  zeit.zeitBis(3000);
+  await leer._befundLaeuft;
+  pruefen(abrufe === 2, "Der zweite Versuch folgt nach drei Sekunden", abrufe);
+  zeit.zeitBis(3000);
+  pruefen(abrufe === 2, "Der dritte Versuch wartet länger", abrufe);
+  geht = true;
+  leer._versucheVorziehen();
+  await leer._befundLaeuft;
+  console.warn = warnen;
+  pruefen(abrufe === 3 && Boolean(leer._befund), "Steht die Verbindung wieder, lädt der Stand sofort", abrufe);
+  pruefen(leer._ladetext("befund", "lädt") === "lädt", "Danach gilt wieder der gewöhnliche Hinweis", leer._versuche.size);
+}
+
+// Eine Anfrage ohne jede Antwort hält den Reiter nicht fest.
+{
+  const stumm = new klasse();
+  stumm._hass = { states: {}, callWS: () => new Promise(() => {}) };
+  stumm._zeichnen = () => {};
+  const warnen = console.warn;
+  console.warn = () => {};
+  stumm._befundLaden();
+  for (let runde = 0; runde < 4; runde++) await Promise.resolve();
+  zeit.zeitBis(30000);
+  await stumm._befundLaeuft;
+  console.warn = warnen;
+  pruefen(stumm._versuchWartet("befund"), "Nach der Frist folgt ein neuer Versuch", [...stumm._versuche.keys()]);
+  stumm._versuchAbsagen("befund");
+}
+
 // Ein dauernd offener Reiter erneuert den Stand, ein verdeckter nicht.
 {
   const offen = new klasse();

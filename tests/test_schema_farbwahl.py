@@ -293,10 +293,11 @@ def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
     )
     assert ":hover:not(" not in dialog, "schlägt sonst die Farbe der Haupttaste"
     assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
-    zeitprogramme = (stil / "zeitprogramme.js").read_text(encoding="utf-8")
+    darstellung = (stil / "darstellung.js").read_text(encoding="utf-8")
     assert re.search(
-        r"\.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)", zeitprogramme
-    )
+        r"\.dv-tasten \.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)",
+        darstellung,
+    ), "die Vorschau zeigt die Haupttaste in ihrer Farbe"
     for rolle in ("--hn-wert", "--hn-marke", "--hn-haupttaste", "--hn-verwerfen-text"):
         assert f"{rolle}:" in grund, rolle
 

@@ -32,6 +32,8 @@ ART: dict[str, tuple[str, SensorDeviceClass | None]] = {
     "abgasverlust": ("%", None),
     "arbeitszahl": ("%", None),
 }
+# Arten, deren Wert schon auf ganze Zahlen gerundet ist; die Auswertung zeigt sie ebenso.
+GANZZAHLIG = frozenset({"raeume"})
 
 
 class BefundSensor(NameInSpracheDesEintrags, SensorEntity):
@@ -40,7 +42,6 @@ class BefundSensor(NameInSpracheDesEintrags, SensorEntity):
     _attr_has_entity_name = True
     _attr_should_poll = False
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 1
 
     def __init__(self, anlage_id: str, kennung: str, device_id: str, art: str) -> None:
         self._anlage_id = anlage_id
@@ -50,6 +51,7 @@ class BefundSensor(NameInSpracheDesEintrags, SensorEntity):
         self._attr_translation_key = f"befund_{art}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, device_id)})
         self._attr_native_unit_of_measurement, self._attr_device_class = ART[art]
+        self._attr_suggested_display_precision = 0 if art in GANZZAHLIG else 1
 
     @property
     def _befund(self) -> dict[str, Any] | None:

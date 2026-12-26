@@ -251,6 +251,7 @@ export const AUTOMATIK = `
   }
   .automatik-skala .achse > span { min-width: 0; overflow-wrap: anywhere; }
   .automatik-skala .achse > span:last-child:not(:first-child) { text-align: right; }
+  .automatik-skala .achse > span:not(:first-child, :last-child) { flex: none; }
   .automatik-skala .achse .vorrang-zeile { color: var(--hn-gedaempft); }
 
   /* Tagesverlauf */
@@ -294,6 +295,8 @@ export const AUTOMATIK = `
   .automatik-stunde.gezeigt { background: var(--hn-flaeche); border-color: var(--hn-linie); }
   .automatik-stunde.plan .sym { opacity: 0.55; }
   .automatik-stunde.plan .streifen { opacity: 0.45; }
+  /* Die Reihe rollt am Handy und schnitte einen Ring außerhalb der Kachel ab. */
+  .automatik-stunde:focus-visible { outline-offset: -2px; }
   .automatik-stunde .sym { font-size: var(--hn-schrift-14); line-height: 1.4; color: var(--hn-gedaempft); }
   .automatik-stunde .sym.sonne { color: var(--hn-sonne); }
   .automatik-stunde .sym.mond { color: color-mix(in srgb, var(--hn-sonne) 70%, var(--hn-text)); }
@@ -480,7 +483,7 @@ export const AUTOMATIK = `
     font-size: var(--hn-schrift-12); color: var(--hn-gedaempft);
   }
   .automatik-laeufe summary::-webkit-details-marker { display: none; }
-  .automatik-laeufe summary .pfeil { --mdc-icon-size: 16px; transform: rotate(-90deg); transition: transform 0.15s; }
+  .automatik-laeufe summary .pfeil { --mdc-icon-size: 16px; transform: rotate(-90deg); transition: transform var(--hn-dauer); }
   .automatik-laeufe details[open] summary .pfeil { transform: none; }
   .automatik-laeufe .automatik-regellauf { margin-top: 4px; padding-left: 10px; border-left: 2px solid var(--hn-linie); }
   .automatik-protokoll .zeit {

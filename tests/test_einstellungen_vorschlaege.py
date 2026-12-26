@@ -100,7 +100,9 @@ async def test_lieferung_nur_mit_lager_und_bis_zum_ersten_vorrat(hass, hass_ws_c
         entry=eintrag, coordinator=None, archiv=archiv, anlage_id="a"
     )
     monkeypatch.setattr(
-        einstellungen_vorschlaege, "brennstoffziele", lambda _: [SimpleNamespace(device_id="k")]
+        einstellungen_vorschlaege,
+        "brennstoffziele",
+        lambda _: [SimpleNamespace(prefix="k", device_id="g")],
     )
     assert (await _punkte(hass, hass_ws_client))["brennstoff"] is False
     archiv.lager_setzen("k", {"bestand": 4.0})

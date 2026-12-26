@@ -24,6 +24,7 @@ import {
   ablegen,
   ordnungAnwenden,
 } from "../ordnung.js";
+import { zeilenKennung } from "../statusplatz.js";
 import { AUTOMATIK_SYMBOLE } from "./automatik.js";
 import { kesselzustand, phasenfarbe } from "./kesselzustand.js";
 import { KEIN_WERT, mitBindestrich, schmalVorGrad, wertZeigen } from "./werte.js";
@@ -71,6 +72,15 @@ const VERBINDUNG = {
   gestoert: { text: "Gestört", symbol: "mdi:lan-disconnect", stufe: "fehler" },
 };
 
+// Was die Bestätigung im Schnellzugriff auslöst, steht auf der Taste.
+const VERB = {
+  warmwasser_laden: "Jetzt laden",
+  reinigung: "Zähler zurücksetzen",
+  hauptreinigung: "Zähler zurücksetzen",
+  serviceausbrand: "Ausbrand starten",
+};
+const verbVon = (eintrag) => VERB[String(eintrag.kennung).split("|").pop()] || (eintrag.titel_abbrechen ? "Starten" : null);
+
 export const UebersichtMixin = (Basis) =>
   class extends Basis {
   // -------------------------------------------------------------------
@@ -89,28 +99,19 @@ export const UebersichtMixin = (Basis) =>
     // Jeder Wert steht einmal: Was das sichtbare Schaubild zeigt, fehlt in Systemstatus und Warmwasser.
     const bild = this._schaubild(anlage);
     const imBild = bild && !this._uebersichtAusgeblendet(anlage, "schaubild");
-    const gezeigt = new Set(imBild ? this._zahlwerte(anlage).map((eintrag) => eintrag.entity) : []);
+    const gezeigt = this._statusImBild(anlage);
     const plaketten = this._plaketten(anlage);
     const mitStatus = !this._uebersichtAusgeblendet(anlage, "status");
     // Plaketten im Systemstatus, nach Wahl in „Darstellung“ oder ohne Systemstatus über dem Schaubild.
     const ueberBild = imBild && (this._stilwahl("plaketten") === "schaubild" || !mitStatus);
     if (ueberBild) bild.insertBefore(plaketten, bild.querySelector(".kartenkopf").nextSibling);
-    const wasser = this._warmwasserkarte(anlage, gezeigt);
     const status = this._statuskarte(anlage, gezeigt, ueberBild ? null : plaketten);
     const fest = [
-      { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2 },
+      { id: "schaubild", titel: "Anlagenübersicht", knoten: bild, breite: 2, dehnt: true },
       { id: "status", titel: "Systemstatus", knoten: status },
       { id: "imblick", titel: "Im Blick", knoten: this._imBlick(anlage) },
-      { id: "heizkreise", titel: "Heizkreise", knoten: this._heizkreiskarte(anlage) },
-      {
-        id: "schnellzugriff",
-        titel: "Schnellzugriff",
-        knoten: this._schnellzugriff(anlage),
-        // Ohne Warmwasserkreis bleibt in der Zeile ein Platz frei; den nimmt
-        // der Schnellzugriff ein, statt ein Loch stehen zu lassen.
-        breite: wasser ? 1 : 2,
-      },
-      { id: "warmwasser", titel: "Warmwasser", knoten: wasser },
+      ...this._kreiskarten(anlage),
+      { id: "schnellzugriff", titel: "Schnellzugriff", knoten: this._schnellzugriff(anlage), breite: 2 },
       { id: "stoerungen", titel: "Meldungen", knoten: this._stoerungskarte(anlage) },
       {
         id: "verlauf24",
@@ -238,49 +239,10 @@ export const UebersichtMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Heizkreise und Warmwasser
   // -------------------------------------------------------------------
-  /**
-   * Die Heizkreise, unter der Anlagenübersicht in derselben Spalte.
-   *
-   * Dort wächst die Karte nach unten, wenn eine Anlage mehr als einen Kreis
-   * hat, ohne das Schaubild zu verschieben.
-   *
-   * Was es nicht gibt, bekommt auch keine Karte – so hält es die Anlage
-   * selbst: Was keinen Wert liefert, wird ausgeblendet.
-   */
-  _heizkreiskarte(anlage) {
-    const kreise = anlage.heizkreise || [];
-    if (!kreise.length) return null;
-    const karte = this._karte("Heizkreise");
-    kreise.forEach((kreis) => karte.appendChild(this._heizkreiszeile(kreis)));
-    return karte;
-  }
-
-  /**
-   * Warmwasser, unter dem Schaubild und genauso breit.
-   *
-   * Ohne Warmwasserbereitung gibt es keine Karte, ebenso wenn das Schaubild
-   * alle ihre Werte zeigt: Eine leere Karte behauptet, da fehle etwas.
-   */
-  _warmwasserkarte(anlage, imBild) {
-    // Von den Zirkulationsprogrammen steht nur das, das bei der Steuerungsart der Pumpe gilt;
-    // ohne bekannte Steuerungsart bleiben beide stehen.
-    const wasser = (anlage.warmwasser || []).filter(
-      (eintrag) => !imBild.has(eintrag.entity) && (!eintrag.wirkung || !this._zustand(eintrag.wirkung.entity) || this._gilt(eintrag)),
-    );
-    if (!wasser.length) return null;
-    const karte = this._karte("Warmwasser");
-    wasser.forEach((eintrag) => {
-      const zeile = this._statuszeile(eintrag.entity, eintrag.titel);
-      // Der Heizkreis unterscheidet gleiche Titel; er bricht um, statt abgeschnitten zu werden.
-      zeile.classList.toggle("mit-teil", !!eintrag.anlagenteil);
-      this._anlagenteilAnhaengen(zeile.querySelector(".titel"), eintrag);
-      karte.appendChild(zeile);
-    });
-    return karte;
-  }
-
   /** Der Zustand, der die Warmwasserladung gerade sperrt, etwa „Absenkbetrieb“; ohne Sperre leer. */
-  _warmwasserSperre(sperre) {
+  _warmwasserSperre(sperre, taste) {
+    // Eine Einmalladung läuft auch dort, wo die Betriebswahl das Laden nach Programm sperrt.
+    if (taste && this._ladungLautAnlage(taste, false)) return "";
     // Ohne gemessene Temperatur hängt kein Speicher am Kreis.
     if (!sperre || !Number.isFinite(parseFloat((this._zustand(sperre.ist) || {}).state))) return "";
     const zustand = (entity) => (entity ? (this._zustand(entity) || {}).state : undefined);
@@ -288,69 +250,6 @@ export const UebersichtMixin = (Basis) =>
     if (sperre.art_offen.includes(art)) return "";
     if (sperre.art_gesperrt.includes(art)) return this._text(sperre.art);
     return sperre.wahl_gesperrt.includes(zustand(sperre.wahl)) ? this._text(sperre.wahl) : "";
-  }
-
-  /**
-   * Eine Heizkreiszeile nach dem Vorbild der Anlage.
-   *
-   * Links Symbol, Name und die Betriebsart farbig darunter; rechts der große
-   * Ist-Wert mit dem Sollwert klein daneben, dahinter zwei Symbole: die
-   * Betriebsart (Sonne, Mond, Standby …) und das Zeitprogramm.
-   */
-  _heizkreiszeile(kreis) {
-    const zeile = document.createElement("div");
-    zeile.className = "zeile kreis";
-    zeile.appendChild(this._symbolKnoten("mdi:home-outline"));
-
-    const text = document.createElement("div");
-    text.className = "text";
-    const oben = document.createElement("div");
-    oben.className = "titel";
-    oben.textContent = kreis.titel;
-    const unten = document.createElement("div");
-    unten.className = "betriebsart-klein";
-    text.append(oben, unten);
-    if (kreis.automatik) text.appendChild(this._automatikAbzeichen(kreis.automatik));
-
-    const rechts = document.createElement("div");
-    rechts.className = "rechts";
-    const wert = document.createElement("div");
-    wert.className = "wert";
-    const sollzeile = document.createElement("div");
-    sollzeile.className = "bezeichnung";
-    rechts.append(wert, sollzeile);
-
-    const symbole = document.createElement("div");
-    symbole.className = "kreis-symbole";
-    const artSymbol = this._symbolKnoten("mdi:white-balance-sunny");
-    const uhr = this._symbolKnoten("mdi:clock-outline");
-    symbole.append(artSymbol, uhr);
-
-    zeile.append(text, rechts, symbole);
-    this._bindungen.push(() => {
-      const zustand = this._zustand(kreis.entity);
-      if (!zustand) {
-        wertZeigen(wert, KEIN_WERT);
-        return;
-      }
-      const ist = zustand.attributes.current_temperature;
-      const soll = zustand.attributes.temperature;
-      wertZeigen(wert, ist !== undefined && ist !== null ? this._gradText(ist) : KEIN_WERT);
-      sollzeile.textContent =
-        soll !== undefined && soll !== null ? this._gradText(soll) : this._t("Raumtemperatur");
-
-      const art = zustand.attributes.preset_mode ? this._presetName(zustand) : "";
-      const rest = this._restzeit(zustand);
-      const gesperrt = this._warmwasserSperre(kreis.warmwasser_sperre) ? this._t("Warmwasser gesperrt") : "";
-      unten.textContent = [art, rest, gesperrt].filter(Boolean).join(" · ");
-      // Farbe wie im Muster: Heizen warm, Absenken kühl.
-      const heizt = zustand.state === "heat" || zustand.attributes.hvac_action === "heating";
-      unten.className = `betriebsart-klein ${heizt ? "heizt" : "abgesenkt"}`;
-      artSymbol.setAttribute("icon", heizt ? "mdi:white-balance-sunny" : "mdi:weather-night");
-      artSymbol.className = heizt ? "heizt" : "abgesenkt";
-      uhr.style.display = kreis.programm ? "" : "none";
-    });
-    return this._klickbar(zeile, kreis.entity);
   }
 
   /**
@@ -452,45 +351,52 @@ export const UebersichtMixin = (Basis) =>
   _statuskarte(anlage, imBild = new Set(), plaketten = null) {
     const karte = this._karte("Systemstatus");
     if (plaketten) karte.appendChild(plaketten);
-    const teile = this._statusTeile(anlage, (eintrag) => !imBild.has(eintrag.entity));
+    const auswahl = this._statusAuswahl(anlage, imBild);
+    const teile = this._statusTeile(anlage, auswahl);
     const kennungen = ordnungAnwenden(teile.map((teil) => teil.kennung), this._statusOrdnung(anlage));
     const gezeigt = kennungen.map((kennung) => teile.find((teil) => teil.kennung === kennung)).filter((teil) => teil.knoten.length);
-    if (!gezeigt.length) {
-      // Stehen die Werte im Schaubild, fehlt nichts; ohne Plaketten entfällt die Karte dann.
-      if (imBild.size) return plaketten ? karte : null;
+    if (this._anordnen) this._statusKopf(anlage, karte, imBild);
+    this._statusStand = { ...this._statusStand, [anlage.id]: this._statusVerlegt(anlage) };
+    if (!gezeigt.length && !this._anordnen) {
+      // Stehen die Werte woanders, fehlt nichts; ohne Plaketten entfällt die Karte dann.
+      if (plaketten) return karte;
+      if (auswahl.zeilen.length || imBild.size) return null;
       karte.appendChild(this._hinweisKnoten("Keine Statuswerte gefunden."));
       return karte;
     }
     const sichtbar = gezeigt.map((teil) => teil.kennung);
     gezeigt.forEach((teil) => {
-      if (this._anordnen) karte.appendChild(this._statusRahmen(anlage, teil, kennungen, sichtbar));
+      if (this._anordnen) karte.appendChild(this._statusRahmen(anlage, teil, kennungen, sichtbar, auswahl));
       else karte.append(...teil.knoten);
     });
+    if (this._anordnen && auswahl.entfernt.length) {
+      const zeilen = auswahl.entfernt.map((kennung) => auswahl.zeilen.find((zeile) => zeile.kennung === kennung));
+      karte.appendChild(this._entferntListe(zeilen, `status|${anlage.id}|`, (kennung) => {
+        this._tastaturFokus = `[data-status="${this._kartenVorwahl(anlage)}${kennung}"]`;
+        this._statusUmschalten(anlage, kennung, imBild);
+      }));
+    }
     return karte;
   }
 
   /**
    * Die Einträge des Systemstatus in ihrer Standardfolge: Statuszeilen, je Erzeuger ein Block, die Leitwerte,
-   * die keine andere Karte zeigt, zuletzt die Regelung. Ein Eintrag ohne Knoten steht im Schaubild.
+   * die keine andere Karte zeigt, hinzugefügte Werte, zuletzt die Regelung. Ein Eintrag ohne Knoten steht woanders.
    */
-  _statusTeile(anlage, frei) {
-    const erzeuger = anlage.erzeuger || [];
-    const belegt = new Set([
-      ...(anlage.warmwasser || []).map((eintrag) => eintrag.entity),
-      ...(anlage.status || []).map((eintrag) => eintrag.entity),
-      ...erzeuger.flatMap((block) => [...(block.kopf || []), ...(block.zeilen || [])]).map((eintrag) => eintrag.entity),
-    ]);
-    const zeile = (eintrag, bauen) => (frei(eintrag) ? [bauen()] : []);
+  _statusTeile(anlage, auswahl) {
+    const { zeilen, gezeigt, imBild } = auswahl;
+    const teile = (gruppe, bauen) =>
+      zeilen
+        .filter((zeile) => zeile.gruppe === gruppe)
+        .map((zeile) => ({ kennung: zeile.kennung, name: this._zeilenName(zeile), wert: true, knoten: gezeigt.has(zeile.kennung) ? [bauen(zeile)] : [] }));
+    const einfach = (zeile) => this._statuszeile(zeile.entity, zeile.titel, zeile.symbol);
     return [
-      ...(anlage.status || []).map((eintrag) => ({
-        kennung: `status:${eintrag.entity}`,
-        knoten: zeile(eintrag, () => this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)),
-      })),
-      ...erzeuger.map((block) => ({ kennung: `erzeuger:${block.id}`, knoten: [this._erzeugerblock(block, frei)] })),
-      ...(anlage.kennwerte || [])
-        .filter((kennwert) => !belegt.has(kennwert.entity))
-        .map((kennwert) => ({ kennung: `leitwert:${kennwert.entity}`, knoten: zeile(kennwert, () => this._leitwertzeile(kennwert)) })),
-      { kennung: "regelung", knoten: anlage.regelung ? this._regelung(anlage, frei) : [] },
+      ...teile("status", einfach),
+      ...(anlage.erzeuger || []).map((block) => ({ kennung: `erzeuger:${block.id}`, name: block.name, knoten: [this._erzeugerblock(block, auswahl)] })),
+      ...teile("leitwert", (zeile) => this._leitwertzeile(zeile.eintrag)),
+      // Angebotene, nicht gewählte Werte gehören nicht in die gespeicherte Reihenfolge.
+      ...teile("wert", einfach).filter((teil) => teil.knoten.length),
+      { kennung: "regelung", name: this._t("Regelung"), knoten: anlage.regelung ? this._regelung(anlage, (eintrag) => !imBild.has(eintrag.entity)) : [] },
     ];
   }
 
@@ -508,10 +414,10 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /**
-   * In der Anordnung: ein Eintrag gesperrt im Rahmen mit Pfeilen nach oben und unten. Ziehen und die
+   * In der Anordnung: ein Eintrag gesperrt im Rahmen mit Pfeilen, eine Wertzeile auch mit Entfernen. Ziehen und die
    * Pfeiltasten wirken nur am Rahmen; unter „Alle“ nimmt ein Eintrag nur Einträge seiner Anlage an.
    */
-  _statusRahmen(anlage, teil, kennungen, sichtbar) {
+  _statusRahmen(anlage, teil, kennungen, sichtbar, auswahl) {
     // Mit der Anlage davor bleiben Kennung, Fokus und Ziehen unter „Alle“ bei ihrer Karte.
     const vorwahl = this._kartenVorwahl(anlage);
     const mit = (liste) => liste.map((k) => vorwahl + k);
@@ -524,7 +430,16 @@ export const UebersichtMixin = (Basis) =>
     const inhalt = teil.knoten.length === 1 ? teil.knoten[0] : document.createElement("div");
     if (inhalt !== teil.knoten[0]) inhalt.append(...teil.knoten);
     inhalt.setAttribute("inert", "");
-    const rahmen = this._schieberahmen(inhalt, { kennung, sichtbar: gezeigt, schieben, senkrecht: true });
+    const entfernen = teil.wert
+      ? () => {
+          // Entferntes steht unter „Entfernt“; ein hinzugefügter Wert verschwindet, dann bleibt der Fokus an „+ Wert“.
+          const stelle = `status|${anlage.id}`;
+          this._tastaturFokus = auswahl.hinzugefuegt.has(teil.kennung) ? `[data-plus="${stelle}"]` : `[data-zurueck="${stelle}|${teil.kennung}"]`;
+          this._statusUmschalten(anlage, teil.kennung, auswahl.imBild);
+        }
+      : undefined;
+    const rahmen = this._schieberahmen(inhalt, { kennung, name: teil.name, sichtbar: gezeigt, schieben, entfernen, senkrecht: true });
+    if (auswahl.hinzugefuegt.has(teil.kennung)) this._alsHinzugefuegt(rahmen, inhalt.querySelector(".titel"));
     rahmen.classList.add("status-eintrag");
     rahmen.dataset.status = kennung;
     rahmen.setAttribute("tabindex", "0");
@@ -557,7 +472,8 @@ export const UebersichtMixin = (Basis) =>
   }
 
   /** Ein Erzeuger im Systemstatus: Name, Kopfwerte und Pfeil; offen je Anlage, unter „Alle“ zu. */
-  _erzeugerblock(block, frei = () => true) {
+  _erzeugerblock(block, auswahl) {
+    const frei = (eintrag) => auswahl.gezeigt.has(zeilenKennung(eintrag));
     const schluessel = `${this._alleAnlagen() ? "alle" : "anlage"}:${block.id}`;
     const bereich = document.createElement("details");
     bereich.className = "status-erzeuger";
@@ -573,7 +489,9 @@ export const UebersichtMixin = (Basis) =>
     kopf.append(name, werte, this._symbolKnoten("mdi:chevron-down", "pfeil"));
     bereich.appendChild(kopf);
     (block.zeilen || []).filter(frei).forEach((eintrag) => {
-      bereich.appendChild(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol));
+      const zeile = this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol);
+      if (this._anordnen && auswahl.hinzugefuegt.has(zeilenKennung(eintrag))) this._alsHinzugefuegt(zeile, zeile.querySelector(".titel"));
+      bereich.appendChild(zeile);
     });
     this._bindungen.push(() => {
       werte.textContent = (block.kopf || [])
@@ -737,34 +655,42 @@ export const UebersichtMixin = (Basis) =>
       const plus = this._schnellzugriffPlus(anlage);
       // Ohne Taste steht das „+“ allein im Hinweis statt im Kopf.
       plus.hidden = !eintraege.length;
-      karte.querySelector(".kartenkopf").appendChild(plus);
+      this._kopfMarken(karte, plus, hatEigene);
     }
+    // Die Marken gegenüber der Vorgabe stehen nur in der Anordnung.
+    const vorgabe = this._anordnen && hatEigene ? this._schnellzugriffVorgabe(anlage) : null;
+    const entfernt = vorgabe ? alle.filter((e) => vorgabe.includes(e.kennung) && !kennungen.includes(e.kennung)) : [];
     if (!eintraege.length) {
       karte.appendChild(this._schnellzugriffLeer(anlage));
+      if (entfernt.length) karte.appendChild(this._schnellzugriffEntfernt(anlage, entfernt));
       return karte;
     }
+    const huelle = document.createElement("div");
+    huelle.className = "schnellzugriff-huelle";
     const gitter = document.createElement("div");
     gitter.className = "gitter";
+    huelle.appendChild(gitter);
 
-    // **Eine einzelne Taste nimmt die ganze Zeile.** Welche Tasten eine Anlage
-    // hergibt, entscheidet sie selbst: An einem reinen Heizkreis bleibt
-    // „Warmwasser laden" allein übrig. Im zweispaltigen Raster stand sie dann
-    // als halbe Kachel neben einem leeren Platz.
     // Eine Auswahl Nein/Ja mit bekannten Texten ist ein Auslöser und wird Taste.
     const istAuswahl = (eintrag) => Boolean(eintrag.entity) && eintrag.entity.split(".")[0] === "select" && !eintrag.ein_option;
-    const tasten = eintraege.filter((eintrag) => !istAuswahl(eintrag));
-    const alleinstehend = tasten.length === 1;
     const sichtbar = eintraege.map((eintrag) => eintrag.kennung);
 
     eintraege.forEach((roh) => {
       const knoten = roh.entity ? this._schnellzugriffKnoten(roh, istAuswahl(roh)) : this._schnellzugriffRuhend(roh);
       knoten.dataset.schnellzugriff = roh.kennung;
       const platz = this._anordnen ? this._schnellzugriffRahmen(anlage, knoten, roh.kennung, kennungen, sichtbar) : knoten;
-      if (istAuswahl(roh) || alleinstehend) platz.style.gridColumn = "1 / -1";
+      if (vorgabe && !vorgabe.includes(roh.kennung)) this._alsHinzugefuegt(platz);
       gitter.appendChild(platz);
     });
 
-    karte.appendChild(gitter);
+    karte.appendChild(huelle);
+    if (entfernt.length) karte.appendChild(this._schnellzugriffEntfernt(anlage, entfernt));
+    // Die eigene Wahl ist Absicht; nur an der Vorgabe steht, dass Plätze fehlen.
+    const weitere = alle.filter((eintrag) => !eintraege.includes(eintrag) && !this._anKachel(anlage, eintrag)).length;
+    if (weitere > 0 && !hatEigene && !this._anordnen) {
+      const satz = weitere === 1 ? "Eine weitere Taste lässt sich unter „Anordnung“ auswählen." : "{n} weitere Tasten lassen sich unter „Anordnung“ auswählen.";
+      karte.appendChild(this._hinweisKnoten(this._tMit(satz, { n: weitere })));
+    }
     return karte;
   }
 
@@ -772,7 +698,7 @@ export const UebersichtMixin = (Basis) =>
   _schnellzugriffKnoten(roh, auswahl) {
     const titel = roh.anlagenteil ? `${roh.titel} · ${roh.anlagenteil}` : roh.titel;
     if (auswahl) {
-      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel);
+      const huelle = this._auswahlFeld(roh.titel, roh.entity, roh.hilfe, undefined, titel, roh.frage);
       this._anlagenteilAnhaengen((huelle.querySelector(".beschriftung") || {}).firstChild, roh);
       return huelle;
     }
@@ -801,11 +727,11 @@ export const UebersichtMixin = (Basis) =>
     return taste;
   }
 
-  /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe des Servers. */
+  /** Die Kennungen, die der Schnellzugriff einer Anlage zeigt: die eigene Wahl, sonst die Vorgabe. */
   _schnellzugriffKennungen(anlage) {
     const eigene = (this._einstellungen().schnellzugriff || {})[anlage.id];
     if (Array.isArray(eigene)) return eigene;
-    return (anlage.schnellzugriff || []).filter((eintrag) => eintrag.vorgabe).map((eintrag) => eintrag.kennung);
+    return this._schnellzugriffVorgabe(anlage);
   }
 
   /** Kennungen, die die Wahl behält: angebotene Tasten und solche mit abgeschalteter Entität. */
@@ -838,8 +764,24 @@ export const UebersichtMixin = (Basis) =>
     this._schnellzugriffSetzen(anlage, [...jetzt, kennung]);
   }
 
+  _schnellzugriffName(anlage, kennung) {
+    const eintrag = [...(anlage.schnellzugriff || []), ...(anlage.schnellzugriff_ruhend || [])].find((e) => e.kennung === kennung);
+    return eintrag ? this._zeilenName(eintrag) : "";
+  }
+
   _schnellzugriffPlus(anlage) {
-    return this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage));
+    const plus = this._plusTaste("+ Taste", "Taste hinzufügen", () => this._schnellzugriffAuswahl(anlage), "Schnellzugriff");
+    plus.dataset.plus = `schnellzugriff|${anlage.id}`;
+    return plus;
+  }
+
+  /** Tasten der Vorgabe, die der eigenen Wahl fehlen; ein Tipp holt sie zurück. */
+  _schnellzugriffEntfernt(anlage, eintraege) {
+    const zeilen = eintraege.map((e) => ({ ...e, teil: e.anlagenteil, symbol: e.symbol || "mdi:gesture-tap-button" }));
+    return this._entferntListe(zeilen, `schnellzugriff|${anlage.id}|`, (kennung) => {
+      this._tastaturFokus = `[data-wahl="${kennung}"]`;
+      this._schnellzugriffUmschalten(anlage, kennung);
+    });
   }
 
   /** Ohne Taste bleibt die Karte stehen und sagt, wie man welche hinzufügt. */
@@ -869,9 +811,14 @@ export const UebersichtMixin = (Basis) =>
     };
     const rahmen = this._schieberahmen(knoten, {
       kennung,
+      name: this._schnellzugriffName(anlage, kennung),
       sichtbar,
       schieben,
-      entfernen: () => this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung)),
+      entfernen: () => {
+        const stelle = `schnellzugriff|${anlage.id}`;
+        this._tastaturFokus = this._schnellzugriffVorgabe(anlage).includes(kennung) ? `[data-zurueck="${stelle}|${kennung}"]` : `[data-plus="${stelle}"]`;
+        this._schnellzugriffSetzen(anlage, kennungen.filter((k) => k !== kennung));
+      },
     });
     rahmen.classList.add("schnellzugriff-eintrag");
     rahmen.dataset.wahl = kennung;
@@ -941,7 +888,10 @@ export const UebersichtMixin = (Basis) =>
     const teil = document.createElement("span");
     teil.dataset.roh = "";
     teil.textContent = roh.anlagenteil;
-    ziel.append(" · ", teil);
+    const punkt = document.createElement("span");
+    punkt.className = "teil-punkt";
+    punkt.textContent = " · ";
+    ziel.append(punkt, teil);
   }
 
   /** Eine Kachel, die einen Befehl auslöst – mit Rückfrage und Rückmeldung; mit Erklärung liegt das „?“ in einer Hülle über ihr. */
@@ -994,7 +944,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Ja, beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
           ))
         ) {
           return;
@@ -1006,22 +956,17 @@ export const UebersichtMixin = (Basis) =>
       // Zu warm für eine Ladung: Die Anlage nimmt den Auftrag gar nicht an,
       // und die Taste stünde minutenlang auf „wird ausgeführt …". Lieber
       // gleich sagen, warum nichts passiert.
-      if (eintrag.ist && eintrag.soll) {
-        const ist = this._zahl(eintrag.ist);
-        const soll = this._zahl(eintrag.soll);
+      const zuWarm = (soll) => {
+        const ist = eintrag.ist ? this._zahl(eintrag.ist) : null;
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
         const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
-        if (ist !== null && soll !== null && ist > soll - abstand) {
-          this._abgelehnt(
-            taste,
-            rueckmeldung,
-            this._tMit("schon {ist}\u202f°C – erst ab {ab}\u202f°C", {
-              ist: Math.round(ist),
-              ab: Math.round(soll - abstand),
-            })
-          );
-          return;
-        }
+        if (ist === null || soll === null || ist <= soll - abstand) return "";
+        return this._tMit("schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
+      };
+      const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
+      if (grund) {
+        this._abgelehnt(taste, rueckmeldung, grund);
+        return;
       }
 
       // Werte, die zum Vorgang gehören, werden im selben Dialog abgefragt und
@@ -1034,13 +979,13 @@ export const UebersichtMixin = (Basis) =>
         felder.push(this._zahlenfeld(eintrag.laufzeit, "Laufzeit", "min"));
       }
       if (eintrag.laden_temperatur) {
-        felder.push(this._zahlenfeld(eintrag.laden_temperatur, "Ladetemperatur", "°C"));
+        felder.push({ ...this._zahlenfeld(eintrag.laden_temperatur, "Ladetemperatur", "°C"), pruefen: zuWarm });
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder);
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
         return;
       }
       taste.disabled = true;
@@ -1162,6 +1107,8 @@ export const UebersichtMixin = (Basis) =>
   _ladungAnnehmen(entity, laeuft) {
     this._ladungAnnahmen = this._ladungAnnahmen || {};
     this._ladungAnnahmen[entity] = { laeuft, seit: Date.now() };
+    // Ohne neuen Zustand zeichnet niemand die Taste; die Sperre bliebe über ihre Zeit hinaus.
+    this._zeitgeber(() => this._aktualisieren(), SPERRE_MS + 100);
   }
 
   /**
