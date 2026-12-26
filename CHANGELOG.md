@@ -218,6 +218,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
 - Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
 - InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
+- BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
