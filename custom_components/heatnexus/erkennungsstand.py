@@ -335,6 +335,7 @@ def laufzeitdaten_anlegen(
     hintergrund: list,
     einlesen_offen: set[str],
     ausstehend: set[str],
+    ersteinlesen: set[str],
 ) -> dict:
     """Die Laufzeitdaten eines frisch eingerichteten Eintrags zusammenstellen."""
     return {
@@ -358,6 +359,8 @@ def laufzeitdaten_anlegen(
         "untereintraege": untereintraege_abzug(entry),
         # Anlagen, deren Vollabzug noch läuft – für die Meldung an den Nutzer.
         "einlesen_offen": einlesen_offen,
+        # Davon die ohne gespeicherten Stand; nach einem Neustart mit Stand ist es nur ein Abgleich.
+        "ersteinlesen": ersteinlesen,
         # Adressen ohne Koordinator: Sie schwiegen oder lehnten ab und haben keinen gespeicherten Stand.
         "ausstehend": ausstehend,
         # Adressen, für die dieses Laden schon nach dem Passwort gefragt hat.

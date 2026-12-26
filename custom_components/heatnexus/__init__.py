@@ -876,6 +876,7 @@ async def _anlagen_einbinden(
         hintergrund,
         {anlage.host for anlage in nachzuladen},
         {system[CONF_HOST] for system in systems(entry)} - set(coordinators),
+        {anlage.host for anlage in nachzuladen if not anlage.restored},
     )
     hintergrund.extend(
         entry.async_create_background_task(

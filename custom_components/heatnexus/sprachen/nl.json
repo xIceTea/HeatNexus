@@ -896,6 +896,7 @@
   "**{titel}** wird gerade vollständig eingelesen.\n\nBisher angelegt: {anzahl} Entitäten. Je nach Anlage dauert es 30 bis 120 Sekunden, bis alle Werte da sind. Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis.": "**{titel}** wordt nu volledig ingelezen.\n\nTot nu toe aangemaakt: {anzahl} entiteiten. Afhankelijk van de installatie duurt het 30 tot 120 seconden tot alle waarden er zijn. Je hoeft niets te doen; deze melding werkt zichzelf bij.",
   "**{titel}** ist vollständig eingelesen: {anzahl} Entitäten.\n\nFachparameter der Service- und Werksebene sind bewusst deaktiviert angelegt; sie lassen sich einzeln einschalten.": "**{titel}** is volledig ingelezen: {anzahl} entiteiten.\n\nVakmanparameters van het service- en fabrieksniveau zijn bewust uitgeschakeld aangemaakt; ze kunnen afzonderlijk worden ingeschakeld.",
   "HeatNexus liest die Anlage ein": "HeatNexus leest de installatie in",
+  "HeatNexus liest die Anlage ein …": "HeatNexus leest de installatie in …",
   "HeatNexus ist bereit": "HeatNexus is gereed",
   "Raumfühler und Wetter-Entität sind nötig.": "Een ruimtesensor en een weerentiteit zijn nodig.",
   "Für diesen Heizkreis gibt es schon eine Automatik.": "Dit verwarmingscircuit heeft al een automatische regeling.",

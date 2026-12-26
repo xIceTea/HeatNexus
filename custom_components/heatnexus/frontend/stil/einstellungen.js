@@ -206,6 +206,7 @@ export const EINSTELLUNGEN = `
 
   /* Karte „Erster Start“ über der Übersicht. */
   .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
+  .erster-start-laedt { margin: 16px 16px 0; }
   .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
   .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; opacity: 1; color: inherit; }
   .erster-start-fragen { display: grid; gap: 0 32px; }

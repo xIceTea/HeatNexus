@@ -896,6 +896,7 @@
   "**{titel}** wird gerade vollständig eingelesen.\n\nBisher angelegt: {anzahl} Entitäten. Je nach Anlage dauert es 30 bis 120 Sekunden, bis alle Werte da sind. Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis.": "**{titel}** is being read in completely.\n\nCreated so far: {anzahl} entities. Depending on the system it takes 30 to 120 seconds until all values are there. You do not need to do anything; this notification updates itself.",
   "**{titel}** ist vollständig eingelesen: {anzahl} Entitäten.\n\nFachparameter der Service- und Werksebene sind bewusst deaktiviert angelegt; sie lassen sich einzeln einschalten.": "**{titel}** has been read in completely: {anzahl} entities.\n\nSpecialist parameters of the service and factory level are created disabled on purpose; they can be enabled one by one.",
   "HeatNexus liest die Anlage ein": "HeatNexus is reading the system",
+  "HeatNexus liest die Anlage ein …": "HeatNexus is reading the system …",
   "HeatNexus ist bereit": "HeatNexus is ready",
   "Raumfühler und Wetter-Entität sind nötig.": "A room sensor and a weather entity are required.",
   "Für diesen Heizkreis gibt es schon eine Automatik.": "This heating circuit already has an automation.",

@@ -37,11 +37,24 @@ export const ErsterStartMixin = (Basis) =>
       return ((this._neues && this._neues.eintraege) || []).filter((eintrag) => eintrag.erster_start === "offen");
     }
 
-    /** Je Eintrag eine Karte in voller Breite; beim Anordnen und in den anderen Reitern keine. */
+    /** Ob das erste Einlesen einer Anlage gerade läuft. */
+    _ersterStartLiest() {
+      return ((this._neues && this._neues.eintraege) || []).some((eintrag) => eintrag.erster_start === "liest_ein");
+    }
+
+    /** Je Eintrag eine Karte in voller Breite, davor die Zeile zum laufenden Einlesen; beim Anordnen und in den anderen Reitern keine. */
     _ersterStartKarten() {
       if (this._reiter !== "uebersicht" || this._anordnen || !this._abrufDarf()) return [];
       this._esBindungen = [];
-      return this._ersterStartFaellig().map((eintrag) => this._ersterStartKarte(eintrag));
+      const karten = this._ersterStartFaellig().map((eintrag) => this._ersterStartKarte(eintrag));
+      return this._ersterStartLiest() ? [this._ersterStartLadezeile(), ...karten] : karten;
+    }
+
+    _ersterStartLadezeile() {
+      const zeile = this._hinweisKnoten(this._t("HeatNexus liest die Anlage ein …"));
+      zeile.classList.add("erster-start-laedt");
+      zeile.setAttribute("role", "status");
+      return zeile;
     }
 
     _ersterStartKarte(eintrag) {
