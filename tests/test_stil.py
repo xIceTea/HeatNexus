@@ -168,7 +168,10 @@ def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
     kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
     assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
-    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .auswahl-huelle")
+    auswahl = _regel(".schnellzugriff-huelle .auswahl-huelle")
+    assert "min-height: 44px" in auswahl
+    # Mittig wie die Beschriftung der Tasten daneben.
+    assert "justify-content: center" in auswahl
     assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
     assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
     # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.

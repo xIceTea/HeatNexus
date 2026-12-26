@@ -79,8 +79,8 @@ export const TASTEN = `
   /* Der Text bricht um, das Auswahlfeld liegt unsichtbar darüber und öffnet die Liste. */
   .auswahl-text { display: none; }
   .schnellzugriff-huelle .auswahl-huelle {
-    position: relative; order: 1; display: flex; align-items: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
-    padding: 5px 20px 5px 8px; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+    position: relative; order: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
+    padding: 5px 20px; text-align: center; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
   }
   .schnellzugriff-huelle .auswahl-huelle::after {
     content: ""; position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; margin-top: -5px;
