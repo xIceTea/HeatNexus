@@ -104,11 +104,11 @@
           },
           "abruf_touch": {
             "name": "Uitlezing",
-            "description": "De InfoWIN Touch schrijft elke opvraging in een logboek dat alleen een herstart zonder stroom leegmaakt. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden elke {einstell}. Na ongeveer {tage} dagen meldt HeatNexus dat de herstart nodig is."
+            "description": "De InfoWIN Touch schrijft elke opvraging in een logboek dat alleen een herstart zonder stroom leegmaakt. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden ongeveer elke {einstell}. De precieze tijden staan na het inlezen vast. Na ongeveer {tage} dagen meldt HeatNexus dat de herstart nodig is."
           },
           "abruf_touch_2x": {
             "name": "Uitlezing",
-            "description": "De InfoWIN Touch legt elke opvraging vast. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden elke {einstell}. Na ongeveer {tage} dagen komt er een melding. Maak de verwarming dan kort stroomloos, omdat software 2.x niet betrouwbaar uit zichzelf herstart."
+            "description": "De InfoWIN Touch legt elke opvraging vast. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden ongeveer elke {einstell}. De precieze tijden staan na het inlezen vast. Na ongeveer {tage} dagen komt er een melding. Maak de verwarming dan kort stroomloos, omdat software 2.x niet betrouwbaar uit zichzelf herstart."
           },
           "energy_pilot_aktiv": {
             "name": "Energy Pilot van de warmtepomp",

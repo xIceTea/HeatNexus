@@ -104,11 +104,11 @@
           },
           "abruf_touch": {
             "name": "Polling",
-            "description": "The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings every {einstell}. After about {tage} days, HeatNexus reports that the restart is due."
+            "description": "The InfoWIN Touch writes every request to a log that only a restart without power clears. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings about every {einstell}. The exact times are known once the system has been read. After about {tage} days, HeatNexus reports that the restart is due."
           },
           "abruf_touch_2x": {
             "name": "Polling",
-            "description": "The InfoWIN Touch logs every request. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings every {einstell}. A notice appears after about {tage} days. Then briefly cut power to the heating system, because software 2.x does not reliably restart on its own."
+            "description": "The InfoWIN Touch logs every request. HeatNexus therefore polls in gentle mode: about {schongang} requests per cycle, measured values about every {mess}, settings about every {einstell}. The exact times are known once the system has been read. A notice appears after about {tage} days. Then briefly cut power to the heating system, because software 2.x does not reliably restart on its own."
           },
           "energy_pilot_aktiv": {
             "name": "Heat pump Energy Pilot",

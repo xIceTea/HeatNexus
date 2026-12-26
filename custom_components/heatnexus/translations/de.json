@@ -104,11 +104,11 @@
           },
           "abruf_touch": {
             "name": "Abruf",
-            "description": "Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das nur ein Neustart ohne Strom leert. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte alle {einstell}. Nach etwa {tage} Tagen meldet HeatNexus, dass der Neustart fällig ist."
+            "description": "Das InfoWIN Touch schreibt jede Abfrage in ein Protokoll, das nur ein Neustart ohne Strom leert. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte etwa alle {einstell}. Die genauen Zeiten stehen nach dem Einlesen fest. Nach etwa {tage} Tagen meldet HeatNexus, dass der Neustart fällig ist."
           },
           "abruf_touch_2x": {
             "name": "Abruf",
-            "description": "Das InfoWIN Touch protokolliert jede Abfrage. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte alle {einstell}. Nach etwa {tage} Tagen kommt ein Hinweis. Dann die Heizung kurz stromlos machen, weil Software 2.x nicht verlässlich selbst neu startet."
+            "description": "Das InfoWIN Touch protokolliert jede Abfrage. HeatNexus liest deshalb im Schongang: rund {schongang} Abfragen je Durchlauf, Messwerte etwa alle {mess}, Einstellwerte etwa alle {einstell}. Die genauen Zeiten stehen nach dem Einlesen fest. Nach etwa {tage} Tagen kommt ein Hinweis. Dann die Heizung kurz stromlos machen, weil Software 2.x nicht verlässlich selbst neu startet."
           },
           "energy_pilot_aktiv": {
             "name": "Energy Pilot der Wärmepumpe",
