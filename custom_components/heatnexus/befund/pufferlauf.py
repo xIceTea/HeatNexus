@@ -66,7 +66,7 @@ def modulfunktion(coordinator: Any, prefix: str) -> int | None:
     quelle = (stand.get("quellen") or {}).get(f"{prefix}{pufferlage.MODULFUNKTION}") or {}
     try:
         return int(float(quelle.get("value")))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

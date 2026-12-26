@@ -15,14 +15,14 @@
       "default": "De installatie is ingericht en staat als “HeatNexus” in de zijbalk."
     },
     "error": {
-      "cannot_connect": "Geen antwoord van {adresse}.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld. Het IP-adres staat in de router.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
       "steuerung_bekannt": "Deze regelaar is al toegevoegd als “{eintrag}”.",
-      "andere_steuerung": "Op dit adres antwoordt een andere regelaar",
+      "andere_steuerung": "Op dit adres antwoordt een andere regelaar. Vul het adres van de huidige regelaar in. Een extra installatie voeg je als nieuwe vermelding toe.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
     },
@@ -478,7 +478,7 @@
       "bestaetigung_fehlt": "Bevestig dat de regelaar met alles wat eraan hangt moet worden verwijderd.",
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
-      "cannot_connect": "Geen antwoord van {adresse}.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld. Het IP-adres staat in de router.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
@@ -1176,7 +1176,7 @@
     },
     "nicht_erreichbar": {
       "title": "{anlage} is niet bereikbaar",
-      "description": "Van **{anlage}** komen geen waarden meer.\n\nGemeld: {grund}\n\nControleer of de regelaar is ingeschakeld en via het netwerk bereikbaar is. Deze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
+      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",
@@ -1794,7 +1794,7 @@
     },
     "zaehler_nachtragen": {
       "name": "Tellerstand aanvullen",
-      "description": "Vult een verloren stand van een totaalteller aan, zoals de bedrijfsuren. Ofwel geeft “Waarde” de nieuwe stand, ofwel geeft “Verhogen met” het bedrag dat bij de huidige stand komt. HeatNexus schrijft alleen een waarde boven de huidige stand. Daarvoor moet de installatie de teller als schrijfbaar melden.",
+      "description": "Vult een verloren stand van een totaalteller aan, zoals de bedrijfsuren. Ofwel geeft “Waarde” de nieuwe stand, ofwel geeft “Verhogen met” het bedrag dat bij de huidige stand komt. HeatNexus schrijft alleen een waarde boven de huidige stand. Daarvoor moet de installatie de teller als schrijfbaar melden. Alleen beheerders kunnen dit uitvoeren.",
       "fields": {
         "wert": {
           "name": "Waarde",

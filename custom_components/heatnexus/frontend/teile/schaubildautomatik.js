@@ -15,6 +15,8 @@ export const SchaubildAutomatikMixin = (Basis) =>
     _automatikLage(kreis) {
       const zustand = this._zustand(kreis.automatik);
       if (!zustand || !(zustand.state in ZUSTAENDE) || zustand.state === "aus") return null;
+      // Schweigt die Steuerung, ist der letzte Zustand kein laufender; den Ausfall nennt die Übersicht.
+      if (this._ausfallAmKreis(kreis.automatik)) return null;
       const empfehlung = kreis.automatik_empfehlung ? this._zustand(kreis.automatik_empfehlung) : null;
       if (empfehlung && empfehlung.state in ZUSTAENDE) {
         return {
@@ -23,6 +25,16 @@ export const SchaubildAutomatikMixin = (Basis) =>
           text: `${this._t("Empfehlung")} · ${this._t(ZUSTAENDE[empfehlung.state])}`,
           grund: schmalVorGrad(empfehlung.attributes.begruendung || ""),
           offen: true,
+        };
+      }
+      if (zustand.attributes.nicht_geschrieben) {
+        const art = zustand.attributes.gilt || "nicht_geschrieben";
+        return {
+          art,
+          symbol: AUTOMATIK_SYMBOLE[art] || "mdi:robot-outline",
+          text: schmalVorGrad(zustand.attributes.kurz || ""),
+          grund: schmalVorGrad(zustand.attributes.begruendung || ""),
+          offen: false,
         };
       }
       // Im Programm greift die Automatik nicht ein; der Normalfall braucht keine eigene Zeile.

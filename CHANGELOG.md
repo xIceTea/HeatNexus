@@ -17,6 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
+- BioWIN: Weitere Werte der Werksebene tragen einen Namen, etwa „Brennstoffmenge bis Reinigung“.
 
 ### Geändert
 
@@ -31,6 +32,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Wartung: Die Karte „Zu tun“ erscheint nur noch, wenn etwas ansteht.
+- Auswertung und Wartung: Alle Fenster sind gleich aufgebaut, Listen klappen darunter auf.
+- Auswertung: Verlässlichkeit, Vergleichswerte und Quelle stehen im Fenster unter „Details“.
+- Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
+- Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
+- Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
+- Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
 - Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
@@ -45,6 +52,25 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Zählerstände können nur noch Administratoren nachtragen.
+- Automatik: Fallen viele Raumfühler aus, endet „Nur Warmwasser“ jetzt nach zwei Stunden.
+- Automatik: Ein dauerhaft offener Fensterkontakt hält „Nur Warmwasser“ nicht mehr fest.
+- Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
+- Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
+- Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
+- Zähler: Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
+- Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
+- Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
+- Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
+- Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
+- Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
+- Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
+- Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
+- Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
+- Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
+- Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
+- Strompreis: „Zum Tarif“ fehlt, wenn der Reiter „Steuerung“ ausgeblendet ist.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
@@ -93,8 +119,17 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
+- Automatik: Antwortet die Steuerung nicht, steht im Kopf, seit wann und was das bedeutet.
+- Automatik: Ein nicht angenommener Eingriff steht als geplant da, mit Grund und nächstem Versuch.
+- Automatik: Bei offenem Fenster nennt die Begründung den Kontakt und den Beginn.
+- Automatik: Ein fehlender Raumfühler steht mit Namen und Abhilfe an der Kachel.
+- Übersicht, Wartung und Dashboard: Ein Ausfall der Steuerung steht mit Beginn und Abhilfe da.
+- Übersicht: Lehnt die Steuerung das Passwort ab, sagt „Meldungen“, wo es neu einzugeben ist.
+- Schnellzugriff: Tasten und Auswahlfelder sind gesperrt, solange die Steuerung nicht antwortet.
+- Einrichtung und Reparaturen: Die Hinweise zur Adresse sagen jetzt, wie es weitergeht.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
+- BioWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
@@ -110,7 +145,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
-- Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Die Fenster für Räume, Strompreis und Heizkosten passen sich der Bildschirmbreite an ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
 - Steuerung: Ein zweites Warmwassermodul und ein zweiter Kessel mit Lagerraumbefüllung haben eigene Karten.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.

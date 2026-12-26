@@ -57,12 +57,11 @@ pruefen(!zeilen(befund({ laufliste: KURZ, kurz_min: null })).some((z) => z.kurz)
 const laufspur = element._befundSpur(befund({ laufliste: KURZ, kurz_min: 60, je_tag: [["2026-10-01", 2]] }));
 pruefen(laufspur.stuecke.length === 3 && laufspur.stuecke[0].tipp.includes("06:06") && laufspur.stuecke[2].ton.includes("hinweis"), "Die Spur zeigt die Läufe, links den ältesten", laufspur);
 
-const umschalten = element._befundLaeufe(befund({ laufliste: LISTE, je_tag: [["2026-10-01", 2], ["2026-10-02", 3]] }));
-const [taste1, taste2] = umschalten.querySelectorAll(".befund-umschalt");
-pruefen(text(taste1) === "Läufe" && !umschalten.querySelector(".befund-laufliste").hidden && umschalten.querySelector(".befund-feld").hidden, "Das Fenster beginnt mit den Läufen", text(taste1));
-taste2.ausloesen("click");
-pruefen(umschalten.querySelector(".befund-laufliste").hidden && !umschalten.querySelector(".befund-feld").hidden && taste2.getAttribute("aria-pressed") === "true", "„Tage“ zeigt die Betriebsstunden je Tag", null);
-element._laufansicht = "laeufe";
+const mitTagen = befund({ laufliste: LISTE, je_tag: [["2026-10-01", 2], ["2026-10-02", 3]] });
+const tagesbild = element._befundEinBild(mitTagen);
+pruefen(tagesbild.querySelectorAll(".ablesbar").length === 2, "Das Fenster zeigt die Betriebsstunden je Tag", null);
+const klappen = element._befundZeilen({ b: mitTagen, abschnitt: { kennung: "k" }, anlageId: "a" }).querySelectorAll(".bf-klappe");
+pruefen(text(klappen[0]).startsWith("Letzte Läufe3") && klappen[0].querySelectorAll(".befund-lauf").length === 3, "Die Läufe klappen darunter auf", text(klappen[0]));
 
 const kachel = element._befundKachel({ abschnitt: { kennung: "k" }, b: laufend, anlageId: "a" }, null, { breit: true });
 pruefen(text(kachel).includes("je Start · 1 Lauf seit gestern"), "Die breite Kachel nennt die Läufe seit gestern", text(kachel));
@@ -97,5 +96,8 @@ pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySele
 
 pruefen(element._befundLaeufe(befund({ laufliste: [] })) === null && element._befundLaeufe(befund({})) === null, "Ohne Läufe keine Liste", null);
 pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("stehen die Brennerläufe") && !element._befundHilfe(befund({})).includes("stehen die Brennerläufe"), "Die Erklärung nennt die Liste nur mit Läufen", null);
+
+const wirkung = { art: "starts", status: "unauffaellig", angaben: { laufzeit: { prozent: -5 }, starts: { prozent: -12 } } };
+pruefen(!element._befundHilfe(wirkung).includes("bis zur nächsten Reinigung") && element._befundHilfe(wirkung) !== "", "„Wirkung der Automatik“ behält die eigene Erklärung", element._befundHilfe(wirkung));
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

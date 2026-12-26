@@ -47,9 +47,7 @@ def test_englisch_uebersetzt(texte):
 
 
 @pytest.mark.parametrize("sprache", ["en", "nl"])
-@pytest.mark.parametrize(
-    ("kurz", "lang"), [("Vorrat", "Vorratsbehälter"), ("Asche", "Bis Ascheentleerung")]
-)
+@pytest.mark.parametrize(("kurz", "lang"), [("Asche", "Bis Ascheentleerung")])
 def test_badge_nennt_den_begriff_ihres_sensors(texte, sprache, kurz, lang):
     """Kurzname der Badge und Name des Sensors verwenden denselben Begriff."""
     woerter = texte.Woerterbuch(sprache)

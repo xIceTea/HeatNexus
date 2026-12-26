@@ -104,14 +104,14 @@ def preisquelle(lieferung: Lieferung | None) -> str | None:
 def _ganzzahl(wert) -> int | None:
     try:
         return int(float(wert))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
 def _zahl(wert) -> float | None:
     try:
         return float(str(wert).replace(",", "."))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

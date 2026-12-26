@@ -3225,6 +3225,219 @@ class _OhneAntwort(Exception):
     translation_key = "schreiben_ohne_antwort"
 
 
+async def test_nicht_geschriebener_eingriff_gilt_nur_als_geplant(hass, szenario, freezer):
+    """Der Zustand der Entität bleibt; Panel und Attribute sagen, dass er nicht an der Steuerung steht."""
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten")
+    entitaet = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    entitaet.hass = hass
+    echt = sz.laufzeit.steller._schreiben
+
+    async def schreiben(_oid, _wert):
+        raise _OhneAntwort("keine Antwort")
+
+    sz.laufzeit.steller._schreiben = schreiben
+    await sz.takte()
+    kreis = await sz.kreis()
+    attribute = entitaet.extra_state_attributes
+    assert kreis["zustand"] == entitaet.native_value == "sonnentag"
+    assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
+    assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
+    assert kreis["begruendung"].startswith("Geplant: ")
+    assert attribute["begruendung"].startswith("Geplant: ")
+    assert attribute["kurz"] == "Nicht geschrieben"
+    assert attribute["nicht_geschrieben"] == "ohne_antwort"
+
+    sz.laufzeit.steller._schreiben = echt
+    freezer.tick(timedelta(minutes=6))
+    await sz.takte()
+    kreis = await sz.kreis()
+    assert (kreis["zustand"], kreis["nicht_geschrieben"]) == ("sonnentag", None)
+    assert not kreis["begruendung"].startswith("Geplant: ")
+
+
+async def _keine_antwort(_oid, _wert):
+    raise _OhneAntwort("keine Antwort")
+
+
+def _attribute(hass, sz) -> dict:
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+
+    entitaet = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    entitaet.hass = hass
+    return entitaet.extra_state_attributes
+
+
+async def _ohne_antwort_geplant(hass, szenario, **konfig) -> Szenario:
+    """Der Sonnentag ist entschieden, die Steuerung hat auf das Schreiben nicht geantwortet."""
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten", **konfig)
+    sz.laufzeit.steller._schreiben = _keine_antwort
+    await sz.takte()
+    assert sz.laufzeit.steller.hindernis.grund == "ohne_antwort"
+    return sz
+
+
+async def test_nicht_geschriebenes_bleibt_stehen_waehrend_die_regel_neu_zaehlt(
+    hass, szenario, freezer
+):
+    """Der nächste Takt zählt erst wieder; Grund und nächster Versuch bleiben bis dahin sichtbar."""
+    sz = await _ohne_antwort_geplant(hass, szenario)
+    for _ in range(2 * sz.laufzeit.werte.beginn_laeufe):
+        freezer.tick(timedelta(minutes=5))
+        await sz.takte(1)
+        kreis = await sz.kreis()
+        assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
+        assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
+        assert kreis["begruendung"].startswith("Geplant: Sonnenquote ")
+        assert "in Sicht" not in kreis["begruendung"]
+
+
+async def test_will_die_regel_den_eingriff_nicht_mehr_verschwindet_der_grund(
+    hass, szenario, freezer
+):
+    """Solange nur gezählt wird, bleibt er stehen; das offene Fenster geht der Regel vor."""
+    kontakt = "binary_sensor.fenster"
+    hass.states.async_set(kontakt, "off")
+    sz = await _ohne_antwort_geplant(hass, szenario, fenster=[kontakt])
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte(1)
+    assert (await sz.kreis())["nicht_geschrieben"] is not None
+
+    hass.states.async_set(kontakt, "on")
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte(1)
+
+    kreis = await sz.kreis()
+    assert (kreis["zustand"], kreis["nicht_geschrieben"]) == ("fenster", None)
+    assert not kreis["begruendung"].startswith("Geplant: ")
+
+
+@pytest.mark.parametrize("alt", [False, True], ids=["neues_format", "altes_format"])
+async def test_nach_dem_neustart_bleibt_nicht_geschriebenes_geplant(hass, szenario, alt):
+    """Schweigt die Steuerung weiter, läuft die Regel nicht; der geladene Stand muss es selbst sagen."""
+    sz = await _ohne_antwort_geplant(hass, szenario)
+    zustand = json.loads(json.dumps(sz.laufzeit.als_dict()))
+    if alt:
+        zustand.pop("vorhaben", None)
+
+    sz.coordinator.erste_antwort.clear()
+    laufzeit = await sz.neu_starten(zustand)
+
+    assert laufzeit.zustand.value == "sonnentag"
+    kreis = await sz.kreis()
+    assert (kreis["nicht_geschrieben"] is None) is alt
+    assert kreis["begruendung"].startswith("Geplant: ") is not alt
+
+
+@pytest.mark.parametrize(
+    "roh",
+    [None, "x", {}, {"grund": "neu"}, {"grund": "budget", "text": 1, "zustand": "x", "arten": []}],
+)
+def test_unlesbares_vorhaben_im_store_ergibt_keines(roh):
+    from custom_components.heatnexus.automatik.vorhaben import aus_dict
+
+    assert aus_dict(roh) is None
+
+
+async def test_beim_ausfall_wartet_der_kurztext_auf_die_steuerung(hass, szenario):
+    """Der Zustandswert bleibt; Beginn und Ende des Ausfalls melden sich sofort."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus.automatik.laufzeit import SIGNAL_AKTUALISIERT
+
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten", takte=True)
+    gemeldet = []
+    ab = async_dispatcher_connect(
+        hass, SIGNAL_AKTUALISIERT.format(HEIZKREIS), lambda: gemeldet.append(1)
+    )
+    kurz = _attribute(hass, sz)["kurz"]
+    for antwortet, erwartet in ((False, "Wartet auf die Steuerung"), (True, kurz)):
+        sz.coordinator.last_update_success = antwortet
+        gemeldet.clear()
+        sz.laufzeit._merken()
+        sz.laufzeit._merken()
+        await hass.async_block_till_done()
+        assert gemeldet == [1]
+        assert _attribute(hass, sz)["kurz"] == erwartet
+        assert sz.laufzeit.zustand.value == "sonnentag"
+    ab()
+
+
+async def test_laeuft_noch_ein_eigener_eingriff_nennt_ihn_die_anzeige(hass, szenario, freezer):
+    """Der Wechsel zum Sonnentag scheiterte; an der Steuerung läuft weiter die Heizpause."""
+    from homeassistant.util import dt as dt_util
+
+    hass.config.language = "de"
+    sz = await _wechsel_ohne_antwort(szenario, freezer)
+
+    attribute = _attribute(hass, sz)
+    bis = dt_util.as_local(sz.laufzeit.gedaechtnis.absenkung_bis)
+    satz = f"An der Steuerung gilt weiter: Heizpause, 18,0 °C bis {bis:%H:%M}. Geplant: "
+    assert attribute["begruendung"].startswith(satz)
+    assert (attribute["nicht_geschrieben"], attribute["gilt"]) == ("ohne_antwort", "heizpause")
+    assert attribute["kurz"] == "Heizpause · 18,0 °C"
+
+    hass.config.language = "en"
+    text = _attribute(hass, sz)["begruendung"]
+    assert text.startswith("Still active at the controller: heating pause, 18.0 °C until ")
+    assert " Planned: " in text
+    assert not any(wort in text for wort in ("Steuerung", "Geplant", "Sonne"))
+
+
+async def test_scheitert_das_ende_der_eigenen_vorgabe_bleibt_es_sichtbar(hass, szenario, freezer):
+    """Nach dem Handeingriff läuft die eigene Vorgabe weiter, solange die Steuerung nicht antwortet."""
+    hass.config.language = "de"
+    sz = await _pause_dann_kalt(szenario, freezer)
+    vorgabe = {"/3/50/0": "2", "/2/10/0": "340", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in vorgabe.items()})
+    echt = sz.laufzeit.steller._schreiben
+    sz.laufzeit.steller._schreiben = _keine_antwort
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten()
+    # Der zweite Lauf fällt in die Sperre und schreibt nicht; sichtbar bleibt es trotzdem.
+    for _ in range(2):
+        attribute = _attribute(hass, sz)
+        assert (attribute["nicht_geschrieben"], attribute["gilt"]) == ("ohne_antwort", "pausiert")
+        assert attribute["kurz"].startswith("Pausiert bis ")
+        text = attribute["begruendung"]
+        assert text.startswith("Handeingriff – pausiert bis ")
+        assert "An der Steuerung gilt weiter: Heizpause, " in text
+        assert text.endswith("Geplant: Eigene Vorgabe beenden.")
+        freezer.tick(timedelta(minutes=5))
+        await sz.takte(1)
+
+    sz.laufzeit.steller._schreiben = echt
+    freezer.tick(timedelta(minutes=15))
+    sz.oids[f"{PREFIX}/2/10/0"] = "315"
+    await sz.takte(1)
+    assert sz.geschrieben == [ENDE]
+    attribute = _attribute(hass, sz)
+    assert attribute["nicht_geschrieben"] is None
+    assert "Geplant" not in attribute["begruendung"]
+
+
+async def test_eigene_namen_bleiben_in_jeder_sprache_stehen(hass, szenario):
+    """„Heizung“ steht auch im Wörterbuch; als Name eines Kontakts wird es nicht übersetzt."""
+    hass.config.language = "en"
+    hass.states.async_set("binary_sensor.fenster", "on", {"friendly_name": "Heizung"})
+    sz = await szenario(fenster=["binary_sensor.fenster"], modus="schalten", takte=True)
+    kreis = await sz.kreis()
+    assert kreis["begruendung"].startswith("Window open: Heizung, since ")
+
+
+async def test_offener_kontakt_steht_mit_namen_in_der_begruendung(hass, szenario):
+    hass.config.language = "de"
+    hass.states.async_set("binary_sensor.fenster", "on", {"friendly_name": "Küche"})
+    sz = await szenario(fenster=["binary_sensor.fenster"], modus="schalten", takte=True)
+    kreis = await sz.kreis()
+    assert kreis["zustand"] == "fenster"
+    assert kreis["begruendung"].startswith("Fenster offen: Küche, seit ")
+
+
 async def _wechsel_ohne_antwort(szenario, freezer) -> Szenario:
     """Die Pause geht in den Sonnentag über; `2/10` Dauer kommt an, die Antwort fehlt."""
     sz = await _pause_dann_kalt(szenario, freezer)
@@ -3425,6 +3638,97 @@ async def _nur_ww_ohne_antwort(szenario) -> Szenario:
     sz.geschrieben.clear()
     sz.oids.update({f"{PREFIX}/3/50/0": "6", f"{PREFIX}/2/9/0": "0", f"{PREFIX}/1/2/0": "0.0"})
     return sz
+
+
+async def test_nur_warmwasser_steht_gleich_im_speicher(hass, szenario, hass_storage):
+    """`3/50` Betriebswahl Heizkreis = 6 läuft nie ab; nach einem Absturz muss HeatNexus davon wissen."""
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus.automatik.verwaltung import STORE_KEY
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert (f"{PREFIX}/3/50/0", "6") in sz.geschrieben
+    sz.verwaltung.speichern()
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    stand = hass_storage[STORE_KEY]["data"]["heizkreise"][HEIZKREIS]["zustand"]
+    assert stand["gedaechtnis"]["saison"] == "nur_ww"
+    assert stand["stand"]["betriebswahl_vorher"] == 1
+
+
+async def test_haengender_fensterkontakt_haelt_nur_warmwasser_nicht_fest(hass, szenario, freezer):
+    hass.states.async_set("binary_sensor.fenster", "off")
+    sz = await szenario(ws=False, fenster=["binary_sensor.fenster"], modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.geschrieben.clear()
+
+    hass.states.async_set("binary_sensor.fenster", "on")
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=10))
+    await sz.takte()
+    assert sz.geschrieben == []
+
+    freezer.tick(timedelta(minutes=25))
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/50/0", "1")]
+
+
+async def test_defekter_aussenfuehler_der_anlage_haelt_nur_warmwasser_nicht_auf(hass, szenario):
+    """`0/0` Aussentemperatur meldet bei einem Defekt −51 °C; der eigene Fühler misst weiter."""
+    hass.states.async_set("sensor.aussen", "20.5", {"device_class": "temperature"})
+    sz = await szenario(ws=False, aussen="sensor.aussen", modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "-51.0"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+
+
+async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenario):
+    sofort = []
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit._speichern_sofort = lambda: sofort.append(1)
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    echt = sz.laufzeit.steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        raise _OhneAntwort("keine Antwort")
+
+    sz.laufzeit.steller._schreiben = schreiben
+    await sz.takte()
+    assert sofort
+
+
+async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
+    laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
+    hass.states.async_set("binary_sensor.fenster", "on")
+    beginn = laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set("binary_sensor.fenster", "unavailable")
+    assert laufzeit._fenster_seit() is None
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() == beginn
+    hass.states.async_set("binary_sensor.fenster", "off")
+    laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() > beginn
+
+
+async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):
+    hass.states.async_set("sensor.aussen", "85", {"device_class": "temperature"})
+    laufzeit = (await szenario(ws=False, aussen="sensor.aussen")).laufzeit
+    assert laufzeit._aussen() is None
 
 
 async def test_nur_warmwasser_ohne_antwort_kommt_ins_programm_zurueck(hass, szenario, freezer):

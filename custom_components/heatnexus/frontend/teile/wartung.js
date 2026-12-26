@@ -64,7 +64,7 @@ export const WartungMixin = (Basis) =>
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
-        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true },
+        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
         { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
@@ -239,11 +239,7 @@ export const WartungMixin = (Basis) =>
       const anlage = this._anlagen().find((a) => a.id === stelle.anlageId) || {};
       const zeile = ((anlage.wartung || {}).brennstoff || []).find((z) => z.adresse === BEFUELLGRAD_LAGERRAUM && z.geraet === stelle.abschnitt.kennung);
       if (!zeile) return null;
-      const liste = knoten("div", "befund-vergleich");
-      const wert = knoten("span", "befund-quelle", this._text(zeile.entity));
-      wert.dataset.roh = "";
-      liste.append(knoten("span", null, this._t("Befüllgrad Lagerraum laut Steuerung")), this._klickbar(wert, zeile.entity));
-      return liste;
+      return this._befundZeile(this._t("Befüllgrad laut Steuerung"), { wert: this._text(zeile.entity), entity: zeile.entity });
     }
 
     /** Ein Wert der Steuerung als Kachel; ein Tipp öffnet seinen Verlauf. */

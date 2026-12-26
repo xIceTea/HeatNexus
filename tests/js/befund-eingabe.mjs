@@ -44,6 +44,8 @@ const abwarten = async () => {
   for (let runde = 0; runde < 16; runde++) await Promise.resolve();
 };
 const taste = (wurzel, text) => wurzel.querySelectorAll("button").find((t) => t.textContent === text);
+// Der Tag der letzten Pflege ist eine Zeile mit Wert, keine benannte Taste.
+const pflegezeile = (wurzel) => wurzel.querySelectorAll(".bf-zeile").find((z) => z.tagName === "BUTTON");
 const felder = (element) => element.shadowRoot.querySelectorAll("input");
 
 /** Das Feld zu einer Beschriftung im offenen Fenster. */
@@ -53,8 +55,9 @@ const feldZu = (element, name) =>
 function oeffnen(befund, beschriftung, states = {}) {
   const { element, gerufen } = panelBauen();
   Object.assign(element._hass.states, states);
-  const leiste = element._befundEingabe(befund);
-  taste(leiste, beschriftung).ausloesen("click");
+  const leiste = document.createElement("div");
+  leiste.append(element._befundHaupttaste(befund) || "", element._befundLetzterTag(befund) || "");
+  (beschriftung === "Letzter Tag" ? pflegezeile(leiste) : taste(leiste, beschriftung)).ausloesen("click");
   return { element, gerufen, leiste };
 }
 
@@ -307,8 +310,21 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Datum nachtragen", BEREIT);
-  const feld = felder(element)[0];
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
+  felder(element)[0].value = "2026-09-15";
+  await speichern(element);
+  const ruf = gerufen[0];
+  if (gerufen.length !== 1 || ruf.bereich !== "date" || ruf.daten.entity_id !== DATUM || ruf.daten.date !== "2026-09-15") {
+    throw new Error(JSON.stringify(gerufen));
+  }
+  faelle.push("Datum: ein weiterer Tag lässt den eingetragenen stehen");
+}
+
+{
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
+  taste(element.shadowRoot, "Ändern").ausloesen("click");
+  if (element.shadowRoot.querySelector(".dialog-text").textContent !== "Der neue Tag ersetzt den 24.10.2026.") throw new Error("Hinweis fehlt");
+  const feld = felder(element)[1];
   if (feld.value !== "2026-10-24") throw new Error(`Vorgabe ${feld.value}`);
   feld.value = "2026-11-01";
   await speichern(element);
@@ -322,7 +338,7 @@ const LIEFERUNGEN = {
   const leer = { ...BEREIT, [DATUM]: { entity_id: DATUM, state: "unknown", attributes: {} } };
   const verdampfer = { art: "arbeitszahl", angaben: {}, eingabe: { art: "datum", entity: DATUM, pflege: "verdampfer" } };
   for (const [befund, states] of [[MIT_QUITTUNG, leer], [verdampfer, {}]]) {
-    const { element, gerufen } = oeffnen(befund, "Datum nachtragen", states);
+    const { element, gerufen } = oeffnen(befund, "Letzter Tag", states);
     felder(element)[0].value = "2026-11-01";
     await speichern(element);
     const ruf = gerufen[0];
@@ -334,7 +350,7 @@ const LIEFERUNGEN = {
 }
 
 {
-  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Datum nachtragen", BEREIT);
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
   felder(element)[0].value = "2999-01-01";
   await speichern(element);
   if (gerufen.length) throw new Error("ein Tag in der Zukunft wurde geschrieben");
@@ -352,7 +368,7 @@ const LIEFERUNGEN = {
 
 {
   const { element } = panelBauen();
-  if (element._befundEingabe({ art: "laufzeit", angaben: {} }) !== null) throw new Error("Karte ohne Eingabe zeigt Tasten");
+  if (element._befundHaupttaste({ art: "laufzeit", angaben: {}, wert: 1 }) !== null) throw new Error("Karte ohne Eingabe zeigt Tasten");
   faelle.push("ohne Eingabe: keine Tasten");
 }
 
@@ -651,7 +667,7 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
   const texte = [fuss({ ...BRENNSTOFF, wert: 40 }), fuss(ZAEHLT), fuss(abgas), fuss({ art: "laufzeit", wert: 2, angaben: {} }), fuss(ZAEHLT, { spurTasten: false })];
   if (JSON.stringify(texte) !== '["Anpassen","Erledigt",null,null,null]') throw new Error(JSON.stringify(texte));
   // Am Messwert mit Reinigungsdatum bleibt das Nachtragen im Fenster.
-  if (!taste(element._befundEingabe(abgas), "Datum nachtragen")) throw new Error("Datum nachtragen fehlt");
+  if (element._befundLetzterTag(abgas).textContent !== "Letzte Reinigung24.10.2026") throw new Error("Datum nachtragen fehlt");
   faelle.push("Fuß der Kachel: Anpassen, Erledigt oder nichts");
 }
 
@@ -673,12 +689,13 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
     { tag: "2026-01-02", quelle: "nachgetragen" },
     { tag: "2025-10-01", quelle: "uebernommen" },
   ]));
-  if (mit.textContent.includes("Zuletzt erledigt")) throw new Error("„Zuletzt erledigt“ neben der Liste");
+  if (mit.textContent.split("Zuletzt erledigt").length !== 2) throw new Error("„Zuletzt erledigt“ doppelt");
+  if (!mit.querySelector(".bf-klappe").textContent.startsWith("Zuletzt erledigt18.09.2026")) throw new Error(mit.textContent);
   const herkunft = mit.querySelectorAll(".befund-erledigt-zeile").map((zeile) => zeile.children[1].textContent);
   if (herkunft.join() !== "automatisch,automatisch,von Hand,von Hand,von Hand") throw new Error(herkunft.join());
   const ohne = fenster(element, abschnitt, pflege([]));
   if (!ohne.textContent.includes("Zuletzt erledigt")) throw new Error("ohne Liste fehlt der letzte Tag");
-  faelle.push("Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand");
+  faelle.push("Pflege: „Zuletzt erledigt“ trägt die Liste, Herkunft automatisch oder von Hand");
 }
 
 {
@@ -719,7 +736,7 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
     const k = karte(art, vorjahr);
     const tabelle = k.querySelector(".befund-vergleich");
     if (tabelle.textContent.includes("Vorschau")) throw new Error(`Vorschau in der Tabelle: ${tabelle.textContent}`);
-    const danach = k.children[k.children.indexOf(tabelle) + 1];
+    const danach = tabelle.parentNode.children[tabelle.parentNode.children.indexOf(tabelle) + 1];
     if (!danach.classList.contains("befund-leise")) throw new Error("kein leiser Satz unter der Tabelle");
     return danach.textContent;
   });

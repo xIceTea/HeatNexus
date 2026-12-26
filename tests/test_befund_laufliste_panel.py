@@ -40,8 +40,8 @@ def laufliste() -> dict:
         "Kurz ist ein Lauf nur unter der belegten Grenze und ohne Ursache",
         "Ohne belegte Grenze ist kein Lauf gelb",
         "Die Spur zeigt die Läufe, links den ältesten",
-        "Das Fenster beginnt mit den Läufen",
-        "„Tage“ zeigt die Betriebsstunden je Tag",
+        "Das Fenster zeigt die Betriebsstunden je Tag",
+        "Die Läufe klappen darunter auf",
         "Die breite Kachel nennt die Läufe seit gestern",
         "Ohne Ergebnis zeigt die Kachel die Läufe schon",
         "Zündphase, Ausbrand und Kesseltemperatur je Lauf",
@@ -55,6 +55,7 @@ def laufliste() -> dict:
         "Ältere Läufe stehen eingeklappt",
         "Ohne Läufe keine Liste",
         "Die Erklärung nennt die Liste nur mit Läufen",
+        "„Wirkung der Automatik“ behält die eigene Erklärung",
     ],
 )
 def test_laufliste_im_fenster(laufliste, fall):

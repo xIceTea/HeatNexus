@@ -40,6 +40,11 @@ def raumwert(werte: list[float | None], art: str) -> float | None:
     return min(gueltig) if art == "minimum" else sum(gueltig) / len(gueltig)
 
 
+# Was ein Raumfühler und ein Außenfühler messen können; 85 und −127 °C sind Fehlerwerte üblicher Fühler.
+RAUM_BEREICH = (-30.0, 50.0)
+AUSSEN_BEREICH = (-50.0, 60.0)
+
+
 class Messung(NamedTuple):
     """Ein Raum: Ist, eigenes Ziel und ob er Wärme anfordert."""
 
@@ -59,6 +64,12 @@ def zahl(wert: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return zahl if math.isfinite(zahl) else None
+
+
+def temperatur(wert: Any, bereich: tuple[float, float]) -> float | None:
+    """Eine Temperatur innerhalb dessen, was der Fühler messen kann; sonst nichts."""
+    grad = zahl(wert)
+    return grad if grad is not None and bereich[0] <= grad <= bereich[1] else None
 
 
 def ist_thermostat(entity_id: str) -> bool:
@@ -84,8 +95,13 @@ def messmerkmal(entity_id: str) -> str | None:
 def raum_messung(entity_id: str, zustand: str, attribute: Mapping[str, Any]) -> Messung | None:
     """Ist, eigenes Ziel und Wärmeanforderung eines Raums; ein Sensor kennt nur den Ist-Wert."""
     if (merkmal := messmerkmal(entity_id)) is None:
-        return None if (ist := zahl(zustand)) is None else Messung(ist, None, None)
-    if zustand in NICHT_ERREICHBAR or (ist := zahl(attribute.get(merkmal))) is None:
+        return (
+            None if (ist := temperatur(zustand, RAUM_BEREICH)) is None else Messung(ist, None, None)
+        )
+    if (
+        zustand in NICHT_ERREICHBAR
+        or (ist := temperatur(attribute.get(merkmal), RAUM_BEREICH)) is None
+    ):
         return None
     if zustand == "off":
         return Messung(ist, None, False, aus=True)

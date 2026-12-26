@@ -2100,13 +2100,17 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     tipps: [...fenster().querySelector(".befund-spur").querySelectorAll(".zp-stueck")].map((s) => s.dataset.tipp),
     achse: fenster().querySelector(".befund-achse").children.map(text),
     tabelle: fenster().querySelector(".befund-vergleich").children.map(text),
-    tasten: [...fenster().querySelectorAll("button")].map(text),
+    tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
+    klappen: [...fenster().querySelectorAll(".bf-klappe")].map((k) => k.dataset.klappe),
   };
+  // Eine aufgeklappte Zeile bleibt beim Neuladen offen.
+  fenster().querySelector(".bf-klappe").open = true;
   // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
   flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
   flaeche._befundFensterNeu();
   bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
-  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Schließen").ausloesen("click");
+  bilanz.befund.fenster.offenGeblieben = fenster().querySelector(".bf-klappe").open;
+  fenster().querySelector(".hilfe-zu").ausloesen("click");
   bilanz.befund.fenster.zu = !fenster();
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
 
@@ -2114,7 +2118,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   kacheln().find((k) => text(k).includes("Wärmespeicher")).ausloesen("click");
   bilanz.befund.ohne = {
     grund: text(fenster().querySelector(".befund-ohne")),
-    tasten: [...fenster().querySelectorAll("button")].map(text),
+    tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
   };
   [...fenster().querySelectorAll("button")].find((t) => text(t) === "Zur Automatik").ausloesen("click");
   bilanz.befund.ohne.reiter = flaeche._reiter;
@@ -2138,6 +2142,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const leer = { ...wirkung, starts: { ...wirkung.starts, spanne: [-40, 5] } };
   bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
   const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
+  const kalender = { ...befund("pflege_wartung", "hinweis", -5, { rest_h: 900, grenze: "kalender", datum: "2026-01-05" }) };
+  bilanz.befund.kalendergrenze = flaeche._befundSatz(kalender);
   bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
   const seiten = { ein: -6.4, aus: -7.1 };
   const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1, ein: 16.6, aus: 17.9, seite: "aus", seiten, ursache: "unbekannt" }), einheit: "°C", vergleich: { eingestellt: 24 } };
@@ -2361,7 +2367,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   bilanz.wartungKacheln.mitVorrat.selbstFenster = text(wurzel.querySelector(".dialog-titel"));
   flaeche._befundFensterSchliessen();
   karte("Brennstoff").querySelector(".befund-kachel").ausloesen("click");
-  bilanz.wartungKacheln.mitVorrat.fenster = wurzel.querySelectorAll(".befund-vergleich").some((l) => text(l).includes("Befüllgrad Lagerraum laut Steuerung"));
+  bilanz.wartungKacheln.mitVorrat.fenster = wurzel.querySelectorAll(".bf-zeile").some((z) => text(z).startsWith("Befüllgrad laut Steuerung"));
   flaeche._befundFensterSchliessen();
   const ohneWert = { ...stand.abschnitte[1], befunde: [befund("pflege_ascheaustragung", "braucht_daten", null, {}, "pflege")] };
   zeigen("wartung", { [anlage.id]: { ...vollerStand, abschnitte: [ohneWert] } }, mitZaehler);
@@ -2428,14 +2434,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   leerePflege.ausloesen("click");
   bilanz.wartungKacheln.quelle.fensterOhneRest = {
     grund: text(wurzel.querySelector(".befund-ohne")),
-    tasten: wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").map(text),
+    tasten: wurzel.querySelectorAll(".bf-haupt").map(text),
   };
   flaeche._befundFensterSchliessen();
   zeigen("wartung", { [anlage.id]: quellenStand(mitRest) }, { ...anlage.wartung, saecke });
   karte("Pflege").querySelector(".befund-kachel").ausloesen("click");
   const zeilen = wurzel.querySelector(".befund-vergleich").children.map(text);
   const vorErledigt = dienstAufrufe.length;
-  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Erledigt").ausloesen("click");
+  wurzel.querySelectorAll(".bf-haupt").find((t) => text(t) === "Erledigt").ausloesen("click");
   const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
   [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
   await sackRunde();
@@ -2462,7 +2468,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 // Karte „Im Blick“ der Übersicht
 //
 // Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und Kennwerte mit Hinweis.
-// „In Übersicht anzeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
+// „In Übersicht zeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
 // ---------------------------------------------------------------------------
 {
   const anlage = daten.anlagen[0];
@@ -2507,16 +2513,16 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   zeigen("uebersicht", { [anlage.id]: stand });
   bilanz.imBlick = { vorgabe: kacheln(), folge: wurzel.querySelector(".raster").children.map((k) => text(k.querySelector("h2"))).slice(0, 3) };
 
-  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als gedrückte Taste.
+  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als Schalter.
   karte().querySelector(".befund-kachel").ausloesen("click");
-  const symbol = () => nadel().querySelector("ha-icon").getAttribute("icon");
-  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), gedrueckt: nadel().getAttribute("aria-pressed") };
-  bilanz.imBlick.fensterSymbol = symbol();
+  const schalter = () => nadel().querySelector(".automatik-schalter").classList.contains("an");
+  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), an: nadel().getAttribute("aria-checked") };
+  bilanz.imBlick.fensterSchalter = schalter();
   nadel().ausloesen("click");
   bilanz.imBlick.abgewaehlt = {
     taste: text(nadel()),
-    gedrueckt: nadel().getAttribute("aria-pressed"),
-    symbol: symbol(),
+    an: nadel().getAttribute("aria-checked"),
+    schalter: schalter(),
     kacheln: kacheln(),
     gesendet: gesendet.at(-1),
   };

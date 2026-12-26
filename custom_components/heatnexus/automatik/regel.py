@@ -23,6 +23,9 @@ from .zahlen import kelvin
 AT_FROST = 3.0
 RAUM_MIN = 16.0
 OHNE_DATEN_MAX = timedelta(hours=2)
+# So lange hält ein offener Fensterkontakt die Rückkehr aus nur Warmwasser zurück.
+FENSTER_MAX = timedelta(minutes=30)
+FENSTER_TEXT = "Fenster offen – Entscheidungen ausgesetzt."
 SAISON_RAUM_K = 0.5
 ZU_KALT_K = 1.0
 SONNE_RAUM_K = 0.3
@@ -152,6 +155,9 @@ class Lage:
     # Seit wann weniger als die Hälfte der eingerichteten Räume einen Wert liefert.
     raeume_fehlen_seit: datetime | None = None
     fenster_offen: bool = False
+    # Seit wann ein Fensterkontakt offen meldet; `None` beim erkannten Temperatursturz.
+    fenster_seit: datetime | None = None
+    fenster_namen: tuple[str, ...] = ()
     # `None`: Die eigene Absenkung läuft, und der Stand einer Person fehlt.
     abwesend: bool | None = False
     pausiert_bis: datetime | None = None
@@ -508,17 +514,24 @@ def _zurueck(lage: Lage, g: Gedaechtnis, grund: str) -> Entscheidung:
     )
 
 
+def _waerme_moeglich(lage: Lage, w: Werte) -> bool:
+    """Ob der Heizkreis nach der Außentemperatur gebraucht werden kann; ohne Messwert ja."""
+    ab = grenze(lage, w) + w.hysterese
+    return any(at is None or at <= ab for at in (lage.at, lage.at_gedaempft))
+
+
 def _sicherheit(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     # Frost zählt nur bei abgeschaltetem Heizkreis; kalte klare Tage bringen die meiste Sonne.
-    if g.saison == NUR_WW and lage.at is not None and lage.at < AT_FROST:
-        anlass = f"Außen {_zahl(lage.at)}\u202f°C"
+    # Der kältere Fühler gilt: Ein eigener Außenfühler kann stehen geblieben sein.
+    at = min((x for x in (lage.at, lage.at_steuerung) if x is not None), default=None)
+    # Fehlen nur einzelne Räume, eilt die Rückkehr nicht, solange es über der Heizgrenze warm ist.
+    raeume_fehlen = lage.raeume_fehlen_seit if _waerme_moeglich(lage, w) else None
+    fehlen = [x for x in (lage.daten_fehlen_seit, raeume_fehlen) if x is not None]
+    if g.saison == NUR_WW and at is not None and at < AT_FROST:
+        anlass = f"Außen {_zahl(at)}\u202f°C"
     elif lage.raum is not None and lage.raum < RAUM_MIN:
         anlass = f"Raum {_zahl(lage.raum)}\u202f°C"
-    elif (
-        g.saison == NUR_WW
-        and lage.daten_fehlen_seit is not None
-        and dauer(lage.daten_fehlen_seit, lage.jetzt) >= OHNE_DATEN_MAX
-    ):
+    elif g.saison == NUR_WW and fehlen and dauer(min(fehlen), lage.jetzt) >= OHNE_DATEN_MAX:
         anlass = "Seit zwei Stunden ohne Messwerte"
     else:
         return None
@@ -566,10 +579,27 @@ def _fremde_vorgabe(
     return Entscheidung(Zustand.PAUSIERT, (), text, g)
 
 
+def _fenster_text(lage: Lage) -> str:
+    """Welche Kontakte seit wann offen melden; ein nur am Temperatursturz erkanntes Fenster hat keinen Namen."""
+    if not lage.fenster_namen or lage.fenster_seit is None:
+        return FENSTER_TEXT
+    beginn = lage.fenster_seit.astimezone(lage.jetzt.tzinfo)
+    seit = _uhr(beginn) if beginn.date() == lage.jetzt.date() else f"{beginn:%d.%m. %H:%M}"
+    ende = "es geschlossen ist" if len(lage.fenster_namen) == 1 else "alle geschlossen sind"
+    namen = ", ".join(lage.fenster_namen)
+    return f"Fenster offen: {namen}, seit {seit}. Die Automatik entscheidet weiter, sobald {ende}."
+
+
 def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     if not lage.fenster_offen:
         return None
-    return Entscheidung(Zustand.FENSTER, (), "Fenster offen – Entscheidungen ausgesetzt.", g)
+    # Nur Warmwasser läuft an der Steuerung nie ab; ein hängender Kontakt darf die Rückkehr nicht sperren.
+    ruht = Entscheidung(Zustand.FENSTER, (), _fenster_text(lage), g)
+    lange = lage.fenster_seit and dauer(lage.fenster_seit, lage.jetzt) >= FENSTER_MAX
+    raeume_da = lage.raum is not None and lage.raeume_fehlen_seit is None
+    if lange and g.saison == NUR_WW and soll is not None and raeume_da:
+        return _rueckkehr_ohne_prognose(lage, g, soll, w) or ruht
+    return ruht
 
 
 def _rueckkehr_ohne_prognose(
@@ -708,6 +738,9 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
     # Wo die Steuerung jetzt oder in der Nacht wieder heizen will, hielte nur Warmwasser nicht bis morgen.
     unten = schwelle - w.hysterese
     if any(wert is not None and wert < unten for wert in (lage.at, lage.minimum_bis_morgen)):
+        return None
+    # Sonst holte der Frostschutz den Heizkreis im nächsten Lauf zurück.
+    if lage.at_steuerung is not None and lage.at_steuerung < AT_FROST:
         return None
     warm = lage.at_gedaempft is not None and lage.at_gedaempft > schwelle + w.hysterese
     tiefer = (

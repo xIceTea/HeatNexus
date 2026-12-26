@@ -45,18 +45,21 @@ from ..const import (
     PROFILE,
     PROFILE_EINSTELLWERTE_TRAEGE,
     SYSTEMZEIT_NAMEN,
+    TAGESWERTE,
     UHR_TIMEOUT,
     VORMERK_MAX_ALTER_S,
 )
-from ..device_db import get_layers
+from ..device_db import get_layers, get_ruecksetzwerte
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
+from . import schreibsperre
 from .abrufumfang import TAG_S, umfang, ziele_im_profil
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
     alarmcode_stoerung,
+    endliche_zahl,
     gleicher_wert,
     gnmn_aus_oid,
     profil_ohne_wahl,
@@ -504,6 +507,18 @@ class AbrufMixin:
                 if d.get("type") in POLL_TYPEN_STELLWERT:
                     stellwerte.add(d["oid"])
         self._messwerte = beschrieben - stellwerte
+        # Rücksetzbare Zähler und Tageswerte der Steuerung dürfen jederzeit fallen, ebenso
+        # Restmengen in kg; der Gesamtverbrauch steht in `NUR_AUFWAERTS`.
+        self._zaehler = {
+            d["oid"]
+            for d in self.devices
+            if d.get("oid")
+            and d["oid"] not in stellwerte
+            and d.get("state_class") == "total_increasing"
+            and d.get("unit") != "kg"
+            and gnmn_aus_oid(d["oid"]) not in TAGESWERTE
+            and gnmn_aus_oid(d["oid"]) not in get_ruecksetzwerte(d.get("fct_type"))
+        }
         self.poll_oids, self._ruhend, self.poll_class = self._adressen_im_profil(
             self.devices, self.profil
         )
@@ -573,7 +588,9 @@ class AbrufMixin:
         gelesen = {
             oid: wert
             for oid, wert in results
-            if wert is not FEHLGESCHLAGEN and not self._ueberholt(oid, beginn)
+            if wert is not FEHLGESCHLAGEN
+            and not self._ueberholt(oid, beginn)
+            and oid not in self._rueckschritte
         }
         return self.ueberlagern(gelesen)
 
@@ -614,6 +631,9 @@ class AbrufMixin:
             if plan is not None and oid not in plan:
                 continue
             self._gilt_ab[oid] = beginn
+            if self._rueckschritt_abwarten(oid, wert):
+                self._rest.add(oid)
+                continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
             self.gelesen[oid] = jetzt
@@ -622,6 +642,25 @@ class AbrufMixin:
             else:
                 self._rest.discard(oid)
         return misslungen
+
+    def _rueckschritt_abwarten(self, oid: str, wert: str | None) -> bool:
+        """Ob ein Zähler rückwärts läuft und die nächste Lesung das erst bestätigen muss.
+
+        Home Assistant hielte eine einzelne falsche 0 für einen Neubeginn und zählte danach den
+        ganzen Stand noch einmal. Verglichen wird mit der letzten Zahl, auch über eine Leermarke hinweg.
+        """
+        if oid not in self._zaehler and gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            return False
+        if (neu := endliche_zahl(wert)) is None:
+            return False
+        alt = self._zaehlerstand.get(oid)
+        bestaetigt = oid in self._rueckschritte or oid in self._nachtraege
+        if alt is not None and neu < alt and not bestaetigt:
+            self._rueckschritte.add(oid)
+            return True
+        self._rueckschritte.discard(oid)
+        self._zaehlerstand[oid] = neu
+        return False
 
     def vormerken(self, oid: str, wert: str) -> None:
         """Einen geschriebenen Wert bis zur Bestätigung durch die Anlage anzeigen.
