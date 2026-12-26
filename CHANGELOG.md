@@ -80,6 +80,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
+- Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
 - Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
 - PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.

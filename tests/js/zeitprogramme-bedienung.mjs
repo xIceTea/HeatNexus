@@ -381,7 +381,7 @@ abschnitt("vorleser", () => {
 
 // --- Vorleser: Stift und „Aktivieren“ nennen ihr Programm, der Fokus folgt dem Namensfeld -----
 abschnitt("benennen", () => {
-  const { wurzel } = bauen();
+  const { wurzel, flaeche } = bauen();
   aufklappen(wurzel, "heizen");
   const heizen = () => gruppe(wurzel, "heizen");
   const stift = () => heizen().querySelector(".zp-stift");
@@ -396,7 +396,19 @@ abschnitt("benennen", () => {
   const geoeffnet = lage();
   heizen().querySelector(".zp-abbrechen").ausloesen("click");
   const geschlossen = lage();
+  // Ein Wechsel des Reiters baut die Seite neu; der getippte Name steht danach noch da.
+  const feld = () => heizen().querySelector(".zp-bezeichnung");
+  stift().ausloesen("click");
+  feld().value = "Ferien";
+  feld().ausloesen("input");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  const nachNeubau = feld() && feld().value;
+  heizen().querySelector(".zp-abbrechen").ausloesen("click");
+  stift().ausloesen("click");
+  const nachAbbruch = feld().value;
   return {
+    entwurf: [nachNeubau, nachAbbruch],
     namen: [stift(), heizen().querySelector(".zp-aktivieren")].map((taste) => taste.getAttribute("aria-label")),
     vorher, geoeffnet, geschlossen,
   };

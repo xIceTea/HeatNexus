@@ -468,7 +468,7 @@ export const BefundEingabeMixin = (Basis) =>
       if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen" }))) return;
       try {
         await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Erledigung nicht gelöscht", err);
         this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
@@ -489,7 +489,7 @@ export const BefundEingabeMixin = (Basis) =>
       if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Lieferung nicht gelöscht", err);
         this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
@@ -706,7 +706,7 @@ export const BefundEingabeMixin = (Basis) =>
           await gewaehlt.speichern(werte);
           zu();
           if (nachher) nachher();
-          this._befundLaden();
+          this._befundNachSchreiben();
         } catch (err) {
           console.warn("HeatNexus: Eingabe nicht gespeichert", err);
           gesendet = sichern.disabled = false;

@@ -121,6 +121,7 @@ const befund = {};
   let nachgefasst = 0;
   flaeche._zeitgeber(() => nachgefasst++, 5000);
   flaeche._takt(() => nachgefasst++, 1000);
+  await abwarten();
   flaeche._anordnungSichern("uebersicht", { karten: ["a"] });
   flaeche.disconnectedCallback();
   zeit.zeitLaufenLassen();
@@ -133,6 +134,7 @@ const befund = {};
 {
   const geschrieben = async (danach) => {
     const { flaeche, gerufen } = bauen();
+    await abwarten();
     flaeche._anordnungSichern("uebersicht", { spalten: 3 });
     danach(flaeche);
     zeit.zeitLaufenLassen();
