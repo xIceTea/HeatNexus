@@ -776,6 +776,34 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
+async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
+    hass, anlage, monkeypatch
+):
+    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand der Reinigung davor zurück."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege, quellenziele
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 200.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    davor = heute - timedelta(days=20)
+    stand = pflege.laufzeit_erledigt({}, davor, 200.0)
+    for tage in range(19, 0, -1):
+        stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)
+    stand = pflege.laufzeit_erledigt(stand, heute, 200.0)
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", stand)
+
+    await datum.async_erledigung_loeschen(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert (eintrag["rest"], eintrag["zuletzt"]) == (200.0 - 19 * 9.0, str(davor))
+
+
 async def test_purowin_bekommt_keine_taste(hass, anlage):
     from custom_components.heatnexus.befund import pflege_entitaeten as pe
 
