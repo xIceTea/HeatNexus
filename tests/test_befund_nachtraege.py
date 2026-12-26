@@ -142,16 +142,37 @@ async def test_ein_nachtrag_steht_mit_zeit_benutzer_und_beiden_staenden_da(
     assert neu["zurueck"] is None
 
 
-async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage):
+def _zaehler(hass, anlage, benutzer: str | None):
     from homeassistant.core import Context
 
     from custom_components.heatnexus.sensor import WindhagerGenericSensor
 
     beschreibung = anlage.s.koordinator.data["devices"][1]
     entity = WindhagerGenericSensor(anlage.s.koordinator, beschreibung)
-    entity.async_set_context(Context(user_id="abc"))
-    await entity.async_zaehler_nachtragen(9400)
-    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == "abc"
+    entity.hass = hass
+    entity.async_set_context(Context(user_id=benutzer))
+    return entity
+
+
+async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage, hass_admin_user):
+    await _zaehler(hass, anlage, hass_admin_user.id).async_zaehler_nachtragen(9400)
+    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == hass_admin_user.id
+
+
+@pytest.mark.parametrize("felder", [{"wert": 9400}, {"dazu": 8200}])
+async def test_nur_ein_administrator_traegt_nach(hass, anlage, hass_read_only_user, felder):
+    """Zurücknehmen darf auch nur er; ein gelöschter Benutzer zählt wie einer ohne Recht."""
+    from homeassistant.exceptions import Unauthorized
+
+    for benutzer in (hass_read_only_user.id, "geloescht"):
+        with pytest.raises(Unauthorized):
+            await _zaehler(hass, anlage, benutzer).async_zaehler_nachtragen(**felder)
+    assert anlage.s.gesendet == []
+
+
+async def test_eine_automation_traegt_ohne_benutzer_nach(hass, anlage):
+    await _zaehler(hass, anlage, None).async_zaehler_nachtragen(9400)
+    assert anlage.s.gesendet == ["9400"]
 
 
 async def test_die_ruecknahme_behaelt_gezaehltes_und_geht_je_nachtrag_einmal(
