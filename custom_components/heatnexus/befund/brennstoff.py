@@ -115,6 +115,14 @@ def tagesverbrauch(
     return {t: round(v * faktor, 4) for t, v in roh.items()}
 
 
+def mit_wirkungsgrad(stand: dict[str, Any], lager: dict[str, Any]) -> dict[str, Any]:
+    """Das Lager für `energie_buchen`; ein ungelesener Wirkungsgrad ist kein Wechsel, der letzte gilt."""
+    weise, letzter = stand.get("grundlage") or (None, None)
+    if lager.get("wirkungsgrad") or not letzter or lager.get("weise") != weise:
+        return lager
+    return lager | {"wirkungsgrad": letzter}
+
+
 def energie_buchen(
     stand: dict[str, Any], lager: dict[str, Any], roh: dict[str, float], heute: date
 ) -> dict[str, Any]:

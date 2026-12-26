@@ -219,6 +219,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
 - InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
 - BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
+- BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
