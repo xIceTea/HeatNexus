@@ -277,6 +277,28 @@ async def test_nachrechnen_wartet_auf_die_eingelesene_anlage(hass, monkeypatch):
     await verwaltung.eintrag_stoppen(eintrag)
 
 
+async def test_nach_dem_einlesen_steht_der_restwert_sofort_da(hass, monkeypatch):
+    """Der erste Takt kommt erst nach fünf Minuten; gezählt wird bis dahin nichts."""
+    koordinator = Coordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_zaehler(sammler)
+    gezaehlt = []
+    monkeypatch.setattr(sammler, "_quellen_zaehlen", lambda *_: gezaehlt.append(1))
+    monkeypatch.setattr(sammler.archiv, "messen_kessel", lambda *_: gezaehlt.append(1))
+    try:
+        koordinator.last_update_success = False
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert "rest" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.last_update_success = True
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["rest"] == 140.0
+        assert sammler.befund("SN1-1-0", "pflege_hauptreinigung")["grund"] != "pflege"
+        assert not gezaehlt
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+
+
 async def test_nachrechnen_nur_fuer_veraltete_teile(hass, anlage, monkeypatch):
     """Ist nur der Stand des Abgasteils veraltet, fragt die Statistik nur dessen Reihen ab."""
     from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
