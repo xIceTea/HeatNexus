@@ -79,7 +79,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
 - Übersicht: Beim ersten Einlesen einer Anlage steht da, dass es noch läuft.
 - Wartung: Restwerte wie bei „Asche entleeren“ stehen gleich nach dem Einlesen da.
-- Ein Kessel ohne eigenen Namen erscheint mit der Bauart statt mit „-“.
+- Einrichtung: Ein Kessel ohne eigenen Namen erscheint mit der Bauart statt mit „-“.
 - Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
 - Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.

@@ -147,8 +147,8 @@ def modell(fct_type: object, klasse: str | None = None) -> str | None:
     return MODELLE.get(fct_type)
 
 
-# So meldet die Steuerung eine Funktion oder einen Knoten ohne Namen.
-OHNE_NAMEN = frozenset(("", "-"))
+# So meldet die Steuerung eine Funktion ohne Namen.
+OHNE_NAMEN = ("", "-")
 
 
 def funktionsname(
