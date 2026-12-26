@@ -2599,5 +2599,21 @@
   "Linie: erste Tage": "Line: first days",
   "{menge} verbraucht": "{menge} used",
   "{menge} am {datum}": "{menge} on {datum}",
-  "Befüllgrad laut Steuerung": "Fuel level per controller"
+  "Befüllgrad laut Steuerung": "Fuel level per controller",
+  "Neue Werte erscheinen in etwa einer Minute.": "New values appear in about a minute.",
+  "Höchstens 500 einzelne Werte sind möglich.": "At most 500 individual values are possible.",
+  "+1 Abfrage je Durchlauf": "+1 request per cycle",
+  "Keine Antwort": "No response",
+  "Die Steuerung wird gerade eingelesen.": "The controller is currently being read in.",
+  "Die Steuerung ist gerade nicht verbunden.": "The controller is currently not connected.",
+  "Die Werte konnten nicht geladen werden.": "The values could not be loaded.",
+  "„{name}“ ist nicht mehr wählbar.": "“{name}” can no longer be selected.",
+  "Werte werden geladen …": "Loading values …",
+  "Keine Treffer": "No results",
+  "Ausgewählt": "Selected",
+  "Im Umfang": "Included in scope",
+  "Wird geprüft …": "Checking …",
+  "Nicht vorhanden": "Not available",
+  "Fachparameter": "Expert parameters",
+  "Herstellerparameter": "Manufacturer parameters"
 }

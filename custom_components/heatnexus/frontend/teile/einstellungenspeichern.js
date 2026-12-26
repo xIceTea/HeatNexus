@@ -3,6 +3,8 @@
  * Gespeichert wird nur, was vom Stand am Server abweicht; den Rest kennt der Server selbst.
  */
 
+import { EINZELWERTE, LAEUFT } from "./einzelwertestand.js";
+
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
 
@@ -26,6 +28,7 @@ const FEHLER = {
   falscher_typ: T_UNGUELTIG,
   wert_ungueltig: T_UNGUELTIG,
   umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
+  zu_viele_werte: t("Höchstens 500 einzelne Werte sind möglich."),
 };
 
 const PANEL = "panel";
@@ -64,13 +67,15 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     disconnectedCallback() {
       if (super.disconnectedCallback) super.disconnectedCallback();
       const es = this._esStand;
-      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false } : null;
+      // Antworten auf laufende Anfragen kommen beim nächsten Element nicht an; es fragt selbst.
+      const ohneLaufendes = () => ({ werte: new Map(), geprueft: new Map([...es.geprueft].filter(([, stand]) => stand !== LAEUFT)) });
+      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, ...ohneLaufendes(), alt: true, speichert: false } : null;
       this._es = undefined;
       this._esLiest = false;
     }
 
     _esNeu() {
-      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set() };
+      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set(), werte: new Map(), geprueft: new Map(), suche: "" };
     }
 
     // --- Lesen ---------------------------------------------------------------
@@ -146,16 +151,17 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (this._neues) this._neues.kennungen.forEach((kennung) => es.neu.add(kennung));
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
-        // Beim Einlesen kennt der Server noch nicht jedes Feld; die Änderung wartet, bis die Steuerung verbunden ist.
-        if (!neu && this._esLiestEin(eintrag, adresse)) return;
+        // Beim Einlesen oder ohne Verbindung kennt der Server nicht jedes Feld; die Änderung wartet, bis die Steuerung verbunden ist.
+        if (!neu && this._esWartet(eintrag, adresse)) return;
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
         else es.entwurf.get(schluessel).feld = neu;
       });
+      this._ewNachladen();
     }
 
-    _esLiestEin(eintrag, adresse) {
+    _esWartet(eintrag, adresse) {
       const { steuerungen = [] } = this._es.eintraege.find((e) => e.entry_id === eintrag) || {};
-      return steuerungen.some((s) => s.adresse === adresse && s.zustand === "liest_ein");
+      return steuerungen.some((s) => s.adresse === adresse && s.zustand !== "verbunden");
     }
 
     /** Nach „Adresse ändern“ gehören die offenen Änderungen zur neuen Adresse; ihr Platz in der Liste bleibt gleich. */
@@ -214,6 +220,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         setzen: (wert) => {
           if (gleich(feld, feld.wert, wert)) es.entwurf.delete(schluessel);
           else es.entwurf.set(schluessel, { eintrag, adresse, feld, wert });
+          if (adresse) this._ewBereinigen(eintrag, adresse);
           es.fehler.clear();
           this._esPruefungVerfaellt();
           if (!es.entwurf.size) Object.assign(es, { folge: null, hinweisTage: null });
@@ -235,8 +242,11 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     /** Je Eintrag ein Auftrag mit den geänderten Feldern. */
     _esAuftraege() {
       const auftraege = new Map();
-      this._es.entwurf.forEach(({ eintrag, adresse, feld, wert }) => {
+      this._es.entwurf.forEach((offen) => {
+        const { eintrag, adresse, feld } = offen;
         if (this._esAusgeblendet(eintrag, adresse, feld)) return;
+        const wert = feld.art === EINZELWERTE ? this._ewWirksam(offen) : offen.wert;
+        if (feld.art === EINZELWERTE && !Object.keys(wert).length) return;
         if (!auftraege.has(eintrag)) auftraege.set(eintrag, { type: SPEICHERN, entry_id: eintrag, alle: {}, steuerungen: {} });
         const auftrag = auftraege.get(eintrag);
         const ort = adresse ? auftrag.steuerungen[adresse] || (auftrag.steuerungen[adresse] = {}) : auftrag.alle;
@@ -284,6 +294,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
 
     /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
     _esAblehnen(err) {
+      if (err && this._ewAblehnen(err)) return;
       const text = FEHLER[err && err.code];
       const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
@@ -314,6 +325,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esPruefungVerfaellt();
       this._esStellen();
       const antworten = [];
+      // Werte ohne Entität legt Home Assistant durch ein Neuladen an, auch wenn die Folge „sofort“ heißt.
+      const neue = this._ewNeue();
       let meldung;
       try {
         for (const auftrag of this._esAuftraege()) {
@@ -338,7 +351,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (panelAus && !es.entwurf.size) {
         this._es = null;
         this._seiteWechseln(INTEGRATIONSSEITE);
-      } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge, meldung);
+      } else if (antworten.length) {
+        const { folge } = this._esSchwerste(antworten);
+        this._esAuffrischen(folge === SOFORT && neue.anzahl && !neue.mitEntitaet ? "laedt_neu" : folge, meldung);
+      }
       else this._esStellen();
     }
 
@@ -352,15 +368,18 @@ export const EinstellungenSpeichernMixin = (Basis) =>
 
     /** Gespeichertes gilt sofort als Stand; was währenddessen neu geändert wurde, bleibt offen. */
     _esGespeichert({ entry_id: eintrag, alle, steuerungen }) {
-      [["", alle], ...Object.entries(steuerungen)].forEach(([adresse, werte]) =>
+      Object.entries(steuerungen).forEach(([adresse, werte]) => this._ewGespeichert(eintrag, adresse, werte[EINZELWERTE] || {}));
+      [["", alle], ...Object.entries(steuerungen)].forEach(([adresse, werte]) => {
         this._esFelder(eintrag, adresse).forEach((feld) => {
           if (!(feld.kennung in werte)) return;
-          feld.wert = werte[feld.kennung];
           const schluessel = schluesselVon(eintrag, adresse, feld.kennung);
           const offen = this._es.entwurf.get(schluessel);
-          if (offen && gleich(feld, offen.wert, feld.wert)) this._es.entwurf.delete(schluessel);
-        })
-      );
+          if (offen && gleich(feld, offen.wert, werte[feld.kennung])) this._es.entwurf.delete(schluessel);
+          // Einzelne Werte sind Änderungen je Adresse; gespeichert steht dort nichts.
+          if (feld.art !== EINZELWERTE) feld.wert = werte[feld.kennung];
+        });
+        if (adresse) this._ewBereinigen(eintrag, adresse);
+      });
       this._es.folge = null;
     }
 
