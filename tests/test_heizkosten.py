@@ -210,6 +210,36 @@ def test_ein_kessel_ohne_zaehler_zaehlt_schon_heute_und_seine_waerme_bleibt(monk
     assert (tag["kwh"], tag["ct"]) == (38.4, 800)
 
 
+def test_ein_takt_ohne_nennleistung_bucht_keinen_verworfenen_tag(monkeypatch):
+    """Mit der Nennleistung ist der Tag verworfen; ein ungelesener Wert darf ihn nicht dauerhaft buchen."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    fest = {"art": "pellets", "weise": "waerme", "heizwert": 4800}
+    gelesen = {"nennleistung": 25.0, "wirkungsgrad": 0.9}
+    benutzt = []
+
+    def verbrauch(_archiv, _prefix, lager, _heute):
+        benutzt.append(lager.get("wirkungsgrad"))
+        return {TAG: 0.0 if lager.get("nennleistung") else 0.1}
+
+    archiv = Archiv()
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
+    )
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "verbrauch_roh", verbrauch)
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
+    for minute, werte in enumerate((gelesen, {}, gelesen)):
+        monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_, w=werte: fest | w)
+        zeit = datetime(2026, 1, 5, 8, minute, tzinfo=UTC)
+        heizkostenlauf.messen(None, archiv, 30, None, zeit)
+        # Der Stand übersteht auch einen Neustart.
+        archiv = Archiv.aus_dict(archiv.als_dict())
+    assert archiv.kosten_tage(KESSEL)[TAG]["ct"] == 0
+    assert benutzt == [0.9, 0.9, 0.9]
+
+
 def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
     """Die Wärme je Einheit Brennstoff folgt aus dem Wirkungsgrad, gemessen wird sie nicht."""
     from custom_components.heatnexus.befund import heizkostenlauf
