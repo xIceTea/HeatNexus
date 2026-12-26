@@ -331,6 +331,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const vorlaufRueckmeldung = vorlauf ? this._rueckmeldung(vorlauf) : null;
     const stift = this._zpTaste("", "zp-taste zp-stift", (ereignis) => {
       this._zpBenennen = this._zpBenennen === programm.entity ? null : programm.entity;
+      this._zpNamensentwurf = null;
       // Geöffnet steht der Fokus im Namensfeld, geschlossen bleibt er am Stift.
       this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift", ereignis);
     });
@@ -1022,10 +1023,14 @@ export const ZeitprogrammeMixin = (Basis) =>
   /** Die eigene Bezeichnung unter den Schaltzeiten ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
   _benennenKnoten(programm) {
     const { zeile, feld } = this._bezeichnungFeld(programm);
+    // Der getippte Name übersteht einen Neuaufbau, etwa nach einem Reiterwechsel.
+    const entwurf = this._zpNamensentwurf;
+    if (entwurf && entwurf.entity === programm.entity) feld.value = entwurf.name;
+    feld.addEventListener("input", () => { this._zpNamensentwurf = { entity: programm.entity, name: feld.value }; });
     const meldung = document.createElement("div");
     meldung.className = "zp-meldung";
     const schliessen = () => {
-      this._zpBenennen = null;
+      this._zpBenennen = this._zpNamensentwurf = null;
       this._zpNeuMitFokus(".zp-stift");
     };
     const speichern = this._zpTaste("Speichern", "zp-taste betont zp-speichern", async () => {

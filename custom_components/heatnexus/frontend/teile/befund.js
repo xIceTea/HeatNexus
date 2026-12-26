@@ -208,9 +208,10 @@ export const BefundMixin = (Basis) =>
           if (!this._abgebaut && !this._zeitgeberListe.has(this._befundTakt)) {
             this._befundTakt = this._takt(() => this._befundAltern(), BEFUND_PRUEFEN_MS);
           }
-          if (this._befundUeberholt) {
-            this._befundUeberholt = false;
-            this._befund = undefined;
+          if (this._befundUeberholt || this._befundNochmal) {
+            // Nach eigenem Schreiben bleibt der gezeigte Stand stehen, bis der nächste Abruf den neuen bringt.
+            this._befund = this._befundUeberholt ? undefined : vorher;
+            this._befundUeberholt = this._befundNochmal = false;
             this._befundLaden();
             return;
           }
@@ -229,6 +230,12 @@ export const BefundMixin = (Basis) =>
           }
           this._hilfeZielZeigen();
         });
+    }
+
+    /** Nach eigenem Schreiben laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
+    _befundNachSchreiben() {
+      this._befundNochmal = Boolean(this._befundLaeuft);
+      this._befundLaden();
     }
 
     /** Den Stand holen, wenn er fehlt oder alt ist; nach einem Fehlschlag kommt der nächste Versuch von selbst. */
