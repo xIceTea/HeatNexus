@@ -258,7 +258,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.lage: regel.Lage | None = None
         # Warum die eigene Vorgabe nach einem Handeingriff noch an der Steuerung läuft.
         self._ende_offen: Hindernis | None = None
-        self.stumm = not getattr(self.coordinator, "last_update_success", True)
+        self.stumm = self._ausgefallen()
         self.stunden: list[dict[str, Any]] = []
         self._tage: list[tuple[date, float | None, float | None]] = []
         self._sonnenzeiten = {}
@@ -535,7 +535,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _merken(self, *_: Any) -> None:
         # Auch ein gescheiterter Abruf oder ein eigenes Schreiben weckt hier; frisch gelesen ist dann nichts.
         self._abgerufen = self.coordinator.gelesen_um
-        stumm = not getattr(self.coordinator, "last_update_success", True)
+        stumm = self._ausgefallen()
         if stumm != self.stumm:
             self.stumm = stumm
             async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
@@ -1513,8 +1513,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _schweigt(self) -> bool:
         """Ob die Werte der Steuerung alt sind: Ausfall, oder seit dem Start noch kein Abruf."""
-        antwortet = getattr(self.coordinator, "last_update_success", True)
-        return not (antwortet and self.coordinator.erste_antwort.is_set())
+        return self._ausgefallen() or not self.coordinator.erste_antwort.is_set()
+
+    def _ausgefallen(self) -> bool:
+        """Ob der letzte Abruf der Steuerung gescheitert ist."""
+        return not getattr(self.coordinator, "last_update_success", True)
 
     def _aussen_alt(self) -> bool:
         """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""
