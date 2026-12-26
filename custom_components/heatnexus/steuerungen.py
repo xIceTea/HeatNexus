@@ -45,6 +45,7 @@ from .entity import steuerung_kennung
 from .erkennungsstand import Umzug, beiseitelegen, store_key, systems
 from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
+from .speicher import laden_oder_leer
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
 # wählt jede Steuerung selbst; eine Abweichung gehört zu dem Gerät, an dem sie gewählt wurde.
@@ -103,7 +104,8 @@ async def seriennummern(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         client = getattr(koordinatoren.get(host), "client", None)
         nummer = system.get("kennung") or _kleinste(getattr(client, "neuron_by_node", None))
         if not nummer:
-            stand = await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host)).async_load()
+            ablage: Store = Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host))
+            stand = await laden_oder_leer(hass, ablage)
             nummer = _kleinste(((stand or {}).get("data") or {}).get("neuron_by_node"))
         if nummer:
             bekannt[host] = nummer

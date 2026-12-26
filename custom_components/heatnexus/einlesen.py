@@ -22,6 +22,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .befund.laufzeit import befund_holen
 from .const import (
     AUSSTEHEND_PAUSE,
     BACKOFF_MAX,
@@ -155,6 +156,9 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
     @callback
     def _melden(_jetzt) -> None:
         _einlesen_abgeschlossen(hass, entry, host, vollstaendig)
+        # Nach einem Einlesen mit Lücken kann der Kessel fehlen; die Nachrechnung wartet auf ein vollständiges.
+        if vollstaendig:
+            befund_holen(hass).eingelesen(entry, host)
 
     entry.async_on_unload(async_call_later(hass, MELDUNG_VERZOEGERUNG, _melden))
 

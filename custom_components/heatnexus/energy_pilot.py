@@ -20,6 +20,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
 from .erkennungsstand import ausstehend, laufzeitdaten, systems
+from .speicher import UNLESBAR
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -185,7 +186,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
             merker = SpeicherMerker(ablage, coordinator.client)
             umstellung = Umstellung(coordinator.client, merker, coordinator.async_update_listeners)
             je_anlage[host] = Steuerung(umstellung, coordinator, ablage)
-    offen = await _frische_offene(hass, entry, ablage)
+    try:
+        offen = await _frische_offene(hass, entry, ablage)
+    except UNLESBAR as fehler:
+        # Leer beginnen hieße, eine offene Umstellung zu vergessen; die übrige Anlage läuft weiter.
+        _LOGGER.error("%s: Energy Pilot ruht, Datei nicht lesbar: %s", entry.title, fehler)
+        return
     await _merker_auswerten(hass, entry, ablage, je_anlage, offen)
     await _offene_fortsetzen(hass, entry, ablage, je_anlage, offen)
     _vormerkung_einloesen(hass, entry, je_anlage)

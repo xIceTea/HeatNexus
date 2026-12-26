@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
+import traceback
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -39,6 +40,7 @@ from .zirkulation import steht_still
 if TYPE_CHECKING:
     from .verbindung_lauf import VerbindungLauf
 
+FEHLER_ABRUF = "Unerwarteter Fehler beim Abruf von %s"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -102,6 +104,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._takt = update_interval
         # Fehlschläge in Folge, gleich welcher Art; die erste Antwort setzt sie zurück.
         self._fehlschlaege = 0
+        # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
+        self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
         # Ob der Ausfall schon im Protokoll steht. Eine Anlage, die über Nacht
         # weg ist, schriebe sonst je Abruf eine Zeile.
         self._ausfall_gemeldet = False
@@ -167,7 +171,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """
         if not self._fehlschlaege:
             return self._takt
-        return min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX)
+        return max(self._takt, min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX))
 
     def _abstand_setzen(self, budget_s: int | None) -> None:
         """Den Abstand bis zum nächsten Abruf einmal bilden; am Touch mindestens den des Budgets."""
@@ -175,6 +179,14 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         if self.update_interval != neu:
             _LOGGER.debug("Abruf von %s alle %d s", self.host, neu.total_seconds())
             self.update_interval = neu
+
+    def _fehler_protokollieren(self, satz: str, fehler: Exception) -> None:
+        """Einen Fehler im eigenen Code einmal mit Ablauf melden, bei jedem weiteren Abruf nur auf Debug."""
+        ablauf = traceback.extract_tb(fehler.__traceback__)
+        merkmal = (satz, type(fehler).__name__, ablauf[-1].lineno if ablauf else None)
+        stufe = logging.DEBUG if merkmal in self._gemeldete_fehler else logging.ERROR
+        self._gemeldete_fehler.add(merkmal)
+        _LOGGER.log(stufe, satz, self.host, exc_info=True)
 
     def _ausfall_protokollieren(self, satz: str, *args) -> None:
         """Den Ausfall einmal deutlich melden, jede Wiederholung nur auf Debug."""
@@ -288,8 +300,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if not self.protokoll.unter_budget:
                 return None
             return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
-        except Exception:
-            _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
+        except Exception as err:
+            self._fehler_protokollieren("Zählung für das Zugriffsprotokoll von %s gescheitert", err)
             return None
 
     async def async_shutdown(self) -> None:
@@ -323,8 +335,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return
         try:
             self.verbindung.nach_abruf(messreihe, self.client.noch_offen, erfolgreich)
-        except Exception:
-            _LOGGER.exception("Bewertung der Verbindung zu %s gescheitert", self.host)
+        except Exception as err:
+            self._fehler_protokollieren("Bewertung der Verbindung zu %s gescheitert", err)
 
     async def _gemessen_abrufen(self, budget: float):
         """Der Abruf selbst; nur seine Anfragen zählen für die Antwortzeit."""
@@ -357,6 +369,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
+                self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._rueckkehr_protokollieren()
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
@@ -399,7 +412,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return self._letzter_stand()
         except Exception as err:
             # Ein Fehler im eigenen Code ist kein Ausfall der Anlage: kein Zählen, keine Störung.
-            _LOGGER.exception("Unerwarteter Fehler beim Abruf von %s", self.host)
+            self._fehler_protokollieren(FEHLER_ABRUF, err)
             raise mit_text(UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err) from err
         finally:
             self._frist = None
