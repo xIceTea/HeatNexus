@@ -1795,7 +1795,7 @@
     },
     "zaehler_nachtragen": {
       "name": "Tellerstand aanvullen",
-      "description": "Vult een verloren stand van een totaalteller aan, zoals de bedrijfsuren. Ofwel geeft “Waarde” de nieuwe stand, ofwel geeft “Verhogen met” het bedrag dat bij de huidige stand komt. HeatNexus schrijft alleen een waarde boven de huidige stand. Daarvoor moet de installatie de teller als schrijfbaar melden.",
+      "description": "Vult een verloren stand van een totaalteller aan, zoals de bedrijfsuren. Ofwel geeft “Waarde” de nieuwe stand, ofwel geeft “Verhogen met” het bedrag dat bij de huidige stand komt. HeatNexus schrijft alleen een waarde boven de huidige stand. Daarvoor moet de installatie de teller als schrijfbaar melden. Alleen beheerders kunnen dit uitvoeren.",
       "fields": {
         "wert": {
           "name": "Waarde",

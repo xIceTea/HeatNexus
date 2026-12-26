@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 - Einstellungen: Fach- und Herstellerparameter lassen sich suchen und einzeln auswählen.
+- BioWIN: Weitere Werte der Werksebene tragen einen Namen, etwa „Brennstoffmenge bis Reinigung“.
 
 ### Geändert
 
@@ -52,6 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Zählerstände können nur noch Administratoren nachtragen.
 - Automatik: Fallen viele Raumfühler aus, endet „Nur Warmwasser“ jetzt nach zwei Stunden.
 - Automatik: Ein dauerhaft offener Fensterkontakt hält „Nur Warmwasser“ nicht mehr fest.
 - Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
@@ -67,6 +69,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
+- Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
 - Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
 - Strompreis: „Zum Tarif“ fehlt, wenn der Reiter „Steuerung“ ausgeblendet ist.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
@@ -119,6 +122,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
+- BioWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
