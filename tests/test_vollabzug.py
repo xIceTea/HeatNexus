@@ -222,3 +222,24 @@ def test_ein_spaeterer_vollstaendiger_lauf_hebt_das_scheitern_auf(ohne_pause):
 
     ohne_pause._einlesen_abgeschlossen(None, eintrag, "192.0.2.10")
     assert not daten["einlesen_gescheitert"]
+
+
+@pytest.mark.parametrize("vollstaendig", [False, True])
+def test_die_nachrechnung_beginnt_erst_nach_einem_lueckenlosen_lauf(
+    ohne_pause, monkeypatch, vollstaendig
+):
+    gemeldet: list = []
+    befund = SimpleNamespace(eingelesen=lambda _entry, host: gemeldet.append(host))
+    monkeypatch.setattr(ohne_pause, "befund_holen", lambda _hass: befund)
+    monkeypatch.setattr(ohne_pause, "async_call_later", lambda _hass, _zeit, ruf: ruf(None))
+    eintrag = SimpleNamespace(
+        entry_id="e1",
+        title="Haus 1",
+        options={},
+        runtime_data={"einlesen_offen": {"192.0.2.10"}},
+        async_on_unload=lambda _ruf: None,
+    )
+
+    ohne_pause._meldung_planen(None, eintrag, "192.0.2.10", vollstaendig)
+
+    assert gemeldet == (["192.0.2.10"] if vollstaendig else [])
