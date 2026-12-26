@@ -66,7 +66,7 @@ class Anlage:
             tag(nr),
             tag(nr) + timedelta(minutes=minuten),
             stand,
-            roh(nr),
+            lambda: roh(nr),
         )
 
     def bestand(self, nr: float) -> float | None:
@@ -112,7 +112,7 @@ def test_der_erste_zustand_wird_nur_gemerkt(bs):
 
 def test_eine_andere_entitaet_beginnt_neu(bs, anlage):
     neu = bs.schalter_werten(
-        anlage.lager, "min", True, "binary_sensor.anderer", tag(80), tag(80.5), 1.0, roh(80)
+        anlage.lager, "min", True, "binary_sensor.anderer", tag(80), tag(80.5), 1.0, lambda: roh(80)
     )
     assert len(neu["lieferungen"]) == 1
 
@@ -323,6 +323,18 @@ def test_seltene_messung_nimmt_die_letzten_drei_werte(bs, ls):
     assert a.vorrat(13) == 3.0
 
 
+@pytest.mark.parametrize(
+    ("abstand", "werte"),
+    [(30, [4.0, 3.0, 2.0]), (7, [2.55, 2.2, 1.85]), (0.1, [4.0, 2.0])],
+    ids=["monatlich", "woechentlich", "zweimal"],
+)
+def test_wenige_werte_zeigen_den_letzten(bs, ls, abstand, werte):
+    a = Anlage(bs)
+    for nr, wert in enumerate(werte):
+        messen(ls, a, 10 + nr * abstand, wert)
+    assert a.vorrat(10 + (len(werte) - 1) * abstand) == werte[-1]
+
+
 def test_die_reihe_bleibt_kurz(bs, ls):
     a = Anlage(bs)
     for minute in range(0, 5 * 24 * 60, 10):
@@ -359,7 +371,8 @@ def test_eine_spaeter_eingetragene_lieferung_laesst_neuere_messwerte_stehen(bs, 
         messen(ls, a, nr, wert)
     a.liefern(12, 5.0, liefertag=10)
     assert a.vorrat(12) == 6.0
-    assert a.bestand(12) == pytest.approx(6.0 - 3 * JE_TAG)
+    # Der Messwert von Tag 11 hat die Lieferung gesehen; dazu kommt der Verbrauch eines Tages.
+    assert a.bestand(12) == pytest.approx(6.0 - JE_TAG)
 
 
 # Umrechnung
@@ -465,3 +478,226 @@ def test_ohne_sensor_fehlt_der_lieferstand(bs):
     angaben = bs.befund(lager.lager, lager.verbrauch(5), tag(5).date()).angaben
     assert not {"lieferstand", "gemessen", "einheit_fremd", "lieferung_fehlt"} & set(angaben)
     assert angaben["anpassung"] == {"prozent": 0, "gebucht": 4.0, "verbraucht": 0.25}
+
+
+# Was „Min“ gelernt hat, passt zu den Eintragungen davor
+
+
+def gelernt(bs, menge: float, nr: float, unten: float = 0.5) -> Anlage:
+    """`menge` am Start, „Min“ am Tag `nr` mit `unten`."""
+    a = Anlage(bs)
+    a.liefern(0, menge)
+    a.melden(0, "min", False, unten)
+    a.melden(nr - 0.5, "min", False, unten)
+    a.melden(nr, "min", True, unten)
+    return a
+
+
+def test_eine_nachgetragene_lieferung_vor_min_berichtigt_das_gelernte(bs):
+    a = gelernt(bs, 3.0, 80)
+    assert a.lager["korrekturen"] == [0.625]
+    a.liefern(81, 3.0, liefertag=30)
+    # 5,5 t verbraucht, gerechnet 4,0 t.
+    assert a.lager["korrekturen"] == [1.375]
+    assert a.bestand(80) == 0.5
+    a.lager = bs.lieferung_bearbeiten(a.lager, 1, None)
+    assert a.lager["korrekturen"] == [0.625]
+
+
+def test_eine_geaenderte_oder_geloeschte_lieferung_berichtigt_das_gelernte(bs):
+    a = gelernt(bs, 5.0, 60)
+    assert a.lager["korrekturen"] == [1.5]
+    berichtigt = bs.lieferung_bearbeiten(a.lager, 0, {"menge": 3.5})
+    assert berichtigt["korrekturen"] == [1.0]
+    assert bs.bestand(berichtigt, roh(60)) == 0.5
+    # Ohne Lieferung ist nichts gelernt; wieder eingetragen zählt sie.
+    a.lager = bs.lieferung_bearbeiten(a.lager, 0, None)
+    assert a.lager["korrekturen"] == []
+    a.liefern(61, 3.5, liefertag=0)
+    assert a.lager["korrekturen"] == [1.0]
+
+
+def test_nachgetragen_vor_einer_spaeteren_lieferung_zaehlt_nur_der_rest(bs):
+    a = Anlage(bs)
+    a.liefern(0, 3.0)
+    a.melden(0, "min", False, 0.5)
+    # Gerechnet fehlen am Tag 90 schon 1,5 t.
+    a.liefern(90, 3.0)
+    a.melden(129.5, "min", False, 0.5)
+    a.melden(130, "min", True, 0.5)
+    assert a.lager["korrekturen"] == [1.25]
+    a.liefern(131, 3.0, liefertag=20)
+    # Am Tag 90 lagen 1,5 t, mit der Lieferung 4,5 t; 4,0 t verbraucht statt 2,0 t.
+    assert a.lager["korrekturen"] == [2.0]
+    assert [e["menge"] for e in a.lager["lieferungen"]] == [3.0, 3.0, 3.0, 0.0]
+
+
+def test_ein_gezaehlter_bestand_vor_min_haelt_das_gelernte(bs):
+    a = Anlage(bs)
+    a.liefern(0, 3.0)
+    a.melden(0, "min", False, 0.5)
+    a.liefern(50, 0.0, rest=3.0)
+    a.melden(99.5, "min", False, 0.5)
+    a.melden(100, "min", True, 0.5)
+    vorher = a.lager["korrekturen"]
+    a.liefern(101, 3.0, liefertag=30)
+    assert a.lager["korrekturen"] == vorher == [1.0]
+
+
+def test_die_fehlende_lieferung_macht_das_zweite_min_lernbar(anlage):
+    anlage.melden(80, "min", True, 1.4)
+    anlage.melden(80.5, "min", False, 1.4)
+    anlage.melden(179.5, "min", False, 1.4)
+    anlage.melden(180, "min", True, 1.4)
+    assert anlage.lager["korrekturen"] == [0.9]
+    anlage.liefern(181, 5.0, liefertag=81)
+    assert anlage.lager["korrekturen"] == [0.9, 1.0]
+
+
+def test_nach_langer_luecke_lernt_auch_der_nachtrag_nichts(bs):
+    a = Anlage(bs)
+    a.liefern(0, 3.0)
+    a.melden(0, "min", False, 0.5)
+    a.melden(80, "min", True, 0.5)
+    a.liefern(81, 3.0, liefertag=30)
+    assert a.lager["korrekturen"] == []
+
+
+@pytest.mark.parametrize("prozent", [0, 50, 62])
+def test_eine_anpassung_von_hand_bleibt_beim_nachtragen(bs, prozent):
+    a = gelernt(bs, 5.0, 60)
+    a.lager = bs.mit_anpassung(a.lager, prozent)
+    von_hand = a.lager["korrekturen"]
+    a.liefern(61, 1.0, liefertag=30)
+    assert a.lager["korrekturen"] == von_hand
+    for neu in ({"menge": 3.5}, None):
+        assert bs.lieferung_bearbeiten(a.lager, 0, neu)["korrekturen"] == von_hand
+
+
+def test_nach_der_anpassung_gelerntes_wird_berichtigt_die_anpassung_bleibt(bs):
+    a = gelernt(bs, 5.0, 60)
+    a.lager = bs.mit_anpassung(a.lager, 20)
+    a.liefern(61, 5.0)
+    a.melden(61.5, "min", False, 0.5)
+    a.melden(160.5, "min", False, 0.5)
+    a.melden(161, "min", True, 0.5)
+    assert a.lager["korrekturen"][0] == 1.2 and len(a.lager["korrekturen"]) == 2
+    a.liefern(162, 1.0, liefertag=100)
+    [von_hand, neu] = a.lager["korrekturen"]
+    # Gebucht waren 0,5 t minus einen Tag plus 5 t, dazu 1 t; gerechnet 5,0 t.
+    assert (von_hand, neu) == (1.2, pytest.approx((5.44 + 1.0 - 0.5) / 5, abs=0.001))
+
+
+def test_ein_alter_stand_bleibt_beim_nachtragen_unveraendert(bs):
+    """Ohne Sensor und ohne die neuen Felder ändert ein Nachtrag nichts am Gelernten."""
+    a = Anlage(bs)
+    a.liefern(0, 5.0)
+    a.liefern(60, 0.0, rest=0.5)
+    assert a.lager["korrekturen"] == [1.5]
+    for neu in ({"menge": 3.5}, None):
+        assert bs.lieferung_bearbeiten(a.lager, 0, neu)["korrekturen"] == [1.5]
+    a.liefern(61, 3.0, liefertag=30)
+    assert a.lager["korrekturen"] == [1.5]
+    assert a.bestand(61) == pytest.approx(0.5 - 1.5 * JE_TAG + 3.0)
+
+
+@pytest.mark.parametrize(("liefertag", "erwartet"), [(79, [1.1]), (100, [1.85])])
+def test_max_zwischen_lieferung_und_min_trennt_was_es_sah(bs, voll, liefertag, erwartet):
+    voll.liefern(80, 5.0)
+    voll.melden(80.5, "min", False, 1.0)
+    voll.melden(159.6, "min", False, 1.0)
+    voll.melden(160, "min", True, 1.6)
+    assert voll.lager["korrekturen"] == [1.1]
+    # Die Lieferung zu „Max“ ändern zählt nicht, der Stand war gemessen.
+    assert bs.lieferung_bearbeiten(voll.lager, 1, {"menge": 4.0})["korrekturen"] == [1.1]
+    voll.liefern(161, 3.0, liefertag=liefertag)
+    assert voll.lager["korrekturen"] == erwartet
+
+
+# Lieferung und Sensor am selben Tag, später eingetragen, wieder gelöscht
+
+
+def test_ein_neuerer_messwert_ersetzt_die_rechnung_einer_spaeter_eingetragenen_lieferung(bs, ls):
+    a = Anlage(bs)
+    for stunde in range(48):
+        messen(ls, a, 10.25 + stunde / 24, 5.5 - stunde / 24 * JE_TAG)
+    a.liefern(12, 4.0, liefertag=10)
+    # In der Rechnung steht, was auf `43/77` Warnlevel Lagerraum geht.
+    assert a.bestand(12) == a.vorrat(12) > 5.4
+    # Der Stand nach der Lieferung ist gemessen; Menge und Löschen ändern ihn nicht.
+    for neu in ({"menge": 3.0}, None):
+        assert bs.bestand(bs.lieferung_bearbeiten(a.lager, 0, neu), roh(12)) == a.bestand(12)
+
+
+def test_min_am_tag_der_eingetragenen_lieferung_bucht_nicht(bs):
+    a = Anlage(bs)
+    a.liefern(0, 3.0)
+    a.melden(0, "min", False, 0.5)
+    a.liefern(49, 4.0)
+    a.melden(49.1, "min", True, 0.5)
+    assert a.bestand(49) == pytest.approx(4.55)
+    a.melden(49.3, "min", False, 0.5)
+    assert a.bestand(109) == pytest.approx(1.55)
+    # Beim nächsten Mal zählt „Min“ wieder und lernt.
+    a.melden(128.5, "min", False, 0.5)
+    a.melden(129, "min", True, 0.5)
+    assert a.bestand(129) == 0.5
+    assert a.lager["korrekturen"] == [pytest.approx(4.05 / 4.0, abs=0.001)]
+    angaben = bs.befund(a.lager, a.verbrauch(129), tag(129).date()).angaben
+    assert "lieferung_fehlt" not in angaben
+
+
+@pytest.mark.parametrize("menge", [3.0, 0.5])
+def test_die_einzige_lieferung_nach_max_laesst_sich_zuruecknehmen(bs, menge):
+    a = Anlage(bs)
+    a.melden(0, "max", False, 5.0)
+    a.melden(1, "max", True, 5.0)
+    # Auch beim zweiten Versuch gilt der Stand des Sensors.
+    for _ in range(2):
+        a.liefern(21, menge)
+        assert a.bestand(21) == min(4.0 + menge, 5.0)
+        a.lager = bs.lieferung_bearbeiten(a.lager, 0, None)
+        assert a.bestand(21) == 4.0
+
+
+def test_max_gilt_nicht_mehr_wenn_daran_vorbei_gebucht_wurde(bs):
+    a = Anlage(bs)
+    a.melden(0, "max", False, 5.0)
+    a.melden(1, "max", True, 5.0)
+    a.liefern(2, 2.0, liefertag=1)
+    assert bs.gueltig(a.lager)["max"]["bestand"] == 5.0
+    # So bucht eine Fassung ohne „Max“ einen gezählten Bestand.
+    alt = a.lager | {"bestand": 2.0, "seit": tag(32).date().isoformat(), "lieferung_zaehler": 2}
+    assert bs.bestand(bs.gueltig(alt), roh(32)) == 2.0
+
+
+@pytest.mark.parametrize(
+    ("seit", "jetzt", "reicht"),
+    [
+        # 01:57 bis 03:02 Uhr sind fünf Minuten, 02:55 bis 02:10 Uhr eine Viertelstunde.
+        ("2026-03-29T00:57+00:00", "2026-03-29T01:02+00:00", False),
+        ("2026-03-29T00:57+00:00", "2026-03-29T01:07+00:00", True),
+        ("2026-10-25T00:55+00:00", "2026-10-25T01:10+00:00", True),
+    ],
+)
+def test_die_zehn_minuten_zaehlen_ueber_die_zeitumstellung(ls, seit, jetzt, reicht):
+    from zoneinfo import ZoneInfo
+
+    wien = ZoneInfo("Europe/Vienna")
+    von, bis = (datetime.fromisoformat(z).astimezone(wien) for z in (seit, jetzt))
+    merker, _ = ls.bewerten(None, True, "binary_sensor.lager:an", von, bis)
+    assert (merker is not None) is reicht
+
+
+def test_ein_bestaetigter_bestand_nimmt_die_frage_nach_der_lieferung_weg(bs, anlage):
+    anlage.melden(80, "min", True, 1.4)
+    anlage.melden(80.5, "min", False, 1.4)
+    anlage.melden(100, "min", False, 1.4)
+    anlage.melden(100.5, "min", True, 1.4)
+    davor = bs.befund(anlage.lager, anlage.verbrauch(100), tag(100).date()).angaben
+    # „Vorrat anpassen“ mit dem angezeigten Bestand.
+    anlage.liefern(101, 0.0, rest=davor["bestand"])
+    danach = bs.befund(anlage.lager, anlage.verbrauch(101), tag(101).date()).angaben
+    assert davor["lieferung_fehlt"] is True and "lieferung_fehlt" not in danach
+    assert (danach["bestand"], danach["korrektur"]) == (davor["bestand"], davor["korrektur"])
+    assert davor["lieferstand"]["min_bis"] == tag(100).date().isoformat()

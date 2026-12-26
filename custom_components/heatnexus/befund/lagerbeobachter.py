@@ -18,7 +18,6 @@ from .lagerzuordnung import AUS, MESSWERT, MIN, SCHALTER, VOLL, je_kessel, sinn
 MERKER = "messquelle"
 # Steht im Lager, solange der messende Sensor in einer Einheit meldet, die nicht zum Brennstoff passt.
 FREMD = "einheit_fremd"
-OHNE_WERT = ("unavailable", "unknown")
 
 
 def _abdruck(lager: dict[str, Any]) -> tuple[Any, ...]:
@@ -30,8 +29,8 @@ def _abdruck(lager: dict[str, Any]) -> tuple[Any, ...]:
 
 
 def ohne_entfernte(lager: dict[str, Any], zuordnung: dict[str, Any]) -> dict[str, Any]:
-    """Was ein nicht mehr zugeordneter Sensor hinterließ, streichen; Gebuchtes bleibt."""
-    neu = dict(lager)
+    """Was ein nicht mehr zugeordneter Sensor oder ein überholtes „Max“ hinterließ, streichen."""
+    neu = dict(brennstoff.gueltig(lager))
     if not zuordnung.get(MESSWERT):
         for feld in ("gemessen", "gemessen_bis", MERKER, FREMD):
             neu.pop(feld, None)
@@ -120,13 +119,13 @@ class Lagerbeobachter:
             dt_util.as_local(max(zustand.last_changed, self._start)),
             dt_util.now(),
             stand,
-            brennstofflauf.verbrauch_roh(self._sammler.archiv, prefix, lager),
+            lambda: brennstofflauf.verbrauch_roh(self._sammler.archiv, prefix, lager),
         )
 
     def _messen(self, lager: dict[str, Any], zuordnung: dict[str, Any]) -> dict[str, Any]:
         entitaet, voll = zuordnung[MESSWERT], zuordnung.get(VOLL)
         zustand = self._hass.states.get(entitaet)
-        if zustand is None or zustand.state in OHNE_WERT:
+        if zustand is None or zustand.state in lagersensor.OHNE_WERT:
             return lager
         einheit = zustand.attributes.get("unit_of_measurement")
         lager = {k: v for k, v in lager.items() if k != FREMD}

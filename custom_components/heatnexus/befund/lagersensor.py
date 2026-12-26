@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import math
 from statistics import median
 from typing import Any, NamedTuple
 
 # 488 kg Buche je Raummeter, aus dem Heizwert in `brennstoff.HEIZWERT` (LWF-Merkblatt 12).
 KG_JE_RM = 488.0
+OHNE_WERT = ("unavailable", "unknown")
 # Je Brennstoff die Einheiten eines messenden Sensors und ihr Teiler zur Lagereinheit; dazu überall %.
 EINHEITEN = {
     "pellets": {"kg": 1000.0, "t": 1.0},
@@ -22,6 +23,8 @@ TAG = timedelta(days=1)
 VERALTET_TAGE = 3
 GLAETTUNG = timedelta(hours=24)
 SELTENE_WERTE = 3
+# In drei Tagen verbraucht der Kessel weniger, als ein Füllstandsmesser ungenau ist; danach nicht mehr.
+VERGLEICHBAR = timedelta(days=VERALTET_TAGE)
 # Zwei Tage: Eine Lieferung braucht den Messwert vom Tag davor.
 AUFHEBEN = timedelta(hours=48)
 
@@ -59,7 +62,8 @@ def bewerten(
         return bekannt, None
     if bekannt and bekannt["erreicht"] == jetzt_erreicht:
         return bekannt | {"gesehen": jetzt.isoformat()}, None
-    if jetzt - seit < ANSTEHEN:
+    # In einer Zone zieht Python die Uhrzeiten ab; die Zeitumstellung zählte sonst als Dauer.
+    if jetzt.astimezone(UTC) - seit.astimezone(UTC) < ANSTEHEN:
         return bekannt, None
     neu = {
         "quelle": quelle,
@@ -120,13 +124,22 @@ def messen(lager: dict[str, Any], wert: float, zeit: datetime) -> dict[str, Any]
 
 
 def messwert(reihe: list[list[Any]] | None) -> tuple[float, str] | None:
-    """Der geglättete Messwert und der Zeitpunkt der letzten Messung."""
+    """Der geglättete Messwert und der Zeitpunkt der letzten Messung.
+
+    Zu wenige Werte aus vergleichbarer Zeit ergeben keinen Median; dann gilt der letzte.
+    """
     if not reihe:
         return None
     letzte = datetime.fromisoformat(reihe[-1][0])
-    werte = [w for z, w in reihe if letzte - datetime.fromisoformat(z) <= GLAETTUNG]
+
+    def aus(spanne: timedelta) -> list[float]:
+        return [w for z, w in reihe if letzte - datetime.fromisoformat(z) <= spanne]
+
+    werte = aus(GLAETTUNG)
     if len(werte) < SELTENE_WERTE:
-        werte = [w for _, w in reihe[-SELTENE_WERTE:]]
+        werte = aus(VERGLEICHBAR)[-SELTENE_WERTE:]
+    if len(werte) < SELTENE_WERTE:
+        werte = werte[-1:]
     return round(median(werte), 3), reihe[-1][0]
 
 
