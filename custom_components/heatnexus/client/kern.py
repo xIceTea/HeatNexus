@@ -471,7 +471,7 @@ class WindhagerHttpClient(
 
         if self._erkennung_zu_mager(vorheriger):
             self._erkennung_mager = True
-            self.restore_discovery(vorheriger)
+            self.restore_discovery(vorheriger | {"geraeteinfo": self.geraeteinfo})
             self._strukturlauf_gescheitert()
             return
 

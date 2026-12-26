@@ -24,6 +24,36 @@ def client():
     return c
 
 
+@pytest.mark.parametrize(
+    ("antwort", "fassung"),
+    [
+        (({"device": "mb6620-TEM/MB6621", "version": "v3.3.0"}, 200), (3, 3, 0)),
+        ((None, 503), (2, 0, 11)),
+    ],
+)
+async def test_ein_vollabzug_liest_die_software_neu(client, monkeypatch, antwort, fassung):
+    """Nach einem Update des InfoWIN Touch gilt die neue Fassung, auch für Modbus TCP."""
+    client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+    client._modbus_ziele = {}
+
+    async def liefern(wert=None):
+        return wert
+
+    async def _get(url, *_args, **_kwargs):
+        return antwort if url.endswith("/info/deviceinfo") else (None, 404)
+
+    monkeypatch.setattr(client, "_get", _get)
+    monkeypatch.setattr(client, "_struktur_lesen", lambda: liefern([]))
+    monkeypatch.setattr(client, "_lese_knotendaten", liefern)
+    monkeypatch.setattr(client, "_statische_adressen", lambda: liefern(set()))
+    monkeypatch.setattr(client, "_lade_geraetetexte", liefern)
+
+    await client._discover()
+
+    assert client.modbus_fassung == fassung
+    assert client.modbus_moeglich is (fassung >= (3, 1, 0))
+
+
 async def test_ein_abgebrochener_lauf_stellt_den_schaltstand_wieder_her(client, monkeypatch):
     bekannt = {"praefixe": {"/1/60/0": 7}, "quellen": {}, "weg": {}}
     client._schaltstand = bekannt

@@ -6,6 +6,8 @@ deshalb ebenfalls ein Thermostat.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -53,6 +55,7 @@ async def _erkennen(monkeypatch):
     monkeypatch.setattr(c, "fetch", fetch)
     monkeypatch.setattr(c, "_read_function_menus", read_function_menus)
     monkeypatch.setattr(c, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", _keine_geraetetexte)
     await c._discover()
     return c
