@@ -438,7 +438,7 @@ const LIEFERUNGEN = {
 
 {
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
-  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Anpassen");
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
   faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
 }
