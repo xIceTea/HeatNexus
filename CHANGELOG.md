@@ -96,7 +96,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Thermostat: Eine sofort wiederholte Vorgabe heizt auch, wenn ein Skript die erste abgebrochen hat.
 - Wartung: Nach dem Löschen einer Erledigung stimmen auch die Stunden bis zur nächsten Reinigung.
-- Energy Pilot: Das Einschalten aus der Einrichtung klappt auch bei einer langsamen Steuerung.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
 - Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung keine Länge nennt.
 - Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
