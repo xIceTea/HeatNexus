@@ -1098,6 +1098,7 @@ def eingabe() -> dict:
         "Lange Liste: fünf offen, ältere eingeklappt",
         "Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste",
         "Ascheaustragung in kg ohne Frist, Wartung nach Kalender",
+        "Im Blick: Vorrat erst, wenn einer eingetragen ist",
         "Erste Befüllung: Säcke ohne bekannten Vorrat",
         "Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum",
         "Lieferung löschen: erst Rückfrage, dann Kennung",

@@ -38,6 +38,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
 - Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
+- Übersicht: Der Vorrat steht erst da, wenn einer eingetragen ist.
 - Schnellzugriff: Der gewählte Wert steht mittig wie die Beschriftung der Tasten.
 - PuroWIN: Beim Vorratsbehälter steht nur noch der Stand, etwa „Teilgefüllt“.
 - Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.

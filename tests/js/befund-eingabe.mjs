@@ -437,6 +437,17 @@ const LIEFERUNGEN = {
 }
 
 {
+  // Ohne eingetragenen Vorrat steht keine leere Kachel in der Übersicht; „+ Wert“ bietet sie weiter an.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "BioWIN", befunde: [] };
+  const stelle = (b) => ({ abschnitt, b: { art: "brennstoff", ...b }, anlageId: "a", gruppe: "a|brennstoff" });
+  const ohne = element._imBlickVorgabe([stelle({ status: "braucht_daten", grund: "vorrat", wert: null, angaben: {} })]);
+  const mit = element._imBlickVorgabe([stelle({ status: "unauffaellig", stufe: "belastbar", wert: 40, angaben: { bestand: 3 } })]);
+  if (ohne.length !== 0 || mit.length !== 1) throw new Error(JSON.stringify([ohne, mit]));
+  faelle.push("Im Blick: Vorrat erst, wenn einer eingetragen ist");
+}
+
+{
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
   const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
