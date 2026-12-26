@@ -816,3 +816,32 @@ def test_ein_fremdes_geraet_mit_gleichem_anfang_bleibt(migration, hass):
     eintrag, _ = _steuerung_mit_entitaeten(hass, "beispiel_musterkessel_abgas")
 
     assert migration.entity_ids_umbenennen(hass, eintrag, "Beispiel", "Keller") == {}
+
+
+def test_bekommt_ein_geraet_ohne_namen_seine_bauart_bleiben_die_ids(migration, hass):
+    """„-“ ergab IDs nur aus Steuerung und Datenpunkt; auch eine mit Zähler bleibt."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraete, registry = dr.async_get(hass), er.async_get(hass)
+    geraet = geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "SN1-1-0")}, name="Haus · -"
+    )
+    entitaet = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-1-0-0-7-0",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Kesseltemperatur",
+        suggested_object_id="haus_kesseltemperatur_2",
+    )
+
+    migration.async_kennungen_umstellen(hass, eintrag, {})
+    geraete.async_update_device(geraet.id, name="Haus · Gas-/Ölkessel")
+    migration.async_entity_ids_umstellen(hass, eintrag)
+
+    assert registry.async_get(entitaet.entity_id).unique_id == "SN1-1-0-0-7-0"

@@ -556,7 +556,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
 
         if not device_db.geladen():
             await self.hass.async_add_executor_job(device_db.preload)
-        abschnitte, platzhalter = zusammenfassung(system)
+        abschnitte, platzhalter = zusammenfassung(system, woerterbuch_der_einrichtung(self.hass))
         felder: dict[Any, Any] = {
             vol.Optional(CONF_LABEL, description={"suggested_value": vorgabe}): str,
             **{vol.Optional(name): section(vol.Schema({})) for name in abschnitte},

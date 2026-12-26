@@ -77,6 +77,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
 - Einrichtung: Eine neue Steuerung unter alter Adresse zeigt nicht mehr die Werte der vorigen.
 - Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
+- Ein Kessel ohne eigenen Namen erscheint mit der Bauart statt mit „-“.
 - Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
 - Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
