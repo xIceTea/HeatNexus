@@ -1064,6 +1064,9 @@ class ErkennungMixin:
         for d in self.devices:
             if d.get("type") in self.ZUSATZTYPEN:
                 d["enabled_default"] = d["id"] in self.zusatzwerte
+            elif d.get("id") in self.aufgenommen:
+                # Der Stand kann vor der Aufnahme entstanden sein; sonst schaltete der Abgleich den Wert ab.
+                d["enabled_default"] = True
         # Abrufplan, Poll-Klassen und Zeitprogramme leiten sich aus den
         # Deskriptoren ab und werden deshalb neu bestimmt. Aus dem Zwischen-
         # speicher übernommen überlebte ein lückenhafter Plan jeden Neustart.
