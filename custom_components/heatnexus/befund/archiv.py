@@ -860,10 +860,12 @@ class Archiv:
                 eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze}
 
     def _vorrat_ab(self, kennung: str, grenze: str) -> str:
-        """Der Vorrat ist die letzte Lieferung minus Verbrauch seither; ab ihr bleibt jeder Tag stehen."""
+        """Vorrat ist der letzte gebuchte oder gemessene Stand minus Verbrauch; ab ihm bleibt jeder Tag."""
         lager = self.lager(kennung)
         seit = lager.get("seit") if lager.get("bestand") is not None else None
-        return min(grenze, seit) if seit else grenze
+        voll = (lager.get("max") or {}).get("seit")
+        gemessen = [zeit[:10] for zeit, _ in (lager.get("gemessen") or [])[-1:]]
+        return min([grenze, *(tag for tag in (seit, voll, *gemessen) if tag)])
 
 
 def _verschoben(stand: float, sprung: float) -> float:

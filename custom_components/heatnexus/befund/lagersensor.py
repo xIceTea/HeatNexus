@@ -1,0 +1,145 @@
+"""Eigener Sensor am Brennstofflager: Wechsel eines Schalters bewerten, Messwerte umrechnen und glätten."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+import math
+from statistics import median
+from typing import Any, NamedTuple
+
+# 488 kg Buche je Raummeter, aus dem Heizwert in `brennstoff.HEIZWERT` (LWF-Merkblatt 12).
+KG_JE_RM = 488.0
+# Je Brennstoff die Einheiten eines messenden Sensors und ihr Teiler zur Lagereinheit; dazu überall %.
+EINHEITEN = {
+    "pellets": {"kg": 1000.0, "t": 1.0},
+    "hackgut": {"Srm": 1.0, "m³": 1.0},
+    "scheitholz": {"kg": KG_JE_RM, "Rm": 1.0},
+}
+# Rutschende Pellets lassen den Schalter an der Kante flattern.
+ANSTEHEN = timedelta(minutes=10)
+TAG = timedelta(days=1)
+# Manche Geräte messen nur einmal am Tag.
+VERALTET_TAGE = 3
+GLAETTUNG = timedelta(hours=24)
+SELTENE_WERTE = 3
+# Zwei Tage: Eine Lieferung braucht den Messwert vom Tag davor.
+AUFHEBEN = timedelta(hours=48)
+
+
+class Wechsel(NamedTuple):
+    """Ein Schalter hat umgeschaltet."""
+
+    erreicht: bool
+    # Ob der Zeitpunkt feststeht; nach mehr als einem Tag ohne Zustand lernt die Rechnung nichts.
+    zeit_bekannt: bool
+    # Dauer des abgelösten Zustands.
+    davor: timedelta
+
+
+def erreicht(zustand: str | None, meldet_an: bool) -> bool | None:
+    """Ob der Schalter das Erreichen meldet; ein Ausfall ist kein Zustand."""
+    if zustand not in ("on", "off"):
+        return None
+    return (zustand == "on") is meldet_an
+
+
+def bewerten(
+    merker: dict[str, Any] | None,
+    jetzt_erreicht: bool | None,
+    quelle: str,
+    seit: datetime,
+    jetzt: datetime,
+) -> tuple[dict[str, Any] | None, Wechsel | None]:
+    """Den Zustand mit dem letzten gültigen vergleichen; `seit` ist sein Beginn, frühestens der Start.
+
+    `quelle` nennt Entität und Schaltsinn: Nach einer neuen Zuordnung wird der erste Zustand nur gemerkt.
+    """
+    bekannt = merker if merker and merker.get("quelle") == quelle else None
+    if jetzt_erreicht is None:
+        return bekannt, None
+    if bekannt and bekannt["erreicht"] == jetzt_erreicht:
+        return bekannt | {"gesehen": jetzt.isoformat()}, None
+    if jetzt - seit < ANSTEHEN:
+        return bekannt, None
+    neu = {
+        "quelle": quelle,
+        "erreicht": jetzt_erreicht,
+        "seit": seit.isoformat(),
+        "gesehen": jetzt.isoformat(),
+    }
+    if bekannt is None:
+        return neu, None
+    luecke = seit - datetime.fromisoformat(bekannt["gesehen"])
+    davor = seit - datetime.fromisoformat(bekannt["seit"])
+    return neu, Wechsel(jetzt_erreicht, luecke <= TAG, davor)
+
+
+def gesperrt(lager: dict[str, Any]) -> bool:
+    """„Min“ zählt einmal je Lieferung: Seit der letzten Buchung kam keine Menge dazu."""
+    for eintrag in reversed(lager.get("lieferungen") or []):
+        if (eintrag.get("menge") or 0) > 0:
+            return False
+        if eintrag.get("gemessen") == "min":
+            return True
+    return False
+
+
+def umrechnen(wert: Any, einheit: str | None, art: str, voll: float | None) -> float | None:
+    """Ein Messwert in der Lagereinheit; `None` bei fremder Einheit, Unsinn oder % ohne vollen Bestand."""
+    try:
+        zahl = float(wert)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(zahl) or zahl < 0:
+        return None
+    if einheit == "%":
+        return round(zahl / 100 * voll, 3) if voll and zahl <= 100 else None
+    teiler = EINHEITEN[art].get(einheit or "")
+    return round(zahl / teiler, 3) if teiler else None
+
+
+def messen(lager: dict[str, Any], wert: float, zeit: datetime) -> dict[str, Any]:
+    """Einen Messwert ins Lager legen, je Stunde den letzten; ein schon bekannter ändert nichts."""
+    reihe = lager.get("gemessen") or []
+    bekannt = reihe[-1][0] if reihe else lager.get("gemessen_bis")
+    if bekannt and zeit <= datetime.fromisoformat(bekannt):
+        return lager
+    stempel = zeit.isoformat()
+    neu = [
+        [z, w]
+        for nr, (z, w) in enumerate(reihe)
+        if z[:13] != stempel[:13]
+        and (zeit - datetime.fromisoformat(z) <= AUFHEBEN or nr > len(reihe) - SELTENE_WERTE)
+    ]
+    return lager | {"gemessen": [*neu, [stempel, wert]]}
+
+
+def messwert(reihe: list[list[Any]] | None) -> tuple[float, str] | None:
+    """Der geglättete Messwert und der Zeitpunkt der letzten Messung."""
+    if not reihe:
+        return None
+    letzte = datetime.fromisoformat(reihe[-1][0])
+    werte = [w for z, w in reihe if letzte - datetime.fromisoformat(z) <= GLAETTUNG]
+    if len(werte) < SELTENE_WERTE:
+        werte = [w for _, w in reihe[-SELTENE_WERTE:]]
+    return round(median(werte), 3), reihe[-1][0]
+
+
+def messwert_vor(lager: dict[str, Any], tag: str) -> tuple[float, str] | None:
+    """Der Messwert vom Tag davor: Am Liefertag selbst kann der Sensor die Lieferung schon sehen."""
+    return messwert([m for m in lager.get("gemessen") or [] if m[0][:10] < tag])
+
+
+def nach_buchung(lager: dict[str, Any], tag: str) -> dict[str, Any]:
+    """Die Messwerte bis zum Tag einer Buchung verfallen; bis zum nächsten gilt die Rechnung."""
+    if not (reihe := lager.get("gemessen")):
+        return lager
+    return lager | {
+        "gemessen": [m for m in reihe if m[0][:10] > tag],
+        "gemessen_bis": reihe[-1][0],
+    }
+
+
+def veraltet(zeit: str, heute: date) -> bool:
+    """Ob seit mehr als drei Tagen kein neuer Messwert kam."""
+    return (heute - date.fromisoformat(zeit[:10])).days > VERALTET_TAGE
