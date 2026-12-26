@@ -1548,7 +1548,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     .querySelectorAll("input")
     .some((e) => e.value === "binary_sensor.solaranlage");
   const kopfzeile = dialog.querySelector(".dialog-kopf");
-  const kreuz = kopfzeile && kopfzeile.querySelector(".dialog-schliessen");
+  const kreuz = kopfzeile && kopfzeile.querySelector(".hilfe-zu");
   const inhalt = dialog.querySelector(".automatik-dialog-inhalt");
   bilanz.automatik.dialogKopf = Boolean(kreuz) && Boolean(inhalt) && !inhalt.querySelector(".dialog-leiste");
   if (kreuz) kreuz.ausloesen("click");
@@ -2636,7 +2636,8 @@ const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
 const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
 const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
 const speicherMuell = speicherFenster.querySelectorAll(".stoerspeicher-muell").length;
-const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-leeren")];
+const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-kopf")]
+  .flatMap((kopf) => [...kopf.querySelectorAll(".befund-sprung")]);
 // Ein neuer Stand kommt im offenen Fenster an.
 speicherZustand.attributes.eintraege = [ANLIEGEND];
 flaeche._aktualisieren();

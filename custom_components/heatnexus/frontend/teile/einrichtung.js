@@ -606,8 +606,8 @@ export const EinrichtungMixin = (Basis) =>
       kopfzeile.className = "dialog-kopf";
       const kreuz = document.createElement("button");
       kreuz.type = "button";
-      kreuz.className = "dialog-schliessen";
-      kreuz.textContent = "×";
+      kreuz.className = "hilfe-zu";
+      kreuz.appendChild(this._symbolKnoten("mdi:close"));
       kreuz.setAttribute("aria-label", this._t("Schließen"));
       kreuz.title = this._t("Schließen");
       kopfzeile.append(titel, kreuz);

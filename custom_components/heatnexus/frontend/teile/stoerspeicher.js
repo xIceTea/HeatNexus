@@ -147,7 +147,7 @@ export const StoerspeicherMixin = (Basis) =>
       const kopf = knoten("div", "stoerspeicher-kopf");
       kopf.appendChild(knoten("span", null, this._t("Verlauf")));
       if (verlauf.some((eintrag) => eintrag.loeschbar)) {
-        const leeren = knoten("button", "stoerspeicher-leeren", this._t("Erledigte löschen"));
+        const leeren = knoten("button", "befund-sprung", this._t("Erledigte löschen"));
         leeren.type = "button";
         leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
         kopf.appendChild(leeren);

@@ -374,6 +374,18 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
+def test_kleine_tasten_haben_dieselbe_form():
+    regel = _regel(".befund-sprung")
+    for angabe in (
+        "min-height: 24px;",
+        "border-radius: var(--hn-radius-taste);",
+        "font-weight: 600;",
+    ):
+        assert angabe in regel
+    assert "stoerspeicher-leeren" not in STIL
+    assert "dialog-schliessen" not in STIL
+
+
 def test_kaestchen_haben_eine_gemeinsame_form():
     assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
     assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"

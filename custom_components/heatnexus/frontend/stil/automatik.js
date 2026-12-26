@@ -516,12 +516,6 @@ export const AUTOMATIK = `
   .automatik-dialog .dialog-leiste {
     margin-top: 0; padding: 14px 24px 18px; border-top: 1px solid var(--hn-linie);
   }
-  .dialog-schliessen {
-    flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--hn-radius-kreis);
-    border: none; background: transparent; color: inherit; opacity: 0.7;
-    font-size: var(--hn-schrift-17); line-height: 1; cursor: pointer;
-  }
-  .dialog-schliessen:hover { background: var(--hn-flaeche); opacity: 1; }
   .automatik-dialog section { margin-top: 14px; }
   .automatik-dialog h4 { margin: 0 0 6px; font-size: var(--hn-schrift-13); font-weight: 600; opacity: 0.7; }
   .automatik-dialog select { margin-top: 6px; }
