@@ -185,7 +185,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 {
   const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
   pruefen(s.kennungen()[0] === "Umfang der Werte", "Umfang: steht im Bereich zuerst", s.kennungen());
-  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest sie nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
+  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest diese Werte nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
   pruefen(s.baum.querySelectorAll(".es-gruppe").map((k) => k.textContent).join() === "Zähler,Laufzeiten", "Mehrfachwahl: nach Gruppe gegliedert", s.text());
 }
 
@@ -201,7 +201,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await s.druecken(hilfe);
   await s.ablaufen();
   const probe = s.gerufen.at(-1);
-  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("HeatNexus übernimmt sie sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
+  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("Gilt sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
   await s.druecken(s.taste("Speichern"));
   const [gesendet] = s.gespeichert();
   pruefen(

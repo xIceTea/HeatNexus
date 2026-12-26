@@ -182,9 +182,9 @@ def test_der_balken_zeigt_stand_und_ziel_und_ist_als_text_lesbar(flaeche):
 def test_das_fenster_nennt_stand_oder_grund(flaeche):
     gruende = flaeche["fenster"]
     assert gruende["speicher"].endswith("erst nach 14 Vergleichstagen. Stand: 1 von 14.")
-    assert "Stand: 5 von 14. Im Winter kommt keiner dazu." in gruende["energie"]
+    assert "Stand: 5 von 14. Im Winter gibt es solche Tage nicht." in gruende["energie"]
     assert gruende["pflege"].endswith("Stand: 3 von 7.")
-    assert gruende["sockel"].startswith("Zuletzt lag die Wärme nicht über dem Sockel")
+    assert gruende["sockel"].startswith("Zuletzt hat die Anlage nicht mehr Wärme erzeugt")
 
 
 def test_jeder_grund_des_servers_hat_kurzen_und_langen_text(flaeche):

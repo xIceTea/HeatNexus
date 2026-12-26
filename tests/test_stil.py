@@ -164,11 +164,26 @@ def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
     assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
 
 
+def test_beide_zeilen_einer_kreiskachel_halten_abstand_zum_symbol():
+    """Auch lange Texte auf Englisch und Niederländisch brechen vor dem Symbol um."""
+    abstand = _regel(".kreiskachel > .befund-kachel > :is(.kreiskachel-name, .kreiskachel-unter)")
+    assert "padding-right: 28px" in abstand
+    assert "overflow-wrap: anywhere" in _regel(".kreiskachel-unter")
+
+
 def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
     kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
     assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
-    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .auswahl-huelle")
+    auswahl = _regel(".schnellzugriff-huelle .auswahl-huelle")
+    assert "min-height: 44px" in auswahl
+    # Mittig wie die Beschriftung der Tasten daneben.
+    assert "justify-content: center" in auswahl
+    # Die Fläche ist durchscheinend; ein Rand in derselben Farbe stünde dunkler um die Taste.
+    assert "border: 1px solid transparent" in _regel(".taste")
+    fragezeichen = _regel(".schnellzugriff-huelle .fragezeichen.auf-taste")
+    assert "width: 18px" in fragezeichen
+    assert "width: 18px" in _regel(".feld > .beschriftung .fragezeichen")
     assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
     assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
     # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.

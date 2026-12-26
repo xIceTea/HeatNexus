@@ -6,7 +6,7 @@ export const TASTEN = `
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 16px 10px; border-radius: var(--hn-radius-taste); cursor: pointer;
     background: var(--hn-flaeche);
-    border: 1px solid var(--hn-flaeche);
+    border: 1px solid transparent;
     color: inherit; font: inherit; text-align: center;
   }
   .taste:hover { background: var(--hn-linie); }
@@ -63,6 +63,8 @@ export const TASTEN = `
   .schnellzugriff-huelle .taste { padding: 11px; }
   .schnellzugriff-huelle :is(.taste, .feld) > .beschriftung { padding: 0 2px; font-size: var(--hn-schrift-14); font-weight: 600; }
   .schnellzugriff-huelle .taste-huelle .beschriftung { padding-right: 26px; }
+  /* Das Fragezeichen der Taste steht an derselben Stelle und in derselben Größe wie das am Auswahlfeld. */
+  .schnellzugriff-huelle .fragezeichen.auf-taste { top: 12px; right: 12px; width: 18px; height: 18px; font-size: var(--hn-schrift-11); }
   .schnellzugriff-huelle .feld > .beschriftung { align-items: flex-start; justify-content: space-between; margin: 0; }
   .schnellzugriff-huelle .feld > .beschriftung > span { color: var(--hn-text); }
   /* Der Anlagenteil steht als Unterzeile, wie das Programm an der Heizkreiskachel. */
@@ -79,8 +81,8 @@ export const TASTEN = `
   /* Der Text bricht um, das Auswahlfeld liegt unsichtbar darüber und öffnet die Liste. */
   .auswahl-text { display: none; }
   .schnellzugriff-huelle .auswahl-huelle {
-    position: relative; order: 1; display: flex; align-items: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
-    padding: 5px 20px 5px 8px; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+    position: relative; order: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
+    padding: 5px 20px; text-align: center; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
   }
   .schnellzugriff-huelle .auswahl-huelle::after {
     content: ""; position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; margin-top: -5px;

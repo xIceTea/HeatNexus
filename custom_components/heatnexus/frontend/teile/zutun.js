@@ -111,7 +111,7 @@ export const ZuTunMixin = (Basis) =>
     /** Die Freigabezeit sperrt die Saugzuführung länger, als eine Vollbefüllung bei Nennleistung reicht. */
     _zuTunZufuehrung(anlage) {
       return (((this._befund || {})[anlage.id] || {}).zufuehrung || []).map(({ geraet, von, bis, reicht_h: n }) => ({
-        titel: this._t("Zuführung länger gesperrt, als eine Füllung reicht"),
+        titel: this._t("Sperrzeit der Zuführung zu lang"),
         angabe: [
           geraet,
           this._tMit("gesperrt von {von} bis {bis} Uhr", { von, bis }),

@@ -3292,7 +3292,7 @@ async def test_nicht_geschriebenes_bleibt_stehen_waehrend_die_regel_neu_zaehlt(
         assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
         assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
         assert kreis["begruendung"].startswith("Geplant: Sonnenquote ")
-        assert "in Sicht" not in kreis["begruendung"]
+        assert "Prüfungen)" not in kreis["begruendung"]
 
 
 async def test_will_die_regel_den_eingriff_nicht_mehr_verschwindet_der_grund(

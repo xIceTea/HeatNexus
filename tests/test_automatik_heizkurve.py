@@ -94,7 +94,7 @@ def test_nicht_tiefer_als_der_spielraum(m):
     stand = m.Stand(verschiebung=-1.0)
     ergebnis, schritte = laufen(m, ruhig(m), timedelta(hours=4), stand=stand, grenze_k=-1.0)
     assert schritte == []
-    assert "am Spielraum" in ergebnis.begruendung
+    assert "mehr Absenkung ist nicht erlaubt" in ergebnis.begruendung
 
 
 def test_ein_kleinerer_spielraum_holt_eine_tiefere_verschiebung_zurueck(m):

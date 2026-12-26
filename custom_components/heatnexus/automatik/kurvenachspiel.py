@@ -209,12 +209,12 @@ def zusammenfassung(
     erster, letzter, tage = f"{von:%d.%m.}", f"{bis:%d.%m.}", vorlauf.get("tage", 0)
     if ab <= jetzt:
         return (
-            f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-            "Die Automatik schreibt die Heizkurve ab sofort."
+            f"Aus dem Verlauf {erster}–{letzter} vorberechnet, {tage} von 7 Tagen gezählt. "
+            "Ab sofort stellt die Automatik die Heizkurve selbst."
         )
     return (
-        f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-        f"Die Automatik schreibt die Heizkurve ab {_datum(ab)}."
+        f"Aus dem Verlauf {erster}–{letzter} vorberechnet, {tage} von 7 Tagen gezählt. "
+        f"Ab {_datum(ab)} stellt die Automatik die Heizkurve selbst."
     )
 
 

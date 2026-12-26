@@ -38,10 +38,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
 - Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
+- Übersicht: Der Vorrat steht erst da, wenn einer eingetragen ist.
+- Schnellzugriff: Der gewählte Wert steht mittig wie die Beschriftung der Tasten.
 - PuroWIN: Beim Vorratsbehälter steht nur noch der Stand, etwa „Teilgefüllt“.
 - Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
 - Automatik: In den Begründungen steht „Außentemperatur“ statt „AT“.
 - Hinweise nennen den Weg zu den Einstellungen im Panel statt „Optionen“.
+- Einrichtung, Hinweise und Automatik: Viele Texte sind kürzer und verständlicher.
 - Die Aktion „Dashboard als YAML ausgeben“ heißt jetzt „Dashboard-Vorlage ausgeben“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
@@ -72,6 +75,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Zeitprogramme und Softwarestand erscheinen auch bei einem Rechnernamen mit Großbuchstaben.
+- Einrichtung: Eine neue Steuerung unter alter Adresse zeigt nicht mehr die Werte der vorigen.
+- Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
+- Übersicht: Beim ersten Einlesen einer Anlage steht da, dass es noch läuft.
+- Wartung: Restwerte wie bei „Asche entleeren“ stehen gleich nach dem Einlesen da.
+- Einrichtung: Ein Kessel ohne eigenen Namen erscheint mit der Bauart statt mit „-“.
 - Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
 - Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.

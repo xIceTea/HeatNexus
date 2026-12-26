@@ -37,7 +37,7 @@ export const FELDER = [
   { name: "sonne_frost_at", hilfe: "Unter dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag nur ab, wenn das Hausmodell freigegeben ist. Bei Frost deckt die Sonne den Wärmeverlust selten.", titel: "Sonnentag ohne Hausmodell ab", einheit: "°C", schritt: 1 },
   { name: "sonne_voll_at", hilfe: "Ab dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag um den vollen Wert ab. Darunter wird die Absenkung mit sinkender Temperatur kleiner, bis auf 0,5\u202fK an der Frostgrenze. Bei Kälte deckt die Sonne weniger vom Wärmeverlust.", titel: "Volle Absenkung am Sonnentag ab", einheit: "°C", schritt: 1 },
   { name: "raum_fehlt_min", hilfe: "Liefert weniger als die Hälfte der Räume einen Wert, trifft die Automatik keine neue Entscheidung. Nach dieser Zeit beendet sie auch eine laufende Absenkung. 0 beendet sie sofort.", titel: "Ohne Raumwerte Absenkung beenden nach", einheit: "min", schritt: 5 },
-  { name: "spielraum_k", hilfe: "So weit darf die Vorhersage die Räume bis zum Horizont unter das Ziel sinken lassen. Eco erlaubt mehr, Komfort nichts.", titel: "Spielraum unter Ziel", einheit: "K", schritt: 0.1 },
+  { name: "spielraum_k", hilfe: "So weit dürfen die Räume laut Vorhersage unter ihr Ziel abkühlen, bis im Zeitprogramm die nächste Absenkung beginnt. Steht heute keine mehr an, gilt 22 Uhr. Eco erlaubt mehr, Komfort nichts.", titel: "Spielraum unter Ziel", einheit: "K", schritt: 0.1 },
   { name: "sonnenquote", hilfe: "Ab diesem Anteil Sonne gilt der Tag als Sonnentag. Die Quote kommt aus der PV-Prognose oder aus der Bewölkung der Wetterprognose.", titel: "Sonnenquote ab", einheit: "%", schritt: 5 },
   { name: "sonnentag", hilfe: "An sonnigen Tagen senkt die Automatik den Sollwert des Heizkreises ab. Mit Thermostaten in den Räumen ist der Sonnentag ab Werk aus: Die Thermostate öffnen bei abgesenktem Sollwert nur weiter.", titel: "Sonnentag absenken", art: "janein" },
   { name: "stark", hilfe: "An sehr sonnigen Tagen ab 80\u202f% Sonnenquote, wenn die Räume schon über ihrem Ziel liegen, schaltet die Automatik den Heizkreis bis Sonnenuntergang auf nur Warmwasser, statt nur den Sollwert abzusenken.", titel: "Sehr sonnig: nur Warmwasser", art: "janein" },
@@ -88,7 +88,7 @@ export const HINDERNISSE = {
   ohne_antwort: "Die Steuerung hat nicht geantwortet, nächster Versuch ab {zeit}.",
   abgelehnt: "Die Steuerung hat den Eingriff abgelehnt, nächster Versuch ab {zeit}.",
   budget: "Das Tagesbudget für Eingriffe ist erreicht, nächster Versuch morgen.",
-  auswahl: "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden.",
+  auswahl: "HeatNexus konnte die Betriebswahl nicht lesen und stellt deshalb nicht auf „Nur Warmwasser“. Bitte lade HeatNexus neu.",
 };
 
 export const PROTOKOLL_ARTEN = {
@@ -561,8 +561,8 @@ export const AutomatikMixin = (Basis) =>
       if (ausfall) {
         stand.hinweis = this._ausfallSatz(
           ausfall,
-          "Die Steuerung antwortet seit {zeit} Uhr nicht. Ihre Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.",
-          "Die Steuerung antwortet nicht. Ihre Werte sind veraltet. Eingriffe sind erst wieder möglich, wenn sie antwortet."
+          "Die Steuerung antwortet seit {zeit} Uhr nicht. Die Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.",
+          "Die Steuerung antwortet nicht. Die Werte sind veraltet. Eingriffe sind erst wieder möglich, wenn sie antwortet."
         );
       }
       if (ausfall && kreis.konfig.aktiv) return { ...stand, art: "keine_daten", marke: this._t("Wartet auf die Steuerung") };
@@ -798,7 +798,7 @@ export const AutomatikMixin = (Basis) =>
         messung.className = "automatik-hinweis";
         const satz = document.createElement("div");
         satz.className = "text";
-        satz.textContent = this._t("In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.");
+        satz.textContent = this._t("Diese Woche rechnet die Automatik für die Messung nur mit und beginnt keine Eingriffe. Der Schutz bei Gefahr bleibt aktiv, und laufende Eingriffe nimmt sie weiterhin zurück.");
         messung.append(satz);
         return messung;
       }
@@ -849,7 +849,7 @@ export const AutomatikMixin = (Basis) =>
         text.className = "anstehend";
         text.textContent = a.halten_bis
           ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass, this._panelSprache()) })
-          : this._tMit("{zustand} in Sicht – {n} von {noetig}", {
+          : this._tMit("Bald: {zustand} – {n} von {noetig} Prüfungen", {
               zustand: this._t(ZUSTAENDE[a.zustand] || a.zustand),
               n: a.zaehler,
               noetig: a.noetig,
@@ -1011,7 +1011,7 @@ export const AutomatikMixin = (Basis) =>
       const art = document.createElement("span");
       art.className = `art ${eintrag.art}`;
       art.textContent = this._t(PROTOKOLL_ARTEN[eintrag.art] || eintrag.art);
-      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("nachgespielt")}`;
+      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("vorberechnet")}`;
       inhalt.append(text, art);
       zeile.append(zeit, inhalt);
       return zeile;

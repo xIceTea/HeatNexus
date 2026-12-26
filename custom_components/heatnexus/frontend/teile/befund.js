@@ -15,8 +15,8 @@ import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 const FORTSCHRITT_TEXTE = {
   tage: "Das Datum lässt sich erst nach {m} Tagen schätzen. Stand: {n} von {m}.",
   heiztage: "Dafür braucht es Heiztage. Stand: {n} von {m}.",
-  sommertage: "Zuerst zählen Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter kommt keiner dazu.",
-  vergleichstage: "Verglichen werden Tage mit ähnlicher Außentemperatur, frühere mit den letzten vier Wochen. Stand: {n} von {m}.",
+  sommertage: "HeatNexus braucht zuerst Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter gibt es solche Tage nicht.",
+  vergleichstage: "HeatNexus vergleicht die letzten vier Wochen mit früheren Tagen, an denen es draußen ähnlich warm war. Stand: {n} von {m}.",
 };
 
 // Gründe ohne Tagesziel; den kurzen Text der Kachel trägt `fortschritt.js`.
@@ -26,7 +26,7 @@ const GRUND_TEXTE = {
   schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
   verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
   messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
-  sockel: "Zuletzt lag die Wärme nicht über dem Sockel, der auch ohne Heizen anfällt.",
+  sockel: "Zuletzt hat die Anlage nicht mehr Wärme erzeugt als an Tagen ohne Heizung.",
   ungenau: "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.",
 };
 
@@ -97,10 +97,10 @@ const HILFE_WAERMEPUMPE =
   "Die Karte zeigt, ob die Wärmepumpe schlechter arbeitet als nach der letzten Reinigung des Verdampfers. Das Wetter ist herausgerechnet. Ab 10\u202f% Verlust erscheint ein Hinweis. Dann den Verdampfer auf Laub und Schmutz prüfen.";
 
 const HILFE_PFLEGE =
-  "Das Datum schätzt, wann die nächste Pflege fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
+  "Das Datum zeigt, wann die nächste Pflege voraussichtlich fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
 const HILFE_WARTUNG =
-  "Fällig ist die Wartung, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Steht auf der Prüfplakette ein früheres Datum, gilt dieses. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
+  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
 
 const HILFE_ASCHEAUSTRAGUNG =
   "Der Kessel trägt die Asche nach einer festen Brennstoffmenge selbst aus, du musst nichts tun. Das Datum folgt aus dem Verbrauch der letzten 14 Tage.";
@@ -232,7 +232,7 @@ export const BefundMixin = (Basis) =>
         });
     }
 
-    /** Nach eigenem Schreiben laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
+    /** Nach eigenem Schreiben oder dem ersten Einlesen laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
     _befundNachSchreiben() {
       this._befundNochmal = Boolean(this._befundLaeuft);
       this._befundLaden();
@@ -754,7 +754,7 @@ export const BefundMixin = (Basis) =>
 
     _befundGrund(b) {
       const a = b.angaben || {};
-      if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
+      if (b.grund === "aussen") return this._t("Laut Außenfühler war es an keinem Heiztag kalt genug für diesen Vergleich. Vermutlich misst er zu warm, etwa weil er in einem Raum oder in der Sonne hängt.");
       if (b.fortschritt) {
         const { stand: n, ziel: m, art } = b.fortschritt;
         const muster = b.art === "waermespeicher" ? "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}." : FORTSCHRITT_TEXTE[art];
@@ -766,11 +766,11 @@ export const BefundMixin = (Basis) =>
       if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
       if (b.art === "starts" && b.grund === "wochen") {
         const w = a.wochen || {};
-        return this._tMit("Noch nicht messbar. Bisher zählen {s} Wochen mit Schreiben und {h} Wochen, in denen die Automatik nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
+        return this._tMit("Noch kein Ergebnis. Bisher zählen {s} Wochen, in denen die Automatik eingreift, und {h} Wochen, in denen sie nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
       }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
-      if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
+      if (b.grund === "vorrat") return this._t("Trage ein, wie viel Brennstoff im Lager ist. Dann siehst du, wie lange er reicht.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");

@@ -2488,7 +2488,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
           befund("pflege_asche", "unauffaellig", 12, { zuletzt: "2026-09-18", datum: "2099-01-01", erledigt: [] }),
         ],
       },
-      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat")] },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "unauffaellig", 40, { einheit: "t", bestand: 3 })] },
     ],
   };
   const wurzel = flaeche.shadowRoot;
