@@ -1011,7 +1011,7 @@ export const AutomatikMixin = (Basis) =>
       const art = document.createElement("span");
       art.className = `art ${eintrag.art}`;
       art.textContent = this._t(PROTOKOLL_ARTEN[eintrag.art] || eintrag.art);
-      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("nachgespielt")}`;
+      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("vorberechnet")}`;
       inhalt.append(text, art);
       zeile.append(zeit, inhalt);
       return zeile;

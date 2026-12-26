@@ -318,6 +318,14 @@ def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -
     return f"{adresse}|{fingerprint}|{sprache}"
 
 
+def _zwischenspeicher_leeren(hass: HomeAssistant, system: dict) -> None:
+    """Den Stand einer entfernten Steuerung vergessen; unter ihrer Adresse kann danach eine andere stehen."""
+    adresse = netzadresse(system[CONF_HOST], port_von(system))
+    gemerkt = hass.data.get(DOMAIN, {}).get("_discovery_cache", {})
+    for schluessel in [s for s in gemerkt if s.startswith(f"{adresse}|")]:
+        del gemerkt[schluessel]
+
+
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     """Den Client einer Anlage mit ihrem Umfang anlegen."""
     client = WindhagerHttpClient(
@@ -1156,6 +1164,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()
         await protokoll.entfernen(hass, entry.entry_id, system[CONF_HOST])
+        _zwischenspeicher_leeren(hass, system)
     if hass.config_entries.async_entries(DOMAIN):
         # Dashboard und Panel bleiben nur, wenn ein verbliebener Eintrag sie will.
         await _oberflaechen_einrichten(hass, None)

@@ -75,6 +75,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Einrichtung: Eine neue Steuerung unter alter Adresse zeigt nicht mehr die Werte der vorigen.
+- Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
 - Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
 - Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
