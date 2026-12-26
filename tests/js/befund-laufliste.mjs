@@ -85,6 +85,15 @@ const kessel = { art: "kesseltemperatur", status: "hinweis", wert: 57, einheit: 
 const spur = element._spurFolge(kessel);
 pruefen(spur.stuecke.length === 2 && spur.stuecke[1].tipp.includes("57") && element._befundBeisatz(kessel).includes("Modulation") && element._befundHilfe(kessel).includes("60\u202f°C"), "Kesseltemperatur mit Spur, Beisatz und Erklärung", spur);
 
+// Vierzehn Tage ergeben sieben Stücke zu zwei Tagen.
+const grenzwert = (art, werte) => element._spurFolge({ art, status: "unauffaellig", angaben: { je_tag: werte.map((w, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, w]) } }).stuecke;
+for (const art of ["wp_starts", "wp_volumenstrom", "wp_eheizung"]) {
+  const ruhig = grenzwert(art, Array(14).fill(0));
+  pruefen(ruhig.length === 7 && ruhig.every((s) => s.ton === "var(--zp-aus)"), `${art}: Tage mit 0 bleiben leer`, ruhig);
+  const hoch = grenzwert(art, [0, 4, ...Array(12).fill(0)]);
+  pruefen(hoch[0].tipp.includes(" 4") && hoch[0].ton.includes("100%") && hoch[1].ton === "var(--zp-aus)", `${art}: ein Stück zeigt den höchsten Tag`, hoch);
+}
+
 const kalt = { ...kessel, angaben: { ...kessel.angaben, kalt: ["2026-10-02", 90] }, vergleich: { einstellungen: [["Sollwert für Error 3980", 50, "°C"]] } };
 const kaltZeile = element._befundVergleichszeilen(kalt).map(([name, wert]) => `${name}: ${wert}`);
 pruefen(element._befundBeisatz(kalt) === "zuletzt 90\u202fmin nahe der Mindesttemperatur" && kaltZeile.join() === "Nahe der Mindesttemperatur: 90\u202fmin am 02.10.2026" && element._befundHilfe(kalt).includes("Sollwert für Error 3980 50") && element._befundHilfe(kalt).includes("Kessel-Minimaltemperatur wird nicht erreicht") && !element._befundHilfe(kessel).includes("Minimaltemperatur"), "Ein Kessel nahe der Mindesttemperatur nennt Dauer, Tag und Einstellung", [element._befundBeisatz(kalt), kaltZeile, element._befundHilfe(kalt)]);
