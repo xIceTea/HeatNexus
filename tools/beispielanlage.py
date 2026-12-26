@@ -230,7 +230,7 @@ TEILE = [
                     "min_temp": 5,
                     "max_temp": 30,
                     "hvac_modes": ["heat", "off"],
-                    "preset_mode": "2",
+                    "preset_mode": "1",
                     "preset_modes": ["0", "1", "2", "3", "4", "5", "6", "7"],
                     "friendly_name": "UMLZ HEIZKREIS",
                 },
