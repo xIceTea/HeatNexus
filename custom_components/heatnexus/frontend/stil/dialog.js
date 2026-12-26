@@ -41,8 +41,9 @@ export const DIALOG = `
     position: sticky; bottom: -22px; z-index: 1;
     margin: 8px -24px -22px; padding: 14px 24px 22px;
     background: var(--hn-karte);
-    box-shadow: var(--hn-schatten-leiste);
   }
+  /* Der Schatten sagt, dass darüber noch Inhalt liegt. */
+  .dialog.scrollt:not(.automatik-dialog) > .dialog-leiste, .dialog.scrollt > .d-inhalt > .dialog-leiste { box-shadow: var(--hn-schatten-leiste); }
   .dialog-taste {
     padding: 9px 16px; border-radius: var(--hn-radius-taste); font: inherit; font-weight: 600;
     cursor: pointer; color: inherit;
@@ -71,8 +72,8 @@ export const DIALOG = `
     margin-top: 12px; padding: 8px 12px; border-radius: var(--hn-radius-zeile);
     background: var(--hn-flaeche); font-size: var(--hn-schrift-14); font-variant-numeric: tabular-nums;
   }
-  .zn-grund { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-fehler-schrift); }
-  .zn-lage { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  :is(.zn-grund, .dialog-hinweis) { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-fehler-schrift); }
+  :is(.zn-lage, .zn-endgueltig) { margin: 8px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zn-dialog.falsch .zn-ergebnis { background: var(--hn-fehler-hauch); color: var(--hn-fehler-schrift); }
   .zn-dialog.falsch .zn-feld { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
 `;

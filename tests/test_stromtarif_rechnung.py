@@ -124,6 +124,35 @@ def test_andere_waehrungen_rechnen_in_hundertstel_je_kwh(st, einheit, faktor):
     assert st.faktor(einheit) == faktor
 
 
+@pytest.mark.parametrize("waehrung", ["EUR", "SEK", "CHF", "GBP", "PLN", "HUF"])
+def test_jede_im_hinweis_genannte_einheit_wird_angenommen(st, waehrung):
+    einheiten = (st.preiseinheit(waehrung), f"{waehrung}/kWh", f"{waehrung}/MWh")
+    assert [st.faktor(einheit, waehrung) for einheit in einheiten] == [1.0, 100.0, 0.1]
+    assert st.faktoren(waehrung).keys() >= {einheit.lower() for einheit in einheiten}
+
+
+def test_eine_unbekannte_fremde_waehrung_wird_nicht_umgerechnet(st):
+    assert st.faktor("GBP/kWh", "EUR") is None
+    assert st.faktor("GBP/kWh", "PLN") is None
+    assert st.faktor("GBP/kWh") is None
+
+
+@pytest.mark.parametrize(
+    ("einheit", "waehrung"),
+    [
+        ("öre/kWh", "EUR"),
+        ("SEK/kWh", "EUR"),
+        ("EUR/kWh", "SEK"),
+        ("€/MWh", "CHF"),
+        ("ct/kWh", "DKK"),
+    ],
+)
+def test_eine_bekannte_fremde_waehrung_zaehlt_nicht_als_eigene(st, einheit, waehrung):
+    assert st.faktor(einheit, waehrung) is None
+    assert "".join(einheit.split()).lower() not in st.faktoren(waehrung)
+    assert st.faktor(einheit) is not None
+
+
 def test_unbekannte_einheit_liefert_keinen_faktor(st):
     assert st.faktor("kWh") is None
     assert st.faktor(None) is None

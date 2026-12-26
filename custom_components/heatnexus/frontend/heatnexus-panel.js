@@ -47,10 +47,13 @@ import { StrompreisfelderMixin } from "./teile/strompreisfelder.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { VervollstaendigenMixin } from "./teile/vervollstaendigen.js";
 import { ErsterStartMixin } from "./teile/ersterstart.js";
+import { KreiskachelnMixin } from "./teile/kreiskacheln.js";
 import { KennwerteMixin } from "./teile/kennwerte.js";
 import { BedienenMixin } from "./teile/bedienen.js";
 import { HilfeMixin } from "./teile/hilfe.js";
+import { HilfethemenMixin } from "./teile/hilfethemen.js";
 import { HybridMixin } from "./teile/hybrid.js";
+import { NachladenMixin } from "./teile/nachladen.js";
 import { NeuesMixin } from "./teile/neues.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
 import { SparbestandMixin } from "./teile/sparbestand.js";
@@ -63,6 +66,8 @@ import { UebersichtMixin } from "./teile/uebersicht.js";
 import { VerlaufMixin } from "./teile/verlauf.js";
 import { WaermepumpeMixin } from "./teile/waermepumpe.js";
 import { WartungMixin } from "./teile/wartung.js";
+import { VorgangMixin } from "./teile/vorgang.js";
+import { WischenMixin } from "./teile/wischen.js";
 import { ZuTunMixin } from "./teile/zutun.js";
 import { WerteMixin } from "./teile/werte.js";
 import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
@@ -79,7 +84,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 /** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
 const ANORDNUNG_FRIST_MS = 250;
 
-const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -89,7 +94,7 @@ const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixi
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(WerteMixin(HTMLElement))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
                   ))
                 )
               )
@@ -99,7 +104,7 @@ const Grundlage = VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixi
       )
     )))))
   )
-))))))))))));
+))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -210,6 +215,15 @@ class HeatNexusPanel extends Grundlage {
     return kennung;
   }
 
+  /** Was auf seine Pause wartet, sofort ausführen; verdeckt kann die Seite jederzeit enden. */
+  _nachholen() {
+    [...this._zeitgeberListe].forEach(([kennung, auftrag]) => {
+      if (!auftrag.nachholen) return;
+      this._zeitgeberLoesen(kennung);
+      auftrag.nachholen();
+    });
+  }
+
   /** Ein wiederkehrender Takt, den der Abbau der Oberfläche beendet. */
   _takt(ruf, ms) {
     const kennung = setInterval(ruf, ms);
@@ -237,6 +251,7 @@ class HeatNexusPanel extends Grundlage {
       this._neuesHolen();
     }
     if (!erster) this._befundBeobachten(vorher, hass);
+    if (!erster && hass.connected && vorher.connected === false) this._versucheVorziehen();
     if (!erster && this._gebaut && !this._hassGeaendert(vorher, hass)) return;
     this._zeichnenPlanen();
   }
@@ -270,7 +285,8 @@ class HeatNexusPanel extends Grundlage {
 
   async _datenHolen() {
     try {
-      const daten = await this._hass.callWS({ type: "heatnexus/panel_daten" });
+      const daten = await this._abrufen("heatnexus/panel_daten");
+      this._abrufGelungen("daten");
       if (!daten || !daten.anlagen || !daten.anlagen.length) return;
       if (!this._eigeneDaten) await this._wahlAbwarten();
       const geaendert = !this._inhaltGleich(daten, this._daten);
@@ -283,7 +299,7 @@ class HeatNexusPanel extends Grundlage {
     } catch (err) {
       // Ohne frische Daten bleibt der Stand aus der Panel-Konfiguration.
       console.warn("HeatNexus: Aufteilung konnte nicht geladen werden", err);
-      this._melden("Die Anlagendaten konnten nicht geladen werden.");
+      if (this._nochmalSpaeter("daten", () => this._datenHolen()) === 1) this._melden("Die Anlagendaten konnten nicht geladen werden.");
     }
   }
 
@@ -301,7 +317,8 @@ class HeatNexusPanel extends Grundlage {
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
     try {
-      const neu = (await this._hass.callWS({ type: "heatnexus/anordnung" })) || {};
+      const neu = (await this._abrufen("heatnexus/anordnung")) || {};
+      this._abrufGelungen("anordnung");
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();
@@ -310,7 +327,7 @@ class HeatNexusPanel extends Grundlage {
       this._zeichnen();
     } catch (err) {
       console.warn("HeatNexus: Anordnung konnte nicht geladen werden", err);
-      this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+      if (this._nochmalSpaeter("anordnung", () => this._anordnungHolen()) === 1) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
     }
   }
 
@@ -377,14 +394,23 @@ class HeatNexusPanel extends Grundlage {
   _zeichnen() {
     // Eine späte Antwort baut ein verlassenes Panel nicht neu auf; das übernimmt `connectedCallback`.
     if (!this._hass || !this._daten || this._abgebaut) return;
-    if (!this._gebaut) {
-      // Ein gewählter Programmreiter ist nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
-      if (this._reiter !== "zeitprogramme") this._zpWahl = null;
+    const neu = !this._gebaut;
+    if (neu) {
+      // Programmwahl und Aufgeklapptes sind nur eine Ansicht; wer die Zeitprogramme verlässt, findet wieder das laufende.
+      if (this._reiter !== "zeitprogramme") this._zpWahl = this._zpAuf = null;
+      if (this._reiter !== "automatik") this._automatikKreisJetzt = null;
       this._aufbauen();
       this._uebersetzen(this.shadowRoot);
       this._gebaut = true;
     }
     this._aktualisieren();
+    // Erst mit eingetragenen Werten haben die Karten ihre Höhe.
+    if (neu) this._stapelBeginnen();
+    if (neu) this._hilfeZielZeigen();
+    // Erst jetzt tragen die neuen Elemente Übersetzung und Werte, an denen die Suche sie erkennt.
+    const wiederfinden = this._wiederfinden;
+    this._wiederfinden = null;
+    if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
   }
 
   _anlagen() {
@@ -452,6 +478,8 @@ class HeatNexusPanel extends Grundlage {
     this._bindungen = [];
     // Die Karten „Im Blick“ dieses Aufbaus; nach dem Laden der Auswertung füllen sie sich neu.
     this._imBlickKarten = [];
+    // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
+    this._stapelRaster = [];
     this._verlaufskarten = [];
     this._wartend = [];
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
@@ -509,6 +537,8 @@ class HeatNexusPanel extends Grundlage {
       inhalt.appendChild(flaechen[0]);
     }
     this._reiterFlaechen(inhalt, flaechen);
+    flaechen.forEach((flaeche) => flaeche.classList.add("wischflaeche"));
+    this._wischenAnmelden(inhalt);
     this._nachUnterbrechungNeuZeichnen();
     const alteLeiste = this.shadowRoot.querySelector(".reiter");
     const vorher = (alteLeiste && alteLeiste.scrollLeft) || 0;
@@ -522,7 +552,7 @@ class HeatNexusPanel extends Grundlage {
       const taste = inhalt.querySelector(this._tastaturFokus);
       this._tastaturFokus = null;
       if (taste) taste.focus();
-    } else if (wiederfinden) wiederfinden()?.focus({ preventScroll: true });
+    } else this._wiederfinden = wiederfinden;
     this._verlaufKarteLaden();
     this._lageMerken();
     this._reiterWechsel(gewaehlt);
@@ -552,7 +582,7 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => document.visibilityState === "visible" && anheben(),
+      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.
@@ -794,6 +824,7 @@ class HeatNexusPanel extends Grundlage {
       rahmen.classList.toggle("an", reiter.schluessel === this._reiter);
       rahmen.classList.toggle("versteckt", versteckt.has(reiter.schluessel));
       const rand = { erster: stelle === 0, letzter: stelle === alle.length - 1 };
+      rahmen.dataset.kennung = `reiter-${reiter.schluessel}`;
       rahmen.append(taste, ...this._reiterGriffe(reiter, versteckt.has(reiter.schluessel), rand));
       leiste.appendChild(rahmen);
     });
@@ -865,10 +896,10 @@ class HeatNexusPanel extends Grundlage {
   /** Beim Bearbeiten: Reiter nach links, nach rechts, aus- oder einblenden; am Rand ist der Pfeil gesperrt. */
   _reiterGriffe(reiter, verborgen, { erster = false, letzter = false } = {}) {
     const tasten = [
-      ["mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
-      ["mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
-      [verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
-    ].map(([symbol, titel, gesperrt, aktion]) => {
+      ["vor", "mdi:chevron-left", "Nach links", erster, () => this._reiterVerschieben(reiter.schluessel, -1)],
+      ["nach", "mdi:chevron-right", "Nach rechts", letzter, () => this._reiterVerschieben(reiter.schluessel, 1)],
+      ["auge", verborgen ? "mdi:eye-off-outline" : "mdi:eye-outline", verborgen ? "Einblenden" : "Ausblenden", false, () => this._reiterAusblenden(reiter.schluessel)],
+    ].map(([art, symbol, titel, gesperrt, aktion]) => {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "reiter-griff";
@@ -876,7 +907,11 @@ class HeatNexusPanel extends Grundlage {
       taste.setAttribute("aria-label", `${this._t(titel)}: ${this._t(reiter.titel)}`);
       taste.disabled = gesperrt;
       taste.appendChild(this._symbolKnoten(symbol));
-      taste.addEventListener("click", aktion);
+      taste.dataset.griff = art;
+      taste.addEventListener("click", (ereignis) => {
+        aktion();
+        if (ereignis.detail === 0) this._griffFokus(`reiter-${reiter.schluessel}`, art);
+      });
       return taste;
     });
     const trenner = document.createElement("span");

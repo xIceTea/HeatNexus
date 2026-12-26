@@ -108,9 +108,9 @@ rules:
   inject-websession:
     status: todo
     comment: >-
-      Die Sitzung wird selbst angelegt, weil sie eine eigene
-      Digest-Anmeldung und einen eigenen, engen Verbindungspool braucht.
-      Über async_create_clientsession ginge beides ebenfalls.
+      Die Sitzung wird selbst angelegt, weil sie einen eigenen, engen
+      Verbindungspool braucht. async_create_clientsession setzt immer den
+      gemeinsamen Pool von Home Assistant ein und nimmt keinen anderen an.
   strict-typing:
     status: todo
     comment: Typangaben sind verbreitet, aber nicht vollständig.

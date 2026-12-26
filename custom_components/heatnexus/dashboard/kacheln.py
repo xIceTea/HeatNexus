@@ -162,7 +162,13 @@ def _puffer(teil: dict[str, Any], werte: dict[str, dict[str, Any]]) -> list[dict
     neben = []
     if beladegrad := werte.get("buffer_charge_level"):
         neben.append({"name": "Beladegrad", "entity": beladegrad["entity_id"], "stellen": 0})
-    if pumpe := werte.get("buffer_charge_pump") or werte.get("buffer_charging"):
+    # Im Nebengebäude lädt die Pumpe der Primärsteuerung; ohne Wert entfällt die Zeile.
+    pumpe = (
+        teil.get("uebergabepumpe")
+        or werte.get("buffer_charge_pump")
+        or werte.get("buffer_charging")
+    )
+    if pumpe and pumpe["hat_wert"]:
         neben.append(
             {
                 "name": "Ladepumpe",

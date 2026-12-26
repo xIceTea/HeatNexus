@@ -176,7 +176,7 @@ def naechte(stunden: list[dict[str, Any]]) -> form.Befund:
             if ergebnis[1]:
                 geheizt.append(ergebnis[0])
     if not werte:
-        return form.Befund("naechte", form.SAMMELT)
+        return form.Befund("naechte", form.SAMMELT, grund="naechte")
     mittel = round(median(w for _, w in werte), 1)
     stufe = form.stufe(len(werte), **STUFEN)
     auffaellig = bool(geheizt) and abs(median(geheizt)) > NACHT_HINWEIS_K
@@ -192,7 +192,7 @@ def vorlauf(tage: list[dict[str, Any]]) -> form.Befund:
     heiz = [t for t in tage if heiztag(t)][-VORLAUF_FENSTER:]
     stunden = sum(t.get("heizh") or 0 for t in heiz)
     if not stunden:
-        return form.Befund("vorlauf", form.SAMMELT)
+        return form.Befund("vorlauf", form.SAMMELT, grund="heiztage")
     unter = sum(t.get("unter") or 0 for t in heiz)
     anteil = round(100 * unter / stunden, 1)
     lange = sum((t.get("folge") or 0) >= FOLGE_STUNDEN for t in heiz)

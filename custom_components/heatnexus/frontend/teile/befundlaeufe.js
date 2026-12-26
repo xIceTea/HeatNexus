@@ -91,7 +91,6 @@ export const BefundLaeufeMixin = (Basis) =>
         stuecke: laeufe.map((lauf) => ({
           gewicht: Math.max(lauf.minuten, hoch * ANTEIL_MIN),
           ton: lauf.kurz ? "var(--bk-hinweis)" : menge(1),
-          text: "",
           tipp: `${this._kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
         })),
         achse: [[0, ende(erster)], ...(laeufe.length > 1 ? [[50, this._t("Dauer der letzten Läufe")], [100, ende(letzter)]] : [])],
@@ -116,28 +115,10 @@ export const BefundLaeufeMixin = (Basis) =>
       return [this._t("je Start"), n ? this._tMit(n === 1 ? "{n} Lauf seit gestern" : "{n} Läufe seit gestern", { n }) : null].filter(Boolean).join(" · ");
     }
 
-    /** Das Fenster mit den Ansichten „Läufe“ und „Tage“; ohne Läufe nichts, ohne Tage nur die Liste. */
+    /** Die Liste der Läufe im Fenster; ohne Läufe nichts. */
     _befundLaeufe(b) {
       const laeufe = this._laufzeilen(b);
-      if (!laeufe.length) return null;
-      const block = knoten("div", "befund-laeufe");
-      const liste = this._laufliste(b, laeufe);
-      const tage = this._befundBildBenannt(b);
-      if (tage) {
-        const zeigen = (ansicht) => {
-          this._laufansicht = ansicht;
-          liste.hidden = ansicht === "tage";
-          tage.hidden = ansicht !== "tage";
-        };
-        const ansichten = [["Läufe", "laeufe"], ["Tage", "tage"]];
-        const aktiv = this._laufansicht === "tage" ? 1 : 0;
-        // „Tage“ ist im Wörterbuch eine Einheit und dort klein geschrieben.
-        const gross = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-        block.appendChild(this._umschalter(ansichten.map(([text, ansicht]) => [gross(this._t(text)), () => zeigen(ansicht)]), aktiv));
-        zeigen(ansichten[aktiv][1]);
-      }
-      block.append(...[liste, tage].filter(Boolean));
-      return block;
+      return laeufe.length ? this._laufliste(b, laeufe) : null;
     }
 
     /** Die Läufe je Tag, neueste zuerst; ältere Tage eingeklappt. */

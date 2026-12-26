@@ -69,6 +69,10 @@ def test_das_stylesheet_wird_geteilt_und_nicht_neu_angelegt(befund):
     assert befund["bogenGeteilt"] is True
 
 
+def test_die_uebersicht_stapelt_erst_mit_eingetragenen_werten(befund):
+    assert befund["stapelfolge"] == ["werte", "stapeln", "werte"]
+
+
 def test_ein_fenster_hat_rolle_und_beschriftung(befund):
     assert befund["fensterRolle"] == ["dialog", "true"]
     assert befund["fensterBeschriftet"] is True
@@ -191,8 +195,36 @@ def test_eine_nach_dem_verlassen_geoeffnete_ebene_wird_gleich_geschlossen(befund
 def test_nach_dem_neuaufbau_steht_der_fokus_an_derselben_stelle(befund):
     fokus = befund["fokusHalten"]
     assert fokus["gleicheStelle"] == "Vorlauf 41,0 °C"
+    assert fokus["spaeterText"] == "Betriebswahl Eco", "Gesucht wird erst mit eingesetzten Werten"
     assert fokus["weg"] is True, "Ohne das Bedienelement gehört der Fokus auf den gewählten Reiter"
     assert fokus["maus"] is True, "Nach einem Mausklick springt kein Fokus"
+
+
+def test_beim_anordnen_folgt_der_fokus_der_karte(befund):
+    fokus = befund["fokusAnordnen"]
+    assert fokus["vorn"] == ["Nach vorn: Heizkreis 2", "Nach hinten: Heizkreis 2"]
+    assert fokus["hinten"] == ["Nach hinten: Heizkreis 2", "Nach vorn: Heizkreis 2"]
+    assert fokus["breiter"][0] == "Breiter: Puffer"
+    assert fokus["breiter"][-1] == "Schmaler: Puffer", "Am Rand geht der Fokus zur Gegenrichtung"
+    assert fokus["schmaler"][-1] == "Breiter: Puffer"
+    assert fokus["auge"] == ["Wieder einblenden: Heizkreis 1", "Ausblenden: Heizkreis 1"]
+    assert fokus["maus"] is None, "Nach einem Mausklick springt kein Fokus"
+
+
+def test_beim_anordnen_folgt_der_fokus_dem_reiter(befund):
+    fokus = befund["fokusReiter"]
+    assert fokus["links"] == ["Nach rechts: Steuerung", "Nach rechts: Steuerung"]
+    assert fokus["auge"] == ["Einblenden: Verlauf", "Ausblenden: Verlauf"]
+
+
+def test_beim_anordnen_kommt_die_verschobene_stelle_ins_bild(befund):
+    """Ohne Animation, damit „Bewegung reduzieren“ gilt; die Maus rollt nichts."""
+    assert befund["insBild"] == {
+        "mitte": ["a|Heizkreis 2|nearest|auto", "vor|nearest|auto"],
+        "rand": ["a|Heizkreis 2|nearest|auto", "nach|nearest|auto"],
+        "reiter": ["reiter-verlauf|nearest|auto", "auge|nearest|auto"],
+        "maus": 0,
+    }
 
 
 def test_ein_fenster_gibt_den_fokus_auch_nach_einem_neuaufbau_zurueck(befund):
