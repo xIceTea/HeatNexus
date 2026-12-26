@@ -232,4 +232,18 @@ const lokalWieder = seite(ohneServer);
 await lokalWieder.element._linienHolen();
 bilanz.ausBrowser = linien(lokalWieder.element);
 
+// Kommt ein Titel mehrfach vor, nennen Chip, Suche und die Taste zum Entfernen den Anlagenteil.
+const zwei = seite(() => ({ value: null }));
+const zweiKreise = {
+  name: "Anlage B",
+  verlauf: ["sensor.vorlauf_1"],
+  verlauf_moeglich: ["Bad", "Büro"].map((teil, nr) => ({ entity: `sensor.vorlauf_${nr + 1}`, titel: "Vorlauftemperatur Ist", anlagenteil: teil })),
+};
+const zweiKarte = zwei.element._verlauf(zweiKreise, 48);
+bilanz.anlagenteil = {
+  chip: zweiKarte.querySelector(".linie").children[0].textContent,
+  entfernen: zweiKarte.querySelector(".linie-weg").getAttribute("aria-label"),
+  suche: (tippen(zweiKarte, "büro"), vorschlaege(zweiKarte)),
+};
+
 console.log(JSON.stringify(bilanz));

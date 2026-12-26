@@ -124,7 +124,9 @@ def _anlass(
     }
     speicher = [p for p, _ in pufferlauf.puffer(coordinator)]
     # Führt das Modul einen Brenner statt eines Puffers, sagt sein Ausgang nichts über den Anlass.
-    fremd = any(pufferlauf.modulfunktion(coordinator, p) in (0, 1) for p in speicher)
+    fremd = pufferlauf.ohne_ausgang(coordinator) or any(
+        pufferlauf.modulfunktion(coordinator, p) in (0, 1) for p in speicher
+    )
     mehrere = sum(_bauart(coordinator, p) != "scheitholz" for p in kessel) > 1
     if mehrere or fremd or (waermepumpe and soll is None):
         return anlass.anlass(betriebsart, soll, (), ())

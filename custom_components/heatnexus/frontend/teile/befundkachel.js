@@ -7,6 +7,7 @@
  */
 
 import { strichAnbringen } from "./befundstrich.js";
+import { GRUND_KURZ, fortschrittKnoten } from "./fortschritt.js";
 import { heuteServer } from "./zeit.js";
 
 // So viele Stücke trägt eine Spur höchstens; längere Reihen fasst sie zusammen.
@@ -133,7 +134,7 @@ export const BefundKachelMixin = (Basis) =>
         return letzte ? this._kalenderdatum(letzte.tag) : "";
       }
       if (a.gereinigt_am) return this._kalenderdatum(a.gereinigt_am);
-      if (b.art === "brennstoff") return `${this._befundZahl(a.bestand, 2)}\u202f${a.einheit || ""}`.trim();
+      if (b.art === "brennstoff") return this._vorratText(Number(a.bestand), a.einheit);
       if (b.art.startsWith("pflege_")) return this._befundFrist(b);
       if (b.art === "heizkosten") return this._hkEuro(b.wert);
       const zahl = this._befundZahl(b.wert);
@@ -161,11 +162,6 @@ export const BefundKachelMixin = (Basis) =>
       const a = b.angaben || {};
       if (a.ereignis) return this._t("Noch kein Einsatz");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Rest fehlt");
-      // Das Hausmodell zählt Vergleichstage bis zur Freigabe; die Kachel nennt den Stand.
-      if (b.art === "waermespeicher" && a.noetig && a.vergleiche !== null && a.vergleiche !== undefined) {
-        if (a.vergleiche < a.noetig) return this._tMit("{n} von {m} Vergleichstagen", { n: a.vergleiche, m: a.noetig });
-        return this._t("Modell noch zu ungenau");
-      }
       return this._t(
         {
           raeume: "Braucht Räume",
@@ -180,41 +176,77 @@ export const BefundKachelMixin = (Basis) =>
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
           preis: "Kein Preis gemeldet",
+          ...GRUND_KURZ,
         }[b.grund] || "Sammelt noch Tage"
       );
     }
 
     /**
-     * Eine Kachel; ein Tipp öffnet das Fenster mit den Einzelheiten. `stelle` trägt Abschnitt,
-     * Kennwert und, wenn mehrere Anlagen zusammenstehen, die Anlage.
+     * Eine Kachel im Rahmen, darunter die Taste, wenn sich etwas eintragen lässt. In der Anordnung
+     * (`spurTasten` aus) steht sie allein, weil dort ein eigener Rahmen die Griffe trägt.
      */
     _befundKachel(stelle, name = null, { spurTasten = true, breit = false } = {}) {
+      const kachel = this._befundKachelknopf(stelle, name, { spurTasten, breit });
+      if (!spurTasten) return kachel;
+      const rahmen = this._kachelRahmen(kachel, breit);
+      const aktion = this._befundAktion(stelle.b);
+      if (aktion) {
+        const fuss = knoten("button", "kachel-fuss", aktion.text);
+        fuss.type = "button";
+        fuss.addEventListener("click", aktion.tun);
+        rahmen.appendChild(this._vorgangAn(fuss, stelle.b, name || this._befundTitel(stelle.b)));
+      }
+      return rahmen;
+    }
+
+    _kachelRahmen(kachel, breit = false) {
+      const rahmen = knoten("div", `kachel-rahmen${breit ? " breit" : ""}`);
+      rahmen.appendChild(kachel);
+      return rahmen;
+    }
+
+    /** Die große Zahl mit kleiner Einheit; ein Datum oder ein Wort steht eine Stufe kleiner. */
+    _befundGrosseZahl(b, klasse = "befund-kachelzahl") {
+      const text = this._befundKachelwert(b);
+      const a = b.angaben || {};
+      const teile = a.ereignis || a.gereinigt_am ? null : text.match(/^([+\-\u2212]?\d[\d.,]*)([\s\u202f]*)(.{0,8})$/);
+      const zahl = knoten("span", `${klasse}${teile ? "" : " wort"}`, teile ? "" : text);
+      if (teile) zahl.append(teile[1]);
+      if (teile && teile[3]) zahl.appendChild(knoten("small", null, teile[2] + teile[3]));
+      return zahl;
+    }
+
+    /** Der Name auf der Kachel; neben „Erledigt“ genügt „Asche“. */
+    _befundKachelname(b) {
+      return b.art === "pflege_asche" ? this._t("Asche") : this._befundTitel(b);
+    }
+
+    /** Die Kachel selbst; ein Tipp öffnet das Fenster mit den Einzelheiten. */
+    _befundKachelknopf(stelle, name, { spurTasten, breit }) {
       const b = stelle.b;
       const leer = this._befundLeer(b);
       const kachel = knoten("button", `befund-kachel${leer ? " leer" : ""}${breit ? " breit" : ""}`);
       kachel.type = "button";
       kachel.dataset.kennwert = this._befundKennung(stelle);
       kachel.dataset.anlage = stelle.anlageId || "";
-      const kopf = knoten("span", "befund-kachelkopf");
+      const kopf = knoten("span", `befund-kachelkopf${name ? " mit-ort" : ""}`);
       const punkt = knoten("i", `befund-punkt st-${leer ? "offen" : b.status}`);
       punkt.setAttribute("role", "img");
       punkt.setAttribute("aria-label", this._befundStandText(leer ? "offen" : b.status));
-      kopf.append(knoten("span", "befund-kachelname", name || this._befundTitel(b)));
+      kopf.append(knoten("span", "befund-kachelname", name || this._befundKachelname(b)));
       // Preis und Kosten sind weder auffällig noch unauffällig.
       if (!["strompreis", "heizkosten"].includes(b.art)) kopf.appendChild(punkt);
       kachel.appendChild(kopf);
       if (leer) {
-        kachel.appendChild(knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
+        const fortschritt = b.fortschritt && fortschrittKnoten(b.fortschritt, (text) => this._t(text));
+        kachel.appendChild(fortschritt || knoten("span", "befund-kachelgrund", this._befundGrundKurz(b)));
       } else {
         const zeile = knoten("span", "befund-kachelzeile");
-        zeile.appendChild(knoten("span", "befund-kachelzahl", this._befundKachelwert(b)));
+        zeile.appendChild(this._befundGrosseZahl(b));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
         if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
         const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);
         if (preisstufe) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t(preisstufe[1])));
-        const rest = this._pflegerest(b);
-        if (rest) zeile.appendChild(knoten("span", "befund-kachelstufe", rest));
-        if (b.stufe === "vorlaeufig") zeile.appendChild(knoten("span", "befund-kachelstufe", this._befundStufe(b.stufe)));
         kachel.appendChild(zeile);
       }
       // Die Läufe stehen schon da, bevor genug Heiztage für ein Ergebnis zusammen sind.
@@ -245,15 +277,15 @@ export const BefundKachelMixin = (Basis) =>
     }
 
     /**
-     * Die Spur im Rahmen. Mit `taste` steht sie klein in der Kachel, ohne Schrift; die Kachel nimmt
-     * die Pfeiltasten an. Groß im Fenster ist die Spur selbst fokussierbar und heißt `beschriftung`.
+     * Die Spur, flach und ohne Schrift. Mit `taste` steht sie in der Kachel, und die nimmt die
+     * Pfeiltasten an. Im Fenster ist die Spur selbst fokussierbar und heißt `beschriftung`.
      */
     _befundSpurKnoten(spur, { taste = null, tasten = true, beschriftung = "" } = {}) {
       const klein = !!taste;
-      const rahmen = knoten(klein ? "span" : "div", `zp-rahmen${klein ? " befund-klein" : ""}`);
+      const rahmen = knoten(klein ? "span" : "div", `zp-rahmen schmal${klein ? " befund-klein" : ""}`);
       const bahn = knoten(klein ? "span" : "div", "zp-spur");
       const ziele = spur.stuecke.map((teil) => {
-        const stueck = knoten("i", `zp-stueck${teil.fehlt ? " fehlt" : ""}`, klein ? "" : teil.text || "");
+        const stueck = knoten("i", `zp-stueck${teil.fehlt ? " fehlt" : ""}`);
         if (teil.ton) stueck.style.setProperty("--zp-ton", teil.ton);
         stueck.style.flex = `${Math.max(teil.gewicht, 0.5)} 1 0px`;
         stueck.dataset.tipp = teil.tipp;
@@ -304,7 +336,6 @@ export const BefundKachelMixin = (Basis) =>
       const stuecke = RAUMKLASSEN.filter(([klasse]) => anteile[klasse] > 0).map(([klasse, text, ton]) => ({
         gewicht: anteile[klasse],
         ton,
-        text: anteile[klasse] >= 7 ? `${anteile[klasse]}\u202f%` : "",
         tipp: `${anteile[klasse]}\u202f% ${this._t(text)}`,
       }));
       if (!stuecke.length) return null;
@@ -320,7 +351,6 @@ export const BefundKachelMixin = (Basis) =>
         return {
           gewicht: 1,
           ton: NACHTTON[nachtlage(wert)],
-          text: teile.length <= 9 ? vz(Math.round(wert * 10) / 10) : "",
           tipp: this._tMit("{datum}: {wert}\u202fK", { datum: tag, wert: vz(Math.round(wert * 10) / 10) }),
         };
       });
@@ -348,8 +378,8 @@ export const BefundKachelMixin = (Basis) =>
       }
       return {
         stuecke: [
-          { gewicht: lage(b.wert), ton: menge(0.75), text: this._t("geheizt"), tipp: this._tMit("geheizt bis {wert}\u202f°C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
-          { gewicht: 100 - lage(b.wert), ton: AUS, text: "", tipp: this._t("nicht geheizt") },
+          { gewicht: lage(b.wert), ton: menge(0.75), tipp: this._tMit("geheizt bis {wert}\u202f°C im Tagesmittel", { wert: this._befundZahl(b.wert) }) },
+          { gewicht: 100 - lage(b.wert), ton: AUS, tipp: this._t("nicht geheizt") },
         ],
         marke: mitEinstellung ? lage(eingestellt) : null,
         achse,
@@ -362,7 +392,6 @@ export const BefundKachelMixin = (Basis) =>
       const stuecke = reihe.slice(-STUECKE_MAX).map((k) => ({
         gewicht: 1,
         ton: menge(k.wert / hoch),
-        text: reihe.length <= 9 ? this._befundZahl(Math.round(k.wert)) : "",
         tipp: this._tMit("{von} bis {bis}\u202f°C außen: {kwh}\u202fkWh am Tag", { von: k.unten, bis: k.oben, kwh: this._befundZahl(k.wert) }),
       }));
       const erste = reihe.slice(-STUECKE_MAX)[0];
@@ -378,7 +407,6 @@ export const BefundKachelMixin = (Basis) =>
       const stueck = (wert, titel) => ({
         gewicht: Math.max(wert || 0, 0.01),
         ton: menge(hoch ? (wert || 0) / hoch : 0),
-        text: this._befundZahl(wert, 2),
         tipp: this._tMit(titel, { s: this._befundZahl(wert, 2) }),
       });
       if (!(v.schreibt > 0) && !(v.haette > 0)) return null;
@@ -417,12 +445,11 @@ export const BefundKachelMixin = (Basis) =>
       const hoch = Math.max(...vorhanden, tief + 1e-9);
       const stuecke = teile.map((teil) => {
         const tag = teil.von === teil.bis ? this._kurzdatum(teil.von) : `${this._kurzdatum(teil.von)}–${this._kurzdatum(teil.bis)}`;
-        if (teil.wert === null) return { gewicht: 1, fehlt: true, text: "", tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
+        if (teil.wert === null) return { gewicht: 1, fehlt: true, tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
         const anteil = form.summe ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
         return {
           gewicht: 1,
           ton: menge(anteil),
-          text: teile.length <= 9 ? this._befundZahl(Math.round(teil.wert)) : "",
           tipp: form.text ? this._tMit(form.text, { datum: tag, h: this._befundZahl(teil.wert), wert: vorzeichen(form.gegen && teil.wert > 0) + this._befundZahl(teil.wert) }) : `${tag}: ${this._befundZahl(teil.wert)}\u202f%`,
         };
       });
@@ -431,7 +458,7 @@ export const BefundKachelMixin = (Basis) =>
       return { stuecke, achse: this._achseVonBis(reihe, mitte) };
     }
 
-    /** Frist von der letzten Erledigung bis zur Fälligkeit; der Strich ist heute. */
+    /** Frist bis zur nächsten Pflege: gefüllt ist, was seit der letzten noch bleibt. */
     _spurFrist(b) {
       const a = b.angaben || {};
       // Die Ascheaustragung läuft alle paar Tage von selbst; eine Frist gibt es nicht.
@@ -439,34 +466,40 @@ export const BefundKachelMixin = (Basis) =>
       if (!a.zuletzt || !(a.datum || a.ueber_jahr)) return null;
       const heute = heuteServer(this._hass);
       const ende = a.datum || tagNach(heute, JAHR_TAGE);
-      const rest = a.datum ? this._tMit("fällig {datum}", { datum: this._kurzdatum(a.datum) }) : this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
+      // Zwei Jahre in einer Frist: Ohne Jahreszahl sähen beide Tage gleich aus.
+      const tag = (wert) => (a.datum && a.datum.slice(0, 4) !== a.zuletzt.slice(0, 4) ? this._kalenderdatum(wert) : this._kurzdatum(wert));
+      const rest = a.datum ? this._tMit("fällig {datum}", { datum: tag(a.datum) }) : this._tMit("Rest {h}\u202fh", { h: this._befundZahl(a.rest_h) });
       return this._fristSpur(a.zuletzt, ende, heute, b.status === "hinweis", {
-        anfang: this._tMit("erledigt {datum}", { datum: this._kurzdatum(a.zuletzt) }),
+        anfang: this._tMit("erledigt {datum}", { datum: tag(a.zuletzt) }),
         ende: rest,
         vergangen: this._tMit("seit {datum} vergangen", { datum: this._kalenderdatum(a.zuletzt) }),
         offen: a.datum ? this._tMit("bis {datum}", { datum: this._kalenderdatum(a.datum) }) : rest,
       });
     }
 
-    /** Vorrat von der letzten Lieferung bis zu dem Tag, an dem er aufgebraucht ist. */
+    /** Vorrat gegen den Stand der letzten Lieferung oder Zählung (`voll`). */
     _spurVorrat(b) {
-      const a = b.angaben || {};
-      const letzte = (a.lieferungen || [])[0];
-      if (!letzte || !a.datum) return null;
-      return this._fristSpur(letzte.tag, a.datum, heuteServer(this._hass), b.status === "hinweis", {
-        anfang: this._tMit("Lieferung {datum}", { datum: this._kurzdatum(letzte.tag) }),
-        ende: this._tMit("reicht bis {datum}", { datum: this._kurzdatum(a.datum) }),
-        vergangen: this._tMit("seit {datum} verbraucht", { datum: this._kalenderdatum(letzte.tag) }),
-        offen: this._tMit("reicht bis {datum}", { datum: this._kalenderdatum(a.datum) }),
-      });
+      const { bestand, voll, voll_seit: seit, einheit } = b.angaben || {};
+      if (!(voll > 0) || !(bestand >= 0)) return null;
+      const rest = Math.min(100, (bestand / voll) * 100);
+      const stand = this._vorratText(voll, einheit);
+      return this._restSpur(rest, b.status === "hinweis", this._vorratText(bestand, einheit), this._tMit("{menge} verbraucht", { menge: this._vorratText(Math.max(0, Math.round((voll - bestand) * 100) / 100), einheit) }), [
+        this._t("leer"),
+        seit ? this._tMit("{menge} am {datum}", { menge: stand, datum: this._kurzdatum(seit) }) : stand,
+      ]);
     }
 
     _fristSpur(von, bis, heute, knapp, texte) {
       const dauer = Math.max(1, tageZwischen(von, bis));
       const vorbei = Math.max(0, Math.min(100, (tageZwischen(von, heute) / dauer) * 100));
+      return this._restSpur(100 - vorbei, knapp, texte.offen, texte.vergangen, [texte.ende, texte.anfang]);
+    }
+
+    /** Gefüllt ist, was bleibt; links liegt das Ende, rechts der Anfang. */
+    _restSpur(rest, knapp, offen, vergangen, [links, rechts]) {
       const stuecke = [];
-      if (vorbei > 0) stuecke.push({ gewicht: vorbei, ton: AUS, text: "", tipp: texte.vergangen });
-      if (vorbei < 100) stuecke.push({ gewicht: 100 - vorbei, ton: knapp ? HINWEIS : GUT, text: "", tipp: texte.offen });
-      return { stuecke, marke: vorbei, achse: [[0, texte.anfang], [100, texte.ende]] };
+      if (rest > 0) stuecke.push({ gewicht: rest, ton: knapp ? HINWEIS : GUT, tipp: offen });
+      if (rest < 100) stuecke.push({ gewicht: 100 - rest, ton: AUS, tipp: vergangen });
+      return { stuecke, achse: [[0, links], [100, rechts]] };
     }
   };

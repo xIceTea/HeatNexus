@@ -48,18 +48,18 @@ function durchlauf(art, werte) {
   element._aktualisieren = () => {};
   const programm = { entity, titel: art, art };
   const rueckmeldung = document.createElement("div");
-  const liste = element._tageszeilen(programm, { tag: "Mo", minute: 600 }, rueckmeldung, "de");
-  const zeilen = liste.querySelectorAll(".zp-zeile");
+  const bauen = () => element._tageszeilen(programm, { tag: "Mo", minute: 600 }, { rueckmeldung }, "de", true);
+  const zeilen = bauen().querySelectorAll(".zp-zeile");
   zeilen[0].ausloesen("click");
-  const getippt = !!element._zpOffen;
-  element._zpOffen = null;
-  zeilen[0].ausloesen("keydown", { key: "Enter", preventDefault() {} });
+  const detail = bauen().querySelector(".zp-detail");
+  const bearbeiten = detail.querySelector(".zp-bearbeiten");
+  if (bearbeiten) bearbeiten.ausloesen("click");
   return {
     zeilen: zeilen.length,
     rollen: zeilen.map((zeile) => zeile.getAttribute("role")),
-    getippt,
-    taste: !!element._zpOffen,
-    text: zeilen.map((zeile) => String(zeile.textContent || "")),
+    taste: !!bearbeiten,
+    editor: !!element._zpOffen,
+    text: [...detail.querySelectorAll(".zp-twert")].map((wert) => String(wert.textContent || "")),
   };
 }
 

@@ -228,26 +228,62 @@ export const SchaubildMixin = (Basis) =>
     const breite = Number(anlage.schema_breite) || 0;
     let bindungen = [];
     let gebaut;
-    const ordnen = (verfuegbar) => {
+    const planen = (verfuegbar) => {
       const plan = breite && verfuegbar > 0
         ? reihenPlanen({ teile: teileAus(breite), breite, verfuegbar, ...wahl })
         : null;
-      const unter = Boolean(plan) && this._werteUnter(plan.massstab);
-      const kennung = JSON.stringify([plan && plan.reihen, unter]);
+      return { plan, unter: Boolean(plan) && this._werteUnter(plan.massstab) };
+    };
+    const bauen = (ziel, { plan, unter }) => {
+      const neu = [];
+      const reihen = plan ? plan.reihen : [null];
+      ziel.replaceChildren(...reihen.map((reihe) => this._strangReihe(anlage, reihe, neu, unter)));
+      if (this._hass) neu.forEach((binden) => binden());
+      return neu;
+    };
+    const stellen = (ziel, { plan }) => {
+      if (plan) [...ziel.children].forEach((fenster, nr) => this._strangStellen(fenster, plan.reihen[nr], plan.massstab, breite));
+    };
+    const ordnen = (verfuegbar) => {
+      const entwurf = planen(verfuegbar);
+      const kennung = JSON.stringify([entwurf.plan && entwurf.plan.reihen, entwurf.unter]);
       if (kennung !== gebaut) {
         gebaut = kennung;
-        bindungen = [];
-        const reihen = plan ? plan.reihen : [null];
-        rahmen.replaceChildren(...reihen.map((reihe) => this._strangReihe(anlage, reihe, bindungen, unter)));
-        if (this._hass) bindungen.forEach((binden) => binden());
+        bindungen = bauen(rahmen, entwurf);
       }
-      if (plan) [...rahmen.children].forEach((fenster, nr) => this._strangStellen(fenster, plan.reihen[nr], plan.massstab, breite));
+      stellen(rahmen, entwurf);
     };
     this._bindungen.push(() => bindungen.forEach((binden) => binden()));
     // Mit der zuletzt gemessenen Breite beginnen: Sonst hat die Seite bis zur ersten Messung eine andere Höhe.
     const breiten = (this._strangBreiten ||= new Map());
     const merkname = anlage.name || "";
     ordnen(breiten.get(merkname) || 0);
+    const einordnen = (verfuegbar) => {
+      breiten.set(merkname, verfuegbar);
+      ordnen(verfuegbar);
+    };
+    const innen = () => {
+      const stil = getComputedStyle(rahmen);
+      return rahmen.getBoundingClientRect().width - Number.parseFloat(stil.paddingLeft) - Number.parseFloat(stil.paddingRight);
+    };
+    /** Sofort für die jetzige Breite zeichnen, statt auf die nächste Messung zu warten. */
+    rahmen.einpassen = () => {
+      const verfuegbar = innen();
+      if (verfuegbar > 0) einordnen(verfuegbar);
+    };
+    /** Zum Messen die Zeichnung der jetzigen Breite daneben stellen; das Bild selbst und sein Fokus bleiben. Gibt das Aufräumen zurück. */
+    rahmen.proben = () => {
+      const entwurf = planen(innen());
+      const probe = rahmen.cloneNode(false);
+      bauen(probe, entwurf);
+      stellen(probe, entwurf);
+      rahmen.before(probe);
+      rahmen.style.position = "absolute";
+      return () => {
+        probe.remove();
+        rahmen.style.position = "";
+      };
+    };
     if (typeof ResizeObserver === "function") {
       // Gebaut wird im nächsten Bild: Ein Umbau im Rückruf löst sonst die Meldung über eine Schleife aus.
       const signal = this._aufbauAbbruch?.signal;
@@ -258,8 +294,7 @@ export const SchaubildMixin = (Basis) =>
         zuletzt = verfuegbar;
         requestAnimationFrame(() => {
           if (signal?.aborted) return;
-          breiten.set(merkname, verfuegbar);
-          ordnen(verfuegbar);
+          einordnen(verfuegbar);
         });
       });
       beobachter.observe(karte);
@@ -614,9 +649,9 @@ export const SchaubildMixin = (Basis) =>
       });
     });
 
-    // Die Übergabe selbst: Solange angefordert wird, glimmt es im Gehäuse,
-    // das Laufrad dreht sich langsam und die Wärme geht nach außen ab. Das
-    // gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
+    // Die Übergabe selbst: Solange die Pumpe fördert, glimmt es im Gehäuse, das Laufrad
+    // dreht sich und die Wärme geht nach außen ab; ohne Drehzahl zählt die Anforderung.
+    // Das gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
     (anlage.schema_uebergabe || []).forEach((eintrag) => {
       const feld = document.createElement("div");
       feld.className = "uebergabe";
@@ -639,13 +674,21 @@ export const SchaubildMixin = (Basis) =>
       huelle.appendChild(this._klickbar(rad, eintrag.entity));
 
       this._bindungen.push(() => {
-        const soll = this._zahl(eintrag.entity);
-        const an = soll !== null && soll > 0;
+        const antrieb = this._zahl(eintrag.entity);
+        const an = antrieb !== null && antrieb > 0;
+        const soll = eintrag.soll ? this._zahl(eintrag.soll) : antrieb;
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = an
-          ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
-          : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        if (eintrag.soll && antrieb === null) {
+          rad.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (an && !(soll > 0)) {
+          // Im Nachlauf fördert die Pumpe noch, ohne dass eine Temperatur gefordert ist.
+          rad.title = `${eintrag.titel} – ${this._t("Pumpe läuft")}`;
+        } else {
+          rad.title = an
+            ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
+            : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        }
       });
     });
 
@@ -746,7 +789,8 @@ export const SchaubildMixin = (Basis) =>
         marke.classList.toggle("laedt", laedt);
         marke.classList.toggle("entlaedt", !laedt && zieht);
         marke.textContent = laedt ? this._t("lädt") : zieht ? this._t("entlädt") : "";
-        marke.title = `${eintrag.titel} – ${marke.textContent || this._t("keine Förderung")}`;
+        const offen = eintrag.laden && !this._hatWert(eintrag.laden);
+        marke.title = `${eintrag.titel} – ${marke.textContent || this._t(offen ? "kein Wert" : "keine Förderung")}`;
       });
     });
 
@@ -807,7 +851,8 @@ export const SchaubildMixin = (Basis) =>
         const zahl = this._zahl(eintrag.entity);
         const laeuft = zahl !== null ? zahl > 0 : this._istAn(eintrag.entity);
         marke.classList.toggle("laeuft", laeuft);
-        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : "Pumpe steht")}`;
+        const steht = this._hatWert(eintrag.entity) ? "Pumpe steht" : "kein Wert";
+        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : steht)}`;
       });
     });
 

@@ -34,7 +34,9 @@ def bearbeiten() -> dict:
     [
         "Ohne eigene Wahl: die Vorgabe",
         "Ohne Bearbeiten: kein „+“, kein Rahmen",
+        "Vorgabe ohne Platz für alle: die Karte nennt die übrigen",
         "Eigene Wahl: genau die gewählten in ihrer Folge",
+        "Eigene Wahl: kein Hinweis auf weitere Tasten",
         "Gleiche Tasten an zwei Teilen getrennt wählbar",
         "Umbenanntes Anlagenteil behält die Wahl",
         "Fehlende Taste wird nicht gezeigt",

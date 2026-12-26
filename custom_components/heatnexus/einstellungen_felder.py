@@ -74,7 +74,7 @@ from .optionsformular import (
 )
 from .preisabruf import kann_tagespreise
 from .stilllegung import im_grundbestand
-from .stromtarif import FAKTOREN
+from .stromtarif import faktoren
 
 VERBINDUNG = "verbindung"
 ABRUF = "abruf"
@@ -316,7 +316,9 @@ def allgemeine_felder(
     felder = _beschreiben(hass, schema, "allgemein", texte)
     # Damit rechnet das Panel den Endpreis schon beim Eintragen.
     if strompreis.CONF_ENTITAET in felder:
-        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
+        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {
+            "faktoren": faktoren(hass.config.currency)
+        }
     return felder
 
 

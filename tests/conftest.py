@@ -331,6 +331,19 @@ def hass_config_dir(tmp_path_factory) -> str:
     return str(ziel)
 
 
+@pytest.fixture(autouse=True)
+def _eigenes_konfigurationsverzeichnis(request, monkeypatch) -> None:
+    """Die älteste Home-Assistant-Fassung kennt `hass_config_dir` nicht und nähme den gemeinsamen Ordner."""
+    if "hass" not in request.fixturenames:
+        return
+    from pytest_homeassistant_custom_component import common, plugins
+
+    if hasattr(plugins, "hass_config_dir"):
+        return
+    ordner = Path(request.getfixturevalue("hass_config_dir"))
+    monkeypatch.setattr(common, "get_test_config_dir", lambda *teile: str(ordner.joinpath(*teile)))
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _paket_vorab_laden() -> None:
     """Das Paket vor dem ersten `hass` laden.

@@ -54,3 +54,7 @@ def test_ohne_antwort_steht_der_dialog_des_ganzen_programms_wieder_mit_den_einga
     assert befund["dialogZuBisZurAntwort"] is True
     assert befund["dialogWieder"] == "24"
     assert befund["dialogHinweis"].startswith("Die Steuerung hat nicht geantwortet.")
+
+
+def test_ein_gescheitertes_speichern_oeffnet_auf_einer_anderen_seite_kein_fenster(befund):
+    assert befund["dialogNachVerlassen"] is False

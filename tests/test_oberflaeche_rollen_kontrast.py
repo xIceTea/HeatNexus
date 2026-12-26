@@ -75,7 +75,6 @@ HAUCH_STELLEN = {
     "Abzeichen Fehler": (".abzeichen.fehler", None),
     "Abzeichen Info": (".abzeichen.info", None),
     "Laufzeit": (".laufzeit", None),
-    "Angeheftet": ('.zp-taste.befund-leisetaste[aria-pressed="true"]', None),
     "Betonte Taste": (".zp-taste.betont", "var(--hn-text)"),
     "Laufende Spanne": (".zp-spanne.jetzt", "var(--hn-text)"),
 }
@@ -226,6 +225,25 @@ def test_zustandsmarken_faerben_nur_den_punkt(stand, zustand, rolle):
     assert regeln[f".automatik-marke.z-{zustand}::before"]["background"] == f"var(--hn-{rolle})"
 
 
+@pytest.mark.parametrize("schrift", ["var(--hn-text)", "var(--hn-gedaempft)"])
+def test_die_schrift_der_kachel_haelt_ihren_kontrast_auf_der_flaeche(stand, schrift):
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        grund = _deckend(umgebung, "var(--hn-flaeche)", _wert("var(--hn-karte)", umgebung))
+        paare.append((name, _kontrast(_deckend(umgebung, schrift, grund), grund)))
+    assert not _knapp(paare, TEXT)
+
+
+def test_der_fuss_der_kachel_haelt_seinen_kontrast(stand):
+    farbe = _regeln(stand["stil"])[".kachel-fuss"]["color"]
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        for wo in ("var(--hn-karte)", "color-mix(in srgb, var(--hn-text) 5%, var(--hn-karte))"):
+            grund = _wert(wo, umgebung)
+            paare.append((f"{name} {wo}", _kontrast(_deckend(umgebung, farbe, grund), grund)))
+    assert not _knapp(paare, TEXT)
+
+
 FORMROLLEN = {
     "--hn-radius-karte": "16px",
     "--hn-radius-zeile": "12px",
@@ -263,6 +281,7 @@ def test_die_formrollen_stehen_in_grund(stand):
         "schrift-17",
         "zahl-20",
         "zahl-30",
+        "zahl-32",
         "zahl-44",
     ],
 )
