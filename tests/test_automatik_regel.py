@@ -98,6 +98,55 @@ def test_zwei_stunden_ohne_daten_in_nur_ww_fuehren_zurueck(m, w):
     assert [a.art for a in e.aktionen] == ["zurueck"]
 
 
+@pytest.mark.parametrize(("stunden", "aktionen"), [(1, []), (2, ["zurueck"])])
+def test_fehlen_die_meisten_raeume_endet_nur_ww_nach_zwei_stunden(m, w, stunden, aktionen):
+    """Ein einzelner warmer Raum darf die übrigen nicht verdecken."""
+    seit = MORGEN - timedelta(hours=stunden)
+    stand = lage(m, at=14.0, raeume_fehlen_seit=seit, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert [a.art for a in e.aktionen] == aktionen
+
+
+def test_frostschutz_nimmt_den_kaelteren_aussenfuehler(m, w):
+    stand = lage(m, at=19.0, at_steuerung=-8.0, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert e.zustand == m.Zustand.SICHERHEIT
+    assert [a.art for a in e.aktionen] == ["zurueck"]
+
+
+@pytest.mark.parametrize(("at_steuerung", "beginnt"), [(-8.0, False), (20.0, True)])
+def test_misst_die_steuerung_frost_beginnt_nur_ww_nicht(m, w, at_steuerung, beginnt):
+    stand = lage(
+        m,
+        at=20.5,
+        at_gedaempft=21.0,
+        mittel_heute=20.0,
+        mittel_morgen=20.0,
+        at_steuerung=at_steuerung,
+        jetzt=SPAET,
+    )
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert (e.gedaechtnis.saison == m.NUR_WW) is beginnt
+
+
+@pytest.mark.parametrize(
+    ("minuten", "raum", "aktionen"),
+    [(5, 18.0, []), (30, 18.0, ["zurueck"]), (30, 21.4, [])],
+)
+def test_offener_kontakt_haelt_nur_ww_hoechstens_eine_halbe_stunde(m, w, minuten, raum, aktionen):
+    seit = MORGEN - timedelta(minutes=minuten)
+    stand = lage(m, raum=raum, fenster_offen=True, fenster_seit=seit, betriebswahl=6)
+    e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)
+    assert [a.art for a in e.aktionen] == aktionen
+
+
+def test_offener_kontakt_laesst_auch_spaeter_keinen_eingriff_beginnen(m, w):
+    seit = MORGEN - timedelta(hours=3)
+    e = m.entscheiden(lage(m, fenster_offen=True, fenster_seit=seit), m.Gedaechtnis(), w)
+    assert e.zustand == m.Zustand.FENSTER
+    assert e.aktionen == ()
+
+
 def test_pause_hat_vorrang_vor_allem_ausser_sicherheit(m, w):
     stand = lage(m, pausiert_bis=MORGEN + timedelta(hours=22))
     e = m.entscheiden(stand, m.Gedaechtnis(), w)

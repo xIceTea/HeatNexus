@@ -224,3 +224,16 @@ def test_vorrangtage_zaehlen_die_letzten_drei_tage(eingaben):
     }
     assert eingaben.vorrang_tage(minuten, heute, 15.0) == 2
     assert eingaben.vorrang_tage({}, heute, 15.0) == 0
+
+
+@pytest.mark.parametrize("wert", ["85", "85.0", "-127", "nan", "inf"])
+def test_fehlerwert_eines_fuehlers_zaehlt_als_fehlend(eingaben, wert):
+    assert eingaben.raum_messung("sensor.bad", wert, {}) is None
+    assert eingaben.raum_messung("climate.bad", "heat", {"current_temperature": wert}) is None
+    assert eingaben.temperatur(wert, eingaben.AUSSEN_BEREICH) is None
+
+
+@pytest.mark.parametrize("wert", ["0", "-5", "14.5", "35"])
+def test_kalter_raum_bleibt_ein_messwert(eingaben, wert):
+    """Ein ausgekühlter Raum muss die Sicherheit auslösen, auch bei 0 °C."""
+    assert eingaben.raum_messung("sensor.bad", wert, {}).ist == float(wert)

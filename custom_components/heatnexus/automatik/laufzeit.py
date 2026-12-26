@@ -196,6 +196,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         speichern_ruhig: Callable[[], None] | None = None,
         prognose_gesichert: Callable[[str, str], tuple[datetime, list[dict[str, Any]]] | None]
         | None = None,
+        speichern_sofort: Callable[[], None] | None = None,
     ) -> None:
         self.hass = hass
         self.coordinator = coordinator
@@ -208,6 +209,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._speichern = speichern
         # Ohne neuen Zustand genügt ein seltener Schreibvorgang; der Verlauf ist kein Notfall.
         self._speichern_ruhig = speichern_ruhig or speichern
+        self._speichern_sofort = speichern_sofort or speichern
         self._gespeichert: tuple[Any, ...] | None = None
         self._prognose_quelle = prognose
         self._prognose_gesichert = prognose_gesichert or (lambda _wetter, _art: None)
@@ -890,8 +892,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if merkmal == self._gespeichert:
             self._speichern_ruhig()
             return
+        # Nur Warmwasser läuft an der Steuerung nie ab; nach einem Absturz weiß nur der Speicher davon.
+        davor = self._gespeichert[1].saison if self._gespeichert else None
         self._gespeichert = merkmal
-        self._speichern()
+        if self.gedaechtnis.saison == regel.NUR_WW != davor:
+            self._speichern_sofort()
+        else:
+            self._speichern()
 
     # --- Empfehlung ----------------------------------------------------------
     def _offenes_laden(self, z: dict[str, Any]) -> None:
@@ -1436,7 +1443,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
-            return self.zahl(self.konfig["aussen"])
+            return eingaben.temperatur(self.zahl(self.konfig["aussen"]), eingaben.AUSSEN_BEREICH)
         return self._wert("/0/0/0")
 
     def _daempfen(self, jetzt: datetime) -> None:
@@ -1570,10 +1577,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._fenster_bis = jetzt + FENSTER_DAUER
 
     def _fenster(self, jetzt: datetime) -> bool:
-        for kennung in self.konfig["fenster"]:
-            if (zustand := self.hass.states.get(kennung)) and zustand.state == "on":
-                return True
+        if self._fenster_seit() is not None:
+            return True
         return self._fenster_bis is not None and jetzt < self._fenster_bis
+
+    def _fenster_seit(self) -> datetime | None:
+        """Seit wann der am längsten offene Fensterkontakt offen meldet."""
+        zustaende = (self.hass.states.get(kennung) for kennung in self.konfig["fenster"])
+        return min((z.last_changed for z in zustaende if z and z.state == "on"), default=None)
 
     def _abwesend(self, jetzt: datetime) -> bool | None:
         """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
@@ -1674,6 +1685,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
             fenster_offen=self._fenster(jetzt),
+            fenster_seit=self._fenster_seit(),
             abwesend=self._abwesend(jetzt),
             pausiert_bis=self.pausiert_bis,
             sonnenaufgang=aufgang,
