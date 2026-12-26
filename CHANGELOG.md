@@ -37,6 +37,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
+- Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
+- PuroWIN: Beim Vorratsbehälter steht nur noch der Stand, etwa „Teilgefüllt“.
+- Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
+- Automatik: In den Begründungen steht „Außentemperatur“ statt „AT“.
+- Hinweise nennen den Weg zu den Einstellungen im Panel statt „Optionen“.
+- Die Aktion „Dashboard als YAML ausgeben“ heißt jetzt „Dashboard-Vorlage ausgeben“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
