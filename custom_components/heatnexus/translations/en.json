@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Finish setup",
-        "description": "**Controller:** {steuerung}\n\n**Found:** {gefunden}\n\nAfter setup, HeatNexus reads the system in the background. This takes 30 to 120 seconds. Levels, polling and connection can be changed later under “Configure”.",
+        "description": "**Controller:** {steuerung}\n\n**Found:** {gefunden}\n\nAfter setup, HeatNexus reads the system in the background. This takes 30 to 120 seconds. Values, polling and connection can be changed later in the HeatNexus panel under “Settings”.",
         "data": {
           "label": "Controller name",
           "energy_pilot": "Activate Energy Pilot",
@@ -63,7 +63,7 @@
         "data_description": {
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the controller is called \"{vorgabe}\".",
           "energy_pilot": "The heat pump then prefers to run when electricity is cheap, for example with PV surplus or a low price. HeatNexus briefly switches it off and on again after setup. It stands still for up to 20 minutes.",
-          "weitere": "For a building with its own controller and its own IP address. After submitting, you enter its address. You can also do this later under “Configure”."
+          "weitere": "For a building with its own controller and its own IP address. After submitting, you enter its address. You can also do this later in the HeatNexus panel under “Settings”."
         },
         "sections": {
           "verbindung": {
@@ -92,7 +92,7 @@
           },
           "modbus_port_zu": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options."
+            "description": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port under “Port for Modbus TCP”."
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
@@ -112,7 +112,7 @@
           },
           "energy_pilot_aktiv": {
             "name": "Heat pump Energy Pilot",
-            "description": "The Energy Pilot is already active; HeatNexus leaves it as it is. HeatNexus supplies the electricity prices from Home Assistant once this is switched on in the options of the system."
+            "description": "The Energy Pilot is already active; HeatNexus leaves it as it is. HeatNexus supplies the electricity prices from Home Assistant once this is switched on in the HeatNexus panel under “Settings → Electricity price”."
           }
         }
       },
@@ -295,7 +295,7 @@
           "modbus_server_aus": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP. HeatNexus detects this within an hour.",
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
-          "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
+          "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port under “Port for Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
@@ -375,7 +375,7 @@
           "modbus_server_aus": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP. HeatNexus detects this within an hour.",
           "modbus_server_aus_ohne_register": "With Modbus TCP HeatNexus needs fewer requests and can read the values more often in gentle mode. To do so, switch on the server on the InfoWIN Touch under Basic settings → Modbus TCP and then choose “Initialise register mapping” once. HeatNexus detects this within an hour.",
           "modbus_ohne_register": "Modbus TCP is switched on but has no registers yet. On the InfoWIN Touch, choose “Initialise register mapping” once under Basic settings → Modbus TCP. The Touch then reassigns all registers. Other devices that already read via Modbus must be set up again afterwards. HeatNexus detects the registers within an hour.",
-          "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port in the options.",
+          "modbus_port_zu": "Modbus TCP is switched on at the InfoWIN Touch, but port {port} does not accept a connection. Check whether a router or firewall blocks the port. HeatNexus detects an opened port within an hour. You enter a different port under “Port for Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is switched on at the InfoWIN Touch, but Home Assistant reaches the Touch through port forwarding in the router. In the settings, enter the port that the router forwards for Modbus TCP.",
           "modbus_port": "Leave empty to use the port reported by the InfoWIN Touch. You only need your own port if a router forwards it.",
           "zusatzgruppen": "Values HeatNexus derives from existing counters and states: running times (today, since the last start), counters (starts, consumption, heat) and the running duration. Unticked ones are created disabled. With “Custom”, pressing OK opens a second step listing the individual values.",
@@ -1264,7 +1264,7 @@
     },
     "stromtarif_pruefung": {
       "title": "Heat pump of {anlage} does not accept the electricity price",
-      "description": "The heat pump of **{anlage}** does not accept the electricity price (address {adresse}). HeatNexus therefore no longer supplies electricity prices and has set the price category to \"Medium\".\n\nThe diagnostics of the integration show the details. Save the options of the system again to repeat the check."
+      "description": "The heat pump of **{anlage}** does not accept the electricity price (address {adresse}). HeatNexus therefore no longer supplies electricity prices and has set the price category to \"Medium\".\n\nThe diagnostics of the integration show the details. Save the system again in Home Assistant under “Configure” to repeat the check."
     },
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot on {anlage} not switched",
@@ -1510,7 +1510,7 @@
       "message": "Entry {eintrag} no longer exists in the message list."
     },
     "zuruecksetzen_aus": {
-      "message": "Resetting faults at the boiler is switched off. You can switch it on in the options under “General”."
+      "message": "Resetting faults at the boiler is switched off. You can switch it on under “Settings → Interface”."
     },
     "nicht_zuruecksetzbar": {
       "message": "Entry {eintrag} cannot be reset. The fault is no longer present, or it belongs to another control panel."

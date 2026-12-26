@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Einrichtung abschließen",
-        "description": "**Steuerung:** {steuerung}\n\n**Gefunden:** {gefunden}\n\nNach der Einrichtung liest HeatNexus die Anlage im Hintergrund ein. Das dauert 30 bis 120 Sekunden. Bedienebenen, Abruf und Verbindung lassen sich später unter „Konfigurieren“ ändern.",
+        "description": "**Steuerung:** {steuerung}\n\n**Gefunden:** {gefunden}\n\nNach der Einrichtung liest HeatNexus die Anlage im Hintergrund ein. Das dauert 30 bis 120 Sekunden. Werte, Abruf und Verbindung lassen sich später im HeatNexus-Panel unter „Einstellungen“ ändern.",
         "data": {
           "label": "Name der Steuerung",
           "energy_pilot": "Energy Pilot aktivieren",
@@ -63,7 +63,7 @@
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe heißt die Steuerung „{vorgabe}“.",
           "energy_pilot": "Die Wärmepumpe läuft dann bevorzugt, wenn Strom günstig ist, etwa bei PV-Überschuss oder niedrigem Strompreis. HeatNexus schaltet sie dafür nach der Einrichtung kurz aus und wieder ein. Sie steht dabei bis zu 20 Minuten.",
-          "weitere": "Für ein Gebäude mit eigener Steuerung und eigener IP-Adresse. Nach dem Absenden folgt deren Adresse. Später geht das auch unter „Konfigurieren“."
+          "weitere": "Für ein Gebäude mit eigener Steuerung und eigener IP-Adresse. Nach dem Absenden folgt deren Adresse. Später geht das auch im HeatNexus-Panel unter „Einstellungen“."
         },
         "sections": {
           "verbindung": {
@@ -92,7 +92,7 @@
           },
           "modbus_port_zu": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein."
+            "description": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du unter „Port für Modbus TCP“ ein."
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
@@ -112,7 +112,7 @@
           },
           "energy_pilot_aktiv": {
             "name": "Energy Pilot der Wärmepumpe",
-            "description": "Der Energy Pilot ist bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das in den Optionen der Anlage eingeschaltet ist."
+            "description": "Der Energy Pilot ist bereits aktiv, HeatNexus ändert daran nichts. Die Strompreise aus Home Assistant liefert HeatNexus, sobald das im HeatNexus-Panel unter „Einstellungen → Strompreis“ eingeschaltet ist."
           }
         }
       },
@@ -295,7 +295,7 @@
           "modbus_server_aus": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
-          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein.",
+          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du unter „Port für Modbus TCP“ ein.",
           "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet.",
           "zusatzgruppen": "Werte, die HeatNexus aus vorhandenen Zählern und Zuständen bildet: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, entsteht abgeschaltet. Mit „Individuell“ folgt nach OK ein zweiter Schritt mit den Einzelwerten.",
@@ -391,7 +391,7 @@
           "modbus_server_aus": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_server_aus_ohne_register": "Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde.",
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
-          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein.",
+          "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du unter „Port für Modbus TCP“ ein.",
           "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet.",
           "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet."
         }
@@ -1264,7 +1264,7 @@
     },
     "stromtarif_pruefung": {
       "title": "Wärmepumpe von {anlage} nimmt den Strompreis nicht an",
-      "description": "Die Wärmepumpe von **{anlage}** nimmt den Strompreis nicht an (Adresse {adresse}). HeatNexus liefert deshalb keine Strompreise mehr und hat die Preiskategorie auf „Mittel“ gestellt.\n\nDie Diagnose der Integration zeigt die Einzelheiten. Speichere die Optionen der Anlage erneut, um die Prüfung zu wiederholen."
+      "description": "Die Wärmepumpe von **{anlage}** nimmt den Strompreis nicht an (Adresse {adresse}). HeatNexus liefert deshalb keine Strompreise mehr und hat die Preiskategorie auf „Mittel“ gestellt.\n\nDie Diagnose der Integration zeigt die Einzelheiten. Speichere die Anlage in Home Assistant unter „Konfigurieren“ erneut, um die Prüfung zu wiederholen."
     },
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot an {anlage} nicht umgestellt",
@@ -1510,7 +1510,7 @@
       "message": "Den Eintrag {eintrag} gibt es in der Meldungsliste nicht mehr."
     },
     "zuruecksetzen_aus": {
-      "message": "Das Zurücksetzen von Störungen am Kessel ist ausgeschaltet. Es lässt sich in den Optionen unter „Allgemein“ einschalten."
+      "message": "Das Zurücksetzen von Störungen am Kessel ist ausgeschaltet. Es lässt sich unter „Einstellungen → Oberfläche“ einschalten."
     },
     "nicht_zuruecksetzbar": {
       "message": "Der Eintrag {eintrag} lässt sich nicht zurücksetzen. Die Störung liegt nicht mehr an, oder sie gehört zu einem anderen Bediengerät."

@@ -150,7 +150,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"au(ß|ss)entemperatur",
-        "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter Konfigurieren → Allgemein festlegen.",
+        "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter „Einstellungen → Oberfläche“ festlegen.",
         ("0/0",),
     ),
 )

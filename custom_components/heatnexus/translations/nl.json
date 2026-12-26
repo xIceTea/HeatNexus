@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Inrichting voltooien",
-        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt 30 tot 120 seconden. Bedieningsniveaus, uitlezing en verbinding kun je later onder “Configureren” wijzigen.",
+        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt 30 tot 120 seconden. Waarden, uitlezing en verbinding kun je later in het HeatNexus-paneel onder “Instellingen” wijzigen.",
         "data": {
           "label": "Naam van de regelaar",
           "energy_pilot": "Energy Pilot activeren",
@@ -63,7 +63,7 @@
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten heet de regelaar \"{vorgabe}\".",
           "energy_pilot": "De warmtepomp draait dan bij voorkeur wanneer stroom goedkoop is, bijvoorbeeld bij PV-overschot of een lage stroomprijs. HeatNexus schakelt hem daarvoor na de inrichting kort uit en weer in. Hij staat daarbij tot 20 minuten stil.",
-          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan. Dat kan later ook onder “Configureren”."
+          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan. Dat kan later ook in het HeatNexus-paneel onder “Instellingen”."
         },
         "sections": {
           "verbindung": {
@@ -92,7 +92,7 @@
           },
           "modbus_port_zu": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in."
+            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”."
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
@@ -112,7 +112,7 @@
           },
           "energy_pilot_aktiv": {
             "name": "Energy Pilot van de warmtepomp",
-            "description": "De Energy Pilot is al actief; HeatNexus verandert daar niets aan. De stroomprijzen uit Home Assistant levert HeatNexus zodra dat in de opties van de installatie is ingeschakeld."
+            "description": "De Energy Pilot is al actief; HeatNexus verandert daar niets aan. De stroomprijzen uit Home Assistant levert HeatNexus zodra dat in het HeatNexus-paneel onder “Instellingen → Stroomprijs” is ingeschakeld."
           }
         }
       },
@@ -295,7 +295,7 @@
           "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
-          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
+          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
           "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
           "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
@@ -391,7 +391,7 @@
           "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
-          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
+          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
           "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt."
         }
@@ -1264,7 +1264,7 @@
     },
     "stromtarif_pruefung": {
       "title": "Warmtepomp van {anlage} neemt de stroomprijs niet over",
-      "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de opties van de installatie opnieuw op om de controle te herhalen."
+      "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de installatie in Home Assistant onder “Configureren” opnieuw op om de controle te herhalen."
     },
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot op {anlage} niet omgeschakeld",
@@ -1510,7 +1510,7 @@
       "message": "Item {eintrag} bestaat niet meer in de meldingenlijst."
     },
     "zuruecksetzen_aus": {
-      "message": "Het resetten van storingen aan de ketel is uitgeschakeld. U kunt het inschakelen in de opties onder „Algemeen”."
+      "message": "Het resetten van storingen aan de ketel is uitgeschakeld. Je kunt het inschakelen onder “Instellingen → Interface”."
     },
     "nicht_zuruecksetzbar": {
       "message": "Item {eintrag} kan niet worden gereset. De storing is niet meer actief, of ze hoort bij een ander bedieningspaneel."
