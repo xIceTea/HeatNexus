@@ -62,6 +62,15 @@ def _zustaende_laden(sprache: str) -> dict[str, dict[str, str]]:
     }
 
 
+# `39/76` Vorratsbehälter: Im Panel steht der Name schon daneben, der Zustand der Entität nennt ihn noch einmal.
+BEHAELTERSTAND = {
+    "fehler": "Fehler",
+    "leer": "Leer",
+    "teilgefuellt": "Teilgefüllt",
+    "voll": "Voll",
+}
+
+
 @lru_cache(maxsize=4)
 def _namen_laden(sprache: str) -> dict[tuple[str, str], str]:
     """Entitätsnamen je Plattform und `translation_key` aus `translations/`, ohne Rückfall."""
@@ -166,12 +175,14 @@ class Woerterbuch:
         for suche, namen, fremd in _muster(self.sprache):
             if (treffer := suche.match(text)) is None:
                 continue
-            werte = zip(namen, map(self._wert, treffer.groups()), strict=True)
-            return fuellen(fremd, **dict(werte))
+            werte = zip(namen, treffer.groups(), strict=True)
+            return fuellen(fremd, **{name: self._wert(name, wert) for name, wert in werte})
         return text
 
-    def _wert(self, wert: str) -> str:
+    def _wert(self, name: str, wert: str) -> str:
         """Ein Wert im Satz, übersetzt und mit dem Dezimalzeichen der Sprache."""
+        if name in EIGENNAMEN and not _DEZIMALZAHL.fullmatch(wert):
+            return wert
         wert = self.satz(wert)
         if self.sprache in DEZIMALPUNKT:
             wert = _DEZIMALKOMMA.sub(".", wert)
@@ -187,7 +198,8 @@ class Woerterbuch:
 
         Home Assistant beschriftet Zustände in der Sprache des Nutzers; das Panel folgt dieser hier.
         """
-        return _zustaende_laden(self.sprache)
+        behaelter = {zustand: self.satz(text) for zustand, text in BEHAELTERSTAND.items()}
+        return {**_zustaende_laden(self.sprache), "vorratsbehaelter": behaelter}
 
     @property
     def fuer_frontend(self) -> dict[str, str]:
@@ -202,6 +214,9 @@ class Woerterbuch:
 # Sprachen, die Dezimalzahlen mit Punkt schreiben; die übrigen behalten das Komma.
 DEZIMALPUNKT = frozenset({"en"})
 _DEZIMALKOMMA = re.compile(r"(?<=\d),(?=\d)")
+# Platzhalter mit eigenen Namen des Nutzers; ein Raum „Heizung“ bleibt so stehen. `raum` trägt auch Temperaturen.
+EIGENNAMEN = frozenset({"namen", "raum"})
+_DEZIMALZAHL = re.compile(r"[−-]?\d+,\d+")
 
 # Sätze mit Zahlen stehen als Muster im Wörterbuch: „Sonnentag – {soll} °C bis {zeit}.“
 _PLATZHALTER = re.compile(r"\{(\w+)\}")

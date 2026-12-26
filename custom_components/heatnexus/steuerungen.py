@@ -43,7 +43,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import steuerung_kennung
-from .erkennungsstand import Umzug, beiseitelegen, store_key, systems
+from .erkennungsstand import Umzug, beiseitelegen, stand_vergessen, store_key, systems
 from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
 from .speicher import laden_oder_leer
@@ -318,7 +318,7 @@ async def _entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None
         ):
             entitaeten.async_remove(eintrag.entity_id)
         register.async_remove_device(geraet.id)
-    await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, host)).async_remove()
+    await stand_vergessen(hass, entry, next(s for s in systems(entry) if s["host"] == host))
     await protokoll.entfernen(hass, entry.entry_id, host)
     adresshinweise_entfernen(hass, entry.entry_id, host)
     # Erst hier und ohne Pause bis zum Schreiben: Das Entfernen einer Quelle lädt schon neu.

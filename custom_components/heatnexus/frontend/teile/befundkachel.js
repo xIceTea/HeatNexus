@@ -168,7 +168,7 @@ export const BefundKachelMixin = (Basis) =>
           automatik: "Braucht die Automatik",
           kessel: "Zähler fehlen",
           energie: "Braucht Kesselleistung",
-          vorrat: "Noch kein Vorrat bekannt",
+          vorrat: "Kein Vorrat eingetragen",
           o2: "Braucht ein O2-Signal",
           pflege: "Kein Restwert gemeldet",
           zuletzt: "Datum fehlt",

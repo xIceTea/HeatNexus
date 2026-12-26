@@ -2,6 +2,7 @@
 
 export const KARTEN = `
   /* --- Karte zum Aufklappen -------------------------------------------- */
+  .karte:is(.es-karte, .es-liste, .es-vorlage, .hilfe-karte) { padding: var(--hn-abstand-tippkarte); }
   /* Der Verlauf ist in der Übersicht zugeklappt: Er ist das größte Element
      der Seite, und wer ihn wirklich lesen will, geht in den eigenen Reiter. */
   .klappkarte > summary {

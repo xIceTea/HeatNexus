@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 from . import stromtarif as rechnung
+from .client.gemeinsam import endliche_zahl, ganze_zahl
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,6 +39,8 @@ RUECKLESEN_PAUSE_S = 1.0
 PRUEFVERSUCHE = 5
 # Adresse fehlt; jeder andere Status beim Lesen der Metadaten gilt als vorübergehend.
 FEHLT = (404, 409)
+# Eine Kategorie gilt für ihre Stunde; so lange bleibt sie ohne lesbare Bedingungen stehen.
+UNKLAR_MAX = timedelta(hours=1)
 # Beim Beenden höchstens so lange auf einen laufenden Takt warten, dann bricht er ab.
 # Eine einzelne Anfrage an die Steuerung kann bis zu `ANFRAGE_TIMEOUT` dauern.
 BEENDEN_WARTEN_S = 10.0
@@ -101,18 +104,8 @@ def preisquelle(lieferung: Lieferung | None) -> str | None:
     return QUELLE_KEINE
 
 
-def _ganzzahl(wert) -> int | None:
-    try:
-        return int(float(wert))
-    except (TypeError, ValueError, OverflowError):
-        return None
-
-
 def _zahl(wert) -> float | None:
-    try:
-        return float(str(wert).replace(",", "."))
-    except (TypeError, ValueError, OverflowError):
-        return None
+    return endliche_zahl(str(wert).replace(",", "."))
 
 
 # Bei diesen Absagen steht der Wert sicher nicht in der Anlage.
@@ -168,6 +161,10 @@ class Lieferung:
         self.letzter: dict[str, Any] = {}
         # Die letzte Tarifliste war leer: Das Bediengerät liefert nicht selbst.
         self.zustaendig = False
+        # Seit wann Tarifliste oder Energy Pilot nicht zu lesen sind.
+        self.unklar_seit: datetime | None = None
+        # Gescheiterte Versuche in dieser Zeit; mit lesbaren Bedingungen beginnt die Zählung neu.
+        self.unklar_fehler = 0
         self.beendet = False
         # Beim Beenden lief eine Umstellung des Energy Pilot; ihr Ende holt das Neutralstellen nach.
         self.neutral_offen = False
@@ -205,6 +202,8 @@ class Lieferung:
                 self._laufender = None
         self.letzter["grund"] = grund
         self.grund = grund
+        if grund not in (GRUND_LISTE, GRUND_LESEN, GRUND_GESTOPPT):
+            self.unklar_seit, self.unklar_fehler = None, 0
         self._protokollieren(grund)
         return grund
 
@@ -218,6 +217,8 @@ class Lieferung:
         liste = await self._tarifliste() if self.praefix else GRUND_KEINE_WAERMEPUMPE
         if liste:
             self._ohne_lieferung(liste)
+            if liste == GRUND_LISTE:
+                await self._neutral_nach_frist(jetzt)
             return GRUND_GESTOPPT if self.gestoppt else liste
         self.zustaendig = True
         if self.gestoppt or self.nur_neutral:
@@ -227,6 +228,8 @@ class Lieferung:
         if bedingung:
             if bedingung == GRUND_BEDINGUNG:
                 await self._neutral()
+            else:
+                await self._neutral_nach_frist(jetzt)
             return bedingung
         werte = self._werte(quelle, jetzt)
         if werte is None:
@@ -270,7 +273,7 @@ class Lieferung:
 
     async def _bedingung(self) -> str | None:
         """`None`, wenn Energy Pilot aktiv ist und die Betriebswahl variable Tarife nutzt."""
-        pilot = _ganzzahl(await self.client.nachlesen(self._oid(ENERGY_PILOT)))
+        pilot = ganze_zahl(await self.client.nachlesen(self._oid(ENERGY_PILOT)))
         betrieb, unbekannt = await self._betriebswahl()
         self.letzter["bedingung"] = {ENERGY_PILOT: pilot, BETRIEBSWAHL: betrieb or unbekannt}
         if unbekannt:
@@ -295,7 +298,7 @@ class Lieferung:
             return None, "unbekannt"
         if status != 200 or not isinstance(daten, Mapping):
             return None, None
-        return _ganzzahl(daten.get("value")), None
+        return ganze_zahl(daten.get("value")), None
 
     def _werte(self, quelle: Quelle | None, jetzt: datetime) -> rechnung.Werte | None:
         if quelle is None or quelle.zustand in _KEIN_ZUSTAND:
@@ -472,7 +475,7 @@ class Lieferung:
             return f"{gnmn}: nicht_lesbar"
         if gnmn == KATEGORIE:
             return (
-                None if _ganzzahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
+                None if ganze_zahl(zurueck) == int(geschrieben) else f"{gnmn}: {zurueck} != {text}"
             )
         step = _zahl((self.metadaten.get(gnmn) or {}).get("step"))
         toleranz = step if step and step > 0 else TOLERANZ_OHNE_STEP
@@ -489,7 +492,7 @@ class Lieferung:
         _LOGGER.warning("Stromtarif an %s gestoppt: %s", self.praefix, fehler)
         return GRUND_GESTOPPT
 
-    async def _neutral(self) -> None:
+    async def _neutral(self, zaehlen: bool = True) -> None:
         """`59/103` Preiskategorie = 1, sofern dort noch steht, was von hier geschrieben wurde."""
         self.geliefert_um = None
         if not self.ausstehend or self.aufgegeben:
@@ -497,7 +500,8 @@ class Lieferung:
         gelesen = await self._kategorie_lesen()
         if gelesen is None:
             self.letzter["neutral"] = "nicht_lesbar"
-            self._neutral_gescheitert(endgueltig=False)
+            if zaehlen:
+                self._neutral_gescheitert(endgueltig=False)
             return
         if gelesen not in self.kategorien:
             _LOGGER.debug("Preiskategorie an %s steht auf fremdem Wert %s", self.praefix, gelesen)
@@ -509,11 +513,25 @@ class Lieferung:
             except Exception as fehler:
                 # Der nächste Takt versucht es erneut.
                 self.letzter["neutral"] = str(fehler) or type(fehler).__name__
-                self._neutral_gescheitert(endgueltig=_abgelehnt(fehler))
+                if zaehlen:
+                    self._neutral_gescheitert(endgueltig=_abgelehnt(fehler))
                 return
         self.letzter["neutral"] = "ok"
         self.kategorien = [rechnung.MITTEL]
         self.neutral_fehler = 0
+
+    async def _neutral_nach_frist(self, jetzt: datetime) -> None:
+        """Ohne lesbare Bedingungen eine abgelaufene Kategorie zurückstellen."""
+        self.unklar_seit = self.unklar_seit or jetzt
+        # Hat das Bediengerät zuletzt selbst geliefert, bleiben seine Werte unberührt.
+        if not (self.zustaendig and self.ausstehend) or self.nur_neutral:
+            return
+        if jetzt - self.unklar_seit < UNKLAR_MAX or self.unklar_fehler >= PRUEFVERSUCHE:
+            return
+        # Antwortet die ganze Steuerung nicht, ist das kein Versuch.
+        if await self.client.nachlesen(self._oid(KATEGORIE)) is not None:
+            await self._neutral(zaehlen=False)
+            self.unklar_fehler += self.ausstehend
 
     async def _kategorie_lesen(self) -> int | None:
         """`59/103` Preiskategorie; ein unerwarteter Wert wird nach kurzer Pause erneut gelesen."""
@@ -521,7 +539,7 @@ class Lieferung:
         for versuch in range(RUECKLESEN_VERSUCHE):
             if versuch:
                 await asyncio.sleep(RUECKLESEN_PAUSE_S)
-            gelesen = _ganzzahl(await self.client.nachlesen(self._oid(KATEGORIE)))
+            gelesen = ganze_zahl(await self.client.nachlesen(self._oid(KATEGORIE)))
             if gelesen is None or gelesen in self.kategorien:
                 break
         return gelesen

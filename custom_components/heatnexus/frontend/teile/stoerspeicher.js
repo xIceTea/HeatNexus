@@ -28,6 +28,19 @@ export const StoerspeicherMixin = (Basis) =>
       return (zustand && zustand.attributes.eintraege) || [];
     }
 
+    /** Ob der Sensor gerade nichts liefert; eine leere Liste heißt dann nicht, dass nichts anliegt. */
+    _stoerspeicherStumm(entity) {
+      return (this._zustand(entity) || {}).state === "unavailable";
+    }
+
+    /** Die Kurzhinweise der anliegenden Meldungen; ab zwei steht der Klartext davor. */
+    _stoerspeicherHinweis(entity) {
+      const kurz = (text) => String(text || "").replace(/\s+/g, " ").trim();
+      const anliegend = this._stoerspeicherEintraege(entity).filter((eintrag) => eintrag.aktiv);
+      const hinweise = anliegend.filter((eintrag) => kurz(eintrag.info));
+      return hinweise.map((e) => (anliegend.length > 1 ? `${kurz(e.text)}: ${kurz(e.info)}` : kurz(e.info))).join("\n");
+    }
+
     /** Was die Auswertung für diese Anlage gezählt hat, sonst nichts. */
     _meldungszahl(anlage) {
       return ((this._befund || {})[anlage.id] || {}).meldungen || null;
@@ -74,7 +87,7 @@ export const StoerspeicherMixin = (Basis) =>
       let stand = null;
       this._bindungen.push(() => {
         const eintraege = this._stoerspeicherEintraege(entity);
-        const neu = JSON.stringify(eintraege);
+        const neu = JSON.stringify([eintraege, this._stoerspeicherStumm(entity)]);
         if (neu === stand) return;
         stand = neu;
         inhalt.replaceChildren(...this._stoerspeicherListe(eintraege, entity));
@@ -109,7 +122,8 @@ export const StoerspeicherMixin = (Basis) =>
       const offen = this._stoerspeicherOffen;
       if (!offen) return;
       const eintraege = this._stoerspeicherEintraege(offen.entity);
-      const neu = JSON.stringify(eintraege);
+      const stumm = this._stoerspeicherStumm(offen.entity);
+      const neu = JSON.stringify([eintraege, stumm]);
       if (neu === offen.stand) return;
       // Nach dem ersten Füllen hängt das Fenster in der Oberfläche; fehlt es dort, ist es geschlossen.
       if (offen.stand !== null && !this.shadowRoot.contains(offen.schleier)) {
@@ -117,11 +131,13 @@ export const StoerspeicherMixin = (Basis) =>
         return;
       }
       offen.stand = neu;
-      offen.inhalt.replaceChildren(...this._stoerspeicherListe(eintraege, offen.entity));
+      const ohneStand = this._hinweisKnoten(this._t("Die Steuerung liefert gerade keine Meldungen."));
+      offen.inhalt.replaceChildren(...(stumm ? [ohneStand] : this._stoerspeicherListe(eintraege, offen.entity)));
     }
 
     /** Anliegendes als Kacheln, darunter der Verlauf mit der Taste zum Löschen. */
     _stoerspeicherListe(eintraege, entity) {
+      if (this._stoerspeicherStumm(entity)) return [];
       if (!eintraege.length) return [this._hinweisKnoten(this._t("Keine Meldungen vorhanden"))];
       const anliegend = eintraege.filter((eintrag) => eintrag.aktiv);
       const verlauf = eintraege.filter((eintrag) => !eintrag.aktiv);
@@ -131,7 +147,7 @@ export const StoerspeicherMixin = (Basis) =>
       const kopf = knoten("div", "stoerspeicher-kopf");
       kopf.appendChild(knoten("span", null, this._t("Verlauf")));
       if (verlauf.some((eintrag) => eintrag.loeschbar)) {
-        const leeren = knoten("button", "stoerspeicher-leeren", this._t("Erledigte löschen"));
+        const leeren = knoten("button", "befund-sprung", this._t("Erledigte löschen"));
         leeren.type = "button";
         leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
         kopf.appendChild(leeren);
@@ -282,7 +298,7 @@ export const StoerspeicherMixin = (Basis) =>
       if (aktion) {
         const taste = document.createElement("button");
         taste.type = "button";
-        taste.className = "dialog-taste betont";
+        taste.className = "dialog-taste verwerfen";
         taste.textContent = this._t(beschriftung);
         taste.addEventListener("click", async () => {
           zu();
@@ -299,7 +315,7 @@ export const StoerspeicherMixin = (Basis) =>
     /** Alle erledigten Einträge auf einmal; anliegende bleiben, die Steuerung lehnt sie ab. */
     async _stoerspeicherLeeren(entity) {
       const frage = "Alle erledigten Einträge verschwinden aus der Meldungsliste des Bediengeräts. Anliegende Störungen bleiben erhalten.";
-      if (!(await this._bestaetigen(this._t("Erledigte löschen"), this._t(frage)))) return;
+      if (!(await this._bestaetigen(this._t("Erledigte löschen"), this._t(frage), null, { art: "verwerfen" }))) return;
       try {
         await this._hass.callService("heatnexus", "meldungen_loeschen", { entity_id: entity });
       } catch (fehler) {
@@ -321,7 +337,7 @@ export const StoerspeicherMixin = (Basis) =>
         loeschen: ["Meldung löschen", "Der Eintrag verschwindet aus der Meldungsliste des Bediengeräts."],
       };
       const [titel, frage] = fragen[aktion];
-      if (!(await this._bestaetigen(this._t(titel), this._t(frage)))) return;
+      if (!(await this._bestaetigen(this._t(titel), this._t(frage), null, { art: "verwerfen" }))) return;
       try {
         await this._hass.callService("heatnexus", `stoerung_${aktion}`, {
           entity_id: entity,

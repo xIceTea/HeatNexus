@@ -30,12 +30,12 @@ const T_UNGUELTIG = t("Dieser Wert passt nicht in das Feld.");
 const FEHLER = {
   falscher_typ: T_UNGUELTIG,
   wert_ungueltig: T_UNGUELTIG,
-  umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
   lagersensor_doppelt: t("Diese Entität ist schon einem Lager zugeordnet."),
   lagersensor_bestand: t("Der Bestand bei „Min“ fehlt oder ist nicht kleiner als der volle Bestand."),
   lagersensor_voll: t("Für „Max“ und für einen Sensor in Prozent fehlt der volle Bestand."),
   lagersensor_einheit: t("Die Einheit dieses Sensors passt nicht zum Brennstoff."),
   zu_viele_werte: t("Höchstens 500 einzelne Werte sind möglich."),
+  umfang_doppelt: t("Bitte ändere erst den Umfang und speichere. Danach kannst du die Bedienebenen ändern."),
 };
 
 const PANEL = "panel";

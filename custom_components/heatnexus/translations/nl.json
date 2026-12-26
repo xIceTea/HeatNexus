@@ -7,7 +7,7 @@
       "reconfigure_successful": "Verbinding opgeslagen",
       "unveraendert": "Adres, poort en wachtwoord zijn ongewijzigd.",
       "adresse_nachgefuehrt": "De regelaar antwoordt op een nieuw adres. De installatie is aangepast.",
-      "kein_umzug": "Op {host} antwoordt niet de regelaar die nu zwijgt. Het adres blijft ongewijzigd.",
+      "kein_umzug": "Op {host} antwoordt een andere regelaar dan de regelaar die nu niet bereikbaar is. Het opgeslagen adres blijft ongewijzigd.",
       "umzug_nicht_geprueft": "De regelaar op {host} kon niet worden gecontroleerd. Het adres blijft ongewijzigd.",
       "ablage_gesperrt": "Home Assistant kon de opgeslagen gegevens van deze regelaar niet schrijven. Er is niets gewijzigd. Controleer de vrije opslagruimte en probeer het opnieuw."
     },
@@ -15,14 +15,14 @@
       "default": "De installatie is ingericht en staat als “HeatNexus” in de zijbalk."
     },
     "error": {
-      "cannot_connect": "Geen antwoord van {adresse}.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld en het IP-adres klopt. In de router vind je het in de lijst met verbonden apparaten.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "already_configured": "Dit adres is al toegevoegd",
       "steuerung_bekannt": "Deze regelaar is al toegevoegd als “{eintrag}”.",
-      "andere_steuerung": "Op dit adres antwoordt een andere regelaar",
+      "andere_steuerung": "Op dit adres antwoordt een andere regelaar. Vul het adres van de huidige regelaar in. Een extra installatie voeg je als nieuwe vermelding toe.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
     },
@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Inrichting voltooien",
-        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt 30 tot 120 seconden. Bedieningsniveaus, uitlezing en verbinding kun je later onder “Configureren” wijzigen.",
+        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt meestal tot twee minuten, bij oudere regelaars ook langer. Waarden, uitlezing en verbinding kun je later in het HeatNexus-paneel onder “Instellingen” wijzigen.",
         "data": {
           "label": "Naam van de regelaar",
           "energy_pilot": "Energy Pilot activeren",
@@ -63,7 +63,7 @@
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten heet de regelaar \"{vorgabe}\".",
           "energy_pilot": "De warmtepomp draait dan bij voorkeur wanneer stroom goedkoop is, bijvoorbeeld bij PV-overschot of een lage stroomprijs. HeatNexus schakelt hem daarvoor na de inrichting kort uit en weer in. Hij staat daarbij tot 20 minuten stil.",
-          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan. Dat kan later ook onder “Configureren”."
+          "weitere": "Voor een gebouw met een eigen regelaar en een eigen IP-adres. Na het verzenden volgt het adres daarvan. Dat kan later ook in het HeatNexus-paneel onder “Instellingen”."
         },
         "sections": {
           "verbindung": {
@@ -92,7 +92,7 @@
           },
           "modbus_port_zu": {
             "name": "Modbus TCP",
-            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in."
+            "description": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”."
           },
           "modbus_weiterleitung": {
             "name": "Modbus TCP",
@@ -104,15 +104,15 @@
           },
           "abruf_touch": {
             "name": "Uitlezing",
-            "description": "De InfoWIN Touch schrijft elke opvraging in een logboek dat alleen een herstart zonder stroom leegmaakt. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden elke {einstell}. Na ongeveer {tage} dagen meldt HeatNexus dat de herstart nodig is."
+            "description": "De InfoWIN Touch schrijft elke opvraging in een logboek dat alleen een herstart zonder stroom leegmaakt. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden ongeveer elke {einstell}. De precieze tijden staan na het inlezen vast. Na ongeveer {tage} dagen meldt HeatNexus dat de herstart nodig is."
           },
           "abruf_touch_2x": {
             "name": "Uitlezing",
-            "description": "De InfoWIN Touch legt elke opvraging vast. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden elke {einstell}. Na ongeveer {tage} dagen komt er een melding. Maak de verwarming dan kort stroomloos, omdat software 2.x niet betrouwbaar uit zichzelf herstart."
+            "description": "De InfoWIN Touch legt elke opvraging vast. HeatNexus leest daarom in de zuinige modus: ongeveer {schongang} opvragingen per ronde, meetwaarden ongeveer elke {mess}, instelwaarden ongeveer elke {einstell}. De precieze tijden staan na het inlezen vast. Na ongeveer {tage} dagen komt er een melding. Maak de verwarming dan kort stroomloos, omdat software 2.x niet betrouwbaar uit zichzelf herstart."
           },
           "energy_pilot_aktiv": {
             "name": "Energy Pilot van de warmtepomp",
-            "description": "De Energy Pilot is al actief; HeatNexus verandert daar niets aan. De stroomprijzen uit Home Assistant levert HeatNexus zodra dat in de opties van de installatie is ingeschakeld."
+            "description": "De Energy Pilot is al actief; HeatNexus verandert daar niets aan. De stroomprijzen uit Home Assistant levert HeatNexus zodra dat in het HeatNexus-paneel onder “Instellingen → Stroomprijs” is ingeschakeld."
           }
         }
       },
@@ -158,10 +158,10 @@
         }
       },
       "umzug": {
-        "title": "Is de regelaar verhuisd?",
-        "description": "Op {host} meldt zich een regelaar, terwijl een ingestelde regelaar op dit moment niet antwoordt. Is hij verhuisd, dan controleert HeatNexus met de opgeslagen toegang of op {host} dezelfde regelaar antwoordt. Alleen kiezen als het apparaat op {host} bekend is.",
+        "title": "Heeft de regelaar een nieuw adres?",
+        "description": "HeatNexus heeft op {host} een regelaar gevonden. Tegelijk antwoordt een ingestelde regelaar niet.\n\nBij ‘Ja’ meldt HeatNexus zich op {host} aan met het opgeslagen wachtwoord en controleert of het dezelfde regelaar is. Kies alleen ‘Ja’ als je het apparaat kent.",
         "menu_options": {
-          "umzug_pruefen": "Ja, adres bijwerken",
+          "umzug_pruefen": "Ja, nieuw adres overnemen",
           "user": "Nee, als nieuwe regelaar instellen"
         }
       }
@@ -252,8 +252,8 @@
           "abruf_einstellwerte": "Instelwaarden",
           "ids_anpassen": "Entiteit-ID's aan de nieuwe naam aanpassen",
           "levels": "Niveaus",
-          "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
-          "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
+          "enable_advanced": "Service- en fabrieksniveau direct inschakelen",
+          "writable_advanced": "Service- en fabrieksparameters bedienbaar maken",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -271,9 +271,11 @@
           "modbus_port": "Poort voor Modbus TCP",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
-          "marken_status": "Deze labels in de installatiestatus opnemen",
+          "marken_status": "Labels in de installatiestatus tonen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
           "hybridpreis": "Stroomprijs aan de hybridemanager doorgeven (preview)",
+          "wp_stromzaehler": "Stroommeter van de warmtepomp",
+          "stromtarif_quelle": "Prijsentiteit",
           "lager_min": "Opslag: Schakelaar “Min”",
           "lager_min_sinn": "Opslag: “Min” is bereikt als de schakelaar",
           "lager_min_bestand": "Opslag: Voorraad bij “Min”",
@@ -287,36 +289,45 @@
           "lager_max_2": "Opslag van de tweede ketel: Schakelaar “Max”",
           "lager_max_sinn_2": "Opslag van de tweede ketel: “Max” is bereikt als de schakelaar",
           "lager_messwert_2": "Opslag van de tweede ketel: Metende sensor",
-          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad",
-          "wp_stromzaehler": "Stroommeter van de warmtepomp",
-          "stromtarif_quelle": "Prijsentiteit"
+          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
           "ids_anpassen": "Hernoemt de ID's die met de vorige naam beginnen. Automatiseringen, scripts en eigen dashboards met de oude ID's moeten daarna worden aangepast.",
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
-          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
-          "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
+          "enable_advanced": "Zonder vinkje maakt HeatNexus deze waarden uitgeschakeld aan en vraagt ze niet op. Met vinkje krijgt een InfoWIN Touch ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
+          "writable_advanced": "Zonder vinkje kun je deze waarden alleen bekijken, niet wijzigen.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
-          "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
-          "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
-          "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
-          "lon": "Bij deze regelaar betekent ‘Automatisch’: uit. ‘Aan’ leest ook de busadresruimte van de regelaar: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en wat alleen daar beschikbaar is. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt komen.",
-          "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
+          "kesselwert": "Deze waarde staat in het schema als tweede waarde bij de ketel. Het getekende gloeibed toont altijd het ketelvermogen. Meldt de installatie geen vermogen, dan volgt het de branderkamertemperatuur.",
+          "modulpumpe": "Alleen aanvinken als er een pomp op de module is aangesloten. Die verschijnt dan in het schema. HeatNexus herkent dit niet zelf, omdat de module ook zonder pomp een toerental meldt. De module en haar lampjes zijn altijd te zien.",
+          "zeitwerte": "Tijd en datum van de regelaar als entiteiten. Zonder vinkje maakt HeatNexus ze uitgeschakeld aan. Voor andere tijd- en datumvelden verandert er niets.",
+          "lon": "Bij deze regelaar betekent ‘Automatisch’: uit. Met ‘Aan’ leest HeatNexus ook waarden die alleen op de LON-bus staan, zoals ventilatortoerental, verwarming van de lambdasonde en pelletvoorraad. Bij PuroWIN en Infinity voegt dit weinig toe, omdat HeatNexus dezelfde waarden daar al zonder de bus leest.",
+          "lon_grundumfang": "Sommige installaties melden pomp, menger en de belangrijkste ketelwaarden alleen via de LON-bus. HeatNexus leest ze dan daar, anders ontbreken ze in het schema. ‘Waarden van de LON-bus lezen’ hoeft daarvoor niet aan te staan.",
           "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
           "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
           "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
           "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
-          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
+          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
           "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
-          "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
+          "zusatzgruppen": "HeatNexus berekent deze waarden uit tellers en toestanden van de installatie: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, maakt HeatNexus uitgeschakeld aan. Bij „Individueel” kies je in de volgende stap afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
-          "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
+          "marken_status": "De waarden van deze labels staan in de installatiestatus in plaats van in een eigen kaart. Je kunt kiezen uit de labels die je hierboven hebt geselecteerd.",
           "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
-          "hybridpreis": "Voor de hybridemanager van de BioWIN Hybrid. Schrijft eenmaal per dag de gemiddelde eindprijs als tarief naar de regelaar, alleen in ecobedrijf; daarna kiest de regelaar tussen warmtepomp en pellets. Het tijdprogramma voor stroomtarieven mag maar één tarief gebruiken. Bij uitschakelen komt de oude prijs terug. De besparing is meestal minder dan 1 %, de ketel start vaker. Preview betekent: nog niet beproefd op een installatie in bedrijf.",
+          "hybridpreis": "HeatNexus schrijft in ecobedrijf van de BioWIN Hybrid dagelijks de gemiddelde eindprijs als tarief naar de regelaar. Bij uitschakelen komt de oude prijs terug. Het tijdprogramma stroomtarieven mag maar één tarief gebruiken.\n\nBespaart meestal minder dan 1 %, de ketel start vaker. Nog nergens beproefd.",
+          "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
+          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
+          "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
+          "abruf_ohne_ersparnis": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug.",
+          "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
+          "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
+          "abruf_messwerte": "Geldt alleen in het profiel ‘Aangepast’, voor temperaturen, pompen en thermostaat. De duur van ontsteking en uitbrand verschijnt alleen bij 1 min.",
+          "abruf_betriebswerte": "Geldt alleen in het profiel ‘Aangepast’, voor berekende gewenste waarden en de bedrijfskeuze. HeatNexus leest ze hoogstens zo vaak als de meetwaarden.",
+          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instellingen en tellerstanden. HeatNexus leest ze hoogstens zo vaak als de bedrijfswaarden.",
           "lager_min": "Schakelt als de brandstof tot deze hoogte is verbruikt. HeatNexus zet dan de voorraad en corrigeert het berekende verbruik.",
           "lager_min_bestand": "Zoveel ligt er in de opslag als “Min” schakelt.",
           "lager_max": "Optioneel. Schakelt als de opslag vol is en zet de voorraad op de volle voorraad.",
@@ -330,18 +341,7 @@
           "lager_max_2": "Zoals bij de eerste ketel.",
           "lager_max_sinn_2": "Zoals bij de eerste ketel.",
           "lager_messwert_2": "Zoals bij de eerste ketel.",
-          "lager_voll_2": "Zoals bij de eerste ketel.",
-          "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
-          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
-          "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
-          "abruf_ohne_ersparnis": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug.",
-          "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
-          "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
-          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
-          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
-          "abruf_messwerte": "Geldt alleen in het profiel ‘Aangepast’, voor temperaturen, pompen en thermostaat. De duur van ontsteking en uitbrand verschijnt alleen bij 1 min.",
-          "abruf_betriebswerte": "Geldt alleen in het profiel ‘Aangepast’, voor berekende gewenste waarden en de bedrijfskeuze. Een kortere waarde dan bij de meetwaarden wordt verhoogd.",
-          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instelwaarden en tellerstanden. Een kortere waarde dan bij de bedrijfswaarden wordt verhoogd."
+          "lager_voll_2": "Zoals bij de eerste ketel."
         }
       },
       "system_bus": {
@@ -360,8 +360,8 @@
           "abruf_einstellwerte": "Instelwaarden",
           "ids_anpassen": "Entiteit-ID's aan de nieuwe naam aanpassen",
           "levels": "Niveaus",
-          "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
-          "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
+          "enable_advanced": "Service- en fabrieksniveau direct inschakelen",
+          "writable_advanced": "Service- en fabrieksparameters bedienbaar maken",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -370,9 +370,20 @@
           "lon_grundumfang": "Basiswaarden van de LON-bus toevoegen",
           "zusatzgruppen": "Afgeleide waarden",
           "marken": "Labels in de interface tonen",
-          "marken_status": "Deze labels in de installatiestatus opnemen",
+          "marken_status": "Labels in de installatiestatus tonen",
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
           "hybridpreis": "Stroomprijs aan de hybridemanager doorgeven (preview)",
+          "wp_stromzaehler": "Stroommeter van de warmtepomp",
+          "stromtarif_quelle": "Prijsentiteit",
+          "modbus": "Waarden via Modbus TCP lezen",
+          "modbus_laeuft": "Waarden via Modbus TCP lezen",
+          "modbus_zugang": "Waarden via Modbus TCP lezen",
+          "modbus_server_aus": "Waarden via Modbus TCP lezen",
+          "modbus_server_aus_ohne_register": "Waarden via Modbus TCP lezen",
+          "modbus_ohne_register": "Waarden via Modbus TCP lezen",
+          "modbus_port_zu": "Waarden via Modbus TCP lezen",
+          "modbus_weiterleitung": "Waarden via Modbus TCP lezen",
+          "modbus_port": "Poort voor Modbus TCP",
           "lager_min": "Opslag: Schakelaar “Min”",
           "lager_min_sinn": "Opslag: “Min” is bereikt als de schakelaar",
           "lager_min_bestand": "Opslag: Voorraad bij “Min”",
@@ -386,36 +397,45 @@
           "lager_max_2": "Opslag van de tweede ketel: Schakelaar “Max”",
           "lager_max_sinn_2": "Opslag van de tweede ketel: “Max” is bereikt als de schakelaar",
           "lager_messwert_2": "Opslag van de tweede ketel: Metende sensor",
-          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad",
-          "wp_stromzaehler": "Stroommeter van de warmtepomp",
-          "stromtarif_quelle": "Prijsentiteit",
-          "modbus": "Waarden via Modbus TCP lezen",
-          "modbus_laeuft": "Waarden via Modbus TCP lezen",
-          "modbus_zugang": "Waarden via Modbus TCP lezen",
-          "modbus_server_aus": "Waarden via Modbus TCP lezen",
-          "modbus_server_aus_ohne_register": "Waarden via Modbus TCP lezen",
-          "modbus_ohne_register": "Waarden via Modbus TCP lezen",
-          "modbus_port_zu": "Waarden via Modbus TCP lezen",
-          "modbus_weiterleitung": "Waarden via Modbus TCP lezen",
-          "modbus_port": "Poort voor Modbus TCP"
+          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
           "ids_anpassen": "Hernoemt de ID's die met de vorige naam beginnen. Automatiseringen, scripts en eigen dashboards met de oude ID's moeten daarna worden aangepast.",
           "levels": "Info: meetwaarden. Bediening: bedrijfsmodus, instelwaarden, programma's. Service: stooklijn, grenswaarden, droogprogramma smeervloer. Fabriek: verbrandingsregeling, ontsteking, aandrijvingen.",
-          "enable_advanced": "Zonder vinkje worden de entiteiten aangemaakt, maar blijven ze uitgeschakeld en worden ze niet opgevraagd. Bij een InfoWIN Touch kost het vinkje ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
-          "writable_advanced": "Zonder vinkje worden deze parameters alleen weergegeven en niet geschreven.",
+          "enable_advanced": "Zonder vinkje maakt HeatNexus deze waarden uitgeschakeld aan en vraagt ze niet op. Met vinkje krijgt een InfoWIN Touch ongeveer een derde meer opvragingen. Om waarden te bekijken of in te stellen volstaat „Service- en fabrieksniveau openen” in het paneel, tabblad „Onderhoud”.",
+          "writable_advanced": "Zonder vinkje kun je deze waarden alleen bekijken, niet wijzigen.",
           "kesselart": "Welk ketelsymbool het installatieschema toont. Werkt alleen op de tekening – geen entiteit, geen waarde verandert.",
-          "kesselwert": "Welke tweede waarde bij de ketel staat. Het gloeibed volgt verder het vermogen; meldt de installatie dat niet, dan geldt de branderkamertemperatuur.",
-          "modulpumpe": "Alleen met vinkje verschijnt de pomp van de module in het schema. De module meldt ook een toerental als er niets op is aangesloten; de module zelf en haar lampjes worden altijd getoond.",
-          "zeitwerte": "De klok van de regelaar. Zonder vinkje uitgeschakeld aangemaakt; alle andere tijd- en datumvelden blijven hierdoor ongewijzigd.",
-          "lon": "Bij deze regelaar betekent ‘Automatisch’: aan. ‘Aan’ leest ook de busadresruimte van de regelaar: ventilatortoerental, verwarming van de lambdasonde, pelletvoorraad en wat alleen daar beschikbaar is. Bij PuroWIN en Infinity voegt dit weinig toe, omdat dezelfde waarden al als datapunt komen.",
-          "lon_grundumfang": "Leest pomp, menger en de kernwaarden van de ketel van de bus, waar de installatie ze niet als datapunt levert; anders ontbreken ze in het schema. \"Waarden van de LON-bus lezen\" hoeft daarvoor niet aan te staan. Waar het datapunt bestaat, geldt het datapunt.",
-          "zusatzgruppen": "Waarden die HeatNexus afleidt uit bestaande tellers en toestanden: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, wordt uitgeschakeld aangemaakt. Met „Individueel” volgt na OK een tweede stap met de afzonderlijke waarden.",
+          "kesselwert": "Deze waarde staat in het schema als tweede waarde bij de ketel. Het getekende gloeibed toont altijd het ketelvermogen. Meldt de installatie geen vermogen, dan volgt het de branderkamertemperatuur.",
+          "modulpumpe": "Alleen aanvinken als er een pomp op de module is aangesloten. Die verschijnt dan in het schema. HeatNexus herkent dit niet zelf, omdat de module ook zonder pomp een toerental meldt. De module en haar lampjes zijn altijd te zien.",
+          "zeitwerte": "Tijd en datum van de regelaar als entiteiten. Zonder vinkje maakt HeatNexus ze uitgeschakeld aan. Voor andere tijd- en datumvelden verandert er niets.",
+          "lon": "Bij deze regelaar betekent ‘Automatisch’: aan. Met ‘Aan’ leest HeatNexus ook waarden die alleen op de LON-bus staan, zoals ventilatortoerental, verwarming van de lambdasonde en pelletvoorraad. Bij PuroWIN en Infinity voegt dit weinig toe, omdat HeatNexus dezelfde waarden daar al zonder de bus leest.",
+          "lon_grundumfang": "Sommige installaties melden pomp, menger en de belangrijkste ketelwaarden alleen via de LON-bus. HeatNexus leest ze dan daar, anders ontbreken ze in het schema. ‘Waarden van de LON-bus lezen’ hoeft daarvoor niet aan te staan.",
+          "zusatzgruppen": "HeatNexus berekent deze waarden uit tellers en toestanden van de installatie: looptijden (vandaag, sinds de laatste start), tellers (starts, verbruik, warmtehoeveelheid) en de bedrijfsduur. Wat niet is aangevinkt, maakt HeatNexus uitgeschakeld aan. Bij „Individueel” kies je in de volgende stap afzonderlijke waarden.",
           "marken": "Elk gekozen label wordt een eigen kaart in het overzicht. Wie er een niet nodig heeft, verbergt die daar. Wat iemand in een kaart ziet, hangt af van diens rechten in Home Assistant.",
-          "marken_status": "Waarden van deze labels verschijnen in de installatiestatus in plaats van in een eigen kaart. Alleen labels die hierboven worden getoond, zijn te kiezen.",
+          "marken_status": "De waarden van deze labels staan in de installatiestatus in plaats van in een eigen kaart. Je kunt kiezen uit de labels die je hierboven hebt geselecteerd.",
           "stromtarif": "Vereist dat \"Energy Pilot activeren\" op \"Ja\" staat. \"Bedrijfskeuze Energy Pilot\" moet op \"Variabele elektriciteitstarieven\" of \"PV-overschot en variabele elektriciteitstarieven\" staan. HeatNexus schrijft elke minuut de prijs van het lopende uur, de prijscategorie en het dagminimum. Zonder vinkje schrijft HeatNexus niets.",
-          "hybridpreis": "Voor de hybridemanager van de BioWIN Hybrid. Schrijft eenmaal per dag de gemiddelde eindprijs als tarief naar de regelaar, alleen in ecobedrijf; daarna kiest de regelaar tussen warmtepomp en pellets. Het tijdprogramma voor stroomtarieven mag maar één tarief gebruiken. Bij uitschakelen komt de oude prijs terug. De besparing is meestal minder dan 1 %, de ketel start vaker. Preview betekent: nog niet beproefd op een installatie in bedrijf.",
+          "hybridpreis": "HeatNexus schrijft in ecobedrijf van de BioWIN Hybrid dagelijks de gemiddelde eindprijs als tarief naar de regelaar. Bij uitschakelen komt de oude prijs terug. Het tijdprogramma stroomtarieven mag maar één tarief gebruiken.\n\nBespaart meestal minder dan 1 %, de ketel start vaker. Nog nergens beproefd.",
+          "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
+          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
+          "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
+          "abruf_ohne_ersparnis": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug.",
+          "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
+          "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
+          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
+          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
+          "abruf_messwerte": "Geldt alleen in het profiel ‘Aangepast’, voor temperaturen, pompen en thermostaat. De duur van ontsteking en uitbrand verschijnt alleen bij 1 min.",
+          "abruf_betriebswerte": "Geldt alleen in het profiel ‘Aangepast’, voor berekende gewenste waarden en de bedrijfskeuze. HeatNexus leest ze hoogstens zo vaak als de meetwaarden.",
+          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instellingen en tellerstanden. HeatNexus leest ze hoogstens zo vaak als de bedrijfswaarden.",
+          "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
+          "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
+          "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
+          "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
+          "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
+          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”.",
+          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
+          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
           "lager_min": "Schakelt als de brandstof tot deze hoogte is verbruikt. HeatNexus zet dan de voorraad en corrigeert het berekende verbruik.",
           "lager_min_bestand": "Zoveel ligt er in de opslag als “Min” schakelt.",
           "lager_max": "Optioneel. Schakelt als de opslag vol is en zet de voorraad op de volle voorraad.",
@@ -429,27 +449,7 @@
           "lager_max_2": "Zoals bij de eerste ketel.",
           "lager_max_sinn_2": "Zoals bij de eerste ketel.",
           "lager_messwert_2": "Zoals bij de eerste ketel.",
-          "lager_voll_2": "Zoals bij de eerste ketel.",
-          "wp_stromzaehler": "Telt de stroom van de warmtepomp. Zonder meter berekent HeatNexus die uit warmtehoeveelheid en COP.",
-          "stromtarif_quelle": "Bij voorkeur de marktprijs, bijvoorbeeld van EPEX Spot of Nord Pool; Tibber kan ook. Andere entiteiten hebben het attribuut \"data\" met de prijzen van de hele dag nodig.",
-          "abruf": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug. De zuinige modus heeft ongeveer {ersparnis} % minder opvragingen nodig.",
-          "abruf_ohne_ersparnis": "Bij deze regelaar betekent ‘Automatisch’: Standaard. In de standaardmodus leest HeatNexus meetwaarden elke {intervall}, bedrijfswaarden en instelwaarden elke {einstell_standard}. In de zuinige modus leest het meetwaarden elke {mess_schongang}, bedrijfswaarden elke {betrieb_schongang} en instelwaarden elke {einstell_schongang}. De duur van ontsteking en uitbrand verschijnt alleen als meetwaarden elke minuut worden gelezen. Een waarde die in Home Assistant wordt ingesteld, leest HeatNexus direct terug.",
-          "abruf_touch": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
-          "abruf_touch_2x": "InfoWIN Touch, software {version}. HeatNexus heeft sinds {seit} {anzahl} opvragingen geteld. De herstartmelding komt naar verwachting op {am}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
-          "abruf_touch_ohne_zaehlung": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.",
-          "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
-          "abruf_messwerte": "Geldt alleen in het profiel ‘Aangepast’, voor temperaturen, pompen en thermostaat. De duur van ontsteking en uitbrand verschijnt alleen bij 1 min.",
-          "abruf_betriebswerte": "Geldt alleen in het profiel ‘Aangepast’, voor berekende gewenste waarden en de bedrijfskeuze. Een kortere waarde dan bij de meetwaarden wordt verhoogd.",
-          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instelwaarden en tellerstanden. Een kortere waarde dan bij de bedrijfswaarden wordt verhoogd.",
-          "modbus": "Met „Automatisch“ leest HeatNexus een deel van de waarden via Modbus TCP zodra de server op de InfoWIN Touch draait. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
-          "modbus_laeuft": "HeatNexus leest een deel van de waarden via Modbus TCP, poort {port}. Daardoor heeft elke uitlezing minder aanvragen via HTTP nodig. In de zuinige modus kan HeatNexus de waarden daarom vaker uitlezen. Met „Uit“ komen alle waarden via HTTP.",
-          "modbus_zugang": "Met de opgeslagen toegang kan HeatNexus niet lezen of Modbus TCP op de InfoWIN Touch draait. Alle waarden komen via HTTP.",
-          "modbus_server_aus": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in. HeatNexus herkent dit binnen een uur.",
-          "modbus_server_aus_ohne_register": "Via Modbus TCP heeft HeatNexus minder aanvragen nodig en kan het de waarden in de zuinige modus vaker uitlezen. Schakel daarvoor op de InfoWIN Touch onder Basisinstellingen → Modbus TCP de server in en kies daarna eenmaal „Register-mapping initialiseren“. HeatNexus herkent dit binnen een uur.",
-          "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
-          "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in de opties in.",
-          "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
-          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt."
+          "lager_voll_2": "Zoals bij de eerste ketel."
         }
       },
       "zusatzwerte": {
@@ -459,7 +459,7 @@
           "zusatzwerte": "Waarden"
         },
         "data_description": {
-          "zusatzwerte": "Aangevinkte waarden worden ingeschakeld aangemaakt, alle andere uitgeschakeld. Een uitgeschakelde entiteit kan later afzonderlijk worden ingeschakeld."
+          "zusatzwerte": "Waarden zonder vinkje maakt HeatNexus uitgeschakeld aan. Je kunt elke entiteit later afzonderlijk inschakelen."
         }
       },
       "steuerung_neu": {
@@ -531,20 +531,20 @@
       }
     },
     "error": {
-      "lagersensor_doppelt": "Deze entiteit is al aan een opslag toegewezen.",
-      "lagersensor_bestand": "De voorraad bij “Min” ontbreekt of is niet lager dan de volle voorraad.",
-      "lagersensor_voll": "Voor “Max” en voor een sensor in procenten ontbreekt de volle voorraad.",
-      "lagersensor_einheit": "De eenheid van deze sensor past niet bij de brandstof.",
       "bestaetigung_fehlt": "Bevestig dat de regelaar met alles wat eraan hangt moet worden verwijderd.",
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
-      "cannot_connect": "Geen antwoord van {adresse}.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld en het IP-adres klopt. In de router vind je het in de lijst met verbonden apparaten.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
-      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
+      "lagersensor_doppelt": "Deze entiteit is al aan een opslag toegewezen.",
+      "lagersensor_bestand": "De voorraad bij “Min” ontbreekt of is niet lager dan de volle voorraad.",
+      "lagersensor_voll": "Voor “Max” en voor een sensor in procenten ontbreekt de volle voorraad.",
+      "lagersensor_einheit": "De eenheid van deze sensor past niet bij de brandstof."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -557,12 +557,6 @@
     }
   },
   "selector": {
-    "lagerschalter": {
-      "options": {
-        "an": "aan is",
-        "aus": "uit is"
-      }
-    },
     "einstellungen": {
       "options": {
         "umfang": "Omvang van de waarden",
@@ -705,6 +699,12 @@
       "options": {
         "marktpreis": "Marktprijs",
         "endpreis": "Eindprijs"
+      }
+    },
+    "lagerschalter": {
+      "options": {
+        "an": "aan is",
+        "aus": "uit is"
       }
     }
   },
@@ -1243,11 +1243,11 @@
     },
     "nicht_erreichbar": {
       "title": "{anlage} is niet bereikbaar",
-      "description": "Van **{anlage}** komen geen waarden meer.\n\nGemeld: {grund}\n\nControleer of de regelaar is ingeschakeld en via het netwerk bereikbaar is. Deze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
+      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",
-      "description": "De regelaar vermeldt deze delen, maar beantwoordt geen enkele vraag over ze: {teile}.\n\nHun waarden ontbreken daarom in Home Assistant. Mogelijke oorzaken zijn een overbelaste gateway of een module zonder verbinding met de bus. Is de oorzaak verholpen, dan leest de actie „Installatie opnieuw herkennen” de delen in. Daarna verdwijnt deze melding vanzelf."
+      "description": "De regelaar levert geen waarden voor deze delen van de installatie: {teile}.\n\nControleer of de modules met de bus zijn verbonden. Ook een overbelaste gateway kan de oorzaak zijn. Voer daarna de actie „Installatie opnieuw herkennen” uit. Zodra de delen weer antwoorden, verdwijnt deze melding."
     },
     "sprache_neustart": {
       "title": "Taal gewijzigd – herstart nodig",
@@ -1287,12 +1287,12 @@
       }
     },
     "verwaiste_entitaeten": {
-      "title": "{anzahl} entiteiten zonder datapunt",
+      "title": "{anzahl} entiteiten zonder waarden",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Entiteiten zonder datapunt",
-            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. Ze zijn al uitgeschakeld en kosten geen opvraging.\n\nSommige waarden levert de installatie alleen in bepaalde bedrijfsmodi. Zulke entiteiten kun je behouden: komt de waarde terug, dan lopen ze met hun geschiedenis door.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
+            "title": "Entiteiten zonder waarden",
+            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. HeatNexus heeft ze daarom uitgeschakeld.\n\nSommige waarden bestaan alleen in bepaalde bedrijfsmodi. Entiteiten die je behoudt, lopen met hun geschiedenis door zodra de waarde terugkomt.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
             "menu_options": {
               "loeschen": "Entiteiten verwijderen",
               "behalten": "Entiteiten behouden"
@@ -1301,7 +1301,7 @@
         },
         "abort": {
           "nicht_geladen": "De installatie is op dit moment niet geladen. Probeer het later opnieuw.",
-          "nichts_verwaist": "Alle entiteiten hebben hun datapunt weer. Er hoeft niets te gebeuren."
+          "nichts_verwaist": "Alle entiteiten krijgen weer waarden. Je hoeft niets te doen."
         }
       }
     },
@@ -1314,8 +1314,8 @@
       "description": "De regelaar heeft niet geantwoord toen de automatische regeling het verwarmingscircuit **{heizkreis}** op alleen warm water wilde zetten. Nu staat het zo en verwarmt het niet. Misschien is het ook handmatig omgezet, daarom verandert de automatische regeling er niets aan.\n\nMoet het verwarmen, kies dan een verwarmingsprogramma als bedrijfsmodus. Daarna verdwijnt deze melding."
     },
     "automatik_ruecknahme": {
-      "title": "Automatische regeling {heizkreis}: terugdraaien mislukt",
-      "description": "De automatische regeling kon haar ingrepen op het verwarmingscircuit **{heizkreis}** bij het uitschakelen, omzetten of verwijderen niet terugdraaien. Het verwarmingscircuit staat mogelijk nog op alleen warm water of op een verlaagde instelwaarde.\n\nControleer de bedrijfsmodus en de instelwaarde van het verwarmingscircuit en stel ze handmatig in. Zolang de automatische regeling is ingesteld, probeert ze het terugdraaien opnieuw; daarna verdwijnt deze melding. Na het verwijderen van de automatische regeling blijft deze melding staan, ook als je de regeling opnieuw instelt; je kunt haar na de controle negeren."
+      "title": "Automatische regeling {heizkreis}: wijzigingen staan er nog",
+      "description": "De automatische regeling kon haar wijzigingen aan het verwarmingscircuit **{heizkreis}** niet terugdraaien. Het circuit staat mogelijk nog op alleen warm water of is verlaagd.\n\nStel de bedrijfsmodus en de instelwaarde handmatig in. Is de automatische regeling nog ingesteld, dan blijft ze het proberen. Anders kun je deze melding daarna negeren."
     },
     "automatik_start": {
       "title": "Automatische regeling {heizkreis}: starten mislukt",
@@ -1331,7 +1331,7 @@
     },
     "stromtarif_pruefung": {
       "title": "Warmtepomp van {anlage} neemt de stroomprijs niet over",
-      "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de opties van de installatie opnieuw op om de controle te herhalen."
+      "description": "De warmtepomp van **{anlage}** neemt de stroomprijs niet over (adres {adresse}). HeatNexus levert daarom geen stroomprijzen meer en heeft de prijscategorie op \"Middel\" gezet.\n\nDe diagnose van de integratie toont de details. Sla de installatie in Home Assistant onder “Configureren” opnieuw op om de controle te herhalen."
     },
     "energy_pilot_gescheitert": {
       "title": "Energy Pilot op {anlage} niet omgeschakeld",
@@ -1382,7 +1382,7 @@
         },
         "quelle": {
           "title": "Warmtebron",
-          "description": "De bron verschijnt in het schema van {anlage}. De voorwaarde bepaalt wanneer ze warmte levert.",
+          "description": "De bron verschijnt in het schema van {anlage}. Aan de voorwaarde herkent HeatNexus wanneer ze warmte levert.",
           "data": {
             "name": "Naam",
             "art": "Soort",
@@ -1402,7 +1402,7 @@
           "title": "Voorwaarde",
           "description": "Wanneer levert de bron warmte? {quelle} beslist.",
           "data": {
-            "zustaende": "Toestanden die als aan gelden",
+            "zustaende": "Toestanden waarin de bron warmte levert",
             "gegen": "Tweede entiteit",
             "ein": "Inschakelwaarde",
             "aus": "Uitschakelwaarde",
@@ -1413,10 +1413,10 @@
             "reinigung_h": "Reiniging na bedrijfsuren"
           },
           "data_description": {
-            "zustaende": "Alleen deze toestanden gelden als leverend, elke andere als uit. Ontbrekende toestanden kunnen aan de lijst worden toegevoegd.",
+            "zustaende": "In alle andere toestanden geldt de bron als uit. Ontbreekt een toestand in de lijst, voer die dan zelf in.",
             "gegen": "De waarde ervan wordt van de eerste entiteit afgetrokken.",
             "ein": "Vanaf deze waarde geldt de bron als leverend.",
-            "aus": "Vanaf deze waarde geldt ze weer als uit. Ligt deze onder de inschakelwaarde, dan levert de bron bij hoge waarden, ligt deze erboven, dan bij lage. Daartussen blijft de laatste stand gelden. Leeg betekent: uit onder de inschakelwaarde.",
+            "aus": "Bij deze waarde levert de bron geen warmte meer. Ligt deze boven de inschakelwaarde, dan levert de bron warmte bij lage waarden in plaats van bij hoge. Tussen beide waarden blijft de laatste stand gelden. Zonder invoer geldt de bron onder de inschakelwaarde als uit.",
             "pumpe": "Tekent een pompwaaier in de leiding van de bron zolang ze warmte levert.",
             "vorlauf": "Het schema toont deze met het label „Aanvoer”.",
             "ruecklauf": "Het schema toont deze met het label „Retour”.",
@@ -1433,7 +1433,7 @@
       },
       "abort": {
         "reconfigure_successful": "De warmtebron is gewijzigd.",
-        "zu_viele": "Het schema kan geen verdere warmtebronnen bevatten."
+        "zu_viele": "In het schema is geen plaats voor meer warmtebronnen. Verwijder eerst een andere."
       }
     }
   },
@@ -1577,7 +1577,7 @@
       "message": "Item {eintrag} bestaat niet meer in de meldingenlijst."
     },
     "zuruecksetzen_aus": {
-      "message": "Het resetten van storingen aan de ketel is uitgeschakeld. U kunt het inschakelen in de opties onder „Algemeen”."
+      "message": "Het resetten van storingen aan de ketel is uitgeschakeld. Je kunt het inschakelen onder “Instellingen → Interface”."
     },
     "nicht_zuruecksetzbar": {
       "message": "Item {eintrag} kan niet worden gereset. De storing is niet meer actief, of ze hoort bij een ander bedieningspaneel."
@@ -1598,13 +1598,13 @@
       "message": "De leverdatum {tag} ligt in de toekomst."
     },
     "rest_nur_heute": {
-      "message": "Een rest daarvoor geldt alleen voor een levering van vandaag."
+      "message": "De rest vóór de levering kun je alleen invoeren bij een levering van vandaag."
     },
     "warnlevel_nicht_geschrieben": {
       "message": "De levering is opgeslagen, maar de melding bunkerruimte leeg ({wert} t) kon niet naar de regelaar worden geschreven."
     },
     "erledigung_unbekannt": {
-      "message": "Op {tag} is geen uitvoering geregistreerd."
+      "message": "Op {tag} is geen verzorging ingevoerd."
     },
     "erledigung_zukunft": {
       "message": "De dag {tag} ligt in de toekomst."
@@ -1652,10 +1652,10 @@
       "message": "Deze aanvulling kan niet meer ongedaan worden gemaakt."
     },
     "nachtrag_nicht_bestaetigt": {
-      "message": "De installatie heeft het ongedaan maken nog niet gemeld. HeatNexus blijft de stand controleren."
+      "message": "De installatie heeft de oude tellerstand nog niet bevestigd. HeatNexus blijft controleren."
     },
     "nachtrag_ungeklaert": {
-      "message": "De installatie heeft de eerdere poging tot ongedaan maken nog niet gemeld. Tot dan is de stand niet te wijzigen."
+      "message": "Een aanvulling wordt net ongedaan gemaakt. Tot de installatie dit bevestigt, is de tellerstand niet te wijzigen."
     },
     "nachtrag_nicht_gesichert": {
       "message": "Home Assistant kon het ongedaan maken niet opslaan. Er is niets naar de installatie geschreven."
@@ -1726,7 +1726,7 @@
       }
     },
     "dashboard_ausgeben": {
-      "name": "Dashboard als YAML uitvoeren",
+      "name": "Dashboardsjabloon uitvoeren",
       "description": "Geeft het meegeleverde dashboard terug als YAML-tekst. Het wordt bij elke keer openen opnieuw opgebouwd en kan daarom niet worden bewerkt. Met deze tekst maak je een eigen dashboard: voeg een nieuw dashboard toe, open de editor voor de ruwe configuratie en plak de tekst."
     },
     "stoerung_quittieren": {

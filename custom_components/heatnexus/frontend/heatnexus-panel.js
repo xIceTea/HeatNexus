@@ -27,6 +27,7 @@ import { PANEL_STIL } from "./stil.js";
 import { farbfassung, PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
+import { AusfallMixin } from "./teile/ausfall.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundAenderungenMixin } from "./teile/befundaenderungen.js";
@@ -93,7 +94,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(AusfallMixin(WerteMixin(HTMLElement))))))))))))
                   ))
                 )
               )
@@ -306,9 +307,11 @@ class HeatNexusPanel extends Grundlage {
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
+    if (this._anordnungFehlt === undefined) this._anordnungFehlt = true;
     try {
       const neu = (await this._abrufen("heatnexus/anordnung")) || {};
       this._abrufGelungen("anordnung");
+      this._anordnungFehlt = false;
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();

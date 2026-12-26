@@ -6,7 +6,7 @@ from collections import Counter
 from typing import Any
 
 from ..const import FCT_ZSP, QUELLEN_SYMBOLE
-from ..dashboard.muster import namensmuster, rueckfrage
+from ..dashboard.muster import namensmuster
 from ..device_db import get_layers
 from ..helpers import mustername
 from ..schema import modul_in_betrieb
@@ -30,6 +30,7 @@ from .steuerung import (
     kaminkehrer_bedienung,
     ladeteil,
     puffer_hilfe,
+    rueckfrage_zu,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     warmwasser_sperre,
@@ -171,7 +172,7 @@ def _schnellzugriff_eintrag(
         "entity": treffer["entity_id"],
         "titel": beschriftung,
         "symbol": symbol,
-        "frage": rueckfrage(mustername(treffer)),
+        **rueckfrage_zu(mustername(treffer)),
         "hilfe": hilfe_zu(treffer)
         or hilfe_zu(treffer, beschriftung)
         or puffer_hilfe(treffer, teil),

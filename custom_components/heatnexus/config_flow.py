@@ -35,7 +35,6 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
 from . import (
@@ -59,7 +58,6 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
-    DISCOVERY_STORE_VERSION,
     DOMAIN,
     GRUPPE_INDIVIDUELL,
     LAUFZEIT_VORGABE,
@@ -72,7 +70,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import ausstehend, laufzeitdaten, store_key
+from .erkennungsstand import ausstehend, laufzeitdaten, stand_vergessen
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
     adresse_lesen,
@@ -557,7 +555,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
 
         if not device_db.geladen():
             await self.hass.async_add_executor_job(device_db.preload)
-        abschnitte, platzhalter = zusammenfassung(system)
+        abschnitte, platzhalter = zusammenfassung(system, woerterbuch_der_einrichtung(self.hass))
         felder: dict[Any, Any] = {
             vol.Optional(CONF_LABEL, description={"suggested_value": vorgabe}): str,
             **{vol.Optional(name): section(vol.Schema({})) for name in abschnitte},
@@ -820,9 +818,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 await umzug.abschliessen()
             if neu_host != alt:
                 with suppress(OSError):
-                    await Store(
-                        self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)
-                    ).async_remove()
+                    vorher = next(s for s in systeme if s[CONF_HOST] == alt)
+                    await stand_vergessen(self.hass, entry, vorher)
             return ergebnis
 
     def _laufendes_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:

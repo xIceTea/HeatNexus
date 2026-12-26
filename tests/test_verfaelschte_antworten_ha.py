@@ -68,6 +68,7 @@ def _bild(hass) -> dict[str, str]:
 
 @pytest.mark.parametrize("anlage", BAUREIHEN)
 async def test_unbrauchbare_antworten(hass, caplog, monkeypatch, anlage):
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
     from custom_components.heatnexus.dashboard import dashboard_konfiguration
     from custom_components.heatnexus.diagnostics import async_get_config_entry_diagnostics
     from custom_components.heatnexus.erkennungsstand import laufzeitdaten
@@ -78,6 +79,10 @@ async def test_unbrauchbare_antworten(hass, caplog, monkeypatch, anlage):
     try:
         koordinatoren = list(laufzeitdaten(eintrag)["coordinators"].values())
         assert koordinatoren
+        # Mit gemessenen Restwerten fällt auch auf, wenn eine Störung sie verfälscht.
+        for sammler in befund_holen(hass).sammler.values():
+            sammler.pflege_messen()
+        await hass.async_block_till_done()
         vorher = _bild(hass)
         caplog.clear()
         caplog.set_level(logging.WARNING)

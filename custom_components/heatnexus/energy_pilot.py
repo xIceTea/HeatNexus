@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -274,16 +276,27 @@ def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: di
     vorgemerkt = (hass.data.get(DOMAIN) or {}).get(EINSCHALTEN) or {}
     offen = vorgemerkt.get(entry.unique_id or "") or {}
     for host, praefix in list(offen.items()):
-        if host not in je_anlage:
+        if (st := je_anlage.get(host)) is None:
+            continue
+        if not st.coordinator.erste_antwort.is_set() and (st.aufgabe is None or st.aufgabe.done()):
+            # Bricht ein Neuladen das Warten ab, gilt das „Ja“ weiter.
+            faellt = partial(_vormerkung_faellt, hass, entry, host)
+            _aufgabe(hass, entry, host, praefix, 1, begonnen=faellt)
             continue
         try:
             anstossen(hass, entry, host, praefix, 1)
         except Abbruch as abbruch:
             _LOGGER.warning("Energy Pilot an %s nicht eingeschaltet: %s", host, abbruch)
             # Eine fortgesetzte Umstellung hat ein eigenes Ziel; die Vormerkung käme später veraltet.
-            if (st := steuerung(entry, host)) is None or st.ziel is None:
+            if st.ziel is None:
                 continue
-        offen.pop(host)
+        _vormerkung_faellt(hass, entry, host)
+
+
+def _vormerkung_faellt(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    vorgemerkt = (hass.data.get(DOMAIN) or {}).get(EINSCHALTEN) or {}
+    offen = vorgemerkt.get(entry.unique_id or "") or {}
+    offen.pop(host, None)
     if not offen:
         vorgemerkt.pop(entry.unique_id or "", None)
 
@@ -308,8 +321,9 @@ def _aufgabe(
     ziel: int | None,
     zurueck_zuerst: bool = False,
     seit: float | None = None,
+    begonnen: Callable[[], None] | None = None,
 ) -> None:
-    """Den Ablauf starten; `seit` ist der Zeitpunkt, an dem eine Umstellung abgebrochen wurde."""
+    """Den Ablauf starten; `seit` ist der Abbruch einer Umstellung, `begonnen` folgt auf die erste Antwort."""
     st = steuerung(entry, host)
     if st is None:
         return
@@ -322,6 +336,8 @@ def _aufgabe(
             st.umstellung.vormerken(praefix)
         await st.coordinator.erste_antwort.wait()
         st.wartet = False
+        if begonnen is not None:
+            begonnen()
         try:
             with schreibherkunft(HERKUNFT):
                 if ziel is None or zurueck_zuerst:

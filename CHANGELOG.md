@@ -29,7 +29,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
-- Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.
+- Heizkreise: Im Standby steht „Betriebswahl ändern“ an der Kachel statt „−“ und „+“.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
@@ -40,6 +40,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
+- Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
+- Übersicht: Der Vorrat steht erst da, wenn einer eingetragen ist.
+- Schnellzugriff: Der gewählte Wert steht mittig wie die Beschriftung der Tasten.
+- PuroWIN: Beim Vorratsbehälter steht nur noch der Stand, etwa „Teilgefüllt“.
+- Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
+- Automatik: In den Begründungen steht „Außentemperatur“ statt „AT“.
+- Hinweise nennen den Weg zu den Einstellungen im Panel statt „Optionen“.
+- Einrichtung, Hinweise und Automatik: Viele Texte sind kürzer und verständlicher.
+- Die Aktion „Dashboard als YAML ausgeben“ heißt jetzt „Dashboard-Vorlage ausgeben“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
@@ -52,6 +61,8 @@ wenn dort Vorabversionen zugelassen sind.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
+- Panel: Rot sind nur noch Tasten, die löschen, zurücksetzen, abbrechen oder die Heizung abschalten.
+- Panel: Eingabefelder, Kästchen und kleine Tasten sehen in allen Reitern gleich aus.
 
 ### Behoben
 
@@ -61,10 +72,18 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
 - Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
 - Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
+- Automatik: Nach einem Ausfall der Steuerung beginnt ein Eingriff erst mit frischen Werten.
+- Automatik: Nach einem Ausfall des Außenfühlers stimmt die gedämpfte Außentemperatur schneller wieder.
 - Zähler: Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Zeitprogramme und Softwarestand erscheinen auch bei einem Rechnernamen mit Großbuchstaben.
+- Einrichtung: Eine neue Steuerung unter alter Adresse zeigt nicht mehr die Werte der vorigen.
+- Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
+- Übersicht: Beim ersten Einlesen einer Anlage steht da, dass es noch läuft.
+- Wartung: Restwerte wie bei „Asche entleeren“ stehen gleich nach dem Einlesen da.
+- Einrichtung: Ein Kessel ohne eigenen Namen erscheint mit der Bauart statt mit „-“.
 - Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
 - Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
@@ -77,11 +96,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Panel: Nach einem Ladefehler bleibt die eigene Anordnung erhalten, auch „Im Blick“ und Schnellzugriff.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
+- Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
+- Panel: Gilt ein Zeitprogramm gerade nicht, steht auch in den Listen „Nicht aktiv“.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
+- Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
 - Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
 - PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
@@ -96,6 +119,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auch ältere Steuerungen und das InfoWIN Plus erscheinen mit Produktnamen statt mit Gerätekennung.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
+- Thermostat: Eine sofort wiederholte Vorgabe heizt auch, wenn ein Skript die erste abgebrochen hat.
+- Wartung: Nach dem Löschen einer Erledigung stimmen auch die Stunden bis zur nächsten Reinigung.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
 - Menüansicht: Lange Ebenen sind vollständig, auch wenn die Steuerung keine Länge nennt.
 - Anlagenzustand: Eine Info-Meldung mit führender Null im Code gilt nicht mehr als Fehler.
@@ -105,6 +130,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
 - Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
 - Strompreis: Ein Preis in einer anderen Währung zählt nicht mehr als eigene.
+- AeroWIN: Eine alte Preiskategorie bleibt nach einem Lesefehler höchstens eine Stunde stehen.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
@@ -122,9 +148,17 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
+- Automatik: Antwortet die Steuerung nicht, steht im Kopf, seit wann und was das bedeutet.
+- Automatik: Ein nicht angenommener Eingriff steht als geplant da, mit Grund und nächstem Versuch.
+- Automatik: Bei offenem Fenster nennt die Begründung den Kontakt und den Beginn.
+- Automatik: Ein fehlender Raumfühler steht mit Namen und Abhilfe an der Kachel.
+- Übersicht, Wartung und Dashboard: Ein Ausfall der Steuerung steht mit Beginn und Abhilfe da.
+- Übersicht: Lehnt die Steuerung das Passwort ab, sagt „Meldungen“, wo es neu einzugeben ist.
+- Schnellzugriff: Tasten und Auswahlfelder sind gesperrt, solange die Steuerung nicht antwortet.
+- Einrichtung und Reparaturen: Die Hinweise zur Adresse sagen jetzt, wie es weitergeht.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
-- BioWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.
+- BioWIN, DuoWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
 - Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.

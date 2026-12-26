@@ -23,7 +23,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from ..const import DOMAIN
 from ..registrierung import uebergeordnet
 from ..texte import NameInSpracheDesEintrags, als_daten, woerterbuch
-from . import hausmodell, kennzahlen, regel
+from . import hausmodell, kennzahlen, regel, vorhaben
 from .konfig import MODI
 from .laufzeit import SIGNAL_AKTUALISIERT, Laufzeit
 from .profile import AUSGEWOGEN, AUSRICHTUNGEN
@@ -146,14 +146,16 @@ class AutomatikZustand(AutomatikEntitaet, SensorEntity):
         laufzeit = self._laufzeit
         if laufzeit is None:
             return {}
-        kurz = regel.kurz(laufzeit.zustand, laufzeit.gedaechtnis, laufzeit.pausiert_bis)
         t = woerterbuch(self.hass)
+        kurz, offen = vorhaben.kurztext(laufzeit), vorhaben.fuer_panel(laufzeit) or {}
         return {
-            "begruendung": als_daten(t.satz(laufzeit.begruendung)),
+            "begruendung": als_daten(vorhaben.begruendung(laufzeit, t)),
             "kurz": als_daten(t.satz(kurz)) if kurz else None,
             "pausiert_bis": laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
             "eingriffe_heute": laufzeit.steller.stand.eingriffe,
             "heizkreis_aus": regel.heizkreis_aus(laufzeit.lage),
+            "nicht_geschrieben": offen.get("grund"),
+            "gilt": offen.get("gilt"),
         }
 
 

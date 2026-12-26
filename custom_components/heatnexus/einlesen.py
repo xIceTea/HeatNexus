@@ -62,8 +62,8 @@ GRUND_MAGERSCHUTZ = "Magerschutz, der bekannte Stand bleibt"
 TEXT_LAEUFT = (
     "**{titel}** wird gerade vollständig eingelesen.\n\n"
     "Bisher angelegt: {anzahl} Entitäten. "
-    "Je nach Anlage dauert es 30 bis 120 Sekunden, bis alle Werte da "
-    "sind. Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
+    "Das Einlesen dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger. "
+    "Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
 )
 TEXT_FERTIG = (
     "**{titel}** ist vollständig eingelesen: {anzahl} Entitäten.\n\n"
@@ -386,8 +386,7 @@ async def _nachholen(
             _LOGGER.debug("%s antwortet noch nicht: %s", host, fehler.__cause__ or fehler)
             fehlschlaege += 1
             if fehlschlaege >= 3:
-                grund = woerterbuch(hass)("Sie antwortet nicht mehr.")
-                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host, grund)
+                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host)
         else:
             break
         pause = min(pause * 2, BACKOFF_MAX)

@@ -113,13 +113,13 @@ befund.ablehnung = wieder ? String(wieder.querySelector(".zp-meldung").textConte
 // Ohne Antwort steht dort, dass der Stand offen ist; dasselbe gilt für das ganze Programm.
 flaeche._zpOffen = null;
 const ganz = () => wurzel.querySelectorAll(".zp-dialog").at(-1);
-const betont = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("betont"));
+const haupttaste = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("akzent"));
 flaeche._zeitprogrammBearbeiten(programm, document.createElement("div"));
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 const letzterWert = [...ganz().querySelectorAll(".zp-wert")].at(-1);
 letzterWert.value = "24";
 letzterWert.ausloesen("change");
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 await abwarten();
 befund.dialogZuBisZurAntwort = !ganz();
 abweisen(Object.assign(new Error("Zeit abgelaufen"), { translation_key: "schreiben_nicht_erreichbar" }));
@@ -128,7 +128,7 @@ befund.dialogWieder = ganz() ? [...ganz().querySelectorAll(".zp-wert")].at(-1).v
 befund.dialogHinweis = ganz() ? String(ganz().querySelector(".zp-meldung").textContent || "") : "";
 
 // Wer das Panel inzwischen verlassen hat, bekommt kein Fenster hinter der neuen Seite.
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 await abwarten();
 flaeche.disconnectedCallback();
 abweisen(new Error("abgelehnt"));

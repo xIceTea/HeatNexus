@@ -40,6 +40,7 @@ from .muster import (
     LAGERRAUM_ANFORDERN,
     LAGERRAUM_BEENDEN,
     LAGERRAUM_ZEILEN,
+    ROTE_RUECKFRAGE,
     SILENTMODE,
     SILENTMODE_FAKTOR,
     SILENTMODE_PROGRAMM,
@@ -224,6 +225,12 @@ def warmwasser_rueckfrage(entitaeten: list[dict[str, Any]], fct_type: Any) -> di
         "frage": "Warmwasser jetzt einmal laden?",
         "laden_temperatur": _ww_ladetemperatur(entitaeten, fct_type),
     }
+
+
+def rueckfrage_zu(name: str) -> dict[str, Any]:
+    """Der Rückfragetext und, wo ein Eingriff rot bestätigt wird, die Art der Taste."""
+    art = {"frage_art": "verwerfen"} if _passt(name, ROTE_RUECKFRAGE) else {}
+    return {"frage": rueckfrage(name), **art}
 
 
 def ausloeser_optionen(ausloeser: dict[str, Any] | None) -> dict[str, Any]:
@@ -593,7 +600,7 @@ def _kessel_karten(anlage: dict[str, Any]) -> list[dict[str, Any]]:
                 "entity": treffer["entity_id"],
                 "titel": beschriftung,
                 "symbol": symbol,
-                "frage": rueckfrage(mustername(treffer)),
+                **rueckfrage_zu(mustername(treffer)),
                 "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
             }
             if _passt(mustername(treffer), KAMINKEHRER):

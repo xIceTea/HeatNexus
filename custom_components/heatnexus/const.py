@@ -495,6 +495,7 @@ BETRIEBSWERTE = frozenset(
 )
 # Schreiben auf die Adresse links bewegt die Werte rechts, wo keine kuratierte Taste sie nennt.
 FOLGEWERTE = {
+    "14/74": ("20/61",),  # Reinigung bestätigen -> Laufzeit bis Reinigung
     "43/77": ("43/78",),  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
     "3/50": ("1/1",),  # Betriebswahl Heizkreis -> Raumtemperatur Soll
     "3/4": ("1/1",),  # Eco/Comfort Temperatur -> Raumtemperatur Soll
