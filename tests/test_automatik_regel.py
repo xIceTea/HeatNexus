@@ -1323,6 +1323,24 @@ def test_ende_des_starken_sonnentags_geht_in_die_heizpause(m, w):
     assert e.gedaechtnis.absenkung_art == m.PAUSE
 
 
+def test_schweigt_die_steuerung_endet_nur_warmwasser_ohne_neue_heizpause(m, w):
+    g = replace(nur_ww(m, timedelta(hours=1)), stark_bis=MORGEN + timedelta(hours=8))
+    jetzt = MORGEN + timedelta(hours=9)
+    e = m.entscheiden(lage(m, **MILD, jetzt=jetzt, betriebswahl=6, stumm=True), g, w)
+    assert [a.art for a in e.aktionen] == ["zurueck"]
+    assert e.zustand == m.Zustand.PROGRAMM
+
+
+def test_schweigt_die_steuerung_verlaengert_sich_nur_laufendes(m, w):
+    """Ein abgelaufener Sonnentag geht bis zu seinem Ziel weiter, ein neuer beginnt nicht."""
+    g = sonnentag(m, absenkung_ziel=MORGEN + timedelta(hours=9))
+    jetzt = MORGEN + timedelta(hours=3, minutes=5)
+    weiter = m.entscheiden(lage(m, jetzt=jetzt, stumm=True), g, w)
+    neu = m.entscheiden(lage(m, jetzt=jetzt, stumm=True), m.Gedaechtnis(), w)
+    assert [a.art for a in weiter.aktionen] == ["absenken"]
+    assert (neu.zustand, neu.aktionen) == (m.Zustand.PROGRAMM, ())
+
+
 def test_nach_beendeter_pause_gleitet_nur_ww_nicht_in_eine_neue(m, w):
     heute = MORGEN.date().isoformat()
     g = replace(
