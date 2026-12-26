@@ -35,6 +35,13 @@ def _felder(eintrag: dict) -> list[dict]:
     return [*eintrag["alle"], *(f for s in eintrag["steuerungen"] for f in s["felder"])]
 
 
+# Die Sensoren am Lager kamen nach dem gelben Punkt dazu und tragen ihn, bis sie gesehen sind.
+LAGER = {
+    f"lager_{feld}"
+    for feld in ("min", "min_sinn", "min_bestand", "max", "max_sinn", "messwert", "voll")
+}
+
+
 def _neue(eintrag: dict) -> set[str]:
     return {f["kennung"] for f in _felder(eintrag) if f["neu"]}
 
@@ -76,7 +83,7 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
     felder = _felder(antwort["eintraege"][0])
 
     assert felder and all(isinstance(f["kennung"], str) and f["kennung"] for f in felder)
-    assert not _neue(antwort["eintraege"][0])
+    assert _neue(antwort["eintraege"][0]) == LAGER
     assert antwort["nie_geoeffnet"] is True
 
 
@@ -86,7 +93,7 @@ async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
     from custom_components.heatnexus.strompreis import OPTIONEN
 
     await _eintrag(hass, PLUS)
-    await _gesehen(hass, hass_ws_client, *OPTIONEN)
+    await _gesehen(hass, hass_ws_client, *OPTIONEN, *LAGER)
     assert (await _antwort(hass, hass_ws_client))["nie_geoeffnet"] is False
 
     _neue_option(monkeypatch)
