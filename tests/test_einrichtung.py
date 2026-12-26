@@ -991,6 +991,60 @@ async def test_ein_bekannter_erkennungsstand_spart_das_neue_einlesen(hass, eintr
     assert len(zweiter.devices) == len(ZUSAETZLICH)
 
 
+async def test_neue_software_der_steuerung_gilt_ohne_neues_einlesen(hass, eintrag, hass_storage):
+    """Je Laden eine Anfrage; Geräteseite und gespeicherter Stand folgen, sein Datum bleibt."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.erkennungsstand import store_key
+
+    class MitAuskunft(AttrappenClient):
+        meldet = "0.10.1"
+        geraeteinfo_gelesen = False
+        geraeteinfo_auffrischen = WindhagerHttpClient.geraeteinfo_auffrischen
+
+        async def _lese_geraeteinfo(self) -> None:
+            self.geraeteinfo_abrufe += 1
+            self.geraeteinfo = {"device": "MB6621", "version": self.meldet}
+
+        async def async_init(self, erzwingen: bool = False) -> None:
+            await super().async_init(erzwingen)
+            await self._lese_geraeteinfo()
+            self.exportiert = {"devices": ZUSAETZLICH, "geraeteinfo": self.geraeteinfo}
+
+        def restore_discovery(self, daten: dict[str, Any]) -> None:
+            super().restore_discovery(daten)
+            self.geraeteinfo = dict(daten["geraeteinfo"])
+
+    async def laden(fassung: str) -> MitAuskunft:
+        MitAuskunft.meldet = fassung
+        with patch("custom_components.heatnexus.WindhagerHttpClient", MitAuskunft):
+            assert await hass.config_entries.async_setup(eintrag.entry_id) is True
+            await hass.async_block_till_done(wait_background_tasks=True)
+        return AttrappenClient.letzte
+
+    def fassung_am_geraet() -> str | None:
+        geraete = dr.async_entries_for_config_entry(dr.async_get(hass), eintrag.entry_id)
+        return next(g.sw_version for g in geraete if (DOMAIN, "0000ABCD1234") in g.identifiers)
+
+    await laden("0.10.1")
+    schluessel = store_key(eintrag, "192.0.2.10")
+    erster = hass_storage[schluessel]["data"]
+    assert await hass.config_entries.async_unload(eintrag.entry_id) is True
+
+    zweiter = await laden("0.10.2")
+
+    assert (zweiter.init_aufgerufen, zweiter.geraeteinfo_abrufe) == (0, 1)
+    assert fassung_am_geraet() == "0.10.2"
+    danach = hass_storage[schluessel]["data"]
+    assert danach["data"]["geraeteinfo"]["version"] == "0.10.2"
+    assert danach["saved"] == erster["saved"]
+
+    assert await hass.config_entries.async_unload(eintrag.entry_id) is True
+    dritter = await laden("0.10.2")
+    assert (dritter.init_aufgerufen, dritter.geraeteinfo_abrufe) == (0, 1)
+
+
 async def test_eine_fehlende_geraeteinfo_steht_im_protokoll(hass, eintrag, caplog):
     """Das Nachlesen ist eine Beigabe; scheitert es, bleibt die Einrichtung stehen, aber nicht stumm."""
     import logging

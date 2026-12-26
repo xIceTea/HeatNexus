@@ -217,6 +217,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
 - Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
 - Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
+- InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

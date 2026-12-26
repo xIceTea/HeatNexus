@@ -196,6 +196,57 @@ async def test_ohne_geraeteinfo_bleibt_sie_fuer_den_naechsten_lauf_leer(client):
     assert len(c._session.anfragen) == 1
 
 
+@pytest.mark.parametrize(
+    "antwort",
+    [
+        _Antwort(503, b""),
+        _Antwort(200, b"kein json"),
+        _Antwort(200, b'{"device": "", "version": ""}'),
+        _Antwort(200, b'{"device": "mb6620-TEM/MB6621"}'),
+    ],
+)
+async def test_ohne_brauchbare_antwort_bleibt_die_bekannte_auskunft(client, antwort):
+    c = client(antwort)
+    bekannt = c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v3.3.0"}
+
+    assert await c.geraeteinfo_auffrischen() is False
+
+    assert c.geraeteinfo == bekannt
+    assert c.geraeteinfo_gelesen is False
+
+
+async def test_ein_netzfehler_laesst_die_bekannte_auskunft_stehen(client):
+    c = client()
+    bekannt = c.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v3.3.0"}
+
+    async def _get(*_args, **_kwargs):
+        raise TimeoutError
+
+    c._get = _get
+
+    assert await c.geraeteinfo_auffrischen() is False
+    assert c.geraeteinfo == bekannt
+
+
+async def test_eine_gleiche_auskunft_kostet_eine_anfrage(client):
+    c = client(_Antwort(200, b'{"device": "MB6621", "version": "0.10.1"}'))
+    c.geraeteinfo = {"device": "MB6621", "version": "0.10.1", "lonapp": "V 1.02"}
+
+    assert await c.geraeteinfo_auffrischen() is False
+
+    assert c.geraeteinfo["lonapp"] == "V 1.02"
+    assert (len(c._session.anfragen), c.geraeteinfo_gelesen) == (1, True)
+
+
+async def test_neue_software_behaelt_die_lon_fassung_ohne_neue_antwort(client):
+    c = client(_Antwort(200, b'{"device": "MB6621", "version": "0.10.2"}'), _Antwort(503, b""))
+    c.geraeteinfo = {"device": "MB6621", "version": "0.10.1", "lonapp": "V 1.02"}
+
+    assert await c.geraeteinfo_auffrischen() is True
+
+    assert c.geraeteinfo == {"device": "MB6621", "version": "0.10.2", "lonapp": "V 1.02"}
+
+
 async def test_gestrichene_objekte_fallen_aus_dem_stand(client):
     c = client()
     bekannt, gestrichen = "/1/15/0/4/1/0", "/1/15/1/4/1/0"

@@ -16,6 +16,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
@@ -32,6 +33,7 @@ from .const import (
     SIGNAL_NEUE_ENTITAETEN,
 )
 from .coordinator import stoerung_melden
+from .entity import steuerung_info, steuerung_kennung
 from .erkennungsstand import (
     ausstehend,
     laufzeitdaten,
@@ -39,6 +41,9 @@ from .erkennungsstand import (
     systems,
     umfang_der_anlage,
 )
+from .registrierung import geraet_suchen
+from .sparbestand import hinweise_pflegen
+from .speicher import laden_oder_leer
 from .stilllegung import abgewaehlte_entitaeten_stilllegen
 from .texte import woerterbuch
 
@@ -186,6 +191,7 @@ async def vollabzug(
     die neue Fassung zusätzlich erkennt.
     """
     ergebnis = await _einlesen_mit_wiederholung(client, host, war_im_cache)
+    _software_nachziehen(hass, entry, coordinator)
     if ergebnis == EINLESEN_FEHLER:
         _einlesen_abgeschlossen(hass, entry, host, erfolgreich=False)
         return
@@ -290,6 +296,33 @@ def vollabzuege_starten(
         )
         for anlage in anlagen
     ]
+
+
+def _software_nachziehen(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
+    """Modell und Software der Steuerung auf ihre Geräteseite; danach die Hinweise, die daran hängen."""
+    registry = dr.async_get(hass)
+    if geraet := geraet_suchen(registry, steuerung_kennung(coordinator), entry.entry_id):
+        registry.async_update_device(geraet.id, **steuerung_info(coordinator))
+    hinweise_pflegen(hass, entry, {coordinator.host: coordinator})
+
+
+async def software_pruefen(
+    hass: HomeAssistant, entry: ConfigEntry, anlage, mem_cache: dict
+) -> None:
+    """Einmal je Laden, nach der ersten Antwort: Neue Software gilt auch ohne neues Einlesen.
+
+    In den Erkennungsstand geht nur die Auskunft; sein Datum bleibt.
+    """
+    await anlage.coordinator.erste_antwort.wait()
+    client = anlage.client
+    if client.geraeteinfo_gelesen or not await client.geraeteinfo_auffrischen():
+        return
+    _software_nachziehen(hass, entry, anlage.coordinator)
+    neu = {"geraeteinfo": dict(client.geraeteinfo)}
+    if data := mem_cache.get(anlage.cache_key):
+        mem_cache[anlage.cache_key] = {**data, **neu}
+    if gespeichert := await laden_oder_leer(hass, anlage.store):
+        await anlage.store.async_save({**gespeichert, "data": {**gespeichert["data"], **neu}})
 
 
 def strukturpruefung_anschliessen(
