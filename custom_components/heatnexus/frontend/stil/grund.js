@@ -149,6 +149,8 @@ export const GRUND = `
     --hn-abstand-karte-y: 14px;
     --hn-abstand-karte-x: 16px;
     --hn-abstand-karte: var(--hn-abstand-karte-y) var(--hn-abstand-karte-x);
+    /* Karte aus Tippzeilen; die Zeilen bringen ihre Höhe selbst mit. */
+    --hn-abstand-tippkarte: 8px var(--hn-abstand-karte-x);
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
     --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));

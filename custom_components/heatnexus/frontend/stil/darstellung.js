@@ -10,8 +10,7 @@ export const DARSTELLUNG = `
   .dialog-titel + .darstellung-zeile { margin-top: 14px; }
   /* Überschrift je Gruppe; die erste Zeile darunter braucht keine eigene Linie. */
   .darstellung-gruppe {
-    margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-12); font-weight: 700;
-    letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-marke);
+    margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
     border-bottom: 3px double var(--hn-linie);
   }
   .dialog-titel + .darstellung-gruppe { margin-top: 16px; }
@@ -175,8 +174,7 @@ export const DARSTELLUNG = `
   .dv-klappe ha-icon { transition: transform 0.2s ease; }
   .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
   .dv-kopf {
-    margin: 0 0 12px 14px; font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.8px;
-    text-transform: uppercase; color: var(--hn-marke);
+    margin: 0 0 12px 14px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
   }
   .dv-flaeche {
     display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--hn-radius-karte);
@@ -219,7 +217,7 @@ export const DARSTELLUNG = `
     border-radius: calc(var(--hn-radius-karte) - 1px) calc(var(--hn-radius-karte) - 1px) 0 0; border-bottom: 1px solid var(--hn-linie);
     background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
   }
-  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: var(--hn-schrift-11); }
+  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; }
   .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: var(--hn-radius-zeile); }
   .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .dv-streifenzeile .markenblock { min-width: 0; }

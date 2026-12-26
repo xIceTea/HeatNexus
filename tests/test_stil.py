@@ -386,6 +386,20 @@ def test_kleine_tasten_haben_dieselbe_form():
     assert "dialog-schliessen" not in STIL
 
 
+def test_karten_mit_tippzeilen_haben_einen_innenabstand():
+    auswahl = ".karte:is(.es-karte, .es-liste, .es-vorlage, .hilfe-karte)"
+    assert "padding: var(--hn-abstand-tippkarte);" in _regel(auswahl)
+    for einzeln in (r"\.es-karte", r"\.es-liste", r"\.es-vorlage", r"\.hilfe-karte"):
+        assert not re.search(einzeln + r" \{[^}]*padding", STIL), einzeln
+
+
+@pytest.mark.parametrize("auswahl", [".darstellung-gruppe", ".dv-kopf", ".empfehlung-titel"])
+def test_gruppentitel_stehen_ohne_grossbuchstaben(auswahl):
+    regel = _regel(auswahl)
+    assert "font-size: var(--hn-schrift-13); font-weight: 600;" in regel
+    assert "uppercase" not in regel and "letter-spacing" not in regel
+
+
 def test_kaestchen_haben_eine_gemeinsame_form():
     assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
     assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"

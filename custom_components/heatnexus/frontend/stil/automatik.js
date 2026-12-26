@@ -151,7 +151,7 @@ export const AUTOMATIK = `
   }
   .empfehlung-titel {
     display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
-    font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-marke);
+    font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
   }
   .empfehlung-titel ha-icon { --mdc-icon-size: 16px; }
   .empfehlung-grund { font-size: var(--hn-schrift-14); line-height: 1.45; }

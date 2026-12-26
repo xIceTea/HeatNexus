@@ -60,7 +60,8 @@ export const EINSTELLUNGEN = `
   }
 
   /* Liste: je Bereich eine Zeile mit dem Stand rechts. */
-  .es-koerper .es-liste { padding: 6px; }
+  /* Die getönte Zeile reicht über den Text hinaus, der wie in jeder Karte einrückt. */
+  .es-liste > .es-listenzeile { width: calc(100% + 20px); margin: 0 -10px; }
   .es-listenzeile, .es-weiter {
     display: flex; align-items: center; gap: 4px 10px; width: 100%; min-height: 52px;
     border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -77,7 +78,7 @@ export const EINSTELLUNGEN = `
   }
 
   /* Karte und Zeilen eines Bereichs. */
-  .es-koerper .es-karte { padding-top: 8px; padding-bottom: 8px; outline: none; scroll-margin-top: var(--hn-leiste); }
+  .es-koerper .es-karte { outline: none; scroll-margin-top: var(--hn-leiste); }
   .es-kartenkopf h3 { flex: 1; margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; opacity: 1; color: inherit; }
   .es-koerper .es-kartenkopf { display: flex; align-items: center; min-height: 44px; margin: 0; }
   .es-karte.klappkarte[open] > summary { margin-bottom: 0; }
@@ -103,7 +104,6 @@ export const EINSTELLUNGEN = `
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
-  .es-koerper .es-vorlage { padding-top: 8px; padding-bottom: 8px; }
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }

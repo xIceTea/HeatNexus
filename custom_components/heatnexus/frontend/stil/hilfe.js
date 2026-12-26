@@ -25,7 +25,6 @@ export const HILFE = `
     background: var(--hn-flaeche); color: var(--hn-akzent-schrift); --mdc-icon-size: 22px;
   }
   .hilfe-kachel b { margin-top: auto; padding-top: 12px; max-width: 100%; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
-  .karte.hilfe-karte { padding: 4px 16px; }
   .hilfe-zeile, .hilfe-begriffe > summary {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; box-sizing: border-box;
     border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; list-style: none;
