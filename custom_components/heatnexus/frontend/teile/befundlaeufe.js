@@ -37,7 +37,7 @@ export const BefundLaeufeMixin = (Basis) =>
     /** „2 h 04 min“, unter einer Stunde nur Minuten. */
     _laufdauer(minuten) {
       const h = Math.floor(minuten / 60);
-      return h ? `${h}\u202fh ${String(minuten % 60).padStart(2, "0")}\u202fmin` : `${minuten}\u202fmin`;
+      return h ? `${this._tMit("{h}\u202fh", { h })} ${String(minuten % 60).padStart(2, "0")}\u202fmin` : `${minuten}\u202fmin`;
     }
 
     /** Die Läufe eines Kessels, neueste zuerst; der laufende steht vorn. Eine bekannte Ursache erklärt einen kurzen Lauf. */

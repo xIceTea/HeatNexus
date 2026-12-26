@@ -129,7 +129,7 @@ export const BEFUND = `
     display: flex; align-items: flex-start; gap: 6px; min-height: 2.6em;
     font-size: var(--hn-schrift-12); line-height: 1.3; color: var(--hn-gedaempft);
   }
-  .befund-kachelname { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+  .befund-kachelname { flex: 1; min-width: 0; hyphens: auto; overflow-wrap: anywhere; text-wrap: balance; }
   .befund-kachelkopf .befund-punkt { margin-top: 4px; }
   /* Namen mit Ort sind lang: Der Punkt nimmt nur der ersten Zeile Platz, die übrigen nutzen die ganze Breite. */
   .befund-kachelkopf.mit-ort { position: relative; }

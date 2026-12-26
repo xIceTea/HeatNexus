@@ -87,6 +87,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
+- Panel: Lange Namen auf Kacheln werden mit Trennstrich getrennt.
+- Niederländisch: Stunden sind überall mit „u“ abgekürzt.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
 - Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
 - Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
