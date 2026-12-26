@@ -299,7 +299,8 @@ export const BefundMixin = (Basis) =>
 
     /** Eine Pflege, deren Betriebsstunden HeatNexus selbst zählt; ohne Rest kennt nur die Eingabe sie. */
     _befundNachLaufzeit(b) {
-      return Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
+      // Auch „Wirkung der Automatik“ führt `laufzeit`, dort als Vergleich.
+      return b.art.startsWith("pflege_") && Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
     }
 
     _befundTitel(b) {

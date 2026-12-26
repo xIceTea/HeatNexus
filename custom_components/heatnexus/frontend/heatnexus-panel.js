@@ -183,6 +183,7 @@ class HeatNexusPanel extends Grundlage {
     this._gebaut = false;
     this._einmalAngehoben = false;
     this._zeichnen();
+    this._versucheFortsetzen(["daten", "anordnung"]);
     this._neuesFortsetzen();
   }
 
@@ -296,7 +297,8 @@ class HeatNexusPanel extends Grundlage {
     } catch (err) {
       // Ohne frische Daten bleibt der Stand aus der Panel-Konfiguration.
       console.warn("HeatNexus: Aufteilung konnte nicht geladen werden", err);
-      if (this._nochmalSpaeter("daten", () => this._datenHolen()) === 1) this._melden("Die Anlagendaten konnten nicht geladen werden.");
+      this._nochmalSpaeter("daten", () => this._datenHolen());
+      this._ausfallMelden("daten", "Die Anlagendaten konnten nicht geladen werden.");
     }
   }
 
@@ -313,7 +315,8 @@ class HeatNexusPanel extends Grundlage {
       this._zeichnen();
     } catch (err) {
       console.warn("HeatNexus: Anordnung konnte nicht geladen werden", err);
-      if (this._nochmalSpaeter("anordnung", () => this._anordnungHolen()) === 1) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+      this._nochmalSpaeter("anordnung", () => this._anordnungHolen());
+      this._ausfallMelden("anordnung", "Die eigene Anordnung konnte nicht geladen werden.");
     }
   }
 

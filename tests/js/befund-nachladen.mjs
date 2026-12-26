@@ -134,6 +134,49 @@ pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", ge
   stumm._versuchAbsagen("befund");
 }
 
+// Nach langer Pause des Fensters baut Home Assistant die Verbindung erst wieder auf.
+{
+  const zurueck = new klasse();
+  const gemeldet = [];
+  let abrufe = 0;
+  let geht = false;
+  zurueck._hass = {
+    states: {},
+    connected: true,
+    callWS: async () => {
+      abrufe += 1;
+      if (!geht) throw new Error("Connection lost");
+      return { anlagen: [{ id: "anlage-1" }] };
+    },
+  };
+  zurueck._zeichnen = () => {};
+  zurueck._neuesFortsetzen = () => {};
+  zurueck._melden = (text) => gemeldet.push(text);
+  const abwarten = async () => {
+    for (let runde = 0; runde < 12; runde++) await Promise.resolve();
+  };
+  const warnen = console.warn;
+  console.warn = () => {};
+  await zurueck._datenHolen();
+  pruefen(!gemeldet.length, "Der erste Fehlschlag bleibt still", gemeldet);
+  zurueck._hass.connected = false;
+  zeit.zeitBis(3000);
+  await abwarten();
+  pruefen(abrufe === 2 && !gemeldet.length, "Ohne Verbindung meldet das Panel nichts, das tut Home Assistant", gemeldet);
+  zurueck._hass.connected = true;
+  zeit.zeitBis(6000);
+  await abwarten();
+  zeit.zeitBis(12000);
+  await abwarten();
+  pruefen(abrufe === 4 && gemeldet.length === 1, "Ein anhaltender Fehler wird einmal gemeldet", [abrufe, gemeldet]);
+  geht = true;
+  zurueck.disconnectedCallback();
+  zurueck.connectedCallback();
+  await abwarten();
+  console.warn = warnen;
+  pruefen(abrufe === 5 && zurueck._daten.anlagen.length === 1, "Nach dem Wiedereinsetzen folgt der ausstehende Versuch", abrufe);
+}
+
 // Ein dauernd offener Reiter erneuert den Stand, ein verdeckter nicht.
 {
   const offen = new klasse();
