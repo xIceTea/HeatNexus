@@ -58,7 +58,7 @@ element._anordnen = true;
   // Am Ende der Reihe steht beim Bearbeiten eine leere Kachel; ein Tipp öffnet die Auswahl.
   const kacheln = element._imBlick(ANLAGE).querySelector(".befund-kacheln").children;
   const letzte = kacheln[kacheln.length - 1];
-  pruefen(letzte.className.split(" ").includes("plus") && text(letzte).includes("Kennwert hinzufügen"), "Bearbeiten: leere Kachel am Ende der Reihe", letzte.className);
+  pruefen(letzte.className.split(" ").includes("plus") && text(letzte).includes("Wert hinzufügen"), "Bearbeiten: leere Kachel am Ende der Reihe", letzte.className);
   letzte.ausloesen("click");
   const auswahl = wurzel.querySelector(".imblick-auswahl");
   pruefen(auswahl, "Leere Kachel öffnet die Auswahl", null);
@@ -69,27 +69,27 @@ element._anordnen = true;
 {
   const karte = element._imBlick(ANLAGE);
   const plus = karte.querySelector(".kartenkopf").querySelector(".befund-plus");
-  pruefen(plus && plus.getAttribute("aria-label") === "Kennwert hinzufügen", "Bearbeiten: „+“ im Kopf der Karte", plus && plus.getAttribute("aria-label"));
-  pruefen(text(plus).trim() === "+ Kennwert", "Bearbeiten: „+“ trägt die Beschriftung „Kennwert“", text(plus));
+  pruefen(plus && plus.getAttribute("aria-label") === "Wert hinzufügen: Im Blick", "Bearbeiten: „+“ im Kopf der Karte", plus && plus.getAttribute("aria-label"));
+  pruefen(text(plus).trim() === "+ Wert", "Bearbeiten: „+“ trägt die Beschriftung „Wert“", text(plus));
   const weg = karte.querySelectorAll(".reiter-griff").filter((taste) => taste.title === "Entfernen");
   pruefen(weg.length === 2, "Bearbeiten: jede Kachel hat Entfernen", weg.length);
 
   // Wie am Reiter: ein Rahmen um Kachel und Leiste; die Leiste trägt Pfeile, Trenner und Entfernen.
   const eintraege = karte.querySelectorAll(".befund-imblick-eintrag");
   const klassen = (knoten) => String((knoten && knoten.className) || "").split(" ");
-  const aufbau = eintraege.map((e) => e.children.map((kind) => klassen(kind)[0]));
+  const aufbau = eintraege.map((e) => e.children.map((kind) => klassen(kind)[0]).filter((k) => k !== "marke-dazu"));
   pruefen(eintraege.length === 2 && eintraege.every((e) => klassen(e).includes("schieberahmen")) && aufbau.every((a) => JSON.stringify(a) === '["befund-kachel","schiebeleiste"]'), "Bearbeiten: ein Rahmen umschließt Kachel und Leiste", aufbau);
-  const leiste = eintraege[0].children[1].children.map((kind) => `${kind.className}:${kind.title || ""}`);
+  const leiste = eintraege[0].querySelector(".schiebeleiste").children.map((kind) => `${kind.className}:${kind.title || ""}`);
   pruefen(JSON.stringify(leiste) === JSON.stringify(["reiter-griff:Nach vorn", "reiter-griff:Nach hinten", "trenner:", "reiter-griff:Entfernen"]), "Bearbeiten: Leiste wie am Reiter mit Pfeilen, Trenner und Entfernen", leiste);
 
   plus.ausloesen("click");
   const auswahl = wurzel.querySelector(".imblick-auswahl");
   pruefen(auswahl, "„+“ öffnet die Auswahl", null);
   const gruppen = auswahl.querySelectorAll(".imblick-gruppe").map(text);
-  pruefen(JSON.stringify(gruppen) === JSON.stringify(["Heizkreis Süd", "Kessel"]), "Auswahl: gegliedert nach Gruppe", gruppen);
+  pruefen(JSON.stringify(gruppen) === JSON.stringify(["Passt zu dieser Karte", "Weitere Werte2"]), "Auswahl: Passendes oben, Weiteres darunter", gruppen);
   pruefen(text(auswahl.querySelector(".befund-ort")) === "Testhaus", "Auswahl: nennt die Anlage", text(auswahl.querySelector(".befund-ort")));
   const zeilen = () => auswahl.querySelectorAll(".imblick-zeile");
-  const zeile = (name) => zeilen().find((z) => text(z.querySelector(".imblick-name")) === name);
+  const zeile = (name) => zeilen().find((z) => text(z.querySelector(".imblick-name").firstChild) === name);
   pruefen(zeilen().length === 3, "Auswahl: jeder Kennwert der Anlage", zeilen().length);
   pruefen(text(zeile("Vorlauf unter Soll").querySelector(".imblick-wert")) === "3,5\u202f%", "Auswahl: mit aktuellem Wert", text(zeile("Vorlauf unter Soll")));
   pruefen(zeile("Räume am Ziel").getAttribute("aria-pressed") === "true" && zeile("Vorlauf unter Soll").getAttribute("aria-pressed") === "false", "Auswahl: Häkchen an den angehefteten", null);
@@ -164,6 +164,10 @@ element._anordnen = true;
   element._anordnen = false;
   const ohne = element._imBlick(ANLAGE);
   pruefen(text(ohne.querySelector(".befund-ohne")).startsWith("Noch nichts gewählt."), "Leer ohne Bearbeiten: wie bisher", text(ohne));
+  element._anordnung = { einstellungen: { im_blick: { [ANLAGE.id]: ["fehlt|art"] } } };
+  pruefen(element._imBlick(ANLAGE).hidden === true, "Gewählte Kachel ohne Werte: Die Karte bleibt weg", null);
+  pruefen(element._tastenZustand("button", { state: "unavailable" }) === "", "Taste ohne Verbindung: kein „noch nie ausgelöst“", null);
+  pruefen(element._tastenZustand("button", { state: "unknown" }) !== "", "Taste, die nie lief: „noch nie ausgelöst“", null);
 }
 
 {

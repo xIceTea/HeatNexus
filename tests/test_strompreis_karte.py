@@ -108,6 +108,17 @@ async def test_der_endpreis_enthaelt_zuschlag_und_steuer(hass):
     assert endpreis["jetzt"] == 10.0
 
 
+async def test_ein_preis_in_der_waehrung_von_home_assistant_zaehlt(hass):
+    from custom_components.heatnexus import strompreis
+
+    hass.config.currency = "GBP"
+    hass.states.async_set("sensor.boerse", "0.1", {"unit_of_measurement": "GBP/kWh"})
+    # 0,10 GBP sind 10 Hundertstel, mit Zuschlag 20, mit Steuer 24.
+    assert strompreis.lesen(hass, ENTITAET, _um(12)).jetzt == pytest.approx(24.0)
+    hass.config.currency = "PLN"
+    assert strompreis.lesen(hass, ENTITAET, _um(12)).jetzt is None
+
+
 async def test_die_waermepumpe_zeigt_guenstig_mittel_teuer_und_das_naechste_fenster(hass):
     _boerse(hass, tage=2)
     stand = _stand(hass, _anlage(27))

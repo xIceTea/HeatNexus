@@ -358,7 +358,7 @@ def test_badges_der_uebersicht(badges):
     assert stoerung["color"] == "red" and stoerung["visibility"][0]["state"] == "on"
     vorraete = [b for b in liste if b.get("icon") == "mdi:silo"]
     assert liste[-len(vorraete) :] == vorraete
-    assert vorraete[0]["name"] == "Kesselhaus · Vorrat"
+    assert vorraete[0]["name"] == "Kesselhaus · Vorratsbehälter"
     assert vorraete[0]["visibility"] == [
         {
             "condition": "state",
@@ -485,3 +485,14 @@ def test_eigene_kacheln_nennen_die_sprache_ihrer_beschriftung(uebersicht):
     assert all("schalttexte" not in k for k in kacheln)
     ohne = uebersicht.anlagenabschnitt(_anlage(_kessel()), True)
     assert all("sprache" not in k for k in ohne[0]["cards"])
+
+
+def test_die_betriebswahl_des_puffers_traegt_im_schnellzugriff_ihre_hilfe():
+    """Derselbe Text wie auf der Karte im Reiter Steuerung; ein fremdes Teil bekommt ihn nicht."""
+    from custom_components.heatnexus.panel.hilfe import HILFE_KARTEN
+    from custom_components.heatnexus.panel.steuerung import puffer_hilfe
+
+    wahl = {"entity_id": "select.puffer", "name": "Betriebswahl", "bereich": "select"}
+    assert puffer_hilfe(wahl, {"fct_type": 15}) == HILFE_KARTEN["Betriebswahl Puffer"]
+    assert puffer_hilfe(wahl, {"fct_type": 14}) == ""
+    assert puffer_hilfe({**wahl, "name": "Brennstoff"}, {"fct_type": 15}) == ""

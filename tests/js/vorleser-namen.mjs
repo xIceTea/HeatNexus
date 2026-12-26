@@ -141,10 +141,10 @@ const bauen = (texte) => {
   const griffe = (rahmen) => rahmen.querySelectorAll(".reiter-griff").map(name);
   const status = element._statuskarte(anlage).querySelectorAll(".schieberahmen")[0];
   gleich([name(status), status.getAttribute("role")], ["Außentemperatur", "group"], "Systemstatus: der Rahmen nennt seinen Eintrag");
-  gleich(griffe(status), ["Nach oben: Außentemperatur", "Nach unten: Außentemperatur"], "Systemstatus: die Pfeile ebenso");
+  gleich(griffe(status), ["Nach oben: Außentemperatur", "Nach unten: Außentemperatur", "Entfernen: Außentemperatur"], "Systemstatus: die Pfeile ebenso");
 
-  const roh = { kennung: "k", titel: "Betriebswahl", anlagenteil: "Puffer" };
-  const schnell = element._schnellzugriffRahmen(anlage, document.createElement("div"), roh, ["k"], ["k"]);
+  const mitTaste = { ...anlage, schnellzugriff: [{ kennung: "k", titel: "Betriebswahl", anlagenteil: "Puffer" }] };
+  const schnell = element._schnellzugriffRahmen(mitTaste, document.createElement("div"), "k", ["k"], ["k"]);
   gleich(
     griffe(schnell),
     ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Betriebswahl · Puffer`),
@@ -152,7 +152,9 @@ const bauen = (texte) => {
   );
 
   const stelle = { b: { art: "strompreis" }, abschnitt: { kennung: "bad" }, ort: "Bad" };
-  const blick = element._imBlickEintrag(anlage, stelle, "Strompreis · Bad", document.createElement("div"), ["k"], ["k"]);
+  element._imBlickStellen = () => [stelle, { ...stelle, abschnitt: { kennung: "flur" }, ort: "Flur" }];
+  const kennung = element._befundKennung(stelle);
+  const blick = element._imBlickEintrag(anlage, kennung, document.createElement("div"), [kennung], [kennung]);
   gleich(
     griffe(blick),
     ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Strompreis · Bad`),
@@ -276,7 +278,9 @@ const bauen = (texte) => {
 
 {
   const kreis = (nr) => ({ entity: `sensor.ww_${nr}`, titel: "Warmwasser", untertitel: `Heizkreis ${nr}` });
-  const teile = bauen()._statusTeile({ id: "a", kennwerte: [kreis(1), kreis(2)] }, () => false);
+  const element = bauen();
+  const anlage = { id: "a", kennwerte: [kreis(1), kreis(2)] };
+  const teile = element._statusTeile(anlage, element._statusAuswahl(anlage, new Set()));
   gleich(
     teile.filter((teil) => teil.kennung.startsWith("leitwert:")).map((teil) => teil.name),
     ["Warmwasser · Heizkreis 1", "Warmwasser · Heizkreis 2"],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Collection
 import contextlib
 import re
 from typing import Any
@@ -104,8 +105,13 @@ def _mit_geraetenamen(paare: list[tuple[dict[str, Any], dict[str, Any]]]) -> lis
     return [karte for _, karte in paare]
 
 
-def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt."""
+def warmwasser_zeilen(
+    teile: list[dict[str, Any]], im_status: Collection[str] = ()
+) -> list[dict[str, str]]:
+    """Zeilen der Warmwasserkarte – leer, wo es kein Warmwasser gibt.
+
+    `im_status` sind Entitäten, die schon im Block eines Erzeugers stehen.
+    """
     if not bereitet_warmwasser([e for teil in teile for e in teil["entitaeten"]]):
         return []
     paare = [
@@ -124,6 +130,8 @@ def warmwasser_zeilen(teile: list[dict[str, Any]]) -> list[dict[str, str]]:
     belegt: Counter[int | None] = Counter()
     zeilen = []
     for teil, zeile in paare:
+        if zeile["entity"] in im_status:
+            continue
         kreis = id(teil) if id(teil) in kreise else None
         belegt[kreis] += 1
         if belegt[kreis] <= WARMWASSER_MAX:
@@ -717,6 +725,14 @@ def _puffer_kennung(
 ) -> str | None:
     eintrag = _puffer_eintrag(entitaeten, schluessel, adressen, bereich)
     return eintrag["entity_id"] if eintrag else None
+
+
+def puffer_hilfe(eintrag: dict[str, Any], teil: dict[str, Any]) -> str:
+    """Der Text am „?“ der Betriebswahl eines Puffers, auf seiner Karte wie im Schnellzugriff."""
+    wahl = teil.get("fct_type") in PUFFER_TYPEN and trifft(
+        eintrag, BETRIEBSWAHL, "buffer_mode_selection"
+    )
+    return HILFE_KARTEN["Betriebswahl Puffer"] if wahl else ""
 
 
 def _puffer_zeilen(entitaeten: list[dict[str, Any]]) -> list[dict[str, str]]:

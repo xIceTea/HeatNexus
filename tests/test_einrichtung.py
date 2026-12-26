@@ -358,6 +358,12 @@ async def test_die_entitaetsdienste_stehen_ohne_eintrag_bereit(hass):
         ("sensor", "meldungen_loeschen", {}, "leeren"),
         ("number", "brennstoff_lieferung_loeschen", {"lieferung": 1}, "async_lieferung_loeschen"),
         ("date", "pflege_erledigung_loeschen", {"tag": "2026-11-30"}, "async_erledigung_loeschen"),
+        (
+            "date",
+            "pflege_erledigung_aendern",
+            {"tag": "2026-11-30", "neuer_tag": "2026-11-20"},
+            "async_erledigung_aendern",
+        ),
     ],
 )
 async def test_ein_entitaetsdienst_erreicht_die_entitaet_seiner_plattform(
