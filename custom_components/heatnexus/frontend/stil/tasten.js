@@ -6,7 +6,7 @@ export const TASTEN = `
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 16px 10px; border-radius: var(--hn-radius-taste); cursor: pointer;
     background: var(--hn-flaeche);
-    border: 1px solid var(--hn-flaeche);
+    border: 1px solid transparent;
     color: inherit; font: inherit; text-align: center;
   }
   .taste:hover { background: var(--hn-linie); }
@@ -63,6 +63,8 @@ export const TASTEN = `
   .schnellzugriff-huelle .taste { padding: 11px; }
   .schnellzugriff-huelle :is(.taste, .feld) > .beschriftung { padding: 0 2px; font-size: var(--hn-schrift-14); font-weight: 600; }
   .schnellzugriff-huelle .taste-huelle .beschriftung { padding-right: 26px; }
+  /* Das Fragezeichen der Taste steht an derselben Stelle und in derselben Größe wie das am Auswahlfeld. */
+  .schnellzugriff-huelle .fragezeichen.auf-taste { top: 12px; right: 12px; width: 18px; height: 18px; font-size: var(--hn-schrift-11); }
   .schnellzugriff-huelle .feld > .beschriftung { align-items: flex-start; justify-content: space-between; margin: 0; }
   .schnellzugriff-huelle .feld > .beschriftung > span { color: var(--hn-text); }
   /* Der Anlagenteil steht als Unterzeile, wie das Programm an der Heizkreiskachel. */

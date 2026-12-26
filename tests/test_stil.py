@@ -179,6 +179,11 @@ def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     assert "min-height: 44px" in auswahl
     # Mittig wie die Beschriftung der Tasten daneben.
     assert "justify-content: center" in auswahl
+    # Die Fläche ist durchscheinend; ein Rand in derselben Farbe stünde dunkler um die Taste.
+    assert "border: 1px solid transparent" in _regel(".taste")
+    fragezeichen = _regel(".schnellzugriff-huelle .fragezeichen.auf-taste")
+    assert "width: 18px" in fragezeichen
+    assert "width: 18px" in _regel(".feld > .beschriftung .fragezeichen")
     assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
     assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
     # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.
