@@ -60,8 +60,46 @@ def kuratierte_adressen(fct_type: int | None) -> set[str]:
 
 def ist_touch(geraeteinfo: object) -> bool:
     """Ob die Auskunft der Steuerung ein InfoWIN Touch nennt."""
+    return "mb6620" in _kennung(geraeteinfo)
+
+
+def hat_zwischenspeicher(geraeteinfo: object) -> bool:
+    """Ob die Schnittstelle der Steuerung `datapoint` aus einem Zwischenspeicher beantwortet."""
+    return _kennung(geraeteinfo) == "mb6621"
+
+
+# Produktkennung → Name. `device` genügt nicht: InfoWIN Touch und Webserver Touch melden beide `MB6621`.
+PRODUKTNAMEN = {
+    "001004": "InfoWIN Touch",
+    "001006": "Webserver Touch",
+    "001009": "InfoWIN Touch",
+    "011980": "InfoWIN Plus",
+    "011981": "InfoWIN Plus",
+    "011982": "InfoWIN Plus",
+}
+
+
+def produktkennung(geraeteinfo: object) -> str | None:
+    """Die ersten sechs Stellen der Seriennummer; sie nennen das Produkt, nicht das einzelne Gerät."""
     info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
-    return "mb6620" in str(info.get("device") or "").lower()
+    seriennummer = str(info.get("serialnumber") or "")
+    lesbar = len(seriennummer) > 6 and seriennummer[:6].isdigit()
+    return seriennummer[:6] if lesbar else None
+
+
+def steuerung_name(geraeteinfo: object) -> str | None:
+    """Der Produktname der Steuerung; ohne bekannte Produktkennung nach `device`, soweit es eindeutig ist."""
+    if name := PRODUKTNAMEN.get(produktkennung(geraeteinfo) or ""):
+        return name
+    if ist_touch(geraeteinfo):
+        return "InfoWIN Touch"
+    return "InfoWIN Plus" if "iwp05" in _kennung(geraeteinfo) else None
+
+
+def _kennung(geraeteinfo: object) -> str:
+    """`device` aus der Auskunft der Steuerung in Kleinschreibung, sonst leer."""
+    info = geraeteinfo if isinstance(geraeteinfo, dict) else {}
+    return str(info.get("device") or "").strip().lower()
 
 
 def profil_ohne_wahl(geraeteinfo: object) -> str:

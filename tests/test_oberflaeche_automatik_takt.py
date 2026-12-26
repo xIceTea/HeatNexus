@@ -39,3 +39,8 @@ def test_der_abbau_beendet_den_takt(befund):
 
 def test_nach_der_rueckkehr_laeuft_der_takt_wieder(befund):
     assert befund["nachDerRueckkehr"] == 1
+
+
+def test_nach_einem_abbruch_laedt_die_automatik_nach_sekunden(befund):
+    assert befund["vorDemVersuch"] == 0
+    assert befund["nachDreiSekunden"] == 1

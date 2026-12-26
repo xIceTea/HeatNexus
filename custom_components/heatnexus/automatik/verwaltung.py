@@ -727,7 +727,7 @@ class Verwaltung:
         ):
             await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
         # Die Meldung einer gescheiterten Rücknahme bleibt: Der Eingriff steht noch an der Steuerung.
-        for art in ("automatik_sicherheit", "automatik_start"):
+        for art in ("automatik_nur_ww", "automatik_sicherheit", "automatik_start"):
             ir.async_delete_issue(self.hass, DOMAIN, hinweis_kennung(art, device_id))
         await lernablage.entfernen(self.hass, device_id)
         entry_id = ((self._daten["heizkreise"].pop(device_id, None) or {}).get("konfig") or {}).get(

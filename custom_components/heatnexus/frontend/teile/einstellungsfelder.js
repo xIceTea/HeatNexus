@@ -108,7 +108,7 @@ export const EinstellungsfelderMixin = (Basis) =>
 
     /** Tage bis zum Neustart-Hinweis mit den eigenen Minuten: aus der letzten Prüfung, sonst der gespeicherte Stand. */
     _esHinweisTage(adresse, feld) {
-      return (this._es.hinweisTage || {})[adresse] || ((feld && feld.stand) || {}).tage;
+      return ((this._es || {}).hinweisTage || {})[adresse] || ((feld && feld.stand) || {}).tage;
     }
 
     /** Die Zeile „Individuell“ mit den eingestellten Minuten; ein kürzerer Wert als links davon wird angehoben. */

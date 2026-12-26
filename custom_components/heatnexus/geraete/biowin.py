@@ -288,7 +288,13 @@ BEFUND = {
         },
         # `43/95` Brennstoffmenge bis Ascheaustragung zählt in kg herunter.
         {"art": "ascheaustragung", "weise": "selbst", "adresse": "/43/95/0"},
-        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
+        # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.
+        {
+            "art": "kaminkehrer",
+            "weise": "ereignis",
+            "adresse": "/2/59/0",
+            "restlaufzeit": "/9/90/0",
+        },
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # Ab Werk führt die BioWIN den Brennstoffverbrauch gesamt in Tonnen.

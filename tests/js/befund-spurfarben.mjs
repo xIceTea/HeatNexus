@@ -34,7 +34,7 @@ const kennwerte = {
   arbeitszahl: befund("arbeitszahl", { je_tag: tage(5, (i) => 0.3 + i / 20) }),
   pflege_offen: befund("pflege_reinigung", { zuletzt: "2026-01-01", datum: "2027-06-01" }),
   pflege_knapp: befund("pflege_reinigung", { zuletzt: "2026-01-01", datum: "2027-01-10" }, { status: "hinweis" }),
-  vorrat: befund("brennstoff", { lieferungen: [{ tag: "2026-09-01" }], datum: "2027-03-01" }),
+  vorrat: befund("brennstoff", { bestand: 3, voll: 4, voll_seit: "2026-09-01", einheit: "t" }),
 };
 
 const spuren = Object.fromEntries(

@@ -17,6 +17,7 @@ import voluptuous as vol
 from .. import hybridpreis, strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
+from ..geraete.quittung import aschetonne, pflegeauswahl, pflegetaste
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
 from . import (
@@ -80,6 +81,23 @@ async def _nacht_einsetzen(
                 befund["angaben"]["nacht"] = haus.nacht(befund["wert"], raum, aussen)
 
 
+def _taste(register: er.EntityRegistry, kennung: str | None, bereich: str = "button") -> str | None:
+    """Die Taste zu einer Kennung; eine abgeschaltete zählt nicht, ihr Druck ginge verloren."""
+    entity_id = register.async_get_entity_id(bereich, DOMAIN, kennung) if kennung else None
+    eintrag = register.async_get(entity_id) if entity_id else None
+    return entity_id if eintrag and eintrag.disabled_by is None else None
+
+
+def _zaehlertaste(register: er.EntityRegistry, device_id: str, pflege_art: str) -> str | None:
+    """Womit sich der Zähler dieser Pflege am Kessel zurücksetzen lässt."""
+    tonne = register.async_get_entity_id("switch", DOMAIN, aschetonne(device_id))
+    if pflege_art == "asche" and tonne:
+        return None
+    return _taste(register, pflegetaste(device_id, pflege_art)) or _taste(
+        register, pflegeauswahl(device_id, pflege_art), "select"
+    )
+
+
 def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str | None] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
@@ -103,11 +121,15 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             eingabe: dict[str, str | None] = {"art": "datum", "entity": datum, "pflege": pflege_art}
             # Nach gezählter Laufzeit setzt die Karte auch den Rest und bucht die Erledigung.
             basis = kennung.removesuffix("-zuletzt")
-            erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
+            erledigt = _taste(register, f"{basis}-erledigt")
             if rest := register.async_get_entity_id("number", DOMAIN, f"{basis}-rest"):
                 eingabe |= {"rest": rest, "erledigt": erledigt}
-            elif art == "pflege_verdampfer" and erledigt:
+            elif art.startswith("pflege_") and erledigt:
                 eingabe["erledigt"] = erledigt
+            elif art.startswith("pflege_") and (
+                taste := _zaehlertaste(register, device_id, pflege_art)
+            ):
+                eingabe["zuruecksetzen"] = taste
             return eingabe
     return None
 

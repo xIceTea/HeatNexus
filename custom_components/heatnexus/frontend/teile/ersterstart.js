@@ -15,6 +15,7 @@ const ABRUF = "abruf";
 const EMPFOHLEN = "alltag";
 const AUTOMATISCH = "automatisch";
 const STANDARD = "standard";
+const INDIVIDUELL = "individuell";
 const FRAGE = {
   [UMFANG]: t("Welche Werte brauchst du?"),
   [ABRUF]: t("Wie oft soll HeatNexus abfragen?"),
@@ -116,7 +117,7 @@ export const ErsterStartMixin = (Basis) =>
         const stelle = wert === STANDARD ? -1 : TAGE_ZUR_WAHL.indexOf(tage);
         return stelle < 0 ? TAGE_ZUR_WAHL.length : stelle;
       };
-      const zurWahl = ({ wert, tage }) => ![AUTOMATISCH, automatisch].includes(wert) && (wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage));
+      const zurWahl = ({ wert, tage }) => ![AUTOMATISCH, automatisch, INDIVIDUELL].includes(wert) && (wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage));
       const benennen = (eintrag) => {
         if (eintrag.wert !== empfehlung || !profil) return eintrag;
         return { ...eintrag, name: mitTagen ? profil.name : this._tRoh("{name} (empfohlen)", { name: profil.name }) };
@@ -129,12 +130,18 @@ export const ErsterStartMixin = (Basis) =>
     }
 
     /** Lesen und Ändern einer Antwort; gespeichert wird erst mit „Übernehmen“. */
-    _ersterStartZugriff(eintrag, { adresse }, feld) {
+    _ersterStartZugriff(eintrag, { adresse, felder }, feld) {
       this._ersterStartWahl = this._ersterStartWahl || new Map();
       const wahl = this._ersterStartWahl;
       const schluessel = [eintrag.entry_id, adresse, feld.kennung].join("|");
       return {
         schluessel,
+        adresse,
+        // Die Minuten von „Individuell“ stehen in Feldern, nach denen die Karte nicht fragt.
+        nachbar: (kennung) => {
+          const anderes = felder.find((f) => f.kennung === kennung);
+          return anderes ? { feld: anderes, wert: anderes.wert } : {};
+        },
         wert: () => (wahl.has(schluessel) ? wahl.get(schluessel) : feld.wert),
         geaendert: () => false,
         fehler: () => "",

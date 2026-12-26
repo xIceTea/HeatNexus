@@ -58,7 +58,6 @@ export const KARTEN = `
   .karte + .karte { margin-top: 16px; }
   /* Der Abstand liegt am Kopf, nicht am Titel; sonst rückt das „?“ unter die Titelmitte. */
   .kartenkopf { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .zp-aktiv { margin-left: 6px; color: var(--hn-akzent-schrift); font-weight: 600; }
   .kartenkopf h2 { flex: 1; margin-bottom: 0; }
   /* Unter „Alle“ der Name der Anlage vor dem Kartentitel; mehrere Namen brechen am Telefon um. */
   .karten-anlage {
@@ -75,7 +74,9 @@ export const KARTEN = `
   .karte.verschmolzen > .eingebettet + .eingebettet {
     margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hn-linie);
   }
-  .eingebettet .karten-anlage { margin-right: auto; }
+  .eingebettet .karten-anlage {
+    margin-right: auto; padding: 0; background: none; color: var(--hn-gedaempft); font-size: var(--hn-schrift-14); font-weight: 600;
+  }
   .faltkarte.eingebettet .karten-anlage { margin-right: 0; }
   .faltkarte.eingebettet .falt-taste::after { inset: -13px 0; border-radius: var(--hn-radius-zeile); }
   .fragezeichen {

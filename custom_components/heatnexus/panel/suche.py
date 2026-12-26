@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import re
 from typing import Any
 
+from ..geraete.statuszeilen import Statuszeile
 from ..helpers import mustername
 from ..schema import passt as _passt
 from ..schema import traegt as _traegt
 from ..schema import treffer as _treffer
-from .muster import (
-    Zeile,
-)
 
 
 def erster(
@@ -39,21 +38,27 @@ def kennung(entitaeten: list[dict[str, Any]], muster: str) -> str | None:
     return gefunden["entity_id"] if gefunden else None
 
 
+def zeilen_kennung(entity_id: str) -> str:
+    """Die Kennung einer Statuszeile; unter ihr merkt sich die Oberfläche Platz und Auswahl."""
+    return f"status:{entity_id}"
+
+
 def zeilen_aus(
-    entitaeten: list[dict[str, Any]], vorlage: tuple[Zeile, ...]
+    entitaeten: list[dict[str, Any]], vorlage: Iterable[Statuszeile]
 ) -> list[dict[str, str]]:
-    """Aus einer Mustervorlage die vorhandenen Entitäten als Zeilen."""
-    zeilen = []
-    for muster, beschriftung, symbol, schluessel in vorlage:
-        if (treffer := erster(entitaeten, muster, *schluessel)) is not None:
-            zeilen.append(
-                {
-                    "entity": treffer["entity_id"],
-                    "titel": beschriftung,
-                    "symbol": symbol,
-                }
-            )
-    return zeilen
+    """Je Statuszeile der erste Treffer, mit Kennung und Rolle, für die Kopfzeile mit Vorsatz."""
+    return [
+        {
+            "kennung": zeilen_kennung(treffer["entity_id"]),
+            "entity": treffer["entity_id"],
+            "titel": z.titel,
+            "symbol": z.symbol,
+            "rolle": z.rolle,
+            **({"vorsatz": z.vorsatz} if z.vorsatz else {}),
+        }
+        for z in vorlage
+        if (treffer := erster(entitaeten, z.muster, *z.schluessel)) is not None
+    ]
 
 
 def eintrag_suchen(
