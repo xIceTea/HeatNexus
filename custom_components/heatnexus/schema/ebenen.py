@@ -17,6 +17,7 @@ from .werte import (
     BRENNKAMMER_KALT,
     ERZEUGER_ARTEN,
     finde,
+    traegt,
 )
 from .zeichnung import (
     ENTNAHME_ARTEN,
@@ -429,19 +430,21 @@ def brenner(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
 
 
 def pumpenmodule(module: list[dict[str, Any]], rahmen: Rahmen) -> tuple[Ebene, Ebene]:
-    """Lampen und Übergabe des Pumpen-/Relaismoduls, beide am Analog-Sollwert.
+    """Die Lampen des Pumpen-/Relaismoduls am Analog-Sollwert, die Übergabe an der Drehzahl.
 
-    Über null fordert das Modul Wärme an. Das gezeichnete Laufrad steht still;
-    darüber liegt ein eigenes, das sich dreht, solange angefordert wird.
+    Ohne `0/22` Pumpensteuerung Drehzahl folgt auch die Übergabe der Anforderung. Das
+    gezeichnete Laufrad steht still; darüber liegt ein eigenes, das sich dreht.
     """
     lampen: Ebene = []
     uebergabe: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "pumpenmodul":
             continue
-        soll = finde(modul.get("entitaeten") or [], ANALOG_SOLLWERT, "analog_setpoint")
+        entitaeten = modul.get("entitaeten") or []
+        soll = finde(entitaeten, ANALOG_SOLLWERT, "analog_setpoint")
         if soll is None:
             continue
+        drehzahl = next((e for e in entitaeten if traegt(e, ("pump_speed",))), None)
         x = _links(platz)
         for punkt in (*ZSP_KLEMMEN, ZSP_BETRIEBSLAMPE):
             lampe = _lampe(soll["entity_id"], punkt, x, rahmen)
@@ -457,7 +460,9 @@ def pumpenmodule(module: list[dict[str, Any]], rahmen: Rahmen) -> tuple[Ebene, E
         px, py, pr = ZSP_PUMPE
         uebergabe.append(
             {
-                "entity": soll["entity_id"],
+                "entity": (drehzahl or soll)["entity_id"],
+                # Nur neben einer Drehzahl: die Temperatur, die das Modul anfordert.
+                "soll": soll["entity_id"] if drehzahl else None,
                 **_stelle(x + gx, gy, rahmen),
                 "breite": _pct(gb, rahmen.breite),
                 "hoehe": _pct(gh, HOEHE),

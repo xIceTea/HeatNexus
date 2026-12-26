@@ -70,17 +70,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 {
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
-  const karte = element._warmwasserkarte(
-    {
-      warmwasser: [
-        { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
-        { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
-      ],
-    },
-    new Set()
-  );
-  const [mit, ohne] = karte.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
-  pruefen(text(mit.querySelector("span")) === "HK2" && mit.querySelector("span").dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
+  const anlage = {
+    id: "a",
+    warmwasser: [
+      { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
+      { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
+    ],
+  };
+  const [karte] = element._kreiskarten(anlage);
+  const [mit, ohne] = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
+  const teil = [...mit.querySelectorAll("span")].pop();
+  pruefen(text(mit).endsWith(" · HK2") && text(teil) === "HK2" && teil.dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
   pruefen(!ohne.querySelector("span"), "Warmwasser: eindeutiger Titel bleibt allein", text(ohne));
 }
 {
@@ -172,11 +172,11 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
       "select.hk": { state: wahlwert, attributes: {} },
       "sensor.art": { state: art, attributes: {} },
     });
-    const zeile = element._heizkreiszeile({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
+    const zeile = element._heizkreiskachel({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
     const karte = element._warmwasserKarte({ ist: "sensor.ww", sperre: SPERRE });
     binden(element);
     const hinweis = karte.querySelector(".hinweis");
-    return { zeile: text(zeile.querySelector(".betriebsart-klein")), hinweis: hinweis.hidden ? "" : text(hinweis) };
+    return { zeile: text(zeile.querySelector(".kreiskachel-unter")), hinweis: hinweis.hidden ? "" : text(hinweis) };
   };
   const absenkung = zeigen("Absenkbetrieb", "Absenkbetrieb");
   pruefen(absenkung.zeile.endsWith("Warmwasser gesperrt"), "Warmwasser gesperrt: steht am Heizkreis der Übersicht", absenkung);
@@ -223,7 +223,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   const kennungen = karten.map((karte) => karte.id).join();
   pruefen(kennungen === "warmwasser,warmwasser:g2,lagerraum,lagerraum:k2", "Zweites Gerät: das erste behält seine Kennung", kennungen);
   const kopf = karten.map((karte) => karte.knoten.querySelector("h2"));
-  pruefen(text(kopf[1]).endsWith(" · Süd") && kopf[1].querySelector("span").dataset.roh === "", "Zweites Gerät: die Karte nennt ihr Gerät", text(kopf[1]));
+  pruefen(text(kopf[1]).endsWith(" · Süd") && [...kopf[1].querySelectorAll("span")].pop().dataset.roh === "", "Zweites Gerät: die Karte nennt ihr Gerät", text(kopf[1]));
   pruefen(karten[1].titel === "Warm water · Süd", "Zweites Gerät: auch beim Anordnen übersetzt und benannt", karten[1].titel);
   const beschriftet = karten.slice(1).map((karte) => text(karte.knoten.querySelector(".taste") && karte.knoten.querySelector(".taste").querySelector(".beschriftung")));
   pruefen(beschriftet.join() === "Warm water laden · Süd,Vullen aanvragen · Kessel 1,Vullen aanvragen · Kessel 2", "Zweites Gerät: die Taste nennt ihr Gerät", beschriftet);
@@ -245,7 +245,7 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 {
   const element = panel({ "climate.hk": thermostat({ current_temperature: 69, temperature: 70 }) });
   element._hass.config = { unit_system: { temperature: "°F" } };
-  const texte = [element._heizkreiszeile(KREIS), element._heizkreisKarte(KREIS)];
+  const texte = [element._heizkreiskachel(KREIS), element._heizkreisKarte(KREIS)];
   binden(element);
   pruefen(texte.every((k) => text(k).includes("70\u202f°F") && !text(k).includes("70\u202f°C")), "Fahrenheit: Ist und Soll in der Einheit von Home Assistant", texte.map(text));
 }

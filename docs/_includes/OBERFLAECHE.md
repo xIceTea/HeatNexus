@@ -84,6 +84,8 @@ Aktion steht mit dem auslösenden Benutzer im Logbuch.
 Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl
 von Heizkreis und Puffermodul, Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
 Fehlgriff Arbeit macht oder Brennstoff kostet, kommt vorher eine Rückfrage.
+Die [Behaglichkeitskorrektur](#behaglichkeitskorrektur) am Heizkreis verschiebt den
+Raumsollwert dauerhaft um bis zu 3 K nach oben oder unten.
 
 Im Bild läuft dabei beides mit: Am Heizkreis steht „Vorgabe noch bis 10:09"
 samt „abbrechen" — ein von Hand verschobener Sollwert überstimmt das
@@ -101,8 +103,8 @@ zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
 **Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
-knappen Vorrat, eine anliegende Meldung oder einen fälligen Neustart des InfoWIN
-Touch. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
+knappen Vorrat, eine anliegende Meldung, einen fälligen Neustart des InfoWIN
+Touch oder einen Ausfall von Modbus TCP. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
 länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeile
 öffnet das passende Fenster oder die Übersicht. Darunter stehen Pflege,
 Brennstoff, Meldungen und Zählerstände. **Meldungen** zählt je Störung, wie oft sie
@@ -189,7 +191,7 @@ nennt ihre Zahl, ein Tipp klappt sie auf.
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
 Lauf. Im Fenster stehen die Läufe je Tag mit Beginn, Dauer und, soweit bekannt,
-Zündphase, Ausbrand und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
+Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
 je Tag. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
 bekannt ist.
 
@@ -225,7 +227,9 @@ wenn die Quelle sie liefert.
 **Heizkosten** zeigt, was Wärmepumpe und Pellets heute, im Monat und im Jahr gekostet haben, samt
 Preis je kWh Wärme. Den Strom rechnet HeatNexus mit dem Preis der Stunde ab. Die AeroWIN DELUXE
 zählt ihn selbst; an der BioWIN Hybrid lässt sich in den Einstellungen ein Stromzähler wählen. Ohne
-Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu.
+Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu. Für Pellets
+gilt der Preis, der am Hybridmanager eingestellt ist. Ohne ihn gilt der Preis der letzten Lieferung
+aus dem Reiter „Wartung“.
 
 ### So rechnet die Auswertung
 
@@ -251,7 +255,7 @@ Die Hilfe an den Kacheln sagt, was ein Wert bedeutet. Hier steht, wie er entsteh
 ## Abruf im Reiter Wartung
 
 Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
-abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
+abfragt. Sie nennt das [Profil](#profil-standard-schongang-oder-individuell) und wie oft
 HeatNexus Messwerte, Betriebswerte und Einstellwerte liest.
 
 Zugeklappt nennt der Kopf das Profil und, ob Werte über Modbus TCP kommen. Ein

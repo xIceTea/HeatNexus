@@ -386,7 +386,13 @@ def _bestandsanlage(lauf):
 def test_eine_bestandsanlage_bekommt_ihre_liste_einmal_nachgerechnet(lauf):
     """Mit `zuletzt`, aber ohne Liste: Sprünge aus dem Verlauf, der bisherige Tag ohne Herkunft."""
     coordinator, archiv = _bestandsanlage(lauf)
-    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}_{adresse}")
+    ziele = [
+        paar
+        for paar in lauf.offen(
+            coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}_{adresse}"
+        )
+        if paar[0].pflege.art != "kaminkehrer"
+    ]
     assert sorted(z.pflege.art for z, _ in ziele) == ["asche", "hauptreinigung", "jahresreinigung"]
     assert dict((z.pflege.art, e) for z, e in ziele)["asche"] is None
     zaehler = next(e for z, e in ziele if z.pflege.art == "hauptreinigung")
@@ -412,21 +418,144 @@ def test_eine_bestandsanlage_bekommt_ihre_liste_einmal_nachgerechnet(lauf):
     ]
 
 
-def test_der_kaminkehrer_braucht_keine_statistik(lauf):
+def test_fruehere_kaminkehrer_einsaetze_kommen_aus_der_restlaufzeit(lauf):
+    """Jeder Tag mit laufender Restlaufzeit gilt; ein live vermerkter Tag bleibt, wie er ist."""
     coordinator, archiv = _bestandsanlage(lauf)
-    ziele = lauf.offen(coordinator, archiv, lambda geraet, adresse: f"sensor.{geraet}")
+    live = {"tag": "2026-12-01", "quelle": "sprung"}
+    archiv.pflege_setzen("/1/60/0", "kaminkehrer", {"erledigt": [live]})
+    ziele = [
+        paar
+        for paar in lauf.offen(coordinator, archiv, lambda geraet, adresse: f"{geraet}{adresse}")
+        if paar[0].pflege.art == "kaminkehrer"
+    ]
+    assert [entitaet for _, entitaet in ziele] == ["bio/9/90/0"]
+    reihe = [
+        ("2026-08-25 18", 60.0),
+        ("2026-08-25 19", 0.0),
+        ("2026-11-13 13", 70.0),
+        ("2026-11-13 14", 45.0),
+        ("2026-11-14 08", None),
+        ("2026-12-01 09", 30.0),
+    ]
+    statistik = {"bio/9/90/0": [{"stunde": s, "mean": w} for s, w in reihe]}
+    lauf.eintragen(ziele, archiv, statistik, lambda zeile: zeile["stunde"])
+    assert archiv.pflege_eintrag("/1/60/0", "kaminkehrer")["erledigt"] == [
+        {"tag": "2026-08-25", "quelle": "statistik"},
+        {"tag": "2026-11-13", "quelle": "statistik"},
+        live,
+    ]
+
+
+def test_ohne_restlaufzeit_bleibt_der_kaminkehrer_unberuehrt(lauf):
+    coordinator, archiv = _bestandsanlage(lauf)
+    ziele = lauf.offen(coordinator, archiv, lambda *_: None)
     assert "kaminkehrer" not in {z.pflege.art for z, _ in ziele}
 
 
-def test_ein_korrigiertes_datum_ersetzt_den_bisherigen_tag(p):
-    """Das Datum der letzten Pflege nachtragen korrigiert diesen Tag, es kommt kein zweiter dazu."""
-    eintrag = {"zuletzt": "2026-11-02", "erledigt": [{"tag": "2026-11-02", "quelle": "sprung"}]}
-    neu = p.zuletzt_gesetzt(eintrag, "2026-11-01", "nachgetragen")
-    assert neu["erledigt"] == [{"tag": "2026-11-01", "quelle": "nachgetragen"}]
+@pytest.mark.parametrize("tag", ["2025-12-10", "2026-12-18", "2026-12-24"])
+def test_ein_eingetragener_tag_ersetzt_keinen_anderen(p, tag):
+    """Ein weiterer Tag wird einsortiert, auch dicht neben dem letzten; `zuletzt` bleibt der jüngste."""
+    eintrag = {"zuletzt": "2026-12-20", "erledigt": [{"tag": "2026-12-20", "quelle": "taste"}]}
+    neu = p.zuletzt_gesetzt(eintrag, tag, "nachgetragen")
+    assert [e["tag"] for e in neu["erledigt"]] == sorted(["2026-12-20", tag])
+    assert neu["zuletzt"] == max("2026-12-20", tag)
+
+
+def test_ein_eingetragener_tag_laesst_ein_datum_ohne_liste_stehen(p):
+    """Solange die Liste nie gebaut wurde, steht der letzte Tag nur in `zuletzt`."""
+    neu = p.zuletzt_gesetzt({"zuletzt": "2026-12-20"}, "2025-12-10", "nachgetragen")
+    assert neu["zuletzt"] == "2026-12-20"
+    assert [e["tag"] for e in neu["erledigt"]] == ["2025-12-10", "2026-12-20"]
+
+
+@pytest.mark.parametrize("richtig", ["2026-08-20", "2026-10-31", "2026-11-02", "2026-11-20"])
+@pytest.mark.parametrize("mit_liste", [True, False])
+def test_eine_berichtigung_ersetzt_den_falschen_tag(p, richtig, mit_liste):
+    """Der Abstand spielt keine Rolle: Der falsche Tag geht, der richtige kommt."""
+    eintrag = {"zuletzt": "2026-11-01"}
+    if mit_liste:
+        eintrag["erledigt"] = [{"tag": "2026-11-01", "quelle": "nachgetragen"}]
+    neu = p.erledigung_geaendert(eintrag, "2026-11-01", richtig)
+    assert neu["erledigt"] == [{"tag": richtig, "quelle": "nachgetragen"}]
+    assert neu["zuletzt"] == richtig
+
+
+def test_eine_berichtigung_laesst_die_uebrigen_tage_stehen(p):
+    tage = ["2026-06-01", "2026-09-02", "2026-11-01"]
+    eintrag = {"zuletzt": tage[-1], "erledigt": [{"tag": t, "quelle": "sprung"} for t in tage]}
+    neu = p.erledigung_geaendert(eintrag, "2026-09-02", "2026-08-20")
+    assert [e["tag"] for e in neu["erledigt"]] == ["2026-06-01", "2026-08-20", "2026-11-01"]
     assert neu["zuletzt"] == "2026-11-01"
-    # Eine Taste ist eine neue Erledigung und ersetzt nichts.
-    getastet = p.zuletzt_gesetzt(neu, "2026-11-20", "taste")
-    assert [e["tag"] for e in getastet["erledigt"]] == ["2026-11-01", "2026-11-20"]
+    assert p.erledigung_geaendert(eintrag, "2026-11-01", "2026-11-01") == eintrag
+
+
+def test_eine_nachgetragene_reinigung_rechnet_die_laufzeit_seither_ab(p):
+    """Der Rest ist das Intervall ohne die seit dem Tag gezählten Stunden; unbekannte Tage ändern ihn nicht."""
+    heute = date(2026, 11, 10)
+    verlauf = {"2026-11-05": 100.0, "2026-11-07": 80.0, "2026-11-09": 60.0}
+    eintrag = {"rest": 55.0, "verlauf": verlauf, "zuletzt": "2026-06-01"}
+    assert p.laufzeit_nachgetragen(eintrag, date(2026, 11, 7), heute, 500.0)["rest"] == 475.0
+    assert p.laufzeit_nachgetragen(eintrag, date(2026, 11, 1), heute, 500.0)["rest"] == 55.0
+    spaeter = eintrag | {"zuletzt": "2026-11-08"}
+    assert p.laufzeit_nachgetragen(spaeter, date(2026, 11, 7), heute, 500.0)["rest"] == 55.0
+
+
+def _gelaufen(p, rest: float, tage: int, heute: date) -> dict:
+    """Ein Reinigungsrest nach `tage` Tagen mit je zehn Stunden Laufzeit, bis heute."""
+    eintrag = {"rest": rest, "zuletzt": "2026-06-01"}
+    for n in range(tage - 1, -1, -1):
+        eintrag = p.laufzeit_abziehen(eintrag, 10.0, heute - timedelta(days=n), 500.0)
+    return eintrag
+
+
+def test_die_laufzeit_zaehlt_ueber_das_intervall_hinaus(p):
+    """Der Rest steht seit Tagen auf null; die Laufzeit nach der Reinigung fehlt trotzdem nicht."""
+    heute = date(2026, 11, 20)
+    eintrag = _gelaufen(p, 60.0, 16, heute)
+    assert eintrag["rest"] == 0.0
+    neu = p.laufzeit_nachgetragen(eintrag, heute - timedelta(days=8), heute, 500.0)
+    assert neu["rest"] == 420.0
+    # Die nachgetragene Reinigung sieht nicht wie Laufzeit aus.
+    assert p.abnahme_je_tag(neu["verlauf"], heute)[0] == 10.0
+    assert p.laufzeit_abziehen(neu, 10.0, heute + timedelta(days=1), 500.0)["rest"] == 410.0
+
+
+def test_eine_angehaltene_zaehlung_gilt_als_unbekannt(p):
+    """Steht der gespeicherte Verlauf auf null, bleibt der Rest; ab dem ersten Tag danach zählt es wieder."""
+    heute = date(2026, 11, 20)
+    verlauf = {"2026-11-10": 20.0, "2026-11-11": 0.0, "2026-11-12": 0.0}
+    alt = {"rest": 0.0, "zuletzt": "2026-06-01", "verlauf": verlauf}
+    assert p.laufzeit_bekannt_ab(verlauf) is None
+    assert p.laufzeit_nachgetragen(alt, date(2026, 11, 10), heute, 500.0)["rest"] == 0.0
+    weiter = p.laufzeit_abziehen(alt, 10.0, date(2026, 11, 13), 500.0)
+    weiter = p.laufzeit_abziehen(weiter, 10.0, date(2026, 11, 14), 500.0)
+    pflege = p.Pflege("reinigung", p.LAUFZEIT)
+    angaben = p.befund(pflege, weiter, heute).angaben
+    assert (angaben["rest_h"], angaben["verlauf_ab"]) == (0.0, "2026-11-13")
+    assert p.laufzeit_nachgetragen(weiter, date(2026, 11, 12), heute, 500.0)["rest"] == 0.0
+    assert p.laufzeit_nachgetragen(weiter, date(2026, 11, 13), heute, 500.0)["rest"] == 490.0
+
+
+def test_eine_reinigung_heute_wirkt_wie_die_taste(p):
+    """Auch ein zweites Mal am selben Tag und ohne Verlauf steht der Rest danach auf dem Intervall."""
+    heute = date(2026, 11, 20)
+    for eintrag in ({"rest": 3.0, "zuletzt": heute.isoformat()}, {}):
+        nachgetragen = p.laufzeit_nachgetragen(eintrag, heute, heute, 500.0)
+        assert nachgetragen == p.laufzeit_erledigt(eintrag, heute, 500.0)
+        assert nachgetragen["rest"] == 500.0
+
+
+@pytest.mark.parametrize(("richtig", "rest"), [(12, 380.0), (5, 450.0)])
+def test_eine_berichtigte_reinigung_rechnet_den_rest_neu(p, richtig, rest):
+    heute = date(2026, 11, 20)
+    eintrag = _gelaufen(p, 400.0, 20, heute)
+    falsch = heute - timedelta(days=8)
+    eintrag = p.laufzeit_nachgetragen(eintrag, falsch, heute, 500.0)
+    tag = (heute - timedelta(days=richtig)).isoformat()
+    neu = p.erledigung_geaendert(eintrag, falsch.isoformat(), tag)
+    neu = p.laufzeit_angleichen(eintrag, neu, heute, 500.0)
+    assert (neu["zuletzt"], neu["rest"]) == (tag, rest)
+    assert p.abnahme_je_tag(neu["verlauf"], heute)[0] == 10.0
 
 
 @pytest.mark.parametrize(("tag", "gemeldet"), [("2026-06-10", "2026-11-01"), ("2026-11-05", None)])

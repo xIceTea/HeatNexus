@@ -6,6 +6,9 @@ Ansichten in welcher Reihenfolge zeigen.
 
 from __future__ import annotations
 
+import pytest
+
+from .anlagenkatalog import anlagen
 from .conftest import load_standalone, requires_frontend, requires_ha, requires_moderne_ha
 from .test_anlagenkatalog_ha import _abbauen, _eigene_integration, _einrichten  # noqa: F401
 
@@ -352,3 +355,137 @@ def test_der_beladegrad_steht_einmal_im_systemstatus():
     )
     status, _ = systemstatus(anlage)
     assert [z["titel"] for z in status] == ["Betriebszustand", "Außentemperatur", "Beladegrad"]
+
+
+ROLLE_JE_TITEL = {
+    "Außentemperatur": "aussen",
+    "Lagerraum": "vorrat",
+    **dict.fromkeys(("Bis Ascheentleerung", "Bis Reinigung"), "pflege"),
+    **dict.fromkeys(
+        (
+            "Brennerstarts",
+            "Betriebsstunden",
+            "Starts",
+            "Betriebsstunden Heizen",
+            "Wärmemenge Heizen",
+        ),
+        "zaehler",
+    ),
+    **dict.fromkeys(
+        (
+            "Betriebszustand",
+            "Laufzeit",
+            "Laufzeit heute",
+            "Meldung",
+            "Beladegrad",
+            "SG Ready",
+            "Kesselleistung",
+            "Brennkammertemperatur",
+            "Abgastemperatur",
+            "Brennstoff",
+            "Vorratsbehälter",
+            "Brennerstarts heute",
+            "Betriebsstunden heute",
+            "Leistung",
+            "COP aktuell",
+            "COP heute Heizen",
+            "COP heute Warmwasser",
+            "Vorlauf",
+        ),
+        "zustand",
+    ),
+}
+
+
+def test_jede_statuszeile_traegt_ihre_rolle():
+    """Eine neue Zeile gehört in diese Tabelle, sonst bleibt ihr Platz ab Werk ungeklärt."""
+    geraete = load_standalone("geraete")
+    zeilen = {*geraete.statuszeilen.EINZELN, *geraete.statuszeilen.GEMEINSAM}
+    zeilen |= {z for liste in geraete.STATUSZEILEN.values() for z in liste}
+    assert {z.titel: z.rolle for z in zeilen} == ROLLE_JE_TITEL
+    assert set(ROLLE_JE_TITEL.values()) <= set(geraete.statuszeilen.ROLLEN)
+
+
+@requires_ha()
+def test_ein_label_auf_einer_statuszeile_bekommt_eine_eigene_kennung():
+    from custom_components.heatnexus.panel.daten import systemstatus
+
+    kessel = (9, [_e("sensor.phase", "Betriebsphase"), _e("sensor.kl", "Kesselleistung")])
+    pumpe = (7, [_e("sensor.wp_phase", "Betriebsphase"), _e("sensor.wp", "Aktuelle Leistung")])
+    marken = [
+        {"entity": e, "titel": e, "symbol": "mdi:tag"} for e in ("sensor.phase", "sensor.fremd")
+    ]
+    for teile in ((kessel,), (kessel, pumpe)):
+        status, _ = systemstatus(_anlage(*teile), marken)
+        assert [z["kennung"] for z in status[-2:]] == [
+            "label:status:sensor.phase",
+            "status:sensor.fremd",
+        ]
+        assert not any("rolle" in z for z in status[-2:])
+
+
+@pytest.mark.parametrize("name", anlagen())
+@requires_ha()
+@requires_frontend()
+@requires_moderne_ha()
+async def test_jeder_wert_kommt_mit_rolle_und_kennung_im_panel_an(hass, name):
+    """Je Baureihe: Was eine Statuszeile trifft, steht im Panel, mit Rolle und eindeutiger Kennung."""
+    from custom_components.heatnexus.dashboard.anlagen import (
+        anlagen_lesen,
+        erzeuger_von,
+        statuszeilen_von,
+    )
+    from custom_components.heatnexus.geraete.statuszeilen import EINZELN, GEMEINSAM, ROLLEN
+    from custom_components.heatnexus.panel import panel_daten
+    from custom_components.heatnexus.panel.suche import erster
+
+    def erwartet(entitaeten, zeilen) -> set[tuple[str, str]]:
+        treffer = {z: erster(entitaeten, z.muster, *z.schluessel) for z in zeilen if z.panel}
+        return {(z.titel, e["entity_id"]) for z, e in treffer.items() if e}
+
+    eintrag = await _einrichten(hass, name, "alles")
+    try:
+        [anlage] = anlagen_lesen(hass)
+        [daten] = panel_daten(hass)["anlagen"]
+        alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
+        erzeuger = erzeuger_von(anlage["teile"])
+        soll = erwartet(alle, EINZELN if len(erzeuger) < 2 else GEMEINSAM)
+        if len(erzeuger) > 1:
+            for teil in erzeuger:
+                soll |= erwartet(teil["entitaeten"], statuszeilen_von(teil))
+        gezeigt = [
+            *daten["status"],
+            *(z for b in daten["erzeuger"] for z in (*b["kopf"], *b["zeilen"])),
+            *((daten["regelung"] or {}).get("zeilen") or []),
+        ]
+        assert soll
+        assert {(z["titel"], z["entity"]) for z in gezeigt} == soll
+        assert {z["rolle"] for z in gezeigt} <= set(ROLLEN)
+        assert len({z["kennung"] for z in gezeigt}) == len(gezeigt)
+    finally:
+        await _abbauen(hass, eintrag)
+
+
+@requires_ha()
+def test_der_cop_fuer_warmwasser_steht_nur_im_systemstatus():
+    """Dieselbe Entität steht nicht zusätzlich in der Warmwasserkarte; ohne Block bleibt sie dort."""
+    from custom_components.heatnexus.panel.daten import anlage_daten
+
+    waermepumpe = [
+        _e("sensor.wp_phase", "Betriebsphase"),
+        _e("sensor.wp_cop_ww", "Ø COP Warmwasser heute"),
+        _e("sensor.wp_ww", "Warmwasser Ist-Temperatur"),
+    ]
+    teile = [
+        {"name": f"Teil {nr}", "id": f"g{nr}", "fct_type": fct, "entitaeten": entitaeten}
+        for nr, (fct, entitaeten) in enumerate(
+            [(27, waermepumpe), (9, [_e("sensor.kessel", "Betriebsphase")])]
+        )
+    ]
+    daten = anlage_daten({"name": "Anlage", "teile": teile})
+    im_block = [z["entity"] for b in daten["erzeuger"] for z in b["zeilen"]]
+    assert "sensor.wp_cop_ww" in im_block
+    assert [z["entity"] for z in daten["warmwasser"]] == ["sensor.wp_ww"]
+
+    allein = anlage_daten({"name": "Anlage", "teile": teile[:1]})
+    assert "sensor.wp_cop_ww" in [z["entity"] for z in allein["warmwasser"]]

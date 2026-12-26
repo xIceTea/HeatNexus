@@ -210,6 +210,15 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   pruefen(gleich(s.rufe.at(-1)[2], { ein: 60, pumpe: true }) && s.gemeldet.at(-1) === texte["abort.reconfigure_successful"], "Ändern: ein geleertes Feld bleibt leer", s.rufe.at(-1));
   s.element._es = null;
 
+  const u = await seite([erster("Kachelofen"), schwelle(40), () => abgelehnt(400, { errors: { aus: "expected float" } })]);
+  await u.klicken("quelle-aendern|s1");
+  await u.druecken("Weiter");
+  u.bei("quelle|aus").validity = { badInput: true };
+  u.tippen("aus", "");
+  await u.druecken("Speichern");
+  pruefen(u.rufe.at(-1)[2].aus === "" && gleich(u.fehler(), [["es-fensterfehler-aus", "Dieser Wert passt nicht in das Feld."]]), "Ändern: eine unlesbare Zahl löscht den Wert nicht", u.rufe.at(-1));
+  u.element._es = null;
+
   const z = await seite([erster("Dach"), zustaende(["aktiv"], ["aktiv"]), geaendert]);
   await z.klicken("quelle-aendern|s2");
   await z.druecken("Weiter");

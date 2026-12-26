@@ -26,7 +26,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import UnknownFlow, section
+from homeassistant.data_entry_flow import AbortFlow, UnknownFlow, section
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
@@ -890,6 +890,8 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     def __init__(self) -> None:
         """Zwischenstand."""
         self._host: str | None = None
+        # Die Steuerungen in der Reihenfolge des gezeigten Menüs.
+        self._menue: list[str] = []
         # Anlage und geprüfte Eingabe, während der zweite Schritt für die
         # Einzelwerte offen ist.
         self._offen: tuple[str, Steuerungseingabe] | None = None
@@ -897,9 +899,17 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     def _systeme(self) -> list[dict[str, Any]]:
         return self.config_entry.data.get(CONF_SYSTEMS, [])
 
+    def _system(self, host: str) -> dict[str, Any]:
+        """Die Steuerung mit dieser Adresse; ein zweites Fenster kann sie inzwischen entfernt haben."""
+        system = next((s for s in self._systeme() if s[CONF_HOST] == host), None)
+        if system is None:
+            raise AbortFlow("steuerung_fehlt")
+        return system
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Auswahl: allgemeine Einstellungen oder eine bestimmte Anlage."""
         systeme = self._systeme()
+        self._menue = [s[CONF_HOST] for s in systeme]
         # Das Menü erscheint auch bei einer einzigen Anlage, sonst wären die
         # allgemeinen Einstellungen nach der Einrichtung nicht mehr erreichbar.
         # Die Beschriftungen kommen aus translations/ in der Sprache des Nutzers.
@@ -1061,9 +1071,8 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         """
         options = dict(self.config_entry.options)
         host = self._host or ""
+        system = self._system(host)
         je_anlage = options.get(host) or {}
-        systeme = self._systeme()
-        system = next((s for s in systeme if s[CONF_HOST] == host), {})
 
         if user_input is not None:
             return await self._system_speichern(host, je_anlage, options, user_input)
@@ -1140,6 +1149,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
     ) -> ConfigFlowResult:
         """Einzelne abgeleitete Werte ankreuzen."""
         host, eingabe = self._offen
+        self._system(host)
         kandidaten = zusatzkandidaten(self.config_entry, host)
         if user_input is not None:
             options = dict(self.config_entry.options)
@@ -1175,7 +1185,5 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
 
     async def _anlage(self, index: int, user_input) -> ConfigFlowResult:
         """Menüauswahl auf den gemeinsamen Schritt lenken."""
-        systeme = self._systeme()
-        if index < len(systeme):
-            self._host = systeme[index][CONF_HOST]
+        self._host = self._menue[index] if index < len(self._menue) else None
         return await self.async_step_system(user_input)

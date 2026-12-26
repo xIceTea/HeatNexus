@@ -482,7 +482,13 @@ BEFUND = {
             "turnus_monate": 12,
             "schalter": "/40/28/0",
         },
-        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
+        # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.
+        {
+            "art": "kaminkehrer",
+            "weise": "ereignis",
+            "adresse": "/2/59/0",
+            "restlaufzeit": "/9/90/0",
+        },
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # `38/81` Maximale Laufzeit im Modulationsbetrieb.

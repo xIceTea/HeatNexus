@@ -138,3 +138,11 @@ def test_nach_dem_entfernen_mit_der_tastatur_bleibt_der_fokus_in_der_karte(linie
         "standard": "suche",
         "maus": None,
     }
+
+
+def test_gleiche_titel_nennen_den_anlagenteil(linien):
+    assert linien["anlagenteil"] == {
+        "chip": "Vorlauftemperatur Ist · Bad",
+        "entfernen": "Vorlauftemperatur Ist · Bad entfernen",
+        "suche": ["sensor.vorlauf_2"],
+    }

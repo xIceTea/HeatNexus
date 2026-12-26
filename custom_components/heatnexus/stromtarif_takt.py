@@ -125,7 +125,14 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         lauf = Lauf(lieferung, quelle or "", ablage, _inhalt(lieferung))
         laeufe[host] = lauf
 
-        async def takt(_jetzt: datetime | None = None, _lauf=lauf, _host=host) -> None:
+        async def takt(
+            jetzt: datetime | None = None, _lauf=lauf, _host=host, _coordinator=coordinator
+        ) -> None:
+            # Solange die Steuerung nach dem Start schweigt, zählt kein Versuch zum Neutralstellen.
+            if _lauf.lieferung.nur_neutral and not _coordinator.erste_antwort.is_set():
+                if jetzt is not None:
+                    return
+                await _coordinator.erste_antwort.wait()
             await _takt(hass, entry, _host, _lauf)
 
         lauf.abmelden = async_track_time_interval(hass, takt, TAKT if quelle else NACHHOLEN_TAKT)
