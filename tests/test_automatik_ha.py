@@ -3806,3 +3806,23 @@ async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
     await sz.takte()
     assert sz.geschrieben == []
     assert _issue(hass, "automatik_nur_ww") is None
+
+
+async def test_nach_einer_vorgehenden_uhr_gilt_die_umstellung_von_hand(szenario, freezer):
+    """Die Uhr ging beim Eingriff 30 Tage vor und stimmt nach dem Neustart wieder."""
+    sz = await szenario(ws=False, modus="schalten")
+    jetzt = sz.laufzeit.als_dict()
+    voraus = (datetime.fromisoformat(MORGEN) + timedelta(days=30)).isoformat()
+    jetzt["gedaechtnis"] |= {"saison": "nur_ww", "saison_seit": voraus}
+    jetzt["stand"] |= {"zuletzt": voraus, "erwartet": 6, "betriebswahl_vorher": 1}
+    laufzeit = await sz.neu_starten(json.loads(json.dumps(jetzt)))
+    sz.oids[f"{PREFIX}/3/50/0"] = "1"
+
+    freezer.tick(timedelta(minutes=1))
+    await laufzeit.auswerten()
+    assert laufzeit.gedaechtnis.saison_seit <= laufzeit.lage.jetzt
+    freezer.tick(timedelta(minutes=10))
+    laufzeit._merken()
+    await laufzeit.auswerten()
+
+    assert laufzeit.pausiert_bis is not None

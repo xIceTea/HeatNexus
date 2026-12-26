@@ -756,3 +756,32 @@ def test_die_heizkurve_schreibt_wie_eine_vorgabe_und_zaehlt_nicht_gegen_das_budg
     assert schreiber.aufrufe == [("/1/15/0/3/4/0", "21.0"), ("/1/15/0/2/10/0", "180")]
     assert steller.stand.eingriffe == 0
     assert s.braucht_bestaetigung([kurve]) is False
+
+
+def test_zeiten_einer_vorgehenden_uhr_sperren_nicht(s, regel):
+    """Nach dem Stellen der Uhr gelten Schreiben und Ablehnung als eben geschehen."""
+    voraus = JETZT + timedelta(days=30)
+    steller = s.Steller("/1/15/0", UML, Schreiber())
+    ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww")), jetzt=voraus)
+    steller._schreiben = Schreiber(ValueError("abgelehnt"))
+    for sicherheit in (False, True):
+        aktion = regel.Aktion("zurueck", sicherheit=sicherheit)
+        ausfuehren(steller, entscheidung(regel, aktion), jetzt=voraus, erzwingen=True)
+    assert steller.gesperrt(JETZT) and steller.gesperrt(JETZT, sicherheit=True)
+
+    steller.uhr_abgleichen(JETZT)
+
+    assert not steller.gesperrt(JETZT)
+    spaeter = JETZT + timedelta(minutes=20)
+    assert not steller.gesperrt(spaeter, sicherheit=True)
+    g = regel.Gedaechtnis(saison=regel.NUR_WW)
+    kw = {"betriebswahl": 1, "betriebsart": 1, "rest_min": None, "abgerufen": spaeter}
+    assert steller.handeingriff(g, jetzt=spaeter, **kw)
+
+
+def test_richtige_zeiten_bleiben_beim_abgleich_der_uhr(s, regel):
+    steller = s.Steller("/1/15/0", UML, Schreiber(ValueError("abgelehnt")))
+    ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww")))
+    vorher = steller.stand
+    steller.uhr_abgleichen(JETZT + timedelta(minutes=5))
+    assert steller.stand == vorher

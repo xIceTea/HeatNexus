@@ -123,6 +123,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Ein nicht angenommener Eingriff steht als geplant da, mit Grund und nächstem Versuch.
 - Automatik: Bei offenem Fenster nennt die Begründung den Kontakt und den Beginn.
 - Automatik: Ein fehlender Raumfühler steht mit Namen und Abhilfe an der Kachel.
+- Automatik: Ging die Uhr von Home Assistant vor, erkennt sie eine Umstellung von Hand trotzdem.
 - Übersicht, Wartung und Dashboard: Ein Ausfall der Steuerung steht mit Beginn und Abhilfe da.
 - Übersicht: Lehnt die Steuerung das Passwort ab, sagt „Meldungen“, wo es neu einzugeben ist.
 - Schnellzugriff: Tasten und Auswahlfelder sind gesperrt, solange die Steuerung nicht antwortet.

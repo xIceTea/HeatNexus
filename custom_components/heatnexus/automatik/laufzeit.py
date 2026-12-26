@@ -609,10 +609,18 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._laufend = None
             self._sperre.release()
 
+    def _uhr_abgleichen(self, jetzt: datetime) -> None:
+        """Ging die Uhr beim Speichern vor, wären Handeingriff und Rückkehr sonst bis dorthin gesperrt."""
+        self.steller.uhr_abgleichen(jetzt)
+        seit = self.gedaechtnis.saison_seit
+        if seit is not None and seit > jetzt:
+            self.gedaechtnis = replace(self.gedaechtnis, saison_seit=jetzt)
+
     async def _auswerten(self) -> None:
         bestaetigung = self._bestaetigung()
         takt, self._takt_offen = self._takt_offen, False
         jetzt = dt_util.now()
+        self._uhr_abgleichen(jetzt)
         self._daempfen(jetzt)
         self._lernen(jetzt)
         self._vorrang_fortschreiben(jetzt)
