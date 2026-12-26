@@ -86,6 +86,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
+- AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
+- Panel: Lange Namen auf Kacheln werden mit Trennstrich getrennt.
+- Niederländisch: Stunden sind überall mit „u“ abgekürzt.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
 - Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
 - Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
@@ -220,6 +223,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
 - Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
 - Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.
+- InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
+- BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
+- BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
+- Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

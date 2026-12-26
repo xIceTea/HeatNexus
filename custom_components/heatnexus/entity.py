@@ -221,7 +221,7 @@ def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
     return f"{fassung} ({', '.join(teile)})" if teile else fassung
 
 
-def steuerung_info(coordinator: Any) -> dict[str, str]:
+def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """Modell und Firmwarestand der Steuerung für ihre Geräteseite.
 
     Ohne die Seriennummer aus `info/deviceinfo`: Sie identifiziert die Anlage, und Abzüge der

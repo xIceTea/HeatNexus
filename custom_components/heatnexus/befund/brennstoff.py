@@ -115,6 +115,15 @@ def tagesverbrauch(
     return {t: round(v * faktor, 4) for t, v in roh.items()}
 
 
+def mit_letzten_werten(stand: dict[str, Any], lager: dict[str, Any]) -> dict[str, Any]:
+    """Das Lager für `energie_buchen`; für ungelesene Werte des Kessels gelten die zuletzt gebuchten."""
+    weise, grad = stand.get("grundlage") or (None, None)
+    if lager.get("weise") != weise:
+        return lager
+    letzte = {"wirkungsgrad": grad, "nennleistung": stand.get("nennleistung")}
+    return lager | {k: w for k, w in letzte.items() if w and not lager.get(k)}
+
+
 def energie_buchen(
     stand: dict[str, Any], lager: dict[str, Any], roh: dict[str, float], heute: date
 ) -> dict[str, Any]:
@@ -129,6 +138,8 @@ def energie_buchen(
         roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
     # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
     grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
+    # Ohne sie prüft nach einem Neustart nichts, ob die Betriebsstunden die Wärme tragen.
+    merken = {"nennleistung": nenn} if (nenn := lager.get("nennleistung")) else {}
     ab = stand.get("ab")
     if ab is None:
         # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
@@ -138,6 +149,7 @@ def energie_buchen(
             "ab": tag,
             "gebucht": {tag: roh.get(tag, 0.0)},
             "grundlage": grundlage,
+            **merken,
         }
     gebucht = dict(stand.get("gebucht") or {})
     if stand.get("grundlage", grundlage) != grundlage:
@@ -153,6 +165,7 @@ def energie_buchen(
         "ab": ab,
         "gebucht": {t: m for t, m in gebucht.items() if t >= ab},
         "grundlage": grundlage,
+        **merken,
     }
 
 

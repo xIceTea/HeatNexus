@@ -223,8 +223,14 @@ def _zaehler_fortschreiben(
             "gemeldet": None,
             "erledigt": erledigt_ergaenzen(eintrag.get("erledigt") or [], tag, "sprung"),
         }
-    elif pflege.frist_monate and rest <= 0 and not eintrag.get("gemeldet"):
+    elif (
+        pflege.frist_monate
+        and rest <= 0
+        and not (eintrag.get("gemeldet") or eintrag.get("quittiert"))
+    ):
         neu["gemeldet"] = tag
+    if rest > 0:
+        neu.pop("quittiert", None)
     grenze = (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
     verlauf = {**(eintrag.get("verlauf") or {}), tag: rest}
     neu["verlauf"] = {d: r for d, r in verlauf.items() if d >= grenze}
@@ -520,6 +526,9 @@ def _zaehler(
         angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
         aelter = laufzeit_bekannt_ab(eintrag.get("verlauf") or {})
         angaben["verlauf_ab"] = min(eintrag.get("gelaufen") or {}, default=aelter)
+    if eintrag.get("quittiert"):
+        # Die Wartung ist eingetragen, der Zähler am Kessel nur noch nicht zurückgesetzt.
+        return form.Befund(art, form.UNAUFFAELLIG, None, "d", form.BELASTBAR, angaben)
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)
@@ -604,12 +613,17 @@ def erledigt_ergaenzen(liste: list[dict[str, Any]], tag: str, quelle: str) -> li
 
 
 def zuletzt_gesetzt(eintrag: dict[str, Any], tag: str, quelle: str) -> dict[str, Any]:
-    """Eine Erledigung von Hand in die Liste einsortieren; `zuletzt` bleibt der jüngste Tag."""
+    """Eine Erledigung von Hand in die Liste einsortieren; `zuletzt` bleibt der jüngste Tag.
+
+    `quittiert` hält den Tag der erledigten Meldung, bis der Zähler wieder über null steht.
+    """
     liste = erledigt_ergaenzen(_erledigt(eintrag), tag, quelle)
     zuletzt, gemeldet = liste[-1]["tag"], eintrag.get("gemeldet")
+    neu = dict(eintrag) | {"zuletzt": zuletzt, "gemeldet": gemeldet, "erledigt": liste}
     # Eine Pflege vor der Meldung hat sie nicht erledigt; ihre Frist läuft weiter.
-    offen = gemeldet if gemeldet and zuletzt < gemeldet else None
-    return dict(eintrag) | {"zuletzt": zuletzt, "gemeldet": offen, "erledigt": liste}
+    if gemeldet and zuletzt >= gemeldet:
+        neu |= {"gemeldet": None, "quittiert": gemeldet}
+    return neu
 
 
 def erledigung_geaendert(eintrag: dict[str, Any], tag: str, neuer_tag: str) -> dict[str, Any]:
@@ -628,11 +642,16 @@ def erledigung_bekannt(eintrag: dict[str, Any], tag: str) -> bool:
 
 
 def erledigung_entfernt(eintrag: dict[str, Any], tag: str) -> dict[str, Any]:
-    """Eine Erledigung aus der Liste nehmen; `zuletzt` folgt dem jüngsten verbleibenden Tag."""
+    """Eine Erledigung aus der Liste nehmen; `zuletzt` folgt dem jüngsten verbleibenden Tag.
+
+    Liegt der vor einer quittierten Meldung, läuft deren Frist ab dem ursprünglichen Tag weiter.
+    """
     liste = [dict(e) for e in eintrag.get("erledigt") or [] if e.get("tag") != tag]
     neu = dict(eintrag) | {"erledigt": liste}
     if liste:
         neu["zuletzt"] = liste[-1]["tag"]
     else:
         neu.pop("zuletzt", None)
+    if (quittiert := neu.get("quittiert")) and neu.get("zuletzt", "") < quittiert:
+        neu["gemeldet"] = neu.pop("quittiert")
     return neu

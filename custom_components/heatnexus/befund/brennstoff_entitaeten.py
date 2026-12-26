@@ -257,7 +257,7 @@ class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
     def _buchen(self) -> None:
         if (s := self._sammler) is None:
             return
-        lager = self._lager()
+        lager = brennstoff.mit_letzten_werten(self._stand, self._lager())
         roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)
         self._stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
 

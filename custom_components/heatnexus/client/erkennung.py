@@ -12,6 +12,8 @@ import logging
 import re as _re
 from xml.etree import ElementTree
 
+import aiohttp
+
 from .. import geraete, geraetetexte, texte
 from ..const import (
     ADRESSFELDER,
@@ -24,7 +26,7 @@ from ..const import (
     ZUSTANDSSCHLUESSEL,
 )
 from ..device_db import get_enum, get_layers, get_name, get_programme, hat_tabelle
-from ..exceptions import CannotConnect, InvalidAuth, mit_text
+from ..exceptions import CannotConnect, InvalidAuth, WindhagerError, mit_text
 from ..helpers import messgroesse
 from . import gemeinsam, instanzen
 from .gemeinsam import EBENENFOLGE, MELDUNGS_SENSOREN, gelesene_ebenen
@@ -182,6 +184,8 @@ class ErkennungMixin:
     aufgenommen: frozenset[str] = frozenset()
     # Was die letzte volle Erkennung davon schon gesucht hat; Fehlendes darüber hinaus liest sie nach.
     aufgenommen_geprueft: frozenset[str] = frozenset()
+    # Ob die Geräteauskunft seit dem Laden von der Steuerung kam, nicht nur aus dem gespeicherten Stand.
+    geraeteinfo_gelesen = False
 
     def aufgenommen_in(self, prefix: str) -> set[str]:
         """Die aufgenommenen Adressen (`gn/mn`) einer Funktion."""
@@ -293,21 +297,35 @@ class ErkennungMixin:
         return adressen
 
     async def _lese_geraeteinfo(self) -> None:
-        """Modell und Firmwarestand der Steuerung holen.
+        """Modell und Firmwarestand der Steuerung holen; `lookup /1` nennt nur die Knoten.
 
-        Eine Anfrage, und die einzige Stelle, an der sich die Steuerung
-        maschinenlesbar zu erkennen gibt: `lookup /1` nennt nur die Knoten.
-        Ältere Fassungen kennen den Endpunkt nicht – dann bleibt die Auskunft
-        leer und die Geräteseite zeigt weiterhin nur „Steuerung".
+        Ältere Fassungen kennen den Endpunkt nicht, dann bleibt die Auskunft leer.
+        Eine Antwort ohne bekannte Angaben lässt die bisherige stehen.
         """
-        self.geraeteinfo = await self.geraeteinfo_holen()
+        neu, bisher = await self.geraeteinfo_holen(), self.geraeteinfo
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
-        if not self.geraeteinfo:
+        if not neu or any(bisher.get(f) and not neu.get(f) for f in ("device", "version")):
             return
+        self.geraeteinfo_gelesen = True
+        if bisher and bisher | neu == bisher:
+            return
+        # Die LON-Fassung gehört zum Webserver; nach einem Tausch der Steuerung gilt sie nicht mehr.
+        gleich = bisher.get("device") == neu.get("device")
+        self.geraeteinfo = {k: w for k, w in bisher.items() if k == "lonapp" and gleich} | neu
+        self.modbus_neu_bilden()
         # Der Webserver 0.10.x nennt die Fassung seiner LON-Anwendung nur hier.
         lon, status = await self._get(f"{self.basis}/WsFUP7030/api/1.0/info/LONApp")
         if status == 200 and isinstance(lon, dict) and lon.get("version"):
             self.geraeteinfo["lonapp"] = str(lon["version"]).strip()
+
+    async def geraeteinfo_auffrischen(self) -> bool:
+        """Die Auskunft neu lesen und sagen, ob sie sich geändert hat; ein Fehlschlag lässt sie stehen."""
+        bisher = self.geraeteinfo
+        try:
+            await self._lese_geraeteinfo()
+        except (WindhagerError, aiohttp.ClientError, OSError, TimeoutError) as fehler:
+            _LOGGER.debug("Auskunft von %s nicht aufgefrischt: %s", self.host, fehler)
+        return self.geraeteinfo != bisher
 
     async def geraeteinfo_holen(self) -> dict:
         """Nur `info/deviceinfo`: Modell und Softwarestand, ohne die LON-Fassung; sonst leer."""
@@ -529,6 +547,8 @@ class ErkennungMixin:
         self._teilnamen = self._teilnamen_lesen(json_devices)
         if not self.geraeteinfo:
             await self._lese_geraeteinfo()
+        elif not nur_kern:
+            await self.geraeteinfo_auffrischen()
         if not self.werksbezeichnung:
             await self._lese_knotendaten()
         if nur_kern:

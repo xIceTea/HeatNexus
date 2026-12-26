@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -103,6 +104,7 @@ async def _erkennen(client_module, monkeypatch, program_id: str | None = None):
     monkeypatch.setattr(c, "fetch", fetch)
     monkeypatch.setattr(c, "_read_function_menus", read_function_menus)
     monkeypatch.setattr(c, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", keine_geraetetexte)
     await c._discover()
     return {d.get("oid"): d for d in c.devices}, c

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import load_standalone, requires_ha
 
 HEUTE = date(2026, 11, 20)
 
@@ -612,6 +613,48 @@ def test_eine_andere_rechenweise_bucht_die_energie_nicht_noch_einmal(bs):
         assert stand["kwh"] == pytest.approx(96)
     stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.03}, HEUTE)
     assert stand["kwh"] == pytest.approx(144)
+
+
+@requires_ha()
+def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch):
+    """Nach einem Neustart über Mitternacht kommen Wirkungsgrad und abgeschlossener Vortag zusammen."""
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    tage_k: dict[str, dict] = {}
+    archiv = SimpleNamespace(tage_k={"/1/60/0": tage_k}, zaehler=lambda _: {})
+    monkeypatch.setattr(
+        be.BrennstoffEnergie, "_sammler", property(lambda _: SimpleNamespace(archiv=archiv))
+    )
+    energie = be.BrennstoffEnergie("a", SimpleNamespace(prefix="/1/60/0", device_id="bio"))
+
+    def buchen(tag: date, grad: dict[str, float]) -> None:
+        monkeypatch.setattr(
+            be, "dt_util", SimpleNamespace(now=lambda: SimpleNamespace(date=lambda: tag))
+        )
+        lager = {"art": "pellets", "weise": "waerme"} | grad
+        monkeypatch.setattr(energie, "_lager", lambda: lager)
+        energie._buchen()
+
+    buchen(GESTERN, {"wirkungsgrad": 0.87})
+    buchen(HEUTE, {})
+    tage_k[TAG_1] = {"kwh": 120.0}
+    buchen(HEUTE, {"wirkungsgrad": 0.87})
+
+    assert energie.native_value == pytest.approx(120 / 0.87, abs=0.6)
+
+
+def test_ein_verworfener_tag_bleibt_ohne_gelesene_nennleistung_draussen(bs):
+    """Nach einem Neustart bei schweigender Steuerung gilt die zuletzt gebuchte Nennleistung."""
+    lager = {"art": "pellets", "weise": "waerme"}
+    gelesen = lager | {"wirkungsgrad": 0.87, "nennleistung": 15.0}
+    vortag = (HEUTE - timedelta(days=2)).isoformat()
+    tage = {vortag: {"kwh": 0.0, "bh": 100.0}, TAG_1: {"kwh": 400.0, "bh": 102.0}}
+    stand = {"kwh": 0.0, "ab": vortag, "gebucht": {}, "grundlage": ["waerme", 0.87]}
+    for jetzt in (gelesen, lager):
+        mit = bs.mit_letzten_werten(stand, jetzt)
+        roh = bs.tagesverbrauch(mit, tage, {}, mit_korrektur=False)
+        stand = bs.energie_buchen(stand, mit, roh, HEUTE)
+        assert stand["kwh"] == 0
 
 
 def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
