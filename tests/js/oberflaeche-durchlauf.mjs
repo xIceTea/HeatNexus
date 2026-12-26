@@ -791,10 +791,10 @@ const rueckfrageDialog = () =>
   flaeche.shadowRoot
     .querySelectorAll(".dialog")
     .find((dialog) => dialog.getAttribute("role") === "alertdialog");
-const dialogTaste = (betont) =>
+const dialogTaste = (haupttaste) =>
   rueckfrageDialog()
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont") === betont);
+    .find((taste) => taste.classList.contains("akzent") === haupttaste);
 const gruppeVon = (name) => flaeche.shadowRoot.querySelectorAll(".zp-gruppe").find((gruppe) => gruppe.dataset.gruppe === name);
 const heizprogrammWaehlen = (entity) => {
   const wahl = gruppeVon("heizen").querySelector(".zp-wahl");
@@ -886,7 +886,7 @@ if (programmZwei) {
   if (feld) feld.value = "  Winter ";
   const uebernehmen = dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"));
+    .find((taste) => taste.classList.contains("akzent"));
   uebernehmen.ausloesen("click");
   // Bis die Antwort da ist, nimmt die Taste keinen zweiten Druck an.
   const gesperrt = uebernehmen.disabled === true;
@@ -988,7 +988,7 @@ if (nameZwei) {
   sollwert.ausloesen("change");
   dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"))
+    .find((taste) => taste.classList.contains("akzent"))
     .ausloesen("click");
   for (let runde = 0; runde < 10; runde++) await Promise.resolve();
   const sichtbareRueckmeldungen = () =>

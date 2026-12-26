@@ -896,6 +896,10 @@ def test_ein_leeres_feld_schreibt_keine_null(dialog):
     assert "leeres Feld: nichts geschrieben, Fenster offen" in dialog["faelle"]
 
 
+def test_rot_bestaetigt_nur_verlust_oder_stillstand(dialog):
+    assert "Farbe der Bestätigung: rot nur bei Verlust oder Stillstand" in dialog["faelle"]
+
+
 def test_ein_abgebrochener_dialog_schreibt_nichts(dialog):
     assert "Abbruch: kein Schreibvorgang" in dialog["faelle"]
 

@@ -76,6 +76,7 @@ export const BefundEingabeMixin = (Basis) =>
       this._befundFenster({
         titel: this._t("Zähler zurücksetzen?"),
         ja: this._t("Zurücksetzen"),
+        art: "verwerfen",
         nachher: () => this._vorgangHolen(b),
         fehltext: this._t("Die Steuerung hat die Eingabe nicht angenommen."),
         modi: [{
@@ -465,7 +466,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _erledigungLoeschen(b, tag) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
         this._befundNachSchreiben();
@@ -486,7 +487,7 @@ export const BefundEingabeMixin = (Basis) =>
           ? this._warnlevelText(l.ohne, lagerraum.hoechst)
           : this._t("Das Warnlevel Lagerraum der Steuerung bleibt unverändert."));
       }
-      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
         this._befundNachSchreiben();
@@ -647,7 +648,7 @@ export const BefundEingabeMixin = (Basis) =>
      * Ein Eingabefenster. Je Eintrag in `modi`: `frage`, `felder`, `lesen` (Werte oder `null` bei ungültiger
      * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach folgt `nachher`, und die Auswertung lädt neu.
      */
-    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), nachher = null, fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
+    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), art: tastenart = "akzent", nachher = null, fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
       const schleier = element("div", "schleier");
       const dialog = element("div", "dialog befund-form");
       const frage = element("div", "dialog-text");
@@ -677,7 +678,7 @@ export const BefundEingabeMixin = (Basis) =>
       dialog.querySelectorAll(".befund-umschalt").forEach((taste) => taste.addEventListener("click", () => (fehler.hidden = true)));
       const leiste = element("div", "dialog-leiste");
       const abbrechen = element("button", "dialog-taste", this._t("Abbrechen"));
-      const sichern = element("button", "dialog-taste akzent", ja);
+      const sichern = element("button", `dialog-taste ${tastenart}`, ja);
       abbrechen.type = sichern.type = "button";
       leiste.append(abbrechen, sichern);
       dialog.append(fehler, leiste);

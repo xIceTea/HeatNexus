@@ -373,9 +373,9 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
-def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
-    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
-    regel = _regel(".dialog-taste.betont")
+def test_die_rote_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
+    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die rote Taste folgt ihm."""
+    regel = _regel(".dialog-taste.verwerfen")
     assert "color: var(--hn-verwerfen-text)" in regel
     assert "fehler-schrift" not in regel
 

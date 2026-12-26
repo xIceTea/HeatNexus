@@ -276,7 +276,7 @@ export const WartungMixin = (Basis) =>
     _wartungBehaelter(eintrag) {
       const taste = this._wartungTaste(eintrag.titel, async () => {
         const frage = this._t("Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.");
-        if (!(await this._bestaetigen(eintrag.titel, frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, frage, null, { art: "verwerfen" }))) return;
         try {
           await this._hass.callService("button", "press", { entity_id: eintrag.entity });
           this._melden(this._t("An die Steuerung übertragen."));
@@ -521,6 +521,7 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = await this._bestaetigen(this._t("Nachtrag rückgängig machen?"), null, null, {
         ja: "Rückgängig machen",
+        art: "verwerfen",
         klasse: "zn-dialog",
         inhalt: [ort, ergebnis, bleibt, grund, lage],
         weiter,
@@ -611,7 +612,6 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = this._bestaetigen(this._t("Zählerstand nachtragen"), null, null, {
         ja: "Nachtragen",
-        art: "akzent",
         klasse: "zn-dialog",
         inhalt: [ort, umschalter, feldzeile, ergebnis, endgueltig, grund, lage],
         fokus: feld,

@@ -52,7 +52,7 @@ export const DIALOG = `
   }
   .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .dialog-taste:hover:where(:not(:disabled)) { background: var(--hn-linie); }
-  .dialog-taste.verwerfen, .dialog-taste.betont { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
+  .dialog-taste.verwerfen { background: var(--hn-verwerfen); border-color: var(--hn-verwerfen-rand);
     color: var(--hn-verwerfen-text); }
   .dialog-taste.akzent {
     color: var(--hn-haupttaste-text); background: var(--hn-haupttaste);

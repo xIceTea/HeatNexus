@@ -893,7 +893,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     abbrechen.textContent = this._t("Schließen");
     const speichern = document.createElement("button");
     speichern.type = "button";
-    speichern.className = "dialog-taste betont";
+    speichern.className = "dialog-taste akzent";
     speichern.textContent = this._t("Bearbeiten");
     // Ein Programm aus Zeitfenstern lässt sich nur ansehen.
     speichern.hidden = istFensterprogramm(bloecke);

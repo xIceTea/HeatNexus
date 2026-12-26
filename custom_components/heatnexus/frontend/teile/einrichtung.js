@@ -290,7 +290,7 @@ export const EinrichtungMixin = (Basis) =>
             this._t("Profil wechseln?"),
             this._t("Nicht gespeicherte Änderungen gehen dabei verloren."),
             null,
-            { ja: this._t("Wechseln") }
+            { ja: this._t("Wechseln"), art: "verwerfen" }
           ));
         if (!ja) {
           wahl.value = kreis.konfig.profil;
@@ -394,7 +394,7 @@ export const EinrichtungMixin = (Basis) =>
         this._t("Hausmodell neu lernen?"),
         this._t("Die Automatik verwirft die gelernten Hauswerte und rechnet sie aus der Aufzeichnung neu. Das lohnt sich nach geänderten Räumen oder Umbauten."),
         null,
-        { ja: this._t("Neu lernen") }
+        { ja: this._t("Neu lernen"), art: "verwerfen" }
       );
       if (!ja) return;
       await this._automatikAufruf({ type: "heatnexus/automatik/hausmodell_neu", heizkreis: kreis.heizkreis });
@@ -405,7 +405,7 @@ export const EinrichtungMixin = (Basis) =>
         this._tMit("Automatik für {name} entfernen?", { name: kreis.name }),
         this._t("Eigene Eingriffe an der Steuerung werden zurückgenommen. Einstellungen und Protokoll gehen verloren."),
         null,
-        { ja: this._t("Entfernen") }
+        { ja: this._t("Entfernen"), art: "verwerfen" }
       );
       if (!ja) return;
       const verwerfen = () => this._automatikEntwurfVerwerfen(kreis.heizkreis);
