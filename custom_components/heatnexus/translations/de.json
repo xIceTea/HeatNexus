@@ -15,7 +15,7 @@
       "default": "Die Anlage ist eingerichtet und steht unter „HeatNexus“ in der Seitenleiste."
     },
     "error": {
-      "cannot_connect": "Keine Antwort von {adresse}. Bitte prüfe, ob die Steuerung eingeschaltet ist. Ihre IP-Adresse steht im Router.",
+      "cannot_connect": "Keine Antwort von {adresse}. Bitte prüfe, ob die Steuerung eingeschaltet ist und die IP-Adresse stimmt. Im Router findest du sie in der Liste der verbundenen Geräte.",
       "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte stelle im Router einen anderen Adressbereich ein.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte trage die IP-Adresse ein.",
       "invalid_auth": "Anmeldung abgelehnt. Bitte prüfe das Passwort. Der Benutzername ist ab Werk „USER“.",
@@ -478,7 +478,7 @@
       "bestaetigung_fehlt": "Bitte bestätige, dass die Steuerung mit allem entfernt werden soll.",
       "already_configured": "Diese Adresse steht schon in dieser Heizung.",
       "steuerung_eingerichtet": "Diese Steuerung ist bereits unter „{eintrag}“ eingerichtet.",
-      "cannot_connect": "Keine Antwort von {adresse}. Bitte prüfe, ob die Steuerung eingeschaltet ist. Ihre IP-Adresse steht im Router.",
+      "cannot_connect": "Keine Antwort von {adresse}. Bitte prüfe, ob die Steuerung eingeschaltet ist und die IP-Adresse stimmt. Im Router findest du sie in der Liste der verbundenen Geräte.",
       "reserviertes_netz": "Keine Antwort von {adresse}. Die Bereiche 10.254.253.x, 10.8.x.x und 10.9.x.x nutzt die Steuerung intern; im Heimnetz dürfen sie nicht vorkommen. Bitte stelle im Router einen anderen Adressbereich ein.",
       "name_unbekannt": "Der Name {adresse} ist im Netz nicht bekannt. Bitte trage die IP-Adresse ein.",
       "invalid_auth": "Anmeldung abgelehnt. Bitte prüfe das Passwort. Der Benutzername ist ab Werk „USER“.",

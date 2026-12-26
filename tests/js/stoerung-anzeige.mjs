@@ -80,7 +80,7 @@ const kopf = (states, k) => {
   const still = kopf(ausfallSeit(HEUTE), kreis());
   gleich("Automatik: bei Ausfall wartet sie und nennt die Uhrzeit", [still.marke, still.hinweis], [
     "Wartet auf die Steuerung",
-    `Die Steuerung antwortet seit ${uhr(HEUTE)} Uhr nicht. Ihre Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.`,
+    `Die Steuerung antwortet seit ${uhr(HEUTE)} Uhr nicht. Die Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.`,
   ]);
   const gestern = kopf(ausfallSeit(GESTERN), kreis()).hinweis;
   gleich("Automatik: ein Ausfall seit gestern steht mit Datum", gestern.includes(`${GESTERN.toLocaleDateString("de-DE")} ${uhr(GESTERN)}`), true);

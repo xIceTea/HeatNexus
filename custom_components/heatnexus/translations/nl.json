@@ -15,7 +15,7 @@
       "default": "De installatie is ingericht en staat als “HeatNexus” in de zijbalk."
     },
     "error": {
-      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld. Het IP-adres staat in de router.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld en het IP-adres klopt. In de router vind je het in de lijst met verbonden apparaten.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
@@ -478,7 +478,7 @@
       "bestaetigung_fehlt": "Bevestig dat de regelaar met alles wat eraan hangt moet worden verwijderd.",
       "already_configured": "Dit adres hoort al bij deze verwarmingsinstallatie.",
       "steuerung_eingerichtet": "Deze regelaar is al ingesteld in “{eintrag}”.",
-      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld. Het IP-adres staat in de router.",
+      "cannot_connect": "Geen antwoord van {adresse}. Controleer of de regelaar is ingeschakeld en het IP-adres klopt. In de router vind je het in de lijst met verbonden apparaten.",
       "reserviertes_netz": "Geen antwoord van {adresse}. De regelaar gebruikt de bereiken 10.254.253.x, 10.8.x.x en 10.9.x.x intern; in het thuisnetwerk mogen ze niet voorkomen. Stel in de router een ander adresbereik in.",
       "name_unbekannt": "De naam {adresse} is in het netwerk niet bekend. Vul het IP-adres in.",
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",

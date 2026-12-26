@@ -15,7 +15,7 @@
       "default": "The system is set up and appears as “HeatNexus” in the sidebar."
     },
     "error": {
-      "cannot_connect": "No response from {adresse}. Please check that the controller is powered on. Its IP address is shown in the router.",
+      "cannot_connect": "No response from {adresse}. Please check that the controller is switched on and the IP address is correct. Your router lists it under connected devices.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
@@ -478,7 +478,7 @@
       "bestaetigung_fehlt": "Please confirm that the controller should be removed with everything attached to it.",
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
-      "cannot_connect": "No response from {adresse}. Please check that the controller is powered on. Its IP address is shown in the router.",
+      "cannot_connect": "No response from {adresse}. Please check that the controller is switched on and the IP address is correct. Your router lists it under connected devices.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",

@@ -561,8 +561,8 @@ export const AutomatikMixin = (Basis) =>
       if (ausfall) {
         stand.hinweis = this._ausfallSatz(
           ausfall,
-          "Die Steuerung antwortet seit {zeit} Uhr nicht. Ihre Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.",
-          "Die Steuerung antwortet nicht. Ihre Werte sind veraltet. Eingriffe sind erst wieder möglich, wenn sie antwortet."
+          "Die Steuerung antwortet seit {zeit} Uhr nicht. Die Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.",
+          "Die Steuerung antwortet nicht. Die Werte sind veraltet. Eingriffe sind erst wieder möglich, wenn sie antwortet."
         );
       }
       if (ausfall && kreis.konfig.aktiv) return { ...stand, art: "keine_daten", marke: this._t("Wartet auf die Steuerung") };
