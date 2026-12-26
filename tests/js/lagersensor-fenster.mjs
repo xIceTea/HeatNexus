@@ -177,6 +177,12 @@ await fall("Liefertag über „Min“ hinweg: der Satz zum Warnlevel erscheint",
   gleich(oeffnen({ ...lieferung, zuletzt_eingetragen: undefined }, undefined).setzen(tagVor(9)), undefined);
 });
 
+await fall("Erklärung: gemessener und gerechneter Vorrat", () => {
+  const { element } = panelBauen();
+  const text = (angaben) => element._befundHilfe(befund(angaben));
+  gleich([text({ gemessen: { zeit: zeitVor(0), veraltet: false } }).startsWith("Den Vorrat misst"), text({}).startsWith("Den Vorrat misst")], [true, false]);
+});
+
 await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
   setzen({ Menge: "4" });

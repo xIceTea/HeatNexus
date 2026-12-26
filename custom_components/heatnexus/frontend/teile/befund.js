@@ -93,6 +93,9 @@ const HILFE_ABGAS =
 const HILFE_BRENNSTOFF =
   "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Stimmt er nicht mit dem Lager überein, trage den gezählten Vorrat ein. Beim LogWIN zählt jeder Anheizvorgang mit der eingestellten Füllmenge. Der LogWIN Klassik fasst 37\u202fkg Buche.";
 
+const HILFE_LAGERSENSOR =
+  "Den Vorrat misst der eigene Sensor am Lager. Bleibt drei Tage lang ein neuer Messwert aus, zieht HeatNexus vom letzten den Verbrauch ab. Passt der Vorrat nicht zum Lager, den Sensor in Home Assistant prüfen.";
+
 const HILFE_WAERMEPUMPE =
   "Die Karte zeigt, ob die Wärmepumpe schlechter arbeitet als nach der letzten Reinigung des Verdampfers. Das Wetter ist herausgerechnet. Ab 10\u202f% Verlust erscheint ein Hinweis. Dann den Verdampfer auf Laub und Schmutz prüfen.";
 
@@ -310,6 +313,7 @@ export const BefundMixin = (Basis) =>
     _befundHilfe(b) {
       if (b.art === "strompreis") return this._spHilfe(b);
       if (b.art === "heizkosten") return this._hkHilfe();
+      if (b.art === "brennstoff" && (b.angaben || {}).gemessen) return this._t(HILFE_LAGERSENSOR);
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
       const einstellungen = (b.vergleich || {}).einstellungen || [];
