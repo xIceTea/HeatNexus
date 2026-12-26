@@ -853,6 +853,53 @@ async def test_nachholen_endet_nach_wenigen_fehlschlaegen(lauf, weg, vermerk):
     assert anlage.geschrieben == []
 
 
+def _unlesbar(anlage, was: str) -> None:
+    if was == "tarifliste":
+        anlage.tarifliste = (None, 503)
+    else:
+        anlage.nicht_lesbar = {"60/5"}
+
+
+@pytest.mark.parametrize("was", ["tarifliste", "energy_pilot"])
+async def test_ohne_lesbare_bedingungen_bleibt_die_kategorie_hoechstens_eine_stunde(lauf, was):
+    """Die Kategorie gilt für ihre Stunde; danach steht sie neutral, bis wieder geliefert wird."""
+    anlage, lieferung = neu(lauf)
+    abends = JETZT + timedelta(hours=8)
+    await lieferung.takt(quelle(lauf), abends, 60)
+    assert anlage.werte[oid("59/103")] == "2"
+    _unlesbar(anlage, was)
+    anlage.geschrieben.clear()
+    for minuten in (1, 30, 60):
+        await lieferung.takt(quelle(lauf), abends + timedelta(minutes=minuten), 60)
+    assert anlage.geschrieben == []
+    for minuten in (61, 62):
+        await lieferung.takt(quelle(lauf), abends + timedelta(minutes=minuten), 60)
+    assert anlage.geschrieben == [("59/103", "1")]
+    anlage.tarifliste, anlage.nicht_lesbar = ({"data": []}, 200), set()
+    assert await lieferung.takt(quelle(lauf), abends, 60) == lauf.LIEFERT
+    assert anlage.werte[oid("59/103")] == "2"
+
+
+async def test_eine_stumme_steuerung_verbraucht_keine_versuche_zum_neutralstellen(lauf):
+    anlage, lieferung = neu(lauf)
+    abends = JETZT + timedelta(hours=8)
+    await lieferung.takt(quelle(lauf), abends, 60)
+    _unlesbar(anlage, "tarifliste")
+    anlage.nicht_lesbar = {"59/103"}
+    for minuten in range(1, 90):
+        await lieferung.takt(quelle(lauf), abends + timedelta(minutes=minuten), 60)
+    assert lieferung.ausstehend and not lieferung.aufgegeben
+
+
+async def test_ohne_lesbare_liste_bleibt_der_tarif_des_bediengeraets_stehen(lauf):
+    anlage, lieferung = neu(lauf, kategorien=[0])
+    anlage.werte[oid("59/103")] = "0"
+    _unlesbar(anlage, "tarifliste")
+    for minuten in (0, 90):
+        await lieferung.takt(quelle(lauf), JETZT + timedelta(minutes=minuten), 60)
+    assert anlage.geschrieben == []
+
+
 async def test_ohne_eigene_lieferung_entsteht_kein_vermerk(lauf):
     """Nicht lesbar und nie geliefert: Der Wert in der Anlage gehört nicht HeatNexus."""
     anlage, lieferung = neu(lauf)

@@ -109,6 +109,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
 - Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
 - Strompreis: Ein Preis in einer anderen Währung zählt nicht mehr als eigene.
+- AeroWIN: Eine alte Preiskategorie bleibt nach einem Lesefehler höchstens eine Stunde stehen.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
 - Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.

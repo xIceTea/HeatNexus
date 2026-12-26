@@ -38,6 +38,8 @@ RUECKLESEN_PAUSE_S = 1.0
 PRUEFVERSUCHE = 5
 # Adresse fehlt; jeder andere Status beim Lesen der Metadaten gilt als vorübergehend.
 FEHLT = (404, 409)
+# Eine Kategorie gilt für ihre Stunde; so lange bleibt sie ohne lesbare Bedingungen stehen.
+UNKLAR_MAX = timedelta(hours=1)
 # Beim Beenden höchstens so lange auf einen laufenden Takt warten, dann bricht er ab.
 # Eine einzelne Anfrage an die Steuerung kann bis zu `ANFRAGE_TIMEOUT` dauern.
 BEENDEN_WARTEN_S = 10.0
@@ -168,6 +170,8 @@ class Lieferung:
         self.letzter: dict[str, Any] = {}
         # Die letzte Tarifliste war leer: Das Bediengerät liefert nicht selbst.
         self.zustaendig = False
+        # Seit wann Tarifliste oder Energy Pilot nicht zu lesen sind.
+        self.unklar_seit: datetime | None = None
         self.beendet = False
         # Beim Beenden lief eine Umstellung des Energy Pilot; ihr Ende holt das Neutralstellen nach.
         self.neutral_offen = False
@@ -205,6 +209,8 @@ class Lieferung:
                 self._laufender = None
         self.letzter["grund"] = grund
         self.grund = grund
+        if grund not in (GRUND_LISTE, GRUND_LESEN, GRUND_GESTOPPT):
+            self.unklar_seit = None
         self._protokollieren(grund)
         return grund
 
@@ -218,6 +224,8 @@ class Lieferung:
         liste = await self._tarifliste() if self.praefix else GRUND_KEINE_WAERMEPUMPE
         if liste:
             self._ohne_lieferung(liste)
+            if liste == GRUND_LISTE:
+                await self._neutral_nach_frist(jetzt)
             return GRUND_GESTOPPT if self.gestoppt else liste
         self.zustaendig = True
         if self.gestoppt or self.nur_neutral:
@@ -227,6 +235,8 @@ class Lieferung:
         if bedingung:
             if bedingung == GRUND_BEDINGUNG:
                 await self._neutral()
+            else:
+                await self._neutral_nach_frist(jetzt)
             return bedingung
         werte = self._werte(quelle, jetzt)
         if werte is None:
@@ -514,6 +524,18 @@ class Lieferung:
         self.letzter["neutral"] = "ok"
         self.kategorien = [rechnung.MITTEL]
         self.neutral_fehler = 0
+
+    async def _neutral_nach_frist(self, jetzt: datetime) -> None:
+        """Ohne lesbare Bedingungen eine abgelaufene Kategorie zurückstellen."""
+        self.unklar_seit = self.unklar_seit or jetzt
+        # Hat das Bediengerät zuletzt selbst geliefert, bleiben seine Werte unberührt.
+        if not (self.zustaendig and self.ausstehend) or self.nur_neutral:
+            return
+        if jetzt - self.unklar_seit < UNKLAR_MAX:
+            return
+        # Antwortet die ganze Steuerung nicht, zählt das nicht als gescheitertes Neutralstellen.
+        if await self.client.nachlesen(self._oid(KATEGORIE)) is not None:
+            await self._neutral()
 
     async def _kategorie_lesen(self) -> int | None:
         """`59/103` Preiskategorie; ein unerwarteter Wert wird nach kurzer Pause erneut gelesen."""
