@@ -327,7 +327,7 @@ export const WartungMixin = (Basis) =>
         if (art === "press") await this._hass.callService("button", "press", { entity_id: sack.entity }, undefined, false);
         else await this._hass.callService("heatnexus", "brennstoff_sack_zuruecknehmen", {}, { entity_id: sack.entity }, false);
         this._melden(art === "press" ? this._tMit("Sack mit {kg}\u202fkg gebucht.", { kg }) : this._tMit("Sack mit {kg}\u202fkg zurückgenommen.", { kg }));
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Sack nicht gebucht", err);
         const keiner = err && err.translation_key === "sack_nicht_zurueck";

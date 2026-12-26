@@ -58,6 +58,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
 - Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
 - Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
+- Automatik: Nach einem Ausfall der Steuerung beginnt ein Eingriff erst mit frischen Werten.
 - Zähler: Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
@@ -80,6 +81,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
+- Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
 - Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
 - PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.

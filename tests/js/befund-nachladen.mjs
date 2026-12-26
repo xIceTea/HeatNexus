@@ -177,6 +177,61 @@ pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", ge
   pruefen(abrufe === 5 && zurueck._daten.anlagen.length === 1, "Nach dem Wiedereinsetzen folgt der ausstehende Versuch", abrufe);
 }
 
+// Gespeichert wird, während ein Abruf mit dem alten Stand unterwegs ist.
+{
+  const mitten = new klasse();
+  const stand = (bestand) => ({ anlagen: { "anlage-1": { bestand } } });
+  const antworten = [];
+  mitten._hass = { states: {}, callWS: () => new Promise((fertig) => antworten.push(fertig)) };
+  mitten._zeichnen = () => {};
+  mitten._befund = stand(1).anlagen;
+  const abwarten = async () => {
+    for (let runde = 0; runde < 12; runde++) await Promise.resolve();
+  };
+  mitten._befundLaden();
+  await abwarten();
+  mitten._befundNachSchreiben();
+  antworten[0](stand(2));
+  await abwarten();
+  pruefen(antworten.length === 2, "Nach dem Speichern folgt dem laufenden Abruf ein zweiter", antworten.length);
+  pruefen(mitten._befund["anlage-1"].bestand === 1, "Bis dahin bleibt der gezeigte Stand stehen", mitten._befund);
+  antworten[1](stand(5));
+  await abwarten();
+  pruefen(mitten._befund["anlage-1"].bestand === 5 && antworten.length === 2, "Danach steht der gespeicherte Stand da", mitten._befund);
+}
+
+// Solange die Anordnung fehlt, geht keine Änderung hinaus; sie ersetzte den gespeicherten Reiter.
+{
+  const ohne = new klasse();
+  const gesendet = [];
+  let geht = false;
+  ohne._hass = {
+    states: {},
+    connected: true,
+    callWS: async (nachricht) => {
+      gesendet.push(nachricht.type);
+      if (!geht) throw new Error("Connection lost");
+      return { uebersicht: { versteckt: ["a", "b"] } };
+    },
+  };
+  ohne._zeichnen = ohne._zeichnenAnOrt = () => {};
+  ohne._melden = () => {};
+  const warnen = console.warn;
+  console.warn = () => {};
+  await ohne._anordnungHolen();
+  geht = true;
+  ohne._reiter = "uebersicht";
+  ohne._anordnungSetzen({ versteckt: ["c"] });
+  await ohne._anordnungSchreiben();
+  pruefen(!gesendet.includes("heatnexus/anordnung/setzen"), "Ohne geladene Anordnung wird keine gespeichert", gesendet);
+  await ohne._anordnungHolen();
+  pruefen(ohne._anordnung.uebersicht.versteckt.length === 2, "Die gespeicherte Anordnung gilt nach dem Laden wieder", ohne._anordnung);
+  ohne._anordnungSetzen({ versteckt: ["a", "b", "c"] });
+  await ohne._anordnungSchreiben();
+  console.warn = warnen;
+  pruefen(gesendet.includes("heatnexus/anordnung/setzen"), "Danach speichert eine Änderung wieder", gesendet);
+}
+
 // Ein dauernd offener Reiter erneuert den Stand, ein verdeckter nicht.
 {
   const offen = new klasse();

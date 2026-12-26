@@ -573,6 +573,11 @@ export const AnordnenMixin = (Basis) =>
    * anzufassen.
    */
   _anordnungSichern(reiter, anordnung) {
+    // Der Server ersetzt den ganzen Reiter; ohne den geladenen Stand ginge der gespeicherte verloren.
+    if (this._anordnungFehlt) {
+      this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+      return;
+    }
     this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
     this._speicherNutzlast = { reiter, anordnung };

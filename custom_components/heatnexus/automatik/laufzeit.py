@@ -639,6 +639,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.ruecknahme_offen and self.konfig["modus"] != "schalten":
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
+        if lage.stumm:
+            # Zugestimmt wird einem Eingriff nach frischen Werten; so lange bleibt die Empfehlung offen.
+            self._bestaetigt_offen |= bestaetigung
+            bestaetigung = False
         await self._messwoche_wechseln(jetzt)
         lage = await self._handeingriff_pruefen(lage, jetzt)
         kandidat = self._kandidat(lage, bestaetigung)
@@ -660,7 +664,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.steller.empfohlen:
             self._empfohlen(jetzt, entscheidung)
             return
-        ueberholt = self._empfehlung_ueberholt(kandidat, takt)
+        ueberholt = self._empfehlung_ueberholt(kandidat, takt and not lage.stumm)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
         offen = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
         self._setzen(entscheidung.zustand, entscheidung.begruendung, offen)
@@ -1505,8 +1509,17 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """`0/0` Aussentemperatur der Anlage; ein defekter Fühler meldet dort etwa −51 °C."""
         return eingaben.temperatur(self._wert("/0/0/0"), eingaben.AUSSEN_BEREICH)
 
+    def _schweigt(self) -> bool:
+        """Ob die Werte der Steuerung alt sind: Ausfall, oder seit dem Start noch kein Abruf."""
+        antwortet = getattr(self.coordinator, "last_update_success", True)
+        return not (antwortet and self.coordinator.erste_antwort.is_set())
+
+    def _aussen_alt(self) -> bool:
+        """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""
+        return not self.konfig.get("aussen") and self._schweigt()
+
     def _daempfen(self, jetzt: datetime) -> None:
-        if (at := self._aussen()) is None:
+        if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
         if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
@@ -1611,7 +1624,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _lernen(self, jetzt: datetime) -> None:
         """Messwerte für die Prognosekorrektur und den Verlauf des Tages ablegen."""
-        at = self._aussen()
+        alt = self._aussen_alt()
+        at = None if alt else self._aussen()
         self.temperatur.messen(jetzt, at)
         self.pv.prognose_merken(jetzt, self.kwh(self.konfig.get("pv")))
         self._pv_tag_merken(jetzt)
@@ -1619,7 +1633,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.pv.ist_merken(jetzt, self.kwh(self.konfig["pv_ist"]))
         self._tag_beginnen(jetzt.date().isoformat())
         stunde = self.verlauf["stunden"].setdefault(str(jetzt.hour), {})
-        if "at" not in stunde:
+        if alt:
+            # Die Räume liefern weiter; die Außentemperatur dieser Stunde kommt mit dem nächsten Abruf.
+            stunde.setdefault("raum", self._raum())
+        elif "at" not in stunde:
             gedaempft = round(self.stufen[1], 2) if self.stufen else None
             stunde.update(at=at, raum=self._raum(), gedaempft=gedaempft)
 
@@ -1768,6 +1785,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             at_steuerung=self._aussen_anlage(),
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
+            stumm=self._schweigt(),
             pausenende_zaehlt=self._pausenende_zaehlt(),
             **self._vorrang_lage(jetzt),
             **self._brand_lage(jetzt),
