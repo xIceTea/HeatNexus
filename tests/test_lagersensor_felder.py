@@ -133,6 +133,8 @@ def test_zwei_kessel_haben_eigene_felder():
 
     neu: dict = {}
     eingabe = {"lager_messwert_2": LAGER, "lager_voll_2": 40, "lager_voll": 6}
+    # Die Richtung hat im Formular immer einen Wert.
+    eingabe |= {"lager_min_sinn": "an", "lager_min_sinn_2": "an"}
     lf.uebernehmen({}, neu, eingabe, list(kessel))
     assert neu == {"lagersensoren": {"/1/60/0": {"messwert": LAGER, "voll": 40.0}}}
 
@@ -153,3 +155,25 @@ def test_die_zuordnung_folgt_einer_umbenennung():
     offen = optionen(MIN)
     optionen_nachziehen(offen, {MIN: "binary_sensor.neu"})
     assert offen == optionen("binary_sensor.neu")
+
+
+@pytest.mark.parametrize("feld", ["min", "max", "messwert"])
+def test_der_volle_bestand_bleibt_bei_jedem_sensor(feld):
+    from custom_components.heatnexus import lagersensor_felder as lf
+
+    neu: dict = {}
+    eingabe = {f"lager_{feld}": "sensor.x", "lager_min_sinn": "an", "lager_voll": 6}
+    lf.uebernehmen({}, neu, eingabe, ["/1/60/0"])
+    assert neu["lagersensoren"]["/1/60/0"]["voll"] == 6.0
+    ohne: dict = {}
+    lf.uebernehmen({}, ohne, {"lager_min_sinn": "an", "lager_voll": 6}, ["/1/60/0"])
+    assert ohne == {}
+
+
+def test_ein_beim_oeffnen_unbekannter_kessel_behaelt_seine_zuordnung():
+    from custom_components.heatnexus import lagersensor_felder as lf
+
+    gespeichert = {"lagersensoren": {"/1/60/0": {"min": MIN}, "/1/61/0": {"messwert": LAGER}}}
+    neu: dict = {}
+    lf.uebernehmen(gespeichert, neu, {"lager_min_sinn": "an"}, ["/1/60/0", "/1/61/0"])
+    assert neu["lagersensoren"] == {"/1/61/0": {"messwert": LAGER}}

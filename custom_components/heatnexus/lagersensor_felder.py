@@ -21,7 +21,7 @@ import voluptuous as vol
 
 from .befund.brennstoff import EINHEIT
 from .befund.brennstofflauf import kesselziele, vorgabe
-from .befund.lagersensor import EINHEITEN
+from .befund.lagersensor import OHNE_WERT, einheit_passt
 from .befund.lagerzuordnung import (
     AN,
     AUS,
@@ -115,7 +115,7 @@ def _zuordnung(eingabe: Mapping[str, Any], nr: int) -> dict[str, Any]:
     neu |= {sinn(art): wert(sinn(art)) or AN for art in SCHALTER if art in neu}
     if MIN in neu and wert(MIN_BESTAND) is not None:
         neu[MIN_BESTAND] = float(wert(MIN_BESTAND))
-    if (MAX in neu or MESSWERT in neu) and wert(VOLL):
+    if neu and wert(VOLL):
         neu[VOLL] = float(wert(VOLL))
     return neu
 
@@ -126,9 +126,14 @@ def uebernehmen(
     eingabe: Mapping[str, Any],
     kessel: Sequence[str],
 ) -> None:
-    """Die Zuordnungen in die Optionen setzen; ein Kessel ohne Feld behält seine."""
+    """Die Zuordnungen in die Optionen setzen; ein Kessel ohne Feld behält seine.
+
+    Ein Kessel, der erst nach dem Öffnen des Dialogs bekannt wurde, hat keine Felder in der Eingabe.
+    """
     zuordnungen = dict(je_anlage.get(CONF_LAGERSENSOREN) or {})
     for nr, prefix in enumerate(kessel):
+        if schluessel(sinn(MIN), nr) not in eingabe:
+            continue
         zuordnungen.pop(prefix, None)
         if zuordnung := _zuordnung(eingabe, nr):
             zuordnungen[prefix] = zuordnung
@@ -160,7 +165,7 @@ def fehler(
 
 def _vergeben(hass: HomeAssistant, entry: ConfigEntry, optionen: Mapping[str, Any]) -> list[str]:
     """Jede am Lager zugeordnete Entität, über alle Kessel, Steuerungen und Einträge."""
-    andere = [
+    andere: list[Mapping[str, Any]] = [
         e.options or {}
         for e in hass.config_entries.async_entries(DOMAIN)
         if e.entry_id != entry.entry_id
@@ -185,9 +190,9 @@ def _unvollstaendig(
         return BESTAND_FEHLT, MIN_BESTAND
     zustand = hass.states.get(zuordnung.get(MESSWERT, ""))
     # Ohne Wert fehlt oft auch die Einheit; dann zählt sie erst mit der ersten Messung.
-    if zustand is None or zustand.state in ("unavailable", "unknown"):
+    if zustand is None or zustand.state in OHNE_WERT:
         return None
     einheit = zustand.attributes.get("unit_of_measurement")
     if einheit == "%":
         return None if voll else (VOLL_FEHLT, VOLL)
-    return None if einheit in EINHEITEN[art] else (EINHEIT_FREMD, MESSWERT)
+    return None if einheit_passt(einheit, art) else (EINHEIT_FREMD, MESSWERT)
