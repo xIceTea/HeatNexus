@@ -52,6 +52,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Automatik: Fallen viele Raumfühler aus, endet „Nur Warmwasser“ jetzt nach zwei Stunden.
+- Automatik: Ein dauerhaft offener Fensterkontakt hält „Nur Warmwasser“ nicht mehr fest.
+- Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
+- Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
+- Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
