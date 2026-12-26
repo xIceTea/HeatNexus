@@ -46,7 +46,7 @@ steht das Schaubild ganz oben.
 <a id="im-blick"></a>
 
 **Im Blick.** Die Karte „Im Blick“ zeigt ausgewählte Kennwerte aus Auswertung und
-Wartung. Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und jeder
+Wartung. Ohne eigene Wahl stehen dort ein eingetragener Vorrat, die nächste Pflege und jeder
 Kennwert mit Hinweis. Im Fenster eines Kennwerts legt der Schalter „In Übersicht
 zeigen“ ihn in die Karte oder nimmt ihn wieder heraus. Unter „Anordnung“ fügt
 „+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
