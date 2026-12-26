@@ -410,7 +410,7 @@ def test_die_taste_setzt_den_rest_auf_das_intervall():
     eintrag = pflege.laufzeit_erledigt({"rest": 3.0}, HEUTE, 500.0)
 
     assert eintrag["rest"] == 500.0
-    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste"}]
+    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste", "zuwachs": 497.0}]
 
 
 def test_der_rest_steht_hoechstens_auf_dem_intervall():

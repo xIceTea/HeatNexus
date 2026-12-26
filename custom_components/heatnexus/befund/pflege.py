@@ -295,7 +295,8 @@ def laufzeit_abziehen(
 def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -> dict[str, Any]:
     """Nach der Reinigung: Rest auf das Intervall, heute als Erledigung über die Taste."""
     neu = zuletzt_gesetzt(eintrag, heute.isoformat(), "taste")
-    return laufzeit_stand(neu, zahl(intervall) or 0.0, heute, intervall)
+    neu = laufzeit_stand(neu, zahl(intervall) or 0.0, heute, intervall)
+    return _zuwachs_merken(eintrag, neu, heute.isoformat())
 
 
 def laufzeit_nachgetragen(
@@ -305,7 +306,79 @@ def laufzeit_nachgetragen(
     if tag == heute:
         return laufzeit_erledigt(eintrag, heute, intervall)
     neu = zuletzt_gesetzt(eintrag, tag.isoformat(), "nachgetragen")
-    return laufzeit_angleichen(eintrag, neu, heute, intervall)
+    neu = laufzeit_angleichen(eintrag, neu, heute, intervall)
+    return _zuwachs_merken(eintrag, neu, tag.isoformat())
+
+
+def _mit_zuwachs(eintrag: dict[str, Any], tag: str, zuwachs: float | None) -> dict[str, Any]:
+    """Den Eintrag eines Tages mit anderem `zuwachs`; `None` heißt unbekannt."""
+    liste = [dict(e) for e in eintrag["erledigt"]]
+    for e in liste:
+        if e["tag"] == tag:
+            e.pop("zuwachs", None)
+            if zuwachs is not None:
+                e["zuwachs"] = round(zuwachs, 6)
+    return eintrag | {"erledigt": liste}
+
+
+def _zuwachs_merken(alt: dict[str, Any], neu: dict[str, Any], tag: str) -> dict[str, Any]:
+    """Am Eintrag merken, um wie viele Stunden er den Rest gehoben hat; das Löschen nimmt sie zurück."""
+    danach = next((e["tag"] for e in neu["erledigt"] if e["tag"] > tag), None)
+    vorhanden = next((e for e in _erledigt(alt) if e["tag"] == tag), None)
+    if danach is not None:
+        # Ohne die spätere Reinigung zählt jetzt diese; bei bekannter Laufzeit rechnet der Verlauf.
+        ab = laufzeit_bekannt_ab(alt.get("verlauf") or {})
+        bekannt = vorhanden is None and ab is not None and tag >= ab
+        return _mit_zuwachs(neu, danach, None) if bekannt else neu
+    vorher, nachher = laufzeit_rest(alt), laufzeit_rest(neu)
+    bisher = 0.0 if vorhanden is None else zahl(vorhanden.get("zuwachs"))
+    if vorher is None or nachher is None or bisher is None:
+        return neu
+    return _mit_zuwachs(neu, tag, bisher + nachher - vorher)
+
+
+def laufzeit_geloescht(
+    eintrag: dict[str, Any], tag: str, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Eine Reinigung löschen; war es die jüngste, steht der Rest danach wie ohne sie.
+
+    Ältere Einträge kennen ihren `zuwachs` nicht; dann rechnet `laufzeit_angleichen` aus dem Verlauf.
+    """
+    neu = erledigung_entfernt(eintrag, tag)
+    weg = next((e for e in _erledigt(eintrag) if e["tag"] == tag), {})
+    zuwachs, rest = zahl(weg.get("zuwachs")), laufzeit_rest(eintrag)
+    if danach := next((e for e in neu["erledigt"] if e["tag"] > tag), None):
+        # Der Rest vor der nächsten Reinigung enthielt den Zuwachs dieser.
+        if zuwachs and (folgender := zahl(danach.get("zuwachs"))) is not None:
+            return _mit_zuwachs(neu, danach["tag"], folgender + zuwachs)
+        return neu
+    if zuwachs is None or rest is None:
+        return laufzeit_angleichen(eintrag, neu, heute, intervall)
+    # Die Taste hob den Verlauf erst ab ihrem Tag, ein Nachtrag rückte ihn ganz.
+    ab = tag if weg["quelle"] == "taste" else ""
+    alt = eintrag.get("verlauf") or {}
+    verlauf = {d: round(r - zuwachs, 6) if d >= ab else r for d, r in alt.items()}
+    return laufzeit_stand(neu | {"verlauf": verlauf}, round(rest - zuwachs, 6), heute, intervall)
+
+
+def laufzeit_geaendert(
+    eintrag: dict[str, Any], tag: str, neuer_tag: date, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Einen falschen Tag durch den richtigen ersetzen: löschen und neu eintragen."""
+    if tag == neuer_tag.isoformat():
+        return dict(eintrag)
+    ohne = laufzeit_geloescht(eintrag, tag, heute, intervall)
+    return laufzeit_nachgetragen(ohne, neuer_tag, heute, intervall)
+
+
+def laufzeit_gesetzt(
+    eintrag: dict[str, Any], rest: float, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Ein von Hand gesetzter Rest gilt, auch wenn danach eine Erledigung gelöscht wird."""
+    neu = laufzeit_stand(eintrag, rest, heute, intervall)
+    if "erledigt" in neu:
+        neu["erledigt"] = [dict(e) | {"zuwachs": 0.0} for e in neu["erledigt"]]
+    return neu
 
 
 def laufzeit_angleichen(
@@ -353,7 +426,7 @@ def datum_vorschau(
     return (heute + timedelta(days=tage) if tage <= VORSCHAU_TAGE else None), False
 
 
-def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, str]]:
+def _erledigt(eintrag: dict[str, Any]) -> list[dict[str, Any]]:
     """Die Erledigungen; solange die Liste nie gebaut wurde (ohne Recorder), steht das letzte Datum darin."""
     if "erledigt" in eintrag:
         return eintrag["erledigt"] or []
@@ -492,14 +565,14 @@ def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: objec
     return sorted(dict.fromkeys(tage))
 
 
-def erledigt_ergaenzen(liste: list[dict[str, str]], tag: str, quelle: str) -> list[dict[str, str]]:
+def erledigt_ergaenzen(liste: list[dict[str, Any]], tag: str, quelle: str) -> list[dict[str, Any]]:
     """Eine Erledigung in die Liste; am selben Tag bleibt die verlässlichere Quelle stehen."""
     rang = QUELLEN_RANG.get(quelle, 0)
     vorhanden = next((e for e in liste if e.get("tag") == tag), None)
     if vorhanden and QUELLEN_RANG.get(vorhanden.get("quelle"), 0) >= rang:
         return [dict(e) for e in liste]
     rest = [dict(e) for e in liste if e.get("tag") != tag]
-    rest.append({"tag": tag, "quelle": quelle})
+    rest.append((vorhanden or {}) | {"tag": tag, "quelle": quelle})
     return sorted(rest, key=lambda e: e["tag"])
 
 
