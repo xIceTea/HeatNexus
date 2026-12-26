@@ -4,7 +4,7 @@
  */
 
 import { AUTOMATIK_SYMBOLE, ZUSTAENDE } from "./automatik.js";
-import { schmalVorGrad } from "./werte.js";
+import { begruendungstext, schmalVorGrad } from "./werte.js";
 
 export const SchaubildAutomatikMixin = (Basis) =>
   class extends Basis {
@@ -23,7 +23,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
           art: "empfehlung",
           symbol: "mdi:lightbulb-on-outline",
           text: `${this._t("Empfehlung")} · ${this._t(ZUSTAENDE[empfehlung.state])}`,
-          grund: schmalVorGrad(empfehlung.attributes.begruendung || ""),
+          grund: begruendungstext(empfehlung.attributes.begruendung),
           offen: true,
         };
       }
@@ -33,7 +33,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
           art,
           symbol: AUTOMATIK_SYMBOLE[art] || "mdi:robot-outline",
           text: schmalVorGrad(zustand.attributes.kurz || ""),
-          grund: schmalVorGrad(zustand.attributes.begruendung || ""),
+          grund: begruendungstext(zustand.attributes.begruendung),
           offen: false,
         };
       }
@@ -43,7 +43,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
         art: zustand.state,
         symbol: AUTOMATIK_SYMBOLE[zustand.state] || "mdi:robot-outline",
         text: (zustand.attributes.kurz && schmalVorGrad(zustand.attributes.kurz)) || `${this._t("Automatik")} · ${this._t(ZUSTAENDE[zustand.state])}`,
-        grund: schmalVorGrad(zustand.attributes.begruendung || ""),
+        grund: begruendungstext(zustand.attributes.begruendung),
         offen: false,
       };
     }
