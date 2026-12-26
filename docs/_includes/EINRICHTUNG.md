@@ -395,8 +395,8 @@ Ist Modbus nicht erreichbar, liest HeatNexus die Werte über HTTP.
 ## Die erste Minute
 
 Nach dem Einrichten entsteht zuerst ein Grundstock an Entitäten. Danach liest
-HeatNexus die Anlage im Hintergrund ein; je nach Anlage dauert das 30 bis 120
-Sekunden, und in dieser Zeit kommen laufend Entitäten dazu. Direkt nach dem
+HeatNexus die Anlage im Hintergrund ein; das dauert meist bis zu zwei
+Minuten, bei älteren Steuerungen länger, und in dieser Zeit kommen laufend Entitäten dazu. Direkt nach dem
 Einrichten sind also erst wenige Werte zu sehen. Der Stand wird gespeichert und
 ist nach einem Neustart sofort da.
 
