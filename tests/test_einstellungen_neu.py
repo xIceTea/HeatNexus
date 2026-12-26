@@ -140,6 +140,17 @@ async def _erster_start(hass, hass_ws_client, *namen: str, **laufzeit):
     [
         ({}, "offen"),
         ({"einlesen_offen": {ZWEITER}}, "wartet"),
+        ({"einlesen_offen": {ZWEITER}, "ersteinlesen": {ZWEITER}}, "liest_ein"),
+        ({"einlesen_offen": {ZWEITER}, "ersteinlesen": {HOST}}, "wartet"),
+        ({"einlesen_offen": set(), "ersteinlesen": {HOST, ZWEITER}}, "offen"),
+        (
+            {
+                "einlesen_offen": {ZWEITER},
+                "ersteinlesen": {HOST, ZWEITER},
+                "einlesen_gescheitert": {HOST},
+            },
+            None,
+        ),
         ({"einlesen_gescheitert": {HOST}}, None),
     ],
 )
@@ -148,6 +159,15 @@ async def test_die_karte_kommt_nach_dem_vollstaendigen_einlesen(
 ):
     _, stand = await _erster_start(hass, hass_ws_client, PLUS, TOUCH, **laufzeit)
     assert stand == erwartet
+
+
+async def test_eine_verstummte_steuerung_wird_nicht_mehr_eingelesen(hass, hass_ws_client):
+    eintrag, stand = await _erster_start(
+        hass, hass_ws_client, TOUCH, einlesen_offen={HOST}, ersteinlesen={HOST}
+    )
+    assert stand == "liest_ein"
+    eintrag.runtime_data["coordinators"][HOST].last_update_success = False
+    assert (await _lesen(hass, hass_ws_client))["erster_start"] == "wartet"
 
 
 async def test_ein_bestehender_eintrag_bekommt_keine_karte(hass, hass_ws_client):

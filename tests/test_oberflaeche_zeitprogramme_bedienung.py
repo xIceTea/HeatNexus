@@ -228,6 +228,12 @@ def test_der_stift_fuehrt_ins_namensfeld_und_zurueck(befund):
     assert teil["geschlossen"] == {"offen": "false", "feld": False, "stift": True}
 
 
+def test_der_getippte_name_uebersteht_einen_reiterwechsel(befund):
+    getippt, verworfen = _abschnitt(befund, "benennen")["entwurf"]
+    assert getippt == "Ferien"
+    assert verworfen != "Ferien"
+
+
 def test_im_balken_sagt_ein_satz_dass_antippen_details_zeigt(befund):
     hinweis = _abschnitt(befund, "hinweis")
     assert hinweis["spur"] == ["Antippen zeigt Zeit und Wert."]
@@ -297,8 +303,18 @@ def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(
 def test_das_ende_des_geltenden_werts_steht_in_jeder_sprache(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
     assert aktiv["de"] == "Soll bis 22:00 Uhr"
-    assert aktiv["en"] == "Setpoint until 22:00"
-    assert aktiv["nl"] == "Instelwaarde tot 22:00 uur"
+    assert aktiv["de12"] == "Soll bis 22:00 Uhr"
+    assert aktiv["en"].replace("\u202f", " ") == "Setpoint until 10:00 PM"
+    assert aktiv["en24"] == "Setpoint until 22:00"
+    assert aktiv["nl"] == "Instelwaarde tot 22:00"
+
+
+def test_eine_zeile_nennt_ein_programm_ohne_passende_betriebswahl_nicht_aktiv(befund):
+    """In Steuerung und Übersicht gilt dieselbe Regel wie im Reiter Zeitprogramme."""
+    zeile = _abschnitt(befund, "alsZeile")
+    assert zeile["aus"] == "Nicht aktiv"
+    assert zeile["an"].endswith("bis 22:00 Uhr")
+    assert zeile["ohneWahl"].endswith("bis 22:00 Uhr")
 
 
 def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):
@@ -349,7 +365,7 @@ def _grad(zahl: str) -> str:
         ("schalt", ["Ein", "bis 08:00 Uhr"]),
         ("schaltImmer", ["Aus", "durchgehend"]),
         ("tarif", ["Tarif 1", "bis 22:00 Uhr"]),
-        ("leer", ["Kein Zeitplan", ""]),
+        ("leer", ["Kein Zeitprogramm", ""]),
     ],
 )
 def test_der_geltende_wert_nennt_sein_ende(befund, fall, erwartet):

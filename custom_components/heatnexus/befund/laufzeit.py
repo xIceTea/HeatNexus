@@ -771,6 +771,14 @@ class Sammler:
         c, archiv = self.coordinator, self.archiv
         if not self._schritt("pflege", lambda: pflegelauf.erledigt(c, archiv), False):
             return
+        self.pflege_messen()
+
+    @callback
+    def pflege_messen(self) -> None:
+        """Die gelesenen Restwerte außer der Reihe übernehmen; gezählt wird dabei keine Laufzeit."""
+        if not getattr(self.coordinator, "last_update_success", True):
+            return
+        c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, dt_util.now().date()), None)
         self.speichern()
         self.aktualisieren()
@@ -1159,6 +1167,7 @@ class BefundVerwaltung:
         """Die Steuerung ist ganz eingelesen; was darauf gewartet hat, beginnt."""
         for sammler in self.sammler.values():
             if sammler.entry.entry_id == entry.entry_id and sammler.host == host:
+                sammler.pflege_messen()
                 sammler.nachrechnen_starten()
 
     def _nachbarn(self, sammler: Sammler) -> Any:

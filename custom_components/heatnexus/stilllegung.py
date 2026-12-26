@@ -433,7 +433,7 @@ def abgewaehlte_entitaeten_stilllegen(
                 eintrag.unique_id, abgewaehlt, geantwortet
             )
             if _verwaiste_behandeln(registry, eintrag, entfernen):
-                ohne_datenpunkt += not verwaiste.behalten(eintrag)
+                ohne_datenpunkt += not verwaiste.ohne_hinweis(eintrag, standardmaessig_an)
             else:
                 entfernt += 1
         elif (folge := sparbestand.abgleichen(registry, eintrag, im_sparbestand)) is not None:

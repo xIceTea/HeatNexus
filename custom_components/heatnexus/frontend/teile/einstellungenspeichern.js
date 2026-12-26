@@ -30,8 +30,8 @@ const T_UNGUELTIG = t("Dieser Wert passt nicht in das Feld.");
 const FEHLER = {
   falscher_typ: T_UNGUELTIG,
   wert_ungueltig: T_UNGUELTIG,
-  umfang_doppelt: t("Umfang und Bedienebenen lassen sich nur nacheinander ändern."),
   zu_viele_werte: t("Höchstens 500 einzelne Werte sind möglich."),
+  umfang_doppelt: t("Bitte ändere erst den Umfang und speichere. Danach kannst du die Bedienebenen ändern."),
 };
 
 const PANEL = "panel";

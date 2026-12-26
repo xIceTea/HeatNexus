@@ -147,7 +147,6 @@ export const QuellenMixin = (Basis) =>
       zeigen();
       const angenommen = await this._bestaetigen(titel, null, null, {
         ja: "Weiter",
-        art: "akzent",
         klasse: "es-dialog",
         roh: true,
         inhalt: [formular],

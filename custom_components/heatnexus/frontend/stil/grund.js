@@ -136,6 +136,8 @@ export const GRUND = `
     --hn-neu: #ffc107;
     --hn-neu-rand: color-mix(in srgb, var(--hn-neu) 60%, var(--hn-dunkle-schrift));
     --hn-gesperrt: 0.38;
+    /* Eingabefeld, Zahlenfeld und Segment sind überall so hoch. */
+    --hn-hoehe-feld: 44px;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;
     --hn-radius-taste: 10px;
@@ -147,6 +149,8 @@ export const GRUND = `
     --hn-abstand-karte-y: 14px;
     --hn-abstand-karte-x: 16px;
     --hn-abstand-karte: var(--hn-abstand-karte-y) var(--hn-abstand-karte-x);
+    /* Karte aus Tippzeilen; die Zeilen bringen ihre Höhe selbst mit. */
+    --hn-abstand-tippkarte: 8px var(--hn-abstand-karte-x);
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
     --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));

@@ -34,7 +34,6 @@ from .hinweise import hinweis_kennung
 from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
-from .texte import woerterbuch
 from .zirkulation import steht_still
 
 if TYPE_CHECKING:
@@ -44,7 +43,7 @@ FEHLER_ABRUF = "Unerwarteter Fehler beim Abruf von %s"
 _LOGGER = logging.getLogger(__name__)
 
 
-def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
+def stoerung_melden(hass, entry, host: str, label: str) -> None:
     """Ein Problem in die Reparaturen von Home Assistant eintragen.
 
     Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
@@ -58,7 +57,7 @@ def stoerung_melden(hass, entry, host: str, label: str, grund: str) -> None:
         is_fixable=False,
         severity=ir.IssueSeverity.ERROR,
         translation_key="nicht_erreichbar",
-        translation_placeholders={"anlage": label or host, "grund": grund},
+        translation_placeholders={"anlage": label or host},
     )
 
 
@@ -206,8 +205,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
-    def _stoerung_melden(self, grund: str) -> None:
-        stoerung_melden(self.hass, self.config_entry, self.host, self.label, grund)
+    def _stoerung_melden(self) -> None:
+        stoerung_melden(self.hass, self.config_entry, self.host, self.label)
 
     def _stoerung_zuruecknehmen(self) -> None:
         ir.async_delete_issue(self.hass, DOMAIN, self._hinweis_kennung("nicht_erreichbar"))
@@ -382,7 +381,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 self._fehlschlaege,
             )
             if self._fehlschlaege >= 3:
-                self._stoerung_melden(woerterbuch(self.hass)("Sie antwortet nicht mehr."))
+                self._stoerung_melden()
                 raise mit_text(
                     UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
                 ) from err
@@ -398,7 +397,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             self._fehlschlaege += 1
             self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
-                self._stoerung_melden(str(err))
+                self._stoerung_melden()
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err

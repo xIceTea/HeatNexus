@@ -454,3 +454,37 @@ async def test_eine_abgebrochene_vorgabe_laesst_das_heizprogramm_nicht_stehen(
 
     assert koordinator.client.geschrieben[-1] == (f"{KREIS}/3/50/0", "0")
     assert kreis._modus_davor is None
+
+
+@pytest.mark.parametrize("abbruch_bei", ["3/50", "3/4", "2/10"])
+async def test_eine_nach_dem_abbruch_wiederholte_vorgabe_heizt(
+    hass, kreise, monkeypatch, abbruch_bei
+):
+    """Ein neu gestartetes Skript wiederholt den Aufruf sofort; ein Abruf dazwischen springt nicht zurück."""
+    koordinator, thermostate, _auswahl = kreise
+    kreis = thermostate[0]
+    kreis._ruecksprung_verwerfen()
+    koordinator.data["oids"].update({f"{KREIS}/3/50/0": "6", f"{KREIS}/2/10/0": "0"})
+    schreiben = koordinator.client.update
+    abgebrochen = []
+
+    async def update(oid, wert, **angaben):
+        if not abgebrochen and oid == f"{KREIS}/{abbruch_bei}/0":
+            abgebrochen.append(oid)
+            raise asyncio.CancelledError
+        await schreiben(oid, wert, **angaben)
+        if abgebrochen and oid == f"{KREIS}/3/4/0":
+            kreis._handle_coordinator_update()
+            await asyncio.sleep(0.01)
+
+    monkeypatch.setattr(koordinator.client, "update", update)
+    with pytest.raises(asyncio.CancelledError):
+        await kreis.async_set_vorgabe(21.0, 120)
+    vorher = len(koordinator.client.geschrieben)
+    await kreis.async_set_vorgabe(21.0, 120)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    wahl = [wert for oid, wert in koordinator.client.geschrieben if oid == f"{KREIS}/3/50/0"]
+    assert wahl and set(wahl) == {"1"}
+    assert koordinator.client.geschrieben[vorher:][-1] == (f"{KREIS}/2/10/0", "120")
+    assert kreis._modus_davor == 6

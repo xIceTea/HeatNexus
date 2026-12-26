@@ -694,7 +694,8 @@ export const SteuerungMixin = (Basis) =>
       // und stößt die Bindungen an – den Text löscht niemand.
       rueckmeldung.textContent = "";
       rueckmeldung.className = "rueckmeldung";
-      if (zustand) auswahl.value = gemeldet ? "" : zustand.state;
+      if (zustand) auswahl.value = gemeldet || !this._hatWert(entity) ? "" : zustand.state;
+      auswahl.disabled = !!zustand && zustand.state === "unavailable";
       anzeigen();
     });
     return feld;
@@ -710,7 +711,9 @@ export const SteuerungMixin = (Basis) =>
   /** Die Optionen der Auswahl; ein gemeldeter Wert außerhalb der Liste steht gesperrt davor. */
   _auswahlOptionen(auswahl, entity, zustand, gemeldet) {
     const optionen = (zustand && zustand.attributes.options) || [];
-    const kennung = [...optionen, gemeldet ?? ""].join("|");
+    // Ohne Wert bliebe das Feld leer; der Strich sagt, dass gerade keiner bekannt ist.
+    const ohne = gemeldet === null && !this._hatWert(entity);
+    const kennung = [...optionen, gemeldet ?? "", ohne].join("|");
     if (auswahl.dataset.optionen === kennung) return;
     auswahl.dataset.optionen = kennung;
     const knoten = optionen.map((option) => {
@@ -719,11 +722,11 @@ export const SteuerungMixin = (Basis) =>
       eintrag.textContent = this._optionBeschriftung(entity, option);
       return eintrag;
     });
-    if (gemeldet !== null) {
+    if (gemeldet !== null || ohne) {
       const fremd = document.createElement("option");
       fremd.value = "";
       fremd.disabled = true;
-      fremd.textContent = this._tMit("Gemeldet: {wert} (nicht in der Liste)", { wert: gemeldet });
+      fremd.textContent = ohne ? KEIN_WERT : this._tMit("Gemeldet: {wert} (nicht in der Liste)", { wert: gemeldet });
       knoten.unshift(fremd);
     }
     auswahl.replaceChildren(...knoten);

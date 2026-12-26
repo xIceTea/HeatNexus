@@ -201,7 +201,7 @@ async function seite({ antwort = daten(), werte = () => liste(), probe = () => (
   pruefen(s.leiste().hidden, "Leiste: zurückgestellt gilt nicht als Änderung", text());
   await s.anhaken("Minimale", false);
   await s.ablaufen();
-  pruefen(text().includes("HeatNexus übernimmt sie sofort") && !text().includes("Durchlauf"), "Leiste: Herausnehmen wirkt sofort", text());
+  pruefen(text().includes("Gilt sofort nach dem Speichern.") && !text().includes("Durchlauf"), "Leiste: Herausnehmen wirkt sofort", text());
   pruefen(s.haken("Minimale"), "Ausgewählt: Abgehaktes bleibt bis zum Speichern stehen", s.namen());
   await s.anhaken("Förderzeit");
   await s.druecken(s.taste("Speichern"));
@@ -352,7 +352,7 @@ for (const [neuladen, text, wartet] of [["gleich", "HeatNexus lädt neu.", true]
   stand = daten();
   await s.element._esLesen();
   await s.ablaufen();
-  pruefen(s.leiste().textContent.includes("HeatNexus übernimmt sie sofort"), "Einlesen: danach steht die Folge da", s.leiste().textContent);
+  pruefen(s.leiste().textContent.includes("Gilt sofort nach dem Speichern."), "Einlesen: danach steht die Folge da", s.leiste().textContent);
   s.element._es = null;
 }
 

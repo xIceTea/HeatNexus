@@ -141,7 +141,7 @@ export const HilfeMixin = (Basis) =>
           kopieren.textContent = this._t("Kopiert ✓");
         } catch {
           feld.select();
-          kopieren.textContent = this._t("Markiert – bitte selbst kopieren");
+          kopieren.textContent = this._t("Text markiert, bitte kopieren");
         }
       });
       schliessen.addEventListener("click", weg);
