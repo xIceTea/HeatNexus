@@ -24,7 +24,7 @@
  */
 
 import { PANEL_STIL } from "./stil.js";
-import { PALETTEN, paletteSchluessel } from "./ordnung.js";
+import { farbfassung, PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
 import { AutomatikMixin } from "./teile/automatik.js";
@@ -418,12 +418,15 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    const wahl = [this._farbsatz(), this._helligkeit(), this._dunkelModus()];
+    const palette = PALETTEN[paletteSchluessel(...wahl)] || {};
     // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
     [...this.style]
       .filter((name) => name.startsWith("--hn-") && !(name in palette))
       .forEach((name) => this.style.removeProperty(name));
     Object.entries(palette).forEach(([name, wert]) => this.style.setProperty(name, wert));
+    // Haken und Datumsfelder zeichnet der Browser, sonst nach dem Erscheinungsbild des Systems.
+    this.style.setProperty("color-scheme", farbfassung(...wahl) === "dunkel" ? "dark" : "light");
   }
 
   /**
