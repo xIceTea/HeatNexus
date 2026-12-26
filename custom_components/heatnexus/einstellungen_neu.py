@@ -77,7 +77,7 @@ def neue_kennzeichnen(felder: Iterable[dict[str, Any]], gesehen: frozenset[str] 
 
 def _liest_erstmals_ein(entry: ConfigEntry, daten: dict[str, Any]) -> bool:
     """Ob gerade eine antwortende Steuerung ohne gespeicherten Stand eingelesen wird."""
-    offen = set(daten.get("einlesen_offen") or ()) & set(daten.get("ersteinlesen") or ())
+    offen = daten.get("einlesen_offen", set()) & daten.get("ersteinlesen", set())
     return any(getattr(koordinator(entry, h), "last_update_success", False) for h in offen)
 
 
