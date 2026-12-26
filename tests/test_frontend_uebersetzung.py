@@ -69,6 +69,15 @@ def test_stunden_stehen_auf_niederlaendisch_als_u():
     assert not fest, f"Stunden ohne Übersetzung: {fest}"
 
 
+def test_die_einheit_am_eingabefeld_geht_durch_das_woerterbuch():
+    """Am Zahlenfeld und im Eingabefenster steht die Einheit für sich; auf Niederländisch heißt „h“ dort „u“."""
+    niederlaendisch = json.loads((WURZEL / "sprachen" / "nl.json").read_text(encoding="utf-8"))
+    assert niederlaendisch["h"] == "u"
+    teile = WURZEL / "frontend" / "teile"
+    assert "zeichen.textContent = t(einheit)" in (teile / "zahlfeld.js").read_text(encoding="utf-8")
+    assert "this._t(einheit)" in (teile / "befundeingabe.js").read_text(encoding="utf-8")
+
+
 def _betriebsarten() -> dict[str, str]:
     quelle = (WURZEL / "frontend" / "ordnung.js").read_text(encoding="utf-8")
     block = re.search(r"BETRIEBSARTEN = \{(.*?)\};", quelle, re.S).group(1)

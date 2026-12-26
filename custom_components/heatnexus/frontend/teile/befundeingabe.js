@@ -580,7 +580,7 @@ export const BefundEingabeMixin = (Basis) =>
         // Ein `label` um „− Wert +“ gäbe den Tipp auf den Namen an die erste Taste weiter.
         const zeile = element(feld.className === "zahl-feld" ? "div" : "label", "dialog-zahl-zeile");
         if (gruppe) zeile.dataset.gruppe = gruppe;
-        zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
+        zeile.append(element("span", null, beschriftung), feld, element("span", null, this._t(einheit)));
         raster.appendChild(zeile);
       });
       return raster;

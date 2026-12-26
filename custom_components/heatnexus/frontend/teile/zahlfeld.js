@@ -63,7 +63,7 @@ export function zahlHuelle(feld, { t, name, einheit = null, start, schieben = nu
   wert.className = "zahl-wert";
   const zeichen = einheit instanceof Object ? einheit : document.createElement("span");
   zeichen.className = "zahl-einheit";
-  if (typeof einheit === "string") zeichen.textContent = einheit;
+  if (typeof einheit === "string") zeichen.textContent = t(einheit);
   wert.append(feld, zeichen);
   huelle.append(taste(-1, "−"), wert, taste(1, "+"));
   zahlTastenBenennen(huelle, name, t);

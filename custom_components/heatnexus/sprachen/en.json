@@ -1604,6 +1604,7 @@
   "Zuletzt erledigt": "Last done",
   "Wartung gemeldet am": "Maintenance reported on",
   "{h}\u202fh": "{h}\u202fh",
+  "h": "h",
   "fällig etwa am {datum}": "due around {datum}",
   "Abgasverlust": "Flue gas loss",
   "Braucht ein O2-Signal im Modulationsbetrieb.": "Needs an O2 signal during modulation.",
