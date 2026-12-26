@@ -54,13 +54,13 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <b>Übersicht.</b> Je Anlagenteil steht ein Leitwert, daneben das Schaubild und der Systemstatus.
 </td>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png?v=2" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png?v=3" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
 <b>Steuerung.</b> Sollwert, Eco und Comfort, Betriebswahl und Warmwasser liegen auf einer Seite.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png?v=2" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png?v=3" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
 <b>Automatik.</b> Der Tagesverlauf zeigt, wann die Automatik absenkt, mit Vorschau auf morgen und übermorgen.
 </td>
 <td valign="top">
@@ -73,7 +73,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <details>
 <summary>Rundgang in Bewegung</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=5" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=6" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
 </p>
 </details>
 
