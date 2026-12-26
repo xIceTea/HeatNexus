@@ -42,6 +42,7 @@ import {
   wertAnzeige,
   zeitliste,
 } from "../zeitprogrammseite.js";
+import { tageszeitText } from "./zeit.js";
 
 // Ein offener Zeileneditor speichert nicht über einen neueren Stand der Anlage hinweg.
 const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gespeichert, die Ansicht zeigt den aktuellen Stand.";
@@ -517,11 +518,13 @@ export const ZeitprogrammeMixin = (Basis) =>
     return wechsel ? `${text} ${this._tMit("bis {zeit} Uhr", this._wechselzeit(wechsel))}` : text;
   }
 
-  /** „23:30“, über Mitternacht „morgen 06:00“ oder mit dem Tag. */
+  /** „23:30“, über Mitternacht „morgen 06:00“ oder mit dem Tag; vor dem deutschen „Uhr“ immer in 24 Stunden. */
   _wechselzeit(wechsel) {
     const t = this._t.bind(this);
     const tag = wechsel.tage ? `${wechsel.tage === 1 ? t("morgen") : tagText(wechsel.tag, t)} ` : "";
-    return { zeit: `${tag}${uhrzeit(wechsel.minute)}` };
+    const sprache = this._panelSprache();
+    const zeit = uhrzeit(wechsel.minute);
+    return { zeit: `${tag}${String(sprache).startsWith("de") ? zeit : tageszeitText(zeit, this._hass, sprache)}` };
   }
 
   /** Der Wert dieser Minute und sein Ende: Temperatur und „Soll bis 23:30 Uhr“; über Mitternacht mit „morgen“ oder dem Tag. */
