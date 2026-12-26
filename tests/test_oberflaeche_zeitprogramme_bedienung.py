@@ -297,8 +297,10 @@ def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(
 def test_das_ende_des_geltenden_werts_steht_in_jeder_sprache(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
     assert aktiv["de"] == "Soll bis 22:00 Uhr"
-    assert aktiv["en"] == "Setpoint until 22:00"
-    assert aktiv["nl"] == "Instelwaarde tot 22:00 uur"
+    assert aktiv["de12"] == "Soll bis 22:00 Uhr"
+    assert aktiv["en"].replace("\u202f", " ") == "Setpoint until 10:00 PM"
+    assert aktiv["en24"] == "Setpoint until 22:00"
+    assert aktiv["nl"] == "Instelwaarde tot 22:00"
 
 
 def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):

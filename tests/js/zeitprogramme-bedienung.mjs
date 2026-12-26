@@ -468,10 +468,18 @@ abschnitt("aktivVorn", () => {
   stellen("select.puffer_wahl", "Automatikbetrieb");
   const keines = lesen();
   const raster = wurzel.querySelector(".raster");
-  const gilt = (texte) => text(bauen({ liste, weitere, texte }).wurzel.querySelector(".zp-geltend").querySelector("span"));
+  const gilt = (sprache, time_format = "language") => {
+    const { flaeche: f, wurzel: w } = bauen({ liste, weitere, texte: sprache === "de" ? {} : woerterbuch(sprache) });
+    f._sprache = sprache;
+    f._hass = { ...f._hass, locale: { language: sprache, time_format } };
+    f._gebaut = false;
+    f._zeichnen();
+    f._aktualisieren();
+    return text(w.querySelector(".zp-geltend").querySelector("span"));
+  };
   return {
     anfang, puffer, anordnen, keines, rasterKinder: raster ? raster.children.length : 0,
-    de: gilt({}), en: gilt(woerterbuch("en")), nl: gilt(woerterbuch("nl")),
+    de: gilt("de"), de12: gilt("de", "12"), en: gilt("en"), en24: gilt("en", "24"), nl: gilt("nl"),
   };
 });
 
