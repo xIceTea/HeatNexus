@@ -27,6 +27,7 @@ import { PANEL_STIL } from "./stil.js";
 import { farbfassung, PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
+import { AusfallMixin } from "./teile/ausfall.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundAenderungenMixin } from "./teile/befundaenderungen.js";
@@ -91,7 +92,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(AusfallMixin(WerteMixin(HTMLElement))))))))))))
                   ))
                 )
               )

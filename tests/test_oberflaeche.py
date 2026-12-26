@@ -427,7 +427,7 @@ def test_die_rueckmeldung_durchlaeuft_ihre_drei_stufen(durchlauf):
 
 
 def test_ein_gemeldeter_wert_ausserhalb_der_liste_steht_im_feld(durchlauf):
-    """Statt eines leeren Felds steht der gemeldete Wert gesperrt an erster Stelle."""
+    """Der Wert der Steuerung steht gesperrt an erster Stelle, ohne Wert der Strich."""
     gemeldet = durchlauf["gemeldet"]
     assert gemeldet["klartext"] == {
         "erste": "Gemeldet: Standby (nicht in der Liste)",
@@ -438,10 +438,10 @@ def test_ein_gemeldeter_wert_ausserhalb_der_liste_steht_im_feld(durchlauf):
     }
     assert gemeldet["zahl"]["erste"] == "Gemeldet: 7 (nicht in der Liste)"
     assert gemeldet["ohne"] == {
-        "erste": "Programm 2",
-        "gesperrt": False,
-        "gewaehlt": False,
-        "optionen": 2,
+        "erste": "–",
+        "gesperrt": True,
+        "gewaehlt": True,
+        "optionen": 3,
         "fragezeichen": False,
     }
 
