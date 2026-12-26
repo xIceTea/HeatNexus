@@ -181,6 +181,7 @@ class TransportMixin:
     _zusatz_angenommen: bool = False
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
+    _rueckschritte: set[str]
     zurueckgehalten: set[str]
 
     def anfrage_zaehlen(self) -> None:
@@ -201,8 +202,11 @@ class TransportMixin:
 
     @property
     def basis(self) -> str:
-        """Anfang jeder URL an die Steuerung."""
-        return f"http://{netzadresse(self.host, self.port)}"
+        """Anfang jeder URL an die Steuerung.
+
+        Klein geschrieben: Die Anmeldung gilt sonst nicht für Adressen, die `yarl` nicht selbst umschreibt.
+        """
+        return f"http://{netzadresse(self.host, self.port)}".lower()
 
     # Codepages für Antworten, die kein UTF-8 sind. cp1252 liest die Umlaute der DOS-Codepage
     # cp850 (0x81–0x9A, „ß" auf 0xE1) ohne Fehler als Satzzeichen; es gilt die Deutung mit den
@@ -408,7 +412,9 @@ class TransportMixin:
             return None
         # Rohe Zeichenkette behalten, sonst gehen Nachkommastellen verloren;
         # die Entitäten zerlegen den Wert selbst.
-        return str(value)
+        roh = str(value)
+        # Kein Messwert. Nur als Wort: Ein Hextext wie `01E40000` ist für Python ebenfalls unendlich.
+        return None if roh.strip().lower().lstrip("+-") in ("nan", "inf", "infinity") else roh
 
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
@@ -711,6 +717,9 @@ class TransportMixin:
         if gemeldet:
             # Ein früher geschriebener Stand läge sonst bis zu seinem Ablauf über dem neuen.
             self._vorgemerkt.pop(oid, None)
+            if zurueck:
+                # Der kleinere Stand ist gewollt und gilt mit der ersten Lesung.
+                self._rueckschritte.add(oid)
         if self.nach_dem_nachtrag is not None and (gemeldet or zurueck):
             # Verbucht wird genau das Geschriebene; was die Anlage dabei zählte, bleibt Zuwachs.
             sprung = round(offen.ziel - offen.stand, 6) if gemeldet else RUECKNAHME_UNGEKLAERT

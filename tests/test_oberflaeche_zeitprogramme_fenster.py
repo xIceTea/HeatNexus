@@ -102,7 +102,7 @@ await abschnitt("reiter", () => {
   const rueckmeldung = document.createElement("div");
   flaeche._zeitprogrammBearbeiten(programm, rueckmeldung);
   const dialog = wurzel.querySelector(".zp-dialog");
-  const bearbeiten = dialog && dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("betont"));
+  const bearbeiten = dialog && dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("akzent"));
   return {
     leer: !!karte.querySelector(".zp-leer"),
     tage: karte.querySelectorAll(".zp-tagname").map(text),
@@ -204,7 +204,7 @@ async function dialogAendern(vorher, nachher) {
   const { flaeche, aufrufe, wurzel } = bauen([HEIZEN], { "sensor.heizen": zustand("sensor.heizen", vorher) });
   flaeche._zeitprogrammBearbeiten(HEIZEN, document.createElement("div"));
   const dialog = wurzel.querySelector(".zp-dialog");
-  const taste = dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("betont"));
+  const taste = dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("akzent"));
   taste.ausloesen("click");
   const feld = dialog.querySelector(".zp-wert");
   feld.value = "19";

@@ -34,6 +34,7 @@ from . import (
     profile,
     regel,
     tagesansicht,
+    vorhaben,
 )
 from .konfig import (
     EIGENE_FELDER,
@@ -104,8 +105,30 @@ def _vorrang(laufzeit: Laufzeit, lage: Any) -> dict[str, Any] | None:
     }
 
 
+def _stand(laufzeit: Laufzeit, woerterbuch: texte.Woerterbuch) -> dict[str, Any]:
+    """Einrichtung, Zustand und Begründung eines eingerichteten Heizkreises."""
+    konfig = laufzeit.konfig
+    return {
+        "konfig": konfig,
+        "werte": asdict(laufzeit.werte),
+        # Die Vorgabe, gegen die „Erweitert“ eigene Werte zeigt: Profil samt Ausrichtung.
+        "vorgabe": asdict(profile.vorgabe(konfig["profil"], konfig["ausrichtung"])),
+        "bereiche": profile.GRENZEN,
+        "zustand": laufzeit.zustand.value,
+        "heizkreis_aus": regel.heizkreis_aus(laufzeit.lage),
+        "begruendung": vorhaben.begruendung(laufzeit, woerterbuch),
+        "nicht_geschrieben": vorhaben.fuer_panel(laufzeit),
+        "empfehlung": dict(laufzeit.empfehlung) if laufzeit.empfehlung else None,
+    }
+
+
 def _eintrag(
-    hass: HomeAssistant, verwaltung: Verwaltung, entry_id: str, coordinator: Any, b: dict
+    hass: HomeAssistant,
+    verwaltung: Verwaltung,
+    entry_id: str,
+    coordinator: Any,
+    b: dict,
+    woerterbuch: texte.Woerterbuch,
 ) -> dict:
     device_id = b["device_id"]
     geraet = geraet_suchen(dr.async_get(hass), device_id, entry_id)
@@ -128,15 +151,7 @@ def _eintrag(
     thermostate = eingaben.hat_thermostat(laufzeit.konfig["raeume"])
     ergebnis.update(
         eingerichtet=True,
-        konfig=laufzeit.konfig,
-        werte=asdict(werte),
-        # Die Vorgabe, gegen die „Erweitert“ eigene Werte zeigt: Profil samt Ausrichtung.
-        vorgabe=asdict(profile.vorgabe(laufzeit.konfig["profil"], laufzeit.konfig["ausrichtung"])),
-        bereiche=profile.GRENZEN,
-        zustand=laufzeit.zustand.value,
-        heizkreis_aus=regel.heizkreis_aus(lage),
-        begruendung=laufzeit.begruendung,
-        empfehlung=dict(laufzeit.empfehlung) if laufzeit.empfehlung else None,
+        **_stand(laufzeit, woerterbuch),
         kennwerte={
             "sonnenquote": lage.sonnenquote if lage else None,
             "sonnenaufgang": _zeit(lage.sonnenaufgang if lage else None),
@@ -242,7 +257,9 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 continue
             heizkreise.append(
                 _uebersetzt(
-                    _eintrag(hass, verwaltung, entry.entry_id, coordinator, beschreibung),
+                    _eintrag(
+                        hass, verwaltung, entry.entry_id, coordinator, beschreibung, woerterbuch
+                    ),
                     woerterbuch,
                 )
             )
@@ -258,7 +275,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
 
 
 def _uebersetzt(eintrag: dict[str, Any], woerterbuch: texte.Woerterbuch) -> dict[str, Any]:
-    """Begründung, Vorschau und Protokoll in der Sprache der Anlage; gespeichert bleibt Deutsch."""
+    """Empfehlung, Vorschau und Protokoll in der Sprache der Anlage; gespeichert bleibt Deutsch."""
     if not woerterbuch:
         return eintrag
 
@@ -267,7 +284,7 @@ def _uebersetzt(eintrag: dict[str, Any], woerterbuch: texte.Woerterbuch) -> dict
         text = daten.get(name)
         return {**daten, name: woerterbuch.satz(text)} if isinstance(text, str) and text else daten
 
-    neu = feld(eintrag, "begruendung")
+    neu = dict(eintrag)
     if isinstance(eintrag.get("empfehlung"), dict):
         neu["empfehlung"] = feld(eintrag["empfehlung"], "begruendung")
     if "vorschau" in eintrag:

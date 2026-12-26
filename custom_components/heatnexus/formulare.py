@@ -6,7 +6,7 @@ Eingabe geprüft wird, steht hier.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import ipaddress
 import logging
 from typing import Any
@@ -26,7 +26,7 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch, steuerung_name
 from .client.transport import netzadresse
@@ -265,13 +265,14 @@ def anlagenkennung(struktur: list) -> str:
     return neuronen[0] if neuronen else ""
 
 
-def beschreibe(struktur: list) -> str:
+def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
     """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
     namen = []
     for knoten in struktur:
+        klasse = geraete.geraeteklasse(knoten.get("programId"))
         for funktion in knoten.get("functions", []):
             if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
-                namen.append(str(funktion.get("name", "")).strip())
+                namen.append(geraete.funktionsname(funktion, klasse, uebersetzt))
     return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
 
 
@@ -288,7 +289,9 @@ ABSCHNITTE = (
 )
 
 
-def zusammenfassung(system: Mapping[str, Any]) -> tuple[list[str], dict[str, str]]:
+def zusammenfassung(
+    system: Mapping[str, Any], uebersetzt: Callable[[str], str] = str
+) -> tuple[list[str], dict[str, str]]:
     """Abschnitte und Platzhalter zu dem, was an einer Steuerung erkannt und gewählt wurde."""
     struktur, info = system["struktur"], system["geraeteinfo"]
     touch = ist_touch(info)
@@ -300,7 +303,7 @@ def zusammenfassung(system: Mapping[str, Any]) -> tuple[list[str], dict[str, str
         kopf.append(f"Software {version}")
     platzhalter = {
         "steuerung": ", ".join(kopf),
-        "gefunden": beschreibe(struktur),
+        "gefunden": beschreibe(struktur, uebersetzt),
         "port": str(modbus_port or ""),
     }
     if lage:

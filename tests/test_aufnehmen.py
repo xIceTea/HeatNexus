@@ -73,6 +73,42 @@ async def test_aus_dem_zwischenspeicher_fragt_sie_nur_die_aufgenommene_adresse()
     assert WERK in client.poll_oids and not client.aufgenommene_fehlen()
 
 
+async def test_aufgenommenes_ist_auch_aus_dem_zwischenspeicher_an():
+    """Der Stand je Umfang kann älter sein als die Aufnahme; sonst ruhte der Wert nach dem Rückweg."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    umfang = {"levels": ("info", "operate", "service"), "enable_advanced": False}
+    client = WindhagerHttpClient(HOST, "x", **umfang)
+    Nachspiel(ANLAGE).einsetzen(client)
+    await client.async_init_basic()
+    await client.async_init()
+    assert _deskriptor(client, HYSTERESE)["enabled_default"] is False
+    stand = client.export_discovery()
+
+    client.aufgenommen = frozenset({client._kennung(HYSTERESE)})
+    client.restore_discovery(stand)
+    assert _deskriptor(client, HYSTERESE)["enabled_default"] is True
+
+
+async def test_aufgenommener_fuehler_ohne_messwert_ist_an():
+    """Wer einen Wert einzeln aufnimmt, will ihn sehen, auch wenn gerade kein Fühler antwortet."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient(HOST, "x")
+    kennung = client._kennung(WERK)
+    for aufgenommen, an in ((frozenset(), False), (frozenset({kennung}), True)):
+        client.aufgenommen = aufgenommen
+        d = {
+            "id": kennung,
+            "oid": WERK,
+            "name": "Fühler",
+            "type": "sensor",
+            "enabled_default": True,
+        }
+        assert client._metadaten_anwenden(d, {"value": "-.-"})
+        assert d["enabled_default"] is an
+
+
 async def test_ohne_antwort_bleibt_die_adresse_offen():
     from custom_components.heatnexus.client import WindhagerHttpClient
 

@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 
 from ..automatik.system import kreisnamen
 from ..automatik.verwaltung import DATEN_SCHLUESSEL, system_unique_id, unique_id
+from ..automatik.vorhaben import GRUENDE
 from ..const import DOMAIN
 from ..texte import Woerterbuch, woerterbuch
 from . import auswahl
@@ -123,21 +124,25 @@ def _stoerungen(anlage: dict[str, Any]) -> list[Eintrag]:
     ]
 
 
+def ausfall(anlage: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    """Der Ausfall der Steuerung, sichtbar nur, solange sie nicht antwortet."""
+    # Der Anlagenzustand bleibt verfügbar und zeigt beim Klick den Verlauf der Ausfälle.
+    if zustand := steuerungsentitaet(anlage, "anlagenzustand"):
+        # `unavailable`, solange der Eintrag nach einem Start ohne Steuerung noch nicht geladen ist.
+        ziel, weg = zustand, ["nicht_erreichbar", "unavailable"]
+    elif b := kesselzustand(anlage):
+        ziel, weg = b["bezug"], "unavailable"
+    else:
+        return []
+    return [badge(ziel, name, [{"condition": "state", "entity": ziel, "state": weg}]) | AUSFALL]
+
+
 def _kesselzustand(
     anlage: dict[str, Any], uebersetze: Callable[[str], str]
 ) -> list[dict[str, Any]]:
     """Ausfall der Steuerung, Serviceausbrand und Sonderbetrieb des Kessels; jede nur, solange sie zutrifft."""
     b = kesselzustand(anlage)
-    # Der Anlagenzustand bleibt verfügbar und zeigt beim Klick den Verlauf der Ausfälle.
-    if zustand := steuerungsentitaet(anlage, "anlagenzustand"):
-        # `unavailable`, solange der Eintrag nach einem Start ohne Steuerung noch nicht geladen ist.
-        ziel, weg = zustand, ["nicht_erreichbar", "unavailable"]
-    elif b is not None:
-        ziel, weg = b["bezug"], "unavailable"
-    else:
-        return []
-    ausfall = {"condition": "state", "entity": ziel, "state": weg}
-    ergebnis = [badge(ziel, _name(anlage, uebersetze(VERBINDUNG), True), [ausfall]) | AUSFALL]
+    ergebnis = ausfall(anlage, _name(anlage, uebersetze(VERBINDUNG), True))
     if b is None:
         return ergebnis
     sonder = list(
@@ -251,7 +256,7 @@ def _automatiken(hass: HomeAssistant, eintraege: list[ConfigEntry]) -> list[dict
 
 
 def _kreise(hass: HomeAssistant, eintrag: ConfigEntry) -> list[dict[str, Any]]:
-    """Je Heizkreis die Begründung, sichtbar nur solange er vom Programm abweicht."""
+    """Je Heizkreis der Stand, sichtbar bei einer Abweichung vom Programm oder einem gescheiterten Eingriff."""
     verwaltung = hass.data.get(DATEN_SCHLUESSEL)
     if verwaltung is None:
         return []
@@ -261,7 +266,20 @@ def _kreise(hass: HomeAssistant, eintrag: ConfigEntry) -> list[dict[str, Any]]:
         badge(
             entity_id,
             f"Automatik {namen[lz.device_id]}",
-            [{"condition": "state", "entity": entity_id, "state_not": PLANMAESSIG}],
+            [
+                {
+                    "condition": "or",
+                    "conditions": [
+                        {"condition": "state", "entity": entity_id, "state_not": PLANMAESSIG},
+                        {
+                            "condition": "state",
+                            "entity": entity_id,
+                            "attribute": "nicht_geschrieben",
+                            "state": list(GRUENDE),
+                        },
+                    ],
+                }
+            ],
             inhalt="kurz",
         )
         for lz in laufzeiten

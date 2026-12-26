@@ -24,9 +24,10 @@
  */
 
 import { PANEL_STIL } from "./stil.js";
-import { PALETTEN, paletteSchluessel } from "./ordnung.js";
+import { farbfassung, PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
+import { AusfallMixin } from "./teile/ausfall.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundAenderungenMixin } from "./teile/befundaenderungen.js";
@@ -91,7 +92,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(AusfallMixin(WerteMixin(HTMLElement))))))))))))
                   ))
                 )
               )
@@ -183,6 +184,7 @@ class HeatNexusPanel extends Grundlage {
     this._gebaut = false;
     this._einmalAngehoben = false;
     this._zeichnen();
+    this._versucheFortsetzen(["daten", "anordnung"]);
     this._neuesFortsetzen();
   }
 
@@ -296,15 +298,18 @@ class HeatNexusPanel extends Grundlage {
     } catch (err) {
       // Ohne frische Daten bleibt der Stand aus der Panel-Konfiguration.
       console.warn("HeatNexus: Aufteilung konnte nicht geladen werden", err);
-      if (this._nochmalSpaeter("daten", () => this._datenHolen()) === 1) this._melden("Die Anlagendaten konnten nicht geladen werden.");
+      this._nochmalSpaeter("daten", () => this._datenHolen());
+      this._ausfallMelden("daten", "Die Anlagendaten konnten nicht geladen werden.");
     }
   }
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
+    if (this._anordnungFehlt === undefined) this._anordnungFehlt = true;
     try {
       const neu = (await this._abrufen("heatnexus/anordnung")) || {};
       this._abrufGelungen("anordnung");
+      this._anordnungFehlt = false;
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();
@@ -313,7 +318,8 @@ class HeatNexusPanel extends Grundlage {
       this._zeichnen();
     } catch (err) {
       console.warn("HeatNexus: Anordnung konnte nicht geladen werden", err);
-      if (this._nochmalSpaeter("anordnung", () => this._anordnungHolen()) === 1) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+      this._nochmalSpaeter("anordnung", () => this._anordnungHolen());
+      this._ausfallMelden("anordnung", "Die eigene Anordnung konnte nicht geladen werden.");
     }
   }
 
@@ -415,12 +421,15 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    const wahl = [this._farbsatz(), this._helligkeit(), this._dunkelModus()];
+    const palette = PALETTEN[paletteSchluessel(...wahl)] || {};
     // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
     [...this.style]
       .filter((name) => name.startsWith("--hn-") && !(name in palette))
       .forEach((name) => this.style.removeProperty(name));
     Object.entries(palette).forEach(([name, wert]) => this.style.setProperty(name, wert));
+    // Haken und Datumsfelder zeichnet der Browser, sonst nach dem Erscheinungsbild des Systems.
+    this.style.setProperty("color-scheme", farbfassung(...wahl) === "dunkel" ? "dark" : "light");
   }
 
   /**

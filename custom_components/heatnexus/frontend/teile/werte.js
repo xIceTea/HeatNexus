@@ -33,6 +33,12 @@ export function wertZeigen(knoten, text) {
 }
 // Attribute tragen vor °C ein normales Leerzeichen, weil Vorlagen sie lesen; die Anzeige trennt schmal.
 export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u202f°C");
+
+/** Eine Begründung der Automatik für die Anzeige: „AT“ ausgeschrieben. Attribut und Protokoll behalten die Kurzform. */
+export const begruendungstext = (text) =>
+  String(text || "")
+    .replace(/, AT (?=[−-]?\d)/g, ", außen ")
+    .replace(/\bAT\b/g, "Außentemperatur");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 /** Nachkommastellen einer Zahl, so wie JavaScript sie schreibt; „0.5“ hat eine. */
 export const stellenVon = (zahl) => (String(zahl ?? "").split(".")[1] || "").length;

@@ -35,7 +35,7 @@ def steht_still(daten: dict[str, Any]) -> bool | None:
         modus = (daten.get("oids") or {}).get(adresse)
         try:
             modus = int(float(modus))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             continue
         stillstand = bool(stillstand) or (
             modus in _MODI_MIT_SCHALTZEITEN and _schaltet_nie(bloecke)

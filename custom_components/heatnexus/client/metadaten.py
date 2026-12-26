@@ -328,13 +328,14 @@ class MetadatenMixin:
             d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke und entsteht abgeschaltet statt dauerhaft
-        # „nicht verfügbar“; wer ihn einschaltet, behält ihn. Netzwerkvariablen melden hier immer „-“,
-        # sie prüft der Einzelabruf.
+        # „nicht verfügbar“; wer ihn einschaltet oder aufnimmt, behält ihn. Netzwerkvariablen melden hier
+        # immer „-“, sie prüft der Einzelabruf.
         if (
             not d.get("nv_name")
             and m.get("value") in ("-.-", "-")
             and d["type"] not in ("select", "number", "switch", "time", "date", "button")
             and d.get("enabled_default", True)
+            and d.get("id") not in self.aufgenommen
         ):
             d["enabled_default"] = False
             d["leer_beim_einlesen"] = True

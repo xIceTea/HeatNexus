@@ -166,3 +166,52 @@ async def test_nur_ein_gelungener_abruf_gilt_als_gelesen(coordinator):
     coordinator.client.fetch_all.side_effect = OSError("abgebrochen")
     await coordinator._async_update_data()
     assert coordinator.gelesen_um == gelesen
+
+
+async def test_nach_einem_fehler_nicht_oefter_als_im_gewaehlten_takt(coordinator):
+    """Wer den Abruf auf zehn Minuten stellt, bekommt bei einem Ausfall keinen kürzeren Abstand."""
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator._takt = 2 * BACKOFF_MAX
+    coordinator.client.fetch_all.side_effect = TimeoutError("keine Antwort")
+    with contextlib.suppress(UpdateFailed):
+        await coordinator._async_update_data()
+    assert coordinator.update_interval == timedelta(seconds=2 * BACKOFF_MAX)
+
+
+async def test_ein_bleibender_fehler_steht_einmal_im_protokoll(coordinator, caplog):
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator.client.fetch_all.side_effect = KeyError("intern")
+    for _ in range(3):
+        with contextlib.suppress(UpdateFailed):
+            await coordinator._async_update_data()
+    zeilen = [r for r in caplog.records if "Unerwarteter Fehler" in r.message]
+    assert [r.levelname for r in zeilen if r.levelname == "ERROR"] == ["ERROR"]
+
+
+async def test_wechselnder_fehlertext_fuellt_das_protokoll_nicht(coordinator, caplog):
+    """Nach einer Erholung meldet sich derselbe Fehler wieder."""
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    async def scheitern(*_a, **_k):
+        raise RuntimeError(f"Zustand {object()!r} {len(caplog.records)}")
+
+    gut = coordinator.client.fetch_all
+
+    async def abrufen(quelle):
+        coordinator.client.fetch_all = quelle
+        with contextlib.suppress(UpdateFailed):
+            await coordinator._async_update_data()
+
+    def fehler() -> int:
+        return sum(
+            r.levelname == "ERROR" and "Unerwarteter Fehler" in r.message for r in caplog.records
+        )
+
+    for _ in range(3):
+        await abrufen(scheitern)
+    assert fehler() == 1
+    await abrufen(gut)
+    await abrufen(scheitern)
+    assert fehler() == 2

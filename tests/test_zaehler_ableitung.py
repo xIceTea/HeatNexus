@@ -101,8 +101,11 @@ def test_ein_kleinerer_stand_gilt_als_neuanfang(sensoren):
     """Tauscht jemand die Steuerung, beginnt ihr Zählwerk von vorn."""
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
     entity._bezugspunkt_pruefen()
+    vorher = entity._attr_last_reset
     _fortschreiben(entity, koordinator, "5")
     assert entity.native_value == 0
+    # Ohne neuen Beginn zöge Home Assistant den Zuwachs des Tages von der Summe ab.
+    assert entity._attr_last_reset > vorher
 
 
 def test_ohne_wert_bleibt_die_ableitung_leer(sensoren):
