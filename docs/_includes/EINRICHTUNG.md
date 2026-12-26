@@ -380,7 +380,8 @@ So schaltest du den Server am Touch ein:
    Touch alle Register neu. Ein anderes Gerät, das schon über Modbus liest, muss
    danach neu eingestellt werden.
 
-HeatNexus erkennt den Server innerhalb einer Stunde. Ob Modbus läuft oder was
+HeatNexus erkennt den Server innerhalb einer Stunde. Nach einem Software-Update
+des Touch lädst du HeatNexus einmal neu, damit die neue Version gilt. Ob Modbus läuft oder was
 noch fehlt, steht in der Karte [„Abruf“](#abruf-im-reiter-wartung) und in den
 Einstellungen unter „Verbindung“. Zwei Felder gehören dazu:
 

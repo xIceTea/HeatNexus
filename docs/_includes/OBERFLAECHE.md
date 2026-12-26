@@ -49,8 +49,8 @@ steht das Schaubild ganz oben.
 Wartung. Ohne eigene Wahl stehen dort ein eingetragener Vorrat, die nächste Pflege und jeder
 Kennwert mit Hinweis. Im Fenster eines Kennwerts legt der Schalter „In Übersicht
 zeigen“ ihn in die Karte oder nimmt ihn wieder heraus. Unter „Anordnung“ fügt
-„+ Kennwert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
-Fenster von „+ Kennwert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
+„+ Wert“ weitere hinzu, bis zu 24 je Anlage. „Standard wiederherstellen“ im
+Fenster von „+ Wert“ verwirft die eigene Wahl. Die Wahl gilt je Benutzer und
 Anlage.
 
 **Schaubild in Bewegung.** Die Pumpen drehen sich, solange sie fördern, und
@@ -151,8 +151,9 @@ An einem Kessel oder Ofen, der als Wärmequelle eingerichtet ist, steht in der
 Karte Brennstoff je Sackgröße eine Taste. Ein Tipp bucht einen eingefüllten
 Sack, und der Pfeil daneben nimmt einen Sack von heute zurück, etwa nach einem
 Fehldruck. Die Karte Pflege zählt für eine solche Quelle die Betriebsstunden bis
-zur Reinigung selbst. Mit „Rest eintragen“ übernimmt man den Stand vom Gerät,
-und „Reinigung erledigt“ setzt den Rest wieder auf das Intervall.
+zur Reinigung selbst. Im Fenster „Reinigung
+eintragen“ übernimmt „Reststunden“ den Stand vom Gerät. „Erledigt“ setzt den
+Rest wieder auf das Intervall.
 
 <a id="zeitprogramme"></a>
 
