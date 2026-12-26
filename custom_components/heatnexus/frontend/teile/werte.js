@@ -36,6 +36,8 @@ export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u20
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 /** Nachkommastellen einer Zahl, so wie JavaScript sie schreibt; „0.5“ hat eine. */
 export const stellenVon = (zahl) => (String(zahl ?? "").split(".")[1] || "").length;
+// Zeichen und Hundertstel je Währung; jede andere steht mit ihrem Code und „-ct“.
+const WAEHRUNGEN = { SEK: ["SEK", "öre"], NOK: ["NOK", "øre"], DKK: ["DKK", "øre"], CHF: ["CHF", "Rp."] };
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
 // (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
@@ -232,6 +234,34 @@ export const WerteMixin = (Basis) =>
       return this._dezimalpunkt() ? text : text.replace(".", ",");
     }
 
+    /** Ein Wert des Thermostats; Home Assistant rechnet ihn in die Einheit seines Systems um. */
+    _gradText(wert) {
+      return `${this._zahlText(wert)}\u202f${this._gradEinheit()}`;
+    }
+
+    _gradEinheit() {
+      return (((this._hass && this._hass.config) || {}).unit_system || {}).temperature || "°C";
+    }
+
+    /** Eine in °C gespeicherte Temperatur in der Einheit von Home Assistant. */
+    _vonCelsius(wert) {
+      return this._gradEinheit() === "°F" ? wert * 1.8 + 32 : wert;
+    }
+
+    /** Ob ein Thermostat auf dieser Temperatur in °C steht; in °F meldet Home Assistant ganze Grad. */
+    _stehtAuf(gemeldet, celsius) {
+      const spielraum = this._gradEinheit() === "°F" ? 0.55 : 0.3;
+      return Math.abs(Number(gemeldet) - this._vonCelsius(Number(celsius))) < spielraum;
+    }
+
+    /** Ein Text mit „€“ oder „ct“ in der Währung von Home Assistant. */
+    _mitWaehrung(text) {
+      const code = ((this._hass && this._hass.config) || {}).currency || "EUR";
+      if (code === "EUR") return text;
+      const waehrung = WAEHRUNGEN[code] || [code, `${code}-ct`];
+      return String(text).replace(/€/g, waehrung[0]).replace(/(?<!\p{L})ct(?!\p{L})/gu, waehrung[1]);
+    }
+
     /** Eine Zahl mit fester Zahl an Nachkommastellen im Zahlenformat des Nutzers. */
     _festeZahl(wert, stellen, hoechstens = stellen) {
       const format = { minimumFractionDigits: stellen, maximumFractionDigits: hoechstens, ...ohneGruppen(this._hass) };
@@ -273,7 +303,9 @@ export const WerteMixin = (Basis) =>
       element.classList.add("klickbar");
       element.setAttribute("role", "button");
       element.setAttribute("tabindex", "0");
-      const oeffnen = () => {
+      const oeffnen = (ereignis) => {
+        // Nach Tipp oder Klick gäbe Home Assistant den Fokus zurück, und sein Rahmen bliebe an der Kachel stehen.
+        if (ereignis.detail) element.blur();
         this.dispatchEvent(
           new CustomEvent("hass-more-info", {
             detail: { entityId: entity },
@@ -286,7 +318,7 @@ export const WerteMixin = (Basis) =>
       element.addEventListener("keydown", (ereignis) => {
         if (ereignis.key === "Enter" || ereignis.key === " ") {
           ereignis.preventDefault();
-          oeffnen();
+          oeffnen(ereignis);
         }
       });
       return element;

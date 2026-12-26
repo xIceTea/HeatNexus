@@ -91,7 +91,7 @@ export const StoerspeicherMixin = (Basis) =>
     /** Fenster „Meldungsliste“: alle Einträge wie am Bediengerät, Anliegendes oben. */
     _stoerspeicherFenster(anlage) {
       const schleier = knoten("div", "schleier");
-      const dialog = knoten("div", "dialog befund-fenster");
+      const dialog = knoten("div", "dialog befund-fenster breit");
       const inhalt = knoten("div");
       const leiste = knoten("div", "dialog-leiste");
       const schliessen = knoten("button", "dialog-taste", this._t("Schließen"));
@@ -316,7 +316,7 @@ export const StoerspeicherMixin = (Basis) =>
         ],
         quittieren: [
           "Meldung zurücksetzen",
-          "Die Meldung gilt als erledigt und schließt sich am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
+          "Die Meldung gilt als erledigt. Am InfoWIN Touch schließt sie sich auch am Bediengerät. Eine Störung am Kessel bleibt bestehen, solange ihre Ursache anliegt.",
         ],
         loeschen: ["Meldung löschen", "Der Eintrag verschwindet aus der Meldungsliste des Bediengeräts."],
       };

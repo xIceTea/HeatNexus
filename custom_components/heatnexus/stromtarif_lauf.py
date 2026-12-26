@@ -20,6 +20,7 @@ _LOGGER = logging.getLogger(__name__)
 FCT_TYPE = 27
 MARKTPREIS, KATEGORIE, MINIMUM = "59/102", "59/103", "59/104"
 GESCHRIEBEN = (MARKTPREIS, KATEGORIE, MINIMUM)
+KATEGORIEN = (rechnung.GUENSTIG, rechnung.MITTEL, rechnung.TEUER)
 ENERGY_PILOT, BETRIEBSWAHL = "60/5", "59/99"
 # Betriebswahl Energy Pilot: 2 Variable Stromtarife, 3 PV-Überschuss und variable Stromtarife.
 TARIF_BETRIEB = (2, 3)
@@ -32,7 +33,8 @@ TOLERANZ_OHNE_STEP = 1.0
 # Die Steuerung übernimmt einen geschriebenen Wert nicht immer bis zum nächsten Lesen.
 RUECKLESEN_VERSUCHE = 3
 RUECKLESEN_PAUSE_S = 1.0
-# So viele Takte in Folge darf die Selbstprüfung an vorübergehenden Fehlern scheitern.
+# So viele Takte in Folge darf die Selbstprüfung an vorübergehenden Fehlern scheitern;
+# so oft wird auch ein gescheitertes Neutralstellen versucht.
 PRUEFVERSUCHE = 5
 # Adresse fehlt; jeder andere Status beim Lesen der Metadaten gilt als vorübergehend.
 FEHLT = (404, 409)
@@ -57,6 +59,7 @@ GRUND_KEINE_WAERMEPUMPE = "keine_waermepumpe"
 GRUND_PRUEFUNG_WIEDERHOLT = "pruefung_wiederholt"
 GRUND_BEENDET = "beendet"
 GRUND_UMSTELLUNG = "energy_pilot_umstellung"
+GRUND_NACHHOLEN = "neutral_nachholen"
 
 # Woher die Wärmepumpe ihre Preise hat, als Zustand des Sensors „Preisquelle“.
 QUELLE_HA = "home_assistant"
@@ -112,34 +115,58 @@ def _zahl(wert) -> float | None:
         return None
 
 
+# Bei diesen Absagen steht der Wert sicher nicht in der Anlage.
+NICHT_GESCHRIEBEN = frozenset(
+    {"wert_abgelehnt", "anmeldung_abgewiesen", "energy_pilot_schreibsperre"}
+)
+
+
 def _abgelehnt(fehler: Exception) -> bool:
     """Die Anlage hat den Wert mit 4xx abgewiesen; Zeitüberschreitung und 5xx sind vorübergehend."""
     return getattr(fehler, "translation_key", None) == "wert_abgelehnt"
 
 
+def kategorien_lesen(roh: Any) -> list[int]:
+    """Gespeicherte Kategorien; ein älterer oder unlesbarer Stand belegt kein eigenes Schreiben."""
+    if not isinstance(roh, list):
+        return []
+    return sorted({k for k in roh if type(k) is int and k in KATEGORIEN})
+
+
 class Lieferung:
     """Ein Takt je Minute liefert Marktpreis, Kategorie und Tagesminimum an eine Wärmepumpe."""
 
-    def __init__(self, client, zone: tzinfo, tage: dict | None = None) -> None:
+    def __init__(
+        self,
+        client,
+        zone: tzinfo,
+        tage: dict | None = None,
+        kategorien: list[int] | None = None,
+        nur_neutral: bool = False,
+    ) -> None:
         self.client = client
+        # Von hier zuletzt geschriebene Preiskategorie, gespeichert; leer: nie geliefert oder fremd.
+        # Mehrere, solange ein Schreiben ohne Antwort blieb.
+        self.kategorien = list(kategorien or [])
+        # Gescheiterte Versuche in Folge, neutral zu stellen.
+        self.neutral_fehler = 0
+        # Die Lieferung ist ausgeschaltet; offen ist nur noch das Neutralstellen.
+        self.nur_neutral = nur_neutral
         # Erst nach dem vollständigen Einlesen bekannt; bis dahin wird je Takt neu gesucht.
         self.praefix: str | None = None
         self.zone = zone
         # Vollständige Tageslisten je Ortstag: [[Beginn in UTC, Preis], …].
         self.tage: dict[str, list[list]] = dict(tage or {})
-        self.tage_geaendert = False
         self.gestoppt: str | None = None
         self.geprueft = False
         self.fehlversuche = 0
         self.reparatur_offen = False
         self.metadaten: dict[str, dict] = {}
         self.pruefung: dict[str, Any] = {}
-        # None: seit dem Start unbekannt, ob die Werte in der Anlage von hier stammen.
-        self.zuletzt_geliefert: bool | None = None
         self.geliefert_um: float | None = None
         self.quelle_gemeldet = False
         self.letzter: dict[str, Any] = {}
-        # Die letzte Tarifliste war leer: Die Werte in der Anlage kann nur HeatNexus setzen.
+        # Die letzte Tarifliste war leer: Das Bediengerät liefert nicht selbst.
         self.zustaendig = False
         self.beendet = False
         # Beim Beenden lief eine Umstellung des Energy Pilot; ihr Ende holt das Neutralstellen nach.
@@ -149,6 +176,16 @@ class Lieferung:
         self._gemeldet: str | None = None
         # Grund des letzten abgeschlossenen Takts; `letzter` ist während eines Takts unvollständig.
         self.grund: str | None = None
+
+    @property
+    def ausstehend(self) -> bool:
+        """Ob in der Anlage noch eine Kategorie von hier steht, die nicht neutral ist."""
+        return any(k != rechnung.MITTEL for k in self.kategorien)
+
+    @property
+    def aufgegeben(self) -> bool:
+        """Das Neutralstellen ist zu oft gescheitert; erst der nächste Start versucht es wieder."""
+        return self.neutral_fehler >= PRUEFVERSUCHE
 
     def _oid(self, gnmn: str) -> str:
         return f"{self.praefix}/{gnmn}/0"
@@ -175,23 +212,17 @@ class Lieferung:
         if getattr(self.client, "energy_pilot_umstellung", False):
             # `50/59` steht auf Einstellen; erst nach dem Zurückstellen wird wieder gelesen und geschrieben.
             return GRUND_UMSTELLUNG
-        if self.gestoppt:
-            if self.zuletzt_geliefert:
-                # Das Neutralstellen beim Stopp ist gescheitert.
-                await self._neutral()
+        if self.gestoppt and (self.aufgegeben or not self.ausstehend):
             return GRUND_GESTOPPT
         self.praefix = self.praefix or praefix_der_waermepumpe(self.client.devices or [])
-        if self.praefix is None:
-            return GRUND_KEINE_WAERMEPUMPE
-        liste = await self._tarifliste()
-        if liste in (GRUND_TOUCH, GRUND_KEIN_DIENST):
-            self.zustaendig = False
-        if liste == GRUND_TOUCH:
-            # Das Bediengerät liefert selbst; seine Werte bleiben unberührt.
-            self.zuletzt_geliefert = False
+        liste = await self._tarifliste() if self.praefix else GRUND_KEINE_WAERMEPUMPE
         if liste:
-            return liste
+            self._ohne_lieferung(liste)
+            return GRUND_GESTOPPT if self.gestoppt else liste
         self.zustaendig = True
+        if self.gestoppt or self.nur_neutral:
+            await self._neutral()
+            return GRUND_GESTOPPT if self.gestoppt else GRUND_NACHHOLEN
         bedingung = await self._bedingung()
         if bedingung:
             if bedingung == GRUND_BEDINGUNG:
@@ -206,6 +237,18 @@ class Lieferung:
         if not self.geprueft and (fehler := await self._metadaten_pruefen()):
             return await self._pruefung_gescheitert(*fehler)
         return await self._schreiben(werte)
+
+    def _ohne_lieferung(self, grund: str) -> None:
+        """Was ein Takt ohne Lieferung für die Kategorie in der Anlage bedeutet."""
+        if grund in (GRUND_TOUCH, GRUND_KEIN_DIENST):
+            self.zustaendig = False
+        if grund == GRUND_TOUCH:
+            # Das Bediengerät liefert selbst; seine Werte bleiben unberührt.
+            self.kategorien = []
+        elif grund == GRUND_KEIN_DIENST:
+            self._neutral_gescheitert(endgueltig=True)
+        elif self.nur_neutral:
+            self._neutral_gescheitert(endgueltig=False)
 
     async def _tarifliste(self) -> str | None:
         """`None`, wenn das Bediengerät einen Tarifdienst ohne Tarif führt; sonst der Grund."""
@@ -284,10 +327,8 @@ class Lieferung:
             gespeichert = [[s.beginn.isoformat(), s.preis] for s in liste]
             if self.tage.get(tag.isoformat()) != gespeichert:
                 self.tage[tag.isoformat()] = gespeichert
-                self.tage_geaendert = True
         for alt in [t for t in self.tage if t < heute.isoformat()]:
             del self.tage[alt]
-            self.tage_geaendert = True
         gemerkt = self.tage.get(heute.isoformat())
         if not gemerkt:
             return None
@@ -341,14 +382,16 @@ class Lieferung:
             if self.beendet:
                 return GRUND_BEENDET
             try:
-                await self.client.update(self._oid(gnmn), text)
+                if gnmn == KATEGORIE:
+                    await self._kategorie_schreiben(werte.kategorie)
+                else:
+                    await self.client.update(self._oid(gnmn), text)
             except Exception as fehler:
                 ergebnis[gnmn] = str(fehler) or type(fehler).__name__
                 if _abgelehnt(fehler):
                     abgelehnt.append(gnmn)
             else:
                 ergebnis[gnmn] = "ok"
-                self.zuletzt_geliefert = True
         if self.beendet:
             return GRUND_BEENDET
         self.letzter["geschrieben"] = texte
@@ -365,6 +408,20 @@ class Lieferung:
             return GRUND_SCHREIBEN
         self.geliefert_um = time.monotonic()
         return LIEFERT
+
+    async def _kategorie_schreiben(self, kategorie: int) -> None:
+        """`59/103` Preiskategorie schreiben und merken, was danach von hier in der Anlage steht."""
+        vorher = self.kategorien
+        # Bleibt die Antwort aus, kann der alte oder der neue Wert stehen; auch beim ersten Schreiben.
+        self.kategorien = sorted({*vorher, kategorie})
+        try:
+            await self.client.update(self._oid(KATEGORIE), str(kategorie))
+        except Exception as fehler:
+            if getattr(fehler, "translation_key", None) in NICHT_GESCHRIEBEN:
+                self.kategorien = vorher
+            raise
+        self.kategorien = [kategorie]
+        self.neutral_fehler = 0
 
     async def _zuruecklesen(
         self, texte: dict[str, str], ergebnis: dict[str, str], abgelehnt: list[str]
@@ -428,32 +485,56 @@ class Lieferung:
         self.gestoppt = fehler
         self.reparatur_offen = True
         self.fehlversuche = 0
-        # Auch ohne Metadaten von `59/103` Preiskategorie: Sie kann aus einem früheren Lauf stammen.
         await self._neutral()
         _LOGGER.warning("Stromtarif an %s gestoppt: %s", self.praefix, fehler)
         return GRUND_GESTOPPT
 
     async def _neutral(self) -> None:
-        """`59/103` Preiskategorie = 1, sofern die Werte in der Anlage von hier stammen könnten."""
+        """`59/103` Preiskategorie = 1, sofern dort noch steht, was von hier geschrieben wurde."""
         self.geliefert_um = None
-        if self.zuletzt_geliefert is False:
+        if not self.ausstehend or self.aufgegeben:
             return
-        oid = self._oid(KATEGORIE)
-        if self.zuletzt_geliefert is None:
-            gelesen = await self.client.nachlesen(oid)
-            if gelesen is None:
-                return
-            if _ganzzahl(gelesen) == rechnung.MITTEL:
-                self.zuletzt_geliefert = False
-                return
-        try:
-            await self.client.update(oid, str(rechnung.MITTEL))
-        except Exception as fehler:
-            # Der nächste Takt versucht es erneut.
-            self.letzter["neutral"] = str(fehler)
+        gelesen = await self._kategorie_lesen()
+        if gelesen is None:
+            self.letzter["neutral"] = "nicht_lesbar"
+            self._neutral_gescheitert(endgueltig=False)
             return
+        if gelesen not in self.kategorien:
+            _LOGGER.debug("Preiskategorie an %s steht auf fremdem Wert %s", self.praefix, gelesen)
+            self.kategorien = []
+            return
+        if gelesen != rechnung.MITTEL:
+            try:
+                await self._kategorie_schreiben(rechnung.MITTEL)
+            except Exception as fehler:
+                # Der nächste Takt versucht es erneut.
+                self.letzter["neutral"] = str(fehler) or type(fehler).__name__
+                self._neutral_gescheitert(endgueltig=_abgelehnt(fehler))
+                return
         self.letzter["neutral"] = "ok"
-        self.zuletzt_geliefert = False
+        self.kategorien = [rechnung.MITTEL]
+        self.neutral_fehler = 0
+
+    async def _kategorie_lesen(self) -> int | None:
+        """`59/103` Preiskategorie; ein unerwarteter Wert wird nach kurzer Pause erneut gelesen."""
+        gelesen = None
+        for versuch in range(RUECKLESEN_VERSUCHE):
+            if versuch:
+                await asyncio.sleep(RUECKLESEN_PAUSE_S)
+            gelesen = _ganzzahl(await self.client.nachlesen(self._oid(KATEGORIE)))
+            if gelesen is None or gelesen in self.kategorien:
+                break
+        return gelesen
+
+    def _neutral_gescheitert(self, endgueltig: bool) -> None:
+        """Den Fehlschlag zählen; nach zu vielen endet der Versuch, bei `endgueltig` samt Vermerk."""
+        if not self.ausstehend or self.aufgegeben:
+            return
+        self.neutral_fehler += 1
+        if self.aufgegeben:
+            _LOGGER.warning("Preiskategorie an %s nicht neutral: %s", self.praefix, self.letzter)
+            if endgueltig:
+                self.kategorien = []
 
     async def beenden(self) -> None:
         """Beim Entladen oder Stopp: laufenden Takt abwarten, dann einmal neutral stellen."""
@@ -472,6 +553,8 @@ class Lieferung:
 
     async def nach_der_umstellung(self) -> None:
         """Ein beim Beenden ausgelassenes Neutralstellen nachholen; gilt auch nach dem Beenden."""
+        # Ein- oder ausgeschaltet nimmt der Energy Pilot vielleicht wieder an, was er abgewiesen hat.
+        self.neutral_fehler = 0
         if not self.neutral_offen:
             return
         self.neutral_offen = False
@@ -519,16 +602,12 @@ class Lieferung:
         return True
 
     async def _einmal_neutral(self) -> None:
-        # Unbekannt, ob die Werte von hier stammen: nur, wenn kein Bediengerät den Tarif führt.
-        if self.praefix is None or self.zuletzt_geliefert is False:
-            return
-        if self.zuletzt_geliefert is None and not self.zustaendig:
+        if not self.zustaendig:
             return
         self.letzter.pop("neutral", None)
         await self._neutral()
         if self.letzter.get("neutral") not in (None, "ok"):
             _LOGGER.debug("Preiskategorie beim Beenden nicht zurückgesetzt: %s", self.letzter)
-        self.zuletzt_geliefert = False
 
     def _protokollieren(self, grund: str) -> None:
         """Fehler einmal je Änderung protokollieren, nicht jede Minute."""
@@ -556,7 +635,8 @@ class Lieferung:
             "praefix": self.praefix,
             "gestoppt": self.gestoppt,
             "geprueft": self.geprueft,
-            "zuletzt_geliefert": self.zuletzt_geliefert,
+            "kategorie_von_hier": self.kategorien,
+            "neutral_ausstehend": self.ausstehend,
             "pruefung": self.pruefung,
             "letzter_takt": self.letzter,
             "tage": tage,

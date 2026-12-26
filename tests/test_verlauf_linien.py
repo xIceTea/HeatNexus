@@ -114,3 +114,35 @@ def test_eine_leere_wahl_bleibt_leer(linien):
 def test_ohne_nutzerdaten_haelt_der_browser_die_wahl(linien):
     assert linien["imBrowser"] == {"Anlage A|48": ["sensor.puffer_mitte"]}
     assert linien["ausBrowser"] == ["sensor.puffer_mitte"]
+
+
+def test_ein_vorleser_erfaehrt_den_markierten_vorschlag(linien):
+    vorleser = linien["vorleser"]
+    assert vorleser["steuertListe"] and vorleser["listeBenannt"]
+    assert vorleser["eigeneKennung"], "Zwei Verlaufskarten auf einer Seite teilen sich eine Kennung"
+    zeile = {"rolle": "option", "gewaehlt": "true"}
+    assert vorleser["beimOeffnen"] == {"eintrag": "sensor.puffer_mitte", **zeile}
+    assert vorleser["nachPfeil"] == {"eintrag": "sensor.aussen", **zeile}
+    assert vorleser["ohneTreffer"] == {"eintrag": "leer", "rolle": "option", "gewaehlt": "false"}
+    assert vorleser["geschlossen"] is None
+
+
+def test_der_markierte_vorschlag_rollt_ins_bild(linien):
+    assert linien["vorleser"]["gerollt"] == ["sensor.aussen"]
+
+
+def test_nach_dem_entfernen_mit_der_tastatur_bleibt_der_fokus_in_der_karte(linien):
+    assert linien["fokus"] == {
+        "erstes": "sensor.puffer_oben",
+        "letztes": "suche",
+        "standard": "suche",
+        "maus": None,
+    }
+
+
+def test_gleiche_titel_nennen_den_anlagenteil(linien):
+    assert linien["anlagenteil"] == {
+        "chip": "Vorlauftemperatur Ist · Bad",
+        "entfernen": "Vorlauftemperatur Ist · Bad entfernen",
+        "suche": ["sensor.vorlauf_2"],
+    }

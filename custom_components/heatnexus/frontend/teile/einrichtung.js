@@ -828,8 +828,7 @@ export const EinrichtungMixin = (Basis) =>
       if (eintrag.art !== "thermostat") return this._text(eintrag.entity_id);
       const { current_temperature: ist, temperature: ziel } = zustand.attributes || {};
       if (ist === null || ist === undefined) return eintrag.wert;
-      const grad = (wert) => `${zahl(wert)} °C`;
-      return this._dezimal(ziel === null || ziel === undefined ? grad(ist) : `${grad(ist)} → ${grad(ziel)}`);
+      return ziel === null || ziel === undefined ? this._gradText(ist) : `${this._gradText(ist)} → ${this._gradText(ziel)}`;
     }
 
     _automatikBeschriftet(text, ...knoten) {

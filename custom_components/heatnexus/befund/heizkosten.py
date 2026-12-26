@@ -87,8 +87,14 @@ def pumpe_buchen(
     zuwachs = _zuwachs(stand, m)
     waerme = sum(zuwachs.get(n, 0.0) for n in m.waerme)
     # Ein neu gewählter Stromzähler hat noch keinen alten Stand; dieser eine Schritt wird gerechnet.
-    gerechnet = m.zaehler not in zuwachs and bool(m.cop)
-    strom = waerme / m.cop if gerechnet and m.cop else zuwachs.get(m.zaehler, 0.0)
+    gerechnet = m.zaehler not in zuwachs
+    if not gerechnet:
+        strom = zuwachs[m.zaehler]
+    elif m.cop:
+        strom = waerme / m.cop
+    else:
+        # Ohne alten Zählerstand und ohne COP ist der Strom dieses Schritts unbekannt, nicht null.
+        waerme = strom = 0.0
     eintrag = dict(tage.get(heute.isoformat()) or {})
     for name, wert in (
         ("kwh", waerme),
@@ -113,8 +119,11 @@ def brennstoff_buchen(
     heute: date,
     menge: str = "menge",
     neu_ansetzen: bool = False,
+    ruecknahme: bool = False,
 ) -> Tage:
     """Neuen Verbrauch buchen; `menge` nennt das Feld, das je Tag festhält, was schon zählt.
+
+    Mit `ruecknahme` kürzt ein kleinerer Verbrauch den Tag anteilig, etwa ein zurückgenommener Sack.
 
     Verbrauch vor dem ersten Lauf und während einer Pause gehört nicht in die Kosten.
     """
@@ -129,13 +138,19 @@ def brennstoff_buchen(
         if tag < ab:
             continue
         eintrag = neu.get(tag) or {"kwh": 0.0, "ct": 0.0, menge: 0.0}
+        if ruecknahme and stand < eintrag.get(menge, 0.0):
+            # Anteilig statt zum Preis von jetzt; der kann seit dem Buchen ein anderer sein.
+            anteil = stand / eintrag[menge]
+            gekuerzt = {n: round(eintrag[n] * anteil, 4) for n in ("kwh", "ct")}
+            neu[tag] = eintrag | gekuerzt | {menge: stand}
+            continue
         # Rechnet HeatNexus jetzt aus Wärme statt aus dem Zähler, ist der alte Stand nicht vergleichbar.
         zuwachs = 0.0 if neu_ansetzen or menge not in eintrag else stand - eintrag[menge]
         if zuwachs <= 0 and menge in eintrag and not neu_ansetzen:
             continue
         neu[tag] = {
-            "kwh": round(eintrag["kwh"] + zuwachs * kwh_je, 4),
-            "ct": round(eintrag["ct"] + zuwachs * ct_je, 4),
+            "kwh": round(eintrag["kwh"] + max(zuwachs, 0.0) * kwh_je, 4),
+            "ct": round(eintrag["ct"] + max(zuwachs, 0.0) * ct_je, 4),
             menge: stand,
         }
     return neu

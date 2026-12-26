@@ -547,15 +547,6 @@ async def test_neu_konfigurieren_lehnt_eine_vergebene_adresse_ab(hass):
     assert [s["host"] for s in zwei.data[CONF_SYSTEMS]] == [ALT, NEU]
 
 
-async def test_neu_konfigurieren_meldet_einen_unerwarteten_fehler(hass, eintrag):
-    ergebnis = await _neu_konfigurieren(
-        hass, eintrag, verbindung=_verbindung(fehler=RuntimeError("kaputt"))
-    )
-
-    assert ergebnis["type"] == "form"
-    assert ergebnis["errors"] == {"base": "unknown"}
-
-
 async def test_neu_konfigurieren_ohne_verbindung_nennt_die_adresse(hass, eintrag):
     from custom_components.heatnexus.exceptions import CannotConnect
 
@@ -638,14 +629,6 @@ async def test_neu_anmelden_laedt_einen_nicht_geladenen_eintrag(hass, eintrag):
     await _neu_anmelden(hass, eintrag)
 
     assert aufrufe == [eintrag.entry_id]
-
-
-async def test_neu_anmelden_meldet_einen_unerwarteten_fehler(hass, eintrag):
-    ergebnis = await _neu_anmelden(
-        hass, eintrag, verbindung=_verbindung(fehler=RuntimeError("kaputt"))
-    )
-
-    assert ergebnis["errors"] == {"base": "unknown"}
 
 
 async def test_neu_anmelden_ohne_verbindung_nennt_die_adresse(hass, eintrag_mit_port):

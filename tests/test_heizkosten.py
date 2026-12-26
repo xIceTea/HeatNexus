@@ -95,6 +95,20 @@ def test_nach_ausfall_oder_wechsel_des_stromzaehlers_zaehlt_kein_strom_doppelt(l
     assert tage[TAG] == {"kwh": 6, "ct": 60, "kuehlen": 0, "geschaetzt": 1}
 
 
+def test_kehrt_der_stromzaehler_ohne_cop_zurueck_zaehlt_keine_waerme_ohne_kosten():
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 0, "strom": 100, "cop": 3}),
+            (HEUTE, 30, {"heizen": 3, "cop": 3}),
+            (HEUTE, 30, {"heizen": 9, "strom": 104}),
+            (HEUTE, 30, {"heizen": 12, "strom": 105}),
+        ],
+        taeglich=True,
+    )
+    # 3 kWh Wärme gerechnet, 3 kWh gemessen; dazwischen ist der Strom unbekannt.
+    assert (tage[TAG]["kwh"], tage[TAG]["ct"]) == (6, 60)
+
+
 def test_ein_anderer_stromzaehler_beginnt_ohne_seinen_alten_stand():
     tage = _buchen(
         [
@@ -160,7 +174,7 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
     monkeypatch.setattr(
         heizkostenlauf.brennstofflauf,
         "verbrauch_roh",
-        lambda _a, _p, lager: {TAG: waerme / (lager["heizwert"] * lager["wirkungsgrad"])},
+        lambda _a, _p, lager, _heute: {TAG: waerme / (lager["heizwert"] * lager["wirkungsgrad"])},
     )
     zeit = datetime(2026, 1, 5, 12, tzinfo=UTC)
     heizkostenlauf.messen(None, archiv, 30, None, zeit)
@@ -171,6 +185,29 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
     lager["heizwert"] = 4200
     heizkostenlauf.messen(None, archiv, 30, None, zeit)
     assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
+
+
+def test_ein_kessel_ohne_zaehler_zaehlt_schon_heute_und_seine_waerme_bleibt(monkeypatch):
+    """Der Tag schließt erst um Mitternacht; bis dahin stand unter „Heute“ 0 €."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    lager = {"art": "pellets", "weise": "waerme", "heizwert": 4800, "wirkungsgrad": 0.8}
+    archiv = Archiv()
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(
+        heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
+    )
+    # Die Lieferungen zeigen den doppelten Verbrauch: Er kostet mehr, die Wärme bleibt.
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager | {"korrekturen": [2.0]})
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
+    for stunde in range(8, 11):
+        zeit = datetime(2026, 1, 5, stunde, tzinfo=UTC)
+        archiv.messen_kessel(KESSEL, zeit, {"kw": 19.2, "bh": 100 + stunde, "starts": 5})
+        heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    # Der erste Lauf setzt nur an; danach zwei volle Stunden mit zusammen 10 kg zu 400 €/t.
+    tag = archiv.kosten_tage(KESSEL)[TAG]
+    assert (tag["kwh"], tag["ct"]) == (38.4, 800)
 
 
 def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
@@ -207,6 +244,24 @@ def test_der_kessel_bucht_neuen_verbrauch_und_alter_bleibt_beim_alten_preis():
     # 10 kg zu 400 €/t und 10 kg zu 500 €/t; der Vortag und die ersten 10 kg lagen vor dem Beginn.
     assert tage == {TAG: {"kwh": 76.8, "ct": 900, "menge": 0.03}}
     assert hk.brennstoff_buchen({}, {TAG: 0.02}, 3840, None, HEUTE) == {}
+
+
+def test_ein_zurueckgenommener_sack_kostet_nichts():
+    hk = _hk()
+    tage = hk.brennstoff_buchen({}, {TAG: 0.0}, 3840, 40000, HEUTE, ruecknahme=True)
+    gebucht = hk.brennstoff_buchen(tage, {TAG: 0.015}, 3840, 40000, HEUTE, ruecknahme=True)
+    assert gebucht[TAG]["ct"] == 600
+    zurueck = hk.brennstoff_buchen(gebucht, {TAG: 0.0}, 3840, 40000, HEUTE, ruecknahme=True)
+    assert zurueck == {TAG: {"kwh": 0, "ct": 0, "menge": 0.0}}
+    # Seit dem Buchen wurde der Sack billiger oder teurer, oder die Rechnung hat pausiert.
+    for preis, neu in ((30000, False), (50000, False), (40000, True)):
+        zwei = hk.brennstoff_buchen(tage, {TAG: 0.03}, 3840, 40000, HEUTE)
+        einer = hk.brennstoff_buchen(
+            zwei, {TAG: 0.015}, 3840, preis, HEUTE, neu_ansetzen=neu, ruecknahme=True
+        )
+        assert einer[TAG] == gebucht[TAG]
+    # Ein Zähler am Kessel läuft nicht zurück; ein kleinerer Stand ändert dort nichts.
+    assert hk.brennstoff_buchen(gebucht, {TAG: 0.0}, 3840, 40000, HEUTE) == gebucht
 
 
 def test_zeitraeume_summieren_heute_monat_und_jahr():

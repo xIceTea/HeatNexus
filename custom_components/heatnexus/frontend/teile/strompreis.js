@@ -92,7 +92,7 @@ export const StrompreisMixin = (Basis) =>
     }
 
     _spCent(preis) {
-      return `${this._festeZahl(preis, 1)}\u202fct`;
+      return this._mitWaehrung(`${this._festeZahl(preis, 1)}\u202fct`);
     }
 
     /** Eine Uhrzeit; das Ende eines Fensters um Mitternacht heißt 24:00, wo die Uhr 24 Stunden zählt. */
@@ -128,7 +128,7 @@ export const StrompreisMixin = (Basis) =>
         return inhalt;
       }
       const kopf = knoten("div", "sp-kopf");
-      kopf.append(knoten("b", null, this._festeZahl(a.jetzt, 1)), knoten("span", "sp-einheit", "ct/kWh"));
+      kopf.append(knoten("b", null, this._festeZahl(a.jetzt, 1)), knoten("span", "sp-einheit", this._mitWaehrung("ct/kWh")));
       const stufe = this._spJetzt(a);
       if (stufe) kopf.appendChild(knoten("span", `sp-marke ${stufe[0]}`, this._t(stufe[1])));
       inhalt.appendChild(kopf);

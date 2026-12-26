@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
@@ -745,6 +745,21 @@ class Archiv:
         """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
         return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
 
+    def nachtraege_schliessen(self, abgelaufen: Callable[[dict[str, Any]], bool]) -> bool:
+        """Offene Nachträge, deren Frist um ist, verfallen; ob es welche gab.
+
+        Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
+        """
+        zu = [
+            n
+            for liste in self.nachtraege.values()
+            for n in liste
+            if _offen(n) and "begonnen" not in n and abgelaufen(n)
+        ]
+        for nachtrag in zu:
+            nachtrag["verfallen"] = True
+        return bool(zu)
+
     def nachtrag_merken(self, adresse: str, nachtrag: dict[str, Any]) -> None:
         """Einen Nachtrag festhalten; über der Höchstzahl fallen die ältesten heraus."""
         liste = self.nachtraege.setdefault(adresse, [])
@@ -814,6 +829,12 @@ class Archiv:
 
     def wp_lauf_setzen(self, kennung: str, lauf: dict[str, dict[str, Any]]) -> None:
         self.wp_lauf[kennung] = {teil: dict(v) for teil, v in lauf.items()}
+
+    def kesseltag_bisher(self, kessel: str, heute: date) -> dict[str, dict[str, Any]]:
+        """Der laufende Tag aus seinen fertigen Stunden; ins Archiv kommt er erst nach Mitternacht."""
+        tag = heute.isoformat()
+        stunden = [v for k, v in sorted(self.stunden_k.get(kessel, {}).items()) if k[:10] == tag]
+        return {tag: _tag_kessel(stunden)} if stunden else {}
 
     def kosten_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Je Tag Wärme und Kosten eines Erzeugers, als Kopie."""

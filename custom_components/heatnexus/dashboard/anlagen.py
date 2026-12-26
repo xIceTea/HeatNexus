@@ -5,7 +5,7 @@ Dieselbe Liste speist Dashboard, Karte und Panel.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 import re
 from typing import Any
@@ -16,8 +16,8 @@ from homeassistant.helpers import entity_registry as er
 
 from .. import device_db, geraete, texte, waermequelle
 from ..bezeichnung import bezeichnung_lesen
-from ..client.gemeinsam import gnmn_aus_oid
-from ..client.schreibsperre import NUR_AUFWAERTS
+from ..client.gemeinsam import endliche_zahl, gnmn_aus_oid
+from ..client.schreibsperre import NUR_AUFWAERTS, hoechster_nachtrag
 from ..const import (
     AUTOMATIK_GERAET_ENDUNG,
     CONF_AUSSENTEMPERATUR,
@@ -25,6 +25,7 @@ from ..const import (
     CONF_KESSELWERT,
     CONF_MODULPUMPE,
     DOMAIN,
+    FCT_ZSP,
     KESSELART_AUTO,
     KESSELWERT_LEISTUNG,
     QUELLE_KESSEL,
@@ -32,6 +33,8 @@ from ..const import (
     QUELLEN_SYMBOLE,
     QUELLEN_TEMPERATUREN,
 )
+from ..erkennungsstand import ausstehend
+from ..geraete import erzeugerpumpe
 from ..helpers import enum_texte, geraeteklassen, knoten, mustername
 from ..kanonisch import gnmn, ist_ableitung
 from ..kanonisch import schluessel as kanonischer_schluessel
@@ -39,9 +42,14 @@ from ..rechte import darf_lesen
 from ..registrierung import kurzname
 from ..schema import passt as _passt
 from ..schema import traegt as _traegt
+from ..schema.werte import ist_waermepumpe_als_quelle
 from ..sparbestand import ist_waermeerzeuger
 from ..symbole import symbol_je_fct
 from .muster import FCT_RANG, OHNE_WERT, RANG_UNBEKANNT, UEBERSICHT_VORRANG
+
+# Die Übergabepumpe eines Nebengebäudes hängt am Pumpenmodul der Primärsteuerung. `1/22`
+# WE-Pumpe am Puffermodul sagt dort nur, dass das Modul laden möchte.
+DREHZAHL = "0/22"
 
 
 def gewaehlte_aussentemperatur(hass: HomeAssistant) -> str | None:
@@ -181,12 +189,29 @@ def _angeboten(beschreibungen: list[dict[str, Any]]) -> dict[str, list[int]]:
 
 
 def _nachtrag(beschreibungen: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Höchstwert und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
+    """Obergrenze und Schreibschutz der Gesamtzähler, die den Dienst `zaehler_nachtragen` annehmen."""
     return {
-        b["id"]: {"hoechst": b.get("max"), "beschreibbar": b.get("write_prot") is False}
+        b["id"]: {
+            # Ohne gemeldeten Bereich hängt die Grenze am Schritt des Stands; die prüft erst der Dienst.
+            "hoechst": None
+            if (hoechst := endliche_zahl(b.get("max"))) is None
+            else hoechster_nachtrag("0", hoechst),
+            "beschreibbar": b.get("write_prot") is False,
+        }
         for b in beschreibungen
         if b.get("id") and b.get("type") == "sensor" and gnmn_aus_oid(b.get("oid")) in NUR_AUFWAERTS
     }
+
+
+def _pumpenmodule(beschreibungen: list[dict[str, Any]]) -> frozenset[str]:
+    """Die Geräte der ZSP-Module mit `0/22` Pumpensteuerung Drehzahl, auch ohne sichtbare Entität."""
+    return frozenset(
+        b["device_id"]
+        for b in beschreibungen
+        if b.get("device_id")
+        and b.get("fct_type") == FCT_ZSP
+        and gnmn_aus_oid(b.get("oid")) == DREHZAHL
+    )
 
 
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
@@ -332,6 +357,7 @@ class _Lesestand:
     auswahltexte: dict[str, dict[int, str]]
     angeboten: dict[str, list[int]]
     nachtrag: dict[str, dict[str, Any]]
+    pumpenmodule: frozenset[str]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -344,6 +370,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         auswahltexte=_auswahltexte(beschreibungen),
         angeboten=_angeboten(beschreibungen),
         nachtrag=_nachtrag(beschreibungen),
+        pumpenmodule=_pumpenmodule(beschreibungen),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -471,6 +498,73 @@ def _entitaeten_einsortieren(
             ziel.append(_entitaet(hass, eintrag, stand))
 
 
+def _erzeugt_waerme(teil: dict[str, Any]) -> bool:
+    """Kessel, Wärmepumpe, externer Wärmeerzeuger oder eine angelegte Quelle dieser Art."""
+    return (
+        geraete.schaubild_art(teil["fct_type"], teil["klasse"]) == "kessel"
+        or teil["fct_type"] == erzeugerpumpe.FCT_TYPE
+        or teil["art"] == QUELLE_KESSEL
+        or ist_waermepumpe_als_quelle(teil)
+    )
+
+
+def _je_steuerung(teile: Iterable[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Die Anlagenteile eines Eintrags je Steuerung; Gruppen ohne ausgelesene Funktion entfallen."""
+    gruppen: dict[str, list[dict[str, Any]]] = {}
+    for teil in teile:
+        gruppen.setdefault(teil["anlage_id"] or teil["id"], []).append(teil)
+    return [g for g in gruppen.values() if any(t["fct_type"] is not None for t in g)]
+
+
+def _nebenpuffer(
+    steuerungen: list[list[dict[str, Any]]], pumpenmodul: dict[str, Any]
+) -> dict[str, Any] | None:
+    """Der einzige Puffer der einzigen anderen Steuerung ohne Wärmeerzeuger, sonst nichts."""
+    ohne_erzeuger = [
+        gruppe
+        for gruppe in steuerungen
+        if pumpenmodul not in gruppe and not any(_erzeugt_waerme(t) for t in gruppe)
+    ]
+    if len(ohne_erzeuger) != 1:
+        return None
+    puffer = [
+        t for t in ohne_erzeuger[0] if geraete.schaubild_art(t["fct_type"], t["klasse"]) == "puffer"
+    ]
+    return puffer[0] if len(puffer) == 1 else None
+
+
+def uebergabepumpe_zuordnen(teile: list[dict[str, Any]], pumpenmodule: frozenset[str]) -> None:
+    """Dem Puffer des Nebengebäudes als `uebergabepumpe` die Drehzahl der Primärsteuerung mitgeben.
+
+    `pumpenmodule` nennt die ZSP-Geräte mit `0/22` Pumpensteuerung Drehzahl. Lässt der
+    Aufbau des Eintrags mehr als eine Zuordnung zu, gibt es keine.
+    """
+    module = [t for t in teile if t["kennung"] in pumpenmodule]
+    if len(module) != 1:
+        return
+    # Abgeschaltet oder für den Benutzer gesperrt: Dann fehlt die Entität beim Teil.
+    pumpe = next((e for e in module[0]["entitaeten"] if e["adresse"] == DREHZAHL), None)
+    puffer = _nebenpuffer(_je_steuerung(teile), module[0])
+    if pumpe and puffer:
+        puffer["uebergabepumpe"] = pumpe
+
+
+def _uebergabepumpen_zuordnen(
+    hass: HomeAssistant, teile: dict[str, dict[str, Any]], stand: _Lesestand
+) -> None:
+    """Je Eintrag die Übergabepumpe zuordnen; fehlt noch eine Steuerung, ist der Aufbau offen."""
+    steuerungen = {t["anlage_id"] for t in teile.values()}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if ausstehend(entry):
+            continue
+        eigene = [
+            t
+            for t in teile.values()
+            if t["eintrag"] == entry.entry_id and t["id"] not in steuerungen
+        ]
+        uebergabepumpe_zuordnen(eigene, stand.pumpenmodule)
+
+
 def _gruppieren(teile: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Anlagenteile ihren Steuerungen zuordnen.
 
@@ -538,6 +632,7 @@ def anlagen_lesen(hass: HomeAssistant, benutzer: Any = None) -> list[dict[str, A
     stand = _lesestand(hass)
     teile = _eigene_teile(hass, stand)
     _entitaeten_einsortieren(hass, teile, stand, benutzer)
+    _uebergabepumpen_zuordnen(hass, teile, stand)
     return _gruppieren(teile)
 
 

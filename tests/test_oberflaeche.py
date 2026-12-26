@@ -232,20 +232,20 @@ def test_ohne_waermeanforderung_steht_ein_strich(durchlauf):
     assert durchlauf["uebersicht"]["ohneAnforderung"] > 0
 
 
-def test_die_werte_stehen_in_einer_tabelle_unter_der_spur(durchlauf):
-    """Die Spur trägt keine Zahlen; Zeiten und Werte stehen darunter als Tabelle."""
+def test_zeiten_und_werte_stehen_erst_aufgeklappt_in_einer_liste(durchlauf):
+    """Der Balken trägt keine Zahlen; zugeklappt steht nur, was gerade gilt."""
     zeitprogramme = durchlauf["zeitprogramme"]
-    assert zeitprogramme["schaltzeiten"] == 0
-    assert zeitprogramme["segmentWerte"] == []
-    assert any("Übrige Zeit" in zeile and "°C" in zeile for zeile in zeitprogramme["klartext"])
+    assert zeitprogramme["listenzeilen"] == 0
     assert zeitprogramme["spurwerte"] == []
+    assert durchlauf["heute"]["liste"] == [
+        ["00:00 – 22:00", "21\xa0°C"],
+        ["22:00 – 24:00", "16\xa0°C"],
+    ]
 
 
-def test_unter_der_spur_steht_eine_feste_achse_statt_zeitmarken(durchlauf):
-    """Marken an den Schaltzeiten lagen am Handy übereinander; die Tabelle nennt die Zeiten."""
-    zeitprogramme = durchlauf["zeitprogramme"]
-    assert zeitprogramme["zeitmarken"] == 0
-    assert zeitprogramme["achsen"] > 0
+def test_unter_dem_balken_fuer_heute_steht_eine_feste_achse(durchlauf):
+    """Eine Achse je Gruppe; die schmalen Balken der anderen Tage tragen keine."""
+    assert durchlauf["zeitprogramme"]["achsen"] == 2
 
 
 def test_bearbeitet_wird_nur_ueber_die_tageszeile(durchlauf):
@@ -255,7 +255,7 @@ def test_bearbeitet_wird_nur_ueber_die_tageszeile(durchlauf):
 
 def test_der_stift_aendert_nur_die_bezeichnung(durchlauf):
     stift = durchlauf["stift"]
-    assert (stift["vorStift"], stift["offen"]) == (False, True)
+    assert (stift["zugeklappt"], stift["vorStift"], stift["offen"]) == (0, False, True)
     assert stift["vorbelegt"] == "Übergangszeit"
     assert stift["gesendet"] == [["sensor.programm_2", "Herbst"]]
     assert stift["programmGeschrieben"] is False
@@ -268,52 +268,46 @@ def test_eine_karte_je_anlagenteil_statt_je_programm(durchlauf):
     assert any("UMLZ" in t or "Heizkreis" in t.title() for t in titel), titel
 
 
-def test_das_geltende_programm_steht_gross_die_uebrigen_klein(durchlauf):
-    zeitprogramme = durchlauf["zeitprogramme"]
-    assert zeitprogramme["grosseProgramme"] == ["Programm 1", "WW-Programm"]
-    assert zeitprogramme["kleineProgramme"] == ["Programm 2 – Übergangszeit"]
+def test_das_aufklappfeld_zeigt_das_geltende_programm_und_nennt_die_uebrigen(durchlauf):
+    """Ein einzelnes Programm braucht keine Wahl; es gibt deshalb nur ein Feld."""
+    assert durchlauf["zeitprogramme"]["programmwahlen"] == [
+        {"gezeigt": "sensor.programm_1", "liste": ["Programm 1", "Programm 2 – Übergangszeit"]}
+    ]
 
 
-def test_die_karte_traegt_keinen_fusstext(durchlauf):
-    """Der Punkt am Reiter zeigt, welches Programm gilt; ein Satz darunter wiederholte es."""
-    assert durchlauf["zeitprogramme"]["fuss"] == []
-
-
-def test_ein_geltendes_programm_braucht_keine_lagezeile(durchlauf):
-    """Betriebswahl, „jetzt“ und der nächste Wechsel stehen in Reiter, Spur und Tabelle."""
+def test_je_gruppe_stehen_geltender_wert_und_sein_ende(durchlauf):
+    """Montag 10:00: Beide Gruppen nennen ihren Sollwert und zeigen „jetzt“ im Balken."""
     zeilen = durchlauf["heute"]["zeilen"]
     assert [z["gruppe"] for z in zeilen] == ["heizen", "warmwasser"]
-    assert [z["lage"] for z in zeilen] == ["", ""]
+    assert [z["geltend"] for z in zeilen] == [[["21\xa0°C", "Soll bis 22:00 Uhr"]]] * 2
     assert all(z["jetztLinien"] == 1 for z in zeilen)
 
 
-def test_ein_einzelnes_programm_nennt_nur_seinen_namen(durchlauf):
-    """Mit Reitern nennt die Leiste das Programm; allein steht sein Name über den Tagen."""
-    heizen, warmwasser = durchlauf["heute"]["zeilen"]
-    assert heizen["titel"] == ""
-    assert warmwasser["titel"] == "WW-Programm"
+def test_ein_einzelnes_programm_steht_unter_dem_namen_seiner_gruppe(durchlauf):
+    """Das Aufklappfeld gibt es erst ab zwei Programmen."""
+    zeilen = durchlauf["heute"]["zeilen"]
+    assert [(z["name"], z["wahlen"]) for z in zeilen] == [("Heizen", 1), ("Warmwasser", 0)]
 
 
-def test_ein_tag_mit_einem_wert_zeigt_kein_zeitfenster_statt_einer_spur(durchlauf):
+def test_ein_tag_mit_einem_wert_nennt_ihn_statt_einer_spur(durchlauf):
+    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er keinen Zeitplan hat."""
     heute = durchlauf["heute"]
-    assert any(
-        zeile.startswith("Kein Zeitfenster") and "18" in zeile for zeile in heute["ohneFenster"]
-    )
-    assert "Kein Zeitplan" in heute["ohneFenster"]
+    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitplan"]
     assert heute["ohneFensterSpuren"] == 0
 
 
-def test_in_der_spur_stehen_die_werte_statt_der_tabelle(durchlauf):
+def test_im_balken_stehen_auf_wunsch_die_werte(durchlauf):
     """Wahl unter „Darstellung“; ein Tipp auf einen Abschnitt nennt Zeit und Wert."""
     in_der_spur = durchlauf["heute"]["inDerSpur"]
-    assert in_der_spur["tabellen"] == 0
     assert in_der_spur["werte"] > 0, in_der_spur
     assert in_der_spur["tipps"] >= in_der_spur["werte"]
 
 
 def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
-    """Wahl unter „Darstellung“: Wärmeskala, Blau bis Rot, Akzentfarbe oder eigene Farben."""
+    """Wahl unter „Darstellung“: Grau bis Orange, Wärmeskala, Blau bis Kupfer, Blau bis Rot, Akzentfarbe oder eigene Farben."""
     toene = durchlauf["heute"]["farbskala"]
+    assert toene["glut"] and all("--hn-glut" in ton for ton in toene["glut"]), toene
+    assert toene["kupfer"] and all("--hn-kupfer" in ton for ton in toene["kupfer"]), toene
     assert toene["waerme"] and all("--hn-waerme" in ton for ton in toene["waerme"]), toene
     assert toene["blaurot"] and all(
         any(f in ton for f in ("--hn-blau", "--hn-orange", "--hn-rot")) for ton in toene["blaurot"]
@@ -322,20 +316,22 @@ def test_die_spur_folgt_der_gewaehlten_farbskala(durchlauf):
     assert any("#123456" in ton for ton in toene["eigene"]), toene
 
 
-def test_es_gibt_keine_heute_karte_und_keine_legende(durchlauf):
+def test_es_gibt_keine_heute_karte(durchlauf):
     """Die Lage steht in jeder Karte; eine eigene Karte „Heute“ wiederholte sie nur."""
     assert durchlauf["zeitprogramme"]["heuteKarten"] == 0
-    assert durchlauf["zeitprogramme"]["legenden"] == 0
 
 
-def test_der_reiter_des_geltenden_programms_traegt_punkt_und_rahmen(durchlauf):
-    """Der Punkt sagt „gilt“ auch ohne Farbe; für Vorleser steht das Wort dabei."""
-    assert durchlauf["heute"]["gilt"] == [{"name": "Programm 1", "punkte": 1, "marke": "gilt"}]
+def test_die_liste_nennt_das_geltende_programm_sobald_ein_anderes_gezeigt_wird(durchlauf):
+    """Steht das geltende im Feld, sagt es schon sein Wert; sonst nennt es die Liste in Worten."""
+    heute = durchlauf["heute"]
+    assert heute["wahl"][0]["liste"][0] == "Programm 1"
+    assert heute["leer"]["wahl"][0] == "Programm 1 · aktiv"
 
 
-def test_ein_leeres_programm_braucht_nur_eine_zeile(durchlauf):
-    (leer,) = durchlauf["heute"]["leer"]
-    assert leer["name"].startswith("Programm 2")
+def test_ein_leeres_programm_heisst_leer_und_laesst_sich_nicht_aktivieren(durchlauf):
+    leer = durchlauf["heute"]["leer"]
+    assert leer["wahl"][1].startswith("Programm 2") and leer["wahl"][1].endswith("· leer")
+    assert leer["satz"] == ["Dieses Programm hat keine Schaltzeiten."]
     assert (leer["spuren"], leer["aktivieren"]) == (0, 0)
 
 
@@ -364,12 +360,11 @@ def test_das_zirkulationsprogramm_der_anderen_art_bleibt_klein_sichtbar(durchlau
     """Steht die Pumpe auf Temperatursteuerung, gilt 5/64; 5/65 lässt sich daneben aktivieren."""
     zirkulation = durchlauf["zirkulation"]
     assert zirkulation["sichtbar"] == ["sensor.zirk_zeit", "sensor.zirk_temp"]
-    assert zirkulation["gross"] == "sensor.zirk_temp"
 
 
 def test_unter_alle_stehen_nur_die_karten_der_anlagen(durchlauf):
     alle = durchlauf["heute"]["alle"]
-    assert (alle["karten"], alle["legenden"]) == (0, 0)
+    assert alle["karten"] == 0
     assert alle["programmKarten"] >= 2
 
 
@@ -470,17 +465,12 @@ def test_nach_der_betriebswahl_werden_die_verwandten_werte_gelesen(durchlauf):
     assert "climate.heizkreis" in nachgefasst[0]["entitaeten"]
 
 
-def test_das_aktive_zeitprogramm_hebt_sich_ab(durchlauf):
+def test_nur_das_aktive_zeitprogramm_nennt_seinen_wert_gross(durchlauf):
     """Gleich aussehende Programme sagen sonst nicht, welches gerade gilt."""
     aktiv = durchlauf["zeitprogramme"]["aktiveProgramme"]
     # Betriebswahl „Programm 1": das Heizprogramm gilt, Warmwasser gilt immer
     # außer auf Standby, Programm 2 gilt nicht.
-    assert aktiv == ["Programm 1", "WW-Programm"], aktiv
-
-
-def test_das_aktive_zeitprogramm_traegt_eine_textmarke(durchlauf):
-    """Farbe allein trägt keine Aussage; der Reiter des geltenden Programms nennt es."""
-    assert durchlauf["zeitprogramme"]["aktivMarken"] == ["gilt"]
+    assert aktiv == ["sensor.programm_1", "sensor.ww_programm"], aktiv
 
 
 def test_ausserhalb_der_zeitprogramme_hebt_sich_keine_karte_ab(durchlauf):
@@ -613,7 +603,7 @@ def test_das_zeichen_oeffnet_die_seitenleiste_oder_eine_taste_davor(durchlauf):
 def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
     """Ein Klick zeigt die Wahl als Vorschau: „Übernehmen“ speichert sie, „Verwerfen“ stellt die alte zurück."""
     darstellung = durchlauf["darstellung"]
-    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 4]
+    assert darstellung["kacheln"] == [6, 3, 4, 2, 2, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 6]
     assert darstellung["anfangs"][1:] == [
         ["dunkel"],
         ["standard"],
@@ -626,9 +616,10 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["status"],
         ["immer"],
         ["an"],
+        ["neutral"],
         ["tabelle"],
         ["zusammen"],
-        ["waerme"],
+        ["glut"],
     ]
     assert darstellung["nachKlick"][1:] == [
         ["dunkel"],
@@ -642,9 +633,10 @@ def test_das_fenster_darstellung_zeigt_und_setzt_die_wahl(durchlauf):
         ["status"],
         ["immer"],
         ["an"],
+        ["neutral"],
         ["tabelle"],
         ["zusammen"],
-        ["waerme"],
+        ["glut"],
     ]
     assert darstellung["kopfNachKlick"] == "farbig"
     assert darstellung["leisteNachKlick"] == {"text": "Verwerfen", "rot": True, "uebernehmen": True}
@@ -665,7 +657,13 @@ def test_alle_zusammen_verschmilzt_gleiche_karten_zu_einer(durchlauf):
     assert zusammen["raster"] == 1
     assert zusammen["trenner"] == 0
     karten = zusammen["karten"]
-    feste = ["Anlagenübersicht", "Systemstatus", "Heizkreise", "Schnellzugriff", "Meldungen"]
+    feste = [
+        "Anlagenübersicht",
+        "Systemstatus",
+        "Heizkreise und Warmwasser",
+        "Schnellzugriff",
+        "Meldungen",
+    ]
     for titel in feste:
         treffer = [k for k in karten if k["titel"] == titel]
         assert len(treffer) == 1, titel
@@ -1057,12 +1055,21 @@ def eingabe() -> dict:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Lager: Dialogtitel gleich Tastentext",
+        "Vorrat anpassen: Umschalter und Vorrat danach",
+        "Zähler zurücksetzen: ein Druck auf die Taste der Steuerung",
+        "Zähler zurücksetzen: Abbruch schreibt nichts",
+        "Zähler zurücksetzen: Taste zeigt das Holen des neuen Stands",
+        "Zähler zurücksetzen: Übertragung und Ablehnung sichtbar",
+        "Zähler zurücksetzen: Steuerung weg, kein Aufruf",
+        "Ohne Taste der Steuerung: nur das Datum",
+        "HeatNexus zählt: Erledigt und Reststunden",
+        "Fuß der Kachel: Anpassen, Erledigt oder nichts",
+        "Ohne Ergebnis: Fortschritt oder kurzer Grund",
         "Lieferliste: Säcke mit Anzahl, Tonnen mit zwei Stellen",
         "Vorschau: leiser Satz unter der Tabelle",
         "Kosten: Jahre neueste zuerst",
         "Vorrat ohne Einheit: kein Leerzeichen am Ende",
-        "Pflege: mit Liste ohne „Zuletzt erledigt“, Herkunft automatisch oder von Hand",
+        "Pflege: „Zuletzt erledigt“ trägt die Liste, Herkunft automatisch oder von Hand",
         "Befüllung ohne Rest: nur die Menge",
         "Lagerraum: Satz nennt das Warnlevel, über 30 t den Höchstwert",
         "Lagerraum: ohne Warnlevel an der Steuerung kein Satz",
@@ -1092,7 +1099,9 @@ def eingabe() -> dict:
         "Lieferung löschen: erst Rückfrage, dann Kennung",
         "Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt",
         "Bestand: Vorgabe gerechnet, Zahl auf den Vorrat",
-        "Datum: Tag auf die Datumsentität",
+        "Datum: der richtige Tag ersetzt den eingetragenen",
+        "Datum: ohne Eintrag und am Verdampfer auf die Datumsentität",
+        "Erledigt ohne Taste: heute geht an das Datum",
         "Datum in der Zukunft: kein Aufruf",
         "Abbruch: kein Aufruf",
         "ohne Eingabe: keine Tasten",
@@ -1114,6 +1123,15 @@ def test_eingaben_der_auswertung(eingabe, fall):
 # Fenster „Zählerstand nachtragen“ in den Sondereinstellungen.
 ZAEHLER = Path(__file__).parent / "js" / "zaehler-nachtragen.mjs"
 ZAEHLER_JS = PANEL_JS.parent / "teile" / "zaehler.js"
+
+
+def test_das_fenster_kennt_jeden_grund_einer_abgewiesenen_zaehleraenderung():
+    """Ohne Eintrag stünde statt des übersetzten Grundes der Text des Servers samt Adresse da."""
+    client = (PANEL_JS.parents[1] / "client" / "transport.py").read_text(encoding="utf-8")
+    gruende = set(re.findall(r'"((?:zaehler|nachtrag)_[a-z_]+)"', client))
+    assert "zaehler_zu_langsam" in gruende
+    bekannt = set(re.findall(r"^  (\w+): t\(", ZAEHLER_JS.read_text(encoding="utf-8"), re.M))
+    assert gruende <= bekannt, sorted(gruende - bekannt)
 
 
 @pytest.fixture(scope="module")
@@ -1151,6 +1169,9 @@ def zaehler() -> dict:
         "Verfallen: Hinweis statt Taste",
         "Ladefehler: Zeile in der Karte, Meldung statt Fenster",
         "Zahlenfeld: Name der Anlage",
+        "Trennzeichen: eindeutig gelesen oder abgewiesen",
+        "Tausenderpunkt: gelesen wie angezeigt, Mehrdeutiges gesperrt",
+        "Kleiner Betrag: Hinweis vor dem Bestätigen",
     ],
 )
 def test_zaehlerstand_nachtragen(zaehler, fall):
@@ -1172,15 +1193,21 @@ def test_die_bezeichnung_steht_am_programmnamen(durchlauf):
 def test_aktivieren_steht_nur_an_programmen_die_nicht_gelten(durchlauf):
     """Programm 1 gilt schon; nur Programm 2 bietet die Taste an."""
     assert durchlauf["aktivieren"]["vorher"] == 1
+    assert durchlauf["aktivieren"]["tasten"] == ["Aktivieren: Programm 2 – Übergangszeit"]
 
 
 def test_waehrend_der_umstellung_ist_keine_taste_zu_sehen(durchlauf):
     assert durchlauf["aktivieren"]["waehrendUmstellung"] == 0
 
 
-def test_aktivieren_steht_erst_am_gewaehlten_reiter(durchlauf):
+def test_aktivieren_steht_erst_am_gewaehlten_programm(durchlauf):
     """Vor der Wahl zeigt die Karte das geltende Programm; dort gibt es nichts zu aktivieren."""
-    assert durchlauf["aktivieren"]["vorReiter"] == 0
+    assert durchlauf["aktivieren"]["vorWahl"] == 0
+
+
+def test_die_programmwahl_blaettert_nur(durchlauf):
+    """Das Aufklappfeld stellt nichts um; an die Anlage geht erst „Aktivieren“."""
+    assert durchlauf["aktivieren"]["beimBlaettern"] == 0
 
 
 def test_nach_der_umstellung_verschwindet_die_taste(durchlauf):
@@ -1188,8 +1215,8 @@ def test_nach_der_umstellung_verschwindet_die_taste(durchlauf):
     assert durchlauf["aktivieren"]["danach"] == []
 
 
-def test_nach_der_umstellung_steht_das_neue_programm_gross(durchlauf):
-    assert durchlauf["aktivieren"]["grossDanach"] == ["Programm 2 – Übergangszeit", "WW-Programm"]
+def test_nach_der_umstellung_gilt_das_neue_programm(durchlauf):
+    assert durchlauf["aktivieren"]["giltDanach"] == ["sensor.programm_2", "sensor.ww_programm"]
 
 
 def test_ohne_verfuegbare_auswahl_fehlt_die_taste(durchlauf):
@@ -1736,7 +1763,8 @@ def test_haus_und_heizkreis_bilden_eine_gruppe(durchlauf):
 def test_die_kachel_zeigt_zahl_stufe_und_spur(durchlauf):
     befund = durchlauf["befund"]
     assert befund["zahl"] == "3,5"
-    assert befund["stufe"] == "vorläufig"
+    # Wie verlässlich der Wert ist, steht im Fenster unter „Details“.
+    assert befund["stufe"] == ""
     assert befund["stuecke"] == 2
 
 
@@ -1765,18 +1793,20 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
     assert fenster["tipps"] == ["01.10.: 0\u202fh unter Soll", "02.10.: 4\u202fh unter Soll"]
     assert fenster["achse"] == ["01.10.", "Stunden unter Soll", "02.10."]
     assert fenster["tabelle"] == ["Verlässlichkeit", "vorläufig"]
-    assert fenster["tasten"] == ["In Übersicht anzeigen", "Verlauf", "?", "Schließen"]
+    assert fenster["tasten"] == ["Schließen", "In Übersicht zeigen", "Verlauf", "Erklärung"]
+    assert fenster["klappen"] == ["details"]
     assert fenster["zu"] is True
 
 
 def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
     assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
+    assert durchlauf["befund"]["fenster"]["offenGeblieben"] is True
 
 
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
     ohne = durchlauf["befund"]["ohne"]
     assert ohne["grund"] == "Braucht Räume. Die Räume werden in der Automatik gewählt."
-    assert ohne["tasten"] == ["Zur Automatik", "In Übersicht anzeigen", "?", "Schließen"]
+    assert ohne["tasten"] == ["Schließen", "Zur Automatik", "In Übersicht zeigen", "Erklärung"]
     assert ohne["reiter"] == "automatik"
     assert ohne["zu"] is True
 
@@ -1887,7 +1917,7 @@ def test_die_wartung_zeigt_pflege_und_brennstoff_als_kacheln(durchlauf):
         "Zählerstände",
         "Menüansicht",
     ]
-    assert wartung["pflege"] == ["Asche entleeren", "Kaminkehrer"]
+    assert wartung["pflege"] == ["Asche", "Kaminkehrer"]
     assert wartung["pflegeZahl"] == "1 Hinweis"
 
 
@@ -1896,21 +1926,17 @@ def test_der_kaminkehrer_ohne_einsatz_ist_eine_gestrichelte_kachel(durchlauf):
 
 
 def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
-    """Neben dem Vorrat stehen die Werte der Steuerung; die erste Taste öffnet ihren Dialog."""
+    """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
-    assert wartung["brennstoff"] == ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
     assert wartung["wert"] == "21.5\u202f°C"
-    assert wartung["tasten"] == ["Lieferung eintragen", "Vorrat zählen"]
-    assert wartung["dialog"] == "Lieferung eintragen"
+    assert wartung["tasten"] == ["Anpassen"]
+    assert wartung["dialog"] == "Vorrat anpassen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     behaelter = durchlauf["wartungKacheln"]["behaelter"]
-    assert behaelter["tasten"] == [
-        "Lieferung eintragen",
-        "Vorrat zählen",
-        "Vorratsbehälter befüllt",
-    ]
+    assert behaelter["tasten"] == ["Anpassen", "Vorratsbehälter befüllt"]
     assert behaelter["frage"].startswith("Den Vorratsbehälter als befüllt bestätigen?")
     assert behaelter["aufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.vorratsbehaelter_befuellt"}}
@@ -1937,17 +1963,17 @@ def test_eine_waermequelle_traegt_je_sackgroesse_eine_taste_mit_ruecknahme(durch
         "Sack mit 15\u202fkg gebucht.",
         "Sack mit 15\u202fkg zurückgenommen.",
     ]
-    assert quelle["lagertasten"] == ["Lieferung eintragen", "Vorrat zählen"]
+    assert quelle["fuss"] == ["Anpassen"]
 
 
 def test_die_reinigung_einer_quelle_fuehrt_ohne_rest_zum_eintragen(durchlauf):
-    """Ohne gesetzten Rest ist die Kachel gestrichelt; das Fenster nennt den Weg und trägt die Tasten."""
+    """Ohne gesetzten Rest ist die Kachel gestrichelt; das Fenster nennt den Weg und trägt die Taste."""
     quelle = durchlauf["wartungKacheln"]["quelle"]
     assert quelle["pflegeLeer"] is True
     assert quelle["pflegeGrund"] == "Rest fehlt"
     ohne = quelle["fensterOhneRest"]
     assert ohne["grund"].startswith("Dafür fehlen die Betriebsstunden bis zur Reinigung.")
-    assert ohne["tasten"] == ["Datum nachtragen", "Rest eintragen", "Reinigung erledigt"]
+    assert ohne["tasten"] == ["Erledigt"]
 
 
 def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
@@ -1956,13 +1982,13 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     assert "Rest nach gezählter Laufzeit" in mit["zeilen"]
     assert "Rest laut Steuerung" not in mit["zeilen"]
     assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1000\u202fh"
-    assert mit["erledigtFrage"].startswith("Die Reinigung heute als erledigt eintragen?")
+    assert mit["erledigtFrage"] == "Der Zähler startet dann neu."
     assert mit["erledigtAufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.quelle_reinigung_erledigt"}}
     ]
 
 
-KACHELN_BRENNSTOFF = ["Vorrat im Lager", "Vorratsbehälter", "Gewählter Brennstoff"]
+KACHELN_BRENNSTOFF = ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
 
 
 def test_der_befuellgrad_lagerraum_weicht_dem_bekannten_vorrat(durchlauf):
@@ -1984,8 +2010,8 @@ def test_der_brennstoffverbrauch_steht_bei_den_zaehlerstaenden(durchlauf):
 def test_die_ascheaustragung_steht_als_zeile_unter_der_pflege(durchlauf):
     """Sie läuft ohne Zutun: keine Kachel, kein Punkt; ein Tipp öffnet das Fenster."""
     mit = durchlauf["wartungKacheln"]["mitVorrat"]
-    assert mit["pflege"] == ["Asche entleeren", "Kaminkehrer"]
-    assert mit["pflegeRest"] == "Rest 85\u202fh"
+    assert mit["pflege"] == ["Asche", "Kaminkehrer"]
+    assert mit["pflegeRest"] == ""
     assert mit["selbst"][0] == "Läuft von selbst: Ascheaustragung"
     assert mit["selbst"][1].startswith("etwa am ")
     assert mit["selbstFenster"] == "Ascheaustragung"
@@ -2011,26 +2037,25 @@ def test_im_blick_zeigt_ohne_eigene_wahl_vorrat_naechste_pflege_und_hinweise(dur
     """Die Karte steht hinter Schaubild und Systemstatus; die nächste Pflege hat die kürzeste Frist."""
     blick = durchlauf["imBlick"]
     assert blick["folge"] == ["Anlagenübersicht", "Systemstatus", "Im Blick"]
-    assert blick["vorgabe"] == ["Vorrat im Lager", "Asche entleeren", "Räume am Ziel"]
+    assert blick["vorgabe"] == ["Vorrat", "Asche", "Räume am Ziel"]
 
 
 def test_die_kachel_in_der_uebersicht_oeffnet_dasselbe_fenster(durchlauf):
     fenster = durchlauf["imBlick"]["fenster"]
-    assert fenster == {"titel": "Vorrat im Lager", "taste": "In Übersicht", "gedrueckt": "true"}
+    assert fenster == {"titel": "Vorrat", "taste": "In Übersicht zeigen", "an": "true"}
 
 
-def test_die_angeheftete_taste_zeigt_ihren_zustand_mit_haekchen(durchlauf):
-    """Angeheftet trägt die Taste ein Häkchen statt der Nadel; der Zustand hängt nicht am Wortlaut allein."""
-    assert durchlauf["imBlick"]["fensterSymbol"] == "mdi:check"
-    assert durchlauf["imBlick"]["abgewaehlt"]["symbol"] == "mdi:pin-outline"
+def test_der_schalter_der_uebersicht_zeigt_seinen_zustand(durchlauf):
+    assert durchlauf["imBlick"]["fensterSchalter"] is True
+    assert durchlauf["imBlick"]["abgewaehlt"]["schalter"] is False
 
 
 def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
     """Der abgewählte Eintrag fehlt, die übrigen der Vorgabe bleiben; gespeichert wird je Anlage."""
     ab = durchlauf["imBlick"]["abgewaehlt"]
-    assert ab["taste"] == "In Übersicht anzeigen"
-    assert ab["gedrueckt"] == "false"
-    assert ab["kacheln"] == ["Asche entleeren", "Räume am Ziel"]
+    assert ab["taste"] == "In Übersicht zeigen"
+    assert ab["an"] == "false"
+    assert ab["kacheln"] == ["Asche", "Räume am Ziel"]
     assert ab["gesendet"]["type"] == "heatnexus/anordnung/einstellungen"
     [eigene] = ab["gesendet"]["einstellungen"]["im_blick"].values()
     assert [k.split("|")[1] for k in eigene] == ["pflege_asche", "raeume"]
@@ -2038,13 +2063,13 @@ def test_der_erste_klick_macht_aus_der_vorgabe_die_eigene_wahl(durchlauf):
 
 def test_in_uebersicht_anzeigen_legt_einen_kennwert_dazu(durchlauf):
     gewaehlt = durchlauf["imBlick"]["gewaehlt"]
-    assert gewaehlt["kacheln"] == ["Asche entleeren", "Räume am Ziel", "Vorlauf unter Soll"]
+    assert gewaehlt["kacheln"] == ["Asche", "Räume am Ziel", "Vorlauf unter Soll"]
     assert gewaehlt["eigene"][-1] == "hk|vorlauf"
 
 
 def test_im_blick_ohne_wahl_nennt_den_weg_und_fehlt_ohne_auswertung(durchlauf):
     blick = durchlauf["imBlick"]
-    assert "In Übersicht anzeigen" in blick["leer"]
+    assert "In Übersicht zeigen" in blick["leer"]
     assert blick["ohneAuswertung"] is True
     assert blick["laedt"] == {"verborgen": False, "text": "Die Auswertung lädt …"}
 
@@ -2068,14 +2093,10 @@ def test_ohne_tag_unter_der_rechengrenze_nennt_die_kachel_den_aussenfuehler(durc
 
 def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf):
     gruende = durchlauf["befundGruende"]
-    assert gruende["speicher"] == [
-        "1 von 14 Vergleichstagen",
-        "Das Hausmodell gilt erst nach 14 Vergleichstagen. Stand: 1 von 14.",
-    ]
-    assert gruende["ungenau"][0] == "Modell noch zu ungenau"
-    assert gruende["ungenau"][1].startswith(
-        "Das Hausmodell weicht noch zu weit von der Messung ab."
+    assert (
+        gruende["speicher"] == "Das Hausmodell gilt erst nach 14 Vergleichstagen. Stand: 1 von 14."
     )
+    assert gruende["ungenau"].startswith("Das Hausmodell weicht noch zu weit von der Messung ab.")
 
 
 def test_am_abgas_zeigen_zahl_und_spur_denselben_abstand_zum_bezug(durchlauf):
@@ -2205,10 +2226,16 @@ def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
     assert "mehr als 1\u202fK über dem Ziel" in durchlauf["befund"]["zuWarm"]
 
 
-def test_mehrere_raeume_stehen_gewichtet_in_der_tabelle_und_einzeln_im_bild(durchlauf):
+def test_bei_einer_kalendergrenze_nennt_der_satz_keine_reststunden(durchlauf):
+    """Gilt der Termin nach zwölf Monaten, widerspräche „noch 900 Stunden“ der Zahl „überfällig“."""
+    assert "Stunden" not in durchlauf["befund"]["kalendergrenze"]
+    assert "05.01.2026" in durchlauf["befund"]["kalendergrenze"]
+
+
+def test_mehrere_raeume_stehen_gewichtet_in_der_legende_und_einzeln_im_bild(durchlauf):
     """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel8\u202f%" in text
+    assert "unter Ziel 8\u202f%" in text
     assert "Heizstunden400\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 
@@ -2392,25 +2419,27 @@ def test_die_leiste_eines_fensters_bleibt_sichtbar():
 
 def test_ohne_betriebswahl_gilt_von_mehreren_heizprogrammen_keines(durchlauf):
     """Sonst stünde das erste groß und im Heute-Streifen, ohne dass es belegt gilt."""
-    assert durchlauf["ohneWahl"] == {"aktiv": None, "gross": None, "einzelnAktiv": True}
+    assert durchlauf["ohneWahl"] == {"aktiv": None, "einzelnAktiv": True}
 
 
 def test_der_vorlauf_hat_eine_eigene_rueckmeldung(durchlauf):
     assert durchlauf["vorlaufRueckmeldung"] == "sensor.vorlauf_1"
 
 
-def test_der_minutentakt_bewegt_die_jetzt_linie(durchlauf):
-    """Montag 22:30: Das große Programm bleibt derselbe Knoten, nur die Linie rückt."""
+def test_der_minutentakt_bewegt_wert_und_jetzt_linie(durchlauf):
+    """Montag 22:30: Das Programm bleibt derselbe Knoten, nur Text und Linie rücken."""
     uhr = durchlauf["uhr"]
+    assert uhr["vorher"] == ["21\xa0°C", "Soll bis 22:00 Uhr"]
+    assert uhr["nachher"] == ["16\xa0°C", "Soll bis morgen 06:00 Uhr"]
     assert uhr["gleicherKnoten"] is True
     assert uhr["linie"] == "93.75%"
 
 
-def test_ohne_geltendes_programm_steht_ein_satz_mit_der_betriebswahl(durchlauf):
+def test_ohne_geltendes_programm_steht_die_betriebswahl(durchlauf):
     """Betriebswahl „Standby“: weder ein Heizprogramm noch das WW-Programm ist aktiv."""
     assert durchlauf["ohneProgramm"] == [
-        "Kein Programm aktiv · Betriebswahl: Standby",
-        "Nicht aktiv · Betriebswahl: Standby",
+        ["Kein Programm aktiv", "Betriebswahl: Standby"],
+        ["Nicht aktiv", "Betriebswahl: Standby"],
     ]
 
 
@@ -2510,7 +2539,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 3
+    assert len(json.loads(lauf.stdout)["faelle"]) == 5
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])
@@ -2622,9 +2651,10 @@ def test_unter_alle_steht_jeder_automatik_kreis_in_der_sprache_seiner_anlage(zwe
 def test_zahlen_vor_einer_einheit_stehen_mit_komma(durchlauf, reiter):
     """Ist- und Sollwert des Heizkreises kommen roh aus den Attributen der Klima-Entität."""
     # Die übrigen Zahlen formatiert Home Assistant; die Attrappe gibt sie roh zurück.
-    zahlen = durchlauf[reiter]["zahlen"]
-    assert "20,8\u202f°C" in zahlen
-    assert "20.8\u202f°C" not in zahlen
+    # In der Kachel trennt der Stil Zahl und Einheit, in der Zeile ein schmales Leerzeichen.
+    zahlen = [zahl.replace("\u202f", "") for zahl in durchlauf[reiter]["zahlen"]]
+    assert "20,8°C" in zahlen
+    assert "20.8°C" not in zahlen
 
 
 def test_die_zahl_steht_mit_dem_dezimalzeichen_der_anlage(
@@ -2688,13 +2718,15 @@ def test_ohne_sichtbares_schaubild_stehen_die_plaketten_im_systemstatus(durchlau
 def test_kein_wert_steht_doppelt_auf_der_seite(durchlauf, fall):
     """Schaubild, Systemstatus, Warmwasser und Heizkreise teilen sich die Werte; jeder steht genau einmal.
 
-    Ausnahme: Die Karte „Heizkreise“ zeigt am Thermostat Ist neben Soll, auch wenn der Raumfühler woanders steht.
+    Ausnahme: Die Kacheln zeigen Ist neben Soll und den Speicher, auch wenn das Schaubild denselben Fühler zeigt.
     """
     seite = durchlauf["uebersichtSeite"]
     kreise = seite[fall]["heizkreise"]
     assert kreise, "die Karte „Heizkreise“ fehlt im Durchlauf"
     assert all(kreis.startswith("climate.") for kreis in kreise), kreise
-    werte = seite[fall]["bild"] + seite[fall]["status"] + seite[fall]["wasser"] + kreise
+    bild = seite[fall]["bild"]
+    speicher = [wert for wert in seite[fall]["speicher"] if wert not in bild]
+    werte = bild + seite[fall]["status"] + seite[fall]["wasser"] + speicher + kreise
     assert len(werte) == len(set(werte)), sorted(w for w in werte if werte.count(w) > 1)
     assert all(werte.count(kennwert) == 1 for kennwert in seite["kennwerte"]), seite[fall]
     if fall == "sichtbar":

@@ -21,6 +21,7 @@ from ..const import DOMAIN
 from ..exceptions import WindhagerWriteError, mit_text
 from .laufzeit import Sammler, befund_holen
 from .pflegelauf import beschreibungen
+from .ruecknahme import IN_DER_FRIST
 
 
 def _zaehler(hass: HomeAssistant) -> Iterator[tuple[str, Sammler, dict[str, Any]]]:
@@ -52,11 +53,14 @@ async def _antwort(hass: HomeAssistant) -> dict[str, Any]:
     zaehler: dict[str, list[dict[str, Any]]] = {}
     staende: dict[str, dict[str, Any]] = {}
     for entity_id, sammler, b in list(_zaehler(hass)):
+        sammler.nachtraege_ablaufen()
         c = sammler.coordinator
         staende[entity_id] = {
             "stand": ((c.data or {}).get("oids") or {}).get(b["oid"]),
             "einheit": b.get("unit") or "",
             "anlage": c.label or c.host,
+            # Bis zu diesem Betrag lässt sich ein Nachtrag nicht zurücknehmen.
+            "klein": IN_DER_FRIST.get(gnmn_aus_oid(b["oid"]) or ""),
         }
         if not (nachtraege := sammler.archiv.nachtraege.get(b["oid"])):
             continue
@@ -89,6 +93,7 @@ async def zuruecknehmen(sammler: Sammler, adresse: str, zeit: str, kontext: Cont
     def offener(stand: float) -> tuple[float, float]:
         if archiv.begonnene_ruecknahme(adresse):
             raise mit_text(WindhagerWriteError, "nachtrag_ungeklaert")
+        sammler.nachtraege_ablaufen()
         if (nachtrag := offen()) is None:
             raise mit_text(WindhagerWriteError, "nachtrag_nicht_offen")
         hoechster = archiv.hoechster_stand(adresse) or 0.0

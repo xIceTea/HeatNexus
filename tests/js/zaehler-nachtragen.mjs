@@ -14,7 +14,7 @@ const uhr = globalThis.setTimeout;
 browserAttrappe();
 
 await import(pathToFileURL(pfadPanel).href);
-const { zaehlerPruefen } = await import(pathToFileURL(pfadZaehler).href);
+const { zahlLesen, zaehlerPruefen } = await import(pathToFileURL(pfadZaehler).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
 
 const STUNDEN = "sensor.biowin_betriebsstunden";
@@ -52,10 +52,45 @@ const faelle = [];
   erwarten(pruefen("0", "zuschlag").grund === "zuschlag_positiv" && pruefen("-3", "zuschlag").grund === "zuschlag_positiv", "Zuschlag ≤ 0");
   erwarten(pruefen("23800").grund === "zaehler_nur_aufwaerts" && pruefen("100").grund === "zaehler_nur_aufwaerts", "Endstand ≤ Ist");
   erwarten(pruefen("70000").grund === "zaehler_ueber_hoechstwert", "über dem Höchstwert");
+  erwarten(pruefen("23900", "endstand", { hoechst: 22500 }).grund === "zaehler_ueber_hoechstwert", "Stand im letzten Zehntel des Bereichs");
   erwarten(pruefen("70000", "endstand", { hoechst: 1 }).grund === null, "ein Höchstwert unter dem Stand gilt nicht");
   erwarten(pruefen("24500", "endstand", { beschreibbar: false }).grund === "zaehler_schreibgeschuetzt", "schreibgeschützt");
   erwarten(zaehlerPruefen({ stand: "unavailable", eingabe: "5", modus: "endstand" }).grund === "zaehler_stand_unbekannt", "Stand unbekannt");
   faelle.push("Rechnen: Endstand, Zuschlag in Schritten des Stands, jeder Grund");
+}
+
+// --- Trennzeichen: gelesen wird nur, was eindeutig ist ------------------------------
+{
+  const lesen = [
+    // Eingabe, Nachkommastellen des Stands, Dezimalzeichen der Anzeige, gelesen
+    ["18.200", 0, ",", "18200"],
+    ["18,200", 0, ".", "18200"],
+    ["18,200", 0, ",", null],
+    ["18.200", 0, ".", null],
+    ["18.200", 3, ",", null],
+    ["18,200", 3, ".", null],
+    ["42,500", 3, ",", "42.500"],
+    ["42.500", 3, ".", "42.500"],
+    ["0.500", 3, ",", "0.500"],
+    ["1.234.567", 0, ",", "1234567"],
+    ["1,234,567", 0, ",", "1234567"],
+    ["1.234,5", 3, ",", "1234.5"],
+    ["1,234.5", 3, ",", "1234.5"],
+    ["18\u202f200", 0, ",", "18200"],
+    ["18\u00a0200,5", 3, ",", "18200.5"],
+    ["18’200", 0, ".", "18200"],
+    ["+18.200", 0, ",", "+18200"],
+    ["43.5", 3, ",", "43.5"],
+  ];
+  for (const [eingabe, nachkomma, dezimal, soll] of lesen) {
+    const ist = zahlLesen(eingabe, nachkomma, dezimal);
+    erwarten(ist === soll, `${eingabe} bei ${nachkomma} Stellen und „${dezimal}“: ${ist}`);
+  }
+  for (const kaputt of ["18.20.0", "1.8200.000", "18 20", "1.234.56", "18.200.5"]) {
+    const { grund } = zaehlerPruefen({ stand: "23800", eingabe: kaputt, modus: "endstand" });
+    erwarten(grund === "keine_zahl", `${kaputt}: ${grund}`);
+  }
+  faelle.push("Trennzeichen: eindeutig gelesen oder abgewiesen");
 }
 
 const PHASE = "sensor.biowin_betriebsphase";
@@ -183,6 +218,72 @@ const zustandVon = (dialog) => ({
   faelle.push("Zuschlag: Umschalter, Stellen des Stands, Dienst mit dazu");
 }
 
+// --- Tausenderpunkt: wie angezeigt eingegeben, in jeder Sprache -----------------------
+for (const [sprache, eingabe, zeile] of [
+  ["de", "24.500", "Ist 23.800\u202fh → neu 24.500\u202fh"],
+  ["nl", "24.500", "Ist 23.800\u202fh → neu 24.500\u202fh"],
+  ["en", "24,500", "Ist 23,800\u202fh → neu 24,500\u202fh"],
+]) {
+  const { element, gerufen, karte } = panelBauen();
+  element._hass.locale.language = sprache;
+  stifte(karte)[0].ausloesen("click");
+  await abwarten();
+  const dialog = dialogVon(element);
+  tippen(dialog, eingabe);
+  const gut = zustandVon(dialog);
+  erwarten(gut.zeile === zeile && !gut.gesperrt, `${sprache}: ${JSON.stringify(gut)}`);
+  taste(dialog, "Nachtragen").ausloesen("click");
+  await abwarten();
+  erwarten(JSON.stringify(gerufen[0].daten) === '{"wert":24500}', `${sprache}: ${JSON.stringify(gerufen[0].daten)}`);
+}
+{
+  const { element, gerufen, karte } = panelBauen();
+  stifte(karte)[0].ausloesen("click");
+  await abwarten();
+  let dialog = dialogVon(element);
+  taste(dialog, "Erhöhen um").ausloesen("click");
+  tippen(dialog, "1.200");
+  taste(dialog, "Nachtragen").ausloesen("click");
+  await abwarten();
+  erwarten(JSON.stringify(gerufen[0].daten) === '{"dazu":1200}', `Zuschlag: ${JSON.stringify(gerufen[0].daten)}`);
+  stifte(karte)[1].ausloesen("click");
+  await abwarten();
+  dialog = dialogVon(element);
+  tippen(dialog, "43.500");
+  const unklar = zustandVon(dialog);
+  const satz = "Das Trennzeichen ist nicht eindeutig. Bitte ohne Tausendertrennzeichen eingeben, zum Beispiel 42,004.";
+  erwarten(unklar.rot && unklar.gesperrt && unklar.grund === satz, JSON.stringify(unklar));
+  taste(dialog, "Nachtragen").ausloesen("click");
+  await abwarten();
+  erwarten(gerufen.length === 1, "mehrdeutige Eingabe geschrieben");
+  faelle.push("Tausenderpunkt: gelesen wie angezeigt, Mehrdeutiges gesperrt");
+}
+
+// --- Kleiner Betrag: das Fenster sagt vorher, dass er endgültig ist --------------------
+{
+  const { element, karte } = panelBauen();
+  const mitGrenze = { [STUNDEN]: { stand: "23800", einheit: "h", klein: 2 }, [BRENNSTOFF]: { stand: "42.004", einheit: "t", klein: 0.1 } };
+  element._hass.callWS = async () => ({ zaehler: {}, staende: mitGrenze });
+  const hinweis = async (nr, modus, eingabe) => {
+    stifte(karte)[nr].ausloesen("click");
+    await abwarten();
+    const dialog = dialogVon(element);
+    taste(dialog, modus).ausloesen("click");
+    tippen(dialog, eingabe);
+    const { hidden, textContent } = dialog.querySelector(".zn-endgueltig");
+    taste(dialog, "Abbrechen").ausloesen("click");
+    await abwarten();
+    return hidden ? "" : textContent;
+  };
+  const satz = "Ein so kleiner Betrag lässt sich danach nicht rückgängig machen.";
+  erwarten((await hinweis(0, "Erhöhen um", "2")) === satz && (await hinweis(0, "Neuer Stand", "23801")) === satz, "kleiner Betrag ohne Hinweis");
+  erwarten((await hinweis(1, "Erhöhen um", "0,1")) === satz, "0,1 t ohne Hinweis");
+  for (const [nr, modus, eingabe] of [[0, "Erhöhen um", "3"], [1, "Erhöhen um", "0,101"], [0, "Neuer Stand", ""], [0, "Neuer Stand", "5"]]) {
+    erwarten((await hinweis(nr, modus, eingabe)) === "", `Hinweis bei ${modus} ${eingabe}`);
+  }
+  faelle.push("Kleiner Betrag: Hinweis vor dem Bestätigen");
+}
+
 // --- Während der Übertragung: Zeile „Wird übertragen …“ bis zur Antwort ----------------
 {
   let antworten;
@@ -228,7 +329,7 @@ const zustandVon = (dialog) => ({
   const dialog = dialogVon(element);
   const faelleRot = [
     ["23500", "Der neue Wert 23.500\u202fh muss über dem aktuellen Stand 23.800\u202fh liegen."],
-    ["70000", "Der Wert 70.000\u202fh liegt über dem Höchstwert 65.534\u202fh"],
+    ["70000", "Der Wert 70.000\u202fh liegt über 65.534\u202fh"],
     ["12x", "Der Wert ist keine Zahl."],
   ];
   for (const [eingabe, satz] of faelleRot) {
@@ -316,7 +417,7 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   erwarten(/ · Automation$/.test(texte[2][1]), JSON.stringify(texte[2]));
   erwarten(JSON.stringify(zeilen.map((zeile) => stifte(zeile).length)) === "[1,0,0]", "Taste nur am neuesten offenen Nachtrag");
   const hinweis = karte().querySelector(".es-sonderwarnung").textContent;
-  erwarten(["nur erhöhen", "Nachtrag aus HeatNexus", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
+  erwarten(["nur erhöhen", "ersten Stunde", "nächsten Neustart", "Garantie und Wartung", "Langzeitstatistik"].every((teil) => hinweis.includes(teil)), hinweis);
   const nurZahlenfeld = await mitNachtraegen({ anlagen: [{ name: "Haus" }] });
   const tasten = stifte(nurZahlenfeld.karte()).map((t) => t.textContent);
   erwarten(JSON.stringify(tasten) === '["Rückgängig machen"]', `Zähler mit Zahlenfeld: ${JSON.stringify(tasten)}`);

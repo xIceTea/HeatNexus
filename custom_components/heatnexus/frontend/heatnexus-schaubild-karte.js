@@ -9,6 +9,7 @@
 // Die Karten der Übersicht reisen mit: Eine Ressource reicht für das ganze Dashboard.
 import "./heatnexus-kacheln.js";
 import { anmelden } from "./kartenhuelle.js";
+import { kartentext } from "./kartentexte.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { SchaubildMixin } from "./teile/schaubild.js";
 import { WerteMixin } from "./teile/werte.js";
@@ -75,13 +76,13 @@ class HeatNexusSchaubildKarte extends Grundlage {
     // Alte Werte bis 1.15 gelten weiter; `farbwahl` übersetzt sie.
     const bekannt = (wert) => FARBSAETZE.some((s) => s.schluessel === wert) || wert in ALTE_FARBSAETZE;
     if (config && config.farbsatz && !bekannt(config.farbsatz)) {
-      throw new Error(`Unbekannter Farbsatz: ${config.farbsatz}`);
+      throw new Error(kartentext("farbsatz", config.farbsatz));
     }
     if (config && config.helligkeit && !HELLIGKEITEN.some((h) => h.schluessel === config.helligkeit)) {
-      throw new Error(`Unbekannte Helligkeit: ${config.helligkeit}`);
+      throw new Error(kartentext("helligkeit", config.helligkeit));
     }
     if (config && config.schrift && !SCHRIFTMASSE.some((m) => m.schluessel === config.schrift)) {
-      throw new Error(`Unbekanntes Schriftmaß: ${config.schrift}`);
+      throw new Error(kartentext("schrift", config.schrift));
     }
     const vorher = JSON.stringify([
       this._config.werte,
@@ -194,6 +195,8 @@ class HeatNexusSchaubildKarte extends Grundlage {
   }
 
   async _datenHolen() {
+    // Nach einem Wechsel der Konfiguration gilt nur die Antwort auf die letzte Anfrage.
+    const folge = (this._folge = (this._folge || 0) + 1);
     this._abrufFehler = false;
     this._leereAntwort = false;
     this._abgefragt = Date.now();
@@ -218,6 +221,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
         .then((anordnung) => (anordnung && anordnung.einstellungen) || {})
         .catch(() => ({}));
       const anlagen = await this._hass.callWS(anfrage);
+      if (folge !== this._folge) return;
       this._leereAntwort = !anlagen.length;
       // Bis zum Ende des Einlesens bleibt das gemerkte Bild stehen, ohne neu gebaut zu werden.
       const weiterLeer = this._leereAntwort && this._leerSeit > 0;
@@ -226,6 +230,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (weiterLeer && (!gilt || !this._anlagen.length)) return;
       if (gilt) this._anlagen = anlagen;
       this._darstellung = await darstellung;
+      if (folge !== this._folge) return;
       if (!this._texte) {
         const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
         this._texte = texte.texte || {};
@@ -236,8 +241,10 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (!this._zustaende) {
         this._zustaende = (await this._hass.callWS({ type: "heatnexus/zustaende" }).catch(() => null)) || null;
       }
+      if (folge !== this._folge) return;
       if (gilt) this._inSpeicher(anlagen);
     } catch (err) {
+      if (folge !== this._folge) return;
       console.warn("HeatNexus: Schaubild konnte nicht geladen werden", err);
       // Ein schon gezeichneter Aufbau bleibt stehen; seine Werte kommen aus `hass.states`.
       this._abrufFehler = true;
@@ -375,15 +382,17 @@ class HeatNexusSchaubildKarte extends Grundlage {
   }
 
   _hinweis() {
-    const karte = this._karte("Anlagenschaubild");
+    // Vor der ersten Antwort fehlt das Wörterbuch; dann gilt die Sprache des Nutzers.
+    const vorab = !this._texte;
+    const karte = this._karte(vorab ? kartentext("schaubild_titel") : "Anlagenschaubild");
     const zeile = document.createElement("div");
     zeile.className = "hinweis";
     // Ein misslungener Abruf ist etwas anderes als eine Anlage, die noch
     // nicht eingelesen ist – der Satz darf das nicht vertauschen.
     if (this._abrufFehler) {
-      zeile.textContent = this._t("Das Schaubild konnte nicht geladen werden.");
+      zeile.textContent = vorab ? kartentext("ladefehler") : this._t("Das Schaubild konnte nicht geladen werden.");
     } else if (!this._beantwortet) {
-      zeile.textContent = "Das Schaubild wird geladen.";
+      zeile.textContent = vorab ? kartentext("laedt") : "Das Schaubild wird geladen.";
     } else {
       zeile.textContent = this._anlagen.length
         ? "Diese Anlage gibt es nicht mehr."
@@ -405,8 +414,8 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((k) => k.type === ELEMENT)) {
   window.customCards.push({
     type: ELEMENT,
-    name: "HeatNexus Anlagenschaubild",
-    description: "Die Anlage als Schaubild, mit Werten und laufenden Pumpen.",
+    get name() { return `HeatNexus ${kartentext("schaubild_titel")}`; },
+    get description() { return kartentext("schaubild"); },
     preview: true,
     documentationURL: "https://github.com/xIceTea/HeatNexus",
   });

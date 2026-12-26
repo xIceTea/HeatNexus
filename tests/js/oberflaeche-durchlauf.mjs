@@ -22,31 +22,30 @@ const zeit = browserAttrappe();
 /** Text eines Knotens, ohne Rand. */
 const text = (knoten) => String((knoten && knoten.textContent) || "").trim();
 
-/** Der ganze Name eines Programms: Ein Reiter trägt nur, was nach dem gemeinsamen Vorsatz darüber steht. */
-const vollerName = (knoten) => {
-  const vorsatz = knoten && knoten.closest("[role=tab]") && knoten.closest(".zp-programm").querySelector(".zp-vorsatz");
-  return vorsatz ? `${text(vorsatz)} ${text(knoten)}` : text(knoten);
-};
+/** Die Wahlfelder der Zeitprogramme: gezeigtes Programm und Namen in der Liste. */
+const programmwahlen = (wurzel) => [...wurzel.querySelectorAll(".zp-wahl")].map((wahl) => ({
+  gezeigt: wahl.value,
+  liste: [...wahl.querySelectorAll("option")].map(text),
+}));
 
-/** Namen der Zeitprogramme, groß wie klein, in der Reihenfolge auf der Seite. */
+/** Namen der Zeitprogramme, in der Wahl wie im Kopf, in der Reihenfolge auf der Seite. */
 const programmNamen = (wurzel) => [
-  ...wurzel.querySelectorAll(".zp-programmname"),
-  ...wurzel.querySelectorAll(".zp-mininame"),
-].map(vollerName);
+  ...programmwahlen(wurzel).flatMap((wahl) => wahl.liste),
+  ...[...wurzel.querySelectorAll(".zp-programmname")].map(text),
+];
 
-/** Der Name des Programms, an dem eine Taste steht. */
-const programmVon = (taste) => {
-  const gross = taste.closest(".zp-programm");
-  if (gross) return vollerName(gross.querySelector(".zp-programmname"));
-  return vollerName(taste.closest(".zp-mini").querySelector(".zp-mininame"));
-};
+/** Die Programme, deren geltender Wert groß dasteht. */
+const geltendeProgramme = (wurzel) =>
+  [...wurzel.querySelectorAll(".zp-geltend")].map((zeile) => zeile.dataset.programm).filter(Boolean);
 
-/** Kartentitel ohne die Marke „aktiv", die in derselben Überschrift steht. */
-function titelOhneMarke(ueberschrift) {
-  const marke = ueberschrift.querySelector(".zp-aktiv");
-  const text = String(ueberschrift.textContent || "");
-  return (marke ? text.replace(String(marke.textContent || ""), "") : text).trim();
-}
+/** Wert und Zusatz jeder Zeile „Was gilt“. */
+const geltendTexte = (wurzel) => [...wurzel.querySelectorAll(".zp-geltend")].map((zeile) =>
+  [zeile.querySelector("b"), zeile.querySelector("span")].map(text));
+
+/** Karten, deren Titel „Heute“ lautet. */
+const heuteKarten = (wurzel) =>
+  [...wurzel.querySelectorAll(".karte")].filter((karte) => text(karte.querySelector("h2")) === "Heute").length;
+
 const daten = JSON.parse(readFileSync(pfadDaten, "utf-8"));
 
 await import(pathToFileURL(pfadPanel).href);
@@ -184,7 +183,11 @@ REITER.forEach((reiter) => {
     ),
     bindungen: flaeche._bindungen.length,
     // Zahlen vor einer Einheit, wie sie dastehen; das Dezimalzeichen folgt der Sprache der Anlage.
-    zahlen: blaetter(flaeche.shadowRoot).filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
+    // Der Istwert einer Kachel steht getrennt von seiner Einheit.
+    zahlen: [
+      ...blaetter(flaeche.shadowRoot),
+      ...[...flaeche.shadowRoot.querySelectorAll(".kreiskachel-wert")].map((wert) => String(wert.textContent)),
+    ].filter((t) => /^[-−+]?\d+([.,]\d+)?[ \u202f]?(°C|K|%|min|h)/.test(t)),
     // Die hervorgehobene Karte: das Programm, auf dem die Betriebswahl steht.
     // Einfache Wähler, keine zusammengesetzten – mehr kann die DOM-Attrappe nicht.
     aktiveKarten: [...flaeche.shadowRoot.querySelectorAll(".karte")]
@@ -192,35 +195,24 @@ REITER.forEach((reiter) => {
       .map((karte) => {
         // Die Überschrift, nicht den ganzen Kopf: daneben steht das Fragezeichen.
         const ueberschrift = karte.querySelector("h2");
-        return ueberschrift ? titelOhneMarke(ueberschrift) : "";
+        return text(ueberschrift);
       }),
-    // Die Textmarke „aktiv": Farbe allein trägt keine Aussage.
-    aktivMarken: [...flaeche.shadowRoot.querySelectorAll(".zp-aktiv")]
-      .filter((marke) => !marke.hidden)
-      .map((marke) => String(marke.textContent || "").trim()),
     zeilen: zeilen.length,
     versteckteZeilen: zeilen.filter((zeile) => zeile.hidden).length,
     // Statt zu verschwinden steht in der Zeile jetzt ein Strich.
     ohneAnforderung: [...flaeche.shadowRoot.querySelectorAll(".wert")].filter(
       (knoten) => String(knoten.textContent || "").trim() === "–"
     ).length,
-    // Zeitprogramme: das geltende groß, die übrigen klein, der Hinweis einmal im Fuß.
-    aktiveProgramme: [...flaeche.shadowRoot.querySelectorAll(".zp-programm")]
-      .filter((programm) => programm.classList.contains("aktiv"))
-      .map((programm) => vollerName(programm.querySelector(".zp-programmname"))),
-    grosseProgramme: [...flaeche.shadowRoot.querySelectorAll(".zp-programmname")].map(vollerName),
-    kleineProgramme: [...flaeche.shadowRoot.querySelectorAll(".zp-mininame")].map(vollerName),
+    // Zeitprogramme: groß der geltende Wert, die übrigen Programme im Aufklappfeld.
+    aktiveProgramme: geltendeProgramme(flaeche.shadowRoot),
+    geltend: geltendTexte(flaeche.shadowRoot),
+    programmwahlen: programmwahlen(flaeche.shadowRoot),
     programmNamen: programmNamen(flaeche.shadowRoot),
-    fuss: [...flaeche.shadowRoot.querySelectorAll(".zp-fuss")].map((fuss) => fuss.children.map(text)),
-    schaltzeiten: flaeche.shadowRoot.querySelectorAll(".schaltzeit").length,
-    segmentWerte: [...flaeche.shadowRoot.querySelectorAll(".zp-segmentwert")].map(text),
-    klartext: [...flaeche.shadowRoot.querySelectorAll(".zp-tabelle")].map(text),
-    zeitmarken: flaeche.shadowRoot.querySelectorAll(".zp-marken").length,
+    listenzeilen: flaeche.shadowRoot.querySelectorAll(".zp-listenzeile").length,
     achsen: flaeche.shadowRoot.querySelectorAll(".zp-achse").length,
     spurwerte: [...flaeche.shadowRoot.querySelectorAll(".zp-stueck")].map(text).filter(Boolean),
     oeffnenTasten: [...flaeche.shadowRoot.querySelectorAll(".zp-taste")].filter((taste) => text(taste) === "Öffnen").length,
-    heuteKarten: flaeche.shadowRoot.querySelectorAll(".zp-heute").length,
-    legenden: flaeche.shadowRoot.querySelectorAll(".zp-legende").length,
+    heuteKarten: heuteKarten(flaeche.shadowRoot),
     // Eigene Tasten am Zahlenfeld – die Pfeile des Browsers sind abgeschaltet.
     zahlTasten: [...flaeche.shadowRoot.querySelectorAll(".zahl-feld")].map((feld) =>
       [...feld.children].map((teil) => (teil.className === "zahl-taste" ? text(teil) : teil.className))),
@@ -547,8 +539,7 @@ frisch.hass = {
   callWS: async (anfrage) =>
     anfrage.type === "heatnexus/panel_daten" ? frischeDaten : {},
 };
-await Promise.resolve();
-await Promise.resolve();
+for (let runde = 0; runde < 8; runde++) await Promise.resolve();
 frisch.panel = { config: { daten: { anlagen: [{ ...daten.anlagen[0], name: "veraltet" }] } } };
 bilanz.wiederverbunden = { name: frisch._daten && frisch._daten.anlagen[0].name };
 
@@ -803,13 +794,22 @@ const dialogTaste = (betont) =>
   rueckfrageDialog()
     .querySelectorAll(".dialog-taste")
     .find((taste) => taste.classList.contains("betont") === betont);
-// „Aktivieren“ steht am gezeigten Programm, das nicht gilt: erst den Reiter von Programm 2 wählen.
-const reiterVon = (anfang) =>
-  flaeche.shadowRoot
-    .querySelectorAll("[role=tab]")
-    .find((taste) => (taste.getAttribute("aria-label") || text(taste)).startsWith(anfang));
-const vorReiter = sichtbareAktivieren().length;
-reiterVon("Programm 2").ausloesen("click");
+const gruppeVon = (name) => flaeche.shadowRoot.querySelectorAll(".zp-gruppe").find((gruppe) => gruppe.dataset.gruppe === name);
+const heizprogrammWaehlen = (entity) => {
+  const wahl = gruppeVon("heizen").querySelector(".zp-wahl");
+  wahl.value = entity;
+  wahl.ausloesen("change");
+};
+/** Die Zeile für heute aufklappen; erst darunter stehen Zeiten, „Bearbeiten“ und „Umbenennen“. */
+const heuteAufklappen = (name) => {
+  const zeile = gruppeVon(name).querySelectorAll(".zp-zeile")[0];
+  if (zeile.getAttribute("aria-expanded") !== "true") zeile.ausloesen("click");
+};
+// „Aktivieren“ steht am gezeigten Programm, das nicht gilt: erst Programm 2 wählen.
+const vorWahl = sichtbareAktivieren().length;
+const vorBlaettern = dienstAufrufe.length;
+heizprogrammWaehlen("sensor.programm_2");
+const beimBlaettern = dienstAufrufe.length - vorBlaettern;
 const vorAktivieren = sichtbareAktivieren().length;
 
 const vorNein = dienstAufrufe.length;
@@ -831,22 +831,25 @@ const gesetzt = dienstAufrufe
   .find((aufruf) => aufruf.dienst === "select.select_option");
 
 // Die Programme, an denen die Taste gerade sichtbar ist.
-const mitAktivieren = () => sichtbareAktivieren().map(programmVon);
+const mitAktivieren = () => sichtbareAktivieren().map((taste) => taste.getAttribute("aria-label"));
+const vorUmstellen = mitAktivieren();
 
 states["select.betriebswahl"].state = "Programm 2";
 flaeche._aktualisieren();
 const waehrendUmstellung = sichtbareAktivieren().length;
 zeit.zeitLaufenLassen();
 bilanz.aktivieren = {
-  vorReiter,
+  vorWahl,
+  beimBlaettern,
   vorher: vorAktivieren,
+  tasten: vorUmstellen,
   frage: frageText,
   nachNein,
   gesetzt: gesetzt ? gesetzt.angaben.option : null,
   waehrendUmstellung,
   danach: mitAktivieren(),
-  // Das neu geltende Programm rückt nach oben, das alte in die Minibalken.
-  grossDanach: [...flaeche.shadowRoot.querySelectorAll(".zp-programmname")].map(vollerName),
+  // Das neu geltende Programm steht mit seinem Wert groß da.
+  giltDanach: geltendeProgramme(flaeche.shadowRoot),
 };
 
 // Eine nicht verfügbare Auswahl behält ihre Optionen, stellt aber nichts um.
@@ -902,16 +905,15 @@ if (programmZwei) {
 }
 bilanz.bezeichnung = bezeichnung;
 
-// Bezeichnung im Reiter: Der Stift öffnet das Feld, Speichern sendet nur die Bezeichnung.
+// Bezeichnung in der Karte: „Umbenennen“ unter den Schaltzeiten öffnet das Feld, Speichern sendet nur die Bezeichnung.
 {
   flaeche._reiter = "zeitprogramme";
   flaeche._gebaut = false;
   flaeche._zeichnen();
-  const wurzel = flaeche.shadowRoot;
-  const zwei = () =>
-    wurzel
-      .querySelectorAll(".zp-programm")
-      .find((k) => k.querySelector(".zp-programmname") && vollerName(k.querySelector(".zp-programmname")).startsWith("Programm 2"));
+  heizprogrammWaehlen("sensor.programm_2");
+  const zwei = () => gruppeVon("heizen");
+  const zugeklappt = zwei().querySelectorAll(".zp-stift").length;
+  heuteAufklappen("heizen");
   const vorStift = !!zwei().querySelector(".zp-benennen");
   zwei().querySelector(".zp-stift").ausloesen("click");
   const form = zwei().querySelector(".zp-benennen");
@@ -923,6 +925,7 @@ bilanz.bezeichnung = bezeichnung;
   if (form) form.querySelector(".zp-speichern").ausloesen("click");
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.stift = {
+    zugeklappt,
     vorStift,
     offen: !!form,
     vorbelegt,
@@ -969,7 +972,6 @@ hass.callWS = async (anfrage) => {
 flaeche._reiter = "zeitprogramme";
 flaeche._gebaut = false;
 flaeche._zeichnen();
-// Programm 2 steht im gewählten Reiter; „Öffnen“ holt den Dialog.
 const nameZwei = programmZwei && {
   ausloesen: () => flaeche._zeitprogrammBearbeiten(programmZwei, document.createElement("div")),
 };
@@ -1014,19 +1016,17 @@ if (nameZwei) {
 }
 bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 
-// Editor unter der Zeile: antippen, Samstag dazunehmen, speichern.
+// Editor unter der Zeile: aufklappen, bearbeiten, Samstag dazunehmen, speichern.
 {
   states["select.betriebswahl"].state = "Programm 1";
   flaeche._reiter = "zeitprogramme";
   flaeche._gebaut = false;
   flaeche._zeichnen();
-  reiterVon("Programm 1").ausloesen("click");
-  const wurzel = flaeche.shadowRoot;
-  const gezeigt = () =>
-    wurzel.querySelectorAll(".zp-programm").find((k) => vollerName(k.querySelector(".zp-programmname")) === "Programm 1");
-  const editor = () => gezeigt().querySelector(".zp-zeileneditor");
+  heizprogrammWaehlen("sensor.programm_1");
+  const editor = () => gruppeVon("heizen").querySelector(".zp-zeileneditor");
+  heuteAufklappen("heizen");
   const vorher = !!editor();
-  gezeigt().querySelectorAll(".zp-zeile").find((z) => z.getAttribute("role") === "button").ausloesen("click");
+  gruppeVon("heizen").querySelector(".zp-bearbeiten").ausloesen("click");
   const offen = !!editor();
   flaeche._aktualisieren();
   const bleibt = !!editor();
@@ -1039,7 +1039,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     .find((aufruf) => aufruf.dienst === "heatnexus.set_time_program");
   bilanz.zeileneditor = { vorher, offen, bleibt, geschrieben: geschrieben ? geschrieben.angaben : null, zu: !editor() };
   zeit.zeitLaufenLassen();
-  reiterVon("Programm 2").ausloesen("click");
+  heizprogrammWaehlen("sensor.programm_2");
 }
 
 // ---------------------------------------------------------------------------
@@ -1091,53 +1091,56 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._reiter = "zeitprogramme";
   flaeche._gebaut = false;
   flaeche._zeichnen();
-  reiterVon("Programm 1").ausloesen("click");
+  heizprogrammWaehlen("sensor.programm_1");
   const wurzel = flaeche.shadowRoot;
   const heute = {
     zeilen: [...wurzel.querySelectorAll(".zp-gruppe")]
       .filter((gruppe) => gruppe.dataset.gruppe)
       .map((gruppe) => ({
         gruppe: gruppe.dataset.gruppe,
-        lage: text(gruppe.querySelector(".zp-lage")),
-        titel: text(gruppe.querySelector(".zp-titel")),
+        name: text(gruppe.querySelector(".zp-gruppenname")),
+        wahlen: gruppe.querySelectorAll(".zp-wahl").length,
+        geltend: geltendTexte(gruppe),
         jetztLinien: gruppe.querySelectorAll(".jetzt-linie").length,
       })),
-    gilt: wurzel.querySelectorAll("[role=tab]").filter((taste) => taste.classList.contains("gilt")).map((taste) => ({
-      name: vollerName(taste.querySelector(".zp-mininame") || taste.querySelector(".zp-programmname")),
-      punkte: taste.querySelectorAll(".zp-punkt-gilt").length,
-      marke: text(taste.querySelector(".zp-aktiv")),
-    })),
-    leer: wurzel.querySelectorAll("[role=tab]").filter((taste) => taste.classList.contains("leer")).map((taste) => ({
-      name: vollerName(taste.querySelector(".zp-mininame") || taste.querySelector(".zp-programmname")),
-      spuren: taste.querySelectorAll(".zp-spur").length,
-      aktivieren: taste.querySelectorAll(".zp-aktivieren").length,
-    })),
+    wahl: programmwahlen(wurzel),
   };
-  // Ein Programm mit einem Wert für den ganzen Tag: kein Zeitfenster statt einer leeren Spur.
+  // Aufgeklappt stehen Zeiten und Werte von heute in einer Liste.
+  heuteAufklappen("heizen");
+  heute.liste = gruppeVon("heizen").querySelectorAll(".zp-listenzeile").map((zeile) =>
+    [zeile.querySelector(".zp-tzeit"), zeile.querySelector(".zp-twert")].map(text));
+  // Ein leeres Programm lässt sich ansehen, aber nicht aktivieren.
+  heizprogrammWaehlen("sensor.programm_2");
+  heute.leer = {
+    spuren: gruppeVon("heizen").querySelectorAll(".zp-spur").length,
+    aktivieren: sichtbareAktivieren().length,
+    satz: gruppeVon("heizen").querySelectorAll(".zp-leer").map(text),
+    wahl: programmwahlen(wurzel)[0].liste,
+  };
+  // Ein Programm mit einem Wert für den ganzen Tag: der Wert als Wort statt einer leeren Spur.
   zwei.attributes.blocks = [
     { weekdays: ["Mo", "Tu", "We", "Th", "Fr"], switchPoints: [] },
     { weekdays: ["Sa", "Su"], switchPoints: [{ time: "00:00", value: 18 }] },
   ];
   flaeche._aktualisieren();
-  reiterVon("Programm 2").ausloesen("click");
-  heute.ohneFenster = [...wurzel.querySelectorAll(".zp-ohne-fenster")].map(text);
-  heute.ohneFensterSpuren = wurzel.querySelectorAll(".zp-programm .zp-spur").length;
-  reiterVon("Programm 1").ausloesen("click");
+  heuteAufklappen("heizen");
+  heute.ohneFenster = [...gruppeVon("heizen").querySelectorAll(".zp-zeilenwert"), ...gruppeVon("heizen").querySelectorAll(".zp-leer")].map(text);
+  heute.ohneFensterSpuren = gruppeVon("heizen").querySelectorAll(".zp-spur").length;
+  heizprogrammWaehlen("sensor.programm_1");
   zwei.attributes.blocks = zweiBloecke;
 
-  // „Darstellung“: Schaltzeiten in der Spur statt als Tabelle.
+  // „Darstellung“: Werte im Balken statt nur in der Liste.
   flaeche._vorschau = { zeitprogramme: "spur" };
   flaeche._gebaut = false;
   flaeche._zeichnen();
   heute.inDerSpur = {
-    tabellen: wurzel.querySelectorAll(".zp-tabelle").length,
     werte: [...wurzel.querySelectorAll(".zp-stueck")].map(text).filter(Boolean).length,
     tipps: [...wurzel.querySelectorAll(".zp-stueck")].filter((stueck) => stueck.dataset.tipp).length,
   };
   // „Darstellung“: die Farbskala färbt die Spur.
   const toene = () => [...wurzel.querySelectorAll(".zp-stueck")].map((stueck) => stueck.style["--zp-ton"]).filter(Boolean);
   heute.farbskala = {};
-  for (const farbskala of ["waerme", "blaurot", "akzent", "eigene"]) {
+  for (const farbskala of ["glut", "kupfer", "waerme", "blaurot", "akzent", "eigene"]) {
     flaeche._vorschau = { zp_farbskala: farbskala, zp_farbe_kuehl: "#123456", zp_farbe_normal: "#123456", zp_farbe_warm: "#123456" };
     flaeche._gebaut = false;
     flaeche._zeichnen();
@@ -1161,9 +1164,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   flaeche._gebaut = false;
   flaeche._zeichnen();
   heute.alle = {
-    karten: wurzel.querySelectorAll(".zp-heute").length,
+    karten: heuteKarten(wurzel),
     programmKarten: wurzel.querySelectorAll(".zp-karte").length,
-    legenden: wurzel.querySelectorAll(".zp-legende").length,
   };
   flaeche._daten = vorherDaten;
   flaeche._anlageIndex = vorherIndex;
@@ -1185,7 +1187,6 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const stand = flaeche._gruppenStand(zirkulation);
   bilanz.zirkulation = {
     sichtbar: stand.sichtbar.map((eintrag) => eintrag.programm.entity),
-    gross: stand.gross && stand.gross.programm.entity,
   };
 
   // Ohne bekannte Betriebswahl gilt von mehreren Heizprogrammen keines.
@@ -1197,14 +1198,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     ],
   });
   const einzeln = flaeche._gruppenStand({ gruppe: "puffer", eintraege: [{ programm: { entity: "sensor.zirk_temp" }, vorlauf: null }] });
-  bilanz.ohneWahl = { aktiv: ohneWahl.aktiv, gross: ohneWahl.gross, einzelnAktiv: !!einzeln.aktiv };
+  bilanz.ohneWahl = { aktiv: ohneWahl.aktiv, einzelnAktiv: !!einzeln.aktiv };
 
   // Ein Vorlaufprogramm meldet sich an seiner eigenen Rückmeldung zurück.
   const teile = flaeche._programmTeile({ programm: { entity: "sensor.raum_1" }, vorlauf: { entity: "sensor.vorlauf_1" } });
   bilanz.vorlaufRueckmeldung = teile.vorlaufRueckmeldung && teile.vorlaufRueckmeldung.dataset.programm;
 }
 
-// Uhr: Ohne Zustandsänderung rücken Lagezeile und Jetzt-Linie mit dem Minutentakt vor.
+// Uhr: Ohne Zustandsänderung rücken geltender Wert und Jetzt-Linie mit dem Minutentakt vor.
 {
   flaeche._jetzt = () => new Date("2026-09-21T10:00:00Z");
   hass.config = { time_zone: "UTC" };
@@ -1215,16 +1216,15 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   // Der Takt läuft nur, solange das Panel im Dokument hängt.
   Object.defineProperty(flaeche, "isConnected", { value: true, configurable: true });
   const wurzel = flaeche.shadowRoot;
-  reiterVon("Programm 2").ausloesen("click");
-  const heizen = () => wurzel.querySelectorAll(".zp-gruppe").find((gruppe) => gruppe.dataset.gruppe === "heizen");
-  const gross = () => wurzel.querySelectorAll(".zp-programm")[0];
-  const vorher = { text: text(heizen().querySelector(".zp-lage")), gross: gross() };
+  heizprogrammWaehlen("sensor.programm_1");
+  const gross = () => gruppeVon("heizen").querySelector(".zp-programm");
+  const vorher = { text: geltendTexte(gross())[0], gross: gross() };
   flaeche._jetzt = () => new Date("2026-09-21T22:30:00Z");
   zeit.takteAusloesen(60 * 1000);
   const linie = gross().querySelector(".jetzt-linie");
   bilanz.uhr = {
     vorher: vorher.text,
-    nachher: text(heizen().querySelector(".zp-lage")),
+    nachher: geltendTexte(gross())[0],
     gleicherKnoten: gross() === vorher.gross,
     linie: linie && linie.style.left,
   };
@@ -1232,13 +1232,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   // Fokus: Ein Neuaufbau der Gruppe lässt die Taste fokussiert, an der man stand.
   flaeche._jetzt = () => new Date("2026-09-21T10:00:00Z");
   flaeche._aktualisieren();
+  heizprogrammWaehlen("sensor.programm_2");
   const taste = wurzel.querySelectorAll(".zp-aktivieren").find((knopf) => !knopf.hidden);
   taste.focus();
   const vorUmstellung = gross();
   states["select.betriebswahl"].state = "Standby";
   flaeche._aktualisieren();
   bilanz.fokus = { neuGezeichnet: gross() !== vorUmstellung, behalten: wurzel.activeElement === taste };
-  bilanz.ohneProgramm = [...wurzel.querySelectorAll(".zp-lage")].map(text);
+  bilanz.ohneProgramm = geltendTexte(wurzel);
   states["select.betriebswahl"].state = "Programm 1";
   flaeche._aktualisieren();
   delete flaeche.isConnected;
@@ -2099,13 +2100,17 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     tipps: [...fenster().querySelector(".befund-spur").querySelectorAll(".zp-stueck")].map((s) => s.dataset.tipp),
     achse: fenster().querySelector(".befund-achse").children.map(text),
     tabelle: fenster().querySelector(".befund-vergleich").children.map(text),
-    tasten: [...fenster().querySelectorAll("button")].map(text),
+    tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
+    klappen: [...fenster().querySelectorAll(".bf-klappe")].map((k) => k.dataset.klappe),
   };
+  // Eine aufgeklappte Zeile bleibt beim Neuladen offen.
+  fenster().querySelector(".bf-klappe").open = true;
   // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
   flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
   flaeche._befundFensterNeu();
   bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
-  [...fenster().querySelectorAll("button")].find((t) => text(t) === "Schließen").ausloesen("click");
+  bilanz.befund.fenster.offenGeblieben = fenster().querySelector(".bf-klappe").open;
+  fenster().querySelector(".hilfe-zu").ausloesen("click");
   bilanz.befund.fenster.zu = !fenster();
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
 
@@ -2113,7 +2118,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   kacheln().find((k) => text(k).includes("Wärmespeicher")).ausloesen("click");
   bilanz.befund.ohne = {
     grund: text(fenster().querySelector(".befund-ohne")),
-    tasten: [...fenster().querySelectorAll("button")].map(text),
+    tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
   };
   [...fenster().querySelectorAll("button")].find((t) => text(t) === "Zur Automatik").ausloesen("click");
   bilanz.befund.ohne.reiter = flaeche._reiter;
@@ -2137,6 +2142,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const leer = { ...wirkung, starts: { ...wirkung.starts, spanne: [-40, 5] } };
   bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
   const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
+  const kalender = { ...befund("pflege_wartung", "hinweis", -5, { rest_h: 900, grenze: "kalender", datum: "2026-01-05" }) };
+  bilanz.befund.kalendergrenze = flaeche._befundSatz(kalender);
   bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
   const seiten = { ein: -6.4, aus: -7.1 };
   const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1, ein: 16.6, aus: 17.9, seite: "aus", seiten, ursache: "unbekannt" }), einheit: "°C", vergleich: { eingestellt: 24 } };
@@ -2297,7 +2304,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const karten = () => wurzel.querySelector(".raster").children;
   const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
   const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
-  const tasten = (wo) => [...wo.querySelectorAll(".zp-taste")].map(text);
+  const tasten = (wo) => [...wo.querySelectorAll(".kachel-fuss"), ...wo.querySelectorAll(".zp-taste")].map(text);
   const vorherDaten = flaeche._daten;
 
   zeigen("befund", { [anlage.id]: stand });
@@ -2315,7 +2322,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     wert: text(brennstoff.querySelector(".befund-kachelwert")),
     tasten: tasten(brennstoff),
   });
-  [...brennstoff.querySelectorAll(".zp-taste")][0].ausloesen("click");
+  brennstoff.querySelector(".kachel-fuss").ausloesen("click");
   bilanz.wartungKacheln.dialog = text(wurzel.querySelector(".dialog-titel"));
   flaeche._dialogeSchliessen();
 
@@ -2326,7 +2333,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const vorher = dienstAufrufe.length;
   behaelter.ausloesen("click");
   const frage = text(wurzel.querySelector(".dialog-text"));
-  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ja, ausführen").ausloesen("click");
+  [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Ausführen").ausloesen("click");
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
@@ -2360,7 +2367,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   bilanz.wartungKacheln.mitVorrat.selbstFenster = text(wurzel.querySelector(".dialog-titel"));
   flaeche._befundFensterSchliessen();
   karte("Brennstoff").querySelector(".befund-kachel").ausloesen("click");
-  bilanz.wartungKacheln.mitVorrat.fenster = wurzel.querySelectorAll(".befund-vergleich").some((l) => text(l).includes("Befüllgrad Lagerraum laut Steuerung"));
+  bilanz.wartungKacheln.mitVorrat.fenster = wurzel.querySelectorAll(".bf-zeile").some((z) => text(z).startsWith("Befüllgrad laut Steuerung"));
   flaeche._befundFensterSchliessen();
   const ohneWert = { ...stand.abschnitte[1], befunde: [befund("pflege_ascheaustragung", "braucht_daten", null, {}, "pflege")] };
   zeigen("wartung", { [anlage.id]: { ...vollerStand, abschnitte: [ohneWert] } }, mitZaehler);
@@ -2420,21 +2427,21 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     zurueck: paare.map((paar) => paar.querySelector(".befund-sackzurueck").getAttribute("aria-label")),
     aufrufe: dienstAufrufe.slice(vorSack),
     meldungen: quellenMeldungen.slice(),
-    lagertasten: tasten(quellenKarte.querySelector(".befund-lagertasten")),
+    fuss: quellenKarte.querySelectorAll(".kachel-fuss").map(text),
     pflegeLeer: leerePflege.classList.contains("leer"),
     pflegeGrund: text(leerePflege.querySelector(".befund-kachelgrund")),
   };
   leerePflege.ausloesen("click");
   bilanz.wartungKacheln.quelle.fensterOhneRest = {
     grund: text(wurzel.querySelector(".befund-ohne")),
-    tasten: wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").map(text),
+    tasten: wurzel.querySelectorAll(".bf-haupt").map(text),
   };
   flaeche._befundFensterSchliessen();
   zeigen("wartung", { [anlage.id]: quellenStand(mitRest) }, { ...anlage.wartung, saecke });
   karte("Pflege").querySelector(".befund-kachel").ausloesen("click");
   const zeilen = wurzel.querySelector(".befund-vergleich").children.map(text);
   const vorErledigt = dienstAufrufe.length;
-  wurzel.querySelector(".befund-detailleiste").querySelectorAll(".befund-sprung").find((t) => text(t) === "Reinigung erledigt").ausloesen("click");
+  wurzel.querySelectorAll(".bf-haupt").find((t) => text(t) === "Erledigt").ausloesen("click");
   const erledigtFrage = text([...wurzel.querySelectorAll(".dialog-text")].pop());
   [...wurzel.querySelectorAll(".dialog-taste")].find((t) => text(t) === "Eintragen").ausloesen("click");
   await sackRunde();
@@ -2461,7 +2468,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
 // Karte „Im Blick“ der Übersicht
 //
 // Ohne eigene Wahl stehen dort der Vorrat, die nächste Pflege und Kennwerte mit Hinweis.
-// „In Übersicht anzeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
+// „In Übersicht zeigen“ im Fenster eines Kennwerts macht daraus die eigene Wahl je Anlage.
 // ---------------------------------------------------------------------------
 {
   const anlage = daten.anlagen[0];
@@ -2506,16 +2513,16 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   zeigen("uebersicht", { [anlage.id]: stand });
   bilanz.imBlick = { vorgabe: kacheln(), folge: wurzel.querySelector(".raster").children.map((k) => text(k.querySelector("h2"))).slice(0, 3) };
 
-  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als gedrückte Taste.
+  // Die Kachel öffnet dasselbe Fenster; dort steht die Wahl als Schalter.
   karte().querySelector(".befund-kachel").ausloesen("click");
-  const symbol = () => nadel().querySelector("ha-icon").getAttribute("icon");
-  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), gedrueckt: nadel().getAttribute("aria-pressed") };
-  bilanz.imBlick.fensterSymbol = symbol();
+  const schalter = () => nadel().querySelector(".automatik-schalter").classList.contains("an");
+  bilanz.imBlick.fenster = { titel: text(wurzel.querySelector(".dialog-titel")), taste: text(nadel()), an: nadel().getAttribute("aria-checked") };
+  bilanz.imBlick.fensterSchalter = schalter();
   nadel().ausloesen("click");
   bilanz.imBlick.abgewaehlt = {
     taste: text(nadel()),
-    gedrueckt: nadel().getAttribute("aria-pressed"),
-    symbol: symbol(),
+    an: nadel().getAttribute("aria-checked"),
+    schalter: schalter(),
     kacheln: kacheln(),
     gesendet: gesendet.at(-1),
   };
@@ -2554,8 +2561,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const anlageId = (daten.anlagen[0] || {}).id;
   const befund = (art, status, wert, angaben = {}, grund = null) => ({ art, status, wert, einheit: "", stufe: "vorlaeufig", angaben, grund, vergleich: {} });
   const energie = befund("energie", "braucht_daten", null, { gradtage: 0, heiztage: 75 }, "aussen");
-  const speicher = befund("waermespeicher", "sammelt", null, { vergleiche: 1, noetig: 14, tage: 13 });
-  const fertig = befund("waermespeicher", "sammelt", null, { vergleiche: 14, noetig: 14 });
+  const speicher = { ...befund("waermespeicher", "sammelt", null, { tage: 13 }), fortschritt: { stand: 1, ziel: 14, art: "vergleichstage" } };
+  const fertig = befund("waermespeicher", "sammelt", null, {}, "ungenau");
   const abgas = { ...befund("abgas", "unauffaellig", 5.2, { je_tag: [["2026-11-01", 57.3], ["2026-11-02", 62.5]], bezug_k: 57.3 }), einheit: "K" };
   const spur = flaeche._befundSpur(abgas);
   // Im Fenster jeder Tag als Balken: die Achse mit Einheit, der Bezug als Linie.
@@ -2564,8 +2571,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const bildtexte = bild.querySelectorAll("text").map((knoten) => knoten.textContent);
   bilanz.befundGruende = {
     aussen: [flaeche._befundGrundKurz(energie), flaeche._befundGrund(energie)],
-    speicher: [flaeche._befundGrundKurz(speicher), flaeche._befundGrund(speicher)],
-    ungenau: [flaeche._befundGrundKurz(fertig), flaeche._befundGrund(fertig)],
+    speicher: flaeche._befundGrund(speicher),
+    ungenau: flaeche._befundGrund(fertig),
     abgas: { wert: flaeche._befundKachelwert(abgas), beisatz: flaeche._befundBeisatz(abgas), tipp: spur.stuecke[1].tipp, achse: spur.achse[1][1], achseOhneDatum: flaeche._befundSpur({ ...abgas, angaben: { ...abgas.angaben, ohne_reinigungsdatum: true } }).achse[1][1], bild: bildtexte },
   };
   flaeche._befund = {
@@ -2735,7 +2742,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   const vorherReiter = flaeche._reiter;
   zustaende["sensor.hk_automatik"] = { entity_id: "sensor.hk_automatik", state: "programm", attributes: { kurz: null } };
   const vorher = flaeche._bindungen.length;
-  const zeile = flaeche._heizkreiszeile({ entity: "climate.heizkreis", titel: "HK", automatik: "sensor.hk_automatik" });
+  const zeile = flaeche._heizkreiskachel({ entity: "climate.heizkreis", titel: "HK", automatik: "sensor.hk_automatik" });
   const binden = () => flaeche._bindungen.slice(vorher).forEach((bindung) => bindung());
   const abzeichen = zeile.querySelector(".automatik-abzeichen");
   binden();
@@ -2753,7 +2760,7 @@ bilanz.meldungBeimSpeichern = meldungen;
   };
   abzeichen.ausloesen("click");
   const reiter = flaeche._reiter;
-  const ohneAutomatik = flaeche._heizkreiszeile({ entity: "climate.heizkreis", titel: "HK" });
+  const ohneAutomatik = flaeche._heizkreiskachel({ entity: "climate.heizkreis", titel: "HK" });
   bilanz.automatikAbzeichen = { imProgramm, sonnentag, reiter, ohne: !ohneAutomatik.querySelector(".automatik-abzeichen") };
   flaeche._reiter = vorherReiter;
   flaeche._gebaut = false;
@@ -3008,7 +3015,11 @@ bilanz.meldungBeimSpeichern = meldungen;
     flaeche._aktualisieren();
     const karten = wurzel.querySelector(".raster").children;
     const karte = (titel) => karten.find((k) => text(k.querySelector("h2")) === titel);
-    const [bild, status, wasser, schnell, kreise] = ["Anlagenübersicht", "Systemstatus", "Warmwasser", "Schnellzugriff", "Heizkreise"].map(karte);
+    const [bild, status, schnell] = ["Anlagenübersicht", "Systemstatus", "Schnellzugriff"].map(karte);
+    // Heizkreise und Warmwasser teilen sich eine Karte; ohne Speicher heißt sie „Heizkreise“.
+    const kreise = karte("Heizkreise und Warmwasser") || karte("Heizkreise");
+    const kacheln = entitaeten(kreise, ".befund-kachel");
+    const klima = (entity) => String(entity).startsWith("climate.");
     return {
       folge: karten.map((k) => text(k.querySelector("h2"))),
       plakettenIn: karten.filter((k) => k.querySelectorAll(".plaketten").length).map((k) => text(k.querySelector("h2"))),
@@ -3016,8 +3027,9 @@ bilanz.meldungBeimSpeichern = meldungen;
       plakettenImStatus: status ? status.querySelectorAll(".plaketten").length : null,
       bild: entitaeten(bild, ".marke-wert"),
       status: entitaeten(status, ".status-zeile"),
-      wasser: entitaeten(wasser, ".status-zeile"),
-      heizkreise: entitaeten(kreise, ".kreis"),
+      wasser: entitaeten(kreise, ".status-zeile"),
+      speicher: kacheln.filter((entity) => !klima(entity)),
+      heizkreise: kacheln.filter(klima),
       schnell: schnell ? schnell.querySelectorAll(".beschriftung").map((b) => text(b)) : [],
     };
   };

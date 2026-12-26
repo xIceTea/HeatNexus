@@ -42,7 +42,13 @@ from ..energy_pilot_lauf import FREI_WAEHREND
 from ..exceptions import CannotConnect, UmstellungLaeuft, WindhagerWriteError, mit_text
 from . import schreibsperre
 from .antwortzeit import IM_ABRUF
-from .gemeinsam import FEHLGESCHLAGEN, endliche_zahl, gnmn_aus_oid, praefix_aus_oid
+from .gemeinsam import (
+    FEHLGESCHLAGEN,
+    endliche_zahl,
+    gnmn_aus_oid,
+    hat_zwischenspeicher,
+    praefix_aus_oid,
+)
 
 _LOGGER = logging.getLogger(__name__)
 # Wer gerade schreibt: Automatik, Stromtarif oder Energy Pilot; so erkennt der Befund Umstellungen von Hand.
@@ -54,6 +60,10 @@ SCHREIBVORGAENGE_MAX = 50
 OHNE_ANTWORT = frozenset({"schreiben_nicht_erreichbar", "schreiben_ohne_antwort"})
 # Meldet die Anlage einen Nachtrag nicht binnen dieser Zeit, gilt er als nicht übernommen.
 NACHTRAG_GILT_S = 3600
+# Ein Zähler wird aus dem gelesenen Stand geschrieben; danach hätte er schon weitergezählt.
+ZAEHLER_FRISCH_S = 10
+# Gelungen, ohne Antwort oder ohne Anmeldung; jeder andere Status auf `cacheCtl=0` lehnt den Zusatz ab.
+ZUSATZ_NICHT_ABGELEHNT = GATEWAY_FEHLER | {0, 200, 401, 403}
 
 
 @contextmanager
@@ -66,6 +76,10 @@ def schreibherkunft(name: str) -> Iterator[None]:
         SCHREIBHERKUNFT.reset(marke)
 
 
+class ZaehlerVeraltet(Exception):
+    """Der gelesene Zählerstand ist zu alt, um daraus noch zu schreiben."""
+
+
 class GesendeterStand(NamedTuple):
     """Ein geschriebener Stand eines Gesamtzählers, den die Anlage noch nicht gemeldet hat."""
 
@@ -73,8 +87,8 @@ class GesendeterStand(NamedTuple):
     ziel: float
     begonnen: float
     kontext: Any
-    # Nach dem Nachfassen kann der Zähler den Stand auch durch eigenes Zählen erreicht haben.
-    spaet: bool = False
+    # Ohne angenommenen PUT oder nach dem Nachfassen kann der Zähler den Stand auch selbst erreicht haben.
+    spaet: bool = True
 
 
 @contextmanager
@@ -162,6 +176,9 @@ class TransportMixin:
     _funktionstypen: dict[str, int]
     # Je Gesamtzähler eine Sperre: Zwischen Lesen und Verbuchen kommt kein zweiter Nachtrag.
     _zaehlersperren: dict[str, asyncio.Lock]
+    _zaehler_gelesen: dict[str, tuple[float, float]]
+    # Ob die Steuerung `cacheCtl=0` schon einmal beantwortet hat.
+    _zusatz_angenommen: bool = False
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
     zurueckgehalten: set[str]
@@ -324,10 +341,15 @@ class TransportMixin:
             self.messreihe.antwort(dauer)
 
     @asynccontextmanager
-    async def _anfrage(self, methode: str, url, **kwargs):
-        """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`."""
+    async def _anfrage(self, methode: str, url, *, zaehler: str | None = None, **kwargs):
+        """Eine Anfrage in der Warteschlange; nach `close()` endet sie als `CannotConnect`.
+
+        Für `zaehler` geht sie nur hinaus, solange dessen Stand frisch gelesen ist.
+        """
         async with self._semaphore:
             await self._ensure_session()
+            if zaehler is not None and not self._zaehler_frisch(zaehler):
+                raise ZaehlerVeraltet
             async with self._session.request(methode, url, **kwargs) as antwort:
                 yield antwort
 
@@ -401,7 +423,7 @@ class TransportMixin:
     async def _fetch_oid_rest(self, oid):
         """Einen Wert über `datapoint` lesen; der Datensatz trägt Metadaten, der Abruf nimmt nur den Wert."""
         try:
-            data, status = await self._datapoint_lesen(oid)
+            data, status = await self._datapoint_im_abruf(oid)
             if self._abmelden(oid, data, status):
                 return oid, None
             if status in (0, 401, 403) or status >= 500:
@@ -427,12 +449,45 @@ class TransportMixin:
             self._letzter_lesefehler = e
             return oid, FEHLGESCHLAGEN
 
+    async def _datapoint_im_abruf(self, oid) -> tuple[object, int]:
+        """`_datapoint_lesen`; lehnt die Steuerung `cacheCtl=0` ab, zählt die Antwort ohne den Zusatz.
+
+        Hat sie ihn schon angenommen, kann diese Antwort einen Stand von vor einem Nachtrag tragen.
+        Dann bleibt der letzte Wert stehen.
+        """
+        data, status = await self._datapoint_lesen(oid)
+        if status in ZUSATZ_NICHT_ABGELEHNT or not self._ohne_speicher(oid):
+            return data, status
+        data, status = await self._datapoint_holen(oid)
+        if status == 200 and (self._zusatz_angenommen or oid in self._nachtraege):
+            return None, 0
+        return data, status
+
     async def _datapoint_lesen(self, oid) -> tuple[object, int]:
+        """GET auf `datapoint`, einen Gesamtzähler am Zwischenspeicher der Steuerung vorbei."""
+        if not self._ohne_speicher(oid):
+            return await self._datapoint_holen(oid)
+        data, status = await self._datapoint_holen(oid, "?cacheCtl=0")
+        if status == 200:
+            self._zusatz_angenommen = True
+        return data, status
+
+    def _ohne_speicher(self, oid: str) -> bool:
+        """Ob `cacheCtl=0` an die Lesung gehört: für Gesamtzähler, wo die Steuerung zwischenspeichert.
+
+        Nach einem Nachtrag käme sonst der alte Stand zurück. Ohne Auskunft der Steuerung ist ein
+        Speicher nicht ausgeschlossen, der Zusatz geht dann mit.
+        """
+        if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
+            return False
+        return not self.geraeteinfo or hat_zwischenspeicher(self.geraeteinfo)
+
+    async def _datapoint_holen(self, oid, zusatz: str = "") -> tuple[object, int]:
         """GET auf `datapoint`; 502 und 503 werden nach kurzer Pause einmal wiederholt.
 
         Der vorgeschaltete Webserver weist vereinzelt eine Anfrage ab, die gleich danach gelingt.
         """
-        url = f"{self.basis}/api/1.0/datapoint{oid}"
+        url = f"{self.basis}/api/1.0/datapoint{oid}{zusatz}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
             data, status = await self._get(url, self._poll_semaphore)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
@@ -459,11 +514,16 @@ class TransportMixin:
     async def _put_mit_wiederholung(self, url, rumpf: bytes, oid: str) -> tuple[int, str]:
         """Die Versuche von `_put`; nur ein Gateway-Fehler wird wiederholt."""
         frist = aiohttp.ClientTimeout(total=SCHREIB_TIMEOUT, sock_connect=VERBINDUNG_TIMEOUT)
+        mehr = {"zaehler": oid} if gnmn_aus_oid(oid) in schreibsperre.NUR_AUFWAERTS else {}
         for versuch in range(SCHREIB_WIEDERHOLUNGEN + 1):
             try:
-                async with self._anfrage("PUT", url, data=rumpf, timeout=frist) as ret:
+                async with self._anfrage("PUT", url, data=rumpf, timeout=frist, **mehr) as ret:
                     status = ret.status
                     body = self._decode(await ret.read()) if status >= 400 else ""
+            except ZaehlerVeraltet as fehler:
+                if versuch:
+                    break  # Der vorige Versuch kann gewirkt haben; es bleibt bei dessen Gateway-Fehler.
+                raise mit_text(WindhagerWriteError, "zaehler_zu_langsam", oid=oid) from fehler
             except (aiohttp.ClientError, TimeoutError) as fehler:
                 raise mit_text(
                     WindhagerWriteError, "schreiben_nicht_erreichbar", oid=oid, anlage=self.host
@@ -503,15 +563,26 @@ class TransportMixin:
         if schluessel := self.schreibsperre_grund(oid):
             raise mit_text(WindhagerWriteError, schluessel, oid=oid)
 
+    def _zaehler_frisch(self, oid: str) -> bool:
+        """Ob der Stand gerade erst gelesen ist; eine angehaltene Instanz zeigt nur eine der Uhren."""
+        laufzeit, wanduhr = self._zaehler_gelesen[oid]
+        alter = max(time.monotonic() - laufzeit, time.time() - wanduhr)
+        return alter <= ZAEHLER_FRISCH_S
+
     async def _zaehler_lesen(self, oid: str) -> tuple[dict[str, Any], float | None]:
         """Metadaten und Stand eines Gesamtzählers frisch von der Anlage."""
         try:
+            self._zaehler_gelesen[oid] = (time.monotonic(), time.time())
             daten, status = await self._datapoint_lesen(oid)
-        except (aiohttp.ClientError, CannotConnect, TimeoutError) as fehler:
+        except (aiohttp.ClientError, CannotConnect) as fehler:
             raise mit_text(WindhagerWriteError, "zaehler_stand_unbekannt", oid=oid) from fehler
+        except TimeoutError as fehler:
+            raise mit_text(WindhagerWriteError, "zaehler_zu_langsam", oid=oid) from fehler
         m = daten if status == 200 and isinstance(daten, dict) else {}
         stand = endliche_zahl(m.get("value"))
         if stand is not None:
+            # Eine früher begonnene Lesung kann darunter liegen und bestätigte sonst eine Rücknahme.
+            self._gilt_ab[oid] = self.naechste_folge()
             # Ein älterer Nachtrag, den die Anlage inzwischen führt, wird vorher verbucht.
             self._nachtrag_pruefen(oid, m["value"])
         return m, stand
@@ -545,15 +616,14 @@ class TransportMixin:
             raise mit_text(
                 WindhagerWriteError, "zaehler_nur_aufwaerts", oid=oid, stand=m["value"], wert=value
             )
-        # Ein Höchstwert unter dem Stand ist ein falsch gemeldeter Bereich, keine Grenze.
-        oben = endliche_zahl(m.get("maxValue"))
-        if oben is not None and stand < oben < neu:
+        oben = schreibsperre.hoechster_nachtrag(str(m["value"]), endliche_zahl(m.get("maxValue")))
+        if oben is not None and neu > oben:
             raise mit_text(
                 WindhagerWriteError,
                 "zaehler_ueber_hoechstwert",
                 oid=oid,
                 wert=value,
-                max=m["maxValue"],
+                max=str(oben),
             )
         gesendet = schreibsperre.im_raster(value, str(m["value"]))
         if gesendet is None:
@@ -652,9 +722,7 @@ class TransportMixin:
     ) -> None:
         """Eine vor dem Neustart begonnene Rücknahme weiter prüfen, bis die Anlage sie meldet."""
         begonnen = time.monotonic() - alter_s
-        self._nachtraege.setdefault(
-            oid, GesendeterStand(stand, ziel, begonnen, kontext, spaet=True)
-        )
+        self._nachtraege.setdefault(oid, GesendeterStand(stand, ziel, begonnen, kontext))
 
     async def update(self, oid, value, *, dazu: float | None = None):
         """PUT a new value to a datapoint and book it into the shared store.
@@ -728,6 +796,8 @@ class TransportMixin:
         )
         try:
             await self._senden(oid, value)
+            if offen := self._nachtraege.get(oid):
+                self._nachtraege[oid] = offen._replace(spaet=False)
             return await self._nachtrag_verbuchen(oid)
         except WindhagerWriteError as fehler:
             if fehler.translation_key in OHNE_ANTWORT:

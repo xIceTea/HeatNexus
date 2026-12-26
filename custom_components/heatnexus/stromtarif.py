@@ -10,23 +10,9 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 import math
 
-# Teiler der Einheit auf ct/kWh; maßgeblich ist `unit_of_measurement` der Preis-Entität.
-FAKTOREN = {
-    "ct/kwh": 1.0,
-    "cent/kwh": 1.0,
-    "c/kwh": 1.0,
-    "€/kwh": 100.0,
-    "eur/kwh": 100.0,
-    "€/mwh": 0.1,
-    "eur/mwh": 0.1,
-}
-# Andere Währungen rechnen gleich: Hundertstel je kWh, etwa Öre oder Rappen.
-for _waehrung, _hundertstel in (("sek", "öre"), ("nok", "øre"), ("dkk", "øre"), ("chf", "rp")):
-    FAKTOREN |= {
-        f"{_hundertstel}/kwh": 1.0,
-        f"{_waehrung}/kwh": 100.0,
-        f"{_waehrung}/mwh": 0.1,
-    }
+# Hundertstel je Währung; der erste Name steht im Panel. Ohne Eintrag gelten Cent.
+CENT = ("ct", "cent", "c")
+HUNDERTSTEL = {"SEK": ("öre",), "NOK": ("øre",), "DKK": ("øre",), "CHF": ("Rp.", "Rp")}
 STUNDE = timedelta(hours=1)
 # Preiskategorie: 1 lässt die Raumsollwerte unverändert.
 GUENSTIG, MITTEL, TEUER = 0, 1, 2
@@ -40,10 +26,32 @@ class Stunde:
     preis: float
 
 
-def faktor(einheit: str | None) -> float | None:
-    """Faktor von der Einheit der Quelle auf ct/kWh; `None` bei unbekannter Einheit."""
+def preiseinheit(waehrung: str | None) -> str:
+    """Hundertstel je kWh in der Währung von Home Assistant; ohne eigenen Namen Code und „-ct“."""
+    if waehrung in (None, "", "EUR"):
+        return "ct/kWh"
+    return f"{HUNDERTSTEL.get(waehrung, (f'{waehrung}-ct',))[0]}/kWh"
+
+
+def faktoren(waehrung: str | None) -> dict[str, float]:
+    """Teiler je Einheit auf Hundertstel je kWh, nur für diese Währung: Umgerechnet wird keine andere."""
+    code = waehrung or "EUR"
+    ganze = (code, "€") if code == "EUR" else (code,)
+    einheiten = {f"{name}/kWh": 1.0 for name in HUNDERTSTEL.get(code, CENT)}
+    einheiten[preiseinheit(code)] = 1.0
+    for name in ganze:
+        einheiten |= {f"{name}/kWh": 100.0, f"{name}/MWh": 0.1}
+    return {einheit.lower(): teiler for einheit, teiler in einheiten.items()}
+
+
+# Für die Rangfolge der Stunden zählt der Betrag nicht, deshalb gilt dort jede bekannte Währung.
+FAKTOREN = {k: v for code in ("EUR", *HUNDERTSTEL) for k, v in faktoren(code).items()}
+
+
+def faktor(einheit: str | None, waehrung: str | None = None) -> float | None:
+    """Faktor von der Einheit der Quelle auf Hundertstel je kWh; ohne Währung gilt jede bekannte."""
     schluessel = "".join(str(einheit or "").split()).lower()
-    return FAKTOREN.get(schluessel)
+    return (FAKTOREN if waehrung is None else faktoren(waehrung)).get(schluessel)
 
 
 def _zeitpunkt(roh) -> datetime | None:

@@ -434,8 +434,9 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     );
   }
 
-  /** Beide Auswahllisten in der bisherigen Mischung; innerhalb jeder Liste gilt ihre eigene Reihenfolge. */
-  _gemischt(bisher, werte, weitere) {
+  /** Beide Auswahllisten in der bisherigen Mischung; in jeder gilt ihre Reihenfolge, ein Wert aus beiden steht einmal da. */
+  _gemischt(bisher, werte, eigene) {
+    const weitere = eigene.filter((entity) => !werte.includes(entity));
     const listen = [[...werte], [...weitere]];
     const plaetze = bisher.map((entity) => [werte, weitere].findIndex((liste) => liste.includes(entity)));
     const gemischt = plaetze.filter((platz) => platz >= 0).map((platz) => listen[platz].shift());
@@ -446,6 +447,10 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   // `zeilen`, nicht einzeln in der Konfiguration.
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
+    // Ein geleertes Textfeld meldet `undefined`; die Karte blendet die Überschrift nur bei leerem Text aus.
+    ["titel_bild", "titel_liste"].forEach((feld) => {
+      if (feld in wert && wert[feld] === undefined) config[feld] = "";
+    });
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
     const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
@@ -461,12 +466,19 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     this._listeAuffrischen();
   }
 
-  /** Leere Angaben fallen weg, damit der Eintrag eine Zeichenkette bleiben kann. */
+  /** Das Symbol, das die Karte ohne eigene Angabe zeigt; mit abgeschalteten Symbolen keines. */
+  _symbolVorgabe(bekannt) {
+    return (this._config.zeilen || {}).symbol === "aus" ? "" : bekannt.symbol || "";
+  }
+
+  /** Leere Angaben und das unveränderte Symbol der Anlage fallen weg, damit der Eintrag eine Zeichenkette bleiben kann. */
   _eintragGeaendert(entity, wert) {
     const geaendert = { entity };
+    const eigen = (this._eintraege().find((eintrag) => eintrag.entity === entity) || {}).symbol;
     ["name", "symbol", "aufbau", "teil", "farbe", "beschriftung"].forEach((feld) => {
       if (wert[feld]) geaendert[feld] = wert[feld];
     });
+    if (!eigen && geaendert.symbol === this._symbolVorgabe(this._angaben(entity))) delete geaendert.symbol;
     ["einheit", "klick"].forEach((feld) => {
       if (wert[feld] === false) geaendert[feld] = false;
     });
@@ -553,7 +565,10 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       };
       zeile.addEventListener("click", oeffnen);
       zeile.addEventListener("keydown", (ereignis) => {
-        if (ereignis.key === "Enter" || ereignis.key === " ") oeffnen();
+        if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+        // Die Leertaste blättert sonst zugleich die Seite.
+        ereignis.preventDefault();
+        oeffnen();
       });
       kasten.appendChild(zeile);
     });
@@ -590,7 +605,7 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   _eintragDaten(eintrag, bekannt) {
     return {
       name: eintrag.name || "",
-      symbol: eintrag.symbol || bekannt.symbol || "",
+      symbol: eintrag.symbol || this._symbolVorgabe(bekannt),
       aufbau: eintrag.aufbau || "",
       teil: eintrag.teil || "",
       farbe: eintrag.farbe || "",
@@ -659,7 +674,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
 
   /** Die Liste nur neu bauen, wenn sich ihre Einträge geändert haben. */
   _listeAuffrischen() {
-    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte)]);
+    // Namen und Anlagenteil der Zeilen kommen aus den Anlagen; die Liste folgt auch deren Wahl und Abruf.
+    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte), this._config.anlage, this._anlagen.length]);
     if (!this._listeKnoten || this._listeStand === stand) return;
     const neu = this._liste();
     this._listeKnoten.replaceWith(neu);

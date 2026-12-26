@@ -30,6 +30,7 @@ const BLOECKE = [
 const flaeche = new klasse();
 const aufrufe = [];
 let antworten = null;
+let abweisen = null;
 flaeche._reiter = "zeitprogramme";
 flaeche._jetzt = () => new Date("2026-11-18T10:00:00Z");
 flaeche.hass = {
@@ -43,7 +44,7 @@ flaeche.hass = {
   callService: (bereich, dienst, angaben) => {
     if (dienst !== "set_time_program") return Promise.resolve(true);
     aufrufe.push(angaben.blocks);
-    return new Promise((fertig) => (antworten = fertig));
+    return new Promise((fertig, ablehnen) => ([antworten, abweisen] = [fertig, ablehnen]));
   },
 };
 const programm = { entity: PROGRAMM, titel: "Heizprogramm", anlagenteil: "Heizkreis", teil: "heizkreis", gruppe: "heizen", art: "raum" };
@@ -56,7 +57,14 @@ const wurzel = flaeche.shadowRoot;
 /** Die Zeile öffnen, die letzte Temperatur ihres Editors ändern und speichern. */
 const zeileSpeichern = (stelle, wert) => {
   // Ein offener Editor bleibt; ein Klick auf seine Zeile schlösse ihn.
-  if (!wurzel.querySelector(".zp-zeileneditor")) wurzel.querySelectorAll(".zp-zeile")[stelle].ausloesen("click");
+  if (!wurzel.querySelector(".zp-zeileneditor")) {
+    const zeile = () => wurzel.querySelectorAll(".zp-zeile")[stelle];
+    if (zeile().getAttribute("aria-expanded") !== "true") zeile().ausloesen("click");
+    const schluessel = zeile().dataset.zeile;
+    const kinder = [...zeile().parentElement.children];
+    const nach = kinder.slice(kinder.findIndex((kind) => kind.dataset.zeile === schluessel) + 1);
+    nach.find((kind) => kind.classList.contains("zp-detail")).querySelector(".zp-bearbeiten").ausloesen("click");
+  }
   const editor = wurzel.querySelector(".zp-zeileneditor");
   const felder = editor.querySelectorAll(".zp-wert");
   const feld = felder[felder.length - 1];
@@ -93,5 +101,38 @@ zeileSpeichern(1, 23);
 await abwarten();
 befund.aufrufeDanach = aufrufe.length;
 befund.danach = [tagwert(aufrufe[aufrufe.length - 1], "Mo"), tagwert(aufrufe[aufrufe.length - 1], "Sa")];
+
+// Lehnt die Steuerung ab, steht der Editor mit den Eingaben wieder da.
+befund.geschlossenBisZurAntwort = !wurzel.querySelector(".zp-zeileneditor");
+abweisen(new Error("abgelehnt"));
+await abwarten();
+const wieder = wurzel.querySelector(".zp-zeileneditor");
+befund.nachAblehnung = wieder ? [...wieder.querySelectorAll(".zp-wert")].pop().value : null;
+befund.ablehnung = wieder ? String(wieder.querySelector(".zp-meldung").textContent || "") : "";
+
+// Ohne Antwort steht dort, dass der Stand offen ist; dasselbe gilt für das ganze Programm.
+flaeche._zpOffen = null;
+const ganz = () => wurzel.querySelectorAll(".zp-dialog").at(-1);
+const betont = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("betont"));
+flaeche._zeitprogrammBearbeiten(programm, document.createElement("div"));
+betont().ausloesen("click");
+const letzterWert = [...ganz().querySelectorAll(".zp-wert")].at(-1);
+letzterWert.value = "24";
+letzterWert.ausloesen("change");
+betont().ausloesen("click");
+await abwarten();
+befund.dialogZuBisZurAntwort = !ganz();
+abweisen(Object.assign(new Error("Zeit abgelaufen"), { translation_key: "schreiben_nicht_erreichbar" }));
+await abwarten();
+befund.dialogWieder = ganz() ? [...ganz().querySelectorAll(".zp-wert")].at(-1).value : null;
+befund.dialogHinweis = ganz() ? String(ganz().querySelector(".zp-meldung").textContent || "") : "";
+
+// Wer das Panel inzwischen verlassen hat, bekommt kein Fenster hinter der neuen Seite.
+betont().ausloesen("click");
+await abwarten();
+flaeche.disconnectedCallback();
+abweisen(new Error("abgelehnt"));
+await abwarten();
+befund.dialogNachVerlassen = Boolean(ganz());
 
 console.log(JSON.stringify(befund));

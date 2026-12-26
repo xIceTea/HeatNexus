@@ -37,6 +37,22 @@ def test_jeder_uebersetzte_text_steht_in_en_json():
     assert not fehlen, f"ohne englische Fassung: {fehlen}"
 
 
+def test_jede_beschriftung_des_karteneditors_steht_in_jedem_woerterbuch():
+    """Der Editor übersetzt `label`, `title` und seine Feldnamen erst beim Zeichnen."""
+    quelle = (WURZEL / "frontend" / "heatnexus-schaubild-editor.js").read_text(encoding="utf-8")
+    tabelle = re.search(r"const BESCHRIFTUNG = \{(.*?)\};", quelle, re.S).group(1)
+    texte = {
+        *re.findall(r'(?:label|title): "([^"]+)"', quelle),
+        *re.findall(r': "([^"]+)"', tabelle),
+    }
+    assert len(texte) > 30
+    for sprache in ("en", "nl"):
+        datei = WURZEL / "sprachen" / f"{sprache}.json"
+        woerterbuch = json.loads(datei.read_text(encoding="utf-8"))
+        fehlen = sorted(texte - set(woerterbuch))
+        assert not fehlen, f"{sprache} ohne: {fehlen}"
+
+
 def _betriebsarten() -> dict[str, str]:
     quelle = (WURZEL / "frontend" / "ordnung.js").read_text(encoding="utf-8")
     block = re.search(r"BETRIEBSARTEN = \{(.*?)\};", quelle, re.S).group(1)

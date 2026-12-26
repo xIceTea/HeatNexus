@@ -91,7 +91,7 @@ def laufzeit_zaehlen(
         alt = archiv.pflege_eintrag(z.prefix, z.pflege.art)
         dauer = stunden if liefert(z.device_id) else 0.0
         neu = pflege.laufzeit_abziehen(alt, dauer, heute, z.max_feld)
-        geaendert |= neu.get("rest") != alt.get("rest")
+        geaendert |= pflege.laufzeit_rest(neu) != pflege.laufzeit_rest(alt)
         archiv.pflege_setzen(z.prefix, z.pflege.art, neu)
     return geaendert
 
@@ -179,14 +179,21 @@ def offen(
 ) -> list[tuple[Any, str | None]]:
     """Die Pflegeziele, deren Liste der Erledigungen noch nie gebaut wurde, je mit ihrem Zähler.
 
-    Ein Ereignis hat keinen Zähler mit Verlauf; Kalenderpflege hat keine Entität und übernimmt nur.
+    Kalenderpflege hat keine Entität und übernimmt nur. Ein Ereignis nimmt seine Restlaufzeit und wird
+    auch mit Liste nachgeholt, denn live beginnt sie erst mit dem ersten Einsatz.
     """
-    return [
-        (z, entitaet_von(z.device_id, z.pflege.adresse) if z.pflege.adresse else None)
-        for z in pflegeziele_von(coordinator)
-        if z.pflege.weise not in (pflege.EREIGNIS, pflege.SELBST)
-        and "erledigt" not in archiv.pflege_eintrag(z.prefix, z.pflege.art)
-    ]
+    gefunden: list[tuple[Any, str | None]] = []
+    for z in pflegeziele_von(coordinator):
+        if z.pflege.weise == pflege.EREIGNIS:
+            adresse = z.pflege.restlaufzeit
+            if adresse and (entitaet := entitaet_von(z.device_id, adresse)):
+                gefunden.append((z, entitaet))
+        elif z.pflege.weise != pflege.SELBST and "erledigt" not in archiv.pflege_eintrag(
+            z.prefix, z.pflege.art
+        ):
+            adresse = z.pflege.adresse
+            gefunden.append((z, entitaet_von(z.device_id, adresse) if adresse else None))
+    return gefunden
 
 
 def eintragen(

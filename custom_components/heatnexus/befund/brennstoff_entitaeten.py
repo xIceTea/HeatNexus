@@ -107,6 +107,20 @@ def dienst_anmelden(anmelden: Anmelden) -> None:
         "async_lieferung_loeschen",
         required_features=[VorratMerkmal.LIEFERUNG],
     )
+    anmelden(
+        "brennstoff_verbrauch_anpassen",
+        {
+            vol.Required("prozent"): vol.All(
+                vol.Coerce(int),
+                vol.Range(
+                    min=round((brennstoff.KORREKTUR_MIN - 1) * 100),
+                    max=round((brennstoff.KORREKTUR_MAX - 1) * 100),
+                ),
+            )
+        },
+        "async_verbrauch_anpassen",
+        required_features=[VorratMerkmal.LIEFERUNG],
+    )
 
 
 class SackMerkmal(IntFlag):
@@ -315,6 +329,14 @@ class BrennstoffVorrat(_Lager, NumberEntity):
 
     async def async_lieferung_loeschen(self, lieferung: int) -> None:
         await self._korrigieren(lieferung, None)
+
+    async def async_verbrauch_anpassen(self, prozent: int) -> None:
+        """Nur die Rechnung ändert sich; an die Steuerung geht nichts."""
+        if self._lager().get("von_hand"):
+            raise mit_text(ServiceValidationError, "verbrauch_gezaehlt")
+        if (s := self._sammler) is not None:
+            lager = s.archiv.lager(self._ziel.prefix)
+            self._speichern(brennstoff.mit_anpassung(lager, prozent))
 
     async def _korrigieren(self, lieferung: int, felder: dict[str, Any] | None) -> None:
         """Das Warnlevel setzt den Befüllgrad Lagerraum auf 100 %; deshalb nur bei der letzten Befüllung."""

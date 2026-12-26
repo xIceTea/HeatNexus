@@ -161,3 +161,9 @@ def test_der_zustand_nennt_die_kesselwerte_fuer_den_abruf(modul):
         f"{KESSEL}/2/1/0",
     }
     assert modul.adressen([]) == []
+
+
+def test_ein_code_mit_fuehrender_null_deckt_dieselbe_geraetemeldung(modul):
+    speicher = [{"code": "012", "aktiv": True, "symbol": "I"}]
+    daten = _daten(status={"60": "PUR 09I012"}, speicher=speicher)
+    assert modul.meldungsstufe(daten) == "info"

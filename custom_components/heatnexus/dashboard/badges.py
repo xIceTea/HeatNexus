@@ -22,7 +22,7 @@ from .muster import WARTUNG_HINWEIS_STUNDEN, WARTUNG_KURZNAMEN
 
 # Namen der Kennwert-Badges; bei mehreren Kesseln einer Anlage steht der Name des Teils.
 KESSEL = "Kessel"
-VORRAT = ("fuel_storage_status", "Vorrat")
+VORRAT = ("fuel_storage_status", "Vorratsbehälter")
 VERBINDUNG = "Verbindung zur Steuerung"
 
 # Zustände, in denen ein Heizkreis seinem Programm folgt; nur Abweichungen zeigen eine Badge.
