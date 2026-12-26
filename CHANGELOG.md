@@ -101,7 +101,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Bei Abwesenheit bleibt der Heizkreis nach einem Neustart abgesenkt.
 - Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
 - Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
-- Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie am Tag nicht mehr zu tief ab.
+- Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie tagsüber nicht mehr zu tief ab.
 - Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
 - Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
