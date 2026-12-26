@@ -84,6 +84,20 @@ async def test_der_erste_wert_nach_langem_ausfall_zaehlt_nicht_fuer_die_ganze_lu
     assert 8.0 < laufzeit.stufen[1] < laufzeit.stufen[0] < unter
 
 
+async def test_nach_tagen_ohne_werte_und_prognose_beginnt_die_daempfung_neu(szenario, freezer):
+    """Vier Tage Ausfall mit Kälteeinbruch; das Nachtragen darf den Startwert danach ersetzen."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    laufzeit.stufen, laufzeit.stufen_zeit = (18.0, 18.0), ha._jetzt()
+    laufzeit.stufen_start = ha._jetzt()
+    freezer.tick(timedelta(days=4))
+    laufzeit._tage = []
+    sz.oids[AUSSEN] = "3.0"
+    laufzeit._daempfen(ha._jetzt())
+    assert laufzeit.stufen == (3.0, 3.0)
+    laufzeit.stufen_uebernehmen((4.0, 5.0), ha._jetzt())
+    assert laufzeit.stufen == (4.0, 5.0)
+
+
 async def test_der_stand_aus_dem_lesespeicher_zaehlt_nicht_als_messwert(szenario, freezer):
     sz = await szenario(ws=False)
     sz.laufzeit.stufen = (10.0, 10.0)

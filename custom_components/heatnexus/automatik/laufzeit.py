@@ -81,6 +81,8 @@ RAUM_VERALTET = timedelta(hours=12)
 STUFEN_FRISCH = timedelta(hours=3)
 # Ein Messwert steht höchstens so lange für die Zeit davor; das Nachtragen lässt bis zu zwei Stunden offen.
 AUSSEN_LUECKE_S = 2 * 3600.0
+# Danach sagt der alte Stand ohne Prognose nichts mehr; die Dämpfung beginnt neu.
+AUSSEN_VERALTET_S = 24 * 3600.0
 FENSTER_DAUER = timedelta(minutes=30)
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
@@ -1535,6 +1537,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if dauer > AUSSEN_LUECKE_S:
             # Nach einem Ausfall steht das Tagesmittel für die Lücke, der erste Messwert läge weit daneben.
             mittel = self.tagesmittel(jetzt.date())
+            if mittel is None and dauer > AUSSEN_VERALTET_S:
+                self.stufen, self.stufen_start = None, jetzt
             at, dauer = (at, AUSSEN_LUECKE_S) if mittel is None else (mittel, dauer)
         self.stufen = eingaben.daempfen(self.stufen, at, dauer, self.werte.tau_h)
         self.stufen_zeit = jetzt
