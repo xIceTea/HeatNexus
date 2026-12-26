@@ -32,6 +32,7 @@ from .const import (
     ABRUF_FELDER,
     ABRUFMINUTEN,
     ADVANCED_LEVELS,
+    ALL_LEVELS,
     AUTOMATISCH,
     CONF_ABRUF,
     CONF_ABRUF_EINSTELLWERTE,
@@ -379,6 +380,10 @@ def steuerungsfelder(
     schema = system_schema(entry, host, abruf, modbus).extend(_umfang_feld(je_anlage))
     schema = schema.extend(zusatzwerte_feld(kandidaten, list(je_anlage.get(CONF_ZUSATZWERTE, []))))
     felder = _beschreiben(hass, schema, "system", texte)
+    felder[UMFANG].angaben["stufen"] = {
+        name: {"ebenen": [e for e in ALL_LEVELS if e in ebenen], "aktiv": aktiv}
+        for name, (ebenen, aktiv) in UMFAENGE.items()
+    }
     if CONF_ZUSATZWERTE in felder:
         _gruppen_ergaenzen(felder[CONF_ZUSATZWERTE].angaben["auswahl"], kandidaten, texte)
     if CONF_STROMTARIF_QUELLE in felder:

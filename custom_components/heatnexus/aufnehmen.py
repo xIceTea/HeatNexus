@@ -1,13 +1,14 @@
-"""Werte aus der Menüansicht in Home Assistant aufnehmen oder herausnehmen.
+"""Werte aus der Menüansicht oder den Einstellungen in Home Assistant aufnehmen oder herausnehmen.
 
 Aufnehmen schaltet die Entität der Adresse ein, Herausnehmen schaltet sie ab (`disabled_by` USER); gelöscht
 wird nichts. Jede aufgenommene Kennung steht in der Optionsliste `aufgenommen` der Anlage: Die Erkennung legt
-für sie einen Deskriptor an, auch ohne gewählte Ebene. Angewendet wird gesammelt am Ende einer Sitzung.
+für sie einen Deskriptor an, auch ohne gewählte Ebene. Angewendet wird gesammelt: am Ende einer Sitzung der
+Menüansicht oder beim Speichern der Einstellungen.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 import logging
 from typing import Any
 
@@ -24,6 +25,9 @@ AUS = "aus"
 OHNE = "ohne"
 # In der Liste, die Entität entsteht erst mit der nächsten Erkennung.
 WARTET = "wartet"
+# Wann der Eintrag nach dem Anwenden neu lädt: gleich durch HeatNexus oder 30 s später durch Home Assistant.
+GLEICH = "gleich"
+SPAETER = "spaeter"
 # So viele Kennungen fasst die Liste je Anlage.
 LISTE_MAX = 500
 # Ändert sich nur die Liste, lädt nicht der Optionswächter, sondern `anwenden` bei Bedarf.
@@ -71,7 +75,7 @@ class Lage:
 
     def __init__(self, hass: HomeAssistant, entry_id: str, client: Any) -> None:
         self.client = client
-        self._eintraege = _eintraege(hass, entry_id)
+        self.eintraege = _eintraege(hass, entry_id)
         entry = hass.config_entries.async_get_entry(entry_id)
         host = _host(entry, client) if entry is not None else None
         self._liste = dict.fromkeys(liste(entry, host) if host is not None else ())
@@ -79,9 +83,21 @@ class Lage:
     def zustand(self, oid: str) -> str:
         """`an`, wenn eine Entität der Adresse läuft; `aus`, wenn alle ruhen; sonst `wartet` oder `ohne`."""
         kennung = self.client._kennung(oid)
-        if treffer := self._eintraege.get(kennung):
+        if treffer := self.eintraege.get(kennung):
             return AN if any(e.disabled_by is None for e in treffer) else AUS
         return WARTET if kennung in self._liste else OHNE
+
+    def von_hand_aus(self, oid: str) -> bool:
+        """Ob der Nutzer den Wert abgeschaltet hat; ein größerer Umfang schaltet ihn dann nicht ein."""
+        von = {e.disabled_by for e in self.eintraege.get(self.client._kennung(oid), ())}
+        return None not in von and er.RegistryEntryDisabler.USER in von
+
+    def neuladen(self, wahl: Mapping[str, bool]) -> str | None:
+        """`SPAETER`, wenn die Wahl eine Entität einschaltet, `GLEICH`, wenn nur Entitäten fehlen, sonst None."""
+        an = [self.eintraege.get(self.client._kennung(oid)) for oid, ja in wahl.items() if ja]
+        if any(e.disabled_by is not None for eintraege in an for e in eintraege or ()):
+            return SPAETER
+        return GLEICH if None in an else None
 
     def gemerkt(self, oid: str) -> bool:
         """Ob die Kennung der Adresse in der Liste steht, gleich wie ihre Entität steht."""
@@ -94,13 +110,13 @@ class Lage:
             kennung = self.client._kennung(oid)
             if an:
                 danach[kennung] = None
-            elif kennung not in self._eintraege:
+            elif kennung not in self.eintraege:
                 danach.pop(kennung, None)
         return list(danach)
 
     def entitaeten(self, oid: str) -> list[str]:
         """Die Entitäten der Adresse, auch abgeschaltete."""
-        return [e.entity_id for e in self._eintraege.get(self.client._kennung(oid), ())]
+        return [e.entity_id for e in self.eintraege.get(self.client._kennung(oid), ())]
 
     def angabe(self, oid: str, vorgemerkt: bool | None) -> dict[str, Any]:
         """Zustand, Vormerkung und Kosten eines Werts für die Ansicht."""
@@ -112,6 +128,12 @@ class Lage:
         }
 
 
+def neuladen_zusammen(je_steuerung: Iterable[str | None]) -> str | None:
+    """Ein Neuladen für alle Steuerungen eines Eintrags; das spätere von Home Assistant deckt das sofortige mit ab."""
+    wann = set(je_steuerung)
+    return next((w for w in (SPAETER, GLEICH) if w in wann), None)
+
+
 @callback
 def anwenden(
     hass: HomeAssistant,
@@ -119,19 +141,19 @@ def anwenden(
     client: Any,
     wahl: Mapping[str, bool],
     laedt_neu: bool = False,
-) -> None:
+) -> str | None:
     """Die Wahl je Adresse übernehmen: ein- oder abschalten, Kennungen in die Liste oder heraus.
 
-    Ein Einschalten lädt Home Assistant nach 30 s neu; bleibt es aus, lädt eine Kennung ohne Entität den Eintrag.
+    Zurück kommt der Zeitpunkt aus `Lage.neuladen`; bei `GLEICH` lädt der Aufrufer den Eintrag neu.
     Mit `laedt_neu` lädt das Speichern selbst; eingeschaltet wird erst danach, sonst bräche das Einlesen ab.
     """
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None or not wahl:
-        return
+        return None
     host = _host(entry, client)
     registry = er.async_get(hass)
-    eintraege = _eintraege(hass, entry_id)
-    danach = Lage(hass, entry_id, client).liste_danach(wahl)
+    lage = Lage(hass, entry_id, client)
+    eintraege, danach, neuladen = lage.eintraege, lage.liste_danach(wahl), lage.neuladen(wahl)
     an = {client._kennung(oid) for oid, gewaehlt in wahl.items() if gewaehlt}
     aus = {client._kennung(oid) for oid in wahl} - an
     for eintrag in (e for kennung in aus for e in eintraege.get(kennung, ())):
@@ -144,9 +166,8 @@ def anwenden(
         client.aufgenommen = frozenset(client.aufgenommen) - weg
     if host is not None and danach != liste(entry, host):
         _liste_setzen(hass, entry, host, danach)
-    ohne_entitaet = an - eintraege.keys()
     offen = hass.data.setdefault(DOMAIN, {}).setdefault("_gewaehlt", {})
-    vorgemerkt = an if laedt_neu else ohne_entitaet
+    vorgemerkt = an if laedt_neu else an - eintraege.keys()
     offen[entry_id] = (offen.get(entry_id, set()) - aus) | vorgemerkt
     vorhanden = [e for kennung in an for e in eintraege.get(kennung, ())]
     if laedt_neu:
@@ -156,12 +177,12 @@ def anwenden(
                 registry.async_update_entity(
                     eintrag.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
                 )
-        return
+        return None
     koordinatoren = (laufzeitdaten(entry) or {}).get("coordinators") or {}
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, koordinatoren)
-    geschaltet = [_einschalten(registry, e, e.unique_id in im_sparbestand) for e in vorhanden]
-    if host is not None and ohne_entitaet and not any(geschaltet):
-        hass.config_entries.async_schedule_reload(entry_id)
+    for eintrag in vorhanden:
+        _einschalten(registry, eintrag, eintrag.unique_id in im_sparbestand)
+    return neuladen if host is not None else None
 
 
 def gewaehlte_einschalten(

@@ -11,12 +11,6 @@ const LISTE = "heatnexus/einstellungen/werte";
 const PRUEFEN = "heatnexus/einstellungen/werte/pruefen";
 
 const EBENEN = ["service", "oem"];
-// Dieselbe Zuordnung wie `UMFAENGE` in `einstellungen_felder.py`; „individuell“ steht in den Feldern unter „Erweitert“.
-const UMFAENGE = {
-  alltag: { ebenen: ["service"], aktiv: false },
-  fachparameter: { ebenen: ["service"], aktiv: true },
-  herstellerparameter: { ebenen: EBENEN, aktiv: true },
-};
 
 export const LAEUFT = "laeuft";
 export const FEHLT = "fehlt";
@@ -31,11 +25,11 @@ const LAGEFEHLER = {
 const schluesselVon = (...teile) => teile.join("|");
 const enthaelt = ({ ebenen, aktiv }, ebene) => aktiv && ebenen.includes(ebene);
 
-/** Ob ein Wert mit dem Umfang im Entwurf ohnehin da ist; von Hand Abgeschaltetes bleibt wählbar. */
+/** Ob ein Wert mit dem Umfang im Entwurf ohnehin da ist; von Hand Abgeschaltetes schaltet nur ein Haken ein. */
 export function imUmfang(wert, { ist, soll }) {
   const an = wert.zustand === "an";
   if (an && wert.grundbestand) return true;
-  return wert.vorhanden !== false && enthaelt(soll, wert.ebene) && (an || !enthaelt(ist, wert.ebene));
+  return wert.vorhanden !== false && enthaelt(soll, wert.ebene) && (an || (!wert.von_hand_aus && !enthaelt(ist, wert.ebene)));
 }
 
 /** Ob ein Wert ohne eigenen Haken nach dem Speichern an ist. */
@@ -102,9 +96,11 @@ export const EinzelwerteStandMixin = (Basis) =>
       const entworfen = (kennung) => (zugriff(kennung) || { wert: () => undefined }).wert();
       const einzeln = (lesen) => ({ ebenen: EBENEN.filter((ebene) => (lesen("levels") || []).includes(ebene)), aktiv: Boolean(lesen("enable_advanced")) });
       const geaendert = ["levels", "enable_advanced"].some((kennung) => zugriff(kennung) && zugriff(kennung).geaendert());
+      // „Individuell“ ist keine Stufe; dann gelten die Felder unter „Erweitert“.
+      const { stufen = {} } = felder.get("umfang") || {};
       return {
-        ist: UMFAENGE[gespeichert("umfang")] || einzeln(gespeichert),
-        soll: (!geaendert && UMFAENGE[entworfen("umfang")]) || einzeln(entworfen),
+        ist: stufen[gespeichert("umfang")] || einzeln(gespeichert),
+        soll: (!geaendert && stufen[entworfen("umfang")]) || einzeln(entworfen),
       };
     }
 
@@ -141,10 +137,11 @@ export const EinzelwerteStandMixin = (Basis) =>
     _ewSetzen(eintrag, adresse, oid, an) {
       const feld = this._esFelder(eintrag, adresse).find(({ art }) => art === EINZELWERTE);
       const wert = this._ewStand(eintrag, adresse).jeOid.get(oid);
-      if (!feld || !wert) return;
+      if (!feld) return;
       const zugriff = this._esZugriff(eintrag, adresse, feld);
       const wahl = { ...zugriff.wert() };
-      if (an === vorgabe(wert, this._ewLage(eintrag, adresse))) delete wahl[oid];
+      // Nach einem Seitenwechsel kann das Ergebnis einer Prüfung vor der Liste da sein.
+      if (wert && an === vorgabe(wert, this._ewLage(eintrag, adresse))) delete wahl[oid];
       else wahl[oid] = an;
       zugriff.setzen(wahl);
     }
@@ -174,7 +171,15 @@ export const EinzelwerteStandMixin = (Basis) =>
       if (this._es !== es) return;
       es.geprueft.set(schluessel, ergebnis);
       if (ergebnis === DA) this._ewSetzen(eintrag, adresse, oid, true);
+      this._ewNachladen();
       this._esStellen();
+    }
+
+    /** Nach einem Seitenwechsel die Prüfungen neu stellen, deren Antwort das alte Element nicht mehr bekam. */
+    _ewFortsetzen() {
+      [...this._es.geprueft].forEach(([schluessel, stand]) => {
+        if (stand === LAEUFT) this._ewPruefen(...schluessel.split("|"));
+      });
     }
 
     /** `LAEUFT`, `FEHLT`, ein Text zum Anzeigen oder leer. */
@@ -185,20 +190,16 @@ export const EinzelwerteStandMixin = (Basis) =>
 
     // --- Speichern -------------------------------------------------------------
 
-    /** Neu angehakte Werte im Entwurf: ob einer schon eine Entität hat und was sie am InfoWIN Touch kosten. */
-    _ewNeue() {
-      const neue = [...this._es.entwurf.values()]
+    /** Was neu angehakte Werte im Entwurf am InfoWIN Touch kosten, in Abfragen je Durchlauf. */
+    _ewKosten() {
+      return [...this._es.entwurf.values()]
         .filter(({ feld }) => feld.art === EINZELWERTE)
         .flatMap((offen) => {
           const { daten, jeOid } = this._ewStand(offen.eintrag, offen.adresse);
-          const oids = Object.entries(this._ewWirksam(offen)).flatMap(([oid, an]) => (an ? [oid] : []));
-          return oids.map((oid) => ({ ...jeOid.get(oid), touch: Boolean(daten && daten.touch) }));
-        });
-      return {
-        anzahl: neue.length,
-        mitEntitaet: neue.some(({ zustand }) => zustand === "aus"),
-        kosten: neue.reduce((summe, { touch, kosten }) => summe + (touch ? kosten || 0 : 0), 0),
-      };
+          if (!daten || !daten.touch) return [];
+          return Object.entries(this._ewWirksam(offen)).map(([oid, an]) => (an && (jeOid.get(oid) || {}).kosten) || 0);
+        })
+        .reduce((summe, kosten) => summe + kosten, 0);
     }
 
     /** Das Gespeicherte in die geholte Liste eintragen, damit bis zum Nachladen kein Haken zurückspringt. */
@@ -210,7 +211,7 @@ export const EinzelwerteStandMixin = (Basis) =>
         const ohneEntitaet = wert.zustand === "ohne" || wert.zustand === "wartet";
         if (ohneEntitaet) wert.zustand = an ? "wartet" : "ohne";
         else wert.zustand = an ? "an" : "aus";
-        Object.assign(wert, { gemerkt: an, bleibt: an });
+        Object.assign(wert, { gemerkt: an, bleibt: an, von_hand_aus: !ohneEntitaet && gesendet[wert.oid] === false });
       });
     }
 
@@ -235,11 +236,12 @@ export const EinzelwerteStandMixin = (Basis) =>
       return true;
     }
 
-    /** Die offene Unterseite holt ihre Liste neu. */
+    /** Die offene Unterseite und jede Steuerung mit offenen Haken holen ihre Liste neu; die Speicherleiste rechnet damit. */
     _ewNachladen() {
-      const { ziel } = this._es;
+      const { ziel, entwurf } = this._es;
       const steuerung = ziel && ziel.unterseite && this._ewSteuerung(ziel);
       if (steuerung) this._ewLaden(ziel.eintrag, steuerung.adresse);
+      entwurf.forEach(({ feld, eintrag, adresse }) => feld.art === EINZELWERTE && this._ewLaden(eintrag, adresse));
     }
 
     _ewSteuerung({ eintrag, stelle }) {

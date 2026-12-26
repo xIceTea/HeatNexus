@@ -13,6 +13,9 @@ export const SPEICHERN = "heatnexus/einstellungen/speichern";
 
 export const SOFORT = "sofort";
 export const ENTFERNT = "entfernt_entitaeten";
+// Wann der Eintrag wegen neuer Einzelwerte neu lädt: gleich, oder Home Assistant nach dem Einschalten einer Entität.
+export const GLEICH = "gleich";
+const SPAETER = "spaeter";
 // Von der leichtesten zur schwersten Folge; bei mehreren Einträgen gilt die schwerste.
 const FOLGEN = [SOFORT, "laedt_neu", "liest_neu_ein", ENTFERNT];
 
@@ -67,9 +70,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     disconnectedCallback() {
       if (super.disconnectedCallback) super.disconnectedCallback();
       const es = this._esStand;
-      // Antworten auf laufende Anfragen kommen beim nächsten Element nicht an; es fragt selbst.
-      const ohneLaufendes = () => ({ werte: new Map(), geprueft: new Map([...es.geprueft].filter(([, stand]) => stand !== LAEUFT)) });
-      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, ...ohneLaufendes(), alt: true, speichert: false } : null;
+      const offen = es && (es.entwurf.size || es.wartetBis || [...es.geprueft.values()].includes(LAEUFT));
+      // Antworten auf laufende Anfragen kommen beim nächsten Element nicht an; es fragt selbst (`_ewFortsetzen`).
+      if (es !== undefined) GEMERKT.es = offen ? { ...es, werte: new Map(), alt: true, speichert: false } : null;
       this._es = undefined;
       this._esLiest = false;
     }
@@ -108,15 +111,19 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.wartetBis = 0;
       es.wartetAuf = null;
       const geaendert = !this._inhaltGleich(eintraege, es.eintraege);
+      const lasEin = this._esLiestEin();
       es.lesefehler = !eintraege;
       this._neuesUebernehmen(antwort);
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
-      if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
-      if (nachgeladen) {
-        this._esPanelAuffrischen();
-        this._esPruefenPlanen();
-      }
+      if (this._esLiestEin()) this._esSpaeterLesen(NACHLESEN_MS);
+      if (nachgeladen) this._esPanelAuffrischen();
+      // Beim Einlesen lehnt der Server die Prüfung ab; danach fehlt sonst die Folge in der Leiste.
+      if (nachgeladen || (lasEin && !this._esLiestEin())) this._esPruefenPlanen();
+    }
+
+    _esLiestEin() {
+      return this._esSteuerungen().some(({ zustand }) => zustand === "liest_ein");
     }
 
     /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */
@@ -285,11 +292,12 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esStellen();
     }
 
-    /** Die schwerste Folge und die Summe der Entitäten; eine unbekannte Anzahl bleibt unbekannt. */
+    /** Die schwerste Folge, das späteste Neuladen und die Summe der Entitäten; eine unbekannte Anzahl bleibt unbekannt. */
     _esSchwerste(antworten) {
       const rang = Math.max(...antworten.map(({ folge }) => FOLGEN.indexOf(folge)));
       const offen = antworten.some(({ anzahl }) => anzahl === null || anzahl === undefined);
-      return { folge: FOLGEN[rang] || SOFORT, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
+      const neuladen = [SPAETER, GLEICH].find((wann) => antworten.some((antwort) => antwort.neuladen === wann));
+      return { folge: FOLGEN[rang] || SOFORT, neuladen, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
     }
 
     /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
@@ -325,8 +333,6 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esPruefungVerfaellt();
       this._esStellen();
       const antworten = [];
-      // Werte ohne Entität legt Home Assistant durch ein Neuladen an, auch wenn die Folge „sofort“ heißt.
-      const neue = this._ewNeue();
       let meldung;
       try {
         for (const auftrag of this._esAuftraege()) {
@@ -353,7 +359,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         this._seiteWechseln(INTEGRATIONSSEITE);
       } else if (antworten.length) {
         const { folge } = this._esSchwerste(antworten);
-        this._esAuffrischen(folge === SOFORT && neue.anzahl && !neue.mitEntitaet ? "laedt_neu" : folge, meldung);
+        const gleichNeu = antworten.some(({ neuladen }) => neuladen === GLEICH);
+        this._esAuffrischen(folge === SOFORT && gleichNeu ? "laedt_neu" : folge, meldung);
       }
       else this._esStellen();
     }

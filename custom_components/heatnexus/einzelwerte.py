@@ -39,7 +39,7 @@ EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
 PRUEFEN_MAX_S = 30
 # Kennung und Art des Felds auf der Seite „Einstellungen“.
 EINZELWERTE = "einzelwerte"
-ZIEL = {
+ZIEL: dict[str | vol.Marker, Any] = {
     vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
     vol.Required("adresse"): vol.All(str, vol.Length(min=1, max=255)),
 }
@@ -83,11 +83,15 @@ def _waehlbar(client: Any) -> set[str]:
 
 @dataclass(frozen=True)
 class Haken:
-    """Geprüfte Haken einer Steuerung samt den Tipps ihrer offenen Menüansichten und der Liste danach."""
+    """Geprüfte Haken einer Steuerung samt den Tipps ihrer offenen Menüansichten.
+
+    `liste` ist die Liste danach, `neuladen` der Zeitpunkt aus `Lage.neuladen`.
+    """
 
     client: Any
     wahl: dict[str, bool]
     liste: list[str]
+    neuladen: str | None
 
 
 def haken_lesen(hass: HomeAssistant, entry_id: str, host: str, eingabe: dict[str, bool]) -> Haken:
@@ -97,16 +101,17 @@ def haken_lesen(hass: HomeAssistant, entry_id: str, host: str, eingabe: dict[str
     if fremd := next((oid for oid in eingabe if oid not in waehlbar), None):
         raise EingabeAbgelehnt("wert_unbekannt", fremd)
     wahl = ebene_auf_zeit.vormerkungen(hass, client) | eingabe
-    danach = aufnehmen.Lage(hass, entry_id, client).liste_danach(wahl)
+    lage = aufnehmen.Lage(hass, entry_id, client)
+    danach = lage.liste_danach(wahl)
     if len(danach) > aufnehmen.LISTE_MAX:
         raise EingabeAbgelehnt("zu_viele_werte", EINZELWERTE)
-    return Haken(client, wahl, danach)
+    return Haken(client, wahl, danach, lage.neuladen(wahl))
 
 
 @callback
 def haken_anwenden(hass: HomeAssistant, entry_id: str, haken: Haken, laedt_neu: bool) -> None:
     """Die Haken an den Entitäten umsetzen; die Tipps der Menüansicht sind damit erledigt."""
-    ebene_auf_zeit.vormerkungen(hass, haken.client, leeren=True)
+    ebene_auf_zeit.vormerkungen_leeren(hass, haken.client)
     aufnehmen.anwenden(hass, entry_id, haken.client, haken.wahl, laedt_neu)
 
 
@@ -137,6 +142,7 @@ def _angaben(client: Any, lage: aufnehmen.Lage, wert: dict, fct_type: int | None
         "bereich": wert["bereich"],
         "ebene": wert["ebene"],
         "zustand": aufnahme["zustand"],
+        "von_hand_aus": lage.von_hand_aus(oid),
         "gemerkt": lage.gemerkt(oid),
         "grundbestand": im_grundbestand({"oid": oid, "fct_type": fct_type}),
         "vorhanden": vorhanden,
@@ -166,16 +172,27 @@ def ausgesucht(
     hass: HomeAssistant, entry: ConfigEntry, client: Any, je_anlage: Mapping[str, Any]
 ) -> int | None:
     """Wie viele Werte über den gespeicherten Umfang hinaus an sind oder warten; None ohne wählbare Werte."""
-    werte = [w for geraet in werteliste(hass, entry, client)["geraete"] for w in geraet["werte"]]
-    if not werte:
+    je_funktion = angebot(client)
+    if not je_funktion:
         return None
+    lage = aufnehmen.Lage(hass, entry.entry_id, client)
+    funktionen = client.funktionen_der_geraete()
     ebenen = (
         je_anlage.get(CONF_LEVELS, DEFAULT_LEVELS) if je_anlage.get(CONF_ENABLE_ADVANCED) else ()
     )
+
+    def zaehlt(wert: dict, fct_type: int | None) -> bool:
+        zustand = lage.zustand(wert["oid"])
+        return zustand == aufnehmen.WARTET or (
+            zustand == aufnehmen.AN
+            and wert["ebene"] not in ebenen
+            and not im_grundbestand({"oid": wert["oid"], "fct_type": fct_type})
+        )
+
     return sum(
-        w["zustand"] == aufnehmen.WARTET
-        or (w["zustand"] == aufnehmen.AN and w["ebene"] not in ebenen and not w["grundbestand"])
-        for w in werte
+        zaehlt(wert, funktionen[praefix]["fctType"])
+        for praefix, werte in je_funktion.items()
+        for wert in werte
     )
 
 

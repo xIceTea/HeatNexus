@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, aufnehmen
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
 from .anordnung import (
     GESEHENLISTE,
@@ -206,6 +206,23 @@ def _listen_setzen(optionen: dict[str, Any], haken: Mapping[str, Haken]) -> None
         optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: je_steuerung.liste}
 
 
+def _neuladen(folge_name: str, haken: Mapping[str, Haken]) -> dict[str, str]:
+    """Wann der Eintrag allein wegen der Haken neu lädt; leer, wenn das Speichern selbst lädt oder nichts fehlt."""
+    wann = aufnehmen.neuladen_zusammen(h.neuladen for h in haken.values())
+    return {"neuladen": wann} if folge_name == SOFORT and wann else {}
+
+
+@callback
+def _haken_umsetzen(
+    hass: HomeAssistant, entry: ConfigEntry, haken: Mapping[str, Haken], ergebnis: Mapping[str, Any]
+) -> None:
+    """Die Haken aller Steuerungen anwenden und den Eintrag höchstens einmal neu laden."""
+    for je_steuerung in haken.values():
+        haken_anwenden(hass, entry.entry_id, je_steuerung, ergebnis["folge"] != SOFORT)
+    if ergebnis.get("neuladen") == aufnehmen.GLEICH:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
 def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str, str]:
     """Je InfoWIN Touch die Tage bis zum Neustart-Hinweis mit den eingegebenen Minuten."""
     tage = {}
@@ -253,6 +270,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
     _listen_setzen(kuenftig, haken)
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
+    ergebnis |= _neuladen(ergebnis["folge"], haken)
     if msg["nur_pruefen"]:
         return ergebnis | {"hinweis_tage": _hinweistage(entry, eingaben)}
     if ergebnis["folge"] == ENTFERNT and not msg["bestaetigt"]:
@@ -263,8 +281,7 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     steuerungen_uebernehmen(hass, entry, eingaben, optionen)
     _listen_setzen(optionen, haken)
     hass.config_entries.async_update_entry(entry, options=optionen)
-    for je_steuerung in haken.values():
-        haken_anwenden(hass, entry.entry_id, je_steuerung, ergebnis["folge"] != SOFORT)
+    _haken_umsetzen(hass, entry, haken, ergebnis)
     return ergebnis
 
 

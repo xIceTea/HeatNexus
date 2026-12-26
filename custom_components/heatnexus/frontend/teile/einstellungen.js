@@ -4,7 +4,7 @@
  */
 
 import { EINSTELLUNGSANSICHTEN } from "../ordnung.js";
-import { ENTFERNT, SOFORT } from "./einstellungenspeichern.js";
+import { ENTFERNT, GLEICH, SOFORT } from "./einstellungenspeichern.js";
 import { istHauptwahl, knoten, roh } from "./einstellungsfelder.js";
 import { EINZELWERTE } from "./einzelwertestand.js";
 
@@ -313,6 +313,10 @@ export const EinstellungenMixin = (Basis) =>
       });
       window.addEventListener("beforeunload", (ereignis) => es.entwurf.size && ereignis.preventDefault(), { signal });
       if (es.eintraege ? es.alt : !es.lesefehler) this._esLesen();
+      if (es.alt) {
+        this._ewFortsetzen();
+        this._esPruefenPlanen();
+      }
       es.alt = false;
       if (!liste && schluessel && !unterseite) es.fokus = schluessel;
       return seite;
@@ -511,9 +515,8 @@ export const EinstellungenMixin = (Basis) =>
       return n === 1 ? this._t("1 Änderung") : this._tMit("{n} Änderungen", { n });
     }
 
-    _esFolgeText({ folge, anzahl }) {
-      const neue = this._ewNeue();
-      if (folge === SOFORT && neue.anzahl) return this._t(neue.mitEntitaet ? T_NEUE_WERTE : FOLGE.laedt_neu);
+    _esFolgeText({ folge, anzahl, neuladen }) {
+      if (folge === SOFORT && neuladen) return this._t(neuladen === GLEICH ? FOLGE.laedt_neu : T_NEUE_WERTE);
       if (folge !== ENTFERNT) return this._t(FOLGE[folge]);
       if (anzahl === 1) return this._t(T_ENTFERNT_EINE);
       return anzahl ? this._tMit(T_ENTFERNT_ZAHL, { n: anzahl }) : this._t(T_ENTFERNT);
@@ -528,7 +531,7 @@ export const EinstellungenMixin = (Basis) =>
 
     /** Was neue einzelne Werte am InfoWIN Touch kosten; an anderen Steuerungen leer. */
     _esKostenText() {
-      const { kosten } = this._ewNeue();
+      const kosten = this._ewKosten();
       if (kosten === 1) return this._t("+1 Abfrage je Durchlauf");
       return kosten ? this._tMit("+{n} Abfragen je Durchlauf", { n: this._zahlText(kosten, Number.isInteger(kosten) ? 0 : kosten < 0.1 ? 2 : 1) }) : "";
     }

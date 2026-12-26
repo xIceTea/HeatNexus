@@ -28,7 +28,7 @@ const SPEICHERN = "heatnexus/einstellungen/speichern";
 
 const oid = (adresse, knoten = 60) => `/1/${knoten}/0/${adresse}/0`;
 const wert = (adresse, name, ebene, zustand, mehr = {}) => ({
-  oid: oid(adresse, mehr.knoten), name, bereich: null, ebene, zustand, gemerkt: false, bleibt: false, grundbestand: false,
+  oid: oid(adresse, mehr.knoten), name, bereich: null, ebene, zustand, von_hand_aus: false, gemerkt: false, bleibt: false, grundbestand: false,
   vorhanden: true, kosten: zustand === "aus" || zustand === "ohne" ? 1 : null, ...mehr,
 });
 const KESSEL = [
@@ -42,10 +42,15 @@ const liste = (mehr = {}) => ({ touch: true, geraete: [{ name: "Kessel", werte: 
 
 const feld = (kennung, bereich, art, wertJetzt, mehr = {}) => ({ kennung, bereich, art, name: kennung, wert: wertJetzt, auswahl: null, grenzen: null, stand: null, ...mehr });
 const EINZELN = feld("einzelwerte", "werte", "einzelwerte", {}, { name: "Einzelne Werte", stand: { anzahl: 1 } });
+const STUFEN = {
+  alltag: { ebenen: ["service"], aktiv: false },
+  fachparameter: { ebenen: ["service"], aktiv: true },
+  herstellerparameter: { ebenen: ["service", "oem"], aktiv: true },
+};
 const wahl = (...werte) => werte.map((w) => ({ wert: w, name: w }));
 function daten({ umfang = "alltag", einzeln = EINZELN, zustand = "verbunden", ebenen = ["info", "service"], aktiv = umfang !== "alltag" } = {}) {
   const felder = [
-    feld("umfang", "werte", "auswahl", umfang, { auswahl: wahl("alltag", "fachparameter", "herstellerparameter"), stand: { alltag: 104, fachparameter: 88 } }),
+    feld("umfang", "werte", "auswahl", umfang, { auswahl: wahl("alltag", "fachparameter", "herstellerparameter"), stand: { alltag: 104, fachparameter: 88 }, stufen: STUFEN }),
     feld("writable_advanced", "werte", "schalter", false),
     feld("levels", "erweitert", "mehrfach", ebenen, { auswahl: wahl("info", "operator", "service", "oem") }),
     feld("enable_advanced", "erweitert", "schalter", aktiv),
@@ -59,7 +64,16 @@ function daten({ umfang = "alltag", einzeln = EINZELN, zustand = "verbunden", eb
 const abgelehnt = (code, stelle) => Promise.reject(Object.assign(new Error(stelle), { code }));
 const SEITE = { eintrag: "e1", stelle: 0, bereich: "werte" };
 
-async function seite({ antwort = daten(), werte = () => liste(), probe = () => ({ vorhanden: true }), speichern = () => ({ folge: "sofort", anzahl: 0 }), offen = true } = {}) {
+/** Wie der Server: Eine abgeschaltete Entität lädt Home Assistant später, ein Wert ohne Entität gleich neu. */
+const gespeichert = ({ steuerungen }) => {
+  const an = Object.entries((steuerungen[HOST] || {}).einzelwerte || {}).flatMap(([adresse, ja]) => (ja ? [adresse] : []));
+  const ruht = an.some((adresse) => [...KESSEL, ...HEIZKREIS].some((w) => w.oid === adresse && w.zustand === "aus"));
+  return { folge: "sofort", anzahl: 0, ...(an.length ? { neuladen: ruht ? "spaeter" : "gleich" } : {}) };
+};
+
+async function seite({ antwort = daten(), werte = () => liste(), probe = () => ({ vorhanden: true }), speichern = gespeichert, offen = true, vorher = null } = {}) {
+  // Mit `vorher` baut Home Assistant die Seite nach einem Wechsel neu auf.
+  if (vorher) vorher.disconnectedCallback();
   const element = new klasse();
   const zeit = [];
   const gerufen = [];
@@ -81,7 +95,8 @@ async function seite({ antwort = daten(), werte = () => liste(), probe = () => (
     },
   };
   element._daten = { anlagen: [] };
-  element._einstellungenOeffnen(SEITE);
+  if (vorher) element._zeichnen();
+  else element._einstellungenOeffnen(SEITE);
   await abwarten();
   const baum = element.shadowRoot;
   const s = {
@@ -277,6 +292,68 @@ for (const [vorhanden, text, an, gesperrt] of [[true, "", true, false], [false, 
   await s.druecken(s.taste("Speichern"));
   const { umfang, einzelwerte } = s.gespeichert()[0].steuerungen[HOST];
   pruefen(umfang === "alltag" && JSON.stringify(einzelwerte) === JSON.stringify({ [oid("41/60")]: true }), "Kleinerer Umfang: der Haken geht mit", s.gespeichert()[0]);
+}
+
+{
+  // Von Hand Abgeschaltetes schaltet der größere Umfang nicht ein; das tut nur der Haken.
+  const werte = () => ({ touch: false, geraete: [{ name: "Kessel", werte: [{ ...KESSEL[1], von_hand_aus: true }, { ...KESSEL[1], oid: oid("41/61"), name: "Ab Werk aus" }] }] });
+  const s = await seite({ werte, offen: false });
+  await s.druecken(s.baum.querySelector(".es-wahl").children[1]);
+  await s.druecken(s.zeile());
+  s.suchen("a");
+  pruefen(!s.haken("Förderzeit").checked && !s.haken("Förderzeit").disabled && s.haken("Ab Werk aus").disabled, "Von Hand abgeschaltet: steht nicht „Im Umfang“", s.neben("Förderzeit"));
+  await s.anhaken("Förderzeit");
+  pruefen(s.haken("Förderzeit").checked, "Von Hand abgeschaltet: bleibt wählbar", s.neben("Förderzeit"));
+  await s.druecken(s.taste("Speichern"));
+  const { umfang, einzelwerte } = s.gespeichert()[0].steuerungen[HOST];
+  pruefen(umfang === "fachparameter" && JSON.stringify(einzelwerte) === JSON.stringify({ [oid("41/60")]: true }), "Von Hand abgeschaltet: der Haken geht mit dem Umfang", s.gespeichert()[0]);
+}
+
+// --- Folge vom Server, Seitenwechsel, Einlesen ---
+for (const [neuladen, text, wartet] of [["gleich", "HeatNexus lädt neu.", true], ["spaeter", "Neue Werte erscheinen in etwa einer Minute.", false]]) {
+  // Auch ein vorgemerkter Wert der Menüansicht kann neu laden; das weiß nur der Server.
+  const s = await seite({ speichern: () => ({ folge: "sofort", anzahl: 0, neuladen }) });
+  await s.anhaken("Minimale", false);
+  await s.ablaufen();
+  pruefen(s.leiste().textContent.includes(text), `Folge: nennt, was der Server meldet (${neuladen})`, s.leiste().textContent);
+  await s.druecken(s.taste("Speichern"));
+  pruefen(Boolean(s.element._es.wartetBis) === wartet, `Folge: wartet nur auf das sofortige Neuladen (${neuladen})`, s.element._es.wartetBis);
+  s.element._es = null;
+}
+{
+  const alt = await seite();
+  alt.suchen("förder");
+  await alt.anhaken("Förderzeit");
+  await alt.druecken(alt.baum.querySelector(".menue-taste"));
+  const s = await seite({ vorher: alt.element, offen: false });
+  await s.ablaufen();
+  const text = s.leiste().textContent;
+  pruefen(s.titel() === "Werte" && text.includes("+1 Abfrage je Durchlauf") && text.includes("in etwa einer Minute"), "Seitenwechsel: Kosten und Dauer stehen wieder da", text);
+  s.element._es = null;
+}
+{
+  const alt = await seite({ probe: () => new Promise(() => {}) });
+  alt.suchen("saugzug");
+  await alt.anhaken("Zündphase Saug");
+  let fertig;
+  const s = await seite({ vorher: alt.element, offen: false, probe: () => new Promise((ruf) => (fertig = () => ruf({ vorhanden: true }))) });
+  pruefen(s.befehle(PRUEFEN).length === 1 && s.neben("Zündphase Saug").includes("Wird geprüft …"), "Seitenwechsel: die laufende Prüfung geht weiter", s.gerufen);
+  fertig();
+  await abwarten();
+  pruefen(s.haken("Zündphase Saug").checked && s.leiste().textContent.includes("1 Änderung"), "Seitenwechsel: das Ergebnis setzt den Haken", s.leiste().textContent);
+  s.element._es = null;
+}
+{
+  let stand = daten({ zustand: "liest_ein" });
+  const s = await seite({ antwort: () => stand, offen: false, speichern: (n) => (stand.eintraege[0].steuerungen[0].zustand === "liest_ein" ? abgelehnt("liest_ein", HOST) : gespeichert(n)) });
+  await s.druecken(s.baum.querySelector(".es-wahl").children[1]);
+  await s.ablaufen();
+  pruefen(s.gemeldet.at(-1) === "Die Steuerung wird gerade eingelesen.", "Einlesen: die Folge ist noch offen", s.gemeldet);
+  stand = daten();
+  await s.element._esLesen();
+  await s.ablaufen();
+  pruefen(s.leiste().textContent.includes("HeatNexus übernimmt sie sofort"), "Einlesen: danach steht die Folge da", s.leiste().textContent);
+  s.element._es = null;
 }
 
 // --- Fehler beim Speichern ---------------------------------------------------------------------------------------

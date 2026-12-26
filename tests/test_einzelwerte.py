@@ -150,6 +150,7 @@ async def test_ein_wert_nennt_name_bereich_kosten_und_das_geraet_seinen_namen(au
         "bereich",
         "ebene",
         "zustand",
+        "von_hand_aus",
         "gemerkt",
         "bleibt",
         "grundbestand",
@@ -175,9 +176,11 @@ async def test_der_zustand_folgt_der_entitaet(aufbau):
     _abschalten(anlage, entitaet, RegistryEntryDisabler.USER)
     aus = await anlage.wert(WERK)
     assert (aus["zustand"], aus["gemerkt"], aus["bleibt"]) == ("aus", True, False)
+    assert (an["von_hand_aus"], aus["von_hand_aus"]) == (False, True)
 
     von_hand = _entitaet(anlage, HYSTERESE, disabled_by=RegistryEntryDisabler.INTEGRATION)
-    assert (await anlage.wert(HYSTERESE))["zustand"] == "aus"
+    ab_werk = await anlage.wert(HYSTERESE)
+    assert (ab_werk["zustand"], ab_werk["von_hand_aus"]) == ("aus", False)
     _abschalten(anlage, von_hand, None)
     assert (await anlage.wert(HYSTERESE))["zustand"] == "an"
 

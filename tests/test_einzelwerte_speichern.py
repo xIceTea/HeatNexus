@@ -10,11 +10,11 @@ import pytest
 
 from . import test_aufnehmen_einrichtung as _einrichtung
 from . import test_einzelwerte as _liste
-from .anlagenkatalog import HOST
+from .anlagenkatalog import HOST, erkennen
 from .conftest import requires_ha
 from .test_aufnehmen_einrichtung import _menues
 from .test_ebene_auf_zeit import AUSWAHL, BETREIBER, HYSTERESE, KESSEL, WERK
-from .test_einzelwerte import _abschalten, _entitaet
+from .test_einzelwerte import PLUS, _abschalten, _entitaet
 
 pytestmark = requires_ha()
 geladen = _liste.aufbau
@@ -23,6 +23,7 @@ ALLTAG = ["info", "operate", "service"]
 ALLES = [*ALLTAG, "oem"]
 # So lange wartet Home Assistant nach dem Einschalten einer Entität, bevor es den Eintrag neu lädt.
 NEULADEN_S = 31
+ZWEITE = "192.0.2.99"
 
 
 @pytest.fixture(autouse=True)
@@ -230,11 +231,56 @@ async def test_vormerkungen_der_menueansicht_gelten_mit_und_der_entwurf_geht_vor
     await speichern(anlage.eintrag, {HYSTERESE: True}, nur_pruefen=True)
     assert len(offen.vormerkungen) == 3, "Prüfen übernimmt nichts"
 
-    await speichern(anlage.eintrag, {HYSTERESE: True})
+    antwort = await speichern(anlage.eintrag, {HYSTERESE: True})
+    assert antwort["result"]["neuladen"] == "gleich"
     kennungen = {anlage.client._kennung(oid) for oid in (BETREIBER, HYSTERESE)}
     assert set(anlage.eintrag.options[HOST]["aufgenommen"]) == kennungen
     assert offen.vormerkungen == {} and len(fremd.vormerkungen) == 1
     hass.data.pop("heatnexus_ebene_auf_zeit")
+
+
+async def _zweite_steuerung(hass, anlage):
+    """Eine zweite geladene Steuerung am selben Eintrag, mit eigenen Kennungen."""
+    client, _spiel, _ = await erkennen(PLUS, "alltag")
+    client.neuron_by_node = dict.fromkeys(client.neuron_by_node, "SN2")
+    systeme = [*anlage.eintrag.data["systems"], {"host": ZWEITE, "label": "Hof", "password": "x"}]
+    optionen = {**anlage.eintrag.options, ZWEITE: {"levels": ALLTAG}}
+    hass.config_entries.async_update_entry(
+        anlage.eintrag, data={"systems": systeme}, options=optionen
+    )
+    anlage.eintrag.runtime_data["coordinators"][ZWEITE] = SimpleNamespace(
+        client=client,
+        takt=60,
+        host=ZWEITE,
+        protokoll=None,
+        last_update_success=True,
+        data={"devices": client.devices},
+    )
+    return SimpleNamespace(client=client, eintrag=anlage.eintrag, hass=hass)
+
+
+@pytest.mark.parametrize("umgekehrt", [False, True])
+@pytest.mark.parametrize(
+    ("abgeschaltet", "neuladen", "sofort"), [(True, "spaeter", 0), (False, "gleich", 1)]
+)
+async def test_zwei_steuerungen_laden_den_eintrag_einmal(
+    hass, aufbau, speichern, neu_geladen, umgekehrt, abgeschaltet, neuladen, sofort
+):
+    """Schaltet eine Steuerung eine Entität ein, lädt Home Assistant selbst; sonst HeatNexus genau einmal."""
+    anlage = await aufbau()
+    zweite = await _zweite_steuerung(hass, anlage)
+    assert zweite.client._kennung(HYSTERESE) != anlage.client._kennung(HYSTERESE)
+    if abgeschaltet:
+        _abschalten(zweite, _entitaet(zweite, HYSTERESE), _von("INTEGRATION"))
+    haken = {HOST: {"einzelwerte": {WERK: True}}, ZWEITE: {"einzelwerte": {HYSTERESE: True}}}
+    if umgekehrt:
+        haken = dict(reversed(haken.items()))
+    neu_geladen.clear()
+    probe = await speichern(anlage.eintrag, {}, steuerungen=haken, nur_pruefen=True)
+    assert probe["result"]["neuladen"] == neuladen and neu_geladen == []
+    antwort = await speichern(anlage.eintrag, {}, steuerungen=haken)
+    assert antwort["result"] == {"folge": "sofort", "anzahl": 0, "neuladen": neuladen}
+    assert neu_geladen == [anlage.eintrag.entry_id] * sofort
 
 
 # --- Zählung ------------------------------------------------------------------
@@ -306,7 +352,7 @@ async def test_haken_mit_und_ohne_entitaet_ohne_volles_einlesen(hass, eingericht
     spiele.clear()
 
     antwort = await speichern(eintrag, {HYSTERESE: True, WERK: True})
-    assert antwort["result"] == {"folge": "sofort", "anzahl": 0}
+    assert antwort["result"] == {"folge": "sofort", "anzahl": 0, "neuladen": "spaeter"}
     assert "einzelwerte" not in eintrag.options[HOST]
     await _spaeter(hass, NEULADEN_S)
     assert len(spiele) == 1 and _volle_laeufe(spiele) == 0
@@ -348,6 +394,26 @@ async def test_zurueck_zum_alltag_behaelt_nur_den_haken(hass, eingerichtet, spei
     await speichern(eintrag, {}, felder={"umfang": "alltag"})
     await _spaeter(hass, NEULADEN_S)
     assert fachwerte_an() == grund | {kennung(HYSTERESE), kennung(AUSWAHL)}
+
+
+async def test_ein_haken_mit_groesserem_umfang_schaltet_von_hand_abgeschaltetes_ein(
+    hass, eingerichtet, speichern
+):
+    """Der Umfang allein lässt eine Abschaltung des Nutzers stehen; erst der Haken hebt sie auf."""
+    from homeassistant.helpers import entity_registry as er
+
+    eintrag, _spiele = eingerichtet
+    await speichern(eintrag, {}, felder={"umfang": "alltag"})
+    kennung = eintrag.runtime_data["coordinators"][HOST].client._kennung
+    for oid in (HYSTERESE, AUSWAHL):
+        for entitaet in _je_domaene(hass, eintrag, kennung(oid)).values():
+            er.async_get(hass).async_update_entity(entitaet.entity_id, disabled_by=_von("USER"))
+
+    await speichern(eintrag, {AUSWAHL: True}, felder={"umfang": "fachparameter"})
+    await _spaeter(hass, NEULADEN_S)
+    ohne, mit = (_je_domaene(hass, eintrag, kennung(oid)) for oid in (HYSTERESE, AUSWAHL))
+    assert ohne and all(e.disabled_by is _von("USER") for e in ohne.values())
+    assert mit and all(e.disabled_by is None for e in mit.values())
 
 
 @pytest.mark.parametrize("felder", [{}, {"writable_advanced": True}])
