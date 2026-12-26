@@ -26,7 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
-- Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.
+- Heizkreise: Im Standby steht „Betriebswahl ändern“ an der Kachel statt „−“ und „+“.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
