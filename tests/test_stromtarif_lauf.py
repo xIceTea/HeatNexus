@@ -891,6 +891,33 @@ async def test_eine_stumme_steuerung_verbraucht_keine_versuche_zum_neutralstelle
     assert lieferung.ausstehend and not lieferung.aufgegeben
 
 
+@pytest.mark.parametrize("gestoppt", [None, "metadaten"])
+@pytest.mark.parametrize("fehler", ["stoeren", "ablehnen"])
+async def test_nach_den_lesefehlern_beginnt_das_neutralstellen_neu(lauf, fehler, gestoppt):
+    """Fünf Versuche ohne lesbare Bedingungen, danach wieder fünf wie ohne die Störung."""
+    anlage, lieferung = neu(lauf, kategorien=[2])
+    anlage.werte[oid("59/103")] = "2"
+    lieferung.zustaendig, lieferung.gestoppt = True, gestoppt
+    _unlesbar(anlage, "tarifliste")
+    setattr(anlage, fehler, {"59/103"})
+    versuche, schreiben = [], anlage.update
+
+    async def gezaehlt(adresse, wert):
+        versuche.append(wert)
+        await schreiben(adresse, wert)
+
+    anlage.update = gezaehlt
+    for minuten in range(90):
+        await lieferung.takt(None, JETZT + timedelta(minutes=minuten), 9999)
+    assert versuche == ["1"] * lauf.PRUEFVERSUCHE
+    assert lieferung.ausstehend and not lieferung.aufgegeben
+
+    anlage.tarifliste = ({"data": []}, 200)
+    setattr(anlage, fehler, set())
+    await lieferung.takt(None, JETZT + timedelta(minutes=90), 9999)
+    assert anlage.werte[oid("59/103")] == "1"
+
+
 async def test_ohne_lesbare_liste_bleibt_der_tarif_des_bediengeraets_stehen(lauf):
     anlage, lieferung = neu(lauf, kategorien=[0])
     anlage.werte[oid("59/103")] = "0"

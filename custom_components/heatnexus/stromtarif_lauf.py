@@ -163,6 +163,8 @@ class Lieferung:
         self.zustaendig = False
         # Seit wann Tarifliste oder Energy Pilot nicht zu lesen sind.
         self.unklar_seit: datetime | None = None
+        # Gescheiterte Versuche in dieser Zeit; mit lesbaren Bedingungen beginnt die Zählung neu.
+        self.unklar_fehler = 0
         self.beendet = False
         # Beim Beenden lief eine Umstellung des Energy Pilot; ihr Ende holt das Neutralstellen nach.
         self.neutral_offen = False
@@ -201,7 +203,7 @@ class Lieferung:
         self.letzter["grund"] = grund
         self.grund = grund
         if grund not in (GRUND_LISTE, GRUND_LESEN, GRUND_GESTOPPT):
-            self.unklar_seit = None
+            self.unklar_seit, self.unklar_fehler = None, 0
         self._protokollieren(grund)
         return grund
 
@@ -490,7 +492,7 @@ class Lieferung:
         _LOGGER.warning("Stromtarif an %s gestoppt: %s", self.praefix, fehler)
         return GRUND_GESTOPPT
 
-    async def _neutral(self) -> None:
+    async def _neutral(self, zaehlen: bool = True) -> None:
         """`59/103` Preiskategorie = 1, sofern dort noch steht, was von hier geschrieben wurde."""
         self.geliefert_um = None
         if not self.ausstehend or self.aufgegeben:
@@ -498,7 +500,8 @@ class Lieferung:
         gelesen = await self._kategorie_lesen()
         if gelesen is None:
             self.letzter["neutral"] = "nicht_lesbar"
-            self._neutral_gescheitert(endgueltig=False)
+            if zaehlen:
+                self._neutral_gescheitert(endgueltig=False)
             return
         if gelesen not in self.kategorien:
             _LOGGER.debug("Preiskategorie an %s steht auf fremdem Wert %s", self.praefix, gelesen)
@@ -510,7 +513,8 @@ class Lieferung:
             except Exception as fehler:
                 # Der nächste Takt versucht es erneut.
                 self.letzter["neutral"] = str(fehler) or type(fehler).__name__
-                self._neutral_gescheitert(endgueltig=_abgelehnt(fehler))
+                if zaehlen:
+                    self._neutral_gescheitert(endgueltig=_abgelehnt(fehler))
                 return
         self.letzter["neutral"] = "ok"
         self.kategorien = [rechnung.MITTEL]
@@ -522,11 +526,12 @@ class Lieferung:
         # Hat das Bediengerät zuletzt selbst geliefert, bleiben seine Werte unberührt.
         if not (self.zustaendig and self.ausstehend) or self.nur_neutral:
             return
-        if jetzt - self.unklar_seit < UNKLAR_MAX:
+        if jetzt - self.unklar_seit < UNKLAR_MAX or self.unklar_fehler >= PRUEFVERSUCHE:
             return
-        # Antwortet die ganze Steuerung nicht, zählt das nicht als gescheitertes Neutralstellen.
+        # Antwortet die ganze Steuerung nicht, ist das kein Versuch.
         if await self.client.nachlesen(self._oid(KATEGORIE)) is not None:
-            await self._neutral()
+            await self._neutral(zaehlen=False)
+            self.unklar_fehler += self.ausstehend
 
     async def _kategorie_lesen(self) -> int | None:
         """`59/103` Preiskategorie; ein unerwarteter Wert wird nach kurzer Pause erneut gelesen."""
