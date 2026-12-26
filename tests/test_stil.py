@@ -164,6 +164,13 @@ def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
     assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
 
 
+def test_beide_zeilen_einer_kreiskachel_halten_abstand_zum_symbol():
+    """Auch lange Texte auf Englisch und Niederländisch brechen vor dem Symbol um."""
+    abstand = _regel(".kreiskachel > .befund-kachel > :is(.kreiskachel-name, .kreiskachel-unter)")
+    assert "padding-right: 28px" in abstand
+    assert "overflow-wrap: anywhere" in _regel(".kreiskachel-unter")
+
+
 def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
     kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
