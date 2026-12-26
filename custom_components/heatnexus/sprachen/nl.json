@@ -2320,7 +2320,7 @@
   "Erhöhen um": "Verhogen met",
   "Nachtragen": "Aanvullen",
   "Sondereinstellungen": "Speciale instellingen",
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur in der ersten Stunde und bis zum nächsten Neustart. Sinkt der Stand dabei um mehr als 10\u202f%, wird die Langzeitstatistik falsch. Garantie und Wartung richten sich nach den Betriebsstunden.": "Op eigen risico. Een tellerstand kan alleen worden verhoogd. Ongedaan maken kan alleen in het eerste uur en tot de volgende herstart. Daalt de stand daarbij met meer dan 10\u202f%, dan klopt de langetermijnstatistiek niet meer. Garantie en onderhoud hangen af van de bedrijfsuren.",
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur in der ersten Stunde und bis zum nächsten Neustart, bei sehr kleinen Beträgen gar nicht. Sinkt der Stand dabei um mehr als 10\u202f%, wird die Langzeitstatistik falsch. Garantie und Wartung richten sich nach den Betriebsstunden.": "Op eigen risico. Een tellerstand kan alleen worden verhoogd. Ongedaan maken kan alleen in het eerste uur en tot de volgende herstart; bij heel kleine bedragen kan het niet. Daalt de stand daarbij met meer dan 10\u202f%, dan klopt de langetermijnstatistiek niet meer. Garantie en onderhoud hangen af van de bedrijfsuren.",
   "Rückgängig machen": "Ongedaan maken",
   "Nachtrag rückgängig machen": "Aanvulling ongedaan maken",
   "Nachtrag rückgängig machen?": "Aanvulling ongedaan maken?",
