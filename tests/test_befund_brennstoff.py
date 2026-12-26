@@ -643,6 +643,20 @@ def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch)
     assert energie.native_value == pytest.approx(120 / 0.87, abs=0.6)
 
 
+def test_ein_verworfener_tag_bleibt_ohne_gelesene_nennleistung_draussen(bs):
+    """Nach einem Neustart bei schweigender Steuerung gilt die zuletzt gebuchte Nennleistung."""
+    lager = {"art": "pellets", "weise": "waerme"}
+    gelesen = lager | {"wirkungsgrad": 0.87, "nennleistung": 15.0}
+    vortag = (HEUTE - timedelta(days=2)).isoformat()
+    tage = {vortag: {"kwh": 0.0, "bh": 100.0}, TAG_1: {"kwh": 400.0, "bh": 102.0}}
+    stand = {"kwh": 0.0, "ab": vortag, "gebucht": {}, "grundlage": ["waerme", 0.87]}
+    for jetzt in (gelesen, lager):
+        mit = bs.mit_letzten_werten(stand, jetzt)
+        roh = bs.tagesverbrauch(mit, tage, {}, mit_korrektur=False)
+        stand = bs.energie_buchen(stand, mit, roh, HEUTE)
+        assert stand["kwh"] == 0
+
+
 def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
     lager = {"art": "pellets", "weise": "waerme", "wirkungsgrad": 0.8}
     stand = {}

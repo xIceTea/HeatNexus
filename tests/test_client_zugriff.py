@@ -247,6 +247,15 @@ async def test_neue_software_behaelt_die_lon_fassung_ohne_neue_antwort(client):
     assert c.geraeteinfo == {"device": "MB6621", "version": "0.10.2", "lonapp": "V 1.02"}
 
 
+async def test_eine_andere_steuerung_erbt_die_lon_fassung_nicht(client):
+    c = client(_Antwort(200, b'{"device": "MB6620", "version": "3.3.0"}'), _Antwort(404, b""))
+    c.geraeteinfo = {"device": "MB6621", "version": "0.10.1", "lonapp": "V 1.02"}
+
+    assert await c.geraeteinfo_auffrischen() is True
+
+    assert c.geraeteinfo == {"device": "MB6620", "version": "3.3.0"}
+
+
 async def test_gestrichene_objekte_fallen_aus_dem_stand(client):
     c = client()
     bekannt, gestrichen = "/1/15/0/4/1/0", "/1/15/1/4/1/0"

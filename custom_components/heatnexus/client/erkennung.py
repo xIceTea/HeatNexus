@@ -297,13 +297,10 @@ class ErkennungMixin:
         return adressen
 
     async def _lese_geraeteinfo(self) -> None:
-        """Modell und Firmwarestand der Steuerung holen.
+        """Modell und Firmwarestand der Steuerung holen; `lookup /1` nennt nur die Knoten.
 
-        Eine Anfrage, und die einzige Stelle, an der sich die Steuerung
-        maschinenlesbar zu erkennen gibt: `lookup /1` nennt nur die Knoten.
-        Ältere Fassungen kennen den Endpunkt nicht – dann bleibt die Auskunft
-        leer und die Geräteseite zeigt weiterhin nur „Steuerung".
-        Eine Antwort ohne bekannte Angaben lässt die bisherige Auskunft stehen.
+        Ältere Fassungen kennen den Endpunkt nicht, dann bleibt die Auskunft leer.
+        Eine Antwort ohne bekannte Angaben lässt die bisherige stehen.
         """
         neu, bisher = await self.geraeteinfo_holen(), self.geraeteinfo
         # Bleibt die Auskunft leer, fragt der nächste Lauf neu; die LON-Fassung allein füllte sie.
@@ -312,7 +309,9 @@ class ErkennungMixin:
         self.geraeteinfo_gelesen = True
         if bisher and bisher | neu == bisher:
             return
-        self.geraeteinfo = {k: w for k, w in bisher.items() if k == "lonapp"} | neu
+        # Die LON-Fassung gehört zum Webserver; nach einem Tausch der Steuerung gilt sie nicht mehr.
+        gleich = bisher.get("device") == neu.get("device")
+        self.geraeteinfo = {k: w for k, w in bisher.items() if k == "lonapp" and gleich} | neu
         self.modbus_neu_bilden()
         # Der Webserver 0.10.x nennt die Fassung seiner LON-Anwendung nur hier.
         lon, status = await self._get(f"{self.basis}/WsFUP7030/api/1.0/info/LONApp")

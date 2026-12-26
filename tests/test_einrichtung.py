@@ -90,6 +90,7 @@ class AttrappenClient:
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
     bus_fehlt = False
+    geraeteinfo_gelesen = False
     anfragen_insgesamt = 0
     anfragen_im_abruf = 0
 
@@ -134,6 +135,9 @@ class AttrappenClient:
     async def _lese_geraeteinfo(self) -> None:
         self.geraeteinfo_abrufe += 1
         self.geraeteinfo = {"device": "MB66xx", "version": "1.0"}
+
+    async def geraeteinfo_auffrischen(self) -> bool:
+        return False
 
     async def _lese_knotendaten(self) -> None:
         self.werksbezeichnung = {"15": "UMUMLZ"}
