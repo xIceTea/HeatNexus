@@ -42,6 +42,8 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
+    "43/100": "Wärmemengenzähler 16 Bit",
     # Touch-Text der PuroWIN; die Anlage beantwortet die Adresse oft mit 409.
     "0/97": "Anlage Sollwert Warmwasserbetrieb",
     # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.

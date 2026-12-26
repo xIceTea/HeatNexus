@@ -256,6 +256,49 @@ async def test_nachrechnen_fragt_die_statistik_einmal(hass, anlage, monkeypatch)
     assert sammler.archiv.nachgerechnet == NACHRECHNEN
 
 
+async def test_nachrechnen_wartet_auf_die_eingelesene_anlage(hass, monkeypatch):
+    """Mit den Grunddaten fehlt der Kessel; die Nachrechnung gälte sonst für immer als erledigt."""
+    from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
+
+    koordinator = Coordinator()
+    koordinator.host = "192.0.2.10"
+    koordinator.client._vollstaendig = False
+    hass.config.components.add("recorder")
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == {}
+
+    _statistik_mitschreiben(hass, sammler, monkeypatch)
+    koordinator.client._vollstaendig = True
+    verwaltung.eingelesen(eintrag, "192.0.2.10")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == NACHRECHNEN
+    await verwaltung.eintrag_stoppen(eintrag)
+
+
+async def test_nach_dem_einlesen_steht_der_restwert_sofort_da(hass, monkeypatch):
+    """Der erste Takt kommt erst nach fünf Minuten; gezählt wird bis dahin nichts."""
+    koordinator = Coordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_zaehler(sammler)
+    gezaehlt = []
+    monkeypatch.setattr(sammler, "_quellen_zaehlen", lambda *_: gezaehlt.append(1))
+    monkeypatch.setattr(sammler.archiv, "messen_kessel", lambda *_: gezaehlt.append(1))
+    try:
+        koordinator.last_update_success = False
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert "rest" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.last_update_success = True
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["rest"] == 140.0
+        assert sammler.befund("SN1-1-0", "pflege_hauptreinigung")["grund"] != "pflege"
+        assert not gezaehlt
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+
+
 async def test_nachrechnen_nur_fuer_veraltete_teile(hass, anlage, monkeypatch):
     """Ist nur der Stand des Abgasteils veraltet, fragt die Statistik nur dessen Reihen ab."""
     from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
@@ -753,6 +796,40 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     await datum.async_set_value(heute)
     eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
+
+
+@pytest.mark.parametrize("mit_voriger", [True, False])
+async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
+    hass, anlage, monkeypatch, mit_voriger
+):
+    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand davor zurück."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege, quellenziele
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 200.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    davor = heute - timedelta(days=20)
+    stand = (
+        pflege.laufzeit_erledigt({}, davor, 200.0)
+        if mit_voriger
+        else pflege.laufzeit_gesetzt({}, 200.0, davor, 200.0)
+    )
+    for tage in range(19, 0, -1):
+        stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)
+    stand = pflege.laufzeit_erledigt(stand, heute, 200.0)
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", stand)
+
+    await datum.async_erledigung_loeschen(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert eintrag["rest"] == 200.0 - 19 * 9.0
+    assert eintrag.get("zuletzt") == (str(davor) if mit_voriger else None)
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):

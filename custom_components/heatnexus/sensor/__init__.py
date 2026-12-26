@@ -14,6 +14,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 import voluptuous as vol
 
@@ -24,7 +25,7 @@ from ..automatik.system import anmelden as system_anmelden
 from ..befund.brennstoff_entitaeten import anmelden_sensor as brennstoff_anmelden
 from ..befund.entitaeten import anmelden as befund_anmelden
 from ..befund.pflege_entitaeten import anmelden_sensor as pflege_anmelden
-from ..client.gemeinsam import gnmn_aus_oid
+from ..client.gemeinsam import endliche_zahl, gnmn_aus_oid
 from ..client.schreibsperre import NUR_AUFWAERTS
 from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
@@ -42,7 +43,7 @@ from .ableitungen import (
 from .anlagenzustand import anmelden as anlagenzustand_anmelden
 from .befuellung import ADRESSE as FREIGABE_BEFUELLUNG
 from .befuellung import BefuellungMerker
-from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, SensorMerkmal, anzeigezahl, zahl_aus_zustand
+from .gemeinsam import DEVICE_CLASSES, STATE_CLASS_MAP, SensorMerkmal, anzeigezahl
 from .meldungen import (
     WindhagerDeviceStatusSensor,
     WindhagerMessageListSensor,
@@ -156,7 +157,7 @@ class WindhagerTemperatureSensor(WindhagerEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         wert = self.float_value
-        return wert if wert is not None else zahl_aus_zustand(self.letzter_zustand)
+        return wert if wert is not None else endliche_zahl(self.letzter_zustand)
 
 
 class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
@@ -181,7 +182,7 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
             self._attr_suggested_display_precision = stellen
         # Über dem Höchstwert steht oft die Platzhaltermarke der Anlage; Zähler mit zu engem
         # Bereich (0 bis 1) zählen trotzdem weiter, deshalb gelten nur die Marken als unbekannt.
-        self._hoechstwert = zahl_aus_zustand(device_info.get("max"))
+        self._hoechstwert = endliche_zahl(device_info.get("max"))
         if gnmn_aus_oid(self._oid) in NUR_AUFWAERTS:
             self._attr_supported_features = SensorMerkmal.ZAEHLER_NACHTRAGEN
 
@@ -194,6 +195,14 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
             return None
         return wert
 
+    async def _administrator_verlangen(self) -> None:
+        """Ein Aufruf mit Benutzer braucht Administratorrechte; Automationen tragen keinen."""
+        if self._context is None or self._context.user_id is None:
+            return
+        benutzer = await self.hass.auth.async_get_user(self._context.user_id)
+        if benutzer is None or not benutzer.is_admin:
+            raise Unauthorized(context=self._context, entity_id=self.entity_id)
+
     async def async_zaehler_nachtragen(
         self, wert: float | None = None, dazu: float | None = None
     ) -> None:
@@ -201,6 +210,7 @@ class WindhagerGenericSensor(MitWaehrung, WindhagerEntity, SensorEntity):
 
         `dazu` rechnet der Client unter der Sperre des Zählers auf den frisch gelesenen Stand.
         """
+        await self._administrator_verlangen()
         if wert is not None and dazu is None:
             await self._async_write(str(int(wert)) if float(wert).is_integer() else str(wert))
             return

@@ -1200,6 +1200,22 @@ def test_arbeitsseite_neben_der_uebersicht_ohne_meldung(anlagenseite):
     assert "badges" not in seite
 
 
+async def test_die_seite_einer_anlage_zeigt_den_ausfall(dashboard, badges, hass, monkeypatch):
+    """Dieselbe Badge wie in der Übersicht; ihr Name kommt ohne die Anlage aus."""
+    eine = _anlage(_kessel())
+    eine["steuerung_entitaeten"] = [
+        {"entity_id": "sensor.anlagenzustand", "uebersetzung": "anlagenzustand"}
+    ]
+    monkeypatch.setattr(dashboard, "anlagen_lesen", lambda _hass: [eine])
+    [badge] = dashboard.dashboard_konfiguration(hass)["views"][1]["badges"]
+    [uebersicht] = [
+        b for b in badges.uebersicht_anlagenbadges([eine]) if b["entity"] == "sensor.anlagenzustand"
+    ]
+    # Der Name folgt der Sprache der Anlage, die Übersicht stellt die Anlage voran.
+    assert badge["name"]
+    assert {**badge, "name": ""} == {**uebersicht, "name": ""}
+
+
 async def test_einzelanlage_traegt_die_badges(dashboard, hass, monkeypatch):
     monkeypatch.setattr(dashboard, "anlagen_lesen", lambda _hass: [_anlage(_kessel())])
     seite = dashboard.dashboard_konfiguration(hass)["views"][0]
@@ -1312,9 +1328,17 @@ async def test_kreisbadge_zeigt_die_kurzfassung_bei_abweichung(badges, hass):
     assert [b["entity"] for b in liste] == [status.entity_id, zustand.entity_id]
     assert [b["name"] for b in liste] == ["Automatik", "Automatik Kesselhaus · Heizkreis 1"]
     assert liste[1]["state_content"] == "kurz"
-    assert liste[1]["visibility"] == [
-        {"condition": "state", "entity": zustand.entity_id, "state_not": ["programm", "aus"]}
-    ]
+    [sichtbar] = liste[1]["visibility"]
+    assert sichtbar["condition"] == "or"
+    abweichung, offen = sichtbar["conditions"]
+    zustand_id = {"condition": "state", "entity": zustand.entity_id}
+    assert abweichung == {**zustand_id, "state_not": ["programm", "aus"]}
+    # Auch im Programm sichtbar, solange die Steuerung einen Eingriff nicht angenommen hat.
+    assert offen == {
+        **zustand_id,
+        "attribute": "nicht_geschrieben",
+        "state": ["auswahl", "budget", "ohne_antwort", "abgelehnt"],
+    }
     assert "state_content" not in liste[0]
 
 

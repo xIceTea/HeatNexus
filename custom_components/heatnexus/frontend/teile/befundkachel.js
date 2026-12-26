@@ -168,7 +168,7 @@ export const BefundKachelMixin = (Basis) =>
           automatik: "Braucht die Automatik",
           kessel: "Zähler fehlen",
           energie: "Braucht Kesselleistung",
-          vorrat: "Noch kein Vorrat bekannt",
+          vorrat: "Kein Vorrat eingetragen",
           o2: "Braucht ein O2-Signal",
           pflege: "Kein Restwert gemeldet",
           zuletzt: "Datum fehlt",
@@ -421,7 +421,7 @@ export const BefundKachelMixin = (Basis) =>
       };
     }
 
-    /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Messwerte als Mittel. */
+    /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Höchstwerte als Maximum, Messwerte als Mittel. */
     _spurFolge(b) {
       const form = {
         vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h}\u202fh unter Soll" },
@@ -429,9 +429,9 @@ export const BefundKachelMixin = (Basis) =>
         abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert}\u202fK gegenüber dem Bezug", gegen: "bezug_k" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
         kesseltemperatur: { mitte: "Höchste Kesseltemperatur je Heiztag, in °C", text: "{datum}: {wert}\u202f°C" },
-        wp_starts: { mitte: "Starts je Stunde, höchstens je Tag", text: "{datum}: {wert} Starts je Stunde" },
-        wp_volumenstrom: { mitte: "Längste Dauer unter Minimum je Tag, in min", text: "{datum}: {wert}\u202fmin unter Minimum" },
-        wp_eheizung: { mitte: "E-Heizung in 24 Stunden, höchstens je Tag", text: "{datum}: {wert}\u202fh in 24 Stunden" },
+        wp_starts: { hoechst: true, mitte: "Starts je Stunde, höchstens je Tag", text: "{datum}: {wert} Starts je Stunde" },
+        wp_volumenstrom: { hoechst: true, mitte: "Längste Dauer unter Minimum je Tag, in min", text: "{datum}: {wert}\u202fmin unter Minimum" },
+        wp_eheizung: { hoechst: true, mitte: "E-Heizung in 24 Stunden, höchstens je Tag", text: "{datum}: {wert}\u202fh in 24 Stunden" },
       }[b.art];
       if (!form) return null;
       const reihe = b.angaben.je_tag;
@@ -439,16 +439,18 @@ export const BefundKachelMixin = (Basis) =>
       const bezug = form.gegen ? b.angaben[form.gegen] : null;
       const ab = typeof bezug === "number" ? bezug : 0;
       const teile = abschnitte(reihe).map((teil) => {
-        const roh = teil.werte.length ? (form.summe ? summe(teil.werte) : mittel(teil.werte)) : null;
+        const fassen = form.summe ? summe : form.hoechst ? (werte) => Math.max(...werte) : mittel;
+        const roh = teil.werte.length ? fassen(teil.werte) : null;
         return { ...teil, wert: roh === null ? null : (roh - ab) * (form.mal || 1) };
       });
       const vorhanden = teile.map((teil) => teil.wert).filter((wert) => wert !== null);
-      const tief = form.summe ? 0 : Math.min(...vorhanden);
+      const abNull = form.summe || form.hoechst;
+      const tief = abNull ? 0 : Math.min(...vorhanden);
       const hoch = Math.max(...vorhanden, tief + 1e-9);
       const stuecke = teile.map((teil) => {
         const tag = teil.von === teil.bis ? this._kurzdatum(teil.von) : `${this._kurzdatum(teil.von)}–${this._kurzdatum(teil.bis)}`;
         if (teil.wert === null) return { gewicht: 1, fehlt: true, tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
-        const anteil = form.summe ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
+        const anteil = abNull ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
         return {
           gewicht: 1,
           ton: menge(anteil),

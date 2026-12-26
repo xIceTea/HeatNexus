@@ -678,3 +678,27 @@ async def test_nach_gescheitertem_entladen_laeuft_keine_umstellung_weiter(
     assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
     assert client.werte[oid("60/5")] == "0"
     assert _ohne_zeit(await _ablage(hass, eintrag).async_load()) == ablage
+
+
+async def test_das_ja_der_einrichtung_wartet_auf_eine_langsame_anlage(hass):
+    """Der Eintrag lädt ohne sie; das „Ja“ gilt bis zu ihrer ersten Antwort, auch über ein Neuladen."""
+    from custom_components.heatnexus import energy_pilot
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag, client = _eintrag(hass)
+    antwort = eintrag.runtime_data["coordinators"][HOST].erste_antwort
+    antwort.clear()
+    kennung = eintrag.unique_id or ""
+    energy_pilot.einschalten_vormerken(hass, kennung, {HOST: PRAEFIX})
+    for _ in range(2):
+        await energy_pilot.eintrag_starten(hass, eintrag)
+        await asyncio.sleep(0.05)
+        assert client.protokoll == []
+        assert hass.data[DOMAIN][energy_pilot.EINSCHALTEN] == {kennung: {HOST: PRAEFIX}}
+        await energy_pilot.eintrag_stoppen(hass, eintrag)
+
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    antwort.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ("60/5", "1") in _geschrieben(client)
+    assert hass.data[DOMAIN][energy_pilot.EINSCHALTEN] == {}

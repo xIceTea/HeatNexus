@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
@@ -28,6 +29,7 @@ from .erkennungsstand import anlagenname, laufzeitdaten, systems
 from .exceptions import WindhagerError
 from .helpers import get_oid_value, parse_value
 from .hinweise import hinweis_kennung
+from .speicher import UNLESBAR, datei_sichern
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -99,10 +101,21 @@ class Ablage:
     """Die gesicherten Tarife des Eintrags, je Hybridmanager unter seiner dauerhaften Kennung."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self._hass = hass
         self._speicher, self._sperre = _speicher(hass, entry), asyncio.Lock()
 
     async def alle(self) -> dict[str, dict[str, Any]]:
         return dict(await self._speicher.async_load() or {})
+
+    async def zum_melden(self) -> list[dict[str, Any]]:
+        """Die gesicherten Tarife für einen Hinweis; eine unlesbare Datei hält das Entfernen nicht auf."""
+        try:
+            return list((await self.alle()).values())
+        except UNLESBAR as fehler:
+            _LOGGER.error("Gesicherte Strompreise nicht lesbar: %s", fehler)
+            with suppress(OSError):
+                await self._hass.async_add_executor_job(datei_sichern, self._speicher.path)
+            return []
 
     async def eigener(self, client: Any, host: str, prefix: str | None) -> dict[str, Any]:
         """Der Merker dieser Steuerung; Seriennummer und Hybridmanager erkennen ihn wieder."""
@@ -165,7 +178,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
     laeufe: dict[str, Lauf] = daten.setdefault(_LAEUFE, {})
     ablage = Ablage(hass, entry)
-    offen = await ablage.alle()
+    try:
+        offen = await ablage.alle()
+    except UNLESBAR as fehler:
+        # Die Datei nennt die Preise, die zurückgestellt werden müssen; leer beginnen verlöre sie.
+        _LOGGER.error("%s: Hybridpreis ruht, Datei nicht lesbar: %s", entry.title, fehler)
+        return
     for system in systems(entry):
         host = system[CONF_HOST]
         coordinator = (daten.get("coordinators") or {}).get(host)
@@ -401,7 +419,7 @@ async def steuerung_entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str
     """Vor dem Entfernen einer Steuerung zurückstellen; gelingt es nicht, bleibt ein Hinweis."""
     lauf = ((laufzeitdaten(entry) or {}).get(_LAEUFE) or {}).get(host)
     if lauf is None:
-        for merker in (await Ablage(hass, entry).alle()).values():
+        for merker in await Ablage(hass, entry).zum_melden():
             if merker["host"] == host:
                 _hinweis(hass, entry, merker)
         return
@@ -421,7 +439,7 @@ async def steuerung_entfernen(hass: HomeAssistant, entry: ConfigEntry, host: str
 
 async def entfernen(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Beim Löschen des Eintrags den alten Tarif nennen; die Verbindung ist dann schon zu."""
-    for merker in (await Ablage(hass, entry).alle()).values():
+    for merker in await Ablage(hass, entry).zum_melden():
         _hinweis(hass, entry, merker)
     await _speicher(hass, entry).async_remove()
 

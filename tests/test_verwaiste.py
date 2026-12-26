@@ -206,6 +206,32 @@ def test_die_stilllegung_meldet_den_hinweis(hass, modul):
     assert hinweis.translation_placeholders == {"anzahl": "1"}
 
 
+@pytest.mark.parametrize(
+    ("kennung", "bestand", "gemeldet"),
+    [
+        ("SN1-60-43-95-0-heute", "SN1-60-43-95-0", False),
+        ("SN1-60-43-95-0-start", "SN1-60-43-95-0", False),
+        # Fehlt auch der Zählerstand selbst, liefert die Anlage ihn nicht mehr.
+        ("SN1-60-43-95-0-heute", "SN1-60-0-7-0", True),
+    ],
+)
+def test_ein_zuwachs_ohne_zaehler_ruht_ohne_hinweis(hass, modul, kennung, bestand, gemeldet):
+    """Zählt ein Wert nicht mehr, ruhen „heute“ und „seit Start“; gelöscht wird nichts."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import stilllegung
+
+    eintrag, entitaet = _eintrag_mit_entitaet(hass, kennung)
+    koordinatoren = {"a": _koordinator([bestand])}
+
+    for _start in range(2):
+        stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, koordinatoren)
+        zeile = er.async_get(hass).async_get(entitaet)
+        assert zeile.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert (_hinweis(hass, eintrag, modul) is not None) is gemeldet
+    assert bool(modul.finden(hass, eintrag, koordinatoren)) is gemeldet
+
+
 def test_der_anlagenzustand_ist_weder_verwaist_noch_hindert_er_die_stilllegung(hass, modul):
     """Er hängt an der Steuerung, nicht an einem Datenpunkt der Anlage."""
     from custom_components.heatnexus import stilllegung

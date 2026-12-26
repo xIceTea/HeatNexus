@@ -128,7 +128,7 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   const zufuehrung = [{ geraet: "BioWIN", von: "20:00", bis: "08:45", reicht_h: 10 }];
   const { karte } = bauen({ pflege: [WARTUNG], stand: { zufuehrung } });
   gleich("Zuführung: zu lange Sperrzeit", [titel(karte), angaben(karte), tasten(karte)], [
-    ["Zuführung länger gesperrt, als eine Füllung reicht"],
+    ["Sperrzeit der Zuführung zu lang"],
     ["BioWIN · gesperrt von 20:00 bis 08:45 Uhr · eine Füllung reicht bei Nennleistung 10 Stunden"],
     [],
   ]);

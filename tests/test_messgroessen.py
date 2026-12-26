@@ -114,6 +114,21 @@ def test_kilogramm_behaelt_seine_geraeteklasse(helpers):
     assert beschreibung["device_class"] == "weight"
 
 
+@pytest.mark.parametrize(
+    ("name", "klasse"),
+    [
+        ("Soll-Brennstoffmenge", "measurement"),
+        ("Brennstoffmenge bis Reinigung", "measurement"),
+        ("Datenpunkt 43/15", "measurement"),
+        ("Brennstoffmenge seit letzter Reinigung", "total_increasing"),
+        ("Brennstoffverbrauch gesamt", "total_increasing"),
+    ],
+)
+def test_kilogramm_zaehlen_nur_bei_einem_zaehler_hoch(helpers, name, klasse):
+    """Eine sinkende Restmenge gälte als Zähler bei jedem Abruf als zurückgesetzt."""
+    assert helpers.messgroesse(_sensor(name=name, unit="kg"))["state_class"] == klasse
+
+
 def test_zaehler_wird_zur_summe(helpers):
     beschreibung = helpers.messgroesse(_sensor(name="Betriebsstunden gesamt", unit="h"))
     assert beschreibung["state_class"] == "total_increasing"

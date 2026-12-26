@@ -11,7 +11,7 @@
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
-import { mitMinus } from "./werte.js";
+import { begruendungstext, mitMinus } from "./werte.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -37,7 +37,7 @@ export const FELDER = [
   { name: "sonne_frost_at", hilfe: "Unter dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag nur ab, wenn das Hausmodell freigegeben ist. Bei Frost deckt die Sonne den Wärmeverlust selten.", titel: "Sonnentag ohne Hausmodell ab", einheit: "°C", schritt: 1 },
   { name: "sonne_voll_at", hilfe: "Ab dieser gedämpften Außentemperatur senkt die Automatik an einem Sonnentag um den vollen Wert ab. Darunter wird die Absenkung mit sinkender Temperatur kleiner, bis auf 0,5\u202fK an der Frostgrenze. Bei Kälte deckt die Sonne weniger vom Wärmeverlust.", titel: "Volle Absenkung am Sonnentag ab", einheit: "°C", schritt: 1 },
   { name: "raum_fehlt_min", hilfe: "Liefert weniger als die Hälfte der Räume einen Wert, trifft die Automatik keine neue Entscheidung. Nach dieser Zeit beendet sie auch eine laufende Absenkung. 0 beendet sie sofort.", titel: "Ohne Raumwerte Absenkung beenden nach", einheit: "min", schritt: 5 },
-  { name: "spielraum_k", hilfe: "So weit darf die Vorhersage die Räume bis zum Horizont unter das Ziel sinken lassen. Eco erlaubt mehr, Komfort nichts.", titel: "Spielraum unter Ziel", einheit: "K", schritt: 0.1 },
+  { name: "spielraum_k", hilfe: "So weit dürfen die Räume laut Vorhersage unter ihr Ziel abkühlen, bis im Zeitprogramm die nächste Absenkung beginnt. Steht heute keine mehr an, gilt 22 Uhr. Eco erlaubt mehr, Komfort nichts.", titel: "Spielraum unter Ziel", einheit: "K", schritt: 0.1 },
   { name: "sonnenquote", hilfe: "Ab diesem Anteil Sonne gilt der Tag als Sonnentag. Die Quote kommt aus der PV-Prognose oder aus der Bewölkung der Wetterprognose.", titel: "Sonnenquote ab", einheit: "%", schritt: 5 },
   { name: "sonnentag", hilfe: "An sonnigen Tagen senkt die Automatik den Sollwert des Heizkreises ab. Mit Thermostaten in den Räumen ist der Sonnentag ab Werk aus: Die Thermostate öffnen bei abgesenktem Sollwert nur weiter.", titel: "Sonnentag absenken", art: "janein" },
   { name: "stark", hilfe: "An sehr sonnigen Tagen ab 80\u202f% Sonnenquote, wenn die Räume schon über ihrem Ziel liegen, schaltet die Automatik den Heizkreis bis Sonnenuntergang auf nur Warmwasser, statt nur den Sollwert abzusenken.", titel: "Sehr sonnig: nur Warmwasser", art: "janein" },
@@ -66,6 +66,7 @@ export const AUTOMATIK_SYMBOLE = {
   fenster: "mdi:window-open-variant",
   sicherheit: "mdi:shield-alert-outline",
   keine_daten: "mdi:cloud-question-outline",
+  nicht_geschrieben: "mdi:alert-outline",
 };
 
 export const ZUSTAENDE = {
@@ -80,6 +81,14 @@ export const ZUSTAENDE = {
   keine_daten: "Keine Daten",
   sicherheit: "Sicherheit",
   aus: "Aus",
+};
+
+// Warum die Steuerung den geplanten Zustand nicht hat; {zeit} ist der nächste Versuch.
+export const HINDERNISSE = {
+  ohne_antwort: "Die Steuerung hat nicht geantwortet, nächster Versuch ab {zeit}.",
+  abgelehnt: "Die Steuerung hat den Eingriff abgelehnt, nächster Versuch ab {zeit}.",
+  budget: "Das Tagesbudget für Eingriffe ist erreicht, nächster Versuch morgen.",
+  auswahl: "HeatNexus konnte die Betriebswahl nicht lesen und stellt deshalb nicht auf „Nur Warmwasser“. Bitte lade HeatNexus neu.",
 };
 
 export const PROTOKOLL_ARTEN = {
@@ -104,9 +113,9 @@ export const BEWERTUNGEN = {
   vorrang: "Fremdwärme",
   raeume: "Räume",
   thermostate: "Thermostate",
-  at_gedaempft: "Gedämpfte AT",
+  at_gedaempft: "Gedämpfte Außentemperatur",
   tagesmittel: "Tagesmittel",
-  at_prognose: "AT-Prognose",
+  at_prognose: "Außentemperatur laut Prognose",
   programmwahl: "Betriebswahl",
   betriebsart: "Betriebsart",
   abwesend: "Abwesend",
@@ -200,11 +209,11 @@ export function markeAussage(b, t = fuellen) {
     case "thermostate":
       return ja ? t("Thermostate ruhig") : t("Thermostate fordern Wärme");
     case "at_gedaempft":
-      return t("Gedämpfte AT {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
+      return t("Gedämpfte Außentemperatur {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "tagesmittel":
       return t("Tagesmittel {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "at_prognose":
-      return t("AT-Prognose {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
+      return t("Außentemperatur laut Prognose {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "programmwahl":
       if (BETRIEBSARTEN[b.wert]) return t("Betriebswahl {wahl}", { wahl: t(BETRIEBSARTEN[b.wert]) });
       return ja ? t("Betriebswahl im Programm") : t("Betriebswahl außerhalb des Programms");
@@ -534,19 +543,45 @@ export const AutomatikMixin = (Basis) =>
       return bereich;
     }
 
+    _automatikAusfall(kreis) {
+      return this._ausfall(this._anlagen().find((a) => a.id && a.id === kreis.anlage_id));
+    }
+
+    /** Marke und Text im Kopf: der Ausfall vor einem nicht geschriebenen Eingriff, dieser vor dem Zustand. */
+    _automatikStand(kreis) {
+      const ausfall = this._automatikAusfall(kreis);
+      const offen = kreis.nicht_geschrieben;
+      // Läuft noch ein eigener Eingriff, zeigt die Marke ihn; was scheiterte, steht darunter.
+      const zustand = (offen && offen.gilt) || kreis.zustand;
+      const stand = { hinweis: "", warum: begruendungstext(kreis.begruendung) };
+      if (offen) {
+        const zeit = offen.ab ? uhrAus(offen.ab, this._hass, this._panelSprache()) : "";
+        stand.warum = [stand.warum, this._tMit(HINDERNISSE[offen.grund] || "", { zeit })].filter(Boolean).join(" ");
+      }
+      if (ausfall) {
+        stand.hinweis = this._ausfallSatz(
+          ausfall,
+          "Die Steuerung antwortet seit {zeit} Uhr nicht. Die Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.",
+          "Die Steuerung antwortet nicht. Die Werte sind veraltet. Eingriffe sind erst wieder möglich, wenn sie antwortet."
+        );
+      }
+      if (ausfall && kreis.konfig.aktiv) return { ...stand, art: "keine_daten", marke: this._t("Wartet auf die Steuerung") };
+      if (offen && !offen.gilt) return { ...stand, art: "nicht_geschrieben", marke: this._t("Nicht geschrieben") };
+      // Im Programm, aber an der Steuerung abgeschaltet: Die Marke sagt das, statt „Heizen nach Programm“.
+      const aus = zustand === "programm" && !!kreis.heizkreis_aus;
+      const beobachtet = kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv;
+      const name = this._t(aus ? "Heizkreis aus" : ZUSTAENDE[zustand] || zustand);
+      const marke = beobachtet ? `${name} · ${this._t("beobachtet")}` : name;
+      return { ...stand, art: aus ? "steuerung-aus" : zustand, marke };
+    }
+
     _automatikKarte(kreis, daten) {
       const karte = this._karte(kreis.name, this._hilfe && this._hilfe.Automatik);
       karte.classList.add("automatik");
       const darf = !!daten.darf_aendern;
       const kopf = karte.querySelector(".kartenkopf");
       const marke = document.createElement("span");
-      // Im Programm, aber an der Steuerung abgeschaltet: Die Marke sagt das, statt „Heizen nach Programm“.
-      const aus = kreis.zustand === "programm" && !!kreis.heizkreis_aus;
-      marke.className = `automatik-marke z-${aus ? "steuerung-aus" : kreis.zustand}`;
-      marke.textContent = this._t(aus ? "Heizkreis aus" : ZUSTAENDE[kreis.zustand] || kreis.zustand);
-      if (kreis.konfig.modus === "beobachten" && kreis.konfig.aktiv) {
-        marke.textContent += ` · ${this._t("beobachtet")}`;
-      }
+      marke.className = "automatik-marke";
       const bearbeiten = document.createElement("button");
       bearbeiten.type = "button";
       bearbeiten.className = "automatik-knopf leise klein";
@@ -564,8 +599,23 @@ export const AutomatikMixin = (Basis) =>
 
       const warum = document.createElement("div");
       warum.className = "automatik-warum";
-      warum.textContent = kreis.begruendung || "";
-      karte.appendChild(warum);
+      const hinweisAusfall = document.createElement("div");
+      hinweisAusfall.className = "automatik-warum";
+      karte.append(hinweisAusfall, warum);
+      // Beginn und Ende eines Ausfalls erscheinen sofort, nicht erst mit dem nächsten Takt des Reiters.
+      let art = null;
+      const zeichnen = () => {
+        const stand = this._automatikStand(kreis);
+        if (art) marke.classList.remove(`z-${art}`);
+        art = stand.art;
+        marke.classList.add(`z-${art}`);
+        marke.textContent = stand.marke;
+        hinweisAusfall.textContent = stand.hinweis;
+        hinweisAusfall.hidden = !stand.hinweis;
+        warum.textContent = stand.warum;
+      };
+      zeichnen();
+      this._bindungen.push(zeichnen);
       const kern = this._automatikKern((kreis.kern || {}).bewertungen, (kreis.kern || {}).anstehend);
       if (kern) karte.appendChild(kern);
       karte.appendChild(this._automatikSteuerzeile(kreis, darf));
@@ -574,7 +624,8 @@ export const AutomatikMixin = (Basis) =>
       return karte;
     }
 
-    /** Ein Segment aus Tasten: die gewählte trägt den Rand, die geltende Tönung und Punkt wie in den Zeitprogrammen. */
+    /** Ein Segment aus Tasten: die gewählte trägt den Rand, die geltende Tönung und Punkt wie in den Zeitprogrammen.
+        `gilt` liefert die geltende bei jedem Abruf neu, sonst bliebe sie während eines Ausfalls stehen. */
     _automatikSegment(titel, klasse, eintraege, gewaehlt, gilt, darf, waehlen) {
       const gruppe = document.createElement("div");
       gruppe.className = "automatik-gruppe";
@@ -588,16 +639,23 @@ export const AutomatikMixin = (Basis) =>
         taste.type = "button";
         const name = document.createElement("span");
         name.textContent = this._t(text);
-        if (gilt === wert) {
-          taste.classList.add("gilt");
-          taste.setAttribute("aria-label", this._tMit("{programm}, gilt", { programm: name.textContent }));
-          const punkt = document.createElement("i");
-          punkt.className = "automatik-punkt-gilt";
-          taste.appendChild(punkt);
-        }
+        const punkt = document.createElement("i");
+        punkt.className = "automatik-punkt-gilt";
         taste.appendChild(name);
-        if (tipp) taste.title = this._t(tipp);
-        else if (gilt === wert) taste.title = this._t("gilt");
+        const markieren = () => {
+          const geltend = gilt() === wert;
+          taste.classList.toggle("gilt", geltend);
+          taste.title = tipp ? this._t(tipp) : geltend ? this._t("gilt") : "";
+          if (geltend) {
+            taste.setAttribute("aria-label", this._tMit("{programm}, gilt", { programm: name.textContent }));
+            taste.prepend(punkt);
+          } else {
+            taste.removeAttribute("aria-label");
+            punkt.remove();
+          }
+        };
+        markieren();
+        this._bindungen.push(markieren);
         taste.disabled = !darf;
         taste.setAttribute("aria-pressed", String(gewaehlt === wert));
         taste.addEventListener("click", () => {
@@ -612,11 +670,12 @@ export const AutomatikMixin = (Basis) =>
       return gruppe;
     }
 
-    /** Was wirkt: aus, Sicherheitsregel, Pause oder Fenster, dann Beobachten in einer Rechenwoche.
-        Die Sperre der Steuerung aus `kennzahlen.gestoert` kommt nicht im Kreis an und zählt hier nicht. */
+    /** Was wirkt: aus; nichts bei Sicherheitsregel, Pause, Fenster, Ausfall oder einem nicht geschriebenen
+        Eingriff; sonst Beobachten in einer Rechenwoche. */
     _automatikGilt(kreis, modus, stil) {
       if (modus === "aus") return { modus, stil: null };
-      if (["sicherheit", "pausiert", "fenster"].includes(kreis.zustand)) return { modus: null, stil: null };
+      const ruht = ["sicherheit", "pausiert", "fenster"].includes(kreis.zustand);
+      if (ruht || kreis.nicht_geschrieben || this._automatikAusfall(kreis)) return { modus: null, stil: null };
       return { modus: kreis.messblock === "haette" ? "beobachten" : modus, stil };
     }
 
@@ -625,7 +684,7 @@ export const AutomatikMixin = (Basis) =>
       zeile.className = "automatik-zeile";
       const gewaehlt = kreis.konfig.aktiv ? kreis.konfig.modus : "aus";
       const stilGewaehlt = kreis.konfig.ausrichtung || "ausgewogen";
-      const gilt = this._automatikGilt(kreis, gewaehlt, stilGewaehlt);
+      const gilt = () => this._automatikGilt(kreis, gewaehlt, stilGewaehlt);
       // „Aus" ist dieselbe Auswahl wie die Modi, wie bei der Entität „Automatik-Modus".
       const modus = this._automatikSegment(
         "Modus",
@@ -637,7 +696,7 @@ export const AutomatikMixin = (Basis) =>
           ["schalten", "Automatisch"],
         ],
         gewaehlt,
-        gilt.modus,
+        () => gilt().modus,
         darf,
         (wert) =>
           this._automatikEinstellen(kreis, wert === "aus" ? { aktiv: false } : { aktiv: true, modus: wert })
@@ -652,7 +711,7 @@ export const AutomatikMixin = (Basis) =>
           ["komfort", "Komfort", AUSRICHTUNGEN[2][1]],
         ],
         stilGewaehlt,
-        gilt.stil,
+        () => gilt().stil,
         darf,
         (wert) => this._automatikEinstellen(kreis, { ausrichtung: wert })
       );
@@ -680,8 +739,10 @@ export const AutomatikMixin = (Basis) =>
       if (k.fruehester_beginn) {
         this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass, this._panelSprache()) })), entitaeten.naechste_entscheidung);
       }
-      if (k.modus_seit && kreis.zustand !== "programm" && ZUSTAENDE[kreis.zustand]) {
-        teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass, this._panelSprache()) }));
+      if (k.modus_seit && kreis.zustand !== "programm" && ZUSTAENDE[kreis.zustand] && !kreis.nicht_geschrieben) {
+        const seit = teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass, this._panelSprache()) }));
+        // Während eines Ausfalls ist offen, was an der Steuerung gilt.
+        this._bindungen.push(() => (seit.hidden = !!this._automatikAusfall(kreis)));
       }
       return meta;
     }
@@ -703,7 +764,7 @@ export const AutomatikMixin = (Basis) =>
       titel.append(this._symbolKnoten("mdi:lightbulb-on-outline"), wort);
       const grund = document.createElement("div");
       grund.className = "empfehlung-grund";
-      grund.textContent = empfehlung.begruendung || "";
+      grund.textContent = begruendungstext(empfehlung.begruendung);
       text.append(titel, grund);
       const kern = this._automatikKern((kreis.kern || {}).bewertungen);
       if (kern) text.appendChild(kern);
@@ -737,7 +798,7 @@ export const AutomatikMixin = (Basis) =>
         messung.className = "automatik-hinweis";
         const satz = document.createElement("div");
         satz.className = "text";
-        satz.textContent = this._t("In dieser Woche der Messung merkt die Automatik Eingriffe nur vor. Schutz bei Gefahr und die Rücknahme eigener Eingriffe laufen weiter.");
+        satz.textContent = this._t("Diese Woche rechnet die Automatik für die Messung nur mit und beginnt keine Eingriffe. Der Schutz bei Gefahr bleibt aktiv, und laufende Eingriffe nimmt sie weiterhin zurück.");
         messung.append(satz);
         return messung;
       }
@@ -750,7 +811,7 @@ export const AutomatikMixin = (Basis) =>
       taste.type = "button";
       taste.disabled = !darf;
       if (pausiert) {
-        text.textContent = kreis.begruendung || "";
+        text.textContent = begruendungstext(kreis.begruendung);
         taste.className = "automatik-knopf";
         taste.textContent = this._t("Wieder übernehmen");
         taste.addEventListener("click", () =>
@@ -788,7 +849,7 @@ export const AutomatikMixin = (Basis) =>
         text.className = "anstehend";
         text.textContent = a.halten_bis
           ? this._tMit("Hält bis {zeit}", { zeit: uhrAus(a.halten_bis, this._hass, this._panelSprache()) })
-          : this._tMit("{zustand} in Sicht – {n} von {noetig}", {
+          : this._tMit("Bald: {zustand} – {n} von {noetig} Prüfungen", {
               zustand: this._t(ZUSTAENDE[a.zustand] || a.zustand),
               n: a.zaehler,
               noetig: a.noetig,
@@ -946,11 +1007,11 @@ export const AutomatikMixin = (Basis) =>
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const text = document.createElement("div");
-      text.textContent = eintrag.text;
+      text.textContent = begruendungstext(eintrag.text);
       const art = document.createElement("span");
       art.className = `art ${eintrag.art}`;
       art.textContent = this._t(PROTOKOLL_ARTEN[eintrag.art] || eintrag.art);
-      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("nachgespielt")}`;
+      if (eintrag.nachgespielt) art.textContent += ` · ${this._t("vorberechnet")}`;
       inhalt.append(text, art);
       zeile.append(zeit, inhalt);
       return zeile;
