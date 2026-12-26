@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Finish setup",
-        "description": "**Controller:** {steuerung}\n\n**Found:** {gefunden}\n\nAfter setup, HeatNexus reads the system in the background. This takes 30 to 120 seconds. Values, polling and connection can be changed later in the HeatNexus panel under “Settings”.",
+        "description": "**Controller:** {steuerung}\n\n**Found:** {gefunden}\n\nAfter setup, HeatNexus reads the system in the background. This usually takes up to two minutes, longer with older controllers. Values, polling and connection can be changed later in the HeatNexus panel under “Settings”.",
         "data": {
           "label": "Controller name",
           "energy_pilot": "Activate Energy Pilot",

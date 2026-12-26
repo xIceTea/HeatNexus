@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Inrichting voltooien",
-        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt 30 tot 120 seconden. Waarden, uitlezing en verbinding kun je later in het HeatNexus-paneel onder “Instellingen” wijzigen.",
+        "description": "**Regelaar:** {steuerung}\n\n**Gevonden:** {gefunden}\n\nNa de inrichting leest HeatNexus de installatie op de achtergrond in. Dat duurt meestal tot twee minuten, bij oudere regelaars ook langer. Waarden, uitlezing en verbinding kun je later in het HeatNexus-paneel onder “Instellingen” wijzigen.",
         "data": {
           "label": "Naam van de regelaar",
           "energy_pilot": "Energy Pilot activeren",

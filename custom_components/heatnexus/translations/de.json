@@ -54,7 +54,7 @@
       },
       "fertig": {
         "title": "Einrichtung abschließen",
-        "description": "**Steuerung:** {steuerung}\n\n**Gefunden:** {gefunden}\n\nNach der Einrichtung liest HeatNexus die Anlage im Hintergrund ein. Das dauert 30 bis 120 Sekunden. Werte, Abruf und Verbindung lassen sich später im HeatNexus-Panel unter „Einstellungen“ ändern.",
+        "description": "**Steuerung:** {steuerung}\n\n**Gefunden:** {gefunden}\n\nNach der Einrichtung liest HeatNexus die Anlage im Hintergrund ein. Das dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger. Werte, Abruf und Verbindung lassen sich später im HeatNexus-Panel unter „Einstellungen“ ändern.",
         "data": {
           "label": "Name der Steuerung",
           "energy_pilot": "Energy Pilot aktivieren",
