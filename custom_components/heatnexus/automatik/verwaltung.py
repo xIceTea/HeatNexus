@@ -201,6 +201,7 @@ class Verwaltung:
         self._daten: dict[str, Any] = {"heizkreise": {}}
         self._geladen = False
         self._geplant = False
+        self._sofort = False
         self.laufzeiten: dict[str, Laufzeit] = {}
         self._prognose_store: Store = prognoseablage.ablage(hass)
         self._prognosen: prognoseablage.Prognosen = {}
@@ -241,7 +242,15 @@ class Verwaltung:
     def speichern(self) -> None:
         """Verzögert sichern; viele Läufe kurz hintereinander ergeben einen Schreibvorgang."""
         self._geplant = True
-        self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
+        # Ein späterer Termin schöbe den sofortigen hinaus; der nimmt den neuen Stand ohnehin mit.
+        if not self._sofort:
+            self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
+
+    @callback
+    def speichern_sofort(self) -> None:
+        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß."""
+        self._geplant = self._sofort = True
+        self._store.async_delay_save(self._abzug, 0)
 
     @callback
     def speichern_ruhig(self) -> None:
@@ -252,7 +261,7 @@ class Verwaltung:
         self._store.async_delay_save(self._abzug, SPEICHER_RUHIG_S)
 
     def _abzug(self) -> dict[str, Any]:
-        self._geplant = False
+        self._geplant = self._sofort = False
         for device_id, laufzeit in self.laufzeiten.items():
             if eintrag := self._daten["heizkreise"].get(device_id):
                 eintrag["zustand"] = laufzeit.als_dict()
@@ -476,6 +485,7 @@ class Verwaltung:
                 self.prognose,
                 self.speichern_ruhig,
                 self.prognose_gesichert,
+                self.speichern_sofort,
             )
             self.laufzeiten[device_id] = laufzeit
             async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry.entry_id))
