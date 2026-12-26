@@ -53,6 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
+- Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
 - Strompreis: „Zum Tarif“ fehlt, wenn der Reiter „Steuerung“ ausgeblendet ist.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
