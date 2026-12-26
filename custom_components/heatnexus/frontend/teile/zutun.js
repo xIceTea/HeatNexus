@@ -2,7 +2,8 @@
  * Karte „Zu tun“ oben im Reiter „Wartung“: was jetzt eine Handlung verlangt, je Punkt eine Zeile mit Taste.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Karte rechnet nichts selbst: Meldungen,
- * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung.
+ * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung. Steht
+ * nichts an, ist die Karte ausgeblendet.
  */
 
 import { knoten } from "./einstellungsfelder.js";
@@ -32,12 +33,12 @@ export const ZuTunMixin = (Basis) =>
         const neu = JSON.stringify(offen, (feld, wert) => (feld === "stelle" ? undefined : wert));
         if (neu === stand) return;
         stand = neu;
-        zahl.hidden = !offen.length;
+        karte.hidden = !offen.length;
         zahl.textContent = this._tMit(offen.length === 1 ? "{n} Hinweis" : "{n} Hinweise", { n: offen.length });
         const dringend = offen.some((zeile) => zeile.dringend);
         zahl.classList.toggle("alarm", dringend);
         zahl.classList.toggle("fehler", !dringend);
-        liste.replaceChildren(...(offen.length ? offen.map((zeile) => this._zuTunZeile(zeile)) : [this._zuTunLeer(pflege)]));
+        liste.replaceChildren(...offen.map((zeile) => this._zuTunZeile(zeile)));
       });
       return karte;
     }
@@ -139,19 +140,15 @@ export const ZuTunMixin = (Basis) =>
       return this._tMit(n === 1 ? "Der Vorrat im Lager reicht noch {n} Tag" : "Der Vorrat im Lager reicht noch {n} Tage", { n });
     }
 
-    /** Was sich hier eintragen lässt, trägt die Taste ein; sonst öffnet sie das Fenster des Kennwerts. */
+    /** Dieselbe Taste wie am Fuß der Kachel; lässt sich nichts eintragen, öffnet sie das Fenster des Kennwerts. */
     _zuTunTaste({ b }) {
-      const eingabe = b.eingabe || {};
-      if (b.art === "brennstoff" && eingabe.entity) return { text: this._t("Lieferung eintragen"), art: "lieferung" };
-      if (eingabe.erledigt) return { text: this._t("Reinigung erledigt"), art: "erledigt" };
-      return { text: this._t("Ansehen"), art: "fenster" };
+      const aktion = this._befundAktion(b);
+      return aktion ? { text: aktion.text, art: "eintragen" } : { text: this._t("Ansehen"), art: "fenster" };
     }
 
     _zuTunAusfuehren({ taste, stelle }) {
       if (taste.oeffnen) return taste.oeffnen();
-      const b = stelle && stelle.b;
-      if (taste.art === "lieferung") return this._befundBefuellung(b.eingabe.entity, b);
-      if (taste.art === "erledigt") return this._befundErledigtDruecken(b.eingabe.erledigt, b);
+      if (taste.art === "eintragen") return this._befundAktion(stelle.b).tun();
       if (taste.art === "fenster") return this._befundFensterOeffnen(stelle);
       this._reiter = "uebersicht";
       this._gebaut = false;
@@ -170,31 +167,8 @@ export const ZuTunMixin = (Basis) =>
       else if (taste) {
         const knopf = this._wartungTaste(taste.text, () => this._zuTunAusfuehren(eintrag));
         knopf.setAttribute("aria-label", `${taste.text}: ${eintrag.titel}`);
-        zeile.appendChild(knopf);
+        zeile.appendChild(taste.art === "eintragen" ? this._vorgangAn(knopf, eintrag.stelle.b, eintrag.titel) : knopf);
       }
-      return zeile;
-    }
-
-    /** „Nichts zu tun“ mit der nächsten Pflege, soweit ein Termin oder Rest bekannt ist; ohne jedes Datum fehlt die Grundlage. */
-    _zuTunLeer(pflege) {
-      const nach = (feld) => pflege.filter((stelle) => hatZahl(feld(stelle.b))).sort((x, y) => feld(x.b) - feld(y.b))[0];
-      const mitTermin = nach((b) => b.wert);
-      const naechste = mitTermin || nach((b) => (b.angaben || {}).rest_h);
-      const zeile = knoten("div", "zutun-leer");
-      const text = knoten("div", "befund-band-text");
-      const unbekannt = !naechste && pflege.length > 0 && pflege.every((stelle) => stelle.b.grund === "zuletzt");
-      text.appendChild(knoten("span", "befund-band-titel", this._t(unbekannt ? "Datum der letzten Pflege fehlt" : "Nichts zu tun")));
-      if (naechste) {
-        const name = this._befundTitel(naechste.b);
-        const n = Math.round(naechste.b.wert);
-        const angabe = mitTermin
-          ? this._tMit(n === 1 ? "Nächste Pflege: {name} morgen" : "Nächste Pflege: {name} in {n} Tagen", { name, n })
-          : this._tMit("Nächste Pflege: {name}, {rest}", { name, rest: this._befundFrist(naechste.b) });
-        text.appendChild(knoten("span", "befund-band-angabe", angabe));
-        const ohneDatum = [...new Set(pflege.filter((stelle) => stelle.b.grund === "zuletzt").map((stelle) => this._befundTitel(stelle.b)))];
-        if (ohneDatum.length) text.appendChild(knoten("span", "befund-band-angabe", this._tMit("Datum fehlt: {name}", { name: ohneDatum.join(", ") })));
-      }
-      zeile.append(knoten("i", `befund-punkt st-${unbekannt ? "braucht_daten" : "unauffaellig"}`), text);
       return zeile;
     }
   };

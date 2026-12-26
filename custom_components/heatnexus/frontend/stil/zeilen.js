@@ -19,10 +19,6 @@ export const ZEILEN = `
   }
   .zeile .wert.lang { font-size: var(--hn-schrift-14); }
   .zeile .bezeichnung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); margin-top: 2px; }
-  .betriebsart-klein { font-size: var(--hn-schrift-12); font-weight: 600; margin-top: 2px; }
-  .betriebsart-klein.heizt { color: var(--hn-warm); }
-  .betriebsart-klein.abgesenkt { color: var(--hn-wert); }
-  .kreis-symbole { display: flex; gap: 10px; margin-left: 12px; }
   /* Abweichung der Automatik unter der Betriebsart; Sonne warm, alles andere in der Farbe der Marken. */
   .automatik-abzeichen {
     display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 2px 8px 2px 6px;
@@ -34,9 +30,6 @@ export const ZEILEN = `
   .automatik-abzeichen[data-zustand="sonnentag"] {
     color: var(--hn-sonne); background: var(--hn-sonne-hauch);
   }
-  .kreis-symbole ha-icon { --mdc-icon-size: 20px; opacity: 0.7; }
-  .kreis-symbole ha-icon.heizt { color: var(--hn-warm); opacity: 1; }
-  .kreis-symbole ha-icon.abgesenkt { color: var(--hn-wert); opacity: 1; }
   .status-zeile {
     display: flex; align-items: center; gap: 12px; padding: 8px 0;
     border-bottom: 1px solid var(--hn-flaeche);
@@ -88,7 +81,7 @@ export const ZEILEN = `
     flex: 1; min-width: 0; text-align: right; font-weight: 600; font-size: var(--hn-schrift-14); color: var(--hn-wert);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform 0.15s; }
+  .status-erzeuger .pfeil { --mdc-icon-size: 20px; opacity: 0.6; transform: rotate(-90deg); transition: transform var(--hn-dauer); }
   .status-erzeuger[open] > summary .pfeil { transform: none; }
   .abhilfe {
     font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);

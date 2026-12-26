@@ -423,6 +423,18 @@ def _pumpe(entitaeten: list[dict[str, Any]], art: str) -> str | None:
     return treffer["entity_id"] if treffer else None
 
 
+def _modulpumpe(teil: dict[str, Any], art: str, modulpumpe: bool) -> str | None:
+    """Die Pumpe im Kasten eines Anlagenteils; im Nebengebäude lädt die der Primärsteuerung.
+
+    Am Pumpen-/Relaismodul entscheidet die Option, ob eine angeschlossen ist, nicht der Datenpunkt.
+    """
+    if art == "pumpenmodul" and not modulpumpe:
+        return None
+    if art == "puffer" and (uebergabe := teil.get("uebergabepumpe")):
+        return uebergabe["entity_id"]
+    return _pumpe(teil["entitaeten"], teil.get("art") or art)
+
+
 def _mischer(entitaeten: list[dict[str, Any]], art: str = "heizkreis") -> str | None:
     """Der Stellwert des Mischers in Prozent, sofern gemeldet.
 
@@ -635,14 +647,7 @@ def _hauptmodul(
         # Jeder Kessel trägt seine eigene Zeichnung, auch zwei an einer Steuerung.
         "kesselart": _kesselart(teil) if art == "kessel" else None,
         "werte": werte,
-        # Am Pumpen-/Relaismodul ist die Drehzahl nur dann eine
-        # Pumpe, wenn auch eine angeschlossen ist. Das entscheidet
-        # die Option, nicht der Datenpunkt.
-        "pumpe": (
-            _pumpe(entitaeten, teil.get("art") or art)
-            if modulpumpe or art != "pumpenmodul"
-            else None
-        ),
+        "pumpe": _modulpumpe(teil, art, modulpumpe),
         # Die Wärmelieferung tritt bei einer Quelle an die Stelle der
         # Pumpe: An ihr hängen Lampe und Fluss.
         "lieferung": _entitaet_wenn(ist_quelle, entitaeten, LIEFERUNG, "heat_delivery"),

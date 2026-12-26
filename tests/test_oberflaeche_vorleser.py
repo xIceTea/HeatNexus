@@ -35,6 +35,8 @@ def faelle() -> list[str]:
         "Automatik: die große Zahl nennt ihre Kachel",
         "Automatik: auch ohne Wert",
         "Automatik: ohne Entität bleibt es Text",
+        "Karten: jede ist eine Gruppe mit ihrer Überschrift",
+        "Wartung: ab zwei Erzeugern nennt eine Karte den Kessel",
         "Schnellzugriff: Auswahlfelder nennen ihr Anlagenteil",
         "Schnellzugriff: das „?“ am Auswahlfeld ebenso",
         "Schnellzugriff: das „?“ liegt neben der Taste",

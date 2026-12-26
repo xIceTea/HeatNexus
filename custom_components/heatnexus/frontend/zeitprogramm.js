@@ -50,6 +50,12 @@ const WAERME = [
   [7 / 9, "--hn-waerme3"],
   [1, "--hn-waerme4"],
 ];
+const KUPFER = [
+  [0, "--hn-kupfer0"],
+  [0.4, "--hn-kupfer1"],
+  [0.6, "--hn-kupfer2"],
+  [1, "--hn-kupfer3"],
+];
 // Blau, Orange und Rot je für ein Drittel der Spanne; gemischt wird nur innerhalb einer Familie.
 const BLAUROT = ["blau", "orange", "rot"].map((familie) => [0, 0.5, 1].map((stelle, n) => [stelle, `--hn-${familie}${n}`]));
 const FARBE_AUS = "var(--zp-aus)";
@@ -494,6 +500,11 @@ function stufenfarbe(stufen, anteil) {
   return cssFarbe(stufen[stufen.length - 1][1]);
 }
 
+/** Von Grau zum vollen Ton; der Exponent hebt die mittleren Temperaturen deutlich vom Grau ab. */
+function einTon(ton, anteil) {
+  return `color-mix(in oklab, var(${ton}) ${Math.round(anteil ** 0.65 * 100)}%, var(--hn-skala-ruhe))`;
+}
+
 /** Farbe eines Abschnitts als CSS-Wert: die Stufe seiner Temperatur, der Ton seines Tarifs, bzw. Ein und Aus. */
 export function farbe(wert, grenzen) {
   if (grenzen.schalt) return wert >= 0.5 ? FARBE_EIN : FARBE_AUS;
@@ -501,9 +512,10 @@ export function farbe(wert, grenzen) {
   const { min, max } = SKALEN[grenzen.art === "wasser" ? "wasser" : "raum"];
   const anteil = Math.min(Math.max((wert - min) / (max - min), 0), 1);
   if (grenzen.farbskala === "akzent") {
-    // Ein Ton: der Akzent auf der Karte, von blass bis voll.
-    return `color-mix(in oklab, var(--hn-akzent) ${Math.round(22 + anteil * 78)}%, var(--hn-karte))`;
+    return einTon("--hn-akzent", anteil);
   }
+  if (grenzen.farbskala === "kupfer") return stufenfarbe(KUPFER, anteil);
+  if (grenzen.farbskala === "waerme") return stufenfarbe(WAERME, anteil);
   if (grenzen.farbskala === "blaurot") {
     const familie = Math.min(Math.floor(anteil * 3), 2);
     return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
@@ -511,7 +523,7 @@ export function farbe(wert, grenzen) {
   if (grenzen.farbskala === "eigene" && grenzen.eigene) {
     return stufenfarbe(grenzen.eigene.map((ton, n) => [n / (grenzen.eigene.length - 1), ton]), anteil);
   }
-  return stufenfarbe(WAERME, anteil);
+  return einTon("--hn-glut", anteil);
 }
 
 /** Ein Wert, wie er am Balken und in der Tabelle steht; `t` übersetzt Ein und Aus. */
