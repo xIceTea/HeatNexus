@@ -3729,6 +3729,25 @@ async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenar
     assert _fenster_seit(laufzeit) > beginn
 
 
+async def test_ein_wieder_aufgenommener_kontakt_beginnt_von_vorn(hass, szenario, freezer):
+    """Während er fehlte, war das Fenster zu; der verbliebene Kontakt behält seinen Beginn."""
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    laufzeit = (await szenario(ws=False, fenster=kontakte)).laufzeit
+    hass.states.async_set("binary_sensor.bad", "on")
+    hass.states.async_set("binary_sensor.flur", "on")
+    beginn = _fenster_seit(laufzeit)
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte[1:]})
+    assert _fenster_seit(laufzeit) == beginn
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.flur", "off")
+    hass.states.async_set("binary_sensor.bad", "off")
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on")
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte})
+    assert _fenster_seit(laufzeit) > beginn
+
+
 async def test_ein_stummer_kontakt_haelt_den_beginn_eines_anderen_nicht_fest(
     hass, szenario, freezer
 ):

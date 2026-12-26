@@ -528,6 +528,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         await self.abwarten()
         self.konfig = konfig
+        # Ein entfernter Kontakt beginnt mit neuer Wartezeit, wenn er später wieder dazukommt.
+        seit = self._fenster_offen_seit
+        self._fenster_offen_seit = {k: t for k, t in seit.items() if k in konfig["fenster"]}
         # Entlädt der Eintrag, während umgestellt wird, läuft diese Laufzeit nicht wieder an.
         if not self._beendet:
             await self.starten()
