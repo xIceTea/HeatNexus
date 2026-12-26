@@ -565,7 +565,8 @@
     },
     "einstellungen": {
       "options": {
-        "umfang": "Omvang van de waarden"
+        "umfang": "Omvang van de waarden",
+        "einzelwerte": "Afzonderlijke waarden"
       }
     },
     "umfang": {

@@ -15,9 +15,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
-from . import geraete, kanonisch, sparbestand, verwaiste
+from . import aufnehmen, geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
-from .const import ADVANCED_LEVELS, DOMAIN, FCT_ENTITY_MAP, SIGNAL_NEUE_ENTITAETEN
+from .const import (
+    ADVANCED_LEVELS,
+    DOMAIN,
+    FCT_ENTITY_MAP,
+    LEVEL_OEM,
+    SIGNAL_NEUE_ENTITAETEN,
+)
 from .erkennungsstand import ausstehend, laufzeitdaten
 from .lon import im_grundumfang
 
@@ -161,10 +167,14 @@ def entfallende_entitaeten(
             weg.add(kennung)
         elif gesperrt and d.get("level") in ADVANCED_LEVELS:
             nur_eingabe.add(kennung)
+        elif d.get("level") == LEVEL_OEM and LEVEL_OEM in ebenen and kennung in aufgenommen:
+            # Aufgenommen ist ein Werkswert nur lesbar; mit der Ebene entfällt sein Eingabefeld.
+            nur_eingabe.add(kennung)
     return {
         e.entity_id
         for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-        if e.unique_id in weg or (e.unique_id in nur_eingabe and e.domain in SCHREIBDOMAENEN)
+        if e.unique_id in weg
+        or (e.unique_id in nur_eingabe and e.domain in {*SCHREIBDOMAENEN, "button"})
     }
 
 
@@ -359,6 +369,15 @@ def _verwaiste_behandeln(
     return True
 
 
+def _geantwortet(coordinators: dict) -> set:
+    """Die Geräte, die beim Einlesen mindestens einen Datenpunkt lieferten."""
+    return {
+        beschreibung.get("device_id")
+        for coordinator in coordinators.values()
+        for beschreibung in (coordinator.data or {}).get("devices", [])
+    }
+
+
 def _zusatzwerte(coordinators: dict) -> set:
     """Die selbst gebildeten Werte: Nur bei ihnen schlägt die Auswahl eine Einschaltung von Hand."""
     return {
@@ -388,11 +407,7 @@ def abgewaehlte_entitaeten_stilllegen(
 
     abgewaehlt = abwahl_abholen(hass, entry)
     ruhende = ruhe_abholen(hass, entry)
-    geantwortet = {
-        beschreibung.get("device_id")
-        for coordinator in coordinators.values()
-        for beschreibung in (coordinator.data or {}).get("devices", [])
-    }
+    geantwortet = _geantwortet(coordinators)
     # Entitäten der Serviceebene sind absichtlich deaktiviert angelegt; sie
     # dürfen beim Wiederdazuwählen nicht versehentlich eingeschaltet werden.
     standardmaessig_an = verwaiste.bekannte_kennungen(entry, coordinators, hass)
@@ -411,6 +426,7 @@ def abgewaehlte_entitaeten_stilllegen(
     von_integration = er.RegistryEntryDisabler.INTEGRATION
     # Was der Sparbestand abwählt, wird abgeschaltet, nie gelöscht; Zusatzwerte folgen ihrem Häkchen.
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, coordinators) - zusatzwerte
+    wieder_an += aufnehmen.gewaehlte_einschalten(hass, entry, verwaiste_ids, im_sparbestand)
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.entity_id in verwaiste_ids:
             entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend) or _abgewaehlt(

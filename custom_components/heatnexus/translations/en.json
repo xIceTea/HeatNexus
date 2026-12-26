@@ -565,7 +565,8 @@
     },
     "einstellungen": {
       "options": {
-        "umfang": "Range of values"
+        "umfang": "Range of values",
+        "einzelwerte": "Individual values"
       }
     },
     "umfang": {

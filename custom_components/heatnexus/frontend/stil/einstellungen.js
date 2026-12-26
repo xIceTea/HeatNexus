@@ -234,6 +234,22 @@ export const EINSTELLUNGEN = `
   .es-klappliste[open] .pfeil { transform: rotate(180deg); }
   .es-klappliste > .es-haken { padding: 4px 12px 0; }
 
+  /* Unterseite „Einzelne Werte“. */
+  .es-einzelliste { display: contents; }
+  .es-hakenzeile > .es-text { flex: 1 1 0; padding: 6px 0; }
+  .es-hakenzeile .es-unter:empty { margin: 0; }
+  .es-hakenzeile:has(input:disabled) { cursor: default; }
+  .es-hakenzeile.leise { color: var(--hn-gedaempft); }
+  .es-adresse { flex: none; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); font-variant-numeric: tabular-nums; }
+  .es-geraet + .es-geraet { border-top: 1px solid var(--hn-linie); }
+  .es-geraet > summary { box-sizing: border-box; list-style: none; }
+  .es-geraet > summary::-webkit-details-marker { display: none; }
+  .es-geraet .pfeil { transition: transform var(--hn-dauer) ease; }
+  .es-geraet[open] > summary .pfeil { transform: rotate(180deg); }
+  .es-geraet > .es-haken { padding: 0 10px 8px; }
+  .es-einzelwerte .es-kurz { flex: none; }
+  .es-einzelwerte:disabled { cursor: default; opacity: var(--hn-gesperrt); }
+
   /* Hinweise über den Bereichen. */
   .es-streifen {
     display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px;
@@ -257,6 +273,7 @@ export const EINSTELLUNGEN = `
   }
   .es-speichertext { flex: 1 1 250px; min-width: 0; min-height: 40px; font-size: var(--hn-schrift-14); line-height: 1.4; }
   .es-speichertext b { display: block; font-weight: 600; }
+  .es-speichertext .es-kosten { display: block; }
   .es-speichertext .gefahr { color: var(--hn-fehler-schrift); }
   .es-speichertasten { display: flex; gap: 10px; }
   .es-speichertasten .dialog-taste { min-height: 44px; }
@@ -275,6 +292,6 @@ export const EINSTELLUNGEN = `
   }
   @media (prefers-reduced-motion: reduce) {
     .es-dreher { animation: none; }
-    .es-klappliste .pfeil { transition: none; }
+    .es-klappliste .pfeil, .es-geraet .pfeil { transition: none; }
   }
 `;

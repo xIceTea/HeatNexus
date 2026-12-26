@@ -14,7 +14,7 @@ import logging
 import os
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import AbortFlow
@@ -316,6 +316,12 @@ def laufzeitdaten(entry: ConfigEntry) -> dict | None:
     """
     daten = getattr(entry, "runtime_data", None)
     return daten if isinstance(daten, dict) else None
+
+
+def liest_ein(entry: ConfigEntry, host: str) -> bool:
+    """Ob die Steuerung gerade eingelesen wird."""
+    offen = (laufzeitdaten(entry) or {}).get("einlesen_offen") or ()
+    return entry.state is ConfigEntryState.SETUP_IN_PROGRESS or host in offen
 
 
 def ausstehend(entry: ConfigEntry) -> set[str]:

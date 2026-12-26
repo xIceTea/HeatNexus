@@ -4,8 +4,9 @@
  */
 
 import { EINSTELLUNGSANSICHTEN } from "../ordnung.js";
-import { ENTFERNT } from "./einstellungenspeichern.js";
+import { ENTFERNT, GLEICH, SOFORT } from "./einstellungenspeichern.js";
 import { istHauptwahl, knoten, roh } from "./einstellungsfelder.js";
+import { EINZELWERTE } from "./einzelwertestand.js";
 
 // Kennzeichnet Tabellentexte für das Wörterbuch; übersetzt wird erst bei der Anzeige.
 const t = (text) => text;
@@ -37,6 +38,11 @@ const FOLGE = {
 const T_ENTFERNT = t("HeatNexus entfernt dabei Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
 const T_ENTFERNT_ZAHL = t("HeatNexus entfernt dabei {n} Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
 const T_ENTFERNT_EINE = t("HeatNexus entfernt dabei 1 Entität. Eigene Namen und Bezüge in Automationen gehen verloren.");
+
+const T_NEUE_WERTE = t("Neue Werte erscheinen in etwa einer Minute.");
+
+/** Die Hauptwahl zuerst, dann die einzelnen Werte als Alternative dazu. */
+const rang = (feld) => (istHauptwahl(feld) ? 0 : feld.art === EINZELWERTE ? 1 : 2);
 
 /** Geschätzte Höhe einer Karte in Zeilen. Zugeklapptes zählt eins, damit Aufklappen keine Karte versetzt. */
 function zeilenzahl(karte) {
@@ -90,7 +96,7 @@ export const EinstellungenMixin = (Basis) =>
       this._es.fokus = fokus || "kopf";
       this._gebaut = false;
       this._zeichnen();
-      if (!ziel || this._esAnsicht() === "liste") this._scrollLagen().forEach(([element]) => (element.scrollTop = 0));
+      if (!ziel || ziel.unterseite || this._esAnsicht() === "liste") this._scrollLagen().forEach(([element]) => (element.scrollTop = 0));
     }
 
     async _esZurueck() {
@@ -127,8 +133,9 @@ export const EinstellungenMixin = (Basis) =>
       return true;
     }
 
-    /** Eine Ebene höher: vom Bereich zu seiner Steuerung, wenn der Eintrag mehrere hat, sonst zur Liste. */
-    _esDarueber({ eintrag, stelle, bereich }) {
+    /** Eine Ebene höher: von der Unterseite zum Bereich, von dort zu seiner Steuerung, wenn der Eintrag mehrere hat, sonst zur Liste. */
+    _esDarueber({ eintrag, stelle, bereich, unterseite }) {
+      if (unterseite) return this._esAnsicht() === "liste" ? { eintrag, stelle, bereich } : null;
       const { steuerungen = [] } = (this._es.eintraege || []).find((e) => e.entry_id === eintrag) || {};
       return bereich && stelle !== null && steuerungen.length > 1 ? { eintrag, stelle, bereich: null } : null;
     }
@@ -137,8 +144,8 @@ export const EinstellungenMixin = (Basis) =>
       return this._stilwahl("einstellungen_ansicht");
     }
 
-    _esZielSchluessel({ eintrag, stelle, bereich }) {
-      return [eintrag, stelle ?? "", bereich ?? ""].join("|");
+    _esZielSchluessel({ eintrag, stelle, bereich, unterseite }) {
+      return [eintrag, stelle ?? "", bereich ?? "", ...(unterseite ? [unterseite] : [])].join("|");
     }
 
     // --- Bereiche ------------------------------------------------------------
@@ -179,7 +186,7 @@ export const EinstellungenMixin = (Basis) =>
       const felder = quellen.flatMap((quelle) =>
         quelle.felder.filter(gehoert).map((feld) => ({ feld, zugriff: this._esZugriff(eintrag.entry_id, quelle.adresse, feld) }))
       );
-      felder.sort((a, b) => istHauptwahl(b.feld) - istHauptwahl(a.feld));
+      felder.sort((a, b) => rang(a.feld) - rang(b.feld));
       const stelle = quellen.length > 1 ? null : quellen[0].stelle;
       const kurz = quellen.map((quelle) => quelle.kurz[bereich]);
       return {
@@ -200,6 +207,7 @@ export const EinstellungenMixin = (Basis) =>
     /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */
     _esInhalt({ ziel, bereich, felder, steuerung }) {
       const zeilen = felder.map(({ feld, zugriff }) => {
+        if (feld.art === EINZELWERTE) return this._ewZeile(feld, zugriff, ziel);
         const zeile = this._esFeld(feld, zugriff);
         if (feld.nur_bei) this._esNurBei(zeile, feld.nur_bei, felder);
         return zeile;
@@ -275,6 +283,8 @@ export const EinstellungenMixin = (Basis) =>
       }
       this._esBindungen = [];
       const seite = knoten("div", "es-seite");
+      if (es.eintraege && es.ziel && es.ziel.unterseite && !this._ewFeld(es.ziel)) es.ziel = this._esDarueber(es.ziel);
+      const unterseite = es.eintraege && es.ziel && es.ziel.unterseite ? es.ziel : null;
       const gruppen = es.eintraege ? this._esGruppen() : [];
       const bereiche = gruppen.flatMap((gruppe) => gruppe.bereiche);
       const schluessel = es.ziel && this._esZielSchluessel(es.ziel);
@@ -282,17 +292,19 @@ export const EinstellungenMixin = (Basis) =>
       const trifft = ({ ziel }) => this._esZielSchluessel(ziel) === schluessel;
       const offen = liste && schluessel ? bereiche.find(trifft) : null;
       const haus = liste && schluessel ? gruppen.find(({ steuerung }) => steuerung && trifft(steuerung)) : null;
-      if (es.eintraege && !offen && !haus) es.ziel = null;
+      if (es.eintraege && !offen && !haus && !unterseite) es.ziel = null;
       const koerper = knoten("div", "es-koerper");
       koerper.append(...this._esHinweise());
-      if (offen) koerper.appendChild(this._esKarte(offen, false));
+      if (unterseite) koerper.append(...this._ewInhalt(unterseite));
+      else if (offen) koerper.appendChild(this._esKarte(offen, false));
       else if (haus) koerper.appendChild(this._esListenkarte(haus.bereiche.map((bereich) => this._esBereichszeile(bereich))));
       else {
         koerper.classList.add("breit");
         koerper.append(...this._vorschlagskarten(), ...(liste ? spalten([...this._esListe(gruppen), ...this._esAbschluss()]) : this._esAlles(gruppen, schluessel)));
       }
-      const titel = haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
-      seite.append(this._esKopf(titel, offen ? offen.ort : "", !offen && !haus), koerper, this._esSpeicherleiste());
+      const titel = unterseite ? this._ewFeld(unterseite).name : haus ? haus.name : this._t(offen ? TITEL[offen.bereich] : "Einstellungen");
+      const bereich = unterseite ? bereiche.find(({ ziel }) => ziel.eintrag === unterseite.eintrag && ziel.stelle === unterseite.stelle) : offen;
+      seite.append(this._esKopf(titel, bereich ? bereich.ort : "", !offen && !haus && !unterseite), koerper, this._esSpeicherleiste());
       const { signal } = this._aufbauAbbruch;
       seite.addEventListener("keydown", (ereignis) => {
         if (ereignis.key !== "Escape" || ereignis.defaultPrevented) return;
@@ -301,8 +313,12 @@ export const EinstellungenMixin = (Basis) =>
       });
       window.addEventListener("beforeunload", (ereignis) => es.entwurf.size && ereignis.preventDefault(), { signal });
       if (es.eintraege ? es.alt : !es.lesefehler) this._esLesen();
+      if (es.alt) {
+        this._ewFortsetzen();
+        this._esPruefenPlanen();
+      }
       es.alt = false;
-      if (!liste && schluessel) es.fokus = schluessel;
+      if (!liste && schluessel && !unterseite) es.fokus = schluessel;
       return seite;
     }
 
@@ -323,6 +339,8 @@ export const EinstellungenMixin = (Basis) =>
       const sprung = ziel.classList.contains("es-karte");
       ziel.focus({ preventScroll: !sprung });
       if (sprung && ziel.scrollIntoView) ziel.scrollIntoView({ block: "start" });
+      // Zurück von der Unterseite auf die lange Seite: Die Zeile steht wieder im Bild.
+      else if (ziel.classList.contains("es-einzelwerte") && ziel.scrollIntoView) ziel.scrollIntoView({ block: "center" });
     }
 
     _esKopf(name, ort, umschaltbar) {
@@ -362,31 +380,39 @@ export const EinstellungenMixin = (Basis) =>
       return gruppe;
     }
 
+    /** Ein Streifen für etwas, das gerade läuft. */
+    _esLaeuft(text) {
+      const streifen = knoten("div", "es-streifen");
+      streifen.setAttribute("role", "status");
+      streifen.append(knoten("span", "es-dreher"), knoten("span", "", text));
+      return streifen;
+    }
+
+    /** Ein Streifen für etwas, das nicht geladen werden konnte, mit der Taste für einen neuen Versuch. */
+    _esFehlschlag(text, tun) {
+      const streifen = knoten("div", "es-streifen");
+      const nochmal = knoten("button", "dialog-taste", this._t("Erneut versuchen"));
+      nochmal.type = "button";
+      nochmal.addEventListener("click", tun);
+      streifen.append(knoten("span", "", text), nochmal);
+      return streifen;
+    }
+
     /** Was gerade läuft oder fehlt: laden, neu laden, eine Steuerung ohne Antwort. */
     _esHinweise() {
       const es = this._es;
-      const laeuft = (text) => {
-        const streifen = knoten("div", "es-streifen");
-        streifen.setAttribute("role", "status");
-        streifen.append(knoten("span", "es-dreher"), knoten("span", "", text));
-        return streifen;
-      };
-      if (es.wartetBis) return [laeuft(this._t(FOLGE[es.wartetFolge]))];
+      if (es.wartetBis) return [this._esLaeuft(this._t(FOLGE[es.wartetFolge]))];
       if (es.lesefehler) {
-        const streifen = knoten("div", "es-streifen");
-        const nochmal = knoten("button", "dialog-taste", this._t("Erneut versuchen"));
-        nochmal.type = "button";
-        nochmal.addEventListener("click", () => {
+        const nochmal = () => {
           es.lesefehler = false;
           this._esNeuZeichnen();
           this._esLesen();
-        });
-        streifen.append(knoten("span", "", this._t("Die Einstellungen konnten nicht geladen werden.")), nochmal);
-        return [streifen];
+        };
+        return [this._esFehlschlag(this._t("Die Einstellungen konnten nicht geladen werden."), nochmal)];
       }
-      if (!es.eintraege) return [laeuft(this._t("Einstellungen werden geladen …"))];
+      if (!es.eintraege) return [this._esLaeuft(this._t("Einstellungen werden geladen …"))];
       return this._esSteuerungen().flatMap(({ name, zustand }) => {
-        if (zustand === "liest_ein") return [laeuft(this._tRoh("{name} wird eingelesen.", { name }))];
+        if (zustand === "liest_ein") return [this._esLaeuft(this._tRoh("{name} wird eingelesen.", { name }))];
         if (zustand !== "nicht_verbunden") return [];
         return [knoten("div", "es-streifen", this._tRoh("{name} antwortet nicht.", { name }))];
       });
@@ -485,14 +511,29 @@ export const EinstellungenMixin = (Basis) =>
     // --- Speicherleiste ------------------------------------------------------
 
     _esAnzahlText() {
-      const n = this._es.entwurf.size;
+      const n = [...this._es.entwurf.values()].reduce((summe, offen) => summe + (offen.feld.art === EINZELWERTE ? Object.keys(this._ewWirksam(offen)).length : 1), 0);
       return n === 1 ? this._t("1 Änderung") : this._tMit("{n} Änderungen", { n });
     }
 
-    _esFolgeText({ folge, anzahl }) {
+    _esFolgeText({ folge, anzahl, neuladen }) {
+      if (folge === SOFORT && neuladen) return this._t(neuladen === GLEICH ? FOLGE.laedt_neu : T_NEUE_WERTE);
       if (folge !== ENTFERNT) return this._t(FOLGE[folge]);
       if (anzahl === 1) return this._t(T_ENTFERNT_EINE);
       return anzahl ? this._tMit(T_ENTFERNT_ZAHL, { n: anzahl }) : this._t(T_ENTFERNT);
+    }
+
+    /** Fehler an einzelnen Werten stehen im Wortlaut da, denn ihre Zeile ist meist nicht zu sehen. */
+    _esFehlerText() {
+      const { entwurf, fehler } = this._es;
+      const einzeln = [...fehler].find(([schluessel]) => ((entwurf.get(schluessel) || {}).feld || {}).art === EINZELWERTE);
+      return einzeln ? einzeln[1] : this._t("Eine Eingabe passt nicht.");
+    }
+
+    /** Was neue einzelne Werte am InfoWIN Touch kosten; an anderen Steuerungen leer. */
+    _esKostenText() {
+      const kosten = this._ewKosten();
+      if (kosten === 1) return this._t("+1 Abfrage je Durchlauf");
+      return kosten ? this._tMit("+{n} Abfragen je Durchlauf", { n: this._zahlText(kosten, Number.isInteger(kosten) ? 0 : kosten < 0.1 ? 2 : 1) }) : "";
     }
 
     /** Zahl der Änderungen, Folge und Tasten; ohne Änderung ist die Leiste nicht da. */
@@ -504,7 +545,8 @@ export const EinstellungenMixin = (Basis) =>
       text.setAttribute("role", "status");
       const anzahl = document.createElement("b");
       const folge = knoten("span");
-      text.append(anzahl, folge);
+      const kosten = knoten("span", "es-kosten");
+      text.append(anzahl, folge, kosten);
       const tasten = knoten("div", "es-speichertasten");
       const taste = (klasse, titel, tun) => {
         const knopf = knoten("button", `dialog-taste ${klasse}`.trim(), this._t(titel));
@@ -521,8 +563,9 @@ export const EinstellungenMixin = (Basis) =>
         fuss.hidden = !es.entwurf.size;
         anzahl.textContent = es.entwurf.size ? this._esAnzahlText() : "";
         const fehler = es.fehler.size > 0;
-        folge.textContent = es.speichert ? this._t("Wird gespeichert …") : fehler ? this._t("Eine Eingabe passt nicht.") : es.folge ? this._esFolgeText(es.folge) : "";
+        folge.textContent = es.speichert ? this._t("Wird gespeichert …") : fehler ? this._esFehlerText() : es.folge ? this._esFolgeText(es.folge) : "";
         folge.classList.toggle("gefahr", !es.speichert && (fehler || Boolean(es.folge && es.folge.folge === ENTFERNT)));
+        kosten.textContent = this._esKostenText();
         verwerfen.disabled = es.speichert;
         speichern.disabled = es.speichert || fehler || Boolean(es.wartetBis);
       });

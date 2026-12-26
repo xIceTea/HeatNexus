@@ -5,7 +5,7 @@ Gespeichert wird über denselben Weg wie im Options-Dialog. Ein Passwort steht i
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
-from . import abrufwahl, lagersensor_felder
+from . import abrufwahl, aufnehmen, lagersensor_felder
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
 from .anordnung import (
     GESEHENLISTE,
@@ -31,6 +31,7 @@ from .client.transport import port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
+    CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -56,7 +57,10 @@ from .einstellungen_felder import (
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
-from .erkennungsstand import laufzeitdaten, systems
+from .einzelwerte import BEFEHLE as EINZELWERTE_BEFEHLE
+from .einzelwerte import EINZELWERTE, Haken, geladene_steuerung, haken_anwenden, haken_lesen
+from .erkennungsstand import liest_ein, systems
+from .exceptions import EingabeAbgelehnt
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -72,20 +76,9 @@ from .texte import sprache_der_oberflaeche
 WERTE = {str: object}
 
 
-class EingabeAbgelehnt(Exception):
-    """Eine Eingabe passt nicht; `stelle` nennt den Eintrag, die Steuerung oder die Kennung."""
-
-    def __init__(self, schluessel: str, stelle: str) -> None:
-        """Schlüssel des Fehlers und die Stelle, an der er auftrat."""
-        super().__init__(schluessel)
-        self.schluessel = schluessel
-        self.stelle = stelle
-
-
 def _zustand(entry: ConfigEntry, host: str) -> str:
     """Ob die Steuerung antwortet oder gerade eingelesen wird."""
-    offen = (laufzeitdaten(entry) or {}).get("einlesen_offen") or ()
-    if entry.state is ConfigEntryState.SETUP_IN_PROGRESS or host in offen:
+    if liest_ein(entry, host):
         return "liest_ein"
     antwortet = getattr(koordinator(entry, host), "last_update_success", False)
     geladen = entry.state is ConfigEntryState.LOADED
@@ -192,6 +185,7 @@ def _steuerungseingabe(
     je_anlage = (entry.options or {}).get(host) or {}
     formular = _formular(felder, geaendert)
     formular.pop(UMFANG)
+    formular.pop(EINZELWERTE, None)
     if (umfang := geaendert.get(UMFANG)) is not None:
         if {CONF_LEVELS, CONF_ENABLE_ADVANCED} & set(geaendert):
             raise EingabeAbgelehnt("umfang_doppelt", UMFANG)
@@ -207,6 +201,29 @@ def _steuerungseingabe(
     return replace(eingabe, optionen={**eingabe.optionen, CONF_ZUSATZWERTE: bisher})
 
 
+def _listen_setzen(optionen: dict[str, Any], haken: Mapping[str, Haken]) -> None:
+    """Die Listen der einzelnen Werte in die Optionen ihrer Steuerungen setzen."""
+    for host, je_steuerung in haken.items():
+        optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: je_steuerung.liste}
+
+
+def _neuladen(folge_name: str, haken: Mapping[str, Haken]) -> dict[str, str]:
+    """Wann der Eintrag allein wegen der Haken neu lädt; leer, wenn das Speichern selbst lädt oder nichts fehlt."""
+    wann = aufnehmen.neuladen_zusammen(h.neuladen for h in haken.values())
+    return {"neuladen": wann} if folge_name == SOFORT and wann else {}
+
+
+@callback
+def _haken_umsetzen(
+    hass: HomeAssistant, entry: ConfigEntry, haken: Mapping[str, Haken], ergebnis: Mapping[str, Any]
+) -> None:
+    """Die Haken aller Steuerungen anwenden und den Eintrag höchstens einmal neu laden."""
+    for je_steuerung in haken.values():
+        haken_anwenden(hass, entry.entry_id, je_steuerung, ergebnis["folge"] != SOFORT)
+    if ergebnis.get("neuladen") == aufnehmen.GLEICH:
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+
 def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str, str]:
     """Je InfoWIN Touch die Tage bis zum Neustart-Hinweis mit den eingegebenen Minuten."""
     tage = {}
@@ -218,6 +235,15 @@ def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str
 
 
 @callback
+def _lagersensoren_pruefen(
+    hass: HomeAssistant, entry: ConfigEntry, kuenftig: dict[str, Any], hosts: Iterable[str]
+) -> None:
+    for host in hosts:
+        kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+        if gefunden := lagersensor_felder.fehler(hass, entry, kuenftig, host, kessel):
+            raise EingabeAbgelehnt(*gefunden)
+
+
 def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict) -> dict:
     """Erst alles prüfen und die Folge bestimmen, dann alles zusammen speichern."""
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
@@ -233,24 +259,29 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         allgemein_uebernehmen(optionen, _formular(felder, alle), vorlagen)
     systeme = {system[CONF_HOST]: system for system in systems(entry)}
     eingaben: dict[str, Steuerungseingabe] = {}
+    haken: dict[str, Haken] = {}
     daten_neu = False
     for host, eingabe in msg["steuerungen"].items():
         if (system := systeme.get(host)) is None:
             raise EingabeAbgelehnt("steuerung_unbekannt", host)
+        if EINZELWERTE in eingabe:
+            geladene_steuerung(hass, entry.entry_id, host)
         felder = steuerungsfelder(hass, entry, host, texte)
-        if geaendert := _geaenderte(felder, eingabe):
+        geaendert = _geaenderte(felder, eingabe)
+        if werte := geaendert.pop(EINZELWERTE, None):
+            haken[host] = haken_lesen(hass, entry.entry_id, host, werte)
+        if geaendert:
             eingaben[host] = _steuerungseingabe(entry, system, felder, geaendert)
             daten_neu |= CONF_LABEL in geaendert
-    if not alle and not eingaben:
+    if not alle and not eingaben and not haken:
         if not msg["nur_pruefen"]:
             hass.config_entries.async_update_entry(entry, options=optionen)
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
-    for host in eingaben:
-        kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
-        if gefunden := lagersensor_felder.fehler(hass, entry, kuenftig, host, kessel):
-            raise EingabeAbgelehnt(*gefunden)
+    _lagersensoren_pruefen(hass, entry, kuenftig, eingaben)
+    _listen_setzen(kuenftig, haken)
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
+    ergebnis |= _neuladen(ergebnis["folge"], haken)
     if msg["nur_pruefen"]:
         return ergebnis | {"hinweis_tage": _hinweistage(entry, eingaben)}
     if ergebnis["folge"] == ENTFERNT and not msg["bestaetigt"]:
@@ -259,7 +290,9 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         sprache_verteilen(hass, entry, optionen[CONF_SPRACHE])
         gemeinsames_verteilen(hass, entry, optionen)
     steuerungen_uebernehmen(hass, entry, eingaben, optionen)
+    _listen_setzen(optionen, haken)
     hass.config_entries.async_update_entry(entry, options=optionen)
+    _haken_umsetzen(hass, entry, haken, ergebnis)
     return ergebnis
 
 
@@ -322,6 +355,6 @@ def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren):
+    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren, *EINZELWERTE_BEFEHLE):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True

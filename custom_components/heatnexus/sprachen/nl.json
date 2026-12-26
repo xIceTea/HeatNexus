@@ -2617,5 +2617,21 @@
   "Lieferung nicht eingetragen?": "Levering niet ingevoerd?",
   "{wert}, aus Messung vom {datum}": "{wert}, uit meting van {datum}",
   "{menge} frei": "{menge} vrij",
-  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus stelt de melding bunkerruimte leeg van de regelaar opnieuw in."
+  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus stelt de melding bunkerruimte leeg van de regelaar opnieuw in.",
+  "Neue Werte erscheinen in etwa einer Minute.": "Nieuwe waarden verschijnen over ongeveer een minuut.",
+  "Höchstens 500 einzelne Werte sind möglich.": "Er zijn hoogstens 500 afzonderlijke waarden mogelijk.",
+  "+1 Abfrage je Durchlauf": "+1 opvraging per ronde",
+  "Keine Antwort": "Geen antwoord",
+  "Die Steuerung wird gerade eingelesen.": "De regelaar wordt momenteel ingelezen.",
+  "Die Steuerung ist gerade nicht verbunden.": "De regelaar is momenteel niet verbonden.",
+  "Die Werte konnten nicht geladen werden.": "De waarden konden niet worden geladen.",
+  "„{name}“ ist nicht mehr wählbar.": "‘{name}’ kan niet meer worden gekozen.",
+  "Werte werden geladen …": "Waarden worden geladen …",
+  "Keine Treffer": "Geen resultaten",
+  "Ausgewählt": "Geselecteerd",
+  "Im Umfang": "Binnen de omvang",
+  "Wird geprüft …": "Wordt gecontroleerd …",
+  "Nicht vorhanden": "Niet aanwezig",
+  "Fachparameter": "Expertparameters",
+  "Herstellerparameter": "Fabrikantparameters"
 }

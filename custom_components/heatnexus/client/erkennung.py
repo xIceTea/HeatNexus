@@ -8,6 +8,7 @@ entsteht die flache Deskriptorliste, die alle Plattformen lesen.
 from __future__ import annotations
 
 import asyncio
+from copy import copy
 import logging
 import re as _re
 from xml.etree import ElementTree
@@ -199,19 +200,43 @@ class ErkennungMixin:
         vorhanden = {d.get("id") for d in self.devices}
         return bool(self.aufgenommen - vorhanden - self.aufgenommen_geprueft)
 
-    async def aufgenommene_nachlegen(self) -> bool:
-        """Aufgenommene Adressen ohne Deskriptor einzeln anlegen, ohne die Menüs der Anlage zu lesen.
-
-        False heißt: Eine Adresse liegt an keiner bekannten Funktion; das klärt nur die volle Erkennung.
-        """
-        offen = self.aufgenommen - {d.get("id") for d in self.devices} - self.aufgenommen_geprueft
-        funktionen = {
+    def funktionen_der_geraete(self) -> dict[str, dict]:
+        """Typ und Name jeder Funktion mit Datenpunkten, auch der nur am Fingerabdruck erkannten."""
+        return {
             praefix: {"fctType": d.get("fct_type"), "name": d.get("device_name")}
             for d in self.devices
             if d.get("oid")
             and d.get("device_name")
             and (praefix := self._praefix_aus_oid(d["oid"]))
         }
+
+    async def adresse_pruefen(self, oid: str) -> bool | None:
+        """Ob das Aufnehmen der Adresse einen Wert anlegte; gefragt wird nur sie, der Bestand bleibt.
+
+        None heißt: keine Antwort oder ein Fehler, der über die Adresse nichts sagt.
+        """
+        kennung = self._kennung(oid)
+        if any(d.get("id") == kennung for d in self.devices):
+            return True
+        praefix = self._praefix_aus_oid(oid)
+        if (funktion := self.funktionen_der_geraete().get(praefix)) is None:
+            return False
+        meta, fehlt, _luecken = await self._metadaten_lesen([oid])
+        if oid not in meta:
+            return False if oid in fehlt else None
+        probe = copy(self)
+        probe.devices, probe.oids, probe.aufgenommen = [], set(), frozenset({kennung})
+        layers = get_layers(funktion["fctType"]) or {}
+        probe._kandidaten_anlegen({oid: self._gnmn(praefix, oid)}, set(), layers, funktion, praefix)
+        return any(probe._deskriptor_verfeinern(d, meta[oid], meta) for d in probe.devices)
+
+    async def aufgenommene_nachlegen(self) -> bool:
+        """Aufgenommene Adressen ohne Deskriptor einzeln anlegen, ohne die Menüs der Anlage zu lesen.
+
+        False heißt: Eine Adresse liegt an keiner bekannten Funktion; das klärt nur die volle Erkennung.
+        """
+        offen = self.aufgenommen - {d.get("id") for d in self.devices} - self.aufgenommen_geprueft
+        funktionen = self.funktionen_der_geraete()
         je_funktion = {
             praefix: {
                 oid: gnmn

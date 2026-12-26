@@ -97,6 +97,22 @@ def _sitzungen(hass: HomeAssistant) -> dict[str, Offen]:
     return hass.data.setdefault(_DATEN, {})
 
 
+def vormerkungen(hass: HomeAssistant, client: Any) -> dict[str, bool]:
+    """Die Tipps auf „Aufnehmen“ aller offenen Sitzungen einer Steuerung."""
+    tipps: dict[str, bool] = {}
+    for offen in _sitzungen(hass).values():
+        if offen.sitzung.client is client:
+            tipps |= offen.vormerkungen
+    return tipps
+
+
+def vormerkungen_leeren(hass: HomeAssistant, client: Any) -> None:
+    """Die Tipps einer Steuerung vergessen, weil das Speichern sie übernommen hat."""
+    for offen in _sitzungen(hass).values():
+        if offen.sitzung.client is client:
+            offen.vormerkungen.clear()
+
+
 @callback
 def _oeffnung_zaehlen(hass: HomeAssistant, entry_id: str, host: str) -> None:
     """Jede neue Sitzung liest alle Menüs; die Karte „Abruf“ zählt sie je Steuerung und Tag."""
@@ -133,7 +149,9 @@ def _schliessen(hass: HomeAssistant, kennung: str, anwenden: bool = True) -> Non
     if offen is None:
         return
     if anwenden and offen.vormerkungen:
-        aufnehmen.anwenden(hass, offen.entry_id, offen.sitzung.client, offen.vormerkungen)
+        client, wahl = offen.sitzung.client, offen.vormerkungen
+        if aufnehmen.anwenden(hass, offen.entry_id, client, wahl) == aufnehmen.GLEICH:
+            hass.config_entries.async_schedule_reload(offen.entry_id)
     if offen.aufraeumen is not None:
         offen.aufraeumen()
     if offen.aufgabe is not None:
