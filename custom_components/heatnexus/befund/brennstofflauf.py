@@ -169,3 +169,36 @@ def liefern(
         neu["seit_gezaehlt"] = roh.get(heute.isoformat(), 0.0)
     ablegen(archiv, prefix, vorgabe_, neu)
     return any(neu.get(feld) != lager.get(feld) for feld in ("bestand", "seit"))
+
+
+def lieferung_aendern(
+    archiv: Any,
+    prefix: str,
+    vorgabe_: dict[str, Any],
+    nr: int,
+    neu: dict[str, Any] | None,
+    heute: date,
+) -> bool:
+    """Eine Lieferung ändern (`neu`) oder löschen (`None`); ob die Rechnung sie neu gebucht hat.
+
+    Schiebt der neue Liefertag sie über einen Sensoreintrag, wird sie gelöscht und neu eingetragen.
+    """
+    lager = vorgabe_ | archiv.lager(prefix)
+    alt = lager["lieferungen"][nr]
+    ziel = brennstoff.mit_angaben(alt, neu or {})
+    if neu is None or not brennstoff.ueber_sensor(lager, alt["tag"], ziel["tag"]):
+        ablegen(archiv, prefix, vorgabe_, brennstoff.lieferung_bearbeiten(lager, nr, neu))
+        return False
+    ablegen(archiv, prefix, vorgabe_, brennstoff.lieferung_bearbeiten(lager, nr, None))
+    return liefern(
+        archiv,
+        prefix,
+        vorgabe_,
+        ziel["menge"],
+        None,
+        heute,
+        ziel.get("preis"),
+        ziel.get("notiz"),
+        date.fromisoformat(ziel["tag"]),
+        ziel.get("saecke"),
+    )

@@ -28,6 +28,7 @@ from .abgasziele import AbgasZiel
 from .brennstofflauf import (
     einstellung,
     liefern,
+    lieferung_aendern,
     verbrauch_roh,
     vorgabe,
     vorrat_jetzt,
@@ -347,8 +348,8 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             and brennstoff.zuletzt_eingetragen(s.archiv.lager(self._ziel.prefix)) == lieferung
         )
         vorher = self._vorrat_jetzt()
-        self._lieferung_setzen(lieferung, felder)
-        if letzte:
+        neu_gebucht = self._lieferung_setzen(lieferung, felder)
+        if letzte or neu_gebucht:
             await self._warnlevel_abgleichen(vorher)
 
     def _vorrat_jetzt(self) -> float | None:
@@ -366,9 +367,10 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             return
         await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, jetzt)
 
-    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> None:
+    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> bool:
+        """Die Änderung ablegen; ob die Lieferung dabei neu gebucht wurde."""
         if (s := self._sammler) is None:
-            return
+            return False
         lager = s.archiv.lager(self._ziel.prefix)
         if (nr := brennstoff.platz_der_lieferung(lager, lieferung)) is None:
             raise mit_text(ServiceValidationError, "lieferung_unbekannt", lieferung=lieferung)
@@ -379,7 +381,13 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             and eintrag.get("rest") is not None
         ):
             raise mit_text(ServiceValidationError, "rest_nur_heute")
-        self._speichern(brennstoff.lieferung_bearbeiten(lager, nr, neu))
+        heute = dt_util.now().date()
+        neu_gebucht = lieferung_aendern(
+            s.archiv, self._ziel.prefix, self._vorgabe(), nr, neu, heute
+        )
+        s.speichern()
+        s.aktualisieren()
+        return neu_gebucht
 
 
 class BrennstoffEinstellung(_Lager, NumberEntity):

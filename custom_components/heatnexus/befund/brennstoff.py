@@ -535,6 +535,31 @@ def lieferung_bearbeiten(
     return gueltig(ergebnis)
 
 
+def _grenzen(lager: dict[str, Any]) -> list[str]:
+    """Je Sensoreintrag der letzte Liefertag, der noch davor zählt.
+
+    „Max“ und ein Messwert können die Lieferung ihres Tages schon gesehen haben, „Min“ nicht.
+    """
+    lieferungen = lager.get("lieferungen") or []
+    grenzen = {_vortag(e["tag"]) for e in lieferungen if e.get("gemessen") == "min"}
+    # Ein „Max“ bleibt in dem Eintrag stehen, der es abgelöst hat, und in dem „Min“, das ab ihm lernte.
+    traeger = [lager, *lieferungen, *(e.get("grundlage") or {} for e in lieferungen)]
+    volle = (t["max"] for t in traeger if t.get("max"))
+    grenzen |= {voll["seit"] for voll in volle if not voll.get("gerechnet")}
+    for zeit, _ in lager.get("gemessen") or []:
+        grenzen |= {zeit[:10], _vortag(zeit[:10])}
+    return sorted(grenzen)
+
+
+def _vortag(tag: str) -> str:
+    return (date.fromisoformat(tag) - timedelta(days=1)).isoformat()
+
+
+def ueber_sensor(lager: dict[str, Any], alt: str, neu: str) -> bool:
+    """Ob ein neuer Liefertag die Lieferung über einen Sensoreintrag schiebt; dann zählt sie anders."""
+    return any((alt <= grenze) != (neu <= grenze) for grenze in _grenzen(lager))
+
+
 def _haelt_fest(eintrag: dict[str, Any]) -> bool:
     """Ob ein Rest oder ein Sensor den Stand an diesem Eintrag bestimmt, was auch davor war."""
     return eintrag.get("rest") is not None or any(
@@ -611,13 +636,8 @@ def _korrekturen_ohne(
     return korrekturen
 
 
-def _lieferung_geaendert(
-    lager: dict[str, Any],
-    lieferungen: list[dict[str, Any]],
-    nr: int,
-    neu: dict[str, Any],
-) -> dict[str, Any]:
-    alt = lieferungen[nr]
+def mit_angaben(alt: dict[str, Any], neu: dict[str, Any]) -> dict[str, Any]:
+    """Der Eintrag einer Lieferung mit den genannten neuen Angaben."""
     geaendert = dict(alt)
     for feld in ("menge", "tag"):
         if neu.get(feld) is not None:
@@ -631,7 +651,17 @@ def _lieferung_geaendert(
             geaendert.pop(feld, None)
         elif feld in neu:
             geaendert[feld] = neu[feld]
-    lieferungen[nr] = geaendert
+    return geaendert
+
+
+def _lieferung_geaendert(
+    lager: dict[str, Any],
+    lieferungen: list[dict[str, Any]],
+    nr: int,
+    neu: dict[str, Any],
+) -> dict[str, Any]:
+    alt = lieferungen[nr]
+    lieferungen[nr] = mit_angaben(alt, neu)
     aenderung = None
     ergebnis = dict(lager) | {"lieferungen": lieferungen}
     if neu.get("menge") is not None and not alt.get("stand_gemessen"):
@@ -796,21 +826,20 @@ def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date
     """Womit das Fenster den Vorrat nach einer Lieferung ankündigt, wo ein Sensor ihn bestimmt.
 
     Bis `fest_bis` ändert eine Lieferung den Vorrat nicht, weil der Sensor sie schon gesehen hat; bis
-    `min_bis` steht sie vor „Min“, und auch das Warnlevel Lagerraum bleibt.
+    `min_bis` steht sie vor „Min“, und auch das Warnlevel Lagerraum bleibt. Schiebt ein neuer Liefertag
+    sie über eine der `grenzen`, zählt sie wie neu eingetragen.
     """
-
-    def vortag_von(tag: str) -> str:
-        return (date.fromisoformat(tag) - timedelta(days=1)).isoformat()
-
+    if not (grenzen := _grenzen(lager)):
+        return {}
     reihe, voll = lager.get("gemessen") or [], lager.get("max")
     vor_min = [
-        vortag_von(e["tag"]) for e in lager.get("lieferungen") or [] if e.get("gemessen") == "min"
+        _vortag(e["tag"]) for e in lager.get("lieferungen") or [] if e.get("gemessen") == "min"
     ]
-    fest = vor_min + [vortag_von(zeit[:10]) for zeit, _ in reihe[-1:]]
+    fest = vor_min + [_vortag(zeit[:10]) for zeit, _ in reihe[-1:]]
     fest += [voll["seit"]] if voll else []
-    if not fest:
-        return {}
-    stand: dict[str, Any] = {"fest_bis": max(fest)}
+    stand: dict[str, Any] = {"grenzen": grenzen}
+    if fest:
+        stand["fest_bis"] = max(fest)
     if vor_min:
         stand["min_bis"] = max(vor_min)
     if reihe:

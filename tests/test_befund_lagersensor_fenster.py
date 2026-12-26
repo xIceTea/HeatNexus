@@ -40,6 +40,8 @@ def faelle() -> list[str]:
         "Balken: gegen den vollen Bestand, der Rest ist frei",
         "Lieferung nicht eingetragen: der Tag ist leer und liegt vor dem Sensorstand",
         "Vorschau der Lieferung: ab dem Stand vor der Messung",
+        "Vor „Min“ nachgetragen: kein Satz zum Warnlevel",
+        "Liefertag über „Min“ hinweg: der Satz zum Warnlevel erscheint",
         "Vorschau der Lieferung: „Max“ begrenzt",
     ],
 )

@@ -360,12 +360,18 @@ export const BefundEingabeMixin = (Basis) =>
     }
 
     /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; nur bei der letzten Befüllung und neuem Vorrat. */
-    _warnlevelNachAenderung(b, l, menge) {
-      if (!l.zuletzt_eingetragen) return null;
+    _warnlevelNachAenderung(b, l, menge, liefertag) {
+      const { grenzen = [], min_bis: minBis = "" } = (b.angaben || {}).lieferstand || {};
+      if (!l.zuletzt_eingetragen && !grenzen.length) return null;
+      // Über einen Sensorstand hinweg bucht der Server neu, den Wert kennt nur er; vor dem letzten „Min“ bleibt der Vorrat.
+      const neuGebucht = () => {
+        const [alt, neu] = [l.tag, liefertag.value];
+        return neu !== "" && (alt > minBis || neu > minBis) && grenzen.some((g) => (alt <= g) !== (neu <= g));
+      };
       return this._warnlevelSatz(b, () => {
         const m = feldMenge(menge);
-        return m ? this._vorratNachMenge(b, l, m) : null;
-      });
+        return m && l.zuletzt_eingetragen && !neuGebucht() ? this._vorratNachMenge(b, l, m) : null;
+      }, neuGebucht);
     }
 
     /** Ändern oder Löschen ist auch dann gespeichert, wenn nur das Warnlevel an der Steuerung scheitert. */
@@ -462,7 +468,7 @@ export const BefundEingabeMixin = (Basis) =>
             [this._t("Lieferant oder Hersteller"), notiz, ""],
             [this._t("Liefertag"), liefertag, ""],
           ],
-          zusatz: this._warnlevelNachAenderung(b, l, menge),
+          zusatz: this._warnlevelNachAenderung(b, l, menge, liefertag),
           lesen: () => {
             const m = feldZahl(menge);
             const p = feldZahl(preis);

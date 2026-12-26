@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date, timedelta
 
 import pytest
 
 from . import test_befund_ha as _b
+from . import test_befund_lagersensor as _l
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -303,3 +305,133 @@ async def test_ein_ueberholtes_max_faellt_beim_start_weg(hass, anlage, freezer):
     sammler.archiv.lager_setzen(KESSEL, alt | {"max": voll})
     await _zuordnen(hass, sammler, max=MAX, voll=5.0)
     assert _bestand(sammler) == 2.0
+
+
+def _min_erreicht(a):
+    """3 t am Start, „Min“ am Tag 80 mit 0,5 t: gelernt 0,625."""
+    a.liefern(0, 3.0)
+    a.melden(0, "min", False, 0.5)
+    a.melden(79.5, "min", False, 0.5)
+    a.melden(80, "min", True, 0.5)
+
+
+def _hinter_min(a):
+    _min_erreicht(a)
+    a.liefern(81, 3.0)
+
+
+def _vor_min(a):
+    _min_erreicht(a)
+    a.liefern(81, 3.0, liefertag=30)
+
+
+def _max_erreicht(a):
+    """„Max“ am Tag 80 mit 6 t; gerechnet lag noch 1 t im Lager."""
+    a.liefern(0, 5.0)
+    a.melden(79.9, "max", False, 6.0)
+    a.melden(80, "max", True, 6.0)
+
+
+def _hinter_max(a):
+    _max_erreicht(a)
+    a.liefern(81, 5.0)
+
+
+def _vor_max(a):
+    _max_erreicht(a)
+    a.liefern(82, 5.0, liefertag=80)
+
+
+def _max_vor_min(a):
+    """Die Lieferung zu „Max“; „Min“ am Tag 160 lernte ab „Max“."""
+    _max_erreicht(a)
+    a.liefern(80, 2.0)
+    a.melden(80.5, "min", False, 1.6)
+    a.melden(159.6, "min", False, 1.6)
+    a.melden(160, "min", True, 1.6)
+
+
+def _gemessen(a, *werte):
+    from custom_components.heatnexus.befund import lagersensor
+
+    for nr, wert in werte:
+        a.lager = lagersensor.messen(a.lager, wert, _l.tag(nr))
+
+
+def _heute_statt_vorgestern(a):
+    """5 t am Tag 80 geliefert, am Tag 82 mit diesem Datum eingetragen; danach wieder gemessen."""
+    _gemessen(a, (79, 1.0), (80.1, 6.0), (81, 5.95), (82, 5.9))
+    a.liefern(82, 5.0)
+    _gemessen(a, (82.1, 5.9))
+
+
+def _vorgestern_statt_gestern(a):
+    _gemessen(a, (79, 1.0), (80, 0.95), (81, 5.9), (82, 5.85))
+    a.liefern(82, 5.0, liefertag=80)
+
+
+@pytest.mark.parametrize(
+    ("aufbau", "heute", "nach", "vorrat_neu", "gelernt"),
+    [
+        (_hinter_min, 82, 30, 0.4, [1.375]),
+        (_vor_min, 82, 81, 3.44, [0.625]),
+        (_hinter_max, 82, 80, 5.9, []),
+        (_vor_max, 82, 81, 6.0, []),
+        (_max_vor_min, 160, 100, 1.6, [1.6]),
+        (_heute_statt_vorgestern, 82, 80, 5.9, []),
+        (_vorgestern_statt_gestern, 82, 81, 5.85, []),
+    ],
+    ids=lambda wert: wert.__name__.strip("_") if callable(wert) else None,
+)
+async def test_ein_liefertag_ueber_den_sensor_hinweg_zaehlt_wie_neu_eingetragen(
+    hass, anlage, freezer, aufbau, heute, nach, vorrat_neu, gelernt
+):
+    from custom_components.heatnexus.befund import brennstoff
+
+    sammler, vorrat, _ = await _beobachtet(hass, anlage)
+    archiv, werte = sammler.archiv, sammler.coordinator.data["oids"]
+    a = _l.Anlage(brennstoff)
+    aufbau(a)
+    freezer.move_to(f"{_l.tag(heute).date()}T10:00:00+00:00")
+    for nr in range(heute + 1):
+        archiv.zaehler_setzen(KESSEL, _l.tag(nr).date().isoformat(), nr * _l.JE_TAG)
+    kennung = max(e["id"] for e in a.lager["lieferungen"] if e["menge"])
+    menge = next(e["menge"] for e in a.lager["lieferungen"] if e["id"] == kennung)
+
+    async def danach(*schritte):
+        archiv.lager_setzen(KESSEL, deepcopy(a.lager))
+        werte[WARNLEVEL] = "1.7"
+        for schritt in schritte:
+            await schritt()
+        return archiv.lager(KESSEL), werte[WARNLEVEL]
+
+    tag = _l.tag(nach).date()
+    geaendert, warnlevel = await danach(lambda: vorrat.async_lieferung_aendern(kennung, tag=tag))
+    neu, warnlevel_neu = await danach(
+        lambda: vorrat.async_lieferung_loeschen(kennung),
+        lambda: vorrat.async_geliefert(menge=menge, tag=tag),
+    )
+    assert geaendert == neu
+    assert geaendert["korrekturen"] == gelernt
+    verbrauch = {t: v * brennstoff.korrektur(geaendert) for t, v in _l.roh(heute).items()}
+    assert brennstoff.bestand(geaendert, verbrauch) == pytest.approx(vorrat_neu, abs=0.01)
+    # An der Steuerung steht derselbe Wert.
+    assert warnlevel == warnlevel_neu
+
+
+async def test_ohne_sensor_aendert_ein_neuer_liefertag_nur_den_tag(hass, anlage, freezer):
+    from custom_components.heatnexus.befund import brennstoff
+
+    sammler, vorrat, client = await _beobachtet(hass, anlage)
+    a = _l.Anlage(brennstoff)
+    a.liefern(0, 3.0)
+    a.liefern(50, 0.0, rest=1.0)
+    a.liefern(60, 4.0)
+    freezer.move_to(f"{_l.tag(82).date()}T10:00:00+00:00")
+    sammler.archiv.lager_setzen(KESSEL, deepcopy(a.lager))
+    await vorrat.async_lieferung_aendern(3, tag=_l.tag(20).date())
+    neu = sammler.archiv.lager(KESSEL)
+    assert neu["lieferungen"][2].pop("tag") == _l.tag(20).date().isoformat()
+    alt = deepcopy(a.lager)
+    del alt["lieferungen"][2]["tag"]
+    assert neu == alt and client.geschrieben == []

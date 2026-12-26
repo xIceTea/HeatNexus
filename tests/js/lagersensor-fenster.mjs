@@ -153,6 +153,30 @@ await fall("Vor „Min“ nachgetragen: kein Satz zum Warnlevel", () => {
   gleich(satz.hidden, false);
 });
 
+await fall("Liefertag über „Min“ hinweg: der Satz zum Warnlevel erscheint", () => {
+  const lieferung = { id: 3, menge: 3, tag: tagVor(2), zuletzt_eingetragen: true, danach: [] };
+  const grenzen = [tagVor(40), tagVor(5)];
+  const oeffnen = (l, stand) => {
+    const { element } = panelBauen();
+    const b = befund({ bestand: 3, lieferungen: [l], lieferstand: stand, lagerraum: { hoechst: 30, gebucht: 3, verbraucht: 0 } });
+    element._lieferungBearbeiten(b, l, l.id);
+    const setzen = (tag) => {
+      feldZu(element, "Liefertag").value = tag;
+      element.shadowRoot.querySelector(".dialog").ausloesen("input");
+      return element.shadowRoot.querySelector(".befund-warnlevel")?.hidden;
+    };
+    return { setzen, text: () => element.shadowRoot.querySelector(".befund-warnlevel").textContent };
+  };
+  const stand = { fest_bis: tagVor(5), min_bis: tagVor(5), grenzen };
+  const hinter = oeffnen(lieferung, stand);
+  gleich([hinter.setzen(tagVor(3)), hinter.setzen(tagVor(9))], [true, false]);
+  if (!hinter.text().includes("neu ein")) throw new Error(hinter.text());
+  // Beide Tage vor dem letzten „Min“: Der Vorrat bleibt, geschrieben wird nichts.
+  const vor = oeffnen({ ...lieferung, tag: tagVor(50), zuletzt_eingetragen: undefined, danach: null }, stand);
+  gleich([vor.setzen(tagVor(20)), vor.setzen(tagVor(1))], [true, false]);
+  gleich(oeffnen({ ...lieferung, zuletzt_eingetragen: undefined }, undefined).setzen(tagVor(9)), undefined);
+});
+
 await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
   setzen({ Menge: "4" });

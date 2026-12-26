@@ -461,7 +461,8 @@ def test_die_vorschau_der_lieferung_zaehlt_ab_dem_messwert_vom_vortag(bs, ls, an
     messen(ls, anlage, 10, 5.0)
     messen(ls, anlage, 10.1, 5.0)
     stand = bs.befund(anlage.lager, anlage.verbrauch(10), tag(10).date()).angaben["lieferstand"]
-    assert stand == {"fest_bis": tag(9).date().isoformat(), "davor": 0.95}
+    grenzen = [tag(nr).date().isoformat() for nr in (8, 9, 10)]
+    assert stand == {"fest_bis": grenzen[1], "davor": 0.95, "grenzen": grenzen}
     anlage.liefern(10, 4.0)
     assert anlage.vorrat(10) == 4.95
 
