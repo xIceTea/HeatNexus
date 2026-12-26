@@ -56,7 +56,8 @@ def _starts(lauf: dict[str, Any], zeit: datetime, zaehler: float) -> float:
         for p in lauf.get("proben") or []
         if (t := _zeit(p[0])) is not None and zeit - t <= STARTS_FENSTER
     ]
-    if proben and zaehler < proben[-1][1]:
+    # Auch eine zurückgestellte Uhr beginnt neu: Sonst lägen bis zu zwei Stunden im Fenster.
+    if proben and (zaehler < proben[-1][1] or _zeit(proben[-1][0]) > zeit):  # type: ignore[operator]
         proben = []
     proben.append([zeit.isoformat(), zaehler])
     lauf["proben"] = proben
