@@ -123,8 +123,8 @@ Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
 Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
 Der farbige Teil des Balkens zeigt, wie viel Zeit noch bleibt. Im Fenster einer
 Kachel klappt „Zuletzt erledigt“ die Liste der erledigten Tage auf, neueste zuerst, je mit dem Vermerk
-„automatisch“ oder „von Hand“. Dort lässt sich ein Datum nachtragen oder ein
-Tag wieder löschen. An einer AeroWIN steht dort der Tag der letzten
+„automatisch“ oder „von Hand“. Dort lässt sich ein Tag wieder löschen.
+„Datum nachtragen“ fügt einen weiteren Tag hinzu oder ändert den letzten. An einer AeroWIN steht dort der Tag der letzten
 Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unter
 „Läuft von selbst“ nennt die Karte an der BioWIN 2 den Tag der nächsten
 Ascheaustragung.
