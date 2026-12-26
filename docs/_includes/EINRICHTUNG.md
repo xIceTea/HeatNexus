@@ -446,7 +446,7 @@ Je Quelle werden angegeben:
 
 Der zweite Schritt fragt nur ab, was zur gewählten Bedingung gehört:
 
-- Beim **Zustand** die Zustände, die als an gelten. Meldet die Entität Klartext
+- Beim **Zustand** die Zustände, in denen die Quelle Wärme liefert. Meldet die Entität Klartext
   statt „an" und „aus", ist die Auswahl Pflicht: „Solaranlage aktiv" gilt dann
   als liefernd, jeder andere Text als aus. Fehlt ein Zustand in der Liste,
   lässt er sich eintragen.

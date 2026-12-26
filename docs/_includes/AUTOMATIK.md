@@ -285,7 +285,7 @@ kehrt die Steuerung also von selbst zur Heizkurve zurück. Im Absenkbetrieb
 schreibt die Automatik nichts, und jeder andere Eingriff geht vor.
 
 **Der Start.** Beim Einschalten spielt die Automatik die sieben Tage davor aus
-dem Rekorder nach; das Protokoll zeigt diese Schritte als nachgespielt. Für
+dem Rekorder nach; das Protokoll zeigt diese Schritte als vorberechnet. Für
 jeden fehlenden Tag beobachtet sie einen Tag lang. Danach schreibt sie im Modus
 „Automatisch“, außer in einer Rechenwoche der Messung.
 

@@ -64,7 +64,7 @@ Weboberfläche der Anlage unter `http://<IP der Anlage>` nach, ob das Gerät dor
 Steht das Gerät in Home Assistant, liefert aber keine Werte, nennt es ein Eintrag unter
 *Einstellungen → System → Reparaturen*.
 
-## Entitäten ohne Datenpunkt
+## Entitäten ohne Werte
 
 Liefert die Anlage einen Wert nicht mehr, werden die betroffenen Entitäten
 abgeschaltet und bleiben stehen. Name, Symbol, Bereich und Verlauf bleiben damit
