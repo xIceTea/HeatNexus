@@ -211,6 +211,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._speichern_ruhig = speichern_ruhig or speichern
         self._speichern_sofort = speichern_sofort or speichern
         self._gespeichert: tuple[Any, ...] | None = None
+        self._nur_ww_gesichert = False
         self._prognose_quelle = prognose
         self._prognose_gesichert = prognose_gesichert or (lambda _wetter, _art: None)
         z = zustand or {}
@@ -256,6 +257,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._prognose_fehlt_seit: datetime | None = None
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
+        self._fenster_offen_seit: datetime | None = None
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
@@ -893,12 +895,17 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._speichern_ruhig()
             return
         # Nur Warmwasser läuft an der Steuerung nie ab; nach einem Absturz weiß nur der Speicher davon.
-        davor = self._gespeichert[1].saison if self._gespeichert else None
+        davor, self._nur_ww_gesichert = self._nur_ww_gesichert, self._nur_ww_moeglich()
         self._gespeichert = merkmal
-        if self.gedaechtnis.saison == regel.NUR_WW != davor:
+        if self._nur_ww_gesichert and not davor:
             self._speichern_sofort()
         else:
             self._speichern()
+
+    def _nur_ww_moeglich(self) -> bool:
+        """Ob nur Warmwasser gilt oder gelten kann, weil die Antwort der Steuerung fehlt."""
+        offen = (a.art for u in self.steller.unbestaetigt for a in u.entscheidung.aktionen)
+        return self.gedaechtnis.saison == regel.NUR_WW or "nur_ww" in offen
 
     # --- Empfehlung ----------------------------------------------------------
     def _offenes_laden(self, z: dict[str, Any]) -> None:
@@ -1444,7 +1451,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
             return eingaben.temperatur(self.zahl(self.konfig["aussen"]), eingaben.AUSSEN_BEREICH)
-        return self._wert("/0/0/0")
+        return self._aussen_anlage()
+
+    def _aussen_anlage(self) -> float | None:
+        """`0/0` Aussentemperatur der Anlage; ein defekter Fühler meldet dort etwa −51 °C."""
+        return eingaben.temperatur(self._wert("/0/0/0"), eingaben.AUSSEN_BEREICH)
 
     def _daempfen(self, jetzt: datetime) -> None:
         if (at := self._aussen()) is None:
@@ -1582,9 +1593,15 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return self._fenster_bis is not None and jetzt < self._fenster_bis
 
     def _fenster_seit(self) -> datetime | None:
-        """Seit wann der am längsten offene Fensterkontakt offen meldet."""
-        zustaende = (self.hass.states.get(kennung) for kennung in self.konfig["fenster"])
-        return min((z.last_changed for z in zustaende if z and z.state == "on"), default=None)
+        """Seit wann ein Fensterkontakt offen meldet; ein kurzer Aussetzer beginnt nicht von vorn."""
+        zustaende = [z for k in self.konfig["fenster"] if (z := self.hass.states.get(k))]
+        offen = [z.last_changed for z in zustaende if z.state == "on"]
+        if offen:
+            self._fenster_offen_seit = self._fenster_offen_seit or min(offen)
+            return self._fenster_offen_seit
+        if all(z.state == "off" for z in zustaende):
+            self._fenster_offen_seit = None
+        return None
 
     def _abwesend(self, jetzt: datetime) -> bool | None:
         """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
@@ -1694,7 +1711,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             grenze_absenk=self.grenze_absenk(),
             absenkung_moeglich=self._wert("/2/10/0") is not None,
             restzeit=self._restzeit_jetzt(jetzt),
-            at_steuerung=self._wert("/0/0/0"),
+            at_steuerung=self._aussen_anlage(),
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
             pausenende_zaehlt=self._pausenende_zaehlt(),

@@ -513,11 +513,19 @@ def _zurueck(lage: Lage, g: Gedaechtnis, grund: str) -> Entscheidung:
     )
 
 
+def _waerme_moeglich(lage: Lage, w: Werte) -> bool:
+    """Ob der Heizkreis nach der Außentemperatur gebraucht werden kann; ohne Messwert ja."""
+    ab = grenze(lage, w) + w.hysterese
+    return any(at is None or at <= ab for at in (lage.at, lage.at_gedaempft))
+
+
 def _sicherheit(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     # Frost zählt nur bei abgeschaltetem Heizkreis; kalte klare Tage bringen die meiste Sonne.
     # Der kältere Fühler gilt: Ein eigener Außenfühler kann stehen geblieben sein.
     at = min((x for x in (lage.at, lage.at_steuerung) if x is not None), default=None)
-    fehlen = [x for x in (lage.daten_fehlen_seit, lage.raeume_fehlen_seit) if x is not None]
+    # Fehlen nur einzelne Räume, eilt die Rückkehr nicht, solange es über der Heizgrenze warm ist.
+    raeume_fehlen = lage.raeume_fehlen_seit if _waerme_moeglich(lage, w) else None
+    fehlen = [x for x in (lage.daten_fehlen_seit, raeume_fehlen) if x is not None]
     if g.saison == NUR_WW and at is not None and at < AT_FROST:
         anlass = f"Außen {_zahl(at)}\u202f°C"
     elif lage.raum is not None and lage.raum < RAUM_MIN:
@@ -576,7 +584,8 @@ def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entsch
     # Nur Warmwasser läuft an der Steuerung nie ab; ein hängender Kontakt darf die Rückkehr nicht sperren.
     ruht = Entscheidung(Zustand.FENSTER, (), FENSTER_TEXT, g)
     lange = lage.fenster_seit and dauer(lage.fenster_seit, lage.jetzt) >= FENSTER_MAX
-    if lange and g.saison == NUR_WW and soll is not None and lage.raum is not None:
+    raeume_da = lage.raum is not None and lage.raeume_fehlen_seit is None
+    if lange and g.saison == NUR_WW and soll is not None and raeume_da:
         return _rueckkehr_ohne_prognose(lage, g, soll, w) or ruht
     return ruht
 

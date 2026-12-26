@@ -107,6 +107,25 @@ def test_fehlen_die_meisten_raeume_endet_nur_ww_nach_zwei_stunden(m, w, stunden,
     assert [a.art for a in e.aktionen] == aktionen
 
 
+def test_fehlende_raeume_beenden_nur_ww_im_sommer_nicht(m, w):
+    """Fühler mit gleichem Wert über Stunden gelten als stumm; bei 26 °C außen eilt nichts."""
+    seit = MORGEN - timedelta(hours=5)
+    stand = lage(m, at=26.0, at_gedaempft=24.0, raum=24.5, raeume_fehlen_seit=seit, betriebswahl=6)
+    assert m.entscheiden(stand, nur_ww(m, timedelta(days=5)), w).aktionen == ()
+
+
+def test_offener_kontakt_wartet_auf_die_meisten_raeume(m, w):
+    stand = lage(
+        m,
+        raum=18.0,
+        fenster_offen=True,
+        fenster_seit=MORGEN - timedelta(hours=1),
+        raeume_fehlen_seit=MORGEN - timedelta(minutes=10),
+        betriebswahl=6,
+    )
+    assert m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w).aktionen == ()
+
+
 def test_frostschutz_nimmt_den_kaelteren_aussenfuehler(m, w):
     stand = lage(m, at=19.0, at_steuerung=-8.0, betriebswahl=6)
     e = m.entscheiden(stand, nur_ww(m, timedelta(days=1)), w)

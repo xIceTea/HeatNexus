@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .. import strompreis, strompreis_stand, waermequelle
-from ..automatik.eingaben import raum_messung, raumwert
+from ..automatik.eingaben import RAUM_BEREICH, raum_messung, raumwert, temperatur, zahl
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
@@ -433,12 +433,14 @@ class Sammler:
         zustand = self.hass.states.get(entity_id) if entity_id else None
         if zustand is None:
             return None
-        messung = raum_messung(entity_id, zustand.state, zustand.attributes)
         einheit = zustand.attributes.get("unit_of_measurement")
-        if messung is None or einheit not in TemperatureConverter.VALID_UNITS:
+        grad = zahl(zustand.state)
+        if grad is None or einheit not in TemperatureConverter.VALID_UNITS:
+            messung = raum_messung(entity_id, zustand.state, zustand.attributes)
             return messung.ist if messung else None
         # Siegert rechnet in °C; ein Fühler in °F oder K wird umgerechnet.
-        return TemperatureConverter.convert(messung.ist, einheit, UnitOfTemperature.CELSIUS)
+        celsius = TemperatureConverter.convert(grad, einheit, UnitOfTemperature.CELSIUS)
+        return temperatur(celsius, RAUM_BEREICH)
 
     def _wert(self, prefix: str, adresse: str) -> float | None:
         return get_oid_value(self.coordinator, adresse, prefix)

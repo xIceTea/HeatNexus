@@ -3469,6 +3469,49 @@ async def test_haengender_fensterkontakt_haelt_nur_warmwasser_nicht_fest(hass, s
     assert sz.geschrieben == [(f"{PREFIX}/3/50/0", "1")]
 
 
+async def test_defekter_aussenfuehler_der_anlage_haelt_nur_warmwasser_nicht_auf(hass, szenario):
+    """`0/0` Aussentemperatur meldet bei einem Defekt −51 °C; der eigene Fühler misst weiter."""
+    hass.states.async_set("sensor.aussen", "20.5", {"device_class": "temperature"})
+    sz = await szenario(ws=False, aussen="sensor.aussen", modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "-51.0"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+
+
+async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenario):
+    sofort = []
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit._speichern_sofort = lambda: sofort.append(1)
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    echt = sz.laufzeit.steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        raise _OhneAntwort("keine Antwort")
+
+    sz.laufzeit.steller._schreiben = schreiben
+    await sz.takte()
+    assert sofort
+
+
+async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
+    laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
+    hass.states.async_set("binary_sensor.fenster", "on")
+    beginn = laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set("binary_sensor.fenster", "unavailable")
+    assert laufzeit._fenster_seit() is None
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() == beginn
+    hass.states.async_set("binary_sensor.fenster", "off")
+    laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() > beginn
+
+
 async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):
     hass.states.async_set("sensor.aussen", "85", {"device_class": "temperature"})
     laufzeit = (await szenario(ws=False, aussen="sensor.aussen")).laufzeit
