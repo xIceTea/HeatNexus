@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
+import math
 import re
 from typing import Any
 
@@ -101,8 +102,11 @@ def parse_value(value: Any, as_type: type = float, oid: str | None = None) -> An
     try:
         if as_type is int:
             return int(float(value))
-        return as_type(value)
-    except (ValueError, TypeError):
+        wert = as_type(value)
+        if isinstance(wert, float) and not math.isfinite(wert):
+            raise ValueError("nicht endlich")
+        return wert
+    except (ValueError, TypeError, OverflowError):
         _LOGGER.debug("Wert %r von %s nicht lesbar", value, oid)
         return None
 

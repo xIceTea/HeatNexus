@@ -49,7 +49,7 @@ def _verbindung(host: str, port: int | None, passwort: str, benutzer: str) -> An
 def _ganzzahl(wert: Any) -> int | None:
     try:
         return int(float(wert))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

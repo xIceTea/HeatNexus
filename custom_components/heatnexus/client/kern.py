@@ -152,8 +152,15 @@ class WindhagerHttpClient(
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
+    def _zaehlerpruefung_anlegen(self) -> None:
+        """Zähler, ihr letzter Stand und die, deren kleinerer Stand noch auf Bestätigung wartet."""
+        self._zaehler: set[str] = set()
+        self._zaehlerstand: dict[str, float] = {}
+        self._rueckschritte: set[str] = set()
+
     def _objekte_anlegen(self) -> None:
         """Zeitprogramme und Textobjekte des object-Endpunkts."""
+        self._zaehlerpruefung_anlegen()
         # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
         # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
         # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).

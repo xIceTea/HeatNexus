@@ -210,3 +210,72 @@ async def test_eine_zurueckgesetzte_stoerung_bleibt_zurueckgesetzt(client):
 
     assert daten["status"] == {"60": "PUR 09  OK"}
     assert daten["stoerspeicher"] == []
+
+
+LAUFZEIT = "/1/60/0/2/81/0"
+
+
+def _staende(client, *staende):
+    ergebnis = []
+    for stand in staende:
+        client._gelesenes_uebernehmen([(LAUFZEIT, stand)])
+        ergebnis.append(client._letzte_werte[LAUFZEIT])
+    return ergebnis
+
+
+def test_eine_einzelne_falsche_null_erreicht_den_zaehler_nicht(client):
+    """`2/81` Betriebsstunden läuft nur aufwärts; ein Aussetzer zählte sonst alles doppelt."""
+    assert _staende(client, "10000", "10003", "0") == ["10000", "10003", "10003"]
+    assert LAUFZEIT in client._rest
+    assert _staende(client, "10003", "10004") == ["10003", "10004"]
+
+
+def test_ein_bestaetigter_neubeginn_gilt(client):
+    """Nach dem Tausch der Platine beginnt das Zählwerk von vorn."""
+    assert _staende(client, "10003", "0", "0", "1") == ["10003", "10003", "0", "1"]
+
+
+def test_ein_messwert_darf_sofort_fallen(client):
+    client._gelesenes_uebernehmen([("/1/60/0/0/7/0", "70")])
+    client._gelesenes_uebernehmen([("/1/60/0/0/7/0", "0")])
+    assert client._letzte_werte["/1/60/0/0/7/0"] == "0"
+
+
+@pytest.mark.parametrize("wert", ["nan", "inf", "-inf"])
+def test_was_keine_endliche_zahl_ist_zaehlt_als_fehlend(client, wert):
+    assert client._wert_oder_none(wert) is None
+
+
+def test_eine_leermarke_vor_der_null_hebelt_die_bestaetigung_nicht_aus(client):
+    assert _staende(client, "10003", None, "0", "10004") == ["10003", None, None, "10004"]
+
+
+@pytest.mark.parametrize("wert", ["01E40000", "0501340e1234"])
+def test_ein_hextext_bleibt_erhalten(client, wert):
+    assert client._wert_oder_none(wert) == wert
+
+
+@pytest.mark.parametrize(
+    ("oid", "einheit", "geschuetzt"),
+    [
+        ("/1/60/0/52/81/0", "kWh", True),
+        ("/1/60/0/43/17/0", "kg", False),
+        ("/1/60/0/23/103/0", "kg", True),
+    ],
+)
+def test_welche_zaehler_eine_bestaetigung_brauchen(client, oid, einheit, geschuetzt):
+    """Eine Restmenge in kg zählt abwärts, ein Energiezähler nicht."""
+    client.devices = [
+        {
+            "id": "z",
+            "oid": oid,
+            "type": "sensor",
+            "fct_type": 9,
+            "state_class": "total_increasing",
+            "unit": einheit,
+        }
+    ]
+    client._compute_poll_oids()
+    client._gelesenes_uebernehmen([(oid, "5000")])
+    client._gelesenes_uebernehmen([(oid, "0")])
+    assert client._letzte_werte[oid] == ("5000" if geschuetzt else "0")
