@@ -58,7 +58,7 @@ def test_je_code_anzahl_und_letzter_tag():
     assert _messen(anlage, archiv)
     stand = _liste(anlage, archiv)
     assert [(z["code"], z["anzahl"], z["zuletzt"]) for z in stand["zeilen"]] == [
-        ("FE 346", 2, "2026-12-19"),
+        ("Fehler 346", 2, "2026-12-19"),
         ("AL 255", 1, "2026-12-20"),
     ]
     assert stand["zeilen"][0]["text"] == "Verkleidungstür offen"
@@ -111,7 +111,7 @@ def test_die_verbindung_zum_bediengeraet_steht_zusammen_am_ende():
     _messen(anlage, archiv)
     zeilen = _liste(anlage, archiv)["zeilen"]
     assert [(z["code"], z["anzahl"], z["verbindung"]) for z in zeilen] == [
-        ("FE 346", 1, False),
+        ("Fehler 346", 1, False),
         ("AL 187 · FE 387", 2, True),
     ]
 
