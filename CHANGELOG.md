@@ -220,6 +220,7 @@ wenn dort Vorabversionen zugelassen sind.
 - InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
 - BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
 - BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
+- Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
