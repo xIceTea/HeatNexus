@@ -198,6 +198,7 @@ const befund = {};
 // --- Beim Anordnen folgt der Fokus der Karte; zwei Namen unterscheiden sich nur in der Ziffer ---
 {
   const { flaeche: ordnen } = bauen();
+  await abwarten();
   const mitTastatur = (knoten) => {
     knoten.matches = (wahl) => wahl === ":focus-visible";
     knoten.focus();

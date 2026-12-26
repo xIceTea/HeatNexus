@@ -76,6 +76,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Panel: Nach einem Ladefehler bleibt die eigene Anordnung erhalten, auch „Im Blick“ und Schnellzugriff.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.

@@ -96,7 +96,19 @@ export const AnordnenMixin = (Basis) =>
     this._einstellungSetzen(teil, "Die Reiterfolge konnte nicht gespeichert werden.");
   }
 
+  /** Der Server ersetzt einen Reiter oder eine Wahl ganz; ohne den geladenen Stand ginge der gespeicherte verloren. */
+  _anordnungGesperrt() {
+    if (this._anordnungFehlt) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+    return Boolean(this._anordnungFehlt);
+  }
+
+  /** Listen und Wahlen je Anlage warten auf den geladenen Stand; ein einzelner Schalter ersetzt nur sich selbst. */
+  _einstellungGesperrt(teil) {
+    return Object.values(teil).some((wert) => wert && typeof wert === "object") && this._anordnungGesperrt();
+  }
+
   _einstellungSetzen(teil, meldung) {
+    if (this._einstellungGesperrt(teil)) return;
     // Ein Klick auf die schon gewählte Kachel baut nichts neu und schreibt nichts.
     const jetzt = this._einstellungen();
     if (Object.entries(teil).every(([schluessel, wert]) => JSON.stringify(jetzt[schluessel]) === JSON.stringify(wert))) return;
@@ -558,6 +570,7 @@ export const AnordnenMixin = (Basis) =>
 
   /** Eine geänderte Anordnung übernehmen, anzeigen und sichern. */
   _anordnungSetzen(anordnung) {
+    if (this._anordnungGesperrt()) return;
     const reiter = this._reiter;
     this._anordnung = { ...this._anordnung, [reiter]: anordnung };
     this._gebaut = false;
@@ -573,11 +586,6 @@ export const AnordnenMixin = (Basis) =>
    * anzufassen.
    */
   _anordnungSichern(reiter, anordnung) {
-    // Der Server ersetzt den ganzen Reiter; ohne den geladenen Stand ginge der gespeicherte verloren.
-    if (this._anordnungFehlt) {
-      this._melden("Die eigene Anordnung konnte nicht geladen werden.");
-      return;
-    }
     this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
     this._speicherNutzlast = { reiter, anordnung };

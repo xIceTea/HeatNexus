@@ -323,6 +323,7 @@ bilanz.palette = { terrakotta: beiWahl, auto: flaeche.style.getPropertyValue("--
     gesendet.push(nachricht);
     return {};
   };
+  await flaeche._anordnungHolen();
   const reiterfolge = () => flaeche.shadowRoot.querySelector(".reiter").children.map((t) => t.dataset.reiter);
   flaeche._anordnung = { ...flaeche._anordnung, einstellungen: { reiter_versteckt: ["hilfe"] } };
   flaeche._gebaut = false;
