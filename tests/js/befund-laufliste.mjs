@@ -97,4 +97,7 @@ pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySele
 pruefen(element._befundLaeufe(befund({ laufliste: [] })) === null && element._befundLaeufe(befund({})) === null, "Ohne Läufe keine Liste", null);
 pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("stehen die Brennerläufe") && !element._befundHilfe(befund({})).includes("stehen die Brennerläufe"), "Die Erklärung nennt die Liste nur mit Läufen", null);
 
+const wirkung = { art: "starts", status: "unauffaellig", angaben: { laufzeit: { prozent: -5 }, starts: { prozent: -12 } } };
+pruefen(!element._befundHilfe(wirkung).includes("bis zur nächsten Reinigung") && element._befundHilfe(wirkung) !== "", "„Wirkung der Automatik“ behält die eigene Erklärung", element._befundHilfe(wirkung));
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

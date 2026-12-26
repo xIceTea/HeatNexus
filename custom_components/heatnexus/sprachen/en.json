@@ -1591,6 +1591,7 @@
   "Bezug": "Reference",
   "aus der Langzeitstatistik nachgerechnet": "recalculated from long-term statistics",
   "Datum nachtragen": "Enter the date",
+  "Der neue Tag ersetzt den {datum}.": "The new day replaces {datum}.",
   "Anpassen": "Adjust",
   "Datum": "Date",
   "Vorrat anpassen": "Adjust stock",
