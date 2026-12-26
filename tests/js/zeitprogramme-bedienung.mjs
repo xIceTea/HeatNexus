@@ -495,6 +495,18 @@ abschnitt("aktivVorn", () => {
   };
 });
 
+// --- Als Zeile in anderen Reitern: dieselbe Regel wie hier ----------------------------
+abschnitt("alsZeile", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const stellen = stellenIn(flaeche);
+  ["sensor.puffer_programm", "sensor.leise"].forEach((entity) => stellen(entity, "Mo-So"));
+  const wert = () => flaeche._zustandstext("sensor.puffer_programm");
+  const aus = wert();
+  stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
+  return { aus, an: wert(), ohneWahl: flaeche._zustandstext("sensor.leise") };
+});
+
 // --- Getrennt: eine Karte je Gruppe, jede mit eigenem Zustand -------------------------
 abschnitt("getrennt", () => {
   const { liste, weitere } = aktivAufbau();

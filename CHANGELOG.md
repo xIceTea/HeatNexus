@@ -81,6 +81,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
+- Panel: Gilt ein Zeitprogramm gerade nicht, steht auch in den Listen „Nicht aktiv“.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
 - Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.

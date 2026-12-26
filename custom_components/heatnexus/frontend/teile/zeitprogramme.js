@@ -509,6 +509,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!this._hatWert(entity) || !this._bloecke(entity)) return super._zustandstext(entity);
     const anlage = this._anlagen().find((a) => (a.zeitprogramme || []).some((p) => p.entity === entity));
     const programm = anlage ? anlage.zeitprogramme.find((p) => p.entity === entity) : { entity };
+    if (!this._gilt(programm)) return this._t("Nicht aktiv");
     const bloecke = this._bloecke(entity);
     const zeit = this._ortszeit();
     const wert = wertJetzt(bloecke, zeit);
