@@ -247,6 +247,7 @@ export const EINSTELLUNGEN = `
   .es-geraet .pfeil { transition: transform var(--hn-dauer) ease; }
   .es-geraet[open] > summary .pfeil { transform: rotate(180deg); }
   .es-geraet > .es-haken { padding: 0 10px 8px; }
+  .es-einzelwerte .es-kurz { flex: none; }
   .es-einzelwerte:disabled { cursor: default; opacity: var(--hn-gesperrt); }
 
   /* Hinweise über den Bereichen. */
