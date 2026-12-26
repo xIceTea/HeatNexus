@@ -212,10 +212,10 @@ HILFE_KARTEN = {
         "Rührwerk Schaden nehmen."
     ),
     "Meldungen": (
-        "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück. Am InfoWIN Touch schließt sie sich dann auch am Bediengerät. Störungen "
-        "am Kessel setzt du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
-        " auch hier."
+        "Hier stehen Meldungen im Klartext. Ein Tipp darauf zeigt die Abhilfe. Eine neue "
+        "Meldung setzt du in der Liste zurück, am InfoWIN Touch schließt sie sich auch am "
+        "Bediengerät. Störungen am Kessel setzt du am Bediengerät zurück, mit „Störungen am "
+        "Kessel zurücksetzen erlauben“ auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
     "Betriebswahl Puffer": (

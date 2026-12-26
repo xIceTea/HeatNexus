@@ -386,8 +386,7 @@ async def _nachholen(
             _LOGGER.debug("%s antwortet noch nicht: %s", host, fehler.__cause__ or fehler)
             fehlschlaege += 1
             if fehlschlaege >= 3:
-                grund = woerterbuch(hass)("Sie antwortet nicht mehr.")
-                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host, grund)
+                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host)
         else:
             break
         pause = min(pause * 2, BACKOFF_MAX)

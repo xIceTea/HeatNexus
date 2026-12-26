@@ -36,7 +36,7 @@ export const AUTOMATIK = `
   .automatik-marke.z-pausiert, .automatik-marke.z-fenster, .automatik-marke.z-abwesend {
     background: var(--hn-marke-hauch); color: var(--hn-marke);
   }
-  .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten {
+  .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten, .automatik-marke.z-nicht_geschrieben {
     background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
   /* Automatik im Schaubild: Pille im Kopf, Begründung darunter, Marke am Heizkörper. */

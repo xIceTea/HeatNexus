@@ -166,12 +166,14 @@ class Woerterbuch:
         for suche, namen, fremd in _muster(self.sprache):
             if (treffer := suche.match(text)) is None:
                 continue
-            werte = zip(namen, map(self._wert, treffer.groups()), strict=True)
-            return fuellen(fremd, **dict(werte))
+            werte = zip(namen, treffer.groups(), strict=True)
+            return fuellen(fremd, **{name: self._wert(name, wert) for name, wert in werte})
         return text
 
-    def _wert(self, wert: str) -> str:
+    def _wert(self, name: str, wert: str) -> str:
         """Ein Wert im Satz, übersetzt und mit dem Dezimalzeichen der Sprache."""
+        if name in EIGENNAMEN and not _DEZIMALZAHL.fullmatch(wert):
+            return wert
         wert = self.satz(wert)
         if self.sprache in DEZIMALPUNKT:
             wert = _DEZIMALKOMMA.sub(".", wert)
@@ -202,6 +204,9 @@ class Woerterbuch:
 # Sprachen, die Dezimalzahlen mit Punkt schreiben; die übrigen behalten das Komma.
 DEZIMALPUNKT = frozenset({"en"})
 _DEZIMALKOMMA = re.compile(r"(?<=\d),(?=\d)")
+# Platzhalter mit eigenen Namen des Nutzers; ein Raum „Heizung“ bleibt so stehen. `raum` trägt auch Temperaturen.
+EIGENNAMEN = frozenset({"namen", "raum"})
+_DEZIMALZAHL = re.compile(r"[−-]?\d+,\d+")
 
 # Sätze mit Zahlen stehen als Muster im Wörterbuch: „Sonnentag – {soll} °C bis {zeit}.“
 _PLATZHALTER = re.compile(r"\{(\w+)\}")

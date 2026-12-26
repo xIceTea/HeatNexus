@@ -15,14 +15,14 @@
       "default": "The system is set up and appears as “HeatNexus” in the sidebar."
     },
     "error": {
-      "cannot_connect": "No response from {adresse}.",
+      "cannot_connect": "No response from {adresse}. Please check that the controller is powered on. Its IP address is shown in the router.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "already_configured": "This address was already added",
       "steuerung_bekannt": "This controller was already added as “{eintrag}”.",
-      "andere_steuerung": "A different controller answers at this address",
+      "andere_steuerung": "A different controller answers at this address. Please enter the address of the previous controller. Another system is added as a new entry.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535."
     },
@@ -478,7 +478,7 @@
       "bestaetigung_fehlt": "Please confirm that the controller should be removed with everything attached to it.",
       "already_configured": "This address is already part of this heating system.",
       "steuerung_eingerichtet": "This controller is already set up in “{eintrag}”.",
-      "cannot_connect": "No response from {adresse}.",
+      "cannot_connect": "No response from {adresse}. Please check that the controller is powered on. Its IP address is shown in the router.",
       "reserviertes_netz": "No response from {adresse}. The controller uses the ranges 10.254.253.x, 10.8.x.x and 10.9.x.x internally; they must not be used on the home network. Please set a different address range in the router.",
       "name_unbekannt": "The name {adresse} is not known on the network. Please enter the IP address.",
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
@@ -1176,7 +1176,7 @@
     },
     "nicht_erreichbar": {
       "title": "{anlage} cannot be reached",
-      "description": "No more values arrive from **{anlage}**.\n\nReported: {grund}\n\nPlease check that the controller is powered on and reachable on the network. This message disappears by itself once the system responds again."
+      "description": "No more values arrive from **{anlage}**.\n\nPlease check that the controller is powered on and connected to the network. If it has a new IP address, enter it under Settings → Devices & services → HeatNexus → “Reconfigure”.\n\nThis message disappears by itself once the system responds again."
     },
     "stumme_teile": {
       "title": "{anlage}: parts of the system return no values",

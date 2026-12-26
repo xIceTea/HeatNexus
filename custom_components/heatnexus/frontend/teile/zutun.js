@@ -17,10 +17,11 @@ const hatZahl = (wert) => wert !== null && wert !== undefined;
 
 export const ZuTunMixin = (Basis) =>
   class extends Basis {
-    /** Die Karte; ohne Pflege, Vorrat und Anlass gibt es keine. `pflege` ohne, was der Kessel selbst erledigt. */
+    /** Die Karte, ausgeblendet bis etwas ansteht; mit dem Anlagenzustand erscheint auch ein späterer Ausfall.
+        `pflege` ohne, was der Kessel selbst erledigt. */
     _zuTun(anlage, pflege, lager) {
       const zeilen = () => this._zuTunZeilen(anlage, pflege, lager);
-      if (!pflege.length && !lager.length && !zeilen().length) return null;
+      if (!anlage.anlagenzustand && !pflege.length && !lager.length && !zeilen().length) return null;
       const karte = this._karte("Zu tun");
       const zahl = knoten("span", "abzeichen fehler");
       karte.querySelector(".kartenkopf").appendChild(zahl);
@@ -47,11 +48,26 @@ export const ZuTunMixin = (Basis) =>
     _zuTunZeilen(anlage, pflege, lager) {
       const faellig = [...pflege, ...lager].filter((stelle) => this._befundZaehltAlsHinweis(stelle, new Set()));
       return [
+        ...this._zuTunAusfall(anlage),
         ...this._zuTunMeldung(anlage),
         ...this._zuTunAbruf((anlage.wartung || {}).abruf),
         ...this._zuTunZufuehrung(anlage),
         ...faellig.sort((a, b) => (a.b.wert ?? 0) - (b.b.wert ?? 0)).map((stelle) => this._zuTunFaellig(stelle)),
       ].sort((a, b) => Number(Boolean(b.dringend)) - Number(Boolean(a.dringend)));
+    }
+
+    /** Die Steuerung schweigt; ohne sie stimmt auch der übrige Stand nur bis zu diesem Zeitpunkt. */
+    _zuTunAusfall(anlage) {
+      const ausfall = this._ausfall(anlage);
+      if (!ausfall) return [];
+      const mit = "Seit {zeit} Uhr. Strom und Netzwerk der Steuerung prüfen.";
+      const angabe = this._ausfallSatz(ausfall, mit, "Strom und Netzwerk der Steuerung prüfen.");
+      return [{ titel: this._ausfallTitel(ausfall, "Steuerung antwortet nicht"), angabe, dringend: true, taste: this._zuTunReparatur() }];
+    }
+
+    /** Der Weg zum Hinweis unter Reparaturen; den sieht nur, wer Administrator ist. */
+    _zuTunReparatur() {
+      return this._abrufDarf() ? { text: this._t("Zum Hinweis"), art: "reparaturen" } : null;
     }
 
     /** Eine anliegende Fehler- oder Alarm-Meldung mit ihrem Klartext; Einzelheiten stehen in der Übersicht. */
@@ -83,8 +99,7 @@ export const ZuTunMixin = (Basis) =>
           titel: this._t(stufe === "dringend" ? "Neustart dringend" : "Neustart fällig"),
           angabe: this._t("InfoWIN Touch · Die Heizung kurz stromlos machen."),
           dringend: stufe === "dringend",
-          // Reparaturen sieht nur, wer Administrator ist.
-          taste: this._abrufDarf() ? { text: this._t("Zum Hinweis"), art: "reparaturen" } : null,
+          taste: this._zuTunReparatur(),
         });
       }
       if ((abruf.modbus || {}).ausfall) {

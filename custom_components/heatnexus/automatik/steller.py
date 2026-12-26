@@ -102,6 +102,14 @@ class Unbestaetigt:
 
 
 @dataclass(frozen=True)
+class Hindernis:
+    """Warum die letzte Entscheidung nicht an der Steuerung steht, und ab wann der Steller es wieder versucht."""
+
+    grund: str
+    ab: datetime | None = None
+
+
+@dataclass(frozen=True)
 class Stand:
     """Was der Steller über seine eigenen Eingriffe weiß; liegt im Store."""
 
@@ -218,6 +226,8 @@ class Steller:
         self.erledigt: tuple[Aktion, ...] = ()
         # Ob der letzte Lauf eine Empfehlung statt eines Schreibvorgangs ergab.
         self.empfohlen = False
+        # Was den letzten Lauf am Schreiben hinderte; ohne Aktionen oder nach Erfolg nichts.
+        self.hindernis: Hindernis | None = None
         # Raumsoll, der nach dem letzten Lauf ohne neue Dauer an der Steuerung steht.
         self.halb_soll: float | None = None
         # Alle Versuche seit dem letzten Abruf; schon der erste kann gelten, auch wenn spätere verloren gingen.
@@ -292,6 +302,27 @@ class Steller:
             return False
         return not _zaehlt(entscheidung.aktionen) or self.stand.eingriffe < budget
 
+    def _ohne_auswahl(self, entscheidung: Entscheidung) -> bool:
+        return not self._angeboten and any(a.art == "nur_ww" for a in entscheidung.aktionen)
+
+    def hindernis_fuer(
+        self,
+        entscheidung: Entscheidung,
+        *,
+        jetzt: datetime,
+        budget: int,
+        erzwingen: bool = False,
+    ) -> Hindernis | None:
+        """Was das Schreiben gerade verhindert, ohne es zu versuchen."""
+        if self._ohne_auswahl(entscheidung):
+            return Hindernis("auswahl")
+        sicherheit = any(aktion.sicherheit for aktion in entscheidung.aktionen)
+        if not erzwingen and self.gesperrt(jetzt, sicherheit):
+            return self.sperre(sicherheit)
+        if _zaehlt(entscheidung.aktionen) and self.stand.eingriffe >= budget:
+            return Hindernis("budget")
+        return None
+
     async def ausfuehren(
         self,
         entscheidung: Entscheidung,
@@ -310,12 +341,15 @@ class Steller:
         """
         self.erledigt = ()
         self.empfohlen = False
+        self.hindernis = None
         self.halb_soll = None
         self._tag_wechseln(jetzt)
         if not entscheidung.aktionen:
             return True
-        if not self._angeboten and any(a.art == "nur_ww" for a in entscheidung.aktionen):
+        if self._ohne_auswahl(entscheidung):
             self._ohne_auswahl_vermerken(jetzt)
+            # Im Beobachten ginge ohnehin nichts hinaus.
+            self.hindernis = None if beobachten else Hindernis("auswahl")
             return False
         paare = [p for aktion in entscheidung.aktionen for p in self.schreibvorgaenge(aktion)]
         if beobachten:
@@ -326,12 +360,14 @@ class Steller:
             self._empfehlung_vermerken(jetzt, entscheidung, paare)
             return False
         sicherheit = any(aktion.sicherheit for aktion in entscheidung.aktionen)
-        if not erzwingen and self.gesperrt(jetzt, sicherheit):
+        self.hindernis = self.hindernis_fuer(
+            entscheidung, jetzt=jetzt, budget=budget, erzwingen=erzwingen
+        )
+        if self.hindernis is not None:
+            if self.hindernis.grund == "budget":
+                self._budget_vermerken(jetzt, budget, paare)
             return False
         zaehlt = _zaehlt(entscheidung.aktionen)
-        if zaehlt and self.stand.eingriffe >= budget:
-            self._budget_vermerken(jetzt, budget, paare)
-            return False
         if (fehler := await self._alle_schreiben(entscheidung.aktionen, soll_vorher)) is not None:
             if _ohne_antwort(fehler):
                 self._offen_merken(jetzt, entscheidung, betriebswahl)
@@ -339,6 +375,7 @@ class Steller:
             if self.erledigt:
                 self._merken(self.erledigt, betriebswahl, jetzt, False)
             self._abgelehnt(jetzt, fehler, paare, sicherheit)
+            self.hindernis = self.sperre(sicherheit)
             return False
         self.unbestaetigt = ()
         self.stand = replace(self.stand, ablehnungen=0, gesperrt_bis=None)
@@ -399,13 +436,24 @@ class Steller:
 
     def gesperrt(self, jetzt: datetime, sicherheit: bool = False) -> bool:
         """Nach einer Ablehnung gesperrt; eine Sicherheitsaktion nur nach ihrer eigenen, und kurz."""
+        bis = self._gesperrt_bis(sicherheit)
+        return bis is not None and jetzt < bis
+
+    def _gesperrt_bis(self, sicherheit: bool) -> datetime | None:
         if not sicherheit:
             bis = self.stand.gesperrt_bis
-            return bis is not None and jetzt < datetime.fromisoformat(bis)
+            return datetime.fromisoformat(bis) if bis is not None else None
         letzte = next((e for e in self.stand.protokoll if e.get("art") == "abgelehnt"), None)
         if not letzte or not letzte.get("sicherheit"):
-            return False
-        return jetzt < datetime.fromisoformat(letzte["zeit"]) + SPERRE_SICHERHEIT
+            return None
+        return datetime.fromisoformat(letzte["zeit"]) + SPERRE_SICHERHEIT
+
+    def sperre(self, sicherheit: bool) -> Hindernis:
+        """Die laufende Sperre mit ihrem Anlass; der steht im Protokoll und gilt über einen Neustart."""
+        versuche = (e for e in self.stand.protokoll if "sicherheit" in e)
+        stumm = next(versuche, {}).get("ohne_antwort", False)
+        grund = "ohne_antwort" if stumm else "abgelehnt"
+        return Hindernis(grund, self._gesperrt_bis(sicherheit))
 
     def _ohne_auswahl_vermerken(self, jetzt: datetime) -> None:
         """Ohne gelesene Auswahl könnte Standby auch das Warmwasser abschalten."""
@@ -448,18 +496,19 @@ class Steller:
             sperre = min(SPERRE_START * 2 ** min(anzahl - 1, 10), SPERRE_MAX)
         bis = jetzt + sperre
         self.stand = replace(self.stand, ablehnungen=anzahl, gesperrt_bis=bis.isoformat())
+        # Der volle Fehler nennt Adressen und steht nur im Protokoll von Home Assistant.
+        versuch = jetzt + SPERRE_SICHERHEIT if sicherheit else bis
         if ohne_antwort:
-            text = (
-                f"Die Steuerung hat nicht geantwortet: {fehler}. Nächster Versuch ab {bis:%H:%M}."
-            )
+            text = f"Die Steuerung hat nicht geantwortet. Nächster Versuch ab {versuch:%H:%M}."
         else:
-            text = f"Die Steuerung hat den Eingriff abgelehnt: {fehler}. Nächster Versuch ab {bis:%H:%M}."
+            text = f"Die Steuerung hat den Eingriff abgelehnt. Nächster Versuch ab {versuch:%H:%M}."
+        merkmale = {"sicherheit": sicherheit, "ohne_antwort": ohne_antwort}
         werte = [[oid, wert] for oid, wert in paare]
         letzter = self.stand.protokoll[0] if self.stand.protokoll else {}
         # Dieselbe Ablehnung noch einmal: Eintrag auffrischen statt das Protokoll zu füllen.
         if letzter.get("art") == "abgelehnt" and letzter.get("werte") == werte:
             _LOGGER.debug("Automatik %s: Eingriff erneut abgelehnt: %s", self._prefix, fehler)
-            neu = {**letzter, "zeit": jetzt.isoformat(), "text": text, "sicherheit": sicherheit}
+            neu = {**letzter, "zeit": jetzt.isoformat(), "text": text, **merkmale}
             self.stand = replace(self.stand, protokoll=(neu, *self.stand.protokoll[1:]))
             self._ungeklaert_merken(ohne_antwort)
             return
@@ -467,10 +516,7 @@ class Steller:
         self.vermerken(jetzt, "abgelehnt", text, paare)
         self.stand = replace(
             self.stand,
-            protokoll=(
-                {**self.stand.protokoll[0], "sicherheit": sicherheit},
-                *self.stand.protokoll[1:],
-            ),
+            protokoll=({**self.stand.protokoll[0], **merkmale}, *self.stand.protokoll[1:]),
         )
         self._ungeklaert_merken(ohne_antwort)
 

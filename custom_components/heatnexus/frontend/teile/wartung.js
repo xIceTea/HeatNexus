@@ -64,7 +64,7 @@ export const WartungMixin = (Basis) =>
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
-        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true },
+        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
         { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },

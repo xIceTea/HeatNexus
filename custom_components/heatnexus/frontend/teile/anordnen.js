@@ -178,18 +178,20 @@ export const AnordnenMixin = (Basis) =>
       const voll = karte.voll && !breiten[kennung];
       if (voll) knoten.classList.add("voll");
       raster.appendChild(knoten);
-      gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt, hoehen: new Map() });
+      gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt, zeitweise: !!karte.zeitweise, hoehen: new Map() });
     });
     // Nur die Übersicht stapelt; beim Anordnen wirken Ziehen und Pfeile im gleichmäßigen Raster.
     if (this._reiter === "uebersicht" && !this._anordnen && this._stapelRaster) {
       this._stapelRaster.push({ raster, karten: gelegt, fest: spalten, spalte: spalte || RASTER_SPALTE });
     }
 
-    if (!raster.childElementCount) {
+    // Eine Karte, die nur zeitweise erscheint, ersetzt den Leertext erst, wenn sie zu sehen ist.
+    if (gelegt.every((karte) => karte.zeitweise)) {
       const reiter = REITER.find((r) => r.schluessel === this._reiter);
       const leer = this._karte(reiter ? reiter.titel : "HeatNexus");
       leer.appendChild(this._hinweisKnoten(leerText));
       raster.appendChild(leer);
+      if (gelegt.length) this._bindungen.push(() => (leer.hidden = gelegt.some((karte) => !karte.knoten.hidden)));
     }
     return raster;
   }

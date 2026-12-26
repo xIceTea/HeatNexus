@@ -119,6 +119,14 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
+- Automatik: Antwortet die Steuerung nicht, steht im Kopf, seit wann und was das bedeutet.
+- Automatik: Ein nicht angenommener Eingriff steht als geplant da, mit Grund und nächstem Versuch.
+- Automatik: Bei offenem Fenster nennt die Begründung den Kontakt und den Beginn.
+- Automatik: Ein fehlender Raumfühler steht mit Namen und Abhilfe an der Kachel.
+- Übersicht, Wartung und Dashboard: Ein Ausfall der Steuerung steht mit Beginn und Abhilfe da.
+- Übersicht: Lehnt die Steuerung das Passwort ab, sagt „Meldungen“, wo es neu einzugeben ist.
+- Schnellzugriff: Tasten und Auswahlfelder sind gesperrt, solange die Steuerung nicht antwortet.
+- Einrichtung und Reparaturen: Die Hinweise zur Adresse sagen jetzt, wie es weitergeht.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - BioWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.

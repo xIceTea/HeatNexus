@@ -157,6 +157,7 @@ class Lage:
     fenster_offen: bool = False
     # Seit wann ein Fensterkontakt offen meldet; `None` beim erkannten Temperatursturz.
     fenster_seit: datetime | None = None
+    fenster_namen: tuple[str, ...] = ()
     # `None`: Die eigene Absenkung läuft, und der Stand einer Person fehlt.
     abwesend: bool | None = False
     pausiert_bis: datetime | None = None
@@ -578,11 +579,22 @@ def _fremde_vorgabe(
     return Entscheidung(Zustand.PAUSIERT, (), text, g)
 
 
+def _fenster_text(lage: Lage) -> str:
+    """Welche Kontakte seit wann offen melden; ein nur am Temperatursturz erkanntes Fenster hat keinen Namen."""
+    if not lage.fenster_namen or lage.fenster_seit is None:
+        return FENSTER_TEXT
+    beginn = lage.fenster_seit.astimezone(lage.jetzt.tzinfo)
+    seit = _uhr(beginn) if beginn.date() == lage.jetzt.date() else f"{beginn:%d.%m. %H:%M}"
+    ende = "es geschlossen ist" if len(lage.fenster_namen) == 1 else "alle geschlossen sind"
+    namen = ", ".join(lage.fenster_namen)
+    return f"Fenster offen: {namen}, seit {seit}. Die Automatik entscheidet weiter, sobald {ende}."
+
+
 def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     if not lage.fenster_offen:
         return None
     # Nur Warmwasser läuft an der Steuerung nie ab; ein hängender Kontakt darf die Rückkehr nicht sperren.
-    ruht = Entscheidung(Zustand.FENSTER, (), FENSTER_TEXT, g)
+    ruht = Entscheidung(Zustand.FENSTER, (), _fenster_text(lage), g)
     lange = lage.fenster_seit and dauer(lage.fenster_seit, lage.jetzt) >= FENSTER_MAX
     raeume_da = lage.raum is not None and lage.raeume_fehlen_seit is None
     if lange and g.saison == NUR_WW and soll is not None and raeume_da:
