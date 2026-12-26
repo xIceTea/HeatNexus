@@ -192,7 +192,7 @@ set_time_program:
         object:
 
 dashboard_ausgeben:
-  name: Dashboard als YAML ausgeben
+  name: Dashboard-Vorlage ausgeben
   description: >-
     Gibt das mitgelieferte Dashboard als YAML-Text zurück. Es wird bei jedem
     Öffnen neu gebaut und lässt sich deshalb nicht bearbeiten – mit diesem Text
@@ -417,7 +417,7 @@ zaehler_nachtragen:
     Betriebsstunden. Entweder nennt „Wert“ den neuen Stand, oder „Erhöhen um“
     nennt den Betrag, der zum aktuellen Stand hinzukommt. HeatNexus schreibt
     nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler
-    als beschreibbar melden.
+    als beschreibbar melden. Nachtragen können nur Administratoren.
   target:
     entity:
       integration: heatnexus

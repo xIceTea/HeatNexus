@@ -258,6 +258,9 @@ export const StrompreisMixin = (Basis) =>
           ? "Der Tarif an der Steuerung liegt {preis} unter dem Mittel von heute. Die Steuerung rechnet den Strom damit zu günstig."
           : "Der Tarif an der Steuerung liegt {preis} über dem Mittel von heute. Die Steuerung rechnet den Strom damit zu teuer.";
       const hinweis = knoten("div", "sp-hinweis");
+      hinweis.append(knoten("span", null, this._tMit(text, { preis: this._spCent(Math.abs(a.abstand)) })));
+      // Ein ausgeblendeter Reiter lässt sich nicht öffnen.
+      if (this._reiterVersteckt().has("steuerung")) return hinweis;
       const taste = knoten("button", "zp-taste", this._t("Zum Tarif"));
       taste.type = "button";
       taste.addEventListener("click", () => {
@@ -266,7 +269,7 @@ export const StrompreisMixin = (Basis) =>
         this._gebaut = false;
         this._zeichnen();
       });
-      hinweis.append(knoten("span", null, this._tMit(text, { preis: this._spCent(Math.abs(a.abstand)) })), taste);
+      hinweis.append(taste);
       return hinweis;
     }
 

@@ -11,7 +11,7 @@ from typing import Any
 
 from ..client.gemeinsam import alarmcode_stoerung
 from ..client.stoerspeicher import STOERARTEN
-from ..error_texts import KATEGORIE, ist_alarm, parse_messages, texte_des_knotens, unbekannt
+from ..error_texts import artname, ist_alarm, parse_messages, texte_des_knotens, unbekannt
 from ..helpers import get_oid_value
 
 ALARMCODE = "/2/0/0"
@@ -122,7 +122,7 @@ def _zeile(client: Any, gruppe: dict[str, Any]) -> dict[str, Any]:
     zusatz, sprache = texte_des_knotens(client, gruppe["knoten"])
     meldung = next(iter(parse_messages(f"{art}{code:03d}", zusatz, sprache)), None) or {}
     return {
-        "code": " · ".join(f"{KATEGORIE[a]} {c}" for a, c in codes),
+        "code": " · ".join(f"{artname(a, sprache)} {c}" for a, c in codes),
         "text": meldung.get("text") or unbekannt(code, sprache),
         "anzahl": gruppe["anzahl"],
         "zuletzt": gruppe["zuletzt"],

@@ -538,8 +538,7 @@ export const SCHAUBILD = `
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }
   .linien-suche {
-    width: 100%; box-sizing: border-box; padding: 6px 34px 6px 10px; border-radius: var(--hn-radius-feld);
-    border: 1px solid var(--hn-linie); background: var(--hn-flaeche); color: inherit; font: inherit;
+    width: 100%; padding-right: 34px;
   }
   .linien-aufklappen {
     position: absolute; right: 2px; top: 50%; transform: translateY(-50%);

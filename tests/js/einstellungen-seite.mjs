@@ -185,7 +185,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 {
   const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
   pruefen(s.kennungen()[0] === "Umfang der Werte", "Umfang: steht im Bereich zuerst", s.kennungen());
-  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest sie nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
+  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest diese Werte nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
   pruefen(s.baum.querySelectorAll(".es-gruppe").map((k) => k.textContent).join() === "Zähler,Laufzeiten", "Mehrfachwahl: nach Gruppe gegliedert", s.text());
 }
 
@@ -201,7 +201,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await s.druecken(hilfe);
   await s.ablaufen();
   const probe = s.gerufen.at(-1);
-  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("HeatNexus übernimmt sie sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
+  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("Gilt sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
   await s.druecken(s.taste("Speichern"));
   const [gesendet] = s.gespeichert();
   pruefen(
@@ -606,6 +606,29 @@ const NAME = "e1|192.0.2.10|label";
   pruefen(!s.element._es.entwurf.size, "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht", [...s.element._es.entwurf]);
   entitaet().ausloesen("blur");
   pruefen(s.element._es.entwurf.size === 1, "Entität: beim Verlassen des Felds gilt der Text", s.element._es.entwurf.size);
+}
+
+// --- Zusatzwerte: das Feld fehlt, solange die Steuerung einliest ---------------
+{
+  ansicht("seite");
+  const voll = () => daten(steuerung("Haus 1", "192.0.2.10"));
+  const ohneFeld = (zustand) => {
+    const halb = steuerung("Haus 1", "192.0.2.10", { zustand });
+    return daten({ ...halb, felder: halb.felder.filter((f) => f.kennung !== "zusatzwerte") });
+  };
+  let stand = voll();
+  const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
+  const zusatz = stand.eintraege[0].steuerungen[0].felder.find((f) => f.kennung === "zusatzwerte");
+  s.element._es.entwurf.set("e1|192.0.2.10|zusatzwerte", { eintrag: "e1", adresse: "192.0.2.10", feld: zusatz, wert: ["a", "b"] });
+  stand = ohneFeld("liest_ein");
+  await s.element._esLesen();
+  pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: die offene Änderung übersteht das Einlesen", s.element._es.entwurf.size);
+  stand = voll();
+  await s.element._esLesen();
+  pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: nach dem Einlesen steht die Änderung noch da", s.element._es.entwurf.size);
+  stand = ohneFeld("verbunden");
+  await s.element._esLesen();
+  pruefen(!s.element._es.entwurf.size, "Zusatzwerte: ohne Feld entfällt die Änderung", s.element._es.entwurf.size);
 }
 
 // --- Zahl: Unlesbares ist kein geleertes Feld -----------------------------------

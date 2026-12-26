@@ -37,6 +37,8 @@ const ergebnis = {
   zwei_finger: wisch("uebersicht", -120, { finger: 2 }),
   rollbereich: wisch("uebersicht", -120, { ziel: { stil: { overflowX: "auto" }, scrollWidth: 900, clientWidth: 300 } }),
   diagramm: wisch("uebersicht", -120, { ziel: { stil: { touchAction: "pan-y" } } }),
+  verlauf: wisch("uebersicht", -120, { ziel: { tagName: "HUI-HISTORY-GRAPH-CARD", parentElement: { dataset: { verlauf: "1" } } } }),
+  hybridkarte: wisch("uebersicht", -120, { ziel: { dataset: { karte: "{}" } } }),
   feld: wisch("uebersicht", -120, { ziel: { tagName: "INPUT" } }),
   neu_gebaut: wisch("uebersicht", -120, { ziel: { isConnected: false, tagName: "DIV" } }),
 };

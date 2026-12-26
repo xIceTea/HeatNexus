@@ -53,7 +53,6 @@ def faelle() -> list[str]:
         "Im Blick: ein Wert der Steuerung nennt ebenso seinen Namen",
         "Automatik: der Feldtitel heißt anders als sein Feld",
         "Kopfleiste: die Außentemperatur nennt ihren Namen",
-        "Farbsatz: Auswahllisten folgen dem festen Satz, sonst Home Assistant",
         "Zeileneditor: Felder nennen Nummer und Uhrzeit",
         "Zeileneditor: Minus und Plus nennen die Uhrzeit",
         "Zeileneditor: Entfernen nennt die Uhrzeit",

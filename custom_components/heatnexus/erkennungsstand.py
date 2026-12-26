@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from . import strompreis
 from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
+from .client.transport import netzadresse, port_von
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
@@ -49,6 +50,7 @@ from .const import (
     DEFAULT_LEVELS,
     DEFAULT_USERNAME,
     DISCOVERY_MAX_AGE_DAYS,
+    DISCOVERY_STORE_VERSION,
     DOMAIN,
     MODBUS_AUS,
     PROFIL_INDIVIDUELL,
@@ -65,6 +67,15 @@ _LOGGER = logging.getLogger(__name__)
 def store_key(entry: ConfigEntry, host: str) -> str:
     """Ablageort des Erkennungsstands einer Anlage."""
     return f"{DOMAIN}_discovery_{entry.entry_id}_{host.replace('.', '_')}"
+
+
+async def stand_vergessen(hass: HomeAssistant, entry: ConfigEntry, system: dict) -> None:
+    """Den Stand einer Steuerung aus Arbeitsspeicher und Datei löschen; andere behalten ihren."""
+    anfang = f"{netzadresse(system[CONF_HOST], port_von(system))}|"
+    gemerkt = hass.data.get(DOMAIN, {}).get("_discovery_cache", {})
+    for schluessel in [s for s in gemerkt if s.startswith(anfang)]:
+        del gemerkt[schluessel]
+    await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, system[CONF_HOST])).async_remove()
 
 
 async def beiseitelegen(store: Store) -> bool:
@@ -335,6 +346,7 @@ def laufzeitdaten_anlegen(
     hintergrund: list,
     einlesen_offen: set[str],
     ausstehend: set[str],
+    ersteinlesen: set[str],
 ) -> dict:
     """Die Laufzeitdaten eines frisch eingerichteten Eintrags zusammenstellen."""
     return {
@@ -358,6 +370,8 @@ def laufzeitdaten_anlegen(
         "untereintraege": untereintraege_abzug(entry),
         # Anlagen, deren Vollabzug noch läuft – für die Meldung an den Nutzer.
         "einlesen_offen": einlesen_offen,
+        # Davon die ohne gespeicherten Stand; nach einem Neustart mit Stand ist es nur ein Abgleich.
+        "ersteinlesen": ersteinlesen,
         # Adressen ohne Koordinator: Sie schwiegen oder lehnten ab und haben keinen gespeicherten Stand.
         "ausstehend": ausstehend,
         # Adressen, für die dieses Laden schon nach dem Passwort gefragt hat.

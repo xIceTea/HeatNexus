@@ -33,16 +33,20 @@ def _zahl(wert: Any) -> float | None:
 
 
 def zeitreihe(
-    zustaende: list[Any], merkmal: str | None = None, luecken: bool = False
+    zustaende: list[Any],
+    merkmal: str | None = None,
+    luecken: bool = False,
+    bereich: tuple[float, float] | None = None,
 ) -> list[tuple[datetime, Any]]:
     """Zeitreihe aus Zuständen, mit `merkmal` aus einem Attribut statt dem Zustand.
 
     Mit `luecken` beendet ein ungültiger Zustand den vorigen Wert, statt ihn fortzuführen.
+    Werte außerhalb von `bereich` gelten als ungültig.
     """
     reihe = []
     for zustand in zustaende:
         roh = zustand.attributes.get(merkmal) if merkmal else zustand.state
-        wert = _zahl(roh)
+        wert = _zahl(roh) if bereich is None else eingaben.temperatur(roh, bereich)
         if wert is not None or luecken:
             reihe.append((dt_util.as_local(zustand.last_updated), wert))
     return reihe
@@ -52,7 +56,9 @@ def raumreihe(
     zustaende: dict[str, list[Any]], kennung: str, luecken: bool = False
 ) -> list[tuple[datetime, Any]]:
     """Zeitreihe des Messwerts eines Raums, beim Thermostat aus dem Attribut."""
-    return zeitreihe(zustaende.get(kennung, []), eingaben.messmerkmal(kennung), luecken)
+    return zeitreihe(
+        zustaende.get(kennung, []), eingaben.messmerkmal(kennung), luecken, eingaben.RAUM_BEREICH
+    )
 
 
 def eingefroren(
@@ -126,7 +132,9 @@ async def heute_nachtragen(hass: HomeAssistant, laufzeit: Laufzeit) -> None:
     wetter = zustaende.get(k["wetter"], [])
     temperaturen = zeitreihe(wetter, "temperature")
     wolken = zeitreihe(wetter, "cloud_coverage")
-    aussenreihe = zeitreihe(zustaende.get(aussen, [])) if aussen else []
+    aussenreihe = (
+        zeitreihe(zustaende.get(aussen, []), bereich=eingaben.AUSSEN_BEREICH) if aussen else []
+    )
     raeume = [raumreihe(zustaende, raum) for raum in k["raeume"]]
     laufzeit.eingefroren = set(eingefroren(dict(zip(k["raeume"], raeume, strict=True)), jetzt))
     stufen = None

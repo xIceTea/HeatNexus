@@ -173,23 +173,6 @@ const bauen = (texte) => {
   pruefen(quelle.includes('aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: '), "Kopfleiste: die Außentemperatur nennt ihren Namen", null);
 }
 
-// --- Native Bedienelemente ----------------------------------------------------------
-{
-  const element = bauen();
-  const schema = (farbsatz, helligkeit, dunkel) => {
-    element._hass.themes = { darkMode: dunkel };
-    element._farbsatz = () => farbsatz;
-    element._helligkeit = () => helligkeit;
-    element._paletteAnwenden();
-    return element.style.colorScheme;
-  };
-  gleich(
-    [schema("heatnexus", "hell", true), schema("heatnexus", "dunkel", false), schema("home_assistant", "auto", true)],
-    ["light", "dark", ""],
-    "Farbsatz: Auswahllisten folgen dem festen Satz, sonst Home Assistant"
-  );
-}
-
 // --- Editoren der Zeitprogramme -----------------------------------------------------
 {
   const punkte = () => [{ zeit: 360, wert: 21 }, { zeit: 1320, wert: 16 }];

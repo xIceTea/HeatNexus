@@ -585,7 +585,9 @@ async def test_mit_sieben_tagen_verlauf_schreibt_sie_sofort(hass, szenario, monk
     assert eintraege and {e["art"] for e in eintraege} == {"haette"}
     zeiten = [datetime.fromisoformat(e["zeit"]) for e in sz.laufzeit.steller.stand.protokoll]
     assert zeiten == sorted(zeiten, reverse=True)
-    assert _zusammenfassungen(sz)[0].endswith("Die Automatik schreibt die Heizkurve ab sofort.")
+    assert _zusammenfassungen(sz)[0].endswith(
+        "Ab sofort stellt die Automatik die Heizkurve selbst."
+    )
     gespeichert = sz.verwaltung._daten["heizkreise"][ha.HEIZKREIS]["konfig"]["heizkurve"]
     assert gespeichert["vorlauf"]["tage"] == 7
 

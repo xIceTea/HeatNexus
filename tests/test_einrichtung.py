@@ -877,6 +877,16 @@ async def test_der_vollabzug_legt_den_erkennungsstand_ab(hass, eintrag):
     assert len(stand["devices"]) == len(ZUSAETZLICH)
 
 
+async def test_ein_entfernter_eintrag_hinterlaesst_keinen_erkennungsstand(hass, eintrag):
+    """Sonst zeigte eine andere Steuerung unter derselben Adresse die Werte der alten."""
+    assert await _einrichten(hass, eintrag) is True
+    assert hass.data[DOMAIN]["_discovery_cache"]
+
+    await hass.config_entries.async_remove(eintrag.entry_id)
+
+    assert not hass.data[DOMAIN]["_discovery_cache"]
+
+
 def _einlese_meldung(hass, eintrag):
     from homeassistant.components import persistent_notification
 

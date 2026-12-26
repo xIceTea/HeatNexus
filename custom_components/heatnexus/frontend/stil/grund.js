@@ -138,6 +138,8 @@ export const GRUND = `
     --hn-gesperrt: 0.38;
     /* Kleinste Tippfläche: 24 px für die Maus, 44 px für den Finger; sichtbar wird sie nicht. */
     --hn-tippziel: 24px;
+    /* Eingabefeld, Zahlenfeld und Segment sind überall so hoch. */
+    --hn-hoehe-feld: 44px;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;
     --hn-radius-taste: 10px;
@@ -149,6 +151,8 @@ export const GRUND = `
     --hn-abstand-karte-y: 14px;
     --hn-abstand-karte-x: 16px;
     --hn-abstand-karte: var(--hn-abstand-karte-y) var(--hn-abstand-karte-x);
+    /* Karte aus Tippzeilen; die Zeilen bringen ihre Höhe selbst mit. */
+    --hn-abstand-tippkarte: 8px var(--hn-abstand-karte-x);
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
     --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));

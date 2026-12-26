@@ -6,10 +6,12 @@ und Dashboard; die Kesselregeln stehen in `dashboard/kesselzustand.py`.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -127,11 +129,18 @@ def _anlagentext(
 
 
 def ermitteln(
-    daten: dict[str, Any] | None, beschreibungen: list[dict], erreichbar: bool
+    daten: dict[str, Any] | None,
+    beschreibungen: list[dict],
+    erreichbar: bool,
+    gelesen_um: datetime | None = None,
+    abgewiesen: bool = False,
 ) -> tuple[str | None, str, dict[str, Any]]:
     """Zustand, Symbol und Attribute: nicht erreichbar vor Alarm und Fehler, vor dem Kessel."""
     if not erreichbar:
-        return "nicht_erreichbar", OFFLINE[1], {}
+        attribute = {"zuletzt_gelesen": gelesen_um.isoformat()} if gelesen_um else {}
+        if abgewiesen:
+            attribute["grund"] = "anmeldung"
+        return "nicht_erreichbar", OFFLINE[1], attribute
     if daten is None:
         return None, _STUFENSYMBOL["in_ordnung"], {}
     stufe = meldungsstufe(daten)
@@ -177,7 +186,13 @@ class AnlagenzustandSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEn
             self._attr_native_value,
             self._attr_icon,
             self._attr_extra_state_attributes,
-        ) = ermitteln(self.coordinator.data, beschreibungen, self.coordinator.last_update_success)
+        ) = ermitteln(
+            self.coordinator.data,
+            beschreibungen,
+            self.coordinator.last_update_success,
+            getattr(self.coordinator, "gelesen_um", None),
+            isinstance(getattr(self.coordinator, "last_exception", None), ConfigEntryAuthFailed),
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

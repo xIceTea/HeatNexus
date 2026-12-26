@@ -30,9 +30,9 @@ const ZUSTAND = {
   liest_ein: t("wird eingelesen"),
 };
 const FOLGE = {
-  sofort: t("HeatNexus übernimmt sie sofort nach dem Speichern."),
+  sofort: t("Gilt sofort nach dem Speichern."),
   laedt_neu: t("HeatNexus lädt neu. Das dauert wenige Sekunden."),
-  liest_neu_ein: t("HeatNexus liest die Anlage neu ein. Das dauert 30 bis 120 Sekunden."),
+  liest_neu_ein: t("HeatNexus liest die Anlage neu ein. Das dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger."),
 };
 const T_ENTFERNT = t("HeatNexus entfernt dabei Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
 const T_ENTFERNT_ZAHL = t("HeatNexus entfernt dabei {n} Entitäten. Eigene Namen und Bezüge in Automationen gehen verloren.");
