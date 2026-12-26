@@ -2608,5 +2608,13 @@
   "Linie: erste Tage": "Lijn: eerste dagen",
   "{menge} verbraucht": "{menge} verbruikt",
   "{menge} am {datum}": "{menge} op {datum}",
-  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar"
+  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar",
+  "Gemessen": "Gemeten",
+  "Messwert veraltet": "Meetwaarde verouderd",
+  "Messwert veraltet, seitdem gerechnet": "Meetwaarde verouderd, sindsdien berekend",
+  "Einheit des Sensors passt nicht. Möglich sind %, {a} und {b}.": "De eenheid van de sensor past niet. Mogelijk zijn %, {a} en {b}.",
+  "Lieferung nicht eingetragen?": "Levering niet ingevoerd?",
+  "{wert}, aus Messung vom {datum}": "{wert}, uit meting van {datum}",
+  "{menge} frei": "{menge} vrij",
+  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus stelt de melding bunkerruimte leeg van de regelaar opnieuw in."
 }

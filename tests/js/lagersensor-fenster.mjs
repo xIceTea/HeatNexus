@@ -1,0 +1,152 @@
+/**
+ * Eigener Sensor am Lager im Fenster „Vorrat“ und an seiner Kachel.
+ *
+ * Aufruf: `node lagersensor-fenster.mjs <panel.js>`. Geprüft wird, was mit Messwert, ohne Sensor und nach
+ * einer vergessenen Lieferung dasteht und dass die Vorschau nur ankündigt, was der Server rechnet.
+ */
+
+import { pathToFileURL } from "node:url";
+
+import { browserAttrappe } from "./dom-attrappe.mjs";
+
+const [pfadPanel] = process.argv.slice(2);
+browserAttrappe();
+
+await import(pathToFileURL(pfadPanel).href);
+const [klasse] = [...globalThis.customElements._klassen.values()];
+
+const VORRAT = "number.purowin_brennstoffvorrat";
+const TAG_MS = 24 * 60 * 60 * 1000;
+const tagVor = (n) => new Date(Date.now() - n * TAG_MS).toISOString().slice(0, 10);
+const zeitVor = (n) => `${tagVor(n)}T12:00:00+00:00`;
+const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+
+const befund = (angaben = {}) => ({
+  art: "brennstoff", status: "unauffaellig", stufe: "belastbar", wert: 60,
+  angaben: { einheit: "t", bestand: 3, voll: 6, voll_seit: null, je_tag: 0.03, korrektur: 1, vorjahr: false, datum: "2099-03-15", lieferungen: [], kosten: {}, ...angaben },
+  eingabe: { art: "vorrat", entity: VORRAT },
+});
+
+function panelBauen() {
+  const element = new klasse();
+  const gerufen = [];
+  element._hass = {
+    config: { time_zone: "UTC" },
+    states: {},
+    callService: async (bereich, dienst, daten) => gerufen.push({ dienst, daten }),
+    callWS: async () => ({ anlagen: {} }),
+  };
+  return { element, gerufen };
+}
+
+function fenster(b, element = panelBauen().element) {
+  const huelle = document.createElement("div");
+  huelle.append(...element._befundDetail({ abschnitt, b, anlageId: "a", ort: "" }));
+  return huelle;
+}
+
+const zeile = (wurzel, name) => wurzel.querySelectorAll(".bf-zeile").find((z) => z.children[0].textContent === name);
+const saetze = (wurzel) => wurzel.querySelectorAll(".bf-satz").map((s) => s.textContent);
+const taste = (wurzel, text) => wurzel.querySelectorAll("button").find((t) => t.textContent === text);
+const kachel = (b) => panelBauen().element._befundKachel({ abschnitt, b, anlageId: "a" });
+const feldZu = (element, name) => element.shadowRoot.querySelectorAll(".dialog-zahl-zeile").find((z) => z.children[0].textContent === name).children[1];
+const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach").filter((z) => !z.parentNode.hidden).at(-1).children[1].textContent;
+const gleich = (ist, soll) => {
+  if (JSON.stringify(ist) !== JSON.stringify(soll)) throw new Error(`${JSON.stringify(ist)} statt ${JSON.stringify(soll)}`);
+};
+
+function anpassen(b, oeffner = (w) => taste(w, "Anpassen")) {
+  const { element, gerufen } = panelBauen();
+  oeffner(fenster(b, element)).ausloesen("click");
+  const setzen = (werte) => {
+    Object.entries(werte).forEach(([name, wert]) => (feldZu(element, name).value = wert));
+    element.shadowRoot.querySelector(".dialog").ausloesen("input");
+  };
+  return { element, gerufen, setzen };
+}
+
+const faelle = [];
+const fall = async (name, tun) => {
+  await tun();
+  faelle.push(name);
+};
+
+await fall("Ohne Sensor: Fenster und Kachel wie bisher", () => {
+  const b = befund({ voll_seit: "2026-10-01", korrektur: 1.08 });
+  const f = fenster(b);
+  gleich(saetze(f).length, 1);
+  for (const text of ["Gemessen", "Messung", "Messwert", "eingetragen", "Einheit"]) {
+    if (f.textContent.includes(text)) throw new Error(`${text}: ${f.textContent}`);
+  }
+  gleich(kachel(b).querySelectorAll(".befund-kachelstufe").length, 0);
+  gleich(b.eingabe && zeile(f, "Lieferung nicht eingetragen?"), undefined);
+});
+
+await fall("Gemessen: Zeile mit Zeitpunkt, kein Hinweis", () => {
+  const b = befund({ gemessen: { zeit: zeitVor(1), veraltet: false } });
+  const f = fenster(b);
+  const wert = zeile(f, "Gemessen").children[1].textContent;
+  if (!/12:00/.test(wert) || !wert.includes(tagVor(1).slice(0, 4))) throw new Error(wert);
+  gleich(saetze(f).length, 1);
+  gleich(kachel(b).querySelectorAll(".befund-kachelstufe").length, 0);
+});
+
+await fall("Veraltet: Hinweis im Fenster und an der Kachel", () => {
+  const b = befund({ gemessen: { zeit: zeitVor(6), veraltet: true } });
+  gleich(saetze(fenster(b))[1], "Messwert veraltet, seitdem gerechnet");
+  gleich(kachel(b).querySelector(".befund-kachelstufe").textContent, "Messwert veraltet");
+});
+
+await fall("Fremde Einheit: Hinweis nennt die möglichen, auch ohne Vorrat", () => {
+  const soll = "Einheit des Sensors passt nicht. Möglich sind %, kg und t.";
+  gleich(saetze(fenster(befund({ einheit_fremd: true })))[1], soll);
+  const leer = { ...befund(), status: "braucht_daten", grund: "vorrat", wert: null, angaben: { einheit: "t", einheit_fremd: true } };
+  gleich(saetze(fenster(leer)), [soll]);
+});
+
+await fall("Korrektur: aus Messung vom", () => {
+  const text = fenster(befund({ korrektur: 1.08, korrektur_gemessen: "2026-12-20" })).textContent;
+  if (!/\+8,0\u202f%, aus Messung vom 20\.12\.2026/.test(text)) throw new Error(text);
+});
+
+await fall("Balken: gegen den vollen Bestand, der Rest ist frei", () => {
+  const spur = panelBauen().element._befundSpur(befund({ gemessen: { zeit: zeitVor(0), veraltet: false } }));
+  gleich(spur.stuecke.map((s) => [s.gewicht, s.tipp]), [[50, "3\u202ft"], [50, "3\u202ft frei"]]);
+  gleich(spur.achse[1][1], "6\u202ft");
+});
+
+await fall("Lieferung nicht eingetragen: der Tag ist leer und liegt vor dem Sensorstand", async () => {
+  const b = befund({ bestand: 1, lieferung_fehlt: true, lieferstand: { fest_bis: tagVor(3) } });
+  const { element, gerufen, setzen } = anpassen(b, (w) => zeile(w, "Lieferung nicht eingetragen?"));
+  gleich([feldZu(element, "Liefertag").value, feldZu(element, "Liefertag").max], ["", tagVor(3)]);
+  gleich(feldZu(element, "Rest vor der Lieferung").disabled, true);
+  setzen({ Menge: "4" });
+  gleich(danach(element), "–");
+  taste(element.shadowRoot, "Speichern").ausloesen("click");
+  if (gerufen.length) throw new Error("ohne Liefertag gespeichert");
+  if (!element.shadowRoot.querySelector(".befund-fehler").textContent.includes("Liefertag")) throw new Error("Meldung nennt den Liefertag nicht");
+  setzen({ Liefertag: tagVor(5) });
+  gleich(danach(element), "1\u202ft");
+  taste(element.shadowRoot, "Speichern").ausloesen("click");
+  gleich(gerufen, [{ dienst: "brennstoff_geliefert", daten: { menge: 4, tag: tagVor(5) } }]);
+});
+
+await fall("Vorschau der Lieferung: ab dem Stand vor der Messung", () => {
+  const b = befund({ bestand: 5, gemessen: { zeit: zeitVor(0), veraltet: false }, lieferstand: { fest_bis: tagVor(1), davor: 1 }, lagerraum: { hoechst: 30 } });
+  const { element, setzen } = anpassen(b);
+  const warnlevel = () => element.shadowRoot.querySelector(".befund-warnlevel").textContent;
+  setzen({ Menge: "4,5".replace(",", ".") });
+  gleich(danach(element), "5,50\u202ft");
+  if (!warnlevel().includes("auf 5,5\u202ft")) throw new Error(warnlevel());
+  setzen({ Liefertag: tagVor(2) });
+  gleich(danach(element), "5\u202ft");
+  if (/auf \d/.test(warnlevel().split(".")[0]) || !warnlevel().includes("neu ein")) throw new Error(warnlevel());
+});
+
+await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
+  const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
+  setzen({ Menge: "4" });
+  gleich(danach(element), "6\u202ft");
+});
+
+process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

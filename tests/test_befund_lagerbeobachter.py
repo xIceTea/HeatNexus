@@ -226,3 +226,19 @@ async def test_ohne_antwort_der_steuerung_zaehlt_der_sensor_weiter(hass, anlage,
     hass.states.async_set(MIN, "on")
     await _takte(hass, sammler, freezer, 15)
     assert _bestand(sammler) == 0.8
+
+
+async def test_eine_fremde_einheit_wird_gemeldet_bis_sie_wieder_passt(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "2500", KG)
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    hass.states.async_set(MESSWERT, "180", {"unit_of_measurement": "cm"})
+    await hass.async_block_till_done()
+    assert sammler.archiv.lager(KESSEL)["einheit_fremd"] is True
+    assert _bestand(sammler) == 2.5
+    # Ein Ausfall sagt nichts über die Einheit.
+    hass.states.async_set(MESSWERT, "unavailable")
+    await hass.async_block_till_done()
+    assert sammler.archiv.lager(KESSEL)["einheit_fremd"] is True
+    hass.states.async_set(MESSWERT, "2400", KG)
+    await hass.async_block_till_done()
+    assert "einheit_fremd" not in sammler.archiv.lager(KESSEL)

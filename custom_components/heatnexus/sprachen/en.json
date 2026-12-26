@@ -2603,5 +2603,13 @@
   "Linie: erste Tage": "Line: first days",
   "{menge} verbraucht": "{menge} used",
   "{menge} am {datum}": "{menge} on {datum}",
-  "Befüllgrad laut Steuerung": "Fuel level per controller"
+  "Befüllgrad laut Steuerung": "Fuel level per controller",
+  "Gemessen": "Measured",
+  "Messwert veraltet": "Reading outdated",
+  "Messwert veraltet, seitdem gerechnet": "Reading outdated, calculated since then",
+  "Einheit des Sensors passt nicht. Möglich sind %, {a} und {b}.": "The unit of the sensor does not match. Possible units are %, {a} and {b}.",
+  "Lieferung nicht eingetragen?": "Delivery not recorded?",
+  "{wert}, aus Messung vom {datum}": "{wert}, from measurement on {datum}",
+  "{menge} frei": "{menge} free",
+  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus sets the controller's warning level storage room again."
 }

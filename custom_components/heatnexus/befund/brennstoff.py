@@ -63,12 +63,19 @@ def mit_anpassung(lager: dict[str, Any], prozent: int) -> dict[str, Any]:
     return lager | {"korrekturen": [round(1 + prozent / 100, 2)] if prozent else []}
 
 
-def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float]) -> dict[str, Any]:
-    """Womit das Fenster den Vorrat zur neuen Anpassung rechnet; gezählte Säcke haben keine."""
+def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> dict[str, Any]:
+    """Womit das Fenster den Vorrat zur neuen Anpassung rechnet; gezählte Säcke haben keine.
+
+    Mit Messwert zählt nur der Verbrauch, der auf einen veralteten folgt.
+    """
     gebucht, _ = _gebucht(lager)
     if lager.get("von_hand") or gebucht is None:
         return {}
     roh = bestand(lager, verbrauch, klemmen=False) or 0.0
+    if (gemessen := lagersensor.messwert(lager.get("gemessen"))) is not None:
+        gebucht = roh = gemessen[0]
+        if lagersensor.veraltet(gemessen[1], heute):
+            roh = _abzueglich(gebucht, verbrauch, gemessen[1][:10])
     return {
         "anpassung": {
             "prozent": round((korrektur(lager) - 1) * 100),
@@ -651,11 +658,39 @@ def _sensorangaben(lager: dict[str, Any], heute: date) -> dict[str, Any]:
     lieferungen = lager.get("lieferungen") or []
     if lieferungen and lieferungen[-1].get("lieferung_fehlt"):
         angaben["lieferung_fehlt"] = True
+    if lager.get("einheit_fremd"):
+        angaben["einheit_fremd"] = True
     gelernt = next((e for e in reversed(lieferungen) if e.get("korrektur") is not None), {})
     # Eine Anpassung von Hand ersetzt die gelernte Korrektur; dann stammt sie nicht mehr aus der Messung.
     if gelernt.get("gemessen") and gelernt["korrektur"] in (lager.get("korrekturen") or [])[-1:]:
         angaben["korrektur_gemessen"] = gelernt["tag"]
     return angaben
+
+
+def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> dict[str, Any]:
+    """Womit das Fenster den Vorrat nach einer Lieferung ankündigt, wo ein Sensor ihn bestimmt.
+
+    Bis `fest_bis` ändert eine Lieferung den Vorrat nicht, weil der Sensor sie schon gesehen hat.
+    """
+    reihe, voll = lager.get("gemessen") or [], lager.get("max")
+    tage = [e["tag"] for e in lager.get("lieferungen") or [] if e.get("gemessen") == "min"]
+    tage += [zeit[:10] for zeit, _ in reihe[-1:]]
+    fest = [(date.fromisoformat(tag) - timedelta(days=1)).isoformat() for tag in tage]
+    fest += [voll["seit"]] if voll else []
+    if not fest:
+        return {}
+    stand: dict[str, Any] = {"fest_bis": max(fest)}
+    if reihe:
+        vortag = lagersensor.messwert_vor(lager, heute.isoformat())
+        davor = (
+            _abzueglich(vortag[0], verbrauch, vortag[1][:10])
+            if vortag
+            else bestand(lager, verbrauch)
+        )
+        stand["davor"] = max(davor or 0.0, 0.0)
+    if voll:
+        stand["hoechstens"] = voll["bestand"]
+    return {"lieferstand": stand}
 
 
 def befund(
@@ -669,6 +704,7 @@ def befund(
     if menge is None:
         # Die Einheit braucht schon die erste Befüllung, etwa für die Eingabe in Säcken.
         einheit = {"einheit": EINHEIT.get(lager.get("art", "pellets"))} | _lagerraum(lager)
+        einheit |= _sensorangaben(lager, heute)
         return dataclasses.replace(form.fehlt("brennstoff", "vorrat"), angaben=einheit)
     mittel, jahr = _mittel(verbrauch, heute), _jahr(verbrauch, heute)
     lieferungen = lieferliste(lager)
@@ -685,7 +721,8 @@ def befund(
         "kosten": kosten_je_jahr(lieferungen),
     }
     angaben |= _lagerraum_mit_wirkung(lager, verbrauch, lieferungen)
-    angaben |= _anpassung(lager, verbrauch) | _sensorangaben(lager, heute)
+    angaben |= _anpassung(lager, verbrauch, heute) | _sensorangaben(lager, heute)
+    angaben |= _lieferstand(lager, verbrauch, heute)
     gezaehlt = lager.get("weise") == "zaehler" or bool(lager.get("korrekturen"))
     stufe = form.BELASTBAR if gezaehlt else form.VORLAEUFIG
     if menge <= 0:

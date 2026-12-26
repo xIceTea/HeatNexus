@@ -107,9 +107,9 @@ def test_anpassung_in_prozent_ersetzt_die_gelernte_korrektur(bs):
 
 def test_die_anpassung_nennt_den_verbrauch_ohne_korrektur(bs):
     lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.25]}
-    angaben = bs._anpassung(lager, {"2026-11-02": 5.0})
+    angaben = bs._anpassung(lager, {"2026-11-02": 5.0}, date(2026, 11, 3))
     assert angaben == {"anpassung": {"prozent": 25, "gebucht": 10.0, "verbraucht": 4.0}}
-    assert bs._anpassung(lager | {"von_hand": True}, {}) == {}
+    assert bs._anpassung(lager | {"von_hand": True}, {}, date(2026, 11, 3)) == {}
 
 
 def test_bestand_zieht_verbrauch_seit_lieferung_ab(bs):

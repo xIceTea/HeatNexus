@@ -16,6 +16,8 @@ from .lagerzuordnung import AUS, MESSWERT, MIN, SCHALTER, VOLL, je_kessel, sinn
 
 # Quelle und letzter Rohwert des messenden Sensors; daran fällt ein wiederhergestellter Wert auf.
 MERKER = "messquelle"
+# Steht im Lager, solange der messende Sensor in einer Einheit meldet, die nicht zum Brennstoff passt.
+FREMD = "einheit_fremd"
 OHNE_WERT = ("unavailable", "unknown")
 
 
@@ -24,14 +26,14 @@ def _abdruck(lager: dict[str, Any]) -> tuple[Any, ...]:
     schalter = {art: m and m["erreicht"] for art, m in (lager.get("schalter") or {}).items()}
     stunden = [zeit[:13] for zeit, _ in lager.get("gemessen") or []]
     eintragungen = len(lager.get("lieferungen") or [])
-    return schalter, stunden, lager.get("max"), eintragungen, lager.get(VOLL)
+    return schalter, stunden, lager.get("max"), eintragungen, lager.get(VOLL), lager.get(FREMD)
 
 
 def ohne_entfernte(lager: dict[str, Any], zuordnung: dict[str, Any]) -> dict[str, Any]:
     """Was ein nicht mehr zugeordneter Sensor hinterließ, streichen; Gebuchtes bleibt."""
     neu = dict(lager)
     if not zuordnung.get(MESSWERT):
-        for feld in ("gemessen", "gemessen_bis", MERKER):
+        for feld in ("gemessen", "gemessen_bis", MERKER, FREMD):
             neu.pop(feld, None)
     schalter = {a: m for a, m in (neu.pop("schalter", None) or {}).items() if zuordnung.get(a)}
     if schalter:
@@ -126,6 +128,10 @@ class Lagerbeobachter:
         zustand = self._hass.states.get(entitaet)
         if zustand is None or zustand.state in OHNE_WERT:
             return lager
+        einheit = zustand.attributes.get("unit_of_measurement")
+        lager = {k: v for k, v in lager.items() if k != FREMD}
+        if not lagersensor.einheit_passt(einheit, lager["art"]):
+            return lager | {FREMD: True}
         quelle = {"entitaet": self._kennung(entitaet), "voll": voll}
         merker = lager.get(MERKER) or {}
         if bekannt := {k: merker.get(k) for k in quelle} == quelle:
@@ -134,7 +140,6 @@ class Lagerbeobachter:
         else:
             # Werte eines anderen Sensors oder zu einem anderen vollen Bestand passen nicht in die Reihe.
             lager = {k: v for k, v in lager.items() if k != "gemessen"}
-        einheit = zustand.attributes.get("unit_of_measurement")
         wert = lagersensor.umrechnen(zustand.state, einheit, lager["art"], voll)
         if wert is None:
             return lager

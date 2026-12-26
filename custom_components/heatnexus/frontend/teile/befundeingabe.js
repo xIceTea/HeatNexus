@@ -187,29 +187,37 @@ export const BefundEingabeMixin = (Basis) =>
       this._befundFenster({ titel: this._t("Datum nachtragen"), modi });
     }
 
-    /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
-    _vorratAnpassen(entity, b) {
-      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
+    /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt; `vergessen` fragt nach ihrem Tag. */
+    _vorratAnpassen(entity, b, { vergessen = false } = {}) {
+      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b, vergessen), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
     }
 
-    _lieferModus(entity, b) {
-      const { einheit = "", bestand } = b.angaben || {};
+    _lieferModus(entity, b, vergessen = false) {
+      const { einheit = "", bestand, lieferstand = {} } = b.angaben || {};
       const menge = this._befundZahlfeld();
       const rest = this._befundZahlfeld();
       const preis = this._befundZahlfeld();
       const notiz = this._befundTextfeld(80);
       const heute = heuteServer(this._hass);
       const liefertag = this._befundTagfeld(heute);
+      // An einem späteren Tag zählte die vergessene Lieferung noch einmal zum Bestand des Sensors.
+      if (vergessen) Object.assign(liefertag, { value: "", max: lieferstand.fest_bis || heute });
       this._restNurHeute(rest, liefertag, heute);
       // Säcke lassen sich nur in die Lagereinheit Tonne umrechnen; bei Raummeter fehlt das Gewicht.
       const saecke = einheit === "t" ? this._saeckeFelder() : null;
       const inSaecken = () => Boolean(saecke) && saecke.modus() === "saecke";
       const mengeJetzt = () => (inSaecken() ? saecke.menge() : feldZahl(menge));
-      // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum gerechneten Vorrat.
-      const vorratDanach = () => {
-        const [m, r] = [mengeJetzt(), feldZahl(rest)];
-        return m === null || !(m > 0) || Number.isNaN(r) ? null : (r === null ? Math.max(Number(bestand) || 0, 0) : r) + m;
+      const gueltig = () => mengeJetzt() > 0 && !Number.isNaN(feldZahl(rest)) && liefertag.value !== "";
+      // Der Sensor hat diese Lieferung schon gesehen; der Vorrat bleibt.
+      const schonGesehen = () => Boolean(lieferstand.fest_bis) && liefertag.value <= lieferstand.fest_bis;
+      // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum Vorrat davor.
+      const gebucht = () => {
+        // Den Messwert vor einem früheren Liefertag kennt nur der Server.
+        if (!gueltig() || schonGesehen() || (lieferstand.davor !== undefined && liefertag.value !== heute)) return null;
+        const davor = feldZahl(rest) ?? Math.max(Number(lieferstand.davor ?? bestand) || 0, 0);
+        return Math.min(davor + mengeJetzt(), lieferstand.hoechstens ?? Infinity);
       };
+      const vorratDanach = () => (gueltig() && schonGesehen() ? Number(bestand) || 0 : gebucht());
       return {
         name: this._t("Geliefert"),
         frage: () => "",
@@ -225,7 +233,7 @@ export const BefundEingabeMixin = (Basis) =>
         ],
         gruppenwahl: saecke ? saecke.kopf : null,
         gruppe: "menge",
-        zusatz: this._warnlevelSatz(b, vorratDanach),
+        zusatz: this._warnlevelSatz(b, gebucht, gueltig),
         danach: () => this._vorratText(vorratDanach(), einheit),
         lesen: () => this._lieferungLesen({ menge: mengeJetzt(), rest, preis, notiz, liefertag, heute, saecke: inSaecken() ? saecke.anzahl : null }),
         speichern: (daten) => this._lieferungSpeichern(entity, daten),
@@ -240,7 +248,7 @@ export const BefundEingabeMixin = (Basis) =>
       if (menge === null || !Number.isFinite(menge) || menge <= 0) return null;
       if (r !== null && (!Number.isFinite(r) || r < 0)) return null;
       if (p !== null && (!Number.isFinite(p) || p < 0)) return null;
-      if (!this._befundTagGueltig(liefertag.value)) return null;
+      if (!this._befundTagGueltig(liefertag.value, liefertag.max)) return null;
       const daten = r === null ? { menge } : { menge, rest: r };
       // Die Anzahl der Säcke nennt später die Lieferliste.
       if (saecke) daten.saecke = feldZahl(saecke);
@@ -303,24 +311,29 @@ export const BefundEingabeMixin = (Basis) =>
       return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 2)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
-    /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
-    _warnlevelSatz(b, vorratDanach) {
+    /**
+     * Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen
+     * Vorrat fehlt er. `schreibt` sagt, ob auch ohne bekannten Wert geschrieben wird.
+     */
+    _warnlevelSatz(b, vorratDanach, schreibt = () => false) {
       const lagerraum = (b.angaben || {}).lagerraum;
       if (!lagerraum) return null;
       const satz = element("div", "befund-warnlevel");
       satz.aktualisieren = () => {
         const vorrat = vorratDanach();
-        satz.hidden = vorrat === null;
+        satz.hidden = vorrat === null && !schreibt();
         if (!satz.hidden) satz.textContent = this._warnlevelText(vorrat, lagerraum.hoechst);
       };
       return satz;
     }
 
-    /** Die Sätze zum Warnlevel für einen Vorrat: auf 0,1 t gerundet, höchstens der Höchstwert. */
+    /** Die Sätze zum Warnlevel für einen Vorrat: auf 0,1 t gerundet, höchstens der Höchstwert; `null` ist unbekannt. */
     _warnlevelText(vorrat, hoechst) {
       const ziel = Math.round(vorrat * 10) / 10;
       const t = this._befundZahl(Math.min(ziel, hoechst));
-      const wert = ziel > hoechst
+      const wert = vorrat === null
+        ? this._t("HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.")
+        : ziel > hoechst
         ? this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft, den Höchstwert.", { t })
         : this._tMit("HeatNexus stellt das Warnlevel Lagerraum der Steuerung auf {t}\u202ft.", { t });
       // Die Steuerung nimmt jedes neue Warnlevel als Befüllung.
@@ -332,15 +345,16 @@ export const BefundEingabeMixin = (Basis) =>
      * davor der späteren Lieferungen (`danach`). `null`, wenn der Vorrat bleibt.
      */
     _vorratNachMenge(b, l, menge) {
-      const a = b.angaben || {};
-      const raum = a.lagerraum || {};
+      const raum = (b.angaben || {}).lagerraum || {};
       if (!Array.isArray(l.danach) || typeof raum.gebucht !== "number") return null;
       const rund = (x) => Math.round(x * 1000) / 1000;
       let aenderung = menge - (Number(l.menge) || 0);
       for (const davor of l.danach) aenderung = Math.max(davor + aenderung, 0) - Math.max(davor, 0);
       const gebucht = Math.max(rund(raum.gebucht + aenderung), 0);
-      const vorrat = Math.max(rund(gebucht - (Number(raum.verbraucht) || 0)), 0);
-      return vorrat === rund(Number(a.bestand) || 0) ? null : vorrat;
+      const verbraucht = Number(raum.verbraucht) || 0;
+      const vorrat = Math.max(rund(gebucht - verbraucht), 0);
+      // Verglichen wird die Rechnung; `bestand` kann der Messwert eines Sensors sein.
+      return vorrat === Math.max(rund(raum.gebucht - verbraucht), 0) ? null : vorrat;
     }
 
     /** Im Dialog „Lieferung ändern“ der Satz zum Warnlevel; nur bei der letzten Befüllung und neuem Vorrat. */
@@ -380,6 +394,7 @@ export const BefundEingabeMixin = (Basis) =>
         rest.placeholder = rest.disabled ? this._t("nur am Liefertag") : "";
         rest.title = rest.placeholder;
       };
+      pruefen();
       liefertag.addEventListener("change", pruefen);
       liefertag.addEventListener("input", pruefen);
     }
@@ -514,8 +529,8 @@ export const BefundEingabeMixin = (Basis) =>
       return feld;
     }
 
-    _befundTagGueltig(tag) {
-      return /^\d{4}-\d{2}-\d{2}$/.test(tag) && tag <= heuteServer(this._hass);
+    _befundTagGueltig(tag, hoechstens = heuteServer(this._hass)) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(tag) && tag <= hoechstens;
     }
 
     _befundTextfeld(max) {
@@ -632,7 +647,7 @@ export const BefundEingabeMixin = (Basis) =>
     /** Das erste sichtbare Feld ohne gültigen Wert samt Beschriftung; nur Felder unter „Weitere Angaben“ dürfen leer sein. */
     _befundFehlfeld({ felder, mehr = [] }) {
       const gueltig = (feld, leerErlaubt) => {
-        if (feld.type === "date") return this._befundTagGueltig(feld.value);
+        if (feld.type === "date") return this._befundTagGueltig(feld.value, feld.max);
         if (feld.type !== "number") return true;
         const wert = feldZahl(feld);
         return wert === null ? leerErlaubt : Number.isFinite(wert) && wert >= 0;

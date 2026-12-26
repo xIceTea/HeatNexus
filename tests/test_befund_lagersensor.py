@@ -424,3 +424,44 @@ def test_sensorfelder_ueberstehen_speichern_und_laden(ls, voll):
     archiv = archiv_modul.Archiv()
     archiv.lager_setzen("/1/60/0", voll.lager)
     assert archiv_modul.Archiv.aus_dict(archiv.als_dict()).lager("/1/60/0") == voll.lager
+
+
+# --- Angaben für die Vorschau im Fenster „Vorrat“ ---
+
+
+def vorrat_laut_vorschau(angaben: dict, prozent: float) -> float:
+    a = angaben["anpassung"]
+    return round(max(a["gebucht"] - a["verbraucht"] * (1 + prozent / 100), 0), 2)
+
+
+@pytest.mark.parametrize(("heute", "prozent"), [(11, 50), (16, 0), (16, 50)])
+def test_die_vorschau_der_anpassung_trifft_den_vorrat(bs, ls, anlage, heute, prozent):
+    messen(ls, anlage, 10, 3.0)
+    davor = bs.befund(anlage.lager, anlage.verbrauch(heute), tag(heute).date()).angaben
+    anlage.lager = bs.mit_anpassung(anlage.lager, prozent)
+    danach = bs.befund(anlage.lager, anlage.verbrauch(heute), tag(heute).date()).angaben
+    assert vorrat_laut_vorschau(davor, prozent) == round(danach["bestand"], 2)
+
+
+def test_die_vorschau_der_lieferung_zaehlt_ab_dem_messwert_vom_vortag(bs, ls, anlage):
+    messen(ls, anlage, 9, 1.0)
+    messen(ls, anlage, 10, 5.0)
+    messen(ls, anlage, 10.1, 5.0)
+    stand = bs.befund(anlage.lager, anlage.verbrauch(10), tag(10).date()).angaben["lieferstand"]
+    assert stand == {"fest_bis": tag(9).date().isoformat(), "davor": 0.95}
+    anlage.liefern(10, 4.0)
+    assert anlage.vorrat(10) == 4.95
+
+
+def test_eine_lieferung_vor_min_oder_bis_max_laesst_den_vorrat(bs, anlage, voll):
+    angaben = bs.befund(voll.lager, voll.verbrauch(12), tag(12).date()).angaben
+    assert angaben["lieferstand"]["fest_bis"] == voll.lager["max"]["seit"]
+    assert angaben["lieferstand"]["hoechstens"] == voll.lager["max"]["bestand"]
+
+
+def test_ohne_sensor_fehlt_der_lieferstand(bs):
+    lager = Anlage(bs)
+    lager.liefern(0, 4.0)
+    angaben = bs.befund(lager.lager, lager.verbrauch(5), tag(5).date()).angaben
+    assert not {"lieferstand", "gemessen", "einheit_fremd", "lieferung_fehlt"} & set(angaben)
+    assert angaben["anpassung"] == {"prozent": 0, "gebucht": 4.0, "verbraucht": 0.25}

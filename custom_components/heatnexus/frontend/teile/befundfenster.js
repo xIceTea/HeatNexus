@@ -6,12 +6,14 @@
  */
 
 import { RAUMKLASSEN, raumanteile } from "./befundkachel.js";
-import { heuteServer, monatText } from "./zeit.js";
+import { heuteServer, monatText, zeitpunktText } from "./zeit.js";
 
 // Preis und Kosten haben ein eigenes, breiteres Bild statt Zahl und Spur.
 const GELD = ["strompreis", "heizkosten"];
 // Raumnamen neben ihren Balken brauchen dieselbe Breite.
 const BREIT = [...GELD, "raeume"];
+// Je Lagereinheit, worin ein eigener Sensor messen darf; wie `EINHEITEN` in `befund/lagersensor.py`.
+const SENSOREINHEITEN = { t: ["kg", "t"], Srm: ["Srm", "m³"], Rm: ["kg", "Rm"] };
 const HALBJAHR_MS = 183 * 24 * 60 * 60 * 1000;
 
 // Der kurze Satz unter der Zahl, wo der ausführliche der Hinweise zu lang ist.
@@ -125,16 +127,44 @@ export const BefundFensterMixin = (Basis) =>
       if (this._befundLeer(b)) {
         const ohne = knoten("div", "zp-ohne-fenster befund-ohne");
         ohne.appendChild(knoten("span", null, (b.angaben || {}).ereignis ? this._t("Noch kein Kaminkehrer-Einsatz.") : this._befundGrund(b)));
+        ohne.append(...this._befundSensorhinweis(b));
         return ohne;
       }
       const kopf = knoten("div", "befund-wert");
-      const punkt = knoten("i", `befund-punkt st-${b.status}`);
-      punkt.setAttribute("role", "img");
-      punkt.setAttribute("aria-label", this._befundStandText(b.status));
-      const satz = knoten("div", "bf-satz");
-      satz.append(punkt, knoten("span", "neben", this._befundSatz(b)));
-      kopf.append(this._befundGrosseZahl(b, "zahl"), satz);
+      kopf.append(this._befundGrosseZahl(b, "zahl"), this._befundPunktsatz(b.status, this._befundSatz(b)), ...this._befundSensorhinweis(b));
       return kopf;
+    }
+
+    _befundPunktsatz(status, text) {
+      const punkt = knoten("i", `befund-punkt st-${status}`);
+      punkt.setAttribute("role", "img");
+      punkt.setAttribute("aria-label", this._befundStandText(status));
+      const satz = knoten("div", "bf-satz");
+      satz.append(punkt, knoten("span", "neben", text));
+      return satz;
+    }
+
+    /** Warum der eigene Sensor am Lager gerade nicht zählt; die fremde Einheit ist die Ursache und geht vor. */
+    _befundSensorhinweis(b) {
+      const { einheit, einheit_fremd: fremd, gemessen } = b.angaben || {};
+      if (fremd) {
+        const [a, c] = SENSOREINHEITEN[einheit] || SENSOREINHEITEN.t;
+        return [this._befundPunktsatz("hinweis", this._tMit("Einheit des Sensors passt nicht. Möglich sind %, {a} und {b}.", { a, b: c }))];
+      }
+      return gemessen && gemessen.veraltet ? [this._befundPunktsatz("hinweis", this._t("Messwert veraltet, seitdem gerechnet"))] : [];
+    }
+
+    /** Wann der eigene Sensor am Lager zuletzt gemessen hat. */
+    _befundGemessen(b) {
+      const { gemessen } = b.angaben || {};
+      return gemessen ? this._befundZeile(this._t("Gemessen"), { wert: zeitpunktText(gemessen.zeit, this._hass, new Date(), this._panelSprache()) }) : null;
+    }
+
+    /** Der Sensor meldete „Min“ ein zweites Mal, ohne dass eine Lieferung eingetragen ist. */
+    _befundLieferungFehlt(b) {
+      const { entity } = b.eingabe || {};
+      if (!(b.angaben || {}).lieferung_fehlt || !entity) return null;
+      return this._befundZeile(this._t("Lieferung nicht eingetragen?"), { wert: this._t("eintragen"), tun: () => this._vorratAnpassen(entity, b, { vergessen: true }) });
     }
 
     /** Der Satz unter der Zahl, kurz; Datum und Spanne stehen unter „Details“, die Zählweise in der Erklärung. */
@@ -209,6 +239,8 @@ export const BefundFensterMixin = (Basis) =>
       return this._befundReihe([
         this._befundErledigt(b),
         this._befundLetzterTag(b),
+        this._befundGemessen(b),
+        this._befundLieferungFehlt(b),
         this._befundLieferungen(b),
         this._wartungBefuellgrad(stelle),
         laeufe.length ? this._befundKlappe("laeufe", this._t("Letzte Läufe"), String(laeufe.length), [this._befundLaeufe(b)]) : null,

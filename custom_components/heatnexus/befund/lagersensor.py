@@ -98,6 +98,11 @@ def umrechnen(wert: Any, einheit: str | None, art: str, voll: float | None) -> f
     return round(zahl / teiler, 3) if teiler else None
 
 
+def einheit_passt(einheit: str | None, art: str) -> bool:
+    """Ob sich ein Messwert in dieser Einheit auf den Brennstoff umrechnen lässt."""
+    return einheit == "%" or einheit in EINHEITEN[art]
+
+
 def messen(lager: dict[str, Any], wert: float, zeit: datetime) -> dict[str, Any]:
     """Einen Messwert ins Lager legen, je Stunde den letzten; ein schon bekannter ändert nichts."""
     reihe = lager.get("gemessen") or []
