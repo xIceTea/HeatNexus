@@ -3427,6 +3427,97 @@ async def _nur_ww_ohne_antwort(szenario) -> Szenario:
     return sz
 
 
+async def test_nur_warmwasser_steht_gleich_im_speicher(hass, szenario, hass_storage):
+    """`3/50` Betriebswahl Heizkreis = 6 läuft nie ab; nach einem Absturz muss HeatNexus davon wissen."""
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus.automatik.verwaltung import STORE_KEY
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert (f"{PREFIX}/3/50/0", "6") in sz.geschrieben
+    sz.verwaltung.speichern()
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    stand = hass_storage[STORE_KEY]["data"]["heizkreise"][HEIZKREIS]["zustand"]
+    assert stand["gedaechtnis"]["saison"] == "nur_ww"
+    assert stand["stand"]["betriebswahl_vorher"] == 1
+
+
+async def test_haengender_fensterkontakt_haelt_nur_warmwasser_nicht_fest(hass, szenario, freezer):
+    hass.states.async_set("binary_sensor.fenster", "off")
+    sz = await szenario(ws=False, fenster=["binary_sensor.fenster"], modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.geschrieben.clear()
+
+    hass.states.async_set("binary_sensor.fenster", "on")
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=10))
+    await sz.takte()
+    assert sz.geschrieben == []
+
+    freezer.tick(timedelta(minutes=25))
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/50/0", "1")]
+
+
+async def test_defekter_aussenfuehler_der_anlage_haelt_nur_warmwasser_nicht_auf(hass, szenario):
+    """`0/0` Aussentemperatur meldet bei einem Defekt −51 °C; der eigene Fühler misst weiter."""
+    hass.states.async_set("sensor.aussen", "20.5", {"device_class": "temperature"})
+    sz = await szenario(ws=False, aussen="sensor.aussen", modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "-51.0"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+
+
+async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenario):
+    sofort = []
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit._speichern_sofort = lambda: sofort.append(1)
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    echt = sz.laufzeit.steller._schreiben
+
+    async def schreiben(oid, wert):
+        await echt(oid, wert)
+        raise _OhneAntwort("keine Antwort")
+
+    sz.laufzeit.steller._schreiben = schreiben
+    await sz.takte()
+    assert sofort
+
+
+async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
+    laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
+    hass.states.async_set("binary_sensor.fenster", "on")
+    beginn = laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=20))
+    hass.states.async_set("binary_sensor.fenster", "unavailable")
+    assert laufzeit._fenster_seit() is None
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() == beginn
+    hass.states.async_set("binary_sensor.fenster", "off")
+    laufzeit._fenster_seit()
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.fenster", "on")
+    assert laufzeit._fenster_seit() > beginn
+
+
+async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):
+    hass.states.async_set("sensor.aussen", "85", {"device_class": "temperature"})
+    laufzeit = (await szenario(ws=False, aussen="sensor.aussen")).laufzeit
+    assert laufzeit._aussen() is None
+
+
 async def test_nur_warmwasser_ohne_antwort_kommt_ins_programm_zurueck(hass, szenario, freezer):
     """`3/50` Betriebswahl Heizkreis = 6 WW-Betrieb gälte sonst als Wahl von Hand, ohne Rückweg."""
     sz = await _nur_ww_ohne_antwort(szenario)
