@@ -11,7 +11,7 @@ const t = (text) => text;
 export const ZAEHLER = {
   zaehler_nur_aufwaerts: t("Dieser Zähler läuft nur vorwärts. Der neue Wert {wert} muss über dem aktuellen Stand {stand} liegen."),
   zaehler_stand_unbekannt: t("Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet."),
-  zaehler_zu_langsam: t("Die Steuerung antwortet gerade zu langsam, deshalb wurde nichts geschrieben. Bitte in einigen Minuten erneut versuchen."),
+  zaehler_zu_langsam: t("Die Steuerung antwortet gerade zu langsam, deshalb wurde nichts geschrieben. Bitte versuche es in einigen Minuten erneut."),
   zaehler_schreibgeschuetzt: t("Die Anlage meldet diesen Zähler als schreibgeschützt."),
   zaehler_schritt: t("Dieser Zähler läuft in Schritten von {schritt}. Der Wert {wert} passt nicht dazu."),
   zaehler_ueber_hoechstwert: t("Der Wert {wert} liegt über {max}. Weiter lässt sich dieser Zähler nicht erhöhen, sonst läuft er über."),
@@ -21,7 +21,7 @@ export const ZAEHLER = {
   nachtrag_ungeklaert: t("Die Anlage hat die begonnene Rücknahme noch nicht gemeldet. Bis dahin lässt sich der Stand nicht ändern."),
   nachtrag_nicht_gesichert: t("Home Assistant konnte die Rücknahme nicht speichern. An die Anlage wurde nichts geschrieben."),
   keine_zahl: t("Der Wert ist keine Zahl."),
-  zahl_mehrdeutig: t("Das Trennzeichen ist nicht eindeutig. Bitte ohne Tausendertrennzeichen eingeben, zum Beispiel {beispiel}."),
+  zahl_mehrdeutig: t("Das Trennzeichen ist nicht eindeutig. Bitte lass das Tausendertrennzeichen weg, zum Beispiel {beispiel}."),
   zuschlag_positiv: t("Der Betrag muss über null liegen."),
 };
 

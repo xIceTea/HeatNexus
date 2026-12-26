@@ -251,7 +251,7 @@ for (const [sprache, eingabe, zeile] of [
   dialog = dialogVon(element);
   tippen(dialog, "43.500");
   const unklar = zustandVon(dialog);
-  const satz = "Das Trennzeichen ist nicht eindeutig. Bitte ohne Tausendertrennzeichen eingeben, zum Beispiel 42,004.";
+  const satz = "Das Trennzeichen ist nicht eindeutig. Bitte lass das Tausendertrennzeichen weg, zum Beispiel 42,004.";
   erwarten(unklar.rot && unklar.gesperrt && unklar.grund === satz, JSON.stringify(unklar));
   taste(dialog, "Nachtragen").ausloesen("click");
   await abwarten();

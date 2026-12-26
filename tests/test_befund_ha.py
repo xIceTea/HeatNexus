@@ -776,10 +776,11 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
+@pytest.mark.parametrize("mit_voriger", [True, False])
 async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
-    hass, anlage, monkeypatch
+    hass, anlage, monkeypatch, mit_voriger
 ):
-    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand der Reinigung davor zurück."""
+    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand davor zurück."""
     from homeassistant.util import dt as dt_util
 
     from custom_components.heatnexus.befund import pflege, quellenziele
@@ -793,7 +794,11 @@ async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
     datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
     heute = dt_util.now().date()
     davor = heute - timedelta(days=20)
-    stand = pflege.laufzeit_erledigt({}, davor, 200.0)
+    stand = (
+        pflege.laufzeit_erledigt({}, davor, 200.0)
+        if mit_voriger
+        else pflege.laufzeit_gesetzt({}, 200.0, davor, 200.0)
+    )
     for tage in range(19, 0, -1):
         stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)
     stand = pflege.laufzeit_erledigt(stand, heute, 200.0)
@@ -801,7 +806,8 @@ async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
 
     await datum.async_erledigung_loeschen(heute)
     eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
-    assert (eintrag["rest"], eintrag["zuletzt"]) == (200.0 - 19 * 9.0, str(davor))
+    assert eintrag["rest"] == 200.0 - 19 * 9.0
+    assert eintrag.get("zuletzt") == (str(davor) if mit_voriger else None)
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):

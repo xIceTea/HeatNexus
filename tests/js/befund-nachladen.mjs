@@ -224,12 +224,50 @@ pruefen(gefragt.length === 2, "Nach dem Abbau des Panels wartet nichts mehr", ge
   ohne._anordnungSetzen({ versteckt: ["c"] });
   await ohne._anordnungSchreiben();
   pruefen(!gesendet.includes("heatnexus/anordnung/setzen"), "Ohne geladene Anordnung wird keine gespeichert", gesendet);
+  pruefen(!ohne._anordnung.uebersicht, "Eine gesperrte Änderung wird nicht erst gezeigt", ohne._anordnung);
   await ohne._anordnungHolen();
   pruefen(ohne._anordnung.uebersicht.versteckt.length === 2, "Die gespeicherte Anordnung gilt nach dem Laden wieder", ohne._anordnung);
   ohne._anordnungSetzen({ versteckt: ["a", "b", "c"] });
   await ohne._anordnungSchreiben();
   console.warn = warnen;
   pruefen(gesendet.includes("heatnexus/anordnung/setzen"), "Danach speichert eine Änderung wieder", gesendet);
+}
+
+// Dasselbe gilt für Einstellungen je Anlage; einzelne Schalter ersetzen nur sich selbst.
+{
+  const ohne = new klasse();
+  const server = { im_blick: { haus1: ["a", "b"], haus2: ["c"] }, schnellzugriff: { haus1: ["x"] }, erzeuger: { haus1: true } };
+  const vorher = JSON.stringify(server);
+  let geht = false;
+  ohne._hass = {
+    states: {},
+    connected: true,
+    callWS: async (nachricht) => {
+      if (nachricht.type === "heatnexus/anordnung") {
+        if (!geht) throw new Error("Connection lost");
+        return { einstellungen: { ...server } };
+      }
+      Object.assign(server, nachricht.einstellungen);
+    },
+  };
+  ohne._zeichnen = ohne._zeichnenAnOrt = () => {};
+  const gemeldet = [];
+  ohne._melden = (text) => gemeldet.push(text);
+  const warnen = console.warn;
+  console.warn = () => {};
+  await ohne._anordnungHolen();
+  console.warn = warnen;
+  ohne._imBlickSetzen("haus2", ["c", "d"]);
+  ohne._wahlSpeichern("schnellzugriff", { id: "haus2" }, ["y"], "");
+  ohne._erzeugerMerken("haus2", false);
+  pruefen(JSON.stringify(server) === vorher, "Ohne geladene Anordnung bleibt die Wahl anderer Anlagen stehen", server);
+  pruefen(gemeldet.length === 3 && !ohne._einstellungen().im_blick, "Die gesperrte Wahl wird gemeldet und nicht gezeigt", gemeldet);
+  ohne._einstellungSetzen({ einstellungen_ansicht: "liste" }, "");
+  pruefen(server.einstellungen_ansicht === "liste", "Ein einzelner Schalter wird auch ohne geladene Anordnung gespeichert", server);
+  geht = true;
+  await ohne._anordnungHolen();
+  ohne._imBlickSetzen("haus2", ["c", "d"]);
+  pruefen(server.im_blick.haus1.length === 2 && server.im_blick.haus2.length === 2, "Nach dem Laden ergänzt die Wahl die der anderen Anlagen", server);
 }
 
 // Ein dauernd offener Reiter erneuert den Stand, ein verdeckter nicht.

@@ -56,10 +56,46 @@ async def test_im_ausfall_bleiben_daempfung_tagesverlauf_und_korrektur_stehen(sz
     # Die Räume liefern weiter; ihr Verlauf bekommt keine Lücke.
     assert laufzeit.verlauf["stunden"]["10"]["raum"] == 21.4
 
+    # Für die Lücke steht das Tagesmittel von 10 °C, danach zählt der Messwert.
     _antwortet(sz, True)
-    await _takte(sz, freezer, 1)
+    await _takte(sz, freezer, 2)
     assert laufzeit.stufen[0] > 10.0
     assert _messwerte(laufzeit) == {**gemessen, "10": 16.0}
+
+
+@pytest.mark.parametrize(
+    ("tiefst", "unter"), [(8.0, 11.5), (None, 9.5)], ids=["tagesmittel", "ohne_prognose"]
+)
+async def test_der_erste_wert_nach_langem_ausfall_zaehlt_nicht_fuer_die_ganze_luecke(
+    szenario, freezer, tiefst, unter
+):
+    """14 Stunden Ausfall über Nacht, danach 18 °C am Nachmittag."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    laufzeit.stufen, laufzeit.stufen_zeit = (8.0, 8.0), ha._jetzt()
+    _antwortet(sz, False)
+    freezer.tick(timedelta(hours=14))
+    laufzeit._daempfen(ha._jetzt())
+    assert laufzeit.stufen == (8.0, 8.0)
+
+    laufzeit._tage = [(ha._jetzt().date(), 18.0, tiefst)] if tiefst else []
+    sz.oids[AUSSEN] = "18.0"
+    _antwortet(sz, True)
+    laufzeit._daempfen(ha._jetzt())
+    assert 8.0 < laufzeit.stufen[1] < laufzeit.stufen[0] < unter
+
+
+async def test_nach_tagen_ohne_werte_und_prognose_beginnt_die_daempfung_neu(szenario, freezer):
+    """Vier Tage Ausfall mit Kälteeinbruch; das Nachtragen darf den Startwert danach ersetzen."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    laufzeit.stufen, laufzeit.stufen_zeit = (18.0, 18.0), ha._jetzt()
+    laufzeit.stufen_start = ha._jetzt()
+    freezer.tick(timedelta(days=4))
+    laufzeit._tage = []
+    sz.oids[AUSSEN] = "3.0"
+    laufzeit._daempfen(ha._jetzt())
+    assert laufzeit.stufen == (3.0, 3.0)
+    laufzeit.stufen_uebernehmen((4.0, 5.0), ha._jetzt())
+    assert laufzeit.stufen == (4.0, 5.0)
 
 
 async def test_der_stand_aus_dem_lesespeicher_zaehlt_nicht_als_messwert(szenario, freezer):

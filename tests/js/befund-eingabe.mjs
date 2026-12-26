@@ -438,7 +438,7 @@ const LIEFERUNGEN = {
 
 {
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
-  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Anpassen");
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
   faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
 }
@@ -565,7 +565,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   for (const [b, states] of [[MIT_QUITTUNG, {}], [MIT_QUITTUNG, { [QUITTUNG]: { state: "unavailable", attributes: {} } }], [{ ...PFLEGE, angaben: { rest_h: 900 } }, BEREIT]]) {
     const { element, gerufen } = oeffnen(b, "Erledigt", states);
     if (taste(element.shadowRoot, "Zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
-    if (!dialogtext(element).includes("Den Zähler am Kessel bitte dort zurücksetzen.")) throw new Error(dialogtext(element));
+    if (!dialogtext(element).includes("Bitte setze den Zähler am Kessel dort zurück.")) throw new Error(dialogtext(element));
     await speichern(element);
     if (gerufen.length !== 1 || gerufen[0].bereich !== "date" || gerufen[0].daten.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
   }

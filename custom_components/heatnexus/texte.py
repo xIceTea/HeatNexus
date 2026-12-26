@@ -62,6 +62,15 @@ def _zustaende_laden(sprache: str) -> dict[str, dict[str, str]]:
     }
 
 
+# `39/76` Vorratsbehälter: Im Panel steht der Name schon daneben, der Zustand der Entität nennt ihn noch einmal.
+BEHAELTERSTAND = {
+    "fehler": "Fehler",
+    "leer": "Leer",
+    "teilgefuellt": "Teilgefüllt",
+    "voll": "Voll",
+}
+
+
 @lru_cache(maxsize=4)
 def _namen_laden(sprache: str) -> dict[tuple[str, str], str]:
     """Entitätsnamen je Plattform und `translation_key` aus `translations/`, ohne Rückfall."""
@@ -189,7 +198,8 @@ class Woerterbuch:
 
         Home Assistant beschriftet Zustände in der Sprache des Nutzers; das Panel folgt dieser hier.
         """
-        return _zustaende_laden(self.sprache)
+        behaelter = {zustand: self.satz(text) for zustand, text in BEHAELTERSTAND.items()}
+        return {**_zustaende_laden(self.sprache), "vorratsbehaelter": behaelter}
 
     @property
     def fuer_frontend(self) -> dict[str, str]:

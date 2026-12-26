@@ -3709,20 +3709,79 @@ async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenar
     assert sofort
 
 
+def _fenster_seit(laufzeit):
+    return laufzeit._lage(_jetzt()).fenster_seit
+
+
 async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
     laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
     hass.states.async_set("binary_sensor.fenster", "on")
-    beginn = laufzeit._fenster_seit()
+    beginn = _fenster_seit(laufzeit)
     freezer.tick(timedelta(minutes=20))
     hass.states.async_set("binary_sensor.fenster", "unavailable")
-    assert laufzeit._fenster_seit() is None
+    assert _fenster_seit(laufzeit) is None
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() == beginn
+    assert _fenster_seit(laufzeit) == beginn
     hass.states.async_set("binary_sensor.fenster", "off")
-    laufzeit._fenster_seit()
+    assert _fenster_seit(laufzeit) is None
     freezer.tick(timedelta(minutes=5))
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() > beginn
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_wieder_aufgenommener_kontakt_beginnt_von_vorn(hass, szenario, freezer):
+    """Während er fehlte, war das Fenster zu; der verbliebene Kontakt behält seinen Beginn."""
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    laufzeit = (await szenario(ws=False, fenster=kontakte)).laufzeit
+    hass.states.async_set("binary_sensor.bad", "on")
+    hass.states.async_set("binary_sensor.flur", "on")
+    beginn = _fenster_seit(laufzeit)
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte[1:]})
+    assert _fenster_seit(laufzeit) == beginn
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.flur", "off")
+    hass.states.async_set("binary_sensor.bad", "off")
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on")
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte})
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_stummer_kontakt_haelt_den_beginn_eines_anderen_nicht_fest(
+    hass, szenario, freezer
+):
+    """Eine leere Batterie am zweiten Kontakt; beide tragen denselben Namen."""
+    name = {"friendly_name": "Fenster"}
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    hass.states.async_set("binary_sensor.flur", "unavailable", name)
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    sz = await szenario(ws=False, fenster=kontakte, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.geschrieben.clear()
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    beginn = _fenster_seit(sz.laufzeit)
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) is None
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=1))
+    await sz.takte()
+    assert _fenster_seit(sz.laufzeit) > beginn
+    assert sz.geschrieben == []
+
+    hass.states.async_set("binary_sensor.flur", "on", name)
+    lage = sz.laufzeit._lage(_jetzt())
+    assert lage.fenster_namen == ("Fenster", "Fenster")
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) > lage.fenster_seit
 
 
 async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):

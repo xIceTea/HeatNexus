@@ -86,6 +86,7 @@ export const BedienenMixin = (Basis) =>
 
   /**
    * Rückfrage vor einem Eingriff, der die Anlage wirklich etwas kostet.
+   * `art: "verwerfen"` (rot), wo etwas gelöscht, zurückgesetzt oder abgebrochen wird oder die Heizung stehen kann.
    *
    * Bewusst ein eigener Dialog statt `window.confirm`: Der blockiert den
    * Browser und sieht in Home Assistant wie ein Fremdkörper aus.
@@ -95,7 +96,7 @@ export const BedienenMixin = (Basis) =>
     // Liste. Die Antwort hat dieselbe Form wie die Vorgabe.
     const mehrere = Array.isArray(zahl);
     const vorgaben = zahl ? (mehrere ? zahl : [zahl]) : [];
-    const { ja, zurueck, art = "betont", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null, taste = null } = optionen || {};
+    const { ja, zurueck, art = "akzent", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null, taste = null } = optionen || {};
     return new Promise((antworten) => {
       const eingaben = [];
       const schleier = document.createElement("div");
@@ -219,7 +220,7 @@ export const BedienenMixin = (Basis) =>
     if (Number.isFinite(wert) && !(begrenzt && (wert < min || wert > max))) return (pruefen && pruefen(wert)) || null;
     if (!begrenzt) return "";
     const bis = `${this._zahlText(max)}\u202f${einheit || ""}`.trim();
-    return this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._zahlText(min), bis });
+    return this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._zahlText(min), bis });
   }
 
   /**

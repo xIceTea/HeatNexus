@@ -108,12 +108,7 @@ export const ZEILEN = `
   }
   .stoerspeicher-taste { color: var(--hn-farbe); }
   .stoerspeicher-kopf { display: flex; align-items: center; gap: 8px; }
-  .stoerspeicher-leeren {
-    margin-left: auto; background: none; border: 0; border-radius: var(--hn-radius-feld);
-    color: var(--hn-gedaempft); font: inherit; font-weight: 500; padding: 3px 8px; cursor: pointer;
-  }
-  .stoerspeicher-leeren:hover { background: var(--hn-flaeche); color: var(--hn-text, inherit); }
-  .stoerspeicher-leeren[hidden] { display: none; }
+  .stoerspeicher-kopf .befund-sprung { margin-left: auto; }
   .stoerspeicher-taste:hover, .stoerspeicher-muell:hover { background: var(--hn-flaeche); }
   .stoerspeicher-text { font-size: var(--hn-schrift-14); overflow-wrap: anywhere; }
   .stoerspeicher-herkunft { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }

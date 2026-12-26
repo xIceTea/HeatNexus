@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 
 from ..client import WindhagerHttpClient
+from ..client.gemeinsam import ganze_zahl
 from ..client.transport import port_von
 from ..const import CONF_SYSTEMS, DEFAULT_USERNAME
 from . import regel
@@ -46,13 +47,6 @@ def _verbindung(host: str, port: int | None, passwort: str, benutzer: str) -> An
     return WindhagerHttpClient(host=host, port=port, password=passwort, username=benutzer)
 
 
-def _ganzzahl(wert: Any) -> int | None:
-    try:
-        return int(float(wert))
-    except (TypeError, ValueError, OverflowError):
-        return None
-
-
 async def nach_dem_entfernen(entry: ConfigEntry, zustand: Any) -> bool:
     """Eigenes nur Warmwasser zurückstellen; eine inzwischen geänderte Betriebswahl bleibt stehen.
 
@@ -80,11 +74,11 @@ async def _zurueckstellen(verbindung: Any, oid: str, erwartet: int, vorher: int)
     betriebsart = oid.removesuffix(OID_BETRIEBSWAHL) + BETRIEBSART
     werte = await verbindung.fetch_oids([oid, betriebsart])
     # Ohne Antwort ist offen, ob der eigene Wert noch steht oder jemand umgestellt hat.
-    if (aktuell := _ganzzahl(werte.get(oid))) is None:
+    if (aktuell := ganze_zahl(werte.get(oid))) is None:
         _LOGGER.warning("Automatik: %s nicht lesbar, nicht zurückgestellt", oid)
         return False
     # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-    if aktuell != erwartet and _ganzzahl(werte.get(betriebsart)) not in WW_LADUNG:
+    if aktuell != erwartet and ganze_zahl(werte.get(betriebsart)) not in WW_LADUNG:
         _LOGGER.info("Automatik: %s steht auf %s, nicht zurückgestellt", oid, aktuell)
         return True
     await verbindung.update(oid, str(vorher))
