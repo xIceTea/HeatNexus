@@ -137,4 +137,6 @@ jobs:
       # Je Datei ein Arbeiter: Die Anlagenläufe teilen ihre Ergebnisse innerhalb einer Datei.
       - env:
           HEATNEXUS_ALLES_PRUEFEN: "1"
-        run: pytest -rs -n auto --dist loadfile --cov=custom_components/heatnexus --cov-report=term-missing
+          # Die Abdeckung misst nur der Lauf gegen die ausgelieferte Fassung; sie bremst Python 3.13 stark.
+          ABDECKUNG: ${{ matrix.ha == 'fest' && '--cov=custom_components/heatnexus --cov-report=term-missing' || '' }}
+        run: pytest -rs -n auto --dist loadfile $ABDECKUNG
