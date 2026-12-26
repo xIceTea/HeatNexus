@@ -31,7 +31,7 @@ Ausfall.
 
 **Heizkreise und Warmwasser** stehen als Kacheln in einer Karte. An einem Heizkreis
 verschieben „−“ und „+“ die Raumtemperatur auf Zeit, am Warmwasser startet „Jetzt laden“
-eine Ladung. Im Standby steht dort stattdessen „Betriebsart wählen“.
+eine Ladung. Im Standby steht dort stattdessen „Betriebswahl ändern“.
 
 Der Schnellzugriff zeigt ohne eigene Wahl bis zu zwölf Tasten der Anlage, darunter
 Kaminkehrer und Reinigung. Tasten, die schon an einer Kachel stehen, fehlen dort.

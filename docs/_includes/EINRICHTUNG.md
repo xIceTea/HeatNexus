@@ -200,7 +200,7 @@ In den [Einstellungen](#einstellungen-im-panel) unter „Werte“ wählst du den
   InfoWIN Touch kostet das rund ein Drittel mehr Abfragen.
 - **Auch Herstellerparameter** nimmt die Werksebene dazu.
 
-Der Schalter **Service-/Werksebene bedienbar machen** erlaubt das Schreiben auf
+Der Schalter **Service- und Werksebene bedienbar machen** erlaubt das Schreiben auf
 diesen Ebenen. Ohne ihn bleiben sie lesbar, aber unveränderlich.
 
 Wer nur gelegentlich nachsieht oder einen Einstellwert der Serviceebene ändert,

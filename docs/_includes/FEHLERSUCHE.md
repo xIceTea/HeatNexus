@@ -118,7 +118,7 @@ HeatNexus statt des Bedienelements den lesenden Zwilling an. Das ist eine
 Auskunft der Anlage, keine Entscheidung der Integration.
 
 **Die Ebene ist nicht freigegeben.** Entitäten der Service- und Werksebene sind
-ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
+ohne den Haken *Service- und Werksebene bedienbar machen* nur lesbar. Einen
 Einstellwert der Serviceebene ändert man auch in der
 [Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
 
