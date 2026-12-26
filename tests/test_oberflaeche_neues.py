@@ -64,6 +64,7 @@ def faelle() -> list[str]:
         "Einlesen: die Übersicht sagt es",
         "Einlesen: fragt im vorhandenen Abstand nach",
         "Einlesen: danach steht die Karte da",
+        "Einlesen: danach lädt die Auswertung einmal neu",
         "Einlesen: endet auch ohne Karte (wartet)",
         "Einlesen: endet auch ohne Karte (null)",
         "Einlesen: beim Abgleich keine Zeile",

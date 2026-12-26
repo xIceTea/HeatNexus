@@ -37,6 +37,11 @@ export const ErsterStartMixin = (Basis) =>
       return ((this._neues && this._neues.eintraege) || []).filter((eintrag) => eintrag.erster_start === "offen");
     }
 
+    /** Ob eine Karte noch auf das Ende des Einlesens wartet. */
+    _ersterStartWartet() {
+      return ((this._neues && this._neues.eintraege) || []).some((eintrag) => ["wartet", "liest_ein"].includes(eintrag.erster_start));
+    }
+
     /** Ob das erste Einlesen einer Anlage gerade läuft. */
     _ersterStartLiest() {
       return ((this._neues && this._neues.eintraege) || []).some((eintrag) => eintrag.erster_start === "liest_ein");

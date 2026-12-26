@@ -232,7 +232,7 @@ export const BefundMixin = (Basis) =>
         });
     }
 
-    /** Nach eigenem Schreiben laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
+    /** Nach eigenem Schreiben oder dem ersten Einlesen laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
     _befundNachSchreiben() {
       this._befundNochmal = Boolean(this._befundLaeuft);
       this._befundLaden();

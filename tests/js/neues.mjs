@@ -136,6 +136,10 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   s.stand = antwort({ start: "offen" });
   await s.ablaufen();
   pruefen(!zeile(s) && Boolean(s.karte()), "Einlesen: danach steht die Karte da", null);
+  await s.element._neuesHolen();
+  await abwarten();
+  const auswertung = s.gerufen.filter((n) => n.type === "heatnexus/befund").length;
+  pruefen(auswertung === 1, "Einlesen: danach lädt die Auswertung einmal neu", s.gerufen);
   for (const start of ["wartet", null]) {
     const ende = await panel(antwort({ start: "liest_ein" }));
     ende.gerufen.length = 0;
