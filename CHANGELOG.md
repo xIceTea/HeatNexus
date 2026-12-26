@@ -75,6 +75,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Zeitprogramme und Softwarestand erscheinen auch bei einem Rechnernamen mit Großbuchstaben.
 - Einrichtung: Eine neue Steuerung unter alter Adresse zeigt nicht mehr die Werte der vorigen.
 - Einstellungen: Unter „Verbindung“ steht auch ein eigener Port.
 - Übersicht: Beim ersten Einlesen einer Anlage steht da, dass es noch läuft.
