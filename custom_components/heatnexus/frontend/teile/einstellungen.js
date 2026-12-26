@@ -16,14 +16,16 @@ const TITEL = {
   abruf: t("Abruf"),
   werte: t("Werte"),
   quellen: t("Wärmequellen"),
+  lager: t("Brennstofflager"),
   strompreis: t("Strompreis"),
   oberflaeche: t("Oberfläche"),
   erweitert: t("Erweitert"),
 };
 const ERWEITERT = "erweitert";
 const QUELLEN = "quellen";
+const LAGER = "lager";
 const STROMPREIS = "strompreis";
-const JE_STEUERUNG = ["verbindung", "abruf", "werte", QUELLEN, ERWEITERT];
+const JE_STEUERUNG = ["verbindung", "abruf", "werte", QUELLEN, LAGER, ERWEITERT];
 const FUER_ALLE = [STROMPREIS, "oberflaeche", ERWEITERT];
 const ZUSTAND = {
   verbunden: t("verbunden"),
@@ -195,13 +197,18 @@ export const EinstellungenMixin = (Basis) =>
         ort,
         felder,
         steuerung: bereich === "verbindung" || (bereich === QUELLEN && steuerung.quellen) ? steuerung : null,
-        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : bereich === STROMPREIS ? this._esPreiskurz(felder) : kurz[0] || "",
+        kurz: bereich === ERWEITERT ? this._esAngepasst(kurz) : bereich === QUELLEN ? this._esQuellenkurz(steuerung) : bereich === LAGER ? this._esLagerkurz(felder) : bereich === STROMPREIS ? this._esPreiskurz(felder) : kurz[0] || "",
       };
     }
 
     _esAngepasst(zahlen) {
       const summe = zahlen.reduce((a, b) => a + (b || 0), 0);
       return summe ? this._tMit("{n} angepasst", { n: summe }) : this._t("Vorgaben");
+    }
+
+    /** Ob dem Lager ein eigener Sensor zugeordnet ist. */
+    _esLagerkurz(felder) {
+      return felder.some(({ feld }) => feld.art === "entitaet" && feld.wert) ? this._t("Eingerichtet") : "";
     }
 
     /** Der Inhalt eines Bereichs, in beiden Ansichten derselbe. */

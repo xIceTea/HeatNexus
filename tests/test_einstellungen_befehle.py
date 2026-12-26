@@ -149,6 +149,7 @@ async def test_kennungen_sind_eindeutig_und_jedes_feld_ist_beschriftet(hass, has
         "verbindung",
         "abruf",
         "werte",
+        "lager",
         "erweitert",
     }
 

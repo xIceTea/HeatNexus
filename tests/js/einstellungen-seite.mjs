@@ -381,6 +381,13 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
 }
 
 // --- Strompreis: Felder nach der Wahl, Endpreis aus dem Entwurf --------------------------------
+for (const [sensor, erwartet] of [["sensor.lager", "Eingerichtet"], [null, ""]]) {
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("lager_messwert", "lager", "entitaet", "Messender Sensor", sensor));
+  const zeile = (await seite({ antwort })).zeilen().find((z) => z.textContent.includes("Brennstofflager"));
+  pruefen(zeile && zeile.querySelector(".es-kurz").textContent === erwartet, `Brennstofflager: eigener Bereich, Kurzwert „${erwartet}“`, zeile && zeile.textContent);
+}
+
 {
   const bei = (...paare) => ({ nur_bei: Object.fromEntries(paare) });
   const ausEntitaet = ["strompreis_art", "entitaet"];

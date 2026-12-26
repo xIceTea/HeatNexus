@@ -85,6 +85,7 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
     assert felder and all(isinstance(f["kennung"], str) and f["kennung"] for f in felder)
     # Seit dem gelben Punkt dazugekommen und deshalb neu, bis der Nutzer es gesehen hat.
     assert _neue(antwort["eintraege"][0]) == LAGER | {"einzelwerte"}
+    assert {f["kennung"] for f in felder if f["bereich"] == "lager"} == LAGER
     assert antwort["nie_geoeffnet"] is True
 
 

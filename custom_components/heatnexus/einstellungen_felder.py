@@ -83,6 +83,7 @@ ABRUF = "abruf"
 WERTE = "werte"
 STROMPREIS = "strompreis"
 OBERFLAECHE = "oberflaeche"
+LAGER = "lager"
 ERWEITERT = "erweitert"
 
 UMFANG = "umfang"
@@ -115,6 +116,12 @@ BEREICHE = {
         OBERFLAECHE,
     ),
 }
+
+
+def _bereich(kennung: str) -> str:
+    """Der Abschnitt der Seite; die Lagerfelder tragen ab dem zweiten Kessel eine Nummer."""
+    return LAGER if kennung.startswith("lager_") else BEREICHE.get(kennung, ERWEITERT)
+
 
 # Felder, die nur bei einer Wahl in anderen Feldern gelten.
 NUR_BEI = strompreis.NUR_BEI | {s: {CONF_ABRUF: PROFIL_INDIVIDUELL} for s, *_ in ABRUFMINUTEN}
@@ -299,7 +306,7 @@ def _beschreiben(
             pruefer,
             {
                 "kennung": kennung,
-                "bereich": BEREICHE.get(kennung, ERWEITERT),
+                "bereich": _bereich(kennung),
                 "art": art,
                 "name": texte.get(f"component.{DOMAIN}.options.step.{schritt}.data.{name}")
                 or texte.get(f"component.{DOMAIN}.selector.einstellungen.options.{name}", name),
