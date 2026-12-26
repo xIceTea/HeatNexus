@@ -131,19 +131,67 @@ def test_steuerung_nennt_modell_und_firmwarestand():
         "serialnumber": "00100918030106159",
     }
     info = steuerung_info(coordinator)
-    assert info["model"] == "MB6621"
+    assert info["model"] == "InfoWIN Touch"
+    assert info["model_id"] == "MB6621"
     assert info["sw_version"] == "0.10.1"
 
 
 def test_der_touch_heisst_infowin_touch():
     """Die Gerätekennung bleibt als Modellkennung erhalten."""
     coordinator = _coordinator()
-    coordinator.client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v2.0.11"}
+    coordinator.client.geraeteinfo = {
+        "device": "mb6620-TEM/MB6621",
+        "version": "v2.0.11",
+        "serialnumber": "00100400000000001",
+    }
 
     info = steuerung_info(coordinator)
 
     assert info["model"] == "InfoWIN Touch"
     assert info["model_id"] == "mb6620-TEM/MB6621"
+
+
+@pytest.mark.parametrize(
+    ("geraet", "seriennummer", "name"),
+    [
+        ("mb6620-TEM/MB6621", "00100400000000001", "InfoWIN Touch"),
+        ("MB6621", "00100900000000001", "InfoWIN Touch"),
+        ("MB6621", "00100600000000001", "Webserver Touch"),
+        ("dhcom1bimx6ull_infowin-nand-DH/IWP05", "01198200000000001", "InfoWIN Plus"),
+        ("", "00100900000000001", "InfoWIN Touch"),
+        ("MB6621", "99999900000000001", None),
+        ("MB6621", "001009", None),
+        # Eine unbekannte oder fehlende Produktkennung nimmt dem Gerät den Namen nicht.
+        ("mb6620-TEM/MB6621", "00100500000000001", "InfoWIN Touch"),
+        ("mb6620-TEM/MB6621", "", "InfoWIN Touch"),
+        ("dhcom1bimx6ull/IWP05", "01198100000000001", "InfoWIN Plus"),
+        ("dhcom1bimx6ull/IWP05", "", "InfoWIN Plus"),
+        ("MB6621", "<seriennummer>", None),
+        ("MB6621", None, None),
+        ("", None, None),
+    ],
+)
+def test_die_produktkennung_entscheidet_ueber_den_namen(geraet, seriennummer, name):
+    """`MB6621` melden zwei Produkte; ohne lesbare Seriennummer bleibt die Kennung der Steuerung."""
+    from custom_components.heatnexus.client.gemeinsam import steuerung_name
+
+    auskunft = {"device": geraet, "serialnumber": seriennummer}
+    assert steuerung_name(auskunft) == name
+    coordinator = _coordinator()
+    coordinator.client.geraeteinfo = auskunft
+    info = steuerung_info(coordinator)
+    assert info["model"] == (name or geraet or "Steuerung")
+    assert info.get("model_id") == ((geraet or None) if name else None)
+    assert not seriennummer or seriennummer not in str(info)
+
+
+@pytest.mark.parametrize(
+    ("version", "erwartet"), [("V 2.42", "2.42"), ("v2.0.11", "2.0.11"), ("0.10.8", "0.10.8")]
+)
+def test_die_fassung_steht_ohne_v_und_ohne_leerzeichen(version, erwartet):
+    from custom_components.heatnexus.abrufwahl import fassung
+
+    assert fassung({"version": version}) == erwartet
 
 
 @pytest.mark.parametrize(

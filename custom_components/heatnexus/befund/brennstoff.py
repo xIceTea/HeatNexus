@@ -58,6 +58,26 @@ def korrektur(lager: dict[str, Any]) -> float:
     return sum(werte) / len(werte) if werte else 1.0
 
 
+def mit_anpassung(lager: dict[str, Any], prozent: int) -> dict[str, Any]:
+    """Der Verbrauch um `prozent` mehr oder weniger als gerechnet, statt der gelernten Korrekturen."""
+    return lager | {"korrekturen": [round(1 + prozent / 100, 2)] if prozent else []}
+
+
+def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float]) -> dict[str, Any]:
+    """Womit das Fenster den Vorrat zur neuen Anpassung rechnet; gezählte Säcke haben keine."""
+    if lager.get("von_hand") or lager.get("bestand") is None:
+        return {}
+    gebucht = lager["bestand"]
+    roh = bestand(lager, verbrauch, klemmen=False) or 0.0
+    return {
+        "anpassung": {
+            "prozent": round((korrektur(lager) - 1) * 100),
+            "gebucht": gebucht,
+            "verbraucht": round((gebucht - roh) / korrektur(lager), 4),
+        }
+    }
+
+
 def _deltas(zaehler: dict[str, float], grenze: float) -> dict[str, float]:
     """Zuwachs je Tag; über Tage ohne Stand verteilt er sich gleich auf jeden dieser Tage."""
     staende = sorted((t, w) for t, w in zaehler.items() if w is not None)
@@ -179,8 +199,11 @@ def geliefert(
     lernen = not lager.get("von_hand")
     if lernen and rest is not None and lager.get("bestand") is not None and berechnet > 0:
         tatsaechlich = lager["bestand"] - rest
-        gelernt = round(min(KORREKTUR_MAX, max(KORREKTUR_MIN, tatsaechlich / berechnet)), 3)
-        korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
+        verhaeltnis = round(tatsaechlich / berechnet, 3)
+        # Außerhalb der Grenzen war der alte Vorrat falsch eingetragen, nicht der Verbrauch falsch gerechnet.
+        if KORREKTUR_MIN <= verhaeltnis <= KORREKTUR_MAX:
+            gelernt = verhaeltnis
+            korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
     # Ein gerechneter Vorrat unter null heißt leer; der Überhang zählt nicht gegen die neue Menge.
     vorher = rest if rest is not None else max(aktuell or 0.0, 0.0)
     # In den Eintrag kommt nur, was angegeben ist, dazu die gelernte Korrektur für das Löschen.
@@ -502,13 +525,17 @@ def befund(
     lieferungen = lieferliste(lager)
     angaben: dict[str, Any] = {
         "bestand": vorrat,
+        "voll": lager["bestand"],
+        "voll_seit": lager.get("seit") or None,
         "einheit": EINHEIT.get(lager.get("art", "pellets")),
         "je_tag": round(mittel, 4) if mittel is not None else None,
         "korrektur": round(korrektur(lager), 2),
         "vorjahr": bool(jahr),
         "lieferungen": lieferungen,
         "kosten": kosten_je_jahr(lieferungen),
-    } | _lagerraum_mit_wirkung(lager, verbrauch, vorrat, lieferungen)
+    }
+    angaben |= _lagerraum_mit_wirkung(lager, verbrauch, vorrat, lieferungen)
+    angaben |= _anpassung(lager, verbrauch)
     gezaehlt = lager.get("weise") == "zaehler" or bool(lager.get("korrekturen"))
     stufe = form.BELASTBAR if gezaehlt else form.VORLAEUFIG
     if vorrat <= 0:
@@ -516,7 +543,7 @@ def befund(
         angaben |= {"leer": True, "datum": heute.isoformat()}
         return form.Befund("brennstoff", form.HINWEIS, 0.0, "d", stufe, angaben)
     if mittel is None and not jahr:
-        return form.Befund("brennstoff", form.SAMMELT, angaben=angaben)
+        return form.Befund("brennstoff", form.SAMMELT, angaben=angaben, grund="verbrauch")
     datum, ruht = datum_vorschau(max(vorrat, 0.0), mittel, heute, jahr, ruhe=0.0)
     if ruht:
         return form.Befund(

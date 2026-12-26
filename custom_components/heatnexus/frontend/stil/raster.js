@@ -37,4 +37,14 @@ export const RASTER = `
     .raster { grid-template-columns: minmax(0, 1fr); }
     .raster > * { grid-column: auto; }
   }
+  /* Die Übersicht stapelt kurze Karten. Plätze und Zeilenhöhen rechnet
+     "stapeln" in ordnung.js; der Abstand steckt dort in den Zeilen. */
+  @media (min-width: 1181px) {
+    .raster.gestapelt {
+      position: relative; row-gap: 0;
+      grid-template-columns: repeat(var(--stapel-spalten), minmax(0, 1fr)); grid-template-rows: var(--stapel-zeilen);
+    }
+    .raster.gestapelt > * { grid-area: var(--stapel-platz); }
+  }
+  .raster.misst > * { align-self: start; }
 `;

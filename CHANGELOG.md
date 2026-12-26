@@ -10,18 +10,67 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Hilfe: Themen wie „Raumtemperatur“ oder „Warmwasser“ führen direkt zur passenden Karte.
+- Hilfe: Die Suche findet neben Begriffen auch Aufgaben, zum Beispiel „duschen“ oder „Asche“.
+- Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
+- Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.
 
 ### Geändert
 
+- Zeitprogramme: Groß steht, was gerade gilt und bis wann; Schaltzeiten lassen sich aufklappen.
+- Zeitprogramme: „Bearbeiten“ und „Umbenennen“ stehen unter den aufgeklappten Schaltzeiten.
+- Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
+- Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
+- Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
+- Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.
+- Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
+- Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
+- Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
+- Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Wartung: Die Karte „Zu tun“ erscheint nur noch, wenn etwas ansteht.
+- Auswertung und Wartung: Alle Fenster sind gleich aufgebaut, Listen klappen darunter auf.
+- Auswertung: Verlässlichkeit, Vergleichswerte und Quelle stehen im Fenster unter „Details“.
+- Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
+- Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
+- Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
+- Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
+- Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
+- BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
+- Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
+- Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
+- Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
+- Übersicht: Pflege, Vorrat und Außentemperatur stehen nicht mehr doppelt im Systemstatus.
+- Wärmepumpe: Starts je Stunde, E-Heizung und Volumenstrom stehen auch ohne Hinweis in „Im Blick“.
+- Anordnung: Im Schnellzugriff ist zu sehen, welche Tasten hinzugefügt oder entfernt wurden.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
-- Ein Nachtrag lässt sich dort in der ersten Stunde rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
 
 ### Behoben
 
+- Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
+- Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
+- Panel: Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
+- Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
+- Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
+- Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
+- Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
+- Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
+- Automatik und Auswertung: Nach einem Verbindungsabbruch lädt der Reiter nach wenigen Sekunden neu.
+- PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
+- Schnellzugriff und Steuerung: Vor dem Umstellen des Brennstoffs kommt jetzt eine Rückfrage.
+- Vorrat: Ein berichtigter Bestand verfälscht die Verbrauchsberechnung nicht mehr.
+- Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.
+- Im Schnellzugriff sind lange Auswahlwerte auch am Handy vollständig zu lesen.
+- Ein eben geänderter Sollwert geht beim Schließen der Seite nicht mehr verloren.
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
+- Bei Steuerungen mit Software 0.x rechnet „Zählerstand nachtragen“ immer mit dem aktuellen Stand.
+- „Zählerstand nachtragen“ nennt den Grund, wenn die Steuerung zu langsam antwortet.
+- Meldungen: Der Hinweis zum Schließen am Bediengerät gilt nur noch für das InfoWIN Touch.
+- Auch ältere Steuerungen und das InfoWIN Plus erscheinen mit Produktnamen statt mit Gerätekennung.
 - Thermostat: Eine Vorgabe endet auch dann richtig, wenn die Anlage beim Neustart nicht erreichbar war.
 - Thermostat: Eine abgebrochene Vorgabe lässt den Heizkreis nicht mehr im Heizprogramm stehen.
 - Menüansicht: Bestätigt die Anlage einen Wert nicht, wird er beim nächsten Abruf neu gelesen.
@@ -33,33 +82,49 @@ wenn dort Vorabversionen zugelassen sind.
 - Tageswerte von Zählern enthalten auch den Zuwachs rund um Mitternacht.
 - Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
 - Solar ES erscheint mit der Kollektortemperatur jetzt auch in der Übersicht.
-- Strompreise in SEK, NOK, DKK und CHF werden erkannt.
+- Strompreis: Preise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
+- Strompreis: Ein Preis in einer anderen Währung zählt nicht mehr als eigene.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
 - HeatNexus startet auch, wenn eine von mehreren eingelesenen Steuerungen nicht antwortet.
+- Einstellungen: Eine in einem zweiten Fenster entfernte Steuerung hinterlässt keine Optionen mehr.
 - Antwortet eine noch nicht eingelesene Steuerung nicht, starten die übrigen; sie kommt von selbst dazu.
 - Die übrigen Steuerungen laufen weiter, wenn eine das Passwort ablehnt.
 - Automatik: Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
 - Automatik: Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
 - Automatik: Neues Einrichten nimmt ein stehengebliebenes „Nur Warmwasser“ zurück.
+- Automatik: Die Heizpause endet, wenn es draußen wieder kühl wird.
+- Automatik: Eine milde Nacht allein löst keine Heizpause mehr aus.
+- Automatik: Bei Abwesenheit bleibt der Heizkreis nach einem Neustart abgesenkt.
+- Automatik: Kommt jemand heim, endet die Absenkung auch ohne Wettervorhersage.
+- Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
+- Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
+- Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
+- Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Zeitprogramme: Ein zweites Speichern überschreibt eine noch laufende Änderung nicht mehr.
 - Verlauf: Ein Vorleser nennt den markierten Vorschlag im Suchfeld „Linie hinzufügen“.
 - Verlauf: Nach dem Entfernen einer Linie per Tastatur bleibt der Fokus in der Karte.
 - Panel: Der Fokus der Tastatur geht beim Neuaufbau und nach Fenstern nicht mehr verloren.
+- Anordnen: Beim Verschieben per Tastatur bleiben Karte oder Reiter im Fokus und im Bild.
+- „Zählerstand nachtragen“ nimmt Eingaben wie „18.200“ an und lehnt unklare ab.
+- Hilfe: Die Suche findet das Nachtragen von Zählerständen, und die Erklärung nennt den Ort.
+- Einstellungen: Nach „Nachtragen“ und „Rückgängig machen“ bleibt der Fokus beim selben Zähler.
 - Panel: Ein gedrückt gehaltenes Enter bestätigt eine Rückfrage nicht mehr im selben Zug.
 - Panel: Per Tastatur markierte Elemente liegen nicht mehr unter der oberen Leiste.
 - Panel: Vorleser nennen zu Zahlen, Tasten und Feldern den Namen und zu Rückfragen den Text.
 - Panel: Neben einer breiten Karte verschwindet in schmalen Fenstern nichts mehr.
-- Karten-Editor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
+- Karteneditor: Ein Wert steht nicht mehr doppelt, und das Symbol folgt der Anlage.
 - Der Brennstoffvorrat stimmt auch, wenn die letzte Lieferung über 400 Tage zurückliegt.
 - Automatik: Die Anzeige läuft weiter, wenn der Browser-Tab länger im Hintergrund war.
 - Im Diagnose-Download stehen Adresse und Seriennummer nicht mehr in den Reparaturhinweisen.
 - „Räume am Ziel“: Blau, Grün, Gelb und Orange sind deutlicher zu unterscheiden ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
-- Das Fenster eines Kennwerts richtet sich am Computer nach der Breite des Bildschirms ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- Die Fenster für Räume, Strompreis und Heizkosten passen sich der Bildschirmbreite an ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Fenster im Panel stehen am Computer nicht mehr über der Seitenleiste.
 - Steuerung: Ein zweites Warmwassermodul und ein zweiter Kessel mit Lagerraumbefüllung haben eigene Karten.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
 - AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, stellt HeatNexus die Preiskategorie später trotzdem neutral.
+- Heizkosten: Ein zurückgenommener Sack zählt nicht mehr mit.
 - Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
 - Heizkosten: Kessel ohne Brennstoffzähler zählen schon am laufenden Tag.
 - Heizkosten: Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
@@ -70,7 +135,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Scheitert das Speichern, öffnet sich der Editor wieder mit den Eingaben.
 - Panel: Raumtemperaturen stehen in °F, wenn Home Assistant in °F rechnet.
 - Auswertung: Lässt sich ein Teil nicht berechnen, erscheinen die übrigen weiterhin.
-- Automatik: Ein gescheiterter Abruf gilt nicht mehr als Eingriff von Hand.
 - Automatik: Schaltpunkte mit halben Grad stehen auf der Skala der Außentemperatur nicht mehr gerundet.
 - Karteneditor: Ein geleertes Feld blendet die Überschrift über Bild oder Liste aus.
 - Karteneditor: Die Auswahlen „wie erkannt“ und „wie in der Karte“ sind übersetzt.
@@ -80,6 +144,25 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Die Kachel „Außentemperatur“ zeigt ohne gedämpften Wert keinen leeren Beisatz.
 - Automatik: Zwei Änderungen kurz nacheinander lösen keine gleichzeitigen Abrufe mehr aus.
 - Englisch und Niederländisch: Kartenauswahl, Karteneditor und Fehlermeldungen der Karten erscheinen in der eigenen Sprache.
+- Vorlage „Störung melden“: Kommt eine weitere Störung dazu, wird auch sie gemeldet.
+- Vorlage „Störung melden“: Nach einem kurzen Verbindungsausfall kommt dieselbe Meldung nicht noch einmal.
+- Schaubild, Dashboard: Der Puffer im Nebengebäude zeigt den Lauf der Übergabepumpe im Hauptgebäude.
+- Schaubild: Das Laufrad am Pumpenmodul folgt der Drehzahl der Pumpe statt der Anforderung.
+- Schaubild: Ohne Messwert heißt es an einer Pumpe „kein Wert“ statt „Pumpe steht“.
+- Schnellzugriff: Bei vielen Heizkreisen verdrängt die Betriebswahl andere Tasten nicht mehr.
+- Schnellzugriff: Passen nicht alle Tasten auf die Karte, steht darunter, wie viele fehlen.
+- Verlauf: Bei vielen Heizkreisen verteilt sich die Vorauswahl gleichmäßig auf die Anlagenteile.
+- Verlauf: Gleichnamige Linien nennen den Heizkreis oder Kessel.
+- Steuerung: Bei mehreren Warmwasserkreisen erscheinen alle, jeweils mit Namen.
+- Schaubild: Lange Namen werden in der Mitte gekürzt, das letzte Wort bleibt lesbar.
+- Schaubild: Der Füllgrad des Vorratsbehälters ist im hellen Design lesbar.
+- Panel: Vorleser nennen zu jeder Karte die Überschrift, zum Beispiel den Heizkreis.
+- Wartung: Bei mehreren Kesseln steht über den Werten, zu welchem sie gehören.
+- Im Blick: Lange Namen von Heizkreisen brechen seltener mitten im Wort um.
+- Automatik: Das Wort „Ziel“ unter der Skala bricht in schmalen Fenstern nicht mehr um.
+- Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
+- Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
+- Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

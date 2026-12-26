@@ -94,7 +94,7 @@ def anlagenschema(
         # Die Lampen des Pumpen-/Relaismoduls, siehe ZSP_KLEMMEN.
         "lampen": lampen,
         # Wärme im Gehäuse, drehendes Laufrad und Abgabe nach außen, solange
-        # das Modul Wärme anfordert.
+        # die Pumpe des Moduls fördert, ohne Drehzahl solange es Wärme anfordert.
         "uebergabe": uebergabe,
         "luefter": ebenen.luefter(module, rahmen),
         "hybrid": ebenen.hybrid(module, rahmen),

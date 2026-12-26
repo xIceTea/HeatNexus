@@ -50,6 +50,7 @@ def faelle() -> list[str]:
         "Neu geladen: offene Änderungen bleiben, die Quelle steht da",
         "Ändern: beginnt mit dem gespeicherten Stand",
         "Ändern: ein geleertes Feld bleibt leer",
+        "Ändern: eine unlesbare Zahl löscht den Wert nicht",
         "Zustände: abgewählt heißt leer",
         "Zustände: eigene gehen mit, auch ohne „Übernehmen“",
         "Abbruch: beendet den Ablauf",

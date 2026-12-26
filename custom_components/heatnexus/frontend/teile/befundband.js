@@ -9,8 +9,6 @@ import { HINWEISE_MAX } from "../ordnung.js";
 
 // So viele Zeilen zeigt das Band zugeklappt; ist es genau eine mehr, stehen alle da.
 const BAND_ZEILEN = 2;
-// So lange leuchtet eine angesprungene Kachel auf, in Millisekunden.
-const AUFLEUCHTEN_MS = 1600;
 
 function knoten(tag, klasse, text) {
   const el = document.createElement(tag);
@@ -197,10 +195,6 @@ export const BefundBandMixin = (Basis) =>
       const karte = zeile.closest(".befund-karte");
       const kennung = this._befundKennung(stelle);
       const ziel = karte && [...karte.querySelectorAll(".befund-kachel")].find((k) => k.dataset.kennwert === kennung && k.dataset.anlage === (stelle.anlageId || ""));
-      if (!ziel) return;
-      if (ziel.scrollIntoView) ziel.scrollIntoView({ block: "center", behavior: "smooth" });
-      ziel.focus({ preventScroll: true });
-      ziel.classList.add("angesprungen");
-      setTimeout(() => ziel.classList.remove("angesprungen"), AUFLEUCHTEN_MS);
+      if (ziel) this._anspringen(ziel);
     }
   };

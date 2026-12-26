@@ -149,6 +149,52 @@ const lueftend = (lieferung, leistung) => {
 };
 ergebnis.luefter = [lueftend("on", "4.2"), lueftend("off", "0")];
 
+// Die Übergabe am Pumpen-/Relaismodul: Mit `soll` treibt die Drehzahl das Rad, ohne die Anforderung.
+const uebergabe = (drehzahl, soll) => {
+  const element = panel({});
+  element._hass.states["sensor.drehzahl"] = zustand(drehzahl, "%");
+  element._hass.states["sensor.soll"] = zustand(soll, "°C");
+  const lage = { left: "1%", top: "1%", breite: "1%", hoehe: "1%", rad_left: "1%", rad_top: "1%", rad_groesse: "1%" };
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_uebergabe: [
+      { ...lage, entity: "sensor.drehzahl", soll: "sensor.soll", titel: "ZSP" },
+      { ...lage, entity: "sensor.soll", soll: null, titel: "ZSP" },
+    ],
+    schema_lampen: [{ left: "1%", top: "1%", groesse: "1%", art: "klemme", zweck: "anforderung", entity: "sensor.soll", titel: "ZSP" }],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  const raeder = karte.querySelectorAll(".uebergabe-rad").map((rad) => [rad.classList.contains("an"), rad.title]);
+  return { mit: raeder[0], ohne: raeder[1], lampe: karte.querySelector(".lampe").classList.contains("an") };
+};
+ergebnis.uebergabe = {
+  foerdert: uebergabe("45", "55"),
+  steht: uebergabe("0", "55"),
+  nachlauf: uebergabe("45", "0"),
+  ohne_wert: uebergabe("unavailable", "55"),
+};
+
+// Der Puffer an der Pumpe einer anderen Steuerung: Laufrad und Wort folgen ihr, auch ohne Wert.
+const ladung = (drehzahl) => {
+  const element = panel({});
+  element._hass.states["sensor.drehzahl"] = zustand(drehzahl, "%");
+  const karte = element._schaubild({
+    schema_svg: anlage.schema_svg,
+    schema_breite: 448,
+    schema_pumpen: [{ entity: "sensor.drehzahl", left: "50%", top: "90%", titel: "Puffer", entnahme: [], quellen: [] }],
+    schema_speicher: [
+      { left: "50%", top: "50%", laden: "sensor.drehzahl", quellen: [], entnahme: [], kessel: null, toleranz: 0.5, titel: "Puffer" },
+    ],
+  });
+  beobachter.at(-1).melden(448);
+  element._bindungen.forEach((binden) => binden());
+  const [rad, wort] = [karte.querySelector(".pumpe"), karte.querySelector(".speicher")];
+  return [rad.classList.contains("laeuft"), rad.title, wort.textContent, wort.title];
+};
+ergebnis.ladung = { an: ladung("45"), aus: ladung("0"), ohne_wert: ladung("unavailable") };
+
 ergebnis.schrift = ["klein", "mittel", "gross", undefined].map((groesse) =>
   panel(groesse ? { werte_groesse: groesse } : {})._schriftmass()
 );

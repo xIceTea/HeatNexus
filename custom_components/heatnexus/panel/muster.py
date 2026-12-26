@@ -121,30 +121,32 @@ ZIRKULATION_IST_KENNWERT = r"\bww-zirkulations?[- ]?(ist[- ])?temperatur(?!.*sol
 
 # Verlauf: Was standardmäßig als Linie erscheint. Der Nutzer kann in der
 # Ansicht jede Linie ab- und weitere dazuwählen; das hier ist nur der Start.
-# Ohne Puffermitte: Der Verlauf gilt der ganzen Anlage und hat `VERLAUF_MAX` Plätze.
+# Reichen die `VERLAUF_MAX` Plätze nicht, gilt je Anlagenteil diese Reihenfolge.
+# Ohne Puffermitte: Der Verlauf gilt der ganzen Anlage.
 VERLAUF = namensmuster(
-    r"kesseltemperatur ist",
-    r"abgastemperatur",
-    r"brenn(er)?kammertemperatur",
-    r"puffer oben",
-    r"puffer unten",
     r"vorlauftemperatur ist",
     r"raumtemperatur ist",
+    r"kesseltemperatur ist",
+    r"puffer oben",
+    r"puffer unten",
+    r"abgastemperatur",
+    r"brenn(er)?kammertemperatur",
+    r"kesselleistung",
     r"r(ü|ue)cklauf temperatur",
     r"au(ß|ss)entemperatur",
-    r"kesselleistung",
 )
+# Gleiche Reihenfolge wie `VERLAUF`.
 VERLAUF_SCHLUESSEL = (
-    "boiler_temperature",
-    "flue_gas_temperature",
-    "combustion_chamber_temperature",
-    "buffer_top",
-    "buffer_bottom",
     "flow_temperature",
     "room_temperature",
+    "boiler_temperature",
+    "buffer_top",
+    "buffer_bottom",
+    "flue_gas_temperature",
+    "combustion_chamber_temperature",
+    "boiler_power",
     "return_temperature",
     "outdoor_temperature",
-    "boiler_power",
 )
 
 # Wie viele Linien der Verlauf höchstens von allein anschaltet.
@@ -198,7 +200,7 @@ BETRIEBSART_KESSEL = "2/59"
 KAMINKEHRER_LEISTUNG = namensmuster(r"kaminkehrer leistung")
 KAMINKEHRER_LAUFZEIT = namensmuster(r"kaminkehrer laufzeit")
 
-# Höchstzahl der Warmwasserzeilen; mehr sprengt die Karte.
+# Höchstzahl der Zeilen je Warmwasserkreis; mehr sprengt die Karte.
 WARMWASSER_MAX = 6
 
 # ---------------------------------------------------------------------------

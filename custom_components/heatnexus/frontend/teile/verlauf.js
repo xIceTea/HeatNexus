@@ -57,7 +57,8 @@ export const VerlaufMixin = (Basis) =>
     if (!(anlage.verlauf || []).length) return null;
     const moeglich = (anlage.verlauf_moeglich || anlage.verlauf).map((eintrag) => ({
       entity: eintrag.entity || eintrag,
-      titel: eintrag.titel || "",
+      // Der Anlagenteil steht nur dabei, wo der Titel mehrfach vorkommt.
+      titel: [eintrag.titel, eintrag.anlagenteil].filter(Boolean).join(" · "),
     }));
     const wahl = {
       schluessel: `${anlage.name || ""}|${stunden}`,

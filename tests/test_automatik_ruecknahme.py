@@ -320,6 +320,164 @@ async def test_offene_absenkung_endet_nur_wenn_sie_die_eigene_ist(
     assert not sz.laufzeit.ruecknahme_offen
 
 
+async def test_ohne_betriebsart_gelingt_die_wiederholte_ruecknahme(hass, szenario):
+    """Nicht jede Steuerung meldet `2/9` Betriebsart; ihr Fehlen hält die Rücknahme nicht auf."""
+    sz = await _gescheitert(szenario, modus="beobachten")
+    sz.coordinator.client.ablehnen = False
+    sz.oids[f"{ha.PREFIX}/2/9/0"] = None
+
+    await sz.takte(1)
+
+    assert sz.geschrieben == [(BETRIEBSWAHL, "2")]
+    assert not sz.laufzeit.ruecknahme_offen
+
+
+async def test_wiederholung_nach_versuch_ohne_antwort_schont_die_vorgabe_von_hand(
+    szenario, freezer
+):
+    """Der letzte volle Abruf liegt vor dem Versuch; das Nachlesen zeigt trotzdem die Handvorgabe."""
+    sz = await _eigene_absenkung(szenario, freezer)
+    steller = sz.laufzeit.steller
+    echt = steller._schreiben
+
+    async def stumm(_oid, _wert) -> None:
+        raise ha._OhneAntwort("keine Antwort")
+
+    steller._schreiben = stumm
+    await sz.modus("beobachten")
+    assert sz.laufzeit.ruecknahme_offen
+    steller._schreiben = echt
+    sz.laufzeit._abgerufen = ha._jetzt()
+    freezer.tick(timedelta(minutes=5))
+    sz.oids[f"{ha.PREFIX}/2/10/0"] = "120"
+    sz.oids[f"{ha.PREFIX}/1/1/0"] = "22.0"
+
+    await sz.laufzeit.auswerten()
+
+    assert sz.geschrieben == []
+    assert not sz.laufzeit.ruecknahme_offen
+
+
+ZURUECKNEHMEN = {
+    "beobachten": lambda sz: sz.modus("beobachten"),
+    "empfehlen": lambda sz: sz.modus("empfehlen"),
+    "aus": lambda sz: sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False}),
+    "entfernen": lambda sz: sz.verwaltung.entfernen(HEIZKREIS),
+}
+
+
+def _antwort_mit(sz, **neu) -> None:
+    """Das Nachlesen bringt Werte, die der letzte Abruf noch nicht kannte; ohne `neu` bleibt es stumm."""
+
+    async def nachlesen(oids) -> dict | None:
+        if not neu:
+            return None
+        sz.oids.update({f"{ha.PREFIX}/{k.replace('_', '/')}/0": wert for k, wert in neu.items()})
+        return {oid: sz.oids.get(oid) for oid in oids}
+
+    sz.coordinator.werte_nachlesen = nachlesen
+
+
+async def _eigene_absenkung(szenario, freezer):
+    """Eine eigene Absenkung läuft seit fünf Minuten, und der letzte Abruf hat sie bestätigt."""
+    sz = await szenario(ws=False, modus="schalten", takte=True)
+    assert sz.geschrieben == ha.ABSENKUNG
+    freezer.tick(timedelta(minutes=5))
+    sz.oids[f"{ha.PREFIX}/2/10/0"] = "395"
+    sz.oids[f"{ha.PREFIX}/1/1/0"] = "19.5"
+    sz.laufzeit._merken()
+    sz.geschrieben.clear()
+    return sz
+
+
+@pytest.mark.parametrize("weg", ZURUECKNEHMEN)
+@pytest.mark.parametrize(
+    ("gelesen", "geschrieben"),
+    [({"1_1": "19.5"}, [ha.ENDE]), ({"1_1": "22.0"}, []), ({}, [ha.ENDE])],
+    ids=["eigene", "von_hand", "ohne_antwort"],
+)
+async def test_zuruecknehmen_laesst_eine_vorgabe_von_hand_stehen(
+    szenario, freezer, weg, gelesen, geschrieben
+):
+    """Auch eine Vorgabe, die seit dem letzten Abruf am Gerät gesetzt wurde."""
+    sz = await _eigene_absenkung(szenario, freezer)
+    sz.laufzeit._abgerufen = None
+    _antwort_mit(sz, **gelesen)
+
+    await ZURUECKNEHMEN[weg](sz)
+
+    assert sz.geschrieben == geschrieben
+
+
+@pytest.mark.parametrize("weg", ZURUECKNEHMEN)
+async def test_zuruecknehmen_laesst_eine_eben_umgestellte_betriebswahl_stehen(szenario, weg):
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "6"
+    sz.geschrieben.clear()
+    _antwort_mit(sz, **{"3_50": "3"})
+
+    await ZURUECKNEHMEN[weg](sz)
+
+    assert sz.geschrieben == []
+
+
+@pytest.mark.parametrize("weg", ZURUECKNEHMEN)
+async def test_zuruecknehmen_beendet_die_eigene_absenkung_ohne_antwort(szenario, freezer, weg):
+    """Die Steuerung hat die neue Absenkung übernommen, nur die Antwort fehlte: Sie ist kein Eingriff."""
+    sz = await ha._wechsel_ohne_antwort(szenario, freezer)
+    _antwort_mit(sz, **{"2_10": "395", "1_1": "18.0", "2_9": "4"})
+
+    await ZURUECKNEHMEN[weg](sz)
+
+    assert sz.geschrieben == [ha.ENDE]
+
+
+async def test_kurz_nach_dem_eigenen_schreiben_zaehlt_der_alte_wert_nicht(szenario):
+    sz = await szenario(ws=False, modus="schalten", takte=True)
+    sz.geschrieben.clear()
+    _antwort_mit(sz, **{"2_10": "0", "1_1": "21.0"})
+
+    await sz.modus("beobachten")
+
+    assert sz.geschrieben == [ha.ENDE]
+
+
+async def test_halbe_antwort_waehrend_der_ladung_stellt_die_betriebswahl_zurueck(szenario):
+    """Die Steuerung hat `3/50` zur Ladung selbst umgestellt; ohne `2/9` ist das nicht zu erkennen."""
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "6"
+    sz.geschrieben.clear()
+    betriebsart = f"{ha.PREFIX}/2/9/0"
+
+    async def nachlesen(_oids) -> dict:
+        halb = {BETRIEBSWAHL: "3", betriebsart: None}
+        sz.oids.update(halb)
+        return halb
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    await sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False})
+
+    assert sz.geschrieben == [(BETRIEBSWAHL, "2")]
+    assert sz.oids[betriebsart] == "1"
+
+
+async def test_eine_stumme_steuerung_haelt_das_entfernen_nicht_auf(szenario, freezer, monkeypatch):
+    from custom_components.heatnexus.automatik import laufzeit
+
+    sz = await _eigene_absenkung(szenario, freezer)
+    monkeypatch.setattr(laufzeit, "NACHLESEN_S", 0)
+
+    async def nachlesen(_oids) -> dict:
+        await asyncio.Event().wait()
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    await sz.verwaltung.entfernen(HEIZKREIS)
+
+    assert sz.geschrieben == [ha.ENDE]
+
+
 async def test_waehrend_der_warmwasserladung_wartet_die_wiederholung(hass, szenario):
     """In der Ladung ist eine Umstellung von Hand nicht zu erkennen; geschrieben wird erst danach."""
     sz = await _gescheitert(szenario, modus="beobachten")

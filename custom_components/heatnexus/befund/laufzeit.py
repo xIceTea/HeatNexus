@@ -68,7 +68,7 @@ TAKT_H = TAKT.total_seconds() / 3600
 SPEICHERN_S = 60
 NACHRECHNEN_TAGE = 400
 # Je Teil die Fassung seiner Nachrechnung; eine höhere rechnet nur diesen Teil neu.
-NACHRECHNEN = {"stunden": 6, "pflege": 6, "abgas": 5}
+NACHRECHNEN = {"stunden": 6, "pflege": 7, "abgas": 5}
 # Statistikarten der Stundenreihen von Heizkreis und Kessel; die Spanne zeigt Schalten und Umstellen.
 STUNDEN_ARTEN = frozenset({"mean", "state", "min", "max"})
 HEIZKREIS = {"at": "/0/0/0", "vl": "/1/2/0", "vi": "/0/2/0", "soll": "/1/1/0"}

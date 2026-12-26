@@ -263,7 +263,7 @@ class StoerspeicherMixin:
             raise mit_text(WindhagerWriteError, "stoerspeicher_abgelehnt", status=status)
 
     async def stoerung_quittieren(self, kennung: int) -> None:
-        """Als gelesen markieren; das schließt die Meldung am Bediengerät."""
+        """Als gelesen markieren; am InfoWIN Touch schließt das die Meldung am Bediengerät."""
         await self._stoerspeicher_senden("PUT", f"/{int(kennung)}?status=receipted")
 
     async def stoerung_zuruecksetzen(self, kennung: int) -> None:
