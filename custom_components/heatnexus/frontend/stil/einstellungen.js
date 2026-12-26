@@ -223,7 +223,6 @@ export const EINSTELLUNGEN = `
   /* Mehrfachwahl. */
   .es-haken { display: flex; flex-direction: column; }
   .es-hakenzeile { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--hn-schrift-14); cursor: pointer; overflow-wrap: anywhere; }
-  .es-hakenzeile input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--hn-akzent); }
   .es-gruppe { margin: 12px 0 2px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
   .es-klappliste > summary {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 8px 12px;

@@ -373,6 +373,11 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
+def test_kaestchen_haben_eine_gemeinsame_form():
+    assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
+    assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"
+
+
 def test_die_rote_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
     """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die rote Taste folgt ihm."""
     regel = _regel(".dialog-taste.verwerfen")

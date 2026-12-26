@@ -39,6 +39,8 @@ export const TASTEN = `
     background: var(--hn-flaeche); color: inherit;
     border: 1px solid var(--hn-linie); font: inherit;
   }
+  /* Kästchen zum Ankreuzen, überall gleich. */
+  input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--hn-akzent); }
   .rueckmeldung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); min-height: 14px; }
   .rueckmeldung.laeuft { color: var(--hn-akzent-schrift); }
   .rueckmeldung.erfolg { color: var(--hn-gut); }
