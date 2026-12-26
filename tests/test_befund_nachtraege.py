@@ -480,6 +480,8 @@ async def test_mit_der_ungeklaerten_ruecknahme_faellt_auch_der_neubeginn_auf(
     anlage.s.nimmt_an = False
     await _zuruecknehmen(anlage.sammler)
     _eine_stunde_spaeter(monkeypatch)
+    # Ein kleinerer Stand gilt erst mit der zweiten Lesung.
+    anlage.s.abrufen(anlage.sammler, stand)
     anlage.s.abrufen(anlage.sammler, stand)
     aelter, neuer = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert "verfallen" in neuer and "begonnen" not in neuer
@@ -602,6 +604,7 @@ async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_c
     """Der neue Zähler läuft später wieder über den nachgetragenen Stand."""
     await anlage.s.nachtragen("1300")
     anlage.s.abrufen(anlage.sammler, "5000")
+    anlage.s.abrufen(anlage.sammler, "4999")
     anlage.s.abrufen(anlage.sammler, "4999")
     anlage.s.abrufen(anlage.sammler, "9000")
     [nachtrag] = await _liste(await hass_ws_client(hass))
@@ -748,3 +751,17 @@ async def test_ein_abruf_vor_der_antwort_belegt_den_nachtrag_nicht(hass, anlage)
     await anlage.s.nachtragen("9400")
     [nachtrag] = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert nachtrag["verfallen"]
+
+
+async def test_spaete_ruecknahme_gilt_mit_der_ersten_lesung(hass, anlage):
+    """Sonst sähe die Auswertung noch den höheren Stand und ließe den älteren Nachtrag verfallen."""
+    s = anlage.s
+    await s.nachtragen("9400")
+    await s.nachtragen("9500")
+    s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    s.client._gelesenes_uebernehmen([(STUNDEN, "9400")])
+    s.koordinator.data["oids"][STUNDEN] = s.client._letzte_werte[STUNDEN]
+    anlage.sammler._abgerufen()
+    assert s.client._letzte_werte[STUNDEN] == "9400"
+    assert not any(n.get("verfallen") for n in anlage.sammler.archiv.nachtraege[STUNDEN])

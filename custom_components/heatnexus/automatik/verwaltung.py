@@ -10,8 +10,6 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
-from pathlib import Path
-import shutil
 from types import MappingProxyType
 from typing import Any
 
@@ -39,6 +37,7 @@ from ..registrierung import (
     untereintraege,
 )
 from ..sparbestand import AUTOMATIK, aus_der_anlage
+from ..speicher import datei_sichern
 from ..texte import woerterbuch, woerterbuch_des_eintrags
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -173,13 +172,6 @@ def _kurve_zusammenfuehren(
         neu["seit"] = jetzt.isoformat()
         neu.pop("vorlauf", None)
     return {**aenderung, "heizkurve": neu}
-
-
-def datei_sichern(pfad: str) -> None:
-    """Eine unlesbare Datei neben sich kopieren, bevor der nächste Schreibvorgang sie ersetzt."""
-    datei = Path(pfad)
-    if datei.exists():
-        shutil.copy2(datei, datei.with_name(f"{datei.name}.kaputt-{dt_util.now():%Y%m%d%H%M%S}"))
 
 
 class _AutomatikStore(Store[dict[str, Any]]):
