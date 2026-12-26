@@ -58,6 +58,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
 - Automatik: Unmögliche Temperaturen defekter Fühler, etwa 85 °C, zählen als fehlender Messwert.
 - Automatik: „Nur Warmwasser“ geht bei einem Stromausfall kurz nach dem Umschalten nicht mehr verloren.
+- Zähler: Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
+- Zähler: Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
+- Auswertung: Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
+- Einrichtung: HeatNexus startet auch mit einer unlesbaren Nebendatei.
+- Abruf: Unlesbare Zahlen wie `inf` gelten als fehlender Wert.
+- Abruf: Nach einem Fehler wird die Steuerung nicht mehr öfter gefragt als im gewählten Takt.
+- Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.

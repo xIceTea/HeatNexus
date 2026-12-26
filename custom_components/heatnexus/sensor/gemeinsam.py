@@ -6,6 +6,8 @@ from enum import IntFlag
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
+from ..client.gemeinsam import endliche_zahl
+
 
 class SensorMerkmal(IntFlag):
     """Was ein Sensor an Aktionen ausführt; Home Assistant ruft eine Aktion nur an Sensoren mit ihrem Merkmal."""
@@ -29,12 +31,7 @@ DEVICE_CLASSES = {klasse.value for klasse in SensorDeviceClass}
 
 def zahl_aus_zustand(zustand: str | None) -> float | None:
     """Einen gespeicherten Zustand als Zahl lesen (oder gar nicht)."""
-    if zustand is None:
-        return None
-    try:
-        return float(zustand)
-    except (TypeError, ValueError):
-        return None
+    return endliche_zahl(zustand)
 
 
 def anzeigezahl(roh: str | None) -> int | float | None:

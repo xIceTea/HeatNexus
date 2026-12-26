@@ -25,7 +25,7 @@ from ..automatik.eingaben import RAUM_BEREICH, raum_messung, raumwert, temperatu
 from ..automatik.seitenleiste import entfernen as meldung_entfernen
 from ..automatik.seitenleiste import melden as meldung_setzen
 from ..automatik.tagesansicht import hausmodell_stand
-from ..automatik.verwaltung import Verwaltung, datei_sichern, verwaltung_holen
+from ..automatik.verwaltung import Verwaltung, verwaltung_holen
 from ..client.gemeinsam import endliche_zahl
 from ..const import (
     CONF_HEIZRAUM,
@@ -39,6 +39,7 @@ from ..erkennungsstand import Umzug, systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
+from ..speicher import datei_sichern
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
@@ -357,7 +358,14 @@ class Sammler:
                 "Befund %s: Speicher nicht lesbar, beginne leer", self.anlage_id, exc_info=True
             )
             await self._unlesbar_sichern()
-        if self._veraltet():
+        self.nachrechnen_starten()
+
+    def nachrechnen_starten(self) -> None:
+        """Nachrechnen, sobald die Anlage ganz eingelesen ist; vorher fehlen Kessel und Fühler."""
+        if self._aufgabe is not None and not self._aufgabe.done():
+            return
+        client = getattr(self.coordinator, "client", None)
+        if self._veraltet() and getattr(client, "_vollstaendig", True):
             self._aufgabe = self.hass.async_create_background_task(
                 self.nachrechnen(), f"heatnexus_befund_{self.anlage_id}"
             )
@@ -1154,6 +1162,12 @@ class BefundVerwaltung:
         if entry.entry_id not in self._abmelden:
             takt = partial(self._takt, entry.entry_id)
             self._abmelden[entry.entry_id] = async_track_time_interval(self.hass, takt, TAKT)
+
+    def eingelesen(self, entry: ConfigEntry, host: str) -> None:
+        """Die Steuerung ist ganz eingelesen; was darauf gewartet hat, beginnt."""
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id and sammler.host == host:
+                sammler.nachrechnen_starten()
 
     def _nachbarn(self, sammler: Sammler) -> Any:
         eintrag = sammler.entry.entry_id

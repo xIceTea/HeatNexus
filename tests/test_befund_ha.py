@@ -256,6 +256,27 @@ async def test_nachrechnen_fragt_die_statistik_einmal(hass, anlage, monkeypatch)
     assert sammler.archiv.nachgerechnet == NACHRECHNEN
 
 
+async def test_nachrechnen_wartet_auf_die_eingelesene_anlage(hass, monkeypatch):
+    """Mit den Grunddaten fehlt der Kessel; die Nachrechnung gälte sonst für immer als erledigt."""
+    from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
+
+    koordinator = Coordinator()
+    koordinator.host = "192.0.2.10"
+    koordinator.client._vollstaendig = False
+    hass.config.components.add("recorder")
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == {}
+
+    _statistik_mitschreiben(hass, sammler, monkeypatch)
+    koordinator.client._vollstaendig = True
+    verwaltung.eingelesen(eintrag, "192.0.2.10")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == NACHRECHNEN
+    await verwaltung.eintrag_stoppen(eintrag)
+
+
 async def test_nachrechnen_nur_fuer_veraltete_teile(hass, anlage, monkeypatch):
     """Ist nur der Stand des Abgasteils veraltet, fragt die Statistik nur dessen Reihen ab."""
     from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
