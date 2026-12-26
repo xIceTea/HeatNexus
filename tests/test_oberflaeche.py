@@ -1099,6 +1099,7 @@ def eingabe() -> dict:
         "Lieferung löschen: erst Rückfrage, dann Kennung",
         "Kaminkehrer: Kachel mit dem letzten Einsatz, ohne Einsatz gestrichelt",
         "Bestand: Vorgabe gerechnet, Zahl auf den Vorrat",
+        "Datum: ein weiterer Tag lässt den eingetragenen stehen",
         "Datum: der richtige Tag ersetzt den eingetragenen",
         "Datum: ohne Eintrag und am Verdampfer auf die Datumsentität",
         "Erledigt ohne Taste: heute geht an das Datum",

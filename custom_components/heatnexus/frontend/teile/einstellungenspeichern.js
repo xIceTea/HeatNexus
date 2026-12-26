@@ -146,9 +146,16 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (this._neues) this._neues.kennungen.forEach((kennung) => es.neu.add(kennung));
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
+        // Beim Einlesen kennt der Server noch nicht jedes Feld; die Änderung wartet, bis die Steuerung verbunden ist.
+        if (!neu && this._esLiestEin(eintrag, adresse)) return;
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
         else es.entwurf.get(schluessel).feld = neu;
       });
+    }
+
+    _esLiestEin(eintrag, adresse) {
+      const { steuerungen = [] } = this._es.eintraege.find((e) => e.entry_id === eintrag) || {};
+      return steuerungen.some((s) => s.adresse === adresse && s.zustand === "liest_ein");
     }
 
     /** Nach „Adresse ändern“ gehören die offenen Änderungen zur neuen Adresse; ihr Platz in der Liste bleibt gleich. */

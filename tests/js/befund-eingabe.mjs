@@ -311,7 +311,20 @@ const LIEFERUNGEN = {
 
 {
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
-  const feld = felder(element)[0];
+  felder(element)[0].value = "2026-09-15";
+  await speichern(element);
+  const ruf = gerufen[0];
+  if (gerufen.length !== 1 || ruf.bereich !== "date" || ruf.daten.entity_id !== DATUM || ruf.daten.date !== "2026-09-15") {
+    throw new Error(JSON.stringify(gerufen));
+  }
+  faelle.push("Datum: ein weiterer Tag lässt den eingetragenen stehen");
+}
+
+{
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
+  taste(element.shadowRoot, "Ändern").ausloesen("click");
+  if (element.shadowRoot.querySelector(".dialog-text").textContent !== "Der neue Tag ersetzt den 24.10.2026.") throw new Error("Hinweis fehlt");
+  const feld = felder(element)[1];
   if (feld.value !== "2026-10-24") throw new Error(`Vorgabe ${feld.value}`);
   feld.value = "2026-11-01";
   await speichern(element);
