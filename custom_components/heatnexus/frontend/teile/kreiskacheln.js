@@ -219,7 +219,7 @@ export const KreiskachelnMixin = (Basis) =>
       const soll = knoten("span", "soll-zahl");
       mitte.append(knoten("small", null, this._t("Soll")), soll);
       stell.append(runter, mitte, hoch);
-      const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebsart wählen")), kreis.entity);
+      const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebswahl ändern")), kreis.entity);
       wahl.type = "button";
       rahmen.append(stell, wahl);
       this._bindungen.push(() => {
@@ -249,7 +249,7 @@ export const KreiskachelnMixin = (Basis) =>
       return rahmen;
     }
 
-    /** Ein Sollwert schaltete einen ausgeschalteten Kreis ein; dort steht deshalb „Betriebsart wählen“ statt − und +. */
+    /** Ein Sollwert schaltete einen ausgeschalteten Kreis ein; dort steht deshalb „Betriebswahl ändern“ statt − und +. */
     _sollBedienbar(kreis) {
       const zustand = this._zustand(kreis.entity);
       return !kreis.gesperrt && !!zustand && !["unavailable", "unknown", "off"].includes(zustand.state);

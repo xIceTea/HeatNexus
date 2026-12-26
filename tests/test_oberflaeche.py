@@ -290,9 +290,9 @@ def test_ein_einzelnes_programm_steht_unter_dem_namen_seiner_gruppe(durchlauf):
 
 
 def test_ein_tag_mit_einem_wert_nennt_ihn_statt_einer_spur(durchlauf):
-    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er keinen Zeitplan hat."""
+    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er kein Zeitprogramm hat."""
     heute = durchlauf["heute"]
-    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitplan"]
+    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitprogramm"]
     assert heute["ohneFensterSpuren"] == 0
 
 
@@ -1678,7 +1678,7 @@ def test_nur_eine_abweichende_anlage_bringt_ihr_woerterbuch_mit(aufteilung):
     a, b = nutzlast["anlagen"]
     assert (a["sprache"], b["sprache"]) == ("de", "nl")
     assert "texte" not in a
-    assert b["texte"]["Verstanden"] == "Begrepen"
+    assert b["texte"]["Schließen"] == "Sluiten"
     assert nutzlast["texte"] == {}
 
 
@@ -1705,7 +1705,7 @@ def test_die_seite_einer_anlage_steht_in_ihrer_sprache(zwei_sprachen):
     texte = ergebnis["seite"]["anlage"] + ergebnis["seite"]["fenster"]
     reste = sorted(t for t in texte if DEUTSCH_NEBEN_NL.search(ohne_namen(t)))
     assert ergebnis["lang"] == "nl"
-    assert "Begrepen" in ergebnis["seite"]["fenster"]
+    assert "Sluiten" in ergebnis["seite"]["fenster"]
     assert not reste, f"auf der niederländischen Seite noch deutsch: {reste}"
 
 
@@ -1931,13 +1931,13 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
     assert wartung["wert"] == "21.5\u202f°C"
-    assert wartung["tasten"] == ["Anpassen"]
+    assert wartung["tasten"] == ["Lieferung eintragen"]
     assert wartung["dialog"] == "Vorrat anpassen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
     behaelter = durchlauf["wartungKacheln"]["behaelter"]
-    assert behaelter["tasten"] == ["Anpassen", "Vorratsbehälter befüllt"]
+    assert behaelter["tasten"] == ["Lieferung eintragen", "Vorratsbehälter befüllt"]
     assert behaelter["frage"].startswith("Den Vorratsbehälter als befüllt bestätigen?")
     assert behaelter["aufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.vorratsbehaelter_befuellt"}}
@@ -1964,7 +1964,7 @@ def test_eine_waermequelle_traegt_je_sackgroesse_eine_taste_mit_ruecknahme(durch
         "Sack mit 15\u202fkg gebucht.",
         "Sack mit 15\u202fkg zurückgenommen.",
     ]
-    assert quelle["fuss"] == ["Anpassen"]
+    assert quelle["fuss"] == ["Lieferung eintragen"]
 
 
 def test_die_reinigung_einer_quelle_fuehrt_ohne_rest_zum_eintragen(durchlauf):
@@ -2376,7 +2376,7 @@ def test_das_fenster_darstellung_beginnt_oben(durchlauf):
 def test_die_helligkeit_ist_nur_bei_home_assistant_blass(durchlauf):
     assert durchlauf["darstellung"]["helligkeit"] == {
         "anfangs": {"aus": False, "grund": ""},
-        "homeAssistant": {"aus": True, "grund": "Folgt dem Design von Home Assistant"},
+        "homeAssistant": {"aus": True, "grund": "Folgt dem Erscheinungsbild von Home Assistant"},
         "terrakotta": {"aus": False, "grund": ""},
         "windhager": {"aus": False, "grund": ""},
     }

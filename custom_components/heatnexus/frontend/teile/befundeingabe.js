@@ -59,7 +59,8 @@ export const BefundEingabeMixin = (Basis) =>
     _befundAktion(b) {
       const e = b.eingabe;
       if (!e || !e.entity) return null;
-      if (e.art === "vorrat") return { text: this._t("Anpassen"), tun: () => this._vorratAnpassen(e.entity, b) };
+      // Ohne bekannten Vorrat gibt es nichts anzupassen; das Fenster öffnet mit der Lieferung.
+      if (e.art === "vorrat") return { text: this._t(b.grund === "vorrat" ? "Lieferung eintragen" : "Anpassen"), tun: () => this._vorratAnpassen(e.entity, b) };
       if (!b.art.startsWith("pflege_")) return null;
       return { text: this._t("Erledigt"), tun: () => (this._zuruecksetzbar(e) ? this._zaehlerZuruecksetzen(b) : this._pflegeErledigt(b)) };
     }
@@ -109,7 +110,7 @@ export const BefundEingabeMixin = (Basis) =>
       const feld = this._befundTagfeld(heute);
       const zusatz = () => {
         if (e.rest) return this._t(this._zaehltNeu(a, feld.value, heute) ? "Der Zähler startet dann neu." : "Die Reststunden bleiben unverändert.");
-        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Den Zähler am Kessel bitte dort zurücksetzen.") : "";
+        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Bitte setze den Zähler am Kessel dort zurück.") : "";
       };
       const modi = [{
         name: this._t("Erledigt"),

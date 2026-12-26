@@ -336,7 +336,7 @@ export const EinrichtungMixin = (Basis) =>
       }
       if (type !== "number" || (value !== "" && (max === "" || (Number(value) >= Number(min) && Number(value) <= Number(max))))) return true;
       const bis = `${this._dezimal(String(max))}\u202f${einheit ? this._t(einheit) : ""}`.trim();
-      this._melden(this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._dezimal(String(min)), bis }));
+      this._melden(this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._dezimal(String(min)), bis }));
       return false;
     }
 

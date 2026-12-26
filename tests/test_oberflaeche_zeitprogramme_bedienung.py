@@ -309,6 +309,14 @@ def test_das_ende_des_geltenden_werts_steht_in_jeder_sprache(befund):
     assert aktiv["nl"] == "Instelwaarde tot 22:00"
 
 
+def test_eine_zeile_nennt_ein_programm_ohne_passende_betriebswahl_nicht_aktiv(befund):
+    """In Steuerung und Übersicht gilt dieselbe Regel wie im Reiter Zeitprogramme."""
+    zeile = _abschnitt(befund, "alsZeile")
+    assert zeile["aus"] == "Nicht aktiv"
+    assert zeile["an"].endswith("bis 22:00 Uhr")
+    assert zeile["ohneWahl"].endswith("bis 22:00 Uhr")
+
+
 def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):
     getrennt = _abschnitt(befund, "getrennt")
     assert [(k["titel"], k["aktiv"], k["gruppen"]) for k in getrennt["anfang"]] == [
@@ -357,7 +365,7 @@ def _grad(zahl: str) -> str:
         ("schalt", ["Ein", "bis 08:00 Uhr"]),
         ("schaltImmer", ["Aus", "durchgehend"]),
         ("tarif", ["Tarif 1", "bis 22:00 Uhr"]),
-        ("leer", ["Kein Zeitplan", ""]),
+        ("leer", ["Kein Zeitprogramm", ""]),
     ],
 )
 def test_der_geltende_wert_nennt_sein_ende(befund, fall, erwartet):

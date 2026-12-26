@@ -48,7 +48,7 @@ import { tageszeitText } from "./zeit.js";
 const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gespeichert, die Ansicht zeigt den aktuellen Stand.";
 
 // Bis die Anlage antwortet, kennt die Ansicht den geschriebenen Stand nicht; ein zweites Speichern schriebe über ihn hinweg.
-const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
+const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte speichere gleich noch einmal.";
 
 const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
 const OHNE_ANTWORT = "Die Steuerung hat nicht geantwortet. Ob die Änderung gilt, zeigt der nächste Abruf.";
@@ -509,10 +509,11 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!this._hatWert(entity) || !this._bloecke(entity)) return super._zustandstext(entity);
     const anlage = this._anlagen().find((a) => (a.zeitprogramme || []).some((p) => p.entity === entity));
     const programm = anlage ? anlage.zeitprogramme.find((p) => p.entity === entity) : { entity };
+    if (!this._gilt(programm)) return this._t("Nicht aktiv");
     const bloecke = this._bloecke(entity);
     const zeit = this._ortszeit();
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return this._t("Kein Zeitplan");
+    if (wert === null) return this._t("Kein Zeitprogramm");
     const sprache = this._sprachcode(anlage && anlage.sprache);
     const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache }).replace("\u00a0", "\u202f");
     const wechsel = naechsterWechsel(bloecke, zeit);
@@ -533,7 +534,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const t = this._t.bind(this);
     const bloecke = this._bloecke(programm.entity) || [];
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return { wert: t("Kein Zeitplan"), dazu: "" };
+    if (wert === null) return { wert: t("Kein Zeitprogramm"), dazu: "" };
     const grenzen = this._zpGrenzen(bloecke, programm);
     const grad = !grenzen.schalt && !grenzen.tarif;
     const text = wertAnzeige(wert, grenzen, { t, sprache: this._sprachcode(sprache) });
@@ -698,7 +699,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (zeilen.length > 1) return tagesspur(reihe.abschnitte, grenzen, { t, sprache, schmal: true });
     const text = document.createElement("span");
     text.className = "zp-zeilenwert";
-    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitplan");
+    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitprogramm");
     return text;
   }
 
@@ -720,7 +721,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     else {
       const leer = document.createElement("div");
       leer.className = "zp-leer";
-      leer.textContent = t("Kein Zeitplan");
+      leer.textContent = t("Kein Zeitprogramm");
       detail.appendChild(leer);
     }
     return detail;

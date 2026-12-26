@@ -265,7 +265,7 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   const [kachel] = kachelnVon(karten(element)[0]);
   const wahl = kachel.querySelector(".kachel-fuss");
   const stell = kachel.querySelector(".kachel-stell");
-  pruefen(stell.hidden === true && wahl.hidden === false && text(wahl) === "Betriebsart wählen", "Standby: „Betriebsart wählen“ statt − und +", text(wahl));
+  pruefen(stell.hidden === true && wahl.hidden === false && text(wahl) === "Betriebswahl ändern", "Standby: „Betriebswahl ändern“ statt − und +", text(wahl));
   element._hass.states["climate.hk"] = klima();
   element._aktualisieren();
   pruefen(stell.hidden === false && wahl.hidden === true, "Eingeschaltet: wieder − und +", null);

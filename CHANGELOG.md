@@ -26,7 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
-- Heizkreise: Im Standby steht „Betriebsart wählen“ an der Kachel statt „−“ und „+“.
+- Heizkreise: Im Standby steht „Betriebswahl ändern“ an der Kachel statt „−“ und „+“.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
@@ -37,6 +37,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung und Wartung: Die Kacheln zeigen nur noch Name, Wert und Balken.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Die Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
+- Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
+- PuroWIN: Beim Vorratsbehälter steht nur noch der Stand, etwa „Teilgefüllt“.
+- Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
+- Automatik: In den Begründungen steht „Außentemperatur“ statt „AT“.
+- Hinweise nennen den Weg zu den Einstellungen im Panel statt „Optionen“.
+- Die Aktion „Dashboard als YAML ausgeben“ heißt jetzt „Dashboard-Vorlage ausgeben“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.
 - BioWIN, PuroWIN: „Erledigt“ setzt nach Bestätigung den Zähler für Reinigung, Asche oder Hauptreinigung zurück.
@@ -81,6 +87,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
 - Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
+- Panel: Gilt ein Zeitprogramm gerade nicht, steht auch in den Listen „Nicht aktiv“.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
 - Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.

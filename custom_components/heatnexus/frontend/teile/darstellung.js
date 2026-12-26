@@ -526,7 +526,7 @@ export const DarstellungMixin = (Basis) =>
     /** Hell, dunkel oder automatisch; blass bei „Home Assistant“, das dem eigenen Thema folgt. */
     _helligkeitWahl(wahl, wert, nachWahl) {
       const block = this._darstellungUnterwahl(
-        this._t("Folgt dem Design von Home Assistant"),
+        this._t("Folgt dem Erscheinungsbild von Home Assistant"),
         wahl(this._t("Helligkeit"), "helligkeit", "helligkeit")
       );
       const stellen = () => {

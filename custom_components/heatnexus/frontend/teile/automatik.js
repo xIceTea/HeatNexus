@@ -11,7 +11,7 @@
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
 import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
-import { mitMinus } from "./werte.js";
+import { begruendungstext, mitMinus } from "./werte.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
 export const VERALTET_STUNDEN = 12;
@@ -113,9 +113,9 @@ export const BEWERTUNGEN = {
   vorrang: "Fremdwärme",
   raeume: "Räume",
   thermostate: "Thermostate",
-  at_gedaempft: "Gedämpfte AT",
+  at_gedaempft: "Gedämpfte Außentemperatur",
   tagesmittel: "Tagesmittel",
-  at_prognose: "AT-Prognose",
+  at_prognose: "Außentemperatur laut Prognose",
   programmwahl: "Betriebswahl",
   betriebsart: "Betriebsart",
   abwesend: "Abwesend",
@@ -209,11 +209,11 @@ export function markeAussage(b, t = fuellen) {
     case "thermostate":
       return ja ? t("Thermostate ruhig") : t("Thermostate fordern Wärme");
     case "at_gedaempft":
-      return t("Gedämpfte AT {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
+      return t("Gedämpfte Außentemperatur {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "tagesmittel":
       return t("Tagesmittel {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "at_prognose":
-      return t("AT-Prognose {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
+      return t("Außentemperatur laut Prognose {wert} (Grenze {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "programmwahl":
       if (BETRIEBSARTEN[b.wert]) return t("Betriebswahl {wahl}", { wahl: t(BETRIEBSARTEN[b.wert]) });
       return ja ? t("Betriebswahl im Programm") : t("Betriebswahl außerhalb des Programms");
@@ -553,7 +553,7 @@ export const AutomatikMixin = (Basis) =>
       const offen = kreis.nicht_geschrieben;
       // Läuft noch ein eigener Eingriff, zeigt die Marke ihn; was scheiterte, steht darunter.
       const zustand = (offen && offen.gilt) || kreis.zustand;
-      const stand = { hinweis: "", warum: kreis.begruendung || "" };
+      const stand = { hinweis: "", warum: begruendungstext(kreis.begruendung) };
       if (offen) {
         const zeit = offen.ab ? uhrAus(offen.ab, this._hass, this._panelSprache()) : "";
         stand.warum = [stand.warum, this._tMit(HINDERNISSE[offen.grund] || "", { zeit })].filter(Boolean).join(" ");
@@ -764,7 +764,7 @@ export const AutomatikMixin = (Basis) =>
       titel.append(this._symbolKnoten("mdi:lightbulb-on-outline"), wort);
       const grund = document.createElement("div");
       grund.className = "empfehlung-grund";
-      grund.textContent = empfehlung.begruendung || "";
+      grund.textContent = begruendungstext(empfehlung.begruendung);
       text.append(titel, grund);
       const kern = this._automatikKern((kreis.kern || {}).bewertungen);
       if (kern) text.appendChild(kern);
@@ -811,7 +811,7 @@ export const AutomatikMixin = (Basis) =>
       taste.type = "button";
       taste.disabled = !darf;
       if (pausiert) {
-        text.textContent = kreis.begruendung || "";
+        text.textContent = begruendungstext(kreis.begruendung);
         taste.className = "automatik-knopf";
         taste.textContent = this._t("Wieder übernehmen");
         taste.addEventListener("click", () =>
@@ -1007,7 +1007,7 @@ export const AutomatikMixin = (Basis) =>
       const inhalt = document.createElement("div");
       inhalt.className = "inhalt";
       const text = document.createElement("div");
-      text.textContent = eintrag.text;
+      text.textContent = begruendungstext(eintrag.text);
       const art = document.createElement("span");
       art.className = `art ${eintrag.art}`;
       art.textContent = this._t(PROTOKOLL_ARTEN[eintrag.art] || eintrag.art);

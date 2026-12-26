@@ -219,7 +219,7 @@ export const BedienenMixin = (Basis) =>
     if (Number.isFinite(wert) && !(begrenzt && (wert < min || wert > max))) return (pruefen && pruefen(wert)) || null;
     if (!begrenzt) return "";
     const bis = `${this._zahlText(max)}\u202f${einheit || ""}`.trim();
-    return this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._zahlText(min), bis });
+    return this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._zahlText(min), bis });
   }
 
   /**
