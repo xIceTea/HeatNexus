@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
@@ -264,22 +265,89 @@ def laufzeit_bekannt_ab(verlauf: dict[str, float]) -> str | None:
     return min((d for d in verlauf if d > null), default=None)
 
 
-def laufzeit_stand(
-    eintrag: dict[str, Any], rest: float, heute: date, intervall: object
+def _setzpunkt(eintrag: dict[str, Any]) -> dict[str, float] | None:
+    """Was den Rest zuletzt bestimmt hat: die jüngste Reinigung oder ein später von Hand gesetzter Rest."""
+    gesetzt = eintrag.get("setzpunkt")
+    for e in reversed(eintrag.get("erledigt") or []):
+        if punkt := e.get("setzpunkt"):
+            frueher = gesetzt is not None and punkt["gelaufen"] < gesetzt["gelaufen"]
+            return gesetzt if frueher else punkt
+    return gesetzt
+
+
+def _gelaufen(eintrag: dict[str, Any]) -> float:
+    """Die insgesamt gezählten Stunden; sie steigen nur."""
+    return max((eintrag.get("gelaufen") or {}).values(), default=0.0)
+
+
+def _gelaufen_bis(eintrag: dict[str, Any], tag: str) -> float | None:
+    """Die Stunden am Ende eines Tages; vor dem ersten gezählten Tag sind sie unbekannt."""
+    staende = eintrag.get("gelaufen") or {}
+    return max((h for d, h in staende.items() if d <= tag), default=None)
+
+
+def _mit_setzpunkten(eintrag: dict[str, Any], intervall: object) -> dict[str, Any]:
+    """Eine Kopie mit gezählten Stunden und Setzpunkten.
+
+    Fehlen sie oder passen sie nicht zum Rest, stammt der Stand aus einer älteren Fassung;
+    dann entstehen sie aus Rest und Verlauf.
+    """
+    neu, rest = deepcopy(eintrag), laufzeit_rest(eintrag)
+    if rest is None:
+        return neu
+    if punkt := _setzpunkt(neu):
+        gerechnet = punkt["rest"] + punkt["gelaufen"] - _gelaufen(neu)
+        if math.isclose(gerechnet, rest, abs_tol=0.001):
+            return neu
+    verlauf, stunden = eintrag.get("verlauf") or {}, 0.0
+    ab = laufzeit_bekannt_ab(verlauf)
+    tage = sorted(d for d in verlauf if ab is not None and d >= ab)
+    neu["gelaufen"] = dict.fromkeys(tage[:1], 0.0)
+    for vorher, tag in pairwise(tage):
+        stunden += max(verlauf[vorher] - (rest if tag == tage[-1] else verlauf[tag]), 0.0)
+        neu["gelaufen"][tag] = round(stunden, 6)
+    return _aus_verlauf(neu, rest + _gelaufen(neu), verlauf.get(ab), zahl(intervall))
+
+
+def _aus_verlauf(
+    eintrag: dict[str, Any], gesamt: float, anfang: float | None, voll: float | None
 ) -> dict[str, Any]:
-    """Den Rest einer Laufzeitpflege setzen und je Tag merken; das Intervall ist die Obergrenze.
+    """Die Setzpunkte eines älteren Stands; `gesamt` ist der heutige Rest samt aller gezählten Stunden."""
+    liste = deepcopy(_erledigt(eintrag))
+    bekannt = [e for e in liste if _gelaufen_bis(eintrag, e["tag"]) is not None]
+    for e in liste:
+        e.pop("setzpunkt", None)
+    if voll is None or not bekannt:
+        return eintrag | {"setzpunkt": {"rest": gesamt, "gelaufen": 0.0}}
+    for e in bekannt:
+        bis = _gelaufen_bis(eintrag, e["tag"])
+        e["setzpunkt"] = {"rest": gesamt - bis if e is bekannt[-1] else voll, "gelaufen": bis}
+    return eintrag | {"erledigt": liste, "setzpunkt": {"rest": anfang, "gelaufen": 0.0}}
+
+
+def _berechnet(
+    eintrag: dict[str, Any], gelaufen: float, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Rest und Verlauf aus Setzpunkt und gezählten Stunden; das Intervall ist die Obergrenze.
 
     Ein negativer Rest steht als null da; die Stunden darüber hinaus führt `ueber`, der Verlauf mit Vorzeichen.
     """
-    tag, grenze = heute.isoformat(), (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
-    if (obergrenze := zahl(intervall)) is not None:
-        rest = min(rest, obergrenze)
-    verlauf = {**(eintrag.get("verlauf") or {}), tag: rest}
-    return dict(eintrag) | {
+    if (punkt := _setzpunkt(eintrag)) is None:
+        berechnet = ("rest", "ueber", "verlauf", "gelaufen")
+        return {k: v for k, v in eintrag.items() if k not in berechnet}
+    rest, voll = round(punkt["rest"] + punkt["gelaufen"] - gelaufen, 6), zahl(intervall)
+    if voll is not None and rest > voll:
+        punkt["rest"] -= rest - voll
+        rest = voll
+    grenze = (heute - timedelta(days=VERLAUF_TAGE)).isoformat()
+    staende = {**(eintrag.get("gelaufen") or {}), heute.isoformat(): gelaufen}
+    staende = {d: h for d, h in staende.items() if d >= grenze}
+    return eintrag | {
         "rest": max(rest, 0.0),
         "ueber": max(-rest, 0.0),
-        "hoechst": zahl(intervall),
-        "verlauf": {d: r for d, r in verlauf.items() if d >= grenze},
+        "hoechst": voll,
+        "gelaufen": staende,
+        "verlauf": {d: round(rest + gelaufen - h, 6) for d, h in staende.items()},
     }
 
 
@@ -287,78 +355,64 @@ def laufzeit_abziehen(
     eintrag: dict[str, Any], stunden: float, heute: date, intervall: object
 ) -> dict[str, Any]:
     """Gezählte Laufzeit vom Rest abziehen, auch über null hinaus; ohne gesetzten Rest zählt nichts."""
-    if (rest := laufzeit_rest(eintrag)) is None:
+    if laufzeit_rest(eintrag) is None:
         return dict(eintrag)
-    return laufzeit_stand(eintrag, round(rest - stunden, 6), heute, intervall)
+    neu = _mit_setzpunkten(eintrag, intervall)
+    return _berechnet(neu, round(_gelaufen(neu) + stunden, 6), heute, intervall)
+
+
+def laufzeit_gesetzt(
+    eintrag: dict[str, Any], rest: float, heute: date, intervall: object
+) -> dict[str, Any]:
+    """Ein von Hand gesetzter Rest gilt, auch wenn danach eine Erledigung davor gelöscht wird."""
+    neu = _mit_setzpunkten(eintrag, intervall)
+    for e in neu.get("erledigt") or []:
+        e.pop("setzpunkt", None)
+    neu["setzpunkt"] = {"rest": rest, "gelaufen": _gelaufen(neu)}
+    return _berechnet(neu, _gelaufen(neu), heute, intervall)
 
 
 def laufzeit_erledigt(eintrag: dict[str, Any], heute: date, intervall: object) -> dict[str, Any]:
     """Nach der Reinigung: Rest auf das Intervall, heute als Erledigung über die Taste."""
-    neu = zuletzt_gesetzt(eintrag, heute.isoformat(), "taste")
-    neu = laufzeit_stand(neu, zahl(intervall) or 0.0, heute, intervall)
-    return _zuwachs_merken(eintrag, neu, heute.isoformat())
+    return laufzeit_nachgetragen(eintrag, heute, heute, intervall)
 
 
 def laufzeit_nachgetragen(
     eintrag: dict[str, Any], tag: date, heute: date, intervall: object
 ) -> dict[str, Any]:
     """Eine Reinigung eintragen; heute wirkt wie die Taste, ein früherer Tag rechnet die Laufzeit seither ab."""
-    if tag == heute:
-        return laufzeit_erledigt(eintrag, heute, intervall)
-    neu = zuletzt_gesetzt(eintrag, tag.isoformat(), "nachgetragen")
-    neu = laufzeit_angleichen(eintrag, neu, heute, intervall)
-    return _zuwachs_merken(eintrag, neu, tag.isoformat())
+    neu = _mit_setzpunkten(eintrag, intervall)
+    neu = _eingetragen(neu, tag, heute, intervall)
+    return _berechnet(neu, _gelaufen(neu), heute, intervall)
 
 
-def _mit_zuwachs(eintrag: dict[str, Any], tag: str, zuwachs: float | None) -> dict[str, Any]:
-    """Den Eintrag eines Tages mit anderem `zuwachs`; `None` heißt unbekannt."""
-    liste = [dict(e) for e in eintrag["erledigt"]]
-    for e in liste:
-        if e["tag"] == tag:
-            e.pop("zuwachs", None)
-            if zuwachs is not None:
-                e["zuwachs"] = round(zuwachs, 6)
-    return eintrag | {"erledigt": liste}
-
-
-def _zuwachs_merken(alt: dict[str, Any], neu: dict[str, Any], tag: str) -> dict[str, Any]:
-    """Am Eintrag merken, um wie viele Stunden er den Rest gehoben hat; das Löschen nimmt sie zurück."""
-    danach = next((e["tag"] for e in neu["erledigt"] if e["tag"] > tag), None)
-    vorhanden = next((e for e in _erledigt(alt) if e["tag"] == tag), None)
-    if danach is not None:
-        # Ohne die spätere Reinigung zählt jetzt diese; bei bekannter Laufzeit rechnet der Verlauf.
-        ab = laufzeit_bekannt_ab(alt.get("verlauf") or {})
-        bekannt = vorhanden is None and ab is not None and tag >= ab
-        return _mit_zuwachs(neu, danach, None) if bekannt else neu
-    vorher, nachher = laufzeit_rest(alt), laufzeit_rest(neu)
-    bisher = 0.0 if vorhanden is None else zahl(vorhanden.get("zuwachs"))
-    if vorher is None or nachher is None or bisher is None:
-        return neu
-    return _mit_zuwachs(neu, tag, bisher + nachher - vorher)
+def _eingetragen(
+    eintrag: dict[str, Any],
+    tag: date,
+    heute: date,
+    intervall: object,
+    bisher: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Die Reinigung mit ihrem Setzpunkt; vor dem bekannten Verlauf behält die jüngste den bisherigen."""
+    kennung, voll = tag.isoformat(), zahl(intervall)
+    schon_da = tag != heute and erledigung_bekannt(eintrag, kennung)
+    neu = zuletzt_gesetzt(eintrag, kennung, "taste" if tag == heute else "nachgetragen")
+    bis = _gelaufen(neu) if tag == heute else _gelaufen_bis(neu, kennung)
+    if bis is not None and not schon_da:
+        punkt = {"rest": voll or 0.0, "gelaufen": bis}
+    else:
+        punkt = bisher if bis is None and neu["zuletzt"] == kennung else None
+    if punkt:
+        next(e for e in neu["erledigt"] if e["tag"] == kennung)["setzpunkt"] = punkt
+    return neu
 
 
 def laufzeit_geloescht(
     eintrag: dict[str, Any], tag: str, heute: date, intervall: object
 ) -> dict[str, Any]:
-    """Eine Reinigung löschen; war es die jüngste, steht der Rest danach wie ohne sie.
-
-    Ältere Einträge kennen ihren `zuwachs` nicht; dann rechnet `laufzeit_angleichen` aus dem Verlauf.
-    """
-    neu = erledigung_entfernt(eintrag, tag)
-    weg = next((e for e in _erledigt(eintrag) if e["tag"] == tag), {})
-    zuwachs, rest = zahl(weg.get("zuwachs")), laufzeit_rest(eintrag)
-    if danach := next((e for e in neu["erledigt"] if e["tag"] > tag), None):
-        # Der Rest vor der nächsten Reinigung enthielt den Zuwachs dieser.
-        if zuwachs and (folgender := zahl(danach.get("zuwachs"))) is not None:
-            return _mit_zuwachs(neu, danach["tag"], folgender + zuwachs)
-        return neu
-    if zuwachs is None or rest is None:
-        return laufzeit_angleichen(eintrag, neu, heute, intervall)
-    # Die Taste hob den Verlauf erst ab ihrem Tag, ein Nachtrag rückte ihn ganz.
-    ab = tag if weg["quelle"] == "taste" else ""
-    alt = eintrag.get("verlauf") or {}
-    verlauf = {d: round(r - zuwachs, 6) if d >= ab else r for d, r in alt.items()}
-    return laufzeit_stand(neu | {"verlauf": verlauf}, round(rest - zuwachs, 6), heute, intervall)
+    """Eine Reinigung löschen; der Rest steht danach wie ohne sie."""
+    neu = erledigung_entfernt(_mit_setzpunkten(eintrag, intervall), tag)
+    return _berechnet(neu, _gelaufen(neu), heute, intervall)
 
 
 def laufzeit_geaendert(
@@ -367,38 +421,10 @@ def laufzeit_geaendert(
     """Einen falschen Tag durch den richtigen ersetzen: löschen und neu eintragen."""
     if tag == neuer_tag.isoformat():
         return dict(eintrag)
-    ohne = laufzeit_geloescht(eintrag, tag, heute, intervall)
-    return laufzeit_nachgetragen(ohne, neuer_tag, heute, intervall)
-
-
-def laufzeit_gesetzt(
-    eintrag: dict[str, Any], rest: float, heute: date, intervall: object
-) -> dict[str, Any]:
-    """Ein von Hand gesetzter Rest gilt, auch wenn danach eine Erledigung gelöscht wird."""
-    neu = laufzeit_stand(eintrag, rest, heute, intervall)
-    if "erledigt" in neu:
-        neu["erledigt"] = [dict(e) | {"zuwachs": 0.0} for e in neu["erledigt"]]
-    return neu
-
-
-def laufzeit_angleichen(
-    alt: dict[str, Any], neu: dict[str, Any], heute: date, intervall: object
-) -> dict[str, Any]:
-    """Mit einem anderen Tag der letzten Reinigung ist der Rest das Intervall ohne die Laufzeit seither.
-
-    Bleibt der Tag gleich oder ist die Laufzeit seither unbekannt, bleibt auch der Rest.
-    """
-    verlauf, voll, stand = alt.get("verlauf") or {}, zahl(intervall), laufzeit_rest(alt)
-    ab, seit = laufzeit_bekannt_ab(verlauf), neu.get("zuletzt")
-    if voll is None or stand is None or ab is None or not seit:
-        return neu
-    if seit == alt.get("zuletzt") or seit < ab:
-        return neu
-    staende = [verlauf[d] for d in sorted(verlauf) if d >= seit] + [stand]
-    rest = round(voll - sum(max(a - b, 0.0) for a, b in pairwise(staende)), 6)
-    # Der Verlauf rückt mit; sonst läse die Abnahme je Tag den neuen Rest als Laufzeit.
-    gerueckt = {d: round(r + rest - stand, 6) for d, r in verlauf.items() if d >= ab}
-    return laufzeit_stand(neu | {"verlauf": gerueckt}, rest, heute, intervall)
+    neu = _mit_setzpunkten(eintrag, intervall)
+    bisher = next(e.get("setzpunkt") for e in _erledigt(neu) if e["tag"] == tag)
+    neu = _eingetragen(erledigung_entfernt(neu, tag), neuer_tag, heute, intervall, bisher)
+    return _berechnet(neu, _gelaufen(neu), heute, intervall)
 
 
 def _termin(
@@ -492,7 +518,8 @@ def _zaehler(
     if pflege.weise == LAUFZEIT:
         # Gezählt nur, solange die Quelle als liefernd galt; die Anzeige nennt das.
         angaben |= {"laufzeit": True, "intervall_h": zahl(eintrag.get("hoechst"))}
-        angaben["verlauf_ab"] = laufzeit_bekannt_ab(eintrag.get("verlauf") or {})
+        aelter = laufzeit_bekannt_ab(eintrag.get("verlauf") or {})
+        angaben["verlauf_ab"] = min(eintrag.get("gelaufen") or {}, default=aelter)
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
         return _termin(art, heute, heute, BALD_TAGE, angaben, form.BELASTBAR)

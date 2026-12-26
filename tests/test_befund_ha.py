@@ -797,7 +797,7 @@ async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
     stand = (
         pflege.laufzeit_erledigt({}, davor, 200.0)
         if mit_voriger
-        else pflege.laufzeit_stand({}, 200.0, davor, 200.0)
+        else pflege.laufzeit_gesetzt({}, 200.0, davor, 200.0)
     )
     for tage in range(19, 0, -1):
         stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)

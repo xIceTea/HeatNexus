@@ -410,13 +410,14 @@ def test_die_taste_setzt_den_rest_auf_das_intervall():
     eintrag = pflege.laufzeit_erledigt({"rest": 3.0}, HEUTE, 500.0)
 
     assert eintrag["rest"] == 500.0
-    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste", "zuwachs": 497.0}]
+    voll = {"rest": 500.0, "gelaufen": 0.0}
+    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste", "setzpunkt": voll}]
 
 
 def test_der_rest_steht_hoechstens_auf_dem_intervall():
     from custom_components.heatnexus.befund import pflege
 
-    assert pflege.laufzeit_stand({}, 800.0, HEUTE, 500.0)["rest"] == 500.0
+    assert pflege.laufzeit_gesetzt({}, 800.0, HEUTE, 500.0)["rest"] == 500.0
     # Kleineres Intervall: Der Rest folgt beim nächsten Takt der neuen Obergrenze.
     assert pflege.laufzeit_abziehen({"rest": 450.0}, 0.0, HEUTE, 300.0)["rest"] == 300.0
 
