@@ -50,6 +50,7 @@ def faelle() -> list[str]:
         "Systemstatus: die Pfeile ebenso",
         "Schnellzugriff: Pfeile und „Entfernen“ nennen die Bedienung",
         "Im Blick: Pfeile und „Entfernen“ nennen den Kennwert",
+        "Im Blick: ein Wert der Steuerung nennt ebenso seinen Namen",
         "Automatik: der Feldtitel heißt anders als sein Feld",
         "Kopfleiste: die Außentemperatur nennt ihren Namen",
         "Farbsatz: Auswahllisten folgen dem festen Satz, sonst Home Assistant",

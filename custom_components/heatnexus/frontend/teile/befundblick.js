@@ -191,7 +191,7 @@ export const BefundBlickMixin = (Basis) =>
         const kachel = stelle ? this._befundKachel(stelle, this._imBlickName(stelle, gezeigt), { spurTasten: !plus }) : this._wartungWertkachel(wert);
         // Am Element mit dem Fokus: Nach einem Neuaufbau findet `_tastaturFokus` die Kachel darüber wieder.
         if (wert) (kachel.querySelector(".befund-kachel") || kachel).dataset.kennwert = kennung;
-        const rahmen = plus ? this._imBlickEintrag(anlage, kennung, kachel, kennungen, sichtbar) : kachel;
+        const rahmen = plus ? this._imBlickEintrag(anlage, kennung, kachel, kennungen, sichtbar, wert) : kachel;
         if (vorgabe && !vorgabe.includes(kennung)) this._alsHinzugefuegt(rahmen);
         kacheln.appendChild(rahmen);
       });
@@ -242,7 +242,7 @@ export const BefundBlickMixin = (Basis) =>
      * Eine angeheftete Kachel in der Anordnung: im Rahmen mit Pfeilen und Entfernen wie ein Reiter,
      * zum Ziehen wie die Karten. Am Handy gibt es kein Ziehen; dort schieben die Pfeile.
      */
-    _imBlickEintrag(anlage, kennung, kachel, kennungen, sichtbar) {
+    _imBlickEintrag(anlage, kennung, kachel, kennungen, sichtbar, wert = null) {
       // Die Taste am Fuß ruht beim Anordnen; die Pfeiltasten nimmt die Kachel selbst an.
       const fuss = kachel.querySelector(".kachel-fuss");
       if (fuss) fuss.setAttribute("inert", "");
@@ -251,7 +251,7 @@ export const BefundBlickMixin = (Basis) =>
       const stelle = stellen.find((s) => this._befundKennung(s) === kennung);
       const eintrag = this._schieberahmen(kachel, {
         kennung,
-        name: stelle ? this._imBlickName(stelle, stellen) || this._befundTitel(stelle.b) : "",
+        name: stelle ? this._imBlickName(stelle, stellen) || this._befundTitel(stelle.b) : (wert && wert.titel) || "",
         sichtbar,
         schieben: (richtung) => this._imBlickSchieben(anlage, kennung, kennungen, sichtbar, richtung),
         entfernen: () => {

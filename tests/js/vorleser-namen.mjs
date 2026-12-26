@@ -160,6 +160,8 @@ const bauen = (texte) => {
     ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Strompreis · Bad`),
     "Im Blick: Pfeile und „Entfernen“ nennen den Kennwert"
   );
+  const werte = element._imBlickEintrag(anlage, "wert:sensor.abgas", document.createElement("div"), ["wert:sensor.abgas"], ["wert:sensor.abgas"], { titel: "Abgastemperatur" });
+  gleich(griffe(werte)[2], "Entfernen: Abgastemperatur", "Im Blick: ein Wert der Steuerung nennt ebenso seinen Namen");
 }
 
 // --- Kopfleiste und Feldtitel --------------------------------------------------------
