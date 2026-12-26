@@ -5,7 +5,7 @@ Hier steht, was darauf zu sehen ist — damit man es beurteilen kann, ohne die
 Integration erst installieren zu müssen.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=3" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
+  <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=5" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="900">
 </p>
 
 <p align="center">
@@ -19,7 +19,8 @@ Integration erst installieren zu müssen.
 Temperaturen, etwa der Kesseltemperatur, den Temperaturen im Puffer und dem
 Vorlauf der Heizkreise.
 
-Daneben steht der Systemstatus mit Betriebszustand, Außentemperatur, Brennstoff,
+Die Außentemperatur steht oben in der Kopfzeile. Neben dem Schaubild steht der
+Systemstatus mit Betriebszustand, Abgastemperatur, Brennstoff,
 Vorratsbehälter und den Restlaufzeiten. Was das Schaubild schon zeigt, fehlt dort,
 denn jeder Wert steht nur einmal auf der Seite. Plaketten zeigen, ob die Anlage in
 Ordnung ist und wie die Verbindung zur Steuerung steht. Auch ein Sonderbetrieb des
