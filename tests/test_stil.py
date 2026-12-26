@@ -19,6 +19,7 @@ def _regel(auswahl: str) -> str:
     """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
     muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
     treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
+    treffer = treffer or re.search(re.escape(auswahl) + r",[^{}]*\{([^}]*)\}", STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
@@ -373,9 +374,40 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
-def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
-    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
-    regel = _regel(".dialog-taste.betont")
+def test_kleine_tasten_haben_dieselbe_form():
+    regel = _regel(".befund-sprung")
+    for angabe in (
+        "min-height: 24px;",
+        "border-radius: var(--hn-radius-taste);",
+        "font-weight: 600;",
+    ):
+        assert angabe in regel
+    assert "stoerspeicher-leeren" not in STIL
+    assert "dialog-schliessen" not in STIL
+
+
+def test_karten_mit_tippzeilen_haben_einen_innenabstand():
+    auswahl = ".karte:is(.es-karte, .es-liste, .es-vorlage, .hilfe-karte)"
+    assert "padding: var(--hn-abstand-tippkarte);" in _regel(auswahl)
+    for einzeln in (r"\.es-karte", r"\.es-liste", r"\.es-vorlage", r"\.hilfe-karte"):
+        assert not re.search(einzeln + r" \{[^}]*padding", STIL), einzeln
+
+
+@pytest.mark.parametrize("auswahl", [".darstellung-gruppe", ".dv-kopf", ".empfehlung-titel"])
+def test_gruppentitel_stehen_ohne_grossbuchstaben(auswahl):
+    regel = _regel(auswahl)
+    assert "font-size: var(--hn-schrift-13); font-weight: 600;" in regel
+    assert "uppercase" not in regel and "letter-spacing" not in regel
+
+
+def test_kaestchen_haben_eine_gemeinsame_form():
+    assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
+    assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"
+
+
+def test_die_rote_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
+    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die rote Taste folgt ihm."""
+    regel = _regel(".dialog-taste.verwerfen")
     assert "color: var(--hn-verwerfen-text)" in regel
     assert "fehler-schrift" not in regel
 
@@ -804,10 +836,18 @@ def test_vor_einem_trenner_steht_keine_zweite_linie():
     assert "border-bottom-color: transparent" in treffer.group(2)
 
 
-def test_die_tasten_am_zahlenfeld_sind_am_telefon_44_pixel_gross():
-    """Kleinere Ziele trifft ein Finger schlecht."""
-    masse = re.findall(r"\.zahl-taste \{[^}]*?width: (\d+)px; height: (\d+)px", STIL)
-    assert masse == [("40", "38"), ("44", "44")]
+def test_felder_und_segmente_sind_ueberall_gleich_hoch():
+    """Eine Rolle für alle; kleinere Ziele trifft ein Finger schlecht."""
+    hoehe = "var(--hn-hoehe-feld)"
+    assert "--hn-hoehe-feld: 44px;" in STIL
+    assert f"width: 44px; height: {hoehe};" in _regel(".zahl-taste")
+    for auswahl in (
+        ':where(select, input:not([type="checkbox"], [type="range"], [type="color"]))',
+        ".darstellung-wahl.kompakt .darstellung-muster",
+        ".zahl-feld",
+        ".hilfe-suchfeld",
+    ):
+        assert f"height: {hoehe};" in _regel(auswahl), auswahl
 
 
 def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():

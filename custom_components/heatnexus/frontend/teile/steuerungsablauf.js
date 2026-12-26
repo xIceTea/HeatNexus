@@ -236,7 +236,6 @@ export const SteuerungsablaufMixin = (Basis) =>
       };
       const angenommen = await this._bestaetigen(this._t(titel), frage, null, {
         ja,
-        art: "akzent",
         klasse: "es-dialog",
         inhalt: [formular],
         fokus: felder[0].eingabe,

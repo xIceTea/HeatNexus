@@ -775,7 +775,7 @@ export const AnordnenMixin = (Basis) =>
       taste.appendChild(text);
       taste.addEventListener("click", async () => {
         // Zweiter Schritt: erst die Rückfrage, dann die Tat.
-        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { art: "verwerfen" }))) return;
         weg();
         eintrag.tun();
       });

@@ -60,6 +60,14 @@ const FEHLER = {
   kein_recht: T_KEIN_RECHT,
   unauthorized: T_ADMIN,
 };
+// Werte, nach denen die Heizung stehen oder ungeregelt laufen kann; „Ändern“ ist dann rot.
+const HEIKEL = [
+  ["/3/50/0", [0, 6, 7]], // Betriebswahl Heizkreis: Standby, WW-Betrieb, Handbetrieb
+  ["/9/75/0", [0, 2, 4, 6]], // Betriebswahl Kessel: AUS, Handbetrieb, Aktorentest, Serviceausbrand
+  ["/20/15/0", [0, 6]], // Betriebswahl Puffer: Standby, Handbetrieb
+  ["/39/90/0", [1]], // Brenner sperren: Ja
+];
+const heikel = (oid, wert) => HEIKEL.some(([ende, werte]) => oid.endsWith(ende) && werte.includes(Number(wert)));
 const FEHLER_SONST = t("Die Anfrage an Home Assistant ist fehlgeschlagen.");
 const OHNE_ANTWORT = ["schreiben_ohne_antwort", "schreiben_nicht_erreichbar"];
 // Warum ein Wert der Serviceebene nur lesbar ist; die Werksebene trägt dafür ihr Abzeichen „Nur lesen“.
@@ -308,7 +316,7 @@ export const EbeneMixin = (Basis) =>
         lage,
       ];
       const titel = this._t("Service- und Werksebene öffnen");
-      const offen = await this._bestaetigen(titel, null, null, { ja: "Öffnen", art: "akzent", klasse: "eb-dialog", inhalt, weiter });
+      const offen = await this._bestaetigen(titel, null, null, { ja: "Öffnen", klasse: "eb-dialog", inhalt, weiter });
       if (offen) this._ebeneStarten(offen.eintrag, offen.daten, { fach: true });
     }
 
@@ -321,7 +329,7 @@ export const EbeneMixin = (Basis) =>
     /** Vor der ersten Service- oder Werksebene einer Sitzung steht die Warnung; `true`, wenn sie bestätigt ist. */
     async _ebeneFachFreigeben(offen) {
       if (offen.fach) return true;
-      const optionen = { ja: "Öffnen", art: "akzent", klasse: "eb-dialog", inhalt: [this._ebeneWarnung()] };
+      const optionen = { ja: "Öffnen", klasse: "eb-dialog", inhalt: [this._ebeneWarnung()] };
       offen.fach = Boolean(await this._bestaetigen(this._t("Service- und Werksebene öffnen"), null, null, optionen));
       return offen.fach;
     }
@@ -1043,7 +1051,7 @@ export const EbeneMixin = (Basis) =>
         fehler.textContent = this._t(FEHLER.ungueltiger_wert);
         return undefined;
       };
-      const optionen = { ja: "Weiter", art: "akzent", klasse: "eb-dialog", roh: true, inhalt: [...feld.knoten, fehler], fokus: feld.fokus, weiter };
+      const optionen = { ja: "Weiter", klasse: "eb-dialog", roh: true, inhalt: [...feld.knoten, fehler], fokus: feld.fokus, weiter };
       const neu = await this._bestaetigen(eintrag.name, null, null, optionen);
       if (neu === false || String(neu) === String(Number(eintrag.wert))) return;
       this._ebeneAendernFragen(eintrag, neu);
@@ -1112,7 +1120,7 @@ export const EbeneMixin = (Basis) =>
       });
       const hinweis = knoten("p", "eb-neben", this._tMit("{geraet}, {ebene}. Die Änderung steht danach im Logbuch.", { geraet: offen.name, ebene: this._ebeneName(offen.ebene) }));
       hinweis.dataset.roh = "";
-      const optionen = { ja: "Ändern", zurueck: "Zurück", art: "akzent", klasse: "eb-dialog", roh: true, inhalt: [vergleich, hinweis] };
+      const optionen = { ja: "Ändern", zurueck: "Zurück", art: heikel(eintrag.oid, neu) ? "verwerfen" : "akzent", klasse: "eb-dialog", roh: true, inhalt: [vergleich, hinweis] };
       const aendern = await this._bestaetigen(this._t("Wert ändern?"), eintrag.name, null, optionen);
       if (this._ebene !== offen) return;
       if (aendern) this._ebeneSchreiben(eintrag, neu);

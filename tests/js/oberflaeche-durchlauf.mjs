@@ -791,10 +791,10 @@ const rueckfrageDialog = () =>
   flaeche.shadowRoot
     .querySelectorAll(".dialog")
     .find((dialog) => dialog.getAttribute("role") === "alertdialog");
-const dialogTaste = (betont) =>
+const dialogTaste = (haupttaste) =>
   rueckfrageDialog()
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont") === betont);
+    .find((taste) => taste.classList.contains("akzent") === haupttaste);
 const gruppeVon = (name) => flaeche.shadowRoot.querySelectorAll(".zp-gruppe").find((gruppe) => gruppe.dataset.gruppe === name);
 const heizprogrammWaehlen = (entity) => {
   const wahl = gruppeVon("heizen").querySelector(".zp-wahl");
@@ -886,7 +886,7 @@ if (programmZwei) {
   if (feld) feld.value = "  Winter ";
   const uebernehmen = dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"));
+    .find((taste) => taste.classList.contains("akzent"));
   uebernehmen.ausloesen("click");
   // Bis die Antwort da ist, nimmt die Taste keinen zweiten Druck an.
   const gesperrt = uebernehmen.disabled === true;
@@ -988,7 +988,7 @@ if (nameZwei) {
   sollwert.ausloesen("change");
   dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"))
+    .find((taste) => taste.classList.contains("akzent"))
     .ausloesen("click");
   for (let runde = 0; runde < 10; runde++) await Promise.resolve();
   const sichtbareRueckmeldungen = () =>
@@ -1548,7 +1548,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     .querySelectorAll("input")
     .some((e) => e.value === "binary_sensor.solaranlage");
   const kopfzeile = dialog.querySelector(".dialog-kopf");
-  const kreuz = kopfzeile && kopfzeile.querySelector(".dialog-schliessen");
+  const kreuz = kopfzeile && kopfzeile.querySelector(".hilfe-zu");
   const inhalt = dialog.querySelector(".automatik-dialog-inhalt");
   bilanz.automatik.dialogKopf = Boolean(kreuz) && Boolean(inhalt) && !inhalt.querySelector(".dialog-leiste");
   if (kreuz) kreuz.ausloesen("click");
@@ -2636,7 +2636,8 @@ const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
 const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
 const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
 const speicherMuell = speicherFenster.querySelectorAll(".stoerspeicher-muell").length;
-const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-leeren")];
+const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-kopf")]
+  .flatMap((kopf) => [...kopf.querySelectorAll(".befund-sprung")]);
 // Ein neuer Stand kommt im offenen Fenster an.
 speicherZustand.attributes.eintraege = [ANLIEGEND];
 flaeche._aktualisieren();

@@ -55,6 +55,8 @@ wenn dort Vorabversionen zugelassen sind.
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Ein Nachtrag lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Ist ein Nachtrag zu klein zum Rückgängigmachen, steht das vor dem Bestätigen im Fenster.
+- Panel: Rot sind nur noch Tasten, die löschen, zurücksetzen, abbrechen oder die Heizung abschalten.
+- Panel: Eingabefelder, Kästchen und kleine Tasten sehen in allen Reitern gleich aus.
 
 ### Behoben
 
