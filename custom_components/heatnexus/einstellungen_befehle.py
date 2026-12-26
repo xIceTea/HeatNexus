@@ -31,6 +31,7 @@ from .client.transport import port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
+    CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
@@ -57,6 +58,7 @@ from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
 from .einzelwerte import BEFEHLE as EINZELWERTE_BEFEHLE
+from .einzelwerte import EINZELWERTE, Haken, geladene_steuerung, haken_anwenden, haken_lesen
 from .erkennungsstand import liest_ein, systems
 from .exceptions import EingabeAbgelehnt
 from .optionen_uebernehmen import (
@@ -183,6 +185,7 @@ def _steuerungseingabe(
     je_anlage = (entry.options or {}).get(host) or {}
     formular = _formular(felder, geaendert)
     formular.pop(UMFANG)
+    formular.pop(EINZELWERTE, None)
     if (umfang := geaendert.get(UMFANG)) is not None:
         if {CONF_LEVELS, CONF_ENABLE_ADVANCED} & set(geaendert):
             raise EingabeAbgelehnt("umfang_doppelt", UMFANG)
@@ -195,6 +198,12 @@ def _steuerungseingabe(
         return mit_einzelwerten(eingabe, kandidaten, geaendert[CONF_ZUSATZWERTE])
     bisher = list(je_anlage.get(CONF_ZUSATZWERTE, []))
     return replace(eingabe, optionen={**eingabe.optionen, CONF_ZUSATZWERTE: bisher})
+
+
+def _listen_setzen(optionen: dict[str, Any], haken: Mapping[str, Haken]) -> None:
+    """Die Listen der einzelnen Werte in die Optionen ihrer Steuerungen setzen."""
+    for host, je_steuerung in haken.items():
+        optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: je_steuerung.liste}
 
 
 def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str, str]:
@@ -223,19 +232,26 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         allgemein_uebernehmen(optionen, _formular(felder, alle), vorlagen)
     systeme = {system[CONF_HOST]: system for system in systems(entry)}
     eingaben: dict[str, Steuerungseingabe] = {}
+    haken: dict[str, Haken] = {}
     daten_neu = False
     for host, eingabe in msg["steuerungen"].items():
         if (system := systeme.get(host)) is None:
             raise EingabeAbgelehnt("steuerung_unbekannt", host)
+        if EINZELWERTE in eingabe:
+            geladene_steuerung(hass, entry.entry_id, host)
         felder = steuerungsfelder(hass, entry, host, texte)
-        if geaendert := _geaenderte(felder, eingabe):
+        geaendert = _geaenderte(felder, eingabe)
+        if werte := geaendert.pop(EINZELWERTE, None):
+            haken[host] = haken_lesen(hass, entry.entry_id, host, werte)
+        if geaendert:
             eingaben[host] = _steuerungseingabe(entry, system, felder, geaendert)
             daten_neu |= CONF_LABEL in geaendert
-    if not alle and not eingaben:
+    if not alle and not eingaben and not haken:
         if not msg["nur_pruefen"]:
             hass.config_entries.async_update_entry(entry, options=optionen)
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
+    _listen_setzen(kuenftig, haken)
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
     if msg["nur_pruefen"]:
         return ergebnis | {"hinweis_tage": _hinweistage(entry, eingaben)}
@@ -245,7 +261,10 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
         sprache_verteilen(hass, entry, optionen[CONF_SPRACHE])
         gemeinsames_verteilen(hass, entry, optionen)
     steuerungen_uebernehmen(hass, entry, eingaben, optionen)
+    _listen_setzen(optionen, haken)
     hass.config_entries.async_update_entry(entry, options=optionen)
+    for je_steuerung in haken.values():
+        haken_anwenden(hass, entry.entry_id, je_steuerung, ergebnis["folge"] != SOFORT)
     return ergebnis
 
 

@@ -97,6 +97,17 @@ def _sitzungen(hass: HomeAssistant) -> dict[str, Offen]:
     return hass.data.setdefault(_DATEN, {})
 
 
+def vormerkungen(hass: HomeAssistant, client: Any, leeren: bool = False) -> dict[str, bool]:
+    """Die Tipps auf „Aufnehmen“ aller offenen Sitzungen einer Steuerung; `leeren`, wenn sie übernommen sind."""
+    tipps: dict[str, bool] = {}
+    for offen in _sitzungen(hass).values():
+        if offen.sitzung.client is client:
+            tipps |= offen.vormerkungen
+            if leeren:
+                offen.vormerkungen.clear()
+    return tipps
+
+
 @callback
 def _oeffnung_zaehlen(hass: HomeAssistant, entry_id: str, host: str) -> None:
     """Jede neue Sitzung liest alle Menüs; die Karte „Abruf“ zählt sie je Steuerung und Tag."""

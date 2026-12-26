@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
 from . import sparbestand
-from .const import CONF_AUFGENOMMEN, POLL_NORMAL
+from .const import CONF_AUFGENOMMEN, DOMAIN, POLL_NORMAL
 from .erkennungsstand import laufzeitdaten
 
 AN = "an"
@@ -74,7 +74,7 @@ class Lage:
         self._eintraege = _eintraege(hass, entry_id)
         entry = hass.config_entries.async_get_entry(entry_id)
         host = _host(entry, client) if entry is not None else None
-        self._liste = set(liste(entry, host)) if host is not None else set()
+        self._liste = dict.fromkeys(liste(entry, host) if host is not None else ())
 
     def zustand(self, oid: str) -> str:
         """`an`, wenn eine Entität der Adresse läuft; `aus`, wenn alle ruhen; sonst `wartet` oder `ohne`."""
@@ -86,6 +86,17 @@ class Lage:
     def gemerkt(self, oid: str) -> bool:
         """Ob die Kennung der Adresse in der Liste steht, gleich wie ihre Entität steht."""
         return self.client._kennung(oid) in self._liste
+
+    def liste_danach(self, wahl: Mapping[str, bool]) -> list[str]:
+        """Die Liste nach dieser Wahl je Adresse; Herausgenommenes bleibt darin, solange seine Entität besteht."""
+        danach = dict(self._liste)
+        for oid, an in wahl.items():
+            kennung = self.client._kennung(oid)
+            if an:
+                danach[kennung] = None
+            elif kennung not in self._eintraege:
+                danach.pop(kennung, None)
+        return list(danach)
 
     def entitaeten(self, oid: str) -> list[str]:
         """Die Entitäten der Adresse, auch abgeschaltete."""
@@ -103,45 +114,73 @@ class Lage:
 
 @callback
 def anwenden(
-    hass: HomeAssistant, entry_id: str, client: Any, vormerkungen: dict[str, bool]
+    hass: HomeAssistant,
+    entry_id: str,
+    client: Any,
+    wahl: Mapping[str, bool],
+    laedt_neu: bool = False,
 ) -> None:
-    """Die vorgemerkten Tipps übernehmen: ein- oder abschalten, Kennungen in die Liste oder heraus.
+    """Die Wahl je Adresse übernehmen: ein- oder abschalten, Kennungen in die Liste oder heraus.
 
-    Ein Einschalten lädt Home Assistant nach 30 s neu; bleibt es aus, lädt eine neue Kennung den Eintrag.
+    Ein Einschalten lädt Home Assistant nach 30 s neu; bleibt es aus, lädt eine Kennung ohne Entität den Eintrag.
+    Mit `laedt_neu` lädt das Speichern selbst; eingeschaltet wird erst danach, sonst bräche das Einlesen ab.
     """
     entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is None or not vormerkungen:
+    if entry is None or not wahl:
         return
     host = _host(entry, client)
     registry = er.async_get(hass)
     eintraege = _eintraege(hass, entry_id)
+    danach = Lage(hass, entry_id, client).liste_danach(wahl)
+    an = {client._kennung(oid) for oid, gewaehlt in wahl.items() if gewaehlt}
+    aus = {client._kennung(oid) for oid in wahl} - an
+    for eintrag in (e for kennung in aus for e in eintraege.get(kennung, ())):
+        if eintrag.disabled_by is None:
+            registry.async_update_entity(
+                eintrag.entity_id, disabled_by=er.RegistryEntryDisabler.USER
+            )
+    if weg := aus - eintraege.keys():
+        # Eine laufende Erkennung legt die herausgenommene Kennung nicht mehr an.
+        client.aufgenommen = frozenset(client.aufgenommen) - weg
+    if host is not None and danach != liste(entry, host):
+        _liste_setzen(hass, entry, host, danach)
+    ohne_entitaet = an - eintraege.keys()
+    offen = hass.data.setdefault(DOMAIN, {}).setdefault("_gewaehlt", {})
+    vorgemerkt = an if laedt_neu else ohne_entitaet
+    offen[entry_id] = (offen.get(entry_id, set()) - aus) | vorgemerkt
+    vorhanden = [e for kennung in an for e in eintraege.get(kennung, ())]
+    if laedt_neu:
+        for eintrag in vorhanden:
+            if eintrag.disabled_by is er.RegistryEntryDisabler.USER:
+                # Übersteht einen Neustart von Home Assistant und löst selbst kein Neuladen aus.
+                registry.async_update_entity(
+                    eintrag.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+                )
+        return
     koordinatoren = (laufzeitdaten(entry) or {}).get("coordinators") or {}
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, koordinatoren)
-    bisher = liste(entry, host) if host is not None else []
-    neu: list[str] = []
-    # Ohne Entität herausgenommen: Die Kennung verlässt die Liste, sonst entstünde sie doch.
-    weg: set[str] = set()
-    eingeschaltet = False
-    for oid, an in vormerkungen.items():
-        kennung = client._kennung(oid)
-        for eintrag in eintraege.get(kennung, []):
-            if an:
-                eingeschaltet |= _einschalten(registry, eintrag, kennung in im_sparbestand)
-            elif eintrag.disabled_by is None:
-                registry.async_update_entity(
-                    eintrag.entity_id, disabled_by=er.RegistryEntryDisabler.USER
-                )
-        if an and kennung not in bisher and kennung not in neu:
-            neu.append(kennung)
-        elif not an and kennung not in eintraege:
-            weg.add(kennung)
-    if host is not None and (neu or weg.intersection(bisher)):
-        _liste_setzen(hass, entry, host, [k for k in bisher if k not in weg] + neu)
-        if weg:
-            # Eine laufende Erkennung legt die herausgenommene Kennung nicht mehr an.
-            client.aufgenommen = frozenset(client.aufgenommen) - weg
-        if neu and not eingeschaltet and any(k not in eintraege for k in neu):
-            hass.config_entries.async_schedule_reload(entry_id)
+    geschaltet = [_einschalten(registry, e, e.unique_id in im_sparbestand) for e in vorhanden]
+    if host is not None and ohne_entitaet and not any(geschaltet):
+        hass.config_entries.async_schedule_reload(entry_id)
+
+
+def gewaehlte_einschalten(
+    hass: HomeAssistant, entry: ConfigEntry, verwaiste_ids: set[str], im_sparbestand: set[str]
+) -> int:
+    """Nach dem Laden einschalten, was der Nutzer zuletzt gewählt hat; zurück kommt die Zahl der eingeschalteten.
+
+    Ein neu entstandener Eintrag kann abgeschaltet sein: So stand er vor dem Löschen, oder der Sparbestand wählt ihn ab.
+    """
+    offen: set[str] = hass.data.get(DOMAIN, {}).get("_gewaehlt", {}).get(entry.entry_id, set())
+    registry = er.async_get(hass)
+    treffer = [
+        e
+        for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if e.unique_id in offen and e.entity_id not in verwaiste_ids
+    ]
+    # Was noch keinen Eintrag hat, bleibt für den nächsten Abgleich vorgemerkt.
+    offen -= {e.unique_id for e in treffer}
+    return sum(_einschalten(registry, e, e.unique_id in im_sparbestand) for e in treffer)
 
 
 def _einschalten(registry: er.EntityRegistry, eintrag: er.RegistryEntry, gespart: bool) -> bool:

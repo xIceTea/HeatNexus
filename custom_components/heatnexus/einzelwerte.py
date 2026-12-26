@@ -1,4 +1,4 @@
-"""Einzelne Fach- und Herstellerparameter für die Seite „Einstellungen“: Liste und Prüfung einer Adresse.
+"""Einzelne Fach- und Herstellerparameter für die Seite „Einstellungen“: Liste, Prüfung einer Adresse, Haken.
 
 Die Liste stammt aus der Herstellerliste und dem Entitätsregister, ohne Anfrage an die Anlage.
 """
@@ -6,6 +6,8 @@ Die Liste stammt aus der Herstellerliste und dem Entitätsregister, ohne Anfrage
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.components import websocket_api
@@ -15,9 +17,16 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 import voluptuous as vol
 
-from . import aufnehmen
+from . import aufnehmen, ebene_auf_zeit
 from .client.ebene_auf_zeit import Sitzung
-from .const import DOMAIN, LEVEL_OEM, LEVEL_SERVICE
+from .const import (
+    CONF_ENABLE_ADVANCED,
+    CONF_LEVELS,
+    DEFAULT_LEVELS,
+    DOMAIN,
+    LEVEL_OEM,
+    LEVEL_SERVICE,
+)
 from .erkennungsstand import liest_ein, systems
 from .exceptions import EingabeAbgelehnt
 from .optionsformular import koordinator
@@ -28,6 +37,8 @@ from .stilllegung import im_grundbestand
 EBENEN = (LEVEL_SERVICE, LEVEL_OEM)
 # So lange wartet ein Haken auf die Anlage; danach gilt: keine Antwort.
 PRUEFEN_MAX_S = 30
+# Kennung und Art des Felds auf der Seite „Einstellungen“.
+EINZELWERTE = "einzelwerte"
 ZIEL = {
     vol.Required("entry_id"): vol.All(str, vol.Length(min=1, max=64)),
     vol.Required("adresse"): vol.All(str, vol.Length(min=1, max=255)),
@@ -63,6 +74,40 @@ def angebot(client: Any) -> dict[str, list[dict]]:
         ]:
             je_funktion[praefix] = werte
     return je_funktion
+
+
+def _waehlbar(client: Any) -> set[str]:
+    """Die Adressen der Liste."""
+    return {wert["oid"] for werte in angebot(client).values() for wert in werte}
+
+
+@dataclass(frozen=True)
+class Haken:
+    """Geprüfte Haken einer Steuerung samt den Tipps ihrer offenen Menüansichten und der Liste danach."""
+
+    client: Any
+    wahl: dict[str, bool]
+    liste: list[str]
+
+
+def haken_lesen(hass: HomeAssistant, entry_id: str, host: str, eingabe: dict[str, bool]) -> Haken:
+    """Die Haken prüfen; ein Tipp der Menüansicht gilt mit, auf dieselbe Adresse gilt der Haken."""
+    _entry, client = geladene_steuerung(hass, entry_id, host)
+    waehlbar = _waehlbar(client)
+    if fremd := next((oid for oid in eingabe if oid not in waehlbar), None):
+        raise EingabeAbgelehnt("wert_unbekannt", fremd)
+    wahl = ebene_auf_zeit.vormerkungen(hass, client) | eingabe
+    danach = aufnehmen.Lage(hass, entry_id, client).liste_danach(wahl)
+    if len(danach) > aufnehmen.LISTE_MAX:
+        raise EingabeAbgelehnt("zu_viele_werte", EINZELWERTE)
+    return Haken(client, wahl, danach)
+
+
+@callback
+def haken_anwenden(hass: HomeAssistant, entry_id: str, haken: Haken, laedt_neu: bool) -> None:
+    """Die Haken an den Entitäten umsetzen; die Tipps der Menüansicht sind damit erledigt."""
+    ebene_auf_zeit.vormerkungen(hass, haken.client, leeren=True)
+    aufnehmen.anwenden(hass, entry_id, haken.client, haken.wahl, laedt_neu)
 
 
 def _bleibt(angaben: dict, beschreibung: dict | None) -> bool:
@@ -117,6 +162,23 @@ def werteliste(hass: HomeAssistant, entry: ConfigEntry, client: Any) -> dict[str
     return {"touch": client.ist_touch, "geraete": geraete}
 
 
+def ausgesucht(
+    hass: HomeAssistant, entry: ConfigEntry, client: Any, je_anlage: Mapping[str, Any]
+) -> int | None:
+    """Wie viele Werte über den gespeicherten Umfang hinaus an sind oder warten; None ohne wählbare Werte."""
+    werte = [w for geraet in werteliste(hass, entry, client)["geraete"] for w in geraet["werte"]]
+    if not werte:
+        return None
+    ebenen = (
+        je_anlage.get(CONF_LEVELS, DEFAULT_LEVELS) if je_anlage.get(CONF_ENABLE_ADVANCED) else ()
+    )
+    return sum(
+        w["zustand"] == aufnehmen.WARTET
+        or (w["zustand"] == aufnehmen.AN and w["ebene"] not in ebenen and not w["grundbestand"])
+        for w in werte
+    )
+
+
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/einstellungen/werte", **ZIEL},
 )
@@ -146,7 +208,7 @@ async def _ws_pruefen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
     oid = msg["oid"]
     try:
         _entry, client = geladene_steuerung(hass, msg["entry_id"], msg["adresse"])
-        if not any(wert["oid"] == oid for werte in angebot(client).values() for wert in werte):
+        if oid not in _waehlbar(client):
             raise EingabeAbgelehnt("wert_unbekannt", oid)
     except EingabeAbgelehnt as fehler:
         connection.send_error(msg["id"], fehler.schluessel, fehler.stelle)
