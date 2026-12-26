@@ -56,7 +56,9 @@ from .einstellungen_felder import (
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
-from .erkennungsstand import laufzeitdaten, systems
+from .einzelwerte import BEFEHLE as EINZELWERTE_BEFEHLE
+from .erkennungsstand import liest_ein, systems
+from .exceptions import EingabeAbgelehnt
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -72,20 +74,9 @@ from .texte import sprache_der_oberflaeche
 WERTE = {str: object}
 
 
-class EingabeAbgelehnt(Exception):
-    """Eine Eingabe passt nicht; `stelle` nennt den Eintrag, die Steuerung oder die Kennung."""
-
-    def __init__(self, schluessel: str, stelle: str) -> None:
-        """Schlüssel des Fehlers und die Stelle, an der er auftrat."""
-        super().__init__(schluessel)
-        self.schluessel = schluessel
-        self.stelle = stelle
-
-
 def _zustand(entry: ConfigEntry, host: str) -> str:
     """Ob die Steuerung antwortet oder gerade eingelesen wird."""
-    offen = (laufzeitdaten(entry) or {}).get("einlesen_offen") or ()
-    if entry.state is ConfigEntryState.SETUP_IN_PROGRESS or host in offen:
+    if liest_ein(entry, host):
         return "liest_ein"
     antwortet = getattr(koordinator(entry, host), "last_update_success", False)
     geladen = entry.state is ConfigEntryState.LOADED
@@ -317,6 +308,6 @@ def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren):
+    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren, *EINZELWERTE_BEFEHLE):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True

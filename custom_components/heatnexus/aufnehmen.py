@@ -83,6 +83,10 @@ class Lage:
             return AN if any(e.disabled_by is None for e in treffer) else AUS
         return WARTET if kennung in self._liste else OHNE
 
+    def gemerkt(self, oid: str) -> bool:
+        """Ob die Kennung der Adresse in der Liste steht, gleich wie ihre Entität steht."""
+        return self.client._kennung(oid) in self._liste
+
     def entitaeten(self, oid: str) -> list[str]:
         """Die Entitäten der Adresse, auch abgeschaltete."""
         return [e.entity_id for e in self._eintraege.get(self.client._kennung(oid), ())]
