@@ -61,6 +61,7 @@ from . import (
     zufuehrung,
 )
 from .archiv import STUNDE, Archiv
+from .lagerbeobachter import Lagerbeobachter
 
 _LOGGER = logging.getLogger(__name__)
 TAKT = timedelta(minutes=5)
@@ -340,6 +341,7 @@ class Sammler:
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
         self.aus: frozenset[str] = frozenset()
+        self.lagerbeobachter = Lagerbeobachter(self)
         self._zuhoeren_ende: Callable[[], None] | None = None
         self._nachtrag_ende: Callable[[], None] | None = None
         # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; ohne Eintrag gilt er als abgelaufen.
@@ -394,6 +396,7 @@ class Sammler:
             if ende is not None:
                 ende()
         self._zuhoeren_ende = self._nachtrag_ende = None
+        self.lagerbeobachter.beenden()
         if abmelden := getattr(self._client(), "unregister_poll_oid", None):
             for oid in self._abruf:
                 abmelden(oid, POLL_BEFUND)
@@ -498,8 +501,12 @@ class Sammler:
     async def messen(self, jetzt: datetime) -> None:
         """Ein Wert je Heizkreis und Kessel; nach jeder abgeschlossenen Stunde speichern."""
         zeit = dt_util.as_local(jetzt).replace(tzinfo=None)
+        lager_neu = self._schritt("lagersensor", self.lagerbeobachter.auswerten, False)
         if not getattr(self.coordinator, "last_update_success", True):
             self._ohne_anlage(zeit)
+            if lager_neu:
+                self.speichern()
+                self.aktualisieren()
             return
         geschlossen = False
         for b in self.kreise():
@@ -562,7 +569,7 @@ class Sammler:
             self._wp_lauf,
         )
         self._schritt("heizkosten", lambda: self._kosten_buchen(jetzt, zeit), None)
-        if geschlossen:
+        if geschlossen or lager_neu:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
@@ -616,6 +623,7 @@ class Sammler:
         """Jeden neuen Abruf auf Kesselphase und erledigte Pflege prüfen, nicht erst im Takt."""
         if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
             self._zuhoeren_ende = anmelden(self._abgerufen)
+        self._schritt("lagersensor", self.lagerbeobachter.starten, None)
         self._nachtrag_ende = async_dispatcher_connect(
             self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self._nachgetragen
         )
@@ -1160,6 +1168,14 @@ class BefundVerwaltung:
                 sammler.melden()
             except Exception:  # der Befund ist eine Zugabe; der Betrieb läuft weiter
                 _LOGGER.debug("Befund %s: Messung fehlgeschlagen", sammler.anlage_id, exc_info=True)
+
+    def lagersensoren_neu(self, entry: ConfigEntry) -> None:
+        """Eine geänderte Zuordnung am Lager gilt sofort, ohne den Eintrag neu zu laden."""
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id:
+                sammler.lagerbeobachter.starten()
+                sammler.speichern()
+                sammler.aktualisieren()
 
     def umzug(self, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
         """Der Umzug des Archivs einer Steuerung auf ihre neue Adresse, geladen oder nicht."""

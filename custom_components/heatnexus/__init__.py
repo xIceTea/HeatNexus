@@ -41,7 +41,15 @@ from . import (
     verwaiste,
     waermequelle,
 )
-from .aenderungsfolge import ANZEIGE, LAUFZEIT, OBERFLAECHE, SPARBESTAND, STROMTARIF, aenderungsart
+from .aenderungsfolge import (
+    ANZEIGE,
+    LAGERSENSOR,
+    LAUFZEIT,
+    OBERFLAECHE,
+    SPARBESTAND,
+    STROMTARIF,
+    aenderungsart,
+)
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -1043,6 +1051,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         if _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False):
             integration = await async_get_integration(hass, DOMAIN)
             await _oberflaeche_anwenden(hass, True, str(integration.version))
+        return
+    if art == LAGERSENSOR:
+        daten["optionen"] = deepcopy(dict(entry.options or {}))
+        befund_holen(hass).lagersensoren_neu(entry)
         return
     if art == OBERFLAECHE:
         # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.

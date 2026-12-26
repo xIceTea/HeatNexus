@@ -41,6 +41,7 @@ import voluptuous as vol
 from . import (
     abrufwahl,
     device_db,
+    lagersensor_felder,
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
@@ -1074,18 +1075,24 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         system = self._system(host)
         je_anlage = options.get(host) or {}
 
+        fehler: dict[str, str] = {}
         if user_input is not None:
-            return await self._system_speichern(host, je_anlage, options, user_input)
+            fehler = self._lagerfehler(host, je_anlage, options, user_input)
+            if not fehler:
+                return await self._system_speichern(host, je_anlage, options, user_input)
 
         label = system.get(CONF_LABEL) or host
         abruffeld, abruftext = self._abruf(host)
         modbusfelder, modbustext = self._modbusfelder(host, je_anlage)
         schema = system_schema(self.config_entry, host, abruffeld, modbusfelder)
+        if fehler:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
         nur_bus = self._nur_bus(host)
         return self.async_show_form(
             # Mit Werten, die nur der Bus liefert, nennt ein eigener Text sie.
             step_id="system_bus" if nur_bus else "system",
             data_schema=schema,
+            errors=fehler,
             description_placeholders={
                 "anlage": f"{label} ({netzadresse(host, port_von(system))})".strip(),
                 **({"begriffe": nur_bus} if nur_bus else {}),
@@ -1100,12 +1107,27 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         """Derselbe Schritt an einer Anlage mit Werten nur über den Bus."""
         return await self.async_step_system(user_input)
 
+    def _kessel(self, host: str) -> dict[str, str]:
+        """Die Kessel, für die das Formular Felder zum Lager hat."""
+        return lagersensor_felder.kessel_von(koordinator(self.config_entry, host))
+
+    def _lagerfehler(
+        self, host: str, je_anlage: Mapping[str, Any], options: Mapping[str, Any], user_input: dict
+    ) -> dict[str, str]:
+        """Die Meldung zu einem Sensor am Lager an seinem Feld."""
+        kessel = self._kessel(host)
+        neu: dict[str, Any] = {}
+        lagersensor_felder.uebernehmen(je_anlage, neu, user_input, list(kessel))
+        kuenftig = {**options, host: neu}
+        gefunden = lagersensor_felder.fehler(self.hass, self.config_entry, kuenftig, host, kessel)
+        return {gefunden[1]: gefunden[0]} if gefunden else {}
+
     async def _system_speichern(
         self, host: str, je_anlage: Mapping[str, Any], options: dict[str, Any], user_input: dict
     ) -> ConfigFlowResult:
         """Die Eingaben des Schritts „Steuerung“ übernehmen; mit „Individuell“ folgt ein zweiter."""
         kandidaten = zusatzkandidaten(self.config_entry, host)
-        eingabe = steuerung_lesen(je_anlage, user_input, kandidaten)
+        eingabe = steuerung_lesen(je_anlage, user_input, kandidaten, list(self._kessel(host)))
         if GRUPPE_INDIVIDUELL in eingabe.gruppen:
             # Der zweite Schritt zeigt die Einzelwerte, vorbelegt mit dem,
             # was die Gruppen ergeben.

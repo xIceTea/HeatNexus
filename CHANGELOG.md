@@ -14,6 +14,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Hilfe: Die Suche findet neben Begriffen auch Aufgaben, zum Beispiel „duschen“ oder „Asche“.
 - Panel: Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 - Vorrat: Eine Korrektur in Prozent gleicht die Verbrauchsberechnung an den tatsächlichen Verbrauch an.
+- Vorrat: Ein eigener Füllstandssensor am Lager lässt sich in den Einstellungen zuordnen.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - BioWIN, DuoWIN, PuroWIN: In „Brennerläufe“ steht, soweit bekannt, wer die Wärme angefordert hat.
 - Steuerung: Am Heizkreis verschiebt die Behaglichkeitskorrektur die Raumtemperatur dauerhaft um bis zu 3 K.

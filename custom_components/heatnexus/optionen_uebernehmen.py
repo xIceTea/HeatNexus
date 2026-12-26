@@ -5,7 +5,7 @@ Was eine Eingabe bedeutet, steht nur hier; beide Wege speichern deshalb dasselbe
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
-from . import abrufwahl, aufnehmen, sparbestand, strompreis, stromtarif_takt
+from . import abrufwahl, aufnehmen, lagersensor_felder, sparbestand, strompreis, stromtarif_takt
 from .const import (
     ABRUF_FELDER,
     ABRUFMINUTEN,
@@ -127,9 +127,15 @@ class Steuerungseingabe:
 
 
 def steuerung_lesen(
-    je_anlage: Mapping[str, Any], user_input: Mapping[str, Any], kandidaten: list[dict]
+    je_anlage: Mapping[str, Any],
+    user_input: Mapping[str, Any],
+    kandidaten: list[dict],
+    kessel: Sequence[str] = (),
 ) -> Steuerungseingabe:
-    """Die Optionen einer Steuerung aus der Eingabe; was kein Feld hat, bleibt wie gespeichert."""
+    """Die Optionen einer Steuerung aus der Eingabe; was kein Feld hat, bleibt wie gespeichert.
+
+    `kessel` nennt die Kessel, für die das Formular Felder zum Lager hatte.
+    """
     user_input = dict(user_input)
     gewaehlt = [user_input.pop(feld, None) for feld in ABRUF_FELDER]
     wahl = next((w for w in gewaehlt if w), None)
@@ -152,6 +158,7 @@ def steuerung_lesen(
     abrufwahl.uebernehmen(je_anlage, neu, wahl, minuten)
     sparbestand.behalten(je_anlage, neu)
     aufnehmen.behalten(je_anlage, neu)
+    lagersensor_felder.uebernehmen(je_anlage, neu, user_input, kessel)
     return Steuerungseingabe(neu, bezeichnung, ids_anpassen, gruppen)
 
 

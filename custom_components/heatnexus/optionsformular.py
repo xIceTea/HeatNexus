@@ -27,7 +27,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, hybridpreis, strompreis, strompreis_stand
+from . import abruflage, abrufwahl, hybridpreis, lagersensor_felder, strompreis, strompreis_stand
 from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
@@ -380,6 +380,8 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
     schema = schema.extend(_stromtariffelder(entry, host, je_anlage))
     schema = schema.extend(_stromzaehlerfeld(entry, host, je_anlage))
     schema = schema.extend(_hybridpreisfeld(entry, host, je_anlage))
+    kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+    schema = schema.extend(lagersensor_felder.felder(kessel, je_anlage))
     schema = schema.extend(modbus)
     kandidaten = zusatzkandidaten(entry, host)
     schema = schema.extend(

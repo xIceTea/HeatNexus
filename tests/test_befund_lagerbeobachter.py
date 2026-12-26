@@ -1,0 +1,228 @@
+"""Eigene Sensoren am Lager: Zuordnung in den Optionen, Beobachtung im Takt, kein Schreiben an die Anlage."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pytest
+
+from . import test_befund_ha as _b
+from .conftest import requires_ha
+
+pytestmark = requires_ha()
+
+anlage = _b.anlage
+KESSEL, WARNLEVEL = _b.KESSEL, _b.WARNLEVEL
+MIN, MAX, MESSWERT = "input_boolean.min", "input_boolean.max", "input_number.lager"
+KG = {"unit_of_measurement": "kg"}
+
+
+@pytest.fixture(autouse=True)
+def _zeit(freezer):
+    """Vor dem ersten Zustand: Home Assistant stempelt ihn mit der Uhr des Tests."""
+    freezer.move_to("2026-12-10T10:00:00+00:00")
+
+
+async def _beobachtet(hass, anlage, **zuordnung):
+    """Eine BioWIN mit 4 t im Lager; `zuordnung` steht in den Optionen ihrer Steuerung."""
+    client = _b._Lagerclient()
+    sammler, vorrat = await _b._biowin_vorrat(hass, anlage, client)
+    sammler.archiv.lager_setzen(KESSEL, {"bestand": 4.0, "seit": "2026-12-01"})
+    await _zuordnen(hass, sammler, **zuordnung)
+    return sammler, vorrat, client
+
+
+async def _zuordnen(hass, sammler, **zuordnung):
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+
+    je_anlage = {"lagersensoren": {KESSEL: zuordnung}} if zuordnung else {}
+    hass.config_entries.async_update_entry(sammler.entry, options={sammler.host: je_anlage})
+    befund_holen(hass).lagersensoren_neu(sammler.entry)
+    await hass.async_block_till_done()
+
+
+async def _takte(hass, sammler, freezer, minuten: int) -> None:
+    from homeassistant.util import dt as dt_util
+
+    for _ in range(0, minuten, 5):
+        freezer.tick(timedelta(minutes=5))
+        await sammler.messen(dt_util.utcnow())
+
+
+def _bestand(sammler):
+    from custom_components.heatnexus.befund import brennstoff
+
+    lager = sammler.archiv.lager(KESSEL)
+    from homeassistant.util import dt as dt_util
+
+    return brennstoff.vorrat(lager, {}, dt_util.now().date())
+
+
+async def test_min_setzt_den_bestand_nach_zehn_minuten(hass, anlage, freezer):
+    hass.states.async_set(MIN, "off")
+    sammler, _, client = await _beobachtet(hass, anlage, min=MIN, min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 30)
+    assert _bestand(sammler) == 4.0
+
+    hass.states.async_set(MIN, "on")
+    await _takte(hass, sammler, freezer, 5)
+    assert _bestand(sammler) == 4.0
+    await _takte(hass, sammler, freezer, 10)
+    assert _bestand(sammler) == 0.8
+    assert client.geschrieben == []
+
+
+async def test_der_schaltsinn_dreht_die_meldung(hass, anlage, freezer):
+    hass.states.async_set(MIN, "on")
+    sammler, *_ = await _beobachtet(hass, anlage, min=MIN, min_sinn="aus", min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 15)
+    hass.states.async_set(MIN, "off")
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 0.8
+
+
+async def test_max_heisst_voll(hass, anlage, freezer):
+    hass.states.async_set(MAX, "off")
+    sammler, _, client = await _beobachtet(hass, anlage, max=MAX, voll=6.0)
+    await _takte(hass, sammler, freezer, 15)
+    hass.states.async_set(MAX, "on")
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 6.0
+    assert client.geschrieben == []
+
+
+async def test_der_messwert_gilt_sofort_und_schreibt_nicht(hass, anlage, freezer):
+    sammler, _, client = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    assert _bestand(sammler) == 4.0
+    hass.states.async_set(MESSWERT, "2500", KG)
+    await hass.async_block_till_done()
+    assert _bestand(sammler) == 2.5
+    await _takte(hass, sammler, freezer, 70)
+    assert client.geschrieben == []
+
+
+async def test_prozent_rechnet_gegen_den_vollen_bestand(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "50", {"unit_of_measurement": "%"})
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT, voll=6.0)
+    assert _bestand(sammler) == 3.0
+    # Ein anderer voller Bestand rechnet neu, sobald er gespeichert ist.
+    await _zuordnen(hass, sammler, messwert=MESSWERT, voll=8.0)
+    assert _bestand(sammler) == 4.0
+
+
+async def test_nach_einer_lieferung_geht_der_gerechnete_stand_hinaus(hass, anlage, freezer):
+    """`43/77` Warnlevel Lagerraum: Messwert vom Tag davor plus Menge, nie der Messwert selbst."""
+    hass.states.async_set(MESSWERT, "2000", KG)
+    _, vorrat, client = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    freezer.move_to("2026-12-11T10:00:00+00:00")
+    hass.states.async_set(MESSWERT, "4900", KG)
+    await hass.async_block_till_done()
+    assert client.geschrieben == []
+
+    await vorrat.async_geliefert(menge=3.0)
+    assert client.geschrieben == [(WARNLEVEL, "5.0")]
+
+
+async def _neustart(hass, sammler, wert: str | None):
+    """Home Assistant startet neu und stellt die Entität mit neuer Zeit her."""
+    from custom_components.heatnexus.befund.lagerbeobachter import Lagerbeobachter
+
+    sammler.lagerbeobachter.beenden()
+    hass.states.async_remove(MESSWERT)
+    sammler.lagerbeobachter = Lagerbeobachter(sammler)
+    sammler.lagerbeobachter.starten()
+    if wert is not None:
+        hass.states.async_set(MESSWERT, wert, KG)
+    await hass.async_block_till_done()
+
+
+async def test_ein_wiederhergestellter_messwert_zaehlt_nicht(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "2500", KG)
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    vorher = sammler.archiv.lager(KESSEL)["gemessen"]
+
+    freezer.move_to("2026-12-13T10:00:00+00:00")
+    await _neustart(hass, sammler, "2500")
+    await _takte(hass, sammler, freezer, 10)
+    assert sammler.archiv.lager(KESSEL)["gemessen"] == vorher
+
+    # Meldet der Sensor denselben Wert noch einmal, lebt er.
+    hass.states.async_set(MESSWERT, "2500", KG)
+    await _takte(hass, sammler, freezer, 5)
+    assert sammler.archiv.lager(KESSEL)["gemessen"] != vorher
+
+
+async def test_nach_lieferung_und_neustart_gilt_kein_alter_messwert(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "2000", KG)
+    sammler, vorrat, _ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    freezer.move_to("2026-12-11T10:00:00+00:00")
+    await vorrat.async_geliefert(menge=3.0)
+    await _neustart(hass, sammler, "2000")
+    await _takte(hass, sammler, freezer, 10)
+    assert _bestand(sammler) == 5.0
+
+    hass.states.async_set(MESSWERT, "4900", KG)
+    await hass.async_block_till_done()
+    assert _bestand(sammler) == 4.9
+
+
+@pytest.mark.parametrize("ausfall", ["unavailable", "unknown", None])
+async def test_ausfall_und_loeschen_aendern_nichts(hass, anlage, freezer, ausfall):
+    hass.states.async_set(MESSWERT, "2500", KG)
+    hass.states.async_set(MIN, "off")
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT, min=MIN, min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 15)
+    vorher = sammler.archiv.lager(KESSEL)
+    for entitaet in (MESSWERT, MIN):
+        if ausfall is None:
+            hass.states.async_remove(entitaet)
+        else:
+            hass.states.async_set(entitaet, ausfall)
+    await _takte(hass, sammler, freezer, 30)
+    assert sammler.archiv.lager(KESSEL) == vorher
+
+
+async def test_eine_umbenannte_entitaet_bleibt_dieselbe(hass, anlage, freezer):
+    """Die Marke im Lager hängt am Register: „Min“ wird nach dem Umbenennen nicht neu gemerkt."""
+    from homeassistant.helpers import entity_registry as er
+
+    register = er.async_get(hass)
+    alt = register.async_get_or_create("binary_sensor", "test", "min").entity_id
+    hass.states.async_set(alt, "off")
+    sammler, *_ = await _beobachtet(hass, anlage, min=alt, min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 15)
+
+    neu = "binary_sensor.pellets_min"
+    register.async_update_entity(alt, new_entity_id=neu)
+    hass.states.async_remove(alt)
+    hass.states.async_set(neu, "on")
+    await _zuordnen(hass, sammler, min=neu, min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 0.8
+
+
+async def test_eine_entfernte_zuordnung_wirkt_nicht_weiter(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "2500", KG)
+    hass.states.async_set(MIN, "off")
+    sammler, *_ = await _beobachtet(
+        hass, anlage, messwert=MESSWERT, voll=6.0, min=MIN, min_bestand=0.8
+    )
+    await _takte(hass, sammler, freezer, 15)
+    await _zuordnen(hass, sammler)
+    assert sammler.archiv.lager(KESSEL) == {"bestand": 4.0, "seit": "2026-12-01"}
+
+
+async def test_ohne_zuordnung_bleibt_das_lager_unberuehrt(hass, anlage, freezer):
+    sammler, *_ = await _beobachtet(hass, anlage)
+    await _takte(hass, sammler, freezer, 70)
+    assert sammler.archiv.lager(KESSEL) == {"bestand": 4.0, "seit": "2026-12-01"}
+
+
+async def test_ohne_antwort_der_steuerung_zaehlt_der_sensor_weiter(hass, anlage, freezer):
+    hass.states.async_set(MIN, "off")
+    sammler, *_ = await _beobachtet(hass, anlage, min=MIN, min_bestand=0.8)
+    await _takte(hass, sammler, freezer, 15)
+    sammler.coordinator.last_update_success = False
+    hass.states.async_set(MIN, "on")
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 0.8

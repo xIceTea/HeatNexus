@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, lagersensor_felder
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
 from .anordnung import (
     GESEHENLISTE,
@@ -199,7 +199,8 @@ def _steuerungseingabe(
         formular[CONF_LEVELS] = [e for e in ALL_LEVELS if e in ebenen]
         formular[CONF_ENABLE_ADVANCED] = aktiv
     kandidaten = zusatzkandidaten(entry, host)
-    eingabe = steuerung_lesen(je_anlage, formular, kandidaten)
+    kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+    eingabe = steuerung_lesen(je_anlage, formular, kandidaten, list(kessel))
     if CONF_ZUSATZWERTE in geaendert:
         return mit_einzelwerten(eingabe, kandidaten, geaendert[CONF_ZUSATZWERTE])
     bisher = list(je_anlage.get(CONF_ZUSATZWERTE, []))
@@ -245,6 +246,10 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
             hass.config_entries.async_update_entry(entry, options=optionen)
         return {"folge": SOFORT, "anzahl": 0}
     kuenftig = {**optionen, **{host: e.optionen for host, e in eingaben.items()}}
+    for host in eingaben:
+        kessel = lagersensor_felder.kessel_von(koordinator(entry, host))
+        if gefunden := lagersensor_felder.fehler(hass, entry, kuenftig, host, kessel):
+            raise EingabeAbgelehnt(*gefunden)
     ergebnis = folge(hass, entry, kuenftig, daten_neu=daten_neu)
     if msg["nur_pruefen"]:
         return ergebnis | {"hinweis_tage": _hinweistage(entry, eingaben)}
