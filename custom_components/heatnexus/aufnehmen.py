@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from . import sparbestand
 from .const import CONF_AUFGENOMMEN, DOMAIN, POLL_NORMAL
 from .erkennungsstand import laufzeitdaten
+from .speicher import UNLESBAR
 
 AN = "an"
 AUS = "aus"
@@ -229,7 +230,12 @@ async def nachlegen(client: Any, store: Any, cache_key: str, mem_cache: dict) ->
         return True
     data = client.export_discovery()
     mem_cache[cache_key] = data
-    if isinstance(gespeichert := await store.async_load(), dict):
+    try:
+        gespeichert = await store.async_load()
+    except UNLESBAR as fehler:
+        _LOGGER.warning("Erkennungsstand nicht ergänzt, Datei nicht lesbar: %s", fehler)
+        return alle
+    if isinstance(gespeichert, dict):
         await store.async_save({**gespeichert, "data": data})
     return alle
 

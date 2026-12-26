@@ -139,10 +139,13 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
             return
         # Ein kleinerer Stand heißt: Der Zähler der Anlage hat neu begonnen.
         if self._basis is None or marke != self._marke or wert < self._basis:
+            neubeginn = self._basis is not None and wert < self._basis
             self._basis = self._stand_davor(wert)
             self._marke = marke
             self._attr_last_reset = (
-                dt_util.utcnow() if self._ausloeser_oid else dt_util.start_of_local_day()
+                dt_util.utcnow()
+                if self._ausloeser_oid or neubeginn
+                else dt_util.start_of_local_day()
             )
         self._letzter = (wert, dt_util.utcnow())
 
