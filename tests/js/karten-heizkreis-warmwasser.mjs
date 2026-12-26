@@ -70,17 +70,17 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
 }
 {
   const element = panel({ "sensor.a": { state: "35.5", attributes: {} }, "sensor.b": { state: "11.7", attributes: {} } });
-  const karte = element._warmwasserkarte(
-    {
-      warmwasser: [
-        { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
-        { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
-      ],
-    },
-    new Set()
-  );
-  const [mit, ohne] = karte.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
-  pruefen(text(mit.querySelector("span")) === "HK2" && mit.querySelector("span").dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
+  const anlage = {
+    id: "a",
+    warmwasser: [
+      { entity: "sensor.a", titel: "Warmwasser Soll-Temperatur", anlagenteil: "HK2" },
+      { entity: "sensor.b", titel: "Warmwasser Ist-Temperatur" },
+    ],
+  };
+  const [karte] = element._kreiskarten(anlage);
+  const [mit, ohne] = karte.knoten.querySelectorAll(".status-zeile").map((zeile) => zeile.querySelector(".titel"));
+  const teil = [...mit.querySelectorAll("span")].pop();
+  pruefen(text(mit).endsWith(" · HK2") && text(teil) === "HK2" && teil.dataset.roh === "", "Warmwasser: gleicher Titel nennt den Heizkreis", text(mit));
   pruefen(!ohne.querySelector("span"), "Warmwasser: eindeutiger Titel bleibt allein", text(ohne));
 }
 {
@@ -172,11 +172,11 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
       "select.hk": { state: wahlwert, attributes: {} },
       "sensor.art": { state: art, attributes: {} },
     });
-    const zeile = element._heizkreiszeile({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
+    const zeile = element._heizkreiskachel({ titel: "Heizkreis Süd", entity: "climate.hk", warmwasser_sperre: SPERRE });
     const karte = element._warmwasserKarte({ ist: "sensor.ww", sperre: SPERRE });
     binden(element);
     const hinweis = karte.querySelector(".hinweis");
-    return { zeile: text(zeile.querySelector(".betriebsart-klein")), hinweis: hinweis.hidden ? "" : text(hinweis) };
+    return { zeile: text(zeile.querySelector(".kreiskachel-unter")), hinweis: hinweis.hidden ? "" : text(hinweis) };
   };
   const absenkung = zeigen("Absenkbetrieb", "Absenkbetrieb");
   pruefen(absenkung.zeile.endsWith("Warmwasser gesperrt"), "Warmwasser gesperrt: steht am Heizkreis der Übersicht", absenkung);
@@ -196,6 +196,72 @@ const wahl = (state) => ({ state, attributes: { options: ["Standby", "Programm 1
   const ohne = element._warmwasserKarte({ ist: "sensor.ww", betriebswahl: null, betriebswahl_hilfe: "" });
   binden(element);
   pruefen(mit.querySelector("select") && !ohne.querySelector("select"), "Warmwasser: eigene Betriebswahl nur am eigenen Modul", null);
+}
+
+{
+  const states = {
+    "sensor.a": { state: "48.5", attributes: {} },
+    "sensor.b": { state: "52.0", attributes: {} },
+    "button.a": { state: "unknown", attributes: {} },
+    "button.b": { state: "unknown", attributes: {} },
+    "switch.b": { state: "off", attributes: {} },
+  };
+  const element = panel(states);
+  element._t = (wort) => ({ Warmwasser: "Warm water", "Befüllung anfordern": "Vullen aanvragen" })[wort] || wort;
+  const taste = { entity: "switch.b", titel: "Warm water laden" };
+  const mehrere = {
+    id: "a",
+    steuerung: {
+      warmwasser: { ist: "sensor.a", anlagenteil: "Nord" },
+      warmwasser_weitere: [{ id: "g2", ist: "sensor.b", anlagenteil: "Süd", taste }],
+      lagerraum: { anfordern: "button.a", anlagenteil: "Kessel 1" },
+      lagerraum_weitere: [{ id: "k2", anfordern: "button.b", anlagenteil: "Kessel 2" }],
+    },
+  };
+  const karten = element._steuerung(mehrere).filter((karte) => karte.knoten);
+  binden(element);
+  const kennungen = karten.map((karte) => karte.id).join();
+  pruefen(kennungen === "warmwasser,warmwasser:g2,lagerraum,lagerraum:k2", "Zweites Gerät: das erste behält seine Kennung", kennungen);
+  const kopf = karten.map((karte) => karte.knoten.querySelector("h2"));
+  pruefen(text(kopf[1]).endsWith(" · Süd") && [...kopf[1].querySelectorAll("span")].pop().dataset.roh === "", "Zweites Gerät: die Karte nennt ihr Gerät", text(kopf[1]));
+  pruefen(karten[1].titel === "Warm water · Süd", "Zweites Gerät: auch beim Anordnen übersetzt und benannt", karten[1].titel);
+  const beschriftet = karten.slice(1).map((karte) => text(karte.knoten.querySelector(".taste") && karte.knoten.querySelector(".taste").querySelector(".beschriftung")));
+  pruefen(beschriftet.join() === "Warm water laden · Süd,Vullen aanvragen · Kessel 1,Vullen aanvragen · Kessel 2", "Zweites Gerät: die Taste nennt ihr Gerät", beschriftet);
+
+  // Eine gespeicherte Anordnung kennt nur das erste Gerät; es bleibt an seiner Stelle.
+  element._reiter = "steuerung";
+  element._anordnung = { steuerung: { ordnung: ["a|lagerraum", "a|warmwasser"], breite: { "a|warmwasser": 2 } } };
+  const raster = element._raster(mehrere, karten, "leer");
+  const folge = raster.children.map((karte) => text(karte.querySelector("h2")));
+  pruefen(folge.indexOf("Lagerraum befüllen · Kessel 1") < folge.indexOf("Warmwasser · Nord"), "Zweites Gerät: gespeicherte Folge gilt weiter", folge);
+  pruefen(karten[0].knoten.style["--breite"] === "2", "Zweites Gerät: gespeicherte Breite gilt weiter", null);
+
+  const einzeln = { id: "a", steuerung: { warmwasser: { ist: "sensor.a" }, lagerraum: { anfordern: "button.a" } } };
+  const eine = element._steuerung(einzeln).filter((karte) => karte.knoten);
+  const bild = eine.map((karte) => `${karte.id}|${karte.titel}|${text(karte.knoten.querySelector("h2"))}`).join();
+  pruefen(bild === "warmwasser|Warmwasser|Warmwasser,lagerraum|Lagerraum befüllen|Lagerraum befüllen", "Ein Gerät: Karten und Kennungen wie bisher", bild);
+}
+
+{
+  const element = panel({ "climate.hk": thermostat({ current_temperature: 69, temperature: 70 }) });
+  element._hass.config = { unit_system: { temperature: "°F" } };
+  const texte = [element._heizkreiskachel(KREIS), element._heizkreisKarte(KREIS)];
+  binden(element);
+  pruefen(texte.every((k) => text(k).includes("70\u202f°F") && !text(k).includes("70\u202f°C")), "Fahrenheit: Ist und Soll in der Einheit von Home Assistant", texte.map(text));
+}
+
+{
+  // Die Vorgabe ist in °C gespeichert; 22,5 °C meldet Home Assistant in °F als 72.
+  const stand = thermostat({ temperature: 72, override_aktiv: true });
+  const element = panel({ "climate.hk": stand });
+  element._hass.config = { unit_system: { temperature: "°F" } };
+  element._daten.uebersteuerung = { comfort: { temperatur: 22.5, dauer: 60 } };
+  const taste = element._uebersteuerungsTaste(KREIS, "comfort", "Comfort", "mdi:sofa");
+  binden(element);
+  pruefen(text(taste).includes("72,5 °F") && taste.classList.contains("an"), "Fahrenheit: Comfort nennt °F und erkennt ihren Stand", text(taste));
+  stand.attributes.temperature = 71;
+  binden(element);
+  pruefen(!taste.classList.contains("an"), "Fahrenheit: ein anderer Sollwert ist nicht Comfort", null);
 }
 
 {

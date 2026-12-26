@@ -114,7 +114,7 @@ const faelle = [];
   }
   zahlen[0].value = "60";
   zahlen[1].value = "120";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
 
   const werte = gerufen.filter((ruf) => ruf.dienst === "set_value");
@@ -135,13 +135,13 @@ const faelle = [];
   await abwarten();
   const zahlen = felder(element);
   zahlen[1].value = "";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
   if (gerufen.length) throw new Error(`leeres Feld rief ${JSON.stringify(gerufen)}`);
   if (felder(element).length !== 2) throw new Error("das Fenster schloss sich trotz leerem Feld");
 
   zahlen[1].value = "120";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
   if (gerufen.filter((ruf) => ruf.dienst === "set_value").length !== 2) throw new Error("nach dem Ausfüllen fehlt ein Wert");
   faelle.push("leeres Feld: nichts geschrieben, Fenster offen");
@@ -168,7 +168,7 @@ const faelle = [];
   const zahlen = felder(element);
   if (zahlen.length !== 1) throw new Error(`${zahlen.length} Zahlenfelder statt eines`);
   zahlen[0].value = "70";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
 
   const werte = gerufen.filter((ruf) => ruf.dienst === "set_value");

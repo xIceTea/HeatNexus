@@ -553,3 +553,16 @@ async def test_ein_schreiben_waehrend_der_uhrenpruefung_bleibt_stehen(hass, anla
 
     assert stand["oids"][HEIZBETRIEB] == "21.5"
     await hass.async_block_till_done()
+
+
+async def test_ein_schreiben_am_ende_des_ersten_abrufs_bleibt_stehen(hass, anlage, monkeypatch):
+    """Am Touch lädt der erste Abruf noch den Anfragezähler; bedienen lässt sich die Anlage da schon."""
+
+    async def fuehren(_vorher):
+        await anlage.client.update(HEIZBETRIEB, "21.5")
+
+    monkeypatch.setattr(anlage.koordinator, "_protokoll_fuehren", fuehren)
+    stand = await anlage.koordinator._async_update_data()
+
+    assert stand["oids"][HEIZBETRIEB] == "21.5"
+    await hass.async_block_till_done()

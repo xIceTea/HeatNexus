@@ -71,6 +71,7 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
         device_class = device_info.get("device_class")
         if device_class in DEVICE_CLASS_MAP:
             self._attr_device_class = DEVICE_CLASS_MAP[device_class]
+        self._angemeldet: list[tuple[str, str | None]] = []
 
     @property
     def _oder_adressen(self) -> list[tuple[str, int | None]]:
@@ -103,12 +104,15 @@ class WindhagerBinarySensor(WindhagerEntity, BinarySensorEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        for oid in self._zusaetzlich_im_abruf:
-            self.coordinator.client.register_poll_oid(oid, self._abrufklasse(oid))
+        # Ein Einlesen dazwischen ändert die bekannten Adressen; abgemeldet wird, was angemeldet ist.
+        self._angemeldet = [(oid, self._abrufklasse(oid)) for oid in self._zusaetzlich_im_abruf]
+        for oid, klasse in self._angemeldet:
+            self.coordinator.client.register_poll_oid(oid, klasse)
 
     async def async_will_remove_from_hass(self) -> None:
-        for oid in self._zusaetzlich_im_abruf:
-            self.coordinator.client.unregister_poll_oid(oid, self._abrufklasse(oid))
+        for oid, klasse in self._angemeldet:
+            self.coordinator.client.unregister_poll_oid(oid, klasse)
+        self._angemeldet = []
         await super().async_will_remove_from_hass()
 
     @property

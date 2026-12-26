@@ -1,4 +1,4 @@
-"""Zeitprogramme bedienen: Reiter, Zeilen, Tipp, Editor, Tastatur und Vorleser.
+"""Zeitprogramme bedienen: Programmwahl, Zeilen, Tipp, Editor, Tastatur und Vorleser.
 
 Gefahren wird der Reiter in Node gegen die DOM-Attrappe (`js/dom-attrappe.mjs`).
 """
@@ -38,31 +38,40 @@ def _abschnitt(befund: dict, name: str) -> dict:
     return teil
 
 
-def test_reiter_lassen_den_gemeinsamen_anfang_weg(befund):
-    reiter = _abschnitt(befund, "reiter")
-    assert reiter["zirkulation"] == {
-        "vorsatz": "WW-Zirkulationsprogramm",
-        "namen": ["Temperatursteuerung", "Zeitsteuerung"],
-    }
-    assert reiter["heizen"] == {"vorsatz": "Heizprogramm", "namen": ["1", "2"]}
+def test_die_programmwahl_laesst_den_gemeinsamen_anfang_weg(befund):
+    wahl = _abschnitt(befund, "wahl")
+    assert wahl["zirkulation"] == ["Temperatursteuerung", "Zeitsteuerung"]
+    assert wahl["bezeichnung"] == ["1 – Winter", "2 – Übergangszeit"]
 
 
-def test_der_vorsatz_endet_an_einer_wortgrenze(befund):
-    assert _abschnitt(befund, "reiter")["englisch"] == {
-        "vorsatz": "DHW circulation program",
-        "namen": ["Temperature control", "Time control"],
-    }
+def test_der_gemeinsame_anfang_endet_an_einer_wortgrenze(befund):
+    assert _abschnitt(befund, "wahl")["englisch"] == ["Temperature control", "Time control"]
 
 
 def test_ohne_eigenen_rest_bleiben_die_namen_ganz(befund):
-    reiter = _abschnitt(befund, "reiter")
-    assert reiter["gleich"] == {"vorsatz": "", "namen": ["Programm", "Programm"]}
-    assert reiter["teil"] == {"vorsatz": "", "namen": ["Programm", "Programm 2"]}
-    assert reiter["ohne"] == {"vorsatz": "", "namen": ["Heizprogramm 1", "Warmwasserprogramm"]}
-    assert reiter["bezeichnung"] == {
-        "vorsatz": "Heizprogramm",
-        "namen": ["1", "2 – Übergangszeit"],
-    }
+    """Auch eine Nummer allein sagt nicht, welches Programm gemeint ist."""
+    wahl = _abschnitt(befund, "wahl")
+    assert wahl["heizen"] == ["Heizprogramm 1", "Heizprogramm 2"]
+    assert wahl["gleich"] == ["Programm", "Programm"]
+    assert wahl["teil"] == ["Programm", "Programm 2"]
+    assert wahl["ohne"] == ["Heizprogramm 1", "Warmwasserprogramm"]
+    assert wahl["nummer"] == ["Heizprogramm 1", "Heizprogramm 2 – Übergangszeit"]
+
+
+def test_ein_anderes_programm_ansehen_nennt_das_geltende(befund):
+    wahl = _abschnitt(befund, "wahl")
+    assert wahl["gezeigt"] == "sensor.heizprogramm_2"
+    assert wahl["anderes"] == ["Heizprogramm 1 · aktiv", "Heizprogramm 2"]
+    assert wahl["ruht"] == "Nicht aktiv"
+    assert wahl["fokus"] is True
+
+
+def test_ein_programm_steht_als_wert_mit_dem_was_gerade_gilt(befund):
+    """In einer Zeile hat die ganze Woche keinen Platz."""
+    werte = _abschnitt(befund, "alsWert")
+    assert werte["heute"] == "21\u202f°C bis 22:00 Uhr"
+    assert werte["morgen"] == "Aus bis morgen 06:00 Uhr"
+    assert "bis" not in werte["ohneWechsel"] and "→" not in werte["ohneWechsel"]
 
 
 def test_gleiche_nachbartage_stehen_in_einer_zeile(befund):
@@ -70,7 +79,7 @@ def test_gleiche_nachbartage_stehen_in_einer_zeile(befund):
 
 
 def test_gleiche_tage_ohne_gemeinsame_grenze_bleiben_getrennt(befund):
-    assert _abschnitt(befund, "zusammen")["getrennt"] == ["Mo", "Di", "Mi", "Do–So"]
+    assert _abschnitt(befund, "zusammen")["getrennt"] == ["Mi", "Mo", "Di", "Do–So"]
 
 
 def test_eine_unveraenderte_sammelzeile_schreibt_nichts(befund):
@@ -98,7 +107,7 @@ def test_eine_geaenderte_sammelzeile_schreibt_einen_block_fuer_alle_ihre_tage(be
 @pytest.mark.parametrize("stil", ["tabelle", "spur"])
 def test_eine_sammelzeile_mit_verschiedenem_vortag_wird_geteilt(befund, stil):
     ansicht = _abschnitt(befund, "vortag")[stil]
-    assert ansicht["tage"] == ["Mo", "Di–Fr", "Sa", "So"]
+    assert ansicht["tage"] == ["Di–Fr", "Mo", "Sa", "So"]
     assert "je nach Vortag" not in ansicht["text"]
 
 
@@ -106,8 +115,8 @@ def test_eine_sammelzeile_mit_verschiedenem_vortag_wird_geteilt(befund, stil):
 def test_unter_einer_geteilten_zeile_steht_ihr_wert_vom_vortag(befund, stil):
     vortag = [zeile.replace(" ", " ") for zeile in _abschnitt(befund, "vortag")[stil]["vortag"]]
     assert vortag == [
-        "beginnt mit 19 °C vom Vortag",
         "beginnt mit 16 °C vom Vortag",
+        "beginnt mit 19 °C vom Vortag",
         "beginnt mit 16 °C vom Vortag",
         "beginnt mit 19 °C vom Vortag",
     ]
@@ -152,7 +161,11 @@ def test_es_ist_hoechstens_ein_tipp_offen(befund):
 
 
 def test_nach_enter_bleibt_der_fokus_auf_der_geoeffneten_zeile(befund):
-    assert _abschnitt(befund, "editor")["nachEnter"] == {"lage": "zeile true", "offen": True}
+    """Enter klappt auf, „Bearbeiten“ öffnet den Editor, die Leertaste klappt wieder zu."""
+    editor = _abschnitt(befund, "editor")
+    assert editor["nachEnter"] == {"lage": "zeile true", "offen": False}
+    assert editor["nachBearbeiten"] == {"lage": "zeile true", "offen": True}
+    assert editor["nachLeertaste"] == "zeile false"
 
 
 def test_im_editor_bleibt_der_fokus_an_seiner_taste(befund):
@@ -166,33 +179,8 @@ def test_nach_dem_entfernen_rueckt_der_fokus_zur_vorigen_schaltzeit(befund):
 
 def test_escape_schliesst_den_editor_und_kehrt_zur_zeile_zurueck(befund):
     editor = _abschnitt(befund, "editor")
-    assert editor["nachEscape"] == {"lage": "zeile false", "offen": False}
-    assert editor["nachAbbrechen"] == {"lage": "zeile false", "offen": False}
-
-
-TEMPERATUR = "WW-Zirkulationsprogramm Temperatursteuerung"
-ZEIT = "WW-Zirkulationsprogramm Zeitsteuerung, gilt"
-
-
-def test_nur_der_gewaehlte_reiter_ist_tabulatorziel(befund):
-    tabulator = dict(_abschnitt(befund, "pfeile")["tabulator"])
-    assert sorted(tabulator.values()) == ["-1", "0"]
-
-
-def test_pfeiltasten_wandern_durch_die_reiter(befund):
-    pfeile = _abschnitt(befund, "pfeile")
-    assert [pfeile[k] for k in ("rechts", "nochmal", "ende", "anfang")] == [
-        TEMPERATUR,
-        ZEIT,
-        ZEIT,
-        TEMPERATUR,
-    ]
-
-
-def test_ein_gewaehlter_reiter_behaelt_den_fokus(befund):
-    gewaehlt = _abschnitt(befund, "pfeile")["gewaehlt"]
-    assert gewaehlt["name"].startswith(TEMPERATUR)
-    assert gewaehlt["ausgewaehlt"] == "true"
+    assert editor["nachEscape"] == {"lage": "zeile true", "offen": False}
+    assert editor["nachAbbrechen"] == {"lage": "zeile true", "offen": False}
 
 
 def test_pfeiltasten_wandern_durch_die_zeilen(befund):
@@ -214,13 +202,30 @@ def test_vorleser_ueberspringen_die_achse(befund):
 @pytest.mark.parametrize(
     ("sprache", "erwartet"),
     [
-        ("de", ["Heizprogramm 1, gilt", "Heizprogramm 2"]),
-        ("en", ["Heating program 1, in effect", "Heating program 2"]),
-        ("nl", ["Verwarmingsprogramma 1, actief", "Verwarmingsprogramma 2"]),
+        ("de", ["Heizen: Programm", "Heizprogramm 1 · aktiv", "Heizprogramm 2"]),
+        ("en", ["Heating: Program", "Heating program 1 · active", "Heating program 2"]),
+        (
+            "nl",
+            ["Verwarming: Programma", "Verwarmingsprogramma 1 · actief", "Verwarmingsprogramma 2"],
+        ),
     ],
 )
-def test_der_geltende_reiter_nennt_gilt_als_eigenes_wort(befund, sprache, erwartet):
+def test_die_programmwahl_nennt_gruppe_und_geltendes_programm(befund, sprache, erwartet):
     assert _abschnitt(befund, "vorleser")[sprache] == erwartet
+
+
+def test_stift_und_aktivieren_nennen_ihr_programm(befund):
+    assert _abschnitt(befund, "benennen")["namen"] == [
+        "Umbenennen: Heizprogramm 1",
+        "Aktivieren: Heizprogramm 1",
+    ]
+
+
+def test_der_stift_fuehrt_ins_namensfeld_und_zurueck(befund):
+    teil = _abschnitt(befund, "benennen")
+    assert teil["vorher"] == "false"
+    assert teil["geoeffnet"] == {"offen": "true", "feld": True, "stift": False}
+    assert teil["geschlossen"] == {"offen": "false", "feld": False, "stift": True}
 
 
 def test_im_balken_sagt_ein_satz_dass_antippen_details_zeigt(befund):
@@ -241,17 +246,17 @@ def test_mit_maus_bleibt_der_hinweis_verborgen():
     assert regel and ".zp-tipphinweis" in regel.group(1) and "display: none" in regel.group(1)
 
 
-def _folge(stand: list[dict]) -> list[tuple[str, bool, str]]:
-    return [(karte["titel"], karte["aktiv"], karte["status"]) for karte in stand]
+def _folge(stand: list[dict]) -> list[tuple[str, bool]]:
+    return [(karte["titel"], karte["aktiv"]) for karte in stand]
 
 
 def test_karten_mit_laufendem_programm_stehen_vorn_und_tragen_aktiv(befund):
     """Ein Programm läuft, wenn seine Auswahl darauf steht; Karten ohne bekannte Auswahl zählen nicht."""
     aktiv = _abschnitt(befund, "aktivVorn")
     assert _folge(aktiv["anfang"]) == [
-        ("Heizkreis", True, "Läuft · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"),
-        ("Puffer", False, ""),
-        ("Wärmepumpe", False, ""),
+        ("Heizkreis", True),
+        ("Puffer", False),
+        ("Wärmepumpe", False),
     ]
 
 
@@ -264,72 +269,45 @@ def test_beim_anordnen_bleibt_die_folge_der_ansicht(befund):
 def test_ohne_laufendes_programm_bleibt_die_bisherige_folge(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
     assert _folge(aktiv["puffer"]) == [
-        ("Puffer", True, "Läuft · Zeitprogramm"),
-        ("Wärmepumpe", False, ""),
-        ("Heizkreis", False, ""),
+        ("Puffer", True),
+        ("Wärmepumpe", False),
+        ("Heizkreis", False),
     ]
     assert _folge(aktiv["keines"]) == [
-        ("Puffer", False, ""),
-        ("Wärmepumpe", False, ""),
-        ("Heizkreis", False, ""),
+        ("Puffer", False),
+        ("Wärmepumpe", False),
+        ("Heizkreis", False),
     ]
     assert aktiv["rasterKinder"] == 3
 
 
-def test_aktivieren_steht_bei_mehreren_programmen_unter_den_reitern(befund):
-    """Lange Programme schieben die Taste sonst weit nach unten; ein einzelnes Programm behält sie unten."""
+def test_aktivieren_steht_neben_dem_was_gilt(befund):
+    """Lange Programme schieben die Taste sonst weit nach unten."""
     ort = _abschnitt(befund, "tastenOrt")
-    for gruppe, stand in ort["je"].items():
-        if stand["reiter"] > 1:
-            assert (stand["oben"], stand["unten"]) == (True, False), gruppe
-        elif stand["oben"] or stand["unten"]:
-            assert (stand["oben"], stand["unten"]) == (False, True), gruppe
-    assert any(stand["reiter"] > 1 for stand in ort["je"].values())
-    assert ort["kopfbereich"]
+    assert ort["je"] == {"heizen": [1, 1], "zirkulation": [1, 1], "puffer": [1, 1], "": [0, 0]}
 
 
 def test_nach_einem_reiterwechsel_zeigt_die_gruppe_wieder_das_laufende_programm(befund):
-    """Die Wahl eines Programmreiters ist nur eine Ansicht; wer den Reiter verlässt, findet das laufende wieder."""
+    """Die Programmwahl ist nur eine Ansicht; wer den Reiter verlässt, findet das laufende wieder."""
     wahl = _abschnitt(befund, "wahlZurueck")
-    assert wahl["anderer"] in wahl["geklickt"]
+    assert wahl["geklickt"][0] == "sensor.heizprogramm_2"
     assert wahl["zurueck"] == wahl["vorher"]
 
 
-def test_laufen_traegt_die_akzentfarbe_des_farbsatzes():
-    """Kopf, Kreis um das Symbol und der Reiter des laufenden Programms folgen dem Akzent des Farbsatzes."""
-    stil = (KOMPONENTE / "frontend" / "stil" / "zeitprogramme.js").read_text(encoding="utf-8")
-    assert "var(--hn-gilt-flaeche)" in stil and "var(--hn-gilt)" in stil
-    kopf = re.search(r"\.zp-karte\.aktiv \.zp-kopfbereich \{([^}]*)\}", stil)
-    assert kopf and "var(--hn-akzent)" in kopf.group(1) and "border-bottom" in kopf.group(1)
-    kreis = re.search(r"\.zp-karte\.aktiv \.zp-kartensymbol \{([^}]*)\}", stil)
-    assert kreis and "var(--hn-akzent)" in kreis.group(1)
-    nummer = re.search(r"\.zp-reiter button\.gilt \.zp-programmname[^{]*\{([^}]*)\}", stil)
-    assert nummer and "var(--hn-text)" in nummer.group(1)
-    reiter = re.search(r"\.zp-reiter button\.gilt \{([^}]*)\}", stil)
-    assert reiter and "var(--hn-gilt-flaeche)" in reiter.group(1)
-    assert "box-shadow" not in reiter.group(1)
-    gewaehlt = re.search(r"\.zp-reiter button\[aria-selected=\"true\"\] \{([^}]*)\}", stil)
-    assert gewaehlt and "inset 0 0 0 1.5px var(--hn-gewaehlt-rand)" in gewaehlt.group(1)
-
-
-def test_die_statuszeile_steht_in_jeder_sprache(befund):
+def test_das_ende_des_geltenden_werts_steht_in_jeder_sprache(befund):
     aktiv = _abschnitt(befund, "aktivVorn")
-    assert aktiv["en"] == "Running · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
-    assert aktiv["nl"] == "Actief · Heizprogramm 1, WW-Zirkulationsprogramm Zeitsteuerung"
+    assert aktiv["de"] == "Soll bis 22:00 Uhr"
+    assert aktiv["en"] == "Setpoint until 22:00"
+    assert aktiv["nl"] == "Instelwaarde tot 22:00 uur"
 
 
 def test_getrennt_steht_je_gruppe_eine_karte_mit_eigenem_zustand(befund):
     getrennt = _abschnitt(befund, "getrennt")
-    assert [(k["titel"], k["aktiv"], k["status"], k["gruppen"]) for k in getrennt["anfang"]] == [
-        ("Heizkreis · Heizen", True, "Läuft · Heizprogramm 1", ["heizen"]),
-        (
-            "Heizkreis · Zirkulation",
-            True,
-            "Läuft · WW-Zirkulationsprogramm Zeitsteuerung",
-            ["zirkulation"],
-        ),
-        ("Puffer", False, "", ["puffer"]),
-        ("Wärmepumpe", False, "", [""]),
+    assert [(k["titel"], k["aktiv"], k["gruppen"]) for k in getrennt["anfang"]] == [
+        ("Heizkreis · Heizen", True, ["heizen"]),
+        ("Heizkreis · Zirkulation", True, ["zirkulation"]),
+        ("Puffer", False, ["puffer"]),
+        ("Wärmepumpe", False, [""]),
     ]
 
 
@@ -346,7 +324,7 @@ def test_getrennt_sortiert_je_karte(befund):
 
 def test_getrennte_karten_sind_eine_spalte_breit_und_uebersetzt(befund):
     getrennt = _abschnitt(befund, "getrennt")
-    assert set(getrennt["breiten"]) == {"1"}
+    assert set(getrennt["breiten"]) == {"1@340"}
     assert getrennt["englisch"][:2] == ["Heizkreis · Heating", "Heizkreis · Circulation"]
 
 
@@ -354,3 +332,58 @@ def test_die_warnung_ohne_ein_gilt_nur_fuer_die_gewaehlte_steuerung(befund):
     """Steht die Pumpe auf Temperatursteuerung, ist eine Zeitsteuerung ohne Ein keine Warnung wert."""
     ohne_ein = _abschnitt(befund, "ohneEin")
     assert ohne_ein == {"temperatur": 0, "zeit": 1}
+
+
+def _grad(zahl: str) -> str:
+    return f"{zahl}\xa0°C"
+
+
+@pytest.mark.parametrize(
+    ("fall", "erwartet"),
+    [
+        ("tags", [_grad("21"), "Soll bis 22:00 Uhr"]),
+        ("abends", [_grad("16"), "Soll bis morgen 06:00 Uhr"]),
+        ("wochenende", [_grad("21"), "Soll bis Sa 08:00 Uhr"]),
+        ("ohneWechsel", [_grad("20"), "Soll, durchgehend"]),
+        ("gleicheNachbarn", [_grad("21"), "Soll bis 22:00 Uhr"]),
+        ("schalt", ["Ein", "bis 08:00 Uhr"]),
+        ("schaltImmer", ["Aus", "durchgehend"]),
+        ("tarif", ["Tarif 1", "bis 22:00 Uhr"]),
+        ("leer", ["Kein Zeitplan", ""]),
+    ],
+)
+def test_der_geltende_wert_nennt_sein_ende(befund, fall, erwartet):
+    assert _abschnitt(befund, "geltend")[fall] == erwartet
+
+
+def test_die_naechste_minute_laesst_den_offenen_editor_stehen(befund):
+    """Wert und hervorgehobene Zeile rücken vor; Editor, Eingabe und Fokus bleiben."""
+    minute = _abschnitt(befund, "minute")
+    assert minute["vorher"] == [_grad("21"), ["06:00 – 22:00"]]
+    assert minute["nachher"] == [_grad("16"), ["22:00 – 24:00"]]
+    assert (minute["derselbe"], minute["eingabe"], minute["fokus"]) == (True, "19", True)
+
+
+def test_gleiche_nachbarwerte_sind_nur_in_der_ansicht_eins(befund):
+    """Der Editor zeigt und schreibt jeden Schaltpunkt der Steuerung, auch einen ohne Wirkung."""
+    nachbarn = _abschnitt(befund, "nachbarn")
+    assert nachbarn["zeiten"] == ["00:00 – 06:00", "06:00 – 22:00", "22:00 – 24:00"]
+    assert nachbarn["punkteImEditor"] == ["21", "21", "16"]
+    assert nachbarn["unveraendert"] == []
+    ((block,),) = nachbarn["geschrieben"]
+    assert block["switch_points"] == [
+        {"time": "06:00", "value": 21},
+        {"time": "12:00", "value": 21},
+        {"time": "22:00", "value": 17},
+    ]
+
+
+def test_die_gespeicherte_darstellung_gilt_weiter(befund):
+    stile = _abschnitt(befund, "stile")
+    assert stile["tabelle"] == {"schmal": True, "werte": [], "liste": 3}
+    assert stile["vorgabe"] == stile["tabelle"]
+    assert stile["spur"] == {"schmal": False, "werte": ["16°", "21°", "16°"], "liste": 3}
+
+
+def test_der_fokusrahmen_erscheint_erst_mit_der_tastatur(befund):
+    assert _abschnitt(befund, "rahmen") == {"maus": True, "danach": False, "taste": False}

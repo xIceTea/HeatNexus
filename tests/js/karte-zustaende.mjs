@@ -58,6 +58,19 @@ ladend.setConfig({});
 ladend._zeichnen();
 const hinweis = () => ladend.shadowRoot.querySelector(".hinweis").textContent;
 assert.equal(hinweis(), "Das Schaubild wird geladen.");
+// Ohne Wörterbuch gilt die Sprache des Nutzers, auch wenn der Abruf scheitert.
+document.documentElement = { lang: "nl" };
+ladend._gebaut = false;
+ladend._zeichnen();
+assert.equal(hinweis(), "Het schema wordt geladen.");
+ladend._abrufFehler = true;
+ladend._gebaut = false;
+ladend._zeichnen();
+assert.equal(hinweis(), "Het schema kon niet worden geladen.");
+document.documentElement = undefined;
+ladend._abrufFehler = false;
+ladend._gebaut = false;
+ladend._zeichnen();
 ladend.hass = {
   states: {},
   entities: {},
@@ -69,4 +82,23 @@ assert.equal(hinweis(), "Das Schaubild wird geladen.");
 antworte();
 await ladend._laden;
 assert.equal(hinweis(), "Noch keine Anlage eingelesen.");
+// Zwei Wechsel der Konfiguration kurz nacheinander: Die spätere Antwort auf die ältere Anfrage gilt nicht.
+const wechselnd = new Klasse();
+const offeneAntworten = [];
+wechselnd.setConfig({});
+wechselnd.hass = {
+  states: {},
+  entities: {},
+  themes: { darkMode: false },
+  callWS: ({ type }) =>
+    type === "heatnexus/schaubild" ? new Promise((fertig) => { offeneAntworten.push(fertig); }) : Promise.resolve({}),
+};
+const erste = wechselnd._laden;
+wechselnd.setConfig({ werte: ["sensor.neu"] });
+offeneAntworten[1]([{ id: "neu" }]);
+wechselnd._zeichnen = () => {};
+await wechselnd._laden;
+offeneAntworten[0]([{ id: "alt" }]);
+await erste;
+assert.deepEqual(wechselnd._anlagen, [{ id: "neu" }]);
 console.log("ok");

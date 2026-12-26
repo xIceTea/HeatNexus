@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from . import strompreis, stromtarif
 from .befund.pflegeziele import praefix
+from .client.gemeinsam import _uhrzeit
 from .helpers import get_oid_value
 from .preisabruf import MORGEN_AB
 from .stromtarif import STUNDE
@@ -107,12 +108,12 @@ def tarifnummer(bloecke: Any, jetzt: datetime) -> int | None:
     for zurueck in range(8):
         tag = WOCHENTAGE[(jetzt - timedelta(days=zurueck)).weekday()]
         punkte = [
-            (str(p.get("time")), p.get("value"))
+            (_uhrzeit(p.get("time")), p.get("value"))
             for b in bloecke or ()
             if isinstance(b, Mapping)
             and any(str(d).strip().lower()[:2] in tag for d in b.get("weekdays") or ())
             for p in b.get("switchPoints") or ()
-            if zurueck or str(p.get("time")) <= jetzt.strftime("%H:%M")
+            if zurueck or _uhrzeit(p.get("time")) <= jetzt.strftime("%H:%M")
         ]
         if punkte:
             wert = max(punkte)[1]

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+import logging
 from statistics import mean
 from typing import Any
 
@@ -15,6 +17,7 @@ import voluptuous as vol
 from .. import hybridpreis, strompreis, strompreis_stand
 from ..automatik.verwaltung import verwaltung_holen
 from ..const import DOMAIN
+from ..geraete.quittung import aschetonne, pflegeauswahl, pflegetaste
 from ..rechte import darf_lesen
 from ..registrierung import geraetename
 from . import (
@@ -30,6 +33,8 @@ from . import (
     zufuehrung,
 )
 from .laufzeit import QUELLE, Sammler, befund_holen, quelle_entitaet, unique_id
+
+_LOGGER = logging.getLogger(__name__)
 
 NACHT_EINTRAEGE = 8
 # Abschnitte, die ein Gerät der Geräteliste beschreiben; der Kessel heißt wie die Anlage.
@@ -76,6 +81,23 @@ async def _nacht_einsetzen(
                 befund["angaben"]["nacht"] = haus.nacht(befund["wert"], raum, aussen)
 
 
+def _taste(register: er.EntityRegistry, kennung: str | None, bereich: str = "button") -> str | None:
+    """Die Taste zu einer Kennung; eine abgeschaltete zählt nicht, ihr Druck ginge verloren."""
+    entity_id = register.async_get_entity_id(bereich, DOMAIN, kennung) if kennung else None
+    eintrag = register.async_get(entity_id) if entity_id else None
+    return entity_id if eintrag and eintrag.disabled_by is None else None
+
+
+def _zaehlertaste(register: er.EntityRegistry, device_id: str, pflege_art: str) -> str | None:
+    """Womit sich der Zähler dieser Pflege am Kessel zurücksetzen lässt."""
+    tonne = register.async_get_entity_id("switch", DOMAIN, aschetonne(device_id))
+    if pflege_art == "asche" and tonne:
+        return None
+    return _taste(register, pflegetaste(device_id, pflege_art)) or _taste(
+        register, pflegeauswahl(device_id, pflege_art), "select"
+    )
+
+
 def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str, str | None] | None:
     """Was die Karte nachtragen lässt: Datum der letzten Pflege oder den Vorrat im Lager."""
     if art == "brennstoff":
@@ -99,11 +121,15 @@ def _eingabe(register: er.EntityRegistry, device_id: str, art: str) -> dict[str,
             eingabe: dict[str, str | None] = {"art": "datum", "entity": datum, "pflege": pflege_art}
             # Nach gezählter Laufzeit setzt die Karte auch den Rest und bucht die Erledigung.
             basis = kennung.removesuffix("-zuletzt")
-            erledigt = register.async_get_entity_id("button", DOMAIN, f"{basis}-erledigt")
+            erledigt = _taste(register, f"{basis}-erledigt")
             if rest := register.async_get_entity_id("number", DOMAIN, f"{basis}-rest"):
                 eingabe |= {"rest": rest, "erledigt": erledigt}
-            elif art == "pflege_verdampfer" and erledigt:
+            elif art.startswith("pflege_") and erledigt:
                 eingabe["erledigt"] = erledigt
+            elif art.startswith("pflege_") and (
+                taste := _zaehlertaste(register, device_id, pflege_art)
+            ):
+                eingabe["zuruecksetzen"] = taste
             return eingabe
     return None
 
@@ -177,6 +203,29 @@ def _strom_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any
         stand["abschnitte"].append(strompreis_stand.abschnitt(befunde))
 
 
+def _pflege_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str, Any]) -> None:
+    """Die Wartung der Wärmepumpe."""
+    stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
+
+
+_TEILE = (
+    _pflege_einsetzen,
+    _strom_einsetzen,
+    _entitaeten_einsetzen,
+    _aenderungen_einsetzen,
+    _wartung_einsetzen,
+)
+
+
+@contextmanager
+def _einzeln(sammler: Sammler, teil: str) -> Iterator[None]:
+    """Ein gescheiterter Teil fehlt in der Antwort; die übrigen kommen trotzdem an."""
+    try:
+        yield
+    except Exception:
+        _LOGGER.exception("Auswertung von %s: %s gescheitert", sammler.entry.title, teil)
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/befund"})
 @websocket_api.async_response
 async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -185,13 +234,16 @@ async def _ws_befund(hass: HomeAssistant, connection, msg: dict[str, Any]) -> No
     for anlage_id, sammler in list(befund_holen(hass).sammler.items()):
         if not _darf(hass, connection.user, sammler):
             continue
-        stand = sammler.stand()
-        stand["abschnitte"] += waermepumpelauf.pflegeabschnitte(sammler.coordinator, sammler.archiv)
-        _strom_einsetzen(hass, sammler, stand)
-        _entitaeten_einsetzen(hass, sammler, stand)
-        _aenderungen_einsetzen(hass, sammler, stand)
-        _wartung_einsetzen(hass, sammler, stand)
-        await _nacht_einsetzen(hass, stand, vorhersagen)
+        try:
+            stand = sammler.stand()
+        except Exception:
+            _LOGGER.exception("Auswertung von %s nicht lesbar", sammler.entry.title)
+            continue
+        for teil in _TEILE:
+            with _einzeln(sammler, teil.__name__):
+                teil(hass, sammler, stand)
+        with _einzeln(sammler, "_nacht_einsetzen"):
+            await _nacht_einsetzen(hass, stand, vorhersagen)
         anlagen[anlage_id] = stand
     connection.send_result(msg["id"], {"anlagen": anlagen})
 

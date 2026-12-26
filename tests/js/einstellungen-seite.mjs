@@ -628,4 +628,34 @@ const NAME = "e1|192.0.2.10|label";
   pruefen(geprueft() === null, "Zahl: ein geleertes Feld entfernt den Wert", geprueft());
 }
 
+// --- Sondereinstellungen: Der Fokus bleibt nach Nachtragen und Rücknahme am Zähler ----------------
+{
+  ansicht("liste");
+  const s = await seite();
+  const [mitTaste, mitFeld] = ["sensor.stunden", "number.starts"];
+  const nachtrag = (zeit, zurueck = null) => ({ zeit: `2026-12-24T${zeit}:00:00+00:00`, benutzer: "Alex", von: 100, auf: 150, zurueck, zurueck_benutzer: zurueck && "Alex" });
+  let zaehler = {};
+  s.element._hass.callWS = async () => ({ zaehler, staende: {} });
+  s.element._anlagen = () => [{ name: "Haus", wartung: { zaehler: [{ entity: mitTaste, titel: "Betriebsstunden", nachtrag: {} }] } }];
+  s.element._esNeuZeichnen();
+  await abwarten();
+  const laden = async (neu) => {
+    zaehler = neu;
+    await s.element._nachtraegeLaden();
+    return s.baum.activeElement;
+  };
+  s.taste("Nachtragen").focus();
+  const nachgetragen = await laden({ [mitTaste]: [nachtrag("10"), nachtrag("09")], [mitFeld]: [nachtrag("10")] });
+  pruefen(nachgetragen && nachgetragen.textContent === "Nachtragen", "Nachtragen: der Fokus bleibt an der Taste", nachgetragen);
+
+  const zeilen = () => s.baum.querySelectorAll(".es-nachtrag");
+  const ruecknahme = (nr) => zeilen()[nr].querySelector("button");
+  ruecknahme(0).focus();
+  const naechster = await laden({ [mitTaste]: [nachtrag("10", "2026-12-24T11:00:00+00:00"), nachtrag("09")], [mitFeld]: [nachtrag("10")] });
+  pruefen(naechster && naechster === ruecknahme(1), "Rücknahme: der Fokus geht zum nächsten offenen Nachtrag des Zählers", naechster && naechster.textContent);
+  ruecknahme(2).focus();
+  const letzter = await laden({ [mitTaste]: [nachtrag("10", "2026-12-24T11:00:00+00:00"), nachtrag("09")], [mitFeld]: [nachtrag("10", "2026-12-24T11:00:00+00:00")] });
+  pruefen(letzter && letzter === zeilen()[2] && letzter.getAttribute("tabindex") === "-1", "Rücknahme: ohne offenen Nachtrag geht der Fokus auf die neueste Zeile", letzter && letzter.textContent);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

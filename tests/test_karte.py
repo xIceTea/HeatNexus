@@ -559,6 +559,25 @@ def test_ein_geleertes_feld_blendet_die_ueberschrift_aus(durchlauf):
     assert durchlauf["titelGeleert"] == ["", "Werte"]
 
 
+def test_ein_wert_aus_beiden_listen_steht_einmal_in_der_karte(durchlauf):
+    assert durchlauf["mischungDoppelt"] == ["sensor.fremd", "sensor.kessel", "sensor.leistung"]
+
+
+def test_das_symbol_der_anlage_wird_nicht_als_eigene_angabe_gespeichert(durchlauf):
+    """Sonst bliebe es stehen, wenn die Integration ihr Symbol ändert, und erschiene trotz „Symbol“ aus."""
+    assert durchlauf["symbolGespeichert"] == {
+        "vorhanden": True,
+        "unveraendert": None,
+        "gewaehlt": "mdi:star",
+        "eigenes": True,
+        "ohneSymbole": None,
+    }
+
+
+def test_die_leertaste_oeffnet_eine_zeile_ohne_zu_blaettern(durchlauf):
+    assert durchlauf["listeTasten"] == [[True, True], [True, True], [False, False]]
+
+
 def test_die_liste_des_editors_folgt_der_gewaehlten_anlage(durchlauf):
     assert "PuroWIN" in durchlauf["listeNachAnlagenwechsel"]
 
@@ -665,13 +684,27 @@ def test_mehr_als_zwei_zeilen_werden_gekuerzt(karte):
         _name_im_bild(karte, "Fußbodenheizung im Erdgeschoss des großen Wohnhauses am Hang")
     )
     assert len(zeilen) == 2
-    assert zeilen[1].endswith("…")
+    assert "…" in zeilen[1]
+
+
+def test_ein_gekuerzter_name_behaelt_seinen_schluss(karte):
+    """Zwei Heizkreise, die erst das letzte Wort trennt, heißen auch im Bild verschieden."""
+    zeilen = {
+        seite: _zeilen(
+            _name_im_bild(karte, f"Fußbodenheizung Einliegerwohnung Dachgeschoss {seite}")
+        )
+        for seite in ("Nord", "Süd")
+    }
+    assert zeilen == {
+        "Nord": ["Fußbodenheizung", "Einliegerwohnu… Nord"],
+        "Süd": ["Fußbodenheizung", "Einliegerwohnu… Süd"],
+    }
 
 
 def test_ein_einzelnes_langes_wort_wird_gekuerzt(karte):
     text = _name_im_bild(karte, "Warmwasserbereitungszirkulationspumpensteuerung")
     assert "<tspan" not in text
-    assert "…</text>" in text
+    assert ">Warmwasse…steuerung</text>" in text
 
 
 def test_ein_umbrochener_name_bleibt_entschaerft(karte):

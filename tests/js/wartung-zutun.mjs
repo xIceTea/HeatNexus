@@ -27,7 +27,7 @@ function bauen({ pflege = [], lager = [], abruf = null, stoerung = null, admin =
   }
   element._bindungen = [];
   element.gerufen = [];
-  for (const name of ["_befundBefuellung", "_befundErledigtDruecken", "_befundFensterOeffnen", "_zeichnen"]) {
+  for (const name of ["_vorratAnpassen", "_pflegeErledigt", "_befundFensterOeffnen", "_zeichnen"]) {
     element[name] = () => element.gerufen.push(name);
   }
   const anlage = { id: "a", wartung: { abruf }, stoerungen: [{ entity: "sensor.klartext" }] };
@@ -58,7 +58,7 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Pflege: Gerät und Rest darunter", angaben(karte), ["BioWIN · Rest 21\u202fh"]);
   const { karte: woche } = bauen({ pflege: [befund("pflege_asche", "hinweis", -4, { zuletzt: "2026-12-01" })] });
   gleich("Pflege: ohne Rest der Tag der letzten", angaben(woche)[0].startsWith("BioWIN · zuletzt am "), true);
-  gleich("Kopf: zählt die Punkte", [text(abzeichen(karte)), abzeichen(karte).hidden], ["1 Hinweis", false]);
+  gleich("Kopf: zählt die Punkte", [text(abzeichen(karte)), karte.hidden], ["1 Hinweis", false]);
 }
 {
   const frist = (wert) => titel(bauen({ pflege: [befund("pflege_reinigung", "hinweis", wert)] }).karte)[0];
@@ -71,30 +71,23 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
 }
 {
   const { karte } = bauen({ pflege: [WARTUNG, befund("pflege_hauptreinigung", "unauffaellig", 40, { rest_h: 500 })] });
-  gleich("Leer: nennt die nächste Pflege", [titel(karte), angaben(karte), abzeichen(karte).hidden], [["Nichts zu tun"], ["Nächste Pflege: Hauptreinigung in 40 Tagen"], true]);
-  const { karte: rest } = bauen({ pflege: [befund("pflege_reinigung", "sammelt", null, { rest_h: 248 })] });
-  gleich("Leer: ohne Termin der Rest", angaben(rest), ["Nächste Pflege: Reinigung, Rest 248\u202fh"]);
-  gleich("Leer: am Tag davor „morgen“", angaben(bauen({ pflege: [befund("pflege_asche", "unauffaellig", 1)] }).karte)[0].endsWith(" morgen"), true);
-  const ohneDatum = bauen({ pflege: [{ ...befund("pflege_asche", "braucht_daten", null), grund: "zuletzt" }] }).karte;
-  gleich("Leer: ohne Datum kein Grün", [titel(ohneDatum), ohneDatum.querySelectorAll(".st-unauffaellig").length], [["Datum der letzten Pflege fehlt"], 0]);
-  const gemischt = bauen({ pflege: [WARTUNG, { ...befund("pflege_asche", "braucht_daten", null), grund: "zuletzt" }] }).karte;
-  gleich("Leer: nennt neben dem nächsten Termin das fehlende Datum", angaben(gemischt)[1], "Datum fehlt: Asche entleeren");
+  gleich("Leer: ohne Aufgabe ist die Karte ausgeblendet", [karte.hidden, titel(karte)], [true, []]);
   gleich("Ohne Pflege, Vorrat und Anlass keine Karte", bauen().karte, null);
 }
 {
   const quelle = befund("pflege_reinigung", "hinweis", 2, { rest_h: 10 }, { art: "datum", entity: "date.q", erledigt: "button.q" });
   const vorrat = befund("brennstoff", "hinweis", 5, { bestand: 0.4, einheit: "t", datum: "2099-01-01" }, { art: "vorrat", entity: "number.v" });
   const { element, karte } = bauen({ pflege: [REINIGUNG, quelle], lager: [vorrat] });
-  gleich("Tasten: je nach Punkt", tasten(karte), ["Reinigung erledigt", "Ansehen", "Lieferung eintragen"]);
+  gleich("Tasten: je nach Punkt", tasten(karte), ["Erledigt", "Ansehen", "Anpassen"]);
   karte.querySelectorAll(".zp-taste").forEach((taste) => taste.ausloesen("click"));
-  gleich("Tasten: öffnen die vorhandenen Fenster", element.gerufen, ["_befundErledigtDruecken", "_befundFensterOeffnen", "_befundBefuellung"]);
+  gleich("Tasten: öffnen die vorhandenen Fenster", element.gerufen, ["_pflegeErledigt", "_befundFensterOeffnen", "_vorratAnpassen"]);
   gleich("Vorrat: Reichweite im Titel", titel(karte)[2], "Der Vorrat im Lager reicht noch 5 Tage");
   const leer = bauen({ lager: [befund("brennstoff", "hinweis", 0, { bestand: 0, einheit: "t", leer: true })] });
   gleich("Vorrat: aufgebraucht", titel(leer.karte), ["Der Vorrat im Lager ist rechnerisch aufgebraucht"]);
 }
 {
   const { element, karte, binden } = bauen({ pflege: [WARTUNG], stoerung: "Verkleidungstür offen" });
-  gleich("Meldung: steht statt „Nichts zu tun“", [titel(karte), angaben(karte)], [["Fehler-Meldung anliegend"], ["Verkleidungstür offen"]]);
+  gleich("Meldung: blendet die Karte ein", [karte.hidden, titel(karte), angaben(karte)], [false, ["Fehler-Meldung anliegend"], ["Verkleidungstür offen"]]);
   const zeile = karte.querySelector(".zutun-zeile");
   binden();
   gleich("Unverändert: die Zeile bleibt stehen", karte.querySelector(".zutun-zeile") === zeile, true);
@@ -102,7 +95,7 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Meldung: Taste führt zur Übersicht", [element._reiter, element.gerufen], ["uebersicht", ["_zeichnen"]]);
   element._hass.states["sensor.klartext"] = { state: "Keine", attributes: { stoerung_aktiv: false } };
   binden();
-  gleich("Meldung: verschwindet, sobald sie behoben ist", titel(karte), ["Nichts zu tun"]);
+  gleich("Meldung: verschwindet, sobald sie behoben ist", [karte.hidden, titel(karte)], [true, []]);
 }
 {
   const { element } = bauen({ stoerung: "Zündung" });

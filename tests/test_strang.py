@@ -116,3 +116,13 @@ def test_neuaufbau_beginnt_mit_der_zuletzt_gemessenen_breite(reihen):
 def test_ohne_wahl_bleibt_das_bild_wie_bisher(reihen):
     """Die Lovelace-Karte hat keine Darstellung; dort bleibt die Hülle direkt in der Karte."""
     assert reihen["ohneWahl"] == {"strang": 0, "huellen": 1}
+
+
+def test_zum_messen_steht_die_zeichnung_der_fremden_breite_daneben(reihen):
+    assert reihen["probe"] == {
+        "reihen": ["480px", "360px"],
+        "bleibt": True,
+        "ausDemFluss": "absolute",
+        "danach": "",
+    }
+    assert reihen["eingepasst"] == ["480px", "360px"]

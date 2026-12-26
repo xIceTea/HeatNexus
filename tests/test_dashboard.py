@@ -178,6 +178,8 @@ def test_rueckfrage_nur_bei_eingriffen(muster):
     assert muster.rueckfrage("Gewählter Brennstoff")
     # Harmlose Werte bleiben ohne Nachfrage – sonst klickt man sie blind weg.
     assert muster.rueckfrage("WW Einmalladung") == ""
+    # Der Satz schließt wie jeder deutsche Text mit dem Zeichen U+201C.
+    assert not [text for _, text in muster.RUECKFRAGE if "\u201d" in text]
     assert muster.rueckfrage("Kesseltemperatur Ist") == ""
 
 
@@ -971,7 +973,7 @@ def test_in_fremder_sprache_bleibt_im_dashboard_nichts_deutsch(
     liste = [*badges.uebersicht_anlagenbadges([fremd, zweite], uebersetze=woerter), *kopf]
     uebersetzt = uebersetze_baum({"badges": liste}, woerter, LOVELACE_FELDER)
     kurz = {b["name"].split(" · ")[-1] for b in uebersetzt["badges"]}
-    feste = ("Kessel", "Vorrat", "Asche", "Reinigung", "Hauptreinigung", "Wartung")
+    feste = ("Kessel", "Vorratsbehälter", "Asche", "Reinigung", "Hauptreinigung", "Wartung")
     kurz |= {b["name"].split(" · ")[0] for b in uebersetzt["badges"]}
     deutsch = sorted(kurz & {*feste, "Außen", "Automatik"})
     assert not deutsch, f"{sprache}: Badges ohne Übersetzung: {deutsch}"

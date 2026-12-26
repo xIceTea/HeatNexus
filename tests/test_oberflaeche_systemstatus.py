@@ -37,7 +37,7 @@ def anordnung() -> dict:
         "Eigene Reihenfolge gilt",
         "Neue Einträge an ihrem Standardplatz, unbekannte fallen weg",
         "Anordnung: Plaketten oben, je Eintrag ein Rahmen",
-        "Anordnung: Pfeile nach oben und unten, am Rand gesperrt, kein Entfernen",
+        "Anordnung: Pfeile nach oben und unten, am Rand gesperrt, Entfernen nur an Werten",
         "Anordnung: Inhalt gesperrt",
         "Anordnung: die Regelung zieht als Ganzes",
         "Nach unten tauscht mit der Nachbarin",

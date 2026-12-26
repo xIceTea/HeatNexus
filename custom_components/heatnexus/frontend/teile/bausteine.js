@@ -14,6 +14,9 @@ import { ablegen } from "../ordnung.js";
 /** Welche Klappkarten offen sind, für die Browsersitzung: Home Assistant baut das Panel nach jedem Seitenwechsel neu. */
 const FALT_SPEICHER = "heatnexus.klappkarten";
 
+// So lange leuchtet ein angesprungenes Element auf, in Millisekunden.
+const AUFLEUCHTEN_MS = 1600;
+
 // Diese Methoden laufen immer am Element selbst, auch aus der Sicht einer Anlage heraus:
 // Sie zeichnen die ganze Fläche oder wählen die Sprache selbst.
 const AM_ELEMENT = new Set(["_zeichnen", "_aufbauen", "_aktualisieren", "_sicht", "_inSprache"]);
@@ -244,6 +247,7 @@ export const BausteineMixin = (Basis) =>
       return el;
     }
 
+    /** Eine Karte mit Überschrift; Vorleser hören sie als Gruppe und damit, wozu eine Taste darin gehört. */
     _karte(titel, hilfe) {
       const karte = document.createElement("div");
       karte.className = "karte";
@@ -252,6 +256,10 @@ export const BausteineMixin = (Basis) =>
         kopf.className = "kartenkopf";
         const ueberschrift = document.createElement("h2");
         ueberschrift.textContent = titel;
+        this._kartenZaehler = (this._kartenZaehler || 0) + 1;
+        ueberschrift.id = `karten-titel-${this._kartenZaehler}`;
+        karte.setAttribute("role", "group");
+        karte.setAttribute("aria-labelledby", ueberschrift.id);
         kopf.appendChild(ueberschrift);
         const text = hilfe || (this._hilfe && this._hilfe[titel]);
         if (text) kopf.appendChild(this._fragezeichen(titel, text));
@@ -265,15 +273,15 @@ export const BausteineMixin = (Basis) =>
      *
      * Die Anlage bringt zu jeder Einstellung eine Erklärung mit – nur liegt die
      * Anleitung beim Heizen selten daneben. Der Text kommt aus der Integration;
-     * abschalten lässt er sich in den Optionen.
+     * abschalten lässt er sich in den Optionen. `name` steht für Vorleser anstelle des Titels.
      */
-    _fragezeichen(titel, text) {
+    _fragezeichen(titel, text, name = titel) {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "fragezeichen";
       taste.textContent = this._t("?");
       taste.title = this._t("Erklärung");
-      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(titel) }));
+      taste.setAttribute("aria-label", this._tMit("Erklärung zu {titel}", { titel: this._t(name) }));
       taste.addEventListener("click", (ereignis) => {
         ereignis.stopPropagation();
         // Eine Funktion liefert den Text erst beim Öffnen, für Erklärungen, die vom Zustand abhängen.
@@ -332,7 +340,13 @@ export const BausteineMixin = (Basis) =>
         titel.id = titel.id || `dialog-titel-${this._dialogZaehler}`;
         dialog.setAttribute("aria-labelledby", titel.id);
       }
+      const frage = dialog.querySelector(".dialog-text");
+      if (frage) {
+        frage.id = frage.id || `dialog-text-${(this._dialogZaehler = (this._dialogZaehler || 0) + 1)}`;
+        dialog.setAttribute("aria-describedby", frage.id);
+      }
       const ausloeser = this.shadowRoot.activeElement || null;
+      const ausloeserFinden = ausloeser && this._fokusStelle(ausloeser);
       const abbruch = new AbortController();
       const stapel = this._dialogStapel || (this._dialogStapel = []);
       let offen = true;
@@ -344,6 +358,7 @@ export const BausteineMixin = (Basis) =>
         const stelle = stapel.indexOf(abbrechen);
         if (stelle >= 0) stapel.splice(stelle, 1);
         if (ausloeser && this.shadowRoot.contains(ausloeser)) ausloeser.focus();
+        else if (ausloeser && !this.shadowRoot.querySelector(".schleier")) ausloeserFinden()?.focus({ preventScroll: true });
       };
       const abbrechen = () => {
         if (!offen) return;
@@ -354,6 +369,8 @@ export const BausteineMixin = (Basis) =>
         if (stapel[stapel.length - 1] !== abbrechen) return;
         if (ereignis.key === "Escape") abbrechen();
         else if (ereignis.key === "Tab") this._fokusHalten(dialog, ereignis);
+        // Wer Enter gedrückt hält, öffnet das Fenster und bestätigte es sonst im selben Zug.
+        else if (ereignis.key === "Enter" && ereignis.repeat) ereignis.preventDefault();
       };
       document.addEventListener("keydown", beiTaste, { signal: abbruch.signal });
       schleier.addEventListener(
@@ -364,12 +381,37 @@ export const BausteineMixin = (Basis) =>
         { signal: abbruch.signal }
       );
       this._radImFensterHalten(schleier, abbruch.signal);
+      this._scrollbarMerken(dialog, abbruch.signal);
       stapel.push(abbrechen);
       this.shadowRoot.appendChild(schleier);
       // Ein Fenster beginnt oben; der Fokus auf einer Taste der unteren Leiste scrollt es nicht dorthin.
       if (fokus) fokus.focus({ preventScroll: true });
       dialog.scrollTop = 0;
       return zu;
+    }
+
+    /** `scrollt` am Fenster, solange sein Inhalt nicht ganz hineinpasst; dann trägt die Leiste unten einen Schatten. */
+    _scrollbarMerken(dialog, signal) {
+      if (typeof ResizeObserver === "undefined") return;
+      const beobachter = new ResizeObserver(() => dialog.classList.toggle("scrollt", dialog.scrollHeight > dialog.clientHeight + 1));
+      beobachter.observe(dialog);
+      signal.addEventListener("abort", () => beobachter.disconnect());
+    }
+
+    /**
+     * Findet ein Bedienelement nach einem Neuaufbau wieder: gleiche Art, gleicher Text, gleiche Stelle.
+     * Zahlen zählen nicht, sie ändern sich. Ist es weg, kommt der gewählte Reiter.
+     */
+    _fokusStelle(knoten) {
+      const merkmal = (e) =>
+        (e.textContent || e.getAttribute("aria-label") || e.title || "").replace(/[\d.,−-]+/g, "");
+      const [rolle, text] = [knoten.getAttribute("role"), merkmal(knoten)];
+      const gleiche = () =>
+        [...this.shadowRoot.querySelectorAll(knoten.tagName)].filter(
+          (e) => e.getAttribute("role") === rolle && merkmal(e) === text && !e.closest(".schleier")
+        );
+      const stelle = gleiche().indexOf(knoten);
+      return () => gleiche()[stelle] || this.shadowRoot.querySelector(".reiter")?.querySelector('[aria-selected="true"]');
     }
 
     /** Mausrad und Wischen bewegen nur das Fenster; die Seite dahinter bleibt stehen, auch am Ende der Liste. */
@@ -440,6 +482,21 @@ export const BausteineMixin = (Basis) =>
       return lagen.length > 0;
     }
 
+    /** Rollt ein Element ins Bild, gibt ihm den Fokus und lässt es kurz aufleuchten. */
+    _anspringen(ziel) {
+      if (ziel.tagName !== "BUTTON" && !ziel.getAttribute("tabindex")) ziel.setAttribute("tabindex", "-1");
+      ziel.focus({ preventScroll: true });
+      ziel.classList.add("angesprungen");
+      setTimeout(() => ziel.classList.remove("angesprungen"), AUFLEUCHTEN_MS);
+      const ruhig = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      // Ein Bild später: Ein Aufbau an Ort und Stelle setzt danach noch die alte Lage der Seite.
+      requestAnimationFrame(() => {
+        // Was fast das Bild füllt, beginnt oben; mittig stünde sein Titel außerhalb.
+        const block = ziel.offsetHeight > window.innerHeight / 2 ? "start" : "center";
+        if (ziel.scrollIntoView) ziel.scrollIntoView({ block, behavior: ruhig ? "auto" : "smooth" });
+      });
+    }
+
     /** Schließt alle offenen Fenster, zuletzt geöffnetes zuerst; der Abbau der Oberfläche ruft es. */
     _dialogeSchliessen() {
       const stapel = this._dialogStapel || [];
@@ -458,15 +515,16 @@ export const BausteineMixin = (Basis) =>
      * mit „Nach vorn“, „Nach hinten“, Trenner und „Entfernen“, wie am Rahmen eines Reiters (`_reiterGriffe`).
      * `sichtbar` ist die Reihenfolge der gezeigten Kennungen; am Rand ist der Pfeil gesperrt. Mit `senkrecht`
      * zeigen die Pfeile nach oben und unten; ohne `entfernen` fehlen Trenner und „Entfernen“.
+     * `name` nennt Vorlesern den Eintrag, zu dem die Tasten gehören.
      */
-    _schieberahmen(inhalt, { kennung, sichtbar, schieben, entfernen, senkrecht = false }) {
+    _schieberahmen(inhalt, { kennung, name = "", sichtbar = [], schieben, entfernen, senkrecht = false }) {
       const stelle = sichtbar.indexOf(kennung);
       const griff = (symbol, titel, gesperrt, aktion) => {
         const taste = document.createElement("button");
         taste.type = "button";
         taste.className = "reiter-griff";
         taste.title = this._t(titel);
-        taste.setAttribute("aria-label", this._t(titel));
+        taste.setAttribute("aria-label", [this._t(titel), name].filter(Boolean).join(": "));
         taste.disabled = gesperrt;
         taste.appendChild(this._symbolKnoten(symbol));
         taste.addEventListener("click", aktion);
@@ -486,24 +544,25 @@ export const BausteineMixin = (Basis) =>
       trenner.className = "trenner";
       const leiste = document.createElement("div");
       leiste.className = "schiebeleiste";
-      leiste.append(
+      if (schieben) leiste.append(
         senkrecht ? pfeil("mdi:chevron-up", "Nach oben", -1) : pfeil("mdi:chevron-left", "Nach vorn", -1),
         senkrecht ? pfeil("mdi:chevron-down", "Nach unten", 1) : pfeil("mdi:chevron-right", "Nach hinten", 1)
       );
-      if (entfernen) leiste.append(trenner, griff("mdi:close", "Entfernen", false, entfernen));
+      if (schieben && entfernen) leiste.append(trenner);
+      if (entfernen) leiste.append(griff("mdi:close", "Entfernen", false, entfernen));
       const rahmen = document.createElement("div");
       rahmen.className = "schieberahmen";
       rahmen.append(inhalt, leiste);
       return rahmen;
     }
 
-    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung. */
-    _plusTaste(beschriftung, titel, aktion) {
+    /** Eine beschriftete Taste „+ …“ im Kopf einer Karte in der Anordnung; `karte` nennt Vorlesern die Karte. */
+    _plusTaste(beschriftung, titel, aktion, karte) {
       const taste = document.createElement("button");
       taste.type = "button";
       taste.className = "befund-plus";
       taste.title = this._t(titel);
-      taste.setAttribute("aria-label", this._t(titel));
+      taste.setAttribute("aria-label", [this._t(titel), karte && this._t(karte)].filter(Boolean).join(": "));
       taste.textContent = this._t(beschriftung);
       taste.addEventListener("click", aktion);
       return taste;
@@ -549,6 +608,7 @@ export const BausteineMixin = (Basis) =>
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
      * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl; steht sonst nichts im Fenster, ist sie offen.
      * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
     _wahlfenster({ klasse, titel, ort, hinweis, gruppen, gewaehlt, umschalten, standard }) {
@@ -566,12 +626,21 @@ export const BausteineMixin = (Basis) =>
       liste.appendChild(knoten("div", "befund-leise", this._t(hinweis)));
       const alle = [];
       gruppen.forEach((gruppe) => {
-        const kopf = knoten("div", "imblick-gruppe", gruppe.titel);
-        kopf.dataset.roh = "";
-        liste.appendChild(kopf);
+        if (!gruppe.zeilen.length) return;
+        const kopf = knoten(gruppe.zu ? "summary" : "div", "imblick-gruppe");
+        const name = knoten("span", "", gruppe.titel);
+        name.dataset.roh = "";
+        kopf.appendChild(name);
+        const bereich = gruppe.zu ? knoten("details", "imblick-weitere") : liste;
+        if (gruppe.zu) {
+          kopf.append(knoten("span", "imblick-anzahl", String(gruppe.zeilen.length)), this._symbolKnoten("mdi:chevron-down", "pfeil"));
+          bereich.open = !gruppen.some((andere) => !andere.zu && andere.zeilen.length);
+          liste.appendChild(bereich);
+        }
+        bereich.appendChild(kopf);
         gruppe.zeilen.forEach(([zeile, wahl]) => {
           alle.push([zeile, wahl]);
-          liste.appendChild(zeile);
+          bereich.appendChild(zeile);
         });
       });
       const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;

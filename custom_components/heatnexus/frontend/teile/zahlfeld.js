@@ -30,6 +30,13 @@ export function stufe(feld, richtung, start) {
   return true;
 }
 
+/** Minus und Plus für Vorleser benennen; ein neuer Name am Feld gilt auch für seine Tasten. */
+export function zahlTastenBenennen(huelle, name, t) {
+  const [minus, plus] = huelle.querySelectorAll(".zahl-taste");
+  minus.setAttribute("aria-label", `${name}: ${t("verringern")}`);
+  plus.setAttribute("aria-label", `${name}: ${t("erhöhen")}`);
+}
+
 /** Das Feld zwischen Minus und Plus. Ohne `schieben` meldet eine Taste `input` und `change` wie getippt. */
 export function zahlHuelle(feld, { t, name, einheit = null, start, schieben = null }) {
   const huelle = document.createElement("div");
@@ -40,13 +47,12 @@ export function zahlHuelle(feld, { t, name, einheit = null, start, schieben = nu
       if (!stufe(feld, richtung, start)) return;
       ["input", "change"].forEach((art) => feld.dispatchEvent(new Event(art, { bubbles: true })));
     });
-  const taste = (richtung, zeichen, beschriftung) => {
+  const taste = (richtung, zeichen) => {
     const knopf = document.createElement("button");
     knopf.type = "button";
     knopf.className = "zahl-taste";
     knopf.textContent = zeichen;
     knopf.disabled = Boolean(feld.disabled);
-    knopf.setAttribute("aria-label", `${name}: ${t(beschriftung)}`);
     knopf.addEventListener("click", () => druecken(richtung));
     return knopf;
   };
@@ -59,6 +65,7 @@ export function zahlHuelle(feld, { t, name, einheit = null, start, schieben = nu
   zeichen.className = "zahl-einheit";
   if (typeof einheit === "string") zeichen.textContent = einheit;
   wert.append(feld, zeichen);
-  huelle.append(taste(-1, "−", "verringern"), wert, taste(1, "+", "erhöhen"));
+  huelle.append(taste(-1, "−"), wert, taste(1, "+"));
+  zahlTastenBenennen(huelle, name, t);
   return huelle;
 }
