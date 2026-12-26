@@ -137,7 +137,7 @@ export const DARSTELLUNG = `
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche);
   }
   .darstellung-wahl.kompakt .darstellung-muster {
-    justify-content: center; align-items: center; text-align: center; padding: 6px;
+    justify-content: center; align-items: center; text-align: center; min-height: var(--hn-hoehe-feld); padding: 6px;
     border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); background: none; color: var(--hn-gedaempft);
   }
   .darstellung-wahl.kompakt .darstellung-muster:hover { color: var(--hn-text); }

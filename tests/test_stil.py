@@ -19,6 +19,7 @@ def _regel(auswahl: str) -> str:
     """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
     muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
     treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
+    treffer = treffer or re.search(re.escape(auswahl) + r",[^{}]*\{([^}]*)\}", STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
@@ -809,10 +810,18 @@ def test_vor_einem_trenner_steht_keine_zweite_linie():
     assert "border-bottom-color: transparent" in treffer.group(2)
 
 
-def test_die_tasten_am_zahlenfeld_sind_am_telefon_44_pixel_gross():
-    """Kleinere Ziele trifft ein Finger schlecht."""
-    masse = re.findall(r"\.zahl-taste \{[^}]*?width: (\d+)px; height: (\d+)px", STIL)
-    assert masse == [("40", "38"), ("44", "44")]
+def test_felder_und_segmente_sind_ueberall_gleich_hoch():
+    """Eine Rolle für alle; kleinere Ziele trifft ein Finger schlecht."""
+    hoehe = "var(--hn-hoehe-feld)"
+    assert "--hn-hoehe-feld: 44px;" in STIL
+    assert f"width: 44px; height: {hoehe};" in _regel(".zahl-taste")
+    for auswahl in (
+        ':where(select, input:not([type="checkbox"], [type="range"], [type="color"]))',
+        ".darstellung-wahl.kompakt .darstellung-muster",
+        ".zahl-feld",
+        ".hilfe-suchfeld",
+    ):
+        assert f"height: {hoehe};" in _regel(auswahl), auswahl
 
 
 def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():

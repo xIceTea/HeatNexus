@@ -21,9 +21,7 @@ export const DIALOG = `
   .dialog.erklaerung { max-width: 520px; }
   .dialog.erklaerung .dialog-text { max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; }
   .dialog-zahl-zeile { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: var(--hn-schrift-14); }
-  .dialog-zahl { width: 96px; padding: 8px 10px; border-radius: var(--hn-radius-feld);
-    border: 1px solid var(--hn-linie); background: var(--hn-flaeche);
-    color: var(--hn-text); font-size: var(--hn-schrift-14); }
+  .dialog-zahl { width: 96px; }
   .dialog-leiste { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
   /* Ein Fenster ist höchstens so hoch wie der Bildschirm und scrollt in sich. Die Leiste mit
      Schließen und Übernehmen klebt unten; sie reicht über den Innenabstand bis an den Rand. */

@@ -8,7 +8,7 @@ export const EINSTELLUNGEN = `
   .es-kopf h1 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; line-height: 1.25; outline: none; }
   .es-kopf .unterzeile { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .es-ansicht { flex: none; }
-  .es-ansicht button { width: 44px; min-height: 44px; padding: 0; --mdc-icon-size: 20px; }
+  .es-ansicht button { width: 44px; padding: 0; --mdc-icon-size: 20px; }
   .es-koerper {
     display: flex; flex-direction: column; gap: 16px;
     box-sizing: border-box; width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 16px 24px;
@@ -131,16 +131,12 @@ export const EINSTELLUNGEN = `
 
   .es-schalter { justify-content: flex-end; width: 52px; height: 44px; }
   .es-segment { flex: none; max-width: 100%; }
-  .es-segment button, .es-dialog .dialog-taste { min-height: 44px; }
+  .es-dialog .dialog-taste { min-height: 44px; }
   .es-segment button[aria-checked="true"] {
     background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
-  .es-eingabe {
-    box-sizing: border-box; width: 260px; max-width: 100%; min-height: 44px; padding: 8px 10px;
-    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld);
-    background: var(--hn-flaeche); color: inherit; font: inherit; font-size: var(--hn-schrift-14);
-  }
+  .es-eingabe { width: 260px; max-width: 100%; }
   .es-eingabe option { background: var(--hn-karte); color: var(--hn-text); }
   .es-eingabe[aria-invalid="true"] { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
   .es-eingabehuelle { max-width: 100%; }

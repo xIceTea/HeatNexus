@@ -373,7 +373,6 @@ export const BEFUND = `
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) { grid-column: 2 / 4; width: 100%; text-overflow: ellipsis; }
   .befund-felder .dialog-zahl:disabled:not(.befund-datum) + span { display: none; }
   .befund-felder .dialog-zahl:disabled::placeholder { font-size: var(--hn-schrift-13); }
-  .befund-felder select.dialog-zahl { font: inherit; }
   /* Eingabefenster: Umschalter über die ganze Breite, Felder rechts, das Ergebnis als ruhige Zeile. */
   .befund-form .befund-felder { grid-template-columns: minmax(0, 1fr) auto auto; margin-top: 12px; }
   .befund-form .befund-felder .befund-datum, .befund-form .befund-felder .befund-text { grid-column: 2 / 4; justify-self: end; }
@@ -381,7 +380,7 @@ export const BEFUND = `
   .befund-form .dialog-zahl:not(.befund-text, select) { text-align: right; }
   .befund-form > .befund-umschalter { display: flex; margin: 0 0 12px; }
   .befund-modus > .befund-umschalter { display: flex; margin: 12px 0 0; }
-  .befund-form .befund-umschalt { flex: 1; min-height: 38px; font-weight: 600; }
+  .befund-form .befund-umschalt { flex: 1; font-weight: 600; }
   .befund-mehr > summary {
     display: flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; list-style: none;
     font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); cursor: pointer;

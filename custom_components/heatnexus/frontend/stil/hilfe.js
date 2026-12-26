@@ -5,13 +5,12 @@ export const HILFE = `
   .hilfe-seite > * { margin: 0 0 12px; }
   .hilfe-seite [hidden] { display: none; }
   .hilfe-suchfeld {
-    display: flex; align-items: center; gap: 10px; height: 48px; box-sizing: border-box; padding: 0 14px;
+    display: flex; align-items: center; gap: 10px; height: var(--hn-hoehe-feld); box-sizing: border-box; padding: 0 14px;
     border-radius: var(--hn-radius-karte); background: var(--hn-flaeche); color: var(--hn-gedaempft); --mdc-icon-size: 20px;
   }
   .hilfe-suchfeld:focus-within { box-shadow: 0 0 0 2px var(--hn-akzent); }
   .hilfe-suche {
-    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--hn-text);
-    font: inherit; font-size: var(--hn-schrift-17); -webkit-appearance: none; appearance: none;
+    flex: 1; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; outline: none; background: none; color: var(--hn-text); -webkit-appearance: none; appearance: none;
   }
   .hilfe-gitter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   @container hilfe (min-width: 640px) { .hilfe-gitter { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

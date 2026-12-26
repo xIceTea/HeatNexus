@@ -136,6 +136,8 @@ export const GRUND = `
     --hn-neu: #ffc107;
     --hn-neu-rand: color-mix(in srgb, var(--hn-neu) 60%, var(--hn-dunkle-schrift));
     --hn-gesperrt: 0.38;
+    /* Eingabefeld, Zahlenfeld und Segment sind überall so hoch. */
+    --hn-hoehe-feld: 44px;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;
     --hn-radius-taste: 10px;

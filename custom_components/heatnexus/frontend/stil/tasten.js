@@ -34,11 +34,15 @@ export const TASTEN = `
       transform: scale(0.98);
     }
   }
-  select {
-    width: 100%; padding: 9px 10px; border-radius: var(--hn-radius-feld);
+  /* Eingabefelder; ohne Gewicht, damit eine Klasse nur Breite oder Schrift nennt. */
+  :where(select, input:not([type="checkbox"], [type="range"], [type="color"])) {
+    min-height: var(--hn-hoehe-feld); padding: 8px 10px; border-radius: var(--hn-radius-feld);
     background: var(--hn-flaeche); color: inherit;
-    border: 1px solid var(--hn-linie); font: inherit;
+    border: 1px solid var(--hn-linie); font: inherit; font-size: var(--hn-schrift-14);
   }
+  select { width: 100%; }
+  /* Segmente; bricht der Text um, wächst die Taste. */
+  :is(.automatik-segment, .automatik-tagwahl, .zp-reiter, .befund-umschalter) > button { min-height: var(--hn-hoehe-feld); }
   /* Kästchen zum Ankreuzen, überall gleich. */
   input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--hn-akzent); }
   .rueckmeldung { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); min-height: 14px; }
