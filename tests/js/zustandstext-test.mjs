@@ -55,8 +55,8 @@ flaeche._hass.formatEntityState = (zustand) => (zustand.state === "bereit" ? "Ak
 flaeche._zustaende = undefined;
 assert.equal(flaeche._text("sensor.status"), "Aktiv");
 // Die Automatik kürzt im Attribut ab; die Anzeige schreibt es aus.
-assert.equal(begruendungstext("Der Heizkreis ist an der Steuerung aus, AT 23,4 °C."), "Der Heizkreis ist an der Steuerung aus, außen 23,4\u202f°C.");
-assert.equal(begruendungstext("Heizt nach Programm – gedämpfte AT −2,0 °C"), "Heizt nach Programm – gedämpfte Außentemperatur −2,0\u202f°C");
-assert.equal(begruendungstext("AT laut Prognose über 18,0 °C"), "Außentemperatur laut Prognose über 18,0\u202f°C");
+assert.equal(begruendungstext("Der Heizkreis ist an der Steuerung aus, AT 23,4 °C."), "Der Heizkreis ist an der Steuerung aus, außen 23,4 °C.");
+assert.equal(begruendungstext("Heizt nach Programm – gedämpfte AT −2,0 °C"), "Heizt nach Programm – gedämpfte Außentemperatur −2,0 °C");
+assert.equal(begruendungstext("AT laut Prognose über 18,0 °C"), "Außentemperatur laut Prognose über 18,0 °C");
 assert.equal(begruendungstext(undefined), "");
 console.log("ok");

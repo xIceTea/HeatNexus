@@ -23,7 +23,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
           art: "empfehlung",
           symbol: "mdi:lightbulb-on-outline",
           text: `${this._t("Empfehlung")} · ${this._t(ZUSTAENDE[empfehlung.state])}`,
-          grund: begruendungstext(empfehlung.attributes.begruendung),
+          grund: begruendungstext(schmalVorGrad(empfehlung.attributes.begruendung || "")),
           offen: true,
         };
       }
@@ -33,7 +33,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
           art,
           symbol: AUTOMATIK_SYMBOLE[art] || "mdi:robot-outline",
           text: schmalVorGrad(zustand.attributes.kurz || ""),
-          grund: begruendungstext(zustand.attributes.begruendung),
+          grund: begruendungstext(schmalVorGrad(zustand.attributes.begruendung || "")),
           offen: false,
         };
       }
@@ -43,7 +43,7 @@ export const SchaubildAutomatikMixin = (Basis) =>
         art: zustand.state,
         symbol: AUTOMATIK_SYMBOLE[zustand.state] || "mdi:robot-outline",
         text: (zustand.attributes.kurz && schmalVorGrad(zustand.attributes.kurz)) || `${this._t("Automatik")} · ${this._t(ZUSTAENDE[zustand.state])}`,
-        grund: begruendungstext(zustand.attributes.begruendung),
+        grund: begruendungstext(schmalVorGrad(zustand.attributes.begruendung || "")),
         offen: false,
       };
     }

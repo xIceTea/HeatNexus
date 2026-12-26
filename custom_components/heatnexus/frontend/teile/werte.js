@@ -36,7 +36,7 @@ export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u20
 
 /** Eine Begründung der Automatik für die Anzeige: „AT“ ausgeschrieben. Attribut und Protokoll behalten die Kurzform. */
 export const begruendungstext = (text) =>
-  schmalVorGrad(text || "")
+  String(text || "")
     .replace(/, AT (?=[−-]?\d)/g, ", außen ")
     .replace(/\bAT\b/g, "Außentemperatur");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
