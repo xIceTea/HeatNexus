@@ -19,6 +19,7 @@ from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
+from .client.gemeinsam import produktkennung
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import ausstehend, laufzeitdaten
@@ -59,10 +60,9 @@ _PERSON_IM_TEXT = re.compile(r"\bperson\.[a-z0-9_]+")
 
 def _steuerung(info: dict) -> dict:
     """`info/deviceinfo` geschwärzt, dazu die Produktkennung: Sie wählt den Update-Kanal."""
-    seriennummer = str(info.get("serialnumber") or "")
     steuerung = async_redact_data(dict(info), ZU_SCHWAERZEN)
-    if len(seriennummer) > 6 and seriennummer[:6].isdigit():
-        steuerung["produktkennung"] = seriennummer[:6]
+    if kennung := produktkennung(info):
+        steuerung["produktkennung"] = kennung
     return steuerung
 
 

@@ -100,4 +100,24 @@ ergebnis.ohneWahl = {
   huellen: karteOhne.querySelectorAll(".schaubild").length,
 };
 
+// Zum Messen steht die Zeichnung der fremden Breite daneben; das Bild selbst bleibt samt Fokus stehen.
+const messend = panel({});
+const karteMessend = messend._schaubild(anlage);
+beobachter.at(-1).melden(2000);
+const rahmen = karteMessend.querySelector(".schaubild-strang");
+let weite = 732;
+let probe = null;
+globalThis.getComputedStyle = () => ({ paddingLeft: "16px", paddingRight: "16px" });
+rahmen.getBoundingClientRect = () => ({ width: weite });
+rahmen.cloneNode = () => document.createElement("div");
+rahmen.before = (knoten) => { probe = knoten; };
+const vorherige = rahmen.children[0];
+const loesen = rahmen.proben?.();
+ergebnis.probe = probe && {
+  reihen: breiten(probe), bleibt: rahmen.children[0] === vorherige, ausDemFluss: rahmen.style.position,
+  danach: (loesen(), rahmen.style.position),
+};
+rahmen.einpassen?.();
+ergebnis.eingepasst = breiten(karteMessend);
+
 console.log(JSON.stringify(ergebnis));

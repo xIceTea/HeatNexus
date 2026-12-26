@@ -1005,7 +1005,7 @@ async def test_gezieltes_nachlesen_meldet_nur_was_ankam(client, monkeypatch):
     """Sonst überschriebe das Nachfassen einen gültigen Wert mit einem leeren."""
 
     async def get(url, semaphore=None):
-        if url.endswith("/1/60/0/2/81/0"):
+        if "/1/60/0/2/81/0" in url:
             raise TimeoutError("keine Antwort")
         return {"value": "42"}, 200
 

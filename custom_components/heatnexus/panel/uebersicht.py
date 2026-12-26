@@ -29,6 +29,7 @@ from .steuerung import (
     bereitet_warmwasser,
     kaminkehrer_bedienung,
     ladeteil,
+    puffer_hilfe,
     warmwasser_bedienung,
     warmwasser_rueckfrage,
     warmwasser_sperre,
@@ -171,7 +172,9 @@ def _schnellzugriff_eintrag(
         "titel": beschriftung,
         "symbol": symbol,
         "frage": rueckfrage(mustername(treffer)),
-        "hilfe": hilfe_zu(treffer) or hilfe_zu(treffer, beschriftung),
+        "hilfe": hilfe_zu(treffer)
+        or hilfe_zu(treffer, beschriftung)
+        or puffer_hilfe(treffer, teil),
     }
     if _passt(beschriftung, WARMWASSER):
         eintrag.update(warmwasser_bedienung(alle, teil["entitaeten"]))
@@ -229,6 +232,8 @@ def schnellzugriff(anlage: dict[str, Any], alle: list[dict[str, Any]]) -> list[d
                 continue
             eintrag = _schnellzugriff_eintrag(treffer, teil, beschriftung, symbol, alle)
             eintrag["kennung"] = _tastenkennung(teil, art)
+            if art == BETRIEBSWAHL and rolle(teil) == "kessel":
+                eintrag["kesselwahl"] = True
             eintraege.append(eintrag)
     _vorgabe_setzen(eintraege)
     # Den Anlagenteil nennt nur, wer sich sonst nicht unterscheiden ließe.

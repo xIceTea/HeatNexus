@@ -303,7 +303,9 @@ export const WerteMixin = (Basis) =>
       element.classList.add("klickbar");
       element.setAttribute("role", "button");
       element.setAttribute("tabindex", "0");
-      const oeffnen = () => {
+      const oeffnen = (ereignis) => {
+        // Nach Tipp oder Klick gäbe Home Assistant den Fokus zurück, und sein Rahmen bliebe an der Kachel stehen.
+        if (ereignis.detail) element.blur();
         this.dispatchEvent(
           new CustomEvent("hass-more-info", {
             detail: { entityId: entity },
@@ -316,7 +318,7 @@ export const WerteMixin = (Basis) =>
       element.addEventListener("keydown", (ereignis) => {
         if (ereignis.key === "Enter" || ereignis.key === " ") {
           ereignis.preventDefault();
-          oeffnen();
+          oeffnen(ereignis);
         }
       });
       return element;

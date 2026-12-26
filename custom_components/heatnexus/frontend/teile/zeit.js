@@ -97,6 +97,13 @@ export function kalendertagText(tag, hass, sprache) {
   return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
 }
 
+/** Der Monat eines Kalendertags „JJJJ-MM-TT“, ausgeschrieben; mit `jahr` auch die Jahreszahl. */
+export function monatText(tag, hass, sprache, jahr = false) {
+  const [j, monat] = String(tag).split("-").map(Number);
+  const optionen = { month: "long", ...(jahr ? { year: "numeric" } : {}) };
+  return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(j, monat - 1, 1)));
+}
+
 /** Der Wochentag eines Kalendertags „JJJJ-MM-TT“, ausgeschrieben. */
 export function wochentagText(tag, hass, sprache) {
   const [jahr, monat, wert] = String(tag).split("-").map(Number);

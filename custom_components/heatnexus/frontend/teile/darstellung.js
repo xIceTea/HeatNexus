@@ -23,7 +23,7 @@ import { farbe } from "../zeitprogramm.js";
 
 // Wahlen ohne Vorschaubild: eine schmale Leiste aus Tasten nebeneinander.
 const KOMPAKT = new Set([
-  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "plaketten", "zeitprogramme", "zp_karten",
+  "helligkeit", "strang_groesse", "werte_lage", "werte_groesse", "puffer_werte", "verbindung", "verbindung_ms", "plaketten", "kreisfarbe", "zeitprogramme", "zp_karten",
 ]);
 
 // Die Vorschau einer Farbskala: Warmwasser in gleichen Schritten über die ganze Spanne.
@@ -298,6 +298,10 @@ export const DarstellungMixin = (Basis) =>
         [
           this._t("Verbindung"),
           ...this._verbindungWahl(wahl),
+        ],
+        [
+          this._t("Kacheln der Heizkreise"),
+          wahl(this._t("Kacheln der Heizkreise"), "kreisfarbe", "kreisfarbe"),
         ],
       ];
       if (this._anlagen().length > 1) {

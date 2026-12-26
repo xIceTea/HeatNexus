@@ -189,6 +189,7 @@ export const SteuerungMixin = (Basis) =>
     // Sollwertregler
     const regler = document.createElement("div");
     regler.className = "regler";
+    regler.dataset.stelle = "voruebergehend";
     const runter = document.createElement("button");
     runter.type = "button";
     runter.textContent = this._t("−");
@@ -291,6 +292,7 @@ export const SteuerungMixin = (Basis) =>
     }
     if (kreis.dauerhaft) {
       const zeile = this._zahlFeld("Behaglichkeitskorrektur", kreis.dauerhaft, kreis.dauerhaft_hilfe);
+      zeile.dataset.stelle = "dauerhaft";
       // Nicht jeder Browser kennt die deutsche Silbentrennung; das weiche Trennzeichen setzt den Strich überall.
       const wort = zeile.querySelector(".titel").querySelector("span");
       wort.textContent = wort.textContent.replace("keitskorrektur", "keits\u00adkorrektur");
@@ -358,7 +360,7 @@ export const SteuerungMixin = (Basis) =>
       hinweis.className = "hinweis";
       karte.appendChild(hinweis);
       this._bindungen.push(() => {
-        const zustand = this._warmwasserSperre(wasser.sperre);
+        const zustand = this._warmwasserSperre(wasser.sperre, wasser.taste);
         hinweis.hidden = !zustand;
         hinweis.textContent = zustand
           ? this._tMit("Bei „{zustand}“ lädt die Steuerung kein Warmwasser. Die Betriebswahl steht beim Heizkreis.", { zustand })
@@ -388,7 +390,9 @@ export const SteuerungMixin = (Basis) =>
       // Ausschaltpunkt der Ladung - sie nur anzuzeigen hiess, zum Verstellen
       // in die Entitaetsliste zu wechseln.
       if (wasser.laden_temperatur) {
-        karte.appendChild(this._zahlFeld("Ladetemperatur", wasser.laden_temperatur));
+        const feld = this._zahlFeld("Ladetemperatur", wasser.laden_temperatur);
+        feld.dataset.stelle = "ladetemperatur";
+        karte.appendChild(feld);
       }
       // Die Einschalthysterese: wie weit die Temperatur unter den Sollwert
       // fallen darf, bevor nachgeladen wird. Sie entscheidet mit, ob ein
@@ -404,7 +408,9 @@ export const SteuerungMixin = (Basis) =>
       // konnte: In der Übersicht ließ sich eine Ladung beenden, in der
       // Steuerung nicht.
       const titel = this._mitAnlagenteil(wasser.taste.titel, wasser);
-      karte.appendChild(this._bedientaste({ ...wasser.taste, titel }, true));
+      const taste = this._bedientaste({ ...wasser.taste, titel }, true);
+      taste.dataset.stelle = "laden";
+      karte.appendChild(taste);
     }
     return karte;
   }
@@ -530,7 +536,7 @@ export const SteuerungMixin = (Basis) =>
       zuletztGesendet = wert;
       const uebertragen = await this._uebertragen(
         rueckmeldung,
-        () => this._hass.callService("number", "set_value", { entity_id: entity, value: wert }),
+        () => this._stellen("number", "set_value", { entity_id: entity, value: wert }),
         () => {
           const jetzt = this._zustand(entity);
           return !!jetzt && Math.abs(Number(jetzt.state) - wert) < 0.05;
@@ -606,8 +612,8 @@ export const SteuerungMixin = (Basis) =>
     return soll !== undefined && soll !== null ? this._gradText(soll) : KEIN_WERT;
   }
 
-  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile. */
-  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel) {
+  /** `name` unterscheidet für Vorleser gleichnamige Felder verschiedener Anlagenteile; mit `frage` schreibt es erst nach Bestätigung. */
+  _auswahlFeld(titel, entity, hilfe, verwandte, name = titel, frage = "") {
     const feld = document.createElement("div");
     feld.className = "feld";
     const beschriftung = document.createElement("div");
@@ -621,14 +627,38 @@ export const SteuerungMixin = (Basis) =>
     if (text) beschriftung.appendChild(this._fragezeichen(titel, () => this._auswahlErklaerung(text, entity), name));
     const auswahl = document.createElement("select");
     auswahl.setAttribute("aria-label", this._t(name));
+    // Ein `select` kürzt lange Werte; in schmalen Kacheln zeigt sie dieser Text mit Umbruch darüber.
+    const anzeige = document.createElement("span");
+    anzeige.className = "auswahl-text";
+    anzeige.setAttribute("aria-hidden", "true");
+    const huelle = document.createElement("div");
+    huelle.className = "auswahl-huelle";
+    huelle.append(anzeige, auswahl);
+    let gezeigt = "";
+    const anzeigen = () => {
+      const gewaehlt = [...auswahl.children].find((option) => option.value === auswahl.value);
+      const wortlaut = gewaehlt ? gewaehlt.textContent : "";
+      if (wortlaut === gezeigt) return;
+      gezeigt = wortlaut;
+      // Nicht jeder Browser trennt deutsche Wörter; das weiche Trennzeichen setzt die Stelle.
+      anzeige.textContent = wortlaut.replace(/(?<=\p{L}{4})(?=funktion|betrieb|programm)/giu, "\u00ad");
+    };
     const rueckmeldung = document.createElement("div");
     rueckmeldung.className = "rueckmeldung";
-    feld.append(beschriftung, auswahl, rueckmeldung);
+    feld.append(beschriftung, huelle, rueckmeldung);
 
     auswahl.addEventListener("change", async () => {
       // Gesperrt im Rahmen in der Anordnung schreibt das Feld nichts an die Anlage.
       if (auswahl.closest("[inert]")) return;
       const gewaehlt = auswahl.value;
+      anzeigen();
+      if (frage && !(await this._bestaetigen(titel, frage, null, { ja: "Umstellen" }))) {
+        this._aktualisieren();
+        return;
+      }
+      // Während der Rückfrage kann ein neuer Stand das Feld zurückgestellt haben.
+      auswahl.value = gewaehlt;
+      anzeigen();
       if (verwandte && verwandte.entity) this._sollwertAbwarten(verwandte.entity);
       const angenommen = await this._uebertragen(
         rueckmeldung,
@@ -665,6 +695,7 @@ export const SteuerungMixin = (Basis) =>
       rueckmeldung.textContent = "";
       rueckmeldung.className = "rueckmeldung";
       if (zustand) auswahl.value = gemeldet ? "" : zustand.state;
+      anzeigen();
     });
     return feld;
   }

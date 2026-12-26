@@ -558,6 +558,29 @@ def test_empfehlen_schreibt_eine_absenkung_nicht(s, regel, mit_zurueck, erneuern
     assert steller.stand.eingriffe == 0
 
 
+@pytest.mark.parametrize("art", ["absenken", "absenkung_ende"])
+@pytest.mark.parametrize(
+    ("eingriffe", "umfeld", "frei"),
+    [
+        (0, {}, True),
+        (4, {}, False),
+        (0, {"empfehlen": True}, False),
+        (4, {"beobachten": True}, True),
+        (4, {"jetzt": JETZT + timedelta(days=1)}, True),
+    ],
+    ids=["frei", "budget", "empfehlen", "beobachten", "neuer_tag"],
+)
+def test_zulaessig_ist_was_auch_geschrieben_wuerde(s, regel, art, eingriffe, umfeld, frei):
+    """Ein Ende ist es immer; es braucht weder Zustimmung noch Tagesbudget."""
+    stand = s.Stand(tag=JETZT.date().isoformat(), eingriffe=eingriffe)
+    steller = s.Steller("/1/15/0", UML, Schreiber(), stand)
+    e = entscheidung(regel, regel.Aktion(art, soll=19.5, minuten=300))
+    kw = {"jetzt": JETZT, "budget": 4, "beobachten": False, "empfehlen": False, **umfeld}
+    zulaessig = steller.zulaessig(e, **kw)
+    assert zulaessig is (frei or art == "absenkung_ende")
+    assert ausfuehren(steller, e, **kw) is zulaessig
+
+
 def test_empfehlen_vermerkt_dieselbe_empfehlung_nur_einmal(s, regel):
     steller = s.Steller("/1/15/0", UML, Schreiber())
     e = entscheidung(regel, regel.Aktion("nur_ww"))

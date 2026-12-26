@@ -167,10 +167,12 @@ function erwarten(bedingung, text) {
   erwarten(pflege.querySelector(".befund-kachelzahl").textContent === "18.04.2026", "Datum der Kachel");
   erwarten(karte(element, "Restlaufzeiten"), "die Restlaufzeiten der Wärmepumpe fehlen");
   erwarten(!offen(karte(element, "Zählerstände")), "neben der Pflege sind die Zählerstände offen");
-  element._bestaetigen = async (titel, frage) => titel === "Verdampfer gereinigt" && frage.includes("Gütegrads");
-  const knopf = pflege.querySelectorAll(".zp-taste").find((k) => k.textContent === "Verdampfer gereinigt");
-  erwarten(knopf, "die Taste „Verdampfer gereinigt“ fehlt");
+  const knopf = pflege.querySelector(".kachel-fuss");
+  erwarten(knopf && knopf.textContent === "Erledigt", "die Taste „Erledigt“ fehlt");
   knopf.ausloesen("click");
+  erwarten(element.shadowRoot.querySelector(".dialog-titel").textContent === "Reinigung des Verdampfers eintragen", "das Fenster nennt den Verdampfer nicht");
+  erwarten(!element.gerufen.length, "geschrieben ohne Bestätigung");
+  element.shadowRoot.querySelectorAll(".dialog-taste").find((k) => k.textContent === "Eintragen").ausloesen("click");
   for (let i = 0; i < 5; i += 1) await Promise.resolve();
   const [ruf] = element.gerufen;
   erwarten(ruf && ruf[0] === "button" && ruf[1] === "press" && ruf[2].entity_id === "button.verdampfer", `Dienst: ${JSON.stringify(element.gerufen)}`);

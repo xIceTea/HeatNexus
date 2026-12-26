@@ -1242,6 +1242,10 @@
       "title": "Automation {heizkreis}: return to program failed",
       "description": "For safety, the heating circuit **{heizkreis}** was to return to its program. The controller rejected this twice.\n\nPlease check the operating mode of the heating circuit and set it manually. This message disappears as soon as the controller accepts an intervention of the automation again."
     },
+    "automatik_nur_ww": {
+      "title": "Automation {heizkreis}: operating mode is set to hot water only",
+      "description": "The controller did not answer when the automation tried to set the heating circuit **{heizkreis}** to hot water only. It is now set that way and does not heat. It may also have been changed manually, so the automation leaves it as it is.\n\nIf it should heat, please select a heating program as the operating mode. This message then disappears."
+    },
     "automatik_ruecknahme": {
       "title": "Automation {heizkreis}: undo failed",
       "description": "The automation could not undo its interventions on the heating circuit **{heizkreis}** when it was switched off, changed to another mode or removed. The heating circuit may still be set to hot water only or run at a lowered setpoint.\n\nPlease check the operating mode and setpoint of the heating circuit and set them manually. As long as the automation is set up, it keeps trying to undo them; this message then disappears. After the automation has been removed, this message stays, even if you set the automation up again; you can ignore it after checking."
@@ -1514,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Entry {eintrag} can only be deleted once the fault is no longer present."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bags are counted directly, so there is no consumption to adjust."
+    },
     "lieferung_unbekannt": {
       "message": "There is no delivery with identifier {lieferung}."
     },
@@ -1532,6 +1539,9 @@
     "erledigung_unbekannt": {
       "message": "No completion is recorded on {tag}."
     },
+    "erledigung_zukunft": {
+      "message": "The day {tag} is in the future."
+    },
     "energy_pilot_grundzustand": {
       "message": "The heat pump is not in its basic state (value {wert}), for example because it is being set up at the control unit. The Energy Pilot stays unchanged."
     },
@@ -1549,6 +1559,9 @@
     },
     "zaehler_stand_unbekannt": {
       "message": "The current reading of this counter is not known. A new value can only be entered once the system reports the reading. Data point {oid}."
+    },
+    "zaehler_zu_langsam": {
+      "message": "The controller is responding too slowly right now, so nothing was written. Please try again in a few minutes. Data point {oid}."
     },
     "zaehler_schreibgeschuetzt": {
       "message": "The system reports this counter as write-protected. Home Assistant only shows it. Data point {oid}."
@@ -1651,7 +1664,7 @@
     },
     "stoerung_quittieren": {
       "name": "Reset message",
-      "description": "Resets an entry in the message list. The message closes on the control panel. A fault at the boiler remains as long as its cause is present.",
+      "description": "Resets an entry in the message list. On the InfoWIN Touch, this also closes the message on the control panel. A fault at the boiler remains as long as its cause is present.",
       "fields": {
         "eintrag": {
           "name": "Entry",
@@ -1742,6 +1755,30 @@
         "lieferung": {
           "name": "Delivery",
           "description": "Identifier of the delivery, as listed in the `lieferungen` attribute of the sensor “Fuel lasts until”."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Adjust consumption",
+      "description": "Raises or lowers the calculated fuel consumption. The stock since the last delivery is recalculated.",
+      "fields": {
+        "prozent": {
+          "name": "Percent",
+          "description": "Above 0 for more consumption than calculated, below 0 for less."
+        }
+      }
+    },
+    "pflege_erledigung_aendern": {
+      "name": "Change care completion",
+      "description": "Replaces a wrong day in the list of completions of a care task with the correct one. The date of the last care then follows the most recent day.",
+      "fields": {
+        "tag": {
+          "name": "Recorded day",
+          "description": "The wrong day as it appears in the list."
+        },
+        "neuer_tag": {
+          "name": "Correct day",
+          "description": "The day on which the care was done."
         }
       }
     },

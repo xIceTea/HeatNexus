@@ -28,7 +28,7 @@ import voluptuous as vol
 
 from . import abrufwahl
 from .client import WindhagerHttpClient
-from .client.gemeinsam import ist_touch
+from .client.gemeinsam import ist_touch, steuerung_name
 from .client.transport import netzadresse
 from .const import (
     ABSCHNITT_PORT,
@@ -294,8 +294,8 @@ def zusammenfassung(system: Mapping[str, Any]) -> tuple[list[str], dict[str, str
     touch = ist_touch(info)
     lage, modbus_port = system["modbus"]
     kopf = [netzadresse(system[CONF_HOST], system[CONF_PORT])]
-    if touch:
-        kopf.append("InfoWIN Touch")
+    if name := steuerung_name(info):
+        kopf.append(name)
     if (version := abrufwahl.fassung(info)) != "?":
         kopf.append(f"Software {version}")
     platzhalter = {
