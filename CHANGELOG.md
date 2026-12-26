@@ -51,6 +51,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Zählerstände können nur noch Administratoren nachtragen.
 - Automatik: Fallen viele Raumfühler aus, endet „Nur Warmwasser“ jetzt nach zwei Stunden.
 - Automatik: Ein dauerhaft offener Fensterkontakt hält „Nur Warmwasser“ nicht mehr fest.
 - Automatik: Der Frostschutz beachtet neben dem eigenen Außenfühler auch den der Anlage.
