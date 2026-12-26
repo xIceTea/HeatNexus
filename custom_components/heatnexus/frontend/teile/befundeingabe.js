@@ -109,7 +109,7 @@ export const BefundEingabeMixin = (Basis) =>
       const feld = this._befundTagfeld(heute);
       const zusatz = () => {
         if (e.rest) return this._t(this._zaehltNeu(a, feld.value, heute) ? "Der Zähler startet dann neu." : "Die Reststunden bleiben unverändert.");
-        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Den Zähler am Kessel bitte dort zurücksetzen.") : "";
+        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Bitte setze den Zähler am Kessel dort zurück.") : "";
       };
       const modi = [{
         name: this._t("Erledigt"),

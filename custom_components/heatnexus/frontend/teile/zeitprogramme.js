@@ -48,7 +48,7 @@ import { tageszeitText } from "./zeit.js";
 const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gespeichert, die Ansicht zeigt den aktuellen Stand.";
 
 // Bis die Anlage antwortet, kennt die Ansicht den geschriebenen Stand nicht; ein zweites Speichern schriebe über ihn hinweg.
-const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
+const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte speichere gleich noch einmal.";
 
 const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
 const OHNE_ANTWORT = "Die Steuerung hat nicht geantwortet. Ob die Änderung gilt, zeigt der nächste Abruf.";

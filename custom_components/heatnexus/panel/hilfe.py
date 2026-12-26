@@ -251,7 +251,7 @@ HILFE_KARTEN = {
     ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "
-        "zurück – bitte erst drücken, wenn die Arbeit erledigt ist."
+        "zurück – drücke sie erst, wenn die Arbeit erledigt ist."
     ),
     "Wartung": (
         "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit "
