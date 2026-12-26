@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 
@@ -242,3 +242,64 @@ async def test_eine_fremde_einheit_wird_gemeldet_bis_sie_wieder_passt(hass, anla
     hass.states.async_set(MESSWERT, "2400", KG)
     await hass.async_block_till_done()
     assert "einheit_fremd" not in sammler.archiv.lager(KESSEL)
+
+
+async def test_vor_min_nachgetragen_geht_nichts_an_die_steuerung(hass, anlage, freezer):
+    """`43/77` Warnlevel Lagerraum setzte den Befüllgrad sonst auf 100 %, obwohl fast nichts da ist."""
+    hass.states.async_set(MIN, "off")
+    sammler, vorrat, client = await _beobachtet(hass, anlage, min=MIN, min_bestand=0.5)
+    # 7,0 t in neun Tagen gerechnet; „Min“ lernt aus 3,5 t.
+    waerme = {"kwh": 7 / 9 * 4800 * 0.8}
+    sammler.archiv.tage_k[KESSEL] = {f"2026-12-{tag:02}": waerme for tag in range(2, 11)}
+    await _takte(hass, sammler, freezer, 15)
+    hass.states.async_set(MIN, "on")
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 0.5
+    [gelernt] = sammler.archiv.lager(KESSEL)["korrekturen"]
+
+    await vorrat.async_geliefert(menge=3.0, tag=date(2026, 12, 5))
+    [neu] = sammler.archiv.lager(KESSEL)["korrekturen"]
+    assert neu > gelernt and _bestand(sammler) == 0.5
+    kennung = sammler.archiv.lager(KESSEL)["lieferungen"][0]["id"]
+    await vorrat.async_lieferung_aendern(kennung, menge=2.0)
+    await vorrat.async_lieferung_loeschen(kennung)
+    assert sammler.archiv.lager(KESSEL)["korrekturen"] == [gelernt]
+    assert client.geschrieben == []
+
+    # Eine Lieferung nach „Min“ geht hinaus.
+    freezer.move_to("2026-12-11T10:00:00+00:00")
+    await vorrat.async_geliefert(menge=3.0)
+    assert client.geschrieben == [(WARNLEVEL, "3.5")]
+
+
+async def test_die_lieferung_zu_max_geht_hinaus(hass, anlage, freezer):
+    """„Max“ schreibt nichts; von der Befüllung erfährt die Steuerung erst mit der Eintragung."""
+    hass.states.async_set(MAX, "off")
+    sammler, vorrat, client = await _beobachtet(hass, anlage, max=MAX, voll=5.0)
+    await _takte(hass, sammler, freezer, 15)
+    hass.states.async_set(MAX, "on")
+    await _takte(hass, sammler, freezer, 15)
+    assert client.geschrieben == []
+    await vorrat.async_geliefert(menge=3.0)
+    assert client.geschrieben == [(WARNLEVEL, "5.0")]
+
+
+async def test_nach_der_lieferung_gemessen_geht_der_messwert_hinaus(hass, anlage, freezer):
+    sammler, vorrat, client = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    sammler.archiv.lager_setzen(KESSEL, {})
+    for tag, wert in (("10T18", "5500"), ("11T10", "5450"), ("12T10", "5400")):
+        freezer.move_to(f"2026-12-{tag}:00:00+00:00")
+        hass.states.async_set(MESSWERT, wert, KG)
+        await hass.async_block_till_done()
+    await vorrat.async_geliefert(menge=4.0, tag=date(2026, 12, 10))
+    assert client.geschrieben == [(WARNLEVEL, "5.4")]
+
+
+async def test_ein_ueberholtes_max_faellt_beim_start_weg(hass, anlage, freezer):
+    hass.states.async_set(MAX, "off")
+    sammler, _, _ = await _beobachtet(hass, anlage, max=MAX, voll=5.0)
+    alt = {"bestand": 2.0, "seit": "2026-12-09", "lieferung_zaehler": 1}
+    voll = {"bestand": 5.0, "seit": "2026-12-01", "zaehler": 0}
+    sammler.archiv.lager_setzen(KESSEL, alt | {"max": voll})
+    await _zuordnen(hass, sammler, max=MAX, voll=5.0)
+    assert _bestand(sammler) == 2.0

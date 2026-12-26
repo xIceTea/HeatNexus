@@ -210,6 +210,8 @@ export const BefundEingabeMixin = (Basis) =>
       const gueltig = () => mengeJetzt() > 0 && !Number.isNaN(feldZahl(rest)) && liefertag.value !== "";
       // Der Sensor hat diese Lieferung schon gesehen; der Vorrat bleibt.
       const schonGesehen = () => Boolean(lieferstand.fest_bis) && liefertag.value <= lieferstand.fest_bis;
+      // Vor „Min“ nachgetragen, geht nichts an die Steuerung.
+      const vorMin = () => Boolean(lieferstand.min_bis) && liefertag.value <= lieferstand.min_bis;
       // Wie der Server: Die Lieferung kommt zum angegebenen Rest, sonst zum Vorrat davor.
       const gebucht = () => {
         // Den Messwert vor einem früheren Liefertag kennt nur der Server.
@@ -233,7 +235,7 @@ export const BefundEingabeMixin = (Basis) =>
         ],
         gruppenwahl: saecke ? saecke.kopf : null,
         gruppe: "menge",
-        zusatz: this._warnlevelSatz(b, gebucht, gueltig),
+        zusatz: this._warnlevelSatz(b, gebucht, () => gueltig() && !vorMin()),
         danach: () => this._vorratText(vorratDanach(), einheit),
         lesen: () => this._lieferungLesen({ menge: mengeJetzt(), rest, preis, notiz, liefertag, heute, saecke: inSaecken() ? saecke.anzahl : null }),
         speichern: (daten) => this._lieferungSpeichern(entity, daten),

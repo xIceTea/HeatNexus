@@ -143,6 +143,16 @@ await fall("Vorschau der Lieferung: ab dem Stand vor der Messung", () => {
   if (/auf \d/.test(warnlevel().split(".")[0]) || !warnlevel().includes("neu ein")) throw new Error(warnlevel());
 });
 
+await fall("Vor „Min“ nachgetragen: kein Satz zum Warnlevel", () => {
+  const b = befund({ bestand: 0.5, lieferung_fehlt: true, lieferstand: { fest_bis: tagVor(1), min_bis: tagVor(3) }, lagerraum: { hoechst: 30 } });
+  const { element, setzen } = anpassen(b, (w) => zeile(w, "Lieferung nicht eingetragen?"));
+  const satz = element.shadowRoot.querySelector(".befund-warnlevel");
+  setzen({ Menge: "4", Liefertag: tagVor(3) });
+  gleich(satz.hidden, true);
+  setzen({ Liefertag: tagVor(2) });
+  gleich(satz.hidden, false);
+});
+
 await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
   setzen({ Menge: "4" });

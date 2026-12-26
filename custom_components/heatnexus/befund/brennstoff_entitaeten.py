@@ -302,7 +302,7 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         heute = dt_util.now().date()
         _nicht_in_der_zukunft(tag, heute)
         _rest_nur_heute(rest, tag, heute)
-        liefern(
+        neuer_stand = liefern(
             s.archiv,
             self._ziel.prefix,
             self._vorgabe(),
@@ -316,8 +316,9 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         )
         s.speichern()
         s.aktualisieren()
-        # Ein gezählter Stand ist keine Befüllung und setzt den Befüllgrad nicht zurück.
-        if menge > 0:
+        # Das Warnlevel setzt den Befüllgrad auf 100 %: nicht nach einem gezählten Stand und nicht,
+        # wenn eine Lieferung vor „Min“ nachgetragen ist.
+        if menge > 0 and neuer_stand:
             await self._warnlevel_abgleichen()
 
     async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:

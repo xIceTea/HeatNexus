@@ -151,8 +151,11 @@ def liefern(
     notiz: str | None = None,
     tag: date | None = None,
     saecke: int | None = None,
-) -> None:
-    """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest."""
+) -> bool:
+    """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest.
+
+    Gibt zurück, ob die Rechnung einen neuen Stand hat; vor „Min“ nachgetragen bleibt er.
+    """
     lager = vorgabe_ | archiv.lager(prefix)
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
     roh = verbrauch_roh(archiv, prefix, lager)
@@ -165,3 +168,4 @@ def liefern(
         # Was heute schon gezählt war, lag vor der Lieferung; `bestand` zieht nur den Rest des Tages ab.
         neu["seit_gezaehlt"] = roh.get(heute.isoformat(), 0.0)
     ablegen(archiv, prefix, vorgabe_, neu)
+    return any(neu.get(feld) != lager.get(feld) for feld in ("bestand", "seit"))
