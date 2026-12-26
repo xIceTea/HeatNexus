@@ -1861,7 +1861,7 @@
     },
     "zaehler_nachtragen": {
       "name": "Zählerstand nachtragen",
-      "description": "Trägt einen verlorenen Stand eines Gesamtzählers nach, etwa der Betriebsstunden. Entweder nennt „Wert“ den neuen Stand, oder „Erhöhen um“ nennt den Betrag, der zum aktuellen Stand hinzukommt. HeatNexus schreibt nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler als beschreibbar melden.",
+      "description": "Trägt einen verlorenen Stand eines Gesamtzählers nach, etwa der Betriebsstunden. Entweder nennt „Wert“ den neuen Stand, oder „Erhöhen um“ nennt den Betrag, der zum aktuellen Stand hinzukommt. HeatNexus schreibt nur einen Wert über dem aktuellen Stand. Dazu muss die Anlage den Zähler als beschreibbar melden. Nachtragen können nur Administratoren.",
       "fields": {
         "wert": {
           "name": "Wert",
