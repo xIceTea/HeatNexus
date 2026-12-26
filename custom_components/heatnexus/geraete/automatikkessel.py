@@ -46,6 +46,9 @@ NAMEN: dict[str, str] = {
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
     # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
     "43/100": "Wärmemengenzähler 16 Bit",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/90": "NTC Reserve",
+    "20/102": "Thermoelement Reserve",
 }
 
 TABELLEN: dict[str, dict[int, str]] = {

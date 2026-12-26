@@ -84,14 +84,23 @@ NAMEN: dict[str, str] = {
     "50/9": "WEZ Freigabe",
     # Ohne Namen in der Gerätetabelle. „Brennkammertemperatur“ heißt schon der Messwert, den das
     # Schaubild am Namen erkennt; der um die Kesseltemperatur bereinigte Wert `43/12` heißt deshalb anders.
+    "20/100": "EnergyHold Heizkreis",
+    "20/101": "EnergyHold Warmwasser",
     "20/117": "EnergyHold Kaskadenstatus",
     "39/60": "Solltemperatur Kesselregler",
+    "39/77": "Zustand Saugzuführung",
     "39/99": "Kaskade Kessel-Solltemperatur",
     "39/102": "Kaskade Wärmeanforderung",
     "39/111": "Spannung Analogeingang",
     "43/2": "Brennstoffmenge bis Hauptreinigung",
     "43/6": "Brennraum-Unterdruck bei Fehler",
+    "43/8": "Soll-Brennstoffmenge",
+    "43/9": "PWM Förderschnecke",
     "43/12": "Temperatur Brennkammer kompensiert",
+    "43/13": "Fördermenge berechnet Minimum",
+    "43/14": "Fördermenge berechnet Maximum",
+    "43/15": "Brennstoffmenge Reinigung berechnet",
+    "43/16": "Brennstoffmenge seit letzter Reinigung",
     "43/17": "Brennstoffmenge bis Reinigung",
     "43/33": "Anzahl Sonden",
     # Kein reiner Erfolgszähler: Auch eine fehlgeschlagene Befüllung erhöht ihn.

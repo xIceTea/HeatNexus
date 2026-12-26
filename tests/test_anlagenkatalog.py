@@ -257,6 +257,17 @@ async def test_doppelte_herstellernamen_tragen_keine_adresse(anlage, umfang):
     assert not mit_adresse, mit_adresse
 
 
+async def test_nur_die_gezaehlte_brennstoffmenge_bekommt_tageswerte():
+    """Restmengen, Grenzen und Sollwerte in kg sind keine Zähler."""
+    erg = await _lauf("biowin-1415-puffer", "alles")
+    kilogramm = {
+        "/".join(d["oid"].split("/")[4:6])
+        for d in erg["devices"]
+        if d.get("type") in ("zaehler_heute", "zaehler_start") and d.get("unit") == "kg"
+    }
+    assert kilogramm == {"43/16"}
+
+
 async def test_benannte_werksebene_der_biowin_2_wird_nicht_schneller_gelesen(monkeypatch):
     """Takt und Bedienung hängen teils am Namen; der Name darf keine Anfragen hinzufügen."""
     from custom_components.heatnexus import geraete
@@ -277,7 +288,12 @@ async def test_benannte_werksebene_der_biowin_2_wird_nicht_schneller_gelesen(mon
     benannt = await lage()
     monkeypatch.setitem(geraete.NAMEN, 9, {})
     ohne = await lage()
-    assert benannt.keys() == ohne.keys()
+    # Ein Name kann einen Zähler erst erkennbar machen; dessen Tageswerte kosten keine Anfrage.
+    assert ohne.keys() <= benannt.keys()
+    assert {benannt[i][0] for i in benannt.keys() - ohne.keys()} <= {
+        "zaehler_heute",
+        "zaehler_start",
+    }
     neu = [i for i in ohne if ohne[i][2].startswith("Datenpunkt ") and ohne[i][2] != benannt[i][2]]
     assert "Solltemperatur Kesselregler" in {benannt[i][2] for i in neu}
     for i in neu:
