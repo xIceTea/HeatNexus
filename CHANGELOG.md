@@ -66,7 +66,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
-- Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild nicht mehr weiß.
+- Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
 - Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
 - Strompreis: „Zum Tarif“ fehlt, wenn der Reiter „Steuerung“ ausgeblendet ist.
 - Automatik: Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
