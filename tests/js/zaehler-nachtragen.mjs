@@ -450,7 +450,7 @@ async function mitNachtraegen({ zaehler = { [STUNDEN]: NACHTRAEGE }, antworten =
   taste(dialogVon(element), "Rückgängig machen").ausloesen("click");
   await abwarten();
   const grund = dialogVon(element).querySelector(".zn-grund");
-  erwarten(!grund.hidden && grund.textContent === "Die Anlage hat die Rücknahme noch nicht gemeldet. HeatNexus prüft den Stand weiter.", grund.textContent);
+  erwarten(!grund.hidden && grund.textContent === "Die Anlage hat den alten Zählerstand noch nicht bestätigt. HeatNexus prüft weiter.", grund.textContent);
   const kleiner = await mitNachtraegen({ stunden: "12" });
   taste(kleiner.karte(), "Rückgängig machen").ausloesen("click");
   await abwarten();

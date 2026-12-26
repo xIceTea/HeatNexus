@@ -29,7 +29,7 @@ const NACHLESEN_MS = 10000;
 
 const SERVICE_REITER = { schluessel: "service", titel: t("Menüs"), symbol: "mdi:format-list-bulleted" };
 const T_ADMIN = t("Nur Administratoren von Home Assistant können die Service- und Werksebene öffnen.");
-const T_GESCHLOSSEN = t("Menüansicht geschlossen. Es bleiben weder Entitäten noch zusätzliche Abrufe zurück.");
+const T_GESCHLOSSEN = t("Menüansicht geschlossen. Es gibt keine neuen Entitäten und keine zusätzlichen Abfragen.");
 const T_UEBERNOMMEN = t("Menüansicht geschlossen. Home Assistant übernimmt {n} vorgemerkte Werte.");
 const T_TITEL = t("Menüansicht");
 // Abgelaufen oder mit dem Entladen des Eintrags beendet; geöffnet wird wieder im Reiter „Wartung“.
@@ -753,7 +753,7 @@ export const EbeneMixin = (Basis) =>
         knoten("p", "eb-neben", this._t("Die Sitzung endet beim Schließen oder 15\u202fmin, nachdem die Ansicht verlassen wurde.")),
         frist
       );
-      if (offen.vorgemerkt) teile.push(knoten("p", "eb-neben eb-vorgemerkt", this._tMit("{n} vorgemerkte Werte gelten mit dem Ende der Sitzung.", { n: offen.vorgemerkt })));
+      if (offen.vorgemerkt) teile.push(knoten("p", "eb-neben eb-vorgemerkt", this._tMit("{n} vorgemerkte Werte übernimmt Home Assistant, sobald die Sitzung endet.", { n: offen.vorgemerkt })));
       if (offen.liest) teile.push(this._ebeneFortschritt(offen));
       teile.push(this._ebeneSegment(offen));
       const meldung = this._ebeneMeldung(offen);
@@ -959,7 +959,7 @@ export const EbeneMixin = (Basis) =>
       const drin = this._ebeneDrin(aufnahme);
       const vorgemerkt = aufnahme.vorgemerkt === true || aufnahme.vorgemerkt === false;
       let hinweis = null;
-      if (vorgemerkt) hinweis = this._t("Gilt mit dem Ende der Sitzung");
+      if (vorgemerkt) hinweis = this._t("Gilt, sobald die Sitzung endet");
       else if (aufnahme.zustand === "wartet") hinweis = this._t("Entsteht beim nächsten Einlesen");
       else if (!drin && aufnahme.kosten > 0) hinweis = this._tMit("+{n} Abfragen je Durchlauf", { n: this._zahlText(aufnahme.kosten, aufnahme.kosten < 0.1 ? 2 : 1) });
       if (hinweis) {

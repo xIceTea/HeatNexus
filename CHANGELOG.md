@@ -44,6 +44,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
 - Automatik: In den Begründungen steht „Außentemperatur“ statt „AT“.
 - Hinweise nennen den Weg zu den Einstellungen im Panel statt „Optionen“.
+- Einrichtung, Hinweise und Automatik: Viele Texte sind kürzer und verständlicher.
 - Die Aktion „Dashboard als YAML ausgeben“ heißt jetzt „Dashboard-Vorlage ausgeben“.
 - Auswertung: „In Übersicht zeigen“ ist im Fenster eines Kennwerts jetzt ein Schalter.
 - Vorrat: Lieferung und gezählter Bestand stehen in einem Fenster, samt neuem Stand.

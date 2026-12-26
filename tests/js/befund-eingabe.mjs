@@ -576,7 +576,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   for (const [b, states] of [[MIT_QUITTUNG, {}], [MIT_QUITTUNG, { [QUITTUNG]: { state: "unavailable", attributes: {} } }], [{ ...PFLEGE, angaben: { rest_h: 900 } }, BEREIT]]) {
     const { element, gerufen } = oeffnen(b, "Erledigt", states);
     if (taste(element.shadowRoot, "Zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
-    if (!dialogtext(element).includes("Bitte setze den Zähler am Kessel dort zurück.")) throw new Error(dialogtext(element));
+    if (!dialogtext(element).includes("Bitte setze auch den Zähler am Kessel zurück.")) throw new Error(dialogtext(element));
     await speichern(element);
     if (gerufen.length !== 1 || gerufen[0].bereich !== "date" || gerufen[0].daten.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
   }
@@ -1006,7 +1006,7 @@ const MIT_LAGERRAUM = {
   const mit = kachel({ fortschritt: { stand: 5, ziel: 7, art: "heiztage" } });
   if (!mit.querySelector(".fortschritt-balken") || !mit.textContent.includes("5 von 7 Heiztagen") || mit.querySelector(".befund-kachelgrund")) throw new Error(mit.textContent);
   const ohne = kachel({ grund: "sockel" });
-  if (ohne.querySelector(".fortschritt") || ohne.querySelector(".befund-kachelgrund").textContent !== "Keine Wärme über dem Sockel") throw new Error(ohne.textContent);
+  if (ohne.querySelector(".fortschritt") || ohne.querySelector(".befund-kachelgrund").textContent !== "Zuletzt kaum geheizt") throw new Error(ohne.textContent);
   faelle.push("Ohne Ergebnis: Fortschritt oder kurzer Grund");
 }
 

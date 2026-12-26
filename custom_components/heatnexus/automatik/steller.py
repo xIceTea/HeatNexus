@@ -458,7 +458,8 @@ class Steller:
     def _ohne_auswahl_vermerken(self, jetzt: datetime) -> None:
         """Ohne gelesene Auswahl könnte Standby auch das Warmwasser abschalten."""
         text = (
-            "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden."
+            "HeatNexus konnte die Betriebswahl nicht lesen und stellt deshalb nicht auf "
+            "„Nur Warmwasser“. Bitte lade HeatNexus neu."
         )
         # Keine Sperre: Sie hielte auch die Rückkehr ins Programm auf.
         self.auswahl_fehlt = True

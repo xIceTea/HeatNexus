@@ -46,17 +46,17 @@ export const STUFEN = {
   },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
-    neben: "Ein Hinweis ohne Handlungsbedarf.",
+    neben: "Nur zur Information, du musst nichts tun.",
     abzeichen: "Info-Meldung anliegend", abzeichenSymbol: "mdi:information-outline",
   },
   fehler: {
     symbol: "mdi:alert-outline", farbe: "warnung", haupt: "Fehler-Meldung anliegend",
-    neben: "Ein Fehler sollte zeitnah geprüft werden.",
+    neben: "Bitte prüfe den Fehler bald.",
     abzeichen: "Fehler-Meldung anliegend", abzeichenSymbol: "mdi:alert-outline",
   },
   alarm: {
     symbol: "mdi:shield-alert-outline", farbe: "schlecht", haupt: "Alarm-Meldung anliegend",
-    neben: "Ein Alarm erfordert eine Kontrolle an der Anlage.",
+    neben: "Bitte sieh direkt an der Anlage nach.",
     abzeichen: "Alarm-Meldung anliegend", abzeichenSymbol: "mdi:alert-circle-outline",
   },
 };

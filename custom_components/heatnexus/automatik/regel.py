@@ -1187,7 +1187,7 @@ def _vorausschau_ende(lage: Lage, g: Gedaechtnis, v: Vorhersage, eigen: bool) ->
     if v.stufe == PROGRAMM_STUFE:
         text = f"Laut Prognose fielen die Räume ohne Programm unter {_zahl(v.ziel_min)}\u202f°C – {folge}."
     else:
-        text = f"Bis zum Horizont um {_uhr(v.bis)} bleibt keine Stunde – {folge}."
+        text = f"Bis {_uhr(v.bis)} bleibt weniger als eine Stunde – {folge}."
     if not eigen:
         return Entscheidung(Zustand.PROGRAMM, (), text, g)
     return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, neu)
@@ -1216,7 +1216,7 @@ def _modell_ohne_vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) 
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, gesperrt)
     ende = g.absenkung_ziel or g.absenkung_bis
     if dauer(lage.jetzt, ende) < timedelta(minutes=MIN_MINUTEN):
-        text = f"Bis zum Horizont um {_uhr(ende)} bleibt keine Stunde – zurück ins Programm."
+        text = f"Bis {_uhr(ende)} bleibt weniger als eine Stunde – zurück ins Programm."
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, gesperrt)
     name = "Heizpause" if g.absenkung_art == PAUSE else "Sonnentag"
     text = f"{name} – {_zahl(g.absenkung_soll)}\u202f°C bis {_uhr(g.absenkung_bis)}."

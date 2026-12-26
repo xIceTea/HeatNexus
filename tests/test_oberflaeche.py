@@ -1491,12 +1491,13 @@ def test_neu_lernen_steht_in_den_einstellungen_und_fragt_nach(durchlauf):
 def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
     kurve = durchlauf["automatikKurve"]
     assert {fall["neben"] for fall in kurve.values()} == {"Verschiebung des Raumsollwerts"}
-    assert kurve["beobachten"]["fuss"][-1] == "Rechnet nur. Schreiben im Modus „Automatisch“."
-    assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
-    assert kurve["nachgespielt"]["fuss"][-1].startswith(
-        "Aus dem Verlauf nachgespielt, schreibt ab "
+    assert (
+        kurve["beobachten"]["fuss"][-1]
+        == "Nur berechnet. Erst im Modus „Automatisch“ stellt die Automatik die Heizkurve selbst."
     )
-    assert kurve["abgelaufen"]["fuss"][-1].startswith("Rechnet nur, schreibt ab ")
+    assert kurve["messung"]["fuss"][-1] == "Rechnet nur in dieser Woche der Messung."
+    assert kurve["nachgespielt"]["fuss"][-1].startswith("Aus dem Verlauf vorberechnet, greift ab ")
+    assert kurve["abgelaufen"]["fuss"][-1].startswith("Rechnet noch, greift ab ")
     assert kurve["schreibt"]["fuss"] == []
 
 
@@ -1512,7 +1513,7 @@ def test_die_kachel_der_heizkurve_nennt_was_das_schreiben_aufhaelt(durchlauf):
 )
 def test_ohne_gezaehlte_tage_nennt_die_kachel_den_grund(durchlauf, fall, grund):
     fuss = durchlauf["automatikKurve"][fall]["fuss"]
-    assert fuss[-2].startswith("Rechnet nur, schreibt ab ")
+    assert fuss[-2].startswith("Rechnet noch, greift ab ")
     assert fuss[-1] == grund
 
 
@@ -2094,7 +2095,7 @@ def test_die_gruppen_der_auswertung_sind_felder_eines_rasters(durchlauf):
 def test_ohne_tag_unter_der_rechengrenze_nennt_die_kachel_den_aussenfuehler(durchlauf):
     kurz, lang = durchlauf["befundGruende"]["aussen"]
     assert kurz == "Außenfühler misst zu warm"
-    assert lang.startswith("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze")
+    assert lang.startswith("Laut Außenfühler war es an keinem Heiztag kalt genug")
 
 
 def test_der_waermespeicher_nennt_wie_viele_vergleichstage_noch_fehlen(durchlauf):
@@ -2221,8 +2222,8 @@ def test_wirkung_zeigt_eingriffe_komfort_und_spanne(durchlauf):
 
 def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
     text = durchlauf["befund"]["startsOhneWert"]
-    assert "Noch nicht messbar" in text
-    assert "4 Wochen mit Schreiben" in text
+    assert "Noch kein Ergebnis" in text
+    assert "4 Wochen, in denen die Automatik eingreift" in text
     assert "Starts je Gradtag" not in text
     assert "bis 5\u202f%" not in text
     assert "PV-Anlage" not in text

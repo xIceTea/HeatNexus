@@ -111,7 +111,7 @@ export const BefundEingabeMixin = (Basis) =>
       const feld = this._befundTagfeld(heute);
       const zusatz = () => {
         if (e.rest) return this._t(this._zaehltNeu(a, feld.value, heute) ? "Der Zähler startet dann neu." : "Die Reststunden bleiben unverändert.");
-        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Bitte setze den Zähler am Kessel dort zurück.") : "";
+        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Bitte setze auch den Zähler am Kessel zurück.") : "";
       };
       const modi = [{
         name: this._t("Erledigt"),
@@ -467,7 +467,7 @@ export const BefundEingabeMixin = (Basis) =>
     async _erledigungLoeschen(b, tag) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen", art: "verwerfen" }))) return;
+      if (!(await this._bestaetigen(this._t("Eintrag löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
         this._befundNachSchreiben();

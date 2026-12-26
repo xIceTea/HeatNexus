@@ -181,7 +181,7 @@ const meldungen = (states) => {
   const mit = (...eintraege) => meldungen({ ...DA, "sensor.liste": zustand(String(eintraege.length), { eintraege }) }).neben;
   gleich("Meldungen: der Kurzhinweis statt des allgemeinen Satzes", mit(eintrag()), "Verkleidungstür schließen");
   gleich("Meldungen: zwei Hinweise mit ihrem Klartext", mit(eintrag(), eintrag({ id: "2", text: "Asche voll", info: "Asche leeren" })), "Verkleidungstür offen: Verkleidungstür schließen\nAsche voll: Asche leeren");
-  gleich("Meldungen: ohne Hinweis der allgemeine Satz", mit(eintrag({ info: null })), "Ein Fehler sollte zeitnah geprüft werden.");
+  gleich("Meldungen: ohne Hinweis der allgemeine Satz", mit(eintrag({ info: null })), "Bitte prüfe den Fehler bald.");
 }
 
 // Wartung: „Zu tun“

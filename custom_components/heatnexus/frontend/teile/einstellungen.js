@@ -30,7 +30,7 @@ const ZUSTAND = {
   liest_ein: t("wird eingelesen"),
 };
 const FOLGE = {
-  sofort: t("HeatNexus übernimmt sie sofort nach dem Speichern."),
+  sofort: t("Gilt sofort nach dem Speichern."),
   laedt_neu: t("HeatNexus lädt neu. Das dauert wenige Sekunden."),
   liest_neu_ein: t("HeatNexus liest die Anlage neu ein. Das dauert 30 bis 120 Sekunden."),
 };

@@ -757,6 +757,21 @@ def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprac
     assert VORRANG_WORT[sprache].search(uebersetzt) is None, uebersetzt
 
 
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+@pytest.mark.parametrize(
+    "eintrag",
+    [
+        "Bis zum Horizont um 14:00 bleibt keine Stunde – zurück ins Programm.",
+        "Heizpause in Sicht (1 von 3): Sonne",
+        "Heizkurve −0,5 K am Spielraum.",
+        "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden.",
+    ],
+)
+def test_gespeicherte_protokolltexte_bleiben_uebersetzt(texte, sprache, eintrag):
+    """Das Protokoll behält den Wortlaut, mit dem es geschrieben wurde."""
+    assert texte.Woerterbuch(sprache).satz(eintrag) != eintrag
+
+
 def _json(pfad: Path):
     return json.loads(pfad.read_text(encoding="utf-8"))
 
