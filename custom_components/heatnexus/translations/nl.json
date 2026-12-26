@@ -252,8 +252,8 @@
           "abruf_einstellwerte": "Instelwaarden",
           "ids_anpassen": "Entiteit-ID's aan de nieuwe naam aanpassen",
           "levels": "Niveaus",
-          "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
-          "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
+          "enable_advanced": "Service- en fabrieksniveau direct inschakelen",
+          "writable_advanced": "Service- en fabrieksparameters bedienbaar maken",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -332,8 +332,8 @@
           "abruf_einstellwerte": "Instelwaarden",
           "ids_anpassen": "Entiteit-ID's aan de nieuwe naam aanpassen",
           "levels": "Niveaus",
-          "enable_advanced": "Service-/fabrieksniveau direct inschakelen",
-          "writable_advanced": "Service-/fabrieksparameters bedienbaar maken",
+          "enable_advanced": "Service- en fabrieksniveau direct inschakelen",
+          "writable_advanced": "Service- en fabrieksparameters bedienbaar maken",
           "kesselart": "Warmteopwekker (schema)",
           "kesselwert": "Ketelwaarde (schema)",
           "modulpumpe": "Pomp aangesloten op de pomp-/relaismodule",
@@ -1659,7 +1659,7 @@
       }
     },
     "dashboard_ausgeben": {
-      "name": "Dashboard als YAML uitvoeren",
+      "name": "Dashboardsjabloon uitvoeren",
       "description": "Geeft het meegeleverde dashboard terug als YAML-tekst. Het wordt bij elke keer openen opnieuw opgebouwd en kan daarom niet worden bewerkt. Met deze tekst maak je een eigen dashboard: voeg een nieuw dashboard toe, open de editor voor de ruwe configuratie en plak de tekst."
     },
     "stoerung_quittieren": {

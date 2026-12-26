@@ -252,8 +252,8 @@
           "abruf_einstellwerte": "Settings",
           "ids_anpassen": "Rename entity IDs to the new name",
           "levels": "Levels",
-          "enable_advanced": "Enable service/factory level right away",
-          "writable_advanced": "Allow writing service/factory parameters",
+          "enable_advanced": "Enable service and factory level right away",
+          "writable_advanced": "Allow writing service and factory parameters",
           "kesselart": "Heat generator (diagram)",
           "kesselwert": "Boiler value (diagram)",
           "modulpumpe": "Pump connected to the pump/relay module",
@@ -332,8 +332,8 @@
           "abruf_einstellwerte": "Settings",
           "ids_anpassen": "Rename entity IDs to the new name",
           "levels": "Levels",
-          "enable_advanced": "Enable service/factory level right away",
-          "writable_advanced": "Allow writing service/factory parameters",
+          "enable_advanced": "Enable service and factory level right away",
+          "writable_advanced": "Allow writing service and factory parameters",
           "kesselart": "Heat generator (diagram)",
           "kesselwert": "Boiler value (diagram)",
           "modulpumpe": "Pump connected to the pump/relay module",
@@ -1659,7 +1659,7 @@
       }
     },
     "dashboard_ausgeben": {
-      "name": "Export dashboard as YAML",
+      "name": "Export dashboard template",
       "description": "Returns the bundled dashboard as YAML text. It is rebuilt every time it is opened and therefore cannot be edited. With this text you create a dashboard of your own: add a new dashboard, open the raw configuration editor, paste the text."
     },
     "stoerung_quittieren": {

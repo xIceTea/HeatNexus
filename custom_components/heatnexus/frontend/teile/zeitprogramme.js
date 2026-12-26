@@ -513,7 +513,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const bloecke = this._bloecke(entity);
     const zeit = this._ortszeit();
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return this._t("Kein Zeitplan");
+    if (wert === null) return this._t("Kein Zeitprogramm");
     const sprache = this._sprachcode(anlage && anlage.sprache);
     const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache }).replace("\u00a0", "\u202f");
     const wechsel = naechsterWechsel(bloecke, zeit);
@@ -534,7 +534,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const t = this._t.bind(this);
     const bloecke = this._bloecke(programm.entity) || [];
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return { wert: t("Kein Zeitplan"), dazu: "" };
+    if (wert === null) return { wert: t("Kein Zeitprogramm"), dazu: "" };
     const grenzen = this._zpGrenzen(bloecke, programm);
     const grad = !grenzen.schalt && !grenzen.tarif;
     const text = wertAnzeige(wert, grenzen, { t, sprache: this._sprachcode(sprache) });
@@ -699,7 +699,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (zeilen.length > 1) return tagesspur(reihe.abschnitte, grenzen, { t, sprache, schmal: true });
     const text = document.createElement("span");
     text.className = "zp-zeilenwert";
-    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitplan");
+    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitprogramm");
     return text;
   }
 
@@ -721,7 +721,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     else {
       const leer = document.createElement("div");
       leer.className = "zp-leer";
-      leer.textContent = t("Kein Zeitplan");
+      leer.textContent = t("Kein Zeitprogramm");
       detail.appendChild(leer);
     }
     return detail;

@@ -365,7 +365,7 @@ def _grad(zahl: str) -> str:
         ("schalt", ["Ein", "bis 08:00 Uhr"]),
         ("schaltImmer", ["Aus", "durchgehend"]),
         ("tarif", ["Tarif 1", "bis 22:00 Uhr"]),
-        ("leer", ["Kein Zeitplan", ""]),
+        ("leer", ["Kein Zeitprogramm", ""]),
     ],
 )
 def test_der_geltende_wert_nennt_sein_ende(befund, fall, erwartet):

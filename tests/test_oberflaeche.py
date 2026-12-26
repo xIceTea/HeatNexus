@@ -290,9 +290,9 @@ def test_ein_einzelnes_programm_steht_unter_dem_namen_seiner_gruppe(durchlauf):
 
 
 def test_ein_tag_mit_einem_wert_nennt_ihn_statt_einer_spur(durchlauf):
-    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er keinen Zeitplan hat."""
+    """Sa und So gelten durchgehend 18 °C; der leere Montag sagt, dass er kein Zeitprogramm hat."""
     heute = durchlauf["heute"]
-    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitplan"]
+    assert heute["ohneFenster"] == ["ganztags 18\xa0°C", "Kein Zeitprogramm"]
     assert heute["ohneFensterSpuren"] == 0
 
 
@@ -1678,7 +1678,7 @@ def test_nur_eine_abweichende_anlage_bringt_ihr_woerterbuch_mit(aufteilung):
     a, b = nutzlast["anlagen"]
     assert (a["sprache"], b["sprache"]) == ("de", "nl")
     assert "texte" not in a
-    assert b["texte"]["Verstanden"] == "Begrepen"
+    assert b["texte"]["Schließen"] == "Sluiten"
     assert nutzlast["texte"] == {}
 
 
@@ -2376,7 +2376,7 @@ def test_das_fenster_darstellung_beginnt_oben(durchlauf):
 def test_die_helligkeit_ist_nur_bei_home_assistant_blass(durchlauf):
     assert durchlauf["darstellung"]["helligkeit"] == {
         "anfangs": {"aus": False, "grund": ""},
-        "homeAssistant": {"aus": True, "grund": "Folgt dem Design von Home Assistant"},
+        "homeAssistant": {"aus": True, "grund": "Folgt dem Erscheinungsbild von Home Assistant"},
         "terrakotta": {"aus": False, "grund": ""},
         "windhager": {"aus": False, "grund": ""},
     }

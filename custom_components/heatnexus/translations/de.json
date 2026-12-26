@@ -252,8 +252,8 @@
           "abruf_einstellwerte": "Einstellwerte",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
-          "enable_advanced": "Service-/Werksebene sofort aktivieren",
-          "writable_advanced": "Service-/Werksebene bedienbar machen",
+          "enable_advanced": "Service- und Werksebene sofort aktivieren",
+          "writable_advanced": "Service- und Werksebene bedienbar machen",
           "kesselart": "Wärmeerzeuger (Schaubild)",
           "kesselwert": "Kesselwert (Schaubild)",
           "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen",
@@ -332,8 +332,8 @@
           "abruf_einstellwerte": "Einstellwerte",
           "ids_anpassen": "Entitäts-IDs an den neuen Namen anpassen",
           "levels": "Bedienebenen",
-          "enable_advanced": "Service-/Werksebene sofort aktivieren",
-          "writable_advanced": "Service-/Werksebene bedienbar machen",
+          "enable_advanced": "Service- und Werksebene sofort aktivieren",
+          "writable_advanced": "Service- und Werksebene bedienbar machen",
           "kesselart": "Wärmeerzeuger (Schaubild)",
           "kesselwert": "Kesselwert (Schaubild)",
           "modulpumpe": "Pumpe am Pumpen-/Relaismodul angeschlossen",
@@ -1659,7 +1659,7 @@
       }
     },
     "dashboard_ausgeben": {
-      "name": "Dashboard als YAML ausgeben",
+      "name": "Dashboard-Vorlage ausgeben",
       "description": "Gibt das mitgelieferte Dashboard als YAML-Text zurück. Es wird bei jedem Öffnen neu gebaut und lässt sich deshalb nicht bearbeiten. Aus diesem Text entsteht ein eigenes, bearbeitbares Dashboard: neues Dashboard anlegen, Rohkonfigurations-Editor öffnen, Text einfügen."
     },
     "stoerung_quittieren": {
