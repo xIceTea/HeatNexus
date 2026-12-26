@@ -1518,6 +1518,9 @@
     "nicht_loeschbar": {
       "message": "Item {eintrag} kan pas worden verwijderd als de storing niet meer actief is."
     },
+    "verbrauch_gezaehlt": {
+      "message": "Bij getelde zakken kan het verbruik niet worden aangepast."
+    },
     "lieferung_unbekannt": {
       "message": "Er is geen levering met kenmerk {lieferung}."
     },
@@ -1536,6 +1539,9 @@
     "erledigung_unbekannt": {
       "message": "Op {tag} is geen uitvoering geregistreerd."
     },
+    "erledigung_zukunft": {
+      "message": "De dag {tag} ligt in de toekomst."
+    },
     "energy_pilot_grundzustand": {
       "message": "De warmtepomp staat niet in de basistoestand (waarde {wert}), bijvoorbeeld omdat hij op het bedieningspaneel wordt ingesteld. De Energy Pilot blijft ongewijzigd."
     },
@@ -1553,6 +1559,9 @@
     },
     "zaehler_stand_unbekannt": {
       "message": "De huidige stand van deze teller is niet bekend. Een nieuwe waarde is pas in te voeren als de installatie de stand meldt. Datapunt {oid}."
+    },
+    "zaehler_zu_langsam": {
+      "message": "De regelaar antwoordt op dit moment te traag, daarom is er niets geschreven. Probeer het over enkele minuten opnieuw. Datapunt {oid}."
     },
     "zaehler_schreibgeschuetzt": {
       "message": "De installatie meldt deze teller als beveiligd tegen schrijven. Home Assistant toont hem alleen. Datapunt {oid}."
@@ -1655,7 +1664,7 @@
     },
     "stoerung_quittieren": {
       "name": "Melding resetten",
-      "description": "Reset een item in de meldingenlijst. De melding sluit op het bedieningspaneel. Een storing aan de ketel blijft bestaan zolang de oorzaak aanwezig is.",
+      "description": "Reset een item in de meldingenlijst. Bij de InfoWIN Touch sluit daarmee ook de melding op het bedieningspaneel. Een storing aan de ketel blijft bestaan zolang de oorzaak aanwezig is.",
       "fields": {
         "eintrag": {
           "name": "Item",
@@ -1746,6 +1755,30 @@
         "lieferung": {
           "name": "Levering",
           "description": "Kenmerk van de levering, zoals het attribuut `lieferungen` van de sensor „Brandstof volstaat tot” het noemt."
+        }
+      }
+    },
+    "brennstoff_verbrauch_anpassen": {
+      "name": "Verbruik aanpassen",
+      "description": "Verhoogt of verlaagt het berekende brandstofverbruik. De voorraad sinds de laatste levering wordt opnieuw berekend.",
+      "fields": {
+        "prozent": {
+          "name": "Procent",
+          "description": "Boven 0 voor meer verbruik dan berekend, onder 0 voor minder."
+        }
+      }
+    },
+    "pflege_erledigung_aendern": {
+      "name": "Onderhoudsuitvoering wijzigen",
+      "description": "Vervangt een verkeerde dag in de lijst van uitgevoerde onderhoudsbeurten door de juiste. De datum van het laatste onderhoud volgt daarna de meest recente dag.",
+      "fields": {
+        "tag": {
+          "name": "Geregistreerde dag",
+          "description": "De verkeerde dag zoals die in de lijst staat."
+        },
+        "neuer_tag": {
+          "name": "Juiste dag",
+          "description": "De dag waarop het onderhoud is uitgevoerd."
         }
       }
     },

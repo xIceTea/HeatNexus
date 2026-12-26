@@ -1460,7 +1460,7 @@ def gedaechtnis_aus_dict(roh: Any) -> Gedaechtnis:
             except ValueError:
                 return Gedaechtnis()
         werte[name] = wert
-    # Ein Stand vor 1.18 sagt nicht, ob die Pause nachts begann; der Weg über das Programm passt immer.
+    # Ein älterer Stand sagt nicht, ob die Pause nachts begann; der Weg über das Programm passt immer.
     if werte.get("absenkung_art") == PAUSE:
         werte.setdefault("absenkung_nachts", True)
         # Er zählt auch die Vorgaben nicht; mindestens eine hat die laufende Pause geschrieben.

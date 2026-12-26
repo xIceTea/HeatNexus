@@ -229,7 +229,8 @@ export const QuellenMixin = (Basis) =>
       // Ein leeres Feld fehlt in der Eingabe; ob es fehlen darf, entscheidet Home Assistant.
       const lesen = () => {
         if (eigener) eigener.uebernehmen();
-        if (!istLeer(wert)) return wert;
+        // Eine unlesbare Zahl geht als leerer Text mit, damit der Server sie ablehnt.
+        if (!istLeer(wert) || (feld.art === "zahl" && wert === "")) return wert;
         if (pflicht) return feld.art === "text" ? "" : undefined;
         return Array.isArray(wert) ? [] : undefined;
       };

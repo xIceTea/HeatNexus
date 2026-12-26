@@ -16,8 +16,9 @@ STIL = "".join(
 
 
 def _regel(auswahl: str) -> str:
-    """Der Rumpf einer CSS-Regel."""
-    treffer = re.search(re.escape(auswahl) + r"\s*\{([^}]*)\}", STIL)
+    """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
+    muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
+    treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
@@ -47,8 +48,10 @@ def test_safari_vergroessert_lange_zeilen_nicht():
 # Eigener Ring nur, wo ihn ein anderes Element trägt als das mit dem Fokus.
 RING_AM_ELTERNTEIL = {
     ".zahl-feld:has(input:focus-visible)": "die ganze Pille trägt den Ring des Felds",
+    ".schnellzugriff-huelle .auswahl-huelle:has(> select:focus-visible)": "das Auswahlfeld selbst ist unsichtbar",
     ".falt-taste:focus-visible::after": "die Tippfläche über dem Kopf trägt den Ring",
     ".falt-taste:focus-visible": "schaltet dafür den eigenen Ring ab",
+    ".zp-gruppe .ohne-rahmen:focus-visible": "nach einem Mausklick per Skript gesetzter Fokus; die nächste Taste zeigt ihn",
 }
 
 
@@ -142,10 +145,50 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
 
 
+def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger():
+    """Fläche statt Rand, Fuß und Stelltasten mindestens 44 px, die große Zahl trägt die Stufe 32."""
+    rahmen = _regel(".kachel-rahmen")
+    assert "border:" not in rahmen
+    assert "border-radius: var(--hn-radius-karte)" in rahmen
+    assert "background: var(--hn-flaeche)" in rahmen
+    assert "border: 0" in _regel(".kachel-rahmen > .befund-kachel")
+    assert "min-height: 44px" in _regel(".kachel-fuss, .kachel-stell")
+    stell = _regel(".kachel-stell button")
+    assert "width: 44px" in stell and "height: 44px" in stell
+    assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
+
+
+def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
+    """Ein verborgenes Abzeichen dazwischen darf den Abstand nicht schlucken."""
+    assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
+
+
+def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
+    """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
+    kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
+    assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
+    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .auswahl-huelle")
+    assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
+    assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
+    # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.
+    assert "min-height: 1.4em" in _regel(".schnellzugriff-huelle .rueckmeldung")
+    # Lange Werte brechen um, statt abgeschnitten zu werden.
+    assert "overflow-wrap: anywhere" in _regel(".schnellzugriff-huelle .auswahl-text")
+
+
+def test_schatten_ueber_der_fensterleiste_nur_beim_scrollen():
+    """Ohne die Klasse `scrollt` trägt keine Leiste einen Schatten."""
+    regeln = re.findall(r"([^{}]*)\{[^{}]*var\(--hn-schatten-leiste\)", _ohne_kommentare(STIL))
+    assert regeln and all(".scrollt" in teil for regel in regeln for teil in regel.split(","))
+
+
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
 # Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {
     # Auswahl
+    # Eigene Wahl in der Anordnung: „Angepasst“ an der Karte, „Hinzugefügt“ am Eintrag.
+    ".karte-angepasst",
+    ".marke-dazu",
     '.spaltenwahl button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
@@ -157,21 +200,25 @@ AKZENT_ERLAUBT = {
     ".automatik-knopf.umriss",
     ".automatik-verweis",
     ".befund-quelle",
-    ".befund-feldkopf.klickbar",
+    ".bf-haupt",
     ".befund-sprung",
     ".befund-plus",
     ".befund-kachel.plus",
+    ".kachel-fuss",
+    ".zp-zeilenwort",
+    ".zp-detailtasten .zp-taste",
+    ".zp-geltend .zp-aktivieren",
+    ".schnellzugriff-huelle .taste > :first-child",
     ".befund-band-taste",
     ".taste.an",
     ".eb-oeffnen",
     ".ab-link",
     ".es-tun ha-icon",
+    ".hilfe-kachel ha-icon",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",
     ".schaubild .pumpe.laeuft",
-    ".zp-aktiv",
-    ".zp-karte.aktiv .zp-kartensymbol",
     ".zp-jetzt",
 }
 
@@ -196,13 +243,6 @@ def test_die_rolle_marke_ist_ueberall_eine_farbe():
     werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
     assert werte
     assert [wert for wert in werte if not wert.startswith(("var(--hn-", "#"))] == []
-
-
-def test_die_angeheftete_taste_ist_gefuellt():
-    """Gedrückt steht die Taste „In Übersicht“ auf einer Fläche im Akzent, nicht nur in anderer Schrift."""
-    regel = _regel('.zp-taste.befund-leisetaste[aria-pressed="true"]')
-    assert "background:" in regel
-    assert "border-color:" in regel
 
 
 def test_fertig_ist_die_haupttaste_der_leiste():
@@ -636,7 +676,7 @@ def test_teile_setzen_keine_schriftgroesse(datei):
 def test_schriftstufen_stehen_in_grund():
     erwartet = [
         *(f"--hn-schrift-{n}" for n in (11, 12, 13, 14, 17)),
-        *(f"--hn-zahl-{n}" for n in (20, 30, 44)),
+        *(f"--hn-zahl-{n}" for n in (20, 30, 32, 44)),
     ]
     assert erwartet == SCHRIFTSTUFEN
 
@@ -723,7 +763,6 @@ def test_ein_tooltip_ist_invertiert(auswahl):
 @pytest.mark.parametrize(
     "auswahl",
     [
-        ".zp-karte.aktiv .zp-kopfbereich .fragezeichen",
         ".linie-weg:hover",
         "  .fragezeichen:hover",
     ],

@@ -48,7 +48,7 @@ from . import (
 )
 from .brand import BrandMixin
 from .kurvenlauf import KurveMixin
-from .messwoche import HAETTE, MesswocheMixin
+from .messwoche import HAETTE, MesswocheMixin, eingriff_laeuft
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
@@ -81,6 +81,8 @@ STUFEN_FRISCH = timedelta(hours=3)
 FENSTER_DAUER = timedelta(minutes=30)
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
+# So lange wartet eine Rücknahme höchstens auf frische Werte.
+NACHLESEN_S = 15
 VERLAUF_LAENGE = 64
 # So lange wartet die Regel nach dem Start auf den ersten Abruf der Werte in `ABRUF`.
 STEUERUNG_WARTEN = timedelta(minutes=10)
@@ -811,9 +813,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """
         if self.steller.gesperrt(jetzt, sicherheit=True):
             return
-        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
-        gelesen = await self.coordinator.werte_nachlesen(adressen) or {}
-        if any(gelesen.get(f"{self.prefix}{oid}") is None for oid in (OID_DAUER, "/1/1/0")):
+        if not await self._frisch_gelesen():
             return
         # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
         if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
@@ -1089,7 +1089,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async with self._sperre:
             # Eine früher ignorierte Meldung bliebe sonst auch bei einem neuen Fehlschlag verborgen.
             ir.async_delete_issue(self.hass, DOMAIN, self._ruecknahme_kennung)
-            await self._zuruecknehmen()
+            await self._nachgelesen_zuruecknehmen(dt_util.now())
 
     async def _ohne_regel_zuruecknehmen(self, jetzt: datetime) -> None:
         """Außer in „Automatisch“ ruht die Regel, bis der offene eigene Eingriff zurückgenommen ist."""
@@ -1109,9 +1109,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             # An der Steuerung steht nichts Eigenes; es geht nichts hinaus.
             await self._zuruecknehmen()
             return
-        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
-        gelesen = await self.coordinator.werte_nachlesen(adressen)
-        if (gelesen or {}).get(f"{self.prefix}{OID_BETRIEBSWAHL}") is None:
+        if not await self._frisch_gelesen():
             self._ruecknahme_gescheitert()
             return
         if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
@@ -1119,10 +1117,63 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if not await self._korrektur_klaeren():
             self._ruecknahme_gescheitert()
             return
+        self._vorgabe_abgleichen(jetzt)
+        await self._zuruecknehmen()
+
+    async def _nachgelesen_zuruecknehmen(self, jetzt: datetime) -> None:
+        """Zurücknehmen, ohne eine eben gesetzte Vorgabe von Hand zu beenden.
+
+        Ohne vollständige Antwort zählt der letzte Abruf: Ausschalten und Entfernen warten nicht.
+        """
+        steht = eingriff_laeuft(self.gedaechtnis, jetzt) or self.steller.unbestaetigt
+        an_der_steuerung = not self.beobachten or self.ruecknahme_offen
+        # Kurz nach dem eigenen Schreiben zeigt die Steuerung noch den alten Wert.
+        lesbar = self.steller.nach_eigenem_schreiben(jetzt)
+        if steht and an_der_steuerung and lesbar and await self._nachgelesen_und_klar():
+            self._vorgabe_abgleichen(jetzt)
+        await self._zuruecknehmen()
+
+    async def _nachgelesen_und_klar(self) -> bool:
+        """Ob nach kurzem Nachlesen feststeht, welcher Raumsoll zur eigenen Vorgabe gehört."""
+        return await self._frisch_gelesen() and await self._korrektur_bald_klar()
+
+    async def _frisch_gelesen(self) -> bool:
+        """Ob die Steuerung in kurzer Zeit alles beantwortet hat, was einen Handeingriff zeigt."""
+        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
+        vorher = dict((self.coordinator.data or {}).get("oids") or {})
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                gelesen = await self.coordinator.werte_nachlesen(adressen) or {}
+        except TimeoutError:
+            return False
+        # `2/9` Betriebsart meldet nicht jede Steuerung; was der Abruf nie brachte, fehlt nicht.
+        noetig = {oid for oid in adressen if vorher.get(oid) is not None}
+        noetig.add(f"{self.prefix}{OID_BETRIEBSWAHL}")
+        if all(gelesen.get(oid) is not None for oid in noetig):
+            self._abgerufen = dt_util.now()
+            return True
+        # `3/50` ohne `2/9` sähe während einer Warmwasserladung wie ein Handeingriff aus.
+        if gelesen:
+            self.coordinator.data["oids"].update({oid: vorher.get(oid) for oid in gelesen})
+        return False
+
+    def _vorgabe_abgleichen(self, jetzt: datetime) -> None:
+        """Eigenes ohne Antwort übernehmen; eine Vorgabe von Hand aus dem Gedächtnis nehmen."""
+        self.gedaechtnis = self.steller.nachgelesen(
+            self.gedaechtnis,
+            jetzt=jetzt,
+            rest_min=self._wert(OID_DAUER),
+            raumsoll=self._raumsoll(),
+            abgerufen=self._abgerufen,
+            betriebswahl=_ganzzahl(self._wert("/3/50/0")),
+            betriebsart=_ganzzahl(self._wert("/2/9/0")),
+        )
+        # Ein Versuch ohne Antwort ist noch zu frisch, um ihn von einem Eingriff zu unterscheiden.
+        if self.steller.unbestaetigt:
+            return
         if grund := self._von_hand(None, jetzt):
             self.steller.vermerken(jetzt, "eingriff", grund)
             self.gedaechtnis = regel.ohne_absenkung(self.gedaechtnis)
-        await self._zuruecknehmen()
 
     @property
     def _ruecknahme_kennung(self) -> str:
@@ -1258,11 +1309,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
         kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
         lage = self.lage
-        if self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
+        ungeklaert = self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
             lage.betriebswahl, lage.betriebsart, self._abgerufen
-        ):
+        )
+        if ungeklaert:
             self._meldung(kennung, "automatik_nur_ww", ir.IssueSeverity.WARNING)
-        else:
+        # Während einer Warmwasserladung bleibt die Meldung stehen, auch eine ignorierte.
+        elif ungeklaert is not None:
             ir.async_delete_issue(self.hass, DOMAIN, kennung)
 
     def _meldung(
@@ -1395,6 +1448,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if eigene and self._andere_annahme_passt():
             self._korrektur_zaehlt = not self._korrektur_zaehlt
         return True
+
+    async def _korrektur_bald_klar(self) -> bool:
+        """Wie `_korrektur_klaeren`, für Ausschalten und Entfernen aber nur kurze Zeit."""
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                return await self._korrektur_klaeren()
+        except TimeoutError:
+            return False
 
     def _korrektur_abwarten(self) -> bool:
         """Ob seit der fehlenden Antwort auf `3/4` noch kein voller Abruf gelang."""

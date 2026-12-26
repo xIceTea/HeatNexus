@@ -225,6 +225,13 @@ async def test_die_volle_kette_steht(hass, caplog, tmp_path, anlage, umfang):
             seite = json.loads(lauf.stdout)
             assert seite["uebersicht"]["karten"] > 0
             assert seite["steuerung"]["karten"] > 0
+            # Hilfe: Jeder Eintrag endet an einer Karte oder einer Erklärung und bedient nichts.
+            assert seite["hilfe"], "die Hilfe zeigt kein Thema"
+            leer = [z for z in seite["hilfe"] if not z["karte"] and not z["erklaert"]]
+            assert not leer, leer[:5]
+            assert seite["hilfeDienste"] == 0
+            wahl = any(t.get("kesselwahl") for a in daten["anlagen"] for t in a["schnellzugriff"])
+            assert wahl == any(z["eintrag"] == "Ein- und ausschalten" for z in seite["hilfe"])
 
         meldungen = [
             f"{r.name}: {r.getMessage()[:200]}"

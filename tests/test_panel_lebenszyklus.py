@@ -69,6 +69,10 @@ def test_das_stylesheet_wird_geteilt_und_nicht_neu_angelegt(befund):
     assert befund["bogenGeteilt"] is True
 
 
+def test_die_uebersicht_stapelt_erst_mit_eingetragenen_werten(befund):
+    assert befund["stapelfolge"] == ["werte", "stapeln", "werte"]
+
+
 def test_ein_fenster_hat_rolle_und_beschriftung(befund):
     assert befund["fensterRolle"] == ["dialog", "true"]
     assert befund["fensterBeschriftet"] is True
@@ -177,6 +181,7 @@ def test_eine_nach_dem_verlassen_geoeffnete_ebene_wird_gleich_geschlossen(befund
 def test_nach_dem_neuaufbau_steht_der_fokus_an_derselben_stelle(befund):
     fokus = befund["fokusHalten"]
     assert fokus["gleicheStelle"] == "Vorlauf 41,0 °C"
+    assert fokus["spaeterText"] == "Betriebswahl Eco", "Gesucht wird erst mit eingesetzten Werten"
     assert fokus["weg"] is True, "Ohne das Bedienelement gehört der Fokus auf den gewählten Reiter"
     assert fokus["maus"] is True, "Nach einem Mausklick springt kein Fokus"
 

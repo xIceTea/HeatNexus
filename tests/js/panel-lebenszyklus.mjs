@@ -70,6 +70,19 @@ const befund = {};
   befund.bogenGeteilt = zweite.shadowRoot.adoptedStyleSheets[0] === flaeche.shadowRoot.adoptedStyleSheets[0];
 }
 
+// --- Gestapelt wird mit eingetragenen Werten und nur nach einem Neuaufbau ---
+{
+  const { flaeche } = bauen({ reiter: "uebersicht" });
+  const folge = [];
+  const werte = flaeche._aktualisieren;
+  flaeche._aktualisieren = function eintragen() { folge.push("werte"); return werte.call(this); };
+  flaeche._stapelBeginnen = () => folge.push("stapeln");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._zeichnen();
+  befund.stapelfolge = [...folge];
+}
+
 // --- Gleiche Daten lösen keinen Neuaufbau aus -------------------------------
 {
   const { flaeche } = bauen({ ws: async () => JSON.parse(JSON.stringify(DATEN)) });
@@ -290,6 +303,20 @@ const befund = {};
   ergebnis.darstellungOffen = wurzel.querySelectorAll(".schleier").length;
   document.ausloesen("keydown", { key: "Escape" });
   ergebnis.nachMenue = wurzel.activeElement === wurzel.querySelector(".werkzeuge").querySelector("button");
+
+  // Werte und Übersetzung kommen erst nach dem Aufbau in die Elemente.
+  mitZeilen(["30,5", "40,5"]);
+  const einsetzen = flaeche._aktualisieren;
+  flaeche._aktualisieren = function (...angaben) {
+    einsetzen.apply(this, angaben);
+    const zeile = vorlauf()[1];
+    if (zeile) zeile.textContent = "Betriebswahl Eco";
+  };
+  neu();
+  mitTastatur(wurzel.querySelectorAll("div").find((e) => e.textContent === "Betriebswahl Eco" && e.getAttribute("role") === "button"));
+  neu();
+  ergebnis.spaeterText = alsText();
+  flaeche._aktualisieren = einsetzen;
   befund.fokusHalten = ergebnis;
 
   const kasten = inhalt(flaeche);

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date
 from typing import Any
 
@@ -267,7 +267,12 @@ def _pflege(archiv: Archiv, geraet: Pflegegeraet, heute: date) -> dict[str, Any]
         # Die Pflegezähler laufen mit den Betriebsstunden; ihr Vorjahr gibt die Jahreszeit vor.
         jahr = pflege.jahresverlauf(archiv.tage_k.get(z.prefix, {}), heute)
         eintrag = archiv.pflege_eintrag(z.prefix, z.pflege.art)
-        befunde.append(_als_dict(pflege.befund(z.pflege, eintrag, heute, jahr)))
+        befund = pflege.befund(z.pflege, eintrag, heute, jahr)
+        if befund.status == form.SAMMELT:
+            _, tage = pflege.abnahme_je_tag(eintrag.get("verlauf") or {}, heute)
+            stand = form.fortschritt(tage, pflege.STUFEN["vorlaeufig"], "tage")
+            befund = replace(befund, fortschritt=stand)
+        befunde.append(_als_dict(befund))
     return {"art": "pflege", "kennung": geraet.kennung, "titel": geraet.name, "befunde": befunde}
 
 

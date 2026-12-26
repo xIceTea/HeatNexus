@@ -137,6 +137,22 @@ def test_eine_unbekannte_fremde_waehrung_wird_nicht_umgerechnet(st):
     assert st.faktor("GBP/kWh") is None
 
 
+@pytest.mark.parametrize(
+    ("einheit", "waehrung"),
+    [
+        ("öre/kWh", "EUR"),
+        ("SEK/kWh", "EUR"),
+        ("EUR/kWh", "SEK"),
+        ("€/MWh", "CHF"),
+        ("ct/kWh", "DKK"),
+    ],
+)
+def test_eine_bekannte_fremde_waehrung_zaehlt_nicht_als_eigene(st, einheit, waehrung):
+    assert st.faktor(einheit, waehrung) is None
+    assert "".join(einheit.split()).lower() not in st.faktoren(waehrung)
+    assert st.faktor(einheit) is not None
+
+
 def test_unbekannte_einheit_liefert_keinen_faktor(st):
     assert st.faktor("kWh") is None
     assert st.faktor(None) is None
