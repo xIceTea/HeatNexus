@@ -17,6 +17,10 @@ _LOGGER = logging.getLogger(__name__)
 GERAETEZUSTAND = "/api/1.0/info/devices/status"
 DATUM, UHRZEIT = "2/70", "2/72"
 
+TAG_S = 24 * 3600
+# So nah an einem ganzen Tag lohnt es, das Datum ein zweites Mal zu lesen.
+TAGESWECHSEL_S = 15 * 60
+
 
 async def geraetezustand(client) -> dict[str, Any]:
     """Verbunden, belegt und Verlust der letzten Telegramme je Gerät, so wie die Steuerung es meldet.
@@ -36,16 +40,16 @@ async def moduluhren(client, jetzt: datetime | None = None) -> dict[str, dict]:
 
     Gelesen wird vom Bus: Ein älterer Wert aus dem Abruf sähe aus wie eine nachgehende Uhr.
     """
-    jetzt = jetzt or dt_util.now()
     uhren: dict[str, dict] = {}
     for praefix in _module(getattr(client, "oids", None) or ()):
         datum = await _wert(client, f"{praefix}/{DATUM}/0")
         uhrzeit = await _wert(client, f"{praefix}/{UHRZEIT}/0")
-        uhren[praefix] = {
-            "datum": datum,
-            "uhrzeit": uhrzeit,
-            "abweichung_s": _abweichung(datum, uhrzeit, jetzt),
-        }
+        abweichung = _abweichung(datum, uhrzeit, jetzt or dt_util.now())
+        if datum and abweichung is not None and abs(abs(abweichung) - TAG_S) <= TAGESWECHSEL_S:
+            # Um Mitternacht kann das Datum noch vom Vortag sein, die Uhrzeit schon vom neuen Tag.
+            datum = await _wert(client, f"{praefix}/{DATUM}/0")
+            abweichung = _abweichung(datum, uhrzeit, jetzt or dt_util.now())
+        uhren[praefix] = {"datum": datum, "uhrzeit": uhrzeit, "abweichung_s": abweichung}
     return uhren
 
 
