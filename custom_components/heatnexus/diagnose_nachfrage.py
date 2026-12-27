@@ -31,16 +31,16 @@ async def geraetezustand(client) -> dict[str, Any]:
     return {"status": status, "antwort": daten if status == 200 else None}
 
 
-async def moduluhren(client, werte: dict, jetzt: datetime | None = None) -> dict[str, dict]:
+async def moduluhren(client, jetzt: datetime | None = None) -> dict[str, dict]:
     """Datum und Uhrzeit je Modul und die Abweichung zu Home Assistant in Sekunden.
 
-    Werte aus dem Abruf gelten; fehlt einer, wird er einmal einzeln gelesen.
+    Gelesen wird vom Bus: Ein älterer Wert aus dem Abruf sähe aus wie eine nachgehende Uhr.
     """
     jetzt = jetzt or dt_util.now()
     uhren: dict[str, dict] = {}
     for praefix in _module(getattr(client, "oids", None) or ()):
-        datum = await _wert(client, werte, f"{praefix}/{DATUM}/0")
-        uhrzeit = await _wert(client, werte, f"{praefix}/{UHRZEIT}/0")
+        datum = await _wert(client, f"{praefix}/{DATUM}/0")
+        uhrzeit = await _wert(client, f"{praefix}/{UHRZEIT}/0")
         uhren[praefix] = {
             "datum": datum,
             "uhrzeit": uhrzeit,
@@ -62,13 +62,11 @@ def _module(oids) -> list[str]:
     return sorted(praefix for _, praefix in je_knoten.values())
 
 
-async def _wert(client, werte: dict, oid: str) -> str | None:
-    if werte.get(oid) is not None:
-        return werte[oid]
+async def _wert(client, oid: str) -> str | None:
     if oid not in client.oids:
         return None
     try:
-        daten, status = await client._datapoint_lesen(oid)
+        daten, status = await client.datapoint_vom_bus(oid)
     except Exception as fehler:
         _LOGGER.debug("Moduluhr %s nicht lesbar: %s", oid, fehler)
         return None

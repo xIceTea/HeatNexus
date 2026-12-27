@@ -20,7 +20,7 @@ def nachfrage():
 
 
 def _client(antworten: dict, oids=()):
-    """Attrappe mit `_get` und `_datapoint_lesen`; `antworten` ordnet Pfad zu (Daten, Status) oder Fehler."""
+    """Attrappe mit `_get` und `datapoint_vom_bus`; `antworten` ordnet Pfad zu (Daten, Status) oder Fehler."""
     gefragt: list[str] = []
 
     async def _get(url, semaphore=None):
@@ -31,14 +31,14 @@ def _client(antworten: dict, oids=()):
             raise antwort
         return antwort
 
-    async def _datapoint_lesen(oid):
+    async def datapoint_vom_bus(oid):
         return await _get(f"http://anlage/api/1.0/datapoint{oid}")
 
     return SimpleNamespace(
         basis="http://anlage",
         oids=set(oids),
         _get=_get,
-        _datapoint_lesen=_datapoint_lesen,
+        datapoint_vom_bus=datapoint_vom_bus,
         _wert_oder_none=lambda w: None if w in (None, "-.-", "-", "") else str(w),
         gefragt=gefragt,
     )
@@ -63,19 +63,23 @@ async def test_ohne_antwort_der_route_nennt_der_export_den_grund(nachfrage, antw
     assert await nachfrage.geraetezustand(client) == erwartet
 
 
+def _uhren_client(werte, *weitere):
+    antworten = {f"/api/1.0/datapoint{oid}": ({"value": wert}, 200) for oid, wert in werte.items()}
+    return _client(antworten, oids={*werte, *weitere})
+
+
 async def test_die_uhr_eines_moduls_weicht_in_sekunden_ab(nachfrage):
     from homeassistant.util import dt as dt_util
 
     zone = dt_util.get_default_time_zone()
     jetzt = datetime(2026, 12, 6, 10, 0, 30, tzinfo=zone)
     werte = {"/1/15/0/2/70/0": "06.12.2026", "/1/15/0/2/72/0": "09:58"}
-    client = _client({}, oids={*werte, "/1/15/0/0/7/0"})
-    uhren = await nachfrage.moduluhren(client, werte, jetzt)
+    client = _uhren_client(werte, "/1/15/0/0/7/0")
+    uhren = await nachfrage.moduluhren(client, jetzt)
     assert uhren == {"/1/15/0": {"datum": "06.12.2026", "uhrzeit": "09:58", "abweichung_s": -150}}
-    assert client.gefragt == []
 
 
-async def test_eine_fehlende_moduluhr_wird_einmal_einzeln_gelesen(nachfrage):
+async def test_jede_moduluhr_wird_einmal_einzeln_gelesen(nachfrage):
     from homeassistant.util import dt as dt_util
 
     jetzt = datetime(2026, 12, 6, 10, 0, 0, tzinfo=dt_util.get_default_time_zone())
@@ -86,7 +90,7 @@ async def test_eine_fehlende_moduluhr_wird_einmal_einzeln_gelesen(nachfrage):
         },
         oids={"/1/60/0/2/70/0", "/1/60/0/2/72/0"},
     )
-    uhren = await nachfrage.moduluhren(client, {}, jetzt)
+    uhren = await nachfrage.moduluhren(client, jetzt)
     assert uhren["/1/60/0"]["abweichung_s"] == 120
     assert sorted(client.gefragt) == [
         "/api/1.0/datapoint/1/60/0/2/70/0",
@@ -101,20 +105,49 @@ async def test_ohne_datum_zaehlt_die_tageszeit(nachfrage, uhrzeit, erwartet):
 
     jetzt = datetime(2026, 12, 6, 0, 10, 0, tzinfo=dt_util.get_default_time_zone())
     werte = {"/1/60/0/2/72/0": uhrzeit}
-    client = _client({}, oids=set(werte))
-    uhren = await nachfrage.moduluhren(client, werte, jetzt)
+    client = _uhren_client(werte)
+    uhren = await nachfrage.moduluhren(client, jetzt)
     assert uhren["/1/60/0"]["abweichung_s"] == erwartet
 
 
 async def test_eine_nicht_gestellte_uhr_hat_keine_abweichung(nachfrage):
     """`00.00.0000` ist kein Datum; dann steht keine Abweichung da."""
     werte = {"/1/15/0/2/70/0": "00.00.0000", "/1/15/0/2/72/0": "00:00"}
-    client = _client({}, oids=set(werte))
-    uhren = await nachfrage.moduluhren(client, werte)
+    client = _uhren_client(werte)
+    uhren = await nachfrage.moduluhren(client)
     assert uhren["/1/15/0"]["abweichung_s"] is None
 
 
 async def test_ein_lesefehler_der_moduluhr_laesst_den_export_stehen(nachfrage):
     client = _client({"/api/1.0/datapoint/1/60/0/2/70/0": TimeoutError()}, oids={"/1/60/0/2/70/0"})
-    uhren = await nachfrage.moduluhren(client, {})
+    uhren = await nachfrage.moduluhren(client)
     assert uhren == {"/1/60/0": {"datum": None, "uhrzeit": None, "abweichung_s": None}}
+
+
+@pytest.mark.parametrize(
+    ("geraet", "absage", "erwartet", "anfragen"),
+    [
+        ("MB6621", 200, "21:03", 1),
+        ("MB6621", 400, "20:46", 2),
+        ("dhcom1bimx6ull_infowin-nand-DH/IWP05", 200, "20:46", 1),
+    ],
+)
+async def test_die_uhr_kommt_am_zwischenspeicher_der_steuerung_vorbei(
+    geraet, absage, erwartet, anfragen
+):
+    """Nur wo die Steuerung zwischenspeichert, geht der Zusatz mit; eine Absage kostet den Wert nicht."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+
+    client = WindhagerHttpClient("192.0.2.10", "geheim")
+    client.geraeteinfo = {"device": geraet}
+    gefragt = []
+
+    async def _get(url, semaphore=None):
+        gefragt.append(url)
+        if url.endswith("?cacheCtl=0"):
+            return ({"value": "21:03"}, 200) if absage == 200 else (None, absage)
+        return {"value": "20:46"}, 200
+
+    client._get = _get
+    daten, status = await client.datapoint_vom_bus("/1/60/0/2/72/0")
+    assert (daten["value"], status, len(gefragt)) == (erwartet, 200, anfragen)
