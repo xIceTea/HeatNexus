@@ -14,6 +14,12 @@ import { SchaubildWerteMixin } from "./schaubildwerte.js";
 import { HOEHE, MODUL, RAND, nurNamen, ohneNamen, reihenPlanen, teilAn, teileAus } from "./strang.js";
 import { mitBindestrich } from "./werte.js";
 
+/** Wo eine Temperatur auf der Skala `kalt` bis `heiss` steht, 0 bis 1. */
+const waermeanteil = (grad, { kalt, heiss }) => {
+  const spanne = Number(heiss) - Number(kalt);
+  return spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(kalt)) / spanne)) : 0;
+};
+
 export const SchaubildMixin = (Basis) =>
   class extends SchaubildAutomatikMixin(SchaubildWerteMixin(Basis)) {
   // -------------------------------------------------------------------
@@ -110,10 +116,8 @@ export const SchaubildMixin = (Basis) =>
       koerper.title = this._tMit("{titel} – kein Fühlerwert", { titel: eintrag.titel });
       return;
     }
-    const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
     const farbe = (grad) => {
-      const anteil =
-        spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+      const anteil = waermeanteil(grad, eintrag);
       return `color-mix(in oklab, ${this._farbe(anlage, "warm")} ${Math.round(
         anteil * 100
       )}%, ${this._farbe(anlage, "kalt")})`;
@@ -478,7 +482,7 @@ export const SchaubildMixin = (Basis) =>
     // ein Zustand, kein Vorgang – ein sich drehendes Ventil läse sich wie eine
     // Pumpe, und die dreht sich daneben schon. Der Anzeiger schwenkt zwischen
     // Rücklauf (0 %) und Vorlauf (100 %), das Stück Leitung darüber färbt sich
-    // nach der Beimischung. Bewegt wird nur der Übergang.
+    // wie der Heizkörper nach der Vorlauftemperatur, ohne sie nach der Stellung. Bewegt wird nur der Übergang.
     (this._zeigtMischer() ? anlage.schema_mischer || [] : []).forEach((eintrag) => {
       const stutzen = document.createElement("div");
       stutzen.className = "mischer-stutzen";
@@ -507,10 +511,12 @@ export const SchaubildMixin = (Basis) =>
         const anteil = Math.max(0, Math.min(100, stellwert)) / 100;
         // −60° steht auf dem Rücklaufschenkel, +60° auf dem Vorlauf.
         zeiger.style.transform = `rotate(${-60 + anteil * 120}deg)`;
+        const grad = eintrag.vorlauf ? this._zahl(eintrag.vorlauf) : null;
+        const warm = grad === null ? anteil : waermeanteil(grad, eintrag);
         stutzen.style.background = `color-mix(in oklab, ${this._farbe(
           anlage,
           "vorlauf"
-        )} ${Math.round(anteil * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
+        )} ${Math.round(warm * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
         marke.title = this._tMit("{titel} – Mischer {wert}\u202f%", { titel: eintrag.titel, wert: Math.round(stellwert) });
       });
     });
@@ -546,9 +552,7 @@ export const SchaubildMixin = (Basis) =>
         const grad = this._zahl(eintrag.entity);
         koerper.classList.toggle("da", grad !== null);
         if (grad === null) return;
-        const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
-        const anteil =
-          spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+        const anteil = waermeanteil(grad, eintrag);
         // Oben etwas wärmer als unten – so wirkt das Glied rund, wie in der
         // Zeichnung, und der Übergang bleibt an derselben Stelle.
         const teil = Math.round(anteil * 100);
