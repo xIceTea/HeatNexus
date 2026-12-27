@@ -15,7 +15,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
-- Schaubild: Das Rohr am Mischer nimmt die Farbe der Vorlauftemperatur an, und die laufenden Striche liegen genau auf den senkrechten Rohren.
+- Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
+- Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 ## [1.18.0-beta.3] - 2026-12-27
