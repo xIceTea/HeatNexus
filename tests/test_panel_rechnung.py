@@ -23,6 +23,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt
         "zu_warm",
         "uhrzeit",
         "restzeit",
+        "sollwert_fehlt",
         "gleiche_kreise",
     ],
 )

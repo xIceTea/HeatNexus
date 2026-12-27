@@ -142,6 +142,27 @@ const FAELLE = {
     assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
   },
 
+  /** Ohne Sollwert sind − und + der Steuerung gesperrt und schreiben nichts; ein ausgeschalteter Kreis bleibt bedienbar. */
+  async sollwert_fehlt() {
+    const druck = async (state, temperature) => {
+      const element = panel({ states: { "climate.hk": { state, attributes: { temperature, target_temp_step: 0.5 } } } });
+      const gerufen = [];
+      element._hass.callService = async (...teile) => gerufen.push(teile[2].temperature);
+      const karte = element._heizkreisKarte({ titel: "Heizkreis", entity: "climate.hk" });
+      element._aktualisieren();
+      const tasten = karte.querySelector(".regler").querySelectorAll("button");
+      assert.equal(tasten.length, 2);
+      for (const taste of tasten) await taste.ausloesen("click");
+      await new Promise((weiter) => setImmediate(weiter));
+      return [tasten.map((taste) => !!taste.disabled).join(), gerufen.join()];
+    };
+    for (const [state, soll] of [["heat", null], ["heat", undefined], ["unavailable", undefined], ["unknown", 20], ["unavailable", 20]]) {
+      assert.deepEqual(await druck(state, soll), ["true,true", ""], `${state} ${soll}`);
+    }
+    assert.deepEqual(await druck("heat", 20), ["false,false", "19.5,20.5"]);
+    assert.deepEqual(await druck("off", 5), ["false,false", "4.5,5.5"]);
+  },
+
   /** Die Vorgabe endet um die Zeit ab dem Lesen; die Uhrzeit bleibt bis zum nächsten Abruf stehen. */
   restzeit() {
     const echt = Date.now;
