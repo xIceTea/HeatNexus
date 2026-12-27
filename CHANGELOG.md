@@ -12,6 +12,9 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Wartung: Kurze Karten stehen wie in der Übersicht übereinander, dadurch bleibt weniger Fläche leer ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
 - Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
+- Zeitprogramme: Jedes Programm steht in einer Kachel, auch wenn es das einzige der Karte ist ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
+- Vorrat anpassen: Der Vorrat steht mit einer Nachkommastelle im Feld, eine genauere Eingabe bleibt möglich.
+- Darstellung: Bei den eigenen Farben steht jetzt auch, bei welcher Temperatur „Normal“ liegt ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 
 ### Behoben
 
