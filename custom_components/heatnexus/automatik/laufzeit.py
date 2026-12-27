@@ -1537,7 +1537,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
-        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
+        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())) is not None:
             self.stufen = (mittel, mittel)
             self.stufen_zeit = jetzt
             self.stufen_start = jetzt

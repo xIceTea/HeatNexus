@@ -226,6 +226,16 @@ async def test_die_heizkurve_macht_im_ausfall_keinen_schritt(hass, szenario):
     assert sz.geschrieben == [(f"{ha.PREFIX}/3/4/0", "20.0"), (RESTZEIT, "180")]
 
 
+async def test_ein_tagesmittel_von_null_grad_ist_ein_startwert(szenario):
+    """Höchstwert 5 °C, Tiefstwert −5 °C: Die Dämpfung beginnt bei 0 °C, nicht beim Messwert."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    laufzeit._tage = [(ha._jetzt().date(), 5.0, -5.0)]
+    laufzeit.stufen = laufzeit.stufen_zeit = None
+    sz.oids[AUSSEN] = "5.0"
+    laufzeit._daempfen(ha._jetzt())
+    assert laufzeit.stufen == (0.0, 0.0)
+
+
 async def test_nach_mitternacht_gilt_die_aussentemperatur_von_23_uhr(szenario):
     """„Seit einer Stunde“ heißt auch um 0 Uhr: der Wert der vorigen Stunde, nicht der eben gemessene."""
     laufzeit = (sz := await szenario(ws=False)).laufzeit
