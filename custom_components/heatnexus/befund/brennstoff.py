@@ -156,21 +156,25 @@ def energie_buchen(
     }
 
 
+def _seit_lieferung(lager: dict[str, Any], verbrauch: dict[str, float], faktor: float) -> float:
+    """Verbrauch seit der letzten Lieferung; `seit_gezaehlt` ist, was der Vorrat am Liefertag schon enthält."""
+    seit = lager.get("seit") or ""
+    summe = sum(v for t, v in verbrauch.items() if t > seit)
+    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
+        summe += max(verbrauch.get(seit, 0.0) - gezaehlt * faktor, 0.0)
+    return summe
+
+
 def bestand(
     lager: dict[str, Any], verbrauch: dict[str, float], klemmen: bool = True
 ) -> float | None:
-    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch der Tage danach, nicht unter null.
+    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch seither, nicht unter null.
 
     Ohne `klemmen` bleibt ein Überhang negativ; die Lieferliste rechnet damit spätere Änderungen nach.
     """
     if lager.get("bestand") is None:
         return None
-    seit = lager.get("seit") or ""
-    summe = sum(v for t, v in verbrauch.items() if t > seit)
-    # Von Hand gezählt: Was am Liefertag nach der Lieferung dazukam, mindert den Vorrat schon.
-    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
-        summe += max(verbrauch.get(seit, 0.0) - gezaehlt, 0.0)
-    wert = round(lager["bestand"] - summe, 3)
+    wert = round(lager["bestand"] - _seit_lieferung(lager, verbrauch, korrektur(lager)), 3)
     return max(wert, 0.0) if klemmen else wert
 
 
@@ -192,8 +196,7 @@ def geliefert(
     """
     neu = dict(lager)
     korrekturen = list(lager.get("korrekturen") or [])
-    seit = lager.get("seit") or ""
-    berechnet = sum(v for t, v in roh.items() if t > seit)
+    berechnet = _seit_lieferung(lager, roh, 1.0)
     gelernt = None
     # Gezählte Säcke sind der Verbrauch selbst; eine Korrektur machte aus einem Sack mehr oder weniger.
     lernen = not lager.get("von_hand")
@@ -327,7 +330,7 @@ def _ohne_lieferung(
     ergebnis["korrekturen"] = _korrekturen_ohne(lager, alt, vorher, lieferungen)
     if not lieferungen and alt.get("rest") is None:
         # Ohne Eintragung und ohne gezählten Rest ist der Vorrat wieder unbekannt.
-        return {k: v for k, v in ergebnis.items() if k not in ("bestand", "seit")}
+        return {k: v for k, v in ergebnis.items() if k not in ("bestand", "seit", "seit_gezaehlt")}
     # `seit` bleibt stehen: Der Verbrauch danach zählt weiter vom selben Tag.
     if aenderung is not None:
         ergebnis["bestand"] = _vorrat_um(lager, aenderung)

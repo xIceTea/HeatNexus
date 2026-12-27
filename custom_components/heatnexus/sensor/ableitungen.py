@@ -227,6 +227,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         self._letzte = endliche_zahl(alt.get("letzte_dauer")) or 0.0
         self._heute = endliche_zahl(alt.get("heute")) or 0.0
         self._tag = alt.get("tag")
+        # Schon der erste Zustand zählt den Stillstand von Home Assistant nicht als Laufzeit.
+        self._fortschreiben()
 
     @callback
     def _handle_coordinator_update(self) -> None:
