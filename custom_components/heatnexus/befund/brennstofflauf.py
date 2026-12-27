@@ -6,6 +6,7 @@ from datetime import date
 from typing import Any
 
 from ..helpers import get_oid_value
+from ..strompreis_stand import PELLETS
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgaslauf import ziele_von as kesselziele
 from .abgasziele import BRENNSTOFF_PUROWIN, AbgasZiel
@@ -29,6 +30,21 @@ def _wirkungsgrad(coordinator: Any) -> float | None:
             wert = get_oid_value(coordinator, oid)
             return wert / 100 if wert else None
     return None
+
+
+def steht_aus(coordinator: Any, z: Any) -> bool:
+    """Ob `vorgabe` gerade mit Ersatzwerten rechnet, weil ein Wert der Anlage noch fehlt.
+
+    Wer dauerhaft bucht, wartet so lange; der Verbrauch bleibt je Tag stehen und zählt danach.
+    """
+    if isinstance(z, quellenziele.QuellenZiel):
+        return False
+    client = coordinator.client
+    kessel = {f"{z.prefix}{a}" for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN)}
+    anlage = (WIRKUNGSGRAD_HYBRID, PELLETS["kosten"])
+    return any(
+        client.steht_aus(oid) for oid in client.abrufplan if oid in kessel or oid.endswith(anlage)
+    )
 
 
 def abruf(coordinator: Any) -> set[str]:

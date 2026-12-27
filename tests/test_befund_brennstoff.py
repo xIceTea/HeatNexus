@@ -623,8 +623,12 @@ def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch)
     tage_k: dict[str, dict] = {}
     archiv = SimpleNamespace(tage_k={"/1/60/0": tage_k}, zaehler=lambda _: {})
     monkeypatch.setattr(
-        be.BrennstoffEnergie, "_sammler", property(lambda _: SimpleNamespace(archiv=archiv))
+        be.BrennstoffEnergie,
+        "_sammler",
+        property(lambda _: SimpleNamespace(archiv=archiv, coordinator=None)),
     )
+    offen = [False]
+    monkeypatch.setattr(be, "steht_aus", lambda *_: offen[0])
     energie = be.BrennstoffEnergie("a", SimpleNamespace(prefix="/1/60/0", device_id="bio"))
 
     def buchen(tag: date, grad: dict[str, float]) -> None:
@@ -635,6 +639,10 @@ def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch)
         monkeypatch.setattr(energie, "_lager", lambda: lager)
         energie._buchen()
 
+    offen[0] = True
+    buchen(GESTERN, {})
+    assert not energie._stand, "Mit offenen Werten wird nichts gebucht"
+    offen[0] = False
     buchen(GESTERN, {"wirkungsgrad": 0.87})
     buchen(HEUTE, {})
     tage_k[TAG_1] = {"kwh": 120.0}

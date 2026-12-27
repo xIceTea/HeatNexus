@@ -28,6 +28,7 @@ from .abgasziele import AbgasZiel
 from .brennstofflauf import (
     einstellung,
     liefern,
+    steht_aus,
     verbrauch_roh,
     vorgabe,
     vorrat_jetzt,
@@ -255,7 +256,7 @@ class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
         super()._stand_neu()
 
     def _buchen(self) -> None:
-        if (s := self._sammler) is None:
+        if (s := self._sammler) is None or steht_aus(s.coordinator, self._ziel):
             return
         lager = brennstoff.mit_letzten_werten(self._stand, self._lager())
         roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)

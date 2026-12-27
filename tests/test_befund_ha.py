@@ -21,7 +21,9 @@ HEIZKREIS = "SN1-2-0"
 class Coordinator:
     label = "Anlage A"
     host = "192.0.2.10"
-    client = SimpleNamespace(steuerung_kennung=lambda: "steuerung-SN1", ist_touch=False)
+    client = SimpleNamespace(
+        steuerung_kennung=lambda: "steuerung-SN1", ist_touch=False, abrufplan=set()
+    )
 
     def __init__(self) -> None:
         """Ein Heizkreis und ein Kessel mit Zählern."""

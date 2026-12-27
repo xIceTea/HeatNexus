@@ -699,6 +699,14 @@ class AbrufMixin:
         """Ob die Anlage diesen Wert zuletzt selbst gemeldet hat, gleich in welcher Schreibweise."""
         return gleicher_wert(self._letzte_werte.get(oid), wert)
 
+    def steht_aus(self, oid: str) -> bool:
+        """Ob der Abruf den Wert noch schuldet: seit dem Start ungelesen oder nach einer Leermarke offen."""
+        if oid not in self.abrufplan:
+            return False
+        return oid not in self.gelesen or (
+            oid in self._rest and self._letzte_werte.get(oid) is None
+        )
+
     def nachholen(self, oids) -> None:
         """Adressen des Abrufplans im nächsten Durchlauf lesen, gleich welcher Klasse."""
         self._rest.update(set(oids) & self.abrufplan)

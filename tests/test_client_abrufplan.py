@@ -1149,12 +1149,15 @@ async def test_ein_leer_gewordener_wert_wird_einmal_nachgelesen(client, monkeypa
     ]
     client._compute_poll_oids()
 
+    assert client.steht_aus("/1/60/0/2/81/0")
     await client.fetch_all()
+    assert not client.steht_aus("/1/60/0/2/81/0")
     antwort["wert"] = "-"
     client._tick = 0
     daten = await client.fetch_all()
 
     assert daten["oids"]["/1/60/0/2/81/0"] is None
+    assert client.steht_aus("/1/60/0/2/81/0")
     client._tick = 1  # kein träger Durchlauf
     assert "/1/60/0/2/81/0" in client._faellig()
 
@@ -1178,6 +1181,7 @@ async def test_ein_dauerhaft_leerer_wert_wird_nicht_ewig_nachgelesen(client, mon
 
     client._tick = 1
     assert "/1/60/0/2/81/0" not in client._faellig()
+    assert not client.steht_aus("/1/60/0/2/81/0")
 
 
 def test_ein_lueckenhafter_abrufplan_ueberlebt_den_neustart_nicht(client_module):

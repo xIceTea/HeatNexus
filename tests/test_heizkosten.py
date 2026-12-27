@@ -169,6 +169,7 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
     monkeypatch.setattr(
         heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
     )
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "steht_aus", lambda *_: False)
     monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager)
     monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
     monkeypatch.setattr(
@@ -198,6 +199,7 @@ def test_ein_kessel_ohne_zaehler_zaehlt_schon_heute_und_seine_waerme_bleibt(monk
     monkeypatch.setattr(
         heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
     )
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "steht_aus", lambda *_: False)
     # Die Lieferungen zeigen den doppelten Verbrauch: Er kostet mehr, die Wärme bleibt.
     monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager | {"korrekturen": [2.0]})
     monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
@@ -228,6 +230,7 @@ def test_ein_takt_ohne_nennleistung_bucht_keinen_verworfenen_tag(monkeypatch):
     monkeypatch.setattr(
         heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [SimpleNamespace(prefix=KESSEL)]
     )
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "steht_aus", lambda *_: False)
     monkeypatch.setattr(heizkostenlauf.brennstofflauf, "verbrauch_roh", verbrauch)
     monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400, None))
     for minute, werte in enumerate((gelesen, {}, gelesen)):
@@ -238,6 +241,31 @@ def test_ein_takt_ohne_nennleistung_bucht_keinen_verworfenen_tag(monkeypatch):
         archiv = Archiv.aus_dict(archiv.als_dict())
     assert archiv.kosten_tage(KESSEL)[TAG]["ct"] == 0
     assert benutzt == [0.9, 0.9, 0.9]
+
+
+def test_ohne_gelesenen_brennstoff_wartet_die_buchung(monkeypatch):
+    """Ohne `38/127` gälte Hackgut: Pellets kosteten je kWh dann das Sechsfache."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    kessel = SimpleNamespace(prefix=KESSEL, fct_type=25, ohne_leistung=False)
+    offen, oids = set(), {f"{KESSEL}/38/127/0": "2"}
+    client = SimpleNamespace(abrufplan=set(oids), steht_aus=lambda oid: oid in offen)
+    anlage = SimpleNamespace(client=client, data={"devices": [], "oids": oids})
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (None, 400))
+    archiv = Archiv()
+    for stunde in range(8, 12):
+        zeit = datetime(2026, 1, 5, stunde, tzinfo=UTC)
+        archiv.messen_kessel(KESSEL, zeit, {"kw": 19.2, "bh": 100 + stunde, "starts": 5})
+        # Um zehn fehlt der Brennstoff; seine Stunde kommt um elf dazu.
+        oids[f"{KESSEL}/38/127/0"] = None if stunde == 10 else "2"
+        offen = set(oids) if stunde == 10 else set()
+        heizkostenlauf.messen(anlage, archiv, 30, None, zeit)
+    tag = archiv.kosten_tage(KESSEL)[TAG]
+    # Drei volle Stunden sind 57,6 kWh aus 15 kg zu 400 €/t.
+    assert (tag["kwh"], round(tag["ct"], 2)) == (57.6, 600)
 
 
 def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):

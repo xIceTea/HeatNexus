@@ -99,6 +99,8 @@ def messen(
         )
         archiv.kosten[z.prefix], archiv.kosten_stand[z.prefix] = tage, stand
     for z in brennstofflauf.ziele_von(coordinator):
+        if brennstofflauf.steht_aus(coordinator, z):
+            continue
         lager = _lager(coordinator, archiv, z)
         stand = archiv.kosten_stand.get(z.prefix, {})
         gemerkt = {n: w for n in GEMERKT if (w := lager.get(n) or stand.get(n))}
