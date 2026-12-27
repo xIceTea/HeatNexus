@@ -640,6 +640,48 @@ async def test_die_laufzeit_zaehlt_den_stillstand_nicht_mit(
     assert float(hass.states.get("sensor.pruefwert").state) == erwartet
 
 
+@pytest.mark.parametrize(
+    ("danach_um", "starts", "typ", "erwartet"),
+    [
+        ("2026-12-31 22:00:00+01:00", "40", "zaehler_heute", 9.0),
+        ("2027-01-01 09:00:00+01:00", "40", "zaehler_heute", 0.0),
+        ("2027-01-01 09:00:00+01:00", "40", "zaehler_start", 9.0),
+        ("2027-01-01 09:00:00+01:00", "41", "zaehler_start", 0.0),
+    ],
+)
+async def test_nach_dem_neustart_gilt_der_bezug_sofort(
+    hass, sensoren, freezer, danach_um, starts, typ, erwartet
+):
+    """Der erste Zustand am neuen Tag zeigt nicht den Zuwachs seit gestern."""
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    await hass.config.async_set_time_zone("Europe/Berlin")
+
+    async def start(stunden, starts):
+        felder = {"ausloeser_oid": STARTS} if typ == "zaehler_start" else {}
+        entity, koordinator = _ableitung(
+            sensoren, {ZAEHLER: stunden, STARTS: starts}, type=typ, **felder
+        )
+        entity.entity_id, entity._attr_device_info = "sensor.pruefwert", None
+        koordinator.config_entry, koordinator.last_update_success = None, True
+        plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+        await plattform.async_add_entities([entity])
+        return entity, koordinator
+
+    freezer.move_to("2026-12-31 08:00:00+01:00")
+    entity, koordinator = await start("1200", "40")
+    entity._handle_coordinator_update()
+    freezer.move_to("2026-12-31 21:00:00+01:00")
+    koordinator.data["oids"][ZAEHLER] = "1207"
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    freezer.move_to(danach_um)
+    await start("1209", starts)
+
+    assert float(hass.states.get("sensor.pruefwert").state) == erwartet
+
+
 async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
     from homeassistant.core import State
     from pytest_homeassistant_custom_component.common import mock_restore_cache

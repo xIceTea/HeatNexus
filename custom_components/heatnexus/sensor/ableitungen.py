@@ -105,6 +105,8 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         self._marke = alt.get("marke")
         with contextlib.suppress(TypeError, ValueError):
             self._attr_last_reset = dt_util.parse_datetime(alt.get("last_reset") or "")
+        # Schon der erste Zustand gilt für heute, nicht für den Tag vor dem Neustart.
+        self._bezugspunkt_pruefen()
 
     async def async_will_remove_from_hass(self) -> None:
         """Den Auslöser wieder abmelden."""

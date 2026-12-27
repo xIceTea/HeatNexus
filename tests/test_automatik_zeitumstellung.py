@@ -117,6 +117,26 @@ def test_restzeit_der_steuerung_gilt_ueber_die_umstellung(m, w, s, start):
 
 
 @UMSTELLUNGEN
+def test_die_haltezeit_laeuft_echte_minuten(m, w, start):
+    """Nach einem Wechsel hält der Zustand eine Stunde, auch über die Umstellung."""
+    dynamik = load_standalone("automatik.dynamik")
+    w = replace(w, halten_min=60.0, ende_laeufe=1)
+    beginn = _echt(start, 100)
+    eingriff = m.Gedaechtnis(
+        absenkung_art=m.SONNE, absenkung_von=beginn, absenkung_bis=_echt(start, 900)
+    )
+    verlauf = dynamik._gilt(m.Entscheidung(m.Zustand.SONNENTAG, (), "", eingriff), beginn, w)
+    ende = m.Entscheidung(m.Zustand.PROGRAMM, (m.Aktion("absenkung_ende"),), "", m.Gedaechtnis())
+
+    def gilt(minuten):
+        jetzt = replace(lage(m), jetzt=_echt(beginn, minuten))
+        ergebnis = dynamik.stabilisieren(ende, eingriff, verlauf.verlauf, jetzt, w, takt=True)
+        return ergebnis.entscheidung is ende
+
+    assert [gilt(n) for n in (5, 30, 55, 60, 90)] == [False, False, False, True, True]
+
+
+@UMSTELLUNGEN
 def test_absenkung_laeuft_bis_zum_echten_ende(m, start):
     ende = _echt(start, 240)
     g = m.Gedaechtnis(absenkung_art=m.PAUSE, absenkung_von=start, absenkung_bis=ende)

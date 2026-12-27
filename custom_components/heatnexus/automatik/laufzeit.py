@@ -296,12 +296,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Wie lange Vorrangquellen lieferten und Sonnentag oder nur Warmwasser heute galten."""
         self.vorrang = eingaben.lauf_aus_dict(z.get("vorrang"))
         self.vorrang_verlauf = _tageswerte(z.get("vorrang_verlauf"))
+        # Während Home Assistant aus war, hat niemand die Quelle gesehen; der Stillstand zählt nicht.
+        if self.vorrang.seit is not None:
+            gesehen = self.vorrang_verlauf.get(self.vorrang.datum, self.vorrang.minuten)
+            self.vorrang = eingaben.Lauf(self.vorrang.datum, gesehen)
         modus = z.get("modus_lauf")
         self.modus_lauf = (
             {art: eingaben.lauf_aus_dict(modus.get(art)) for art in MODUS_ARTEN}
             if isinstance(modus, dict)
             else self._lauf_aus_protokoll(dt_util.now())
         )
+        # Eine Absenkung endet an der Steuerung von selbst, auch während Home Assistant aus war.
+        bis = self.gedaechtnis.absenkung_bis
+        if bis is not None and bis <= dt_util.now():
+            for art in ("absenkung", "heizpause"):
+                if (lauf := self.modus_lauf[art]).seit is not None:
+                    beendet = eingaben.lauf_fortschreiben(lauf, dt_util.as_local(bis), False)
+                    self.modus_lauf[art] = beendet
 
     # --- Eigenschaften -------------------------------------------------------
     @property
@@ -1510,7 +1521,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Ob seit zwei Stunden kein Thermostat Wärme anfordert; ohne Thermostat `None`."""
         if not eingaben.hat_thermostat(self.konfig["raeume"]):
             return None
-        return jetzt - self.anforderung_zuletzt >= timedelta(hours=self.werte.ruhe_h)
+        ruhe = regel.dauer(self.anforderung_zuletzt, jetzt)
+        return ruhe >= timedelta(hours=self.werte.ruhe_h)
 
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
