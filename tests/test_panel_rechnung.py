@@ -20,6 +20,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt
         "minus_null",
         "minusgrade",
         "abrufdauer",
+        "zu_warm",
     ],
 )
 def test_anzeige(fall):
