@@ -358,7 +358,11 @@ async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenari
     sz.oids[f"{PREFIX}/0/1/0"] = "20.5"
     sz.oids[f"{PREFIX}/3/7/0"] = "0"
     abgemeldet: list[str] = []
-    monkeypatch.setattr(sz.coordinator.client, "unregister_poll_oid", abgemeldet.append)
+    monkeypatch.setattr(
+        sz.coordinator.client,
+        "unregister_poll_oid",
+        lambda oid, klasse=None: abgemeldet.append(oid),
+    )
     await sz.laufzeit.auswerten()
     sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
     await sz.laufzeit.auswerten()

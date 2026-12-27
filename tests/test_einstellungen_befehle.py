@@ -43,6 +43,8 @@ async def _eintrag(hass, *namen: str, geladen: bool = True, **anders):
 
     hosts = (HOST, ZWEITER)[: len(namen)]
     eintrag = MockConfigEntry(
+        version=2,
+        minor_version=2,
         domain=DOMAIN,
         title="Heizung",
         data={
@@ -187,7 +189,9 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     assert abruf["stand"]["wirksam"] == "schongang_30"
     assert je_wert["automatisch"]["tage"] == je_wert["schongang_30"]["tage"]
     assert (steuerung["modell"], steuerung["software"]) == ("InfoWIN Touch", "3.2.0")
-    assert {"modbus", "modbus_port"} <= set(_je_kennung(steuerung["felder"]))
+    felder = _je_kennung(steuerung["felder"])
+    # Der Hinweis zu einem geschlossenen Port schickt nach „Verbindung“.
+    assert {felder[name]["bereich"] for name in ("modbus", "modbus_port")} == {"verbindung"}
     assert steuerung["zustand"] == "verbunden"
 
 
@@ -843,6 +847,8 @@ async def test_gemeinsame_werte_gelten_auch_vom_zweiten_eintrag_aus(hass, hass_w
     from custom_components.heatnexus.panel import _hilfe_gewuenscht, _uebersteuerung
 
     erster = MockConfigEntry(
+        version=2,
+        minor_version=2,
         domain=DOMAIN,
         title="Erster",
         data={"systems": []},
@@ -881,7 +887,11 @@ async def test_abweichende_gemeinsame_werte_zeigen_den_geltenden_und_gleichen_si
     from custom_components.heatnexus.panel import _uebersteuerung
 
     erster = MockConfigEntry(
-        domain=DOMAIN, data={"systems": []}, options={"eco_temperatur": 18.0, "hilfe": False}
+        version=2,
+        minor_version=2,
+        domain=DOMAIN,
+        data={"systems": []},
+        options={"eco_temperatur": 18.0, "hilfe": False},
     )
     erster.add_to_hass(hass)
     zweiter = await _eintrag(hass, PLUS)
@@ -910,7 +920,9 @@ async def test_eine_geleerte_aussentemperatur_verschwindet_aus_jedem_eintrag(has
     from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
 
     wahl = {"aussentemperatur": "sensor.garten", "sprache": "de"}
-    erster, zweiter = (MockConfigEntry(domain=DOMAIN, options=wahl) for _ in range(2))
+    erster, zweiter = (
+        MockConfigEntry(version=2, minor_version=2, domain=DOMAIN, options=wahl) for _ in range(2)
+    )
     erster.add_to_hass(hass)
     zweiter.add_to_hass(hass)
     gemeinsames_verteilen(hass, zweiter, {"sprache": "de"})

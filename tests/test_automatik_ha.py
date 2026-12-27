@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import felder, requires_ha
 
 pytestmark = requires_ha()
 
@@ -50,10 +50,10 @@ class Client:
             raise RuntimeError("abgelehnt")
         self.geschrieben.append((oid, wert))
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
 
@@ -1720,7 +1720,7 @@ async def test_automatik_bekommt_ein_eigenes_geraet(hass, szenario):
 
     sz = await szenario(zeit=None, ws=False)
     for art in ("modus", "zustand", "gedaempft"):
-        geraet = KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info
+        geraet = felder(KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info)
         assert geraet["identifiers"] == {(DOMAIN, f"{HEIZKREIS}-automatik")}
         assert geraet["name"] == f"{ANLAGE} · Automatik Heizkreis"
         assert geraet["model"] == "Automatik"
@@ -1880,7 +1880,7 @@ async def test_system_geraet_buendelt_die_automatiken(hass, szenario):
     geraet = geraet_suchen(dr.async_get(hass), kennung, entry.entry_id)
     assert geraet is not None
     assert geraet.name == "HeatNexus Automatik"
-    kreis = KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info
+    kreis = felder(KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info)
     assert kreis.get("via_device_id") == geraet.id or kreis.get("via_device") == (DOMAIN, kennung)
 
     def wert(art):

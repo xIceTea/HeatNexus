@@ -183,7 +183,7 @@ export const EinrichtungMixin = (Basis) =>
         const platz = zeile.querySelector(".eingabe");
         if (eingabe.type === "number") {
           [eingabe.min, eingabe.max] = ((kreis.bereiche || {})[feld.name] || ["", ""]).map(String);
-          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
+          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit || null, start: basis }));
         } else {
           platz.appendChild(eingabe);
           if (feld.einheit && feld.art !== "wahl") {

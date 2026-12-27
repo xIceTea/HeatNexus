@@ -190,6 +190,7 @@ def _wahlmuster(eintrag: dict[str, Any] | None, wert: int, muster: str) -> str:
 WW_FREIGABE_TYPEN = (2, 14)
 # Betriebswahl des Warmwassermoduls: Standby oder Automatik.
 WW_BETRIEBSWAHL = "58/38"
+WW_BETRIEBSWAHL_STANDBY_WERT = 1
 
 
 def ww_ausloeser(teil: dict[str, Any]) -> dict[str, Any] | None:
@@ -576,6 +577,7 @@ def _warmwasser_karte(
         "programm": _warmwasser_programm(kreis),
         "sperre": warmwasser_sperre(ww_teil),
         "betriebswahl": wahl["entity_id"] if wahl else None,
+        "betriebswahl_aus": _wahlmuster(wahl, WW_BETRIEBSWAHL_STANDBY_WERT, BETRIEBSWAHL_STANDBY),
         "betriebswahl_hilfe": HILFE_KARTEN["Betriebswahl Warmwasser"] if wahl else "",
         "taste": _warmwasser_taste(ausloeser, alle, kreis, (ww_teil or {}).get("fct_type"))
         if ausloeser

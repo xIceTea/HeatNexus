@@ -85,6 +85,7 @@ from .einlesen import (
     ausstehende_nachholen,
     meldungs_id,
     neu_anmelden,
+    software_pruefen,
     strukturpruefung_anschliessen,
     vollabzuege_starten,
 )
@@ -884,6 +885,15 @@ async def _anlagen_einbinden(
     await _oberflaechen_einrichten(hass, entry, version)
 
     hintergrund.extend(vollabzuege_starten(hass, entry, nachzuladen, mem_cache, version))
+    hintergrund.extend(
+        entry.async_create_background_task(
+            hass,
+            software_pruefen(hass, entry, anlage, mem_cache),
+            name=f"{DOMAIN}_software_{anlage.host}",
+        )
+        for anlage in anlagen
+        if anlage not in nachzuladen
+    )
     strukturpruefung_anschliessen(hass, entry, anlagen, mem_cache, version)
 
 
