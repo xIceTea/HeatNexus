@@ -506,23 +506,23 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
     OFF_MODES = {0, 6}
 
     @property
-    def hvac_mode(self) -> str:
-        """Return hvac operation mode."""
+    def hvac_mode(self) -> str | None:
+        """Heizen oder aus; ohne lesbare Betriebswahl unbekannt."""
         mode = self.raw_selected_mode()
-        if mode is None or mode in self.OFF_MODES:
-            return HVACMode.OFF
-        return HVACMode.HEAT
+        if mode is None:
+            return None
+        return HVACMode.OFF if mode in self.OFF_MODES else HVACMode.HEAT
 
     @property
-    def hvac_action(self) -> str:
+    def hvac_action(self) -> str | None:
         """Return the current running hvac operation."""
         mode = self.raw_selected_mode()
-        if mode is None or mode in self.OFF_MODES:
+        if mode in self.OFF_MODES:
             return HVACAction.OFF
         pump = self.get_oid_value("/1/20/0")
         if pump is not None:
             return HVACAction.HEATING if pump != 0 else HVACAction.IDLE
-        return HVACAction.HEATING
+        return None if mode is None else HVACAction.HEATING
 
     @property
     def extra_state_attributes(self) -> dict:

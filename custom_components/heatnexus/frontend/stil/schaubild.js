@@ -458,8 +458,13 @@ export const SCHAUBILD = `
   /* Eine selbst gewählte Fläche bleibt; das dunkle Hervorheben passte nicht zu dunkler Schrift. */
   .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund, var(--hn-marke-grund-hover)); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
-  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  /* Am Handy und in einer schmalen Karte steht an einer Wärmequelle nur die Temperatur;
+     Vorlauf und Rücklauf nennt ihr Tooltip. */
   @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
+  @container (max-width: 660px) {
     .schaubild .marke-wert.quelle-neben { display: none; }
     .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
   }
