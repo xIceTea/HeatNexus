@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import load_standalone, requires_ha
 from .test_automatik_regel import MILD, lage
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -173,3 +174,33 @@ def test_eine_gespeicherte_absenkung_gilt_gegen_die_ortszeit(m, s):
         )
         is None
     )
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_abwesenheit_gilt_nach_echten_dreissig_minuten(start):
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    weg = SimpleNamespace(state="not_home")
+    lauf = SimpleNamespace(
+        konfig={"personen": ["person.a"]},
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda _: weg)),
+        gedaechtnis=SimpleNamespace(absenkung_art=None),
+        _weg_seit=None,
+    )
+    # Die Umstellung liegt zwischen Weggehen und Prüfung.
+    gegangen = _echt(start, 110 if start is FRUEHJAHR else 170)
+    assert Laufzeit._abwesend(lauf, gegangen) is False
+    assert Laufzeit._abwesend(lauf, _echt(gegangen, 20)) is False
+    assert Laufzeit._abwesend(lauf, _echt(gegangen, 31)) is True
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_der_nachlauf_des_raumsolls_zaehlt_echte_minuten(start):
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    seit = _echt(start, 115 if start is FRUEHJAHR else 175)
+    lauf = SimpleNamespace(_soll_ersatz=(18.0, 21.0, seit), _wert=lambda _: 18.0)
+    assert Laufzeit._soll(lauf, _echt(seit, 8)) == 21.0
+    assert Laufzeit._soll(lauf, _echt(seit, 12)) == 18.0

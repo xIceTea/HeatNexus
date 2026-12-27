@@ -1444,7 +1444,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self._soll_ersatz is None:
             return soll
         geschrieben, basis, seit = self._soll_ersatz
-        if soll is not None and abs(soll - geschrieben) < 0.05 and jetzt - seit < SOLL_NACHLAUF:
+        nachlauf = regel.dauer(seit, jetzt) < SOLL_NACHLAUF
+        if soll is not None and abs(soll - geschrieben) < 0.05 and nachlauf:
             return basis
         self._soll_ersatz = None
         return soll
@@ -1711,8 +1712,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._weg_seit = None
             return None if abgesenkt else False
         # Eine laufende Absenkung belegt, dass die Wartezeit um war: nach einem Neustart oder fehlendem Stand.
-        self._weg_seit = self._weg_seit or (jetzt - ABWESEND_NACH if abgesenkt else jetzt)
-        return jetzt - self._weg_seit >= ABWESEND_NACH
+        self._weg_seit = self._weg_seit or jetzt
+        return abgesenkt or regel.dauer(self._weg_seit, jetzt) >= ABWESEND_NACH
 
     def _pausenende_zaehlt(self) -> bool:
         """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
