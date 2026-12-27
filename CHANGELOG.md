@@ -15,9 +15,14 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Die Karte „Zählerstände“ ist anfangs offen; zugeklappt bleibt sie zu.
 - Wartung: Kurze Karten stehen wie in der Übersicht übereinander, dadurch bleibt weniger Fläche leer ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
 - Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
+- Zeitprogramme: Auch ein einzelnes Programm steht in einer Kachel ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
+- „Im Lager“ anpassen: Das Feld zeigt eine Nachkommastelle, genauer eingeben geht weiterhin.
+- Darstellung: Bei den eigenen Farben steht jetzt auch, bei welcher Temperatur „Normal“ liegt ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 
 ### Behoben
 
+- Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
+- Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 

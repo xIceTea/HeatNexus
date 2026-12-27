@@ -309,6 +309,17 @@ const LIEFERUNGEN = {
   faelle.push("Bestand: Vorgabe gerechnet, Zahl auf den Vorrat");
 }
 
+for (const [eingabe, erwartet] of [[null, 4.764], ["4.735", 4.735]]) {
+  const { element, gerufen } = oeffnen({ ...BRENNSTOFF_T, angaben: { einheit: "t", bestand: 4.764 } }, "Anpassen");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
+  const vorrat = feldZu(element, "Vorrat");
+  if (vorrat.value !== "4.8") throw new Error(`Vorgabe ${vorrat.value} statt einer Nachkommastelle`);
+  if (eingabe !== null) vorrat.value = eingabe;
+  await speichern(element);
+  if (gerufen.length !== 1 || gerufen[0].daten.value !== erwartet) throw new Error(JSON.stringify(gerufen));
+  faelle.push(`Bestand: eine Stelle als Vorgabe, gespeichert ${erwartet}`);
+}
+
 {
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
   felder(element)[0].value = "2026-09-15";

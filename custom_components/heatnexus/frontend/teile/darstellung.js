@@ -400,7 +400,7 @@ export const DarstellungMixin = (Basis) =>
       block.className = "beschriftung-wahl eigene-skala";
       const hinweis = document.createElement("p");
       hinweis.className = "darstellung-erklaerung";
-      hinweis.textContent = this._t("Kühl: Raum 16\u202f°C, Wasser 40\u202f°C. Warm: Raum 25\u202f°C, Wasser 65\u202f°C.");
+      hinweis.textContent = this._t("Kühl: Raum 16\u202f°C, Wasser 40\u202f°C. Normal: Raum 20,5\u202f°C, Wasser 52,5\u202f°C. Warm: Raum 25\u202f°C, Wasser 65\u202f°C. Dazwischen mischen sich die Farben.");
       const namen = [this._t("Kühl"), this._t("Normal"), this._t("Warm")];
       const felder = Object.keys(ZP_EIGENE).map((schluessel, n) => this._farbzeile(schluessel, namen[n], ZP_EIGENE_FARBEN, wert, setzen));
       block.append(hinweis, ...felder.map(({ zeile }) => zeile), this._farbenZurueck(ZP_EIGENE, setzen, felder));

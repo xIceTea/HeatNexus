@@ -159,6 +159,14 @@ def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger()
     assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
 
 
+def test_jede_programmgruppe_ist_eine_kachel():
+    """Auch eine einzelne Gruppe und auch auf schmalen Karten; sonst sähen Karten nebeneinander verschieden aus."""
+    gruppe = _regel(".zp-gruppe")
+    assert "border-radius: var(--hn-radius-karte)" in gruppe
+    assert "background: var(--hn-flaeche)" in gruppe
+    assert ".zp-gruppe:not(:only-child) {" not in STIL
+
+
 def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
     """Ein verborgenes Abzeichen dazwischen darf den Abstand nicht schlucken."""
     assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")

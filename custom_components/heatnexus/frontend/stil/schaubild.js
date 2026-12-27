@@ -86,8 +86,9 @@ export const SCHAUBILD = `
 
   /* Die Stichleitung hinunter zum Anlagenteil: dieselben Bänder, gekippt.
      Der Vorlauf läuft hinunter zum Verbraucher, der Rücklauf hinauf. */
+  /* So breit wie das gezeichnete Rohr und der Stutzen am Mischer; sonst säßen die Bänder daneben. */
   .schaubild .fluss.senkrecht {
-    width: var(--hn-strang); height: auto;
+    width: calc(var(--hn-einheit) * 4); height: auto;
     transform: translateX(-50%);
     background-repeat: repeat-y;
     background-size: 100% calc(var(--hn-einheit) * 26);

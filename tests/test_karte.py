@@ -432,6 +432,11 @@ def test_die_ueberlagerungen_folgen_dem_farbsatz(durchlauf):
     assert durchlauf["schichtungOhneDunkelwert"] is True
 
 
+def test_das_rohr_am_mischer_folgt_der_vorlauftemperatur(durchlauf):
+    """Ohne Vorlauf gilt die Stellung von 50 %, mit 65 °C ist das Rohr ganz warm."""
+    assert durchlauf["stutzenNachVorlauf"] == [50, 100]
+
+
 # ---------------------------------------------------------------------------
 # Eigene Werteauswahl
 # ---------------------------------------------------------------------------
