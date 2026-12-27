@@ -1142,7 +1142,7 @@ export const BefundMixin = (Basis) =>
         const ziele = [];
         ["unter", "am", "leicht", "ueber"].forEach((klasse) => {
           if (!w[klasse]) return;
-          const teil = knoten("span", `${klasse} mit-anteil ablesbar`);
+          const teil = knoten("span", `${klasse} befund-stueck ablesbar`);
           teil.appendChild(knoten("span", "befund-anteil", `${w[klasse]}\u202f%`));
           teil.style.width = `${w[klasse]}%`;
           ziele.push([teil, this._tMit("{raum}: {p}\u202f% {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);

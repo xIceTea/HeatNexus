@@ -291,7 +291,7 @@ export const BefundKachelMixin = (Basis) =>
         stueck.dataset.tipp = teil.tipp;
         if (teil.schrift && !klein) {
           rahmen.classList.add("beschriftet");
-          stueck.classList.add("mit-anteil");
+          stueck.classList.add("befund-stueck");
           stueck.appendChild(knoten("span", "befund-anteil", teil.schrift));
         }
         bahn.appendChild(stueck);

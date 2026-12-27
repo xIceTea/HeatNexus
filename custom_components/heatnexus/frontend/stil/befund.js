@@ -285,7 +285,7 @@ export const BEFUND = `
   .befund-stapel { display: flex; height: 22px; border-radius: var(--hn-radius-pille); overflow: hidden; background: var(--hn-linie); color: var(--hn-dunkle-schrift); }
   /* Der Anteil steht im Stück, sobald er hineinpasst; schmalere nennt der Tipp. */
   .zp-rahmen.beschriftet .zp-spur { height: 26px; }
-  .mit-anteil { container: anteil / inline-size; display: grid; place-items: center; overflow: hidden; }
+  .befund-stueck { container: anteil / inline-size; display: grid; place-items: center; overflow: hidden; }
   .befund-anteil { display: none; font-size: var(--hn-schrift-12); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   @container anteil (min-width: 38px) { .befund-anteil { display: block; } }
   .befund-stapel > .unter { color: ${gegenpol("var(--bk-kalt)")}; }
