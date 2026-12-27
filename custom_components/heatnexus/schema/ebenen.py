@@ -350,8 +350,8 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     """Der Mischer zeigt seine Stellung, nicht Bewegung.
 
     Ein dauernd drehendes Ventil läse sich wie eine Pumpe, und die dreht sich im
-    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich nach
-    der Beimischung.
+    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich wie
+    der Heizkörper; ohne Vorlauftemperatur nach der Stellung.
     """
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
@@ -365,6 +365,9 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
                 # Das Stück Vorlauf zwischen Leitung und Ventil.
                 "stutzen_top": _pct(VORLAUF_Y, HOEHE),
                 "stutzen_hoehe": _pct(oben - VORLAUF_Y, HOEHE),
+                "vorlauf": modul.get("vorlauf") if modul["art"] == "heizkreis" else None,
+                "kalt": HEIZKOERPER_KALT,
+                "heiss": HEIZKOERPER_HEISS,
             }
         )
     return ergebnis

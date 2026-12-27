@@ -191,7 +191,7 @@ GLUTBETT_BREITE = 76
 
 # Lage des Mischers im Heizkreis – dieselbe Stelle, an der `heizkreis.svg` das
 # Ventil zeichnet. Darüber liegt der Stellungsanzeiger, darunter das Stück
-# Vorlauf, dessen Farbe die Beimischung zeigt.
+# Vorlauf in der Farbe seiner Temperatur.
 MISCHER_Y = 112
 
 
