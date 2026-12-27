@@ -188,9 +188,9 @@ async def test_eine_beendete_vorgabe_zeigt_den_sollwert_der_anlage(thermostat):
     entitaet, koordinator, _ = thermostat
     koordinator.data["oids"].update({"/1/15/0/3/50/0": "1", "/1/15/0/1/1/0": "20.0"})
     await entitaet.async_set_vorgabe(25.0, 120)
-    assert entitaet.target_temperature == 25.0
+    assert entitaet._solltemperatur() == 25.0
     await entitaet.async_set_vorgabe(25.0, 0)
-    assert entitaet.target_temperature == 20.0
+    assert entitaet._solltemperatur() == 20.0
 
 
 def _scheitert_bei(koordinator, adresse, *, auch_beim_zuruecknehmen=False):

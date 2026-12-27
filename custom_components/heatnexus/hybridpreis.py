@@ -29,7 +29,7 @@ from .erkennungsstand import anlagenname, laufzeitdaten, systems
 from .exceptions import WindhagerError
 from .helpers import get_oid_value, parse_value
 from .hinweise import hinweis_kennung
-from .speicher import UNLESBAR, datei_sichern
+from .speicher import UNLESBAR, ablegen, datei_sichern
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -134,13 +134,13 @@ class Ablage:
 
     async def sichern(self, merker: dict[str, Any]) -> None:
         async with self._sperre:
-            await self._speicher.async_save({**await self.alle(), merker["kennung"]: dict(merker)})
+            await ablegen(self._speicher, {**await self.alle(), merker["kennung"]: dict(merker)})
 
     async def loeschen(self, kennung: str) -> None:
         async with self._sperre:
             daten = await self.alle()
             daten.pop(kennung, None)
-            await self._speicher.async_save(daten)
+            await ablegen(self._speicher, daten)
 
 
 def _praefix(adresse: str) -> str:

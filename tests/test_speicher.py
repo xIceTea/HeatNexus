@@ -27,13 +27,14 @@ async def test_unlesbare_datei_zaehlt_als_leer_und_bleibt_als_kopie(
     }[fehlerart]
     datei = tmp_path / "heatnexus.probe"
     await hass.async_add_executor_job(datei.write_text, "inhalt")
+    # Neuere Fassungen lesen den Pfad schon beim Anlegen.
+    monkeypatch.setattr(Store, "path", str(datei))
     ablage: Store = Store(hass, 1, "heatnexus.probe")
 
     async def laden():
         raise fehler
 
     monkeypatch.setattr(ablage, "async_load", laden)
-    monkeypatch.setattr(type(ablage), "path", str(datei))
 
     assert await laden_oder_leer(hass, ablage) is None
     kopien = await hass.async_add_executor_job(
@@ -160,3 +161,25 @@ async def test_unlesbarer_erkennungsstand_haelt_das_aufnehmen_nicht_auf(caplog):
     assert mem_cache == {"steuerung": {"stand": "neu"}}
     assert not ablage.gespeichert, "die unlesbare Datei bleibt, wie sie ist"
     assert "Erkennungsstand nicht ergänzt" in caplog.text
+
+
+async def test_ein_schreibfehler_haelt_den_aufrufer_nicht_auf(hass, monkeypatch, caplog):
+    """Neuere Fassungen von Home Assistant werfen ihn aus `async_save`, ältere protokollieren ihn selbst."""
+    from homeassistant.helpers.storage import Store
+    from homeassistant.util.file import WriteError
+
+    from custom_components.heatnexus.speicher import ablegen
+
+    async def scheitern(_ablage, _daten):
+        raise WriteError("Platte voll")
+
+    monkeypatch.setattr(Store, "async_save", scheitern)
+    await ablegen(Store(hass, 1, "heatnexus.probe"), {})
+    assert "heatnexus.probe nicht gespeichert: Platte voll" in caplog.text
+
+
+def test_gespeichert_wird_nur_ueber_ablegen():
+    """Ein direkter Aufruf bräche bei voller Platte Einrichtung oder Entladen ab."""
+    ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus"
+    direkt = [d.name for d in ordner.rglob("*.py") if ".async_save(" in d.read_text("utf-8")]
+    assert direkt == ["speicher.py"]

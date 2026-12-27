@@ -48,7 +48,7 @@ const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === "
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
 // (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
 const SCHALTWORTE = {
-  de: { running: ["In Betrieb", "Außer Betrieb"], problem: ["Problem", "OK"], connectivity: ["Verbunden", "Getrennt"], _: ["Ein", "Aus"] },
+  de: { running: ["In Betrieb", "Nicht in Betrieb"], problem: ["Problem", "OK"], connectivity: ["Verbunden", "Getrennt"], _: ["Ein", "Aus"] },
   en: { running: ["Running", "Not running"], problem: ["Problem", "OK"], connectivity: ["Connected", "Disconnected"], _: ["On", "Off"] },
   nl: { running: ["Actief", "Niet actief"], problem: ["Probleem", "OK"], connectivity: ["Verbonden", "Verbroken"], _: ["Aan", "Uit"] },
 };
