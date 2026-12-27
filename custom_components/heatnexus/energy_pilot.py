@@ -415,7 +415,8 @@ async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steu
 async def _anhalten_in_frist(
     hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung
 ) -> None:
-    if st.aufgabe is not None and not st.aufgabe.done():
+    # Beim Herunterfahren hat Home Assistant die Aufgabe schon vor dem Stoppereignis abgebrochen.
+    if st.aufgabe is not None and (st.aufgabe.cancelled() or not st.aufgabe.done()):
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await st.aufgabe
