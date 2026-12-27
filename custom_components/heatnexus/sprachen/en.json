@@ -1777,7 +1777,7 @@
   "Blau kühl, Orange normal, Rot warm": "Blue cool, orange normal, red warm",
   "Eigene Farben": "Custom colours",
   "Drei Farben selbst wählen": "Choose three colours yourself",
-  "Kühl: Raum unter 19\u202f°C, Wasser bis 48\u202f°C. Warm: Raum ab 22\u202f°C, Wasser ab 57\u202f°C. Dazwischen gilt „Normal“.": "Cool: room below 19\u202f°C, water up to 48\u202f°C. Warm: room from 22\u202f°C, water from 57\u202f°C. “Normal” applies in between.",
+  "Kühl: Raum bis 18\u202f°C, Wasser bis 45\u202f°C. Normal: Raum 20 bis 21\u202f°C, Wasser 52 bis 53\u202f°C. Warm: Raum ab 23\u202f°C, Wasser ab 60\u202f°C. Dazwischen gehen die Farben ineinander über.": "Cool: room up to 18\u202f°C, water up to 45\u202f°C. Normal: room 20 to 21\u202f°C, water 52 to 53\u202f°C. Warm: room from 23\u202f°C, water from 60\u202f°C. In between, the colours blend into each other.",
   "Kühl": "Cool",
   "Normal": "Normal",
   "Warm": "Warm",

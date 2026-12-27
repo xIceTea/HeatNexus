@@ -1782,7 +1782,7 @@
   "Blau kühl, Orange normal, Rot warm": "Blauw koel, oranje normaal, rood warm",
   "Eigene Farben": "Eigen kleuren",
   "Drei Farben selbst wählen": "Zelf drie kleuren kiezen",
-  "Kühl: Raum unter 19\u202f°C, Wasser bis 48\u202f°C. Warm: Raum ab 22\u202f°C, Wasser ab 57\u202f°C. Dazwischen gilt „Normal“.": "Koel: ruimte onder 19\u202f°C, water tot 48\u202f°C. Warm: ruimte vanaf 22\u202f°C, water vanaf 57\u202f°C. Daartussen geldt ‘Normaal’.",
+  "Kühl: Raum bis 18\u202f°C, Wasser bis 45\u202f°C. Normal: Raum 20 bis 21\u202f°C, Wasser 52 bis 53\u202f°C. Warm: Raum ab 23\u202f°C, Wasser ab 60\u202f°C. Dazwischen gehen die Farben ineinander über.": "Koel: ruimte tot 18\u202f°C, water tot 45\u202f°C. Normaal: ruimte 20 tot 21\u202f°C, water 52 tot 53\u202f°C. Warm: ruimte vanaf 23\u202f°C, water vanaf 60\u202f°C. Daartussen lopen de kleuren in elkaar over.",
   "Kühl": "Koel",
   "Normal": "Normaal",
   "Warm": "Warm",

@@ -486,15 +486,16 @@ export function tarifText(wert, t = OHNE) {
 
 const cssFarbe = (ton) => (ton.startsWith("--") ? `var(${ton})` : ton);
 
-/** Zwischen den Stufen einer Liste mischen; `anteil` läuft von 0 bis 1. */
-function stufenfarbe(stufen, anteil) {
+/** Zwischen den Stufen einer Liste mischen; `anteil` läuft von 0 bis 1. Über den Farbkreis (`oklch`) bleiben Übergänge kräftig. */
+function stufenfarbe(stufen, anteil, raum = "oklab") {
   if (anteil <= stufen[0][0]) return cssFarbe(stufen[0][1]);
   for (let n = 1; n < stufen.length; n += 1) {
     const [oben, obenFarbe] = stufen[n];
     const [unten, untenFarbe] = stufen[n - 1];
     if (anteil < oben) {
+      if (obenFarbe === untenFarbe) return cssFarbe(obenFarbe);
       const prozent = Math.round(((anteil - unten) / (oben - unten)) * 100);
-      return prozent ? `color-mix(in oklab, ${cssFarbe(obenFarbe)} ${prozent}%, ${cssFarbe(untenFarbe)})` : cssFarbe(untenFarbe);
+      return prozent ? `color-mix(in ${raum}, ${cssFarbe(obenFarbe)} ${prozent}%, ${cssFarbe(untenFarbe)})` : cssFarbe(untenFarbe);
     }
   }
   return cssFarbe(stufen[stufen.length - 1][1]);
@@ -521,9 +522,8 @@ export function farbe(wert, grenzen) {
     return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
   }
   if (grenzen.farbskala === "eigene" && grenzen.eigene) {
-    // Je Farbe ein Drittel der Spanne, ungemischt: Aus Grün und Orange würde sonst Oliv.
-    const { eigene } = grenzen;
-    return cssFarbe(eigene[Math.min(Math.floor(anteil * eigene.length), eigene.length - 1)]);
+    const [kuehl, normal, warm] = grenzen.eigene;
+    return stufenfarbe([[2 / 9, kuehl], [4 / 9, normal], [5 / 9, normal], [7 / 9, warm]], anteil, "oklch");
   }
   return einTon("--hn-glut", anteil);
 }
