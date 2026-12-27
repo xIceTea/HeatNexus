@@ -240,7 +240,7 @@ export const BESCHRIFTUNG_FARBEN = {
   ],
 };
 
-// Die Skala „Eigene Farben“ der Zeitprogramme, von kühl nach warm; dazwischen wird gemischt.
+// Die Skala „Eigene Farben“ der Zeitprogramme, von kühl nach warm; dazwischen ein kurzer Übergang.
 export const ZP_EIGENE = {
   zp_farbe_kuehl: "#4a8fd6",
   zp_farbe_normal: "#58b368",
