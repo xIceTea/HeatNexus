@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 
 ## [1.18.0-beta.3] - 2026-12-27
