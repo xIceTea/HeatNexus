@@ -137,7 +137,7 @@ class SpeicherMerker:
     async def setzen(self, praefix: str) -> None:
         # Ohne gespeicherten Merker stellte nach einem Absturz niemand `50/59` zurück.
         if not await self._ablage.aendern(self.kennung(praefix), praefix):
-            raise Abbruch("fehler", "Merker nicht gespeichert")
+            raise Abbruch("fehler")
 
     async def loeschen(self) -> None:
         for kennung in await self._eigene():

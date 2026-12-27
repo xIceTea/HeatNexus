@@ -594,7 +594,7 @@ async def test_ohne_gespeicherten_merker_geht_nichts_an_die_anlage(hass, monkeyp
     await energy_pilot.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _geschrieben(client) == []
-    assert "Merker nicht gespeichert" in caplog.text
+    assert "nicht gespeichert: Platte voll" in caplog.text
 
 
 async def test_waehrend_einer_fortsetzung_faellt_die_vormerkung_der_einrichtung(hass):
