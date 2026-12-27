@@ -82,14 +82,14 @@ export const TASTEN = `
   .auswahl-text { display: none; }
   .schnellzugriff-huelle .auswahl-huelle {
     position: relative; order: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; margin-top: auto;
-    padding: 5px 20px; text-align: center; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
+    padding: 5px 19px 5px 7px; text-align: center; border-radius: var(--hn-radius-zeile); background: var(--hn-karte);
   }
   .schnellzugriff-huelle .auswahl-huelle::after {
     content: ""; position: absolute; right: 9px; top: 50%; width: 5px; height: 5px; margin-top: -5px;
     border: solid var(--hn-gedaempft); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
   }
   .schnellzugriff-huelle .auswahl-text {
-    display: block; min-width: 0; font-size: var(--hn-schrift-13); font-weight: 600; line-height: 1.25; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
+    display: block; min-width: 0; font-size: var(--hn-schrift-13); font-weight: 500; line-height: 1.25; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
   }
   .schnellzugriff-huelle .auswahl-huelle > select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
   .schnellzugriff-huelle .auswahl-huelle:has(> select:focus-visible) { outline: 2px solid var(--hn-akzent); outline-offset: 2px; }
