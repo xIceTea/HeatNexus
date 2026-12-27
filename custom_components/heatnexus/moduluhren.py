@@ -112,7 +112,7 @@ class Uhrenpruefung:
         if self._naechste is not None and takt < self._naechste:
             return
         self._naechste = takt + TAKT_S
-        uhren = await moduluhren(client, daten.get("oids") or {}, jetzt or dt_util.now())
+        uhren = await moduluhren(client, jetzt or dt_util.now())
         module = abweichende(uhren, daten.get("devices") or [])
         if module is None:
             return
