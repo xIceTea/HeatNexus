@@ -110,15 +110,17 @@ const FAELLE = {
 
   /** Liegt der Speicher knapp über der Schwelle, nennt die Absage zwei verschiedene Zahlen. */
   async zu_warm() {
-    const absage = async (ist) => {
+    const absage = async (ist, soll = 55, grad = "°C") => {
       const element = panel({
+        grad,
         states: {
-          "sensor.ist": { state: String(ist), attributes: { unit_of_measurement: "°C" } },
-          "sensor.soll": { state: "55", attributes: { unit_of_measurement: "°C" } },
+          "sensor.ist": { state: String(ist), attributes: { unit_of_measurement: grad } },
+          "sensor.soll": { state: String(soll), attributes: { unit_of_measurement: grad } },
           "switch.laden": { state: "off", attributes: {} },
         },
       });
       const gruende = [];
+      element._hass.callService = async () => {};
       element._abgelehnt = (taste, anzeige, grund) => gruende.push(grund);
       const taste = element._bedientaste({ entity: "switch.laden", titel: "Laden", ist: "sensor.ist", soll: "sensor.soll", abstand: 5 }, false);
       await taste.ausloesen("click");
@@ -127,6 +129,22 @@ const FAELLE = {
     };
     assert.deepEqual(await absage(50.3), ["schon 50,3\u202f°C, lädt erst unter 50\u202f°C"]);
     assert.deepEqual(await absage(62.7), ["schon 63\u202f°C, lädt erst unter 50\u202f°C"]);
+    // Dieselbe Anlage in °F: 55 °C sind 131 °F, 5 K Abstand sind 9 °F, die Schwelle liegt bei 122 °F.
+    assert.deepEqual(await absage(125.6, 131, "°F"), ["schon 126\u202f°F, lädt erst unter 122\u202f°F"]);
+    assert.deepEqual(await absage(121.9, 131, "°F"), []);
+  },
+
+  /** Der Balken im geöffneten Editor schreibt Werte im Zahlenformat des Panels, nicht in dem des Browsers. */
+  editorbalken() {
+    for (const [sprache, soll] of [["de", "20,5\u00a0°C"], ["en", "20.5\u00a0°C"]]) {
+      const element = panel({ sprache });
+      const programm = { entity: "sensor.p1" };
+      const bloecke = [{ tage: ["Mo"], punkte: [{ zeit: 0, wert: 20.5 }] }];
+      element._zpOffen = element._zeileBinden(programm, { stelle: 0, ...bloecke[0] }, bloecke);
+      const editor = element._zeileneditor(programm, bloecke, { min: 16, max: 25, schalt: false }, null, sprache);
+      const tipps = editor.querySelector(".zp-ze-vorschau").querySelectorAll(".zp-stueck").map((stueck) => stueck.dataset.tipp);
+      assert.deepEqual(tipps.map((tipp) => tipp.replace("\u202f", "\u00a0")), [`00:00–24:00 · ${soll}`]);
+    }
   },
 
   /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */
@@ -140,6 +158,60 @@ const FAELLE = {
     const { _hass: englisch } = panel({ sprache: "en" });
     assert.equal(uhrzeitText("2026-07-01T04:30:05Z", englisch, "en", true), "6:30:05 AM");
     assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
+  },
+
+  /** Ohne Sollwert sind − und + der Steuerung gesperrt und schreiben nichts; ein ausgeschalteter Kreis bleibt bedienbar. */
+  async sollwert_fehlt() {
+    const druck = async (state, temperature) => {
+      const element = panel({ states: { "climate.hk": { state, attributes: { temperature, target_temp_step: 0.5 } } } });
+      const gerufen = [];
+      element._hass.callService = async (...teile) => gerufen.push(teile[2].temperature);
+      const karte = element._heizkreisKarte({ titel: "Heizkreis", entity: "climate.hk" });
+      element._aktualisieren();
+      const tasten = karte.querySelector(".regler").querySelectorAll("button");
+      assert.equal(tasten.length, 2);
+      for (const taste of tasten) await taste.ausloesen("click");
+      await new Promise((weiter) => setImmediate(weiter));
+      return [tasten.map((taste) => !!taste.disabled).join(), gerufen.join()];
+    };
+    for (const [state, soll] of [["heat", null], ["heat", undefined], ["unavailable", undefined], ["unknown", 20], ["unavailable", 20]]) {
+      assert.deepEqual(await druck(state, soll), ["true,true", ""], `${state} ${soll}`);
+    }
+    assert.deepEqual(await druck("heat", 20), ["false,false", "19.5,20.5"]);
+    assert.deepEqual(await druck("off", 5), ["false,false", "4.5,5.5"]);
+  },
+
+  /** Die Vorgabe endet um die Zeit ab dem Lesen; die Uhrzeit bleibt bis zum nächsten Abruf stehen. */
+  restzeit() {
+    const echt = Date.now;
+    const um = (zeit) => Date.parse(`2026-01-15T${zeit}:00Z`);
+    const klima = (minuten, gelesen, mehr = {}) => ({
+      entity_id: "climate.hk",
+      last_updated: new Date(um(gelesen)).toISOString(),
+      attributes: { override_aktiv: minuten > 0, override_restzeit_min: minuten, ...mehr },
+    });
+    const zeigt = (element, zustand, jetzt) => {
+      Date.now = () => um(jetzt);
+      return element._restzeit(zustand).replace(/\u202f/g, " ");
+    };
+    try {
+      const element = panel();
+      // Um 11:00 in Wien gelesen, 90 min Rest: Ende 12:30.
+      assert.equal(zeigt(element, klima(90, "10:00"), "10:00"), "noch bis 12:30");
+      assert.equal(zeigt(element, klima(90, "10:00"), "10:20"), "noch bis 12:30");
+      assert.equal(zeigt(panel(), klima(45, "10:00"), "10:21"), "noch 24 min (bis 11:45)");
+      // Eine neue Raumtemperatur ohne neu gelesene Restzeit verschiebt das Ende nicht.
+      assert.equal(zeigt(element, klima(90, "10:15", { current_temperature: 21 }), "10:20"), "noch bis 12:30");
+      assert.equal(zeigt(element, klima(69, "10:21"), "10:22"), "noch bis 12:30");
+      // Abgelaufen, aber noch nicht neu gelesen.
+      assert.equal(zeigt(panel(), klima(10, "10:00"), "10:12"), "");
+      // Dieselbe Dauer später noch einmal gesetzt ist eine neue Vorgabe.
+      assert.equal(zeigt(element, klima(69, "12:00"), "12:01"), "noch bis 14:09");
+      // Eine Uhr des Browsers, die nachgeht, verlängert die Restzeit nicht.
+      assert.equal(zeigt(panel(), klima(45, "10:00"), "09:55"), "noch 45 min (bis 11:45)");
+    } finally {
+      Date.now = echt;
+    }
   },
 
   /** Drei Kreise mit gleichen Werten: gleiche Zahl, Farbe und Klasse auf Übersicht, Steuerung, Schaubild und Karte. */
@@ -163,7 +235,7 @@ const FAELLE = {
       assert.deepEqual([...new Set(marken)], [`${zahltext}\u202f°C`]);
       const steuerung = karten.map((k) => k.querySelectorAll(".zahl").map(text).join("|"));
       assert.equal(new Set(steuerung).size, 1, steuerung.join("\n"));
-      if (!Number.isInteger(ist)) assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
+      assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
     }
   },
 };

@@ -21,7 +21,10 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt
         "minusgrade",
         "abrufdauer",
         "zu_warm",
+        "editorbalken",
         "uhrzeit",
+        "restzeit",
+        "sollwert_fehlt",
         "gleiche_kreise",
     ],
 )

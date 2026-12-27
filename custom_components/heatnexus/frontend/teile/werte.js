@@ -242,9 +242,10 @@ export const WerteMixin = (Basis) =>
       return this._dezimalpunkt() ? text : text.replace(".", ",");
     }
 
-    /** Ein Wert des Thermostats; Home Assistant rechnet ihn in die Einheit seines Systems um. */
+    /** Ein Wert des Thermostats in der Einheit von Home Assistant, in °C wie die Kachel mit einer Nachkommastelle. */
     _gradText(wert) {
-      return `${this._zahlText(wert)}\u202f${this._gradEinheit()}`;
+      const grad = this._gradEinheit();
+      return `${this._zahlText(wert, grad === "°F" ? undefined : 1)}\u202f${grad}`;
     }
 
     _gradEinheit() {
