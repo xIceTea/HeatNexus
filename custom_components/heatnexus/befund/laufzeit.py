@@ -675,10 +675,13 @@ class Sammler:
         return aenderungen.zaehlerbeschreibung(self.coordinator, adresse).get("id")
 
     def zaehlerstand_merken(self, adresse: str, stand: float | None) -> None:
-        """Beginnt der Zähler neu oder gehört er zu einem anderen Gerät, verfallen offene Nachträge."""
-        if self.archiv.offener_nachtrag(adresse) is None:
+        """Zählt er neu, an einem anderen Gerät oder mehr als möglich, verfallen offene Nachträge."""
+        if (offen := self.archiv.offener_nachtrag(adresse)) is None:
             return
-        if self.archiv.zaehler_fortschreiben(adresse, stand, self._zaehlerkennung(adresse)):
+        beginn = self._nachtrag_beginn.get(offen["zeit"])
+        hoechstens = ruecknahme.hoechstens(adresse, offen, beginn)
+        kennung = self._zaehlerkennung(adresse)
+        if self.archiv.zaehler_fortschreiben(adresse, stand, kennung, hoechstens):
             self.speichern()
 
     def _zaehlerstaende_merken(self) -> None:
