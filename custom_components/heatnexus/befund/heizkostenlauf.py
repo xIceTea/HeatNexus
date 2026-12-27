@@ -19,8 +19,6 @@ from . import brennstoff, brennstofflauf, heizkosten, waermepumpelauf
 from .pflegelauf import geraetename
 
 ART = "heizkosten"
-# Fehlt einer dieser Werte für einen Takt, gilt der letzte: Gebuchte Kosten nimmt später nichts zurück.
-GEMERKT = ("nennleistung", "wirkungsgrad")
 # `52/60` Wärmemenge Heizen heute und `52/62` Wärmemenge Warmwasser heute.
 WAERME_HEUTE = {"heizen": waermepumpelauf.TAGESZAEHLER["q"], "ww": waermepumpelauf.WW_HEUTE}
 
@@ -58,8 +56,13 @@ def _messung(
     )
 
 
-def _lager(coordinator: Any, archiv: Any, z: Any) -> dict[str, Any]:
-    return brennstofflauf.vorgabe(coordinator, z) | archiv.lager(z.prefix)
+def _lager(coordinator: Any, archiv: Any, z: Any, werte: Mapping[str, float]) -> dict[str, Any]:
+    return brennstofflauf.vorgabe(coordinator, z, werte) | archiv.lager(z.prefix)
+
+
+def _werte(coordinator: Any, archiv: Any, z: Any) -> dict[str, float]:
+    """Fehlt ein Kesselwert, gilt der zuletzt gelesene: Gebuchte Kosten nimmt später nichts zurück."""
+    return brennstofflauf.kesselwerte(coordinator, z, archiv.kosten_stand.get(z.prefix, {}))
 
 
 def _pelletpreis_steuerung(coordinator: Any, lager: Mapping[str, Any]) -> float | None:
@@ -99,12 +102,8 @@ def messen(
         )
         archiv.kosten[z.prefix], archiv.kosten_stand[z.prefix] = tage, stand
     for z in brennstofflauf.ziele_von(coordinator):
-        if brennstofflauf.steht_aus(coordinator, z):
-            continue
-        lager = _lager(coordinator, archiv, z)
-        stand = archiv.kosten_stand.get(z.prefix, {})
-        gemerkt = {n: w for n in GEMERKT if (w := lager.get(n) or stand.get(n))}
-        lager |= gemerkt
+        werte = _werte(coordinator, archiv, z)
+        lager = _lager(coordinator, archiv, z, werte)
         steuerung, lieferung = _preise(coordinator, lager)
         if not (je_einheit := steuerung or lieferung):
             continue
@@ -129,7 +128,7 @@ def messen(
             neu_ansetzen=z.prefix not in archiv.kosten_stand,
             ruecknahme=bool(lager.get("von_hand")),
         )
-        archiv.kosten_stand[z.prefix] = gemerkt | {heizkosten.ZEIT: zeit.timestamp()}
+        archiv.kosten_stand[z.prefix] = werte | {heizkosten.ZEIT: zeit.timestamp()}
 
 
 def befund(coordinator: Any, archiv: Any, mit_zaehler: bool, heute: date) -> dict[str, Any] | None:
@@ -140,7 +139,7 @@ def befund(coordinator: Any, archiv: Any, mit_zaehler: bool, heute: date) -> dic
         geschaetzt = z.fct_type == 7 and not (mit_zaehler and len(pumpen) == 1)
         erzeuger.append((z, {"art": "waermepumpe", "geschaetzt": geschaetzt}))
     for z in brennstofflauf.ziele_von(coordinator):
-        lager = _lager(coordinator, archiv, z)
+        lager = _lager(coordinator, archiv, z, _werte(coordinator, archiv, z))
         preise = _preise(coordinator, lager)
         abweichung = abweichung or heizkosten.preise_abweichend(*preise)
         if not any(preise):
