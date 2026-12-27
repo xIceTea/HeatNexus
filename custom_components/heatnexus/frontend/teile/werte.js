@@ -44,6 +44,8 @@ export const grundsprache = (sprache) => String(sprache || "").toLowerCase().spl
 export const stellenVon = (zahl) => (String(zahl ?? "").split(".")[1] || "").length;
 // Zeichen und Hundertstel je Währung; jede andere steht mit ihrem Code und „-ct“.
 const WAEHRUNGEN = { SEK: ["SEK", "öre"], NOK: ["NOK", "øre"], DKK: ["DKK", "øre"], CHF: ["CHF", "Rp."] };
+// Eine Zahl in Dreiergruppen; eine Null davor oder vier Ziffern am Stück gibt es dort nicht.
+const TAUSENDER = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3})*$/;
 const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === ".";
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
 // (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
@@ -277,11 +279,13 @@ export const WerteMixin = (Basis) =>
     /**
      * Ein fertiger Text mit dem Dezimalzeichen des Zahlenformats, in beide Richtungen. Ein Punkt
      * wird nur in Texten einer Punktsprache ein Komma, und nie in Ketten wie 1.17.0 oder Adressen.
+     * Dreiergruppen wie „12,345“ sind Tausender und bleiben.
      */
     _dezimal(text) {
-      if (this._dezimalpunkt()) return String(text).replace(/(\d),(?=\d)/g, "$1.");
+      const tauschen = (zahl, von, nach) => (TAUSENDER.test(zahl) ? zahl : zahl.split(von).join(nach));
+      if (this._dezimalpunkt()) return String(text).replace(/\d+(?:,\d+)+/g, (zahl) => tauschen(zahl, ",", "."));
       if (!schreibtPunkt(this._panelSprache())) return text;
-      return String(text).replace(/(?<![\d.])(\d+)\.(\d+)(?!\.?\d)/g, "$1,$2");
+      return String(text).replace(/(?<![\d.])\d+\.\d+(?!\.?\d)/g, (zahl) => tauschen(zahl, ".", ","));
     }
 
     /** Ob das Zahlenformat einen Dezimalpunkt schreibt; der Server liefert Texte wie `texte.DEZIMALPUNKT`. */
