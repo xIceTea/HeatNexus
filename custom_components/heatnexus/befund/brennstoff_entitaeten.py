@@ -27,6 +27,7 @@ from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
 from .brennstofflauf import (
     einstellung,
+    kesselwerte,
     liefern,
     verbrauch_roh,
     vorgabe,
@@ -257,9 +258,13 @@ class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
     def _buchen(self) -> None:
         if (s := self._sammler) is None:
             return
-        lager = brennstoff.mit_letzten_werten(self._stand, self._lager())
-        roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)
-        self._stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
+        # Fehlt ein Wert des Kessels, gilt der zuletzt gelesene; auch er übersteht einen Neustart.
+        werte = kesselwerte(s.coordinator, self._ziel, self._stand.get("kessel") or {})
+        prefix = self._ziel.prefix
+        lager = vorgabe(s.coordinator, self._ziel, werte) | s.archiv.lager(prefix)
+        roh = verbrauch_roh(s.archiv, prefix, lager)
+        stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
+        self._stand = stand | {"kessel": werte}
 
 
 class BrennstoffVorrat(_Lager, NumberEntity):
