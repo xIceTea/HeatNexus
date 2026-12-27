@@ -99,8 +99,18 @@ def test_reihenfolge_im_dokument_ist_die_gespeicherte(lauf):
     assert lauf["breiten"] == ["1", "2", "2", "1"]
 
 
+def test_auch_die_wartung_stapelt(lauf):
+    assert lauf["wartung"] is True
+
+
+def test_in_der_wartung_fuellen_zugeklappte_karten_die_luecken(lauf):
+    plaetze = _je_karte(lauf["eingereiht"])
+    assert plaetze["zaehler"]["spalte"] == plaetze["meldungen"]["spalte"]
+    assert lauf["eingereiht"]["hoehe"] == 415
+
+
 @pytest.mark.parametrize(
-    "fall", ["nurUebersicht", "imAnordnen", "ohneWaechter", "hoeheNull", "handy"]
+    "fall", ["andererReiter", "imAnordnen", "ohneWaechter", "hoeheNull", "handy"]
 )
 def test_sonst_bleibt_das_raster(lauf, fall):
     assert lauf[fall] is False

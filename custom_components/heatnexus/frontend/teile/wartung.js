@@ -201,8 +201,8 @@ export const WartungMixin = (Basis) =>
     }
 
     /**
-     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
-     * der Steuerung. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
+     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, darunter seine Werte von
+     * der Steuerung als Zeilen. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
      */
     _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
@@ -223,10 +223,11 @@ export const WartungMixin = (Basis) =>
         // Mit bekanntem Vorrat steht der Befüllgrad der Steuerung im Fenster; ohne ist er die einzige Angabe.
         const vorrat = !this._befundLeer(stelle.b);
         const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity) && !(vorrat && zeile.adresse === BEFUELLGRAD_LAGERRAUM));
-        werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
+        karte.appendChild(kacheln);
+        this._wartungZeilen(karte, werte);
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
-        karte.append(...[kacheln, saecke, this._wartungLagertasten(tasten)].filter(Boolean));
+        karte.append(...[saecke, this._wartungLagertasten(tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);

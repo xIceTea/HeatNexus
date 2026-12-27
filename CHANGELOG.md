@@ -6,6 +6,17 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- Wartung: Kurze Karten stehen wie in der Übersicht übereinander, dadurch bleibt weniger Fläche leer ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
+- Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
+
+### Behoben
+
+- Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+
 ## [1.18.0-beta.3] - 2026-12-27
 
 ### Highlight: Neue Übersicht, Hilfe nach Themen und eine verlässlichere Automatik

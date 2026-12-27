@@ -999,6 +999,19 @@ const MIT_LAGERRAUM = {
 }
 
 {
+  // Nur der Vorrat ist eine Kachel; Werte der Steuerung stehen als Zeilen darunter.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const b = { art: "brennstoff", status: "braucht_daten", grund: "vorrat", angaben: { einheit: "Srm" } };
+  const brennstoff = [{ entity: "sensor.verbrauch", titel: "Verbrauch seit Befüllung", geraet: "k", teil: "PuroWIN" }];
+  const karte = element._wartungBrennstoff([{ art: "brennstoff", name: "PuroWIN", stellen: [{ abschnitt, b, anlageId: "a" }] }], { brennstoff });
+  const zeilen = karte.querySelectorAll(".status-zeile");
+  if (karte.querySelectorAll(".befund-kachel").length !== 1 || zeilen.length !== 1) throw new Error(karte.textContent);
+  if (!zeilen[0].textContent.includes("Verbrauch seit Befüllung")) throw new Error(zeilen[0].textContent);
+  faelle.push("Karte Brennstoff: Werte der Steuerung als Zeilen");
+}
+
+{
   // Ohne Ergebnis steht der Fortschritt statt des Grunds; ohne Tagesziel der kurze Grund.
   const { element } = panelBauen();
   const abschnitt = { art: "kessel", kennung: "k", titel: "PuroWIN" };
