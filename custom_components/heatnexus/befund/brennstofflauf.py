@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -26,9 +27,21 @@ def ziele_von(coordinator: Any) -> list[Any]:
 def _wirkungsgrad(coordinator: Any) -> float | None:
     for oid in (coordinator.data or {}).get("oids") or {}:
         if oid.endswith(WIRKUNGSGRAD_HYBRID):
-            wert = get_oid_value(coordinator, oid)
-            return wert / 100 if wert else None
+            return get_oid_value(coordinator, oid)
     return None
+
+
+def kesselwerte(coordinator: Any, z: Any, letzte: Mapping[str, float]) -> dict[str, float]:
+    """Je Adresse der Wert der Anlage; fehlt er gerade, gilt der aus `letzte`."""
+    if isinstance(z, quellenziele.QuellenZiel):
+        return {}
+    werte = {
+        a: get_oid_value(coordinator, a, z.prefix)
+        for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN)
+    }
+    werte[WIRKUNGSGRAD_HYBRID] = _wirkungsgrad(coordinator)
+    ergaenzt = {a: letzte.get(a) if w is None else w for a, w in werte.items()}
+    return {a: w for a, w in ergaenzt.items() if w is not None}
 
 
 def abruf(coordinator: Any) -> set[str]:
@@ -47,14 +60,14 @@ def abruf(coordinator: Any) -> set[str]:
     return {oid for oid in adressen if beschrieben(coordinator, oid)}
 
 
-def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
-    """Art, Weise und Werte, die die Anlage selbst meldet; eingetragene Werte gehen vor."""
+def vorgabe(coordinator: Any, z: Any, werte: Mapping[str, float] | None = None) -> dict[str, Any]:
+    """Art, Weise und Werte, die die Anlage selbst meldet; eingetragene Werte gehen vor.
+
+    `werte` kommt aus `kesselwerte`, wo zuletzt gelesene Werte einspringen sollen.
+    """
     if isinstance(z, quellenziele.QuellenZiel):
         return dict(quellenziele.VORGABE)
-
-    def wert(adresse: str) -> float | None:
-        return get_oid_value(coordinator, adresse, z.prefix)
-
+    wert = (kesselwerte(coordinator, z, {}) if werte is None else werte).get
     code = wert(BRENNSTOFF_PUROWIN) if z.fct_type == 25 else None
     art = brennstoff.art_von(z.fct_type, code)
     zaehler = brennstoff.ZAEHLER.get(z.fct_type)
@@ -62,8 +75,8 @@ def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
     ergebnis: dict[str, Any] = {"art": art, "weise": brennstoff.weise_von(z.fct_type, hat_zaehler)}
     if (heizwert := wert(HEIZWERT_BIOWIN)) and art == "pellets":
         ergebnis["heizwert"] = heizwert * 1000
-    if (grad := _wirkungsgrad(coordinator)) is not None:
-        ergebnis["wirkungsgrad"] = grad
+    if grad := wert(WIRKUNGSGRAD_HYBRID):
+        ergebnis["wirkungsgrad"] = grad / 100
     nenn = next((w for a in NENN if (w := wert(a))), None)
     if nenn:
         # Mit ihr prüft die Rechnung, ob die Betriebsstunden die Wärme eines Tages tragen.
