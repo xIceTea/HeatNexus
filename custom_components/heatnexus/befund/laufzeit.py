@@ -714,7 +714,7 @@ class Sammler:
         gesichert = False
         try:
             await self.sichern()
-            # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+            # Einen Schreibfehler meldet `ablegen` nur im Protokoll; ein eigener Store liest die Datei.
             datei: Store = Store(self.hass, self._store.version, self._store.key)
             abgelegt = ((await datei.async_load()) or {}).get("nachtraege") or {}
             gesichert = abgelegt.get(adresse) == self.archiv.nachtraege[adresse]

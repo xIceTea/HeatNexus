@@ -76,12 +76,13 @@ class EintragsMerker:
         daten = await self._ablage.async_load()
         return daten if isinstance(daten, dict) else {}
 
-    async def _aendern(self, teil: str, kennung: str, wert: Any) -> None:
+    async def _aendern(self, teil: str, kennung: str, wert: Any) -> bool:
+        """Ob der neue Stand in der Datei steht."""
         async with self._sperre:
             daten = await self._laden()
             eintraege = dict(daten.get(teil) or {})
             if eintraege.get(kennung) == (wert or None):
-                return
+                return True
             if wert:
                 eintraege[kennung] = wert
             else:
@@ -89,16 +90,16 @@ class EintragsMerker:
             daten[teil] = eintraege
             daten = {k: v for k, v in daten.items() if v}
             if daten:
-                await ablegen(self._ablage, daten)
-            else:
-                await self._ablage.async_remove()
+                return await ablegen(self._ablage, daten)
+            await self._ablage.async_remove()
+            return True
 
     async def alle(self) -> dict[str, str]:
         merker = (await self._laden()).get("merker")
         return {str(k): str(v) for k, v in (merker or {}).items() if v}
 
-    async def aendern(self, kennung: str, praefix: str | None) -> None:
-        await self._aendern("merker", kennung, praefix)
+    async def aendern(self, kennung: str, praefix: str | None) -> bool:
+        return await self._aendern("merker", kennung, praefix)
 
     async def offene(self) -> dict[str, dict[str, Any]]:
         """Abgebrochene Umstellungen; ein unvollständiger Eintrag zählt nicht."""
@@ -134,7 +135,9 @@ class SpeicherMerker:
         return {k: p for k, p in (await self._ablage.alle()).items() if self.kennung(p) == k}
 
     async def setzen(self, praefix: str) -> None:
-        await self._ablage.aendern(self.kennung(praefix), praefix)
+        # Ohne gespeicherten Merker stellte nach einem Absturz niemand `50/59` zurück.
+        if not await self._ablage.aendern(self.kennung(praefix), praefix):
+            raise Abbruch("fehler")
 
     async def loeschen(self) -> None:
         for kennung in await self._eigene():

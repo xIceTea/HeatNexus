@@ -19,11 +19,9 @@ from .client.abrufumfang import TAG_S, takte_im_budget
 from .client.abrufumfang import rechnung as abrufrechnung
 from .client.gemeinsam import gnmn_aus_oid, ist_touch
 from .const import (
-    AUTOMATIK_ABRUF,
-    AUTOMATIK_EINGRIFF,
+    AUTOMATIK_ANMELDUNG,
     DOMAIN,
     POLL_BEFUND,
-    POLL_FAST,
     POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -282,10 +280,9 @@ def anmeldungen(
         verwaltung = verwaltung_holen(hass)
         for kreis in _kreise(coordinator):
             if (verwaltung.konfig(kreis["device_id"]) or {}).get("entry_id") == entry.entry_id:
-                for gnmn in AUTOMATIK_ABRUF:
-                    ergebnis.setdefault(f"{kreis.get('prefix', '')}/{gnmn}/0", None)
-                for gnmn in AUTOMATIK_EINGRIFF:
-                    ergebnis[f"{kreis.get('prefix', '')}/{gnmn}/0"] = POLL_FAST
+                for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                    oid = f"{kreis.get('prefix', '')}/{gnmn}/0"
+                    ergebnis[oid] = klasse or ergebnis.get(oid)
     return ergebnis
 
 

@@ -67,8 +67,7 @@ def _inhalt(lieferung: Lieferung) -> dict[str, Any]:
 
 async def _sichern(lauf: Lauf) -> None:
     inhalt = _inhalt(lauf.lieferung)
-    if inhalt != lauf.gesichert:
-        await ablegen(lauf.ablage, inhalt)
+    if inhalt != lauf.gesichert and await ablegen(lauf.ablage, inhalt):
         lauf.gesichert = inhalt
 
 

@@ -632,9 +632,15 @@ const NAME = "e1|192.0.2.10|label";
   const [auftrag] = s.gespeichert();
   pruefen("hilfe" in auftrag.alle && !Object.keys(auftrag.steuerungen).length, "Zusatzwerte: andere Änderungen lassen sich speichern", auftrag);
   pruefen(s.gemeldet.at(-1) === spaeter && s.element._es.entwurf.size === 1, "Zusatzwerte: die Meldung nennt, was offen bleibt", s.gemeldet);
+  // Was vorher geplant war, läuft ab, solange die Steuerung noch einliest.
+  await s.ablaufen();
   stand = voll();
   await s.element._esLesen();
   pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: nach dem Einlesen steht die Änderung noch da", s.element._es.entwurf.size);
+  const geprueft = () => s.gerufen.filter((n) => n.nur_pruefen && "zusatzwerte" in (n.steuerungen["192.0.2.10"] || {})).length;
+  const vorher = geprueft();
+  await s.ablaufen();
+  pruefen(!vorher && geprueft() === 1, "Zusatzwerte: nach dem Einlesen fragt die Seite nach der Folge", [vorher, geprueft()]);
   stand = ohneFeld("verbunden");
   await s.element._esLesen();
   pruefen(!s.element._es.entwurf.size, "Zusatzwerte: ohne Feld entfällt die Änderung", s.element._es.entwurf.size);
