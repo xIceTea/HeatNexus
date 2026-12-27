@@ -401,6 +401,9 @@ async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steu
         _LOGGER.warning(
             "Energy Pilot an %s: Stopp nicht in %s s abgeschlossen", host, STOPP_GRENZE_S
         )
+    except UNLESBAR as fehler:
+        # Das Entladen stellt danach noch den Stromtarif zurück und hält die Automatik an.
+        _LOGGER.error("Energy Pilot an %s: Merker nicht lesbar: %s", host, fehler)
 
 
 async def _anhalten_in_frist(

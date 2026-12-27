@@ -2500,6 +2500,7 @@
   "Entität suchen …": "Search entity …",
   "Dieser Wert passt nicht in das Feld.": "This value does not fit the field.",
   "Bitte ändere erst den Umfang und speichere. Danach kannst du die Bedienebenen ändern.": "Please change the scope first and save. You can then change the access levels.",
+  "Die Steuerung wird noch eingelesen. Offene Änderungen danach speichern.": "The controller is still being read in. Save open changes afterwards.",
   "Die Einstellungen konnten nicht gespeichert werden.": "The settings could not be saved.",
   "Einstellungen gespeichert.": "Settings saved.",
   "1 Entität entfernen?": "Remove 1 entity?",

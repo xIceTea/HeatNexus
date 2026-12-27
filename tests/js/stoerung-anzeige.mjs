@@ -172,6 +172,9 @@ const meldungen = (states) => {
     "Steuerung nicht erreichbar",
     `Seit ${uhr(HEUTE)} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.`,
   ]);
+  const zwoelf = panel(ausfallSeit(HEUTE));
+  zwoelf._hass.locale = { language: "de", time_format: "12" };
+  gleich("Übersicht: vor „Uhr“ stehen 24 Stunden", zwoelf._ausfallSatz({ seit: HEUTE }, "Seit {zeit} Uhr", ""), `Seit ${uhr(HEUTE)} Uhr`);
   const abgelehnt = meldungen(abgewiesenSeit(HEUTE));
   gleich("Passwort abgelehnt: „Meldungen“ sagt es", [abgelehnt.haupt, abgelehnt.neben.startsWith(`Seit ${uhr(HEUTE)} Uhr lehnt`)], ["Passwort abgelehnt", true]);
   gleich("Meldungen: keine Entwarnung beim Ausfall", [karte.alles, meldungen(DA).alles].map((t) => t.includes("Keine Meldungen vorhanden")), [false, true]);

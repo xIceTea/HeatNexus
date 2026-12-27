@@ -193,7 +193,6 @@ class Verwaltung:
         self._daten: dict[str, Any] = {"heizkreise": {}}
         self._geladen = False
         self._geplant = False
-        self._sofort = False
         self.laufzeiten: dict[str, Laufzeit] = {}
         self._prognose_store: Store = prognoseablage.ablage(hass)
         self._prognosen: prognoseablage.Prognosen = {}
@@ -234,15 +233,19 @@ class Verwaltung:
     def speichern(self) -> None:
         """Verzögert sichern; viele Läufe kurz hintereinander ergeben einen Schreibvorgang."""
         self._geplant = True
-        # Ein späterer Termin schöbe den sofortigen hinaus; der nimmt den neuen Stand ohnehin mit.
-        if not self._sofort:
-            self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
+        self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
 
     @callback
     def speichern_sofort(self) -> None:
-        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß."""
-        self._geplant = self._sofort = True
-        self._store.async_delay_save(self._abzug, 0)
+        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß.
+
+        `async_delay_save` hielte sich auch mit 0 an einen früher gesetzten, späteren Termin.
+        """
+        self.hass.async_create_task(self._schreiben(), "heatnexus automatik speichern")
+
+    async def _schreiben(self) -> None:
+        """Ersetzt einen wartenden Schreibvorgang, daher immer mit dem Stand aller Heizkreise."""
+        await self._store.async_save(self._abzug())
 
     @callback
     def speichern_ruhig(self) -> None:
@@ -253,7 +256,7 @@ class Verwaltung:
         self._store.async_delay_save(self._abzug, SPEICHER_RUHIG_S)
 
     def _abzug(self) -> dict[str, Any]:
-        self._geplant = self._sofort = False
+        self._geplant = False
         for device_id, laufzeit in self.laufzeiten.items():
             if eintrag := self._daten["heizkreise"].get(device_id):
                 eintrag["zustand"] = laufzeit.als_dict()
@@ -551,7 +554,7 @@ class Verwaltung:
         self._daten["heizkreise"] = {k: e for k, e in kreise.items() if k not in weg}
         for device_id in weg:
             await lernablage.entfernen(self.hass, device_id)
-        await self._store.async_save(self._daten)
+        await self._schreiben()
 
     # --- Bedienung -----------------------------------------------------------
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
@@ -746,4 +749,4 @@ class Verwaltung:
         if entry_id and not self.kennungen(entry_id):
             self._system_entfernen(entry_id)
             async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry_id))
-        await self._store.async_save(self._daten)
+        await self._schreiben()

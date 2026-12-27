@@ -187,7 +187,9 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     assert abruf["stand"]["wirksam"] == "schongang_30"
     assert je_wert["automatisch"]["tage"] == je_wert["schongang_30"]["tage"]
     assert (steuerung["modell"], steuerung["software"]) == ("InfoWIN Touch", "3.2.0")
-    assert {"modbus", "modbus_port"} <= set(_je_kennung(steuerung["felder"]))
+    felder = _je_kennung(steuerung["felder"])
+    # Der Hinweis zu einem geschlossenen Port schickt nach „Verbindung“.
+    assert {felder[name]["bereich"] for name in ("modbus", "modbus_port")} == {"verbindung"}
     assert steuerung["zustand"] == "verbunden"
 
 

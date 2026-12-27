@@ -90,6 +90,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Der Suchtext in der Hilfe bleibt beim Einlesen der Anlage stehen.
 - Panel: „wird ausgeführt …“ bleibt auch bei zwei Befehlen kurz nacheinander stehen.
 - Einstellungen: Nach „Abbrechen“ geht es mit der Tastatur an derselben Stelle weiter.
+- Einstellungen: Der Port für Modbus TCP steht jetzt im Abschnitt „Verbindung“.
 - Heizkosten: Ein kurz fehlender Kesselwert bucht keine zu hohen Kosten mehr.
 - Wärmepumpe: „Starts je Stunde“ stimmt auch in der Nacht der Umstellung auf Winterzeit.
 - Panel: Lange Namen auf Kacheln werden mit Trennstrich getrennt.
@@ -105,8 +106,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
-- Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
-- Panel: Gilt ein Zeitprogramm gerade nicht, steht auch in den Listen „Nicht aktiv“.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
 - Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
