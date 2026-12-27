@@ -2,7 +2,7 @@
 
 // Schwarz oder Weiß, je nachdem, was vor dem Grund mindestens 4,5:1 hält: Leuchtdichte nach WCAG, Grenze 0,18.
 const POL = "clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)";
-const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
+export const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
 
 export const ZEITPROGRAMME = `
   /* --- Zeitprogramme: Wochenraster und Editor -------------------------- */

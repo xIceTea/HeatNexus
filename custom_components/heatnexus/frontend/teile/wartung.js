@@ -59,14 +59,12 @@ export const WartungMixin = (Basis) =>
         { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere, mehrere) },
       ];
-      // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
-      const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
         { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
-        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
+        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
         { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
@@ -90,13 +88,13 @@ export const WartungMixin = (Basis) =>
       return { brennstoff: brennstoff.filter((zeile) => !zieht(zeile)), zaehler };
     }
 
-    /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
-    _wartungZaehler(anlage, zeilen, anlass) {
+    /** Karte „Zählerstände“, anfangs offen, mit Betriebsstunden und Starts im Kopf. */
+    _wartungZaehler(anlage, zeilen) {
       const karte = this._wartungListe("Zählerstände", zeilen, (anlage.erzeuger || []).length > 1);
       if (!karte) return null;
       const stand = this._faltText("");
       this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
-      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], anlass });
+      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], offen: true });
     }
 
     /** „7.787 h · 3.698 Starts“; bei mehreren Wärmeerzeugern oder ohne diese Zähler ihre Anzahl. */

@@ -1,5 +1,7 @@
 /** Stil: Auswertung als Kacheln, Fenster eines Kennwerts, Eingaben (teile/befund*.js). Zusammengesetzt in `stil.js`. */
 
+import { gegenpol } from "./zeitprogramme.js";
+
 export const BEFUND = `
   /* --- Auswertung: Kennwerte als Kacheln, Einzelheiten im Fenster --- */
   /* Bewertung in den Farben des Zustandspunkts: Grün am Ziel, Warnfarbe daneben, Blau zu kalt, Orange zu warm.
@@ -209,7 +211,7 @@ export const BEFUND = `
      Kopf teilt es mit .hilfe-fenster, am Handy steht es unten. */
   .dialog.befund-fenster { max-width: 520px; }
   @media (max-width: 600px) { .dialog.befund-fenster.hilfe-fenster { max-width: none; } }
-  .dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(720px, 70vw, 1200px); }
+  .dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(640px, 55vw, 960px); }
   .befund-fenster .dialog-titel { font-size: var(--hn-zahl-20); }
   .befund-detail { display: flex; flex-direction: column; gap: 16px; }
   .befund-detail .befund-feld { margin: 0; padding: 0; background: none; }
@@ -280,7 +282,16 @@ export const BEFUND = `
   .befund-feld .achse { stroke: var(--hn-linie); }
   .befund-feld .zone { fill: var(--bk-gut); opacity: 0.12; }
   .befund-raum { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--hn-schrift-14); }
-  .befund-stapel { display: flex; height: 12px; border-radius: var(--hn-radius-pille); overflow: hidden; background: var(--hn-linie); }
+  .befund-stapel { display: flex; height: 22px; border-radius: var(--hn-radius-pille); overflow: hidden; background: var(--hn-linie); color: var(--hn-dunkle-schrift); }
+  /* Der Anteil steht im Stück, sobald er hineinpasst; schmalere nennt der Tipp. */
+  .zp-rahmen.beschriftet .zp-spur { height: 26px; }
+  .befund-stueck { container: anteil / inline-size; display: grid; place-items: center; overflow: hidden; }
+  .befund-anteil { display: none; font-size: var(--hn-schrift-12); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  @container anteil (min-width: 38px) { .befund-anteil { display: block; } }
+  .befund-stapel > .unter { color: ${gegenpol("var(--bk-kalt)")}; }
+  .befund-stapel > .am { color: ${gegenpol("var(--bk-gut)")}; }
+  .befund-stapel > .leicht { color: ${gegenpol("var(--bk-hinweis)")}; }
+  .befund-stapel > .ueber { color: ${gegenpol("var(--bk-warm)")}; }
   .befund-stapel .unter, .befund-legende i.unter { background: var(--bk-kalt); }
   .befund-stapel .am, .befund-legende i.am { background: var(--bk-gut); }
   .befund-stapel .leicht, .befund-legende i.leicht { background: var(--bk-hinweis); }
