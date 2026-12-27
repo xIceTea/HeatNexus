@@ -88,6 +88,24 @@ const FAELLE = {
     const hass = { ...element._hass, states: { "sensor.a": { state: "-2.5", attributes: { unit_of_measurement: "°C" } } } };
     assert.equal(anzeige(hass, "sensor.a", 1, "de"), "−2,5\u202f°C");
   },
+
+  /** Eingestellte Minuten stehen in „Wartung“ so lang da, wie sie in den Einstellungen gewählt sind. */
+  abrufdauer() {
+    const dauer = (minuten, sprache = "de") => {
+      const alter = { messwerte: minuten * 60, betriebswerte: minuten * 60, einstellwerte: minuten * 60 };
+      const zeilen = panel({ sprache })._abrufAbstaende({ profil: "individuell", alter_s: alter }).slice(1, 4);
+      const werte = [...new Set(zeilen.map((zeile) => text(zeile.children[1])))];
+      assert.equal(werte.length, 1, werte.join("|"));
+      return werte[0];
+    };
+    assert.equal(dauer(1), "1\u202fmin");
+    assert.equal(dauer(89), "89\u202fmin");
+    assert.equal(dauer(90), "90\u202fmin");
+    assert.equal(dauer(120), "2\u202fh");
+    assert.equal(dauer(150), "2,5\u202fh");
+    assert.equal(dauer(150, "en"), "2.5\u202fh");
+    assert.equal(dauer(180), "3\u202fh");
+  },
 };
 
 FAELLE[fall]();
