@@ -156,10 +156,9 @@ def automatik_auszug(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
 async def _nachgefragt(coordinator) -> dict[str, Any]:
     """Was nur der Export bei der Steuerung liest: Gerätezustand am Bus und Uhren der Module."""
     client = coordinator.client
-    werte = (coordinator.data or {}).get("oids") or {}
     return {
         "geraetezustand": await geraetezustand(client),
-        "moduluhren": await moduluhren(client, werte),
+        "moduluhren": await moduluhren(client),
     }
 
 
