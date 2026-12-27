@@ -147,6 +147,25 @@ const FAELLE = {
     }
   },
 
+  /** Ein Tag ohne Wert hat keinen Balken und heißt nicht „0“; ein Tag mit null behält sie. */
+  tag_ohne_wert() {
+    const element = panel();
+    const tipps = [];
+    element._befundAblesbar = (_feld, gruppe, tipp) => tipps.push([gruppe.children.length, tipp]);
+    element._bildBalken([["2026-12-01", 5], ["2026-12-02", null], ["2026-12-03", 0]], "", (_tag, wert) => `${wert} h`);
+    assert.deepEqual(tipps.map(([teile]) => teile), [2, 1, 2]);
+    assert.deepEqual([tipps[0][1], tipps[2][1]], ["5 h", "0 h"]);
+    assert.match(tipps[1][1], /: kein Wert$/);
+  },
+
+  /** 1,125 Srm am Tag sind auf Englisch 1.125 und nicht eintausend. */
+  lager_je_tag() {
+    for (const [sprache, soll] of [["de", ["1,125", "2", "0,250"]], ["en", ["1.125", "2", "0.250"]]]) {
+      const element = panel({ sprache });
+      assert.deepEqual([1.125, 2, 0.25].map((wert) => element._lagermenge(wert)), soll);
+    }
+  },
+
   /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */
   uhrzeit() {
     const wahlen = [["de", "language", "06:30"], ["en", "language", "6:30 AM"], ["nl", "language", "06:30"], ["en", "24", "06:30"], ["de", "12", "6:30 AM"]];

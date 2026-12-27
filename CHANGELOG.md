@@ -35,6 +35,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Starts, Stunden und Stromkosten stehen nach einem Ausfall nicht mehr alle an einem Tag.
 - „Zuwachs heute“ zeigt nach einem Neustart nicht mehr den Wert von gestern.
 - Brennstoff: Der Vorrat zieht jetzt auch den Verbrauch am Tag der Befüllung ab.
+- Brennstoff: „Verbrauch je Tag“ zeigt Mengen ab 1 auf Englisch mit Dezimalpunkt.
+- Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
 - Uhrzeiten ohne eingestellten Wert, etwa „Beginn Sperrzeit“ am BioWIN, lassen sich jetzt einstellen.
 - Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.

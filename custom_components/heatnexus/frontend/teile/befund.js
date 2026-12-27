@@ -294,6 +294,11 @@ export const BefundMixin = (Basis) =>
       return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
     }
 
+    /** Menge je Tag mit drei Nachkommastellen; `_dezimal` hielte sie ab 1 für Tausender. */
+    _lagermenge(wert) {
+      return this._zahlText(wert, Number.isInteger(Number(wert)) ? 0 : 3);
+    }
+
     /** Tag, Monat und Jahr in der Sprache des Panels. */
     _kalenderdatum(datum) {
       return kalenderdatumText(datum, this._hass, this._panelSprache());
@@ -866,7 +871,7 @@ export const BefundMixin = (Basis) =>
         [b.art === "laufzeit" ? a.starts_tag : null, "Starts am Tag", (w) => this._befundZahl(w)],
         [b.art === "laufzeit" ? a.anteil_kurz : null, "Läufe unter der Minimalen Laufzeit", (w) => `${this._befundZahl(w * 100, 0)}\u202f%`],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
-        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
+        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._lagermenge(w)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
         [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
@@ -1180,18 +1185,19 @@ export const BefundMixin = (Basis) =>
     _bildBalken(eintraege, mitte, text, { einheit = "", mal = 1, bezug = null } = {}) {
       const feld = this._befundFeld();
       const s = svg("svg", { viewBox: "0 0 360 112" });
-      const werte = eintraege.map(([, wert]) => wert || 0);
+      const werte = eintraege.map(([, wert]) => wert ?? null);
       const mitBezug = typeof bezug === "number";
-      const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
+      const hoch = Math.max(1, ...werte.map((wert) => wert || 0), mitBezug ? bezug : 0);
       const breite = 356 / werte.length;
       werte.forEach((wert, i) => {
-        const h = (wert / hoch) * 90;
         const g = svg("g");
-        g.append(
-          svg("rect", { x: 2 + i * breite, y: 4, width: breite, height: 104, class: "treffer" }),
-          svg("rect", { x: 2 + i * breite + 0.5, y: 108 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: "balken menge" })
-        );
-        this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
+        g.append(svg("rect", { x: 2 + i * breite, y: 4, width: breite, height: 104, class: "treffer" }));
+        if (wert !== null) {
+          const h = (wert / hoch) * 90;
+          g.append(svg("rect", { x: 2 + i * breite + 0.5, y: 108 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: "balken menge" }));
+        }
+        const [tag] = eintraege[i];
+        this._befundAblesbar(feld, g, wert === null ? this._tMit("{datum}: kein Wert", { datum: this._kurzdatum(tag) }) : text(tag, wert));
         s.appendChild(g);
       });
       s.append(svg("line", { x1: 2, x2: 358, y1: 108, y2: 108, class: "achse" }), svg("text", { x: 2, y: 12 }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
