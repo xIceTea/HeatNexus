@@ -190,7 +190,7 @@ console.log(
         grund: [16, 20, 25, 40, 55, 65].some((wert) => farbe(wert, wert < 30 ? raum : wasser).includes("--hn-grund")),
       }};
     }}),
-    eigene: [16, 18.25, 20.5, 25, 30].map((wert) =>
+    eigene: [16, 18.5, 19, 21.5, 22, 23, 30].map((wert) =>
       farbe(wert, {{ ...skala(heizen, "raum"), farbskala: "eigene", eigene: ["#0000ff", "#00ff00", "#ff0000"] }})),
     farbskala_ohne_wahl: farbe(55, skala(vorlauf, "vorlauf")) === farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "glut" }}),
     farbskala_unbekannt: farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "regenbogen" }}) === farbe(55, skala(vorlauf, "vorlauf")),
@@ -370,11 +370,14 @@ def test_blau_rot_wechselt_die_tonfamilie_hart(rechnung):
         assert [f for f in familien if f in farbe] == [familie], farbe
 
 
-def test_eigene_farben_mischen_zwischen_drei_gewaehlten(rechnung):
+def test_eigene_farben_erscheinen_genau_wie_gewaehlt(rechnung):
+    """Kühl unter 19 °C, normal bis 22 °C, darüber warm; gemischt ergäbe Grün mit Orange ein Oliv."""
     assert rechnung["eigene"] == [
         "#0000ff",
-        "color-mix(in oklab, #00ff00 50%, #0000ff)",
+        "#0000ff",
         "#00ff00",
+        "#00ff00",
+        "#ff0000",
         "#ff0000",
         "#ff0000",
     ]

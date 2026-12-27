@@ -392,7 +392,7 @@ export const DarstellungMixin = (Basis) =>
       return taste;
     }
 
-    /** Die Farbskala der Zeitprogramme; unter „Eigene Farben“ stehen drei Farbfelder, ihre Kachel zeigt die Mischung. */
+    /** Die Farbskala der Zeitprogramme; unter „Eigene Farben“ stehen drei Farbfelder, ihre Kachel zeigt die drei Bereiche. */
     _farbskalaWahl(wahl, wert, nachWahl, setzen) {
       const gruppe = wahl(this._t("Farben"), "zp_farbskala", "zp_farbskala");
       const bild = [...gruppe.children].find((kachel) => kachel.dataset.wert === "eigene").children[0];
@@ -400,7 +400,7 @@ export const DarstellungMixin = (Basis) =>
       block.className = "beschriftung-wahl eigene-skala";
       const hinweis = document.createElement("p");
       hinweis.className = "darstellung-erklaerung";
-      hinweis.textContent = this._t("Kühl: Raum 16\u202f°C, Wasser 40\u202f°C. Normal: Raum 20,5\u202f°C, Wasser 52,5\u202f°C. Warm: Raum 25\u202f°C, Wasser 65\u202f°C. Dazwischen mischen sich die Farben.");
+      hinweis.textContent = this._t("Kühl: Raum unter 19\u202f°C, Wasser bis 48\u202f°C. Warm: Raum ab 22\u202f°C, Wasser ab 57\u202f°C. Dazwischen gilt „Normal“.");
       const namen = [this._t("Kühl"), this._t("Normal"), this._t("Warm")];
       const felder = Object.keys(ZP_EIGENE).map((schluessel, n) => this._farbzeile(schluessel, namen[n], ZP_EIGENE_FARBEN, wert, setzen));
       block.append(hinweis, ...felder.map(({ zeile }) => zeile), this._farbenZurueck(ZP_EIGENE, setzen, felder));

@@ -521,7 +521,9 @@ export function farbe(wert, grenzen) {
     return stufenfarbe(BLAUROT[familie], anteil * 3 - familie);
   }
   if (grenzen.farbskala === "eigene" && grenzen.eigene) {
-    return stufenfarbe(grenzen.eigene.map((ton, n) => [n / (grenzen.eigene.length - 1), ton]), anteil);
+    // Je Farbe ein Drittel der Spanne, ungemischt: Aus Grün und Orange würde sonst Oliv.
+    const { eigene } = grenzen;
+    return cssFarbe(eigene[Math.min(Math.floor(anteil * eigene.length), eigene.length - 1)]);
   }
   return einTon("--hn-glut", anteil);
 }
