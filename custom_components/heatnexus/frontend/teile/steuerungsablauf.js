@@ -118,6 +118,8 @@ export const SteuerungsablaufMixin = (Basis) =>
           await tun();
         } finally {
           taste.disabled = Boolean(this._es && this._es.wartetBis);
+          // Gesperrt nahm die Taste den Fokus beim Schließen des Fensters nicht an.
+          if (!taste.disabled && !this.shadowRoot.activeElement) taste.focus();
         }
       });
       return taste;

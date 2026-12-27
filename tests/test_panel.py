@@ -497,6 +497,15 @@ def test_ohne_erklaerungen_bleibt_kein_fragezeichen(panel):
     assert "silentmode_hilfe" not in steuerung["waermepumpen"][0]
 
 
+def test_warmwasser_erkennt_standby_in_der_sprache_der_anlage(panel):
+    wahl = entitaet("select.ww", "Operating mode selection", adresse="58/38")
+    wahl["optionen"] = {1: "Stand-by", 2: "Automatic"}
+    wasser = teil("DHW", 2, [entitaet("sensor.ww", "WW-Temperatur aktueller Wert"), wahl])
+    muster = panel.anlage_daten(anlage(wasser))["steuerung"]["warmwasser"]["betriebswahl_aus"]
+    assert re.search(muster, "Stand-by", re.IGNORECASE)
+    assert not re.search(muster, "Automatic", re.IGNORECASE)
+
+
 def test_steuerung_findet_die_einsteller_von_eco_und_comfort(panel):
     """Ohne sie fehlen Eco, Comfort und die Taste zum Beenden.
 

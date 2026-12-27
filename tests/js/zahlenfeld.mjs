@@ -144,4 +144,18 @@ const ergebnis = {};
   ergebnis.ueberholt_wartend = element._wartend.length;
 }
 
+// Der Zeitgeber des ersten Befehls räumt die Anzeige des zweiten nicht ab.
+{
+  const element = new klasse();
+  element._hass = { states: {} };
+  element._aktualisieren = () => {};
+  const rufe = [];
+  element._zeitgeber = (ruf) => rufe.push(ruf);
+  const anzeige = document.createElement("div");
+  await element._uebertragen(anzeige, async () => {}, null, KENNUNG);
+  await element._uebertragen(anzeige, async () => {}, () => false, KENNUNG);
+  rufe[0]();
+  ergebnis.zweiter_befehl = anzeige.textContent;
+}
+
 process.stdout.write(JSON.stringify(ergebnis), () => process.exit(0));
