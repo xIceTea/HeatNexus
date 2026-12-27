@@ -377,7 +377,7 @@ export const TagesbildMixin = (Basis) =>
       };
       const schritt = bereich.max - bereich.min > 24 ? 10 : 5;
       for (let wert = Math.ceil(bereich.min / schritt) * schritt; wert <= bereich.max; wert += schritt) {
-        if (grenze === null || grenze === undefined || Math.abs(wert - grenze) > 1.5) marke("achse", `${wert}°`, bereich.prozent(wert));
+        if (grenze === null || grenze === undefined || Math.abs(wert - grenze) > 1.5) marke("achse", `${zahl(wert, 0)}°`, bereich.prozent(wert));
       }
       if (grenze !== null && grenze !== undefined) {
         marke("grenze", this._tMit("Heizgrenze {wert}°", { wert: zahl(grenze, 0) }), bereich.prozent(grenze));
@@ -439,7 +439,7 @@ export const TagesbildMixin = (Basis) =>
         const teile = [
           ["uhr", this._tMit("{zeit} Uhr", { zeit: String(eintrag.stunde).padStart(2, "0") })],
           [`sym ${SYMBOLFARBE[symbol] || ""}`.trim(), symbol],
-          ["t", temperatur === null || temperatur === undefined ? "–" : `${Math.round(temperatur)}°`],
+          ["t", temperatur === null || temperatur === undefined ? "–" : `${zahl(temperatur, 0)}°`],
         ];
         teile.forEach(([klasse, text]) => {
           const teil = document.createElement("div");

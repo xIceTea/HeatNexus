@@ -13,6 +13,7 @@ const [pfadPanel, fall] = process.argv.slice(2);
 browserAttrappe();
 await import(pathToFileURL(pfadPanel).href);
 const { zahl } = await import(new URL("./teile/automatik.js", pathToFileURL(pfadPanel)).href);
+const { anzeige } = await import(new URL("./heatnexus-kacheln.js", pathToFileURL(pfadPanel)).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
 const text = (knoten) => String((knoten && knoten.textContent) || "");
 
@@ -68,6 +69,24 @@ const FAELLE = {
     assert.equal(element._festeZahl(-0.25, 1), "−0,3");
     assert.equal(element._festeZahl(-1000, 0), "−1.000");
     assert.equal(panel({ sprache: "en" })._festeZahl(-0.04, 1), "0.0");
+  },
+
+  /** Minus 2,5 °C heißen im Stundenraster, in der Zeile darunter, an der Achse und auf der Karte gleich. */
+  minusgrade() {
+    const element = panel();
+    const stunden = Array.from({ length: 24 }, (_, stunde) => ({ stunde, roh: -2.5, aktion: "programm" }));
+    const kreis = { heizkreis: "k", tag: { stunden, jetzt: null }, kennwerte: { heizgrenze: 15 } };
+    const raster = element._automatikStundenraster(kreis);
+    assert.equal(text(raster.querySelector(".t")), "−3°");
+    const zeile = raster.querySelectorAll(".automatik-stundenwerte").flatMap((z) => [...z.children]).map(text);
+    assert.ok(zeile.includes("Außen −3\u202f°C"), zeile.join("|"));
+    const bild = globalThis.document.createElement("div");
+    element._automatikBildBeschriften(bild, { stunden: stunden.map((s) => ({ ...s, roh: -8 })) }, null);
+    element._automatikBildBeschriften(bild, { stunden: stunden.map((s) => ({ ...s, roh: -4.6 })) }, null);
+    const achse = [...bild.children].map(text);
+    assert.deepEqual(achse, ["−5°"]);
+    const hass = { ...element._hass, states: { "sensor.a": { state: "-2.5", attributes: { unit_of_measurement: "°C" } } } };
+    assert.equal(anzeige(hass, "sensor.a", 1, "de"), "−2,5\u202f°C");
   },
 };
 
