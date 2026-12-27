@@ -33,6 +33,9 @@ import { uhrzeitText } from "./zeit.js";
 // Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
 const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
+// Längster Abstand, in dem ein Heizkreis gelesen wird; steht eine Restzeit länger unverändert da, ist es eine neue Vorgabe.
+const ABRUF_HOECHSTENS_MS = 60 * 60000;
+
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
 export const STUFEN = {
@@ -86,6 +89,9 @@ const verbVon = (eintrag) => VERB[String(eintrag.kennung).split("|").pop()] || (
 
 export const UebersichtMixin = (Basis) =>
   class extends Basis {
+  // Je Heizkreis die zuletzt gemeldete Restzeit der Vorgabe und wann sie gelesen wurde.
+  _vorgaben = new Map();
+
   // -------------------------------------------------------------------
   // Reiter „Übersicht"
   // -------------------------------------------------------------------
@@ -307,13 +313,27 @@ export const UebersichtMixin = (Basis) =>
    */
   _restzeit(zustand) {
     if (!zustand || zustand.attributes.override_aktiv !== true) return "";
-    const minuten = Number(zustand.attributes.override_restzeit_min) || 0;
+    const gemeldet = Number(zustand.attributes.override_restzeit_min) || 0;
+    if (gemeldet <= 0) return "";
+    const ende = this._vorgabeGelesen(zustand, gemeldet) + gemeldet * 60000;
+    const minuten = Math.min(gemeldet, Math.ceil((ende - Date.now()) / 60000));
     if (minuten <= 0) return "";
-    const ende = new Date(Date.now() + minuten * 60000);
     const uhrzeit = uhrzeitText(ende, this._hass, this._panelSprache());
     return minuten >= 60
       ? this._tMit("noch bis {zeit}", { zeit: uhrzeit })
       : this._tMit("noch {minuten}\u202fmin (bis {zeit})", { minuten, zeit: uhrzeit });
+  }
+
+  /**
+   * Wann die Restzeit gelesen wurde. `last_updated` rückt auch mit anderen Attributen vor;
+   * die Restzeit zählt minütlich herunter, frisch gelesen ist deshalb nur ein neuer Wert.
+   */
+  _vorgabeGelesen({ entity_id: entity, last_updated: zeit }, minuten) {
+    const seit = Date.parse(zeit) || Date.now();
+    const bekannt = this._vorgaben.get(entity);
+    if (bekannt && bekannt.minuten === minuten && seit - bekannt.seit <= ABRUF_HOECHSTENS_MS) return bekannt.seit;
+    if (entity) this._vorgaben.set(entity, { minuten, seit });
+    return seit;
   }
 
   // -------------------------------------------------------------------

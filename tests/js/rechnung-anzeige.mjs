@@ -142,6 +142,39 @@ const FAELLE = {
     assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
   },
 
+  /** Die Vorgabe endet um die Zeit ab dem Lesen; die Uhrzeit bleibt bis zum nächsten Abruf stehen. */
+  restzeit() {
+    const echt = Date.now;
+    const um = (zeit) => Date.parse(`2026-01-15T${zeit}:00Z`);
+    const klima = (minuten, gelesen, mehr = {}) => ({
+      entity_id: "climate.hk",
+      last_updated: new Date(um(gelesen)).toISOString(),
+      attributes: { override_aktiv: minuten > 0, override_restzeit_min: minuten, ...mehr },
+    });
+    const zeigt = (element, zustand, jetzt) => {
+      Date.now = () => um(jetzt);
+      return element._restzeit(zustand).replace(/\u202f/g, " ");
+    };
+    try {
+      const element = panel();
+      // Um 11:00 in Wien gelesen, 90 min Rest: Ende 12:30.
+      assert.equal(zeigt(element, klima(90, "10:00"), "10:00"), "noch bis 12:30");
+      assert.equal(zeigt(element, klima(90, "10:00"), "10:20"), "noch bis 12:30");
+      assert.equal(zeigt(panel(), klima(45, "10:00"), "10:21"), "noch 24 min (bis 11:45)");
+      // Eine neue Raumtemperatur ohne neu gelesene Restzeit verschiebt das Ende nicht.
+      assert.equal(zeigt(element, klima(90, "10:15", { current_temperature: 21 }), "10:20"), "noch bis 12:30");
+      assert.equal(zeigt(element, klima(69, "10:21"), "10:22"), "noch bis 12:30");
+      // Abgelaufen, aber noch nicht neu gelesen.
+      assert.equal(zeigt(panel(), klima(10, "10:00"), "10:12"), "");
+      // Dieselbe Dauer später noch einmal gesetzt ist eine neue Vorgabe.
+      assert.equal(zeigt(element, klima(69, "12:00"), "12:01"), "noch bis 14:09");
+      // Eine Uhr des Browsers, die nachgeht, verlängert die Restzeit nicht.
+      assert.equal(zeigt(panel(), klima(45, "10:00"), "09:55"), "noch 45 min (bis 11:45)");
+    } finally {
+      Date.now = echt;
+    }
+  },
+
   /** Drei Kreise mit gleichen Werten: gleiche Zahl, Farbe und Klasse auf Übersicht, Steuerung, Schaubild und Karte. */
   gleiche_kreise() {
     const kreise = ["climate.hk1", "climate.hk2", "climate.hk3"].map((entity, nr) => ({ entity, titel: `Kreis ${nr + 1}` }));
