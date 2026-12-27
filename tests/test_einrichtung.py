@@ -173,10 +173,10 @@ class AttrappenClient:
     def strukturaenderung_abholen(self) -> bool:
         return False
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.add(oid)
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.discard(oid)
 
     async def close(self) -> None:

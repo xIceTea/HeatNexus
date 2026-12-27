@@ -56,10 +56,10 @@ class FakeClient:
     def leseabstand(self, oid: str) -> timedelta:
         return timedelta(minutes=1)
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.angemeldet.append(oid)
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.angemeldet.remove(oid)
 
     def entitaet_abgeschaltet(self, kennung: str) -> None:
