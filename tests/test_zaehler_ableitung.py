@@ -601,6 +601,45 @@ async def test_die_laufzeit_uebersteht_den_neustart_ohne_verbindung(hass, sensor
     assert danach.native_value == 42.0
 
 
+@pytest.mark.parametrize(
+    ("typ", "danach", "erwartet"),
+    [
+        ("laufzeit", "8", 0.0),
+        ("laufzeit", "3", 30.0),
+        ("laufzeit_heute", "8", 0.0),
+        ("laufzeit_heute", "3", 0.0),
+    ],
+)
+async def test_die_laufzeit_zaehlt_den_stillstand_nicht_mit(
+    hass, sensoren, freezer, typ, danach, erwartet
+):
+    """Schon der erste Zustand nach dem Neustart stimmt, nicht erst der nach dem nächsten Abruf."""
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    await hass.config.async_set_time_zone("Europe/Berlin")
+
+    async def start(phase):
+        felder = {"oid": ZAEHLER, "type": typ, "name": "Laufzeit", "laufphasen": [8]}
+        entity, _ = _entitaet(sensoren.WindhagerLaufzeitSensor, {ZAEHLER: phase}, **felder)
+        entity.entity_id, entity._attr_device_info = "sensor.pruefwert", None
+        entity.coordinator.config_entry, entity.coordinator.last_update_success = None, True
+        plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+        await plattform.async_add_entities([entity])
+        return entity
+
+    freezer.move_to("2026-12-31 21:00:00+01:00")
+    entity = await start("8")
+    for minute in range(0, 31, 10):
+        freezer.move_to(f"2026-12-31 21:{minute:02d}:00+01:00")
+        entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    freezer.move_to("2027-01-01 09:00:00+01:00")
+    await start(danach)
+
+    assert float(hass.states.get("sensor.pruefwert").state) == erwartet
+
+
 async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
     from homeassistant.core import State
     from pytest_homeassistant_custom_component.common import mock_restore_cache
