@@ -20,8 +20,8 @@ _LOGGER = logging.getLogger(__name__)
 UNLESBAR = (HomeAssistantError, OSError, NotImplementedError)
 
 
-async def ablegen(ablage: Store, daten: Any) -> None:
-    """Sofort speichern; ein Schreibfehler steht nur im Protokoll.
+async def ablegen(ablage: Store, daten: Any) -> bool:
+    """Sofort speichern, ob es gelang; ein Schreibfehler steht nur im Protokoll.
 
     Ab HA 2027.1 wirft `async_save` ihn, eine volle Platte bräche sonst Einrichtung und Entladen ab.
     """
@@ -29,6 +29,8 @@ async def ablegen(ablage: Store, daten: Any) -> None:
         await ablage.async_save(daten)
     except (SerializationError, WriteError) as fehler:
         _LOGGER.error("%s nicht gespeichert: %s", ablage.key, fehler)
+        return False
+    return True
 
 
 def datei_sichern(pfad: str) -> None:

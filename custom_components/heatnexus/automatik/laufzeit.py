@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import AUTOMATIK_ABRUF, AUTOMATIK_EINGRIFF, DOMAIN, POLL_FAST
+from ..const import AUTOMATIK_ABRUF, AUTOMATIK_ANMELDUNG, DOMAIN
 from ..helpers import get_oid_value
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
@@ -100,7 +100,6 @@ RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
-EINGRIFF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_EINGRIFF)
 ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
@@ -461,10 +460,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _ausloeser_anmelden(self) -> None:
         client = self.coordinator.client
         if not self._angemeldet:
-            for adresse in ABRUF:
-                client.register_poll_oid(f"{self.prefix}{adresse}")
-            for adresse in EINGRIFF:
-                client.register_poll_oid(f"{self.prefix}{adresse}", POLL_FAST)
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.register_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = True
         k = self.konfig
         quellen = [*k["raeume"], *k["personen"], *k["fenster"], *k["vorrang"]]
@@ -521,10 +518,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
-            for adresse in ABRUF:
-                client.unregister_poll_oid(f"{self.prefix}{adresse}")
-            for adresse in EINGRIFF:
-                client.unregister_poll_oid(f"{self.prefix}{adresse}", POLL_FAST)
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.unregister_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = False
 
     async def neu_starten(self, konfig: dict[str, Any]) -> None:
