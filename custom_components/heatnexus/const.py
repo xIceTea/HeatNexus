@@ -481,6 +481,14 @@ ABRUF_FELDER = (
 )
 # Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
 AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
+# Daran erkennt die Automatik einen Eingriff von Hand: Betriebswahl, Raumsoll, Dauer und Betriebsart.
+# Hinkte die Betriebsart nach, sähe eine Warmwasserladung wie ein Eingriff aus.
+AUTOMATIK_EINGRIFF = ("3/50", "1/1", "2/10", "2/9")
+# Was die Automatik je Heizkreis zum Abruf anmeldet, mit Klasse.
+AUTOMATIK_ANMELDUNG = {
+    **dict.fromkeys(AUTOMATIK_ABRUF),
+    **dict.fromkeys(AUTOMATIK_EINGRIFF, POLL_FAST),
+}
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
 BETRIEBSWERTE = frozenset(
     {

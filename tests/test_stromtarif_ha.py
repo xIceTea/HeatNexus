@@ -344,6 +344,28 @@ async def test_ein_alter_speicherstand_laedt_und_belegt_kein_eigenes_schreiben(
     assert anlage.geschrieben == []
 
 
+async def test_ein_gescheitertes_speichern_wird_wiederholt(monkeypatch):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    versuche = []
+
+    async def ablegen(_ablage, inhalt):
+        versuche.append(inhalt)
+        return len(versuche) > 1
+
+    monkeypatch.setattr(stromtarif_takt, "ablegen", ablegen)
+    lauf = SimpleNamespace(
+        lieferung=SimpleNamespace(tage={"2026-01-01": [1]}, kategorien=[]),
+        ablage=None,
+        gesichert={},
+    )
+    for _ in range(3):
+        await stromtarif_takt._sichern(lauf)
+    assert len(versuche) == 2
+
+
 async def test_aufgegeben_endet_der_takt_und_der_naechste_start_holt_nach(hass, freezer):
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed

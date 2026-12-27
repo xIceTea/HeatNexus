@@ -153,6 +153,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Beginnt die Abwesenheit nachts, senkt sie am Tag nicht mehr zu tief ab.
 - Automatik: Eine fehlende Antwort der Steuerung gilt nicht mehr als Eingriff von Hand.
 - Automatik: Ein anderes Heizprogramm von Hand beendet auch eine automatische Absenkung oder Heizpause.
+- Automatik: Eingriffe von Hand werden auch bei deaktivierter Thermostat-Entität richtig erkannt.
 - Automatik: Eine Meldung erscheint, wenn unklar ist, wer auf „nur Warmwasser“ gestellt hat.
 - Panel: Leere Reiter sagen es, wenn die Steuerung nicht antwortet.
 - Automatik: Antwortet die Steuerung nicht, steht im Kopf, seit wann und was das bedeutet.

@@ -115,15 +115,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       es.wartetBis = 0;
       es.wartetAuf = null;
       const geaendert = !this._inhaltGleich(eintraege, es.eintraege);
-      const lasEin = this._esLiestEin();
       es.lesefehler = !eintraege;
       this._neuesUebernehmen(antwort);
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esLiestEin()) this._esSpaeterLesen(NACHLESEN_MS);
       if (nachgeladen) this._esPanelAuffrischen();
-      // Beim Einlesen lehnt der Server die Prüfung ab; danach fehlt sonst die Folge in der Leiste.
-      if (nachgeladen || (lasEin && !this._esLiestEin())) this._esPruefenPlanen();
+      // Auch ohne Speichern: Nach dem Einlesen kennt der Server Felder, auf die eine offene Änderung wartete.
+      if (nachgeladen || (geaendert && es.entwurf.size)) this._esPruefenPlanen();
     }
 
     _esLiestEin() {
