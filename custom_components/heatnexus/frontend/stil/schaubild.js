@@ -16,8 +16,8 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
-    --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
+    --hn-markengroesse: clamp(min(16px, calc(var(--hn-einheit) * 34)), calc(var(--hn-einheit) * 28), 40px);
+    --hn-strang: clamp(min(3.43px, calc(var(--hn-einheit) * 7.3)), calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
        diese Form als Warnzeichen für Strahlung. */

@@ -42,8 +42,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
 - Steuerung: Temperaturen haben wie in der Übersicht eine Nachkommastelle.
 - Schaubild: In schmalen Karten verdecken die Werte die Solaranlage nicht mehr.
+- Schaubild: In schmalen Karten sind die Pumpen so klein wie die übrige Zeichnung.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
 - Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.
+- Warmwasser: Der Hinweis „lädt erst unter“ rechnet auch mit °F richtig.
+- Heizkreise: Das Ende einer Vorgabe wandert zwischen zwei Abrufen nicht mehr nach hinten.
 - Wartung: Ein selbst gewähltes Abfrageintervall wird nicht mehr auf ganze Stunden gerundet.
 
 ## [1.18.0-beta.3] - 2026-12-27
