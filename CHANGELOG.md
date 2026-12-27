@@ -87,10 +87,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
 - AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
-- Panel: Bei Warmwasser in Standby steht auch auf Englisch keine Ladezeit mehr.
 - Panel: Der Suchtext in der Hilfe bleibt beim Einlesen der Anlage stehen.
 - Panel: „wird ausgeführt …“ bleibt auch bei zwei Befehlen kurz nacheinander stehen.
 - Einstellungen: Nach „Abbrechen“ geht es mit der Tastatur an derselben Stelle weiter.
+- Heizkosten: Ein kurz fehlender Kesselwert bucht keine zu hohen Kosten mehr.
+- Wärmepumpe: „Starts je Stunde“ stimmt auch in der Nacht der Umstellung auf Winterzeit.
 - Panel: Lange Namen auf Kacheln werden mit Trennstrich getrennt.
 - Niederländisch: Stunden sind überall mit „u“ abgekürzt.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
