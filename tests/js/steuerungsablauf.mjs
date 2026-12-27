@@ -149,6 +149,11 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   await s.druecken("Adresse ändern");
   await s.druecken("Abbrechen");
   pruefen(s.rufe.length === 0, "Abbruch: ohne begonnenen Ablauf kein Aufruf", s.rufe);
+  const ausloeser = s.baum.querySelectorAll("button").filter((k) => k.textContent === "Adresse ändern").at(-1);
+  ausloeser.focus();
+  await s.druecken("Adresse ändern");
+  await s.druecken("Abbrechen");
+  pruefen(s.baum.activeElement === ausloeser, "Abbruch: der Tastaturfokus kehrt zur Taste zurück", null);
   await s.druecken("Adresse ändern");
   await s.druecken("Prüfen und speichern");
   await s.druecken("Abbrechen");

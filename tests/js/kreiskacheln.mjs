@@ -293,6 +293,12 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   pruefen(zeile(600, [{ tage: WOCHE, punkte: [{ zeit: 0, wert: 50 }] }]) === "" && zeile(600, null) === "", "Ladezeit: ohne Wechsel oder Programm keine Zeile", null);
   const frueh = [{ tage: WOCHE, punkte: [{ zeit: 990, wert: 55 }, { zeit: 1200, wert: 40 }] }];
   pruefen(zeile(600, frueh) === "Lädt ab 16:30 Uhr", "Ladezeit: halbe Stunde", zeile(600, frueh));
+  // Den Text für Standby liefert der Server; auf Englisch heißt er anders.
+  element._hass.states["select.ww"] = { state: "Stand-by", attributes: {} };
+  element._bloecke = (entity) => (entity === "sensor.p" ? bloecke : null);
+  element._ortszeit = () => ({ tag: "Mo", minute: 1000 });
+  const aus = element._ladezeile({ ist: "sensor.ww", programm: "sensor.p", betriebswahl: "select.ww", betriebswahl_aus: "^Stand\\-by$|^standby$" });
+  pruefen(aus === "Stand-by", "Ladezeit: in Standby auch auf Englisch keine", aus);
   element._panelSprache = () => "en";
   element._hass.locale = { language: "en", time_format: "12" };
   element._texte = { "Lädt ab {zeit} Uhr": "Charges from {zeit}" };
