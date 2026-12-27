@@ -185,6 +185,9 @@ export const HilfeMixin = (Basis) =>
 
       const seite = knoten("div", "hilfe-seite");
       const { huelle: suche, feld: suchfeld } = this._suchfeld();
+      // Der Suchtext übersteht einen Neuaufbau, etwa am Ende des Einlesens; ein Reiterwechsel leert ihn.
+      const suchtexte = this._hilfeSuchtexte || (this._hilfeSuchtexte = {});
+      suchfeld.value = suchtexte[anlage.sprache] || "";
       const gitter = knoten("div", "hilfe-gitter");
       const treffer = knoten("div", "karte hilfe-karte");
       const klappe = knoten("details", "karte hilfe-karte hilfe-begriffe");
@@ -215,7 +218,10 @@ export const HilfeMixin = (Basis) =>
         liste.replaceChildren(...passende.map((begriff) => this._hilfeBegriff(begriff)));
         leer.hidden = !wort || Boolean(eintraege.length || passende.length);
       };
-      suchfeld.addEventListener("input", zeichnen);
+      suchfeld.addEventListener("input", () => {
+        suchtexte[anlage.sprache] = suchfeld.value;
+        zeichnen();
+      });
       zeichnen();
       this._bindungen.push(zeichnen);
 

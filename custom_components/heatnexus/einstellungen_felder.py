@@ -46,6 +46,7 @@ from .const import (
     CONF_LON,
     CONF_MARKEN,
     CONF_MODBUS,
+    CONF_MODBUS_PORT,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
     CONF_STOERUNG_ZURUECKSETZEN,
@@ -100,7 +101,7 @@ UMFAENGE: dict[str, tuple[frozenset[str], bool]] = {
 OHNE_FELD = frozenset({CONF_ZUSATZGRUPPEN})
 
 BEREICHE = {
-    **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS), VERBINDUNG),
+    **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS, CONF_MODBUS_PORT), VERBINDUNG),
     **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
     **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),

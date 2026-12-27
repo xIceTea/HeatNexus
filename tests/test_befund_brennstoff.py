@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import load_standalone, requires_ha
 
 HEUTE = date(2026, 11, 20)
 
@@ -612,6 +613,36 @@ def test_eine_andere_rechenweise_bucht_die_energie_nicht_noch_einmal(bs):
         assert stand["kwh"] == pytest.approx(96)
     stand = bs.energie_buchen(stand, PELLETS, {TAG: 0.03}, HEUTE)
     assert stand["kwh"] == pytest.approx(144)
+
+
+@requires_ha()
+def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch):
+    """Nach einem Neustart über Mitternacht kommen Wirkungsgrad und abgeschlossener Vortag zusammen."""
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    tage_k: dict[str, dict] = {}
+    archiv = SimpleNamespace(
+        tage_k={"/1/60/0": tage_k}, zaehler=lambda _: {}, lager=lambda _: {"weise": "waerme"}
+    )
+    daten: dict[str, dict] = {"oids": {}}
+    sammler = SimpleNamespace(archiv=archiv, coordinator=SimpleNamespace(data=daten))
+    monkeypatch.setattr(be.BrennstoffEnergie, "_sammler", property(lambda _: sammler))
+    kessel = SimpleNamespace(prefix="/1/60/0", device_id="bio", fct_type=9, ohne_leistung=False)
+    energie = be.BrennstoffEnergie("a", kessel)
+
+    def buchen(tag: date, grad: str | None) -> None:
+        monkeypatch.setattr(
+            be, "dt_util", SimpleNamespace(now=lambda: SimpleNamespace(date=lambda: tag))
+        )
+        daten["oids"]["/1/61/1/54/2/0"] = grad
+        energie._buchen()
+
+    buchen(GESTERN, "87")
+    buchen(HEUTE, None)
+    tage_k[TAG_1] = {"kwh": 120.0}
+    buchen(HEUTE, "87")
+
+    assert energie.native_value == pytest.approx(120 / 0.87, abs=0.6)
 
 
 def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):

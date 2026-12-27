@@ -44,6 +44,10 @@ export const AusfallMixin = (Basis) =>
         ohne = "Die Steuerung lehnt das Passwort ab. Zugangsdaten unter Geräte & Dienste neu eingeben.";
       }
       if (!seit) return this._t(ohne);
-      return this._tMit(mit, { zeit: zeitpunktText(seit, this._hass, undefined, this._panelSprache()) });
+      const sprache = this._panelSprache();
+      const { locale } = this._hass;
+      // Vor dem deutschen „Uhr“ stehen immer 24 Stunden, auch wenn das Profil AM und PM vorsieht.
+      const hass = String(sprache).startsWith("de") ? { ...this._hass, locale: { ...locale, time_format: "24" } } : this._hass;
+      return this._tMit(mit, { zeit: zeitpunktText(seit, hass, undefined, sprache) });
     }
   };

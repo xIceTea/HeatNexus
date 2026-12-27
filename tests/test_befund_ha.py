@@ -977,6 +977,41 @@ async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage
     assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
 
 
+async def test_brennstoffenergie_zaehlt_ohne_kesselwerte_mit_den_letzten(hass, anlage, monkeypatch):
+    """Ohne Brennstoff gälte Hackgut mit 745 kWh, ohne Nennleistung ein Tag, den kein Kessel trägt."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    sammler.coordinator.data["oids"] |= {f"{KESSEL}/38/127/0": "2", f"{KESSEL}/39/61/0": "15"}
+    heute = dt_util.now().date()
+    vorgestern, gestern = ((heute - timedelta(days=n)).isoformat() for n in (2, 1))
+    sammler.archiv.tage_k[KESSEL] = {vorgestern: {"kwh": 0.0, "bh": 100.0}}
+    sensoren = []
+    be.anmelden_sensor(hass, eintrag, sensoren.extend)
+    sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+    sensor.hass = hass
+    sensor._stand = {"kwh": 0.0, "ab": vorgestern, "gebucht": {}}
+    sensor._buchen()
+    gemerkt = sensor.extra_restore_state_data.as_dict()["kessel"]
+    assert (gemerkt["/38/127/0"], gemerkt["/39/61/0"]) == (2.0, 15.0)
+
+    sammler.coordinator.data["oids"] |= dict.fromkeys((f"{KESSEL}/38/127/0", f"{KESSEL}/39/61/0"))
+    sammler.archiv.tage_k[KESSEL][gestern] = {"kwh": 400.0, "bh": 102.0}
+    benutzt = []
+    echt = be.brennstoff.energie_buchen
+    monkeypatch.setattr(
+        be.brennstoff,
+        "energie_buchen",
+        lambda stand, lager, *rest: benutzt.append(lager["art"]) or echt(stand, lager, *rest),
+    )
+    sensor._buchen()
+    assert (benutzt, sensor.native_value) == (["pellets"], 0.0)
+
+
 def _antwort(wert):
     async def geben():
         return wert
