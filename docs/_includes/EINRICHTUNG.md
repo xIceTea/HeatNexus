@@ -387,7 +387,7 @@ Einstellungen unter „Verbindung“. Zwei Felder gehören dazu:
 
 - **Werte über Modbus TCP lesen:** Mit „Automatisch“ nutzt HeatNexus den Server,
   sobald er läuft. Mit „Aus“ kommen alle Werte über HTTP.
-- **Port für Modbus TCP:** Das Feld steht unter „Erweitert“ und bleibt leer, wenn Home Assistant das Touch
+- **Port für Modbus TCP:** Das Feld steht unter „Verbindung“ und bleibt leer, wenn Home Assistant das Touch
   direkt erreicht. Bei einer Weiterleitung im Router gehört hier der Port hinein,
   den der Router für Modbus TCP weiterleitet.
 
