@@ -463,7 +463,7 @@ async def test_abgewaehlte_entitaeten_verschwinden_still(hass):
     from custom_components.heatnexus import async_migrate_entry, waermequelle
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(iter(eintrag.subentries.values()))
     register = er.async_get(hass)
@@ -492,7 +492,7 @@ async def test_eine_entfernte_quelle_raeumt_alle_ihre_entitaeten(hass):
     from custom_components.heatnexus.befund import quellenziele
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(iter(eintrag.subentries.values()))
     register = er.async_get(hass)

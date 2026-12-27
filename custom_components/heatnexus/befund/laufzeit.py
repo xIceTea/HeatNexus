@@ -39,7 +39,7 @@ from ..erkennungsstand import Umzug, systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
-from ..speicher import datei_sichern
+from ..speicher import ablegen, datei_sichern
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
@@ -395,7 +395,7 @@ class Sammler:
     async def sichern(self) -> None:
         """Sofort speichern: Ein Nachtrag und seine Rücknahme müssen einen Absturz überstehen."""
         if not self._schreibschutz:
-            await self._store.async_save(self.archiv.als_dict())
+            await ablegen(self._store, self.archiv.als_dict())
 
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():

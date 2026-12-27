@@ -26,6 +26,7 @@ from .const import (
 )
 from .erkennungsstand import ausstehend, laufzeitdaten
 from .lon import im_grundumfang
+from .speicher import ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -133,7 +134,7 @@ async def ruhe_festhalten(store: Store, stored, scope: dict) -> None:
     umfang = stored.get("umfang") if isinstance(stored, dict) else None
     aktiv = bool(scope.get("enable_advanced"))
     if isinstance(umfang, dict) and bool(umfang.get("enable_advanced")) != aktiv:
-        await store.async_save({**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
+        await ablegen(store, {**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
 
 
 def im_grundbestand(beschreibung: dict) -> bool:

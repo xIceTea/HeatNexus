@@ -537,7 +537,9 @@ async def test_nach_dem_adresswechsel_gelten_die_eigenen_archive(hass, anlage, h
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     eintrag, _ = anlage
-    fremd = MockConfigEntry(domain="heatnexus", data={"systems": [{"host": NEU}]})
+    fremd = MockConfigEntry(
+        version=2, minor_version=2, domain="heatnexus", data={"systems": [{"host": NEU}]}
+    )
     for wem, host, von in (
         (eintrag, NEU, "entfernt"),
         (eintrag, A, "a"),

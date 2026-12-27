@@ -43,7 +43,7 @@ from .erkennungsstand import (
 )
 from .registrierung import geraet_suchen
 from .sparbestand import hinweise_pflegen
-from .speicher import laden_oder_leer
+from .speicher import ablegen, laden_oder_leer
 from .stilllegung import abgewaehlte_entitaeten_stilllegen
 from .texte import woerterbuch
 
@@ -214,7 +214,8 @@ async def vollabzug(
 
     data = client.export_discovery()
     mem_cache[cache_key] = data
-    await store.async_save(
+    await ablegen(
+        store,
         {
             "version": version,
             "host": host,
@@ -227,7 +228,7 @@ async def vollabzug(
             "sprache": client.sprache,
             "saved": dt_util.utcnow().isoformat(),
             "data": data,
-        }
+        },
     )
 
 
@@ -322,7 +323,7 @@ async def software_pruefen(
     if data := mem_cache.get(anlage.cache_key):
         mem_cache[anlage.cache_key] = {**data, **neu}
     if gespeichert := await laden_oder_leer(hass, anlage.store):
-        await anlage.store.async_save({**gespeichert, "data": {**gespeichert["data"], **neu}})
+        await ablegen(anlage.store, {**gespeichert, "data": {**gespeichert["data"], **neu}})
 
 
 def strukturpruefung_anschliessen(

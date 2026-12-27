@@ -230,6 +230,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
 - BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
 - Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
+- Home Assistant 2027.1: Die Einrichtung gelingt auch bei voller Festplatte.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
