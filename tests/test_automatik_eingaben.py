@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -237,3 +238,15 @@ def test_fehlerwert_eines_fuehlers_zaehlt_als_fehlend(eingaben, wert):
 def test_kalter_raum_bleibt_ein_messwert(eingaben, wert):
     """Ein ausgekühlter Raum muss die Sicherheit auslösen, auch bei 0 °C."""
     assert eingaben.raum_messung("sensor.bad", wert, {}).ist == float(wert)
+
+
+@pytest.mark.parametrize(
+    ("tag", "stunden"), [((2026, 3, 29), 5), ((2026, 10, 25), 7)], ids=["fruehjahr", "herbst"]
+)
+def test_ein_lauf_ueber_die_zeitumstellung_zaehlt_echte_minuten(eingaben, tag, stunden):
+    berlin = ZoneInfo("Europe/Berlin")
+    lauf = eingaben.Lauf("2000-01-01", 0.0, datetime(*tag, tzinfo=berlin) - timedelta(hours=2))
+    um_sechs = datetime(*tag, 6, tzinfo=berlin)
+    lauf = eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=True)
+    assert eingaben.lauf_minuten(lauf, um_sechs) == stunden * 60
+    assert eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=False).minuten == stunden * 60
