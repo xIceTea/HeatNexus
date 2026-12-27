@@ -296,6 +296,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Wie lange Vorrangquellen lieferten und Sonnentag oder nur Warmwasser heute galten."""
         self.vorrang = eingaben.lauf_aus_dict(z.get("vorrang"))
         self.vorrang_verlauf = _tageswerte(z.get("vorrang_verlauf"))
+        # Während Home Assistant aus war, hat niemand die Quelle gesehen; der Stillstand zählt nicht.
+        if self.vorrang.seit is not None:
+            gesehen = self.vorrang_verlauf.get(self.vorrang.datum, self.vorrang.minuten)
+            self.vorrang = eingaben.Lauf(self.vorrang.datum, gesehen)
         modus = z.get("modus_lauf")
         self.modus_lauf = (
             {art: eingaben.lauf_aus_dict(modus.get(art)) for art in MODUS_ARTEN}

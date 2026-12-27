@@ -2290,6 +2290,37 @@ async def test_laufzeiten_ohne_speicherstand_kommen_aus_dem_protokoll(hass, free
     assert laufzeit.empfehlung is None
 
 
+def _nach_dem_stillstand(hass, zustand):
+    """Eine Laufzeit aus dem Store, wie sie nach dem Neustart entsteht."""
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    beschreibung = {"device_id": HEIZKREIS, "prefix": PREFIX, "preset_allowed": [0, 1, 6]}
+    konfig = {"vorrang": ["binary_sensor.ofen"]}
+    return Laufzeit(
+        hass, Coordinator(), beschreibung, konfig, zustand, lambda: None, "e", _keine_prognose
+    )
+
+
+@pytest.mark.parametrize("danach", ["on", "off", None])
+async def test_fremdwaerme_zaehlt_den_stillstand_nicht_mit(hass, freezer, danach):
+    """Was die Quelle lieferte, während Home Assistant aus war, hat niemand gesehen."""
+    start = _jetzt().replace(hour=10, minute=0, second=0, microsecond=0)
+    tag = start.date().isoformat()
+    zustand = {
+        "vorrang": {"datum": tag, "minuten": 2.0, "seit": start.isoformat()},
+        "vorrang_verlauf": {tag: 7.0},
+    }
+    freezer.move_to(start + timedelta(hours=6))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    if danach is not None:
+        hass.states.async_set("binary_sensor.ofen", danach)
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == 7
+    freezer.move_to(start + timedelta(hours=6, minutes=30))
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == (37 if danach == "on" else 7)
+
+
 async def _keine_prognose(_art, _quelle):
     return None
 
