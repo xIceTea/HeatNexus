@@ -659,8 +659,9 @@ const NAME = "e1|192.0.2.10|label";
   const nachtrag = (zeit, zurueck = null) => ({ zeit: `2026-12-24T${zeit}:00:00+00:00`, benutzer: "Alex", von: 100, auf: 150, zurueck, zurueck_benutzer: zurueck && "Alex" });
   let zaehler = {};
   s.element._hass.callWS = async () => ({ zaehler, staende: {} });
-  // Ohne Zählerstand ist die Taste gesperrt und nimmt keinen Fokus an.
-  s.element._hass.states = { ...s.element._hass.states, [mitTaste]: { state: "150", attributes: {} } };
+  // Ohne Zählerstand sind die Tasten gesperrt und nehmen keinen Fokus an.
+  const stand = { state: "150", attributes: {} };
+  s.element._hass.states = { ...s.element._hass.states, [mitTaste]: stand, [mitFeld]: stand };
   s.element._anlagen = () => [{ name: "Haus", wartung: { zaehler: [{ entity: mitTaste, titel: "Betriebsstunden", nachtrag: {} }] } }];
   s.element._esNeuZeichnen();
   await abwarten();
