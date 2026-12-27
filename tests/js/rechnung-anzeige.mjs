@@ -14,6 +14,7 @@ browserAttrappe();
 await import(pathToFileURL(pfadPanel).href);
 const { zahl } = await import(new URL("./teile/automatik.js", pathToFileURL(pfadPanel)).href);
 const { anzeige } = await import(new URL("./heatnexus-kacheln.js", pathToFileURL(pfadPanel)).href);
+const { tageszeitText, uhrzeitText } = await import(new URL("./teile/zeit.js", pathToFileURL(pfadPanel)).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
 const text = (knoten) => String((knoten && knoten.textContent) || "");
 
@@ -126,6 +127,19 @@ const FAELLE = {
     };
     assert.deepEqual(await absage(50.3), ["schon 50,3\u202f°C, lädt erst unter 50\u202f°C"]);
     assert.deepEqual(await absage(63), ["schon 63\u202f°C, lädt erst unter 50\u202f°C"]);
+  },
+
+  /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */
+  uhrzeit() {
+    const wahlen = [["de", "language", "06:30"], ["en", "language", "6:30 AM"], ["nl", "language", "06:30"], ["en", "24", "06:30"], ["de", "12", "6:30 AM"]];
+    wahlen.forEach(([sprache, format, soll]) => {
+      const { _hass: hass } = panel({ sprache, zeit: format });
+      const schreiben = [tageszeitText("06:30", hass, sprache), uhrzeitText("2026-07-01T04:30:00Z", hass, sprache), uhrzeitText("2026-01-01T05:30:00Z", hass, sprache)];
+      assert.deepEqual(schreiben.map((zeit) => zeit.replace(/\u202f/g, " ")), [soll, soll, soll], `${sprache} ${format}`);
+    });
+    const { _hass: englisch } = panel({ sprache: "en" });
+    assert.equal(uhrzeitText("2026-07-01T04:30:05Z", englisch, "en", true), "6:30:05 AM");
+    assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
   },
 };
 
