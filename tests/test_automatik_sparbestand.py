@@ -75,7 +75,7 @@ async def test_ohne_thermostat_liest_die_automatik_eingriffe_von_hand_schnell(sz
 
     sz = await szenario(ws=False)
     client = WindhagerHttpClient(HOST, "")
-    adressen = [f"{ha.PREFIX}/{gnmn}/0" for gnmn in ("3/50", "1/1", "2/10")]
+    adressen = [f"{ha.PREFIX}/{gnmn}/0" for gnmn in ("3/50", "1/1", "2/10", "2/9")]
     for oid in adressen:
         client.register_poll_oid(oid, POLL_BEFUND)
     sz.laufzeit.stoppen()

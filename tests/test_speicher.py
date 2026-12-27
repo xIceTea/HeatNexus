@@ -173,8 +173,9 @@ async def test_ein_schreibfehler_haelt_den_aufrufer_nicht_auf(hass, monkeypatch,
     async def scheitern(_ablage, _daten):
         raise WriteError("Platte voll")
 
+    assert await ablegen(Store(hass, 1, "heatnexus.probe"), {}) is True
     monkeypatch.setattr(Store, "async_save", scheitern)
-    await ablegen(Store(hass, 1, "heatnexus.probe"), {})
+    assert await ablegen(Store(hass, 1, "heatnexus.probe"), {}) is False
     assert "heatnexus.probe nicht gespeichert: Platte voll" in caplog.text
 
 
