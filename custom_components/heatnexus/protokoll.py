@@ -30,6 +30,7 @@ from .client.abrufumfang import (
 from .const import DOMAIN, PROFIL_SCHONGANG
 from .erkennungsstand import Umzug, laufzeit_der_anlage, laufzeitdaten, systems
 from .hinweise import hinweis_kennung
+from .speicher import ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -231,7 +232,7 @@ class Protokollbudget:
     async def async_entladen(self) -> None:
         """Beim Entladen sofort speichern; ein späterer Schreibauftrag ginge sonst verloren."""
         if not self._entfernt:
-            await self._store.async_save(self._daten())
+            await ablegen(self._store, self._daten())
 
     def umzug(self, host: str) -> Umzug:
         """Der Umzug des laufenden Zählers; er zählt danach unter der neuen Adresse weiter."""
@@ -255,7 +256,7 @@ class Protokollbudget:
         self._basis, self._gemeldet = -self._anlage.anfragen_insgesamt, 0
         self.seit = leer["seit"]
         self.stand_unbekannt = False
-        await self._store.async_save(leer)
+        await ablegen(self._store, leer)
         self._hinweis_pflegen()
 
     def _faelliger_hinweis(self) -> str | None:
@@ -340,7 +341,7 @@ async def zuruecksetzen(hass: HomeAssistant, entry_id: str, host: str) -> None:
         await koordinator.async_request_refresh()
         return
     if _gehoert_zum_eintrag(hass, entry_id, host):
-        await speicher(hass, entry_id, host).async_save(_stand())
+        await ablegen(speicher(hass, entry_id, host), _stand())
     _hinweise_entfernen(hass, entry_id, host)
 
 
@@ -357,7 +358,7 @@ async def nachzaehlen(hass: HomeAssistant, entry_id: str, host: str, anlage: Anl
         return
     anfragen, seit, unbekannt = _stand_lesen(daten)
     try:
-        await store.async_save(_stand(anfragen + anlage.anfragen_insgesamt, seit, unbekannt))
+        await ablegen(store, _stand(anfragen + anlage.anfragen_insgesamt, seit, unbekannt))
     except Exception:
         # Der Grund der gescheiterten Einrichtung bleibt der Fehler, den Home Assistant zeigt.
         _LOGGER.exception("Zähler des Zugriffsprotokolls von %s nicht gespeichert", host)

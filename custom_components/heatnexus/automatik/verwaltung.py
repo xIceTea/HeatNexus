@@ -37,7 +37,7 @@ from ..registrierung import (
     untereintraege,
 )
 from ..sparbestand import AUTOMATIK, aus_der_anlage
-from ..speicher import datei_sichern
+from ..speicher import ablegen, datei_sichern
 from ..texte import woerterbuch, woerterbuch_des_eintrags
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -245,7 +245,7 @@ class Verwaltung:
 
     async def _schreiben(self) -> None:
         """Ersetzt einen wartenden Schreibvorgang, daher immer mit dem Stand aller Heizkreise."""
-        await self._store.async_save(self._abzug())
+        await ablegen(self._store, self._abzug())
 
     @callback
     def speichern_ruhig(self) -> None:
@@ -527,8 +527,8 @@ class Verwaltung:
         self._abzug()
         for laufzeit in gestoppt:
             self.laufzeiten.pop(laufzeit.device_id, None)
-        await self._store.async_save(self._daten)
-        await self._prognose_store.async_save(self._prognosen_abzug())
+        await ablegen(self._store, self._daten)
+        await ablegen(self._prognose_store, self._prognosen_abzug())
 
     async def untereintrag_pruefen(self, entry: ConfigEntry) -> None:
         """Fehlt „HeatNexus Automatik“, obwohl Automatiken eingerichtet sind, hat der Nutzer sie gelöscht.

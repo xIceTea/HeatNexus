@@ -19,6 +19,7 @@ from .client.antwortzeit import Messreihe
 from .const import DOMAIN
 from .erkennungsstand import Umzug, beiseitelegen
 from .hinweise import hinweis_kennung
+from .speicher import ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -279,4 +280,4 @@ class VerbindungLauf:
         """Bewertung beenden, Eintrag zurücknehmen und die Stunden sofort speichern."""
         self._beendet = True
         self._zuruecknehmen()
-        await self._store.async_save(self._daten())
+        await ablegen(self._store, self._daten())
