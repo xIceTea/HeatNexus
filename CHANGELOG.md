@@ -10,7 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Highlight: Neue Übersicht, Hilfe nach Themen und eine verlässlichere Automatik
 
-Die Übersicht ist neu gestaltet, mit Heizkreisen und Warmwasser an einer Stelle. Welche Werte dort stehen, lässt sich selbst auswählen. Zeitprogramme zeigen auf einen Blick die aktuelle Einstellung und den nächsten Wechsel. Die Hilfe ist nach Themen wie Warmwasser oder Wartung geordnet. Nach einem Ausfall der Steuerung greift die Automatik erst mit frischen Werten wieder ein.
+Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusammen in einer Karte. Die Werte in der Übersicht lassen sich selbst auswählen. Zeitprogramme zeigen jetzt die aktuelle Einstellung und den nächsten Wechsel. In der Hilfe führen Themen wie Warmwasser oder Wartung direkt zur passenden Karte. Nach einem Ausfall der Steuerung greift die Automatik erst mit frischen Werten wieder ein.
 
 ### Neu
 
@@ -29,9 +29,12 @@ Die Übersicht ist neu gestaltet, mit Heizkreisen und Warmwasser an einer Stelle
 **Übersicht**
 - Kurze Karten stehen jetzt übereinander, damit weniger Platz leer bleibt.
 - Heizkreise und Warmwasser stehen jetzt zusammen in einer Karte.
+- Heizkreise ohne Raumfühler zeigen an der Kachel die Vorlauftemperatur.
 - Heizkreise: Im Standby lässt sich statt der Temperatur die Betriebswahl ändern.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
-- Im Schnellzugriff fehlen ab Werk Tasten, die es schon an einer Kachel gibt.
+- Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die es schon an einer Kachel gibt.
+- Am Handy passen lange Texte wie „Automatikbetrieb“ besser in die Auswahltasten.
+- Reinigung und Hauptreinigung haben jetzt verschiedene Symbole.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Systemstatus: Unter „Anordnung“ lassen sich Werte mit „+ Wert“ hinzufügen und entfernen.
 - Pflege, Vorrat und Außentemperatur stehen nicht mehr doppelt im Systemstatus.
@@ -39,7 +42,7 @@ Die Übersicht ist neu gestaltet, mit Heizkreisen und Warmwasser an einer Stelle
 - Anordnung: Im Schnellzugriff ist zu sehen, welche Tasten hinzugefügt oder entfernt wurden.
 
 **Zeitprogramme**
-- Die aktuelle Einstellung und der nächste Wechsel sind auf einen Blick zu sehen.
+- Dort stehen jetzt auch die aktuelle Einstellung und der nächste Wechsel.
 - Die Schaltzeiten lassen sich aufklappen, darunter stehen „Bearbeiten“ und „Umbenennen“.
 - Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 
@@ -72,7 +75,7 @@ Die Übersicht ist neu gestaltet, mit Heizkreisen und Warmwasser an einer Stelle
 **Zählerstand nachtragen**
 - „Zählerstand nachtragen“ steht jetzt in den Einstellungen unter „Sondereinstellungen“, mit Warnung.
 - Lässt sich ein Nachtrag nicht rückgängig machen, steht das vor dem Bestätigen im Fenster.
-- Ein nachgetragener Zählerstand lässt sich dort kurz nach dem Eintragen wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
+- Ein nachgetragener Zählerstand lässt sich dort wieder rückgängig machen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 
 ### Behoben
 
@@ -174,7 +177,7 @@ Die Übersicht ist neu gestaltet, mit Heizkreisen und Warmwasser an einer Stelle
 - Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
 - Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
 - AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
-- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, wird die Preiskategorie später trotzdem neutral gestellt.
+- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, wird die Preiskategorie später neutral gestellt.
 - Ein zurückgenommener Sack zählt bei den Heizkosten nicht mehr mit.
 - Ein kurz fehlender Kesselwert bucht bei den Heizkosten keine zu hohen Beträge mehr.
 - Wärmepumpe: „Starts je Stunde“ stimmt auch in der Nacht der Umstellung auf Winterzeit.
