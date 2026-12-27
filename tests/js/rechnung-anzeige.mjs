@@ -141,6 +141,31 @@ const FAELLE = {
     assert.equal(uhrzeitText("2026-07-01T04:30:05Z", englisch, "en", true), "6:30:05 AM");
     assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
   },
+
+  /** Drei Kreise mit gleichen Werten: gleiche Zahl, Farbe und Klasse auf Übersicht, Steuerung, Schaubild und Karte. */
+  gleiche_kreise() {
+    const kreise = ["climate.hk1", "climate.hk2", "climate.hk3"].map((entity, nr) => ({ entity, titel: `Kreis ${nr + 1}` }));
+    for (const [ist, zahltext] of [[15.9, "15,9"], [16, "16,0"], [20.5, "20,5"], [23, "23,0"], [24, "24,0"], [25, "25,0"], [25.1, "25,1"], [-0.5, "−0,5"]]) {
+      const klima = { state: "heat", attributes: { current_temperature: ist, temperature: ist, min_temp: 5, max_temp: 30, target_temp_step: 0.5 } };
+      const element = panel({ states: Object.fromEntries(kreise.map(({ entity }) => [entity, klima])) });
+      element._hass.formatEntityState = ({ state, attributes }) => `${state.replace(".", ",")} ${attributes.unit_of_measurement}`;
+      element._anordnung = { einstellungen: { kreisfarbe: "temperatur" } };
+      const kacheln = kreise.map((kreis) => element._heizkreiskachel(kreis));
+      const karten = kreise.map((kreis) => element._heizkreisKarte(kreis));
+      element._aktualisieren();
+      const bild = kacheln.map((k) => [text(k.querySelector(".zahl")), text(k.querySelector(".soll-zahl")), k.className, k.style["--kachel-ton"]].join("|"));
+      assert.equal(new Set(bild).size, 1, bild.join("\n"));
+      const [oben, soll, klassen, ton] = bild[0].split("|");
+      assert.equal(oben, zahltext);
+      assert.equal(soll, `${zahltext}\u202f°C`);
+      assert.ok(klassen.includes("bunt") && ton, bild[0]);
+      const marken = kreise.map(({ entity }) => element._markentext({ entity, attribut: "current_temperature" }));
+      assert.deepEqual([...new Set(marken)], [`${zahltext}\u202f°C`]);
+      const steuerung = karten.map((k) => k.querySelectorAll(".zahl").map(text).join("|"));
+      assert.equal(new Set(steuerung).size, 1, steuerung.join("\n"));
+      if (!Number.isInteger(ist)) assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
+    }
+  },
 };
 
 await FAELLE[fall]();
