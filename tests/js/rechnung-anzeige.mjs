@@ -110,15 +110,17 @@ const FAELLE = {
 
   /** Liegt der Speicher knapp über der Schwelle, nennt die Absage zwei verschiedene Zahlen. */
   async zu_warm() {
-    const absage = async (ist) => {
+    const absage = async (ist, soll = 55, grad = "°C") => {
       const element = panel({
+        grad,
         states: {
-          "sensor.ist": { state: String(ist), attributes: { unit_of_measurement: "°C" } },
-          "sensor.soll": { state: "55", attributes: { unit_of_measurement: "°C" } },
+          "sensor.ist": { state: String(ist), attributes: { unit_of_measurement: grad } },
+          "sensor.soll": { state: String(soll), attributes: { unit_of_measurement: grad } },
           "switch.laden": { state: "off", attributes: {} },
         },
       });
       const gruende = [];
+      element._hass.callService = async () => {};
       element._abgelehnt = (taste, anzeige, grund) => gruende.push(grund);
       const taste = element._bedientaste({ entity: "switch.laden", titel: "Laden", ist: "sensor.ist", soll: "sensor.soll", abstand: 5 }, false);
       await taste.ausloesen("click");
@@ -127,6 +129,9 @@ const FAELLE = {
     };
     assert.deepEqual(await absage(50.3), ["schon 50,3\u202f°C, lädt erst unter 50\u202f°C"]);
     assert.deepEqual(await absage(62.7), ["schon 63\u202f°C, lädt erst unter 50\u202f°C"]);
+    // Dieselbe Anlage in °F: 55 °C sind 131 °F, 5 K Abstand sind 9 °F, die Schwelle liegt bei 122 °F.
+    assert.deepEqual(await absage(125.6, 131, "°F"), ["schon 126\u202f°F, lädt erst unter 122\u202f°F"]);
+    assert.deepEqual(await absage(121.9, 131, "°F"), []);
   },
 
   /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */

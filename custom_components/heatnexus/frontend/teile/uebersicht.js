@@ -1004,12 +1004,15 @@ export const UebersichtMixin = (Basis) =>
       const zuWarm = (soll) => {
         const ist = eintrag.ist ? this._zahl(eintrag.ist) : null;
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
-        const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        const kelvin = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        // Ist und Soll rechnet Home Assistant in °F um, die Hysterese in K nicht.
+        const einheit = ((this._zustand(eintrag.ist) || {}).attributes || {}).unit_of_measurement === "°F" ? "°F" : "°C";
+        const abstand = einheit === "°F" ? kelvin * 1.8 : kelvin;
         if (ist === null || soll === null || ist <= soll - abstand) return "";
         const ab = soll - abstand;
         // Ganze Grad; die Zehntel stehen nur da, wenn beide Zahlen sonst gleich wären.
-        const grad = Math.round(ist) === Math.round(ab) ? (wert) => this._zahlText(wert) : Math.round;
-        return this._tMit("schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C", { ist: grad(ist), ab: grad(ab) });
+        const zahl = Math.round(ist) === Math.round(ab) ? (wert) => this._zahlText(wert) : Math.round;
+        return this._tMit("schon {ist}\u202f{grad}, lädt erst unter {ab}\u202f{grad}", { ist: zahl(ist), ab: zahl(ab), grad: einheit });
       };
       const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
       if (grund) {
