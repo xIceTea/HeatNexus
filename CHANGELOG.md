@@ -164,7 +164,7 @@ In der Übersicht stehen Heizkreise, Warmwasser, Pflege und Vorrat als Kacheln m
 - Beginnt ein Zählwerk neu, bleibt der Zuwachs des Tages in der Langzeitstatistik erhalten.
 - Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Zählerstände können nur noch Administratoren nachtragen.
-- BioWIN, DuoWIN: Restmengen und Sollwerte in kg gelten nicht mehr als Zähler, „heute“ und „seit Start“ entfallen.
+- BioWIN, DuoWIN: Restmengen und Sollwerte in kg haben kein „heute“ und „seit Start“ mehr.
 - BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
 - BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
 
