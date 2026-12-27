@@ -22,7 +22,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
 from .erkennungsstand import ausstehend, laufzeitdaten, systems
-from .speicher import UNLESBAR, ablegen
+from .speicher import UNLESBAR, sicher_ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +48,9 @@ GRUENDE = {
         "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht."
     ),
     "nicht_uebernommen": "Die Wärmepumpe hat den neuen Wert nicht übernommen.",
+    "nicht_gespeichert": (
+        "Home Assistant konnte nicht speichern. Deshalb wurde die Wärmepumpe nicht umgestellt."
+    ),
     "fehler": "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.",
     "abgebrochen": (
         "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant"
@@ -90,7 +93,7 @@ class EintragsMerker:
             daten[teil] = eintraege
             daten = {k: v for k, v in daten.items() if v}
             if daten:
-                return await ablegen(self._ablage, daten)
+                return await sicher_ablegen(self._ablage, daten)
             await self._ablage.async_remove()
             return True
 
@@ -113,8 +116,8 @@ class EintragsMerker:
             and v.get("ziel") in (0, 1)
         }
 
-    async def offen_aendern(self, kennung: str, eintrag: dict[str, Any] | None) -> None:
-        await self._aendern("offen", kennung, eintrag)
+    async def offen_aendern(self, kennung: str, eintrag: dict[str, Any] | None) -> bool:
+        return await self._aendern("offen", kennung, eintrag)
 
     async def entfernen(self) -> None:
         await self._ablage.async_remove()
@@ -137,7 +140,7 @@ class SpeicherMerker:
     async def setzen(self, praefix: str) -> None:
         # Ohne gespeicherten Merker stellte nach einem Absturz niemand `50/59` zurück.
         if not await self._ablage.aendern(self.kennung(praefix), praefix):
-            raise Abbruch("fehler")
+            raise Abbruch("nicht_gespeichert")
 
     async def loeschen(self) -> None:
         for kennung in await self._eigene():
@@ -438,10 +441,13 @@ async def _offen_merken(hass: HomeAssistant, entry: ConfigEntry, host: str, st: 
     """Ein abgebrochener Ablauf mit Ziel läuft nach dem nächsten Start weiter."""
     praefix = str(st.praefix)
     eintrag = {"host": host, "praefix": praefix, "ziel": st.ziel, "seit": time.time()}
+    gemerkt = False
     try:
-        await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
-    except Exception as fehler:  # ohne Ablage bleibt nur die Meldung an den Nutzer
+        gemerkt = await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
+    except Exception as fehler:
         _LOGGER.warning("Energy Pilot an %s: Umstellung nicht vorgemerkt: %s", host, fehler)
+    # Ohne Ablage bleibt nur die Meldung an den Nutzer.
+    if not gemerkt:
         _hinweis_setzen(hass, entry, host, Abbruch("abgebrochen"))
 
 

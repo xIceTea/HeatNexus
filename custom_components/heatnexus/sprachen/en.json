@@ -2108,6 +2108,7 @@
   "Die Wärmepumpe hat nicht geantwortet.": "The heat pump did not respond.",
   "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht.": "The heat pump did not reach setting mode within 25 minutes.",
   "Die Wärmepumpe hat den neuen Wert nicht übernommen.": "The heat pump did not accept the new value.",
+  "Home Assistant konnte nicht speichern. Deshalb wurde die Wärmepumpe nicht umgestellt.": "Home Assistant could not save. The heat pump was therefore not switched over.",
   "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.": "The heat pump rejected a write.",
   "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant unterbrochen.": "The switch was interrupted when the integration was reloaded or Home Assistant restarted.",
   "Die Umstellung wurde vor mehr als einer Stunde unterbrochen und deshalb nicht fortgesetzt.": "The switch was interrupted more than an hour ago and was therefore not resumed.",

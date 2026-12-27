@@ -29,7 +29,7 @@ from .erkennungsstand import anlagenname, laufzeitdaten, systems
 from .exceptions import WindhagerError
 from .helpers import get_oid_value, parse_value
 from .hinweise import hinweis_kennung
-from .speicher import UNLESBAR, ablegen, datei_sichern
+from .speicher import UNLESBAR, ablegen, datei_sichern, sicher_ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -136,7 +136,7 @@ class Ablage:
         """Ob der Merker in der Datei steht."""
         async with self._sperre:
             daten = {**await self.alle(), merker["kennung"]: dict(merker)}
-            return await ablegen(self._speicher, daten)
+            return await sicher_ablegen(self._speicher, daten)
 
     async def loeschen(self, kennung: str) -> None:
         async with self._sperre:
