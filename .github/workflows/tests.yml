@@ -5,8 +5,8 @@ on:
     branches: [main, "release/**"]
   pull_request:
   workflow_dispatch:
-  # Einmal die Woche gegen die neueste Home-Assistant-Fassung, auch ohne Push:
-  # Eine Abkündigung fällt so auf, bevor sie im Protokoll eines Nutzers steht.
+  # Einmal die Woche gegen die neueste Home-Assistant-Fassung samt Beta, auch ohne Push:
+  # Eine Änderung fällt so auf, bevor sie bei Nutzern ankommt.
   schedule:
     - cron: "17 5 * * 1"
 
@@ -109,10 +109,13 @@ jobs:
           pip install -r /tmp/anforderungen.txt "pytest-homeassistant-custom-component==${{ matrix.paket }}" "pycares<5"
       - name: Neueste Home-Assistant-Fassung
         if: matrix.ha == 'neueste'
+        env:
+          # Nur Wochenlauf und Handstart nehmen eine Beta; an einem PR hielte sie fremde Änderungen auf.
+          MIT_BETA: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '' }}
         run: |
           # Seit HA 2026.11 liefert Home Assistant das Testpaket selbst; beide zugleich vertragen sich nicht.
           pip uninstall -y pytest-homeassistant-custom-component
-          pip install -U pytest-homeassistant
+          pip install -U "pytest-homeassistant${MIT_BETA:+>=0.dev0}"
           pip install "$(python - <<'PY'
           import json
           from pathlib import Path
@@ -124,8 +127,11 @@ jobs:
           # pip nimmt still die neueste Fassung, die zu dieser Python-Fassung passt.
           python - <<'PY'
           import json, os, urllib.request
+          from packaging.version import Version
           import homeassistant.const as c
-          neu = json.load(urllib.request.urlopen("https://pypi.org/pypi/homeassistant/json"))["info"]["version"]
+          alle = json.load(urllib.request.urlopen("https://pypi.org/pypi/homeassistant/json"))["releases"]
+          fassungen = [Version(v) for v, dateien in alle.items() if any(not d["yanked"] for d in dateien)]
+          neu = str(max(v for v in fassungen if os.environ["MIT_BETA"] or not v.is_prerelease))
           print(f"Home Assistant {c.__version__}, auf PyPI {neu}")
           if c.__version__ != neu:
               print(f"::warning::Geprüft gegen {c.__version__}, erschienen ist {neu}")
