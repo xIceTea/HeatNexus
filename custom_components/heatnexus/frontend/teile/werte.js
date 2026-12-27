@@ -20,8 +20,8 @@ const DAUER_EINHEITEN = { d: "day", h: "hour", min: "minute", s: "second", ms: "
 const LEER_VOR_PROZENT = ["cs", "de", "fi", "fr", "sk", "sv"];
 // Dauern formatiert `Intl` ohne Abstand („1.234h“), Home Assistant mit einem breiten; die Anzeige trennt schmal.
 const mitAbstand = (text) => String(text).replace(/(\d)[ \u00a0]?(\p{L})/gu, "$1\u202f$2");
-/** Ein Zahlentext mit dem Minuszeichen der Anzeige; Eingaben und alles, was gesendet wird, behalten „-“. */
-export const mitMinus = (text) => String(text).replace(/^-(?=\d)/, "−");
+/** Ein Zahlentext mit dem Minuszeichen der Anzeige, auf null Gerundetes ohne; Eingaben und Gesendetes behalten „-“. */
+export const mitMinus = (text) => String(text).replace(/^-(?=0(?:[.,]0+)?(?![\d.,]))/, "").replace(/^-(?=\d)/, "−");
 /** Derselbe Text für `title` und Vorleser, mit dem gewöhnlichen „-“. */
 export const mitBindestrich = (text) => String(text).replace(/−(?=\d)/g, "-");
 /** Der Strich für einen fehlenden Wert. */

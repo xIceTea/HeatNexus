@@ -17,6 +17,7 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt
     "fall",
     [
         "tausender",
+        "minus_null",
     ],
 )
 def test_anzeige(fall):
