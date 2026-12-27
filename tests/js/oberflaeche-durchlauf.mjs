@@ -2104,13 +2104,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
     klappen: [...fenster().querySelectorAll(".bf-klappe")].map((k) => k.dataset.klappe),
   };
-  // Eine aufgeklappte Zeile bleibt beim Neuladen offen.
-  fenster().querySelector(".bf-klappe").open = true;
+  // Die Einzelheiten stehen anfangs offen; eine zugeklappte Zeile bleibt beim Neuladen zu.
+  bilanz.befund.fenster.anfangsOffen = [...fenster().querySelectorAll(".bf-klappe")].every((k) => k.open);
+  fenster().querySelector(".bf-klappe").open = false;
   // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
   flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
   flaeche._befundFensterNeu();
   bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
-  bilanz.befund.fenster.offenGeblieben = fenster().querySelector(".bf-klappe").open;
+  bilanz.befund.fenster.zuGeblieben = !fenster().querySelector(".bf-klappe").open;
   fenster().querySelector(".hilfe-zu").ausloesen("click");
   bilanz.befund.fenster.zu = !fenster();
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
