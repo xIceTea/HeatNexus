@@ -578,6 +578,25 @@ async def test_ein_unerwarteter_fehler_raeumt_die_fortsetzung_und_meldet_sich(
     assert "Ablage nicht beschreibbar" in caplog.text
 
 
+async def test_ohne_gespeicherten_merker_geht_nichts_an_die_anlage(hass, monkeypatch, caplog):
+    """Bei voller Platte stellte nach einem Absturz niemand `50/59` Grundzustand zurück."""
+    from homeassistant.helpers.storage import Store
+    from homeassistant.util.file import WriteError
+
+    from custom_components.heatnexus import energy_pilot
+
+    async def scheitern(_ablage, _daten):
+        raise WriteError("Platte voll")
+
+    eintrag, client = _eintrag(hass)
+    await _ablage(hass, eintrag).async_save(_offen(60.0))
+    monkeypatch.setattr(Store, "async_save", scheitern)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _geschrieben(client) == []
+    assert "nicht gespeichert: Platte voll" in caplog.text
+
+
 async def test_waehrend_einer_fortsetzung_faellt_die_vormerkung_der_einrichtung(hass):
     """Die Vormerkung käme sonst beim nächsten Start mit einem veralteten Ziel."""
     from custom_components.heatnexus import energy_pilot

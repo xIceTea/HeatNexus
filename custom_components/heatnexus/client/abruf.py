@@ -1011,9 +1011,9 @@ class AbrufMixin:
         geraete = self._geraet_je_oid()
         adressen = {}
         for oid in plan:
-            # Mit Klasse meldet nur der Befund an; seine Anmeldungen stehen in `ohne`.
+            # An den Adressen in `ohne` melden mit Klasse nur Befund und Automatik an.
             gemeldet = set(self._dynamic_klassen.get(oid, ())) - (
-                {POLL_BEFUND} if oid in ohne else set()
+                {POLL_BEFUND, POLL_FAST} if oid in ohne else set()
             )
             kandidaten = {klassen.get(oid), anmeldungen.get(oid), *gemeldet} - {None}
             klasse = min(

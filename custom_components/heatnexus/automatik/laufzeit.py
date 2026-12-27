@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import AUTOMATIK_ABRUF, DOMAIN
+from ..const import AUTOMATIK_ABRUF, AUTOMATIK_ANMELDUNG, DOMAIN
 from ..helpers import get_oid_value
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
@@ -460,8 +460,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _ausloeser_anmelden(self) -> None:
         client = self.coordinator.client
         if not self._angemeldet:
-            for adresse in ABRUF:
-                client.register_poll_oid(f"{self.prefix}{adresse}")
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.register_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = True
         k = self.konfig
         quellen = [*k["raeume"], *k["personen"], *k["fenster"], *k["vorrang"]]
@@ -518,8 +518,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
-            for adresse in ABRUF:
-                client.unregister_poll_oid(f"{self.prefix}{adresse}")
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.unregister_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = False
 
     async def neu_starten(self, konfig: dict[str, Any]) -> None:
