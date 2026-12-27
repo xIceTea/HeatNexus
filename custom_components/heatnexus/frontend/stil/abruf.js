@@ -36,7 +36,6 @@ export const ABRUF = `
   /* Sparbestand: ein Häkchen je Funktion, darunter heute und mit der Wahl. */
   .ab-spar-haken { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .ab-spar-zeile { display: flex; align-items: center; gap: 8px; font-size: var(--hn-schrift-14); }
-  .ab-spar-zeile input { accent-color: var(--hn-akzent); }
   .ab-spar-zeile.gesperrt { color: var(--hn-gedaempft); }
   .ab-spar-grund { font-size: var(--hn-schrift-12); }
   .ab-spar-tabelle { margin-top: 10px; }

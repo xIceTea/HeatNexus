@@ -80,7 +80,7 @@ const kopf = (states, k) => {
   const still = kopf(ausfallSeit(HEUTE), kreis());
   gleich("Automatik: bei Ausfall wartet sie und nennt die Uhrzeit", [still.marke, still.hinweis], [
     "Wartet auf die Steuerung",
-    `Die Steuerung antwortet seit ${uhr(HEUTE)} Uhr nicht. Ihre Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.`,
+    `Die Steuerung antwortet seit ${uhr(HEUTE)} Uhr nicht. Die Werte sind von diesem Zeitpunkt. Eingriffe sind erst wieder möglich, wenn sie antwortet.`,
   ]);
   const gestern = kopf(ausfallSeit(GESTERN), kreis()).hinweis;
   gleich("Automatik: ein Ausfall seit gestern steht mit Datum", gestern.includes(`${GESTERN.toLocaleDateString("de-DE")} ${uhr(GESTERN)}`), true);
@@ -172,6 +172,9 @@ const meldungen = (states) => {
     "Steuerung nicht erreichbar",
     `Seit ${uhr(HEUTE)} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.`,
   ]);
+  const zwoelf = panel(ausfallSeit(HEUTE));
+  zwoelf._hass.locale = { language: "de", time_format: "12" };
+  gleich("Übersicht: vor „Uhr“ stehen 24 Stunden", zwoelf._ausfallSatz({ seit: HEUTE }, "Seit {zeit} Uhr", ""), `Seit ${uhr(HEUTE)} Uhr`);
   const abgelehnt = meldungen(abgewiesenSeit(HEUTE));
   gleich("Passwort abgelehnt: „Meldungen“ sagt es", [abgelehnt.haupt, abgelehnt.neben.startsWith(`Seit ${uhr(HEUTE)} Uhr lehnt`)], ["Passwort abgelehnt", true]);
   gleich("Meldungen: keine Entwarnung beim Ausfall", [karte.alles, meldungen(DA).alles].map((t) => t.includes("Keine Meldungen vorhanden")), [false, true]);
@@ -181,7 +184,7 @@ const meldungen = (states) => {
   const mit = (...eintraege) => meldungen({ ...DA, "sensor.liste": zustand(String(eintraege.length), { eintraege }) }).neben;
   gleich("Meldungen: der Kurzhinweis statt des allgemeinen Satzes", mit(eintrag()), "Verkleidungstür schließen");
   gleich("Meldungen: zwei Hinweise mit ihrem Klartext", mit(eintrag(), eintrag({ id: "2", text: "Asche voll", info: "Asche leeren" })), "Verkleidungstür offen: Verkleidungstür schließen\nAsche voll: Asche leeren");
-  gleich("Meldungen: ohne Hinweis der allgemeine Satz", mit(eintrag({ info: null })), "Ein Fehler sollte zeitnah geprüft werden.");
+  gleich("Meldungen: ohne Hinweis der allgemeine Satz", mit(eintrag({ info: null })), "Bitte prüfe den Fehler bald.");
 }
 
 // Wartung: „Zu tun“

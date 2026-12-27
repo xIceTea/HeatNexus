@@ -715,6 +715,42 @@ async def test_ein_neuer_zustand_speichert_bald(hass, szenario, monkeypatch):
     assert plan[-1] == modul.SPEICHER_VERZOEGERUNG_S
 
 
+async def _ungespeichert(hass, szenario, hass_storage):
+    """Verwaltung mit einem Zustand, den die Datei noch nicht kennt, und ein Leser der Datei."""
+    from custom_components.heatnexus.automatik.verwaltung import STORE_KEY
+
+    sz = await szenario(ws=False)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await sz.verwaltung._store.async_save(sz.verwaltung._abzug())
+    sz.laufzeit.als_dict = lambda: {"merker": "neu"}
+    return sz.verwaltung, lambda: hass_storage[STORE_KEY]["data"]["heizkreise"][HEIZKREIS][
+        "zustand"
+    ]
+
+
+async def test_sofort_speichern_wartet_nicht_auf_einen_frueheren_termin(
+    hass, szenario, hass_storage
+):
+    verwaltung, gespeichert = await _ungespeichert(hass, szenario, hass_storage)
+    verwaltung.speichern()
+    verwaltung.speichern_ruhig()
+
+    verwaltung.speichern_sofort()
+    await hass.async_block_till_done()
+
+    assert gespeichert() == {"merker": "neu"}
+
+
+async def test_eine_geloeschte_automatik_sichert_die_uebrigen_mit(hass, szenario, hass_storage):
+    """Das Löschen ersetzt einen wartenden Schreibvorgang der anderen Heizkreise."""
+    verwaltung, gespeichert = await _ungespeichert(hass, szenario, hass_storage)
+    verwaltung.speichern()
+
+    await verwaltung.entfernen("anderer")
+
+    assert gespeichert() == {"merker": "neu"}
+
+
 # --- Store laden -------------------------------------------------------------
 def _verwaltung(hass, monkeypatch, laden):
     from custom_components.heatnexus.automatik.verwaltung import Verwaltung

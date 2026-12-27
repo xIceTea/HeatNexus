@@ -20,8 +20,10 @@ from .client.abrufumfang import rechnung as abrufrechnung
 from .client.gemeinsam import gnmn_aus_oid, ist_touch
 from .const import (
     AUTOMATIK_ABRUF,
+    AUTOMATIK_EINGRIFF,
     DOMAIN,
     POLL_BEFUND,
+    POLL_FAST,
     POLL_TAKTE_UNTER_BUDGET,
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
@@ -38,7 +40,7 @@ AUTOMATIK = "automatik"
 BEFUND = "befund"
 BRENNSTOFF = "brennstoff"
 FUNKTIONEN = (THERMOSTAT, AUTOMATIK, BEFUND, BRENNSTOFF)
-# Die Automatik liest Betriebswahl, Sollwert und Dauer über die Adressen des Thermostats.
+# Die Automatik liest und stellt dieselben Adressen wie das Thermostat: Betriebswahl, Sollwert, Dauer.
 BRAUCHT: dict[str, tuple[str, ...]] = {AUTOMATIK: (THERMOSTAT,)}
 # Brennstoffkarte und Lagerraum am Wärmeerzeuger; `43/42` Befüllgrad Vorratsbehälter zeigt das Schaubild.
 BRENNSTOFF_ADRESSEN = frozenset({"43/78", "43/77", "43/45", "39/5", "39/107", "23/100", "23/103"})
@@ -282,6 +284,8 @@ def anmeldungen(
             if (verwaltung.konfig(kreis["device_id"]) or {}).get("entry_id") == entry.entry_id:
                 for gnmn in AUTOMATIK_ABRUF:
                     ergebnis.setdefault(f"{kreis.get('prefix', '')}/{gnmn}/0", None)
+                for gnmn in AUTOMATIK_EINGRIFF:
+                    ergebnis[f"{kreis.get('prefix', '')}/{gnmn}/0"] = POLL_FAST
     return ergebnis
 
 

@@ -39,7 +39,7 @@ from ..erkennungsstand import Umzug, systems
 from ..helpers import get_oid_value
 from ..registrierung import geraet_suchen
 from ..sparbestand import BEFUND, aus_der_anlage, ist_waermeerzeuger
-from ..speicher import datei_sichern
+from ..speicher import ablegen, datei_sichern
 from ..texte import woerterbuch
 from . import (
     abgaslauf,
@@ -393,7 +393,7 @@ class Sammler:
     async def sichern(self) -> None:
         """Sofort speichern: Ein Nachtrag und seine Rücknahme müssen einen Absturz überstehen."""
         if not self._schreibschutz:
-            await self._store.async_save(self.archiv.als_dict())
+            await ablegen(self._store, self.archiv.als_dict())
 
     async def beenden(self) -> None:
         if self._aufgabe is not None and not self._aufgabe.done():
@@ -771,6 +771,14 @@ class Sammler:
         c, archiv = self.coordinator, self.archiv
         if not self._schritt("pflege", lambda: pflegelauf.erledigt(c, archiv), False):
             return
+        self.pflege_messen()
+
+    @callback
+    def pflege_messen(self) -> None:
+        """Die gelesenen Restwerte außer der Reihe übernehmen; gezählt wird dabei keine Laufzeit."""
+        if not getattr(self.coordinator, "last_update_success", True):
+            return
+        c, archiv = self.coordinator, self.archiv
         self._schritt("pflege", lambda: pflegelauf.messen(c, archiv, dt_util.now().date()), None)
         self.speichern()
         self.aktualisieren()
@@ -1159,6 +1167,7 @@ class BefundVerwaltung:
         """Die Steuerung ist ganz eingelesen; was darauf gewartet hat, beginnt."""
         for sammler in self.sammler.values():
             if sammler.entry.entry_id == entry.entry_id and sammler.host == host:
+                sammler.pflege_messen()
                 sammler.nachrechnen_starten()
 
     def _nachbarn(self, sammler: Sammler) -> Any:

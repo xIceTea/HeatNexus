@@ -182,7 +182,7 @@ assert.deepEqual(tagesleisteTipp(tagMitWerten, 10), [
   "10:00 · Sonnentag",
   "Außen gemessen 12,9\u202f°C",
   "Außen Prognose 13,8\u202f°C",
-  "gedämpfte AT 12,4\u202f°C",
+  "Gedämpfte Außentemperatur 12,4\u202f°C",
   "Räume 20,6\u202f°C",
   "Sonne 50\u202f%",
 ]);

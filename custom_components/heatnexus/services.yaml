@@ -192,7 +192,7 @@ set_time_program:
         object:
 
 dashboard_ausgeben:
-  name: Dashboard als YAML ausgeben
+  name: Dashboard-Vorlage ausgeben
   description: >-
     Gibt das mitgelieferte Dashboard als YAML-Text zurück. Es wird bei jedem
     Öffnen neu gebaut und lässt sich deshalb nicht bearbeiten – mit diesem Text

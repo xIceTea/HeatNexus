@@ -46,17 +46,17 @@ export const STUFEN = {
   },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
-    neben: "Ein Hinweis ohne Handlungsbedarf.",
+    neben: "Nur zur Information, du musst nichts tun.",
     abzeichen: "Info-Meldung anliegend", abzeichenSymbol: "mdi:information-outline",
   },
   fehler: {
     symbol: "mdi:alert-outline", farbe: "warnung", haupt: "Fehler-Meldung anliegend",
-    neben: "Ein Fehler sollte zeitnah geprüft werden.",
+    neben: "Bitte prüfe den Fehler bald.",
     abzeichen: "Fehler-Meldung anliegend", abzeichenSymbol: "mdi:alert-outline",
   },
   alarm: {
     symbol: "mdi:shield-alert-outline", farbe: "schlecht", haupt: "Alarm-Meldung anliegend",
-    neben: "Ein Alarm erfordert eine Kontrolle an der Anlage.",
+    neben: "Bitte sieh direkt an der Anlage nach.",
     abzeichen: "Alarm-Meldung anliegend", abzeichenSymbol: "mdi:alert-circle-outline",
   },
 };
@@ -969,7 +969,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück", art: "verwerfen" }
           ))
         ) {
           return;
@@ -1008,9 +1008,9 @@ export const UebersichtMixin = (Basis) =>
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag), art: eintrag.frage_art });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag), art: eintrag.frage_art }))) {
         return;
       }
       taste.disabled = true;

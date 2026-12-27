@@ -158,6 +158,8 @@ def test_schaltworte_lauten_wie_in_home_assistant():
             for klasse, paar in klassen.items():
                 if klasse in ha and (komponente == "binary_sensor" or klasse == "_"):
                     erwartet = [ha[klasse]["state"]["on"], ha[klasse]["state"]["off"]]
+                    # Ältere Fassungen von Home Assistant nennen den Zustand noch so.
+                    erwartet = [w.replace("Außer Betrieb", "Nicht in Betrieb") for w in erwartet]
                     assert paar == erwartet, (sprache, komponente, klasse)
 
 

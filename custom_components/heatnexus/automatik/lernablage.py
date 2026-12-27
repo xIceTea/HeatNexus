@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from ..const import DOMAIN
+from ..speicher import ablegen
 from .hausmodell import Stunde
 
 _LOGGER = logging.getLogger(__name__)
@@ -84,7 +85,7 @@ async def sichern(
             tag.isoformat(): [_zeile(s) for s in stunden] for tag, stunden in sorted(tage.items())
         },
     }
-    await _store(hass, device_id).async_save(daten)
+    await ablegen(_store(hass, device_id), daten)
 
 
 async def entfernen(hass: HomeAssistant, device_id: str) -> None:

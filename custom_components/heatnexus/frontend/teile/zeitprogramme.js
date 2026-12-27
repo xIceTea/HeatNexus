@@ -42,12 +42,13 @@ import {
   wertAnzeige,
   zeitliste,
 } from "../zeitprogrammseite.js";
+import { tageszeitText } from "./zeit.js";
 
 // Ein offener Zeileneditor speichert nicht über einen neueren Stand der Anlage hinweg.
 const GEAENDERT = "Das Programm hat sich inzwischen geändert. Nichts wurde gespeichert, die Ansicht zeigt den aktuellen Stand.";
 
 // Bis die Anlage antwortet, kennt die Ansicht den geschriebenen Stand nicht; ein zweites Speichern schriebe über ihn hinweg.
-const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte gleich noch einmal speichern.";
+const UNTERWEGS = "Die vorige Änderung wird noch übertragen. Bitte speichere gleich noch einmal.";
 
 const ABGELEHNT = "Die Steuerung hat die Eingabe nicht angenommen.";
 const OHNE_ANTWORT = "Die Steuerung hat nicht geantwortet. Ob die Änderung gilt, zeigt der nächste Abruf.";
@@ -330,6 +331,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const vorlaufRueckmeldung = vorlauf ? this._rueckmeldung(vorlauf) : null;
     const stift = this._zpTaste("", "zp-taste zp-stift", (ereignis) => {
       this._zpBenennen = this._zpBenennen === programm.entity ? null : programm.entity;
+      this._zpNamensentwurf = null;
       // Geöffnet steht der Fokus im Namensfeld, geschlossen bleibt er am Stift.
       this._zpNeuMitFokus(this._zpBenennen ? ".zp-bezeichnung" : ".zp-stift", ereignis);
     });
@@ -507,21 +509,24 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!this._hatWert(entity) || !this._bloecke(entity)) return super._zustandstext(entity);
     const anlage = this._anlagen().find((a) => (a.zeitprogramme || []).some((p) => p.entity === entity));
     const programm = anlage ? anlage.zeitprogramme.find((p) => p.entity === entity) : { entity };
+    if (!this._gilt(programm)) return this._t("Nicht aktiv");
     const bloecke = this._bloecke(entity);
     const zeit = this._ortszeit();
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return this._t("Kein Zeitplan");
+    if (wert === null) return this._t("Kein Zeitprogramm");
     const sprache = this._sprachcode(anlage && anlage.sprache);
     const text = wertAnzeige(wert, this._zpGrenzen(bloecke, programm), { t: this._t.bind(this), sprache }).replace("\u00a0", "\u202f");
     const wechsel = naechsterWechsel(bloecke, zeit);
     return wechsel ? `${text} ${this._tMit("bis {zeit} Uhr", this._wechselzeit(wechsel))}` : text;
   }
 
-  /** „23:30“, über Mitternacht „morgen 06:00“ oder mit dem Tag. */
+  /** „23:30“, über Mitternacht „morgen 06:00“ oder mit dem Tag; vor dem deutschen „Uhr“ immer in 24 Stunden. */
   _wechselzeit(wechsel) {
     const t = this._t.bind(this);
     const tag = wechsel.tage ? `${wechsel.tage === 1 ? t("morgen") : tagText(wechsel.tag, t)} ` : "";
-    return { zeit: `${tag}${uhrzeit(wechsel.minute)}` };
+    const sprache = this._panelSprache();
+    const zeit = uhrzeit(wechsel.minute);
+    return { zeit: `${tag}${String(sprache).startsWith("de") ? zeit : tageszeitText(zeit, this._hass, sprache)}` };
   }
 
   /** Der Wert dieser Minute und sein Ende: Temperatur und „Soll bis 23:30 Uhr“; über Mitternacht mit „morgen“ oder dem Tag. */
@@ -529,7 +534,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const t = this._t.bind(this);
     const bloecke = this._bloecke(programm.entity) || [];
     const wert = wertJetzt(bloecke, zeit);
-    if (wert === null) return { wert: t("Kein Zeitplan"), dazu: "" };
+    if (wert === null) return { wert: t("Kein Zeitprogramm"), dazu: "" };
     const grenzen = this._zpGrenzen(bloecke, programm);
     const grad = !grenzen.schalt && !grenzen.tarif;
     const text = wertAnzeige(wert, grenzen, { t, sprache: this._sprachcode(sprache) });
@@ -694,7 +699,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (zeilen.length > 1) return tagesspur(reihe.abschnitte, grenzen, { t, sprache, schmal: true });
     const text = document.createElement("span");
     text.className = "zp-zeilenwert";
-    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitplan");
+    text.textContent = zeilen.length ? `${t("ganztags")} ${zeilen[0].wert}` : t("Kein Zeitprogramm");
     return text;
   }
 
@@ -716,7 +721,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     else {
       const leer = document.createElement("div");
       leer.className = "zp-leer";
-      leer.textContent = t("Kein Zeitplan");
+      leer.textContent = t("Kein Zeitprogramm");
       detail.appendChild(leer);
     }
     return detail;
@@ -889,7 +894,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     abbrechen.textContent = this._t("Schließen");
     const speichern = document.createElement("button");
     speichern.type = "button";
-    speichern.className = "dialog-taste betont";
+    speichern.className = "dialog-taste akzent";
     speichern.textContent = this._t("Bearbeiten");
     // Ein Programm aus Zeitfenstern lässt sich nur ansehen.
     speichern.hidden = istFensterprogramm(bloecke);
@@ -1019,10 +1024,14 @@ export const ZeitprogrammeMixin = (Basis) =>
   /** Die eigene Bezeichnung unter den Schaltzeiten ändern; Titel und Betriebswahl lesen sie aus den Paneldaten. */
   _benennenKnoten(programm) {
     const { zeile, feld } = this._bezeichnungFeld(programm);
+    // Der getippte Name übersteht einen Neuaufbau, etwa nach einem Reiterwechsel.
+    const entwurf = this._zpNamensentwurf;
+    if (entwurf && entwurf.entity === programm.entity) feld.value = entwurf.name;
+    feld.addEventListener("input", () => { this._zpNamensentwurf = { entity: programm.entity, name: feld.value }; });
     const meldung = document.createElement("div");
     meldung.className = "zp-meldung";
     const schliessen = () => {
-      this._zpBenennen = null;
+      this._zpBenennen = this._zpNamensentwurf = null;
       this._zpNeuMitFokus(".zp-stift");
     };
     const speichern = this._zpTaste("Speichern", "zp-taste betont zp-speichern", async () => {

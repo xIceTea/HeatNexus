@@ -17,11 +17,11 @@ const KURVE_HINWEISE = {
 };
 // Warum das Nachspiel keinen Tag zählte; nach einer abgelaufenen Woche nennt die Kachel nichts.
 const KURVE_GRUENDE = {
-  rekorder: "Nicht nachgespielt: kein Rekorder.",
-  betriebsart: "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.",
-  frist: "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.",
-  fehler: "Nicht nachgespielt: Verlauf nicht lesbar.",
-  keine_werte: "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.",
+  rekorder: "Nicht vorberechnet: kein Rekorder.",
+  betriebsart: "Nicht vorberechnet: Betriebsart des Heizkreises fehlt im Verlauf.",
+  frist: "Nicht vorberechnet: Verlauf nicht innerhalb von 60\u202fs gelesen.",
+  fehler: "Nicht vorberechnet: Verlauf nicht lesbar.",
+  keine_werte: "Nicht vorberechnet: zu wenige Werte der Räume im Rekorder.",
 };
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
@@ -296,11 +296,11 @@ export const KennwerteMixin = (Basis) =>
         fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil}\u202f%)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
       }
       // Was das Schreiben aufhält: Modus, eine Woche der Messung, sonst die Tage ohne Verlauf.
-      if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
+      if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Nur berechnet. Erst im Modus „Automatisch“ stellt die Automatik die Heizkurve selbst.")));
       else if (kreis.messblock === "haette") fuss.push(knoten("div", "fuss", this._t("Rechnet nur in dieser Woche der Messung.")));
       else if (!h.schreibt && h.schreibt_ab) {
         const datum = tagMonatIn(h.schreibt_ab, zeitzone(this._hass), this._hass, this._panelSprache());
-        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
+        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf vorberechnet, greift ab {datum} ein" : "Rechnet noch, greift ab {datum} ein";
         fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
         const grund = KURVE_GRUENDE[(h.vorlauf || {}).grund];
         if (grund && !(h.vorlauf || {}).tage) fuss.push(knoten("div", "fuss", this._t(grund)));

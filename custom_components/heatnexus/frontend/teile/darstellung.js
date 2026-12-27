@@ -112,11 +112,9 @@ export const DarstellungMixin = (Basis) =>
       // Die jüngste Wahl steht hinten; über der Grenze am Server fallen die ältesten weg.
       const bisher = Object.entries(this._einstellungen().erzeuger || {}).filter(([k]) => k !== schluessel);
       const erzeuger = Object.fromEntries([...bisher, [schluessel, offen]].slice(-ERZEUGER_MAX));
+      if (this._einstellungGesperrt({ erzeuger })) return;
       this._anordnung = { ...this._anordnung, einstellungen: { ...this._einstellungen(), erzeuger } };
-      this._hass.callWS({ type: "heatnexus/anordnung/einstellungen", einstellungen: { erzeuger } }).catch((err) => {
-        console.warn("HeatNexus: Einstellung konnte nicht gespeichert werden", err);
-        this._melden("Die Darstellung konnte nicht gespeichert werden.");
-      });
+      this._einstellungSenden({ erzeuger }, "Die Darstellung konnte nicht gespeichert werden.");
     }
 
     _darstellungSetzen(teil) {
@@ -528,7 +526,7 @@ export const DarstellungMixin = (Basis) =>
     /** Hell, dunkel oder automatisch; blass bei „Home Assistant“, das dem eigenen Thema folgt. */
     _helligkeitWahl(wahl, wert, nachWahl) {
       const block = this._darstellungUnterwahl(
-        this._t("Folgt dem Design von Home Assistant"),
+        this._t("Folgt dem Erscheinungsbild von Home Assistant"),
         wahl(this._t("Helligkeit"), "helligkeit", "helligkeit")
       );
       const stellen = () => {

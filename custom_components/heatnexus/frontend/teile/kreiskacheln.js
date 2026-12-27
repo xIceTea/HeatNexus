@@ -219,7 +219,7 @@ export const KreiskachelnMixin = (Basis) =>
       const soll = knoten("span", "soll-zahl");
       mitte.append(knoten("small", null, this._t("Soll")), soll);
       stell.append(runter, mitte, hoch);
-      const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebsart wählen")), kreis.entity);
+      const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebswahl ändern")), kreis.entity);
       wahl.type = "button";
       rahmen.append(stell, wahl);
       this._bindungen.push(() => {
@@ -249,7 +249,7 @@ export const KreiskachelnMixin = (Basis) =>
       return rahmen;
     }
 
-    /** Ein Sollwert schaltete einen ausgeschalteten Kreis ein; dort steht deshalb „Betriebsart wählen“ statt − und +. */
+    /** Ein Sollwert schaltete einen ausgeschalteten Kreis ein; dort steht deshalb „Betriebswahl ändern“ statt − und +. */
     _sollBedienbar(kreis) {
       const zustand = this._zustand(kreis.entity);
       return !kreis.gesperrt && !!zustand && !["unavailable", "unknown", "off"].includes(zustand.state);
@@ -369,7 +369,7 @@ export const KreiskachelnMixin = (Basis) =>
       if (this._warmwasserSperre(wasser.sperre, wasser.taste)) return this._t("Warmwasser gesperrt");
       if (wasser.taste && this._ladungLautAnlage(wasser.taste, false)) return this._t("Lädt jetzt");
       const wahl = wasser.betriebswahl && this._zustand(wasser.betriebswahl);
-      if (wahl && /^standby$/i.test(wahl.state)) return this._text(wasser.betriebswahl);
+      if (wahl && new RegExp(wasser.betriebswahl_aus || "^standby$", "i").test(wahl.state)) return this._text(wasser.betriebswahl);
       const bloecke = wasser.programm && this._bloecke(wasser.programm);
       const jetzt = this._ortszeit();
       const phase = bloecke ? ladephase(bloecke, jetzt) : null;

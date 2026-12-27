@@ -442,7 +442,7 @@ def _waechter(stand: Stand, t: _Takt) -> _Schritt | None:
         minuten = f"{t.s.waechter_dauer.total_seconds() / 60:.0f}"
         text = (
             f"{t.name(kennung)} seit {minuten} min mehr als {kelvin(t.s.waechter_k)[1:]} "
-            "unter Ziel – Heizkurve zurück, bis morgen gesperrt."
+            "unter Ziel – Heizkurve bis morgen ohne Absenkung."
         )
         return _null(gesperrt, text)
     return None
@@ -459,7 +459,7 @@ def _vorab(stand: Stand, t: _Takt) -> _Schritt | None:
     if stand.gesperrt_tag == u.jetzt.date().isoformat():
         return _null(stand, "Heizkurve bis morgen gesperrt.")
     if t.spuren.fehlt_seit is not None and u.jetzt - t.spuren.fehlt_seit >= u.raum_fehlt:
-        return _null(stand, "Raumwerte fehlen – Heizkurve zurück auf das Programm.")
+        return _null(stand, "Raumwerte fehlen – Heizkurve wieder ohne Absenkung.")
     if u.warten is not None:
         return stand, f"{u.warten} – Heizkurve hält {kelvin(stand.verschiebung)}.", None
     return None
@@ -483,8 +483,8 @@ def _heben(stand: Stand, t: _Takt) -> _Schritt | None:
             heute=replace(stand.heute, heben=stand.heute.heben + 1),
         )
         text = (
-            f"{t.name(kennung)} fordert {_prozent(mittel)} und liegt {kelvin(abw)} "
-            f"zum Ziel – Heizkurve {kelvin(neu)}."
+            f"{t.name(kennung)} ist zu kühl ({kelvin(abw)}) und fordert {_prozent(mittel)} "
+            f"– Heizkurve jetzt {kelvin(neu)}."
         )
         return stand, text, "heben"
     return None
@@ -513,7 +513,7 @@ def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
     tiefer = stand.verschiebung - s.schritt_k
     fehlt = sorted({k for k, _ in stand.fuehrer} & set(bild.fehlende))
     if tiefer < u.grenze_k - 1e-6:
-        return f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum."
+        return f"Heizkurve {kelvin(stand.verschiebung)} – mehr Absenkung ist nicht erlaubt."
     if bild.erholend:
         return f"{t.name(bild.erholend[0])} heizt auf"
     if 2 * len(bild.gezaehlt) < len(t.proben):
@@ -568,7 +568,8 @@ def _schritt(stand: Stand, t: _Takt) -> _Schritt:
     if stand.verschiebung < t.u.grenze_k - 1e-6:
         # Mit weniger Thermostaten sinkt der Spielraum; die laufende Verschiebung folgt ihm sofort.
         stand = replace(stand, verschiebung=t.u.grenze_k, letzter_schritt=t.u.jetzt)
-        return stand, f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum.", "heben"
+        text = f"Heizkurve {kelvin(stand.verschiebung)} – mehr Absenkung ist nicht erlaubt."
+        return stand, text, "heben"
     if stand.letzter_schritt is not None and t.u.jetzt - stand.letzter_schritt < t.s.abstand:
         bis = (stand.letzter_schritt + t.s.abstand).strftime("%H:%M")
         return stand, f"Heizkurve {kelvin(stand.verschiebung)} – nächster Schritt ab {bis}.", None

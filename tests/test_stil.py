@@ -19,6 +19,7 @@ def _regel(auswahl: str) -> str:
     """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
     muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
     treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
+    treffer = treffer or re.search(re.escape(auswahl) + r",[^{}]*\{([^}]*)\}", STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
@@ -163,11 +164,26 @@ def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
     assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
 
 
+def test_beide_zeilen_einer_kreiskachel_halten_abstand_zum_symbol():
+    """Auch lange Texte auf Englisch und Niederländisch brechen vor dem Symbol um."""
+    abstand = _regel(".kreiskachel > .befund-kachel > :is(.kreiskachel-name, .kreiskachel-unter)")
+    assert "padding-right: 28px" in abstand
+    assert "overflow-wrap: anywhere" in _regel(".kreiskachel-unter")
+
+
 def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
     """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
     kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
     assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
-    assert "min-height: 44px" in _regel(".schnellzugriff-huelle .auswahl-huelle")
+    auswahl = _regel(".schnellzugriff-huelle .auswahl-huelle")
+    assert "min-height: 44px" in auswahl
+    # Mittig wie die Beschriftung der Tasten daneben.
+    assert "justify-content: center" in auswahl
+    # Die Fläche ist durchscheinend; ein Rand in derselben Farbe stünde dunkler um die Taste.
+    assert "border: 1px solid transparent" in _regel(".taste")
+    fragezeichen = _regel(".schnellzugriff-huelle .fragezeichen.auf-taste")
+    assert "width: 18px" in fragezeichen
+    assert "width: 18px" in _regel(".feld > .beschriftung .fragezeichen")
     assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
     assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
     # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.
@@ -373,9 +389,40 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
-def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
-    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
-    regel = _regel(".dialog-taste.betont")
+def test_kleine_tasten_haben_dieselbe_form():
+    regel = _regel(".befund-sprung")
+    for angabe in (
+        "min-height: 24px;",
+        "border-radius: var(--hn-radius-taste);",
+        "font-weight: 600;",
+    ):
+        assert angabe in regel
+    assert "stoerspeicher-leeren" not in STIL
+    assert "dialog-schliessen" not in STIL
+
+
+def test_karten_mit_tippzeilen_haben_einen_innenabstand():
+    auswahl = ".karte:is(.es-karte, .es-liste, .es-vorlage, .hilfe-karte)"
+    assert "padding: var(--hn-abstand-tippkarte);" in _regel(auswahl)
+    for einzeln in (r"\.es-karte", r"\.es-liste", r"\.es-vorlage", r"\.hilfe-karte"):
+        assert not re.search(einzeln + r" \{[^}]*padding", STIL), einzeln
+
+
+@pytest.mark.parametrize("auswahl", [".darstellung-gruppe", ".dv-kopf", ".empfehlung-titel"])
+def test_gruppentitel_stehen_ohne_grossbuchstaben(auswahl):
+    regel = _regel(auswahl)
+    assert "font-size: var(--hn-schrift-13); font-weight: 600;" in regel
+    assert "uppercase" not in regel and "letter-spacing" not in regel
+
+
+def test_kaestchen_haben_eine_gemeinsame_form():
+    assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
+    assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"
+
+
+def test_die_rote_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
+    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die rote Taste folgt ihm."""
+    regel = _regel(".dialog-taste.verwerfen")
     assert "color: var(--hn-verwerfen-text)" in regel
     assert "fehler-schrift" not in regel
 
@@ -804,10 +851,18 @@ def test_vor_einem_trenner_steht_keine_zweite_linie():
     assert "border-bottom-color: transparent" in treffer.group(2)
 
 
-def test_die_tasten_am_zahlenfeld_sind_am_telefon_44_pixel_gross():
-    """Kleinere Ziele trifft ein Finger schlecht."""
-    masse = re.findall(r"\.zahl-taste \{[^}]*?width: (\d+)px; height: (\d+)px", STIL)
-    assert masse == [("40", "38"), ("44", "44")]
+def test_felder_und_segmente_sind_ueberall_gleich_hoch():
+    """Eine Rolle für alle; kleinere Ziele trifft ein Finger schlecht."""
+    hoehe = "var(--hn-hoehe-feld)"
+    assert "--hn-hoehe-feld: 44px;" in STIL
+    assert f"width: 44px; height: {hoehe};" in _regel(".zahl-taste")
+    for auswahl in (
+        ':where(select, input:not([type="checkbox"], [type="range"], [type="color"]))',
+        ".darstellung-wahl.kompakt .darstellung-muster",
+        ".zahl-feld",
+        ".hilfe-suchfeld",
+    ):
+        assert f"height: {hoehe};" in _regel(auswahl), auswahl
 
 
 def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():

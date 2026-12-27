@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import felder, requires_ha
 
 pytestmark = requires_ha()
 
@@ -50,10 +50,10 @@ class Client:
             raise RuntimeError("abgelehnt")
         self.geschrieben.append((oid, wert))
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
 
@@ -1720,7 +1720,7 @@ async def test_automatik_bekommt_ein_eigenes_geraet(hass, szenario):
 
     sz = await szenario(zeit=None, ws=False)
     for art in ("modus", "zustand", "gedaempft"):
-        geraet = KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info
+        geraet = felder(KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info)
         assert geraet["identifiers"] == {(DOMAIN, f"{HEIZKREIS}-automatik")}
         assert geraet["name"] == f"{ANLAGE} · Automatik Heizkreis"
         assert geraet["model"] == "Automatik"
@@ -1880,7 +1880,7 @@ async def test_system_geraet_buendelt_die_automatiken(hass, szenario):
     geraet = geraet_suchen(dr.async_get(hass), kennung, entry.entry_id)
     assert geraet is not None
     assert geraet.name == "HeatNexus Automatik"
-    kreis = KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info
+    kreis = felder(KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info)
     assert kreis.get("via_device_id") == geraet.id or kreis.get("via_device") == (DOMAIN, kennung)
 
     def wert(art):
@@ -3292,7 +3292,7 @@ async def test_nicht_geschriebenes_bleibt_stehen_waehrend_die_regel_neu_zaehlt(
         assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
         assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
         assert kreis["begruendung"].startswith("Geplant: Sonnenquote ")
-        assert "in Sicht" not in kreis["begruendung"]
+        assert "Prüfungen)" not in kreis["begruendung"]
 
 
 async def test_will_die_regel_den_eingriff_nicht_mehr_verschwindet_der_grund(
@@ -3709,20 +3709,79 @@ async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenar
     assert sofort
 
 
+def _fenster_seit(laufzeit):
+    return laufzeit._lage(_jetzt()).fenster_seit
+
+
 async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
     laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
     hass.states.async_set("binary_sensor.fenster", "on")
-    beginn = laufzeit._fenster_seit()
+    beginn = _fenster_seit(laufzeit)
     freezer.tick(timedelta(minutes=20))
     hass.states.async_set("binary_sensor.fenster", "unavailable")
-    assert laufzeit._fenster_seit() is None
+    assert _fenster_seit(laufzeit) is None
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() == beginn
+    assert _fenster_seit(laufzeit) == beginn
     hass.states.async_set("binary_sensor.fenster", "off")
-    laufzeit._fenster_seit()
+    assert _fenster_seit(laufzeit) is None
     freezer.tick(timedelta(minutes=5))
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() > beginn
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_wieder_aufgenommener_kontakt_beginnt_von_vorn(hass, szenario, freezer):
+    """Während er fehlte, war das Fenster zu; der verbliebene Kontakt behält seinen Beginn."""
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    laufzeit = (await szenario(ws=False, fenster=kontakte)).laufzeit
+    hass.states.async_set("binary_sensor.bad", "on")
+    hass.states.async_set("binary_sensor.flur", "on")
+    beginn = _fenster_seit(laufzeit)
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte[1:]})
+    assert _fenster_seit(laufzeit) == beginn
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.flur", "off")
+    hass.states.async_set("binary_sensor.bad", "off")
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on")
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte})
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_stummer_kontakt_haelt_den_beginn_eines_anderen_nicht_fest(
+    hass, szenario, freezer
+):
+    """Eine leere Batterie am zweiten Kontakt; beide tragen denselben Namen."""
+    name = {"friendly_name": "Fenster"}
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    hass.states.async_set("binary_sensor.flur", "unavailable", name)
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    sz = await szenario(ws=False, fenster=kontakte, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.geschrieben.clear()
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    beginn = _fenster_seit(sz.laufzeit)
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) is None
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=1))
+    await sz.takte()
+    assert _fenster_seit(sz.laufzeit) > beginn
+    assert sz.geschrieben == []
+
+    hass.states.async_set("binary_sensor.flur", "on", name)
+    lage = sz.laufzeit._lage(_jetzt())
+    assert lage.fenster_namen == ("Fenster", "Fenster")
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) > lage.fenster_seit
 
 
 async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):

@@ -27,7 +27,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import AUTOMATIK_ABRUF, DOMAIN
+from ..const import AUTOMATIK_ABRUF, AUTOMATIK_EINGRIFF, DOMAIN, POLL_FAST
 from ..helpers import get_oid_value
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
@@ -79,6 +79,10 @@ ABWESEND_NACH = timedelta(minutes=30)
 # Ein ausgefallener Fühler meldet in HA seinen letzten Wert weiter; bleibt er so lange gleich, zählt er nicht.
 RAUM_VERALTET = timedelta(hours=12)
 STUFEN_FRISCH = timedelta(hours=3)
+# Ein Messwert steht höchstens so lange für die Zeit davor; das Nachtragen lässt bis zu zwei Stunden offen.
+AUSSEN_LUECKE_S = 2 * 3600.0
+# Danach sagt der alte Stand ohne Prognose nichts mehr; die Dämpfung beginnt neu.
+AUSSEN_VERALTET_S = 24 * 3600.0
 FENSTER_DAUER = timedelta(minutes=30)
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
@@ -96,6 +100,7 @@ RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
+EINGRIFF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_EINGRIFF)
 ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
@@ -256,7 +261,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.lage: regel.Lage | None = None
         # Warum die eigene Vorgabe nach einem Handeingriff noch an der Steuerung läuft.
         self._ende_offen: Hindernis | None = None
-        self.stumm = not getattr(self.coordinator, "last_update_success", True)
+        self.stumm = self._ausgefallen()
         self.stunden: list[dict[str, Any]] = []
         self._tage: list[tuple[date, float | None, float | None]] = []
         self._sonnenzeiten = {}
@@ -265,7 +270,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._prognose_fehlt_seit: datetime | None = None
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
-        self._fenster_offen_seit: datetime | None = None
+        self._fenster_offen_seit: dict[str, datetime] = {}
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
@@ -458,6 +463,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if not self._angemeldet:
             for adresse in ABRUF:
                 client.register_poll_oid(f"{self.prefix}{adresse}")
+            for adresse in EINGRIFF:
+                client.register_poll_oid(f"{self.prefix}{adresse}", POLL_FAST)
             self._angemeldet = True
         k = self.konfig
         quellen = [*k["raeume"], *k["personen"], *k["fenster"], *k["vorrang"]]
@@ -516,6 +523,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             client = self.coordinator.client
             for adresse in ABRUF:
                 client.unregister_poll_oid(f"{self.prefix}{adresse}")
+            for adresse in EINGRIFF:
+                client.unregister_poll_oid(f"{self.prefix}{adresse}", POLL_FAST)
             self._angemeldet = False
 
     async def neu_starten(self, konfig: dict[str, Any]) -> None:
@@ -524,6 +533,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         await self.abwarten()
         self.konfig = konfig
+        # Ein entfernter Kontakt beginnt mit neuer Wartezeit, wenn er später wieder dazukommt.
+        seit = self._fenster_offen_seit
+        self._fenster_offen_seit = {k: t for k, t in seit.items() if k in konfig["fenster"]}
         # Entlädt der Eintrag, während umgestellt wird, läuft diese Laufzeit nicht wieder an.
         if not self._beendet:
             await self.starten()
@@ -533,7 +545,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _merken(self, *_: Any) -> None:
         # Auch ein gescheiterter Abruf oder ein eigenes Schreiben weckt hier; frisch gelesen ist dann nichts.
         self._abgerufen = self.coordinator.gelesen_um
-        stumm = not getattr(self.coordinator, "last_update_success", True)
+        stumm = self._ausgefallen()
         if stumm != self.stumm:
             self.stumm = stumm
             async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
@@ -639,6 +651,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.ruecknahme_offen and self.konfig["modus"] != "schalten":
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
+        if lage.stumm:
+            # Zugestimmt wird einem Eingriff nach frischen Werten; so lange bleibt die Empfehlung offen.
+            self._bestaetigt_offen |= bestaetigung
+            bestaetigung = False
         await self._messwoche_wechseln(jetzt)
         lage = await self._handeingriff_pruefen(lage, jetzt)
         kandidat = self._kandidat(lage, bestaetigung)
@@ -660,7 +676,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.steller.empfohlen:
             self._empfohlen(jetzt, entscheidung)
             return
-        ueberholt = self._empfehlung_ueberholt(kandidat, takt)
+        ueberholt = self._empfehlung_ueberholt(kandidat, takt and not lage.stumm)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
         offen = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
         self._setzen(entscheidung.zustand, entscheidung.begruendung, offen)
@@ -1505,8 +1521,20 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """`0/0` Aussentemperatur der Anlage; ein defekter Fühler meldet dort etwa −51 °C."""
         return eingaben.temperatur(self._wert("/0/0/0"), eingaben.AUSSEN_BEREICH)
 
+    def _schweigt(self) -> bool:
+        """Ob die Werte der Steuerung alt sind: Ausfall, oder seit dem Start noch kein Abruf."""
+        return self._ausgefallen() or not self.coordinator.erste_antwort.is_set()
+
+    def _ausgefallen(self) -> bool:
+        """Ob der letzte Abruf der Steuerung gescheitert ist."""
+        return not getattr(self.coordinator, "last_update_success", True)
+
+    def _aussen_alt(self) -> bool:
+        """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""
+        return not self.konfig.get("aussen") and self._schweigt()
+
     def _daempfen(self, jetzt: datetime) -> None:
-        if (at := self._aussen()) is None:
+        if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
         if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
@@ -1514,6 +1542,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.stufen_zeit = jetzt
             self.stufen_start = jetzt
         dauer = (jetzt - self.stufen_zeit).total_seconds() if self.stufen_zeit else 0.0
+        if dauer > AUSSEN_LUECKE_S:
+            # Nach einem Ausfall steht das Tagesmittel für die Lücke, der erste Messwert läge weit daneben.
+            mittel = self.tagesmittel(jetzt.date())
+            if mittel is None and dauer > AUSSEN_VERALTET_S:
+                self.stufen, self.stufen_start = None, jetzt
+            at, dauer = (at, AUSSEN_LUECKE_S) if mittel is None else (mittel, dauer)
         self.stufen = eingaben.daempfen(self.stufen, at, dauer, self.werte.tau_h)
         self.stufen_zeit = jetzt
 
@@ -1611,7 +1645,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _lernen(self, jetzt: datetime) -> None:
         """Messwerte für die Prognosekorrektur und den Verlauf des Tages ablegen."""
-        at = self._aussen()
+        alt = self._aussen_alt()
+        at = None if alt else self._aussen()
         self.temperatur.messen(jetzt, at)
         self.pv.prognose_merken(jetzt, self.kwh(self.konfig.get("pv")))
         self._pv_tag_merken(jetzt)
@@ -1619,7 +1654,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.pv.ist_merken(jetzt, self.kwh(self.konfig["pv_ist"]))
         self._tag_beginnen(jetzt.date().isoformat())
         stunde = self.verlauf["stunden"].setdefault(str(jetzt.hour), {})
-        if "at" not in stunde:
+        if alt:
+            # Die Räume liefern weiter; die Außentemperatur dieser Stunde kommt mit dem nächsten Abruf.
+            stunde.setdefault("raum", self._raum())
+        elif "at" not in stunde:
             gedaempft = round(self.stufen[1], 2) if self.stufen else None
             stunde.update(at=at, raum=self._raum(), gedaempft=gedaempft)
 
@@ -1635,26 +1673,18 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ):
             self._fenster_bis = jetzt + FENSTER_DAUER
 
-    def _fenster(self, jetzt: datetime) -> bool:
-        if self._fenster_seit() is not None:
-            return True
-        return self._fenster_bis is not None and jetzt < self._fenster_bis
-
-    def _fenster_seit(self) -> datetime | None:
-        """Seit wann ein Fensterkontakt offen meldet; ein kurzer Aussetzer beginnt nicht von vorn."""
-        zustaende = [z for k in self.konfig["fenster"] if (z := self.hass.states.get(k))]
-        offen = [z.last_changed for z in zustaende if z.state == "on"]
-        if offen:
-            self._fenster_offen_seit = self._fenster_offen_seit or min(offen)
-            return self._fenster_offen_seit
-        if all(z.state == "off" for z in zustaende):
-            self._fenster_offen_seit = None
-        return None
-
-    def _offene_fenster(self) -> tuple[str, ...]:
-        """Die Namen der Fensterkontakte, die gerade offen melden."""
-        zustaende = [z for k in self.konfig["fenster"] if (z := self.hass.states.get(k))]
-        return tuple(z.name for z in zustaende if z.state == "on")
+    def _offene_fenster(self) -> list[tuple[datetime, str]]:
+        """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""
+        offen = []
+        for kennung in self.konfig["fenster"]:
+            if (zustand := self.hass.states.get(kennung)) is None:
+                continue
+            if zustand.state == "on":
+                seit = self._fenster_offen_seit.setdefault(kennung, zustand.last_changed)
+                offen.append((seit, zustand.name))
+            elif zustand.state == "off":
+                self._fenster_offen_seit.pop(kennung, None)
+        return offen
 
     def _abwesend(self, jetzt: datetime) -> bool | None:
         """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
@@ -1732,6 +1762,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._raeume_fehlen_seit = jetzt
         aufgang, untergang = self.sonne(jetzt.date())
         stundenwerte = self._stundenwerte(jetzt)
+        offen = self._offene_fenster()
         lage = regel.Lage(
             jetzt=jetzt,
             at=at,
@@ -1754,9 +1785,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
-            fenster_offen=self._fenster(jetzt),
-            fenster_seit=self._fenster_seit(),
-            fenster_namen=self._offene_fenster(),
+            fenster_offen=bool(offen)
+            or (self._fenster_bis is not None and jetzt < self._fenster_bis),
+            fenster_seit=min((seit for seit, _ in offen), default=None),
+            fenster_namen=tuple(name for _, name in offen),
             abwesend=self._abwesend(jetzt),
             pausiert_bis=self.pausiert_bis,
             sonnenaufgang=aufgang,
@@ -1768,6 +1800,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             at_steuerung=self._aussen_anlage(),
             vl_soll=self._wert("/1/2/0"),
             beobachten=self.beobachten,
+            stumm=self._schweigt(),
             pausenende_zaehlt=self._pausenende_zaehlt(),
             **self._vorrang_lage(jetzt),
             **self._brand_lage(jetzt),

@@ -183,6 +183,9 @@ SCHNELLZUGRIFF: dict[str, Zeile] = {
     ),
 }
 
+# Eingriffe, deren Rückfrage rot bestätigt wird: Sie setzen Zähler zurück oder legen den Kessel still.
+ROTE_RUECKFRAGE = namensmuster(r"reinigung", r"wartung durchgef", r"serviceausbrand")
+
 # Die Leistung, mit der die Kaminkehrerfunktion fährt. Sie wird vor dem
 # Auslösen abgefragt, weil die Messung an genau diesem Wert hängt.
 KAMINKEHRER = namensmuster(r"kaminkehrer starten")

@@ -185,7 +185,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 {
   const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
   pruefen(s.kennungen()[0] === "Umfang der Werte", "Umfang: steht im Bereich zuerst", s.kennungen());
-  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest sie nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
+  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest diese Werte nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
   pruefen(s.baum.querySelectorAll(".es-gruppe").map((k) => k.textContent).join() === "Zähler,Laufzeiten", "Mehrfachwahl: nach Gruppe gegliedert", s.text());
 }
 
@@ -201,7 +201,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await s.druecken(hilfe);
   await s.ablaufen();
   const probe = s.gerufen.at(-1);
-  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("HeatNexus übernimmt sie sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
+  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("Gilt sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
   await s.druecken(s.taste("Speichern"));
   const [gesendet] = s.gespeichert();
   pruefen(
@@ -623,6 +623,15 @@ const NAME = "e1|192.0.2.10|label";
   stand = ohneFeld("liest_ein");
   await s.element._esLesen();
   pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: die offene Änderung übersteht das Einlesen", s.element._es.entwurf.size);
+  const spaeter = "Die Steuerung wird noch eingelesen. Offene Änderungen danach speichern.";
+  await s.element._esPruefen();
+  await s.element._esSpeichern();
+  pruefen(!s.gespeichert().length && s.gemeldet.join() === spaeter, "Zusatzwerte: beim Einlesen geht nichts an den Server", s.gemeldet);
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.element._esSpeichern();
+  const [auftrag] = s.gespeichert();
+  pruefen("hilfe" in auftrag.alle && !Object.keys(auftrag.steuerungen).length, "Zusatzwerte: andere Änderungen lassen sich speichern", auftrag);
+  pruefen(s.gemeldet.at(-1) === spaeter && s.element._es.entwurf.size === 1, "Zusatzwerte: die Meldung nennt, was offen bleibt", s.gemeldet);
   stand = voll();
   await s.element._esLesen();
   pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: nach dem Einlesen steht die Änderung noch da", s.element._es.entwurf.size);
@@ -659,6 +668,9 @@ const NAME = "e1|192.0.2.10|label";
   const nachtrag = (zeit, zurueck = null) => ({ zeit: `2026-12-24T${zeit}:00:00+00:00`, benutzer: "Alex", von: 100, auf: 150, zurueck, zurueck_benutzer: zurueck && "Alex" });
   let zaehler = {};
   s.element._hass.callWS = async () => ({ zaehler, staende: {} });
+  // Ohne Zählerstand sind die Tasten gesperrt und nehmen keinen Fokus an.
+  const stand = { state: "150", attributes: {} };
+  s.element._hass.states = { ...s.element._hass.states, [mitTaste]: stand, [mitFeld]: stand };
   s.element._anlagen = () => [{ name: "Haus", wartung: { zaehler: [{ entity: mitTaste, titel: "Betriebsstunden", nachtrag: {} }] } }];
   s.element._esNeuZeichnen();
   await abwarten();

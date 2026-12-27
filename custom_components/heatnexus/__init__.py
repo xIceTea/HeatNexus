@@ -85,6 +85,7 @@ from .einlesen import (
     ausstehende_nachholen,
     meldungs_id,
     neu_anmelden,
+    software_pruefen,
     strukturpruefung_anschliessen,
     vollabzuege_starten,
 )
@@ -100,6 +101,7 @@ from .erkennungsstand import (
     laufzeitdaten_anlegen,
     neustart_hinweis,
     nur_automatik_untereintrag_geaendert,
+    stand_vergessen,
     store_key,
     systems,
     umfang_der_anlage,
@@ -868,6 +870,7 @@ async def _anlagen_einbinden(
         hintergrund,
         {anlage.host for anlage in nachzuladen},
         {system[CONF_HOST] for system in systems(entry)} - set(coordinators),
+        {anlage.host for anlage in nachzuladen if not anlage.restored},
     )
     hintergrund.extend(
         entry.async_create_background_task(
@@ -882,6 +885,15 @@ async def _anlagen_einbinden(
     await _oberflaechen_einrichten(hass, entry, version)
 
     hintergrund.extend(vollabzuege_starten(hass, entry, nachzuladen, mem_cache, version))
+    hintergrund.extend(
+        entry.async_create_background_task(
+            hass,
+            software_pruefen(hass, entry, anlage, mem_cache),
+            name=f"{DOMAIN}_software_{anlage.host}",
+        )
+        for anlage in anlagen
+        if anlage not in nachzuladen
+    )
     strukturpruefung_anschliessen(hass, entry, anlagen, mem_cache, version)
 
 
@@ -1149,9 +1161,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     verwaiste.hinweis_pflegen(hass, entry, 0)
     adresshinweise_entfernen(hass, entry.entry_id)
     for system in systems(entry):
-        await Store(
-            hass, DISCOVERY_STORE_VERSION, store_key(entry, system[CONF_HOST])
-        ).async_remove()
+        await stand_vergessen(hass, entry, system)
         await Store(
             hass, VERBINDUNG_STORE_VERSION, verbindung_store_key(entry.entry_id, system[CONF_HOST])
         ).async_remove()

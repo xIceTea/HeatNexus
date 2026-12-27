@@ -33,6 +33,12 @@ export function wertZeigen(knoten, text) {
 }
 // Attribute tragen vor °C ein normales Leerzeichen, weil Vorlagen sie lesen; die Anzeige trennt schmal.
 export const schmalVorGrad = (text) => String(text).replace(/(\d) °C/g, "$1\u202f°C");
+
+/** Eine Begründung der Automatik für die Anzeige: „AT“ ausgeschrieben. Attribut und Protokoll behalten die Kurzform. */
+export const begruendungstext = (text) =>
+  String(text || "")
+    .replace(/, AT (?=[−-]?\d)/g, ", außen ")
+    .replace(/\bAT\b/g, "Außentemperatur");
 export const grundsprache = (sprache) => String(sprache || "").toLowerCase().split("-")[0];
 /** Nachkommastellen einer Zahl, so wie JavaScript sie schreibt; „0.5“ hat eine. */
 export const stellenVon = (zahl) => (String(zahl ?? "").split(".")[1] || "").length;
@@ -42,7 +48,7 @@ const schreibtPunkt = (sprache) => (1.5).toLocaleString(sprache).charAt(1) === "
 // Ein und Aus je Sprache und Geräteklasse, wörtlich aus den Übersetzungen von Home Assistant
 // (`binary_sensor`, `switch`). Eine eigene Tabelle, weil „Getrennt“ im Wörterbuch „Separate“ heißt.
 const SCHALTWORTE = {
-  de: { running: ["In Betrieb", "Außer Betrieb"], problem: ["Problem", "OK"], connectivity: ["Verbunden", "Getrennt"], _: ["Ein", "Aus"] },
+  de: { running: ["In Betrieb", "Nicht in Betrieb"], problem: ["Problem", "OK"], connectivity: ["Verbunden", "Getrennt"], _: ["Ein", "Aus"] },
   en: { running: ["Running", "Not running"], problem: ["Problem", "OK"], connectivity: ["Connected", "Disconnected"], _: ["On", "Off"] },
   nl: { running: ["Actief", "Niet actief"], problem: ["Probleem", "OK"], connectivity: ["Verbonden", "Verbroken"], _: ["Aan", "Uit"] },
 };

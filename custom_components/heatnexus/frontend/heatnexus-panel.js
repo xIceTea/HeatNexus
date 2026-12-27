@@ -305,9 +305,11 @@ class HeatNexusPanel extends Grundlage {
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
+    if (this._anordnungFehlt === undefined) this._anordnungFehlt = true;
     try {
       const neu = (await this._abrufen("heatnexus/anordnung")) || {};
       this._abrufGelungen("anordnung");
+      this._anordnungFehlt = false;
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();
@@ -803,6 +805,7 @@ class HeatNexusPanel extends Grundlage {
         if (reiter.schluessel === this._reiter && this._nachOben()) return;
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
+        this._hilfeSuchtexte = null;
         if (reiter.schluessel === "befund") this._befund = undefined;
         this._gebaut = false;
         this._zeichnen();

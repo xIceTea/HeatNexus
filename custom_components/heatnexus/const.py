@@ -479,6 +479,9 @@ ABRUF_FELDER = (
 )
 # Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
 AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
+# Daran erkennt die Automatik einen Eingriff von Hand: Betriebswahl, Raumsoll und Dauer.
+# Ohne Thermostat läse sie sonst höchstens die Auswertung, und die im langsameren Takt.
+AUTOMATIK_EINGRIFF = ("3/50", "1/1", "2/10")
 # Einstellwerte, die auch die Steuerung oder ihr Programm umstellt; sie bleiben im mittleren Takt.
 BETRIEBSWERTE = frozenset(
     {
@@ -493,6 +496,7 @@ BETRIEBSWERTE = frozenset(
 )
 # Schreiben auf die Adresse links bewegt die Werte rechts, wo keine kuratierte Taste sie nennt.
 FOLGEWERTE = {
+    "14/74": ("20/61",),  # Reinigung bestätigen -> Laufzeit bis Reinigung
     "43/77": ("43/78",),  # Warnlevel Lagerraum -> Befüllgrad Lagerraum
     "3/50": ("1/1",),  # Betriebswahl Heizkreis -> Raumtemperatur Soll
     "3/4": ("1/1",),  # Eco/Comfort Temperatur -> Raumtemperatur Soll

@@ -32,7 +32,7 @@ export const BefundBlickMixin = (Basis) =>
     }
 
     /**
-     * Ohne eigene Wahl: der Vorrat, die nächste Pflege, die jemand erledigen muss, die Pflege zu jeder Restlaufzeit,
+     * Ohne eigene Wahl: der eingetragene Vorrat, die nächste Pflege, die jemand erledigen muss, die Pflege zu jeder Restlaufzeit,
      * die deshalb im Systemstatus fehlt, jeder Hinweis und die Grenzwerte der Wärmepumpe; Ausgeblendetes fehlt.
      */
     _imBlickVorgabe(alle) {
@@ -44,7 +44,7 @@ export const BefundBlickMixin = (Basis) =>
         ? []
         : pflegeDerZeilen(this._statusRohzeilen(anlage), this._statusQuellen(anlage), alle.map((s) => this._statusKennwert(s)));
       const gewaehlt = [
-        stellen.find((s) => s.b.art === "brennstoff"),
+        stellen.find((s) => s.b.art === "brennstoff" && s.b.grund !== "vorrat"),
         naechste,
         ...stellen.filter((s) => statt.includes(this._befundKennung(s))),
         ...stellen.filter((s) => this._befundZaehltAlsHinweis(s)),
@@ -166,8 +166,9 @@ export const BefundBlickMixin = (Basis) =>
         return stelle || wert ? { kennung, stelle, wert } : null;
       };
       const gewaehlt = kennungen.map(eintrag).filter(Boolean);
-      // Gewählte Kacheln ohne Werte, etwa kurz nach einem Neustart: Die Karte wartet, statt nach einer Wahl zu fragen.
-      karte.hidden = !gewaehlt.length && (!stellen.length || (kennungen.length > 0 && !plus));
+      // Nach einer Wahl fragt die Karte nur, wenn jemand alles entfernt hat; ohne Werte oder Vorgabe wartet sie.
+      const abgewaehlt = this._imBlickEigen(anlage) && !kennungen.length;
+      karte.hidden = !gewaehlt.length && (!stellen.length || (!abgewaehlt && !plus));
       if (karte.hidden) return;
       const vorgabe = plus && this._imBlickEigen(anlage) ? this._imBlickVorgabe(stellen) : null;
       const entfernt = vorgabe ? vorgabe.filter((kennung) => !kennungen.includes(kennung)) : [];

@@ -28,12 +28,12 @@ EINGRIFFE = frozenset({Zustand.SONNENTAG, Zustand.NUR_WW, Zustand.HEIZPAUSE, Zus
 # Diese Zustände schützen oder halten an; sie warten auf keinen Takt.
 SOFORT = frozenset({Zustand.SICHERHEIT, Zustand.PAUSIERT, Zustand.FENSTER, Zustand.KEINE_DATEN})
 _IN_SICHT = {
-    Zustand.SONNENTAG: "Sonnentag in Sicht ({n} von {noetig}): {grund}",
-    Zustand.NUR_WW: "Nur Warmwasser in Sicht ({n} von {noetig}): {grund}",
-    Zustand.HEIZPAUSE: "Heizpause in Sicht ({n} von {noetig}): {grund}",
-    Zustand.ABWESEND: "Abwesend in Sicht ({n} von {noetig}): {grund}",
+    Zustand.SONNENTAG: "Bald Sonnentag ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.NUR_WW: "Bald nur Warmwasser ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.HEIZPAUSE: "Bald Heizpause ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.ABWESEND: "Bald Absenkung wegen Abwesenheit ({n} von {noetig} Prüfungen): {grund}",
 }
-_RUECKKEHR = "Rückkehr ins Programm in Sicht ({n} von {noetig}): {grund}"
+_RUECKKEHR = "Bald zurück ins Programm ({n} von {noetig} Prüfungen): {grund}"
 _HAELT = "Hält bis {zeit}, dann neu prüfen: {grund}"
 
 

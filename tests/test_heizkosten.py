@@ -14,6 +14,7 @@ pytestmark = requires_ha()
 HEUTE = date(2026, 1, 5)
 TAG = "2026-01-05"
 HYBRID, PUMPE, KESSEL, AEROWIN = "/1/60/2", "/1/60/1", "/1/60/0", "/1/61/1"
+OHNE_WERTE = SimpleNamespace(data={"devices": [], "oids": {}})
 
 
 def _hk():
@@ -177,13 +178,13 @@ def test_ein_neuer_heizwert_aendert_keine_gebuchten_tage(monkeypatch):
         lambda _a, _p, lager, _heute: {TAG: waerme / (lager["heizwert"] * lager["wirkungsgrad"])},
     )
     zeit = datetime(2026, 1, 5, 12, tzinfo=UTC)
-    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    heizkostenlauf.messen(OHNE_WERTE, archiv, 30, None, zeit)
     waerme = 118.4
-    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    heizkostenlauf.messen(OHNE_WERTE, archiv, 30, None, zeit)
     # 38,4 kWh Wärme sind 10 kg zu 400 €/t.
     assert (archiv.kosten[KESSEL][TAG]["kwh"], archiv.kosten[KESSEL][TAG]["ct"]) == (38.4, 400)
     lager["heizwert"] = 4200
-    heizkostenlauf.messen(None, archiv, 30, None, zeit)
+    heizkostenlauf.messen(OHNE_WERTE, archiv, 30, None, zeit)
     assert round(archiv.kosten[KESSEL][TAG]["ct"], 2) == 400
 
 
@@ -204,10 +205,42 @@ def test_ein_kessel_ohne_zaehler_zaehlt_schon_heute_und_seine_waerme_bleibt(monk
     for stunde in range(8, 11):
         zeit = datetime(2026, 1, 5, stunde, tzinfo=UTC)
         archiv.messen_kessel(KESSEL, zeit, {"kw": 19.2, "bh": 100 + stunde, "starts": 5})
-        heizkostenlauf.messen(None, archiv, 30, None, zeit)
+        heizkostenlauf.messen(OHNE_WERTE, archiv, 30, None, zeit)
     # Der erste Lauf setzt nur an; danach zwei volle Stunden mit zusammen 10 kg zu 400 €/t.
     tag = archiv.kosten_tage(KESSEL)[TAG]
     assert (tag["kwh"], tag["ct"]) == (38.4, 800)
+
+
+def test_ein_takt_ohne_kesselwerte_bucht_mit_den_letzten(monkeypatch):
+    """Ohne Brennstoff gälte Hackgut zum Pelletpreis, ohne Nennleistung ein verworfener Tag."""
+    from custom_components.heatnexus.befund import heizkostenlauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    gelesen = {f"{KESSEL}/38/127/0": "2", f"{KESSEL}/39/61/0": "25", f"{HYBRID}/54/2/0": "80"}
+    kessel = SimpleNamespace(prefix=KESSEL, fct_type=25, ohne_leistung=False)
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (None, 400))
+    archiv = Archiv()
+    vortag = "2026-01-04"
+    archiv.kosten[KESSEL] = {"2026-01-03": {"kwh": 0.0, "ct": 0.0, "waerme": 0.0}}
+    # 460 kWh in einer Betriebsstunde trägt kein Kessel mit 25 kW.
+    archiv.tage_k[KESSEL] = {
+        "2026-01-03": {"kwh": 0.0, "bh": 99},
+        vortag: {"kwh": 460.0, "bh": 100},
+    }
+    for stunde in range(8, 12):
+        zeit = datetime(2026, 1, 5, stunde, tzinfo=UTC)
+        archiv.messen_kessel(KESSEL, zeit, {"kw": 19.2, "bh": 100 + stunde, "starts": 5})
+        oids = dict.fromkeys(gelesen) if stunde == 10 else gelesen
+        anlage = SimpleNamespace(data={"devices": [], "oids": oids})
+        heizkostenlauf.messen(anlage, archiv, 30, None, zeit)
+    # Die gemerkten Werte überstehen auch einen Neustart.
+    assert Archiv.aus_dict(archiv.als_dict()).kosten_stand == archiv.kosten_stand
+    tage = archiv.kosten_tage(KESSEL)
+    assert tage.get(vortag, {"ct": 0})["ct"] == 0
+    # Drei volle Stunden sind 57,6 kWh aus 15 kg zu 400 €/t.
+    assert (tage[TAG]["kwh"], round(tage[TAG]["ct"], 1)) == (57.6, 600)
 
 
 def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
@@ -215,12 +248,14 @@ def test_die_waerme_eines_kessels_gilt_als_geschaetzt(monkeypatch):
     from custom_components.heatnexus.befund import heizkostenlauf
 
     kessel = SimpleNamespace(prefix=KESSEL, device_id="k", fct_type=9)
-    archiv = SimpleNamespace(kosten_tage=lambda _: {TAG: {"kwh": 20.0, "ct": 200.0}})
+    archiv = SimpleNamespace(
+        kosten_tage=lambda _: {TAG: {"kwh": 20.0, "ct": 200.0}}, kosten_stand={}
+    )
     monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _: [])
     monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _: [kessel])
     monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: {"art": "pellets"})
     monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (400.0, None))
-    b = heizkostenlauf.befund(None, archiv, False, HEUTE)
+    b = heizkostenlauf.befund(OHNE_WERTE, archiv, False, HEUTE)
     [zeile] = b["angaben"]["zeitraeume"]["heute"]["erzeuger"]
     assert (zeile["art"], zeile["geschaetzt"]) == ("pellets", True)
 

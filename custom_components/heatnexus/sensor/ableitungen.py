@@ -1,7 +1,7 @@
 """Sensoren für abgeleitete Werte: Zuwächse, Laufzeiten, Schaltpunkte, Abstände.
 
 Sie leben von einem anderen Datenpunkt und merken sich ihren Bezug über den
-Neustart; `zahl_aus_zustand` liest den gespeicherten Zustand zurück.
+Neustart; `endliche_zahl` liest den gespeicherten Zustand zurück.
 """
 
 from __future__ import annotations
@@ -19,11 +19,12 @@ from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..befund.kessellauf import lauf_luecke
+from ..client.gemeinsam import endliche_zahl
 from ..const import SIGNAL_ZAEHLER_NACHGETRAGEN
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from ..lon import pmx_status
-from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
+from .gemeinsam import DEVICE_CLASSES, anzeigezahl
 
 # Ältere Stände gelten am Tageswechsel nicht mehr als der Stand um Mitternacht.
 LUECKE_TAGESWECHSEL = timedelta(hours=2)
@@ -100,7 +101,7 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._basis = zahl_aus_zustand(alt.get("basis"))
+        self._basis = endliche_zahl(alt.get("basis"))
         self._marke = alt.get("marke")
         with contextlib.suppress(TypeError, ValueError):
             self._attr_last_reset = dt_util.parse_datetime(alt.get("last_reset") or "")
@@ -120,7 +121,7 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
             self._basis = round(self._basis + sprung, 6)
         if oid == self._oid and self._letzter is not None:
             self._letzter = (round(self._letzter[0] + sprung, 6), self._letzter[1])
-        if oid == self._ausloeser_oid and (marke := zahl_aus_zustand(self._marke)) is not None:
+        if oid == self._ausloeser_oid and (marke := endliche_zahl(self._marke)) is not None:
             self._marke = str(float(marke + sprung))
 
     @callback
@@ -223,8 +224,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         with contextlib.suppress(TypeError, ValueError):
             self._beginn = dt_util.parse_datetime(alt.get("beginn") or "")
             self._zuletzt = dt_util.parse_datetime(alt.get("zuletzt") or "")
-        self._letzte = zahl_aus_zustand(alt.get("letzte_dauer")) or 0.0
-        self._heute = zahl_aus_zustand(alt.get("heute")) or 0.0
+        self._letzte = endliche_zahl(alt.get("letzte_dauer")) or 0.0
+        self._heute = endliche_zahl(alt.get("heute")) or 0.0
         self._tag = alt.get("tag")
 
     @callback
@@ -332,7 +333,7 @@ class _BezugMerker(_StandMerker):
         alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._gehalten = zahl_aus_zustand(alt.get("bezug"))
+        self._gehalten = endliche_zahl(alt.get("bezug"))
         with contextlib.suppress(TypeError, ValueError):
             self._seit = dt_util.parse_datetime(alt.get("seit") or "")
 
@@ -379,7 +380,7 @@ class WindhagerSchaltpunktSensor(_BezugMerker, WindhagerEntity, SensorEntity):
         super().__init__(coordinator, device_info)
         self._hysterese_oid = device_info.get("ausloeser_oid")
         self._anteil = float(device_info.get("anteil") or 0)
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     @property
     def _anstehend(self) -> float | None:
@@ -399,7 +400,7 @@ class WindhagerSchaltpunktSensor(_BezugMerker, WindhagerEntity, SensorEntity):
     @property
     def _hysterese(self) -> float | None:
         """Der abgerufene Wert, sonst der beim Einlesen gelesene."""
-        live = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        live = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         return live if live is not None else self._hysterese_vorgabe
 
     @property
@@ -442,12 +443,12 @@ class WindhagerSchaltpunktAbstandSensor(_BezugMerker, WindhagerEntity, SensorEnt
         self._bezugs_oid = device_info.get("bezugs_oid")
         self._hysterese_oid = device_info.get("ausloeser_oid")
         self._anteil = float(device_info.get("anteil") or 0)
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     @property
     def _anstehend(self) -> float | None:
         """Eigene Adresse statt der Nachbarentität: Die ist dazuwählbar."""
-        return zahl_aus_zustand(get_oid_value(self.coordinator, self._bezugs_oid))
+        return endliche_zahl(get_oid_value(self.coordinator, self._bezugs_oid))
 
     async def async_added_to_hass(self) -> None:
         """Bezug und Hysterese mit abrufen, sie liegen auf der Serviceebene."""
@@ -466,7 +467,7 @@ class WindhagerSchaltpunktAbstandSensor(_BezugMerker, WindhagerEntity, SensorEnt
     def _schaltpunkt(self) -> float | None:
         """Bezugswert plus Anteil der Hysterese – dieselbe Rechnung wie dort."""
         bezug = self._bezug
-        hysterese = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        hysterese = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         if hysterese is None:
             hysterese = self._hysterese_vorgabe
         if not bezug or hysterese is None:
@@ -509,7 +510,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         self._soll_oid = device_info.get("soll_oid")
         self._hysterese_oid = device_info.get("hysterese_oid")
         self._zustand_oid = device_info.get("zustand_oid")
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     async def async_added_to_hass(self) -> None:
         """Die drei Hilfsadressen mit abrufen."""
@@ -539,7 +540,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         ist = self.float_value
-        soll = zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid))
+        soll = endliche_zahl(get_oid_value(self.coordinator, self._soll_oid))
         if ist is None or soll is None:
             return None
         # Eine Regel für beide Abstände: Kelvin bis zum nächsten Schaltpunkt,
@@ -547,7 +548,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         # davor der Sollwert abzüglich der Hysterese.
         if self._laedt:
             return round(soll - ist, 1)
-        hysterese = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        hysterese = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         if hysterese is None:
             hysterese = self._hysterese_vorgabe
         if hysterese is None:
@@ -559,7 +560,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         """Woraus sich der Abstand ergibt."""
         return {
             "ist": self.float_value,
-            "soll": zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid)),
+            "soll": endliche_zahl(get_oid_value(self.coordinator, self._soll_oid)),
             "laedt": self._laedt,
         }
 

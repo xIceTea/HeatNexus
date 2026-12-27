@@ -202,8 +202,11 @@ class TransportMixin:
 
     @property
     def basis(self) -> str:
-        """Anfang jeder URL an die Steuerung."""
-        return f"http://{netzadresse(self.host, self.port)}"
+        """Anfang jeder URL an die Steuerung.
+
+        Klein geschrieben: Die Anmeldung gilt sonst nicht für Adressen, die `yarl` nicht selbst umschreibt.
+        """
+        return f"http://{netzadresse(self.host, self.port)}".lower()
 
     # Codepages für Antworten, die kein UTF-8 sind. cp1252 liest die Umlaute der DOS-Codepage
     # cp850 (0x81–0x9A, „ß" auf 0xE1) ohne Fehler als Satzzeichen; es gilt die Deutung mit den

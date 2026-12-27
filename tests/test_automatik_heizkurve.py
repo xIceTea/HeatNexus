@@ -94,7 +94,7 @@ def test_nicht_tiefer_als_der_spielraum(m):
     stand = m.Stand(verschiebung=-1.0)
     ergebnis, schritte = laufen(m, ruhig(m), timedelta(hours=4), stand=stand, grenze_k=-1.0)
     assert schritte == []
-    assert "am Spielraum" in ergebnis.begruendung
+    assert "mehr Absenkung ist nicht erlaubt" in ergebnis.begruendung
 
 
 def test_ein_kleinerer_spielraum_holt_eine_tiefere_verschiebung_zurueck(m):
@@ -592,6 +592,17 @@ def eingaben(na, **felder):
 
 
 RUHIG = zeile("heat", current_temperature=21.0, temperature=21.0, heating_power=20.0)
+
+
+@pytest.mark.parametrize("beginn_h", [0, 60])
+def test_ein_defekter_aussenfuehler_verschiebt_die_gedaempfte_temperatur_nicht(na, beginn_h):
+    """Auch am ersten Tag, aus dem der Anfangswert kommt."""
+    e = eingaben(na)
+    beginn = e.von + timedelta(hours=beginn_h)
+    zeilen = [zeile("5.0"), zeile("-127.0"), zeile("5.0")]
+    zeilen[1].last_updated, zeilen[2].last_updated = beginn, beginn + timedelta(hours=1)
+
+    assert set(na._gedaempft(e, na.Reihe(zeilen))) == {5.0}
 
 
 def test_ein_ruhiges_thermostat_ohne_neue_zeile_zaehlt_alle_tage(na):

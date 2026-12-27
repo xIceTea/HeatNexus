@@ -277,6 +277,28 @@ async def test_nachrechnen_wartet_auf_die_eingelesene_anlage(hass, monkeypatch):
     await verwaltung.eintrag_stoppen(eintrag)
 
 
+async def test_nach_dem_einlesen_steht_der_restwert_sofort_da(hass, monkeypatch):
+    """Der erste Takt kommt erst nach fünf Minuten; gezählt wird bis dahin nichts."""
+    koordinator = Coordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_zaehler(sammler)
+    gezaehlt = []
+    monkeypatch.setattr(sammler, "_quellen_zaehlen", lambda *_: gezaehlt.append(1))
+    monkeypatch.setattr(sammler.archiv, "messen_kessel", lambda *_: gezaehlt.append(1))
+    try:
+        koordinator.last_update_success = False
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert "rest" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.last_update_success = True
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["rest"] == 140.0
+        assert sammler.befund("SN1-1-0", "pflege_hauptreinigung")["grund"] != "pflege"
+        assert not gezaehlt
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+
+
 async def test_nachrechnen_nur_fuer_veraltete_teile(hass, anlage, monkeypatch):
     """Ist nur der Stand des Abgasteils veraltet, fragt die Statistik nur dessen Reihen ab."""
     from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
@@ -776,6 +798,40 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
+@pytest.mark.parametrize("mit_voriger", [True, False])
+async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
+    hass, anlage, monkeypatch, mit_voriger
+):
+    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand davor zurück."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege, quellenziele
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 200.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    davor = heute - timedelta(days=20)
+    stand = (
+        pflege.laufzeit_erledigt({}, davor, 200.0)
+        if mit_voriger
+        else pflege.laufzeit_gesetzt({}, 200.0, davor, 200.0)
+    )
+    for tage in range(19, 0, -1):
+        stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)
+    stand = pflege.laufzeit_erledigt(stand, heute, 200.0)
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", stand)
+
+    await datum.async_erledigung_loeschen(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert eintrag["rest"] == 200.0 - 19 * 9.0
+    assert eintrag.get("zuletzt") == (str(davor) if mit_voriger else None)
+
+
 async def test_purowin_bekommt_keine_taste(hass, anlage):
     from custom_components.heatnexus.befund import pflege_entitaeten as pe
 
@@ -919,6 +975,41 @@ async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage
     await hass.async_block_till_done()
     assert zweiter.native_value == pytest.approx(600.0, abs=1.0)
     assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
+
+
+async def test_brennstoffenergie_zaehlt_ohne_kesselwerte_mit_den_letzten(hass, anlage, monkeypatch):
+    """Ohne Brennstoff gälte Hackgut mit 745 kWh, ohne Nennleistung ein Tag, den kein Kessel trägt."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    sammler.coordinator.data["oids"] |= {f"{KESSEL}/38/127/0": "2", f"{KESSEL}/39/61/0": "15"}
+    heute = dt_util.now().date()
+    vorgestern, gestern = ((heute - timedelta(days=n)).isoformat() for n in (2, 1))
+    sammler.archiv.tage_k[KESSEL] = {vorgestern: {"kwh": 0.0, "bh": 100.0}}
+    sensoren = []
+    be.anmelden_sensor(hass, eintrag, sensoren.extend)
+    sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+    sensor.hass = hass
+    sensor._stand = {"kwh": 0.0, "ab": vorgestern, "gebucht": {}}
+    sensor._buchen()
+    gemerkt = sensor.extra_restore_state_data.as_dict()["kessel"]
+    assert (gemerkt["/38/127/0"], gemerkt["/39/61/0"]) == (2.0, 15.0)
+
+    sammler.coordinator.data["oids"] |= dict.fromkeys((f"{KESSEL}/38/127/0", f"{KESSEL}/39/61/0"))
+    sammler.archiv.tage_k[KESSEL][gestern] = {"kwh": 400.0, "bh": 102.0}
+    benutzt = []
+    echt = be.brennstoff.energie_buchen
+    monkeypatch.setattr(
+        be.brennstoff,
+        "energie_buchen",
+        lambda stand, lager, *rest: benutzt.append(lager["art"]) or echt(stand, lager, *rest),
+    )
+    sensor._buchen()
+    assert (benutzt, sensor.native_value) == (["pellets"], 0.0)
 
 
 def _antwort(wert):

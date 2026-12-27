@@ -6,6 +6,7 @@ Gespeichert wird nur eine Abweichung; „automatisch“ hat keinen Schlüssel.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -50,6 +51,7 @@ async def _anlage(
     monkeypatch.setattr(c, "_read_function_menus", menues)
     monkeypatch.setattr(c, "_lese_nv", adressraum)
     monkeypatch.setattr(c, "_statische_adressen", _keine_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", _baureihe.keine_geraetetexte)
     await c._discover()
     return c

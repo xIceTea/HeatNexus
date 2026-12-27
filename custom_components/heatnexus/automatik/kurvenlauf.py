@@ -219,6 +219,7 @@ class KurveMixin:
     def _kurve_wartet(self, lage: regel.Lage, bloecke: Any) -> str | None:
         """Warum die Heizkurve jetzt keinen Schritt macht; ihre Verschiebung bleibt."""
         gruende = (
+            (lage.stumm, "Steuerung antwortet nicht"),
             (lage.betriebsart == regel.ABSENKBETRIEB, "Absenkbetrieb"),
             (bloecke is None, "Zeitprogramm nicht gelesen"),
             (lage.vl_soll is not None and lage.vl_soll <= 0, "Heizkreis an der Steuerung aus"),

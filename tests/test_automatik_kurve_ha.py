@@ -358,7 +358,11 @@ async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenari
     sz.oids[f"{PREFIX}/0/1/0"] = "20.5"
     sz.oids[f"{PREFIX}/3/7/0"] = "0"
     abgemeldet: list[str] = []
-    monkeypatch.setattr(sz.coordinator.client, "unregister_poll_oid", abgemeldet.append)
+    monkeypatch.setattr(
+        sz.coordinator.client,
+        "unregister_poll_oid",
+        lambda oid, klasse=None: abgemeldet.append(oid),
+    )
     await sz.laufzeit.auswerten()
     sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
     await sz.laufzeit.auswerten()
@@ -585,7 +589,9 @@ async def test_mit_sieben_tagen_verlauf_schreibt_sie_sofort(hass, szenario, monk
     assert eintraege and {e["art"] for e in eintraege} == {"haette"}
     zeiten = [datetime.fromisoformat(e["zeit"]) for e in sz.laufzeit.steller.stand.protokoll]
     assert zeiten == sorted(zeiten, reverse=True)
-    assert _zusammenfassungen(sz)[0].endswith("Die Automatik schreibt die Heizkurve ab sofort.")
+    assert _zusammenfassungen(sz)[0].endswith(
+        "Ab sofort stellt die Automatik die Heizkurve selbst."
+    )
     gespeichert = sz.verwaltung._daten["heizkreise"][ha.HEIZKREIS]["konfig"]["heizkurve"]
     assert gespeichert["vorlauf"]["tage"] == 7
 
