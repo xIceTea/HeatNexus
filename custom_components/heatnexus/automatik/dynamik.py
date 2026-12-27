@@ -7,7 +7,7 @@ Reine Funktionen, ohne Home Assistant.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from .profile import Werte
 from .regel import (
@@ -20,6 +20,8 @@ from .regel import (
     Zustand,
     absenkung_laeuft,
     abweichung,
+    dauer,
+    nach_minuten,
     soll_bezug,
     zustand_aus,
 )
@@ -106,7 +108,11 @@ def _dringend(
 
 
 def _gilt(kandidat: Entscheidung, jetzt: datetime, w: Werte) -> Ergebnis:
-    return Ergebnis(kandidat, Verlauf(halten_bis=jetzt + timedelta(minutes=w.halten_min)))
+    return Ergebnis(kandidat, Verlauf(halten_bis=nach_minuten(jetzt, w.halten_min)))
+
+
+def _haelt(bis: datetime | None, jetzt: datetime) -> bool:
+    return bis is not None and dauer(jetzt, bis).total_seconds() > 0
 
 
 def _bleiben(
@@ -138,7 +144,7 @@ def _zaehlt_als(kandidat: Entscheidung, vorher: Zustand) -> Zustand:
 
 def _wartend(kandidat: Entscheidung, verlauf: Verlauf, jetzt: datetime, w: Werte) -> Verlauf:
     """Im Brand zählen die Takte weiter; zwischen zwei kurzen Läufen reichten sie sonst nie."""
-    if verlauf.halten_bis is not None and jetzt < verlauf.halten_bis:
+    if _haelt(verlauf.halten_bis, jetzt):
         return Verlauf(halten_bis=verlauf.halten_bis)
     zaehler = verlauf.zaehler if verlauf.kandidat is kandidat.wartet else 0
     return Verlauf(kandidat.wartet, min(zaehler + 1, w.beginn_laeufe), verlauf.halten_bis)
@@ -165,7 +171,7 @@ def stabilisieren(
     if erzwingen or kandidat.wartet is not None or _dringend(kandidat, vorher, lage, alt, w):
         return _gilt(kandidat, jetzt, w)
     noetig = w.beginn_laeufe if kandidat.zustand in EINGRIFFE else w.ende_laeufe
-    if halten is not None and jetzt < halten:
+    if _haelt(halten, jetzt):
         a = Anstehend(kandidat.zustand, 0, noetig, halten)
         return _bleiben(kandidat, alt, vorher, a, Verlauf(halten_bis=halten), lage)
     ziel = _zaehlt_als(kandidat, vorher)

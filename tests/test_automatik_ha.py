@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import json
 import logging
 import math
@@ -1436,6 +1436,23 @@ async def test_raeume_gelten_erst_nach_zwei_stunden_ohne_anforderung_als_ruhig(
     freezer.tick(timedelta(minutes=30))
     await laufzeit.auswerten()
     assert laufzeit.lage.ruhig is False
+
+
+@pytest.mark.parametrize("tag", [(2027, 3, 28), (2026, 10, 25)], ids=["fruehjahr", "herbst"])
+def test_die_ruhe_der_raeume_zaehlt_an_der_umstellung_echte_zeit(tag):
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    zuletzt = datetime(*tag, 0, 30, tzinfo=UTC)
+    wien = ZoneInfo("Europe/Vienna")
+    lauf = SimpleNamespace(
+        konfig={"raeume": ["climate.bad"]},
+        werte=SimpleNamespace(ruhe_h=2.0),
+        anforderung_zuletzt=zuletzt.astimezone(wien),
+    )
+    nach = [(zuletzt + timedelta(minutes=n)).astimezone(wien) for n in (90, 119, 120, 150)]
+    assert [Laufzeit._ruhig(lauf, zeit) for zeit in nach] == [False, False, True, True]
 
 
 async def test_temperaturfuehler_zaehlen_gegen_die_wunschtemperatur_ohne_anforderung(szenario):

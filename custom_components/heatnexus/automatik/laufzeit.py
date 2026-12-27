@@ -1521,7 +1521,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Ob seit zwei Stunden kein Thermostat Wärme anfordert; ohne Thermostat `None`."""
         if not eingaben.hat_thermostat(self.konfig["raeume"]):
             return None
-        return jetzt - self.anforderung_zuletzt >= timedelta(hours=self.werte.ruhe_h)
+        ruhe = regel.dauer(self.anforderung_zuletzt, jetzt)
+        return ruhe >= timedelta(hours=self.werte.ruhe_h)
 
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
