@@ -110,6 +110,46 @@ async def test_ohne_datum_zaehlt_die_tageszeit(nachfrage, uhrzeit, erwartet):
     assert uhren["/1/60/0"]["abweichung_s"] == erwartet
 
 
+@pytest.mark.parametrize(
+    ("daten", "erwartet", "gelesen"),
+    [(["06.12.2026", "07.12.2026"], -2, 2), (["06.12.2026", "06.12.2026"], -86402, 2)],
+)
+async def test_um_mitternacht_zaehlt_das_neue_datum(nachfrage, daten, erwartet, gelesen):
+    """Datum vor, Uhrzeit nach Mitternacht gelesen: kein Tag Abweichung; ein falsches Datum bleibt einer."""
+    from homeassistant.util import dt as dt_util
+
+    jetzt = datetime(2026, 12, 7, 0, 0, 2, tzinfo=dt_util.get_default_time_zone())
+    client = _uhren_client({"/1/15/0/2/70/0": daten[0], "/1/15/0/2/72/0": "00:00"})
+    folge, lesen = iter(daten), client.datapoint_vom_bus
+
+    async def datapoint_vom_bus(oid):
+        antwort = await lesen(oid)
+        return ({"value": next(folge)}, 200) if oid.endswith("/2/70/0") else antwort
+
+    client.datapoint_vom_bus = datapoint_vom_bus
+    uhren = await nachfrage.moduluhren(client, jetzt)
+    assert uhren["/1/15/0"]["abweichung_s"] == erwartet
+    assert sum(pfad.endswith("/2/70/0") for pfad in client.gefragt) == gelesen
+
+
+async def test_verglichen_wird_mit_dem_augenblick_des_lesens(nachfrage, freezer):
+    """Antworten die Module langsam, geht das letzte nicht scheinbar vor."""
+    from homeassistant.util import dt as dt_util
+
+    zone = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2026, 12, 6, 10, 0, tzinfo=zone))
+    werte = {f"/1/{k}/0/2/72/0": "" for k in (15, 16, 60)}
+    client = _uhren_client(werte)
+
+    async def datapoint_vom_bus(oid):
+        freezer.tick(180)
+        return {"value": dt_util.now().strftime("%H:%M")}, 200
+
+    client.datapoint_vom_bus = datapoint_vom_bus
+    uhren = await nachfrage.moduluhren(client)
+    assert {u["abweichung_s"] for u in uhren.values()} == {0}
+
+
 async def test_eine_nicht_gestellte_uhr_hat_keine_abweichung(nachfrage):
     """`00.00.0000` ist kein Datum; dann steht keine Abweichung da."""
     werte = {"/1/15/0/2/70/0": "00.00.0000", "/1/15/0/2/72/0": "00:00"}
