@@ -25,6 +25,26 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
+- Automatik: „Nur Warmwasser“ endet kurz nach Mitternacht nicht mehr wegen eines einzelnen kalten Messwerts.
+- Automatik: Laufzeiten stimmen auch nach einem Neustart und am Tag der Zeitumstellung.
+- Adaptive Heizkurve: In den Nächten der Zeitumstellung stimmen Schaltpunkt und Wartezeiten.
+- Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
+- Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
+- Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
+- Auswertung: Starts, Stunden und Stromkosten stehen nach einem Ausfall nicht mehr alle an einem Tag.
+- „Zuwachs heute“ zeigt nach einem Neustart nicht mehr den Wert von gestern.
+- Brennstoff: Der Vorrat zieht jetzt auch den Verbrauch am Tag der Befüllung ab.
+- Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
+- Uhrzeiten ohne eingestellten Wert, etwa „Beginn Sperrzeit“ am BioWIN, lassen sich jetzt einstellen.
+- Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
+- Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
+- Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
+- Steuerung: Temperaturen haben wie in der Übersicht eine Nachkommastelle.
+- Schaubild: In schmalen Karten verdecken die Werte die Solaranlage nicht mehr.
+- Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
+- Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.
+- Wartung: Ein selbst gewähltes Abfrageintervall wird nicht mehr auf ganze Stunden gerundet.
 
 ## [1.18.0-beta.3] - 2026-12-27
 
