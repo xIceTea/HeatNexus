@@ -14,13 +14,13 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 
 ### Neu
 
+- BioWIN: Weitere Werte der Werksebene haben jetzt einen Namen, etwa „Brennstoffmenge bis Reinigung“.
+- BioWIN, DuoWIN, PuroWIN: Bei Brennerläufen steht, wofür der Kessel geheizt hat, sofern bekannt.
 - Panel: Am Handy lässt sich mit einem Wisch zwischen den Reitern wechseln.
 - Hilfe: Themen wie „Raumtemperatur“ oder „Warmwasser“ führen direkt zur passenden Karte.
 - Hilfe: Die Suche findet neben Begriffen auch Aufgaben, zum Beispiel „duschen“ oder „Asche“.
 - Vorrat: Weicht der berechnete Verbrauch ab, lässt er sich in Prozent korrigieren.
-- BioWIN, DuoWIN, PuroWIN: Bei Brennerläufen steht, wofür der Kessel geheizt hat, sofern bekannt.
 - Steuerung: Mit der Behaglichkeitskorrektur lässt sich die Raumtemperatur dauerhaft um bis zu 3 K anpassen.
-- BioWIN: Weitere Werte der Werksebene haben jetzt einen Namen, etwa „Brennstoffmenge bis Reinigung“.
 - Der Diagnose-Export enthält die Kesselwerte bei den letzten zehn Störungen.
 - Auswertung: „Räume am Ziel“ gibt es auch als Sensor.
 
@@ -47,12 +47,13 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 
 **Auswertung und Vorrat**
+- BioWIN, PuroWIN: „Erledigt“ an der Kachel bestätigt die Reinigung jetzt auch am Kessel.
+- PuroWIN: Beim Vorratsbehälter steht nur noch der Füllstand, etwa „Teilgefüllt“.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
 - Auswertung und Wartung: Alle Fenster sind gleich aufgebaut, Listen klappen darunter auf.
 - Auswertung: Verlässlichkeit, Vergleichswerte und Quelle stehen im Fenster unter „Details“.
 - Auswertung und Wartung: Die Kacheln zeigen nur noch das Wichtigste, Einzelheiten stehen im Fenster.
 - Vorrat: Ist noch keiner bekannt, heißt die Taste „Lieferung eintragen“.
-- PuroWIN: Beim Vorratsbehälter steht nur noch der Füllstand, etwa „Teilgefüllt“.
 - Wartung: Unter „Meldungen“ steht „Fehler 346“ statt „FE 346“.
 - Pflege und Vorrat: Der farbige Teil des Balkens zeigt, was noch übrig ist.
 - Dashboard: Das Badge des Vorratsbehälters heißt jetzt „Vorratsbehälter“ statt „Vorrat“.
@@ -60,7 +61,6 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - Vorrat: Lieferung und gezählter Bestand lassen sich im selben Fenster eintragen.
 - Vorrat und Erledigungen: Beim Eintragen und Löschen wird nicht mehr doppelt nachgefragt.
 - Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
-- BioWIN, PuroWIN: „Erledigt“ an der Kachel bestätigt die Reinigung jetzt auch am Kessel.
 - Nach „Erledigt“ ist an der Kachel zu sehen, wann der neue Stand vom Kessel kommt.
 - Auswertung: Kennwerte ohne Ergebnis zeigen, wie viele Tage schon gezählt sind.
 - Wartung: Die Karte „Zu tun“ erscheint nur noch, wenn etwas ansteht.
@@ -80,6 +80,8 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 ### Behoben
 
 **Übersicht und Eingaben**
+- PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
+- AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
 - Nach dem Einrichten ohne InfoWIN Touch bleibt die Übersicht nicht mehr leer.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Wärmequellen: Eine ungültige Zahl wird jetzt gemeldet, der gespeicherte Wert bleibt erhalten.
@@ -90,9 +92,7 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - Werte aus der Menüansicht bleiben eingeschaltet, wenn sich der gewählte Umfang ändert.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
-- AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
 - Strompreis: „Zum Tarif“ fehlt, wenn der Reiter „Steuerung“ ausgeblendet ist.
-- PuroWIN: „Erledigt“ bei „Asche entleeren“ setzt den Zähler am Kessel zurück.
 - Schnellzugriff und Steuerung: Das Umstellen des Brennstoffs muss jetzt bestätigt werden.
 - Vorrat: Ein berichtigter Bestand verfälscht die Verbrauchsberechnung nicht mehr.
 - Bei einer Eingabe außerhalb der Grenzen bleibt das Fenster offen und nennt den erlaubten Bereich.
@@ -112,6 +112,7 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
 
 **Automatik**
+- AeroWIN: Nach einem Neustart von Home Assistant wird der Energy Pilot fertig umgestellt.
 - Beim Ausschalten bleibt eine von Hand gesetzte Vorgabe am Bediengerät stehen.
 - Der Start gelingt auch, wenn der eigene Außenfühler keinen gültigen Messwert liefert.
 - Nach dem Umbenennen eines Raums bleiben Hausmodell und Heizkurve erhalten.
@@ -144,9 +145,14 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
 - Home Assistant 2027.1: Die Einrichtung gelingt auch bei voller Festplatte.
 - Bei voller Festplatte werden Energy Pilot und Strompreis am Hybridmanager nicht mehr umgestellt.
-- AeroWIN: Nach einem Neustart von Home Assistant wird der Energy Pilot fertig umgestellt.
 
 **Auswertung und Zähler**
+- BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
+- BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
+- BioWIN, DuoWIN: Restmengen und Sollwerte in kg haben kein „heute“ und „seit Start“ mehr.
+- BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
+- LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
+- AeroWIN Klassik, Premium: Die Auswertung nennt den mittleren COP nicht mehr Arbeitszahl.
 - Wartung: Beim Kaminkehrer erscheinen auch frühere Einsätze aus der Langzeitstatistik.
 - Wartung: Nach dem Löschen einer Erledigung stimmen auch die Stunden bis zur nächsten Reinigung.
 - „Zählerstand nachtragen“ rechnet richtig, wenn der Sensor eine andere Einheit anzeigt.
@@ -159,30 +165,24 @@ Die Übersicht ist neu gestaltet: Heizkreise und Warmwasser stehen jetzt zusamme
 - Strompreise in der Währung von Home Assistant werden erkannt, etwa in SEK oder CHF.
 - Ein Strompreis in einer anderen Währung zählt nicht mehr als eigene.
 - „Letzte Befüllung“ springt nach einem Neustart nicht mehr auf die Startzeit.
-- LogWIN: Weiterlaufende Betriebsstunden stehen im Logbuch nicht mehr als geänderte Einstellung.
-- BioWIN 2: Der Termin der Ascheaustragung stimmt auch, wenn die eingestellte Menge verringert wurde.
 - Lässt sich ein Teil der Auswertung nicht berechnen, erscheinen die übrigen weiterhin.
-- AeroWIN Klassik, Premium: Die Auswertung nennt den mittleren COP nicht mehr Arbeitszahl.
 - Meldet die Steuerung für einen Gesamtzähler einmal 0, bleiben „heute“ und die Langzeitstatistik richtig.
 - Beginnt ein Zähler wieder bei 0, bleibt der Tageswert in der Langzeitstatistik erhalten.
 - Die Nachrechnung aus der Langzeitstatistik wartet, bis die Anlage vollständig eingelesen ist.
 - Zählerstände können nur noch Administratoren nachtragen.
-- BioWIN, DuoWIN: Restmengen und Sollwerte in kg haben kein „heute“ und „seit Start“ mehr.
-- BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
-- BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
 
 **Strompreis und Heizkosten**
+- AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
+- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, wird die Preiskategorie später neutral gestellt.
+- AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
+- AeroWIN: Eine alte Preiskategorie bleibt nach einem Lesefehler höchstens eine Stunde stehen.
 - Preise und Heizkosten stehen in der Währung von Home Assistant statt immer in Euro.
 - Kessel ohne Brennstoffzähler zählen bei den Heizkosten schon am laufenden Tag.
 - Eine gelernte Lieferkorrektur verändert die erzeugte Wärme nicht mehr.
 - Nach einem Ausfall des Stromzählers erscheint keine Wärme mehr ohne Kosten.
-- AeroWIN: Nach dem Abschalten des Stromtarifs wird die Preiskategorie auch nach einem Neustart neutral gestellt.
-- AeroWIN: Antwortet die Anlage beim ersten Stromtarif nicht, wird die Preiskategorie später neutral gestellt.
 - Ein zurückgenommener Sack zählt bei den Heizkosten nicht mehr mit.
 - Ein kurz fehlender Kesselwert bucht bei den Heizkosten keine zu hohen Beträge mehr.
 - Wärmepumpe: „Starts je Stunde“ stimmt auch in der Nacht der Umstellung auf Winterzeit.
-- AeroWIN: Eine von Hand geänderte Preiskategorie bleibt beim Abschalten des Stromtarifs stehen.
-- AeroWIN: Eine alte Preiskategorie bleibt nach einem Lesefehler höchstens eine Stunde stehen.
 
 **Steuerung**
 - Thermostat: Eine Vorgabe endet auch richtig, wenn die Anlage beim Neustart nicht erreichbar war.
