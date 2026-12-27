@@ -126,7 +126,7 @@ const FAELLE = {
       return gruende;
     };
     assert.deepEqual(await absage(50.3), ["schon 50,3\u202f°C, lädt erst unter 50\u202f°C"]);
-    assert.deepEqual(await absage(63), ["schon 63\u202f°C, lädt erst unter 50\u202f°C"]);
+    assert.deepEqual(await absage(62.7), ["schon 63\u202f°C, lädt erst unter 50\u202f°C"]);
   },
 
   /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */
