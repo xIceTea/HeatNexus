@@ -134,6 +134,19 @@ const FAELLE = {
     assert.deepEqual(await absage(121.9, 131, "°F"), []);
   },
 
+  /** Der Balken im geöffneten Editor schreibt Werte im Zahlenformat des Panels, nicht in dem des Browsers. */
+  editorbalken() {
+    for (const [sprache, soll] of [["de", "20,5\u00a0°C"], ["en", "20.5\u00a0°C"]]) {
+      const element = panel({ sprache });
+      const programm = { entity: "sensor.p1" };
+      const bloecke = [{ tage: ["Mo"], punkte: [{ zeit: 0, wert: 20.5 }] }];
+      element._zpOffen = element._zeileBinden(programm, { stelle: 0, ...bloecke[0] }, bloecke);
+      const editor = element._zeileneditor(programm, bloecke, { min: 16, max: 25, schalt: false }, null, sprache);
+      const tipps = editor.querySelector(".zp-ze-vorschau").querySelectorAll(".zp-stueck").map((stueck) => stueck.dataset.tipp);
+      assert.deepEqual(tipps.map((tipp) => tipp.replace("\u202f", "\u00a0")), [`00:00–24:00 · ${soll}`]);
+    }
+  },
+
   /** Dieselbe Uhrzeit steht als Schaltzeit, Restzeit und Zeitpunkt in derselben Schreibweise. */
   uhrzeit() {
     const wahlen = [["de", "language", "06:30"], ["en", "language", "6:30 AM"], ["nl", "language", "06:30"], ["en", "24", "06:30"], ["de", "12", "6:30 AM"]];
