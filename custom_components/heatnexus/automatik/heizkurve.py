@@ -607,7 +607,7 @@ def takt(
     """Ein Takt: Spuren fortschreiben, Kennzahlen zählen, dann halten, senken oder heben."""
     s = s or Schwellen()
     # Mit fester Verschiebung ergeben Differenzen echte Zeit, auch über die Zeitumstellung.
-    u = replace(u, jetzt=u.jetzt.astimezone(timezone(u.jetzt.utcoffset())))
+    u = replace(u, jetzt=u.jetzt.astimezone(timezone(u.jetzt.utcoffset() or timedelta())))
     stand = _tag_wechseln(stand, u.jetzt, s)
     spuren = spuren_fortschreiben(spuren, proben, u.jetzt, s)
     bild = _bild(spuren, proben, u.jetzt, s)

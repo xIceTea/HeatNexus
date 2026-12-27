@@ -204,3 +204,39 @@ def test_der_nachlauf_des_raumsolls_zaehlt_echte_minuten(start):
     lauf = SimpleNamespace(_soll_ersatz=(18.0, 21.0, seit), _wert=lambda _: 18.0)
     assert Laufzeit._soll(lauf, _echt(seit, 8)) == 21.0
     assert Laufzeit._soll(lauf, _echt(seit, 12)) == 18.0
+
+
+@requires_ha()
+def test_nach_dem_neustart_gilt_die_wartezeit_der_abwesenheit_als_um():
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    weg = SimpleNamespace(state="not_home")
+    lauf = SimpleNamespace(
+        konfig={"personen": ["person.a"]},
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda _: weg)),
+        gedaechtnis=SimpleNamespace(absenkung_art="abwesend", absenkung_bis=_echt(HERBST, 60)),
+        _weg_seit=None,
+    )
+    assert Laufzeit._abwesend(lauf, HERBST) is True
+    # Endet die Absenkung kurz danach, sind trotzdem weiter alle weg.
+    lauf.gedaechtnis = SimpleNamespace(absenkung_art=None, absenkung_bis=None)
+    assert Laufzeit._abwesend(lauf, _echt(HERBST, 5)) is True
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_ein_temperatursturz_haelt_echte_dreissig_minuten(start, monkeypatch):
+    from custom_components.heatnexus.automatik import laufzeit
+
+    sturz = _echt(start, 110 if start is FRUEHJAHR else 170)
+    monkeypatch.setattr(laufzeit.dt_util, "now", lambda: sturz)
+    lauf = SimpleNamespace(
+        konfig={"fenster_erkennung": True},
+        werte=SimpleNamespace(fenster_k_je_h=3.0),
+        _raum=lambda: 20.0,
+        _verlauf=[(sturz.timestamp() - 600, 21.0)],
+        _fenster_bis=None,
+    )
+    laufzeit.Laufzeit._raum_verfolgen(lauf)
+    assert laufzeit.Laufzeit._sturz_haelt(lauf, _echt(sturz, 29)) is True
+    assert laufzeit.Laufzeit._sturz_haelt(lauf, _echt(sturz, 31)) is False

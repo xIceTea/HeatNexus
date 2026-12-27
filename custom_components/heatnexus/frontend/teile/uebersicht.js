@@ -326,13 +326,14 @@ export const UebersichtMixin = (Basis) =>
 
   /**
    * Wann die Restzeit gelesen wurde. `last_updated` rückt auch mit anderen Attributen vor;
-   * die Restzeit zählt minütlich herunter, frisch gelesen ist deshalb nur ein neuer Wert.
+   * die Restzeit zählt minütlich herunter. Neu ist sie mit einem anderen Wert oder Sollwert.
    */
-  _vorgabeGelesen({ entity_id: entity, last_updated: zeit }, minuten) {
+  _vorgabeGelesen({ entity_id: entity, last_updated: zeit, attributes: { temperature: soll } }, minuten) {
     const seit = Date.parse(zeit) || Date.now();
     const bekannt = this._vorgaben.get(entity);
-    if (bekannt && bekannt.minuten === minuten && seit - bekannt.seit <= ABRUF_HOECHSTENS_MS) return bekannt.seit;
-    if (entity) this._vorgaben.set(entity, { minuten, seit });
+    const dieselbe = bekannt && bekannt.minuten === minuten && bekannt.soll === soll;
+    if (dieselbe && seit - bekannt.seit <= ABRUF_HOECHSTENS_MS) return bekannt.seit;
+    if (entity) this._vorgaben.set(entity, { minuten, soll, seit });
     return seit;
   }
 

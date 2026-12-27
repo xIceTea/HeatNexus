@@ -32,13 +32,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
 - Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
 - Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
-- Auswertung: Starts, Stunden und Stromkosten stehen nach einem Ausfall nicht mehr alle an einem Tag.
+- Auswertung: Starts und Stunden stehen nach einem Ausfall nicht mehr alle an einem Tag.
+- Heizkosten: Strom aus einem langen Ausfall zählt nicht mehr zum Tag der Rückkehr.
 - „Zuwachs heute“ zeigt nach einem Neustart nicht mehr den Wert von gestern.
 - Brennstoff: Der Vorrat zieht jetzt auch den Verbrauch am Tag der Befüllung ab.
 - Brennstoff: „Verbrauch je Tag“ zeigt Mengen ab 1 auf Englisch mit Dezimalpunkt.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
-- Uhrzeiten ohne eingestellten Wert, etwa „Beginn Sperrzeit“ am BioWIN, lassen sich jetzt einstellen.
 - Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.

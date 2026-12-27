@@ -75,7 +75,7 @@ PROGNOSE_TAKT = timedelta(hours=1)
 PROGNOSE_MAX_ALTER = timedelta(hours=6)
 # Bleibt die Prognose aus, wird sie in diesem Abstand wieder gefragt, bis eine kommt.
 PROGNOSE_WIEDERHOLEN_S = 120
-ABWESEND_NACH = timedelta(minutes=30)
+ABWESEND_NACH_MIN = 30
 # Ein ausgefallener Fühler meldet in HA seinen letzten Wert weiter; bleibt er so lange gleich, zählt er nicht.
 RAUM_VERALTET = timedelta(hours=12)
 STUFEN_FRISCH = timedelta(hours=3)
@@ -83,7 +83,7 @@ STUFEN_FRISCH = timedelta(hours=3)
 AUSSEN_LUECKE_S = 2 * 3600.0
 # Danach sagt der alte Stand ohne Prognose nichts mehr; die Dämpfung beginnt neu.
 AUSSEN_VERALTET_S = 24 * 3600.0
-FENSTER_DAUER = timedelta(minutes=30)
+FENSTER_DAUER_MIN = 30
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
 # So lange wartet eine Rücknahme höchstens auf frische Werte.
@@ -1684,7 +1684,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.konfig.get("fenster_erkennung") and eingaben.temperatursturz(
             list(self._verlauf), self.werte.fenster_k_je_h
         ):
-            self._fenster_bis = jetzt + FENSTER_DAUER
+            self._fenster_bis = regel.nach_minuten(jetzt, FENSTER_DAUER_MIN)
+
+    def _sturz_haelt(self, jetzt: datetime) -> bool:
+        """Ob ein erkannter Temperatursturz noch als offenes Fenster gilt."""
+        bis = self._fenster_bis
+        return bis is not None and regel.dauer(jetzt, bis) > timedelta()
 
     def _offene_fenster(self) -> list[tuple[datetime, str]]:
         """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""
@@ -1712,8 +1717,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._weg_seit = None
             return None if abgesenkt else False
         # Eine laufende Absenkung belegt, dass die Wartezeit um war: nach einem Neustart oder fehlendem Stand.
-        self._weg_seit = self._weg_seit or jetzt
-        return abgesenkt or regel.dauer(self._weg_seit, jetzt) >= ABWESEND_NACH
+        schon_weg = ABWESEND_NACH_MIN if abgesenkt else 0
+        self._weg_seit = self._weg_seit or regel.nach_minuten(jetzt, -schon_weg)
+        return regel.dauer(self._weg_seit, jetzt) >= timedelta(minutes=ABWESEND_NACH_MIN)
 
     def _pausenende_zaehlt(self) -> bool:
         """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
@@ -1803,8 +1809,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
-            fenster_offen=bool(offen)
-            or (self._fenster_bis is not None and jetzt < self._fenster_bis),
+            fenster_offen=bool(offen) or self._sturz_haelt(jetzt),
             fenster_seit=min((seit for seit, _ in offen), default=None),
             fenster_namen=tuple(name for _, name in offen),
             abwesend=self._abwesend(jetzt),

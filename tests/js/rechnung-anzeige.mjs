@@ -226,6 +226,10 @@ const FAELLE = {
       assert.equal(zeigt(panel(), klima(10, "10:00"), "10:12"), "");
       // Dieselbe Dauer später noch einmal gesetzt ist eine neue Vorgabe.
       assert.equal(zeigt(element, klima(69, "12:00"), "12:01"), "noch bis 14:09");
+      // Ein anderer Sollwert mit derselben Dauer ist auch nach 20 Minuten eine neue Vorgabe.
+      const neu = panel();
+      assert.equal(zeigt(neu, klima(180, "10:00", { temperature: 21 }), "10:00"), "noch bis 14:00");
+      assert.equal(zeigt(neu, klima(180, "10:20", { temperature: 22 }), "10:20"), "noch bis 14:20");
       // Eine Uhr des Browsers, die nachgeht, verlängert die Restzeit nicht.
       assert.equal(zeigt(panel(), klima(45, "10:00"), "09:55"), "noch 45 min (bis 11:45)");
     } finally {
