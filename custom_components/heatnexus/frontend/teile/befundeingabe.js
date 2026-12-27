@@ -256,8 +256,11 @@ export const BefundEingabeMixin = (Basis) =>
     _bestandModus(entity, b) {
       const { einheit = "", bestand } = b.angaben || {};
       const vorrat = this._befundZahlfeld();
-      if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
-      const lesen = () => feldMenge(vorrat);
+      const bekannt = bestand !== null && bestand !== undefined;
+      const vorgabe = bekannt ? String(Math.round(Number(bestand) * 10) / 10) : "";
+      vorrat.value = vorgabe;
+      // Die Vorgabe ist gerundet; unverändert gespeichert bleibt der genaue Stand.
+      const lesen = () => (bekannt && vorrat.value === vorgabe ? Number(bestand) : feldMenge(vorrat));
       return {
         name: this._t("Im Lager"),
         frage: () => "",
@@ -302,7 +305,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     _vorratText(menge, einheit) {
       if (menge === null) return null;
-      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 2)}${einheit ? `\u202f${einheit}` : ""}`;
+      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 1)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
     /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
