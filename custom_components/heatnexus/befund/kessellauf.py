@@ -80,6 +80,13 @@ def merkmale(lauf: list[Any]) -> dict[str, Any]:
     return lauf[3] if len(lauf) > 3 and isinstance(lauf[3], dict) else {}
 
 
+def _mindest(t: Takt) -> float | None:
+    """`20/28` Minimale Laufzeit, bei langsamem Abruf um dessen Abstand gekürzt: Kurz gilt nur, was es sicher war."""
+    if t.mindest is None or t.abstand <= GENAU:
+        return t.mindest
+    return max(t.mindest - t.abstand.total_seconds() / 60, 0.0)
+
+
 class Verfolger:
     """Ein Kessel: verfolgt die Phasen und schreibt seine Läufe ins Archiv; der Stand lebt im Speicher."""
 
@@ -163,7 +170,7 @@ class Verfolger:
         return t.gestellt_vor is not None and t.gestellt_vor <= t.abstand + UMSTELLUNG_WIRKT
 
     def _brennt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
-        archiv.kessel_lauf(kessel, t.zeit, True, t.mindest, lauf_luecke(t.abstand))
+        archiv.kessel_lauf(kessel, t.zeit, True, _mindest(t), lauf_luecke(t.abstand))
         self._ende = None
         self._dauer_merken(archiv, kessel)
         beginn = zeitpunkt(archiv.lauf_offen[kessel]["beginn"], t.zeit)
