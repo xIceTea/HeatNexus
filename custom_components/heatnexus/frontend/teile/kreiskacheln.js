@@ -369,7 +369,7 @@ export const KreiskachelnMixin = (Basis) =>
       if (this._warmwasserSperre(wasser.sperre, wasser.taste)) return this._t("Warmwasser gesperrt");
       if (wasser.taste && this._ladungLautAnlage(wasser.taste, false)) return this._t("Lädt jetzt");
       const wahl = wasser.betriebswahl && this._zustand(wasser.betriebswahl);
-      if (wahl && /^standby$/i.test(wahl.state)) return this._text(wasser.betriebswahl);
+      if (wahl && new RegExp(wasser.betriebswahl_aus || "^standby$", "i").test(wahl.state)) return this._text(wasser.betriebswahl);
       const bloecke = wasser.programm && this._bloecke(wasser.programm);
       const jetzt = this._ortszeit();
       const phase = bloecke ? ladephase(bloecke, jetzt) : null;

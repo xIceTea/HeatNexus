@@ -178,6 +178,9 @@ export const HilfeMixin = (Basis) =>
       suchfeld.type = "search";
       suchfeld.placeholder = this._t("Suchen");
       suchfeld.setAttribute("aria-label", this._t("Suchen"));
+      // Der Suchtext übersteht einen Neuaufbau, etwa am Ende des Einlesens; ein Reiterwechsel leert ihn.
+      const suchtexte = this._hilfeSuchtexte || (this._hilfeSuchtexte = {});
+      suchfeld.value = suchtexte[anlage.sprache] || "";
       suche.append(this._symbolKnoten("mdi:magnify"), suchfeld);
       const gitter = knoten("div", "hilfe-gitter");
       const treffer = knoten("div", "karte hilfe-karte");
@@ -209,7 +212,10 @@ export const HilfeMixin = (Basis) =>
         liste.replaceChildren(...passende.map((begriff) => this._hilfeBegriff(begriff)));
         leer.hidden = !wort || Boolean(eintraege.length || passende.length);
       };
-      suchfeld.addEventListener("input", zeichnen);
+      suchfeld.addEventListener("input", () => {
+        suchtexte[anlage.sprache] = suchfeld.value;
+        zeichnen();
+      });
       zeichnen();
       this._bindungen.push(zeichnen);
 

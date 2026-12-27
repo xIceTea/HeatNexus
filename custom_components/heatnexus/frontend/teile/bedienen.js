@@ -272,6 +272,7 @@ export const BedienenMixin = (Basis) =>
       if (frueher.anzeige === anzeige || (!!kennung && frueher.kennung === kennung)) frueher.nachfolger = auftrag;
     });
     this._unterwegs.add(auftrag);
+    anzeige.freigabe = null;
     anzeige.dataset.belegt = "1";
     anzeige.className = "rueckmeldung laeuft";
     anzeige.textContent = this._t("wird übertragen …");
@@ -324,7 +325,11 @@ export const BedienenMixin = (Basis) =>
    * besitzt, füllt sie im gleich folgenden `_aktualisieren` wieder.
    */
   _freigeben(anzeige, verzoegerung) {
+    const freigabe = {};
+    anzeige.freigabe = freigabe;
     this._zeitgeber(() => {
+      // Ein neuer Auftrag an derselben Zeile hat die Anzeige inzwischen übernommen.
+      if (anzeige.freigabe !== freigabe) return;
       delete anzeige.dataset.belegt;
       anzeige.className = "rueckmeldung";
       anzeige.textContent = "";
