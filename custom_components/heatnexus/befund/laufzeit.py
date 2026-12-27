@@ -343,7 +343,7 @@ class Sammler:
         self.aus: frozenset[str] = frozenset()
         self._zuhoeren_ende: Callable[[], None] | None = None
         self._nachtrag_ende: Callable[[], None] | None = None
-        # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; ohne Eintrag gilt er als abgelaufen.
+        # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; nach einem Neustart zählt die Wanduhr.
         self._nachtrag_beginn: dict[str, float] = {}
 
     # --- Speicher -----------------------------------------------------------
@@ -663,9 +663,11 @@ class Sammler:
         )
 
     def nachtraege_ablaufen(self) -> None:
-        """Alte Nachträge schließen, auch alle aus der Speicherdatei: Die lässt sich ändern."""
+        """Nachträge schließen, deren Betrag die Anlage inzwischen selbst gezählt haben könnte."""
         if self.archiv.nachtraege_schliessen(
-            lambda n: ruecknahme.abgelaufen(n, self._nachtrag_beginn)
+            lambda adresse, n: ruecknahme.abgelaufen(
+                adresse, n, self._nachtrag_beginn.get(n["zeit"])
+            )
         ):
             self.speichern()
 

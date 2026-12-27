@@ -745,16 +745,16 @@ class Archiv:
         """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
         return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
 
-    def nachtraege_schliessen(self, abgelaufen: Callable[[dict[str, Any]], bool]) -> bool:
+    def nachtraege_schliessen(self, abgelaufen: Callable[[str, dict[str, Any]], bool]) -> bool:
         """Offene Nachträge, deren Frist um ist, verfallen; ob es welche gab.
 
         Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
         """
         zu = [
             n
-            for liste in self.nachtraege.values()
+            for adresse, liste in self.nachtraege.items()
             for n in liste
-            if _offen(n) and "begonnen" not in n and abgelaufen(n)
+            if _offen(n) and "begonnen" not in n and abgelaufen(adresse, n)
         ]
         for nachtrag in zu:
             nachtrag["verfallen"] = True

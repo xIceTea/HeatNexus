@@ -644,24 +644,35 @@ async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(hass,
     assert anlage.s.gesendet == ["1300"]
 
 
-@pytest.mark.parametrize("sprung", [8200, 5000], ids=["echt", "von_hand_geaendert"])
-async def test_ein_nachtrag_aus_der_speicherdatei_laesst_sich_nicht_abziehen(
-    hass, hass_ws_client, hass_storage, anlage, monkeypatch, sprung
+async def test_auch_nach_einem_neustart_laesst_sich_ein_nachtrag_abziehen(
+    hass, hass_ws_client, anlage, monkeypatch
 ):
-    """Die Datei lässt sich ändern oder aus einer Sicherung holen; abgezogen wird nur selbst Geschriebenes."""
     await anlage.s.nachtragen("9400")
     await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
-    _abgelegt(hass_storage, anlage.sammler)["nachtraege"][STUNDEN][0]["sprung"] = sprung
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    await _neustart(hass, monkeypatch, anlage, "9403")
+    [nachtrag] = await _liste(await hass_ws_client(hass))
+    assert not nachtrag["verfallen"]
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == "1203"
+
+
+async def test_eine_alte_speicherdatei_zieht_nicht_noch_einmal_ab(
+    hass, hass_storage, anlage, monkeypatch
+):
+    """Aus einer Sicherung gilt der Nachtrag wieder als offen; der kleinere Stand verrät die Rücknahme."""
+    await anlage.s.nachtragen("9400")
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+    alt = json.loads(json.dumps(_abgelegt(hass_storage, anlage.sammler)["nachtraege"]))
     await anlage.verwaltung.eintrag_starten(anlage.eintrag)
     await _neustart(hass, monkeypatch, anlage, "9400")
-    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
-    assert anlage.s.gesendet == []
-    [nachtrag] = await _liste(await hass_ws_client(hass))
-    assert nachtrag["verfallen"] and nachtrag["von"] == 1200
-
-    await anlage.s.nachtragen("9500")
     assert await _zuruecknehmen(anlage.sammler) is None
-    assert anlage.s.stand == "9400"
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+    _abgelegt(hass_storage, anlage.sammler)["nachtraege"] = alt
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    await _neustart(hass, monkeypatch, anlage, "1210")
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_passt_nicht"
+    assert anlage.s.gesendet == []
 
 
 async def test_ein_nachtrag_nach_dem_neubeginn_oeffnet_den_aelteren_nicht(hass, anlage):
@@ -721,23 +732,36 @@ async def test_stand_und_einheit_kommen_von_der_steuerung(hass, hass_ws_client, 
 
 
 @pytest.mark.parametrize("uhr", ["laufzeit", "wanduhr"])
-async def test_nach_einer_stunde_ist_ein_nachtrag_nicht_mehr_zuruecknehmbar(
-    hass, hass_ws_client, anlage, monkeypatch, uhr
+@pytest.mark.parametrize(("stunden", "offen"), [(49, True), (51, False)])
+async def test_ein_nachtrag_bleibt_offen_bis_die_anlage_den_betrag_selbst_zaehlen_kann(
+    hass, hass_ws_client, anlage, monkeypatch, uhr, stunden, offen
 ):
     """Eine angehaltene Instanz holt nur die Wanduhr ein, eine verstellte Wanduhr nur die Laufzeit."""
     from custom_components.heatnexus.befund import ruecknahme
 
-    await anlage.s.nachtragen("9400")
+    await anlage.s.nachtragen("1300")
     if uhr == "laufzeit":
-        spaeter = ruecknahme.time.monotonic() + ruecknahme.FRIST_S + 1
+        spaeter = ruecknahme.time.monotonic() + stunden * 3600
         monkeypatch.setattr(ruecknahme.time, "monotonic", lambda: spaeter)
     else:
-        spaeter = ruecknahme.dt_util.utcnow() + timedelta(seconds=ruecknahme.FRIST_S + 1)
+        spaeter = ruecknahme.dt_util.utcnow() + timedelta(hours=stunden)
         monkeypatch.setattr(ruecknahme.dt_util, "utcnow", lambda: spaeter)
     [nachtrag] = await _liste(await hass_ws_client(hass))
-    assert nachtrag["verfallen"]
-    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
-    assert anlage.s.gesendet == ["9400"]
+    assert nachtrag["verfallen"] is not offen
+    assert await _zuruecknehmen(anlage.sammler) == (None if offen else "nachtrag_nicht_offen")
+    assert anlage.s.stand == ("1200" if offen else "1300")
+
+
+@pytest.mark.parametrize(
+    ("adresse", "zeit"),
+    [(STUNDEN, "2099-01-01T00:00:00+00:00"), (STUNDEN, "gestern"), ("/1/60/0/9/9/0", None)],
+    ids=["zukunft", "unlesbar", "kein_zaehler"],
+)
+def test_ohne_verlaessliche_zeit_ist_ein_nachtrag_abgelaufen(adresse, zeit):
+    from custom_components.heatnexus.befund import ruecknahme
+
+    nachtrag = {"zeit": zeit or ruecknahme.dt_util.utcnow().isoformat(), "sprung": 9000}
+    assert ruecknahme.abgelaufen(adresse, nachtrag, None)
 
 
 @pytest.mark.parametrize(("sprung", "offen"), [(2, False), (3, True)])
