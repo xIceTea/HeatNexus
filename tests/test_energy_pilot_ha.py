@@ -119,6 +119,22 @@ async def test_ein_stehender_merker_stellt_beim_start_zurueck(hass):
     assert client.energy_pilot_umstellung is False
 
 
+async def test_mit_unlesbarer_datei_laesst_sich_der_eintrag_entladen(hass, monkeypatch, caplog):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.heatnexus import energy_pilot
+
+    async def unlesbar(_self):
+        raise HomeAssistantError("kein Recht")
+
+    eintrag, client = _eintrag(hass)
+    monkeypatch.setattr(energy_pilot.EintragsMerker, "_laden", unlesbar)
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await energy_pilot.eintrag_stoppen(hass, eintrag)
+    assert "Merker nicht lesbar" in caplog.text
+    assert not _geschrieben(client)
+
+
 async def test_ohne_merker_schreibt_der_start_nichts(hass):
     from custom_components.heatnexus import energy_pilot
 
