@@ -498,7 +498,7 @@ def test_nach_der_betriebswahl_laedt_der_sollwert(durchlauf):
     sollwert = durchlauf["betriebswahl"]["sollwert"]
     assert sollwert["wartet"] == "lädt …"
     assert sollwert["nachgezogen"] == "21,5\u202f°C"
-    assert sollwert["danach"] == "20\u202f°C"
+    assert sollwert["danach"] == "20,0\u202f°C"
 
 
 def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
@@ -508,7 +508,7 @@ def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
 
 def test_eine_abgelehnte_betriebswahl_laesst_den_sollwert_stehen(durchlauf):
     """Nach einer Ablehnung kommt kein neuer Sollwert, auf den zu warten wäre."""
-    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20\u202f°C"
+    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20,0\u202f°C"
 
 
 def test_die_eigene_auswahl_beendet_das_nachfassen_nicht(durchlauf):

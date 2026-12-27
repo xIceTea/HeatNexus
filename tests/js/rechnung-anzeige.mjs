@@ -163,7 +163,7 @@ const FAELLE = {
       assert.deepEqual([...new Set(marken)], [`${zahltext}\u202f°C`]);
       const steuerung = karten.map((k) => k.querySelectorAll(".zahl").map(text).join("|"));
       assert.equal(new Set(steuerung).size, 1, steuerung.join("\n"));
-      if (!Number.isInteger(ist)) assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
+      assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
     }
   },
 };
