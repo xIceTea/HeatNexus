@@ -134,7 +134,8 @@ def lauf_fortschreiben(lauf: Lauf, jetzt: datetime, laeuft: bool) -> Lauf:
 
 def lauf_minuten(lauf: Lauf, jetzt: datetime) -> float:
     """Minuten des Tages bis `jetzt`, der laufende Abschnitt eingerechnet."""
-    offen = (jetzt - lauf.seit).total_seconds() / 60 if lauf.seit is not None else 0.0
+    # Über Zeitstempel: Bei gleicher Zone rechnet Python mit der Wanduhr, falsch zur Umstellung.
+    offen = (jetzt.timestamp() - lauf.seit.timestamp()) / 60 if lauf.seit is not None else 0.0
     return lauf.minuten + max(offen, 0.0)
 
 

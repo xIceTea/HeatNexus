@@ -232,6 +232,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)
+        # Tag und AT der letzten Stunde davor; `verlauf` hält nur den laufenden Tag.
+        self._at_vor_mitternacht: tuple[str, float | None] = ("", None)
         self.pausiert_bis = ortszeit(z.get("pausiert_bis"))
         self.beobachtet_seit = ortszeit(z.get("beobachtet_seit")) or dt_util.now()
         # Ohne Vorgeschichte gilt der Start als letzte Anforderung; das verzögert nur Warmwasser.
@@ -1450,8 +1452,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return self._wert(BEHAGLICHKEIT) or 0.0
 
     def _tag_beginnen(self, heute: str) -> None:
-        """Den Tagesverlauf auf `heute` stellen; der Vortag entfällt."""
+        """Den Tagesverlauf auf `heute` stellen; vom Vortag bleibt die AT der letzten Stunde."""
         if self.verlauf["datum"] != heute:
+            gestern = (date.fromisoformat(heute) - timedelta(days=1)).isoformat()
+            stunden = self.verlauf["stunden"] if self.verlauf["datum"] == gestern else {}
+            self._at_vor_mitternacht = (heute, (stunden.get("23") or {}).get("at"))
             self.verlauf = {"datum": heute, "stunden": {}}
 
     def wert(self, adresse: str) -> float | None:
@@ -1532,7 +1537,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
-        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
+        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())) is not None:
             self.stufen = (mittel, mittel)
             self.stufen_zeit = jetzt
             self.stufen_start = jetzt
@@ -1717,9 +1722,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return werte
 
     def _at_vorstunde(self, jetzt: datetime) -> float | None:
-        if self.verlauf.get("datum") != jetzt.date().isoformat():
+        """AT zu Beginn der vorigen Stunde; um 0 Uhr die des Vortags von 23 Uhr."""
+        heute = jetzt.date().isoformat()
+        if self.verlauf.get("datum") != heute:
             return None
-        stunde = (self.verlauf.get("stunden") or {}).get(str(max(jetzt.hour - 1, 0))) or {}
+        if jetzt.hour == 0:
+            tag, at = self._at_vor_mitternacht
+            return at if tag == heute else None
+        stunde = (self.verlauf.get("stunden") or {}).get(str(jetzt.hour - 1)) or {}
         return stunde.get("at")
 
     @staticmethod
