@@ -26,8 +26,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Die Balken laufen von Grau bis Orange; unter „Darstellung“ gibt es weitere Farben.
 - Übersicht: Kurze Karten stehen übereinander, dadurch bleibt weniger Fläche leer.
 - Übersicht: Heizkreise und Warmwasser stehen als Kacheln in einer Karte, mit Tasten und Symbol.
+- Heizkreise: Ohne Raumfühler steht an der Kachel die Vorlauftemperatur.
 - Heizkreise: Im Standby steht „Betriebswahl ändern“ an der Kachel statt „−“ und „+“.
 - Heizkreise und Warmwasser: Unter „Anordnung“ lassen sich Werte hinzufügen und Kacheln entfernen.
+- Die Hauptreinigung hat ein eigenes Symbol und ist so leichter von der Reinigung zu unterscheiden.
+- Übersicht: Betriebswahl und Brennstoff stehen am Handy ohne Silbentrennung in der Taste.
 - Übersicht: Der Schnellzugriff zeigt ab Werk keine Tasten mehr, die schon an einer Kachel stehen.
 - Darstellung: Kacheln der Heizkreise lassen sich nach der gemessenen Temperatur einfärben.
 - Übersicht, Auswertung und Wartung: „Anpassen“ und „Erledigt“ stehen jetzt direkt an der Kachel ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).

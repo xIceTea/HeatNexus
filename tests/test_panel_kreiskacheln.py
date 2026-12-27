@@ -50,3 +50,11 @@ def test_ohne_recht_sind_sollwert_und_ladung_gesperrt():
     ohne_benutzer = daten()
     _rechte_eintragen(None, ohne_benutzer)
     assert ohne_benutzer == daten()
+
+
+def test_reinigung_und_hauptreinigung_tragen_verschiedene_symbole():
+    requires_ha()
+    from custom_components.heatnexus.panel.muster import SCHNELLZUGRIFF
+
+    symbole = {art: SCHNELLZUGRIFF[art][2] for art in ("reinigung", "hauptreinigung")}
+    assert symbole == {"reinigung": "mdi:broom", "hauptreinigung": "mdi:vacuum"}

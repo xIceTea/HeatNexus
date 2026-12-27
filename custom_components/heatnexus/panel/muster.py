@@ -159,7 +159,7 @@ SCHNELLZUGRIFF: dict[str, Zeile] = {
     "hauptreinigung": (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     "serviceausbrand": (
@@ -323,7 +323,7 @@ KESSEL_BEDIENUNG: tuple[Zeile, ...] = (
     (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     (
