@@ -32,12 +32,12 @@ def faelle() -> list[str]:
 @pytest.mark.parametrize(
     "fall",
     [
-        "Klappkarten: zugeklappt mit Stand im Kopf und Taste",
+        "Klappkarten: Zählerstände offen, die übrigen zu, je mit Stand im Kopf und Taste",
         "Klappkarten: der Zustand bleibt über neue Daten und Seitenwechsel",
         "Zählerstände: mehrere Wärmeerzeuger nennen die Zahl der Zähler",
         "Abruf: der Kopf nennt Ausfall und Grund beim Namen",
         "Abruf: ein fälliger Neustart öffnet die Karte einmal je Stufe",
-        "Zählerstände: offen, wenn sonst nichts im Reiter steht",
+        "Zählerstände: anfangs offen, zugeklappt bleiben sie zu",
         "AeroWIN: Pflege zeigt die letzte Verdampferreinigung mit Taste",
         "LogWIN: ohne Datum meldet der Kopf der Pflege es",
         "Alle zusammen: jede Anlage klappt für sich",

@@ -1807,7 +1807,8 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
 
 def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
     assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
-    assert durchlauf["befund"]["fenster"]["offenGeblieben"] is True
+    assert durchlauf["befund"]["fenster"]["anfangsOffen"] is True
+    assert durchlauf["befund"]["fenster"]["zuGeblieben"] is True
 
 
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):

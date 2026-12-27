@@ -289,6 +289,11 @@ export const BefundKachelMixin = (Basis) =>
         if (teil.ton) stueck.style.setProperty("--zp-ton", teil.ton);
         stueck.style.flex = `${Math.max(teil.gewicht, 0.5)} 1 0px`;
         stueck.dataset.tipp = teil.tipp;
+        if (teil.schrift && !klein) {
+          rahmen.classList.add("beschriftet");
+          stueck.classList.add("befund-stueck");
+          stueck.appendChild(knoten("span", "befund-anteil", teil.schrift));
+        }
         bahn.appendChild(stueck);
         return [stueck, teil.tipp];
       });
@@ -337,6 +342,7 @@ export const BefundKachelMixin = (Basis) =>
         gewicht: anteile[klasse],
         ton,
         tipp: `${anteile[klasse]}\u202f% ${this._t(text)}`,
+        schrift: `${anteile[klasse]}\u202f%`,
       }));
       if (!stuecke.length) return null;
       return { stuecke, achse: [[0, this._t("kälter")], [100, this._t("wärmer")]] };
