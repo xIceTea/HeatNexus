@@ -124,3 +124,7 @@ def test_ein_alter_stand_laedt_erst_neu(hilfe):
 
 def test_ziele_gelten_fuer_die_ansicht_der_einzelnen_anlage(hilfe):
     assert hilfe["sicht"] == {"gesucht": ["a,0", "b,1"], "danach": -1}
+
+
+def test_die_suche_uebersteht_einen_neuaufbau(hilfe):
+    assert hilfe["neuaufbau"] == {"neu": ["Heizgrenze", 1], "danach": ""}

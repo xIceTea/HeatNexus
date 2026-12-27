@@ -82,8 +82,11 @@ class Reihe:
     def an(self, zeit: datetime) -> bool:
         return (z := self.um(zeit)) is not None and z.state == "on"
 
-    def zahl(self, zeit: datetime) -> float | None:
-        return None if (z := self.um(zeit)) is None else eingaben.zahl(z.state)
+    def aussen(self, zeit: datetime) -> float | None:
+        """Die Außentemperatur; Fehlwerte eines defekten Fühlers fehlen wie im Betrieb."""
+        if (z := self.um(zeit)) is None:
+            return None
+        return eingaben.temperatur(z.state, eingaben.AUSSEN_BEREICH)
 
 
 @dataclass(frozen=True)
@@ -137,13 +140,13 @@ def _takte(e: Eingaben) -> Iterator[datetime]:
 def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
     """Die gedämpfte AT je Takt; sie beginnt mit dem Mittel des ersten Tages, wie im Betrieb."""
     erster_tag = [
-        w for t in _takte(e) if t < e.von + heizkurve.TAG and (w := aussen.zahl(t)) is not None
+        w for t in _takte(e) if t < e.von + heizkurve.TAG and (w := aussen.aussen(t)) is not None
     ]
     mittel = sum(erster_tag) / len(erster_tag) if erster_tag else None
     stufen = None if mittel is None else (mittel, mittel)
     takt_s = TAKT.total_seconds()
     for t in _takte(e):
-        if (at := aussen.zahl(t)) is not None:
+        if (at := aussen.aussen(t)) is not None:
             stufen = eingaben.daempfen(stufen, at, takt_s, e.tau_h)
         yield None if stufen is None else stufen[1]
 

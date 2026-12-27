@@ -11,12 +11,21 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from .conftest import ha_fehlt, requires_ha
+from .conftest import felder, ha_fehlt, requires_ha
 
 pytestmark = requires_ha()
 
 if not ha_fehlt():
-    from custom_components.heatnexus.entity import geraet_info, steuerung_info
+    from custom_components.heatnexus import entity
+
+
+def geraet_info(*angaben) -> dict:
+    return felder(entity.geraet_info(*angaben))
+
+
+def steuerung_info(*angaben) -> dict:
+    return felder(entity.steuerung_info(*angaben))
+
 
 PREFIX = "/1/15/0"
 

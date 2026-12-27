@@ -1,4 +1,4 @@
-"""Dateien von HeatNexus lesen, ohne dass eine unlesbare die Einrichtung aufhält."""
+"""Dateien von HeatNexus lesen und schreiben, ohne dass ein Fehler die Einrichtung aufhält."""
 
 from __future__ import annotations
 
@@ -11,11 +11,24 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
+from homeassistant.util.json import SerializationError
 
 _LOGGER = logging.getLogger(__name__)
 
 # Eine neuere Fassung der Datei, ein Lesefehler oder ein fehlender Umstieg von einer alten Fassung.
 UNLESBAR = (HomeAssistantError, OSError, NotImplementedError)
+
+
+async def ablegen(ablage: Store, daten: Any) -> None:
+    """Sofort speichern; ein Schreibfehler steht nur im Protokoll.
+
+    Ab HA 2027.1 wirft `async_save` ihn, eine volle Platte bräche sonst Einrichtung und Entladen ab.
+    """
+    try:
+        await ablage.async_save(daten)
+    except (SerializationError, WriteError) as fehler:
+        _LOGGER.error("%s nicht gespeichert: %s", ablage.key, fehler)
 
 
 def datei_sichern(pfad: str) -> None:

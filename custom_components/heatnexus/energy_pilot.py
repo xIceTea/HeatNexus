@@ -22,7 +22,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
 from .erkennungsstand import ausstehend, laufzeitdaten, systems
-from .speicher import UNLESBAR
+from .speicher import UNLESBAR, ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,7 +89,7 @@ class EintragsMerker:
             daten[teil] = eintraege
             daten = {k: v for k, v in daten.items() if v}
             if daten:
-                await self._ablage.async_save(daten)
+                await ablegen(self._ablage, daten)
             else:
                 await self._ablage.async_remove()
 
@@ -402,6 +402,9 @@ async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steu
         _LOGGER.warning(
             "Energy Pilot an %s: Stopp nicht in %s s abgeschlossen", host, STOPP_GRENZE_S
         )
+    except UNLESBAR as fehler:
+        # Das Entladen stellt danach noch den Stromtarif zurück und hält die Automatik an.
+        _LOGGER.error("Energy Pilot an %s: Merker nicht lesbar: %s", host, fehler)
 
 
 async def _anhalten_in_frist(

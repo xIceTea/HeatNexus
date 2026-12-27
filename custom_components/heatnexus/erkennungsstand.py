@@ -59,6 +59,7 @@ from .const import (
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
 from .hinweise import ADRESSE_IM_TEXT, eintragsbezug, hinweis_kennung
+from .speicher import ablegen
 from .texte import fuellen, sprache_des_eintrags, woerterbuch_des_eintrags
 
 _LOGGER = logging.getLogger(__name__)
@@ -117,8 +118,8 @@ class Umzug:
             return
         if inhalt is None:
             return
-        await self.neu.async_save(inhalt)
-        # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+        await ablegen(self.neu, inhalt)
+        # Einen Schreibfehler meldet `ablegen` nur im Protokoll; ein eigener Store liest die Datei.
         pruefung: Store = Store(self.neu.hass, self.neu.version, self.neu.key)
         if await pruefung.async_load() is None:
             raise AbortFlow("ablage_gesperrt")

@@ -342,6 +342,11 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         # stimmt nicht mehr. Home Assistant fragt dann von sich aus danach,
         # statt die Anlage still als „nicht verfügbar" stehen zu lassen.
         if self.client.auth_errors >= AUTH_FEHLER_GRENZE:
+            if not self.last_update_success and not isinstance(
+                self.last_exception, ConfigEntryAuthFailed
+            ):
+                # Nach einem Ausfall weckt Home Assistant die Zuhörer beim nächsten Fehler nicht.
+                self.hass.loop.call_soon(self.async_update_listeners)
             raise mit_text(ConfigEntryAuthFailed, "anmeldung_abgewiesen", anlage=self.host)
         fenster = ERSTABRUF_TIMEOUT if self.client.erster_abruf else ABRUF_TIMEOUT
         try:
