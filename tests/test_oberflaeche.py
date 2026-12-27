@@ -1936,6 +1936,7 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["brennstoffKacheln"] == ["Vorrat"]
     assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen"]
     assert wartung["dialog"] == "Vorrat anpassen"

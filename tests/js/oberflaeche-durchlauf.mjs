@@ -2305,6 +2305,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const karten = () => wurzel.querySelector(".raster").children;
   const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
   const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
+  // Der Vorrat ist eine Kachel, die Werte der Steuerung stehen als Zeilen darunter.
+  const brennstoffnamen = (wo) => [...kachelnamen(wo), ...[...wo.querySelectorAll(".status-zeile")].map((z) => text(z.querySelector(".titel")))];
   const tasten = (wo) => [...wo.querySelectorAll(".kachel-fuss"), ...wo.querySelectorAll(".zp-taste")].map(text);
   const vorherDaten = flaeche._daten;
 
@@ -2319,8 +2321,9 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     pflege: kachelnamen(pflege),
     pflegeZahl: text(pflege.querySelector(".befund-kopfzahl")),
     pflegeLeer: kachelnamen(pflege.querySelectorAll(".befund-kachel").find((k) => k.classList.contains("leer"))),
-    brennstoff: kachelnamen(brennstoff),
-    wert: text(brennstoff.querySelector(".befund-kachelwert")),
+    brennstoff: brennstoffnamen(brennstoff),
+    brennstoffKacheln: kachelnamen(brennstoff),
+    wert: text(brennstoff.querySelector(".status-zeile").querySelector(".wert")),
     tasten: tasten(brennstoff),
   });
   brennstoff.querySelector(".kachel-fuss").ausloesen("click");
@@ -2338,7 +2341,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
-  // Ohne Vorrat ist der Befüllgrad der Steuerung eine Kachel, mit Vorrat eine Zeile im Fenster. Der Verbrauch
+  // Ohne Vorrat ist der Befüllgrad der Steuerung eine Zeile, mit Vorrat eine Zeile im Fenster. Der Verbrauch
   // zieht zu den Zählerständen, außer der Nutzer hat diese Karte ausgeblendet.
   const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
   const verbrauch = { entity: "sensor.brennstoffverbrauch", titel: "Brennstoffverbrauch gesamt", teil: "PuroWIN", geraet: kessel, adresse: "23/103", zaehler: true };
@@ -2354,11 +2357,11 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   };
   const zaehlerzeilen = () => text(karte("Zählerstände")).includes("Brennstoffverbrauch gesamt");
   zeigen("wartung", { [anlage.id]: stand }, mitZaehler);
-  bilanz.wartungKacheln.ohneVorrat = kachelnamen(karte("Brennstoff"));
+  bilanz.wartungKacheln.ohneVorrat = brennstoffnamen(karte("Brennstoff"));
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
   const selbst = karte("Pflege").querySelector(".befund-vonselbst");
   bilanz.wartungKacheln.mitVorrat = {
-    kacheln: kachelnamen(karte("Brennstoff")),
+    kacheln: brennstoffnamen(karte("Brennstoff")),
     beiZaehlern: zaehlerzeilen(),
     pflege: kachelnamen(karte("Pflege")),
     pflegeRest: text(karte("Pflege").querySelector(".befund-kachelstufe")),
@@ -2376,7 +2379,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const anordnungVorher = flaeche._anordnung;
   flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${anlage.id}|zaehler`] } };
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
-  bilanz.wartungKacheln.zaehlerVersteckt = kachelnamen(karte("Brennstoff"));
+  bilanz.wartungKacheln.zaehlerVersteckt = brennstoffnamen(karte("Brennstoff"));
   // Unter „Alle“ zusammen ist die gemeinsame Karte ausgeblendet, nicht die der Anlage.
   const wieBisher = [flaeche._alleAnlagen, flaeche._alleStil];
   flaeche._alleAnlagen = () => true;

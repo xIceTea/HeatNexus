@@ -92,6 +92,7 @@ export const BEFUND = `
   .befund-ganz { grid-column: 1 / -1; }
   .befund-gruppe > .befund-gruppenname, .befund-gruppe > .befund-verweis { margin-top: 0; }
   .befund-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 8px; container-type: inline-size; }
+  .befund-kacheln + .status-zeile { margin-top: 8px; }
   /* Eine breite Kachel belegt zwei Spalten, sobald zwei Platz haben; darunter bliebe sonst eine Spalte außerhalb. */
   @container (min-width: 284px) { .befund-kacheln > .breit { grid-column: span 2; } }
   /* Bei genau zwei Spalten geht eine einzelne letzte Kachel über beide. */

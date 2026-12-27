@@ -13,6 +13,12 @@ ergebnis.stapel = stapeln(
   4,
   hoehen({ bild: 500, status: 480, blick: 200, kreise: 220, meldung: 50 })
 );
+// Wie in der Wartung: Zugeklappte Karten füllen die Lücken neben der hohen Pflege.
+ergebnis.eingereiht = stapeln(
+  [karte("pflege"), karte("brennstoff"), karte("meldungen"), ...["zaehler", "abruf", "ebene"].map((id) => karte(id, 1, { zu: true, eingereiht: true }))],
+  3,
+  hoehen({ pflege: 415, brennstoff: 300, meldungen: 150, zaehler: 55, abruf: 55, ebene: 55 })
+);
 ergebnis.voll = stapeln([karte("a"), karte("b")], 3, hoehen({ a: 100, b: 100 }));
 ergebnis.mindestbreite = stapeln([karte("a", 2), karte("b", 1), karte("c", 3)], 3, hoehen({ a: 100, b: 100, c: 100 }));
 ergebnis.zuBreit = stapeln([karte("a", 4)], 2, hoehen({ a: 100 }));
@@ -80,7 +86,8 @@ let a = aufbau({ anordnung: { ordnung: ["a|kreise", "a|bild"], breite: { "a|stat
 ergebnis.gestapelt = a.gestapelt();
 ergebnis.dom = a.raster.children.map((n) => n.name);
 ergebnis.breiten = a.raster.children.map((n) => n.werte["--breite"]);
-ergebnis.nurUebersicht = aufbau({ reiter: "steuerung" }).gestapelt();
+ergebnis.andererReiter = aufbau({ reiter: "steuerung" }).gestapelt();
+ergebnis.wartung = aufbau({ reiter: "wartung" }).gestapelt();
 ergebnis.imAnordnen = aufbau({ anordnen: true }).gestapelt();
 ergebnis.ohneWaechter = aufbau({ waechter: false }).gestapelt();
 ergebnis.hoeheNull = aufbau({ hoehe: 0 }).gestapelt();
