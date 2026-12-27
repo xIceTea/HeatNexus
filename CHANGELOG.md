@@ -229,6 +229,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
 - Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
 - Home Assistant 2027.1: Die Einrichtung gelingt auch bei voller Festplatte.
+- Bei voller Festplatte werden Energy Pilot und Strompreis am Hybridmanager nicht mehr umgestellt.
 
 ## [1.18.0-beta.2] - 2026-12-24
 
