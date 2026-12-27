@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -103,6 +104,7 @@ async def _erkennen(monkeypatch, sprache="de", fct_type=1):
     monkeypatch.setattr(c, "fetch", fetch)
     monkeypatch.setattr(c, "_read_function_menus", leer)
     monkeypatch.setattr(c, "_statische_adressen", keine_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", _keine_geraetetexte)
     await c._discover()
     c._namen_vereindeutigen()

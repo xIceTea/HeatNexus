@@ -159,16 +159,18 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
         // Beim Einlesen oder ohne Verbindung kennt der Server nicht jedes Feld; die Änderung wartet, bis die Steuerung verbunden ist.
-        if (!neu && this._esWartet(eintrag, adresse)) return;
+        if (this._esWartet(eintrag, adresse, feld)) return;
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
         else es.entwurf.get(schluessel).feld = neu;
       });
       this._ewNachladen();
     }
 
-    _esWartet(eintrag, adresse) {
+    /** Ob ein Feld fehlt, weil seine Steuerung noch nicht verbunden ist; der Server nähme die Änderung nicht an. */
+    _esWartet(eintrag, adresse, feld) {
       const { steuerungen = [] } = this._es.eintraege.find((e) => e.entry_id === eintrag) || {};
-      return steuerungen.some((s) => s.adresse === adresse && s.zustand !== "verbunden");
+      const getrennt = steuerungen.some((s) => s.adresse === adresse && s.zustand !== "verbunden");
+      return getrennt && !this._esFelder(eintrag, adresse).some((f) => f.kennung === feld.kennung);
     }
 
     /** Nach „Adresse ändern“ gehören die offenen Änderungen zur neuen Adresse; ihr Platz in der Liste bleibt gleich. */
@@ -246,12 +248,12 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       });
     }
 
-    /** Je Eintrag ein Auftrag mit den geänderten Feldern. */
+    /** Je Eintrag ein Auftrag mit den geänderten Feldern; was noch auf das Einlesen wartet, bleibt im Entwurf. */
     _esAuftraege() {
       const auftraege = new Map();
       this._es.entwurf.forEach((offen) => {
         const { eintrag, adresse, feld } = offen;
-        if (this._esAusgeblendet(eintrag, adresse, feld)) return;
+        if (this._esAusgeblendet(eintrag, adresse, feld) || this._esWartet(eintrag, adresse, feld)) return;
         const wert = feld.art === EINZELWERTE ? this._ewWirksam(offen) : offen.wert;
         if (feld.art === EINZELWERTE && !Object.keys(wert).length) return;
         if (!auftraege.has(eintrag)) auftraege.set(eintrag, { type: SPEICHERN, entry_id: eintrag, alle: {}, steuerungen: {} });
@@ -282,7 +284,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       try {
         const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
         if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
-        es.folge = this._esSchwerste(antworten);
+        es.folge = antworten.length ? this._esSchwerste(antworten) : null;
         es.hinweisTage = Object.assign({}, ...antworten.map((antwort) => antwort.hinweis_tage));
       } catch (err) {
         if (this._es !== es || es.lauf !== lauf) return;
@@ -333,7 +335,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esPruefungVerfaellt();
       this._esStellen();
       const antworten = [];
-      let meldung;
+      const wartet = [...es.entwurf.values()].some(({ eintrag, adresse, feld }) => this._esWartet(eintrag, adresse, feld));
+      let meldung = wartet ? "Die Steuerung ist noch nicht verbunden. Offene Änderungen danach speichern." : undefined;
       try {
         for (const auftrag of this._esAuftraege()) {
           const antwort = await this._esSenden(auftrag);
@@ -361,8 +364,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         const { folge } = this._esSchwerste(antworten);
         const gleichNeu = antworten.some(({ neuladen }) => neuladen === GLEICH);
         this._esAuffrischen(folge === SOFORT && gleichNeu ? "laedt_neu" : folge, meldung);
+      } else {
+        if (meldung) this._melden(meldung);
+        this._esStellen();
       }
-      else this._esStellen();
     }
 
     /** Einen Auftrag speichern. Entfallen Entitäten, fragt es erst; ohne Zustimmung speichert der Server nichts, zurück kommt `null`. */

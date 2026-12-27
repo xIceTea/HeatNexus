@@ -87,6 +87,15 @@ wenn dort Vorabversionen zugelassen sind.
 - Protokoll: Ein bleibender interner Fehler steht einmal darin statt bei jedem Abruf.
 - Einstellungen: Offene Änderungen an Zusatzwerten bleiben auch bei langem Einlesen erhalten.
 - Auswertung: „Wirkung der Automatik“ zeigt wieder die passende Erklärung.
+- AeroWIN: Die Balken bei Starts und E-Heizung sind leer, wenn der Wert 0 ist.
+- Panel: Der Suchtext in der Hilfe bleibt beim Einlesen der Anlage stehen.
+- Panel: „wird ausgeführt …“ bleibt auch bei zwei Befehlen kurz nacheinander stehen.
+- Einstellungen: Nach „Abbrechen“ geht es mit der Tastatur an derselben Stelle weiter.
+- Einstellungen: Der Port für Modbus TCP steht jetzt im Abschnitt „Verbindung“.
+- Heizkosten: Ein kurz fehlender Kesselwert bucht keine zu hohen Kosten mehr.
+- Wärmepumpe: „Starts je Stunde“ stimmt auch in der Nacht der Umstellung auf Winterzeit.
+- Panel: Lange Namen auf Kacheln werden mit Trennstrich getrennt.
+- Niederländisch: Stunden sind überall mit „u“ abgekürzt.
 - Panel: Ein lange ungenutztes Fenster lädt ohne Fehlermeldung neu.
 - Panel: Haken und Datumsfelder sind im dunklen Erscheinungsbild jetzt ebenfalls dunkel.
 - Aus der Menüansicht aufgenommene Werte bleiben beim Wechsel des Umfangs eingeschaltet.
@@ -98,8 +107,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Wärmequellen: Eine unlesbare Zahl meldet das Fenster jetzt, statt den gespeicherten Wert zu löschen.
 - Einstellungen: „Erste Brennstofflieferung“ gilt als eingerichtet, sobald ein Vorrat eingetragen ist.
 - Panel: Bei Zeitprogrammen steht in den Listen, was gerade gilt, statt der ganzen Woche.
-- Zeitprogramme: Das Ende des geltenden Werts folgt dem Zeitformat aus dem Profil.
-- Panel: Gilt ein Zeitprogramm gerade nicht, steht auch in den Listen „Nicht aktiv“.
 - Auswertung: „Räume am Ziel“ steht auch als Sensor in ganzen Prozent.
 - Vorrat und Erledigungen: Die Fenster zum Eintragen und Löschen kommen ohne doppelte Fragen aus.
 - Wartung: Ein falsches Datum einer Erledigung lässt sich ändern, auch über eine neue Aktion.
@@ -217,6 +224,10 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: Marken mit heller Fläche und dunkler Schrift bleiben unter dem Mauszeiger lesbar.
 - Mit der Tastatur ist der Rahmen um Reiter und Stunden der Automatik vollständig sichtbar.
 - Pfeile, Pumpen und Mischer im Panel ruhen bei reduzierter Bewegung.
+- InfoWIN Touch: Ein Software-Update wird beim nächsten Start von Home Assistant erkannt.
+- BioWIN, PuroWIN: Eine versehentlich eingetragene Wartung verschiebt nach dem Löschen die Frist nicht mehr.
+- BioWIN mit Hybridmanager: „Brennstoffenergie“ verliert nach einem Neustart um Mitternacht keinen Tag mehr.
+- Adaptive Heizkurve: Fehlwerte eines defekten Außenfühlers verfälschen die Vorberechnung nicht mehr.
 
 ## [1.18.0-beta.2] - 2026-12-24
 

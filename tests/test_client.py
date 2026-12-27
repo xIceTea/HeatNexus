@@ -6,6 +6,8 @@ beim Import Home Assistant lädt.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -524,6 +526,7 @@ async def _kessel_erkennen(client, monkeypatch) -> dict[str, dict]:
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_read_function_menus", menues)
     monkeypatch.setattr(client, "_statische_adressen", keine_positionen)
+    monkeypatch.setattr(client, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(client, "_lade_geraetetexte", keine_texte)
     await client._discover()
     return {d["oid"]: d for d in client.devices if d.get("oid")}

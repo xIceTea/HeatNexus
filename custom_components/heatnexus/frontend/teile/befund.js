@@ -1017,7 +1017,7 @@ export const BefundMixin = (Basis) =>
       const woche = ([montag, block, stunden, zahl]) => [
         stunden,
         this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: this._kalenderdatum(montag) }),
-        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)}\u202fh`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._tMit("{h}\u202fh", { h: this._befundZahl(n) })}`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
       const komfort = (wert) => this._tMit("{k}\u202fK·h je Woche", { k: this._befundZahl(wert) });
       return [
@@ -1119,11 +1119,11 @@ export const BefundMixin = (Basis) =>
         svg("circle", { cx: x(8), cy: y(f(8)), r: 5, class: "punkt" }),
         svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
-        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8\u202fh"),
-        svg("text", { x: 340, y: 106, "text-anchor": "end" }, "+24\u202fh")
+        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, this._tMit("{h}\u202fh", { h: "+8" })),
+        svg("text", { x: 340, y: 106, "text-anchor": "end" }, this._tMit("{h}\u202fh", { h: "+24" }))
       );
       for (let t = 0; t <= 24; t += 2) {
-        const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
+        const zeit = t ? this._tMit("{h}\u202fh", { h: `+${t}` }) : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
       return this._befundFertig(feld, s, [360, 110], [20, 340, 10, 90]);
@@ -1149,7 +1149,7 @@ export const BefundMixin = (Basis) =>
         });
         flaeche.appendChild(stapel);
         strichAnbringen(flaeche, ziele, { beschriftung: name });
-        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden}\u202fh`));
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", this._tMit("{h}\u202fh", { h: w.stunden })));
         feld.appendChild(zeile);
       });
       return feld;
