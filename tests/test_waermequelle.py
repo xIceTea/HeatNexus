@@ -293,7 +293,7 @@ async def test_ein_zustand_als_bedingung_braucht_keine_schwelle(hass):
 # ---------------------------------------------------------------------------
 # Vom Optionseintrag zum Subeintrag
 # ---------------------------------------------------------------------------
-def _mock_eintrag(hass, optionen):
+def _mock_eintrag(hass, optionen, minor_version=2):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.heatnexus.const import CONF_SYSTEMS, DOMAIN
@@ -301,7 +301,7 @@ def _mock_eintrag(hass, optionen):
     eintrag = MockConfigEntry(
         domain=DOMAIN,
         version=2,
-        minor_version=1,
+        minor_version=minor_version,
         data={CONF_SYSTEMS: [{"host": "192.0.2.10", "label": "Anlage 1"}]},
         options=optionen,
     )
@@ -314,7 +314,9 @@ async def test_die_alte_auswahl_wandert_in_einen_subeintrag(hass):
     from custom_components.heatnexus import async_migrate_entry
     from custom_components.heatnexus.const import CONF_QUELLEN, SUBEINTRAG_QUELLE
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR], "modulpumpe": True}})
+    eintrag = _mock_eintrag(
+        hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR], "modulpumpe": True}}, minor_version=1
+    )
 
     assert await async_migrate_entry(hass, eintrag) is True
 
@@ -337,7 +339,7 @@ async def test_die_lieferung_nennt_die_bauart_ihrer_quelle(hass):
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
     ofen = {**SOLAR, "id": "q2", "name": "Kachelofen", "art": "ofen"}
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR, ofen]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR, ofen]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     register = er.async_get(hass)
     kennung = {
@@ -360,7 +362,7 @@ async def test_ein_zweiter_lauf_legt_nichts_doppelt_an(hass):
     from custom_components.heatnexus import async_migrate_entry
     from custom_components.heatnexus.const import CONF_QUELLEN, SUBEINTRAG_QUELLE
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
 
     assert await async_migrate_entry(hass, eintrag) is True
@@ -473,7 +475,7 @@ async def test_das_geraet_einer_quelle_haengt_nur_am_subeintrag(hass):
     from custom_components.heatnexus import async_migrate_entry, waermequelle
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN, SUBEINTRAG_QUELLE
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(s for s in eintrag.subentries.values() if s.subentry_type == SUBEINTRAG_QUELLE)
 
@@ -502,7 +504,7 @@ async def test_ein_geraet_der_anlage_bleibt_am_haupteintrag(hass):
     from custom_components.heatnexus import async_migrate_entry, waermequelle
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [SOLAR]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
 
     registrierung = dr.async_get(hass)
@@ -602,7 +604,7 @@ async def _aenderung_beginnen(hass, quelle):
     from custom_components.heatnexus import async_migrate_entry
     from custom_components.heatnexus.const import CONF_QUELLEN, SUBEINTRAG_QUELLE
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [quelle]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [quelle]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(s for s in eintrag.subentries.values() if s.subentry_type == SUBEINTRAG_QUELLE)
     ablauf = await hass.config_entries.subentries.async_init(

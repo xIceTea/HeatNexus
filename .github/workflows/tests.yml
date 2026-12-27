@@ -123,12 +123,14 @@ jobs:
           )"
           # pip nimmt still die neueste Fassung, die zu dieser Python-Fassung passt.
           python - <<'PY'
-          import json, urllib.request
+          import json, os, urllib.request
           import homeassistant.const as c
           neu = json.load(urllib.request.urlopen("https://pypi.org/pypi/homeassistant/json"))["info"]["version"]
           print(f"Home Assistant {c.__version__}, auf PyPI {neu}")
           if c.__version__ != neu:
               print(f"::warning::Geprüft gegen {c.__version__}, erschienen ist {neu}")
+              # Im Wochenlauf rot: Eine Warnung in einem grünen Lauf liest niemand.
+              raise SystemExit(os.environ["GITHUB_EVENT_NAME"] == "schedule")
           PY
       # `manifest.json` nennt `frontend` als Abhängigkeit; ohne das Paket
       # `hass_frontend` kommt keine Einrichtung zustande und die Tests des
