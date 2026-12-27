@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import felder, requires_ha
 
 pytestmark = requires_ha()
 
@@ -193,7 +193,7 @@ def test_die_quelle_haengt_unter_ihrer_steuerung(modul):
 
     beschreibung = modul.beschreibungen(_eintrag([SOLAR]), _koordinator())[0]
 
-    info = modul.geraet_info(_koordinator(), beschreibung)
+    info = felder(modul.geraet_info(_koordinator(), beschreibung))
 
     assert info["identifiers"] == {(DOMAIN, "SN1-waermequelle-q1")}
     assert info["name"] == "Anlage 1 · Solaranlage"

@@ -110,7 +110,17 @@ jobs:
       - name: Neueste Home-Assistant-Fassung
         if: matrix.ha == 'neueste'
         run: |
-          pip install -U pytest-homeassistant-custom-component
+          # Seit HA 2026.11 liefert Home Assistant das Testpaket selbst; beide zugleich vertragen sich nicht.
+          pip uninstall -y pytest-homeassistant-custom-component
+          pip install -U pytest-homeassistant
+          pip install "$(python - <<'PY'
+          import json
+          from pathlib import Path
+          import homeassistant as h
+          angaben = json.loads((Path(h.__file__).parent / "components/bluetooth/manifest.json").read_text())
+          print(next(r for r in angaben["requirements"] if r.startswith("habluetooth==")))
+          PY
+          )"
           # pip nimmt still die neueste Fassung, die zu dieser Python-Fassung passt.
           python - <<'PY'
           import json, urllib.request

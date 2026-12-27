@@ -27,13 +27,14 @@ async def test_unlesbare_datei_zaehlt_als_leer_und_bleibt_als_kopie(
     }[fehlerart]
     datei = tmp_path / "heatnexus.probe"
     await hass.async_add_executor_job(datei.write_text, "inhalt")
+    # Neuere Fassungen lesen den Pfad schon beim Anlegen.
+    monkeypatch.setattr(Store, "path", str(datei))
     ablage: Store = Store(hass, 1, "heatnexus.probe")
 
     async def laden():
         raise fehler
 
     monkeypatch.setattr(ablage, "async_load", laden)
-    monkeypatch.setattr(type(ablage), "path", str(datei))
 
     assert await laden_oder_leer(hass, ablage) is None
     kopien = await hass.async_add_executor_job(
