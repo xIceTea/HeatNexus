@@ -350,7 +350,7 @@ async def test_ein_fremder_merker_bleibt_stehen(hass, caplog):
 
 
 async def test_ha_stopp_nach_abgebrochener_hintergrundaufgabe_stellt_zurueck(hass):
-    """Home Assistant bricht Hintergrundaufgaben beim Stopp ab; der Merker trägt den Rest."""
+    """Home Assistant bricht sie vor dem Stoppereignis ab; das Ziel gilt nach dem nächsten Start."""
     from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
     from custom_components.heatnexus import energy_pilot
@@ -366,8 +366,14 @@ async def test_ha_stopp_nach_abgebrochener_hintergrundaufgabe_stellt_zurueck(has
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
-    assert await _ablage(hass, eintrag).async_load() is None
+    assert _ohne_zeit(await _ablage(hass, eintrag).async_load()) == OFFEN
     assert client.energy_pilot_umstellung is False
+
+    client.einstieg_nach = 0
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[oid("60/5")] == "1"
+    assert await _ablage(hass, eintrag).async_load() is None
 
 
 async def test_nach_gescheitertem_entladen_wertet_der_neustart_den_merker_aus(hass):
