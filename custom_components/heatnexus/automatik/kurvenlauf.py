@@ -390,7 +390,9 @@ class KurveMixin:
             return entscheidung
         soll = round(bezug + ziel, 1)
         wechsel = zeitprogramm.naechster_wechsel(bloecke, jetzt)
-        bis_wechsel = DAUER_MAX if wechsel is None else int((wechsel - jetzt).total_seconds() // 60)
+        bis_wechsel = (
+            DAUER_MAX if wechsel is None else int(regel.dauer(jetzt, wechsel).total_seconds() // 60)
+        )
         minuten = min(DAUER_MAX, bis_wechsel)
         gleich = laeuft and g.absenkung_soll is not None and abs(g.absenkung_soll - soll) < 0.05
         knapp = not laeuft or regel.dauer(jetzt, g.absenkung_bis) < ERNEUERN_REST
