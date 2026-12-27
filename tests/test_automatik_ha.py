@@ -2321,6 +2321,30 @@ async def test_fremdwaerme_zaehlt_den_stillstand_nicht_mit(hass, freezer, danach
     assert laufzeit.vorrang_verlauf[tag] == (37 if danach == "on" else 7)
 
 
+@pytest.mark.parametrize(("beginn", "minuten"), [(10, 125), (-2, 120)], ids=["heute", "gestern"])
+async def test_eine_abgelaufene_absenkung_zaehlt_nur_bis_zu_ihrem_ende(
+    hass, freezer, beginn, minuten
+):
+    """Die Steuerung beendet sie selbst, auch während Home Assistant aus ist."""
+    mitternacht = _jetzt().replace(hour=0, minute=0, second=0, microsecond=0)
+    seit = mitternacht + timedelta(hours=beginn)
+    bis = max(seit, mitternacht) + timedelta(hours=2)
+    lauf = {"datum": seit.date().isoformat(), "minuten": 5.0, "seit": seit.isoformat()}
+    zustand = {
+        "gedaechtnis": {
+            "absenkung_art": "sonne",
+            "absenkung_von": seit.isoformat(),
+            "absenkung_bis": bis.isoformat(),
+            "absenkung_soll": 19.0,
+        },
+        "modus_lauf": {"absenkung": lauf},
+    }
+    freezer.move_to(mitternacht + timedelta(hours=18))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    laufzeit._modus_fortschreiben(_jetzt())
+    assert laufzeit.modus_lauf["absenkung"].minuten == minuten
+
+
 async def _keine_prognose(_art, _quelle):
     return None
 

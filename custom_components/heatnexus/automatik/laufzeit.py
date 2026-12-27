@@ -306,6 +306,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             if isinstance(modus, dict)
             else self._lauf_aus_protokoll(dt_util.now())
         )
+        # Eine Absenkung endet an der Steuerung von selbst, auch während Home Assistant aus war.
+        bis = self.gedaechtnis.absenkung_bis
+        if bis is not None and bis <= dt_util.now():
+            for art in ("absenkung", "heizpause"):
+                if (lauf := self.modus_lauf[art]).seit is not None:
+                    beendet = eingaben.lauf_fortschreiben(lauf, dt_util.as_local(bis), False)
+                    self.modus_lauf[art] = beendet
 
     # --- Eigenschaften -------------------------------------------------------
     @property
