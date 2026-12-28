@@ -886,3 +886,13 @@ def test_langer_titel_weicht_dem_zahlenfeld_aus():
     regel = _regel(".titel.mit-hilfe > span")
     assert "min-width: 0" in regel
     assert "overflow-wrap: anywhere" in regel
+
+
+def test_wortmarke_steht_mittig_und_passt_in_die_schmale_kachel():
+    """Am Handy bleiben für Zeichen und Name nur rund 108 px; feste 17 px Schrift stießen an den Rand."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    kachel = re.search(r"\n  \.kopf-vorschau \{([^}]*)\}", stil).group(1)
+    assert "justify-content: center" in kachel
+    assert "container-type: inline-size" in kachel
+    marken = re.findall(r"\.kopf-vorschau \.wortmarke(?:\.farbig)? \.marke[^{]*\{([^}]*)\}", stil)
+    assert marken and all("cqi" in marke for marke in marken)
