@@ -928,3 +928,21 @@ async def test_eine_geleerte_aussentemperatur_verschwindet_aus_jedem_eintrag(has
     zweiter.add_to_hass(hass)
     gemeinsames_verteilen(hass, zweiter, {"sprache": "de"})
     assert dict(erster.options) == {"sprache": "de"}
+
+
+async def test_die_wahl_der_vorlagen_gilt_fuer_jeden_eintrag(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
+    from custom_components.heatnexus.optionsformular import mit_gemeinsamen
+
+    erster, zweiter = (
+        MockConfigEntry(version=2, minor_version=2, domain=DOMAIN, options=o)
+        for o in ({"vorlagen": ["stoerung_melden"]}, {})
+    )
+    erster.add_to_hass(hass)
+    zweiter.add_to_hass(hass)
+    assert mit_gemeinsamen(hass, zweiter.options)["vorlagen"] == ["stoerung_melden"]
+    gemeinsames_verteilen(hass, zweiter, {"vorlagen": []})
+    assert erster.options["vorlagen"] == []

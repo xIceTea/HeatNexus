@@ -20,7 +20,7 @@ from homeassistant.helpers.selector import (
 import voluptuous as vol
 
 from .befund.brennstoff import EINHEIT
-from .befund.brennstofflauf import kesselziele, vorgabe
+from .befund.brennstofflauf import kesselziele, vorgabe, vorgabe_mit_stand
 from .befund.lagersensor import OHNE_WERT, einheit_passt
 from .befund.lagerzuordnung import (
     AN,
@@ -34,6 +34,7 @@ from .befund.lagerzuordnung import (
     je_kessel,
     sinn,
 )
+from .befund.laufzeit import befund_holen
 from .const import CONF_LAGERSENSOREN, DOMAIN
 
 # Je Kessel ein Satz Felder; die Texte in translations/ sind für zwei Kessel geschrieben.
@@ -59,7 +60,17 @@ def kessel_von(coordinator: Any) -> dict[str, str]:
     if coordinator is None:
         return {}
     ziele = kesselziele(coordinator)[:KESSEL_MAX]
-    return {z.prefix: vorgabe(coordinator, z)["art"] for z in ziele}
+    if not ziele or (archiv := _archiv(coordinator)) is None:
+        return {z.prefix: vorgabe(coordinator, z)["art"] for z in ziele}
+    return {z.prefix: vorgabe_mit_stand(coordinator, archiv, z)["art"] for z in ziele}
+
+
+def _archiv(coordinator: Any) -> Any:
+    """Das Archiv der Steuerung; es kennt den Brennstoff auch, wenn sie ihn gerade nicht meldet."""
+    if (hass := getattr(coordinator, "hass", None)) is None:
+        return None
+    sammler = befund_holen(hass).sammler.values()
+    return next((s.archiv for s in sammler if s.coordinator is coordinator), None)
 
 
 def felder(kessel: Mapping[str, str], je_anlage: Mapping[str, Any]) -> dict:

@@ -46,7 +46,10 @@ export const DARSTELLUNG = `
   .farb-vorschau i { position: absolute; left: 8px; right: 8px; border-radius: var(--hn-radius-klein); }
   .farb-vorschau .balken { top: 8px; right: auto; width: 30px; height: 5px; }
   .farb-vorschau .flaeche { top: 19px; bottom: 8px; }
-  .kopf-vorschau { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  .kopf-vorschau {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px;
+    container-type: inline-size;
+  }
   /* Die Farbskala als kurze Spur über die ganze Spanne, von kühl nach warm. */
   .skala-vorschau { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--hn-karte); }
   .skala-vorschau i { flex: 1; height: 20px; border-radius: var(--hn-radius-klein); }
@@ -55,6 +58,10 @@ export const DARSTELLUNG = `
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
   .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-17); }
   .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
+  /* In einer schmalen Kachel ist der Name kleiner, sonst stößt er an den Rand. */
+  @container (max-width: 135px) {
+    .kopf-vorschau .wortmarke .marke, .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-14); }
+  }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */
   .strang-vorschau { display: flex; align-items: center; justify-content: center; }
@@ -158,6 +165,8 @@ export const DARSTELLUNG = `
   }
   .dialog.darstellung.mit-vorschau.zu { max-width: 640px; grid-template-columns: minmax(0, 1fr) 40px; }
   .dialog.mit-vorschau > .d-inhalt { min-width: 0; padding: 22px 24px; }
+  /* Breit rollt das Fenster, das hier keinen Innenabstand hat; schmal rollt der Inhalt. */
+  .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: 0; }
   .dv {
     --dv-rand: 20px; position: relative; min-width: 0; padding: 22px var(--dv-rand);
     border-left: 1px solid var(--hn-linie); background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
@@ -235,6 +244,7 @@ export const DARSTELLUNG = `
       max-width: 600px; display: flex; flex-direction: column; overflow: hidden;
     }
     .dialog.mit-vorschau > .d-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: -22px; }
     .dialog.mit-vorschau > .dv { display: none; }
     .dv-streifen { display: block; }
   }

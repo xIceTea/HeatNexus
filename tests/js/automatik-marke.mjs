@@ -52,5 +52,10 @@ element._hass.states["sensor.hk2"] = zustand("programm", { heizkreis_aus: true }
 pruefen(element._kreiseText(kreise) === "HK2: aus", "Systemstatus: ein abgeschalteter Kreis steht mit Namen", element._kreiseText(kreise));
 element._hass.states["sensor.hk1"] = zustand("programm", { heizkreis_aus: true });
 pruefen(element._kreiseText(kreise) === "HK1: aus\nHK2: aus", "Systemstatus: je Kreis eine Zeile", element._kreiseText(kreise));
+element._hass.states["sensor.hk2"] = zustand("aus", { heizkreis_aus: true });
+pruefen(element._kreiseText(kreise) === "HK1: aus\nHK2: aus", "Systemstatus: abgeschaltet auch ohne Automatik", element._kreiseText(kreise));
+element._hass.states["sensor.hk1"] = zustand("programm");
+element._hass.states["sensor.hk2"] = zustand("aus", { heizkreis_aus: false });
+pruefen(element._kreiseText(kreise) === "Heizen nach Programm", "Systemstatus: heizt ohne Automatik nach Programm", element._kreiseText(kreise));
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

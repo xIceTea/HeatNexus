@@ -106,7 +106,7 @@ await fall("Fremde Einheit: Hinweis nennt die möglichen, auch ohne Vorrat", () 
 
 await fall("Korrektur: aus Messung vom", () => {
   const text = fenster(befund({ korrektur: 1.08, korrektur_gemessen: "2026-12-20" })).textContent;
-  if (!/\+8,0\u202f%, aus Messung vom 20\.12\.2026/.test(text)) throw new Error(text);
+  if (!/\+8\u202f%, aus Messung vom 20\.12\.2026/.test(text)) throw new Error(text);
 });
 
 await fall("Balken: gegen den vollen Bestand, der Rest ist frei", () => {
@@ -136,7 +136,7 @@ await fall("Vorschau der Lieferung: ab dem Stand vor der Messung", () => {
   const { element, setzen } = anpassen(b);
   const warnlevel = () => element.shadowRoot.querySelector(".befund-warnlevel").textContent;
   setzen({ Menge: "4,5".replace(",", ".") });
-  gleich(danach(element), "5,50\u202ft");
+  gleich(danach(element), "5,5\u202ft");
   if (!warnlevel().includes("auf 5,5\u202ft")) throw new Error(warnlevel());
   setzen({ Liefertag: tagVor(2) });
   gleich(danach(element), "5\u202ft");

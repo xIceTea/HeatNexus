@@ -61,7 +61,7 @@ def _wird_benutzt(automationen: Path, kennung: str) -> bool:
     diese Prüfung nicht. Im Zweifel bleibt die Datei liegen.
     """
     if not automationen.is_file():
-        return False
+        return True
     with contextlib.suppress(OSError):
         # Gesucht wird ein ASCII-Pfad; ein fremder Zeichensatz drumherum darf nicht scheitern.
         return f"{DOMAIN}/{kennung}.yaml" in automationen.read_text(

@@ -776,6 +776,11 @@ INIT_TIMEOUT = 240
 # langsamen Anlage braucht er deshalb ein weiteres Fenster als der Takt danach.
 ABRUF_TIMEOUT = 30
 ERSTABRUF_TIMEOUT = 180
+# Frist (s) je Anfrage im zyklischen Abruf: Eine hängende Adresse kostet nicht den Durchlauf.
+# Sie lässt einer belasteten Steuerung Zeit zum Antworten.
+LESE_TIMEOUT = 10
+# So lange (s) wartet der Abruf mindestens auf den ersten Block, auch wenn sein Zeitfenster um ist.
+BLOCK_MINDESTFRIST = 4
 
 # So lange (s) wartet die Einrichtung nach der ersten Antwort auf die übrigen Steuerungen
 # des Eintrags. Wer dann noch schweigt, startet aus dem gespeicherten Stand und folgt nach.

@@ -1210,7 +1210,7 @@
         "name": "Brandstofvoorraad"
       },
       "brennstoff_heizwert": {
-        "name": "Verbrandingswaarde brandstof"
+        "name": "Stookwaarde brandstof"
       },
       "brennstoff_fuellmenge": {
         "name": "Vulhoeveelheid per stookbeurt"
@@ -1292,7 +1292,7 @@
         "step": {
           "confirm": {
             "title": "Entiteiten zonder waarden",
-            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. HeatNexus heeft ze daarom uitgeschakeld.\n\nSommige waarden bestaan alleen in bepaalde bedrijfsmodi. Entiteiten die je behoudt, lopen met hun geschiedenis door zodra de waarde terugkomt.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
+            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. HeatNexus heeft ze daarom uitgeschakeld.\n\nSommige waarden bestaan alleen in bepaalde bedrijfsmodi. Entiteiten die je behoudt, lopen met hun geschiedenis door zodra de waarde terugkomt. Sommige waarden staan nu in een nieuwe entiteit, bijvoorbeeld als tijdveld.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
             "menu_options": {
               "loeschen": "Entiteiten verwijderen",
               "behalten": "Entiteiten behouden"
@@ -1596,6 +1596,9 @@
     },
     "lieferdatum_zukunft": {
       "message": "De leverdatum {tag} ligt in de toekomst."
+    },
+    "brennstoff_unbekannt": {
+      "message": "De regeling heeft nog niet gemeld welke brandstof is ingesteld. Probeer het over een paar minuten opnieuw."
     },
     "rest_nur_heute": {
       "message": "De rest vóór de levering kun je alleen invoeren bij een levering van vandaag."

@@ -77,7 +77,8 @@ WP_LEISTUNG_IST = r"^aktuelle leistung$"
 
 # Mittlerer Fühler und Beladegrad des Puffers. Die Mitte färbt die Schichtung und
 # steht nur auf Wunsch als Zahl im Bild; der Beladegrad erscheint im Tooltip.
-PUFFER_MITTE = r"^puffer(temperatur)?[ -]?mitte|puffertemperatur tpm"
+# Der Wert der Transferfunktion zählt nicht: Ohne Transferpumpe meldet der Bus dort 0 °C.
+PUFFER_MITTE = r"^puffer(temperatur)?[ -]?mitte(?! \(transfer)|puffertemperatur tpm"
 BELADEGRAD = r"beladegrad"
 
 

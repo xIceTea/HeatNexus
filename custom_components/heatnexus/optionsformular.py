@@ -80,8 +80,13 @@ from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
 
-# Diese Werte liest das Panel für alle Einträge gemeinsam.
-GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
+# Diese Werte gelten für alle Einträge gemeinsam.
+GEMEINSAM = (
+    CONF_HILFE,
+    CONF_AUSSENTEMPERATUR,
+    CONF_VORLAGEN,
+    *(schluessel for schluessel, *_ in UEBERSTEUERUNG),
+)
 
 SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
 ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)

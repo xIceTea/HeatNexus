@@ -7,6 +7,8 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
+from homeassistant.util import dt as dt_util
+
 from ..ferienprogramm import URLAUB_BIS, ruht
 
 STUNDEN_TAGE = 60
@@ -729,6 +731,13 @@ class Archiv:
     def zaehler_setzen(self, kennung: str, tag: str, wert: float) -> None:
         self.brennstoff.setdefault(kennung, {}).setdefault("zaehler", {})[tag] = wert
 
+    def kesselwerte(self, kennung: str) -> dict[str, float]:
+        """Was die Anlage zuletzt zu Brennstoff, Heizwert und Leistung eines Kessels meldete, als Kopie."""
+        return dict(self.brennstoff.get(kennung, {}).get("kessel", {}))
+
+    def kesselwerte_setzen(self, kennung: str, werte: dict[str, float]) -> None:
+        self.brennstoff.setdefault(kennung, {})["kessel"] = dict(werte)
+
     def offener_nachtrag(self, adresse: str) -> dict[str, Any] | None:
         """Der neueste Nachtrag eines Zählers, der weder zurückgenommen noch verfallen ist."""
         liste = self.nachtraege.get(adresse, [])
@@ -741,20 +750,29 @@ class Archiv:
         nachgetragen = round(n["vorher"] + n["sprung"], 6)
         return max(nachgetragen, self.zaehlerstaende.get(adresse, nachgetragen))
 
+    def _danach_nachgetragen(self, adresse: str) -> float:
+        """Was nach dem neuesten offenen Nachtrag dazukam und noch gilt, etwa zu kleine Beträge."""
+        summe = 0.0
+        for n in reversed(self.nachtraege.get(adresse, [])):
+            if _offen(n):
+                break
+            summe += 0 if "zurueck" in n else n["sprung"]
+        return summe
+
     def begonnene_ruecknahme(self, adresse: str) -> dict[str, Any] | None:
         """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
         return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
 
-    def nachtraege_schliessen(self, abgelaufen: Callable[[dict[str, Any]], bool]) -> bool:
+    def nachtraege_schliessen(self, abgelaufen: Callable[[str, dict[str, Any]], bool]) -> bool:
         """Offene Nachträge, deren Frist um ist, verfallen; ob es welche gab.
 
         Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
         """
         zu = [
             n
-            for liste in self.nachtraege.values()
+            for adresse, liste in self.nachtraege.items()
             for n in liste
-            if _offen(n) and "begonnen" not in n and abgelaufen(n)
+            if _offen(n) and "begonnen" not in n and abgelaufen(adresse, n)
         ]
         for nachtrag in zu:
             nachtrag["verfallen"] = True
@@ -772,15 +790,22 @@ class Archiv:
             del nachtrag["begonnen"]
             nachtrag |= zurueck or {}
 
-    def zaehler_fortschreiben(self, adresse: str, stand: float | None, kennung: str | None) -> bool:
+    def zaehler_fortschreiben(
+        self, adresse: str, stand: float | None, kennung: str | None, hoechstens: float
+    ) -> bool:
         """Den gelesenen Stand fortschreiben; ob dabei offene Nachträge verfallen sind.
 
-        Das geschieht, wenn der Stand fällt oder die Entität eine andere Gerätekennung trägt.
+        Das geschieht, wenn der Stand fällt, über `hoechstens` samt späterer eigener Nachträge steigt
+        oder die Entität eine andere Gerätekennung trägt.
         """
         letzter = self.hoechster_stand(adresse)
         # Während einer Rücknahme darf der Stand fallen; über sie entscheidet der Client.
         ungeklaert = stand is None or self.begonnene_ruecknahme(adresse) is not None
-        neu = not ungeklaert and letzter is not None and stand < letzter
+        neu = (
+            not ungeklaert
+            and letzter is not None
+            and not letzter <= stand <= hoechstens + self._danach_nachgetragen(adresse)
+        )
         verfallen = False
         for n in filter(_offen, self.nachtraege.get(adresse, [])):
             if neu or (kennung and (n.get("kennung") or kennung) != kennung):
@@ -884,6 +909,9 @@ def _nachtraege(roh: Any) -> dict[str, list[dict[str, Any]]]:
 
     def gueltig(n: Any) -> bool:
         if not isinstance(n, dict) or not isinstance(n.get("zeit"), str):
+            return False
+        # Ohne Zeitzone ließe sich das Alter nicht berechnen.
+        if (zeit := dt_util.parse_datetime(n["zeit"])) is None or zeit.tzinfo is None:
             return False
         if "begonnen" in n:
             b = n["begonnen"]

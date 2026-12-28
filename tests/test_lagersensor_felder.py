@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from . import test_einstellungen_befehle as _e
@@ -177,3 +179,26 @@ def test_ein_beim_oeffnen_unbekannter_kessel_behaelt_seine_zuordnung():
     neu: dict = {}
     lf.uebernehmen(gespeichert, neu, {"lager_min_sinn": "an"}, ["/1/60/0", "/1/61/0"])
     assert neu["lagersensoren"] == {"/1/61/0": {"messwert": LAGER}}
+
+
+def test_ohne_meldung_gilt_der_zuletzt_gelesene_brennstoff():
+    """Eine PuroWIN mit Pellets, deren Brennstoffwahl gerade fehlt: Die Felder stehen weiter in Tonnen."""
+    from custom_components.heatnexus import lagersensor_felder as lf
+    from custom_components.heatnexus.befund.abgasziele import ABGAS
+    from custom_components.heatnexus.befund.archiv import Archiv
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
+
+    kessel, adresse = "/1/60/0", "/1/60/0/38/127/0"
+    beschreibung = {"oid": adresse, "prefix": kessel, "type": "sensor", "fct_type": 25}
+    beschreibung |= {"device_id": "puro", "device_name": "PuroWIN"}
+    geraete = [beschreibung, beschreibung | {"oid": kessel + ABGAS}]
+    hass = SimpleNamespace(data={})
+    anlage = SimpleNamespace(
+        hass=hass, data={"devices": geraete, "oids": {adresse: None}}, client=None
+    )
+    assert lf.kessel_von(anlage) == {kessel: "hackgut"}
+    archiv = Archiv()
+    archiv.kesselwerte_setzen(kessel, {"/38/127/0": 2.0})
+    befund_holen(hass).sammler["puro"] = SimpleNamespace(coordinator=anlage, archiv=archiv)
+
+    assert lf.kessel_von(anlage) == {kessel: "pellets"}

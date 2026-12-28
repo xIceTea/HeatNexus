@@ -234,7 +234,6 @@ def _hinweistage(entry: Any, eingaben: dict[str, Steuerungseingabe]) -> dict[str
     return tage
 
 
-@callback
 def _lagersensoren_pruefen(
     hass: HomeAssistant, entry: ConfigEntry, kuenftig: dict[str, Any], hosts: Iterable[str]
 ) -> None:
@@ -244,6 +243,7 @@ def _lagersensoren_pruefen(
             raise EingabeAbgelehnt(*gefunden)
 
 
+@callback
 def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict) -> dict:
     """Erst alles prüfen und die Folge bestimmen, dann alles zusammen speichern."""
     entry = hass.config_entries.async_get_entry(msg["entry_id"])

@@ -653,3 +653,63 @@ def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
         roh = bs.tagesverbrauch(mit, {TAG: {"kwh": kwh}}, {}, mit_korrektur=False)
         stand = bs.energie_buchen(stand, mit, roh, HEUTE)
     assert stand["kwh"] == pytest.approx(100.0, abs=0.6)
+
+
+def test_eine_berichtigung_kurz_nach_dem_zaehlen_lernt_nichts(bs):
+    """20 kg Unterschied bei 12 kg Verbrauch sind Rundung, kein Mehrverbrauch."""
+    lager = {"bestand": 3.0, "seit": "2026-11-04", "korrekturen": []}
+    neu = bs.geliefert(lager, 0.0, 2.98, HEUTE, {"2026-11-05": 0.012})
+    assert neu["korrekturen"] == []
+    neu = bs.geliefert(lager, 0.0, 2.4, HEUTE, {"2026-11-05": 0.5})
+    assert neu["korrekturen"] == [1.2]
+
+
+def test_ein_stand_ohne_fuellmenge_bucht_nach_dem_update_weiter(bs):
+    lager = {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 50.0}
+
+    def roh(stand):
+        zaehler = {GESTERN.isoformat(): 100.0, TAG: stand}
+        return bs.tagesverbrauch(lager, {}, zaehler, mit_korrektur=False)
+
+    alt = bs.energie_buchen({}, lager, roh(100.0), HEUTE) | {"grundlage": ["anheizen", None]}
+    neu = bs.energie_buchen(alt, lager, roh(101.0), HEUTE)
+    assert neu["kwh"] == pytest.approx(50 / 488 * bs.HEIZWERT["scheitholz"], abs=0.5)
+    assert neu["grundlage"] == ["anheizen", 50.0]
+
+
+def test_eine_neue_fuellmenge_bucht_keine_energie_nach(bs):
+    alt = {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 50.0}
+    neu = alt | {"fuellmenge": 64.0}
+    zaehler = {GESTERN.isoformat(): 100.0, TAG: 102.0}
+
+    def roh(lager, stand):
+        return bs.tagesverbrauch(lager, {}, zaehler | {TAG: stand}, mit_korrektur=False)
+
+    stand = bs.energie_buchen({}, alt, roh(alt, 100.0), HEUTE)
+    stand = bs.energie_buchen(stand, alt, roh(alt, 102.0), HEUTE)
+    vorher = stand["kwh"]
+    stand = bs.energie_buchen(stand, neu, roh(neu, 102.0), HEUTE)
+    assert stand["kwh"] == vorher
+    stand = bs.energie_buchen(stand, neu, roh(neu, 103.0), HEUTE)
+    assert stand["kwh"] == pytest.approx(vorher + 64 / 488 * bs.HEIZWERT["scheitholz"], abs=0.5)
+
+
+@requires_ha()
+def test_die_purowin_rechnet_mit_dem_zuletzt_gelesenen_brennstoff():
+    """Fehlt `38/127` nach einem Start, gälte sonst Hackgut, und der Vorrat stünde auf leer."""
+    from custom_components.heatnexus.befund import brennstofflauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    kessel = SimpleNamespace(prefix="/1/60/0", fct_type=25, ohne_leistung=False)
+    adresse = "/1/60/0/38/127/0"
+    beschreibung = {"oid": adresse, "prefix": "/1/60/0", "type": "sensor"}
+    anlage = SimpleNamespace(data={"devices": [beschreibung], "oids": {adresse: None}})
+    archiv = Archiv()
+    assert brennstofflauf.brennstoff_unbekannt(anlage, archiv, kessel)
+
+    anlage.data["oids"][adresse] = "2"
+    archiv.kesselwerte_setzen("/1/60/0", brennstofflauf.kesselwerte(anlage, kessel, {}))
+    anlage.data["oids"][adresse] = None
+    archiv = Archiv.aus_dict(archiv.als_dict())
+    assert brennstofflauf.vorgabe_mit_stand(anlage, archiv, kessel)["art"] == "pellets"
+    assert not brennstofflauf.brennstoff_unbekannt(anlage, archiv, kessel)

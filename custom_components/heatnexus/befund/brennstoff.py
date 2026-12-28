@@ -20,6 +20,8 @@ HEIZWERT = {"pellets": 4800.0, "hackgut": 745.0, "scheitholz": 1885.0}
 # Jahresnutzungsgrad im Feld 70 bis 90 % (DBFZ KombiOpt 2018, BMVIT 28a/2011); 0,8 liegt in der Mitte.
 WIRKUNGSGRAD = 0.8
 KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
+# Gelernt wird erst ab so viel gerechnetem Verbrauch: 20 Schritte des Eingabefelds und 5 % des Vorrats.
+LERNEN_AB_MENGE, LERNEN_AB_ANTEIL = 0.2, 0.05
 KORREKTUREN = 3
 MITTEL_TAGE = 14
 BALD_TAGE = 7
@@ -141,8 +143,9 @@ def energie_buchen(
     if aus_waerme:
         # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
         roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
-    # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
-    grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
+    # Wechselt die Rechenweise, ihr Wirkungsgrad oder die Füllmenge, sind die gebuchten Mengen nicht vergleichbar.
+    basis = {"waerme": "wirkungsgrad", "anheizen": "fuellmenge"}.get(lager.get("weise") or "")
+    grundlage = [lager.get("weise"), lager.get(basis) if basis else None]
     ab = stand.get("ab")
     if ab is None:
         # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
@@ -154,7 +157,8 @@ def energie_buchen(
             "grundlage": grundlage,
         }
     gebucht = dict(stand.get("gebucht") or {})
-    if stand.get("grundlage", grundlage) != grundlage:
+    # Frühere Stände führen keine Füllmenge; das allein ist kein Wechsel.
+    if stand.get("grundlage", grundlage) not in (grundlage, [lager.get("weise"), None]):
         gebucht = {t: m for t, m in roh.items() if t >= ab}
     neu = 0.0
     for tag, menge in roh.items():
@@ -191,21 +195,27 @@ def gueltig(lager: dict[str, Any]) -> dict[str, Any]:
     return lager
 
 
+def _seit_buchung(lager: dict[str, Any], verbrauch: dict[str, float], faktor: float) -> float:
+    """Verbrauch seit dem gebuchten Stand; `seit_gezaehlt` ist, was der Stand an seinem Tag schon enthält."""
+    stand = lager.get("max") or lager
+    seit = stand.get("seit") or ""
+    summe = sum(v for t, v in verbrauch.items() if t > seit)
+    if (gezaehlt := stand.get("seit_gezaehlt")) is not None:
+        summe += max(verbrauch.get(seit, 0.0) - gezaehlt * faktor, 0.0)
+    return summe
+
+
 def bestand(
     lager: dict[str, Any], verbrauch: dict[str, float], klemmen: bool = True
 ) -> float | None:
-    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch der Tage danach, nicht unter null.
+    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch seither, nicht unter null.
 
     Ohne `klemmen` bleibt ein Überhang negativ; die Lieferliste rechnet damit spätere Änderungen nach.
     """
-    gebucht, seit = _gebucht(lager)
+    gebucht, _ = _gebucht(lager)
     if gebucht is None:
         return None
-    summe = sum(v for t, v in verbrauch.items() if t > seit)
-    # Von Hand gezählt: Was am Liefertag nach der Lieferung dazukam, mindert den Vorrat schon.
-    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
-        summe += max(verbrauch.get(seit, 0.0) - gezaehlt, 0.0)
-    wert = round(gebucht - summe, 3)
+    wert = round(gebucht - _seit_buchung(lager, verbrauch, korrektur(lager)), 3)
     return max(wert, 0.0) if klemmen else wert
 
 
@@ -228,34 +238,60 @@ def _abzueglich(stand: float, verbrauch: dict[str, float], seit: str) -> float:
 
 def _gelernt(lager: dict[str, Any], rest: float | None, roh: dict[str, float]) -> float | None:
     """Tatsächlicher durch gerechneten Verbrauch seit der letzten Buchung."""
-    gebucht, seit = _gebucht(lager)
+    gebucht, _ = _gebucht(lager)
     # Gezählte Säcke sind der Verbrauch selbst; eine Korrektur machte aus einem Sack mehr oder weniger.
     if lager.get("von_hand") or rest is None or gebucht is None:
         return None
-    return _verhaeltnis(gebucht - rest, sum(v for t, v in roh.items() if t > seit))
+    return _verhaeltnis(gebucht, rest, _seit_buchung(lager, roh, 1.0))
 
 
-def _verhaeltnis(verbraucht: float, berechnet: float) -> float | None:
-    if berechnet <= 0:
+def _verhaeltnis(gebucht: float, rest: float, berechnet: float) -> float | None:
+    # Nach wenigen Tagen ist das Verhältnis aus gezähltem und gerechnetem Verbrauch nur Rundung.
+    if berechnet < max(LERNEN_AB_MENGE, LERNEN_AB_ANTEIL * gebucht):
         return None
-    verhaeltnis = round(verbraucht / berechnet, 3)
+    verhaeltnis = round((gebucht - rest) / berechnet, 3)
     # Außerhalb der Grenzen war der alte Vorrat falsch eingetragen, nicht der Verbrauch falsch gerechnet.
     return verhaeltnis if KORREKTUR_MIN <= verhaeltnis <= KORREKTUR_MAX else None
 
 
 def _vor_eintragung(
-    lager: dict[str, Any], menge: float, tag: str, roh: dict[str, float], aktuell: float | None
-) -> tuple[dict[str, Any], float | None, bool]:
-    """Lager und Vorrat vor einer Eintragung, dazu, ob ein Sensor diesen Vorrat bestimmt."""
-    verbrauch = {t: v * korrektur(lager) for t, v in roh.items()}
+    lager: dict[str, Any],
+    menge: float,
+    tag: str,
+    verbrauch: dict[str, float],
+    aktuell: float | None,
+) -> tuple[dict[str, Any], float | None, bool, str | None]:
+    """Lager und Vorrat vor einer Eintragung, ob ein Sensor diesen Vorrat bestimmt und der Tag seiner Messung."""
     voll = lager.get("max")
     if voll and menge > 0 and tag <= voll["seit"]:
         # „Max“ hat diese Lieferung schon gesehen; gebucht wird sie auf den Stand davor.
         ohne = {k: v for k, v in lager.items() if k != "max"}
-        return ohne, bestand(ohne, verbrauch, klemmen=False), False
+        return ohne, bestand(ohne, verbrauch, klemmen=False), False, None
     if (gemessen := lagersensor.messwert_vor(lager, tag)) is not None:
-        return lager, _abzueglich(gemessen[0], verbrauch, gemessen[1][:10]), True
-    return lager, aktuell, bool(voll or lager.get("stand_fest"))
+        am = gemessen[1][:10]
+        return lager, _abzueglich(gemessen[0], verbrauch, am), True, am
+    return lager, aktuell, bool(voll or lager.get("stand_fest")), None
+
+
+def _angezeigt(lager: dict[str, Any], roh: dict[str, float], heute: date) -> dict[str, float]:
+    """Der Verbrauch, wie ihn der Befund abzieht; aus Wärme gerechnet fehlt darin der laufende Tag."""
+    faktor, ohne_heute = korrektur(lager), lager.get("weise") == "waerme"
+    return {t: v * faktor for t, v in roh.items() if not ohne_heute or t < heute.isoformat()}
+
+
+def _heute_enthalten(
+    grund: dict[str, Any], gemessen_am: str | None, roh: dict[str, float], tag: str
+) -> float:
+    """Was der neue Stand vom Verbrauch heute schon enthält; `bestand` zieht nur den Rest des Tages ab.
+
+    `gemessen_am` ist der Tag, an dem der Stand gezählt oder gemessen wurde, sonst `None`.
+    """
+    if gemessen_am == tag or grund.get("weise") != "waerme":
+        return roh.get(tag, 0.0)
+    # Aus Wärme gerechnet fehlt dem Stand der laufende Tag noch, außer eine Buchung von heute zählte ihn.
+    stand = grund.get("max") or grund
+    gezaehlt = gemessen_am is None and stand.get("seit") == tag
+    return stand.get("seit_gezaehlt", 0.0) if gezaehlt else 0.0
 
 
 def _spaeteres_min(lieferungen: list[dict[str, Any]], tag: str) -> int | None:
@@ -290,11 +326,12 @@ def geliefert(
     tag: date | None = None,
     saecke: int | None = None,
     sensor: dict[str, Any] | None = None,
+    lernen: bool = True,
 ) -> dict[str, Any]:
     """Eine Lieferung; mit `rest` lernt die Rechnung aus dem tatsächlichen Verbrauch.
 
     `tag` ist der Liefertag für Liste und Kostenjahr; gebucht wird der Vorrat beim Eintragen.
-    `sensor` sind die Angaben von „Min“ zu seinem Eintrag.
+    `roh` reicht bis heute, `sensor` sind die Angaben von „Min“ zu seinem Eintrag.
     """
     liefertag = (tag or heute).isoformat()
     lieferungen = list(lager.get("lieferungen") or [])
@@ -306,9 +343,12 @@ def geliefert(
     eintrag |= {feld: wert for feld, wert in zusatz.items() if wert is not None}
     if menge > 0 and (minimum := _spaeteres_min(lieferungen, liefertag)) is not None:
         return _nachtragen(lager, eintrag, minimum)
-    grund, davor, davor_fest = _vor_eintragung(lager, menge, liefertag, roh, aktuell)
+    verbrauch = _angezeigt(lager, roh, heute)
+    grund, davor, davor_fest, gemessen_am = _vor_eintragung(
+        lager, menge, liefertag, verbrauch, aktuell
+    )
     korrekturen = list(lager.get("korrekturen") or [])
-    if (gelernt := _gelernt(grund, rest, roh)) is not None:
+    if lernen and (gelernt := _gelernt(grund, rest, roh)) is not None:
         eintrag["korrektur"] = gelernt
         korrekturen = [*korrekturen, gelernt][-KORREKTUREN:]
     if rest is None and davor is not None:
@@ -317,20 +357,24 @@ def geliefert(
         eintrag |= {"max": grund["max"]} if menge > 0 and "max" in grund else {}
     # Ein gerechneter Vorrat unter null heißt leer; der Überhang zählt nicht gegen die neue Menge.
     stand = (rest if rest is not None else max(davor or 0.0, 0.0)) + menge
+    gemessen_am = heute.isoformat() if rest is not None else gemessen_am
     neu = lagersensor.nach_buchung(lager, liefertag)
     if (gemessen := lagersensor.messwert(neu.get("gemessen"))) is not None:
         # Nach dem Liefertag gemessen: Der Sensor hat die Lieferung schon gesehen.
-        verbrauch = {t: v * korrektur(lager) for t, v in roh.items()}
-        stand = max(_abzueglich(gemessen[0], verbrauch, gemessen[1][:10]), 0.0)
+        gemessen_am = gemessen[1][:10]
+        stand = max(_abzueglich(gemessen[0], verbrauch, gemessen_am), 0.0)
         eintrag["stand_gemessen"] = True
     neu = {k: v for k, v in neu.items() if k != "stand_fest"} | {
         "lieferung_zaehler": kennung,
         "bestand": round(stand, 3),
         "seit": heute.isoformat(),
+        "seit_gezaehlt": _heute_enthalten(grund, gemessen_am, roh, heute.isoformat()),
         "korrekturen": korrekturen,
         "lieferungen": [*lieferungen, eintrag],
     }
-    return _max_mitzaehlen(_max_abloesen(neu, menge) if "max" in grund else neu)
+    if "max" in grund:
+        neu = _max_abloesen(neu, menge, roh.get(heute.isoformat(), 0.0))
+    return _max_mitzaehlen(neu)
 
 
 def _max_mitzaehlen(lager: dict[str, Any]) -> dict[str, Any]:
@@ -340,12 +384,14 @@ def _max_mitzaehlen(lager: dict[str, Any]) -> dict[str, Any]:
     return lager | {"max": voll | {"zaehler": lager.get("lieferung_zaehler") or 0}}
 
 
-def _max_abloesen(lager: dict[str, Any], menge: float) -> dict[str, Any]:
+def _max_abloesen(lager: dict[str, Any], menge: float, heute_gezaehlt: float) -> dict[str, Any]:
     """Eine Buchung nach „Max“ gilt statt seiner; mehr als „voll“ passt mit einer Lieferung nicht hinein."""
     neu = dict(lager)
     voll = neu.pop("max")["bestand"]
     if menge > 0 and neu["bestand"] > voll:
-        neu["max"] = {"bestand": voll, "seit": neu["seit"], "gerechnet": True}
+        # Voll ist das Lager jetzt; was der Kessel heute schon verbraucht hat, fehlt ihm nicht mehr.
+        stand = {"bestand": voll, "seit": neu["seit"], "seit_gezaehlt": heute_gezaehlt}
+        neu["max"] = stand | {"gerechnet": True}
     return neu
 
 
@@ -369,7 +415,8 @@ def schalter_werten(
     if wechsel is None or not wechsel.erreicht:
         return neu
     if art == "max":
-        voll = {"bestand": stand, "seit": jetzt.date().isoformat()}
+        tag = jetzt.date().isoformat()
+        voll = {"bestand": stand, "seit": tag, "seit_gezaehlt": roh().get(tag, 0.0)}
         return _max_mitzaehlen(neu | {"max": voll})
     return _min_buchen(neu, wechsel, stand, jetzt.date(), roh)
 
@@ -393,7 +440,7 @@ def _min_buchen(
         # Die Lieferung steht schon da, der Wagen kommt noch; gebucht ginge sie verloren.
         return lager
     voll, voll_seit = _voll(lager)
-    verbrauch = roh() if wechsel.zeit_bekannt else {}
+    verbrauch = roh()
     sensor = {
         "gemessen": "min",
         "voll": voll,
@@ -401,16 +448,17 @@ def _min_buchen(
         "lieferung_fehlt": fehlt or None,
         "grundlage": _grundlage(lager, verbrauch) if wechsel.zeit_bekannt else None,
     }
-    return geliefert(lager, 0.0, stand, heute, {} if fehlt else verbrauch, sensor=sensor)
+    lernen = wechsel.zeit_bekannt and not fehlt
+    return geliefert(lager, 0.0, stand, heute, verbrauch, sensor=sensor, lernen=lernen)
 
 
 def _grundlage(lager: dict[str, Any], roh: dict[str, float]) -> dict[str, Any] | None:
     """Woraus „Min“ lernt: der gebuchte Stand davor und der gerechnete Verbrauch seitdem."""
-    gebucht, seit = _gebucht(lager)
+    gebucht, _ = _gebucht(lager)
     if gebucht is None:
         return None
     felder = ("bestand", "seit", "max", "lieferung_zaehler")
-    verbraucht = round(sum(v for t, v in roh.items() if t > seit), 4)
+    verbraucht = round(_seit_buchung(lager, roh, 1.0), 4)
     return {k: lager[k] for k in felder if k in lager} | {"verbraucht": verbraucht}
 
 
@@ -426,7 +474,7 @@ def _neu_lernen(eintrag: dict[str, Any], aenderung: float, tag: str) -> dict[str
         grundlage = gueltig(grundlage | {"bestand": _vorrat_um(grundlage, aenderung)})
     neu = {k: v for k, v in eintrag.items() if k != "korrektur"} | {"grundlage": grundlage}
     gebucht = (_gebucht(grundlage)[0] or 0.0) + (grundlage.get("nach_max") or 0.0)
-    gelernt = _verhaeltnis(gebucht - eintrag["rest"], grundlage["verbraucht"])
+    gelernt = _verhaeltnis(gebucht, eintrag["rest"], grundlage["verbraucht"])
     if gelernt is not None and not eintrag.get("lieferung_fehlt"):
         neu["korrektur"] = gelernt
     return neu
@@ -606,7 +654,9 @@ def _ohne_lieferung(
     if not lieferungen and alt.get("rest") is None:
         if not _haelt_fest(alt):
             # Ohne Eintragung und ohne gezählten Rest ist der Vorrat wieder unbekannt.
-            return {k: v for k, v in ergebnis.items() if k not in ("bestand", "seit")}
+            return {
+                k: v for k, v in ergebnis.items() if k not in ("bestand", "seit", "seit_gezaehlt")
+            }
         ergebnis["stand_fest"] = True
     if "max" in alt and nr == len(lieferungen) and lager.get("max", {}).get("gerechnet", True):
         ergebnis = _max_mitzaehlen(ergebnis | {"max": alt["max"]})

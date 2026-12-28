@@ -28,6 +28,8 @@ STRECKE_MIN = 3
 MIN_STUNDEN_AUS = 12
 MIN_HEIZSTUNDEN = 12
 MAX_SONNE_K_H = 2.0
+# Summe der Sonnenanteile aller Fenster; darunter passt jeder Sonnengewinn gleich gut.
+MIN_SONNE = 1.0
 MAX_HEIZWIRKUNG = {"vorlauf": 0.1, "pumpe": 2.0}
 RASTER = 20
 MIN_AUSKUEHLZEIT_H = 2.0
@@ -127,15 +129,22 @@ def _minimum(f: Any, a: float, b: float, schritte: int = 24) -> tuple[float, flo
     return (c, fc) if fc <= fd else (d, fd)
 
 
-def _anpassen(fehler: Any, oben: float, bisher: float | None = None) -> tuple[float, float] | None:
+def _anpassen(
+    fehler: Any, oben: float, bisher: float | None = None, fest: float | None = None
+) -> tuple[float, float] | None:
     """Auskühlzeit im Raster, dazu der zweite Wert mit dem kleinsten Fehler; am Rand `None`.
 
     Eine `bisher` gelernte Auskühlzeit bleibt, wenn sie kaum schlechter passt als die beste.
+    Mit `fest` steht der zweite Wert schon fest.
     """
 
+    def bester(tau: float) -> tuple[float, float]:
+        if fest is not None:
+            return fest, fehler(tau, fest)
+        return _minimum(lambda k: fehler(tau, k), 0.0, oben)
+
     def mit_bestem(log_tau: float) -> float:
-        tau = math.exp(log_tau)
-        return _minimum(lambda k: fehler(tau, k), 0.0, oben)[1]
+        return bester(math.exp(log_tau))[1]
 
     unten_tau, oben_tau = math.log(MIN_AUSKUEHLZEIT_H), math.log(MAX_AUSKUEHLZEIT_H)
     raster = [unten_tau + (oben_tau - unten_tau) * i / (RASTER - 1) for i in range(RASTER)]
@@ -146,9 +155,9 @@ def _anpassen(fehler: Any, oben: float, bisher: float | None = None) -> tuple[fl
         return None
     log_tau, _ = _minimum(mit_bestem, raster[best - 1], raster[best + 1], 16)
     tau = math.exp(log_tau)
-    k, f = _minimum(lambda k: fehler(tau, k), 0.0, oben)
+    k, f = bester(tau)
     if bisher is not None and MIN_AUSKUEHLZEIT_H <= bisher <= MAX_AUSKUEHLZEIT_H:
-        k_bisher, f_bisher = _minimum(lambda k: fehler(bisher, k), 0.0, oben)
+        k_bisher, f_bisher = bester(bisher)
         if f_bisher <= f * (1 + BEHALTEN_ANTEIL):
             tau, k = bisher, k_bisher
     # Der goldene Schnitt erreicht den Rand nie genau; ein Rest nahe null ist null.
@@ -202,7 +211,16 @@ def lernen(
     if stunden_ohne_heizen(stunden, heiz_art) < MIN_STUNDEN_AUS:
         return _aus_heizstunden(stunden, heiz_art, tage, bisher, sonne_bisher)
     fenster = strecken(stunden, heiz_art)
-    passend = _anpassen(lambda tau, k: _laufen(tau, k, 0.0, fenster), MAX_SONNE_K_H, bisher)
+
+    def fehler(tau: float, k: float) -> float:
+        return _laufen(tau, k, 0.0, fenster)
+
+    # Heizfreie Stunden liegen im Winter nachts; daraus lässt sich die Sonne nicht lernen.
+    wenig_sonne = sum(s.sonne for f in fenster for s in f) < MIN_SONNE
+    fest = sonne_bisher if wenig_sonne else None
+    passend = _anpassen(fehler, MAX_SONNE_K_H, bisher, fest)
+    if passend is not None and fest is None and passend[1] > MAX_SONNE_K_H * 0.99:
+        passend = _anpassen(fehler, MAX_SONNE_K_H, bisher, sonne_bisher)
     if passend is None:
         return None
     tau, sonne_k = passend

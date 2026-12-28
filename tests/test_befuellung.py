@@ -39,7 +39,12 @@ async def _starten(entity, alt=None):
         return alt
 
     entity.hass = SimpleNamespace(config=SimpleNamespace(components=set()))
+
+    async def abgelegt():
+        return None
+
     entity.async_get_last_state = letzter
+    entity.async_get_last_extra_data = abgelegt
     entity.async_on_remove = lambda _: None
     await entity.async_added_to_hass()
 

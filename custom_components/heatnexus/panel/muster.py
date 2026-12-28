@@ -159,7 +159,7 @@ SCHNELLZUGRIFF: dict[str, Zeile] = {
     "hauptreinigung": (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     "serviceausbrand": (
@@ -282,6 +282,8 @@ BETRIEBSART_URLAUB = r"^urlaub"
 # Heizkreismodule laden in Standby (0) und Absenkbetrieb (5) kein Warmwasser; „Nur Warmwasser“ und die
 # Programme laden. Urlaubsprogramm (5) und Estrich (6) meldet nur die Betriebsart, sie sperren ebenso.
 WARMWASSER_GESPERRT_WAHL = (0, 5)
+# Betriebswahl des Warmwassermoduls: 0 Aus, 1 Standby, 2 Automatik.
+WW_BETRIEBSWAHL = "58/38"
 WARMWASSER_GESPERRT_ART = (5, 6)
 # Während einer Ladung stellt die Anlage die Betriebswahl selbst um; bei Eco/Comfort (4) ist die Sperre unbekannt.
 WARMWASSER_NICHT_GESPERRT_ART = (3, 4, 17, 18)
@@ -323,7 +325,7 @@ KESSEL_BEDIENUNG: tuple[Zeile, ...] = (
     (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     (

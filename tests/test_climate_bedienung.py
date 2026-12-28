@@ -468,3 +468,41 @@ async def test_temperatur_mit_modus_aus_schaltet_nur_aus(thermostat):
     koordinator.data["oids"]["/1/15/0/3/50/0"] = "1"
     await entitaet.async_set_temperature(temperature=21.0, hvac_mode="off")
     assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "0")]
+
+
+@pytest.mark.parametrize("modus", ["0", "6"])
+async def test_ausschalten_laesst_einen_ausgeschalteten_kreis_in_ruhe(thermostat, modus):
+    """In Standby lädt die Steuerung kein Warmwasser, im WW-Betrieb schon."""
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"]["/1/15/0/3/50/0"] = modus
+    await entitaet.async_set_hvac_mode("off")
+    assert koordinator.client.geschrieben == []
+
+
+async def test_ausschalten_waehrend_einer_vorgabe_geht_auf_die_wahl_davor(thermostat):
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"].update({"/1/15/0/3/50/0": "1", "/1/15/0/2/10/0": "120"})
+    entitaet._modus_davor = 6
+    await entitaet.async_set_hvac_mode("off")
+    assert koordinator.client.geschrieben == [("/1/15/0/3/50/0", "6"), ("/1/15/0/2/10/0", "0")]
+    assert entitaet._modus_davor is None
+
+
+async def test_nach_angenommener_betriebswahl_bleibt_der_ruecksprung_verworfen(thermostat):
+    """Scheitert nur das Beenden der Vorgabe, gilt die neue Wahl trotzdem."""
+    entitaet, koordinator, _ = thermostat
+    koordinator.data["oids"].update({"/1/15/0/3/50/0": "1", "/1/15/0/2/10/0": "120"})
+    entitaet._modus_davor = 6
+    _scheitert_bei(koordinator, "/2/10/0")
+    with pytest.raises(RuntimeError):
+        await entitaet.async_set_preset_mode("1")
+    assert entitaet._modus_davor is None
+
+
+@pytest.mark.parametrize(("vorher", "danach"), [(None, None), (1, None), (3, 3)])
+async def test_die_automatik_ersetzt_den_ruecksprung(thermostat, vorher, danach):
+    """Nach eigenem nur Warmwasser gilt das Heizprogramm davor."""
+    entitaet, koordinator, _ = thermostat
+    entitaet._modus_davor = 6
+    entitaet._betriebswahl_gewaehlt(koordinator, "/1/15/0", vorher)
+    assert entitaet._modus_davor == danach

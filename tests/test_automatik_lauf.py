@@ -365,6 +365,32 @@ async def test_loeschen_nach_gescheitertem_entladen_haelt_alles_an(hass, szenari
     assert sz.eintrag.runtime_data is None
 
 
+async def test_einlesen_waehrend_des_loeschens_startet_keine_automatik(hass, szenario, monkeypatch):
+    """Das Löschen liest und schreibt vor dem Abräumen; in dieser Zeit kann ein Vollabzug enden."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.heatnexus.const import SIGNAL_NEUE_ENTITAETEN
+
+    sz = await szenario(ws=False)
+    haelt, weiter = asyncio.Event(), asyncio.Event()
+
+    async def langsam() -> None:
+        haelt.set()
+        await weiter.wait()
+
+    monkeypatch.setattr(sz.laufzeit, "zuruecknehmen", langsam)
+    loeschen = hass.async_create_task(sz.verwaltung.entfernen(HEIZKREIS))
+    await haelt.wait()
+    async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(sz.eintrag.entry_id))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    weiter.set()
+    await loeschen
+    await hass.async_block_till_done()
+
+    assert HEIZKREIS not in sz.verwaltung.laufzeiten
+
+
 async def test_deaktiviert_startet_nach_gescheitertem_entladen_nichts(hass, szenario):
     from homeassistant.config_entries import ConfigEntryDisabler
     from homeassistant.helpers.dispatcher import async_dispatcher_send

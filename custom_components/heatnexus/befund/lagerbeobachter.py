@@ -86,7 +86,10 @@ class Lagerbeobachter:
             eigen, zuordnung = archiv.lager(ziel.prefix), zuordnungen.get(ziel.prefix) or {}
             if not zuordnung and ohne_entfernte(eigen, {}) == eigen:
                 continue
-            vorgabe = brennstofflauf.vorgabe(coordinator, ziel)
+            if brennstofflauf.brennstoff_unbekannt(coordinator, archiv, ziel):
+                # Ohne Brennstoff steht die Lagereinheit nicht fest.
+                continue
+            vorgabe = brennstofflauf.vorgabe_mit_stand(coordinator, archiv, ziel)
             lager = ohne_entfernte(vorgabe | eigen, zuordnung)
             if zuordnung.get(MESSWERT):
                 lager = self._messen(lager, zuordnung)
@@ -119,7 +122,9 @@ class Lagerbeobachter:
             dt_util.as_local(max(zustand.last_changed, self._start)),
             dt_util.now(),
             stand,
-            lambda: brennstofflauf.verbrauch_roh(self._sammler.archiv, prefix, lager),
+            lambda: brennstofflauf.verbrauch_roh(
+                self._sammler.archiv, prefix, lager, dt_util.now().date()
+            ),
         )
 
     def _messen(self, lager: dict[str, Any], zuordnung: dict[str, Any]) -> dict[str, Any]:

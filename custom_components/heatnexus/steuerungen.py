@@ -27,12 +27,15 @@ from .const import (
     CONF_ABRUF_MESSWERTE,
     CONF_AUFGENOMMEN,
     CONF_HYBRIDPREIS,
+    CONF_KESSELART,
+    CONF_KESSELWERT,
     CONF_LAGERSENSOREN,
     CONF_LON,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MODBUS,
     CONF_MODBUS_PORT,
+    CONF_MODULPUMPE,
     CONF_PROFIL,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
@@ -46,6 +49,7 @@ from .entity import steuerung_kennung
 from .erkennungsstand import Umzug, beiseitelegen, stand_vergessen, store_key, systems
 from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
+from .sparbestand import CONF_FUNKTIONEN_AUS
 from .speicher import laden_oder_leer
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
@@ -67,6 +71,10 @@ EIGENE_OPTIONEN = (
     CONF_STROMTARIF_QUELLE,
     CONF_WP_STROMZAEHLER,
     CONF_HYBRIDPREIS,
+    CONF_FUNKTIONEN_AUS,
+    CONF_KESSELART,
+    CONF_KESSELWERT,
+    CONF_MODULPUMPE,
 )
 STEUERUNG_SPERRE = f"{DOMAIN}_steuerung_entfernen"
 GESCHEITERT = (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY)
@@ -116,6 +124,18 @@ async def seriennummern(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     if len(offen) == 1 and len(rest) == 1:
         bekannt[offen[0]] = rest.pop()
     return bekannt
+
+
+def laufende_seriennummern(entry: ConfigEntry, host: str = "") -> set[str]:
+    """Die Seriennummern aller Knoten beim laufenden Abruf, auf Wunsch nur unter dieser Adresse."""
+    return {
+        str(nummer)
+        for adresse, koordinator in _koordinatoren(entry).items()
+        if not host or adresse == host
+        for nummer in (
+            getattr(getattr(koordinator, "client", None), "neuron_by_node", None) or {}
+        ).values()
+    }
 
 
 def _kleinste(neuronen: dict[str, Any] | None) -> str:

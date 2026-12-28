@@ -19,6 +19,8 @@ from . import brennstoff, brennstofflauf, heizkosten, waermepumpelauf
 from .pflegelauf import geraetename
 
 ART = "heizkosten"
+# Unter diesem Namen steht die Füllmenge im gemerkten Stand eines Kessels.
+FUELLMENGE = "fuellmenge"
 # `52/60` Wärmemenge Heizen heute und `52/62` Wärmemenge Warmwasser heute.
 WAERME_HEUTE = {"heizen": waermepumpelauf.TAGESZAEHLER["q"], "ww": waermepumpelauf.WW_HEUTE}
 
@@ -117,6 +119,13 @@ def messen(
             verbrauch = {t: v * waerme_je for t, v in verbrauch.items()}
             # Aus der Lieferung gelernt ist der Brennstoff je Wärme; die Wärme kommt vom Kessel.
             kwh_je, ct_je, menge = 1.0, ct_je / waerme_je, "waerme"
+        gemerkt = archiv.kosten_stand.get(z.prefix)
+        # Am LogWIN folgt die Menge aus der Füllmenge; eine neue gilt nur für neue Anheizvorgänge.
+        fuellung = (
+            {FUELLMENGE: lager.get("fuellmenge") or brennstoff.fuellmenge(None)}
+            if lager.get("weise") == "anheizen"
+            else {}
+        )
         archiv.kosten[z.prefix] = heizkosten.brennstoff_buchen(
             archiv.kosten_tage(z.prefix),
             verbrauch,
@@ -125,10 +134,11 @@ def messen(
             heute,
             menge,
             # Ohne Stand war die Rechnung ausgeschaltet; der Verbrauch der Pause zählt nicht.
-            neu_ansetzen=z.prefix not in archiv.kosten_stand,
+            neu_ansetzen=gemerkt is None
+            or any(gemerkt.get(n, w) != w for n, w in fuellung.items()),
             ruecknahme=bool(lager.get("von_hand")),
         )
-        archiv.kosten_stand[z.prefix] = werte | {heizkosten.ZEIT: zeit.timestamp()}
+        archiv.kosten_stand[z.prefix] = werte | fuellung | {heizkosten.ZEIT: zeit.timestamp()}
 
 
 def befund(coordinator: Any, archiv: Any, mit_zaehler: bool, heute: date) -> dict[str, Any] | None:

@@ -43,6 +43,17 @@ def test_ohne_besonderes_ist_die_anlage_in_ordnung(modul):
     assert modul.ermitteln(_daten(), BESCHREIBUNGEN, True)[0] == "in_ordnung"
 
 
+def test_ohne_meldungsstand_gibt_es_keine_entwarnung(modul):
+    """Ein Gateway ohne Meldungen und ohne Störspeicher sagt nichts über Störungen."""
+    stumm = _daten() | {"status": {}}
+    zustand, _, attribute = modul.ermitteln(stumm, BESCHREIBUNGEN, True)
+    assert (zustand, attribute["meldungsstufe"]) == (None, None)
+    # Ein gelesener, leerer Störspeicher ist eine Auskunft; ein Sonderzustand des Kessels bleibt sichtbar.
+    assert modul.ermitteln(stumm | {"stoerspeicher": []}, BESCHREIBUNGEN, True)[0] == "in_ordnung"
+    gesperrt = _daten(phase=0) | {"status": {}}
+    assert modul.ermitteln(gesperrt, BESCHREIBUNGEN, True)[0] == "brenner_gesperrt"
+
+
 def test_eine_stumme_steuerung_ist_nicht_erreichbar(modul):
     zustand, symbol, _ = modul.ermitteln(_daten(), BESCHREIBUNGEN, False)
     assert zustand == "nicht_erreichbar"

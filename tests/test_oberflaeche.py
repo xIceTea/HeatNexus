@@ -498,7 +498,7 @@ def test_nach_der_betriebswahl_laedt_der_sollwert(durchlauf):
     sollwert = durchlauf["betriebswahl"]["sollwert"]
     assert sollwert["wartet"] == "lädt …"
     assert sollwert["nachgezogen"] == "21,5\u202f°C"
-    assert sollwert["danach"] == "20\u202f°C"
+    assert sollwert["danach"] == "20,0\u202f°C"
 
 
 def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
@@ -508,7 +508,7 @@ def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
 
 def test_eine_abgelehnte_betriebswahl_laesst_den_sollwert_stehen(durchlauf):
     """Nach einer Ablehnung kommt kein neuer Sollwert, auf den zu warten wäre."""
-    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20\u202f°C"
+    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20,0\u202f°C"
 
 
 def test_die_eigene_auswahl_beendet_das_nachfassen_nicht(durchlauf):
@@ -1807,7 +1807,8 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
 
 def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
     assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
-    assert durchlauf["befund"]["fenster"]["offenGeblieben"] is True
+    assert durchlauf["befund"]["fenster"]["anfangsOffen"] is True
+    assert durchlauf["befund"]["fenster"]["zuGeblieben"] is True
 
 
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
@@ -1936,9 +1937,10 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["brennstoffKacheln"] == ["Vorrat"]
     assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen"]
-    assert wartung["dialog"] == "Vorrat anpassen"
+    assert wartung["dialog"] == "Lieferung eintragen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
@@ -2163,7 +2165,7 @@ def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
 
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
-    assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
+    assert durchlauf["stoerspeicher"]["stoerungImKopf"] == "fehler"
 
 
 def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):
@@ -2239,11 +2241,11 @@ def test_bei_einer_kalendergrenze_nennt_der_satz_keine_reststunden(durchlauf):
     assert "05.01.2026" in durchlauf["befund"]["kalendergrenze"]
 
 
-def test_mehrere_raeume_stehen_gewichtet_in_der_legende_und_einzeln_im_bild(durchlauf):
-    """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
+def test_mehrere_raeume_stehen_gemittelt_in_der_legende_und_einzeln_im_bild(durchlauf):
+    """Die Anteile mitteln die Räume wie der Kennwert; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel 8\u202f%" in text
-    assert "Heizstunden400\u202fh" in text
+    assert "unter Ziel 5\u202f%" in text
+    assert "Heizstunden300\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 
 

@@ -435,3 +435,34 @@ async def test_ohne_sensor_aendert_ein_neuer_liefertag_nur_den_tag(hass, anlage,
     alt = deepcopy(a.lager)
     del alt["lieferungen"][2]["tag"]
     assert neu == alt and client.geschrieben == []
+
+
+async def test_ohne_gemeldeten_brennstoff_wartet_der_sensor(hass, anlage, freezer, monkeypatch):
+    """Eine PuroWIN ohne gemeldeten Brennstoff: Die Lagereinheit steht noch nicht fest."""
+    from custom_components.heatnexus.befund import brennstofflauf
+
+    unbekannt = True
+    monkeypatch.setattr(brennstofflauf, "brennstoff_unbekannt", lambda *_: unbekannt)
+    hass.states.async_set(MESSWERT, "2500", KG)
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    assert "gemessen" not in sammler.archiv.lager(KESSEL)
+
+    unbekannt = False
+    await _takte(hass, sammler, freezer, 5)
+    assert _bestand(sammler) == 2.5
+
+
+async def test_bei_ausfall_gilt_der_zuletzt_gemeldete_brennstoff(
+    hass, anlage, freezer, monkeypatch
+):
+    """Der Sensor misst in Srm; ohne Antwort der Steuerung passte die Einheit sonst nicht zu Pellets."""
+    from custom_components.heatnexus.befund import brennstofflauf
+
+    echt = brennstofflauf.vorgabe_mit_stand
+    monkeypatch.setattr(
+        brennstofflauf, "vorgabe_mit_stand", lambda *a: echt(*a) | {"art": "hackgut"}
+    )
+    hass.states.async_set(MESSWERT, "12", {"unit_of_measurement": "Srm"})
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    assert "einheit_fremd" not in sammler.archiv.lager(KESSEL)
+    assert _bestand(sammler) == 12.0

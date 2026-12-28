@@ -350,7 +350,7 @@ async def test_ein_fremder_merker_bleibt_stehen(hass, caplog):
 
 
 async def test_ha_stopp_nach_abgebrochener_hintergrundaufgabe_stellt_zurueck(hass):
-    """Home Assistant bricht Hintergrundaufgaben beim Stopp ab; der Merker trägt den Rest."""
+    """Home Assistant bricht sie vor dem Stoppereignis ab; das Ziel gilt nach dem nächsten Start."""
     from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 
     from custom_components.heatnexus import energy_pilot
@@ -366,8 +366,14 @@ async def test_ha_stopp_nach_abgebrochener_hintergrundaufgabe_stellt_zurueck(has
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     assert _geschrieben(client) == [("50/59", "3"), ("50/59", "1")]
-    assert await _ablage(hass, eintrag).async_load() is None
+    assert _ohne_zeit(await _ablage(hass, eintrag).async_load()) == OFFEN
     assert client.energy_pilot_umstellung is False
+
+    client.einstieg_nach = 0
+    await energy_pilot.eintrag_starten(hass, eintrag)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert client.werte[oid("60/5")] == "1"
+    assert await _ablage(hass, eintrag).async_load() is None
 
 
 async def test_nach_gescheitertem_entladen_wertet_der_neustart_den_merker_aus(hass):
@@ -578,15 +584,18 @@ async def test_ein_unerwarteter_fehler_raeumt_die_fortsetzung_und_meldet_sich(
     assert "Ablage nicht beschreibbar" in caplog.text
 
 
-async def test_ohne_gespeicherten_merker_geht_nichts_an_die_anlage(hass, monkeypatch, caplog):
-    """Bei voller Platte stellte nach einem Absturz niemand `50/59` Grundzustand zurück."""
+@pytest.mark.parametrize("geworfen", [True, False])
+async def test_ohne_gespeicherten_merker_geht_nichts_an_die_anlage(hass, monkeypatch, geworfen):
+    """Bis HA 2026.12 steht der Schreibfehler nur im Protokoll, danach wirft ihn `async_save`."""
+    from homeassistant.helpers import issue_registry as ir
     from homeassistant.helpers.storage import Store
     from homeassistant.util.file import WriteError
 
     from custom_components.heatnexus import energy_pilot
 
     async def scheitern(_ablage, _daten):
-        raise WriteError("Platte voll")
+        if geworfen:
+            raise WriteError("Platte voll")
 
     eintrag, client = _eintrag(hass)
     await _ablage(hass, eintrag).async_save(_offen(60.0))
@@ -594,7 +603,32 @@ async def test_ohne_gespeicherten_merker_geht_nichts_an_die_anlage(hass, monkeyp
     await energy_pilot.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert _geschrieben(client) == []
-    assert "nicht gespeichert: Platte voll" in caplog.text
+    meldung = ir.async_get(hass).async_get_issue(
+        "heatnexus", energy_pilot.hinweis_kennung(eintrag, HOST)
+    )
+    assert "could not save" in meldung.translation_placeholders["grund"]
+
+
+async def test_eine_nicht_vorgemerkte_umstellung_wird_gemeldet(hass, monkeypatch):
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus import energy_pilot
+
+    async def scheitern(_ablage, _daten):
+        return False
+
+    monkeypatch.setattr(energy_pilot, "sicher_ablegen", scheitern)
+    eintrag, _client = _eintrag(hass)
+    st = SimpleNamespace(
+        praefix=PRAEFIX,
+        ziel=1,
+        ablage=energy_pilot.EintragsMerker(hass, eintrag),
+        umstellung=SimpleNamespace(merker=SimpleNamespace(kennung=lambda praefix: praefix)),
+    )
+    await energy_pilot._offen_merken(hass, eintrag, HOST, st)
+    assert ir.async_get(hass).async_get_issue(
+        "heatnexus", energy_pilot.hinweis_kennung(eintrag, HOST)
+    )
 
 
 async def test_waehrend_einer_fortsetzung_faellt_die_vormerkung_der_einrichtung(hass):

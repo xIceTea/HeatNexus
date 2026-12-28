@@ -70,6 +70,10 @@ def anlagenoptionen_umschreiben(
     }
 
 
+# Fühler einer Wärmequelle neben ihrer Bedingung.
+QUELLE_FELDER = ("temperatur", "vorlauf", "ruecklauf")
+
+
 def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) -> None:
     """Noch nicht gespeicherte Optionen auf die neuen IDs umstellen; `umbenannt` nennt je alter ID die neue."""
     for feld in ALLGEMEINE_FELDER:
@@ -116,11 +120,15 @@ async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
         if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
             hass.config_entries.async_update_entry(entry, options={**entry.options, **anlagen})
         for sub in waermequelle.subeintraege(entry):
-            regel = (sub.data or {}).get("bedingung")
-            if isinstance(regel, Mapping) and (neue := bedingung_umschreiben(regel, alt, neu)):
-                hass.config_entries.async_update_subentry(
-                    entry, sub, data={**sub.data, "bedingung": neue}
-                )
+            daten = sub.data or {}
+            neue: dict[str, Any] = {f: neu for f in QUELLE_FELDER if daten.get(f) == alt}
+            regel = daten.get("bedingung")
+            if isinstance(regel, Mapping) and (
+                umgeschrieben := bedingung_umschreiben(regel, alt, neu)
+            ):
+                neue["bedingung"] = umgeschrieben
+            if neue:
+                hass.config_entries.async_update_subentry(entry, sub, data={**daten, **neue})
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()
     for device_id, _konfig in verwaltung.konfigurationen():

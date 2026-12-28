@@ -33,6 +33,19 @@ async def ablegen(ablage: Store, daten: Any) -> bool:
     return True
 
 
+async def sicher_ablegen(ablage: Store, daten: Any) -> bool:
+    """Speichern und zurücklesen, ob der Stand wirklich abgelegt ist.
+
+    Bis HA 2026.12 steht ein Schreibfehler nur im Protokoll, und `async_save` kehrt normal zurück.
+    """
+    if not await ablegen(ablage, daten):
+        return False
+    try:
+        return bool(await ablage.async_load() == daten)
+    except UNLESBAR:
+        return False
+
+
 def datei_sichern(pfad: str) -> None:
     """Eine unlesbare Datei neben sich kopieren, bevor der nächste Schreibvorgang sie ersetzt."""
     datei = Path(pfad)
