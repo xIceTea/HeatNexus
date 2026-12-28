@@ -1143,7 +1143,7 @@
         "name": "Brandstofvoorraad"
       },
       "brennstoff_heizwert": {
-        "name": "Verbrandingswaarde brandstof"
+        "name": "Stookwaarde brandstof"
       },
       "brennstoff_fuellmenge": {
         "name": "Vulhoeveelheid per stookbeurt"

@@ -210,6 +210,7 @@ export const ZEITPROGRAMME = `
     .zp-ze-punkt { grid-template-columns: minmax(5.4em, 1fr) minmax(0, 6em) auto auto; gap: 4px; }
     .zp-ze-punkt .zahl-taste { width: 36px; }
     .zp-ze-punkt .zahl-wert { min-width: 44px; }
+    .zp-ze-feld::-webkit-calendar-picker-indicator { display: none; }
   }
   .zp-ze-feld {
     min-width: 0; padding: 5px 8px; font-size: var(--hn-schrift-13); font-weight: 600; background: var(--hn-karte);
