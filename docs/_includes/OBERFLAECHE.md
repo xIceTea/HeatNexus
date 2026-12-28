@@ -116,14 +116,14 @@ länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeil
 Brennstoff, Meldungen und Zählerstände. **Meldungen** zählt je Störung, wie oft sie
 in den letzten zwölf Monaten kam, auch wenn die Liste am Bediengerät leer ist.
 „Meldungsliste öffnen“ zeigt die einzelnen Einträge.
-Zählerstände, Abruf und Menüansicht sind zugeklappt und nennen im Kopf ihren Stand. Ein Tipp auf den Kopf klappt die
-Karte auf. So bleibt sie, bis der Browser-Tab geschlossen wird.
+Die Zählerstände sind anfangs offen, Abruf und Menüansicht zugeklappt. Der Kopf nennt den Stand, ein Tipp darauf klappt
+die Karte auf oder zu. So bleibt sie, bis der Browser-Tab geschlossen wird.
 
 <a id="lager"></a>
 
 Die Karte **Pflege** zeigt, wann Reinigung, Wartung und Entleerung fällig sind.
 Der farbige Teil des Balkens zeigt, wie viel Zeit noch bleibt. Im Fenster einer
-Kachel klappt „Zuletzt erledigt“ die Liste der erledigten Tage auf, neueste zuerst, je mit dem Vermerk
+Kachel stehen unter „Zuletzt erledigt“ die erledigten Tage, neueste zuerst, je mit dem Vermerk
 „automatisch“ oder „von Hand“. Dort lässt sich ein Tag wieder löschen.
 „Datum nachtragen“ fügt einen weiteren Tag hinzu oder ändert den letzten. An einer AeroWIN steht dort der Tag der letzten
 Verdampferreinigung. „Verdampfer gereinigt“ trägt den heutigen Tag ein. Unter
@@ -205,11 +205,12 @@ nennt ihre Zahl, ein Tipp klappt sie auf.
 
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
-Lauf. Das Fenster zeigt die Betriebsstunden je Tag. „Letzte Läufe“ klappt die Liste auf, mit Beginn, Dauer und, soweit bekannt,
+Lauf. Das Fenster zeigt die Betriebsstunden je Tag. Unter „Letzte Läufe“ steht die Liste mit Beginn, Dauer und, soweit bekannt,
 Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
 bekannt ist.
 
-Jedes Fenster ist gleich aufgebaut: Wert, Bild und darunter Zeilen zum Aufklappen.
+Jedes Fenster ist gleich aufgebaut: Wert, Bild und darunter die Einzelheiten.
+Ein Tipp auf eine Überschrift klappt sie zu.
 Vergleichswerte, Quelle und Verlässlichkeit stehen unter „Details“.
 
 Jeder Kennwert steht auch als Sensor bereit. Auffällige Ergebnisse lassen sich
@@ -379,8 +380,8 @@ und Zeitprogramm.
   der Pipette nimmt jede andere Farbe. Sind beide kaum zu unterscheiden, erscheint ein
   Hinweis.
 - **Zeitprogramme, Farben:** Vier Skalen färben die Balken nach der Temperatur.
-  Bei „Eigene Farben“ wählst du je eine Farbe für kühl, normal und warm, die
-  Stufen dazwischen mischt HeatNexus.
+  Bei „Eigene Farben“ wählst du je eine Farbe für kühl, normal und warm. Sie
+  erscheinen wie gewählt und gehen nur kurz ineinander über.
 
 ## Eigene Werte über Labels
 

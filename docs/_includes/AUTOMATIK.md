@@ -23,6 +23,8 @@ und auf Wunsch eine PV-Prognose dazu. Sie greift auf vier Wegen ein:
   starke Sonne oder laufende Fremdwärme.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
+  Meldet ein Kontakt länger als 30 Minuten offen, endet „Nur Warmwasser“
+  trotzdem, sobald die Räume zu kalt werden.
 
 ## Takt und Ruhe
 
