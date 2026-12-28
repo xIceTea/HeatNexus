@@ -1251,6 +1251,42 @@ def test_im_absenkbetrieb_beginnt_nur_warmwasser_erst_mit_dem_ziel_des_tages(m, 
     assert zustand(raeume=((19.0, 19.0),), **nachts) == m.Zustand.NUR_WW
 
 
+@pytest.mark.parametrize(
+    ("felder", "gemerkt"),
+    [
+        # Nachts zeigt `1/1` 16 °C; am Tag will das Zeitprogramm 21 °C, mehr als die Räume haben.
+        ({"soll": 16.0, "raum": 19.0, "tagessoll": 21.0}, None),
+        ({"soll": 16.0, "raum": 21.0, "tagessoll": 21.0}, 21.0),
+        ({"soll": 21.0, "raum": 21.0, "tagessoll": 21.0}, 21.0),
+        # Ohne Zeitprogramm trennt `3/53` Absenkbetrieb Tag und Nacht, `3/58` hebt beide an.
+        ({"soll": 16.0, "raum": 19.0, "absenkbetrieb": 16.0}, None),
+        ({"soll": 16.5, "raum": 19.0, "absenkbetrieb": 16.0, "behaglichkeit": 0.5}, None),
+        ({"soll": 21.0, "raum": 21.0, "absenkbetrieb": 16.0}, 21.0),
+        ({"soll": 16.0, "raum": 19.0}, None),
+        # Ein eigenes Ziel braucht den Raumsollwert nicht.
+        ({"soll": 16.0, "raeume": ((21.0, 21.0),), "tagessoll": 21.0}, 16.0),
+        # Alle Thermostate aus: Eingeschaltet messen die Räume wieder am gemerkten Ziel.
+        ({"soll": 16.0, "raeume": (), "aus": (21.0,), "tagessoll": 21.0}, 21.0),
+    ],
+)
+@pytest.mark.parametrize("betriebsart", [0, 8, 3])
+def test_im_standby_misst_nur_warmwasser_am_ziel_des_tages(m, w, betriebsart, felder, gemerkt):
+    warm = {"at_gedaempft": 19.0, "at": 18.5, "at_steuerung": 18.5, "sonnenquote": None}
+    stand = lage(m, **warm, betriebsart=betriebsart, **felder)
+    g = m.entscheiden(stand, m.Gedaechtnis(), w).gedaechtnis
+    assert (g.saison == m.NUR_WW, g.saison_soll) == (gemerkt is not None, gemerkt)
+
+
+@pytest.mark.parametrize(("nachts", "gemerkt"), [(True, None), (False, 21.0)])
+def test_nach_einer_pause_zaehlt_nur_ihr_bezug_vom_tag(m, w, nachts, gemerkt):
+    """Den Kreis hat die Pause abgeschaltet; ob ihr Bezug vom Tag stammt, steht im Gedächtnis."""
+    warm = {"at_gedaempft": 19.0, "at": 18.5, "at_steuerung": 18.5, "sonnenquote": None}
+    stand = lage(m, **warm, betriebsart=4, soll=15.0, jetzt=MORGEN + timedelta(hours=1))
+    g = pause(m, absenkung_nachts=nachts, absenkung_basis=16.0 if nachts else 21.0)
+    neu = m.entscheiden(stand, g, w).gedaechtnis
+    assert neu.saison_soll == gemerkt
+
+
 def test_eine_pause_aus_der_nacht_laeuft_ab_und_wird_nicht_verlaengert(m, w):
     """Ihr Bezug kann der Absenksoll sein; danach zeigt `1/1` wieder das Ziel des Programms."""
     stand = lage(m, **MILD, jetzt=MORGEN + timedelta(minutes=380), vl_soll=0.0)

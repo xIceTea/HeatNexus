@@ -2303,6 +2303,22 @@ async def test_nach_dem_start_gilt_der_zuletzt_gelesene_absenkbetrieb(szenario):
     assert neu.lage.absenkbetrieb == 14.0
 
 
+async def test_das_ziel_des_tages_kommt_aus_dem_zeitprogramm(szenario, anlage):
+    """Samt `3/58` Behaglichkeit Korrekturwert, den auch `1/1` Raumtemperatur Sollwert zeigt."""
+    _, coordinator = anlage
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.tagessoll is None
+    programm = f"{PREFIX}/3/61/0"
+    coordinator.data["devices"].append({"oid": programm, "type": "time_program"})
+    punkte = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 16}]
+    tage = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    coordinator.data["objects"] = {programm: [{"weekdays": tage, "switchPoints": punkte}]}
+    sz.oids.update({f"{PREFIX}/3/50/0": "1", f"{PREFIX}/3/58/0": "0.5"})
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.tagessoll == 21.5
+
+
 async def test_der_typ_des_heizkreises_kommt_aus_der_beschreibung(szenario, anlage):
     _, coordinator = anlage
     coordinator.data["devices"][0]["fct_type"] = 1

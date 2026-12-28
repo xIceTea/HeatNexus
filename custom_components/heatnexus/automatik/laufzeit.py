@@ -2011,4 +2011,5 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             vorhersage=self.vorhersage_fuer(jetzt, lage),
             modell_freigegeben=self.modell_steuert(),
             sonne_gelernt=self.sonne_gelernt(),
+            tagessoll=self._tagessoll(lage.betriebswahl, jetzt),
         )

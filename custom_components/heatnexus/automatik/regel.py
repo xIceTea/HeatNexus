@@ -139,6 +139,8 @@ class Lage:
     # AT der vorigen Stunde; zwei Werte unter der Grenze gelten als anhaltend kalt.
     at_vor_einer_stunde: float | None = None
     soll: float | None = None
+    # Höchster Raumsoll des Zeitprogramms heute und morgen; `None` ohne lesbares Programm.
+    tagessoll: float | None = None
     # Je Raum Ist und eigenes Ziel; ohne Ziel gilt der Sollwert des Heizkreises.
     raeume: tuple[tuple[float, float | None], ...] = ()
     # Ausgeschaltete Räume: nur ihr Ist-Wert, für Sicherheit und Anzeige.
@@ -823,15 +825,29 @@ def _gleitend(lage: Lage, e: Entscheidung, soll: float, w: Werte) -> Entscheidun
     return replace(pause, aktionen=(*e.aktionen, *pause.aktionen))
 
 
+def _ziel_am_tag(lage: Lage, g: Gedaechtnis, soll: float) -> float | None:
+    """Der Raumsoll, an dem nur Warmwasser die Räume auch am Tag misst; `None`, solange er fehlt."""
+    if lage.raeume and not _ohne_eigenes_ziel(lage):
+        return soll
+    # `1/1` zeigt hier den Absenksoll; als Ziel gemerkt, bliebe der Kreis auch am Tag aus.
+    if lage.betriebsart == ABSENKBETRIEB:
+        return None
+    eigener = _gemerkter_soll(g) is not None
+    if not (g.absenkung_nachts if eigener else lage.betriebsart in OHNE_TAGESSOLL):
+        return soll
+    if lage.tagessoll is not None:
+        return lage.tagessoll
+    # Ohne Zeitprogramm: Bis `3/53` Absenkbetrieb gilt ein Raumsoll an der Steuerung als Absenkung.
+    tags = lage.absenkbetrieb is not None and soll > lage.absenkbetrieb + _aufschlag(lage)
+    return soll if tags else None
+
+
 def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung | None:
     if g.saison == NUR_WW:
         return _gleitend(lage, _saison_nur_ww(lage, g, soll, w), soll, w)
     if lage.betriebswahl not in PROGRAMMWAHL or not _bereit(g, lage.jetzt, w):
         return None
-    # `1/1` zeigt hier den Absenksoll; als Ziel gemerkt, bliebe der Kreis auch am Tag aus.
-    if lage.betriebsart == ABSENKBETRIEB and _ohne_eigenes_ziel(lage):
-        return None
-    if abweichung(lage, soll) < -SAISON_RAUM_K:
+    if (ziel := _ziel_am_tag(lage, g, soll)) is None or abweichung(lage, ziel) < -SAISON_RAUM_K:
         return None
     schwelle = grenze(lage, w)
     # Wo die Steuerung jetzt oder in der Nacht wieder heizen will, hielte nur Warmwasser nicht bis morgen.
@@ -857,7 +873,7 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
     neu = Gedaechtnis(
         saison=NUR_WW,
         saison_seit=lage.jetzt,
-        saison_soll=soll,
+        saison_soll=ziel,
         saison_grund="gedaempft" if warm else "prognose",
         pause_sperre=g.pause_sperre,
     )
