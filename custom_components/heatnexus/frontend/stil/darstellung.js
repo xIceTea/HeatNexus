@@ -46,7 +46,10 @@ export const DARSTELLUNG = `
   .farb-vorschau i { position: absolute; left: 8px; right: 8px; border-radius: var(--hn-radius-klein); }
   .farb-vorschau .balken { top: 8px; right: auto; width: 30px; height: 5px; }
   .farb-vorschau .flaeche { top: 19px; bottom: 8px; }
-  .kopf-vorschau { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  .kopf-vorschau {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px;
+    container-type: inline-size;
+  }
   /* Die Farbskala als kurze Spur über die ganze Spanne, von kühl nach warm. */
   .skala-vorschau { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--hn-karte); }
   .skala-vorschau i { flex: 1; height: 20px; border-radius: var(--hn-radius-klein); }
@@ -55,6 +58,10 @@ export const DARSTELLUNG = `
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
   .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-17); }
   .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
+  /* In einer schmalen Kachel ist der Name kleiner, sonst stößt er an den Rand. */
+  @container (max-width: 135px) {
+    .kopf-vorschau .wortmarke .marke, .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-14); }
+  }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */
   .strang-vorschau { display: flex; align-items: center; justify-content: center; }

@@ -46,6 +46,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Steuerung: Temperaturen haben wie in der Übersicht eine Nachkommastelle.
 - Schaubild: In schmalen Karten verdecken die Werte die Solaranlage nicht mehr.
 - Schaubild: In schmalen Karten sind die Pumpen so klein wie die übrige Zeichnung.
+- Darstellung: In der Auswahl der Kopfzeile stehen Zeichen und Name mittig in der Kachel.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
 - Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.
 - Warmwasser: Der Hinweis „lädt erst unter“ rechnet auch mit °F richtig.
