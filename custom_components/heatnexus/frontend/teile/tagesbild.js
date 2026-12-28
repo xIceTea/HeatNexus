@@ -6,6 +6,7 @@
  */
 
 import { kelvin, zahl } from "./automatik.js";
+import { begruendungstext } from "./werte.js";
 import { kalendertagIn, serverzone, uhr24, zeitTeile } from "./zeit.js";
 
 // Dieselben Namen wie in der Legende des Tagesverlaufs.
@@ -20,7 +21,7 @@ export function tagesleisteTipp(tag, stunde, t = (text) => text) {
   [
     ["Außen gemessen", eintrag.at],
     ["Außen Prognose", prognose],
-    ["gedämpfte AT", eintrag.gedaempft],
+    ["Gedämpfte Außentemperatur", eintrag.gedaempft],
     ["Räume", eintrag.raum],
   ].forEach(([titel, wert]) => {
     if (wert !== null && wert !== undefined) zeilen.push(`${t(titel)} ${zahl(wert)}\u202f°C`);
@@ -42,7 +43,7 @@ export function stundenKasten(tag, stunde, protokoll, t = (text) => text, zone =
   (protokoll || [])
     .filter((e) => zeitTeile(e.zeit, zone).stunde === stunde && kalendertagIn(e.zeit, zone) === heute)
     .sort((a, b) => new Date(a.zeit) - new Date(b.zeit))
-    .forEach((e) => zeilen.push(`${uhr24(e.zeit, zone)} ${e.text}`));
+    .forEach((e) => zeilen.push(`${uhr24(e.zeit, zone)} ${begruendungstext(e.text)}`));
   if (eintrag.vorrang) zeilen.push(t("Fremdwärmequelle lieferte"));
   [
     ["Außen gemessen", eintrag.at],
@@ -322,7 +323,7 @@ export const TagesbildMixin = (Basis) =>
         vorschau.className = "automatik-vorschau";
         vorschau.textContent = this._tMit("{titel}: {text} Angenommen ist ein Raum am Sollwert.", {
           titel: this._t(gewaehlt.titel),
-          text: gewaehlt.begruendung || "",
+          text: begruendungstext(gewaehlt.begruendung),
         });
         rahmen.appendChild(vorschau);
       }
@@ -345,7 +346,7 @@ export const TagesbildMixin = (Basis) =>
       [
         ["al-aussen", "Außen gemessen"],
         ["al-prognose", "Außen Prognose"],
-        ["al-gedaempft", "Gedämpfte AT"],
+        ["al-gedaempft", "Gedämpfte Außentemperatur"],
         ["al-grenze", "Heizgrenze"],
         ["al-sonne", "Sonne laut Prognose"],
         ...(((tag.vorhersage || []).length) ? [["al-vorhersage", "Raum laut Vorhersage"]] : []),
@@ -376,10 +377,10 @@ export const TagesbildMixin = (Basis) =>
       };
       const schritt = bereich.max - bereich.min > 24 ? 10 : 5;
       for (let wert = Math.ceil(bereich.min / schritt) * schritt; wert <= bereich.max; wert += schritt) {
-        if (grenze === null || grenze === undefined || Math.abs(wert - grenze) > 1.5) marke("achse", `${wert}°`, bereich.prozent(wert));
+        if (grenze === null || grenze === undefined || Math.abs(wert - grenze) > 1.5) marke("achse", `${zahl(wert, 0)}°`, bereich.prozent(wert));
       }
       if (grenze !== null && grenze !== undefined) {
-        marke("grenze", this._tMit("Heizgrenze {wert}°", { wert: zahl(grenze, 0) }), bereich.prozent(grenze));
+        marke("grenze", this._tMit("Heizgrenze {wert}°", { wert: zahl(grenze, Number.isInteger(grenze) ? 0 : 1) }), bereich.prozent(grenze));
       }
     }
 
@@ -438,7 +439,7 @@ export const TagesbildMixin = (Basis) =>
         const teile = [
           ["uhr", this._tMit("{zeit} Uhr", { zeit: String(eintrag.stunde).padStart(2, "0") })],
           [`sym ${SYMBOLFARBE[symbol] || ""}`.trim(), symbol],
-          ["t", temperatur === null || temperatur === undefined ? "–" : `${Math.round(temperatur)}°`],
+          ["t", temperatur === null || temperatur === undefined ? "–" : `${zahl(temperatur, 0)}°`],
         ];
         teile.forEach(([klasse, text]) => {
           const teil = document.createElement("div");

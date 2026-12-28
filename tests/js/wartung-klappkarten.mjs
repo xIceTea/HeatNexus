@@ -91,16 +91,16 @@ function erwarten(bedingung, text) {
   const titel = ["Zählerstände", "Abruf", "Menüansicht"];
   titel.forEach((name) => {
     const k = karte(element, name);
-    erwarten(k && !offen(k), `„${name}“ ist nicht zugeklappt`);
+    erwarten(k && offen(k) === (name === "Zählerstände"), `„${name}“ steht falsch: nur die Zählerstände sind offen`);
     erwarten(taste(k).type === "button" && taste(k).getAttribute("aria-label") === name, `Taste von „${name}“ ohne Namen`);
     erwarten(taste(k).getAttribute("aria-controls") === k.querySelector(".falt-inhalt").id, `„${name}“ nennt ihren Inhalt nicht`);
   });
   const staende = titel.map((name) => stand(karte(element, name)));
   erwarten(JSON.stringify(staende) === JSON.stringify(["7.787\u202fh · 3.698 Starts", "Standard", "Info- und Betreiberebene"]), `Stände: ${JSON.stringify(staende)}`);
-  faelle.push("Klappkarten: zugeklappt mit Stand im Kopf und Taste");
+  faelle.push("Klappkarten: Zählerstände offen, die übrigen zu, je mit Stand im Kopf und Taste");
 
   klick(karte(element, "Abruf"));
-  erwarten(offen(karte(element, "Abruf")) && !offen(karte(element, "Zählerstände")), "ein Klick klappt nicht genau eine Karte auf");
+  erwarten(offen(karte(element, "Abruf")) && !offen(karte(element, "Menüansicht")), "ein Klick klappt nicht genau eine Karte auf");
   element.stellen({ abruf: abruf({ profil: "schongang" }), zaehler: [STUNDEN], restlaufzeiten: [PUMPE] });
   erwarten(offen(karte(element, "Abruf")), "ein neuer Stand klappt die Karte zu");
   erwarten(offen(karte(panel("ruhe"), "Abruf")), "nach einem Seitenwechsel ist die Karte wieder zu");
@@ -149,13 +149,12 @@ function erwarten(bedingung, text) {
 
 {
   const allein = { wartung: { zaehler: [HEIZEN] } };
-  erwarten(!offen(karte(panel("laedt", { ...allein, geladen: false }), "Zählerstände")), "die Zählerstände öffnen sich, bevor die Auswertung geladen ist");
   const element = panel("allein", allein);
-  erwarten(offen(karte(element, "Zählerstände")), "der Reiter besteht nur aus zugeklappten Karten");
+  erwarten(offen(karte(element, "Zählerstände")), "die Zählerstände sind anfangs zu");
   klick(karte(element, "Zählerstände"));
   element.stellen({ zaehler: [HEIZEN] });
   erwarten(!offen(karte(element, "Zählerstände")), "die zugeklappten Zählerstände gehen wieder auf");
-  faelle.push("Zählerstände: offen, wenn sonst nichts im Reiter steht");
+  faelle.push("Zählerstände: anfangs offen, zugeklappt bleiben sie zu");
 }
 
 {
@@ -166,7 +165,6 @@ function erwarten(bedingung, text) {
   erwarten(pflege.querySelector(".befund-kachelname").textContent === "Verdampfer zuletzt gereinigt", "Name der Kachel");
   erwarten(pflege.querySelector(".befund-kachelzahl").textContent === "18.04.2026", "Datum der Kachel");
   erwarten(karte(element, "Restlaufzeiten"), "die Restlaufzeiten der Wärmepumpe fehlen");
-  erwarten(!offen(karte(element, "Zählerstände")), "neben der Pflege sind die Zählerstände offen");
   const knopf = pflege.querySelector(".kachel-fuss");
   erwarten(knopf && knopf.textContent === "Erledigt", "die Taste „Erledigt“ fehlt");
   knopf.ausloesen("click");

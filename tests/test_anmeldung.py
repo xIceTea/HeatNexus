@@ -246,6 +246,28 @@ async def test_objekt_und_zeitueberschreitung_zaehlen_je_einmal(steuerung, ohne_
     assert client.anfragen_insgesamt == len(steuerung.versuche) == 3
 
 
+async def test_ein_name_in_grossbuchstaben_liest_auch_objekte(steuerung, monkeypatch):
+    """Zeitprogramme und Versionen kommen über `object`; dessen Adresse schreibt niemand mehr um."""
+    import socket
+
+    import aiohttp
+
+    async def aufloesen(_self, host, port=0, family=socket.AF_INET):
+        ziel = {"hostname": host, "host": "127.0.0.1", "port": port}
+        return [{**ziel, "family": socket.AF_INET, "proto": 0, "flags": 0}]
+
+    monkeypatch.setattr(aiohttp.ThreadedResolver, "resolve", aufloesen)
+    client = _verbinden(steuerung)
+    client.host = "InfoWIN.fritz.box"
+    try:
+        # Die erste Anfrage legt fest, für welche Adresse die Anmeldung gilt.
+        await client._get(f"{client.basis}/api/1.0/datapoint/1/60/0/1/7/0")
+        _, status = await client.fetch_object("/1/60/0/3/61/0")
+    finally:
+        await client.close()
+    assert status == 200
+
+
 async def test_eine_anfrage_nach_dem_schliessen_zaehlt_nicht(steuerung):
     """Sie geht nicht hinaus und landet darum nicht im Protokoll des Touch."""
     from custom_components.heatnexus.exceptions import CannotConnect

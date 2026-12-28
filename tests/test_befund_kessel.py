@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 import json
 from pathlib import Path
 
@@ -45,6 +46,26 @@ def test_laufzeit_uebergeht_zaehlersprung(k):
     befund = k.laufzeit(tage, zaehler=None)
     assert befund.wert == pytest.approx(2.0)
     assert befund.angaben["starts"] == 7
+
+
+def test_ein_ausfall_ueber_tage_zaehlt_nicht_als_ein_tag(k):
+    """Der Kessel startet jeden Tag viermal und läuft 6 h; Home Assistant war drei Tage aus."""
+    beginn, aus = date(2026, 12, 25), (8, 9, 10)
+    tage = [
+        {
+            "datum": (beginn + timedelta(days=i)).isoformat(),
+            "starts": 100.0 + 4 * i,
+            "bh": 500.0 + 6 * i,
+            "heiztag": True,
+        }
+        for i in range(20)
+        if i not in aus
+    ]
+
+    angaben = k.laufzeit(tage, zaehler=None).angaben
+
+    assert angaben["starts_tag"] == 4
+    assert {h for _, h, _ in angaben["je_tag"]} == {None, 6}
 
 
 def test_laufzeit_ohne_zaehler(k):

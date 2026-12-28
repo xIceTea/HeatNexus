@@ -29,7 +29,7 @@ from .erkennungsstand import anlagenname, laufzeitdaten, systems
 from .exceptions import WindhagerError
 from .helpers import get_oid_value, parse_value
 from .hinweise import hinweis_kennung
-from .speicher import UNLESBAR, datei_sichern
+from .speicher import UNLESBAR, ablegen, datei_sichern, sicher_ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -132,15 +132,17 @@ class Ablage:
             return neu
         return {}
 
-    async def sichern(self, merker: dict[str, Any]) -> None:
+    async def sichern(self, merker: dict[str, Any]) -> bool:
+        """Ob der Merker in der Datei steht."""
         async with self._sperre:
-            await self._speicher.async_save({**await self.alle(), merker["kennung"]: dict(merker)})
+            daten = {**await self.alle(), merker["kennung"]: dict(merker)}
+            return await sicher_ablegen(self._speicher, daten)
 
     async def loeschen(self, kennung: str) -> None:
         async with self._sperre:
             daten = await self.alle()
             daten.pop(kennung, None)
-            await self._speicher.async_save(daten)
+            await ablegen(self._speicher, daten)
 
 
 def _praefix(adresse: str) -> str:
@@ -340,6 +342,7 @@ async def uebergeben(lauf: Lauf, preis: float | None, heute: str) -> str | None:
     lauf.ruhe = 0
     # Einen fremden Wert hat jemand an der Steuerung eingestellt; er gilt ab jetzt als Sicherung.
     vorher = lauf.merker["vorher"] if lauf.merker and _eigener(lauf.merker, ist) else ist
+    bisher = lauf.merker
     lauf.merker = {
         "kennung": client._geraetekennung(prefix),
         "host": lauf.host,
@@ -353,7 +356,9 @@ async def uebergeben(lauf: Lauf, preis: float | None, heute: str) -> str | None:
     if ist != preis:
         # Erst sichern, dann schreiben: Ein Abbruch dazwischen verliert den alten Tarif nicht.
         lauf.merker["grund"] = GRUND_FEHLER
-        await lauf.ablage.sichern(lauf.merker)
+        if not await lauf.ablage.sichern(lauf.merker):
+            lauf.merker, lauf.ruhe = bisher, RUHE_TAKTE
+            return GRUND_FEHLER
         if not await _schreiben(lauf, adresse, preis):
             _LOGGER.warning("Der Hybridmanager übernimmt den Strompreis %.2f nicht", preis)
             return GRUND_FEHLER

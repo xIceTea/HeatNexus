@@ -24,7 +24,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import Umzug, laufzeitdaten, systems
 from .preisabruf import tagespreise
-from .speicher import UNLESBAR
+from .speicher import UNLESBAR, ablegen
 from .stromtarif_lauf import TAKT, Lieferung, Quelle, kategorien_lesen
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,8 +67,7 @@ def _inhalt(lieferung: Lieferung) -> dict[str, Any]:
 
 async def _sichern(lauf: Lauf) -> None:
     inhalt = _inhalt(lauf.lieferung)
-    if inhalt != lauf.gesichert:
-        await lauf.ablage.async_save(inhalt)
+    if inhalt != lauf.gesichert and await ablegen(lauf.ablage, inhalt):
         lauf.gesichert = inhalt
 
 

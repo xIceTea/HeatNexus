@@ -347,7 +347,7 @@ class ModbusMixin:
         return (self.modbus_fassung or ()) >= (3, 1, 0)
 
     def modbus_erkannt(self, meta: dict[str, dict]) -> None:
-        """Nach der Erkennung: typeId der Adressen mit Register merken, Gelerntes verwerfen."""
+        """Nach der Erkennung: typeId der Adressen mit Register merken, Ziele neu bilden."""
         fassung = self.modbus_fassung
         self.modbus_typen = {
             oid: m["typeId"]
@@ -356,6 +356,10 @@ class ModbusMixin:
             and isinstance(m.get("typeId"), int)
             and ziel(self._klasse_von(oid), oid, fassung)
         }
+        self.modbus_neu_bilden()
+
+    def modbus_neu_bilden(self) -> None:
+        """Nach der Erkennung oder neuer Software: Ziele neu bilden, Gelerntes verwerfen."""
         self._modbus_ziele = None
         if self._modbus_weg is not None:
             self._modbus_weg.vergessen()
@@ -460,6 +464,7 @@ class ModbusMixin:
             return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
         weg.zaehler["modbus"] += 1
         weg.fehlversuche = 0
+        weg.ohne_wert.discard(oid)
         return als_text(wort, stellen, vorzeichen, woerter)
 
     async def _modbus_pause(self, weg: ModbusWeg) -> None:

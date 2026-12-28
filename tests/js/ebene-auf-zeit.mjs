@@ -919,4 +919,18 @@ for (const [art, abbruch] of [
   faelle.push("ein Gerät: keine Wahl in der Ansicht");
 }
 
+// --- Ein Lesefehler geht der alten Meldung vom Schreiben vor -------------------
+{
+  const { element } = await oeffnen({
+    antworten: { lesen: () => Promise.reject({ code: "nicht_erreichbar" }), oeffnen: () => ({ ...antwortLesen("service"), vorgemerkt: 2 }) },
+  });
+  const offen = element._ebene;
+  if (offen.vorgemerkt !== 2) throw new Error(`vorgemerkt nach dem Öffnen: ${offen.vorgemerkt}`);
+  offen.meldung = { art: "gut", text: "Geändert auf 70 °C." };
+  await element._ebeneLesen();
+  const text = String(element._ebeneMeldung(offen).textContent);
+  if (text !== "Die Steuerung antwortet nicht.") throw new Error(`nach dem Lesefehler steht: ${text}`);
+  faelle.push("Lesefehler: verdeckt keine alte Meldung");
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

@@ -20,7 +20,7 @@ export const GRUND_KURZ = {
   schaltpunkte: "Wartet auf Ein- und Ausschalten",
   verbrauch: "Noch kein Verbrauch gemessen",
   messungen: "Braucht mehr Messungen",
-  sockel: "Keine Wärme über dem Sockel",
+  sockel: "Zuletzt kaum geheizt",
   ungenau: "Modell noch zu ungenau",
 };
 

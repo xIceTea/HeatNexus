@@ -33,6 +33,9 @@ import { uhrzeitText } from "./zeit.js";
 // Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
 const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
+// Längster Abstand, in dem ein Heizkreis gelesen wird; steht eine Restzeit länger unverändert da, ist es eine neue Vorgabe.
+const ABRUF_HOECHSTENS_MS = 60 * 60000;
+
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
 export const STUFEN = {
@@ -46,17 +49,17 @@ export const STUFEN = {
   },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
-    neben: "Ein Hinweis ohne Handlungsbedarf.",
+    neben: "Nur zur Information, du musst nichts tun.",
     abzeichen: "Info-Meldung anliegend", abzeichenSymbol: "mdi:information-outline",
   },
   fehler: {
     symbol: "mdi:alert-outline", farbe: "warnung", haupt: "Fehler-Meldung anliegend",
-    neben: "Ein Fehler sollte zeitnah geprüft werden.",
+    neben: "Bitte prüfe den Fehler bald.",
     abzeichen: "Fehler-Meldung anliegend", abzeichenSymbol: "mdi:alert-outline",
   },
   alarm: {
     symbol: "mdi:shield-alert-outline", farbe: "schlecht", haupt: "Alarm-Meldung anliegend",
-    neben: "Ein Alarm erfordert eine Kontrolle an der Anlage.",
+    neben: "Bitte sieh direkt an der Anlage nach.",
     abzeichen: "Alarm-Meldung anliegend", abzeichenSymbol: "mdi:alert-circle-outline",
   },
 };
@@ -86,6 +89,9 @@ const verbVon = (eintrag) => VERB[String(eintrag.kennung).split("|").pop()] || (
 
 export const UebersichtMixin = (Basis) =>
   class extends Basis {
+  // Je Heizkreis die zuletzt gemeldete Restzeit der Vorgabe und wann sie gelesen wurde.
+  _vorgaben = new Map();
+
   // -------------------------------------------------------------------
   // Reiter „Übersicht"
   // -------------------------------------------------------------------
@@ -306,14 +312,33 @@ export const UebersichtMixin = (Basis) =>
    * nicht an, dass gerade eine Vorgabe läuft.
    */
   _restzeit(zustand) {
-    if (!zustand || zustand.attributes.override_aktiv !== true) return "";
-    const minuten = Number(zustand.attributes.override_restzeit_min) || 0;
+    if (!zustand) return "";
+    if (zustand.attributes.override_aktiv !== true) {
+      this._vorgaben.delete(zustand.entity_id);
+      return "";
+    }
+    const gemeldet = Number(zustand.attributes.override_restzeit_min) || 0;
+    if (gemeldet <= 0) return "";
+    const ende = this._vorgabeGelesen(zustand, gemeldet) + gemeldet * 60000;
+    const minuten = Math.min(gemeldet, Math.ceil((ende - Date.now()) / 60000));
     if (minuten <= 0) return "";
-    const ende = new Date(Date.now() + minuten * 60000);
     const uhrzeit = uhrzeitText(ende, this._hass, this._panelSprache());
     return minuten >= 60
       ? this._tMit("noch bis {zeit}", { zeit: uhrzeit })
       : this._tMit("noch {minuten}\u202fmin (bis {zeit})", { minuten, zeit: uhrzeit });
+  }
+
+  /**
+   * Wann die Restzeit gelesen wurde. `last_updated` rückt auch mit anderen Attributen vor;
+   * die Restzeit zählt minütlich herunter. Neu ist sie mit einem anderen Wert oder Sollwert.
+   */
+  _vorgabeGelesen({ entity_id: entity, last_updated: zeit, attributes: { temperature: soll } }, minuten) {
+    const seit = Date.parse(zeit) || Date.now();
+    const bekannt = this._vorgaben.get(entity);
+    const dieselbe = bekannt && bekannt.minuten === minuten && bekannt.soll === soll;
+    if (dieselbe && seit - bekannt.seit <= ABRUF_HOECHSTENS_MS) return bekannt.seit;
+    if (entity) this._vorgaben.set(entity, { minuten, soll, seit });
+    return seit;
   }
 
   // -------------------------------------------------------------------
@@ -551,7 +576,7 @@ export const UebersichtMixin = (Basis) =>
     const zustand = (kreis) => this._zustand(kreis.automatik) || {};
     if (!kreise.some((kreis) => this._hatWert(kreis.automatik))) return KEIN_WERT;
     const merkmale = (kreis) => zustand(kreis).attributes || {};
-    const aus = (kreis) => zustand(kreis).state === "programm" && !!merkmale(kreis).heizkreis_aus;
+    const aus = (kreis) => ["programm", "aus"].includes(zustand(kreis).state) && !!merkmale(kreis).heizkreis_aus;
     const offen = (kreis) => !!merkmale(kreis).nicht_geschrieben;
     const stand = (kreis) => {
       const { gilt } = merkmale(kreis);
@@ -876,7 +901,7 @@ export const UebersichtMixin = (Basis) =>
       ort: anlage.name,
       hinweis: "Antippen fügt hinzu oder nimmt heraus.",
       gruppen: [...gruppen.values()],
-      gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
+      gewaehlt: () => new Set(this._schnellzugriffKennungen(anlage)),
       umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
       standard: {
         eigen: () => Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]),
@@ -969,7 +994,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück", art: "verwerfen" }
           ))
         ) {
           return;
@@ -984,9 +1009,15 @@ export const UebersichtMixin = (Basis) =>
       const zuWarm = (soll) => {
         const ist = eintrag.ist ? this._zahl(eintrag.ist) : null;
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
-        const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        const kelvin = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        // Ist und Soll rechnet Home Assistant in °F um, die Hysterese in K nicht.
+        const einheit = ((this._zustand(eintrag.ist) || {}).attributes || {}).unit_of_measurement === "°F" ? "°F" : "°C";
+        const abstand = einheit === "°F" ? kelvin * 1.8 : kelvin;
         if (ist === null || soll === null || ist <= soll - abstand) return "";
-        return this._tMit("schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
+        const ab = soll - abstand;
+        // Ganze Grad; die Zehntel stehen nur da, wenn beide Zahlen sonst gleich wären.
+        const zahl = Math.round(ist) === Math.round(ab) ? (wert) => this._zahlText(wert) : Math.round;
+        return this._tMit("schon {ist}\u202f{grad}, lädt erst unter {ab}\u202f{grad}", { ist: zahl(ist), ab: zahl(ab), grad: einheit });
       };
       const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
       if (grund) {
@@ -1008,12 +1039,14 @@ export const UebersichtMixin = (Basis) =>
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag), art: eintrag.frage_art });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag), art: eintrag.frage_art }))) {
         return;
       }
       taste.disabled = true;
+      // Ein neuer Start hat das letzte Wort; ein wartendes Nachsetzen beendete ihn sonst.
+      this._abbruchMarke(eintrag.entity);
       try {
         await this._uebertragen(
           rueckmeldung,
@@ -1030,6 +1063,7 @@ export const UebersichtMixin = (Basis) =>
             // Auf Standby ist der Kreis abgeschaltet und nimmt den
             // Ladeauftrag nicht an. Nur dann wird vorher umgeschaltet – wer
             // im Heiz- oder Absenkbetrieb lädt, soll den nicht verlieren.
+            let vorher = null;
             if (eintrag.betriebswahl && eintrag.betriebswahl_aus && eintrag.betriebswahl_ww) {
               const jetzt = this._zustand(eintrag.betriebswahl);
               // Was jetzt eingestellt ist, gilt als Rückkehrpunkt.
@@ -1047,19 +1081,29 @@ export const UebersichtMixin = (Basis) =>
                   // Nur was hier verstellt wurde, wird später zurückgestellt;
                   // sonst genügt zum Abbrechen die Freigabe auf Nein.
                   this._wahlVorLadung[eintrag.betriebswahl] = jetzt.state;
+                  vorher = jetzt.state;
                 }
               }
             }
-            if (bereich === "button") {
-              await this._hass.callService("button", "press", { entity_id: eintrag.entity });
-            } else if (bereich === "select" && eintrag.ein_option) {
-              await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
-            } else {
-              await this._hass.callService(
-                "homeassistant",
-                eintrag.zustand_an ? "turn_on" : "toggle",
-                { entity_id: eintrag.entity }
-              );
+            try {
+              if (bereich === "button") {
+                await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+              } else if (bereich === "select" && eintrag.ein_option) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
+              } else {
+                await this._hass.callService(
+                  "homeassistant",
+                  eintrag.zustand_an ? "turn_on" : "toggle",
+                  { entity_id: eintrag.entity }
+                );
+              }
+            } catch (err) {
+              // Ohne Ladung bliebe ein abgeschalteter Kreis sonst im WW-Betrieb stehen.
+              if (vorher !== null) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: vorher });
+                delete this._wahlVorLadung[eintrag.betriebswahl];
+              }
+              throw err;
             }
             // Erst hier, nach dem gelungenen Aufruf: Eine abgewiesene
             // Bedienung darf die Taste nicht sperren.
@@ -1251,6 +1295,12 @@ export const UebersichtMixin = (Basis) =>
     }
   }
 
+  /** Jeder Druck auf die Taste setzt eine neue Marke; ein älteres Nachsetzen endet damit. */
+  _abbruchMarke(ausloeser) {
+    this._abbruchLauf = this._abbruchLauf || {};
+    return (this._abbruchLauf[ausloeser] = (this._abbruchLauf[ausloeser] || 0) + 1);
+  }
+
   /**
    * Einen Abbruch nachsetzen, den die Anlage überging.
    *
@@ -1263,11 +1313,7 @@ export const UebersichtMixin = (Basis) =>
    */
   async _abbruchNachsetzen(eintrag, ausloeser) {
     if (!ausloeser) return;
-    // Wer inzwischen erneut gedrückt hat, hat das letzte Wort – sonst
-    // beendet ein altes Nachsetzen eine frisch gestartete Ladung.
-    this._abbruchLauf = this._abbruchLauf || {};
-    const marke = (this._abbruchLauf[ausloeser] || 0) + 1;
-    this._abbruchLauf[ausloeser] = marke;
+    const marke = this._abbruchMarke(ausloeser);
 
     for (let versuch = 0; versuch < ABBRUCH_VERSUCHE; versuch++) {
       await new Promise((weiter) => this._zeitgeber(weiter, ABBRUCH_PAUSE_MS));

@@ -1704,6 +1704,7 @@ def _puffer_anlage() -> dict:
             "state_class": None,
             "abgeleitet": False,
             "schluessel": schluessel,
+            "wert": 50.0,
         }
 
     anlage = _anlage_mit_teilen()
@@ -1927,3 +1928,46 @@ def test_die_ausfall_badge_nennt_die_verbindung_zur_steuerung(badges, sprache, e
     liste = badges.uebersicht_anlagenbadges([_anlage(kreis)], uebersetze=Woerterbuch(sprache))
     namen = [b["name"] for b in liste if b["entity"] == "sensor.hk"]
     assert [n.split(" · ")[-1] for n in namen] == [erwartet]
+
+
+def test_das_kuehlprogramm_ist_ein_zeitprogramm(muster):
+    assert any(m.search("kühlprogramm") for m in muster.ZEITPROGRAMM)
+    # Das Estrichprogramm heißt schlicht „Programm“ und hat keine Schaltzeiten.
+    assert not any(m.search("programm") for m in muster.ZEITPROGRAMM)
+
+
+def test_der_verlauf_nimmt_messwerte_und_die_hauptwerte_zuerst(wartungsseite):
+    """Programme sind Text; Sollwerte mit ähnlichem Namen kommen nach den Fühlern."""
+    anlage = _puffer_anlage()
+    teil = anlage["teile"][0]
+    vorne = [
+        {**teil["entitaeten"][0], "entity_id": f"sensor.p{i}", "name": f"Puffer oben Soll {i}"}
+        | {"schluessel": None, "wert": 60.0}
+        for i in range(6)
+    ]
+    text = {**vorne[0], "entity_id": "sensor.programm", "name": "Programm 1 Vorlauftemperatur"}
+    teil["entitaeten"] = [text | {"wert": None}, *vorne, *teil["entitaeten"]]
+    linien = _verlaufslinien(wartungsseite.auswertung([anlage]))
+    assert linien[:3] == ["sensor.oben", "sensor.mitte", "sensor.unten"]
+    assert "sensor.programm" not in linien
+
+
+def test_einstellwerte_sind_keine_restlaufzeit(wartungsseite):
+    kessel = _kessel_mit_wartung()
+    kessel["entitaeten"].append(
+        _e("number.takt", "Primärzündung Laufzeit bis Takt", kategorie="config", wert=4.0)
+    )
+    seite = wartungsseite.wartung([_anlage(kessel)])
+    zeiger = [k["entity"] for s in seite["sections"] for k in s["cards"] if k["type"] == "gauge"]
+    assert zeiger == ["sensor.bis_reinigung"]
+
+
+def test_zwei_kessel_bekommen_je_eine_wartungsbadge(badges):
+    zweiter = _kessel_mit_wartung() | {"name": "BioWIN", "id": "zweiter0123456789"}
+    zweiter["entitaeten"] = [
+        e | {"entity_id": e["entity_id"] + "_2"} for e in zweiter["entitaeten"]
+    ]
+    liste = badges.uebersicht_anlagenbadges([_anlage(_kessel_mit_wartung(), zweiter)])
+    namen = {b["entity"]: b["name"] for b in liste}
+    assert namen["sensor.bis_reinigung"] == "Kesselhaus · PuroWIN · Reinigung"
+    assert namen["sensor.bis_reinigung_2"] == "Kesselhaus · BioWIN · Reinigung"

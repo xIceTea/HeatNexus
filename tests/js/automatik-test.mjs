@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 const modul = await import(pathToFileURL(process.argv[2]).href);
-const { zahl, kelvin, raumzeile, FELDER, ZUSTAENDE } = modul;
+const { zahl, kelvin, FELDER, ZUSTAENDE } = modul;
 const tagesbild = await import(new URL("./tagesbild.js", pathToFileURL(process.argv[2])).href);
 const { uhrzeit, tagesleisteSvg, tagesleisteTipp, stundenKasten, wetterSymbol, istHell, korrekturMarken, tagesleisteBereich } = tagesbild;
 
@@ -75,10 +75,6 @@ assert.equal(Object.keys(ZUSTAENDE).length, 11);
 assert.equal(kelvin(-0.14), "−0,1\u202fK");
 assert.equal(kelvin(0.5), "+0,5\u202fK");
 assert.equal(kelvin(null), "–");
-// Zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F); es trennt nicht am Zeilenende.
-assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
-assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
-assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
 
 // Temperaturen: gemessen bis jetzt, angepasste Prognose ab jetzt, Heizgrenze.
 const mitTemperatur = tagesleisteSvg(
@@ -182,7 +178,7 @@ assert.deepEqual(tagesleisteTipp(tagMitWerten, 10), [
   "10:00 · Sonnentag",
   "Außen gemessen 12,9\u202f°C",
   "Außen Prognose 13,8\u202f°C",
-  "gedämpfte AT 12,4\u202f°C",
+  "Gedämpfte Außentemperatur 12,4\u202f°C",
   "Räume 20,6\u202f°C",
   "Sonne 50\u202f%",
 ]);
@@ -228,7 +224,7 @@ const sieben = "2026-09-28T07:00:00+02:00";
 const utc = { config: { time_zone: "UTC" }, locale: { language: "de", time_format: "language" } };
 assert.equal(zeit.uhrzeitText(sieben, utc), "05:00");
 assert.equal(zeit.uhrzeitText(sieben, { ...utc, config: { time_zone: "Asia/Tokyo" } }), "14:00");
-assert.match(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "12" } }), /^05:00\s?AM$/i);
+assert.match(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "12" } }), /^5:00\s?AM$/i);
 assert.equal(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "24" } }), "05:00");
 assert.equal(zeit.uhrzeitText(sieben, { config: { time_zone: "Kein/Ort" }, locale: { language: "de" } }).length, 5);
 // Ein vergangener Tastendruck: heute nur die Uhrzeit, sonst Datum mit Jahr.

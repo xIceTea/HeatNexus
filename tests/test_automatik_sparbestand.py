@@ -66,3 +66,23 @@ async def test_abgewaehlt_laesst_sie_sich_nicht_anlegen(hass, szenario, aus):
     assert "reduced set" in antwort["error"]["message"]
     assert ha.HEIZKREIS not in sz.verwaltung.laufzeiten
     assert ha.HEIZKREIS not in sz.verwaltung._daten["heizkreise"]
+
+
+async def test_ohne_thermostat_liest_die_automatik_eingriffe_von_hand_schnell(szenario):
+    """Betriebswahl, Raumsoll und Dauer hängen nicht am Thermostat und nicht am Takt der Auswertung."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.const import POLL_BEFUND, POLL_FAST
+
+    sz = await szenario(ws=False)
+    client = WindhagerHttpClient(HOST, "")
+    adressen = [f"{ha.PREFIX}/{gnmn}/0" for gnmn in ("3/50", "1/1", "2/10", "2/9")]
+    for oid in adressen:
+        client.register_poll_oid(oid, POLL_BEFUND)
+    sz.laufzeit.stoppen()
+    sz.laufzeit.coordinator.client = client
+
+    sz.laufzeit._ausloeser_anmelden()
+    assert {client.abrufklasse(oid) for oid in adressen} == {POLL_FAST}
+
+    sz.laufzeit.stoppen()
+    assert {client.abrufklasse(oid) for oid in adressen} == {POLL_BEFUND}

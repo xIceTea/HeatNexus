@@ -31,6 +31,7 @@ import voluptuous as vol
 
 from .const import DOMAIN
 from .schema import ALTE_FARBSAETZE, FARBSAETZE, HELLIGKEITEN, farbwahl_uebersetzen
+from .speicher import ablegen
 
 # Fassung des Speicherformats. Fassung 2 teilt den alten Farbsatz in Satz und
 # Helligkeit, Unterfassung 2 kennzeichnet Nutzer mit eigener Reihenfolge im Systemstatus.
@@ -341,7 +342,7 @@ async def _laden(hass: HomeAssistant) -> dict[str, Any]:
 async def _sichern(hass: HomeAssistant, benutzer: dict[str, Any]) -> None:
     """Den Stand auf die Platte schreiben."""
     hass.data[f"{DOMAIN}_anordnung"] = benutzer
-    await _store(hass).async_save({"benutzer": benutzer})
+    await ablegen(_store(hass), {"benutzer": benutzer})
 
 
 async def anordnung_lesen(hass: HomeAssistant, benutzer_id: str) -> dict[str, Any]:

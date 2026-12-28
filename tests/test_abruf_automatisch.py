@@ -6,6 +6,7 @@ Gespeichert wird nur eine Abweichung; „automatisch“ hat keinen Schlüssel.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -50,6 +51,7 @@ async def _anlage(
     monkeypatch.setattr(c, "_read_function_menus", menues)
     monkeypatch.setattr(c, "_lese_nv", adressraum)
     monkeypatch.setattr(c, "_statische_adressen", _keine_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", _baureihe.keine_geraetetexte)
     await c._discover()
     return c
@@ -199,6 +201,19 @@ def test_eine_neue_steuerung_uebernimmt_profil_bus_und_modbus_nicht():
     vorbild = {"profil": "standard", "lon": True, "modbus": True, "laufzeit_tage": 30}
     eintrag = SimpleNamespace(data={"systems": [{"host": HOST}]}, options={HOST: vorbild})
     assert optionen_fuer_neue(eintrag) == {"laufzeit_tage": 30}
+
+
+def test_eine_neue_steuerung_uebernimmt_sparbestand_und_kesselart_nicht():
+    from custom_components.heatnexus.steuerungen import optionen_fuer_neue
+
+    vorbild = {
+        "funktionen_aus": ["thermostat"],
+        "kesselart": "hackgut",
+        "kesselwert": "leistung",
+        "modulpumpe": True,
+    }
+    eintrag = SimpleNamespace(data={"systems": [{"host": HOST}]}, options={HOST: vorbild})
+    assert optionen_fuer_neue(eintrag) == {}
 
 
 def test_eine_neue_steuerung_schreibt_keinen_strompreis_ohne_eigene_wahl():

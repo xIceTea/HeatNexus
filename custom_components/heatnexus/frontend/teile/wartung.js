@@ -24,7 +24,7 @@ const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
-  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Rückgängig machen geht nur in der ersten Stunde und bis zum nächsten Neustart, bei sehr kleinen Beträgen gar nicht. Garantie und Wartung richten sich nach den Betriebsstunden. Sinkt der Stand um mehr als 10\u202f%, zählt die Langzeitstatistik von Home Assistant den neuen Stand ganz dazu.";
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Je größer der Betrag, desto länger lässt er sich rückgängig machen, sehr kleine Beträge gar nicht. Sinkt der Stand dabei um mehr als 10\u202f%, wird die Langzeitstatistik falsch. Garantie und Wartung richten sich nach den Betriebsstunden.";
 // So lange wartet ein Fenster auf den Stand der Steuerung; ohne Verbindung antwortet Home Assistant nie.
 const NACHTRAEGE_WARTEN_MS = 10000;
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
@@ -59,14 +59,12 @@ export const WartungMixin = (Basis) =>
         { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
         { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere, mehrere) },
       ];
-      // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
-      const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
         { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
-        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
+        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
         { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
@@ -90,13 +88,13 @@ export const WartungMixin = (Basis) =>
       return { brennstoff: brennstoff.filter((zeile) => !zieht(zeile)), zaehler };
     }
 
-    /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
-    _wartungZaehler(anlage, zeilen, anlass) {
+    /** Karte „Zählerstände“, anfangs offen, mit Betriebsstunden und Starts im Kopf. */
+    _wartungZaehler(anlage, zeilen) {
       const karte = this._wartungListe("Zählerstände", zeilen, (anlage.erzeuger || []).length > 1);
       if (!karte) return null;
       const stand = this._faltText("");
       this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
-      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], anlass });
+      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], offen: true });
     }
 
     /** „7.787 h · 3.698 Starts“; bei mehreren Wärmeerzeugern oder ohne diese Zähler ihre Anzahl. */
@@ -201,8 +199,8 @@ export const WartungMixin = (Basis) =>
     }
 
     /**
-     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
-     * der Steuerung. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
+     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, darunter seine Werte von
+     * der Steuerung als Zeilen. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
      */
     _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
@@ -223,10 +221,11 @@ export const WartungMixin = (Basis) =>
         // Mit bekanntem Vorrat steht der Befüllgrad der Steuerung im Fenster; ohne ist er die einzige Angabe.
         const vorrat = !this._befundLeer(stelle.b);
         const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity) && !(vorrat && zeile.adresse === BEFUELLGRAD_LAGERRAUM));
-        werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
+        karte.appendChild(kacheln);
+        this._wartungZeilen(karte, werte);
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
-        karte.append(...[kacheln, saecke, this._wartungLagertasten(tasten)].filter(Boolean));
+        karte.append(...[saecke, this._wartungLagertasten(tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
       if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);
@@ -276,9 +275,9 @@ export const WartungMixin = (Basis) =>
     _wartungBehaelter(eintrag) {
       const taste = this._wartungTaste(eintrag.titel, async () => {
         const frage = this._t("Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.");
-        if (!(await this._bestaetigen(eintrag.titel, frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, frage, null, { art: "verwerfen" }))) return;
         try {
-          await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+          await this._hass.callService("button", "press", { entity_id: eintrag.entity }, undefined, false);
           this._melden(this._t("An die Steuerung übertragen."));
         } catch (err) {
           console.warn("HeatNexus: Vorratsbehälter nicht bestätigt", err);
@@ -327,7 +326,7 @@ export const WartungMixin = (Basis) =>
         if (art === "press") await this._hass.callService("button", "press", { entity_id: sack.entity }, undefined, false);
         else await this._hass.callService("heatnexus", "brennstoff_sack_zuruecknehmen", {}, { entity_id: sack.entity }, false);
         this._melden(art === "press" ? this._tMit("Sack mit {kg}\u202fkg gebucht.", { kg }) : this._tMit("Sack mit {kg}\u202fkg zurückgenommen.", { kg }));
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Sack nicht gebucht", err);
         const keiner = err && err.translation_key === "sack_nicht_zurueck";
@@ -521,6 +520,7 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = await this._bestaetigen(this._t("Nachtrag rückgängig machen?"), null, null, {
         ja: "Rückgängig machen",
+        art: "verwerfen",
         klasse: "zn-dialog",
         inhalt: [ort, ergebnis, bleibt, grund, lage],
         weiter,
@@ -598,7 +598,7 @@ export const WartungMixin = (Basis) =>
         lage.hidden = false;
         const daten = modus === "zuschlag" ? { dazu: Number(pruefung.text) } : { wert: pruefung.neu };
         try {
-          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
+          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity }, false);
           return true;
         } catch (err) {
           console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);
@@ -611,7 +611,6 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = this._bestaetigen(this._t("Zählerstand nachtragen"), null, null, {
         ja: "Nachtragen",
-        art: "akzent",
         klasse: "zn-dialog",
         inhalt: [ort, umschalter, feldzeile, ergebnis, endgueltig, grund, lage],
         fokus: feld,

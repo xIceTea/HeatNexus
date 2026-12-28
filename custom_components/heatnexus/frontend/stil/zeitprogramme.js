@@ -2,7 +2,7 @@
 
 // Schwarz oder Weiß, je nachdem, was vor dem Grund mindestens 4,5:1 hält: Leuchtdichte nach WCAG, Grenze 0,18.
 const POL = "clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)";
-const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
+export const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
 
 export const ZEITPROGRAMME = `
   /* --- Zeitprogramme: Wochenraster und Editor -------------------------- */
@@ -22,7 +22,7 @@ export const ZEITPROGRAMME = `
      Sie sassen ueber der Einheit und trafen die Schrittweite der Anlage
      ohnehin nicht. */
   .zahl-feld {
-    display: flex; align-items: center; flex: none;
+    display: flex; align-items: center; flex: none; min-height: var(--hn-hoehe-feld);
     background: var(--hn-flaeche); border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-pille);
   }
   .zahl-feld:has(input:focus-visible) { outline: 2px solid var(--hn-akzent); outline-offset: 1px; }
@@ -30,7 +30,7 @@ export const ZEITPROGRAMME = `
   .status-zeile:has(> .zahl-feld) .titel { white-space: normal; hyphens: auto; overflow-wrap: anywhere; }
   .zahl-wert { display: flex; align-items: baseline; justify-content: center; gap: 3px; min-width: 76px; cursor: text; }
   .zahl-feld input {
-    width: 5ch; padding: 4px 0; text-align: right; background: transparent; border: 0; outline: none;
+    width: 5ch; min-height: 0; padding: 4px 0; text-align: right; background: transparent; border: 0; outline: none;
     font: inherit; font-size: var(--hn-schrift-14); font-weight: 600; font-variant-numeric: tabular-nums;
     color: var(--hn-text);
   }
@@ -45,15 +45,14 @@ export const ZEITPROGRAMME = `
   .status-zeile:has(> .zahl-feld) { flex-wrap: wrap; row-gap: 2px; }
   .zahl-feld + .rueckmeldung { flex-basis: 100%; text-align: right; }
   .zahl-feld + .rueckmeldung:empty { display: none; }
+  /* Die Taste deckt den Rand des Felds mit ab und bleibt so für den Finger 44 px hoch. */
   .zahl-taste {
-    width: 40px; height: 38px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;
+    flex: none; width: 44px; height: var(--hn-hoehe-feld); margin: -1px; padding: 0; border: 0; border-radius: var(--hn-radius-pille); background: transparent;
     color: var(--hn-text); font: inherit; font-size: var(--hn-zahl-20); line-height: 1; cursor: pointer;
   }
   .zahl-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .zahl-taste:not(:disabled):hover { background: var(--hn-linie); }
   .zahl-taste:focus-visible { outline-offset: -2px; }
-  /* Am Telefon braucht ein Finger mehr Fläche als ein Mauszeiger. */
-  @media (max-width: 700px) { .zahl-taste { width: 44px; height: 44px; } }
 
   /* Karte je Anlagenteil: je Gruppe der geltende Wert, der Balken für heute und je Tagesgruppe eine Zeile.
      Die Farbstufen stehen als Rollen in grund.js; jede Skala wird zur Wärme hin dunkler oder bleibt je Familie geordnet. */
@@ -61,16 +60,13 @@ export const ZEITPROGRAMME = `
     --zp-aus: color-mix(in srgb, var(--hn-text) 8%, var(--hn-grund));
   }
   /* --zp-flaeche ist der Grund der Gruppe, --zp-innen der ihrer Felder und Tasten. */
-  .zp-karte { container-type: inline-size; align-self: start; --zp-flaeche: var(--hn-karte); --zp-innen: var(--hn-flaeche); }
-  .zp-gruppe + .zp-gruppe { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
-  /* Mit Platz stehen die Gruppen nebeneinander, jede als Kachel wie in der Übersicht. */
+  .zp-karte { container-type: inline-size; align-self: start; --zp-flaeche: var(--hn-flaeche); --zp-innen: var(--hn-karte); }
+  /* Jede Gruppe ist eine Kachel wie in der Übersicht, auch eine einzelne; mit Platz stehen sie nebeneinander. */
+  .zp-gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .zp-gruppe { padding: 14px 14px 6px; border-radius: var(--hn-radius-karte); background: var(--hn-flaeche); }
   @container (min-width: 620px) {
-    .zp-gruppen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .zp-gruppen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .zp-gruppen:has(> :only-child) { display: block; max-width: 620px; }
-    .zp-gruppe:not(:only-child) {
-      margin: 0; padding: 14px 14px 6px; border: 0; border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
-      --zp-flaeche: var(--hn-flaeche); --zp-innen: var(--hn-karte);
-    }
     .zp-gruppe:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
   }
   @container (min-width: 940px) {
@@ -83,7 +79,7 @@ export const ZEITPROGRAMME = `
   .zp-programmname { min-width: 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); overflow-wrap: anywhere; text-align: right; }
   /* So breit wie der Name des Programms, höchstens bis zum Namen der Gruppe. */
   select.zp-wahl {
-    width: auto; min-width: 0; max-width: 100%; min-height: 44px; padding: 6px 32px 6px 12px; border-color: transparent;
+    width: auto; min-width: 0; max-width: 100%; padding: 6px 32px 6px 12px; border-color: transparent;
     border-radius: var(--hn-radius-zeile); -webkit-appearance: none; appearance: none;
     background:
       linear-gradient(45deg, transparent 42%, currentColor 42% 58%, transparent 58%) calc(100% - 17px) 50% / 6px 6px no-repeat,
@@ -208,9 +204,16 @@ export const ZEITPROGRAMME = `
   .zp-ze-punkt > .zahl-feld { grid-column: span 2; background: var(--hn-karte); }
   .zp-ze-punkt .zahl-wert { flex: 1; min-width: 56px; }
   .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  /* Am Telefon passt eine Schaltzeit nur ohne „ab“ und mit schmaleren Tasten in die Karte. */
+  @media (max-width: 480px) {
+    .zp-ze-ab { display: none; }
+    .zp-ze-punkt { grid-template-columns: minmax(5.4em, 1fr) minmax(0, 6em) auto auto; gap: 4px; }
+    .zp-ze-punkt .zahl-taste { width: 36px; }
+    .zp-ze-punkt .zahl-wert { min-width: 44px; }
+    .zp-ze-feld::-webkit-calendar-picker-indicator { display: none; }
+  }
   .zp-ze-feld {
-    min-width: 0; padding: 5px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13); font-weight: 600;
-    color: inherit; background: var(--hn-karte); border: 1px solid var(--hn-linie);
+    min-width: 0; padding: 5px 8px; font-size: var(--hn-schrift-13); font-weight: 600; background: var(--hn-karte);
   }
   .zp-ze-weg, .zp-ze-mehr {
     font: inherit; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); background: transparent; cursor: pointer;
@@ -254,8 +257,6 @@ export const ZEITPROGRAMME = `
   .dialog.zp-dialog { max-width: 560px; }
   .zp-bezeichnung-zeile { display: flex; flex-direction: column; gap: 6px;
     margin-bottom: 12px; font-size: var(--hn-schrift-13); }
-  .zp-bezeichnung { font: inherit; padding: 7px 10px; border-radius: var(--hn-radius-feld);
-    border: 1px solid var(--hn-linie); background: var(--hn-flaeche); color: inherit; }
   .zp-editor { max-height: 58vh; overflow-y: auto; display: flex;
     flex-direction: column; gap: 12px; }
   /* Leseansicht: dieselben Blockkaesten wie im Editor, aber statt der
@@ -275,14 +276,14 @@ export const ZEITPROGRAMME = `
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {
-    font-size: var(--hn-schrift-11); font-weight: 600; opacity: 0.5; margin-bottom: 6px;
+    font-size: var(--hn-schrift-11); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 6px;
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   .zp-block {
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 12px;
   }
   .zp-blockkopf {
-    font-size: var(--hn-schrift-12); font-weight: 600; opacity: 0.6; margin-bottom: 8px;
+    font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 8px;
   }
   .zp-tage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .zp-tag {
@@ -296,11 +297,6 @@ export const ZEITPROGRAMME = `
   }
   .zp-punkte { display: flex; flex-direction: column; gap: 6px; }
   .zp-punkt { display: flex; align-items: center; gap: 8px; }
-  .zp-punkt input, .zp-punkt select {
-    padding: 6px 8px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-13);
-    color: inherit; background: var(--hn-flaeche);
-    border: 1px solid var(--hn-linie);
-  }
   .zp-punkt > .zp-wert { width: 92px; }
   .zp-weg {
     display: inline-flex; align-items: center; justify-content: center;

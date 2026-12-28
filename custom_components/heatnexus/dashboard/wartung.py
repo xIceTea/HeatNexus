@@ -39,7 +39,10 @@ def wartung(anlagen: list[dict[str, Any]]) -> dict[str, Any] | None:
             rest = [
                 e
                 for e in werte
-                if trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
+                # Einstellwerte heißen teils ebenso („Primärzündung Laufzeit bis Takt“).
+                if e["bereich"] == "sensor"
+                and e["kategorie"] is None
+                and trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
             ]
             weitere = [e for e in werte if trifft(e, WARTUNG_WEITERE, *WARTUNG_WEITERE_SCHLUESSEL)]
             karten = [*(_restlaufzeit(e) for e in rest), *(kachel(e) for e in weitere)]
@@ -75,10 +78,12 @@ def auswertung(anlagen: list[dict[str, Any]]) -> dict[str, Any] | None:
             verlauf = [
                 e
                 for e in teil["entitaeten"]
-                if e["hat_wert"]
+                if e.get("wert") is not None
                 and e["bereich"] == "sensor"
                 and trifft(e, VERLAUF, *VERLAUF_SCHLUESSEL)
             ]
+            # Die Hauptwerte zuerst: Weitere Namenstreffer verdrängen sie sonst aus dem Diagramm.
+            verlauf.sort(key=lambda e: e.get("schluessel") not in VERLAUF_SCHLUESSEL)
             graph = {
                 "type": "history-graph",
                 "hours_to_show": 48,

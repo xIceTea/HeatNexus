@@ -30,6 +30,8 @@ import {
 const ZUGEKLAPPT = ".faltkarte:not(.auf), .klappkarte:not([open])";
 // Mindestbreite einer Spalte ohne `--raster-spalte`. Deckt sich mit `stil/raster.js`.
 const RASTER_SPALTE = 320;
+// Die übrigen Reiter zeigen gleich hohe Karten je Zeile.
+const GESTAPELTE_REITER = new Set(["uebersicht", "wartung"]);
 // Beim Ziehen am Fenster ändert sich die Breite in jedem Bild; gerechnet wird höchstens einmal in dieser Zeit.
 const STAPEL_TAKT_MS = 150;
 
@@ -96,7 +98,19 @@ export const AnordnenMixin = (Basis) =>
     this._einstellungSetzen(teil, "Die Reiterfolge konnte nicht gespeichert werden.");
   }
 
+  /** Der Server ersetzt einen Reiter oder eine Wahl ganz; ohne den geladenen Stand ginge der gespeicherte verloren. */
+  _anordnungGesperrt() {
+    if (this._anordnungFehlt) this._melden("Die eigene Anordnung konnte nicht geladen werden.");
+    return Boolean(this._anordnungFehlt);
+  }
+
+  /** Listen und Wahlen je Anlage warten auf den geladenen Stand; ein einzelner Schalter ersetzt nur sich selbst. */
+  _einstellungGesperrt(teil) {
+    return Object.values(teil).some((wert) => wert && typeof wert === "object") && this._anordnungGesperrt();
+  }
+
   _einstellungSetzen(teil, meldung) {
+    if (this._einstellungGesperrt(teil)) return;
     // Ein Klick auf die schon gewählte Kachel baut nichts neu und schreibt nichts.
     const jetzt = this._einstellungen();
     if (Object.entries(teil).every(([schluessel, wert]) => JSON.stringify(jetzt[schluessel]) === JSON.stringify(wert))) return;
@@ -180,8 +194,8 @@ export const AnordnenMixin = (Basis) =>
       raster.appendChild(knoten);
       gelegt.push({ id: kennung, knoten, breite: voll ? Infinity : breite, dehnt: !!karte.dehnt, zeitweise: !!karte.zeitweise, hoehen: new Map() });
     });
-    // Nur die Übersicht stapelt; beim Anordnen wirken Ziehen und Pfeile im gleichmäßigen Raster.
-    if (this._reiter === "uebersicht" && !this._anordnen && this._stapelRaster) {
+    // Nur Übersicht und Wartung stapeln; beim Anordnen wirken Ziehen und Pfeile im gleichmäßigen Raster.
+    if (GESTAPELTE_REITER.has(this._reiter) && !this._anordnen && this._stapelRaster) {
       this._stapelRaster.push({ raster, karten: gelegt, fest: spalten, spalte: spalte || RASTER_SPALTE });
     }
 
@@ -196,7 +210,7 @@ export const AnordnenMixin = (Basis) =>
     return raster;
   }
 
-  /** Nach dem Einhängen: die Übersicht stapeln und beobachten, denn Karten finden ihre Höhe oft erst später. */
+  /** Nach dem Einhängen: die Karten stapeln und beobachten, denn Karten finden ihre Höhe oft erst später. */
   _stapelBeginnen() {
     if (typeof ResizeObserver !== "function" || !this._stapelRaster.length) return;
     const { signal } = this._aufbauAbbruch;
@@ -259,6 +273,8 @@ export const AnordnenMixin = (Basis) =>
   _stapelSetzen(stapel) {
     const { teile } = stapel;
     teile.forEach((teil) => this._stapelVermessen(teil));
+    // In der Wartung füllen die zugeklappten Karten die Lücken neben der Pflege.
+    const eingereiht = this._reiter === "wartung";
     const gruppen = teile.map(({ raster, karten, innen }) => {
       const pixel = (breite, spalten) => Math.floor(((innen + STAPEL_LUECKE) * breite) / spalten - STAPEL_LUECKE);
       const jeKennung = new Map(karten.map((karte) => [karte.id, karte]));
@@ -272,7 +288,7 @@ export const AnordnenMixin = (Basis) =>
       return {
         karten: karten
           .filter(({ knoten }) => knoten.getClientRects().length)
-          .map(({ id, knoten, breite, dehnt }) => ({ id, breite, dehnt, zu: !klappstand(knoten).includes("auf") })),
+          .map(({ id, knoten, breite, dehnt }) => ({ id, breite, dehnt, eingereiht, zu: !klappstand(knoten).includes("auf") })),
         hoeheVon,
       };
     });
@@ -558,6 +574,7 @@ export const AnordnenMixin = (Basis) =>
 
   /** Eine geänderte Anordnung übernehmen, anzeigen und sichern. */
   _anordnungSetzen(anordnung) {
+    if (this._anordnungGesperrt()) return;
     const reiter = this._reiter;
     this._anordnung = { ...this._anordnung, [reiter]: anordnung };
     this._gebaut = false;
@@ -574,9 +591,9 @@ export const AnordnenMixin = (Basis) =>
    */
   _anordnungSichern(reiter, anordnung) {
     this._andererReiterZuerst(reiter);
-    if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
+    if (this._speicherAuftrag) this._zeitgeberLoesen(this._speicherAuftrag);
     this._speicherNutzlast = { reiter, anordnung };
-    this._speicherAuftrag = setTimeout(() => this._anordnungSchreiben(), SPEICHERN_MS);
+    this._speicherAuftrag = this._zeitgeber(() => this._anordnungSchreiben(), SPEICHERN_MS, true);
   }
 
   /** Wartet noch die Anordnung eines anderen Reiters, geht sie sofort hinaus; sonst verdrängte die neue sie. */
@@ -588,7 +605,7 @@ export const AnordnenMixin = (Basis) =>
   /** Schreibt den wartenden Speicherauftrag sofort; ohne Auftrag geschieht nichts. */
   async _anordnungSchreiben() {
     const nutzlast = this._speicherNutzlast;
-    if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
+    if (this._speicherAuftrag) this._zeitgeberLoesen(this._speicherAuftrag);
     this._speicherAuftrag = null;
     this._speicherNutzlast = null;
     if (!nutzlast || !this._hass) return;
@@ -706,7 +723,7 @@ export const AnordnenMixin = (Basis) =>
   async _zuruecksetzen(reiter) {
     if (reiter) this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) {
-      clearTimeout(this._speicherAuftrag);
+      this._zeitgeberLoesen(this._speicherAuftrag);
       this._speicherAuftrag = null;
       this._speicherNutzlast = null;
     }
@@ -762,7 +779,7 @@ export const AnordnenMixin = (Basis) =>
       taste.appendChild(text);
       taste.addEventListener("click", async () => {
         // Zweiter Schritt: erst die Rückfrage, dann die Tat.
-        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { art: "verwerfen" }))) return;
         weg();
         eintrag.tun();
       });

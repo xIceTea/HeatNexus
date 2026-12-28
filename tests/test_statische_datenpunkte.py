@@ -12,6 +12,8 @@ tatsächlich schreibt.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -143,6 +145,7 @@ async def test_die_positionen_werden_je_erkennung_einmal_geholt(client, monkeypa
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_read_function_menus", read_function_menus)
     monkeypatch.setattr(client, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(client, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(client, "_lade_geraetetexte", keine_geraetetexte)
 
     await client._discover()
@@ -181,6 +184,7 @@ async def test_eine_statische_position_wird_zum_datenpunkt(client, monkeypatch):
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_read_function_menus", read_function_menus)
     monkeypatch.setattr(client, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(client, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(client, "_lade_geraetetexte", keine_geraetetexte)
 
     await client._discover()
@@ -205,6 +209,7 @@ async def test_der_kurzdurchlauf_liest_keine_ressourcen(client, monkeypatch):
 
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(client, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(client, "_lade_geraetetexte", geraetetexte)
 
     await client._discover(nur_kern=True)

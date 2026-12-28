@@ -33,7 +33,10 @@ export const BefundBandMixin = (Basis) =>
       if (b.art === "heizgrenze") return this._befundUrteil(b);
       const anlass = b.art === "raeume" && (b.angaben || {}).anlass;
       if (anlass) return this._befundRaumanlass(anlass);
-      return `${this._befundKachelwert(b)} ${this._befundBeisatz(b)}`.trim();
+      // Den Hinweis lösen nur geheizte Nächte aus; die Kachel zeigt das Mittel aller.
+      const { geheizt_mittel: geheizt } = b.angaben || {};
+      const wert = b.art === "naechte" && geheizt !== undefined ? { ...b, wert: geheizt } : b;
+      return `${this._befundKachelwert(wert)} ${this._befundBeisatz(b)}`.trim();
     }
 
     /** Was „Räume am Ziel“ zum Hinweis macht: zu warm im Mittel oder ein Raum zu oft daneben. */
