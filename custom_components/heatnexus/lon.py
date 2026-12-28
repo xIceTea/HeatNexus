@@ -501,7 +501,7 @@ def ungueltig(wert, temperatur: bool = False, defekt: bool = True) -> bool:
         zahl = float(str(wert).strip())
     except (TypeError, ValueError):
         return False
-    marken = UNGUELTIG
+    marken: tuple[float, ...] = UNGUELTIG
     if temperatur:
         marken = tuple(m for m in UNGUELTIG if m != UNGUELTIG_PROZENT)
         marken += UNGUELTIG_TEMPERATUR if defekt else ()
