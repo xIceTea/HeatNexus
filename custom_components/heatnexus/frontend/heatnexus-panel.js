@@ -939,7 +939,7 @@ class HeatNexusPanel extends Grundlage {
       zeitprogramme: [() => this._zeitprogrammeReiter(anlage), "Diese Anlage meldet keine Zeitprogramme."],
       hilfe: [() => this._hilfeReiter(anlage), "Keine Erklärungen gefunden."],
     }[this._reiter] || [() => this._uebersicht(anlage), "Keine Werte gefunden."];
-    const leer = this._ohneMeldungsstand(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
+    const leer = this._ausfall(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
     return { karten: reiter[0](), leer };
   }
 

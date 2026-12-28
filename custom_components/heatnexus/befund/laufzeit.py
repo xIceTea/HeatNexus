@@ -343,7 +343,7 @@ class Sammler:
         self.aus: frozenset[str] = frozenset()
         self._zuhoeren_ende: Callable[[], None] | None = None
         self._nachtrag_ende: Callable[[], None] | None = None
-        # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; ohne Eintrag gilt er als abgelaufen.
+        # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; nach einem Neustart zählt die Wanduhr.
         self._nachtrag_beginn: dict[str, float] = {}
 
     # --- Speicher -----------------------------------------------------------
@@ -663,9 +663,11 @@ class Sammler:
         )
 
     def nachtraege_ablaufen(self) -> None:
-        """Alte Nachträge schließen, auch alle aus der Speicherdatei: Die lässt sich ändern."""
+        """Nachträge schließen, deren Betrag die Anlage inzwischen selbst gezählt haben könnte."""
         if self.archiv.nachtraege_schliessen(
-            lambda n: ruecknahme.abgelaufen(n, self._nachtrag_beginn)
+            lambda adresse, n: ruecknahme.abgelaufen(
+                adresse, n, self._nachtrag_beginn.get(n["zeit"])
+            )
         ):
             self.speichern()
 
@@ -673,10 +675,13 @@ class Sammler:
         return aenderungen.zaehlerbeschreibung(self.coordinator, adresse).get("id")
 
     def zaehlerstand_merken(self, adresse: str, stand: float | None) -> None:
-        """Beginnt der Zähler neu oder gehört er zu einem anderen Gerät, verfallen offene Nachträge."""
-        if self.archiv.offener_nachtrag(adresse) is None:
+        """Zählt er neu, an einem anderen Gerät oder mehr als möglich, verfallen offene Nachträge."""
+        if (offen := self.archiv.offener_nachtrag(adresse)) is None:
             return
-        if self.archiv.zaehler_fortschreiben(adresse, stand, self._zaehlerkennung(adresse)):
+        beginn = self._nachtrag_beginn.get(offen["zeit"])
+        hoechstens = ruecknahme.hoechstens(adresse, offen, beginn)
+        kennung = self._zaehlerkennung(adresse)
+        if self.archiv.zaehler_fortschreiben(adresse, stand, kennung, hoechstens):
             self.speichern()
 
     def _zaehlerstaende_merken(self) -> None:
@@ -714,7 +719,7 @@ class Sammler:
         gesichert = False
         try:
             await self.sichern()
-            # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+            # Einen Schreibfehler meldet `ablegen` nur im Protokoll; ein eigener Store liest die Datei.
             datei: Store = Store(self.hass, self._store.version, self._store.key)
             abgelegt = ((await datei.async_load()) or {}).get("nachtraege") or {}
             gesichert = abgelegt.get(adresse) == self.archiv.nachtraege[adresse]

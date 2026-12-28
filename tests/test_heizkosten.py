@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -136,6 +137,99 @@ def test_nach_einer_nacht_ohne_messung_zaehlt_der_tageszaehler_ab_null(stunde, w
         taeglich=True,
     )
     assert tage["2026-01-06"]["kwh"] == waerme
+
+
+def test_der_strom_einer_langen_luecke_zaehlt_nicht_zur_waerme_eines_tages():
+    morgen = date(2026, 1, 8)
+    abend = datetime(2026, 1, 5, 18, tzinfo=UTC)
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 70, "strom": 500, "cop": 4, "zeit": abend}),
+            # Drei Tage Pause: Der Stromzähler lief durch, der Tageszähler nennt nur heute.
+            (
+                morgen,
+                30,
+                {"heizen": 40, "strom": 580, "cop": 4, "zeit": abend.replace(day=8, hour=9)},
+            ),
+            (
+                morgen,
+                30,
+                {"heizen": 44, "strom": 581, "cop": 4, "zeit": abend.replace(day=8, hour=10)},
+            ),
+        ],
+        taeglich=True,
+    )
+    assert tage["2026-01-08"] == {"kwh": 44, "ct": 330, "kuehlen": 0, "geschaetzt": 1}
+
+
+def test_nach_tagen_ohne_messung_steht_der_verbrauch_an_seinen_tagen():
+    berlin = ZoneInfo("Europe/Berlin")
+    # Sieben Tage mit der Umstellung am 29.03.: 167 Stunden, je Stunde 4 kWh Wärme und 1 kWh Strom.
+    abend = datetime(2026, 3, 25, 18, tzinfo=berlin)
+    zurueck = datetime(2026, 4, 1, 18, tzinfo=berlin)
+    tage = _buchen(
+        [
+            (abend.date(), 30, {"heizen": 9000, "strom": 3000, "zeit": abend}),
+            (zurueck.date(), 30, {"heizen": 9668, "strom": 3167, "zeit": zurueck}),
+        ]
+    )
+    stunden = {25: 6, 26: 24, 27: 24, 28: 24, 29: 23, 30: 24, 31: 24}
+    soll = {f"2026-03-{tag}": h for tag, h in stunden.items()} | {"2026-04-01": 18}
+    assert {t: e["kwh"] / 4 for t, e in tage.items()} == pytest.approx(soll, abs=1e-3)
+    assert {t: e["ct"] / 30 for t, e in tage.items()} == pytest.approx(soll, abs=1e-3)
+
+
+def _nach_pause(beginn, ende, waerme, strom):
+    return _buchen(
+        [
+            (beginn.date(), 30, {"heizen": 9000, "strom": 3000, "zeit": beginn}),
+            (ende.date(), 30, {"heizen": 9000 + waerme, "strom": 3000 + strom, "zeit": ende}),
+        ]
+    )
+
+
+def test_eine_lange_pause_ueber_den_jahreswechsel_verliert_nichts():
+    tage = _nach_pause(
+        datetime(2025, 12, 12, tzinfo=UTC), datetime(2026, 1, 21, tzinfo=UTC), 9600, 3200
+    )
+    raum = _hk().zeitraeume([({}, tage)], date(2026, 1, 21))
+    # 40 Tage mit je 240 kWh, davon 20 im neuen Jahr.
+    assert sum(e["kwh"] for e in tage.values()) == pytest.approx(9600)
+    assert raum["jahr"]["erzeuger"][0]["kwh"] == pytest.approx(4800)
+    assert raum["jahr"]["kosten"] == pytest.approx(480)
+
+
+@pytest.mark.parametrize(
+    ("waerme", "strom"),
+    [
+        pytest.param(990, 330, id="Sprung kurz über Mitternacht"),
+        pytest.param(-8000, 90, id="nur die Wärme fällt"),
+        pytest.param(300, -2900, id="nur der Strom fällt"),
+    ],
+)
+def test_ein_sprung_nach_kurzer_pause_wird_nicht_gebucht(waerme, strom):
+    tage = _nach_pause(
+        datetime(2026, 1, 5, 23, tzinfo=UTC), datetime(2026, 1, 6, 1, 1, tzinfo=UTC), waerme, strom
+    )
+    assert {(e["kwh"], e["ct"]) for e in tage.values()} == {(0, 0)}
+
+
+def test_ein_kurzer_abstand_ueber_mitternacht_zaehlt_zum_neuen_tag():
+    tage = _buchen(
+        [
+            (
+                HEUTE,
+                30,
+                {"heizen": 1, "strom": 1, "zeit": datetime(2026, 1, 5, 23, 59, tzinfo=UTC)},
+            ),
+            (
+                date(2026, 1, 6),
+                30,
+                {"heizen": 4, "strom": 2, "zeit": datetime(2026, 1, 6, 0, 1, tzinfo=UTC)},
+            ),
+        ]
+    )
+    assert (tage[TAG]["kwh"], tage["2026-01-06"]["kwh"]) == (0, 3)
 
 
 def test_springt_ein_zaehler_zaehlt_der_ganze_schritt_nicht():

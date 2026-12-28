@@ -9,7 +9,7 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
-import { ANNAHME_MS, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
+import { ANNAHME_MS, OHNE_WERT, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
 import { stufe, zahlHuelle } from "./zahlfeld.js";
 import { KEIN_WERT, stellenVon, wertZeigen } from "./werte.js";
 
@@ -214,12 +214,21 @@ export const SteuerungMixin = (Basis) =>
     rueckmeldung.className = "rueckmeldung";
     karte.appendChild(rueckmeldung);
 
+    // Ohne gemeldeten Sollwert gibt es nichts, wovon − und + zählen könnten.
+    const gemeldeterSollwert = () => {
+      const { state, attributes = {} } = this._zustand(kreis.entity) || {};
+      const { temperature: soll } = attributes;
+      if (state === undefined || OHNE_WERT.includes(state) || soll === undefined || soll === null) return null;
+      return Number.isFinite(Number(soll)) ? Number(soll) : null;
+    };
+    this._bindungen.push(() => {
+      runter.disabled = hoch.disabled = gemeldeterSollwert() === null;
+    });
+
     const stellen = async (richtung) => {
-      const zustand = this._zustand(kreis.entity);
-      if (!zustand) return;
-      const schritt = Number(zustand.attributes.target_temp_step) || 0.5;
-      const soll = Number(zustand.attributes.temperature);
-      if (Number.isNaN(soll)) return;
+      const soll = gemeldeterSollwert();
+      if (soll === null) return;
+      const schritt = Number(this._zustand(kreis.entity).attributes.target_temp_step) || 0.5;
       const neu = Math.round((soll + richtung * schritt) * 10) / 10;
       await this._uebertragen(
         rueckmeldung,

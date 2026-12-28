@@ -212,7 +212,9 @@ class PflegeRest(_Pflege, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return pflege.zahl(self._eintrag().get("rest"))
+        # Gezählt wird auf den Takt genau; angezeigt und eingestellt werden ganze Stunden.
+        rest = pflege.zahl(self._eintrag().get("rest"))
+        return None if rest is None else round(rest)
 
     async def async_set_native_value(self, value: float) -> None:
         heute = dt_util.now().date()

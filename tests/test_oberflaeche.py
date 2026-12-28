@@ -498,7 +498,7 @@ def test_nach_der_betriebswahl_laedt_der_sollwert(durchlauf):
     sollwert = durchlauf["betriebswahl"]["sollwert"]
     assert sollwert["wartet"] == "lädt …"
     assert sollwert["nachgezogen"] == "21,5\u202f°C"
-    assert sollwert["danach"] == "20\u202f°C"
+    assert sollwert["danach"] == "20,0\u202f°C"
 
 
 def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
@@ -508,7 +508,7 @@ def test_der_sollwert_im_regler_oeffnet_den_heizkreis(durchlauf):
 
 def test_eine_abgelehnte_betriebswahl_laesst_den_sollwert_stehen(durchlauf):
     """Nach einer Ablehnung kommt kein neuer Sollwert, auf den zu warten wäre."""
-    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20\u202f°C"
+    assert durchlauf["betriebswahl"]["sollwert"]["abgelehnt"] == "20,0\u202f°C"
 
 
 def test_die_eigene_auswahl_beendet_das_nachfassen_nicht(durchlauf):
@@ -1807,7 +1807,8 @@ def test_ein_tipp_auf_die_kachel_oeffnet_das_fenster(durchlauf):
 
 def test_das_offene_fenster_zeigt_nach_dem_laden_den_neuen_stand(durchlauf):
     assert durchlauf["befund"]["fenster"]["nachLaden"] == "7"
-    assert durchlauf["befund"]["fenster"]["offenGeblieben"] is True
+    assert durchlauf["befund"]["fenster"]["anfangsOffen"] is True
+    assert durchlauf["befund"]["fenster"]["zuGeblieben"] is True
 
 
 def test_ohne_ergebnis_nennt_das_fenster_den_grund_und_fuehrt_zur_automatik(durchlauf):
@@ -1936,6 +1937,7 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     """Neben dem Vorrat stehen die Werte der Steuerung; der Fuß am Vorrat öffnet das Fenster."""
     wartung = durchlauf["wartungKacheln"]
     assert wartung["brennstoff"] == ["Vorrat", "Vorratsbehälter", "Gewählter Brennstoff"]
+    assert wartung["brennstoffKacheln"] == ["Vorrat"]
     assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen"]
     assert wartung["dialog"] == "Vorrat anpassen"

@@ -228,7 +228,7 @@ const sieben = "2026-09-28T07:00:00+02:00";
 const utc = { config: { time_zone: "UTC" }, locale: { language: "de", time_format: "language" } };
 assert.equal(zeit.uhrzeitText(sieben, utc), "05:00");
 assert.equal(zeit.uhrzeitText(sieben, { ...utc, config: { time_zone: "Asia/Tokyo" } }), "14:00");
-assert.match(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "12" } }), /^05:00\s?AM$/i);
+assert.match(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "12" } }), /^5:00\s?AM$/i);
 assert.equal(zeit.uhrzeitText(sieben, { ...utc, locale: { language: "en", time_format: "24" } }), "05:00");
 assert.equal(zeit.uhrzeitText(sieben, { config: { time_zone: "Kein/Ort" }, locale: { language: "de" } }).length, 5);
 // Ein vergangener Tastendruck: heute nur die Uhrzeit, sonst Datum mit Jahr.

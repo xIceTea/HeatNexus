@@ -486,7 +486,18 @@ class TransportMixin:
         """
         if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
             return False
+        return self._speicher_moeglich()
+
+    def _speicher_moeglich(self) -> bool:
         return not self.geraeteinfo or hat_zwischenspeicher(self.geraeteinfo)
+
+    async def datapoint_vom_bus(self, oid) -> tuple[object, int]:
+        """Ein Wert, wie er jetzt am Modul steht; lehnt die Steuerung `cacheCtl=0` ab, ohne den Zusatz."""
+        if self._speicher_moeglich():
+            data, status = await self._datapoint_holen(oid, "?cacheCtl=0")
+            if status in ZUSATZ_NICHT_ABGELEHNT:
+                return data, status
+        return await self._datapoint_holen(oid)
 
     async def _datapoint_holen(self, oid, zusatz: str = "") -> tuple[object, int]:
         """GET auf `datapoint`; 502 und 503 werden nach kurzer Pause einmal wiederholt.

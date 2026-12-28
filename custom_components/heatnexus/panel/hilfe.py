@@ -182,9 +182,10 @@ HILFE_KARTEN = {
         "Sonderbetrieb und Verbindung."
     ),
     "Heizkreise": (
-        "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
-        "der Sollwert. Mit − und + verstellst du den Sollwert. Der neue Wert "
-        "gilt 3 Stunden, danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
+        "Je Kreis die gemessene Raumtemperatur, ohne Raumfühler die "
+        "Vorlauftemperatur, dazu die aktuelle Betriebsart und der Sollwert. "
+        "Mit − und + verstellst du den Sollwert. Der neue Wert gilt 3 Stunden, "
+        "danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
         "„+ Wert“ weitere Werte hinzu."
     ),
     "Warmwasser": (

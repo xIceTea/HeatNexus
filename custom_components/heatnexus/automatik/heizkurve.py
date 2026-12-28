@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import math
 from typing import Any
 
@@ -606,6 +606,8 @@ def takt(
 ) -> Ergebnis:
     """Ein Takt: Spuren fortschreiben, Kennzahlen zählen, dann halten, senken oder heben."""
     s = s or Schwellen()
+    # Mit fester Verschiebung ergeben Differenzen echte Zeit, auch über die Zeitumstellung.
+    u = replace(u, jetzt=u.jetzt.astimezone(timezone(u.jetzt.utcoffset() or timedelta())))
     stand = _tag_wechseln(stand, u.jetzt, s)
     spuren = spuren_fortschreiben(spuren, proben, u.jetzt, s)
     bild = _bild(spuren, proben, u.jetzt, s)

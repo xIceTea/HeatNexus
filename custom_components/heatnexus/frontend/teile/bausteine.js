@@ -172,8 +172,9 @@ export const BausteineMixin = (Basis) =>
      * Eine Karte mit Stand im Kopf, die ein Tipp auf den Kopf auf- und zuklappt; der Zustand bleibt je `kennung` gemerkt.
      * `kopf` sind Knoten für den Stand; mit der Klasse `falt-leise` stehen sie nur an der zugeklappten Karte.
      * Ein neuer `anlass` öffnet die Karte einmal; `null` heißt: noch nicht bekannt.
+     * `offen` gilt, bis jemand die Karte auf- oder zuklappt.
      */
-    _faltkarte(karte, { kennung, titel, kopf = [], anlass = "" }) {
+    _faltkarte(karte, { kennung, titel, kopf = [], anlass = "", offen = false }) {
       const zeile = karte.querySelector(".kartenkopf");
       const inhalt = document.createElement("div");
       inhalt.className = "falt-inhalt";
@@ -200,7 +201,7 @@ export const BausteineMixin = (Basis) =>
         inhalt.hidden = !auf;
         taste.setAttribute("aria-expanded", String(auf));
       };
-      zeigen(this._faltOffen(kennung, anlass));
+      zeigen(this._faltOffen(kennung, anlass, offen));
       taste.addEventListener("click", () => {
         const auf = inhalt.hidden;
         zeigen(auf);
@@ -210,8 +211,8 @@ export const BausteineMixin = (Basis) =>
     }
 
     /** Ob eine Klappkarte offen steht. Endet der Anlass, bleibt sie offen, damit sich beim Lesen nichts schließt. */
-    _faltOffen(kennung, anlass) {
-      const alt = this._faltStaende()[kennung] || { auf: false, anlass: "" };
+    _faltOffen(kennung, anlass, offen) {
+      const alt = this._faltStaende()[kennung] || { auf: offen, anlass: "" };
       if (anlass === null || anlass === alt.anlass) return alt.auf;
       const neu = { auf: alt.auf || Boolean(anlass), anlass };
       this._faltMerken(kennung, neu);

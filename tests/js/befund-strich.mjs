@@ -157,4 +157,38 @@ const stelle = { abschnitt: { kennung: "hk" }, b: raeume, anlageId: "a", ort: ""
   pruefen(blase(flaechen[1]).textContent.endsWith("über 2\u202fK darüber") && !sichtbar(flaechen[0]), "Räume: Strich nur im überfahrenen Balken", blase(flaechen[1]).textContent);
 }
 
+// Die Anteile stehen im Fenster in den Balken, die Spur der Kachel bleibt ohne Schrift.
+{
+  const anteile = (wurzel) => wurzel.querySelectorAll(".befund-anteil").map((el) => el.textContent);
+  const kachel = element._befundKachel(stelle).querySelector(".befund-kachel");
+  pruefen(!anteile(kachel).length && !kachel.querySelector(".beschriftet"), "Kachel: Spur ohne Anteile", anteile(kachel));
+  const zweiter = { ...raeume.angaben.je_raum, "sensor.b": { stunden: 10, unter: 0, am: 20, leicht: 0, ueber: 80 } };
+  const huelle = document.createElement("div");
+  huelle.append(...element._befundDetail({ ...stelle, b: { ...raeume, angaben: { je_raum: zweiter } } }));
+  const spur = huelle.querySelector(".befund-spur").querySelector(".zp-rahmen");
+  const stuecke = spur.querySelectorAll(".zp-stueck");
+  pruefen(
+    spur.classList.contains("beschriftet") && stuecke.length === 4 && stuecke.every((s) => anteile(s)[0] === s.dataset.tipp.split(" ")[0]),
+    "Fenster: große Spur nennt ihre Anteile",
+    anteile(spur)
+  );
+  const balken = huelle.querySelectorAll(".befund-stapel").map(anteile);
+  pruefen(JSON.stringify(balken) === JSON.stringify([["8\u202f%", "60\u202f%", "22\u202f%", "10\u202f%"], ["20\u202f%", "80\u202f%"]]), "Räume: jeder Balken nennt seine Anteile", balken);
+}
+
+// „N ältere“ in den Läufen ist anfangs zu und behält seinen Stand beim Neuladen, getrennt von der Zeile darüber.
+{
+  const laufliste = Array.from({ length: 12 }, (_, i) => [`2026-11-${String(20 - i).padStart(2, "0")}`, "08:00", 60, {}]);
+  const lauf = { ...stelle, b: { art: "laufzeit", status: "unauffaellig", wert: 60, einheit: "min", angaben: { laufliste } } };
+  const offen = { titel: document.createElement("h3"), inhalt: document.createElement("div") };
+  const klappe = (klasse) => offen.inhalt.querySelector(klasse);
+  element._befundFensterFuellen(offen, lauf);
+  pruefen(klappe(".bf-klappe").open && !klappe(".befund-aeltere").open, "Läufe: Liste offen, ältere eingeklappt", null);
+  klappe(".bf-klappe").open = false;
+  klappe(".befund-aeltere").open = true;
+  element._befundFensterFuellen(offen, lauf);
+  pruefen(!klappe(".bf-klappe").open && klappe(".befund-aeltere").open, "Läufe: beide Klappen behalten ihren Stand", null);
+  pruefen(offen.inhalt.querySelectorAll("details").every((k) => k.dataset.klappe), "Läufe: jede Klappe hat eine Kennung", null);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

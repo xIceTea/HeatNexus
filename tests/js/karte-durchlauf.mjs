@@ -276,6 +276,13 @@ bilanz.stutzenVorhanden = !!stutzen;
 const stutzenfarbe = String((stutzen && stutzen.style.background) || "");
 bilanz.stutzenMitLeitungsfarben =
   stutzenfarbe.includes(grundfarben.vorlauf) && stutzenfarbe.includes(grundfarben.ruecklauf);
+// Mit Vorlauftemperatur zählt sie statt der Stellung: 65 °C ist heiß, auch bei halb offenem Mischer.
+const vorlaufrot = new Klasse();
+vorlaufrot.setConfig({});
+vorlaufrot.hass = { states: { "sensor.mischer": { state: "50", attributes: {} }, "sensor.vorlauf": { state: "65", attributes: {} } },
+  themes: { darkMode: true }, callWS: async () => anlagen };
+await vorlaufrot._laden;
+bilanz.stutzenNachVorlauf = [stutzenfarbe, vorlaufrot.shadowRoot.querySelector(".mischer-stutzen").style.background].map((f) => Number(/(\d+)%/.exec(f)[1]));
 // Die Schichtung mischt warm und kalt – die folgen dem Satz.
 const schichtung = bunt.shadowRoot.querySelector(".schichtung");
 const schichtfarbe = String((schichtung && schichtung.style.background) || "");

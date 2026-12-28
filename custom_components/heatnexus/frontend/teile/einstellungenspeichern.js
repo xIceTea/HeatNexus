@@ -108,10 +108,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
-      if (nachgeladen) {
-        this._esPanelAuffrischen();
-        this._esPruefenPlanen();
-      }
+      if (nachgeladen) this._esPanelAuffrischen();
+      // Auch ohne Speichern: Nach dem Einlesen kennt der Server Felder, auf die eine offene Änderung wartete.
+      if (nachgeladen || (eintraege && geaendert && es.entwurf.size)) this._esPruefenPlanen();
     }
 
     /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */

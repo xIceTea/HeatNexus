@@ -157,4 +157,6 @@ jobs:
           HEATNEXUS_ALLES_PRUEFEN: "1"
           # Die Abdeckung misst nur der Lauf gegen die ausgelieferte Fassung; sie bremst Python 3.13 stark.
           ABDECKUNG: ${{ matrix.ha == 'fest' && '--cov=custom_components/heatnexus --cov-report=term-missing' || '' }}
+          # Das Testpaket muss vor den anderen Erweiterungen laden: HA ersetzt `httpx`, solange es niemand importiert hat.
+          PYTEST_ADDOPTS: ${{ matrix.ha == 'neueste' && '-p pytest_homeassistant' || '' }}
         run: pytest -rs -n auto --dist loadfile $ABDECKUNG

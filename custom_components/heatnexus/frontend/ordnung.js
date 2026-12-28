@@ -240,7 +240,7 @@ export const BESCHRIFTUNG_FARBEN = {
   ],
 };
 
-// Die Skala „Eigene Farben“ der Zeitprogramme, von kühl nach warm; dazwischen wird gemischt.
+// Die Skala „Eigene Farben“ der Zeitprogramme, von kühl nach warm; dazwischen ein kurzer Übergang.
 export const ZP_EIGENE = {
   zp_farbe_kuehl: "#4a8fd6",
   zp_farbe_normal: "#58b368",
@@ -873,7 +873,7 @@ function reiheStrecken(reihe, jeKennung) {
   return hoechste;
 }
 
-/** Karten auf Reihen aus Stapeln verteilen. Zugeklappte am Ende stehen in einer eigenen Reihe. */
+/** Karten auf Reihen aus Stapeln verteilen. Zugeklappte am Ende stehen in einer eigenen Reihe, außer sie sind `eingereiht`. */
 function reihenBilden({ karten, hoeheVon }, spalten, ueberhang) {
   const reihen = [];
   let reihe = [];
@@ -885,7 +885,7 @@ function reihenBilden({ karten, hoeheVon }, spalten, ueberhang) {
     reihe = [];
     grenze = 0;
   };
-  const ersteFlache = karten.reduce((stelle, karte, nr) => (karte.zu ? stelle : nr + 1), 0);
+  const ersteFlache = karten.reduce((stelle, karte, nr) => (karte.zu && !karte.eingereiht ? stelle : nr + 1), 0);
   karten.forEach((vorlage, nr) => {
     if (nr === ersteFlache) abschliessen();
     const karte = { id: vorlage.id, breite: Math.min(vorlage.breite || 1, spalten) };
@@ -946,7 +946,7 @@ function lageAus(gruppen, spalten, reihenVon) {
 
 /**
  * Karten in Reihen aus Stapeln legen: gerade Unterkante, jede Reihe so breit wie das Raster.
- * `karten` sind `{ id, breite, zu, dehnt }`, `breite` ist die Mindestbreite; `hoeheVon(id, breite, spalten)` nennt die Höhe.
+ * `karten` sind `{ id, breite, zu, dehnt, eingereiht }`, `breite` ist die Mindestbreite; `hoeheVon(id, breite, spalten)` nennt die Höhe.
  */
 export function stapeln(karten, spalten, hoeheVon, ueberhang = STAPEL_UEBERHANG[0]) {
   const lage = lageAus([{ karten, hoeheVon }], spalten, (gruppe) => reihenBilden(gruppe, spalten, ueberhang));
