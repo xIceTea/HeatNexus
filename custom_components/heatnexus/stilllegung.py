@@ -170,7 +170,7 @@ def entfallende_entitaeten(
         elif gesperrt and d.get("level") in ADVANCED_LEVELS:
             nur_eingabe.add(kennung)
         elif d.get("level") == LEVEL_OEM and LEVEL_OEM in ebenen and kennung in aufgenommen:
-            # Aufgenommen ist ein Werkswert nur lesbar; mit der Ebene entfällt sein Eingabefeld.
+            # Ohne die Werksebene ist ein aufgenommener Werkswert nur lesbar; sein Eingabefeld entfällt.
             nur_eingabe.add(kennung)
     return {
         e.entity_id
