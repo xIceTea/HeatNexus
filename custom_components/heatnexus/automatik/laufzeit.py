@@ -1351,9 +1351,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 return
         self.ruecknahme_erledigt()
         self._nur_ww_vergessen()
-        g = self.gedaechtnis
-        if aktionen and g.absenkung_soll is not None and g.absenkung_basis is not None:
-            self._soll_ersatz = (g.absenkung_soll + self._korrektur(), g.absenkung_basis, jetzt)
+        if aktionen:
+            self._soll_ersetzen(jetzt)
         self.gedaechtnis = regel.Gedaechtnis()
         self.steller.freigeben()
         self._speichern()
@@ -1513,13 +1512,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _ablauf_merken(self, jetzt: datetime) -> None:
         """Läuft eine eigene Absenkung ab, gilt bis zum Abruf der Raumsoll vor dem Eingriff."""
         g = self.gedaechtnis
-        if (
-            g.absenkung_bis is not None
-            and g.absenkung_bis <= jetzt
-            and g.absenkung_soll is not None
-            and g.absenkung_basis is not None
-            and self._soll_ersatz is None
-        ):
+        abgelaufen = g.absenkung_bis is not None and g.absenkung_bis <= jetzt
+        if abgelaufen and self._soll_ersatz is None:
+            self._soll_ersetzen(jetzt)
+
+    def _soll_ersetzen(self, jetzt: datetime) -> None:
+        """Den Raumsoll vor der eigenen Absenkung merken, bis `1/1` nicht mehr den geschriebenen zeigt."""
+        g = self.gedaechtnis
+        if g.absenkung_soll is not None and g.absenkung_basis is not None:
             self._soll_ersatz = (g.absenkung_soll + self._korrektur(), g.absenkung_basis, jetzt)
 
     def _soll(self, jetzt: datetime) -> float | None:
