@@ -165,7 +165,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
-- Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie tagsüber nicht mehr zu tief ab.
+- Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.
 - Automatik: „Nur Warmwasser“ misst die Räume auch bei Beginn im Standby am Raumsollwert des Tages.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Die Heizpause endet auch bei dreistündlicher Wettervorhersage vor einem Kälteeinbruch.
