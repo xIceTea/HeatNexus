@@ -46,20 +46,22 @@ pruefen(
   gemeldet
 );
 
-const mitMelder = (state) => {
-  element._hass = { states: { "sensor.melder": { state, attributes: {} } } };
+const mitMelder = (state, zustand) => {
+  element._hass = { states: { "sensor.melder": { state, attributes: {} }, "sensor.zustand": { state: zustand, attributes: {} } } };
   element._reiter = "zeitprogramme";
   element._zeitprogrammeReiter = () => [];
-  const anlage = { stoerungen: [{ entity: "sensor.melder" }] };
+  const anlage = { anlagenzustand: "sensor.zustand", stoerungen: [{ entity: "sensor.melder" }] };
   element._bindungen = [];
   const plakette = element._plaketten(anlage).children[0];
   element._bindungen.forEach((binden) => binden());
   return { leer: element._reiterKarten(anlage).leer, warnt: plakette.classList.contains("fehler") };
 };
-const still = mitMelder("unavailable");
+const still = mitMelder("unavailable", "nicht_erreichbar");
 pruefen(still.leer === "Die Steuerung antwortet nicht.", "Leerer Reiter: nennt die stille Steuerung", still);
 pruefen(still.warnt, "Plakette: ohne Meldungsstand in Warnfarbe", still);
-const da = mitMelder("0");
+const stumm = mitMelder("unavailable", "in_ordnung");
+pruefen(stumm.leer === "Diese Anlage meldet keine Zeitprogramme.", "Leerer Reiter: ohne Meldungen, aber mit Antwort", stumm);
+const da = mitMelder("0", "in_ordnung");
 pruefen(da.leer === "Diese Anlage meldet keine Zeitprogramme." && !da.warnt, "Leerer Reiter: eigener Text bei Antwort", da);
 
 const kreise = [{ titel: "EG", automatik: "sensor.eg" }, { titel: "OG", automatik: "sensor.og" }];

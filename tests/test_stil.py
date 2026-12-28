@@ -897,3 +897,12 @@ def test_wortmarke_steht_mittig_und_passt_in_die_schmale_kachel():
     schmal = re.search(r"@container \(max-width: 135px\) \{\s*(.*?)\}", stil, re.DOTALL).group(1)
     assert ".wortmarke .marke" in schmal and ".wortmarke.farbig .marke" in schmal
     assert "--hn-schrift-14" in schmal
+
+
+def test_fussleiste_im_fenster_darstellung_ist_ganz_zu_sehen():
+    """Am Desktop rollt das Fenster ohne Innenabstand; mit `bottom: -22px` war „Schließen“ abgeschnitten."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    breit, schmal = stil.split("@container dv-platz (width < 868px)")
+    regel = r"\.dialog\.mit-vorschau > \.d-inhalt > \.dialog-leiste \{ bottom: (-?\d+)(?:px)?; \}"
+    assert re.search(regel, breit).group(1) == "0"
+    assert re.search(regel, schmal).group(1) == "-22"

@@ -47,6 +47,7 @@ function seite(antwort) {
   return { element, gesendet };
 }
 
+const namenDerKarte = (karte) => JSON.parse(karte.querySelector("[data-verlauf]").dataset.namen || "{}");
 const linienDerKarte = (karte) => JSON.parse(karte.querySelector("[data-verlauf]").dataset.entities);
 const linien = (element, stunden = 48) => linienDerKarte(element._verlauf(anlage, stunden));
 const chips = (karte) => karte.querySelectorAll(".linie").map((chip) => chip.dataset.entity);
@@ -73,6 +74,7 @@ const bilanz = {};
 const leer = seite(() => ({ value: null }));
 await leer.element._linienHolen();
 const karte = leer.element._verlauf(anlage, 48);
+bilanz.namen = namenDerKarte(karte);
 bilanz.ohneWahl = {
   linien: linienDerKarte(karte),
   chips: chips(karte),
