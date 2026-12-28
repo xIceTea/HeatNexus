@@ -58,6 +58,7 @@ def faelle() -> list[str]:
         "Meldungen: Verbindung mit eigenem Namen",
         "Meldungen: ohne Störung eine Zeile",
         "Meldungen: ohne Zählung und Liste keine Karte",
+        "Meldungen: ohne Meldungsstand kein „Keine Störung“",
         "Meldungen: ohne Zählung der Weg zur Liste",
     ],
 )
