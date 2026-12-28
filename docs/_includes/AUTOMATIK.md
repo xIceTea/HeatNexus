@@ -337,8 +337,11 @@ Eingriffe zur Sicherheit schreibt sie auch dann.
 Die Kachel „Wirkung der Automatik“ in der Auswertung vergleicht die
 Brennerstarts je Gradtag beider Arten von Wochen. Kennt jede Woche ihren
 PV-Ertrag, ist er herausgerechnet. Eine Woche zählt mit mindestens fünf
-Heiztagen. Ein Ergebnis erscheint erst, wenn der Unterschied mit 95 % Sicherheit
-kein Zufall ist, und gilt ab vier Wochen je Art als belastbar.
+Heiztagen. Ein Ergebnis erscheint, wenn der Unterschied größer ist als die übliche
+Schwankung (95-%-Spanne). Weil die Kachel jede Woche neu rechnet, kann ein
+frühes Ergebnis trotzdem Zufall sein. Ab vier Wochen je Art gilt es als
+belastbar. Heizt ein Ofen, Solar oder ein zweiter Kessel mit, verfälscht das den
+Vergleich.
 
 Das Fenster der Kachel zeigt außerdem die letzten vier Wochen mit ihren
 Eingriffen, wie weit die Räume unter ihrem Ziel lagen und, sobald gesichert, die

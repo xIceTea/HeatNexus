@@ -253,3 +253,31 @@ async def test_nach_mitternacht_gilt_die_aussentemperatur_von_23_uhr(szenario):
     # Fehlt der Vortag, etwa nach einem Ausfall, gibt es keinen Wert der vorigen Stunde.
     laufzeit._lernen(nachts + timedelta(days=3))
     assert laufzeit._at_vorstunde(nachts + timedelta(days=3)) is None
+
+
+async def test_spaeter_aussenwert_fuellt_die_laufende_stunde(szenario, freezer):
+    """Ein eigener Außenfühler kann beim ersten Lauf der Stunde noch fehlen."""
+    laufzeit = (await szenario(ws=False)).laufzeit
+    stunde = str(ha._jetzt().hour)
+    laufzeit.verlauf["stunden"][stunde] = {"at": None, "raum": 21.0}
+
+    await laufzeit.auswerten(takt=True)
+
+    assert laufzeit.verlauf["stunden"][stunde]["at"] is not None
+
+
+async def test_schweigt_nur_der_heizkreis_gelten_seine_werte_als_alt(szenario):
+    """Der Abruf gelingt durch die übrigen Module; die Betriebswahl stammt von vorher."""
+    sz = await szenario(ws=False)
+    laufzeit, client = sz.laufzeit, sz.coordinator.client
+    alt = ha._jetzt() - timedelta(minutes=4)
+    wahl, art = f"{ha.PREFIX}/3/50/0", f"{ha.PREFIX}/2/9/0"
+    client.gelesen = {wahl: alt, art: ha._jetzt()}
+    client.abrufplan = {wahl, art}
+    laufzeit._merken()
+    assert laufzeit._abgerufen == alt
+
+    # Eine abgemeldete Adresse behält ihren letzten Zeitpunkt; sie zählt nicht.
+    client.abrufplan = {art}
+    laufzeit._merken()
+    assert laufzeit._abgerufen > alt

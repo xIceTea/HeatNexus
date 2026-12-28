@@ -40,7 +40,7 @@ def diagnostics():
     return diagnostics
 
 
-async def _geraetezustand_get(url, semaphore=None):
+async def _geraetezustand_get(url, semaphore=None, frist=None):
     """Nur `info/devices/status` antwortet; die Seriennummer klein geschrieben wie manche Route."""
     if url.endswith("/api/1.0/info/devices/status"):
         return [{"NeuronID": SERIENNUMMER.lower(), "Connected": True, "Busy": False}], 200
@@ -206,6 +206,13 @@ async def test_keine_seriennummer_im_export(export):
     """Auch nicht als Teil einer Kennung – dort steckt sie in jeder Zeile."""
     daten = await export
     assert SERIENNUMMER not in json.dumps(daten)
+
+
+def test_die_seriennummer_eines_getauschten_moduls_faellt(diagnostics):
+    """Verwaiste Kennungen stehen noch im Register und in den Labels."""
+    alt = {"marken": ["0010BB000009-0-0-7-0"], "id": "steuerung-0010bb000009"}
+    neu = {"marken": ["<seriennummer>-0-0-7-0"], "id": "steuerung-<seriennummer>"}
+    assert diagnostics._anonymisieren(alt, {}) == neu
 
 
 async def test_der_export_nennt_geraetezustand_und_moduluhren(export):

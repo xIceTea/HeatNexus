@@ -68,6 +68,13 @@ def _mit_hysterese(wert: float, ein: float, aus: float | None, lief: bool) -> bo
     return lief
 
 
+def messbar(bedingung: dict[str, Any], werte: dict[str, Any]) -> bool:
+    """Ob jede Quelle einen Wert für den Vergleich mit den Schwellen liefert."""
+    if bedingung.get("art") == ART_ZUSTAND:
+        return True
+    return all(_zahl(werte.get(kennung)) is not None for kennung in quellen(bedingung))
+
+
 def erfuellt(bedingung: dict[str, Any], werte: dict[str, Any], lief: bool = False) -> bool:
     """Ob die Bedingung mit diesen Werten zutrifft.
 

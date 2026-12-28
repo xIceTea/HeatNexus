@@ -778,7 +778,7 @@ def _speicheranlage(speicher: str, bus: str, auskunft: dict = MIT_SPEICHER, absa
     client.geraeteinfo = dict(auskunft)
     client.adressen, client.absage = [], absage
 
-    async def holen(url, semaphore=None):
+    async def holen(url, semaphore=None, frist=None):
         client.adressen.append(url.split("/api/1.0/", 1)[1])
         await asyncio.sleep(0)
         frisch = url.endswith("?cacheCtl=0")
@@ -827,7 +827,7 @@ def test_eine_lesung_von_vor_der_ruecknahme_bestaetigt_sie_nicht(auskunft, begin
     client = _speicheranlage("9401", "9401", auskunft)
     beginn, put, holen = client.naechste_folge(), client._put, client._get
 
-    async def zaehlt_weiter(url, semaphore=None):
+    async def zaehlt_weiter(url, semaphore=None, frist=None):
         nonlocal beginn
         if beginnt == "waehrend" and not client.gesendet:
             beginn = client.naechste_folge()
@@ -874,7 +874,7 @@ def test_der_lesespeicher_liefert_keinen_alten_zaehlerstand(auskunft, uebernomme
     temperatur, jetzt = "/1/60/0/0/7/0", datetime(2026, 12, 25, 12, 0)
     client.register_poll_oid(temperatur)
 
-    async def lesespeicher(url, semaphore=None):
+    async def lesespeicher(url, semaphore=None, frist=None):
         zeit = "2026-12-25 11:59:00"
         return [
             {"OID": BETRIEBSSTUNDEN, "value": "1200", "timestamp": zeit},

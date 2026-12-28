@@ -312,7 +312,11 @@ export const UebersichtMixin = (Basis) =>
    * nicht an, dass gerade eine Vorgabe läuft.
    */
   _restzeit(zustand) {
-    if (!zustand || zustand.attributes.override_aktiv !== true) return "";
+    if (!zustand) return "";
+    if (zustand.attributes.override_aktiv !== true) {
+      this._vorgaben.delete(zustand.entity_id);
+      return "";
+    }
     const gemeldet = Number(zustand.attributes.override_restzeit_min) || 0;
     if (gemeldet <= 0) return "";
     const ende = this._vorgabeGelesen(zustand, gemeldet) + gemeldet * 60000;
@@ -897,7 +901,7 @@ export const UebersichtMixin = (Basis) =>
       ort: anlage.name,
       hinweis: "Antippen fügt hinzu oder nimmt heraus.",
       gruppen: [...gruppen.values()],
-      gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
+      gewaehlt: () => new Set(this._schnellzugriffKennungen(anlage)),
       umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
       standard: {
         eigen: () => Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]),
@@ -1041,6 +1045,8 @@ export const UebersichtMixin = (Basis) =>
         return;
       }
       taste.disabled = true;
+      // Ein neuer Start hat das letzte Wort; ein wartendes Nachsetzen beendete ihn sonst.
+      this._abbruchMarke(eintrag.entity);
       try {
         await this._uebertragen(
           rueckmeldung,
@@ -1057,6 +1063,7 @@ export const UebersichtMixin = (Basis) =>
             // Auf Standby ist der Kreis abgeschaltet und nimmt den
             // Ladeauftrag nicht an. Nur dann wird vorher umgeschaltet – wer
             // im Heiz- oder Absenkbetrieb lädt, soll den nicht verlieren.
+            let vorher = null;
             if (eintrag.betriebswahl && eintrag.betriebswahl_aus && eintrag.betriebswahl_ww) {
               const jetzt = this._zustand(eintrag.betriebswahl);
               // Was jetzt eingestellt ist, gilt als Rückkehrpunkt.
@@ -1074,19 +1081,29 @@ export const UebersichtMixin = (Basis) =>
                   // Nur was hier verstellt wurde, wird später zurückgestellt;
                   // sonst genügt zum Abbrechen die Freigabe auf Nein.
                   this._wahlVorLadung[eintrag.betriebswahl] = jetzt.state;
+                  vorher = jetzt.state;
                 }
               }
             }
-            if (bereich === "button") {
-              await this._hass.callService("button", "press", { entity_id: eintrag.entity });
-            } else if (bereich === "select" && eintrag.ein_option) {
-              await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
-            } else {
-              await this._hass.callService(
-                "homeassistant",
-                eintrag.zustand_an ? "turn_on" : "toggle",
-                { entity_id: eintrag.entity }
-              );
+            try {
+              if (bereich === "button") {
+                await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+              } else if (bereich === "select" && eintrag.ein_option) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
+              } else {
+                await this._hass.callService(
+                  "homeassistant",
+                  eintrag.zustand_an ? "turn_on" : "toggle",
+                  { entity_id: eintrag.entity }
+                );
+              }
+            } catch (err) {
+              // Ohne Ladung bliebe ein abgeschalteter Kreis sonst im WW-Betrieb stehen.
+              if (vorher !== null) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: vorher });
+                delete this._wahlVorLadung[eintrag.betriebswahl];
+              }
+              throw err;
             }
             // Erst hier, nach dem gelungenen Aufruf: Eine abgewiesene
             // Bedienung darf die Taste nicht sperren.
@@ -1278,6 +1295,12 @@ export const UebersichtMixin = (Basis) =>
     }
   }
 
+  /** Jeder Druck auf die Taste setzt eine neue Marke; ein älteres Nachsetzen endet damit. */
+  _abbruchMarke(ausloeser) {
+    this._abbruchLauf = this._abbruchLauf || {};
+    return (this._abbruchLauf[ausloeser] = (this._abbruchLauf[ausloeser] || 0) + 1);
+  }
+
   /**
    * Einen Abbruch nachsetzen, den die Anlage überging.
    *
@@ -1290,11 +1313,7 @@ export const UebersichtMixin = (Basis) =>
    */
   async _abbruchNachsetzen(eintrag, ausloeser) {
     if (!ausloeser) return;
-    // Wer inzwischen erneut gedrückt hat, hat das letzte Wort – sonst
-    // beendet ein altes Nachsetzen eine frisch gestartete Ladung.
-    this._abbruchLauf = this._abbruchLauf || {};
-    const marke = (this._abbruchLauf[ausloeser] || 0) + 1;
-    this._abbruchLauf[ausloeser] = marke;
+    const marke = this._abbruchMarke(ausloeser);
 
     for (let versuch = 0; versuch < ABBRUCH_VERSUCHE; versuch++) {
       await new Promise((weiter) => this._zeitgeber(weiter, ABBRUCH_PAUSE_MS));

@@ -80,8 +80,11 @@ def _mit_wert(teil: dict[str, Any], schluessel: str) -> dict[str, Any] | None:
     )
 
 
-def _erste(anlage: dict[str, Any], schluessel: str) -> dict[str, Any] | None:
-    return next((e for teil in anlage["teile"] if (e := _mit_wert(teil, schluessel))), None)
+def _je_teil(anlage: dict[str, Any], schluessel: str, name: str) -> list[tuple[dict, str]]:
+    """Je Anlagenteil die Entität und ihr Name; ab zweien steht der Teilname davor."""
+    treffer = [(teil, e) for teil in anlage["teile"] if (e := _mit_wert(teil, schluessel))]
+    mehrere = len(treffer) > 1
+    return [(e, f"{teil['name']} · {name}" if mehrere else name) for teil, e in treffer]
 
 
 def _name(anlage: dict[str, Any], name: str, mehrere: bool) -> str:
@@ -97,7 +100,7 @@ def _wartung(anlage: dict[str, Any], uebersetze: Callable[[str], str]) -> list[E
     return [
         (
             e["entity_id"],
-            uebersetze(name),
+            titel,
             [
                 {
                     "condition": "numeric_state",
@@ -107,7 +110,7 @@ def _wartung(anlage: dict[str, Any], uebersetze: Callable[[str], str]) -> list[E
             ],
         )
         for schluessel, name in WARTUNG_KURZNAMEN.items()
-        if (e := _erste(anlage, schluessel))
+        for e, titel in _je_teil(anlage, schluessel, uebersetze(name))
     ]
 
 
@@ -178,14 +181,15 @@ def _phasen(anlage: dict[str, Any], uebersetze: Callable[[str], str]) -> list[di
 
 def _vorrat(anlage: dict[str, Any], uebersetze: Callable[[str], str]) -> list[dict[str, Any]]:
     """Der Vorratsbehälter, sichtbar nur bei Fehler oder leer."""
-    e = _erste(anlage, VORRAT[0])
-    optionen = (e or {}).get("optionen") or {}
-    zustaende = [optionen[w] for w in VORRAT_WARNWERTE if w in optionen]
-    if not e or not zustaende:
-        return []
-    sichtbar = [{"condition": "state", "entity": e["entity_id"], "state": zustaende}]
-    name = _name(anlage, uebersetze(VORRAT[1]), True)
-    return [badge(e["entity_id"], name, sichtbar) | VORRAT_LEER]
+    ergebnis = []
+    for e, titel in _je_teil(anlage, VORRAT[0], uebersetze(VORRAT[1])):
+        optionen = e.get("optionen") or {}
+        if zustaende := [optionen[w] for w in VORRAT_WARNWERTE if w in optionen]:
+            sichtbar = [{"condition": "state", "entity": e["entity_id"], "state": zustaende}]
+            ergebnis.append(
+                badge(e["entity_id"], _name(anlage, titel, True), sichtbar) | VORRAT_LEER
+            )
+    return ergebnis
 
 
 def uebersicht_anlagenbadges(

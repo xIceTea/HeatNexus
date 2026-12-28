@@ -731,6 +731,13 @@ class Archiv:
     def zaehler_setzen(self, kennung: str, tag: str, wert: float) -> None:
         self.brennstoff.setdefault(kennung, {}).setdefault("zaehler", {})[tag] = wert
 
+    def kesselwerte(self, kennung: str) -> dict[str, float]:
+        """Was die Anlage zuletzt zu Brennstoff, Heizwert und Leistung eines Kessels meldete, als Kopie."""
+        return dict(self.brennstoff.get(kennung, {}).get("kessel", {}))
+
+    def kesselwerte_setzen(self, kennung: str, werte: dict[str, float]) -> None:
+        self.brennstoff.setdefault(kennung, {})["kessel"] = dict(werte)
+
     def offener_nachtrag(self, adresse: str) -> dict[str, Any] | None:
         """Der neueste Nachtrag eines Zählers, der weder zurückgenommen noch verfallen ist."""
         liste = self.nachtraege.get(adresse, [])

@@ -280,11 +280,23 @@ def test_nur_gewaehlte_vorlagen_werden_abgelegt(modul, tmp_path):
 
 def test_eine_abgewaehlte_vorlage_wird_entfernt(modul, tmp_path):
     ziel = tmp_path / "bp"
-    modul._kopieren(ziel, "1.0.0", {"stoerung_melden"}, tmp_path / "a.yaml")
-    _, entfernt, _ = modul._kopieren(ziel, "1.0.1", set(), tmp_path / "a.yaml")
+    automationen = tmp_path / "a.yaml"
+    automationen.write_text("[]", encoding="utf-8")
+    modul._kopieren(ziel, "1.0.0", {"stoerung_melden"}, automationen)
+    _, entfernt, _ = modul._kopieren(ziel, "1.0.1", set(), automationen)
 
     assert entfernt == 1
     assert not list(ziel.glob("*.yaml"))
+
+
+def test_ohne_automations_yaml_bleibt_eine_abgewaehlte_vorlage_liegen(modul, tmp_path):
+    """Die Automationen liegen dann woanders; ob eine die Vorlage braucht, ist offen."""
+    ziel = tmp_path / "bp"
+    modul._kopieren(ziel, "1.0.0", {"stoerung_melden"}, tmp_path / "fehlt.yaml")
+    _, entfernt, _ = modul._kopieren(ziel, "1.0.1", set(), tmp_path / "fehlt.yaml")
+
+    assert entfernt == 0
+    assert [p.name for p in ziel.glob("*.yaml")] == ["stoerung_melden.yaml"]
 
 
 def test_eine_benutzte_vorlage_bleibt_liegen(modul, tmp_path):

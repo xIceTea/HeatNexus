@@ -181,6 +181,8 @@ export const StoerspeicherMixin = (Basis) =>
       const oeffnen = () => this._stoerspeicherDetail(eintrag, entity);
       knoten.addEventListener("click", oeffnen);
       knoten.addEventListener("keydown", (ereignis) => {
+        // Eine Taste in der Zeile löst selbst aus.
+        if (ereignis.target && ereignis.target !== knoten) return;
         if (ereignis.key === "Enter" || ereignis.key === " ") {
           ereignis.preventDefault();
           oeffnen();

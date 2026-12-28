@@ -159,6 +159,7 @@ class MetadatenMixin:
                 if oid in self._nachsuche_ausgeloest:
                     continue
                 if await self._antwortet(oid):
+                    self.wieder_anmelden(oid)
                     self._nachsuche_ausgeloest |= {oid}
                     _LOGGER.info(
                         "%s: %s antwortet jetzt; die Anlage wird neu eingelesen.", self.host, oid

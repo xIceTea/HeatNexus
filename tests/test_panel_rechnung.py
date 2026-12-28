@@ -28,6 +28,11 @@ pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt
         "restzeit",
         "sollwert_fehlt",
         "gleiche_kreise",
+        "auswertung_saetze",
+        "auswertung_spuren",
+        "automatik_marken",
+        "automatik_pause",
+        "pelletpreis_null",
     ],
 )
 def test_anzeige(fall):

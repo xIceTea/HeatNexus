@@ -229,3 +229,8 @@ def test_attribute_anderer_befunde_mit_zahl_unter_starts(w):
     """Andere Kennwerte führen unter ``angaben.starts`` eine Zahl."""
     anderer = {"art": "laufzeit", "wert": 42.0, "angaben": {"starts": 3.0}}
     assert w.attribute(anderer) == {}
+
+
+def test_zwei_heizkreise_ergeben_keinen_tag_mit_48_stunden(w):
+    kreis = {"2026-01-05": {"block": "schreibt", "eingriff_h": {"abwesend": 24.0}}}
+    assert w.zusammenfuehren(kreis, kreis)["2026-01-05"]["eingriff_h"] == {"abwesend": 24.0}

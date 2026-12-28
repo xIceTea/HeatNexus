@@ -1026,7 +1026,7 @@ class Sammler:
             versorgte_at=self._versorgte_at() if kessel else {},
             pflege=pflegelauf.geraete(self.coordinator),
             abgas=abgaslauf.geraete(self.coordinator, self.archiv),
-            brennstoff=brennstofflauf.geraete(self.coordinator),
+            brennstoff=brennstofflauf.geraete(self.coordinator, self.archiv),
             waermepumpe=waermepumpelauf.geraete(self.coordinator, self.archiv),
             puffer=pufferlauf.geraete(self.coordinator, self._puffer, eigener),
             heute=dt_util.now().date(),

@@ -14,7 +14,6 @@ from ..dashboard.muster import (
     namensmuster,
     rueckfrage,
 )
-from ..geraete import heizkreis
 from ..helpers import mustername
 from ..schema import passt as _passt
 from .hilfe import HILFE_KARTEN, hilfe_zu
@@ -63,9 +62,15 @@ from .muster import (
     WARMWASSER_SCHLUESSEL,
     WARMWASSER_SOLL,
     WARMWASSERPROGRAMM,
+    WW_BETRIEBSWAHL,
     ZEITPROGRAMM,
 )
-from .programme import HEIZPROGRAMM_ADRESSEN, WW_PROGRAMM_ADRESSE, heizkreis_wirkung
+from .programme import (
+    HEIZPROGRAMM_ADRESSEN,
+    WW_PROGRAMM_ADRESSE,
+    heizkreis_fuehrt_warmwasser,
+    heizkreis_wirkung,
+)
 from .suche import eintrag_suchen, erster, kennung_suchen
 
 
@@ -188,8 +193,6 @@ def _wahlmuster(eintrag: dict[str, Any] | None, wert: int, muster: str) -> str:
 
 # Funktionstypen, die laut Herstellerdaten `2/16` „Freigabe starten" führen.
 WW_FREIGABE_TYPEN = (2, 14)
-# Betriebswahl des Warmwassermoduls: Standby oder Automatik.
-WW_BETRIEBSWAHL = "58/38"
 WW_BETRIEBSWAHL_STANDBY_WERT = 1
 
 
@@ -435,9 +438,7 @@ def warmwasser_sperre(teil: dict[str, Any] | None) -> dict[str, Any] | None:
 
     Nur für Heizkreismodule: AeroWIN EVO und Infinity PLUS führen das Warmwasser mit eigener Betriebswahl.
     """
-    if not teil or teil.get("fct_type") != heizkreis.FCT_TYPE:
-        return None
-    if teil.get("klasse") in heizkreis.MODELLE_JE_KLASSE:
+    if not teil or not heizkreis_fuehrt_warmwasser(teil):
         return None
     entitaeten = teil["entitaeten"]
     ist = erster(entitaeten, WARMWASSER_IST_KENNWERT, "dhw_temperature")

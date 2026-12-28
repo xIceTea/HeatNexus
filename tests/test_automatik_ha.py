@@ -493,6 +493,21 @@ async def test_wechsel_zum_schalten_verwirft_die_empfehlung(szenario):
     assert sz.laufzeit.empfehlung is None
 
 
+async def test_vorgemerkte_eingriffe_zaehlen_das_ganze_protokoll(szenario):
+    """Das Panel zeigt nur die jüngsten Einträge; die Zahl zählt alle, ohne nachgespielte."""
+    sz = await szenario()
+    zeit = "2026-11-18T10:00:00+00:00"
+    eintrag = {"zeit": zeit, "art": "haette", "text": "Absenkung"}
+    steller = sz.laufzeit.steller
+    alle = (*[dict(eintrag) for _ in range(30)], {**eintrag, "nachgespielt": True})
+    steller.stand = replace(steller.stand, protokoll=alle)
+
+    kreis = await sz.kreis()
+
+    assert kreis["vorgemerkt"] == 30
+    assert len(kreis["protokoll"]) < 30
+
+
 @pytest.mark.parametrize("modus", ["empfehlen", "beobachten"])
 async def test_wechsel_weg_vom_schalten_beendet_den_eingriff_und_rechnet_neu(szenario, modus):
     sz = await szenario(modus="schalten", takte=True)
@@ -3193,6 +3208,18 @@ async def test_ohne_vorhersage_fragt_die_automatik_bald_wieder(hass, szenario, f
     assert laufzeit._prognose_versuch is None
 
 
+async def test_angehaltene_automatik_fragt_die_prognose_nicht_weiter(hass, szenario):
+    """Der Abruf kann erst nach dem Anhalten scheitern; danach wiederholt ihn niemand."""
+    _ohne_vorhersage(hass)
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await hass.async_block_till_done()
+    laufzeit.stoppen()
+
+    await laufzeit._prognose_takt(_jetzt())
+
+    assert laufzeit._prognose_versuch is None
+
+
 async def test_leere_vorhersage_beim_start_holt_der_zweite_versuch_nach(hass, szenario, freezer):
     """Template-Wetter liefert vor dem Start von Home Assistant `[]`; das gilt nicht als Vorhersage."""
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -3937,3 +3964,123 @@ async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
     await sz.takte()
     assert sz.geschrieben == []
     assert _issue(hass, "automatik_nur_ww") is None
+
+
+@pytest.mark.parametrize("schritt", [3, None], ids=["alle_drei_stunden", "nur_tage"])
+async def test_ohne_stuendliche_vorhersage_entscheidet_die_bisherige_regel(szenario, schritt):
+    """Das freigegebene Modell kann dann nicht rechnen; sonst begänne nie wieder ein Eingriff."""
+    from custom_components.heatnexus.automatik import tagesansicht
+
+    sz = await szenario(ws=False)
+    laufzeit = sz.laufzeit
+    laufzeit.hausmodell = _modell(14)
+    laufzeit.stunden = _stundenprognose(10.0)[::schritt] if schritt else []
+    await sz.takte()
+    assert laufzeit.lage.modell_freigegeben is False
+    assert laufzeit.zustand.value == "sonnentag"
+    assert tagesansicht.hausmodell_stand(laufzeit)["status"] == "beobachtet"
+
+
+async def test_mit_nachtziel_am_thermostat_beginnt_nachts_keine_modellpause(hass, szenario):
+    """Bis 06:00 gilt 17 °C, danach 21 °C; die Pause endete am Morgen und sperrte den Tag."""
+    sz = await szenario(ws=False, zeit=NACHT)
+    laufzeit = sz.laufzeit
+    laufzeit.konfig["raeume"] = ["climate.wohnen"]
+    hass.states.async_set(
+        "climate.wohnen",
+        "heat",
+        {"current_temperature": 20.0, "temperature": 17.0, "hvac_action": "idle"},
+    )
+    laufzeit.hausmodell = _modell(14)
+    laufzeit.stunden = _stundenprognose(12.0)
+    await sz.takte()
+    assert laufzeit.lage.modell_freigegeben is True
+    assert laufzeit.gedaechtnis.absenkung_art is None
+
+
+def _tageslage(laufzeit, monkeypatch, mittel: float, nachts: float) -> None:
+    monkeypatch.setattr(laufzeit, "tagesmittel", lambda *_: mittel)
+    stunden = {h: {"korrigiert": nachts if h < 6 else mittel, "wolken": 100} for h in range(24)}
+    monkeypatch.setattr(laufzeit, "stundenprognose", lambda *_: stunden)
+
+
+async def test_die_vorschau_beachtet_kaelte(szenario, monkeypatch):
+    from custom_components.heatnexus.automatik import regel, tagesansicht
+
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await laufzeit.auswerten()
+    # Mild am Tag, nachts unter der Einschaltschwelle: „Nur Warmwasser“ beginnt nicht.
+    _tageslage(laufzeit, monkeypatch, 17.5, 9.0)
+    assert {t["zustand"] for t in tagesansicht.vorschau(laufzeit, _jetzt())} == {"programm"}
+    # Läuft es schon, endet es an einem kalten Tag.
+    laufzeit.gedaechtnis = regel.Gedaechtnis(saison=regel.NUR_WW, saison_soll=21.0)
+    _tageslage(laufzeit, monkeypatch, 5.0, 3.5)
+    assert {t["zustand"] for t in tagesansicht.vorschau(laufzeit, _jetzt())} == {"programm"}
+
+
+async def test_die_vorschau_nennt_von_hand_abgeschaltet_statt_fehlender_fuehler(szenario):
+    from custom_components.heatnexus.automatik import tagesansicht
+
+    sz = await szenario(ws=False)
+    sz.coordinator.data["oids"][f"{PREFIX}/3/50/0"] = "6"
+    await sz.laufzeit.auswerten()
+    for tag in tagesansicht.vorschau(sz.laufzeit, _jetzt()):
+        assert "fehl" not in tag["begruendung"]
+        assert "an der Steuerung aus" in tag["begruendung"]
+
+
+async def test_eine_vorgabe_am_thermostat_stellt_nur_warmwasser_nicht_wieder_her(
+    hass, szenario, freezer, monkeypatch
+):
+    """Die Automatik hat ihr nur Warmwasser vergessen; danach blieb der Kreis auch bei Frost aus."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus import climate as m
+    from custom_components.heatnexus.const import SIGNAL_BETRIEBSWAHL_GEWAEHLT
+
+    from .test_plattformen import _entitaet
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    sz.oids.update(
+        {
+            f"{PREFIX}/3/50/0": "6",
+            f"{PREFIX}/2/9/0": "0",
+            f"{PREFIX}/1/2/0": "0.0",
+            f"{PREFIX}/2/10/0": "0",
+        }
+    )
+    monkeypatch.setattr(m, "async_call_later", lambda *_a: lambda: None)
+    thermostat, _ = _entitaet(m.WindhagerThermostatClimate, {}, prefix=PREFIX, id="x")
+    thermostat.coordinator = sz.laufzeit.coordinator
+    thermostat.hass = hass
+    thermostat.async_write_ha_state = lambda: None
+    monkeypatch.setattr(m.CoordinatorEntity, "_handle_coordinator_update", lambda _self: None)
+    ruecksprung: list[str] = []
+
+    def aufzeichnen(coro, name):
+        ruecksprung.append(name)
+        coro.close()
+
+    thermostat._im_hintergrund = aufzeichnen
+    ab = async_dispatcher_connect(
+        hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, thermostat._betriebswahl_gewaehlt
+    )
+    freezer.tick(timedelta(minutes=30))
+    # So steht es nach einer Vorgabe von 22 °C für drei Stunden aus dem WW-Betrieb.
+    thermostat._modus_davor = 6
+    sz.oids.update({f"{PREFIX}/3/50/0": "1", f"{PREFIX}/2/10/0": "180", f"{PREFIX}/1/1/0": "22.0"})
+    thermostat._handle_coordinator_update()
+    for _ in range(4):
+        freezer.tick(timedelta(minutes=5))
+        sz.laufzeit._merken()
+        await sz.takte(1)
+    assert sz.laufzeit.pausiert_bis is not None
+    freezer.tick(timedelta(hours=3))
+    sz.oids[f"{PREFIX}/2/10/0"] = "0"
+    thermostat._handle_coordinator_update()
+    ab()
+    assert ruecksprung == []

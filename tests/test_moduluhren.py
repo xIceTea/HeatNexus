@@ -57,7 +57,7 @@ def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
         gefragt.append(oid)
         return {"value": werte[oid]}, 200
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         gefragt.append(url)
         return intervall
 

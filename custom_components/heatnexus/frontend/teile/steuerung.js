@@ -221,13 +221,18 @@ export const SteuerungMixin = (Basis) =>
       if (state === undefined || OHNE_WERT.includes(state) || soll === undefined || soll === null) return null;
       return Number.isFinite(Number(soll)) ? Number(soll) : null;
     };
+    // Ein Sollwert schaltete einen ausgeschalteten Kreis ein; das bleibt der Betriebswahl darunter vorbehalten.
     this._bindungen.push(() => {
-      runter.disabled = hoch.disabled = gemeldeterSollwert() === null;
+      const soll = gemeldeterSollwert();
+      const { state, attributes = {} } = this._zustand(kreis.entity) || {};
+      const frei = soll !== null && state !== "off";
+      runter.disabled = !frei || (Number.isFinite(attributes.min_temp) && soll <= attributes.min_temp);
+      hoch.disabled = !frei || (Number.isFinite(attributes.max_temp) && soll >= attributes.max_temp);
     });
 
     const stellen = async (richtung) => {
       const soll = gemeldeterSollwert();
-      if (soll === null) return;
+      if (soll === null || (richtung < 0 ? runter : hoch).disabled) return;
       const schritt = Number(this._zustand(kreis.entity).attributes.target_temp_step) || 0.5;
       const neu = Math.round((soll + richtung * schritt) * 10) / 10;
       await this._uebertragen(

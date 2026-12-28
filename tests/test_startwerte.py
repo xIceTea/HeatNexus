@@ -35,7 +35,7 @@ def client(client_module):
 def _speicher(client, eintraege):
     """Antwort des Lesespeichers vorgeben."""
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         return eintraege, 200
 
     client._get = antwort
@@ -88,7 +88,7 @@ async def test_die_leermarke_wird_zu_none(client):
 
 
 async def test_abgeschaltet_fragt_den_speicher_nicht(client):
-    async def darf_nicht(url, semaphore=None):
+    async def darf_nicht(url, semaphore=None, frist=None):
         raise AssertionError("Der Lesespeicher wurde trotz Abschaltung abgefragt")
 
     client._get = darf_nicht
@@ -257,7 +257,7 @@ async def test_ohne_steuerungsuhr_gilt_die_zeitzone_von_home_assistant(client, m
 
 
 async def test_abgeschaltet_gibt_es_keinen_vorabstand(client):
-    async def darf_nicht(url, semaphore=None):
+    async def darf_nicht(url, semaphore=None, frist=None):
         raise AssertionError("Der Lesespeicher wurde trotz Abschaltung abgefragt")
 
     client._get = darf_nicht

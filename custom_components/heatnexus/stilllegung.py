@@ -209,6 +209,8 @@ def quelle_abgeschaltet(unique_id: str | None, umfaenge: dict[str, dict]) -> boo
 # Ein Eingabefeld auf einer Adresse, die nur Anzeige ist, gehört dazu.
 BEWUSST_ENTFALLEN: frozenset[tuple[str, str]] = frozenset(
     {("select", "9/75"), ("select", "39/94"), ("number", "43/45"), ("sensor", "60/5")}
+    # Leere Uhrzeiten am BioWIN waren abgeschaltete Anzeigen und sind jetzt Uhrzeitfelder.
+    | {("sensor", "14/72"), ("sensor", "14/73"), ("sensor", "14/79")}
     | {("number", adresse) for adressen in geraete.NUR_ANZEIGE.values() for adresse in adressen}
 )
 

@@ -608,7 +608,7 @@ export const BausteineMixin = (Basis) =>
 
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
-     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, die Häkchen folgen der Menge `gewaehlt()`.
      * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl; steht sonst nichts im Fenster, ist sie offen.
      * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
@@ -646,7 +646,8 @@ export const BausteineMixin = (Basis) =>
       });
       const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;
       const auffrischen = () => {
-        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+        const an = gewaehlt();
+        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(an.has(wahl))));
         if (zurueck) zurueck.disabled = !standard.eigen();
       };
       alle.forEach(([zeile, wahl]) =>

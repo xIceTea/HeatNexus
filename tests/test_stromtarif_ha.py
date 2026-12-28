@@ -6,6 +6,7 @@ import asyncio
 from datetime import datetime, timedelta
 import time
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -690,6 +691,19 @@ async def test_zweite_aenderung_waehrend_des_ladens_laesst_keinen_alten_takt(
         assert not anlage.geschrieben
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     assert not offen
+
+
+@requires_ha()
+async def test_waehrend_des_neuladens_beginnt_kein_neuer_takt(hass):
+    """Das Setup liest die Optionen nach dem Entladen; ein hier gestarteter Lauf bliebe übrig."""
+    import custom_components.heatnexus as heatnexus
+
+    eintrag = _eintrag(hass, _anlage_mit_tarif(), EIN)
+    eintrag.runtime_data["optionen"] = {HOST: {**EIN, "stromtarif": False}}
+    eintrag.runtime_data["neuladen"] = True
+    with patch.object(heatnexus.stromtarif_takt, "eintrag_starten") as starten:
+        await heatnexus._async_options_updated(hass, eintrag)
+    starten.assert_not_called()
 
 
 @requires_ha()

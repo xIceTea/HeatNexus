@@ -253,6 +253,11 @@ def funktionstypen(struktur: list) -> list[int]:
     ]
 
 
+def seriennummern_der_antwort(struktur: list | None) -> set[str]:
+    """Die Seriennummern aller Knoten aus `/1`."""
+    return {str(k["neuronId"]) for k in struktur or [] if k.get("neuronId")}
+
+
 def anlagenkennung(struktur: list) -> str:
     """Dauerhafte Kennung einer Steuerung aus ihren Seriennummern.
 
@@ -261,8 +266,7 @@ def anlagenkennung(struktur: list) -> str:
     Netz umzieht – erst dadurch erkennt Home Assistant eine bereits
     eingerichtete Anlage unter neuer Adresse wieder.
     """
-    neuronen = sorted(str(k["neuronId"]) for k in struktur if k.get("neuronId"))
-    return neuronen[0] if neuronen else ""
+    return min(seriennummern_der_antwort(struktur), default="")
 
 
 def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:

@@ -262,6 +262,7 @@ def test_die_nachrechnung_beginnt_erst_nach_einem_lueckenlosen_lauf(
     befund = SimpleNamespace(eingelesen=lambda _entry, host: gemeldet.append(host))
     monkeypatch.setattr(ohne_pause, "befund_holen", lambda _hass: befund)
     monkeypatch.setattr(ohne_pause, "async_call_later", lambda _hass, _zeit, ruf: ruf(None))
+    monkeypatch.setattr(ohne_pause, "async_entity_ids_umstellen", lambda *_: None)
     eintrag = SimpleNamespace(
         entry_id="e1",
         title="Haus 1",
