@@ -167,6 +167,52 @@ def test_ruht_der_kreis_ist_milde_prognose_erfuellt_die_betriebsart_entscheidet(
     assert [x.name for x in liste if x.entscheidend] == ["betriebsart"]
 
 
+# BioWIN: `3/2` TA Absenkbetrieb 20 °C, `3/21` TA Heizbetrieb 17 °C; ein milder Tag trüge die Heizpause.
+OHNE_ABSCHALTEN = {
+    "at": 19.0,
+    "at_steuerung": 19.0,
+    "mittel_heute": 18.0,
+    "grenze_absenk": 20.0,
+    "absenkbetrieb": 18.0,
+    "sonnenquote": 20.0,
+}
+
+
+@pytest.mark.parametrize(
+    ("felder", "werte"),
+    [
+        ({}, (19.0, 21.0)),
+        # Über der Heizgrenze steht der Kreis im Standby; die Pause hielte er deshalb nicht auf.
+        ({"betriebsart": 8}, (19.0, 21.0)),
+        ({"absenkbetrieb": 5.0, "grenze_absenk": 5.0}, (None, None)),
+    ],
+)
+def test_bleibt_die_heizpause_nur_am_abschalten_haengen_steht_das_da(mods, felder, werte):
+    p, r, b = mods
+    w, stand = p.werte(p.STANDARD), lage(r, **{**OHNE_ABSCHALTEN, **felder})
+    e = r.entscheiden(stand, r.Gedaechtnis(), w)
+    assert (e.zustand, e.aktionen) == (r.Zustand.PROGRAMM, ())
+    kern = [x for x in b.bewerten(stand, r.Gedaechtnis(), w, e.zustand) if x.entscheidend]
+    assert [(x.name, x.erfuellt) for x in kern] == [("absenkgrenze", False)]
+    assert (kern[0].wert, kern[0].schwelle) == werte
+
+
+@pytest.mark.parametrize(
+    "felder",
+    [
+        {"at_steuerung": 21.5},  # schaltet ab
+        {"at": 5.0, "at_steuerung": 5.0, "mittel_heute": 5.0},  # kein Anlass
+        {"raeume": ((20.0, None),)},  # zu kalt für eine Pause
+        {"modell_freigegeben": True},  # das Hausmodell nennt den Grund selbst
+    ],
+)
+def test_ohne_aussicht_auf_eine_heizpause_fehlt_die_absenkgrenze(mods, felder):
+    p, r, b = mods
+    stand = lage(r, **{**OHNE_ABSCHALTEN, **felder})
+    liste = b.bewerten(stand, r.Gedaechtnis(), p.werte(p.STANDARD), r.Zustand.PROGRAMM)
+    assert "absenkgrenze" not in {x.name for x in liste}
+
+
 def _entscheidend(b, r, p, stand, zustand, **werte):
     w = replace(p.werte(p.STANDARD), **werte)
     liste = b.bewerten(stand, r.Gedaechtnis(), w, zustand)

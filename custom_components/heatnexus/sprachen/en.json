@@ -1491,6 +1491,8 @@
   "Thermostate fordern Wärme": "Thermostats call for heat",
   "Gedämpfte Außentemperatur {wert} (Grenze {schwelle})": "Damped outdoor temperature {wert} (limit {schwelle})",
   "Tagesmittel {wert} (Grenze {schwelle})": "Daily mean {wert} (limit {schwelle})",
+  "Außentemperatur {wert} (Heizpause über {schwelle})": "Outdoor temp. {wert} (heating pause above {schwelle})",
+  "Heizkreis schaltet für eine Heizpause nicht ab": "Heating circuit does not switch off for a heating pause",
   "Außentemperatur laut Prognose {wert} (Grenze {schwelle})": "Outdoor temp. forecast {wert} (limit {schwelle})",
   "Betriebswahl {wahl}": "Select mode {wahl}",
   "Betriebswahl im Programm": "Select mode in programme",

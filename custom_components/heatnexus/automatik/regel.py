@@ -590,16 +590,21 @@ def pause_soll(lage: Lage, w: Werte) -> float | None:
     return vorgabe_begrenzen(min(werte))
 
 
-def pause_schaltet_ab(lage: Lage) -> bool:
-    """Ob die Steuerung den Kreis bei einer Heizpause abschaltet; ohne ihre Werte gilt es als erfüllt."""
+def absenkgrenze(lage: Lage) -> float | None:
+    """AT, über der die Steuerung bei einer Heizpause abschaltet; `None`, wenn sie es bei keiner tut."""
     if lage.absenkbetrieb is None:
-        return True
+        return -math.inf
     # Tiefer als `VORGABE_MIN` nimmt `3/4` nichts an; der Raumsoll läge über `3/53` Absenkbetrieb.
     if lage.absenkbetrieb - _aufschlag(lage) < VORGABE_MIN:
+        return None
+    return -math.inf if lage.grenze_absenk is None else lage.grenze_absenk + TA_ABSTAND_K
+
+
+def pause_schaltet_ab(lage: Lage) -> bool:
+    """Ob die Steuerung den Kreis bei einer Heizpause abschaltet; ohne ihre Werte gilt es als erfüllt."""
+    if (ab := absenkgrenze(lage)) is None:
         return False
-    if lage.grenze_absenk is None or lage.at_steuerung is None:
-        return True
-    return lage.at_steuerung > lage.grenze_absenk + TA_ABSTAND_K
+    return lage.at_steuerung is None or lage.at_steuerung > ab
 
 
 def _bereit(g: Gedaechtnis, jetzt: datetime, w: Werte) -> bool:
@@ -1153,6 +1158,15 @@ def _pause_erlaubt(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> bool:
         and lage.ruhig is not False
         and abweichung(lage, soll) >= -SAISON_RAUM_K
     )
+
+
+def pause_haengt_am_abschalten(lage: Lage, g: Gedaechtnis, w: Werte) -> bool:
+    """Ob eine Heizpause ohne Hausmodell nur ausbleibt, weil die Steuerung dafür nicht abschaltet."""
+    soll = soll_bezug(lage, g)
+    if soll is None or lage.modell_steuert or g.absenkung_art == PAUSE or pause_schaltet_ab(lage):
+        return False
+    abschaltbar = replace(lage, absenkbetrieb=None)
+    return _pause_erlaubt(abschaltbar, g, soll, w) and _pause_anlass(lage, soll, w) is not None
 
 
 def _prognose_ab_jetzt(lage: Lage) -> tuple[tuple[datetime, float], ...]:

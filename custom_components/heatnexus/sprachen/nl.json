@@ -1496,6 +1496,8 @@
   "Thermostate fordern Wärme": "Thermostaten vragen warmte",
   "Gedämpfte Außentemperatur {wert} (Grenze {schwelle})": "Gedempte buitentemperatuur {wert} (grens {schwelle})",
   "Tagesmittel {wert} (Grenze {schwelle})": "Daggemiddelde {wert} (grens {schwelle})",
+  "Außentemperatur {wert} (Heizpause über {schwelle})": "Buitentemp. {wert} (verwarmingspauze boven {schwelle})",
+  "Heizkreis schaltet für eine Heizpause nicht ab": "Verwarmingscircuit schakelt voor een verwarmingspauze niet uit",
   "Außentemperatur laut Prognose {wert} (Grenze {schwelle})": "Buitentemp.-prognose {wert} (grens {schwelle})",
   "Betriebswahl {wahl}": "Bedrijfskeuze {wahl}",
   "Betriebswahl im Programm": "Bedrijfskeuze volgens programma",
