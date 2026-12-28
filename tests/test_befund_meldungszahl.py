@@ -116,6 +116,15 @@ def test_die_verbindung_zum_bediengeraet_steht_zusammen_am_ende():
     ]
 
 
+def test_ohne_lesbaren_alarmcode_beginnt_keine_zaehlung():
+    """Ein Gateway ohne Meldungsliste und ohne Alarmcode belegt keine störungsfreie Zeit."""
+    archiv = _archiv()
+    assert not _messen(_anlage(vorhanden=False, code=None), archiv)
+    assert _liste(_anlage(vorhanden=False), archiv) is None
+    assert _messen(_anlage(vorhanden=False, code="0"), archiv)
+    assert _liste(_anlage(vorhanden=False), archiv)["zeilen"] == []
+
+
 def test_ohne_stoerspeicher_zaehlt_jeder_neue_alarmcode():
     from custom_components.heatnexus.befund.archiv import Archiv
 

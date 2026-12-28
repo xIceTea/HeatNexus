@@ -71,6 +71,8 @@ def messen(coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime) -> 
     if speicher is not None:
         neue, geaendert = aus_speicher(speicher), False
     elif getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
+        if all(alarmcode(coordinator, prefix) is None for prefix in kessel):
+            return False
         vorher = dict(archiv.alarmcodes)
         neue = _aus_alarmcode(coordinator, archiv, kessel, zeit)
         geaendert = archiv.alarmcodes != vorher

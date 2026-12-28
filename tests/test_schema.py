@@ -866,6 +866,13 @@ def test_schaltdifferenz_puffer_mitte_ist_kein_fuehler(werte):
         assert re.search(werte.PUFFER_MITTE, name, re.IGNORECASE), name
 
 
+def test_puffer_mitte_der_transferfunktion_steht_nicht_im_schaubild(werte):
+    """Ohne Transferpumpe meldet der Bus dort 0 °C, zwischen warmem oberen und unteren Fühler."""
+    for name in ("Puffer Mitte (Transfer)", "Puffer Mitte (Transfer) (LON)"):
+        assert not re.search(werte.PUFFER_MITTE, name, re.IGNORECASE), name
+    assert re.search(werte.PUFFER_MITTE, "Puffer Mitte (LON)", re.IGNORECASE)
+
+
 def test_kaskade_steht_nicht_im_schaubild(werte):
     kaskade = _teil("Kaskade", 4, [("sensor.t", "Kesseltemperatur")])
     assert werte.zeichenbare_module([kaskade]) == []

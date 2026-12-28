@@ -32,6 +32,26 @@ wenn dort Vorabversionen zugelassen sind.
 - Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
 - Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
 - Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
+- Auswertung: Nach einem längeren Ausfall stehen Starts, Stunden und Stromkosten mehrerer Tage nicht mehr an einem Tag.
+- „Zuwachs heute“ zeigt nach einem Neustart am neuen Tag nicht mehr den Zuwachs von gestern.
+- Brennstoff: Der Vorrat zieht jetzt auch den Verbrauch am Tag der Befüllung ab.
+- Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
+- Uhrzeiten ohne eingestellten Wert, etwa „Beginn Sperrzeit“ am BioWIN, lassen sich jetzt einstellen.
+- Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
+- Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
+- Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
+- Steuerung: Temperaturen haben wie in der Übersicht eine Nachkommastelle.
+- Schaubild: Eine schmale Karte zeigt an der Solaranlage nur noch die Temperatur und verdeckt die Zeichnung nicht mehr.
+- Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten im 12-Stunden-Format stehen überall in derselben Schreibweise.
+- Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.
+- Wartung: Ein selbst gewähltes Abfrageintervall wird nicht mehr auf ganze Stunden gerundet.
+- Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
+- Automatik: „Nur Warmwasser“ endet kurz nach Mitternacht nicht mehr wegen eines einzelnen kalten Messwerts.
+- Automatik: Laufzeiten stimmen auch nach einem Neustart und am Tag der Zeitumstellung.
+- Adaptive Heizkurve: In den Nächten der Zeitumstellung stimmen Schaltpunkt und Wartezeiten.
+- Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
+- Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
+- Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
 - Auswertung: Starts und Stunden stehen nach einem Ausfall nicht mehr alle an einem Tag.
 - Heizkosten: Strom aus einem langen Ausfall zählt nicht mehr zum Tag der Rückkehr.
 - „Zuwachs heute“ zeigt nach einem Neustart nicht mehr den Wert von gestern.
@@ -47,6 +67,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubild: In schmalen Karten verdecken die Werte die Solaranlage nicht mehr.
 - Schaubild: In schmalen Karten sind die Pumpen so klein wie die übrige Zeichnung.
 - Darstellung: In der Auswahl der Kopfzeile stehen Zeichen und Name mittig in der Kachel.
+- Darstellung: Die Taste „Schließen“ ist am Desktop ganz zu sehen.
+- Verlauf: Die Legende nennt nur noch den Wert und nicht mehr Anlage und Gerät davor. Am Handy war der Name dadurch abgeschnitten.
+- Schaubild: Der Puffer zeigt in der Mitte nicht mehr 0 °C, wenn die Anlage keine Transferpumpe hat.
+- Wartung: „Keine Störung“ steht nur noch da, wenn die Steuerung Meldungen liefert.
+- Panel: „Die Steuerung antwortet nicht“ steht nur noch da, wenn sie wirklich nicht antwortet.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
 - Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.
 - Warmwasser: Der Hinweis „lädt erst unter“ rechnet auch mit °F richtig.

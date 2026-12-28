@@ -43,7 +43,10 @@ export const StoerspeicherMixin = (Basis) =>
 
     /** Was die Auswertung für diese Anlage gezählt hat, sonst nichts. */
     _meldungszahl(anlage) {
-      return ((this._befund || {})[anlage.id] || {}).meldungen || null;
+      const stand = ((this._befund || {})[anlage.id] || {}).meldungen || null;
+      // Antwortet die Steuerung und liefert trotzdem nie Meldungen, belegt die leere Zählung nichts.
+      const ohneBeleg = stand && !stand.zeilen.length && this._ohneMeldungsstand(anlage) && !this._ausfall(anlage);
+      return ohneBeleg ? null : stand;
     }
 
     /** Karte „Meldungen“ der Wartung: die Zählung je Störung und der Weg zur Meldungsliste; ohne beides keine Karte. */

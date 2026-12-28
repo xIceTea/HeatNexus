@@ -165,6 +165,8 @@ export const DARSTELLUNG = `
   }
   .dialog.darstellung.mit-vorschau.zu { max-width: 640px; grid-template-columns: minmax(0, 1fr) 40px; }
   .dialog.mit-vorschau > .d-inhalt { min-width: 0; padding: 22px 24px; }
+  /* Breit rollt das Fenster, das hier keinen Innenabstand hat; schmal rollt der Inhalt. */
+  .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: 0; }
   .dv {
     --dv-rand: 20px; position: relative; min-width: 0; padding: 22px var(--dv-rand);
     border-left: 1px solid var(--hn-linie); background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
@@ -242,6 +244,7 @@ export const DARSTELLUNG = `
       max-width: 600px; display: flex; flex-direction: column; overflow: hidden;
     }
     .dialog.mit-vorschau > .d-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: -22px; }
     .dialog.mit-vorschau > .dv { display: none; }
     .dv-streifen { display: block; }
   }
