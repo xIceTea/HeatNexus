@@ -2728,5 +2728,7 @@
   "Lieferung nicht eingetragen?": "Delivery not recorded?",
   "{wert}, aus Messung vom {datum}": "{wert}, from measurement on {datum}",
   "{menge} frei": "{menge} free",
-  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus sets the controller's warning level storage room again."
+  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus sets the controller's warning level storage room again.",
+  "„Min“ erreicht": "“Min” reached",
+  "HeatNexus rechnet Vorrat und Verbrauch dann ohne diese Meldung des Sensors.": "HeatNexus then calculates stock and consumption without this sensor report."
 }

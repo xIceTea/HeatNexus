@@ -145,9 +145,67 @@ def test_min_setzt_den_bestand_und_lernt(anlage):
     assert anlage.bestand(80) == 1.4
 
 
-def test_min_steht_nicht_in_der_lieferliste(bs, anlage):
+def test_min_steht_in_der_liste_und_ein_gezaehlter_bestand_nicht(bs, anlage):
     anlage.melden(80, "min", True, 1.4)
-    assert [e["menge"] for e in bs.lieferliste(anlage.lager)] == [5.0]
+    anlage.liefern(90, 0.0, rest=1.0)
+    liste = bs.lieferliste(anlage.lager)
+    assert [(e["menge"], e.get("gemessen")) for e in liste] == [(0.0, "min"), (5.0, None)]
+
+
+def _min_loeschen(bs, a: Anlage) -> None:
+    kennung = next(e["id"] for e in a.lager["lieferungen"] if e.get("gemessen") == "min")
+    assert bs.platz_der_lieferung(a.lager, kennung) is None, "ändern lässt sich „Min“ nicht"
+    platz = bs.platz_der_lieferung(a.lager, kennung, auch_min=True)
+    a.lager = bs.lieferung_bearbeiten(a.lager, platz, None)
+
+
+@pytest.mark.parametrize("von_hand", [False, True])
+def test_ein_falsches_min_laesst_sich_loeschen(bs, anlage, von_hand):
+    """Nach 2,0 t gerechnetem Verbrauch meldet „Min“ 1,0 t; ohne den Eintrag gilt alles wie davor."""
+    anlage.melden(39.5, "min", False, 1.0)
+    vorher = dict(anlage.lager)
+    anlage.melden(40, "min", True, 1.0)
+    assert (anlage.lager["korrekturen"], anlage.bestand(40)) == ([2.0], 1.0)
+    if von_hand:
+        anlage.lager = bs.mit_anpassung(anlage.lager, 0)
+    _min_loeschen(bs, anlage)
+    felder = ("bestand", "seit", "seit_gezaehlt", "korrekturen", "lieferungen")
+    assert {k: anlage.lager[k] for k in felder} == {k: vorher[k] for k in felder}
+    assert anlage.bestand(40) == pytest.approx(3.0)
+    # Das nächste „Min“ lernt aus dem ganzen Verbrauch: 4,0 t statt gerechneter 3,5 t.
+    anlage.melden(41, "min", False, 1.0)
+    anlage.melden(69.5, "min", False, 1.0)
+    anlage.melden(70, "min", True, 1.0)
+    assert anlage.lager["korrekturen"] == [pytest.approx(4.0 / 3.5, abs=0.001)]
+
+
+def test_ein_falsches_min_vor_einer_lieferung_loeschen(bs, anlage):
+    anlage.melden(39.5, "min", False, 1.0)
+    anlage.melden(40, "min", True, 1.0)
+    anlage.liefern(45, 3.0)
+    _min_loeschen(bs, anlage)
+    # 5 t weniger 2 t bis „Min“, danach fünf Tage mit der damals geltenden Korrektur 2,0.
+    assert anlage.bestand(45) == pytest.approx(3.0 - 5 * 2 * JE_TAG + 3.0)
+    assert anlage.lager["korrekturen"] == []
+
+
+def test_min_loeschen_holt_max_und_einen_nachtrag_zurueck(bs, voll):
+    voll.melden(80.5, "min", False, 1.0)
+    voll.melden(90, "min", True, 1.0)
+    ohne = Anlage(bs, **voll.lager)
+    _min_loeschen(bs, ohne)
+    assert ohne.bestand(90) == pytest.approx(5.5) and ohne.lager["max"]["bestand"] == 6.0
+    voll.liefern(91, 0.3, liefertag=85)
+    _min_loeschen(bs, voll)
+    assert voll.bestand(90) == pytest.approx(5.8)
+
+
+def test_min_ohne_stand_davor_loeschen_macht_den_vorrat_unbekannt(bs):
+    a = Anlage(bs)
+    a.melden(0, "min", False, 1.4)
+    a.melden(2, "min", True, 1.4)
+    _min_loeschen(bs, a)
+    assert a.bestand(3) is None and a.lager["lieferungen"] == []
 
 
 def test_min_nach_langer_luecke_setzt_ohne_zu_lernen(anlage):

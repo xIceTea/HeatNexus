@@ -1820,7 +1820,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Levering verwijderen",
-      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
+      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld. Ook een invoer van “Min” kan worden verwijderd.",
       "fields": {
         "lieferung": {
           "name": "Levering",

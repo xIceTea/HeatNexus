@@ -1820,7 +1820,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Delete delivery",
-      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards.",
+      "description": "Deletes a recorded delivery. The stock drops by its quantity, unless a remainder was entered or the stock was counted afterwards. An entry made by “Min” can be deleted too.",
       "fields": {
         "lieferung": {
           "name": "Delivery",

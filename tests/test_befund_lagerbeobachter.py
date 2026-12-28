@@ -246,6 +246,24 @@ async def test_eine_fremde_einheit_wird_gemeldet_bis_sie_wieder_passt(hass, anla
     assert "einheit_fremd" not in sammler.archiv.lager(KESSEL)
 
 
+async def test_ein_falsches_min_laesst_sich_loeschen(hass, anlage, freezer):
+    """Der Dienst löscht den Eintrag von „Min“; ändern lässt er sich nicht, und geschrieben wird nichts."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    hass.states.async_set(MIN, "off")
+    sammler, vorrat, client = await _beobachtet(hass, anlage, min=MIN, min_bestand=0.5)
+    davor = _bestand(sammler)
+    await _takte(hass, sammler, freezer, 15)
+    hass.states.async_set(MIN, "on")
+    await _takte(hass, sammler, freezer, 15)
+    assert _bestand(sammler) == 0.5 != davor
+    kennung = sammler.archiv.lager(KESSEL)["lieferungen"][-1]["id"]
+    with pytest.raises(ServiceValidationError):
+        await vorrat.async_lieferung_aendern(kennung, menge=2.0)
+    await vorrat.async_lieferung_loeschen(kennung)
+    assert _bestand(sammler) == davor and client.geschrieben == []
+
+
 async def test_vor_min_nachgetragen_geht_nichts_an_die_steuerung(hass, anlage, freezer):
     """`43/77` Warnlevel Lagerraum setzte den Befüllgrad sonst auf 100 %, obwohl fast nichts da ist."""
     hass.states.async_set(MIN, "off")

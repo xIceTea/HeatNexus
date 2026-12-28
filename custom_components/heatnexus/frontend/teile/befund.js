@@ -922,7 +922,7 @@ export const BefundMixin = (Basis) =>
       return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
     }
 
-    /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */
+    /** Die Lieferungen im Lager und die Meldungen von „Min“, neueste zuerst, und die Kosten je Kalenderjahr. */
     _befundLieferungen(b) {
       const a = b.angaben || {};
       const lieferungen = a.lieferungen;
@@ -953,14 +953,16 @@ export const BefundMixin = (Basis) =>
       return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.length), [block]);
     }
 
-    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
+    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen; „Min“ lässt sich nur löschen. */
     _lieferzeile(b, l, lieferung, stellen = null) {
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
+      const min = l.gemessen === "min";
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
-      const menge = `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
+      const menge = `${stellen === null || min ? this._befundZahl(min ? l.rest : l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
       const text = [
         this._kalenderdatum(l.tag),
+        min ? this._t("„Min“ erreicht") : null,
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         menge,
         l.preis !== undefined && l.preis !== null ? this._mitWaehrung(`${this._befundZahl(l.preis, 2)}\u202f€`) : null,
@@ -969,10 +971,8 @@ export const BefundMixin = (Basis) =>
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
       const eintrag = `${this._kalenderdatum(l.tag)}, ${menge}`;
       const tasten = knoten("span", "befund-liefertasten");
-      tasten.append(
-        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag),
-        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag)
-      );
+      if (!min) tasten.append(this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag));
+      tasten.append(this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag));
       zeile.appendChild(tasten);
       return zeile;
     }

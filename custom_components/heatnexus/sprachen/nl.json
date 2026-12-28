@@ -2733,5 +2733,7 @@
   "Lieferung nicht eingetragen?": "Levering niet ingevoerd?",
   "{wert}, aus Messung vom {datum}": "{wert}, uit meting van {datum}",
   "{menge} frei": "{menge} vrij",
-  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus stelt de melding bunkerruimte leeg van de regelaar opnieuw in."
+  "HeatNexus stellt das Warnlevel Lagerraum der Steuerung neu ein.": "HeatNexus stelt de melding bunkerruimte leeg van de regelaar opnieuw in.",
+  "„Min“ erreicht": "“Min” bereikt",
+  "HeatNexus rechnet Vorrat und Verbrauch dann ohne diese Meldung des Sensors.": "HeatNexus berekent voorraad en verbruik dan zonder deze melding van de sensor."
 }

@@ -507,15 +507,16 @@ export const BefundEingabeMixin = (Basis) =>
     async _lieferungLoeschen(b, lieferung, l = {}) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      const saetze = [this._t("Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.")];
+      const min = l.gemessen === "min";
+      const saetze = [this._t(min ? "HeatNexus rechnet Vorrat und Verbrauch dann ohne diese Meldung des Sensors." : "Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.")];
       // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert; nur die zuletzt eingetragene Befüllung ändert ihn.
       const lagerraum = (b.angaben || {}).lagerraum;
-      if (lagerraum && typeof l.ohne === "number") {
+      if (lagerraum && (min || typeof l.ohne === "number")) {
         saetze.push(l.zuletzt_eingetragen
           ? this._warnlevelText(l.ohne, lagerraum.hoechst)
           : this._t("Das Warnlevel Lagerraum der Steuerung bleibt unverändert."));
       }
-      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen", art: "verwerfen" }))) return;
+      if (!(await this._bestaetigen(this._t(min ? "Eintrag löschen?" : "Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
         this._befundNachSchreiben();

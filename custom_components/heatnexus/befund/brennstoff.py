@@ -23,6 +23,8 @@ KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
 # Gelernt wird erst ab so viel gerechnetem Verbrauch: 20 Schritte des Eingabefelds und 5 % des Vorrats.
 LERNEN_AB_MENGE, LERNEN_AB_ANTEIL = 0.2, 0.05
 KORREKTUREN = 3
+# Was eine Buchung am Stand des Lagers ersetzt.
+STANDFELDER = ("bestand", "seit", "seit_gezaehlt", "stand_fest")
 MITTEL_TAGE = 14
 BALD_TAGE = 7
 # So lange bleibt ein Tag für den Energiezähler offen; Tage ohne Zählerstand füllt die Rechnung nach.
@@ -64,12 +66,18 @@ def korrektur(lager: dict[str, Any]) -> float:
 def mit_anpassung(lager: dict[str, Any], prozent: int) -> dict[str, Any]:
     """Der Verbrauch um `prozent` mehr oder weniger als gerechnet, statt der gelernten Korrekturen.
 
-    Ohne `grundlage` lernt kein „Min“ davor neu; sonst verdrängte ein Nachtrag die Anpassung.
+    Ohne `verbraucht` lernt kein „Min“ davor neu; sonst verdrängte ein Nachtrag die Anpassung.
     """
     neu = lager | {"korrekturen": [round(1 + prozent / 100, 2)] if prozent else []}
     if lieferungen := lager.get("lieferungen"):
-        neu["lieferungen"] = [{k: v for k, v in e.items() if k != "grundlage"} for e in lieferungen]
+        neu["lieferungen"] = [_ohne_lernen(e) for e in lieferungen]
     return neu
+
+
+def _ohne_lernen(eintrag: dict[str, Any]) -> dict[str, Any]:
+    if not (grundlage := eintrag.get("grundlage")):
+        return eintrag
+    return eintrag | {"grundlage": {k: v for k, v in grundlage.items() if k != "verbraucht"}}
 
 
 def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> dict[str, Any]:
@@ -446,20 +454,25 @@ def _min_buchen(
         "voll": voll,
         "voll_seit": voll_seit,
         "lieferung_fehlt": fehlt or None,
-        "grundlage": _grundlage(lager, verbrauch) if wechsel.zeit_bekannt else None,
+        "grundlage": _grundlage(lager, verbrauch, wechsel.zeit_bekannt),
     }
     lernen = wechsel.zeit_bekannt and not fehlt
     return geliefert(lager, 0.0, stand, heute, verbrauch, sensor=sensor, lernen=lernen)
 
 
-def _grundlage(lager: dict[str, Any], roh: dict[str, float]) -> dict[str, Any] | None:
-    """Woraus „Min“ lernt: der gebuchte Stand davor und der gerechnete Verbrauch seitdem."""
+def _grundlage(lager: dict[str, Any], roh: dict[str, float], lernt: bool) -> dict[str, Any] | None:
+    """Der gebuchte Stand vor „Min“, den Löschen zurückholt, und der Verbrauch seitdem.
+
+    `verbraucht` ist der gerechnete Verbrauch ohne Korrektur, aus dem „Min“ lernt; `abgezogen` der mit ihr.
+    """
     gebucht, _ = _gebucht(lager)
     if gebucht is None:
         return None
-    felder = ("bestand", "seit", "max", "lieferung_zaehler")
-    verbraucht = round(_seit_buchung(lager, roh, 1.0), 4)
-    return {k: lager[k] for k in felder if k in lager} | {"verbraucht": verbraucht}
+    faktor = korrektur(lager)
+    abgezogen = _seit_buchung(lager, {t: v * faktor for t, v in roh.items()}, faktor)
+    grundlage = {k: lager[k] for k in (*STANDFELDER, "max", "lieferung_zaehler") if k in lager}
+    grundlage["abgezogen"] = round(abgezogen, 4)
+    return grundlage | ({"verbraucht": round(_seit_buchung(lager, roh, 1.0), 4)} if lernt else {})
 
 
 def _neu_lernen(eintrag: dict[str, Any], aenderung: float, tag: str) -> dict[str, Any]:
@@ -472,18 +485,25 @@ def _neu_lernen(eintrag: dict[str, Any], aenderung: float, tag: str) -> dict[str
         grundlage = grundlage | {"nach_max": dazu}
     else:
         grundlage = gueltig(grundlage | {"bestand": _vorrat_um(grundlage, aenderung)})
+    if "verbraucht" not in grundlage:
+        return eintrag | {"grundlage": grundlage}
     neu = {k: v for k, v in eintrag.items() if k != "korrektur"} | {"grundlage": grundlage}
-    gebucht = (_gebucht(grundlage)[0] or 0.0) + (grundlage.get("nach_max") or 0.0)
-    gelernt = _verhaeltnis(gebucht, eintrag["rest"], grundlage["verbraucht"])
+    gelernt = _verhaeltnis(_stand_davor(grundlage), eintrag["rest"], grundlage["verbraucht"])
     if gelernt is not None and not eintrag.get("lieferung_fehlt"):
         neu["korrektur"] = gelernt
     return neu
 
 
+def _stand_davor(grundlage: dict[str, Any]) -> float:
+    """Der gebuchte Stand, von dem „Min“ ausging, samt nachgetragener Lieferungen nach „Max“."""
+    return (_gebucht(grundlage)[0] or 0.0) + (grundlage.get("nach_max") or 0.0)
+
+
 def _nachgelernt(lager: dict[str, Any], lieferungen: list[dict[str, Any]]) -> list[float]:
     """Die Korrekturen des Lagers mit dem, was „Min“ neu gelernt hat; der Platz zählt vom Ende."""
     werte = list(lager.get("korrekturen") or [])
-    bisher = {e.get("id"): e.get("korrektur") for e in lager["lieferungen"] if "grundlage" in e}
+    lernend = [e for e in lager["lieferungen"] if "verbraucht" in (e.get("grundlage") or {})]
+    bisher = {e.get("id"): e.get("korrektur") for e in lernend}
     spaeter = 0
     for eintrag in reversed(lieferungen):
         neu, kennung = eintrag.get("korrektur"), eintrag.get("id")
@@ -545,10 +565,14 @@ def stand_fortschreiben(zaehler: dict[str, float], heute: date) -> dict[str, flo
     return {tag: stand}
 
 
-def platz_der_lieferung(lager: dict[str, Any], kennung: int) -> int | None:
-    """Der Platz einer Lieferung im Archiv; ein eingetragener Bestand ist keine Lieferung."""
+def platz_der_lieferung(lager: dict[str, Any], kennung: int, auch_min: bool = False) -> int | None:
+    """Der Platz einer Lieferung im Archiv, mit `auch_min` auch der von „Min“.
+
+    Ein eingetragener Bestand ist keine Lieferung.
+    """
     for nr, eintrag in enumerate(lager.get("lieferungen") or []):
-        if eintrag.get("id") == kennung and (eintrag.get("menge") or 0) > 0:
+        ist_min = auch_min and eintrag.get("gemessen") == "min"
+        if eintrag.get("id") == kennung and ((eintrag.get("menge") or 0) > 0 or ist_min):
             return nr
     return None
 
@@ -576,7 +600,9 @@ def lieferung_bearbeiten(
     lieferungen = list(lager.get("lieferungen") or [])
     if not 0 <= nr < len(lieferungen):
         return dict(lager)
-    if neu is None:
+    if neu is None and lieferungen[nr].get("gemessen") == "min":
+        ergebnis = _ohne_min(lager, lieferungen, nr)
+    elif neu is None:
         ergebnis = _ohne_lieferung(lager, lieferungen, nr)
     else:
         ergebnis = _lieferung_geaendert(lager, lieferungen, nr, neu)
@@ -666,6 +692,31 @@ def _ohne_lieferung(
     return ergebnis
 
 
+def _ohne_min(lager: dict[str, Any], lieferungen: list[dict[str, Any]], nr: int) -> dict[str, Any]:
+    """Das Lager, als hätte „Min“ nicht geschaltet: Bestand und Korrektur von davor gelten wieder."""
+    vorher = list(lieferungen)
+    alt = lieferungen.pop(nr)
+    ohne = list(lieferungen)
+    grundlage = alt.get("grundlage") or {}
+    ergebnis = lager | {"korrekturen": _korrekturen_ohne(lager, alt, vorher, lieferungen)}
+    if nr < len(lieferungen):
+        # Spätere Lieferungen gingen vom Bestand bei „Min“ aus.
+        davor = _stand_davor(grundlage) - grundlage.get("abgezogen", 0.0)
+        aenderung = _weiterreichen(lieferungen, nr, davor - alt["rest"], alt["tag"])
+        ergebnis["korrekturen"] = _nachgelernt(ergebnis | {"lieferungen": ohne}, lieferungen)
+        if aenderung is not None:
+            ergebnis["bestand"] = _vorrat_um(lager, aenderung)
+        return ergebnis | {"lieferungen": lieferungen}
+    stand = grundlage
+    if grundlage.get("nach_max"):
+        stand = grundlage["max"] | {"bestand": _stand_davor(grundlage)}
+    ergebnis = {k: v for k, v in ergebnis.items() if k not in STANDFELDER}
+    ergebnis |= {k: stand[k] for k in STANDFELDER if k in stand} | {"lieferungen": lieferungen}
+    if "max" in stand and "max" not in lager:
+        ergebnis["max"] = stand["max"]
+    return _max_mitzaehlen(ergebnis)
+
+
 def _korrekturen_ohne(
     lager: dict[str, Any],
     alt: dict[str, Any],
@@ -743,8 +794,12 @@ def kosten_je_jahr(lieferungen: list[dict[str, Any]]) -> dict[str, dict[str, Any
 
 
 def lieferliste(lager: dict[str, Any]) -> list[dict[str, Any]]:
-    """Die Lieferungen nach Liefertag, neueste zuerst; ein Bestand ohne Menge zählt nicht."""
-    lieferungen = [dict(e) for e in lager.get("lieferungen") or [] if (e.get("menge") or 0) > 0]
+    """Die Lieferungen und „Min“ nach Tag, neueste zuerst; ein eingetragener Bestand zählt nicht."""
+    lieferungen = [
+        {k: v for k, v in e.items() if k != "grundlage"}
+        for e in lager.get("lieferungen") or []
+        if (e.get("menge") or 0) > 0 or e.get("gemessen") == "min"
+    ]
     return sorted(lieferungen, key=lambda e: (e.get("tag") or "", e.get("id") or 0), reverse=True)
 
 

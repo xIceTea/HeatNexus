@@ -217,7 +217,7 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             "lieferungen": [
                 {
                     k: eintrag[k]
-                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz")
+                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz", "gemessen")
                     if k in eintrag
                 }
                 for eintrag in a.get("lieferungen") or []
@@ -381,7 +381,8 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         if (s := self._sammler) is None:
             return False
         lager = s.archiv.lager(self._ziel.prefix)
-        if (nr := brennstoff.platz_der_lieferung(lager, lieferung)) is None:
+        # „Min“ lässt sich löschen, aber nicht ändern.
+        if (nr := brennstoff.platz_der_lieferung(lager, lieferung, auch_min=neu is None)) is None:
             raise mit_text(ServiceValidationError, "lieferung_unbekannt", lieferung=lieferung)
         eintrag = lager["lieferungen"][nr]
         if (

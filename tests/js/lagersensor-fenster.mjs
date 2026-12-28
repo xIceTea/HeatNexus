@@ -183,6 +183,21 @@ await fall("Erklärung: gemessener und gerechneter Vorrat", () => {
   gleich([text({ gemessen: { zeit: zeitVor(0), veraltet: false } }).startsWith("Den Vorrat misst"), text({}).startsWith("Den Vorrat misst")], [true, false]);
 });
 
+await fall("„Min“ steht in der Liste und lässt sich nur löschen", async () => {
+  const min = { id: 2, tag: "2026-12-20", menge: 0, rest: 1, gemessen: "min" };
+  const b = befund({ lieferungen: [min, { id: 1, tag: "2026-10-01", menge: 5 }], lagerraum: { hoechst: 30 } });
+  const { element, gerufen } = panelBauen();
+  const [zeileMin, zeileLieferung] = fenster(b, element).querySelectorAll(".befund-lieferzeile");
+  gleich(zeileMin.querySelector(".befund-lieferangabe").textContent, "20.12.2026 · „Min“ erreicht · 1\u202ft");
+  gleich([zeileMin, zeileLieferung].map((z) => z.querySelectorAll("button").map((t) => t.textContent)), [["Löschen"], ["Bearbeiten", "Löschen"]]);
+  let frage;
+  element._bestaetigen = async (...teile) => ((frage = teile), true);
+  await element._lieferungLoeschen(b, 2, min);
+  gleich(frage[0], "Eintrag löschen?");
+  if (!/ohne diese Meldung.*\n\n.*bleibt unverändert/s.test(frage[1])) throw new Error(frage[1]);
+  gleich(gerufen, [{ dienst: "brennstoff_lieferung_loeschen", daten: { lieferung: 2 } }]);
+});
+
 await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
   setzen({ Menge: "4" });

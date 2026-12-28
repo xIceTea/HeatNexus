@@ -1820,7 +1820,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Lieferung löschen",
-      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.",
+      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde. Auch ein Eintrag von „Min“ lässt sich löschen.",
       "fields": {
         "lieferung": {
           "name": "Lieferung",
