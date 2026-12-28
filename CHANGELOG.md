@@ -26,11 +26,21 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
+- Automatik: „Nur Warmwasser“ beginnt nicht mehr mit der Absenktemperatur der Nacht als Ziel.
+- Automatik: Eine Heizpause aus der Nacht verlängert sich nicht mehr in den Tag.
 - Automatik: „Nur Warmwasser“ endet kurz nach Mitternacht nicht mehr wegen eines einzelnen kalten Messwerts.
 - Automatik: Laufzeiten stimmen auch nach einem Neustart und am Tag der Zeitumstellung.
 - Adaptive Heizkurve: In den Nächten der Zeitumstellung stimmen Schaltpunkt und Wartezeiten.
 - Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
 - Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
+- Zeitprogramme: Eingaben bleiben stehen, wenn inzwischen andere Tage desselben Programms gespeichert wurden.
+- „Im Blick“: Werte lassen sich erst hinzufügen, wenn die Auswertung geladen ist.
+- Einstellungen: Bricht beim Hinzufügen einer Steuerung die Verbindung ab, stimmt jetzt die Meldung.
+- Wartung: Ein Fehler beim Nachtragen oder Befüllen wird nur noch einmal gemeldet.
+- Wärmequellen: Eine nachgetragene Reinigung überschreibt keinen später gesetzten Rest mehr.
+- Heizkreise: „noch bis“ stimmt auch, wenn dieselbe Vorgabe nach dem Abbrechen neu beginnt.
+- Schaubildkarte: Der Editor behält eigene Angaben unter `zeilen` wie `einheit`, `klick` und `farbe`.
+- Schaubildkarte: Unveränderte Überschriften folgen nach dem Bearbeiten weiter der Sprache.
 - Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
 - Auswertung: Starts und Stunden stehen nach einem Ausfall nicht mehr alle an einem Tag.
 - Heizkosten: Strom aus einem langen Ausfall zählt nicht mehr zum Tag der Rückkehr.

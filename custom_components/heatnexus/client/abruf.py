@@ -36,7 +36,6 @@ from ..const import (
     POLL_NORMAL,
     POLL_SLOW,
     POLL_TAEGLICH,
-    POLL_TAKTE_UNTER_BUDGET,
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
@@ -54,7 +53,7 @@ from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
 from . import schreibsperre
-from .abrufumfang import TAG_S, umfang, ziele_im_profil
+from .abrufumfang import TAG_S, takte_im_budget, umfang, ziele_im_profil
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
@@ -944,8 +943,7 @@ class AbrufMixin:
     def _takte(self) -> dict[str, int]:
         """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest, nur der Tag folgt dem Abstand."""
         if self._unter_budget:
-            taeglich = max(1, round(TAG_S / self._abstand_s()))
-            return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: taeglich}
+            return takte_im_budget(self._abstand_s())
         ziele = ziele_im_profil(self.profil, self.ist_touch, self.abrufminuten)
         return poll_takte(self.update_interval, ziele)
 

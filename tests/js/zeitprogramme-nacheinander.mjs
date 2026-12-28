@@ -97,6 +97,8 @@ flaeche.hass = { ...flaeche._hass, states: { [PROGRAMM]: { entity_id: PROGRAMM, 
 antworten(true);
 await abwarten();
 zeit.zeitLaufenLassen();
+const danach = wurzel.querySelector(".zp-zeileneditor");
+befund.entwurfNachEigenem = danach ? [...danach.querySelectorAll(".zp-wert")].pop().value : "";
 zeileSpeichern(1, 23);
 await abwarten();
 befund.aufrufeDanach = aufrufe.length;

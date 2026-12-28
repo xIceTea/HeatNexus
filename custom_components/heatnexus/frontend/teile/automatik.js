@@ -293,15 +293,6 @@ export function schalterKnopf(an, darf, klein = false) {
   return schalter;
 }
 
-/** Ein Raum mit Ist, eigenem Ziel und Wärmeanforderung. */
-export function raumzeile(raum, t = (text) => text) {
-  let text = `${raum.name} ${zahl(raum.wert)}\u202f°C`;
-  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)}\u202f°C`;
-  if (raum.heizt) text += ` · ${t("heizt")}`;
-  if (raum.aus) text += ` · ${t("aus")}`;
-  return text;
-}
-
 /** Ob ein Wert vorliegt; null und undefined zählen nicht. */
 export function vorhanden(wert) {
   return wert !== null && wert !== undefined;

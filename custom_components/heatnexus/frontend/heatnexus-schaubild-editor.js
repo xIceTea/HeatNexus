@@ -13,6 +13,9 @@ import { FARBSAETZE, HELLIGKEITEN, SCHRIFTMASSE, farbwahl } from "./ordnung.js";
 const ELEMENT = elementname("heatnexus-schaubild-editor");
 const ALLE = "alle";
 
+/** Überschriften, die die Karte ohne eigene Angabe zeigt. */
+const TITEL = { titel_bild: "Anlagenübersicht", titel_liste: "Werte" };
+
 const BESCHRIFTUNG = {
   anlage: "Anlage",
   farbsatz: "Farbsatz",
@@ -407,8 +410,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       mischer: true,
       liste: "rechts",
       teile_aus: [],
-      titel_bild: this._t("Anlagenübersicht"),
-      titel_liste: this._t("Werte"),
+      titel_bild: this._t(TITEL.titel_bild),
+      titel_liste: this._t(TITEL.titel_liste),
       ...this._config,
       // Ein alter Farbsatz erscheint geteilt; gespeichert werden danach beide Felder.
       ...farbwahl(this._config.farbsatz, this._config.helligkeit),
@@ -448,14 +451,17 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
     // Ein geleertes Textfeld meldet `undefined`; die Karte blendet die Überschrift nur bei leerem Text aus.
-    ["titel_bild", "titel_liste"].forEach((feld) => {
-      if (feld in wert && wert[feld] === undefined) config[feld] = "";
+    // Eine unberührte Vorbelegung bleibt weg, damit die Überschrift der Sprache folgt.
+    Object.entries(TITEL).forEach(([feld, vorgabe]) => {
+      if (!(feld in wert)) return;
+      if (wert[feld] === undefined) config[feld] = "";
+      else if (this._config[feld] === undefined && wert[feld] === this._t(vorgabe)) delete config[feld];
     });
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
     const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
     delete config.weitere;
-    config.zeilen = { aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
+    config.zeilen = { ...this._config.zeilen, aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
     config.zeichnungen = Object.fromEntries(
       Object.entries(wert.zeichnungen || {}).filter(([, name]) => name)
     );

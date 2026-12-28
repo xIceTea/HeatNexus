@@ -264,6 +264,11 @@ def dauer(von: datetime, bis: datetime) -> timedelta:
     return timedelta(seconds=bis.timestamp() - von.timestamp())
 
 
+def haelt(bis: datetime | None, jetzt: datetime) -> bool:
+    """Ob eine Frist gesetzt und noch nicht abgelaufen ist."""
+    return bis is not None and dauer(jetzt, bis) > timedelta()
+
+
 def _ganze_minuten(von: datetime, bis: datetime) -> int:
     return int(dauer(von, bis).total_seconds() // 60)
 
@@ -449,6 +454,11 @@ def abweichung(lage: Lage, soll: float) -> float:
     """Raum minus Ziel, zusammengefasst wie eingestellt; ohne eigenes Ziel gilt `soll`."""
     werte = [ist - (soll if ziel is None else ziel) for ist, ziel in lage.raeume]
     return raumwert(werte, lage.raum_art) or 0.0
+
+
+def _ohne_eigenes_ziel(lage: Lage) -> bool:
+    """Ob ein Raum am Raumsoll der Steuerung gemessen wird."""
+    return any(ziel is None for _, ziel in lage.raeume)
 
 
 def grenze(lage: Lage, w: Werte) -> float:
@@ -733,6 +743,9 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
     if g.saison == NUR_WW:
         return _gleitend(lage, _saison_nur_ww(lage, g, soll, w), soll, w)
     if lage.betriebswahl not in PROGRAMMWAHL or not _bereit(g, lage.jetzt, w):
+        return None
+    # `1/1` zeigt hier den Absenksoll; als Ziel gemerkt, bliebe der Kreis auch am Tag aus.
+    if lage.betriebsart == ABSENKBETRIEB and _ohne_eigenes_ziel(lage):
         return None
     if abweichung(lage, soll) < -SAISON_RAUM_K:
         return None
@@ -1131,7 +1144,9 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     ziel = pause_soll(lage, w)
     alt = g.absenkung_soll if g.absenkung_soll is not None else ziel
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
-    if ziel is not None and (knapp or ziel >= alt + PAUSE_NACHRUECKEN_K):
+    # Der gemerkte Bezug kann der Absenksoll sein; nach dem Ablauf gilt wieder der Raumsoll des Programms.
+    bleibt = g.absenkung_nachts and _ohne_eigenes_ziel(lage)
+    if ziel is not None and not bleibt and (knapp or ziel >= alt + PAUSE_NACHRUECKEN_K):
         # Mit einem tieferen Wert sänke auch die AT, unter der die Pause endet; nachrücken nur nach oben.
         ziel = max(ziel, alt)
         bis = nach_minuten(lage.jetzt, MAX_MINUTEN)

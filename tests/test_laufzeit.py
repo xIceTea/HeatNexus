@@ -7,6 +7,7 @@ der Phase, und verglichen werden ihre Zahlencodes.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -179,6 +180,36 @@ def test_ein_brand_ueber_mitternacht_zaehlt_heute_erst_ab_mitternacht(sensoren):
     assert entity.extra_state_attributes["letzte_dauer"] == pytest.approx(
         seit_mitternacht + 30, abs=0.3
     )
+
+
+@pytest.mark.parametrize(("gelesen", "danach"), [(False, 40), (True, 0.5)])
+def test_ein_gemerkter_abruf_beginnt_keinen_lauf(sensoren, freezer, monkeypatch, gelesen, danach):
+    """Nach einem Neustart steht die Phase noch auf Lauf, der Brand ist aber längst vorbei."""
+    from homeassistant.util import dt as dt_util
+
+    entity, koordinator = _laufzeit(sensoren, LAUF)
+    koordinator.erste_antwort = asyncio.Event()
+    if gelesen:
+        koordinator.erste_antwort.set()
+    jetzt = dt_util.utcnow()
+
+    async def _stand():
+        return {
+            "beginn": (jetzt - timedelta(hours=2)).isoformat(),
+            "zuletzt": (jetzt - timedelta(minutes=80)).isoformat(),
+        }
+
+    async def _nichts(_self):
+        return None
+
+    monkeypatch.setattr(entity, "_gemerkter_stand", _stand)
+    monkeypatch.setattr(
+        "homeassistant.helpers.update_coordinator.CoordinatorEntity.async_added_to_hass", _nichts
+    )
+    asyncio.run(entity.async_added_to_hass())
+    freezer.tick(timedelta(seconds=30))
+    _phase(entity, koordinator, RUHE)
+    assert entity.native_value == pytest.approx(danach, abs=0.1)
 
 
 def test_der_stand_steht_im_zustand(sensoren):

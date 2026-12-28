@@ -2551,6 +2551,7 @@
   "Die Wärmequelle ist hinzugefügt.": "The heat source has been added.",
   "Die Wärmequelle ist entfernt.": "The heat source has been removed.",
   "Die Wärmequelle konnte nicht entfernt werden.": "The heat source could not be removed.",
+  "Die Verbindung war unterbrochen. Prüfe die Steuerung in der Liste.": "The connection was interrupted. Check the controller in the list.",
   "Die Verbindung war unterbrochen. Prüfe die Wärmequelle in der Liste.": "The connection was interrupted. Check the heat source in the list.",
   "HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle. Das lässt sich nicht rückgängig machen.": "HeatNexus also removes the device and entities of this heat source. This cannot be undone.",
   "HeatNexus entfernt auch Gerät und Entitäten dieser Wärmequelle, dazu gezählte Säcke und Reinigungen. Das lässt sich nicht rückgängig machen.": "HeatNexus also removes the device and entities of this heat source, including counted bags and cleanings. This cannot be undone.",

@@ -158,7 +158,7 @@ export const KreiswahlMixin = (Basis) =>
         ort: anlage.name,
         hinweis: "Antippen fügt hinzu oder nimmt heraus.",
         gruppen: this._wahlgruppen(zeilen.filter(passt).map(zeile), zeilen.filter((z) => z.gruppe === "wert" && !z.passt).map(zeile)),
-        gewaehlt: (kennung) => this._kreisAuswahl(anlage).gezeigt.has(kennung),
+        gewaehlt: () => this._kreisAuswahl(anlage).gezeigt,
         umschalten: (kennung) => this._kreisUmschalten(anlage, kennung),
         standard: { eigen: () => this._kreisEigen(anlage), tun: () => this._kreisWahlSetzen(anlage, []) },
       });

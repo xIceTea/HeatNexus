@@ -376,10 +376,6 @@ class HeatNexusPanel extends Grundlage {
     return melder.length > 0 && melder.every((zustand) => zustand.state === "unavailable");
   }
 
-  _stoerung(anlage) {
-    return !["ok", "unbekannt"].includes(this._stoerungsstufe(anlage));
-  }
-
   // -------------------------------------------------------------------
   // Aufbau
   // -------------------------------------------------------------------

@@ -2694,7 +2694,7 @@ bilanz.stoerspeicher = {
     };
     return { getrennt: stufe("unavailable", "unavailable"), teils: stufe("unavailable", "off"), ohneZeilen: stufe() };
   })(),
-  stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
+  stoerungImKopf: flaeche._stoerungsstufe({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
     const stufe = (eintraege) => {
       flaeche._hass.states["sensor.stufe"] = { entity_id: "sensor.stufe", state: "1", attributes: { eintraege } };

@@ -44,6 +44,10 @@ def test_nach_der_antwort_traegt_das_zweite_speichern_beide_aenderungen(befund):
     assert befund["danach"] == [22, 23]
 
 
+def test_eingaben_an_anderen_tagen_ueberstehen_das_eigene_speichern(befund):
+    assert befund["entwurfNachEigenem"] == "23"
+
+
 def test_nach_einer_ablehnung_steht_der_editor_mit_den_eingaben_wieder_da(befund):
     assert befund["geschlossenBisZurAntwort"] is True
     assert befund["nachAblehnung"] == "23"
