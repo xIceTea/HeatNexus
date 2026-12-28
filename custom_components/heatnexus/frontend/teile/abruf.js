@@ -16,6 +16,7 @@ const STUNDE_S = 3600;
 const MINUTEN_BIS_S = 90 * MINUTE_S;
 const SCHONGANG = "schongang";
 const STANDARD = "standard";
+const INDIVIDUELL = "individuell";
 const PROFILE = { standard: t("Standard"), schongang: t("Schongang"), individuell: t("Individuell") };
 const OHNE = "–";
 
@@ -33,7 +34,7 @@ const T_MODBUS = {
   server_aus: t("Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten. HeatNexus erkennt das innerhalb einer Stunde."),
   server_aus_ohne_register: t("Über Modbus TCP braucht HeatNexus weniger Abfragen und kann die Werte im Schongang öfter abrufen. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP den Server einschalten und danach einmal „Register-Mapping initialisieren“ wählen. HeatNexus erkennt das innerhalb einer Stunde."),
   ohne_register: t("Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde."),
-  port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du in den Optionen ein."),
+  port_zu: t("Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du unter „Einstellungen → Verbindung“ ein."),
   weiterleitung: t("Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. In den Einstellungen den Port eintragen, den der Router für Modbus TCP weiterleitet."),
 };
 // Derselbe Grund kurz: im Kopf der zugeklappten Karte und als Wert der Zeile.
@@ -172,16 +173,17 @@ export const AbrufMixin = (Basis) =>
       const alter = abruf.alter_s || {};
       const teile = [
         knoten("h3", null, this._t("Abfrageintervall")),
-        ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld]))),
+        ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld], abruf.profil === INDIVIDUELL))),
       ];
       if (abruf.profil !== STANDARD) teile.push(knoten("p", "ab-neben", this._t(T_NACHLESEN)));
       return teile;
     }
 
-    _abrufDauer(sekunden) {
+    /** Ganze Stunden für gerechnete Abstände; `genau` zeigt eingestellte Minuten mit einer Nachkommastelle. */
+    _abrufDauer(sekunden, genau = false) {
       if (typeof sekunden !== "number" || !(sekunden > 0)) return OHNE;
-      if (sekunden < MINUTEN_BIS_S) return this._tMit("{n}\u202fmin", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
-      return this._tMit("{h}\u202fh", { h: Math.round(sekunden / STUNDE_S) });
+      if (sekunden <= MINUTEN_BIS_S) return this._tMit("{n}\u202fmin", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
+      return this._tMit("{h}\u202fh", { h: this._festeZahl(sekunden / STUNDE_S, 0, genau ? 1 : 0) });
     }
 
     /** Zähler, Balken bis zum dringenden Hinweis und das Datum des Hinweises; erreicht, die Meldung. */

@@ -11,7 +11,7 @@ export const FRIST_MS = 30 * 1000;
 
 export const NachladenMixin = (Basis) =>
   class extends Basis {
-    // Je Name: Zahl der Fehlschläge in Folge, der Zeitauftrag und was er aufruft.
+    // Je Name: Zahl der Fehlschläge in Folge, der Zeitauftrag, was er aufruft und ob der Ausfall schon gemeldet ist.
     _versuche = new Map();
 
     /** Eine Anfrage an den Server, die nach der Frist scheitert, statt den Reiter festzuhalten. */
@@ -26,10 +26,31 @@ export const NachladenMixin = (Basis) =>
     /** Nach einem Fehlschlag den nächsten Versuch ansetzen; liefert, der wievielte Fehlschlag in Folge es war. */
     _nochmalSpaeter(name, ruf) {
       this._versuchAbsagen(name);
-      const zahl = ((this._versuche.get(name) || {}).zahl || 0) + 1;
+      const { zahl: bisher = 0, gemeldet = false } = this._versuche.get(name) || {};
+      const zahl = bisher + 1;
       const pause = PAUSEN_S[Math.min(zahl, PAUSEN_S.length) - 1] * 1000;
-      this._versuche.set(name, { zahl, ruf, uhr: this._abgebaut ? null : this._zeitgeber(ruf, pause) });
+      this._versuche.set(name, { zahl, ruf, gemeldet, uhr: this._abgebaut ? null : this._zeitgeber(ruf, pause) });
       return zahl;
+    }
+
+    /**
+     * Einen Ausfall einmal melden, sobald auch der zweite Versuch scheitert.
+     *
+     * Der erste trifft nach langer Pause des Fensters oft auf eine Verbindung, die Home Assistant gerade erst aufbaut.
+     */
+    _ausfallMelden(name, text) {
+      const versuch = this._versuche.get(name);
+      if (!versuch || versuch.gemeldet || versuch.zahl < 2 || this._abgebaut || this._hass.connected === false) return;
+      versuch.gemeldet = true;
+      this._melden(text);
+    }
+
+    /** Was beim Abbau der Oberfläche noch auf einen Versuch wartete, jetzt holen. */
+    _versucheFortsetzen(namen) {
+      namen.forEach((name) => {
+        const versuch = this._versuche.get(name);
+        if (versuch && !this._versuchWartet(name)) versuch.ruf();
+      });
     }
 
     _abrufGelungen(name) {

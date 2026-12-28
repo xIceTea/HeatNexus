@@ -13,7 +13,10 @@ import logging
 from typing import Any
 
 from homeassistant.core import State
+from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.util import dt as dt_util
+
+from .gemeinsam import StandMerker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,7 +38,7 @@ def letzter_beginn(zustaende: Iterable[State], freigegeben: str) -> datetime | N
     return beginn
 
 
-class BefuellungMerker:
+class BefuellungMerker(StandMerker):
     """Merkt sich den Beginn der letzten Freigabe über Neustarts hinweg."""
 
     _beginn: datetime | None = None
@@ -47,8 +50,11 @@ class BefuellungMerker:
         await super().async_added_to_hass()
         verlauf = "recorder" in self.hass.config.components
         ausfall = False
-        if (alt := await self.async_get_last_state()) is not None:
-            self._beginn = dt_util.parse_datetime(str(alt.attributes.get(ATTRIBUT) or ""))
+        stand = await self._gemerkter_stand() or {}
+        self._beginn = dt_util.parse_datetime(str(stand.get(ATTRIBUT) or ""))
+        if isinstance(frei := stand.get("freigegeben"), bool):
+            self._war_frei = frei
+        elif (alt := await self.async_get_last_state()) is not None:
             if alt.state not in OHNE_WERT:
                 self._war_frei = alt.state == self._labels.get(FREIGEGEBEN)
             else:
@@ -60,6 +66,11 @@ class BefuellungMerker:
             self.hass.async_create_background_task(
                 self._aus_verlauf(), f"heatnexus_befuellung_{self.entity_id}"
             )
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        beginn = self._beginn.isoformat() if self._beginn is not None else None
+        return RestoredExtraData({ATTRIBUT: beginn, "freigegeben": self._war_frei})
 
     async def _aus_verlauf(self) -> None:
         """Einmalig den Beginn aus der Aufzeichnung holen, solange keiner gemerkt ist."""

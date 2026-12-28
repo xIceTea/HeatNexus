@@ -55,9 +55,14 @@ export const GemeinsamMixin = (Basis) =>
           teil.knoten.classList.add("eingebettet");
           karte.appendChild(teil.knoten);
         });
+        // Sind alle Teile verborgen, bliebe ein leerer Rahmen stehen.
+        if (gleiche.some((teil) => teil.zeitweise)) {
+          this._bindungen.push(() => (karte.hidden = gleiche.every((teil) => teil.knoten.hidden)));
+        }
+        const zeitweise = gleiche.every((teil) => teil.zeitweise);
         const breite = Math.max(...gleiche.map((teil) => teil.breite || 1));
         const spalte = Math.max(...gleiche.map((teil) => teil.spalte || 0));
-        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: meiste.titel, umfasst, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll), dehnt: !!erste.dehnt };
+        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: meiste.titel, umfasst, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll), dehnt: !!erste.dehnt, zeitweise };
       });
     }
 

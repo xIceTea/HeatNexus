@@ -21,7 +21,7 @@ from ..const import DOMAIN
 from ..exceptions import WindhagerWriteError, mit_text
 from .laufzeit import Sammler, befund_holen
 from .pflegelauf import beschreibungen
-from .ruecknahme import IN_DER_FRIST
+from .ruecknahme import JE_STUNDE
 
 
 def _zaehler(hass: HomeAssistant) -> Iterator[tuple[str, Sammler, dict[str, Any]]]:
@@ -60,7 +60,7 @@ async def _antwort(hass: HomeAssistant) -> dict[str, Any]:
             "einheit": b.get("unit") or "",
             "anlage": c.label or c.host,
             # Bis zu diesem Betrag lässt sich ein Nachtrag nicht zurücknehmen.
-            "klein": IN_DER_FRIST.get(gnmn_aus_oid(b["oid"]) or ""),
+            "klein": JE_STUNDE.get(gnmn_aus_oid(b["oid"]) or ""),
         }
         if not (nachtraege := sammler.archiv.nachtraege.get(b["oid"])):
             continue

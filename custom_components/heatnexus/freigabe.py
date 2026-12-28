@@ -15,7 +15,7 @@ def _ganzzahl(wert: object) -> str | None:
     """`3.0` und `3` gelten als derselbe Schaltwert."""
     try:
         return str(int(float(str(wert))))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 

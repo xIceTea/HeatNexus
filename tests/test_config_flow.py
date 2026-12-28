@@ -106,7 +106,7 @@ async def test_ein_falscher_port_meldet_keine_verbindung(formulare, monkeypatch,
 async def test_die_pruefung_fragt_am_angegebenen_port(formulare, monkeypatch):
     gefragt: list[str] = []
 
-    async def get(self, url, semaphore=None):
+    async def get(self, url, semaphore=None, frist=None):
         gefragt.append(url)
         return [{"neuronId": "k", "functions": []}], 200
 
@@ -355,7 +355,11 @@ async def test_speichern_setzt_die_gemeinsame_sprache_in_jedem_eintrag(flow, mon
 
     assert ergebnis["data"][CONF_SPRACHE] == "en"
     assert ergebnis["data"][CONF_SPRACHE_ANLAGE] == "de"
-    assert geschrieben == {"b": {CONF_SPRACHE: "en", CONF_SPRACHE_ANLAGE: "nl", "x": 1}}
+    # Auch die Wahl der Vorlagen ist gemeinsam, hier keine.
+    assert geschrieben == {
+        "b": {CONF_SPRACHE: "en", CONF_SPRACHE_ANLAGE: "nl", "x": 1, "vorlagen": []},
+        "c": {CONF_SPRACHE: "en", "vorlagen": []},
+    }
 
 
 def test_die_umstellung_beim_start_schreibt_jeden_eintrag(monkeypatch):

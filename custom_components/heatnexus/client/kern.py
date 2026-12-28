@@ -152,8 +152,15 @@ class WindhagerHttpClient(
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
+    def _zaehlerpruefung_anlegen(self) -> None:
+        """Zähler, ihr letzter Stand und die, deren kleinerer Stand noch auf Bestätigung wartet."""
+        self._zaehler: set[str] = set()
+        self._zaehlerstand: dict[str, float] = {}
+        self._rueckschritte: set[str] = set()
+
     def _objekte_anlegen(self) -> None:
         """Zeitprogramme und Textobjekte des object-Endpunkts."""
+        self._zaehlerpruefung_anlegen()
         # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
         # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
         # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
@@ -305,6 +312,8 @@ class WindhagerHttpClient(
         self._teilausfall_gemeldet = False
         # Zuletzt gemessene Dauer je gelesenem Wert; bemisst den nächsten Block.
         self._sekunden_je_wert: float | None = None
+        # Adressen ohne Antwort im letzten Durchlauf; sie kommen im nächsten zuletzt.
+        self._ohne_antwort: set[str] = set()
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         self._zaehler_gelesen: dict[str, tuple[float, float]] = {}
@@ -466,7 +475,7 @@ class WindhagerHttpClient(
 
         if self._erkennung_zu_mager(vorheriger):
             self._erkennung_mager = True
-            self.restore_discovery(vorheriger)
+            self.restore_discovery(vorheriger | {"geraeteinfo": self.geraeteinfo})
             self._strukturlauf_gescheitert()
             return
 

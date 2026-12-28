@@ -6,6 +6,8 @@ beim Import Home Assistant lädt.
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -524,6 +526,7 @@ async def _kessel_erkennen(client, monkeypatch) -> dict[str, dict]:
     monkeypatch.setattr(client, "fetch", fetch)
     monkeypatch.setattr(client, "_read_function_menus", menues)
     monkeypatch.setattr(client, "_statische_adressen", keine_positionen)
+    monkeypatch.setattr(client, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(client, "_lade_geraetetexte", keine_texte)
     await client._discover()
     return {d["oid"]: d for d in client.devices if d.get("oid")}
@@ -1271,3 +1274,20 @@ def test_das_puffermodul_fuehrt_seine_betriebsart_als_eigene_entitaet():
     assert art["enum"] == "2/9"
     # Ohne Zusatz behält die Entität die Kennung, die sie vor der Tabelle hatte.
     assert "key_suffix" not in art
+
+
+@pytest.mark.parametrize(
+    ("unten", "geschuetzt", "art"),
+    [
+        ("00:00", False, "time"),
+        ("00:00", True, "string_sensor"),
+        ("01.01.1900", False, "date"),
+        ("01.01.1900", True, "string_sensor"),
+        ("0", True, "sensor"),
+    ],
+)
+@pytest.mark.parametrize("leer", ["-", "-.-", "", None])
+def test_uhrzeit_und_datum_ohne_wert_behalten_ihre_art(client_module, leer, unten, geschuetzt, art):
+    """Eine nicht eingestellte Uhrzeit ist trotzdem eine Uhrzeit, keine Zahl."""
+    meta = {"value": leer, "minValue": unten, "maxValue": "x", "typeId": 4, "writeProt": geschuetzt}
+    assert _resolve(client_module, meta) == art

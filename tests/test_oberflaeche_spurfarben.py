@@ -109,7 +109,7 @@ def test_preis_kosten_und_raeume_haben_ein_breites_fenster():
     """Ein Kennwert ist Zahl, Satz und Bild; Balken von Preis, Kosten und Räumen brauchen mehr Platz."""
     stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")
     assert ".dialog.befund-fenster { max-width: 520px; }" in stil
-    breit = ".dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(720px, 70vw, 1200px); }"
+    breit = ".dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(640px, 55vw, 960px); }"
     assert breit in stil
     fenster = (FRONTEND / "teile" / "befundfenster.js").read_text(encoding="utf-8")
     assert 'const BREIT = [...GELD, "raeume"];' in fenster

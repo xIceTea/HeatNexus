@@ -55,6 +55,7 @@ def laufliste() -> dict:
         "Ältere Läufe stehen eingeklappt",
         "Ohne Läufe keine Liste",
         "Die Erklärung nennt die Liste nur mit Läufen",
+        "„Wirkung der Automatik“ behält die eigene Erklärung",
     ],
 )
 def test_laufliste_im_fenster(laufliste, fall):

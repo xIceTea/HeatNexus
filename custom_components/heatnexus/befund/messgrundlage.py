@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, zahl
+from ..automatik.eingaben import NICHT_ERREICHBAR, ist_thermostat, waermeanforderung, zahl
 from ..automatik.regel import absenkung_laeuft
 from ..automatik.steller import WW_LADUNG
 from ..client.gemeinsam import gleicher_wert
@@ -107,10 +107,7 @@ def anforderung(entity_id: str, zustand: str, attribute: Mapping[str, Any]) -> f
         return None
     if zustand == "off":
         return 0.0
-    if (prozent := zahl(attribute.get("heating_power"))) is not None:
-        return prozent
-    aktion = attribute.get("hvac_action")
-    return None if aktion is None else (100.0 if aktion == "heating" else 0.0)
+    return waermeanforderung(attribute)
 
 
 def abruf(daten: Mapping[str, Any]) -> set[str]:

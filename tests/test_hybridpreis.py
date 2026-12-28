@@ -55,6 +55,7 @@ class Ablage:
     def __init__(self, client) -> None:
         """Leer beginnen."""
         self.daten, self.client, self.beim_sichern = None, client, []
+        self.voll = False
 
     async def alle(self):
         return {self.daten["kennung"]: self.daten} if self.daten else {}
@@ -63,8 +64,11 @@ class Ablage:
         return self.daten or {}
 
     async def sichern(self, daten):
+        if self.voll:
+            return False
         self.daten = dict(daten)
         self.beim_sichern.append((dict(daten), len(self.client.geschrieben)))
+        return True
 
     async def loeschen(self, _kennung):
         self.daten = None
@@ -98,6 +102,27 @@ def ohne_pause(monkeypatch):
     from custom_components.heatnexus import hybridpreis
 
     monkeypatch.setattr(hybridpreis, "RUECKLESEN_PAUSE_S", 0)
+
+
+async def test_ohne_gesicherten_tarif_geht_kein_preis_hinaus():
+    """Nach einem Neustart kennte sonst niemand den alten Tarif; der nächste Takt versucht es neu."""
+    from custom_components.heatnexus.hybridpreis import GRUND_FEHLER, uebergeben
+
+    lauf, client = _lauf()
+    lauf.ablage.voll = True
+    assert await uebergeben(lauf, 0.31, TAG) == GRUND_FEHLER
+    assert client.geschrieben == []
+
+    lauf.ablage.voll = False
+    assert await uebergeben(lauf, 0.31, TAG) is None
+    assert client.geschrieben == [(TARIF, "0.31")]
+    assert lauf.ablage.daten["vorher"] == 0.35
+
+    # Am nächsten Tag gilt weiter der gesicherte Merker mit dem ersten Tarif.
+    lauf.ablage.voll = True
+    assert await uebergeben(lauf, 0.28, MORGEN) == GRUND_FEHLER
+    assert client.geschrieben == [(TARIF, "0.31")]
+    assert (lauf.merker, lauf.ruhe > 0) == (lauf.ablage.daten, True)
 
 
 async def test_ein_schreibvorgang_am_tag_und_der_alte_tarif_kommt_zurueck():
@@ -286,7 +311,8 @@ async def test_eine_wieder_angelegte_steuerung_behaelt_ihren_alten_tarif(hass):
     await hybridpreis.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.werte[TARIF] == "0.35"
-    assert not ir.async_get(hass).issues and await datei.alle() == {}
+    assert not ir.async_get(hass).issues
+    assert await hybridpreis.Ablage(hass, eintrag).alle() == {}
     await eintrag._async_process_on_unload(hass)
 
 

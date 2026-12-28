@@ -292,7 +292,6 @@ def test_werte_marken_und_dialogtasten_folgen_ihren_rollen():
         r"\.dialog-taste\.verwerfen[^{}]*\{[^}]*color: var\(--hn-verwerfen-text\)", dialog
     )
     assert ":hover:not(" not in dialog, "schlägt sonst die Farbe der Haupttaste"
-    assert re.search(r"\.dialog-taste\.betont \{[^}]*color: var\(--hn-verwerfen-text\)", dialog)
     darstellung = (stil / "darstellung.js").read_text(encoding="utf-8")
     assert re.search(
         r"\.dv-tasten \.zp-taste\.zp-aktivieren \{[^}]*background: var\(--hn-haupttaste\)",

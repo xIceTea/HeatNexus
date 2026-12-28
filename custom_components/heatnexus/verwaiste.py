@@ -7,6 +7,7 @@ sofort, entfernt erst auf Ansage: Löschen kostet Name, Bereich und Verlauf.
 
 from __future__ import annotations
 
+from collections.abc import Container
 import logging
 import re
 
@@ -173,7 +174,7 @@ def finden(
     """Einträge, deren Kennung fehlt oder in einer anderen Domäne steht.
 
     Der Plattformwechsel eines Datenpunkts lässt die alte Zeile stehen. Was der
-    Nutzer behalten will, zählt nur mit `behaltene=True`.
+    Nutzer behalten will oder ohne Hinweis ruht, zählt nur mit `behaltene=True`.
     """
     if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
         return []
@@ -188,7 +189,7 @@ def finden(
         # Ohne gelesenen Store ist eine Automatik unbekannt, nicht verwaist.
         if not geladen and AUTOMATIK_MARKE in eintrag.unique_id:
             continue
-        if not behaltene and behalten(eintrag):
+        if not behaltene and ohne_hinweis(eintrag, bekannt):
             continue
         if eintrag.unique_id not in bekannt:
             verwaist.append(eintrag)
@@ -202,6 +203,20 @@ def finden(
 def behalten(eintrag: er.RegistryEntry) -> bool:
     """Ob der Nutzer die Entität ohne Datenpunkt behalten will."""
     return bool(eintrag.options.get(DOMAIN, {}).get(BEHALTEN))
+
+
+def zuwachs_quelle(unique_id: str | None) -> str | None:
+    """Kennung des Werts, zu dem „heute“ oder „seit Start“ gehört, sonst None."""
+    quelle, _, zuwachs = (unique_id or "").rpartition("-")
+    return quelle if zuwachs in ("heute", "start") else None
+
+
+def ohne_hinweis(eintrag: er.RegistryEntry, bekannt: Container[str]) -> bool:
+    """Ob eine Waise ruht, ohne dass der Hinweis sie zählt.
+
+    Zählt ein Wert nicht mehr, entfallen „heute“ und „seit Start“; der Wert selbst kommt weiter.
+    """
+    return behalten(eintrag) or zuwachs_quelle(eintrag.unique_id) in bekannt
 
 
 @callback

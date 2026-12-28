@@ -48,6 +48,8 @@ const vorher = JSON.stringify(woche);
 const mitSamstag = blockEinsetzen(woche, 0, {{ tage: ["Mo", "Tu", "We", "Th", "Fr", "Sa"], punkte: p([[360, 21], [1320, 16]]) }});
 const ganzeWoche = blockEinsetzen(woche, 0, {{ tage: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], punkte: p([[360, 21]]) }});
 const neuerBlock = blockEinsetzen([woche[0]], -1, {{ tage: ["Sa", "Su"], punkte: p([[480, 20]]) }});
+const alleTage = [{{ tage: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], punkte: p([[360, 21], [1320, 17]]) }}];
+const nurWochenende = blockEinsetzen(alleTage, 0, {{ tage: ["Sa", "Su"], punkte: p([[480, 21]]) }});
 const ohneTage = blockEinsetzen(woche, 1, {{ tage: [], punkte: p([[450, 21]]) }});
 
 console.log(JSON.stringify({{
@@ -73,6 +75,7 @@ console.log(JSON.stringify({{
   mit_samstag: mitSamstag.map((b) => b.tage),
   ganze_woche: ganzeWoche.map((b) => b.tage),
   neuer_block: neuerBlock.map((b) => [b.tage, b.punkte]),
+  nur_wochenende: nurWochenende.map((b) => [b.tage, b.punkte.length]),
   ohne_tage: ohneTage.map((b) => b.tage),
   unveraendert: JSON.stringify(woche) === vorher,
 }}));
@@ -187,9 +190,14 @@ def test_ein_tag_wandert_aus_dem_anderen_block(ansicht):
     assert ansicht["mit_samstag"] == [["Mo", "Tu", "We", "Th", "Fr", "Sa"], ["Su"]]
 
 
-def test_ein_block_ohne_tage_faellt_weg(ansicht):
+def test_abgewaehlte_tage_behalten_ihre_schaltzeiten(ansicht):
+    """„täglich“ öffnen und nur das Wochenende ändern: Montag bis Freitag bleiben, wie sie waren."""
+    assert ansicht["nur_wochenende"] == [[["Mo", "Tu", "We", "Th", "Fr"], 2], [["Sa", "Su"], 1]]
+
+
+def test_ein_block_ohne_tage_aendert_nichts(ansicht):
     assert ansicht["ganze_woche"] == [["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]]
-    assert ansicht["ohne_tage"] == [["Mo", "Tu", "We", "Th", "Fr"]]
+    assert ansicht["ohne_tage"] == [["Mo", "Tu", "We", "Th", "Fr"], ["Sa", "Su"]]
 
 
 def test_tage_ohne_block_bekommen_einen_neuen(ansicht):

@@ -7,13 +7,15 @@ from typing import Any
 
 from ..const import FCT_BUFFER, PROGRAMMART, PROGRAMMGRENZEN
 from ..dashboard.anlagen import trifft
-from ..geraete import kaskade, pufferspeicher
+from ..geraete import heizkreis, kaskade, pufferspeicher
 from ..helpers import mustername
 from ..schema import passt as _passt
 from .hilfe import hilfe_zu
 from .muster import (
     BETRIEBSWAHL,
     WARMWASSER,
+    WARMWASSER_GESPERRT_WAHL,
+    WW_BETRIEBSWAHL,
     ZEITPROGRAMM,
     ZIRKULATIONSPROGRAMM,
     ZIRKULATIONSPUMPE,
@@ -184,7 +186,34 @@ WW_PROGRAMM_ADRESSE = "5/61"
 VORLAUFPROGRAMM_ADRESSEN = ("58/78", "58/79", "58/80")
 
 
-def heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, str] | None:
+def heizkreis_fuehrt_warmwasser(teil: dict[str, Any]) -> bool:
+    """Ob die Betriebswahl dieses Heizkreises auch die Warmwasserladung sperrt."""
+    return (
+        teil.get("fct_type") == heizkreis.FCT_TYPE
+        and teil.get("klasse") not in heizkreis.MODELLE_JE_KLASSE
+    )
+
+
+def _ww_sperren(wahl: dict[str, Any], teil: dict[str, Any]) -> tuple[list[str], str]:
+    """Die Texte der Betriebswahl, bei denen kein Warmwasser geladen wird, und der Hinweis dazu."""
+    if wahl.get("adresse") == WW_BETRIEBSWAHL:
+        return (
+            [_auswahltext(wahl, 0, "aus"), _auswahltext(wahl, 1, "standby")],
+            "Wirkt nicht, solange die Betriebswahl auf „Aus“ oder „Standby“ steht.",
+        )
+    if heizkreis_fuehrt_warmwasser(teil):
+        ersatz = {0: "standby", 5: "absenkbetrieb"}
+        return (
+            [_auswahltext(wahl, wert, ersatz[wert]) for wert in WARMWASSER_GESPERRT_WAHL],
+            "Wirkt nicht, solange die Betriebswahl auf „Standby“ oder „Absenkbetrieb“ steht.",
+        )
+    return (
+        [_auswahltext(wahl, 0, "standby")],
+        "Wirkt nicht, solange die Betriebswahl auf „Standby“ steht.",
+    )
+
+
+def heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, Any] | None:
     """Woran hängt, ob ein Programm des Heizkreises gerade gilt.
 
     `3/61`–`3/63` entsprechen den Werten 1–3 der Betriebswahl `3/50`, Standby ist 0.
@@ -196,13 +225,11 @@ def heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[st
     if wahl is None:
         return None
     if adresse == WW_PROGRAMM_ADRESSE:
-        # „WW-Betrieb" heißt nur Warmwasser, „Programm 1–3", „Heizbetrieb" und
-        # „Absenkbetrieb" heißen Heizung und Warmwasser. Übrig bleibt Standby,
-        # und dort nimmt der Kreis nicht einmal einen Ladebefehl an.
+        sperren, hinweis = _ww_sperren(wahl, teil)
         return {
             "entity": wahl["entity_id"],
-            "muster_nicht": _auswahltext(wahl, 0, "standby"),
-            "hinweis": "Wirkt nicht, solange die Betriebswahl auf „Standby“ steht.",
+            "muster_nicht": sperren,
+            "hinweis": hinweis,
             "wahl_name": wahl.get("name") or "",
         }
     nummern = (
@@ -218,7 +245,7 @@ def heizkreis_wirkung(programm: dict[str, Any], teil: dict[str, Any]) -> dict[st
     }
 
 
-def _wirkt_nur_wenn(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, str] | None:
+def _wirkt_nur_wenn(programm: dict[str, Any], teil: dict[str, Any]) -> dict[str, Any] | None:
     """Der Datenpunkt, an dem hängt, ob ein Programm überhaupt etwas bewirkt.
 
     **Die Anlage führt zwei Zirkulationsprogramme.** In der Herstellerdatei
