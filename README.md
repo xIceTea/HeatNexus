@@ -85,10 +85,12 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Thermostat je Heizkreis:** Die befristete Vorgabe arbeitet wie in der Windhager-App.
 - **Automatik je Heizkreis:** Sie legt an milden Tagen eine Heizpause ein, senkt bei Sonne ab und lernt das Haus. Die adaptive Heizkurve folgt den Raumthermostaten.
 - **Auswertung und Wartung:** Sie zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und nennen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
+- **Brennerläufe:** An BioWIN und PuroWIN steht jeder Lauf mit Dauer und, soweit bekannt, dem Grund für das Ende.
+- **Strompreis und Heizkosten:** An AeroWIN und BioWIN siehst du günstige Stunden und die Kosten der Wärme je Erzeuger.
 - **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
 - **Wärmepumpe und Hybrid:** AeroWIN und Hybridmanager liefern Leistung, COP, SG Ready, Silentmode und Kostenvergleich. Der Energy Pilot nimmt die Strompreise aus Home Assistant (Vorschau).
 - **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
-- **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
+- **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät. Ab Software 3.3.0 kommen viele Werte über Modbus TCP, wenn der Modbus-Server eingeschaltet ist.
 - **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung, Anlagenteile ohne Werte und Module, deren Uhr falsch geht.
 - **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert. Das Dashboard schaltest du in den Einstellungen ein.

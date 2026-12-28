@@ -85,10 +85,12 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 - **Thermostat per heating circuit:** The timed override works as in the Windhager app.
 - **Automation per heating circuit:** It pauses heating on mild days, lowers the temperature in sunshine and learns the house. The adaptive heating curve follows the room thermostats.
 - **Analysis and maintenance:** They show care dates, report warmer flue gas since cleaning and tell how long the fuel lasts. On the heat pump the analysis compares the efficiency grade with the state after the last evaporator cleaning.
+- **Burner runs:** On BioWIN and PuroWIN every run is listed with its duration and, where known, the reason it ended.
+- **Electricity price and heating costs:** On AeroWIN and BioWIN you see cheap hours and the cost of heat per heat source.
 - **Deliveries:** On the “Maintenance” tab you enter deliveries, also in bags. They give stock, consumption and costs per year.
 - **Heat pump and hybrid:** AeroWIN and hybrid manager provide power, COP, SG Ready, silent mode and a cost comparison. The Energy Pilot takes electricity prices from Home Assistant (preview).
 - **Menu view:** It shows the operating levels of a device as on the control panel, including the service and factory level for a limited time.
-- **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device.
+- **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device. From software 3.3.0, many values arrive via Modbus TCP when the Modbus server is switched on.
 - **Faults:** They appear in plain text with remedies, plus the message list of the control panel.
 - **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller, system parts without values and modules whose clock is wrong.
 - **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides. Switch the dashboard on in the settings.
