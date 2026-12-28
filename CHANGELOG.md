@@ -34,7 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
 - Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
 - Zeitprogramme: Eingaben bleiben stehen, wenn inzwischen andere Tage desselben Programms gespeichert wurden.
-- „Im Blick“: Ein Wert, der vor dem Laden der Auswertung hinzukommt, verdrängt die übrigen nicht mehr.
+- „Im Blick“: Werte lassen sich erst hinzufügen, wenn die Auswertung geladen ist.
 - Einstellungen: Bricht beim Hinzufügen einer Steuerung die Verbindung ab, stimmt jetzt die Meldung.
 - Wartung: Ein Fehler beim Nachtragen oder Befüllen wird nur noch einmal gemeldet.
 - Wärmequellen: Eine nachgetragene Reinigung überschreibt keinen später gesetzten Rest mehr.
