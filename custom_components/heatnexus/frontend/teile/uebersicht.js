@@ -572,7 +572,7 @@ export const UebersichtMixin = (Basis) =>
     const zustand = (kreis) => this._zustand(kreis.automatik) || {};
     if (!kreise.some((kreis) => this._hatWert(kreis.automatik))) return KEIN_WERT;
     const merkmale = (kreis) => zustand(kreis).attributes || {};
-    const aus = (kreis) => zustand(kreis).state === "programm" && !!merkmale(kreis).heizkreis_aus;
+    const aus = (kreis) => ["programm", "aus"].includes(zustand(kreis).state) && !!merkmale(kreis).heizkreis_aus;
     const offen = (kreis) => !!merkmale(kreis).nicht_geschrieben;
     const stand = (kreis) => {
       const { gilt } = merkmale(kreis);

@@ -43,6 +43,7 @@ wenn dort Vorabversionen zugelassen sind.
 - BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
 - Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
+- Übersicht: Abgeschaltete Heizkreise stehen auch ohne laufende Automatik als „aus“ da.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
 - Steuerung: Temperaturen haben wie in der Übersicht eine Nachkommastelle.
 - Schaubild: In schmalen Karten verdecken die Werte die Solaranlage nicht mehr.
