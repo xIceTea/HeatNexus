@@ -1225,7 +1225,7 @@
         "step": {
           "confirm": {
             "title": "Entiteiten zonder waarden",
-            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. HeatNexus heeft ze daarom uitgeschakeld.\n\nSommige waarden bestaan alleen in bepaalde bedrijfsmodi. Entiteiten die je behoudt, lopen met hun geschiedenis door zodra de waarde terugkomt.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
+            "description": "De installatie levert voor {anzahl} entiteiten geen waarde meer. HeatNexus heeft ze daarom uitgeschakeld.\n\nSommige waarden bestaan alleen in bepaalde bedrijfsmodi. Entiteiten die je behoudt, lopen met hun geschiedenis door zodra de waarde terugkomt. Sommige waarden staan nu in een nieuwe entiteit, bijvoorbeeld als tijdveld.\n\nBij het verwijderen gaan je eigen naam, pictogram, ruimte en geschiedenis verloren.\n\n{liste_anfang}Entiteiten tonen{liste_ende}",
             "menu_options": {
               "loeschen": "Entiteiten verwijderen",
               "behalten": "Entiteiten behouden"

@@ -39,7 +39,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Brennstoff: „Verbrauch je Tag“ zeigt Mengen ab 1 auf Englisch mit Dezimalpunkt.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
-- BioWIN: Uhrzeiten ohne eingestellten Wert, etwa „Beginn Sperrzeit“, sind jetzt eigene Uhrzeitfelder.
+- BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
 - Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
