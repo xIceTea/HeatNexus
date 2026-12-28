@@ -85,6 +85,15 @@ const kessel = { art: "kesseltemperatur", status: "hinweis", wert: 57, einheit: 
 const spur = element._spurFolge(kessel);
 pruefen(spur.stuecke.length === 2 && spur.stuecke[1].tipp.includes("57") && element._befundBeisatz(kessel).includes("Modulation") && element._befundHilfe(kessel).includes("60\u202f°C"), "Kesseltemperatur mit Spur, Beisatz und Erklärung", spur);
 
+// Vierzehn Tage ergeben sieben Stücke zu zwei Tagen.
+const grenzwert = (art, werte) => element._spurFolge({ art, status: "unauffaellig", angaben: { je_tag: werte.map((w, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, w]) } }).stuecke;
+for (const art of ["wp_starts", "wp_volumenstrom", "wp_eheizung"]) {
+  const ruhig = grenzwert(art, Array(14).fill(0));
+  pruefen(ruhig.length === 7 && ruhig.every((s) => s.ton === "var(--zp-aus)"), `${art}: Tage mit 0 bleiben leer`, ruhig);
+  const hoch = grenzwert(art, [0, 4, ...Array(12).fill(0)]);
+  pruefen(hoch[0].tipp.includes(" 4") && hoch[0].ton.includes("100%") && hoch[1].ton === "var(--zp-aus)", `${art}: ein Stück zeigt den höchsten Tag`, hoch);
+}
+
 const kalt = { ...kessel, angaben: { ...kessel.angaben, kalt: ["2026-10-02", 90] }, vergleich: { einstellungen: [["Sollwert für Error 3980", 50, "°C"]] } };
 const kaltZeile = element._befundVergleichszeilen(kalt).map(([name, wert]) => `${name}: ${wert}`);
 pruefen(element._befundBeisatz(kalt) === "zuletzt 90\u202fmin nahe der Mindesttemperatur" && kaltZeile.join() === "Nahe der Mindesttemperatur: 90\u202fmin am 02.10.2026" && element._befundHilfe(kalt).includes("Sollwert für Error 3980 50") && element._befundHilfe(kalt).includes("Kessel-Minimaltemperatur wird nicht erreicht") && !element._befundHilfe(kessel).includes("Minimaltemperatur"), "Ein Kessel nahe der Mindesttemperatur nennt Dauer, Tag und Einstellung", [element._befundBeisatz(kalt), kaltZeile, element._befundHilfe(kalt)]);
@@ -96,5 +105,8 @@ pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySele
 
 pruefen(element._befundLaeufe(befund({ laufliste: [] })) === null && element._befundLaeufe(befund({})) === null, "Ohne Läufe keine Liste", null);
 pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("stehen die Brennerläufe") && !element._befundHilfe(befund({})).includes("stehen die Brennerläufe"), "Die Erklärung nennt die Liste nur mit Läufen", null);
+
+const wirkung = { art: "starts", status: "unauffaellig", angaben: { laufzeit: { prozent: -5 }, starts: { prozent: -12 } } };
+pruefen(!element._befundHilfe(wirkung).includes("bis zur nächsten Reinigung") && element._befundHilfe(wirkung) !== "", "„Wirkung der Automatik“ behält die eigene Erklärung", element._befundHilfe(wirkung));
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

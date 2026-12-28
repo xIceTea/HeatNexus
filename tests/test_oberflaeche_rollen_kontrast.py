@@ -217,6 +217,18 @@ def test_schrift_auf_dem_hauch_einer_stelle_haelt(stand, stelle):
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
+@pytest.mark.parametrize("klasse", ["unter", "am", "leicht", "ueber"])
+def test_der_anteil_im_balken_eines_raums_bleibt_lesbar(stand, klasse):
+    regeln = _regeln(stand["stil"])
+    schrift = regeln[f".befund-stapel > .{klasse}"]["color"]
+    grund = regeln[f".befund-stapel .{klasse}"]["background"]
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        umgebung = {**_variablen(_regeln(stand["stil"])[":host"]), **umgebung}
+        paare.append((name, _kontrast(_wert(schrift, umgebung), _wert(grund, umgebung))))
+    assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
 @pytest.mark.parametrize(("zustand", "rolle"), [("heizpause", "at"), ("nur_ww", "ww")])
 def test_zustandsmarken_faerben_nur_den_punkt(stand, zustand, rolle):
     """Schrift in at oder ww erreicht auf hellem Hauch keine 4,5:1; wie HA-Chips trägt nur der Punkt die Farbe."""

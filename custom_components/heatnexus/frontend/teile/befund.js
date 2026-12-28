@@ -15,18 +15,19 @@ import { kalenderdatumText, kurzdatumText } from "./zeit.js";
 const FORTSCHRITT_TEXTE = {
   tage: "Das Datum lässt sich erst nach {m} Tagen schätzen. Stand: {n} von {m}.",
   heiztage: "Dafür braucht es Heiztage. Stand: {n} von {m}.",
-  sommertage: "Zuerst zählen Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter kommt keiner dazu.",
-  vergleichstage: "Verglichen werden Tage mit ähnlicher Außentemperatur, frühere mit den letzten vier Wochen. Stand: {n} von {m}.",
+  sommertage: "HeatNexus braucht zuerst Tage ab 18\u202f°C außen, an denen nicht geheizt wird. Stand: {n} von {m}. Im Winter gibt es solche Tage nicht.",
+  vergleichstage: "HeatNexus vergleicht die letzten vier Wochen mit früheren Tagen, an denen es draußen ähnlich warm war. Stand: {n} von {m}.",
 };
 
 // Gründe ohne Tagesziel; den kurzen Text der Kachel trägt `fortschritt.js`.
 const GRUND_TEXTE = {
+  tpe: "Braucht die Temperatur oben im Puffer.",
   heiztage: "Erscheint nach dem ersten Heiztag.",
   naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
   schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
   verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
   messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
-  sockel: "Zuletzt lag die Wärme nicht über dem Sockel, der auch ohne Heizen anfällt.",
+  sockel: "Zuletzt hat die Anlage nicht mehr Wärme erzeugt als an Tagen ohne Heizung.",
   ungenau: "Das Hausmodell weicht noch zu weit von der Messung ab. Es gilt, sobald der Fehler klein genug ist.",
 };
 
@@ -88,7 +89,7 @@ const TITEL = {
 };
 
 const HILFE_ABGAS =
-  "Die Karte zeigt, ob sich am Wärmetauscher Belag bildet. Dann steigt die Abgastemperatur gegenüber den ersten 14 Tagen nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Jeder Millimeter Asche kostet laut Windhager etwa 5\u202f% Brennstoff. Eine Reinigung entfernt den Belag.";
+  "Die Karte zeigt, ob sich am Wärmetauscher Belag bildet. Dann steigt die Abgastemperatur gegenüber den ersten 14 Tagen nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Beim LogWIN kostet jeder Millimeter Asche laut Windhager etwa 5\u202f% Brennstoff. Eine Reinigung entfernt den Belag.";
 
 const HILFE_BRENNSTOFF =
   "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Stimmt er nicht mit dem Lager überein, trage den gezählten Vorrat ein. Beim LogWIN zählt jeder Anheizvorgang mit der eingestellten Füllmenge. Der LogWIN Klassik fasst 37\u202fkg Buche.";
@@ -97,10 +98,10 @@ const HILFE_WAERMEPUMPE =
   "Die Karte zeigt, ob die Wärmepumpe schlechter arbeitet als nach der letzten Reinigung des Verdampfers. Das Wetter ist herausgerechnet. Ab 10\u202f% Verlust erscheint ein Hinweis. Dann den Verdampfer auf Laub und Schmutz prüfen.";
 
 const HILFE_PFLEGE =
-  "Das Datum schätzt, wann die nächste Pflege fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
+  "Das Datum zeigt, wann die nächste Pflege voraussichtlich fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
 const HILFE_WARTUNG =
-  "Fällig ist die Wartung, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ nennt Windhager drei Monate Frist. Steht auf der Prüfplakette ein früheres Datum, gilt dieses. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
+  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Am Gas- und Ölkessel gelten immer zwölf Monate. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor.";
 
 const HILFE_ASCHEAUSTRAGUNG =
   "Der Kessel trägt die Asche nach einer festen Brennstoffmenge selbst aus, du musst nichts tun. Das Datum folgt aus dem Verbrauch der letzten 14 Tage.";
@@ -140,9 +141,9 @@ const HILFE = {
   kesseltemperatur:
     "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in den letzten 28 Heiztagen erreicht hat. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
   starts:
-    "Die Karte zeigt, ob die Automatik Brennerstarts spart. Während der Messung greift sie eine Woche lang ein und rechnet in der nächsten nur. Aus dem Vergleich entsteht das Ergebnis. Es erscheint erst, wenn der Unterschied statistisch gesichert ist.",
+    "Die Karte vergleicht die Brennerstarts in Wochen mit und ohne Eingriffe der Automatik. Ein Ergebnis erscheint, wenn der Unterschied größer ist als die übliche Schwankung. In den ersten Wochen kann es Zufall sein. Heizen Ofen, Solar oder ein zweiter Kessel mit, verfälscht das den Vergleich.",
   energie:
-    "Die Karte zeigt, wie viel Wärme die Anlage je Gradtag erzeugt. Das Wetter ist damit herausgerechnet, und Jahre lassen sich vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme als im Vorjahr. Er gilt für die ganze Anlage.",
+    "Die Karte zeigt, wie viel Wärme dieser Kessel je Gradtag erzeugt. Das Wetter ist herausgerechnet, Jahre lassen sich also vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme. Wärme aus Wärmepumpe, Solar oder Ofen fehlt in der Zahl.",
   pflege_reinigung: HILFE_PFLEGE,
   pflege_hauptreinigung: HILFE_PFLEGE,
   pflege_wartung: HILFE_WARTUNG,
@@ -160,7 +161,7 @@ const HILFE = {
   wp_volumenstrom:
     "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.",
   wp_eheizung:
-    "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.",
+    "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Läuft die E-Heizung lange, deckt die Wärmepumpe den Bedarf nicht allein oder arbeitet nicht richtig. Dann ihre Funktion prüfen lassen.",
   pufferlage:
     "Die Karte zeigt, unter welcher Temperatur oben der Puffer Wärme anfordert. Hat er gerade keinen Sollwert, steht dort die Schwelle, die bei einer Anforderung gilt. Der Trend zeigt, wie sich die Temperatur oben in der letzten halben Stunde geändert hat.",
 };
@@ -208,9 +209,10 @@ export const BefundMixin = (Basis) =>
           if (!this._abgebaut && !this._zeitgeberListe.has(this._befundTakt)) {
             this._befundTakt = this._takt(() => this._befundAltern(), BEFUND_PRUEFEN_MS);
           }
-          if (this._befundUeberholt) {
-            this._befundUeberholt = false;
-            this._befund = undefined;
+          if (this._befundUeberholt || this._befundNochmal) {
+            // Nach eigenem Schreiben bleibt der gezeigte Stand stehen, bis der nächste Abruf den neuen bringt.
+            this._befund = this._befundUeberholt ? undefined : vorher;
+            this._befundUeberholt = this._befundNochmal = false;
             this._befundLaden();
             return;
           }
@@ -229,6 +231,12 @@ export const BefundMixin = (Basis) =>
           }
           this._hilfeZielZeigen();
         });
+    }
+
+    /** Nach eigenem Schreiben oder dem ersten Einlesen laden; ein laufender Abruf trägt noch den alten Stand, ihm folgt gleich ein zweiter. */
+    _befundNachSchreiben() {
+      this._befundNochmal = Boolean(this._befundLaeuft);
+      this._befundLaden();
     }
 
     /** Den Stand holen, wenn er fehlt oder alt ist; nach einem Fehlschlag kommt der nächste Versuch von selbst. */
@@ -284,7 +292,14 @@ export const BefundMixin = (Basis) =>
 
     /** Ganze Zahlen ohne Nachkommastelle, sonst wie in der Automatik. */
     _befundZahl(wert, stellen = 1) {
-      return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
+      // 0,57 × 100 ergibt 56,99999999999999.
+      const glatt = wert === null ? null : Math.round(Number(wert) * 1e6) / 1e6;
+      return this._dezimal(zahl(glatt, Number.isInteger(glatt) ? 0 : stellen));
+    }
+
+    /** Menge je Tag mit drei Nachkommastellen; `_dezimal` hielte sie ab 1 für Tausender. */
+    _lagermenge(wert) {
+      return this._zahlText(wert, Number.isInteger(Number(wert)) ? 0 : 3);
     }
 
     /** Tag, Monat und Jahr in der Sprache des Panels. */
@@ -299,7 +314,8 @@ export const BefundMixin = (Basis) =>
 
     /** Eine Pflege, deren Betriebsstunden HeatNexus selbst zählt; ohne Rest kennt nur die Eingabe sie. */
     _befundNachLaufzeit(b) {
-      return Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
+      // Auch „Wirkung der Automatik“ führt `laufzeit`, dort als Vergleich.
+      return b.art.startsWith("pflege_") && Boolean((b.angaben || {}).laufzeit || (b.eingabe || {}).rest);
     }
 
     _befundTitel(b) {
@@ -746,7 +762,7 @@ export const BefundMixin = (Basis) =>
 
     _befundGrund(b) {
       const a = b.angaben || {};
-      if (b.grund === "aussen") return this._t("An keinem Heiztag lag das Tagesmittel außen unter der Heizgrenze der Gradtagzahl. Vermutlich misst der Außenfühler zu warm, etwa in einem Raum oder in der Sonne.");
+      if (b.grund === "aussen") return this._t("Laut Außenfühler war es an keinem Heiztag kalt genug für diesen Vergleich. Vermutlich misst er zu warm, etwa weil er in einem Raum oder in der Sonne hängt.");
       if (b.fortschritt) {
         const { stand: n, ziel: m, art } = b.fortschritt;
         const muster = b.art === "waermespeicher" ? "Das Hausmodell gilt erst nach {m} Vergleichstagen. Stand: {n} von {m}." : FORTSCHRITT_TEXTE[art];
@@ -758,11 +774,11 @@ export const BefundMixin = (Basis) =>
       if (b.art === "starts" && b.grund === "messung") return this._t("Die Wirkung zeigt sich erst im Vergleich von Wochen. Der Schalter „Wirkung messen“ steht im Reiter Automatik unter Einstellungen › Wirkung.");
       if (b.art === "starts" && b.grund === "wochen") {
         const w = a.wochen || {};
-        return this._tMit("Noch nicht messbar. Bisher zählen {s} Wochen mit Schreiben und {h} Wochen, in denen die Automatik nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
+        return this._tMit("Noch kein Ergebnis. Bisher zählen {s} Wochen, in denen die Automatik eingreift, und {h} Wochen, in denen sie nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
       }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
       if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
-      if (b.grund === "vorrat") return this._t("Dafür fehlt der Vorrat im Lager. Er lässt sich hier eintragen.");
+      if (b.grund === "vorrat") return this._t("Trage ein, wie viel Brennstoff im Lager ist. Dann siehst du, wie lange er reicht.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");
       if (b.grund === "pflege") return this._t("Die Steuerung meldet keinen Restwert.");
@@ -795,7 +811,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "heizgrenze") return this._befundUrteil(b);
       if (b.art === "pufferlage") {
         if (a.fall === "sollsprung") return this._t("Sollwert über die Temperatur oben gestiegen");
-        return this._t(a.fall === "unter" ? "unter der Schwelle" : "über der Schwelle");
+        return this._t(a.fall === "unter" ? "gegenüber der Schwelle" : "über der Schwelle");
       }
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         const n = this._befundZahl(a.starts_tag);
@@ -807,13 +823,13 @@ export const BefundMixin = (Basis) =>
         {
           waermespeicher: "Zeitkonstante",
           raeume: "der Heizstunden am Ziel oder darüber",
-          naechte: "am Morgen über dem Absenkziel",
+          naechte: "am Morgen gegenüber dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
           kesseltemperatur: "in der Modulation, in den letzten 28 Heiztagen",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
-          abgas: "mehr als nach der Reinigung",
-          abgasverlust: "Prozentpunkte mehr Abgasverlust",
+          abgas: b.wert < 0 ? "gegenüber der Zeit nach der Reinigung" : "mehr als nach der Reinigung",
+          abgasverlust: b.wert < 0 ? "Prozentpunkte Abgasverlust" : "Prozentpunkte mehr Abgasverlust",
           arbeitszahl: "Gütegrad gegenüber Bezug",
           wp_starts: "höchstens, in den letzten 14 Tagen",
           wp_volumenstrom: "längste Dauer am Stück, in den letzten 14 Tagen",
@@ -858,7 +874,7 @@ export const BefundMixin = (Basis) =>
         [b.art === "laufzeit" ? a.starts_tag : null, "Starts am Tag", (w) => this._befundZahl(w)],
         [b.art === "laufzeit" ? a.anteil_kurz : null, "Läufe unter der Minimalen Laufzeit", (w) => `${this._befundZahl(w * 100, 0)}\u202f%`],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
-        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._befundZahl(w, 3)}\u202f${a.einheit || ""}`.trim()],
+        [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._lagermenge(w)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
         [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
@@ -1009,7 +1025,7 @@ export const BefundMixin = (Basis) =>
       const woche = ([montag, block, stunden, zahl]) => [
         stunden,
         this._tMit(block === "haette" ? "Woche ab {datum}, nur gerechnet" : "Woche ab {datum}", { datum: this._kalenderdatum(montag) }),
-        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._befundZahl(n)}\u202fh`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
+        (h) => [...(Object.entries(h).map(([z, n]) => `${this._t(ZUSTAENDE[z] || z)} ${this._tMit("{h}\u202fh", { h: this._befundZahl(n) })}`)), ...anzahl(zahl)].join(" · ") || this._t("kein Eingriff"),
       ];
       const komfort = (wert) => this._tMit("{k}\u202fK·h je Woche", { k: this._befundZahl(wert) });
       return [
@@ -1028,7 +1044,7 @@ export const BefundMixin = (Basis) =>
     _befundBild(b) {
       const a = b.angaben || {};
       const lang = (reihe) => (reihe || []).length > SPUR_STUECKE;
-      if (b.art === "waermespeicher" && a.nacht) return this._bildNacht(b.wert, a.nacht);
+      if (b.art === "waermespeicher" && a.nacht && a.nacht.nach < a.nacht.von) return this._bildNacht(b.wert, a.nacht);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Stunden unter Soll", (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
@@ -1111,11 +1127,11 @@ export const BefundMixin = (Basis) =>
         svg("circle", { cx: x(8), cy: y(f(8)), r: 5, class: "punkt" }),
         svg("text", { x: x(8) + 10, y: y(f(8)) - 8 }, `${this._befundZahl(f(8))}\u202f°C`),
         svg("text", { x: 20, y: 106 }, this._t("jetzt")),
-        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, "+8\u202fh"),
-        svg("text", { x: 340, y: 106, "text-anchor": "end" }, "+24\u202fh")
+        svg("text", { x: x(8), y: 106, "text-anchor": "middle" }, this._tMit("{h}\u202fh", { h: "+8" })),
+        svg("text", { x: 340, y: 106, "text-anchor": "end" }, this._tMit("{h}\u202fh", { h: "+24" }))
       );
       for (let t = 0; t <= 24; t += 2) {
-        const zeit = t ? `+${t}\u202fh` : this._t("jetzt");
+        const zeit = t ? this._tMit("{h}\u202fh", { h: `+${t}` }) : this._t("jetzt");
         s.appendChild(this._befundPunkt(feld, x(t), y(f(t)), "stelle", this._tMit("{zeit}: {wert}\u202f°C", { zeit, wert: this._befundZahl(f(t)) }), 3));
       }
       return this._befundFertig(feld, s, [360, 110], [20, 340, 10, 90]);
@@ -1134,14 +1150,15 @@ export const BefundMixin = (Basis) =>
         const ziele = [];
         ["unter", "am", "leicht", "ueber"].forEach((klasse) => {
           if (!w[klasse]) return;
-          const teil = knoten("span", `${klasse} ablesbar`);
+          const teil = knoten("span", `${klasse} befund-stueck ablesbar`);
+          teil.appendChild(knoten("span", "befund-anteil", `${w[klasse]}\u202f%`));
           teil.style.width = `${w[klasse]}%`;
           ziele.push([teil, this._tMit("{raum}: {p}\u202f% {klasse}", { raum: name, p: w[klasse], klasse: this._t(klassen[klasse]) })]);
           stapel.appendChild(teil);
         });
         flaeche.appendChild(stapel);
         strichAnbringen(flaeche, ziele, { beschriftung: name });
-        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", `${w.stunden}\u202fh`));
+        zeile.append(knoten("span", null, name), flaeche, knoten("span", "befund-leise", this._tMit("{h}\u202fh", { h: w.stunden })));
         feld.appendChild(zeile);
       });
       return feld;
@@ -1171,18 +1188,19 @@ export const BefundMixin = (Basis) =>
     _bildBalken(eintraege, mitte, text, { einheit = "", mal = 1, bezug = null } = {}) {
       const feld = this._befundFeld();
       const s = svg("svg", { viewBox: "0 0 360 112" });
-      const werte = eintraege.map(([, wert]) => wert || 0);
+      const werte = eintraege.map(([, wert]) => wert ?? null);
       const mitBezug = typeof bezug === "number";
-      const hoch = Math.max(1, ...werte, mitBezug ? bezug : 0);
+      const hoch = Math.max(1, ...werte.map((wert) => wert || 0), mitBezug ? bezug : 0);
       const breite = 356 / werte.length;
       werte.forEach((wert, i) => {
-        const h = (wert / hoch) * 90;
         const g = svg("g");
-        g.append(
-          svg("rect", { x: 2 + i * breite, y: 4, width: breite, height: 104, class: "treffer" }),
-          svg("rect", { x: 2 + i * breite + 0.5, y: 108 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: "balken menge" })
-        );
-        this._befundAblesbar(feld, g, text(eintraege[i][0], wert));
+        g.append(svg("rect", { x: 2 + i * breite, y: 4, width: breite, height: 104, class: "treffer" }));
+        if (wert !== null) {
+          const h = (wert / hoch) * 90;
+          g.append(svg("rect", { x: 2 + i * breite + 0.5, y: 108 - h, width: Math.max(1, breite - 1), height: Math.max(wert ? 1.5 : 0, h), rx: 1.5, class: "balken menge" }));
+        }
+        const [tag] = eintraege[i];
+        this._befundAblesbar(feld, g, wert === null ? this._tMit("{datum}: kein Wert", { datum: this._kurzdatum(tag) }) : text(tag, wert));
         s.appendChild(g);
       });
       s.append(svg("line", { x1: 2, x2: 358, y1: 108, y2: 108, class: "achse" }), svg("text", { x: 2, y: 12 }, `${this._befundZahl(hoch * mal, 0)}\u202f${einheit}`.trim()));
@@ -1201,7 +1219,7 @@ export const BefundMixin = (Basis) =>
       const s = svg("svg", { viewBox: "0 0 360 150" });
       const ats = punkte.map(([at]) => at);
       const lo = Math.floor(Math.min(...ats));
-      const hi = Math.ceil(Math.max(...ats)) || lo + 1;
+      const hi = Math.max(lo + 1, Math.ceil(Math.max(...ats)));
       const kwhMax = Math.max(1, ...punkte.map(([, k]) => k));
       const x = (v) => 64 + ((v - lo) / Math.max(1, hi - lo)) * 286;
       const y = (v) => 128 - (v / kwhMax) * 112;

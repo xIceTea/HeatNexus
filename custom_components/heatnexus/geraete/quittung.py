@@ -52,7 +52,7 @@ def tasten(zaehler: tuple[str, str, str]) -> list[dict]:
             "press_value": "2",
             "key_suffix": "hauptreinigung",
             "category": "config",
-            "icon": "mdi:broom",
+            "icon": "mdi:vacuum",
         },
         {
             "oid": "/39/94/0",

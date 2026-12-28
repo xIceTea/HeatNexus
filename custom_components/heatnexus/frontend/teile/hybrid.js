@@ -81,7 +81,7 @@ export const HybridMixin = (Basis) =>
     const kosten = this._hybridZahl(w.kosten);
     const heizwert = this._hybridZahl(w.heizwert);
     const wirkungsgrad = this._hybridZahl(w.wirkungsgrad);
-    if (kosten === null || !heizwert || !wirkungsgrad) return null;
+    if (!kosten || !heizwert || !wirkungsgrad) return null;
     return kosten / 1000 / (heizwert * (wirkungsgrad / 100));
   }
 

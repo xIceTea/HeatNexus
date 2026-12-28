@@ -131,7 +131,7 @@ const ergebnis = {};
   const offen = (passt) => {
     const { element } = bauen();
     const zeile = () => [globalThis.document.createElement("button"), "k"];
-    element._wahlfenster({ titel: "Im Blick", hinweis: "", gewaehlt: () => false, gruppen: element._wahlgruppen(passt ? [zeile()] : [], [zeile()]) });
+    element._wahlfenster({ titel: "Im Blick", hinweis: "", gewaehlt: () => new Set(), gruppen: element._wahlgruppen(passt ? [zeile()] : [], [zeile()]) });
     return Boolean(element.shadowRoot.querySelector(".imblick-weitere").open);
   };
   ergebnis.weitere = { allein: offen(false), daneben: offen(true) };

@@ -35,7 +35,6 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
-from homeassistant.helpers.storage import Store
 import voluptuous as vol
 
 from . import (
@@ -58,7 +57,6 @@ from .const import (
     CONF_UPDATE_INTERVAL,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
-    DISCOVERY_STORE_VERSION,
     DOMAIN,
     GRUPPE_INDIVIDUELL,
     LAUFZEIT_VORGABE,
@@ -71,7 +69,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .energy_pilot import einschalten_vormerken
-from .erkennungsstand import ausstehend, laufzeitdaten, store_key
+from .erkennungsstand import ausstehend, laufzeitdaten, stand_vergessen
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
 from .formulare import (
     adresse_lesen,
@@ -80,6 +78,7 @@ from .formulare import (
     modbus_vorschau,
     normalize_options,
     port_abschnitt,
+    seriennummern_der_antwort,
     validate_connection,
     wert_lesen,
     zusammenfassung,
@@ -254,36 +253,42 @@ async def _gleiche_steuerung(
     Ist ihre Seriennummer unbekannt, darf die Antwort zu keiner anderen Steuerung des Eintrags
     gehören und seiner Kennung nicht widersprechen; meldet die Antwort keine, ist nichts zu prüfen.
     """
-    if not (neu := anlagenkennung(struktur)):
+    if not (neu := seriennummern_der_antwort(struktur)):
         return True
     nummern = await steuerungen.seriennummern(hass, entry)
     if host in nummern:
-        return neu == nummern[host]
+        return _gehoert_dazu(entry, host, nummern[host], neu)
     teile = steuerungen.kennungsteile(entry)
     vollstaendig = len(teile) >= len(entry.data.get(CONF_SYSTEMS, []))
-    return neu not in nummern.values() and (neu in teile or not vollstaendig)
+    return neu.isdisjoint(nummern.values()) and (not neu.isdisjoint(teile) or not vollstaendig)
+
+
+def _gehoert_dazu(entry: ConfigEntry, host: str, nummer: str, antwort: set[str]) -> bool:
+    """Ob die Antwort von der Steuerung unter `host` stammt, auch nach Zugang oder Tausch eines Moduls."""
+    return nummer in antwort or not antwort.isdisjoint(
+        steuerungen.laufende_seriennummern(entry, host)
+    )
 
 
 async def _dieselbe_steuerung(
     hass: HomeAssistant, entry: ConfigEntry, host: str, struktur: list
 ) -> bool:
     """Ob die Seriennummer der Antwort zu dieser Steuerung gehört; ohne Seriennummer gilt das nicht."""
-    neu = anlagenkennung(struktur)
-    return bool(neu) and neu == (await steuerungen.seriennummern(hass, entry)).get(host)
+    nummer = (await steuerungen.seriennummern(hass, entry)).get(host)
+    return bool(nummer) and _gehoert_dazu(entry, host, nummer, seriennummern_der_antwort(struktur))
 
 
-def _eintrag_der_steuerung(eintraege: list[ConfigEntry], kennung: str) -> ConfigEntry | None:
-    """Der Eintrag, der die Steuerung mit dieser Seriennummer schon abfragt."""
-    if not kennung:
-        return None
+def _eintrag_der_steuerung(eintraege: list[ConfigEntry], nummern: set[str]) -> ConfigEntry | None:
+    """Der Eintrag, der die Steuerung mit einer dieser Seriennummern schon abfragt."""
     return next(
         (
             e
             for e in eintraege
             if getattr(e, "source", None) != SOURCE_IGNORE
             and (
-                kennung in steuerungen.kennungsteile(e)
-                or any(s.get("kennung") == kennung for s in e.data.get(CONF_SYSTEMS, []))
+                not nummern.isdisjoint(steuerungen.kennungsteile(e))
+                or any(s.get("kennung") in nummern for s in e.data.get(CONF_SYSTEMS, []))
+                or not nummern.isdisjoint(steuerungen.laufende_seriennummern(e))
             )
         ),
         None,
@@ -355,6 +360,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         self._gefunden: str = ""
         # Ob die gefundene Adresse beim Prüfen eines Umzugs eine Anmeldung angenommen hat.
         self._umzug_geantwortet: bool = False
+        # Antwort und Benutzername der zuletzt angemeldeten Steuerung.
+        self._angemeldet: tuple[list, str] = ([], "")
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
         """Eine Steuerung, die sich per mDNS anmeldet."""
@@ -473,6 +480,10 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             fehler = fehler or await self._steuerung_aufnehmen(user_input, host, port, platzhalter)
             if not fehler:
                 return await self.async_step_fertig()
+            if fehler == "steuerung_bekannt" and (
+                umzug := await self._fund_umstellen(host, port, user_input[CONF_PASSWORD])
+            ):
+                return umzug
             errors["base"] = fehler
 
         schema = _zugang_schema("" if self._systeme else self._gefunden, port).extend(
@@ -484,6 +495,25 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders=platzhalter,
         )
+
+    async def _fund_umstellen(self, host: str, port: int, passwort: str) -> ConfigFlowResult | None:
+        """Eine gefundene, schon eingetragene Steuerung umstellen, wenn ihre alte Adresse nicht mehr gilt."""
+        if self._systeme or not _gleicher_host(host, self._gefunden):
+            return None
+        struktur, benutzer = self._angemeldet
+        for entry in self._aktive_eintraege():
+            for system in entry.data.get(CONF_SYSTEMS, []):
+                alt = system[CONF_HOST]
+                if not await _dieselbe_steuerung(self.hass, entry, alt, struktur):
+                    continue
+                dort, fehler = await _verbindung_pruefen(alt, passwort, benutzer, port_von(system))
+                self._noch_offen()
+                if not fehler and await _dieselbe_steuerung(self.hass, entry, alt, dort or []):
+                    return None
+                return await self._adresse_umstellen(
+                    entry, alt, host, benutzer, port, "adresse_nachgefuehrt", passwort
+                )
+        return None
 
     async def _steuerung_aufnehmen(
         self, eingabe: Mapping[str, Any], host: str, port: int, platzhalter: dict[str, str]
@@ -502,7 +532,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         await self.hass.async_add_executor_job(texte_vorladen)
         struktur = struktur or []
         kennung = anlagenkennung(struktur)
-        if (vergeben := self._vergeben_an(kennung)) is not None:
+        self._angemeldet = (struktur, benutzer)
+        if (vergeben := self._vergeben_an(seriennummern_der_antwort(struktur))) is not None:
             platzhalter["eintrag"] = vergeben
             return "steuerung_bekannt"
         praefix = energy_pilot_praefix(struktur)
@@ -532,14 +563,14 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         """Die Bezeichnung ohne eigene Eingabe, in der Sprache von HeatNexus wie jeder Gerätename."""
         return fuellen(woerterbuch_der_einrichtung(self.hass)("Anlage {nummer}"), nummer=nummer)
 
-    def _vergeben_an(self, kennung: str) -> str | None:
-        """Titel des Eintrags oder Bezeichnung im Ablauf, die diese Seriennummer schon führt."""
+    def _vergeben_an(self, nummern: set[str]) -> str | None:
+        """Titel des Eintrags oder Bezeichnung im Ablauf, die eine dieser Seriennummern schon führt."""
         if eintrag := _eintrag_der_steuerung(
-            self._async_current_entries(include_ignore=False), kennung
+            self._async_current_entries(include_ignore=False), nummern
         ):
             return eintrag.title
         return next(
-            (s[CONF_LABEL] for s in self._systeme if kennung and s.get("kennung") == kennung),
+            (s[CONF_LABEL] for s in self._systeme if s.get("kennung") in nummern),
             None,
         )
 
@@ -556,7 +587,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
 
         if not device_db.geladen():
             await self.hass.async_add_executor_job(device_db.preload)
-        abschnitte, platzhalter = zusammenfassung(system)
+        abschnitte, platzhalter = zusammenfassung(system, woerterbuch_der_einrichtung(self.hass))
         felder: dict[Any, Any] = {
             vol.Optional(CONF_LABEL, description={"suggested_value": vorgabe}): str,
             **{vol.Optional(name): section(vol.Schema({})) for name in abschnitte},
@@ -580,7 +611,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         # Ein zweites Fenster kann eine der Steuerungen inzwischen eingerichtet haben.
         eintraege = self._async_current_entries(include_ignore=False)
-        if any(_eintrag_der_steuerung(eintraege, s["kennung"]) for s in self._systeme):
+        nummern = {s["kennung"] for s in self._systeme if s["kennung"]}
+        if _eintrag_der_steuerung(eintraege, nummern):
             return self.async_abort(reason="already_configured")
         self._funde_schliessen({s[CONF_HOST] for s in self._systeme})
         einschalten_vormerken(
@@ -819,9 +851,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 await umzug.abschliessen()
             if neu_host != alt:
                 with suppress(OSError):
-                    await Store(
-                        self.hass, DISCOVERY_STORE_VERSION, store_key(entry, alt)
-                    ).async_remove()
+                    vorher = next(s for s in systeme if s[CONF_HOST] == alt)
+                    await stand_vergessen(self.hass, entry, vorher)
             return ergebnis
 
     def _laufendes_umstellen(self, entry: ConfigEntry, alt: str, neu_host: str) -> None:
@@ -962,7 +993,8 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
                 )
                 self._noch_offen()
                 vorhanden = _eintrag_der_steuerung(
-                    self.hass.config_entries.async_entries(DOMAIN), anlagenkennung(struktur or [])
+                    self.hass.config_entries.async_entries(DOMAIN),
+                    seriennummern_der_antwort(struktur),
                 )
                 if fehler:
                     errors["base"] = fehler

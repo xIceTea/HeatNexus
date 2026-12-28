@@ -29,6 +29,14 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Wirkung", ["messung"]],
 ];
 
+// So viele Einträge nimmt der Server je Liste an (`automatik/konfig.py`, `LISTEN_MAX`).
+const LISTEN_MAX = [
+  ["raeume", 10, "Räume"],
+  ["personen", 10, "Personen"],
+  ["fenster", 20, "Fensterkontakte"],
+  ["vorrang", 5, "Fremdwärme"],
+];
+
 /** Ob die Eingabe etwas anderes sagt als `anfang`; „18.0“ ist dasselbe wie „18“. */
 function geaendert(eingabe, anfang) {
   const { value } = eingabe;
@@ -183,7 +191,7 @@ export const EinrichtungMixin = (Basis) =>
         const platz = zeile.querySelector(".eingabe");
         if (eingabe.type === "number") {
           [eingabe.min, eingabe.max] = ((kreis.bereiche || {})[feld.name] || ["", ""]).map(String);
-          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
+          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit || null, start: basis }));
         } else {
           platz.appendChild(eingabe);
           if (feld.einheit && feld.art !== "wahl") {
@@ -290,7 +298,7 @@ export const EinrichtungMixin = (Basis) =>
             this._t("Profil wechseln?"),
             this._t("Nicht gespeicherte Änderungen gehen dabei verloren."),
             null,
-            { ja: this._t("Wechseln") }
+            { ja: this._t("Wechseln"), art: "verwerfen" }
           ));
         if (!ja) {
           wahl.value = kreis.konfig.profil;
@@ -336,7 +344,7 @@ export const EinrichtungMixin = (Basis) =>
       }
       if (type !== "number" || (value !== "" && (max === "" || (Number(value) >= Number(min) && Number(value) <= Number(max))))) return true;
       const bis = `${this._dezimal(String(max))}\u202f${einheit ? this._t(einheit) : ""}`.trim();
-      this._melden(this._tMit("{name}: Bitte einen Wert von {von} bis {bis} eingeben.", { name, von: this._dezimal(String(min)), bis }));
+      this._melden(this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._dezimal(String(min)), bis }));
       return false;
     }
 
@@ -394,7 +402,7 @@ export const EinrichtungMixin = (Basis) =>
         this._t("Hausmodell neu lernen?"),
         this._t("Die Automatik verwirft die gelernten Hauswerte und rechnet sie aus der Aufzeichnung neu. Das lohnt sich nach geänderten Räumen oder Umbauten."),
         null,
-        { ja: this._t("Neu lernen") }
+        { ja: this._t("Neu lernen"), art: "verwerfen" }
       );
       if (!ja) return;
       await this._automatikAufruf({ type: "heatnexus/automatik/hausmodell_neu", heizkreis: kreis.heizkreis });
@@ -405,7 +413,7 @@ export const EinrichtungMixin = (Basis) =>
         this._tMit("Automatik für {name} entfernen?", { name: kreis.name }),
         this._t("Eigene Eingriffe an der Steuerung werden zurückgenommen. Einstellungen und Protokoll gehen verloren."),
         null,
-        { ja: this._t("Entfernen") }
+        { ja: this._t("Entfernen"), art: "verwerfen" }
       );
       if (!ja) return;
       const verwerfen = () => this._automatikEntwurfVerwerfen(kreis.heizkreis);
@@ -580,6 +588,11 @@ export const EinrichtungMixin = (Basis) =>
           this._melden(this._t("Mindestens ein Raum und eine Wetter-Entität sind nötig."));
           return;
         }
+        const zuviel = this._automatikZuviel(nachricht);
+        if (zuviel) {
+          this._melden(zuviel);
+          return;
+        }
         const kurve = nachricht.heizkurve;
         if (kurve && kurve.aktiv && !kurve.raeume.length) {
           this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
@@ -606,8 +619,8 @@ export const EinrichtungMixin = (Basis) =>
       kopfzeile.className = "dialog-kopf";
       const kreuz = document.createElement("button");
       kreuz.type = "button";
-      kreuz.className = "dialog-schliessen";
-      kreuz.textContent = "×";
+      kreuz.className = "hilfe-zu";
+      kreuz.appendChild(this._symbolKnoten("mdi:close"));
       kreuz.setAttribute("aria-label", this._t("Schließen"));
       kreuz.title = this._t("Schließen");
       kopfzeile.append(titel, kreuz);
@@ -672,7 +685,7 @@ export const EinrichtungMixin = (Basis) =>
       return [
         [
           this._t("1 · Heizflächen und Ausrichtung"),
-          [f.heizflaechen, b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.", f.ausrichtung)],
+          [b("Heizflächen", f.heizflaechen), b("Stil", f.ausrichtung), b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.")],
         ],
         [
           this._t("2 · Räume"),
@@ -723,6 +736,12 @@ export const EinrichtungMixin = (Basis) =>
           ],
         ],
       ];
+    }
+
+    /** Welche Liste mehr Einträge hat, als der Server annimmt; sonst `null`. */
+    _automatikZuviel(nachricht) {
+      const zuviel = LISTEN_MAX.find(([feld, max]) => (nachricht[feld] || []).length > max);
+      return zuviel ? this._tMit("{liste}: höchstens {max} Einträge wählen.", { liste: this._t(zuviel[2]), max: zuviel[1] }) : null;
     }
 
     /** Die Nachricht an den Server aus den Eingaben des Dialogs. */

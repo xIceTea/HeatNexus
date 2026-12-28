@@ -131,7 +131,10 @@ class _Anlage:
         self.geschlossen = True
 
 
-@pytest.mark.parametrize(("steht", "geschrieben"), [("6", [(BETRIEBSWAHL, "2")]), ("3", [])])
+@pytest.mark.parametrize(
+    ("steht", "geschrieben"),
+    [("6", [(BETRIEBSWAHL, "2")]), ("2", [(BETRIEBSWAHL, "2")]), ("3", [])],
+)
 async def test_entfernen_des_eintrags_stellt_nur_ww_zurueck(
     hass, szenario, monkeypatch, steht, geschrieben
 ):
@@ -407,6 +410,18 @@ async def test_zuruecknehmen_laesst_eine_vorgabe_von_hand_stehen(
     await ZURUECKNEHMEN[weg](sz)
 
     assert sz.geschrieben == geschrieben
+
+
+async def test_ausschalten_kurz_nach_nur_ww_stellt_trotz_alter_anzeige_zurueck(szenario):
+    """Die Steuerung zeigt noch die vorherige Wahl; führt sie den Auftrag danach aus, bliebe der Kreis aus."""
+    sz = await szenario(ws=False, modus="schalten")
+    _nur_ww(sz.laufzeit)
+    sz.oids[BETRIEBSWAHL] = "2"
+    sz.geschrieben.clear()
+
+    await sz.verwaltung.einstellen(HEIZKREIS, {"aktiv": False})
+
+    assert sz.geschrieben == [(BETRIEBSWAHL, "2")]
 
 
 @pytest.mark.parametrize("weg", ZURUECKNEHMEN)

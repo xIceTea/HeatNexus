@@ -272,5 +272,17 @@ const altern = async (art, ziel, stand, gelingt) => {
   befund.sicht = { gesucht: [...new Set(sicht.map(String))], danach: seite.flaeche._anlageIndex };
 }
 
+// Ein Neuaufbau, etwa am Ende des Einlesens, behält die Suche; ein Reiterwechsel leert sie.
+{
+  const seite = bauen([anlage("Haus", "a")]);
+  const wort = () => seite.wurzel.querySelector(".hilfe-suche").value;
+  suchen(seite, "Heizgrenze");
+  seite.flaeche._gebaut = false;
+  seite.flaeche._zeichnen();
+  const neu = [wort(), seite.wurzel.querySelectorAll(".hilfe-eintrag").length];
+  ["uebersicht", "hilfe"].forEach((reiter) => seite.wurzel.querySelector(`[data-reiter="${reiter}"]`).ausloesen("click"));
+  befund.neuaufbau = { neu, danach: wort() };
+}
+
 console.log(JSON.stringify(befund));
 process.exit(0);

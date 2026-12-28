@@ -55,6 +55,20 @@ const wurzel = element.shadowRoot;
 
 element._anordnen = true;
 {
+  // Vor dem Laden ist die Vorgabe leer; der erste Tipp speicherte sie sonst als eigene Wahl.
+  const { _befund: geladen, _anordnung: eigen } = element;
+  element._befund = undefined;
+  const plus = () => element._imBlick(ANLAGE).querySelector(".befund-plus");
+  pruefen(!plus().hidden, "Vor dem Laden: mit eigener Wahl bleibt „+ Wert“ da", null);
+  element._anordnung = { einstellungen: {} };
+  pruefen(plus().hidden, "Vor dem Laden: ohne eigene Wahl kein „+ Wert“", null);
+  element._befund = geladen;
+  pruefen(!plus().hidden, "Nach dem Laden: „+ Wert“ ist wieder da", null);
+  element._anordnung = eigen;
+}
+
+element._anordnen = true;
+{
   // Am Ende der Reihe steht beim Bearbeiten eine leere Kachel; ein Tipp öffnet die Auswahl.
   const kacheln = element._imBlick(ANLAGE).querySelector(".befund-kacheln").children;
   const letzte = kacheln[kacheln.length - 1];

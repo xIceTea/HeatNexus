@@ -107,6 +107,7 @@ export const VerlaufMixin = (Basis) =>
     wahl.platz.dataset.sprache = this._panelSprache();
     wahl.platz.dataset.entities = JSON.stringify([...wahl.gewaehlt]);
     this._diagrammPlatz(wahl.platz, [...wahl.gewaehlt]);
+    wahl.platz.dataset.namen = JSON.stringify(Object.fromEntries(moeglich.map((e) => [e.entity, e.titel])));
     karte.appendChild(wahl.platz);
     this._linienChips(wahl);
     return karte;
@@ -358,14 +359,20 @@ export const VerlaufMixin = (Basis) =>
     }
     const helfer = await kartenhelfer();
     if (!helfer || !this.shadowRoot.contains(platz)) return;
-    const karte = helfer.createCardElement({
-      type: "history-graph",
-      hours_to_show: Number(platz.dataset.stunden) || 24,
-      entities: [...gewaehlt],
-    });
+    const karte = helfer.createCardElement(this._verlaufskonfig(platz));
     karte.dataset.sprache = platz.dataset.sprache || "";
     karte.hass = this._kartenHass(karte);
     this._verlaufskarteTauschen(platz, karte);
+  }
+
+  /** Die Legende nennt den Titel wie der Chip; der volle Name mit Anlage und Gerät ist am Handy zu lang. */
+  _verlaufskonfig(platz) {
+    const namen = JSON.parse(platz.dataset.namen || "{}");
+    return {
+      type: "history-graph",
+      hours_to_show: Number(platz.dataset.stunden) || 24,
+      entities: JSON.parse(platz.dataset.entities).map((entity) => (namen[entity] ? { entity, name: namen[entity] } : entity)),
+    };
   }
 
   /** Die Karte eines Platzes ersetzen; die alte bekommt danach keine Werte mehr. */
@@ -434,11 +441,7 @@ export const VerlaufMixin = (Basis) =>
       const karte = helfer.createCardElement(
         platz.dataset.karte
           ? JSON.parse(platz.dataset.karte)
-          : {
-              type: "history-graph",
-              hours_to_show: Number(platz.dataset.stunden) || 24,
-              entities: JSON.parse(platz.dataset.entities),
-            }
+          : this._verlaufskonfig(platz)
       );
       karte.dataset.sprache = platz.dataset.sprache || "";
       karte.hass = this._kartenHass(karte);

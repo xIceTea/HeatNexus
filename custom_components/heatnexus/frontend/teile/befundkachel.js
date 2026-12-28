@@ -84,15 +84,11 @@ export function klassen(punkte, schritt = 2) {
   return [...je.entries()].sort(([a], [b]) => a - b).map(([unten, werte]) => ({ unten, oben: unten + schritt, wert: mittel(werte) }));
 }
 
-/** Die Anteile aller Räume, nach ihren Heizstunden gewichtet. */
+/** Die Anteile im Mittel der Räume, wie der Kennwert sie rechnet; `stunden` nennt den Raum mit den meisten Heizstunden. */
 export function raumanteile(jeRaum) {
   const raeume = Object.values(jeRaum || {});
-  const stunden = summe(raeume.map((w) => w.stunden || 0));
-  const anteil = (klasse) => {
-    if (!raeume.length) return 0;
-    if (!stunden) return Math.round(mittel(raeume.map((w) => w[klasse] || 0)));
-    return Math.round(summe(raeume.map((w) => (w[klasse] || 0) * (w.stunden || 0))) / stunden);
-  };
+  const stunden = Math.max(0, ...raeume.map((w) => w.stunden || 0));
+  const anteil = (klasse) => (raeume.length ? Math.round(mittel(raeume.map((w) => w[klasse] || 0))) : 0);
   return { unter: anteil("unter"), am: anteil("am"), leicht: anteil("leicht"), ueber: anteil("ueber"), stunden };
 }
 
@@ -168,13 +164,14 @@ export const BefundKachelMixin = (Basis) =>
           automatik: "Braucht die Automatik",
           kessel: "Zähler fehlen",
           energie: "Braucht Kesselleistung",
-          vorrat: "Noch kein Vorrat bekannt",
+          vorrat: "Kein Vorrat eingetragen",
           o2: "Braucht ein O2-Signal",
           pflege: "Kein Restwert gemeldet",
           zuletzt: "Datum fehlt",
           aussen: "Außenfühler misst zu warm",
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
+          tpe: "Temperatur oben fehlt",
           preis: "Kein Preis gemeldet",
           ...GRUND_KURZ,
         }[b.grund] || "Sammelt noch Tage"
@@ -289,6 +286,11 @@ export const BefundKachelMixin = (Basis) =>
         if (teil.ton) stueck.style.setProperty("--zp-ton", teil.ton);
         stueck.style.flex = `${Math.max(teil.gewicht, 0.5)} 1 0px`;
         stueck.dataset.tipp = teil.tipp;
+        if (teil.schrift && !klein) {
+          rahmen.classList.add("beschriftet");
+          stueck.classList.add("befund-stueck");
+          stueck.appendChild(knoten("span", "befund-anteil", teil.schrift));
+        }
         bahn.appendChild(stueck);
         return [stueck, teil.tipp];
       });
@@ -337,6 +339,7 @@ export const BefundKachelMixin = (Basis) =>
         gewicht: anteile[klasse],
         ton,
         tipp: `${anteile[klasse]}\u202f% ${this._t(text)}`,
+        schrift: `${anteile[klasse]}\u202f%`,
       }));
       if (!stuecke.length) return null;
       return { stuecke, achse: [[0, this._t("kälter")], [100, this._t("wärmer")]] };
@@ -405,7 +408,7 @@ export const BefundKachelMixin = (Basis) =>
     _spurStarts(v) {
       const hoch = Math.max(v.schreibt || 0, v.haette || 0);
       const stueck = (wert, titel) => ({
-        gewicht: Math.max(wert || 0, 0.01),
+        gewicht: Math.max(((wert || 0) / hoch) * 100, 1),
         ton: menge(hoch ? (wert || 0) / hoch : 0),
         tipp: this._tMit(titel, { s: this._befundZahl(wert, 2) }),
       });
@@ -419,7 +422,7 @@ export const BefundKachelMixin = (Basis) =>
       };
     }
 
-    /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Messwerte als Mittel. */
+    /** Eine Folge je Tag, zu Abschnitten gefasst: Stunden als Summe, Höchstwerte als Maximum, Messwerte als Mittel. */
     _spurFolge(b) {
       const form = {
         vorlauf: { summe: true, mitte: "Stunden unter Soll", text: "{datum}: {h}\u202fh unter Soll" },
@@ -427,9 +430,9 @@ export const BefundKachelMixin = (Basis) =>
         abgas: { mitte: "Abgas über dem Bezug nach der Reinigung, in K", text: "{datum}: {wert}\u202fK gegenüber dem Bezug", gegen: "bezug_k" },
         arbeitszahl: { mal: 100, mitte: "Gütegrad in %", text: null },
         kesseltemperatur: { mitte: "Höchste Kesseltemperatur je Heiztag, in °C", text: "{datum}: {wert}\u202f°C" },
-        wp_starts: { mitte: "Starts je Stunde, höchstens je Tag", text: "{datum}: {wert} Starts je Stunde" },
-        wp_volumenstrom: { mitte: "Längste Dauer unter Minimum je Tag, in min", text: "{datum}: {wert}\u202fmin unter Minimum" },
-        wp_eheizung: { mitte: "E-Heizung in 24 Stunden, höchstens je Tag", text: "{datum}: {wert}\u202fh in 24 Stunden" },
+        wp_starts: { hoechst: true, mitte: "Starts je Stunde, höchstens je Tag", text: "{datum}: {wert} Starts je Stunde" },
+        wp_volumenstrom: { hoechst: true, mitte: "Längste Dauer unter Minimum je Tag, in min", text: "{datum}: {wert}\u202fmin unter Minimum" },
+        wp_eheizung: { hoechst: true, mitte: "E-Heizung in 24 Stunden, höchstens je Tag", text: "{datum}: {wert}\u202fh in 24 Stunden" },
       }[b.art];
       if (!form) return null;
       const reihe = b.angaben.je_tag;
@@ -437,16 +440,18 @@ export const BefundKachelMixin = (Basis) =>
       const bezug = form.gegen ? b.angaben[form.gegen] : null;
       const ab = typeof bezug === "number" ? bezug : 0;
       const teile = abschnitte(reihe).map((teil) => {
-        const roh = teil.werte.length ? (form.summe ? summe(teil.werte) : mittel(teil.werte)) : null;
+        const fassen = form.summe ? summe : form.hoechst ? (werte) => Math.max(...werte) : mittel;
+        const roh = teil.werte.length ? fassen(teil.werte) : null;
         return { ...teil, wert: roh === null ? null : (roh - ab) * (form.mal || 1) };
       });
       const vorhanden = teile.map((teil) => teil.wert).filter((wert) => wert !== null);
-      const tief = form.summe ? 0 : Math.min(...vorhanden);
+      const abNull = form.summe || form.hoechst;
+      const tief = abNull ? 0 : Math.min(...vorhanden);
       const hoch = Math.max(...vorhanden, tief + 1e-9);
       const stuecke = teile.map((teil) => {
         const tag = teil.von === teil.bis ? this._kurzdatum(teil.von) : `${this._kurzdatum(teil.von)}–${this._kurzdatum(teil.bis)}`;
         if (teil.wert === null) return { gewicht: 1, fehlt: true, tipp: this._tMit("{datum}: kein Wert", { datum: tag }) };
-        const anteil = form.summe ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
+        const anteil = abNull ? teil.wert / hoch : 0.15 + (0.85 * (teil.wert - tief)) / (hoch - tief);
         return {
           gewicht: 1,
           ton: menge(anteil),

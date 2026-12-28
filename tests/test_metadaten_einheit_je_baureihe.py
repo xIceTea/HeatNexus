@@ -28,7 +28,7 @@ def _client(fct_type: int):
 async def _einlesen(client, monkeypatch) -> dict:
     meta = {"OID": OID, "value": "35.79", "unit": "¤/kWh", "typeId": 4, "writeProt": False}
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return meta, 200
 
     monkeypatch.setattr(client, "_get", get)

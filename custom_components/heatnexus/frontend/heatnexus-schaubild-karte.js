@@ -114,7 +114,7 @@ class HeatNexusSchaubildKarte extends Grundlage {
       return;
     }
     // Während des Einlesens antwortet der Server mit einer leeren Liste.
-    const offen = this._abrufFehler || this._leereAntwort;
+    const offen = this._abrufFehler || this._leereAntwort || (this._beantwortet && !this._texte);
     if (offen && Date.now() - this._abgefragt >= NEUVERSUCH_MS) this._laden = this._datenHolen();
     if (this._hassGeaendert(vorher, hass)) this._aktualisieren();
   }
@@ -207,7 +207,14 @@ class HeatNexusSchaubildKarte extends Grundlage {
       if (gemerkt) {
         this._anlagen = gemerkt;
         this._gebaut = false;
-        this._zeichnen();
+        try {
+          this._zeichnen();
+        } catch (err) {
+          // Ein Aufbau aus einer früheren Fassung darf den frischen nicht aufhalten.
+          console.warn("HeatNexus: Gemerktes Schaubild nicht lesbar", err);
+          this._anlagen = [];
+          this._gebaut = false;
+        }
       }
     }
     try {
@@ -232,10 +239,13 @@ class HeatNexusSchaubildKarte extends Grundlage {
       this._darstellung = await darstellung;
       if (folge !== this._folge) return;
       if (!this._texte) {
-        const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => ({}));
-        this._texte = texte.texte || {};
-        // Wie die Nutzlast des Panels: Zahlen und Daten folgen der gemeinsamen Sprache, nicht dem Profil.
-        this._daten = { sprache: texte.sprache };
+        const texte = await this._hass.callWS({ type: "heatnexus/texte", mit_sprache: true }).catch(() => null);
+        // Nach einem Fehlschlag fragt der nächste Abruf noch einmal.
+        if (texte) {
+          this._texte = texte.texte || {};
+          // Wie die Nutzlast des Panels: Zahlen und Daten folgen der gemeinsamen Sprache, nicht dem Profil.
+          this._daten = { sprache: texte.sprache };
+        }
       }
       // Zustände eigener Entitäten in der Sprache von HeatNexus, wie im Panel.
       if (!this._zustaende) {

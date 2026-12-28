@@ -65,7 +65,13 @@ async def test_aussentemperatur_und_waermequelle_folgen(hass):
         options={CONF_AUSSENTEMPERATUR: "sensor.aussen"},
         subentries_data=[
             ConfigSubentryData(
-                data={"host": "192.0.2.10", "id": "q1", "art": "solar", "bedingung": regel},
+                data={
+                    "host": "192.0.2.10",
+                    "id": "q1",
+                    "art": "solar",
+                    "vorlauf": "sensor.solar_vl",
+                    "bedingung": regel,
+                },
                 subentry_type=SUBEINTRAG_QUELLE,
                 title="Solar",
                 unique_id=None,
@@ -87,6 +93,7 @@ async def test_aussentemperatur_und_waermequelle_folgen(hass):
     assert eintrag.options[CONF_AUSSENTEMPERATUR] == "sensor.garten"
     (sub,) = eintrag.subentries.values()
     assert sub.data["bedingung"] == {**regel, "quelle": "sensor.kollektor"}
+    assert sub.data["vorlauf"] == "sensor.kollektor"
 
 
 async def test_aenderungen_waehrend_des_neuladens_laden_nicht_noch_einmal(hass):

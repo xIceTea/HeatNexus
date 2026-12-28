@@ -84,3 +84,32 @@ def test_die_rechnung_aendert_den_abruf_nicht(hass, anlage):
     _rechnung(hass, anlage, ["thermostat", "befund", "brennstoff"])
     assert (set(anlage.client.abrufplan), dict(anlage.client._dynamic_klassen)) == vorher
     assert anlage.client.abgeschaltet == set()
+
+
+@pytest.mark.parametrize("profil", ["standard", "schongang"])
+def test_die_rechnung_kennt_die_anmeldungen_der_automatik(hass, anlage, profil):
+    """Mit Automatik und ohne ihre Entität „Thermostat“ trifft die Rechnung den Abruf; die Abwahl spart."""
+    from custom_components.heatnexus import sparbestand
+    from custom_components.heatnexus.const import POLL_BEFUND
+
+    from .test_sparbestand import _automatik_an
+
+    client = anlage.client
+    kreis = sparbestand._kreise(anlage.koordinator)[0]
+    client.profil_waehlen(profil)
+    client.zugriffsprotokoll = SimpleNamespace(unter_budget=profil == "schongang", abstand_s=TAKT)
+    client.entitaet_abgeschaltet(kreis["id"])
+    _automatik_an(hass, anlage.eintrag, kreis["device_id"])
+    alle = sparbestand.anmeldungen(hass, anlage.eintrag, anlage.koordinator, ())
+    for oid, klasse in alle.items():
+        if klasse != POLL_BEFUND:
+            client.register_poll_oid(oid, klasse)
+
+    heute = _rechnung(hass, anlage, ())[profil]["anfragen_je_durchlauf"]
+    assert heute == client.abrufumfang()["anfragen_je_durchlauf"]
+
+    ohne = _rechnung(hass, anlage, ["automatik"])[profil]["anfragen_je_durchlauf"]
+    for oid, klasse in alle.items():
+        if klasse != POLL_BEFUND:
+            client.unregister_poll_oid(oid, klasse)
+    assert ohne == client.abrufumfang()["anfragen_je_durchlauf"]
