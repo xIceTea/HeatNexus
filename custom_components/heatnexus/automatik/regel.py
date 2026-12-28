@@ -1390,8 +1390,12 @@ def _absenkung_verboten(
     if ersatz:
         text = "Die Steuerung schaltet den Heizkreis für eine Heizpause nicht ab – kein Eingriff."
         return Entscheidung(Zustand.PROGRAMM, (), text, g)
+    if w.sonnentag and not eigen:
+        text = "Der Raumsollwert für den Tag ist noch nicht bekannt – kein Eingriff."
+        return Entscheidung(Zustand.PROGRAMM, (), text, g)
+    # Das Modell nimmt die Absenkung nur, wenn die tiefere Heizpause nicht bis zum Horizont hält.
     folge = "zurück ins Programm" if eigen else "kein Eingriff"
-    text = f"Die Absenkung hält laut Prognose nicht bis {_uhr(v.bis)} – {folge}."
+    text = f"Die Heizpause hält laut Prognose nicht bis {_uhr(v.bis)} – {folge}."
     if not eigen:
         return Entscheidung(Zustand.PROGRAMM, (), text, g)
     # Wie nach jedem Ende einer Stufe des Modells: heute beginnt keine neue.

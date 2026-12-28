@@ -2057,9 +2057,24 @@ def test_modellpause_endet_ohne_sonnentag_text_wenn_die_absenkung_verboten_ist(
     e = m.entscheiden(stand, g, werte)
     assert [a.art for a in e.aktionen] == ["absenkung_ende"]
     assert (
-        e.begruendung == "Die Absenkung hält laut Prognose nicht bis 17:00 – zurück ins Programm."
+        e.begruendung == "Die Heizpause hält laut Prognose nicht bis 17:00 – zurück ins Programm."
     )
     assert e.gedaechtnis.pause_sperre == MORGEN.date().isoformat()
+
+
+@pytest.mark.parametrize(
+    ("sonnentag", "betriebsart", "text"),
+    [
+        (True, 8, "Der Raumsollwert für den Tag ist noch nicht bekannt – kein Eingriff."),
+        (True, 3, "Der Raumsollwert für den Tag ist noch nicht bekannt – kein Eingriff."),
+        (False, 1, "Die Heizpause hält laut Prognose nicht bis 17:00 – kein Eingriff."),
+    ],
+)
+def test_eine_verbotene_absenkung_nennt_ihren_grund(m, w, vh, sonnentag, betriebsart, text):
+    """Gewählt ist die Absenkung, weil sie hält; ihr fehlt der Bezug, oder sie ist ausgeschaltet."""
+    stand = lage(m, **MILD, betriebsart=betriebsart, vorhersage=_vh(vh, "absenkung"))
+    e = m.entscheiden(stand, m.Gedaechtnis(), replace(w, sonnentag=sonnentag))
+    assert (e.begruendung, e.aktionen) == (text, ())
 
 
 def test_laufende_modellabsenkung_bleibt_im_absenkbetrieb(m, w, vh):
@@ -2070,11 +2085,11 @@ def test_laufende_modellabsenkung_bleibt_im_absenkbetrieb(m, w, vh):
 
 
 @pytest.mark.parametrize("sprache", ["en", "nl"])
-@pytest.mark.parametrize("g", [None, "pause"])
-def test_verbotene_absenkung_ist_uebersetzt(m, w, vh, sprache, g):
+@pytest.mark.parametrize(("g", "sonnentag"), [(None, False), ("pause", False), (None, True)])
+def test_verbotene_absenkung_ist_uebersetzt(m, w, vh, sprache, g, sonnentag):
     alt = replace(pause(m), absenkung_anlass="modell") if g else m.Gedaechtnis()
-    stand = lage(m, **MILD, vorhersage=_vh(vh, "absenkung"))
-    e = m.entscheiden(stand, alt, replace(w, sonnentag=False))
+    stand = lage(m, **MILD, betriebsart=8, vorhersage=_vh(vh, "absenkung"))
+    e = m.entscheiden(stand, alt, replace(w, sonnentag=sonnentag))
     uebersetzt = load_standalone("texte").Woerterbuch(sprache).satz(e.begruendung)
     assert uebersetzt != e.begruendung
     if sprache == "en":

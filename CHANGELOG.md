@@ -165,6 +165,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie tagsüber nicht mehr zu tief ab.
+- Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
 
 ## [1.18.0-beta.3] - 2026-12-27
 
