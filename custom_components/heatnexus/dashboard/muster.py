@@ -132,6 +132,7 @@ ZEITPROGRAMM = namensmuster(
     r"zeitprogramm",
     r"\bww[- ]programm",
     r"zirkulations?programm",
+    r"k(ü|ue)hlprogramm",
 )
 
 

@@ -350,8 +350,8 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     """Der Mischer zeigt seine Stellung, nicht Bewegung.
 
     Ein dauernd drehendes Ventil läse sich wie eine Pumpe, und die dreht sich im
-    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich nach
-    der Beimischung.
+    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich wie
+    der Heizkörper; ohne Vorlauftemperatur nach der Stellung.
     """
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
@@ -365,6 +365,9 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
                 # Das Stück Vorlauf zwischen Leitung und Ventil.
                 "stutzen_top": _pct(VORLAUF_Y, HOEHE),
                 "stutzen_hoehe": _pct(oben - VORLAUF_Y, HOEHE),
+                "vorlauf": modul.get("vorlauf") if modul["art"] == "heizkreis" else None,
+                "kalt": HEIZKOERPER_KALT,
+                "heiss": HEIZKOERPER_HEISS,
             }
         )
     return ergebnis
@@ -605,22 +608,22 @@ def schichtung(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     return ergebnis
 
 
-def _kesseltemperatur(module: list[dict[str, Any]]) -> str | None:
-    """Die Kesseltemperatur des ersten Wärmeerzeugers.
+def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
+    """Die Temperaturen aller Wärmeerzeuger; an der Wärmepumpe ist es der Vorlauf.
 
     Ohne sie ließe sich nicht sagen, ob die laufende Ladepumpe wirklich Wärme in
     den Puffer bringt oder nur umwälzt.
     """
-    return next(
-        (
-            w["entity_id"]
-            for m in module
-            if m["art"] == "kessel"
-            for w in m["werte"]
-            if w.get("beschriftung") == "Kessel"
-        ),
-        None,
-    )
+    return [
+        temperatur
+        for m in module
+        if m["art"] == "kessel"
+        and (
+            temperatur := _fuehler(
+                m, "Vorlauf" if m.get("kesselart") == "waermepumpe" else "Kessel"
+            )
+        )
+    ]
 
 
 def _fuehler(modul: dict[str, Any], beschriftung: str) -> str | None:
@@ -633,10 +636,10 @@ def _fuehler(modul: dict[str, Any], beschriftung: str) -> str | None:
 def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     """Ob der Puffer gerade lädt oder entlädt.
 
-    „Lädt" braucht eine fördernde Ladepumpe und einen Kessel, der wärmer ist als der
-    obere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
+    „Lädt" braucht eine fördernde Ladepumpe und einen Erzeuger, der wärmer ist als der
+    untere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
     """
-    kessel_ist = _kesseltemperatur(module)
+    erzeuger = _erzeugertemperaturen(module)
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "puffer":
@@ -645,7 +648,7 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
             {
                 "laden": modul.get("pumpe"),
                 "quellen": list(rahmen.lieferungen),
-                "kessel": kessel_ist,
+                "kessel": erzeuger,
                 "oben": _fuehler(modul, "oben"),
                 "unten": _fuehler(modul, "unten"),
                 "toleranz": LADE_TOLERANZ,

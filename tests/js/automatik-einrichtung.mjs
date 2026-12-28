@@ -127,4 +127,12 @@ const zeilen = (element, liste) => element._automatikHaken(liste).querySelectorA
   pruefen(gewaehlt.join() === "sensor.abgas,sensor.weg", "Liste: gespeicherte Wahl bleibt gewählt", gewaehlt);
 }
 
+{
+  const de = panel("de");
+  const fenster = (n) => ({ raeume: ["climate.a"], fenster: Array.from({ length: n }, (_, i) => `binary_sensor.f${i}`) });
+  pruefen(de._automatikZuviel(fenster(20)) === null, "Grenze: zwanzig Fensterkontakte gehen", null);
+  const text21 = de._automatikZuviel(fenster(21));
+  pruefen(text21 === "Fensterkontakte: höchstens 20 Einträge wählen.", "Grenze: der einundzwanzigste wird benannt", text21);
+}
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

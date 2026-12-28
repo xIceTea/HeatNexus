@@ -103,8 +103,10 @@ def test_wertmarken_schrumpfen_mit_der_zeichnung(auswahl):
     assert re.search(r"font-size:\s*clamp\(\s*min\(", _regel(auswahl))
 
 
-def test_am_handy_zeigt_eine_quelle_nur_ihre_temperatur():
-    handy = re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S)
+@pytest.mark.parametrize("regel", ["@media (max-width: 700px)", "@container (max-width: 660px)"])
+def test_schmal_zeigt_eine_quelle_nur_ihre_temperatur(regel):
+    """Am Handy und in einer schmalen Karte im breiten Fenster."""
+    handy = re.findall(re.escape(regel) + r" \{(.*?)\n  \}", STIL, re.S)
     regeln = "".join(handy)
     assert re.search(r"\.marke-wert\.quelle-neben\s*\{\s*display: none", regeln)
     assert re.search(r"\.marke-wert\.quelle-haupt \.marke-name\s*\{\s*display: none", regeln)
@@ -157,6 +159,14 @@ def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger()
     stell = _regel(".kachel-stell button")
     assert "width: 44px" in stell and "height: 44px" in stell
     assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
+
+
+def test_jede_programmgruppe_ist_eine_kachel():
+    """Auch eine einzelne Gruppe und auch auf schmalen Karten; sonst sähen Karten nebeneinander verschieden aus."""
+    gruppe = _regel(".zp-gruppe")
+    assert "border-radius: var(--hn-radius-karte)" in gruppe
+    assert "background: var(--hn-flaeche)" in gruppe
+    assert ".zp-gruppe:not(:only-child) {" not in STIL
 
 
 def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
@@ -876,3 +886,23 @@ def test_langer_titel_weicht_dem_zahlenfeld_aus():
     regel = _regel(".titel.mit-hilfe > span")
     assert "min-width: 0" in regel
     assert "overflow-wrap: anywhere" in regel
+
+
+def test_wortmarke_steht_mittig_und_passt_in_die_schmale_kachel():
+    """Am Handy bleiben für Zeichen und Name nur rund 108 px; feste 17 px Schrift stießen an den Rand."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    kachel = re.search(r"\n  \.kopf-vorschau \{([^}]*)\}", stil).group(1)
+    assert "justify-content: center" in kachel
+    assert "container-type: inline-size" in kachel
+    schmal = re.search(r"@container \(max-width: 135px\) \{\s*(.*?)\}", stil, re.DOTALL).group(1)
+    assert ".wortmarke .marke" in schmal and ".wortmarke.farbig .marke" in schmal
+    assert "--hn-schrift-14" in schmal
+
+
+def test_fussleiste_im_fenster_darstellung_ist_ganz_zu_sehen():
+    """Am Desktop rollt das Fenster ohne Innenabstand; mit `bottom: -22px` war „Schließen“ abgeschnitten."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    breit, schmal = stil.split("@container dv-platz (width < 868px)")
+    regel = r"\.dialog\.mit-vorschau > \.d-inhalt > \.dialog-leiste \{ bottom: (-?\d+)(?:px)?; \}"
+    assert re.search(regel, breit).group(1) == "0"
+    assert re.search(regel, schmal).group(1) == "-22"

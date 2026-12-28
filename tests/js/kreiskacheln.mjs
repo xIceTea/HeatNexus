@@ -102,6 +102,22 @@ const ablaufen = async (element) => {
   pruefen(symbole() === "mdi:timer-outline,mdi:radiator,mdi:water-outline", "Symbol für die Vorgabe auf Zeit", symbole());
 }
 
+// --- Heizkreis ohne Raumfühler: Vorlauf mit Namen ---
+{
+  const vorlauf = (state) => ({ state, attributes: { unit_of_measurement: "°C" } });
+  const { element } = aufbau({ einstellungen: { kreisfarbe: "temperatur" }, mehr: { "sensor.vl": vorlauf("38.4") } });
+  const anlage = { ...ANLAGE, heizkreise: ANLAGE.heizkreise.map((kreis) => ({ ...kreis, vorlauf: "sensor.vl" })) };
+  const [mitRaum, ohneRaum] = kachelnVon(element._kreiskarten(anlage)[0]);
+  const zeigt = (kachel) => [".kreiskachel-was", ".zahl", "small"].map((teil) => text(kachel.querySelector(".kreiskachel-wert").querySelector(teil))).join("|");
+  element._aktualisieren();
+  pruefen(zeigt(ohneRaum) === "Vorlauf|38,4|°C", "Ohne Raumfühler steht der Vorlauf mit Namen", zeigt(ohneRaum));
+  pruefen(!ohneRaum.classList.contains("bunt"), "Der Vorlauf trägt keine Raumfarbe", ohneRaum.className);
+  pruefen(zeigt(mitRaum) === "|20,6|°C" && mitRaum.classList.contains("bunt"), "Mit Raumfühler bleibt die Raumtemperatur", zeigt(mitRaum));
+  element._hass.states["sensor.vl"] = vorlauf("unavailable");
+  element._aktualisieren();
+  pruefen(zeigt(ohneRaum) === "|–|", "Fehlt auch der Vorlauf, steht ein Strich", zeigt(ohneRaum));
+}
+
 // --- Karten und gespeicherte Anordnung ---
 {
   const { element } = aufbau();
@@ -293,6 +309,12 @@ const stelltasten = (element, nummer = 0) => kachelnVon(karten(element)[0])[numm
   pruefen(zeile(600, [{ tage: WOCHE, punkte: [{ zeit: 0, wert: 50 }] }]) === "" && zeile(600, null) === "", "Ladezeit: ohne Wechsel oder Programm keine Zeile", null);
   const frueh = [{ tage: WOCHE, punkte: [{ zeit: 990, wert: 55 }, { zeit: 1200, wert: 40 }] }];
   pruefen(zeile(600, frueh) === "Lädt ab 16:30 Uhr", "Ladezeit: halbe Stunde", zeile(600, frueh));
+  // Den Text für Standby liefert der Server; auf Englisch heißt er anders.
+  element._hass.states["select.ww"] = { state: "Stand-by", attributes: {} };
+  element._bloecke = (entity) => (entity === "sensor.p" ? bloecke : null);
+  element._ortszeit = () => ({ tag: "Mo", minute: 1000 });
+  const aus = element._ladezeile({ ist: "sensor.ww", programm: "sensor.p", betriebswahl: "select.ww", betriebswahl_aus: "^Stand\\-by$|^standby$" });
+  pruefen(aus === "Stand-by", "Ladezeit: in Standby auch auf Englisch keine", aus);
   element._panelSprache = () => "en";
   element._hass.locale = { language: "en", time_format: "12" };
   element._texte = { "Lädt ab {zeit} Uhr": "Charges from {zeit}" };

@@ -622,6 +622,16 @@ def test_ein_von_hand_gesetzter_rest_uebersteht_das_loeschen(p):
     assert p.laufzeit_geloescht(eintrag, heute.isoformat(), heute, 500.0)["rest"] == 42.0
 
 
+def test_ein_gesetzter_rest_gilt_vor_einer_frueheren_reinigung_auch_ohne_lauf_dazwischen(p):
+    """Letzter Lauf am 5.12., Rest am 20.12. gesetzt: Beide Stände sind gleich, der Tag entscheidet."""
+    heute = date(2026, 12, 20)
+    eintrag = _gelaufen(p, 100.0, 4, date(2026, 12, 5))
+    eintrag = p.laufzeit_gesetzt(eintrag, 50.0, heute, 500.0)
+    eintrag = p.laufzeit_nachgetragen(eintrag, date(2026, 12, 12), heute, 500.0)
+    assert eintrag["rest"] == 50.0
+    assert p.laufzeit_erledigt(eintrag, heute, 500.0)["rest"] == 500.0
+
+
 class _Nachrechnung:
     """Die Laufzeitpflege als Liste aller Läufe; der Rest ist jedes Mal neu zusammengezählt."""
 
@@ -631,6 +641,7 @@ class _Nachrechnung:
         self.beginn = self.heute = tag
         self.laeufe: list[tuple[date, float]] = []
         self.hand = (0, 200.0)
+        self.hand_tag = tag
         # Je Reinigung die Zahl der Läufe davor; None, wenn sie keinen Rest bestimmt.
         self.reinigungen: dict[date, int | None] = {}
 
@@ -650,12 +661,14 @@ class _Nachrechnung:
 
     def setzen(self, rest: float) -> None:
         self.hand = (len(self.laeufe), rest)
+        self.hand_tag = self.heute
         self.reinigungen = dict.fromkeys(self.reinigungen)
 
     def rest(self) -> float:
         ab, voll = self.hand
         gueltig = [t for t, n in self.reinigungen.items() if n is not None]
-        if gueltig and self.reinigungen[max(gueltig)] >= ab:
+        # Bei gleich vielen Läufen gilt, was am späteren Tag geschah.
+        if gueltig and (self.reinigungen[max(gueltig)], max(gueltig)) >= (ab, self.hand_tag):
             ab, voll = self.reinigungen[max(gueltig)], self.VOLL
         return voll - sum(h for _, h in self.laeufe[ab:])
 
@@ -742,6 +755,51 @@ def test_nur_eine_wartung_nach_der_meldung_beendet_die_frist(p, tag, gemeldet):
     """Ein nachgetragenes früheres Datum lässt die laufende Frist stehen."""
     eintrag = {"rest": 0.0, "gemeldet": "2026-11-01"}
     assert p.zuletzt_gesetzt(eintrag, tag, "nachgetragen")["gemeldet"] == gemeldet
+
+
+def _gemeldete_wartung(p):
+    """Eine am 01.11. gemeldete Wartung; davor war die letzte im Sommer."""
+    eintrag = {
+        "rest": 1.0,
+        "hoechst": 4216.0,
+        "zuletzt": "2026-06-10",
+        "erledigt": [{"tag": "2026-06-10", "quelle": "nachgetragen"}],
+    }
+    return p.fortschreiben(eintrag, 0.0, date(2026, 11, 1), 4216, zaehler(p, "wartung"))
+
+
+@pytest.mark.parametrize("weg", ["geloescht", "geaendert"])
+@pytest.mark.parametrize("takt_dazwischen", [True, False])
+def test_eine_versehentliche_wartung_verschiebt_die_frist_nicht(p, weg, takt_dazwischen):
+    wartung, heute = zaehler(p, "wartung"), date(2026, 12, 20)
+    eintrag = p.zuletzt_gesetzt(_gemeldete_wartung(p), heute.isoformat(), "taste")
+    if takt_dazwischen:
+        eintrag = p.fortschreiben(eintrag, 0.0, heute, 4216, wartung)
+    if weg == "geloescht":
+        eintrag = p.erledigung_entfernt(eintrag, heute.isoformat())
+    else:
+        eintrag = p.erledigung_geaendert(eintrag, heute.isoformat(), "2026-06-11")
+    eintrag = p.fortschreiben(eintrag, 0.0, heute, 4216, wartung)
+
+    assert eintrag["gemeldet"] == "2026-11-01"
+    assert p.befund(wartung, eintrag, heute).angaben["datum"] == "2027-02-01"
+
+
+def test_eine_eingetragene_wartung_kommt_erst_nach_dem_ruecksetzen_neu(p):
+    """Steht der Zähler am Kessel noch auf null, gilt der Kalender; danach zählt null als neue Meldung."""
+    wartung, heute = zaehler(p, "wartung"), date(2026, 12, 20)
+    eintrag = p.zuletzt_gesetzt(_gemeldete_wartung(p), heute.isoformat(), "taste")
+    for tag in (heute, date(2026, 12, 21)):
+        eintrag = p.fortschreiben(eintrag, 0.0, tag, 4216, wartung)
+        b = p.befund(wartung, eintrag, tag)
+        assert not eintrag["gemeldet"] and "gemeldet" not in b.angaben
+        assert (b.status, b.angaben["datum"]) == ("unauffaellig", "2027-12-20")
+
+    eintrag = p.fortschreiben(eintrag, 4216.0, date(2026, 12, 22), 4216, wartung)
+    eintrag = p.erledigung_entfernt(eintrag, "2026-12-22")
+    assert not eintrag["gemeldet"]
+    eintrag = p.fortschreiben(eintrag, 0.0, date(2028, 1, 10), 4216, wartung)
+    assert eintrag["gemeldet"] == "2028-01-10"
 
 
 def test_eine_erledigung_laesst_sich_loeschen(p):

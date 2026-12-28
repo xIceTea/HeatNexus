@@ -23,7 +23,7 @@ def client(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     c.neuron_by_node = {"60": "0000ABCD1234"}
 
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage
@@ -88,7 +88,7 @@ async def test_ein_teilausfall_liefert_weiter_daten(client, monkeypatch):
 async def test_eine_einzelne_unerreichbare_adresse_schreibt_nur_debug(client, caplog):
     """Je Adresse eine Warnung füllte bei einem Ausfall das Protokoll."""
 
-    async def scheitern(url, semaphore=None):
+    async def scheitern(url, semaphore=None, frist=None):
         raise OSError("Verbindung abgelehnt")
 
     client._get = scheitern
@@ -110,3 +110,10 @@ async def test_ein_teilausfall_meldet_sich_einmal(client, monkeypatch, caplog):
 
     warnungen = _warnungen(caplog)
     assert len(warnungen) == 1
+
+
+def test_ein_einlesen_waehrend_des_abrufs_gilt_nicht_als_ausfall(client):
+    """Der Vollabzug setzt die Zähler zurück; die Differenz ist dann negativ."""
+    client.request_count = client.request_errors = 0
+
+    client._rest_ausfall_pruefen((50, 3))

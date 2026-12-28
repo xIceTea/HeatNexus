@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -164,3 +165,36 @@ def test_ruht_der_kreis_ist_milde_prognose_erfuellt_die_betriebsart_entscheidet(
     liste = b.bewerten(stand, r.Gedaechtnis(), p.werte("standard"), r.Zustand.PROGRAMM)
     assert next(x for x in liste if x.name == "at_prognose").erfuellt
     assert [x.name for x in liste if x.entscheidend] == ["betriebsart"]
+
+
+def _entscheidend(b, r, p, stand, zustand, **werte):
+    w = replace(p.werte(p.STANDARD), **werte)
+    liste = b.bewerten(stand, r.Gedaechtnis(), w, zustand)
+    return [x.name for x in liste if x.entscheidend]
+
+
+def test_nur_warmwasser_nennt_das_tagesmittel_und_die_grenze_der_regel(mods):
+    p, r, b = mods
+    stand = lage(r, mittel_heute=16.4, mittel_morgen=16.1, vorrang_tage=3)
+    liste = b.bewerten(stand, r.Gedaechtnis(), p.werte(p.STANDARD), r.Zustand.NUR_WW)
+    mittel = next(x for x in liste if x.name == "tagesmittel")
+    assert (mittel.wert, mittel.schwelle, mittel.erfuellt) == (16.1, 16.0, True)
+
+
+def test_ohne_sonnentag_entscheidet_keine_sonne(mods):
+    p, r, b = mods
+    stand = lage(r, sonnenquote=20.0)
+    assert _entscheidend(b, r, p, stand, r.Zustand.PROGRAMM, sonnentag=True) == ["sonne"]
+    assert _entscheidend(b, r, p, stand, r.Zustand.PROGRAMM, sonnentag=False) == []
+
+
+def test_beim_handeingriff_entscheidet_keine_bedingung(mods):
+    p, r, b = mods
+    stand = lage(r, sonnenquote=20.0)
+    assert _entscheidend(b, r, p, stand, r.Zustand.PAUSIERT) == []
+
+
+def test_sind_alle_thermostate_aus_entscheidet_die_sonne(mods):
+    p, r, b = mods
+    stand = lage(r, sonnenquote=20.0, raeume=(), aus=(21.0,))
+    assert _entscheidend(b, r, p, stand, r.Zustand.PROGRAMM, sonnentag=True) == ["sonne"]

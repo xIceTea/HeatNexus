@@ -27,6 +27,7 @@ const T_BLEIBT = t("Leer lassen, wenn es gleich bleibt.");
 const T_ENTFERNEN = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Das lässt sich nicht rückgängig machen.");
 const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten und Automatik dieser Steuerung. Vorher nimmt die Automatik ihre Eingriffe an der Heizung zurück. Das Entfernen lässt sich nicht rückgängig machen.");
 const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte entferne sie noch einmal.");
+const T_UNGEWISS = t("Die Verbindung war unterbrochen. Prüfe die Steuerung in der Liste.");
 export const ABGELAUFEN = "abgelaufen";
 const STANDARD_PORT = 80;
 const OHNE_ANGABE = ["", "0", "–"];
@@ -118,6 +119,8 @@ export const SteuerungsablaufMixin = (Basis) =>
           await tun();
         } finally {
           taste.disabled = Boolean(this._es && this._es.wartetBis);
+          // Gesperrt nahm die Taste den Fokus beim Schließen des Fensters nicht an.
+          if (!taste.disabled && !this.shadowRoot.activeElement) taste.focus();
         }
       });
       return taste;
@@ -248,6 +251,11 @@ export const SteuerungsablaufMixin = (Basis) =>
           const { port, ...zugang } = werte;
           const antwort = await this._esAblaufSenden(ablauf, senden({ ...zugang, anschluss: { port } }));
           if (!antwort) return undefined;
+          if (antwort.reason === ABGELAUFEN) {
+            this._melden(T_UNGEWISS);
+            this._esLesen();
+            return false;
+          }
           const { schluessel, feld, text } = this._esAblaufmeldung(antwort);
           if (antwort.type === "abort" && schluessel === erfolg) {
             fertig(werte);

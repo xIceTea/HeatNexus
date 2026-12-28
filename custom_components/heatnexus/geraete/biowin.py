@@ -194,7 +194,7 @@ ENTITAETEN: list[dict] = [
         "platform": "sensor",
         "unit": "h",
         "state_class": "measurement",
-        "icon": "mdi:broom",
+        "icon": "mdi:vacuum",
     },
     {
         "oid": "/20/63/0",

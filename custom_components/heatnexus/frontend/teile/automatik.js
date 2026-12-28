@@ -10,7 +10,7 @@
  */
 
 import { BETRIEBSARTEN, HEIZKREISWAHL_MAX } from "../ordnung.js";
-import { kalendertagIn, tagMonatIn, uhrzeitText, vortagIn, zeitzone } from "./zeit.js";
+import { kalendertagIn, tageszeitText, tagMonatIn, uhrzeitText, vortagIn, zeitpunktText, zeitzone } from "./zeit.js";
 import { begruendungstext, mitMinus } from "./werte.js";
 
 // Wie auf dem Server: So lange darf ein Raumfühler denselben Wert zeigen, dann gilt er als veraltet.
@@ -172,23 +172,29 @@ function grad(wert) {
   return wert === null || wert === undefined ? "–" : `${zahl(wert)}\u202f°C`;
 }
 
-// Betriebsarten des Heizkreises (`2/9`), die einen Eingriff aufhalten; deckt sich mit `regel.SONDERBETRIEB`.
+// Betriebsarten des Heizkreises (`2/9`) außerhalb des Normalbetriebs, wie `regel.KREIS_RUHT` und `regel.SONDERBETRIEB`.
 const HEIZKREIS_BETRIEB = {
+  0: "Heizkreis im Standby",
   2: "Heizkreis im Absenkbetrieb",
   5: "Heizkreis im Urlaubsprogramm",
   6: "Heizkreis im Estrichprogramm",
+  8: "Heizkreis im Standby, Heizgrenze erreicht",
   9: "Heizkreis im Handbetrieb",
   10: "Heizkreis im Testbetrieb",
   11: "Heizkreis im Kaminkehrerbetrieb",
+  21: "Heizkreis im Standby",
 };
+
+// Zustände, deren Beginn der Server als `modus_seit` kennt; bei den übrigen gehört er zum Eingriff dahinter.
+const MIT_BEGINN = ["nur_ww", "sonnentag", "heizpause", "abwesend", "heizkurve"];
 
 /** Platzhalter `{name}` füllen, ohne zu übersetzen. */
 function fuellen(text, werte = {}) {
   return Object.entries(werte).reduce((satz, [k, v]) => satz.split(`{${k}}`).join(String(v)), text);
 }
 
-/** Eine Bewertung als Aussage, etwa „Sonnenfenster bis 16:16“; `t` übersetzt Vorlage und Werte. */
-export function markeAussage(b, t = fuellen) {
+/** Eine Bewertung als Aussage, etwa „Sonnenfenster bis 16:16“; `t` übersetzt Vorlage und Werte, `uhr` schreibt „HH:MM“. */
+export function markeAussage(b, t = fuellen, uhr = (zeit) => zeit) {
   const ja = b.erfuellt;
   switch (b.name) {
     case "daten":
@@ -198,7 +204,7 @@ export function markeAussage(b, t = fuellen) {
     case "fenster":
       return ja ? t("Fenster zu") : t("Fenster offen");
     case "beginn":
-      return beginnAussage(b, t);
+      return beginnAussage(b, t, uhr);
     case "sonne":
       if (b.wert === null || b.wert === undefined) return t("Sonnenquote fehlt");
       return t("Sonne {wert}\u202f% (ab {schwelle}\u202f%)", { wert: zahl(b.wert, 0), schwelle: zahl(b.schwelle, 0) });
@@ -234,11 +240,11 @@ export function markeAussage(b, t = fuellen) {
 }
 
 /** Im Fenster sein Ende, davor sein Beginn, danach „vorbei“; `wert` ist die Uhrzeit des Laufs. */
-function beginnAussage(b, t) {
+function beginnAussage(b, t, uhr) {
   if (!b.schwelle) return b.erfuellt ? t("Im Sonnenfenster") : t("Außerhalb des Sonnenfensters");
-  if (b.erfuellt) return t("Sonnenfenster bis {zeit}", { zeit: b.schwelle });
-  if (b.wert && String(b.wert) < String(b.schwelle)) return t("Sonnenfenster ab {zeit}", { zeit: b.schwelle });
-  return t("Sonnenfenster vorbei ({zeit})", { zeit: b.schwelle });
+  if (b.erfuellt) return t("Sonnenfenster bis {zeit}", { zeit: uhr(b.schwelle) });
+  if (b.wert && String(b.wert) < String(b.schwelle)) return t("Sonnenfenster ab {zeit}", { zeit: uhr(b.schwelle) });
+  return t("Sonnenfenster vorbei ({zeit})", { zeit: uhr(b.schwelle) });
 }
 
 /** Die Fremdwärmequelle mit Namen; ohne Namen das Wort „Fremdwärmequelle“. */
@@ -291,15 +297,6 @@ export function schalterKnopf(an, darf, klein = false) {
   schalter.disabled = !darf;
   schalter.appendChild(document.createElement("i"));
   return schalter;
-}
-
-/** Ein Raum mit Ist, eigenem Ziel und Wärmeanforderung. */
-export function raumzeile(raum, t = (text) => text) {
-  let text = `${raum.name} ${zahl(raum.wert)}\u202f°C`;
-  if (raum.ziel !== null && raum.ziel !== undefined) text += ` → ${zahl(raum.ziel)}\u202f°C`;
-  if (raum.heizt) text += ` · ${t("heizt")}`;
-  if (raum.aus) text += ` · ${t("aus")}`;
-  return text;
 }
 
 /** Ob ein Wert vorliegt; null und undefined zählen nicht. */
@@ -739,8 +736,8 @@ export const AutomatikMixin = (Basis) =>
       if (k.fruehester_beginn) {
         this._klickbar(teil(this._tMit("Frühester Beginn {zeit}", { zeit: uhrAus(k.fruehester_beginn, this._hass, this._panelSprache()) })), entitaeten.naechste_entscheidung);
       }
-      if (k.modus_seit && kreis.zustand !== "programm" && ZUSTAENDE[kreis.zustand] && !kreis.nicht_geschrieben) {
-        const seit = teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: uhrAus(k.modus_seit, this._hass, this._panelSprache()) }));
+      if (k.modus_seit && MIT_BEGINN.includes(kreis.zustand) && !kreis.nicht_geschrieben) {
+        const seit = teil(this._tMit("{modus} seit {zeit}", { modus: this._t(ZUSTAENDE[kreis.zustand]), zeit: zeitpunktText(k.modus_seit, this._hass, undefined, this._panelSprache()) }));
         // Während eines Ausfalls ist offen, was an der Steuerung gilt.
         this._bindungen.push(() => (seit.hidden = !!this._automatikAusfall(kreis)));
       }
@@ -819,14 +816,15 @@ export const AutomatikMixin = (Basis) =>
         );
       } else {
         const tage = Math.max(0, Math.floor((Date.now() - Date.parse(kreis.beobachtet_seit)) / 86400000));
-        const haette = (kreis.protokoll || []).filter((e) => e.art === "haette" && !e.nachgespielt).length;
         const datum = tagMonatIn(kreis.beobachtet_seit, zeitzone(this._hass), this._hass, this._panelSprache());
-        text.textContent = this._tMit("Beobachtungsmodus seit dem {datum} – vorgemerkte Eingriffe: {anzahl}. Nichts davon ging an die Steuerung.", { datum, anzahl: haette });
+        text.textContent = this._tMit("Beobachtungsmodus seit dem {datum} – vorgemerkte Eingriffe: {anzahl}. Nichts davon ging an die Steuerung.", { datum, anzahl: kreis.vorgemerkt || 0 });
         taste.className = tage >= 7 ? "automatik-knopf" : "automatik-knopf leise";
         taste.textContent = this._t("Jetzt scharf schalten");
         taste.addEventListener("click", () => this._automatikEinstellen(kreis, { modus: "schalten" }));
       }
-      hinweis.append(text, taste);
+      // Sonderbetrieb und eine fremde Vorgabe enden an der Steuerung; dort hebt die Taste nichts auf.
+      const wirkt = !pausiert || !!kreis.pausiert_bis;
+      hinweis.append(text, ...(wirkt ? [taste] : []));
       return hinweis;
     }
 
@@ -835,7 +833,11 @@ export const AutomatikMixin = (Basis) =>
     _bewertungMarke(b) {
       const marke = document.createElement("span");
       marke.className = `bewertung ${b.erfuellt ? "ja" : "nein"}${b.entscheidend ? " kern" : ""}`;
-      marke.textContent = markeAussage(b, (text, werte = {}) => this._tMit(text, werte));
+      marke.textContent = markeAussage(
+        b,
+        (text, werte = {}) => this._tMit(text, werte),
+        (zeit) => tageszeitText(zeit, this._hass, this._panelSprache())
+      );
       return marke;
     }
 

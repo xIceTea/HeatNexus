@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from .entitaeten import ZielEntitaet, je_ziel_anmelden
+from .pflege_entitaeten import nicht_in_der_zukunft
 from .waermepumpelauf import PFLEGE_ART, WpZiel, ziele_von
 
 
@@ -48,6 +49,7 @@ class VerdampferGereinigt(_Verdampfer, DateEntity):
         return date.fromisoformat(zuletzt) if zuletzt else None
 
     async def async_set_value(self, value: date) -> None:
+        nicht_in_der_zukunft(value)
         self._setzen(value)
 
 

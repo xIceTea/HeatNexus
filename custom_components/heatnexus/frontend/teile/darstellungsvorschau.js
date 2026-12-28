@@ -128,7 +128,7 @@ export const DarstellungsvorschauMixin = (Basis) =>
       const kopf = knoten("span", "befund-kachelkopf");
       kopf.append(knoten("span", "befund-kachelname", this._t("Brennerläufe")), knoten("i", "befund-punkt st-unauffaellig"));
       const zeile = knoten("span", "befund-kachelzeile");
-      zeile.append(knoten("span", "befund-kachelzahl", `${this._befundZahl(LAUFZEIT)}\u202fh`), knoten("span", "befund-kachelstufe", this._t("je Start")));
+      zeile.append(knoten("span", "befund-kachelzahl", this._tMit("{h}\u202fh", { h: this._befundZahl(LAUFZEIT) })), knoten("span", "befund-kachelstufe", this._t("je Start")));
       const rahmen = knoten("span", "zp-rahmen schmal befund-klein");
       const bahn = knoten("span", "zp-spur");
       LAUFZEIT_SPUR.forEach((anteil) => {

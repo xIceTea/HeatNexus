@@ -65,7 +65,7 @@ async def _erkennen(client_module, monkeypatch, nv_eintraege=None, oid_werte=Non
             }
         ]
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         if url.endswith(f"lookup{PRAEFIX_NV}"):
             return [{"id": 0, "count": 3}], 200
         if f"lookup{PRAEFIX_NV}/0" in url:
@@ -336,7 +336,7 @@ async def test_knoten_ohne_funktion_wird_zum_bedienteil(client_module, monkeypat
             }
         ]
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         if url.endswith("lookup/1/90/32"):
             return [{"id": 0, "count": 1}], 200
         if "lookup/1/90/32/0" in url:
@@ -396,7 +396,7 @@ async def test_der_kurzdurchlauf_liest_keine_netzwerkvariablen(client_module, mo
             }
         ]
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         gefragt.append(url)
         return None, 404
 

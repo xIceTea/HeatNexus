@@ -313,7 +313,9 @@ class Knoten {
   ausloesen(art, ereignis = {}) {
     return this._rufen({ type: art, target: this, preventDefault() {}, stopPropagation() {}, ...ereignis });
   }
+  /** Wie im Browser nimmt ein gesperrtes Element keinen Fokus an. */
   focus(optionen) {
+    if (this.disabled) return;
     fokus.element = this;
     this._fokusOptionen = optionen;
   }

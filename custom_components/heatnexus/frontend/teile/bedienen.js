@@ -218,7 +218,7 @@ export const BedienenMixin = (Basis) =>
     const wert = feld.value === "" ? NaN : Number(feld.value);
     const begrenzt = min != null && max != null;
     if (Number.isFinite(wert) && !(begrenzt && (wert < min || wert > max))) return (pruefen && pruefen(wert)) || null;
-    if (!begrenzt) return "";
+    if (!begrenzt) return this._t("Bitte gib einen Wert ein.");
     const bis = `${this._zahlText(max)}\u202f${einheit || ""}`.trim();
     return this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._zahlText(min), bis });
   }
@@ -272,15 +272,18 @@ export const BedienenMixin = (Basis) =>
       if (frueher.anzeige === anzeige || (!!kennung && frueher.kennung === kennung)) frueher.nachfolger = auftrag;
     });
     this._unterwegs.add(auftrag);
+    anzeige.freigabe = null;
     anzeige.dataset.belegt = "1";
     anzeige.className = "rueckmeldung laeuft";
     anzeige.textContent = this._t("wird übertragen …");
     try {
       await aufruf();
     } catch (err) {
+      console.warn("HeatNexus: Befehl abgelehnt", err);
+      // Die Zeile gehört schon dem nächsten Auftrag.
+      if (auftrag.nachfolger && auftrag.nachfolger.anzeige === anzeige) return false;
       anzeige.className = "rueckmeldung fehler";
       anzeige.textContent = this._t("nicht übernommen");
-      console.warn("HeatNexus: Befehl abgelehnt", err);
       this._freigeben(anzeige, RUECKMELDUNG_MS);
       return false;
     } finally {
@@ -324,7 +327,11 @@ export const BedienenMixin = (Basis) =>
    * besitzt, füllt sie im gleich folgenden `_aktualisieren` wieder.
    */
   _freigeben(anzeige, verzoegerung) {
+    const freigabe = {};
+    anzeige.freigabe = freigabe;
     this._zeitgeber(() => {
+      // Ein neuer Auftrag an derselben Zeile hat die Anzeige inzwischen übernommen.
+      if (anzeige.freigabe !== freigabe) return;
       delete anzeige.dataset.belegt;
       anzeige.className = "rueckmeldung";
       anzeige.textContent = "";

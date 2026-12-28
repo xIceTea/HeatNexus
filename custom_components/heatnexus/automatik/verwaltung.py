@@ -37,7 +37,7 @@ from ..registrierung import (
     untereintraege,
 )
 from ..sparbestand import AUTOMATIK, aus_der_anlage
-from ..speicher import datei_sichern
+from ..speicher import ablegen, datei_sichern
 from ..texte import woerterbuch, woerterbuch_des_eintrags
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -193,7 +193,6 @@ class Verwaltung:
         self._daten: dict[str, Any] = {"heizkreise": {}}
         self._geladen = False
         self._geplant = False
-        self._sofort = False
         self.laufzeiten: dict[str, Laufzeit] = {}
         self._prognose_store: Store = prognoseablage.ablage(hass)
         self._prognosen: prognoseablage.Prognosen = {}
@@ -202,6 +201,8 @@ class Verwaltung:
         self.prognose_fehler: dict[tuple[str, str], tuple[datetime, str]] = {}
         # Je Heizkreis eine Sperre: Zwei Änderungen zugleich rechneten sonst mit demselben alten Stand.
         self._sperren: dict[str, asyncio.Lock] = {}
+        # Heizkreise, deren Automatik gerade gelöscht wird; das Einlesen startet dort keine neue.
+        self._wird_entfernt: set[str] = set()
 
     async def laden(self) -> None:
         """Den Store einmal lesen; zwei Einträge, die zugleich starten, warten aufeinander."""
@@ -234,15 +235,19 @@ class Verwaltung:
     def speichern(self) -> None:
         """Verzögert sichern; viele Läufe kurz hintereinander ergeben einen Schreibvorgang."""
         self._geplant = True
-        # Ein späterer Termin schöbe den sofortigen hinaus; der nimmt den neuen Stand ohnehin mit.
-        if not self._sofort:
-            self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
+        self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
 
     @callback
     def speichern_sofort(self) -> None:
-        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß."""
-        self._geplant = self._sofort = True
-        self._store.async_delay_save(self._abzug, 0)
+        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß.
+
+        `async_delay_save` hielte sich auch mit 0 an einen früher gesetzten, späteren Termin.
+        """
+        self.hass.async_create_task(self._schreiben(), "heatnexus automatik speichern")
+
+    async def _schreiben(self) -> None:
+        """Ersetzt einen wartenden Schreibvorgang, daher immer mit dem Stand aller Heizkreise."""
+        await ablegen(self._store, self._abzug())
 
     @callback
     def speichern_ruhig(self) -> None:
@@ -253,7 +258,7 @@ class Verwaltung:
         self._store.async_delay_save(self._abzug, SPEICHER_RUHIG_S)
 
     def _abzug(self) -> dict[str, Any]:
-        self._geplant = self._sofort = False
+        self._geplant = False
         for device_id, laufzeit in self.laufzeiten.items():
             if eintrag := self._daten["heizkreise"].get(device_id):
                 eintrag["zustand"] = laufzeit.als_dict()
@@ -434,7 +439,7 @@ class Verwaltung:
             if entry.disabled_by is not None or (nach_signal and entlaedt):
                 return
             konfig = eintrag.get("konfig") or {}
-            if device_id in abgewaehlt:
+            if device_id in abgewaehlt or device_id in self._wird_entfernt:
                 continue
             if konfig.get("entry_id") == entry.entry_id and device_id not in self.laufzeiten:
                 # Eine Automatik, die nicht startet, hält weder die anderen noch den Eintrag auf.
@@ -524,8 +529,8 @@ class Verwaltung:
         self._abzug()
         for laufzeit in gestoppt:
             self.laufzeiten.pop(laufzeit.device_id, None)
-        await self._store.async_save(self._daten)
-        await self._prognose_store.async_save(self._prognosen_abzug())
+        await ablegen(self._store, self._daten)
+        await ablegen(self._prognose_store, self._prognosen_abzug())
 
     async def untereintrag_pruefen(self, entry: ConfigEntry) -> None:
         """Fehlt „HeatNexus Automatik“, obwohl Automatiken eingerichtet sind, hat der Nutzer sie gelöscht.
@@ -551,7 +556,7 @@ class Verwaltung:
         self._daten["heizkreise"] = {k: e for k, e in kreise.items() if k not in weg}
         for device_id in weg:
             await lernablage.entfernen(self.hass, device_id)
-        await self._store.async_save(self._daten)
+        await self._schreiben()
 
     # --- Bedienung -----------------------------------------------------------
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
@@ -691,7 +696,11 @@ class Verwaltung:
     async def entfernen(self, device_id: str) -> None:
         """Automatik löschen: eigene Eingriffe zurücknehmen, Entitäten und Meldungen abräumen."""
         async with self._sperre(device_id):
-            await self._entfernen(device_id)
+            self._wird_entfernt.add(device_id)
+            try:
+                await self._entfernen(device_id)
+            finally:
+                self._wird_entfernt.discard(device_id)
         self._sperren.pop(device_id, None)
 
     async def _ohne_laufzeit_zuruecknehmen(self, entry: ConfigEntry, device_id: str) -> None:
@@ -746,4 +755,4 @@ class Verwaltung:
         if entry_id and not self.kennungen(entry_id):
             self._system_entfernen(entry_id)
             async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry_id))
-        await self._store.async_save(self._daten)
+        await self._schreiben()

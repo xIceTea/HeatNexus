@@ -40,6 +40,8 @@ class Messung:
     eheizung: float | None = None
     # Planmäßiger Abstand zwischen zwei Lesungen des Volumenstroms.
     abstand: timedelta = timedelta(0)
+    # Die Zähler, aus denen `starts` summiert ist.
+    zaehler: tuple[str, ...] = ()
 
 
 def _zeit(text: Any) -> datetime | None:
@@ -49,14 +51,18 @@ def _zeit(text: Any) -> datetime | None:
         return None
 
 
-def _starts(lauf: dict[str, Any], zeit: datetime, zaehler: float) -> float:
+def _starts(lauf: dict[str, Any], zeit: datetime, zaehler: float, aus: tuple[str, ...]) -> float:
     """Starts in den letzten 60 Minuten aus dem Zählerstand; ein kleinerer Stand beginnt neu."""
+    if lauf.get("aus", []) != list(aus):
+        # Eine Summe aus anderen Zählern springt um ganze Zählerstände.
+        lauf.update(aus=list(aus), proben=[])
     proben = [
         p
         for p in lauf.get("proben") or []
         if (t := _zeit(p[0])) is not None and zeit - t <= STARTS_FENSTER
     ]
-    if proben and zaehler < proben[-1][1]:
+    # Auch eine zurückgestellte Uhr beginnt neu: Sonst lägen bis zu zwei Stunden im Fenster.
+    if proben and (zaehler < proben[-1][1] or _zeit(proben[-1][0]) > zeit):  # type: ignore[operator]
         proben = []
     proben.append([zeit.isoformat(), zaehler])
     lauf["proben"] = proben
@@ -106,7 +112,8 @@ def fortschreiben(
     lauf = {k: dict(v) for k, v in lauf.items() if isinstance(v, dict)}
     eintrag = dict(eintrag)
     if m.starts is not None:
-        _hoechstwert(eintrag, "starts_h", _starts(lauf.setdefault("starts", {}), zeit, m.starts))
+        starts = _starts(lauf.setdefault("starts", {}), zeit, m.starts, m.zaehler)
+        _hoechstwert(eintrag, "starts_h", starts)
     if m.volumenstrom is not None and m.minimum is not None:
         dauer = _unter_minimum(lauf.setdefault("volumenstrom", {}), zeit, m)
         _hoechstwert(eintrag, "vs_min", dauer)

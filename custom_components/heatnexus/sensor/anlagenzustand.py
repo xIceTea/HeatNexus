@@ -52,11 +52,13 @@ def kennung(coordinator: Any) -> str:
     return f"{steuerung_kennung(coordinator)}-anlagenzustand"
 
 
-def meldungsstufe(daten: dict[str, Any]) -> str:
-    """Die schwerste anliegende Meldungsart: `alarm`, `fehler`, `info` oder `ok`.
+def meldungsstufe(daten: dict[str, Any]) -> str | None:
+    """Die schwerste anliegende Meldungsart: `alarm`, `fehler`, `info` oder `ok`; ohne Meldungsstand `None`.
 
     Im Störspeicher zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag dort zählt als Fehler.
     """
+    if not daten.get("status") and daten.get("stoerspeicher") is None:
+        return None
     speicher = [e for e in daten.get("stoerspeicher") or [] if e.get("aktiv")]
     arten = {{"A": "alarm", "I": "info"}.get(e.get("symbol"), "fehler") for e in speicher}
     im_speicher = {(e.get("symbol") or None, _codetext(e.get("code"))) for e in speicher}
@@ -156,6 +158,8 @@ def ermitteln(
         return stufe, _STUFENSYMBOL[stufe], attribute
     if kessel:
         return kessel[0], kessel[1], attribute
+    if stufe is None:
+        return None, "mdi:shield-off-outline", attribute
     zustand = "info" if stufe == "info" else "in_ordnung"
     return zustand, _STUFENSYMBOL[zustand], attribute
 

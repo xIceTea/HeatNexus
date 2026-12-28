@@ -33,6 +33,14 @@ def test_waehrend_des_schreibens_geht_kein_zweites_programm_hinaus(befund):
     assert befund["werktagZuletzt"] == 22
 
 
+def test_ohne_ruecklesen_wartet_das_naechste_speichern(befund):
+    assert befund["unbestaetigt"] is True
+
+
+def test_der_schutz_ueberlebt_einen_neuaufbau(befund):
+    assert befund["nachNeuaufbau"] is True
+
+
 def test_der_entwurf_bleibt_mit_einer_meldung_offen(befund):
     assert befund["editorBleibtOffen"] is True
     assert befund["entwurfBleibt"] == "23"
@@ -42,6 +50,10 @@ def test_der_entwurf_bleibt_mit_einer_meldung_offen(befund):
 def test_nach_der_antwort_traegt_das_zweite_speichern_beide_aenderungen(befund):
     assert befund["aufrufeDanach"] == 2
     assert befund["danach"] == [22, 23]
+
+
+def test_eingaben_an_anderen_tagen_ueberstehen_das_eigene_speichern(befund):
+    assert befund["entwurfNachEigenem"] == "23"
 
 
 def test_nach_einer_ablehnung_steht_der_editor_mit_den_eingaben_wieder_da(befund):
