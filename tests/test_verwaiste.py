@@ -240,6 +240,8 @@ def test_ein_zuwachs_ohne_zaehler_ruht_ohne_hinweis(hass, modul, kennung, bestan
         # Nur der Startzähler antwortet nicht: Der Zähler selbst zählt weiter.
         ("SN1-60-43-95-0-start", "total_increasing", False),
         ("SN1-60-43-95-0-heute", None, False),
+        # Die Laufzeit hängt an „…-laufzeit“, nicht am Messwert.
+        ("SN1-60-43-95-0-laufzeit-heute", "measurement", False),
         # Ein anderer verwaister Wert neben einem Messwert.
         ("SN1-60-43-95-0-text", "measurement", False),
     ],

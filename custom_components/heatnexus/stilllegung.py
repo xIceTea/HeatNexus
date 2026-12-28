@@ -1,7 +1,8 @@
 """Entitäten stilllegen, die es nach der aktuellen Auswahl nicht mehr gibt.
 
-Eine abgewählte Ebene ist eine Entscheidung: ihre Einträge fallen weg. Ein
-Datenpunkt, den die Anlage nicht mehr liefert, wird nur abgeschaltet.
+Eine abgewählte Ebene ist eine Entscheidung: ihre Einträge fallen weg, ebenso was
+HeatNexus selbst nicht mehr anbietet. Ein Datenpunkt, den die Anlage nicht mehr
+liefert, wird nur abgeschaltet.
 """
 
 from __future__ import annotations
@@ -267,8 +268,7 @@ def messwerte(coordinators: dict) -> frozenset[str]:
 
 def zuwachs_ohne_zaehler(eintrag: er.RegistryEntry, messwert: frozenset[str]) -> bool:
     """Ob „heute“ oder „seit Start“ zu einem Wert gehört, der kein Zähler mehr ist."""
-    quelle, _, zuwachs = (eintrag.unique_id or "").rpartition("-")
-    return eintrag.domain == "sensor" and zuwachs in ("heute", "start") and quelle in messwert
+    return eintrag.domain == "sensor" and verwaiste.zuwachs_quelle(eintrag.unique_id) in messwert
 
 
 def endgueltig_weg(
@@ -468,8 +468,7 @@ def abgewaehlte_entitaeten_stilllegen(
 
     if entfernt:
         _LOGGER.info(
-            "%d Entitäten entfernt, weil ihre Bedienebene abgewählt wurde. "
-            "Beim Wiederdazuwählen werden sie neu angelegt.",
+            "%d Entitäten entfernt, weil sie abgewählt wurden oder nicht mehr vorgesehen sind",
             entfernt,
         )
     # Die Plattformen stehen zu diesem Zeitpunkt schon; eine gerade
