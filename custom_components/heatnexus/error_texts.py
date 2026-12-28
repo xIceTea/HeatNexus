@@ -50,6 +50,13 @@ def ist_alarm(code: int) -> bool:
     return f"AL{code}" in _table("de")
 
 
+def art_des_codes(code: int) -> str:
+    """Kennbuchstabe (E, A, I) zu einem Code ohne Angabe der Art; ein unbekannter gilt als Fehler."""
+    if ist_alarm(code):
+        return "A"
+    return "I" if f"IN{code}" in _table("de") else "E"
+
+
 @lru_cache(maxsize=len(SPRACHEN))
 def _table(sprache: str = "de") -> dict:
     if sprache not in SPRACHEN:

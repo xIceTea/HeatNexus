@@ -178,7 +178,10 @@ class StoerspeicherMixin:
     async def meldungsliste_nachlesen(self) -> tuple[dict, list[dict] | None]:
         """Gerätemeldungen und Meldungsliste sofort neu lesen, etwa nach einer Aktion."""
         status = await self._fetch_status()
-        return self.stromtarif_ueberdecken(status, await self._fetch_stoerspeicher(status))
+        status, eintraege = self.stromtarif_ueberdecken(
+            status, await self._fetch_stoerspeicher(status)
+        )
+        return self.meldungen_ergaenzen(status, eintraege), eintraege
 
     def stromtarif_liefert(self) -> bool:
         """Ob der letzte vollständige Takt des lokalen Stromtarifs frisch genug ist."""

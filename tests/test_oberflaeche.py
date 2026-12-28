@@ -2186,6 +2186,7 @@ def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
         "erledigt": "ok",
         "zeileOhneEintrag": "fehler",
         "zeileImSpeicher": "info",
+        "infoOhneSpeicher": "info",
     }
 
 

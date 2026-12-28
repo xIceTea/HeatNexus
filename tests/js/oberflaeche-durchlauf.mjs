@@ -2718,6 +2718,11 @@ bilanz.stoerspeicher = {
       erledigt: stufe([{ aktiv: false, symbol: "A" }]),
       zeileOhneEintrag: mitZeile([{ aktiv: true, symbol: "I", code: 9 }]),
       zeileImSpeicher: mitZeile([{ aktiv: true, symbol: "I", code: 346 }]),
+      infoOhneSpeicher: (() => {
+        const attributes = { stoerung_aktiv: true, meldungen: [{ code: 524, symbol: "I", kind: "Info" }] };
+        flaeche._hass.states["sensor.zeile"] = { entity_id: "sensor.zeile", state: "Wartung", attributes };
+        return flaeche._stoerungsstufe({ stoerungen: [{ entity: "sensor.zeile" }] });
+      })(),
     };
   })(),
   muell: speicherMuell,

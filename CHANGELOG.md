@@ -18,6 +18,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Auch ein einzelnes Programm steht in einer Kachel ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 - „Im Lager“ anpassen: Das Feld zeigt eine Nachkommastelle, genauer eingeben geht weiterhin.
 - Zeitprogramme: Eigene Farben erscheinen wie gewählt und gehen nur kurz ineinander über ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
+- Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 
 ### Behoben
 
@@ -58,6 +59,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Warmwasser: Der Hinweis „lädt erst unter“ rechnet auch mit °F richtig.
 - Heizkreise: Das Ende einer Vorgabe wandert zwischen zwei Abrufen nicht mehr nach hinten.
 - Wartung: Ein selbst gewähltes Abfrageintervall wird nicht mehr auf ganze Stunden gerundet.
+- Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
 
 ## [1.18.0-beta.3] - 2026-12-27
 
