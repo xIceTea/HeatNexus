@@ -1225,7 +1225,7 @@
         "step": {
           "confirm": {
             "title": "Entities without values",
-            "description": "The system no longer provides a value for {anzahl} entities. HeatNexus has therefore disabled them.\n\nSome values exist only in certain operating modes. Entities you keep continue with their history once the value returns.\n\nDeleting them discards your own name, icon, area and history.\n\n{liste_anfang}Show entities{liste_ende}",
+            "description": "The system no longer provides a value for {anzahl} entities. HeatNexus has therefore disabled them.\n\nSome values exist only in certain operating modes. Entities you keep continue with their history once the value returns. Some values are now in a new entity, for example as a time field.\n\nDeleting them discards your own name, icon, area and history.\n\n{liste_anfang}Show entities{liste_ende}",
             "menu_options": {
               "loeschen": "Delete entities",
               "behalten": "Keep entities"
@@ -1529,6 +1529,9 @@
     },
     "lieferdatum_zukunft": {
       "message": "The delivery date {tag} is in the future."
+    },
+    "brennstoff_unbekannt": {
+      "message": "The controller has not yet reported which fuel is set. Please try again in a few minutes."
     },
     "rest_nur_heute": {
       "message": "You can only enter the remainder before the delivery for a delivery made today."

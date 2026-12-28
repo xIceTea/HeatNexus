@@ -110,7 +110,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
       if (nachgeladen) this._esPanelAuffrischen();
       // Auch ohne Speichern: Nach dem Einlesen kennt der Server Felder, auf die eine offene Änderung wartete.
-      if (nachgeladen || (geaendert && es.entwurf.size)) this._esPruefenPlanen();
+      if (nachgeladen || (eintraege && geaendert && es.entwurf.size)) this._esPruefenPlanen();
     }
 
     /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */
@@ -271,7 +271,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       } catch (err) {
         if (this._es !== es || es.lauf !== lauf) return;
         es.folge = null;
-        this._esAblehnen(err);
+        this._esAblehnen(err, { gespeichert: false });
       }
       this._esStellen();
     }
@@ -283,14 +283,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       return { folge: FOLGEN[rang] || SOFORT, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
     }
 
-    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
-    _esAblehnen(err) {
+    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn beim Speichern die Leiste von Home Assistant. */
+    _esAblehnen(err, { gespeichert = true } = {}) {
       const text = FEHLER[err && err.code];
       const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
       else {
         console.warn("HeatNexus: Einstellungen abgelehnt", err);
-        this._melden("Die Einstellungen konnten nicht gespeichert werden.");
+        if (gespeichert) this._melden("Die Einstellungen konnten nicht gespeichert werden.");
       }
     }
 

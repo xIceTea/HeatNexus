@@ -215,3 +215,14 @@ async def test_ohne_gemeinsame_auswahl_bleibt_der_eintrag_unberührt(hass, marke
     _marken_je_anlage_uebernehmen(hass, eintrag, [{"host": "192.0.2.10"}])
 
     assert eintrag.options == {"192.0.2.10": {}}
+
+
+async def test_abgeschaltete_entitaeten_fehlen_in_der_karte(hass, marken):
+    """Sie haben nie einen Wert und belegten sonst einen Platz."""
+    from homeassistant.helpers import entity_registry as er
+
+    kennung = _marke(hass, "Solarthermie")
+    adresse = _entitaet(hass, kennung, "kollektor", "Kollektor")
+    er.async_get(hass).async_update_entity(adresse, disabled_by=er.RegistryEntryDisabler.USER)
+    assert marken.karten(hass, [kennung]) == []
+    assert marken.zeilen(hass, [kennung]) == []

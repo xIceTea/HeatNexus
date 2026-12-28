@@ -183,6 +183,14 @@ def test_escape_schliesst_den_editor_und_kehrt_zur_zeile_zurueck(befund):
     assert editor["nachAbbrechen"] == {"lage": "zeile true", "offen": False}
 
 
+def test_die_uhrzeit_rastet_erst_nach_dem_tippen(befund):
+    assert _abschnitt(befund, "tippen") == {
+        "waehrend": ["07:03", "07:38"],
+        "leer": "",
+        "danach": "07:45",
+    }
+
+
 def test_pfeiltasten_wandern_durch_die_zeilen(befund):
     assert _abschnitt(befund, "pfeile")["zeilen"] == [
         "Sa, So",
@@ -403,3 +411,8 @@ def test_die_gespeicherte_darstellung_gilt_weiter(befund):
 
 def test_der_fokusrahmen_erscheint_erst_mit_der_tastatur(befund):
     assert _abschnitt(befund, "rahmen") == {"maus": True, "danach": False, "taste": False}
+
+
+def test_das_warmwasserprogramm_gilt_nicht_bei_einer_sperrenden_wahl(befund):
+    """Standby und Absenkbetrieb laden kein Warmwasser, die Programme und „WW-Betrieb“ schon."""
+    assert _abschnitt(befund, "ww_gilt") == [False, False, True, True]

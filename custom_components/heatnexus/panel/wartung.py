@@ -62,7 +62,10 @@ def wartung(anlage: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "restlaufzeiten": zeilen(
-            lambda e: trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
+            lambda e: (
+                e["bereich"] == "sensor"
+                and trifft(e, WARTUNG_RESTLAUFZEIT, *WARTUNG_RESTLAUFZEIT_SCHLUESSEL)
+            )
         ),
         "brennstoff": zeilen(brennstoff),
         # Zählerstände erkennt man an der Statistikklasse, nicht am Namen.

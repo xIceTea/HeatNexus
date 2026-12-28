@@ -743,7 +743,8 @@ def test_alter_zustand_gilt_nur_bis_zum_ersten_eigenen_wert():
     assert sensor.native_value is None
 
 
-@pytest.mark.parametrize("marke", ["327.6", "-51.0"])
+# `None` ist die Leermarke „-.-“ der Steuerung.
+@pytest.mark.parametrize("marke", ["327.6", "-51.0", None])
 def test_eine_ungueltig_marke_beendet_den_alten_zustand(marke):
     """Meldet die Anlage nach dem Neustart „Fühler fehlt“, gilt der Wert von vorher nicht mehr."""
     from custom_components.heatnexus.sensor import WindhagerTemperatureSensor

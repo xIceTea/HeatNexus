@@ -97,10 +97,23 @@ flaeche.hass = { ...flaeche._hass, states: { [PROGRAMM]: { entity_id: PROGRAMM, 
 antworten(true);
 await abwarten();
 zeit.zeitLaufenLassen();
+const danach = wurzel.querySelector(".zp-zeileneditor");
+befund.entwurfNachEigenem = danach ? [...danach.querySelectorAll(".zp-wert")].pop().value : "";
 zeileSpeichern(1, 23);
 await abwarten();
 befund.aufrufeDanach = aufrufe.length;
 befund.danach = [tagwert(aufrufe[aufrufe.length - 1], "Mo"), tagwert(aufrufe[aufrufe.length - 1], "Sa")];
+
+// Angenommen, aber noch nicht zurückgelesen: Auch dann schreibt nichts über die erste Änderung hinweg.
+const vorgang = { kennung: PROGRAMM };
+const vorherWartend = flaeche._wartend;
+flaeche._wartend = [vorgang];
+befund.unbestaetigt = flaeche._zpUnterwegs(PROGRAMM);
+// Ein Neuaufbau, etwa beim Wechsel des Reiters, hebt den Schutz nicht auf.
+flaeche._wartend = [vorgang, { anzeige: null }];
+flaeche._aufbauen();
+befund.nachNeuaufbau = flaeche._wartend.length === 1 && flaeche._zpUnterwegs(PROGRAMM);
+flaeche._wartend = vorherWartend;
 
 // Lehnt die Steuerung ab, steht der Editor mit den Eingaben wieder da.
 befund.geschlossenBisZurAntwort = !wurzel.querySelector(".zp-zeileneditor");

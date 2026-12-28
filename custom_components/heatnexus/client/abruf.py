@@ -21,6 +21,7 @@ from ..const import (
     ABRUFMINUTEN_VORGABE,
     AUTOMATIK_ABRUF,
     BETRIEBSWERTE,
+    BLOCK_MINDESTFRIST,
     FCT_CLIMATE_TYPES,
     FCT_ENTITY_MAP,
     FETCH_CONCURRENCY,
@@ -36,7 +37,6 @@ from ..const import (
     POLL_NORMAL,
     POLL_SLOW,
     POLL_TAEGLICH,
-    POLL_TAKTE_UNTER_BUDGET,
     POLL_TYPEN_SCHNELL,
     POLL_TYPEN_STELLWERT,
     POLL_WOERTER_SCHNELL,
@@ -54,7 +54,7 @@ from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
 from . import schreibsperre
-from .abrufumfang import TAG_S, umfang, ziele_im_profil
+from .abrufumfang import TAG_S, takte_im_budget, umfang, ziele_im_profil
 from .gemeinsam import (
     FEHLGESCHLAGEN,
     MELDUNGS_SENSOREN,
@@ -327,6 +327,12 @@ class AbrufMixin:
         self._rest.discard(oid)
         self._planstand += 1
         return True
+
+    def wieder_anmelden(self, oid: str) -> None:
+        """Eine früher abgelehnte Adresse, die jetzt antwortet, wieder in den Abruf lassen."""
+        if oid in self._abgemeldet:
+            self._abgemeldet.discard(oid)
+            self._planstand += 1
 
     @staticmethod
     def _poll_klasse(beschreibung: dict) -> str:
@@ -805,15 +811,15 @@ class AbrufMixin:
     def _objektendpunkt_entscheiden(self, objekte: list, status: list, any_ok: bool) -> list:
         """Beim ersten Lesen festhalten, ob die Anlage den object-Endpunkt führt.
 
-        Ein `200` entscheidet sofort. Eine Absage (4xx außer Anmeldung) entscheidet nur,
-        wenn `status` einen vollen Durchlauf umfasst; ohne Antwort bleibt es offen.
+        Ein `200` entscheidet sofort. Absagen (4xx außer Anmeldung) entscheiden nur, wenn
+        jedes Objekt eines vollen Durchlaufs eine bekam; ohne Antwort bleibt es offen.
         """
         if self._objects_supported is not None:
             return objekte
         if any_ok:
             self._objects_supported = True
             return objekte
-        if not any(400 <= st < 500 and st not in (401, 403) for st in status):
+        if not status or not all(400 <= st < 500 and st not in (401, 403) for st in status):
             return objekte
         self._objects_supported = False
         _LOGGER.info("object-Endpunkt lokal nicht verfügbar – Zeitprogramme werden übersprungen")
@@ -944,8 +950,7 @@ class AbrufMixin:
     def _takte(self) -> dict[str, int]:
         """Wie viele Durchläufe eine Poll-Klasse aussetzt; unter dem Budget fest, nur der Tag folgt dem Abstand."""
         if self._unter_budget:
-            taeglich = max(1, round(TAG_S / self._abstand_s()))
-            return {**POLL_TAKTE_UNTER_BUDGET, POLL_TAEGLICH: taeglich}
+            return takte_im_budget(self._abstand_s())
         ziele = ziele_im_profil(self.profil, self.ist_touch, self.abrufminuten)
         return poll_takte(self.update_interval, ziele)
 
@@ -1126,7 +1131,9 @@ class AbrufMixin:
         """
         # Der Rest des letzten Durchlaufs zuerst: Seine Werte sind die
         # ältesten, und ohne Vorrang käme er bei knapper Zeit nie an die Reihe.
-        reihenfolge = sorted(faellig, key=lambda oid: (oid not in self._rest, oid))
+        # Was eben nicht antwortete, wartet einmal hinten: Es hielte die übrigen sonst jedes Mal auf.
+        hinten, self._ohne_antwort = self._ohne_antwort, set()
+        reihenfolge = sorted(faellig, key=lambda oid: (oid in hinten, oid not in self._rest, oid))
         self._rest |= faellig - self._abgemeldet
         self._ungelesen = len(reihenfolge)
         misslungen: set[str] = set()
@@ -1144,14 +1151,40 @@ class AbrufMixin:
             block = reihenfolge[anzahl : anzahl + groesse]
             begonnen = time.monotonic()
             beginn = self.naechste_folge()
-            ergebnisse = await asyncio.gather(*(self._fetch_oid(oid) for oid in block))
-            self._sekunden_je_wert = (time.monotonic() - begonnen) / len(block)
+            ergebnisse = await self._block_lesen(block, ende, erster=not anzahl)
+            self._sekunden_je_wert = (time.monotonic() - begonnen) / max(1, len(ergebnisse))
             misslungen |= self._gelesenes_uebernehmen(ergebnisse, beginn=beginn)
-            anzahl += len(block)
+            anzahl += len(ergebnisse)
             self._ungelesen = len(reihenfolge) - anzahl
+            offen = set(block) - {oid for oid, _wert in ergebnisse}
+            self._ohne_antwort |= offen | misslungen
+            if not anzahl:
+                raise TimeoutError
+            if offen:
+                break
         self._poll_anfragen = anzahl
         _LOGGER.debug("Poll: %d OIDs einzeln", anzahl)
         return misslungen, anzahl
+
+    async def _block_lesen(
+        self, block: list[str], ende: float | None, erster: bool
+    ) -> list[tuple[str, object]]:
+        """Einen Block lesen; zurück kommen die Antworten bis `ende`, der Rest bleibt fällig."""
+        frist = None
+        if ende is not None:
+            frist = max(ende - time.monotonic(), BLOCK_MINDESTFRIST if erster else 0)
+        aufgaben = [asyncio.create_task(self._fetch_oid(oid)) for oid in block]
+        try:
+            fertig, offen = await asyncio.wait(aufgaben, timeout=frist)
+        except asyncio.CancelledError:
+            for aufgabe in aufgaben:
+                aufgabe.cancel()
+            raise
+        for aufgabe in offen:
+            aufgabe.cancel()
+        # Erst wenn die Anfragen beendet sind, ist ihr Platz in der Warteschlange frei.
+        await asyncio.gather(*offen, return_exceptions=True)
+        return [aufgabe.result() for aufgabe in aufgaben if aufgabe in fertig]
 
     def _blockgroesse(self, ende: float | None, offen: int, erster: bool) -> int:
         """Wie viele Werte der nächste Block liest: höchstens so viele, wie in die Zeit passen.
@@ -1369,7 +1402,8 @@ class AbrufMixin:
         # Objekte entstehen erst im Vollabzug, also nach dem ersten Durchlauf.
         # Gezählt wird jede Adresse einzeln: Ein gelesenes Zeitprogramm sagt
         # nichts über einen Textwert, der erst später dazukommt.
-        if any(
+        # Ohne den Endpunkt gibt es nichts zu lesen; sonst wäre jeder Durchlauf ein träger.
+        if self._objects_supported is not False and any(
             d["oid"] not in self._objekte_versucht for d in self.time_programs + self.objekt_texte
         ):
             langsam_faellig = True
@@ -1396,7 +1430,8 @@ class AbrufMixin:
         Meldungen, Störspeicher und Werte ohne Register stünden sonst unbemerkt still.
         """
         anfragen, fehler = (n - v for n, v in zip(self._rest_zaehler(), vorher, strict=True))
-        if anfragen and fehler >= anfragen:
+        # Ein Einlesen dazwischen setzt die Zähler zurück; dann sagt die Differenz nichts.
+        if anfragen > 0 and fehler >= anfragen:
             raise mit_text(CannotConnect, "werte_nicht_lesbar", anlage=self.host)
 
     def _ausfall_pruefen(

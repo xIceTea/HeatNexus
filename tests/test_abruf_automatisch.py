@@ -203,6 +203,19 @@ def test_eine_neue_steuerung_uebernimmt_profil_bus_und_modbus_nicht():
     assert optionen_fuer_neue(eintrag) == {"laufzeit_tage": 30}
 
 
+def test_eine_neue_steuerung_uebernimmt_sparbestand_und_kesselart_nicht():
+    from custom_components.heatnexus.steuerungen import optionen_fuer_neue
+
+    vorbild = {
+        "funktionen_aus": ["thermostat"],
+        "kesselart": "hackgut",
+        "kesselwert": "leistung",
+        "modulpumpe": True,
+    }
+    eintrag = SimpleNamespace(data={"systems": [{"host": HOST}]}, options={HOST: vorbild})
+    assert optionen_fuer_neue(eintrag) == {}
+
+
 def test_eine_neue_steuerung_schreibt_keinen_strompreis_ohne_eigene_wahl():
     from custom_components.heatnexus.steuerungen import optionen_fuer_neue
 

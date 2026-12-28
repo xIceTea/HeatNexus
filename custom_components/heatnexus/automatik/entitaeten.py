@@ -152,7 +152,7 @@ class AutomatikZustand(AutomatikEntitaet, SensorEntity):
             "begruendung": als_daten(vorhaben.begruendung(laufzeit, t)),
             "kurz": als_daten(t.satz(kurz)) if kurz else None,
             "pausiert_bis": laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,
-            "eingriffe_heute": laufzeit.steller.stand.eingriffe,
+            "eingriffe_heute": kennzahlen.eingriffe_heute(laufzeit),
             "heizkreis_aus": regel.heizkreis_aus(laufzeit.lage),
             "nicht_geschrieben": offen.get("grund"),
             "gilt": offen.get("gilt"),

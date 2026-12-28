@@ -41,6 +41,7 @@ from .erkennungsstand import (
     systems,
     umfang_der_anlage,
 )
+from .migration import async_entity_ids_umstellen
 from .registrierung import geraet_suchen
 from .sparbestand import hinweise_pflegen
 from .speicher import ablegen, laden_oder_leer
@@ -160,6 +161,8 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
 
     @callback
     def _melden(_jetzt) -> None:
+        # Nachgemeldete Entitäten gelten erst danach als fertig benannt; eine spätere eigene ID bleibt.
+        async_entity_ids_umstellen(hass, entry)
         _einlesen_abgeschlossen(hass, entry, host, vollstaendig)
         # Nach einem Einlesen mit Lücken kann der Kessel fehlen; die Nachrechnung wartet auf ein vollständiges.
         if vollstaendig:

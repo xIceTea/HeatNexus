@@ -218,7 +218,7 @@ export const BedienenMixin = (Basis) =>
     const wert = feld.value === "" ? NaN : Number(feld.value);
     const begrenzt = min != null && max != null;
     if (Number.isFinite(wert) && !(begrenzt && (wert < min || wert > max))) return (pruefen && pruefen(wert)) || null;
-    if (!begrenzt) return "";
+    if (!begrenzt) return this._t("Bitte gib einen Wert ein.");
     const bis = `${this._zahlText(max)}\u202f${einheit || ""}`.trim();
     return this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._zahlText(min), bis });
   }
@@ -279,9 +279,11 @@ export const BedienenMixin = (Basis) =>
     try {
       await aufruf();
     } catch (err) {
+      console.warn("HeatNexus: Befehl abgelehnt", err);
+      // Die Zeile gehört schon dem nächsten Auftrag.
+      if (auftrag.nachfolger && auftrag.nachfolger.anzeige === anzeige) return false;
       anzeige.className = "rueckmeldung fehler";
       anzeige.textContent = this._t("nicht übernommen");
-      console.warn("HeatNexus: Befehl abgelehnt", err);
       this._freigeben(anzeige, RUECKMELDUNG_MS);
       return false;
     } finally {

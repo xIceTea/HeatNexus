@@ -1237,6 +1237,29 @@ def test_ist_niemand_da_folgt_auf_die_pause_die_abwesenheit(m, w, sonnenquote):
     assert [a.art for a in e.ende.aktionen] == ["absenkung_ende"]
 
 
+def test_im_absenkbetrieb_beginnt_nur_warmwasser_erst_mit_dem_ziel_des_tages(m, w):
+    """19 °C liegen über dem Absenksoll 17, aber unter dem Tagessoll 21 °C; ein eigenes Ziel gilt immer."""
+    warm = {"at_gedaempft": 19.0, "at": 18.5, "at_steuerung": 18.5, "soll": 17.0}
+
+    def zustand(**mehr):
+        stand = lage(m, **{**warm, "sonnenquote": None, **mehr})
+        return m.entscheiden(stand, m.Gedaechtnis(), w).zustand
+
+    nachts = {"betriebsart": m.ABSENKBETRIEB}
+    assert zustand(raum=19.0, **nachts) != m.Zustand.NUR_WW
+    assert zustand(raum=19.0, betriebsart=1) == m.Zustand.NUR_WW
+    assert zustand(raeume=((19.0, 19.0),), **nachts) == m.Zustand.NUR_WW
+
+
+def test_eine_pause_aus_der_nacht_laeuft_ab_und_wird_nicht_verlaengert(m, w):
+    """Ihr Bezug kann der Absenksoll sein; danach zeigt `1/1` wieder das Ziel des Programms."""
+    stand = lage(m, **MILD, jetzt=MORGEN + timedelta(minutes=380), vl_soll=0.0)
+    nachts = m.entscheiden(stand, pause(m, absenkung_nachts=True), w)
+    assert (nachts.zustand, nachts.aktionen) == (m.Zustand.HEIZPAUSE, ())
+    tags = m.entscheiden(stand, pause(m), w)
+    assert [a.erneuern for a in tags.aktionen] == [True]
+
+
 @pytest.mark.parametrize("felder", [{"abwesend": True}, {"sonnenquote": 90.0}])
 def test_nach_einer_pause_aus_der_nacht_geht_es_erst_ins_programm(m, w, felder):
     """Ihr Bezug ist der Absenksoll 18 °C; am Tag ergäbe er 15 statt 18 °C."""
@@ -2670,3 +2693,89 @@ def test_die_felder_der_pause_ueberstehen_den_speicher(m, w):
     aelter = m.gedaechtnis_aus_dict(daten)
     # Die laufende Pause hat wenigstens eine Vorgabe geschrieben.
     assert aelter == replace(g, absenkung_korrektur=0.0, pause_vorgaben=1)
+
+
+@pytest.mark.parametrize(
+    ("nachts", "raeume", "minuten"),
+    [
+        (0, ((22.5, None),), 400),
+        (0, ((22.5, 21.0),), 90),
+        (1, ((22.5, None),), 90),
+    ],
+)
+def test_nur_eine_pause_die_verlaengert_werden_kann_endet_mit_der_prognose(
+    m, w, nachts, raeume, minuten
+):
+    """Beginnt sie womöglich nachts, läuft sie nur ab; gekürzt begänne sie stündlich neu."""
+    jetzt = MORGEN + timedelta(hours=1)
+    stunden = tuple((jetzt + timedelta(hours=i), at) for i, at in enumerate((18.5, 10.0, 9.0)))
+    stand = _absenk(
+        m, 18.5, **WARMER_TAG, jetzt=jetzt, at_stunden=stunden, raeume=raeume, betriebsart=nachts
+    )
+    e = m.entscheiden(stand, m.Gedaechtnis(), w)
+    assert [(a.art, a.minuten) for a in e.aktionen] == [("pause", minuten)]
+
+
+OFEN = {"vorrang_laeuft": True, "vorrang_name": "Kachelofen", "ruhig": False}
+
+
+@pytest.mark.parametrize(
+    ("raeume", "ohne", "senkt"),
+    [
+        ((24.6, 19.6, 19.3), (19.6, 19.3), False),
+        ((24.6, 21.2, 21.1), (21.2, 21.1), True),
+        # Bereich des Ofens unbekannt: Der kälteste Raum entscheidet.
+        ((24.6, 19.6, 19.3), (), False),
+        ((24.6, 21.2, 21.1), (), True),
+    ],
+)
+def test_ein_warmer_ofenraum_verdeckt_keine_kalten_raeume(m, w, raeume, ohne, senkt):
+    paare = {"raeume": tuple((r, 21.0) for r in raeume)}
+    e = m.entscheiden(
+        lage(m, **OFEN, **paare, raeume_ohne_ofen=tuple((r, 21.0) for r in ohne)),
+        m.Gedaechtnis(),
+        w,
+    )
+    assert (e.zustand is m.Zustand.SONNENTAG) is senkt
+
+
+def test_eine_laufende_absenkung_endet_wenn_die_raeume_ohne_ofen_auskuehlen(m, w):
+    raeume = tuple((r, 21.0) for r in (25.0, 17.9, 17.8))
+    e = m.entscheiden(
+        lage(m, **OFEN, raeume=raeume, raeume_ohne_ofen=raeume[1:]),
+        sonnentag(m, absenkung_anlass=m.ANLASS_VORRANG),
+        w,
+    )
+    assert [a.art for a in e.aktionen] == ["absenkung_ende"]
+
+
+def test_ofen_am_abend_nennt_die_grenze(m, w):
+    e = m.entscheiden(lage(m, **OFEN, jetzt=UNTERGANG - timedelta(hours=1)), m.Gedaechtnis(), w)
+    assert e.begruendung == (
+        "Kachelofen liefert – eine Absenkung beginnt nur bis drei Stunden vor Sonnenuntergang."
+    )
+
+
+@pytest.mark.parametrize(
+    ("felder", "senkt"),
+    [
+        ({}, False),
+        ({"vorrang_laeuft": True}, True),
+        ({"sonne_gelernt": False}, True),
+        ({"sonne_gelernt": False, "sonnenquote": 20.0}, False),
+    ],
+)
+def test_was_das_hausmodell_nicht_kennt_entscheidet_die_regel(m, w, felder, senkt):
+    """Die Vorschau rechnet ohne Ofenwärme; im Winter lernt sie keinen Sonnengewinn."""
+    e = m.entscheiden(
+        lage(m, jetzt=SPAET + timedelta(hours=2), modell_freigegeben=True, **felder),
+        m.Gedaechtnis(),
+        w,
+    )
+    assert (e.zustand is m.Zustand.SONNENTAG) is senkt
+
+
+def test_die_begruendung_nennt_die_geschriebene_absenkung(m, w):
+    e = m.entscheiden(lage(m, at_gedaempft=4.3, soll=21.3, raum=21.5), m.Gedaechtnis(), w)
+    tiefe = 21.3 - e.aktionen[0].soll
+    assert f"Absenkung nur {tiefe:.1f} K".replace(".", ",") in e.begruendung

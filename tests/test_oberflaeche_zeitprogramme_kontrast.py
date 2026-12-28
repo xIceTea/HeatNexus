@@ -164,9 +164,25 @@ def _teilen(text: str, trenner: str) -> list[str]:
     return [teil.strip() for teil in teile if teil.strip()]
 
 
+def _ueber_farbkreis(eine, andere, anteil: float):
+    """Zwei deckende Farben in OKLCH mischen, der Farbton auf dem kürzeren Weg."""
+    (h1, *ab1), (h2, *ab2) = _oklab(eine), _oklab(andere)
+    c1, c2 = math.hypot(*ab1), math.hypot(*ab2)
+    t1, t2 = math.atan2(ab1[1], ab1[0]), math.atan2(ab2[1], ab2[0])
+    # Grau hat keinen Farbton und übernimmt den der anderen Farbe.
+    t1, t2 = (t2 if c1 < 1e-4 else t1), (t1 if c2 < 1e-4 else t2)
+    ton = t2 + math.remainder(t1 - t2, math.tau) * anteil
+    chroma = c1 * anteil + c2 * (1 - anteil)
+    hell = h1 * anteil + h2 * (1 - anteil)
+    return _aus_oklab((hell, chroma * math.cos(ton), chroma * math.sin(ton)))
+
+
 def _mischen(raum: str, eine, andere, anteil: float):
     """color-mix mit vormultiplizierter Deckkraft."""
     (f1, a1), (f2, a2) = eine, andere
+    if raum == "oklch":
+        assert a1 == a2 == 1, "OKLCH ist hier nur für deckende Farben gerechnet"
+        return _ueber_farbkreis(f1, f2, anteil), 1.0
     alpha = a1 * anteil + a2 * (1 - anteil)
     if alpha == 0:
         return (0.0, 0.0, 0.0), 0.0

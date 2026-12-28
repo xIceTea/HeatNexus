@@ -36,6 +36,11 @@ def linien() -> dict:
     return json.loads(lauf.stdout)
 
 
+def test_die_legende_bekommt_die_kurzen_titel(linien):
+    """Der volle Name beginnt mit Anlage und Gerät; am Handy blieb vom Wert nur „…“."""
+    assert linien["namen"]["sensor.puffer_oben"] == "Puffer oben"
+
+
 def test_ohne_gemerkte_wahl_gilt_die_vorauswahl(linien):
     assert linien["ohneWahl"] == {
         "linien": VORAUSWAHL,

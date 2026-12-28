@@ -23,7 +23,7 @@ def client(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     c.neuron_by_node = {"60": "0000ABCD1234"}
 
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage
@@ -204,3 +204,64 @@ async def test_ein_abbruch_vor_den_werten_laesst_das_faellige_offen(client, monk
     monkeypatch.setattr(client, "_meldungen_lesen", lesen)
     await client.fetch_all()
     assert "/oid/slow" in gefragt
+
+
+# ---------------------------------------------------------------------------
+# Langsame Steuerung: Eine hängende Adresse kostet nicht den Durchlauf
+# ---------------------------------------------------------------------------
+async def test_eine_haengende_adresse_haelt_die_uebrigen_nicht_auf(client, monkeypatch):
+    import asyncio
+
+    gefragt: list[str] = []
+
+    async def fetch_oid(oid):
+        gefragt.append(oid)
+        if oid == "/oid/00":
+            await asyncio.sleep(60)
+        return oid, "1"
+
+    monkeypatch.setattr(client, "_fetch_oid", fetch_oid)
+    client.poll_oids = {f"/oid/{nummer:02d}" for nummer in range(40)}
+    client.poll_class = dict.fromkeys(client.poll_oids, "fast")
+
+    await client.fetch_all(budget=0.3)
+    assert len(client._letzte_werte) == 14
+    assert "/oid/00" in client._rest
+
+    gefragt.clear()
+    client._sekunden_je_wert = None
+    await client.fetch_all(budget=0.3)
+    assert gefragt[-1] == "/oid/00"
+    assert len(client._letzte_werte) == 39
+
+
+async def test_ohne_jede_antwort_im_zeitfenster_ist_der_durchlauf_gescheitert(client, monkeypatch):
+    import asyncio
+
+    from custom_components.heatnexus.client import abruf
+
+    async def fetch_oid(oid):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(abruf, "BLOCK_MINDESTFRIST", 0.05)
+    monkeypatch.setattr(client, "_fetch_oid", fetch_oid)
+    client.poll_oids = {"/oid/a", "/oid/b"}
+    client.poll_class = dict.fromkeys(client.poll_oids, "fast")
+
+    with pytest.raises(TimeoutError):
+        await client.fetch_all(budget=0.1)
+    assert client._rest == {"/oid/a", "/oid/b"}
+
+
+async def test_eine_anfrage_im_abruf_hat_eine_eigene_frist(client):
+    from custom_components.heatnexus.const import LESE_TIMEOUT
+
+    fristen = []
+
+    async def get(url, semaphore=None, frist=None):
+        fristen.append(frist)
+        return {"value": "1"}, 200
+
+    client._get = get
+    assert await client._fetch_oid("/1/60/0/0/0/0") == ("/1/60/0/0/0/0", "1")
+    assert fristen == [LESE_TIMEOUT]
