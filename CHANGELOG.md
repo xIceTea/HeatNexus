@@ -17,6 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
 - Zeitprogramme: Auch ein einzelnes Programm steht in einer Kachel ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 - „Im Lager“ anpassen: Das Feld zeigt eine Nachkommastelle, genauer eingeben geht weiterhin.
+- Beim Update entfallen alte Sensoren „heute“ und „seit Start“ zu Restmengen, Restzeiten und Sollwerten.
 - Zeitprogramme: Eigene Farben erscheinen wie gewählt und gehen nur kurz ineinander über ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 
 ### Behoben
