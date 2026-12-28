@@ -503,9 +503,12 @@ class MetadatenMixin:
             d["enum"] = None
         if m.get("enum") or get_enum(d.get("enum") or ""):
             return "select" if writable else "enum_sensor"
-        if isinstance(value, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", value):
+        # Ohne eingestellten Wert („-“) zeigt der Mindestwert, ob es eine Uhrzeit oder ein Datum ist.
+        leer = value in (None, "", "-", "-.-") and m.get("typeId") != 30
+        muster = m.get("minValue") if leer else value
+        if isinstance(muster, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", muster):
             return "time" if writable else "string_sensor"
-        if isinstance(value, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", value):
+        if isinstance(muster, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", muster):
             return "date" if writable else "string_sensor"
         return None
 
