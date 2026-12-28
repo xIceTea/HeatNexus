@@ -128,3 +128,35 @@ async def test_stromtarif_ruht_mit_unlesbarer_datei(hass, monkeypatch, caplog):
     await stromtarif_takt.eintrag_starten(hass, eintrag)
     assert "Stromtarif ruht" in caplog.text
     assert eintrag.runtime_data[stromtarif_takt._LAEUFE] == {}
+
+
+async def test_unlesbarer_erkennungsstand_haelt_das_aufnehmen_nicht_auf(caplog):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.heatnexus.aufnehmen import nachlegen
+
+    class Client:
+        def aufgenommene_fehlen(self):
+            return True
+
+        async def aufgenommene_nachlegen(self):
+            return True
+
+        def export_discovery(self):
+            return {"stand": "neu"}
+
+    class Ablage:
+        gespeichert = False
+
+        async def async_load(self):
+            raise HomeAssistantError("neuere Fassung")
+
+        async def async_save(self, _inhalt):
+            self.gespeichert = True
+
+    ablage, mem_cache = Ablage(), {}
+
+    assert await nachlegen(Client(), ablage, "steuerung", mem_cache)
+    assert mem_cache == {"steuerung": {"stand": "neu"}}
+    assert not ablage.gespeichert, "die unlesbare Datei bleibt, wie sie ist"
+    assert "Erkennungsstand nicht ergänzt" in caplog.text
