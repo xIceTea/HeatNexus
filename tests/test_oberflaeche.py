@@ -2165,7 +2165,7 @@ def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
 
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
-    assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
+    assert durchlauf["stoerspeicher"]["stoerungImKopf"] == "fehler"
 
 
 def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):

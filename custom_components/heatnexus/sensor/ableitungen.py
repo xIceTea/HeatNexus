@@ -230,7 +230,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         self._heute = endliche_zahl(alt.get("heute")) or 0.0
         self._tag = alt.get("tag")
         # Schon der erste Zustand zählt den Stillstand von Home Assistant nicht als Laufzeit.
-        self._fortschreiben()
+        # Ein gemerkter Abruf beginnt keinen Lauf; er kann von vor dem Stillstand stammen.
+        self._fortschreiben(beginnen=self.coordinator.erste_antwort.is_set())
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -238,7 +239,7 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         self._fortschreiben()
         super()._handle_coordinator_update()
 
-    def _fortschreiben(self) -> None:
+    def _fortschreiben(self, beginnen: bool = True) -> None:
         laeuft = self._laeuft
         if laeuft is None:
             return
@@ -251,7 +252,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
             # Nach einem Ausfall ist unbekannt, wann der Brand endete.
             self._beenden(self._zuletzt)
         if laeuft and self._beginn is None:
-            self._beginn = jetzt
+            if beginnen:
+                self._beginn = jetzt
         elif not laeuft and self._beginn is not None:
             self._beenden(jetzt)
         self._zuletzt = jetzt if laeuft else None

@@ -1107,14 +1107,22 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /**
    * Hat sich das Programm seit dem Öffnen geändert, zeigt der Editor den neuen Stand seiner Tage mit Hinweis.
+   * Blieben seine Tage gleich, behält er die Eingaben.
    * Steht keiner seiner Tage mehr in einem Block, schließt er, und der Hinweis erscheint als Meldung.
    */
   _zeileAbgleichen(programm, bloecke, reihen) {
     const offen = this._zpOffen;
     if (!offen || offen.entity !== programm.entity || gleich(bloecke, offen.basis)) return;
+    const selbe = reihen.find((zeile) => zeile.tage.join() === offen.tage.join());
+    const vorher = offen.basis[zeilenStelle(offen.basis, offen.tage)];
+    const jetzt = bloecke[zeilenStelle(bloecke, offen.tage)];
+    if (selbe && vorher && jetzt && gleich([vorher], [jetzt])) {
+      Object.assign(offen, { basis: bloecke, stelle: selbe.stelle });
+      return;
+    }
     const hinweis = this._t(GEAENDERT);
     const reihe =
-      reihen.find((zeile) => zeile.tage.join() === offen.tage.join()) ||
+      selbe ||
       reihen.find((zeile) => zeile.stelle >= 0 && zeile.tage.some((tag) => offen.tage.includes(tag)));
     this._zpOffen = reihe ? this._zeileBinden(programm, reihe, bloecke, hinweis) : null;
     if (!reihe) this._melden(hinweis);

@@ -376,6 +376,19 @@ bilanz.mischungSortiert = gemischt(mischung, { zusatzwerte: ["sensor.leistung", 
 bilanz.mischungErgaenzt = gemischt(mischung, { zusatzwerte: ["sensor.kessel"], weitere: ["sensor.fremd", "sensor.neu"] });
 // Ein Wert, der in beiden Auswahllisten steht, kommt einmal in die Karte.
 bilanz.mischungDoppelt = gemischt(mischung, { weitere: ["sensor.kessel", "sensor.fremd"] });
+// Angaben aus YAML bleiben stehen, die vorbelegte Überschrift wird nicht mitgespeichert.
+const nachAenderung = (config, aendern = {}) => {
+  gemischt(config, aendern);
+  const { titel_bild: bild = null, titel_liste: werte = null, zeilen } = editor._config;
+  return { bild, werte, zeilen };
+};
+bilanz.editorBewahrt = {
+  zeilen: nachAenderung({ zeilen: { teil: "aus", einheit: false, klick: false, farbe: "red" } }).zeilen,
+  vorbelegt: nachAenderung({}).bild,
+  eigen: nachAenderung({ titel_bild: "Keller" }).bild,
+  neu: nachAenderung({}, { titel_liste: "Messwerte" }).werte,
+  geleert: nachAenderung({}, { titel_bild: undefined }).bild,
+};
 // Das Symbol der Anlage füllt das Formular, wird aber erst nach eigener Wahl gespeichert.
 const symbolNach = (config, aendern) => {
   editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"], ...config });

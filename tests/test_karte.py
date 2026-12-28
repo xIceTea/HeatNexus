@@ -561,7 +561,7 @@ def test_der_editor_belegt_die_ueberschriften_in_der_sprache_vor(durchlauf):
 
 def test_ein_geleertes_feld_blendet_die_ueberschrift_aus(durchlauf):
     """Das Textfeld meldet ein geleertes Feld ohne Wert; die Karte blendet nur bei leerem Text aus."""
-    assert durchlauf["titelGeleert"] == ["", "Werte"]
+    assert durchlauf["titelGeleert"] == ["", None]
 
 
 def test_ein_wert_aus_beiden_listen_steht_einmal_in_der_karte(durchlauf):
@@ -577,6 +577,23 @@ def test_das_symbol_der_anlage_wird_nicht_als_eigene_angabe_gespeichert(durchlau
         "eigenes": True,
         "ohneSymbole": None,
     }
+
+
+def test_der_editor_behaelt_yaml_angaben_und_speichert_keine_vorbelegung(durchlauf):
+    """Eine gespeicherte Vorbelegung bliebe nach einem Sprachwechsel in der alten Sprache stehen."""
+    bewahrt = durchlauf["editorBewahrt"]
+    assert bewahrt["zeilen"] == {
+        "aufbau": "name_links",
+        "teil": "aus",
+        "symbol": "an",
+        "einheit": False,
+        "klick": False,
+        "farbe": "red",
+    }
+    assert bewahrt["vorbelegt"] is None
+    assert bewahrt["eigen"] == "Keller"
+    assert bewahrt["neu"] == "Messwerte"
+    assert bewahrt["geleert"] == ""
 
 
 def test_die_leertaste_oeffnet_eine_zeile_ohne_zu_blaettern(durchlauf):

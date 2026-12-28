@@ -1688,8 +1688,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _sturz_haelt(self, jetzt: datetime) -> bool:
         """Ob ein erkannter Temperatursturz noch als offenes Fenster gilt."""
-        bis = self._fenster_bis
-        return bis is not None and regel.dauer(jetzt, bis) > timedelta()
+        return regel.haelt(self._fenster_bis, jetzt)
 
     def _offene_fenster(self) -> list[tuple[datetime, str]]:
         """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""

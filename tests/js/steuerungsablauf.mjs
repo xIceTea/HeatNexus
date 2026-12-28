@@ -189,6 +189,19 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   pruefen(!s.dialog() && s.rufe.at(-1)[1] === `${EINTRAG}/f2`, "Neustart: ein vergessener Ablauf beginnt neu", s.rufe);
 }
 
+// --- Antwort ausgeblieben, Ablauf danach unbekannt -----------------------------------
+{
+  const s = await seite([{ type: "menu", flow_id: "f1" }, formular("steuerung_neu"), () => abgelehnt(504, {}), () => abgelehnt(404, {})], { ziel: null });
+  await s.druecken("Steuerung hinzufügen");
+  s.feld("label").value = "Haus 3";
+  s.feld("host").value = "192.0.2.12";
+  s.feld("password").value = GEHEIM;
+  await s.druecken("Prüfen und hinzufügen");
+  pruefen(s.dialog(), "Ausgeblieben: das Fenster bleibt offen", s.gemeldet);
+  await s.druecken("Prüfen und hinzufügen");
+  pruefen(!s.dialog() && s.gemeldet.join() === "Die Verbindung war unterbrochen. Prüfe die Steuerung in der Liste.", "Ausgeblieben: die Seite verweist auf die Liste", s.gemeldet);
+}
+
 // --- Steuerung hinzufügen --------------------------------------------------------
 for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]], ["zwei", undefined]]) {
   const s = await seite([{ type: "menu", flow_id: "f1" }, formular("steuerung_neu"), abschluss("steuerung_hinzugefuegt")], { ...(steuerungen ? { steuerungen } : {}), ziel: null });

@@ -1236,6 +1236,29 @@ def test_ist_niemand_da_folgt_auf_die_pause_die_abwesenheit(m, w, sonnenquote):
     assert [a.art for a in e.ende.aktionen] == ["absenkung_ende"]
 
 
+def test_im_absenkbetrieb_beginnt_nur_warmwasser_erst_mit_dem_ziel_des_tages(m, w):
+    """19 °C liegen über dem Absenksoll 17, aber unter dem Tagessoll 21 °C; ein eigenes Ziel gilt immer."""
+    warm = {"at_gedaempft": 19.0, "at": 18.5, "at_steuerung": 18.5, "soll": 17.0}
+
+    def zustand(**mehr):
+        stand = lage(m, **{**warm, "sonnenquote": None, **mehr})
+        return m.entscheiden(stand, m.Gedaechtnis(), w).zustand
+
+    nachts = {"betriebsart": m.ABSENKBETRIEB}
+    assert zustand(raum=19.0, **nachts) != m.Zustand.NUR_WW
+    assert zustand(raum=19.0, betriebsart=1) == m.Zustand.NUR_WW
+    assert zustand(raeume=((19.0, 19.0),), **nachts) == m.Zustand.NUR_WW
+
+
+def test_eine_pause_aus_der_nacht_laeuft_ab_und_wird_nicht_verlaengert(m, w):
+    """Ihr Bezug kann der Absenksoll sein; danach zeigt `1/1` wieder das Ziel des Programms."""
+    stand = lage(m, **MILD, jetzt=MORGEN + timedelta(minutes=380), vl_soll=0.0)
+    nachts = m.entscheiden(stand, pause(m, absenkung_nachts=True), w)
+    assert (nachts.zustand, nachts.aktionen) == (m.Zustand.HEIZPAUSE, ())
+    tags = m.entscheiden(stand, pause(m), w)
+    assert [a.erneuern for a in tags.aktionen] == [True]
+
+
 @pytest.mark.parametrize("felder", [{"abwesend": True}, {"sonnenquote": 90.0}])
 def test_nach_einer_pause_aus_der_nacht_geht_es_erst_ins_programm(m, w, felder):
     """Ihr Bezug ist der Absenksoll 18 °C; am Tag ergäbe er 15 statt 18 °C."""

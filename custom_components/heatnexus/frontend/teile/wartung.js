@@ -277,7 +277,7 @@ export const WartungMixin = (Basis) =>
         const frage = this._t("Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.");
         if (!(await this._bestaetigen(eintrag.titel, frage, null, { art: "verwerfen" }))) return;
         try {
-          await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+          await this._hass.callService("button", "press", { entity_id: eintrag.entity }, undefined, false);
           this._melden(this._t("An die Steuerung übertragen."));
         } catch (err) {
           console.warn("HeatNexus: Vorratsbehälter nicht bestätigt", err);
@@ -598,7 +598,7 @@ export const WartungMixin = (Basis) =>
         lage.hidden = false;
         const daten = modus === "zuschlag" ? { dazu: Number(pruefung.text) } : { wert: pruefung.neu };
         try {
-          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
+          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity }, false);
           return true;
         } catch (err) {
           console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);

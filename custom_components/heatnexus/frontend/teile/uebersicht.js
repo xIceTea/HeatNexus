@@ -312,7 +312,11 @@ export const UebersichtMixin = (Basis) =>
    * nicht an, dass gerade eine Vorgabe läuft.
    */
   _restzeit(zustand) {
-    if (!zustand || zustand.attributes.override_aktiv !== true) return "";
+    if (!zustand) return "";
+    if (zustand.attributes.override_aktiv !== true) {
+      this._vorgaben.delete(zustand.entity_id);
+      return "";
+    }
     const gemeldet = Number(zustand.attributes.override_restzeit_min) || 0;
     if (gemeldet <= 0) return "";
     const ende = this._vorgabeGelesen(zustand, gemeldet) + gemeldet * 60000;
@@ -897,7 +901,7 @@ export const UebersichtMixin = (Basis) =>
       ort: anlage.name,
       hinweis: "Antippen fügt hinzu oder nimmt heraus.",
       gruppen: [...gruppen.values()],
-      gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
+      gewaehlt: () => new Set(this._schnellzugriffKennungen(anlage)),
       umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
       standard: {
         eigen: () => Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]),

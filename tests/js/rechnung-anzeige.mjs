@@ -230,6 +230,12 @@ const FAELLE = {
       const neu = panel();
       assert.equal(zeigt(neu, klima(180, "10:00", { temperature: 21 }), "10:00"), "noch bis 14:00");
       assert.equal(zeigt(neu, klima(180, "10:20", { temperature: 22 }), "10:20"), "noch bis 14:20");
+      // Nach dem Abbrechen beginnt derselbe Sollwert mit derselben Dauer neu.
+      const erneut = panel();
+      const vorgabe = { temperature: 21 };
+      assert.equal(zeigt(erneut, klima(180, "10:00", vorgabe), "10:00"), "noch bis 14:00");
+      assert.equal(zeigt(erneut, klima(0, "10:10", vorgabe), "10:10"), "");
+      assert.equal(zeigt(erneut, klima(180, "10:20", vorgabe), "10:20"), "noch bis 14:20");
       // Eine Uhr des Browsers, die nachgeht, verlängert die Restzeit nicht.
       assert.equal(zeigt(panel(), klima(45, "10:00"), "09:55"), "noch 45 min (bis 11:45)");
     } finally {
