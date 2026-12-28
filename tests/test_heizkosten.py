@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -159,6 +160,41 @@ def test_der_strom_einer_langen_luecke_zaehlt_nicht_zur_waerme_eines_tages():
         taeglich=True,
     )
     assert tage["2026-01-08"] == {"kwh": 44, "ct": 330, "kuehlen": 0, "geschaetzt": 1}
+
+
+def test_nach_tagen_ohne_messung_steht_der_verbrauch_an_seinen_tagen():
+    berlin = ZoneInfo("Europe/Berlin")
+    # Sieben Tage mit der Umstellung am 29.03.: 167 Stunden, je Stunde 4 kWh Wärme und 1 kWh Strom.
+    abend = datetime(2026, 3, 25, 18, tzinfo=berlin)
+    zurueck = datetime(2026, 4, 1, 18, tzinfo=berlin)
+    tage = _buchen(
+        [
+            (abend.date(), 30, {"heizen": 9000, "strom": 3000, "zeit": abend}),
+            (zurueck.date(), 30, {"heizen": 9668, "strom": 3167, "zeit": zurueck}),
+        ]
+    )
+    stunden = {25: 6, 26: 24, 27: 24, 28: 24, 29: 23, 30: 24, 31: 24}
+    soll = {f"2026-03-{tag}": h for tag, h in stunden.items()} | {"2026-04-01": 18}
+    assert {t: e["kwh"] / 4 for t, e in tage.items()} == pytest.approx(soll, abs=1e-3)
+    assert {t: e["ct"] / 30 for t, e in tage.items()} == pytest.approx(soll, abs=1e-3)
+
+
+def test_ein_kurzer_abstand_ueber_mitternacht_zaehlt_zum_neuen_tag():
+    tage = _buchen(
+        [
+            (
+                HEUTE,
+                30,
+                {"heizen": 1, "strom": 1, "zeit": datetime(2026, 1, 5, 23, 59, tzinfo=UTC)},
+            ),
+            (
+                date(2026, 1, 6),
+                30,
+                {"heizen": 4, "strom": 2, "zeit": datetime(2026, 1, 6, 0, 1, tzinfo=UTC)},
+            ),
+        ]
+    )
+    assert (tage[TAG]["kwh"], tage["2026-01-06"]["kwh"]) == (0, 3)
 
 
 def test_springt_ein_zaehler_zaehlt_der_ganze_schritt_nicht():

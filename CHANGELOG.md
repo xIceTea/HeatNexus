@@ -34,6 +34,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
 - Auswertung: Starts und Stunden stehen nach einem Ausfall nicht mehr alle an einem Tag.
 - Heizkosten: Strom aus einem langen Ausfall zählt nicht mehr zum Tag der Rückkehr.
+- Heizkosten: Nach einem Ausfall über Tage steht der Verbrauch der AeroWIN an den richtigen Tagen und fehlt nicht mehr.
 - „Zuwachs heute“ zeigt nach einem Neustart nicht mehr den Wert von gestern.
 - Brennstoff: Der Vorrat zieht jetzt auch den Verbrauch am Tag der Befüllung ab.
 - Brennstoff: „Verbrauch je Tag“ zeigt Mengen ab 1 auf Englisch mit Dezimalpunkt.
