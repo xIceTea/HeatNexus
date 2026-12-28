@@ -177,7 +177,7 @@ def _eintrag(
             "stark_k": werte.stark_k if werte.stark else None,
             "rueckkehr_k": werte.rueckkehr_k,
             "sonne_raum_k": regel.SONNE_RAUM_K,
-            "eingriffe": laufzeit.steller.stand.eingriffe,
+            "eingriffe": kennzahlen.eingriffe_heute(laufzeit),
             "budget": werte.budget,
             "fruehester_beginn": (
                 n.isoformat() if (n := kennzahlen.fruehester_beginn(laufzeit)) else None
@@ -190,6 +190,10 @@ def _eintrag(
         vorschau=tagesansicht.vorschau(laufzeit, jetzt),
         korrektur=_korrektur(laufzeit, jetzt),
         protokoll=list(laufzeit.steller.stand.protokoll[:PROTOKOLL_ANZEIGE]),
+        vorgemerkt=sum(
+            e.get("art") == "haette" and not e.get("nachgespielt")
+            for e in laufzeit.steller.stand.protokoll
+        ),
         **_lauf(laufzeit, jetzt),
         beobachtet_seit=laufzeit.beobachtet_seit.isoformat(),
         pausiert_bis=laufzeit.pausiert_bis.isoformat() if laufzeit.pausiert_bis else None,

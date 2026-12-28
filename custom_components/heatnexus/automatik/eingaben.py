@@ -87,6 +87,19 @@ def eigene_ziele(konfig: Mapping[str, Any]) -> bool:
     return hat_thermostat(konfig["raeume"]) or konfig.get("raum_ziel") is not None
 
 
+def waermeanforderung(attribute: Mapping[str, Any]) -> float | None:
+    """Anforderung eines Thermostats in Prozent; ohne Prozentwert 0 oder 100 nach `hvac_action`.
+
+    tado meldet unter `heating_power` Prozent, Better Thermostat die Aufheizrate in °C je Minute,
+    immer über 0 und unter 1. Ein solcher Wert sagt nichts über die Anforderung.
+    """
+    prozent = zahl(attribute.get("heating_power"))
+    if prozent is not None and not 0 < prozent < 1:
+        return prozent
+    aktion = attribute.get("hvac_action")
+    return None if aktion is None else (100.0 if aktion == "heating" else 0.0)
+
+
 def messmerkmal(entity_id: str) -> str | None:
     """Wo der Messwert eines Raums steht: im Zustand, beim Thermostat in einem Attribut."""
     return "current_temperature" if ist_thermostat(entity_id) else None
@@ -134,7 +147,8 @@ def lauf_fortschreiben(lauf: Lauf, jetzt: datetime, laeuft: bool) -> Lauf:
 
 def lauf_minuten(lauf: Lauf, jetzt: datetime) -> float:
     """Minuten des Tages bis `jetzt`, der laufende Abschnitt eingerechnet."""
-    offen = (jetzt - lauf.seit).total_seconds() / 60 if lauf.seit is not None else 0.0
+    # Über Zeitstempel: Bei gleicher Zone rechnet Python mit der Wanduhr, falsch zur Umstellung.
+    offen = (jetzt.timestamp() - lauf.seit.timestamp()) / 60 if lauf.seit is not None else 0.0
     return lauf.minuten + max(offen, 0.0)
 
 
@@ -215,10 +229,17 @@ def minimum_bis_morgen(
     return min(werte) if werte else None
 
 
+# Der größte übliche Schritt eines Fühlers; so viel fällt die Anzeige auch ohne offenes Fenster.
+STURZ_MINDESTENS_K = 0.5
+
+
 def temperatursturz(
     verlauf: list[tuple[float, float]], schwelle_k_je_h: float, fenster_s: float = 600.0
 ) -> bool:
-    """Ob der Raum im Zeitfenster schneller fällt als die Schwelle; `verlauf` aufsteigend."""
+    """Ob der Raum im Zeitfenster schneller fällt als die Schwelle; `verlauf` aufsteigend.
+
+    Ein einzelner Schritt eines groben Fühlers zählt nicht: Der Abfall muss größer sein als 0,5 K.
+    """
     if len(verlauf) < 2:
         return False
     ende_zeit, ende_wert = verlauf[-1]
@@ -228,7 +249,8 @@ def temperatursturz(
             continue
         if dauer < 60:
             return False
-        return (wert - ende_wert) / dauer * 3600.0 >= schwelle_k_je_h
+        abfall = round(wert - ende_wert, 3)
+        return abfall > STURZ_MINDESTENS_K and abfall / dauer * 3600.0 >= schwelle_k_je_h
     return False
 
 

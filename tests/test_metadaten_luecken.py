@@ -27,7 +27,7 @@ def _antworten(client, monkeypatch, folge: list):
     """Je Anfrage die nächste Antwort aus `folge`: ein Status oder ein Fehler."""
     anfragen: list[str] = []
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         anfragen.append(url)
         antwort = folge.pop(0) if len(folge) > 1 else folge[0]
         if isinstance(antwort, Exception):

@@ -54,6 +54,13 @@ def _summen(*teile: dict[str, float]) -> dict[str, float]:
     return summe
 
 
+def _laengste(*teile: dict[str, float]) -> dict[str, float]:
+    """Je Zustand die längste Zeit eines Heizkreises; eine Summe ergäbe Tage mit mehr als 24 h."""
+    return {
+        z: max(t.get(z, 0.0) for t in teile) for z in dict.fromkeys(k for t in teile for k in t)
+    }
+
+
 def kreistage(tage: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Aus den Tagen eines Heizkreises: Block, Stunden je Eingriff, Unbehagen in K·h, PV."""
     return {
@@ -86,7 +93,7 @@ def zusammenfuehren(*quellen: dict[str, dict[str, Any]]) -> dict[str, dict[str, 
         zahl = [e["eingriffe"] for e in eintraege if e.get("eingriffe") is not None]
         ergebnis[datum] = {
             "block": bloecke.pop() if len(bloecke) == 1 else None,
-            "eingriff_h": _summen(*(e.get("eingriff_h") or {} for e in eintraege)),
+            "eingriff_h": _laengste(*(e.get("eingriff_h") or {} for e in eintraege)),
             "komfort_kh": sum(komfort) / len(komfort) if komfort else None,
             "pv_kwh": max(pv) if pv else None,
             "eingriffe": sum(zahl) if zahl else None,

@@ -128,9 +128,8 @@ def _eheizung(wert: Any) -> float | None:
     return 1.0 if int(phase) == EHEIZUNG_LAEUFT else 0.0
 
 
-def _starts(coordinator: Any, z: WpZiel) -> float | None:
+def _starts(coordinator: Any, z: WpZiel, adressen: tuple[str, ...]) -> float | None:
     """Die Summe der abgerufenen Startzähler; fehlt einer ihrer Werte, `None`."""
-    adressen = [a for a in STARTS.get(z.fct_type, ()) if im_abruf(coordinator, z.prefix, a)]
     werte = [abgerufen(coordinator, z.prefix, a) for a in adressen]
     return sum(werte) if werte and None not in werte else None  # type: ignore[arg-type]
 
@@ -144,13 +143,17 @@ def _dauerbetrieb(
     abstand = timedelta(0)
     if volumenstrom is not None:
         abstand = coordinator.client.leseabstand(f"{z.prefix}{fluss}")
+    zaehler_starts = tuple(
+        a for a in STARTS.get(z.fct_type, ()) if im_abruf(coordinator, z.prefix, a)
+    )
     messung = waermepumpe_grenzen.Messung(
-        _starts(coordinator, z),
+        _starts(coordinator, z, zaehler_starts),
         volumenstrom,
         abgerufen(coordinator, z.prefix, minimum),
         probe.leistung,
         probe.eheizung,
         abstand,
+        zaehler_starts,
     )
     tag = zeit.date().isoformat()
     lauf, eintrag = waermepumpe_grenzen.fortschreiben(

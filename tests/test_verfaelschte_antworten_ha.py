@@ -59,8 +59,12 @@ class Stoerung:
 
 def _bild(hass) -> dict[str, str]:
     """Was die Anlage meldet; Zähler je Tag und Uhrzeiten hängen am Ablauf des Tests."""
+    from homeassistant.helpers import entity_registry as er
+
+    # Nach dem Einlesen bekommen Entitäten ihre endgültige ID; die Kennung bleibt.
+    register = er.async_get(hass)
     return {
-        z.entity_id: z.state
+        e.unique_id if (e := register.async_get(z.entity_id)) else z.entity_id: z.state
         for z in hass.states.async_all()
         if z.domain in ("climate", "number", "select", "switch", "sensor", "binary_sensor")
     }

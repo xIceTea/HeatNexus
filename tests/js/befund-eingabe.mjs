@@ -309,6 +309,17 @@ const LIEFERUNGEN = {
   faelle.push("Bestand: Vorgabe gerechnet, Zahl auf den Vorrat");
 }
 
+for (const [eingabe, erwartet] of [[null, 4.764], ["4.735", 4.735]]) {
+  const { element, gerufen } = oeffnen({ ...BRENNSTOFF_T, angaben: { einheit: "t", bestand: 4.764 } }, "Anpassen");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
+  const vorrat = feldZu(element, "Vorrat");
+  if (vorrat.value !== "4.8") throw new Error(`Vorgabe ${vorrat.value} statt einer Nachkommastelle`);
+  if (eingabe !== null) vorrat.value = eingabe;
+  await speichern(element);
+  if (gerufen.length !== 1 || gerufen[0].daten.value !== erwartet) throw new Error(JSON.stringify(gerufen));
+  faelle.push(`Bestand: eine Stelle als Vorgabe, gespeichert ${erwartet}`);
+}
+
 {
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
   felder(element)[0].value = "2026-09-15";
@@ -996,6 +1007,19 @@ const MIT_LAGERRAUM = {
   const leer = kopf({ art: "brennstoff", status: "hinweis", stufe: "vorlaeufig", wert: 0, angaben: { einheit: "Srm", bestand: 0, leer: true, datum: "2026-12-02" } });
   if (leer !== "1 Hinweis") throw new Error(leer);
   faelle.push("Karte Brennstoff: Kopf nennt fehlenden Vorrat und leeres Lager");
+}
+
+{
+  // Nur der Vorrat ist eine Kachel; Werte der Steuerung stehen als Zeilen darunter.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const b = { art: "brennstoff", status: "braucht_daten", grund: "vorrat", angaben: { einheit: "Srm" } };
+  const brennstoff = [{ entity: "sensor.verbrauch", titel: "Verbrauch seit Befüllung", geraet: "k", teil: "PuroWIN" }];
+  const karte = element._wartungBrennstoff([{ art: "brennstoff", name: "PuroWIN", stellen: [{ abschnitt, b, anlageId: "a" }] }], { brennstoff });
+  const zeilen = karte.querySelectorAll(".status-zeile");
+  if (karte.querySelectorAll(".befund-kachel").length !== 1 || zeilen.length !== 1) throw new Error(karte.textContent);
+  if (!zeilen[0].textContent.includes("Verbrauch seit Befüllung")) throw new Error(zeilen[0].textContent);
+  faelle.push("Karte Brennstoff: Werte der Steuerung als Zeilen");
 }
 
 {

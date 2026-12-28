@@ -163,6 +163,11 @@ class Pvkorrektur:
         if kwh is None:
             return
         tag = self._tag(jetzt)
+        # Manche Zähler springen erst am Morgen auf null; bis dahin zeigen sie den letzten Ertrag.
+        heute = jetzt.date().isoformat()
+        frueher = {d: w["ist"] for d, w in self._tage.items() if d < heute and w["ist"] is not None}
+        if tag["ist"] is None and frueher and 0 < kwh == frueher[max(frueher)]:
+            return
         tag["ist"] = max(tag["ist"] or 0.0, float(kwh))
 
     def _abgeschlossen(self, fenster: int, heute: date) -> list[tuple[float, float]]:

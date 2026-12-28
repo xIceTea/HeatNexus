@@ -300,6 +300,7 @@ def _antwort(kennung: str, offen: Offen, ebene: str, connection) -> dict[str, An
         "liest": offen.liest(),
         "fortschritt": {"gelesen": gelesen, "menues": menues},
         "fehler": offen.fehler,
+        "vorgemerkt": len(offen.vormerkungen),
         "anzahl": {e: sitzung.anzahl(e) for e in EBENEN if _darf(connection, e)},
         "stand": _zeit(stand) if stand is not None else None,
         "bereiche": _bereiche(sitzung.bereiche(ebene), offen, connection),

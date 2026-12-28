@@ -118,6 +118,12 @@ async def test_ohne_gesicherten_tarif_geht_kein_preis_hinaus():
     assert client.geschrieben == [(TARIF, "0.31")]
     assert lauf.ablage.daten["vorher"] == 0.35
 
+    # Am nächsten Tag gilt weiter der gesicherte Merker mit dem ersten Tarif.
+    lauf.ablage.voll = True
+    assert await uebergeben(lauf, 0.28, MORGEN) == GRUND_FEHLER
+    assert client.geschrieben == [(TARIF, "0.31")]
+    assert (lauf.merker, lauf.ruhe > 0) == (lauf.ablage.daten, True)
+
 
 async def test_ein_schreibvorgang_am_tag_und_der_alte_tarif_kommt_zurueck():
     from custom_components.heatnexus.hybridpreis import uebergeben, zuruecksetzen
@@ -305,7 +311,8 @@ async def test_eine_wieder_angelegte_steuerung_behaelt_ihren_alten_tarif(hass):
     await hybridpreis.eintrag_starten(hass, eintrag)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert client.werte[TARIF] == "0.35"
-    assert not ir.async_get(hass).issues and await datei.alle() == {}
+    assert not ir.async_get(hass).issues
+    assert await hybridpreis.Ablage(hass, eintrag).alle() == {}
     await eintrag._async_process_on_unload(hass)
 
 

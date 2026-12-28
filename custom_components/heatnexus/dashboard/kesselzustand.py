@@ -33,7 +33,12 @@ TEXTE = (OFFLINE[0], *(text for _, _, text, _, _ in REGELN if text))
 
 def _finden(teil: dict[str, Any], adresse: str) -> dict | None:
     return next(
-        (e for e in teil["entitaeten"] if e.get("adresse") == adresse and e["bereich"] == "sensor"),
+        (
+            e
+            for e in teil["entitaeten"]
+            # „Laufzeit Zyklus“ trägt dieselbe Adresse wie die Betriebsphase.
+            if e.get("adresse") == adresse and e["bereich"] == "sensor" and not e.get("abgeleitet")
+        ),
         None,
     )
 

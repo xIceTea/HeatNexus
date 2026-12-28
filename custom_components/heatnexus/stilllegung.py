@@ -1,7 +1,8 @@
 """Entitäten stilllegen, die es nach der aktuellen Auswahl nicht mehr gibt.
 
-Eine abgewählte Ebene ist eine Entscheidung: ihre Einträge fallen weg. Ein
-Datenpunkt, den die Anlage nicht mehr liefert, wird nur abgeschaltet.
+Eine abgewählte Ebene ist eine Entscheidung: ihre Einträge fallen weg, ebenso was
+HeatNexus selbst nicht mehr anbietet. Ein Datenpunkt, den die Anlage nicht mehr
+liefert, wird nur abgeschaltet.
 """
 
 from __future__ import annotations
@@ -219,6 +220,8 @@ def quelle_abgeschaltet(unique_id: str | None, umfaenge: dict[str, dict]) -> boo
 # Ein Eingabefeld auf einer Adresse, die nur Anzeige ist, gehört dazu.
 BEWUSST_ENTFALLEN: frozenset[tuple[str, str]] = frozenset(
     {("select", "9/75"), ("select", "39/94"), ("number", "43/45"), ("sensor", "60/5")}
+    # Leere Uhrzeiten am BioWIN waren abgeschaltete Anzeigen und sind jetzt Uhrzeitfelder.
+    | {("sensor", "14/72"), ("sensor", "14/73"), ("sensor", "14/79")}
     | {("number", adresse) for adressen in geraete.NUR_ANZEIGE.values() for adresse in adressen}
 )
 
@@ -263,8 +266,26 @@ def abgeschaltete_kennungen(hass: HomeAssistant, entry: ConfigEntry) -> set[str]
     }
 
 
+def messwerte(coordinators: dict) -> frozenset[str]:
+    """Kennungen, die HeatNexus ausdrücklich als Messwert einstuft, nicht als Zähler."""
+    return frozenset(
+        d["id"]
+        for c in coordinators.values()
+        for d in (c.data or {}).get("devices", [])
+        if d.get("id") and d.get("state_class") == "measurement"
+    )
+
+
+def zuwachs_ohne_zaehler(eintrag: er.RegistryEntry, messwert: frozenset[str]) -> bool:
+    """Ob „heute“ oder „seit Start“ zu einem Wert gehört, der kein Zähler mehr ist."""
+    return eintrag.domain == "sensor" and verwaiste.zuwachs_quelle(eintrag.unique_id) in messwert
+
+
 def endgueltig_weg(
-    eintrag: er.RegistryEntry, umfaenge: dict[str, dict], nur_lesend: frozenset[str] = frozenset()
+    eintrag: er.RegistryEntry,
+    umfaenge: dict[str, dict],
+    nur_lesend: frozenset[str] = frozenset(),
+    messwert: frozenset[str] = frozenset(),
 ) -> bool:
     """Ob eine Waise gelöscht wird statt stillgelegt, ohne dass der Nutzer etwas abwählte."""
     if (eintrag.domain, kanonisch.gnmn(eintrag.unique_id)) in BEWUSST_ENTFALLEN:
@@ -274,6 +295,8 @@ def endgueltig_weg(
         return True
     kennung = eintrag.unique_id or ""
     if any(eintrag.domain == d and kennung.endswith(ende) for d, ende in ERSETZT):
+        return True
+    if zuwachs_ohne_zaehler(eintrag, messwert):
         return True
     return quelle_abgeschaltet(eintrag.unique_id, umfaenge)
 
@@ -370,15 +393,6 @@ def _verwaiste_behandeln(
     return True
 
 
-def _geantwortet(coordinators: dict) -> set:
-    """Die Geräte, die beim Einlesen mindestens einen Datenpunkt lieferten."""
-    return {
-        beschreibung.get("device_id")
-        for coordinator in coordinators.values()
-        for beschreibung in (coordinator.data or {}).get("devices", [])
-    }
-
-
 def _zusatzwerte(coordinators: dict) -> set:
     """Die selbst gebildeten Werte: Nur bei ihnen schlägt die Auswahl eine Einschaltung von Hand."""
     return {
@@ -386,6 +400,15 @@ def _zusatzwerte(coordinators: dict) -> set:
         for coordinator in coordinators.values()
         for beschreibung in (coordinator.data or {}).get("devices", [])
         if beschreibung.get("type") in WindhagerHttpClient.ZUSATZTYPEN
+    }
+
+
+def _antwortende_geraete(coordinators: dict) -> set:
+    """Die Geräte, von denen beim Einlesen mindestens ein Datenpunkt kam."""
+    return {
+        beschreibung.get("device_id")
+        for coordinator in coordinators.values()
+        for beschreibung in (coordinator.data or {}).get("devices", [])
     }
 
 
@@ -408,7 +431,7 @@ def abgewaehlte_entitaeten_stilllegen(
 
     abgewaehlt = abwahl_abholen(hass, entry)
     ruhende = ruhe_abholen(hass, entry)
-    geantwortet = _geantwortet(coordinators)
+    geantwortet = _antwortende_geraete(coordinators)
     # Entitäten der Serviceebene sind absichtlich deaktiviert angelegt; sie
     # dürfen beim Wiederdazuwählen nicht versehentlich eingeschaltet werden.
     standardmaessig_an = verwaiste.bekannte_kennungen(entry, coordinators, hass)
@@ -424,13 +447,14 @@ def abgewaehlte_entitaeten_stilllegen(
     }
     verwaiste.merkliste_aufraeumen(hass, entry, verwaiste_ids)
     nur_lesend = nur_lesende_fachparameter(coordinators)
+    messwert = messwerte(coordinators)
     von_integration = er.RegistryEntryDisabler.INTEGRATION
     # Was der Sparbestand abwählt, wird abgeschaltet, nie gelöscht; Zusatzwerte folgen ihrem Häkchen.
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, coordinators) - zusatzwerte
     wieder_an += aufnehmen.gewaehlte_einschalten(hass, entry, verwaiste_ids, im_sparbestand)
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.entity_id in verwaiste_ids:
-            entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend) or _abgewaehlt(
+            entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend, messwert) or _abgewaehlt(
                 eintrag.unique_id, abgewaehlt, geantwortet
             )
             if _verwaiste_behandeln(registry, eintrag, entfernen):
@@ -455,8 +479,7 @@ def abgewaehlte_entitaeten_stilllegen(
 
     if entfernt:
         _LOGGER.info(
-            "%d Entitäten entfernt, weil ihre Bedienebene abgewählt wurde. "
-            "Beim Wiederdazuwählen werden sie neu angelegt.",
+            "%d Entitäten entfernt, weil sie abgewählt wurden oder nicht mehr vorgesehen sind",
             entfernt,
         )
     # Die Plattformen stehen zu diesem Zeitpunkt schon; eine gerade

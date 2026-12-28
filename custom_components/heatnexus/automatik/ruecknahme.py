@@ -77,8 +77,9 @@ async def _zurueckstellen(verbindung: Any, oid: str, erwartet: int, vorher: int)
     if (aktuell := ganze_zahl(werte.get(oid))) is None:
         _LOGGER.warning("Automatik: %s nicht lesbar, nicht zurückgestellt", oid)
         return False
-    # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-    if aktuell != erwartet and ganze_zahl(werte.get(betriebsart)) not in WW_LADUNG:
+    # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um. Die vorherige Wahl kann
+    # kurz nach dem eigenen Schreiben noch dastehen; sie erneut zu schreiben schadet nie.
+    if aktuell not in (erwartet, vorher) and ganze_zahl(werte.get(betriebsart)) not in WW_LADUNG:
         _LOGGER.info("Automatik: %s steht auf %s, nicht zurückgestellt", oid, aktuell)
         return True
     await verbindung.update(oid, str(vorher))
