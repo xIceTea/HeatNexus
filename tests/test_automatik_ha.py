@@ -4110,7 +4110,8 @@ def test_die_stunde_der_zeitumstellung_gilt_nicht_als_vorgehende_uhr():
     """02:05 Uhr Winterzeit liegt nach 02:50 Uhr Sommerzeit."""
     from zoneinfo import ZoneInfo
 
-    from custom_components.heatnexus.automatik import laufzeit as lz, regel
+    from custom_components.heatnexus.automatik import laufzeit as lz
+    from custom_components.heatnexus.automatik import regel
 
     berlin = ZoneInfo("Europe/Berlin")
     seit = datetime(2026, 10, 25, 2, 50, tzinfo=berlin)
