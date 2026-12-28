@@ -179,6 +179,41 @@ def test_nach_tagen_ohne_messung_steht_der_verbrauch_an_seinen_tagen():
     assert {t: e["ct"] / 30 for t, e in tage.items()} == pytest.approx(soll, abs=1e-3)
 
 
+def _nach_pause(beginn, ende, waerme, strom):
+    return _buchen(
+        [
+            (beginn.date(), 30, {"heizen": 9000, "strom": 3000, "zeit": beginn}),
+            (ende.date(), 30, {"heizen": 9000 + waerme, "strom": 3000 + strom, "zeit": ende}),
+        ]
+    )
+
+
+def test_eine_lange_pause_ueber_den_jahreswechsel_verliert_nichts():
+    tage = _nach_pause(
+        datetime(2025, 12, 12, tzinfo=UTC), datetime(2026, 1, 21, tzinfo=UTC), 9600, 3200
+    )
+    raum = _hk().zeitraeume([({}, tage)], date(2026, 1, 21))
+    # 40 Tage mit je 240 kWh, davon 20 im neuen Jahr.
+    assert sum(e["kwh"] for e in tage.values()) == pytest.approx(9600)
+    assert raum["jahr"]["erzeuger"][0]["kwh"] == pytest.approx(4800)
+    assert raum["jahr"]["kosten"] == pytest.approx(480)
+
+
+@pytest.mark.parametrize(
+    ("waerme", "strom"),
+    [
+        pytest.param(990, 330, id="Sprung kurz über Mitternacht"),
+        pytest.param(-8000, 90, id="nur die Wärme fällt"),
+        pytest.param(300, -2900, id="nur der Strom fällt"),
+    ],
+)
+def test_ein_sprung_nach_kurzer_pause_wird_nicht_gebucht(waerme, strom):
+    tage = _nach_pause(
+        datetime(2026, 1, 5, 23, tzinfo=UTC), datetime(2026, 1, 6, 1, 1, tzinfo=UTC), waerme, strom
+    )
+    assert {(e["kwh"], e["ct"]) for e in tage.values()} == {(0, 0)}
+
+
 def test_ein_kurzer_abstand_ueber_mitternacht_zaehlt_zum_neuen_tag():
     tage = _buchen(
         [

@@ -12,7 +12,7 @@ from typing import Any
 
 # So lange bleibt ein Kesseltag offen; Tage ohne Zählerstand füllt die Rechnung nach.
 OFFEN_TAGE = 14
-# Mehr Zuwachs je Tag ist kein Verbrauch, sondern ein Sprung im Zähler.
+# Mehr Zuwachs in einem Schritt bis zu 24 h ist ein Sprung im Zähler; danach wächst die Grenze mit.
 SPRUNG_KWH = 500.0
 # Unter dieser Wärme wäre ein Preis je kWh Zufall.
 MIN_WAERME_KWH = 1.0
@@ -21,6 +21,7 @@ PREIS_ABWEICHUNG = 0.1
 
 # Nach so langer Pause über Mitternacht hat die Steuerung ihre Tageszähler sicher zurückgesetzt.
 LUECKE_S = 2 * 3600
+TAG_S = 24 * 3600
 # Im Stand: der Beginn der Namen von Stromzählern und der Zeitpunkt der Messung.
 STROM, ZEIT = "strom", "zeit"
 
@@ -78,8 +79,16 @@ def _tagesanteile(stand: Mapping[str, float], m: Messung, heute: date) -> dict[s
     return anteile
 
 
-def _zuwachs(stand: Mapping[str, float], m: Messung, grenze: float) -> dict[str, float]:
-    """Je Zähler der Zuwachs; springt einer, zählt der ganze Schritt nicht."""
+def _grenze(stand: Mapping[str, float], m: Messung) -> float:
+    """Der größte glaubhafte Zuwachs seit dem letzten Stand; Tageszähler nennen höchstens einen Tag."""
+    seit = stand.get(ZEIT)
+    if m.taeglich or not (m.zeit and seit):
+        return SPRUNG_KWH
+    return SPRUNG_KWH * max(1.0, (m.zeit.timestamp() - seit) / TAG_S)
+
+
+def _zuwachs(stand: Mapping[str, float], m: Messung) -> dict[str, float]:
+    """Je Zähler der Zuwachs; springt einer oder fällt ein Gesamtzähler, zählt der ganze Schritt nicht."""
     alt, zuwachs = _alter_stand(stand, m), {}
     for name, neu in m.werte.items():
         if name not in alt:
@@ -87,7 +96,8 @@ def _zuwachs(stand: Mapping[str, float], m: Messung, grenze: float) -> dict[str,
         # Fällt ein Tageszähler, ist sein Stand schon neuer Verbrauch.
         zurueck = neu if m.taeglich and name in m.waerme else 0.0
         zuwachs[name] = neu - alt[name] if neu >= alt[name] else zurueck
-    if any(w > grenze for w in zuwachs.values()):
+    gefallen = not m.taeglich and any(w < alt[n] for n, w in m.werte.items() if n in alt)
+    if gefallen or any(w > _grenze(stand, m) for w in zuwachs.values()):
         return dict.fromkeys(zuwachs, 0.0)
     return zuwachs
 
@@ -97,6 +107,7 @@ def pumpe_buchen(
 ) -> tuple[Tage, dict[str, float]]:
     """Den Zuwachs seit dem letzten Stand buchen; `preis` in ct/kWh.
 
+    Nach einem Ausfall gilt der Preis der Rückkehr; frühere Preise sind dann nicht bekannt.
     Fehlt Preis oder Strom, bleibt der alte Stand stehen, und der Verbrauch zählt beim nächsten Mal.
     """
     if preis is None or not m.waerme.keys() & m.werte.keys():
@@ -104,7 +115,7 @@ def pumpe_buchen(
     if m.zaehler not in m.werte and not m.cop:
         return tage, dict(stand)
     anteile = _tagesanteile(stand, m, heute)
-    zuwachs = _zuwachs(stand, m, SPRUNG_KWH * min(len(anteile), OFFEN_TAGE))
+    zuwachs = _zuwachs(stand, m)
     waerme = sum(zuwachs.get(n, 0.0) for n in m.waerme)
     # Ein neu gewählter Stromzähler hat noch keinen alten Stand; dieser eine Schritt wird gerechnet.
     gerechnet = m.zaehler not in zuwachs
