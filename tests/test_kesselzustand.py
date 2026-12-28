@@ -144,3 +144,10 @@ def test_jeder_feste_text_ist_uebersetzt(kz):
         buch = json.loads((SPRACHEN / f"{sprache}.json").read_text(encoding="utf-8"))
         fehlt = [t for t in kz.TEXTE if t not in buch]
         assert not fehlt, f"{sprache}: {fehlt}"
+
+
+def test_die_laufzeit_zyklus_verdraengt_die_betriebsphase_nicht(kz):
+    """Beide tragen `2/1`; „Cycle runtime“ steht im Alphabet vor „Operating phase“."""
+    laufzeit = _e("sensor.cycle_runtime", "2/1") | {"abgeleitet": True}
+    teil = _teil("Kessel", 25, laufzeit, _e("sensor.phase", "2/1", PHASE))
+    assert kz._finden(teil, "2/1")["entity_id"] == "sensor.phase"

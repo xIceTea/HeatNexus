@@ -288,6 +288,7 @@ export function editorKnoten(bloecke, optionen = {}) {
   knoten.className = "zp-editor";
 
   const zeichnen = () => {
+    const fokus = fokusSchluessel(knoten);
     knoten.textContent = "";
     modell.forEach((block, stelle) => knoten.appendChild(blockKnoten(block, stelle)));
 
@@ -304,7 +305,17 @@ export function editorKnoten(bloecke, optionen = {}) {
       });
       zeichnen();
     });
+    anfuegen.dataset.fokus = "anfuegen";
     knoten.appendChild(anfuegen);
+    if (!fokus) return;
+    // Verschwindet das Element, etwa eine entfernte Schaltzeit, geht der Fokus an das nächste passende.
+    const elemente = [...knoten.querySelectorAll("[data-fokus]")].filter((element) => !element.disabled);
+    const block = fokus.split(":")[0];
+    const ziel =
+      elemente.find((element) => element.dataset.fokus === fokus) ||
+      elemente.find((element) => element.dataset.fokus === `${block}:mehr`) ||
+      elemente.at(-1);
+    if (ziel) ziel.focus({ preventScroll: true });
   };
 
   // Ein Symbol aus dem Vorrat von Home Assistant. Ein „x" sah nach
@@ -335,6 +346,7 @@ export function editorKnoten(bloecke, optionen = {}) {
       taste.textContent = tagText(tag, t);
       const gewaehlt = block.tage.includes(tag);
       taste.setAttribute("aria-pressed", String(gewaehlt));
+      taste.dataset.fokus = `${stelle}:tag:${tag}`;
       taste.addEventListener("click", () => {
         if (block.tage.includes(tag)) {
           block.tage = block.tage.filter((eintrag) => eintrag !== tag);
@@ -375,6 +387,7 @@ export function editorKnoten(bloecke, optionen = {}) {
     mehr.type = "button";
     mehr.className = "zp-taste";
     mehr.textContent = t("+ Schaltzeit");
+    mehr.dataset.fokus = `${stelle}:mehr`;
     mehr.disabled = block.punkte.length >= SCHALTPUNKTE_MAX || neueSchaltzeit(block.punkte) === null;
     mehr.addEventListener("click", () => {
       const zeit = neueSchaltzeit(block.punkte);
@@ -391,6 +404,7 @@ export function editorKnoten(bloecke, optionen = {}) {
     const wegText = document.createElement("span");
     wegText.textContent = t("Block entfernen");
     weg.appendChild(wegText);
+    weg.dataset.fokus = `${stelle}:block`;
     weg.disabled = modell.length <= 1;
     weg.addEventListener("click", () => {
       modell.splice(stelle, 1);
@@ -430,6 +444,7 @@ export function editorKnoten(bloecke, optionen = {}) {
     weg.className = "zp-weg";
     weg.appendChild(symbol("mdi:trash-can-outline"));
     weg.title = t("Schaltzeit entfernen");
+    weg.dataset.fokus = `${modell.indexOf(block)}:weg:${nummer}`;
     weg.addEventListener("click", () => {
       block.punkte.splice(nummer, 1);
       zeichnen();

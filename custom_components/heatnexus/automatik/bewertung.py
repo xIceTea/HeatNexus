@@ -24,6 +24,7 @@ from .regel import (
     grenze,
     raeume_zum_ziel,
     sonne_im_fenster,
+    tagesmittel_mild,
 )
 
 # Bei einem Eingriff: die Anlässe, von denen einer ihn auslöst, und die Bedingungen, die ihn zulassen.
@@ -89,10 +90,14 @@ def _ueber(wert: float | None, schwelle: float, gleich: bool = False) -> bool:
     return wert >= schwelle if gleich else wert > schwelle
 
 
-def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
+def _temperaturen(lage: Lage, w: Werte, zustand: Zustand) -> list[Bewertung]:
     heizgrenze = grenze(lage, w)
     oben = heizgrenze + w.hysterese
     prognose = min(lage.at_prognose) if lage.at_prognose else None
+    # Nur Warmwasser misst heute und morgen, die Heizpause den heutigen Tag.
+    mittel, mild_ab = (
+        tagesmittel_mild(lage, w) if zustand is Zustand.NUR_WW else (lage.mittel_heute, heizgrenze)
+    )
     return [
         Bewertung(
             "at_gedaempft",
@@ -103,9 +108,9 @@ def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
         ),
         Bewertung(
             "tagesmittel",
-            _ueber(lage.mittel_heute, heizgrenze, gleich=True),
-            _rund(lage.mittel_heute),
-            _rund(heizgrenze),
+            _ueber(mittel, mild_ab, gleich=True),
+            _rund(mittel),
+            _rund(mild_ab),
             "°C",
         ),
         # Ruht der Kreis, beginnt trotzdem keine Pause daraus; das sagt „betriebsart“.
@@ -132,6 +137,8 @@ def _messen(
     lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand, wartet: bool
 ) -> list[Bewertung]:
     _, abstand = raeume_zum_ziel(lage, g)
+    # Sind alle Thermostate aus, rechnet die Regel mit „am Ziel“; kein Raum hält den Eingriff auf.
+    alle_aus = not lage.raeume and lage.raum is not None
     quote = lage.sonnenquote
     sonne_ab, raum_ab = _schwellen(zustand, w)
     return [
@@ -150,9 +157,15 @@ def _messen(
             "min",
             quelle=lage.vorrang_name,
         ),
-        Bewertung("raeume", _ueber(abstand, raum_ab, gleich=True), _rund(abstand), raum_ab, "K"),
+        Bewertung(
+            "raeume",
+            alle_aus or _ueber(abstand, raum_ab, gleich=True),
+            _rund(abstand),
+            raum_ab,
+            "K",
+        ),
         Bewertung("thermostate", lage.ruhig is not False),
-        *_temperaturen(lage, w),
+        *_temperaturen(lage, w, zustand),
         Bewertung("programmwahl", lage.betriebswahl in PROGRAMMWAHL, lage.betriebswahl),
         Bewertung(
             "betriebsart",
@@ -197,6 +210,10 @@ def bewerten(
             replace(b, entscheidend=_traegt(b, anlaesse, bedingungen, anlass)) for b in liste
         )
     offen = {b.name for b in liste if not b.erfuellt}
+    if zustand is Zustand.PAUSIERT:
+        offen = set()  # Der Handeingriff entscheidet, keine der Bedingungen.
+    elif not w.sonnentag:
+        offen -= {"beginn", "sonne"}
     erste = next((name for name in REIHE if name in offen), None)
     return tuple(replace(b, entscheidend=b.name == erste) for b in liste)
 

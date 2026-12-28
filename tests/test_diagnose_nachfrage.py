@@ -23,7 +23,7 @@ def _client(antworten: dict, oids=()):
     """Attrappe mit `_get` und `datapoint_vom_bus`; `antworten` ordnet Pfad zu (Daten, Status) oder Fehler."""
     gefragt: list[str] = []
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         pfad = url.removeprefix("http://anlage")
         gefragt.append(pfad)
         antwort = antworten.get(pfad, (None, 404))
@@ -182,7 +182,7 @@ async def test_die_uhr_kommt_am_zwischenspeicher_der_steuerung_vorbei(
     client.geraeteinfo = {"device": geraet}
     gefragt = []
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         gefragt.append(url)
         if url.endswith("?cacheCtl=0"):
             return ({"value": "21:03"}, 200) if absage == 200 else (None, absage)

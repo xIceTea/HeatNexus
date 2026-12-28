@@ -1530,6 +1530,9 @@
     "lieferdatum_zukunft": {
       "message": "De leverdatum {tag} ligt in de toekomst."
     },
+    "brennstoff_unbekannt": {
+      "message": "De regeling heeft nog niet gemeld welke brandstof is ingesteld. Probeer het over een paar minuten opnieuw."
+    },
     "rest_nur_heute": {
       "message": "De rest vóór de levering kun je alleen invoeren bij een levering van vandaag."
     },

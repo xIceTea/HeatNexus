@@ -305,6 +305,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     _vorratText(menge, einheit) {
       if (menge === null) return null;
+      if (einheit === "t" && menge > 0 && menge < 0.1) return `${this._festeZahl(menge * 1000, 0)}\u202fkg`;
       return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 1)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 

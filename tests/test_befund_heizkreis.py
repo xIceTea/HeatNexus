@@ -96,6 +96,21 @@ def test_naechte_vor_dem_anstieg(hk):
     assert len(befund.angaben["naechte"]) == 8
 
 
+def test_naechte_nennen_das_mittel_der_geheizten_naechte(hk):
+    """Der Hinweis stützt sich auf die geheizten Nächte, also steht deren Mittel daneben."""
+    stunden = []
+    for d in range(1, 9):
+        datum = f"2026-10-{d:02d}"
+        vl, ist = (35.0, 18.5) if d > 5 else (0.0, 21.0)
+        nacht = {"climate.a": [ist, 20.0]}
+        stunden += [stunde(f"{datum} {h:02d}", at=11.0, vl=vl, raeume=nacht) for h in range(5)]
+        stunden += [stunde(f"{datum} 05", at=11.0, vl=vl, raeume={"climate.a": [ist, 22.5]})]
+    befund = hk.naechte(stunden)
+    assert befund.wert == pytest.approx(1.0)
+    assert befund.angaben["geheizt"] == 3
+    assert befund.angaben["geheizt_mittel"] == pytest.approx(-1.5)
+
+
 def test_naechte_ausserhalb_des_bands_sammeln(hk):
     raum = {"climate.a": [20.3, 20.0]}
     stunden = [stunde(f"2026-10-01 {h:02d}", at=-2.0, raeume=raum) for h in range(6)]
@@ -223,3 +238,14 @@ def test_ohne_hinweis_gibt_es_keinen_anlass(hk):
     for d in range(1, 8):
         stunden += tagesstunden(f"2026-10-{d:02d}", 21.3)
     assert hk.raeume(stunden, grenze=17.0).angaben["anlass"] is None
+
+
+def test_naechte_nur_die_heute_gewaehlten(hk):
+    stunden = []
+    for d in range(1, 9):
+        for h in range(6):
+            ziel = 22.5 if h == 5 else 20.0
+            raeume = {"climate.a": [20.0, ziel], "climate.keller": [15.0, ziel]}
+            stunden.append(stunde(f"2026-10-{d:02d} {h:02d}", at=11.0, raeume=raeume))
+    assert hk.naechte(stunden, ["climate.a"]).wert == 0.0
+    assert hk.naechte(stunden).wert == -2.5

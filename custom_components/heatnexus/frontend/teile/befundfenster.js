@@ -147,7 +147,7 @@ export const BefundFensterMixin = (Basis) =>
       if (b.wert === null || b.wert === undefined) return this._befundGrund(b);
       const rest = Math.round(a.rest_h ?? NaN);
       if (b.art.startsWith("pflege_") && a.grenze !== "kalender" && rest > 0) return this._tMit(rest === 1 ? "noch {h} Stunde" : "noch {h} Stunden", { h: this._befundZahl(rest) });
-      if (b.art === "abgas" && a.ohne_reinigungsdatum) return this._t("mehr als in den ersten Tagen");
+      if (b.art === "abgas" && a.ohne_reinigungsdatum) return this._t(b.wert < 0 ? "gegenüber den ersten Tagen" : "mehr als in den ersten Tagen");
       if (b.art === "laufzeit" && b.status === "hinweis" && a.anteil_kurz) {
         return this._tMit("{p}\u202f% der Läufe unter der Minimalen Laufzeit", { p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }

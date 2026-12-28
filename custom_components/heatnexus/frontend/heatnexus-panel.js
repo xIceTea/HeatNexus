@@ -472,7 +472,8 @@ class HeatNexusPanel extends Grundlage {
     // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
     this._stapelRaster = [];
     this._verlaufskarten = [];
-    this._wartend = [];
+    // Ein geschriebener, noch nicht bestätigter Wert bleibt offen, auch wenn seine Anzeige verschwindet.
+    this._wartend = this._wartend.filter((vorgang) => vorgang.kennung);
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
     if (this._anlageIndex >= this._anlagen().length) this._anlageIndex = -1;
     const anlage = this._aktuelleAnlage();

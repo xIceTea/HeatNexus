@@ -1864,6 +1864,7 @@ async def test_waermepumpe_abtauen_zaehlt_nicht(hass, anlage):
 
 async def test_waermepumpe_entitaeten(hass, anlage):
     """Sensor, Datum und Taste entstehen; die Taste setzt den Bezug auf heute."""
+    from homeassistant.exceptions import ServiceValidationError
     from homeassistant.util import dt as dt_util
 
     from custom_components.heatnexus import verwaiste
@@ -1885,6 +1886,8 @@ async def test_waermepumpe_entitaeten(hass, anlage):
     datum = daten[0]
     datum.hass = hass
     assert datum.native_value == dt_util.now().date()
+    with pytest.raises(ServiceValidationError):
+        await datum.async_set_value(dt_util.now().date() + timedelta(days=1))
     domaenen = verwaiste.erwartete_domaenen(eintrag, eintrag.runtime_data["coordinators"])
     assert domaenen["SN1-60-1-verdampfer-erledigt"] == "button"
     assert domaenen["SN1-60-1-befund-arbeitszahl"] == "sensor"

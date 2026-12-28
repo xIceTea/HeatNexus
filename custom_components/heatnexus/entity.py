@@ -407,8 +407,8 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
 
     @property
     def _anlage_antwortet(self) -> bool:
-        """Ob ein eigener Rohwert vorliegt, auch eine Ungültig-Marke wie „Fühler fehlt“."""
-        return (self.coordinator.data or {}).get("oids", {}).get(self._oid) is not None
+        """Ob die Adresse gelesen ist; auch „kein Wert“ (`None`) ist eine Antwort."""
+        return self._oid in (self.coordinator.data or {}).get("oids", {})
 
     def _handle_coordinator_update(self) -> None:
         # Nach der ersten eigenen Antwort gilt der alte Zustand nicht mehr, auch wenn sie eine

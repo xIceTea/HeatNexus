@@ -25,6 +25,7 @@ from ..const import (
     ANFRAGE_TIMEOUT,
     FETCH_CONCURRENCY,
     GATEWAY_FEHLER,
+    LESE_TIMEOUT,
     LESE_WIEDERHOLBAR,
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
@@ -506,7 +507,7 @@ class TransportMixin:
         """
         url = f"{self.basis}/api/1.0/datapoint{oid}{zusatz}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
-            data, status = await self._get(url, self._poll_semaphore)
+            data, status = await self._get(url, self._poll_semaphore, frist=LESE_TIMEOUT)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
                 break
             await asyncio.sleep(LESE_WIEDERHOLPAUSE_S)
@@ -883,7 +884,8 @@ class TransportMixin:
         {"value": [{"weekdays": [...], "switchPoints": [{"time","value"}...]}]}.
         """
         try:
-            async with self._anfrage("GET", self._object_url(full_oid)) as ret:
+            frist = aiohttp.ClientTimeout(total=LESE_TIMEOUT)
+            async with self._anfrage("GET", self._object_url(full_oid), timeout=frist) as ret:
                 status = ret.status
                 raw = await ret.read()
             try:

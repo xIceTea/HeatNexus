@@ -6,7 +6,6 @@ Neustart; `endliche_zahl` liest den gespeicherten Zustand zurück.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import contextlib
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -15,7 +14,6 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..befund.kessellauf import lauf_luecke
@@ -24,31 +22,13 @@ from ..const import SIGNAL_ZAEHLER_NACHGETRAGEN
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from ..lon import pmx_status
-from .gemeinsam import DEVICE_CLASSES, anzeigezahl
+from .gemeinsam import DEVICE_CLASSES, StandMerker, anzeigezahl
 
 # Ältere Stände gelten am Tageswechsel nicht mehr als der Stand um Mitternacht.
 LUECKE_TAGESWECHSEL = timedelta(hours=2)
 
 
-class _StandMerker(RestoreEntity):
-    """Legt den Stand auch dann für den Neustart ab, wenn die Entität gerade nicht verfügbar ist.
-
-    Home Assistant lässt die Attribute einer nicht verfügbaren Entität weg.
-    """
-
-    @property
-    def extra_restore_state_data(self) -> RestoredExtraData:
-        return RestoredExtraData(dict(self.extra_state_attributes or {}))
-
-    async def _gemerkter_stand(self) -> Mapping[str, Any] | None:
-        """Der abgelegte Stand; Bestände früherer Fassungen stehen nur in den Attributen."""
-        if (daten := await self.async_get_last_extra_data()) is not None:
-            return daten.as_dict()
-        alt = await self.async_get_last_state()
-        return None if alt is None else alt.attributes
-
-
-class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, SensorEntity):
+class WindhagerAbleitungSensor(StandMerker, MitWaehrung, WindhagerEntity, SensorEntity):
     """Zuwachs eines Zählerstands seit einem Bezugspunkt.
 
     Bezug ist der Tagesbeginn oder der letzte Brennerstart; die Anlage selbst
@@ -178,7 +158,7 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         }
 
 
-class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
+class WindhagerLaufzeitSensor(StandMerker, WindhagerEntity, SensorEntity):
     """Wie lange das Aggregat läuft: der laufende Lauf oder die Tagessumme.
 
     Gemessen wird an der Betriebsphase: Verlässt sie die Ruhe, läuft die Uhr;
@@ -236,7 +216,9 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Den Lauf fortschreiben, bevor der Zustand geschrieben wird."""
-        self._fortschreiben()
+        # Der dritte Fehlschlag weckt mit dem alten Bestand; der sagt nichts über den Brand jetzt.
+        if self.coordinator.last_update_success:
+            self._fortschreiben()
         super()._handle_coordinator_update()
 
     def _fortschreiben(self, beginnen: bool = True) -> None:
@@ -311,7 +293,7 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         }
 
 
-class _BezugMerker(_StandMerker):
+class _BezugMerker(StandMerker):
     """Merkt den letzten Bezugswert ungleich null.
 
     Ohne Anforderung meldet die Anlage null; der Schaltpunkt der letzten

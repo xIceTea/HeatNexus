@@ -124,6 +124,7 @@ export const EBENE = `
     .eb-zwei { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .eb-menues { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
     .eb-menues button { flex: none; white-space: nowrap; }
+    .eb-menues button:focus-visible { outline-offset: -2px; }
   }
 
   /* Rückfrage, Eingabe und Bestätigung */

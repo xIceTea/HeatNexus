@@ -457,6 +457,17 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       if (wert[feld] === undefined) config[feld] = "";
       else if (this._config[feld] === undefined && wert[feld] === this._t(vorgabe)) delete config[feld];
     });
+    // Ebenso Anlage und Werte: Gespeichert ist nur, was von der Vorgabe abweicht, sonst fehlten später neue Werte.
+    if (this._config.anlage === undefined && wert.anlage === this._daten().anlage) delete config.anlage;
+    if (wert.werte) {
+      const vorher = this._config.werte || {};
+      const vorgaben = new Map(this._teile().map((teil) => [teil.id, JSON.stringify(teil.vorgabe)]));
+      const eigene = Object.entries(wert.werte).filter(
+        ([id, liste]) => vorher[id] !== undefined || JSON.stringify(liste) !== vorgaben.get(id)
+      );
+      config.werte = Object.fromEntries(eigene);
+      if (!eigene.length) delete config.werte;
+    }
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
     const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);

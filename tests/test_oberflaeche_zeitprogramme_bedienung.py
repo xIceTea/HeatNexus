@@ -403,3 +403,8 @@ def test_die_gespeicherte_darstellung_gilt_weiter(befund):
 
 def test_der_fokusrahmen_erscheint_erst_mit_der_tastatur(befund):
     assert _abschnitt(befund, "rahmen") == {"maus": True, "danach": False, "taste": False}
+
+
+def test_das_warmwasserprogramm_gilt_nicht_bei_einer_sperrenden_wahl(befund):
+    """Standby und Absenkbetrieb laden kein Warmwasser, die Programme und „WW-Betrieb“ schon."""
+    assert _abschnitt(befund, "ww_gilt") == [False, False, True, True]

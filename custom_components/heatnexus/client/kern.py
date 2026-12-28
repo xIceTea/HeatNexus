@@ -310,6 +310,8 @@ class WindhagerHttpClient(
         self._teilausfall_gemeldet = False
         # Zuletzt gemessene Dauer je gelesenem Wert; bemisst den nächsten Block.
         self._sekunden_je_wert: float | None = None
+        # Adressen ohne Antwort im letzten Durchlauf; sie kommen im nächsten zuletzt.
+        self._ohne_antwort: set[str] = set()
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         self._zaehler_gelesen: dict[str, tuple[float, float]] = {}

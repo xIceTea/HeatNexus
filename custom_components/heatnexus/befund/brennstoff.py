@@ -19,6 +19,8 @@ KG_JE_RM = 488.0
 # Jahresnutzungsgrad im Feld 70 bis 90 % (DBFZ KombiOpt 2018, BMVIT 28a/2011); 0,8 liegt in der Mitte.
 WIRKUNGSGRAD = 0.8
 KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
+# Gelernt wird erst ab so viel gerechnetem Verbrauch: 20 Schritte des Eingabefelds und 5 % des Vorrats.
+LERNEN_AB_MENGE, LERNEN_AB_ANTEIL = 0.2, 0.05
 KORREKTUREN = 3
 MITTEL_TAGE = 14
 BALD_TAGE = 7
@@ -127,8 +129,9 @@ def energie_buchen(
     if aus_waerme:
         # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
         roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
-    # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
-    grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
+    # Wechselt die Rechenweise, ihr Wirkungsgrad oder die Füllmenge, sind die gebuchten Mengen nicht vergleichbar.
+    basis = {"waerme": "wirkungsgrad", "anheizen": "fuellmenge"}.get(lager.get("weise") or "")
+    grundlage = [lager.get("weise"), lager.get(basis) if basis else None]
     ab = stand.get("ab")
     if ab is None:
         # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
@@ -140,7 +143,8 @@ def energie_buchen(
             "grundlage": grundlage,
         }
     gebucht = dict(stand.get("gebucht") or {})
-    if stand.get("grundlage", grundlage) != grundlage:
+    # Frühere Stände führen keine Füllmenge; das allein ist kein Wechsel.
+    if stand.get("grundlage", grundlage) not in (grundlage, [lager.get("weise"), None]):
         gebucht = {t: m for t, m in roh.items() if t >= ab}
     neu = 0.0
     for tag, menge in roh.items():
@@ -200,7 +204,9 @@ def geliefert(
     gelernt = None
     # Gezählte Säcke sind der Verbrauch selbst; eine Korrektur machte aus einem Sack mehr oder weniger.
     lernen = not lager.get("von_hand")
-    if lernen and rest is not None and lager.get("bestand") is not None and berechnet > 0:
+    # Nach wenigen Tagen ist das Verhältnis aus gezähltem und gerechnetem Verbrauch nur Rundung.
+    genug = berechnet >= max(LERNEN_AB_MENGE, LERNEN_AB_ANTEIL * (lager.get("bestand") or 0.0))
+    if lernen and rest is not None and lager.get("bestand") is not None and genug:
         tatsaechlich = lager["bestand"] - rest
         verhaeltnis = round(tatsaechlich / berechnet, 3)
         # Außerhalb der Grenzen war der alte Vorrat falsch eingetragen, nicht der Verbrauch falsch gerechnet.

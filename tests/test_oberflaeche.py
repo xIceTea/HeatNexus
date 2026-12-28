@@ -2241,11 +2241,11 @@ def test_bei_einer_kalendergrenze_nennt_der_satz_keine_reststunden(durchlauf):
     assert "05.01.2026" in durchlauf["befund"]["kalendergrenze"]
 
 
-def test_mehrere_raeume_stehen_gewichtet_in_der_legende_und_einzeln_im_bild(durchlauf):
-    """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
+def test_mehrere_raeume_stehen_gemittelt_in_der_legende_und_einzeln_im_bild(durchlauf):
+    """Die Anteile mitteln die Räume wie der Kennwert; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel 8\u202f%" in text
-    assert "Heizstunden400\u202fh" in text
+    assert "unter Ziel 5\u202f%" in text
+    assert "Heizstunden300\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 
 

@@ -2352,3 +2352,68 @@ def test_eine_pause_aus_1_17_gilt_als_nachts_begonnen(m):
     ohne = m.gedaechtnis_als_dict(_abgesenkt(m))
     del ohne["absenkung_nachts"]
     assert m.gedaechtnis_aus_dict(ohne) == _abgesenkt(m)
+
+
+OFEN = {"vorrang_laeuft": True, "vorrang_name": "Kachelofen", "ruhig": False}
+
+
+@pytest.mark.parametrize(
+    ("raeume", "ohne", "senkt"),
+    [
+        ((24.6, 19.6, 19.3), (19.6, 19.3), False),
+        ((24.6, 21.2, 21.1), (21.2, 21.1), True),
+        # Bereich des Ofens unbekannt: Der kälteste Raum entscheidet.
+        ((24.6, 19.6, 19.3), (), False),
+        ((24.6, 21.2, 21.1), (), True),
+    ],
+)
+def test_ein_warmer_ofenraum_verdeckt_keine_kalten_raeume(m, w, raeume, ohne, senkt):
+    paare = {"raeume": tuple((r, 21.0) for r in raeume)}
+    e = m.entscheiden(
+        lage(m, **OFEN, **paare, raeume_ohne_ofen=tuple((r, 21.0) for r in ohne)),
+        m.Gedaechtnis(),
+        w,
+    )
+    assert (e.zustand is m.Zustand.SONNENTAG) is senkt
+
+
+def test_eine_laufende_absenkung_endet_wenn_die_raeume_ohne_ofen_auskuehlen(m, w):
+    raeume = tuple((r, 21.0) for r in (25.0, 17.9, 17.8))
+    e = m.entscheiden(
+        lage(m, **OFEN, raeume=raeume, raeume_ohne_ofen=raeume[1:]),
+        sonnentag(m, absenkung_anlass=m.ANLASS_VORRANG),
+        w,
+    )
+    assert [a.art for a in e.aktionen] == ["absenkung_ende"]
+
+
+def test_ofen_am_abend_nennt_die_grenze(m, w):
+    e = m.entscheiden(lage(m, **OFEN, jetzt=UNTERGANG - timedelta(hours=1)), m.Gedaechtnis(), w)
+    assert e.begruendung == (
+        "Kachelofen liefert – eine Absenkung beginnt nur bis drei Stunden vor Sonnenuntergang."
+    )
+
+
+@pytest.mark.parametrize(
+    ("felder", "senkt"),
+    [
+        ({}, False),
+        ({"vorrang_laeuft": True}, True),
+        ({"sonne_gelernt": False}, True),
+        ({"sonne_gelernt": False, "sonnenquote": 20.0}, False),
+    ],
+)
+def test_was_das_hausmodell_nicht_kennt_entscheidet_die_regel(m, w, felder, senkt):
+    """Die Vorschau rechnet ohne Ofenwärme; im Winter lernt sie keinen Sonnengewinn."""
+    e = m.entscheiden(
+        lage(m, jetzt=SPAET + timedelta(hours=2), modell_freigegeben=True, **felder),
+        m.Gedaechtnis(),
+        w,
+    )
+    assert (e.zustand is m.Zustand.SONNENTAG) is senkt
+
+
+def test_die_begruendung_nennt_die_geschriebene_absenkung(m, w):
+    e = m.entscheiden(lage(m, at_gedaempft=4.3, soll=21.3, raum=21.5), m.Gedaechtnis(), w)
+    tiefe = 21.3 - e.aktionen[0].soll
+    assert f"Absenkung nur {tiefe:.1f} K".replace(".", ",") in e.begruendung

@@ -12,7 +12,8 @@ import { browserAttrappe } from "./dom-attrappe.mjs";
 const [pfadPanel, fall] = process.argv.slice(2);
 browserAttrappe();
 await import(pathToFileURL(pfadPanel).href);
-const { zahl } = await import(new URL("./teile/automatik.js", pathToFileURL(pfadPanel)).href);
+const { markeAussage, zahl } = await import(new URL("./teile/automatik.js", pathToFileURL(pfadPanel)).href);
+const { raumanteile } = await import(new URL("./teile/befundkachel.js", pathToFileURL(pfadPanel)).href);
 const { anzeige } = await import(new URL("./heatnexus-kacheln.js", pathToFileURL(pfadPanel)).href);
 const { tageszeitText, uhrzeitText } = await import(new URL("./teile/zeit.js", pathToFileURL(pfadPanel)).href);
 const [klasse] = [...globalThis.customElements._klassen.values()];
@@ -179,10 +180,10 @@ const FAELLE = {
     assert.equal(uhrzeitText("2026-06-30T22:05:00Z", englisch, "en"), "12:05 AM");
   },
 
-  /** Ohne Sollwert sind − und + der Steuerung gesperrt und schreiben nichts; ein ausgeschalteter Kreis bleibt bedienbar. */
+  /** Ohne Sollwert sind − und + der Steuerung gesperrt und schreiben nichts, ebenso am ausgeschalteten Kreis und an den Grenzen. */
   async sollwert_fehlt() {
     const druck = async (state, temperature) => {
-      const element = panel({ states: { "climate.hk": { state, attributes: { temperature, target_temp_step: 0.5 } } } });
+      const element = panel({ states: { "climate.hk": { state, attributes: { temperature, target_temp_step: 0.5, min_temp: 10, max_temp: 30 } } } });
       const gerufen = [];
       element._hass.callService = async (...teile) => gerufen.push(teile[2].temperature);
       const karte = element._heizkreisKarte({ titel: "Heizkreis", entity: "climate.hk" });
@@ -197,7 +198,9 @@ const FAELLE = {
       assert.deepEqual(await druck(state, soll), ["true,true", ""], `${state} ${soll}`);
     }
     assert.deepEqual(await druck("heat", 20), ["false,false", "19.5,20.5"]);
-    assert.deepEqual(await druck("off", 5), ["false,false", "4.5,5.5"]);
+    assert.deepEqual(await druck("off", 12), ["true,true", ""]);
+    assert.deepEqual(await druck("heat", 30), ["false,true", "29.5"]);
+    assert.deepEqual(await druck("heat", 10), ["true,false", "10.5"]);
   },
 
   /** Die Vorgabe endet um die Zeit ab dem Lesen; die Uhrzeit bleibt bis zum nächsten Abruf stehen. */
@@ -266,6 +269,58 @@ const FAELLE = {
       assert.equal(new Set(steuerung).size, 1, steuerung.join("\n"));
       assert.equal(steuerung[0], `${zahltext}\u202f°C|${zahltext}\u202f°C`);
     }
+  },
+
+  /** Vorzeichen, Bezug und Rundung stimmen in den Sätzen der Auswertung. */
+  auswertung_saetze() {
+    const element = panel();
+    const kalt = { art: "naechte", status: "hinweis", wert: 0.4, einheit: "K", angaben: { geheizt_mittel: -1.8 } };
+    assert.equal(element._befundKurzgrund(kalt), "−1,8\u202fK am Morgen gegenüber dem Absenkziel");
+    const abgas = (wert) => element._befundBeisatz({ art: "abgas", wert, angaben: {} });
+    assert.equal(abgas(5), "mehr als nach der Reinigung");
+    assert.equal(abgas(-3), "gegenüber der Zeit nach der Reinigung");
+    assert.equal(element._befundZahl(0.57 * 100), "57");
+    assert.equal(element._befundZahl(null), "–");
+    assert.equal(element._befundGrundKurz({ art: "pufferlage", grund: "tpe" }), "Temperatur oben fehlt");
+    assert.equal(element._vorratText(0.04, "t"), "40\u202fkg");
+    assert.equal(element._vorratText(1.24, "t"), "1,2\u202ft");
+    assert.equal(element._vorratText(0, "t"), "0\u202ft");
+  },
+
+  /** Die Spur der Räume zeigt dieselben Anteile wie die Zahl; Starts stehen im echten Verhältnis. */
+  auswertung_spuren() {
+    const anteile = raumanteile({ a: { am: 100, stunden: 200 }, b: { am: 20, unter: 80, stunden: 20 } });
+    assert.deepEqual(anteile, { unter: 40, am: 60, leicht: 0, ueber: 0, stunden: 200 });
+    const [schreibt, rechnet] = panel()._spurStarts({ schreibt: 0.12, haette: 0.48 }).stuecke;
+    assert.equal(rechnet.gewicht / schreibt.gewicht, 4);
+  },
+
+  /** Standby hat einen eigenen Text, und das Sonnenfenster folgt dem Zeitformat. */
+  automatik_marken() {
+    const kreis = (wert) => markeAussage({ name: "betriebsart", erfuellt: false, wert });
+    assert.equal(kreis(0), "Heizkreis im Standby");
+    assert.equal(kreis(21), "Heizkreis im Standby");
+    assert.equal(kreis(8), "Heizkreis im Standby, Heizgrenze erreicht");
+    const fenster = { name: "beginn", erfuellt: true, wert: "11:00", schwelle: "14:16" };
+    assert.equal(markeAussage(fenster, undefined, (zeit) => `<${zeit}>`), "Sonnenfenster bis <14:16>");
+  },
+
+  /** Ein Pelletpreis von 0 ist nicht eingetragen, kein kostenloser Brennstoff. */
+  pelletpreis_null() {
+    const preis = (kosten) => {
+      const states = { "n.k": { state: String(kosten), attributes: {} }, "n.h": { state: "4.9", attributes: {} }, "n.w": { state: "90", attributes: {} } };
+      return panel({ states })._hybridWaermepreis({ kosten: "n.k", heizwert: "n.h", wirkungsgrad: "n.w" });
+    };
+    assert.equal(preis(0), null);
+    assert.ok(preis(300) > 0.06);
+  },
+
+  /** „Wieder übernehmen“ erscheint nur, wo es etwas aufhebt. */
+  automatik_pause() {
+    const hinweis = (pausiert_bis) =>
+      panel()._automatikHinweis({ heizkreis: "k", zustand: "pausiert", begruendung: "Urlaubsprogramm", konfig: { modus: "schalten", aktiv: true }, pausiert_bis }, true);
+    assert.equal(hinweis(null).querySelectorAll("button").length, 0);
+    assert.equal(hinweis("2026-12-28T18:00:00+01:00").querySelectorAll("button").length, 1);
   },
 };
 

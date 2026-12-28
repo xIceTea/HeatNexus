@@ -167,7 +167,8 @@ export const SchaubildMixin = (Basis) =>
    */
   _speicherzustand(eintrag) {
     const pumpe = eintrag.laden ? this._foerdert(eintrag.laden) : false;
-    const kessel = eintrag.kessel ? this._zahl(eintrag.kessel) : null;
+    // Bei mehreren Erzeugern genügt einer, der wärmer ist. Bis 1.17 steht im gemerkten Aufbau ein einzelner Text.
+    const erzeuger = [eintrag.kessel].flat().filter(Boolean).map((e) => this._zahl(e)).filter((wert) => wert !== null);
     // Der untere Fühler ist der Bezug; ohne ihn bleibt der obere als Rückfall.
     const bezug = eintrag.unten
       ? this._zahl(eintrag.unten)
@@ -175,7 +176,7 @@ export const SchaubildMixin = (Basis) =>
         ? this._zahl(eintrag.oben)
         : null;
     const waermer =
-      kessel === null || bezug === null ? true : kessel > bezug + (Number(eintrag.toleranz) || 0);
+      !erzeuger.length || bezug === null || Math.max(...erzeuger) > bezug + (Number(eintrag.toleranz) || 0);
     // Eine Wärmequelle ohne Anschluss an die Steuerung führt Wärme zu, ohne
     // dass die Ladepumpe läuft. Liefert sie, lädt der Speicher.
     const quelle = (eintrag.quellen || []).some((e) => this._istAn(e));
@@ -474,7 +475,7 @@ export const SchaubildMixin = (Basis) =>
         const brennt = anteil !== null && anteil > 0;
         glut.classList.toggle("brennt", brennt);
         glut.style.opacity = brennt ? String(0.35 + anteil * 0.65) : "0";
-        glut.title = `${eintrag.titel} – ${brennt ? text : this._t("aus")}`;
+        glut.title = `${eintrag.titel} – ${brennt ? text : this._t(anteil === null && !this._hatWert(eintrag.entity) ? "kein Wert" : "aus")}`;
       });
     });
 
@@ -641,7 +642,9 @@ export const SchaubildMixin = (Basis) =>
         const an =
           wert !== null ? wert > schwelle : eintrag.entity ? this._istAn(eintrag.entity) : false;
         lampe.classList.toggle("an", an);
-        if (eintrag.zweck === "quelle") {
+        if (wert === null && eintrag.entity && !this._hatWert(eintrag.entity)) {
+          lampe.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (eintrag.zweck === "quelle") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "liefert Wärme" : "liefert nicht")}`;
         } else if (eintrag.zweck === "erzeuger") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
@@ -722,7 +725,7 @@ export const SchaubildMixin = (Basis) =>
         const an = leistung !== null ? leistung > 0 : this._istAn(eintrag.entity);
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
+        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : this._hatWert(eintrag.entity) ? "aus" : "kein Wert")}`;
       });
     });
 

@@ -1530,6 +1530,9 @@
     "lieferdatum_zukunft": {
       "message": "Der Liefertag {tag} liegt in der Zukunft."
     },
+    "brennstoff_unbekannt": {
+      "message": "Die Steuerung hat noch nicht gemeldet, welcher Brennstoff eingestellt ist. Versuche es in einigen Minuten noch einmal."
+    },
     "rest_nur_heute": {
       "message": "Den Rest vor der Lieferung kannst du nur bei einer Lieferung von heute eintragen."
     },

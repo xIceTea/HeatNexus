@@ -192,7 +192,14 @@ class Grundkarte extends HTMLElement {
   set hass(hass) {
     const alt = this._hass;
     this._hass = hass;
-    if (!alt || this._entitaeten().some((e) => alt.states[e] !== hass.states[e])) this._neuZeichnen();
+    const umgebung = ["language", "locale", "formatEntityState"];
+    if (
+      !alt ||
+      umgebung.some((feld) => alt[feld] !== hass[feld]) ||
+      this._entitaeten().some((e) => alt.states[e] !== hass.states[e])
+    ) {
+      this._neuZeichnen();
+    }
   }
 
   /** Die Karte neu aufbauen; ein mit der Tastatur gewähltes Feld bleibt gewählt. */

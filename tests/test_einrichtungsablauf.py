@@ -521,6 +521,46 @@ async def test_neu_konfigurieren_lehnt_eine_andere_steuerung_ab(hass, eintrag):
     assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [ALT]
 
 
+KLEINER = {"nodeId": 16, "neuronId": "00000000AAAA", "functions": []}
+
+
+async def test_ein_neues_modul_mit_kleinerer_nummer_macht_keine_andere_steuerung(hass, eintrag):
+    ergebnis = await _neu_konfigurieren(hass, eintrag, verbindung=_verbindung([KLEINER, *STRUKTUR]))
+
+    assert ergebnis["reason"] == "reconfigure_successful"
+    assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [NEU]
+
+
+async def test_eine_steuerung_mit_neuem_modul_gilt_als_eingerichtet(hass, eintrag):
+    with patch(
+        "custom_components.heatnexus.config_flow.validate_connection",
+        _verbindung([KLEINER, *STRUKTUR]),
+    ):
+        ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        ablauf = await hass.config_entries.flow.async_configure(
+            ablauf["flow_id"], {"host": NEU, "password": "geheim"}
+        )
+
+    assert ablauf["errors"] == {"base": "steuerung_bekannt"}
+
+
+async def test_nach_dem_tausch_eines_moduls_zaehlen_die_uebrigen_nummern(hass, eintrag):
+    """Die gespeicherte Nummer ist weg; der laufende Abruf kennt die anderen Module."""
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.config_flow import _gleiche_steuerung
+
+    client = SimpleNamespace(neuron_by_node={"15": "0000FFFF0001", "16": "0000FFFF0002"})
+    eintrag.runtime_data = {"coordinators": {ALT: SimpleNamespace(client=client)}}
+    try:
+        rest = [{"nodeId": 16, "neuronId": "0000FFFF0002", "functions": []}]
+        fremd = [{"nodeId": 16, "neuronId": "0000FFFF0009", "functions": []}]
+        assert await _gleiche_steuerung(hass, eintrag, ALT, rest)
+        assert not await _gleiche_steuerung(hass, eintrag, ALT, fremd)
+    finally:
+        eintrag.runtime_data = None
+
+
 async def test_neu_konfigurieren_lehnt_eine_vergebene_adresse_ab(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -838,6 +878,37 @@ async def test_eine_verstummte_steuerung_zieht_nach_bestaetigung_um(hass, eintra
     verbindung.assert_called_once()
     assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [NEU]
     assert NEU in eintrag.options and ALT not in eintrag.options
+
+
+@pytest.mark.parametrize("alte_antwortet", [False, True])
+async def test_ein_fund_stellt_um_wenn_die_alte_adresse_nicht_mehr_gilt(
+    hass, eintrag, alte_antwortet
+):
+    """Nach dem Adresswechsel gilt die Steuerung noch einige Abrufe lang als erreichbar."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    async def antworten(host, *_args, **_kwargs):
+        if host == ALT and not alte_antwortet:
+            raise CannotConnect
+        return STRUKTUR
+
+    with patch("custom_components.heatnexus.config_flow._erreichbar", return_value=True):
+        ergebnis, _ = await _gefunden(hass, _mdns())
+    assert ergebnis["step_id"] == "user"
+    with (
+        patch("custom_components.heatnexus.config_flow.validate_connection", antworten),
+        patch("custom_components.heatnexus.WindhagerHttpClient", AttrappenClient),
+    ):
+        ablauf = await hass.config_entries.flow.async_configure(
+            ergebnis["flow_id"], {"host": NEU, "password": "geheim"}
+        )
+        await hass.async_block_till_done()
+
+    if alte_antwortet:
+        assert ablauf["errors"] == {"base": "steuerung_bekannt"}
+    else:
+        assert ablauf["reason"] == "adresse_nachgefuehrt"
+    assert [s["host"] for s in eintrag.data[CONF_SYSTEMS]] == [ALT if alte_antwortet else NEU]
 
 
 async def test_ein_umzug_im_heimnetz_setzt_den_port_auf_80(hass, eintrag_mit_port):

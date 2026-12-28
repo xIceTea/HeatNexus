@@ -482,6 +482,8 @@ UNGUELTIG = (327.67, 163.835, 3276.7, -274.0, -3276.8)
 # Ein defekter Temperaturfühler meldet −51 °C. Die Marke gilt nur für Temperaturen;
 # bei anderen Größen kann −51 ein echter Wert sein.
 UNGUELTIG_TEMPERATUR = (-51.0,)
+# Marke des Prozenttyps; Abgas erreicht 163,8 °C im Betrieb.
+UNGUELTIG_PROZENT = 163.835
 
 
 # Wie weit ein Wert von der Marke abweichen darf und sie trotzdem meint. Über
@@ -490,13 +492,19 @@ UNGUELTIG_TEMPERATUR = (-51.0,)
 UNGUELTIG_TOLERANZ = 0.1
 
 
-def ungueltig(wert, temperatur: bool = False) -> bool:
-    """Ob ein Rohwert eine Ungültig-Marke trägt; ``temperatur`` nimmt die Fühlermarke dazu."""
+def ungueltig(wert, temperatur: bool = False, defekt: bool = True) -> bool:
+    """Ob ein Rohwert eine Ungültig-Marke trägt; bei ``temperatur`` gilt die Fühlermarke statt der für Prozent.
+
+    Ohne ``defekt`` zählt nur ein fehlender Fühler, nicht ein defekter.
+    """
     try:
         zahl = float(str(wert).strip())
     except (TypeError, ValueError):
         return False
-    marken = UNGUELTIG + UNGUELTIG_TEMPERATUR if temperatur else UNGUELTIG
+    marken = UNGUELTIG
+    if temperatur:
+        marken = tuple(m for m in UNGUELTIG if m != UNGUELTIG_PROZENT)
+        marken += UNGUELTIG_TEMPERATUR if defekt else ()
     return any(abs(zahl - marke) < UNGUELTIG_TOLERANZ for marke in marken)
 
 
