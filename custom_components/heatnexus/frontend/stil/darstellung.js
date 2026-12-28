@@ -56,9 +56,11 @@ export const DARSTELLUNG = `
   .kopf-vorschau .zeichen { width: 26px; height: 26px; flex: none; }
   .kopf-vorschau ha-icon { --mdc-icon-size: 22px; color: var(--hn-gedaempft); }
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
-  /* In einer schmalen Kachel schrumpft der Name mit, sonst stößt er an den Rand. */
-  .kopf-vorschau .wortmarke .marke, .kopf-vorschau .wortmarke.farbig .marke {
-    font-size: clamp(var(--hn-schrift-12), 13cqi, var(--hn-schrift-17));
+  .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-17); }
+  .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
+  /* In einer schmalen Kachel ist der Name kleiner, sonst stößt er an den Rand. */
+  @container (max-width: 135px) {
+    .kopf-vorschau .wortmarke .marke, .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-14); }
   }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */

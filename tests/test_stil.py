@@ -894,5 +894,6 @@ def test_wortmarke_steht_mittig_und_passt_in_die_schmale_kachel():
     kachel = re.search(r"\n  \.kopf-vorschau \{([^}]*)\}", stil).group(1)
     assert "justify-content: center" in kachel
     assert "container-type: inline-size" in kachel
-    marken = re.findall(r"\.kopf-vorschau \.wortmarke(?:\.farbig)? \.marke[^{]*\{([^}]*)\}", stil)
-    assert marken and all("cqi" in marke for marke in marken)
+    schmal = re.search(r"@container \(max-width: 135px\) \{\s*(.*?)\}", stil, re.DOTALL).group(1)
+    assert ".wortmarke .marke" in schmal and ".wortmarke.farbig .marke" in schmal
+    assert "--hn-schrift-14" in schmal
