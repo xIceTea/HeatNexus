@@ -180,9 +180,8 @@ def _prognose(stunden: list[stromtarif.Stunde], jetzt: datetime) -> dict[str, An
         if not (preise := _tag(stunden, tag)):
             break
         beste = min(preise, key=lambda s: s.preis)
-        tage.append(
-            [tag.isoformat(), round(_mittel(preise), 2), _ort(beste.beginn), round(beste.preis, 2)]
-        )
+        mittel = sum(s.preis for s in preise) / len(preise)
+        tage.append([tag.isoformat(), round(mittel, 2), _ort(beste.beginn), round(beste.preis, 2)])
     return {"prognose": tage, "morgen_prognose": ort.hour < MORGEN_AB}
 
 
