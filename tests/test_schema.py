@@ -1277,7 +1277,7 @@ def test_puffer_kennt_kessel_und_obere_temperatur(karte):
     speicher = karte.anlagenschema(teile)["speicher"]
     assert len(speicher) == 1
     assert speicher[0]["laden"] == "sensor.plp"
-    assert speicher[0]["kessel"] == "sensor.kessel"
+    assert speicher[0]["kessel"] == ["sensor.kessel"]
     assert speicher[0]["oben"] == "sensor.tpe"
     assert speicher[0]["toleranz"] > 0
     assert speicher[0]["unten"], "ohne den unteren Fühler fehlt der Bezug der Ladung"
@@ -2369,3 +2369,22 @@ def test_die_e_heizung_der_waermepumpe_wird_als_heizstab_gezeichnet(werte):
     assert werte.kesselart_des_teils(teil) is None
     # Nur ein Kessel bekommt im Hybridmanager eine Rolle.
     assert werte.ART_JE_FCT[8] != "kessel"
+
+
+def test_fuer_die_ladung_zaehlen_alle_waermeerzeuger(karte):
+    """Heizt der LogWIN bei kalter BioWIN, ist es trotzdem eine Ladung."""
+    teile = [
+        _teil("BioWIN", 9, [("sensor.bio", "Kesseltemperatur Ist")]),
+        _teil("LogWIN", 10, [("sensor.log", "Kesseltemperatur Ist")]),
+        _teil(
+            "B-PLMi PUFFER",
+            16,
+            [
+                ("sensor.tpe", "Puffer oben Temperatur (TPE)"),
+                ("sensor.tpa", "Puffer unten Temperatur (TPA)"),
+                ("sensor.plp", "Pufferladepumpe Drehzahl"),
+            ],
+        ),
+    ]
+    (speicher,) = karte.anlagenschema(teile)["speicher"]
+    assert sorted(speicher["kessel"]) == ["sensor.bio", "sensor.log"]

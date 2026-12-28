@@ -172,7 +172,7 @@ def _heizkreis(archiv: Archiv, kreis: Kreis, heizgrenze: float | None) -> dict[s
     if kreis.raeume:
         stunden = archiv.stunden(kreis.kennung)
         raeume = heizkreis.raeume(stunden, heizgrenze, kreis.raeume)
-        naechte = heizkreis.naechte(stunden)
+        naechte = heizkreis.naechte(stunden, kreis.raeume)
     else:
         raeume = form.fehlt("raeume", "raeume")
         naechte = form.fehlt("naechte", "raeume")

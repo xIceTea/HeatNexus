@@ -692,3 +692,59 @@ async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
     entity, _ = _ableitung(sensoren, {ZAEHLER: "1208"}, type="zaehler_heute")
     await _anmelden(hass, entity)
     assert entity.native_value == 8
+
+
+@pytest.mark.parametrize("erreichbar", [True, False])
+async def test_die_eigene_meldungsliste_uebersteht_den_neustart(hass, sensoren, erreichbar):
+    """Gerade nach einem Ausfall sieht man nach, was war."""
+
+    def liste():
+        return _entitaet(
+            sensoren.WindhagerMessageListSensor, {}, type="message_list", node_id="60", oid=None
+        )
+
+    entity, koordinator = liste()
+    koordinator.data["status"] = {"60": "PUR 09E346"}
+    await _anmelden(hass, entity)
+    koordinator.last_update_success = erreichbar
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = liste()
+    await _anmelden(hass, danach)
+    assert [m["code"] for m in danach.extra_state_attributes["meldungen"]] == [346]
+
+
+@pytest.mark.parametrize(("vorher", "neu"), [("1", False), ("0", True)])
+async def test_die_letzte_befuellung_uebersteht_einen_ausfall(hass, sensoren, vorher, neu):
+    """Eine Freigabe, die schon vor dem Ausfall lief, beginnt danach nicht neu."""
+    oid = "/1/60/0/39/107/0"
+
+    def befuellung(wert):
+        return _entitaet(
+            sensoren.enum_sensor, {oid: wert}, type="enum_sensor", enum="39/107", oid=oid
+        )
+
+    entity, koordinator = befuellung("1")
+    await _anmelden(hass, entity)
+    beginn = entity._beginn
+    koordinator.data["oids"][oid] = vorher
+    entity._handle_coordinator_update()
+    koordinator.last_update_success = False
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = befuellung("1")
+    await _anmelden(hass, danach)
+    assert (danach._beginn != beginn) is neu
+
+
+def test_eine_leere_tagesliste_ist_kein_taegliches_programm():
+    import voluptuous as vol
+
+    from custom_components.heatnexus.sensor.zeitprogramm import BLOCK_SCHEMA
+
+    punkte = [{"time": "06:00", "value": 21}]
+    assert "weekdays" not in BLOCK_SCHEMA({"switch_points": punkte})
+    with pytest.raises(vol.Invalid):
+        BLOCK_SCHEMA({"weekdays": [], "switch_points": punkte})

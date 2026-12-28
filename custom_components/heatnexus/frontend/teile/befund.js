@@ -21,6 +21,7 @@ const FORTSCHRITT_TEXTE = {
 
 // Gründe ohne Tagesziel; den kurzen Text der Kachel trägt `fortschritt.js`.
 const GRUND_TEXTE = {
+  tpe: "Braucht die Temperatur oben im Puffer.",
   heiztage: "Erscheint nach dem ersten Heiztag.",
   naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
   schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
@@ -291,7 +292,9 @@ export const BefundMixin = (Basis) =>
 
     /** Ganze Zahlen ohne Nachkommastelle, sonst wie in der Automatik. */
     _befundZahl(wert, stellen = 1) {
-      return this._dezimal(Number.isInteger(Number(wert)) ? zahl(wert, 0) : zahl(wert, stellen));
+      // 0,57 × 100 ergibt 56,99999999999999.
+      const glatt = wert === null ? null : Math.round(Number(wert) * 1e6) / 1e6;
+      return this._dezimal(zahl(glatt, Number.isInteger(glatt) ? 0 : stellen));
     }
 
     /** Menge je Tag mit drei Nachkommastellen; `_dezimal` hielte sie ab 1 für Tausender. */
@@ -808,7 +811,7 @@ export const BefundMixin = (Basis) =>
       if (b.art === "heizgrenze") return this._befundUrteil(b);
       if (b.art === "pufferlage") {
         if (a.fall === "sollsprung") return this._t("Sollwert über die Temperatur oben gestiegen");
-        return this._t(a.fall === "unter" ? "unter der Schwelle" : "über der Schwelle");
+        return this._t(a.fall === "unter" ? "gegenüber der Schwelle" : "über der Schwelle");
       }
       if (b.art === "laufzeit" && a.starts_tag !== null && a.starts_tag !== undefined) {
         const n = this._befundZahl(a.starts_tag);
@@ -820,13 +823,13 @@ export const BefundMixin = (Basis) =>
         {
           waermespeicher: "Zeitkonstante",
           raeume: "der Heizstunden am Ziel oder darüber",
-          naechte: "am Morgen über dem Absenkziel",
+          naechte: "am Morgen gegenüber dem Absenkziel",
           vorlauf: "der Heizstunden mehr als 3\u202fK unter Soll",
           laufzeit: "je Start",
           kesseltemperatur: "in der Modulation, in den letzten 28 Heiztagen",
           starts: "Brennerstarts je Gradtag gegenüber den Rechenwochen",
-          abgas: "mehr als nach der Reinigung",
-          abgasverlust: "Prozentpunkte mehr Abgasverlust",
+          abgas: b.wert < 0 ? "gegenüber der Zeit nach der Reinigung" : "mehr als nach der Reinigung",
+          abgasverlust: b.wert < 0 ? "Prozentpunkte Abgasverlust" : "Prozentpunkte mehr Abgasverlust",
           arbeitszahl: "Gütegrad gegenüber Bezug",
           wp_starts: "höchstens, in den letzten 14 Tagen",
           wp_volumenstrom: "längste Dauer am Stück, in den letzten 14 Tagen",
@@ -1041,7 +1044,7 @@ export const BefundMixin = (Basis) =>
     _befundBild(b) {
       const a = b.angaben || {};
       const lang = (reihe) => (reihe || []).length > SPUR_STUECKE;
-      if (b.art === "waermespeicher" && a.nacht) return this._bildNacht(b.wert, a.nacht);
+      if (b.art === "waermespeicher" && a.nacht && a.nacht.nach < a.nacht.von) return this._bildNacht(b.wert, a.nacht);
       if (b.art === "naechte" && lang(a.naechte)) return this._bildPunkte(a.naechte);
       if (b.art === "vorlauf" && lang(a.je_tag)) {
         return this._bildBalken(a.je_tag, "Stunden unter Soll", (d, n) => this._tMit("{datum}: {h}\u202fh unter Soll", { datum: this._kurzdatum(d), h: n }), { einheit: "h" });
@@ -1216,7 +1219,7 @@ export const BefundMixin = (Basis) =>
       const s = svg("svg", { viewBox: "0 0 360 150" });
       const ats = punkte.map(([at]) => at);
       const lo = Math.floor(Math.min(...ats));
-      const hi = Math.ceil(Math.max(...ats)) || lo + 1;
+      const hi = Math.max(lo + 1, Math.ceil(Math.max(...ats)));
       const kwhMax = Math.max(1, ...punkte.map(([, k]) => k));
       const x = (v) => 64 + ((v - lo) / Math.max(1, hi - lo)) * 286;
       const y = (v) => 128 - (v / kwhMax) * 112;

@@ -271,7 +271,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       } catch (err) {
         if (this._es !== es || es.lauf !== lauf) return;
         es.folge = null;
-        this._esAblehnen(err);
+        this._esAblehnen(err, { gespeichert: false });
       }
       this._esStellen();
     }
@@ -283,14 +283,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       return { folge: FOLGEN[rang] || SOFORT, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
     }
 
-    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
-    _esAblehnen(err) {
+    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn beim Speichern die Leiste von Home Assistant. */
+    _esAblehnen(err, { gespeichert = true } = {}) {
       const text = FEHLER[err && err.code];
       const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
       else {
         console.warn("HeatNexus: Einstellungen abgelehnt", err);
-        this._melden("Die Einstellungen konnten nicht gespeichert werden.");
+        if (gespeichert) this._melden("Die Einstellungen konnten nicht gespeichert werden.");
       }
     }
 

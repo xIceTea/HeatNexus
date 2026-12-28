@@ -84,15 +84,11 @@ export function klassen(punkte, schritt = 2) {
   return [...je.entries()].sort(([a], [b]) => a - b).map(([unten, werte]) => ({ unten, oben: unten + schritt, wert: mittel(werte) }));
 }
 
-/** Die Anteile aller Räume, nach ihren Heizstunden gewichtet. */
+/** Die Anteile im Mittel der Räume, wie der Kennwert sie rechnet; `stunden` nennt den Raum mit den meisten Heizstunden. */
 export function raumanteile(jeRaum) {
   const raeume = Object.values(jeRaum || {});
-  const stunden = summe(raeume.map((w) => w.stunden || 0));
-  const anteil = (klasse) => {
-    if (!raeume.length) return 0;
-    if (!stunden) return Math.round(mittel(raeume.map((w) => w[klasse] || 0)));
-    return Math.round(summe(raeume.map((w) => (w[klasse] || 0) * (w.stunden || 0))) / stunden);
-  };
+  const stunden = Math.max(0, ...raeume.map((w) => w.stunden || 0));
+  const anteil = (klasse) => (raeume.length ? Math.round(mittel(raeume.map((w) => w[klasse] || 0))) : 0);
   return { unter: anteil("unter"), am: anteil("am"), leicht: anteil("leicht"), ueber: anteil("ueber"), stunden };
 }
 
@@ -175,6 +171,7 @@ export const BefundKachelMixin = (Basis) =>
           aussen: "Außenfühler misst zu warm",
           messung: "Messung ist aus",
           wochen: "Sammelt noch Wochen",
+          tpe: "Temperatur oben fehlt",
           preis: "Kein Preis gemeldet",
           ...GRUND_KURZ,
         }[b.grund] || "Sammelt noch Tage"
@@ -411,7 +408,7 @@ export const BefundKachelMixin = (Basis) =>
     _spurStarts(v) {
       const hoch = Math.max(v.schreibt || 0, v.haette || 0);
       const stueck = (wert, titel) => ({
-        gewicht: Math.max(wert || 0, 0.01),
+        gewicht: Math.max(((wert || 0) / hoch) * 100, 1),
         ton: menge(hoch ? (wert || 0) / hoch : 0),
         tipp: this._tMit(titel, { s: this._befundZahl(wert, 2) }),
       });

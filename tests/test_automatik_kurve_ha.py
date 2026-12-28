@@ -749,3 +749,36 @@ async def test_im_fruehjahr_endet_die_vorgabe_am_schaltpunkt(hass, szenario):
 
     assert e.aktionen[0].minuten == 120
     assert e.gedaechtnis.absenkung_bis == jetzt.replace(hour=4)
+
+
+async def test_nach_dem_absenkbetrieb_schreibt_sie_erst_nach_dem_aufheizen(
+    hass, szenario, monkeypatch, freezer
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    sz.oids[f"{PREFIX}/2/9/0"] = "2"
+    await sz.laufzeit.auswerten()
+    sz.oids[f"{PREFIX}/2/9/0"] = "1"
+    freezer.tick(timedelta(minutes=5))
+    _thermostate(hass)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    freezer.tick(timedelta(hours=2))
+    _thermostate(hass, 21.0)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "180")]
+
+
+@pytest.mark.parametrize(("raumsoll", "verschiebung"), [("22.0", -0.5), ("18.0", -1.0)])
+async def test_nur_waermer_von_hand_nimmt_eine_stufe_zurueck(
+    hass, szenario, monkeypatch, freezer, raumsoll, verschiebung
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    freezer.tick(timedelta(minutes=10))
+    sz.oids[f"{PREFIX}/1/1/0"] = raumsoll
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.kurve.verschiebung == verschiebung

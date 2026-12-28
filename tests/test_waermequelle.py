@@ -942,3 +942,17 @@ async def test_die_leitung_steht_im_zweiten_schritt_ausser_bei_ofen_und_heizstab
     assert {"pumpe", "vorlauf", "ruecklauf"} <= felder["solar"]
     assert {"pumpe", "vorlauf", "ruecklauf"} & felder["ofen"] == set()
     assert {"pumpe", "vorlauf", "ruecklauf"} & felder["heizstab"] == set()
+
+
+async def test_ein_ausfall_des_fuehlers_vergisst_die_lieferung_nicht(hass):
+    """Zwischen den Schwellen gilt danach wieder, was vor dem Ausfall gemessen war."""
+    hass.states.async_set("sensor.puffer", "50")
+    hass.states.async_set("sensor.kollektor", "70")
+    entitaet = _sensor(hass)
+    entitaet._auswerten()
+    hass.states.async_set("sensor.kollektor", "unavailable")
+    entitaet._auswerten()
+    assert entitaet.is_on is False
+    hass.states.async_set("sensor.kollektor", "55")
+    entitaet._auswerten()
+    assert entitaet.is_on is True

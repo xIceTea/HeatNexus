@@ -464,6 +464,7 @@ class ModbusMixin:
             return await self._modbus_ausnahme(weg, oid, knoten, ausnahme)
         weg.zaehler["modbus"] += 1
         weg.fehlversuche = 0
+        weg.ohne_wert.discard(oid)
         return als_text(wort, stellen, vorzeichen, woerter)
 
     async def _modbus_pause(self, weg: ModbusWeg) -> None:

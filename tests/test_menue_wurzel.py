@@ -90,6 +90,26 @@ async def test_ein_lon_adressraum_ohne_antwort_haelt_die_erkennung_nicht_auf(anl
     assert anlage._wurzel_ueberbrueckt == {"/1/90/32"}
 
 
+async def test_eine_lon_ebene_ohne_antwort_behaelt_die_bekannten_werte(anlage, monkeypatch):
+    praefix = "/1/60/32"
+
+    async def ebenen(_prefix):
+        return {"1": 3}
+
+    async def ebene(*_args, **_kw):
+        raise TimeoutError
+
+    monkeypatch.setattr(anlage, "_menue_ebenen", ebenen)
+    monkeypatch.setattr(anlage, "_read_menu", ebene)
+    anlage._geraete_waehrend_einlesen = [{"id": "nv", "oid": f"{praefix}/1/2/0"}]
+    anlage.devices, anlage.oids = [], set()
+
+    await anlage._lese_nv(praefix)
+    anlage._wurzel_luecken_ueberbruecken()
+
+    assert [d["id"] for d in anlage.devices] == ["nv"]
+
+
 def test_von_einem_lon_adressraum_bleiben_nur_seine_adressen(anlage):
     kennung = anlage._geraetekennung("/1/60/0")
     anlage._geraete_waehrend_einlesen = [

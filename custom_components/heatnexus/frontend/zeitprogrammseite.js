@@ -226,27 +226,32 @@ export function zeilenStelle(bloecke, tage) {
 }
 
 /**
- * Die Tage des Blocks, aus dem Speichern die Tage `tage` einer Zeile herauslöst; 'null', wenn die Zeile
- * ihren Block ganz ersetzt oder `tage` alle seine Tage umfassen.
+ * Die Tage des Blocks, aus dem Speichern die Tage `tage` einer Zeile herauslöst; 'null', wenn
+ * `tage` alle seine Tage umfassen.
  */
 export function herausloesen(bloecke, zeilentage, tage) {
-  if (zeilenStelle(bloecke, zeilentage) >= 0) return null;
-  const block = (bloecke || []).find((eintrag) => eintrag.tage.some((tag) => zeilentage.includes(tag)));
-  if (!block || block.tage.every((tag) => tage.includes(tag))) return null;
-  return [...block.tage];
+  const block = (bloecke || []).find(
+    (eintrag) =>
+      eintrag.tage.some((tag) => zeilentage.includes(tag)) &&
+      eintrag.tage.some((tag) => tage.includes(tag)) &&
+      !eintrag.tage.every((tag) => tage.includes(tag))
+  );
+  return block ? [...block.tage] : null;
 }
 
 /**
  * Einen Block einsetzen, ohne das Programm der Anlage anzufassen: Seine Tage verlassen die übrigen Blöcke,
- * ein Block ohne Tage fällt weg. `stelle` −1 hängt einen neuen Block an.
+ * ein Block ohne Tage fällt weg. `stelle` −1 hängt einen neuen Block an; ebenso, wenn der Block an `stelle`
+ * Tage führt, die nicht mehr gewählt sind: Sie behalten ihre Schaltzeiten.
  */
 export function blockEinsetzen(bloecke, stelle, neu) {
   const eigene = new Set(neu.tage);
   const block = { tage: TAGE.filter((tag) => eigene.has(tag)), punkte: neu.punkte.map((punkt) => ({ ...punkt })) };
+  const ersetzt = stelle >= 0 && bloecke[stelle].tage.every((tag) => eigene.has(tag));
   const uebrige = (bloecke || []).map((anderer, n) =>
-    n === stelle ? block : { ...anderer, tage: anderer.tage.filter((tag) => !eigene.has(tag)) }
+    ersetzt && n === stelle ? block : { ...anderer, tage: anderer.tage.filter((tag) => !eigene.has(tag)) }
   );
-  const liste = stelle < 0 ? [...uebrige, block] : uebrige;
+  const liste = ersetzt ? uebrige : [...uebrige, block];
   return liste.filter((eintrag) => eintrag.tage.length);
 }
 

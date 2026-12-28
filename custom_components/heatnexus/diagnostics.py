@@ -54,6 +54,8 @@ _ADRESSE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 # MAC-Adresse irgendwo im Text, durchgehend mit Doppelpunkt oder Bindestrich.
 # Gemischt wäre es eine Zeitspanne wie „06:00-08:00-12:00“.
 _MAC_IM_TEXT = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
+# Zwölf Hexziffern: die Seriennummer eines Moduls, das nicht mehr oder noch nicht geladen ist.
+_SERIENNUMMER_IM_TEXT = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{12}(?![0-9A-Za-z])")
 # Eine Person der Abwesenheit; ihre Entität trägt meist den Vornamen.
 _PERSON_IM_TEXT = re.compile(r"\bperson\.[a-z0-9_]+")
 
@@ -264,6 +266,7 @@ def _ersetzen(wert: Any, reihenfolge: list[tuple[str, str]]) -> Any:
             if bekannt in wert:
                 wert = wert.replace(bekannt, platzhalter)
         wert = _PERSON_IM_TEXT.sub("person.<name>", wert)
+        wert = _SERIENNUMMER_IM_TEXT.sub("<seriennummer>", wert)
         return _MAC_IM_TEXT.sub("<mac>", ADRESSE_IM_TEXT.sub("<adresse>", wert))
     return wert
 

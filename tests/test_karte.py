@@ -261,6 +261,16 @@ def test_die_karte_behaelt_nach_einem_fehler_ihr_bild_und_fragt_spaeter_neu(durc
     assert durchlauf["karteNachgeholt"] == [2, False]
 
 
+def test_ein_alter_oder_unlesbarer_aufbau_haelt_die_karte_nicht_auf(durchlauf):
+    """Bis 1.17 stand der Kessel eines Speichers als einzelner Text im gemerkten Aufbau."""
+    assert durchlauf["alterAufbau"] == [1, True]
+    assert durchlauf["unlesbarerAufbau"] == [1, True]
+
+
+def test_die_karte_holt_fehlende_texte_nach(durchlauf):
+    assert durchlauf["texteNachgeholt"] == [2, True]
+
+
 def test_die_karte_fragt_nach_einer_leeren_antwort_spaeter_neu(durchlauf):
     assert durchlauf["bildNachLeererAntwort"] is True
     assert durchlauf["nachLeererAntwort"] == [2, True]
@@ -582,6 +592,10 @@ def test_das_symbol_der_anlage_wird_nicht_als_eigene_angabe_gespeichert(durchlau
 def test_der_editor_behaelt_yaml_angaben_und_speichert_keine_vorbelegung(durchlauf):
     """Eine gespeicherte Vorbelegung bliebe nach einem Sprachwechsel in der alten Sprache stehen."""
     bewahrt = durchlauf["editorBewahrt"]
+    assert durchlauf["editorWerte"] == {
+        "unberuehrt": True,
+        "abgewaehlt": {durchlauf["editorWerteTeil"]: []},
+    }
     assert bewahrt["zeilen"] == {
         "aufbau": "name_links",
         "teil": "aus",

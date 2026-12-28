@@ -111,6 +111,48 @@ await gestoert._laden;
 Date.now = uhr;
 bilanz.karteNachgeholt = [kartenabrufe, gestoert._abrufFehler];
 
+// Der gemerkte Aufbau einer älteren Fassung hält die Karte nicht auf, auch wenn er sich nicht zeichnen lässt.
+const alterAufbau = async (gemerkt) => {
+  const alt = new Klasse();
+  alt.setConfig({ farbsatz: "petrol" });
+  alt._inSpeicher(gemerkt);
+  let abrufe = 0;
+  alt.hass = {
+    states: {},
+    themes: { darkMode: true },
+    callWS: async ({ type }) => (type === "heatnexus/schaubild" ? ((abrufe += 1), anlagen) : {}),
+  };
+  await alt._laden;
+  return [abrufe, !!alt.shadowRoot.querySelector("img")];
+};
+bilanz.alterAufbau = await alterAufbau(
+  anlagen.map((a) => ({ ...a, schema_speicher: [{ kessel: "sensor.kessel", oben: "sensor.oben" }] }))
+);
+bilanz.unlesbarerAufbau = await alterAufbau([{ schema_speicher: 5, schema: 7 }]);
+
+// Scheitern nur die Texte, holt die Karte sie nach der Pause nach.
+const ohneTexte = new Klasse();
+ohneTexte.setConfig({ farbsatz: "petrol" });
+let textabrufe = 0;
+const textHass = () => ({
+  states: {},
+  themes: { darkMode: true },
+  callWS: async ({ type }) => {
+    if (type === "heatnexus/schaubild") return anlagen;
+    if (type !== "heatnexus/texte") return {};
+    textabrufe += 1;
+    if (textabrufe === 1) throw new Error("nicht bereit");
+    return { texte: {}, sprache: "en" };
+  },
+});
+ohneTexte.hass = textHass();
+await ohneTexte._laden;
+Date.now = () => uhr() + 11000;
+ohneTexte.hass = textHass();
+await ohneTexte._laden;
+Date.now = uhr;
+bilanz.texteNachgeholt = [textabrufe, !!ohneTexte._texte];
+
 // Während des Einlesens ist die Liste leer; nach der Pause fragt die Karte von selbst neu.
 const wartend = new Klasse();
 wartend.setConfig({ farbsatz: "petrol" });
@@ -232,9 +274,11 @@ bilanz.senkrechteVorhanden = senkrechte().length;
 // Die Ladung zählt gegen den unteren Fühler: Dort holt die Pumpe ihr Wasser.
 // Im Nachlauf ist der obere Bereich längst wärmer als der Kessel.
 zustaende["sensor.tpa"] = { state: "71.2", attributes: {} };
+zustaende["sensor.kalter_kessel"] = { state: "25", attributes: {} };
 const speicher = {
   laden: "switch.pufferladepumpe",
-  kessel: "sensor.kessel",
+  // Der erste Erzeuger ist kalt; geladen wird aus dem zweiten.
+  kessel: ["sensor.kalter_kessel", "sensor.kessel"],
   oben: "sensor.tpe",
   unten: "sensor.tpa",
   toleranz: 0.5,
@@ -389,6 +433,16 @@ bilanz.editorBewahrt = {
   neu: nachAenderung({}, { titel_liste: "Messwerte" }).werte,
   geleert: nachAenderung({}, { titel_bild: undefined }).bild,
 };
+// Vorbelegte Werte eines Anlagenteils gelten nicht als eigene Wahl; eine Abwahl bleibt gespeichert.
+{
+  const teil = jeTeil.schema[0].name;
+  editor.setConfig({ anlage: anlagen[0].id });
+  editor._hauptGeaendert({ ...editor._daten(), schrift: "gross" });
+  const unberuehrt = editor._config.werte === undefined && editor._config.schrift === "gross";
+  editor._hauptGeaendert({ ...editor._daten(), werte: { ...editor._daten().werte, [teil]: [] } });
+  bilanz.editorWerte = { unberuehrt, abgewaehlt: editor._config.werte };
+  bilanz.editorWerteTeil = teil;
+}
 // Das Symbol der Anlage füllt das Formular, wird aber erst nach eigener Wahl gespeichert.
 const symbolNach = (config, aendern) => {
   editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"], ...config });

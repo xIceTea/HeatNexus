@@ -138,6 +138,16 @@ function abschnitt(name, pruefung) {
   }
 }
 
+// --- Warmwasserprogramm und Betriebswahl -------------------------------------
+abschnitt("ww_gilt", () => {
+  const { flaeche } = bauen();
+  const wirkung = { entity: "select.betriebswahl", muster_nicht: ["standby", "absenkbetrieb"] };
+  return ["Standby", "Absenkbetrieb", "Programm 1", "WW-Betrieb"].map((state) => {
+    flaeche._hass.states["select.betriebswahl"] = { state, attributes: {} };
+    return flaeche._gilt({ wirkung });
+  });
+});
+
 // --- Programmwahl ohne gemeinsamen Anfang ------------------------------------
 abschnitt("wahl", () => {
   const lesen = (wurzel, name) => optionen(gruppe(wurzel, name)).map(text);

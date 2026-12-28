@@ -503,7 +503,7 @@ def test_hinweis_kalt_ohne_anforderung_nach_sechs_stunden(m):
 
 def test_hinweis_heizkreis_pruefen_wenn_alle_raeume_voll_fordern_und_kalt_sind(m):
     proben = {k: probe(m, ist=20.0, anf=95.0) for k in ("a", "b", "c")}
-    ergebnis, _ = laufen(m, proben, timedelta(0))
+    ergebnis, _ = laufen(m, proben, timedelta(minutes=30))
     assert ("stoerung", "") in ergebnis.hinweise
 
 
@@ -703,3 +703,92 @@ def test_jede_zusammenfassung_des_nachspiels_kommt_uebersetzt_an(na, sprache):
         if DEUTSCH.search(woerterbuch.satz(text)):
             reste.append(text)
     assert not reste, reste
+
+
+def test_morgendliches_aufheizen_ist_keine_stoerung(m):
+    """Nach einem Zielsprung fordern alle Räume voll an und sind noch kalt."""
+
+    def proben(zeit):
+        if zeit < START + timedelta(hours=1):
+            return {k: probe(m, ist=18.0, ziel=18.0, anf=20.0) for k in ("a", "b")}
+        return {k: probe(m, ist=18.5, ziel=21.0, anf=100.0) for k in ("a", "b")}
+
+    ergebnis, _ = laufen(m, proben, timedelta(hours=2))
+    assert ("stoerung", "") not in ergebnis.hinweise
+
+
+# --- Aufheizen, ausgefallener Raum, Eingriff von Hand ---------------------------
+
+
+def _nach_der_nacht(m, proben, dauer):
+    """Eine Stunde Absenkbetrieb bis `START`, danach `dauer` Heizbetrieb mit −2 K."""
+    stand = m.Stand(verschiebung=-2.0, erstes_schreiben=START - timedelta(days=20))
+    nacht, _ = laufen(
+        m,
+        proben,
+        timedelta(minutes=60),
+        stand=stand,
+        ab=START - timedelta(minutes=60),
+        warten="Absenkbetrieb",
+        absenkbetrieb=True,
+    )
+    return laufen(m, proben, dauer, stand=nacht.stand, spuren=nacht.spuren, ab=START + TAKT)
+
+
+def test_im_absenkbetrieb_ruht_der_waechter(m):
+    kalt = {"bad": probe(m, ist=20.2, anf=100.0), "kueche": probe(m)}
+    stand = m.Stand(verschiebung=-1.0)
+    ergebnis, schritte = laufen(
+        m, kalt, timedelta(minutes=45), stand=stand, warten="Absenkbetrieb", absenkbetrieb=True
+    )
+    assert schritte == []
+    assert ergebnis.verschiebung == -1.0
+
+
+@pytest.mark.parametrize(("minuten", "heizt_auf"), [(110, True), (120, False)])
+def test_nach_dem_absenkbetrieb_heizt_sie_zwei_stunden_ohne_verschiebung(m, minuten, heizt_auf):
+    ergebnis, schritte = _nach_der_nacht(m, ruhig(m), timedelta(minutes=minuten))
+    assert ergebnis.heizt_auf is heizt_auf
+    assert schritte == []
+    if heizt_auf:
+        assert ergebnis.begruendung == ("Aufheizen nach dem Absenkbetrieb – Heizkurve hält −2,0 K.")
+
+
+@pytest.mark.parametrize(("stunden", "heizt_auf"), [(3, True), (4, False)])
+def test_ein_kuehler_raum_verlaengert_das_aufheizen_auf_hoechstens_vier_stunden(
+    m, stunden, heizt_auf
+):
+    kalt = {"bad": probe(m, ist=20.2, anf=100.0), "kueche": probe(m)}
+    ergebnis, schritte = _nach_der_nacht(m, kalt, timedelta(hours=stunden))
+    assert ergebnis.heizt_auf is heizt_auf
+    assert schritte == []
+
+
+@pytest.mark.parametrize(("felder", "senkt"), [({}, False), ({"aus": True}, True)])
+def test_ein_ausgefallener_fuehrender_raum_sperrt_auch_nach_einem_tag(m, felder, senkt):
+    """Ein ausgeschaltetes Thermostat ist Absicht und sperrt nur einen Tag."""
+    stand = m.Stand(fuehrer=(("bad", START - timedelta(hours=1)),))
+    proben = {
+        "bad": probe(m, gueltig=False, **felder),
+        "kueche": probe(m, anf=10.0),
+        "flur": probe(m, anf=5.0),
+    }
+    ergebnis, schritte = laufen(m, proben, timedelta(hours=30), stand=stand)
+    assert bool(schritte) is senkt
+    if not senkt:
+        assert ergebnis.begruendung.startswith("bad fehlt")
+
+
+def test_von_hand_waermer_gestellt_hebt_eine_stufe_und_setzt_den_boden(m):
+    stand = m.waermer_gestellt(m.Stand(verschiebung=-2.0), m.Umfeld(jetzt=START, at_gedaempft=3.0))
+    assert (stand.verschiebung, stand.boden, stand.boden_at) == (-1.5, -1.5, 3.0)
+    assert stand.letzter_schritt == START
+    assert m.waermer_gestellt(m.Stand(), m.Umfeld(jetzt=START)) == m.Stand()
+
+
+def test_das_nachspiel_kennt_den_absenkbetrieb_und_ausgeschaltete_thermostate(na):
+    from types import SimpleNamespace
+
+    aus = SimpleNamespace(state="off", attributes={})
+    assert na.probe_aus(aus, True, False, False).aus is True
+    assert na.probe_aus(None, True, False, False).aus is False

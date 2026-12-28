@@ -291,3 +291,20 @@ def test_die_laufzeit_ohne_phase_bleibt_verfuegbar(sensoren):
 
     assert entity.available, "Ohne Verfügbarkeit gehen heute und tag verloren"
     assert entity.extra_state_attributes["tag"] is not None
+
+
+def test_der_gemeldete_ausfall_beginnt_keinen_neuen_lauf(sensoren, freezer):
+    """Der dritte Fehlschlag weckt mit der alten Phase; danach stand der letzte Lauf auf 0."""
+    entity, koordinator = _laufzeit(sensoren, LAUF)
+    entity.async_write_ha_state = lambda: None
+    koordinator.last_update_success = True
+    for _ in range(5):
+        entity._handle_coordinator_update()
+        freezer.tick(timedelta(minutes=10))
+    freezer.tick(timedelta(minutes=10))
+    koordinator.last_update_success = False
+    entity._handle_coordinator_update()
+    koordinator.last_update_success = True
+    koordinator.data["oids"][PHASE] = RUHE
+    entity._handle_coordinator_update()
+    assert entity.native_value == pytest.approx(40, abs=0.2)

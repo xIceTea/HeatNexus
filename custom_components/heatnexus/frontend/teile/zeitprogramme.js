@@ -16,6 +16,7 @@ import {
   ortszeit,
   pruefen,
   TAG_MINUTEN,
+  TAGE,
   schaltetNie,
   skala,
   tagesbereich,
@@ -191,7 +192,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     if (!wirkung) return true;
     const zustand = this._zustand(wirkung.entity);
     const text = zustand ? String(zustand.state).toLowerCase() : "";
-    if (wirkung.muster_nicht) return !text.includes(wirkung.muster_nicht);
+    if (wirkung.muster_nicht) return !wirkung.muster_nicht.some((muster) => text.includes(muster));
     return text.includes(wirkung.muster) || (!!wirkung.muster_auch && text.includes(wirkung.muster_auch));
   }
 
@@ -867,6 +868,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     const zustand = this._zustand(programm.entity);
     let bloecke = entwurf ? entwurf.basis : bloeckeLesen(zustand && zustand.attributes && zustand.attributes.blocks);
     if (!bloecke.length) return;
+    let gewarnt = "";
     const grenzen = this._zpGrenzen(bloecke, programm);
 
     const schleier = document.createElement("div");
@@ -946,6 +948,17 @@ export const ZeitprogrammeMixin = (Basis) =>
         meldung.textContent = fehler.join(" ");
         return;
       }
+      const fuehrt = (liste, tag) => liste.some((block) => block.tage.includes(tag));
+      const verloren = TAGE.filter((tag) => fuehrt(bloecke, tag) && !fuehrt(neu, tag));
+      // Der erste Druck warnt, der zweite übernimmt.
+      if (verloren.length && verloren.join() !== gewarnt) {
+        gewarnt = verloren.join();
+        meldung.className = "zp-meldung fehler";
+        meldung.textContent = this._tMit("Ohne Schaltzeiten: {tage}. Zum Bestätigen noch einmal „Übernehmen“ drücken.", {
+          tage: tagesbereich(verloren, this._t.bind(this)),
+        });
+        return;
+      }
       const bezeichnung = bezeichnungFeld.feld.value.trim();
       const neueBezeichnung = bezeichnung !== (programm.bezeichnung || "");
       // Ein zweiter Druck während des Speicherns schriebe alles doppelt.
@@ -982,9 +995,9 @@ export const ZeitprogrammeMixin = (Basis) =>
     meldung.textContent = entwurf.hinweis;
   }
 
-  /** Ob ein Schreiben dieses Programms noch auf die Antwort der Anlage wartet. */
+  /** Ob ein Schreiben dieses Programms noch auf die Antwort oder die Bestätigung der Anlage wartet. */
   _zpUnterwegs(entity) {
-    return [...this._unterwegs].some((auftrag) => auftrag.kennung === entity);
+    return [...this._unterwegs, ...this._wartend].some((auftrag) => auftrag.kennung === entity);
   }
 
   /**
@@ -1154,12 +1167,14 @@ export const ZeitprogrammeMixin = (Basis) =>
       loesen: (tage) => {
         const block = herausloesen(bloecke, offen.tage, tage);
         if (!block) return "";
-        const werte = { tage: tagesbereich(tage, t), block: tagesbereich(block, t) };
+        const geloest = tage.filter((tag) => block.includes(tag));
+        const werte = { tage: tagesbereich(geloest, t), block: tagesbereich(block, t) };
         return this._tMit("Speichern löst {tage} aus dem Block {block} heraus.", werte);
       },
       abbrechen: schliessen,
       vortag: (block) => zeilenvortag(blockEinsetzen(bloecke, blockStelle(bloecke), block), block.tage),
       speichern: (block) => {
+        if (!block.tage.length) return [t("Bitte mindestens einen Wochentag wählen.")];
         if (this._zpUnterwegs(programm.entity)) return [t(UNTERWEGS)];
         const aktuell = this._bloecke(programm.entity) || [];
         if (!gleich(aktuell, offen.basis)) {
