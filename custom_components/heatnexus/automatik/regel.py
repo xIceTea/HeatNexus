@@ -478,9 +478,19 @@ def _raeumen(lage: Lage, g: Gedaechtnis, w: Werte) -> Gedaechtnis:
     neu = ohne_absenkung(g)
     # Läuft die Vorgabe ab, bevor ihr Ende fertig gezählt ist, gilt der Tag wie nach diesem Ende.
     beendet = lage.pausenende_zaehlt or _pause_zu_kalt(lage, g, w)
-    if g.absenkung_art == PAUSE and (beendet or _pause_ausgereizt(lage, g)):
+    if g.absenkung_art == PAUSE and (beendet or _ablauf_sperrt(lage, g)):
         return replace(neu, pause_sperre=g.absenkung_bis.date().isoformat())
     return neu
+
+
+def _ablauf_sperrt(lage: Lage, g: Gedaechtnis) -> bool:
+    """Ob eine abgelaufene Pause den Tag sperrt; eine neue am selben Tag zählte ihre Vorgaben von vorn."""
+    if _pause_ausgereizt(lage, g):
+        return True
+    if lage.absenkbetrieb is None or g.absenkung_anlass == ANLASS_MODELL:
+        return False
+    # Nach dem Start fehlen womöglich noch alle Räume; dann ist offen, ob einer am Absenksoll maß.
+    return not (g.absenkung_nachts and (not lage.raeume or _ohne_eigenes_ziel(lage)))
 
 
 def _at_max_merken(lage: Lage, g: Gedaechtnis) -> Gedaechtnis:

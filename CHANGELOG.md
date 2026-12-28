@@ -167,6 +167,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie tagsüber nicht mehr zu tief ab.
 - Automatik: „Nur Warmwasser“ misst die Räume auch bei Beginn im Standby am Raumsollwert des Tages.
+- Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
 
 ## [1.18.0-beta.3] - 2026-12-27

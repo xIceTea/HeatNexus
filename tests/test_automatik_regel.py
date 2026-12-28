@@ -2707,6 +2707,32 @@ def test_jede_vorgabe_folgt_der_prognose_und_nach_der_dritten_endet_die_pause(
     assert g.pause_sperre == ende.date().isoformat()
 
 
+@pytest.mark.parametrize(
+    ("felder", "pausenfelder", "erwartet"),
+    [
+        ({}, {}, "2026-09-27"),  # eigener Neustart oder ein gescheitertes Verlängern
+        ({}, {"absenkung_bis": MORGEN - timedelta(hours=10)}, "2026-09-26"),
+        # Eine Pause aus der Nacht maß am Absenksoll; am Tag darf eine richtige beginnen.
+        ({}, {"absenkung_nachts": True}, None),
+        ({"raeume": ()}, {"absenkung_nachts": True}, None),
+        ({"raeume": ((22.5, 21.0),)}, {"absenkung_nachts": True}, "2026-09-27"),
+        # Ohne `3/53` Absenkbetrieb zählt niemand Vorgaben; das Hausmodell plant selbst neu.
+        ({"absenkbetrieb": None}, {}, None),
+        ({}, {"absenkung_anlass": "modell"}, None),
+    ],
+)
+def test_eine_abgelaufene_pause_sperrt_den_tag_ihres_endes(m, w, felder, pausenfelder, erwartet):
+    jetzt = MORGEN + timedelta(hours=3)
+    werte = {"absenkung_bis": MORGEN + timedelta(hours=2), "pause_vorgaben": 1, **pausenfelder}
+    stand = _absenk(m, 18.5, **{**WARMER_TAG, "jetzt": jetzt, **felder})
+    e = m.entscheiden(stand, pause(m, **werte), w)
+    begonnen = [a.art for a in e.aktionen] == ["pause"]
+    heute = erwartet == jetzt.date().isoformat()
+    if stand.raeume:
+        assert begonnen is not heute
+    assert e.gedaechtnis.pause_sperre == erwartet
+
+
 def test_ohne_absenkbetrieb_wird_die_pause_weiter_verlaengert(m, w):
     """Dort kürzt keine Prognose, und das Ende hängt am geschriebenen Raumsoll."""
     vorgaben, ende, _ = _pausenverlauf(m, w, NEUN, (18.5, 18.5, 15.5), absenkbetrieb=None)
