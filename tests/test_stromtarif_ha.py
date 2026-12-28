@@ -6,6 +6,7 @@ import asyncio
 from datetime import datetime, timedelta
 import time
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -344,6 +345,28 @@ async def test_ein_alter_speicherstand_laedt_und_belegt_kein_eigenes_schreiben(
     assert anlage.geschrieben == []
 
 
+async def test_ein_gescheitertes_speichern_wird_wiederholt(monkeypatch):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus import stromtarif_takt
+
+    versuche = []
+
+    async def ablegen(_ablage, inhalt):
+        versuche.append(inhalt)
+        return len(versuche) > 1
+
+    monkeypatch.setattr(stromtarif_takt, "ablegen", ablegen)
+    lauf = SimpleNamespace(
+        lieferung=SimpleNamespace(tage={"2026-01-01": [1]}, kategorien=[]),
+        ablage=None,
+        gesichert={},
+    )
+    for _ in range(3):
+        await stromtarif_takt._sichern(lauf)
+    assert len(versuche) == 2
+
+
 async def test_aufgegeben_endet_der_takt_und_der_naechste_start_holt_nach(hass, freezer):
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -668,6 +691,19 @@ async def test_zweite_aenderung_waehrend_des_ladens_laesst_keinen_alten_takt(
         assert not anlage.geschrieben
     await stromtarif_takt.eintrag_stoppen(hass, eintrag)
     assert not offen
+
+
+@requires_ha()
+async def test_waehrend_des_neuladens_beginnt_kein_neuer_takt(hass):
+    """Das Setup liest die Optionen nach dem Entladen; ein hier gestarteter Lauf bliebe übrig."""
+    import custom_components.heatnexus as heatnexus
+
+    eintrag = _eintrag(hass, _anlage_mit_tarif(), EIN)
+    eintrag.runtime_data["optionen"] = {HOST: {**EIN, "stromtarif": False}}
+    eintrag.runtime_data["neuladen"] = True
+    with patch.object(heatnexus.stromtarif_takt, "eintrag_starten") as starten:
+        await heatnexus._async_options_updated(hass, eintrag)
+    starten.assert_not_called()
 
 
 @requires_ha()

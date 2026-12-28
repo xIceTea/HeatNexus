@@ -1,12 +1,11 @@
 """Sensoren für abgeleitete Werte: Zuwächse, Laufzeiten, Schaltpunkte, Abstände.
 
 Sie leben von einem anderen Datenpunkt und merken sich ihren Bezug über den
-Neustart; `zahl_aus_zustand` liest den gespeicherten Zustand zurück.
+Neustart; `endliche_zahl` liest den gespeicherten Zustand zurück.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import contextlib
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -15,39 +14,21 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from ..befund.kessellauf import lauf_luecke
+from ..client.gemeinsam import endliche_zahl
 from ..const import SIGNAL_ZAEHLER_NACHGETRAGEN
 from ..entity import WindhagerEntity
 from ..helpers import MitWaehrung, get_oid_raw, get_oid_value
 from ..lon import pmx_status
-from .gemeinsam import DEVICE_CLASSES, anzeigezahl, zahl_aus_zustand
+from .gemeinsam import DEVICE_CLASSES, StandMerker, anzeigezahl
 
 # Ältere Stände gelten am Tageswechsel nicht mehr als der Stand um Mitternacht.
 LUECKE_TAGESWECHSEL = timedelta(hours=2)
 
 
-class _StandMerker(RestoreEntity):
-    """Legt den Stand auch dann für den Neustart ab, wenn die Entität gerade nicht verfügbar ist.
-
-    Home Assistant lässt die Attribute einer nicht verfügbaren Entität weg.
-    """
-
-    @property
-    def extra_restore_state_data(self) -> RestoredExtraData:
-        return RestoredExtraData(dict(self.extra_state_attributes or {}))
-
-    async def _gemerkter_stand(self) -> Mapping[str, Any] | None:
-        """Der abgelegte Stand; Bestände früherer Fassungen stehen nur in den Attributen."""
-        if (daten := await self.async_get_last_extra_data()) is not None:
-            return daten.as_dict()
-        alt = await self.async_get_last_state()
-        return None if alt is None else alt.attributes
-
-
-class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, SensorEntity):
+class WindhagerAbleitungSensor(StandMerker, MitWaehrung, WindhagerEntity, SensorEntity):
     """Zuwachs eines Zählerstands seit einem Bezugspunkt.
 
     Bezug ist der Tagesbeginn oder der letzte Brennerstart; die Anlage selbst
@@ -100,10 +81,12 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._basis = zahl_aus_zustand(alt.get("basis"))
+        self._basis = endliche_zahl(alt.get("basis"))
         self._marke = alt.get("marke")
         with contextlib.suppress(TypeError, ValueError):
             self._attr_last_reset = dt_util.parse_datetime(alt.get("last_reset") or "")
+        # Schon der erste Zustand gilt für heute, nicht für den Tag vor dem Neustart.
+        self._bezugspunkt_pruefen()
 
     async def async_will_remove_from_hass(self) -> None:
         """Den Auslöser wieder abmelden."""
@@ -120,7 +103,7 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
             self._basis = round(self._basis + sprung, 6)
         if oid == self._oid and self._letzter is not None:
             self._letzter = (round(self._letzter[0] + sprung, 6), self._letzter[1])
-        if oid == self._ausloeser_oid and (marke := zahl_aus_zustand(self._marke)) is not None:
+        if oid == self._ausloeser_oid and (marke := endliche_zahl(self._marke)) is not None:
             self._marke = str(float(marke + sprung))
 
     @callback
@@ -139,10 +122,13 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
             return
         # Ein kleinerer Stand heißt: Der Zähler der Anlage hat neu begonnen.
         if self._basis is None or marke != self._marke or wert < self._basis:
+            neubeginn = self._basis is not None and wert < self._basis
             self._basis = self._stand_davor(wert)
             self._marke = marke
             self._attr_last_reset = (
-                dt_util.utcnow() if self._ausloeser_oid else dt_util.start_of_local_day()
+                dt_util.utcnow()
+                if self._ausloeser_oid or neubeginn
+                else dt_util.start_of_local_day()
             )
         self._letzter = (wert, dt_util.utcnow())
 
@@ -172,7 +158,7 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         }
 
 
-class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
+class WindhagerLaufzeitSensor(StandMerker, WindhagerEntity, SensorEntity):
     """Wie lange das Aggregat läuft: der laufende Lauf oder die Tagessumme.
 
     Gemessen wird an der Betriebsphase: Verlässt sie die Ruhe, läuft die Uhr;
@@ -220,17 +206,22 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         with contextlib.suppress(TypeError, ValueError):
             self._beginn = dt_util.parse_datetime(alt.get("beginn") or "")
             self._zuletzt = dt_util.parse_datetime(alt.get("zuletzt") or "")
-        self._letzte = zahl_aus_zustand(alt.get("letzte_dauer")) or 0.0
-        self._heute = zahl_aus_zustand(alt.get("heute")) or 0.0
+        self._letzte = endliche_zahl(alt.get("letzte_dauer")) or 0.0
+        self._heute = endliche_zahl(alt.get("heute")) or 0.0
         self._tag = alt.get("tag")
+        # Schon der erste Zustand zählt den Stillstand von Home Assistant nicht als Laufzeit.
+        # Ein gemerkter Abruf beginnt keinen Lauf; er kann von vor dem Stillstand stammen.
+        self._fortschreiben(beginnen=self.coordinator.erste_antwort.is_set())
 
     @callback
     def _handle_coordinator_update(self) -> None:
         """Den Lauf fortschreiben, bevor der Zustand geschrieben wird."""
-        self._fortschreiben()
+        # Der dritte Fehlschlag weckt mit dem alten Bestand; der sagt nichts über den Brand jetzt.
+        if self.coordinator.last_update_success:
+            self._fortschreiben()
         super()._handle_coordinator_update()
 
-    def _fortschreiben(self) -> None:
+    def _fortschreiben(self, beginnen: bool = True) -> None:
         laeuft = self._laeuft
         if laeuft is None:
             return
@@ -243,7 +234,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
             # Nach einem Ausfall ist unbekannt, wann der Brand endete.
             self._beenden(self._zuletzt)
         if laeuft and self._beginn is None:
-            self._beginn = jetzt
+            if beginnen:
+                self._beginn = jetzt
         elif not laeuft and self._beginn is not None:
             self._beenden(jetzt)
         self._zuletzt = jetzt if laeuft else None
@@ -301,7 +293,7 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         }
 
 
-class _BezugMerker(_StandMerker):
+class _BezugMerker(StandMerker):
     """Merkt den letzten Bezugswert ungleich null.
 
     Ohne Anforderung meldet die Anlage null; der Schaltpunkt der letzten
@@ -329,7 +321,7 @@ class _BezugMerker(_StandMerker):
         alt = await self._gemerkter_stand()
         if alt is None:
             return
-        self._gehalten = zahl_aus_zustand(alt.get("bezug"))
+        self._gehalten = endliche_zahl(alt.get("bezug"))
         with contextlib.suppress(TypeError, ValueError):
             self._seit = dt_util.parse_datetime(alt.get("seit") or "")
 
@@ -376,7 +368,7 @@ class WindhagerSchaltpunktSensor(_BezugMerker, WindhagerEntity, SensorEntity):
         super().__init__(coordinator, device_info)
         self._hysterese_oid = device_info.get("ausloeser_oid")
         self._anteil = float(device_info.get("anteil") or 0)
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     @property
     def _anstehend(self) -> float | None:
@@ -396,7 +388,7 @@ class WindhagerSchaltpunktSensor(_BezugMerker, WindhagerEntity, SensorEntity):
     @property
     def _hysterese(self) -> float | None:
         """Der abgerufene Wert, sonst der beim Einlesen gelesene."""
-        live = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        live = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         return live if live is not None else self._hysterese_vorgabe
 
     @property
@@ -439,12 +431,12 @@ class WindhagerSchaltpunktAbstandSensor(_BezugMerker, WindhagerEntity, SensorEnt
         self._bezugs_oid = device_info.get("bezugs_oid")
         self._hysterese_oid = device_info.get("ausloeser_oid")
         self._anteil = float(device_info.get("anteil") or 0)
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     @property
     def _anstehend(self) -> float | None:
         """Eigene Adresse statt der Nachbarentität: Die ist dazuwählbar."""
-        return zahl_aus_zustand(get_oid_value(self.coordinator, self._bezugs_oid))
+        return endliche_zahl(get_oid_value(self.coordinator, self._bezugs_oid))
 
     async def async_added_to_hass(self) -> None:
         """Bezug und Hysterese mit abrufen, sie liegen auf der Serviceebene."""
@@ -463,7 +455,7 @@ class WindhagerSchaltpunktAbstandSensor(_BezugMerker, WindhagerEntity, SensorEnt
     def _schaltpunkt(self) -> float | None:
         """Bezugswert plus Anteil der Hysterese – dieselbe Rechnung wie dort."""
         bezug = self._bezug
-        hysterese = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        hysterese = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         if hysterese is None:
             hysterese = self._hysterese_vorgabe
         if not bezug or hysterese is None:
@@ -506,7 +498,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         self._soll_oid = device_info.get("soll_oid")
         self._hysterese_oid = device_info.get("hysterese_oid")
         self._zustand_oid = device_info.get("zustand_oid")
-        self._hysterese_vorgabe = zahl_aus_zustand(device_info.get("hysterese_vorgabe"))
+        self._hysterese_vorgabe = endliche_zahl(device_info.get("hysterese_vorgabe"))
 
     async def async_added_to_hass(self) -> None:
         """Die drei Hilfsadressen mit abrufen."""
@@ -536,7 +528,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         ist = self.float_value
-        soll = zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid))
+        soll = endliche_zahl(get_oid_value(self.coordinator, self._soll_oid))
         if ist is None or soll is None:
             return None
         # Eine Regel für beide Abstände: Kelvin bis zum nächsten Schaltpunkt,
@@ -544,7 +536,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         # davor der Sollwert abzüglich der Hysterese.
         if self._laedt:
             return round(soll - ist, 1)
-        hysterese = zahl_aus_zustand(get_oid_value(self.coordinator, self._hysterese_oid))
+        hysterese = endliche_zahl(get_oid_value(self.coordinator, self._hysterese_oid))
         if hysterese is None:
             hysterese = self._hysterese_vorgabe
         if hysterese is None:
@@ -556,7 +548,7 @@ class WindhagerWarmwasserAbstandSensor(WindhagerEntity, SensorEntity):
         """Woraus sich der Abstand ergibt."""
         return {
             "ist": self.float_value,
-            "soll": zahl_aus_zustand(get_oid_value(self.coordinator, self._soll_oid)),
+            "soll": endliche_zahl(get_oid_value(self.coordinator, self._soll_oid)),
             "laedt": self._laedt,
         }
 

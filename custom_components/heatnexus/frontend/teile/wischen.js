@@ -13,6 +13,9 @@ const DAUER_MS = 700;
 function gehoertDemZiel(ziel, flaeche) {
   for (let stelle = ziel; stelle && stelle !== flaeche; stelle = stelle.parentElement) {
     if (["INPUT", "SELECT", "TEXTAREA"].includes(stelle.tagName)) return true;
+    // Diagramme von Home Assistant verbergen ihr Inneres; erkennbar ist nur ihr Platz.
+    const { verlauf, karte } = stelle.dataset || {};
+    if (verlauf || karte) return true;
     const stil = getComputedStyle(stelle);
     if (stil.touchAction && !["auto", "manipulation"].includes(stil.touchAction)) return true;
     if (["auto", "scroll"].includes(stil.overflowX) && stelle.scrollWidth > stelle.clientWidth + 1) return true;

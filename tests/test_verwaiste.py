@@ -206,6 +206,66 @@ def test_die_stilllegung_meldet_den_hinweis(hass, modul):
     assert hinweis.translation_placeholders == {"anzahl": "1"}
 
 
+@pytest.mark.parametrize(
+    ("kennung", "bestand", "gemeldet"),
+    [
+        ("SN1-60-43-95-0-heute", "SN1-60-43-95-0", False),
+        ("SN1-60-43-95-0-start", "SN1-60-43-95-0", False),
+        # Fehlt auch der Zählerstand selbst, liefert die Anlage ihn nicht mehr.
+        ("SN1-60-43-95-0-heute", "SN1-60-0-7-0", True),
+    ],
+)
+def test_ein_zuwachs_ohne_zaehler_ruht_ohne_hinweis(hass, modul, kennung, bestand, gemeldet):
+    """Ohne ausdrückliche Einstufung als Messwert ruhen „heute“ und „seit Start“ nur."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import stilllegung
+
+    eintrag, entitaet = _eintrag_mit_entitaet(hass, kennung)
+    koordinatoren = {"a": _koordinator([bestand])}
+
+    for _start in range(2):
+        stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, koordinatoren)
+        zeile = er.async_get(hass).async_get(entitaet)
+        assert zeile.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert (_hinweis(hass, eintrag, modul) is not None) is gemeldet
+    assert bool(modul.finden(hass, eintrag, koordinatoren)) is gemeldet
+
+
+@pytest.mark.parametrize(
+    ("kennung", "einstufung", "geloescht"),
+    [
+        ("SN1-60-43-95-0-heute", "measurement", True),
+        ("SN1-60-43-95-0-start", "measurement", True),
+        # Nur der Startzähler antwortet nicht: Der Zähler selbst zählt weiter.
+        ("SN1-60-43-95-0-start", "total_increasing", False),
+        ("SN1-60-43-95-0-heute", None, False),
+        # Die Laufzeit hängt an „…-laufzeit“, nicht am Messwert.
+        ("SN1-60-43-95-0-laufzeit-heute", "measurement", False),
+        # Ein anderer verwaister Wert neben einem Messwert.
+        ("SN1-60-43-95-0-text", "measurement", False),
+    ],
+)
+def test_ein_zuwachs_zu_einem_messwert_wird_geloescht(hass, modul, kennung, einstufung, geloescht):
+    """HeatNexus stuft den Wert nicht mehr als Zähler ein; der Wert selbst bleibt."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import stilllegung
+    from custom_components.heatnexus.const import DOMAIN
+
+    quelle = "SN1-60-43-95-0"
+    eintrag, entitaet = _eintrag_mit_entitaet(hass, kennung)
+    registry = er.async_get(hass)
+    wert = registry.async_get_or_create("sensor", DOMAIN, quelle, config_entry=eintrag).entity_id
+    koordinator = _koordinator([quelle])
+    koordinator.data["devices"][0]["state_class"] = einstufung
+
+    stilllegung.abgewaehlte_entitaeten_stilllegen(hass, eintrag, {"a": koordinator})
+
+    assert (registry.async_get(entitaet) is None) is geloescht
+    assert registry.async_get(wert).disabled_by is None
+
+
 def test_der_anlagenzustand_ist_weder_verwaist_noch_hindert_er_die_stilllegung(hass, modul):
     """Er hängt an der Steuerung, nicht an einem Datenpunkt der Anlage."""
     from custom_components.heatnexus import stilllegung
@@ -478,6 +538,11 @@ def _registereintrag(domaene, adresse):
         # Die Anzeige `60/5` Energy Pilot aktivieren ist zur Auswahl geworden.
         ("sensor", "60/5", True),
         ("select", "60/5", False),
+        # Leere Uhrzeiten sind vom Sensor zum Uhrzeitfeld geworden.
+        ("sensor", "14/72", True),
+        ("sensor", "14/73", True),
+        ("sensor", "14/79", True),
+        ("time", "14/72", False),
     ],
 )
 def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(

@@ -138,6 +138,16 @@ function abschnitt(name, pruefung) {
   }
 }
 
+// --- Warmwasserprogramm und Betriebswahl -------------------------------------
+abschnitt("ww_gilt", () => {
+  const { flaeche } = bauen();
+  const wirkung = { entity: "select.betriebswahl", muster_nicht: ["standby", "absenkbetrieb"] };
+  return ["Standby", "Absenkbetrieb", "Programm 1", "WW-Betrieb"].map((state) => {
+    flaeche._hass.states["select.betriebswahl"] = { state, attributes: {} };
+    return flaeche._gilt({ wirkung });
+  });
+});
+
 // --- Programmwahl ohne gemeinsamen Anfang ------------------------------------
 abschnitt("wahl", () => {
   const lesen = (wurzel, name) => optionen(gruppe(wurzel, name)).map(text);
@@ -348,6 +358,25 @@ abschnitt("editor", () => {
   return { nachEnter, nachBearbeiten, nachLeertaste, nachMehr, nachTag, nachWeg, nachEscape, nachAbbrechen };
 });
 
+// --- Uhrzeit tippen: Chrome meldet nach jeder Ziffer eine Änderung -----------------------
+abschnitt("tippen", () => {
+  const { wurzel } = bauen();
+  bearbeiten(wurzel, "heizen");
+  const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+  const feld = editor.querySelector('[data-fokus="zeit:0"]');
+  feld.ausloesen("focus");
+  const waehrend = ["07:03", "07:38"].map((stand) => {
+    feld.value = stand;
+    feld.ausloesen("change");
+    return feld.value;
+  });
+  feld.value = "";
+  feld.ausloesen("change");
+  const leer = feld.value;
+  feld.ausloesen("blur");
+  return { waehrend, leer, danach: feld.value };
+});
+
 // --- Pfeiltasten in den Zeilen -------------------------------------------------------
 abschnitt("pfeile", () => {
   const { wurzel } = bauen();
@@ -381,7 +410,7 @@ abschnitt("vorleser", () => {
 
 // --- Vorleser: Stift und „Aktivieren“ nennen ihr Programm, der Fokus folgt dem Namensfeld -----
 abschnitt("benennen", () => {
-  const { wurzel } = bauen();
+  const { wurzel, flaeche } = bauen();
   aufklappen(wurzel, "heizen");
   const heizen = () => gruppe(wurzel, "heizen");
   const stift = () => heizen().querySelector(".zp-stift");
@@ -396,7 +425,19 @@ abschnitt("benennen", () => {
   const geoeffnet = lage();
   heizen().querySelector(".zp-abbrechen").ausloesen("click");
   const geschlossen = lage();
+  // Ein Wechsel des Reiters baut die Seite neu; der getippte Name steht danach noch da.
+  const feld = () => heizen().querySelector(".zp-bezeichnung");
+  stift().ausloesen("click");
+  feld().value = "Ferien";
+  feld().ausloesen("input");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  const nachNeubau = feld() && feld().value;
+  heizen().querySelector(".zp-abbrechen").ausloesen("click");
+  stift().ausloesen("click");
+  const nachAbbruch = feld().value;
   return {
+    entwurf: [nachNeubau, nachAbbruch],
     namen: [stift(), heizen().querySelector(".zp-aktivieren")].map((taste) => taste.getAttribute("aria-label")),
     vorher, geoeffnet, geschlossen,
   };
@@ -468,11 +509,31 @@ abschnitt("aktivVorn", () => {
   stellen("select.puffer_wahl", "Automatikbetrieb");
   const keines = lesen();
   const raster = wurzel.querySelector(".raster");
-  const gilt = (texte) => text(bauen({ liste, weitere, texte }).wurzel.querySelector(".zp-geltend").querySelector("span"));
+  const gilt = (sprache, time_format = "language") => {
+    const { flaeche: f, wurzel: w } = bauen({ liste, weitere, texte: sprache === "de" ? {} : woerterbuch(sprache) });
+    f._sprache = sprache;
+    f._hass = { ...f._hass, locale: { language: sprache, time_format } };
+    f._gebaut = false;
+    f._zeichnen();
+    f._aktualisieren();
+    return text(w.querySelector(".zp-geltend").querySelector("span"));
+  };
   return {
     anfang, puffer, anordnen, keines, rasterKinder: raster ? raster.children.length : 0,
-    de: gilt({}), en: gilt(woerterbuch("en")), nl: gilt(woerterbuch("nl")),
+    de: gilt("de"), de12: gilt("de", "12"), en: gilt("en"), en24: gilt("en", "24"), nl: gilt("nl"),
   };
+});
+
+// --- Als Zeile in anderen Reitern: dieselbe Regel wie hier ----------------------------
+abschnitt("alsZeile", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const stellen = stellenIn(flaeche);
+  ["sensor.puffer_programm", "sensor.leise"].forEach((entity) => stellen(entity, "Mo-So"));
+  const wert = () => flaeche._zustandstext("sensor.puffer_programm");
+  const aus = wert();
+  stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
+  return { aus, an: wert(), ohneWahl: flaeche._zustandstext("sensor.leise") };
 });
 
 // --- Getrennt: eine Karte je Gruppe, jede mit eigenem Zustand -------------------------

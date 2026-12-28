@@ -10,6 +10,8 @@ importiert, zieht Home Assistant nach und wird bei fehlender Umgebung
 from __future__ import annotations
 
 import copy
+import dataclasses
+import importlib
 import importlib.util
 import json
 import logging
@@ -21,6 +23,13 @@ from types import ModuleType
 from unittest.mock import patch
 
 import pytest
+
+# Ab Home Assistant 2026.11 heißt das Testpaket `pytest_homeassistant`; die Module tragen dieselben Namen.
+if importlib.util.find_spec("pytest_homeassistant") is not None:
+    for _teil in ("", ".common", ".plugins", ".components", ".components.recorder.common"):
+        sys.modules[f"pytest_homeassistant_custom_component{_teil}"] = importlib.import_module(
+            f"pytest_homeassistant{_teil}"
+        )
 
 COMPONENT_DIR = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 
@@ -92,6 +101,16 @@ def ha_fehlt() -> bool:
     # `fcntl`, das es außerhalb von Unix nicht gibt. Die Umgebung ist dort
     # nicht lauffähig – das liegt am Betriebssystem, nicht an der Integration.
     return importlib.util.find_spec("fcntl") is None
+
+
+def felder(info) -> dict:
+    """Die gesetzten Felder einer `DeviceInfo`; ab HA 2026.12 ist sie eine Datenklasse statt eines dict."""
+    if isinstance(info, dict):
+        return info
+    from homeassistant.helpers.typing import Undefined
+
+    werte = {f.name: getattr(info, f.name) for f in dataclasses.fields(info)}
+    return {name: wert for name, wert in werte.items() if wert is not Undefined}
 
 
 def requires_ha():
@@ -327,7 +346,9 @@ def hass_config_dir(tmp_path_factory) -> str:
 
     ziel = tmp_path_factory.mktemp("ha_konfiguration")
     vorlage = shutil.ignore_patterns("blueprints", "__pycache__")
-    shutil.copytree(get_test_config_dir(), ziel, ignore=vorlage, dirs_exist_ok=True)
+    # Das Testpaket von Home Assistant bringt keinen Ordner mit.
+    if (quelle := Path(get_test_config_dir())).is_dir():
+        shutil.copytree(quelle, ziel, ignore=vorlage, dirs_exist_ok=True)
     return str(ziel)
 
 

@@ -21,7 +21,7 @@ def client(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     c.neuron_by_node = {"60": "0000ABCD1234"}
 
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage

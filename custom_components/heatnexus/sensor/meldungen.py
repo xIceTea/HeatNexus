@@ -7,11 +7,12 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import callback
+from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.util import dt as dt_util
 
 from ..entity import MeldungsQuelle, WindhagerEntity
 from ..error_texts import keine_stoerung, parse_messages
-from .gemeinsam import SensorMerkmal
+from .gemeinsam import SensorMerkmal, StandMerker
 from .stoerspeicher import eintraege_aufbereiten, erledigte_loeschen, zuruecksetzen_erlaubt
 
 # Höchstzahl der eigenen Liste: Sie geht ganz in den Zustand für den Neustart
@@ -82,7 +83,7 @@ class WindhagerMessageTextSensor(MeldungsQuelle, WindhagerEntity, SensorEntity):
         }
 
 
-class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
+class WindhagerMessageListSensor(StandMerker, WindhagerEntity, SensorEntity):
     """Die Meldungen dieses Geräts, wie sie das Bediengerät gesammelt hat.
 
     Führt die Steuerung einen Störspeicher, spiegelt die Liste dessen Einträge.
@@ -111,12 +112,14 @@ class WindhagerMessageListSensor(WindhagerEntity, SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Die gesammelten Meldungen über einen Neustart hinweg mitnehmen."""
         await super().async_added_to_hass()
-        letzter = await self.async_get_last_state()
-        if letzter is None:
-            return
-        for eintrag in letzter.attributes.get("meldungen") or []:
+        for eintrag in (await self._gemerkter_stand() or {}).get("meldungen") or []:
             with contextlib.suppress(TypeError, ValueError, AttributeError):
                 self._eintraege[int(eintrag["code"])] = dict(eintrag)
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Nur die eigene Liste; den Störspeicher liefert die Steuerung selbst."""
+        return RestoredExtraData({"meldungen": [dict(e) for e in self._eintraege.values()]})
 
     @callback
     def _handle_coordinator_update(self) -> None:

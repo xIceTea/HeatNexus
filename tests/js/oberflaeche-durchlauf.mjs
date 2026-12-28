@@ -323,6 +323,7 @@ bilanz.palette = { terrakotta: beiWahl, auto: flaeche.style.getPropertyValue("--
     gesendet.push(nachricht);
     return {};
   };
+  await flaeche._anordnungHolen();
   const reiterfolge = () => flaeche.shadowRoot.querySelector(".reiter").children.map((t) => t.dataset.reiter);
   flaeche._anordnung = { ...flaeche._anordnung, einstellungen: { reiter_versteckt: ["hilfe"] } };
   flaeche._gebaut = false;
@@ -790,10 +791,10 @@ const rueckfrageDialog = () =>
   flaeche.shadowRoot
     .querySelectorAll(".dialog")
     .find((dialog) => dialog.getAttribute("role") === "alertdialog");
-const dialogTaste = (betont) =>
+const dialogTaste = (haupttaste) =>
   rueckfrageDialog()
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont") === betont);
+    .find((taste) => taste.classList.contains("akzent") === haupttaste);
 const gruppeVon = (name) => flaeche.shadowRoot.querySelectorAll(".zp-gruppe").find((gruppe) => gruppe.dataset.gruppe === name);
 const heizprogrammWaehlen = (entity) => {
   const wahl = gruppeVon("heizen").querySelector(".zp-wahl");
@@ -885,7 +886,7 @@ if (programmZwei) {
   if (feld) feld.value = "  Winter ";
   const uebernehmen = dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"));
+    .find((taste) => taste.classList.contains("akzent"));
   uebernehmen.ausloesen("click");
   // Bis die Antwort da ist, nimmt die Taste keinen zweiten Druck an.
   const gesperrt = uebernehmen.disabled === true;
@@ -987,7 +988,7 @@ if (nameZwei) {
   sollwert.ausloesen("change");
   dialog
     .querySelectorAll(".dialog-taste")
-    .find((taste) => taste.classList.contains("betont"))
+    .find((taste) => taste.classList.contains("akzent"))
     .ausloesen("click");
   for (let runde = 0; runde < 10; runde++) await Promise.resolve();
   const sichtbareRueckmeldungen = () =>
@@ -1547,7 +1548,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     .querySelectorAll("input")
     .some((e) => e.value === "binary_sensor.solaranlage");
   const kopfzeile = dialog.querySelector(".dialog-kopf");
-  const kreuz = kopfzeile && kopfzeile.querySelector(".dialog-schliessen");
+  const kreuz = kopfzeile && kopfzeile.querySelector(".hilfe-zu");
   const inhalt = dialog.querySelector(".automatik-dialog-inhalt");
   bilanz.automatik.dialogKopf = Boolean(kreuz) && Boolean(inhalt) && !inhalt.querySelector(".dialog-leiste");
   if (kreuz) kreuz.ausloesen("click");
@@ -2103,13 +2104,14 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     tasten: [...fenster().querySelectorAll("button")].map((t) => text(t) || t.getAttribute("aria-label")),
     klappen: [...fenster().querySelectorAll(".bf-klappe")].map((k) => k.dataset.klappe),
   };
-  // Eine aufgeklappte Zeile bleibt beim Neuladen offen.
-  fenster().querySelector(".bf-klappe").open = true;
+  // Die Einzelheiten stehen anfangs offen; eine zugeklappte Zeile bleibt beim Neuladen zu.
+  bilanz.befund.fenster.anfangsOffen = [...fenster().querySelectorAll(".bf-klappe")].every((k) => k.open);
+  fenster().querySelector(".bf-klappe").open = false;
   // Nach dem Neuladen zeigt das offene Fenster den neuen Wert.
   flaeche._befund = { ...flaeche._befund, [anlageId]: { ...stand, abschnitte: [stand.abschnitte[0], { ...stand.abschnitte[1], befunde: [vorlauf(7)] }] } };
   flaeche._befundFensterNeu();
   bilanz.befund.fenster.nachLaden = text(fenster().querySelector(".befund-wert").querySelector(".zahl"));
-  bilanz.befund.fenster.offenGeblieben = fenster().querySelector(".bf-klappe").open;
+  bilanz.befund.fenster.zuGeblieben = !fenster().querySelector(".bf-klappe").open;
   fenster().querySelector(".hilfe-zu").ausloesen("click");
   bilanz.befund.fenster.zu = !fenster();
   flaeche._befund = { [anlageId]: stand, [kreis.anlage_id]: stand };
@@ -2304,6 +2306,8 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const karten = () => wurzel.querySelector(".raster").children;
   const karte = (titel) => karten().find((k) => text(k.querySelector("h2")) === titel);
   const kachelnamen = (wo) => [...wo.querySelectorAll(".befund-kachelname")].map(text);
+  // Der Vorrat ist eine Kachel, die Werte der Steuerung stehen als Zeilen darunter.
+  const brennstoffnamen = (wo) => [...kachelnamen(wo), ...[...wo.querySelectorAll(".status-zeile")].map((z) => text(z.querySelector(".titel")))];
   const tasten = (wo) => [...wo.querySelectorAll(".kachel-fuss"), ...wo.querySelectorAll(".zp-taste")].map(text);
   const vorherDaten = flaeche._daten;
 
@@ -2318,8 +2322,9 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
     pflege: kachelnamen(pflege),
     pflegeZahl: text(pflege.querySelector(".befund-kopfzahl")),
     pflegeLeer: kachelnamen(pflege.querySelectorAll(".befund-kachel").find((k) => k.classList.contains("leer"))),
-    brennstoff: kachelnamen(brennstoff),
-    wert: text(brennstoff.querySelector(".befund-kachelwert")),
+    brennstoff: brennstoffnamen(brennstoff),
+    brennstoffKacheln: kachelnamen(brennstoff),
+    wert: text(brennstoff.querySelector(".status-zeile").querySelector(".wert")),
     tasten: tasten(brennstoff),
   });
   brennstoff.querySelector(".kachel-fuss").ausloesen("click");
@@ -2337,7 +2342,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   for (let runde = 0; runde < 5; runde++) await Promise.resolve();
   bilanz.wartungKacheln.behaelter = { tasten: tasten(karte("Brennstoff")), frage, aufruf: dienstAufrufe.slice(vorher) };
 
-  // Ohne Vorrat ist der Befüllgrad der Steuerung eine Kachel, mit Vorrat eine Zeile im Fenster. Der Verbrauch
+  // Ohne Vorrat ist der Befüllgrad der Steuerung eine Zeile, mit Vorrat eine Zeile im Fenster. Der Verbrauch
   // zieht zu den Zählerständen, außer der Nutzer hat diese Karte ausgeblendet.
   const befuellgrad = { entity: "sensor.befuellgrad_lagerraum", titel: "Befüllgrad Lagerraum", teil: "PuroWIN", geraet: kessel, adresse: "43/78" };
   const verbrauch = { entity: "sensor.brennstoffverbrauch", titel: "Brennstoffverbrauch gesamt", teil: "PuroWIN", geraet: kessel, adresse: "23/103", zaehler: true };
@@ -2353,11 +2358,11 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   };
   const zaehlerzeilen = () => text(karte("Zählerstände")).includes("Brennstoffverbrauch gesamt");
   zeigen("wartung", { [anlage.id]: stand }, mitZaehler);
-  bilanz.wartungKacheln.ohneVorrat = kachelnamen(karte("Brennstoff"));
+  bilanz.wartungKacheln.ohneVorrat = brennstoffnamen(karte("Brennstoff"));
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
   const selbst = karte("Pflege").querySelector(".befund-vonselbst");
   bilanz.wartungKacheln.mitVorrat = {
-    kacheln: kachelnamen(karte("Brennstoff")),
+    kacheln: brennstoffnamen(karte("Brennstoff")),
     beiZaehlern: zaehlerzeilen(),
     pflege: kachelnamen(karte("Pflege")),
     pflegeRest: text(karte("Pflege").querySelector(".befund-kachelstufe")),
@@ -2375,7 +2380,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const anordnungVorher = flaeche._anordnung;
   flaeche._anordnung = { ...anordnungVorher, wartung: { versteckt: [`${anlage.id}|zaehler`] } };
   zeigen("wartung", { [anlage.id]: vollerStand }, mitZaehler);
-  bilanz.wartungKacheln.zaehlerVersteckt = kachelnamen(karte("Brennstoff"));
+  bilanz.wartungKacheln.zaehlerVersteckt = brennstoffnamen(karte("Brennstoff"));
   // Unter „Alle“ zusammen ist die gemeinsame Karte ausgeblendet, nicht die der Anlage.
   const wieBisher = [flaeche._alleAnlagen, flaeche._alleStil];
   flaeche._alleAnlagen = () => true;
@@ -2487,7 +2492,7 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
           befund("pflege_asche", "unauffaellig", 12, { zuletzt: "2026-09-18", datum: "2099-01-01", erledigt: [] }),
         ],
       },
-      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "braucht_daten", null, { einheit: "t" }, "vorrat")] },
+      { art: "brennstoff", kennung: kessel, titel: "PuroWIN", befunde: [befund("brennstoff", "unauffaellig", 40, { einheit: "t", bestand: 3 })] },
     ],
   };
   const wurzel = flaeche.shadowRoot;
@@ -2635,7 +2640,8 @@ const speicherFenster = flaeche.shadowRoot.querySelector(".schleier");
 const fensterKacheln = speicherFenster.querySelectorAll(".stoerspeicher-kachel").length;
 const speicherZeilen = [...speicherFenster.querySelectorAll(".stoerspeicher-zeile")];
 const speicherMuell = speicherFenster.querySelectorAll(".stoerspeicher-muell").length;
-const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-leeren")];
+const leerenTasten = [...speicherFenster.querySelectorAll(".stoerspeicher-kopf")]
+  .flatMap((kopf) => [...kopf.querySelectorAll(".befund-sprung")]);
 // Ein neuer Stand kommt im offenen Fenster an.
 speicherZustand.attributes.eintraege = [ANLIEGEND];
 flaeche._aktualisieren();
@@ -2688,7 +2694,7 @@ bilanz.stoerspeicher = {
     };
     return { getrennt: stufe("unavailable", "unavailable"), teils: stufe("unavailable", "off"), ohneZeilen: stufe() };
   })(),
-  stoerungImKopf: flaeche._stoerung({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
+  stoerungImKopf: flaeche._stoerungsstufe({ stoerungen: [], stoerspeicher: "sensor.stoerspeicher" }),
   stufen: (() => {
     const stufe = (eintraege) => {
       flaeche._hass.states["sensor.stufe"] = { entity_id: "sensor.stufe", state: "1", attributes: { eintraege } };

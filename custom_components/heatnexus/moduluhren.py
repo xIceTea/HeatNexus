@@ -11,7 +11,6 @@ import time
 from typing import Any
 
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .diagnose_nachfrage import moduluhren
@@ -112,7 +111,7 @@ class Uhrenpruefung:
         if self._naechste is not None and takt < self._naechste:
             return
         self._naechste = takt + TAKT_S
-        uhren = await moduluhren(client, daten.get("oids") or {}, jetzt or dt_util.now())
+        uhren = await moduluhren(client, jetzt)
         module = abweichende(uhren, daten.get("devices") or [])
         if module is None:
             return

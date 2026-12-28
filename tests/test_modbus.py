@@ -730,6 +730,19 @@ async def test_ausnahme_bei_lebendem_modul_und_rest_ohne_wert_wird_leer(modbus, 
     assert a.verbindung.gelesen == gelesen
 
 
+async def test_nach_gelungenem_lesen_ist_ein_stilles_modul_wieder_ein_lesefehler(modbus, gemeinsam):
+    """Ein nachgerüsteter Fühler liefert; schweigt das Modul später, bleibt sein Wert stehen."""
+    oid = "/1/15/0/0/1/0"
+    a = Anlage(modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: 331}, rest={oid: None})
+    assert await a.lesen(oid) is None
+    a.verbindung.register[1001] = 221
+    assert await a.lesen(oid) == "22.1"
+    a.verbindung.register.update(
+        {1001: modbus.GeraetAntwortetNicht(), 1250: modbus.GeraetAntwortetNicht()}
+    )
+    assert await a.lesen(oid) is gemeinsam.FEHLGESCHLAGEN
+
+
 async def test_04_am_ganzen_modul_lesefehler_ohne_rest(modbus, gemeinsam):
     a = Anlage(modbus, {1001: modbus.GeraetAntwortetNicht(), 1250: modbus.GeraetAntwortetNicht()})
     assert await a.lesen("/1/15/0/0/1/0") is gemeinsam.FEHLGESCHLAGEN

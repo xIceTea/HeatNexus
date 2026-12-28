@@ -125,6 +125,8 @@ export function strichAnbringen(flaeche, ziele, { taste = null, tasten = true, b
   if (!tasten) return;
   fokus.addEventListener("keydown", (ereignis) => {
     if (ereignis.key === "Escape" && stelle >= 0) {
+      // Escape schließt hier nur den Strich, nicht das Fenster darum.
+      ereignis.stopPropagation();
       verbergen();
       return;
     }

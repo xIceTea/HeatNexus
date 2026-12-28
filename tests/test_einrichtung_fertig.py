@@ -360,6 +360,21 @@ async def test_der_erste_schritt_sagt_woher_das_passwort_kommt(hass, sprache):
 LON = {"fctId": 1, "fctType": -1, "lock": False, "name": "NV's"}
 
 
+@pytest.mark.parametrize("name", ["-", " - ", "", None])
+def test_eine_funktion_ohne_namen_erscheint_mit_ihrer_bauart(name):
+    from custom_components.heatnexus.formulare import beschreibe
+
+    knoten = {
+        "nodeId": 60,
+        "functions": [
+            {"fctId": 0, "fctType": 6, "lock": False, "name": name},
+            {"fctId": 1, "fctType": 999, "lock": False, "name": name},
+        ],
+    }
+    assert beschreibe([knoten]) == "Gas-/Ölkessel"
+    assert beschreibe([knoten], lambda _: "Boiler") == "Boiler"
+
+
 @pytest.mark.parametrize(
     ("info", "struktur", "modbus", "erwartet"),
     [

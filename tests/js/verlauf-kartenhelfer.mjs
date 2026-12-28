@@ -52,7 +52,11 @@ if (!karte || karte.konfig.type !== "history-graph") throw new Error("Keine Verl
 if (JSON.stringify(karte.konfig.entities) !== '["sensor.kessel"]') throw new Error("Falsche Linien");
 faelle.push("ohne Dashboard: Kartenhelfer nachgeladen, Verlaufskarte gebaut");
 
+platz.dataset.namen = JSON.stringify({ "sensor.puffer": "Puffer oben" });
 await element._verlaufNeuLaden(platz, new Set(["sensor.puffer"]));
+if (JSON.stringify(element._verlaufskarten[0].konfig.entities) !== '[{"entity":"sensor.puffer","name":"Puffer oben"}]') {
+  throw new Error("Die Legende nennt nicht den Titel der Linie");
+}
 if (element._verlaufskarten.length !== 1) throw new Error("Die ersetzte Karte blieb in der Liste");
 if (geladen.length !== 1) throw new Error("Dashboard-Modul doppelt geladen");
 faelle.push("zweiter Aufruf: Kartenhelfer stehen schon bereit");
