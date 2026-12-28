@@ -504,6 +504,11 @@ def _registereintrag(domaene, adresse):
         # Die Anzeige `60/5` Energy Pilot aktivieren ist zur Auswahl geworden.
         ("sensor", "60/5", True),
         ("select", "60/5", False),
+        # Leere Uhrzeiten sind vom Sensor zum Uhrzeitfeld geworden.
+        ("sensor", "14/72", True),
+        ("sensor", "14/73", True),
+        ("sensor", "14/79", True),
+        ("time", "14/72", False),
     ],
 )
 def test_bewusst_entfallene_zeilen_werden_nur_in_ihrer_domaene_geloescht(

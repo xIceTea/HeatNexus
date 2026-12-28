@@ -48,21 +48,28 @@ function zeileBenennen(zeile, punkt, nummer, { zeit, wert, weg }, t) {
   weg.setAttribute("aria-label", `${t("Schaltzeit entfernen")}: ${uhr}`);
 }
 
-/** Das Feld der Schaltzeit; es rastet auf die Viertelstunde und meldet die neue Zeit. */
+/**
+ * Das Feld der Schaltzeit; es rastet auf die Viertelstunde und meldet die neue Zeit.
+ * Chrome meldet `change` nach jeder Ziffer: Solange getippt wird, bleibt der Text im Feld unberührt.
+ */
 export function zeitFeld(punkt, geaendert) {
   const feld = document.createElement("input");
   feld.type = "time";
   feld.step = String(ZEITRASTER * 60);
   feld.value = uhrzeit(punkt.zeit);
+  let imFeld = false;
+  const zeigen = () => {
+    if (!imFeld) feld.value = uhrzeit(punkt.zeit);
+  };
+  feld.addEventListener("focus", () => (imFeld = true));
+  feld.addEventListener("blur", () => {
+    imFeld = false;
+    zeigen();
+  });
   feld.addEventListener("change", () => {
     const gelesen = minuten(feld.value);
-    if (gelesen === null) {
-      feld.value = uhrzeit(punkt.zeit);
-      return;
-    }
-    const gerastert = aufZeitraster(gelesen);
-    feld.value = uhrzeit(gerastert);
-    geaendert(gerastert);
+    if (gelesen !== null) geaendert(aufZeitraster(gelesen));
+    zeigen();
   });
   return feld;
 }

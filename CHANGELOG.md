@@ -150,6 +150,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Schaubildkarte: Der Editor speichert nur eigene Einstellungen; umbenannte und neue Werte erscheinen weiter.
 - Schaubild: Fehlt ein Wert, sagt der Hinweistext „kein Wert“ statt „aus“.
 - Hybridmanager: Ohne Pelletpreis entfällt der Kostenvergleich.
+- Auswertung: Erklärungen zu Heizgradtag, Abgastemperatur und „Wirkung der Automatik“ sagen, wo die Zahlen täuschen können.
+- Hilfe zur Reinigung: Ausschalten, Ausbrand abwarten, auskühlen lassen; den Serviceausbrand hat nur die PuroWIN.
+- Hilfe zu „Kesseltemperatur“ stimmt auch an Gas- und Ölkessel sowie am Puffermodul.
+- Niederländisch: Der Heizwert heißt „stookwaarde“.
+- Zeitprogramme: Uhrzeiten lassen sich tippen; gerundet wird erst beim Verlassen des Feldes.
+- Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
+- Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 
 ## [1.18.0-beta.3] - 2026-12-27
 

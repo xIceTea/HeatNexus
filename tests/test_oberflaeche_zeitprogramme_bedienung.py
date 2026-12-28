@@ -183,6 +183,14 @@ def test_escape_schliesst_den_editor_und_kehrt_zur_zeile_zurueck(befund):
     assert editor["nachAbbrechen"] == {"lage": "zeile true", "offen": False}
 
 
+def test_die_uhrzeit_rastet_erst_nach_dem_tippen(befund):
+    assert _abschnitt(befund, "tippen") == {
+        "waehrend": ["07:03", "07:38"],
+        "leer": "",
+        "danach": "07:45",
+    }
+
+
 def test_pfeiltasten_wandern_durch_die_zeilen(befund):
     assert _abschnitt(befund, "pfeile")["zeilen"] == [
         "Sa, So",

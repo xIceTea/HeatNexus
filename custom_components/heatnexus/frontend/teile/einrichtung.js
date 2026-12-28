@@ -685,7 +685,7 @@ export const EinrichtungMixin = (Basis) =>
       return [
         [
           this._t("1 · Heizflächen und Ausrichtung"),
-          [f.heizflaechen, b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.", f.ausrichtung)],
+          [b("Heizflächen", f.heizflaechen), b("Stil", f.ausrichtung), b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.")],
         ],
         [
           this._t("2 · Räume"),

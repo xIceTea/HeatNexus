@@ -887,6 +887,7 @@ export const ZeitprogrammeMixin = (Basis) =>
 
     const meldung = document.createElement("div");
     meldung.className = "zp-meldung";
+    meldung.setAttribute("role", "status");
 
     const leiste = document.createElement("div");
     leiste.className = "dialog-leiste";

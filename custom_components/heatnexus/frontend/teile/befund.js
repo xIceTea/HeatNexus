@@ -89,7 +89,7 @@ const TITEL = {
 };
 
 const HILFE_ABGAS =
-  "Die Karte zeigt, ob sich am Wärmetauscher Belag bildet. Dann steigt die Abgastemperatur gegenüber den ersten 14 Tagen nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Jeder Millimeter Asche kostet laut Windhager etwa 5\u202f% Brennstoff. Eine Reinigung entfernt den Belag.";
+  "Die Karte zeigt, ob sich am Wärmetauscher Belag bildet. Dann steigt die Abgastemperatur gegenüber den ersten 14 Tagen nach der letzten Hauptreinigung, beim LogWIN nach der Jahresreinigung. Beim LogWIN kostet jeder Millimeter Asche laut Windhager etwa 5\u202f% Brennstoff. Eine Reinigung entfernt den Belag.";
 
 const HILFE_BRENNSTOFF =
   "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Stimmt er nicht mit dem Lager überein, trage den gezählten Vorrat ein. Beim LogWIN zählt jeder Anheizvorgang mit der eingestellten Füllmenge. Der LogWIN Klassik fasst 37\u202fkg Buche.";
@@ -101,7 +101,7 @@ const HILFE_PFLEGE =
   "Das Datum zeigt, wann die nächste Pflege voraussichtlich fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
 const HILFE_WARTUNG =
-  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor. Springt der Zähler nach oben, gilt die Wartung als erledigt.";
+  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Am Gas- und Ölkessel gelten immer zwölf Monate. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor.";
 
 const HILFE_ASCHEAUSTRAGUNG =
   "Der Kessel trägt die Asche nach einer festen Brennstoffmenge selbst aus, du musst nichts tun. Das Datum folgt aus dem Verbrauch der letzten 14 Tage.";
@@ -141,9 +141,9 @@ const HILFE = {
   kesseltemperatur:
     "Die Kachel zeigt die höchste Kesseltemperatur, die ein Brennerlauf in den letzten 28 Heiztagen erreicht hat. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60\u202f°C erreicht hat. An der PuroWIN bleibt es bei der Messung.",
   starts:
-    "Die Karte zeigt, ob die Automatik Brennerstarts spart. Während der Messung greift sie eine Woche lang ein und rechnet in der nächsten nur. Aus dem Vergleich entsteht das Ergebnis. Es erscheint erst, wenn der Unterschied statistisch gesichert ist.",
+    "Die Karte vergleicht die Brennerstarts in Wochen mit und ohne Eingriffe der Automatik. Ein Ergebnis erscheint, wenn der Unterschied größer ist als die übliche Schwankung. In den ersten Wochen kann es Zufall sein. Heizen Ofen, Solar oder ein zweiter Kessel mit, verfälscht das den Vergleich.",
   energie:
-    "Die Karte zeigt, wie viel Wärme die Anlage je Gradtag erzeugt. Das Wetter ist damit herausgerechnet, und Jahre lassen sich vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme als im Vorjahr. Er gilt für die ganze Anlage.",
+    "Die Karte zeigt, wie viel Wärme dieser Kessel je Gradtag erzeugt. Das Wetter ist herausgerechnet, Jahre lassen sich also vergleichen. Steigt der Wert bei gleicher Nutzung, braucht das Haus mehr Wärme. Wärme aus Wärmepumpe, Solar oder Ofen fehlt in der Zahl.",
   pflege_reinigung: HILFE_PFLEGE,
   pflege_hauptreinigung: HILFE_PFLEGE,
   pflege_wartung: HILFE_WARTUNG,
@@ -161,7 +161,7 @@ const HILFE = {
   wp_volumenstrom:
     "Gemessen wird, wie lange der Volumenstrom bei laufender Wärmepumpe deutlich unter dem aktuellen Mindestvolumenstrom der Steuerung liegt. Die Kachel zeigt die längste Dauer am Stück in den letzten 14 Tagen. Sie erscheint nur, wenn HeatNexus beide Werte ohnehin abruft.",
   wp_eheizung:
-    "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Eine lange Laufzeit der E-Heizung zeigt, dass die Wärmepumpe den Bedarf nicht allein deckt.",
+    "Gezählt wird, wie lange die E-Heizung in den jeweils letzten 24 Stunden gelaufen ist. Die Kachel zeigt den höchsten Wert der letzten 14 Tage. Läuft die E-Heizung lange, deckt die Wärmepumpe den Bedarf nicht allein oder arbeitet nicht richtig. Dann ihre Funktion prüfen lassen.",
   pufferlage:
     "Die Karte zeigt, unter welcher Temperatur oben der Puffer Wärme anfordert. Hat er gerade keinen Sollwert, steht dort die Schwelle, die bei einer Anforderung gilt. Der Trend zeigt, wie sich die Temperatur oben in der letzten halben Stunde geändert hat.",
 };
