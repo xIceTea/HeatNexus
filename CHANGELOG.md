@@ -168,6 +168,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Beginnt eine Absenkung des Hausmodells nachts, senkt sie tagsüber nicht mehr zu tief ab.
 - Automatik: „Nur Warmwasser“ misst die Räume auch bei Beginn im Standby am Raumsollwert des Tages.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
+- Automatik: Die Heizpause endet auch bei dreistündlicher Wettervorhersage vor einem Kälteeinbruch.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
 
 ## [1.18.0-beta.3] - 2026-12-27

@@ -1926,16 +1926,16 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _at_stunden(
         stundenwerte: list[tuple[datetime, float | None]], jetzt: datetime
     ) -> tuple[tuple[datetime, float], ...]:
-        """Korrigierte AT von der laufenden Stunde bis zum Ende einer Vorgabe oder zur ersten Lücke."""
+        """Korrigierte AT von der laufenden Stunde bis zum Ende einer Vorgabe oder zu einer langen Lücke."""
         ende = regel.nach_minuten(jetzt, regel.MAX_MINUTEN)
         werte: list[tuple[datetime, float]] = []
-        for zeit, wert in sorted(stundenwerte, key=lambda paar: paar[0]):
+        for zeit, wert in eingaben.stunden_ueberbruecken(stundenwerte):
             stunden = regel.dauer(jetzt, zeit) / timedelta(hours=1)
             if stunden <= -1:
                 continue
-            if wert is None or zeit > ende or stunden > len(werte):
+            if zeit > ende or stunden > len(werte):
                 break
-            werte.append((zeit, float(wert)))
+            werte.append((zeit, wert))
         return tuple(werte)
 
     def _lage(self, jetzt: datetime) -> regel.Lage:

@@ -2344,18 +2344,33 @@ async def test_eine_waermere_stunde_schreibt_die_heizpause_nicht_neu(szenario, f
     assert sz.laufzeit.als_dict()["gedaechtnis"]["pause_at_max"] == 20.5
 
 
-async def test_die_heizpause_reicht_nur_bis_zur_vorhergesagten_kaelte(szenario, freezer):
+@pytest.mark.parametrize(
+    ("schritt", "erster", "ende"),
+    [
+        (1, 0, (17, 30)),
+        # Dreistündlich: 15 Uhr 19,5 °C, 18 Uhr 12 °C; dazwischen fällt es um 17 Uhr unter das Pausenende.
+        (3, 0, (17, 30)),
+        # Um 16 Uhr 19,5 °C, um 19 Uhr 12 °C.
+        (3, 1, (18, 30)),
+        # Alle vier Stunden sagt zu wenig: Die Vorgabe läuft die vollen 400 Minuten.
+        (4, 0, (19, 40)),
+    ],
+)
+async def test_die_heizpause_reicht_nur_bis_zur_vorhergesagten_kaelte(
+    szenario, freezer, schritt, erster, ende
+):
     sz = await szenario(ws=False, modus="schalten")
     freezer.move_to(_jetzt().replace(hour=13, minute=0, second=0, microsecond=0))
     sz.oids.update({f"{PREFIX}/3/53/0": "14.0", f"{PREFIX}/0/0/0": "19.5"})
     sz.laufzeit.stunden = [
         {**stunde, "temperature": 19.5 if h < 17 else 12.0}
         for h, stunde in enumerate(_stundenprognose(19.5))
+        if h % schritt == erster
     ]
     await sz.takte()
     dauer = next(int(wert) for oid, wert in sz.geschrieben if oid.endswith("/2/10/0"))
-    ende = _jetzt() + timedelta(minutes=dauer)
-    assert (ende.hour, ende.minute) == (17, 30)
+    bis = _jetzt() + timedelta(minutes=dauer)
+    assert (bis.hour, bis.minute) == ende
 
 
 async def _pause_mit_behaglichkeit(szenario, freezer, zaehlt: bool, korrektur: str = "0.5"):

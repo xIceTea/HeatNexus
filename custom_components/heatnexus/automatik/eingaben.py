@@ -8,7 +8,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import math
 from typing import Any, NamedTuple
 
@@ -227,6 +227,30 @@ def minimum_bis_morgen(
     beginn = jetzt.replace(minute=0, second=0, microsecond=0)
     werte = [wert for zeit, wert in stunden if wert is not None and beginn <= zeit <= ende]
     return min(werte) if werte else None
+
+
+# Manche Wetterdienste liefern nur jede dritte Stunde; eine längere Lücke sagt nichts über die Zeit dazwischen.
+LUECKE_HOECHSTENS = timedelta(hours=3)
+
+
+def stunden_ueberbruecken(
+    stunden: Iterable[tuple[datetime, float | None]],
+) -> list[tuple[datetime, float]]:
+    """Die Stundenwerte nach der Zeit; Lücken bis drei Stunden füllt die Gerade zwischen den Nachbarn."""
+    bekannt = sorted((zeit.timestamp(), zeit, wert) for zeit, wert in stunden if wert is not None)
+    voll: list[tuple[datetime, float]] = []
+    for i, (stempel, zeit, wert) in enumerate(bekannt):
+        voll.append((zeit, float(wert)))
+        if i + 1 == len(bekannt):
+            break
+        spanne = timedelta(seconds=bekannt[i + 1][0] - stempel)
+        if spanne > LUECKE_HOECHSTENS:
+            continue
+        for schritt in range(1, math.ceil(spanne / timedelta(hours=1))):
+            dazwischen = (zeit.astimezone(UTC) + timedelta(hours=schritt)).astimezone(zeit.tzinfo)
+            anteil = timedelta(hours=schritt) / spanne
+            voll.append((dazwischen, wert + (bekannt[i + 1][2] - wert) * anteil))
+    return voll
 
 
 # Der größte übliche Schritt eines Fühlers; so viel fällt die Anzeige auch ohne offenes Fenster.
