@@ -29,6 +29,14 @@ export const EINSTELLUNGSGRUPPEN = [
   ["Wirkung", ["messung"]],
 ];
 
+// So viele Einträge nimmt der Server je Liste an (`automatik/konfig.py`, `LISTEN_MAX`).
+const LISTEN_MAX = [
+  ["raeume", 10, "Räume"],
+  ["personen", 10, "Personen"],
+  ["fenster", 20, "Fensterkontakte"],
+  ["vorrang", 5, "Fremdwärme"],
+];
+
 /** Ob die Eingabe etwas anderes sagt als `anfang`; „18.0“ ist dasselbe wie „18“. */
 function geaendert(eingabe, anfang) {
   const { value } = eingabe;
@@ -183,7 +191,7 @@ export const EinrichtungMixin = (Basis) =>
         const platz = zeile.querySelector(".eingabe");
         if (eingabe.type === "number") {
           [eingabe.min, eingabe.max] = ((kreis.bereiche || {})[feld.name] || ["", ""]).map(String);
-          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit ? this._t(feld.einheit) : null, start: basis }));
+          platz.appendChild(zahlHuelle(eingabe, { t: (text) => this._t(text), name: this._t(feld.titel), einheit: feld.einheit || null, start: basis }));
         } else {
           platz.appendChild(eingabe);
           if (feld.einheit && feld.art !== "wahl") {
@@ -580,6 +588,11 @@ export const EinrichtungMixin = (Basis) =>
           this._melden(this._t("Mindestens ein Raum und eine Wetter-Entität sind nötig."));
           return;
         }
+        const zuviel = this._automatikZuviel(nachricht);
+        if (zuviel) {
+          this._melden(zuviel);
+          return;
+        }
         const kurve = nachricht.heizkurve;
         if (kurve && kurve.aktiv && !kurve.raeume.length) {
           this._melden(this._t("Für die adaptive Heizkurve mindestens ein Thermostat wählen."));
@@ -672,7 +685,7 @@ export const EinrichtungMixin = (Basis) =>
       return [
         [
           this._t("1 · Heizflächen und Ausrichtung"),
-          [f.heizflaechen, b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.", f.ausrichtung)],
+          [b("Heizflächen", f.heizflaechen), b("Stil", f.ausrichtung), b("Eco greift früher und kräftiger ein, Komfort später und sanfter. Ausgewogen nimmt die Werte der Heizflächen unverändert.")],
         ],
         [
           this._t("2 · Räume"),
@@ -723,6 +736,12 @@ export const EinrichtungMixin = (Basis) =>
           ],
         ],
       ];
+    }
+
+    /** Welche Liste mehr Einträge hat, als der Server annimmt; sonst `null`. */
+    _automatikZuviel(nachricht) {
+      const zuviel = LISTEN_MAX.find(([feld, max]) => (nachricht[feld] || []).length > max);
+      return zuviel ? this._tMit("{liste}: höchstens {max} Einträge wählen.", { liste: this._t(zuviel[2]), max: zuviel[1] }) : null;
     }
 
     /** Die Nachricht an den Server aus den Eingaben des Dialogs. */

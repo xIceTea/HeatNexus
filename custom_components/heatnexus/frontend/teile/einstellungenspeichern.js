@@ -108,10 +108,9 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       if (eintraege) this._esUebernehmen(eintraege);
       if (geaendert || nachgeladen || es.lesefehler) this._esNeuZeichnen();
       if (this._esSteuerungen().some((s) => s.zustand === "liest_ein")) this._esSpaeterLesen(NACHLESEN_MS);
-      if (nachgeladen) {
-        this._esPanelAuffrischen();
-        this._esPruefenPlanen();
-      }
+      if (nachgeladen) this._esPanelAuffrischen();
+      // Auch ohne Speichern: Nach dem Einlesen kennt der Server Felder, auf die eine offene Änderung wartete.
+      if (nachgeladen || (eintraege && geaendert && es.entwurf.size)) this._esPruefenPlanen();
     }
 
     /** Namen, Erklärungen, Eco und Comfort sowie die Auswertung hängen an den Einstellungen; sie laden neu. */
@@ -147,15 +146,17 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       [...es.entwurf].forEach(([schluessel, { eintrag, adresse, feld, wert }]) => {
         const neu = this._esFelder(eintrag, adresse).find((f) => f.kennung === feld.kennung);
         // Beim Einlesen kennt der Server noch nicht jedes Feld; die Änderung wartet, bis die Steuerung verbunden ist.
-        if (!neu && this._esLiestEin(eintrag, adresse)) return;
+        if (this._esWartet(eintrag, adresse, feld)) return;
         if (!neu || gleich(neu, neu.wert, wert)) es.entwurf.delete(schluessel);
         else es.entwurf.get(schluessel).feld = neu;
       });
     }
 
-    _esLiestEin(eintrag, adresse) {
+    /** Ob ein Feld fehlt, weil seine Steuerung noch eingelesen wird; der Server nähme die Änderung nicht an. */
+    _esWartet(eintrag, adresse, feld) {
       const { steuerungen = [] } = this._es.eintraege.find((e) => e.entry_id === eintrag) || {};
-      return steuerungen.some((s) => s.adresse === adresse && s.zustand === "liest_ein");
+      const liest = steuerungen.some((s) => s.adresse === adresse && s.zustand === "liest_ein");
+      return liest && !this._esFelder(eintrag, adresse).some((f) => f.kennung === feld.kennung);
     }
 
     /** Nach „Adresse ändern“ gehören die offenen Änderungen zur neuen Adresse; ihr Platz in der Liste bleibt gleich. */
@@ -232,11 +233,11 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       });
     }
 
-    /** Je Eintrag ein Auftrag mit den geänderten Feldern. */
+    /** Je Eintrag ein Auftrag mit den geänderten Feldern; was noch auf das Einlesen wartet, bleibt im Entwurf. */
     _esAuftraege() {
       const auftraege = new Map();
       this._es.entwurf.forEach(({ eintrag, adresse, feld, wert }) => {
-        if (this._esAusgeblendet(eintrag, adresse, feld)) return;
+        if (this._esAusgeblendet(eintrag, adresse, feld) || this._esWartet(eintrag, adresse, feld)) return;
         if (!auftraege.has(eintrag)) auftraege.set(eintrag, { type: SPEICHERN, entry_id: eintrag, alle: {}, steuerungen: {} });
         const auftrag = auftraege.get(eintrag);
         const ort = adresse ? auftrag.steuerungen[adresse] || (auftrag.steuerungen[adresse] = {}) : auftrag.alle;
@@ -265,12 +266,12 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       try {
         const antworten = await Promise.all(this._esAuftraege().map((auftrag) => this._hass.callWS({ ...auftrag, nur_pruefen: true })));
         if (this._es !== es || es.lauf !== lauf || !es.entwurf.size) return;
-        es.folge = this._esSchwerste(antworten);
+        es.folge = antworten.length ? this._esSchwerste(antworten) : null;
         es.hinweisTage = Object.assign({}, ...antworten.map((antwort) => antwort.hinweis_tage));
       } catch (err) {
         if (this._es !== es || es.lauf !== lauf) return;
         es.folge = null;
-        this._esAblehnen(err);
+        this._esAblehnen(err, { gespeichert: false });
       }
       this._esStellen();
     }
@@ -282,14 +283,14 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       return { folge: FOLGEN[rang] || SOFORT, anzahl: offen ? null : antworten.reduce((summe, { anzahl }) => summe + anzahl, 0) };
     }
 
-    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn die Leiste von Home Assistant. */
-    _esAblehnen(err) {
+    /** Den Fehler des Servers an sein Feld hängen; ohne Feld meldet ihn beim Speichern die Leiste von Home Assistant. */
+    _esAblehnen(err, { gespeichert = true } = {}) {
       const text = FEHLER[err && err.code];
       const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
       else {
         console.warn("HeatNexus: Einstellungen abgelehnt", err);
-        this._melden("Die Einstellungen konnten nicht gespeichert werden.");
+        if (gespeichert) this._melden("Die Einstellungen konnten nicht gespeichert werden.");
       }
     }
 
@@ -314,7 +315,8 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       this._esPruefungVerfaellt();
       this._esStellen();
       const antworten = [];
-      let meldung;
+      const wartet = [...es.entwurf.values()].some(({ eintrag, adresse, feld }) => this._esWartet(eintrag, adresse, feld));
+      let meldung = wartet ? "Die Steuerung wird noch eingelesen. Offene Änderungen danach speichern." : undefined;
       try {
         for (const auftrag of this._esAuftraege()) {
           const antwort = await this._esSenden(auftrag);
@@ -339,7 +341,10 @@ export const EinstellungenSpeichernMixin = (Basis) =>
         this._es = null;
         this._seiteWechseln(INTEGRATIONSSEITE);
       } else if (antworten.length) this._esAuffrischen(this._esSchwerste(antworten).folge, meldung);
-      else this._esStellen();
+      else {
+        if (meldung) this._melden(meldung);
+        this._esStellen();
+      }
     }
 
     /** Einen Auftrag speichern. Entfallen Entitäten, fragt es erst; ohne Zustimmung speichert der Server nichts, zurück kommt `null`. */

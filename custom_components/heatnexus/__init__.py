@@ -41,7 +41,15 @@ from . import (
     verwaiste,
     waermequelle,
 )
-from .aenderungsfolge import ANZEIGE, LAUFZEIT, OBERFLAECHE, SPARBESTAND, STROMTARIF, aenderungsart
+from .aenderungsfolge import (
+    ANZEIGE,
+    LAUFZEIT,
+    NEULADEN,
+    OBERFLAECHE,
+    SPARBESTAND,
+    STROMTARIF,
+    aenderungsart,
+)
 from .auslieferung import karte_ressource_entfernen
 from .automatik.verwaltung import verwaltung_holen
 from .befund.brennstoff_entitaeten import dienst_anmelden as brennstoffdienste
@@ -85,6 +93,7 @@ from .einlesen import (
     ausstehende_nachholen,
     meldungs_id,
     neu_anmelden,
+    software_pruefen,
     strukturpruefung_anschliessen,
     vollabzuege_starten,
 )
@@ -117,6 +126,7 @@ from .migration import (
     geraetenamen_angleichen,
     steuerung_umstellen,
 )
+from .optionsformular import mit_gemeinsamen
 from .registrierung import uebergeordnet
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
 from .sensor import dienste_anmelden as sensordienste
@@ -687,7 +697,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     integration = await async_get_integration(hass, DOMAIN)
     version = str(integration.version)
-    await async_install_blueprints(hass, version, (entry.options or {}).get(CONF_VORLAGEN))
+    # Der Ordner der Vorlagen gehört allen Einträgen, deshalb gilt auch die Wahl für alle.
+    wahl = mit_gemeinsamen(hass, entry.options or {}).get(CONF_VORLAGEN)
+    await async_install_blueprints(hass, version, wahl)
     mem_cache = hass.data[DOMAIN].setdefault("_discovery_cache", {})
     hub_name = entry.data.get(CONF_NAME) or entry.title
 
@@ -884,6 +896,15 @@ async def _anlagen_einbinden(
     await _oberflaechen_einrichten(hass, entry, version)
 
     hintergrund.extend(vollabzuege_starten(hass, entry, nachzuladen, mem_cache, version))
+    hintergrund.extend(
+        entry.async_create_background_task(
+            hass,
+            software_pruefen(hass, entry, anlage, mem_cache),
+            name=f"{DOMAIN}_software_{anlage.host}",
+        )
+        for anlage in anlagen
+        if anlage not in nachzuladen
+    )
     strukturpruefung_anschliessen(hass, entry, anlagen, mem_cache, version)
 
 
@@ -1031,6 +1052,9 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         daten["optionen"] = deepcopy(dict(entry.options or {}))
         return
     art = aenderungsart(vorher, jetzt)
+    # Läuft schon ein Neuladen, liest das Setup die Optionen selbst; ein hier gestarteter Takt bliebe übrig.
+    if art != NEULADEN and daten.get("neuladen"):
+        return
     if art == STROMTARIF:
         geaendert = stromtarif_takt.nur_stromtarif_geaendert(vorher, jetzt)
         # Schalter oder Preis-Entität: nur der Takt dieser Anlagen beginnt neu, ohne Neuladen.

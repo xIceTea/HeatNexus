@@ -54,6 +54,8 @@ ZUSTANDSTEXTE = {"on": "Ein", "off": "Aus"}
 OHNE_WAHL = frozenset({"unavailable", "unknown", "none", ""})
 # Was die Leitung zum Puffer zeigt; ein Ofen heizt den Raum und hat keine.
 LEITUNG_TEMPERATUREN = ("vorlauf", "ruecklauf")
+# Felder der Bedingung, die im Formular und im Stand gleich heißen.
+REGELFELDER = ("quelle", "gegen", "ein", "aus", "zustaende")
 SACK_MAX_KG = 1000.0
 SAECKE_MAX = 4
 REINIGUNG_MAX_H = 10000.0
@@ -269,6 +271,14 @@ def _leitung(user_input: Mapping[str, Any]) -> dict[str, Any]:
     return stand
 
 
+def _regel(user_input: Mapping[str, Any]) -> dict[str, Any]:
+    """Die Bedingung aus der flachen Form des Formulars."""
+    return {
+        "art": user_input.get("bedingung_art"),
+        **{feld: user_input.get(feld) for feld in REGELFELDER},
+    }
+
+
 def eingabe_als_stand(user_input: Mapping[str, Any]) -> dict[str, Any]:
     """Die Eingabe in die Form bringen, die das Formular als Vorgabe liest."""
     return {
@@ -277,14 +287,7 @@ def eingabe_als_stand(user_input: Mapping[str, Any]) -> dict[str, Any]:
         "temperatur": user_input.get("temperatur") or None,
         **_leitung(user_input),
         **{feld: user_input[feld] for feld in waermequelle.BUCH_FELDER if feld in user_input},
-        "bedingung": {
-            "art": user_input.get("bedingung_art"),
-            "quelle": user_input.get("quelle"),
-            "gegen": user_input.get("gegen"),
-            "ein": user_input.get("ein"),
-            "aus": user_input.get("aus"),
-            "zustaende": user_input.get("zustaende"),
-        },
+        "bedingung": _regel(user_input),
     }
 
 
@@ -314,11 +317,7 @@ def stand_als_eingabe(stand: Mapping[str, Any]) -> dict[str, Any]:
         **{feld: stand.get(feld) for feld in QUELLEN_TEMPERATUREN},
         **{feld: stand.get(feld) for feld in waermequelle.BUCH_FELDER},
         "bedingung_art": regel.get("art"),
-        "quelle": regel.get("quelle"),
-        "gegen": regel.get("gegen"),
-        "ein": regel.get("ein"),
-        "aus": regel.get("aus"),
-        "zustaende": regel.get("zustaende"),
+        **{feld: regel.get(feld) for feld in REGELFELDER},
     }
 
 
@@ -327,14 +326,7 @@ def quelle_aus_eingabe(
     uebersetzt: Callable[[str], str] = str,
 ) -> tuple[dict[str, Any] | None, dict[str, str]]:
     """Die Eingabe zu einer Wärmequelle machen, oder die Fehler nennen."""
-    regel = {
-        "art": user_input.get("bedingung_art"),
-        "quelle": user_input.get("quelle"),
-        "gegen": user_input.get("gegen"),
-        "ein": user_input.get("ein"),
-        "aus": user_input.get("aus"),
-        "zustaende": user_input.get("zustaende"),
-    }
+    regel = _regel(user_input)
     if not bedingung.vollstaendig(regel):
         return None, {"base": "bedingung_unvollstaendig"}
     art = user_input.get("art", QUELLE_SOLAR)

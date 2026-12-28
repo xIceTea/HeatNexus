@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import IntFlag
+from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 
 from ..client.gemeinsam import endliche_zahl
 
@@ -27,6 +30,24 @@ STATE_CLASS_MAP = {
 # Geräteklassen, die aus der Einheitentabelle kommen können. Was Home Assistant
 # nicht kennt, bleibt lieber ohne Klasse als mit einer falschen.
 DEVICE_CLASSES = {klasse.value for klasse in SensorDeviceClass}
+
+
+class StandMerker(RestoreEntity):
+    """Legt den Stand auch dann für den Neustart ab, wenn die Entität gerade nicht verfügbar ist.
+
+    Home Assistant lässt die Attribute einer nicht verfügbaren Entität weg.
+    """
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        return RestoredExtraData(dict(self.extra_state_attributes or {}))
+
+    async def _gemerkter_stand(self) -> Mapping[str, Any] | None:
+        """Der abgelegte Stand; Bestände früherer Fassungen stehen nur in den Attributen."""
+        if (daten := await self.async_get_last_extra_data()) is not None:
+            return daten.as_dict()
+        alt = await self.async_get_last_state()
+        return None if alt is None else alt.attributes
 
 
 def anzeigezahl(roh: str | None) -> int | float | None:

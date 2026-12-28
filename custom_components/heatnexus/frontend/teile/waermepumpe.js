@@ -24,6 +24,11 @@ export function zeitfensterText(bloecke, t = (text) => text) {
       const ein = abschnitte(block.punkte, zeilenvortag(bloecke, block.tage)).filter(
         (stueck) => stueck.jeNachVortag || stueck.wert === 1
       );
+      for (let n = ein.length - 1; n > 0; n--) {
+        const [davor, stueck] = [ein[n - 1], ein[n]];
+        if (davor.jeNachVortag || stueck.jeNachVortag || davor.bis !== stueck.von) continue;
+        ein.splice(n - 1, 2, { ...davor, bis: stueck.bis });
+      }
       const offen = ein.length && ein[0].jeNachVortag;
       if (!offen && ein.length > 1 && ein[0].von === 0 && ein[ein.length - 1].bis === TAG_MINUTEN) {
         const erstes = ein.shift();
@@ -96,6 +101,9 @@ export const WaermepumpeMixin = (Basis) =>
     const taste = this._zpTaste("Zeitfenster bearbeiten", "zp-taste", () =>
       this._zeitprogrammBearbeiten(programm, rueckmeldung)
     );
+    this._bindungen.push(() => {
+      taste.disabled = !(this._bloecke(entity) || []).length;
+    });
     const leiste = document.createElement("div");
     leiste.style.marginTop = "10px";
     leiste.append(taste, rueckmeldung);

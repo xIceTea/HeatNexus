@@ -223,3 +223,8 @@ def test_nur_was_den_kessel_abstellt_zaehlt_als_umstellung(m, adresse, herkunft,
     client = SimpleNamespace(schreibvorgaenge=[(1, 100.0, adresse, "1", herkunft)])
     erwartet = timedelta(seconds=20) if zaehlt else None
     assert m.zuletzt_gestellt(client, "/1/60/0", 120.0) == erwartet
+
+
+def test_die_aufheizrate_von_better_thermostat_ist_keine_anforderung(m):
+    attribute = {"heating_power": 0.03, "hvac_action": "heating"}
+    assert m.anforderung("climate.a", "heat", attribute) == 100.0

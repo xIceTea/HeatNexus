@@ -9,7 +9,7 @@
  * Methoden unverändert an derselben Klasse hängen. Siehe dort.
  */
 
-import { ANNAHME_MS, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
+import { ANNAHME_MS, OHNE_WERT, SOLLWERT_WARTEN_MS, ZAHL_VERZOEGERUNG_MS } from "../ordnung.js";
 import { stufe, zahlHuelle } from "./zahlfeld.js";
 import { KEIN_WERT, stellenVon, wertZeigen } from "./werte.js";
 
@@ -214,12 +214,26 @@ export const SteuerungMixin = (Basis) =>
     rueckmeldung.className = "rueckmeldung";
     karte.appendChild(rueckmeldung);
 
+    // Ohne gemeldeten Sollwert gibt es nichts, wovon − und + zählen könnten.
+    const gemeldeterSollwert = () => {
+      const { state, attributes = {} } = this._zustand(kreis.entity) || {};
+      const { temperature: soll } = attributes;
+      if (state === undefined || OHNE_WERT.includes(state) || soll === undefined || soll === null) return null;
+      return Number.isFinite(Number(soll)) ? Number(soll) : null;
+    };
+    // Ein Sollwert schaltete einen ausgeschalteten Kreis ein; das bleibt der Betriebswahl darunter vorbehalten.
+    this._bindungen.push(() => {
+      const soll = gemeldeterSollwert();
+      const { state, attributes = {} } = this._zustand(kreis.entity) || {};
+      const frei = soll !== null && state !== "off";
+      runter.disabled = !frei || (Number.isFinite(attributes.min_temp) && soll <= attributes.min_temp);
+      hoch.disabled = !frei || (Number.isFinite(attributes.max_temp) && soll >= attributes.max_temp);
+    });
+
     const stellen = async (richtung) => {
-      const zustand = this._zustand(kreis.entity);
-      if (!zustand) return;
-      const schritt = Number(zustand.attributes.target_temp_step) || 0.5;
-      const soll = Number(zustand.attributes.temperature);
-      if (Number.isNaN(soll)) return;
+      const soll = gemeldeterSollwert();
+      if (soll === null || (richtung < 0 ? runter : hoch).disabled) return;
+      const schritt = Number(this._zustand(kreis.entity).attributes.target_temp_step) || 0.5;
       const neu = Math.round((soll + richtung * schritt) * 10) / 10;
       await this._uebertragen(
         rueckmeldung,

@@ -170,13 +170,15 @@ export const KreiskachelnMixin = (Basis) =>
       const wert = knoten("div", "befund-kachelzahl kreiskachel-wert");
       const zahl = knoten("span", "zahl");
       const einheit = knoten("small");
-      wert.append(zahl, einheit);
+      const was = knoten("span", "kreiskachel-was");
+      was.hidden = true;
+      wert.append(was, zahl, einheit);
       const zeichen = this._symbolKnoten(symbol, "kreiskachel-symbol");
       zeichen.setAttribute("aria-hidden", "true");
       flaeche.append(titel, unter, wert, zeichen);
       rahmen.setAttribute("aria-label", name);
       rahmen.appendChild(this._klickbar(flaeche, entity));
-      return { rahmen, unter, zahl, einheit, zeichen };
+      return { rahmen, unter, was, zahl, einheit, zeichen };
     }
 
     /** Eine Temperatur ohne Einheit: in °C immer mit einer Nachkommastelle, in °F meldet Home Assistant ganze Grad. */
@@ -184,12 +186,12 @@ export const KreiskachelnMixin = (Basis) =>
       return this._festeZahl(wert, grad === "°F" ? 0 : 1, 1);
     }
 
-    /** Den Istwert eintragen und die Kachel nach Wunsch färben; ohne Messwert steht ein Strich ohne Einheit. */
+    /** Den Istwert eintragen und mit `art` nach Wunsch färben; ohne Messwert steht ein Strich ohne Einheit. */
     _kreiskachelWert({ rahmen, zahl, einheit }, ist, art, grad = this._gradEinheit()) {
       const vorhanden = Number.isFinite(ist);
       wertZeigen(zahl, vorhanden ? this._kachelgrad(ist, grad) : KEIN_WERT);
       einheit.textContent = vorhanden ? grad : "";
-      const bunt = vorhanden && this._stilwahl("kreisfarbe") === "temperatur";
+      const bunt = vorhanden && !!art && this._stilwahl("kreisfarbe") === "temperatur";
       rahmen.classList.toggle("bunt", bunt);
       if (!bunt) return;
       const celsius = grad === "°F" ? (ist - 32) / 1.8 : ist;
@@ -200,6 +202,18 @@ export const KreiskachelnMixin = (Basis) =>
     // -----------------------------------------------------------------
     // Heizkreis
     // -----------------------------------------------------------------
+    /** Die Raumtemperatur; ohne Raumfühler steht dort der Vorlauf mit Namen und ohne Raumfarbe. */
+    _heizkreisIst(kachel, kreis, raum) {
+      const ohneRaum = raum === undefined || raum === null;
+      const vorlauf = ohneRaum && kreis.vorlauf ? this._zustand(kreis.vorlauf) : null;
+      const wert = vorlauf ? parseFloat(vorlauf.state) : NaN;
+      const zeigtVorlauf = Number.isFinite(wert);
+      kachel.was.hidden = !zeigtVorlauf;
+      kachel.was.textContent = zeigtVorlauf ? this._t("Vorlauf") : "";
+      if (zeigtVorlauf) this._kreiskachelWert(kachel, wert, null, (vorlauf.attributes || {}).unit_of_measurement);
+      else this._kreiskachelWert(kachel, ohneRaum ? NaN : Number(raum), "raum");
+    }
+
     _heizkreiskachel(kreis) {
       const kachel = this._kreiskachel(kreis.titel, kreis.entity, "mdi:radiator");
       const { rahmen, unter } = kachel;
@@ -225,8 +239,7 @@ export const KreiskachelnMixin = (Basis) =>
       this._bindungen.push(() => {
         const zustand = this._zustand(kreis.entity);
         const attribute = (zustand && zustand.attributes) || {};
-        const ist = attribute.current_temperature;
-        this._kreiskachelWert(kachel, ist === undefined || ist === null ? NaN : Number(ist), "raum");
+        this._heizkreisIst(kachel, kreis, attribute.current_temperature);
         const restzeit = this._restzeit(zustand);
         const symbol = restzeit ? "mdi:timer-outline" : ART_SYMBOL[attribute.preset_mode] || "mdi:radiator";
         kachel.zeichen.classList.toggle("ziffer", symbol.startsWith("mdi:numeric"));
@@ -369,7 +382,7 @@ export const KreiskachelnMixin = (Basis) =>
       if (this._warmwasserSperre(wasser.sperre, wasser.taste)) return this._t("Warmwasser gesperrt");
       if (wasser.taste && this._ladungLautAnlage(wasser.taste, false)) return this._t("Lädt jetzt");
       const wahl = wasser.betriebswahl && this._zustand(wasser.betriebswahl);
-      if (wahl && /^standby$/i.test(wahl.state)) return this._text(wasser.betriebswahl);
+      if (wahl && new RegExp(wasser.betriebswahl_aus || "^standby$", "i").test(wahl.state)) return this._text(wasser.betriebswahl);
       const bloecke = wasser.programm && this._bloecke(wasser.programm);
       const jetzt = this._ortszeit();
       const phase = bloecke ? ladephase(bloecke, jetzt) : null;

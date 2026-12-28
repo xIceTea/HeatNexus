@@ -191,7 +191,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
     _vorratAnpassen(entity, b) {
-      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
+      this._befundFenster({ titel: this._t(b.grund === "vorrat" ? "Lieferung eintragen" : "Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
     }
 
     _lieferModus(entity, b) {
@@ -256,8 +256,11 @@ export const BefundEingabeMixin = (Basis) =>
     _bestandModus(entity, b) {
       const { einheit = "", bestand } = b.angaben || {};
       const vorrat = this._befundZahlfeld();
-      if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
-      const lesen = () => feldMenge(vorrat);
+      const bekannt = bestand !== null && bestand !== undefined;
+      const vorgabe = bekannt ? String(Math.round(Number(bestand) * 10) / 10) : "";
+      vorrat.value = vorgabe;
+      // Die Vorgabe ist gerundet; unverändert gespeichert bleibt der genaue Stand.
+      const lesen = () => (bekannt && vorrat.value === vorgabe ? Number(bestand) : feldMenge(vorrat));
       return {
         name: this._t("Im Lager"),
         frage: () => "",
@@ -302,7 +305,8 @@ export const BefundEingabeMixin = (Basis) =>
 
     _vorratText(menge, einheit) {
       if (menge === null) return null;
-      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 2)}${einheit ? `\u202f${einheit}` : ""}`;
+      if (einheit === "t" && menge > 0 && menge < 0.1) return `${this._festeZahl(menge * 1000, 0)}\u202fkg`;
+      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 1)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
     /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
@@ -580,7 +584,7 @@ export const BefundEingabeMixin = (Basis) =>
         // Ein `label` um „− Wert +“ gäbe den Tipp auf den Namen an die erste Taste weiter.
         const zeile = element(feld.className === "zahl-feld" ? "div" : "label", "dialog-zahl-zeile");
         if (gruppe) zeile.dataset.gruppe = gruppe;
-        zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
+        zeile.append(element("span", null, beschriftung), feld, element("span", null, this._t(einheit)));
         raster.appendChild(zeile);
       });
       return raster;

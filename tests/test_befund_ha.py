@@ -798,6 +798,23 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
+async def test_der_rest_bis_zur_reinigung_steht_in_ganzen_stunden(hass, anlage, monkeypatch):
+    """Gezählt wird auf den Takt genau; die Entität zeigt keine Nachkommastellen."""
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    monkeypatch.setattr(pe.PflegeRest, "_sammler", sammler)
+    zahl = pe.PflegeRest(
+        sammler.anlage_id, Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 500.0)
+    )
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 165.583451})
+    assert str(zahl.native_value) == "166"
+    assert sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")["rest"] == 165.583451
+
+
 @pytest.mark.parametrize("mit_voriger", [True, False])
 async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
     hass, anlage, monkeypatch, mit_voriger
@@ -975,6 +992,41 @@ async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage
     await hass.async_block_till_done()
     assert zweiter.native_value == pytest.approx(600.0, abs=1.0)
     assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
+
+
+async def test_brennstoffenergie_zaehlt_ohne_kesselwerte_mit_den_letzten(hass, anlage, monkeypatch):
+    """Ohne Brennstoff gälte Hackgut mit 745 kWh, ohne Nennleistung ein Tag, den kein Kessel trägt."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    sammler.coordinator.data["oids"] |= {f"{KESSEL}/38/127/0": "2", f"{KESSEL}/39/61/0": "15"}
+    heute = dt_util.now().date()
+    vorgestern, gestern = ((heute - timedelta(days=n)).isoformat() for n in (2, 1))
+    sammler.archiv.tage_k[KESSEL] = {vorgestern: {"kwh": 0.0, "bh": 100.0}}
+    sensoren = []
+    be.anmelden_sensor(hass, eintrag, sensoren.extend)
+    sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+    sensor.hass = hass
+    sensor._stand = {"kwh": 0.0, "ab": vorgestern, "gebucht": {}}
+    sensor._buchen()
+    gemerkt = sensor.extra_restore_state_data.as_dict()["kessel"]
+    assert (gemerkt["/38/127/0"], gemerkt["/39/61/0"]) == (2.0, 15.0)
+
+    sammler.coordinator.data["oids"] |= dict.fromkeys((f"{KESSEL}/38/127/0", f"{KESSEL}/39/61/0"))
+    sammler.archiv.tage_k[KESSEL][gestern] = {"kwh": 400.0, "bh": 102.0}
+    benutzt = []
+    echt = be.brennstoff.energie_buchen
+    monkeypatch.setattr(
+        be.brennstoff,
+        "energie_buchen",
+        lambda stand, lager, *rest: benutzt.append(lager["art"]) or echt(stand, lager, *rest),
+    )
+    sensor._buchen()
+    assert (benutzt, sensor.native_value) == (["pellets"], 0.0)
 
 
 def _antwort(wert):
@@ -1812,6 +1864,7 @@ async def test_waermepumpe_abtauen_zaehlt_nicht(hass, anlage):
 
 async def test_waermepumpe_entitaeten(hass, anlage):
     """Sensor, Datum und Taste entstehen; die Taste setzt den Bezug auf heute."""
+    from homeassistant.exceptions import ServiceValidationError
     from homeassistant.util import dt as dt_util
 
     from custom_components.heatnexus import verwaiste
@@ -1833,6 +1886,8 @@ async def test_waermepumpe_entitaeten(hass, anlage):
     datum = daten[0]
     datum.hass = hass
     assert datum.native_value == dt_util.now().date()
+    with pytest.raises(ServiceValidationError):
+        await datum.async_set_value(dt_util.now().date() + timedelta(days=1))
     domaenen = verwaiste.erwartete_domaenen(eintrag, eintrag.runtime_data["coordinators"])
     assert domaenen["SN1-60-1-verdampfer-erledigt"] == "button"
     assert domaenen["SN1-60-1-befund-arbeitszahl"] == "sensor"
