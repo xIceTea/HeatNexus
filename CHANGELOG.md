@@ -50,7 +50,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Darstellung: Die Taste „Schließen“ ist am Desktop ganz zu sehen.
 - Verlauf: Am Handy ist in der Legende wieder zu lesen, welche Linie welcher Wert ist.
 - Schaubild: Ohne Transferpumpe zeigt der Puffer in der Mitte nicht mehr 0 °C.
-- Wartung: „Keine Störung“ steht nur noch da, wenn die Steuerung Meldungen liefert.
 - Panel: Leere Reiter melden nicht mehr „Die Steuerung antwortet nicht“, obwohl sie antwortet.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
 - Warmwasser: Lädt der Speicher noch nicht, nennt der Hinweis nie zweimal dieselbe Temperatur.

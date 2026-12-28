@@ -141,10 +141,6 @@ const WARTUNG = befund("pflege_wartung", "unauffaellig", 90, { rest_h: 1690 });
   gleich("Meldungen: Verbindung mit eigenem Namen", voll.querySelectorAll(".stoerspeicher-text").map(text), ["Verkleidungstür offen", "Verbindung Bediengerät"]);
   gleich("Meldungen: ohne Störung eine Zeile", karte({ seit: null, zeilen: [] }).querySelectorAll(".stoerspeicher-herkunft").map(text), ["Keine Störung in den letzten 12 Monaten"]);
   gleich("Meldungen: ohne Zählung und Liste keine Karte", karte(null), null);
-  element._hass = { ...element._hass, states: { ...element._hass.states, "sensor.stumm": { state: "unavailable", attributes: {} } } };
-  element._befund = { a: { meldungen: { seit: "2026-12-27", zeilen: [] } } };
-  gleich("Meldungen: ohne Meldungsstand kein „Keine Störung“", element._wartungMeldungen({ id: "a", stoerungen: [{ entity: "sensor.stumm" }] }), null);
-  element._befund = { a: { meldungen: null } };
   const nurListe = element._wartungMeldungen({ id: "a", stoerspeicher: "sensor.stoerspeicher" });
   gleich("Meldungen: ohne Zählung der Weg zur Liste", nurListe.querySelectorAll(".befund-sprung").map(text), ["Meldungsliste öffnen"]);
 }
