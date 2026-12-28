@@ -6,10 +6,11 @@ ein Pendeln schreibt ständig an die Steuerung.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 import random
 import re
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -55,6 +56,22 @@ def test_ruhige_raeume_am_ziel_senken_nach_zwei_stunden_um_einen_schritt(m):
     assert [s[1] for s in schritte] == ["senken"]
     assert ergebnis.verschiebung == -0.5
     assert ergebnis.fuehrend == "bad"
+
+
+@pytest.mark.parametrize("tag", [(2027, 3, 28), (2026, 10, 25)], ids=["fruehjahr", "herbst"])
+def test_der_waechter_misst_an_der_umstellung_echte_minuten(m, tag):
+    """Die halbe Stunde zählt nach der echten Zeit, nicht nach der Wanduhr."""
+    kalt_ab = datetime(*tag, 0, 45, tzinfo=UTC)
+    stand, spuren = m.Stand(verschiebung=-1.0), m.Spuren()
+    proben = {"bad": probe(m, ist=20.0, anf=100.0), "kueche": probe(m, anf=10.0)}
+    minuten = 0
+    while stand.verschiebung < 0:
+        jetzt = (kalt_ab + timedelta(minutes=minuten)).astimezone(ZoneInfo("Europe/Vienna"))
+        ergebnis = m.takt(stand, spuren, proben, m.Umfeld(jetzt=jetzt))
+        stand, spuren = ergebnis.stand, ergebnis.spuren
+        minuten += 5
+    assert minuten - 5 == 30
+    assert stand.gesperrt_tag == datetime(*tag).date().isoformat()
 
 
 def test_ohne_fuehrenden_raum_nennt_die_begruendung_zu_wenige_werte(m):

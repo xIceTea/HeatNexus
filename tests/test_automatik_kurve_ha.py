@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -729,3 +729,23 @@ async def test_nur_in_den_ersten_zwei_stunden_ersetzt_das_nachspiel_den_stand(
 
     assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7
     assert sz.laufzeit.kurve.verschiebung == verschiebung
+
+
+async def test_im_fruehjahr_endet_die_vorgabe_am_schaltpunkt(hass, szenario):
+    """Um 2 Uhr fehlt eine Stunde: Bis zum Schaltpunkt um 4 Uhr sind es ab 1 Uhr zwei Stunden."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik import heizkurve, regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    laufzeit = sz.laufzeit
+    jetzt = datetime(2026, 3, 29, 1, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+    alle = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    punkte = [{"time": "04:00", "value": 20}, {"time": "22:00", "value": 21}]
+    lage = regel.Lage(jetzt=jetzt, soll=21.0, at_steuerung=5.0)
+    ruhe = regel.Entscheidung(regel.Zustand.PROGRAMM, (), "", regel.Gedaechtnis())
+    kurve = heizkurve.Ergebnis(heizkurve.Stand(verschiebung=-1.0), heizkurve.Spuren(), "")
+    e = laufzeit._kurve_vorgabe(ruhe, lage, [{"weekdays": alle, "switchPoints": punkte}], kurve)
+
+    assert e.aktionen[0].minuten == 120
+    assert e.gedaechtnis.absenkung_bis == jetzt.replace(hour=4)

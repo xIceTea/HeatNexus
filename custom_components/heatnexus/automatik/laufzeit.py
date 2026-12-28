@@ -75,7 +75,7 @@ PROGNOSE_TAKT = timedelta(hours=1)
 PROGNOSE_MAX_ALTER = timedelta(hours=6)
 # Bleibt die Prognose aus, wird sie in diesem Abstand wieder gefragt, bis eine kommt.
 PROGNOSE_WIEDERHOLEN_S = 120
-ABWESEND_NACH = timedelta(minutes=30)
+ABWESEND_NACH_MIN = 30
 # Ein ausgefallener Fühler meldet in HA seinen letzten Wert weiter; bleibt er so lange gleich, zählt er nicht.
 RAUM_VERALTET = timedelta(hours=12)
 STUFEN_FRISCH = timedelta(hours=3)
@@ -83,7 +83,7 @@ STUFEN_FRISCH = timedelta(hours=3)
 AUSSEN_LUECKE_S = 2 * 3600.0
 # Danach sagt der alte Stand ohne Prognose nichts mehr; die Dämpfung beginnt neu.
 AUSSEN_VERALTET_S = 24 * 3600.0
-FENSTER_DAUER = timedelta(minutes=30)
+FENSTER_DAUER_MIN = 30
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
 # So lange wartet eine Rücknahme höchstens auf frische Werte.
@@ -232,6 +232,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)
+        # Tag und AT der letzten Stunde davor; `verlauf` hält nur den laufenden Tag.
+        self._at_vor_mitternacht: tuple[str, float | None] = ("", None)
         self.pausiert_bis = ortszeit(z.get("pausiert_bis"))
         self.beobachtet_seit = ortszeit(z.get("beobachtet_seit")) or dt_util.now()
         # Ohne Vorgeschichte gilt der Start als letzte Anforderung; das verzögert nur Warmwasser.
@@ -294,12 +296,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Wie lange Vorrangquellen lieferten und Sonnentag oder nur Warmwasser heute galten."""
         self.vorrang = eingaben.lauf_aus_dict(z.get("vorrang"))
         self.vorrang_verlauf = _tageswerte(z.get("vorrang_verlauf"))
+        # Während Home Assistant aus war, hat niemand die Quelle gesehen; der Stillstand zählt nicht.
+        if self.vorrang.seit is not None:
+            gesehen = self.vorrang_verlauf.get(self.vorrang.datum, self.vorrang.minuten)
+            self.vorrang = eingaben.Lauf(self.vorrang.datum, gesehen)
         modus = z.get("modus_lauf")
         self.modus_lauf = (
             {art: eingaben.lauf_aus_dict(modus.get(art)) for art in MODUS_ARTEN}
             if isinstance(modus, dict)
             else self._lauf_aus_protokoll(dt_util.now())
         )
+        # Eine Absenkung endet an der Steuerung von selbst, auch während Home Assistant aus war.
+        bis = self.gedaechtnis.absenkung_bis
+        if bis is not None and bis <= dt_util.now():
+            for art in ("absenkung", "heizpause"):
+                if (lauf := self.modus_lauf[art]).seit is not None:
+                    beendet = eingaben.lauf_fortschreiben(lauf, dt_util.as_local(bis), False)
+                    self.modus_lauf[art] = beendet
 
     # --- Eigenschaften -------------------------------------------------------
     @property
@@ -1431,7 +1444,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self._soll_ersatz is None:
             return soll
         geschrieben, basis, seit = self._soll_ersatz
-        if soll is not None and abs(soll - geschrieben) < 0.05 and jetzt - seit < SOLL_NACHLAUF:
+        nachlauf = regel.dauer(seit, jetzt) < SOLL_NACHLAUF
+        if soll is not None and abs(soll - geschrieben) < 0.05 and nachlauf:
             return basis
         self._soll_ersatz = None
         return soll
@@ -1450,8 +1464,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return self._wert(BEHAGLICHKEIT) or 0.0
 
     def _tag_beginnen(self, heute: str) -> None:
-        """Den Tagesverlauf auf `heute` stellen; der Vortag entfällt."""
+        """Den Tagesverlauf auf `heute` stellen; vom Vortag bleibt die AT der letzten Stunde."""
         if self.verlauf["datum"] != heute:
+            gestern = (date.fromisoformat(heute) - timedelta(days=1)).isoformat()
+            stunden = self.verlauf["stunden"] if self.verlauf["datum"] == gestern else {}
+            self._at_vor_mitternacht = (heute, (stunden.get("23") or {}).get("at"))
             self.verlauf = {"datum": heute, "stunden": {}}
 
     def wert(self, adresse: str) -> float | None:
@@ -1505,7 +1522,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Ob seit zwei Stunden kein Thermostat Wärme anfordert; ohne Thermostat `None`."""
         if not eingaben.hat_thermostat(self.konfig["raeume"]):
             return None
-        return jetzt - self.anforderung_zuletzt >= timedelta(hours=self.werte.ruhe_h)
+        ruhe = regel.dauer(self.anforderung_zuletzt, jetzt)
+        return ruhe >= timedelta(hours=self.werte.ruhe_h)
 
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
@@ -1532,7 +1550,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
-        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
+        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())) is not None:
             self.stufen = (mittel, mittel)
             self.stufen_zeit = jetzt
             self.stufen_start = jetzt
@@ -1666,7 +1684,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.konfig.get("fenster_erkennung") and eingaben.temperatursturz(
             list(self._verlauf), self.werte.fenster_k_je_h
         ):
-            self._fenster_bis = jetzt + FENSTER_DAUER
+            self._fenster_bis = regel.nach_minuten(jetzt, FENSTER_DAUER_MIN)
+
+    def _sturz_haelt(self, jetzt: datetime) -> bool:
+        """Ob ein erkannter Temperatursturz noch als offenes Fenster gilt."""
+        bis = self._fenster_bis
+        return bis is not None and regel.dauer(jetzt, bis) > timedelta()
 
     def _offene_fenster(self) -> list[tuple[datetime, str]]:
         """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""
@@ -1694,8 +1717,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._weg_seit = None
             return None if abgesenkt else False
         # Eine laufende Absenkung belegt, dass die Wartezeit um war: nach einem Neustart oder fehlendem Stand.
-        self._weg_seit = self._weg_seit or (jetzt - ABWESEND_NACH if abgesenkt else jetzt)
-        return jetzt - self._weg_seit >= ABWESEND_NACH
+        schon_weg = ABWESEND_NACH_MIN if abgesenkt else 0
+        self._weg_seit = self._weg_seit or regel.nach_minuten(jetzt, -schon_weg)
+        return regel.dauer(self._weg_seit, jetzt) >= timedelta(minutes=ABWESEND_NACH_MIN)
 
     def _pausenende_zaehlt(self) -> bool:
         """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
@@ -1717,9 +1741,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return werte
 
     def _at_vorstunde(self, jetzt: datetime) -> float | None:
-        if self.verlauf.get("datum") != jetzt.date().isoformat():
+        """AT zu Beginn der vorigen Stunde; um 0 Uhr die des Vortags von 23 Uhr."""
+        heute = jetzt.date().isoformat()
+        if self.verlauf.get("datum") != heute:
             return None
-        stunde = (self.verlauf.get("stunden") or {}).get(str(max(jetzt.hour - 1, 0))) or {}
+        if jetzt.hour == 0:
+            tag, at = self._at_vor_mitternacht
+            return at if tag == heute else None
+        stunde = (self.verlauf.get("stunden") or {}).get(str(jetzt.hour - 1)) or {}
         return stunde.get("at")
 
     @staticmethod
@@ -1780,8 +1809,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
-            fenster_offen=bool(offen)
-            or (self._fenster_bis is not None and jetzt < self._fenster_bis),
+            fenster_offen=bool(offen) or self._sturz_haelt(jetzt),
             fenster_seit=min((seit for seit, _ in offen), default=None),
             fenster_namen=tuple(name for _, name in offen),
             abwesend=self._abwesend(jetzt),

@@ -138,6 +138,29 @@ def test_nach_einer_nacht_ohne_messung_zaehlt_der_tageszaehler_ab_null(stunde, w
     assert tage["2026-01-06"]["kwh"] == waerme
 
 
+def test_der_strom_einer_langen_luecke_zaehlt_nicht_zur_waerme_eines_tages():
+    morgen = date(2026, 1, 8)
+    abend = datetime(2026, 1, 5, 18, tzinfo=UTC)
+    tage = _buchen(
+        [
+            (HEUTE, 30, {"heizen": 70, "strom": 500, "cop": 4, "zeit": abend}),
+            # Drei Tage Pause: Der Stromzähler lief durch, der Tageszähler nennt nur heute.
+            (
+                morgen,
+                30,
+                {"heizen": 40, "strom": 580, "cop": 4, "zeit": abend.replace(day=8, hour=9)},
+            ),
+            (
+                morgen,
+                30,
+                {"heizen": 44, "strom": 581, "cop": 4, "zeit": abend.replace(day=8, hour=10)},
+            ),
+        ],
+        taeglich=True,
+    )
+    assert tage["2026-01-08"] == {"kwh": 44, "ct": 330, "kuehlen": 0, "geschaetzt": 1}
+
+
 def test_springt_ein_zaehler_zaehlt_der_ganze_schritt_nicht():
     tage = _buchen(
         [(HEUTE, 30, {"heizen": 0, "strom": 0}), (HEUTE, 30, {"heizen": 640, "strom": 200})]

@@ -161,14 +161,20 @@ def liefern(
     eigen = archiv.lager(prefix)
     lager = vorgabe_ | eigen
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
-    roh = verbrauch_roh(archiv, prefix, lager)
+    roh = verbrauch_roh(archiv, prefix, lager, heute)
     # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
     aktuell = brennstoff.bestand(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
     )
     neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
-    if lager.get("von_hand"):
+    tag_heute = heute.isoformat()
+    if rest is not None or lager.get("weise") != "waerme":
         # Was heute schon gezählt war, lag vor der Lieferung; `bestand` zieht nur den Rest des Tages ab.
-        neu["seit_gezaehlt"] = roh.get(heute.isoformat(), 0.0)
+        neu["seit_gezaehlt"] = roh.get(tag_heute, 0.0)
+    else:
+        # Aus Wärme gerechnet fehlt dem Vorrat der laufende Tag noch, außer eine Lieferung von heute zählte ihn.
+        neu["seit_gezaehlt"] = (
+            lager.get("seit_gezaehlt", 0.0) if lager.get("seit") == tag_heute else 0.0
+        )
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

@@ -16,8 +16,8 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
-    --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
+    --hn-markengroesse: clamp(min(16px, calc(var(--hn-einheit) * 34)), calc(var(--hn-einheit) * 28), 40px);
+    --hn-strang: clamp(min(3.43px, calc(var(--hn-einheit) * 7.3)), calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
        diese Form als Warnzeichen für Strahlung. */
@@ -458,8 +458,13 @@ export const SCHAUBILD = `
   /* Eine selbst gewählte Fläche bleibt; das dunkle Hervorheben passte nicht zu dunkler Schrift. */
   .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund, var(--hn-marke-grund-hover)); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
-  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  /* Am Handy und in einer schmalen Karte steht an einer Wärmequelle nur die Temperatur;
+     Vorlauf und Rücklauf nennt ihr Tooltip. */
   @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
+  @container (max-width: 660px) {
     .schaubild .marke-wert.quelle-neben { display: none; }
     .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
   }

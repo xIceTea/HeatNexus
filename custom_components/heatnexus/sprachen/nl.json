@@ -1382,7 +1382,7 @@
   "Hinweise der Auswertung in der Seitenleiste melden": "Opmerkingen van de analyse in de zijbalk melden",
   "{name}: Die Auswertung meldet einen Hinweis zu {befunde}.": "{name}: De analyse meldt een opmerking over {befunde}.",
   "Zur Auswertung": "Naar de analyse",
-  "schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C": "al {ist}\u202f°C, laadt pas onder {ab}\u202f°C",
+  "schon {ist}\u202f{grad}, lädt erst unter {ab}\u202f{grad}": "al {ist}\u202f{grad}, laadt pas onder {ab}\u202f{grad}",
   "Block {nummer}: kein Wochentag gewählt.": "Blok {nummer}: geen weekdag gekozen.",
   "Block {nummer}: keine Schaltzeit angegeben.": "Blok {nummer}: geen schakeltijd opgegeven.",
   "Block {nummer}: höchstens {max} Schaltzeiten.": "Blok {nummer}: hoogstens {max} schakeltijden.",

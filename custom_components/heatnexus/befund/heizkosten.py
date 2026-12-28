@@ -49,13 +49,16 @@ class Messung:
 
 
 def _alter_stand(stand: Mapping[str, float], m: Messung) -> dict[str, float]:
-    """Der Vergleichsstand; nach einer langen Lücke über Mitternacht begannen Tageszähler bei 0."""
+    """Der Vergleichsstand; nach einer langen Lücke über Mitternacht begannen Tageszähler bei 0.
+
+    Der Strom der Lücke gehört zu Wärme, die niemand gesehen hat; diesen Schritt rechnet der COP.
+    """
     alt = dict(stand)
     if not (m.taeglich and m.zeit and (seit := stand.get(ZEIT))):
         return alt
     anderer_tag = datetime.fromtimestamp(seit, m.zeit.tzinfo).date() != m.zeit.date()
     if anderer_tag and m.zeit.timestamp() - seit > LUECKE_S:
-        alt |= {n: 0.0 for n in m.waerme if n in alt}
+        alt = {n: 0.0 if n in m.waerme else w for n, w in alt.items() if not n.startswith(STROM)}
     return alt
 
 

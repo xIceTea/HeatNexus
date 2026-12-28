@@ -224,3 +224,32 @@ async def test_die_heizkurve_macht_im_ausfall_keinen_schritt(hass, szenario):
     _antwortet(sz, True)
     await sz.laufzeit.auswerten()
     assert sz.geschrieben == [(f"{ha.PREFIX}/3/4/0", "20.0"), (RESTZEIT, "180")]
+
+
+async def test_ein_tagesmittel_von_null_grad_ist_ein_startwert(szenario):
+    """Höchstwert 5 °C, Tiefstwert −5 °C: Die Dämpfung beginnt bei 0 °C, nicht beim Messwert."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    laufzeit._tage = [(ha._jetzt().date(), 5.0, -5.0)]
+    laufzeit.stufen = laufzeit.stufen_zeit = None
+    sz.oids[AUSSEN] = "5.0"
+    laufzeit._daempfen(ha._jetzt())
+    assert laufzeit.stufen == (0.0, 0.0)
+
+
+async def test_nach_mitternacht_gilt_die_aussentemperatur_von_23_uhr(szenario):
+    """„Seit einer Stunde“ heißt auch um 0 Uhr: der Wert der vorigen Stunde, nicht der eben gemessene."""
+    laufzeit = (sz := await szenario(ws=False)).laufzeit
+    abends = ha._jetzt().replace(hour=23, minute=0)
+    nachts = abends + timedelta(hours=1)
+    laufzeit.verlauf = {"datum": abends.date().isoformat(), "stunden": {}}
+    sz.oids[AUSSEN] = "16.5"
+    laufzeit._lernen(abends)
+    sz.oids[AUSSEN] = "14.0"
+    laufzeit._lernen(nachts)
+
+    assert laufzeit._at_vorstunde(nachts) == 16.5
+    laufzeit._lernen(nachts + timedelta(hours=1))
+    assert laufzeit._at_vorstunde(nachts + timedelta(hours=1)) == 14.0
+    # Fehlt der Vortag, etwa nach einem Ausfall, gibt es keinen Wert der vorigen Stunde.
+    laufzeit._lernen(nachts + timedelta(days=3))
+    assert laufzeit._at_vorstunde(nachts + timedelta(days=3)) is None

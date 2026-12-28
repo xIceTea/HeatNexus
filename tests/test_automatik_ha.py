@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import json
 import logging
 import math
@@ -1438,6 +1438,23 @@ async def test_raeume_gelten_erst_nach_zwei_stunden_ohne_anforderung_als_ruhig(
     assert laufzeit.lage.ruhig is False
 
 
+@pytest.mark.parametrize("tag", [(2027, 3, 28), (2026, 10, 25)], ids=["fruehjahr", "herbst"])
+def test_die_ruhe_der_raeume_zaehlt_an_der_umstellung_echte_zeit(tag):
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    zuletzt = datetime(*tag, 0, 30, tzinfo=UTC)
+    wien = ZoneInfo("Europe/Vienna")
+    lauf = SimpleNamespace(
+        konfig={"raeume": ["climate.bad"]},
+        werte=SimpleNamespace(ruhe_h=2.0),
+        anforderung_zuletzt=zuletzt.astimezone(wien),
+    )
+    nach = [(zuletzt + timedelta(minutes=n)).astimezone(wien) for n in (90, 119, 120, 150)]
+    assert [Laufzeit._ruhig(lauf, zeit) for zeit in nach] == [False, False, True, True]
+
+
 async def test_temperaturfuehler_zaehlen_gegen_die_wunschtemperatur_ohne_anforderung(szenario):
     lage = (await szenario(zeit=None, ws=False, raum_ziel=20.0)).laufzeit.lage
     assert (lage.raeume, lage.ruhig) == (((21.4, 20.0),), None)
@@ -2288,6 +2305,61 @@ async def test_laufzeiten_ohne_speicherstand_kommen_aus_dem_protokoll(hass, free
     assert round(laufzeit.modus_lauf["absenkung"].minuten) == 242
     assert round(laufzeit.modus_lauf["nur_ww"].minuten) == 558
     assert laufzeit.empfehlung is None
+
+
+def _nach_dem_stillstand(hass, zustand):
+    """Eine Laufzeit aus dem Store, wie sie nach dem Neustart entsteht."""
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    beschreibung = {"device_id": HEIZKREIS, "prefix": PREFIX, "preset_allowed": [0, 1, 6]}
+    konfig = {"vorrang": ["binary_sensor.ofen"]}
+    return Laufzeit(
+        hass, Coordinator(), beschreibung, konfig, zustand, lambda: None, "e", _keine_prognose
+    )
+
+
+@pytest.mark.parametrize("danach", ["on", "off", None])
+async def test_fremdwaerme_zaehlt_den_stillstand_nicht_mit(hass, freezer, danach):
+    """Was die Quelle lieferte, während Home Assistant aus war, hat niemand gesehen."""
+    start = _jetzt().replace(hour=10, minute=0, second=0, microsecond=0)
+    tag = start.date().isoformat()
+    zustand = {
+        "vorrang": {"datum": tag, "minuten": 2.0, "seit": start.isoformat()},
+        "vorrang_verlauf": {tag: 7.0},
+    }
+    freezer.move_to(start + timedelta(hours=6))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    if danach is not None:
+        hass.states.async_set("binary_sensor.ofen", danach)
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == 7
+    freezer.move_to(start + timedelta(hours=6, minutes=30))
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == (37 if danach == "on" else 7)
+
+
+@pytest.mark.parametrize(("beginn", "minuten"), [(10, 125), (-2, 120)], ids=["heute", "gestern"])
+async def test_eine_abgelaufene_absenkung_zaehlt_nur_bis_zu_ihrem_ende(
+    hass, freezer, beginn, minuten
+):
+    """Die Steuerung beendet sie selbst, auch während Home Assistant aus ist."""
+    mitternacht = _jetzt().replace(hour=0, minute=0, second=0, microsecond=0)
+    seit = mitternacht + timedelta(hours=beginn)
+    bis = max(seit, mitternacht) + timedelta(hours=2)
+    lauf = {"datum": seit.date().isoformat(), "minuten": 5.0, "seit": seit.isoformat()}
+    zustand = {
+        "gedaechtnis": {
+            "absenkung_art": "sonne",
+            "absenkung_von": seit.isoformat(),
+            "absenkung_bis": bis.isoformat(),
+            "absenkung_soll": 19.0,
+        },
+        "modus_lauf": {"absenkung": lauf},
+    }
+    freezer.move_to(mitternacht + timedelta(hours=18))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    laufzeit._modus_fortschreiben(_jetzt())
+    assert laufzeit.modus_lauf["absenkung"].minuten == minuten
 
 
 async def _keine_prognose(_art, _quelle):

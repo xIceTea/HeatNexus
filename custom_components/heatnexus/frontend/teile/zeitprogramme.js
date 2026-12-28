@@ -622,7 +622,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       zeile.setAttribute("aria-expanded", String(offen));
       zeile.classList.toggle("offen", offen);
       liste.appendChild(zeile);
-      if (editor) liste.appendChild(this._zeileneditor(programm, bloecke, grenzen, eigene.rueckmeldung));
+      if (editor) liste.appendChild(this._zeileneditor(programm, bloecke, grenzen, eigene.rueckmeldung, sprache));
       else if (offen) {
         const bearbeiten = lesen ? null : (ereignis) => this._zeileBearbeiten(programm, reihe, ereignis);
         const detail = this._tagesdetail(reihe, grenzen, { nun: heute && gilt, sprache });
@@ -1128,7 +1128,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     this._zpNeuMitFokus(this._zeilenWahl(programm, offen));
   }
 
-  _zeileneditor(programm, bloecke, grenzen, rueckmeldung) {
+  _zeileneditor(programm, bloecke, grenzen, rueckmeldung, sprache) {
     const t = this._t.bind(this);
     const offen = this._zpOffen;
     const { modell } = offen;
@@ -1141,6 +1141,7 @@ export const ZeitprogrammeMixin = (Basis) =>
     return zeileneditorKnoten(modell, {
       grenzen,
       t,
+      sprache: this._sprachcode(sprache),
       hinweis: offen.hinweis,
       loesen: (tage) => {
         const block = herausloesen(bloecke, offen.tage, tage);

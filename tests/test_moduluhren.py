@@ -39,8 +39,10 @@ def hinweise(moduluhren, monkeypatch):
     return protokoll
 
 
-def _zeit(moduluhren):
-    return JETZT.replace(tzinfo=moduluhren.dt_util.get_default_time_zone())
+def _zeit():
+    from homeassistant.util import dt as dt_util
+
+    return JETZT.replace(tzinfo=dt_util.get_default_time_zone())
 
 
 def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
@@ -88,7 +90,7 @@ async def _pruefen(moduluhren, pruefung, client, daten=None, takt=0.0):
         "Heizhaus",
         client,
         daten or _daten(),
-        jetzt=_zeit(moduluhren),
+        jetzt=_zeit(),
         takt=takt,
     )
 

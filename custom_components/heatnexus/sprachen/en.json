@@ -1377,7 +1377,7 @@
   "Hinweise der Auswertung in der Seitenleiste melden": "Report analysis notes in the sidebar",
   "{name}: Die Auswertung meldet einen Hinweis zu {befunde}.": "{name}: The analysis reports a note on {befunde}.",
   "Zur Auswertung": "Open analysis",
-  "schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C": "already {ist}\u202f°C, loads only below {ab}\u202f°C",
+  "schon {ist}\u202f{grad}, lädt erst unter {ab}\u202f{grad}": "already {ist}\u202f{grad}, loads only below {ab}\u202f{grad}",
   "Block {nummer}: kein Wochentag gewählt.": "Block {nummer}: no weekday selected.",
   "Block {nummer}: keine Schaltzeit angegeben.": "Block {nummer}: no switching time given.",
   "Block {nummer}: höchstens {max} Schaltzeiten.": "Block {nummer}: at most {max} switching times.",

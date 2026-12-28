@@ -105,6 +105,8 @@ class WindhagerAbleitungSensor(_StandMerker, MitWaehrung, WindhagerEntity, Senso
         self._marke = alt.get("marke")
         with contextlib.suppress(TypeError, ValueError):
             self._attr_last_reset = dt_util.parse_datetime(alt.get("last_reset") or "")
+        # Schon der erste Zustand gilt für heute, nicht für den Tag vor dem Neustart.
+        self._bezugspunkt_pruefen()
 
     async def async_will_remove_from_hass(self) -> None:
         """Den Auslöser wieder abmelden."""
@@ -227,6 +229,8 @@ class WindhagerLaufzeitSensor(_StandMerker, WindhagerEntity, SensorEntity):
         self._letzte = endliche_zahl(alt.get("letzte_dauer")) or 0.0
         self._heute = endliche_zahl(alt.get("heute")) or 0.0
         self._tag = alt.get("tag")
+        # Schon der erste Zustand zählt den Stillstand von Home Assistant nicht als Laufzeit.
+        self._fortschreiben()
 
     @callback
     def _handle_coordinator_update(self) -> None:

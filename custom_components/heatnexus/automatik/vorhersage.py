@@ -75,18 +75,22 @@ def waehlen(
     spielraum_k: float,
     bis: datetime,
 ) -> Vorhersage:
-    """Die tiefste Stufe, deren Raumverlauf bis `bis` die Grenze hält; sonst das Programm."""
+    """Die tiefste Stufe, die bis `bis` in jeder Stunde deren Ziel hält; sonst das Programm."""
     fehler = mittlerer_fehler(modell) or 0.0
     relevant = [s for s in stunden if s.zeit < bis]
-    ziel = min((s.ziel for s in relevant), default=raum)
-    ziel_min = ziel - spielraum_k + fehler
+    grenzen = [s.ziel - spielraum_k + fehler for s in relevant]
+    ziel_min = raum - spielraum_k + fehler
+    reserve = raum - ziel_min
     # Ohne Vorlaufwert lässt sich die Absenkung nicht rechnen, sie wird dann nicht angeboten.
     mit_absenkung = modell.heiz_art == "vorlauf" and vl is not None
     stufen = (PAUSE, ABSENKUNG, PROGRAMM) if mit_absenkung else (PAUSE, PROGRAMM)
     for stufe in stufen:
         verlauf = _verlauf(modell, raum, vl, relevant, stufe, absenkung_k)
         tiefst = min(verlauf, default=raum)
-        if tiefst >= ziel_min or stufe == PROGRAMM:
+        if stufe != PROGRAMM and relevant:
+            # Die knappste Stunde entscheidet; im Programm nennt `ziel_min` ihre Grenze ohne Programm.
+            reserve, ziel_min = min((w - g, g) for w, g in zip(verlauf, grenzen, strict=True))
+        if reserve >= 0 or stufe == PROGRAMM:
             kurve = tuple(
                 (s.zeit.isoformat(), round(w, 2)) for s, w in zip(relevant, verlauf, strict=True)
             )

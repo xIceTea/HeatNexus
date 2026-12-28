@@ -103,8 +103,10 @@ def test_wertmarken_schrumpfen_mit_der_zeichnung(auswahl):
     assert re.search(r"font-size:\s*clamp\(\s*min\(", _regel(auswahl))
 
 
-def test_am_handy_zeigt_eine_quelle_nur_ihre_temperatur():
-    handy = re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S)
+@pytest.mark.parametrize("regel", ["@media (max-width: 700px)", "@container (max-width: 660px)"])
+def test_schmal_zeigt_eine_quelle_nur_ihre_temperatur(regel):
+    """Am Handy und in einer schmalen Karte im breiten Fenster."""
+    handy = re.findall(re.escape(regel) + r" \{(.*?)\n  \}", STIL, re.S)
     regeln = "".join(handy)
     assert re.search(r"\.marke-wert\.quelle-neben\s*\{\s*display: none", regeln)
     assert re.search(r"\.marke-wert\.quelle-haupt \.marke-name\s*\{\s*display: none", regeln)

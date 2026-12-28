@@ -190,7 +190,7 @@ function ueberschrift(text) {
  */
 export function zeileneditorKnoten(
   modell,
-  { grenzen, t = OHNE, speichern, abbrechen, vortag = () => null, hinweis = "", loesen = () => "" }
+  { grenzen, t = OHNE, sprache, speichern, abbrechen, vortag = () => null, hinweis = "", loesen = () => "" }
 ) {
   const knoten = document.createElement("div");
   knoten.className = "zp-zeileneditor";
@@ -204,7 +204,7 @@ export function zeileneditorKnoten(
   const spurZeichnen = () => {
     const sortiert = [...modell.punkte].sort((a, b) => a.zeit - b.zeit);
     const morgen = vortag({ tage: [...modell.tage], punkte: sortiert });
-    vorschau.replaceChildren(tagesspur(abschnitte(sortiert, morgen), grenzen, { t }));
+    vorschau.replaceChildren(tagesspur(abschnitte(sortiert, morgen), grenzen, { t, sprache }));
   };
   const zeichnen = () => {
     const fokus = fokusSchluessel(knoten);
