@@ -21,6 +21,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Eigene Farben erscheinen wie gewählt und gehen nur kurz ineinander über ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 - Automatik: Die Heizpause setzt den Raumsollwert nie über den Wert für den Absenkbetrieb.
 - Automatik: Nach mildem Beginn endet die Heizpause 2,5 K unter der höchsten Außentemperatur.
+- Automatik: Eine Heizpause verlängert sich höchstens zweimal; danach beginnt am selben Tag keine neue.
 - Automatik: Eine Heizpause beginnt nur noch bei Außentemperaturen über „TA Absenkbetrieb“.
 - Automatik: Verhindert „TA Absenkbetrieb“ eine Heizpause, steht der Grund am Heizkreis.
 - Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
@@ -166,7 +167,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.
-- Automatik: „Nur Warmwasser“ misst die Räume auch bei Beginn im Standby am Raumsollwert des Tages.
+- Automatik: „Nur Warmwasser“ misst die Räume auch im Standby am Raumsollwert des Tages.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Die Heizpause endet auch bei dreistündlicher Wettervorhersage vor einem Kälteeinbruch.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
