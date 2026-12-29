@@ -974,16 +974,9 @@ def _lagerraum_mit_wirkung(
 
 
 def _nach_temperatur(
-    datum: date | None,
-    vorrat: float,
-    verbrauch: dict[str, float],
-    at_je_tag: dict[str, float],
-    heute: date,
+    datum: date | None, p: lagerprognose.Prognose, heute: date
 ) -> tuple[date | None, dict[str, Any]]:
     """Das frühere aus dem bisherigen Datum und der Kennlinie, dazu die Spanne, wo sie gilt."""
-    p = lagerprognose.prognose(vorrat, verbrauch, at_je_tag, heute)
-    if p is None:
-        return datum, {}
 
     def tag(tage: int) -> date:
         return heute + timedelta(days=tage)
@@ -999,6 +992,16 @@ def _nach_temperatur(
     if p.mild is not None:
         angaben["spaet"] = max(datum, tag(p.mild)).isoformat()
     return datum, angaben
+
+
+def _leer_im_kalten(
+    datum: date | None, p: lagerprognose.Prognose | None, heute: date
+) -> dict[str, str]:
+    """Der Tag, an dem das Lager im kalten Verlauf leer ist, in jedem Monat; ohne Kennlinie nichts."""
+    if p is None or p.kalt is None:
+        return {}
+    kalt = heute + timedelta(days=p.kalt)
+    return {"kalt": min(kalt, datum or kalt).isoformat()}
 
 
 def _sensorangaben(lager: dict[str, Any], heute: date) -> dict[str, Any]:
@@ -1099,9 +1102,11 @@ def befund(
         return form.Befund(
             "brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben | {"ruht": True}
         )
-    if not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
-        datum, mehr = _nach_temperatur(datum, menge, verbrauch, at_je_tag or {}, heute)
+    p = lagerprognose.prognose(menge, verbrauch, at_je_tag or {}, heute)
+    if p is not None and not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
+        datum, mehr = _nach_temperatur(datum, p, heute)
         angaben |= mehr
+    angaben |= _leer_im_kalten(datum, p, heute)
     if datum is None:
         angaben["ueber_jahr"] = True
         return form.Befund("brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben)

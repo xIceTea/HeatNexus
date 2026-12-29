@@ -12,7 +12,7 @@ from typing import Any
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from . import strompreis, waermequelle
+from . import pelletpreis_felder, strompreis, waermequelle
 from .automatik.verwaltung import verwaltung_holen
 from .befund.lagerzuordnung import umbenennen
 from .const import (
@@ -29,7 +29,12 @@ _LOGGER = logging.getLogger(__name__)
 AUTOMATIK_FELDER = ("wetter", "pv", "pv_ist", "aussen")
 AUTOMATIK_LISTEN = ("raeume", "personen", "fenster", "vorrang")
 BEDINGUNG_FELDER = ("quelle", "gegen")
-ALLGEMEINE_FELDER = (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, strompreis.CONF_ENTITAET)
+ALLGEMEINE_FELDER = (
+    CONF_AUSSENTEMPERATUR,
+    CONF_HEIZRAUM,
+    strompreis.CONF_ENTITAET,
+    pelletpreis_felder.CONF_ENTITAET,
+)
 ANLAGENFELDER = (CONF_STROMTARIF_QUELLE, CONF_WP_STROMZAEHLER)
 _HORCHER = "verweise_horcher"
 

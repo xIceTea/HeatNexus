@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
-from . import abrufwahl, aufnehmen, lagersensor_felder
+from . import abrufwahl, aufnehmen, lagersensor_felder, pelletpreis_felder
 from .aenderungsfolge import ENTFERNT, SOFORT, folge
 from .anordnung import (
     GESEHENLISTE,
@@ -25,6 +25,7 @@ from .anordnung import (
     ignorierte_vorschlaege,
     vorschlaege_ignorieren,
 )
+from .befund.pelletpreislauf import grund_ohne_vergleich
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
 from .client.transport import netzadresse, port_von
@@ -124,6 +125,9 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     eintraege = []
     for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
+        if preis := felder.get(pelletpreis_felder.CONF_ENTITAET):
+            grund = await grund_ohne_vergleich(hass, entry.options or {})
+            preis.angaben["stand"] = pelletpreis_felder.stand(hass, grund)
         alle = [feld.angaben for feld in felder.values()]
         steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
         for angaben in (alle, *(s["felder"] for s in steuerungen)):

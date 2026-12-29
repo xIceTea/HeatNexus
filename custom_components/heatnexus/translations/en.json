@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Price entity",
           "strompreis_liefert": "The entity provides",
           "strompreis_zuschlag": "Surcharge per kWh",
-          "strompreis_steuer": "Tax"
+          "strompreis_steuer": "Tax",
+          "pelletpreis_entitaet": "Pellet price",
+          "pelletpreis_einheit": "Price applies",
+          "pelletpreis_vorlauf": "Delivery time"
         },
         "data_description": {
           "update_interval": "How often the system is polled, at least every 60 seconds. The value applies to the fast values such as thermostat, temperatures and pumps. At {intervall}, HeatNexus reads settings every {einstell_standard}, in gentle mode every {einstell_schongang}. In gentle mode, measured values are read every {mess_schongang}; the “Custom” profile uses its own minutes. On an InfoWIN Touch in gentle mode the chosen runtime sets the pace.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor with the price in ct/kWh, €/kWh or €/MWh, for example from EPEX Spot, Nord Pool or Tibber.",
           "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
           "strompreis_zuschlag": "Grid, levies and the supplier's markup without tax. Only applies to the market price.",
-          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price."
+          "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price.",
+          "pelletpreis_entitaet": "Entity with the price of loose pellets in €/t or €/kg. Empty: no price next to the stock.",
+          "pelletpreis_einheit": "Only needed if the entity reports just “€” or no unit.",
+          "pelletpreis_vorlauf": "Days from order to delivery. HeatNexus subtracts them from the day the storage would be empty in a cold winter. The result is “Order by”."
         }
       },
       "system": {
@@ -699,6 +705,12 @@
       "options": {
         "marktpreis": "Market price",
         "endpreis": "Final price"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "per tonne",
+        "kg": "per kg"
       }
     },
     "lagerschalter": {

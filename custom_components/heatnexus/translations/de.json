@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Preis-Entität",
           "strompreis_liefert": "Die Entität liefert",
           "strompreis_zuschlag": "Zuschlag je kWh",
-          "strompreis_steuer": "Steuer"
+          "strompreis_steuer": "Steuer",
+          "pelletpreis_entitaet": "Pelletpreis",
+          "pelletpreis_einheit": "Preis gilt",
+          "pelletpreis_vorlauf": "Lieferzeit"
         },
         "data_description": {
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Im Schongang kommen Messwerte alle {mess_schongang}, im Profil „Individuell“ gelten eigene Minuten. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot, Nord Pool oder Tibber.",
           "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
           "strompreis_zuschlag": "Netz, Abgaben und Aufschlag des Anbieters ohne Steuer. Gilt nur beim Marktpreis.",
-          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis."
+          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis.",
+          "pelletpreis_entitaet": "Entität mit dem Preis loser Pellets in €/t oder €/kg. Leer: kein Preis beim Vorrat.",
+          "pelletpreis_einheit": "Nur nötig, wenn die Entität bloß „€“ oder keine Einheit meldet.",
+          "pelletpreis_vorlauf": "Tage von der Bestellung bis zur Lieferung. HeatNexus zieht sie von dem Tag ab, an dem das Lager in einem kalten Winter leer wäre. Daraus ergibt sich „Bestellen bis“."
         }
       },
       "system": {
@@ -699,6 +705,12 @@
       "options": {
         "marktpreis": "Marktpreis",
         "endpreis": "Endpreis"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "je Tonne",
+        "kg": "je kg"
       }
     },
     "lagerschalter": {

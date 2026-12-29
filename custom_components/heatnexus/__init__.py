@@ -1079,6 +1079,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     if art == OBERFLAECHE:
         # Die Oberfläche liest Eco, Comfort und Erklärungen je Aufruf; die Menüansicht schaltet selbst.
         daten["optionen"] = deepcopy(dict(entry.options or {}))
+        befund_holen(hass).neu_rechnen(entry)
         return
     if art == LAUFZEIT:
         daten["optionen"] = deepcopy(dict(entry.options or {}))

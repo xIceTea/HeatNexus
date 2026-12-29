@@ -20,8 +20,10 @@ from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .. import pelletpreis
 from ..dienste import Anmelden
 from ..exceptions import mit_text
+from ..pelletpreis_felder import vorlauf
 from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
@@ -214,6 +216,7 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
             "fruehestens": a.get("frueh"),
             "spaetestens": a.get("spaet"),
+            **self._bestellen_bis(a),
             "lieferungen": [
                 {
                     k: eintrag[k]
@@ -223,6 +226,15 @@ class BrennstoffReichweite(_Lager, SensorEntity):
                 for eintrag in a.get("lieferungen") or []
             ],
         }
+
+    def _bestellen_bis(self, angaben: dict[str, Any]) -> dict[str, str | None]:
+        """Der Bestelltag, nur an Kesseln mit Pellets."""
+        if isinstance(self._ziel, quellenziele.QuellenZiel) or (s := self._sammler) is None:
+            return {}
+        if self._vorgabe()["art"] != "pellets":
+            return {}
+        tag = pelletpreis.bestellen_bis(angaben, vorlauf(s.entry.options or {}))
+        return {"bestellen_bis": tag.isoformat() if tag else None}
 
 
 class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):

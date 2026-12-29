@@ -26,7 +26,7 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 import voluptuous as vol
 
-from . import abrufwahl, strompreis
+from . import abrufwahl, pelletpreis_felder, strompreis
 from .client.abrufumfang import abrufminuten
 from .const import (
     ABRUF_FELDER,
@@ -84,6 +84,7 @@ VERBINDUNG = "verbindung"
 ABRUF = "abruf"
 WERTE = "werte"
 STROMPREIS = "strompreis"
+PELLETPREIS = "pelletpreis"
 OBERFLAECHE = "oberflaeche"
 LAGER = "lager"
 ERWEITERT = "erweitert"
@@ -105,6 +106,7 @@ BEREICHE = {
     **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
     **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
+    **dict.fromkeys(pelletpreis_felder.OPTIONEN, PELLETPREIS),
     **dict.fromkeys(
         (
             CONF_HILFE,

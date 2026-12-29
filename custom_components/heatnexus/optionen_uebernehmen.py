@@ -13,7 +13,15 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
-from . import abrufwahl, aufnehmen, lagersensor_felder, sparbestand, strompreis, stromtarif_takt
+from . import (
+    abrufwahl,
+    aufnehmen,
+    lagersensor_felder,
+    pelletpreis_felder,
+    sparbestand,
+    strompreis,
+    stromtarif_takt,
+)
 from .const import (
     ABRUF_FELDER,
     ABRUFMINUTEN,
@@ -80,6 +88,7 @@ def allgemein_uebernehmen(
     options[CONF_SPRACHE_ANLAGE] = user_input.get(CONF_SPRACHE_ANLAGE, SPRACHE_WIE_HEATNEXUS)
     _fuehler_uebernehmen(options, user_input)
     strompreis.uebernehmen(options, user_input)
+    strompreis.uebernehmen(options, user_input, pelletpreis_felder.VORGABEN)
 
 
 def _fuehler_uebernehmen(options: dict[str, Any], user_input: Mapping[str, Any]) -> None:

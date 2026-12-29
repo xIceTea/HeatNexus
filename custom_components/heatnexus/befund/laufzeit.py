@@ -57,6 +57,7 @@ from . import (
     pflegelauf,
     pufferlauf,
     ruecknahme,
+    statistik,
     waermepumpelauf,
     wirkung,
     zufuehrung,
@@ -820,26 +821,8 @@ class Sammler:
                 reihen[("k", p)] = {n: e for n, e in felder.items() if e}
         return reihen
 
-    async def _statistik(
-        self, ids: set[str], arten: set[str] | None = None
-    ) -> dict[str, list[dict[str, Any]]]:
-        from homeassistant.components.recorder import get_instance
-        from homeassistant.components.recorder.statistics import (
-            statistics_during_period,
-        )
-
-        ende = dt_util.start_of_local_day()
-        anfang = ende - timedelta(days=NACHRECHNEN_TAGE)
-        return await get_instance(self.hass).async_add_executor_job(
-            statistics_during_period,
-            self.hass,
-            anfang,
-            ende,
-            ids,
-            "hour",
-            None,
-            arten or {"mean", "state"},
-        )
+    async def _statistik(self, ids: set[str], arten: set[str]) -> dict[str, list[dict[str, Any]]]:
+        return await statistik.lesen(self.hass, ids, arten, NACHRECHNEN_TAGE)
 
     def _stunden_aus(
         self, art: str, felder: dict[str, str], statistik: dict[str, list[dict[str, Any]]]
@@ -888,11 +871,11 @@ class Sammler:
         ids = {e for felder in (*reihen.values(), *abgas.values()) for e in felder.values()}
         ids |= {e for _, e in pflege if e}
         arten = STUNDEN_ARTEN | (abgaslauf.ARTEN if abgas else frozenset())
-        statistik = await self._statistik(ids, set(arten)) if ids else {}
-        neu = self._stunden_eintragen(reihen, statistik)
-        neu += pflegelauf.eintragen(pflege, self.archiv, statistik, _stunde)
+        zeilen = await self._statistik(ids, set(arten)) if ids else {}
+        neu = self._stunden_eintragen(reihen, zeilen)
+        neu += pflegelauf.eintragen(pflege, self.archiv, zeilen, _stunde)
         neu += abgaslauf.eintragen(
-            abgas, self.archiv, statistik, _stunde, dt_util.now().date().isoformat()
+            abgas, self.archiv, zeilen, _stunde, dt_util.now().date().isoformat()
         )
         self.archiv.nachgerechnet = self.archiv.nachgerechnet | {t: NACHRECHNEN[t] for t in teile}
         self.archiv.kuerzen(dt_util.now().date())
@@ -1205,6 +1188,12 @@ class BefundVerwaltung:
             if sammler.entry.entry_id == entry.entry_id:
                 sammler.lagerbeobachter.starten()
                 sammler.speichern()
+                sammler.aktualisieren()
+
+    def neu_rechnen(self, entry: ConfigEntry) -> None:
+        """Die Sensoren lesen Optionen, etwa den Vorlauf der Bestellung, erst mit einem neuen Stand."""
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id:
                 sammler.aktualisieren()
 
     def umzug(self, entry: ConfigEntry, alt: str, neu: str) -> Umzug:

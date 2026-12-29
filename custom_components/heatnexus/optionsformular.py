@@ -27,7 +27,15 @@ from homeassistant.helpers.selector import (
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import abruflage, abrufwahl, hybridpreis, lagersensor_felder, strompreis, strompreis_stand
+from . import (
+    abruflage,
+    abrufwahl,
+    hybridpreis,
+    lagersensor_felder,
+    pelletpreis_felder,
+    strompreis,
+    strompreis_stand,
+)
 from .befund.waermepumpelauf import ziele_von as waermepumpen
 from .const import (
     CONF_AUSSENTEMPERATUR,
@@ -166,6 +174,17 @@ def _strompreisfelder(hass: HomeAssistant, entry: ConfigEntry, options: Mapping[
     return strompreis.felder(options, hass.config.currency)
 
 
+def _pelletpreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
+    """Der Pelletpreis zählt nur mit einem Pelletlager; ein eingetragener bleibt änderbar."""
+    hosts = [system[CONF_HOST] for system in entry.data.get(CONF_SYSTEMS, [])]
+    if not pelletpreis_felder.OPTIONEN.intersection(options) and not any(
+        "pellets" in lagersensor_felder.kessel_von(koordinator(entry, host)).values()
+        for host in hosts
+    ):
+        return {}
+    return pelletpreis_felder.felder(options)
+
+
 def mit_gemeinsamen(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
     """Die Optionen mit den Werten, die bei mehreren Einträgen gelten: Der erste Eintrag mit Wahl zählt."""
     eintraege = hass.config_entries.async_entries(DOMAIN)
@@ -216,6 +235,7 @@ def allgemein_schema(
                 )
             ),
             **_strompreisfelder(hass, entry, options),
+            **_pelletpreisfelder(entry, options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),

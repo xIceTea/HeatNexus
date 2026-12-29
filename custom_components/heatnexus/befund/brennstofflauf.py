@@ -93,6 +93,15 @@ def vorgabe_mit_stand(coordinator: Any, archiv: Any, z: Any) -> dict[str, Any]:
     return vorgabe(coordinator, z, kesselwerte(coordinator, z, archiv.kesselwerte(z.prefix)))
 
 
+def pelletkessel(coordinator: Any, archiv: Any) -> set[str]:
+    """Die Geräte der Kessel, die Pellets verbrennen; eigene Wärmequellen mit Sackware zählen nicht."""
+    return {
+        z.device_id
+        for z in kesselziele(coordinator)
+        if vorgabe_mit_stand(coordinator, archiv, z)["art"] == "pellets"
+    }
+
+
 def brennstoff_unbekannt(coordinator: Any, archiv: Any, z: Any) -> bool:
     """Ob die PuroWIN ihren Brennstoff führt, ihn seit der Einrichtung aber noch nie gemeldet hat."""
     return (

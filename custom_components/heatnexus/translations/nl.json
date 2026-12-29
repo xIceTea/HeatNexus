@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Prijsentiteit",
           "strompreis_liefert": "De entiteit levert",
           "strompreis_zuschlag": "Toeslag per kWh",
-          "strompreis_steuer": "Belasting"
+          "strompreis_steuer": "Belasting",
+          "pelletpreis_entitaet": "Pelletprijs",
+          "pelletpreis_einheit": "Prijs geldt",
+          "pelletpreis_vorlauf": "Levertijd"
         },
         "data_description": {
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. In de zuinige modus komen meetwaarden elke {mess_schongang}, in het profiel ‘Aangepast’ gelden eigen minuten. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor met de prijs in ct/kWh, €/kWh of €/MWh, bijvoorbeeld van EPEX Spot, Nord Pool of Tibber.",
           "strompreis_liefert": "Marktprijs is de prijs op de beurs. Eindprijs bevat netkosten, heffingen en belasting.",
           "strompreis_zuschlag": "Netkosten, heffingen en opslag van de leverancier zonder belasting. Geldt alleen bij de marktprijs.",
-          "strompreis_steuer": "Belasting op marktprijs en toeslag. Geldt alleen bij de marktprijs."
+          "strompreis_steuer": "Belasting op marktprijs en toeslag. Geldt alleen bij de marktprijs.",
+          "pelletpreis_entitaet": "Entiteit met de prijs van losse pellets in €/t of €/kg. Leeg: geen prijs bij de voorraad.",
+          "pelletpreis_einheit": "Alleen nodig als de entiteit alleen “€” of geen eenheid meldt.",
+          "pelletpreis_vorlauf": "Dagen van bestelling tot levering. HeatNexus trekt ze af van de dag waarop de opslag in een koude winter leeg zou zijn. Dat geeft “Bestellen vóór”."
         }
       },
       "system": {
@@ -699,6 +705,12 @@
       "options": {
         "marktpreis": "Marktprijs",
         "endpreis": "Eindprijs"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "per ton",
+        "kg": "per kg"
       }
     },
     "lagerschalter": {

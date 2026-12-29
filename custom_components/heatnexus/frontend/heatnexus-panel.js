@@ -47,6 +47,7 @@ import { EinzelwerteStandMixin } from "./teile/einzelwertestand.js";
 import { HeizkostenMixin } from "./teile/heizkosten.js";
 import { StrompreisMixin } from "./teile/strompreis.js";
 import { StrompreisfelderMixin } from "./teile/strompreisfelder.js";
+import { PelletpreisMixin } from "./teile/pelletpreis.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { VervollstaendigenMixin } from "./teile/vervollstaendigen.js";
 import { ErsterStartMixin } from "./teile/ersterstart.js";
@@ -84,7 +85,7 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
-const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(EinzelwerteMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinzelwerteStandMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(EinzelwerteMixin(PelletpreisMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinzelwerteStandMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -104,7 +105,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
       )
     )))))
   )
-))))))))))))))));
+)))))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {

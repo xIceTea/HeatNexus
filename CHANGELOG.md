@@ -13,6 +13,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Einstellungen: Fach- und Herstellerparameter lassen sich suchen und einzeln auswählen.
 - Vorrat: Ein eigener Füllstandssensor am Lager lässt sich in den Einstellungen zuordnen.
 - Vorrat: Bei einem messenden Sensor steht im Fenster, wann er zuletzt gemessen hat.
+- Pelletkessel: Zum Vorrat lässt sich ein Pelletpreis aus einer eigenen Entität anzeigen.
+- Pelletkessel: Der Pelletpreis lässt sich mit letzter Lieferung und zwölf Monaten vergleichen.
+- Pelletkessel: Beim Vorrat steht, bis wann zu bestellen ist; die Lieferzeit ist einstellbar.
 
 ### Geändert
 

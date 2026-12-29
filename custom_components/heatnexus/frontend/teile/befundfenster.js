@@ -242,6 +242,7 @@ export const BefundFensterMixin = (Basis) =>
         this._befundGemessen(b),
         this._befundLieferungFehlt(b),
         this._befundLieferungen(b),
+        this._befundPelletpreis(b),
         this._wartungBefuellgrad(stelle),
         laeufe.length ? this._befundKlappe("laeufe", this._t("Letzte Läufe"), String(laeufe.length), [this._befundLaeufe(b)]) : null,
         stunden ? this._befundZeile(this._t("Heizstunden"), { wert: this._tMit("{h}\u202fh", { h: this._befundZahl(stunden) }) }) : null,

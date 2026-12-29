@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from types import MappingProxyType
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -100,9 +101,13 @@ def felder(options: Mapping[str, Any], waehrung: str | None = None) -> dict[Any,
     return schema
 
 
-def uebernehmen(options: dict[str, Any], eingabe: Mapping[str, Any]) -> None:
+def uebernehmen(
+    options: dict[str, Any],
+    eingabe: Mapping[str, Any],
+    vorgaben: Mapping[str, Any] = MappingProxyType(VORGABEN),
+) -> None:
     """Die Eingaben speichern; ein leeres Feld und eine unveränderte Vorgabe stehen nicht in den Optionen."""
-    for schluessel, vorgabe in VORGABEN.items():
+    for schluessel, vorgabe in vorgaben.items():
         wert = eingabe.get(schluessel, vorgabe)
         if wert in (None, "", vorgabe):
             options.pop(schluessel, None)

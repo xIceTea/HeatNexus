@@ -301,6 +301,7 @@ export const BEFUND = `
   .befund-vergleich { display: grid; grid-template-columns: minmax(50%, 1fr) auto; gap: 4px 16px; font-size: var(--hn-schrift-14); margin-top: 12px; }
   .befund-vergleich > span:nth-child(odd) { color: var(--hn-gedaempft); }
   .befund-vergleich > span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .befund-vergleich .befund-leise { font-weight: normal; }
   .befund-erledigt { margin-top: 12px; }
   .befund-erledigt-liste { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; margin-top: 4px; font-size: var(--hn-schrift-14); }
   .befund-erledigt-zeile { display: contents; }
