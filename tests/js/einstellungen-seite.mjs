@@ -250,7 +250,8 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
   const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
   antwort.eintraege[0].steuerungen[0].felder.push(
     feld("lager_messwert", "lager", "entitaet", "Messender Sensor", null, { grenzen: { domain: ["sensor"] } }),
-    feld("lager_voll", "lager", "zahl", "Voller Bestand", null)
+    feld("lager_voll", "lager", "zahl", "Voller Bestand", null),
+    feld("lager_messwert_2", "lager", "entitaet", "Messender Sensor", null, { grenzen: { domain: ["sensor"] } })
   );
   const s = await seite({
     antwort,
@@ -258,11 +259,13 @@ for (const [anzahl, titel] of [[41, "41 Entitäten entfernen?"], [null, "Entitä
     speichern: () => Promise.reject(Object.assign(new Error("lager_voll"), { code: "lagersensor_voll" })),
   });
   const sensor = s.bei("e1|192.0.2.10|lager_messwert");
-  sensor.value = "sensor.aussen";
-  sensor.ausloesen("input");
+  for (const feldknoten of [sensor, s.bei("e1|192.0.2.10|lager_messwert_2")]) {
+    feldknoten.value = "sensor.aussen";
+    feldknoten.ausloesen("input");
+  }
   await s.ablaufen();
   const fehler = s.baum.querySelectorAll(".es-fehler").filter((k) => !k.hidden).map((k) => k.textContent);
-  pruefen(fehler.length === 1 && fehler[0].includes("fehlt der volle Bestand"), "Fehler: der Grund steht an der Änderung im selben Bereich", fehler);
+  pruefen(fehler.length === 1 && fehler[0].includes("fehlt der volle Bestand"), "Fehler: der Grund steht nur an der Änderung desselben Kessels", fehler);
   pruefen(s.taste("Speichern").disabled, "Fehler: ein fehlendes Feld sperrt das Speichern", s.taste("Speichern").disabled);
 }
 
