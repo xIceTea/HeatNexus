@@ -1031,7 +1031,7 @@ def _pelletskessel(je_stunde, tage=16, stunden=5.0, rest=195.0, heute=HEUTE):
 
 @pytest.mark.parametrize("klasse", ["1403", "1407", "140a", "140b", "140c", "1415"])
 def test_reinigung_nach_brennstoff_rechnet_nicht_mit_betriebsstunden(lauf, klasse):
-    """195 h bei 70 % Leistung reichen bei 5 h am Tag und halber Last länger als 39 Tage."""
+    """Bei 5 h am Tag und wenig Last reichen 195 h Rest länger als 39 Tage."""
     archiv = _pelletskessel(je_stunde=0.6)
     b = _pflege_nach_takt(lauf, archiv, klasse, 9, {"20/61": "195"}, HEUTE)["reinigung"]
     assert b["wert"] == 65.0
@@ -1071,3 +1071,49 @@ def test_quittung_und_stillstand_zaehlen_nicht_zum_verhaeltnis(p):
     lauf_ = {(HEUTE - timedelta(days=11 - i)).isoformat(): r for i, r in enumerate(reste)}
     assert p.je_betriebsstunde({k: float(r) for k, r in lauf_.items()}, tage, HEUTE) == 0.6
     assert p.je_betriebsstunde(lauf_, {}, HEUTE) is None
+
+
+def _purowin(lauf, asche, haupt, korrektur="-40", **mehr):
+    """PuroWIN mit 168 h Intervall bis zur Asche, die 6 h am Tag läuft."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    for art, rest in (("asche", asche), ("hauptreinigung", haupt)):
+        stand = {"rest": float(rest), "verlauf": verlauf(rest + 96.0, 6.0, 17)}
+        archiv.pflege_setzen(KESSEL, art, stand)
+    werte = {"39/91": str(asche), "39/92": str(haupt), **mehr}
+    if korrektur is not None:
+        werte["14/75"] = korrektur
+    return _pflege_nach_takt(lauf, archiv, "1414", 25, werte, HEUTE)
+
+
+def test_purowin_meldet_die_hauptreinigung_mit_der_asche(lauf):
+    """Bleiben beim Ablauf der Asche unter 90 % ihres Intervalls, gilt ihr Termin für beide."""
+    b = _purowin(lauf, 85, 130)
+    asche, haupt = b["asche"], b["hauptreinigung"]
+    assert haupt["wert"] == asche["wert"] == 15.0
+    assert haupt["angaben"]["datum"] == asche["angaben"]["datum"]
+    assert haupt["angaben"]["zugleich"] is True
+    # Der Rest bleibt, wie ihn die Steuerung meldet.
+    assert haupt["angaben"]["rest_h"] == 130.0
+
+
+def test_mit_aschetonne_bleibt_die_hauptreinigung_bei_ihrem_zaehler(lauf):
+    haupt = _purowin(lauf, 85, 130, **{"39/57": "0"})["hauptreinigung"]
+    assert haupt["wert"] == 22.0
+    assert "zugleich" not in haupt["angaben"]
+
+
+@pytest.mark.parametrize(
+    ("asche", "haupt", "korrektur", "zugleich"),
+    [
+        (85, 236, "-40", True),  # 151 h unter 151,2 h
+        (85, 237, "-40", False),  # 152 h
+        (85, 210, "20", True),  # 125 h unter 90 % von 140 h
+        (85, 212, "20", False),  # 127 h
+        (85, 80, "-40", False),  # die Hauptreinigung läuft zuerst ab
+        (0, 45, "-40", True),
+        (85, 130, None, False),  # ohne gelesene Betreiberebene
+    ],
+)
+def test_zusammengelegt_wird_nur_unter_der_schwelle(lauf, asche, haupt, korrektur, zugleich):
+    befund = _purowin(lauf, asche, haupt, korrektur)["hauptreinigung"]
+    assert befund["angaben"].get("zugleich", False) is zugleich

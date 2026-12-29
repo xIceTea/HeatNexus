@@ -77,6 +77,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
 - BioWIN: Termine für Reinigung und Wartung liegen bei niedriger Kesselleistung nicht mehr zu früh.
+- PuroWIN: Ohne Aschetonne stimmt der Termin der Hauptreinigung, auch wenn der Kessel sie vorzieht.
 - LogWIN: Bei zu heißem Kessel nennt die Brennerphase „Gebläse aus“ statt „Standby“.
 - BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
 - Anlagenzustand: Ohne Meldungen und ohne Alarmcode der Steuerung steht dort nicht mehr „in Ordnung“.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
 import math
@@ -64,6 +64,8 @@ class Pflege:
     restlaufzeit: str | None = None
     # Geräteklassen, deren Restzähler dem Brennstoff folgt statt den Betriebsstunden.
     nach_menge: tuple[str, ...] = ()
+    # Die Pflege `mit`, bei deren Ablauf der Kessel diese hier gleich mitmeldet.
+    zugleich: dict[str, Any] | None = None
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -586,6 +588,34 @@ def befund(
         "erledigt": _erledigt(eintrag),
     }
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
+
+
+def zusammengelegt(
+    eigene: tuple[form.Befund, dict[str, Any]],
+    fruehere: tuple[form.Befund, dict[str, Any]],
+    anteil: float,
+) -> form.Befund:
+    """Der Termin der früheren Pflege, wenn der Kessel beim Ablauf ihres Zählers beide meldet.
+
+    Dafür bleibt beim Ablauf weniger als `anteil` des früheren Intervalls übrig.
+    """
+    (befund_, eintrag), (frueher, stand) = eigene, fruehere
+    rest, ablauf, voll = (
+        zahl(eintrag.get("rest")),
+        zahl(stand.get("rest")),
+        zahl(stand.get("hoechst")),
+    )
+    korrektur, datum = zahl(eintrag.get("korrektur")), frueher.angaben.get("datum")
+    if rest is None or ablauf is None or voll is None or korrektur is None or not datum:
+        return befund_
+    # Der Kessel vergleicht mit dem Intervall ohne Korrektur; eine Verlängerung wird herausgerechnet,
+    # nach einer Verkürzung bleibt es beim kleineren Wert.
+    intervall = voll / max(1.0, 1 + korrektur / 100)
+    if not 0 < rest - ablauf < anteil * intervall:
+        return befund_
+    angaben = {k: v for k, v in befund_.angaben.items() if k not in ("ueber_jahr", "ruht")}
+    angaben |= {"datum": datum, "zugleich": True}
+    return replace(frueher, art=befund_.art, angaben=angaben)
 
 
 def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object) -> list[str]:
