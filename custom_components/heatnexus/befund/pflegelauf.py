@@ -47,7 +47,7 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             # Im Sommer läuft der Kessel zu wenig; dann bleibt das zuletzt gelernte Verhältnis stehen.
             if je_stunde := pflege.je_betriebsstunde(neu.get("verlauf") or {}, tage, heute):
                 neu["je_stunde"] = je_stunde
-        if z.zugleich:
+        if z.zugleich and z.pflege.zugleich:
             korrektur = get_oid_value(coordinator, z.pflege.zugleich["korrektur"], z.prefix)
             if korrektur is not None:
                 neu["korrektur"] = korrektur

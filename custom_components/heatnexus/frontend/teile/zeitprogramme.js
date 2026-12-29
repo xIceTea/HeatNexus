@@ -753,7 +753,6 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /** Eine Zeile zum Aufklappen: heute „Schaltzeiten“ mit den Tagen, sonst die Tage mit einem schmalen Balken. */
   _tageszeile(reihe, grenzen, { heute, sprache }, umschalten) {
-    const t = this._t.bind(this);
     const tag = document.createElement("span");
     tag.className = "zp-tagname";
     tag.textContent = reihe.text;
