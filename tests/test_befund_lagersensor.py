@@ -243,6 +243,19 @@ def test_eine_lieferung_loest_die_sperre(bs, anlage):
     assert "lieferung_fehlt" not in angaben
 
 
+def test_ein_hoeherer_gezaehlter_bestand_loest_die_sperre(bs, anlage):
+    """Wer Befüllungen nur unter „Im Lager“ einträgt, lernt bei jedem „Min“ und wird nicht gefragt."""
+    anlage.melden(80, "min", True, 1.4)
+    anlage.liefern(81, 0.0, rest=6.0)
+    anlage.melden(81.5, "min", False, 1.4)
+    anlage.melden(179.5, "min", False, 1.4)
+    anlage.melden(180, "min", True, 1.4)
+    # 4,6 t verbraucht, gerechnet 4,95 t.
+    assert anlage.lager["korrekturen"] == [0.9, pytest.approx(4.6 / 4.95, abs=0.001)]
+    angaben = bs.befund(anlage.lager, anlage.verbrauch(180), tag(180).date()).angaben
+    assert "lieferung_fehlt" not in angaben
+
+
 def test_min_vor_der_ersten_lieferung_setzt_nur_den_bestand(bs):
     a = Anlage(bs)
     a.melden(0, "min", False, 1.4)

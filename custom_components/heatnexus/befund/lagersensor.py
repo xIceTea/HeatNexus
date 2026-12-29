@@ -82,12 +82,17 @@ def bewerten(
 
 
 def gesperrt(lager: dict[str, Any]) -> bool:
-    """„Min“ zählt einmal je Lieferung: Seit der letzten Buchung kam keine Menge dazu."""
+    """„Min“ zählt einmal je Lieferung: Seit der letzten Buchung kam keine Menge dazu.
+
+    Ein gezählter Bestand über dem bei „Min“ ist auch eine Befüllung.
+    """
+    gezaehlt = 0.0
     for eintrag in reversed(lager.get("lieferungen") or []):
         if (eintrag.get("menge") or 0) > 0:
             return False
         if eintrag.get("gemessen") == "min":
-            return True
+            return gezaehlt <= eintrag["rest"]
+        gezaehlt = max(gezaehlt, eintrag.get("rest") or 0.0)
     return False
 
 
