@@ -1,0 +1,363 @@
+{
+ "hinweis": "Solar ES und IO5500. Konstruiert, kein Sondenabzug: Ebenen, Instanzen und Namen vom Hersteller. Welche Ebene eine Adresse führt, folgt ihrem Namen; Einheiten und Grenzen sind nicht belegt und fehlen. Für IO5500 sind keine Adressen belegt, seine Ebenen sind leer. Werte sind erfunden.",
+ "struktur": [
+  {
+   "device": {
+    "id": 7
+   },
+   "name": "Knoten 90",
+   "neuronId": "KAT13N090",
+   "nodeId": 90,
+   "programId": "0000002202000000",
+   "subnet": 1,
+   "group": "",
+   "FE01msg": "MB 00I OK",
+   "functions": [
+    {
+     "fctId": 32,
+     "fctType": -1,
+     "lock": false,
+     "name": "Funktion -1-32"
+    }
+   ]
+  },
+  {
+   "nodeId": 20,
+   "neuronId": "KAT13N020",
+   "name": "Knoten 20",
+   "subnet": 1,
+   "functions": [
+    {
+     "fctId": 0,
+     "fctType": 13,
+     "lock": false,
+     "name": "Funktion 13-0"
+    }
+   ],
+   "programId": ""
+  },
+  {
+   "nodeId": 21,
+   "neuronId": "KAT13N021",
+   "name": "Knoten 21",
+   "subnet": 1,
+   "functions": [
+    {
+     "fctId": 0,
+     "fctType": 12,
+     "lock": false,
+     "name": "Funktion 12-0"
+    }
+   ],
+   "programId": ""
+  }
+ ],
+ "funktionen": {
+  "/1/20/0": {
+   "fct_type": 13,
+   "menus": {
+    "106": 3,
+    "107": 3,
+    "108": 3,
+    "109": 3,
+    "111": 3,
+    "112": 3,
+    "116": 3,
+    "117": 3,
+    "118": 1,
+    "119": 1,
+    "120": 1,
+    "121": 1
+   },
+   "datapoints": {
+    "/1/20/0/8/10/0": {
+     "OID": "/1/20/0/8/10/0",
+     "name": "08-010",
+     "groupNr": 8,
+     "memberNr": 10,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "106"
+    },
+    "/1/20/0/8/11/0": {
+     "OID": "/1/20/0/8/11/0",
+     "name": "08-011",
+     "groupNr": 8,
+     "memberNr": 11,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "106"
+    },
+    "/1/20/0/8/12/0": {
+     "OID": "/1/20/0/8/12/0",
+     "name": "08-012",
+     "groupNr": 8,
+     "memberNr": 12,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "106"
+    },
+    "/1/20/0/8/10/1": {
+     "OID": "/1/20/0/8/10/1",
+     "name": "08-010",
+     "groupNr": 8,
+     "memberNr": 10,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "107"
+    },
+    "/1/20/0/8/11/1": {
+     "OID": "/1/20/0/8/11/1",
+     "name": "08-011",
+     "groupNr": 8,
+     "memberNr": 11,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "107"
+    },
+    "/1/20/0/8/12/1": {
+     "OID": "/1/20/0/8/12/1",
+     "name": "08-012",
+     "groupNr": 8,
+     "memberNr": 12,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "107"
+    },
+    "/1/20/0/8/60/0": {
+     "OID": "/1/20/0/8/60/0",
+     "name": "08-060",
+     "groupNr": 8,
+     "memberNr": 60,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "108"
+    },
+    "/1/20/0/8/62/0": {
+     "OID": "/1/20/0/8/62/0",
+     "name": "08-062",
+     "groupNr": 8,
+     "memberNr": 62,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "108"
+    },
+    "/1/20/0/8/63/0": {
+     "OID": "/1/20/0/8/63/0",
+     "name": "08-063",
+     "groupNr": 8,
+     "memberNr": 63,
+     "value": "0",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "108"
+    },
+    "/1/20/0/8/60/1": {
+     "OID": "/1/20/0/8/60/1",
+     "name": "08-060",
+     "groupNr": 8,
+     "memberNr": 60,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "109"
+    },
+    "/1/20/0/8/62/1": {
+     "OID": "/1/20/0/8/62/1",
+     "name": "08-062",
+     "groupNr": 8,
+     "memberNr": 62,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "109"
+    },
+    "/1/20/0/8/63/1": {
+     "OID": "/1/20/0/8/63/1",
+     "name": "08-063",
+     "groupNr": 8,
+     "memberNr": 63,
+     "value": "0",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "109"
+    },
+    "/1/20/0/8/60/2": {
+     "OID": "/1/20/0/8/60/2",
+     "name": "08-060",
+     "groupNr": 8,
+     "memberNr": 60,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "111"
+    },
+    "/1/20/0/8/62/2": {
+     "OID": "/1/20/0/8/62/2",
+     "name": "08-062",
+     "groupNr": 8,
+     "memberNr": 62,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "111"
+    },
+    "/1/20/0/8/63/2": {
+     "OID": "/1/20/0/8/63/2",
+     "name": "08-063",
+     "groupNr": 8,
+     "memberNr": 63,
+     "value": "0",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "111"
+    },
+    "/1/20/0/8/60/3": {
+     "OID": "/1/20/0/8/60/3",
+     "name": "08-060",
+     "groupNr": 8,
+     "memberNr": 60,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "112"
+    },
+    "/1/20/0/8/62/3": {
+     "OID": "/1/20/0/8/62/3",
+     "name": "08-062",
+     "groupNr": 8,
+     "memberNr": 62,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "112"
+    },
+    "/1/20/0/8/63/3": {
+     "OID": "/1/20/0/8/63/3",
+     "name": "08-063",
+     "groupNr": 8,
+     "memberNr": 63,
+     "value": "0",
+     "timestamp": "2026-01-01 00:00:00",
+     "_menu": "112"
+    },
+    "/1/20/0/0/14/0": {
+     "OID": "/1/20/0/0/14/0",
+     "name": "00-014",
+     "groupNr": 0,
+     "memberNr": 14,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "116"
+    },
+    "/1/20/0/1/14/0": {
+     "OID": "/1/20/0/1/14/0",
+     "name": "01-014",
+     "groupNr": 1,
+     "memberNr": 14,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "116"
+    },
+    "/1/20/0/2/30/0": {
+     "OID": "/1/20/0/2/30/0",
+     "name": "02-030",
+     "groupNr": 2,
+     "memberNr": 30,
+     "value": "0.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "116"
+    },
+    "/1/20/0/0/14/1": {
+     "OID": "/1/20/0/0/14/1",
+     "name": "00-014",
+     "groupNr": 0,
+     "memberNr": 14,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "117"
+    },
+    "/1/20/0/1/14/1": {
+     "OID": "/1/20/0/1/14/1",
+     "name": "01-014",
+     "groupNr": 1,
+     "memberNr": 14,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "117"
+    },
+    "/1/20/0/2/30/1": {
+     "OID": "/1/20/0/2/30/1",
+     "name": "02-030",
+     "groupNr": 2,
+     "memberNr": 30,
+     "value": "0.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "117"
+    },
+    "/1/20/0/0/61/0": {
+     "OID": "/1/20/0/0/61/0",
+     "name": "00-061",
+     "groupNr": 0,
+     "memberNr": 61,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "118"
+    },
+    "/1/20/0/0/61/1": {
+     "OID": "/1/20/0/0/61/1",
+     "name": "00-061",
+     "groupNr": 0,
+     "memberNr": 61,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "119"
+    },
+    "/1/20/0/0/61/2": {
+     "OID": "/1/20/0/0/61/2",
+     "name": "00-061",
+     "groupNr": 0,
+     "memberNr": 61,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "120"
+    },
+    "/1/20/0/0/61/3": {
+     "OID": "/1/20/0/0/61/3",
+     "name": "00-061",
+     "groupNr": 0,
+     "memberNr": 61,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "121"
+    }
+   },
+   "root_status": 200,
+   "menu_fehler": {}
+  },
+  "/1/21/0": {
+   "fct_type": 12,
+   "menus": {
+    "116": 0,
+    "117": 0,
+    "118": 0
+   },
+   "datapoints": {},
+   "root_status": 200,
+   "menu_fehler": {}
+  }
+ },
+ "einzel": {},
+ "objekte": {},
+ "endpunkte": {
+  "/api/1.0/info/deviceinfo": [
+   {
+    "device": "MB66xx",
+    "version": "0.0"
+   },
+   200
+  ]
+ },
+ "verzoegerung_s": 0
+}

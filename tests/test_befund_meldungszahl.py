@@ -137,3 +137,21 @@ def test_ohne_antwort_des_stoerspeichers_wird_nicht_gezaehlt(vorhanden):
     archiv = _archiv()
     assert not _messen(_anlage(vorhanden=vorhanden, code="346"), archiv)
     assert archiv.meldungen_seit is None
+
+
+def test_eine_info_ohne_kennbuchstaben_zaehlt_nicht_als_stoerung():
+    """Fehlt im Störspeicher die Art, entscheidet der Code: 524 ist „Wartung“, 346 ein Fehler."""
+    archiv = _archiv()
+    eintraege = [_eintrag("2026-12-19 08:00:00", code, "") for code in (524, 346)]
+    anlage = _anlage(eintraege)
+    _messen(anlage, archiv)
+    assert [z["code"] for z in _liste(anlage, archiv)["zeilen"]] == ["Fehler 346"]
+
+
+def test_eine_info_im_alarmcode_zaehlt_nicht_als_stoerung():
+    """`2/0` Alarmcode 524 ist „Wartung“, eine Info; der Störspeicher zählt sie auch nicht."""
+    archiv = _archiv()
+    _messen(_anlage(vorhanden=False, code="524"), archiv)
+    assert archiv.meldungen == {}
+    _messen(_anlage(vorhanden=False, code="346"), archiv)
+    assert [e[1:3] for e in archiv.meldungen[HEUTE.isoformat()]] == [["E", 346]]

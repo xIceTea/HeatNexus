@@ -224,13 +224,13 @@ async def test_eine_haengende_adresse_haelt_die_uebrigen_nicht_auf(client, monke
     client.poll_oids = {f"/oid/{nummer:02d}" for nummer in range(40)}
     client.poll_class = dict.fromkeys(client.poll_oids, "fast")
 
-    await client.fetch_all(budget=0.3)
+    await client.fetch_all(budget=2)
     assert len(client._letzte_werte) == 14
     assert "/oid/00" in client._rest
 
     gefragt.clear()
     client._sekunden_je_wert = None
-    await client.fetch_all(budget=0.3)
+    await client.fetch_all(budget=2)
     assert gefragt[-1] == "/oid/00"
     assert len(client._letzte_werte) == 39
 

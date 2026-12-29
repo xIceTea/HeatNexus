@@ -22,12 +22,13 @@ _PAUSE = frozenset({Zustand.PAUSIERT, Zustand.FENSTER})
 
 
 def gestoert(laufzeit: Laufzeit) -> bool:
-    """Die Steuerung lehnt Eingriffe ab, oder die Sicherheitsregel greift."""
+    """Die Steuerung lehnt Eingriffe ab, oder die Sicherheitsregel greift; im Beobachten greift sie nicht."""
     if laufzeit.steller.auswahl_fehlt:
         return True
     gesperrt = laufzeit.steller.stand.gesperrt_bis
     bis = dt_util.parse_datetime(gesperrt) if gesperrt else None
-    return laufzeit.zustand == Zustand.SICHERHEIT or (bis is not None and bis > dt_util.now())
+    sicherheit = laufzeit.zustand == Zustand.SICHERHEIT and not laufzeit.beobachten
+    return sicherheit or (bis is not None and bis > dt_util.now())
 
 
 def eingriffe_heute(laufzeit: Laufzeit) -> int:

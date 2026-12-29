@@ -43,7 +43,7 @@ export const DIALOG = `
   /* Der Schatten sagt, dass darüber noch Inhalt liegt. */
   .dialog.scrollt:not(.automatik-dialog) > .dialog-leiste, .dialog.scrollt > .d-inhalt > .dialog-leiste { box-shadow: var(--hn-schatten-leiste); }
   .dialog-taste {
-    padding: 9px 16px; border-radius: var(--hn-radius-taste); font: inherit; font-weight: 600;
+    min-height: 44px; padding: 9px 16px; border-radius: var(--hn-radius-taste); font: inherit; font-weight: 600;
     cursor: pointer; color: inherit;
     background: var(--hn-flaeche);
     border: 1px solid var(--hn-linie);
