@@ -61,6 +61,7 @@ KANNFELDER = (
     "AUS_STOERSPEICHER",
     "STATUSZEILEN",
     "BEHAELTER",
+    "OHNE_BEHAELTER",
     "FUELLGRAD",
     "BEDINGUNGEN",
     "TABELLEN",
@@ -346,6 +347,10 @@ WAEHLBAR: dict[int, dict[str, tuple[int, ...]]] = {
 # Füllstand im Schaubild: Vorratsbehälter in Stufen oder in Prozent.
 BEHAELTER: dict[int, str] = {
     m.FCT_TYPE: m.BEHAELTER for m in MODULE if getattr(m, "BEHAELTER", None)
+}
+# Adresse und Wert der Einstellung, mit der die Baureihe ohne Vorratsbehälter läuft.
+OHNE_BEHAELTER: dict[int, tuple[str, int]] = {
+    m.FCT_TYPE: m.OHNE_BEHAELTER for m in MODULE if getattr(m, "OHNE_BEHAELTER", None)
 }
 FUELLGRAD: dict[int, str] = {
     m.FCT_TYPE: m.FUELLGRAD for m in MODULE if getattr(m, "FUELLGRAD", None)

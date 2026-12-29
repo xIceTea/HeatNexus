@@ -380,6 +380,7 @@ class WindhagerHttpClient(
         "_vollstaendig",
         "_struktur",
         "_schaltstand",
+        "ohne_behaelter",
         "lon",
         "bus_fehlt",
         "mit_adressraum",

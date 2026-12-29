@@ -1056,6 +1056,7 @@ class ErkennungMixin:
             "zusatzkandidaten": list(self.zusatzkandidaten),
             "struktur": list(self._struktur) if self._struktur is not None else None,
             "schaltstand": self._schaltstand,
+            "ohne_behaelter": sorted(self.ohne_behaelter),
             "aufgenommen_geprueft": sorted(self.aufgenommen_geprueft),
             "modbus_typen": dict(self.modbus_typen),
             "lon": self.lon and not self.bus_fehlt,
@@ -1090,6 +1091,7 @@ class ErkennungMixin:
         schaltstand = data.get("schaltstand")
         self._schaltstand = schaltstand if isinstance(schaltstand, dict) else None
         self._schalt_kandidat = self._schalt_gemeldet = None
+        self.ohne_behaelter = frozenset(data.get("ohne_behaelter") or ())
         # Die Auswahl kann sich seit dem Speichern geändert haben.
         for d in self.devices:
             if d.get("type") in self.ZUSATZTYPEN:

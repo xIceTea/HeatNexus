@@ -108,6 +108,8 @@ class MetadatenMixin:
     _schalt_gemeldet: list[str] | None = None
     # Adressen aus `geraete.NACHSUCHEN`, die schon ein Einlesen ausgelöst haben; jede nur einmal.
     _nachsuche_ausgeloest: frozenset[str] = frozenset()
+    # Die Adressen „Vorratsbehälter Status“ der Kessel, die belegt keinen Behälter haben.
+    ohne_behaelter: frozenset[str] = frozenset()
     # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
     _programm_gescheitert: Mapping[str, int] = MappingProxyType({})
 
@@ -145,6 +147,7 @@ class MetadatenMixin:
                 kept.append(d)
         self.devices = kept
         self.oids -= missing
+        await self._behaelter_pruefen(meta)
         await self._nachbearbeiten(meta)
         self._wurzel_luecken_ueberbruecken()
 
@@ -209,6 +212,31 @@ class MetadatenMixin:
         }
         teile |= {p for p in self._wurzel_luecken if d.get("device_id") == self._geraetekennung(p)}
         return teile
+
+    async def _behaelter_pruefen(self, meta: dict) -> None:
+        """Kessel ohne Vorratsbehälter merken; ihr Behälterstatus meldet dauernd einen Fehler.
+
+        Bleibt die Einstellung ohne Antwort, gilt das letzte Ergebnis weiter.
+        """
+        ohne: set[str] = set()
+        for d in self.devices:
+            oid, fct = d.get("oid"), d.get("fct_type")
+            regel = geraete.OHNE_BEHAELTER.get(fct)
+            if regel is None or self._kennung_aus_oid(oid) != geraete.BEHAELTER.get(fct):
+                continue
+            quelle = f"{self._praefix_aus_oid(oid)}/{regel[0]}/0"
+            luecken: set[str] = set()
+            if quelle not in meta:
+                # Die Einstellung steht nur in der Werksebene; ohne diese Ebene kostet sie je Einlesen eine Anfrage.
+                gelesen, _fehlt, luecken = await self._metadaten_lesen([quelle])
+                meta = {**meta, **gelesen}
+            if quelle in luecken:
+                fehlt_belegt = oid in self.ohne_behaelter
+            else:
+                fehlt_belegt = geraete.schaltwert(meta.get(quelle)) == regel[1]
+            if fehlt_belegt:
+                ohne.add(oid)
+        self.ohne_behaelter = frozenset(ohne)
 
     async def _metadaten_lesen(self, offen: list[str]) -> tuple[dict, set[str], set[str]]:
         """Metadaten einzeln lesen: zurück kommen Metadaten, fehlende Adressen und Lücken.

@@ -459,6 +459,8 @@ def _kasten(
     # Temperatur darunterlegt – sonst deckt sie die Zeichnung zu.
     # Den gezeichneten Brennstoff ersetzt die Oberfläche, sobald sie den Behälter selbst füllt.
     zusatz = {"vorrat": "0"} if modul.get("behaelter") or modul.get("fuellgrad") else {}
+    if modul.get("ohne_behaelter"):
+        zusatz["behaelter"] = "none"
     if (masse := SPEICHER_ARTEN.get(art)) is not None:
         zusatz["koerper"] = "none" if hat_speicherfarbe(modul) else masse["fuellung"]
     inhalt = aus_datei(

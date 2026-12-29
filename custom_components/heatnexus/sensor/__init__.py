@@ -282,6 +282,9 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
+        # Ohne Vorratsbehälter gibt es keinen Stand; auch der gespeicherte Zustand gilt dann nicht.
+        if self._oid in getattr(self.coordinator.client, "ohne_behaelter", ()):
+            return None
         raw = self.int_value
         if raw is None:
             return self.letzter_zustand

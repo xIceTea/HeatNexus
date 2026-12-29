@@ -214,6 +214,17 @@ def _pumpenmodule(beschreibungen: list[dict[str, Any]]) -> frozenset[str]:
     )
 
 
+def _ohne_behaelter(hass: HomeAssistant) -> frozenset[str]:
+    """Die Geräte der Kessel, die belegt keinen Vorratsbehälter haben."""
+    return frozenset(
+        b["device_id"]
+        for coordinator in _koordinatoren(hass)
+        if (ohne := getattr(getattr(coordinator, "client", None), "ohne_behaelter", None))
+        for b in (coordinator.data or {}).get("devices", [])
+        if b.get("device_id") and b.get("oid") in ohne
+    )
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -358,6 +369,7 @@ class _Lesestand:
     angeboten: dict[str, list[int]]
     nachtrag: dict[str, dict[str, Any]]
     pumpenmodule: frozenset[str]
+    ohne_behaelter: frozenset[str]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -371,6 +383,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         angeboten=_angeboten(beschreibungen),
         nachtrag=_nachtrag(beschreibungen),
         pumpenmodule=_pumpenmodule(beschreibungen),
+        ohne_behaelter=_ohne_behaelter(hass),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -402,6 +415,7 @@ def _teil(entry_id: str, geraet: Any, kennung: str, stand: _Lesestand) -> dict[s
         "kesselart_wahl": kesselart,
         "kesselwert_wahl": kesselwert,
         "modulpumpe_wahl": modulpumpe,
+        "ohne_behaelter": kennung in stand.ohne_behaelter,
         "entitaeten": [],
     }
 
@@ -495,6 +509,11 @@ def _entitaeten_einsortieren(
                 continue
             # Abgeschaltete und ausgeblendete bleiben im Register; eine Wahl, die an ihnen hängt, bleibt stehen.
             ruhend = eintrag.disabled_by is not None or eintrag.hidden_by is not None
+            # Ohne Vorratsbehälter gilt dessen Status wie abgeschaltet.
+            if teil["ohne_behaelter"] and gnmn(eintrag.unique_id) == geraete.BEHAELTER.get(
+                teil["fct_type"]
+            ):
+                ruhend = True
             ziel = teil.setdefault("ruhend", []) if ruhend else teil["entitaeten"]
             ziel.append(_entitaet(hass, eintrag, stand))
 

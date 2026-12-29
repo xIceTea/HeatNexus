@@ -87,6 +87,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Nach dem Update erscheinen auch Programme, die eine Störung dauerhaft ausgeblendet hatte ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme: Scheitert das Einlesen eines Programms an der Steuerung, folgt ein neuer Versuch ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme: Der offene Reiter zeigt neu gelesene Programme ohne Reiterwechsel ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
+- PuroWIN: Mit reiner Direktschnecke erscheint kein Vorratsbehälter und kein Behälterfehler mehr.
 - Schaubild: Ohne Transferpumpe zeigt der Puffer in der Mitte nicht mehr 0 °C.
 - Panel: Leere Reiter melden nicht mehr „Die Steuerung antwortet nicht“, obwohl sie antwortet.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.

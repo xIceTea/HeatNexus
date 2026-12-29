@@ -677,6 +677,7 @@ def _hauptmodul(
         # Füllstand des Vorratsbehälters: in Stufen (PuroWIN) oder in Prozent (BioWIN).
         "behaelter": _an_adresse(teil, geraete.BEHAELTER) if art == "kessel" else None,
         "fuellgrad": _an_adresse(teil, geraete.FUELLGRAD) if art == "kessel" else None,
+        "ohne_behaelter": bool(teil.get("ohne_behaelter")),
     }
 
 

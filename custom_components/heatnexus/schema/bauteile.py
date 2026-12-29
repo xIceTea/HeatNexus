@@ -99,9 +99,10 @@ def _ids_eindeutig(fragment: str, praefix: str) -> str:
 #            wenn die Oberfläche die gemessene Schichtung darunterlegt.
 # `vorrat`   Deckkraft des gezeichneten Brennstoffs im Vorratsbehälter: `0`,
 #            wenn die Oberfläche den gemeldeten Füllstand darüberlegt.
-ZUSATZ_PLATZHALTER = frozenset({"koerper", "vorrat"})
+# `behaelter` Anzeige des Vorratsbehälters: `none` an einem Kessel ohne Behälter.
+ZUSATZ_PLATZHALTER = frozenset({"koerper", "vorrat", "behaelter"})
 # Was gilt, solange der Aufrufer nichts anderes einsetzt.
-ZUSATZ_STANDARD = {"vorrat": "1"}
+ZUSATZ_STANDARD = {"vorrat": "1", "behaelter": "inline"}
 
 
 # Der Punkt in der Glutfarbe, den jede Kesselzeichnung trägt: im Bild eine rote
