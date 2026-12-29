@@ -410,13 +410,14 @@ def test_die_taste_setzt_den_rest_auf_das_intervall():
     eintrag = pflege.laufzeit_erledigt({"rest": 3.0}, HEUTE, 500.0)
 
     assert eintrag["rest"] == 500.0
-    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste"}]
+    voll = {"rest": 500.0, "gelaufen": 0.0}
+    assert eintrag["erledigt"] == [{"tag": "2026-12-20", "quelle": "taste", "setzpunkt": voll}]
 
 
 def test_der_rest_steht_hoechstens_auf_dem_intervall():
     from custom_components.heatnexus.befund import pflege
 
-    assert pflege.laufzeit_stand({}, 800.0, HEUTE, 500.0)["rest"] == 500.0
+    assert pflege.laufzeit_gesetzt({}, 800.0, HEUTE, 500.0)["rest"] == 500.0
     # Kleineres Intervall: Der Rest folgt beim nächsten Takt der neuen Obergrenze.
     assert pflege.laufzeit_abziehen({"rest": 450.0}, 0.0, HEUTE, 300.0)["rest"] == 300.0
 
@@ -462,7 +463,7 @@ async def test_abgewaehlte_entitaeten_verschwinden_still(hass):
     from custom_components.heatnexus import async_migrate_entry, waermequelle
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(iter(eintrag.subentries.values()))
     register = er.async_get(hass)
@@ -491,7 +492,7 @@ async def test_eine_entfernte_quelle_raeumt_alle_ihre_entitaeten(hass):
     from custom_components.heatnexus.befund import quellenziele
     from custom_components.heatnexus.const import CONF_QUELLEN, DOMAIN
 
-    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}})
+    eintrag = _mock_eintrag(hass, {"192.0.2.10": {CONF_QUELLEN: [KESSEL]}}, minor_version=1)
     await async_migrate_entry(hass, eintrag)
     sub = next(iter(eintrag.subentries.values()))
     register = er.async_get(hass)

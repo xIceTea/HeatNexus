@@ -266,7 +266,7 @@ export const EinstellungsfelderMixin = (Basis) =>
         const erster = eintrag === feld.auswahl[0];
         if (anzahl === 1) klein(this._t(erster ? "1 Wert" : "1 Wert mehr"));
         else if (anzahl) klein(this._tMit(erster ? "{n} Werte" : "{n} Werte mehr", { n: anzahl }));
-        else if (anzahl === null) klein(this._t("HeatNexus liest sie nach dem Speichern ein."));
+        else if (anzahl === null) klein(this._t("HeatNexus liest diese Werte nach dem Speichern ein."));
         return zeilen;
       }
       const entspricht = eintrag.wert === "automatisch" && feld.auswahl.find(({ wert }) => wert === stand.automatisch);

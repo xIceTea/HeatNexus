@@ -62,7 +62,7 @@ ergebnis.fokus = karte.querySelectorAll(".strang-reihe").map((fenster) => ({
 }));
 // Die erste Grafik ist die geschnittene Zeichnung, die zweite trägt die Namen der Reihe.
 const namenIn = (bild) => [...decodeURIComponent(bild.src).matchAll(/<text[^>]*>(.*?)<\/text>/g)]
-  .map((treffer) => treffer[1].replace(/<\/tspan><tspan[^>]*>/g, " ").replace(/<[^>]*>/g, ""));
+  .map((treffer) => treffer[1].split(/<[^>]*>/).filter(Boolean).join(" "));
 ergebnis.namen = karte.querySelectorAll(".strang-reihe").map((fenster) => ({
   bilder: fenster.querySelectorAll("img").map(namenIn),
   geschnitten: fenster.children[0].className,

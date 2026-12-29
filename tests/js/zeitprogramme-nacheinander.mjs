@@ -97,10 +97,23 @@ flaeche.hass = { ...flaeche._hass, states: { [PROGRAMM]: { entity_id: PROGRAMM, 
 antworten(true);
 await abwarten();
 zeit.zeitLaufenLassen();
+const danach = wurzel.querySelector(".zp-zeileneditor");
+befund.entwurfNachEigenem = danach ? [...danach.querySelectorAll(".zp-wert")].pop().value : "";
 zeileSpeichern(1, 23);
 await abwarten();
 befund.aufrufeDanach = aufrufe.length;
 befund.danach = [tagwert(aufrufe[aufrufe.length - 1], "Mo"), tagwert(aufrufe[aufrufe.length - 1], "Sa")];
+
+// Angenommen, aber noch nicht zurückgelesen: Auch dann schreibt nichts über die erste Änderung hinweg.
+const vorgang = { kennung: PROGRAMM };
+const vorherWartend = flaeche._wartend;
+flaeche._wartend = [vorgang];
+befund.unbestaetigt = flaeche._zpUnterwegs(PROGRAMM);
+// Ein Neuaufbau, etwa beim Wechsel des Reiters, hebt den Schutz nicht auf.
+flaeche._wartend = [vorgang, { anzeige: null }];
+flaeche._aufbauen();
+befund.nachNeuaufbau = flaeche._wartend.length === 1 && flaeche._zpUnterwegs(PROGRAMM);
+flaeche._wartend = vorherWartend;
 
 // Lehnt die Steuerung ab, steht der Editor mit den Eingaben wieder da.
 befund.geschlossenBisZurAntwort = !wurzel.querySelector(".zp-zeileneditor");
@@ -113,13 +126,13 @@ befund.ablehnung = wieder ? String(wieder.querySelector(".zp-meldung").textConte
 // Ohne Antwort steht dort, dass der Stand offen ist; dasselbe gilt für das ganze Programm.
 flaeche._zpOffen = null;
 const ganz = () => wurzel.querySelectorAll(".zp-dialog").at(-1);
-const betont = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("betont"));
+const haupttaste = () => ganz().querySelectorAll(".dialog-taste").find((taste) => taste.classList.contains("akzent"));
 flaeche._zeitprogrammBearbeiten(programm, document.createElement("div"));
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 const letzterWert = [...ganz().querySelectorAll(".zp-wert")].at(-1);
 letzterWert.value = "24";
 letzterWert.ausloesen("change");
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 await abwarten();
 befund.dialogZuBisZurAntwort = !ganz();
 abweisen(Object.assign(new Error("Zeit abgelaufen"), { translation_key: "schreiben_nicht_erreichbar" }));
@@ -128,7 +141,7 @@ befund.dialogWieder = ganz() ? [...ganz().querySelectorAll(".zp-wert")].at(-1).v
 befund.dialogHinweis = ganz() ? String(ganz().querySelector(".zp-meldung").textContent || "") : "";
 
 // Wer das Panel inzwischen verlassen hat, bekommt kein Fenster hinter der neuen Seite.
-betont().ausloesen("click");
+haupttaste().ausloesen("click");
 await abwarten();
 flaeche.disconnectedCallback();
 abweisen(new Error("abgelehnt"));

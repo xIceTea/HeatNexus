@@ -636,4 +636,50 @@ const abschaltungen = (gerufen) =>
   faelle.push("Antwort des Abschaltens verloren: Betriebswahl trotzdem zurück");
 }
 
+// --- Abbrechen und gleich neu laden: Das Nachsetzen beendet die neue Ladung nicht ---
+{
+  const { element, taste, gerufen } = panelBauen({ laedt: true, optionen: ["Standby", "Programm 1", "WW-Betrieb"] });
+  element._wahlVorLadung[BETRIEBSWAHL] = "Programm 1";
+  taste.ausloesen("click");
+  await abwarten();
+  // Die Anlage hat abgebrochen; der zweite Druck startet neu, bevor das Nachsetzen prüft.
+  element._hass.states[BETRIEBSART].state = "Heizbetrieb";
+  element._hass.states[LADEPUMPE].state = "off";
+  element._ladungAnnahmen = {};
+  element._bindungen.forEach((binden) => binden());
+  taste.ausloesen("click");
+  await abwarten();
+  if (!gerufen.some((r) => r.dienst === "turn_on")) throw new Error("der zweite Druck startete nicht");
+  element._hass.states[BETRIEBSART].state = "Warmwasser Einmalladung";
+  for (let runde = 0; runde < 4; runde++) {
+    zeit.zeitLaufenLassen();
+    await abwarten();
+  }
+  if (abschaltungen(gerufen) !== 1) throw new Error("das Nachsetzen beendete die neue Ladung");
+  faelle.push("Abbruch, dann Neustart: neue Ladung läuft weiter");
+}
+
+// --- Start aus Standby scheitert: Die Betriebswahl geht zurück ---------------
+{
+  const { element, taste, gerufen } = panelBauen({
+    laedt: false,
+    optionen: ["Standby", "Programm 1", "WW-Betrieb"],
+    zusatz: { betriebswahl_aus: "^standby", betriebswahl_ww: "^ww" },
+  });
+  element._hass.states[BETRIEBSWAHL].state = "Standby";
+  const dienst = element._hass.callService;
+  element._hass.callService = async (bereich, name, daten) => {
+    if (name === "turn_on") throw new Error("abgelehnt");
+    return dienst(bereich, name, daten);
+  };
+  const warnen = console.warn;
+  console.warn = () => {};
+  taste.ausloesen("click");
+  await abwarten();
+  console.warn = warnen;
+  const wahl = gerufen.filter((r) => r.dienst === "select_option").map((r) => r.daten.option);
+  if (wahl.join() !== "WW-Betrieb,Standby") throw new Error(`nach gescheitertem Start: ${wahl.join()}`);
+  faelle.push("gescheiterter Start aus Standby: Betriebswahl zurück");
+}
+
 console.log(JSON.stringify({ faelle }, null, 1));

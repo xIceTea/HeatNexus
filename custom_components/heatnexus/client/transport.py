@@ -25,6 +25,7 @@ from ..const import (
     ANFRAGE_TIMEOUT,
     FETCH_CONCURRENCY,
     GATEWAY_FEHLER,
+    LESE_TIMEOUT,
     LESE_WIEDERHOLBAR,
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
@@ -181,6 +182,7 @@ class TransportMixin:
     _zusatz_angenommen: bool = False
     _schreibfolgen: dict[str, asyncio.Lock]
     _nachtraege: dict[str, GesendeterStand]
+    _rueckschritte: set[str]
     zurueckgehalten: set[str]
     # Zugang, Warteschlangen und Zähler; `kern.py` legt sie an.
     host: str
@@ -236,8 +238,11 @@ class TransportMixin:
 
     @property
     def basis(self) -> str:
-        """Anfang jeder URL an die Steuerung."""
-        return f"http://{netzadresse(self.host, self.port)}"
+        """Anfang jeder URL an die Steuerung.
+
+        Klein geschrieben: Die Anmeldung gilt sonst nicht für Adressen, die `yarl` nicht selbst umschreibt.
+        """
+        return f"http://{netzadresse(self.host, self.port)}".lower()
 
     # Codepages für Antworten, die kein UTF-8 sind. cp1252 liest die Umlaute der DOS-Codepage
     # cp850 (0x81–0x9A, „ß" auf 0xE1) ohne Fehler als Satzzeichen; es gilt die Deutung mit den
@@ -443,7 +448,9 @@ class TransportMixin:
             return None
         # Rohe Zeichenkette behalten, sonst gehen Nachkommastellen verloren;
         # die Entitäten zerlegen den Wert selbst.
-        return str(value)
+        roh = str(value)
+        # Kein Messwert. Nur als Wort: Ein Hextext wie `01E40000` ist für Python ebenfalls unendlich.
+        return None if roh.strip().lower().lstrip("+-") in ("nan", "inf", "infinity") else roh
 
     async def _fetch_oid(self, oid):
         """Einen Wert lesen; Rückgabe ``(oid, Wert oder None)``.
@@ -515,7 +522,18 @@ class TransportMixin:
         """
         if gnmn_aus_oid(oid) not in schreibsperre.NUR_AUFWAERTS:
             return False
+        return self._speicher_moeglich()
+
+    def _speicher_moeglich(self) -> bool:
         return not self.geraeteinfo or hat_zwischenspeicher(self.geraeteinfo)
+
+    async def datapoint_vom_bus(self, oid) -> tuple[object, int]:
+        """Ein Wert, wie er jetzt am Modul steht; lehnt die Steuerung `cacheCtl=0` ab, ohne den Zusatz."""
+        if self._speicher_moeglich():
+            data, status = await self._datapoint_holen(oid, "?cacheCtl=0")
+            if status in ZUSATZ_NICHT_ABGELEHNT:
+                return data, status
+        return await self._datapoint_holen(oid)
 
     async def _datapoint_holen(self, oid, zusatz: str = "") -> tuple[object, int]:
         """GET auf `datapoint`; 502 und 503 werden nach kurzer Pause einmal wiederholt.
@@ -524,7 +542,7 @@ class TransportMixin:
         """
         url = f"{self.basis}/api/1.0/datapoint{oid}{zusatz}"
         for versuch in range(LESE_WIEDERHOLUNGEN + 1):
-            data, status = await self._get(url, self._poll_semaphore)
+            data, status = await self._get(url, self._poll_semaphore, frist=LESE_TIMEOUT)
             if status not in LESE_WIEDERHOLBAR or versuch == LESE_WIEDERHOLUNGEN:
                 break
             await asyncio.sleep(LESE_WIEDERHOLPAUSE_S)
@@ -746,6 +764,9 @@ class TransportMixin:
         if gemeldet:
             # Ein früher geschriebener Stand läge sonst bis zu seinem Ablauf über dem neuen.
             self._vorgemerkt.pop(oid, None)
+            if zurueck:
+                # Der kleinere Stand ist gewollt und gilt mit der ersten Lesung.
+                self._rueckschritte.add(oid)
         if self.nach_dem_nachtrag is not None and (gemeldet or zurueck):
             # Verbucht wird genau das Geschriebene; was die Anlage dabei zählte, bleibt Zuwachs.
             sprung = round(offen.ziel - offen.stand, 6) if gemeldet else RUECKNAHME_UNGEKLAERT
@@ -898,7 +919,8 @@ class TransportMixin:
         {"value": [{"weekdays": [...], "switchPoints": [{"time","value"}...]}]}.
         """
         try:
-            async with self._anfrage("GET", self._object_url(full_oid)) as ret:
+            frist = aiohttp.ClientTimeout(total=LESE_TIMEOUT)
+            async with self._anfrage("GET", self._object_url(full_oid), timeout=frist) as ret:
                 status = ret.status
                 raw = await ret.read()
             try:

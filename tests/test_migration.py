@@ -811,6 +811,19 @@ def test_ein_belegtes_ziel_bleibt_beim_alten_namen(migration, hass):
     assert registry.async_get("sensor.beispielhaus_musterkessel_abgas") is not None
 
 
+def test_ein_ziel_ohne_registereintrag_gilt_als_belegt(migration, hass):
+    """Eine Vorlage in YAML hat ohne `unique_id` nur einen Zustand; die übrigen IDs ziehen um."""
+    hass.states.async_set("sensor.keller_musterkessel_abgas", "1")
+    eintrag, registry = _steuerung_mit_entitaeten(
+        hass, "beispielhaus_musterkessel_abgas", "beispielhaus_musterkessel_puffer"
+    )
+
+    umbenannt = migration.entity_ids_umbenennen(hass, eintrag, "Beispielhaus", "Keller")
+
+    assert list(umbenannt) == ["sensor.beispielhaus_musterkessel_puffer"]
+    assert registry.async_get("sensor.beispielhaus_musterkessel_abgas") is not None
+
+
 def test_ein_fremdes_geraet_mit_gleichem_anfang_bleibt(migration, hass):
     """Nur Geräte, deren Name mit der alten Bezeichnung beginnt, gehören zu dieser Steuerung."""
     eintrag, _ = _steuerung_mit_entitaeten(hass, "beispiel_musterkessel_abgas")

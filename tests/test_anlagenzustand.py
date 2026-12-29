@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -42,10 +43,37 @@ def test_ohne_besonderes_ist_die_anlage_in_ordnung(modul):
     assert modul.ermitteln(_daten(), BESCHREIBUNGEN, True)[0] == "in_ordnung"
 
 
+def test_ohne_meldungsstand_gibt_es_keine_entwarnung(modul):
+    """Ein Gateway ohne Meldungen und ohne Störspeicher sagt nichts über Störungen."""
+    stumm = _daten() | {"status": {}}
+    zustand, _, attribute = modul.ermitteln(stumm, BESCHREIBUNGEN, True)
+    assert (zustand, attribute["meldungsstufe"]) == (None, None)
+    # Ein gelesener, leerer Störspeicher ist eine Auskunft; ein Sonderzustand des Kessels bleibt sichtbar.
+    assert modul.ermitteln(stumm | {"stoerspeicher": []}, BESCHREIBUNGEN, True)[0] == "in_ordnung"
+    gesperrt = _daten(phase=0) | {"status": {}}
+    assert modul.ermitteln(gesperrt, BESCHREIBUNGEN, True)[0] == "brenner_gesperrt"
+
+
 def test_eine_stumme_steuerung_ist_nicht_erreichbar(modul):
     zustand, symbol, _ = modul.ermitteln(_daten(), BESCHREIBUNGEN, False)
     assert zustand == "nicht_erreichbar"
     assert symbol == "mdi:lan-disconnect"
+
+
+def test_eine_stumme_steuerung_nennt_den_letzten_abruf(modul):
+    zeit = datetime(2026, 11, 3, 12, 36, tzinfo=UTC)
+    stumm = modul.ermitteln(_daten(), BESCHREIBUNGEN, False, zeit)[2]
+    assert stumm == {"zuletzt_gelesen": zeit.isoformat()}
+    assert modul.ermitteln(None, BESCHREIBUNGEN, False, None)[2] == {}
+    assert "zuletzt_gelesen" not in modul.ermitteln(_daten(), BESCHREIBUNGEN, True, zeit)[2]
+
+
+def test_ein_abgelehntes_passwort_ist_kein_netzausfall(modul):
+    """Der Zustand bleibt derselbe; der Grund steht als Attribut daneben."""
+    abgewiesen = modul.ermitteln(_daten(), BESCHREIBUNGEN, False, None, True)
+    assert abgewiesen[0] == "nicht_erreichbar"
+    assert abgewiesen[2] == {"grund": "anmeldung"}
+    assert "grund" not in modul.ermitteln(_daten(), BESCHREIBUNGEN, False)[2]
 
 
 def test_ohne_daten_ist_der_zustand_unbekannt(modul):
@@ -151,6 +179,19 @@ def test_der_sensor_bleibt_verfuegbar_wenn_die_steuerung_schweigt(modul):
     assert sensor.available is True
     assert sensor.native_value == "nicht_erreichbar"
     assert sensor.unique_id == "steuerung-SN1-anlagenzustand"
+
+
+def test_der_sensor_erkennt_das_abgelehnte_passwort_am_letzten_fehler(modul):
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+
+    client = SimpleNamespace(devices=BESCHREIBUNGEN, steuerung_kennung=lambda: "steuerung-SN1")
+    for fehler, grund in ((ConfigEntryAuthFailed(), "anmeldung"), (TimeoutError(), None)):
+        coordinator = SimpleNamespace(
+            data=_daten(), last_update_success=False, last_exception=fehler, client=client
+        )
+        sensor = modul.AnlagenzustandSensor(coordinator)
+        assert sensor.native_value == "nicht_erreichbar"
+        assert sensor.extra_state_attributes.get("grund") == grund
 
 
 def test_der_zustand_nennt_die_kesselwerte_fuer_den_abruf(modul):

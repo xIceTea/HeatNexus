@@ -14,7 +14,7 @@ import time
 import pytest
 
 from . import test_automatik_ha as ha
-from .conftest import requires_ha
+from .conftest import felder, requires_ha
 from .test_automatik_rechnung import zufallsreihe
 
 pytestmark = requires_ha()
@@ -176,7 +176,7 @@ async def test_system_geraet_traegt_den_namen_der_anlage(hass, anlage):
     register.async_update_device(geraet.id, name_by_user="Mein System")
 
     status = system.KLASSEN["status"](verwaltung, entry.entry_id)
-    info = status.device_info
+    info = felder(status.device_info)
     # So legt die Plattform das Gerät an: Ein vorhandenes behält den Namen des Nutzers.
     neu = register.async_get_or_create(config_entry_id=entry.entry_id, **info)
 

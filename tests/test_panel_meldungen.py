@@ -36,6 +36,7 @@ def faelle() -> list[str]:
         "Meldung: schon übersetzter Text bleibt",
         "Schaubild: abgelehnte Taste meldet den Fehler",
         "Leerer Reiter: nennt die stille Steuerung",
+        "Leerer Reiter: ohne Meldungen, aber mit Antwort",
         "Plakette: ohne Meldungsstand in Warnfarbe",
         "Leerer Reiter: eigener Text bei Antwort",
         "Heizkreise: ohne Stand ein Strich",

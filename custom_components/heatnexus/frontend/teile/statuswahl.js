@@ -291,7 +291,7 @@ export const StatuswahlMixin = (Basis) =>
         ort: anlage.name,
         hinweis: "Antippen fügt hinzu oder nimmt heraus.",
         gruppen: this._wahlgruppen(zeilen.filter((z) => !fremd(z)).map(zeile), zeilen.filter(fremd).map(zeile)),
-        gewaehlt: (kennung) => this._statusAuswahl(anlage, imBild).gezeigt.has(kennung),
+        gewaehlt: () => this._statusAuswahl(anlage, imBild).gezeigt,
         umschalten: (kennung) => this._statusUmschalten(anlage, kennung, imBild),
         standard: { eigen: () => this._statusEigen(anlage), tun: () => this._statusStandard(anlage) },
       });

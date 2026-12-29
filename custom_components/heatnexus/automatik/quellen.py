@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import Any
 
 from homeassistant.core import State
@@ -123,6 +124,13 @@ class QuellenMixin:
                 "wolken": wolken,
             }
         return ergebnis
+
+    def stundenweise(self) -> bool:
+        """Ob die Vorhersage Stunde für Stunde kommt; manche Dienste liefern nur Tage oder jede dritte Stunde."""
+        if self._prognose_zeit is None:
+            return True  # Noch nichts geladen: Das sagt nichts über den Dienst.
+        zeiten = sorted(z for e in self.stunden if (z := ortszeit(e.get("datetime"))) is not None)
+        return any(b - a <= timedelta(hours=1) for a, b in pairwise(zeiten))
 
     def sonne(self, tag: date) -> tuple[datetime | None, datetime | None]:
         """Sonnenauf- und -untergang des Tages in Ortszeit."""

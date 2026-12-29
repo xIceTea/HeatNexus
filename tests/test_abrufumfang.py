@@ -242,7 +242,7 @@ async def test_frisch_gelesene_gesamtzaehler_kosten_keine_zusaetzliche_anfrage()
         client.update_interval = 60
         urls, holen = [], client._get
 
-        async def merken(url, semaphore=None, urls=urls, holen=holen):
+        async def merken(url, semaphore=None, frist=None, urls=urls, holen=holen):
             urls.append(url.split(HOST, 1)[1])
             return await holen(url, semaphore)
 

@@ -159,6 +159,7 @@ class MetadatenMixin:
                 if oid in self._nachsuche_ausgeloest:
                     continue
                 if await self._antwortet(oid):
+                    self.wieder_anmelden(oid)
                     self._nachsuche_ausgeloest |= {oid}
                     _LOGGER.info(
                         "%s: %s antwortet jetzt; die Anlage wird neu eingelesen.", self.host, oid
@@ -328,13 +329,14 @@ class MetadatenMixin:
             d["unit"] = geraete.EINHEITEN.get(d.get("fct_type"), {}).get(gnmn, m["unit"])
         self._schreibschutz_anwenden(d, m)
         # Ein Fühlereingang ohne Fühler meldet die Leermarke und entsteht abgeschaltet statt dauerhaft
-        # „nicht verfügbar“; wer ihn einschaltet, behält ihn. Netzwerkvariablen melden hier immer „-“,
-        # sie prüft der Einzelabruf.
+        # „nicht verfügbar“; wer ihn einschaltet oder aufnimmt, behält ihn. Netzwerkvariablen melden hier
+        # immer „-“, sie prüft der Einzelabruf.
         if (
             not d.get("nv_name")
             and m.get("value") in ("-.-", "-")
             and d["type"] not in ("select", "number", "switch", "time", "date", "button")
             and d.get("enabled_default", True)
+            and d.get("id") not in self.aufgenommen
         ):
             d["enabled_default"] = False
             d["leer_beim_einlesen"] = True
@@ -502,9 +504,12 @@ class MetadatenMixin:
             d["enum"] = None
         if m.get("enum") or get_enum(d.get("enum") or ""):
             return "select" if writable else "enum_sensor"
-        if isinstance(value, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", value):
+        # Ohne eingestellten Wert („-“) zeigt der Mindestwert, ob es eine Uhrzeit oder ein Datum ist.
+        leer = value in (None, "", "-", "-.-") and m.get("typeId") != 30
+        muster = m.get("minValue") if leer else value
+        if isinstance(muster, str) and _re.fullmatch(r"\d{1,2}:\d{2}(:\d{2})?", muster):
             return "time" if writable else "string_sensor"
-        if isinstance(value, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", value):
+        if isinstance(muster, str) and _re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", muster):
             return "date" if writable else "string_sensor"
         return None
 

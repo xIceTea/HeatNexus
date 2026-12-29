@@ -36,7 +36,7 @@ export const AUTOMATIK = `
   .automatik-marke.z-pausiert, .automatik-marke.z-fenster, .automatik-marke.z-abwesend {
     background: var(--hn-marke-hauch); color: var(--hn-marke);
   }
-  .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten {
+  .automatik-marke.z-sicherheit, .automatik-marke.z-keine_daten, .automatik-marke.z-nicht_geschrieben {
     background: var(--hn-warm-hauch); color: var(--hn-warm);
   }
   /* Automatik im Schaubild: Pille im Kopf, Begründung darunter, Marke am Heizkörper. */
@@ -119,18 +119,18 @@ export const AUTOMATIK = `
   @media (prefers-reduced-motion: reduce) {
     .automatik-schalter i, .automatik-schalter i::before, .automatik-schalter i::after { transition: none; }
   }
-  .automatik-segment {
+  .automatik-segment, .automatik-tagwahl {
     display: inline-flex; padding: 3px; border-radius: var(--hn-radius-zeile);
     background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
   }
-  .automatik-segment button {
+  .automatik-segment button, .automatik-tagwahl button {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 6px 12px; border-radius: calc(var(--hn-radius-zeile) - 3px); border: none; background: none; cursor: pointer;
     color: var(--hn-gedaempft); font: inherit; font-size: var(--hn-schrift-13); font-weight: 500;
   }
   .automatik-segment button:hover:not([disabled]) { color: var(--hn-text); }
   /* Gewählt wie in allen Reitern: angehobene Fläche mit Akzentrand, Schrift in Textfarbe. */
-  .automatik-segment button[aria-pressed="true"] {
+  .automatik-tagwahl button[aria-pressed="true"], .automatik-segment button[aria-pressed="true"] {
     background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
@@ -151,7 +151,7 @@ export const AUTOMATIK = `
   }
   .empfehlung-titel {
     display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
-    font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--hn-marke);
+    font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
   }
   .empfehlung-titel ha-icon { --mdc-icon-size: 16px; }
   .empfehlung-grund { font-size: var(--hn-schrift-14); line-height: 1.45; }
@@ -258,18 +258,6 @@ export const AUTOMATIK = `
   .karte.automatik-verlauf { padding: var(--hn-abstand-karte); }
   .automatik-verlaufkopf { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 14px; }
   .automatik-verlaufkopf .automatik-tagwahl { margin: 0; }
-  .automatik-tagwahl {
-    display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--hn-radius-zeile);
-    background: var(--hn-flaeche); border: 1px solid var(--hn-linie);
-  }
-  .automatik-tagwahl button {
-    padding: 5px 12px; border-radius: calc(var(--hn-radius-zeile) - 3px); border: none; background: none; cursor: pointer;
-    color: var(--hn-gedaempft); font: inherit; font-size: var(--hn-schrift-13); font-weight: 500;
-  }
-  .automatik-tagwahl button[aria-pressed="true"] {
-    background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
-    box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
-  }
   .automatik-stundenlegende {
     display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto;
     font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); cursor: help;
@@ -447,10 +435,6 @@ export const AUTOMATIK = `
   .automatik-feld .profilwert { font-size: var(--hn-schrift-11); color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-feld.gesperrt { opacity: var(--hn-gesperrt); }
   .automatik-feld .eingabe { display: flex; align-items: center; gap: 8px; flex: none; }
-  .automatik-feld .eingabe > input, .automatik-feld select {
-    padding: 6px 10px; border-radius: var(--hn-radius-feld); font: inherit; font-size: var(--hn-schrift-14);
-    background: var(--hn-grund); color: inherit; border: 1px solid var(--hn-linie);
-  }
   .automatik-feld .eingabe > input { width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
   .automatik-feld .eingabe > input[type="time"] { width: 96px; }
   .automatik-feld select { min-width: 100px; }
@@ -532,12 +516,6 @@ export const AUTOMATIK = `
   .automatik-dialog .dialog-leiste {
     margin-top: 0; padding: 14px 24px 18px; border-top: 1px solid var(--hn-linie);
   }
-  .dialog-schliessen {
-    flex-shrink: 0; width: 36px; height: 36px; border-radius: var(--hn-radius-kreis);
-    border: none; background: transparent; color: inherit; opacity: 0.7;
-    font-size: var(--hn-schrift-17); line-height: 1; cursor: pointer;
-  }
-  .dialog-schliessen:hover { background: var(--hn-flaeche); opacity: 1; }
   .automatik-dialog section { margin-top: 14px; }
   .automatik-dialog h4 { margin: 0 0 6px; font-size: var(--hn-schrift-13); font-weight: 600; opacity: 0.7; }
   .automatik-dialog select { margin-top: 6px; }
@@ -550,9 +528,7 @@ export const AUTOMATIK = `
   .automatik-beschriftet > .automatik-haken-zeile { margin-bottom: 6px; }
   .automatik-haken-zeile[hidden] { display: none; }
   .automatik-suche {
-    width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px;
-    border-radius: var(--hn-radius-feld); border: 1px solid var(--hn-linie);
-    background: var(--hn-flaeche); color: inherit; font: inherit;
+    width: 100%; margin-bottom: 8px;
   }
   .automatik-suche-leer { margin: 4px 0 0; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   @media (max-width: 900px) {
