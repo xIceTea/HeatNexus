@@ -28,9 +28,9 @@ Zahnrad am Eintrag unter *Einstellungen → Geräte & Dienste → HeatNexus* fü
 dorthin. Ändern dürfen nur Administratoren.
 
 Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“ und
-„Wärmequellen“. „Strompreis“, „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen,
+„Wärmequellen“. „Strompreis“, „Pelletpreis“, „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen,
 einzelne Felder unter „Erweitert“ nur für eine. „Strompreis“ erscheint an Anlagen mit
-Wärmepumpe oder Hybridmanager. Vor dem Speichern nennt die Seite die Folge,
+Wärmepumpe oder Hybridmanager, „Pelletpreis“ an Pelletkesseln. Vor dem Speichern nennt die Seite die Folge,
 etwa ein neues Einlesen.
 
 Die Karte „HeatNexus vervollständigen“ oben auf der Seite nennt, was sich noch einrichten lässt.

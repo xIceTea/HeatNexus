@@ -31,6 +31,12 @@ def schreibweise(einheit: str | None) -> str:
     return "".join(str(einheit or "").split()).lower()
 
 
+def gleiche_einheit(eine: str | None, andere: str | None) -> bool:
+    """Ob beide Einheiten dasselbe heißen; „EUR/t“ und „€/t“ sind gleich."""
+    eine, andere = (schreibweise(e).replace("eur", "€") for e in (eine, andere))
+    return eine == andere
+
+
 def faktoren(waehrung: str | None) -> dict[str, float]:
     """Je erkannter Einheit der Faktor auf den Preis je Tonne, nur für die Währung von Home Assistant."""
     return {f"{w}/{m}": f for w in _waehrungen(waehrung) for m, f in JE_TONNE.items()}
@@ -50,7 +56,8 @@ def faktor(einheit: str | None, waehrung: str | None, wahl: str | None) -> float
 
 
 def vergleich(tagesmittel: Sequence[float]) -> dict[str, float] | None:
-    """Tief, Mittel und Hoch der Tagesmittel; `None` unter 90 Tagen."""
+    """Tief, Mittel und Hoch der Tagesmittel; `None` unter 90 Tagen. Ein Preis von 0 ist ein Ausfall."""
+    tagesmittel = [wert for wert in tagesmittel if wert > 0]
     if len(tagesmittel) < VERGLEICH_MIN_TAGE:
         return None
     return {
@@ -66,19 +73,22 @@ def lieferungen(liste: Sequence[Mapping[str, Any]], je_t: float) -> dict[str, An
     `liste` ist die Lieferliste, neueste zuerst; „Min“ steht darin ohne Menge und zählt nicht.
     """
     ergebnis: dict[str, Any] = {}
-    for eintrag in liste:
-        if preis := lieferpreis([eintrag]):
-            ergebnis["lieferung"] = {
-                "tag": eintrag["tag"],
-                "abstand": round((je_t / preis - 1) * 100, 1),
-            }
-            break
+    if letzte := next((e for e in liste if lieferpreis([e])), None):
+        ergebnis["lieferung"] = {
+            "tag": letzte["tag"],
+            "abstand": round((je_t / lieferpreis([letzte]) - 1) * 100, 1),
+        }
     if menge := next((e["menge"] for e in liste if e.get("menge")), None):
         ergebnis["kosten"] = {"menge": menge, "preis": round(menge * je_t, 2)}
     return ergebnis
 
 
 def bestellen_bis(angaben: Mapping[str, Any], vorlauf: int) -> date | None:
-    """Der letzte Tag für die Bestellung: leer im kalten Verlauf, sonst laut Vorschau, minus Vorlauf."""
+    """Der letzte Tag für die Bestellung: leer im kalten Verlauf, sonst laut Vorschau, minus Vorlauf.
+
+    Ist das Lager schon leer, gibt es keinen; er rückte sonst jeden Tag weiter.
+    """
+    if angaben.get("leer"):
+        return None
     leer = angaben.get("kalt") or angaben.get("datum")
     return date.fromisoformat(leer) - timedelta(days=vorlauf) if leer else None

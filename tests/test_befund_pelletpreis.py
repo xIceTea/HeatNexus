@@ -55,6 +55,11 @@ def test_vergleich_erst_ab_neunzig_tagen(pp):
     assert pp.vergleich(werte) == {"tief": 380.0, "mittel": 390.0, "hoch": 410.0}
 
 
+def test_ein_ausfall_der_preisquelle_verfaelscht_den_vergleich_nicht(pp):
+    assert pp.vergleich([400.0] * 90 + [0.0])["tief"] == 400.0
+    assert pp.vergleich([400.0] * 89 + [0.0]) is None
+
+
 def test_die_letzte_lieferung_ohne_preis_zaehlt_nur_fuer_die_kosten(pp, m):
     lager = {
         "lieferungen": [
@@ -78,6 +83,8 @@ def test_bestelltag_aus_dem_kalten_verlauf_sonst_aus_der_vorschau(pp):
     assert pp.bestellen_bis({"datum": "2027-01-20", "kalt": "2027-01-05"}, 14) == date(2026, 12, 22)
     assert pp.bestellen_bis({"datum": "2027-01-20"}, 0) == date(2027, 1, 20)
     assert pp.bestellen_bis({}, 14) is None
+    # Ein leeres Lager meldet jeden Tag „heute“; einen Bestelltag gibt es dann nicht mehr.
+    assert pp.bestellen_bis({"leer": True, "datum": "2026-12-29"}, 14) is None
 
 
 @pytest.mark.parametrize("anzahl", [120, 380])
@@ -244,7 +251,20 @@ async def test_der_grund_ohne_vergleich(hass, lauf, verlauf, aenderung, zustand,
 
 
 @requires_ha()
-async def test_ein_unlesbarer_rekorder_nimmt_den_preis_nicht_mit(hass, lauf, verlauf, monkeypatch):
+async def test_eine_behobene_einheit_gilt_sofort_und_eur_ist_dasselbe_wie_das_zeichen(
+    hass, lauf, verlauf
+):
+    verlauf.einheit = "€/t"
+    _preis(hass)
+    assert await lauf.grund_ohne_vergleich(hass, OPTIONEN) == "andere_einheit"
+    verlauf.einheit = "EUR/kg"
+    assert await lauf.grund_ohne_vergleich(hass, OPTIONEN) is None
+
+
+@requires_ha()
+async def test_ein_unlesbarer_rekorder_nimmt_den_preis_nicht_mit(
+    hass, lauf, verlauf, monkeypatch, caplog
+):
     from custom_components.heatnexus.befund import statistik
 
     async def scheitern(*_args, **_kwargs):
@@ -254,6 +274,8 @@ async def test_ein_unlesbarer_rekorder_nimmt_den_preis_nicht_mit(hass, lauf, ver
     _preis(hass)
     assert await _einsetzen(hass, lauf, *_anlage()) == {"jetzt": 420.0}
     assert await lauf.grund_ohne_vergleich(hass, OPTIONEN) is None
+    # Das Panel fragt alle paar Minuten; gewarnt wird einmal am Tag.
+    assert caplog.text.count("Statistik des Pelletpreises nicht lesbar") == 1
 
 
 @requires_ha()

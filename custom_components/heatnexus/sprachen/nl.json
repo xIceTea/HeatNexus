@@ -2592,7 +2592,7 @@
   "{tief} bis {hoch}\u202f€/t": "{tief} tot {hoch}\u202f€/t",
   "im Mittel {preis}": "gemiddeld {preis}",
   "Lieferung wie zuletzt": "Levering zoals de laatste",
-  "Bestellen bis": "Bestellen vóór",
+  "Bestellen bis": "Bestellen t/m",
   "{datum}, vorbei": "{datum}, voorbij",
   "wie bei der Lieferung vom {datum}": "gelijk aan de levering van {datum}",
   "{p}\u202f% mehr als bei der Lieferung vom {datum}": "{p}\u202f% meer dan bij de levering van {datum}",

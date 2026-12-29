@@ -237,8 +237,8 @@
           "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
           "strompreis_zuschlag": "Netz, Abgaben und Aufschlag des Anbieters ohne Steuer. Gilt nur beim Marktpreis.",
           "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis.",
-          "pelletpreis_entitaet": "Entität mit dem Preis loser Pellets in €/t oder €/kg. Leer: kein Preis beim Vorrat.",
-          "pelletpreis_einheit": "Nur nötig, wenn die Entität bloß „€“ oder keine Einheit meldet.",
+          "pelletpreis_entitaet": "Entität mit dem Preis loser Pellets je Tonne oder je kg. Ohne sie fehlen beim Vorrat der Preis und „Bestellen bis“.",
+          "pelletpreis_einheit": "Nur nötig, wenn die Entität nur die Währung oder keine Einheit meldet.",
           "pelletpreis_vorlauf": "Tage von der Bestellung bis zur Lieferung. HeatNexus zieht sie von dem Tag ab, an dem das Lager in einem kalten Winter leer wäre. Daraus ergibt sich „Bestellen bis“."
         }
       },

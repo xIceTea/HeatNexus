@@ -15,7 +15,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Vorrat: Bei einem messenden Sensor steht im Fenster, wann er zuletzt gemessen hat.
 - Pelletkessel: Zum Vorrat lässt sich ein Pelletpreis aus einer eigenen Entität anzeigen.
 - Pelletkessel: Der Pelletpreis lässt sich mit letzter Lieferung und zwölf Monaten vergleichen.
-- Pelletkessel: Beim Vorrat steht, bis wann zu bestellen ist; die Lieferzeit ist einstellbar.
+- Pelletkessel: Mit Pelletpreis nennt HeatNexus den letzten Bestelltag; die Lieferzeit ist einstellbar.
 
 ### Geändert
 

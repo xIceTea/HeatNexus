@@ -237,8 +237,8 @@
           "strompreis_liefert": "Market price is the price on the exchange. Final price includes grid, levies and tax.",
           "strompreis_zuschlag": "Grid, levies and the supplier's markup without tax. Only applies to the market price.",
           "strompreis_steuer": "Tax on market price and surcharge. Only applies to the market price.",
-          "pelletpreis_entitaet": "Entity with the price of loose pellets in €/t or €/kg. Empty: no price next to the stock.",
-          "pelletpreis_einheit": "Only needed if the entity reports just “€” or no unit.",
+          "pelletpreis_entitaet": "Entity with the price of loose pellets per tonne or per kg. Without it, the price and “Order by” are missing next to the stock.",
+          "pelletpreis_einheit": "Only needed if the entity reports only the currency or no unit.",
           "pelletpreis_vorlauf": "Days from order to delivery. HeatNexus subtracts them from the day the storage would be empty in a cold winter. The result is “Order by”."
         }
       },

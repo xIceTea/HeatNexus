@@ -85,7 +85,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Thermostat je Heizkreis:** Die befristete Vorgabe arbeitet wie in der Windhager-App.
 - **Automatik je Heizkreis:** Sie legt an milden Tagen eine Heizpause ein, senkt bei Sonne ab und lernt das Haus. Die adaptive Heizkurve folgt den Raumthermostaten.
 - **Auswertung und Wartung:** Sie zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und nennen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
-- **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
+- **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr. Mit einer Entität für den Pelletpreis kommt der letzte Bestelltag dazu.
 - **Wärmepumpe und Hybrid:** AeroWIN und Hybridmanager liefern Leistung, COP, SG Ready, Silentmode und Kostenvergleich. Der Energy Pilot nimmt die Strompreise aus Home Assistant (Vorschau).
 - **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
 - **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.

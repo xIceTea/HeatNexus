@@ -130,7 +130,10 @@ zählt ihn in kWh; im Energie-Dashboard lässt er sich als Gasquelle eintragen. 
 Tasten zum Bearbeiten und Löschen. Darunter stehen die Kosten je Kalenderjahr,
 gesamt und je Einheit. Das Datum „reicht etwa bis“ rechnet im
 Herbst den kommenden Winter mit ein. Von September bis April steht daneben, sobald
-genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter.
+genug Heiztage vorliegen, eine Spanne für kaltes und mildes Wetter. Ist in den Einstellungen eine Entität
+mit dem Pelletpreis gewählt, stehen darunter der Preis heute, sein Abstand zur
+letzten Lieferung, die Kosten einer Lieferung wie zuletzt und „Bestellen bis“,
+der letzte Tag für die Bestellung vor einem kalten Winter.
 
 - **Lieferung eintragen:** hält eine Lieferung oder eine eigene Befüllung fest, mit
   Menge, auf Wunsch dem Rest davor, Preis, Lieferant und Liefertag. Führt das Lager

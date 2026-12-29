@@ -26,7 +26,8 @@ class Preisverlauf:
 
     def __init__(self) -> None:
         self._schloss = asyncio.Lock()
-        self._gelesen: dict[tuple[str, str], tuple[date, list[float] | str]] = {}
+        self._gelesen: dict[tuple[str, str], tuple[date, list[float]]] = {}
+        self.gewarnt: date | None = None
 
     async def tagesmittel(self, hass: HomeAssistant, entity_id: str) -> list[float] | str:
         """Die Tagesmittel in der Einheit der Entität oder der Grund, warum es keine gibt."""
@@ -40,9 +41,11 @@ class Preisverlauf:
         einheit = pelletpreis.schreibweise(attribute.get("unit_of_measurement"))
         heute, stelle = dt_util.now().date(), (entity_id, einheit)
         async with self._schloss:
-            tag, werte = self._gelesen.get(stelle, (None, ""))
-            if tag != heute:
-                werte = await _lesen(hass, entity_id, einheit)
+            if (gelesen := self._gelesen.get(stelle)) and gelesen[0] == heute:
+                return gelesen[1]
+            werte = await _lesen(hass, entity_id, einheit)
+            # Ein Grund wird nicht gemerkt; der Nutzer kann ihn jederzeit beheben.
+            if not isinstance(werte, str):
                 self._gelesen[stelle] = (heute, werte)
         return werte
 
@@ -52,7 +55,7 @@ async def _lesen(hass: HomeAssistant, entity_id: str, einheit: str) -> list[floa
         hass, {entity_id}, {"mean"}, pelletpreis.VERGLEICH_TAGE, schritt="day"
     )
     werte = [m for z in zeilen.get(entity_id, []) if (m := z.get("mean")) is not None]
-    if werte and pelletpreis.schreibweise(await statistik.einheit(hass, entity_id)) != einheit:
+    if werte and not pelletpreis.gleiche_einheit(await statistik.einheit(hass, entity_id), einheit):
         return pelletpreis.ANDERE_EINHEIT
     return werte
 
@@ -65,7 +68,9 @@ async def _vergleich(
     try:
         werte = await verlauf.tagesmittel(hass, options[CONF_ENTITAET])
     except Exception:  # Preis und Bestelltag stehen auch ohne lesbaren Rekorder da
-        _LOGGER.warning("Statistik des Pelletpreises nicht lesbar", exc_info=True)
+        if verlauf.gewarnt != (heute := dt_util.now().date()):
+            verlauf.gewarnt = heute
+            _LOGGER.warning("Statistik des Pelletpreises nicht lesbar", exc_info=True)
         return None, None
     if isinstance(werte, str):
         return None, werte
