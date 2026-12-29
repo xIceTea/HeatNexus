@@ -309,12 +309,21 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     _esAblehnen(err, { gespeichert = true } = {}) {
       if (err && this._ewAblehnen(err)) return;
       const text = FEHLER[err && err.code];
-      const treffer = [...this._es.entwurf].filter(([, { feld }]) => feld.kennung === (err && err.message));
+      const treffer = this._esBetroffen(err && err.message);
       if (text && treffer.length) treffer.forEach(([schluessel]) => this._es.fehler.set(schluessel, this._t(text)));
       else {
         console.warn("HeatNexus: Einstellungen abgelehnt", err);
         if (gespeichert) this._melden("Die Einstellungen konnten nicht gespeichert werden.");
       }
+    }
+
+    /** Die Änderungen, zu denen eine Ablehnung gehört: das genannte Feld, sonst alle in seinem Bereich. */
+    _esBetroffen(kennung) {
+      const entwurf = [...this._es.entwurf];
+      const genannt = entwurf.filter(([, { feld }]) => feld.kennung === kennung);
+      if (genannt.length) return genannt;
+      return entwurf.filter(([, { eintrag, adresse, feld }]) =>
+        this._esFelder(eintrag, adresse).some((f) => f.kennung === kennung && f.bereich === feld.bereich));
     }
 
     _esVerwerfen() {

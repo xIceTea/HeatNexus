@@ -511,7 +511,11 @@ export const BefundEingabeMixin = (Basis) =>
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
       const min = l.gemessen === "min";
-      const saetze = [this._t(min ? "HeatNexus rechnet Vorrat und Verbrauch dann ohne diese Meldung des Sensors." : "Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.")];
+      const { gemessen } = b.angaben || {};
+      const vorrat = gemessen && !gemessen.veraltet
+        ? "Den Vorrat bestimmt weiter der Sensor am Lager."
+        : "Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.";
+      const saetze = [this._t(min ? "HeatNexus rechnet Vorrat und Verbrauch dann ohne diese Meldung des Sensors." : vorrat)];
       // Wo die Steuerung ein Warnlevel führt, nennt die Rückfrage den neuen Wert; nur die zuletzt eingetragene Befüllung ändert ihn.
       const lagerraum = (b.angaben || {}).lagerraum;
       if (lagerraum && (min || typeof l.ohne === "number")) {

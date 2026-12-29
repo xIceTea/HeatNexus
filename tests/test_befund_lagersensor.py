@@ -324,6 +324,14 @@ def test_der_balken_misst_nach_min_gegen_den_stand_davor(bs, anlage):
     assert (angaben["voll"], angaben["voll_seit"]) == (6.0, None)
 
 
+def test_nach_min_ohne_stand_davor_gibt_es_keinen_balken(bs):
+    a = Anlage(bs)
+    a.melden(1, "min", False, 0.5)
+    a.melden(2, "min", True, 0.5)
+    angaben = bs.befund(a.lager, a.verbrauch(2), tag(2).date()).angaben
+    assert (angaben["bestand"], angaben["voll"]) == (0.5, None)
+
+
 # „Max“
 
 
@@ -495,6 +503,15 @@ def test_lieferung_bei_messendem_sensor_zaehlt_nach_dem_ausfall_einmal(bs, ls):
     assert a.bestand(10) == pytest.approx(neu)
     assert a.vorrat(10) == pytest.approx(neu)
     assert a.vorrat(20) == pytest.approx(neu - 10 * JE_TAG)
+
+
+def test_eine_lieferung_am_ersten_tag_des_sensors_zaehlt_zum_messwert(bs, ls):
+    a = Anlage(bs)
+    messen(ls, a, 10, 2.1)
+    lieferstand = bs.befund(a.lager, a.verbrauch(10), tag(10).date()).angaben["lieferstand"]
+    assert lieferstand["davor"] == 2.1
+    a.liefern(10, 1.0)
+    assert a.vorrat(10) == a.bestand(10) == pytest.approx(3.1)
 
 
 def test_ein_messwert_von_vor_der_lieferung_kommt_nicht_zurueck(bs, ls):

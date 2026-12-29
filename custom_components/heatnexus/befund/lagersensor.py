@@ -153,8 +153,14 @@ def messwert(reihe: list[list[Any]] | None) -> tuple[float, str] | None:
 
 
 def messwert_vor(lager: dict[str, Any], tag: str) -> tuple[float, str] | None:
-    """Der Messwert vom Tag davor: Am Liefertag selbst kann der Sensor die Lieferung schon sehen."""
-    return messwert([m for m in lager.get("gemessen") or [] if m[0][:10] < tag])
+    """Der Messwert vom Tag davor: Am Liefertag selbst kann der Sensor die Lieferung schon sehen.
+
+    Misst der Sensor erst seit diesem Tag und ist noch nichts gebucht, gilt sein erster Wert.
+    """
+    reihe = lager.get("gemessen") or []
+    if reihe and reihe[0][0][:10] == tag and lager.get("bestand") is None:
+        return reihe[0][1], reihe[0][0]
+    return messwert([m for m in reihe if m[0][:10] < tag])
 
 
 def anstieg(lager: dict[str, Any], tag: str) -> float:

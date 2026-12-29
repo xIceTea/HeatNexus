@@ -569,8 +569,9 @@ def _voll(lager: dict[str, Any]) -> tuple[float | None, str | None]:
     if lager.get("voll"):
         return lager["voll"], None
     letzte = (lager.get("lieferungen") or [{}])[-1]
-    if not lager.get("max") and letzte.get("gemessen") == "min" and letzte.get("voll"):
-        return letzte["voll"], letzte.get("voll_seit")
+    if not lager.get("max") and letzte.get("gemessen") == "min":
+        # Ohne Stand davor misst der Balken nichts: Der Rest bei „Min“ ist kein volles Lager.
+        return letzte.get("voll"), letzte.get("voll_seit")
     gebucht, seit = _gebucht(lager)
     return gebucht, seit or None
 
