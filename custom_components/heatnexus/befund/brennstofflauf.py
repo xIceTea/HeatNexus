@@ -186,7 +186,7 @@ def liefern(
 ) -> bool:
     """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest.
 
-    Gibt zurück, ob die Rechnung einen neuen Stand hat; vor „Min“ nachgetragen bleibt er.
+    Gibt zurück, ob sie den Stand gebucht hat; vor „Min“ nachgetragen bleibt er.
     """
     lager = vorgabe_ | archiv.lager(prefix)
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
@@ -197,7 +197,8 @@ def liefern(
     )
     neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
     ablegen(archiv, prefix, vorgabe_, neu)
-    return any(neu.get(feld) != lager.get(feld) for feld in ("bestand", "seit"))
+    # Auch derselbe Stand ist eine Befüllung; nachgetragen steht die Lieferung nicht am Ende.
+    return neu["lieferungen"][-1]["id"] == neu["lieferung_zaehler"]
 
 
 def lieferung_aendern(

@@ -264,6 +264,14 @@ async def test_ein_falsches_min_laesst_sich_loeschen(hass, anlage, freezer):
     assert _bestand(sammler) == davor and client.geschrieben == []
 
 
+async def test_eine_lieferung_auf_den_alten_stand_geht_hinaus(hass, anlage, freezer):
+    """Mit Rest und Menge steht am selben Tag wieder derselbe Bestand; befüllt ist das Lager trotzdem."""
+    _, vorrat, client = await _beobachtet(hass, anlage)
+    for _ in range(2):
+        await vorrat.async_geliefert(menge=3.0, rest=2.0)
+    assert client.geschrieben == [(WARNLEVEL, "5.0")] * 2
+
+
 async def test_vor_min_nachgetragen_geht_nichts_an_die_steuerung(hass, anlage, freezer):
     """`43/77` Warnlevel Lagerraum setzte den Befüllgrad sonst auf 100 %, obwohl fast nichts da ist."""
     hass.states.async_set(MIN, "off")
@@ -433,8 +441,9 @@ async def test_ein_liefertag_ueber_den_sensor_hinweg_zaehlt_wie_neu_eingetragen(
     assert geaendert["korrekturen"] == gelernt
     verbrauch = {t: v * brennstoff.korrektur(geaendert) for t, v in _l.roh(heute).items()}
     assert brennstoff.bestand(geaendert, verbrauch) == pytest.approx(vorrat_neu, abs=0.01)
-    # An der Steuerung steht derselbe Wert.
-    assert warnlevel == warnlevel_neu
+    # Neu eingetragen geht der Stand immer hinaus, beim Ändern nur ein anderer.
+    unveraendert = brennstoff.bestand(a.lager, a.verbrauch(heute)) == vorrat_neu
+    assert warnlevel == ("1.7" if unveraendert else warnlevel_neu)
 
 
 async def test_ohne_sensor_aendert_ein_neuer_liefertag_nur_den_tag(hass, anlage, freezer):
