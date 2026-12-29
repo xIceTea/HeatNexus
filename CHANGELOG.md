@@ -166,6 +166,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Automatik: Ging die Uhr von Home Assistant vor, erkennt sie eine Umstellung von Hand trotzdem.
+- Automatik: Eine Heizpause endet auch dann richtig, wenn die Uhr beim Beginn vorging.
 - Automatik: Eine Absenkung endet, wenn die Steuerung dabei den Heizkreis abschaltet.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.

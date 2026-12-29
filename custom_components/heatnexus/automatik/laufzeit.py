@@ -64,6 +64,7 @@ from .steller import (
     PROGRAMM_1,
     RAUMSOLL_TOLERANZ,
     SCHONFRIST,
+    TOLERANZ_MIN,
     WW_LADUNG,
     Hindernis,
     Stand,
@@ -291,6 +292,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._restzeit: tuple[float | None, datetime | None] = (None, None)
         # Letzter Abruf seit dem Start; der Bestand davor kann aus dem Lesespeicher stammen.
         self._abgerufen: datetime | None = None
+        # Seit wann gespeicherte Zeiten in der Zukunft liegen; bis zum Abgleich mit der Steuerung.
+        self._uhr_offen: datetime | None = None
         self._nachladen: Any = None
         # Raumfühler, deren Wert laut Verlauf eingefroren ist; ein neuer Wert löst sie.
         self.eingefroren: set[str] = set()
@@ -659,6 +662,59 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.steller.uhr_abgleichen(jetzt)
         if regel.haelt(self.gedaechtnis.saison_seit, jetzt):
             self.gedaechtnis = replace(self.gedaechtnis, saison_seit=jetzt)
+        if regel.haelt(self._abgerufen, jetzt):
+            self._abgerufen = None
+        if regel.haelt(self._kreis_aus_seit, jetzt):
+            self._kreis_aus_seit = None
+        morgen = naechster_morgen(jetzt)
+        voraus = (
+            regel.haelt(self.gedaechtnis.absenkung_von, jetzt)
+            or regel.haelt(self.anforderung_zuletzt, jetzt)
+            or regel.haelt(self.pausiert_bis, morgen)
+        )
+        if voraus and (self._uhr_offen is None or regel.haelt(self._uhr_offen, jetzt)):
+            self._uhr_offen = jetzt
+        # Geht die Uhr nur nach dem Start noch nach, stimmen die gespeicherten Zeiten gleich wieder.
+        if self._uhr_offen is None or regel.dauer(self._uhr_offen, jetzt) < SCHONFRIST:
+            return
+        if regel.haelt(self.anforderung_zuletzt, jetzt):
+            self.anforderung_zuletzt = jetzt
+        if regel.haelt(self.pausiert_bis, morgen):
+            self.pausiert_bis = morgen
+        if self._vorgabe_nachstellen(jetzt):
+            self._uhr_offen = None
+
+    def _vorgabe_nachstellen(self, jetzt: datetime) -> bool:
+        """Die eigene Vorgabe an die Restzeit `2/10` anpassen; falsch, solange kein frischer Abruf vorliegt.
+
+        Um so viel, wie die Steuerung früher fertig ist, ging die Uhr beim Schreiben vor.
+        """
+        g = self.gedaechtnis
+        if g.absenkung_von is None or g.absenkung_bis is None:
+            return True
+        if self.beobachten:
+            voraus = regel.dauer(jetzt, g.absenkung_von)
+        else:
+            rest = self._restzeit_jetzt(jetzt)
+            frisch = (
+                self._abgerufen is not None
+                and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
+            )
+            if rest is None or not frisch or _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+                return False
+            voraus = regel.dauer(jetzt, g.absenkung_bis) - timedelta(minutes=rest)
+        if voraus <= timedelta(minutes=TOLERANZ_MIN):
+            return True
+        minuten = voraus / timedelta(minutes=1)
+        von = regel.nach_minuten(g.absenkung_von, -minuten)
+        self.gedaechtnis = replace(
+            g,
+            absenkung_von=jetzt if regel.haelt(von, jetzt) else von,
+            absenkung_bis=regel.nach_minuten(g.absenkung_bis, -minuten),
+            # Sonnenuntergang und Vorhersage hängen am Tag, nicht an der Uhr beim Schreiben.
+            absenkung_ziel=g.absenkung_ziel and g.absenkung_ziel - timedelta(days=voraus.days),
+        )
+        return True
 
     async def _auswerten(self) -> None:
         bestaetigung = self._bestaetigung()

@@ -4394,6 +4394,120 @@ async def test_nach_einer_vorgehenden_uhr_gilt_die_umstellung_von_hand(szenario,
     assert laufzeit.pausiert_bis is not None
 
 
+async def _vorgabe_mit_falscher_uhr(szenario, art="pause", versatz=timedelta(hours=3), **felder):
+    """Eine Vorgabe über 300 min, vor 20 min geschrieben; die Uhr ging dabei um `versatz` vor."""
+    sz = await szenario(ws=False, modus="schalten")
+    beginn = _jetzt() - timedelta(minutes=20)
+    zustand = sz.laufzeit.als_dict()
+    zustand["gedaechtnis"] |= {
+        "absenkung_art": art,
+        "absenkung_von": (beginn + versatz).isoformat(),
+        "absenkung_bis": (beginn + versatz + timedelta(minutes=300)).isoformat(),
+        "absenkung_basis": 21.0,
+        "absenkung_soll": 10.0,
+    } | felder
+    zustand["stand"] |= {"zuletzt": (beginn + versatz).isoformat(), "erwartet": 1}
+    sz.oids.update({f"{PREFIX}/1/1/0": "10.0", f"{PREFIX}/2/9/0": "4", f"{PREFIX}/1/2/0": "0"})
+    laufzeit = await sz.neu_starten(json.loads(json.dumps(zustand)))
+    return sz, laufzeit, beginn
+
+
+async def _abruf(sz, laufzeit, freezer, beginn, minuten: int) -> None:
+    """`minuten` später: Die Steuerung hat weitergezählt und wird gelesen."""
+    freezer.tick(timedelta(minutes=minuten))
+    rest = 300 - (_jetzt() - beginn) / timedelta(minutes=1)
+    sz.oids[f"{PREFIX}/2/10/0"] = str(max(int(rest), 0))
+    laufzeit._merken()
+    await laufzeit.auswerten(takt=True)
+
+
+async def test_nach_einer_vorgehenden_uhr_stimmt_die_laufende_vorgabe(szenario, freezer):
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    await _abruf(sz, laufzeit, freezer, beginn, 1)
+    await _abruf(sz, laufzeit, freezer, beginn, 5)
+
+    g, minute = laufzeit.gedaechtnis, timedelta(minutes=1)
+    assert abs(g.absenkung_von - beginn) <= minute
+    assert abs(g.absenkung_bis - beginn - timedelta(minutes=300)) <= minute
+
+
+async def test_nach_einer_vorgehenden_uhr_endet_die_vorgabe_beim_umstellen(szenario, freezer):
+    """Wer `3/50` Betriebswahl umstellt, bekommt den Heizkreis zurück; die Vorgabe liefe sonst weiter."""
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    await _abruf(sz, laufzeit, freezer, beginn, 1)
+    sz.oids[f"{PREFIX}/3/50/0"] = "2"
+    await _abruf(sz, laufzeit, freezer, beginn, 10)
+
+    assert laufzeit.pausiert_bis is not None
+    assert ENDE in sz.geschrieben
+
+
+async def test_nach_einer_vorgehenden_uhr_gilt_der_ablauf_nicht_als_eingriff(szenario, freezer):
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    for minuten in (1, 10, 200, 75):
+        await _abruf(sz, laufzeit, freezer, beginn, minuten)
+
+    assert sz.oids[f"{PREFIX}/2/10/0"] == "0"
+    assert laufzeit.pausiert_bis is None
+    assert not any("von Hand" in (e.get("text") or "") for e in sz.protokoll)
+
+
+async def test_nach_einer_vorgehenden_uhr_zaehlt_der_abgeschaltete_heizkreis(szenario, freezer):
+    """Schaltet eine Absenkung den Heizkreis ab, endet sie auch nach dem Stellen der Uhr."""
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(
+        szenario, art="sonne", absenkung_soll=19.5
+    )
+    sz.oids[f"{PREFIX}/1/1/0"] = "19.5"
+    for minuten in (1, *[5] * 12):
+        await _abruf(sz, laufzeit, freezer, beginn, minuten)
+
+    assert ENDE in sz.geschrieben
+    assert laufzeit.gedaechtnis.sonne_sperre is not None
+
+
+async def test_nach_einer_vorgehenden_uhr_endet_die_pause_am_naechsten_morgen(szenario, freezer):
+    sz = await szenario(ws=False, modus="schalten")
+    laufzeit, start = sz.laufzeit, _jetzt()
+    laufzeit.pausiert_bis = start + timedelta(days=30)
+    laufzeit.anforderung_zuletzt = start + timedelta(days=30)
+    await laufzeit.auswerten()
+    freezer.tick(timedelta(minutes=5))
+    await laufzeit.auswerten()
+
+    assert laufzeit.pausiert_bis - start <= timedelta(days=1)
+    assert laufzeit.anforderung_zuletzt <= _jetzt()
+
+
+async def test_eine_nachgehende_uhr_aendert_gespeicherte_zeiten_nicht(szenario, freezer):
+    """Nach dem Start geht die Uhr einen Tag nach und springt vor dem Abgleich auf die richtige Zeit."""
+    sz, laufzeit, _ = await _vorgabe_mit_falscher_uhr(szenario, versatz=timedelta(0))
+    g = laufzeit.gedaechtnis
+    richtig = _jetzt()
+    laufzeit.pausiert_bis = pause = richtig + timedelta(hours=12)
+    laufzeit.anforderung_zuletzt = anforderung = richtig - timedelta(minutes=30)
+    sz.oids[f"{PREFIX}/2/10/0"] = "280"
+    freezer.move_to(richtig - timedelta(days=1))
+    laufzeit._uhr_abgleichen(_jetzt())
+    freezer.move_to(richtig + timedelta(minutes=5))
+    laufzeit._merken()
+    laufzeit._uhr_abgleichen(_jetzt())
+
+    assert laufzeit.pausiert_bis == pause
+    assert laufzeit.anforderung_zuletzt == anforderung
+    assert laufzeit.gedaechtnis.absenkung_von == g.absenkung_von
+    assert laufzeit.gedaechtnis.absenkung_bis == g.absenkung_bis
+
+
+async def test_ging_die_uhr_nach_bleibt_die_vorgabe_wie_gespeichert(szenario, freezer):
+    sz, laufzeit, _ = await _vorgabe_mit_falscher_uhr(szenario, versatz=-timedelta(hours=1))
+    g = laufzeit.gedaechtnis
+    freezer.tick(timedelta(minutes=5))
+    sz.oids[f"{PREFIX}/2/10/0"] = "275"
+    laufzeit._merken()
+    laufzeit._uhr_abgleichen(_jetzt())
+    assert (laufzeit.gedaechtnis, laufzeit._uhr_offen) == (g, None)
+
+
 def test_die_stunde_der_zeitumstellung_gilt_nicht_als_vorgehende_uhr():
     """02:05 Uhr Winterzeit liegt nach 02:50 Uhr Sommerzeit."""
     from zoneinfo import ZoneInfo
@@ -4405,7 +4519,14 @@ def test_die_stunde_der_zeitumstellung_gilt_nicht_als_vorgehende_uhr():
     seit = datetime(2026, 10, 25, 2, 50, tzinfo=berlin)
     stand = regel.Gedaechtnis(saison=regel.NUR_WW, saison_seit=seit)
     attrappe = SimpleNamespace(
-        steller=SimpleNamespace(uhr_abgleichen=lambda _jetzt: None), gedaechtnis=stand
+        steller=SimpleNamespace(uhr_abgleichen=lambda _jetzt: None),
+        gedaechtnis=stand,
+        anforderung_zuletzt=seit,
+        pausiert_bis=None,
+        _abgerufen=seit,
+        _kreis_aus_seit=seit,
+        _uhr_offen=None,
     )
     lz.Laufzeit._uhr_abgleichen(attrappe, datetime(2026, 10, 25, 2, 5, tzinfo=berlin, fold=1))
     assert attrappe.gedaechtnis is stand
+    assert (attrappe._abgerufen, attrappe._uhr_offen) == (seit, None)
