@@ -40,6 +40,10 @@ STUFEN = {"vorlaeufig": 7, "belastbar": 14}
 VORSCHAU_TAGE = 365
 # Unter so vielen Tagen Verlauf im letzten Jahr gilt die Vorschau nach Jahreszeit nicht.
 JAHR_MIN_TAGE = 300
+# Ab so vielen Betriebsstunden im Verlauf gilt die Abnahme je Betriebsstunde als gelernt.
+JE_STUNDE_MIN_H = 24.0
+# Mehr als das zählt auch ein Kessel unter Volllast nicht herunter; dann wurde das Intervall verstellt.
+JE_STUNDE_MAX = 2.0
 # Je Tag gilt die verlässlichste Quelle einer Erledigung: Taste vor nachgetragenem Datum,
 # dieses vor erkanntem Sprung, dieser vor Statistik; ein übernommener Tag ohne Herkunft zuletzt.
 QUELLEN_RANG = {"uebernommen": 0, "statistik": 1, "sprung": 2, "nachgetragen": 3, "taste": 4}
@@ -58,6 +62,8 @@ class Pflege:
     schalter: str | None = None
     # Die Restlaufzeit eines Ereignisses; ihre Langzeitstatistik kennt auch frühere Einsätze.
     restlaufzeit: str | None = None
+    # Geräteklassen, deren Restzähler dem Brennstoff folgt statt den Betriebsstunden.
+    nach_menge: tuple[str, ...] = ()
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -126,8 +132,34 @@ def jahresverlauf(tage_kessel: dict[str, dict[str, Any]], heute: date) -> dict[s
     return je_tag if len(je_tag) >= JAHR_MIN_TAGE else {}
 
 
+def je_betriebsstunde(
+    verlauf: dict[str, float], tage_kessel: dict[str, dict[str, Any]], heute: date
+) -> float | None:
+    """Um wie viel der Restzähler je Betriebsstunde sinkt; `None`, solange zu wenig gelaufen ist."""
+    punkte = [
+        (date.fromisoformat(tag), rest, bh)
+        for tag, rest in sorted(verlauf.items())
+        if tag < heute.isoformat()
+        and zahl(rest) is not None
+        and (bh := zahl(tage_kessel.get(tag, {}).get("bh"))) is not None
+    ]
+    abnahme = gelaufen = 0.0
+    for (tag_a, rest_a, bh_a), (tag_b, rest_b, bh_b) in pairwise(punkte):
+        stunden, weniger = bh_b - bh_a, rest_a - rest_b
+        # Ein Zähler auf null steht still; ganze Stunden runden je Seite um bis zu eine.
+        plausibel = 0 <= weniger <= JE_STUNDE_MAX * stunden + 1
+        if rest_b > 0 and plausibel and stunden <= 24 * (tag_b - tag_a).days:
+            abnahme, gelaufen = abnahme + weniger, gelaufen + stunden
+    return round(abnahme / gelaufen, 3) if gelaufen >= JE_STUNDE_MIN_H else None
+
+
+def gewichtet(jahr: dict[str, float], je_stunde: float | None) -> dict[str, float]:
+    """Das Vorjahr in Stunden des Restzählers; ohne gelerntes Verhältnis leer."""
+    return {tag: stunden * je_stunde for tag, stunden in jahr.items()} if je_stunde else {}
+
+
 def vorschau(rest: float, heute: date, jahr: dict[str, float]) -> date | None:
-    """Der Tag, an dem die Betriebsstunden des Vorjahrs den Rest aufbrauchen; über ein Jahr keiner."""
+    """Der Tag, an dem die Stunden des Vorjahrs den Rest aufbrauchen; über ein Jahr keiner."""
     ersatz = sum(jahr.values()) / len(jahr) if jahr else 0.0
     summe = 0.0
     for i in range(VORSCHAU_TAGE + 1):
@@ -532,7 +564,7 @@ def befund(
 ) -> form.Befund:
     """Der Befund einer Pflege: Tage bis zur Fälligkeit, das Datum in den Angaben.
 
-    `jahr` sind die Betriebsstunden je Kalendertag des Vorjahrs; damit überspringt die Vorschau den Sommer.
+    `jahr` sind die Stunden je Kalendertag des Vorjahrs; damit überspringt die Vorschau den Sommer.
     """
     art = f"pflege_{pflege.art}"
     if pflege.weise == EREIGNIS:

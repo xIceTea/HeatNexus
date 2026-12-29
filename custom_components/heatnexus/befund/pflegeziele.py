@@ -19,6 +19,8 @@ class Ziel:
     pflege: Pflege
     max_feld: object = None
     subentry_id: str | None = None
+    # Der Restzähler folgt dem Brennstoff statt den Betriebsstunden.
+    nach_menge: bool = False
 
 
 def praefix(oid: str) -> str | None:
@@ -27,7 +29,7 @@ def praefix(oid: str) -> str | None:
     return "/" + "/".join(teile[:3]) if len(teile) >= 3 else None
 
 
-def _zaehler(beschreibungen: list[dict]) -> list[Ziel]:
+def _zaehler(beschreibungen: list[dict], geraeteklasse: dict[str, str]) -> list[Ziel]:
     gefunden: dict[tuple[str, str], Ziel] = {}
     for b in beschreibungen:
         oid, device_id = b.get("oid") or "", b.get("device_id")
@@ -35,8 +37,16 @@ def _zaehler(beschreibungen: list[dict]) -> list[Ziel]:
         for pflege in PFLEGE.get(b.get("fct_type"), ()):
             if device_id and prefix and pflege.adresse and oid == f"{prefix}{pflege.adresse}":
                 # Abgeleitete Zähler wie „heute“ tragen dieselbe Adresse; es zählt der Datenpunkt selbst.
+                klasse = geraeteklasse.get(prefix.split("/")[2])
                 gefunden.setdefault(
-                    (prefix, pflege.art), Ziel(prefix, device_id, pflege, b.get("max"))
+                    (prefix, pflege.art),
+                    Ziel(
+                        prefix,
+                        device_id,
+                        pflege,
+                        b.get("max"),
+                        nach_menge=klasse in pflege.nach_menge,
+                    ),
                 )
     return list(gefunden.values())
 
@@ -55,5 +65,5 @@ def _kalender(beschreibungen: list[dict], geraeteklasse: dict[str, str]) -> list
 
 def ziele(beschreibungen: list[dict], geraeteklasse: dict[str, str]) -> list[Ziel]:
     """Zählerpflege nach Funktionstyp, Kalenderpflege nach Geräteklasse; geordnet nach Adresse."""
-    gefunden = _zaehler(beschreibungen) + _kalender(beschreibungen, geraeteklasse)
+    gefunden = _zaehler(beschreibungen, geraeteklasse) + _kalender(beschreibungen, geraeteklasse)
     return sorted(gefunden, key=lambda z: (z.prefix, z.pflege.adresse or "", z.pflege.art))

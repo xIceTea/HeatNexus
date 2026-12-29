@@ -264,9 +264,11 @@ def _kessel(
 def _pflege(archiv: Archiv, geraet: Pflegegeraet, heute: date) -> dict[str, Any]:
     befunde = []
     for z in geraet.ziele:
-        # Die Pflegezähler laufen mit den Betriebsstunden; ihr Vorjahr gibt die Jahreszeit vor.
+        # Das Vorjahr des Kessels gibt die Jahreszeit vor, im Maß des jeweiligen Zählers.
         jahr = pflege.jahresverlauf(archiv.tage_k.get(z.prefix, {}), heute)
         eintrag = archiv.pflege_eintrag(z.prefix, z.pflege.art)
+        if z.nach_menge:
+            jahr = pflege.gewichtet(jahr, eintrag.get("je_stunde"))
         befund = pflege.befund(z.pflege, eintrag, heute, jahr)
         if befund.status == form.SAMMELT:
             _, tage = pflege.abnahme_je_tag(eintrag.get("verlauf") or {}, heute)

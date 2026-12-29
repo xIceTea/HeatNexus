@@ -988,3 +988,86 @@ def test_die_austragung_traegt_nur_den_termin(lauf):
     assert [z.pflege.art for z in lauf.ziele_mit_entitaet(c)].count("ascheaustragung") == 1
     eigene = {k: d for k, d in lauf.kennungen(c).items() if "ascheaustragung" in k}
     assert eigene == {"bio-befund-pflege-ascheaustragung": "sensor"}
+
+
+KESSEL = "/1/60/0"
+
+
+def _pflege_nach_takt(lauf, archiv, klasse, fct, werte, heute):
+    """Einen Takt messen und die Pflege des Kessels auswerten; `werte` je Adresse `gn/mn`."""
+    from types import SimpleNamespace
+
+    oids = {f"{KESSEL}/{gnmn}/0": wert for gnmn, wert in werte.items()}
+    beschreibungen = [
+        {
+            "oid": oid,
+            "fct_type": fct,
+            "device_id": "kessel",
+            "max": 168 if "/39/91/" in oid else None,
+        }
+        for oid in oids
+    ]
+    coordinator = SimpleNamespace(
+        data={"devices": beschreibungen, "oids": oids},
+        client=SimpleNamespace(geraeteklasse={"60": klasse}),
+    )
+    lauf.messen(coordinator, archiv, heute)
+    auswertung = load_standalone("befund.auswertung")
+    kontext = auswertung.Kontext("AT", pflege=lauf.geraete(coordinator), heute=heute)
+    (abschnitt,) = auswertung.anlage(archiv, kontext)["abschnitte"]
+    return {b["art"].removeprefix("pflege_"): b for b in abschnitt["befunde"]}
+
+
+def _pelletskessel(je_stunde, tage=16, stunden=5.0, rest=195.0, heute=HEUTE):
+    """Ein Archiv mit Vorjahr und einem Restzähler, der je Betriebsstunde um `je_stunde` sinkt."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    archiv.tage_k[KESSEL] = {
+        (heute - timedelta(days=i)).isoformat(): {"bh": 9000.0 - stunden * i} for i in range(1, 380)
+    }
+    reste = verlauf(rest + je_stunde * stunden * tage, je_stunde * stunden, tage + 1, heute)
+    archiv.pflege_setzen(KESSEL, "reinigung", {"rest": rest, "verlauf": reste})
+    return archiv
+
+
+@pytest.mark.parametrize("klasse", ["1403", "1407", "140a", "140b", "140c", "1415"])
+def test_reinigung_nach_brennstoff_rechnet_nicht_mit_betriebsstunden(lauf, klasse):
+    """195 h bei 70 % Leistung reichen bei 5 h am Tag und halber Last länger als 39 Tage."""
+    archiv = _pelletskessel(je_stunde=0.6)
+    b = _pflege_nach_takt(lauf, archiv, klasse, 9, {"20/61": "195"}, HEUTE)["reinigung"]
+    assert b["wert"] == 65.0
+    assert b["angaben"]["vorjahr"] is True
+
+
+def test_ein_zaehler_nach_betriebsstunden_behaelt_seinen_termin(lauf):
+    """Sinkt der Zähler um eine Stunde je Betriebsstunde, ändert die Gewichtung nichts."""
+    b = _pflege_nach_takt(lauf, _pelletskessel(1.0), "1415", 9, {"20/61": "195"}, HEUTE)
+    assert b["reinigung"]["wert"] == 39.0
+
+
+def test_unbekannte_geraeteklasse_rechnet_weiter_mit_betriebsstunden(lauf):
+    b = _pflege_nach_takt(lauf, _pelletskessel(0.6), "2015", 9, {"20/61": "195"}, HEUTE)
+    assert b["reinigung"]["wert"] == 39.0
+
+
+def test_ohne_genug_betriebsstunden_gilt_die_abnahme_des_zaehlers(lauf):
+    archiv = _pelletskessel(je_stunde=0.6, stunden=1.0, rest=60.0)
+    b = _pflege_nach_takt(lauf, archiv, "1415", 9, {"20/61": "60"}, HEUTE)["reinigung"]
+    assert b["angaben"]["vorjahr"] is False
+    assert b["wert"] == 100.0
+
+
+def test_im_sommer_gilt_das_zuletzt_gelernte_verhaeltnis(lauf):
+    archiv = _pelletskessel(je_stunde=0.6, stunden=1.0, rest=60.0)
+    eintrag = archiv.pflege_eintrag(KESSEL, "reinigung")
+    archiv.pflege_setzen(KESSEL, "reinigung", eintrag | {"je_stunde": 0.5})
+    b = _pflege_nach_takt(lauf, archiv, "1415", 9, {"20/61": "60"}, HEUTE)["reinigung"]
+    assert (b["angaben"]["vorjahr"], b["wert"]) == (True, 120.0)
+
+
+def test_quittung_und_stillstand_zaehlen_nicht_zum_verhaeltnis(p):
+    """Ein Sprung nach oben, ein verstelltes Intervall und ein Zähler auf null fallen heraus."""
+    tage = {(HEUTE - timedelta(days=i)).isoformat(): {"bh": 900.0 - 10 * i} for i in range(1, 12)}
+    reste = [40, 34, 28, 650, 644, 638, 300, 294, 288, 0, 0]
+    lauf_ = {(HEUTE - timedelta(days=11 - i)).isoformat(): r for i, r in enumerate(reste)}
+    assert p.je_betriebsstunde({k: float(r) for k, r in lauf_.items()}, tage, HEUTE) == 0.6
+    assert p.je_betriebsstunde(lauf_, {}, HEUTE) is None
