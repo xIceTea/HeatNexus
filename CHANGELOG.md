@@ -10,6 +10,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
+- Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
 - Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert

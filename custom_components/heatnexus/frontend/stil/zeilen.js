@@ -87,6 +87,7 @@ export const ZEILEN = `
     font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);
     padding: 0 0 8px; white-space: pre-line;
   }
+  .abhilfe-mehr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; }
   ha-icon { --mdc-icon-size: 22px; opacity: 0.85; flex: none; }
   .stoerspeicher-kopf, .status-abschnitt {
     margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hn-flaeche);

@@ -145,6 +145,21 @@ const EG_OFFEN = zustand("sonnentag", { kurz: "Nicht geschrieben", begruendung: 
   gleich("Übersicht: der laufende Eingriff statt des geplanten", zeilen({ ...DA, "sensor.eg": EG_GILT }).texte[0], "EG: heizpause");
 }
 {
+  const mit = (meldung) => {
+    const liste = { stoerung_aktiv: true, meldungen: [{ code: 245, symbol: "E", kind: "Fehler", text: "Sonde", ...meldung }] };
+    const element = panel({ "sensor.anlage": DA["sensor.anlage"], "sensor.klartext": zustand("Sonde", liste) });
+    const karte = gezeigt(element, (e) => e._stoerungskarte({ ...ANLAGE, stoerspeicher: null }));
+    return { element, zeile: karte.querySelector(".abhilfe").children[0] };
+  };
+  const { element, zeile } = mit({ info: "Sonde prüfen", behebung: "Schlauch freilegen." });
+  zeile.ausloesen("click");
+  gleich(
+    "Meldungen: ohne Meldungsliste öffnet der Rat die ausführliche Abhilfe",
+    [text(zeile), text(element.shadowRoot.querySelector(".dialog-text"))], ["Sonde prüfen", "Schlauch freilegen."]
+  );
+  gleich("Meldungen: ohne ausführliche Abhilfe öffnet der Rat nichts", mit({ info: "Sonde prüfen" }).zeile.getAttribute("role") || null, null);
+}
+{
   const abzeichen = (states) => {
     const knoten = gezeigt(panel(states), (e) => e._automatikAbzeichen("sensor.eg"));
     return [knoten.hidden, knoten.dataset.zustand];
