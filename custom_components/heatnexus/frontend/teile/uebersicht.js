@@ -353,8 +353,9 @@ export const UebersichtMixin = (Basis) =>
     const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
     if (phase !== undefined) return phase;
     const anlage = anlagen.find((a) => a.regelung && a.regelung.automatik === entity);
-    if (anlage && state === "stoerung") return "schlecht";
-    return anlage && !OHNE_FARBE.includes(state) && !this._ausfall(anlage) ? "zustand" : "";
+    if (!anlage || this._ausfall(anlage)) return "";
+    if (state === "stoerung") return "schlecht";
+    return OHNE_FARBE.includes(state) ? "" : "zustand";
   }
 
   /** Eine Zeile des Systemstatus; `text` setzt den Wert zusammen, `klick` öffnet die Detailansicht. */

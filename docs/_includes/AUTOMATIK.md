@@ -122,7 +122,8 @@ Weitere Regeln:
   Kaminkehrerbetrieb –, greift die Automatik nicht ein.
 - Höchstens vier Eingriffe am Tag gehen an die Steuerung; die Zahl lässt sich
   einstellen. Die Rückkehr ins Programm und Schritte der Heizkurve zählen nicht mit.
-- Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
+- Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bleibt es
+  ohne eigenen Eingriff eine Stunde lang so kalt, erscheint ein Hinweis. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
 - Ohne Pufferspeicher wartet die Automatik mit „Nur Warmwasser“, Heizpause und

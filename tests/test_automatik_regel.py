@@ -2425,11 +2425,12 @@ def test_die_begruendung_nennt_die_geschriebene_absenkung(m, w):
         ({}, 15.0),
         ({"fenster_offen": True}, None),
         ({"raeume": ((15.0, 14.0),)}, None),
+        ({"raeume": ((15.0, 14.0),), "vl_soll": 0.0}, None),
         ({"raeume": ((15.0, 14.0),), "betriebswahl": 0}, 15.0),
         ({"raeume": ((20.0, 21.0),), "aus": (9.0,), "raum_art": "minimum"}, None),
         ({"raeume": ((16.0, 21.0),)}, None),
     ],
-    ids=["kalt", "fenster", "niedriges_ziel", "kreis_aus", "raum_aus", "grenze"],
+    ids=["kalt", "fenster", "niedriges_ziel", "ziel_erreicht", "kreis_aus", "raum_aus", "grenze"],
 )
 def test_nur_ungewollt_kalte_raeume_zaehlen(m, aenderung, erwartet):
     lage = m.Lage(

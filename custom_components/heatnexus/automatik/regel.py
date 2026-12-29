@@ -853,13 +853,16 @@ def _abwesenheit(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     )
 
 
+def _wahl_aus(lage: Lage) -> bool:
+    """Eine Betriebswahl ohne Heizen; während der Warmwasserladung stellt die Steuerung `3/50` selbst um."""
+    return lage.betriebswahl in WAHL_OHNE_HEIZEN and lage.betriebsart not in WW_LADUNG
+
+
 def heizkreis_aus(lage: Lage | None) -> bool:
     """Ob die Steuerung den Kreis abgeschaltet hat: Betriebswahl ohne Heizen oder kein Vorlauf-Soll."""
     if lage is None:
         return False
-    # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-    wahl_aus = lage.betriebswahl in WAHL_OHNE_HEIZEN and lage.betriebsart not in WW_LADUNG
-    return wahl_aus or (lage.vl_soll is not None and lage.vl_soll <= 0)
+    return _wahl_aus(lage) or (lage.vl_soll is not None and lage.vl_soll <= 0)
 
 
 def raum_zu_kalt(lage: Lage | None) -> float | None:
@@ -874,7 +877,14 @@ def raum_zu_kalt(lage: Lage | None) -> float | None:
         return None
     ziele = [(ist, lage.soll if ziel is None else ziel) for ist, ziel in lage.raeume]
     unter_ziel = any(ist < RAUM_MIN and (ziel is None or ist < ziel) for ist, ziel in ziele)
-    return raum if unter_ziel or heizkreis_aus(lage) else None
+    return raum if unter_ziel or _wahl_aus(lage) else None
+
+
+def raum_ohne_urteil(lage: Lage | None) -> bool:
+    """Ob offen ist, wie warm die Räume sind: kein Raumwert oder ein offenes Fenster."""
+    if lage is None or lage.fenster_offen:
+        return True
+    return raumwert([ist for ist, _ in lage.raeume], lage.raum_art) is None
 
 
 def ohne_eingriff(lage: Lage, g: Gedaechtnis) -> Entscheidung:

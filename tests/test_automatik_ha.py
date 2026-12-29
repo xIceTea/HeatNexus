@@ -4027,6 +4027,24 @@ async def test_die_sommerzeit_verkuerzt_die_frist_fuer_kalte_raeume_nicht(hass, 
     assert _issue(hass, "automatik_kalt") is None
 
 
+async def test_ohne_raumwert_bleibt_der_hinweis_auf_kalte_raeume(hass, szenario, freezer):
+    """Mit dem Hinweis verschwände auch „Ignorieren“."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await _kalt(hass, sz, freezer, 15.0, 15.0, 15.0)
+    hass.states.async_set("sensor.wohnzimmer", "unavailable")
+    await sz.laufzeit.auswerten()
+    assert _issue(hass, "automatik_kalt") is not None
+
+
+async def test_raeume_die_sich_erholen_melden_keine_kaelte(hass, szenario, freezer):
+    """Verglichen wird mit dem tiefsten Wert, nicht mit dem zu Beginn."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await _kalt(hass, sz, freezer, 15.8, 15.2, 15.5)
+    assert _issue(hass, "automatik_kalt") is None
+
+
 async def test_ein_haus_das_aufheizt_meldet_keine_kalten_raeume(hass, szenario, freezer):
     sz = await szenario(ws=False, modus="schalten")
     await _kalt(hass, sz, freezer, 13.0, 13.3, 13.6, 13.9, 14.2)

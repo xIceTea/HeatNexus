@@ -141,8 +141,8 @@ const EG_OFFEN = zustand("sonnentag", { kurz: "Nicht geschrieben", begruendung: 
   };
   gleich("Übersicht: Automatik und Heizkreise bei Antwort", zeilen(DA), { texte: ["EG: sonnentag", "bereit"], farbe: true });
   gleich("Übersicht: bei Ausfall wartet die Automatik", zeilen(ausfallSeit(HEUTE)), { texte: ["–", "Wartet auf die Steuerung"], farbe: false });
-  const farbe = (stand) => panel({ ...DA, "sensor.status": zustand(stand) })._zustandsfarbe("sensor.status");
-  gleich("Übersicht: eine Störung der Automatik steht nicht in Grün", ["stoerung", "bereit"].map(farbe), ["schlecht", "zustand"]);
+  const farbe = (stand, rest = DA) => panel({ ...rest, "sensor.status": zustand(stand) })._zustandsfarbe("sensor.status");
+  gleich("Übersicht: eine Störung der Automatik steht nicht in Grün", [farbe("stoerung"), farbe("bereit"), farbe("stoerung", ausfallSeit(HEUTE))], ["schlecht", "zustand", ""]);
   gleich("Übersicht: nicht geschrieben steht am Heizkreis", zeilen({ ...DA, "sensor.eg": EG_OFFEN }).texte[0], "EG: Nicht geschrieben");
   gleich("Übersicht: der laufende Eingriff statt des geplanten", zeilen({ ...DA, "sensor.eg": EG_GILT }).texte[0], "EG: heizpause");
 }
