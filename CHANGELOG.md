@@ -88,6 +88,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Nach dem Update erscheinen auch Programme, die eine Störung dauerhaft ausgeblendet hatte ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme: Scheitert das Einlesen eines Programms an der Steuerung, folgt ein neuer Versuch ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme: Der offene Reiter zeigt neu gelesene Programme ohne Reiterwechsel ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
+- Zeitprogramme: Sind sie noch nicht gelesen, steht das jetzt so im Reiter ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme und Softwarestand erscheinen auch, wenn der Name der Steuerung Umlaute enthält ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - PuroWIN: Mit reiner Direktschnecke erscheint kein Vorratsbehälter und kein Behälterfehler mehr.
 - Schaubild: Ohne Transferpumpe zeigt der Puffer in der Mitte nicht mehr 0 °C.

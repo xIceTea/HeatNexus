@@ -53,7 +53,8 @@ const lage = (anzahl) => {
   zeit.zeitBis(1);
   return {
     karten: flaeche.shadowRoot.querySelectorAll(".zp-karte").length,
-    leer: String(flaeche.shadowRoot.textContent || "").includes("meldet keine Zeitprogramme"),
+    leer: String(flaeche.shadowRoot.textContent || "").includes("Zeitprogramme wurden noch nicht gelesen"),
+    keine: String(flaeche.shadowRoot.textContent || "").includes("meldet keine Zeitprogramme"),
     bauten,
   };
 };

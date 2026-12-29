@@ -28,8 +28,8 @@ def befund() -> dict:
     return json.loads(lauf.stdout)
 
 
-def test_ohne_schaltzeiten_steht_die_meldung(befund):
-    assert befund["ohne"] == {"karten": 0, "leer": True, "bauten": 0}
+def test_ohne_schaltzeiten_steht_dass_sie_noch_fehlen(befund):
+    assert befund["ohne"] == {"karten": 0, "leer": True, "keine": False, "bauten": 0}
 
 
 def test_die_karten_erscheinen_sobald_die_schaltzeiten_da_sind(befund):

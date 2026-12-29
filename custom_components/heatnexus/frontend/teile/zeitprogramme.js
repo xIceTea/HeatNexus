@@ -126,6 +126,12 @@ export const ZeitprogrammeMixin = (Basis) =>
     return teil.programme.some((programm) => this._bloecke(programm.entity) !== null);
   }
 
+  /** Die Anlage führt Zeitprogramme, von denen noch keines Schaltzeiten geliefert hat. */
+  _programmeUngelesen(anlage) {
+    const programme = anlage.zeitprogramme || [];
+    return programme.length > 0 && !this._hatSchaltzeiten({ programme });
+  }
+
   /** Die Programme, die an einem Anlagenteil gerade laufen: deren Auswahl bekannt ist und darauf steht. */
   _laufende(teil) {
     return teil.programme.filter(
