@@ -377,6 +377,22 @@ def test_nach_drei_tagen_rechnet_der_vorrat_weiter(bs, ls):
     assert befund.angaben["gemessen"]["veraltet"] is True
 
 
+def test_max_gilt_statt_eines_veralteten_messwerts(bs, ls):
+    a = Anlage(bs)
+    messen(ls, a, 0, 1.0)
+    a.melden(0, "max", False, 6.0)
+    a.melden(10, "max", True, 6.0)
+    assert a.vorrat(12) == pytest.approx(6.0 - 2 * JE_TAG)
+    angaben = bs.befund(a.lager, a.verbrauch(12), tag(12).date()).angaben
+    assert vorrat_laut_vorschau(angaben, 0) == 5.9
+    # Auch eine Lieferung danach geht vom vollen Lager aus.
+    assert angaben["lieferstand"]["davor"] == pytest.approx(5.9)
+    a.liefern(30, 0.5)
+    assert a.bestand(30) == pytest.approx(6.0 - 20 * JE_TAG + 0.5)
+    messen(ls, a, 31, 5.0)
+    assert a.vorrat(31) == 5.0
+
+
 def test_ein_ausreisser_aendert_den_vorrat_nicht(bs, ls):
     a = Anlage(bs)
     for stunde, wert in enumerate([3.0, 3.0, 5.5, 3.0, 2.9]):

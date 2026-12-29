@@ -89,7 +89,7 @@ def _anpassung(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) 
     if lager.get("von_hand") or gebucht is None:
         return {}
     roh = bestand(lager, verbrauch, klemmen=False) or 0.0
-    if (gemessen := lagersensor.messwert(lager.get("gemessen"))) is not None:
+    if (gemessen := _messstand(lager, heute)) is not None:
         gebucht = roh = gemessen[0]
         if lagersensor.veraltet(gemessen[1], heute):
             roh = _abzueglich(gebucht, verbrauch, gemessen[1][:10])
@@ -232,12 +232,30 @@ def vorrat(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> f
 
     Ein veralteter Messwert ist der Ausgangspunkt, von dem die Rechnung weiterläuft.
     """
-    if (gemessen := lagersensor.messwert(lager.get("gemessen"))) is None:
+    if (gemessen := _messstand(lager, heute)) is None:
         return bestand(lager, verbrauch)
     wert, zeit = gemessen
     if not lagersensor.veraltet(zeit, heute):
         return wert
     return max(_abzueglich(wert, verbrauch, zeit[:10]), 0.0)
+
+
+def _messstand(lager: dict[str, Any], heute: date) -> tuple[float, str] | None:
+    """Der Messwert, von dem der Vorrat ausgeht; ist er veraltet, gilt ein jüngeres „Max“."""
+    gemessen = lagersensor.messwert(lager.get("gemessen"))
+    if gemessen and lagersensor.veraltet(gemessen[1], heute) and _max_juenger(lager, gemessen[1]):
+        return None
+    return gemessen
+
+
+def _max_juenger(lager: dict[str, Any], zeit: str) -> bool:
+    return bool(voll := lager.get("max")) and voll["seit"] >= zeit[:10]
+
+
+def _messwert_vor(lager: dict[str, Any], tag: str) -> tuple[float, str] | None:
+    """Der Messwert vor einer Lieferung, außer „Max“ schaltete seitdem."""
+    gemessen = lagersensor.messwert_vor(lager, tag)
+    return None if gemessen and _max_juenger(lager, gemessen[1]) else gemessen
 
 
 def _abzueglich(stand: float, verbrauch: dict[str, float], seit: str) -> float:
@@ -275,7 +293,7 @@ def _vor_eintragung(
         # „Max“ hat diese Lieferung schon gesehen; gebucht wird sie auf den Stand davor.
         ohne = {k: v for k, v in lager.items() if k != "max"}
         return ohne, bestand(ohne, verbrauch, klemmen=False), False, None
-    if (gemessen := lagersensor.messwert_vor(lager, tag)) is not None:
+    if (gemessen := _messwert_vor(lager, tag)) is not None:
         am = gemessen[1][:10]
         return lager, _abzueglich(gemessen[0], verbrauch, am), True, am
     return lager, aktuell, bool(voll or lager.get("stand_fest")), None
@@ -951,7 +969,7 @@ def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date
     if vor_min:
         stand["min_bis"] = max(vor_min)
     if reihe:
-        vortag = lagersensor.messwert_vor(lager, heute.isoformat())
+        vortag = _messwert_vor(lager, heute.isoformat())
         davor = (
             _abzueglich(vortag[0], verbrauch, vortag[1][:10])
             if vortag
