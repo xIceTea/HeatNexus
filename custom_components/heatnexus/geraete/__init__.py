@@ -147,12 +147,16 @@ def modell(fct_type: object, klasse: str | None = None) -> str | None:
     return MODELLE.get(fct_type)
 
 
+# So meldet die Steuerung eine Funktion oder einen Knoten ohne Namen.
+OHNE_NAMEN = frozenset(("", "-"))
+
+
 def funktionsname(
     funktion: dict, klasse: str | None = None, uebersetzt: Callable[[str], str] = str
 ) -> str:
     """Der Name einer Funktion aus `/1`; ohne eigenen Namen ihre Bauart, sonst leer."""
     name = str(funktion.get("name") or "").strip()
-    if name not in ("", "-"):
+    if name not in OHNE_NAMEN:
         return name
     return uebersetzt(modell(funktion.get("fctType"), klasse) or "")
 
