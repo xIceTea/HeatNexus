@@ -494,7 +494,7 @@ def _ablauf_sperrt(lage: Lage, g: Gedaechtnis) -> bool:
     if lage.absenkbetrieb is None or g.absenkung_anlass == ANLASS_MODELL:
         return False
     # Nach dem Start fehlen womöglich noch alle Räume; dann ist offen, ob einer am Absenksoll maß.
-    return not (g.absenkung_nachts and (not lage.raeume or _ohne_eigenes_ziel(lage)))
+    return not (_pause_laeuft_aus(lage, g) or (g.absenkung_nachts and not lage.raeume))
 
 
 def _at_max_merken(lage: Lage, g: Gedaechtnis) -> Gedaechtnis:
