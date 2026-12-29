@@ -81,17 +81,17 @@ def bewerten(
     return neu, Wechsel(jetzt_erreicht, luecke <= TAG, davor, bool(bekannt.get("umgeschaltet")))
 
 
-def gesperrt(lager: dict[str, Any]) -> bool:
+def gesperrt(lager: dict[str, Any], mindestens: float) -> bool:
     """„Min“ zählt einmal je Lieferung: Seit der letzten Buchung kam keine Menge dazu.
 
-    Ein gezählter Bestand über dem bei „Min“ ist auch eine Befüllung.
+    Ein um `mindestens` höher gezählter Bestand als bei „Min“ ist auch eine Befüllung.
     """
     gezaehlt = 0.0
     for eintrag in reversed(lager.get("lieferungen") or []):
         if (eintrag.get("menge") or 0) > 0:
             return False
         if eintrag.get("gemessen") == "min":
-            return gezaehlt <= eintrag["rest"]
+            return gezaehlt < eintrag["rest"] + mindestens
         gezaehlt = max(gezaehlt, eintrag.get("rest") or 0.0)
     return False
 

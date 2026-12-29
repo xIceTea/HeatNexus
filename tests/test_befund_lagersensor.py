@@ -256,6 +256,15 @@ def test_ein_hoeherer_gezaehlter_bestand_loest_die_sperre(bs, anlage):
     assert "lieferung_fehlt" not in angaben
 
 
+def test_ein_nachgezaehlter_bestand_ist_keine_lieferung(anlage):
+    """1,05 statt 1,0 t ist nur genauer gezählt; ein kurzer Abfall von „Min“ füllt das Lager nicht."""
+    anlage.melden(80, "min", True, 1.0)
+    anlage.liefern(81, 0.0, rest=1.05)
+    anlage.melden(88, "min", False, 1.0)
+    anlage.melden(88.5, "min", True, 1.0)
+    assert anlage.bestand(88) == pytest.approx(1.05 - 7 * JE_TAG)
+
+
 def test_min_vor_der_ersten_lieferung_setzt_nur_den_bestand(bs):
     a = Anlage(bs)
     a.melden(0, "min", False, 1.4)

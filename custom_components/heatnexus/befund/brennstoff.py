@@ -475,7 +475,7 @@ def _min_buchen(
 
     War es ohne Lieferung einen Tag lang nicht erreicht, fehlt eine: Der Bestand gilt, gelernt wird nichts.
     """
-    fehlt = lagersensor.gesperrt(lager)
+    fehlt = lagersensor.gesperrt(lager, LERNEN_AB_MENGE)
     letzte = (lager.get("lieferungen") or [{}])[-1]
     if fehlt and wechsel.davor < lagersensor.TAG:
         return lager
