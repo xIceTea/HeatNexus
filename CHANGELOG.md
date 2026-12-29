@@ -8,6 +8,10 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Automatik: Bleiben Räume eine Stunde lang unter 16 °C, erscheint ein Hinweis.
+
 ### Geändert
 
 - Auswertung: In den Fenstern der Kennwerte stehen Räume, Läufe, Lieferungen und Details gleich offen ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).

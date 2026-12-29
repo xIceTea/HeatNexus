@@ -3966,6 +3966,37 @@ async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
     assert _issue(hass, "automatik_nur_ww") is None
 
 
+async def _kalt(hass, sz, freezer, *werte: float) -> None:
+    """Je Wert eine halbe Stunde, zuletzt ausgewertet."""
+    for wert in werte:
+        hass.states.async_set("sensor.wohnzimmer", str(wert), {"device_class": "temperature"})
+        await sz.laufzeit.auswerten()
+        freezer.tick(timedelta(minutes=30))
+
+
+async def test_bleiben_die_raeume_kalt_erscheint_ein_hinweis(hass, szenario, freezer):
+    """Der Kreis ist aus, ohne dass die Automatik ihn abgeschaltet hat; sie schreibt auch jetzt nichts."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.geschrieben.clear()
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await _kalt(hass, sz, freezer, 15.0, 14.9)
+    assert _issue(hass, "automatik_kalt") is None
+
+    await _kalt(hass, sz, freezer, 14.8)
+    assert _issue(hass, "automatik_kalt") is not None
+    assert sz.geschrieben == []
+
+    await sz.neu_starten(json.loads(json.dumps(sz.laufzeit.als_dict())))
+    await _kalt(hass, sz, freezer, 16.5)
+    assert _issue(hass, "automatik_kalt") is None
+
+
+async def test_ein_haus_das_aufheizt_meldet_keine_kalten_raeume(hass, szenario, freezer):
+    sz = await szenario(ws=False, modus="schalten")
+    await _kalt(hass, sz, freezer, 13.0, 13.3, 13.6, 13.9, 14.2)
+    assert _issue(hass, "automatik_kalt") is None
+
+
 @pytest.mark.parametrize("schritt", [3, None], ids=["alle_drei_stunden", "nur_tage"])
 async def test_ohne_stuendliche_vorhersage_entscheidet_die_bisherige_regel(szenario, schritt):
     """Das freigegebene Modell kann dann nicht rechnen; sonst begänne nie wieder ein Eingriff."""

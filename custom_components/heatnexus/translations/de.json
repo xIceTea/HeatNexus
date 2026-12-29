@@ -1242,6 +1242,10 @@
       "title": "Automatik {heizkreis}: Rückkehr ins Programm gescheitert",
       "description": "Zur Sicherheit sollte der Heizkreis **{heizkreis}** in sein Programm zurückkehren. Die Steuerung hat das zweimal abgelehnt.\n\nBitte prüfe die Betriebswahl des Heizkreises und stelle sie von Hand ein. Diese Meldung verschwindet, sobald ein Eingriff der Automatik wieder angenommen wird."
     },
+    "automatik_kalt": {
+      "title": "Automatik {heizkreis}: Räume zu kalt",
+      "description": "Die Räume im Heizkreis **{heizkreis}** sind seit mindestens einer Stunde kälter als 16 °C und werden nicht wärmer. Die Automatik hat keinen Eingriff laufen, den sie beenden könnte.\n\nBitte prüfe die Betriebswahl des Heizkreises und ob an der Steuerung eine Störung ansteht. Dieser Hinweis verschwindet, sobald es wieder warm genug ist."
+    },
     "automatik_nur_ww": {
       "title": "Automatik {heizkreis}: Betriebswahl steht auf „nur Warmwasser“",
       "description": "Die Steuerung hat nicht geantwortet, als die Automatik den Heizkreis **{heizkreis}** auf „nur Warmwasser“ stellen wollte. Jetzt steht er so und heizt nicht. Vielleicht wurde er auch von Hand umgestellt, deshalb ändert die Automatik daran nichts.\n\nSoll er heizen, wähle bitte in der Betriebswahl ein Heizprogramm. Danach verschwindet die Meldung."

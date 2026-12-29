@@ -862,6 +862,21 @@ def heizkreis_aus(lage: Lage | None) -> bool:
     return wahl_aus or (lage.vl_soll is not None and lage.vl_soll <= 0)
 
 
+def raum_zu_kalt(lage: Lage | None) -> float | None:
+    """Der Raumwert, wenn er ungewollt unter `RAUM_MIN` liegt.
+
+    Ausgeschaltete Räume, offene Fenster und ein erreichtes niedriges Ziel zählen nicht.
+    """
+    if lage is None or lage.fenster_offen:
+        return None
+    raum = raumwert([ist for ist, _ in lage.raeume], lage.raum_art)
+    if raum is None or raum >= RAUM_MIN:
+        return None
+    ziele = [(ist, lage.soll if ziel is None else ziel) for ist, ziel in lage.raeume]
+    unter_ziel = any(ist < RAUM_MIN and (ziel is None or ist < ziel) for ist, ziel in ziele)
+    return raum if unter_ziel or heizkreis_aus(lage) else None
+
+
 def ohne_eingriff(lage: Lage, g: Gedaechtnis) -> Entscheidung:
     """Das Programm läuft; die Begründung nennt, ob der Heizkreis überhaupt heizt."""
     # Aus heißt: Betriebswahl ohne Heizen oder ohne Vorlauf-Soll über der Heizgrenze.

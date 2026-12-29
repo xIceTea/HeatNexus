@@ -92,6 +92,9 @@ AUSSEN_VERALTET_S = 24 * 3600.0
 FENSTER_DAUER_MIN = 30
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
+# So lange dürfen die Räume zu kalt sein, ohne wärmer zu werden, bis ein Hinweis erscheint.
+RAUM_KALT_MAX = timedelta(hours=1)
+RAUM_ERHOLT_K = 0.2
 # So lange wartet eine Rücknahme höchstens auf frische Werte.
 NACHLESEN_S = 15
 VERLAUF_LAENGE = 64
@@ -404,6 +407,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._abmelden: list[Callable[[], None]] = []
         self._wiederholung: Callable[[], None] | None = None
         self._fehlschlaege = 0
+        # Seit wann die Räume zu kalt sind und wie warm es da war.
+        self._kalt: tuple[datetime, float] | None = None
         self._erzwingen = False
         # Ein Neustart der Laufzeit (jede Einstellung) lernt und trägt nur einmal am Tag nach.
         self._gelernt_am: date | None = None
@@ -966,6 +971,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._modus_fortschreiben(jetzt)
         self._aktion_merken(jetzt)
         self._nur_ww_melden()
+        self._kalte_raeume_melden(jetzt)
         self._seitenleiste()
         self._sichern()
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
@@ -1410,6 +1416,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         # Während einer Warmwasserladung bleibt die Meldung stehen, auch eine ignorierte.
         elif ungeklaert is not None:
             ir.async_delete_issue(self.hass, DOMAIN, kennung)
+
+    def _kalte_raeume_melden(self, jetzt: datetime) -> None:
+        """Bleiben die Räume kalt, ohne dass die Automatik etwas zurückzunehmen hat, sagt es ein Hinweis."""
+        kennung = hinweis_kennung("automatik_kalt", self.device_id)
+        g = self.gedaechtnis
+        eigener = g.saison == regel.NUR_WW or regel.absenkung_laeuft(g, jetzt)
+        kalt = None if eigener else regel.raum_zu_kalt(self.lage)
+        if kalt is None or self.zustand != regel.Zustand.SICHERHEIT:
+            # Auch ein Hinweis von vor dem Neuladen verschwindet.
+            ir.async_delete_issue(self.hass, DOMAIN, kennung)
+            self._kalt = None
+            return
+        if self._kalt is None or kalt >= self._kalt[1] + RAUM_ERHOLT_K:
+            # Wird es wärmer, heizt die Anlage; die Frist beginnt neu.
+            self._kalt = (jetzt, kalt)
+        elif jetzt - self._kalt[0] >= RAUM_KALT_MAX:
+            self._meldung(kennung, "automatik_kalt", ir.IssueSeverity.WARNING)
 
     def _meldung(
         self,

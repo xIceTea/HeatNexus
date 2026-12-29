@@ -1242,6 +1242,10 @@
       "title": "Automation {heizkreis}: return to program failed",
       "description": "For safety, the heating circuit **{heizkreis}** was to return to its program. The controller rejected this twice.\n\nPlease check the operating mode of the heating circuit and set it manually. This message disappears as soon as the controller accepts an intervention of the automation again."
     },
+    "automatik_kalt": {
+      "title": "Automation {heizkreis}: rooms too cold",
+      "description": "The rooms in the heating circuit **{heizkreis}** have been colder than 16 °C for at least one hour and are not getting warmer. The automation has no intervention running that it could end.\n\nPlease check the operating mode of the heating circuit and whether the controller reports a fault. This message disappears as soon as it is warm enough again."
+    },
     "automatik_nur_ww": {
       "title": "Automation {heizkreis}: operating mode is set to hot water only",
       "description": "The controller did not answer when the automation tried to set the heating circuit **{heizkreis}** to hot water only. It is now set that way and does not heat. It may also have been changed manually, so the automation leaves it as it is.\n\nIf it should heat, please select a heating program as the operating mode. This message then disappears."
