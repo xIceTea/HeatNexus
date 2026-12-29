@@ -326,6 +326,18 @@ def test_max_zaehlt_nach_kurzem_abfall_nicht_noch_einmal(voll):
     assert voll.bestand(86) == 6.0
 
 
+def test_max_beim_zuordnen_ersetzt_nicht_das_erste_gemeldete(anlage):
+    """Der erste Zustand setzt keinen Bestand, also zählt „Max“ auch bald nach dem Freiwerden."""
+    anlage.melden(80, "max", True, 6.0)
+    anlage.melden(80.5, "max", False, 6.0)
+    assert anlage.bestand(80) == pytest.approx(1.0)
+    anlage.melden(81, "max", True, 6.0)
+    assert anlage.bestand(81) == 6.0
+    anlage.melden(84, "max", False, 6.0)
+    anlage.melden(84.1, "max", True, 6.0)
+    assert anlage.bestand(84) == pytest.approx(6.0 - 3 * JE_TAG)
+
+
 @pytest.mark.parametrize("eingetragen", [80, 82])
 def test_die_lieferung_zu_max_zaehlt_nicht_noch_einmal(bs, voll, eingetragen):
     voll.liefern(eingetragen, 5.0, liefertag=80)
