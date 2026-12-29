@@ -73,11 +73,10 @@ def lieferungen(liste: Sequence[Mapping[str, Any]], je_t: float) -> dict[str, An
     `liste` ist die Lieferliste, neueste zuerst; „Min“ steht darin ohne Menge und zählt nicht.
     """
     ergebnis: dict[str, Any] = {}
-    if letzte := next((e for e in liste if lieferpreis([e])), None):
-        ergebnis["lieferung"] = {
-            "tag": letzte["tag"],
-            "abstand": round((je_t / lieferpreis([letzte]) - 1) * 100, 1),
-        }
+    mit_preis = ((e["tag"], preis) for e in liste if (preis := lieferpreis([e])))
+    if letzte := next(mit_preis, None):
+        tag, preis = letzte
+        ergebnis["lieferung"] = {"tag": tag, "abstand": round((je_t / preis - 1) * 100, 1)}
     if menge := next((e["menge"] for e in liste if e.get("menge")), None):
         ergebnis["kosten"] = {"menge": menge, "preis": round(menge * je_t, 2)}
     return ergebnis
