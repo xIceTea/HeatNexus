@@ -252,7 +252,7 @@ class ErkennungMixin:
     async def _nachgelegte_pruefen(self, neu: list[dict]) -> set[str]:
         """Die neuen Deskriptoren nach ihren Metadaten ausrichten; zurück kommen die Adressen ohne Antwort."""
         meta, fehlt, luecken = await self._metadaten_lesen([d["oid"] for d in neu])
-        await self._programme_am_objekt(meta, fehlt)
+        await self._programme_am_objekt(meta, fehlt, luecken)
         weg = fehlt | luecken
         behalten = [
             d

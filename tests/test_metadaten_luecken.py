@@ -74,3 +74,49 @@ async def test_eine_absage_der_anlage_ist_keine_luecke(client, monkeypatch):
 
     assert client.devices == []
     assert not client.erkennung_unvollstaendig
+
+
+PROGRAMM = "/1/15/0/3/61/0"
+
+
+@pytest.fixture
+def programm(client, monkeypatch):
+    """Ein Heizprogramm; `lauf(lookup, object)` liest die Anlage mit diesen beiden Antworten ein."""
+
+    async def lauf(lookup: int, objekt: int) -> bool:
+        async def fetch_object(oid):
+            return ({"typeId": 30, "subtypeId": 14}, 200) if objekt == 200 else (None, objekt)
+
+        client.oids = {PROGRAMM}
+        client.devices = [
+            client._deskriptor(id="SN1-0-3-61-0", oid=PROGRAMM, name="Heizprogramm 1", fct_type=14)
+            | {"type": "auto"}
+        ]
+        async def get(url, semaphore=None, frist=None):
+            return {"code": lookup, "reason": "x"}, lookup
+
+        monkeypatch.setattr(client, "fetch_object", fetch_object)
+        monkeypatch.setattr(client, "_get", get)
+        await client._apply_metadata()
+        return client.erkennung_unvollstaendig
+
+    return lauf
+
+
+async def test_ein_am_geraet_gescheitertes_programm_ist_eine_luecke(client, programm):
+    assert await programm(500, 500)
+    assert not await programm(500, 200)
+    assert [d["type"] for d in client.devices] == ["time_program"]
+
+
+@pytest.mark.parametrize(("lookup", "objekt"), [(404, 404), (404, 500), (500, 404), (500, 409)])
+async def test_ein_abgesagtes_programm_ist_keine_luecke(client, programm, lookup, objekt):
+    assert not await programm(lookup, objekt)
+    assert client.devices == []
+
+
+async def test_ein_dauerhaft_scheiterndes_programm_haelt_das_einlesen_nicht_auf(programm):
+    """Mehr Läufe als `VOLLABZUG_PAUSEN` Pausen gibt es nicht; der letzte gilt als vollständig."""
+    from custom_components.heatnexus.einlesen import VOLLABZUG_PAUSEN
+
+    assert [await programm(500, 500) for _ in (*VOLLABZUG_PAUSEN, None)] == [True, True, False]

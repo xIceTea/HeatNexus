@@ -14,6 +14,7 @@ import contextlib
 import json
 import logging
 import re as _re
+from types import MappingProxyType
 
 from .. import ferienprogramm, geraete, texte
 from ..const import (
@@ -35,6 +36,9 @@ from .schreibsperre import NUR_AUFWAERTS
 from .transport import antwortgrund
 
 _LOGGER = logging.getLogger(__name__)
+
+# So viele Läufe in Folge darf ein Programm scheitern; danach liest die Anlage seinetwegen nicht erneut ein.
+PROGRAMM_VERSUCHE = 3
 
 
 def _herstellerprogramm(d: dict) -> bool:
@@ -104,6 +108,8 @@ class MetadatenMixin:
     _schalt_gemeldet: list[str] | None = None
     # Adressen aus `geraete.NACHSUCHEN`, die schon ein Einlesen ausgelöst haben; jede nur einmal.
     _nachsuche_ausgeloest: frozenset[str] = frozenset()
+    # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
+    _programm_gescheitert: Mapping[str, int] = MappingProxyType({})
 
     async def _apply_metadata(self):
         """Read metadata for every OID once and refine the descriptors.
@@ -122,7 +128,7 @@ class MetadatenMixin:
         gelesen, missing, self._metadaten_luecken = await self._metadaten_lesen(offen)
         meta.update(gelesen)
         self.modbus_erkannt(meta)
-        await self._programme_am_objekt(meta, missing)
+        await self._programme_am_objekt(meta, missing, self._metadaten_luecken)
 
         # Ohne Antwort der Anlage bleibt ein schon bekannter Datenpunkt, wie er war.
         vorher = {d.get("id"): d for d in self._geraete_waehrend_einlesen or ()}
@@ -456,10 +462,11 @@ class MetadatenMixin:
         # Liste stehen statt einer halben.
         self.zusatzkandidaten = self._zusatz_neu
 
-    async def _programme_am_objekt(self, meta: dict, missing: set) -> None:
+    async def _programme_am_objekt(self, meta: dict, missing: set, luecken: set) -> None:
         """Zeitprogramme ohne lookup-Antwort am object-Endpunkt nachlesen.
 
         Der Hersteller liest sie dort; manche Steuerungen kennen sie unter lookup nicht.
+        Scheitern beide am Gerät, ist es eine Lücke; nach `PROGRAMM_VERSUCHE` Läufen gilt das Programm als nicht vorhanden.
         """
         offen = [
             d["oid"]
@@ -467,10 +474,15 @@ class MetadatenMixin:
             if d.get("type") == "auto" and d.get("oid") not in meta and _herstellerprogramm(d)
         ]
         antworten = await asyncio.gather(*(self.fetch_object(oid) for oid in offen))
+        gescheitert: dict[str, int] = {}
         for oid, (data, status) in zip(offen, antworten, strict=True):
             if status == 200 and isinstance(data, dict) and data.get("typeId") == 30:
                 meta[oid] = data
                 missing.discard(oid)
+            elif oid not in missing and (status == 0 or status >= 500):
+                gescheitert[oid] = self._programm_gescheitert.get(oid, 0) + 1
+        self._programm_gescheitert = {o: n for o, n in gescheitert.items() if n < PROGRAMM_VERSUCHE}
+        luecken.update(self._programm_gescheitert)
 
     @staticmethod
     def _schreibwerte_angeboten(d: dict, m: dict) -> bool:
