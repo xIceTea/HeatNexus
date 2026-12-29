@@ -233,6 +233,11 @@ def minimum_bis_morgen(
 LUECKE_HOECHSTENS = timedelta(hours=3)
 
 
+def nach_minuten(zeit: datetime, minuten: float) -> datetime:
+    """`minuten` echte Minuten nach `zeit`; über UTC, so zählt eine Zeitumstellung nicht mit."""
+    return (zeit.astimezone(UTC) + timedelta(minutes=minuten)).astimezone(zeit.tzinfo)
+
+
 def stunden_ueberbruecken(
     stunden: Iterable[tuple[datetime, float | None]],
 ) -> list[tuple[datetime, float]]:
@@ -247,7 +252,7 @@ def stunden_ueberbruecken(
         if spanne > LUECKE_HOECHSTENS:
             continue
         for schritt in range(1, math.ceil(spanne / timedelta(hours=1))):
-            dazwischen = (zeit.astimezone(UTC) + timedelta(hours=schritt)).astimezone(zeit.tzinfo)
+            dazwischen = nach_minuten(zeit, 60 * schritt)
             anteil = timedelta(hours=schritt) / spanne
             voll.append((dazwischen, wert + (bekannt[i + 1][2] - wert) * anteil))
     return voll

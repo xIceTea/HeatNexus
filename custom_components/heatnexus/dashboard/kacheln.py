@@ -202,6 +202,13 @@ def _heizkreis(teil: dict[str, Any], werte: dict[str, dict[str, Any]]) -> list[d
     return [kachel, *_kennwerte(werte, HEIZKREIS_WERTE)]
 
 
+# Der Leitwert steht immer da, auch ohne Messwert.
+MIT_LEITWERT = {
+    WARMWASSER: ("dhw_temperature", WARMWASSER_WERTE),
+    SOLAR: ("collector_temperature", SOLAR_WERTE),
+}
+
+
 def teilkarten(teil: dict[str, Any]) -> list[dict[str, Any]]:
     """Die Karten eines Anlagenteils nach seiner Rolle; ohne Rolle keine.
 
@@ -215,13 +222,10 @@ def teilkarten(teil: dict[str, Any]) -> list[dict[str, Any]]:
         return _puffer(teil, werte)
     if art == HEIZKREIS:
         return _heizkreis(teil, werte)
-    if art == WARMWASSER:
-        werte = {"dhw_temperature": entitaeten_je_schluessel(teil)["dhw_temperature"], **werte}
-        return _kennwerte(werte, WARMWASSER_WERTE, titel=teil["name"])
-    if art == SOLAR:
-        leit = entitaeten_je_schluessel(teil)["collector_temperature"]
-        werte = {"collector_temperature": leit, **werte}
-        return _kennwerte(werte, SOLAR_WERTE, titel=teil["name"])
+    if art in MIT_LEITWERT:
+        leit, zeilen = MIT_LEITWERT[art]
+        werte = {leit: entitaeten_je_schluessel(teil)[leit], **werte}
+        return _kennwerte(werte, zeilen, titel=teil["name"])
     return []
 
 

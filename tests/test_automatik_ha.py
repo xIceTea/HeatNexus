@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 import json
 import logging
 import math
@@ -4492,6 +4493,29 @@ async def test_nach_einer_vorgehenden_uhr_endet_die_pause_am_naechsten_morgen(sz
     assert laufzeit.anforderung_zuletzt <= _jetzt()
 
 
+async def test_nach_einer_vorgehenden_uhr_rechnet_die_heizkurve_weiter(szenario, freezer):
+    """Sonst käme der nächste Schritt erst, wenn die falsche Zeit eingeholt ist."""
+    sz = await szenario(ws=False, modus="schalten")
+    voraus = _jetzt() + timedelta(days=30)
+    kurve = replace(
+        sz.laufzeit.kurve,
+        verschiebung=-1.0,
+        letzter_schritt=voraus,
+        boden=-0.5,
+        boden_seit=voraus,
+        erstes_schreiben=voraus,
+    )
+    sz.laufzeit.kurve = kurve
+    sz.laufzeit._uhr_abgleichen(_jetzt())
+    assert sz.laufzeit.kurve == kurve, "erst nach der Schonfrist"
+    freezer.tick(timedelta(minutes=5))
+    sz.laufzeit._uhr_abgleichen(_jetzt())
+
+    k = sz.laufzeit.kurve
+    assert (k.letzter_schritt, k.boden_seit, k.erstes_schreiben) == (_jetzt(),) * 3
+    assert (k.verschiebung, k.boden) == (-1.0, -0.5)
+
+
 async def test_eine_nachgehende_uhr_aendert_gespeicherte_zeiten_nicht(szenario, freezer):
     """Nach dem Start geht die Uhr einen Tag nach und springt vor dem Abgleich auf die richtige Zeit."""
     sz, laufzeit, _ = await _vorgabe_mit_falscher_uhr(szenario, versatz=timedelta(0))
@@ -4526,21 +4550,24 @@ def test_die_stunde_der_zeitumstellung_gilt_nicht_als_vorgehende_uhr():
     """02:05 Uhr Winterzeit liegt nach 02:50 Uhr Sommerzeit."""
     from zoneinfo import ZoneInfo
 
+    from custom_components.heatnexus.automatik import heizkurve, regel
     from custom_components.heatnexus.automatik import laufzeit as lz
-    from custom_components.heatnexus.automatik import regel
 
     berlin = ZoneInfo("Europe/Berlin")
     seit = datetime(2026, 10, 25, 2, 50, tzinfo=berlin)
+    kurve = heizkurve.Stand(letzter_schritt=seit)
     stand = regel.Gedaechtnis(saison=regel.NUR_WW, saison_seit=seit)
     attrappe = SimpleNamespace(
         steller=SimpleNamespace(uhr_abgleichen=lambda _jetzt: None),
         gedaechtnis=stand,
+        kurve=kurve,
         anforderung_zuletzt=seit,
         pausiert_bis=None,
         _abgerufen=seit,
         _kreis_aus_seit=seit,
         _uhr_offen=None,
     )
+    attrappe._kurve_uhr_abgleichen = partial(lz.Laufzeit._kurve_uhr_abgleichen, attrappe)
     lz.Laufzeit._uhr_abgleichen(attrappe, datetime(2026, 10, 25, 2, 5, tzinfo=berlin, fold=1))
-    assert attrappe.gedaechtnis is stand
+    assert (attrappe.gedaechtnis, attrappe.kurve) == (stand, kurve)
     assert (attrappe._abgerufen, attrappe._uhr_offen) == (seit, None)

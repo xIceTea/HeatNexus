@@ -21,6 +21,7 @@ from .regel import (
     Gedaechtnis,
     absenkung_laeuft,
     dauer,
+    hoechstens,
     vorgabe_begrenzen,
     vorgabe_im_bereich,
 )
@@ -662,7 +663,7 @@ class Steller:
         """Zeiten aus der Zukunft stammen von einer vorgehenden Uhr und gelten ab jetzt."""
 
         def hoechstens_jetzt(zeit: str) -> str:
-            return jetzt.isoformat() if datetime.fromisoformat(zeit) > jetzt else zeit
+            return hoechstens(datetime.fromisoformat(zeit), jetzt).isoformat()
 
         s = self.stand
         bis = s.gesperrt_bis

@@ -668,7 +668,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._kreis_aus_seit = None
         morgen = naechster_morgen(jetzt)
         voraus = (
-            regel.haelt(self.gedaechtnis.absenkung_von, jetzt)
+            self._kurve_uhr_abgleichen(jetzt) != self.kurve
+            or regel.haelt(self.gedaechtnis.absenkung_von, jetzt)
             or regel.haelt(self.anforderung_zuletzt, jetzt)
             or regel.haelt(self.pausiert_bis, morgen)
         )
@@ -677,10 +678,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         # Geht die Uhr nur nach dem Start noch nach, stimmen die gespeicherten Zeiten gleich wieder.
         if self._uhr_offen is None or regel.dauer(self._uhr_offen, jetzt) < SCHONFRIST:
             return
-        if regel.haelt(self.anforderung_zuletzt, jetzt):
-            self.anforderung_zuletzt = jetzt
-        if regel.haelt(self.pausiert_bis, morgen):
-            self.pausiert_bis = morgen
+        self.kurve = self._kurve_uhr_abgleichen(jetzt)
+        self.anforderung_zuletzt = regel.hoechstens(self.anforderung_zuletzt, jetzt)
+        self.pausiert_bis = regel.hoechstens(self.pausiert_bis, morgen)
         if self._vorgabe_nachstellen(jetzt):
             self._uhr_offen = None
 
@@ -700,7 +700,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 self._abgerufen is not None
                 and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
             )
-            if rest is None or not frisch or _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+            if rest is None or not frisch or self._ww_laedt():
                 return False
             voraus = regel.dauer(jetzt, g.absenkung_bis) - timedelta(minutes=rest)
         if voraus <= timedelta(minutes=TOLERANZ_MIN):
@@ -709,7 +709,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         von = regel.nach_minuten(g.absenkung_von, -minuten)
         self.gedaechtnis = replace(
             g,
-            absenkung_von=jetzt if regel.haelt(von, jetzt) else von,
+            absenkung_von=regel.hoechstens(von, jetzt),
             absenkung_bis=regel.nach_minuten(g.absenkung_bis, -minuten),
             # Sonnenuntergang und Vorhersage hängen am Tag, nicht an der Uhr beim Schreiben.
             absenkung_ziel=g.absenkung_ziel and g.absenkung_ziel - timedelta(days=voraus.days),
@@ -969,7 +969,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._ende_offen = Hindernis("ohne_antwort", jetzt + TAKT)
             return
         # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
-        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+        if self._ww_laedt():
             if self.vorhaben is not None and self.vorhaben.text == BEENDEN:
                 self._ende_offen = replace(self.vorhaben.hindernis, ab=jetzt + TAKT)
             return
@@ -1301,7 +1301,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if not await self._frisch_gelesen():
             self._ruecknahme_gescheitert()
             return
-        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+        if self._ww_laedt():
             return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
         if not await self._korrektur_klaeren():
             self._ruecknahme_gescheitert()
@@ -1324,7 +1324,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     async def _nachgelesen_und_klar(self) -> bool:
         """Ob nach kurzem Nachlesen feststeht, welcher Raumsoll zur eigenen Vorgabe gehört."""
-        return await self._frisch_gelesen() and await self._korrektur_bald_klar()
+        if not await self._frisch_gelesen():
+            return False
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                return await self._korrektur_klaeren()
+        except TimeoutError:
+            return False
 
     async def _frisch_gelesen(self) -> bool:
         """Ob die Steuerung in kurzer Zeit alles beantwortet hat, was einen Handeingriff zeigt."""
@@ -1426,7 +1432,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         aktuell = _ganzzahl(self._wert("/3/50/0"))
         erwartet = self.steller.stand.erwartet
         # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-        ladung = _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
+        ladung = self._ww_laedt()
         if aktuell is None or erwartet is None or aktuell == erwartet or ladung:
             return None
         # Kurz nach dem Schreiben kann noch die vorherige Wahl dastehen; sie erneut zu schreiben schadet nie.
@@ -1604,9 +1610,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Seit wann der Vorlauf-Soll 0 ist; während der Warmwasserladung und ungelesen zählt es nicht."""
         vorlauf = self._wert("/1/2/0")
         aus = vorlauf is not None and vorlauf <= 0
-        laedt = _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
-        self._kreis_aus_seit = (self._kreis_aus_seit or jetzt) if aus and not laedt else None
+        zaehlt = aus and not self._ww_laedt()
+        self._kreis_aus_seit = (self._kreis_aus_seit or jetzt) if zaehlt else None
         return self._kreis_aus_seit
+
+    def _ww_laedt(self) -> bool:
+        """Ob `2/9` Betriebsart eine Warmwasserladung meldet; der Heizkreis steht dabei still."""
+        return _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
 
     def _restzeit_jetzt(self, jetzt: datetime) -> float | None:
         """Die Restzeit `2/10` aus dem letzten Abruf, auf `jetzt` fortgeschrieben."""
@@ -1657,14 +1667,6 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._korrektur_zaehlt = not self._korrektur_zaehlt
         return True
 
-    async def _korrektur_bald_klar(self) -> bool:
-        """Wie `_korrektur_klaeren`, für Ausschalten und Entfernen aber nur kurze Zeit."""
-        try:
-            async with asyncio.timeout(NACHLESEN_S):
-                return await self._korrektur_klaeren()
-        except TimeoutError:
-            return False
-
     def _korrektur_abwarten(self) -> bool:
         """Ob seit der fehlenden Antwort auf `3/4` noch kein voller Abruf gelang."""
         seit = self._korrektur_offen
@@ -1674,9 +1676,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
         if gezeigt is None or g.absenkung_soll is None or not g.absenkung_korrektur:
             return False
-        ohne = abs(gezeigt - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
-        mit = abs(gezeigt - g.absenkung_korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
-        return ohne and not mit if self._korrektur_zaehlt else mit and not ohne
+
+        def passt_mit(korrektur: float) -> bool:
+            return abs(gezeigt - korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+
+        gilt = self._korrektur()
+        return passt_mit(g.absenkung_korrektur - gilt) and not passt_mit(gilt)
 
     def _behaglichkeit(self) -> float:
         """Die Behaglichkeit `3/58` jetzt; ungelesen 0."""

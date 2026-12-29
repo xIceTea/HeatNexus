@@ -619,6 +619,7 @@ class ErkennungMixin:
         """
         namen: dict[str, str] = {}
         knotennummern: dict[str, str] = {}
+        buch = texte.Woerterbuch(self.sprache)
         for knoten in json_devices:
             if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
                 continue
@@ -634,7 +635,9 @@ class ErkennungMixin:
                     if t not in geraete.OHNE_NAMEN and t not in teile[:i]
                 ]
                 prefix = f"/1/{knoten['nodeId']}/{fct.get('fctId')}"
-                namen[prefix] = " ".join(teile) or prefix
+                klasse = self.geraeteklasse.get(str(knoten["nodeId"]))
+                bauart = geraete.funktionsname(fct, klasse, buch)
+                namen[prefix] = " ".join(teile) or bauart or prefix
                 knotennummern[prefix] = str(knoten["nodeId"])
         return self._gleiche_namen_trennen(namen, knotennummern)
 

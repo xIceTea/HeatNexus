@@ -46,6 +46,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Geräte ohne Namen heißen in Home Assistant nach der Bauart statt „-“; Entitäts-IDs bleiben gleich.
+- Reparaturhinweise: Namenlose Anlagenteile stehen mit der Bauart statt mit der Adresse da.
 - Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
 - Automatik: „Nur Warmwasser“ beginnt nicht mehr mit der Absenktemperatur der Nacht als Ziel.
 - Automatik: Eine Heizpause aus der Nacht verlängert sich nicht mehr in den Tag.
@@ -180,6 +181,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Automatik: Ging die Uhr von Home Assistant vor, erkennt sie eine Umstellung von Hand trotzdem.
 - Automatik: Eine Heizpause endet auch dann richtig, wenn die Uhr beim Beginn vorging.
+- Adaptive Heizkurve: Ging die Uhr von Home Assistant vor, rechnet sie danach normal weiter.
 - Automatik: Eine Absenkung endet, wenn die Steuerung dabei den Heizkreis abschaltet.
 - Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
 - Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.
@@ -187,6 +189,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
 - Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
+- Auswertung: Eine Info ohne Kennbuchstaben zählt nicht mehr als Störung.
 - Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
 - Solar ES erscheint mit der Kollektortemperatur jetzt auch in der Übersicht.
 - Am Handy sind „×“ im Verlauf, Feldtitel der Automatik, Pumpen und Mischer leichter zu treffen.

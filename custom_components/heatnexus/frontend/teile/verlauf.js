@@ -357,12 +357,7 @@ export const VerlaufMixin = (Basis) =>
       this._verlaufskarteTauschen(platz, null);
       return;
     }
-    const helfer = await kartenhelfer();
-    if (!helfer || !this.shadowRoot.contains(platz)) return;
-    const karte = helfer.createCardElement(this._verlaufskonfig(platz));
-    karte.dataset.sprache = platz.dataset.sprache || "";
-    karte.hass = this._kartenHass(karte);
-    this._verlaufskarteTauschen(platz, karte);
+    await this._diagrammeBauen([platz]);
   }
 
   /** Die Legende nennt den Titel wie der Chip; der volle Name mit Anlage und Gerät ist am Handy zu lang. */

@@ -14,7 +14,6 @@ from ..client.stoerspeicher import STOERARTEN
 from ..error_texts import (
     art_des_codes,
     artname,
-    ist_alarm,
     parse_messages,
     texte_des_knotens,
     unbekannt,
@@ -36,7 +35,7 @@ def aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, i
             code = int(e.get("code") or 0)
         except ValueError:
             continue
-        art = e.get("symbol") or ("A" if ist_alarm(code) else "E")
+        art = e.get("symbol") or art_des_codes(code)
         if code and art in STOERARTEN:
             tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
             gefunden.append((tag, uhr, art, code, int(e["knoten"])))

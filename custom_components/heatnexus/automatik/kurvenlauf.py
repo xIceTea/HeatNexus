@@ -119,6 +119,16 @@ class KurveMixin:
         self.kurve_ergebnis: heizkurve.Ergebnis | None = None
         self._vorlauf_laeuft = False
 
+    def _kurve_uhr_abgleichen(self, jetzt: datetime) -> heizkurve.Stand:
+        """Der Stand ohne Zeiten aus der Zukunft; sie hielten den nächsten Schritt bis dorthin auf."""
+        k = self.kurve
+        return replace(
+            k,
+            letzter_schritt=regel.hoechstens(k.letzter_schritt, jetzt),
+            boden_seit=regel.hoechstens(k.boden_seit, jetzt),
+            erstes_schreiben=regel.hoechstens(k.erstes_schreiben, jetzt),
+        )
+
     def kurve_als_dict(self) -> dict[str, Any]:
         return heizkurve.stand_als_dict(self.kurve)
 

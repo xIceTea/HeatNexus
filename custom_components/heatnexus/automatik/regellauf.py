@@ -72,14 +72,15 @@ class Regellauf:
         if merkmal == letztes:
             return False
         self._letztes = merkmal
-        # Beide stehen nur zeitweise in der Liste; kommt eines unerfüllt hinzu, ist das eine Änderung.
-        vorher = {"brand": True, "absenkgrenze": True, **dict(letztes[-1])} if letztes else {}
+        # Manche stehen nur zeitweise in der Liste; kommt eine unerfüllt hinzu, ist das eine Änderung.
+        vorher = (
+            dict(letztes[-1]) if letztes else {b["name"]: b["erfuellt"] for b in e["bewertungen"]}
+        )
         ruhig = letztes is not None and e["ergebnis"] == "bleibt" and letztes[1] == e["zustand"]
         bleiben = [
             b
             for b in e["bewertungen"]
-            if (b.get("entscheidend") and not ruhig)
-            or vorher.get(b["name"], b["erfuellt"]) != b["erfuellt"]
+            if (b.get("entscheidend") and not ruhig) or vorher.get(b["name"], True) != b["erfuellt"]
         ]
         if ruhig and not bleiben:
             return False
