@@ -200,6 +200,28 @@ await fall("„Min“ steht in der Liste und lässt sich nur löschen", async ()
   gleich(gerufen, [{ dienst: "brennstoff_lieferung_loeschen", daten: { lieferung: 2 } }]);
 });
 
+await fall("Lieferung löschen: ein messender Sensor bestimmt den Vorrat weiter", async () => {
+  const lieferung = { id: 1, tag: "2026-10-01", menge: 5 };
+  const frage = async (gemessen) => {
+    const { element } = panelBauen();
+    let satz;
+    element._bestaetigen = async (_titel, text) => ((satz = text), false);
+    await element._lieferungLoeschen(befund({ lieferungen: [lieferung], gemessen }), 1, lieferung);
+    return satz;
+  };
+  const zeit = zeitVor(0);
+  gleich(await frage({ zeit, veraltet: false }), "Den Vorrat bestimmt weiter der Sensor am Lager.");
+  for (const ohne of [undefined, { zeit, veraltet: true }]) {
+    if (!(await frage(ohne)).startsWith("Der Vorrat sinkt")) throw new Error("ohne frischen Messwert");
+  }
+});
+
+await fall("Restlaufzeit: Tausender wie in den übrigen Zahlen", () => {
+  const { element } = panelBauen();
+  element._hass.locale = { language: "de", number_format: "language" };
+  gleich(element._befundFrist({ wert: null, angaben: { rest_h: 3433 } }), "Rest 3.433\u202fh");
+});
+
 await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   const { element, setzen } = anpassen(befund({ lieferstand: { fest_bis: tagVor(2), hoechstens: 6 } }));
   setzen({ Menge: "4" });

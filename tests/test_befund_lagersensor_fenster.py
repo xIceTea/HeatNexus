@@ -43,6 +43,8 @@ def faelle() -> list[str]:
         "Vor „Min“ nachgetragen: kein Satz zum Warnlevel",
         "Liefertag über „Min“ hinweg: der Satz zum Warnlevel erscheint",
         "„Min“ steht in der Liste und lässt sich nur löschen",
+        "Lieferung löschen: ein messender Sensor bestimmt den Vorrat weiter",
+        "Restlaufzeit: Tausender wie in den übrigen Zahlen",
         "Vorschau der Lieferung: „Max“ begrenzt",
         "Vorschau der Lieferung: schon gemessen oder über „voll“",
     ],

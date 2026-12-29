@@ -1823,6 +1823,7 @@
   "Lieferung löschen?": "Delete delivery?",
   "zuletzt am {datum}": "last on {datum}",
   "{n} ältere": "{n} older",
+  "Den Vorrat bestimmt weiter der Sensor am Lager.": "The sensor at the store still determines the stock.",
   "Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.": "The stock drops by the delivered quantity, unless it was entered again afterwards.",
   "Liefertag": "Delivery date",
   "Eintrag löschen?": "Delete entry?",

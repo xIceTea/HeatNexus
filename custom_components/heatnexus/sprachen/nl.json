@@ -1828,6 +1828,7 @@
   "Lieferung löschen?": "Levering verwijderen?",
   "zuletzt am {datum}": "laatst op {datum}",
   "{n} ältere": "{n} oudere",
+  "Den Vorrat bestimmt weiter der Sensor am Lager.": "De sensor bij de opslag bepaalt nog steeds de voorraad.",
   "Der Vorrat sinkt um die gelieferte Menge, außer er wurde danach neu eingetragen.": "De voorraad daalt met de geleverde hoeveelheid, tenzij hij daarna opnieuw is ingevoerd.",
   "Liefertag": "Leverdatum",
   "Eintrag löschen?": "Invoer verwijderen?",

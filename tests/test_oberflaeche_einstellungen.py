@@ -69,6 +69,8 @@ def faelle() -> list[str]:
         "Bestätigung: danach mit bestaetigt (null)",
         "Fehler: steht am Feld",
         "Fehler: Speichern ist gesperrt",
+        "Fehler: der Grund steht an der Änderung im selben Bereich",
+        "Fehler: ein fehlendes Feld sperrt das Speichern",
         "Neuladen: die Seite zeigt das Warten",
         "Neuladen: eine stille Steuerung ist kein Fehler",
         "Neuladen: danach steht der neue Stand da",
