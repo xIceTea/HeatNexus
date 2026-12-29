@@ -271,13 +271,16 @@ def laufzeit_bekannt_ab(verlauf: dict[str, float]) -> str | None:
     return min((d for d in verlauf if d > null), default=None)
 
 
-def _setzpunkt(eintrag: dict[str, Any]) -> dict[str, float] | None:
+def _setzpunkt(eintrag: dict[str, Any]) -> dict[str, Any] | None:
     """Was den Rest zuletzt bestimmt hat: die jüngste Reinigung oder ein später von Hand gesetzter Rest."""
     gesetzt = eintrag.get("setzpunkt")
     for e in reversed(eintrag.get("erledigt") or []):
         if punkt := e.get("setzpunkt"):
-            frueher = gesetzt is not None and punkt["gelaufen"] < gesetzt["gelaufen"]
-            return gesetzt if frueher else punkt
+            if gesetzt is None or punkt["gelaufen"] > gesetzt["gelaufen"]:
+                return punkt
+            # Lief dazwischen nichts, entscheidet der Tag; ältere Stände kennen ihn nicht.
+            davor = punkt["gelaufen"] < gesetzt["gelaufen"] or e["tag"] < gesetzt.get("tag", "")
+            return gesetzt if davor else punkt
     return gesetzt
 
 
@@ -374,7 +377,7 @@ def laufzeit_gesetzt(
     neu = _mit_setzpunkten(eintrag, intervall)
     for e in neu.get("erledigt") or []:
         e.pop("setzpunkt", None)
-    neu["setzpunkt"] = {"rest": rest, "gelaufen": _gelaufen(neu)}
+    neu["setzpunkt"] = {"rest": rest, "gelaufen": _gelaufen(neu), "tag": heute.isoformat()}
     return _berechnet(neu, _gelaufen(neu), heute, intervall)
 
 

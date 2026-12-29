@@ -48,16 +48,14 @@ def probe_aus(zustand: Any, frisch: bool, fenster: bool, fremd: bool) -> heizkur
         return heizkurve.Probe(None, None, None, gueltig=False)
     a = zustand.attributes
     gueltig = frisch and zustand.state not in (*eingaben.NICHT_ERREICHBAR, "off")
-    anforderung = eingaben.zahl(a.get("heating_power"))
-    if anforderung is None and a.get("hvac_action") is not None:
-        anforderung = 100.0 if a.get("hvac_action") == "heating" else 0.0
     return heizkurve.Probe(
         eingaben.zahl(a.get("current_temperature")),
         eingaben.zahl(a.get("temperature")),
-        anforderung,
+        eingaben.waermeanforderung(a),
         gueltig=gueltig,
         fenster=fenster,
         fremdwaerme=fremd,
+        aus=zustand.state == "off",
     )
 
 
@@ -175,6 +173,7 @@ def _umfeld(e: Eingaben, r: Mapping[str, Reihe], t: datetime, at: float | None) 
         grenze_k=e.grenze_k,
         at_gedaempft=at,
         warten=warten,
+        absenkbetrieb=absenk is not None,
         zuruecksetzen=andere,
         raum_fehlt=e.raum_fehlt,
         namen=e.namen,

@@ -95,12 +95,12 @@ export const BefundFensterMixin = (Basis) =>
       offen.titel.textContent = this._befundTitel(stelle.b);
       const klappen = () => [...offen.inhalt.querySelectorAll("details")];
       const bedienbar = () => [...offen.inhalt.querySelectorAll("button, summary, [tabindex]")];
-      const auf = new Set(klappen().filter((klappe) => klappe.open).map((klappe) => klappe.dataset.klappe));
+      const stand = new Map(klappen().map((klappe) => [klappe.dataset.klappe, klappe.open]));
       const stelleFokus = bedienbar().indexOf(this.shadowRoot.activeElement);
       while (offen.inhalt.firstChild) offen.inhalt.firstChild.remove();
       offen.inhalt.append(...this._befundDetail(stelle));
       // Was aufgeklappt war, bleibt es; der Fokus bleibt an seiner Stelle.
-      klappen().forEach((klappe) => (klappe.open = auf.has(klappe.dataset.klappe)));
+      klappen().forEach((klappe) => (klappe.open = stand.get(klappe.dataset.klappe) ?? klappe.open));
       const fokus = stelleFokus < 0 ? null : bedienbar()[stelleFokus];
       if (fokus) fokus.focus({ preventScroll: true });
     }
@@ -147,7 +147,7 @@ export const BefundFensterMixin = (Basis) =>
       if (b.wert === null || b.wert === undefined) return this._befundGrund(b);
       const rest = Math.round(a.rest_h ?? NaN);
       if (b.art.startsWith("pflege_") && a.grenze !== "kalender" && rest > 0) return this._tMit(rest === 1 ? "noch {h} Stunde" : "noch {h} Stunden", { h: this._befundZahl(rest) });
-      if (b.art === "abgas" && a.ohne_reinigungsdatum) return this._t("mehr als in den ersten Tagen");
+      if (b.art === "abgas" && a.ohne_reinigungsdatum) return this._t(b.wert < 0 ? "gegenüber den ersten Tagen" : "mehr als in den ersten Tagen");
       if (b.art === "laufzeit" && b.status === "hinweis" && a.anteil_kurz) {
         return this._tMit("{p}\u202f% der Läufe unter der Minimalen Laufzeit", { p: this._befundZahl(a.anteil_kurz * 100, 0) });
       }
@@ -289,10 +289,11 @@ export const BefundFensterMixin = (Basis) =>
       return entity ? this._klickbar(zeile, entity) : zeile;
     }
 
-    /** Eine Zeile, die ihren Inhalt darunter aufklappt; `kennung` hält sie über einen Neuaufbau offen. */
+    /** Eine Zeile mit offenem Inhalt darunter, die sich zuklappen lässt; `kennung` hält ihren Stand über einen Neuaufbau. */
     _befundKlappe(kennung, text, wert, inhalt) {
       const klappe = knoten("details", "bf-klappe");
       klappe.dataset.klappe = kennung;
+      klappe.open = true;
       const zeile = knoten("summary", "bf-zeile");
       zeile.append(knoten("span", null, text));
       if (wert) zeile.appendChild(knoten("b", null, wert));

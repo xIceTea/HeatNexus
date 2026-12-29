@@ -86,7 +86,7 @@ class Anlage:
         self.nicht_lesbar: set[str] = set()
         self.verfaelschen: dict[str, str] = {}
 
-    async def _get(self, url: str, semaphore=None):
+    async def _get(self, url: str, semaphore=None, frist=None):
         if url.endswith("/ElectricityTariff/list"):
             return self.tarifliste
         gnmn = "/".join(url.rstrip("/").split("/")[-3:-1])

@@ -92,5 +92,5 @@ def test_das_eingabefenster_nennt_das_fehlerhafte_feld(lauf):
 def test_grosse_mengen_tragen_tausenderpunkte(lauf):
     assert (lauf["eingabe"]["menge"], lauf["eingabe"]["klein"]) == (
         "1.234.567\u202ft",
-        "3,50\u202ft",
+        "3,5\u202ft",
     )

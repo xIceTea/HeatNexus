@@ -2,7 +2,7 @@
 
 // Schwarz oder Weiß, je nachdem, was vor dem Grund mindestens 4,5:1 hält: Leuchtdichte nach WCAG, Grenze 0,18.
 const POL = "clamp(0, (0.18 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)";
-const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
+export const gegenpol = (grund) => `color(from ${grund} srgb-linear ${POL} ${POL} ${POL})`;
 
 export const ZEITPROGRAMME = `
   /* --- Zeitprogramme: Wochenraster und Editor -------------------------- */
@@ -60,16 +60,13 @@ export const ZEITPROGRAMME = `
     --zp-aus: color-mix(in srgb, var(--hn-text) 8%, var(--hn-grund));
   }
   /* --zp-flaeche ist der Grund der Gruppe, --zp-innen der ihrer Felder und Tasten. */
-  .zp-karte { container-type: inline-size; align-self: start; --zp-flaeche: var(--hn-karte); --zp-innen: var(--hn-flaeche); }
-  .zp-gruppe + .zp-gruppe { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
-  /* Mit Platz stehen die Gruppen nebeneinander, jede als Kachel wie in der Übersicht. */
+  .zp-karte { container-type: inline-size; align-self: start; --zp-flaeche: var(--hn-flaeche); --zp-innen: var(--hn-karte); }
+  /* Jede Gruppe ist eine Kachel wie in der Übersicht, auch eine einzelne; mit Platz stehen sie nebeneinander. */
+  .zp-gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .zp-gruppe { padding: 14px 14px 6px; border-radius: var(--hn-radius-karte); background: var(--hn-flaeche); }
   @container (min-width: 620px) {
-    .zp-gruppen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .zp-gruppen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .zp-gruppen:has(> :only-child) { display: block; max-width: 620px; }
-    .zp-gruppe:not(:only-child) {
-      margin: 0; padding: 14px 14px 6px; border: 0; border-radius: var(--hn-radius-karte); background: var(--hn-flaeche);
-      --zp-flaeche: var(--hn-flaeche); --zp-innen: var(--hn-karte);
-    }
     .zp-gruppe:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; }
   }
   @container (min-width: 940px) {
@@ -207,6 +204,14 @@ export const ZEITPROGRAMME = `
   .zp-ze-punkt > .zahl-feld { grid-column: span 2; background: var(--hn-karte); }
   .zp-ze-punkt .zahl-wert { flex: 1; min-width: 56px; }
   .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  /* Am Telefon passt eine Schaltzeit nur ohne „ab“ und mit schmaleren Tasten in die Karte. */
+  @media (max-width: 480px) {
+    .zp-ze-ab { display: none; }
+    .zp-ze-punkt { grid-template-columns: minmax(5.4em, 1fr) minmax(0, 6em) auto auto; gap: 4px; }
+    .zp-ze-punkt .zahl-taste { width: 36px; }
+    .zp-ze-punkt .zahl-wert { min-width: 44px; }
+    .zp-ze-feld::-webkit-calendar-picker-indicator { display: none; }
+  }
   .zp-ze-feld {
     min-width: 0; padding: 5px 8px; font-size: var(--hn-schrift-13); font-weight: 600; background: var(--hn-karte);
   }
@@ -271,14 +276,14 @@ export const ZEITPROGRAMME = `
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {
-    font-size: var(--hn-schrift-11); font-weight: 600; opacity: 0.5; margin-bottom: 6px;
+    font-size: var(--hn-schrift-11); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 6px;
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   .zp-block {
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 12px;
   }
   .zp-blockkopf {
-    font-size: var(--hn-schrift-12); font-weight: 600; opacity: 0.6; margin-bottom: 8px;
+    font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 8px;
   }
   .zp-tage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .zp-tag {

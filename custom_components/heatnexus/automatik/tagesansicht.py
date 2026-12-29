@@ -6,6 +6,7 @@ der Betrieb; geschrieben wird hier nichts.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 import math
 from typing import TYPE_CHECKING, Any
@@ -140,7 +141,7 @@ def hausmodell_stand(laufzeit: Laufzeit) -> dict[str, Any]:
         "fehler_bleibt": _gerundet(hausmodell.mittlerer_fehler_bleibt(modell), 2),
         "vergleiche": len(modell.fehler),
         "tage": modell.tage,
-        "status": "aktiv" if hausmodell.freigegeben(modell) else "beobachtet",
+        "status": "aktiv" if laufzeit.modell_steuert() else "beobachtet",
     }
 
 
@@ -177,10 +178,20 @@ def _pv_sensor(laufzeit: Laufzeit, abstand: int) -> str | None:
     return kennung if laufzeit.hass.states.get(kennung) is not None else None
 
 
+def _stundenwerte(laufzeit: Laufzeit, tag: date) -> list[tuple[datetime, float | None]]:
+    """Die angepasste Prognose eines Tages und des Morgens danach."""
+    return [
+        (dt_util.start_of_local_day(t).replace(hour=stunde), werte["korrigiert"])
+        for t in (tag, tag + timedelta(days=1))
+        for stunde, werte in laufzeit.stundenprognose(t).items()
+    ]
+
+
 def vorschau(laufzeit: Laufzeit, jetzt: datetime) -> list[dict[str, Any]]:
     """Morgen und übermorgen: was die Regel voraussichtlich entscheidet, Raum am Sollwert."""
     werte, g = laufzeit.werte, laufzeit.gedaechtnis
     soll, _ = regel.raeume_zum_ziel(laufzeit.lage, g)
+    wahl = laufzeit.lage.betriebswahl if laufzeit.lage else None
     tage = []
     for abstand in range(1, VORSCHAU_TAGE + 1):
         tag = jetzt.date() + timedelta(days=abstand)
@@ -195,8 +206,14 @@ def vorschau(laufzeit: Laufzeit, jetzt: datetime) -> list[dict[str, Any]]:
         aufgang = laufzeit.sonne(tag)[0]
         mitternacht = dt_util.start_of_local_day(tag)
         beginn = dynamik.fruehester_beginn(werte, mitternacht, aufgang)
+        ab = beginn or mitternacht.replace(hour=9)
+        # Läuft „Nur Warmwasser“, endet es an einem kalten Tag wie im Betrieb.
+        kalt = laufzeit.tagesmittel(tag) if g.saison == regel.NUR_WW else None
         lage = regel.Lage(
-            jetzt=beginn or mitternacht.replace(hour=9),
+            jetzt=ab,
+            at=kalt,
+            at_vor_einer_stunde=kalt,
+            minimum_bis_morgen=eingaben.minimum_bis_morgen(_stundenwerte(laufzeit, tag), ab),
             sonnenaufgang=aufgang,
             fruehester_beginn=beginn,
             at_gedaempft=sum(mittel) / len(mittel) if mittel else None,
@@ -209,10 +226,16 @@ def vorschau(laufzeit: Laufzeit, jetzt: datetime) -> list[dict[str, Any]]:
             betriebswahl=6 if g.saison == regel.NUR_WW else 1,
             grenze_steuerung=laufzeit.lage.grenze_steuerung if laufzeit.lage else None,
             # Mit freigegebenem Modell beginnt die bisherige Regel keine Heizpause und keinen Sonnentag.
-            modell_freigegeben=hausmodell.freigegeben(laufzeit.hausmodell),
+            modell_freigegeben=laufzeit.modell_steuert(),
+            sonne_gelernt=laufzeit.sonne_gelernt(),
         )
         ausgang = regel.Gedaechtnis(saison=g.saison, saison_soll=g.saison_soll)
-        entscheidung = regel.entscheiden(lage, ausgang, werte)
+        if soll is None and wahl is not None and wahl not in regel.PROGRAMMWAHL:
+            # Von Hand ohne Heizen: Es fehlt kein Fühler, die Automatik greift nur nicht ein.
+            aus = replace(lage, betriebswahl=wahl, at=laufzeit.tagesmittel(tag))
+            entscheidung = regel.ohne_eingriff(aus, ausgang)
+        else:
+            entscheidung = regel.entscheiden(lage, ausgang, werte)
         begruendung = entscheidung.begruendung
         if entscheidung.aktionen and eingaben.hat_thermostat(laufzeit.konfig["raeume"]):
             begruendung += " Vorausgesetzt, die Räume fordern keine Wärme an."

@@ -173,10 +173,10 @@ class AttrappenClient:
     def strukturaenderung_abholen(self) -> bool:
         return False
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.add(oid)
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.discard(oid)
 
     async def close(self) -> None:
@@ -917,6 +917,36 @@ async def test_nach_dem_vollabzug_erscheint_die_erfolgsmeldung(hass, eintrag):
     meldung = _einlese_meldung(hass, eintrag)
     assert meldung["title"] == "HeatNexus is ready"
     assert eintrag.runtime_data["einlesen_offen"] == set()
+
+
+async def test_eine_eigene_id_vor_dem_ersten_neustart_bleibt(hass, eintrag):
+    """Auch nachgemeldete Entitäten gelten nach dem Vollabzug als fertig benannt."""
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus.einlesen import MELDUNG_VERZOEGERUNG
+
+    assert await _einrichten(hass, eintrag) is True
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=MELDUNG_VERZOEGERUNG + 1))
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    kennungen = [b["id"] for b in ZUSAETZLICH]
+    eigene = {}
+    for nummer, e in enumerate(er.async_entries_for_config_entry(registry, eintrag.entry_id)):
+        if e.unique_id in kennungen:
+            eigene[e.unique_id] = f"{e.domain}.meine_{nummer}"
+            registry.async_update_entity(e.entity_id, new_entity_id=eigene[e.unique_id])
+    assert eigene
+
+    assert await hass.config_entries.async_unload(eintrag.entry_id)
+    assert await _einrichten(hass, eintrag) is True
+
+    stand = {
+        e.unique_id: e.entity_id
+        for e in er.async_entries_for_config_entry(registry, eintrag.entry_id)
+    }
+    assert {k: stand[k] for k in eigene} == eigene
 
 
 async def test_nach_dem_entladen_erscheint_keine_erfolgsmeldung(hass, eintrag, monkeypatch):

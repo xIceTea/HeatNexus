@@ -173,9 +173,25 @@ async def test_ein_schreibfehler_haelt_den_aufrufer_nicht_auf(hass, monkeypatch,
     async def scheitern(_ablage, _daten):
         raise WriteError("Platte voll")
 
+    assert await ablegen(Store(hass, 1, "heatnexus.probe"), {}) is True
     monkeypatch.setattr(Store, "async_save", scheitern)
-    await ablegen(Store(hass, 1, "heatnexus.probe"), {})
+    assert await ablegen(Store(hass, 1, "heatnexus.probe"), {}) is False
     assert "heatnexus.probe nicht gespeichert: Platte voll" in caplog.text
+
+
+async def test_sicher_ablegen_glaubt_nur_der_datei(hass, monkeypatch):
+    """Bis HA 2026.12 kehrt `async_save` auch bei voller Platte normal zurück."""
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.heatnexus.speicher import sicher_ablegen
+
+    async def nur_protokolliert(_ablage, _daten):
+        return None
+
+    ablage = Store(hass, 1, "heatnexus.probe")
+    assert await sicher_ablegen(ablage, {"a": 1}) is True
+    monkeypatch.setattr(Store, "async_save", nur_protokolliert)
+    assert await sicher_ablegen(ablage, {"a": 2}) is False
 
 
 def test_gespeichert_wird_nur_ueber_ablegen():

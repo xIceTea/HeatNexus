@@ -358,11 +358,7 @@ async def nachzaehlen(hass: HomeAssistant, entry_id: str, host: str, anlage: Anl
     if not daten and not anlage.ist_touch:
         return
     anfragen, seit, unbekannt = _stand_lesen(daten)
-    try:
-        await ablegen(store, _stand(anfragen + anlage.anfragen_insgesamt, seit, unbekannt))
-    except Exception:
-        # Der Grund der gescheiterten Einrichtung bleibt der Fehler, den Home Assistant zeigt.
-        _LOGGER.exception("Zähler des Zugriffsprotokolls von %s nicht gespeichert", host)
+    await ablegen(store, _stand(anfragen + anlage.anfragen_insgesamt, seit, unbekannt))
 
 
 def umzug(hass: HomeAssistant, entry_id: str, alt: str, neu: str) -> Umzug:

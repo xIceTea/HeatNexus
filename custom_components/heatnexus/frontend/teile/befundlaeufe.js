@@ -137,6 +137,7 @@ export const BefundLaeufeMixin = (Basis) =>
         const tag = this._lauftag(b, datum, laeufe);
         if (ziel === ansicht && gezeigt >= LAEUFE_OFFEN) {
           ziel = knoten("details", "befund-aeltere");
+          ziel.dataset.klappe = "befund-laufliste";
           ziel.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: laeufe.length - gezeigt })));
           ansicht.appendChild(ziel);
         }

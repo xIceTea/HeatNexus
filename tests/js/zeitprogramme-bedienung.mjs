@@ -138,6 +138,16 @@ function abschnitt(name, pruefung) {
   }
 }
 
+// --- Warmwasserprogramm und Betriebswahl -------------------------------------
+abschnitt("ww_gilt", () => {
+  const { flaeche } = bauen();
+  const wirkung = { entity: "select.betriebswahl", muster_nicht: ["standby", "absenkbetrieb"] };
+  return ["Standby", "Absenkbetrieb", "Programm 1", "WW-Betrieb"].map((state) => {
+    flaeche._hass.states["select.betriebswahl"] = { state, attributes: {} };
+    return flaeche._gilt({ wirkung });
+  });
+});
+
 // --- Programmwahl ohne gemeinsamen Anfang ------------------------------------
 abschnitt("wahl", () => {
   const lesen = (wurzel, name) => optionen(gruppe(wurzel, name)).map(text);
@@ -346,6 +356,25 @@ abschnitt("editor", () => {
   zeile().ausloesen("keydown", { key: " " });
   const nachLeertaste = lage();
   return { nachEnter, nachBearbeiten, nachLeertaste, nachMehr, nachTag, nachWeg, nachEscape, nachAbbrechen };
+});
+
+// --- Uhrzeit tippen: Chrome meldet nach jeder Ziffer eine Änderung -----------------------
+abschnitt("tippen", () => {
+  const { wurzel } = bauen();
+  bearbeiten(wurzel, "heizen");
+  const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+  const feld = editor.querySelector('[data-fokus="zeit:0"]');
+  feld.ausloesen("focus");
+  const waehrend = ["07:03", "07:38"].map((stand) => {
+    feld.value = stand;
+    feld.ausloesen("change");
+    return feld.value;
+  });
+  feld.value = "";
+  feld.ausloesen("change");
+  const leer = feld.value;
+  feld.ausloesen("blur");
+  return { waehrend, leer, danach: feld.value };
 });
 
 // --- Pfeiltasten in den Zeilen -------------------------------------------------------

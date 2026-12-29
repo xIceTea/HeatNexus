@@ -393,8 +393,10 @@ def _kessel_anbauen(sz, phase: str) -> list[str]:
     client.abrufplan = kessel.client.abrufplan
     client.gelesen = {PHASE: dt_util.utcnow()}
     client.leseabstand = kessel.client.leseabstand
-    client.register_poll_oid = angemeldet.append
-    client.unregister_poll_oid = lambda oid: angemeldet.remove(oid) if oid in angemeldet else None
+    client.register_poll_oid = lambda oid, klasse=None: angemeldet.append(oid)
+    client.unregister_poll_oid = lambda oid, klasse=None: (
+        angemeldet.remove(oid) if oid in angemeldet else None
+    )
     sz.coordinator.data["devices"].append(kessel.data["devices"][0])
     sz.oids.update({PHASE: phase, f"{ha.PREFIX}/0/1/0": "21.0", KOMPENSATION: "4"})
     return angemeldet

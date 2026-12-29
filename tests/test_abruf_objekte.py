@@ -21,7 +21,7 @@ def client(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     c.neuron_by_node = {"60": "0000ABCD1234"}
 
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage
@@ -272,3 +272,32 @@ async def test_ein_abgelehntes_programm_wird_nicht_nachgelesen(client, monkeypat
     await client.fetch_all()
 
     assert gelesen == []
+
+
+async def test_absagen_neben_fehlenden_antworten_entscheiden_nicht(client, monkeypatch):
+    """Ein Teil lehnt ab, ein Teil antwortet nicht: Der Endpunkt kann trotzdem da sein."""
+    _programme(
+        client,
+        monkeypatch,
+        lambda oid: ({"reason": "gesperrt"}, 404) if oid.endswith("61/0") else (None, 0),
+    )
+
+    await client._fetch_time_programs()
+
+    assert client._objects_supported is None
+    assert len(client.devices) == 2
+
+
+async def test_ohne_endpunkt_ist_nicht_jeder_durchlauf_ein_traeger(client, monkeypatch):
+    client.time_programs = [{"oid": "/1/60/0/3/61/0", "type": "time_program"}]
+    client._objects_supported = False
+    client._tick = 1
+    geprueft = []
+
+    async def struktur(antwort):
+        geprueft.append(antwort)
+
+    monkeypatch.setattr(client, "_struktur_pruefen", struktur)
+    await client._vor_den_werten(1, 0.0, None)
+
+    assert geprueft == []

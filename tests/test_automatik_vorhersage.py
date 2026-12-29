@@ -75,3 +75,28 @@ def test_modellfehler_macht_vorsichtiger(v):
 )
 def test_rueckkehr(v, gemessen, erwartet, zurueck):
     assert v.rueckkehr_noetig(gemessen, erwartet, 21.0, 0.2, 0.2) is zurueck
+
+
+def _morgens_waermer(v, at, nacht=18.0, tag=21.0):
+    """Zwei Stunden Absenkziel, danach zehn Stunden Tagesziel."""
+    return [
+        v.Stundeneingang(START + timedelta(hours=n), at, 0.0, nacht if n < 2 else tag)
+        for n in range(12)
+    ]
+
+
+def test_jede_stunde_zaehlt_gegen_ihr_eigenes_ziel(v, modell):
+    # Ohne Heizen fällt der Raum bei 16 °C außen auf 16 + 5 · (1 − 1/40)^12 = 19,7 °C.
+    e = v.waehlen(
+        modell, 21.0, 22.0, _morgens_waermer(v, 16.0), 2.0, 0.2, START + timedelta(hours=12)
+    )
+    assert e.stufe == v.PROGRAMM
+    assert e.ziel_min == pytest.approx(21.0 - 0.2 + 0.2)
+
+
+def test_ein_tieferes_ziel_am_tag_sperrt_die_pause_nicht(v, modell):
+    # Tags genügen 18 °C; jede Stunde liegt über ihrem eigenen Ziel.
+    stunden = _morgens_waermer(v, 16.0, nacht=20.0, tag=18.0)
+    e = v.waehlen(modell, 21.0, 22.0, stunden, 2.0, 0.2, START + timedelta(hours=12))
+    assert e.stufe == v.PAUSE
+    assert e.tiefst == pytest.approx(16 + 5 * (1 - 1 / 40) ** 12)

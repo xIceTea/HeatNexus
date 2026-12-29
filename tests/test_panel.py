@@ -697,7 +697,8 @@ def test_das_ww_programm_gilt_ausserhalb_von_standby(panel):
     (karte,) = panel.anlage_daten(mit)["zeitprogramme"]
 
     assert karte["wirkung"]["entity"] == "select.betriebswahl"
-    assert karte["wirkung"]["muster_nicht"] == "standby"
+    # Im Absenkbetrieb lädt der Heizkreis kein Warmwasser, wie in der Übersicht.
+    assert karte["wirkung"]["muster_nicht"] == ["standby", "absenkbetrieb"]
     assert "Standby" in karte["wirkung"]["hinweis"]
     # Ohne Namen stünde unter „Zeitprogramme“ nur „Nicht aktiv · Standby“.
     assert karte["wirkung"]["wahl_name"] == "Betriebswahl"
@@ -728,7 +729,7 @@ def test_die_wirkung_folgt_dem_auswahltext_der_gewaehlten_sprache(panel):
     programme = {p["titel"]: p for p in panel.anlage_daten(kreis)["zeitprogramme"]}
 
     assert programme["Programm 2"]["wirkung"]["muster"] == "program 2"
-    assert programme["WW-Programm"]["wirkung"]["muster_nicht"] == "stand-by"
+    assert programme["WW-Programm"]["wirkung"]["muster_nicht"][0] == "stand-by"
 
 
 def test_ein_umbenanntes_heizprogramm_behaelt_seine_betriebswahl(panel):
@@ -2463,3 +2464,25 @@ async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, pane
 
     assert wohnhaus["regelung"]["automatik"] == status
     assert heizhaus["regelung"] is None
+
+
+def test_das_warmwassermodul_in_standby_laesst_kein_programm_gelten(panel):
+    """An `58/38` ist 1 Standby und 0 Aus; bei `3/50` ist 0 Standby."""
+    modul = anlage(
+        teil(
+            "WARMWASSER",
+            2,
+            [
+                entitaet(
+                    "select.ww_betriebswahl",
+                    "Betriebswahl",
+                    adresse="58/38",
+                    optionen={0: "Aus", 1: "Standby", 2: "Automatik"},
+                ),
+                entitaet("sensor.ww_programm", "WW-Programm", adresse="5/61"),
+            ],
+        )
+    )
+    (karte,) = panel.anlage_daten(modul)["zeitprogramme"]
+    assert karte["wirkung"]["muster_nicht"] == ["aus", "standby"]
+    assert "„Aus“ oder „Standby“" in karte["wirkung"]["hinweis"]

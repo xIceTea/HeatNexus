@@ -201,6 +201,8 @@ class Verwaltung:
         self.prognose_fehler: dict[tuple[str, str], tuple[datetime, str]] = {}
         # Je Heizkreis eine Sperre: Zwei Änderungen zugleich rechneten sonst mit demselben alten Stand.
         self._sperren: dict[str, asyncio.Lock] = {}
+        # Heizkreise, deren Automatik gerade gelöscht wird; das Einlesen startet dort keine neue.
+        self._wird_entfernt: set[str] = set()
 
     async def laden(self) -> None:
         """Den Store einmal lesen; zwei Einträge, die zugleich starten, warten aufeinander."""
@@ -437,7 +439,7 @@ class Verwaltung:
             if entry.disabled_by is not None or (nach_signal and entlaedt):
                 return
             konfig = eintrag.get("konfig") or {}
-            if device_id in abgewaehlt:
+            if device_id in abgewaehlt or device_id in self._wird_entfernt:
                 continue
             if konfig.get("entry_id") == entry.entry_id and device_id not in self.laufzeiten:
                 # Eine Automatik, die nicht startet, hält weder die anderen noch den Eintrag auf.
@@ -694,7 +696,11 @@ class Verwaltung:
     async def entfernen(self, device_id: str) -> None:
         """Automatik löschen: eigene Eingriffe zurücknehmen, Entitäten und Meldungen abräumen."""
         async with self._sperre(device_id):
-            await self._entfernen(device_id)
+            self._wird_entfernt.add(device_id)
+            try:
+                await self._entfernen(device_id)
+            finally:
+                self._wird_entfernt.discard(device_id)
         self._sperren.pop(device_id, None)
 
     async def _ohne_laufzeit_zuruecknehmen(self, entry: ConfigEntry, device_id: str) -> None:

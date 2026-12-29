@@ -798,6 +798,23 @@ async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage
     assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
 
 
+async def test_der_rest_bis_zur_reinigung_steht_in_ganzen_stunden(hass, anlage, monkeypatch):
+    """Gezählt wird auf den Takt genau; die Entität zeigt keine Nachkommastellen."""
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    monkeypatch.setattr(pe.PflegeRest, "_sammler", sammler)
+    zahl = pe.PflegeRest(
+        sammler.anlage_id, Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 500.0)
+    )
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 165.583451})
+    assert str(zahl.native_value) == "166"
+    assert sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")["rest"] == 165.583451
+
+
 @pytest.mark.parametrize("mit_voriger", [True, False])
 async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
     hass, anlage, monkeypatch, mit_voriger
@@ -1847,6 +1864,7 @@ async def test_waermepumpe_abtauen_zaehlt_nicht(hass, anlage):
 
 async def test_waermepumpe_entitaeten(hass, anlage):
     """Sensor, Datum und Taste entstehen; die Taste setzt den Bezug auf heute."""
+    from homeassistant.exceptions import ServiceValidationError
     from homeassistant.util import dt as dt_util
 
     from custom_components.heatnexus import verwaiste
@@ -1868,6 +1886,8 @@ async def test_waermepumpe_entitaeten(hass, anlage):
     datum = daten[0]
     datum.hass = hass
     assert datum.native_value == dt_util.now().date()
+    with pytest.raises(ServiceValidationError):
+        await datum.async_set_value(dt_util.now().date() + timedelta(days=1))
     domaenen = verwaiste.erwartete_domaenen(eintrag, eintrag.runtime_data["coordinators"])
     assert domaenen["SN1-60-1-verdampfer-erledigt"] == "button"
     assert domaenen["SN1-60-1-befund-arbeitszahl"] == "sensor"

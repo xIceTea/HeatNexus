@@ -219,3 +219,20 @@ def test_kurz_fehlender_messwert_verschenkt_die_stunde_nicht(k):
     korrektur.messen(zeit, None)
     korrektur.messen(zeit + timedelta(minutes=5), 13.0)
     assert korrektur.als_dict()["fehler"] == [[zeit.date().isoformat(), 10, -2.0]]
+
+
+def test_ein_zaehler_der_erst_am_morgen_springt_zaehlt_gestern_nicht_als_heute(k):
+    korrektur = k.Pvkorrektur()
+    korrektur.ist_merken(START + timedelta(hours=20), 40.0)
+    morgen = START + timedelta(days=1)
+    for stunde, kwh in ((0, 40.0), (5, 40.0), (7, 0.0), (18, 8.0)):
+        korrektur.ist_merken(morgen + timedelta(hours=stunde), kwh)
+    assert korrektur._tage[morgen.date().isoformat()]["ist"] == 8.0
+
+
+def test_ein_zaehler_der_einen_ganzen_tag_steht_zaehlt_auch_danach_nicht(k):
+    korrektur = k.Pvkorrektur()
+    korrektur.ist_merken(START + timedelta(hours=20), 12.0)
+    for tage, stunde, kwh in ((1, 12, 12.0), (2, 5, 12.0), (2, 9, 0.0), (2, 18, 3.0)):
+        korrektur.ist_merken(START + timedelta(days=tage, hours=stunde), kwh)
+    assert korrektur._tage[(START + timedelta(days=2)).date().isoformat()]["ist"] == 3.0
