@@ -44,6 +44,7 @@ def faelle() -> list[str]:
         "Liefertag über „Min“ hinweg: der Satz zum Warnlevel erscheint",
         "„Min“ steht in der Liste und lässt sich nur löschen",
         "Vorschau der Lieferung: „Max“ begrenzt",
+        "Vorschau der Lieferung: schon gemessen oder über „voll“",
     ],
 )
 def test_lagersensor_im_fenster_vorrat(faelle, fall):

@@ -423,7 +423,7 @@ def test_die_reihe_bleibt_kurz(bs, ls):
     a = Anlage(bs)
     for minute in range(0, 5 * 24 * 60, 10):
         messen(ls, a, 10 + minute / 1440, 3.0)
-    assert len(a.lager["gemessen"]) <= 50
+    assert len(a.lager["gemessen"]) <= 74
 
 
 def test_lieferung_bei_messendem_sensor_zaehlt_nach_dem_ausfall_einmal(bs, ls):
@@ -447,6 +447,28 @@ def test_ein_messwert_von_vor_der_lieferung_kommt_nicht_zurueck(bs, ls):
     assert a.vorrat(10) == a.bestand(10)
     messen(ls, a, 10.2, 6.1)
     assert a.vorrat(10) == 6.1
+
+
+def test_eine_schon_gemessene_lieferung_mit_heutigem_datum_zaehlt_einmal(bs, ls):
+    """Der Wagen kam vor zwei Tagen; aus der Rechnung kommt `43/77` Warnlevel Lagerraum."""
+    a = Anlage(bs)
+    for nr, wert in ((9, 1.0), (10, 5.95), (11, 5.9), (12, 5.9)):
+        messen(ls, a, nr, wert)
+    angaben = bs.befund(a.lager, a.verbrauch(12), tag(12).date()).angaben
+    assert angaben["lieferstand"]["anstieg"] == 4.9
+    a.liefern(12, 5.0)
+    assert a.bestand(12) == pytest.approx(5.9 - JE_TAG)
+    a.lager = bs.lieferung_bearbeiten(a.lager, 0, None)
+    assert a.bestand(12) == pytest.approx(5.9 - JE_TAG)
+
+
+def test_ein_gemessener_stand_steigt_hoechstens_auf_voll(bs, ls):
+    a = Anlage(bs, voll=6.0)
+    messen(ls, a, 11, 5.9)
+    a.liefern(12, 5.0)
+    assert a.bestand(12) == a.vorrat(12) == 6.0
+    a.lager = bs.lieferung_bearbeiten(a.lager, 0, None)
+    assert a.bestand(12) == pytest.approx(5.9 - JE_TAG)
 
 
 def test_eine_spaeter_eingetragene_lieferung_laesst_neuere_messwerte_stehen(bs, ls):

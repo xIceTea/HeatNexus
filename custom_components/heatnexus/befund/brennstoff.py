@@ -258,6 +258,12 @@ def _messwert_vor(lager: dict[str, Any], tag: str) -> tuple[float, str] | None:
     return None if gemessen and _max_juenger(lager, gemessen[1]) else gemessen
 
 
+def _schon_gemessen(lager: dict[str, Any], menge: float, tag: str) -> tuple[float, str] | None:
+    """Der Messwert vor dem Liefertag, wenn er die Lieferung schon enthält, weil der Wagen früher kam."""
+    gestiegen = menge > 0 and 2 * lagersensor.anstieg(lager, tag) >= menge
+    return _messwert_vor(lager, tag) if gestiegen else None
+
+
 def _abzueglich(stand: float, verbrauch: dict[str, float], seit: str) -> float:
     return round(stand - sum(v for t, v in verbrauch.items() if t > seit), 3)
 
@@ -373,6 +379,10 @@ def geliefert(
     grund, davor, davor_fest, gemessen_am = _vor_eintragung(
         lager, menge, liefertag, verbrauch, aktuell
     )
+    # Mehr als „voll“ passt nicht hinein; ohne „Max“ begrenzt es nur einen gemessenen Stand.
+    voll = grund["max"]["bestand"] if "max" in grund else None
+    if voll is None and gemessen_am and rest is None:
+        voll = lager.get("voll")
     korrekturen = list(lager.get("korrekturen") or [])
     if lernen and (gelernt := _gelernt(grund, rest, roh)) is not None:
         eintrag["korrektur"] = gelernt
@@ -385,8 +395,11 @@ def geliefert(
     stand = (rest if rest is not None else max(davor or 0.0, 0.0)) + menge
     gemessen_am = heute.isoformat() if rest is not None else gemessen_am
     neu = lagersensor.nach_buchung(lager, liefertag)
-    if (gemessen := lagersensor.messwert(neu.get("gemessen"))) is not None:
-        # Nach dem Liefertag gemessen: Der Sensor hat die Lieferung schon gesehen.
+    gemessen = lagersensor.messwert(neu.get("gemessen"))
+    if gemessen is None and rest is None:
+        gemessen = _schon_gemessen(lager, menge, liefertag)
+    if gemessen is not None:
+        # Der Sensor hat die Lieferung schon gesehen.
         gemessen_am = gemessen[1][:10]
         stand = max(_abzueglich(gemessen[0], verbrauch, gemessen_am), 0.0)
         eintrag["stand_gemessen"] = True
@@ -398,8 +411,8 @@ def geliefert(
         "korrekturen": korrekturen,
         "lieferungen": [*lieferungen, eintrag],
     }
-    if "max" in grund:
-        neu = _max_abloesen(neu, menge, roh.get(heute.isoformat(), 0.0))
+    if voll is not None:
+        neu = _auf_voll_begrenzt(neu, menge, voll, roh.get(heute.isoformat(), 0.0))
     return _max_mitzaehlen(neu)
 
 
@@ -410,10 +423,11 @@ def _max_mitzaehlen(lager: dict[str, Any]) -> dict[str, Any]:
     return lager | {"max": voll | {"zaehler": lager.get("lieferung_zaehler") or 0}}
 
 
-def _max_abloesen(lager: dict[str, Any], menge: float, heute_gezaehlt: float) -> dict[str, Any]:
-    """Eine Buchung nach „Max“ gilt statt seiner; mehr als „voll“ passt mit einer Lieferung nicht hinein."""
-    neu = dict(lager)
-    voll = neu.pop("max")["bestand"]
+def _auf_voll_begrenzt(
+    lager: dict[str, Any], menge: float, voll: float, heute_gezaehlt: float
+) -> dict[str, Any]:
+    """Eine Buchung löst „Max“ ab; mehr als `voll` passt mit einer Lieferung nicht hinein."""
+    neu = {k: v for k, v in lager.items() if k != "max"}
     if menge > 0 and neu["bestand"] > voll:
         # Voll ist das Lager jetzt; was der Kessel heute schon verbraucht hat, fehlt ihm nicht mehr.
         stand = {"bestand": voll, "seit": neu["seit"], "seit_gezaehlt": heute_gezaehlt}
@@ -951,6 +965,7 @@ def _sensorangaben(lager: dict[str, Any], heute: date) -> dict[str, Any]:
 def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date) -> dict[str, Any]:
     """Womit das Fenster den Vorrat nach einer Lieferung ankündigt, wo ein Sensor ihn bestimmt.
 
+    `voll` begrenzt einen gemessenen Stand; eine Menge bis zum doppelten `anstieg` ist schon gemessen.
     Bis `fest_bis` ändert eine Lieferung den Vorrat nicht, weil der Sensor sie schon gesehen hat; bis
     `min_bis` steht sie vor „Min“, und auch das Warnlevel Lagerraum bleibt. Schiebt ein neuer Liefertag
     sie über eine der `grenzen`, zählt sie wie neu eingetragen.
@@ -976,6 +991,10 @@ def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date
             else bestand(lager, verbrauch)
         )
         stand["davor"] = max(davor or 0.0, 0.0)
+        if vortag and lager.get("voll"):
+            stand["voll"] = lager["voll"]
+        if vortag and (gestiegen := lagersensor.anstieg(lager, heute.isoformat())):
+            stand["anstieg"] = gestiegen
     if voll:
         stand["hoechstens"] = voll["bestand"]
     return {"lieferstand": stand}

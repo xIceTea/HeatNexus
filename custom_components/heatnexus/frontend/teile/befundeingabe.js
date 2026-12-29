@@ -218,8 +218,11 @@ export const BefundEingabeMixin = (Basis) =>
       const gebucht = () => {
         // Den Messwert vor einem früheren Liefertag kennt nur der Server.
         if (!gueltig() || schonGesehen() || (lieferstand.davor !== undefined && liefertag.value !== heute)) return null;
-        const davor = feldZahl(rest) ?? Math.max(Number(lieferstand.davor ?? bestand) || 0, 0);
-        return Math.min(davor + mengeJetzt(), lieferstand.hoechstens ?? Infinity);
+        const gezaehlt = feldZahl(rest);
+        const davor = gezaehlt ?? Math.max(Number(lieferstand.davor ?? bestand) || 0, 0);
+        // Stieg der Messwert schon, kam der Wagen früher; die Menge ist dann enthalten.
+        if (gezaehlt === null && mengeJetzt() <= 2 * (lieferstand.anstieg || 0)) return davor;
+        return Math.min(davor + mengeJetzt(), lieferstand.hoechstens ?? (gezaehlt === null ? lieferstand.voll : null) ?? Infinity);
       };
       const vorratDanach = () => (gueltig() && schonGesehen() ? Number(bestand) || 0 : gebucht());
       return {

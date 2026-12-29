@@ -25,8 +25,8 @@ GLAETTUNG = timedelta(hours=24)
 SELTENE_WERTE = 3
 # In drei Tagen verbraucht der Kessel weniger, als ein Füllstandsmesser ungenau ist; danach nicht mehr.
 VERGLEICHBAR = timedelta(days=VERALTET_TAGE)
-# Zwei Tage: Eine Lieferung braucht den Messwert vom Tag davor.
-AUFHEBEN = timedelta(hours=48)
+# Eine Lieferung braucht den Messwert vom Tag davor, auch wenn der Wagen schon vorgestern kam.
+AUFHEBEN = timedelta(hours=72)
 
 
 class Wechsel(NamedTuple):
@@ -121,7 +121,7 @@ def messen(lager: dict[str, Any], wert: float, zeit: datetime) -> dict[str, Any]
         [z, w]
         for nr, (z, w) in enumerate(reihe)
         if z[:13] != stempel[:13]
-        and (zeit - datetime.fromisoformat(z) <= AUFHEBEN or nr > len(reihe) - SELTENE_WERTE)
+        and (zeit - datetime.fromisoformat(z) <= AUFHEBEN or nr >= len(reihe) - SELTENE_WERTE)
     ]
     return lager | {"gemessen": [*neu, [stempel, wert]]}
 
@@ -149,6 +149,13 @@ def messwert(reihe: list[list[Any]] | None) -> tuple[float, str] | None:
 def messwert_vor(lager: dict[str, Any], tag: str) -> tuple[float, str] | None:
     """Der Messwert vom Tag davor: Am Liefertag selbst kann der Sensor die Lieferung schon sehen."""
     return messwert([m for m in lager.get("gemessen") or [] if m[0][:10] < tag])
+
+
+def anstieg(lager: dict[str, Any], tag: str) -> float:
+    """Um wie viel der Messwert vor diesem Tag zuletzt gestiegen ist."""
+    reihe = [m for m in lager.get("gemessen") or [] if m[0][:10] < tag]
+    anfang, ende = messwert([m for m in reihe if m[0][:10] == reihe[0][0][:10]]), messwert(reihe)
+    return round(max(ende[0] - anfang[0], 0.0), 3) if anfang and ende else 0.0
 
 
 def nach_buchung(lager: dict[str, Any], tag: str) -> dict[str, Any]:

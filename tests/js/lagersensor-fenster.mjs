@@ -204,4 +204,15 @@ await fall("Vorschau der Lieferung: „Max“ begrenzt", () => {
   gleich(danach(element), "6\u202ft");
 });
 
+await fall("Vorschau der Lieferung: schon gemessen oder über „voll“", () => {
+  const vorschau = (mehr, felder) => {
+    const { element, setzen } = anpassen(befund({ bestand: 5.9, lieferstand: { fest_bis: tagVor(1), davor: 5.9, voll: 6, ...mehr } }));
+    setzen(felder);
+    return danach(element);
+  };
+  gleich(vorschau({ anstieg: 4.9 }, { Menge: "5" }), "5,9\u202ft");
+  gleich(vorschau({}, { Menge: "5" }), "6\u202ft");
+  gleich(vorschau({ anstieg: 4.9 }, { Menge: "5", "Rest vor der Lieferung": "2" }), "7\u202ft");
+});
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
