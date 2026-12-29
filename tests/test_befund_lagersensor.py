@@ -719,6 +719,37 @@ def test_die_fehlende_lieferung_macht_das_zweite_min_lernbar(anlage):
     assert anlage.lager["korrekturen"] == [0.9, 1.0]
 
 
+@pytest.mark.parametrize("gezaehlt", [None, 1.0])
+def test_ohne_das_falsche_erste_min_fehlt_keine_lieferung(bs, anlage, gezaehlt):
+    anlage.melden(39.5, "min", False, 1.0)
+    anlage.melden(40, "min", True, 1.0)
+    if gezaehlt:
+        anlage.liefern(41, 0.0, rest=gezaehlt)
+    anlage.melden(41.5, "min", False, 1.0)
+    anlage.melden(69.5, "min", False, 1.0)
+    anlage.melden(70, "min", True, 1.0)
+    assert anlage.lager["lieferungen"][-1]["lieferung_fehlt"] is True
+    _min_loeschen(bs, anlage)
+    angaben = bs.befund(anlage.lager, anlage.verbrauch(70), tag(70).date()).angaben
+    assert "lieferung_fehlt" not in angaben and anlage.bestand(70) == 1.0
+    # 4,0 t seit der Lieferung, gerechnet 3,5 t; ein gezählter Bestand dazwischen beginnt neu.
+    erwartet = [] if gezaehlt else [pytest.approx(4.0 / 3.5, abs=0.001)]
+    assert anlage.lager["korrekturen"] == erwartet
+    if not gezaehlt:
+        _min_loeschen(bs, anlage)
+        assert anlage.bestand(70) == pytest.approx(1.5)
+
+
+def test_steht_davor_noch_ein_min_fehlt_die_lieferung_weiter(bs, anlage):
+    for nr in (40, 50, 60):
+        anlage.melden(nr - 9, "min", False, 1.0)
+        anlage.melden(nr - 0.5, "min", False, 1.0)
+        anlage.melden(nr, "min", True, 1.0)
+    anlage.lager = bs.lieferung_bearbeiten(anlage.lager, 2, None)
+    assert [e.get("lieferung_fehlt") for e in anlage.lager["lieferungen"]] == [None, None, True]
+    assert anlage.lager["korrekturen"] == [2.0]
+
+
 def test_eine_verdraengte_korrektur_kommt_beim_loeschen_zurueck(bs):
     a = Anlage(bs)
     a.liefern(0, 5.0)

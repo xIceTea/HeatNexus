@@ -756,9 +756,12 @@ def _ohne_min(lager: dict[str, Any], lieferungen: list[dict[str, Any]], nr: int)
     ergebnis = lager | {"korrekturen": _korrekturen_ohne(lager, alt, vorher, lieferungen)}
     if nr < len(lieferungen):
         # Spätere Lieferungen gingen vom Bestand bei „Min“ aus.
+        direkt = _naechstes_min(lieferungen, nr, alt)
         davor = _stand_davor(grundlage) - grundlage.get("abgezogen", 0.0)
         voll = (grundlage.get("max") or {}).get("bestand", math.inf)
-        aenderung = _weiterreichen(lieferungen, nr, davor - alt["rest"], alt["tag"], voll)
+        aenderung = None
+        if not direkt:
+            aenderung = _weiterreichen(lieferungen, nr, davor - alt["rest"], alt["tag"], voll)
         ergebnis["korrekturen"] = _nachgelernt(ergebnis | {"lieferungen": ohne}, lieferungen)
         if aenderung is not None:
             ergebnis["bestand"] = _vorrat_um(lager, aenderung)
@@ -775,6 +778,36 @@ def _ohne_min(lager: dict[str, Any], lieferungen: list[dict[str, Any]], nr: int)
     if "max" in stand and "max" not in lager:
         ergebnis["max"] = stand["max"]
     return _max_mitzaehlen(ergebnis)
+
+
+def _naechstes_min(lieferungen: list[dict[str, Any]], nr: int, alt: dict[str, Any]) -> bool:
+    """Das nächste „Min“ ohne das gelöschte `alt` vom Platz `nr`: Fehlt keine Lieferung mehr, lernt es.
+
+    Ob es direkt vom Bestand bei `alt` ausging; dann gilt der Stand davor mit dem Verbrauch vor beiden.
+    """
+    spaeter = range(nr, len(lieferungen))
+    platz = next((i for i in spaeter if lieferungen[i].get("gemessen") == "min"), None)
+    if platz is None:
+        return False
+    eintrag = dict(lieferungen[platz])
+    davor, danach = alt.get("grundlage") or {}, eintrag.get("grundlage") or {}
+    vom_alten = (danach.get("seit"), danach.get("bestand")) == (alt["tag"], alt["rest"])
+    direkt = platz == nr and vom_alten and "max" not in danach
+    if direkt:
+        summen = {
+            feld: round(davor[feld] + danach[feld], 4)
+            for feld in ("abgezogen", "verbraucht")
+            if feld in davor and feld in danach
+        }
+        ohne = {k: v for k, v in davor.items() if k != "verbraucht"}
+        eintrag["grundlage"] = ohne | summen or None
+    war_offen = eintrag.pop("lieferung_fehlt", None)
+    if war_offen and lagersensor.gesperrt({"lieferungen": lieferungen[:platz]}, LERNEN_AB_MENGE):
+        eintrag["lieferung_fehlt"] = True
+    elif war_offen or direkt:
+        eintrag = _neu_lernen(eintrag, 0.0, alt["tag"])
+    lieferungen[platz] = eintrag
+    return direkt
 
 
 def _korrekturen_ohne(
