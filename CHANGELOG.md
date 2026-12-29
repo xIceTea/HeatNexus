@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
 - Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).

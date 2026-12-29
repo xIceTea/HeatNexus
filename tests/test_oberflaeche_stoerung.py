@@ -56,6 +56,7 @@ def faelle() -> list[str]:
         "Wartung: neben einer festen Karte kein Leertext",
         "Übersicht: Automatik und Heizkreise bei Antwort",
         "Übersicht: bei Ausfall wartet die Automatik",
+        "Übersicht: eine Störung der Automatik steht nicht in Grün",
         "Übersicht: nicht geschrieben steht am Heizkreis",
         "Heizkreis: Abzeichen nur bei Antwort",
         "Heizkreis: Abzeichen ohne den Zustand des geplanten Eingriffs",

@@ -1842,6 +1842,20 @@ async def test_stoerung_meldet_eine_gesperrte_steuerung(szenario):
     assert stoerung.is_on is True
 
 
+@pytest.mark.parametrize(
+    ("modus", "erwartet"), [("schalten", "stoerung"), ("beobachten", "beobachten")]
+)
+async def test_im_beobachten_ist_die_sicherheitsregel_keine_stoerung(szenario, modus, erwartet):
+    from custom_components.heatnexus.automatik import kennzahlen
+    from custom_components.heatnexus.automatik.regel import Zustand
+
+    sz = await szenario(ws=False)
+    await sz.modus(modus)
+    sz.laufzeit.zustand = Zustand.SICHERHEIT
+    assert kennzahlen.status(sz.laufzeit) == erwartet
+    assert kennzahlen.gestoert(sz.laufzeit) is (modus == "schalten")
+
+
 async def test_heizgrenzen_der_steuerung_lassen_sich_setzen(szenario):
     """Eine Handeinstellung: geschrieben an die Steuerung, ohne Budget der Automatik."""
     sz = await szenario(zeit=None)
