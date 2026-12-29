@@ -175,6 +175,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
 - Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
+- Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
+- Solar ES erscheint mit der Kollektortemperatur jetzt auch in der Übersicht.
 
 ## [1.18.0-beta.3] - 2026-12-27
 
