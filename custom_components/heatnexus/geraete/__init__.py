@@ -356,6 +356,13 @@ FUELLGRAD: dict[int, str] = {
     m.FCT_TYPE: m.FUELLGRAD for m in MODULE if getattr(m, "FUELLGRAD", None)
 }
 
+# Brennerphasen, die an einer Geräteklasse etwas anderes heißen als in `BRENNERPHASEN`.
+BRENNERPHASEN_JE_KLASSE: dict[str, dict[int, str]] = {
+    klasse: phasen
+    for m in MODULE
+    for klasse, phasen in getattr(m, "BRENNERPHASEN_JE_KLASSE", {}).items()
+}
+
 # Was der Befund je Baureihe auswertet: Pflege, Abgaswächter, Brennstoff, Wärmepumpe.
 BEFUND: dict[int, dict] = {m.FCT_TYPE: m.BEFUND for m in MODULE if getattr(m, "BEFUND", None)}
 
