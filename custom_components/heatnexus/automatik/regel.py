@@ -253,7 +253,7 @@ class Gedaechtnis:
     # Vorgaben, die diese Heizpause schon geschrieben hat.
     pause_vorgaben: int = 0
     verlaengert: bool = False
-    # Tag, an dem eine Heizpause endete; am selben Tag beginnt keine neue.
+    # Tag, an dem keine neue Heizpause beginnt: Eine endete an ihm, oder sie begann an ihm und lief ab.
     pause_sperre: str | None = None
 
 
@@ -478,15 +478,19 @@ def _raeumen(lage: Lage, g: Gedaechtnis, w: Werte) -> Gedaechtnis:
     neu = ohne_absenkung(g)
     # Läuft die Vorgabe ab, bevor ihr Ende fertig gezählt ist, gilt der Tag wie nach diesem Ende.
     beendet = lage.pausenende_zaehlt or _pause_zu_kalt(lage, g, w)
-    if g.absenkung_art == PAUSE and (beendet or _ablauf_sperrt(lage, g)):
+    if g.absenkung_art != PAUSE:
+        return neu
+    if beendet or _pause_ausgereizt(lage, g):
         return replace(neu, pause_sperre=g.absenkung_bis.date().isoformat())
+    if _ablauf_sperrt(lage, g):
+        # Über Mitternacht abgelaufen, lässt sie dem neuen Tag seine eigene Pause.
+        beginn = g.absenkung_von or g.absenkung_bis
+        return replace(neu, pause_sperre=beginn.date().isoformat())
     return neu
 
 
 def _ablauf_sperrt(lage: Lage, g: Gedaechtnis) -> bool:
     """Ob eine abgelaufene Pause den Tag sperrt; eine neue am selben Tag zählte ihre Vorgaben von vorn."""
-    if _pause_ausgereizt(lage, g):
-        return True
     if lage.absenkbetrieb is None or g.absenkung_anlass == ANLASS_MODELL:
         return False
     # Nach dem Start fehlen womöglich noch alle Räume; dann ist offen, ob einer am Absenksoll maß.
