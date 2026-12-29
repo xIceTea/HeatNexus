@@ -950,7 +950,7 @@ export const BefundMixin = (Basis) =>
         );
         block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
       }
-      return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.length), [block]);
+      return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.filter((l) => l.gemessen !== "min").length), [block]);
     }
 
     /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen; „Min“ lässt sich nur löschen. */

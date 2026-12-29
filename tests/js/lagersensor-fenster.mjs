@@ -187,7 +187,9 @@ await fall("„Min“ steht in der Liste und lässt sich nur löschen", async ()
   const min = { id: 2, tag: "2026-12-20", menge: 0, rest: 1, gemessen: "min" };
   const b = befund({ lieferungen: [min, { id: 1, tag: "2026-10-01", menge: 5 }], lagerraum: { hoechst: 30 } });
   const { element, gerufen } = panelBauen();
-  const [zeileMin, zeileLieferung] = fenster(b, element).querySelectorAll(".befund-lieferzeile");
+  const klappe = fenster(b, element).querySelector(".befund-lieferungen").parentNode.parentNode;
+  gleich(klappe.querySelector("b").textContent, "1");
+  const [zeileMin, zeileLieferung] = klappe.querySelectorAll(".befund-lieferzeile");
   gleich(zeileMin.querySelector(".befund-lieferangabe").textContent, "20.12.2026 · „Min“ erreicht · 1\u202ft");
   gleich([zeileMin, zeileLieferung].map((z) => z.querySelectorAll("button").map((t) => t.textContent)), [["Löschen"], ["Bearbeiten", "Löschen"]]);
   let frage;
