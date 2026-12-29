@@ -19,6 +19,7 @@ RAUMSOLL = f"{ha.PREFIX}/1/1/0"
 BETRIEBSART = f"{ha.PREFIX}/2/9/0"
 RESTZEIT = f"{ha.PREFIX}/2/10/0"
 BEENDET = "Heizkreis durch die Absenkung abgeschaltet – Absenkung beendet."
+WAR_AUS = "Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung."
 JETZT = MORGEN + timedelta(hours=1)
 # Eigene Vorgabe läuft, die Steuerung hat den Kreis danach abgeschaltet, obwohl es kalt genug ist.
 AUS = {
@@ -70,7 +71,7 @@ def test_an_diesem_tag_beginnt_kein_neuer_sonnentag(m, w):
     heute = JETZT.date().isoformat()
     e = m.entscheiden(lage(m, jetzt=JETZT), m.Gedaechtnis(sonne_sperre=heute), w)
     assert (e.zustand, e.aktionen) == (m.Zustand.PROGRAMM, ())
-    assert e.begruendung == ("Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung.")
+    assert e.begruendung == WAR_AUS
     gestern = m.Gedaechtnis(sonne_sperre=(JETZT - timedelta(days=1)).date().isoformat())
     assert arten(m.entscheiden(lage(m, jetzt=JETZT), gestern, w)) == ["absenken"]
 
@@ -123,12 +124,46 @@ def test_die_stufe_des_hausmodells_endet_und_beginnt_heute_nicht_neu(m, w, vh, m
     assert not m.entscheiden(wieder, e.gedaechtnis, w).aktionen
 
 
+def test_nach_dem_sonnentag_senkt_auch_das_hausmodell_heute_nicht_ab(m, w, vh):
+    ende = m.entscheiden(lage(m, **AUS), sonnentag(m, absenkung_soll=19.5), w)
+    v = _vh(vh, "absenkung")
+    stand = lage(m, jetzt=JETZT, vorhersage=v, modell_freigegeben=True)
+    e = m.entscheiden(stand, ende.gedaechtnis, w)
+    assert (e.aktionen, e.begruendung) == ((), WAR_AUS)
+    gestern = m.Gedaechtnis(sonne_sperre=(JETZT - timedelta(days=1)).date().isoformat())
+    assert arten(m.entscheiden(stand, gestern, w)) == ["absenken"]
+
+
+def test_die_pause_des_hausmodells_geht_dann_nicht_in_eine_absenkung_ueber(m, w, vh):
+    heute = JETZT.date().isoformat()
+    g = modell_absenkung(m, absenkung_art=m.PAUSE, absenkung_soll=10.0, sonne_sperre=heute)
+    stand = lage(m, jetzt=JETZT, vorhersage=_vh(vh, "absenkung"), modell_freigegeben=True)
+    e = m.entscheiden(stand, g, w)
+    assert arten(e) == ["absenkung_ende"]
+    assert e.gedaechtnis.absenkung_art is None
+    assert arten(m.entscheiden(stand, replace(g, sonne_sperre=None), w)) == ["absenken"]
+
+
+# --- Die Sperre überdauert jeden Wechsel ---------------------------------------------
+def test_die_sperre_bleibt_nach_sicherheit_und_nur_warmwasser(m, w):
+    heute = JETZT.date().isoformat()
+    g = m.Gedaechtnis(sonne_sperre=heute)
+    kalt = m.entscheiden(lage(m, jetzt=JETZT, raum=15.0), g, w)
+    assert kalt.zustand == m.Zustand.SICHERHEIT
+    warm = lage(m, jetzt=JETZT, at=20.0, at_gedaempft=20.0, mittel_heute=20.0, mittel_morgen=20.0)
+    hinein = m.entscheiden(warm, g, w)
+    assert arten(hinein) == ["nur_ww"]
+    zurueck = m._zurueck(warm, hinein.gedaechtnis, "")
+    sperren = [e.gedaechtnis.sonne_sperre for e in (kalt, hinein, zurueck)]
+    assert sperren == [heute] * 3
+
+
 @pytest.mark.parametrize("sprache", ["en", "nl"])
 @pytest.mark.parametrize(
     "text",
     [
         BEENDET,
-        "Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung.",
+        WAR_AUS,
         "Heizkreis durch die Absenkung abgeschaltet – Heizkurve beginnt danach neu.",
     ],
 )

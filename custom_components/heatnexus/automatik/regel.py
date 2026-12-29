@@ -261,7 +261,7 @@ class Gedaechtnis:
     verlaengert: bool = False
     # Tag, an dem keine neue Heizpause beginnt: Eine endete an ihm, oder sie begann an ihm und lief ab.
     pause_sperre: str | None = None
-    # Tag, an dem eine Absenkung den Heizkreis abschaltete; am selben Tag beginnt kein Sonnentag.
+    # Tag, an dem eine Absenkung den Heizkreis abschaltete; am selben Tag beginnt keine neue.
     sonne_sperre: str | None = None
 
 
@@ -359,6 +359,11 @@ def ohne_absenkung(g: Gedaechtnis) -> Gedaechtnis:
         pause_vorgaben=0,
         verlaengert=False,
     )
+
+
+def _nur_sperren(g: Gedaechtnis) -> Gedaechtnis:
+    """Ein neues Gedächtnis, das nur die Sperren des Tages behält."""
+    return Gedaechtnis(pause_sperre=g.pause_sperre, sonne_sperre=g.sonne_sperre)
 
 
 def nach_teilerfolg(g: Gedaechtnis, erledigt: tuple[Aktion, ...], jetzt: datetime) -> Gedaechtnis:
@@ -658,7 +663,7 @@ def _zurueck(lage: Lage, g: Gedaechtnis, grund: str) -> Entscheidung:
         Zustand.PROGRAMM,
         (Aktion("zurueck"),),
         grund,
-        Gedaechtnis(saison=HEIZEN, saison_seit=lage.jetzt, pause_sperre=g.pause_sperre),
+        replace(_nur_sperren(g), saison_seit=lage.jetzt),
     )
 
 
@@ -695,7 +700,7 @@ def _sicherheit(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Ent
         Zustand.SICHERHEIT,
         tuple(aktionen),
         f"{anlass} – {folge}",
-        Gedaechtnis(saison=HEIZEN, saison_seit=seit, pause_sperre=sperre),
+        replace(_nur_sperren(g), saison_seit=seit, pause_sperre=sperre),
     )
 
 
@@ -929,12 +934,12 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
         )
     else:
         grund = f"Prognose heute und morgen im Mittel ab {_zahl(mild_ab)}\u202f°C – nur Warmwasser."
-    neu = Gedaechtnis(
+    neu = replace(
+        _nur_sperren(g),
         saison=NUR_WW,
         saison_seit=lage.jetzt,
         saison_soll=ziel,
         saison_grund="gedaempft" if warm else "prognose",
-        pause_sperre=g.pause_sperre,
     )
     # Das neue Gedächtnis kennt die Absenkung nicht mehr; an der Steuerung liefe sie weiter.
     ende = (Aktion("absenkung_ende"),) if absenkung_laeuft(g, lage.jetzt) else ()
@@ -1468,7 +1473,10 @@ def _absenkung_verboten(
     if eigen and g.absenkung_art == PAUSE:
         # Hier zeigt `2/9` auch den abgeschalteten Kreis; der Bezug stammt vom Beginn der Pause.
         ohne_bezug = g.absenkung_nachts or lage.betriebsart == ABSENKBETRIEB
-    if w.sonnentag and (laeuft or not ohne_bezug):
+    war_aus = not laeuft and g.sonne_sperre == lage.jetzt.date().isoformat()
+    if war_aus and not eigen:
+        return Entscheidung(Zustand.PROGRAMM, (), KREIS_WAR_AUS, g)
+    if w.sonnentag and not war_aus and (laeuft or not ohne_bezug):
         return None
     if laeuft:
         text = "Sonnentag ausgeschaltet – Absenkung beendet."
