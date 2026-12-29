@@ -711,6 +711,10 @@ abschnitt("rahmen", () => {
   };
   try {
     const { aufrufe, wurzel } = mit("number");
+    const zeile = gruppe(wurzel, "zirkulation").querySelector(".zp-laufzeiten").querySelector(".zp-zeile");
+    const zu = { text: text(zeile), offen: zeile.getAttribute("aria-expanded"), verborgen: zeile.parentNode.children[1].hidden };
+    zeile.ausloesen("click");
+    const auf = { offen: zeile.getAttribute("aria-expanded"), verborgen: zeile.parentNode.children[1].hidden };
     const felder = gruppe(wurzel, "zirkulation").querySelectorAll(".zahl-feld").map((feld) => feld.querySelector("input"));
     const werte = felder.map((feld) => String(feld.value));
     felder[1].value = "20";
@@ -718,6 +722,8 @@ abschnitt("rahmen", () => {
     for (let i = 0; i < 5; i += 1) await null;
     const lesend = gruppe(mit("sensor").wurzel, "zirkulation");
     befund.laufzeiten = {
+      zu,
+      auf,
       werte,
       aufrufe,
       heizen: gruppe(wurzel, "heizen").querySelectorAll(".zp-laufzeiten").length,
