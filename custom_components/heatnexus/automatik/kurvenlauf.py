@@ -107,6 +107,7 @@ class KurveMixin:
     _aufgabe: Callable[..., None]
     _speichern: Callable[[], None]
     _von_hand: Callable[[int | None, datetime], str | None]
+    _raumsoll_geklaert: Callable[[], float | None]
     auswerten: Callable[..., Any]
     aussen_entitaet: Callable[[], str | None]
     device_id: str
@@ -244,6 +245,8 @@ class KurveMixin:
             return _ANDERE.get(
                 regel.ZUSTAND_JE_ART.get(g.absenkung_art), "Anderer Eingriff geht vor"
             )
+        if g.absenkung_art == regel.KURVE and regel.absenkung_schaltet_ab(lage, g):
+            return regel.KREIS_AUS
         if regel.nur_ww_in_reichweite(lage, g, self.werte):
             return "Nur Warmwasser in Reichweite"
         return None
@@ -329,7 +332,7 @@ class KurveMixin:
 
     def _kurve_waermer_gestellt(self, lage: regel.Lage) -> None:
         """Stellt jemand die laufende Vorgabe der Heizkurve wärmer, geht sie eine Stufe zurück."""
-        g, soll = self.gedaechtnis, self._wert("/1/1/0")
+        g, soll = self.gedaechtnis, self._raumsoll_geklaert()
         if g.absenkung_art != regel.KURVE or self._von_hand(None, lage.jetzt) is None:
             return
         if (
