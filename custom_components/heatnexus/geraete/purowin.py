@@ -476,7 +476,19 @@ BEFUND = {
     ),
     "pflege": (
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
-        {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},
+        # Läuft die Zeit bis zur Asche ab und bleiben hier unter 90 % ihres Intervalls, meldet der Kessel
+        # beides zugleich. `39/57` Aschetonne entleeren gibt es nur mit Aschetonne; dann gilt das nicht.
+        {
+            "art": "hauptreinigung",
+            "weise": "zaehler",
+            "adresse": "/39/92/0",
+            "zugleich": {
+                "mit": "asche",
+                "anteil": 0.9,
+                "korrektur": "/14/75/0",
+                "ausser": "/39/57/0",
+            },
+        },
         # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",

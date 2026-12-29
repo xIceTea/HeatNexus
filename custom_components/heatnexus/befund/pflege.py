@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
 import math
@@ -40,6 +40,10 @@ STUFEN = {"vorlaeufig": 7, "belastbar": 14}
 VORSCHAU_TAGE = 365
 # Unter so vielen Tagen Verlauf im letzten Jahr gilt die Vorschau nach Jahreszeit nicht.
 JAHR_MIN_TAGE = 300
+# Ab so vielen Betriebsstunden im Verlauf gilt die Abnahme je Betriebsstunde als gelernt.
+JE_STUNDE_MIN_H = 24.0
+# Mehr als das zählt auch ein Kessel unter Volllast nicht herunter; dann wurde das Intervall verstellt.
+JE_STUNDE_MAX = 2.0
 # Je Tag gilt die verlässlichste Quelle einer Erledigung: Taste vor nachgetragenem Datum,
 # dieses vor erkanntem Sprung, dieser vor Statistik; ein übernommener Tag ohne Herkunft zuletzt.
 QUELLEN_RANG = {"uebernommen": 0, "statistik": 1, "sprung": 2, "nachgetragen": 3, "taste": 4}
@@ -58,6 +62,10 @@ class Pflege:
     schalter: str | None = None
     # Die Restlaufzeit eines Ereignisses; ihre Langzeitstatistik kennt auch frühere Einsätze.
     restlaufzeit: str | None = None
+    # Geräteklassen, deren Restzähler dem Brennstoff folgt statt den Betriebsstunden.
+    nach_menge: tuple[str, ...] = ()
+    # Die Pflege `mit`, bei deren Ablauf der Kessel diese hier gleich mitmeldet.
+    zugleich: dict[str, Any] | None = None
 
 
 PFLEGE: dict[int, tuple[Pflege, ...]] = {
@@ -126,8 +134,34 @@ def jahresverlauf(tage_kessel: dict[str, dict[str, Any]], heute: date) -> dict[s
     return je_tag if len(je_tag) >= JAHR_MIN_TAGE else {}
 
 
+def je_betriebsstunde(
+    verlauf: dict[str, float], tage_kessel: dict[str, dict[str, Any]], heute: date
+) -> float | None:
+    """Um wie viel der Restzähler je Betriebsstunde sinkt; `None`, solange zu wenig gelaufen ist."""
+    punkte = [
+        (date.fromisoformat(tag), rest, bh)
+        for tag, rest in sorted(verlauf.items())
+        if tag < heute.isoformat()
+        and zahl(rest) is not None
+        and (bh := zahl(tage_kessel.get(tag, {}).get("bh"))) is not None
+    ]
+    abnahme = gelaufen = 0.0
+    for (tag_a, rest_a, bh_a), (tag_b, rest_b, bh_b) in pairwise(punkte):
+        stunden, weniger = bh_b - bh_a, rest_a - rest_b
+        # Ein Zähler auf null steht still; ganze Stunden runden je Seite um bis zu eine.
+        plausibel = 0 <= weniger <= JE_STUNDE_MAX * stunden + 1
+        if rest_b > 0 and plausibel and stunden <= 24 * (tag_b - tag_a).days:
+            abnahme, gelaufen = abnahme + weniger, gelaufen + stunden
+    return round(abnahme / gelaufen, 3) if gelaufen >= JE_STUNDE_MIN_H else None
+
+
+def gewichtet(jahr: dict[str, float], je_stunde: float | None) -> dict[str, float]:
+    """Das Vorjahr in Stunden des Restzählers; ohne gelerntes Verhältnis leer."""
+    return {tag: stunden * je_stunde for tag, stunden in jahr.items()} if je_stunde else {}
+
+
 def vorschau(rest: float, heute: date, jahr: dict[str, float]) -> date | None:
-    """Der Tag, an dem die Betriebsstunden des Vorjahrs den Rest aufbrauchen; über ein Jahr keiner."""
+    """Der Tag, an dem die Stunden des Vorjahrs den Rest aufbrauchen; über ein Jahr keiner."""
     ersatz = sum(jahr.values()) / len(jahr) if jahr else 0.0
     summe = 0.0
     for i in range(VORSCHAU_TAGE + 1):
@@ -532,7 +566,7 @@ def befund(
 ) -> form.Befund:
     """Der Befund einer Pflege: Tage bis zur Fälligkeit, das Datum in den Angaben.
 
-    `jahr` sind die Betriebsstunden je Kalendertag des Vorjahrs; damit überspringt die Vorschau den Sommer.
+    `jahr` sind die Stunden je Kalendertag des Vorjahrs; damit überspringt die Vorschau den Sommer.
     """
     art = f"pflege_{pflege.art}"
     if pflege.weise == EREIGNIS:
@@ -554,6 +588,34 @@ def befund(
         "erledigt": _erledigt(eintrag),
     }
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
+
+
+def zusammengelegt(
+    eigene: tuple[form.Befund, dict[str, Any]],
+    fruehere: tuple[form.Befund, dict[str, Any]],
+    anteil: float,
+) -> form.Befund:
+    """Der Termin der früheren Pflege, wenn der Kessel beim Ablauf ihres Zählers beide meldet.
+
+    Dafür bleibt beim Ablauf weniger als `anteil` des früheren Intervalls übrig.
+    """
+    (befund_, eintrag), (frueher, stand) = eigene, fruehere
+    rest, ablauf, voll = (
+        zahl(eintrag.get("rest")),
+        zahl(stand.get("rest")),
+        zahl(stand.get("hoechst")),
+    )
+    korrektur, datum = zahl(eintrag.get("korrektur")), frueher.angaben.get("datum")
+    if rest is None or ablauf is None or voll is None or korrektur is None or not datum:
+        return befund_
+    # Der Kessel vergleicht mit dem Intervall ohne Korrektur; eine Verlängerung wird herausgerechnet,
+    # nach einer Verkürzung bleibt es beim kleineren Wert.
+    intervall = voll / max(1.0, 1 + korrektur / 100)
+    if not 0 < rest - ablauf < anteil * intervall:
+        return befund_
+    angaben = {k: v for k, v in befund_.angaben.items() if k not in ("ueber_jahr", "ruht")}
+    angaben |= {"datum": datum, "zugleich": True}
+    return replace(frueher, art=befund_.art, angaben=angaben)
 
 
 def erledigungen(reihe: list[tuple[str, float]], pflege: Pflege, max_feld: object) -> list[str]:

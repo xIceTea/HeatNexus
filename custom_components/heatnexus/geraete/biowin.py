@@ -265,6 +265,10 @@ ENTITAETEN: list[dict] = [
     *quittung.tasten(quittung.BIOWIN),
 ]
 
+# Diese Kessel zählen den Brennstoff bis zur Pflege und zeigen ihn als Stunden bei fester Leistung.
+# Wo eine Software doch Betriebsstunden zählt, ist das gelernte Verhältnis 1.
+_NACH_MENGE = ("1403", "1407", "140a", "140b", "140c", "1415")
+
 # Was der Befund auswertet. Die Intervalle der Restzähler hängen von Kesselgröße und Ausführung
 # ab; nach der Meldung „Wartung“ nennen die Windhager-Anleitungen drei Monate Frist.
 BEFUND = {
@@ -284,8 +288,18 @@ BEFUND = {
         "/2/81/0",
     ),
     "pflege": (
-        {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
-        {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
+        {
+            "art": "reinigung",
+            "weise": "zaehler",
+            "adresse": "/20/61/0",
+            "nach_menge": _NACH_MENGE,
+        },
+        {
+            "art": "hauptreinigung",
+            "weise": "zaehler",
+            "adresse": "/20/62/0",
+            "nach_menge": _NACH_MENGE,
+        },
         # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",
@@ -293,6 +307,7 @@ BEFUND = {
             "adresse": "/20/63/0",
             "frist_monate": 3,
             "schalter": "/40/28/0",
+            "nach_menge": _NACH_MENGE,
         },
         # `43/95` Brennstoffmenge bis Ascheaustragung zählt in kg herunter.
         {"art": "ascheaustragung", "weise": "selbst", "adresse": "/43/95/0"},

@@ -770,6 +770,8 @@ const REST = { "number.rest": { state: "120", attributes: {} } };
     "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs.",
   ];
   if (saetze.join("|") !== erwartet.join("|")) throw new Error(saetze.join("|"));
+  const beide = element._befundVorschau({ art: "pflege_hauptreinigung", angaben: { vorjahr: false, datum: "2026-12-20", zugleich: true } }).textContent;
+  if (beide !== `Der Kessel meldet die Hauptreinigung zusammen mit „Asche entleeren“. ${erwartet[0]}`) throw new Error(beide);
   faelle.push("Vorschau: leiser Satz unter der Tabelle");
 }
 
