@@ -1258,6 +1258,19 @@ def test_im_absenkbetrieb_beginnt_nur_warmwasser_erst_mit_dem_ziel_des_tages(m, 
         ({"soll": 16.0, "raum": 19.0, "tagessoll": 21.0}, None),
         ({"soll": 16.0, "raum": 21.0, "tagessoll": 21.0}, 21.0),
         ({"soll": 21.0, "raum": 21.0, "tagessoll": 21.0}, 21.0),
+        # Heizt das Zeitprogramm nur am Wochenende, nennt es davor den Wert von `3/53` Absenkbetrieb.
+        ({"soll": 16.0, "raum": 19.0, "tagessoll": 16.0, "absenkbetrieb": 16.0}, None),
+        (
+            {
+                "soll": 16.5,
+                "raum": 19.0,
+                "tagessoll": 16.5,
+                "absenkbetrieb": 16.0,
+                "behaglichkeit": 0.5,
+            },
+            None,
+        ),
+        ({"soll": 16.0, "raum": 22.0, "tagessoll": 22.0, "absenkbetrieb": 16.0}, 22.0),
         # Ohne Zeitprogramm trennt `3/53` Absenkbetrieb Tag und Nacht, `3/58` hebt beide an.
         ({"soll": 16.0, "raum": 19.0, "absenkbetrieb": 16.0}, None),
         ({"soll": 16.5, "raum": 19.0, "absenkbetrieb": 16.0, "behaglichkeit": 0.5}, None),

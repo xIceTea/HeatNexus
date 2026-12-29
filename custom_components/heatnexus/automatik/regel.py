@@ -850,11 +850,11 @@ def _ziel_am_tag(lage: Lage, g: Gedaechtnis, soll: float) -> float | None:
     eigener = _gemerkter_soll(g) is not None
     if not (g.absenkung_nachts if eigener else lage.betriebsart in OHNE_TAGESSOLL):
         return soll
-    if lage.tagessoll is not None:
+    if lage.absenkbetrieb is None:
         return lage.tagessoll
-    # Ohne Zeitprogramm: Bis `3/53` Absenkbetrieb gilt ein Raumsoll an der Steuerung als Absenkung.
-    tags = lage.absenkbetrieb is not None and soll > lage.absenkbetrieb + _aufschlag(lage)
-    return soll if tags else None
+    # Bis `3/53` Absenkbetrieb gilt ein Raumsoll als Absenkung, an der Steuerung wie im Zeitprogramm.
+    ziel = soll if lage.tagessoll is None else lage.tagessoll
+    return ziel if ziel > lage.absenkbetrieb + _aufschlag(lage) else None
 
 
 def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung | None:
