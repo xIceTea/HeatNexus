@@ -37,6 +37,8 @@ class Wechsel(NamedTuple):
     zeit_bekannt: bool
     # Dauer des abgelösten Zustands.
     davor: timedelta
+    # Ob der abgelöste Zustand selbst auf ein Umschalten folgte und nicht der erste bekannte war.
+    erneut: bool
 
 
 def erreicht(zustand: str | None, meldet_an: bool) -> bool | None:
@@ -73,9 +75,10 @@ def bewerten(
     }
     if bekannt is None:
         return neu, None
+    neu["umgeschaltet"] = True
     luecke = seit - datetime.fromisoformat(bekannt["gesehen"])
     davor = seit - datetime.fromisoformat(bekannt["seit"])
-    return neu, Wechsel(jetzt_erreicht, luecke <= TAG, davor)
+    return neu, Wechsel(jetzt_erreicht, luecke <= TAG, davor, bool(bekannt.get("umgeschaltet")))
 
 
 def gesperrt(lager: dict[str, Any]) -> bool:

@@ -423,6 +423,9 @@ def schalter_werten(
     if wechsel is None or not wechsel.erreicht:
         return neu
     if art == "max":
+        if wechsel.erneut and wechsel.davor < lagersensor.TAG:
+            # Rutschende Pellets geben den Schalter kurz frei; voll war das Lager beim ersten Mal.
+            return neu
         tag = jetzt.date().isoformat()
         voll = {"bestand": stand, "seit": tag, "seit_gezaehlt": roh().get(tag, 0.0)}
         return _max_mitzaehlen(neu | {"max": voll})

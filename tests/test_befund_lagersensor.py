@@ -294,6 +294,16 @@ def test_max_heisst_voll_ohne_eintrag(voll):
     assert len(voll.lager["lieferungen"]) == 1
 
 
+def test_max_zaehlt_nach_kurzem_abfall_nicht_noch_einmal(voll):
+    voll.melden(84, "max", False, 6.0)
+    voll.melden(84.1, "max", True, 6.0)
+    assert voll.bestand(84) == pytest.approx(6.0 - 4 * JE_TAG)
+    # Nach einem Tag ohne „voll“ kam eine neue Lieferung.
+    voll.melden(85, "max", False, 6.0)
+    voll.melden(86, "max", True, 6.0)
+    assert voll.bestand(86) == 6.0
+
+
 @pytest.mark.parametrize("eingetragen", [80, 82])
 def test_die_lieferung_zu_max_zaehlt_nicht_noch_einmal(bs, voll, eingetragen):
     voll.liefern(eingetragen, 5.0, liefertag=80)
