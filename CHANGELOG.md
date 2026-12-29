@@ -29,6 +29,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 - Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
 - Panel: Beim Öffnen erscheint die eigene Anordnung sofort, ohne zweiten Aufbau.
+- Der Ausfall einer Steuerung steht im Protokoll nur noch einmal.
+- Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
 ### Behoben
 

@@ -1516,6 +1516,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         schluessel: str,
         stufe: ir.IssueSeverity = ir.IssueSeverity.ERROR,
         bleibt: bool = False,
+        bezug: dict[str, Any] | None = None,
         **platzhalter: str,
     ) -> None:
         ir.async_create_issue(
@@ -1527,6 +1528,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             severity=stufe,
             translation_key=schluessel,
             translation_placeholders={"heizkreis": self.name, **platzhalter},
+            **(bezug or {}),
         )
 
     async def _wiederholen(self, _jetzt: datetime) -> None:
