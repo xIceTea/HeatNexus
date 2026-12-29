@@ -62,6 +62,16 @@ def test_zuruecksetzen_des_zaehlers_zaehlt_keine_starts(gr):
     assert _befund(gr, _lauf(gr, proben), "wp_starts").wert == 1
 
 
+def test_die_umstellung_auf_winterzeit_verdoppelt_die_starts_nicht(gr):
+    """Um 3 Uhr springt die Ortszeit auf 2 Uhr; je Stunde bleiben es drei Starts."""
+    beginn = datetime(2026, 10, 25)
+    proben = []
+    for minute in range(0, 6 * 60, 5):
+        ortszeit = beginn + timedelta(minutes=minute - (60 if minute >= 180 else 0))
+        proben.append((ortszeit, gr.Messung(starts=100 + minute // 20)))
+    assert max(tag["starts_h"] for tag in _lauf(gr, proben).values()) == 3
+
+
 def _volumenstrom(gr, minuten: int) -> dict:
     """Jede Minute ein Takt: `minuten` lang 0,3 bei Minimum 0,5, davor und danach genug."""
     proben = []
@@ -162,3 +172,17 @@ def test_alte_tage_fallen_aus_der_anzeige(gr):
     b = _befund(gr, tage, "wp_starts")
     assert b.wert == 2
     assert b.angaben["je_tag"] == [[HEUTE.isoformat(), 2]]
+
+
+def test_ein_weiterer_zaehler_zaehlt_keine_starts(gr):
+    """Kommt der zweite Startzähler dazu, springt die Summe um seinen ganzen Stand."""
+    proben = [
+        (BEGINN, gr.Messung(starts=812, zaehler=("/52/49/0",))),
+        (BEGINN + timedelta(minutes=5), gr.Messung(starts=812, zaehler=("/52/49/0",))),
+    ]
+    beide = ("/52/49/0", "/52/57/0")
+    proben += [
+        (BEGINN + timedelta(minutes=5 * i), gr.Messung(starts=5540 + i, zaehler=beide))
+        for i in (2, 3)
+    ]
+    assert _befund(gr, _lauf(gr, proben), "wp_starts").wert == 1

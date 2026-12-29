@@ -174,6 +174,7 @@ def test_ablage_steht_in_gitignore():
 
 def test_pytest_teile_laufen_alle_und_melden_einen_roten(tmp_path, capfd, monkeypatch):
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
     dateien = []
     for nummer in range(3):
         datei = tmp_path / f"test_teil{nummer}.py"

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass
+from functools import partial
 import logging
 import time
 from typing import Any
@@ -20,7 +22,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, DOMAIN
 from .energy_pilot_lauf import AKTIVIEREN, Abbruch, Umstellung, adresse
 from .erkennungsstand import ausstehend, laufzeitdaten, systems
-from .speicher import UNLESBAR
+from .speicher import UNLESBAR, sicher_ablegen
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +48,9 @@ GRUENDE = {
         "Die Wärmepumpe hat den Einstellmodus nicht innerhalb von 25 Minuten erreicht."
     ),
     "nicht_uebernommen": "Die Wärmepumpe hat den neuen Wert nicht übernommen.",
+    "nicht_gespeichert": (
+        "Home Assistant konnte nicht speichern. Deshalb wurde die Wärmepumpe nicht umgestellt."
+    ),
     "fehler": "Die Wärmepumpe hat einen Schreibvorgang abgelehnt.",
     "abgebrochen": (
         "Die Umstellung wurde beim Neuladen der Integration oder beim Neustart von Home Assistant"
@@ -74,12 +79,13 @@ class EintragsMerker:
         daten = await self._ablage.async_load()
         return daten if isinstance(daten, dict) else {}
 
-    async def _aendern(self, teil: str, kennung: str, wert: Any) -> None:
+    async def _aendern(self, teil: str, kennung: str, wert: Any) -> bool:
+        """Ob der neue Stand in der Datei steht."""
         async with self._sperre:
             daten = await self._laden()
             eintraege = dict(daten.get(teil) or {})
             if eintraege.get(kennung) == (wert or None):
-                return
+                return True
             if wert:
                 eintraege[kennung] = wert
             else:
@@ -87,16 +93,16 @@ class EintragsMerker:
             daten[teil] = eintraege
             daten = {k: v for k, v in daten.items() if v}
             if daten:
-                await self._ablage.async_save(daten)
-            else:
-                await self._ablage.async_remove()
+                return await sicher_ablegen(self._ablage, daten)
+            await self._ablage.async_remove()
+            return True
 
     async def alle(self) -> dict[str, str]:
         merker = (await self._laden()).get("merker")
         return {str(k): str(v) for k, v in (merker or {}).items() if v}
 
-    async def aendern(self, kennung: str, praefix: str | None) -> None:
-        await self._aendern("merker", kennung, praefix)
+    async def aendern(self, kennung: str, praefix: str | None) -> bool:
+        return await self._aendern("merker", kennung, praefix)
 
     async def offene(self) -> dict[str, dict[str, Any]]:
         """Abgebrochene Umstellungen; ein unvollständiger Eintrag zählt nicht."""
@@ -110,8 +116,8 @@ class EintragsMerker:
             and v.get("ziel") in (0, 1)
         }
 
-    async def offen_aendern(self, kennung: str, eintrag: dict[str, Any] | None) -> None:
-        await self._aendern("offen", kennung, eintrag)
+    async def offen_aendern(self, kennung: str, eintrag: dict[str, Any] | None) -> bool:
+        return await self._aendern("offen", kennung, eintrag)
 
     async def entfernen(self) -> None:
         await self._ablage.async_remove()
@@ -132,7 +138,9 @@ class SpeicherMerker:
         return {k: p for k, p in (await self._ablage.alle()).items() if self.kennung(p) == k}
 
     async def setzen(self, praefix: str) -> None:
-        await self._ablage.aendern(self.kennung(praefix), praefix)
+        # Ohne gespeicherten Merker stellte nach einem Absturz niemand `50/59` zurück.
+        if not await self._ablage.aendern(self.kennung(praefix), praefix):
+            raise Abbruch("nicht_gespeichert")
 
     async def loeschen(self) -> None:
         for kennung in await self._eigene():
@@ -274,16 +282,27 @@ def _vormerkung_einloesen(hass: HomeAssistant, entry: ConfigEntry, je_anlage: di
     vorgemerkt = (hass.data.get(DOMAIN) or {}).get(EINSCHALTEN) or {}
     offen = vorgemerkt.get(entry.unique_id or "") or {}
     for host, praefix in list(offen.items()):
-        if host not in je_anlage:
+        if (st := je_anlage.get(host)) is None:
+            continue
+        if not st.coordinator.erste_antwort.is_set() and (st.aufgabe is None or st.aufgabe.done()):
+            # Bricht ein Neuladen das Warten ab, gilt das „Ja“ weiter.
+            faellt = partial(_vormerkung_faellt, hass, entry, host)
+            _aufgabe(hass, entry, host, praefix, 1, begonnen=faellt)
             continue
         try:
             anstossen(hass, entry, host, praefix, 1)
         except Abbruch as abbruch:
             _LOGGER.warning("Energy Pilot an %s nicht eingeschaltet: %s", host, abbruch)
             # Eine fortgesetzte Umstellung hat ein eigenes Ziel; die Vormerkung käme später veraltet.
-            if (st := steuerung(entry, host)) is None or st.ziel is None:
+            if st.ziel is None:
                 continue
-        offen.pop(host)
+        _vormerkung_faellt(hass, entry, host)
+
+
+def _vormerkung_faellt(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    vorgemerkt = (hass.data.get(DOMAIN) or {}).get(EINSCHALTEN) or {}
+    offen = vorgemerkt.get(entry.unique_id or "") or {}
+    offen.pop(host, None)
     if not offen:
         vorgemerkt.pop(entry.unique_id or "", None)
 
@@ -308,8 +327,9 @@ def _aufgabe(
     ziel: int | None,
     zurueck_zuerst: bool = False,
     seit: float | None = None,
+    begonnen: Callable[[], None] | None = None,
 ) -> None:
-    """Den Ablauf starten; `seit` ist der Zeitpunkt, an dem eine Umstellung abgebrochen wurde."""
+    """Den Ablauf starten; `seit` ist der Abbruch einer Umstellung, `begonnen` folgt auf die erste Antwort."""
     st = steuerung(entry, host)
     if st is None:
         return
@@ -322,6 +342,8 @@ def _aufgabe(
             st.umstellung.vormerken(praefix)
         await st.coordinator.erste_antwort.wait()
         st.wartet = False
+        if begonnen is not None:
+            begonnen()
         try:
             with schreibherkunft(HERKUNFT):
                 if ziel is None or zurueck_zuerst:
@@ -385,12 +407,16 @@ async def _anhalten(hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steu
         _LOGGER.warning(
             "Energy Pilot an %s: Stopp nicht in %s s abgeschlossen", host, STOPP_GRENZE_S
         )
+    except UNLESBAR as fehler:
+        # Das Entladen stellt danach noch den Stromtarif zurück und hält die Automatik an.
+        _LOGGER.error("Energy Pilot an %s: Merker nicht lesbar: %s", host, fehler)
 
 
 async def _anhalten_in_frist(
     hass: HomeAssistant, entry: ConfigEntry, host: str, st: Steuerung
 ) -> None:
-    if st.aufgabe is not None and not st.aufgabe.done():
+    # Beim Herunterfahren hat Home Assistant die Aufgabe schon vor dem Stoppereignis abgebrochen.
+    if st.aufgabe is not None and (st.aufgabe.cancelled() or not st.aufgabe.done()):
         st.aufgabe.cancel()
         with contextlib.suppress(asyncio.CancelledError, Exception):
             await st.aufgabe
@@ -416,10 +442,13 @@ async def _offen_merken(hass: HomeAssistant, entry: ConfigEntry, host: str, st: 
     """Ein abgebrochener Ablauf mit Ziel läuft nach dem nächsten Start weiter."""
     praefix = str(st.praefix)
     eintrag = {"host": host, "praefix": praefix, "ziel": st.ziel, "seit": time.time()}
+    gemerkt = False
     try:
-        await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
-    except Exception as fehler:  # ohne Ablage bleibt nur die Meldung an den Nutzer
+        gemerkt = await st.ablage.offen_aendern(st.umstellung.merker.kennung(praefix), eintrag)
+    except Exception as fehler:
         _LOGGER.warning("Energy Pilot an %s: Umstellung nicht vorgemerkt: %s", host, fehler)
+    # Ohne Ablage bleibt nur die Meldung an den Nutzer.
+    if not gemerkt:
         _hinweis_setzen(hass, entry, host, Abbruch("abgebrochen"))
 
 

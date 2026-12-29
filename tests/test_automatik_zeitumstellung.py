@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import load_standalone, requires_ha
 from .test_automatik_regel import MILD, lage
 
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -117,6 +118,26 @@ def test_restzeit_der_steuerung_gilt_ueber_die_umstellung(m, w, s, start):
 
 
 @UMSTELLUNGEN
+def test_die_haltezeit_laeuft_echte_minuten(m, w, start):
+    """Nach einem Wechsel hält der Zustand eine Stunde, auch über die Umstellung."""
+    dynamik = load_standalone("automatik.dynamik")
+    w = replace(w, halten_min=60.0, ende_laeufe=1)
+    beginn = _echt(start, 100)
+    eingriff = m.Gedaechtnis(
+        absenkung_art=m.SONNE, absenkung_von=beginn, absenkung_bis=_echt(start, 900)
+    )
+    verlauf = dynamik._gilt(m.Entscheidung(m.Zustand.SONNENTAG, (), "", eingriff), beginn, w)
+    ende = m.Entscheidung(m.Zustand.PROGRAMM, (m.Aktion("absenkung_ende"),), "", m.Gedaechtnis())
+
+    def gilt(minuten):
+        jetzt = replace(lage(m), jetzt=_echt(beginn, minuten))
+        ergebnis = dynamik.stabilisieren(ende, eingriff, verlauf.verlauf, jetzt, w, takt=True)
+        return ergebnis.entscheidung is ende
+
+    assert [gilt(n) for n in (5, 30, 55, 60, 90)] == [False, False, False, True, True]
+
+
+@UMSTELLUNGEN
 def test_absenkung_laeuft_bis_zum_echten_ende(m, start):
     ende = _echt(start, 240)
     g = m.Gedaechtnis(absenkung_art=m.PAUSE, absenkung_von=start, absenkung_bis=ende)
@@ -153,3 +174,69 @@ def test_eine_gespeicherte_absenkung_gilt_gegen_die_ortszeit(m, s):
         )
         is None
     )
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_abwesenheit_gilt_nach_echten_dreissig_minuten(start):
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    weg = SimpleNamespace(state="not_home")
+    lauf = SimpleNamespace(
+        konfig={"personen": ["person.a"]},
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda _: weg)),
+        gedaechtnis=SimpleNamespace(absenkung_art=None),
+        _weg_seit=None,
+    )
+    # Die Umstellung liegt zwischen Weggehen und Prüfung.
+    gegangen = _echt(start, 110 if start is FRUEHJAHR else 170)
+    assert Laufzeit._abwesend(lauf, gegangen) is False
+    assert Laufzeit._abwesend(lauf, _echt(gegangen, 20)) is False
+    assert Laufzeit._abwesend(lauf, _echt(gegangen, 31)) is True
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_der_nachlauf_des_raumsolls_zaehlt_echte_minuten(start):
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    seit = _echt(start, 115 if start is FRUEHJAHR else 175)
+    lauf = SimpleNamespace(_soll_ersatz=(18.0, 21.0, seit), _wert=lambda _: 18.0)
+    assert Laufzeit._soll(lauf, _echt(seit, 8)) == 21.0
+    assert Laufzeit._soll(lauf, _echt(seit, 12)) == 18.0
+
+
+@requires_ha()
+def test_nach_dem_neustart_gilt_die_wartezeit_der_abwesenheit_als_um():
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    weg = SimpleNamespace(state="not_home")
+    lauf = SimpleNamespace(
+        konfig={"personen": ["person.a"]},
+        hass=SimpleNamespace(states=SimpleNamespace(get=lambda _: weg)),
+        gedaechtnis=SimpleNamespace(absenkung_art="abwesend", absenkung_bis=_echt(HERBST, 60)),
+        _weg_seit=None,
+    )
+    assert Laufzeit._abwesend(lauf, HERBST) is True
+    # Endet die Absenkung kurz danach, sind trotzdem weiter alle weg.
+    lauf.gedaechtnis = SimpleNamespace(absenkung_art=None, absenkung_bis=None)
+    assert Laufzeit._abwesend(lauf, _echt(HERBST, 5)) is True
+
+
+@requires_ha()
+@UMSTELLUNGEN
+def test_ein_temperatursturz_haelt_echte_dreissig_minuten(start, monkeypatch):
+    from custom_components.heatnexus.automatik import laufzeit
+
+    sturz = _echt(start, 110 if start is FRUEHJAHR else 170)
+    monkeypatch.setattr(laufzeit.dt_util, "now", lambda: sturz)
+    lauf = SimpleNamespace(
+        konfig={"fenster_erkennung": True},
+        werte=SimpleNamespace(fenster_k_je_h=3.0),
+        _raum=lambda: 20.0,
+        _verlauf=[(sturz.timestamp() - 600, 21.0)],
+        _fenster_bis=None,
+    )
+    laufzeit.Laufzeit._raum_verfolgen(lauf)
+    assert laufzeit.Laufzeit._sturz_haelt(lauf, _echt(sturz, 29)) is True
+    assert laufzeit.Laufzeit._sturz_haelt(lauf, _echt(sturz, 31)) is False

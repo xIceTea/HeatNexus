@@ -125,6 +125,32 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   pruefen(!s.karte(), "Karte: steht nur in der Übersicht", null);
 }
 
+// --- Zeile zum ersten Einlesen -----------------------------------------------------------
+{
+  const zeile = (s) => s.baum.querySelector(".erster-start-laedt");
+  const s = await panel(antwort({ start: "liest_ein" }));
+  pruefen(zeile(s) && zeile(s).textContent === "HeatNexus liest die Anlage ein …" && !s.karte(), "Einlesen: die Übersicht sagt es", null);
+  await s.ablaufen();
+  pruefen(Boolean(zeile(s)) && s.abstand.every((ms) => ms === 10000), "Einlesen: fragt im vorhandenen Abstand nach", s.abstand);
+  s.gerufen.length = 0;
+  s.stand = antwort({ start: "offen" });
+  await s.ablaufen();
+  pruefen(!zeile(s) && Boolean(s.karte()), "Einlesen: danach steht die Karte da", null);
+  await s.element._neuesHolen();
+  await abwarten();
+  const auswertung = s.gerufen.filter((n) => n.type === "heatnexus/befund").length;
+  pruefen(auswertung === 1, "Einlesen: danach lädt die Auswertung einmal neu", s.gerufen);
+  for (const start of ["wartet", null]) {
+    const ende = await panel(antwort({ start: "liest_ein" }));
+    ende.gerufen.length = 0;
+    ende.stand = antwort({ start });
+    await ende.ablaufen();
+    pruefen(!zeile(ende) && ende.gerufen.some((n) => n.type === "daten"), `Einlesen: endet auch ohne Karte (${start})`, ende.gerufen);
+  }
+  pruefen(!zeile(await panel(antwort({ start: "wartet" }))), "Einlesen: beim Abgleich keine Zeile", null);
+  pruefen(!zeile(await panel(antwort({ start: "liest_ein" }), { admin: false })), "Einlesen: ohne Administrator keine Zeile", null);
+}
+
 // --- Nachfragen ------------------------------------------------------------------------
 {
   const s = await panel(antwort({ start: "wartet" }));

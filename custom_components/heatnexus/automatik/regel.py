@@ -157,6 +157,7 @@ class Lage:
     fenster_offen: bool = False
     # Seit wann ein Fensterkontakt offen meldet; `None` beim erkannten Temperatursturz.
     fenster_seit: datetime | None = None
+    fenster_namen: tuple[str, ...] = ()
     # `None`: Die eigene Absenkung läuft, und der Stand einer Person fehlt.
     abwesend: bool | None = False
     pausiert_bis: datetime | None = None
@@ -175,16 +176,22 @@ class Lage:
     at_prognose: tuple[float, ...] = ()
     # TA Absenkbetrieb der Steuerung (`3/2`).
     grenze_absenk: float | None = None
+    # Räume außerhalb des Ofenbereichs, solange dessen Wärme zählt; leer, wenn der Bereich unbekannt ist.
+    raeume_ohne_ofen: tuple[tuple[float, float | None], ...] | None = None
     # An wie vielen der letzten drei Tage die Vorrangquelle nennenswert geliefert hat.
     vorrang_tage: int | None = None
     # Im Beobachten schreibt die Automatik nichts; der Vorlauf-Soll sagt dann nichts über die Pause.
     beobachten: bool = False
+    # Die Werte der Steuerung sind alt: Laufendes geht weiter und endet, Neues beginnt nicht.
+    stumm: bool = False
     # Das Ende der laufenden Heizpause steht an und wird noch über mehrere Takte gezählt.
     pausenende_zaehlt: bool = False
     # Nur mit freigegebenem Hausmodell gesetzt; dann wählt die Vorausschau die Stufe.
     vorhersage: Vorhersage | None = None
     # Mit freigegebenem Hausmodell beginnt die bisherige Regel nichts, auch wenn eine Vorhersage fehlt.
     modell_freigegeben: bool = False
+    # Ob das Hausmodell einen Sonnengewinn kennt; ohne ihn sagt es nichts über einen Sonnentag.
+    sonne_gelernt: bool = True
     # Seit wann der Kessel ohne Puffer brennt; mit Puffer, ohne Brand oder ungelesen `None`.
     brand_seit: datetime | None = None
     # Raumfühler mit `3/7` Kompensation über 0 oder ungelesen: Sie verstärkt jede Absenkung am Vorlauf.
@@ -259,6 +266,11 @@ def nach_minuten(zeit: datetime, minuten: float) -> datetime:
 def dauer(von: datetime, bis: datetime) -> timedelta:
     """Echte Zeit von `von` bis `bis`; der Timer `2/10` der Steuerung zählt ebenso."""
     return timedelta(seconds=bis.timestamp() - von.timestamp())
+
+
+def haelt(bis: datetime | None, jetzt: datetime) -> bool:
+    """Ob eine Frist gesetzt und noch nicht abgelaufen ist."""
+    return bis is not None and dauer(jetzt, bis) > timedelta()
 
 
 def _ganze_minuten(von: datetime, bis: datetime) -> int:
@@ -448,11 +460,41 @@ def abweichung(lage: Lage, soll: float) -> float:
     return raumwert(werte, lage.raum_art) or 0.0
 
 
+def _abweichung_sonnentag(lage: Lage, soll: float) -> float:
+    """Raum minus Ziel ohne den Ofenraum: Er ist warm und verdeckt sonst kalte Räume."""
+    if lage.raeume_ohne_ofen is None:
+        return abweichung(lage, soll)
+    if lage.raeume_ohne_ofen:
+        return abweichung(replace(lage, raeume=lage.raeume_ohne_ofen), soll)
+    return abweichung(replace(lage, raum_art="minimum"), soll)
+
+
+def _modell_schweigt_zu(lage: Lage, g: Gedaechtnis) -> bool:
+    """Ob die bisherige Regel trotz Hausmodell beginnt: Es kennt weder Ofenwärme noch ungelernte Sonne."""
+    if g.pause_sperre == lage.jetzt.date().isoformat():
+        return False
+    return bool(lage.vorrang_laeuft) or not lage.sonne_gelernt
+
+
+def _ohne_eigenes_ziel(lage: Lage) -> bool:
+    """Ob ein Raum am Raumsoll der Steuerung gemessen wird."""
+    return any(ziel is None for _, ziel in lage.raeume)
+
+
 def grenze(lage: Lage, w: Werte) -> float:
     """Die Heizgrenze der Steuerung, verschoben um die Ausrichtung."""
     steuerung = lage.grenze_steuerung
     gueltig = steuerung is not None and HEIZGRENZE_BEREICH[0] <= steuerung <= HEIZGRENZE_BEREICH[1]
     return (steuerung if gueltig else HEIZGRENZE_RUECKFALL) + w.grenze_versatz
+
+
+def tagesmittel_mild(lage: Lage, w: Werte) -> tuple[float | None, float]:
+    """Das kleinere Tagesmittel aus heute und morgen und die Grenze, ab der es als mild gilt."""
+    heute, morgen = lage.mittel_heute, lage.mittel_morgen
+    tiefer = min(heute, morgen) if heute is not None and morgen is not None else None
+    # Liefert die Vorrangquelle an mehreren Tagen, reicht ein Tagesmittel knapp unter der Grenze.
+    vorrang = (lage.vorrang_tage or 0) >= VORRANG_TAGE_MILD
+    return tiefer, grenze(lage, w) - (1.0 if vorrang else 0.0)
 
 
 def sonne_im_fenster(lage: Lage) -> bool:
@@ -473,12 +515,12 @@ def sonne_absenkung(lage: Lage, w: Werte) -> float:
     return min(w.absenkung_k, max(ABSENKUNG_SCHRITT, stufen * ABSENKUNG_SCHRITT))
 
 
-def _kaelte_text(lage: Lage, k: float, w: Werte) -> str:
-    """Zusatz zur Begründung, wenn die Kälte die Absenkung verkleinert."""
+def _kaelte_text(lage: Lage, k: float, tiefe: float, w: Werte) -> str:
+    """Zusatz zur Begründung, wenn die Kälte die Absenkung verkleinert; `tiefe` ist die geschriebene."""
     if k >= w.absenkung_k:
         return ""
     at = lage.at_gedaempft if lage.at_gedaempft is not None else lage.at
-    return f" Gedämpfte AT {_zahl(at)}\u202f°C – Absenkung nur {_zahl(k)} K."
+    return f" Gedämpfte AT {_zahl(at)}\u202f°C – Absenkung nur {_zahl(tiefe)} K."
 
 
 def vorgabe_im_bereich(wert: float) -> float:
@@ -578,11 +620,22 @@ def _fremde_vorgabe(
     return Entscheidung(Zustand.PAUSIERT, (), text, g)
 
 
+def _fenster_text(lage: Lage) -> str:
+    """Welche Kontakte seit wann offen melden; ein nur am Temperatursturz erkanntes Fenster hat keinen Namen."""
+    if not lage.fenster_namen or lage.fenster_seit is None:
+        return FENSTER_TEXT
+    beginn = lage.fenster_seit.astimezone(lage.jetzt.tzinfo)
+    seit = _uhr(beginn) if beginn.date() == lage.jetzt.date() else f"{beginn:%d.%m. %H:%M}"
+    ende = "es geschlossen ist" if len(lage.fenster_namen) == 1 else "alle geschlossen sind"
+    namen = ", ".join(lage.fenster_namen)
+    return f"Fenster offen: {namen}, seit {seit}. Die Automatik entscheidet weiter, sobald {ende}."
+
+
 def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
     if not lage.fenster_offen:
         return None
     # Nur Warmwasser läuft an der Steuerung nie ab; ein hängender Kontakt darf die Rückkehr nicht sperren.
-    ruht = Entscheidung(Zustand.FENSTER, (), FENSTER_TEXT, g)
+    ruht = Entscheidung(Zustand.FENSTER, (), _fenster_text(lage), g)
     lange = lage.fenster_seit and dauer(lage.fenster_seit, lage.jetzt) >= FENSTER_MAX
     raeume_da = lage.raum is not None and lage.raeume_fehlen_seit is None
     if lange and g.saison == NUR_WW and soll is not None and raeume_da:
@@ -699,7 +752,7 @@ def _gleitend(lage: Lage, e: Entscheidung, soll: float, w: Werte) -> Entscheidun
     """Der Ausstieg aus nur Warmwasser geht in die Heizpause, wenn sie heute noch passt."""
     if [a.art for a in e.aktionen] != ["zurueck"] or any(a.sicherheit for a in e.aktionen):
         return e
-    if lage.modell_steuert or fremde_vorgabe(lage, e.gedaechtnis):
+    if lage.stumm or lage.modell_steuert or fremde_vorgabe(lage, e.gedaechtnis):
         return e
     # Nach dem Zurückschalten steht die Betriebswahl wieder auf dem Programm.
     nachher = replace(lage, betriebswahl=min(PROGRAMMWAHL))
@@ -720,6 +773,9 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
         return _gleitend(lage, _saison_nur_ww(lage, g, soll, w), soll, w)
     if lage.betriebswahl not in PROGRAMMWAHL or not _bereit(g, lage.jetzt, w):
         return None
+    # `1/1` zeigt hier den Absenksoll; als Ziel gemerkt, bliebe der Kreis auch am Tag aus.
+    if lage.betriebsart == ABSENKBETRIEB and _ohne_eigenes_ziel(lage):
+        return None
     if abweichung(lage, soll) < -SAISON_RAUM_K:
         return None
     schwelle = grenze(lage, w)
@@ -731,14 +787,7 @@ def _saison(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidung |
     if lage.at_steuerung is not None and lage.at_steuerung < AT_FROST:
         return None
     warm = lage.at_gedaempft is not None and lage.at_gedaempft > schwelle + w.hysterese
-    tiefer = (
-        min(lage.mittel_heute, lage.mittel_morgen)
-        if lage.mittel_heute is not None and lage.mittel_morgen is not None
-        else None
-    )
-    # Liefert die Vorrangquelle an mehreren Tagen, reicht ein Tagesmittel knapp unter der Grenze.
-    vorrang = (lage.vorrang_tage or 0) >= VORRANG_TAGE_MILD
-    mild_ab = schwelle - (1.0 if vorrang else 0.0)
+    tiefer, mild_ab = tagesmittel_mild(lage, w)
     mild = tiefer is not None and tiefer >= mild_ab
     # Fordert ein Thermostat noch Wärme an, braucht der Heizkreis sie auch.
     if not (warm or mild) or lage.ruhig is False:
@@ -813,7 +862,8 @@ def heizkreis_aus(lage: Lage | None) -> bool:
     return wahl_aus or (lage.vl_soll is not None and lage.vl_soll <= 0)
 
 
-def _programm(lage: Lage, g: Gedaechtnis) -> Entscheidung:
+def ohne_eingriff(lage: Lage, g: Gedaechtnis) -> Entscheidung:
+    """Das Programm läuft; die Begründung nennt, ob der Heizkreis überhaupt heizt."""
     # Aus heißt: Betriebswahl ohne Heizen oder ohne Vorlauf-Soll über der Heizgrenze.
     if heizkreis_aus(lage):
         at = lage.at_steuerung if lage.at_steuerung is not None else lage.at
@@ -836,7 +886,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
             "Sonnentag ausgeschaltet – Absenkung beendet.",
             ohne_absenkung(g),
         )
-    if (abstand := abweichung(lage, soll)) < -w.rueckkehr_k:
+    if (abstand := _abweichung_sonnentag(lage, soll)) < -w.rueckkehr_k:
         return Entscheidung(
             Zustand.PROGRAMM,
             (Aktion("absenkung_ende"),),
@@ -866,7 +916,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
             Zustand.SONNENTAG,
             (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
             f"Sonnentag verlängert – {_zahl(ziel_soll)}\u202f°C bis {_uhr(bis)}."
-            + _kaelte_text(lage, k, w),
+            + _kaelte_text(lage, k, soll - ziel_soll, w),
             replace(g, absenkung_bis=bis, absenkung_soll=ziel_soll, verlaengert=True),
         )
     ende = g.absenkung_ziel or g.absenkung_bis
@@ -880,7 +930,7 @@ def _sonnentag_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
 def _sonne_reicht_nicht(lage: Lage, g: Gedaechtnis, quote: float, w: Werte) -> Entscheidung | None:
     """Zu wenig Sonne, oder Frost ohne Hausmodell: kein Sonnentag."""
     if quote < w.sonnenquote:
-        text = f"Sonnenquote {quote:.0f} % unter {w.sonnenquote:.0f} % – keine Absenkung."
+        text = f"Sonnenquote {math.floor(quote)} % unter {w.sonnenquote:.0f} % – keine Absenkung."
     # Bei Frost deckt die Sonne den Verlust selten; ohne Hausmodell fehlt der Beleg, dass sie wärmt.
     elif lage.at_gedaempft is not None and lage.at_gedaempft < w.sonne_frost_at:
         text = (
@@ -897,7 +947,7 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         return _sonnentag_laeuft(lage, g, soll, w)
     moeglich = (
         w.sonnentag
-        and not lage.modell_steuert
+        and (not lage.modell_steuert or _modell_schweigt_zu(lage, g))
         and (bool(lage.vorrang_laeuft) or sonne_im_fenster(lage))
         and lage.betriebswahl in PROGRAMMWAHL
         and lage.absenkung_moeglich
@@ -906,24 +956,31 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         and lage.sonnenuntergang is not None
     )
     if not moeglich:
-        return _programm(lage, g)
+        return ohne_eingriff(lage, g)
     quote = lage.sonnenquote or 0.0
     # Liefert eine Quelle mit Vorrang, soll ihre Wärme den Heizkreis decken, nicht der Kessel.
     if lage.vorrang_laeuft:
         quote = max(quote, w.sonnenquote)
     if (gegen := _sonne_reicht_nicht(lage, g, quote, w)) is not None:
         return gegen
-    if (abstand := abweichung(lage, soll)) < -SONNE_RAUM_K:
+    if (abstand := _abweichung_sonnentag(lage, soll)) < -SONNE_RAUM_K:
         return Entscheidung(
             Zustand.PROGRAMM, (), f"Räume {kelvin(abstand)} unter Ziel – keine Absenkung.", g
         )
     ziel = lage.sonnenuntergang - VORLAUF_UNTERGANG
     rest = _ganze_minuten(lage.jetzt, ziel)
     if rest < MIN_MINUTEN:
-        return Entscheidung(Zustand.PROGRAMM, (), "Zu spät am Tag für eine Absenkung.", g)
+        text = "Zu spät am Tag für eine Absenkung."
+        if lage.vorrang_laeuft:
+            text = (
+                f"{lage.vorrang_name or 'Fremdwärmequelle'} liefert – "
+                "eine Absenkung beginnt nur bis drei Stunden vor Sonnenuntergang."
+            )
+        return Entscheidung(Zustand.PROGRAMM, (), text, g)
     mild = lage.at is not None and lage.at >= grenze(lage, w) - w.hysterese
     if (
         w.stark
+        and not lage.modell_steuert
         and abstand >= w.stark_k
         and quote >= STARK_QUOTE
         and lage.ruhig is not False
@@ -959,7 +1016,8 @@ def _sonnentag(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
         Zustand.SONNENTAG,
         (Aktion("absenken", soll=ziel_soll, minuten=minuten),),
         f"{f'{lage.vorrang_name or "Fremdwärmequelle"} liefert' if lage.vorrang_laeuft else f'Sonnenquote {quote:.0f} %'} – "
-        f"{_zahl(ziel_soll)}\u202f°C bis {_uhr(ziel)}." + _kaelte_text(lage, k, w),
+        f"{_zahl(ziel_soll)}\u202f°C bis {_uhr(ziel)}."
+        + _kaelte_text(lage, k, soll - ziel_soll, w),
         neu,
     )
 
@@ -1100,7 +1158,7 @@ def _nach_der_pause(
 ) -> Entscheidung:
     """Statt ins Programm direkt in Abwesenheit oder Sonnentag, wenn einer jetzt passt."""
     # Der Absenksoll der Nacht ist kein Bezug für den Tag; ohne Bezug geht es erst ins Programm.
-    if g.absenkung_nachts:
+    if g.absenkung_nachts or lage.stumm:
         return ende
     neu = ende.gedaechtnis
     # Der Bezug stammt vom Tag; `2/9` zeigt hier nur, dass die Pause den Kreis abgeschaltet hat.
@@ -1117,7 +1175,9 @@ def _heizpause_laeuft(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Ents
     ziel = pause_soll(lage, w)
     alt = g.absenkung_soll if g.absenkung_soll is not None else ziel
     knapp = g.absenkung_bis is None or dauer(lage.jetzt, g.absenkung_bis) < PAUSE_ERNEUERN_REST
-    if ziel is not None and (knapp or ziel >= alt + PAUSE_NACHRUECKEN_K):
+    # Der gemerkte Bezug kann der Absenksoll sein; nach dem Ablauf gilt wieder der Raumsoll des Programms.
+    bleibt = g.absenkung_nachts and _ohne_eigenes_ziel(lage)
+    if ziel is not None and not bleibt and (knapp or ziel >= alt + PAUSE_NACHRUECKEN_K):
         # Mit einem tieferen Wert sänke auch die AT, unter der die Pause endet; nachrücken nur nach oben.
         ziel = max(ziel, alt)
         bis = nach_minuten(lage.jetzt, MAX_MINUTEN)
@@ -1173,7 +1233,7 @@ def _vorausschau_ende(lage: Lage, g: Gedaechtnis, v: Vorhersage, eigen: bool) ->
     if v.stufe == PROGRAMM_STUFE:
         text = f"Laut Prognose fielen die Räume ohne Programm unter {_zahl(v.ziel_min)}\u202f°C – {folge}."
     else:
-        text = f"Bis zum Horizont um {_uhr(v.bis)} bleibt keine Stunde – {folge}."
+        text = f"Bis {_uhr(v.bis)} bleibt weniger als eine Stunde – {folge}."
     if not eigen:
         return Entscheidung(Zustand.PROGRAMM, (), text, g)
     return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, neu)
@@ -1197,12 +1257,12 @@ def _modell_ohne_vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) 
         return abwesend
     gesperrt = replace(ohne_absenkung(g), pause_sperre=lage.jetzt.date().isoformat())
     if not absenkung_laeuft(g, lage.jetzt):
-        return _programm(lage, gesperrt)
+        return ohne_eingriff(lage, gesperrt)
     if (text := _modell_komfort(lage, g, soll, w)) is not None:
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, gesperrt)
     ende = g.absenkung_ziel or g.absenkung_bis
     if dauer(lage.jetzt, ende) < timedelta(minutes=MIN_MINUTEN):
-        text = f"Bis zum Horizont um {_uhr(ende)} bleibt keine Stunde – zurück ins Programm."
+        text = f"Bis {_uhr(ende)} bleibt weniger als eine Stunde – zurück ins Programm."
         return Entscheidung(Zustand.PROGRAMM, (Aktion("absenkung_ende"),), text, gesperrt)
     name = "Heizpause" if g.absenkung_art == PAUSE else "Sonnentag"
     text = f"{name} – {_zahl(g.absenkung_soll)}\u202f°C bis {_uhr(g.absenkung_bis)}."
@@ -1270,6 +1330,8 @@ def _vorausschau(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheid
     # Eine Absenkung der bisherigen Regel läuft nach ihren eigenen Bedingungen zu Ende; die Heizkurve weicht.
     if g.absenkung_art not in (None, KURVE) and not eigen:
         return None
+    if not eigen and v.stufe == PROGRAMM_STUFE and _modell_schweigt_zu(lage, g):
+        return None
     zu_nah = dauer(lage.jetzt, v.bis) < timedelta(minutes=MIN_MINUTEN)
     if (v.rueckkehr and eigen) or v.stufe == PROGRAMM_STUFE or zu_nah:
         return _vorausschau_ende(lage, g, v, eigen)
@@ -1313,14 +1375,15 @@ def _eingriffe(lage: Lage, g: Gedaechtnis, soll: float, w: Werte) -> Entscheidun
     """Der erste passende Eingriff; wartet einer auf das Ende des Brands, beginnt kein anderer."""
     wartet = None
     for pruefung in (_saison, _vorausschau, _heizpause, _abwesenheit, _sonnentag):
-        if (ergebnis := pruefung(lage, g, soll, w)) is None:
+        ergebnis = pruefung(lage, g, soll, w)
+        if ergebnis is None or (lage.stumm and _beginnt(g, ergebnis)):
             continue
         if _kuerzt_brand(lage, g, ergebnis):
             wartet = wartet or ergebnis.zustand
         elif wartet is None or not _beginnt(g, ergebnis):
             break
     else:
-        ergebnis = _programm(lage, g)
+        ergebnis = ohne_eingriff(lage, g)
     if wartet is None:
         return ergebnis
     text = ergebnis.begruendung if ergebnis.aktionen else _NACH_DEM_BRAND[wartet]

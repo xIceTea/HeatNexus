@@ -24,9 +24,10 @@
  */
 
 import { PANEL_STIL } from "./stil.js";
-import { PALETTEN, paletteSchluessel } from "./ordnung.js";
+import { farbfassung, PALETTEN, paletteSchluessel } from "./ordnung.js";
 import { AbrufMixin } from "./teile/abruf.js";
 import { AnordnenMixin } from "./teile/anordnen.js";
+import { AusfallMixin } from "./teile/ausfall.js";
 import { AutomatikMixin } from "./teile/automatik.js";
 import { BausteineMixin } from "./teile/bausteine.js";
 import { BefundAenderungenMixin } from "./teile/befundaenderungen.js";
@@ -91,7 +92,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
               TagesbildMixin(
                 SteuerungMixin(
                   UebersichtMixin(StoerspeicherMixin(
-                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(WerteMixin(HTMLElement)))))))))))
+                    SchaubildMixin(DarstellungsvorschauMixin(DarstellungMixin(AnordnenMixin(BausteineMixin(BedienenMixin(VorgangMixin(WischenMixin(NachladenMixin(AusfallMixin(WerteMixin(HTMLElement))))))))))))
                   ))
                 )
               )
@@ -304,9 +305,11 @@ class HeatNexusPanel extends Grundlage {
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
   async _anordnungHolen() {
+    if (this._anordnungFehlt === undefined) this._anordnungFehlt = true;
     try {
       const neu = (await this._abrufen("heatnexus/anordnung")) || {};
       this._abrufGelungen("anordnung");
+      this._anordnungFehlt = false;
       const geaendert = !this._inhaltGleich(neu, this._anordnung);
       this._anordnung = neu;
       this._einstellungenMerken();
@@ -373,10 +376,6 @@ class HeatNexusPanel extends Grundlage {
     return melder.length > 0 && melder.every((zustand) => zustand.state === "unavailable");
   }
 
-  _stoerung(anlage) {
-    return !["ok", "unbekannt"].includes(this._stoerungsstufe(anlage));
-  }
-
   // -------------------------------------------------------------------
   // Aufbau
   // -------------------------------------------------------------------
@@ -418,12 +417,15 @@ class HeatNexusPanel extends Grundlage {
 
   /** Den gewählten Farbsatz am Wirtselement setzen; `auto` räumt ihn ab. */
   _paletteAnwenden() {
-    const palette = PALETTEN[paletteSchluessel(this._farbsatz(), this._helligkeit(), this._dunkelModus())] || {};
+    const wahl = [this._farbsatz(), this._helligkeit(), this._dunkelModus()];
+    const palette = PALETTEN[paletteSchluessel(...wahl)] || {};
     // Was der Satz nicht nennt, gilt wieder aus `stil/grund.js`, auch eine Rolle einer früheren Fassung.
     [...this.style]
       .filter((name) => name.startsWith("--hn-") && !(name in palette))
       .forEach((name) => this.style.removeProperty(name));
     Object.entries(palette).forEach(([name, wert]) => this.style.setProperty(name, wert));
+    // Haken und Datumsfelder zeichnet der Browser, sonst nach dem Erscheinungsbild des Systems.
+    this.style.setProperty("color-scheme", farbfassung(...wahl) === "dunkel" ? "dark" : "light");
   }
 
   /**
@@ -470,7 +472,8 @@ class HeatNexusPanel extends Grundlage {
     // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
     this._stapelRaster = [];
     this._verlaufskarten = [];
-    this._wartend = [];
+    // Ein geschriebener, noch nicht bestätigter Wert bleibt offen, auch wenn seine Anzeige verschwindet.
+    this._wartend = this._wartend.filter((vorgang) => vorgang.kennung);
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
     if (this._anlageIndex >= this._anlagen().length) this._anlageIndex = -1;
     const anlage = this._aktuelleAnlage();
@@ -799,6 +802,7 @@ class HeatNexusPanel extends Grundlage {
         if (reiter.schluessel === this._reiter && this._nachOben()) return;
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
+        this._hilfeSuchtexte = null;
         if (reiter.schluessel === "befund") this._befund = undefined;
         this._gebaut = false;
         this._zeichnen();
@@ -932,7 +936,7 @@ class HeatNexusPanel extends Grundlage {
       zeitprogramme: [() => this._zeitprogrammeReiter(anlage), "Diese Anlage meldet keine Zeitprogramme."],
       hilfe: [() => this._hilfeReiter(anlage), "Keine Erklärungen gefunden."],
     }[this._reiter] || [() => this._uebersicht(anlage), "Keine Werte gefunden."];
-    const leer = this._ohneMeldungsstand(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
+    const leer = this._ausfall(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
     return { karten: reiter[0](), leer };
   }
 

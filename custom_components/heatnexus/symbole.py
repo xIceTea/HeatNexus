@@ -97,6 +97,7 @@ WERT_SYMBOLE: tuple[tuple[re.Pattern[str], tuple[str, ...], str], ...] = (
     ),
     (re.compile(r"mischer", re.IGNORECASE), (), "mdi:valve"),
     (re.compile(r"analog.*sollwert", re.IGNORECASE), ("analog_setpoint",), "mdi:thermometer-alert"),
+    (re.compile(r"hauptreinigung", re.IGNORECASE), (), "mdi:vacuum"),
     (re.compile(r"reinigung", re.IGNORECASE), (), "mdi:broom"),
     (re.compile(r"wartung", re.IGNORECASE), (), "mdi:wrench-outline"),
     (re.compile(r"st(ö|oe)rung|meldung", re.IGNORECASE), (), "mdi:message-alert-outline"),

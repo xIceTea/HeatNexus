@@ -59,7 +59,8 @@ export const BefundEingabeMixin = (Basis) =>
     _befundAktion(b) {
       const e = b.eingabe;
       if (!e || !e.entity) return null;
-      if (e.art === "vorrat") return { text: this._t("Anpassen"), tun: () => this._vorratAnpassen(e.entity, b) };
+      // Ohne bekannten Vorrat gibt es nichts anzupassen; das Fenster öffnet mit der Lieferung.
+      if (e.art === "vorrat") return { text: this._t(b.grund === "vorrat" ? "Lieferung eintragen" : "Anpassen"), tun: () => this._vorratAnpassen(e.entity, b) };
       if (!b.art.startsWith("pflege_")) return null;
       return { text: this._t("Erledigt"), tun: () => (this._zuruecksetzbar(e) ? this._zaehlerZuruecksetzen(b) : this._pflegeErledigt(b)) };
     }
@@ -76,6 +77,7 @@ export const BefundEingabeMixin = (Basis) =>
       this._befundFenster({
         titel: this._t("Zähler zurücksetzen?"),
         ja: this._t("Zurücksetzen"),
+        art: "verwerfen",
         nachher: () => this._vorgangHolen(b),
         fehltext: this._t("Die Steuerung hat die Eingabe nicht angenommen."),
         modi: [{
@@ -109,7 +111,7 @@ export const BefundEingabeMixin = (Basis) =>
       const feld = this._befundTagfeld(heute);
       const zusatz = () => {
         if (e.rest) return this._t(this._zaehltNeu(a, feld.value, heute) ? "Der Zähler startet dann neu." : "Die Reststunden bleiben unverändert.");
-        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Den Zähler am Kessel bitte dort zurücksetzen.") : "";
+        return a.rest_h !== undefined && a.rest_h !== null ? this._t("Bitte setze auch den Zähler am Kessel zurück.") : "";
       };
       const modi = [{
         name: this._t("Erledigt"),
@@ -189,7 +191,7 @@ export const BefundEingabeMixin = (Basis) =>
 
     /** Der Vorrat im Lager: eine Lieferung dazu oder der Stand, der gerade im Lager liegt. */
     _vorratAnpassen(entity, b) {
-      this._befundFenster({ titel: this._t("Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
+      this._befundFenster({ titel: this._t(b.grund === "vorrat" ? "Lieferung eintragen" : "Vorrat anpassen"), modi: [this._lieferModus(entity, b), this._bestandModus(entity, b), this._verbrauchModus(entity, b)].filter(Boolean), nachher: () => this._vorgangFertig(b) });
     }
 
     _lieferModus(entity, b) {
@@ -254,8 +256,11 @@ export const BefundEingabeMixin = (Basis) =>
     _bestandModus(entity, b) {
       const { einheit = "", bestand } = b.angaben || {};
       const vorrat = this._befundZahlfeld();
-      if (bestand !== null && bestand !== undefined) vorrat.value = String(bestand);
-      const lesen = () => feldMenge(vorrat);
+      const bekannt = bestand !== null && bestand !== undefined;
+      const vorgabe = bekannt ? String(Math.round(Number(bestand) * 10) / 10) : "";
+      vorrat.value = vorgabe;
+      // Die Vorgabe ist gerundet; unverändert gespeichert bleibt der genaue Stand.
+      const lesen = () => (bekannt && vorrat.value === vorgabe ? Number(bestand) : feldMenge(vorrat));
       return {
         name: this._t("Im Lager"),
         frage: () => "",
@@ -300,7 +305,8 @@ export const BefundEingabeMixin = (Basis) =>
 
     _vorratText(menge, einheit) {
       if (menge === null) return null;
-      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 2)}${einheit ? `\u202f${einheit}` : ""}`;
+      if (einheit === "t" && menge > 0 && menge < 0.1) return `${this._festeZahl(menge * 1000, 0)}\u202fkg`;
+      return `${this._festeZahl(menge, Number.isInteger(menge) ? 0 : 1)}${einheit ? `\u202f${einheit}` : ""}`;
     }
 
     /** Wo die Steuerung ein Warnlevel Lagerraum führt, nennt ein Satz den Wert, der dorthin geht; ohne neuen Vorrat fehlt er. */
@@ -465,10 +471,10 @@ export const BefundEingabeMixin = (Basis) =>
     async _erledigungLoeschen(b, tag) {
       const entity = (b.eingabe || {}).entity;
       if (!entity) return;
-      if (!(await this._bestaetigen(this._t("Erledigung löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Eintrag löschen?"), this._kalenderdatum(tag), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._hass.callService("heatnexus", "pflege_erledigung_loeschen", { tag }, { entity_id: entity }, false);
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Erledigung nicht gelöscht", err);
         this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
@@ -486,10 +492,10 @@ export const BefundEingabeMixin = (Basis) =>
           ? this._warnlevelText(l.ohne, lagerraum.hoechst)
           : this._t("Das Warnlevel Lagerraum der Steuerung bleibt unverändert."));
       }
-      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen" }))) return;
+      if (!(await this._bestaetigen(this._t("Lieferung löschen?"), saetze.join("\n\n"), null, { ja: "Löschen", art: "verwerfen" }))) return;
       try {
         await this._korrekturSpeichern("brennstoff_lieferung_loeschen", { lieferung }, entity);
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Lieferung nicht gelöscht", err);
         this._melden(this._t("Die Eingabe konnte nicht gespeichert werden."));
@@ -578,7 +584,7 @@ export const BefundEingabeMixin = (Basis) =>
         // Ein `label` um „− Wert +“ gäbe den Tipp auf den Namen an die erste Taste weiter.
         const zeile = element(feld.className === "zahl-feld" ? "div" : "label", "dialog-zahl-zeile");
         if (gruppe) zeile.dataset.gruppe = gruppe;
-        zeile.append(element("span", null, beschriftung), feld, element("span", null, einheit));
+        zeile.append(element("span", null, beschriftung), feld, element("span", null, this._t(einheit)));
         raster.appendChild(zeile);
       });
       return raster;
@@ -647,7 +653,7 @@ export const BefundEingabeMixin = (Basis) =>
      * Ein Eingabefenster. Je Eintrag in `modi`: `frage`, `felder`, `lesen` (Werte oder `null` bei ungültiger
      * Eingabe) und `speichern`; mehrere bekommen einen Umschalter. Danach folgt `nachher`, und die Auswertung lädt neu.
      */
-    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), nachher = null, fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
+    _befundFenster({ titel, modi, aktiv = 0, ja = this._t("Speichern"), art: tastenart = "akzent", nachher = null, fehltext = this._t("Die Eingabe konnte nicht gespeichert werden.") }) {
       const schleier = element("div", "schleier");
       const dialog = element("div", "dialog befund-form");
       const frage = element("div", "dialog-text");
@@ -677,7 +683,7 @@ export const BefundEingabeMixin = (Basis) =>
       dialog.querySelectorAll(".befund-umschalt").forEach((taste) => taste.addEventListener("click", () => (fehler.hidden = true)));
       const leiste = element("div", "dialog-leiste");
       const abbrechen = element("button", "dialog-taste", this._t("Abbrechen"));
-      const sichern = element("button", "dialog-taste akzent", ja);
+      const sichern = element("button", `dialog-taste ${tastenart}`, ja);
       abbrechen.type = sichern.type = "button";
       leiste.append(abbrechen, sichern);
       dialog.append(fehler, leiste);
@@ -706,7 +712,7 @@ export const BefundEingabeMixin = (Basis) =>
           await gewaehlt.speichern(werte);
           zu();
           if (nachher) nachher();
-          this._befundLaden();
+          this._befundNachSchreiben();
         } catch (err) {
           console.warn("HeatNexus: Eingabe nicht gespeichert", err);
           gesendet = sichern.disabled = false;

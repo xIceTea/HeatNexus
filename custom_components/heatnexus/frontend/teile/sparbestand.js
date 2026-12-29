@@ -60,7 +60,14 @@ export const SparbestandMixin = (Basis) =>
       if (!server || !abruf.geraet || !(server.angebot || (server.aus || []).length)) return null;
       const zustand = this._sparbestandZustand(abruf);
       const abschnitt = knoten("div", "ab-spar");
-      zustand.zeichnen = () => abschnitt.replaceChildren(...this._sparbestandTeile(abruf, zustand));
+      zustand.zeichnen = () => {
+        // Der Neubau nähme dem Häkchen den Tastaturfokus.
+        const aktiv = this.shadowRoot && this.shadowRoot.activeElement;
+        const funktion = aktiv && abschnitt.contains(aktiv) ? aktiv.dataset.funktion : undefined;
+        abschnitt.replaceChildren(...this._sparbestandTeile(abruf, zustand));
+        const wieder = funktion && [...abschnitt.querySelectorAll("input")].find((e) => e.dataset.funktion === funktion);
+        if (wieder) wieder.focus();
+      };
       zustand.zeichnen();
       if (!zustand.antwort && !zustand.laeuft && !zustand.fehler && !zustand.neuladen) this._sparbestandRechnen(abruf, zustand);
       return abschnitt;

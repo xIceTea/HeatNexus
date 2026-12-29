@@ -59,8 +59,12 @@ class Stoerung:
 
 def _bild(hass) -> dict[str, str]:
     """Was die Anlage meldet; Zähler je Tag und Uhrzeiten hängen am Ablauf des Tests."""
+    from homeassistant.helpers import entity_registry as er
+
+    # Nach dem Einlesen bekommen Entitäten ihre endgültige ID; die Kennung bleibt.
+    register = er.async_get(hass)
     return {
-        z.entity_id: z.state
+        e.unique_id if (e := register.async_get(z.entity_id)) else z.entity_id: z.state
         for z in hass.states.async_all()
         if z.domain in ("climate", "number", "select", "switch", "sensor", "binary_sensor")
     }
@@ -68,6 +72,7 @@ def _bild(hass) -> dict[str, str]:
 
 @pytest.mark.parametrize("anlage", BAUREIHEN)
 async def test_unbrauchbare_antworten(hass, caplog, monkeypatch, anlage):
+    from custom_components.heatnexus.befund.laufzeit import befund_holen
     from custom_components.heatnexus.dashboard import dashboard_konfiguration
     from custom_components.heatnexus.diagnostics import async_get_config_entry_diagnostics
     from custom_components.heatnexus.erkennungsstand import laufzeitdaten
@@ -78,6 +83,10 @@ async def test_unbrauchbare_antworten(hass, caplog, monkeypatch, anlage):
     try:
         koordinatoren = list(laufzeitdaten(eintrag)["coordinators"].values())
         assert koordinatoren
+        # Mit gemessenen Restwerten fällt auch auf, wenn eine Störung sie verfälscht.
+        for sammler in befund_holen(hass).sammler.values():
+            sammler.pflege_messen()
+        await hass.async_block_till_done()
         vorher = _bild(hass)
         caplog.clear()
         caplog.set_level(logging.WARNING)

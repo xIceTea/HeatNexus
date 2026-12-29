@@ -81,7 +81,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"durchgef(ü|ue)hrt|reinigung best|erledigt|aschetonnen",
-        "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück.\n\nVor Reinigungsarbeiten den Kessel über den Serviceausbrand ausschalten. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
+        "Meldet der Anlage, dass die Arbeit erledigt ist, und setzt die zugehörige Reinigungsaufforderung zurück.\n\nVor Reinigungsarbeiten den Kessel ausschalten, das Ende des Ausbrands abwarten und ihn auskühlen lassen. An der PuroWIN gibt es dafür den Serviceausbrand. Nur bestätigen, wenn wirklich gereinigt wurde — sonst meldet sich die Anlage beim nächsten Mal zu spät.",
     ),
     (
         r"einmalladung|ww[- ]ladung|ww-ladefreigabe",
@@ -104,10 +104,10 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"^kesseltemperatur$",
-        "Die Temperatur am Fühler des Pumpen- oder Relaismoduls, nicht die des Kessels. Wo "
-        "der Fühler sitzt, hängt von der Verdrahtung ab.\n"
+        "Am Gas- und Ölkessel und am Puffermodul die Temperatur des Kessels. Am Pumpen- oder "
+        "Relaismodul die Temperatur an dessen Fühler; wo er sitzt, hängt von der Verdrahtung ab.\n"
         "\n"
-        "Bei einer externen Wärmeanforderung fordert das Modul Wärme an, bis dieser Wert die "
+        "Bei einer externen Wärmeanforderung fordert dieses Modul Wärme an, bis dieser Wert die "
         "Solltemperatur erreicht. Die Aufgabe des Moduls steht auf der Serviceebene in Gruppe"
         " 29.",
     ),
@@ -150,7 +150,7 @@ HILFE: tuple[tuple[str, str] | tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         r"au(ß|ss)entemperatur",
-        "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter Konfigurieren → Allgemein festlegen.",
+        "Grundlage der Heizkurve: Die Anlage errechnet daraus die Vorlauftemperatur. Welcher Sensor hier gilt, lässt sich unter „Einstellungen → Oberfläche“ festlegen.",
         ("0/0",),
     ),
 )
@@ -182,9 +182,10 @@ HILFE_KARTEN = {
         "Sonderbetrieb und Verbindung."
     ),
     "Heizkreise": (
-        "Je Kreis die gemessene Raumtemperatur, die aktuelle Betriebsart und "
-        "der Sollwert. Mit − und + verstellst du den Sollwert. Der neue Wert "
-        "gilt 3 Stunden, danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
+        "Je Kreis die gemessene Raumtemperatur, ohne Raumfühler die "
+        "Vorlauftemperatur, dazu die aktuelle Betriebsart und der Sollwert. "
+        "Mit − und + verstellst du den Sollwert. Der neue Wert gilt 3 Stunden, "
+        "danach gilt wieder das Zeitprogramm. Unter „Anordnung“ fügt "
         "„+ Wert“ weitere Werte hinzu."
     ),
     "Warmwasser": (
@@ -212,10 +213,10 @@ HILFE_KARTEN = {
         "Rührwerk Schaden nehmen."
     ),
     "Meldungen": (
-        "Hier stehen die Meldungen der Anlage im Klartext. Eine neue Meldung setzt du in der "
-        "Liste zurück. Am InfoWIN Touch schließt sie sich dann auch am Bediengerät. Störungen "
-        "am Kessel setzt du am Bediengerät zurück, mit der Option „Störungen am Kessel zurücksetzen erlauben“"
-        " auch hier."
+        "Hier stehen Meldungen im Klartext. Ein Tipp darauf zeigt die Abhilfe. Eine neue "
+        "Meldung setzt du in der Liste zurück, am InfoWIN Touch schließt sie sich auch am "
+        "Bediengerät. Störungen am Kessel setzt du am Bediengerät zurück, mit „Störungen am "
+        "Kessel zurücksetzen erlauben“ auch hier."
     ),
     # Ein Feld der Pufferkarte; nicht in HILFE, weil die Kaskade `20/15` mit anderer Bedeutung führt.
     "Betriebswahl Puffer": (
@@ -251,7 +252,7 @@ HILFE_KARTEN = {
     ),
     "Kessel": (
         "Die Eingriffe am Kessel. Die Bestätigungstasten setzen Wartungszähler "
-        "zurück – bitte erst drücken, wenn die Arbeit erledigt ist."
+        "zurück – drücke sie erst, wenn die Arbeit erledigt ist."
     ),
     "Wartung": (
         "Pflege, Brennstoff und Zählerstände. Erreicht eine Restlaufzeit "

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 import json
 import logging
 import math
@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 
-from .conftest import requires_ha
+from .conftest import felder, requires_ha
 
 pytestmark = requires_ha()
 
@@ -50,10 +50,10 @@ class Client:
             raise RuntimeError("abgelehnt")
         self.geschrieben.append((oid, wert))
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         pass
 
 
@@ -491,6 +491,21 @@ async def test_wechsel_zum_schalten_verwirft_die_empfehlung(szenario):
     await sz.modus("schalten")
 
     assert sz.laufzeit.empfehlung is None
+
+
+async def test_vorgemerkte_eingriffe_zaehlen_das_ganze_protokoll(szenario):
+    """Das Panel zeigt nur die jüngsten Einträge; die Zahl zählt alle, ohne nachgespielte."""
+    sz = await szenario()
+    zeit = "2026-11-18T10:00:00+00:00"
+    eintrag = {"zeit": zeit, "art": "haette", "text": "Absenkung"}
+    steller = sz.laufzeit.steller
+    alle = (*[dict(eintrag) for _ in range(30)], {**eintrag, "nachgespielt": True})
+    steller.stand = replace(steller.stand, protokoll=alle)
+
+    kreis = await sz.kreis()
+
+    assert kreis["vorgemerkt"] == 30
+    assert len(kreis["protokoll"]) < 30
 
 
 @pytest.mark.parametrize("modus", ["empfehlen", "beobachten"])
@@ -1438,6 +1453,23 @@ async def test_raeume_gelten_erst_nach_zwei_stunden_ohne_anforderung_als_ruhig(
     assert laufzeit.lage.ruhig is False
 
 
+@pytest.mark.parametrize("tag", [(2027, 3, 28), (2026, 10, 25)], ids=["fruehjahr", "herbst"])
+def test_die_ruhe_der_raeume_zaehlt_an_der_umstellung_echte_zeit(tag):
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    zuletzt = datetime(*tag, 0, 30, tzinfo=UTC)
+    wien = ZoneInfo("Europe/Vienna")
+    lauf = SimpleNamespace(
+        konfig={"raeume": ["climate.bad"]},
+        werte=SimpleNamespace(ruhe_h=2.0),
+        anforderung_zuletzt=zuletzt.astimezone(wien),
+    )
+    nach = [(zuletzt + timedelta(minutes=n)).astimezone(wien) for n in (90, 119, 120, 150)]
+    assert [Laufzeit._ruhig(lauf, zeit) for zeit in nach] == [False, False, True, True]
+
+
 async def test_temperaturfuehler_zaehlen_gegen_die_wunschtemperatur_ohne_anforderung(szenario):
     lage = (await szenario(zeit=None, ws=False, raum_ziel=20.0)).laufzeit.lage
     assert (lage.raeume, lage.ruhig) == (((21.4, 20.0),), None)
@@ -1720,7 +1752,7 @@ async def test_automatik_bekommt_ein_eigenes_geraet(hass, szenario):
 
     sz = await szenario(zeit=None, ws=False)
     for art in ("modus", "zustand", "gedaempft"):
-        geraet = KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info
+        geraet = felder(KLASSEN[art](sz.verwaltung, HEIZKREIS).device_info)
         assert geraet["identifiers"] == {(DOMAIN, f"{HEIZKREIS}-automatik")}
         assert geraet["name"] == f"{ANLAGE} · Automatik Heizkreis"
         assert geraet["model"] == "Automatik"
@@ -1880,7 +1912,7 @@ async def test_system_geraet_buendelt_die_automatiken(hass, szenario):
     geraet = geraet_suchen(dr.async_get(hass), kennung, entry.entry_id)
     assert geraet is not None
     assert geraet.name == "HeatNexus Automatik"
-    kreis = KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info
+    kreis = felder(KLASSEN["modus"](sz.verwaltung, HEIZKREIS).device_info)
     assert kreis.get("via_device_id") == geraet.id or kreis.get("via_device") == (DOMAIN, kennung)
 
     def wert(art):
@@ -2288,6 +2320,61 @@ async def test_laufzeiten_ohne_speicherstand_kommen_aus_dem_protokoll(hass, free
     assert round(laufzeit.modus_lauf["absenkung"].minuten) == 242
     assert round(laufzeit.modus_lauf["nur_ww"].minuten) == 558
     assert laufzeit.empfehlung is None
+
+
+def _nach_dem_stillstand(hass, zustand):
+    """Eine Laufzeit aus dem Store, wie sie nach dem Neustart entsteht."""
+    from custom_components.heatnexus.automatik.laufzeit import Laufzeit
+
+    beschreibung = {"device_id": HEIZKREIS, "prefix": PREFIX, "preset_allowed": [0, 1, 6]}
+    konfig = {"vorrang": ["binary_sensor.ofen"]}
+    return Laufzeit(
+        hass, Coordinator(), beschreibung, konfig, zustand, lambda: None, "e", _keine_prognose
+    )
+
+
+@pytest.mark.parametrize("danach", ["on", "off", None])
+async def test_fremdwaerme_zaehlt_den_stillstand_nicht_mit(hass, freezer, danach):
+    """Was die Quelle lieferte, während Home Assistant aus war, hat niemand gesehen."""
+    start = _jetzt().replace(hour=10, minute=0, second=0, microsecond=0)
+    tag = start.date().isoformat()
+    zustand = {
+        "vorrang": {"datum": tag, "minuten": 2.0, "seit": start.isoformat()},
+        "vorrang_verlauf": {tag: 7.0},
+    }
+    freezer.move_to(start + timedelta(hours=6))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    if danach is not None:
+        hass.states.async_set("binary_sensor.ofen", danach)
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == 7
+    freezer.move_to(start + timedelta(hours=6, minutes=30))
+    laufzeit._vorrang_fortschreiben(_jetzt())
+    assert laufzeit.vorrang_verlauf[tag] == (37 if danach == "on" else 7)
+
+
+@pytest.mark.parametrize(("beginn", "minuten"), [(10, 125), (-2, 120)], ids=["heute", "gestern"])
+async def test_eine_abgelaufene_absenkung_zaehlt_nur_bis_zu_ihrem_ende(
+    hass, freezer, beginn, minuten
+):
+    """Die Steuerung beendet sie selbst, auch während Home Assistant aus ist."""
+    mitternacht = _jetzt().replace(hour=0, minute=0, second=0, microsecond=0)
+    seit = mitternacht + timedelta(hours=beginn)
+    bis = max(seit, mitternacht) + timedelta(hours=2)
+    lauf = {"datum": seit.date().isoformat(), "minuten": 5.0, "seit": seit.isoformat()}
+    zustand = {
+        "gedaechtnis": {
+            "absenkung_art": "sonne",
+            "absenkung_von": seit.isoformat(),
+            "absenkung_bis": bis.isoformat(),
+            "absenkung_soll": 19.0,
+        },
+        "modus_lauf": {"absenkung": lauf},
+    }
+    freezer.move_to(mitternacht + timedelta(hours=18))
+    laufzeit = _nach_dem_stillstand(hass, zustand)
+    laufzeit._modus_fortschreiben(_jetzt())
+    assert laufzeit.modus_lauf["absenkung"].minuten == minuten
 
 
 async def _keine_prognose(_art, _quelle):
@@ -3121,6 +3208,18 @@ async def test_ohne_vorhersage_fragt_die_automatik_bald_wieder(hass, szenario, f
     assert laufzeit._prognose_versuch is None
 
 
+async def test_angehaltene_automatik_fragt_die_prognose_nicht_weiter(hass, szenario):
+    """Der Abruf kann erst nach dem Anhalten scheitern; danach wiederholt ihn niemand."""
+    _ohne_vorhersage(hass)
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await hass.async_block_till_done()
+    laufzeit.stoppen()
+
+    await laufzeit._prognose_takt(_jetzt())
+
+    assert laufzeit._prognose_versuch is None
+
+
 async def test_leere_vorhersage_beim_start_holt_der_zweite_versuch_nach(hass, szenario, freezer):
     """Template-Wetter liefert vor dem Start von Home Assistant `[]`; das gilt nicht als Vorhersage."""
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -3223,6 +3322,219 @@ async def test_das_laden_behaelt_eigene_werte_gleich_der_vorgabe(hass, szenario)
 
 class _OhneAntwort(Exception):
     translation_key = "schreiben_ohne_antwort"
+
+
+async def test_nicht_geschriebener_eingriff_gilt_nur_als_geplant(hass, szenario, freezer):
+    """Der Zustand der Entität bleibt; Panel und Attribute sagen, dass er nicht an der Steuerung steht."""
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten")
+    entitaet = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    entitaet.hass = hass
+    echt = sz.laufzeit.steller._schreiben
+
+    async def schreiben(_oid, _wert):
+        raise _OhneAntwort("keine Antwort")
+
+    sz.laufzeit.steller._schreiben = schreiben
+    await sz.takte()
+    kreis = await sz.kreis()
+    attribute = entitaet.extra_state_attributes
+    assert kreis["zustand"] == entitaet.native_value == "sonnentag"
+    assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
+    assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
+    assert kreis["begruendung"].startswith("Geplant: ")
+    assert attribute["begruendung"].startswith("Geplant: ")
+    assert attribute["kurz"] == "Nicht geschrieben"
+    assert attribute["nicht_geschrieben"] == "ohne_antwort"
+
+    sz.laufzeit.steller._schreiben = echt
+    freezer.tick(timedelta(minutes=6))
+    await sz.takte()
+    kreis = await sz.kreis()
+    assert (kreis["zustand"], kreis["nicht_geschrieben"]) == ("sonnentag", None)
+    assert not kreis["begruendung"].startswith("Geplant: ")
+
+
+async def _keine_antwort(_oid, _wert):
+    raise _OhneAntwort("keine Antwort")
+
+
+def _attribute(hass, sz) -> dict:
+    from custom_components.heatnexus.automatik.entitaeten import KLASSEN
+
+    entitaet = KLASSEN["zustand"](sz.verwaltung, HEIZKREIS)
+    entitaet.hass = hass
+    return entitaet.extra_state_attributes
+
+
+async def _ohne_antwort_geplant(hass, szenario, **konfig) -> Szenario:
+    """Der Sonnentag ist entschieden, die Steuerung hat auf das Schreiben nicht geantwortet."""
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten", **konfig)
+    sz.laufzeit.steller._schreiben = _keine_antwort
+    await sz.takte()
+    assert sz.laufzeit.steller.hindernis.grund == "ohne_antwort"
+    return sz
+
+
+async def test_nicht_geschriebenes_bleibt_stehen_waehrend_die_regel_neu_zaehlt(
+    hass, szenario, freezer
+):
+    """Der nächste Takt zählt erst wieder; Grund und nächster Versuch bleiben bis dahin sichtbar."""
+    sz = await _ohne_antwort_geplant(hass, szenario)
+    for _ in range(2 * sz.laufzeit.werte.beginn_laeufe):
+        freezer.tick(timedelta(minutes=5))
+        await sz.takte(1)
+        kreis = await sz.kreis()
+        assert kreis["nicht_geschrieben"]["grund"] == "ohne_antwort"
+        assert datetime.fromisoformat(kreis["nicht_geschrieben"]["ab"]) > _jetzt()
+        assert kreis["begruendung"].startswith("Geplant: Sonnenquote ")
+        assert "Prüfungen)" not in kreis["begruendung"]
+
+
+async def test_will_die_regel_den_eingriff_nicht_mehr_verschwindet_der_grund(
+    hass, szenario, freezer
+):
+    """Solange nur gezählt wird, bleibt er stehen; das offene Fenster geht der Regel vor."""
+    kontakt = "binary_sensor.fenster"
+    hass.states.async_set(kontakt, "off")
+    sz = await _ohne_antwort_geplant(hass, szenario, fenster=[kontakt])
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte(1)
+    assert (await sz.kreis())["nicht_geschrieben"] is not None
+
+    hass.states.async_set(kontakt, "on")
+    freezer.tick(timedelta(minutes=5))
+    await sz.takte(1)
+
+    kreis = await sz.kreis()
+    assert (kreis["zustand"], kreis["nicht_geschrieben"]) == ("fenster", None)
+    assert not kreis["begruendung"].startswith("Geplant: ")
+
+
+@pytest.mark.parametrize("alt", [False, True], ids=["neues_format", "altes_format"])
+async def test_nach_dem_neustart_bleibt_nicht_geschriebenes_geplant(hass, szenario, alt):
+    """Schweigt die Steuerung weiter, läuft die Regel nicht; der geladene Stand muss es selbst sagen."""
+    sz = await _ohne_antwort_geplant(hass, szenario)
+    zustand = json.loads(json.dumps(sz.laufzeit.als_dict()))
+    if alt:
+        zustand.pop("vorhaben", None)
+
+    sz.coordinator.erste_antwort.clear()
+    laufzeit = await sz.neu_starten(zustand)
+
+    assert laufzeit.zustand.value == "sonnentag"
+    kreis = await sz.kreis()
+    assert (kreis["nicht_geschrieben"] is None) is alt
+    assert kreis["begruendung"].startswith("Geplant: ") is not alt
+
+
+@pytest.mark.parametrize(
+    "roh",
+    [None, "x", {}, {"grund": "neu"}, {"grund": "budget", "text": 1, "zustand": "x", "arten": []}],
+)
+def test_unlesbares_vorhaben_im_store_ergibt_keines(roh):
+    from custom_components.heatnexus.automatik.vorhaben import aus_dict
+
+    assert aus_dict(roh) is None
+
+
+async def test_beim_ausfall_wartet_der_kurztext_auf_die_steuerung(hass, szenario):
+    """Der Zustandswert bleibt; Beginn und Ende des Ausfalls melden sich sofort."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus.automatik.laufzeit import SIGNAL_AKTUALISIERT
+
+    hass.config.language = "de"
+    sz = await szenario(modus="schalten", takte=True)
+    gemeldet = []
+    ab = async_dispatcher_connect(
+        hass, SIGNAL_AKTUALISIERT.format(HEIZKREIS), lambda: gemeldet.append(1)
+    )
+    kurz = _attribute(hass, sz)["kurz"]
+    for antwortet, erwartet in ((False, "Wartet auf die Steuerung"), (True, kurz)):
+        sz.coordinator.last_update_success = antwortet
+        gemeldet.clear()
+        sz.laufzeit._merken()
+        sz.laufzeit._merken()
+        await hass.async_block_till_done()
+        assert gemeldet == [1]
+        assert _attribute(hass, sz)["kurz"] == erwartet
+        assert sz.laufzeit.zustand.value == "sonnentag"
+    ab()
+
+
+async def test_laeuft_noch_ein_eigener_eingriff_nennt_ihn_die_anzeige(hass, szenario, freezer):
+    """Der Wechsel zum Sonnentag scheiterte; an der Steuerung läuft weiter die Heizpause."""
+    from homeassistant.util import dt as dt_util
+
+    hass.config.language = "de"
+    sz = await _wechsel_ohne_antwort(szenario, freezer)
+
+    attribute = _attribute(hass, sz)
+    bis = dt_util.as_local(sz.laufzeit.gedaechtnis.absenkung_bis)
+    satz = f"An der Steuerung gilt weiter: Heizpause, 18,0 °C bis {bis:%H:%M}. Geplant: "
+    assert attribute["begruendung"].startswith(satz)
+    assert (attribute["nicht_geschrieben"], attribute["gilt"]) == ("ohne_antwort", "heizpause")
+    assert attribute["kurz"] == "Heizpause · 18,0 °C"
+
+    hass.config.language = "en"
+    text = _attribute(hass, sz)["begruendung"]
+    assert text.startswith("Still active at the controller: heating pause, 18.0 °C until ")
+    assert " Planned: " in text
+    assert not any(wort in text for wort in ("Steuerung", "Geplant", "Sonne"))
+
+
+async def test_scheitert_das_ende_der_eigenen_vorgabe_bleibt_es_sichtbar(hass, szenario, freezer):
+    """Nach dem Handeingriff läuft die eigene Vorgabe weiter, solange die Steuerung nicht antwortet."""
+    hass.config.language = "de"
+    sz = await _pause_dann_kalt(szenario, freezer)
+    vorgabe = {"/3/50/0": "2", "/2/10/0": "340", "/1/1/0": "18.0", "/2/9/0": "4"}
+    sz.oids.update({f"{PREFIX}{oid}": wert for oid, wert in vorgabe.items()})
+    echt = sz.laufzeit.steller._schreiben
+    sz.laufzeit.steller._schreiben = _keine_antwort
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten()
+    # Der zweite Lauf fällt in die Sperre und schreibt nicht; sichtbar bleibt es trotzdem.
+    for _ in range(2):
+        attribute = _attribute(hass, sz)
+        assert (attribute["nicht_geschrieben"], attribute["gilt"]) == ("ohne_antwort", "pausiert")
+        assert attribute["kurz"].startswith("Pausiert bis ")
+        text = attribute["begruendung"]
+        assert text.startswith("Handeingriff – pausiert bis ")
+        assert "An der Steuerung gilt weiter: Heizpause, " in text
+        assert text.endswith("Geplant: Eigene Vorgabe beenden.")
+        freezer.tick(timedelta(minutes=5))
+        await sz.takte(1)
+
+    sz.laufzeit.steller._schreiben = echt
+    freezer.tick(timedelta(minutes=15))
+    sz.oids[f"{PREFIX}/2/10/0"] = "315"
+    await sz.takte(1)
+    assert sz.geschrieben == [ENDE]
+    attribute = _attribute(hass, sz)
+    assert attribute["nicht_geschrieben"] is None
+    assert "Geplant" not in attribute["begruendung"]
+
+
+async def test_eigene_namen_bleiben_in_jeder_sprache_stehen(hass, szenario):
+    """„Heizung“ steht auch im Wörterbuch; als Name eines Kontakts wird es nicht übersetzt."""
+    hass.config.language = "en"
+    hass.states.async_set("binary_sensor.fenster", "on", {"friendly_name": "Heizung"})
+    sz = await szenario(fenster=["binary_sensor.fenster"], modus="schalten", takte=True)
+    kreis = await sz.kreis()
+    assert kreis["begruendung"].startswith("Window open: Heizung, since ")
+
+
+async def test_offener_kontakt_steht_mit_namen_in_der_begruendung(hass, szenario):
+    hass.config.language = "de"
+    hass.states.async_set("binary_sensor.fenster", "on", {"friendly_name": "Küche"})
+    sz = await szenario(fenster=["binary_sensor.fenster"], modus="schalten", takte=True)
+    kreis = await sz.kreis()
+    assert kreis["zustand"] == "fenster"
+    assert kreis["begruendung"].startswith("Fenster offen: Küche, seit ")
 
 
 async def _wechsel_ohne_antwort(szenario, freezer) -> Szenario:
@@ -3496,20 +3808,79 @@ async def test_nur_warmwasser_ohne_antwort_steht_gleich_im_speicher(hass, szenar
     assert sofort
 
 
+def _fenster_seit(laufzeit):
+    return laufzeit._lage(_jetzt()).fenster_seit
+
+
 async def test_kurzer_aussetzer_des_kontakts_beginnt_nicht_von_vorn(hass, szenario, freezer):
     laufzeit = (await szenario(ws=False, fenster=["binary_sensor.fenster"])).laufzeit
     hass.states.async_set("binary_sensor.fenster", "on")
-    beginn = laufzeit._fenster_seit()
+    beginn = _fenster_seit(laufzeit)
     freezer.tick(timedelta(minutes=20))
     hass.states.async_set("binary_sensor.fenster", "unavailable")
-    assert laufzeit._fenster_seit() is None
+    assert _fenster_seit(laufzeit) is None
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() == beginn
+    assert _fenster_seit(laufzeit) == beginn
     hass.states.async_set("binary_sensor.fenster", "off")
-    laufzeit._fenster_seit()
+    assert _fenster_seit(laufzeit) is None
     freezer.tick(timedelta(minutes=5))
     hass.states.async_set("binary_sensor.fenster", "on")
-    assert laufzeit._fenster_seit() > beginn
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_wieder_aufgenommener_kontakt_beginnt_von_vorn(hass, szenario, freezer):
+    """Während er fehlte, war das Fenster zu; der verbliebene Kontakt behält seinen Beginn."""
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    laufzeit = (await szenario(ws=False, fenster=kontakte)).laufzeit
+    hass.states.async_set("binary_sensor.bad", "on")
+    hass.states.async_set("binary_sensor.flur", "on")
+    beginn = _fenster_seit(laufzeit)
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte[1:]})
+    assert _fenster_seit(laufzeit) == beginn
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.flur", "off")
+    hass.states.async_set("binary_sensor.bad", "off")
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on")
+    await laufzeit.neu_starten({**laufzeit.konfig, "fenster": kontakte})
+    assert _fenster_seit(laufzeit) > beginn
+
+
+async def test_ein_stummer_kontakt_haelt_den_beginn_eines_anderen_nicht_fest(
+    hass, szenario, freezer
+):
+    """Eine leere Batterie am zweiten Kontakt; beide tragen denselben Namen."""
+    name = {"friendly_name": "Fenster"}
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    hass.states.async_set("binary_sensor.flur", "unavailable", name)
+    kontakte = ["binary_sensor.bad", "binary_sensor.flur"]
+    sz = await szenario(ws=False, fenster=kontakte, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    sz.geschrieben.clear()
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    beginn = _fenster_seit(sz.laufzeit)
+    freezer.tick(timedelta(minutes=5))
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) is None
+
+    freezer.tick(timedelta(hours=1))
+    hass.states.async_set("binary_sensor.bad", "on", name)
+    hass.states.async_set("sensor.wohnzimmer", "19.0", {"device_class": "temperature"})
+    freezer.tick(timedelta(minutes=1))
+    await sz.takte()
+    assert _fenster_seit(sz.laufzeit) > beginn
+    assert sz.geschrieben == []
+
+    hass.states.async_set("binary_sensor.flur", "on", name)
+    lage = sz.laufzeit._lage(_jetzt())
+    assert lage.fenster_namen == ("Fenster", "Fenster")
+    hass.states.async_set("binary_sensor.bad", "off", name)
+    assert _fenster_seit(sz.laufzeit) > lage.fenster_seit
 
 
 async def test_fehlerwert_am_eigenen_aussenfuehler_zaehlt_nicht(hass, szenario):
@@ -3593,3 +3964,123 @@ async def test_selbst_gewaehltes_nur_warmwasser_meldet_nichts(hass, szenario):
     await sz.takte()
     assert sz.geschrieben == []
     assert _issue(hass, "automatik_nur_ww") is None
+
+
+@pytest.mark.parametrize("schritt", [3, None], ids=["alle_drei_stunden", "nur_tage"])
+async def test_ohne_stuendliche_vorhersage_entscheidet_die_bisherige_regel(szenario, schritt):
+    """Das freigegebene Modell kann dann nicht rechnen; sonst begänne nie wieder ein Eingriff."""
+    from custom_components.heatnexus.automatik import tagesansicht
+
+    sz = await szenario(ws=False)
+    laufzeit = sz.laufzeit
+    laufzeit.hausmodell = _modell(14)
+    laufzeit.stunden = _stundenprognose(10.0)[::schritt] if schritt else []
+    await sz.takte()
+    assert laufzeit.lage.modell_freigegeben is False
+    assert laufzeit.zustand.value == "sonnentag"
+    assert tagesansicht.hausmodell_stand(laufzeit)["status"] == "beobachtet"
+
+
+async def test_mit_nachtziel_am_thermostat_beginnt_nachts_keine_modellpause(hass, szenario):
+    """Bis 06:00 gilt 17 °C, danach 21 °C; die Pause endete am Morgen und sperrte den Tag."""
+    sz = await szenario(ws=False, zeit=NACHT)
+    laufzeit = sz.laufzeit
+    laufzeit.konfig["raeume"] = ["climate.wohnen"]
+    hass.states.async_set(
+        "climate.wohnen",
+        "heat",
+        {"current_temperature": 20.0, "temperature": 17.0, "hvac_action": "idle"},
+    )
+    laufzeit.hausmodell = _modell(14)
+    laufzeit.stunden = _stundenprognose(12.0)
+    await sz.takte()
+    assert laufzeit.lage.modell_freigegeben is True
+    assert laufzeit.gedaechtnis.absenkung_art is None
+
+
+def _tageslage(laufzeit, monkeypatch, mittel: float, nachts: float) -> None:
+    monkeypatch.setattr(laufzeit, "tagesmittel", lambda *_: mittel)
+    stunden = {h: {"korrigiert": nachts if h < 6 else mittel, "wolken": 100} for h in range(24)}
+    monkeypatch.setattr(laufzeit, "stundenprognose", lambda *_: stunden)
+
+
+async def test_die_vorschau_beachtet_kaelte(szenario, monkeypatch):
+    from custom_components.heatnexus.automatik import regel, tagesansicht
+
+    laufzeit = (await szenario(ws=False)).laufzeit
+    await laufzeit.auswerten()
+    # Mild am Tag, nachts unter der Einschaltschwelle: „Nur Warmwasser“ beginnt nicht.
+    _tageslage(laufzeit, monkeypatch, 17.5, 9.0)
+    assert {t["zustand"] for t in tagesansicht.vorschau(laufzeit, _jetzt())} == {"programm"}
+    # Läuft es schon, endet es an einem kalten Tag.
+    laufzeit.gedaechtnis = regel.Gedaechtnis(saison=regel.NUR_WW, saison_soll=21.0)
+    _tageslage(laufzeit, monkeypatch, 5.0, 3.5)
+    assert {t["zustand"] for t in tagesansicht.vorschau(laufzeit, _jetzt())} == {"programm"}
+
+
+async def test_die_vorschau_nennt_von_hand_abgeschaltet_statt_fehlender_fuehler(szenario):
+    from custom_components.heatnexus.automatik import tagesansicht
+
+    sz = await szenario(ws=False)
+    sz.coordinator.data["oids"][f"{PREFIX}/3/50/0"] = "6"
+    await sz.laufzeit.auswerten()
+    for tag in tagesansicht.vorschau(sz.laufzeit, _jetzt()):
+        assert "fehl" not in tag["begruendung"]
+        assert "an der Steuerung aus" in tag["begruendung"]
+
+
+async def test_eine_vorgabe_am_thermostat_stellt_nur_warmwasser_nicht_wieder_her(
+    hass, szenario, freezer, monkeypatch
+):
+    """Die Automatik hat ihr nur Warmwasser vergessen; danach blieb der Kreis auch bei Frost aus."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.heatnexus import climate as m
+    from custom_components.heatnexus.const import SIGNAL_BETRIEBSWAHL_GEWAEHLT
+
+    from .test_plattformen import _entitaet
+
+    sz = await szenario(ws=False, modus="schalten")
+    sz.laufzeit.stufen = (21.0, 21.0)
+    sz.oids[f"{PREFIX}/0/0/0"] = "20.5"
+    await sz.takte()
+    assert sz.laufzeit.zustand.value == "nur_ww"
+    sz.oids.update(
+        {
+            f"{PREFIX}/3/50/0": "6",
+            f"{PREFIX}/2/9/0": "0",
+            f"{PREFIX}/1/2/0": "0.0",
+            f"{PREFIX}/2/10/0": "0",
+        }
+    )
+    monkeypatch.setattr(m, "async_call_later", lambda *_a: lambda: None)
+    thermostat, _ = _entitaet(m.WindhagerThermostatClimate, {}, prefix=PREFIX, id="x")
+    thermostat.coordinator = sz.laufzeit.coordinator
+    thermostat.hass = hass
+    thermostat.async_write_ha_state = lambda: None
+    monkeypatch.setattr(m.CoordinatorEntity, "_handle_coordinator_update", lambda _self: None)
+    ruecksprung: list[str] = []
+
+    def aufzeichnen(coro, name):
+        ruecksprung.append(name)
+        coro.close()
+
+    thermostat._im_hintergrund = aufzeichnen
+    ab = async_dispatcher_connect(
+        hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, thermostat._betriebswahl_gewaehlt
+    )
+    freezer.tick(timedelta(minutes=30))
+    # So steht es nach einer Vorgabe von 22 °C für drei Stunden aus dem WW-Betrieb.
+    thermostat._modus_davor = 6
+    sz.oids.update({f"{PREFIX}/3/50/0": "1", f"{PREFIX}/2/10/0": "180", f"{PREFIX}/1/1/0": "22.0"})
+    thermostat._handle_coordinator_update()
+    for _ in range(4):
+        freezer.tick(timedelta(minutes=5))
+        sz.laufzeit._merken()
+        await sz.takte(1)
+    assert sz.laufzeit.pausiert_bis is not None
+    freezer.tick(timedelta(hours=3))
+    sz.oids[f"{PREFIX}/2/10/0"] = "0"
+    thermostat._handle_coordinator_update()
+    ab()
+    assert ruecksprung == []

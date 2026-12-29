@@ -75,6 +75,11 @@ def meldungscodes(raw: str | None) -> list[tuple[str, int]]:
     return [(buchstabe, int(code)) for buchstabe, code in _CODE_RE.findall(raw or "")]
 
 
+def artname(buchstabe: str, sprache: str = "de") -> str:
+    """„Fehler“, „Alarm“ oder „Info“ in der Sprache; eine unbekannte Art gilt als Fehler."""
+    return _ART[sprache].get(buchstabe, _ART[sprache]["E"])
+
+
 def _lookup(cat: str, code: int, sprache: str = "de") -> dict:
     """Eintrag zu Kategorie+Code, mit Fallback über alle Kategorien und auf Deutsch."""
     for table in (_table(sprache), _table("de")):
@@ -120,7 +125,7 @@ def parse_messages(raw: str | None, zusatz: dict | None = None, sprache: str = "
             {
                 "code": code,
                 "symbol": letter,
-                "kind": _ART[sprache].get(letter, _ART[sprache]["E"]),
+                "kind": artname(letter, sprache),
                 "text": vom_geraet.get(code) or entry.get("text", _UNBEKANNT[sprache]),
                 "info": entry.get("info"),
                 "behebung": entry.get("behebung"),

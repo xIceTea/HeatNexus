@@ -17,10 +17,10 @@ const TEXTE = {
 export const GRUND_KURZ = {
   heiztage: "Braucht Heiztage",
   naechte: "Braucht Nächte mit 5 bis 15\u202f°C",
-  schaltpunkte: "Braucht Schaltpunkte",
+  schaltpunkte: "Wartet auf Ein- und Ausschalten",
   verbrauch: "Noch kein Verbrauch gemessen",
   messungen: "Braucht mehr Messungen",
-  sockel: "Keine Wärme über dem Sockel",
+  sockel: "Zuletzt kaum geheizt",
   ungenau: "Modell noch zu ungenau",
 };
 

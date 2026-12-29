@@ -121,7 +121,7 @@ async def _erkennen(
     async def fetch(url, semaphore=None):
         return knoten
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         if url.endswith(f"lookup{PRAEFIX_NV}"):
             return [{"id": 0, "count": 1}], 200
         if f"lookup{PRAEFIX_NV}/0" in url:
