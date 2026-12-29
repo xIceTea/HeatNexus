@@ -477,8 +477,9 @@ ABRUF_FELDER = (
         for fassung in ("", "_2x")
     ),
 )
-# Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell.
-AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "0/2", "3/58")
+# Was die Automatik je Heizkreis liest, auch ohne Entität; dort bleibt es im Schongang schnell,
+# außer `3/53` Absenkbetrieb: Als Einstellwert der Oberfläche läuft er träge mit.
+AUTOMATIK_ABRUF = ("2/9", "0/0", "1/2", "3/21", "3/2", "3/53", "0/2", "3/58")
 # Daran erkennt die Automatik einen Eingriff von Hand: Betriebswahl, Raumsoll, Dauer und Betriebsart.
 # Hinkte die Betriebsart nach, sähe eine Warmwasserladung wie ein Eingriff aus.
 AUTOMATIK_EINGRIFF = ("3/50", "1/1", "2/10", "2/9")

@@ -121,6 +121,7 @@ export const BEWERTUNGEN = {
   abwesend: "Abwesend",
   hausmodell: "Hausmodell",
   sperre: "Sperre",
+  absenkgrenze: "Heizpause",
   brand: "Brennerlauf",
 };
 
@@ -232,6 +233,9 @@ export function markeAussage(b, t = fuellen, uhr = (zeit) => zeit) {
       return ja ? t("Hausmodell freigegeben") : t("Hausmodell nicht freigegeben");
     case "sperre":
       return ja ? t("Heizpause frei") : t("Heizpause heute gesperrt");
+    case "absenkgrenze":
+      if (b.schwelle === null || b.schwelle === undefined) return t("Heizkreis schaltet für eine Heizpause nicht ab");
+      return t("Außentemperatur {wert} (Heizpause über {schwelle})", { wert: grad(b.wert), schwelle: grad(b.schwelle) });
     case "brand":
       return ja ? t("Beginn frei") : t("Brennerlauf ohne Puffer");
     default:
