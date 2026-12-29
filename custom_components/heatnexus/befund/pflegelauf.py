@@ -58,6 +58,9 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
 
 def _streikadresse(coordinator: Any, z: Ziel) -> str | None:
     """Der Schalter, mit dem der Kessel bei liegen gebliebener Pflege taktet; sonst `None`."""
+    if not z.pflege.streik:
+        # Eine eigene Wärmequelle hat keinen Knoten in der Adresse.
+        return None
     klassen = z.pflege.streik_klassen
     klasse = geraeteklassen(coordinator).get(z.prefix.split("/")[2])
     return z.pflege.streik if not klassen or klasse in klassen else None

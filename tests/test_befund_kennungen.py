@@ -74,3 +74,11 @@ def test_quelle_je_feld():
     assert quellenziele.kennungen(QUELLE, (15.0,), None) == saecke
     assert quellenziele.kennungen(QUELLE, (), 500.0) == reinigung
     assert quellenziele.kennungen(QUELLE, (), None) == set()
+
+
+def test_die_reinigung_einer_quelle_liest_nichts_an_der_steuerung(monkeypatch):
+    """Ihr Schlüssel ist keine Adresse der Steuerung; sonst fiele der ganze Abruf des Befunds aus."""
+    quelle = quellenziele.QuellenZiel("quelle:q1", QUELLE, "Ofen", "q1", reinigung_h=500.0)
+    monkeypatch.setattr(quellenziele, "quellen", lambda _c: [quelle])
+
+    assert pflegelauf.abruf(SimpleNamespace(data={"devices": []})) == set()
