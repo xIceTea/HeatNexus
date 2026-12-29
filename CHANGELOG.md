@@ -27,6 +27,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
 - Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
+- Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
+- Panel: Beim Öffnen erscheint die eigene Anordnung sofort, ohne zweiten Aufbau.
 
 ### Behoben
 
