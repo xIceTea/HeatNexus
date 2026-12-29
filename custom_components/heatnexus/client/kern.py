@@ -477,6 +477,9 @@ class WindhagerHttpClient(
             self._strukturlauf_gescheitert()
             return
 
+        if self._objects_supported is False:
+            # Eine gespeicherte Absage kann von einer Störung stammen; der nächste Durchlauf entscheidet neu.
+            self._objects_supported = None
         self.aufgenommen_geprueft = frozenset(self.aufgenommen)
         _LOGGER.info(
             "%s eingelesen: %d Datenpunkte, %d Entitäten, davon %d aktiv – "

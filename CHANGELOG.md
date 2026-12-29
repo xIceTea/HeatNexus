@@ -84,6 +84,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Darstellung: In der Auswahl der Kopfzeile stehen Zeichen und Name mittig in der Kachel.
 - Darstellung: Die Taste „Schließen“ ist am Desktop ganz zu sehen.
 - Verlauf: Am Handy ist in der Legende wieder zu lesen, welche Linie welcher Wert ist.
+- Zeitprogramme: Nach dem Update erscheinen auch Programme, die eine Störung dauerhaft ausgeblendet hatte ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Schaubild: Ohne Transferpumpe zeigt der Puffer in der Mitte nicht mehr 0 °C.
 - Panel: Leere Reiter melden nicht mehr „Die Steuerung antwortet nicht“, obwohl sie antwortet.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
