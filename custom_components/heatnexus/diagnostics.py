@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from ipaddress import ip_address
 import re
 from typing import Any
 
@@ -12,6 +13,7 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from yarl import URL
 
 from . import verwaiste
 from .abruflage import rechnung_der_anlage
@@ -20,6 +22,7 @@ from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .client.gemeinsam import produktkennung
+from .client.transport import host_trennen
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import ausstehend, laufzeitdaten
@@ -96,6 +99,7 @@ async def async_get_config_entry_diagnostics(
     nummer_je_host: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
         anlagen[f"anlage_{nummer}"] = {
+            "adressart": _adressart(host),
             **_anlage(coordinator),
             **await _nachgefragt(coordinator),
             # Werte des Kessels bei den letzten Störungen, je Knoten.
@@ -104,7 +108,7 @@ async def async_get_config_entry_diagnostics(
         nummer_je_host[host] = f"anlage_{nummer}"
     # Eine ausstehende Steuerung hat keinen Koordinator; genannt wird sie, und ihre Adresse fällt weg.
     for nummer, host in enumerate(sorted(ausstehend(entry)), start=len(anlagen) + 1):
-        anlagen[f"anlage_{nummer}"] = {"ausstehend": True}
+        anlagen[f"anlage_{nummer}"] = {"ausstehend": True, "adressart": _adressart(host)}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)
@@ -210,6 +214,29 @@ def _ist_adresse(wert: Any) -> bool:
     return isinstance(wert, str) and bool(_ADRESSE.match(wert))
 
 
+def _adressart(host: str) -> dict[str, Any]:
+    """Ob eine IP-Adresse oder ein Name eingetragen ist, ohne einen Teil davon zu nennen."""
+    name = host_trennen(host)[0]
+    try:
+        return {"art": f"ipv{ip_address(name).version}"}
+    except ValueError:
+        return {
+            "art": "name",
+            "grossbuchstaben": name != name.lower(),
+            "nicht_ascii": not name.isascii(),
+        }
+
+
+def _fehlertext(client, fehler: BaseException) -> str:
+    """Der Fehler ohne den Rechnernamen, den aiohttp klein geschrieben oder als `xn--…` nennt."""
+    text = f"{type(fehler).__name__}: {fehler}"
+    url = URL(client.basis)
+    for form in (url.raw_host, url.host):
+        if form:
+            text = text.replace(form, "<adresse>")
+    return text
+
+
 def _seriennummern(eintrag: dict[str, Any]) -> dict[str, str]:
     """Seriennummer -> Platzhalter, je Anlage durchnummeriert."""
     ersatz: dict[str, str] = {}
@@ -298,7 +325,7 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     fehler = coordinator.last_exception
     return {
         "letzter_abruf_erfolgreich": coordinator.last_update_success,
-        "letzter_fehler": f"{type(fehler).__name__}: {fehler}" if fehler else None,
+        "letzter_fehler": _fehlertext(client, fehler) if fehler else None,
         "takt_s": takt.total_seconds() if takt else None,
         "fehlschlaege_in_folge": coordinator._fehlschlaege,
         "abgewiesene_anmeldungen": client.auth_errors,
