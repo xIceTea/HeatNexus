@@ -48,16 +48,14 @@ def probe_aus(zustand: Any, frisch: bool, fenster: bool, fremd: bool) -> heizkur
         return heizkurve.Probe(None, None, None, gueltig=False)
     a = zustand.attributes
     gueltig = frisch and zustand.state not in (*eingaben.NICHT_ERREICHBAR, "off")
-    anforderung = eingaben.zahl(a.get("heating_power"))
-    if anforderung is None and a.get("hvac_action") is not None:
-        anforderung = 100.0 if a.get("hvac_action") == "heating" else 0.0
     return heizkurve.Probe(
         eingaben.zahl(a.get("current_temperature")),
         eingaben.zahl(a.get("temperature")),
-        anforderung,
+        eingaben.waermeanforderung(a),
         gueltig=gueltig,
         fenster=fenster,
         fremdwaerme=fremd,
+        aus=zustand.state == "off",
     )
 
 
@@ -82,8 +80,11 @@ class Reihe:
     def an(self, zeit: datetime) -> bool:
         return (z := self.um(zeit)) is not None and z.state == "on"
 
-    def zahl(self, zeit: datetime) -> float | None:
-        return None if (z := self.um(zeit)) is None else eingaben.zahl(z.state)
+    def aussen(self, zeit: datetime) -> float | None:
+        """Die Außentemperatur; Fehlwerte eines defekten Fühlers fehlen wie im Betrieb."""
+        if (z := self.um(zeit)) is None:
+            return None
+        return eingaben.temperatur(z.state, eingaben.AUSSEN_BEREICH)
 
 
 @dataclass(frozen=True)
@@ -137,13 +138,13 @@ def _takte(e: Eingaben) -> Iterator[datetime]:
 def _gedaempft(e: Eingaben, aussen: Reihe) -> Iterator[float | None]:
     """Die gedämpfte AT je Takt; sie beginnt mit dem Mittel des ersten Tages, wie im Betrieb."""
     erster_tag = [
-        w for t in _takte(e) if t < e.von + heizkurve.TAG and (w := aussen.zahl(t)) is not None
+        w for t in _takte(e) if t < e.von + heizkurve.TAG and (w := aussen.aussen(t)) is not None
     ]
     mittel = sum(erster_tag) / len(erster_tag) if erster_tag else None
     stufen = None if mittel is None else (mittel, mittel)
     takt_s = TAKT.total_seconds()
     for t in _takte(e):
-        if (at := aussen.zahl(t)) is not None:
+        if (at := aussen.aussen(t)) is not None:
             stufen = eingaben.daempfen(stufen, at, takt_s, e.tau_h)
         yield None if stufen is None else stufen[1]
 
@@ -172,6 +173,7 @@ def _umfeld(e: Eingaben, r: Mapping[str, Reihe], t: datetime, at: float | None) 
         grenze_k=e.grenze_k,
         at_gedaempft=at,
         warten=warten,
+        absenkbetrieb=absenk is not None,
         zuruecksetzen=andere,
         raum_fehlt=e.raum_fehlt,
         namen=e.namen,
@@ -209,12 +211,12 @@ def zusammenfassung(
     erster, letzter, tage = f"{von:%d.%m.}", f"{bis:%d.%m.}", vorlauf.get("tage", 0)
     if ab <= jetzt:
         return (
-            f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-            "Die Automatik schreibt die Heizkurve ab sofort."
+            f"Aus dem Verlauf {erster}–{letzter} vorberechnet, {tage} von 7 Tagen gezählt. "
+            "Ab sofort stellt die Automatik die Heizkurve selbst."
         )
     return (
-        f"Aus dem Verlauf nachgespielt: {erster}–{letzter}, {tage} von 7 Tagen gezählt. "
-        f"Die Automatik schreibt die Heizkurve ab {_datum(ab)}."
+        f"Aus dem Verlauf {erster}–{letzter} vorberechnet, {tage} von 7 Tagen gezählt. "
+        f"Ab {_datum(ab)} stellt die Automatik die Heizkurve selbst."
     )
 
 

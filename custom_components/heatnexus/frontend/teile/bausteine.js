@@ -172,8 +172,9 @@ export const BausteineMixin = (Basis) =>
      * Eine Karte mit Stand im Kopf, die ein Tipp auf den Kopf auf- und zuklappt; der Zustand bleibt je `kennung` gemerkt.
      * `kopf` sind Knoten für den Stand; mit der Klasse `falt-leise` stehen sie nur an der zugeklappten Karte.
      * Ein neuer `anlass` öffnet die Karte einmal; `null` heißt: noch nicht bekannt.
+     * `offen` gilt, bis jemand die Karte auf- oder zuklappt.
      */
-    _faltkarte(karte, { kennung, titel, kopf = [], anlass = "" }) {
+    _faltkarte(karte, { kennung, titel, kopf = [], anlass = "", offen = false }) {
       const zeile = karte.querySelector(".kartenkopf");
       const inhalt = document.createElement("div");
       inhalt.className = "falt-inhalt";
@@ -200,7 +201,7 @@ export const BausteineMixin = (Basis) =>
         inhalt.hidden = !auf;
         taste.setAttribute("aria-expanded", String(auf));
       };
-      zeigen(this._faltOffen(kennung, anlass));
+      zeigen(this._faltOffen(kennung, anlass, offen));
       taste.addEventListener("click", () => {
         const auf = inhalt.hidden;
         zeigen(auf);
@@ -210,8 +211,8 @@ export const BausteineMixin = (Basis) =>
     }
 
     /** Ob eine Klappkarte offen steht. Endet der Anlass, bleibt sie offen, damit sich beim Lesen nichts schließt. */
-    _faltOffen(kennung, anlass) {
-      const alt = this._faltStaende()[kennung] || { auf: false, anlass: "" };
+    _faltOffen(kennung, anlass, offen) {
+      const alt = this._faltStaende()[kennung] || { auf: offen, anlass: "" };
       if (anlass === null || anlass === alt.anlass) return alt.auf;
       const neu = { auf: alt.auf || Boolean(anlass), anlass };
       this._faltMerken(kennung, neu);
@@ -310,7 +311,7 @@ export const BausteineMixin = (Basis) =>
       const schliessen = document.createElement("button");
       schliessen.type = "button";
       schliessen.className = "dialog-taste";
-      schliessen.textContent = this._t("Verstanden");
+      schliessen.textContent = this._t("Schließen");
       leiste.appendChild(schliessen);
 
       dialog.append(ueberschrift, inhalt, leiste);
@@ -607,7 +608,7 @@ export const BausteineMixin = (Basis) =>
 
     /**
      * Ein Fenster zum An- und Abwählen, nach Gruppen gegliedert: `gruppen` ist eine Liste aus
-     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, das Häkchen folgt `gewaehlt(wahl)`.
+     * `{ titel, zeilen: [[knoten, wahl]] }`; Antippen ruft `umschalten(wahl)`, die Häkchen folgen der Menge `gewaehlt()`.
      * Eine Gruppe mit `zu` ist eingeklappt und nennt ihre Anzahl; steht sonst nichts im Fenster, ist sie offen.
      * Mit `standard: { eigen, tun }` steht „Standard wiederherstellen“ in der Leiste, bedienbar bei eigener Wahl.
      */
@@ -645,7 +646,8 @@ export const BausteineMixin = (Basis) =>
       });
       const zurueck = standard ? knoten("button", "dialog-taste wahl-standard", this._t("Standard wiederherstellen")) : null;
       const auffrischen = () => {
-        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(gewaehlt(wahl))));
+        const an = gewaehlt();
+        alle.forEach(([zeile, wahl]) => zeile.setAttribute("aria-pressed", String(an.has(wahl))));
         if (zurueck) zurueck.disabled = !standard.eigen();
       };
       alle.forEach(([zeile, wahl]) =>

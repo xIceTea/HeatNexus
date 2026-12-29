@@ -32,10 +32,13 @@ SCHALTPUNKT_SCHEMA = vol.Schema(
 )
 
 
+# Ohne Angabe gilt jeder Tag; eine leere Liste ist ein Fehler und überschriebe die ganze Woche.
+WOCHENTAGE = vol.All([cv.string], vol.Length(min=1))
+
 # Block: Wochentage + Schaltpunkte
 BLOCK_SCHEMA = vol.Schema(
     {
-        vol.Optional("weekdays"): [cv.string],
+        vol.Optional("weekdays"): WOCHENTAGE,
         vol.Required("switch_points"): [SCHALTPUNKT_SCHEMA],
     }
 )

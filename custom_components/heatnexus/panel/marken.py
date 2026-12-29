@@ -45,7 +45,7 @@ def karten(
         zeilen = [
             _zeile(hass, eintrag)
             for eintrag in er.async_entries_for_label(registry, kennung)
-            if darf_lesen(benutzer, eintrag.entity_id)
+            if eintrag.disabled_by is None and darf_lesen(benutzer, eintrag.entity_id)
         ]
         zeilen.sort(key=lambda z: z["titel"].casefold())
         if not zeilen:
@@ -69,7 +69,9 @@ def zeilen(
     gesammelt: list[dict[str, str]] = []
     for kennung in freigegeben:
         for eintrag in er.async_entries_for_label(registry, kennung):
-            if eintrag.entity_id in gesehen or not darf_lesen(benutzer, eintrag.entity_id):
+            if eintrag.disabled_by is not None or eintrag.entity_id in gesehen:
+                continue
+            if not darf_lesen(benutzer, eintrag.entity_id):
                 continue
             gesehen.add(eintrag.entity_id)
             gesammelt.append(_zeile(hass, eintrag))

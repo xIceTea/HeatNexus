@@ -88,6 +88,13 @@ def test_laufrad_steht_auf_geraden_pixelmassen():
     assert re.search(r"\.pumpe \.rad \{ width: round\(.*, 2px\); \}", stil)
 
 
+@pytest.mark.parametrize("mass", ["--hn-markengroesse", "--hn-strang"])
+def test_pumpe_und_leitung_schrumpfen_mit_der_zeichnung(mass):
+    """Eine feste Untergrenze ließe die Pumpe in einer schmalen Karte größer als ihr Anlagenteil wirken."""
+    stil = (FRONTEND / "stil" / "schaubild.js").read_text(encoding="utf-8")
+    assert re.search(rf"{mass}: clamp\(\s*min\([\d.]+px, calc\(var\(--hn-einheit\)", stil)
+
+
 def test_gleiche_aufteilung_baut_nicht_neu(reihen):
     assert reihen["ohneNeubau"] is True
 

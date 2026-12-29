@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from .conftest import requires_ha
@@ -51,6 +53,7 @@ async def _erkennen(monkeypatch, sprache: str = "de"):
     monkeypatch.setattr(c, "_menue_ebenen", menue_ebenen)
     monkeypatch.setattr(c, "_read_menu", read_menu)
     monkeypatch.setattr(c, "_statische_adressen", statische_adressen)
+    monkeypatch.setattr(c, "geraeteinfo_holen", AsyncMock(return_value={}))
     monkeypatch.setattr(c, "_lade_geraetetexte", keine_geraetetexte)
     await c._discover()
     return c, {d["oid"]: d for d in c.devices if d.get("oid")}

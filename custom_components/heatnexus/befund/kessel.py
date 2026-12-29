@@ -36,14 +36,16 @@ BEZUG_TAGE = 2
 
 
 def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
-    """Tageszuwachs eines Zählers; Rücksprung oder unmöglicher Zuwachs zählt als Lücke."""
+    """Tageszuwachs eines Zählers; Rücksprung, unmöglicher Zuwachs und fehlende Tage davor sind Lücken."""
     werte: list[float | None] = []
-    vorher = None
+    vorher = zuletzt = None
     for t in tage:
-        jetzt = t.get(feld)
-        delta = None if jetzt is None or vorher is None else jetzt - vorher
+        jetzt, tag = t.get(feld), date.fromisoformat(t["datum"])
+        folgt = zuletzt is not None and (tag - zuletzt).days == 1
+        delta = None if jetzt is None or vorher is None or not folgt else jetzt - vorher
         werte.append(delta if delta is not None and 0 <= delta <= MAX_JE_TAG[feld] else None)
-        vorher = jetzt if jetzt is not None else vorher
+        if jetzt is not None:
+            vorher, zuletzt = jetzt, tag
     return werte
 
 

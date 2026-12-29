@@ -83,7 +83,7 @@ def _konfiguration(hass: HomeAssistant, als_karte: bool) -> dict[str, Any]:
     views = [
         uebersicht.uebersicht(anlagen, als_karte, kopf, rahmen, eigene),
         *(
-            _uebersetzt(anlage.arbeitsseite(a), buch)
+            _uebersetzt(anlage.arbeitsseite(a, badges.ausfall(a, buch(badges.VERBINDUNG))), buch)
             for a, buch in zip(anlagen, eigene, strict=True)
         ),
     ]

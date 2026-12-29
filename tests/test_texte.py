@@ -33,6 +33,25 @@ def test_jede_sprache_ist_eine_flache_zuordnung():
         assert all(isinstance(v, str) and v for v in inhalt.values()), datei.name
 
 
+def test_kein_schluessel_steht_doppelt():
+    """JSON behält still den letzten; der erste Eintrag wäre wirkungslos."""
+    doppelt: list[str] = []
+
+    def pruefen(paare: list[tuple[str, object]]) -> dict[str, object]:
+        schluessel = [k for k, _ in paare]
+        doppelt.extend(f"{datei.name}: {k}" for k in set(schluessel) if schluessel.count(k) > 1)
+        return dict(paare)
+
+    komponente = ORDNER.parent
+    for datei in (
+        *ORDNER.glob("*.json"),
+        komponente / "strings.json",
+        *(komponente / "translations").glob("*.json"),
+    ):
+        json.loads(datei.read_text(encoding="utf-8"), object_pairs_hook=pruefen)
+    assert not doppelt, sorted(doppelt)
+
+
 def test_deutsch_bleibt_ohne_woerterbuch(texte):
     """Die Quellsprache schlägt nichts nach."""
     assert texte.Woerterbuch("de")("Übersicht") == "Übersicht"
@@ -755,6 +774,21 @@ def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprac
     uebersetzt = texte.Woerterbuch(sprache).satz(eintrag)
     assert "Vorrang" not in uebersetzt, uebersetzt
     assert VORRANG_WORT[sprache].search(uebersetzt) is None, uebersetzt
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+@pytest.mark.parametrize(
+    "eintrag",
+    [
+        "Bis zum Horizont um 14:00 bleibt keine Stunde – zurück ins Programm.",
+        "Heizpause in Sicht (1 von 3): Sonne",
+        "Heizkurve −0,5 K am Spielraum.",
+        "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden.",
+    ],
+)
+def test_gespeicherte_protokolltexte_bleiben_uebersetzt(texte, sprache, eintrag):
+    """Das Protokoll behält den Wortlaut, mit dem es geschrieben wurde."""
+    assert texte.Woerterbuch(sprache).satz(eintrag) != eintrag
 
 
 def _json(pfad: Path):

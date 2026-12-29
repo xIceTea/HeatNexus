@@ -59,6 +59,12 @@ def strich() -> dict:
         "Punktspur: nächster Punkt zum Strich",
         "Räume: jeder Balken hat seine Spur",
         "Räume: Strich nur im überfahrenen Balken",
+        "Kachel: Spur ohne Anteile",
+        "Fenster: große Spur nennt ihre Anteile",
+        "Räume: jeder Balken nennt seine Anteile",
+        "Läufe: Liste offen, ältere eingeklappt",
+        "Läufe: beide Klappen behalten ihren Stand",
+        "Läufe: jede Klappe hat eine Kennung",
     ],
 )
 def test_strich_in_der_spur(strich, fall):

@@ -239,7 +239,8 @@ def entity_ids_umbenennen(
         if name != alt and not name.startswith(f"{alt} · "):
             continue
         ziel = f"{domaene}.{nachher}{objekt[len(vorher) :]}"
-        if registry.async_get(ziel) is not None:
+        # Eine Vorlage in YAML belegt eine ID, ohne im Register zu stehen.
+        if registry.async_get(ziel) is not None or not hass.states.async_available(ziel):
             continue
         registry.async_update_entity(eintrag.entity_id, new_entity_id=ziel)
         umbenannt[eintrag.entity_id] = ziel

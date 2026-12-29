@@ -302,3 +302,16 @@ def test_nachrechnen_vergleicht_jeden_tag_mit_einem_modell_der_tage_davor(h):
     assert 3 <= len(fehler) == len(bleibt) <= 7
     assert sum(fehler) / len(fehler) < 0.8 * sum(bleibt) / len(bleibt)
     assert h.nachrechnen(tage[:1], "vorlauf") == ([], [])
+
+
+def test_ohne_sonne_in_den_heizfreien_stunden_bleibt_der_gelernte_sonnengewinn(h):
+    """Im Winter pausiert der Kreis nachts; jeder Sonnengewinn passt dann gleich gut."""
+    stunden, raum = [], 21.0
+    for n in range(24 * 14):
+        nacht = n % 24 < 7
+        neu = raum - (raum - 2.0) / 60 if nacht else 21.0
+        stunden.append(h.Stunde(raum, neu, 2.0, 0.0 if nacht else 0.4, 0.0 if nacht else 20.0))
+        raum = neu
+    m = h.lernen(stunden, "vorlauf", 14, sonne_bisher=0.4)
+    assert m.sonne_k_h == 0.4
+    assert m.auskuehlzeit_h == pytest.approx(60.0, rel=0.1)

@@ -24,6 +24,7 @@ from .client.transport import schreibherkunft
 from .const import CONF_LABEL, CONF_STROMTARIF, CONF_STROMTARIF_QUELLE, DOMAIN
 from .erkennungsstand import Umzug, laufzeitdaten, systems
 from .preisabruf import tagespreise
+from .speicher import UNLESBAR, ablegen
 from .stromtarif_lauf import TAKT, Lieferung, Quelle, kategorien_lesen
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,8 +67,7 @@ def _inhalt(lieferung: Lieferung) -> dict[str, Any]:
 
 async def _sichern(lauf: Lauf) -> None:
     inhalt = _inhalt(lauf.lieferung)
-    if inhalt != lauf.gesichert:
-        await lauf.ablage.async_save(inhalt)
+    if inhalt != lauf.gesichert and await ablegen(lauf.ablage, inhalt):
         lauf.gesichert = inhalt
 
 
@@ -104,7 +104,12 @@ async def eintrag_starten(hass: HomeAssistant, entry: ConfigEntry) -> None:
         quelle = einstellung(entry, host)
         client = coordinator.client
         ablage = tagesablage(hass, entry, host)
-        gespeichert = await ablage.async_load() or {}
+        try:
+            gespeichert = await ablage.async_load() or {}
+        except UNLESBAR as fehler:
+            # Die Datei nennt die Preiskategorie, die an der Steuerung noch zurückzustellen ist.
+            _LOGGER.error("%s: Stromtarif ruht, Datei nicht lesbar: %s", host, fehler)
+            continue
         # Während des Ladens kann das Entladen begonnen haben: `eintrag_stoppen` nimmt die Läufe heraus.
         if daten.get(_LAEUFE) is not laeufe:
             return
