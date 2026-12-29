@@ -736,11 +736,12 @@ def test_ein_neuerer_messwert_ersetzt_die_rechnung_einer_spaeter_eingetragenen_l
         assert bs.bestand(bs.lieferung_bearbeiten(a.lager, 0, neu), roh(12)) == a.bestand(12)
 
 
-def test_min_am_tag_der_eingetragenen_lieferung_bucht_nicht(bs):
+@pytest.mark.parametrize("eingetragen", [49, 48])
+def test_min_vor_dem_wagen_der_eingetragenen_lieferung_bucht_nicht(bs, eingetragen):
     a = Anlage(bs)
     a.liefern(0, 3.0)
     a.melden(0, "min", False, 0.5)
-    a.liefern(49, 4.0)
+    a.liefern(eingetragen, 4.0)
     a.melden(49.1, "min", True, 0.5)
     assert a.bestand(49) == pytest.approx(4.55)
     a.melden(49.3, "min", False, 0.5)

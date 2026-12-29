@@ -479,8 +479,8 @@ def _min_buchen(
     letzte = (lager.get("lieferungen") or [{}])[-1]
     if fehlt and wechsel.davor < lagersensor.TAG:
         return lager
-    if (letzte.get("menge") or 0) > 0 and letzte["tag"] >= heute.isoformat():
-        # Die Lieferung steht schon da, der Wagen kommt noch; gebucht ginge sie verloren.
+    if (letzte.get("menge") or 0) > 0 and letzte["tag"] >= _vortag(heute.isoformat()):
+        # Die Lieferung steht schon da, auch seit gestern, der Wagen kommt noch; gebucht ginge sie verloren.
         return lager
     voll, voll_seit = _voll(lager)
     verbrauch = roh()
