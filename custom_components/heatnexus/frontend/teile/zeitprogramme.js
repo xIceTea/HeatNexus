@@ -67,6 +67,8 @@ const LAUFZEIT =
 const PAUSE_TEMPERATUR =
   "Nach der Ausschaltzeit startet die Pumpe auch dann, wenn die Zirkulation noch warm genug ist. Bei 0 Minuten zählt nur die Temperatur.";
 
+const LAUFZEIT_KURZ = { Einschaltzeit: "{dauer} ein", Ausschaltzeit: "{dauer} aus" };
+
 /** Ein Programm ohne Schaltzeit braucht nur eine Zeile. */
 const istLeer = (bloecke) => bloecke.every((block) => !block.punkte.length);
 
@@ -485,17 +487,36 @@ export const ZeitprogrammeMixin = (Basis) =>
     return knoten;
   }
 
-  /** Lauf und Pause der Zirkulationspumpe; ohne Freigabe der Serviceebene stehen dort nur die Werte. */
+  /** Lauf und Pause der Zirkulationspumpe, zugeklappt mit beiden Zeiten; ohne Freigabe nur zum Ansehen. */
   _laufzeiten(programm) {
     if (!programm.laufzeiten) return null;
+    const schluessel = `laufzeit:${programm.entity}`;
+    const stand = document.createElement("span");
+    stand.className = "zp-tagname";
+    this._bindungen.push(() => {
+      stand.textContent = programm.laufzeiten
+        .map(({ entity, titel }) => this._tMit(LAUFZEIT_KURZ[titel], { dauer: this._text(entity).replace(/[.,]0(?=\D|$)/, "") }))
+        .join(", ");
+    });
+    const erklaerung = document.createElement("p");
+    erklaerung.className = "zp-vortag";
+    erklaerung.textContent = this._t(programm.art === "wasser" ? PAUSE_TEMPERATUR : LAUFZEIT);
+    const inhalt = document.createElement("div");
+    inhalt.append(...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)), erklaerung);
+    const zeigen = () => {
+      const offen = this._istAuf(schluessel);
+      inhalt.hidden = !offen;
+      zeile.setAttribute("aria-expanded", String(offen));
+      zeile.classList.toggle("offen", offen);
+    };
+    const zeile = this._klappzeile("Pumpenlaufzeit", stand, () => {
+      this._klappen(schluessel);
+      zeigen();
+    });
+    zeigen();
     const knoten = document.createElement("div");
-    const titel = document.createElement("div");
-    titel.className = "zp-abschnitt zp-laufzeiten";
-    const wort = document.createElement("span");
-    wort.textContent = this._t("Pumpenlaufzeit");
-    const erklaerung = programm.art === "wasser" ? PAUSE_TEMPERATUR : LAUFZEIT;
-    titel.append(wort, this._fragezeichen("Pumpenlaufzeit", () => erklaerung));
-    knoten.append(titel, ...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)));
+    knoten.className = "zp-laufzeiten";
+    knoten.append(zeile, inhalt);
     return knoten;
   }
 
@@ -732,21 +753,27 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /** Eine Zeile zum Aufklappen: heute „Schaltzeiten“ mit den Tagen, sonst die Tage mit einem schmalen Balken. */
   _tageszeile(reihe, grenzen, { heute, sprache }, umschalten) {
-    const t = this._t.bind(this);
-    const zeile = document.createElement("div");
-    zeile.className = heute ? "zp-zeile heute" : "zp-zeile";
-    zeile.setAttribute("role", "button");
-    zeile.tabIndex = 0;
     const tag = document.createElement("span");
     tag.className = "zp-tagname";
     tag.textContent = reihe.text;
-    if (heute) {
-      const wort = document.createElement("span");
-      wort.className = "zp-zeilenwort";
-      wort.textContent = t("Schaltzeiten");
-      zeile.append(wort, tag);
-    } else zeile.append(tag, this._zeilenBalken(reihe, grenzen, this._sprachcode(sprache)));
-    zeile.appendChild(this._symbolKnoten("mdi:chevron-down", "zp-pfeil"));
+    if (heute) return this._klappzeile("Schaltzeiten", tag, umschalten);
+    return this._aufklappbar("zp-zeile", [tag, this._zeilenBalken(reihe, grenzen, this._sprachcode(sprache))], umschalten);
+  }
+
+  /** Eine Klappzeile mit einem Wort vorn und dem kurzen Stand dahinter. */
+  _klappzeile(titel, stand, umschalten) {
+    const wort = document.createElement("span");
+    wort.className = "zp-zeilenwort";
+    wort.textContent = this._t(titel);
+    return this._aufklappbar("zp-zeile heute", [wort, stand], umschalten);
+  }
+
+  _aufklappbar(klasse, inhalt, umschalten) {
+    const zeile = document.createElement("div");
+    zeile.className = klasse;
+    zeile.setAttribute("role", "button");
+    zeile.tabIndex = 0;
+    zeile.append(...inhalt, this._symbolKnoten("mdi:chevron-down", "zp-pfeil"));
     zeile.addEventListener("click", umschalten);
     zeile.addEventListener("keydown", (ereignis) => {
       if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
@@ -1148,18 +1175,25 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _zeileAuf(programm, reihe) {
-    return !!this._zpAuf && this._zpAuf.has(zeilenSchluessel(programm, reihe));
+    return this._istAuf(zeilenSchluessel(programm, reihe));
+  }
+
+  _istAuf(schluessel) {
+    return !!this._zpAuf && this._zpAuf.has(schluessel);
+  }
+
+  _klappen(schluessel) {
+    if (!this._zpAuf) this._zpAuf = new Set();
+    if (!this._zpAuf.delete(schluessel)) this._zpAuf.add(schluessel);
   }
 
   /** Eine Zeile auf- oder zuklappen; mit ihr schließt auch ihr Editor. */
   _zeileUmschalten(programm, reihe, ereignis = null) {
-    if (!this._zpAuf) this._zpAuf = new Set();
     const schluessel = zeilenSchluessel(programm, reihe);
     const editor = this._zeileOffen(programm, reihe);
     if (editor) this._zpOffen = null;
     if (this._zpBenennen === programm.entity) this._zpBenennen = null;
-    if (editor || this._zpAuf.has(schluessel)) this._zpAuf.delete(schluessel);
-    else this._zpAuf.add(schluessel);
+    if (!editor || this._istAuf(schluessel)) this._klappen(schluessel);
     this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
   }
 

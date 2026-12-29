@@ -912,8 +912,9 @@ export const BefundMixin = (Basis) =>
         const spanne = a.frueh ? ` ${this._t("Die Spanne reicht von 5\u202f°C kälteren bis zu 3\u202f°C milderen Tagen.")}` : "";
         return leise(this._t(satz) + spanne);
       }
-      if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
-      return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
+      const zugleich = a.zugleich ? `${this._t("Der Kessel meldet die Hauptreinigung zusammen mit „Asche entleeren“.")} ` : "";
+      const grundlage = a.vorjahr ? "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs." : "Die Vorschau beruht auf den letzten 14 Tagen.";
+      return leise(zugleich + this._t(grundlage));
     }
 
     /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */

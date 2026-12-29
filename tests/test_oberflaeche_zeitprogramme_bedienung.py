@@ -421,6 +421,9 @@ def test_das_warmwasserprogramm_gilt_nicht_bei_einer_sperrenden_wahl(befund):
 def test_die_laufzeit_der_zirkulationspumpe_steht_beim_programm(befund):
     """Ohne Freigabe der Serviceebene sind die Zeiten Sensoren und stehen nur als Wert da."""
     zeiten = _abschnitt(befund, "laufzeiten")
+    assert zeiten["zu"]["text"] == "Pumpenlaufzeit5\u202fmin ein, 30\u202fmin aus"
+    assert (zeiten["zu"]["offen"], zeiten["zu"]["verborgen"]) == ("false", True)
+    assert zeiten["auf"] == {"offen": "true", "verborgen": False}
     assert zeiten["werte"] == ["5", "30"]
     assert zeiten["aufrufe"] == [
         {"dienst": "number.set_value", "angaben": {"entity_id": "number.aus", "value": 20}}

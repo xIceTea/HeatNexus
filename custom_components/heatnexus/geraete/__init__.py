@@ -54,6 +54,7 @@ KANNFELDER = (
     "VERBRAUCHER_ABSTAND",
     "ROLLEN",
     "MODELLE_JE_KLASSE",
+    "BRENNERPHASEN_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
     "NUR_LESEN_AUF_ZEIT",
@@ -354,6 +355,13 @@ OHNE_BEHAELTER: dict[int, dict] = {
 }
 FUELLGRAD: dict[int, str] = {
     m.FCT_TYPE: m.FUELLGRAD for m in MODULE if getattr(m, "FUELLGRAD", None)
+}
+
+# Brennerphasen, die an einer Geräteklasse etwas anderes heißen als in `BRENNERPHASEN`.
+BRENNERPHASEN_JE_KLASSE: dict[str, dict[int, str]] = {
+    klasse: phasen
+    for m in MODULE
+    for klasse, phasen in getattr(m, "BRENNERPHASEN_JE_KLASSE", {}).items()
 }
 
 # Was der Befund je Baureihe auswertet: Pflege, Abgaswächter, Brennstoff, Wärmepumpe.
