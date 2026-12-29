@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -224,3 +225,43 @@ def test_vorrangtage_zaehlen_die_letzten_drei_tage(eingaben):
     }
     assert eingaben.vorrang_tage(minuten, heute, 15.0) == 2
     assert eingaben.vorrang_tage({}, heute, 15.0) == 0
+
+
+@pytest.mark.parametrize("wert", ["85", "85.0", "-127", "nan", "inf"])
+def test_fehlerwert_eines_fuehlers_zaehlt_als_fehlend(eingaben, wert):
+    assert eingaben.raum_messung("sensor.bad", wert, {}) is None
+    assert eingaben.raum_messung("climate.bad", "heat", {"current_temperature": wert}) is None
+    assert eingaben.temperatur(wert, eingaben.AUSSEN_BEREICH) is None
+
+
+@pytest.mark.parametrize("wert", ["0", "-5", "14.5", "35"])
+def test_kalter_raum_bleibt_ein_messwert(eingaben, wert):
+    """Ein ausgekühlter Raum muss die Sicherheit auslösen, auch bei 0 °C."""
+    assert eingaben.raum_messung("sensor.bad", wert, {}).ist == float(wert)
+
+
+@pytest.mark.parametrize(
+    ("tag", "stunden"), [((2026, 3, 29), 5), ((2026, 10, 25), 7)], ids=["fruehjahr", "herbst"]
+)
+def test_ein_lauf_ueber_die_zeitumstellung_zaehlt_echte_minuten(eingaben, tag, stunden):
+    berlin = ZoneInfo("Europe/Berlin")
+    lauf = eingaben.Lauf("2000-01-01", 0.0, datetime(*tag, tzinfo=berlin) - timedelta(hours=2))
+    um_sechs = datetime(*tag, 6, tzinfo=berlin)
+    lauf = eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=True)
+    assert eingaben.lauf_minuten(lauf, um_sechs) == stunden * 60
+    assert eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=False).minuten == stunden * 60
+
+
+def test_ein_schritt_eines_groben_fuehlers_ist_kein_offenes_fenster(eingaben):
+    assert eingaben.temperatursturz([(0.0, 21.0), (300.0, 21.0), (600.0, 20.5)], 3.0) is False
+    assert eingaben.temperatursturz([(0.0, 21.0), (300.0, 20.5), (600.0, 20.0)], 3.0) is True
+
+
+def test_die_aufheizrate_von_better_thermostat_ist_keine_anforderung(eingaben):
+    rate = {"heating_power": 0.03}
+    assert eingaben.waermeanforderung({**rate, "hvac_action": "heating"}) == 100.0
+    assert eingaben.waermeanforderung({**rate, "hvac_action": "idle"}) == 0.0
+    assert eingaben.waermeanforderung(rate) is None
+    # Ein geschlossenes Ventil meldet bei tado 0 %.
+    assert eingaben.waermeanforderung({"heating_power": 0, "hvac_action": "heating"}) == 0.0
+    assert eingaben.waermeanforderung({"heating_power": 45}) == 45.0

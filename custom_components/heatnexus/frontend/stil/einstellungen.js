@@ -8,7 +8,7 @@ export const EINSTELLUNGEN = `
   .es-kopf h1 { margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; line-height: 1.25; outline: none; }
   .es-kopf .unterzeile { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); }
   .es-ansicht { flex: none; }
-  .es-ansicht button { width: 44px; min-height: 44px; padding: 0; --mdc-icon-size: 20px; }
+  .es-ansicht button { width: 44px; padding: 0; --mdc-icon-size: 20px; }
   .es-koerper {
     display: flex; flex-direction: column; gap: 16px;
     box-sizing: border-box; width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 16px 24px;
@@ -60,7 +60,8 @@ export const EINSTELLUNGEN = `
   }
 
   /* Liste: je Bereich eine Zeile mit dem Stand rechts. */
-  .es-koerper .es-liste { padding: 6px; }
+  /* Die getönte Zeile reicht über den Text hinaus, der wie in jeder Karte einrückt. */
+  .es-liste > .es-listenzeile { width: calc(100% + 20px); margin: 0 -10px; }
   .es-listenzeile, .es-weiter {
     display: flex; align-items: center; gap: 4px 10px; width: 100%; min-height: 52px;
     border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -77,7 +78,7 @@ export const EINSTELLUNGEN = `
   }
 
   /* Karte und Zeilen eines Bereichs. */
-  .es-koerper .es-karte { padding-top: 8px; padding-bottom: 8px; outline: none; scroll-margin-top: var(--hn-leiste); }
+  .es-koerper .es-karte { outline: none; scroll-margin-top: var(--hn-leiste); }
   .es-kartenkopf h3 { flex: 1; margin: 0; font-size: var(--hn-schrift-17); font-weight: 600; opacity: 1; color: inherit; }
   .es-koerper .es-kartenkopf { display: flex; align-items: center; min-height: 44px; margin: 0; }
   .es-karte.klappkarte[open] > summary { margin-bottom: 0; }
@@ -103,7 +104,6 @@ export const EINSTELLUNGEN = `
   .es-wert.verbunden { color: var(--hn-gut); }
   .es-wert.nicht_verbunden { color: var(--hn-fehler); }
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
-  .es-koerper .es-vorlage { padding-top: 8px; padding-bottom: 8px; }
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
@@ -131,16 +131,12 @@ export const EINSTELLUNGEN = `
 
   .es-schalter { justify-content: flex-end; width: 52px; height: 44px; }
   .es-segment { flex: none; max-width: 100%; }
-  .es-segment button, .es-dialog .dialog-taste { min-height: 44px; }
+  .es-dialog .dialog-taste { min-height: 44px; }
   .es-segment button[aria-checked="true"] {
     background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
   }
-  .es-eingabe {
-    box-sizing: border-box; width: 260px; max-width: 100%; min-height: 44px; padding: 8px 10px;
-    border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-feld);
-    background: var(--hn-flaeche); color: inherit; font: inherit; font-size: var(--hn-schrift-14);
-  }
+  .es-eingabe { width: 260px; max-width: 100%; }
   .es-eingabe option { background: var(--hn-karte); color: var(--hn-text); }
   .es-eingabe[aria-invalid="true"] { border-color: var(--hn-fehler); box-shadow: 0 0 0 1px var(--hn-fehler); }
   .es-eingabehuelle { max-width: 100%; }
@@ -210,6 +206,7 @@ export const EINSTELLUNGEN = `
 
   /* Karte „Erster Start“ über der Übersicht. */
   .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
+  .erster-start-laedt { margin: 16px 16px 0; }
   .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
   .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; opacity: 1; color: inherit; }
   .erster-start-fragen { display: grid; gap: 0 32px; }
@@ -223,7 +220,6 @@ export const EINSTELLUNGEN = `
   /* Mehrfachwahl. */
   .es-haken { display: flex; flex-direction: column; }
   .es-hakenzeile { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--hn-schrift-14); cursor: pointer; overflow-wrap: anywhere; }
-  .es-hakenzeile input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--hn-akzent); }
   .es-gruppe { margin: 12px 0 2px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft); }
   .es-klappliste > summary {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; min-height: 44px; padding: 8px 12px;

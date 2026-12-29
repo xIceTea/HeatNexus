@@ -309,9 +309,33 @@ const LIEFERUNGEN = {
   faelle.push("Bestand: Vorgabe gerechnet, Zahl auf den Vorrat");
 }
 
+for (const [eingabe, erwartet] of [[null, 4.764], ["4.735", 4.735]]) {
+  const { element, gerufen } = oeffnen({ ...BRENNSTOFF_T, angaben: { einheit: "t", bestand: 4.764 } }, "Anpassen");
+  taste(element.shadowRoot, "Im Lager").ausloesen("click");
+  const vorrat = feldZu(element, "Vorrat");
+  if (vorrat.value !== "4.8") throw new Error(`Vorgabe ${vorrat.value} statt einer Nachkommastelle`);
+  if (eingabe !== null) vorrat.value = eingabe;
+  await speichern(element);
+  if (gerufen.length !== 1 || gerufen[0].daten.value !== erwartet) throw new Error(JSON.stringify(gerufen));
+  faelle.push(`Bestand: eine Stelle als Vorgabe, gespeichert ${erwartet}`);
+}
+
 {
   const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
-  const feld = felder(element)[0];
+  felder(element)[0].value = "2026-09-15";
+  await speichern(element);
+  const ruf = gerufen[0];
+  if (gerufen.length !== 1 || ruf.bereich !== "date" || ruf.daten.entity_id !== DATUM || ruf.daten.date !== "2026-09-15") {
+    throw new Error(JSON.stringify(gerufen));
+  }
+  faelle.push("Datum: ein weiterer Tag lässt den eingetragenen stehen");
+}
+
+{
+  const { element, gerufen } = oeffnen(MIT_QUITTUNG, "Letzter Tag", BEREIT);
+  taste(element.shadowRoot, "Ändern").ausloesen("click");
+  if (element.shadowRoot.querySelector(".dialog-text").textContent !== "Der neue Tag ersetzt den 24.10.2026.") throw new Error("Hinweis fehlt");
+  const feld = felder(element)[1];
   if (feld.value !== "2026-10-24") throw new Error(`Vorgabe ${feld.value}`);
   feld.value = "2026-11-01";
   await speichern(element);
@@ -424,8 +448,19 @@ const LIEFERUNGEN = {
 }
 
 {
+  // Ohne eingetragenen Vorrat steht keine leere Kachel in der Übersicht; „+ Wert“ bietet sie weiter an.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "BioWIN", befunde: [] };
+  const stelle = (b) => ({ abschnitt, b: { art: "brennstoff", ...b }, anlageId: "a", gruppe: "a|brennstoff" });
+  const ohne = element._imBlickVorgabe([stelle({ status: "braucht_daten", grund: "vorrat", wert: null, angaben: {} })]);
+  const mit = element._imBlickVorgabe([stelle({ status: "unauffaellig", stufe: "belastbar", wert: 40, angaben: { bestand: 3 } })]);
+  if (ohne.length !== 0 || mit.length !== 1) throw new Error(JSON.stringify([ohne, mit]));
+  faelle.push("Im Blick: Vorrat erst, wenn einer eingetragen ist");
+}
+
+{
   // Vor der ersten Befüllung kennt die Karte die Lagereinheit trotzdem; Säcke gehen auch dann.
-  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Anpassen");
+  const { element } = oeffnen({ art: "brennstoff", grund: "vorrat", angaben: { einheit: "t" }, eingabe: { art: "vorrat", entity: VORRAT } }, "Lieferung eintragen");
   if (!taste(element.shadowRoot, "Säcke")) throw new Error("keine Säcke vor der ersten Befüllung");
   faelle.push("Erste Befüllung: Säcke ohne bekannten Vorrat");
 }
@@ -552,7 +587,7 @@ const danach = (element) => element.shadowRoot.querySelectorAll(".befund-danach"
   for (const [b, states] of [[MIT_QUITTUNG, {}], [MIT_QUITTUNG, { [QUITTUNG]: { state: "unavailable", attributes: {} } }], [{ ...PFLEGE, angaben: { rest_h: 900 } }, BEREIT]]) {
     const { element, gerufen } = oeffnen(b, "Erledigt", states);
     if (taste(element.shadowRoot, "Zurücksetzen")) throw new Error("Zurücksetzen ohne Taste angeboten");
-    if (!dialogtext(element).includes("Den Zähler am Kessel bitte dort zurücksetzen.")) throw new Error(dialogtext(element));
+    if (!dialogtext(element).includes("Bitte setze auch den Zähler am Kessel zurück.")) throw new Error(dialogtext(element));
     await speichern(element);
     if (gerufen.length !== 1 || gerufen[0].bereich !== "date" || gerufen[0].daten.entity_id !== DATUM) throw new Error(JSON.stringify(gerufen));
   }
@@ -975,6 +1010,19 @@ const MIT_LAGERRAUM = {
 }
 
 {
+  // Nur der Vorrat ist eine Kachel; Werte der Steuerung stehen als Zeilen darunter.
+  const { element } = panelBauen();
+  const abschnitt = { art: "brennstoff", kennung: "k", titel: "PuroWIN" };
+  const b = { art: "brennstoff", status: "braucht_daten", grund: "vorrat", angaben: { einheit: "Srm" } };
+  const brennstoff = [{ entity: "sensor.verbrauch", titel: "Verbrauch seit Befüllung", geraet: "k", teil: "PuroWIN" }];
+  const karte = element._wartungBrennstoff([{ art: "brennstoff", name: "PuroWIN", stellen: [{ abschnitt, b, anlageId: "a" }] }], { brennstoff });
+  const zeilen = karte.querySelectorAll(".status-zeile");
+  if (karte.querySelectorAll(".befund-kachel").length !== 1 || zeilen.length !== 1) throw new Error(karte.textContent);
+  if (!zeilen[0].textContent.includes("Verbrauch seit Befüllung")) throw new Error(zeilen[0].textContent);
+  faelle.push("Karte Brennstoff: Werte der Steuerung als Zeilen");
+}
+
+{
   // Ohne Ergebnis steht der Fortschritt statt des Grunds; ohne Tagesziel der kurze Grund.
   const { element } = panelBauen();
   const abschnitt = { art: "kessel", kennung: "k", titel: "PuroWIN" };
@@ -982,7 +1030,7 @@ const MIT_LAGERRAUM = {
   const mit = kachel({ fortschritt: { stand: 5, ziel: 7, art: "heiztage" } });
   if (!mit.querySelector(".fortschritt-balken") || !mit.textContent.includes("5 von 7 Heiztagen") || mit.querySelector(".befund-kachelgrund")) throw new Error(mit.textContent);
   const ohne = kachel({ grund: "sockel" });
-  if (ohne.querySelector(".fortschritt") || ohne.querySelector(".befund-kachelgrund").textContent !== "Keine Wärme über dem Sockel") throw new Error(ohne.textContent);
+  if (ohne.querySelector(".fortschritt") || ohne.querySelector(".befund-kachelgrund").textContent !== "Zuletzt kaum geheizt") throw new Error(ohne.textContent);
   faelle.push("Ohne Ergebnis: Fortschritt oder kurzer Grund");
 }
 

@@ -87,6 +87,16 @@ def test_die_karte_beschriftet_eigene_zustaende_wie_das_panel():
 
 
 @requires_ha()
+@pytest.mark.parametrize(
+    ("sprache", "text"), [("de", "Teilgefüllt"), ("en", "Partly filled"), ("nl", "Deels gevuld")]
+)
+def test_der_vorratsbehaelter_nennt_seinen_namen_nicht_doppelt(sprache, text):
+    from custom_components.heatnexus.texte import Woerterbuch
+
+    assert Woerterbuch(sprache).zustaende["vorratsbehaelter"]["teilgefuellt"] == text
+
+
+@requires_ha()
 def test_die_karte_holt_die_zustandstexte_der_gemeinsamen_sprache():
     from unittest.mock import MagicMock, patch
 

@@ -261,6 +261,16 @@ def test_die_karte_behaelt_nach_einem_fehler_ihr_bild_und_fragt_spaeter_neu(durc
     assert durchlauf["karteNachgeholt"] == [2, False]
 
 
+def test_ein_alter_oder_unlesbarer_aufbau_haelt_die_karte_nicht_auf(durchlauf):
+    """Bis 1.17 stand der Kessel eines Speichers als einzelner Text im gemerkten Aufbau."""
+    assert durchlauf["alterAufbau"] == [1, True]
+    assert durchlauf["unlesbarerAufbau"] == [1, True]
+
+
+def test_die_karte_holt_fehlende_texte_nach(durchlauf):
+    assert durchlauf["texteNachgeholt"] == [2, True]
+
+
 def test_die_karte_fragt_nach_einer_leeren_antwort_spaeter_neu(durchlauf):
     assert durchlauf["bildNachLeererAntwort"] is True
     assert durchlauf["nachLeererAntwort"] == [2, True]
@@ -432,6 +442,11 @@ def test_die_ueberlagerungen_folgen_dem_farbsatz(durchlauf):
     assert durchlauf["schichtungOhneDunkelwert"] is True
 
 
+def test_das_rohr_am_mischer_folgt_der_vorlauftemperatur(durchlauf):
+    """Ohne Vorlauf gilt die Stellung von 50 %, mit 65 °C ist das Rohr ganz warm."""
+    assert durchlauf["stutzenNachVorlauf"] == [50, 100]
+
+
 # ---------------------------------------------------------------------------
 # Eigene Werteauswahl
 # ---------------------------------------------------------------------------
@@ -556,7 +571,7 @@ def test_der_editor_belegt_die_ueberschriften_in_der_sprache_vor(durchlauf):
 
 def test_ein_geleertes_feld_blendet_die_ueberschrift_aus(durchlauf):
     """Das Textfeld meldet ein geleertes Feld ohne Wert; die Karte blendet nur bei leerem Text aus."""
-    assert durchlauf["titelGeleert"] == ["", "Werte"]
+    assert durchlauf["titelGeleert"] == ["", None]
 
 
 def test_ein_wert_aus_beiden_listen_steht_einmal_in_der_karte(durchlauf):
@@ -572,6 +587,27 @@ def test_das_symbol_der_anlage_wird_nicht_als_eigene_angabe_gespeichert(durchlau
         "eigenes": True,
         "ohneSymbole": None,
     }
+
+
+def test_der_editor_behaelt_yaml_angaben_und_speichert_keine_vorbelegung(durchlauf):
+    """Eine gespeicherte Vorbelegung bliebe nach einem Sprachwechsel in der alten Sprache stehen."""
+    bewahrt = durchlauf["editorBewahrt"]
+    assert durchlauf["editorWerte"] == {
+        "unberuehrt": True,
+        "abgewaehlt": {durchlauf["editorWerteTeil"]: []},
+    }
+    assert bewahrt["zeilen"] == {
+        "aufbau": "name_links",
+        "teil": "aus",
+        "symbol": "an",
+        "einheit": False,
+        "klick": False,
+        "farbe": "red",
+    }
+    assert bewahrt["vorbelegt"] is None
+    assert bewahrt["eigen"] == "Keller"
+    assert bewahrt["neu"] == "Messwerte"
+    assert bewahrt["geleert"] == ""
 
 
 def test_die_leertaste_oeffnet_eine_zeile_ohne_zu_blaettern(durchlauf):

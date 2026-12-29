@@ -533,6 +533,22 @@ async def test_ein_fehler_beim_zaehlen_verdeckt_die_abgewiesene_anmeldung_nicht(
         await coordinator._async_update_data()
 
 
+async def test_nach_einem_ausfall_erfahren_die_zuhoerer_vom_abgelehnten_passwort(hass):
+    from homeassistant.exceptions import ConfigEntryAuthFailed
+    from homeassistant.helpers.update_coordinator import UpdateFailed
+
+    coordinator = koordinator(hass, budget_bauen(hass))
+    coordinator.last_update_success, coordinator.last_exception = False, UpdateFailed("weg")
+    coordinator.client.auth_errors = 99
+    gesehen = []
+    abmelden = coordinator.async_add_listener(lambda: gesehen.append(coordinator.last_exception))
+    for _ in range(2):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    abmelden()
+    assert [type(fehler) for fehler in gesehen] == [ConfigEntryAuthFailed]
+
+
 def test_diagnose_export_nennt_das_zugriffsprotokoll(hass):
     from custom_components.heatnexus import diagnostics
 

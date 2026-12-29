@@ -142,38 +142,59 @@ async def test_ein_nachtrag_steht_mit_zeit_benutzer_und_beiden_staenden_da(
     assert neu["zurueck"] is None
 
 
-async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage):
+def _zaehler(hass, anlage, benutzer: str | None):
     from homeassistant.core import Context
 
     from custom_components.heatnexus.sensor import WindhagerGenericSensor
 
     beschreibung = anlage.s.koordinator.data["devices"][1]
     entity = WindhagerGenericSensor(anlage.s.koordinator, beschreibung)
-    entity.async_set_context(Context(user_id="abc"))
-    await entity.async_zaehler_nachtragen(9400)
-    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == "abc"
+    entity.hass = hass
+    entity.async_set_context(Context(user_id=benutzer))
+    return entity
+
+
+async def test_die_entitaet_meldet_den_benutzer_des_dienstaufrufs(hass, anlage, hass_admin_user):
+    await _zaehler(hass, anlage, hass_admin_user.id).async_zaehler_nachtragen(9400)
+    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["benutzer"] == hass_admin_user.id
+
+
+@pytest.mark.parametrize("felder", [{"wert": 9400}, {"dazu": 8200}])
+async def test_nur_ein_administrator_traegt_nach(hass, anlage, hass_read_only_user, felder):
+    """Zurücknehmen darf auch nur er; ein gelöschter Benutzer zählt wie einer ohne Recht."""
+    from homeassistant.exceptions import Unauthorized
+
+    for benutzer in (hass_read_only_user.id, "geloescht"):
+        with pytest.raises(Unauthorized):
+            await _zaehler(hass, anlage, benutzer).async_zaehler_nachtragen(**felder)
+    assert anlage.s.gesendet == []
+
+
+async def test_eine_automation_traegt_ohne_benutzer_nach(hass, anlage):
+    await _zaehler(hass, anlage, None).async_zaehler_nachtragen(9400)
+    assert anlage.s.gesendet == ["9400"]
 
 
 async def test_die_ruecknahme_behaelt_gezaehltes_und_geht_je_nachtrag_einmal(
     hass, hass_ws_client, hass_admin_user, anlage
 ):
     await anlage.s.nachtragen("9400")
-    anlage.s.stand = "9457"
+    anlage.s.stand = "9402"
     client = await hass_ws_client(hass)
     [nachtrag] = await _liste(client)
 
     antwort = await _zurueck(client, nachtrag["zeit"])
     assert antwort["success"], antwort
-    assert anlage.s.stand == "1257"
+    assert anlage.s.stand == "1202"
     [erledigt] = antwort["result"]["zaehler"]["sensor.stunden"]
     assert erledigt["zurueck"] and erledigt["zurueck_benutzer"] == hass_admin_user.name
-    assert anlage.s.koordinator.data["oids"][STUNDEN] == "1257"
+    assert anlage.s.koordinator.data["oids"][STUNDEN] == "1202"
 
     # Der Zähler läuft lange weiter: Der Stand passte wieder, zurückgenommen ist er trotzdem.
     anlage.s.stand = "9900"
     antwort = await _zurueck(client, nachtrag["zeit"])
     assert antwort["error"]["translation_key"] == "nachtrag_nicht_offen"
-    assert anlage.s.gesendet == ["9400", "1257"]
+    assert anlage.s.gesendet == ["9400", "1202"]
 
 
 async def test_zurueckgenommen_wird_der_neueste_zuerst(hass, hass_ws_client, anlage):
@@ -196,13 +217,13 @@ async def test_zwei_gleichzeitige_ruecknahmen_ziehen_den_sprung_einmal_ab(hass, 
     from custom_components.heatnexus.befund.nachtraege import zuruecknehmen
 
     await anlage.s.nachtragen("1300")
-    anlage.s.stand = "1500"
+    anlage.s.stand = "1302"
     zeit = anlage.sammler.archiv.offener_nachtrag(STUNDEN)["zeit"]
     ergebnisse = await asyncio.gather(
         *(zuruecknehmen(anlage.sammler, STUNDEN, zeit, Context()) for _ in range(2)),
         return_exceptions=True,
     )
-    assert anlage.s.stand == "1400"
+    assert anlage.s.stand == "1202"
     assert [getattr(e, "translation_key", None) for e in ergebnisse] == [
         None,
         "nachtrag_nicht_offen",
@@ -420,17 +441,16 @@ async def test_ohne_gesicherten_beginn_wird_nichts_geschrieben(hass, anlage, mon
 async def test_nach_einem_neustart_zieht_ein_zweiter_versuch_nicht_noch_einmal_ab(
     hass, anlage, monkeypatch, still
 ):
-    """Der kleine Sprung passte sonst mehrmals: 9000 bleibt über jedem nachgetragenen Stand."""
     await anlage.s.nachtragen("1300")
-    anlage.s.abrufen(anlage.sammler, "9000")
+    anlage.s.abrufen(anlage.sammler, "1301")
     anlage.s.nimmt_an = False
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_bestaetigt"
 
-    await _neustart(hass, monkeypatch, anlage, "9001", still)
+    await _neustart(hass, monkeypatch, anlage, "1302", still)
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_ungeklaert"
     assert anlage.s.gesendet == []
 
-    anlage.s.abrufen(anlage.sammler, "8901")
+    anlage.s.abrufen(anlage.sammler, "1202")
     nachtrag = anlage.sammler.archiv.nachtraege[STUNDEN][0]
     assert nachtrag["zurueck_benutzer"] == "abc"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
@@ -480,6 +500,8 @@ async def test_mit_der_ungeklaerten_ruecknahme_faellt_auch_der_neubeginn_auf(
     anlage.s.nimmt_an = False
     await _zuruecknehmen(anlage.sammler)
     _eine_stunde_spaeter(monkeypatch)
+    # Ein kleinerer Stand gilt erst mit der zweiten Lesung.
+    anlage.s.abrufen(anlage.sammler, stand)
     anlage.s.abrufen(anlage.sammler, stand)
     aelter, neuer = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert "verfallen" in neuer and "begonnen" not in neuer
@@ -601,9 +623,10 @@ async def test_nachtrag_und_ruecknahme_stehen_sofort_im_speicher(hass, hass_stor
 async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_client, anlage):
     """Der neue Zähler läuft später wieder über den nachgetragenen Stand."""
     await anlage.s.nachtragen("1300")
-    anlage.s.abrufen(anlage.sammler, "5000")
-    anlage.s.abrufen(anlage.sammler, "4999")
-    anlage.s.abrufen(anlage.sammler, "9000")
+    anlage.s.abrufen(anlage.sammler, "1302")
+    anlage.s.abrufen(anlage.sammler, "1301")
+    anlage.s.abrufen(anlage.sammler, "1301")
+    anlage.s.abrufen(anlage.sammler, "1302")
     [nachtrag] = await _liste(await hass_ws_client(hass))
     assert nachtrag["verfallen"] and nachtrag["zurueck"] is None
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
@@ -612,32 +635,41 @@ async def test_faellt_der_stand_verfallen_die_offenen_nachtraege(hass, hass_ws_c
 
 async def test_auch_ohne_abruf_faellt_der_neubeginn_bei_der_ruecknahme_auf(hass, anlage):
     await anlage.s.nachtragen("1300")
-    anlage.s.abrufen(anlage.sammler, "5000")
-    anlage.s.stand = "3000"
+    anlage.s.abrufen(anlage.sammler, "1302")
+    anlage.s.stand = "1301"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_passt_nicht"
-    anlage.s.stand = "6000"
+    anlage.s.stand = "1302"
     assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
     assert anlage.s.gesendet == ["1300"]
 
 
-@pytest.mark.parametrize("sprung", [8200, 5000], ids=["echt", "von_hand_geaendert"])
-async def test_ein_nachtrag_aus_der_speicherdatei_laesst_sich_nicht_abziehen(
-    hass, hass_ws_client, hass_storage, anlage, monkeypatch, sprung
+async def test_auch_nach_einem_neustart_laesst_sich_ein_nachtrag_abziehen(
+    hass, hass_ws_client, anlage, monkeypatch
 ):
-    """Die Datei lässt sich ändern oder aus einer Sicherung holen; abgezogen wird nur selbst Geschriebenes."""
+    await anlage.s.nachtragen("9400")
+    await _neustart(hass, monkeypatch, anlage, "9402")
+    [nachtrag] = await _liste(await hass_ws_client(hass))
+    assert not nachtrag["verfallen"]
+    assert await _zuruecknehmen(anlage.sammler) is None
+    assert anlage.s.stand == "1202"
+
+
+async def test_eine_alte_speicherdatei_zieht_nicht_noch_einmal_ab(
+    hass, hass_storage, anlage, monkeypatch
+):
+    """Aus einer Sicherung gilt der Nachtrag wieder als offen; der kleinere Stand verrät die Rücknahme."""
     await anlage.s.nachtragen("9400")
     await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
-    _abgelegt(hass_storage, anlage.sammler)["nachtraege"][STUNDEN][0]["sprung"] = sprung
+    alt = json.loads(json.dumps(_abgelegt(hass_storage, anlage.sammler)["nachtraege"]))
     await anlage.verwaltung.eintrag_starten(anlage.eintrag)
     await _neustart(hass, monkeypatch, anlage, "9400")
-    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
-    assert anlage.s.gesendet == []
-    [nachtrag] = await _liste(await hass_ws_client(hass))
-    assert nachtrag["verfallen"] and nachtrag["von"] == 1200
-
-    await anlage.s.nachtragen("9500")
     assert await _zuruecknehmen(anlage.sammler) is None
-    assert anlage.s.stand == "9400"
+    await anlage.verwaltung.eintrag_stoppen(anlage.eintrag)
+    _abgelegt(hass_storage, anlage.sammler)["nachtraege"] = alt
+    await anlage.verwaltung.eintrag_starten(anlage.eintrag)
+    await _neustart(hass, monkeypatch, anlage, "1210")
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_passt_nicht"
+    assert anlage.s.gesendet == []
 
 
 async def test_ein_nachtrag_nach_dem_neubeginn_oeffnet_den_aelteren_nicht(hass, anlage):
@@ -696,24 +728,60 @@ async def test_stand_und_einheit_kommen_von_der_steuerung(hass, hass_ws_client, 
     }
 
 
+async def test_ein_unbekannter_nachtrag_obenauf_sperrt_die_ruecknahme(hass, anlage, monkeypatch):
+    """Alte Datei, schon zurückgenommen, danach neu nachgetragen: Der höhere Stand verdeckt die Rücknahme."""
+    await anlage.s.nachtragen("1300")
+    await _neustart(hass, monkeypatch, anlage, "9400")
+    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
+    assert anlage.s.gesendet == []
+
+
+async def test_ein_eigener_kleiner_nachtrag_obenauf_sperrt_die_ruecknahme_nicht(hass, anlage):
+    await anlage.s.nachtragen("9400")
+    for stand in ("9402", "9404", "9406"):
+        await anlage.s.nachtragen(stand)
+    anlage.s.abrufen(anlage.sammler, "9407")
+    assert anlage.sammler.archiv.offener_nachtrag(STUNDEN)["sprung"] == 8200
+
+
+def test_ein_nachtrag_ohne_zeitzone_zaehlt_nicht():
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    n = {"zeit": "2026-12-01T10:00:00", "vorher": 1200, "sprung": 8200}
+    assert Archiv.aus_dict({"nachtraege": {STUNDEN: [n]}}).offener_nachtrag(STUNDEN) is None
+
+
 @pytest.mark.parametrize("uhr", ["laufzeit", "wanduhr"])
-async def test_nach_einer_stunde_ist_ein_nachtrag_nicht_mehr_zuruecknehmbar(
-    hass, hass_ws_client, anlage, monkeypatch, uhr
+@pytest.mark.parametrize(("stunden", "offen"), [(49, True), (51, False)])
+async def test_ein_nachtrag_bleibt_offen_bis_die_anlage_den_betrag_selbst_zaehlen_kann(
+    hass, hass_ws_client, anlage, monkeypatch, uhr, stunden, offen
 ):
     """Eine angehaltene Instanz holt nur die Wanduhr ein, eine verstellte Wanduhr nur die Laufzeit."""
     from custom_components.heatnexus.befund import ruecknahme
 
-    await anlage.s.nachtragen("9400")
+    await anlage.s.nachtragen("1300")
     if uhr == "laufzeit":
-        spaeter = ruecknahme.time.monotonic() + ruecknahme.FRIST_S + 1
+        spaeter = ruecknahme.time.monotonic() + stunden * 3600
         monkeypatch.setattr(ruecknahme.time, "monotonic", lambda: spaeter)
     else:
-        spaeter = ruecknahme.dt_util.utcnow() + timedelta(seconds=ruecknahme.FRIST_S + 1)
+        spaeter = ruecknahme.dt_util.utcnow() + timedelta(hours=stunden)
         monkeypatch.setattr(ruecknahme.dt_util, "utcnow", lambda: spaeter)
     [nachtrag] = await _liste(await hass_ws_client(hass))
-    assert nachtrag["verfallen"]
-    assert await _zuruecknehmen(anlage.sammler) == "nachtrag_nicht_offen"
-    assert anlage.s.gesendet == ["9400"]
+    assert nachtrag["verfallen"] is not offen
+    assert await _zuruecknehmen(anlage.sammler) == (None if offen else "nachtrag_nicht_offen")
+    assert anlage.s.stand == ("1200" if offen else "1300")
+
+
+@pytest.mark.parametrize(
+    ("adresse", "zeit"),
+    [(STUNDEN, "2099-01-01T00:00:00+00:00"), (STUNDEN, "gestern"), ("/1/60/0/9/9/0", None)],
+    ids=["zukunft", "unlesbar", "kein_zaehler"],
+)
+def test_ohne_verlaessliche_zeit_ist_ein_nachtrag_abgelaufen(adresse, zeit):
+    from custom_components.heatnexus.befund import ruecknahme
+
+    nachtrag = {"zeit": zeit or ruecknahme.dt_util.utcnow().isoformat(), "sprung": 9000}
+    assert ruecknahme.abgelaufen(adresse, nachtrag, None)
 
 
 @pytest.mark.parametrize(("sprung", "offen"), [(2, False), (3, True)])
@@ -748,3 +816,17 @@ async def test_ein_abruf_vor_der_antwort_belegt_den_nachtrag_nicht(hass, anlage)
     await anlage.s.nachtragen("9400")
     [nachtrag] = anlage.sammler.archiv.nachtraege[STUNDEN]
     assert nachtrag["verfallen"]
+
+
+async def test_spaete_ruecknahme_gilt_mit_der_ersten_lesung(hass, anlage):
+    """Sonst sähe die Auswertung noch den höheren Stand und ließe den älteren Nachtrag verfallen."""
+    s = anlage.s
+    await s.nachtragen("9400")
+    await s.nachtragen("9500")
+    s.nimmt_an = False
+    await _zuruecknehmen(anlage.sammler)
+    s.client._gelesenes_uebernehmen([(STUNDEN, "9400")])
+    s.koordinator.data["oids"][STUNDEN] = s.client._letzte_werte[STUNDEN]
+    anlage.sammler._abgerufen()
+    assert s.client._letzte_werte[STUNDEN] == "9400"
+    assert not any(n.get("verfallen") for n in anlage.sammler.archiv.nachtraege[STUNDEN])

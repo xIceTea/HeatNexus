@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import math
 from typing import Any
 
@@ -51,6 +51,8 @@ class Schwellen:
     mittel: timedelta = timedelta(hours=2)
     abstand: timedelta = timedelta(hours=2)
     erholung: timedelta = timedelta(hours=2)
+    # Nach dem Absenkbetrieb: solange ein Raum noch unter Ziel anfordert, höchstens so lange.
+    aufheizen_max: timedelta = timedelta(hours=4)
     senken_je_tag: int = 2
     waechter_k: float = 0.5
     waechter_dauer: timedelta = timedelta(minutes=30)
@@ -66,6 +68,7 @@ class Probe:
     """Ein Raum zu einem Takt; `anforderung` in Prozent, ohne Prozentwert 0 oder 100 nach `hvac_action`.
 
     `fremdwaerme`: Ein Ofen im Raum liefert gerade; der Raum begründet dann kein Senken.
+    `aus`: Das Thermostat ist ausgeschaltet; ein Raum ohne Wert ist dagegen ausgefallen.
     """
 
     ist: float | None
@@ -74,6 +77,7 @@ class Probe:
     gueltig: bool = True
     fenster: bool = False
     fremdwaerme: bool = False
+    aus: bool = False
 
     @property
     def zaehlt(self) -> bool:
@@ -109,6 +113,8 @@ class Spuren:
 
     raeume: Mapping[str, Spur] = field(default_factory=dict)
     fehlt_seit: datetime | None = None
+    # Letzter Takt im Absenkbetrieb, bis das Aufheizen danach vorbei ist.
+    aufheizen_seit: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -154,6 +160,7 @@ class Umfeld:
     at_gedaempft: float | None = None
     # Warum die Regel keinen Schritt macht, etwa Absenkbetrieb; die Verschiebung bleibt.
     warten: str | None = None
+    absenkbetrieb: bool = False
     # Ein anderer Eingriff ersetzt die Heizkurve; danach beginnt sie bei null.
     zuruecksetzen: str | None = None
     raum_fehlt: timedelta = timedelta(minutes=15)
@@ -177,6 +184,11 @@ class Ergebnis:
     def verschiebung(self) -> float:
         return self.stand.verschiebung
 
+    @property
+    def heizt_auf(self) -> bool:
+        """Im und kurz nach dem Absenkbetrieb bleibt die Verschiebung gemerkt, aber ungeschrieben."""
+        return self.spuren.aufheizen_seit is not None
+
 
 @dataclass(frozen=True)
 class _Bild:
@@ -187,6 +199,7 @@ class _Bild:
     mittel: Mapping[str, float | None]
     fuehrend: str | None
     fehlende: tuple[str, ...]
+    ausgefallen: frozenset[str]
 
 
 def kelvin(wert: float) -> str:
@@ -243,13 +256,30 @@ def _ofen_bis(spur: Spur, probe: Probe, jetzt: datetime) -> datetime | None:
     return spur.ofen_bis
 
 
-def _spur_fortschreiben(spur: Spur, probe: Probe, jetzt: datetime, s: Schwellen) -> Spur:
+def _aufheizen_seit(
+    seit: datetime | None, proben: Mapping[str, Probe], u: Umfeld, s: Schwellen
+) -> datetime | None:
+    """Beginnt mit dem Ende des Absenkbetriebs und dauert, bis die Räume am Ziel sind."""
+    if u.absenkbetrieb:
+        return u.jetzt
+    if seit is None or u.jetzt - seit < s.erholung:
+        return seit
+    kuehl = any(
+        p.zaehlt and (p.anforderung or 0.0) > 0 and (p.abweichung or 0.0) < -s.unter_ziel_k
+        for p in proben.values()
+    )
+    return seit if kuehl and u.jetzt - seit < s.aufheizen_max else None
+
+
+def _spur_fortschreiben(
+    spur: Spur, probe: Probe, jetzt: datetime, s: Schwellen, heizt_auf: bool
+) -> Spur:
     """Erholung nach einer Zielerhöhung oder nach „Fenster zu“, dann die Probe anhängen."""
     erholt_bis = spur.erholt_bis
     hoeher = spur.ziel is not None and probe.ziel is not None and probe.ziel > spur.ziel + 0.05
     if hoeher or (spur.fenster and not probe.fenster):
         erholt_bis = jetzt + s.erholung
-    erholt = erholt_bis is not None and jetzt < erholt_bis
+    erholt = heizt_auf or (erholt_bis is not None and jetzt < erholt_bis)
     zaehlt = probe.zaehlt
     eintrag = (
         jetzt,
@@ -275,16 +305,19 @@ def _spur_fortschreiben(spur: Spur, probe: Probe, jetzt: datetime, s: Schwellen)
 
 
 def spuren_fortschreiben(
-    spuren: Spuren, proben: Mapping[str, Probe], jetzt: datetime, s: Schwellen
+    spuren: Spuren, proben: Mapping[str, Probe], u: Umfeld, s: Schwellen
 ) -> Spuren:
     """Jede Spur um die Probe des Takts verlängern; Räume außerhalb der Liste entfallen."""
+    seit = _aufheizen_seit(spuren.aufheizen_seit, proben, u, s)
     raeume = {
-        kennung: _spur_fortschreiben(spuren.raeume.get(kennung, Spur()), probe, jetzt, s)
+        kennung: _spur_fortschreiben(
+            spuren.raeume.get(kennung, Spur()), probe, u.jetzt, s, seit is not None
+        )
         for kennung, probe in proben.items()
     }
     gueltig = sum(1 for p in proben.values() if p.gueltig)
     fehlt = bool(proben) and 2 * gueltig < len(proben)
-    return Spuren(raeume, (spuren.fehlt_seit or jetzt) if fehlt else None)
+    return Spuren(raeume, (spuren.fehlt_seit or u.jetzt) if fehlt else None, seit)
 
 
 def _mittel(spur: Spur, jetzt: datetime, s: Schwellen) -> float | None:
@@ -316,6 +349,7 @@ def _bild(spuren: Spuren, proben: Mapping[str, Probe], jetzt: datetime, s: Schwe
         mittel=mittel,
         fuehrend=fuehrend,
         fehlende=tuple(k for k in proben if k not in gezaehlt),
+        ausgefallen=frozenset(k for k, p in proben.items() if not (p.zaehlt or p.fenster or p.aus)),
     )
 
 
@@ -378,10 +412,13 @@ def _zaehlen(
     return replace(stand, heute=neu)
 
 
-def _fuehrer_merken(stand: Stand, fuehrend: str | None, jetzt: datetime) -> Stand:
-    behalten = {k: t for k, t in stand.fuehrer if jetzt - t < FUEHRER_MERKEN}
-    if fuehrend is not None:
-        behalten[fuehrend] = jetzt
+def _fuehrer_merken(stand: Stand, bild: _Bild, jetzt: datetime) -> Stand:
+    """Ein ausgefallener Raum bleibt gemerkt, bis sein Thermostat wieder einen Wert liefert."""
+    behalten = {
+        k: t for k, t in stand.fuehrer if jetzt - t < FUEHRER_MERKEN or k in bild.ausgefallen
+    }
+    if bild.fuehrend is not None:
+        behalten[bild.fuehrend] = jetzt
     return replace(stand, fuehrer=tuple(sorted(behalten.items())))
 
 
@@ -417,6 +454,22 @@ def _boden_setzen(stand: Stand, wert: float, u: Umfeld) -> Stand:
     return replace(stand, boden=min(boden, 0.0), boden_seit=u.jetzt, boden_at=u.at_gedaempft)
 
 
+def _stufe_heben(stand: Stand, u: Umfeld, s: Schwellen) -> Stand:
+    """Eine Stufe weniger Absenkung; die neue Stufe gilt als Boden."""
+    neu = min(0.0, stand.verschiebung + s.schritt_k)
+    return replace(
+        _boden_setzen(stand, neu, u),
+        verschiebung=neu,
+        letzter_schritt=u.jetzt,
+        heute=replace(stand.heute, heben=stand.heute.heben + 1),
+    )
+
+
+def waermer_gestellt(stand: Stand, u: Umfeld) -> Stand:
+    """Stellt jemand eine laufende Vorgabe von Hand wärmer, war die Absenkung zu tief."""
+    return _stufe_heben(stand, u, Schwellen()) if stand.verschiebung < 0 else stand
+
+
 def _boden(stand: Stand, u: Umfeld, s: Schwellen) -> Stand:
     """Je volle Dauer ohne neuen Anlass sinkt der Boden um einen Schritt; steigt die AT, entfällt er."""
     ohne = replace(stand, boden=None, boden_seit=None, boden_at=None)
@@ -442,7 +495,7 @@ def _waechter(stand: Stand, t: _Takt) -> _Schritt | None:
         minuten = f"{t.s.waechter_dauer.total_seconds() / 60:.0f}"
         text = (
             f"{t.name(kennung)} seit {minuten} min mehr als {kelvin(t.s.waechter_k)[1:]} "
-            "unter Ziel – Heizkurve zurück, bis morgen gesperrt."
+            "unter Ziel – Heizkurve bis morgen ohne Absenkung."
         )
         return _null(gesperrt, text)
     return None
@@ -459,9 +512,12 @@ def _vorab(stand: Stand, t: _Takt) -> _Schritt | None:
     if stand.gesperrt_tag == u.jetzt.date().isoformat():
         return _null(stand, "Heizkurve bis morgen gesperrt.")
     if t.spuren.fehlt_seit is not None and u.jetzt - t.spuren.fehlt_seit >= u.raum_fehlt:
-        return _null(stand, "Raumwerte fehlen – Heizkurve zurück auf das Programm.")
+        return _null(stand, "Raumwerte fehlen – Heizkurve wieder ohne Absenkung.")
     if u.warten is not None:
         return stand, f"{u.warten} – Heizkurve hält {kelvin(stand.verschiebung)}.", None
+    if t.spuren.aufheizen_seit is not None:
+        text = f"Aufheizen nach dem Absenkbetrieb – Heizkurve hält {kelvin(stand.verschiebung)}."
+        return stand, text, None
     return None
 
 
@@ -475,16 +531,10 @@ def _heben(stand: Stand, t: _Takt) -> _Schritt | None:
             continue
         if mittel < t.s.heben_ab or abw > -t.s.unter_ziel_k:
             continue
-        neu = min(0.0, stand.verschiebung + t.s.schritt_k)
-        stand = replace(
-            _boden_setzen(stand, neu, t.u),
-            verschiebung=neu,
-            letzter_schritt=t.u.jetzt,
-            heute=replace(stand.heute, heben=stand.heute.heben + 1),
-        )
+        stand = _stufe_heben(stand, t.u, t.s)
         text = (
-            f"{t.name(kennung)} fordert {_prozent(mittel)} und liegt {kelvin(abw)} "
-            f"zum Ziel – Heizkurve {kelvin(neu)}."
+            f"{t.name(kennung)} ist zu kühl ({kelvin(abw)}) und fordert {_prozent(mittel)} "
+            f"– Heizkurve jetzt {kelvin(stand.verschiebung)}."
         )
         return stand, text, "heben"
     return None
@@ -513,7 +563,7 @@ def _senken_gesperrt(stand: Stand, t: _Takt) -> str | None:
     tiefer = stand.verschiebung - s.schritt_k
     fehlt = sorted({k for k, _ in stand.fuehrer} & set(bild.fehlende))
     if tiefer < u.grenze_k - 1e-6:
-        return f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum."
+        return f"Heizkurve {kelvin(stand.verschiebung)} – mehr Absenkung ist nicht erlaubt."
     if bild.erholend:
         return f"{t.name(bild.erholend[0])} heizt auf"
     if 2 * len(bild.gezaehlt) < len(t.proben):
@@ -568,7 +618,8 @@ def _schritt(stand: Stand, t: _Takt) -> _Schritt:
     if stand.verschiebung < t.u.grenze_k - 1e-6:
         # Mit weniger Thermostaten sinkt der Spielraum; die laufende Verschiebung folgt ihm sofort.
         stand = replace(stand, verschiebung=t.u.grenze_k, letzter_schritt=t.u.jetzt)
-        return stand, f"Heizkurve {kelvin(stand.verschiebung)} am Spielraum.", "heben"
+        text = f"Heizkurve {kelvin(stand.verschiebung)} – mehr Absenkung ist nicht erlaubt."
+        return stand, text, "heben"
     if stand.letzter_schritt is not None and t.u.jetzt - stand.letzter_schritt < t.s.abstand:
         bis = (stand.letzter_schritt + t.s.abstand).strftime("%H:%M")
         return stand, f"Heizkurve {kelvin(stand.verschiebung)} – nächster Schritt ab {bis}.", None
@@ -589,7 +640,8 @@ def _hinweise(stand: Stand, t: _Takt) -> tuple[tuple[str, str], ...]:
         k
         for k in t.bild.gezaehlt
         if (t.proben[k].anforderung or 0.0) >= t.s.heben_ab
-        and (t.proben[k].abweichung or 0.0) < -t.s.waechter_k
+        and (seit := t.spuren.raeume[k].kalt_seit) is not None
+        and t.u.jetzt - seit >= t.s.waechter_dauer
     ]
     if len(t.bild.gezaehlt) >= 2 and len(voll) >= STOERUNG_ANTEIL * len(t.bild.gezaehlt):
         hinweise.append(("stoerung", ""))
@@ -605,11 +657,13 @@ def takt(
 ) -> Ergebnis:
     """Ein Takt: Spuren fortschreiben, Kennzahlen zählen, dann halten, senken oder heben."""
     s = s or Schwellen()
+    # Mit fester Verschiebung ergeben Differenzen echte Zeit, auch über die Zeitumstellung.
+    u = replace(u, jetzt=u.jetzt.astimezone(timezone(u.jetzt.utcoffset() or timedelta())))
     stand = _tag_wechseln(stand, u.jetzt, s)
-    spuren = spuren_fortschreiben(spuren, proben, u.jetzt, s)
+    spuren = spuren_fortschreiben(spuren, proben, u, s)
     bild = _bild(spuren, proben, u.jetzt, s)
     stand = _zaehlen(stand, proben, bild, u, s)
-    stand = _boden(_fuehrer_merken(stand, bild.fuehrend, u.jetzt), u, s)
+    stand = _boden(_fuehrer_merken(stand, bild, u.jetzt), u, s)
     t = _Takt(spuren, bild, proben, u, s)
     stand, text, schritt = _vorab(stand, t) or _schritt(stand, t)
     return Ergebnis(

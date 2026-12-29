@@ -68,3 +68,7 @@ def test_eine_wartende_eingabe_geht_beim_verlassen_des_panels_noch_hinaus(feld):
 
 def test_ein_ueberholter_auftrag_wartet_nicht_auf_seine_bestaetigung(feld):
     assert feld["ueberholt_wartend"] == 1
+
+
+def test_die_rueckmeldung_eines_zweiten_befehls_bleibt_stehen(feld):
+    assert feld["zweiter_befehl"] == "wird ausgeführt …"

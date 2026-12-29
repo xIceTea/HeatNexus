@@ -33,6 +33,9 @@ import { uhrzeitText } from "./zeit.js";
 // Zustände der Automatik, in denen sie nichts regelt; sie stehen in Textfarbe.
 const OHNE_FARBE = ["aus", "keine_daten", "pausiert"];
 
+// Längster Abstand, in dem ein Heizkreis gelesen wird; steht eine Restzeit länger unverändert da, ist es eine neue Vorgabe.
+const ABRUF_HOECHSTENS_MS = 60 * 60000;
+
 // Großes Symbol und Abzeichen je Stufe, in den Farben der Meldungsarten von Windhager:
 // Info blau, Fehler gelb, Alarm rot.
 export const STUFEN = {
@@ -46,20 +49,23 @@ export const STUFEN = {
   },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
-    neben: "Ein Hinweis ohne Handlungsbedarf.",
+    neben: "Nur zur Information, du musst nichts tun.",
     abzeichen: "Info-Meldung anliegend", abzeichenSymbol: "mdi:information-outline",
   },
   fehler: {
     symbol: "mdi:alert-outline", farbe: "warnung", haupt: "Fehler-Meldung anliegend",
-    neben: "Ein Fehler sollte zeitnah geprüft werden.",
+    neben: "Bitte prüfe den Fehler bald.",
     abzeichen: "Fehler-Meldung anliegend", abzeichenSymbol: "mdi:alert-outline",
   },
   alarm: {
     symbol: "mdi:shield-alert-outline", farbe: "schlecht", haupt: "Alarm-Meldung anliegend",
-    neben: "Ein Alarm erfordert eine Kontrolle an der Anlage.",
+    neben: "Bitte sieh direkt an der Anlage nach.",
     abzeichen: "Alarm-Meldung anliegend", abzeichenSymbol: "mdi:alert-circle-outline",
   },
 };
+
+// Schweigt die Steuerung, ist das eine Störung der Verbindung, in der Farbe einer Fehler-Meldung.
+const AUSFALL = { symbol: "mdi:lan-disconnect", farbe: "warnung", haupt: "Steuerung nicht erreichbar" };
 
 // Plakette der Verbindung; „stabil“ und „sammelt“ nur, wenn „Darstellung“ sie immer zeigt (Standard).
 const VERBINDUNG_IMMER = {
@@ -83,6 +89,9 @@ const verbVon = (eintrag) => VERB[String(eintrag.kennung).split("|").pop()] || (
 
 export const UebersichtMixin = (Basis) =>
   class extends Basis {
+  // Je Heizkreis die zuletzt gemeldete Restzeit der Vorgabe und wann sie gelesen wurde.
+  _vorgaben = new Map();
+
   // -------------------------------------------------------------------
   // Reiter „Übersicht"
   // -------------------------------------------------------------------
@@ -188,7 +197,6 @@ export const UebersichtMixin = (Basis) =>
     leiste.className = "plaketten";
     const abzeichen = this._abzeichenKnoten("mdi:check-circle-outline");
     const sonder = this._abzeichenKnoten("mdi:information-outline");
-    sonder.classList.add("sonderbetrieb");
     // Beide öffnen den Sensor „Anlagenzustand“ mit seinem Verlauf.
     this._klickbar(abzeichen, anlage.anlagenzustand);
     this._klickbar(sonder, anlage.anlagenzustand);
@@ -202,6 +210,9 @@ export const UebersichtMixin = (Basis) =>
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
       abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
+      const ausfall = Boolean(this._ausfall(anlage));
+      sonder.classList.toggle("fehler", ausfall);
+      sonder.classList.toggle("sonderbetrieb", !ausfall);
       sonder.style.display = zustand ? "" : "none";
       if (zustand) {
         sonder.lastChild.textContent = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
@@ -273,12 +284,14 @@ export const UebersichtMixin = (Basis) =>
     });
     this._bindungen.push(() => {
       const zustand = this._zustand(entity);
-      const kurz = zustand && zustand.attributes.kurz;
+      const kurz = zustand && !this._ausfallAmKreis(entity) && zustand.attributes.kurz;
       abzeichen.hidden = !kurz;
       if (!kurz) return;
+      const { nicht_geschrieben: offen, gilt } = zustand.attributes;
+      const art = offen ? gilt || "nicht_geschrieben" : zustand.state;
       text.textContent = schmalVorGrad(kurz);
-      abzeichen.dataset.zustand = zustand.state;
-      symbol.setAttribute("icon", AUTOMATIK_SYMBOLE[zustand.state] || "mdi:robot-outline");
+      abzeichen.dataset.zustand = art;
+      symbol.setAttribute("icon", AUTOMATIK_SYMBOLE[art] || "mdi:robot-outline");
     });
     return abzeichen;
   }
@@ -299,14 +312,33 @@ export const UebersichtMixin = (Basis) =>
    * nicht an, dass gerade eine Vorgabe läuft.
    */
   _restzeit(zustand) {
-    if (!zustand || zustand.attributes.override_aktiv !== true) return "";
-    const minuten = Number(zustand.attributes.override_restzeit_min) || 0;
+    if (!zustand) return "";
+    if (zustand.attributes.override_aktiv !== true) {
+      this._vorgaben.delete(zustand.entity_id);
+      return "";
+    }
+    const gemeldet = Number(zustand.attributes.override_restzeit_min) || 0;
+    if (gemeldet <= 0) return "";
+    const ende = this._vorgabeGelesen(zustand, gemeldet) + gemeldet * 60000;
+    const minuten = Math.min(gemeldet, Math.ceil((ende - Date.now()) / 60000));
     if (minuten <= 0) return "";
-    const ende = new Date(Date.now() + minuten * 60000);
     const uhrzeit = uhrzeitText(ende, this._hass, this._panelSprache());
     return minuten >= 60
       ? this._tMit("noch bis {zeit}", { zeit: uhrzeit })
       : this._tMit("noch {minuten}\u202fmin (bis {zeit})", { minuten, zeit: uhrzeit });
+  }
+
+  /**
+   * Wann die Restzeit gelesen wurde. `last_updated` rückt auch mit anderen Attributen vor;
+   * die Restzeit zählt minütlich herunter. Neu ist sie mit einem anderen Wert oder Sollwert.
+   */
+  _vorgabeGelesen({ entity_id: entity, last_updated: zeit, attributes: { temperature: soll } }, minuten) {
+    const seit = Date.parse(zeit) || Date.now();
+    const bekannt = this._vorgaben.get(entity);
+    const dieselbe = bekannt && bekannt.minuten === minuten && bekannt.soll === soll;
+    if (dieselbe && seit - bekannt.seit <= ABRUF_HOECHSTENS_MS) return bekannt.seit;
+    if (entity) this._vorgaben.set(entity, { minuten, soll, seit });
+    return seit;
   }
 
   // -------------------------------------------------------------------
@@ -320,8 +352,8 @@ export const UebersichtMixin = (Basis) =>
     // Ein gesperrter Kessel ist nicht „in Ordnung“: dieselbe Farbe wie seine Plakette.
     const phase = anlagen.map((a) => phasenfarbe(a.kesselzustand, entity, state)).find((farbe) => farbe !== null);
     if (phase !== undefined) return phase;
-    const automatik = anlagen.some((a) => a.regelung && a.regelung.automatik === entity);
-    return automatik && !OHNE_FARBE.includes(state) ? "zustand" : "";
+    const anlage = anlagen.find((a) => a.regelung && a.regelung.automatik === entity);
+    return anlage && !OHNE_FARBE.includes(state) && !this._ausfall(anlage) ? "zustand" : "";
   }
 
   /** Eine Zeile des Systemstatus; `text` setzt den Wert zusammen, `klick` öffnet die Detailansicht. */
@@ -515,7 +547,7 @@ export const UebersichtMixin = (Basis) =>
     const kreise = (anlage.heizkreise || []).filter((kreis) => kreis.automatik);
     const inhalt = [];
     if (automatik && kreise.length) {
-      const zeile = this._statuszeile(null, "Heizkreise", "mdi:radiator", { text: () => this._kreiseText(kreise) });
+      const zeile = this._statuszeile(null, "Heizkreise", "mdi:radiator", { text: () => (this._ausfall(anlage) ? KEIN_WERT : this._kreiseText(kreise)) });
       inhalt.push(this._zurAutomatik(zeile));
     }
     if (hybrid) {
@@ -523,7 +555,9 @@ export const UebersichtMixin = (Basis) =>
     }
     zeilen.filter(frei).forEach((eintrag) => inhalt.push(this._statuszeile(eintrag.entity, eintrag.titel, eintrag.symbol)));
     if (automatik) {
-      inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { klick: false })));
+      const wartet = () => this._ausfall(anlage) && (this._zustand(automatik) || {}).state !== "aus";
+      const text = () => (wartet() ? this._t("Wartet auf die Steuerung") : this._text(automatik));
+      inhalt.push(this._zurAutomatik(this._statuszeile(automatik, "Automatik", "mdi:robot-outline", { text, klick: false })));
     }
     if (!inhalt.length) return [];
     inhalt.forEach((zeile) => zeile.classList.add("umbruch"));
@@ -541,10 +575,17 @@ export const UebersichtMixin = (Basis) =>
     const ruhig = ["programm", "aus", "keine_daten", "unknown", "unavailable"];
     const zustand = (kreis) => this._zustand(kreis.automatik) || {};
     if (!kreise.some((kreis) => this._hatWert(kreis.automatik))) return KEIN_WERT;
-    const aus = (kreis) => zustand(kreis).state === "programm" && !!(zustand(kreis).attributes || {}).heizkreis_aus;
+    const merkmale = (kreis) => zustand(kreis).attributes || {};
+    const aus = (kreis) => ["programm", "aus"].includes(zustand(kreis).state) && !!merkmale(kreis).heizkreis_aus;
+    const offen = (kreis) => !!merkmale(kreis).nicht_geschrieben;
+    const stand = (kreis) => {
+      const { gilt } = merkmale(kreis);
+      if (offen(kreis)) return gilt ? this._eigenerZustand(kreis.automatik, gilt) || gilt : this._t("Nicht geschrieben");
+      return aus(kreis) ? this._t("aus") : this._text(kreis.automatik);
+    };
     const abweichend = kreise
-      .filter((kreis) => aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
-      .map((kreis) => `${kreis.titel}: ${aus(kreis) ? this._t("aus") : this._text(kreis.automatik)}`);
+      .filter((kreis) => offen(kreis) || aus(kreis) || !ruhig.includes(zustand(kreis).state || "unknown"))
+      .map((kreis) => `${kreis.titel}: ${stand(kreis)}`);
     return abweichend.length ? abweichend.join("\n") : this._t("Heizen nach Programm");
   }
 
@@ -624,14 +665,23 @@ export const UebersichtMixin = (Basis) =>
     });
 
     this._bindungen.push(() => {
-      const stufe = STUFEN[this._stoerungsstufe(anlage)];
+      const ausfall = this._ausfall(anlage);
+      const stufe = ausfall ? AUSFALL : STUFEN[this._stoerungsstufe(anlage)];
       symbol.setAttribute("icon", stufe.symbol);
       symbol.className = stufe.farbe;
-      haupt.textContent = this._t(stufe.haupt);
-      neben.textContent = this._t(stufe.neben);
+      haupt.textContent = ausfall ? this._ausfallTitel(ausfall, stufe.haupt) : this._t(stufe.haupt);
+      neben.textContent = ausfall ? this._ausfallAbhilfe(ausfall) : this._stoerspeicherHinweis(anlage.stoerspeicher) || this._t(stufe.neben);
     });
     this._stoerspeicherUebersicht(karte, anlage.stoerspeicher);
     return karte;
+  }
+
+  _ausfallAbhilfe(ausfall) {
+    return this._ausfallSatz(
+      ausfall,
+      "Seit {zeit} Uhr keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist.",
+      "Keine Antwort. Prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist."
+    );
   }
 
   // -------------------------------------------------------------------
@@ -851,7 +901,7 @@ export const UebersichtMixin = (Basis) =>
       ort: anlage.name,
       hinweis: "Antippen fügt hinzu oder nimmt heraus.",
       gruppen: [...gruppen.values()],
-      gewaehlt: (kennung) => this._schnellzugriffKennungen(anlage).includes(kennung),
+      gewaehlt: () => new Set(this._schnellzugriffKennungen(anlage)),
       umschalten: (kennung) => this._schnellzugriffUmschalten(anlage, kennung),
       standard: {
         eigen: () => Array.isArray((this._einstellungen().schnellzugriff || {})[anlage.id]),
@@ -944,7 +994,7 @@ export const UebersichtMixin = (Basis) =>
             eintrag.titel_abbrechen || eintrag.titel,
             eintrag.frage_abbrechen,
             null,
-            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück" }
+            { ja: eintrag.titel_abbrechen || "Beenden", zurueck: "Zurück", art: "verwerfen" }
           ))
         ) {
           return;
@@ -959,9 +1009,15 @@ export const UebersichtMixin = (Basis) =>
       const zuWarm = (soll) => {
         const ist = eintrag.ist ? this._zahl(eintrag.ist) : null;
         const gemeldet = eintrag.abstand_entity ? this._zahl(eintrag.abstand_entity) : null;
-        const abstand = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        const kelvin = gemeldet !== null ? gemeldet : Number(eintrag.abstand) || 0;
+        // Ist und Soll rechnet Home Assistant in °F um, die Hysterese in K nicht.
+        const einheit = ((this._zustand(eintrag.ist) || {}).attributes || {}).unit_of_measurement === "°F" ? "°F" : "°C";
+        const abstand = einheit === "°F" ? kelvin * 1.8 : kelvin;
         if (ist === null || soll === null || ist <= soll - abstand) return "";
-        return this._tMit("schon {ist}\u202f°C, lädt erst unter {ab}\u202f°C", { ist: Math.round(ist), ab: Math.round(soll - abstand) });
+        const ab = soll - abstand;
+        // Ganze Grad; die Zehntel stehen nur da, wenn beide Zahlen sonst gleich wären.
+        const zahl = Math.round(ist) === Math.round(ab) ? (wert) => this._zahlText(wert) : Math.round;
+        return this._tMit("schon {ist}\u202f{grad}, lädt erst unter {ab}\u202f{grad}", { ist: zahl(ist), ab: zahl(ab), grad: einheit });
       };
       const grund = eintrag.soll ? zuWarm(this._zahl(eintrag.soll)) : "";
       if (grund) {
@@ -983,12 +1039,14 @@ export const UebersichtMixin = (Basis) =>
       }
       let werte = null;
       if (felder.length) {
-        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag) });
+        werte = await this._bestaetigen(eintrag.titel, eintrag.frage || "", felder, { ja: verbVon(eintrag), art: eintrag.frage_art });
         if (werte === null) return;
-      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag) }))) {
+      } else if (eintrag.frage && !(await this._bestaetigen(eintrag.titel, eintrag.frage, null, { ja: verbVon(eintrag), art: eintrag.frage_art }))) {
         return;
       }
       taste.disabled = true;
+      // Ein neuer Start hat das letzte Wort; ein wartendes Nachsetzen beendete ihn sonst.
+      this._abbruchMarke(eintrag.entity);
       try {
         await this._uebertragen(
           rueckmeldung,
@@ -1005,6 +1063,7 @@ export const UebersichtMixin = (Basis) =>
             // Auf Standby ist der Kreis abgeschaltet und nimmt den
             // Ladeauftrag nicht an. Nur dann wird vorher umgeschaltet – wer
             // im Heiz- oder Absenkbetrieb lädt, soll den nicht verlieren.
+            let vorher = null;
             if (eintrag.betriebswahl && eintrag.betriebswahl_aus && eintrag.betriebswahl_ww) {
               const jetzt = this._zustand(eintrag.betriebswahl);
               // Was jetzt eingestellt ist, gilt als Rückkehrpunkt.
@@ -1022,19 +1081,29 @@ export const UebersichtMixin = (Basis) =>
                   // Nur was hier verstellt wurde, wird später zurückgestellt;
                   // sonst genügt zum Abbrechen die Freigabe auf Nein.
                   this._wahlVorLadung[eintrag.betriebswahl] = jetzt.state;
+                  vorher = jetzt.state;
                 }
               }
             }
-            if (bereich === "button") {
-              await this._hass.callService("button", "press", { entity_id: eintrag.entity });
-            } else if (bereich === "select" && eintrag.ein_option) {
-              await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
-            } else {
-              await this._hass.callService(
-                "homeassistant",
-                eintrag.zustand_an ? "turn_on" : "toggle",
-                { entity_id: eintrag.entity }
-              );
+            try {
+              if (bereich === "button") {
+                await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+              } else if (bereich === "select" && eintrag.ein_option) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.entity, option: eintrag.ein_option });
+              } else {
+                await this._hass.callService(
+                  "homeassistant",
+                  eintrag.zustand_an ? "turn_on" : "toggle",
+                  { entity_id: eintrag.entity }
+                );
+              }
+            } catch (err) {
+              // Ohne Ladung bliebe ein abgeschalteter Kreis sonst im WW-Betrieb stehen.
+              if (vorher !== null) {
+                await this._hass.callService("select", "select_option", { entity_id: eintrag.betriebswahl, option: vorher });
+                delete this._wahlVorLadung[eintrag.betriebswahl];
+              }
+              throw err;
             }
             // Erst hier, nach dem gelungenen Aufruf: Eine abgewiesene
             // Bedienung darf die Taste nicht sperren.
@@ -1064,10 +1133,15 @@ export const UebersichtMixin = (Basis) =>
       // **Kein zweiter Druck, solange der erste noch unterwegs ist.** Er
       // träfe auf den alten Zustand und kehrte den ersten wieder um.
       // `.taste[disabled]` blendet ab und zeigt den Warte-Zeiger.
-      taste.disabled = this._ladungWartet(eintrag.entity);
+      const stumm = !!zustand && zustand.state === "unavailable";
+      taste.disabled = stumm || this._ladungWartet(eintrag.entity);
       // Solange eine Übertragung läuft, gehört die Zeile der Rückmeldung.
       if (rueckmeldung.dataset.belegt === "1") return;
       rueckmeldung.className = "rueckmeldung";
+      if (stumm) {
+        rueckmeldung.textContent = this._t("nicht erreichbar");
+        return;
+      }
       rueckmeldung.textContent = eintrag.zustand_an || eintrag.zustand_wenn
         ? (!an && this._zuletztLautAnlage(eintrag.zuletzt)) || this._t(an ? "läuft" : "bereit")
         : this._tastenZustand(bereich, zustand, an);
@@ -1221,6 +1295,12 @@ export const UebersichtMixin = (Basis) =>
     }
   }
 
+  /** Jeder Druck auf die Taste setzt eine neue Marke; ein älteres Nachsetzen endet damit. */
+  _abbruchMarke(ausloeser) {
+    this._abbruchLauf = this._abbruchLauf || {};
+    return (this._abbruchLauf[ausloeser] = (this._abbruchLauf[ausloeser] || 0) + 1);
+  }
+
   /**
    * Einen Abbruch nachsetzen, den die Anlage überging.
    *
@@ -1233,11 +1313,7 @@ export const UebersichtMixin = (Basis) =>
    */
   async _abbruchNachsetzen(eintrag, ausloeser) {
     if (!ausloeser) return;
-    // Wer inzwischen erneut gedrückt hat, hat das letzte Wort – sonst
-    // beendet ein altes Nachsetzen eine frisch gestartete Ladung.
-    this._abbruchLauf = this._abbruchLauf || {};
-    const marke = (this._abbruchLauf[ausloeser] || 0) + 1;
-    this._abbruchLauf[ausloeser] = marke;
+    const marke = this._abbruchMarke(ausloeser);
 
     for (let versuch = 0; versuch < ABBRUCH_VERSUCHE; versuch++) {
       await new Promise((weiter) => this._zeitgeber(weiter, ABBRUCH_PAUSE_MS));

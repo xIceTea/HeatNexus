@@ -14,7 +14,7 @@ def _client(status: int, daten=None):
 
     c = WindhagerHttpClient("192.0.2.10", "geheim")
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return daten, status
 
     c._get = get

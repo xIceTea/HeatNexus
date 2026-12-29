@@ -261,7 +261,7 @@ def _client(host, *args, **kwargs):
     client = WindhagerHttpClient(host, *args, **kwargs)
     Nachspiel("uml-puffer" if host == HOST_2 else "purowin-uml-puffer").einsetzen(client)
     lesen = client._get
-    client._get = lambda url, semaphore=None: lesen(url.replace(HOST_2, HOST), semaphore)
+    client._get = lambda url, semaphore=None, **_: lesen(url.replace(HOST_2, HOST), semaphore)
     return client
 
 
