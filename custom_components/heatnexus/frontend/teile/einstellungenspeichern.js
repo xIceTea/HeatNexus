@@ -317,12 +317,13 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       }
     }
 
-    /** Die Änderungen, zu denen eine Ablehnung gehört: das genannte Feld, sonst alle in seinem Bereich. */
+    /** Die Änderungen, zu denen eine Ablehnung gehört: das genannte Feld, sonst die desselben Kessels in seinem Bereich. */
     _esBetroffen(kennung) {
       const entwurf = [...this._es.entwurf];
       const genannt = entwurf.filter(([, { feld }]) => feld.kennung === kennung);
       if (genannt.length) return genannt;
-      return entwurf.filter(([, { eintrag, adresse, feld }]) =>
+      const nummer = (feld) => (/_\d+$/.exec(feld) || [""])[0];
+      return entwurf.filter(([, { eintrag, adresse, feld }]) => nummer(feld.kennung) === nummer(kennung || "") &&
         this._esFelder(eintrag, adresse).some((f) => f.kennung === kennung && f.bereich === feld.bereich));
     }
 
