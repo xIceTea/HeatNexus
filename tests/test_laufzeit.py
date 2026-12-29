@@ -7,6 +7,7 @@ der Phase, und verglichen werden ihre Zahlencodes.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -181,6 +182,36 @@ def test_ein_brand_ueber_mitternacht_zaehlt_heute_erst_ab_mitternacht(sensoren):
     )
 
 
+@pytest.mark.parametrize(("gelesen", "danach"), [(False, 40), (True, 0.5)])
+def test_ein_gemerkter_abruf_beginnt_keinen_lauf(sensoren, freezer, monkeypatch, gelesen, danach):
+    """Nach einem Neustart steht die Phase noch auf Lauf, der Brand ist aber längst vorbei."""
+    from homeassistant.util import dt as dt_util
+
+    entity, koordinator = _laufzeit(sensoren, LAUF)
+    koordinator.erste_antwort = asyncio.Event()
+    if gelesen:
+        koordinator.erste_antwort.set()
+    jetzt = dt_util.utcnow()
+
+    async def _stand():
+        return {
+            "beginn": (jetzt - timedelta(hours=2)).isoformat(),
+            "zuletzt": (jetzt - timedelta(minutes=80)).isoformat(),
+        }
+
+    async def _nichts(_self):
+        return None
+
+    monkeypatch.setattr(entity, "_gemerkter_stand", _stand)
+    monkeypatch.setattr(
+        "homeassistant.helpers.update_coordinator.CoordinatorEntity.async_added_to_hass", _nichts
+    )
+    asyncio.run(entity.async_added_to_hass())
+    freezer.tick(timedelta(seconds=30))
+    _phase(entity, koordinator, RUHE)
+    assert entity.native_value == pytest.approx(danach, abs=0.1)
+
+
 def test_der_stand_steht_im_zustand(sensoren):
     """Nur so übersteht ein angefangener Brand den Neustart."""
     entity, koordinator = _laufzeit(sensoren, RUHE)
@@ -260,3 +291,20 @@ def test_die_laufzeit_ohne_phase_bleibt_verfuegbar(sensoren):
 
     assert entity.available, "Ohne Verfügbarkeit gehen heute und tag verloren"
     assert entity.extra_state_attributes["tag"] is not None
+
+
+def test_der_gemeldete_ausfall_beginnt_keinen_neuen_lauf(sensoren, freezer):
+    """Der dritte Fehlschlag weckt mit der alten Phase; danach stand der letzte Lauf auf 0."""
+    entity, koordinator = _laufzeit(sensoren, LAUF)
+    entity.async_write_ha_state = lambda: None
+    koordinator.last_update_success = True
+    for _ in range(5):
+        entity._handle_coordinator_update()
+        freezer.tick(timedelta(minutes=10))
+    freezer.tick(timedelta(minutes=10))
+    koordinator.last_update_success = False
+    entity._handle_coordinator_update()
+    koordinator.last_update_success = True
+    koordinator.data["oids"][PHASE] = RUHE
+    entity._handle_coordinator_update()
+    assert entity.native_value == pytest.approx(40, abs=0.2)

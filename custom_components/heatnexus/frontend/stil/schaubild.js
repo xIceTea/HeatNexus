@@ -16,8 +16,8 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
-    --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
+    --hn-markengroesse: clamp(min(16px, calc(var(--hn-einheit) * 34)), calc(var(--hn-einheit) * 28), 40px);
+    --hn-strang: clamp(min(3.43px, calc(var(--hn-einheit) * 7.3)), calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
        diese Form als Warnzeichen für Strahlung. */
@@ -86,8 +86,9 @@ export const SCHAUBILD = `
 
   /* Die Stichleitung hinunter zum Anlagenteil: dieselben Bänder, gekippt.
      Der Vorlauf läuft hinunter zum Verbraucher, der Rücklauf hinauf. */
+  /* So breit wie das gezeichnete Rohr und der Stutzen am Mischer; sonst säßen die Bänder daneben. */
   .schaubild .fluss.senkrecht {
-    width: var(--hn-strang); height: auto;
+    width: calc(var(--hn-einheit) * 4); height: auto;
     transform: translateX(-50%);
     background-repeat: repeat-y;
     background-size: 100% calc(var(--hn-einheit) * 26);
@@ -221,6 +222,7 @@ export const SCHAUBILD = `
   }
   /* Die Karte kann die Bewegung abschalten; die Zustände bleiben sichtbar. */
   .schaubild.ruhig * { animation: none !important; }
+  .schaubild.ruhig .uebergabe .glut { opacity: 0.3; }
   /* Heiß genug, um zu arbeiten: ein ruhiges Pulsieren, dieselbe Geste wie am
      Glutbett des Kessels. Nichts blinkt – es soll auffallen, nicht nerven. */
   .schaubild .heizkoerper.heiss { animation: glimmen 3.2s ease-in-out infinite; }
@@ -260,12 +262,12 @@ export const SCHAUBILD = `
       calc(18px * var(--hn-schrift))
     );
     font-weight: 700; letter-spacing: 0.3px;
-    background: var(--hn-marke-grund, rgba(10, 14, 19, 0.78));
+    /* Fest dunkel: „lädt“ und „entlädt“ wären auf einer eigenen hellen Marke kaum lesbar. */
+    background: rgba(10, 14, 19, 0.78);
     pointer-events: none; white-space: nowrap;
     opacity: 0; transition: opacity 0.4s ease;
   }
   .schaubild .speicher.laedt { opacity: 1; color: #ffab6f; }
-  /* Die Marke ist in jedem Farbsatz dunkel; der Akzent wäre im hellen Erscheinungsbild auf ihr kaum lesbar. */
   .schaubild .speicher.entlaedt { opacity: 1; color: #7fc1f7; }
 
   /* Lampen des Pumpen-/Relaismoduls. Ohne Anforderung unsichtbar – dann steht
@@ -470,8 +472,13 @@ export const SCHAUBILD = `
   /* Eine selbst gewählte Fläche bleibt; das dunkle Hervorheben passte nicht zu dunkler Schrift. */
   .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund, var(--hn-marke-grund-hover)); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
-  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  /* Am Handy und in einer schmalen Karte steht an einer Wärmequelle nur die Temperatur;
+     Vorlauf und Rücklauf nennt ihr Tooltip. */
   @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
+  @container (max-width: 660px) {
     .schaubild .marke-wert.quelle-neben { display: none; }
     .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
   }

@@ -12,7 +12,7 @@ import { tageszeitText, wochentagText } from "./zeit.js";
 const TITEL = "Strompreis";
 const TITEL_BEIDE = "Strom und Heizkosten";
 const HILFE_HYBRID =
-  "Die gestrichelte Linie zeigt den Strompreis, bei dem Wärmepumpe und Pellets gleich viel kosten. Darunter heizt die Wärmepumpe günstiger, darüber der Kessel. Die Steuerung rechnet mit ihrem eigenen Tarif, die Karte ändert daran nichts.";
+  "Die gestrichelte Linie zeigt den Strompreis, bei dem Wärmepumpe und Pellets gleich viel kosten. Darunter heizt die Wärmepumpe günstiger, darüber der Kessel. Gerechnet wird mit dem mittleren COP des Tages; wird es kälter, liegt die Linie tiefer. Die Steuerung rechnet mit ihrem eigenen Tarif, die Karte ändert daran nichts.";
 const HILFE_WAERMEPUMPE =
   "Günstig ist das billigste Drittel des Tages, teuer das teuerste. Gezeigt wird der Endpreis nach deinen Einstellungen. Die Karte ändert nichts an der Anlage.";
 

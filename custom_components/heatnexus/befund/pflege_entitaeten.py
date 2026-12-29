@@ -107,7 +107,8 @@ class PflegeTermin(_Pflege, SensorEntity):
         }
 
 
-def _nicht_in_der_zukunft(tag: date) -> None:
+def nicht_in_der_zukunft(tag: date) -> None:
+    """Eine Erledigung nach heute ist ein Tippfehler."""
     if tag > dt_util.now().date():
         raise mit_text(ServiceValidationError, "erledigung_zukunft", tag=tag.isoformat())
 
@@ -134,7 +135,7 @@ class PflegeZuletzt(_Pflege, DateEntity):
         return date.fromisoformat(zuletzt) if zuletzt else None
 
     async def async_set_value(self, value: date) -> None:
-        _nicht_in_der_zukunft(value)
+        nicht_in_der_zukunft(value)
         if self._ziel.pflege.weise == pflege.LAUFZEIT:
             heute, intervall = dt_util.now().date(), self._ziel.max_feld
             neu = pflege.laufzeit_nachgetragen(self._eintrag(), value, heute, intervall)
@@ -151,7 +152,7 @@ class PflegeZuletzt(_Pflege, DateEntity):
 
     async def async_erledigung_aendern(self, tag: date, neuer_tag: date) -> None:
         """Einen falschen Tag durch den richtigen ersetzen."""
-        _nicht_in_der_zukunft(neuer_tag)
+        nicht_in_der_zukunft(neuer_tag)
         eintrag, alt = self._eintrag_mit(tag), tag.isoformat()
         if self._ziel.pflege.weise == pflege.LAUFZEIT:
             heute, intervall = dt_util.now().date(), self._ziel.max_feld
@@ -212,7 +213,9 @@ class PflegeRest(_Pflege, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return pflege.zahl(self._eintrag().get("rest"))
+        # Gezählt wird auf den Takt genau; angezeigt und eingestellt werden ganze Stunden.
+        rest = pflege.zahl(self._eintrag().get("rest"))
+        return None if rest is None else round(rest)
 
     async def async_set_native_value(self, value: float) -> None:
         heute = dt_util.now().date()

@@ -19,6 +19,8 @@ KG_JE_RM = 488.0
 # Jahresnutzungsgrad im Feld 70 bis 90 % (DBFZ KombiOpt 2018, BMVIT 28a/2011); 0,8 liegt in der Mitte.
 WIRKUNGSGRAD = 0.8
 KORREKTUR_MIN, KORREKTUR_MAX = 0.5, 2.0
+# Gelernt wird erst ab so viel gerechnetem Verbrauch: 20 Schritte des Eingabefelds und 5 % des Vorrats.
+LERNEN_AB_MENGE, LERNEN_AB_ANTEIL = 0.2, 0.05
 KORREKTUREN = 3
 MITTEL_TAGE = 14
 BALD_TAGE = 7
@@ -115,15 +117,6 @@ def tagesverbrauch(
     return {t: round(v * faktor, 4) for t, v in roh.items()}
 
 
-def mit_letzten_werten(stand: dict[str, Any], lager: dict[str, Any]) -> dict[str, Any]:
-    """Das Lager für `energie_buchen`; für ungelesene Werte des Kessels gelten die zuletzt gebuchten."""
-    weise, grad = stand.get("grundlage") or (None, None)
-    if lager.get("weise") != weise:
-        return lager
-    letzte = {"wirkungsgrad": grad, "nennleistung": stand.get("nennleistung")}
-    return lager | {k: w for k, w in letzte.items() if w and not lager.get(k)}
-
-
 def energie_buchen(
     stand: dict[str, Any], lager: dict[str, Any], roh: dict[str, float], heute: date
 ) -> dict[str, Any]:
@@ -136,10 +129,9 @@ def energie_buchen(
     if aus_waerme:
         # Aus Wärme gerechnet kürzt sich der Heizwert heraus; gebucht wird deshalb gleich die Energie.
         roh, faktor = {t: v * faktor for t, v in roh.items()}, 1.0
-    # Wechselt die Rechenweise oder ihr Wirkungsgrad, sind die gebuchten Mengen nicht vergleichbar.
-    grundlage = [lager.get("weise"), lager.get("wirkungsgrad") if aus_waerme else None]
-    # Ohne sie prüft nach einem Neustart nichts, ob die Betriebsstunden die Wärme tragen.
-    merken = {"nennleistung": nenn} if (nenn := lager.get("nennleistung")) else {}
+    # Wechselt die Rechenweise, ihr Wirkungsgrad oder die Füllmenge, sind die gebuchten Mengen nicht vergleichbar.
+    basis = {"waerme": "wirkungsgrad", "anheizen": "fuellmenge"}.get(lager.get("weise") or "")
+    grundlage = [lager.get("weise"), lager.get(basis) if basis else None]
     ab = stand.get("ab")
     if ab is None:
         # Verbrauch vor dem ersten Lauf gehört nicht in den Zähler.
@@ -149,10 +141,10 @@ def energie_buchen(
             "ab": tag,
             "gebucht": {tag: roh.get(tag, 0.0)},
             "grundlage": grundlage,
-            **merken,
         }
     gebucht = dict(stand.get("gebucht") or {})
-    if stand.get("grundlage", grundlage) != grundlage:
+    # Frühere Stände führen keine Füllmenge; das allein ist kein Wechsel.
+    if stand.get("grundlage", grundlage) not in (grundlage, [lager.get("weise"), None]):
         gebucht = {t: m for t, m in roh.items() if t >= ab}
     neu = 0.0
     for tag, menge in roh.items():
@@ -165,25 +157,28 @@ def energie_buchen(
         "ab": ab,
         "gebucht": {t: m for t, m in gebucht.items() if t >= ab},
         "grundlage": grundlage,
-        **merken,
     }
+
+
+def _seit_lieferung(lager: dict[str, Any], verbrauch: dict[str, float], faktor: float) -> float:
+    """Verbrauch seit der letzten Lieferung; `seit_gezaehlt` ist, was der Vorrat am Liefertag schon enthält."""
+    seit = lager.get("seit") or ""
+    summe = sum(v for t, v in verbrauch.items() if t > seit)
+    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
+        summe += max(verbrauch.get(seit, 0.0) - gezaehlt * faktor, 0.0)
+    return summe
 
 
 def bestand(
     lager: dict[str, Any], verbrauch: dict[str, float], klemmen: bool = True
 ) -> float | None:
-    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch der Tage danach, nicht unter null.
+    """Vorrat heute: Stand der letzten Lieferung minus Verbrauch seither, nicht unter null.
 
     Ohne `klemmen` bleibt ein Überhang negativ; die Lieferliste rechnet damit spätere Änderungen nach.
     """
     if lager.get("bestand") is None:
         return None
-    seit = lager.get("seit") or ""
-    summe = sum(v for t, v in verbrauch.items() if t > seit)
-    # Von Hand gezählt: Was am Liefertag nach der Lieferung dazukam, mindert den Vorrat schon.
-    if (gezaehlt := lager.get("seit_gezaehlt")) is not None:
-        summe += max(verbrauch.get(seit, 0.0) - gezaehlt, 0.0)
-    wert = round(lager["bestand"] - summe, 3)
+    wert = round(lager["bestand"] - _seit_lieferung(lager, verbrauch, korrektur(lager)), 3)
     return max(wert, 0.0) if klemmen else wert
 
 
@@ -205,12 +200,13 @@ def geliefert(
     """
     neu = dict(lager)
     korrekturen = list(lager.get("korrekturen") or [])
-    seit = lager.get("seit") or ""
-    berechnet = sum(v for t, v in roh.items() if t > seit)
+    berechnet = _seit_lieferung(lager, roh, 1.0)
     gelernt = None
     # Gezählte Säcke sind der Verbrauch selbst; eine Korrektur machte aus einem Sack mehr oder weniger.
     lernen = not lager.get("von_hand")
-    if lernen and rest is not None and lager.get("bestand") is not None and berechnet > 0:
+    # Nach wenigen Tagen ist das Verhältnis aus gezähltem und gerechnetem Verbrauch nur Rundung.
+    genug = berechnet >= max(LERNEN_AB_MENGE, LERNEN_AB_ANTEIL * (lager.get("bestand") or 0.0))
+    if lernen and rest is not None and lager.get("bestand") is not None and genug:
         tatsaechlich = lager["bestand"] - rest
         verhaeltnis = round(tatsaechlich / berechnet, 3)
         # Außerhalb der Grenzen war der alte Vorrat falsch eingetragen, nicht der Verbrauch falsch gerechnet.
@@ -340,7 +336,7 @@ def _ohne_lieferung(
     ergebnis["korrekturen"] = _korrekturen_ohne(lager, alt, vorher, lieferungen)
     if not lieferungen and alt.get("rest") is None:
         # Ohne Eintragung und ohne gezählten Rest ist der Vorrat wieder unbekannt.
-        return {k: v for k, v in ergebnis.items() if k not in ("bestand", "seit")}
+        return {k: v for k, v in ergebnis.items() if k not in ("bestand", "seit", "seit_gezaehlt")}
     # `seit` bleibt stehen: Der Verbrauch danach zählt weiter vom selben Tag.
     if aenderung is not None:
         ergebnis["bestand"] = _vorrat_um(lager, aenderung)

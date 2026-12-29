@@ -204,3 +204,15 @@ def test_alles_uebrige_bleibt_hinter_dem_schalter():
 
 def test_der_kesselfuehler_der_holzvergaser_ist_die_kesseltemperatur():
     assert lon.zuordnen("HMX_nvoTKist")["kanonisch"] == "boiler_temperature"
+
+
+def test_abgas_bei_164_grad_ist_ein_messwert():
+    """163,835 ist die Marke für Prozent, nicht für Temperaturen."""
+    assert not lon.ungueltig("163.8", temperatur=True)
+    assert lon.ungueltig("163.8")
+    assert lon.ungueltig("327.6", temperatur=True)
+
+
+def test_ein_defekter_fuehler_gilt_nicht_als_fehlender():
+    assert not lon.ungueltig("-51.0", temperatur=True, defekt=False)
+    assert lon.ungueltig("327.67", temperatur=True, defekt=False)

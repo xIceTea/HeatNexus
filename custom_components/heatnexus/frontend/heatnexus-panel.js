@@ -376,10 +376,6 @@ class HeatNexusPanel extends Grundlage {
     return melder.length > 0 && melder.every((zustand) => zustand.state === "unavailable");
   }
 
-  _stoerung(anlage) {
-    return !["ok", "unbekannt"].includes(this._stoerungsstufe(anlage));
-  }
-
   // -------------------------------------------------------------------
   // Aufbau
   // -------------------------------------------------------------------
@@ -476,7 +472,8 @@ class HeatNexusPanel extends Grundlage {
     // Die Raster der Übersicht; ihre Karten werden nach dem Einhängen gestapelt.
     this._stapelRaster = [];
     this._verlaufskarten = [];
-    this._wartend = [];
+    // Ein geschriebener, noch nicht bestätigter Wert bleibt offen, auch wenn seine Anzeige verschwindet.
+    this._wartend = this._wartend.filter((vorgang) => vorgang.kennung);
     // Eine gemerkte Anlage, die es nicht mehr gibt, fällt auf „Alle“ zurück.
     if (this._anlageIndex >= this._anlagen().length) this._anlageIndex = -1;
     const anlage = this._aktuelleAnlage();
@@ -806,6 +803,7 @@ class HeatNexusPanel extends Grundlage {
         if (reiter.schluessel === this._reiter && this._nachOben()) return;
         this._tastaturFokus = ereignis.detail === 0 ? `[data-reiter="${reiter.schluessel}"]` : null;
         this._reiter = reiter.schluessel;
+        this._hilfeSuchtexte = null;
         if (reiter.schluessel === "befund") this._befund = undefined;
         this._gebaut = false;
         this._zeichnen();
@@ -939,7 +937,7 @@ class HeatNexusPanel extends Grundlage {
       zeitprogramme: [() => this._zeitprogrammeReiter(anlage), "Diese Anlage meldet keine Zeitprogramme."],
       hilfe: [() => this._hilfeReiter(anlage), "Keine Erklärungen gefunden."],
     }[this._reiter] || [() => this._uebersicht(anlage), "Keine Werte gefunden."];
-    const leer = this._ohneMeldungsstand(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
+    const leer = this._ausfall(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];
     return { karten: reiter[0](), leer };
   }
 

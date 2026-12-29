@@ -56,6 +56,7 @@ const FEHLER = {
   keine_sitzung: T_ABGELAUFEN,
   unbekannter_wert: t("Der Wert fehlt in der Sitzung."),
   nur_lesbar: t("Dieser Wert ist nur lesbar."),
+  nicht_aufnehmbar: t("Dieser Wert lässt sich nicht in Home Assistant aufnehmen."),
   ungueltiger_wert: t("Der Wert liegt außerhalb des erlaubten Bereichs."),
   kein_recht: T_KEIN_RECHT,
   unauthorized: T_ADMIN,
@@ -387,7 +388,7 @@ export const EbeneMixin = (Basis) =>
         daten: { [ebene]: daten },
         wahl: { ...(behalten.wahl || {}) },
         fach: Boolean(behalten.fach),
-        vorgemerkt: 0,
+        vorgemerkt: daten.vorgemerkt || 0,
         meldung: null,
         fehler: null,
         schreibt: null,
@@ -533,6 +534,7 @@ export const EbeneMixin = (Basis) =>
         const gelesen = daten.ebene || ebene;
         aenderung = this._ebeneAenderung(offen.daten[gelesen], daten);
         offen.daten[gelesen] = daten;
+        offen.vorgemerkt = daten.vorgemerkt ?? offen.vorgemerkt;
         this._ebeneStand(offen, daten);
       } catch (fehler) {
         if (this._ebene !== offen) return;
@@ -815,17 +817,18 @@ export const EbeneMixin = (Basis) =>
       if (FACH.has(ebene) && !(await this._ebeneFachFreigeben(offen))) return;
       if (this._ebene !== offen) return;
       offen.ebene = ebene;
+      offen.meldung = null;
       this._ebeneNeuZeichnen(`[data-ebene="${ebene}"]`);
       this._ebeneLesen();
     }
 
-    /** Eine Zeile zum Schreiben, sonst zum letzten Lesefehler; Texte stehen schon in ihrer Sprache. */
+    /** Eine Zeile zum Schreiben, zum letzten Lesefehler oder zum letzten Ergebnis; Texte stehen schon in ihrer Sprache. */
     _ebeneMeldung(offen) {
       let art = "";
       let text = null;
       if (offen.schreibt) text = this._t("Der Wert wird übertragen …");
-      else if (offen.meldung) ({ art, text } = offen.meldung);
       else if (offen.fehler) [art, text] = ["warm", offen.fehler];
+      else if (offen.meldung) ({ art, text } = offen.meldung);
       if (!text) return null;
       const meldung = knoten("p", `eb-meldung ${art}`.trim(), text);
       meldung.setAttribute("role", "status");
@@ -1132,6 +1135,7 @@ export const EbeneMixin = (Basis) =>
       if (!offen || offen.schreibt) return;
       offen.schreibt = eintrag.oid;
       offen.meldung = null;
+      offen.fehler = null;
       offen.frisch = null;
       this._ebeneNeuZeichnen();
       let meldung;
@@ -1151,6 +1155,8 @@ export const EbeneMixin = (Basis) =>
       if (this._ebene !== offen) return;
       offen.meldung = meldung;
       this._ebeneNeuZeichnen(`[data-oid="${eintrag.oid}"]`);
+      // Während des Schreibens ruht das Lesen; eine inzwischen gewählte Ebene ist noch leer.
+      if (!offen.daten[offen.ebene]) this._ebeneLesen();
     }
 
     /** Der Eintrag aus der Antwort ersetzt den gelesenen; die nächste Auffrischung bestätigt ihn. */

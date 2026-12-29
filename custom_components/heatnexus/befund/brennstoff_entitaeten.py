@@ -26,10 +26,13 @@ from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
 from .brennstofflauf import (
+    brennstoff_unbekannt,
     einstellung,
+    kesselwerte,
     liefern,
     verbrauch_roh,
     vorgabe,
+    vorgabe_mit_stand,
     vorrat_jetzt,
     ziele_von,
 )
@@ -165,7 +168,7 @@ class _Lager(ZielEntitaet):
 
     def _vorgabe(self) -> dict[str, Any]:
         s = self._sammler
-        return vorgabe(s.coordinator, self._ziel) if s else {}
+        return vorgabe_mit_stand(s.coordinator, s.archiv, self._ziel) if s else {}
 
     def _lager(self) -> dict[str, Any]:
         s = self._sammler
@@ -257,9 +260,13 @@ class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
     def _buchen(self) -> None:
         if (s := self._sammler) is None:
             return
-        lager = brennstoff.mit_letzten_werten(self._stand, self._lager())
-        roh = verbrauch_roh(s.archiv, self._ziel.prefix, lager)
-        self._stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
+        # Fehlt ein Wert des Kessels, gilt der zuletzt gelesene; auch er übersteht einen Neustart.
+        werte = kesselwerte(s.coordinator, self._ziel, self._stand.get("kessel") or {})
+        prefix = self._ziel.prefix
+        lager = vorgabe(s.coordinator, self._ziel, werte) | s.archiv.lager(prefix)
+        roh = verbrauch_roh(s.archiv, prefix, lager)
+        stand = brennstoff.energie_buchen(self._stand, lager, roh, dt_util.now().date())
+        self._stand = stand | {"kessel": werte}
 
 
 class BrennstoffVorrat(_Lager, NumberEntity):
@@ -302,6 +309,8 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         heute = dt_util.now().date()
         _nicht_in_der_zukunft(tag, heute)
         _rest_nur_heute(rest, tag, heute)
+        if brennstoff_unbekannt(s.coordinator, s.archiv, self._ziel):
+            raise mit_text(ServiceValidationError, "brennstoff_unbekannt")
         liefern(
             s.archiv,
             self._ziel.prefix,
@@ -386,7 +395,7 @@ class BrennstoffEinstellung(_Lager, NumberEntity):
 
     _attr_mode = NumberMode.BOX
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_native_min_value = 0.0
+    _attr_native_min_value = 1.0
     _attr_native_max_value = 10000.0
     _attr_native_step = 1.0
 

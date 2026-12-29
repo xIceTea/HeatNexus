@@ -155,7 +155,7 @@ class Nachspiel:
         async def _ensure_session():
             return None
 
-        async def _get(url, semaphore=None):
+        async def _get(url, semaphore=None, frist=None):
             client.request_count += 1
             daten, status = self.antwort(url)
             self.anfragen.append((url.split(HOST, 1)[1], status))

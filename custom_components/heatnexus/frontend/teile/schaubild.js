@@ -14,6 +14,12 @@ import { SchaubildWerteMixin } from "./schaubildwerte.js";
 import { HOEHE, MODUL, RAND, nurNamen, ohneNamen, reihenPlanen, teilAn, teileAus } from "./strang.js";
 import { mitBindestrich } from "./werte.js";
 
+/** Wo eine Temperatur auf der Skala `kalt` bis `heiss` steht, 0 bis 1. */
+const waermeanteil = (grad, { kalt, heiss }) => {
+  const spanne = Number(heiss) - Number(kalt);
+  return spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(kalt)) / spanne)) : 0;
+};
+
 export const SchaubildMixin = (Basis) =>
   class extends SchaubildAutomatikMixin(SchaubildWerteMixin(Basis)) {
   // -------------------------------------------------------------------
@@ -110,10 +116,8 @@ export const SchaubildMixin = (Basis) =>
       koerper.title = this._tMit("{titel} – kein Fühlerwert", { titel: eintrag.titel });
       return;
     }
-    const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
     const farbe = (grad) => {
-      const anteil =
-        spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+      const anteil = waermeanteil(grad, eintrag);
       return `color-mix(in oklab, ${this._farbe(anlage, "warm")} ${Math.round(
         anteil * 100
       )}%, ${this._farbe(anlage, "kalt")})`;
@@ -163,7 +167,8 @@ export const SchaubildMixin = (Basis) =>
    */
   _speicherzustand(eintrag) {
     const pumpe = eintrag.laden ? this._foerdert(eintrag.laden) : false;
-    const kessel = eintrag.kessel ? this._zahl(eintrag.kessel) : null;
+    // Bei mehreren Erzeugern genügt einer, der wärmer ist. Bis 1.17 steht im gemerkten Aufbau ein einzelner Text.
+    const erzeuger = [eintrag.kessel].flat().filter(Boolean).map((e) => this._zahl(e)).filter((wert) => wert !== null);
     // Der untere Fühler ist der Bezug; ohne ihn bleibt der obere als Rückfall.
     const bezug = eintrag.unten
       ? this._zahl(eintrag.unten)
@@ -171,7 +176,7 @@ export const SchaubildMixin = (Basis) =>
         ? this._zahl(eintrag.oben)
         : null;
     const waermer =
-      kessel === null || bezug === null ? true : kessel > bezug + (Number(eintrag.toleranz) || 0);
+      !erzeuger.length || bezug === null || Math.max(...erzeuger) > bezug + (Number(eintrag.toleranz) || 0);
     // Eine Wärmequelle ohne Anschluss an die Steuerung führt Wärme zu, ohne
     // dass die Ladepumpe läuft. Liefert sie, lädt der Speicher.
     const quelle = (eintrag.quellen || []).some((e) => this._istAn(e));
@@ -470,7 +475,7 @@ export const SchaubildMixin = (Basis) =>
         const brennt = anteil !== null && anteil > 0;
         glut.classList.toggle("brennt", brennt);
         glut.style.opacity = brennt ? String(0.35 + anteil * 0.65) : "0";
-        glut.title = `${eintrag.titel} – ${brennt ? text : this._t("aus")}`;
+        glut.title = `${eintrag.titel} – ${brennt ? text : this._t(anteil === null && !this._hatWert(eintrag.entity) ? "kein Wert" : "aus")}`;
       });
     });
 
@@ -478,7 +483,7 @@ export const SchaubildMixin = (Basis) =>
     // ein Zustand, kein Vorgang – ein sich drehendes Ventil läse sich wie eine
     // Pumpe, und die dreht sich daneben schon. Der Anzeiger schwenkt zwischen
     // Rücklauf (0 %) und Vorlauf (100 %), das Stück Leitung darüber färbt sich
-    // nach der Beimischung. Bewegt wird nur der Übergang.
+    // wie der Heizkörper nach der Vorlauftemperatur, ohne sie nach der Stellung. Bewegt wird nur der Übergang.
     (this._zeigtMischer() ? anlage.schema_mischer || [] : []).forEach((eintrag) => {
       const stutzen = document.createElement("div");
       stutzen.className = "mischer-stutzen";
@@ -507,10 +512,12 @@ export const SchaubildMixin = (Basis) =>
         const anteil = Math.max(0, Math.min(100, stellwert)) / 100;
         // −60° steht auf dem Rücklaufschenkel, +60° auf dem Vorlauf.
         zeiger.style.transform = `rotate(${-60 + anteil * 120}deg)`;
+        const grad = eintrag.vorlauf ? this._zahl(eintrag.vorlauf) : null;
+        const warm = grad === null ? anteil : waermeanteil(grad, eintrag);
         stutzen.style.background = `color-mix(in oklab, ${this._farbe(
           anlage,
           "vorlauf"
-        )} ${Math.round(anteil * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
+        )} ${Math.round(warm * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
         marke.title = this._tMit("{titel} – Mischer {wert}\u202f%", { titel: eintrag.titel, wert: Math.round(stellwert) });
       });
     });
@@ -546,9 +553,7 @@ export const SchaubildMixin = (Basis) =>
         const grad = this._zahl(eintrag.entity);
         koerper.classList.toggle("da", grad !== null);
         if (grad === null) return;
-        const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
-        const anteil =
-          spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+        const anteil = waermeanteil(grad, eintrag);
         // Oben etwas wärmer als unten – so wirkt das Glied rund, wie in der
         // Zeichnung, und der Übergang bleibt an derselben Stelle.
         const teil = Math.round(anteil * 100);
@@ -637,7 +642,9 @@ export const SchaubildMixin = (Basis) =>
         const an =
           wert !== null ? wert > schwelle : eintrag.entity ? this._istAn(eintrag.entity) : false;
         lampe.classList.toggle("an", an);
-        if (eintrag.zweck === "quelle") {
+        if (wert === null && eintrag.entity && !this._hatWert(eintrag.entity)) {
+          lampe.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (eintrag.zweck === "quelle") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "liefert Wärme" : "liefert nicht")}`;
         } else if (eintrag.zweck === "erzeuger") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
@@ -718,7 +725,7 @@ export const SchaubildMixin = (Basis) =>
         const an = leistung !== null ? leistung > 0 : this._istAn(eintrag.entity);
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
+        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : this._hatWert(eintrag.entity) ? "aus" : "kein Wert")}`;
       });
     });
 

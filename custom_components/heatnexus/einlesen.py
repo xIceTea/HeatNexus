@@ -41,9 +41,10 @@ from .erkennungsstand import (
     systems,
     umfang_der_anlage,
 )
+from .migration import async_entity_ids_umstellen
 from .registrierung import geraet_suchen
 from .sparbestand import hinweise_pflegen
-from .speicher import laden_oder_leer
+from .speicher import ablegen, laden_oder_leer
 from .stilllegung import abgewaehlte_entitaeten_stilllegen
 from .texte import woerterbuch
 
@@ -160,6 +161,8 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
 
     @callback
     def _melden(_jetzt) -> None:
+        # Nachgemeldete Entitäten gelten erst danach als fertig benannt; eine spätere eigene ID bleibt.
+        async_entity_ids_umstellen(hass, entry)
         _einlesen_abgeschlossen(hass, entry, host, vollstaendig)
         # Nach einem Einlesen mit Lücken kann der Kessel fehlen; die Nachrechnung wartet auf ein vollständiges.
         if vollstaendig:
@@ -214,7 +217,8 @@ async def vollabzug(
 
     data = client.export_discovery()
     mem_cache[cache_key] = data
-    await store.async_save(
+    await ablegen(
+        store,
         {
             "version": version,
             "host": host,
@@ -227,7 +231,7 @@ async def vollabzug(
             "sprache": client.sprache,
             "saved": dt_util.utcnow().isoformat(),
             "data": data,
-        }
+        },
     )
 
 
@@ -322,7 +326,7 @@ async def software_pruefen(
     if data := mem_cache.get(anlage.cache_key):
         mem_cache[anlage.cache_key] = {**data, **neu}
     if gespeichert := await laden_oder_leer(hass, anlage.store):
-        await anlage.store.async_save({**gespeichert, "data": {**gespeichert["data"], **neu}})
+        await ablegen(anlage.store, {**gespeichert, "data": {**gespeichert["data"], **neu}})
 
 
 def strukturpruefung_anschliessen(

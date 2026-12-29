@@ -16,6 +16,7 @@ const STUNDE_S = 3600;
 const MINUTEN_BIS_S = 90 * MINUTE_S;
 const SCHONGANG = "schongang";
 const STANDARD = "standard";
+const INDIVIDUELL = "individuell";
 const PROFILE = { standard: t("Standard"), schongang: t("Schongang"), individuell: t("Individuell") };
 const OHNE = "–";
 
@@ -172,16 +173,17 @@ export const AbrufMixin = (Basis) =>
       const alter = abruf.alter_s || {};
       const teile = [
         knoten("h3", null, this._t("Abfrageintervall")),
-        ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld]))),
+        ...ALTER.map(([feld, name]) => this._abrufZeile(this._t(name), this._abrufDauer(alter[feld], abruf.profil === INDIVIDUELL))),
       ];
       if (abruf.profil !== STANDARD) teile.push(knoten("p", "ab-neben", this._t(T_NACHLESEN)));
       return teile;
     }
 
-    _abrufDauer(sekunden) {
+    /** Ganze Stunden für gerechnete Abstände; `genau` zeigt eingestellte Minuten mit einer Nachkommastelle. */
+    _abrufDauer(sekunden, genau = false) {
       if (typeof sekunden !== "number" || !(sekunden > 0)) return OHNE;
-      if (sekunden < MINUTEN_BIS_S) return this._tMit("{n}\u202fmin", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
-      return this._tMit("{h}\u202fh", { h: Math.round(sekunden / STUNDE_S) });
+      if (sekunden <= MINUTEN_BIS_S) return this._tMit("{n}\u202fmin", { n: Math.max(1, Math.round(sekunden / MINUTE_S)) });
+      return this._tMit("{h}\u202fh", { h: this._festeZahl(sekunden / STUNDE_S, 0, genau ? 1 : 0) });
     }
 
     /** Zähler, Balken bis zum dringenden Hinweis und das Datum des Hinweises; erreicht, die Meldung. */

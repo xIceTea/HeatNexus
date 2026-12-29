@@ -44,6 +44,8 @@ export const KREISKACHELN = `
   .kreiskachel-unter { min-height: 1.4em; hyphens: auto; overflow-wrap: anywhere; font-size: var(--hn-schrift-12); line-height: 1.4; color: var(--hn-gedaempft); }
   /* Unten verankert: So stehen die Zahlen einer Reihe auch bei umbrochenem Namen auf einer Höhe. */
   .kreiskachel-wert { margin-top: auto; padding-top: 8px; white-space: nowrap; }
+  .kreiskachel-was { display: block; font-size: var(--hn-schrift-12); font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--hn-gedaempft); }
+  .kreiskachel-was[hidden] { display: none; }
   .kreiskachel-wert small { margin-left: 3px; }
   .kreiskachel-wert .zahl.ohne-wert { color: var(--hn-gedaempft); font-weight: 400; }
   .kreiskachel > .automatik-abzeichen { align-self: flex-start; margin: 6px 0 0; }

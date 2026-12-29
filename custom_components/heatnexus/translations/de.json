@@ -1225,7 +1225,7 @@
         "step": {
           "confirm": {
             "title": "Entitäten ohne Werte",
-            "description": "Für {anzahl} Entitäten liefert die Anlage keinen Wert mehr. HeatNexus hat sie deshalb ausgeschaltet.\n\nManche Werte gibt es nur in bestimmten Betriebsarten. Behaltene Entitäten laufen mit ihrem Verlauf weiter, sobald der Wert wiederkommt.\n\nBeim Löschen gehen eigener Name, Symbol, Bereich und Verlauf verloren.\n\n{liste_anfang}Entitäten anzeigen{liste_ende}",
+            "description": "Für {anzahl} Entitäten liefert die Anlage keinen Wert mehr. HeatNexus hat sie deshalb ausgeschaltet.\n\nManche Werte gibt es nur in bestimmten Betriebsarten. Behaltene Entitäten laufen mit ihrem Verlauf weiter, sobald der Wert wiederkommt. Manche Werte stehen jetzt in einer neuen Entität, zum Beispiel als Uhrzeitfeld.\n\nBeim Löschen gehen eigener Name, Symbol, Bereich und Verlauf verloren.\n\n{liste_anfang}Entitäten anzeigen{liste_ende}",
             "menu_options": {
               "loeschen": "Entitäten löschen",
               "behalten": "Entitäten behalten"
@@ -1529,6 +1529,9 @@
     },
     "lieferdatum_zukunft": {
       "message": "Der Liefertag {tag} liegt in der Zukunft."
+    },
+    "brennstoff_unbekannt": {
+      "message": "Die Steuerung hat noch nicht gemeldet, welcher Brennstoff eingestellt ist. Versuche es in einigen Minuten noch einmal."
     },
     "rest_nur_heute": {
       "message": "Den Rest vor der Lieferung kannst du nur bei einer Lieferung von heute eintragen."
