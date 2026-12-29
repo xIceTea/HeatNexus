@@ -25,6 +25,8 @@ const GRUND_TEXTE = {
   heiztage: "Erscheint nach dem ersten Heiztag.",
   naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
   schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
+  volltag: "Erscheint nach dem ersten vollen Tag mit Kesselleistung und Außentemperatur.",
+  nennleistung: "Dafür fehlt die Nennleistung des Kessels. Nicht jede Steuerung meldet sie.",
   verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
   messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
   sockel: "Zuletzt hat die Anlage nicht mehr Wärme erzeugt als an Tagen ohne Heizung.",
@@ -778,7 +780,7 @@ export const BefundMixin = (Basis) =>
         return this._tMit("Noch kein Ergebnis. Bisher zählen {s} Wochen, in denen die Automatik eingreift, und {h} Wochen, in denen sie nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
       }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
-      if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
+      if (b.grund === "energie") return this._t("Dafür fehlt die Kesselleistung.");
       if (b.grund === "vorrat") return this._t("Trage ein, wie viel Brennstoff im Lager ist. Dann siehst du, wie lange er reicht.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");

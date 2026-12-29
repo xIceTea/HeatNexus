@@ -92,6 +92,25 @@ def test_energie_ohne_kwh_braucht_daten(k):
     assert k.energie(tage, grenze=15.0, heizgrenze=None).status == "braucht_daten"
 
 
+@pytest.mark.parametrize(
+    ("stunden", "nenn", "erwartet"),
+    [
+        (24, None, ("braucht_daten", "nennleistung")),
+        (0, 15.0, ("braucht_daten", "energie")),
+        (9, 15.0, ("sammelt", "volltag")),
+    ],
+)
+def test_energie_ohne_waerme_nennt_genau_was_fehlt(k, stunden, nenn, erwartet):
+    tage = [t | {"kwh": None, "stunden": stunden} for t in reihe(2)]
+    befund = k.energie(tage, 15.0, None, nenn)
+    assert (befund.status, befund.grund) == erwartet
+
+
+def test_energie_am_ersten_tag_wartet_auf_den_vollen_tag(k):
+    befund = k.energie([], 15.0, None, 15.0)
+    assert (befund.status, befund.grund) == ("sammelt", "volltag")
+
+
 def test_energie_gerade_je_kelvin(k):
     tage = []
     for i in range(30):

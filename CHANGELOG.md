@@ -198,6 +198,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Abstand der Räume zum Ziel ragt nicht mehr über den Kartenrand.
 - Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
 - Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
+- „Energie je Heizgradtag“ nennt jetzt genau, welche Angabe des Kessels noch fehlt.
 - Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei Übertemperatur, offener Brennraumtür und blockierter Ascheaustragung.
 
 ## [1.18.0-beta.3] - 2026-12-27
