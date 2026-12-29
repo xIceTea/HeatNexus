@@ -700,10 +700,12 @@ abschnitt("rahmen", () => {
       { entity: `${bereich}.ein`, titel: "Einschaltzeit" },
       { entity: `${bereich}.aus`, titel: "Ausschaltzeit" },
     ];
+    // Home Assistant meldet ein Zahlenfeld mit Nachkommastelle, auch bei ganzen Minuten.
+    const nach = bereich === "number" ? ".0" : "";
     const merkmale = { min: 0, max: 60, step: 1, unit_of_measurement: "min" };
     const weitere = {
-      [`${bereich}.ein`]: { entity_id: `${bereich}.ein`, state: "5", attributes: merkmale },
-      [`${bereich}.aus`]: { entity_id: `${bereich}.aus`, state: "30", attributes: merkmale },
+      [`${bereich}.ein`]: { entity_id: `${bereich}.ein`, state: `5${nach}`, attributes: merkmale },
+      [`${bereich}.aus`]: { entity_id: `${bereich}.aus`, state: `30${nach}`, attributes: merkmale },
     };
     return bauen({ liste, weitere });
   };

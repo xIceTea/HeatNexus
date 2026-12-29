@@ -162,7 +162,7 @@ einer Rückfrage auf dieses Programm.
 Bearbeitet wird in Blöcken und gespeichert als ganzes Programm, so wie die Anlage
 es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
 Sie steht hinter dem Namen des Programms.
-Beim Programm der Zirkulation steht auch, wie lange die Pumpe jeweils läuft und pausiert.
+Sind die Fachparameter aktiv, steht beim Programm der Zirkulation auch, wie lange die Pumpe jeweils läuft und pausiert.
 
 <a id="automatik"></a>
 

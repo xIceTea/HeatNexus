@@ -11,7 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
-- Zeitprogramme: Laufzeit und Pause der Zirkulationspumpe lassen sich direkt beim Programm einstellen.
+- Zeitprogramme: Laufzeit und Pause der Zirkulationspumpe lassen sich mit aktiven Fachparametern direkt einstellen.
 - Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert

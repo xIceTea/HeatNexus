@@ -141,7 +141,7 @@ def _laufzeiten(eintrag: dict[str, Any], teil: dict[str, Any]) -> list[dict[str,
     je_adresse = {e.get("adresse"): e for e in teil["entitaeten"]}
     return [
         {"entity": je_adresse[adresse]["entity_id"], "titel": titel}
-        for adresse, titel in LAUFZEITEN.get(eintrag.get("schluessel"), ())
+        for adresse, titel in LAUFZEITEN.get(eintrag.get("schluessel") or "", ())
         if adresse in je_adresse
     ]
 
