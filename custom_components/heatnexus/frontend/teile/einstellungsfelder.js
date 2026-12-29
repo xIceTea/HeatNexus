@@ -88,7 +88,8 @@ export const EinstellungsfelderMixin = (Basis) =>
         eingabe.setAttribute("aria-invalid", String(Boolean(zugriff.fehler())));
         stellen();
       });
-      return this._esZeile(name, [...(stand ? [stand] : []), folge, fehler], teil, breit);
+      const erklaerung = feld.erklaerung ? [roh("div", "es-unter", feld.erklaerung)] : [];
+      return this._esZeile(name, [...erklaerung, ...(stand ? [stand] : []), folge, fehler], teil, breit);
     }
 
     /** Was der Wert eines Felds nach sich zieht; am InfoWIN Touch auch die Tage bis zum Neustart-Hinweis. */

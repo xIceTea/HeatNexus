@@ -387,6 +387,12 @@ for (const [sensor, erwartet] of [["sensor.lager", "Eingerichtet"], [null, ""]])
   const zeile = (await seite({ antwort })).zeilen().find((z) => z.textContent.includes("Brennstofflager"));
   pruefen(zeile && zeile.querySelector(".es-kurz").textContent === erwartet, `Brennstofflager: eigener Bereich, Kurzwert „${erwartet}“`, zeile && zeile.textContent);
 }
+{
+  const antwort = daten(steuerung("Haus 1", "192.0.2.10"));
+  antwort.eintraege[0].steuerungen[0].felder.push(feld("lager_min", "lager", "entitaet", "Schalter „Min“", null, { erklaerung: "Schaltet bei wenig Vorrat." }));
+  const text = (await seite({ antwort, ziel: { eintrag: "e1", stelle: 0, bereich: "lager" } })).text();
+  pruefen(text.includes("Schaltet bei wenig Vorrat."), "Brennstofflager: die Erklärung steht am Feld", text);
+}
 
 {
   const bei = (...paare) => ({ nur_bei: Object.fromEntries(paare) });
