@@ -861,6 +861,38 @@ def test_die_zeitsteuerung_der_zirkulation_ist_ein_schaltprogramm(panel):
     assert karte["art"] == "schalt"
 
 
+def test_das_zirkulationsprogramm_fuehrt_die_laufzeiten_der_pumpe(panel):
+    """Zeitsteuerung taktet mit Ein- und Ausschaltzeit, Temperatursteuerung nur mit der Ausschaltzeit."""
+    kreis = teil(
+        "UMLZ HEIZKREIS",
+        14,
+        [
+            entitaet(
+                "sensor.zeit",
+                "WW-Zirkulationsprogramm",
+                adresse="5/65",
+                schluessel="dhw_circulation_program_time",
+            ),
+            entitaet(
+                "sensor.temperatur",
+                "WW-Zirkulationsprogramm",
+                adresse="5/64",
+                schluessel="dhw_circulation_program_temperature",
+            ),
+            entitaet("sensor.ww_programm", "WW-Programm", adresse="5/61"),
+            entitaet("number.ein", "WW-Zirkulation Einschaltzeit", adresse="5/70"),
+            entitaet("number.aus", "WW-Zirkulation Ausschaltzeit", adresse="5/71"),
+        ],
+    )
+    programme = {p["entity"]: p for p in panel.anlage_daten(anlage(kreis))["zeitprogramme"]}
+
+    ein = {"entity": "number.ein", "titel": "Einschaltzeit"}
+    aus = {"entity": "number.aus", "titel": "Ausschaltzeit"}
+    assert programme["sensor.zeit"]["laufzeiten"] == [ein, aus]
+    assert programme["sensor.temperatur"]["laufzeiten"] == [aus]
+    assert "laufzeiten" not in programme["sensor.ww_programm"]
+
+
 def _kreis_mit_allen_programmen():
     return teil(
         "UMLZ HEIZKREIS",

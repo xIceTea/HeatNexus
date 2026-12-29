@@ -61,6 +61,12 @@ const schreibhinweis = (fehler) =>
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
 
+// Laut Anleitung steuern Ein- und Ausschaltzeit die Pumpe innerhalb der Freigabezeit.
+const LAUFZEIT =
+  "In den eingeschalteten Zeiten läuft die Pumpe für die Einschaltzeit und pausiert danach für die Ausschaltzeit. Bei 0 Minuten Ausschaltzeit läuft sie durch. Bei Impulssteuerung startet ein Taster oder Strömungsschalter die Pumpe; nach der Ausschaltzeit ist der nächste Start möglich.";
+const PAUSE_TEMPERATUR =
+  "Nach der Ausschaltzeit startet die Pumpe auch dann, wenn die Zirkulation noch warm genug ist. Bei 0 Minuten zählt nur die Temperatur.";
+
 /** Ein Programm ohne Schaltzeit braucht nur eine Zeile. */
 const istLeer = (bloecke) => bloecke.every((block) => !block.punkte.length);
 
@@ -370,6 +376,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       vorlaufRueckmeldung,
       stift,
       aktivieren: this._aktivierenTaste(programm, rueckmeldung),
+      laufzeiten: this._laufzeiten(programm),
     };
   }
 
@@ -474,7 +481,38 @@ export const ZeitprogrammeMixin = (Basis) =>
       );
     }
     this._tipphinweis(knoten);
+    if (eigene.laufzeiten) knoten.appendChild(eigene.laufzeiten);
     return knoten;
+  }
+
+  /** Lauf und Pause der Zirkulationspumpe; ohne Freigabe der Serviceebene stehen dort nur die Werte. */
+  _laufzeiten(programm) {
+    if (!programm.laufzeiten) return null;
+    const knoten = document.createElement("div");
+    const titel = document.createElement("div");
+    titel.className = "zp-abschnitt zp-laufzeiten";
+    const wort = document.createElement("span");
+    wort.textContent = this._t("Pumpenlaufzeit");
+    const erklaerung = programm.art === "wasser" ? PAUSE_TEMPERATUR : LAUFZEIT;
+    titel.append(wort, this._fragezeichen("Pumpenlaufzeit", () => erklaerung));
+    knoten.append(titel, ...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)));
+    return knoten;
+  }
+
+  _laufzeitZeile({ entity, titel }) {
+    if (entity.startsWith("number.")) return this._zahlFeld(titel, entity);
+    const zeile = document.createElement("div");
+    zeile.className = "status-zeile";
+    const name = document.createElement("div");
+    name.className = "titel";
+    name.textContent = this._t(titel);
+    const wert = document.createElement("div");
+    wert.className = "wert";
+    zeile.append(name, wert);
+    this._bindungen.push(() => {
+      wert.textContent = this._text(entity);
+    });
+    return this._klickbar(zeile, entity);
   }
 
   /** Ob das gezeigte Programm gerade gilt. */

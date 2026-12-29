@@ -477,13 +477,12 @@ BEFUND = {
     "pflege": (
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
         {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},
-        # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
+        # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",
             "weise": "zaehler",
             "adresse": "/39/93/0",
             "frist_monate": 3,
-            "turnus_monate": 12,
             "schalter": "/40/28/0",
         },
         # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.
