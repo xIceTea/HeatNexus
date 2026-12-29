@@ -36,6 +36,11 @@ def test_verborgene_elemente_bleiben_verborgen():
     assert "display: none !important" in treffer.group(1)
 
 
+def test_tasten_im_fenster_sind_fuer_den_finger_hoch_genug():
+    """„Abbrechen“ und „Speichern“ gleichen in jedem Fenster den übrigen Tasten."""
+    assert "min-height: 44px" in _regel(".dialog-taste")
+
+
 def test_stehende_pumpe_folgt_dem_farbsatz():
     """Ein fester dunkler Grund wirkt im hellen Farbsatz wie ein Loch."""
     assert "var(--hn-karte" in _regel(".schaubild .pumpe")
