@@ -11,6 +11,7 @@ wenn dort Vorabversionen zugelassen sind.
 ### Neu
 
 - Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
+- Zeitprogramme: Laufzeit und Pause der Zirkulationspumpe lassen sich direkt beim Programm einstellen.
 - Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert
@@ -32,6 +33,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Verhindert „TA Absenkbetrieb“ eine Heizpause, steht der Grund am Heizkreis.
 - Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
 - Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
+- BioWIN, PuroWIN: Die Wartung richtet sich nur noch nach dem Zähler der Steuerung.
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 - Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
 - Panel: Beim Öffnen erscheint die eigene Anordnung meist ohne zweiten Aufbau.

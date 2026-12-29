@@ -786,14 +786,14 @@ def test_eine_versehentliche_wartung_verschiebt_die_frist_nicht(p, weg, takt_daz
 
 
 def test_eine_eingetragene_wartung_kommt_erst_nach_dem_ruecksetzen_neu(p):
-    """Steht der Zähler am Kessel noch auf null, gilt der Kalender; danach zählt null als neue Meldung."""
+    """Steht der Zähler am Kessel noch auf null, gibt es keinen Termin; danach zählt null als neue Meldung."""
     wartung, heute = zaehler(p, "wartung"), date(2026, 12, 20)
     eintrag = p.zuletzt_gesetzt(_gemeldete_wartung(p), heute.isoformat(), "taste")
     for tag in (heute, date(2026, 12, 21)):
         eintrag = p.fortschreiben(eintrag, 0.0, tag, 4216, wartung)
         b = p.befund(wartung, eintrag, tag)
         assert not eintrag["gemeldet"] and "gemeldet" not in b.angaben
-        assert (b.status, b.angaben["datum"]) == ("unauffaellig", "2027-12-20")
+        assert (b.status, b.wert) == ("unauffaellig", None)
 
     eintrag = p.fortschreiben(eintrag, 4216.0, date(2026, 12, 22), 4216, wartung)
     eintrag = p.erledigung_entfernt(eintrag, "2026-12-22")
@@ -844,64 +844,34 @@ def wartung(p, **stand):
     return p.befund(zaehler(p, "wartung"), eintrag, HEUTE)
 
 
-def test_wartung_nach_zaehler_wenn_er_frueher_ablaeuft(p):
-    b = wartung(p, zuletzt="2026-10-01")
-    assert b.angaben["datum"] == "2027-02-28"
-    assert "grenze" not in b.angaben
+@pytest.mark.parametrize("zuletzt", [None, "2023-01-01", "2026-10-01"])
+def test_die_wartung_richtet_sich_nur_nach_dem_zaehler(p, zuletzt):
+    """Wie lange die letzte Wartung her ist, macht sie nicht fällig."""
+    b = wartung(p, zuletzt=zuletzt)
+    assert (b.angaben["datum"], b.status) == ("2027-02-28", "unauffaellig")
+    assert b.angaben["zuletzt"] == zuletzt
 
 
-def test_wartung_spaetestens_zwoelf_monate_nach_der_letzten(p):
-    b = wartung(p, zuletzt="2025-12-10")
-    assert b.angaben["datum"] == "2026-12-10"
-    assert b.angaben["grenze"] == "kalender"
-    assert (b.stufe, b.status) == ("belastbar", "unauffaellig")
-    assert wartung(p, zuletzt="2025-11-22").status == "hinweis"
+def test_ohne_restzaehler_gibt_es_keinen_wartungstermin(p):
+    assert wartung(p, rest=None, zuletzt="2025-01-01").grund == "pflege"
 
 
-@pytest.mark.parametrize(
-    "stand",
-    [
-        {"rest": 1741.0, "verlauf": verlauf(1793.5, 3.5, 16)},
-        {"rest": 140.0, "verlauf": verlauf(143.2, 0.2, 16)},
-        {"verlauf": {}},
-    ],
-)
-def test_der_kalender_gilt_auch_ohne_datum_aus_dem_zaehler(p, stand):
-    """Rest über ein Jahr, ruhender Kessel und fehlender Verlauf."""
-    b = wartung(p, zuletzt="2026-08-01", **stand)
-    assert b.angaben["datum"] == "2027-08-01"
-    assert not {"ruht", "ueber_jahr"} & set(b.angaben)
-
-
-def test_ohne_letzte_wartung_gilt_nur_der_zaehler(p):
-    b = wartung(p)
-    assert b.angaben["datum"] == "2027-02-28"
-    assert b.angaben["ohne_kalender"] is True
-
-
-def test_der_kalender_gilt_auch_ohne_restzaehler(p):
-    b = wartung(p, rest=None, zuletzt="2026-08-01")
-    assert (b.angaben["datum"], b.angaben["grenze"]) == ("2027-08-01", "kalender")
-    assert wartung(p, rest=None).grund == "pflege"
-    assert wartung(p, rest=None, abgestellt=True).grund == "zuletzt"
-
-
-def test_die_frist_nach_der_meldung_geht_dem_kalender_vor(p):
+def test_nach_der_meldung_gelten_drei_monate(p):
     b = wartung(p, rest=0.0, zuletzt="2025-01-01", gemeldet="2026-11-01")
     assert b.angaben["datum"] == "2027-02-01"
 
 
-def test_bei_abgestellter_meldung_zaehlt_nur_der_kalender(p):
-    b = wartung(p, abgestellt=True, zuletzt="2026-10-01", rest=0.0, gemeldet="2026-11-01")
-    assert b.angaben["datum"] == "2027-10-01"
-    assert b.angaben["abgestellt"] is True and "gemeldet" not in b.angaben
-    ohne = wartung(p, abgestellt=True)
-    assert (ohne.status, ohne.grund) == ("braucht_daten", "zuletzt")
+def test_bei_abgestellter_meldung_gibt_es_keinen_termin(p):
+    b = wartung(p, abgestellt=True, zuletzt="2023-10-01", rest=0.0)
+    assert (b.wert, b.status) == (None, "unauffaellig")
+    assert b.angaben["abgestellt"] is True and "datum" not in b.angaben
+    assert b.angaben["zuletzt"] == "2023-10-01"
 
 
-def test_andere_pflege_kennt_keine_kalendergrenze(p):
-    eintrag = {"rest": 400.0, "verlauf": verlauf(460.0, 4.0, 16), "zuletzt": "2025-01-01"}
-    assert p.befund(zaehler(p), eintrag, HEUTE).angaben["datum"] == "2027-02-28"
+def test_eine_eingetragene_wartung_wartet_auf_den_zaehler_am_kessel(p):
+    b = wartung(p, rest=0.0, zuletzt="2026-11-01", quittiert="2026-10-20")
+    assert (b.wert, b.status) == (None, "unauffaellig")
+    assert b.angaben["quittiert"] is True
 
 
 def austragung(p):

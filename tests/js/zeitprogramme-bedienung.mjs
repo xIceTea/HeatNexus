@@ -692,4 +692,39 @@ abschnitt("rahmen", () => {
   return { maus, danach, taste: ohne() };
 });
 
+// --- Lauf und Pause der Zirkulationspumpe stehen beim Programm -------------------------------
+{
+  const mit = (bereich) => {
+    const liste = programme();
+    liste.at(-1).laufzeiten = [
+      { entity: `${bereich}.ein`, titel: "Einschaltzeit" },
+      { entity: `${bereich}.aus`, titel: "Ausschaltzeit" },
+    ];
+    const merkmale = { min: 0, max: 60, step: 1, unit_of_measurement: "min" };
+    const weitere = {
+      [`${bereich}.ein`]: { entity_id: `${bereich}.ein`, state: "5", attributes: merkmale },
+      [`${bereich}.aus`]: { entity_id: `${bereich}.aus`, state: "30", attributes: merkmale },
+    };
+    return bauen({ liste, weitere });
+  };
+  try {
+    const { aufrufe, wurzel } = mit("number");
+    const felder = gruppe(wurzel, "zirkulation").querySelectorAll(".zahl-feld").map((feld) => feld.querySelector("input"));
+    const werte = felder.map((feld) => String(feld.value));
+    felder[1].value = "20";
+    felder[1].ausloesen("change");
+    for (let i = 0; i < 5; i += 1) await null;
+    const lesend = gruppe(mit("sensor").wurzel, "zirkulation");
+    befund.laufzeiten = {
+      werte,
+      aufrufe,
+      heizen: gruppe(wurzel, "heizen").querySelectorAll(".zp-laufzeiten").length,
+      lesend: lesend.querySelectorAll(".status-zeile").map((zeile) => text(zeile.querySelector(".wert"))),
+      felder: lesend.querySelectorAll(".zahl-feld").length,
+    };
+  } catch (err) {
+    befund.laufzeiten = { fehler: String((err && err.stack) || err) };
+  }
+}
+
 console.log(JSON.stringify(befund));

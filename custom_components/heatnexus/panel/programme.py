@@ -68,6 +68,8 @@ def zeitprogramme(anlage: dict[str, Any]) -> list[dict[str, str]]:
             programm.update(_einordnung(eintrag, teil))
             if (grenzen := PROGRAMMGRENZEN.get(eintrag.get("adresse"))) is not None:
                 programm["bereich"] = list(grenzen)
+            if laufzeiten := _laufzeiten(eintrag, teil):
+                programm["laufzeiten"] = laufzeiten
             programme.append(programm)
     return programme
 
@@ -123,6 +125,25 @@ def _ist_zirkulation(eintrag: dict[str, Any]) -> bool:
         "dhw_circulation_program_time",
         "dhw_circulation_program_temperature",
     )
+
+
+# Ein- und Ausschaltzeit der Zirkulationspumpe; bei Temperatursteuerung zählt nur die Ausschaltzeit.
+EINSCHALTZEIT = ("5/70", "Einschaltzeit")
+AUSSCHALTZEIT = ("5/71", "Ausschaltzeit")
+LAUFZEITEN = {
+    "dhw_circulation_program_time": (EINSCHALTZEIT, AUSSCHALTZEIT),
+    "dhw_circulation_program_temperature": (AUSSCHALTZEIT,),
+}
+
+
+def _laufzeiten(eintrag: dict[str, Any], teil: dict[str, Any]) -> list[dict[str, str]]:
+    """Wie lange die Zirkulationspumpe innerhalb dieses Programms läuft und pausiert."""
+    je_adresse = {e.get("adresse"): e for e in teil["entitaeten"]}
+    return [
+        {"entity": je_adresse[adresse]["entity_id"], "titel": titel}
+        for adresse, titel in LAUFZEITEN.get(eintrag.get("schluessel"), ())
+        if adresse in je_adresse
+    ]
 
 
 def _auswahltext(wahl: dict[str, Any], wert: int, ersatz: str) -> str:

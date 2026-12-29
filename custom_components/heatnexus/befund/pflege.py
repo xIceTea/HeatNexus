@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import pairwise
 import math
@@ -54,8 +54,6 @@ class Pflege:
     adresse: str | None = None
     intervall_tage: int | None = None
     frist_monate: int | None = None
-    # Spätestens so viele Monate nach der letzten Erledigung, auch wenn der Zähler noch Rest hat.
-    turnus_monate: int | None = None
     # Der Schalter, mit dem die Steuerung diese Meldung an- und abstellt.
     schalter: str | None = None
     # Die Restlaufzeit eines Ereignisses; ihre Langzeitstatistik kennt auch frühere Einsätze.
@@ -487,27 +485,6 @@ def _selbst(art: str, eintrag: dict[str, Any], heute: date) -> form.Befund:
     return _termin(art, datum, heute, NIE_BALD, angaben | {"vorjahr": False}, stufe)
 
 
-def _mit_turnus(
-    art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, nach_zaehler: form.Befund
-) -> form.Befund:
-    """Der frühere Termin aus Zähler und Kalender; eine gemeldete Wartung behält ihre Frist."""
-    abgestellt = bool(eintrag.get("abgestellt"))
-    angaben = nach_zaehler.angaben | ({"abgestellt": True} if abgestellt else {})
-    if not (zuletzt := eintrag.get("zuletzt")):
-        if abgestellt:
-            return form.Befund(art, form.BRAUCHT_DATEN, angaben=angaben, grund="zuletzt")
-        return replace(nach_zaehler, angaben=angaben | {"ohne_kalender": True})
-    if eintrag.get("gemeldet") and not abgestellt:
-        return nach_zaehler
-    grenze = _monate(date.fromisoformat(zuletzt), pflege.turnus_monate or 0)
-    datum = nach_zaehler.angaben.get("datum")
-    if datum and datum <= grenze.isoformat() and not abgestellt:
-        return nach_zaehler
-    angaben = {k: w for k, w in angaben.items() if k not in ("ruht", "ueber_jahr", "gemeldet")}
-    angaben["grenze"] = KALENDER
-    return _termin(art, grenze, heute, BALD_TAGE, angaben, form.BELASTBAR)
-
-
 def _zaehler(
     art: str, pflege: Pflege, eintrag: dict[str, Any], heute: date, jahr: dict[str, float]
 ) -> form.Befund:
@@ -517,6 +494,10 @@ def _zaehler(
         "zuletzt": eintrag.get("zuletzt"),
         "erledigt": _erledigt(eintrag),
     }
+    if eintrag.get("abgestellt"):
+        # Die Steuerung meldet diese Pflege nicht; ihr Zähler ist dann kein Termin.
+        angaben["abgestellt"] = True
+        return form.Befund(art, form.UNAUFFAELLIG, None, "d", form.BELASTBAR, angaben)
     if gemeldet := eintrag.get("gemeldet"):
         frist = _monate(date.fromisoformat(gemeldet), pflege.frist_monate or 0)
         angaben["gemeldet"] = gemeldet
@@ -531,6 +512,7 @@ def _zaehler(
         angaben["verlauf_ab"] = min(eintrag.get("gelaufen") or {}, default=aelter)
     if eintrag.get("quittiert"):
         # Die Wartung ist eingetragen, der Zähler am Kessel nur noch nicht zurückgesetzt.
+        angaben["quittiert"] = True
         return form.Befund(art, form.UNAUFFAELLIG, None, "d", form.BELASTBAR, angaben)
     if rest <= 0:
         # Ein Zähler auf null sinkt nicht weiter; die fehlende Abnahme heißt hier fällig, nicht Ruhe.
@@ -558,20 +540,10 @@ def befund(
         return form.Befund(art, form.UNAUFFAELLIG, stufe=form.BELASTBAR, angaben=angaben)
     if pflege.weise in (ZAEHLER, LAUFZEIT, SELBST):
         if zahl(eintrag.get("rest")) is None:
-            ohne_rest = form.fehlt(art, "pflege")
-            if not pflege.turnus_monate or not (
-                eintrag.get("zuletzt") or eintrag.get("abgestellt")
-            ):
-                return ohne_rest
-            # Der Kalender braucht nur den Tag der letzten Pflege.
-            angaben = {"zuletzt": eintrag.get("zuletzt"), "erledigt": _erledigt(eintrag)}
-            return _mit_turnus(art, pflege, eintrag, heute, replace(ohne_rest, angaben=angaben))
+            return form.fehlt(art, "pflege")
         if pflege.weise == SELBST:
             return _selbst(art, eintrag, heute)
-        nach_zaehler = _zaehler(art, pflege, eintrag, heute, jahr or {})
-        if pflege.turnus_monate:
-            return _mit_turnus(art, pflege, eintrag, heute, nach_zaehler)
-        return nach_zaehler
+        return _zaehler(art, pflege, eintrag, heute, jahr or {})
     if not (zuletzt := eintrag.get("zuletzt")):
         return form.fehlt(art, "zuletzt")
     intervall = pflege.intervall_tage or 0
