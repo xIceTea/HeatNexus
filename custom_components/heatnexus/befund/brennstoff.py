@@ -1023,9 +1023,8 @@ def _lieferstand(lager: dict[str, Any], verbrauch: dict[str, float], heute: date
     """Womit das Fenster den Vorrat nach einer Lieferung ankündigt, wo ein Sensor ihn bestimmt.
 
     `voll` begrenzt einen gemessenen Stand; eine Menge bis zum doppelten `anstieg` ist schon gemessen.
-    Bis `fest_bis` ändert eine Lieferung den Vorrat nicht, weil der Sensor sie schon gesehen hat; bis
-    `min_bis` steht sie vor „Min“, und auch das Warnlevel Lagerraum bleibt. Schiebt ein neuer Liefertag
-    sie über eine der `grenzen`, zählt sie wie neu eingetragen.
+    Eine Lieferung bis `fest_bis` ändert den Vorrat nicht, bis `min_bis` auch das Warnlevel Lagerraum
+    nicht. Schiebt ein neuer Liefertag sie über eine der `grenzen`, zählt sie wie neu eingetragen.
     """
     if not (grenzen := _grenzen(lager)):
         return {}
