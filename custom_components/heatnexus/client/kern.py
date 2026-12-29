@@ -233,6 +233,8 @@ class WindhagerHttpClient(
         self._geraete_waehrend_einlesen: list[dict] | None = None
         # Adressen, zu denen der letzte Lauf keine Metadaten erhielt, weil die Anlage nicht antwortete.
         self._metadaten_luecken: set[str] = set()
+        # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
+        self._programm_gescheitert: dict[str, int] = {}
         # Teile, deren Menüwurzel ohne Antwort blieb und für die kein Einzelweg greift.
         self._wurzel_luecken: set[str] = set()
         # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.

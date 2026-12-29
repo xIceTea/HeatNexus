@@ -14,7 +14,6 @@ import contextlib
 import json
 import logging
 import re as _re
-from types import MappingProxyType
 
 from .. import ferienprogramm, geraete, texte
 from ..const import (
@@ -110,8 +109,6 @@ class MetadatenMixin:
     _nachsuche_ausgeloest: frozenset[str] = frozenset()
     # Die Adressen „Vorratsbehälter Status“ der Kessel, die belegt keinen Behälter haben.
     ohne_behaelter: frozenset[str] = frozenset()
-    # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
-    _programm_gescheitert: Mapping[str, int] = MappingProxyType({})
 
     async def _apply_metadata(self):
         """Read metadata for every OID once and refine the descriptors.
@@ -216,25 +213,27 @@ class MetadatenMixin:
     async def _behaelter_pruefen(self, meta: dict) -> None:
         """Kessel ohne Vorratsbehälter merken; ihr Behälterstatus meldet dauernd einen Fehler.
 
-        Bleibt die Einstellung ohne Antwort, gilt das letzte Ergebnis weiter.
+        Ohne Antwort gilt ein belegtes Ergebnis weiter; sonst ist es eine Lücke, und das Einlesen folgt erneut.
         """
         ohne: set[str] = set()
         for d in self.devices:
             oid, fct = d.get("oid"), d.get("fct_type")
-            regel = geraete.OHNE_BEHAELTER.get(fct)
-            if regel is None or self._kennung_aus_oid(oid) != geraete.BEHAELTER.get(fct):
+            satz = geraete.OHNE_BEHAELTER.get(fct)
+            if satz is None or self._kennung_aus_oid(oid) != geraete.BEHAELTER.get(fct):
                 continue
-            quelle = f"{self._praefix_aus_oid(oid)}/{regel[0]}/0"
-            luecken: set[str] = set()
-            if quelle not in meta:
+            quelle = f"{self._praefix_aus_oid(oid)}/{satz['oid']}/0"
+            wert = meta.get(quelle)
+            if wert is None:
                 # Die Einstellung steht nur in der Werksebene; ohne diese Ebene kostet sie je Einlesen eine Anfrage.
                 gelesen, _fehlt, luecken = await self._metadaten_lesen([quelle])
-                meta = {**meta, **gelesen}
-            if quelle in luecken:
-                fehlt_belegt = oid in self.ohne_behaelter
-            else:
-                fehlt_belegt = geraete.schaltwert(meta.get(quelle)) == regel[1]
-            if fehlt_belegt:
+                if luecken:
+                    if oid in self.ohne_behaelter:
+                        ohne.add(oid)
+                    else:
+                        self._metadaten_luecken |= luecken
+                    continue
+                wert = gelesen.get(quelle)
+            if geraete.satz_widerspricht(wert, satz):
                 ohne.add(oid)
         self.ohne_behaelter = frozenset(ohne)
 
@@ -508,9 +507,11 @@ class MetadatenMixin:
                 meta[oid] = data
                 missing.discard(oid)
             elif oid not in missing and (status == 0 or status >= 500):
-                gescheitert[oid] = self._programm_gescheitert.get(oid, 0) + 1
-        self._programm_gescheitert = {o: n for o, n in gescheitert.items() if n < PROGRAMM_VERSUCHE}
-        luecken.update(self._programm_gescheitert)
+                laeufe = self._programm_gescheitert.get(oid, 0) + 1
+                if laeufe < PROGRAMM_VERSUCHE:
+                    gescheitert[oid] = laeufe
+        self._programm_gescheitert = gescheitert
+        luecken.update(gescheitert)
 
     @staticmethod
     def _schreibwerte_angeboten(d: dict, m: dict) -> bool:

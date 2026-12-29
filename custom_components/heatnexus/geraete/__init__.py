@@ -348,8 +348,8 @@ WAEHLBAR: dict[int, dict[str, tuple[int, ...]]] = {
 BEHAELTER: dict[int, str] = {
     m.FCT_TYPE: m.BEHAELTER for m in MODULE if getattr(m, "BEHAELTER", None)
 }
-# Adresse und Wert der Einstellung, mit der die Baureihe ohne Vorratsbehälter läuft.
-OHNE_BEHAELTER: dict[int, tuple[str, int]] = {
+# Bedingung für den Vorratsbehälter, im Satzformat von `satz_widerspricht`.
+OHNE_BEHAELTER: dict[int, dict] = {
     m.FCT_TYPE: m.OHNE_BEHAELTER for m in MODULE if getattr(m, "OHNE_BEHAELTER", None)
 }
 FUELLGRAD: dict[int, str] = {

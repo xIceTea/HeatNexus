@@ -16,6 +16,7 @@ ANLAGE = "purowin-uml-puffer"
 ZUFUEHRUNG = "/1/60/0/39/59/0"
 STATUS = "/1/60/0/39/76/0"
 OHNE_ANTWORT = (None, 0)
+ZUFUEHRUNG_META = Nachspiel(ANLAGE).einzel[ZUFUEHRUNG][0]
 
 
 @pytest.fixture(autouse=True)
@@ -23,21 +24,21 @@ def _eigene_integration(enable_custom_integrations):
     return
 
 
+def _stellen(spiel, antwort) -> None:
+    """Das Zuführsystem der Nachbildung auf einen Wert oder eine andere Antwort stellen."""
+    if isinstance(antwort, str):
+        antwort = ({**ZUFUEHRUNG_META, "value": antwort}, 200)
+    spiel.einzel[ZUFUEHRUNG] = antwort
+
+
 def _zufuehrung(monkeypatch, antwort) -> None:
-    """Das Zuführsystem der Testanlage auf einen Wert oder eine andere Antwort stellen."""
+    """Jede neue Nachbildung mit diesem Zuführsystem beginnen lassen."""
     laden = Nachspiel.__init__
 
     def init(self, name):
         laden(self, name)
-        self.zufuehrung = self.einzel[ZUFUEHRUNG][0]
-        self.stelle_zufuehrung(antwort)
+        _stellen(self, antwort)
 
-    def stelle_zufuehrung(self, antwort):
-        if isinstance(antwort, str):
-            antwort = ({**self.zufuehrung, "value": antwort}, 200)
-        self.einzel[ZUFUEHRUNG] = antwort
-
-    monkeypatch.setattr(Nachspiel, "stelle_zufuehrung", stelle_zufuehrung, raising=False)
     monkeypatch.setattr(Nachspiel, "__init__", init)
 
 
@@ -79,13 +80,23 @@ async def test_andere_baureihen_lesen_das_zufuehrsystem_nicht():
 async def test_ohne_antwort_gilt_das_letzte_ergebnis(monkeypatch):
     _zufuehrung(monkeypatch, "0")
     client, spiel, _daten = await erkennen(ANLAGE, "betreiber")
-    spiel.stelle_zufuehrung(OHNE_ANTWORT)
+    _stellen(spiel, OHNE_ANTWORT)
     await client.async_init(erzwingen=True)
     assert client.ohne_behaelter == {STATUS}
     # Ein nachgerüstetes Saugsystem gilt nach dem nächsten Einlesen.
-    spiel.stelle_zufuehrung("1")
+    _stellen(spiel, "1")
     await client.async_init(erzwingen=True)
     assert client.ohne_behaelter == frozenset()
+
+
+async def test_ohne_antwort_beim_ersten_einlesen_folgt_ein_neuer_versuch(monkeypatch):
+    _zufuehrung(monkeypatch, OHNE_ANTWORT)
+    client, spiel, _daten = await erkennen(ANLAGE, "betreiber")
+    assert client.erkennung_unvollstaendig
+    _stellen(spiel, "0")
+    await client.async_init(erzwingen=True)
+    assert client.ohne_behaelter == {STATUS}
+    assert not client.erkennung_unvollstaendig
 
 
 async def test_das_ergebnis_uebersteht_den_neustart(monkeypatch):

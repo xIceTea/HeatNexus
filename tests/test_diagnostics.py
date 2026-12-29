@@ -306,7 +306,7 @@ def _eintrag(host, coordinator):
 async def test_der_export_nennt_die_art_der_adresse_aber_nicht_die_adresse(
     diagnostics, hass, host, adressart
 ):
-    """Auch der letzte Fehler verrät sie nicht: aiohttp nennt den Namen klein oder als `xn--…`."""
+    """Auch kein Fehlertext verrät sie: aiohttp nennt den Namen klein oder als `xn--…`."""
     from yarl import URL
 
     from custom_components.heatnexus.client.transport import netzadresse
@@ -315,7 +315,13 @@ async def test_der_export_nennt_die_art_der_adresse_aber_nicht_die_adresse(
     coordinator.client.host = host
     coordinator.client.basis = f"http://{netzadresse(host, None)}"
     url = URL(coordinator.client.basis)
-    coordinator.last_exception = OSError(f"Cannot connect to host {url.raw_host}:80 ({url.host})")
+    fehler = OSError(f"Cannot connect to host {url.raw_host}:80 ({url.host})")
+    coordinator.last_exception = fehler
+
+    async def scheitern(_url, *_args, **_kwargs):
+        raise fehler
+
+    coordinator.client._get = scheitern
 
     ergebnis = await diagnostics.async_get_config_entry_diagnostics(
         hass, _eintrag(host, coordinator)

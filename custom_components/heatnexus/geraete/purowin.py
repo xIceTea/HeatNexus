@@ -28,7 +28,7 @@ STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
 # Mit `39/59` Zuführsystem = 0 (nur Direktschnecke) hat der Kessel keinen Vorratsbehälter; `39/76` meldet dort dauernd 0.
-OHNE_BEHAELTER = ("39/59", 0)
+OHNE_BEHAELTER = {"oid": "39/59", "ausser": ["0"]}
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Leer: Ihre Netzwerknamen
 # tragen nichts bei, was nicht schon als Datenpunkt dasteht.

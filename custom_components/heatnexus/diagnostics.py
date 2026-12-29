@@ -22,7 +22,7 @@ from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .client.gemeinsam import produktkennung
-from .client.transport import host_trennen
+from .client.transport import host_trennen, netzadresse
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .erkennungsstand import ausstehend, laufzeitdaten
@@ -97,6 +97,7 @@ async def async_get_config_entry_diagnostics(
         }
     anlagen = {}
     nummer_je_host: dict[str, str] = {}
+    schreibweisen: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
         anlagen[f"anlage_{nummer}"] = {
             "adressart": _adressart(host),
@@ -106,6 +107,9 @@ async def async_get_config_entry_diagnostics(
             "momentaufnahmen": momentaufnahmen(hass, coordinator),
         }
         nummer_je_host[host] = f"anlage_{nummer}"
+        # aiohttp nennt den Namen in Fehlern klein geschrieben oder als `xn--…`.
+        url = URL(f"http://{netzadresse(host, None)}")
+        schreibweisen |= {form: f"anlage_{nummer}" for form in (url.host, url.raw_host) if form}
     # Eine ausstehende Steuerung hat keinen Koordinator; genannt wird sie, und ihre Adresse fällt weg.
     for nummer, host in enumerate(sorted(ausstehend(entry)), start=len(anlagen) + 1):
         anlagen[f"anlage_{nummer}"] = {"ausstehend": True, "adressart": _adressart(host)}
@@ -138,7 +142,7 @@ async def async_get_config_entry_diagnostics(
         "automatik": automatik_auszug(hass, entry),
         "verlauf": await tagesverlauf(hass, entry, eintrag["coordinators"]),
     }
-    ersatz = {**_kennungen(eintrag), **_seriennummern(eintrag), **nummer_je_host}
+    ersatz = {**_kennungen(eintrag), **_seriennummern(eintrag), **schreibweisen, **nummer_je_host}
     return _anonymisieren(daten, ersatz)
 
 
@@ -225,16 +229,6 @@ def _adressart(host: str) -> dict[str, Any]:
             "grossbuchstaben": name != name.lower(),
             "nicht_ascii": not name.isascii(),
         }
-
-
-def _fehlertext(client, fehler: BaseException) -> str:
-    """Der Fehler ohne den Rechnernamen, den aiohttp klein geschrieben oder als `xn--…` nennt."""
-    text = f"{type(fehler).__name__}: {fehler}"
-    url = URL(client.basis)
-    for form in (url.raw_host, url.host):
-        if form:
-            text = text.replace(form, "<adresse>")
-    return text
 
 
 def _seriennummern(eintrag: dict[str, Any]) -> dict[str, str]:
@@ -325,7 +319,7 @@ def _abrufzustand(coordinator) -> dict[str, Any]:
     fehler = coordinator.last_exception
     return {
         "letzter_abruf_erfolgreich": coordinator.last_update_success,
-        "letzter_fehler": _fehlertext(client, fehler) if fehler else None,
+        "letzter_fehler": f"{type(fehler).__name__}: {fehler}" if fehler else None,
         "takt_s": takt.total_seconds() if takt else None,
         "fehlschlaege_in_folge": coordinator._fehlschlaege,
         "abgewiesene_anmeldungen": client.auth_errors,
