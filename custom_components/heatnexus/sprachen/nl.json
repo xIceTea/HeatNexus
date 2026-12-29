@@ -784,8 +784,6 @@
   "{dauer} aus": "{dauer} uit",
   "Einschaltzeit": "Inschakeltijd",
   "Ausschaltzeit": "Uitschakeltijd",
-  "In den eingeschalteten Zeiten läuft die Pumpe für die Einschaltzeit und pausiert danach für die Ausschaltzeit. Bei 0 Minuten Ausschaltzeit läuft sie durch. Bei Impulssteuerung startet ein Taster oder Strömungsschalter die Pumpe; nach der Ausschaltzeit ist der nächste Start möglich.": "Tijdens de ingeschakelde perioden draait de pomp gedurende de inschakeltijd en pauzeert daarna gedurende de uitschakeltijd. Bij een uitschakeltijd van 0 minuten draait hij door. Bij impulsregeling start een drukknop of stromingsschakelaar de pomp; na de uitschakeltijd is de volgende start mogelijk.",
-  "Nach der Ausschaltzeit startet die Pumpe auch dann, wenn die Zirkulation noch warm genug ist. Bei 0 Minuten zählt nur die Temperatur.": "Na de uitschakeltijd start de pomp ook als de circulatie nog warm genoeg is. Bij 0 minuten telt alleen de temperatuur.",
   "WW-Zirkulation Einschaltzeit": "WW-circulatie inschakeltijd",
   "WW-Zirkulation Ausschaltzeit": "WW-circulatie uitschakeltijd",
   "WW-Hysterese Ein": "WW-hysterese aan",

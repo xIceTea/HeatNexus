@@ -62,11 +62,6 @@ const schreibhinweis = (fehler) =>
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
 
 // Laut Anleitung steuern Ein- und Ausschaltzeit die Pumpe innerhalb der Freigabezeit.
-const LAUFZEIT =
-  "In den eingeschalteten Zeiten läuft die Pumpe für die Einschaltzeit und pausiert danach für die Ausschaltzeit. Bei 0 Minuten Ausschaltzeit läuft sie durch. Bei Impulssteuerung startet ein Taster oder Strömungsschalter die Pumpe; nach der Ausschaltzeit ist der nächste Start möglich.";
-const PAUSE_TEMPERATUR =
-  "Nach der Ausschaltzeit startet die Pumpe auch dann, wenn die Zirkulation noch warm genug ist. Bei 0 Minuten zählt nur die Temperatur.";
-
 const LAUFZEIT_KURZ = { Einschaltzeit: "{dauer} ein", Ausschaltzeit: "{dauer} aus" };
 
 /** Ein Programm ohne Schaltzeit braucht nur eine Zeile. */
@@ -498,11 +493,8 @@ export const ZeitprogrammeMixin = (Basis) =>
         .map(({ entity, titel }) => this._tMit(LAUFZEIT_KURZ[titel], { dauer: this._text(entity).replace(/[.,]0(?=\D|$)/, "") }))
         .join(", ");
     });
-    const erklaerung = document.createElement("p");
-    erklaerung.className = "zp-vortag";
-    erklaerung.textContent = this._t(programm.art === "wasser" ? PAUSE_TEMPERATUR : LAUFZEIT);
     const inhalt = document.createElement("div");
-    inhalt.append(...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)), erklaerung);
+    inhalt.append(...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)));
     const zeigen = () => {
       const offen = this._istAuf(schluessel);
       inhalt.hidden = !offen;

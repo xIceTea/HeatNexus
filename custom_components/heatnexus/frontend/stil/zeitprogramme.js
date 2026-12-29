@@ -238,7 +238,6 @@ export const ZEITPROGRAMME = `
   .zp-abschnitt { margin: 4px 0 10px; padding-top: 12px; border-top: 1px solid var(--hn-linie); font-size: var(--hn-schrift-13); font-weight: 600; }
   .zp-abschnitt + .zp-geltend { margin-top: 0; }
   .zp-laufzeiten { margin-top: 4px; border-top: 1px solid var(--hn-linie); }
-  .zp-laufzeiten p { margin: 8px 0 4px; }
   .zp-leer { padding: 4px 0 10px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .zp-warnung { font-size: var(--hn-schrift-13); margin-bottom: 2px; color: var(--hn-warnung); }
   .zp-karteleiste { display: flex; align-items: center; gap: 12px; }
