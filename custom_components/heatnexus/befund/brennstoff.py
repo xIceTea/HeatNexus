@@ -6,6 +6,7 @@ from collections.abc import Callable
 import dataclasses
 from datetime import date, datetime, timedelta
 from itertools import pairwise
+import math
 from typing import Any
 
 from ..geraete import BEFUND
@@ -687,10 +688,15 @@ def _haelt_fest(eintrag: dict[str, Any]) -> bool:
 
 
 def _weiterreichen(
-    lieferungen: list[dict[str, Any]], ab: int, aenderung: float, tag: str
+    lieferungen: list[dict[str, Any]],
+    ab: int,
+    aenderung: float,
+    tag: str,
+    hoechstens: float = math.inf,
 ) -> float | None:
     """Reicht eine Änderung vom `tag` durch die späteren Lieferungen; ein leeres Lager fängt Überhang ab.
 
+    Über `hoechstens` füllt keine Lieferung das Lager; bei der letzten begrenzt es der Aufrufer.
     `None` heißt: Ein späterer Rest oder ein Sensor hält den Vorrat fest; „Min“ lernt dann neu.
     """
     for stelle in range(ab, len(lieferungen)):
@@ -701,6 +707,9 @@ def _weiterreichen(
         if (davor := eintrag.get("davor")) is not None:
             lieferungen[stelle] = eintrag | {"davor": round(davor + aenderung, 3)}
             aenderung = max(davor + aenderung, 0.0) - max(davor, 0.0)
+            if stelle < len(lieferungen) - 1:
+                platz = hoechstens - max(davor, 0.0) - (eintrag.get("menge") or 0.0)
+                aenderung = min(aenderung, platz)
     return aenderung
 
 
@@ -748,10 +757,15 @@ def _ohne_min(lager: dict[str, Any], lieferungen: list[dict[str, Any]], nr: int)
     if nr < len(lieferungen):
         # Spätere Lieferungen gingen vom Bestand bei „Min“ aus.
         davor = _stand_davor(grundlage) - grundlage.get("abgezogen", 0.0)
-        aenderung = _weiterreichen(lieferungen, nr, davor - alt["rest"], alt["tag"])
+        voll = (grundlage.get("max") or {}).get("bestand", math.inf)
+        aenderung = _weiterreichen(lieferungen, nr, davor - alt["rest"], alt["tag"], voll)
         ergebnis["korrekturen"] = _nachgelernt(ergebnis | {"lieferungen": ohne}, lieferungen)
         if aenderung is not None:
             ergebnis["bestand"] = _vorrat_um(lager, aenderung)
+            if ergebnis["bestand"] > voll and "max" not in lager:
+                stand = {k: lager[k] for k in ("seit", "seit_gezaehlt") if k in lager}
+                ergebnis["max"] = stand | {"bestand": voll, "gerechnet": True}
+                ergebnis = _max_mitzaehlen(ergebnis)
         return ergebnis | {"lieferungen": lieferungen}
     stand = grundlage
     if grundlage.get("nach_max"):

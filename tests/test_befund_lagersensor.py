@@ -200,6 +200,30 @@ def test_min_loeschen_holt_max_und_einen_nachtrag_zurueck(bs, voll):
     assert voll.bestand(90) == pytest.approx(5.8)
 
 
+@pytest.mark.parametrize("mengen", [(2.0,), (0.2,), (2.0, 1.0), (0.2, 0.2)])
+def test_min_loeschen_fuellt_das_lager_nicht_ueber_max(bs, voll, mengen):
+    """Mit denselben Lieferungen, aber ohne „Min“, liegt gleich viel im Lager."""
+    ohne = Anlage(bs, **voll.lager)
+    voll.melden(80.5, "min", False, 5.0)
+    voll.melden(90, "min", True, 5.0)
+    for nr, menge in enumerate(mengen):
+        voll.liefern(92 + 10 * nr, menge)
+        ohne.liefern(92 + 10 * nr, menge)
+    _min_loeschen(bs, voll)
+    assert voll.lager["korrekturen"] == ohne.lager["korrekturen"]
+    assert voll.bestand(110) == pytest.approx(ohne.bestand(110))
+
+
+def test_nach_geloeschtem_min_laesst_sich_die_lieferung_noch_loeschen(bs, voll):
+    """Was über „Max“ hinausging, ist mit der Lieferung wieder weg, nicht ihre ganze Menge."""
+    voll.melden(80.5, "min", False, 5.0)
+    voll.melden(90, "min", True, 5.0)
+    voll.liefern(92, 2.0)
+    _min_loeschen(bs, voll)
+    voll.lager = bs.lieferung_bearbeiten(voll.lager, 1, None)
+    assert voll.bestand(92) == pytest.approx(6.0 - 12 * JE_TAG)
+
+
 def test_min_ohne_stand_davor_loeschen_macht_den_vorrat_unbekannt(bs):
     a = Anlage(bs)
     a.melden(0, "min", False, 1.4)
