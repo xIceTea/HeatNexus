@@ -92,6 +92,7 @@ def programm(client, monkeypatch):
             client._deskriptor(id="SN1-0-3-61-0", oid=PROGRAMM, name="Heizprogramm 1", fct_type=14)
             | {"type": "auto"}
         ]
+
         async def get(url, semaphore=None, frist=None):
             return {"code": lookup, "reason": "x"}, lookup
 
