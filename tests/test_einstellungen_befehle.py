@@ -222,10 +222,13 @@ async def test_die_zahl_der_werte_im_alltag_stimmt_mit_der_erkennung(hass, monke
     alles, _, _ = await erkennen(name, "alles")
     alltag, _, _ = await erkennen(name, "alltag")
 
-    zahlen = werte_zahlen(alles.devices)
+    zahlen = werte_zahlen(alles.devices, alles.levels)
     assert zahlen["alltag"] == sum(bool(d.get("enabled_default", True)) for d in alltag.devices)
     assert zahlen["fachparameter"] and zahlen["herstellerparameter"]
-    assert werte_zahlen(alltag.devices)["herstellerparameter"] is None
+    # Ein einzeln aufgenommener Wert macht aus „noch nicht eingelesen“ keine Zahl.
+    einzeln = {**alltag.devices[0], "id": "x", "oid": "/1/60/0/37/41/0", "level": "oem"}
+    werte = [*alltag.devices, einzeln]
+    assert werte_zahlen(werte, alltag.levels)["herstellerparameter"] is None
 
 
 @pytest.mark.parametrize("befehl", ["", "/speichern"])
