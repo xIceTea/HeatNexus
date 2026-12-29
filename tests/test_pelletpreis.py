@@ -46,6 +46,7 @@ def pelletlager(monkeypatch):
 async def test_die_felder_stehen_im_eigenen_bereich(hass, hass_ws_client, pelletlager):
     await _eintrag(hass, PLUS)
     felder = _je_kennung((await _lesen(hass, hass_ws_client))["alle"])
+    assert all(felder[k]["erklaerung"] for k in FELDER)
     preis = {k: f for k, f in felder.items() if f["bereich"] == "pelletpreis"}
     assert list(preis) == FELDER
     entitaet, einheit, vorlauf = preis.values()
