@@ -3991,6 +3991,28 @@ async def test_bleiben_die_raeume_kalt_erscheint_ein_hinweis(hass, szenario, fre
     assert _issue(hass, "automatik_kalt") is None
 
 
+async def test_eine_zurueckgestellte_uhr_haelt_den_hinweis_nicht_auf(hass, szenario, freezer):
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await _kalt(hass, sz, freezer, 15.0)
+    freezer.tick(timedelta(hours=-5))
+    await _kalt(hass, sz, freezer, 15.0, 15.0)
+    assert _issue(hass, "automatik_kalt") is None
+
+    await _kalt(hass, sz, freezer, 15.0)
+    assert _issue(hass, "automatik_kalt") is not None
+
+
+async def test_die_sommerzeit_verkuerzt_die_frist_fuer_kalte_raeume_nicht(hass, szenario, freezer):
+    """Um 02:00 springt die Uhr auf 03:00; vergangen ist nur eine halbe Stunde."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids[f"{PREFIX}/3/50/0"] = "6"
+    await hass.config.async_set_time_zone("Europe/Vienna")
+    freezer.move_to("2027-03-28T01:45:00+01:00")
+    await _kalt(hass, sz, freezer, 15.0, 15.0)
+    assert _issue(hass, "automatik_kalt") is None
+
+
 async def test_ein_haus_das_aufheizt_meldet_keine_kalten_raeume(hass, szenario, freezer):
     sz = await szenario(ws=False, modus="schalten")
     await _kalt(hass, sz, freezer, 13.0, 13.3, 13.6, 13.9, 14.2)

@@ -1428,10 +1428,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             ir.async_delete_issue(self.hass, DOMAIN, kennung)
             self._kalt = None
             return
-        if self._kalt is None or kalt >= self._kalt[1] + RAUM_ERHOLT_K:
-            # Wird es wärmer, heizt die Anlage; die Frist beginnt neu.
+        if (
+            self._kalt is None
+            or regel.haelt(self._kalt[0], jetzt)
+            or kalt >= self._kalt[1] + RAUM_ERHOLT_K
+        ):
+            # Wird es wärmer, heizt die Anlage; die Frist beginnt neu, auch nach vorgehender Uhr.
             self._kalt = (jetzt, kalt)
-        elif jetzt - self._kalt[0] >= RAUM_KALT_MAX:
+        elif regel.dauer(self._kalt[0], jetzt) >= RAUM_KALT_MAX:
             self._meldung(kennung, "automatik_kalt", ir.IssueSeverity.WARNING)
 
     def _meldung(
