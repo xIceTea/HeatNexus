@@ -551,3 +551,30 @@ def test_der_stromzaehler_folgt_einer_umbenennung_und_laedt_nicht_neu():
     assert "wp_stromzaehler" in NUR_ANZEIGE_OPTIONEN
     assert normalize_options({"wp_stromzaehler": " sensor.a "})["wp_stromzaehler"] == "sensor.a"
     assert "wp_stromzaehler" not in normalize_options({})
+
+
+def test_eine_neue_fuellmenge_am_logwin_bucht_keine_kosten_nach(monkeypatch):
+    from custom_components.heatnexus.befund import heizkostenlauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    lager = {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 50.0}
+    archiv = Archiv()
+    kessel = SimpleNamespace(prefix=KESSEL, fct_type=10, ohne_leistung=True)
+    monkeypatch.setattr(heizkostenlauf.waermepumpelauf, "ziele_von", lambda _c: [])
+    monkeypatch.setattr(heizkostenlauf.brennstofflauf, "ziele_von", lambda _c: [kessel])
+    monkeypatch.setattr(heizkostenlauf, "_lager", lambda *_: lager)
+    monkeypatch.setattr(heizkostenlauf, "_preise", lambda *_: (None, 90))
+    archiv.zaehler_setzen(KESSEL, "2026-01-04", 100.0)
+
+    def takt(stand):
+        archiv.zaehler_setzen(KESSEL, TAG, stand)
+        zeit = datetime(2026, 1, 5, 12, tzinfo=UTC)
+        heizkostenlauf.messen(OHNE_WERTE, archiv, 30, None, zeit)
+        return archiv.kosten[KESSEL][TAG]["ct"]
+
+    takt(100.0)
+    vorher = takt(102.0)
+    assert vorher > 0
+    lager["fuellmenge"] = 64.0
+    assert takt(102.0) == vorher
+    assert takt(103.0) == pytest.approx(vorher + 64 / 488 * 9000, abs=1)

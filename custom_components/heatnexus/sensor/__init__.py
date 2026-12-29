@@ -15,7 +15,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
-from homeassistant.helpers import config_validation as cv
 import voluptuous as vol
 
 from ..automatik.entitaeten import SENSOR_ARTEN
@@ -54,7 +53,7 @@ from .preisquelle import anmelden as preisquelle_anmelden
 from .stoerspeicher import anmelden as stoerspeicher_anmelden
 from .uhrzeit import anmelden as uhrzeit_anmelden
 from .verbindung import anmelden as verbindung_anmelden
-from .zeitprogramm import BLOCK_SCHEMA, SCHALTPUNKT_SCHEMA, WindhagerTimeProgramSensor
+from .zeitprogramm import BLOCK_SCHEMA, SCHALTPUNKT_SCHEMA, WOCHENTAGE, WindhagerTimeProgramSensor
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -130,7 +129,7 @@ def dienste_anmelden(anmelden: Anmelden) -> None:
     anmelden(
         "set_time_program",
         {
-            vol.Optional("weekdays"): [cv.string],
+            vol.Optional("weekdays"): WOCHENTAGE,
             vol.Optional("switch_points"): [SCHALTPUNKT_SCHEMA],
             vol.Optional("blocks"): [BLOCK_SCHEMA],
         },

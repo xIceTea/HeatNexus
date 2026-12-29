@@ -1530,6 +1530,9 @@
     "lieferdatum_zukunft": {
       "message": "The delivery date {tag} is in the future."
     },
+    "brennstoff_unbekannt": {
+      "message": "The controller has not yet reported which fuel is set. Please try again in a few minutes."
+    },
     "rest_nur_heute": {
       "message": "You can only enter the remainder before the delivery for a delivery made today."
     },

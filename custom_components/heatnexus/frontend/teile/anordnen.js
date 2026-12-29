@@ -591,9 +591,9 @@ export const AnordnenMixin = (Basis) =>
    */
   _anordnungSichern(reiter, anordnung) {
     this._andererReiterZuerst(reiter);
-    if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
+    if (this._speicherAuftrag) this._zeitgeberLoesen(this._speicherAuftrag);
     this._speicherNutzlast = { reiter, anordnung };
-    this._speicherAuftrag = setTimeout(() => this._anordnungSchreiben(), SPEICHERN_MS);
+    this._speicherAuftrag = this._zeitgeber(() => this._anordnungSchreiben(), SPEICHERN_MS, true);
   }
 
   /** Wartet noch die Anordnung eines anderen Reiters, geht sie sofort hinaus; sonst verdrängte die neue sie. */
@@ -605,7 +605,7 @@ export const AnordnenMixin = (Basis) =>
   /** Schreibt den wartenden Speicherauftrag sofort; ohne Auftrag geschieht nichts. */
   async _anordnungSchreiben() {
     const nutzlast = this._speicherNutzlast;
-    if (this._speicherAuftrag) clearTimeout(this._speicherAuftrag);
+    if (this._speicherAuftrag) this._zeitgeberLoesen(this._speicherAuftrag);
     this._speicherAuftrag = null;
     this._speicherNutzlast = null;
     if (!nutzlast || !this._hass) return;
@@ -723,7 +723,7 @@ export const AnordnenMixin = (Basis) =>
   async _zuruecksetzen(reiter) {
     if (reiter) this._andererReiterZuerst(reiter);
     if (this._speicherAuftrag) {
-      clearTimeout(this._speicherAuftrag);
+      this._zeitgeberLoesen(this._speicherAuftrag);
       this._speicherAuftrag = null;
       this._speicherNutzlast = null;
     }

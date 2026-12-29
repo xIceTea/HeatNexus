@@ -209,6 +209,7 @@ export const SCHAUBILD = `
   }
   /* Die Karte kann die Bewegung abschalten; die Zustände bleiben sichtbar. */
   .schaubild.ruhig * { animation: none !important; }
+  .schaubild.ruhig .uebergabe .glut { opacity: 0.3; }
   /* Heiß genug, um zu arbeiten: ein ruhiges Pulsieren, dieselbe Geste wie am
      Glutbett des Kessels. Nichts blinkt – es soll auffallen, nicht nerven. */
   .schaubild .heizkoerper.heiss { animation: glimmen 3.2s ease-in-out infinite; }
@@ -248,12 +249,12 @@ export const SCHAUBILD = `
       calc(18px * var(--hn-schrift))
     );
     font-weight: 700; letter-spacing: 0.3px;
-    background: var(--hn-marke-grund, rgba(10, 14, 19, 0.78));
+    /* Fest dunkel: „lädt“ und „entlädt“ wären auf einer eigenen hellen Marke kaum lesbar. */
+    background: rgba(10, 14, 19, 0.78);
     pointer-events: none; white-space: nowrap;
     opacity: 0; transition: opacity 0.4s ease;
   }
   .schaubild .speicher.laedt { opacity: 1; color: #ffab6f; }
-  /* Die Marke ist in jedem Farbsatz dunkel; der Akzent wäre im hellen Erscheinungsbild auf ihr kaum lesbar. */
   .schaubild .speicher.entlaedt { opacity: 1; color: #7fc1f7; }
 
   /* Lampen des Pumpen-/Relaismoduls. Ohne Anforderung unsichtbar – dann steht
@@ -516,10 +517,11 @@ export const SCHAUBILD = `
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .linie-weg {
-    width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
+    position: relative; width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
     font: inherit; font-size: var(--hn-schrift-14); line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
+  .linie-weg::after { content: ""; position: absolute; inset: -2px; }
   .linie-weg:hover { color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
   .linien-leer { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); padding: 4px 0; }
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }

@@ -172,3 +172,17 @@ def test_alte_tage_fallen_aus_der_anzeige(gr):
     b = _befund(gr, tage, "wp_starts")
     assert b.wert == 2
     assert b.angaben["je_tag"] == [[HEUTE.isoformat(), 2]]
+
+
+def test_ein_weiterer_zaehler_zaehlt_keine_starts(gr):
+    """Kommt der zweite Startzähler dazu, springt die Summe um seinen ganzen Stand."""
+    proben = [
+        (BEGINN, gr.Messung(starts=812, zaehler=("/52/49/0",))),
+        (BEGINN + timedelta(minutes=5), gr.Messung(starts=812, zaehler=("/52/49/0",))),
+    ]
+    beide = ("/52/49/0", "/52/57/0")
+    proben += [
+        (BEGINN + timedelta(minutes=5 * i), gr.Messung(starts=5540 + i, zaehler=beide))
+        for i in (2, 3)
+    ]
+    assert _befund(gr, _lauf(gr, proben), "wp_starts").wert == 1

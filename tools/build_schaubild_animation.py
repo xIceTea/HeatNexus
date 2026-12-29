@@ -253,7 +253,9 @@ def _senkrecht(karte_daten: dict, lage: dict) -> str:
 def _laedt(eintrag: dict, lage: dict) -> bool:
     """Ob dem Speicher gerade Wärme zugeht."""
     pumpe = bool(lage["pumpen"].get(eintrag.get("laden")))
-    kessel = lage["werte"].get(eintrag.get("kessel"))
+    # Bei mehreren Erzeugern genügt der wärmste.
+    werte = [w for e in eintrag.get("kessel") or [] if (w := lage["werte"].get(e)) is not None]
+    kessel = max(werte, default=None)
     oben = lage["werte"].get(eintrag.get("oben"))
     waermer = (
         True

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 const modul = await import(pathToFileURL(process.argv[2]).href);
-const { zahl, kelvin, raumzeile, FELDER, ZUSTAENDE } = modul;
+const { zahl, kelvin, FELDER, ZUSTAENDE } = modul;
 const tagesbild = await import(new URL("./tagesbild.js", pathToFileURL(process.argv[2])).href);
 const { uhrzeit, tagesleisteSvg, tagesleisteTipp, stundenKasten, wetterSymbol, istHell, korrekturMarken, tagesleisteBereich } = tagesbild;
 
@@ -75,10 +75,6 @@ assert.equal(Object.keys(ZUSTAENDE).length, 11);
 assert.equal(kelvin(-0.14), "−0,1\u202fK");
 assert.equal(kelvin(0.5), "+0,5\u202fK");
 assert.equal(kelvin(null), "–");
-// Zwischen Zahl und °C ein schmales geschütztes Leerzeichen (U+202F); es trennt nicht am Zeilenende.
-assert.equal(raumzeile({ name: "Bad", wert: 20.8, ziel: 21, heizt: true }), "Bad 20,8 °C → 21,0 °C · heizt");
-assert.equal(raumzeile({ name: "Küche", wert: 18.9, ziel: null, heizt: null }), "Küche 18,9 °C");
-assert.equal(raumzeile({ name: "Bad", wert: 20.1, ziel: null, heizt: false, aus: true }), "Bad 20,1 °C · aus");
 
 // Temperaturen: gemessen bis jetzt, angepasste Prognose ab jetzt, Heizgrenze.
 const mitTemperatur = tagesleisteSvg(

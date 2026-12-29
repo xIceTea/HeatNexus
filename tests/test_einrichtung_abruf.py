@@ -317,7 +317,7 @@ def _anfragen_zaehlen(monkeypatch, deviceinfo) -> tuple[list[str], list[object]]
         clients.append(self)
         anlegen(self, *args, **kwargs)
 
-    async def get(self, url, semaphore=None):
+    async def get(self, url, semaphore=None, frist=None):
         gefragt.append(url)
         if url.endswith("/lookup/1"):
             return STRUKTUR, 200

@@ -380,7 +380,7 @@ export const TagesbildMixin = (Basis) =>
         if (grenze === null || grenze === undefined || Math.abs(wert - grenze) > 1.5) marke("achse", `${zahl(wert, 0)}°`, bereich.prozent(wert));
       }
       if (grenze !== null && grenze !== undefined) {
-        marke("grenze", this._tMit("Heizgrenze {wert}°", { wert: zahl(grenze, 0) }), bereich.prozent(grenze));
+        marke("grenze", this._tMit("Heizgrenze {wert}°", { wert: zahl(grenze, Number.isInteger(grenze) ? 0 : 1) }), bereich.prozent(grenze));
       }
     }
 

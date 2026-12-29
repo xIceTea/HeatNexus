@@ -1940,7 +1940,7 @@ def test_die_karte_brennstoff_traegt_ihre_tasten_auch_ohne_vorrat(durchlauf):
     assert wartung["brennstoffKacheln"] == ["Vorrat"]
     assert wartung["wert"] == "21.5\u202f°C"
     assert wartung["tasten"] == ["Lieferung eintragen"]
-    assert wartung["dialog"] == "Vorrat anpassen"
+    assert wartung["dialog"] == "Lieferung eintragen"
 
 
 def test_die_taste_des_vorratsbehaelters_fragt_nach_und_drueckt_dann(durchlauf):
@@ -2165,7 +2165,7 @@ def test_ein_anliegender_eintrag_wird_kachel_in_der_farbe_seiner_art(durchlauf):
 
 
 def test_ein_anliegender_eintrag_im_stoerspeicher_ist_eine_stoerung(durchlauf):
-    assert durchlauf["stoerspeicher"]["stoerungImKopf"] is True
+    assert durchlauf["stoerspeicher"]["stoerungImKopf"] == "fehler"
 
 
 def test_ohne_verbindung_steht_nicht_keine_stoerung(durchlauf):
@@ -2242,11 +2242,11 @@ def test_bei_einer_kalendergrenze_nennt_der_satz_keine_reststunden(durchlauf):
     assert "05.01.2026" in durchlauf["befund"]["kalendergrenze"]
 
 
-def test_mehrere_raeume_stehen_gewichtet_in_der_legende_und_einzeln_im_bild(durchlauf):
-    """Die Anteile zählen nach Heizstunden; das Bild je Raum bleibt bei mehr als einem Raum."""
+def test_mehrere_raeume_stehen_gemittelt_in_der_legende_und_einzeln_im_bild(durchlauf):
+    """Die Anteile mitteln die Räume wie der Kennwert; das Bild je Raum bleibt bei mehr als einem Raum."""
     text = durchlauf["befund"]["zuWarm"]
-    assert "unter Ziel 8\u202f%" in text
-    assert "Heizstunden400\u202fh" in text
+    assert "unter Ziel 5\u202f%" in text
+    assert "Heizstunden300\u202fh" in text
     assert "sensor.a" in text and "sensor.b" in text
 
 

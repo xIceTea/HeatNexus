@@ -17,6 +17,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
 - Zeitprogramme: Auch ein einzelnes Programm steht in einer Kachel ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 - „Im Lager“ anpassen: Das Feld zeigt eine Nachkommastelle, genauer eingeben geht weiterhin.
+- Beim Update entfallen alte Sensoren „heute“ und „seit Start“ zu Restmengen, Restzeiten und Sollwerten.
 - Zeitprogramme: Eigene Farben erscheinen wie gewählt und gehen nur kurz ineinander über ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 
@@ -27,11 +28,21 @@ wenn dort Vorabversionen zugelassen sind.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
+- Automatik: „Nur Warmwasser“ beginnt nicht mehr mit der Absenktemperatur der Nacht als Ziel.
+- Automatik: Eine Heizpause aus der Nacht verlängert sich nicht mehr in den Tag.
 - Automatik: „Nur Warmwasser“ endet kurz nach Mitternacht nicht mehr wegen eines einzelnen kalten Messwerts.
 - Automatik: Laufzeiten stimmen auch nach einem Neustart und am Tag der Zeitumstellung.
 - Adaptive Heizkurve: In den Nächten der Zeitumstellung stimmen Schaltpunkt und Wartezeiten.
 - Gedämpfte Außentemperatur: Die Berechnung beginnt auch bei einem Tagesmittel von 0 °C richtig.
 - Brennerlaufzeit: Die Zeit, in der Home Assistant aus war, zählt nicht mehr mit.
+- Zeitprogramme: Eingaben bleiben stehen, wenn inzwischen andere Tage desselben Programms gespeichert wurden.
+- „Im Blick“: Werte lassen sich erst hinzufügen, wenn die Auswertung geladen ist.
+- Einstellungen: Bricht beim Hinzufügen einer Steuerung die Verbindung ab, stimmt jetzt die Meldung.
+- Wartung: Ein Fehler beim Nachtragen oder Befüllen wird nur noch einmal gemeldet.
+- Wärmequellen: Eine nachgetragene Reinigung überschreibt keinen später gesetzten Rest mehr.
+- Heizkreise: „noch bis“ stimmt auch, wenn dieselbe Vorgabe nach dem Abbrechen neu beginnt.
+- Schaubildkarte: Der Editor behält eigene Angaben unter `zeilen` wie `einheit`, `klick` und `farbe`.
+- Schaubildkarte: Unveränderte Überschriften folgen nach dem Bearbeiten weiter der Sprache.
 - Auswertung: Bei langsamem Abruf gelten Brennerläufe nicht mehr fälschlich als zu kurz.
 - Auswertung: Starts und Stunden stehen nach einem Ausfall nicht mehr alle an einem Tag.
 - Heizkosten: Strom aus einem langen Ausfall zählt nicht mehr zum Tag der Rückkehr.
@@ -59,6 +70,95 @@ wenn dort Vorabversionen zugelassen sind.
 - Warmwasser: Der Hinweis „lädt erst unter“ rechnet auch mit °F richtig.
 - Heizkreise: Das Ende einer Vorgabe wandert zwischen zwei Abrufen nicht mehr nach hinten.
 - Wartung: Ein selbst gewähltes Abfrageintervall wird nicht mehr auf ganze Stunden gerundet.
+- Einrichtung: Eine Steuerung wird auch mit neuem oder getauschtem Modul wiedererkannt.
+- Einrichtung: Nach einem Adresswechsel übernimmt HeatNexus die neue Adresse beim Anmelden.
+- Vorlagen für Automationen: Abgewählte kommen bei mehreren Einträgen nicht mehr zurück.
+- Vorlagen für Automationen: Benutzte bleiben auch ohne `automations.yaml` erhalten.
+- Stromtarif: Nach dem Ändern der Einstellungen läuft kein alter Tarif mehr weiter.
+- Automatik: Ausschalten kurz nach Beginn von „Nur Warmwasser“ stellt das Heizprogramm zurück.
+- Automatik: Nach dem Löschen greift sie nicht mehr verspätet in die Heizung ein.
+- Automatik: Die Außentemperatur einer Stunde fehlt nicht mehr, wenn der Fühler später antwortet.
+- Entitäten: Eine selbst geänderte Entitäts-ID bleibt auch nach dem ersten Neustart.
+- Entitäten: „Entitäts-IDs anpassen“ bricht nicht mehr ab, wenn eine ID schon vergeben ist.
+- Einrichtung: Eine weitere Steuerung übernimmt abgewählte Funktionen und Kesselart der ersten nicht mehr.
+- Diagnose-Export: Auch die Seriennummern früherer Module sind jetzt geschwärzt.
+- Meldungen: Eine behobene Störung endet auch, wenn die Meldungsliste gerade nicht antwortet.
+- LON-Werte bleiben erhalten, wenn die Steuerung beim Einlesen einmal nicht antwortet.
+- Automatik: Antwortet nur das Heizkreismodul nicht, gilt der alte Wert nicht mehr als Handeingriff.
+- Abruf: Eine Adresse ohne Antwort hält die übrigen Werte nicht mehr auf.
+- Abruf: Werte eines Moduls kommen zurück, sobald es sie wieder liefert.
+- Zeitprogramme bleiben sichtbar, wenn beim Start einzelne Abfragen scheitern.
+- Adaptive Heizkurve: Räume mit Better Thermostat lösen kein falsches Senken mehr aus.
+- Adaptive Heizkurve: „Heizkreis prüfen“ erscheint nicht mehr beim morgendlichen Aufheizen.
+- Adaptive Heizkurve: Nach dem Absenkbetrieb heizt sie erst auf und senkt danach.
+- Adaptive Heizkurve: Ein ausgefallenes Thermostat im kühlsten Raum stoppt weiteres Senken.
+- Adaptive Heizkurve: Wird von Hand wärmer gestellt, senkt sie danach weniger ab.
+- Automatik: PV-Zähler, die erst morgens auf null springen, verfälschen die Sonnenprognose nicht mehr.
+- Automatik: Die Werte unter der Begründung passen jetzt zur Entscheidung.
+- Automatik: Ein einzelner Schritt eines groben Raumfühlers gilt nicht mehr als offenes Fenster.
+- Automatik: „Eingriffe heute“ zeigt nach dem Ausschalten nicht mehr den Stand vom Vortag.
+- PuroWIN: Der Vorrat bleibt bei Pellets, wenn die Steuerung den Brennstoff gerade nicht meldet.
+- Brennstoff: Ein kurz nach dem Eintragen berichtigter Vorrat verfälscht den Verbrauch nicht mehr.
+- LogWIN: Eine neue Füllmenge ändert Energiezähler und Kosten vergangener Tage nicht mehr.
+- Auswertung: „Nachtabsenkung“ rechnet nur noch mit den heute gewählten Räumen.
+- Hausmodell: Ohne stündliche Wettervorhersage greift weiter die bisherige Regel statt keiner.
+- Hausmodell: Senken Thermostate nachts ab, bleibt die Heizpause am Tag möglich.
+- Automatik: Die Vorschau für morgen und übermorgen berücksichtigt kalte Stunden.
+- Automatik: Ist der Heizkreis von Hand aus, meldet die Vorschau keine fehlenden Fühler mehr.
+- AeroWIN: Ein neu eingeschalteter Startzähler ergibt keine tausend Starts je Stunde mehr.
+- Auswertung: „Wirkung der Automatik“ zählt gleiche Eingriffe mehrerer Heizkreise nicht mehr doppelt.
+- Wärmepumpe: „Verdampfer gereinigt“ nimmt kein Datum in der Zukunft mehr an.
+- Schaubild: Der Puffer zeigt „lädt“ auch, wenn der zweite Kessel oder die Wärmepumpe heizt.
+- Zeitprogramme: Das Warmwasserprogramm gilt bei „Standby“ und „Absenkbetrieb“ nicht mehr als aktiv.
+- Labels: Abgeschaltete Entitäten erscheinen nicht mehr als leere Zeile.
+- Infinity PLUS: Das Kühlprogramm steht jetzt bei den Zeitprogrammen.
+- Dashboard: Die Statistik zeigt wieder Vorlauf- und Pufferfühler statt Programmen und Sollwerten.
+- Dashboard: Der Reiter „Wartung“ zeigt keine Einstellwerte mehr als Restlaufzeit.
+- Dashboard: Mit zwei Kesseln erscheinen Wartung und Vorrat für jeden einzeln.
+- Übersicht: „Brenner gesperrt“ erscheint auch, wenn „Laufzeit Zyklus“ eingeschaltet ist.
+- Sensoren: Meldet die Anlage nach einem Neustart keinen Wert, bleibt der alte nicht stehen.
+- Meldungen: Die gesammelte Liste übersteht einen Neustart während eines Ausfalls.
+- Lagerraum: „Zuletzt befüllt“ übersteht einen Neustart während eines Ausfalls.
+- Kessel: „Laufzeit Zyklus“ zeigt nach einem Ausfall wieder den letzten Lauf statt 0.
+- Zeitprogramme: Die Aktion lehnt eine leere Tagesliste ab, statt die ganze Woche zu überschreiben.
+- Automatik: Nach einer Vorgabe am Thermostat bleibt „Nur Warmwasser“ nicht mehr dauerhaft stehen.
+- Thermostat: „Aus“ schaltet einen Kreis im WW-Betrieb nicht mehr in Standby; Warmwasser lädt weiter.
+- Wärmequellen: Eine laufende Quelle gilt nach kurzem Fühlerausfall nicht mehr als aus.
+- Wärmequellen: Die Fühler im Schaubild folgen jetzt einer geänderten Entitäts-ID.
+- Automatik: Ein vom Ofen gewärmter Raum verdeckt kalte Räume nicht mehr.
+- Automatik: Ofenwärme löst auch mit gelerntem Hausmodell wieder eine Absenkung aus.
+- Automatik: Liefert der Ofen erst abends, nennt die Begründung den Grund.
+- Automatik: Die Begründung nennt die Absenkung, die am Heizkreis ankommt.
+- Hausmodell: Heizfreie Winternächte verfälschen den gelernten Sonnengewinn nicht mehr.
+- Sensoren: Eine Abgastemperatur um 164 °C fällt nicht mehr kurz aus.
+- Übersicht: Ein Abbruch beendet eine gleich danach gestartete Warmwasserladung nicht mehr.
+- Übersicht: Scheitert „Warmwasser laden“ im Standby, steht die Betriebswahl wieder wie vorher.
+- Steuerung: − und + schalten einen ausgeschalteten Heizkreis nicht mehr versehentlich ein.
+- Automatik: Standby über der Heizgrenze heißt nicht mehr „Sonderbetrieb“.
+- Automatik: „Nur Warmwasser seit“ nennt nach dem ersten Tag auch das Datum.
+- Automatik: Im Beobachtungsmodus stimmt die Zahl der vorgemerkten Eingriffe.
+- Automatik: „Wieder übernehmen“ erscheint nur noch, wenn die Taste etwas bewirkt.
+- Automatik: Zu viele Räume oder Fensterkontakte nennt der Dialog jetzt mit Grenze.
+- Auswertung: „Räume am Ziel“ zeigt in Zahl und Balken denselben Anteil.
+- Auswertung: „Nachtabsenkung“ unterscheidet zu warme und zu kalte Nächte im Hinweis.
+- Auswertung: „Wirkung der Automatik“ zeigt die Balken im richtigen Verhältnis.
+- Auswertung: Ein kleiner Vorrat steht in Kilogramm statt als „0,0 t“.
+- Zeitprogramme: Am Telefon passt jede Schaltzeit in die Karte.
+- Zeitprogramme: Unter „Gilt für“ abgewählte Tage behalten ihre bisherigen Schaltzeiten.
+- Zeitprogramme: Zweimal kurz hintereinander gespeichert, geht die erste Änderung nicht mehr verloren.
+- Silentmode: Durchgehend eingeschaltet steht als „ganztägig“ da.
+- Silentmode: Vor Tagen ohne Schaltzeiten warnt das Fenster, bevor es sie übernimmt.
+- Menüansicht: Antwortet die Steuerung nicht, steht das auch nach einer Änderung da.
+- Schaubildkarte: Der Editor speichert nur eigene Einstellungen; umbenannte und neue Werte erscheinen weiter.
+- Schaubild: Fehlt ein Wert, sagt der Hinweistext „kein Wert“ statt „aus“.
+- Hybridmanager: Ohne Pelletpreis entfällt der Kostenvergleich.
+- Auswertung: Erklärungen zu Heizgradtag, Abgastemperatur und „Wirkung der Automatik“ sagen, wo die Zahlen täuschen können.
+- Hilfe zur Reinigung: Ausschalten, Ausbrand abwarten, auskühlen lassen; den Serviceausbrand hat nur die PuroWIN.
+- Hilfe zu „Kesseltemperatur“ stimmt auch an Gas- und Ölkessel sowie am Puffermodul.
+- Niederländisch: Der Heizwert heißt „stookwaarde“.
+- Zeitprogramme: Uhrzeiten lassen sich tippen; gerundet wird erst beim Verlassen des Feldes.
+- Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
+- Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
 
 ## [1.18.0-beta.3] - 2026-12-27

@@ -204,6 +204,14 @@ export const ZEITPROGRAMME = `
   .zp-ze-punkt > .zahl-feld { grid-column: span 2; background: var(--hn-karte); }
   .zp-ze-punkt .zahl-wert { flex: 1; min-width: 56px; }
   .zp-ze-ab { font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
+  /* Am Telefon passt eine Schaltzeit nur ohne „ab“ und mit schmaleren Tasten in die Karte. */
+  @media (max-width: 480px) {
+    .zp-ze-ab { display: none; }
+    .zp-ze-punkt { grid-template-columns: minmax(5.4em, 1fr) minmax(0, 6em) auto auto; gap: 4px; }
+    .zp-ze-punkt .zahl-taste { width: 36px; }
+    .zp-ze-punkt .zahl-wert { min-width: 44px; }
+    .zp-ze-feld::-webkit-calendar-picker-indicator { display: none; }
+  }
   .zp-ze-feld {
     min-width: 0; padding: 5px 8px; font-size: var(--hn-schrift-13); font-weight: 600; background: var(--hn-karte);
   }
@@ -268,14 +276,14 @@ export const ZEITPROGRAMME = `
   /* Ueber der Punktetabelle: was hier eingestellt wird, ist der Start einer
      Spanne, nicht die Spanne selbst. */
   .zp-punktekopf {
-    font-size: var(--hn-schrift-11); font-weight: 600; opacity: 0.5; margin-bottom: 6px;
+    font-size: var(--hn-schrift-11); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 6px;
     text-transform: uppercase; letter-spacing: 0.04em;
   }
   .zp-block {
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); padding: 12px;
   }
   .zp-blockkopf {
-    font-size: var(--hn-schrift-12); font-weight: 600; opacity: 0.6; margin-bottom: 8px;
+    font-size: var(--hn-schrift-12); font-weight: 600; color: var(--hn-gedaempft); margin-bottom: 8px;
   }
   .zp-tage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .zp-tag {

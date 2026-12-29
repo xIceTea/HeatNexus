@@ -26,11 +26,13 @@ from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
 from .brennstofflauf import (
+    brennstoff_unbekannt,
     einstellung,
     kesselwerte,
     liefern,
     verbrauch_roh,
     vorgabe,
+    vorgabe_mit_stand,
     vorrat_jetzt,
     ziele_von,
 )
@@ -166,7 +168,7 @@ class _Lager(ZielEntitaet):
 
     def _vorgabe(self) -> dict[str, Any]:
         s = self._sammler
-        return vorgabe(s.coordinator, self._ziel) if s else {}
+        return vorgabe_mit_stand(s.coordinator, s.archiv, self._ziel) if s else {}
 
     def _lager(self) -> dict[str, Any]:
         s = self._sammler
@@ -307,6 +309,8 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         heute = dt_util.now().date()
         _nicht_in_der_zukunft(tag, heute)
         _rest_nur_heute(rest, tag, heute)
+        if brennstoff_unbekannt(s.coordinator, s.archiv, self._ziel):
+            raise mit_text(ServiceValidationError, "brennstoff_unbekannt")
         liefern(
             s.archiv,
             self._ziel.prefix,
@@ -391,7 +395,7 @@ class BrennstoffEinstellung(_Lager, NumberEntity):
 
     _attr_mode = NumberMode.BOX
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_native_min_value = 0.0
+    _attr_native_min_value = 1.0
     _attr_native_max_value = 10000.0
     _attr_native_step = 1.0
 
