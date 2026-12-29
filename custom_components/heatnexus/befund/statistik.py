@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
+
+if TYPE_CHECKING:
+    from homeassistant.components.recorder.statistics import StatisticsRow
 
 
 async def lesen(
@@ -15,7 +18,7 @@ async def lesen(
     arten: set[str],
     tage: int,
     schritt: Literal["hour", "day"] = "hour",
-) -> dict[str, list[dict[str, Any]]]:
+) -> dict[str, list[StatisticsRow]]:
     """Je Entität die Zeilen der letzten `tage` Tage bis gestern."""
     from homeassistant.components.recorder import get_instance
     from homeassistant.components.recorder.statistics import statistics_during_period

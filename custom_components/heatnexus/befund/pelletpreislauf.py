@@ -51,7 +51,7 @@ async def _lesen(hass: HomeAssistant, entity_id: str, einheit: str) -> list[floa
     zeilen = await statistik.lesen(
         hass, {entity_id}, {"mean"}, pelletpreis.VERGLEICH_TAGE, schritt="day"
     )
-    werte = [z["mean"] for z in zeilen.get(entity_id, []) if z.get("mean") is not None]
+    werte = [m for z in zeilen.get(entity_id, []) if (m := z.get("mean")) is not None]
     if werte and pelletpreis.schreibweise(await statistik.einheit(hass, entity_id)) != einheit:
         return pelletpreis.ANDERE_EINHEIT
     return werte
