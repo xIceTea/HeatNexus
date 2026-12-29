@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from . import anlagenkatalog
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -301,3 +302,55 @@ async def test_ohne_endpunkt_ist_nicht_jeder_durchlauf_ein_traeger(client, monke
     await client._vor_den_werten(1, 0.0, None)
 
     assert geprueft == []
+
+
+# ---------------------------------------------------------------------------
+# Eine gespeicherte Absage gilt nur bis zum nächsten vollständigen Einlesen
+# ---------------------------------------------------------------------------
+async def _abgleich_nach_absage(client_module, mit_endpunkt: bool):
+    """Eine Anlage mit gespeicherter Absage lädt und gleicht sich ab wie nach einem Update."""
+    gelesen, _, _ = await anlagenkatalog.erkennen("uml-puffer", "betreiber")
+    stand = gelesen.export_discovery() | {"objects_supported": False}
+    client = client_module.WindhagerHttpClient(
+        anlagenkatalog.HOST, "x", **anlagenkatalog.UMFAENGE["betreiber"]
+    )
+    spiel = anlagenkatalog.Nachspiel("uml-puffer")
+    spiel.einsetzen(client)
+    if not mit_endpunkt:
+        spiel.daten["objekte"] = {}
+    client.restore_discovery(stand)
+    await client.async_init(erzwingen=True)
+    return client
+
+
+async def test_ein_abgleich_hebt_die_gespeicherte_absage_auf(client_module):
+    client = await _abgleich_nach_absage(client_module, mit_endpunkt=True)
+
+    await client.fetch_all()
+
+    assert client._objects_supported is True
+    assert client.time_programs
+    assert {tp["oid"] for tp in client.time_programs} & set(client._letzte_objekte)
+
+
+async def test_ohne_endpunkt_fragt_der_abgleich_nur_einen_durchlauf(client_module, monkeypatch):
+    client = await _abgleich_nach_absage(client_module, mit_endpunkt=False)
+    gefragt = []
+
+    async def fetch_object(oid):
+        gefragt.append(oid)
+        return None, 404
+
+    monkeypatch.setattr(client, "fetch_object", fetch_object)
+    await client.fetch_all()
+    assert gefragt
+    assert client._objects_supported is False
+
+    gefragt.clear()
+    for _ in range(3):
+        client._tick = 0
+        await client.fetch_all()
+    client.restore_discovery(client.export_discovery())
+    await client.fetch_all()
+
+    assert gefragt == []

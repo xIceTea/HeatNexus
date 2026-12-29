@@ -280,6 +280,59 @@ async def test_jede_anlage_behaelt_ihre_eigenen_optionen(diagnostics, hass):
     assert optionen["anlage_2"] == {"modulpumpe": True}
 
 
+def _eintrag(host, coordinator):
+    return SimpleNamespace(
+        entry_id="eintrag1",
+        version=1,
+        subentries={},
+        options={host: {"levels": ["info"]}},
+        runtime_data={"name": "HeatNexus", "coordinators": {host: coordinator}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("host", "adressart"),
+    [
+        ("192.0.2.10", {"art": "ipv4"}),
+        ("192.0.2.10:8080", {"art": "ipv4"}),
+        ("2001:db8::1", {"art": "ipv6"}),
+        ("[2001:db8::1]:8080", {"art": "ipv6"}),
+        ("kessel.example", {"art": "name", "grossbuchstaben": False, "nicht_ascii": False}),
+        ("Kessel.example:8080", {"art": "name", "grossbuchstaben": True, "nicht_ascii": False}),
+        ("keller-küche", {"art": "name", "grossbuchstaben": False, "nicht_ascii": True}),
+        ("Keller-KÜCHE", {"art": "name", "grossbuchstaben": True, "nicht_ascii": True}),
+    ],
+)
+async def test_der_export_nennt_die_art_der_adresse_aber_nicht_die_adresse(
+    diagnostics, hass, host, adressart
+):
+    """Auch kein Fehlertext verrät sie: aiohttp nennt den Namen klein oder als `xn--…`."""
+    from yarl import URL
+
+    from custom_components.heatnexus.client.transport import netzadresse
+
+    coordinator = _coordinator()
+    coordinator.client.host = host
+    coordinator.client.basis = f"http://{netzadresse(host, None)}"
+    url = URL(coordinator.client.basis)
+    fehler = OSError(f"Cannot connect to host {url.raw_host}:80 ({url.host})")
+    coordinator.last_exception = fehler
+
+    async def scheitern(_url, *_args, **_kwargs):
+        raise fehler
+
+    coordinator.client._get = scheitern
+
+    ergebnis = await diagnostics.async_get_config_entry_diagnostics(
+        hass, _eintrag(host, coordinator)
+    )
+
+    assert ergebnis["anlagen"]["anlage_1"]["adressart"] == adressart
+    text = json.dumps(ergebnis, ensure_ascii=False, default=str).lower()
+    for form in {host, url.host, url.raw_host}:
+        assert form.lower() not in text
+
+
 async def test_das_passwort_bleibt_draussen(export):
     daten = await export
     assert daten["eintrag"]["optionen"]["password"] != "geheim"
