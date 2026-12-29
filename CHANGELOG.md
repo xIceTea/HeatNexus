@@ -159,6 +159,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
 - Am Handy sind „×“ im Verlauf, Feldtitel der Automatik, Pumpen und Mischer leichter zu treffen.
+- Automatik: Der Abstand der Räume zum Ziel ragt nicht mehr über den Kartenrand.
 - Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
 - Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
 - Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.

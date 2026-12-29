@@ -76,6 +76,7 @@ def faelle() -> list[str]:
         "Räume: ein Raum mit Wert bleibt ohne Liste",
         "Räume: fehlt der einzige Fühler, steht er mit Namen da",
         "Räume: ein hängender Fühler mit Abhilfe",
+        "Räume: am Rand der Skala bleibt der Wert in der Karte",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:

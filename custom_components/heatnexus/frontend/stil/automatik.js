@@ -231,7 +231,7 @@ export const AUTOMATIK = `
   .automatik-skala .zone.moeglich { background: color-mix(in srgb, var(--hn-sonne) 45%, transparent); }
   .automatik-skala .zone.ueber { background: color-mix(in srgb, var(--hn-gut) 45%, transparent); }
   .automatik-skala .punkt-wert {
-    position: absolute; top: -14px; transform: translateX(-50%);
+    position: absolute; top: -14px;
     font-size: var(--hn-schrift-11); font-weight: 700; color: var(--hn-text); white-space: nowrap;
   }
   .automatik-skala .bahn:has(.punkt-wert) { margin-top: 14px; }
@@ -322,10 +322,10 @@ export const AUTOMATIK = `
   .automatik-schalter.klein.an i::after { transform: translateX(14px); }
   .automatik-korrekturmarke {
     padding: 2px 8px; border-radius: var(--hn-radius-pille); font-size: var(--hn-schrift-12); font-weight: 600; white-space: nowrap;
-    background: var(--hn-flaeche); color: var(--hn-gedaempft); opacity: 0.75;
+    background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
   .automatik-korrekturmarke.wirkt {
-    opacity: 1; background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
+    background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
   }
   .automatik-stundenkasten .protokoll { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-tag-bild {
