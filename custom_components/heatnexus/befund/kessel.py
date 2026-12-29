@@ -269,6 +269,15 @@ def _gerade(punkte: list[list[float]], heizgrenze: float | None) -> float | None
     return steigung if steigung > 0 else None
 
 
+def _ohne_waerme(tage: list[dict[str, Any]], nenn: float | None) -> form.Befund:
+    """Ohne Tageswärme nennt der Grund genau das, was fehlt; der erste volle Tag kommt von selbst."""
+    if not nenn:
+        return form.fehlt("energie", "nennleistung")
+    if tage and not any(t.get("stunden") for t in tage):
+        return form.fehlt("energie", "energie")
+    return form.Befund("energie", form.SAMMELT, grund="volltag")
+
+
 def energie(
     tage: list[dict[str, Any]], grenze: float, heizgrenze: float | None, nenn: float | None = None
 ) -> form.Befund:
@@ -278,7 +287,7 @@ def energie(
     """
     roh = [t for t in tage if t.get("kwh") is not None and t.get("at") is not None]
     if not roh:
-        return form.fehlt("energie", "energie")
+        return _ohne_waerme(tage, nenn)
     belegt = belegte_waerme({t["datum"]: t for t in tage}, nenn)
     mit_kwh = [t for t in roh if t["datum"] in belegt]
     sommer = [t["kwh"] for t in mit_kwh if not t.get("heiztag") and t["at"] >= SOCKEL_AT]
