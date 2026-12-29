@@ -534,9 +534,19 @@ def _stand_davor(grundlage: dict[str, Any]) -> float:
     return (_gebucht(grundlage)[0] or 0.0) + (grundlage.get("nach_max") or 0.0)
 
 
+def _korrekturen_aus(lieferungen: list[dict[str, Any]]) -> list[float]:
+    return [e["korrektur"] for e in lieferungen if e.get("korrektur") is not None]
+
+
 def _nachgelernt(lager: dict[str, Any], lieferungen: list[dict[str, Any]]) -> list[float]:
-    """Die Korrekturen des Lagers mit dem, was „Min“ neu gelernt hat; der Platz zählt vom Ende."""
+    """Die Korrekturen des Lagers mit dem, was „Min“ neu gelernt hat; der Platz zählt vom Ende.
+
+    Stehen alle in den Einträgen, kommen sie von dort: Eine verdrängte rückt dann nach.
+    """
     werte = list(lager.get("korrekturen") or [])
+    gemerkt = _korrekturen_aus(lager["lieferungen"])
+    if werte == gemerkt[-KORREKTUREN:]:
+        return _korrekturen_aus(lieferungen)[-KORREKTUREN:]
     lernend = [e for e in lager["lieferungen"] if "verbraucht" in (e.get("grundlage") or {})]
     bisher = {e.get("id"): e.get("korrektur") for e in lernend}
     spaeter = 0
@@ -703,6 +713,7 @@ def _ohne_lieferung(
 ) -> dict[str, Any]:
     vorher = list(lieferungen)
     alt = lieferungen.pop(nr)
+    ohne = list(lieferungen)
     # Ohne die Lieferung gilt an ihrem Tag der Stand davor, auch ein Überhang unter null.
     stand = alt.get("rest") if alt.get("rest") is not None else alt.get("davor")
     ergebnis = dict(lager) | {"lieferungen": lieferungen}
@@ -711,7 +722,7 @@ def _ohne_lieferung(
     if not alt.get("stand_gemessen"):
         weniger = min(stand or 0.0, 0.0) - (alt.get("menge") or 0.0)
         aenderung = _weiterreichen(lieferungen, nr, weniger, alt["tag"])
-        ergebnis["korrekturen"] = _nachgelernt(ergebnis | {"lieferungen": vorher}, lieferungen)
+        ergebnis["korrekturen"] = _nachgelernt(ergebnis | {"lieferungen": ohne}, lieferungen)
     if not lieferungen and alt.get("rest") is None:
         if not _haelt_fest(alt):
             # Ohne Eintragung und ohne gezählten Rest ist der Vorrat wieder unbekannt.
@@ -762,9 +773,8 @@ def _korrekturen_ohne(
     korrekturen = list(lager.get("korrekturen") or [])
     if alt.get("korrektur") is None or not korrekturen:
         return korrekturen
-    gemerkt = [e["korrektur"] for e in vorher if e.get("korrektur") is not None]
-    if gemerkt[-len(korrekturen) :] == korrekturen:
-        return [e["korrektur"] for e in nachher if e.get("korrektur") is not None][-KORREKTUREN:]
+    if _korrekturen_aus(vorher)[-len(korrekturen) :] == korrekturen:
+        return _korrekturen_aus(nachher)[-KORREKTUREN:]
     # Ältere Einträge kennen ihre Korrektur nicht; dann fällt nur der eigene Wert heraus.
     if alt["korrektur"] in korrekturen:
         stelle = len(korrekturen) - 1 - korrekturen[::-1].index(alt["korrektur"])

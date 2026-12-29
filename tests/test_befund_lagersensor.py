@@ -674,6 +674,28 @@ def test_die_fehlende_lieferung_macht_das_zweite_min_lernbar(anlage):
     assert anlage.lager["korrekturen"] == [0.9, 1.0]
 
 
+def test_eine_verdraengte_korrektur_kommt_beim_loeschen_zurueck(bs):
+    a = Anlage(bs)
+    a.liefern(0, 5.0)
+    a.melden(0, "min", False, 1.0)
+    for nr, unten in ((80, 1.4), (160, 1.3), (240, 1.2)):
+        a.melden(nr - 0.5, "min", False, unten)
+        a.melden(nr, "min", True, unten)
+        a.melden(nr + 0.5, "min", False, unten)
+        if nr < 240:
+            a.liefern(nr + 2, 5.0)
+    # Ohne Lieferung dazwischen lernt das vierte „Min“ nichts.
+    a.melden(319.5, "min", False, 1.0)
+    a.melden(320, "min", True, 1.0)
+    davor = a.lager["korrekturen"]
+    assert len(davor) == 3 and a.lager["lieferungen"][-1]["gemessen"] == "min"
+    a.liefern(321, 4.0, liefertag=241)
+    danach = a.lager["korrekturen"]
+    assert danach[:2] == davor[1:] and len(danach) == 3
+    platz = next(nr for nr, e in enumerate(a.lager["lieferungen"]) if e["menge"] == 4.0)
+    assert bs.lieferung_bearbeiten(a.lager, platz, None)["korrekturen"] == davor
+
+
 def test_nach_langer_luecke_lernt_auch_der_nachtrag_nichts(bs):
     a = Anlage(bs)
     a.liefern(0, 3.0)
