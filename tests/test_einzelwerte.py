@@ -125,6 +125,20 @@ async def test_die_liste_fuehrt_je_funktion_genau_die_fachwerte_und_fragt_nichts
     assert antwort["result"]["touch"] is anlage.client.ist_touch
 
 
+async def test_lon_werte_ergeben_kein_zweites_geraet(aufbau):
+    """Sie liegen an der Funktion 32 des Knotens und gehören zum Gerät der Hauptfunktion."""
+    anlage = await aufbau()
+    vorher = (await anlage.rufen())["result"]["geraete"]
+    kessel = next(
+        d
+        for d in anlage.client.devices
+        if d.get("device_id") == anlage.client._geraetekennung(KESSEL) and d.get("oid")
+    )
+    knoten = KESSEL.rsplit("/", 1)[0]
+    anlage.client.devices.append(kessel | {"id": "lon-wert", "oid": f"{knoten}/32/0/26/0"})
+    assert (await anlage.rufen())["result"]["geraete"] == vorher
+
+
 async def test_ein_wert_nennt_name_bereich_kosten_und_das_geraet_seinen_namen(aufbau):
     from homeassistant.helpers import device_registry as dr
 

@@ -205,13 +205,17 @@ class ErkennungMixin:
         return bool(self.aufgenommen - vorhanden - self.aufgenommen_geprueft)
 
     def funktionen_der_geraete(self) -> dict[str, dict]:
-        """Typ und Name jeder Funktion mit Datenpunkten, auch der nur am Fingerabdruck erkannten."""
+        """Typ und Name jeder Funktion mit Datenpunkten, auch der nur am Fingerabdruck erkannten.
+
+        LON-Werte tragen eine eigene Funktion in der Adresse, gehören aber zum Gerät einer anderen.
+        """
         return {
             praefix: {"fctType": d.get("fct_type"), "name": d.get("device_name")}
             for d in self.devices
             if d.get("oid")
             and d.get("device_name")
             and (praefix := self._praefix_aus_oid(d["oid"]))
+            and str(d.get("device_id")).rpartition("-")[2] == praefix.rpartition("/")[2]
         }
 
     async def adresse_pruefen(self, oid: str) -> bool | None:
