@@ -26,7 +26,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
-from .const import DOMAIN
+from .const import AUTOMATIK_GERAET_ENDUNG, DOMAIN
 from .entity import steuerung_kennung
 from .erkennungsstand import ausstehend
 from .geraete import ENTITAETEN, OHNE_NAMEN
@@ -199,8 +199,17 @@ def _entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> int:
 def _namenlose_festhalten(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """IDs festhalten, bevor ein Gerät namens „-“ oder ohne Namen nach seiner Bauart heißt."""
     registry = er.async_get(hass)
-    for geraet in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):
-        if (geraet.name or "").rpartition("·")[2].strip() not in OHNE_NAMEN:
+    geraete = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    namenlos = {
+        kennung
+        for geraet in geraete
+        if (geraet.name or "").rpartition("·")[2].strip() in OHNE_NAMEN
+        for _, kennung in geraet.identifiers
+    }
+    # Das Gerät der Automatik trägt den Namen seines Heizkreises und bekommt mit ihm einen neuen.
+    namenlos |= {f"{kennung}{AUTOMATIK_GERAET_ENDUNG}" for kennung in namenlos}
+    for geraet in geraete:
+        if namenlos.isdisjoint(kennung for _, kennung in geraet.identifiers):
             continue
         for eintrag in er.async_entries_for_device(registry, geraet.id, True):
             optionen = eintrag.options.get(DOMAIN) or {}
