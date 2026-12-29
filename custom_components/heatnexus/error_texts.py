@@ -4,8 +4,8 @@ Die Geräte-Discovery liefert je Gerät ein FE01msg, z.B. "PUR 09  OK" (kein
 Fehler) oder "PUR 09E346" (Fehler 346). Mehrere Störungen reihen sich als
 weitere E<code>-Einträge an. Die Codes werden über error_texts_<sprache>.json
 (generiert aus den offiziellen Windhager-emStrIds) in Klartext + Handlungs-
-empfehlung übersetzt. Die deutsche Tabelle führt zusätzlich `behebung`, die
-ausführliche Abhilfe aus den Störungstabellen der Bedienungsanleitungen.
+empfehlung übersetzt. Dazu kommt `behebung`, die ausführliche Abhilfe aus den
+Störungstabellen der Bedienungsanleitungen, für en und nl eigens übersetzt.
 """
 
 from __future__ import annotations

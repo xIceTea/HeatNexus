@@ -645,6 +645,7 @@ export const UebersichtMixin = (Basis) =>
       const abhilfe = document.createElement("div");
       abhilfe.className = "abhilfe";
       karte.appendChild(abhilfe);
+      let gezeigt = "";
       this._bindungen.push(() => {
         links.textContent = this._name(eintrag.entity).replace(` ${this._t("Meldung Klartext")}`, "");
         const aktiv = this._stoerungAktiv(eintrag);
@@ -656,10 +657,10 @@ export const UebersichtMixin = (Basis) =>
         // nur Wiederholung.
         zeile.style.display = sichtbar ? "flex" : "none";
         const zustand = this._zustand(eintrag.entity);
-        const hinweise = ((zustand && zustand.attributes.meldungen) || [])
-          .map((meldung) => String(meldung.info || "").replace(/\s+/g, " ").trim())
-          .filter(Boolean);
-        abhilfe.textContent = hinweise.join("\n");
+        const hinweise = ((zustand && zustand.attributes.meldungen) || []).filter((m) => m.info || m.behebung);
+        const stand = JSON.stringify(hinweise);
+        if (stand !== gezeigt) abhilfe.replaceChildren(...hinweise.map((m) => this._abhilfezeile(m, eintrag.entity)));
+        gezeigt = stand;
         abhilfe.style.display = sichtbar && hinweise.length ? "block" : "none";
       });
     });
@@ -674,6 +675,17 @@ export const UebersichtMixin = (Basis) =>
     });
     this._stoerspeicherUebersicht(karte, anlage.stoerspeicher);
     return karte;
+  }
+
+  /** Der kurze Rat zu einer Störung; mit ausführlicher Abhilfe öffnet er dasselbe Fenster wie die Meldungsliste. */
+  _abhilfezeile(meldung, entity) {
+    const zeile = document.createElement("div");
+    zeile.textContent = String(meldung.info || "").replace(/\s+/g, " ").trim() || this._t("Abhilfe");
+    if (!meldung.behebung) return zeile;
+    zeile.className = "abhilfe-mehr";
+    zeile.appendChild(this._symbolKnoten("mdi:chevron-right"));
+    this._stoerspeicherOeffnen(zeile, { ...meldung, art: meldung.kind }, entity);
+    return zeile;
   }
 
   _ausfallAbhilfe(ausfall) {

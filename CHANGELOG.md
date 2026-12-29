@@ -8,6 +8,11 @@ wenn dort Vorabversionen zugelassen sind.
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
+- Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
+
 ### Geändert
 
 - Auswertung: In den Fenstern der Kennwerte stehen Räume, Läufe, Lieferungen und Details gleich offen ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
@@ -187,6 +192,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
 - Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
 - Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.
+- Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei Übertemperatur, offener Brennraumtür und blockierter Ascheaustragung.
 
 ## [1.18.0-beta.3] - 2026-12-27
 
