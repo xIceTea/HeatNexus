@@ -253,6 +253,11 @@ const meldungen = (states) => {
   gleich("Räume: ein Raum mit Wert bleibt ohne Liste", kachel(raum())[0], 0);
   gleich("Räume: fehlt der einzige Fühler, steht er mit Namen da", kachel(raum({ wert: null })), [1, ["Raum: Fühler nicht verfügbar. Batterie und Funk des Fühlers prüfen."]]);
   gleich("Räume: ein hängender Fühler mit Abhilfe", kachel(raum({ veraltet: true })), [1, ["Raum: seit über 12 Stunden derselbe Wert. Batterie und Funk des Fühlers prüfen."]]);
+  const rand = (abweichung) => {
+    const wert = gezeigt(panel(DA), (e) => e._kachelRaeume(kreis({ kennwerte: { raeume: [raum()], soll: 21, abweichung } }))).querySelector(".punkt-wert");
+    return [wert.style.left, wert.style.transform];
+  };
+  gleich("Räume: am Rand der Skala bleibt der Wert in der Karte", [rand(-7.6), rand(5)], [["0%", "translateX(-0%)"], ["100%", "translateX(-100%)"]]);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

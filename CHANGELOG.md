@@ -178,6 +178,11 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
 - Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
 - Solar ES erscheint mit der Kollektortemperatur jetzt auch in der Übersicht.
+- Am Handy sind „×“ im Verlauf, Feldtitel der Automatik, Pumpen und Mischer leichter zu treffen.
+- Automatik: Der Abstand der Räume zum Ziel ragt nicht mehr über den Kartenrand.
+- Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
+- Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
+- Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.
 
 ## [1.18.0-beta.3] - 2026-12-27
 

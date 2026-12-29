@@ -620,6 +620,7 @@ class HeatNexusPanel extends Grundlage {
       leiste.appendChild(this._klickbar(aussen, anlage.aussentemperatur));
       this._bindungen.push(() => {
         wert.textContent = this._text(anlage.aussentemperatur);
+        aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: ${wert.textContent}`);
       });
     }
 

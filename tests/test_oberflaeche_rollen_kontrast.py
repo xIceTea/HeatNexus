@@ -189,6 +189,16 @@ def test_die_vorhersage_im_tagesverlauf_bleibt_lesbar(stand, teil):
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
+def test_eine_vorlaeufige_korrektur_bleibt_lesbar(stand):
+    marke = _regeln(stand["grund"] + stand["stil"])[".automatik-korrekturmarke"]
+    assert "opacity" not in marke, "Deckkraft senkt den Kontrast unter den der Rolle"
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        unter = _deckend(umgebung, marke["background"], _wert("var(--hn-karte)", umgebung))
+        paare.append((name, _kontrast(_deckend(umgebung, marke["color"], unter), unter)))
+    assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
 def test_der_rand_von_gewaehlt_hebt_sich_von_jeder_nachbarflaeche_ab(stand):
     """WCAG 1.4.11: Der Zustand „gewählt“ hält 3:1 gegen Karte, Grund, Fläche, den eigenen Hauch und „gilt“."""
     paare = []

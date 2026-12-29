@@ -553,6 +553,8 @@ export const BausteineMixin = (Basis) =>
       if (entfernen) leiste.append(griff("mdi:close", "Entfernen", false, entfernen));
       const rahmen = document.createElement("div");
       rahmen.className = "schieberahmen";
+      rahmen.setAttribute("role", "group");
+      if (name) rahmen.setAttribute("aria-label", name);
       rahmen.append(inhalt, leiste);
       return rahmen;
     }
