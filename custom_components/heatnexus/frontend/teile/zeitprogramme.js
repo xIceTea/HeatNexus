@@ -104,7 +104,26 @@ export const ZeitprogrammeMixin = (Basis) =>
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
+    this._aufSchaltzeitenWarten(teile.filter((_, stelle) => !karten[stelle].knoten));
     return karten;
+  }
+
+  /** Den Reiter einmal neu bauen, sobald ein Teil ohne Karte seine ersten Schaltzeiten bekommt. */
+  _aufSchaltzeitenWarten(teile) {
+    let offen = teile;
+    this._bindungen.push(() => {
+      if (!offen.some((teil) => this._hatSchaltzeiten(teil))) return;
+      offen = [];
+      this._zeitgeber(() => {
+        this._gebaut = false;
+        this._zeichnenAnOrt();
+      }, 0);
+    });
+  }
+
+  /** Ohne Attribut blocks ist es kein Zeitprogramm, oder es ist noch nicht gelesen. */
+  _hatSchaltzeiten(teil) {
+    return teil.programme.some((programm) => this._bloecke(programm.entity) !== null);
   }
 
   /** Die Programme, die an einem Anlagenteil gerade laufen: deren Auswahl bekannt ist und darauf steht. */
@@ -269,9 +288,9 @@ export const ZeitprogrammeMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Karte je Anlagenteil
   // -------------------------------------------------------------------
-  /** Ohne Attribut blocks ist es kein Zeitprogramm; ein Anlagenteil ohne echtes Programm bekommt keine Karte. */
+  /** Ein Anlagenteil ohne echtes Programm bekommt keine Karte. */
   _teilKarte(teil) {
-    if (!teil.programme.some((programm) => this._bloecke(programm.entity) !== null)) return null;
+    if (!this._hatSchaltzeiten(teil)) return null;
     const hilfe = (teil.programme.find((programm) => programm.hilfe) || {}).hilfe;
     const karte = this._karte(teil.titel || this._teilTitel(teil), hilfe);
     karte.classList.add("zp-karte");
