@@ -178,4 +178,5 @@ def test_min_lernt_erst_ab_nennenswertem_verbrauch():
     haus.stunden(48)
     schalten(haus, "min", round(haus.wahr - 0.05, 3))
 
+    assert haus.archiv.lager(KESSEL)["lieferungen"][-1]["gemessen"] == "min"
     assert haus.archiv.lager(KESSEL)["korrekturen"] == []
