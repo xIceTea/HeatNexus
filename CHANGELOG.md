@@ -53,7 +53,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
 - BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
-- Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
+- Anlagenzustand: Ohne Meldungen und ohne Alarmcode der Steuerung steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
 - Übersicht: Abgeschaltete Heizkreise stehen auch ohne laufende Automatik als „aus“ da.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
