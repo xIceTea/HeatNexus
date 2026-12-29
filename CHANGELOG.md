@@ -39,6 +39,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Auswertung: Zahlen ab 1.000 haben auch bei Restlaufzeiten einen Tausenderpunkt.
+- Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
 - Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
