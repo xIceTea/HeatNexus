@@ -90,6 +90,15 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
     assert antwort["nie_geoeffnet"] is True
 
 
+async def test_das_brennstofflager_erklaert_seine_felder(hass, hass_ws_client):
+    """Die Seite nennt den Bereich schon; ohne Erklärung bliebe offen, was „Min“ ist."""
+    await _eintrag(hass, PLUS, TOUCH)
+    eintrag = (await _antwort(hass, hass_ws_client))["eintraege"][0]
+    lager = [f for f in _felder(eintrag) if f["bereich"] == "lager"]
+    assert lager
+    assert all(f["erklaerung"] and not f["name"].startswith(("Lager:", "Storage:")) for f in lager)
+
+
 async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
     hass, hass_ws_client, monkeypatch
 ):

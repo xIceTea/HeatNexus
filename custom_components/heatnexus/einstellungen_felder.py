@@ -289,6 +289,18 @@ def _grenzen(kennung: str, pruefer: Any) -> dict[str, Any] | None:
     return None
 
 
+def _lager_beschriften(felder: Mapping[str, Feld], schritt: str, texte: Mapping[str, str]) -> None:
+    """Der Bereich heißt schon „Brennstofflager“: Namen ohne Vorsatz, dazu die Erklärung aus dem Dialog."""
+    lager = {k: f for k, f in felder.items() if _bereich(k) == LAGER}
+    zwei_kessel = any(k.endswith("_2") for k in lager)
+    for kennung, feld in lager.items():
+        if not zwei_kessel:
+            feld.angaben["name"] = feld.angaben["name"].partition(": ")[2] or feld.angaben["name"]
+        if not kennung.endswith("_2"):
+            praefix = f"component.{DOMAIN}.options.step.{schritt}.data_description."
+            feld.angaben["erklaerung"] = texte.get(praefix + kennung)
+
+
 def _beschreiben(
     hass: HomeAssistant, schema: vol.Schema, schritt: str, texte: Mapping[str, str]
 ) -> dict[str, Feld]:
@@ -321,6 +333,7 @@ def _beschreiben(
                 "nur_bei": NUR_BEI.get(kennung),
             },
         )
+    _lager_beschriften(felder, schritt, texte)
     return felder
 
 
