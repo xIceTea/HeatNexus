@@ -80,9 +80,11 @@ WAHL_OHNE_HEIZEN = frozenset({0, 6})
 WW_LADUNG = frozenset({3, 17, 18})
 # `2/9` im Absenkbetrieb des Zeitprogramms; `1/1` zeigt dann den Absenksoll.
 ABSENKBETRIEB = 2
+# `2/9`, wenn die Steuerung den Heizkreis über einer Heizgrenze oder unter Vorlauf min. abschaltet.
+STANDBY_HEIZGRENZE = 8
 # `2/9`, in denen der Kreis nicht am Tag heizt: Absenkbetrieb und Standby, den die Steuerung über der
 # Heizgrenze am Tag wie in der Nacht zeigt. `1/1` kann dann der Absenksoll sein.
-KREIS_RUHT = frozenset({0, ABSENKBETRIEB, 8, 21})
+KREIS_RUHT = frozenset({0, ABSENKBETRIEB, STANDBY_HEIZGRENZE, 21})
 # Eine Warmwasserladung verdeckt, ob gerade Tag oder Nacht gilt.
 OHNE_TAGESSOLL = KREIS_RUHT | WW_LADUNG
 # Ohne lesbare Heizgrenze der Steuerung (`3/21`) gilt dieser Wert; außerhalb des Bereichs ebenso.
@@ -98,10 +100,10 @@ SONDERBETRIEB = {
 }
 # `2/9` während einer befristeten Vorgabe (`3/4` + `2/10`), gleich wer sie gesetzt hat.
 VORGABE = 4
-# So lange muss der Heizkreis aus sein, bis die Absenkung als Ursache gilt; ein Abruf genügt nicht.
+# So lange muss der Heizkreis während der Absenkung aus sein, bis sie endet; ein Abruf genügt nicht.
 KREIS_AUS_WARTEN = timedelta(minutes=30)
-KREIS_AUS = "Heizkreis durch die Absenkung abgeschaltet"
-KREIS_WAR_AUS = "Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung."
+KREIS_AUS = "Heizkreis während der Absenkung aus"
+KREIS_WAR_AUS = "Heizkreis heute während einer Absenkung aus – keine neue Absenkung."
 # So weit darf die Restzeit an der Steuerung über der eigenen liegen; die Steuerung zählt in ganzen Minuten.
 VORGABE_TOLERANZ_MIN = 5.0
 
@@ -261,7 +263,7 @@ class Gedaechtnis:
     verlaengert: bool = False
     # Tag, an dem keine neue Heizpause beginnt: Eine endete an ihm, oder sie begann an ihm und lief ab.
     pause_sperre: str | None = None
-    # Tag, an dem eine Absenkung den Heizkreis abschaltete; am selben Tag beginnt keine neue.
+    # Tag, an dem der Heizkreis während einer Absenkung aus war; am selben Tag beginnt keine neue.
     sonne_sperre: str | None = None
 
 
@@ -393,23 +395,30 @@ def absenkung_laeuft(g: Gedaechtnis, jetzt: datetime) -> bool:
 
 
 def absenkung_schaltet_ab(lage: Lage, g: Gedaechtnis) -> bool:
-    """Ob der Kreis während der eigenen Vorgabe ausging, obwohl Heizgrenze und Raumsoll ihn heizen ließen.
+    """Ob der Kreis während der eigenen Vorgabe aus ist, obwohl die Heizgrenze ihn heizen ließe.
 
-    Gewollte Abschaltungen zählen nicht; ohne einen der Werte gilt nein.
+    Gewollte Abschaltungen und warme Räume zählen nicht; ohne einen der Werte gilt nein.
     """
     seit, von = lage.kreis_aus_seit, g.absenkung_von
-    if None in (seit, von, lage.at_steuerung, lage.grenze_steuerung, lage.soll):
+    if None in (seit, von, lage.at_steuerung, lage.grenze_steuerung):
         return False
     return (
         g.absenkung_art in (SONNE, KURVE)
         and absenkung_laeuft(g, lage.jetzt)
         and lage.betriebswahl in PROGRAMMWAHL
-        and lage.betriebsart in (VORGABE, ABSENKBETRIEB)
+        and lage.betriebsart in (VORGABE, ABSENKBETRIEB, STANDBY_HEIZGRENZE)
         and bool(lage.restzeit)
-        and seit > von
-        and dauer(seit, lage.jetzt) >= KREIS_AUS_WARTEN
-        and lage.at_steuerung < min(lage.grenze_steuerung, lage.soll) - 1.0
+        and min(dauer(seit, lage.jetzt), dauer(von, lage.jetzt)) >= KREIS_AUS_WARTEN
+        and lage.at_steuerung < lage.grenze_steuerung - 1.0
+        and not _warm_ohne_heizkreis(lage, g)
     )
+
+
+def _warm_ohne_heizkreis(lage: Lage, g: Gedaechtnis) -> bool:
+    """Ob Ofen oder Sonne reichen: Räume über dem Ziel, und kein Thermostat fordert Wärme an."""
+    if not lage.ruhig or g.absenkung_basis is None:
+        return False
+    return _abweichung_sonnentag(lage, g.absenkung_basis) > 0
 
 
 def _eigene_vorgabe(lage: Lage, g: Gedaechtnis) -> bool:
@@ -756,7 +765,7 @@ def _fenster(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entsch
 
 
 def _kreis_aus(lage: Lage, g: Gedaechtnis, soll: float | None, w: Werte) -> Entscheidung | None:
-    """Schaltet die Absenkung den Heizkreis ab, endet sie; heute beginnt keine neue."""
+    """Bleibt der Heizkreis während der Absenkung aus, endet sie; heute beginnt keine neue."""
     if g.absenkung_art != SONNE or not absenkung_schaltet_ab(lage, g):
         return None
     heute = lage.jetzt.date().isoformat()

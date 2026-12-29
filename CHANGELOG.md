@@ -28,12 +28,13 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Nach mildem Beginn endet die Heizpause 2,5 K unter der höchsten Außentemperatur.
 - Automatik: Ohne Hausmodell verlängert sich eine Heizpause höchstens zweimal; am selben Tag folgt keine neue.
 - Automatik: Eine Heizpause beginnt nur noch bei Außentemperaturen über „TA Absenkbetrieb“.
+- Automatik: Meldet die Steuerung keinen Raumsollwert für den Absenkbetrieb, bleibt die Heizpause wie bisher.
 - Automatik: Verhindert „TA Absenkbetrieb“ eine Heizpause, steht der Grund am Heizkreis.
 - Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
 - Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 - Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
-- Panel: Beim Öffnen erscheint die eigene Anordnung sofort, ohne zweiten Aufbau.
+- Panel: Beim Öffnen erscheint die eigene Anordnung meist ohne zweiten Aufbau.
 - Der Ausfall einer Steuerung steht im Protokoll nur noch einmal.
 - Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
@@ -182,8 +183,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Ging die Uhr von Home Assistant vor, erkennt sie eine Umstellung von Hand trotzdem.
 - Automatik: Eine Heizpause endet auch dann richtig, wenn die Uhr beim Beginn vorging.
 - Adaptive Heizkurve: Ging die Uhr von Home Assistant vor, rechnet sie danach normal weiter.
-- Automatik: Eine Absenkung endet, wenn die Steuerung dabei den Heizkreis abschaltet.
-- Automatik: Eine Behaglichkeitskorrektur gilt während einer Absenkung nicht mehr als Eingriff von Hand.
+- Automatik: Bleibt der Heizkreis während einer Absenkung aus, endet sie, außer bei warmen Räumen.
+- Adaptive Heizkurve: Bleibt der Heizkreis aus, endet die Absenkung und fällt danach kleiner aus.
+- Automatik: Eine schon eingestellte Behaglichkeitskorrektur gilt bei einer Absenkung nicht mehr als Handeingriff.
 - Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.
 - Automatik: „Nur Warmwasser“ misst die Räume auch im Standby am Raumsollwert des Tages.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
@@ -196,7 +198,6 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Der Abstand der Räume zum Ziel ragt nicht mehr über den Kartenrand.
 - Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
 - Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
-- Panel: Auswahllisten und Datumsfelder passen zur gewählten Helligkeit, auch abweichend von Home Assistant.
 - Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei Übertemperatur, offener Brennraumtür und blockierter Ascheaustragung.
 
 ## [1.18.0-beta.3] - 2026-12-27

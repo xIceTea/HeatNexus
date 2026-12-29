@@ -18,8 +18,8 @@ VORLAUF_SOLL = f"{ha.PREFIX}/1/2/0"
 RAUMSOLL = f"{ha.PREFIX}/1/1/0"
 BETRIEBSART = f"{ha.PREFIX}/2/9/0"
 RESTZEIT = f"{ha.PREFIX}/2/10/0"
-BEENDET = "Heizkreis durch die Absenkung abgeschaltet – Absenkung beendet."
-WAR_AUS = "Heizkreis heute durch eine Absenkung abgeschaltet – keine Absenkung."
+BEENDET = "Heizkreis während der Absenkung aus – Absenkung beendet."
+WAR_AUS = "Heizkreis heute während einer Absenkung aus – keine neue Absenkung."
 JETZT = MORGEN + timedelta(hours=1)
 # Eigene Vorgabe läuft, die Steuerung hat den Kreis danach abgeschaltet, obwohl es kalt genug ist.
 AUS = {
@@ -88,12 +88,9 @@ def test_auch_im_absenkbetrieb_der_steuerung_endet_die_absenkung(m, w):
     [
         {"kreis_aus_seit": None, "vl_soll": 28.0},  # heizt weiter
         {"kreis_aus_seit": JETZT - timedelta(minutes=20)},  # noch kein zweiter Abruf
-        {"kreis_aus_seit": MORGEN - timedelta(minutes=5)},  # schon vor der Absenkung aus
         {"at_steuerung": 16.5},  # nahe der Heizgrenze
-        {"at_steuerung": 13.5, "soll": 14.0},  # nahe dem Raumsoll
         {"at_steuerung": None},
         {"grenze_steuerung": None},
-        {"betriebsart": 8},  # Standby Heizgrenze
         {"betriebsart": 3},  # Warmwasserladung
         {"betriebsart": None},
         {"betriebswahl": 6},  # nur Warmwasser gewählt
@@ -105,6 +102,37 @@ def test_ohne_klaren_grund_laeuft_die_absenkung_weiter(m, w, felder):
     g = sonnentag(m, absenkung_soll=19.5)
     mit = lage(m, **{**AUS, **felder})
     assert m.entscheiden(mit, g, w) == m.entscheiden(replace(mit, kreis_aus_seit=None), g, w)
+
+
+@pytest.mark.parametrize(
+    "felder",
+    [
+        {"betriebsart": 8},  # Standby Heizgrenze
+        {"kreis_aus_seit": JETZT - timedelta(minutes=90)},  # schon seit der Heizpause davor
+        {"grenze_steuerung": 26.0, "soll": 18.5, "at_steuerung": 18.0},  # AT nahe dem Raumsoll
+    ],
+)
+def test_ein_abgeschalteter_heizkreis_beendet_die_absenkung_auch_dann(m, w, felder):
+    g = sonnentag(m, absenkung_soll=felder.get("soll", 19.5))
+    e = m.entscheiden(lage(m, **{**AUS, **felder}), g, w)
+    assert (arten(e), e.begruendung) == (["absenkung_ende"], BEENDET)
+
+
+def test_nach_der_heizpause_zaehlt_die_zeit_ab_der_absenkung(m, w):
+    """Der Kreis braucht nach der Pause Zeit; erst eine halbe Stunde nach dem Wechsel zählt er als aus."""
+    g = replace(sonnentag(m, absenkung_soll=19.5), absenkung_von=JETZT - timedelta(minutes=20))
+    stand = lage(m, **{**AUS, "kreis_aus_seit": JETZT - timedelta(hours=3)})
+    assert not m.absenkung_schaltet_ab(stand, g)
+
+
+@pytest.mark.parametrize(
+    ("raum", "ruhig", "endet"),
+    [(22.0, True, False), (22.0, False, True), (22.0, None, True), (21.0, True, True)],
+    ids=["warm", "ein Raum fordert an", "ohne Thermostate", "am Ziel"],
+)
+def test_warme_raeume_brauchen_den_heizkreis_nicht(m, raum, ruhig, endet):
+    g = sonnentag(m, absenkung_soll=19.5)
+    assert m.absenkung_schaltet_ab(lage(m, **AUS, raum=raum, ruhig=ruhig), g) is endet
 
 
 @pytest.mark.parametrize("art", ["PAUSE", "ABWESEND"])
@@ -164,7 +192,7 @@ def test_die_sperre_bleibt_nach_sicherheit_und_nur_warmwasser(m, w):
     [
         BEENDET,
         WAR_AUS,
-        "Heizkreis durch die Absenkung abgeschaltet – Heizkurve beginnt danach neu.",
+        "Heizkreis während der Absenkung aus – Heizkurve beginnt danach neu.",
     ],
 )
 def test_die_gruende_kommen_uebersetzt_an(sprache, text):
@@ -237,4 +265,26 @@ async def test_die_heizkurve_beginnt_neu_wenn_der_kreis_ausgeht(
     assert (sz.laufzeit.kurve.verschiebung == 0.0) is endet
     if endet:
         texte = [eintrag.get("text") for eintrag in sz.protokoll]
-        assert "Heizkreis durch die Absenkung abgeschaltet – Heizkurve beginnt danach neu." in texte
+        assert "Heizkreis während der Absenkung aus – Heizkurve beginnt danach neu." in texte
+        assert sz.laufzeit.kurve.boden == -0.5
+
+
+@requires_ha()
+@pytest.mark.parametrize("vorlauf", ["0", "33.0"])
+async def test_ohne_vorhersage_endet_die_heizkurve_nur_bei_ausgeschaltetem_kreis(
+    hass, szenario, monkeypatch, freezer, vorlauf
+):
+    """Ihr Stand fällt nie vor der Vorgabe auf null, sonst bliebe der Heizkreis unbemerkt aus."""
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    sz.geschrieben.clear()
+    _abgesenkt(sz, "20.0", vorlauf)
+    bilden = sz.laufzeit._lage
+    monkeypatch.setattr(
+        sz.laufzeit, "_lage", lambda *a: replace(bilden(*a), prognose_ok=False, daten_ok=False)
+    )
+    await _laeufe(sz, freezer, 40)
+    aus = vorlauf == "0"
+    assert sz.geschrieben == ([ha.ENDE] if aus else [])
+    assert sz.laufzeit.kurve.verschiebung == (0.0 if aus else -1.0)

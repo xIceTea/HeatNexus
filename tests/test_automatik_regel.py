@@ -2506,7 +2506,7 @@ def test_bei_niedriger_heizgrenze_gilt_derselbe_abstand(m, w):
         (15.1, {"grenze_absenk": 14.0, "grenze_steuerung": 17.0, "raum": 22.5}, True),
         (18.5, {"absenkbetrieb": 5.0, **WARMER_TAG}, False),
         (18.5, {"absenkbetrieb": 6.0, **WARMER_TAG}, True),
-        # Ohne einen der beiden Werte wie bisher.
+        # Fehlt einer der beiden Werte, hält er den Beginn nicht auf.
         (18.5, {"grenze_absenk": None, **WARMER_TAG}, True),
         (18.5, {"absenkbetrieb": None, "grenze_absenk": 20.0, **WARMER_TAG}, True),
     ],

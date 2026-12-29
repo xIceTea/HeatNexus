@@ -10,7 +10,9 @@ und auf Wunsch eine PV-Prognose dazu. Sie greift auf vier Wegen ein:
   Absenkung endet spätestens zwei Stunden vor Sonnenuntergang, oder früher,
   sobald der Raum unter die Rückkehrschwelle fällt. Je kälter es ist, desto
   kleiner fällt sie aus: ab 10 °C gedämpfter Außentemperatur gilt der volle
-  Wert, an der Frostgrenze nur 0,5 K.
+  Wert, an der Frostgrenze nur 0,5 K. Bleibt der Heizkreis während der Absenkung
+  ganz aus und brauchen die Räume Wärme, endet sie, und am selben Tag beginnt
+  keine neue.
 - **Übergangszeit.** Ist es laut Prognose heute und morgen mild genug, schaltet
   sie den Heizkreis auf nur Warmwasser. Das gilt auch, wenn die gedämpfte
   Außentemperatur um die Hysterese über der Heizgrenze liegt. Die Nacht muss
@@ -22,8 +24,9 @@ und auf Wunsch eine PV-Prognose dazu. Sie greift auf vier Wegen ein:
   liegt. Die Steuerung schaltet den Heizkreis damit ab, allerdings nur, wenn es
   draußen mehr als 1 K wärmer ist als `TA Absenkbetrieb`. Sonst beginnt keine
   Heizpause. Anlass sind mildes Wetter, starke Sonne oder laufende Fremdwärme.
-  Sobald es draußen kühler wird oder die Räume auskühlen, beendet die Automatik
-  die Heizpause.
+  Kühlen die Räume aus oder sinkt die Außentemperatur knapp unter die
+  Heizgrenze, beendet die Automatik die Heizpause. Begann sie bei kühlerem
+  Wetter, endet sie 2,5 K unter dem wärmsten Moment der Pause.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
 
