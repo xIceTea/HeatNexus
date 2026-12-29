@@ -708,8 +708,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         ueberholt = self._empfehlung_ueberholt(kandidat, takt and not lage.stumm)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
-        offen = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
-        self._setzen(entscheidung.zustand, entscheidung.begruendung, offen)
+        vorhaben = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
+        self._setzen(entscheidung.zustand, entscheidung.begruendung, vorhaben)
 
     def _offenes_vorhaben(
         self,
