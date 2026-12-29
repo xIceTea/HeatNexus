@@ -12,6 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Auswertung: In den Fenstern der Kennwerte stehen Räume, Läufe, Lieferungen und Details gleich offen ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - „Räume am Ziel“: Die Anteile stehen in den Balken, und die breiten Fenster sind schmaler ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
+- „Räume am Ziel“: War es überwiegend zu warm, steht das jetzt neben der Zahl ([#182](https://github.com/xIceTea/HeatNexus/discussions/182)).
 - Wartung: Die Karte „Zählerstände“ ist anfangs offen; zugeklappt bleibt sie zu.
 - Wartung: Kurze Karten stehen wie in der Übersicht übereinander, dadurch bleibt weniger Fläche leer ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
 - Wartung: Unter „Brennstoff“ stehen die Werte der Steuerung als Zeilen wie bei den Zählerständen ([#352](https://github.com/xIceTea/HeatNexus/discussions/352)).
