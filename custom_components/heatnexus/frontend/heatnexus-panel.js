@@ -356,6 +356,7 @@ class HeatNexusPanel extends Grundlage {
   /**
    * „ok“, „unbekannt“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
    * zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag zählt als Fehler, ein Alarm als Alarm.
+   * Ohne Störspeicher bleibt eine Info eine Info.
    */
   _stoerungsstufe(anlage) {
     const arten = this._stoerspeicherEintraege(anlage.stoerspeicher)
@@ -365,7 +366,8 @@ class HeatNexusPanel extends Grundlage {
       if (!this._stoerungAktiv(s) || this._stoerungImSpeicher(s, anlage)) continue;
       const zustand = this._zustand(s.entity);
       const meldungen = (zustand && zustand.attributes.meldungen) || [];
-      arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : "fehler");
+      const nurInfo = !anlage.stoerspeicher && meldungen.length > 0 && meldungen.every((m) => m.symbol === "I");
+      arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : nurInfo ? "info" : "fehler");
     }
     return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || (this._ohneMeldungsstand(anlage) ? "unbekannt" : "ok");
   }

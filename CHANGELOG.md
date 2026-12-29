@@ -26,6 +26,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Verhindert „TA Absenkbetrieb“ eine Heizpause, steht der Grund am Heizkreis.
 - Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
 - Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
+- Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 
 ### Behoben
 
@@ -59,7 +60,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
 - BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
-- Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
+- Anlagenzustand: Ohne Meldungen und ohne Alarmcode der Steuerung steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
 - Übersicht: Abgeschaltete Heizkreise stehen auch ohne laufende Automatik als „aus“ da.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
@@ -173,6 +174,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: „Nur Warmwasser“ misst die Räume auch im Standby am Raumsollwert des Tages.
 - Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
 - Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
+- Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
 
 ## [1.18.0-beta.3] - 2026-12-27
 

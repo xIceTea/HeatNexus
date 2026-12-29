@@ -50,6 +50,7 @@ from ..const import (
     VORMERK_MAX_ALTER_S,
 )
 from ..device_db import get_layers, get_ruecksetzwerte
+from ..error_texts import art_des_codes
 from ..exceptions import CannotConnect, mit_text
 from ..helpers import mustername, poll_takte
 from ..lon import zuordnen as lon_zuordnen
@@ -222,6 +223,20 @@ class AbrufMixin:
             fct = self._funktionstyp(oid)
             ergebnis[oid] = codes.get((knoten, fct)) or codes.get((knoten, None)) or ruhe
         return ergebnis
+
+    def meldungen_ergaenzen(self, status: dict, eintraege: list[dict] | None) -> dict:
+        """Ohne Gerätemeldungen und Störspeicher die Meldung je Kesselregler aus `2/0` Alarmcode."""
+        if status or eintraege is not None or self.stoerspeicher_vorhanden is not False:
+            return status
+        codes: dict[str, list[str]] = {}
+        for oid, wert in self._letzte_werte.items():
+            if not self._alarmcode_ersetzt(oid) or (stoerung := alarmcode_stoerung(wert)) is None:
+                continue
+            anliegend = codes.setdefault(self._praefix_aus_oid(oid).split("/")[2], [])
+            if stoerung:
+                code = int(wert)
+                anliegend.append(f"{art_des_codes(code)}{code:03d}")
+        return {knoten: "  ".join(liste) or "OK" for knoten, liste in codes.items()}
 
     def _plan_auffrischen(self) -> None:
         """Adressen und Klassen neu bestimmen, wenn eine Abschaltung oder das Profil sie ändert."""
@@ -1378,6 +1393,7 @@ class AbrufMixin:
             self._tick = 1
         self.poll_count += 1
         self.poll_seconds += time.monotonic() - poll_begonnen
+        status = self.meldungen_ergaenzen(status, stoerspeicher)
         alarmcodes = self._alarmcodes(stoerspeicher)
         werte = self.ueberlagern({**self._letzte_werte, **self._object_texts, **alarmcodes})
         return {

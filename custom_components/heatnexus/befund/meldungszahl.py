@@ -11,7 +11,14 @@ from typing import Any
 
 from ..client.gemeinsam import alarmcode_stoerung
 from ..client.stoerspeicher import STOERARTEN
-from ..error_texts import artname, ist_alarm, parse_messages, texte_des_knotens, unbekannt
+from ..error_texts import (
+    art_des_codes,
+    artname,
+    ist_alarm,
+    parse_messages,
+    texte_des_knotens,
+    unbekannt,
+)
 from ..helpers import get_oid_value
 
 ALARMCODE = "/2/0/0"
@@ -37,15 +44,17 @@ def aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, i
 
 
 def alarmcode(coordinator: Any, prefix: str) -> int | None:
-    """`2/0` Alarmcode einer Funktion: 0 ohne Störung, `None` ohne Zahl."""
+    """`2/0` Alarmcode einer Funktion: 0 ohne Störung oder bei einer Info, `None` ohne Zahl."""
     wert = get_oid_value(coordinator, ALARMCODE, prefix)
     stoerung = alarmcode_stoerung(wert)
-    return None if stoerung is None else int(wert) if stoerung else 0
+    if stoerung is None:
+        return None
+    return int(wert) if stoerung and art_des_codes(int(wert)) in STOERARTEN else 0
 
 
 def aus_alarmcode(code: int, prefix: str, zeit: datetime) -> tuple[str, str, str, int, int]:
     """Die Störung zu einem Alarmcode; als Zeit gilt der Abruf."""
-    art = "A" if ist_alarm(code) else "E"
+    art = art_des_codes(code)
     tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
     return tag, uhr, art, code, int(prefix.split("/")[2])
 
