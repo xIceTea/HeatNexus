@@ -590,6 +590,11 @@ def befund(
     return _termin(art, datum, heute, min(BALD_TAGE, intervall // 7), angaben, form.BELASTBAR)
 
 
+def ohne_verlaengerung(voll: float, korrektur: float) -> float:
+    """Das Intervall, mit dem der Kessel vergleicht; nach einer Verkürzung bleibt der kleinere Wert."""
+    return voll / max(1.0, 1 + korrektur / 100)
+
+
 def zusammengelegt(
     eigene: tuple[form.Befund, dict[str, Any]],
     fruehere: tuple[form.Befund, dict[str, Any]],
@@ -608,9 +613,8 @@ def zusammengelegt(
     korrektur, datum = zahl(eintrag.get("korrektur")), frueher.angaben.get("datum")
     if rest is None or ablauf is None or voll is None or korrektur is None or not datum:
         return befund_
-    # Der Kessel vergleicht mit dem Intervall ohne Korrektur; eine Verlängerung wird herausgerechnet,
-    # nach einer Verkürzung bleibt es beim kleineren Wert.
-    intervall = voll / max(1.0, 1 + korrektur / 100)
+    # Bis zur ersten beobachteten Erledigung gilt der größte gesehene Rest.
+    intervall = zahl(eintrag.get("intervall")) or ohne_verlaengerung(voll, korrektur)
     if not 0 < rest - ablauf < anteil * intervall:
         return befund_
     angaben = {k: v for k, v in befund_.angaben.items() if k not in ("ueber_jahr", "ruht")}

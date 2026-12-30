@@ -993,7 +993,7 @@ def test_die_austragung_traegt_nur_den_termin(lauf):
 KESSEL = "/1/60/0"
 
 
-def _pflege_nach_takt(lauf, archiv, klasse, fct, werte, heute):
+def _pflege_nach_takt(lauf, archiv, klasse, fct, werte, heute, asche_max=168):
     """Einen Takt messen und die Pflege des Kessels auswerten; `werte` je Adresse `gn/mn`."""
     from types import SimpleNamespace
 
@@ -1003,7 +1003,7 @@ def _pflege_nach_takt(lauf, archiv, klasse, fct, werte, heute):
             "oid": oid,
             "fct_type": fct,
             "device_id": "kessel",
-            "max": 168 if "/39/91/" in oid else None,
+            "max": asche_max if "/39/91/" in oid else None,
         }
         for oid in oids
     ]
@@ -1117,3 +1117,29 @@ def test_mit_aschetonne_bleibt_die_hauptreinigung_bei_ihrem_zaehler(lauf):
 def test_zusammengelegt_wird_nur_unter_der_schwelle(lauf, asche, haupt, korrektur, zugleich):
     befund = _purowin(lauf, asche, haupt, korrektur)["hauptreinigung"]
     assert befund["angaben"].get("zugleich", False) is zugleich
+
+
+@pytest.mark.parametrize(
+    ("davor", "danach", "haupt", "zugleich"),
+    [
+        ("50", "0", 285, False),  # 200 h sind mehr als 90 % von 168 h
+        ("50", "0", 235, True),  # 150 h
+        ("-20", "-20", 235, False),  # eine Verkürzung bleibt beim kleineren Wert
+        ("0", "50", 285, False),
+    ],
+)
+def test_eine_neue_korrektur_gilt_ab_der_naechsten_entleerung(lauf, davor, danach, haupt, zugleich):
+    """Der höchste Rest aus der Zeit einer größeren Korrektur bestimmt das Intervall nicht mehr."""
+    archiv = load_standalone("befund.archiv").Archiv()
+    takte = []
+    # Zwei Zyklen zu 6 h am Tag; der zweite steht zuletzt bei 85 h.
+    for korrektur, bis in ((davor, 0), (danach, 85)):
+        voll = round(168 * (1 + int(korrektur) / 100))
+        takte += [(rest, korrektur) for rest in range(voll, bis - 1, -6)]
+    takte[-1] = (85, danach)
+    for vor, (asche, korrektur) in zip(range(len(takte) - 1, -1, -1), takte, strict=True):
+        werte = {"39/91": str(asche), "39/92": str(haupt + 6 * vor), "14/75": korrektur}
+        befunde = _pflege_nach_takt(
+            lauf, archiv, "1414", 25, werte, HEUTE - timedelta(days=vor), asche_max=None
+        )
+    assert befunde["hauptreinigung"]["angaben"].get("zugleich", False) is zugleich
