@@ -16,9 +16,18 @@
 #include "freertos/task.h"
 
 enum {
+#if CONFIG_LON_CORE2
+    PIN_EMPFANG = 13,
+    PIN_SENDEN = 19,
+    PIN_SENDER_EIN = 14,
+    SENDER_AN = 0,               /* ein Transistor im Modul kehrt den Pegel um */
+#else
     PIN_EMPFANG = 34,
     PIN_SENDEN = 25,
     PIN_SENDER_EIN = 26,
+    SENDER_AN = 1,
+#endif
+    SENDER_AUS = !SENDER_AN,
     TAKT_HZ = 10000000,
     EMPFANG_SYMBOLE = 448,       /* sieben der acht Speicherblöcke */
     PUFFER = 4,
@@ -86,7 +95,7 @@ static bool IRAM_ATTR empfangen_isr(rmt_channel_handle_t kanal, const rmt_rx_don
 static bool IRAM_ATTR gesendet_isr(rmt_channel_handle_t kanal, const rmt_tx_done_event_data_t *e, void *ctx)
 {
     BaseType_t geweckt = pdFALSE;
-    gpio_set_level(PIN_SENDER_EIN, 0);
+    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
     s_sendet = false;
     xSemaphoreGiveFromISR(s_fertig, &geweckt);
     return geweckt == pdTRUE;
@@ -156,7 +165,7 @@ static void empfang_aufgabe(void *ctx)
 void leitung_starten(void (*empfangen)(const leitung_rahmen *))
 {
     s_empfaenger = empfangen;
-    gpio_set_level(PIN_SENDER_EIN, 0);
+    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
     gpio_config_t aus = {.pin_bit_mask = 1ULL << PIN_SENDER_EIN, .mode = GPIO_MODE_OUTPUT};
     ESP_ERROR_CHECK(gpio_config(&aus));
 
@@ -178,6 +187,10 @@ void leitung_starten(void (*empfangen)(const leitung_rahmen *))
     rmt_rx_event_callbacks_t rx_ruf = {.on_recv_done = empfangen_isr};
     ESP_ERROR_CHECK(rmt_new_tx_channel(&tx, &s_senden));
     ESP_ERROR_CHECK(rmt_new_rx_channel(&rx, &s_empfang));
+#if CONFIG_LON_CORE2
+    /* Beim Senden gibt der Baustein den Ausgang frei; ohne Pull-up entstünden Störpulse. */
+    ESP_ERROR_CHECK(gpio_pullup_en(PIN_EMPFANG));
+#endif
     ESP_ERROR_CHECK(rmt_new_copy_encoder(&kopie, &s_kopie));
     ESP_ERROR_CHECK(rmt_tx_register_event_callbacks(s_senden, &tx_ruf, NULL));
     ESP_ERROR_CHECK(rmt_rx_register_event_callbacks(s_empfang, &rx_ruf, NULL));
@@ -237,11 +250,11 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
     }
     s_marke = MARKE;
     s_sendet = true;
-    gpio_set_level(PIN_SENDER_EIN, 1);
+    gpio_set_level(PIN_SENDER_EIN, SENDER_AN);
     esp_rom_delay_us(SENDER_EIN_US);
     bool gut = rmt_transmit(s_senden, s_kopie, symbole, k / 2 * sizeof symbole[0], &EINMAL) == ESP_OK &&
                xSemaphoreTake(s_fertig, pdMS_TO_TICKS(SENDEN_FRIST_MS)) == pdTRUE;
-    gpio_set_level(PIN_SENDER_EIN, 0);
+    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
     s_sendet = false;
     if (!gut) {
         rmt_disable(s_senden);

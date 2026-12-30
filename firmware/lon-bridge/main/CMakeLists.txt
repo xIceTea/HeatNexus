@@ -4,8 +4,8 @@ else()
     set(AUSSEN "leitung.c" "wlan.c")
 endif()
 idf_build_get_property(name PROJECT_NAME)
-if((CONFIG_LON_EMULATOR OR CONFIG_LON_PRUEFKESSEL) AND name STREQUAL "heatnexus-lon")
-    message(FATAL_ERROR "Prüfkessel und Emulator nur über LON_ZIEL bauen")
+if((CONFIG_LON_EMULATOR OR CONFIG_LON_PRUEFKESSEL OR CONFIG_LON_CORE2) AND name STREQUAL "heatnexus-lon")
+    message(FATAL_ERROR "Prüfkessel, Core2 und Emulator nur über LON_ZIEL bauen")
 endif()
 idf_component_register(
     SRCS "main.c" ${AUSSEN} "vermittlung.c" "einstellungen.c" "server.c" "webseite.c" "pruefkessel.c"

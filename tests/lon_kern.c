@@ -26,6 +26,7 @@ OFFEN void t_beginnen(lon_protokoll *p, uint32_t j, bool ein, bool bewaehrt, boo
 {
     bus_beginnen(&p->bus, j, ein, bewaehrt, belegt, stoerung);
 }
+OFFEN void t_hoert_sich_nicht(lon_protokoll *p) { p->bus.hoert_sich_nicht = true; }
 OFFEN void t_schalten(lon_protokoll *p, uint32_t j, bool ein) { bus_schalten(&p->bus, j, ein); }
 OFFEN void t_halten(lon_protokoll *p, bool h) { bus_halten(&p->bus, h); }
 OFFEN bool t_ruht(lon_protokoll *p) { return bus_ruht(&p->bus); }

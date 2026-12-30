@@ -48,8 +48,8 @@ void app_main(void)
     webseite_starten();
     firmware_bestaetigen();
 
-#if CONFIG_LON_EMULATOR
-    return; /* QEMU meldet die Taste dauernd als gedrückt. */
+#if CONFIG_LON_EMULATOR || CONFIG_LON_CORE2
+    return; /* QEMU meldet die Taste dauernd als gedrückt, der Core2 hat an diesem Anschluss keine. */
 #endif
     ESP_ERROR_CHECK(gpio_config(&taste));
     for (int ms = 0;; vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS))) {

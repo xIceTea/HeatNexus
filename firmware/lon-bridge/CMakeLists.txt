@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 set(EXTRA_COMPONENT_DIRS components)
 file(STRINGS version.txt PROJECT_VER LIMIT_COUNT 1)
-# Eigener Name je Ziel: So nimmt die Bridge beim Update keine Firmware des Prüfkessels an.
-set(LON_ZIEL "" CACHE STRING "leer, pruefkessel oder emulator")
+# Eigener Name je Ziel: So nimmt die Bridge beim Update keine Firmware eines anderen Aufbaus an.
+set(LON_ZIEL "" CACHE STRING "leer, core2, pruefkessel oder emulator")
 set(NAME heatnexus-lon)
 if(LON_ZIEL)
     set(NAME heatnexus-lon-${LON_ZIEL})

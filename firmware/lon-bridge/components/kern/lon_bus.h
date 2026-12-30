@@ -55,6 +55,7 @@ typedef struct {
     bool je_gesendet;
     bool echo;                   /* das eigene Senden kam zurück */
     uint8_t ohne_echo;           /* so oft in Folge nicht */
+    bool hoert_sich_nicht;       /* Baustein, der beim Senden nicht empfängt; nach bus_beginnen setzen */
     /* Transaktionsnummern: zuletzt vergebene und je Ziel die letzte, Platz 0 ist der Rundruf. */
     uint8_t lauf, lauf_je_ziel[128];
     bool lauf_begonnen;

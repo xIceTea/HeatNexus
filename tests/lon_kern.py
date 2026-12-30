@@ -84,6 +84,7 @@ def kern() -> c.CDLL:
         ("t_zu", None, zeiger, c.c_int),
         ("t_daten", None, zeiger, c.c_int, u32, text, laenge),
         ("t_ergebnis", None, zeiger, u32, c.c_int),
+        ("t_hoert_sich_nicht", None, zeiger),
         ("t_unlesbar", None, zeiger, c.c_int, c.c_bool),
         ("t_mitlesen", None, zeiger, u32, text, laenge),
         ("t_kodieren", laenge, text, laenge, zeiger, laenge),

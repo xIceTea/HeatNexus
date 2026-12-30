@@ -292,10 +292,10 @@ static uint32_t frist(const lon_bus *b)
     }
 }
 
-/* Der Empfänger hört das eigene Senden immer mit. Bleibt es aus, ist der Baustein oder die Verdrahtung defekt. */
+/* Bleibt das eigene Senden aus, ist der Baustein oder die Verdrahtung defekt, außer er kann es nicht hören. */
 static void echo_pruefen(lon_bus *b)
 {
-    if (!b->je_gesendet || b->echo) {
+    if (!b->je_gesendet || b->echo || b->hoert_sich_nicht) {
         b->ohne_echo = 0;
         return;
     }

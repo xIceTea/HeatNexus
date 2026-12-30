@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ziel: ["", pruefkessel, emulator]
+        ziel: ["", core2, pruefkessel, emulator]
     defaults:
       run:
         shell: bash

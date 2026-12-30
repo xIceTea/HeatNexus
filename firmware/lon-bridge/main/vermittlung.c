@@ -322,6 +322,9 @@ void vermittlung_starten(void)
     assert(s_ereignisse && s_schutz);
     protokoll_beginnen(&s_p, &UMGEBUNG, esp_app_get_description()->version);
     bus_beginnen(&s_p.bus, leitung_uhr(), s.ein, s.bewaehrt, s.belegt, leitung_abgestuerzt() || s.stoerung);
+#if CONFIG_LON_CORE2
+    s_p.bus.hoert_sich_nicht = true;
+#endif
     leitung_starten(rahmen_melden);
     assert(xTaskCreatePinnedToCore(aufgabe, "vermittlung", 6144, NULL, 8, NULL, 1) == pdPASS);
 }

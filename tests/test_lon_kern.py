@@ -269,6 +269,16 @@ def test_ohne_echo_sperrt_nach_dem_dritten_mal(k):
     assert k.sender() == STOERUNG
 
 
+def test_ein_baustein_ohne_mithoeren_braucht_kein_echo(k):
+    k.b.t_hoert_sich_nicht(k.p)
+    k.echo = False
+    k.geraete.taub = {KESSEL}
+    for _ in range(4):
+        k.fragen(KESSEL, LEISTUNG)
+        assert k.warten() == ZEIT_UM
+    assert k.sender() == FREI
+
+
 def test_ein_unlesbares_echo_ist_auch_eines(k):
     k.echo = False
     k.geraete.taub = {KESSEL}
