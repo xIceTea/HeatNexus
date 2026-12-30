@@ -69,18 +69,6 @@ async def test_falsches_passwort_ist_ein_anmeldefehler(bruecke):
     assert "falsch" not in "".join(server.zeilen)
 
 
-async def test_die_pause_ist_kein_anmeldefehler(bruecke):
-    from custom_components.heatnexus.exceptions import CannotConnect
-
-    server, client = bruecke
-    server.pause = True
-    c = client()
-    with pytest.raises(CannotConnect) as fehler:
-        await c.probe()
-    assert fehler.value.translation_key == "verbinden_fehler"
-    assert c.auth_errors == 0
-
-
 @pytest.mark.parametrize("grund", ["TIMEOUT", "BUSY", "NACK"])
 async def test_ohne_antwort_bleibt_der_letzte_wert(bruecke, grund):
     from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
@@ -211,6 +199,25 @@ async def test_nach_dem_schliessen_verbindet_keine_wartende_anfrage(bruecke):
         await wartend
     assert len(server.zeilen) == vorher
     assert c.bridge._lebenszeichen is None
+
+
+async def test_schliessen_waehrend_des_verbindens_laesst_nichts_offen(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    _, client = bruecke
+    c = client()
+    oeffnen = c.bridge._oeffnen
+
+    async def geschlossen_waehrenddessen():
+        await c.bridge.schliessen()
+        await oeffnen()
+
+    c.bridge._oeffnen = geschlossen_waehrenddessen
+    with pytest.raises(CannotConnect) as fehler:
+        await c.bridge.frage(60, bytes.fromhex("0B020A"))
+    assert fehler.value.translation_key == "verbindung_geschlossen"
+    assert c.bridge._lebenszeichen is None
+    assert c.bridge._schreiber is None
 
 
 async def test_grossbuchstaben_in_der_adresse(bruecke):
@@ -351,6 +358,31 @@ async def test_ohne_gueltige_seriennummer_kein_geraet(bruecke):
     with pytest.raises(CannotConnect) as fehler:
         await client().probe()
     assert fehler.value.translation_key == "lon_keine_geraete"
+
+
+@pytest.mark.parametrize(
+    "zeile",
+    [
+        "0 02A4C6E8003C 9000011403000001",
+        "127 02A4C6E8003C 9000011403000001",
+        "60 02A4C6E8003C 90",
+        "60 02A4C6E8003C " + "9" * 32,
+    ],
+)
+async def test_eine_unmoegliche_zeile_der_suche_zaehlt_nicht(bruecke, zeile):
+    server, client = bruecke
+    server.bus.knoten = lambda: [zeile, "15 02A4C6E8000F 9000011403000001"]
+    assert [k.nummer for k in await client().bridge.suchen()] == [15]
+
+
+async def test_die_suche_endet_bei_zu_vielen_geraeten(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    server.bus.knoten = lambda: [f"15 {n:012X} 9000011403000001" for n in range(1, 66)]
+    with pytest.raises(CannotConnect) as fehler:
+        await client().bridge.suchen()
+    assert fehler.value.translation_key == "lon_keine_bridge"
 
 
 async def test_ein_stummes_geraet_haelt_die_anderen_nicht_auf(bruecke):

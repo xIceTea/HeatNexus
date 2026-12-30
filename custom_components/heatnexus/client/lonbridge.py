@@ -52,8 +52,12 @@ STUMM_AB = 3
 STUMM_PAUSE_S = 45
 # So viele Einlesungen in Folge gilt ein Platz ohne Antwort als Lücke, danach als nicht vorhanden.
 LUECKE_LAEUFE = 3
+# Mehr Geräte merkt sich die Bridge nicht; 127 ist ihre eigene Nummer.
+GERAETE_MAX = 64
+EIGENE_NUMMER = 127
 
 _NEURON = re.compile(r"[0-9a-f]{12}")
+_PROGRAMM = re.compile(r"[0-9a-f]{16}")
 _FUNKTIONSLISTE = "4/1"
 _FUNKTIONSNAME = "4/5"
 # Funktionstypen, die auch die Steuerung nennt; die übrigen Kessel erkennt HeatNexus an den Datenpunkten.
@@ -181,6 +185,9 @@ class Bridge:
                         self._absage(teile[0] if teile else "")
                     if art == "N" and (knoten := _knoten(teile)):
                         gefunden[knoten.neuron_id] = knoten
+                    if len(gefunden) > GERAETE_MAX:
+                        self._trennen()
+                        raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
         return sorted(gefunden.values())
 
     async def schliessen(self) -> None:
@@ -233,6 +240,9 @@ class Bridge:
             raise self._fehler[1].with_traceback(None)
         try:
             await self._oeffnen()
+            if self._geschlossen:
+                # Währenddessen entladen: `schliessen` sah diese Verbindung noch nicht.
+                raise mit_text(CannotConnect, "verbindung_geschlossen", anlage=self.host)
         except (HomeAssistantError, Abgewiesen) as fehler:
             self._trennen()
             self._fehler = (time.monotonic() + NEUVERSUCH_S, fehler)
@@ -262,9 +272,6 @@ class Bridge:
             antwort = await self._zeile()
         if antwort == "ERR AUTH":
             raise Abgewiesen
-        if antwort == "ERR BUSY":
-            # Pause nach zu vielen falschen Anmeldungen; über das Passwort sagt sie nichts.
-            raise self._verbindungsfehler(ConnectionRefusedError("busy"))
         if antwort != "OK":
             raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
 
@@ -333,11 +340,15 @@ async def geraete_am_bus(host: str, port: int, passwort: str) -> list[dict]:
 
 
 def _knoten(teile: list[str]) -> Knoten | None:
-    """Eine Zeile der Knotensuche; ohne brauchbare Seriennummer `None`."""
-    if len(teile) != 3 or not teile[0].isdecimal():
+    """Eine Zeile der Knotensuche; ohne brauchbare Nummer oder Kennung `None`."""
+    if len(teile) != 3 or not re.fullmatch(r"[0-9]{1,3}", teile[0]):
+        return None
+    if not 0 < int(teile[0]) < EIGENE_NUMMER:
         return None
     neuron_id, programm_id = teile[1].lower(), teile[2].lower()
     if not _NEURON.fullmatch(neuron_id) or not neuron_id.strip("0"):
+        return None
+    if not _PROGRAMM.fullmatch(programm_id):
         return None
     return Knoten(int(teile[0]), neuron_id, programm_id)
 

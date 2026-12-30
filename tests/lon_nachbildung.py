@@ -334,7 +334,6 @@ class Nachbildung:
         self.stoerung = None
         self.sender_an = True
         self.sperrgrund = "TXOFF"
-        self.pause = False
         self.begruessung = "HNLON 1 0.1.0 {zufall}"
         self.zeilen: list[str] = []
         self.anmeldungen = 0
@@ -369,9 +368,7 @@ class Nachbildung:
                 if art == "AUTH":
                     soll = hmac.new(self.passwort.encode(), bytes.fromhex(zufall), hashlib.sha256)
                     angemeldet = teile == [soll.hexdigest()]
-                    absage = "ERR BUSY" if self.pause else "ERR AUTH"
-                    angemeldet = angemeldet and not self.pause
-                    self._schreiben(schreiber, "OK" if angemeldet else absage)
+                    self._schreiben(schreiber, "OK" if angemeldet else "ERR AUTH")
                     if angemeldet:
                         self._abloesen(schreiber)
                 elif not angemeldet:
