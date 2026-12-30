@@ -69,9 +69,6 @@ static bool darf(httpd_req_t *r, esp_err_t *ergebnis)
     if (httpd_req_get_hdr_value_str(r, "Authorization", kopf, sizeof kopf) == ESP_OK) {
         b = digest_pruefen(&s_merker, md5, kopf, r->method == HTTP_POST ? "POST" : "GET", r->uri, BENUTZER, BEREICH,
                            einstellungen_passwort());
-        if (b == DIGEST_FALSCH) {
-            vTaskDelay(pdMS_TO_TICKS(500));
-        }
     }
     if (b != DIGEST_GUT) {
         *ergebnis = abweisen(r, b == DIGEST_ALT);

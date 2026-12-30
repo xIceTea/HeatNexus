@@ -146,7 +146,10 @@ def erster_start(bau: Path, ordner: Path) -> None:
     b = Bridge(bau, ordner)
     try:
         assert re.fullmatch(r"[a-km-np-z2-9]{12}", b.passwort), b.passwort
-        assert b.anmelden("falsch")[1] == "ERR AUTH"
+        for _ in range(6):
+            assert b.anmelden("falsch")[1] == "ERR AUTH"
+        stumme = [Leitung(b.lon) for _ in range(6)]
+        assert all(s.zeile().startswith("HNLON ") for s in stumme)
         eins, antwort = b.anmelden()
         assert antwort == "OK"
         assert eins.fragen("SCAN") == "ERR TXOFF"

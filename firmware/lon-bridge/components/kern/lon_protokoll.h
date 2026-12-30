@@ -27,9 +27,6 @@ typedef struct {
     int angemeldet;              /* -1: niemand */
     int fragt;                   /* Leitung der laufenden Anfrage, -1: keine */
     char nummer[12];
-    unsigned fehlversuche;
-    bool pause;
-    uint32_t pause_seit;
 } lon_protokoll;
 
 void protokoll_beginnen(lon_protokoll *p, const lon_umgebung *u, const char *fassung);

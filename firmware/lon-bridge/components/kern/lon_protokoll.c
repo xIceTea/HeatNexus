@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { FEHLVERSUCHE = 5, PAUSE_MS = 60000, ANMELDEN_MS = 10000 };
+enum { ANMELDEN_MS = 10000 };
 
 static void hexen(char *aus, const uint8_t *daten, size_t n)
 {
@@ -55,6 +55,22 @@ void protokoll_beginnen(lon_protokoll *p, const lon_umgebung *u, const char *fas
     p->angemeldet = p->fragt = -1;
 }
 
+/* Sind alle Leitungen offen, macht die älteste ohne Anmeldung Platz; sonst hielten stumme HeatNexus fern. */
+static void platz_schaffen(lon_protokoll *p, int neue, uint32_t jetzt)
+{
+    int aelteste = -1;
+    for (int i = 0; i < LON_LEITUNGEN; i++) {
+        if (!p->leitung[i].offen) {
+            return;
+        }
+        if (i != neue && i != p->angemeldet &&
+            (aelteste < 0 || jetzt - p->leitung[i].seit > jetzt - p->leitung[aelteste].seit)) {
+            aelteste = i;
+        }
+    }
+    auflegen(p, aelteste);
+}
+
 void protokoll_offen(lon_protokoll *p, int leitung, uint32_t jetzt, const uint8_t zufall[LON_ZUFALL])
 {
     char hex[2 * LON_ZUFALL + 1], zeile[96];
@@ -65,6 +81,7 @@ void protokoll_offen(lon_protokoll *p, int leitung, uint32_t jetzt, const uint8_
     hexen(hex, zufall, LON_ZUFALL);
     snprintf(zeile, sizeof zeile, "HNLON 1 %.32s %s\r\n", p->fassung, hex);
     sagen(p, leitung, zeile);
+    platz_schaffen(p, leitung, jetzt);
 }
 
 void protokoll_zu(lon_protokoll *p, int leitung)
@@ -78,15 +95,10 @@ void protokoll_zu(lon_protokoll *p, int leitung)
     }
 }
 
-static void anmelden(lon_protokoll *p, int leitung, uint32_t jetzt, const char *text)
+/* Falsche Versuche sperren nichts: Das Passwort ist nicht zu erraten, und die Sperre träfe auch HeatNexus. */
+static void anmelden(lon_protokoll *p, int leitung, const char *text)
 {
     uint8_t soll[LON_AUSWEIS], ist[LON_AUSWEIS];
-    if (p->pause && jetzt - p->pause_seit < PAUSE_MS) {
-        sagen(p, leitung, "ERR BUSY\r\n");
-        auflegen(p, leitung);
-        return;
-    }
-    p->pause = false;
     p->u.ausweis(p->u.ctx, p->leitung[leitung].zufall, soll);
     uint8_t anders = enthexen(text, ist, sizeof ist) != sizeof ist;
     for (size_t i = 0; !anders && i < sizeof ist; i++) {
@@ -96,16 +108,10 @@ static void anmelden(lon_protokoll *p, int leitung, uint32_t jetzt, const char *
         anders |= soll[i];
     }
     if (anders) {
-        if (++p->fehlversuche >= FEHLVERSUCHE) {
-            p->pause = true;
-            p->pause_seit = jetzt;
-            p->fehlversuche = 0;
-        }
         sagen(p, leitung, "ERR AUTH\r\n");
         auflegen(p, leitung);
         return;
     }
-    p->fehlversuche = 0;
     if (p->angemeldet >= 0) {
         auflegen(p, p->angemeldet);
     }
@@ -182,7 +188,7 @@ static void zaehler_nennen(lon_protokoll *p, int leitung, uint32_t jetzt)
 static void zeile_lesen(lon_protokoll *p, int leitung, uint32_t jetzt, char *z)
 {
     if (strncmp(z, "AUTH ", 5) == 0 && p->angemeldet != leitung) {
-        anmelden(p, leitung, jetzt, z + 5);
+        anmelden(p, leitung, z + 5);
     } else if (p->angemeldet != leitung) {
         sagen(p, leitung, "ERR AUTH\r\n");
         auflegen(p, leitung);

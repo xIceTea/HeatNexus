@@ -53,27 +53,20 @@ static int horchen(void)
     return fd;
 }
 
-static void annehmen(int horcher)
+static void annehmen(int horcher, int leitung)
 {
-    int fd = accept(horcher, NULL, NULL);
+    int ja = 1, ruhe = 60, takt = 10, versuche = 3, fd = accept(horcher, NULL, NULL);
     if (fd < 0) {
         return;
     }
-    for (int i = 0; i < LON_LEITUNGEN; i++) {
-        if (s_leitung[i].stand == FREI) {
-            int ja = 1, ruhe = 60, takt = 10, versuche = 3;
-            setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &ja, sizeof ja);
-            setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &ruhe, sizeof ruhe);
-            setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &takt, sizeof takt);
-            setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &versuche, sizeof versuche);
-            setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &ja, sizeof ja);
-            s_leitung[i].fd = fd;
-            s_leitung[i].stand = OFFEN;
-            vermittlung_offen(i);
-            return;
-        }
-    }
-    close(fd);
+    setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &ja, sizeof ja);
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &ruhe, sizeof ruhe);
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &takt, sizeof takt);
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &versuche, sizeof versuche);
+    setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &ja, sizeof ja);
+    s_leitung[leitung].fd = fd;
+    s_leitung[leitung].stand = OFFEN;
+    vermittlung_offen(leitung);
 }
 
 static void lesen(int leitung)
@@ -93,17 +86,24 @@ static void aufgabe(void *ctx)
     int horcher = horchen();
     for (;;) {
         fd_set bereit;
-        int hoechste = horcher;
+        struct timeval kurz = {.tv_usec = 20000};
+        int hoechste = horcher, freie = -1;
         FD_ZERO(&bereit);
-        FD_SET(horcher, &bereit);
         for (int i = 0; i < LON_LEITUNGEN; i++) {
             if (s_leitung[i].stand == OFFEN) {
                 FD_SET(s_leitung[i].fd, &bereit);
                 hoechste = s_leitung[i].fd > hoechste ? s_leitung[i].fd : hoechste;
+            } else if (s_leitung[i].stand == FREI) {
+                freie = i;
             }
         }
-        if (select(hoechste + 1, &bereit, NULL, NULL, NULL) <= 0) {
-            vTaskDelay(pdMS_TO_TICKS(100));
+        /* Ohne freie Leitung wartet die nächste Verbindung, bis die Vermittlung Platz geschaffen hat. */
+        if (freie >= 0) {
+            FD_SET(horcher, &bereit);
+        }
+        int n = select(hoechste + 1, &bereit, NULL, NULL, freie < 0 ? &kurz : NULL);
+        if (n <= 0) {
+            vTaskDelay(pdMS_TO_TICKS(n ? 100 : 1));
             continue;
         }
         for (int i = 0; i < LON_LEITUNGEN; i++) {
@@ -112,7 +112,7 @@ static void aufgabe(void *ctx)
             }
         }
         if (FD_ISSET(horcher, &bereit)) {
-            annehmen(horcher);
+            annehmen(horcher, freie);
         }
     }
 }

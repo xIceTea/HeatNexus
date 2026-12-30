@@ -513,11 +513,9 @@ def test_ohne_anmeldung_geht_nichts(k, zeile):
     assert k.geraete.rahmen == []
 
 
-def test_fuenf_falsche_passwoerter_kosten_eine_minute(k):
-    for _ in range(5):
+def test_falsche_passwoerter_sperren_das_richtige_nicht_aus(k):
+    for _ in range(20):
         assert _anmelden(k, passwort="falsch") == "ERR AUTH"
-    assert _anmelden(k) == "ERR BUSY"
-    k.zeit += 60_000
     assert _anmelden(k) == "OK"
 
 
@@ -535,6 +533,14 @@ def test_ohne_anmeldung_endet_die_leitung_nach_zehn_sekunden(k):
     assert k.getrennt == []
     k.b.t_leitungen(k.p, k.zeit + 10_000)
     assert k.getrennt == [1]
+
+
+def test_stumme_leitungen_belegen_nie_alle_plaetze(k):
+    _anmelden(k, 0)
+    for leitung in (2, 1, 3):
+        k.zeit += 100
+        k.b.t_offen(k.p, leitung, k.zeit, ZUFALL)
+    assert k.getrennt == [2], "Die älteste ohne Anmeldung macht Platz"
 
 
 def test_eine_neue_anmeldung_loest_die_alte_ab(k):
