@@ -1,0 +1,468 @@
+"""Verbindung zur LON-Bridge und eine ganze Anlage über den Bus, verglichen mit REST."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+
+import pytest
+
+from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
+from .conftest import requires_ha
+from .lon_nachbildung import Bus, Nachbildung, pruefanlage
+
+pytestmark = [requires_ha(), pytest.mark.usefixtures("socket_enabled")]
+
+PASSWORT = "prüfwort"
+ANLAGEN = ("biowin-1403", "logwin-puffer")
+# Diese beiden Felder enthalten die Adresse der Steuerung.
+OHNE_VERGLEICH = {"alt_id", "alt_device_id"}
+LEISTUNG = "/1/60/0/0/9/0"
+
+
+@pytest.fixture
+async def bruecke():
+    """Eine nachgebildete Bridge mit der BioWIN; zurück kommen sie und eine Funktion für Clients."""
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    server = Nachbildung(Bus(pruefanlage("biowin-1403")), PASSWORT)
+    port = await server.starten()
+    clients = []
+
+    def client(passwort: str = PASSWORT, host: str = "127.0.0.1", **mehr):
+        neu = LonBridgeClient(host, passwort, port=port, **mehr)
+        neu.bridge._abstand_s = 0
+        clients.append(neu)
+        return neu
+
+    yield server, client
+    for offen in clients:
+        await offen.close()
+    await server.beenden()
+
+
+# --- Verbindung und Fehler ---------------------------------------------------------------------
+
+
+async def test_die_verbindungspruefung_liefert_die_struktur(bruecke):
+    _, client = bruecke
+    struktur, status = await client().probe()
+    assert status == 200
+    assert [(k["nodeId"], k["neuronId"]) for k in struktur][:2] == [
+        (15, "02a4c6e8000f"),
+        (16, "02a4c6e80010"),
+    ]
+    assert struktur[0]["functions"] == [
+        {"name": "Kreis 15", "fctId": 0, "fctType": 14, "lock": False}
+    ]
+    # Der Kessel und das Bediengerät nennen keine Funktion.
+    assert [k["functions"] for k in struktur if k["nodeId"] in (60, 90)] == [[], []]
+
+
+async def test_falsches_passwort_ist_ein_anmeldefehler(bruecke):
+    server, client = bruecke
+    falsch = client("falsch")
+    assert await falsch.probe() == (None, 401)
+    assert falsch.auth_errors == 1
+    assert "falsch" not in "".join(server.zeilen)
+
+
+async def test_die_pause_ist_kein_anmeldefehler(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    server.pause = True
+    c = client()
+    with pytest.raises(CannotConnect) as fehler:
+        await c.probe()
+    assert fehler.value.translation_key == "verbinden_fehler"
+    assert c.auth_errors == 0
+
+
+@pytest.mark.parametrize("grund", ["TIMEOUT", "BUSY", "NACK"])
+async def test_ohne_antwort_bleibt_der_letzte_wert(bruecke, grund):
+    from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    server.bus.anfragen.clear()
+    fragen = []
+    server.stoerung = lambda knoten, apdu: fragen.append(apdu) or grund
+    assert await c._fetch_oid(LEISTUNG) == (LEISTUNG, FEHLGESCHLAGEN)
+    assert len(fragen) == 1, "HeatNexus wiederholt nicht"
+    assert c.auth_errors == 0
+
+
+@pytest.mark.parametrize(
+    ("grund", "text"), [("DENIED", "lon_abgelehnt"), ("TXOFF", "lon_sender_aus")]
+)
+async def test_absage_der_bridge_ist_kein_anmeldefehler(bruecke, grund, text):
+    from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    server.stoerung = lambda knoten, apdu: grund
+    assert await c._fetch_oid(LEISTUNG) == (LEISTUNG, FEHLGESCHLAGEN)
+    assert c._letzter_lesefehler.translation_key == text
+    assert c.auth_errors == 0
+
+
+async def test_knotensuche_bei_ausgeschaltetem_sender(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    server.sender_an = False
+    with pytest.raises(CannotConnect) as fehler:
+        await client().probe()
+    assert fehler.value.translation_key == "lon_sender_aus"
+
+
+async def test_schweigt_die_bridge_wird_neu_verbunden(bruecke, monkeypatch):
+    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    monkeypatch.setattr(lonbridge, "ANTWORT_S", 0.05)
+    server.stoerung = lambda knoten, apdu: "stumm"
+    assert await c._fetch_oid(LEISTUNG) == (LEISTUNG, FEHLGESCHLAGEN)
+    assert c._letzter_lesefehler.translation_key == "verbinden_zeitueberschreitung"
+    server.stoerung = None
+    monkeypatch.setattr(lonbridge, "ANTWORT_S", 5)
+    assert (await c._fetch_oid(LEISTUNG))[1] is not FEHLGESCHLAGEN
+    assert server.anmeldungen == 2
+
+
+async def test_nach_einem_abbruch_verbindet_die_naechste_anfrage(bruecke):
+    from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    server.trennen()
+    await asyncio.sleep(0.05)
+    assert (await c._fetch_oid(LEISTUNG))[1] is not FEHLGESCHLAGEN
+
+
+async def test_ein_abgebrochener_abruf_verschiebt_keine_antwort(bruecke):
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    richtig = await c._fetch_oid(LEISTUNG)
+    server.stoerung = lambda knoten, apdu: "stumm"
+    with pytest.raises(TimeoutError):
+        async with asyncio.timeout(0.05):
+            await c._fetch_oid("/1/60/0/0/7/0")
+    server.stoerung = None
+    assert await c._fetch_oid(LEISTUNG) == richtig
+
+
+async def test_nicht_erreichbar_versucht_es_nicht_je_anfrage(unused_tcp_port):
+    from custom_components.heatnexus.client.lonbridge import Bridge
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    bridge = Bridge("127.0.0.1", unused_tcp_port, PASSWORT)
+    fehler = []
+    for _ in range(2):
+        with pytest.raises(CannotConnect) as info:
+            await bridge.suchen()
+        fehler.append(info.value)
+    assert fehler[0] is fehler[1]
+
+
+@pytest.mark.parametrize(
+    "zeile", ["HNLON 2 0.1.0 {zufall}", "HTTP/1.1 400 Bad Request", "HNLON 1 0.1.0 00"]
+)
+async def test_etwas_anderes_als_eine_bridge(bruecke, zeile):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    server.begruessung = zeile
+    with pytest.raises(CannotConnect) as fehler:
+        await client().probe()
+    assert fehler.value.translation_key == "lon_keine_bridge"
+
+
+async def test_nach_dem_schliessen_verbindet_keine_wartende_anfrage(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    async with c.bridge.anhalten():
+        wartend = asyncio.create_task(c.bridge.frage(60, bytes.fromhex("0B020A")))
+        await asyncio.sleep(0)
+        await c.bridge.schliessen()
+        vorher = len(server.zeilen)
+    with pytest.raises(CannotConnect):
+        await wartend
+    assert len(server.zeilen) == vorher
+    assert c.bridge._lebenszeichen is None
+
+
+async def test_grossbuchstaben_in_der_adresse(bruecke):
+    _, client = bruecke
+    c = client(host="LON-Bridge.local")
+    c.bridge.host = "127.0.0.1"
+    await c.probe()
+    daten, status = await c.fetch_object("/1/15/0/3/61/0")
+    assert status == 200 and daten["value"]
+
+
+async def test_zwischen_zwei_anfragen_liegt_der_abstand(bruecke):
+    _, client = bruecke
+    c = client()
+    await c.probe()
+    c.bridge._abstand_s = 0.1
+    begonnen = time.monotonic()
+    await asyncio.gather(*(c._fetch_oid(LEISTUNG) for _ in range(3)))
+    assert time.monotonic() - begonnen >= 0.28
+
+
+async def test_lebenszeichen(bruecke, monkeypatch):
+    from custom_components.heatnexus.client import lonbridge
+
+    monkeypatch.setattr(lonbridge, "LEBENSZEICHEN_S", 0.05)
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    await asyncio.sleep(0.2)
+    assert "PING" in server.zeilen
+    await c.close()
+    assert c.bridge._lebenszeichen is None
+
+
+# --- Nur lesen -----------------------------------------------------------------------------------
+
+
+async def test_jeder_schreibweg_wird_abgelehnt(bruecke):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    vorher = len(server.bus.anfragen)
+    wege = (
+        lambda: c.update("/1/15/0/3/50/0", "1"),
+        lambda: c.write_object("/1/15/0/3/61/0", {"value": []}),
+        # Ein Gesamtzähler und eine unbekannte Adresse nennen denselben Grund.
+        lambda: c.update("/1/60/0/23/103/0", "1"),
+        lambda: c.update("/1/99/0/0/0/0", "1"),
+    )
+    for weg in wege:
+        with pytest.raises(WindhagerWriteError) as fehler:
+            await weg()
+        assert fehler.value.translation_key == "lon_nur_lesen"
+    for methode in ("PUT", "POST", "DELETE"):
+        with pytest.raises(WindhagerWriteError):
+            async with c._anfrage(methode, c.basis):
+                pass
+    with pytest.raises(WindhagerWriteError):
+        await c.bridge.frage(60, bytes.fromhex("0B030AC8"))
+    assert len(server.bus.anfragen) == vorher
+
+
+async def test_pfade_ohne_gegenstueck_kosten_keine_anfrage(bruecke):
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    vorher = len(server.zeilen)
+    for pfad in (
+        "/api/1.0/datapoints", "/api/1.0/info/deviceinfo", "/WsFUP7030/api/1.0/info/LONApp",
+        "/api/1.0/nodes", "/api/1.0/lookup/1/60/32", "/api/1.0/lookup/1/90/0", "/api/1.0/lookup/2",
+        "/api/1.0/lookup/1/60/0/3/50/0", "/api/1.0/object/1/60/0/0/9/0/../x",
+    ):  # fmt: skip
+        assert await c._get(f"{c.basis}{pfad}") == (None, 404), pfad
+    assert await c._ressource("xml/EbenenTexte_de.xml") is None
+    assert (await c.fetch("/1"))[0]["nodeId"] == 15
+    assert len(server.zeilen) == vorher
+
+
+# --- Knotensuche ----------------------------------------------------------------------------------
+
+
+async def test_ein_stummes_geraet_bleibt_ein_getauschtes_geht(bruecke):
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    struktur = server.bus.daten["struktur"]
+    # Knoten 16 schweigt, auf 17 sitzt ein neues Gerät.
+    server.bus.daten["struktur"] = [k for k in struktur if k["nodeId"] != 16]
+    next(k for k in struktur if k["nodeId"] == 17)["neuronId"] = "0a0b0c0d0e0f"
+    neu = await c.neu_suchen()
+    assert [k["nodeId"] for k in neu] == [15, 16, 17, 60, 90]
+    assert neu[2]["neuronId"] == "0a0b0c0d0e0f"
+
+
+async def test_die_gespeicherte_struktur_braucht_keine_suche(bruecke):
+    server, client = bruecke
+    struktur, _ = await client().probe()
+    zweiter = client(struktur=json.loads(json.dumps(struktur)))
+    assert (await zweiter._fetch_oid(LEISTUNG))[1] is not None
+    assert server.zeilen.count("SCAN") == 1
+
+
+async def test_ohne_antwort_bleibt_der_bekannte_name(bruecke):
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    antwort = server.bus.antwort
+    # `4/5` Funktionsname schweigt, alles andere antwortet.
+    server.bus.antwort = lambda k, a: (
+        None if a[3:4] == b"\x22" and a[5:7] == b"\x04\x05" else antwort(k, a)
+    )
+    neu = await c.neu_suchen()
+    assert [f["name"] for k in neu[:3] for f in k["functions"]] == [
+        "Kreis 15",
+        "Kreis 16",
+        "Kreis 17",
+    ]
+
+
+async def test_die_kennung_der_steuerung_bleibt_bei_einem_neuen_geraet(bruecke):
+    _, client = bruecke
+    struktur, _ = await client().probe()
+    c = client(struktur=struktur, seriennummer="02a4c6e80010")
+    c.neuron_by_node = {k["nodeId"]: k["neuronId"] for k in struktur}
+    assert c.steuerung_kennung() == "steuerung-02a4c6e80010"
+
+
+async def test_ohne_gueltige_seriennummer_kein_geraet(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    for knoten, nummer in zip(
+        server.bus.daten["struktur"], ("000000000000", "KAT", "1", "", "0g0000000000"), strict=True
+    ):
+        knoten["neuronId"] = nummer
+    with pytest.raises(CannotConnect) as fehler:
+        await client().probe()
+    assert fehler.value.translation_key == "lon_keine_geraete"
+
+
+async def test_ein_stummes_geraet_haelt_die_anderen_nicht_auf(bruecke):
+    """Nach drei Zeitüberschreitungen in Folge ruht es, danach prüft je eine Anfrage."""
+    from custom_components.heatnexus.client import lonbridge
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    server.stoerung = lambda knoten, _: "TIMEOUT" if knoten == 17 else None
+
+    async def fragen(anzahl: int) -> int:
+        vorher = sum(z.split()[2:3] == ["17"] for z in server.zeilen)
+        anfragen = (c._bus(17, b"\x0b\x02\x04") for _ in range(anzahl))
+        ergebnis = await asyncio.gather(*anfragen, return_exceptions=True)
+        assert all(isinstance(e, lonbridge.KeineAntwort) for e in ergebnis)
+        return sum(z.split()[2:3] == ["17"] for z in server.zeilen) - vorher
+
+    assert await fragen(10) == lonbridge.STUMM_AB
+    assert (await c._fetch_oid(LEISTUNG))[1] is not None
+    c.bridge._stumm[17] = (lonbridge.STUMM_AB, 0.0)
+    assert await fragen(5) == 1
+    c.bridge._stumm[17] = (lonbridge.STUMM_AB, 0.0)
+    server.stoerung = lambda knoten, _: "NACK" if knoten == 17 else None
+    assert await fragen(5) == 5
+
+
+async def test_unbekannte_nummern_nehmen_keine_anderen_mit(bruecke):
+    """Eine Ebene über zehn Plätzen, von denen höchstens zehn antworten."""
+    from custom_components.heatnexus.client import lon_apdu
+
+    server, client = bruecke
+    ohne = {21, 22, 23, 28, 33, 38, 39, 43, 44, 48, 49, 53, 55, 56}
+    ebenen = lon_apdu.dap_ebenen("1403")
+    erwartet = {
+        gnmn
+        for punkte in ebenen.values()
+        for gnmn in punkte
+        if ohne.isdisjoint(lon_apdu.dap_punkt("1403", gnmn).quellen)
+    }
+    assert 0 < len(erwartet.intersection(ebenen[158])) <= 10 < len(ebenen[158])
+    for nummer in ohne:
+        server.bus.kessel[60].pop(nummer, None)
+    c = client()
+    saetze = []
+    await c.probe()
+    for ebene in ebenen:
+        saetze += await c._read_menu("/1/60/0", str(ebene), len(ebenen[ebene]), None)
+    assert {"/".join(s["OID"].split("/")[4:6]) for s in saetze} == erwartet
+
+
+@pytest.mark.parametrize("klasse", ["1203", "1403", "1404", "1407", "1409", "140a", "140b", "140c"])
+async def test_jede_kesselklasse_wird_eingelesen(bruecke, klasse):
+    from custom_components.heatnexus.client import lon_apdu
+    from custom_components.heatnexus.geraete import LON_KESSEL
+
+    server, client = bruecke
+    server.bus.daten["struktur"] = [
+        {"nodeId": 60, "neuronId": "02a4c6e8003c", "programId": f"000000{klasse}000000"}
+    ]
+    server.bus.antwort = lambda k, a: b"\x0b\x01" + a[2:] + b"\x01\x02" * 6
+    c = client(**UMFAENGE["alles"])
+    geraete, daten = await _einlesen(c)
+    punkte = {g for ebene in lon_apdu.dap_ebenen(klasse).values() for g in ebene}
+    gelesen = {"/".join(o.split("/")[4:6]) for o in daten["oids"] if o.startswith("/1/60/0/")}
+    assert LON_KESSEL[klasse] in {d.get("device_name") for d in geraete.values()}
+    # Datum und Uhrzeit des Kessels liest der Abruf getrennt von den Werten.
+    assert punkte - gelesen <= {"2/70", "2/72"}
+
+
+# --- Dieselbe Anlage über REST und über den Bus ---------------------------------------------------
+
+
+def _vom_adressraum(oid: str | None) -> bool:
+    return str(oid).split("/")[3:4] == ["32"]
+
+
+async def _einlesen(client) -> tuple[dict, dict]:
+    await client.async_init_basic()
+    await client.async_init()
+    daten = await client.fetch_all()
+    return {d["id"]: d for d in client.devices}, daten
+
+
+@pytest.mark.parametrize("umfang", UMFAENGE)
+@pytest.mark.parametrize("anlage", ANLAGEN)
+async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang):
+    """Kennung, Beschreibung, Einheit und Wert gleich, bis auf die erlaubten Abweichungen."""
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    pruefdaten = pruefanlage(anlage)
+    rest = WindhagerHttpClient(HOST, "x", **UMFAENGE[umfang])
+    spiel = Nachspiel(anlage, pruefdaten)
+    spiel.einsetzen(rest)
+    soll, soll_daten = await _einlesen(rest)
+
+    server = Nachbildung(Bus(pruefdaten), PASSWORT)
+    port = await server.starten()
+    lon = LonBridgeClient("127.0.0.1", PASSWORT, port=port, **UMFAENGE[umfang])
+    lon.bridge._abstand_s = 0
+    try:
+        ist, ist_daten = await _einlesen(lon)
+    finally:
+        await lon.close()
+        await server.beenden()
+
+    # Der LON-Adressraum fehlt über die Bridge.
+    soll = {k: d for k, d in soll.items() if "-nv-" not in k and not _vom_adressraum(d.get("oid"))}
+    assert (ist.keys() - soll.keys(), soll.keys() - ist.keys()) == (set(), set())
+    anders = [
+        f"{k}.{feld}: {d.get(feld)!r} -> {ist[k].get(feld)!r}"
+        for k, d in soll.items()
+        for feld in sorted((d.keys() | ist[k].keys()) - OHNE_VERGLEICH)
+        if d.get(feld) != ist[k].get(feld)
+    ]
+    for quelle in ("oids", "objects"):
+        werte, neu = soll_daten[quelle], ist_daten[quelle]
+        anders += [
+            f"{quelle} {o}: {werte.get(o)!r} -> {neu.get(o)!r}"
+            for o in sorted(werte.keys() | neu.keys())
+            if not _vom_adressraum(o) and werte.get(o) != neu.get(o)
+        ]
+    assert not anders, "\n".join(anders)

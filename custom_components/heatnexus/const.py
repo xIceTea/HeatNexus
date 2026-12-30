@@ -13,6 +13,11 @@ ANLEITUNG_PASSWORT = "https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-her
 # Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
 # nur über eine Weiterleitung im Router zustande.
 STANDARD_PORT = 80
+# Eine Anlage hinter der LON-Bridge führt im Eintrag ihre Verbindungsart und die Geräte am Bus.
+LON_PORT = 7654
+CONF_VERBINDUNG = "verbindung"
+CONF_KNOTEN = "knoten"
+VERBINDUNG_LON = "lon_bridge"
 # Abschnitt der Formulare, in dem der Port steht.
 ABSCHNITT_PORT = "anschluss"
 
