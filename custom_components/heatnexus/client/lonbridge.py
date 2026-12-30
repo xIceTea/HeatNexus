@@ -50,6 +50,8 @@ GRUSS_S = 3
 # Nach so vielen Zeitüberschreitungen in Folge ruht ein Gerät; danach entscheidet je eine Anfrage.
 STUMM_AB = 3
 STUMM_PAUSE_S = 45
+# So viele Einlesungen in Folge gilt ein Platz ohne Antwort als Lücke, danach als nicht vorhanden.
+LUECKE_LAEUFE = 3
 
 _NEURON = re.compile(r"[0-9a-f]{12}")
 _FUNKTIONSLISTE = "4/1"
@@ -357,6 +359,9 @@ class LonBridgeClient(WindhagerHttpClient):
         self._seriennummer = seriennummer
         self._lauf = 0
         self._ebenen_je_funktion: dict[str, dict[int, int]] = {}
+        # Plätze ohne Antwort: im laufenden Einlesen und je Platz die Läufe in Folge.
+        self._platz_stumm: set[str] = set()
+        self._stumme_laeufe: dict[str, int] = {}
         self._strukturart: dict[str, int] = {}
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
@@ -524,6 +529,27 @@ class LonBridgeClient(WindhagerHttpClient):
 
     # --- Ebenen und Datenpunkte ----------------------------------------------------------------
 
+    async def async_init(self, erzwingen: bool = False) -> None:
+        """Einlesen und merken, welche Plätze der Ebenen dabei ohne Antwort blieben."""
+        self._platz_stumm = set()
+        await super().async_init(erzwingen)
+        # Was das Nachlesen gefunden hat, steht in `oids` und fehlt nicht mehr.
+        offen = self._platz_stumm - (self.oids or set())
+        self._stumme_laeufe = {p: self._stumme_laeufe.get(p, 0) + 1 for p in offen}
+
+    @property
+    def erkennung_unvollstaendig(self) -> bool:
+        """Auch ein Platz ohne Antwort ist eine Lücke; die Steuerung selbst meldet ihn nicht."""
+        return super().erkennung_unvollstaendig or any(
+            laeufe < LUECKE_LAEUFE for laeufe in self._stumme_laeufe.values()
+        )
+
+    def _platzname(self, praefix: str, knoten: int, ebene: int, platz: int) -> str:
+        """Die OID eines Kesselpunkts; bei einem Modul nennt sie erst die Antwort."""
+        if klasse := self._kesselklasse(knoten):
+            return f"{praefix}/{lon_apdu.dap_ebenen(klasse)[ebene][platz]}/0"
+        return f"{praefix}#{ebene}.{platz}"
+
     async def _ebenen(self, knoten: int, fct: int) -> dict[int, int]:
         if klasse := self._kesselklasse(knoten):
             return {ebene: len(punkte) for ebene, punkte in lon_apdu.dap_ebenen(klasse).items()}
@@ -556,6 +582,7 @@ class LonBridgeClient(WindhagerHttpClient):
             except (lon_apdu.LonFehler, KeineAntwort) as fehler:
                 stumm = fehler if isinstance(fehler, KeineAntwort) else KeineAntwort(str(fehler))
                 saetze.append({})
+                self._platz_stumm.add(self._platzname(praefix, knoten, ebene, platz))
         if stumm and not any(saetze):
             raise stumm
         return saetze

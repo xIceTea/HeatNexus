@@ -393,6 +393,23 @@ async def test_unbekannte_nummern_nehmen_keine_anderen_mit(bruecke):
     assert {"/".join(s["OID"].split("/")[4:6]) for s in saetze} == erwartet
 
 
+async def test_ein_platz_ohne_antwort_ist_eine_luecke(bruecke):
+    """Schweigt er dauerhaft, gilt er nach drei Läufen als nicht vorhanden."""
+    server, client = bruecke
+    oid = "/1/60/0/14/74/0"
+    c = client(**UMFAENGE["betreiber"])
+    server.stoerung = lambda _, apdu: "TIMEOUT" if apdu == b"\x0b\x02\x35" else None
+    await c.async_init_basic()
+    laeufe = []
+    for _ in range(3):
+        await c.async_init(erzwingen=True)
+        laeufe.append((c.erkennung_unvollstaendig, oid in c.oids))
+    assert laeufe == [(True, False), (True, False), (False, False)]
+    server.stoerung = None
+    await c.async_init(erzwingen=True)
+    assert (c.erkennung_unvollstaendig, oid in c.oids) == (False, True)
+
+
 @pytest.mark.parametrize("klasse", ["1203", "1403", "1404", "1407", "1409", "140a", "140b", "140c"])
 async def test_jede_kesselklasse_wird_eingelesen(bruecke, klasse):
     from custom_components.heatnexus.client import lon_apdu
