@@ -227,7 +227,8 @@ async def _neue_anmelden(
     anmeldung = await _anmelden(
         hass, host, passwort, port, eigener=eigener, geraeteinfo=geraeteinfo
     )
-    if anmeldung.fehler == "cannot_connect" and await bridge_antwortet(host, am_bus):
+    schweigt = anmeldung.fehler in ("cannot_connect", "reserviertes_netz")
+    if schweigt and await bridge_antwortet(host, am_bus):
         return await _an_bridge_anmelden(hass, host, passwort, am_bus)
     return anmeldung
 

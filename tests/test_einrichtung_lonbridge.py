@@ -101,6 +101,16 @@ async def test_die_adresse_genuegt(hass, bridge, monkeypatch):
     assert schritt["step_id"] == "fertig", schritt["errors"]
 
 
+async def test_die_adresse_genuegt_auch_im_netz_der_steuerung(hass, bridge, monkeypatch):
+    """Die Bridge arbeitet auch in einem Heimnetz, das eine Steuerung selbst belegt."""
+    from custom_components.heatnexus import config_flow
+
+    monkeypatch.setattr(config_flow, "bridge_port", lambda _port: bridge.port)
+    monkeypatch.setattr(config_flow, "_im_reservierten_netz", lambda _host: True)
+    schritt = await _absenden(hass, 80)
+    assert schritt["step_id"] == "fertig", schritt["errors"]
+
+
 async def test_am_port_der_bridge_kommt_keine_http_anfrage(hass, bridge, monkeypatch):
     from custom_components.heatnexus import config_flow
 
