@@ -31,6 +31,7 @@ static void firmware_bestaetigen(void)
         }
         vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS));
     }
+    vermittlung_anhalten(true);
     esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
