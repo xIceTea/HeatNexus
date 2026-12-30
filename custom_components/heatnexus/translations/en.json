@@ -27,6 +27,10 @@
       "ungueltiger_port": "The port must be between 1 and 65535.",
       "lon_passwort": "The LON bridge rejected the password. Please check the password that was set when the bridge was set up.",
       "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
+      "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
+      "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
+      "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
       "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
       "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
@@ -496,6 +500,10 @@
       "ungueltiger_port": "The port must be between 1 and 65535.",
       "lon_passwort": "The LON bridge rejected the password. Please check the password that was set when the bridge was set up.",
       "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
+      "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
+      "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
+      "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
       "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
       "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
@@ -1619,6 +1627,18 @@
     },
     "lon_sender_aus": {
       "message": "The transmitter of the LON bridge {anlage} is switched off. Please switch it on at the bridge."
+    },
+    "lon_sender_wartet": {
+      "message": "The LON bridge {anlage} listens before it sends. This takes ten minutes the first time and one minute after a restart."
+    },
+    "lon_bus_still": {
+      "message": "The LON bridge {anlage} receives nothing from the LON bus. Please check the A, B and ground wires."
+    },
+    "lon_nummer_belegt": {
+      "message": "Another device on the LON bus uses the number of the LON bridge {anlage}. The transmitter therefore stays off."
+    },
+    "lon_sender_stoerung": {
+      "message": "An error occurred while the LON bridge {anlage} was sending. Please check the wiring and switch the transmitter on again at the bridge."
     },
     "lon_abgelehnt": {
       "message": "The LON bridge {anlage} rejected the request. Please check that the firmware of the bridge is up to date."

@@ -333,6 +333,7 @@ class Nachbildung:
         self.bus, self.passwort = bus, passwort
         self.stoerung = None
         self.sender_an = True
+        self.sperrgrund = "TXOFF"
         self.pause = False
         self.begruessung = "HNLON 1 0.1.0 {zufall}"
         self.zeilen: list[str] = []
@@ -389,7 +390,7 @@ class Nachbildung:
     def _befehl(self, schreiber: asyncio.StreamWriter, art: str, teile: list[str]) -> None:
         if art == "SCAN":
             zeilen = [f"N {k}" for k in self.bus.knoten()] + ["OK"]
-            self._schreiben(schreiber, *(zeilen if self.sender_an else ["ERR TXOFF"]))
+            self._schreiben(schreiber, *(zeilen if self.sender_an else [f"ERR {self.sperrgrund}"]))
         elif art == "Q":
             self._frage(schreiber, *teile)
         else:
@@ -399,7 +400,7 @@ class Nachbildung:
         apdu = bytes.fromhex(roh)
         grund = self.stoerung(int(knoten), apdu) if self.stoerung else None
         if not self.sender_an:
-            grund = "TXOFF"
+            grund = self.sperrgrund
         if grund == "stumm":
             return
         antwort = None if grund else self.bus.antwort(int(knoten), apdu)

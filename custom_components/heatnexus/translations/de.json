@@ -27,6 +27,10 @@
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen.",
       "lon_passwort": "Die LON-Bridge hat das Passwort abgelehnt. Bitte prüfe das Passwort, das beim Einrichten der Bridge vergeben wurde.",
       "lon_sender_aus": "Der Sender der LON-Bridge {adresse} ist ausgeschaltet. Bitte schalte ihn an der Bridge ein.",
+      "lon_sender_wartet": "Die LON-Bridge {adresse} hört zuerst mit, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute.",
+      "lon_bus_still": "Die LON-Bridge {adresse} empfängt vom LON-Bus nichts. Bitte prüfe den Anschluss von A, B und Masse.",
+      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {adresse}. Der Sender bleibt deshalb aus.",
+      "lon_sender_stoerung": "Beim Senden der LON-Bridge {adresse} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein.",
       "lon_abgelehnt": "Die LON-Bridge {adresse} hat die Anfrage abgelehnt. Bitte prüfe, ob die Firmware der Bridge aktuell ist.",
       "lon_keine_bridge": "Unter {adresse} antwortet keine passende LON-Bridge. Bitte prüfe die Adresse und ob die Firmware der Bridge aktuell ist.",
       "lon_keine_geraete": "Die LON-Bridge {adresse} findet am Bus kein Gerät. Bitte prüfe den Anschluss am LON-Bus."
@@ -496,6 +500,10 @@
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen.",
       "lon_passwort": "Die LON-Bridge hat das Passwort abgelehnt. Bitte prüfe das Passwort, das beim Einrichten der Bridge vergeben wurde.",
       "lon_sender_aus": "Der Sender der LON-Bridge {adresse} ist ausgeschaltet. Bitte schalte ihn an der Bridge ein.",
+      "lon_sender_wartet": "Die LON-Bridge {adresse} hört zuerst mit, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute.",
+      "lon_bus_still": "Die LON-Bridge {adresse} empfängt vom LON-Bus nichts. Bitte prüfe den Anschluss von A, B und Masse.",
+      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {adresse}. Der Sender bleibt deshalb aus.",
+      "lon_sender_stoerung": "Beim Senden der LON-Bridge {adresse} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein.",
       "lon_abgelehnt": "Die LON-Bridge {adresse} hat die Anfrage abgelehnt. Bitte prüfe, ob die Firmware der Bridge aktuell ist.",
       "lon_keine_bridge": "Unter {adresse} antwortet keine passende LON-Bridge. Bitte prüfe die Adresse und ob die Firmware der Bridge aktuell ist.",
       "lon_keine_geraete": "Die LON-Bridge {adresse} findet am Bus kein Gerät. Bitte prüfe den Anschluss am LON-Bus."
@@ -1619,6 +1627,18 @@
     },
     "lon_sender_aus": {
       "message": "Der Sender der LON-Bridge {anlage} ist ausgeschaltet. Bitte schalte ihn an der Bridge ein."
+    },
+    "lon_sender_wartet": {
+      "message": "Die LON-Bridge {anlage} hört zuerst mit, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute."
+    },
+    "lon_bus_still": {
+      "message": "Die LON-Bridge {anlage} empfängt vom LON-Bus nichts. Bitte prüfe den Anschluss von A, B und Masse."
+    },
+    "lon_nummer_belegt": {
+      "message": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {anlage}. Der Sender bleibt deshalb aus."
+    },
+    "lon_sender_stoerung": {
+      "message": "Beim Senden der LON-Bridge {anlage} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein."
     },
     "lon_abgelehnt": {
       "message": "Die LON-Bridge {anlage} hat die Anfrage abgelehnt. Bitte prüfe, ob die Firmware der Bridge aktuell ist."

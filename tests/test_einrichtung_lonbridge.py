@@ -136,14 +136,18 @@ async def test_ein_neustart_sucht_nicht_erneut(hass, eintrag, bridge):
     ("lage", "erwartet"),
     [
         ("passwort", "lon_passwort"),
-        ("sender", "lon_sender_aus"),
+        ("TXOFF", "lon_sender_aus"),
+        ("WAIT", "lon_sender_wartet"),
+        ("SILENT", "lon_bus_still"),
+        ("TAKEN", "lon_nummer_belegt"),
+        ("FAULT", "lon_sender_stoerung"),
         ("leer", "lon_keine_geraete"),
         ("fassung", "lon_keine_bridge"),
     ],
 )
 async def test_das_formular_nennt_den_grund_der_bridge(hass, bridge, lage, erwartet):
-    if lage == "sender":
-        bridge.sender_an = False
+    if lage.isupper():
+        bridge.sender_an, bridge.sperrgrund = False, lage
     elif lage == "leer":
         bridge.bus.knoten = list
     elif lage == "fassung":

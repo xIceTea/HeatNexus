@@ -177,7 +177,16 @@ def _ueber_bus(system: Mapping[str, Any]) -> bool:
 
 # Diese Meldungen der Bridge stehen auch im Formular.
 _BRIDGE_FEHLER = frozenset(
-    {"lon_sender_aus", "lon_abgelehnt", "lon_keine_bridge", "lon_keine_geraete"}
+    {
+        "lon_sender_aus",
+        "lon_sender_wartet",
+        "lon_bus_still",
+        "lon_nummer_belegt",
+        "lon_sender_stoerung",
+        "lon_abgelehnt",
+        "lon_keine_bridge",
+        "lon_keine_geraete",
+    }
 )
 
 

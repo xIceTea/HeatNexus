@@ -10,6 +10,7 @@ import pytest
 
 from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
 from .conftest import requires_ha
+from .lon_kern import KernBridge
 from .lon_nachbildung import Bus, Nachbildung, pruefanlage
 
 pytestmark = [requires_ha(), pytest.mark.usefixtures("socket_enabled")]
@@ -96,7 +97,15 @@ async def test_ohne_antwort_bleibt_der_letzte_wert(bruecke, grund):
 
 
 @pytest.mark.parametrize(
-    ("grund", "text"), [("DENIED", "lon_abgelehnt"), ("TXOFF", "lon_sender_aus")]
+    ("grund", "text"),
+    [
+        ("DENIED", "lon_abgelehnt"),
+        ("TXOFF", "lon_sender_aus"),
+        ("WAIT", "lon_sender_wartet"),
+        ("SILENT", "lon_bus_still"),
+        ("TAKEN", "lon_nummer_belegt"),
+        ("FAULT", "lon_sender_stoerung"),
+    ],
 )
 async def test_absage_der_bridge_ist_kein_anmeldefehler(bruecke, grund, text):
     from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
@@ -445,7 +454,8 @@ async def _einlesen(client) -> tuple[dict, dict]:
 
 @pytest.mark.parametrize("umfang", UMFAENGE)
 @pytest.mark.parametrize("anlage", ANLAGEN)
-async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang):
+@pytest.mark.parametrize("bridge", [Nachbildung, KernBridge], ids=["nachbildung", "firmware"])
+async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bridge):
     """Kennung, Beschreibung, Einheit und Wert gleich, bis auf die erlaubten Abweichungen."""
     from custom_components.heatnexus.client import WindhagerHttpClient
     from custom_components.heatnexus.client.lonbridge import LonBridgeClient
@@ -456,7 +466,7 @@ async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang):
     spiel.einsetzen(rest)
     soll, soll_daten = await _einlesen(rest)
 
-    server = Nachbildung(Bus(pruefdaten), PASSWORT)
+    server = bridge(Bus(pruefdaten), PASSWORT)
     port = await server.starten()
     lon = LonBridgeClient("127.0.0.1", PASSWORT, port=port, **UMFAENGE[umfang])
     lon.bridge._abstand_s = 0

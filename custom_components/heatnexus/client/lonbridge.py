@@ -60,6 +60,17 @@ _FUNKTIONSNAME = "4/5"
 _FCT_JE_KLASSE = {"1409": 10}
 
 
+# Absagen, die nicht am gefragten Gerät liegen: Der Nutzer muss etwas tun oder warten.
+_ABSAGEN = {
+    "TXOFF": "lon_sender_aus",
+    "WAIT": "lon_sender_wartet",
+    "SILENT": "lon_bus_still",
+    "TAKEN": "lon_nummer_belegt",
+    "FAULT": "lon_sender_stoerung",
+    "DENIED": "lon_abgelehnt",
+}
+
+
 class KeineAntwort(TimeoutError):
     """Der Knoten am Bus antwortet nicht; der letzte Wert bleibt stehen."""
 
@@ -145,10 +156,8 @@ class Bridge:
 
     def _absage(self, grund: str) -> NoReturn:
         """Aus der Absage der Bridge der passende Fehler; keiner davon ist ein Anmeldefehler."""
-        if grund == "TXOFF":
-            raise mit_text(CannotConnect, "lon_sender_aus", anlage=self.host)
-        if grund == "DENIED":
-            raise mit_text(CannotConnect, "lon_abgelehnt", anlage=self.host)
+        if text := _ABSAGEN.get(grund):
+            raise mit_text(CannotConnect, text, anlage=self.host)
         raise KeineAntwort(grund or "invalid answer")
 
     @asynccontextmanager
