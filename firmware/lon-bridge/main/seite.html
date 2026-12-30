@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeatNexus LON-Bridge</title>
+<style>
+:root{color-scheme:light dark;--grund:#f2f2f7;--karte:#fff;--text:#1c1c1e;--leise:#6b6b70;--linie:#e3e3e8;--akzent:#c2410c}
+@media(prefers-color-scheme:dark){:root{--grund:#000;--karte:#1c1c1e;--text:#f2f2f7;--leise:#a0a0a6;--linie:#38383a;--akzent:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:24px 16px}
+h1{font-size:24px;margin:0 0 16px}h2{font-size:17px;margin:0 0 8px}
+section{background:var(--karte);border-radius:18px;padding:16px;margin-bottom:14px}
+dl{display:grid;grid-template-columns:1fr auto;margin:0}
+dt,dd{margin:0;padding:8px 0;border-top:1px solid var(--linie)}dd{text-align:right}dt{color:var(--leise)}
+dl>:nth-child(-n+2){border-top:0}
+p{margin:0 0 12px;color:var(--leise)}
+input,button{font:inherit;width:100%;min-height:44px;border-radius:12px;padding:10px 14px;margin-top:8px;color:inherit}
+input{border:1px solid var(--linie);background:var(--grund)}
+button{border:0;background:var(--linie);cursor:pointer}button.haupt{background:var(--akzent);color:var(--karte);font-weight:600}
+button:disabled{opacity:.5}
+#meldung{position:sticky;top:0;text-align:center;font-weight:600;min-height:1.5em}
+</style>
+<main>
+<h1>LON-Bridge</h1>
+<div id="meldung" role="status"></div>
+<section><h2 data-t="sender"></h2><p id="lage"></p><button id="schalter" class="haupt"></button></section>
+<section><h2 data-t="zustand"></h2><dl id="werte"></dl></section>
+<section><h2 data-t="geraete"></h2><dl id="geraete"></dl><button id="suchen" data-t="suchen"></button></section>
+<section><h2>WLAN</h2>
+<form id="wlan"><input name="ssid" list="netze" maxlength="32" required autocomplete="off" data-p="netz"><datalist id="netze"></datalist>
+<input name="passwort" type="password" maxlength="64" autocomplete="off" data-p="schluessel"><button data-t="speichern"></button></form></section>
+<section><h2 data-t="wartung"></h2>
+<button id="mitschnitt" data-t="mitschnitt"></button>
+<input id="datei" type="file" accept=".bin" hidden><button id="firmware" data-t="firmware"></button>
+<button id="werk" data-t="werk"></button></section>
+</main>
+<script>
+const T={de:{sender:"Sender",zustand:"Zustand",wartung:"Wartung",netz:"WLAN-Name",schluessel:"WLAN-Passwort",speichern:"Speichern",
+mitschnitt:"Mitschnitt laden",firmware:"Firmware einspielen",werk:"Zurücksetzen",ein:"Einschalten",aus:"Ausschalten",
+rahmen:"Empfangen",fehler:"Fehlerhaft",gesendet:"Gesendet",fristen:"Ohne Antwort",heatnexus:"HeatNexus",verbunden:"Verbunden",getrennt:"Getrennt",
+fassung:"Firmware",signal:"WLAN-Signal",gespeichert:"Gespeichert, die Bridge startet neu",laedt:"Firmware wird übertragen …",neu:"Die Bridge startet neu",
+fehlt:"Das hat nicht geklappt",frage:"Alle Einstellungen löschen? Danach die Bridge neu einrichten.",
+geraete:"Geräte am Bus",suchen:"Suchen",sucht:"Sucht …",knoten:"Knoten",l_bitrate:"Der LON-Bus läuft mit 78 kbit/s. Die Bridge unterstützt nur 39 kbit/s.",l_aus:"Ausgeschaltet. Die Bridge hört nur mit.",l_hoert:"Die Bridge hört zuerst mit. Der Sender startet in {z}.",
+l_still:"Am Bus ist nichts zu hören. Anschluss von A, B und Masse prüfen.",
+l_belegt:"Ein anderes Gerät benutzt die Nummer der Bridge. Der Sender bleibt aus.",
+l_stoerung:"Beim Senden trat ein Fehler auf. Verdrahtung prüfen, dann wieder einschalten.",l_frei:"Eingeschaltet. HeatNexus kann Werte abfragen."},
+en:{sender:"Transmitter",zustand:"Status",wartung:"Maintenance",netz:"Wi-Fi name",schluessel:"Wi-Fi password",speichern:"Save",
+mitschnitt:"Download recording",firmware:"Install firmware",werk:"Reset",ein:"Turn on",aus:"Turn off",
+rahmen:"Received",fehler:"Faulty",gesendet:"Sent",fristen:"No answer",heatnexus:"HeatNexus",verbunden:"Connected",getrennt:"Disconnected",
+fassung:"Firmware",signal:"Wi-Fi signal",gespeichert:"Saved, the bridge is restarting",laedt:"Transferring firmware …",neu:"The bridge is restarting",
+fehlt:"That did not work",frage:"Delete all settings? You will have to set up the bridge again.",
+geraete:"Devices on the bus",suchen:"Search",sucht:"Searching …",knoten:"Node",l_bitrate:"The LON bus runs at 78 kbit/s. The bridge only supports 39 kbit/s.",l_aus:"Turned off. The bridge only listens.",l_hoert:"The bridge listens first. The transmitter starts in {z}.",
+l_still:"Nothing can be heard on the bus. Check the A, B and ground wires.",
+l_belegt:"Another device uses the number of the bridge. The transmitter stays off.",
+l_stoerung:"An error occurred while sending. Check the wiring, then turn it on again.",l_frei:"Turned on. HeatNexus can read values."},
+nl:{sender:"Zender",zustand:"Status",wartung:"Onderhoud",netz:"Wifi-naam",schluessel:"Wifi-wachtwoord",speichern:"Opslaan",
+mitschnitt:"Opname downloaden",firmware:"Firmware installeren",werk:"Terugzetten",ein:"Inschakelen",aus:"Uitschakelen",
+rahmen:"Ontvangen",fehler:"Onjuist",gesendet:"Verzonden",fristen:"Geen antwoord",heatnexus:"HeatNexus",verbunden:"Verbonden",getrennt:"Niet verbonden",
+fassung:"Firmware",signal:"Wifi-signaal",gespeichert:"Opgeslagen, de bridge start opnieuw",laedt:"Firmware wordt overgedragen …",neu:"De bridge start opnieuw",
+fehlt:"Dat is niet gelukt",frage:"Alle instellingen wissen? Daarna moet de bridge opnieuw worden ingesteld.",
+geraete:"Apparaten op de bus",suchen:"Zoeken",sucht:"Zoekt …",knoten:"Knooppunt",l_bitrate:"De LON-bus werkt met 78 kbit/s. De bridge ondersteunt alleen 39 kbit/s.",l_aus:"Uitgeschakeld. De bridge luistert alleen mee.",l_hoert:"De bridge luistert eerst mee. De zender start over {z}.",
+l_still:"Op de bus is niets te horen. Controleer de aansluiting van A, B en massa.",
+l_belegt:"Een ander apparaat gebruikt het nummer van de bridge. De zender blijft uit.",
+l_stoerung:"Bij het zenden is een fout opgetreden. Controleer de bedrading en schakel daarna weer in.",l_frei:"Ingeschakeld. HeatNexus kan waarden opvragen."}};
+const sprache=navigator.language.slice(0,2),t=T[sprache]||T.en,$=id=>document.getElementById(id);
+document.documentElement.lang=T[sprache]?sprache:"en";
+for(const e of document.querySelectorAll("[data-t]"))e.textContent=t[e.dataset.t];
+for(const e of document.querySelectorAll("[data-p]"))e.placeholder=e.ariaLabel=t[e.dataset.p];
+let ein=false;
+const melden=text=>{$("meldung").textContent=text};
+async function rufen(pfad,rumpf){
+  const antwort=await fetch(pfad,rumpf===undefined?{}:{method:"POST",headers:{"X-HeatNexus":"1"},body:rumpf});
+  if(!antwort.ok)throw new Error(antwort.status);
+  return antwort;
+}
+const versuchen=tun=>async e=>{e?.preventDefault?.();try{await tun(e)}catch{melden(t.fehlt)}};
+function liste(id,zeilen){
+  $(id).replaceChildren(...zeilen.flatMap(([n,w])=>{
+    const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=n;dd.textContent=w;return[dt,dd]}));
+}
+const auffrischen=async()=>zeigen(await(await rufen("/api/stand")).json());
+function zeigen(s){
+  ein=s.sender!=="aus"&&s.sender!=="belegt"&&s.sender!=="stoerung";
+  const zeit=s.wartet>90?Math.ceil(s.wartet/60)+" min":s.wartet+" s";
+  $("lage").textContent=t["l_"+(s.rahmen===0&&s.bitrate>2?"bitrate":s.sender)].replace("{z}",zeit);
+  $("schalter").textContent=ein?t.aus:t.ein;
+  const zeilen=[["heatnexus",s.heatnexus?t.verbunden:t.getrennt],["rahmen",s.rahmen],["fehler",s.fehler],["gesendet",s.gesendet],
+    ["fristen",s.fristen],["signal",s.ssid?s.signal+" dBm":"–"],["fassung",s.fassung]];
+  liste("werte",zeilen.map(([n,w])=>[t[n],w]));
+  liste("geraete",s.geraete.map(g=>[t.knoten+" "+g.knoten,g.programm]));
+  $("suchen").disabled=s.sucht||s.sender!=="frei";
+  $("suchen").textContent=s.sucht?t.sucht:t.suchen;
+}
+async function laufend(){
+  try{await auffrischen()}catch{}
+  setTimeout(laufend,3000);
+}
+$("schalter").onclick=versuchen(async()=>{await rufen("/api/sender",JSON.stringify({ein:!ein}));await auffrischen()});
+$("suchen").onclick=versuchen(async()=>{await rufen("/api/suchen","");await auffrischen()});
+$("wlan").onsubmit=versuchen(async e=>{await rufen("/api/wlan",JSON.stringify(Object.fromEntries(new FormData(e.target))));melden(t.gespeichert)});
+$("mitschnitt").onclick=()=>{location.href="/api/mitschnitt"};
+$("firmware").onclick=()=>$("datei").click();
+$("datei").onchange=versuchen(async e=>{const d=e.target.files[0];if(!d)return;melden(t.laedt);await rufen("/api/firmware",d);melden(t.neu)});
+$("werk").onclick=versuchen(async()=>{if(confirm(t.frage)){await rufen("/api/zuruecksetzen","");melden(t.neu)}});
+laufend().then(()=>rufen("/api/netze")).then(a=>a.json()).then(liste=>$("netze").replaceChildren(...liste.map(n=>{const o=document.createElement("option");o.value=n;return o}))).catch(()=>{});
+</script>
+</html>

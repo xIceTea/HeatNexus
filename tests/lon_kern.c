@@ -1,0 +1,72 @@
+/* Zugang der Tests zum Kern der LON-Bridge: ein Zustand auf dem Heap, Felder über Funktionen. */
+#include <stdlib.h>
+
+#include "digest.h"
+#include "lon_protokoll.h"
+
+#ifdef _WIN32
+#define OFFEN __declspec(dllexport)
+#else
+#define OFFEN
+#endif
+
+typedef void (*schreiben_f)(void *, int, const char *);
+typedef void (*trennen_f)(void *, int);
+typedef void (*ausweis_f)(void *, const uint8_t *, uint8_t *);
+
+OFFEN lon_protokoll *t_neu(schreiben_f s, trennen_f t, ausweis_f a)
+{
+    lon_protokoll *p = malloc(sizeof *p);
+    lon_umgebung u = {.schreiben = s, .trennen = t, .ausweis = a};
+    protokoll_beginnen(p, &u, "0.1.0");
+    return p;
+}
+OFFEN void t_frei(lon_protokoll *p) { free(p); }
+OFFEN void t_beginnen(lon_protokoll *p, uint32_t j, bool ein, bool bewaehrt, bool belegt, bool stoerung)
+{
+    bus_beginnen(&p->bus, j, ein, bewaehrt, belegt, stoerung);
+}
+OFFEN void t_schalten(lon_protokoll *p, uint32_t j, bool ein) { bus_schalten(&p->bus, j, ein); }
+OFFEN void t_halten(lon_protokoll *p, bool h) { bus_halten(&p->bus, h); }
+OFFEN bool t_ruht(lon_protokoll *p) { return bus_ruht(&p->bus); }
+OFFEN lon_drossel *t_drossel(void) { return calloc(1, sizeof(lon_drossel)); }
+OFFEN bool t_zu_oft(lon_drossel *d, uint32_t j) { return lon_zu_oft(d, j); }
+OFFEN int t_sender(lon_protokoll *p, uint32_t j) { return bus_sender(&p->bus, j); }
+OFFEN int t_fragen(lon_protokoll *p, uint32_t j, uint8_t k, const uint8_t *a, size_t n)
+{
+    return bus_fragen(&p->bus, j, k, a, n);
+}
+OFFEN int t_suchen(lon_protokoll *p, uint32_t j) { return bus_suchen(&p->bus, j); }
+OFFEN size_t t_faellig(lon_protokoll *p, uint32_t j, uint8_t *r) { return bus_faellig(&p->bus, j, r); }
+OFFEN int t_gesendet(lon_protokoll *p, uint32_t j, int a) { return bus_gesendet(&p->bus, j, (lon_ausgang)a); }
+OFFEN int t_empfangen(lon_protokoll *p, uint32_t j, const uint8_t *r, size_t n, bool eigen)
+{
+    return bus_empfangen(&p->bus, j, r, n, eigen);
+}
+OFFEN int t_takt(lon_protokoll *p, uint32_t j) { return bus_takt(&p->bus, j); }
+OFFEN size_t t_antwort(lon_protokoll *p, uint8_t *aus)
+{
+    for (size_t i = 0; i < p->bus.antwort_n; i++) {
+        aus[i] = p->bus.antwort[i];
+    }
+    return p->bus.antwort_n;
+}
+OFFEN size_t t_geraete(lon_protokoll *p) { return p->bus.geraete_n; }
+OFFEN int t_geraet(lon_protokoll *p, size_t i) { return p->bus.geraete[i].knoten; }
+OFFEN unsigned t_gestoert(lon_protokoll *p) { return p->bus.zaehler.gestoert; }
+OFFEN void t_offen(lon_protokoll *p, int l, uint32_t j, const uint8_t *z) { protokoll_offen(p, l, j, z); }
+OFFEN void t_leitungen(lon_protokoll *p, uint32_t j) { protokoll_takt(p, j); }
+OFFEN void t_zu(lon_protokoll *p, int l) { protokoll_zu(p, l); }
+OFFEN void t_daten(lon_protokoll *p, int l, uint32_t j, const char *d, size_t n) { protokoll_daten(p, l, j, d, n); }
+OFFEN void t_ergebnis(lon_protokoll *p, uint32_t j, int e) { protokoll_ergebnis(p, j, (lon_ergebnis)e); }
+OFFEN void t_unlesbar(lon_protokoll *p, int b, bool eigen) { bus_unlesbar(&p->bus, (lon_befund)b, eigen); }
+OFFEN void t_mitlesen(lon_protokoll *p, uint32_t j, const uint8_t *r, size_t n) { protokoll_mitlesen(p, j, r, n); }
+OFFEN digest_merker *t_merker(void) { return calloc(1, sizeof(digest_merker)); }
+OFFEN void t_ausgeben(digest_merker *m, const char *z) { digest_ausgeben(m, z); }
+OFFEN int t_digest(digest_merker *m, digest_md5 h, const char *k, const char *a, const char *u, const char *n,
+                   const char *b, const char *p)
+{
+    return digest_pruefen(m, h, k, a, u, n, b, p);
+}
+OFFEN size_t t_kodieren(const uint8_t *r, size_t n, uint16_t *p, size_t max) { return lon_kodieren(r, n, p, max); }
+OFFEN int t_dekodieren(const uint16_t *p, size_t k, uint8_t *r, size_t *n) { return lon_dekodieren(p, k, r, n); }
