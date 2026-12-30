@@ -53,6 +53,7 @@ from .const import (
     CONF_MODULPUMPE,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
+    CONF_VERBINDUNG,
     CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
@@ -80,6 +81,7 @@ from .const import (
     STANDARD_PORT,
     UEBERSTEUERUNG_DAUER_STANDARD,
     UPDATE_INTERVAL,
+    VERBINDUNG_LON,
     ZUSATZGRUPPEN,
 )
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
@@ -285,6 +287,7 @@ def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
 ABSCHNITTE = (
     "verbindung",
     "verbindung_lon",
+    "verbindung_bridge",
     *(feld for feld in MODBUS_FELDER if feld not in (CONF_MODBUS, f"{CONF_MODBUS}_zugang")),
     "abruf",
     "abruf_touch",
@@ -310,7 +313,9 @@ def zusammenfassung(
         "gefunden": beschreibe(struktur, uebersetzt),
         "port": str(modbus_port or ""),
     }
-    if lage:
+    if system.get(CONF_VERBINDUNG) == VERBINDUNG_LON:
+        abschnitte = ["verbindung_bridge"]
+    elif lage:
         abschnitte = [f"{CONF_MODBUS}_{lage}"]
     else:
         abschnitte = ["verbindung_lon" if _mit_adressraum(struktur) else "verbindung"]

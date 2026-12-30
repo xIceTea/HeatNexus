@@ -59,17 +59,20 @@ from .befund.laufzeit import eintrag_entfernt as befund_entfernen
 from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
 from .blueprints import async_install_blueprints
 from .client import WindhagerHttpClient
+from .client.lonbridge import LonBridgeClient
 from .client.transport import netzadresse, port_von
 from .climate import dienste_anmelden as klimadienste
 from .const import (
     AUTH_FEHLER_GRENZE,
     CONF_DASHBOARD,
+    CONF_KNOTEN,
     CONF_LABEL,
     CONF_MARKEN,
     CONF_PANEL,
     CONF_QUELLEN,
     CONF_STARTWERTE,
     CONF_UPDATE_INTERVAL,
+    CONF_VERBINDUNG,
     CONF_VORLAGEN,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
@@ -80,6 +83,7 @@ from .const import (
     OHNE_STAND_FRIST,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
+    VERBINDUNG_LON,
     VORABSTAND_FRIST,
 )
 from .coordinator import WindhagerDataUpdateCoordinator
@@ -330,8 +334,17 @@ def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -
 
 
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
-    """Den Client einer Anlage mit ihrem Umfang anlegen."""
-    client = WindhagerHttpClient(
+    """Den Client einer Anlage mit ihrem Umfang anlegen, über das Netzwerk oder die LON-Bridge."""
+    ueber_bus = system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+    client = (
+        partial(
+            LonBridgeClient,
+            struktur=system.get(CONF_KNOTEN),
+            seriennummer=system.get("kennung") or "",
+        )
+        if ueber_bus
+        else WindhagerHttpClient
+    )(
         host=system[CONF_HOST],
         port=port_von(system),
         password=system[CONF_PASSWORD],
@@ -349,7 +362,7 @@ def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     client.profil_waehlen(scope.get("profil"))
     client.abrufminuten = scope["abrufminuten"]
     client.aufgenommen = frozenset(scope.get("aufgenommen") or ())
-    client.modbus = bool(scope.get("modbus"))
+    client.modbus = bool(scope.get("modbus")) and not ueber_bus
     client.modbus_port = scope.get("modbus_port")
     return client
 

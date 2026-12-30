@@ -24,7 +24,12 @@
       "steuerung_bekannt": "This controller was already added as “{eintrag}”.",
       "andere_steuerung": "A different controller answers at this address. Please enter the address of the previous controller. Another system is added as a new entry.",
       "ungueltige_adresse": "This address is invalid.",
-      "ungueltiger_port": "The port must be between 1 and 65535."
+      "ungueltiger_port": "The port must be between 1 and 65535.",
+      "lon_passwort": "The LON bridge rejected the password. Please check the password that was set when the bridge was set up.",
+      "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
+      "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
+      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
+      "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
     },
     "step": {
       "user": {
@@ -73,6 +78,10 @@
           "verbindung_lon": {
             "name": "Connection",
             "description": "HeatNexus reads the values via HTTP. It also uses the LON bus where the controller provides values only there."
+          },
+          "verbindung_bridge": {
+            "name": "Connection",
+            "description": "HeatNexus reads the values through the LON bridge. Settings cannot be changed this way."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
@@ -484,7 +493,12 @@
       "invalid_auth": "Login rejected. Please check the password. The factory user name is “USER”.",
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
-      "ungueltiger_port": "The port must be between 1 and 65535."
+      "ungueltiger_port": "The port must be between 1 and 65535.",
+      "lon_passwort": "The LON bridge rejected the password. Please check the password that was set when the bridge was set up.",
+      "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
+      "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
+      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
+      "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
     },
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
@@ -1599,6 +1613,21 @@
     },
     "sack_nicht_zurueck": {
       "message": "No bag of this size was booked today that could be taken back."
+    },
+    "lon_nur_lesen": {
+      "message": "HeatNexus only reads through the LON bridge. Settings can be changed on the control unit of the system."
+    },
+    "lon_sender_aus": {
+      "message": "The transmitter of the LON bridge {anlage} is switched off. Please switch it on at the bridge."
+    },
+    "lon_abgelehnt": {
+      "message": "The LON bridge {anlage} rejected the request. Please check that the firmware of the bridge is up to date."
+    },
+    "lon_keine_bridge": {
+      "message": "No matching LON bridge answers at {anlage}. Please check the address and that the firmware of the bridge is up to date."
+    },
+    "lon_keine_geraete": {
+      "message": "The LON bridge {anlage} finds no device on the bus. Please check the connection to the LON bus."
     }
   },
   "services": {

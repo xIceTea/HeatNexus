@@ -12,7 +12,7 @@ from contextlib import suppress
 import ipaddress
 import logging
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
@@ -43,11 +43,13 @@ from . import (
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
+from .client.lonbridge import bridge_antwortet, bridge_port, geraete_am_bus
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     ANLEITUNG_PASSWORT,
     CONF_DASHBOARD,
     CONF_ERSTER_START,
+    CONF_KNOTEN,
     CONF_LABEL,
     CONF_LAUFZEIT,
     CONF_PANEL,
@@ -55,11 +57,13 @@ from .const import (
     CONF_SPRACHE_ANLAGE,
     CONF_SYSTEMS,
     CONF_UPDATE_INTERVAL,
+    CONF_VERBINDUNG,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
     GRUPPE_INDIVIDUELL,
     LAUFZEIT_VORGABE,
+    LON_PORT,
     MAX_SYSTEMS,
     NUR_BUS_JE_FCT,
     SERVICE_USERNAME,
@@ -67,6 +71,7 @@ from .const import (
     STANDARD_PORT,
     SUBEINTRAG_QUELLE,
     UPDATE_INTERVAL,
+    VERBINDUNG_LON,
 )
 from .energy_pilot import einschalten_vormerken
 from .erkennungsstand import ausstehend, laufzeitdaten, stand_vergessen
@@ -149,18 +154,92 @@ async def _verbindung_pruefen(
         return None, "unknown"
 
 
+class Anmeldung(NamedTuple):
+    """Wie die Anmeldung ausging: Struktur, Fehlerschlüssel, Benutzername, Port und Verbindungsart."""
+
+    struktur: list | None
+    fehler: str
+    benutzer: str
+    port: int
+    verbindung: str = ""
+
+    def merkmale(self) -> dict[str, Any]:
+        """Was ein Eintrag hinter der LON-Bridge zusätzlich führt; sonst leer."""
+        if not self.verbindung:
+            return {}
+        return {CONF_VERBINDUNG: self.verbindung, CONF_KNOTEN: self.struktur}
+
+
+def _ueber_bus(system: Mapping[str, Any]) -> bool:
+    """Ob diese Anlage hinter der LON-Bridge hängt."""
+    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+
+
+# Diese Meldungen der Bridge stehen auch im Formular.
+_BRIDGE_FEHLER = frozenset(
+    {"lon_sender_aus", "lon_abgelehnt", "lon_keine_bridge", "lon_keine_geraete"}
+)
+
+
+async def _an_bridge_anmelden(
+    hass: HomeAssistant, host: str, passwort: str, port: int
+) -> Anmeldung:
+    """Anmeldung an der LON-Bridge und Suche nach den Geräten am Bus."""
+    struktur, fehler = None, ""
+    try:
+        async with steuerungen.bus_freigeben(hass):
+            struktur = await geraete_am_bus(host, port, passwort)
+    except InvalidAuth:
+        fehler = "lon_passwort"
+    except NameUnbekannt:
+        fehler = "name_unbekannt"
+    except CannotConnect as grund:
+        schluessel = grund.translation_key or ""
+        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "cannot_connect"
+    except Exception:
+        _LOGGER.exception("Unerwarteter Fehler an der LON-Bridge %s", netzadresse(host, port))
+        fehler = "unknown"
+    return Anmeldung(struktur, fehler, DEFAULT_USERNAME, port, VERBINDUNG_LON)
+
+
+async def _neue_anmelden(
+    hass: HomeAssistant,
+    host: str,
+    passwort: str,
+    port: int,
+    eigener: str = "",
+    geraeteinfo: dict | None = None,
+) -> Anmeldung:
+    """Eine neue Anlage anmelden; schweigt dort eine Steuerung, darf es eine LON-Bridge sein."""
+    am_bus = bridge_port(port)
+    # Am Port der Bridge zuerst dort fragen: Eine HTTP-Anfrage hielte sie für falsche Anmeldungen.
+    if port == LON_PORT and await bridge_antwortet(host, am_bus):
+        return await _an_bridge_anmelden(hass, host, passwort, am_bus)
+    anmeldung = await _anmelden(
+        hass, host, passwort, port, eigener=eigener, geraeteinfo=geraeteinfo
+    )
+    if anmeldung.fehler == "cannot_connect" and await bridge_antwortet(host, am_bus):
+        return await _an_bridge_anmelden(hass, host, passwort, am_bus)
+    return anmeldung
+
+
 async def _anmelden(
+    hass: HomeAssistant,
     host: str,
     passwort: str,
     port: int,
     gespeichert: str = DEFAULT_USERNAME,
     eigener: str = "",
     geraeteinfo: dict | None = None,
-) -> tuple[list | None, str, str]:
-    """Struktur, Fehlerschlüssel und der Name, mit dem die Anmeldung gelang.
+    *,
+    ueber_bus: bool = False,
+) -> Anmeldung:
+    """An einer Steuerung anmelden, deren Verbindungsart feststeht.
 
     Ein eingetragener Name gilt allein; sonst folgt auf eine Ablehnung einmal der andere ab Werk.
     """
+    if ueber_bus:
+        return await _an_bridge_anmelden(hass, host, passwort, port)
     benutzer = eigener or gespeichert
     struktur, fehler = await _verbindung_pruefen(host, passwort, benutzer, port, geraeteinfo)
     anderer = "" if eigener else _ANDERER_ZUGANG.get(benutzer, "")
@@ -169,8 +248,8 @@ async def _anmelden(
             host, passwort, anderer, port, geraeteinfo
         )
         if not zweiter_fehler:
-            return zweite, "", anderer
-    return struktur, fehler, benutzer
+            return Anmeldung(zweite, "", anderer, port)
+    return Anmeldung(struktur, fehler, benutzer, port)
 
 
 def _im_reservierten_netz(host: str) -> bool:
@@ -399,7 +478,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         # Name und MAC kann jedes Gerät im Netz vorgeben. Der gespeicherte Zugang
         # geht erst an die neue Adresse, wenn der Nutzer den Umzug bestätigt.
         if any(
-            not _erreichbar(e, s[CONF_HOST])
+            not _ueber_bus(s) and not _erreichbar(e, s[CONF_HOST])
             for e in eintraege
             for s in e.data.get(CONF_SYSTEMS, [])
         ):
@@ -446,7 +525,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         antworten: dict[tuple[str, str], tuple[list | None, str]] = {}
         for entry in eintraege:
             for system in entry.data.get(CONF_SYSTEMS, []):
-                if _erreichbar(entry, system[CONF_HOST]):
+                if _ueber_bus(system) or _erreichbar(entry, system[CONF_HOST]):
                     continue
                 benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
                 zugang = (benutzer, system.get(CONF_PASSWORD, ""))
@@ -504,7 +583,10 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         for entry in self._aktive_eintraege():
             for system in entry.data.get(CONF_SYSTEMS, []):
                 alt = system[CONF_HOST]
-                if not await _dieselbe_steuerung(self.hass, entry, alt, struktur):
+                # Der Wechsel von der LON-Bridge auf das Netzwerk ist ein neuer Eintrag.
+                if _ueber_bus(system) or not await _dieselbe_steuerung(
+                    self.hass, entry, alt, struktur
+                ):
                     continue
                 dort, fehler = await _verbindung_pruefen(alt, passwort, benutzer, port_von(system))
                 self._noch_offen()
@@ -524,19 +606,21 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             return "already_configured"
         passwort = eingabe[CONF_PASSWORD]
         info: dict = {}
-        struktur, fehler, benutzer = await _anmelden(
-            host, passwort, port, eigener=_eigener_name(eingabe), geraeteinfo=info
+        anmeldung = await _neue_anmelden(
+            self.hass, host, passwort, port, _eigener_name(eingabe), info
         )
-        if fehler:
-            return fehler
+        if anmeldung.fehler:
+            return anmeldung.fehler
+        port, benutzer = anmeldung.port, anmeldung.benutzer
         await self.hass.async_add_executor_job(texte_vorladen)
-        struktur = struktur or []
+        struktur = anmeldung.struktur or []
         kennung = anlagenkennung(struktur)
         self._angemeldet = (struktur, benutzer)
         if (vergeben := self._vergeben_an(seriennummern_der_antwort(struktur))) is not None:
             platzhalter["eintrag"] = vergeben
             return "steuerung_bekannt"
-        praefix = energy_pilot_praefix(struktur)
+        merkmale = anmeldung.merkmale()
+        praefix = None if merkmale else energy_pilot_praefix(struktur)
         self._systeme.append(
             {
                 CONF_LABEL: self._bezeichnung(len(self._systeme) + 1),
@@ -547,7 +631,9 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 "kennung": kennung,
                 "struktur": struktur,
                 "geraeteinfo": info,
-                "modbus": await modbus_vorschau(host, passwort, benutzer, port, struktur, info),
+                "modbus": (None, None)
+                if merkmale
+                else await modbus_vorschau(host, passwort, benutzer, port, struktur, info),
                 "energy_pilot": praefix,
                 # `60/5` Energy Pilot aktivieren: nur 0 führt zum Haken, 1 zum Hinweis.
                 "energy_pilot_wert": await wert_lesen(
@@ -555,6 +641,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 )
                 if praefix
                 else None,
+                **merkmale,
             }
         )
         return ""
@@ -622,13 +709,17 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         )
         name = woerterbuch_der_einrichtung(self.hass)("Heizung")
         zugang = (CONF_LABEL, CONF_HOST, CONF_PORT, CONF_USERNAME, CONF_PASSWORD, "kennung")
+        merkmale = (CONF_VERBINDUNG, CONF_KNOTEN)
         # Mehrere Einträge unterscheidet der Name der ersten Steuerung.
         vergeben = any(e.title == name for e in eintraege)
         return self.async_create_entry(
             title=f"{name} · {self._systeme[0][CONF_LABEL]}" if vergeben else name,
             data={
                 CONF_NAME: name,
-                CONF_SYSTEMS: [{feld: s[feld] for feld in zugang} for s in self._systeme],
+                CONF_SYSTEMS: [
+                    {feld: s[feld] for feld in (*zugang, *merkmale) if feld in s}
+                    for s in self._systeme
+                ],
             },
             options={
                 CONF_UPDATE_INTERVAL: UPDATE_INTERVAL,
@@ -667,13 +758,16 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             system = next((s for s in systeme if s[CONF_HOST] == host), {})
             gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
             adresse = netzadresse(host, port_von(system))
-            _, fehler, benutzer = await _anmelden(
+            anmeldung = await _anmelden(
+                self.hass,
                 host,
                 user_input[CONF_PASSWORD],
                 port_von(system),
                 gespeichert,
                 _eigener_name(user_input),
+                ueber_bus=_ueber_bus(system),
             )
+            fehler, benutzer = anmeldung.fehler, anmeldung.benutzer
             self._noch_offen()
             if fehler:
                 errors["base"] = fehler
@@ -723,6 +817,8 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             neu_host, port, fehler = adresse_lesen(user_input)
             adresse = _adresse_zur_meldung(user_input, neu_host, port)
             system = next((s for s in systeme if s[CONF_HOST] == alt), {})
+            if _ueber_bus(system):
+                port = bridge_port(port)
             gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
             benutzer = _eigener_name(user_input) or gespeichert
             # Ein leeres Feld lässt das gespeicherte Passwort stehen.
@@ -802,14 +898,21 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
         if neu_host != alt and any(s[CONF_HOST] == neu_host for s in entry.data[CONF_SYSTEMS]):
             return "already_configured", gespeichert
-        struktur, fehler, benutzer = await _anmelden(
-            neu_host, system.get(CONF_PASSWORD, ""), port, gespeichert, eigener
+        anmeldung = await _anmelden(
+            self.hass,
+            neu_host,
+            system.get(CONF_PASSWORD, ""),
+            port,
+            gespeichert,
+            eigener,
+            ueber_bus=_ueber_bus(system),
         )
+        fehler = anmeldung.fehler
         if not fehler and not await _gleiche_steuerung(
-            self.hass, entry, str(alt or ""), struktur or []
+            self.hass, entry, str(alt or ""), anmeldung.struktur or []
         ):
             fehler = "andere_steuerung"
-        return fehler, benutzer
+        return fehler, anmeldung.benutzer
 
     async def _adresse_umstellen(
         self,
@@ -988,9 +1091,10 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             elif any(s[CONF_HOST] == host for s in self._systeme()):
                 errors["base"] = "already_configured"
             else:
-                struktur, fehler, benutzer = await _anmelden(
-                    host, user_input[CONF_PASSWORD], port, eigener=_eigener_name(user_input)
+                anmeldung = await _neue_anmelden(
+                    self.hass, host, user_input[CONF_PASSWORD], port, _eigener_name(user_input)
                 )
+                fehler, struktur = anmeldung.fehler, anmeldung.struktur
                 self._noch_offen()
                 vorhanden = _eintrag_der_steuerung(
                     self.hass.config_entries.async_entries(DOMAIN),
@@ -1005,10 +1109,11 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
                     neu = {
                         CONF_LABEL: (user_input.get(CONF_LABEL) or "").strip() or host,
                         CONF_HOST: host,
-                        CONF_PORT: port,
-                        CONF_USERNAME: benutzer,
+                        CONF_PORT: anmeldung.port,
+                        CONF_USERNAME: anmeldung.benutzer,
                         CONF_PASSWORD: user_input[CONF_PASSWORD],
                         "kennung": anlagenkennung(struktur or []),
+                        **anmeldung.merkmale(),
                     }
                     await steuerungen.hinzufuegen(self.hass, self.config_entry, neu)
                     return self.async_abort(reason="steuerung_hinzugefuegt")

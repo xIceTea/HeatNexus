@@ -915,6 +915,7 @@
   "Diesen Heizkreis kennt die Anlage nicht.": "De installatie kent dit verwarmingscircuit niet.",
   "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen.": "Bij deze installatie zijn de automatische regeling of de thermostaat in de beperkte set uitgeschakeld. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je ze weer inschakelen.",
   "Für diesen Heizkreis gibt es keine Automatik.": "Dit verwarmingscircuit heeft geen automatische regeling.",
+  "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge liest HeatNexus nur.": "De automatische regeling wijzigt instellingen van de verwarming. Via de LON-bridge leest HeatNexus alleen.",
   "Diesen Heizkreis kennt keine Anlage.": "Geen installatie kent dit verwarmingscircuit.",
   "Keine Heizgrenze angegeben.": "Geen verwarmingsgrens opgegeven.",
   "Die Steuerung hat {offen} nicht übernommen: {fehler}": "De regelaar heeft {offen} niet overgenomen: {fehler}",

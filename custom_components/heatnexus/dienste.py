@@ -8,17 +8,16 @@ from functools import partial
 from typing import Any
 
 from homeassistant.config_entries import OperationNotAllowed
-from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_platform, service
 from homeassistant.helpers.service import async_register_admin_service
-from homeassistant.helpers.storage import Store
 
-from .const import DISCOVERY_STORE_VERSION, DOMAIN
+from .const import DOMAIN
 from .dashboard import dashboard_als_yaml
-from .erkennungsstand import laufzeitdaten, store_key, systems
+from .erkennungsstand import laufzeitdaten, stand_vergessen, systems
 from .exceptions import mit_text
+from .steuerungen import geraete_am_bus_auffrischen
 
 # Ab 2025.10 gehören Entitätsdienste in `async_setup`; ältere Fassungen kennen nur die Plattform.
 # Erkannt an der Schnittstelle, nicht an der Fassungsnummer.
@@ -113,11 +112,11 @@ def async_register_rediscover_service(hass: HomeAssistant) -> None:
         hass.data.get(DOMAIN, {}).get("_discovery_cache", {}).clear()
         absagen: list[str] = []
         for eintrag in eintraege:
-            for system in systems(eintrag):
-                await Store(
-                    hass, DISCOVERY_STORE_VERSION, store_key(eintrag, system[CONF_HOST])
-                ).async_remove()
             try:
+                # Vor dem Löschen: Ein Vollabzug, der währenddessen endet, schriebe den alten Stand zurück.
+                await geraete_am_bus_auffrischen(hass, eintrag)
+                for system in systems(eintrag):
+                    await stand_vergessen(hass, eintrag, system)
                 await hass.config_entries.async_reload(eintrag.entry_id)
             except OperationNotAllowed as absage:
                 # Die übrigen Einträge lesen trotzdem neu ein.

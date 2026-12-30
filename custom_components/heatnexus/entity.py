@@ -238,9 +238,10 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
             info["model_id"] = geraet
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
-    # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
-    # der Geräteseite dorthin.
-    if host := (getattr(coordinator, "host", "") or "").strip():
+    # Die Steuerung bringt eine eigene Weboberfläche mit, eine LON-Bridge nicht. Der Verweis
+    # führt von der Geräteseite dorthin.
+    host = (getattr(coordinator, "host", "") or "").strip()
+    if host and not getattr(coordinator.client, "nur_lesend", False):
         port = getattr(coordinator.client, "port", None)
         info["configuration_url"] = f"http://{netzadresse(host, port)}"
     return info

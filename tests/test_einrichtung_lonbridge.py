@@ -1,0 +1,271 @@
+"""Einrichtung einer Anlage hinter der LON-Bridge: Ablauf, Eintrag, Sperren und neue Suche."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import pytest
+
+from custom_components.heatnexus.const import (
+    CONF_KNOTEN,
+    CONF_SYSTEMS,
+    CONF_VERBINDUNG,
+    DOMAIN,
+    VERBINDUNG_LON,
+)
+from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+from .lon_nachbildung import Bus, Nachbildung, pruefanlage
+
+pytestmark = [pytest.mark.requires_ha, pytest.mark.usefixtures("socket_enabled")]
+
+PASSWORT = "prüfwort"
+KENNUNG = "02a4c6e8000f"
+
+
+@pytest.fixture(autouse=True)
+def _umgebung(enable_custom_integrations, monkeypatch):
+    """Eigene Integrationen laden; der Abstand der Anfragen entfällt im Test."""
+    from custom_components.heatnexus.client import lonbridge
+
+    urspruenglich = lonbridge.Bridge.__init__
+    monkeypatch.setattr(
+        lonbridge.Bridge,
+        "__init__",
+        lambda self, host, port, passwort: urspruenglich(self, host, port, passwort, 0),
+    )
+
+
+@pytest.fixture
+async def bridge(socket_enabled):
+    server = Nachbildung(Bus(pruefanlage("biowin-1403")), PASSWORT)
+    server.port = await server.starten()
+    yield server
+    await server.beenden()
+
+
+async def _absenden(hass, port: int, passwort: str = PASSWORT) -> dict:
+    ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    return await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"],
+        {"host": "127.0.0.1", "password": passwort, "anschluss": {"port": port}},
+    )
+
+
+async def _einrichten(hass, port: int):
+    schritt = await _absenden(hass, port)
+    assert schritt["step_id"] == "fertig", schritt.get("errors")
+    fertig = await hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return fertig["result"]
+
+
+@pytest.fixture
+async def eintrag(hass, bridge):
+    neu = await _einrichten(hass, bridge.port)
+    yield neu
+    await hass.config_entries.async_unload(neu.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def _client(eintrag):
+    return eintrag.runtime_data["coordinators"]["127.0.0.1"].client
+
+
+async def test_der_abschluss_nennt_die_bridge(hass, bridge):
+    schritt = await _absenden(hass, bridge.port)
+    assert schritt["step_id"] == "fertig"
+    assert "verbindung_bridge" in schritt["data_schema"].schema
+    assert "verbindung" not in schritt["data_schema"].schema
+
+
+async def test_der_eintrag_fuehrt_die_geraete_am_bus(eintrag, bridge):
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    system = eintrag.data[CONF_SYSTEMS][0]
+    assert system[CONF_VERBINDUNG] == VERBINDUNG_LON
+    assert system["port"] == bridge.port
+    assert system["kennung"] == KENNUNG == eintrag.unique_id
+    assert {k["nodeId"] for k in system[CONF_KNOTEN]} == {
+        int(z.split()[0]) for z in bridge.bus.knoten()
+    }
+    assert isinstance(_client(eintrag), LonBridgeClient)
+
+
+async def test_die_adresse_genuegt(hass, bridge, monkeypatch):
+    """Schweigt unter der Adresse eine Steuerung, fragt die Einrichtung am Port der Bridge."""
+    from custom_components.heatnexus import config_flow
+
+    monkeypatch.setattr(config_flow, "bridge_port", lambda _port: bridge.port)
+    schritt = await _absenden(hass, 80)
+    assert schritt["step_id"] == "fertig", schritt["errors"]
+
+
+async def test_am_port_der_bridge_kommt_keine_http_anfrage(hass, bridge, monkeypatch):
+    from custom_components.heatnexus import config_flow
+
+    monkeypatch.setattr(config_flow, "LON_PORT", bridge.port)
+    assert (await _absenden(hass, bridge.port))["step_id"] == "fertig"
+    assert not [z for z in bridge.zeilen if z.startswith("GET")]
+
+
+async def test_eine_neue_adresse_bleibt_bei_der_bridge(hass, eintrag, bridge):
+    """Neu konfigurieren behält Verbindungsart und Geräte am Bus."""
+    ablauf = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": eintrag.entry_id}
+    )
+    ergebnis = await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"],
+        {"anlage": "127.0.0.1", "host": "localhost", "anschluss": {"port": bridge.port}},
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ergebnis["reason"] == "reconfigure_successful"
+    system = eintrag.data[CONF_SYSTEMS][0]
+    assert (system["host"], system[CONF_VERBINDUNG]) == ("localhost", VERBINDUNG_LON)
+    assert system[CONF_KNOTEN]
+
+
+async def test_ein_neustart_sucht_nicht_erneut(hass, eintrag, bridge):
+    bridge.zeilen.clear()
+    assert await hass.config_entries.async_reload(eintrag.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert "SCAN" not in bridge.zeilen
+
+
+@pytest.mark.parametrize(
+    ("lage", "erwartet"),
+    [
+        ("passwort", "lon_passwort"),
+        ("sender", "lon_sender_aus"),
+        ("leer", "lon_keine_geraete"),
+        ("fassung", "lon_keine_bridge"),
+    ],
+)
+async def test_das_formular_nennt_den_grund_der_bridge(hass, bridge, lage, erwartet):
+    if lage == "sender":
+        bridge.sender_an = False
+    elif lage == "leer":
+        bridge.bus.knoten = list
+    elif lage == "fassung":
+        bridge.begruessung = "HNLON 9 0.1.0 {zufall}"
+    schritt = await _absenden(hass, bridge.port, "falsch" if lage == "passwort" else PASSWORT)
+    assert schritt["errors"] == {"base": erwartet}
+    # Den Benutzernamen kennt nur die Steuerung.
+    assert "username" not in schritt["data_schema"].schema
+
+
+async def test_ohne_bridge_bleibt_die_meldung_der_steuerung(hass, bridge):
+    port = bridge.port
+    await bridge.beenden()
+    schritt = await _absenden(hass, port)
+    assert schritt["errors"] == {"base": "cannot_connect"}
+
+
+async def test_dieselbe_anlage_kommt_kein_zweites_mal(hass, eintrag, bridge):
+    ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    schritt = await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"],
+        {"host": "localhost", "password": PASSWORT, "anschluss": {"port": bridge.port}},
+    )
+    assert schritt["errors"] == {"base": "steuerung_bekannt"}
+
+
+async def test_ein_stummes_geraet_aendert_die_erkennung_nicht(hass, eintrag, bridge):
+    """Auch ein nicht geladener Eintrag kennt alle Geräte seiner Anlage."""
+    await hass.config_entries.async_unload(eintrag.entry_id)
+    alle = bridge.bus.knoten()
+    bridge.bus.knoten = lambda: alle[1:]
+    ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    schritt = await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"],
+        {"host": "localhost", "password": PASSWORT, "anschluss": {"port": bridge.port}},
+    )
+    assert schritt["errors"] == {"base": "steuerung_bekannt"}
+
+
+async def test_die_pruefung_haelt_den_laufenden_abruf_an(hass, eintrag, bridge):
+    import asyncio
+
+    from custom_components.heatnexus.steuerungen import bus_freigeben
+
+    client = _client(eintrag)
+    async with bus_freigeben(hass):
+        abruf = asyncio.create_task(client._fetch_oid("/1/60/0/0/9/0"))
+        await asyncio.sleep(0.05)
+        assert not abruf.done()
+        assert client.bridge._schreiber is None
+    assert (await abruf)[1] is not None
+
+
+async def test_ein_neues_passwort_geht_an_die_bridge(hass, eintrag, bridge):
+    bridge.passwort = "neu"
+    ablauf = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "reauth", "entry_id": eintrag.entry_id, "unique_id": KENNUNG},
+        data=dict(eintrag.data),
+    )
+    falsch = await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"], {"host": "127.0.0.1", "password": "falsch"}
+    )
+    assert falsch["errors"] == {"base": "lon_passwort"}
+    ergebnis = await hass.config_entries.flow.async_configure(
+        ablauf["flow_id"], {"host": "127.0.0.1", "password": "neu"}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ergebnis["reason"] == "reauth_successful"
+    system = eintrag.data[CONF_SYSTEMS][0]
+    assert (system["password"], system[CONF_VERBINDUNG]) == ("neu", VERBINDUNG_LON)
+    assert system[CONF_KNOTEN]
+
+
+async def test_jedes_schreiben_wird_abgelehnt(eintrag, bridge):
+    client = _client(eintrag)
+    bridge.zeilen.clear()
+    with pytest.raises(WindhagerWriteError) as abgelehnt:
+        await client.update("/1/15/0/3/58/0", "1.0")
+    assert abgelehnt.value.translation_key == "lon_nur_lesen"
+    # Gelesen wird mit 0B02 und 0E..20 bis 0E..22, alles andere wäre kein Lesen.
+    rahmen = [bytes.fromhex(z.split()[3]) for z in bridge.zeilen if z.startswith("Q")]
+    assert all(
+        r[:2] == b"\x0b\x02" or ((r[0], r[3] >> 2) == (0x0E, 8) and r[3] < 0x23) for r in rahmen
+    )
+
+
+async def test_die_automatik_laesst_sich_nicht_einrichten(hass, eintrag):
+    from custom_components.heatnexus.automatik.verwaltung import verwaltung_holen
+
+    verwaltung = verwaltung_holen(hass)
+    _, kreis = verwaltung.heizkreise(eintrag)[0]
+    hass.states.async_set("sensor.raum", "21.0")
+    roh = {
+        "heizkreis": kreis["device_id"],
+        "raeume": ["sensor.raum"],
+        "wetter": "weather.ort",
+    }
+    with pytest.raises(ValueError, match="LON-Bridge"):
+        await verwaltung.einrichten(eintrag, roh)
+
+
+async def test_die_geraeteseite_verweist_auf_keine_weboberflaeche(eintrag):
+    from custom_components.heatnexus.entity import steuerung_info
+
+    assert "configuration_url" not in steuerung_info(
+        eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    )
+
+
+async def test_neu_einlesen_nimmt_ein_neues_geraet_auf_und_behaelt_ein_stummes(
+    hass, eintrag, bridge
+):
+    alle = bridge.bus.knoten()
+    neu = "77 02a4c6e8004d 9001001c040a0507"
+    # Das erste Gerät schweigt, ein neues ist dazugekommen.
+    bridge.bus.knoten = lambda: [*alle[1:], neu]
+    laden = hass.config_entries.async_setup
+    with patch.object(hass.config_entries, "async_setup", wraps=laden) as geladen:
+        await hass.services.async_call(DOMAIN, "rediscover", blocking=True, return_response=True)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    knoten = {k["nodeId"] for k in eintrag.data[CONF_SYSTEMS][0][CONF_KNOTEN]}
+    assert knoten == {77, *(int(z.split()[0]) for z in alle)}
+    assert eintrag.unique_id == KENNUNG
+    assert geladen.call_count <= 1

@@ -24,7 +24,12 @@
       "steuerung_bekannt": "Deze regelaar is al toegevoegd als “{eintrag}”.",
       "andere_steuerung": "Op dit adres antwoordt een andere regelaar. Vul het adres van de huidige regelaar in. Een extra installatie voeg je als nieuwe vermelding toe.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
-      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
+      "lon_passwort": "De LON-bridge heeft het wachtwoord geweigerd. Controleer het wachtwoord dat bij het instellen van de bridge is gekozen.",
+      "lon_sender_aus": "De zender van de LON-bridge {adresse} is uitgeschakeld. Schakel hem in op de bridge.",
+      "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
+      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
+      "lon_keine_geraete": "De LON-bridge {adresse} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
     },
     "step": {
       "user": {
@@ -73,6 +78,10 @@
           "verbindung_lon": {
             "name": "Verbinding",
             "description": "HeatNexus leest de waarden via HTTP. De LON-bus gebruikt HeatNexus daarnaast waar de regelaar waarden alleen daar levert."
+          },
+          "verbindung_bridge": {
+            "name": "Verbinding",
+            "description": "HeatNexus leest de waarden via de LON-bridge. Instellingen zijn zo niet te wijzigen."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
@@ -484,7 +493,12 @@
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
-      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
+      "lon_passwort": "De LON-bridge heeft het wachtwoord geweigerd. Controleer het wachtwoord dat bij het instellen van de bridge is gekozen.",
+      "lon_sender_aus": "De zender van de LON-bridge {adresse} is uitgeschakeld. Schakel hem in op de bridge.",
+      "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
+      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
+      "lon_keine_geraete": "De LON-bridge {adresse} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -1599,6 +1613,21 @@
     },
     "sack_nicht_zurueck": {
       "message": "Er is vandaag geen zak van deze grootte geboekt die terug te nemen is."
+    },
+    "lon_nur_lesen": {
+      "message": "Via de LON-bridge leest HeatNexus alleen. Instellingen zijn te wijzigen op het bedieningsapparaat van de installatie."
+    },
+    "lon_sender_aus": {
+      "message": "De zender van de LON-bridge {anlage} is uitgeschakeld. Schakel hem in op de bridge."
+    },
+    "lon_abgelehnt": {
+      "message": "De LON-bridge {anlage} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is."
+    },
+    "lon_keine_bridge": {
+      "message": "Op {anlage} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is."
+    },
+    "lon_keine_geraete": {
+      "message": "De LON-bridge {anlage} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
     }
   },
   "services": {
