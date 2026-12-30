@@ -221,7 +221,7 @@ async def _neue_anmelden(
 ) -> Anmeldung:
     """Eine neue Anlage anmelden; schweigt dort eine Steuerung, darf es eine LON-Bridge sein."""
     am_bus = bridge_port(port)
-    # Am Port der Bridge zuerst dort fragen: Eine HTTP-Anfrage hielte sie für falsche Anmeldungen.
+    # Am Port der Bridge zuerst dort fragen: HTTP versteht sie nicht.
     if port == LON_PORT and await bridge_antwortet(host, am_bus):
         return await _an_bridge_anmelden(hass, host, passwort, am_bus)
     anmeldung = await _anmelden(
