@@ -152,8 +152,8 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await sammeln(2);
   await sammeln(3);
   await s.druecken(s.baum.querySelectorAll(".es-ansicht")[0].children[1]);
-  // Die Vorlage ist keine Einstellung und steht in beiden Ansichten als eigene Karte.
-  const aufSeite = s.kennungen().filter((n) => n !== "Dashboard-Vorlage");
+  // Vorlage und LON-Bridge sind keine Einstellungen der Anlage und stehen in beiden Ansichten als eigene Karten.
+  const aufSeite = s.kennungen().filter((n) => !["Dashboard-Vorlage", "LON-Bridge"].includes(n));
   pruefen(aufSeite.length > 20 && JSON.stringify([...inListe].sort()) === JSON.stringify([...aufSeite].sort()), "Beide Ansichten zeigen dieselben Felder", { inListe, aufSeite });
   const gesetzt = s.gerufen.filter((n) => n.type === "heatnexus/anordnung/einstellungen");
   pruefen(gesetzt.length === 1 && gesetzt[0].einstellungen.einstellungen_ansicht === "seite", "Umschalter: die Ansicht wird gespeichert", gesetzt);

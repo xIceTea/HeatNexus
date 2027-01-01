@@ -242,10 +242,10 @@ export const EinstellungenMixin = (Basis) =>
       return karte;
     }
 
-    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage und Version. */
+    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage, LON-Bridge und Version. */
     _esAbschluss() {
       const da = Boolean(this._es.eintraege);
-      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
+      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], da ? [this._lonKarte()] : [], this._fassungskarte()].filter((block) => block.length);
     }
 
     // --- Seite ---------------------------------------------------------------

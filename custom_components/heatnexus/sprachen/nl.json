@@ -2719,5 +2719,21 @@
   "Linie: erste Tage": "Lijn: eerste dagen",
   "{menge} verbraucht": "{menge} verbruikt",
   "{menge} am {datum}": "{menge} op {datum}",
-  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar"
+  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar",
+  "Firmware für ESP32-Board": "Firmware voor ESP32-board",
+  "Firmware für M5Stack Core2": "Firmware voor M5Stack Core2",
+  "Wird abgefragt …": "Wordt opgevraagd …",
+  "Noch nicht veröffentlicht.": "Nog niet gepubliceerd.",
+  "Nicht erreichbar. Internetverbindung prüfen.": "Niet bereikbaar. Controleer de internetverbinding.",
+  "LON-Bridge": "LON-bridge",
+  "Die Auswahl konnte nicht gespeichert werden.": "De keuze kon niet worden opgeslagen.",
+  "Für Kessel ohne Netzwerkanschluss. Werte werden nur gelesen.": "Voor ketels zonder netwerkaansluiting. Waarden worden alleen gelezen.",
+  "WLAN, Sender und Firmware der Bridge": "Wifi, zender en firmware van de bridge",
+  "Anleitung": "Handleiding",
+  "Passender Kessel, Anschluss und Einrichtung": "Geschikte ketels, aansluiting en installatie",
+  "Firmware": "Firmware",
+  "Firmware installieren": "Firmware installeren",
+  "Beim ersten Mal, am Computer über USB": "De eerste keer, op een computer via USB",
+  "Version {version}, zum Aktualisieren": "Versie {version}, om bij te werken",
+  "Herunterladen": "Downloaden"
 }

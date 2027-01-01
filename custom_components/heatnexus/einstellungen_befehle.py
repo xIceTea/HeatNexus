@@ -36,10 +36,12 @@ from .const import (
     CONF_LABEL,
     CONF_LEVELS,
     CONF_SPRACHE,
+    CONF_VERBINDUNG,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
     MAX_SYSTEMS,
+    VERBINDUNG_LON,
 )
 from .einstellungen_felder import (
     UMFAENGE,
@@ -108,6 +110,7 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
+        "lon_bridge": system.get(CONF_VERBINDUNG) == VERBINDUNG_LON,
         "kurz": kurzwerte_steuerung(entry, host, netzadresse(host, port_von(system)), felder),
         "felder": [feld.angaben for feld in felder.values()],
         **quellen_angaben(hass, entry, host),

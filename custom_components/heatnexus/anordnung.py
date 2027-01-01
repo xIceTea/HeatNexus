@@ -262,6 +262,8 @@ EINSTELLUNGEN_SCHEMA = vol.Schema(
         vol.Optional("kennwerte_offen"): bool,
         # Ob die Vorschau im Fenster „Darstellung“ eingeklappt ist.
         vol.Optional("vorschau_zu"): bool,
+        # Ob die Einstellungen das Menü zur LON-Bridge zeigen.
+        vol.Optional("lon_bridge"): bool,
         vol.Optional("gruppen_versteckt"): GRUPPENLISTE,
         vol.Optional("kacheln_breit"): KACHELLISTE,
         # Ab Werk breite Kacheln, die der Nutzer schmal gestellt hat.

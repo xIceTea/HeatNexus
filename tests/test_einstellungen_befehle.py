@@ -174,6 +174,17 @@ async def test_die_zeile_verbindung_nennt_einen_eigenen_port(hass, hass_ws_clien
     assert steuerung["kurz"]["verbindung"] == f"{HOST}:8181"
 
 
+async def test_eine_anlage_hinter_der_lon_bridge_ist_gekennzeichnet(hass, hass_ws_client):
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, VERBINDUNG_LON
+
+    eintrag = await _eintrag(hass, PLUS)
+    assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is False
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+
+    assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is True
+
+
 async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     await _eintrag(hass, TOUCH, laufzeit_tage=30)
     steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]

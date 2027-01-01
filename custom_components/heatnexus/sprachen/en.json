@@ -2714,5 +2714,21 @@
   "Linie: erste Tage": "Line: first days",
   "{menge} verbraucht": "{menge} used",
   "{menge} am {datum}": "{menge} on {datum}",
-  "Befüllgrad laut Steuerung": "Fuel level per controller"
+  "Befüllgrad laut Steuerung": "Fuel level per controller",
+  "Firmware für ESP32-Board": "Firmware for ESP32 board",
+  "Firmware für M5Stack Core2": "Firmware for M5Stack Core2",
+  "Wird abgefragt …": "Checking …",
+  "Noch nicht veröffentlicht.": "Not published yet.",
+  "Nicht erreichbar. Internetverbindung prüfen.": "Not reachable. Check the internet connection.",
+  "LON-Bridge": "LON bridge",
+  "Die Auswahl konnte nicht gespeichert werden.": "The selection could not be saved.",
+  "Für Kessel ohne Netzwerkanschluss. Werte werden nur gelesen.": "For boilers without a network connection. Values are read only.",
+  "WLAN, Sender und Firmware der Bridge": "Wi-Fi, transmitter and firmware of the bridge",
+  "Anleitung": "Guide",
+  "Passender Kessel, Anschluss und Einrichtung": "Suitable boilers, wiring and setup",
+  "Firmware": "Firmware",
+  "Firmware installieren": "Install firmware",
+  "Beim ersten Mal, am Computer über USB": "For the first time, on a computer via USB",
+  "Version {version}, zum Aktualisieren": "Version {version}, for updating",
+  "Herunterladen": "Download"
 }

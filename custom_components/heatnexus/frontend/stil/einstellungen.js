@@ -106,6 +106,9 @@ export const EINSTELLUNGEN = `
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-lon > .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-lonfirmware > .es-zeile:first-child { border-top: 1px solid var(--hn-linie); }
+  a.es-taste { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
   .es-karte > .es-nachtrag { min-height: 0; padding: 6px 0 10px 16px; border-top: 0; }
   .es-nachtrag .es-name { font-weight: 400; font-variant-numeric: tabular-nums; }
