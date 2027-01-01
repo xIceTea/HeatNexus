@@ -39,7 +39,7 @@
     "step": {
       "user": {
         "title": "Steuerung verbinden",
-        "description": "Adresse und Passwort sind dieselben wie für die Weboberfläche der Steuerung im Browser. Bei einer LON-Bridge sind es Adresse und Passwort der Bridge.",
+        "description": "Adresse und Passwort sind dieselben wie für die Weboberfläche der Steuerung im Browser. Bei einer LON-Bridge sind es Adresse und Passwort der Bridge. Ältere Kessel ohne Netzwerkanschluss brauchen die [LON-Bridge]({lon_bridge}).",
         "data": {
           "host": "IP-Adresse der Steuerung",
           "password": "Passwort",
@@ -432,7 +432,7 @@
       },
       "steuerung_neu": {
         "title": "Steuerung hinzufügen",
-        "description": "Eine weitere Steuerung dieser Heizung. Nach dem Speichern lädt HeatNexus neu und liest sie ein; die vorhandenen Steuerungen bleiben unverändert.",
+        "description": "Eine weitere Steuerung dieser Heizung. Nach dem Speichern lädt HeatNexus neu und liest sie ein; die vorhandenen Steuerungen bleiben unverändert. Ältere Kessel ohne Netzwerkanschluss brauchen die [LON-Bridge]({lon_bridge}).",
         "data": {
           "label": "Name der Steuerung",
           "host": "IP-Adresse der Steuerung",

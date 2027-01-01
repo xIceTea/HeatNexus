@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 
@@ -213,3 +214,12 @@ def test_der_verweis_auf_die_automatik_trifft_den_eigenen_abschnitt():
     text = (WURZEL / "docs" / "_includes" / "OBERFLAECHE.md").read_text(encoding="utf-8")
     assert "## Automatik\n{: #reiter-automatik}\n" in text
     assert 'id="automatik"' not in text
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+def test_die_einrichtung_verweist_auf_die_lon_bridge(sprache):
+    """Wer keinen Netzwerkanschluss hat, findet den Weg dort, wo nach der Adresse gefragt wird."""
+    datei = WURZEL / "custom_components" / "heatnexus" / "translations" / f"{sprache}.json"
+    texte = json.loads(datei.read_text(encoding="utf-8"))
+    assert "]({lon_bridge})" in texte["config"]["step"]["user"]["description"]
+    assert "]({lon_bridge})" in texte["options"]["step"]["steuerung_neu"]["description"]
