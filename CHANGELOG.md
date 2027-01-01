@@ -96,6 +96,8 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Sind sie noch nicht gelesen, steht das jetzt so im Reiter ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - Zeitprogramme und Softwarestand erscheinen auch, wenn der Name der Steuerung Umlaute enthält ([#443](https://github.com/xIceTea/HeatNexus/discussions/443)).
 - PuroWIN: Mit reiner Direktschnecke erscheint kein Vorratsbehälter und kein Behälterfehler mehr.
+- Schaubild: „lädt“ am Puffer stimmt auch, wenn die Kesseltemperatur im Bild abgewählt ist.
+- Schaubild: Die Option „Wärmeerzeuger (Schaubild)“ ändert nur noch die Zeichnung.
 - Schaubild: Ohne Transferpumpe zeigt der Puffer in der Mitte nicht mehr 0 °C.
 - Panel: Leere Reiter melden nicht mehr „Die Steuerung antwortet nicht“, obwohl sie antwortet.
 - Panel: Zahlen ab 1.000, Minusgrade und Uhrzeiten stehen überall in derselben Schreibweise.
