@@ -8,14 +8,17 @@ lang: de
 
 # LON-Bridge
 
-Sie liest die Werte eines Windhager-Kessels ohne Netzwerkanschluss und gibt sie im Heimnetz an HeatNexus weiter.
-Einstellungen ändert sie nicht.
+Die LON-Bridge liest die Werte eines Windhager-Kessels ohne Netzwerkanschluss und gibt sie im Heimnetz an HeatNexus
+weiter. Einstellungen ändert sie nicht.
+
+LON ist die Datenleitung, über die der Kessel mit Bediengeräten und Modulen der Regelung spricht. Die Bridge hört dort mit
+und fragt Werte ab. Für das Abfragen braucht sie ihren Sender, der ab Werk ausgeschaltet ist.
 
 > **Die Firmware ist noch an keiner Heizung erprobt.** Ob dein Kessel antwortet, zeigt erst der Anschluss.
 
 ## Kessel
 
-| Dein Kessel | Weg zu HeatNexus |
+| Dein Kessel | Verbindung |
 |---|---|
 | InfoWIN Touch oder InfoWIN Plus mit Weboberfläche im Browser | [Netzwerk](../EINRICHTUNG), ohne Bridge |
 | BioWIN, BioWIN XL, BioWIN 2 mit LON-Bus | LON-Bridge |
@@ -25,10 +28,12 @@ Einstellungen ändert sie nicht.
 | Neuere BioWIN 2, LogWIN 2, DuoWIN 2 | Bediengerät mit Netzwerkanschluss, denn sie haben keinen LON-Bus |
 
 Ob dein Kessel einen LON-Bus hat, zeigt sein Anschlussplan: Dort sind Klemmen mit LON+ und LON− oder LON A und LON B
-eingezeichnet. HeatNexus kennt die Werte dieser Kessel. Ob deiner der Bridge antwortet, zeigt erst der Anschluss.
+eingezeichnet. Besorge ihn vor dem Bau. Auf diesen Seiten stehen die [Klemmen](anschluss#klemmen) bisher nur für PuroWIN,
+BioWIN 2 und FireWIN.
 
 ## Voraussetzungen
 
+- [Bauteile](bridge#esp32-board), Lötkolben und der Anschlussplan deines Kessels
 - Am Kessel: eine Steckdose und WLAN mit 2,4 GHz
 - Ein Computer mit Chrome, Edge oder Firefox ab 151 und ein USB-Kabel, das auch Daten überträgt
 - HeatNexus ist in Home Assistant [installiert](../EINRICHTUNG#installation)

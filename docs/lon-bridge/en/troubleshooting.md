@@ -23,12 +23,14 @@ lang: en
 
 ## On the LON bus
 
+Only a qualified person may work on the terminals in the boiler, with the heating system disconnected from power.
+
 | What you see | What helps |
 |---|---|
 | “Nothing can be heard on the bus” | Check the wiring of A, B and ground. A and B may be swapped. |
 | “The LON bus runs at 78 kbit/s” | On this bus the bridge only listens. It does not read values there. |
 | “Another device uses the number of the bridge” | A device on the bus has number 127. The transmitter stays off so that the two do not interfere. |
-| “An error occurred while sending” | Disconnect the power, check the wiring and the module, then turn the transmitter on again. |
+| “An error occurred while sending” | Unplug the power supply of the bridge, have the wiring and the module checked, then turn the transmitter on again. |
 | “Search” cannot be clicked | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
 | Something is received, but “Search” finds no device | The boiler does not answer, or the requests of the bridge do not reach the bus. Check the wiring of the transmitter. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
 
@@ -37,14 +39,15 @@ lang: en
 | What you see | What helps |
 |---|---|
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
-| The password is rejected | The bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). |
+| The password is rejected | The bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). The qualified person has to disconnect it from the boiler first. |
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 
-## Light on the board
+## LED on the board
 
-The bridge uses a light on GPIO 2. Many ESP32 boards already have one, the M5Stack Core2 does not.
+An LED on GPIO 2 shows what the bridge is doing. Some ESP32 boards already have one there, the ESP32-DevKitC and the
+M5Stack Core2 do not. On an ESP32 board you can add one with a 1 kΩ resistor to GND.
 
-| Light | Meaning |
+| LED | Meaning |
 |---|---|
 | flashes once per second | waiting for the Wi-Fi setup |
 | on for five seconds | connected to the home network |

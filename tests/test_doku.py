@@ -164,6 +164,7 @@ def test_jede_lon_seite_steht_in_der_gliederung():
     for gruppe in GLIEDERUNG:
         for eintrag in gruppe["seiten"]:
             for sprache in ("de", "en"):
+                assert set(eintrag[sprache]) <= {"pfad", "titel", "text"}, eintrag[sprache]
                 kopf = _lon(_datei(eintrag[sprache]["pfad"])).split("---")[1]
                 assert f"kennung: {eintrag['kennung']}\n" in kopf and f"lang: {sprache}\n" in kopf
 

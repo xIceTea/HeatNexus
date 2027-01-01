@@ -21,12 +21,14 @@ lang: en
 | RS-485 module | For 3.3 V, DE and /RE on separate pins. Without a 120 Ω termination resistor and without a resistor from DE to plus |
 | Capacitor | 1 µF, X7R, at least 16 V |
 | Resistors | 1 kΩ and 22 kΩ |
-| Diode | 1N5817 |
-| Cable to the boiler | Three wires with 0.6 mm², shorter than 30 cm |
+| Diode | 1N5817, the ring points to DE |
+| Cable to the boiler | Three wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
+| Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
 | Power | USB power supply |
 
 The capacitor, resistors and diode form a timeout circuit: if the board hangs, it takes the transmitter off the bus. A
-resistor from DE to plus would disable it.
+resistor from DE to plus would disable it. Without power, measure between DE and VCC on the module: if the meter shows
+less than 100 kΩ, there is probably such a resistor.
 
 ## M5Stack Core2
 

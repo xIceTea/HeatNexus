@@ -391,9 +391,9 @@ html:not(.js) .ton { display: none; }
 /* Zeichnungen aus `tools/build_lon_plan.py` */
 .zeichnung { margin: 8px 0 32px; }
 .lonplan { display: block; width: 100%; max-width: 520px; height: auto; font-family: var(--sans); }
-.lonplan text { fill: var(--tinte); font-size: 15px; font-weight: 600; }
+.lonplan text { fill: var(--tinte); font-size: 15.5px; font-weight: 600; }
 .lonplan .titel { font-size: 16px; font-weight: 700; }
-.lonplan .wert { font-size: 13.5px; fill: var(--text); }
+.lonplan .wert { font-size: 14.5px; fill: var(--text); }
 .lonplan .leise { fill: var(--leise); }
 .lonplan .teil { fill: var(--flaeche); stroke: var(--linie-stark); stroke-width: 1.5; }
 .lonplan .draht { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }

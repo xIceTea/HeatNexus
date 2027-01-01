@@ -147,8 +147,8 @@ brauchst, kannst du dort ignorieren.
 - **Adresse oder Passwort ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
 - **Steuerung entfernen:** HeatNexus entfernt dabei auch die Geräte und Entitäten dieser
   Steuerung.
-- **LON-Bridge:** Der Schalter öffnet den Weg zur [LON-Bridge](lon-bridge/). Ist eine gekoppelt,
-  steht dort ihr Zustand.
+- **LON-Bridge:** Für die Einrichtung schaltest du die Karte ein, sie führt dann zur
+  [Anleitung](lon-bridge/). Sobald eine Bridge gekoppelt ist, steht dort ohne Schalter ihr Zustand.
 - **Sondereinstellungen:** Beginnt ein Gesamtzähler nach einer Reparatur wieder bei
   null, lässt sich hier der alte Stand nachtragen, etwa bei Betriebsstunden und
   Brennerstarts. Das geschieht auf eigene Gefahr: Der neue Stand steht dauerhaft in der

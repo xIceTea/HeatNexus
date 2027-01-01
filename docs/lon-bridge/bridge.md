@@ -21,12 +21,15 @@ lang: de
 | RS-485-Baustein | Für 3,3 V, DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
 | Kondensator | 1 µF, X7R, mindestens 16 V |
 | Widerstände | 1 kΩ und 22 kΩ |
-| Diode | 1N5817 |
-| Leitung zum Kessel | Drei Adern mit 0,6 mm², kürzer als 30 cm |
+| Diode | 1N5817, der Ring zeigt zu DE |
+| Leitung zum Kessel | Drei Adern, kürzer als 30 cm. Windhager nennt für den LON-Bus 0,6 mm² |
+| Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
 | Strom | USB-Netzteil |
 
 Kondensator, Widerstände und Diode bilden eine Zeitabschaltung: Bleibt das Board hängen, nimmt sie den Sender vom Bus.
-Ein Widerstand von DE nach Plus würde sie außer Kraft setzen.
+Ein Widerstand von DE nach Plus würde sie außer Kraft
+setzen. Miss deshalb am Baustein ohne Strom zwischen DE und VCC: Zeigt das Messgerät weniger als 100 kΩ, sitzt dort
+vermutlich so ein Widerstand.
 
 ## M5Stack Core2
 

@@ -15,7 +15,7 @@
       en: {pfad: en/firmware-and-wi-fi, titel: Firmware and Wi-Fi, text: On a computer via USB}
     - kennung: anschluss
       schritt: 3
-      de: {pfad: anschluss, titel: Anschluss am Kessel, text: Durch eine Fachkraft, Heizung stromlos}
+      de: {pfad: anschluss, titel: Anschluss am Kessel, text: "Durch eine Fachkraft, Heizung stromlos"}
       en: {pfad: en/wiring, titel: Connection to the boiler, text: "By a qualified person, heating switched off"}
     - kennung: home-assistant
       schritt: 4

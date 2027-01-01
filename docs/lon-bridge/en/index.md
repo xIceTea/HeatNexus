@@ -8,15 +8,18 @@ lang: en
 
 # LON bridge
 
-It reads the values of a Windhager boiler without a network connection and passes them on to HeatNexus in your home
-network. It does not change any settings.
+The LON bridge reads the values of a Windhager boiler without a network connection and passes them on to HeatNexus in your
+home network. It does not change any settings.
+
+LON is the data line between the boiler and the control units and modules of the heating system. The bridge listens there
+and requests values. To request them it needs its transmitter, which is off by default.
 
 > **The firmware has not been tested on any heating system yet.** Only connecting it will show whether your boiler
 > answers.
 
 ## Boilers
 
-| Your boiler | Way to HeatNexus |
+| Your boiler | Connection |
 |---|---|
 | InfoWIN Touch or InfoWIN Plus with a web interface in the browser | [Network](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md), no bridge |
 | BioWIN, BioWIN XL, BioWIN 2 with a LON bus | LON bridge |
@@ -26,10 +29,12 @@ network. It does not change any settings.
 | Newer BioWIN 2, LogWIN 2, DuoWIN 2 | Control unit with a network connection, because they have no LON bus |
 
 The wiring diagram shows whether your boiler has a LON bus: it contains terminals for LON+ and LON− or LON A and LON B.
-HeatNexus knows the values of these boilers. Only connecting it will show whether yours answers the bridge.
+Get it before you start building. These pages list the [terminals](wiring#terminals) only for PuroWIN, BioWIN 2 and FireWIN
+so far.
 
 ## Requirements
 
+- [Parts](bridge#esp32-board), a soldering iron and the wiring diagram of your boiler
 - At the boiler: a socket and 2.4 GHz Wi-Fi
 - A computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data
 - HeatNexus is [installed](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md) in Home Assistant

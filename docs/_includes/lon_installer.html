@@ -4,7 +4,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
 {% endcomment %}
 {% if page.lang == 'en' %}
   {% assign esp32 = 'Separate RS-485 module, for example on an ESP32-DevKitC' %}
-  {% assign core2 = 'With a converted COMMU module' %}
+  {% assign core2 = 'With a COMMU module, converted for requesting values' %}
   {% assign taste = 'Install' %}
   {% assign hinweis = 'Checking whether there is firmware …' %}
   {% assign fehlt = 'Not published yet. The firmware will appear here as soon as it has been tested.' %}
@@ -13,7 +13,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
   {% assign ohne = 'Turn on JavaScript to install the firmware here.' %}
 {% else %}
   {% assign esp32 = 'RS-485-Baustein einzeln angeschlossen, etwa am ESP32-DevKitC' %}
-  {% assign core2 = 'Mit umgebautem COMMU-Modul' %}
+  {% assign core2 = 'Mit COMMU-Modul, zum Abfragen umgebaut' %}
   {% assign taste = 'Installieren' %}
   {% assign hinweis = 'Prüft, ob es eine Firmware gibt …' %}
   {% assign fehlt = 'Noch nicht veröffentlicht. Die Firmware erscheint hier, sobald sie geprüft ist.' %}
@@ -24,7 +24,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
 {::nomarkdown}
 <div class="boards" data-werkzeug="{{ '/assets/esp-web-tools/install-button.js' | relative_url }}" data-fehlt="{{ fehlt }}" data-netz="{{ netz }}">
   <div class="board" data-manifest="{{ '/lon-bridge/firmware/manifest-bridge.json' | relative_url }}">
-    <h3>ESP32-Board</h3>
+    <h3>{% if page.lang == 'en' %}ESP32 board{% else %}ESP32-Board{% endif %}</h3>
     <p>{{ esp32 }}</p>
     <p class="board-lage" role="status"><span class="nur-js">{{ hinweis }}</span><noscript>{{ ohne }}</noscript></p>
     <esp-web-install-button hidden>

@@ -23,12 +23,14 @@ lang: de
 
 ## Am LON-Bus
 
+An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stromlos.
+
 | Was du siehst | Was hilft |
 |---|---|
 | „Am Bus ist nichts zu hören“ | Anschluss von A, B und Masse prüfen. A und B können vertauscht sein. |
 | „Der LON-Bus läuft mit 78 kbit/s“ | An diesem Bus hört die Bridge nur mit. Werte liest sie dort nicht. |
 | „Ein anderes Gerät benutzt die Nummer der Bridge“ | Am Bus hängt ein Gerät mit der Nummer 127. Der Sender bleibt aus, damit sich beide nicht stören. |
-| „Beim Senden trat ein Fehler auf“ | Stromlos machen, Verdrahtung und Baustein prüfen, dann den Sender wieder einschalten. |
+| „Beim Senden trat ein Fehler auf“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
 | „Suchen“ lässt sich nicht anklicken | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
 | Es kommt etwas an, aber „Suchen“ findet kein Gerät | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
 
@@ -37,14 +39,15 @@ lang: de
 | Was du siehst | Was hilft |
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
-| Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). |
+| Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 
-## Leuchte am Board
+## Leuchtdiode am Board
 
-Die Bridge nutzt eine Leuchte an GPIO 2. Viele ESP32-Boards haben sie schon, der M5Stack Core2 nicht.
+An GPIO 2 zeigt eine Leuchtdiode, was die Bridge tut. Manche ESP32-Boards haben dort schon eine, das ESP32-DevKitC und der
+M5Stack Core2 nicht. Am ESP32-Board lässt sie sich mit einem Widerstand von 1 kΩ nach GND nachrüsten.
 
-| Leuchte | Bedeutung |
+| Leuchtdiode | Bedeutung |
 |---|---|
 | blinkt einmal je Sekunde | wartet auf die Einrichtung des WLANs |
 | leuchtet fünf Sekunden | mit dem Heimnetz verbunden |
