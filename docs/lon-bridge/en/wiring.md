@@ -53,14 +53,16 @@ tried out.
 
 1. Before the appointment, ask Windhager whether the 120 Ω resistor has to be removed on your boiler. Do not connect the
    bridge until this is clear.
-2. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
+2. Turn the boiler off at its control panel and wait until burnout has finished. This takes up to an hour depending on the
+   boiler; its operating manual describes the procedure.
+3. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
    the power supply of the bridge as well.
-3. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
+4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
    outside, do not connect the bridge.
-4. Connect the three wires as drawn. The 12 V terminal stays empty.
-5. Close the casing of the boiler.
-6. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
-7. Turn the heating system on and check that it starts without a fault.
+5. Connect the three wires as drawn. The 12 V terminal stays empty.
+6. Close the casing of the boiler.
+7. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
+8. Turn the heating system on and check that it starts without a fault.
 
 ## Turn the transmitter on
 

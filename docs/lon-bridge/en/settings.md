@@ -63,9 +63,8 @@ previous one on its own if something is wrong.
 ## Reset
 {: #reset}
 
-“Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. On the ESP32 board you can also hold the BOOT
-button for ten seconds. You then set it up
-again.
+“Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. On the ESP32 board you
+can also hold the BOOT button for ten seconds once the board has been selected. You then set the bridge up again.
 
 The bridge shows the new password only via USB in the installation window. Have the qualified person disconnect it before you
 reset it. Afterwards, enter the new password in HeatNexus as well.

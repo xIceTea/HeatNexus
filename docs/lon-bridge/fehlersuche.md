@@ -31,7 +31,7 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | Was du siehst | Was hilft |
 |---|---|
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. A und B können vertauscht sein. |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. |
 | „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. |
 | „Nummer doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
@@ -54,7 +54,7 @@ M5Stack Core2 nicht. Am ESP32-Board lässt sie sich mit einem Widerstand von 1 k
 
 | Leuchtdiode | Bedeutung |
 |---|---|
-| blinkt einmal je Sekunde | wartet auf die Einrichtung des WLANs |
+| blinkt einmal je Sekunde | eigenes WLAN offen, nicht mit dem Heimnetz verbunden |
 | leuchtet fünf Sekunden | mit dem Heimnetz verbunden |
 | blinkt schnell | Störung am Bus, der Sender bleibt aus |
-| aus | normaler Betrieb oder kein Strom |
+| aus | normaler Betrieb, Board noch nicht ausgewählt oder kein Strom |

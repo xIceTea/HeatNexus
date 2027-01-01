@@ -53,14 +53,16 @@ sie nicht.
 
 1. Frag vor dem Termin bei Windhager, ob der Widerstand mit 120 Ω bei deinem Kessel heraus muss. Ist das nicht geklärt,
    schließe die Bridge nicht an.
-2. Schalte die Heizung stromlos, sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Ziehe auch
+2. Schalte den Kessel an seiner Bedienung aus und warte, bis der Ausbrand beendet ist. Das dauert je nach Kessel bis zu einer
+   Stunde, seine Bedienungsanleitung beschreibt den Ablauf.
+3. Schalte die Heizung stromlos, sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Ziehe auch
    das Netzteil der Bridge.
-3. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
+4. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, schließe die Bridge nicht an.
-4. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
-5. Schließe die Verkleidung des Kessels.
-6. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
-7. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
+5. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
+6. Schließe die Verkleidung des Kessels.
+7. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
+8. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
 
 ## Sender einschalten
 

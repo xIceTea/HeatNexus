@@ -31,7 +31,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 | What you see | What helps |
 |---|---|
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. A and B may be swapped. |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. |
 | “Reception disturbed” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. |
 | “Number used twice” | Another device on the LON bus uses the same number, for example a second bridge. Have that device disconnected, then turn the transmitter on. |
@@ -54,7 +54,7 @@ M5Stack Core2 do not. On an ESP32 board you can add one with a 1 kΩ resistor to
 
 | LED | Meaning |
 |---|---|
-| flashes once per second | waiting for the Wi-Fi setup |
+| flashes once per second | own Wi-Fi open, not connected to the home network |
 | on for five seconds | connected to the home network |
 | flashes quickly | fault on the bus, the transmitter stays off |
-| off | normal operation or no power |
+| off | normal operation, board not selected yet or no power |

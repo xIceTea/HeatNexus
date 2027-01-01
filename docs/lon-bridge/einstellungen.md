@@ -64,9 +64,9 @@ vorigen zurück, wenn etwas nicht stimmt.
 ## Zurücksetzen
 {: #zuruecksetzen}
 
-„Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Am ESP32-Board geht das auch mit der Taste
-BOOT, wenn du sie zehn Sekunden gedrückt hältst. Danach richtest
-du sie neu ein.
+„Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Am ESP32-Board geht das auch mit
+der Taste BOOT, wenn du sie zehn Sekunden gedrückt hältst und das Board schon ausgewählt ist. Danach richtest du die
+Bridge neu ein.
 
 Das neue Passwort zeigt die Bridge nur über USB im Fenster der Installation. Lass sie deshalb vor dem Zurücksetzen von der
 Fachkraft abklemmen. Gib das neue Passwort danach auch in HeatNexus ein.
