@@ -22,7 +22,6 @@ PANEL = [
     ("Brennkammertemperatur", KESSEL + "brennkammertemperatur"),
     ("Abgastemperatur", KESSEL + "abgastemperatur"),
     ("Brennstoff", KESSEL + "aktueller_brennstoff"),
-    ("Vorratsbehälter", KESSEL + "vorratsbehalter_status"),
     ("Brennerstarts", KESSEL + "brennerstarts"),
     ("Betriebsstunden", KESSEL + "betriebsstunden"),
     ("Bis Ascheentleerung", KESSEL + "laufzeit_bis_ascheentleerung"),
@@ -32,7 +31,6 @@ KARTE = [
     KESSEL + "aktueller_brennstoff",
     KESSEL + "betriebsphase",
     KESSEL + "kesselleistung",
-    KESSEL + "vorratsbehalter_status",
     AUSSEN,
 ]
 
@@ -458,7 +456,8 @@ async def test_jeder_wert_kommt_mit_rolle_und_kennung_im_panel_an(hass, name):
             *(z for b in daten["erzeuger"] for z in (*b["kopf"], *b["zeilen"])),
             *((daten["regelung"] or {}).get("zeilen") or []),
         ]
-        assert soll
+        # Ein Solarmodul allein hat keinen Wärmeerzeuger und damit keine Statuszeile.
+        assert soll or not erzeuger
         assert {(z["titel"], z["entity"]) for z in gezeigt} == soll
         assert {z["rolle"] for z in gezeigt} <= set(ROLLEN)
         assert len({z["kennung"] for z in gezeigt}) == len(gezeigt)

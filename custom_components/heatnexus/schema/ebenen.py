@@ -513,9 +513,7 @@ def _leistungen(module: list[dict[str, Any]], waermepumpe: bool) -> list[str]:
     return [
         m["leistung"]
         for m in module
-        if m["art"] == "kessel"
-        and m.get("leistung")
-        and (m.get("kesselart") == "waermepumpe") == waermepumpe
+        if m["art"] == "kessel" and m.get("leistung") and m["waermepumpe"] == waermepumpe
     ]
 
 
@@ -618,19 +616,8 @@ def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
         temperatur
         for m in module
         if m["art"] == "kessel"
-        and (
-            temperatur := _fuehler(
-                m, "Vorlauf" if m.get("kesselart") == "waermepumpe" else "Kessel"
-            )
-        )
+        and (temperatur := m["fuehler"].get("Vorlauf" if m["waermepumpe"] else "Kessel"))
     ]
-
-
-def _fuehler(modul: dict[str, Any], beschriftung: str) -> str | None:
-    return next(
-        (w["entity_id"] for w in modul["werte"] if w.get("beschriftung") == beschriftung),
-        None,
-    )
 
 
 def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
@@ -649,8 +636,8 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
                 "laden": modul.get("pumpe"),
                 "quellen": list(rahmen.lieferungen),
                 "kessel": erzeuger,
-                "oben": _fuehler(modul, "oben"),
-                "unten": _fuehler(modul, "unten"),
+                "oben": modul["fuehler"].get("oben"),
+                "unten": modul["fuehler"].get("unten"),
                 "toleranz": LADE_TOLERANZ,
                 "entnahme": list(rahmen.entnahme),
                 **_stelle(_mitte(platz), SPEICHER_Y, rahmen),

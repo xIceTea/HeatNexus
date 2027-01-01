@@ -30,7 +30,7 @@ from ..const import ZUSTAND_IM_ERSTEN_BYTE, ZUSTANDSSCHLUESSEL
 from ..dienste import Anmelden, an_der_plattform_anmelden
 from ..entity import WindhagerEntity, async_setup_entities
 from ..exceptions import WindhagerValueError, mit_text
-from ..helpers import MitWaehrung, zustand_zusatz
+from ..helpers import MitWaehrung, geraeteklassen, knoten, zustand_zusatz
 from .ableitungen import (
     WindhagerAbleitungSensor,
     WindhagerKesselAmBusSensor,
@@ -267,7 +267,8 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
         """Bei einem Zustandsbyte dazu Betriebsweise, Brennstoffzuführung und Brennerphase."""
         attribute = dict(super().extra_state_attributes or {})
         if (roh := self._zustandstext()) is not None:
-            attribute.update(zustand_zusatz(roh))
+            klasse = geraeteklassen(self.coordinator).get(knoten(self._descriptor) or "")
+            attribute.update(zustand_zusatz(roh, klasse))
         return attribute or None
 
     @property
@@ -282,6 +283,9 @@ class WindhagerEnumSensor(WindhagerEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
+        # Ohne Vorratsbehälter gibt es keinen Stand; auch der gespeicherte Zustand gilt dann nicht.
+        if self._oid in getattr(getattr(self.coordinator, "client", None), "ohne_behaelter", ()):
+            return None
         raw = self.int_value
         if raw is None:
             return self.letzter_zustand

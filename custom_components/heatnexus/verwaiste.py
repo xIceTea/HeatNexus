@@ -20,6 +20,7 @@ from homeassistant.helpers import issue_registry as ir
 from . import waermequelle
 from .const import DOMAIN
 from .erkennungsstand import ausstehend
+from .hinweise import eintragsbezug
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -205,14 +206,18 @@ def behalten(eintrag: er.RegistryEntry) -> bool:
     return bool(eintrag.options.get(DOMAIN, {}).get(BEHALTEN))
 
 
+def zuwachs_quelle(unique_id: str | None) -> str | None:
+    """Kennung des Werts, zu dem „heute“ oder „seit Start“ gehört, sonst None."""
+    quelle, _, zuwachs = (unique_id or "").rpartition("-")
+    return quelle if zuwachs in ("heute", "start") else None
+
+
 def ohne_hinweis(eintrag: er.RegistryEntry, bekannt: Container[str]) -> bool:
     """Ob eine Waise ruht, ohne dass der Hinweis sie zählt.
 
     Zählt ein Wert nicht mehr, entfallen „heute“ und „seit Start“; der Wert selbst kommt weiter.
     """
-    quelle, _, zuwachs = eintrag.unique_id.rpartition("-")
-    ohne_zaehler = zuwachs in ("heute", "start") and quelle in bekannt
-    return behalten(eintrag) or ohne_zaehler
+    return behalten(eintrag) or zuwachs_quelle(eintrag.unique_id) in bekannt
 
 
 @callback
@@ -310,6 +315,7 @@ def hinweis_pflegen(hass: HomeAssistant, entry: ConfigEntry, anzahl: int) -> Non
         translation_key=SCHLUESSEL,
         translation_placeholders={"anzahl": str(anzahl)},
         data={"entry_id": entry.entry_id},
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 

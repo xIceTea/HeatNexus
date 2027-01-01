@@ -2327,6 +2327,23 @@ def test_am_hybridmanager_stroemen_die_erzeuger_mit_ihrer_leistung(karte):
     assert pumpen["Hybrid"]["erzeuger"] is True
 
 
+def test_die_gewaehlte_kesselart_aendert_nur_die_zeichnung(karte):
+    teile = [{**teil, "kesselart_wahl": "pellets"} for teil in _hybridanlage()]
+    bild = karte.anlagenschema(teile)
+    assert bild["speicher"][0]["kessel"] == ["sensor.k", "sensor.wp_vl"]
+    rollen = {t["rolle"]: t["entities"] for t in bild["hybrid"][0]["teile"]}
+    assert (rollen["kessel"], rollen["waermepumpe"]) == (["sensor.kl"], ["sensor.wp_l"])
+
+
+def test_ein_abgewaehlter_wert_zaehlt_weiter_fuer_die_ladung(karte):
+    """Ohne Kesseltemperatur entschiede allein die Pumpe, ob der Puffer lädt."""
+    teile = _hybridanlage()
+    auswahl = {"BioWIN": ["sensor.kl"], "PUFFER": ["sensor.lp"]}
+    (speicher,) = karte.anlagenschema(teile, auswahl=auswahl)["speicher"]
+    assert speicher["kessel"] == ["sensor.k", "sensor.wp_vl"]
+    assert speicher["oben"] == "sensor.po"
+
+
 def test_kollektor_nimmt_nicht_den_maximalwert(werte):
     """„Kollektortemperatur Maximalwert“ ist ein Einsteller; er steht nicht als Kollektor im Bild."""
     entitaeten = [

@@ -27,6 +27,8 @@ EXTRA_OIDS: tuple[str, ...] = ("0/97", "2/0", "4/92", "39/107", "39/5")
 STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
+# Mit `39/59` Zuführsystem = 0 (nur Direktschnecke) hat der Kessel keinen Vorratsbehälter; `39/76` meldet dort dauernd 0.
+OHNE_BEHAELTER = {"oid": "39/59", "ausser": ["0"]}
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Leer: Ihre Netzwerknamen
 # tragen nichts bei, was nicht schon als Datenpunkt dasteht.
@@ -474,14 +476,25 @@ BEFUND = {
     ),
     "pflege": (
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
-        {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},
-        # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
+        # Läuft die Zeit bis zur Asche ab und bleiben hier unter 90 % ihres Intervalls, meldet der Kessel
+        # beides zugleich. `39/57` Aschetonne entleeren gibt es nur mit Aschetonne; dann gilt das nicht.
+        {
+            "art": "hauptreinigung",
+            "weise": "zaehler",
+            "adresse": "/39/92/0",
+            "zugleich": {
+                "mit": "asche",
+                "anteil": 0.9,
+                "korrektur": "/14/75/0",
+                "ausser": "/39/57/0",
+            },
+        },
+        # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",
             "weise": "zaehler",
             "adresse": "/39/93/0",
             "frist_monate": 3,
-            "turnus_monate": 12,
             "schalter": "/40/28/0",
         },
         # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.

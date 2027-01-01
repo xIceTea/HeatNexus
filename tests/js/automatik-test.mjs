@@ -281,5 +281,7 @@ assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 5 }), "Heizkr
 assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 11 }), "Heizkreis im Kaminkehrerbetrieb");
 assert.equal(aussage({ name: "betriebsart", erfuellt: false, wert: 42 }), "Heizkreis im Sonderbetrieb");
 assert.equal(aussage({ name: "brand", erfuellt: false }), "Brennerlauf ohne Puffer");
+assert.equal(aussage({ name: "absenkgrenze", erfuellt: false, wert: 19, schwelle: 21 }), "Außentemperatur 19,0\u202f°C (Heizpause über 21,0\u202f°C)");
+assert.equal(aussage({ name: "absenkgrenze", erfuellt: false, wert: null, schwelle: null }), "Heizkreis schaltet für eine Heizpause nicht ab");
 assert.ok(!/[✓✗]/.test(aussage({ name: "unbekannt" })));
 console.log("ok");

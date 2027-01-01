@@ -33,7 +33,7 @@ from .const import (
     ZUSTANDSSCHLUESSEL,
 )
 from .device_db import get_enum
-from .geraete import TABELLEN
+from .geraete import BRENNERPHASEN_JE_KLASSE, TABELLEN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ def brennerphase(roh: Any) -> int | None:
     return phase if phase in BRENNERPHASEN else None
 
 
-def zustand_zusatz(roh: str) -> dict[str, Any]:
+def zustand_zusatz(roh: str, klasse: str | None = None) -> dict[str, Any]:
     """Was `20/108` hinter dem ersten Byte meldet: Betriebsweise, Brennstoffzuführung, Brennerphase."""
     try:
         byte1 = int(roh[2:4], 16)
@@ -91,7 +91,9 @@ def zustand_zusatz(roh: str) -> dict[str, Any]:
     return {
         "betriebsweise": BETRIEBSWEISE.get(byte1 & 0x0F),
         "brennstoffzufuehrung": bool(byte1 & BRENNSTOFFZUFUEHRUNG),
-        "brennerphase": BRENNERPHASEN.get(brennerphase(roh)),
+        "brennerphase": (BRENNERPHASEN | BRENNERPHASEN_JE_KLASSE.get(klasse or "", {})).get(
+            brennerphase(roh)
+        ),
     }
 
 

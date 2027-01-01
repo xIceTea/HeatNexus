@@ -103,12 +103,16 @@ def test_ein_gesperrter_brenner_zaehlt_nach_der_betriebsart(modul):
 
 @pytest.mark.parametrize(
     ("meldung", "erwartet"),
-    [("PUR 09E346", "fehler"), ("PUR 09A101", "alarm"), ("PUR 09I012", "fehler")],
+    [("PUR 09E346", "fehler"), ("PUR 09A101", "alarm"), ("PUR 09I012", "info")],
 )
 def test_eine_geraetemeldung_ohne_stoerspeicher(modul, meldung, erwartet):
-    """Wie im Panel: Ohne Eintrag im Störspeicher zählt jede Gerätemeldung als Fehler, Alarm als Alarm."""
+    """Wie im Panel: Ohne Störspeicher zählt der Kennbuchstabe der Gerätemeldung."""
     daten = _daten(status={"60": meldung})
     assert modul.ermitteln(daten, BESCHREIBUNGEN, True)[0] == erwartet
+
+
+def test_eine_info_ohne_eintrag_im_stoerspeicher_zaehlt_als_fehler(modul):
+    assert modul.meldungsstufe(_daten(status={"60": "PUR 09I012"}, speicher=[])) == "fehler"
 
 
 def test_der_stoerspeicher_bestimmt_die_art(modul):

@@ -73,6 +73,12 @@ def test_gleiche_namen_tragen_die_knotennummer(anlage):
     assert namen["/1/17/1"] == "WFBPK (Knoten 17)"
 
 
+def test_ein_teil_ohne_jeden_namen_heisst_nach_seiner_bauart(anlage):
+    """Sonst stünde in den Reparaturen nur die Adresse `/1/18/0`."""
+    namenlos = {"nodeId": 18, "name": "-", "functions": [{"fctId": 0, "fctType": 9, "name": "-"}]}
+    assert anlage._teilnamen_lesen([namenlos]) == {"/1/18/0": "BioWIN Pelletskessel"}
+
+
 def test_die_knotennummer_folgt_der_sprache(anlage):
     zwilling = {"nodeId": 17, "name": "WFBPK", "functions": [{"fctId": 1, "fctType": 16}]}
     anlage.sprache = "en"
