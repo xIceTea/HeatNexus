@@ -10,57 +10,60 @@
 #include "esp_netif.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "leitung.h"
 #include "mdns.h"
+#include "netz.h"
 #include "server.h"
 
-enum { OHNE_NETZ_US = 180 * 1000000, NEU_US = 5 * 1000000, NEU_SELTEN_US = 60 * 1000000 };
+enum { TAKT_US = 500000 };
 
 static wlan_stand s_stand;
-static bool s_eingerichtet;
+static netz s_netz;
+static SemaphoreHandle_t s_schutz;
 static esp_netif_t *s_eigenes;
-static esp_timer_handle_t s_neu, s_ohne_netz;
+static esp_timer_handle_t s_takt;
 
-static void eigenes_netz(bool an)
+static bool eigenes_netz(bool an)
 {
-    if (s_stand.eigenes_netz == an) {
-        return;
-    }
     if (esp_wifi_set_mode(an ? WIFI_MODE_APSTA : WIFI_MODE_STA) != ESP_OK) {
-        return;
+        return false;
     }
-    s_stand.eigenes_netz = an;
     if (an) {
         esp_netif_ip_info_t ip = {};
         esp_netif_get_ip_info(s_eigenes, &ip);
         printf("Zum Einrichten mit dem WLAN %s verbinden, dann http://" IPSTR " öffnen\n", s_stand.name,
                IP2STR(&ip.ip));
     }
+    return true;
 }
 
-static void ohne_netz(void *ctx) { eigenes_netz(true); }
-static void neu_verbinden(void *ctx) { esp_wifi_connect(); }
+static void takt(void *ctx)
+{
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
+    netz_tat tat = netz_faellig(&s_netz, leitung_uhr());
+    if (tat != NETZ_NICHTS) {
+        bool gelungen = tat == NETZ_ANMELDEN ? esp_wifi_connect() == ESP_OK : eigenes_netz(tat == NETZ_OEFFNEN);
+        netz_getan(&s_netz, leitung_uhr(), tat, gelungen);
+    }
+    xSemaphoreGive(s_schutz);
+}
 
 static void ereignis(void *ctx, esp_event_base_t art, int32_t nr, void *daten)
 {
-    if (art == WIFI_EVENT && nr == WIFI_EVENT_STA_START && s_eingerichtet) {
-        esp_wifi_connect();
-    } else if (art == WIFI_EVENT && nr == WIFI_EVENT_STA_DISCONNECTED && s_eingerichtet) {
-        if (s_stand.verbunden || !esp_timer_is_active(s_ohne_netz)) {
-            esp_timer_stop(s_ohne_netz);
-            esp_timer_start_once(s_ohne_netz, OHNE_NETZ_US);
-        }
-        s_stand.verbunden = false;
-        esp_timer_stop(s_neu);
-        /* Jeder Versuch wechselt den Kanal und würfe Geräte aus dem eigenen Netz. */
-        esp_timer_start_once(s_neu, s_stand.eigenes_netz ? NEU_SELTEN_US : NEU_US);
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
+    if (art == WIFI_EVENT && nr == WIFI_EVENT_STA_DISCONNECTED) {
+        netz_getrennt(&s_netz, leitung_uhr());
+    } else if (art == IP_EVENT && nr == IP_EVENT_STA_LOST_IP) {
+        netz_ohne_adresse(&s_netz, leitung_uhr());
     } else if (art == IP_EVENT && nr == IP_EVENT_STA_GOT_IP) {
         const ip_event_got_ip_t *ip = daten;
         snprintf(s_stand.adresse, sizeof s_stand.adresse, IPSTR, IP2STR(&ip->ip_info.ip));
-        s_stand.verbunden = true;
-        esp_timer_stop(s_ohne_netz);
-        eigenes_netz(false);
+        netz_adresse(&s_netz);
         printf("Verbunden: http://%s\n", s_stand.adresse);
     }
+    xSemaphoreGive(s_schutz);
 }
 
 static void namen_bekanntgeben(void)
@@ -80,7 +83,10 @@ void wlan_starten(void)
     char passwort[65] = "";
     ESP_ERROR_CHECK(esp_read_mac(mac, ESP_MAC_WIFI_STA));
     snprintf(s_stand.name, sizeof s_stand.name, "heatnexus-lon-%02x%02x", mac[4], mac[5]);
-    s_eingerichtet = einstellungen_wlan(s_stand.ssid, passwort);
+    bool eingerichtet = einstellungen_wlan(s_stand.ssid, passwort);
+    netz_beginnen(&s_netz, leitung_uhr(), eingerichtet);
+    s_schutz = xSemaphoreCreateMutex();
+    assert(s_schutz);
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -89,12 +95,9 @@ void wlan_starten(void)
     ESP_ERROR_CHECK(esp_netif_set_hostname(netz, s_stand.name));
     ESP_ERROR_CHECK(esp_wifi_init(&start));
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
-    esp_timer_create_args_t neu = {.callback = neu_verbinden, .name = "wlan"};
-    esp_timer_create_args_t ohne = {.callback = ohne_netz, .name = "ohne_netz"};
-    ESP_ERROR_CHECK(esp_timer_create(&neu, &s_neu));
-    ESP_ERROR_CHECK(esp_timer_create(&ohne, &s_ohne_netz));
-    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, ereignis, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, ereignis, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ereignis, NULL));
+    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_LOST_IP, ereignis, NULL));
 
     /* Das eigene Netz bekommt Name und Passwort, bevor es zum ersten Mal aufgeht. */
     wifi_config_t ap = {.ap = {.max_connection = 2, .authmode = WIFI_AUTH_WPA2_PSK, .channel = 1}};
@@ -105,22 +108,27 @@ void wlan_starten(void)
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     /* Nur wer am USB-Anschluss sitzt, liest das; ohne dieses Passwort beginnt keine Einrichtung. */
     printf("\n%s, Benutzer: admin, Passwort: %s\n\n", s_stand.name, einstellungen_passwort());
-    if (s_eingerichtet) {
+    if (eingerichtet) {
         /* Beide Felder dürfen ohne Nullzeichen voll sein. */
         memcpy(sta.sta.ssid, s_stand.ssid, strlen(s_stand.ssid));
         memcpy(sta.sta.password, passwort, strlen(passwort));
         ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &sta));
-    } else {
-        eigenes_netz(true);
     }
     ESP_ERROR_CHECK(esp_wifi_start());
     esp_wifi_set_ps(WIFI_PS_NONE);
     namen_bekanntgeben();
+    esp_timer_create_args_t regelmaessig = {.callback = takt, .name = "wlan"};
+    ESP_ERROR_CHECK(esp_timer_create(&regelmaessig, &s_takt));
+    ESP_ERROR_CHECK(esp_timer_start_periodic(s_takt, TAKT_US));
 }
 
 wlan_stand wlan_lesen(void)
 {
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
     wlan_stand s = s_stand;
+    s.verbunden = s_netz.verbunden;
+    s.eigenes_netz = s_netz.eigenes;
+    xSemaphoreGive(s_schutz);
     wifi_ap_record_t ap;
     if (s.verbunden && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
         s.signal = ap.rssi;
