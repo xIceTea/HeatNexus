@@ -17,7 +17,7 @@ sprache: de
 | Die Bridge bleibt „Nicht erreichbar“ | Netzteil kurz ziehen, wieder einstecken und einige Minuten warten. Ist die Bridge danach weder im Router noch als eigenes WLAN zu sehen, ein anderes Netzteil nehmen. Hilft das nicht, die [Bridge ersetzen](einstellungen#sichern-und-bridge-ersetzen). |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
-| „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
+| „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Hilft das nicht, nennt die Seite der Bridge den genauen Grund, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
 | Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
 | „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Im Router einschalten oder die Bridge näher heranrücken. |
 | „Die Anmeldung bei … ist fehlgeschlagen“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
@@ -34,7 +34,7 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. |
 | „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. |
-| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
+| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Eine zweite Bridge von der Fachkraft abklemmen lassen, dann den Sender einschalten. Gibt es keine zweite, den Sender ausgeschaltet lassen und in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nachfragen. Geräte der Heizung bleiben angeschlossen. |
 | „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
 | „Keine Geräte gefunden“ | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen lassen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose herunterladen“. Passwörter und Seriennummern stehen darin nicht. |

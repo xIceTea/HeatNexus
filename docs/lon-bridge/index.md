@@ -42,7 +42,7 @@ Jeder dieser Punkte kann das Vorhaben beenden:
 
 ## Voraussetzungen
 
-- [Bauteile](bridge#esp32-board), Lötkolben und der Anschlussplan deines Kessels
+- [Bauteile](bridge#esp32-board), Lötkolben, Multimeter und der Anschlussplan deines Kessels
 - Am Kessel: eine Steckdose und WLAN mit 2,4 GHz
 - Ein Computer mit Chrome, Edge oder Firefox ab 151 und ein USB-Kabel, das auch Daten überträgt
 - HeatNexus ist in Home Assistant [installiert](../EINRICHTUNG#installation)

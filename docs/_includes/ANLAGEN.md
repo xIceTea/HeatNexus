@@ -5,6 +5,9 @@ Nötig sind ein **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwerkanschluss un
 [Passwort der Steuerung](EINRICHTUNG#welches-passwort). Öffne `http://<IP der Anlage>` im
 Browser. Erscheint die Weboberfläche, kann HeatNexus die Anlage lesen.
 
+Kessel ohne Netzwerkanschluss haben oft einen LON-Bus, den die [LON-Bridge](lon-bridge/) mitlesen soll. Sie ist noch an
+keiner Heizung erprobt.
+
 „Unterstützt“ heißt: an echten Anlagen geprüft. Das gilt für die Baureihe, nicht für jede
 Ausführung einzeln. „Vorbereitet“ heißt: HeatNexus erkennt das Gerät mit Namen, Einheiten
 und Auswahlwerten, geprüft ist es noch an keiner Anlage.

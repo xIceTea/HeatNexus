@@ -2737,7 +2737,7 @@
   "LON-Bus wird nicht unterstützt": "LON-bus wordt niet ondersteund",
   "Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.": "Hij werkt met 78 kbit/s. De bridge kan daar alleen meeluisteren en geen waarden opvragen.",
   "Busadresse doppelt vergeben": "Busadres dubbel gebruikt",
-  "Ein anderes Gerät am LON-Bus hat dieselbe Adresse. Eine Fachkraft muss es abklemmen. Danach den Sender auf der Seite der Bridge wieder einschalten.": "Een ander apparaat op de LON-bus heeft hetzelfde adres. Een vakman moet het loskoppelen. Schakel daarna de zender weer in op de pagina van de bridge.",
+  "Eine zweite Bridge muss eine Fachkraft abklemmen, danach den Sender wieder einschalten. Ohne zweite Bridge bleibt er aus. Geräte der Heizung bleiben angeschlossen.": "Een tweede bridge moet door een vakman worden losgekoppeld, schakel daarna de zender weer in. Laat hem uit als er geen tweede bridge is. Apparaten van de verwarming blijven aangesloten.",
   "Fehler beim Senden": "Fout bij het zenden",
   "Die Bridge hat den Sender abgeschaltet. Netzteil der Bridge ziehen und erst wieder einstecken, wenn eine Fachkraft die Verdrahtung geprüft hat.": "De bridge heeft de zender uitgeschakeld. Trek de stekker van de bridge eruit en steek hem pas weer in als een vakman de bedrading heeft gecontroleerd.",
   "Nicht erreichbar": "Niet bereikbaar",

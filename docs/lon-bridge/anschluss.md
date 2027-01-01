@@ -19,9 +19,10 @@ Halte den Anschlussplan des Kessels und Name und Passwort der Bridge bereit.
   Frosttag. Läuft die Heizung damit normal, darf er am ESP32-Board eingeschaltet
   bleiben.
 - **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder
-  aus, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, bleibt der Sender aus.
-- **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge und starte die
-  Heizung neu. Bleibt die Störung, muss die Fachkraft die Bridge vom Bus nehmen.
+  aus, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, lass den Sender aus.
+- **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge. Geh dann
+  nach der Bedienungsanleitung des Kessels vor. Schalte ihn nicht stromlos, solange er brennt. Bleibt die Störung, muss
+  die Fachkraft die Bridge vom Bus nehmen.
 - **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Kläre das vorher mit
   Windhager oder dem Heizungsbauer.
 - **Nur im Heimnetz:** Die Bridge überträgt unverschlüsselt. Gib sie nicht im Router nach außen frei.
@@ -52,17 +53,18 @@ sie nicht.
 {: #anschliessen}
 
 1. Frag vor dem Termin bei Windhager, ob der Widerstand mit 120 Ω bei deinem Kessel heraus muss. Ist das nicht geklärt,
-   schließe die Bridge nicht an.
+   schließe die Bridge nicht an. Frag auch, ob er wieder hinein muss, wenn die Bridge später wegkommt.
 2. Schalte den Kessel an seiner Bedienung aus und warte, bis der Ausbrand beendet ist. Das dauert je nach Kessel bis zu einer
    Stunde, seine Bedienungsanleitung beschreibt den Ablauf.
 3. Schalte die Heizung stromlos, sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Ziehe auch
    das Netzteil der Bridge.
 4. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, schließe die Bridge nicht an.
-5. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
-6. Schließe die Verkleidung des Kessels.
-7. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
-8. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
+5. Muss der Widerstand laut Windhager heraus, entfernt ihn die Fachkraft jetzt. Bewahre ihn beim Kessel auf.
+6. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
+7. Schließe die Verkleidung des Kessels.
+8. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
+9. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
 
 ## Sender einschalten
 

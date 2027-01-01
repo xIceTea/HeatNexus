@@ -43,7 +43,7 @@ Each of these points can end the project:
 
 ## Requirements
 
-- [Parts](bridge#esp32-board), a soldering iron and the wiring diagram of your boiler
+- [Parts](bridge#esp32-board), a soldering iron, a multimeter and the wiring diagram of your boiler
 - At the boiler: a socket and 2.4 GHz Wi-Fi
 - A computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data
 - HeatNexus is [installed](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md) in Home Assistant

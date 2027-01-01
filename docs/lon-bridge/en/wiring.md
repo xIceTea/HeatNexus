@@ -20,8 +20,9 @@ Have the wiring diagram of the boiler and the name and password of the bridge re
   ESP32 board.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit. Turn the transmitter off again
   before you leave. If the COMMU module has not been converted, leave the transmitter off.
-- **If in doubt, unplug it.** If the heating system reports a fault, unplug the power supply of the bridge and restart
-  the heating system. If the fault remains, the qualified person has to take the bridge off the bus.
+- **If in doubt, unplug it.** If the heating system reports a fault, unplug the power supply of the bridge. Then
+  follow the operating manual of the boiler. Do not cut its power while it is burning. If the fault remains, the
+  qualified person has to take the bridge off the bus.
 - **Warranty:** modifications by unauthorised companies can void the warranty. Ask Windhager or your heating
   engineer first.
 - **Home network only:** the bridge transmits without encryption. Do not make it reachable from the internet.
@@ -52,17 +53,18 @@ tried out.
 ## Connect
 
 1. Before the appointment, ask Windhager whether the 120 Ω resistor has to be removed on your boiler. Do not connect the
-   bridge until this is clear.
+   bridge until this is clear. Also ask whether it has to go back in if the bridge is removed later.
 2. Turn the boiler off at its control panel and wait until burnout has finished. This takes up to an hour depending on the
    boiler; its operating manual describes the procedure.
 3. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
    the power supply of the bridge as well.
 4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
    outside, do not connect the bridge.
-5. Connect the three wires as drawn. The 12 V terminal stays empty.
-6. Close the casing of the boiler.
-7. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
-8. Turn the heating system on and check that it starts without a fault.
+5. If Windhager says the resistor has to be removed, the qualified person removes it now. Keep it near the boiler.
+6. Connect the three wires as drawn. The 12 V terminal stays empty.
+7. Close the casing of the boiler.
+8. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
+9. Turn the heating system on and check that it starts without a fault.
 
 ## Turn the transmitter on
 
