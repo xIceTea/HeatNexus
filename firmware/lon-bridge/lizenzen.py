@@ -30,10 +30,12 @@ def lizenzen(bau: Path) -> str:
     """Alle Texte eines Baus, gleiche nur einmal, jeweils mit den Bausteinen, für die sie gelten."""
     texte: dict[str, set[str]] = defaultdict(set)
     gleich: dict[str, str] = {}
+    # Der Bau nennt seinen Ort selbst: Er kann aus einer Kopie des Projekts stammen.
+    projekt = json.loads((bau / "project_description.json").read_text("utf-8"))["project_path"]
     for ordner, karte in ((bau, None), (bau / "bootloader", "bootloader.map")):
         angaben = json.loads((ordner / "project_description.json").read_text("utf-8"))
         karte = karte or f"{angaben['project_name']}.map"
-        for baustein, text in _bausteine(ordner, ordner / karte, angaben):
+        for baustein, text in _bausteine(ordner, ordner / karte, angaben, Path(projekt)):
             # Dieselben Worte mit anderem Umbruch sind derselbe Text.
             texte[gleich.setdefault(" ".join(text.split()), text.strip())].add(baustein)
     teile = [
@@ -45,10 +47,9 @@ def lizenzen(bau: Path) -> str:
     return "\n\n".join(teile) + "\n"
 
 
-def _bausteine(ordner: Path, karte: Path, angaben: dict):
+def _bausteine(ordner: Path, karte: Path, angaben: dict, eigen: Path):
     """Je enthaltenem Objekt Name und Lizenztext."""
     idf = Path(angaben["idf_path"])
-    eigen = Path(__file__).resolve().parent
     quellen = _quellen(ordner)
     for archiv, objekt in sorted(_enthalten(karte.read_text("utf-8", "replace"))):
         if not archiv.startswith("esp-idf/"):
