@@ -82,6 +82,45 @@ NAMEN: dict[str, str] = {
     "43/26": "Solltemperatur Brennkammer",
     "50/8": "WEZ Verfügbar",
     "50/9": "WEZ Freigabe",
+    # Ohne Namen in der Gerätetabelle. „Brennkammertemperatur“ heißt schon der Messwert, den das
+    # Schaubild am Namen erkennt; der um die Kesseltemperatur bereinigte Wert `43/12` heißt deshalb anders.
+    "20/100": "EnergyHold Heizkreis",
+    "20/101": "EnergyHold Warmwasser",
+    "20/117": "EnergyHold Kaskadenstatus",
+    "39/60": "Solltemperatur Kesselregler",
+    "39/77": "Zustand Saugzuführung",
+    "39/99": "Kaskade Kessel-Solltemperatur",
+    "39/102": "Kaskade Wärmeanforderung",
+    "39/111": "Spannung Analogeingang",
+    "43/2": "Brennstoffmenge bis Hauptreinigung",
+    "43/6": "Brennraum-Unterdruck bei Fehler",
+    "43/8": "Soll-Brennstoffmenge",
+    "43/9": "PWM Förderschnecke",
+    "43/12": "Temperatur Brennkammer kompensiert",
+    "43/13": "Fördermenge berechnet Minimum",
+    "43/14": "Fördermenge berechnet Maximum",
+    "43/15": "Brennstoffmenge Reinigung berechnet",
+    "43/16": "Brennstoffmenge seit letzter Reinigung",
+    "43/17": "Brennstoffmenge bis Reinigung",
+    "43/33": "Anzahl Sonden",
+    # Kein reiner Erfolgszähler: Auch eine fehlgeschlagene Befüllung erhöht ihn.
+    "43/52": "Anzahl Befüllungen Sonde 1",
+    "43/53": "Anzahl Befüllungen Sonde 2",
+    "43/54": "Anzahl Befüllungen Sonde 3",
+    "43/55": "Anzahl Befüllungen Sonde 4",
+    "43/56": "Anzahl Befüllungen Sonde 5",
+    "43/57": "Anzahl Befüllungen Sonde 6",
+    "43/58": "Anzahl Befüllungen Sonde 7",
+    "43/59": "Anzahl Befüllungen Sonde 8",
+    "43/68": "Fehlgeschlagene Befüllungen Sonde 1",
+    "43/69": "Fehlgeschlagene Befüllungen Sonde 2",
+    "43/70": "Fehlgeschlagene Befüllungen Sonde 3",
+    "43/71": "Fehlgeschlagene Befüllungen Sonde 4",
+    "43/72": "Fehlgeschlagene Befüllungen Sonde 5",
+    "43/73": "Fehlgeschlagene Befüllungen Sonde 6",
+    "43/74": "Fehlgeschlagene Befüllungen Sonde 7",
+    "43/75": "Fehlgeschlagene Befüllungen Sonde 8",
+    "43/93": "Netzfrequenz",
 }
 
 # An Anlagen mit mehreren Kesseln stellt das Bediengerät diese Werte selbst ein und hält sie gleich.
@@ -155,7 +194,7 @@ ENTITAETEN: list[dict] = [
         "platform": "sensor",
         "unit": "h",
         "state_class": "measurement",
-        "icon": "mdi:broom",
+        "icon": "mdi:vacuum",
     },
     {
         "oid": "/20/63/0",
@@ -226,24 +265,59 @@ ENTITAETEN: list[dict] = [
     *quittung.tasten(quittung.BIOWIN),
 ]
 
+# Diese Kessel zählen den Brennstoff bis zur Pflege und zeigen ihn als Stunden bei fester Leistung.
+# Wo eine Software doch Betriebsstunden zählt, ist das gelernte Verhältnis 1.
+_nach_menge = ("1403", "1407", "140a", "140b", "140c", "1415")
+
 # Was der Befund auswertet. Die Intervalle der Restzähler hängen von Kesselgröße und Ausführung
 # ab; nach der Meldung „Wartung“ nennen die Windhager-Anleitungen drei Monate Frist.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/9/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/23/103/0",
+        "/2/80/0",
+        "/2/81/0",
+    ),
     "pflege": (
-        {"art": "reinigung", "weise": "zaehler", "adresse": "/20/61/0"},
-        {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/20/62/0"},
-        # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
+        {
+            "art": "reinigung",
+            "weise": "zaehler",
+            "adresse": "/20/61/0",
+            "nach_menge": _nach_menge,
+        },
+        {
+            "art": "hauptreinigung",
+            "weise": "zaehler",
+            "adresse": "/20/62/0",
+            "nach_menge": _nach_menge,
+        },
+        # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",
             "weise": "zaehler",
             "adresse": "/20/63/0",
             "frist_monate": 3,
-            "turnus_monate": 12,
             "schalter": "/40/28/0",
+            "nach_menge": _nach_menge,
         },
         # `43/95` Brennstoffmenge bis Ascheaustragung zählt in kg herunter.
         {"art": "ascheaustragung", "weise": "selbst", "adresse": "/43/95/0"},
-        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
+        # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.
+        {
+            "art": "kaminkehrer",
+            "weise": "ereignis",
+            "adresse": "/2/59/0",
+            "restlaufzeit": "/9/90/0",
+        },
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # Ab Werk führt die BioWIN den Brennstoffverbrauch gesamt in Tonnen.

@@ -290,7 +290,8 @@ async def test_was_die_automatik_liest_bleibt_im_schongang_schnell(name):
     gefunden = [f"{p}{a}" for p in heizkreise for a in ABRUF if f"{p}{a}" in klassen]
     assert any(oid.endswith("/1/2/0") for oid in gefunden)
     for oid in gefunden:
-        assert klassen[oid] == "fast", oid
+        # `3/53` Absenkbetrieb ändert nur der Nutzer; er kostet im Schongang keine zusätzliche Anfrage.
+        assert klassen[oid] == ("slow" if oid.endswith("/3/53/0") else "fast"), oid
 
 
 def test_automatikwerte_bleiben_im_schongang_nur_am_heizkreis_schnell():
@@ -482,6 +483,13 @@ async def test_nach_der_betriebswahl_des_kessels_wird_die_betriebsart_mitgelesen
     """Die Auswahl zeigt `2/59` Betriebsart; ohne Nachlesen stünde dort nach dem Schreiben der alte Stand."""
     client = await anlage(name)
     assert "/1/60/0/2/59/0" in client.mitzulesen("/1/60/0/9/75/0", "0")[1]
+
+
+async def test_nach_der_bestaetigten_reinigung_wird_der_restzaehler_mitgelesen():
+    """Ohne Nachlesen von `20/61` Laufzeit bis Reinigung wartet das Panel vergeblich auf den neuen Stand."""
+    client = await anlage("biowin-1403")
+    praefix = next(oid for oid in client.abrufplan if oid.endswith("/20/61/0"))[: -len("/20/61/0")]
+    assert f"{praefix}/20/61/0" in client.mitzulesen(f"{praefix}/14/74/0", "1")[1]
 
 
 async def test_der_plan_folgt_jeder_an_und_abmeldung():

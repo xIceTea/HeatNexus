@@ -48,7 +48,7 @@ def lauf(mw, gedaechtnis_bleibt=False, messblock=None):
             self.geleert = 0
             self._messwoche_laden({"messblock": messblock})
 
-        async def _zuruecknehmen(self):
+        async def _nachgelesen_zuruecknehmen(self, _jetzt):
             # Wie die Laufzeit: Erfolg leert das Gedächtnis, Ablehnung lässt „Nur Warmwasser“ stehen.
             self.zurueck += 1
             if not gedaechtnis_bleibt:

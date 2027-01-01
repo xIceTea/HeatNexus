@@ -54,6 +54,7 @@ KANNFELDER = (
     "VERBRAUCHER_ABSTAND",
     "ROLLEN",
     "MODELLE_JE_KLASSE",
+    "BRENNERPHASEN_JE_KLASSE",
     "RUNDINSTRUMENTE",
     "NUR_ANZEIGE",
     "NUR_LESEN_AUF_ZEIT",
@@ -61,6 +62,7 @@ KANNFELDER = (
     "AUS_STOERSPEICHER",
     "STATUSZEILEN",
     "BEHAELTER",
+    "OHNE_BEHAELTER",
     "FUELLGRAD",
     "BEDINGUNGEN",
     "TABELLEN",
@@ -145,6 +147,20 @@ def modell(fct_type: object, klasse: str | None = None) -> str | None:
     if fct_type in _KESSEL_AUS_FINGERABDRUCK and klasse in LON_KESSEL:
         return LON_KESSEL[klasse]
     return MODELLE.get(fct_type)
+
+
+# So meldet die Steuerung eine Funktion oder einen Knoten ohne Namen.
+OHNE_NAMEN = frozenset(("", "-"))
+
+
+def funktionsname(
+    funktion: dict, klasse: str | None = None, uebersetzt: Callable[[str], str] = str
+) -> str:
+    """Der Name einer Funktion aus `/1`; ohne eigenen Namen ihre Bauart, sonst leer."""
+    name = str(funktion.get("name") or "").strip()
+    if name not in OHNE_NAMEN:
+        return name
+    return uebersetzt(modell(funktion.get("fctType"), klasse) or "")
 
 
 # Reihenfolge der Abschnitte in Dashboard und Oberfläche, dem Weg der Wärme
@@ -333,8 +349,19 @@ WAEHLBAR: dict[int, dict[str, tuple[int, ...]]] = {
 BEHAELTER: dict[int, str] = {
     m.FCT_TYPE: m.BEHAELTER for m in MODULE if getattr(m, "BEHAELTER", None)
 }
+# Bedingung für den Vorratsbehälter, im Satzformat von `satz_widerspricht`.
+OHNE_BEHAELTER: dict[int, dict] = {
+    m.FCT_TYPE: m.OHNE_BEHAELTER for m in MODULE if getattr(m, "OHNE_BEHAELTER", None)
+}
 FUELLGRAD: dict[int, str] = {
     m.FCT_TYPE: m.FUELLGRAD for m in MODULE if getattr(m, "FUELLGRAD", None)
+}
+
+# Brennerphasen, die an einer Geräteklasse etwas anderes heißen als in `BRENNERPHASEN`.
+BRENNERPHASEN_JE_KLASSE: dict[str, dict[int, str]] = {
+    klasse: phasen
+    for m in MODULE
+    for klasse, phasen in getattr(m, "BRENNERPHASEN_JE_KLASSE", {}).items()
 }
 
 # Was der Befund je Baureihe auswertet: Pflege, Abgaswächter, Brennstoff, Wärmepumpe.

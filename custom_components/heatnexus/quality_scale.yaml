@@ -10,13 +10,15 @@
 rules:
   # ---------------------------------------------------------------- Bronze
   action-setup: done
-  appropriate-polling: done
+  appropriate-polling:
+    status: done
+    comment: >-
+      Die Einrichtung fragt nicht nach dem Takt. In den Optionen lässt er sich
+      ändern, weil die Steuerungen verschieden schnell antworten.
   brands: done
   common-modules: done
   config-flow: done
-  config-flow-test-coverage:
-    status: todo
-    comment: Der Einrichtungsdialog ist geprüft, aber nicht vollständig.
+  config-flow-test-coverage: done
   dependency-transparency: done
   docs-actions: done
   docs-high-level-description: done
@@ -83,8 +85,8 @@ rules:
     status: todo
     comment: >-
       Die Namen kommen in der gewählten Sprache aus der Geräte-Datenbank, nicht
-      aus Übersetzungsschlüsseln. Nur die Entitäten der Automatik tragen einen
-      Übersetzungsschlüssel.
+      aus Übersetzungsschlüsseln. Übersetzungsschlüssel tragen vor allem die
+      Entitäten der Automatik, der Auswertung und des Brennstoffs.
   exception-translations: done
   icon-translations:
     status: todo
@@ -108,9 +110,9 @@ rules:
   inject-websession:
     status: todo
     comment: >-
-      Die Sitzung wird selbst angelegt, weil sie eine eigene
-      Digest-Anmeldung und einen eigenen, engen Verbindungspool braucht.
-      Über async_create_clientsession ginge beides ebenfalls.
+      Die Sitzung wird selbst angelegt, weil sie einen eigenen, engen
+      Verbindungspool braucht. async_create_clientsession setzt immer den
+      gemeinsamen Pool von Home Assistant ein und nimmt keinen anderen an.
   strict-typing:
     status: todo
     comment: Typangaben sind verbreitet, aber nicht vollständig.

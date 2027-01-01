@@ -36,14 +36,16 @@ BEZUG_TAGE = 2
 
 
 def deltas(tage: list[dict[str, Any]], feld: str) -> list[float | None]:
-    """Tageszuwachs eines Zählers; Rücksprung oder unmöglicher Zuwachs zählt als Lücke."""
+    """Tageszuwachs eines Zählers; Rücksprung, unmöglicher Zuwachs und fehlende Tage davor sind Lücken."""
     werte: list[float | None] = []
-    vorher = None
+    vorher = zuletzt = None
     for t in tage:
-        jetzt = t.get(feld)
-        delta = None if jetzt is None or vorher is None else jetzt - vorher
+        jetzt, tag = t.get(feld), date.fromisoformat(t["datum"])
+        folgt = zuletzt is not None and (tag - zuletzt).days == 1
+        delta = None if jetzt is None or vorher is None or not folgt else jetzt - vorher
         werte.append(delta if delta is not None and 0 <= delta <= MAX_JE_TAG[feld] else None)
-        vorher = jetzt if jetzt is not None else vorher
+        if jetzt is not None:
+            vorher, zuletzt = jetzt, tag
     return werte
 
 
@@ -184,7 +186,9 @@ def laufzeit(
     angaben["ausbrand_min"] = dauer_median(laeufe or {}, "ausbrand")
     angaben["anteil_kurz"] = _anteil_kurz(angaben["laeufe"], laeufe or {})
     if not starts:
-        return form.Befund("laufzeit", form.SAMMELT, angaben=angaben)
+        return form.Befund(
+            "laufzeit", form.SAMMELT, angaben=angaben, grund=None if fenster else "heiztage"
+        )
     stufe = form.stufe(len(fenster), **LAUFZEIT_STUFEN)
     wert = round(stunden / starts, 1)
     kurz = grenze_h is not None and stufe != form.SAMMELT and wert < grenze_h
@@ -265,6 +269,15 @@ def _gerade(punkte: list[list[float]], heizgrenze: float | None) -> float | None
     return steigung if steigung > 0 else None
 
 
+def _ohne_waerme(tage: list[dict[str, Any]], nenn: float | None) -> form.Befund:
+    """Ohne Tageswärme nennt der Grund genau das, was fehlt; der erste volle Tag kommt von selbst."""
+    if not nenn:
+        return form.fehlt("energie", "nennleistung")
+    if tage and not any(t.get("stunden") for t in tage):
+        return form.fehlt("energie", "energie")
+    return form.Befund("energie", form.SAMMELT, grund="volltag")
+
+
 def energie(
     tage: list[dict[str, Any]], grenze: float, heizgrenze: float | None, nenn: float | None = None
 ) -> form.Befund:
@@ -274,7 +287,7 @@ def energie(
     """
     roh = [t for t in tage if t.get("kwh") is not None and t.get("at") is not None]
     if not roh:
-        return form.fehlt("energie", "energie")
+        return _ohne_waerme(tage, nenn)
     belegt = belegte_waerme({t["datum"]: t for t in tage}, nenn)
     mit_kwh = [t for t in roh if t["datum"] in belegt]
     sommer = [t["kwh"] for t in mit_kwh if not t.get("heiztag") and t["at"] >= SOCKEL_AT]
@@ -282,7 +295,8 @@ def energie(
     angaben: dict[str, Any] = {"punkte": punkte, "gerade": _gerade(punkte, heizgrenze)}
     angaben["sockel"] = None
     if len(sommer) < SOCKEL_MIN_TAGE:
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        stand = form.fortschritt(len(sommer), SOCKEL_MIN_TAGE, "sommertage")
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, fortschritt=stand)
     sockel = mean(sommer)
     fenster = [t for t in mit_kwh if gradtage.gradtag(t["at"], grenze) > 0][-FENSTER:]
     gt = sum(gradtage.gradtag(t["at"], grenze) for t in fenster)
@@ -297,9 +311,10 @@ def energie(
         # Genug Heiztage, aber keiner unter der Rechengrenze: Das Tagesmittel außen ist zu hoch.
         if len(heiztage) >= ENERGIE_VORLAEUFIG:
             return replace(form.fehlt("energie", "aussen"), angaben=angaben)
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        stand = form.fortschritt(len(heiztage), ENERGIE_VORLAEUFIG, "heiztage")
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, fortschritt=stand)
     wert = round((sum(t["kwh"] for t in fenster) - sockel * len(fenster)) / gt, 1)
     if wert <= 0:
-        return form.Befund("energie", form.SAMMELT, angaben=angaben)
+        return form.Befund("energie", form.SAMMELT, angaben=angaben, grund="sockel")
     stufe = form.stufe(len(heiztage), ENERGIE_VORLAEUFIG, ENERGIE_BELASTBAR)
     return form.Befund("energie", form.UNAUFFAELLIG, wert, "kWh/Kd", stufe, angaben)

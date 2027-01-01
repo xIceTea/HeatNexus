@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
+
+from homeassistant.util import dt as dt_util
 
 from ..ferienprogramm import URLAUB_BIS, ruht
 
@@ -29,6 +31,7 @@ LAUF_LUECKE = timedelta(minutes=15)
 # Höchstens so viele Umstellungen je Tag; mehr wäre ein Fehler im Vergleich, kein Bedienen.
 UMSTELLUNGEN_JE_TAG = 100
 MELDUNGEN_JE_TAG = 100
+NACHTRAEGE_MAX = 100
 # Ein Tag gehört zu einem Block der Messung, wenn so viele Stunden ihn tragen und keine einen anderen.
 BLOCK_STUNDEN = 20
 # Unbehagen in K·h zählt erst ab dieser Abweichung unter dem Ziel; kleinere liegen im Messrauschen.
@@ -375,6 +378,14 @@ class Archiv:
         self.meldungen_seit: str | None = None
         # Je Kessel der letzte `2/0` Alarmcode, nur ohne Störspeicher.
         self.alarmcodes: dict[str, int] = {}
+        # Je Adresse eines Gesamtzählers die Nachträge `{zeit, benutzer, vorher, sprung, kennung}`, der
+        # neueste zuletzt. `begonnen` hält eine offene Rücknahme fest, `zurueck` die erledigte;
+        # `verfallen` lässt sich nicht mehr zurücknehmen.
+        self.nachtraege: dict[str, list[dict[str, Any]]] = {}
+        # Je Zähler mit offenem Nachtrag der zuletzt gelesene Stand; fällt er, zählt der Zähler neu.
+        self.zaehlerstaende: dict[str, float] = {}
+        # Je Kesselknoten die letzten Aufnahmen bei einer Störung; die Logik steht in `momentaufnahme.py`.
+        self.momentaufnahmen: dict[str, list[dict[str, Any]]] = {}
         self._offen: dict[tuple[str, str], tuple[str, list[dict[str, Any]]]] = {}
         self.nachgerechnet: dict[str, int] = {}
 
@@ -412,6 +423,11 @@ class Archiv:
         codes = roh.get("alarmcodes")
         if isinstance(codes, dict):
             archiv.alarmcodes = {str(k): c for k, c in codes.items() if _ganzzahl(c)}
+        archiv.nachtraege = _nachtraege(roh.get("nachtraege"))
+        staende = roh.get("zaehlerstaende")
+        if isinstance(staende, dict):
+            archiv.zaehlerstaende = {str(a): s for a, s in staende.items() if _zahlen((s,))}
+        archiv.momentaufnahmen = _aufnahmen(roh.get("momentaufnahmen"))
         archiv.nachgerechnet = _nachrechenstand(roh.get("nachgerechnet"))
         archiv._lieferungen_kennzeichnen()
         if (roh.get("fassung") or 0) < FASSUNG:
@@ -465,6 +481,9 @@ class Archiv:
             "meldungen": self.meldungen,
             "meldungen_seit": self.meldungen_seit,
             "alarmcodes": self.alarmcodes,
+            "nachtraege": self.nachtraege,
+            "zaehlerstaende": self.zaehlerstaende,
+            "momentaufnahmen": self.momentaufnahmen,
         }
 
     def _quellen(self, art: str) -> tuple[dict, dict]:
@@ -712,8 +731,92 @@ class Archiv:
     def zaehler_setzen(self, kennung: str, tag: str, wert: float) -> None:
         self.brennstoff.setdefault(kennung, {}).setdefault("zaehler", {})[tag] = wert
 
+    def kesselwerte(self, kennung: str) -> dict[str, float]:
+        """Was die Anlage zuletzt zu Brennstoff, Heizwert und Leistung eines Kessels meldete, als Kopie."""
+        return dict(self.brennstoff.get(kennung, {}).get("kessel", {}))
+
+    def kesselwerte_setzen(self, kennung: str, werte: dict[str, float]) -> None:
+        self.brennstoff.setdefault(kennung, {})["kessel"] = dict(werte)
+
+    def offener_nachtrag(self, adresse: str) -> dict[str, Any] | None:
+        """Der neueste Nachtrag eines Zählers, der weder zurückgenommen noch verfallen ist."""
+        liste = self.nachtraege.get(adresse, [])
+        return next((n for n in reversed(liste) if _offen(n)), None)
+
+    def hoechster_stand(self, adresse: str) -> float | None:
+        """Der höchste bekannte Stand eines Zählers mit offenem Nachtrag; darunter zählt er neu."""
+        if (n := self.offener_nachtrag(adresse)) is None:
+            return None
+        nachgetragen = round(n["vorher"] + n["sprung"], 6)
+        return max(nachgetragen, self.zaehlerstaende.get(adresse, nachgetragen))
+
+    def _danach_nachgetragen(self, adresse: str) -> float:
+        """Was nach dem neuesten offenen Nachtrag dazukam und noch gilt, etwa zu kleine Beträge."""
+        summe = 0.0
+        for n in reversed(self.nachtraege.get(adresse, [])):
+            if _offen(n):
+                break
+            summe += 0 if "zurueck" in n else n["sprung"]
+        return summe
+
+    def begonnene_ruecknahme(self, adresse: str) -> dict[str, Any] | None:
+        """Der Nachtrag, dessen Rücknahme geschrieben, aber noch nicht geklärt ist."""
+        return next((n for n in self.nachtraege.get(adresse, []) if "begonnen" in n), None)
+
+    def nachtraege_schliessen(self, abgelaufen: Callable[[str, dict[str, Any]], bool]) -> bool:
+        """Offene Nachträge, deren Frist um ist, verfallen; ob es welche gab.
+
+        Eine begonnene Rücknahme bleibt; über sie entscheidet nur noch der gelesene Stand.
+        """
+        zu = [
+            n
+            for adresse, liste in self.nachtraege.items()
+            for n in liste
+            if _offen(n) and "begonnen" not in n and abgelaufen(adresse, n)
+        ]
+        for nachtrag in zu:
+            nachtrag["verfallen"] = True
+        return bool(zu)
+
+    def nachtrag_merken(self, adresse: str, nachtrag: dict[str, Any]) -> None:
+        """Einen Nachtrag festhalten; über der Höchstzahl fallen die ältesten heraus."""
+        liste = self.nachtraege.setdefault(adresse, [])
+        liste.append(nachtrag)
+        del liste[:-NACHTRAEGE_MAX]
+
+    def ruecknahme_beenden(self, adresse: str, zurueck: dict[str, Any] | None = None) -> None:
+        """Die begonnene Rücknahme gilt mit `zurueck` als erledigt; ohne ist der Nachtrag wieder offen."""
+        if nachtrag := self.begonnene_ruecknahme(adresse):
+            del nachtrag["begonnen"]
+            nachtrag |= zurueck or {}
+
+    def zaehler_fortschreiben(
+        self, adresse: str, stand: float | None, kennung: str | None, hoechstens: float
+    ) -> bool:
+        """Den gelesenen Stand fortschreiben; ob dabei offene Nachträge verfallen sind.
+
+        Das geschieht, wenn der Stand fällt, über `hoechstens` samt späterer eigener Nachträge steigt
+        oder die Entität eine andere Gerätekennung trägt.
+        """
+        letzter = self.hoechster_stand(adresse)
+        # Während einer Rücknahme darf der Stand fallen; über sie entscheidet der Client.
+        ungeklaert = stand is None or self.begonnene_ruecknahme(adresse) is not None
+        neu = (
+            not ungeklaert
+            and letzter is not None
+            and not letzter <= stand <= hoechstens + self._danach_nachgetragen(adresse)
+        )
+        verfallen = False
+        for n in filter(_offen, self.nachtraege.get(adresse, [])):
+            if neu or (kennung and (n.get("kennung") or kennung) != kennung):
+                n.pop("begonnen", None)
+                n["verfallen"] = verfallen = True
+        if not ungeklaert:
+            self.zaehlerstaende[adresse] = stand
+        return verfallen
+
     def kessel_verschieben(self, kessel: str, feld: str, sprung: float) -> None:
-        """Gespeicherte Stände eines Kesselzählers um einen Nachtrag heben; jeder Zuwachs bleibt."""
+        """Gespeicherte Stände eines Kesselzählers um einen Nachtrag verschieben; jeder Zuwachs bleibt."""
         offen = self._offen.get((KESSEL, kessel))
         eintraege = [
             *self.stunden_k.get(kessel, {}).values(),
@@ -722,14 +825,14 @@ class Archiv:
         ]
         for eintrag in eintraege:
             if isinstance(eintrag.get(feld), int | float):
-                eintrag[feld] = round(eintrag[feld] + sprung, 6)
+                eintrag[feld] = _verschoben(eintrag[feld], sprung)
 
     def brennstoff_verschieben(self, kennung: str, sprung: float) -> None:
-        """Gespeicherte Stände des Brennstoffzählers um einen Nachtrag heben."""
+        """Gespeicherte Stände des Brennstoffzählers um einen Nachtrag verschieben."""
         zaehler = self.brennstoff.get(kennung, {}).get("zaehler", {})
         for tag, wert in zaehler.items():
             if isinstance(wert, int | float):
-                zaehler[tag] = round(wert + sprung, 6)
+                zaehler[tag] = _verschoben(wert, sprung)
 
     def wp_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Die Tage einer Wärmepumpe, als Kopie."""
@@ -752,12 +855,18 @@ class Archiv:
     def wp_lauf_setzen(self, kennung: str, lauf: dict[str, dict[str, Any]]) -> None:
         self.wp_lauf[kennung] = {teil: dict(v) for teil, v in lauf.items()}
 
+    def kesseltag_bisher(self, kessel: str, heute: date) -> dict[str, dict[str, Any]]:
+        """Der laufende Tag aus seinen fertigen Stunden; ins Archiv kommt er erst nach Mitternacht."""
+        tag = heute.isoformat()
+        stunden = [v for k, v in sorted(self.stunden_k.get(kessel, {}).items()) if k[:10] == tag]
+        return {tag: _tag_kessel(stunden)} if stunden else {}
+
     def kosten_tage(self, kennung: str) -> dict[str, dict[str, Any]]:
         """Je Tag Wärme und Kosten eines Erzeugers, als Kopie."""
         return {tag: dict(v) for tag, v in self.kosten.get(kennung, {}).items()}
 
     def kuerzen(self, heute: date) -> None:
-        """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen."""
+        """Stunden älter als 60 Tage und Tage älter als 400 Tage entfernen; der Vorrat braucht mitunter mehr."""
         grenze_s = (heute - timedelta(days=STUNDEN_TAGE)).isoformat()
         grenze_t = (heute - timedelta(days=TAGE_TAGE)).isoformat()
         for quelle in (self.stunden_hk, self.stunden_k):
@@ -766,12 +875,54 @@ class Archiv:
         je_tag = (self.tage_hk, self.tage_k, self.abgas, self.wp, self.kosten)
         for quelle in (*je_tag, self.kessellauf, self.kesselzaehler):
             for kennung, eintraege in quelle.items():
-                quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze_t}
+                grenze = self._vorrat_ab(kennung, grenze_t) if quelle is self.tage_k else grenze_t
+                quelle[kennung] = {d: v for d, v in eintraege.items() if d >= grenze}
         self.umstellungen = {d: v for d, v in self.umstellungen.items() if d >= grenze_t}
         self.meldungen = {d: v for d, v in self.meldungen.items() if d >= grenze_t}
-        for eintrag in self.brennstoff.values():
+        for kennung, eintrag in self.brennstoff.items():
             if "zaehler" in eintrag:
-                eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze_t}
+                grenze = self._vorrat_ab(kennung, grenze_t)
+                eintrag["zaehler"] = {d: v for d, v in eintrag["zaehler"].items() if d >= grenze}
+
+    def _vorrat_ab(self, kennung: str, grenze: str) -> str:
+        """Der Vorrat ist die letzte Lieferung minus Verbrauch seither; ab ihr bleibt jeder Tag stehen."""
+        lager = self.lager(kennung)
+        seit = lager.get("seit") if lager.get("bestand") is not None else None
+        return min(grenze, seit) if seit else grenze
+
+
+def _verschoben(stand: float, sprung: float) -> float:
+    """Ein Stand unter dem zurückgenommenen Sprung wurde nie gehoben und bleibt, wie er ist."""
+    return round(stand + sprung, 6) if stand + sprung >= 0 else stand
+
+
+def _offen(nachtrag: dict[str, Any]) -> bool:
+    return "zurueck" not in nachtrag and "verfallen" not in nachtrag
+
+
+def _nachtraege(roh: Any) -> dict[str, list[dict[str, Any]]]:
+    """Nur Nachträge mit Zeit, Stand und positivem Sprung; alles andere verwerfen."""
+    if not isinstance(roh, dict):
+        return {}
+
+    def gueltig(n: Any) -> bool:
+        if not isinstance(n, dict) or not isinstance(n.get("zeit"), str):
+            return False
+        # Ohne Zeitzone ließe sich das Alter nicht berechnen.
+        if (zeit := dt_util.parse_datetime(n["zeit"])) is None or zeit.tzinfo is None:
+            return False
+        if "begonnen" in n:
+            b = n["begonnen"]
+            if not isinstance(b, dict) or len(_zahlen((b.get("stand"), b.get("ziel")))) < 2:
+                return False
+        zahlen = _zahlen((n.get("vorher"), n.get("sprung")))
+        return len(zahlen) == 2 and zahlen[0] >= 0 and zahlen[1] > 0
+
+    return {
+        str(a): [n for n in liste if gueltig(n)]
+        for a, liste in roh.items()
+        if isinstance(liste, list)
+    }
 
 
 def _zahlen_je(roh: Any) -> dict[str, dict[str, float]]:
@@ -829,6 +980,17 @@ def _meldungen(roh: Any) -> dict[str, list[list[Any]]]:
             e for e in liste if isinstance(e, list) and len(e) == 4 and _ganzzahl(e[2]) and e[1]
         ]
         for tag, liste in roh.items()
+        if isinstance(liste, list)
+    }
+
+
+def _aufnahmen(roh: Any) -> dict[str, list[dict[str, Any]]]:
+    """Aufnahmen je Kesselknoten; Unlesbares fällt weg."""
+    if not isinstance(roh, dict):
+        return {}
+    return {
+        str(knoten): [a for a in liste if isinstance(a, dict)]
+        for knoten, liste in roh.items()
         if isinstance(liste, list)
     }
 

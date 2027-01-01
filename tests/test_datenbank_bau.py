@@ -360,6 +360,56 @@ def test_eine_neue_nummer_uebernimmt_die_behebung_der_alten(generator):
     assert "behebung" not in tabelle["AL81"]
 
 
+def test_die_behebung_kommt_nur_zum_passenden_deutschen_text_in_die_sprache(generator):
+    tabellen = {
+        "de": {
+            "FE1": {"behebung": "Tür schließen."},
+            "FE2": {"behebung": "Neu gefasst."},
+            "FE3": {"text": "ohne Abhilfe"},
+        },
+        "en": {"FE1": {}, "FE2": {}, "FE3": {}},
+    }
+    fassungen = {"Tür schließen.": {"en": "Close the door."}, "Alt gefasst.": {"en": "Old."}}
+
+    assert generator.uebersetze_behebung(tabellen, fassungen) == ["FE2"]
+    assert tabellen["en"] == {"FE1": {"behebung": "Close the door."}, "FE2": {}, "FE3": {}}
+
+
+def test_eine_berichtigung_greift_nur_beim_bekannten_wortlaut(generator):
+    tabelle = {
+        "FE1": {"behebung": "Tür offnen."},
+        "FE2": {"behebung": "Neuer Wortlaut."},
+        "FE3": {"text": "ohne Abhilfe"},
+    }
+    korrekturen = {code: [["offnen", "öffnen"]] for code in ("FE1", "FE2", "FE3", "FE4")}
+
+    assert generator.berichtige_behebung(tabelle, korrekturen) == ["FE2"]
+    assert tabelle["FE1"]["behebung"] == "Tür öffnen."
+    assert tabelle["FE2"]["behebung"] == "Neuer Wortlaut."
+
+
+def test_die_ausgelieferten_texte_tragen_jede_berichtigung(generator):
+    texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
+    korrekturen = json.loads(generator.ABHILFE_KORREKTUREN.read_text(encoding="utf-8"))
+    for code, paare in korrekturen.items():
+        for wortlaut, eigene in paare:
+            assert eigene in texte[code]["behebung"], code
+            assert wortlaut not in texte[code]["behebung"], code
+
+
+@pytest.mark.parametrize(
+    ("sprache", "tueren"),
+    [
+        ("de", ("Brennraumtür", "Verkleidungstür")),
+        ("en", ("combustion chamber door", "cladding door")),
+        ("nl", ("branderkamerdeur", "voordeur")),
+    ],
+)
+def test_die_offene_brennraumtuer_nennt_beide_tueren(error_texts, sprache, tueren):
+    (eintrag,) = error_texts.parse_messages("PUR 09E345", sprache=sprache)
+    assert all(tuer in eintrag["behebung"] for tuer in tueren)
+
+
 def test_die_ausgelieferten_texte_nennen_die_behebung_unter_beiden_nummern(generator):
     texte = json.loads((generator.ZIEL / "error_texts_de.json").read_text(encoding="utf-8"))
     for neu, alt in generator.GLEICHE_BEHEBUNG.items():
@@ -374,3 +424,22 @@ def test_die_brennraumtemperatur_verweist_auf_die_hauptreinigung(generator, spra
     if sprache == "de":
         assert "Hauptreinigung" in texte["FE330"]["info"]
         assert texte["AL188"]["text"] == texte["AL188"]["info"] == "Interner Fehler"
+
+
+@pytest.mark.parametrize("sprache", ["de", "en", "nl"])
+@pytest.mark.parametrize("meldung", ["E192", "E201", "E203", "I485"])
+def test_codes_aus_den_anleitungen_nennen_text_und_abhilfe(error_texts, meldung, sprache):
+    """Auch Codes, die in der Texttabelle des Herstellers fehlen, stehen nicht als Nummer da."""
+    (eintrag,) = error_texts.parse_messages(f"PUR 09{meldung}", sprache=sprache)
+    assert eintrag["text"] != error_texts._UNBEKANNT[sprache]
+    assert eintrag["info"]
+
+
+def test_die_ausgelieferten_texte_enthalten_jede_ergaenzung(generator, error_texts):
+    for sprache in ("de", *generator.FREMDSPRACHEN):
+        tabelle = error_texts._table(sprache)
+        for code, je_sprache in generator.ERGAENZTE_STOERUNGEN.items():
+            for feld, text in je_sprache[sprache].items():
+                assert tabelle[code][feld] == text
+        for code, vorbild in generator.GLEICHE_STOERUNGEN.items():
+            assert tabelle[code] == tabelle[vorbild]

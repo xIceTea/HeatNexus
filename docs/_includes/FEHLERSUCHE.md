@@ -22,9 +22,11 @@ Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
 Netzwerkmodul ist nicht freigeschaltet.
 
 **„Einrichtung noch nicht bereit"** — der erste Durchlauf liest Struktur und
-Kernwerte und darf dafür bis zu zwei Minuten brauchen. Bricht er ab, versucht
+Kernwerte und darf dafür bis zu vier Minuten brauchen. Bricht er ab, versucht
 Home Assistant es von selbst erneut. Bleibt es dabei, antwortet die Steuerung
-zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift.
+zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift. Sind
+mehrere Steuerungen eingerichtet und eine antwortet nicht, starten die übrigen
+ohne sie. Sie kommt von selbst dazu, sobald sie wieder antwortet.
 
 ## Es fehlen Entitäten
 
@@ -45,6 +47,22 @@ erkennt HeatNexus von selbst. Soll es sofort gehen, liest die Aktion
 **Nach einer Aktualisierung ist nichts zu tun.** Der gespeicherte Stand wird
 sofort hergestellt und im Hintergrund abgeglichen. Neue Entitäten melden sich
 von selbst.
+
+## Ein Gerät fehlt nach dem Einlesen
+
+HeatNexus zeigt die Geräte, die das Bediengerät meldet. Sieh deshalb zuerst in der
+Weboberfläche der Anlage unter `http://<IP der Anlage>` nach, ob das Gerät dort steht.
+
+- **Es steht dort:** Rufe in Home Assistant die Aktion „Anlage neu erkennen“
+  (`heatnexus.rediscover`) auf. Sie liest die Anlage sofort neu ein und meldet, was
+  gefunden wurde.
+- **Es fehlt auch dort:** Am InfoWIN Touch liest „Anlage einlesen“ in den
+  Grundeinstellungen den Kessel und alle Module neu ein. HeatNexus erkennt das neue
+  Gerät danach von selbst. Bleibt es verschwunden, prüft der Heizungsbauer den
+  Anschluss.
+
+Steht das Gerät in Home Assistant, liefert aber keine Werte, nennt es ein Eintrag unter
+*Einstellungen → System → Reparaturen*.
 
 ## Entitäten ohne Datenpunkt
 

@@ -16,8 +16,10 @@ STIL = "".join(
 
 
 def _regel(auswahl: str) -> str:
-    """Der Rumpf einer CSS-Regel."""
-    treffer = re.search(re.escape(auswahl) + r"\s*\{([^}]*)\}", STIL)
+    """Der Rumpf einer CSS-Regel; eine Regel nur für diese Auswahl geht einer längeren vor."""
+    muster = re.escape(auswahl) + r"\s*\{([^}]*)\}"
+    treffer = re.search(r"(?m)^\s*" + muster, STIL) or re.search(muster, STIL)
+    treffer = treffer or re.search(re.escape(auswahl) + r",[^{}]*\{([^}]*)\}", STIL)
     assert treffer, f"Regel {auswahl} fehlt"
     return treffer.group(1)
 
@@ -34,6 +36,11 @@ def test_verborgene_elemente_bleiben_verborgen():
     assert "display: none !important" in treffer.group(1)
 
 
+def test_tasten_im_fenster_sind_fuer_den_finger_hoch_genug():
+    """„Abbrechen“ und „Speichern“ gleichen in jedem Fenster den übrigen Tasten."""
+    assert "min-height: 44px" in _regel(".dialog-taste")
+
+
 def test_stehende_pumpe_folgt_dem_farbsatz():
     """Ein fester dunkler Grund wirkt im hellen Farbsatz wie ein Loch."""
     assert "var(--hn-karte" in _regel(".schaubild .pumpe")
@@ -47,8 +54,10 @@ def test_safari_vergroessert_lange_zeilen_nicht():
 # Eigener Ring nur, wo ihn ein anderes Element trägt als das mit dem Fokus.
 RING_AM_ELTERNTEIL = {
     ".zahl-feld:has(input:focus-visible)": "die ganze Pille trägt den Ring des Felds",
+    ".schnellzugriff-huelle .auswahl-huelle:has(> select:focus-visible)": "das Auswahlfeld selbst ist unsichtbar",
     ".falt-taste:focus-visible::after": "die Tippfläche über dem Kopf trägt den Ring",
     ".falt-taste:focus-visible": "schaltet dafür den eigenen Ring ab",
+    ".zp-gruppe .ohne-rahmen:focus-visible": "nach einem Mausklick per Skript gesetzter Fokus; die nächste Taste zeigt ihn",
 }
 
 
@@ -99,8 +108,10 @@ def test_wertmarken_schrumpfen_mit_der_zeichnung(auswahl):
     assert re.search(r"font-size:\s*clamp\(\s*min\(", _regel(auswahl))
 
 
-def test_am_handy_zeigt_eine_quelle_nur_ihre_temperatur():
-    handy = re.findall(r"@media \(max-width: 700px\) \{(.*?)\n  \}", STIL, re.S)
+@pytest.mark.parametrize("regel", ["@media (max-width: 700px)", "@container (max-width: 660px)"])
+def test_schmal_zeigt_eine_quelle_nur_ihre_temperatur(regel):
+    """Am Handy und in einer schmalen Karte im breiten Fenster."""
+    handy = re.findall(re.escape(regel) + r" \{(.*?)\n  \}", STIL, re.S)
     regeln = "".join(handy)
     assert re.search(r"\.marke-wert\.quelle-neben\s*\{\s*display: none", regeln)
     assert re.search(r"\.marke-wert\.quelle-haupt \.marke-name\s*\{\s*display: none", regeln)
@@ -142,10 +153,73 @@ def test_die_gruppen_der_auswertung_nutzen_die_breite_und_brechen_am_handy_um():
     assert "grid-column: 1 / -1" in _regel(".befund-ganz")
 
 
+def test_die_kachelform_ist_rahmenlos_und_ihr_fuss_gross_genug_fuer_den_finger():
+    """Fläche statt Rand, Fuß und Stelltasten mindestens 44 px, die große Zahl trägt die Stufe 32."""
+    rahmen = _regel(".kachel-rahmen")
+    assert "border:" not in rahmen
+    assert "border-radius: var(--hn-radius-karte)" in rahmen
+    assert "background: var(--hn-flaeche)" in rahmen
+    assert "border: 0" in _regel(".kachel-rahmen > .befund-kachel")
+    assert "min-height: 44px" in _regel(".kachel-fuss, .kachel-stell")
+    stell = _regel(".kachel-stell button")
+    assert "width: 44px" in stell and "height: 44px" in stell
+    assert "var(--hn-zahl-32)" in _regel(".kachel-rahmen .befund-kachelzahl")
+
+
+def test_jede_programmgruppe_ist_eine_kachel():
+    """Auch eine einzelne Gruppe und auch auf schmalen Karten; sonst sähen Karten nebeneinander verschieden aus."""
+    gruppe = _regel(".zp-gruppe")
+    assert "border-radius: var(--hn-radius-karte)" in gruppe
+    assert "background: var(--hn-flaeche)" in gruppe
+    assert ".zp-gruppe:not(:only-child) {" not in STIL
+
+
+def test_zwischen_zahl_und_fuss_einer_kreiskachel_bleibt_abstand():
+    """Ein verborgenes Abzeichen dazwischen darf den Abstand nicht schlucken."""
+    assert "margin-top: 10px" in _regel(".kreiskachel > :is(.kachel-stell, .kachel-fuss)")
+
+
+def test_beide_zeilen_einer_kreiskachel_halten_abstand_zum_symbol():
+    """Auch lange Texte auf Englisch und Niederländisch brechen vor dem Symbol um."""
+    abstand = _regel(".kreiskachel > .befund-kachel > :is(.kreiskachel-name, .kreiskachel-unter)")
+    assert "padding-right: 28px" in abstand
+    assert "overflow-wrap: anywhere" in _regel(".kreiskachel-unter")
+
+
+def test_schnellzugriff_steht_in_der_kachelform_der_heizkreise():
+    """Tasten und Auswahlfelder teilen Fläche und Raster; die Bedienfläche ist mindestens 44 px hoch."""
+    kachel = _regel(".schnellzugriff-huelle :is(.taste, .feld)")
+    assert "var(--hn-radius-karte)" in kachel and "var(--hn-flaeche)" in kachel
+    auswahl = _regel(".schnellzugriff-huelle .auswahl-huelle")
+    assert "min-height: 44px" in auswahl
+    # Mittig wie die Beschriftung der Tasten daneben.
+    assert "justify-content: center" in auswahl
+    # Die Fläche ist durchscheinend; ein Rand in derselben Farbe stünde dunkler um die Taste.
+    assert "border: 1px solid transparent" in _regel(".taste")
+    fragezeichen = _regel(".schnellzugriff-huelle .fragezeichen.auf-taste")
+    assert "width: 18px" in fragezeichen
+    assert "width: 18px" in _regel(".feld > .beschriftung .fragezeichen")
+    assert "height: 44px" in _regel(".schnellzugriff-huelle .taste > :first-child")
+    assert "auto-fit, minmax(138px, 1fr)" in _regel(".schnellzugriff-huelle > .gitter")
+    # Die leere Zeile hält ihren Platz; sonst springt die Kachel mit jeder Rückmeldung.
+    assert "min-height: 1.4em" in _regel(".schnellzugriff-huelle .rueckmeldung")
+    # Lange Werte brechen um, statt abgeschnitten zu werden.
+    assert "overflow-wrap: anywhere" in _regel(".schnellzugriff-huelle .auswahl-text")
+
+
+def test_schatten_ueber_der_fensterleiste_nur_beim_scrollen():
+    """Ohne die Klasse `scrollt` trägt keine Leiste einen Schatten."""
+    regeln = re.findall(r"([^{}]*)\{[^{}]*var\(--hn-schatten-leiste\)", _ohne_kommentare(STIL))
+    assert regeln and all(".scrollt" in teil for regel in regeln for teil in regel.split(","))
+
+
 # Schrift im Akzent nur, wo der Nutzer wählt oder bedient oder wo gerade etwas läuft.
 # Werte und Marken tragen die Rollen `--hn-wert` (Text) und `--hn-marke` (gedämpft), in jedem Satz.
 AKZENT_ERLAUBT = {
     # Auswahl
+    # Eigene Wahl in der Anordnung: „Angepasst“ an der Karte, „Hinzugefügt“ am Eintrag.
+    ".karte-angepasst",
+    ".marke-dazu",
     '.spaltenwahl button[aria-pressed="true"]',
     '.automatik-tagwahl button[aria-pressed="true"]',
     '.waehler button[aria-selected="true"]',
@@ -157,21 +231,25 @@ AKZENT_ERLAUBT = {
     ".automatik-knopf.umriss",
     ".automatik-verweis",
     ".befund-quelle",
-    ".befund-feldkopf.klickbar",
+    ".bf-haupt",
     ".befund-sprung",
     ".befund-plus",
     ".befund-kachel.plus",
+    ".kachel-fuss",
+    ".zp-zeilenwort",
+    ".zp-detailtasten .zp-taste",
+    ".zp-geltend .zp-aktivieren",
+    ".schnellzugriff-huelle .taste > :first-child",
     ".befund-band-taste",
     ".taste.an",
     ".eb-oeffnen",
     ".ab-link",
     ".es-tun ha-icon",
+    ".hilfe-kachel ha-icon",
     # Laufendes
     ".automatik-korrekturmarke.wirkt",
     ".rueckmeldung.laeuft",
     ".schaubild .pumpe.laeuft",
-    ".zp-aktiv",
-    ".zp-karte.aktiv .zp-kartensymbol",
     ".zp-jetzt",
 }
 
@@ -196,13 +274,6 @@ def test_die_rolle_marke_ist_ueberall_eine_farbe():
     werte = re.findall(r"--hn-marke:\s*([^;]+);", STIL)
     assert werte
     assert [wert for wert in werte if not wert.startswith(("var(--hn-", "#"))] == []
-
-
-def test_die_angeheftete_taste_ist_gefuellt():
-    """Gedrückt steht die Taste „In Übersicht“ auf einer Fläche im Akzent, nicht nur in anderer Schrift."""
-    regel = _regel('.zp-taste.befund-leisetaste[aria-pressed="true"]')
-    assert "background:" in regel
-    assert "border-color:" in regel
 
 
 def test_fertig_ist_die_haupttaste_der_leiste():
@@ -333,11 +404,61 @@ def test_die_wortmarke_ist_schlicht_und_farbig_gleich_gross(datei, vorsatz):
     assert ".markenblock.kurz .wortmarke .marke" not in css
 
 
-def test_die_betonte_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
-    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die betonte Taste folgt ihm wie „Verwerfen“."""
-    regel = _regel(".dialog-taste.betont")
+def test_kleine_tasten_haben_dieselbe_form():
+    regel = _regel(".befund-sprung")
+    for angabe in (
+        "min-height: 24px;",
+        "border-radius: var(--hn-radius-taste);",
+        "font-weight: 600;",
+    ):
+        assert angabe in regel
+    assert "stoerspeicher-leeren" not in STIL
+    assert "dialog-schliessen" not in STIL
+
+
+def test_karten_mit_tippzeilen_haben_einen_innenabstand():
+    auswahl = ".karte:is(.es-karte, .es-liste, .es-vorlage, .hilfe-karte)"
+    assert "padding: var(--hn-abstand-tippkarte);" in _regel(auswahl)
+    for einzeln in (r"\.es-karte", r"\.es-liste", r"\.es-vorlage", r"\.hilfe-karte"):
+        assert not re.search(einzeln + r" \{[^}]*padding", STIL), einzeln
+
+
+@pytest.mark.parametrize("auswahl", [".darstellung-gruppe", ".dv-kopf", ".empfehlung-titel"])
+def test_gruppentitel_stehen_ohne_grossbuchstaben(auswahl):
+    regel = _regel(auswahl)
+    assert "font-size: var(--hn-schrift-13); font-weight: 600;" in regel
+    assert "uppercase" not in regel and "letter-spacing" not in regel
+
+
+def test_kaestchen_haben_eine_gemeinsame_form():
+    assert "width: 18px; height: 18px;" in _regel('input[type="checkbox"]')
+    assert not re.search(r"(haken|spar)[\w-]* input\b[^{]*\{", STIL), "eigene Form für Kästchen"
+
+
+def test_die_rote_dialogtaste_schreibt_in_der_rolle_fuer_verwerfen():
+    """Der Windhager-Stil setzt die Schrift auf Rot in Textfarbe; die rote Taste folgt ihm."""
+    regel = _regel(".dialog-taste.verwerfen")
     assert "color: var(--hn-verwerfen-text)" in regel
     assert "fehler-schrift" not in regel
+
+
+def test_die_marke_behaelt_unter_dem_mauszeiger_ihre_gewaehlte_flaeche():
+    """Dunkle Schrift auf hellgrauer Marke verschwand sonst im dunklen Hervorheben."""
+    regel = _regel(".schaubild .marke-wert.klickbar:hover")
+    assert "background: var(--hn-marke-grund, var(--hn-marke-grund-hover))" in regel
+
+
+@pytest.mark.parametrize("auswahl", [".reiter button", ".automatik-stunde"])
+def test_in_rollenden_reihen_liegt_der_fokusring_innen(auswahl):
+    """Eine Reihe mit `overflow-x` schneidet einen Ring außerhalb der Taste ab."""
+    assert "outline-offset: -2px" in _regel(auswahl + ":focus-visible")
+
+
+def test_pfeile_und_schaubild_ruhen_bei_reduzierter_bewegung():
+    """Die Dauer der Pfeile kommt aus der Rolle, die bei reduzierter Bewegung null ist."""
+    css = "".join(p.read_text(encoding="utf-8") for p in (FRONTEND / "stil").glob("*.js"))
+    assert not re.search(r"\.pfeil \{[^}]*transition: transform [0-9.]+m?s", css)
+    assert ".schaubild .pumpe, .schaubild .mischer .zeiger { transition: none; }" in css
 
 
 def test_die_marke_unter_dem_mauszeiger_liest_ihren_grund_aus_einer_rolle():
@@ -617,7 +738,7 @@ def test_teile_setzen_keine_schriftgroesse(datei):
 def test_schriftstufen_stehen_in_grund():
     erwartet = [
         *(f"--hn-schrift-{n}" for n in (11, 12, 13, 14, 17)),
-        *(f"--hn-zahl-{n}" for n in (20, 30, 44)),
+        *(f"--hn-zahl-{n}" for n in (20, 30, 32, 44)),
     ]
     assert erwartet == SCHRIFTSTUFEN
 
@@ -704,7 +825,6 @@ def test_ein_tooltip_ist_invertiert(auswahl):
 @pytest.mark.parametrize(
     "auswahl",
     [
-        ".zp-karte.aktiv .zp-kopfbereich .fragezeichen",
         ".linie-weg:hover",
         "  .fragezeichen:hover",
     ],
@@ -746,13 +866,82 @@ def test_vor_einem_trenner_steht_keine_zweite_linie():
     assert "border-bottom-color: transparent" in treffer.group(2)
 
 
-def test_die_tasten_am_zahlenfeld_sind_am_telefon_44_pixel_gross():
-    """Kleinere Ziele trifft ein Finger schlecht."""
-    masse = re.findall(r"\.zahl-taste \{[^}]*?width: (\d+)px; height: (\d+)px", STIL)
-    assert masse == [("40", "38"), ("44", "44")]
+def test_felder_und_segmente_sind_ueberall_gleich_hoch():
+    """Eine Rolle für alle; kleinere Ziele trifft ein Finger schlecht."""
+    hoehe = "var(--hn-hoehe-feld)"
+    assert "--hn-hoehe-feld: 44px;" in STIL
+    assert f"width: 44px; height: {hoehe};" in _regel(".zahl-taste")
+    for auswahl in (
+        ':where(select, input:not([type="checkbox"], [type="range"], [type="color"]))',
+        ".darstellung-wahl.kompakt .darstellung-muster",
+        ".zahl-feld",
+        ".hilfe-suchfeld",
+    ):
+        assert f"height: {hoehe};" in _regel(auswahl), auswahl
 
 
 def test_die_rueckmeldung_verschiebt_die_tasten_am_zahlenfeld_nicht():
     """Neben dem Feld schöbe sie die Tasten unter dem Finger weg."""
     assert "flex-wrap: wrap" in _regel(".status-zeile:has(> .zahl-feld)")
     assert "flex-basis: 100%" in _regel(".zahl-feld + .rueckmeldung")
+
+
+def test_langer_titel_weicht_dem_zahlenfeld_aus():
+    """Neben dem Fragezeichen bricht ein langes Wort um, statt auf die Pfeiltasten zu ragen."""
+    regel = _regel(".titel.mit-hilfe > span")
+    assert "min-width: 0" in regel
+    assert "overflow-wrap: anywhere" in regel
+
+
+def test_kleine_ziele_sind_am_finger_44_pixel_gross():
+    """Die Tippfläche wächst über das Zeichen hinaus; die sichtbare Größe bleibt."""
+    assert "--hn-tippziel: 24px" in STIL
+    assert "@media (pointer: coarse) { :host { --hn-tippziel: 44px; } }" in STIL
+    for auswahl in (
+        ".linie-weg::after",
+        "button.automatik-feldtitel::before",
+        ".schaubild .mischer::after",
+        ".schaubild .pumpenflaeche",
+    ):
+        assert "var(--hn-tippziel)" in _regel(auswahl), auswahl
+
+
+def test_der_feldtitel_nimmt_dem_eingabefeld_keinen_tipp_weg():
+    """Am schmalen Handy rutscht das Feld unter den Titel; wo sich beide berühren, liegt es oben."""
+    assert "z-index: 1" in _regel(".automatik-feldtext + *")
+    assert "min-width: min-content" in _regel("\n  .automatik-feldtext")
+    assert "flex-wrap: wrap" in _regel("\n  .automatik-feld")
+
+
+def test_tippflaechen_stossen_nicht_aneinander():
+    """Im Schaubild begrenzt die Zeichnung sie, im Verlauf der Abstand der Zeilen."""
+    for auswahl in (".schaubild .mischer::after", ".schaubild .pumpenflaeche"):
+        assert "calc(var(--hn-einheit) *" in _regel(auswahl), auswahl
+    assert "@media (pointer: coarse) { .linienwahl { row-gap: 16px; } }" in STIL
+
+
+def test_der_name_einer_statuszeile_bleibt_ganz():
+    """Gekürzt wird nur der Wert; sein Tooltip und die Detailansicht nennen ihn ganz."""
+    regel = _regel("\n  .status-zeile .titel")
+    assert "text-overflow" not in regel and "nowrap" not in regel
+    assert "min-width: min-content" in regel
+
+
+def test_wortmarke_steht_mittig_und_passt_in_die_schmale_kachel():
+    """Am Handy bleiben für Zeichen und Name nur rund 108 px; feste 17 px Schrift stießen an den Rand."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    kachel = re.search(r"\n  \.kopf-vorschau \{([^}]*)\}", stil).group(1)
+    assert "justify-content: center" in kachel
+    assert "container-type: inline-size" in kachel
+    schmal = re.search(r"@container \(max-width: 135px\) \{\s*(.*?)\}", stil, re.DOTALL).group(1)
+    assert ".wortmarke .marke" in schmal and ".wortmarke.farbig .marke" in schmal
+    assert "--hn-schrift-14" in schmal
+
+
+def test_fussleiste_im_fenster_darstellung_ist_ganz_zu_sehen():
+    """Am Desktop rollt das Fenster ohne Innenabstand; mit `bottom: -22px` war „Schließen“ abgeschnitten."""
+    stil = (FRONTEND / "stil" / "darstellung.js").read_text(encoding="utf-8")
+    breit, schmal = stil.split("@container dv-platz (width < 868px)")
+    regel = r"\.dialog\.mit-vorschau > \.d-inhalt > \.dialog-leiste \{ bottom: (-?\d+)(?:px)?; \}"
+    assert re.search(regel, breit).group(1) == "0"
+    assert re.search(regel, schmal).group(1) == "-22"

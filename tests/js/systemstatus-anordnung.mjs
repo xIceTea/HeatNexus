@@ -103,8 +103,8 @@ const rahmen = (karte) => karte.querySelectorAll(".status-eintrag");
   pruefen(karte.children[1] === plaketten && rahmen(karte).length === 5, "Anordnung: Plaketten oben, je Eintrag ein Rahmen", rahmen(karte).length);
   const tasten = (stelle) => rahmen(karte)[stelle].querySelector(".schiebeleiste").querySelectorAll("button");
   pruefen(
-    tasten(0).length === 2 && tasten(0)[0].disabled && !tasten(0)[1].disabled && tasten(4)[1].disabled,
-    "Anordnung: Pfeile nach oben und unten, am Rand gesperrt, kein Entfernen",
+    tasten(0).length === 3 && tasten(1).length === 2 && tasten(0)[0].disabled && !tasten(0)[1].disabled && tasten(4)[1].disabled,
+    "Anordnung: Pfeile nach oben und unten, am Rand gesperrt, Entfernen nur an Werten",
     tasten(0).map((t) => t.title)
   );
   pruefen(rahmen(karte).every((r) => r.firstChild.getAttribute("inert") === ""), "Anordnung: Inhalt gesperrt", null);

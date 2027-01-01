@@ -108,7 +108,7 @@ export const EinstellungsfelderMixin = (Basis) =>
 
     /** Tage bis zum Neustart-Hinweis mit den eigenen Minuten: aus der letzten Prüfung, sonst der gespeicherte Stand. */
     _esHinweisTage(adresse, feld) {
-      return (this._es.hinweisTage || {})[adresse] || ((feld && feld.stand) || {}).tage;
+      return ((this._es || {}).hinweisTage || {})[adresse] || ((feld && feld.stand) || {}).tage;
     }
 
     /** Die Zeile „Individuell“ mit den eingestellten Minuten; ein kürzerer Wert als links davon wird angehoben. */
@@ -266,7 +266,7 @@ export const EinstellungsfelderMixin = (Basis) =>
         const erster = eintrag === feld.auswahl[0];
         if (anzahl === 1) klein(this._t(erster ? "1 Wert" : "1 Wert mehr"));
         else if (anzahl) klein(this._tMit(erster ? "{n} Werte" : "{n} Werte mehr", { n: anzahl }));
-        else if (anzahl === null) klein(this._t("HeatNexus liest sie nach dem Speichern ein."));
+        else if (anzahl === null) klein(this._t("HeatNexus liest diese Werte nach dem Speichern ein."));
         return zeilen;
       }
       const entspricht = eintrag.wert === "automatisch" && feld.auswahl.find(({ wert }) => wert === stand.automatisch);
@@ -403,7 +403,9 @@ export const EinstellungsfelderMixin = (Basis) =>
         [["min", min], ["max", max], ["step", schritt]].forEach(([merkmal, wert]) => wert != null && teil.setAttribute(merkmal, wert));
         huelle.classList.add("zahl");
       }
-      teil.addEventListener("input", () => zugriff.setzen(zahl ? (teil.value === "" ? null : Number(teil.value)) : teil.value));
+      // Unlesbares meldet der Browser als leeren Text. Es bleibt Text, den der Server ablehnt; nur ein geleertes Feld entfernt den Wert.
+      const gelesen = () => (teil.value !== "" ? Number(teil.value) : (teil.validity || {}).badInput ? "" : null);
+      teil.addEventListener("input", () => zugriff.setzen(zahl ? gelesen() : teil.value));
       if (zahl && mitTasten(feld.grenzen)) {
         const tasten = zahlHuelle(teil, { t: (text) => this._t(text), name: feld.name, einheit: einheit || null, start: min });
         return { teil: tasten, breit: false, stellen: () => this._esWertSetzen(teil, zugriff.wert()) };

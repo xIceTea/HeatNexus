@@ -90,6 +90,7 @@ class AttrappenClient:
     stumme_teile: tuple[str, ...] = ()
     erster_abruf = False
     bus_fehlt = False
+    geraeteinfo_gelesen = False
     anfragen_insgesamt = 0
     anfragen_im_abruf = 0
 
@@ -135,6 +136,9 @@ class AttrappenClient:
         self.geraeteinfo_abrufe += 1
         self.geraeteinfo = {"device": "MB66xx", "version": "1.0"}
 
+    async def geraeteinfo_auffrischen(self) -> bool:
+        return False
+
     async def _lese_knotendaten(self) -> None:
         self.werksbezeichnung = {"15": "UMUMLZ"}
 
@@ -169,10 +173,10 @@ class AttrappenClient:
     def strukturaenderung_abholen(self) -> bool:
         return False
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.add(oid)
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.gepollt.discard(oid)
 
     async def close(self) -> None:
@@ -358,6 +362,12 @@ async def test_die_entitaetsdienste_stehen_ohne_eintrag_bereit(hass):
         ("sensor", "meldungen_loeschen", {}, "leeren"),
         ("number", "brennstoff_lieferung_loeschen", {"lieferung": 1}, "async_lieferung_loeschen"),
         ("date", "pflege_erledigung_loeschen", {"tag": "2026-11-30"}, "async_erledigung_loeschen"),
+        (
+            "date",
+            "pflege_erledigung_aendern",
+            {"tag": "2026-11-30", "neuer_tag": "2026-11-20"},
+            "async_erledigung_aendern",
+        ),
     ],
 )
 async def test_ein_entitaetsdienst_erreicht_die_entitaet_seiner_plattform(
@@ -468,10 +478,12 @@ async def test_ein_gescheiterter_erstabruf_schliesst_die_verbindung(hass, eintra
     assert AttrappenClient.letzte.geschlossen is True
 
 
-async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
-    """Die erreichbare Anlage eines Eintrags hält ihre Verbindung sonst bis zum Neustart."""
+async def test_scheitert_die_einrichtung_schliesst_sie_jede_anlage(hass):
+    """Eine schon verbundene Anlage hält ihre Verbindung sonst bis zum Neustart."""
     from homeassistant.config_entries import ConfigEntryState
     from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.exceptions import InvalidAuth
 
     zwei = MockConfigEntry(
         domain=DOMAIN,
@@ -496,15 +508,17 @@ async def test_scheitert_eine_anlage_schliesst_auch_die_andere(hass):
 
         async def async_init_basic(self) -> None:
             if self.host == "192.0.2.11":
-                raise OSError("Netzwerk nicht erreichbar")
+                raise InvalidAuth
+
+        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+            raise OSError("Anlage antwortet nicht")
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
         await hass.async_block_till_done()
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    assert zwei.state is ConfigEntryState.SETUP_ERROR
     assert [c.geschlossen for c in clients] == [True, True]
-    # Die geplante Wiederholung liefe sonst nach dem Test mit dem echten Client.
     await hass.config_entries.async_unload(zwei.entry_id)
 
 
@@ -600,22 +614,30 @@ async def test_scheitert_eine_anlage_speichert_die_andere_ihren_zaehler(hass, ha
     zwei = _zwei_anlagen(hass)
 
     class EineFehlt(Touch):
-        async def fetch_all(self, budget: float | None = None) -> dict[str, Any]:
+        def __init__(self, **kwargs: Any) -> None:
+            super().__init__(**kwargs)
+            self.anfragen_insgesamt = 0
+
+        async def async_init_basic(self) -> None:
+            await super().async_init_basic()
+            self.anfragen_insgesamt = 25
             if self.host == "192.0.2.11":
                 await asyncio.sleep(0.05)
                 raise OSError("Anlage antwortet nicht")
-            return await super().fetch_all(budget)
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineFehlt):
         await hass.config_entries.async_setup(zwei.entry_id)
         await hass.async_block_till_done()
+        assert zwei.state is ConfigEntryState.LOADED
+        # Weitere Anfragen an die fehlende zählen dazu; das Entladen schreibt nicht den alten Stand.
+        await protokoll.nachzaehlen(hass, zwei.entry_id, "192.0.2.11", Touch())
+        assert await hass.config_entries.async_unload(zwei.entry_id)
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
-    for host in ("192.0.2.10", "192.0.2.11"):
-        assert hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]["anfragen"] == 25
-    # Die Antwortzeiten der gelungenen Anlage gehen bei der Wiederholung nicht verloren.
+    for host, anfragen in (("192.0.2.10", 25), ("192.0.2.11", 50)):
+        daten = hass_storage[protokoll.store_key(zwei.entry_id, host)]["data"]
+        assert daten["anfragen"] == anfragen
+    # Die Antwortzeiten der gelungenen Anlage gehen dabei nicht verloren.
     assert verbindung_lauf.store_key(zwei.entry_id, "192.0.2.10") in hass_storage
-    await hass.config_entries.async_unload(zwei.entry_id)
 
 
 def _zwei_anlagen(hass):
@@ -639,10 +661,14 @@ def _zwei_anlagen(hass):
     return zwei
 
 
-async def test_scheitert_eine_anlage_wartet_die_einrichtung_nicht_auf_die_andere(hass):
-    """Die langsame Anlage wird abgebrochen und geschlossen, statt bis zu ihrem Ende zu warten."""
+async def test_eine_haengende_anlage_endet_an_der_frist_der_einrichtung(hass, monkeypatch):
+    """Sie wird abgebrochen und geschlossen; das abgewiesene Passwort bleibt der Grund."""
     from homeassistant.config_entries import ConfigEntryState
 
+    import custom_components.heatnexus as modul
+    from custom_components.heatnexus.exceptions import InvalidAuth
+
+    monkeypatch.setattr(modul, "EINRICHTUNG_FRIST", 0.05)
     zwei = _zwei_anlagen(hass)
     clients: list[AttrappenClient] = []
 
@@ -654,13 +680,13 @@ async def test_scheitert_eine_anlage_wartet_die_einrichtung_nicht_auf_die_andere
         async def async_init_basic(self) -> None:
             if self.host == "192.0.2.10":
                 await asyncio.Event().wait()
-            raise OSError("Netzwerk nicht erreichbar")
+            raise InvalidAuth
 
     with patch("custom_components.heatnexus.WindhagerHttpClient", EineHaengt):
         await asyncio.wait_for(hass.config_entries.async_setup(zwei.entry_id), timeout=10)
         await hass.async_block_till_done()
 
-    assert zwei.state is ConfigEntryState.SETUP_RETRY
+    assert zwei.state is ConfigEntryState.SETUP_ERROR
     assert [c.geschlossen for c in clients] == [True, True]
     await hass.config_entries.async_unload(zwei.entry_id)
 
@@ -855,6 +881,16 @@ async def test_der_vollabzug_legt_den_erkennungsstand_ab(hass, eintrag):
     assert len(stand["devices"]) == len(ZUSAETZLICH)
 
 
+async def test_ein_entfernter_eintrag_hinterlaesst_keinen_erkennungsstand(hass, eintrag):
+    """Sonst zeigte eine andere Steuerung unter derselben Adresse die Werte der alten."""
+    assert await _einrichten(hass, eintrag) is True
+    assert hass.data[DOMAIN]["_discovery_cache"]
+
+    await hass.config_entries.async_remove(eintrag.entry_id)
+
+    assert not hass.data[DOMAIN]["_discovery_cache"]
+
+
 def _einlese_meldung(hass, eintrag):
     from homeassistant.components import persistent_notification
 
@@ -881,6 +917,36 @@ async def test_nach_dem_vollabzug_erscheint_die_erfolgsmeldung(hass, eintrag):
     meldung = _einlese_meldung(hass, eintrag)
     assert meldung["title"] == "HeatNexus is ready"
     assert eintrag.runtime_data["einlesen_offen"] == set()
+
+
+async def test_eine_eigene_id_vor_dem_ersten_neustart_bleibt(hass, eintrag):
+    """Auch nachgemeldete Entitäten gelten nach dem Vollabzug als fertig benannt."""
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    from custom_components.heatnexus.einlesen import MELDUNG_VERZOEGERUNG
+
+    assert await _einrichten(hass, eintrag) is True
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=MELDUNG_VERZOEGERUNG + 1))
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    kennungen = [b["id"] for b in ZUSAETZLICH]
+    eigene = {}
+    for nummer, e in enumerate(er.async_entries_for_config_entry(registry, eintrag.entry_id)):
+        if e.unique_id in kennungen:
+            eigene[e.unique_id] = f"{e.domain}.meine_{nummer}"
+            registry.async_update_entity(e.entity_id, new_entity_id=eigene[e.unique_id])
+    assert eigene
+
+    assert await hass.config_entries.async_unload(eintrag.entry_id)
+    assert await _einrichten(hass, eintrag) is True
+
+    stand = {
+        e.unique_id: e.entity_id
+        for e in er.async_entries_for_config_entry(registry, eintrag.entry_id)
+    }
+    assert {k: stand[k] for k in eigene} == eigene
 
 
 async def test_nach_dem_entladen_erscheint_keine_erfolgsmeldung(hass, eintrag, monkeypatch):
@@ -957,6 +1023,60 @@ async def test_ein_bekannter_erkennungsstand_spart_das_neue_einlesen(hass, eintr
     assert zweiter.init_aufgerufen == 0
     # Die Entitäten stehen trotzdem sofort bereit.
     assert len(zweiter.devices) == len(ZUSAETZLICH)
+
+
+async def test_neue_software_der_steuerung_gilt_ohne_neues_einlesen(hass, eintrag, hass_storage):
+    """Je Laden eine Anfrage; Geräteseite und gespeicherter Stand folgen, sein Datum bleibt."""
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.heatnexus.client import WindhagerHttpClient
+    from custom_components.heatnexus.erkennungsstand import store_key
+
+    class MitAuskunft(AttrappenClient):
+        meldet = "0.10.1"
+        geraeteinfo_gelesen = False
+        geraeteinfo_auffrischen = WindhagerHttpClient.geraeteinfo_auffrischen
+
+        async def _lese_geraeteinfo(self) -> None:
+            self.geraeteinfo_abrufe += 1
+            self.geraeteinfo = {"device": "MB6621", "version": self.meldet}
+
+        async def async_init(self, erzwingen: bool = False) -> None:
+            await super().async_init(erzwingen)
+            await self._lese_geraeteinfo()
+            self.exportiert = {"devices": ZUSAETZLICH, "geraeteinfo": self.geraeteinfo}
+
+        def restore_discovery(self, daten: dict[str, Any]) -> None:
+            super().restore_discovery(daten)
+            self.geraeteinfo = dict(daten["geraeteinfo"])
+
+    async def laden(fassung: str) -> MitAuskunft:
+        MitAuskunft.meldet = fassung
+        with patch("custom_components.heatnexus.WindhagerHttpClient", MitAuskunft):
+            assert await hass.config_entries.async_setup(eintrag.entry_id) is True
+            await hass.async_block_till_done(wait_background_tasks=True)
+        return AttrappenClient.letzte
+
+    def fassung_am_geraet() -> str | None:
+        geraete = dr.async_entries_for_config_entry(dr.async_get(hass), eintrag.entry_id)
+        return next(g.sw_version for g in geraete if (DOMAIN, "0000ABCD1234") in g.identifiers)
+
+    await laden("0.10.1")
+    schluessel = store_key(eintrag, "192.0.2.10")
+    erster = hass_storage[schluessel]["data"]
+    assert await hass.config_entries.async_unload(eintrag.entry_id) is True
+
+    zweiter = await laden("0.10.2")
+
+    assert (zweiter.init_aufgerufen, zweiter.geraeteinfo_abrufe) == (0, 1)
+    assert fassung_am_geraet() == "0.10.2"
+    danach = hass_storage[schluessel]["data"]
+    assert danach["data"]["geraeteinfo"]["version"] == "0.10.2"
+    assert danach["saved"] == erster["saved"]
+
+    assert await hass.config_entries.async_unload(eintrag.entry_id) is True
+    dritter = await laden("0.10.2")
+    assert (dritter.init_aufgerufen, dritter.geraeteinfo_abrufe) == (0, 1)
 
 
 async def test_eine_fehlende_geraeteinfo_steht_im_protokoll(hass, eintrag, caplog):

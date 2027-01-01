@@ -257,7 +257,7 @@ def feld_der_optionen(touch: bool, *, ersparnis: bool, gezaehlt: bool, zweier: b
 
 def fassung(geraeteinfo: Mapping[str, Any] | None) -> str:
     """Softwarestand aus der Auskunft der Steuerung, ohne vorangestelltes „v“."""
-    return str((geraeteinfo or {}).get("version") or "").lstrip("vV") or "?"
+    return str((geraeteinfo or {}).get("version") or "").lstrip("vV").strip() or "?"
 
 
 def software_2x(geraeteinfo: Mapping[str, Any] | None) -> bool:

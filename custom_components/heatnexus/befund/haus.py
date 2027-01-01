@@ -68,7 +68,7 @@ def heizgrenze(
     if seit is not None:
         angaben["seit"] = seit
     if len(heizt) < RANG or len(ruht) < RANG or ruht[RANG - 1] >= heizt[RANG - 1][0]:
-        return form.Befund("heizgrenze", form.SAMMELT, angaben=angaben)
+        return form.Befund("heizgrenze", form.SAMMELT, angaben=angaben, grund="schaltpunkte")
     ein, aus = ruht[RANG - 1], heizt[RANG - 1][0]
     wert = round((ein + aus) / 2, 1)
     angaben |= {"ein": ein, "aus": aus}
@@ -105,9 +105,19 @@ def waermespeicher(
     tau = modell.get("auskuehlzeit_h")
     if not tau or modell.get("status") != "aktiv":
         # Ein Wert aus wenigen Vergleichstagen ist nicht belegt; erst die Freigabe zählt.
-        angaben = {k: modell.get(k) for k in ("grund", "vergleiche", "tage")}
-        angaben["noetig"] = FREIGABE_VERGLEICHE
-        return form.Befund("waermespeicher", form.SAMMELT, angaben=angaben)
+        stand = modell.get("vergleiche")
+        fortschritt = (
+            None
+            if stand is None
+            else form.fortschritt(stand, FREIGABE_VERGLEICHE, "vergleichstage")
+        )
+        return form.Befund(
+            "waermespeicher",
+            form.SAMMELT,
+            angaben={k: modell.get(k) for k in ("grund", "tage")},
+            grund="ungenau" if stand is not None and fortschritt is None else None,
+            fortschritt=fortschritt,
+        )
     bleibt = modell.get("fehler_bleibt")
     sonne = modell.get("sonne_k_h") or 0
     angaben = {

@@ -36,6 +36,7 @@ from .const import (
     CONF_ABRUF,
     CONF_ABRUF_EINSTELLWERTE,
     CONF_AUSSENTEMPERATUR,
+    CONF_DASHBOARD,
     CONF_ENABLE_ADVANCED,
     CONF_HEIZRAUM,
     CONF_HILFE,
@@ -44,6 +45,7 @@ from .const import (
     CONF_LON,
     CONF_MARKEN,
     CONF_MODBUS,
+    CONF_MODBUS_PORT,
     CONF_SPRACHE,
     CONF_SPRACHE_ANLAGE,
     CONF_STOERUNG_ZURUECKSETZEN,
@@ -74,7 +76,7 @@ from .optionsformular import (
 )
 from .preisabruf import kann_tagespreise
 from .stilllegung import im_grundbestand
-from .stromtarif import FAKTOREN
+from .stromtarif import faktoren
 
 VERBINDUNG = "verbindung"
 ABRUF = "abruf"
@@ -96,7 +98,7 @@ UMFAENGE: dict[str, tuple[frozenset[str], bool]] = {
 OHNE_FELD = frozenset({CONF_ZUSATZGRUPPEN})
 
 BEREICHE = {
-    **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS), VERBINDUNG),
+    **dict.fromkeys((CONF_LABEL, CONF_LON, CONF_MODBUS, CONF_MODBUS_PORT), VERBINDUNG),
     **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
     **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
@@ -316,7 +318,9 @@ def allgemeine_felder(
     felder = _beschreiben(hass, schema, "allgemein", texte)
     # Damit rechnet das Panel den Endpreis schon beim Eintragen.
     if strompreis.CONF_ENTITAET in felder:
-        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {"faktoren": FAKTOREN}
+        felder[strompreis.CONF_ENTITAET].angaben["stand"] = {
+            "faktoren": faktoren(hass.config.currency)
+        }
     return felder
 
 
@@ -460,10 +464,15 @@ def werte_zahlen(beschreibungen: list[dict]) -> dict[str, int | None]:
 
 
 def _angepasst(felder: Mapping[str, Feld], schema: vol.Schema) -> int:
-    """Wie viele Felder unter „Erweitert“ von der Vorgabe abweichen."""
+    """Wie viele Felder unter „Erweitert“ von der Vorgabe abweichen.
+
+    Das Dashboard zählt nicht mit: Seine Vorgabe hängt davon ab, wann der Eintrag angelegt wurde.
+    """
     vorgaben = {kennung_von(str(marke)): _vorbelegt(marke) for marke in schema.schema}
     return sum(
-        f.angaben["bereich"] == ERWEITERT and f.angaben["wert"] != vorgaben.get(kennung)
+        f.angaben["bereich"] == ERWEITERT
+        and kennung != CONF_DASHBOARD
+        and f.angaben["wert"] != vorgaben.get(kennung)
         for kennung, f in felder.items()
     )
 
@@ -492,13 +501,13 @@ def kurzwerte_allgemein(
 
 
 def kurzwerte_steuerung(
-    entry: ConfigEntry, host: str, felder: Mapping[str, Feld]
+    entry: ConfigEntry, host: str, adresse: str, felder: Mapping[str, Feld]
 ) -> dict[str, str | int | None]:
     """Dasselbe für eine Steuerung; ohne geladene Anlage fehlt das Profil."""
     abruf = felder.get(CONF_ABRUF)
     vorgaben = system_schema(_ohne_optionen(entry), host, {}, {})
     return {
-        VERBINDUNG: host,
+        VERBINDUNG: adresse,
         ABRUF: _text(abruf, abruf.angaben["stand"]["wirksam"]) if abruf else None,
         WERTE: _text(felder[UMFANG], felder[UMFANG].angaben["wert"]),
         ERWEITERT: _angepasst(felder, vorgaben),

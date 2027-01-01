@@ -80,8 +80,13 @@ from .helpers import poll_takte
 from .stromtarif_lauf import praefix_der_waermepumpe
 from .texte import gemeinsame_wahl
 
-# Diese Werte liest das Panel für alle Einträge gemeinsam.
-GEMEINSAM = (CONF_HILFE, CONF_AUSSENTEMPERATUR, *(schluessel for schluessel, *_ in UEBERSTEUERUNG))
+# Diese Werte gelten für alle Einträge gemeinsam.
+GEMEINSAM = (
+    CONF_HILFE,
+    CONF_AUSSENTEMPERATUR,
+    CONF_VORLAGEN,
+    *(schluessel for schluessel, *_ in UEBERSTEUERUNG),
+)
 
 SPRACHWAHL = (SPRACHE_AUTO, *SPRACHEN)
 ANLAGENSPRACHWAHL = (SPRACHE_WIE_HEATNEXUS, *SPRACHEN)
@@ -151,14 +156,14 @@ def _fuehlerfelder(options: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
-def _strompreisfelder(entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
+def _strompreisfelder(hass: HomeAssistant, entry: ConfigEntry, options: Mapping[str, Any]) -> dict:
     """Der Strompreis zählt nur mit Wärmepumpe oder Hybridmanager; ein eingetragener bleibt änderbar."""
     hosts = [system[CONF_HOST] for system in entry.data.get(CONF_SYSTEMS, [])]
     if not strompreis.OPTIONEN.intersection(options) and not any(
         strompreis_stand.anlage_von(koordinator(entry, host)) for host in hosts
     ):
         return {}
-    return strompreis.felder(options)
+    return strompreis.felder(options, hass.config.currency)
 
 
 def mit_gemeinsamen(hass: HomeAssistant, options: Mapping[str, Any]) -> dict[str, Any]:
@@ -210,7 +215,7 @@ def allgemein_schema(
                     translation_key="vorlagen",
                 )
             ),
-            **_strompreisfelder(entry, options),
+            **_strompreisfelder(hass, entry, options),
             **_fuehlerfelder(options),
             **uebersteuerung_felder(options),
             **_sprachfelder(hass, options),

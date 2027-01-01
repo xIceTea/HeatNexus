@@ -86,6 +86,7 @@ export const BedienenMixin = (Basis) =>
 
   /**
    * Rückfrage vor einem Eingriff, der die Anlage wirklich etwas kostet.
+   * `art: "verwerfen"` (rot), wo etwas gelöscht, zurückgesetzt oder abgebrochen wird oder die Heizung stehen kann.
    *
    * Bewusst ein eigener Dialog statt `window.confirm`: Der blockiert den
    * Browser und sieht in Home Assistant wie ein Fremdkörper aus.
@@ -95,7 +96,7 @@ export const BedienenMixin = (Basis) =>
     // Liste. Die Antwort hat dieselbe Form wie die Vorgabe.
     const mehrere = Array.isArray(zahl);
     const vorgaben = zahl ? (mehrere ? zahl : [zahl]) : [];
-    const { ja, zurueck, art = "betont", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null, taste = null } = optionen || {};
+    const { ja, zurueck, art = "akzent", klasse = "", roh = false, inhalt = [], fokus = null, weiter = null, taste = null } = optionen || {};
     return new Promise((antworten) => {
       const eingaben = [];
       const schleier = document.createElement("div");
@@ -128,7 +129,14 @@ export const BedienenMixin = (Basis) =>
         const beschriftung = document.createElement("div");
         beschriftung.className = "dialog-zahl-zeile";
         beschriftung.append(name, zahlHuelle(feld, { t: (wort) => this._t(wort), name, einheit: vorgabe.einheit || null, start: vorgabe.min }));
-        eingaben.push({ feld, zeile: beschriftung });
+        const hinweis = document.createElement("div");
+        hinweis.className = "dialog-hinweis";
+        hinweis.setAttribute("role", "alert");
+        hinweis.hidden = true;
+        feld.addEventListener("input", () => {
+          hinweis.hidden = true;
+        });
+        eingaben.push({ feld, zeile: beschriftung, hinweis, vorgabe: { ...vorgabe, name } });
       }
 
       const leiste = document.createElement("div");
@@ -142,7 +150,7 @@ export const BedienenMixin = (Basis) =>
       const ausloesen = document.createElement("button");
       ausloesen.type = "button";
       ausloesen.className = `dialog-taste ${art}`;
-      ausloesen.textContent = this._t(ja || "Ja, ausführen");
+      ausloesen.textContent = this._t(ja || "Ausführen");
       leiste.append(abbrechen, ausloesen);
       // `taste` bekommt die Bestätigungstaste, etwa um sie bei unplausibler Eingabe zu sperren.
       if (taste) taste(ausloesen);
@@ -150,7 +158,7 @@ export const BedienenMixin = (Basis) =>
       dialog.appendChild(ueberschrift);
       if (frage !== null && frage !== undefined) dialog.appendChild(text);
       dialog.append(...inhalt);
-      for (const { zeile } of eingaben) dialog.appendChild(zeile);
+      for (const { zeile, hinweis } of eingaben) dialog.append(zeile, hinweis);
       dialog.appendChild(leiste);
       schleier.appendChild(dialog);
 
@@ -164,10 +172,15 @@ export const BedienenMixin = (Basis) =>
       const abgebrochen = () => (zahl ? null : false);
       const bestaetigt = () => {
         if (!zahl) return true;
-        // Ein leeres Feld ist keine 0; das Fenster bleibt offen, bis dort eine Zahl steht.
-        const leer = eingaben.find(({ feld }) => feld.value === "" || !Number.isFinite(Number(feld.value)));
-        if (leer) {
-          leer.feld.focus();
+        // Das Fenster bleibt mit der Eingabe offen, bis jedes Feld einen zulässigen Wert trägt.
+        const maengel = eingaben.map(({ feld, vorgabe }) => this._zahlMangel(feld, vorgabe));
+        eingaben.forEach(({ hinweis }, i) => {
+          hinweis.textContent = maengel[i] || "";
+          hinweis.hidden = !maengel[i];
+        });
+        const falsch = maengel.findIndex((mangel) => mangel !== null);
+        if (falsch >= 0) {
+          eingaben[falsch].feld.focus();
           return undefined;
         }
         const werte = eingaben.map(({ feld }) => Number(feld.value));
@@ -200,6 +213,36 @@ export const BedienenMixin = (Basis) =>
     });
   }
 
+  /** Was an der Zahl eines Felds nicht stimmt; `null`, wenn sie gilt. Ein leeres Feld ist keine 0. */
+  _zahlMangel(feld, { min, max, name, einheit, pruefen }) {
+    const wert = feld.value === "" ? NaN : Number(feld.value);
+    const begrenzt = min != null && max != null;
+    if (Number.isFinite(wert) && !(begrenzt && (wert < min || wert > max))) return (pruefen && pruefen(wert)) || null;
+    if (!begrenzt) return this._t("Bitte gib einen Wert ein.");
+    const bis = `${this._zahlText(max)}\u202f${einheit || ""}`.trim();
+    return this._tMit("{name}: Bitte gib einen Wert von {von} bis {bis} ein.", { name, von: this._zahlText(min), bis });
+  }
+
+  /**
+   * Einen eingestellten Wert schreiben. Schließt die Seite gerade, geht er als Anfrage mit `keepalive`
+   * hinaus; die überdauert die Seite, anders als die Verbindung hinter `callService`.
+   */
+  _stellen(bereich, dienst, daten, melden) {
+    if (document.visibilityState === "hidden" && this._hass.fetchWithAuth) {
+      return this._hass
+        .fetchWithAuth(`/api/services/${bereich}/${dienst}`, {
+          method: "POST",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(daten),
+        })
+        .then((antwort) => {
+          if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+        });
+    }
+    return this._hass.callService(bereich, dienst, daten, undefined, melden);
+  }
+
   /**
    * Einen Dienstaufruf ausführen und den Verlauf sichtbar machen.
    *
@@ -229,15 +272,18 @@ export const BedienenMixin = (Basis) =>
       if (frueher.anzeige === anzeige || (!!kennung && frueher.kennung === kennung)) frueher.nachfolger = auftrag;
     });
     this._unterwegs.add(auftrag);
+    anzeige.freigabe = null;
     anzeige.dataset.belegt = "1";
     anzeige.className = "rueckmeldung laeuft";
     anzeige.textContent = this._t("wird übertragen …");
     try {
       await aufruf();
     } catch (err) {
+      console.warn("HeatNexus: Befehl abgelehnt", err);
+      // Die Zeile gehört schon dem nächsten Auftrag.
+      if (auftrag.nachfolger && auftrag.nachfolger.anzeige === anzeige) return false;
       anzeige.className = "rueckmeldung fehler";
       anzeige.textContent = this._t("nicht übernommen");
-      console.warn("HeatNexus: Befehl abgelehnt", err);
       this._freigeben(anzeige, RUECKMELDUNG_MS);
       return false;
     } finally {
@@ -281,7 +327,11 @@ export const BedienenMixin = (Basis) =>
    * besitzt, füllt sie im gleich folgenden `_aktualisieren` wieder.
    */
   _freigeben(anzeige, verzoegerung) {
+    const freigabe = {};
+    anzeige.freigabe = freigabe;
     this._zeitgeber(() => {
+      // Ein neuer Auftrag an derselben Zeile hat die Anzeige inzwischen übernommen.
+      if (anzeige.freigabe !== freigabe) return;
       delete anzeige.dataset.belegt;
       anzeige.className = "rueckmeldung";
       anzeige.textContent = "";
@@ -326,7 +376,7 @@ export const BedienenMixin = (Basis) =>
 
   /** Was unter einer Taste steht, wenn gerade nichts übertragen wird. */
   _tastenZustand(bereich, zustand, laeuft) {
-    if (!zustand) return "";
+    if (!zustand || zustand.state === "unavailable") return "";
     if (bereich === "button") {
       const zeitpunkt = new Date(zustand.state);
       if (Number.isNaN(zeitpunkt.getTime())) return this._t("noch nie ausgelöst");

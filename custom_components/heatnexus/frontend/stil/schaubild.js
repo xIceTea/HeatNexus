@@ -16,8 +16,8 @@ export const SCHAUBILD = `
     /* Pumpenmarke und Leitung teilen sich eine Begrenzung, damit ihr
        Größenverhältnis in jeder Breite dasselbe bleibt. Ohne sie steht die
        Marke auf schmalen Anzeigen als Klecks auf einem Haarstrich. */
-    --hn-markengroesse: clamp(16px, calc(var(--hn-einheit) * 28), 40px);
-    --hn-strang: clamp(3.43px, calc(var(--hn-einheit) * 6), 8.57px);
+    --hn-markengroesse: clamp(min(16px, calc(var(--hn-einheit) * 34)), calc(var(--hn-einheit) * 28), 40px);
+    --hn-strang: clamp(min(3.43px, calc(var(--hn-einheit) * 7.3)), calc(var(--hn-einheit) * 6), 8.57px);
     /* Farbe der Wärmeübergabe. Dieselbe, in der die Vorlaufbänder strömen.
        Ein Laufrad sind drei Schaufeln um eine Nabe; in Signalgelb liest sich
        diese Form als Warnzeichen für Strahlung. */
@@ -86,8 +86,9 @@ export const SCHAUBILD = `
 
   /* Die Stichleitung hinunter zum Anlagenteil: dieselben Bänder, gekippt.
      Der Vorlauf läuft hinunter zum Verbraucher, der Rücklauf hinauf. */
+  /* So breit wie das gezeichnete Rohr und der Stutzen am Mischer; sonst säßen die Bänder daneben. */
   .schaubild .fluss.senkrecht {
-    width: var(--hn-strang); height: auto;
+    width: calc(var(--hn-einheit) * 4); height: auto;
     transform: translateX(-50%);
     background-repeat: repeat-y;
     background-size: 100% calc(var(--hn-einheit) * 26);
@@ -141,6 +142,19 @@ export const SCHAUBILD = `
     transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .schaubild .mischer:hover .zeiger { background: var(--hn-akzent); }
+  /* Tippflächen wachsen mit der Zeichnung nur so weit, dass sie an keine Nachbarmarke stoßen. */
+  .schaubild .mischer::after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(50% - min(var(--hn-tippziel) / 2, var(--hn-einheit) * 30));
+    width: min(var(--hn-tippziel), calc(var(--hn-einheit) * 82)); aspect-ratio: 1;
+  }
+  /* Die Pumpe schneidet ihren Inhalt ab, deshalb liegt ihre Tippfläche als eigenes Element dahinter.
+     Sie beginnt an der Oberkante der Marke und reicht nach unten; darüber stehen Kessel und Speicher. */
+  .schaubild .pumpenflaeche {
+    position: absolute; cursor: pointer;
+    transform: translate(-50%, calc(var(--hn-markengroesse) * -0.59));
+    width: min(var(--hn-tippziel), calc(var(--hn-einheit) * 82)); aspect-ratio: 1;
+  }
 
   /* Der Heizkörper, eingefärbt nach seiner Vorlauftemperatur.
 
@@ -208,6 +222,7 @@ export const SCHAUBILD = `
   }
   /* Die Karte kann die Bewegung abschalten; die Zustände bleiben sichtbar. */
   .schaubild.ruhig * { animation: none !important; }
+  .schaubild.ruhig .uebergabe .glut { opacity: 0.3; }
   /* Heiß genug, um zu arbeiten: ein ruhiges Pulsieren, dieselbe Geste wie am
      Glutbett des Kessels. Nichts blinkt – es soll auffallen, nicht nerven. */
   .schaubild .heizkoerper.heiss { animation: glimmen 3.2s ease-in-out infinite; }
@@ -247,12 +262,12 @@ export const SCHAUBILD = `
       calc(18px * var(--hn-schrift))
     );
     font-weight: 700; letter-spacing: 0.3px;
-    background: var(--hn-marke-grund, rgba(10, 14, 19, 0.78));
+    /* Fest dunkel: „lädt“ und „entlädt“ wären auf einer eigenen hellen Marke kaum lesbar. */
+    background: rgba(10, 14, 19, 0.78);
     pointer-events: none; white-space: nowrap;
     opacity: 0; transition: opacity 0.4s ease;
   }
   .schaubild .speicher.laedt { opacity: 1; color: #ffab6f; }
-  /* Die Marke ist in jedem Farbsatz dunkel; der Akzent wäre im hellen Erscheinungsbild auf ihr kaum lesbar. */
   .schaubild .speicher.entlaedt { opacity: 1; color: #7fc1f7; }
 
   /* Lampen des Pumpen-/Relaismoduls. Ohne Anforderung unsichtbar – dann steht
@@ -437,6 +452,7 @@ export const SCHAUBILD = `
   @keyframes dreht { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) {
     .schaubild .pumpe.laeuft .rad { animation: none; }
+    .schaubild .pumpe, .schaubild .mischer .zeiger { transition: none; }
   }
   /* Die Untergrenze der Schrift gilt bis zur halben Größe der Zeichnung; darunter schrumpfen
      die Marken mit ihr, damit sie am Handy nicht über die Nachbarteile reichen. */
@@ -453,16 +469,23 @@ export const SCHAUBILD = `
     padding: 0.22em 0.6em;
     border-radius: 0.55em; white-space: nowrap;
   }
-  .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund-hover); }
+  /* Eine selbst gewählte Fläche bleibt; das dunkle Hervorheben passte nicht zu dunkler Schrift. */
+  .schaubild .marke-wert.klickbar:hover { background: var(--hn-marke-grund, var(--hn-marke-grund-hover)); }
   .schaubild .marke-wert .marke-name { font-weight: 400; opacity: 0.75; font-size: 0.8em; }
-  /* Am Handy steht an einer Wärmequelle nur die Temperatur; Vorlauf und Rücklauf nennt ihr Tooltip. */
+  /* Am Handy und in einer schmalen Karte steht an einer Wärmequelle nur die Temperatur;
+     Vorlauf und Rücklauf nennt ihr Tooltip. */
   @media (max-width: 700px) {
+    .schaubild .marke-wert.quelle-neben { display: none; }
+    .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
+  }
+  @container (max-width: 660px) {
     .schaubild .marke-wert.quelle-neben { display: none; }
     .schaubild .marke-wert.quelle-haupt .marke-name { display: none; }
   }
   /* Nur die Zahl, mittig über dem Behälter und schmal genug für ihn. */
   .schaubild .marke-wert.fuellgrad {
-    background: none; padding: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
+    background: none; padding: 0; color: var(--hn-marke-schrift, var(--hn-text));
+    text-shadow: 0 1px 2px var(--hn-karte), 0 0 3px var(--hn-karte);
     font-size: clamp(
       min(calc(9px * var(--hn-schrift)), calc(var(--hn-einheit) * 18 * var(--hn-schrift))),
       calc(var(--hn-einheit) * 13 * var(--hn-schrift)),
@@ -498,6 +521,13 @@ export const SCHAUBILD = `
   .leiste-name { font-size: 0.85em; opacity: 0.7; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .leiste-zahl { font-weight: 600; white-space: nowrap; }
 
+  /* Freigehaltene Höhe, wie Home Assistant sie für ein Diagramm je Einheit braucht. */
+  .diagrammplatz { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .diagrammplatz > *, .diagrammplatz::before { grid-area: 1 / 1; }
+  .diagrammplatz::before {
+    content: "";
+    padding-top: calc(var(--diagramme, 0) * clamp(262px, 50% + 45px, 412px) + min(var(--diagramme, 0) * 24px, 24px));
+  }
   .linienwahl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .linie {
     display: inline-flex; align-items: center; gap: 4px;
@@ -507,17 +537,22 @@ export const SCHAUBILD = `
     border: 1px solid color-mix(in srgb, var(--hn-akzent) 45%, transparent);
   }
   .linie-weg {
-    width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
+    position: relative; width: 20px; height: 20px; padding: 0; border: none; border-radius: var(--hn-radius-kreis);
     font: inherit; font-size: var(--hn-schrift-14); line-height: 1; cursor: pointer;
     color: inherit; background: transparent;
   }
   .linie-weg:hover { color: var(--hn-text); background: color-mix(in srgb, var(--hn-akzent) 25%, transparent); }
+  .linie-weg::after {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: var(--hn-tippziel); height: var(--hn-tippziel);
+  }
+  /* Mit mehr Abstand zwischen den Zeilen überlappen die Tippflächen am Finger nicht. */
+  @media (pointer: coarse) { .linienwahl { row-gap: 16px; } }
   .linien-leer { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); padding: 4px 0; }
   .linien-werkzeuge { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
   .linien-suche-huelle { position: relative; flex: 1; min-width: 0; }
   .linien-suche {
-    width: 100%; box-sizing: border-box; padding: 6px 34px 6px 10px; border-radius: var(--hn-radius-feld);
-    border: 1px solid var(--hn-linie); background: var(--hn-flaeche); color: inherit; font: inherit;
+    width: 100%; padding-right: 34px;
   }
   .linien-aufklappen {
     position: absolute; right: 2px; top: 50%; transform: translateY(-50%);

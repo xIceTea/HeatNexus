@@ -56,6 +56,7 @@ console.log(
     suchwort: filtern(eintraege, "Dusche").map((e) => e.titel),
     gebeugt: filtern(eintraege, "boilers").map((e) => e.titel),
     kurz_kein_stamm: filtern(eintraege, "asche").length,
+    wortgruppe: filtern([{{ titel: "Raumtemperatur", suchwoerter: "zu warm, zu kalt" }}, eintraege[1]], "Warmwasser").map((e) => e.titel),
     mehrere: filtern(eintraege, "boiler eingestellte").map((e) => e.titel),
     eines_fehlt: filtern(eintraege, "boiler service").length,
     kopf_zuerst: filtern(
@@ -122,3 +123,8 @@ def test_alltagswoerter_finden_die_erklaerung(rechnung):
 
 def test_treffer_im_titel_und_suchwort_stehen_vorn(rechnung):
     assert rechnung["kopf_zuerst"] == ["B", "A"]
+
+
+def test_ein_wort_aus_einer_wortgruppe_ist_kein_wortstamm(rechnung):
+    """„zu warm“ gehört zur Raumtemperatur und darf „Warmwasser“ nicht treffen."""
+    assert rechnung["wortgruppe"] == ["Warmwasser"]

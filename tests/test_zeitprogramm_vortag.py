@@ -30,7 +30,7 @@ import {{
   abschnitte, blockraster, bloeckeLesen, jetztStelle, naechsterWechsel, tagesabschnitte, vortagswert,
   wertJetzt, wochenraster, zeilenvortag,
 }} from "{modul}";
-import {{ herausloesen, nachbarnZusammenfassen, spurteile, tabelle }} from "{seite}";
+import {{ herausloesen, nachbarnZusammenfassen, spurteile, zeitliste }} from "{seite}";
 import {{ zeitfensterText }} from "{pumpe}";
 
 const woche = bloeckeLesen([
@@ -86,7 +86,7 @@ console.log(JSON.stringify({{
   loesen_teil: herausloesen(werktage, ["Tu", "We", "Th", "Fr"], ["Tu", "We", "Th", "Fr"]),
   loesen_ganz: herausloesen(werktage, ["Tu", "We", "Th", "Fr"], ["Mo", "Tu", "We", "Th", "Fr"]),
   loesen_block: herausloesen(woche, ["Mo"], ["Mo"]),
-  tabelle_montag: tabelle(zeile(werktage, "Mo"), {{ min: 40, max: 65, art: "wasser" }})[0],
+  tabelle_montag: zeitliste(zeile(werktage, "Mo"), {{ min: 40, max: 65, art: "wasser" }})[0],
   montag_werktage: tagesabschnitte(werktage, "Mo"),
   zusammengefasst: nachbarnZusammenfassen(blockraster(gleicheTage)).filter((z) => z.stelle >= 0).map((z) => [z.tage, z.abschnitte[0].wert]),
   fenster: zeitfensterText(schalten),

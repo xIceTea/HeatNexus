@@ -58,7 +58,8 @@ async def warnlevel_setzen(coordinator: Any, prefix: str, bestand: float) -> Non
         if ursache is fehler:
             raise
         raise fehler from ursache
-    coordinator.data.setdefault("oids", {})[oid] = gelesen
+    if coordinator.data is not None:
+        coordinator.data.setdefault("oids", {})[oid] = gelesen
     try:
         coordinator.async_update_listeners()
     except Exception:

@@ -15,6 +15,7 @@ const ABRUF = "abruf";
 const EMPFOHLEN = "alltag";
 const AUTOMATISCH = "automatisch";
 const STANDARD = "standard";
+const INDIVIDUELL = "individuell";
 const FRAGE = {
   [UMFANG]: t("Welche Werte brauchst du?"),
   [ABRUF]: t("Wie oft soll HeatNexus abfragen?"),
@@ -36,11 +37,29 @@ export const ErsterStartMixin = (Basis) =>
       return ((this._neues && this._neues.eintraege) || []).filter((eintrag) => eintrag.erster_start === "offen");
     }
 
-    /** Je Eintrag eine Karte in voller Breite; beim Anordnen und in den anderen Reitern keine. */
+    /** Ob eine Karte noch auf das Ende des Einlesens wartet. */
+    _ersterStartWartet() {
+      return ((this._neues && this._neues.eintraege) || []).some((eintrag) => ["wartet", "liest_ein"].includes(eintrag.erster_start));
+    }
+
+    /** Ob das erste Einlesen einer Anlage gerade läuft. */
+    _ersterStartLiest() {
+      return ((this._neues && this._neues.eintraege) || []).some((eintrag) => eintrag.erster_start === "liest_ein");
+    }
+
+    /** Je Eintrag eine Karte in voller Breite, davor die Zeile zum laufenden Einlesen; beim Anordnen und in den anderen Reitern keine. */
     _ersterStartKarten() {
       if (this._reiter !== "uebersicht" || this._anordnen || !this._abrufDarf()) return [];
       this._esBindungen = [];
-      return this._ersterStartFaellig().map((eintrag) => this._ersterStartKarte(eintrag));
+      const karten = this._ersterStartFaellig().map((eintrag) => this._ersterStartKarte(eintrag));
+      return this._ersterStartLiest() ? [this._ersterStartLadezeile(), ...karten] : karten;
+    }
+
+    _ersterStartLadezeile() {
+      const zeile = this._hinweisKnoten(this._t("HeatNexus liest die Anlage ein …"));
+      zeile.classList.add("erster-start-laedt");
+      zeile.setAttribute("role", "status");
+      return zeile;
     }
 
     _ersterStartKarte(eintrag) {
@@ -116,7 +135,7 @@ export const ErsterStartMixin = (Basis) =>
         const stelle = wert === STANDARD ? -1 : TAGE_ZUR_WAHL.indexOf(tage);
         return stelle < 0 ? TAGE_ZUR_WAHL.length : stelle;
       };
-      const zurWahl = ({ wert, tage }) => ![AUTOMATISCH, automatisch].includes(wert) && (wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage));
+      const zurWahl = ({ wert, tage }) => ![AUTOMATISCH, automatisch, INDIVIDUELL].includes(wert) && (wert === STANDARD || !mitTagen || TAGE_ZUR_WAHL.includes(tage));
       const benennen = (eintrag) => {
         if (eintrag.wert !== empfehlung || !profil) return eintrag;
         return { ...eintrag, name: mitTagen ? profil.name : this._tRoh("{name} (empfohlen)", { name: profil.name }) };
@@ -129,12 +148,18 @@ export const ErsterStartMixin = (Basis) =>
     }
 
     /** Lesen und Ändern einer Antwort; gespeichert wird erst mit „Übernehmen“. */
-    _ersterStartZugriff(eintrag, { adresse }, feld) {
+    _ersterStartZugriff(eintrag, { adresse, felder }, feld) {
       this._ersterStartWahl = this._ersterStartWahl || new Map();
       const wahl = this._ersterStartWahl;
       const schluessel = [eintrag.entry_id, adresse, feld.kennung].join("|");
       return {
         schluessel,
+        adresse,
+        // Die Minuten von „Individuell“ stehen in Feldern, nach denen die Karte nicht fragt.
+        nachbar: (kennung) => {
+          const anderes = felder.find((f) => f.kennung === kennung);
+          return anderes ? { feld: anderes, wert: anderes.wert } : {};
+        },
         wert: () => (wahl.has(schluessel) ? wahl.get(schluessel) : feld.wert),
         geaendert: () => false,
         fehler: () => "",

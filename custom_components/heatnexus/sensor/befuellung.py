@@ -13,7 +13,10 @@ import logging
 from typing import Any
 
 from homeassistant.core import State
+from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.util import dt as dt_util
+
+from .gemeinsam import StandMerker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,23 +38,39 @@ def letzter_beginn(zustaende: Iterable[State], freigegeben: str) -> datetime | N
     return beginn
 
 
-class BefuellungMerker:
+class BefuellungMerker(StandMerker):
     """Merkt sich den Beginn der letzten Freigabe über Neustarts hinweg."""
 
     _beginn: datetime | None = None
     _war_frei: bool | None = None
+    # Start mit laufender Freigabe nach einem Ausfall: Den Beginn kennt nur die Aufzeichnung.
+    _ungewiss: datetime | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        if (alt := await self.async_get_last_state()) is not None:
-            self._beginn = dt_util.parse_datetime(str(alt.attributes.get(ATTRIBUT) or ""))
+        verlauf = "recorder" in self.hass.config.components
+        ausfall = False
+        stand = await self._gemerkter_stand() or {}
+        self._beginn = dt_util.parse_datetime(str(stand.get(ATTRIBUT) or ""))
+        if isinstance(frei := stand.get("freigegeben"), bool):
+            self._war_frei = frei
+        elif (alt := await self.async_get_last_state()) is not None:
             if alt.state not in OHNE_WERT:
                 self._war_frei = alt.state == self._labels.get(FREIGEGEBEN)
+            else:
+                ausfall = verlauf
+        if ausfall and self.int_value == FREIGEGEBEN:
+            self._ungewiss, self._war_frei = dt_util.utcnow(), True
         self._freigabe_merken()
-        if self._beginn is None and "recorder" in self.hass.config.components:
+        if self._beginn is None and verlauf:
             self.hass.async_create_background_task(
                 self._aus_verlauf(), f"heatnexus_befuellung_{self.entity_id}"
             )
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        beginn = self._beginn.isoformat() if self._beginn is not None else None
+        return RestoredExtraData({ATTRIBUT: beginn, "freigegeben": self._war_frei})
 
     async def _aus_verlauf(self) -> None:
         """Einmalig den Beginn aus der Aufzeichnung holen, solange keiner gemerkt ist."""
@@ -68,8 +87,13 @@ class BefuellungMerker:
             verlauf = await get_instance(self.hass).async_add_executor_job(abfrage)
         except Exception as fehler:  # die Aufzeichnung ist eine Zugabe, kein Muss
             _LOGGER.debug("Verlauf von %s nicht lesbar: %s", self.entity_id, fehler)
-            return
-        beginn = letzter_beginn(verlauf.get(self.entity_id, []), self._labels.get(FREIGEGEBEN, ""))
+            verlauf = {}
+        frei = self._labels.get(FREIGEGEBEN, "")
+        bekannt = [z for z in verlauf.get(self.entity_id, []) if z.state not in OHNE_WERT]
+        beginn = letzter_beginn(bekannt, frei)
+        # Begann die Freigabe erst während des Ausfalls, gilt der Start als Beginn.
+        if self._ungewiss is not None and not (bekannt and bekannt[-1].state == frei):
+            beginn = self._ungewiss
         if beginn is not None and self._beginn is None:
             self._beginn = beginn
             self.async_write_ha_state()

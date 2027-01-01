@@ -13,6 +13,7 @@ der Fantasie.
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -190,6 +191,28 @@ def test_betriebszustand_nennt_betriebsweise_und_brennerphase(
     }
 
 
+@pytest.mark.parametrize(
+    ("klasse", "phase"),
+    [
+        ("1409", "geblaese_aus"),
+        ("2009", "geblaese_aus"),
+        ("1415", "standby_mit_anforderung"),
+        ("1414", "standby_mit_anforderung"),
+        (None, "standby_mit_anforderung"),
+    ],
+)
+def test_beim_logwin_steht_in_dieser_phase_das_geblaese(sensoren, klasse, phase):
+    """Phase 02 20 ist am LogWIN „Gebläse aus“, an den anderen Kesseln Standby mit Anforderung."""
+    entity, koordinator = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "10000220"},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    koordinator.client.geraeteklasse = {"60": klasse} if klasse else {}
+    assert entity.extra_state_attributes["brennerphase"] == phase
+
+
 def test_andere_auswahlsensoren_bleiben_ohne_zustandsattribute(sensoren):
     entity, _ = _entitaet(
         sensoren.WindhagerEnumSensor,
@@ -205,13 +228,16 @@ def test_jede_brennerphase_und_betriebsweise_ist_in_jeder_sprache_benannt():
     from pathlib import Path
 
     from custom_components.heatnexus.const import BETRIEBSWEISE, BRENNERPHASEN
+    from custom_components.heatnexus.geraete import BRENNERPHASEN_JE_KLASSE
 
+    abweichend = {text for texte in BRENNERPHASEN_JE_KLASSE.values() for text in texte.values()}
+    phasen = set(BRENNERPHASEN.values()) | abweichend
     ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "translations"
     for datei in sorted(ordner.glob("*.json")):
         eintrag = json.loads(datei.read_text(encoding="utf-8"))["entity"]["sensor"][
             "betriebszustand"
         ]["state_attributes"]
-        assert set(eintrag["brennerphase"]["state"]) == set(BRENNERPHASEN.values()), datei.name
+        assert set(eintrag["brennerphase"]["state"]) == phasen, datei.name
         assert set(eintrag["betriebsweise"]["state"]) == set(BETRIEBSWEISE.values()), datei.name
         assert eintrag["brennstoffzufuehrung"]["name"], datei.name
 
@@ -1182,3 +1208,27 @@ def test_das_nachtragen_ist_eine_aktion_der_gesamtzaehler(sensoren):
     assert methode == "async_zaehler_nachtragen"
     assert merkmale == [SensorMerkmal.ZAEHLER_NACHTRAGEN]
     assert [str(k) for k in schema] == ["wert", "dazu"]
+
+
+async def test_abgemeldet_wird_was_angemeldet_ist(sensoren, monkeypatch):
+    """Ein Einlesen dazwischen ändert die bekannten Adressen; die Zählung im Abruf bliebe sonst stehen."""
+    from custom_components.heatnexus.binary_sensor import WindhagerBinarySensor, WindhagerEntity
+
+    async def nichts(_self):
+        return None
+
+    monkeypatch.setattr(WindhagerEntity, "async_added_to_hass", nichts)
+    monkeypatch.setattr(WindhagerEntity, "async_will_remove_from_hass", nichts)
+    oder = [{"adresse": "0/9"}, {"adresse": "0/10"}]
+    entity, koordinator = _entitaet(WindhagerBinarySensor, {}, oid="/1/60/0/0/8/0", oder=oder)
+    offen = []
+    koordinator.client = SimpleNamespace(
+        oids={"/1/60/0/0/9/0"},
+        register_poll_oid=lambda oid, klasse=None: offen.append((oid, klasse)),
+        unregister_poll_oid=lambda oid, klasse=None: offen.remove((oid, klasse)),
+    )
+    await entity.async_added_to_hass()
+    assert [oid for oid, _ in offen] == ["/1/60/0/0/9/0"]
+    koordinator.client.oids = {"/1/60/0/0/10/0"}
+    await entity.async_will_remove_from_hass()
+    assert offen == []

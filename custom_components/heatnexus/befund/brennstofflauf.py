@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -26,9 +27,21 @@ def ziele_von(coordinator: Any) -> list[Any]:
 def _wirkungsgrad(coordinator: Any) -> float | None:
     for oid in (coordinator.data or {}).get("oids") or {}:
         if oid.endswith(WIRKUNGSGRAD_HYBRID):
-            wert = get_oid_value(coordinator, oid)
-            return wert / 100 if wert else None
+            return get_oid_value(coordinator, oid)
     return None
+
+
+def kesselwerte(coordinator: Any, z: Any, letzte: Mapping[str, float]) -> dict[str, float]:
+    """Je Adresse der Wert der Anlage; fehlt er gerade, gilt der aus `letzte`."""
+    if isinstance(z, quellenziele.QuellenZiel):
+        return {}
+    werte = {
+        a: get_oid_value(coordinator, a, z.prefix)
+        for a in (BRENNSTOFF_PUROWIN, HEIZWERT_BIOWIN, *NENN)
+    }
+    werte[WIRKUNGSGRAD_HYBRID] = _wirkungsgrad(coordinator)
+    ergaenzt = {a: letzte.get(a) if w is None else w for a, w in werte.items()}
+    return {a: w for a, w in ergaenzt.items() if w is not None}
 
 
 def abruf(coordinator: Any) -> set[str]:
@@ -47,14 +60,14 @@ def abruf(coordinator: Any) -> set[str]:
     return {oid for oid in adressen if beschrieben(coordinator, oid)}
 
 
-def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
-    """Art, Weise und Werte, die die Anlage selbst meldet; eingetragene Werte gehen vor."""
+def vorgabe(coordinator: Any, z: Any, werte: Mapping[str, float] | None = None) -> dict[str, Any]:
+    """Art, Weise und Werte, die die Anlage selbst meldet; eingetragene Werte gehen vor.
+
+    `werte` kommt aus `kesselwerte`, wo zuletzt gelesene Werte einspringen sollen.
+    """
     if isinstance(z, quellenziele.QuellenZiel):
         return dict(quellenziele.VORGABE)
-
-    def wert(adresse: str) -> float | None:
-        return get_oid_value(coordinator, adresse, z.prefix)
-
+    wert = (kesselwerte(coordinator, z, {}) if werte is None else werte).get
     code = wert(BRENNSTOFF_PUROWIN) if z.fct_type == 25 else None
     art = brennstoff.art_von(z.fct_type, code)
     zaehler = brennstoff.ZAEHLER.get(z.fct_type)
@@ -62,8 +75,8 @@ def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
     ergebnis: dict[str, Any] = {"art": art, "weise": brennstoff.weise_von(z.fct_type, hat_zaehler)}
     if (heizwert := wert(HEIZWERT_BIOWIN)) and art == "pellets":
         ergebnis["heizwert"] = heizwert * 1000
-    if (grad := _wirkungsgrad(coordinator)) is not None:
-        ergebnis["wirkungsgrad"] = grad
+    if grad := wert(WIRKUNGSGRAD_HYBRID):
+        ergebnis["wirkungsgrad"] = grad / 100
     nenn = next((w for a in NENN if (w := wert(a))), None)
     if nenn:
         # Mit ihr prüft die Rechnung, ob die Betriebsstunden die Wärme eines Tages tragen.
@@ -75,9 +88,25 @@ def vorgabe(coordinator: Any, z: Any) -> dict[str, Any]:
     return ergebnis
 
 
+def vorgabe_mit_stand(coordinator: Any, archiv: Any, z: Any) -> dict[str, Any]:
+    """`vorgabe`; fehlt ein Wert der Anlage gerade, gilt der zuletzt gelesene aus dem Archiv."""
+    return vorgabe(coordinator, z, kesselwerte(coordinator, z, archiv.kesselwerte(z.prefix)))
+
+
+def brennstoff_unbekannt(coordinator: Any, archiv: Any, z: Any) -> bool:
+    """Ob die PuroWIN ihren Brennstoff führt, ihn seit der Einrichtung aber noch nie gemeldet hat."""
+    return (
+        z.fct_type == 25
+        and beschrieben(coordinator, f"{z.prefix}{BRENNSTOFF_PUROWIN}")
+        and BRENNSTOFF_PUROWIN not in kesselwerte(coordinator, z, archiv.kesselwerte(z.prefix))
+    )
+
+
 def messen(coordinator: Any, archiv: Any, heute: date) -> None:
-    """Den Zählerstand je Tag merken, wo die Steuerung den Brennstoff zählt; Säcke fortschreiben."""
+    """Zählerstand je Tag und Kesselwerte merken; Säcke fortschreiben."""
     for z in kesselziele(coordinator):
+        if werte := kesselwerte(coordinator, z, archiv.kesselwerte(z.prefix)):
+            archiv.kesselwerte_setzen(z.prefix, werte)
         adresse = brennstoff.ZAEHLER.get(z.fct_type)
         if adresse and (wert := get_oid_value(coordinator, adresse, z.prefix)) is not None:
             archiv.zaehler_setzen(z.prefix, heute.isoformat(), wert)
@@ -86,11 +115,14 @@ def messen(coordinator: Any, archiv: Any, heute: date) -> None:
             archiv.zaehler_setzen(q.prefix, tag, wert)
 
 
-def geraete(coordinator: Any) -> list[Brennstoffgeraet]:
+def geraete(coordinator: Any, archiv: Any) -> list[Brennstoffgeraet]:
     """Je Kessel mit Lager, was die Auswertung braucht."""
     return [
         Brennstoffgeraet(
-            z.device_id, geraetename(coordinator, z.device_id), z.prefix, vorgabe(coordinator, z)
+            z.device_id,
+            geraetename(coordinator, z.device_id),
+            z.prefix,
+            vorgabe_mit_stand(coordinator, archiv, z),
         )
         for z in ziele_von(coordinator)
     ]
@@ -113,11 +145,14 @@ def kennungen(coordinator: Any) -> dict[str, str]:
     return gefunden
 
 
-def verbrauch_roh(archiv: Any, prefix: str, lager: dict[str, Any]) -> dict[str, float]:
-    """Der Verbrauch je Tag ohne die gelernte Korrektur."""
-    return brennstoff.tagesverbrauch(
-        lager, archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix), mit_korrektur=False
-    )
+def verbrauch_roh(
+    archiv: Any, prefix: str, lager: dict[str, Any], heute: date | None = None
+) -> dict[str, float]:
+    """Der Verbrauch je Tag ohne die gelernte Korrektur; mit `heute` samt den Stunden von heute."""
+    tage_k = archiv.tage_k.get(prefix, {})
+    if heute is not None and lager.get("weise") == "waerme":
+        tage_k = tage_k | archiv.kesseltag_bisher(prefix, heute)
+    return brennstoff.tagesverbrauch(lager, tage_k, archiv.zaehler(prefix), mit_korrektur=False)
 
 
 def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | None:
@@ -145,14 +180,20 @@ def liefern(
     eigen = archiv.lager(prefix)
     lager = vorgabe_ | eigen
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
-    roh = verbrauch_roh(archiv, prefix, lager)
+    roh = verbrauch_roh(archiv, prefix, lager, heute)
     # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
     aktuell = brennstoff.bestand(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
     )
     neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
-    if lager.get("von_hand"):
+    tag_heute = heute.isoformat()
+    if rest is not None or lager.get("weise") != "waerme":
         # Was heute schon gezählt war, lag vor der Lieferung; `bestand` zieht nur den Rest des Tages ab.
-        neu["seit_gezaehlt"] = roh.get(heute.isoformat(), 0.0)
+        neu["seit_gezaehlt"] = roh.get(tag_heute, 0.0)
+    else:
+        # Aus Wärme gerechnet fehlt dem Vorrat der laufende Tag noch, außer eine Lieferung von heute zählte ihn.
+        neu["seit_gezaehlt"] = (
+            lager.get("seit_gezaehlt", 0.0) if lager.get("seit") == tag_heute else 0.0
+        )
     # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
     archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})

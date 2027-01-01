@@ -320,6 +320,38 @@ def test_warmwasser_ohne_aktuelle_werte_behaelt_seine_karte(uebersicht):
     assert [w["entity"] for w in wasser["werte"]] == ["sensor.ww_ist"]
 
 
+def _solar(*weitere: dict) -> dict:
+    fuehler = [
+        _e("sensor.kollektor", "Kollektortemperatur", schluessel="collector_temperature"),
+        _e("sensor.speicher", "Speicher", schluessel="solar_storage_temperature"),
+    ]
+    return {
+        "name": "Solar",
+        "id": "solar0123456789",
+        "fct_type": 13,
+        "entitaeten": [*fuehler, *weitere],
+    }
+
+
+@pytest.mark.parametrize(
+    ("teil", "erwartet"),
+    [
+        (_solar(), ["sensor.kollektor", "sensor.speicher"]),
+        (_ohne_wert(_solar()), ["sensor.kollektor"]),
+    ],
+)
+def test_solar_zeigt_kollektor_und_speicher(uebersicht, teil, erwartet):
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(teil)], True, []), "Kesselhaus")
+    [solar] = [k for k in karten if k.get("titel") == "Solar"]
+    assert [w["entity"] for w in solar["werte"]] == erwartet
+
+
+def test_solar_mit_pufferfuehler_bleibt_beim_puffer(uebersicht):
+    teil = _solar(_e("sensor.tpe", "Puffertemperatur TPE", schluessel="buffer_top"))
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(teil)], True, []), "Kesselhaus")
+    assert _typen(karten)[2:] == ["puffer"]
+
+
 def test_unter_gleichen_schluesseln_gewinnt_die_entitaet_mit_wert():
     from custom_components.heatnexus.dashboard import kacheln
 
@@ -358,7 +390,7 @@ def test_badges_der_uebersicht(badges):
     assert stoerung["color"] == "red" and stoerung["visibility"][0]["state"] == "on"
     vorraete = [b for b in liste if b.get("icon") == "mdi:silo"]
     assert liste[-len(vorraete) :] == vorraete
-    assert vorraete[0]["name"] == "Kesselhaus · Vorrat"
+    assert vorraete[0]["name"] == "Kesselhaus · Vorratsbehälter"
     assert vorraete[0]["visibility"] == [
         {
             "condition": "state",
@@ -485,3 +517,14 @@ def test_eigene_kacheln_nennen_die_sprache_ihrer_beschriftung(uebersicht):
     assert all("schalttexte" not in k for k in kacheln)
     ohne = uebersicht.anlagenabschnitt(_anlage(_kessel()), True)
     assert all("sprache" not in k for k in ohne[0]["cards"])
+
+
+def test_die_betriebswahl_des_puffers_traegt_im_schnellzugriff_ihre_hilfe():
+    """Derselbe Text wie auf der Karte im Reiter Steuerung; ein fremdes Teil bekommt ihn nicht."""
+    from custom_components.heatnexus.panel.hilfe import HILFE_KARTEN
+    from custom_components.heatnexus.panel.steuerung import puffer_hilfe
+
+    wahl = {"entity_id": "select.puffer", "name": "Betriebswahl", "bereich": "select"}
+    assert puffer_hilfe(wahl, {"fct_type": 15}) == HILFE_KARTEN["Betriebswahl Puffer"]
+    assert puffer_hilfe(wahl, {"fct_type": 14}) == ""
+    assert puffer_hilfe({**wahl, "name": "Brennstoff"}, {"fct_type": 15}) == ""

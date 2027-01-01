@@ -17,6 +17,7 @@ from .werte import (
     BRENNKAMMER_KALT,
     ERZEUGER_ARTEN,
     finde,
+    traegt,
 )
 from .zeichnung import (
     ENTNAHME_ARTEN,
@@ -349,8 +350,8 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     """Der Mischer zeigt seine Stellung, nicht Bewegung.
 
     Ein dauernd drehendes Ventil läse sich wie eine Pumpe, und die dreht sich im
-    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich nach
-    der Beimischung.
+    Bild schon. Der Anzeiger schwenkt, das Stück Vorlauf darüber färbt sich wie
+    der Heizkörper; ohne Vorlauftemperatur nach der Stellung.
     """
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
@@ -364,6 +365,9 @@ def mischer(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
                 # Das Stück Vorlauf zwischen Leitung und Ventil.
                 "stutzen_top": _pct(VORLAUF_Y, HOEHE),
                 "stutzen_hoehe": _pct(oben - VORLAUF_Y, HOEHE),
+                "vorlauf": modul.get("vorlauf") if modul["art"] == "heizkreis" else None,
+                "kalt": HEIZKOERPER_KALT,
+                "heiss": HEIZKOERPER_HEISS,
             }
         )
     return ergebnis
@@ -429,19 +433,21 @@ def brenner(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
 
 
 def pumpenmodule(module: list[dict[str, Any]], rahmen: Rahmen) -> tuple[Ebene, Ebene]:
-    """Lampen und Übergabe des Pumpen-/Relaismoduls, beide am Analog-Sollwert.
+    """Die Lampen des Pumpen-/Relaismoduls am Analog-Sollwert, die Übergabe an der Drehzahl.
 
-    Über null fordert das Modul Wärme an. Das gezeichnete Laufrad steht still;
-    darüber liegt ein eigenes, das sich dreht, solange angefordert wird.
+    Ohne `0/22` Pumpensteuerung Drehzahl folgt auch die Übergabe der Anforderung. Das
+    gezeichnete Laufrad steht still; darüber liegt ein eigenes, das sich dreht.
     """
     lampen: Ebene = []
     uebergabe: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "pumpenmodul":
             continue
-        soll = finde(modul.get("entitaeten") or [], ANALOG_SOLLWERT, "analog_setpoint")
+        entitaeten = modul.get("entitaeten") or []
+        soll = finde(entitaeten, ANALOG_SOLLWERT, "analog_setpoint")
         if soll is None:
             continue
+        drehzahl = next((e for e in entitaeten if traegt(e, ("pump_speed",))), None)
         x = _links(platz)
         for punkt in (*ZSP_KLEMMEN, ZSP_BETRIEBSLAMPE):
             lampe = _lampe(soll["entity_id"], punkt, x, rahmen)
@@ -457,7 +463,9 @@ def pumpenmodule(module: list[dict[str, Any]], rahmen: Rahmen) -> tuple[Ebene, E
         px, py, pr = ZSP_PUMPE
         uebergabe.append(
             {
-                "entity": soll["entity_id"],
+                "entity": (drehzahl or soll)["entity_id"],
+                # Nur neben einer Drehzahl: die Temperatur, die das Modul anfordert.
+                "soll": soll["entity_id"] if drehzahl else None,
                 **_stelle(x + gx, gy, rahmen),
                 "breite": _pct(gb, rahmen.breite),
                 "hoehe": _pct(gh, HOEHE),
@@ -505,9 +513,7 @@ def _leistungen(module: list[dict[str, Any]], waermepumpe: bool) -> list[str]:
     return [
         m["leistung"]
         for m in module
-        if m["art"] == "kessel"
-        and m.get("leistung")
-        and (m.get("kesselart") == "waermepumpe") == waermepumpe
+        if m["art"] == "kessel" and m.get("leistung") and m["waermepumpe"] == waermepumpe
     ]
 
 
@@ -600,38 +606,27 @@ def schichtung(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     return ergebnis
 
 
-def _kesseltemperatur(module: list[dict[str, Any]]) -> str | None:
-    """Die Kesseltemperatur des ersten Wärmeerzeugers.
+def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
+    """Die Temperaturen aller Wärmeerzeuger; an der Wärmepumpe ist es der Vorlauf.
 
     Ohne sie ließe sich nicht sagen, ob die laufende Ladepumpe wirklich Wärme in
     den Puffer bringt oder nur umwälzt.
     """
-    return next(
-        (
-            w["entity_id"]
-            for m in module
-            if m["art"] == "kessel"
-            for w in m["werte"]
-            if w.get("beschriftung") == "Kessel"
-        ),
-        None,
-    )
-
-
-def _fuehler(modul: dict[str, Any], beschriftung: str) -> str | None:
-    return next(
-        (w["entity_id"] for w in modul["werte"] if w.get("beschriftung") == beschriftung),
-        None,
-    )
+    return [
+        temperatur
+        for m in module
+        if m["art"] == "kessel"
+        and (temperatur := m["fuehler"].get("Vorlauf" if m["waermepumpe"] else "Kessel"))
+    ]
 
 
 def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     """Ob der Puffer gerade lädt oder entlädt.
 
-    „Lädt" braucht eine fördernde Ladepumpe und einen Kessel, der wärmer ist als der
-    obere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
+    „Lädt" braucht eine fördernde Ladepumpe und einen Erzeuger, der wärmer ist als der
+    untere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
     """
-    kessel_ist = _kesseltemperatur(module)
+    erzeuger = _erzeugertemperaturen(module)
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "puffer":
@@ -640,9 +635,9 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
             {
                 "laden": modul.get("pumpe"),
                 "quellen": list(rahmen.lieferungen),
-                "kessel": kessel_ist,
-                "oben": _fuehler(modul, "oben"),
-                "unten": _fuehler(modul, "unten"),
+                "kessel": erzeuger,
+                "oben": modul["fuehler"].get("oben"),
+                "unten": modul["fuehler"].get("unten"),
                 "toleranz": LADE_TOLERANZ,
                 "entnahme": list(rahmen.entnahme),
                 **_stelle(_mitte(platz), SPEICHER_Y, rahmen),

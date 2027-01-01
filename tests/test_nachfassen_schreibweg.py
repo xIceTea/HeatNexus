@@ -105,6 +105,19 @@ async def test_ein_wert_der_entitaet_steht_sofort_da_und_bleibt_nach_der_vormerk
     assert stand["oids"][HEIZBETRIEB] == "21.5"
 
 
+async def test_ein_bestaetigter_wert_der_menueansicht_loest_eine_aeltere_vormerkung_ab(
+    hass, anlage
+):
+    """Sonst zeigt der nächste Durchlauf wieder den Wert, den die Entität kurz zuvor schrieb."""
+    client = anlage.client
+    client.vormerken(HEIZBETRIEB, "21.5")
+
+    anlage.koordinator.wert_uebernehmen(HEIZBETRIEB, "19.0")
+
+    stand = await client.fetch_all()
+    assert stand["oids"][HEIZBETRIEB] == "19.0"
+
+
 async def test_setzt_die_anlage_den_auftrag_spaeter_um_liest_der_schreibweg_weiter(hass, anlage):
     client, spiel = anlage.client, anlage.spiel
     client.profil_waehlen(PROFIL_SCHONGANG)
@@ -491,7 +504,7 @@ def test_datenpunkte_schreibt_nur_der_client():
 async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
     hass, anlage, monkeypatch, weg
 ):
-    """Dienst, Zahlenfeld und Menüansicht melden Anlage, Adresse und Sprung, dann den neuen Stand."""
+    """Dienst, Zahlenfeld und Menüansicht melden Anlage, Adresse, Sprung und Auftraggeber, dann den Stand."""
     from homeassistant.core import callback
     from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
@@ -518,9 +531,13 @@ async def test_ein_nachtrag_geht_mit_seinem_sprung_an_die_gespeicherten_staende(
         return 200, ""
 
     anlage.client._datapoint_lesen, anlage.client._put = lesen, schreiben
-    await getattr(anlage.client, weg)(oid, "9400")
+    kontext = object()
+    with transport.schreibkontext(kontext):
+        await getattr(anlage.client, weg)(oid, "9400")
     await hass.async_block_till_done()
-    assert gehoert == [(anlage.koordinator, oid, 8200, "1200")], "erst verschieben, dann zeigen"
+    assert gehoert == [(anlage.koordinator, oid, 8200, "9400", kontext, False, "1200")], (
+        "erst verschieben, dann zeigen"
+    )
     assert werte[oid] == "9400"
 
 
@@ -530,7 +547,21 @@ async def test_ein_schreiben_waehrend_der_uhrenpruefung_bleibt_stehen(hass, anla
     async def pruefen(_daten):
         await anlage.client.update(HEIZBETRIEB, "21.5")
 
+    anlage.koordinator.erste_antwort.set()
     monkeypatch.setattr(anlage.koordinator, "_moduluhren_pruefen", pruefen)
+    stand = await anlage.koordinator._async_update_data()
+
+    assert stand["oids"][HEIZBETRIEB] == "21.5"
+    await hass.async_block_till_done()
+
+
+async def test_ein_schreiben_am_ende_des_ersten_abrufs_bleibt_stehen(hass, anlage, monkeypatch):
+    """Am Touch lädt der erste Abruf noch den Anfragezähler; bedienen lässt sich die Anlage da schon."""
+
+    async def fuehren(_vorher):
+        await anlage.client.update(HEIZBETRIEB, "21.5")
+
+    monkeypatch.setattr(anlage.koordinator, "_protokoll_fuehren", fuehren)
     stand = await anlage.koordinator._async_update_data()
 
     assert stand["oids"][HEIZBETRIEB] == "21.5"

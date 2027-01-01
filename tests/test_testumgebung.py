@@ -33,7 +33,16 @@ def _lauf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, grund: str, schalter:
     )
     (tmp_path / "pytest.ini").write_text("[pytest]\nasyncio_mode = auto\n", encoding="utf-8")
     ergebnis = subprocess.run(
-        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", str(tmp_path)],
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-p",
+            "no:cacheprovider",
+            "-p",
+            "no:warnings",
+            str(tmp_path),
+        ],
         capture_output=True,
         text=True,
         encoding="utf-8",

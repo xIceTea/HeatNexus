@@ -169,3 +169,42 @@ def test_jeder_vorratsbehaelter_hat_eine_eigene_kennung(werte):
     assert koerner == verweis
     assert umriss == verweis_umriss
     assert koerner != umriss
+
+
+def test_ein_vorleser_erfaehrt_wozu_eine_zahl_gehoert(werte):
+    assert werte["bild_marken"][0] == "71.5\u202f°C"
+    assert werte["bild_namen"][0] == "Kessel 71.5\u202f°C"
+    assert "Vorratsbehälter 63\u202f%" in werte["bild_namen"]
+    assert len(werte["bild_namen"]) == len(werte["bild_marken"])
+
+
+def test_zeichnungen_ohne_aussage_bleiben_dem_vorleser_verborgen(werte):
+    assert werte["behaelter_verborgen"] == ["true", "true"]
+    assert werte["laufrad_verborgen"] == "true"
+
+
+def test_die_uebergabe_folgt_der_drehzahl_und_die_lampe_der_anforderung(werte):
+    """Steht die Pumpe, gibt das Modul keine Wärme ab, auch wenn es sie anfordert."""
+    uebergabe = werte["uebergabe"]
+    assert uebergabe["foerdert"]["mit"] == [True, "ZSP – gibt Wärme ab, 55\u202f°C"]
+    assert uebergabe["steht"]["mit"] == [False, "ZSP – keine Übergabe"]
+    assert uebergabe["nachlauf"]["mit"] == [True, "ZSP – Pumpe läuft"]
+    assert uebergabe["ohne_wert"]["mit"] == [False, "ZSP – kein Wert"]
+    assert [uebergabe[lage]["lampe"] for lage in ("foerdert", "steht", "nachlauf")] == [
+        True,
+        True,
+        False,
+    ]
+
+
+def test_ohne_drehzahl_folgt_die_uebergabe_der_anforderung(werte):
+    assert werte["uebergabe"]["steht"]["ohne"] == [True, "ZSP – gibt Wärme ab, 55\u202f°C"]
+    assert werte["uebergabe"]["nachlauf"]["ohne"] == [False, "ZSP – keine Übergabe"]
+
+
+def test_eine_pumpe_ohne_wert_steht_ohne_es_zu_behaupten(werte):
+    assert werte["ladung"] == {
+        "an": [True, "Puffer – Pumpe läuft", "lädt", "Puffer – lädt"],
+        "aus": [False, "Puffer – Pumpe steht", "", "Puffer – keine Förderung"],
+        "ohne_wert": [False, "Puffer – kein Wert", "", "Puffer – kein Wert"],
+    }

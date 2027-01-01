@@ -77,7 +77,8 @@ WP_LEISTUNG_IST = r"^aktuelle leistung$"
 
 # Mittlerer Fühler und Beladegrad des Puffers. Die Mitte färbt die Schichtung und
 # steht nur auf Wunsch als Zahl im Bild; der Beladegrad erscheint im Tooltip.
-PUFFER_MITTE = r"^puffer(temperatur)?[ -]?mitte|puffertemperatur tpm"
+# Der Wert der Transferfunktion zählt nicht: Ohne Transferpumpe meldet der Bus dort 0 °C.
+PUFFER_MITTE = r"^puffer(temperatur)?[ -]?mitte(?! \(transfer)|puffertemperatur tpm"
 BELADEGRAD = r"beladegrad"
 
 
@@ -423,6 +424,18 @@ def _pumpe(entitaeten: list[dict[str, Any]], art: str) -> str | None:
     return treffer["entity_id"] if treffer else None
 
 
+def _modulpumpe(teil: dict[str, Any], art: str, modulpumpe: bool) -> str | None:
+    """Die Pumpe im Kasten eines Anlagenteils; im Nebengebäude lädt die der Primärsteuerung.
+
+    Am Pumpen-/Relaismodul entscheidet die Option, ob eine angeschlossen ist, nicht der Datenpunkt.
+    """
+    if art == "pumpenmodul" and not modulpumpe:
+        return None
+    if art == "puffer" and (uebergabe := teil.get("uebergabepumpe")):
+        return uebergabe["entity_id"]
+    return _pumpe(teil["entitaeten"], teil.get("art") or art)
+
+
 def _mischer(entitaeten: list[dict[str, Any]], art: str = "heizkreis") -> str | None:
     """Der Stellwert des Mischers in Prozent, sofern gemeldet.
 
@@ -614,6 +627,12 @@ def _bildart(teil: dict[str, Any]) -> str:
     return teil.get("art") or _art(teil.get("fct_type"), teil.get("klasse"))
 
 
+def _fuehler(teil: dict[str, Any], art: str) -> dict[str, str]:
+    """Beschriftung → Fühler, unabhängig davon, welche Werte im Bild stehen."""
+    werte = _werte(teil["entitaeten"], _vorlagenart(teil, art)) + _quellentemperatur(teil)
+    return {w["beschriftung"]: w["entity_id"] for w in reversed(werte)}
+
+
 def _hauptmodul(
     teil: dict[str, Any],
     art: str,
@@ -634,15 +653,11 @@ def _hauptmodul(
         "art": art,
         # Jeder Kessel trägt seine eigene Zeichnung, auch zwei an einer Steuerung.
         "kesselart": _kesselart(teil) if art == "kessel" else None,
+        # Die gewählte Kesselart ändert nur die Zeichnung, die erkannte sagt, was hier heizt.
+        "waermepumpe": _vorlagenart(teil, art) == "waermepumpe",
         "werte": werte,
-        # Am Pumpen-/Relaismodul ist die Drehzahl nur dann eine
-        # Pumpe, wenn auch eine angeschlossen ist. Das entscheidet
-        # die Option, nicht der Datenpunkt.
-        "pumpe": (
-            _pumpe(entitaeten, teil.get("art") or art)
-            if modulpumpe or art != "pumpenmodul"
-            else None
-        ),
+        "fuehler": _fuehler(teil, art),
+        "pumpe": _modulpumpe(teil, art, modulpumpe),
         # Die Wärmelieferung tritt bei einer Quelle an die Stelle der
         # Pumpe: An ihr hängen Lampe und Fluss.
         "lieferung": _entitaet_wenn(ist_quelle, entitaeten, LIEFERUNG, "heat_delivery"),
@@ -671,6 +686,7 @@ def _hauptmodul(
         # Füllstand des Vorratsbehälters: in Stufen (PuroWIN) oder in Prozent (BioWIN).
         "behaelter": _an_adresse(teil, geraete.BEHAELTER) if art == "kessel" else None,
         "fuellgrad": _an_adresse(teil, geraete.FUELLGRAD) if art == "kessel" else None,
+        "ohne_behaelter": bool(teil.get("ohne_behaelter")),
     }
 
 

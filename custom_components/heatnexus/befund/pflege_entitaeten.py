@@ -28,14 +28,20 @@ from .pflegeziele import Ziel
 
 
 class PflegeMerkmal(IntFlag):
-    """Merkmal des Pflegedatums; `pflege_erledigung_loeschen` gilt nur dort."""
+    """Merkmal des Pflegedatums; die Dienste für Erledigungen gelten nur dort."""
 
     ERLEDIGUNG = 1
 
 
 @callback
 def dienst_anmelden(anmelden: Anmelden) -> None:
-    """`pflege_erledigung_loeschen` an der Datumsplattform: ein Tag aus der Liste der Erledigungen."""
+    """An der Datumsplattform: einen Tag der Erledigungen durch den richtigen ersetzen oder löschen."""
+    anmelden(
+        "pflege_erledigung_aendern",
+        {vol.Required("tag"): cv.date, vol.Required("neuer_tag"): cv.date},
+        "async_erledigung_aendern",
+        required_features=[PflegeMerkmal.ERLEDIGUNG],
+    )
     anmelden(
         "pflege_erledigung_loeschen",
         {vol.Required("tag"): cv.date},
@@ -91,8 +97,6 @@ class PflegeTermin(_Pflege, SensorEntity):
         a = b.get("angaben") or {}
         selbst = self._ziel.pflege.weise == pflege.SELBST
         felder = ("rest_kg", "kg_je_tag") if selbst else ("rest_h", "abnahme_je_tag")
-        if self._ziel.pflege.turnus_monate:
-            felder += ("grenze",)
         return {
             "status": b.get("status"),
             "verlaesslichkeit": b.get("stufe"),
@@ -101,8 +105,17 @@ class PflegeTermin(_Pflege, SensorEntity):
         }
 
 
+def nicht_in_der_zukunft(tag: date) -> None:
+    """Eine Erledigung nach heute ist ein Tippfehler."""
+    if tag > dt_util.now().date():
+        raise mit_text(ServiceValidationError, "erledigung_zukunft", tag=tag.isoformat())
+
+
 class PflegeZuletzt(_Pflege, DateEntity):
-    """Wann die Pflege zuletzt erledigt wurde; von Hand setzbar, ein erkannter Sprung überschreibt."""
+    """Wann die Pflege zuletzt erledigt wurde, der jüngste Tag der Liste.
+
+    Setzen trägt immer eine Erledigung ein und ersetzt keine: So geht kein Eintrag verloren.
+    """
 
     _attr_entity_category = EntityCategory.CONFIG
     _attr_supported_features = PflegeMerkmal.ERLEDIGUNG
@@ -120,13 +133,40 @@ class PflegeZuletzt(_Pflege, DateEntity):
         return date.fromisoformat(zuletzt) if zuletzt else None
 
     async def async_set_value(self, value: date) -> None:
+        nicht_in_der_zukunft(value)
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute, intervall = dt_util.now().date(), self._ziel.max_feld
+            neu = pflege.laufzeit_nachgetragen(self._eintrag(), value, heute, intervall)
+            self._eintrag_setzen(neu)
+            return
         self._zuletzt_setzen(value, "nachgetragen")
 
-    async def async_erledigung_loeschen(self, tag: date) -> None:
+    def _eintrag_mit(self, tag: date) -> dict[str, Any]:
+        """Der Pflegestand, wenn der Tag darin als Erledigung steht."""
         eintrag = self._eintrag()
         if not pflege.erledigung_bekannt(eintrag, tag.isoformat()):
             raise mit_text(ServiceValidationError, "erledigung_unbekannt", tag=tag.isoformat())
-        self._eintrag_setzen(pflege.erledigung_entfernt(eintrag, tag.isoformat()))
+        return eintrag
+
+    async def async_erledigung_aendern(self, tag: date, neuer_tag: date) -> None:
+        """Einen falschen Tag durch den richtigen ersetzen."""
+        nicht_in_der_zukunft(neuer_tag)
+        eintrag, alt = self._eintrag_mit(tag), tag.isoformat()
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute, intervall = dt_util.now().date(), self._ziel.max_feld
+            neu = pflege.laufzeit_geaendert(eintrag, alt, neuer_tag, heute, intervall)
+        else:
+            neu = pflege.erledigung_geaendert(eintrag, alt, neuer_tag.isoformat())
+        self._eintrag_setzen(neu)
+
+    async def async_erledigung_loeschen(self, tag: date) -> None:
+        eintrag, alt = self._eintrag_mit(tag), tag.isoformat()
+        if self._ziel.pflege.weise == pflege.LAUFZEIT:
+            heute = dt_util.now().date()
+            neu = pflege.laufzeit_geloescht(eintrag, alt, heute, self._ziel.max_feld)
+        else:
+            neu = pflege.erledigung_entfernt(eintrag, alt)
+        self._eintrag_setzen(neu)
 
 
 class PflegeErledigt(_Pflege, ButtonEntity):
@@ -171,11 +211,13 @@ class PflegeRest(_Pflege, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        return pflege.zahl(self._eintrag().get("rest"))
+        # Gezählt wird auf den Takt genau; angezeigt und eingestellt werden ganze Stunden.
+        rest = pflege.zahl(self._eintrag().get("rest"))
+        return None if rest is None else round(rest)
 
     async def async_set_native_value(self, value: float) -> None:
         heute = dt_util.now().date()
-        neu = pflege.laufzeit_stand(self._eintrag(), float(value), heute, self._ziel.max_feld)
+        neu = pflege.laufzeit_gesetzt(self._eintrag(), float(value), heute, self._ziel.max_feld)
         self._eintrag_setzen(neu)
 
 

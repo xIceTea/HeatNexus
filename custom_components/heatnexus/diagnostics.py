@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from ipaddress import ip_address
 import re
 from typing import Any
 
@@ -12,15 +13,19 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from yarl import URL
 
 from . import verwaiste
 from .abruflage import rechnung_der_anlage
 from .automatik.diagnose import auszug
 from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
+from .befund.laufzeit import momentaufnahmen
+from .client.gemeinsam import produktkennung
+from .client.transport import host_trennen, netzadresse
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
-from .erkennungsstand import laufzeitdaten
+from .erkennungsstand import ausstehend, laufzeitdaten
 from .hinweise import ADRESSE_IM_TEXT
 from .stromtarif_lauf import Lieferung
 
@@ -52,16 +57,17 @@ _ADRESSE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 # MAC-Adresse irgendwo im Text, durchgehend mit Doppelpunkt oder Bindestrich.
 # Gemischt wäre es eine Zeitspanne wie „06:00-08:00-12:00“.
 _MAC_IM_TEXT = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
+# Zwölf Hexziffern: die Seriennummer eines Moduls, das nicht mehr oder noch nicht geladen ist.
+_SERIENNUMMER_IM_TEXT = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{12}(?![0-9A-Za-z])")
 # Eine Person der Abwesenheit; ihre Entität trägt meist den Vornamen.
 _PERSON_IM_TEXT = re.compile(r"\bperson\.[a-z0-9_]+")
 
 
 def _steuerung(info: dict) -> dict:
     """`info/deviceinfo` geschwärzt, dazu die Produktkennung: Sie wählt den Update-Kanal."""
-    seriennummer = str(info.get("serialnumber") or "")
     steuerung = async_redact_data(dict(info), ZU_SCHWAERZEN)
-    if len(seriennummer) > 6 and seriennummer[:6].isdigit():
-        steuerung["produktkennung"] = seriennummer[:6]
+    if kennung := produktkennung(info):
+        steuerung["produktkennung"] = kennung
     return steuerung
 
 
@@ -91,8 +97,22 @@ async def async_get_config_entry_diagnostics(
         }
     anlagen = {}
     nummer_je_host: dict[str, str] = {}
+    schreibweisen: dict[str, str] = {}
     for nummer, (host, coordinator) in enumerate(eintrag["coordinators"].items(), start=1):
-        anlagen[f"anlage_{nummer}"] = {**_anlage(coordinator), **await _nachgefragt(coordinator)}
+        anlagen[f"anlage_{nummer}"] = {
+            "adressart": _adressart(host),
+            **_anlage(coordinator),
+            **await _nachgefragt(coordinator),
+            # Werte des Kessels bei den letzten Störungen, je Knoten.
+            "momentaufnahmen": momentaufnahmen(hass, coordinator),
+        }
+        nummer_je_host[host] = f"anlage_{nummer}"
+        # aiohttp nennt den Namen in Fehlern klein geschrieben oder als `xn--…`.
+        url = URL(f"http://{netzadresse(host, None)}")
+        schreibweisen |= {form: f"anlage_{nummer}" for form in (url.host, url.raw_host) if form}
+    # Eine ausstehende Steuerung hat keinen Koordinator; genannt wird sie, und ihre Adresse fällt weg.
+    for nummer, host in enumerate(sorted(ausstehend(entry)), start=len(anlagen) + 1):
+        anlagen[f"anlage_{nummer}"] = {"ausstehend": True, "adressart": _adressart(host)}
         nummer_je_host[host] = f"anlage_{nummer}"
 
     optionen = async_redact_data(dict(entry.options), ZU_SCHWAERZEN)
@@ -122,7 +142,7 @@ async def async_get_config_entry_diagnostics(
         "automatik": automatik_auszug(hass, entry),
         "verlauf": await tagesverlauf(hass, entry, eintrag["coordinators"]),
     }
-    ersatz = {**_kennungen(eintrag), **_seriennummern(eintrag), **nummer_je_host}
+    ersatz = {**_kennungen(eintrag), **_seriennummern(eintrag), **schreibweisen, **nummer_je_host}
     return _anonymisieren(daten, ersatz)
 
 
@@ -146,10 +166,9 @@ def automatik_auszug(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
 async def _nachgefragt(coordinator) -> dict[str, Any]:
     """Was nur der Export bei der Steuerung liest: Gerätezustand am Bus und Uhren der Module."""
     client = coordinator.client
-    werte = (coordinator.data or {}).get("oids") or {}
     return {
         "geraetezustand": await geraetezustand(client),
-        "moduluhren": await moduluhren(client, werte),
+        "moduluhren": await moduluhren(client),
     }
 
 
@@ -197,6 +216,19 @@ def _registrierung(hass: HomeAssistant, entry: ConfigEntry, eintrag: dict[str, A
 def _ist_adresse(wert: Any) -> bool:
     """Sieht der Schlüssel nach einer IP-Adresse aus."""
     return isinstance(wert, str) and bool(_ADRESSE.match(wert))
+
+
+def _adressart(host: str) -> dict[str, Any]:
+    """Ob eine IP-Adresse oder ein Name eingetragen ist, ohne einen Teil davon zu nennen."""
+    name = host_trennen(host)[0]
+    try:
+        return {"art": f"ipv{ip_address(name).version}"}
+    except ValueError:
+        return {
+            "art": "name",
+            "grossbuchstaben": name != name.lower(),
+            "nicht_ascii": not name.isascii(),
+        }
 
 
 def _seriennummern(eintrag: dict[str, Any]) -> dict[str, str]:
@@ -248,13 +280,14 @@ def _ersetzen(wert: Any, reihenfolge: list[tuple[str, str]]) -> Any:
             _ersetzen(schluessel, reihenfolge): _ersetzen(inhalt, reihenfolge)
             for schluessel, inhalt in wert.items()
         }
-    if isinstance(wert, list):
+    if isinstance(wert, list | tuple | set | frozenset):
         return [_ersetzen(eintrag, reihenfolge) for eintrag in wert]
     if isinstance(wert, str):
         for bekannt, platzhalter in reihenfolge:
             if bekannt in wert:
                 wert = wert.replace(bekannt, platzhalter)
         wert = _PERSON_IM_TEXT.sub("person.<name>", wert)
+        wert = _SERIENNUMMER_IM_TEXT.sub("<seriennummer>", wert)
         return _MAC_IM_TEXT.sub("<mac>", ADRESSE_IM_TEXT.sub("<adresse>", wert))
     return wert
 

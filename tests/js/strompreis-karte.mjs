@@ -81,6 +81,10 @@ pruefen(text(mix.querySelector(".sp-hinweis")).includes("4,5 ct unter dem Mittel
 element._zeichnen = () => {};
 mix.querySelector(".sp-hinweis").querySelector(".zp-taste").ausloesen("click");
 pruefen(element._reiter === "steuerung", "Die Taste führt zum Tarif in der Steuerung", element._reiter);
+element._einstellungen = () => ({ reiter_versteckt: ["steuerung"] });
+const ohneReiter = element._spInhalt(befund(hybrid)).querySelector(".sp-hinweis");
+pruefen(ohneReiter && !ohneReiter.querySelector(".zp-taste"), "Bei ausgeblendeter Steuerung fehlt die Taste zum Tarif", text(ohneReiter));
+delete element._einstellungen;
 
 const fehlt = element._spInhalt(befund({ ...hybrid, gleichstand: null, fehlt: ["heizwert", "cop"], abstand: null }));
 pruefen(text(fehlt).includes("fehlt: Wärmemenge Pellets, COP Heizen.") && !fehlt.querySelector(".sp-marke") && !fehlt.querySelector(".wp"), "Ohne Heizwert gibt es weder Linie noch Farben", text(fehlt));
@@ -109,6 +113,13 @@ pruefen(
   uebergabe({ preis: 31, grund: null }).endsWith(": 31,0 ct") && uebergabe({ preis: null, grund: "betriebsart" }).endsWith("wartet auf den Eco-Betrieb") && !uebergabe(null),
   "Die Übergabe nennt den Preis oder den Grund",
   uebergabe({ preis: 31, grund: null })
+);
+
+element._hass = { ...element._hass, config: { currency: "NOK" } };
+pruefen(
+  text(element._spInhalt(befund(hybrid))).startsWith("37,3øre/kWh") && text(element._befundKachel(stelle)).includes("37,3 øre/kWh") && uebergabe({ preis: 31, grund: null }).endsWith("31,0 øre"),
+  "Mit norwegischen Kronen steht der Preis in Øre",
+  text(element._befundKachel(stelle))
 );
 
 console.log(JSON.stringify({ faelle }));

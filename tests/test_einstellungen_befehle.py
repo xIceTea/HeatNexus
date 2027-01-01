@@ -43,6 +43,8 @@ async def _eintrag(hass, *namen: str, geladen: bool = True, **anders):
 
     hosts = (HOST, ZWEITER)[: len(namen)]
     eintrag = MockConfigEntry(
+        version=2,
+        minor_version=2,
         domain=DOMAIN,
         title="Heizung",
         data={
@@ -61,7 +63,17 @@ async def _eintrag(hass, *namen: str, geladen: bool = True, **anders):
     for host, name in zip(hosts, namen, strict=True):
         client, _, daten = await erkennen(name, "alles")
         if name == TOUCH:
-            client.geraeteinfo = {"device": "mb6620-TEM/MB6621", "version": "v3.2.0"}
+            client.geraeteinfo = {
+                "device": "mb6620-TEM/MB6621",
+                "version": "v3.2.0",
+                "serialnumber": "00100400000000001",
+            }
+        if name == PLUS:
+            client.geraeteinfo = {
+                "device": "dhcom1bimx6ull/IWP05",
+                "version": "V 2.42",
+                "serialnumber": "01198200000000001",
+            }
         koordinatoren[host] = SimpleNamespace(
             client=client, data=daten, takt=60, host=host, protokoll=None, last_update_success=True
         )
@@ -143,6 +155,25 @@ async def test_kennungen_sind_eindeutig_und_jedes_feld_ist_beschriftet(hass, has
     }
 
 
+async def test_ein_ausgeschaltetes_dashboard_gilt_nicht_als_angepasst(hass, hass_ws_client):
+    """Neue Einträge legen es ausgeschaltet an, ältere eingeschaltet."""
+    eintrag = await _eintrag(hass, PLUS)
+    vorher = (await _lesen(hass, hass_ws_client))["kurz"]["erweitert"]
+    hass.config_entries.async_update_entry(eintrag, options={**eintrag.options, "dashboard": False})
+    await hass.async_block_till_done()
+
+    assert (await _lesen(hass, hass_ws_client))["kurz"]["erweitert"] == vorher
+
+
+async def test_die_zeile_verbindung_nennt_einen_eigenen_port(hass, hass_ws_client):
+    eintrag = await _eintrag(hass, PLUS)
+    system = {**eintrag.data["systems"][0], "port": 8181}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
+
+    assert steuerung["kurz"]["verbindung"] == f"{HOST}:8181"
+
+
 async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     await _eintrag(hass, TOUCH, laufzeit_tage=30)
     steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
@@ -158,14 +189,18 @@ async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):
     assert abruf["stand"]["wirksam"] == "schongang_30"
     assert je_wert["automatisch"]["tage"] == je_wert["schongang_30"]["tage"]
     assert (steuerung["modell"], steuerung["software"]) == ("InfoWIN Touch", "3.2.0")
-    assert {"modbus", "modbus_port"} <= set(_je_kennung(steuerung["felder"]))
+    felder = _je_kennung(steuerung["felder"])
+    # Der Hinweis zu einem geschlossenen Port schickt nach „Verbindung“.
+    assert {felder[name]["bereich"] for name in ("modbus", "modbus_port")} == {"verbindung"}
     assert steuerung["zustand"] == "verbunden"
 
 
 async def test_plus_nennt_beide_profile_ohne_tage(hass, hass_ws_client):
     await _eintrag(hass, PLUS)
-    abruf = _je_kennung((await _lesen(hass, hass_ws_client))["steuerungen"][0]["felder"])["abruf"]
+    steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
+    abruf = _je_kennung(steuerung["felder"])["abruf"]
 
+    assert (steuerung["modell"], steuerung["software"]) == ("InfoWIN Plus", "2.42")
     assert [o["wert"] for o in abruf["auswahl"]] == [
         "automatisch",
         "standard",
@@ -395,6 +430,16 @@ async def test_eine_falsche_eingabe_speichert_nichts(hass, hass_ws_client, daten
 
     assert antwort["error"] == {"code": fehler, "message": stelle}
     assert dict(eintrag.options) == vorher
+
+
+def test_ein_unlesbares_zahlenfeld_ist_kein_geleertes():
+    """Das Panel schickt für Unlesbares leeren Text; nur `None` entfernt einen freiwilligen Wert."""
+    from custom_components.heatnexus.einstellungen_felder import FALSCHER_TYP, Feld
+
+    feld = Feld("preis", False, None, {"art": "zahl", "grenzen": None})
+
+    assert feld.fehler("") == FALSCHER_TYP
+    assert feld.fehler(None) is None
 
 
 async def test_ein_unbekannter_eintrag_wird_abgewiesen(hass, hass_ws_client):
@@ -802,6 +847,8 @@ async def test_gemeinsame_werte_gelten_auch_vom_zweiten_eintrag_aus(hass, hass_w
     from custom_components.heatnexus.panel import _hilfe_gewuenscht, _uebersteuerung
 
     erster = MockConfigEntry(
+        version=2,
+        minor_version=2,
         domain=DOMAIN,
         title="Erster",
         data={"systems": []},
@@ -840,7 +887,11 @@ async def test_abweichende_gemeinsame_werte_zeigen_den_geltenden_und_gleichen_si
     from custom_components.heatnexus.panel import _uebersteuerung
 
     erster = MockConfigEntry(
-        domain=DOMAIN, data={"systems": []}, options={"eco_temperatur": 18.0, "hilfe": False}
+        version=2,
+        minor_version=2,
+        domain=DOMAIN,
+        data={"systems": []},
+        options={"eco_temperatur": 18.0, "hilfe": False},
     )
     erster.add_to_hass(hass)
     zweiter = await _eintrag(hass, PLUS)
@@ -869,8 +920,28 @@ async def test_eine_geleerte_aussentemperatur_verschwindet_aus_jedem_eintrag(has
     from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
 
     wahl = {"aussentemperatur": "sensor.garten", "sprache": "de"}
-    erster, zweiter = (MockConfigEntry(domain=DOMAIN, options=wahl) for _ in range(2))
+    erster, zweiter = (
+        MockConfigEntry(version=2, minor_version=2, domain=DOMAIN, options=wahl) for _ in range(2)
+    )
     erster.add_to_hass(hass)
     zweiter.add_to_hass(hass)
     gemeinsames_verteilen(hass, zweiter, {"sprache": "de"})
     assert dict(erster.options) == {"sprache": "de"}
+
+
+async def test_die_wahl_der_vorlagen_gilt_fuer_jeden_eintrag(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
+    from custom_components.heatnexus.optionsformular import mit_gemeinsamen
+
+    erster, zweiter = (
+        MockConfigEntry(version=2, minor_version=2, domain=DOMAIN, options=o)
+        for o in ({"vorlagen": ["stoerung_melden"]}, {})
+    )
+    erster.add_to_hass(hass)
+    zweiter.add_to_hass(hass)
+    assert mit_gemeinsamen(hass, zweiter.options)["vorlagen"] == ["stoerung_melden"]
+    gemeinsames_verteilen(hass, zweiter, {"vorlagen": []})
+    assert erster.options["vorlagen"] == []

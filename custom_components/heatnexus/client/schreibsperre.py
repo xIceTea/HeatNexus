@@ -29,6 +29,8 @@ _KESSELARTEN = frozenset(
 # Gesamtzähler: Brennerstarts, Betriebsstunden, Anheizvorgänge, Brennstoffverbrauch gesamt.
 # Sie nehmen nur Werte über dem aktuellen Stand an; so lässt sich ein verlorener Stand nachtragen.
 NUR_AUFWAERTS = frozenset({"2/80", "2/81", "20/112", "23/103"})
+ZAEHLBEREICH = 65534
+NACHTRAG_ANTEIL = Decimal("0.9")
 # Knoten der Pellet-, Hackgut- und Holzkessel; ein DAP-Kessel meldet dort in `/1` keine Funktion.
 _KESSELKNOTEN = range(60, 70)
 
@@ -91,6 +93,18 @@ def grund(gnmn: str | None, fct_type: int | None, kessel: int | None) -> str | N
 def schritt(roh: str) -> str:
     """Der kleinste Schritt eines Zählers, wie ihn sein gemeldeter Stand zeigt: `12.30` zählt in 0.01."""
     return str(Decimal(1).scaleb(-len(roh.strip().partition(".")[2])))
+
+
+def hoechster_nachtrag(roh: str, gemeldet: float | None) -> int | None:
+    """Bis wohin sich ein Zähler nachtragen lässt: neun Zehntel seines Bereichs, damit er nicht überläuft.
+
+    Ein gemeldeter Bereich unter dem Stand ist falsch; dann gelten 16 Bit in Schritten des Stands.
+    """
+    stand = Decimal(roh.strip())
+    for bereich in (gemeldet, ZAEHLBEREICH * Decimal(schritt(roh))):
+        if bereich is not None and stand < Decimal(str(bereich)):
+            return int(Decimal(str(bereich)) * NACHTRAG_ANTEIL)
+    return None
 
 
 def im_raster(wert: object, roh: str) -> str | None:

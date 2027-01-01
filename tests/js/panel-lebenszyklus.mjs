@@ -70,6 +70,19 @@ const befund = {};
   befund.bogenGeteilt = zweite.shadowRoot.adoptedStyleSheets[0] === flaeche.shadowRoot.adoptedStyleSheets[0];
 }
 
+// --- Gestapelt wird mit eingetragenen Werten und nur nach einem Neuaufbau ---
+{
+  const { flaeche } = bauen({ reiter: "uebersicht" });
+  const folge = [];
+  const werte = flaeche._aktualisieren;
+  flaeche._aktualisieren = function eintragen() { folge.push("werte"); return werte.call(this); };
+  flaeche._stapelBeginnen = () => folge.push("stapeln");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  flaeche._zeichnen();
+  befund.stapelfolge = [...folge];
+}
+
 // --- Gleiche Daten lösen keinen Neuaufbau aus -------------------------------
 {
   const { flaeche } = bauen({ ws: async () => JSON.parse(JSON.stringify(DATEN)) });
@@ -108,6 +121,7 @@ const befund = {};
   let nachgefasst = 0;
   flaeche._zeitgeber(() => nachgefasst++, 5000);
   flaeche._takt(() => nachgefasst++, 1000);
+  await abwarten();
   flaeche._anordnungSichern("uebersicht", { karten: ["a"] });
   flaeche.disconnectedCallback();
   zeit.zeitLaufenLassen();
@@ -120,6 +134,7 @@ const befund = {};
 {
   const geschrieben = async (danach) => {
     const { flaeche, gerufen } = bauen();
+    await abwarten();
     flaeche._anordnungSichern("uebersicht", { spalten: 3 });
     danach(flaeche);
     zeit.zeitLaufenLassen();
@@ -178,6 +193,154 @@ const befund = {};
   befund.menueFokus = wurzel.activeElement === liste.children[0];
   huelle.ausloesen("keydown", { key: "Escape", target: liste.children[0] });
   befund.menueNachEscape = [liste.hidden, wurzel.activeElement === taste];
+}
+
+// --- Beim Anordnen folgt der Fokus der Karte; zwei Namen unterscheiden sich nur in der Ziffer ---
+{
+  const { flaeche: ordnen } = bauen();
+  await abwarten();
+  const mitTastatur = (knoten) => {
+    knoten.matches = (wahl) => wahl === ":focus-visible";
+    knoten.focus();
+    return knoten;
+  };
+  ordnen._anlageIndex = 0;
+  ordnen._anordnen = true;
+  ordnen._reiterKarten = () => ({
+    karten: ["Puffer", "Heizkreis 1", "Heizkreis 2"].map((titel) => ({ id: titel, titel, knoten: document.createElement("div") })),
+  });
+  ordnen._gebaut = false;
+  ordnen._zeichnen();
+  const name = () => ordnen.shadowRoot.activeElement && ordnen.shadowRoot.activeElement.getAttribute("aria-label");
+  const griff = (text) => ordnen.shadowRoot.querySelectorAll("button").find((taste) => taste.getAttribute("aria-label") === text);
+  // Die Attrappe rollt nicht; gemerkt wird, was ins Bild geholt wird: erst die Hülle, dann die Taste.
+  const gerollt = [];
+  Object.getPrototypeOf(document).scrollIntoView = function (wie) {
+    gerollt.push([this.dataset.kennung || this.dataset.griff, wie.block, wie.behavior || "auto"].join("|"));
+  };
+  const enter = () => {
+    mitTastatur(ordnen.shadowRoot.activeElement).ausloesen("click", { detail: 0 });
+    return name();
+  };
+  const druecken = (text, mal) => {
+    mitTastatur(griff(text));
+    return Array.from({ length: mal }, enter);
+  };
+  befund.fokusAnordnen = {
+    vorn: druecken("Nach vorn: Heizkreis 2", 2),
+    hinten: druecken("Nach hinten: Heizkreis 2", 2),
+    breiter: druecken("Breiter: Puffer", 3),
+    schmaler: druecken("Schmaler: Puffer", 3),
+    auge: druecken("Ausblenden: Heizkreis 1", 2),
+  };
+  befund.fokusReiter = {
+    links: druecken("Nach links: Steuerung", 2),
+    auge: druecken("Ausblenden: Verlauf", 2),
+  };
+  befund.insBild = {
+    mitte: gerollt.slice(0, 2),
+    rand: gerollt.slice(2, 4),
+    reiter: gerollt.slice(-2),
+  };
+  gerollt.length = 0;
+  griff("Nach vorn: Heizkreis 1").focus();
+  griff("Nach vorn: Heizkreis 1").ausloesen("click", { detail: 1 });
+  befund.fokusAnordnen.maus = name();
+  befund.insBild.maus = gerollt.length;
+  delete Object.getPrototypeOf(document).scrollIntoView;
+}
+
+// --- Der Fokus nach einem Neuaufbau, nach dem Menü und in der Rückfrage -------
+{
+  const mitTastatur = (knoten) => {
+    knoten.matches = (wahl) => wahl === ":focus-visible";
+    knoten.focus();
+    return knoten;
+  };
+  const { flaeche } = bauen();
+  flaeche._anlageIndex = 0;
+  const wurzel = flaeche.shadowRoot;
+  const neu = () => {
+    flaeche._gebaut = false;
+    flaeche._zeichnen();
+  };
+  const inhaltAlt = flaeche._anlagenInhalt;
+  const mitZeilen = (werte) => {
+    flaeche._anlagenInhalt = function (...angaben) {
+      const kasten = inhaltAlt.apply(this, angaben);
+      werte.forEach((wert) => {
+        const zeile = document.createElement("div");
+        zeile.setAttribute("role", "button");
+        zeile.textContent = `Vorlauf ${wert} °C`;
+        kasten.appendChild(zeile);
+      });
+      return kasten;
+    };
+    neu();
+  };
+  const alsText = () => wurzel.activeElement && (wurzel.activeElement.textContent || wurzel.activeElement.title);
+  const vorlauf = () => wurzel.querySelectorAll("div").filter((e) => e.getAttribute("role") === "button" && e.textContent.startsWith("Vorlauf"));
+  mitZeilen(["30,5", "40,5"]);
+  const ergebnis = {};
+  mitTastatur(vorlauf()[1]);
+  mitZeilen(["31,0", "41,0"]);
+  ergebnis.gleicheStelle = alsText();
+  mitTastatur(wurzel.activeElement || vorlauf()[1]);
+  mitZeilen([]);
+  ergebnis.weg = wurzel.activeElement === wurzel.querySelector(".reiter").querySelector('[aria-selected="true"]');
+  mitZeilen(["30,5"]);
+  vorlauf()[0].focus();
+  neu();
+  ergebnis.maus = wurzel.activeElement === null;
+
+  // Der Auslöser verschwindet hinter dem Fenster durch einen Neuaufbau.
+  mitTastatur(vorlauf()[0]);
+  flaeche._erklaeren("Heizgrenze", "Ab dieser Außentemperatur heizt der Kreis.");
+  mitZeilen(["32,0"]);
+  document.ausloesen("keydown", { key: "Escape" });
+  ergebnis.nachFenster = alsText();
+
+  const huelle = wurzel.querySelector(".werkzeuge");
+  huelle.querySelector("button").ausloesen("click", { detail: 0 });
+  huelle.querySelector(".werkzeugliste").children[1].ausloesen("click");
+  ergebnis.darstellungOffen = wurzel.querySelectorAll(".schleier").length;
+  document.ausloesen("keydown", { key: "Escape" });
+  ergebnis.nachMenue = wurzel.activeElement === wurzel.querySelector(".werkzeuge").querySelector("button");
+
+  // Werte und Übersetzung kommen erst nach dem Aufbau in die Elemente.
+  mitZeilen(["30,5", "40,5"]);
+  const einsetzen = flaeche._aktualisieren;
+  flaeche._aktualisieren = function (...angaben) {
+    einsetzen.apply(this, angaben);
+    const zeile = vorlauf()[1];
+    if (zeile) zeile.textContent = "Betriebswahl Eco";
+  };
+  neu();
+  mitTastatur(wurzel.querySelectorAll("div").find((e) => e.textContent === "Betriebswahl Eco" && e.getAttribute("role") === "button"));
+  neu();
+  ergebnis.spaeterText = alsText();
+  flaeche._aktualisieren = einsetzen;
+  befund.fokusHalten = ergebnis;
+
+  const kasten = inhalt(flaeche);
+  kasten.querySelector(".leiste").offsetHeight = 180;
+  flaeche._reiterZeigen(kasten, 0);
+  befund.leistenhoehe = kasten.style["--hn-leiste"];
+
+  flaeche._bestaetigen("Reinigung erledigt", "Zähler wirklich zurücksetzen?");
+  const fenster = wurzel.querySelector(".dialog");
+  const frage = fenster.querySelector(".dialog-text");
+  let gehalten = 0;
+  const enter = (repeat) => document.ausloesen("keydown", { key: "Enter", repeat, preventDefault: () => (gehalten += 1) });
+  enter(false);
+  const nachEinem = gehalten;
+  enter(true);
+  befund.rueckfrage = {
+    frageVerbunden: Boolean(frage.id) && fenster.getAttribute("aria-describedby") === frage.id,
+    enter: nachEinem,
+    enterGehalten: gehalten,
+  };
+  document.ausloesen("keydown", { key: "Escape" });
 }
 
 // --- Menütaste ---------------------------------------------------------------
@@ -303,6 +466,61 @@ const befund = {};
   zeit.bilderLaufenLassen();
   klasse.prototype._reiterZeigen = ausrichten;
   befund.reiterAusrichtungen = aufrufe;
+}
+
+// --- Öffnen: ein Aufbau mit Anordnung und Linienwahl, ohne auf sie angewiesen zu sein ---
+{
+  const oeffnen = async (nebenbei) => {
+    const aufbauen = klasse.prototype._aufbauen;
+    const { flaeche } = bauen({
+      daten: null,
+      ws: ({ type }) => (type === "heatnexus/panel_daten" ? JSON.parse(JSON.stringify(DATEN)) : nebenbei(type)),
+    });
+    const stand = { aufbauten: 0 };
+    flaeche._aufbauen = function () {
+      stand.aufbauten++;
+      return aufbauen.call(this);
+    };
+    await abwarten();
+    await abwarten();
+    return { flaeche, stand };
+  };
+  const spaeter = async (antwort) => {
+    for (let runde = 0; runde < 5; runde++) await Promise.resolve();
+    return antwort;
+  };
+  const wahl = (type) =>
+    type === "heatnexus/anordnung" ? { hilfe: { spalten: 1 } } : type === "frontend/get_user_data" ? { value: { "Haus 1|24": [] } } : {};
+  const ergebnis = {};
+
+  const beide = await oeffnen((type) => spaeter(wahl(type)));
+  ergebnis.beideDa = [beide.stand.aufbauten, beide.flaeche._anordnung.hilfe?.spalten, Boolean(beide.flaeche._linien)];
+
+  const fehler = await oeffnen(async (type) => {
+    if (type === "heatnexus/anordnung") throw new Error("kaputt");
+    return {};
+  });
+  ergebnis.fehler = fehler.stand.aufbauten;
+
+  let nachreichen;
+  const haengt = await oeffnen((type) =>
+    type === "heatnexus/anordnung" ? new Promise((weiter) => (nachreichen = weiter)) : {}
+  );
+  const vorFrist = haengt.stand.aufbauten;
+  zeit.zeitBis(250);
+  await abwarten();
+  const nachFrist = haengt.stand.aufbauten;
+  nachreichen(wahl("heatnexus/anordnung"));
+  await abwarten();
+  ergebnis.haengt = [vorFrist, nachFrist, haengt.stand.aufbauten, haengt.flaeche._anordnung.hilfe?.spalten];
+
+  const verlassen = await oeffnen((type) => (type === "heatnexus/anordnung" ? new Promise(() => {}) : {}));
+  verlassen.flaeche.disconnectedCallback();
+  await abwarten();
+  const beimVerlassen = verlassen.stand.aufbauten;
+  verlassen.flaeche.connectedCallback();
+  ergebnis.rueckkehr = [beimVerlassen, verlassen.stand.aufbauten];
+  befund.oeffnen = ergebnis;
 }
 
 // --- Eine späte Antwort weckt ein verlassenes Panel nicht ------------------

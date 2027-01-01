@@ -13,6 +13,9 @@ import { FARBSAETZE, HELLIGKEITEN, SCHRIFTMASSE, farbwahl } from "./ordnung.js";
 const ELEMENT = elementname("heatnexus-schaubild-editor");
 const ALLE = "alle";
 
+/** Überschriften, die die Karte ohne eigene Angabe zeigt. */
+const TITEL = { titel_bild: "Anlagenübersicht", titel_liste: "Werte" };
+
 const BESCHRIFTUNG = {
   anlage: "Anlage",
   farbsatz: "Farbsatz",
@@ -407,8 +410,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       mischer: true,
       liste: "rechts",
       teile_aus: [],
-      titel_bild: this._t("Anlagenübersicht"),
-      titel_liste: this._t("Werte"),
+      titel_bild: this._t(TITEL.titel_bild),
+      titel_liste: this._t(TITEL.titel_liste),
       ...this._config,
       // Ein alter Farbsatz erscheint geteilt; gespeichert werden danach beide Felder.
       ...farbwahl(this._config.farbsatz, this._config.helligkeit),
@@ -434,8 +437,9 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     );
   }
 
-  /** Beide Auswahllisten in der bisherigen Mischung; innerhalb jeder Liste gilt ihre eigene Reihenfolge. */
-  _gemischt(bisher, werte, weitere) {
+  /** Beide Auswahllisten in der bisherigen Mischung; in jeder gilt ihre Reihenfolge, ein Wert aus beiden steht einmal da. */
+  _gemischt(bisher, werte, eigene) {
+    const weitere = eigene.filter((entity) => !werte.includes(entity));
     const listen = [[...werte], [...weitere]];
     const plaetze = bisher.map((entity) => [werte, weitere].findIndex((liste) => liste.includes(entity)));
     const gemischt = plaetze.filter((platz) => platz >= 0).map((platz) => listen[platz].shift());
@@ -446,11 +450,29 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   // `zeilen`, nicht einzeln in der Konfiguration.
   _hauptGeaendert(wert) {
     const config = { ...this._config, ...wert };
+    // Ein geleertes Textfeld meldet `undefined`; die Karte blendet die Überschrift nur bei leerem Text aus.
+    // Eine unberührte Vorbelegung bleibt weg, damit die Überschrift der Sprache folgt.
+    Object.entries(TITEL).forEach(([feld, vorgabe]) => {
+      if (!(feld in wert)) return;
+      if (wert[feld] === undefined) config[feld] = "";
+      else if (this._config[feld] === undefined && wert[feld] === this._t(vorgabe)) delete config[feld];
+    });
+    // Ebenso Anlage und Werte: Gespeichert ist nur, was von der Vorgabe abweicht, sonst fehlten später neue Werte.
+    if (this._config.anlage === undefined && wert.anlage === this._daten().anlage) delete config.anlage;
+    if (wert.werte) {
+      const vorher = this._config.werte || {};
+      const vorgaben = new Map(this._teile().map((teil) => [teil.id, JSON.stringify(teil.vorgabe)]));
+      const eigene = Object.entries(wert.werte).filter(
+        ([id, liste]) => vorher[id] !== undefined || JSON.stringify(liste) !== vorgaben.get(id)
+      );
+      config.werte = Object.fromEntries(eigene);
+      if (!eigene.length) delete config.werte;
+    }
     const bisher = new Map(this._eintraege().map((e) => [e.entity, e]));
     const gewaehlt = this._gemischt([...bisher.keys()], wert.zusatzwerte || [], wert.weitere || []);
     config.zusatzwerte = gewaehlt.map((entity) => bisher.get(entity) || entity);
     delete config.weitere;
-    config.zeilen = { aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
+    config.zeilen = { ...this._config.zeilen, aufbau: wert.aufbau, teil: wert.teil, symbol: wert.symbol ? "an" : "aus" };
     config.zeichnungen = Object.fromEntries(
       Object.entries(wert.zeichnungen || {}).filter(([, name]) => name)
     );
@@ -461,12 +483,19 @@ class HeatNexusSchaubildEditor extends HTMLElement {
     this._listeAuffrischen();
   }
 
-  /** Leere Angaben fallen weg, damit der Eintrag eine Zeichenkette bleiben kann. */
+  /** Das Symbol, das die Karte ohne eigene Angabe zeigt; mit abgeschalteten Symbolen keines. */
+  _symbolVorgabe(bekannt) {
+    return (this._config.zeilen || {}).symbol === "aus" ? "" : bekannt.symbol || "";
+  }
+
+  /** Leere Angaben und das unveränderte Symbol der Anlage fallen weg, damit der Eintrag eine Zeichenkette bleiben kann. */
   _eintragGeaendert(entity, wert) {
     const geaendert = { entity };
+    const eigen = (this._eintraege().find((eintrag) => eintrag.entity === entity) || {}).symbol;
     ["name", "symbol", "aufbau", "teil", "farbe", "beschriftung"].forEach((feld) => {
       if (wert[feld]) geaendert[feld] = wert[feld];
     });
+    if (!eigen && geaendert.symbol === this._symbolVorgabe(this._angaben(entity))) delete geaendert.symbol;
     ["einheit", "klick"].forEach((feld) => {
       if (wert[feld] === false) geaendert[feld] = false;
     });
@@ -553,7 +582,10 @@ class HeatNexusSchaubildEditor extends HTMLElement {
       };
       zeile.addEventListener("click", oeffnen);
       zeile.addEventListener("keydown", (ereignis) => {
-        if (ereignis.key === "Enter" || ereignis.key === " ") oeffnen();
+        if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+        // Die Leertaste blättert sonst zugleich die Seite.
+        ereignis.preventDefault();
+        oeffnen();
       });
       kasten.appendChild(zeile);
     });
@@ -590,7 +622,7 @@ class HeatNexusSchaubildEditor extends HTMLElement {
   _eintragDaten(eintrag, bekannt) {
     return {
       name: eintrag.name || "",
-      symbol: eintrag.symbol || bekannt.symbol || "",
+      symbol: eintrag.symbol || this._symbolVorgabe(bekannt),
       aufbau: eintrag.aufbau || "",
       teil: eintrag.teil || "",
       farbe: eintrag.farbe || "",
@@ -659,7 +691,8 @@ class HeatNexusSchaubildEditor extends HTMLElement {
 
   /** Die Liste nur neu bauen, wenn sich ihre Einträge geändert haben. */
   _listeAuffrischen() {
-    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte)]);
+    // Namen und Anlagenteil der Zeilen kommen aus den Anlagen; die Liste folgt auch deren Wahl und Abruf.
+    const stand = JSON.stringify([this._config.zusatzwerte || [], Boolean(this._texte), this._config.anlage, this._anlagen.length]);
     if (!this._listeKnoten || this._listeStand === stand) return;
     const neu = this._liste();
     this._listeKnoten.replaceWith(neu);

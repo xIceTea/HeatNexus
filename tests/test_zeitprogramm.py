@@ -178,7 +178,7 @@ console.log(
     farbe_gleich: farbe(21, skala(nur21, "raum")) === farbe(21, skala(warmUndKalt, "raum")),
     farbe_raender: [farbe(5, skala(heizen, "raum")) === farbe(16, skala(heizen, "raum")),
       farbe(30, skala(heizen, "raum")) === farbe(25, skala(heizen, "raum"))],
-    farbskalen: ["waerme", "akzent", "blaurot"].map((farbskala) => {{
+    farbskalen: ["waerme", "akzent", "blaurot", "glut", "kupfer"].map((farbskala) => {{
       const raum = {{ ...skala(heizen, "raum"), farbskala }};
       const wasser = {{ ...skala(vorlauf, "vorlauf"), farbskala }};
       return {{
@@ -190,9 +190,9 @@ console.log(
         grund: [16, 20, 25, 40, 55, 65].some((wert) => farbe(wert, wert < 30 ? raum : wasser).includes("--hn-grund")),
       }};
     }}),
-    eigene: [16, 18.25, 20.5, 25, 30].map((wert) =>
+    eigene: [16, 18, 19, 20, 21, 22, 23, 30].map((wert) =>
       farbe(wert, {{ ...skala(heizen, "raum"), farbskala: "eigene", eigene: ["#0000ff", "#00ff00", "#ff0000"] }})),
-    farbskala_ohne_wahl: farbe(55, skala(vorlauf, "vorlauf")) === farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "waerme" }}),
+    farbskala_ohne_wahl: farbe(55, skala(vorlauf, "vorlauf")) === farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "glut" }}),
     farbskala_unbekannt: farbe(55, {{ ...skala(vorlauf, "vorlauf"), farbskala: "regenbogen" }}) === farbe(55, skala(vorlauf, "vorlauf")),
     schalttext: [1, 0].map((wert) => wertText(wert, skala(schalten))),
     schalttext_englisch: [1, 0].map((wert) =>
@@ -355,8 +355,9 @@ def test_jede_farbskala_hat_eigene_spannen_je_art(rechnung):
 
 
 def test_die_farbskalen_unterscheiden_sich_und_mischen_nicht_mit_dem_grund(rechnung):
-    waerme, akzent, blaurot = (skala["wasser"] for skala in rechnung["farbskalen"])
-    assert waerme != akzent != blaurot != waerme
+    alle = [skala["wasser"] for skala in rechnung["farbskalen"]]
+    assert len({tuple(toene) for toene in alle}) == len(alle)
+    akzent = alle[1]
     assert not any(skala["grund"] for skala in rechnung["farbskalen"])
     assert all("--hn-akzent" in farbe for farbe in akzent)
 
@@ -369,17 +370,21 @@ def test_blau_rot_wechselt_die_tonfamilie_hart(rechnung):
         assert [f for f in familien if f in farbe] == [familie], farbe
 
 
-def test_eigene_farben_mischen_zwischen_drei_gewaehlten(rechnung):
+def test_eigene_farben_erscheinen_genau_wie_gewaehlt(rechnung):
+    """Kühl bis 18 °C, normal von 20 bis 21 °C, warm ab 23 °C; nur dazwischen gehen sie über."""
     assert rechnung["eigene"] == [
         "#0000ff",
-        "color-mix(in oklab, #00ff00 50%, #0000ff)",
+        "#0000ff",
+        "color-mix(in oklch, #00ff00 50%, #0000ff)",
         "#00ff00",
+        "#00ff00",
+        "color-mix(in oklch, #ff0000 50%, #00ff00)",
         "#ff0000",
         "#ff0000",
     ]
 
 
-def test_ohne_oder_mit_unbekannter_wahl_gilt_die_waermeskala(rechnung):
+def test_ohne_oder_mit_unbekannter_wahl_gilt_grau_bis_orange(rechnung):
     assert rechnung["farbskala_ohne_wahl"] is True
     assert rechnung["farbskala_unbekannt"] is True
 

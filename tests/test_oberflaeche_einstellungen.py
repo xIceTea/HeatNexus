@@ -36,6 +36,9 @@ def faelle() -> list[str]:
         "Zwei Steuerungen: stehen zusammen in einer Karte",
         "Steuerung: zeigt ihre vier Bereiche",
         "Zurück: vom Bereich zu seiner Steuerung",
+        "Zusatzwerte: die offene Änderung übersteht das Einlesen",
+        "Zusatzwerte: nach dem Einlesen steht die Änderung noch da",
+        "Zusatzwerte: ohne Feld entfällt die Änderung",
         "Liste: Kurzwert steht rechts",
         "Beide Ansichten zeigen dieselben Felder",
         "Umschalter: die Ansicht wird gespeichert",
@@ -118,6 +121,11 @@ def faelle() -> list[str]:
         "Entität: halb Getipptes übersteht das Neuzeichnen",
         "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht",
         "Entität: beim Verlassen des Felds gilt der Text",
+        "Zahl: Unlesbares geht nicht als geleertes Feld an den Server",
+        "Zahl: ein geleertes Feld entfernt den Wert",
+        "Nachtragen: der Fokus bleibt an der Taste",
+        "Rücknahme: der Fokus geht zum nächsten offenen Nachtrag des Zählers",
+        "Rücknahme: ohne offenen Nachtrag geht der Fokus auf die neueste Zeile",
     ],
 )
 def test_die_seite_einstellungen(faelle, fall):

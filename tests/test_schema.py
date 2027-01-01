@@ -439,6 +439,26 @@ def test_bestaetigte_modulpumpe_steht_im_bild(schema, werte):
     assert module[0]["pumpe"] == "sensor.zsp_drehzahl"
 
 
+def test_die_uebergabe_haengt_an_der_drehzahl_des_moduls(karte):
+    """Die Lampen folgen weiter `0/95` Analog-Sollwert; ohne Drehzahl folgt ihm auch das Laufrad."""
+    kessel = _teil("Kessel", 25, [("sensor.k", "Kesseltemperatur Ist")])
+    mit = _pumpenmodul()
+    mit["entitaeten"] += _teil("", 20, [("sensor.soll", "Analog-Sollwert")])["entitaeten"]
+    mit["entitaeten"][0]["schluessel"] = "pump_speed"
+    ohne = {**mit, "entitaeten": mit["entitaeten"][1:]}
+
+    bilder = [karte.anlagenschema([kessel, modul]) for modul in (mit, ohne)]
+
+    assert [(b["uebergabe"][0]["entity"], b["uebergabe"][0]["soll"]) for b in bilder] == [
+        ("sensor.zsp_drehzahl", "sensor.soll"),
+        ("sensor.soll", None),
+    ]
+    for bild in bilder:
+        assert {e["entity"] for e in bild["lampen"] if e["zweck"] == "anforderung"} == {
+            "sensor.soll"
+        }
+
+
 def test_abwahl_trifft_nur_das_pumpenmodul(schema, werte):
     heizkreis = _teil(
         "UMLZ HEIZKREIS",
@@ -846,6 +866,13 @@ def test_schaltdifferenz_puffer_mitte_ist_kein_fuehler(werte):
         assert re.search(werte.PUFFER_MITTE, name, re.IGNORECASE), name
 
 
+def test_puffer_mitte_der_transferfunktion_steht_nicht_im_schaubild(werte):
+    """Ohne Transferpumpe meldet der Bus dort 0 °C, zwischen warmem oberen und unteren Fühler."""
+    for name in ("Puffer Mitte (Transfer)", "Puffer Mitte (Transfer) (LON)"):
+        assert not re.search(werte.PUFFER_MITTE, name, re.IGNORECASE), name
+    assert re.search(werte.PUFFER_MITTE, "Puffer Mitte (LON)", re.IGNORECASE)
+
+
 def test_kaskade_steht_nicht_im_schaubild(werte):
     kaskade = _teil("Kaskade", 4, [("sensor.t", "Kesseltemperatur")])
     assert werte.zeichenbare_module([kaskade]) == []
@@ -1250,7 +1277,7 @@ def test_puffer_kennt_kessel_und_obere_temperatur(karte):
     speicher = karte.anlagenschema(teile)["speicher"]
     assert len(speicher) == 1
     assert speicher[0]["laden"] == "sensor.plp"
-    assert speicher[0]["kessel"] == "sensor.kessel"
+    assert speicher[0]["kessel"] == ["sensor.kessel"]
     assert speicher[0]["oben"] == "sensor.tpe"
     assert speicher[0]["toleranz"] > 0
     assert speicher[0]["unten"], "ohne den unteren Fühler fehlt der Bezug der Ladung"
@@ -2300,6 +2327,23 @@ def test_am_hybridmanager_stroemen_die_erzeuger_mit_ihrer_leistung(karte):
     assert pumpen["Hybrid"]["erzeuger"] is True
 
 
+def test_die_gewaehlte_kesselart_aendert_nur_die_zeichnung(karte):
+    teile = [{**teil, "kesselart_wahl": "pellets"} for teil in _hybridanlage()]
+    bild = karte.anlagenschema(teile)
+    assert bild["speicher"][0]["kessel"] == ["sensor.k", "sensor.wp_vl"]
+    rollen = {t["rolle"]: t["entities"] for t in bild["hybrid"][0]["teile"]}
+    assert (rollen["kessel"], rollen["waermepumpe"]) == (["sensor.kl"], ["sensor.wp_l"])
+
+
+def test_ein_abgewaehlter_wert_zaehlt_weiter_fuer_die_ladung(karte):
+    """Ohne Kesseltemperatur entschiede allein die Pumpe, ob der Puffer lädt."""
+    teile = _hybridanlage()
+    auswahl = {"BioWIN": ["sensor.kl"], "PUFFER": ["sensor.lp"]}
+    (speicher,) = karte.anlagenschema(teile, auswahl=auswahl)["speicher"]
+    assert speicher["kessel"] == ["sensor.k", "sensor.wp_vl"]
+    assert speicher["oben"] == "sensor.po"
+
+
 def test_kollektor_nimmt_nicht_den_maximalwert(werte):
     """„Kollektortemperatur Maximalwert“ ist ein Einsteller; er steht nicht als Kollektor im Bild."""
     entitaeten = [
@@ -2342,3 +2386,22 @@ def test_die_e_heizung_der_waermepumpe_wird_als_heizstab_gezeichnet(werte):
     assert werte.kesselart_des_teils(teil) is None
     # Nur ein Kessel bekommt im Hybridmanager eine Rolle.
     assert werte.ART_JE_FCT[8] != "kessel"
+
+
+def test_fuer_die_ladung_zaehlen_alle_waermeerzeuger(karte):
+    """Heizt der LogWIN bei kalter BioWIN, ist es trotzdem eine Ladung."""
+    teile = [
+        _teil("BioWIN", 9, [("sensor.bio", "Kesseltemperatur Ist")]),
+        _teil("LogWIN", 10, [("sensor.log", "Kesseltemperatur Ist")]),
+        _teil(
+            "B-PLMi PUFFER",
+            16,
+            [
+                ("sensor.tpe", "Puffer oben Temperatur (TPE)"),
+                ("sensor.tpa", "Puffer unten Temperatur (TPA)"),
+                ("sensor.plp", "Pufferladepumpe Drehzahl"),
+            ],
+        ),
+    ]
+    (speicher,) = karte.anlagenschema(teile)["speicher"]
+    assert sorted(speicher["kessel"]) == ["sensor.bio", "sensor.log"]

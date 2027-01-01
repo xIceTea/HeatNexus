@@ -39,6 +39,7 @@ from ..auslieferung import async_dateien_ausliefern, async_fassung
 from ..automatik.verwaltung import system_unique_id
 from ..automatik.verwaltung import unique_id as automatik_kennung
 from ..automatik.websocket import async_register_automatik
+from ..befund.nachtraege import async_register_nachtraege
 from ..befund.websocket import async_register_befund
 from ..bezeichnung import async_register_bezeichnung
 from ..const import (
@@ -69,6 +70,7 @@ from ..ebene_auf_zeit import async_register_ebene_auf_zeit, oeffnungen_heute
 from ..einstellungen_befehle import async_register_einstellungen
 from ..entity import steuerung_kennung
 from ..formulare import uebersteuerung_gespeichert
+from ..rechte import darf_stellen
 from ..registrierung import geraet_suchen
 from ..sparbestand import fuer_das_panel
 from ..sparbestand_befehle import async_register_sparbestand
@@ -202,15 +204,17 @@ def _ohne_hilfe(anlage: dict[str, Any]) -> None:
         eintrag.pop("hilfe", None)
     for kreis in steuerung.get("heizkreise") or []:
         kreis.pop("betriebswahl_hilfe", None)
+        kreis.pop("dauerhaft_hilfe", None)
     for puffer in steuerung.get("puffer") or []:
         puffer.pop("betriebswahl_hilfe", None)
     for pumpe in steuerung.get("waermepumpen") or []:
         pumpe.pop("silentmode_hilfe", None)
-    if steuerung.get("lagerraum"):
-        steuerung["lagerraum"].pop("hilfe", None)
-    if wasser := steuerung.get("warmwasser"):
-        wasser.pop("betriebswahl_hilfe", None)
-        (wasser.get("taste") or {}).pop("hilfe", None)
+    for lagerraum in (steuerung.get("lagerraum"), *(steuerung.get("lagerraum_weitere") or [])):
+        (lagerraum or {}).pop("hilfe", None)
+    for wasser in (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or [])):
+        if wasser:
+            wasser.pop("betriebswahl_hilfe", None)
+            (wasser.get("taste") or {}).pop("hilfe", None)
 
 
 def _eingeschaltet(register: er.EntityRegistry, domaene: str, kennung: str) -> str | None:
@@ -255,6 +259,18 @@ def _automatik_zuordnen(
     nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
 
+def _rechte_eintragen(benutzer: Any, nutzdaten: dict[str, Any]) -> None:
+    """Bedienungen der Übersicht sperren, die dieser Benutzer nicht steuern darf."""
+    if benutzer is None:
+        return
+    steuerung = nutzdaten.get("steuerung") or {}
+    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    tasten = [s["taste"] for s in speicher if s and s.get("taste")]
+    for eintrag in [*(nutzdaten.get("heizkreise") or ()), *tasten]:
+        if not darf_stellen(benutzer, [eintrag["entity"]]):
+            eintrag["gesperrt"] = True
+
+
 def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
     """Die vollständige Struktur für die Oberfläche.
 
@@ -275,6 +291,7 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten = anlage_daten(anlage, aussen, *marken.get(anlage.get("id"), ((), ())), buch=buch)
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
+        _rechte_eintragen(benutzer, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
             _ohne_hilfe(nutzdaten)
@@ -338,6 +355,7 @@ async def _async_setup_panel(hass: HomeAssistant, version: str = "") -> None:
     async_register_bezeichnung(hass)
     async_register_automatik(hass)
     async_register_befund(hass)
+    async_register_nachtraege(hass)
     async_register_ebene_auf_zeit(hass)
     async_register_sparbestand(hass)
     async_register_einstellungen(hass)

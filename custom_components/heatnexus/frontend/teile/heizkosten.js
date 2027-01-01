@@ -19,7 +19,7 @@ export const HeizkostenMixin = (Basis) =>
     }
 
     _hkEuro(wert) {
-      return `${this._festeZahl(wert, 2)}\u202f€`;
+      return this._mitWaehrung(`${this._festeZahl(wert, 2)}\u202f€`);
     }
 
     /** Alles unter dem Titel; der Zeitraum bleibt beim Neuzeichnen gewählt. */
@@ -30,7 +30,7 @@ export const HeizkostenMixin = (Basis) =>
       const summe = knoten("b");
       const schnitt = knoten("span", "hk-schnitt");
       const liste = knoten("div", "hk-liste");
-      kopf.append(summe, knoten("span", "sp-einheit", "€"), schnitt);
+      kopf.append(summe, knoten("span", "sp-einheit", this._mitWaehrung("€")), schnitt);
       const umschalter = this._spUmschalter("hk-umschalter", RAEUME, this._hkRaum || "heute", (raum) => {
         this._hkRaum = raum;
         const stand = a.zeitraeume[raum];
@@ -53,7 +53,7 @@ export const HeizkostenMixin = (Basis) =>
       if (mitWaerme.length < 2 || mitWaerme.some((e) => typeof e.je_kwh !== "number")) return "";
       const kwh = mitWaerme.reduce((summe, e) => summe + e.kwh, 0);
       const cent = mitWaerme.reduce((summe, e) => summe + e.kwh * e.je_kwh, 0);
-      return this._tMit("Ø {preis}\u202fct/kWh", { preis: this._festeZahl(cent / kwh, 1) });
+      return this._mitWaehrung(this._tMit("Ø {preis}\u202fct/kWh", { preis: this._festeZahl(cent / kwh, 1) }));
     }
 
     _hkErzeuger({ erzeuger }) {
@@ -84,7 +84,7 @@ export const HeizkostenMixin = (Basis) =>
         e.je_kwh === null || e.je_kwh === undefined
           ? this._tMit("{kwh}\u202fkWh Wärme", { kwh })
           : this._tMit("{kwh}\u202fkWh Wärme zu {preis}\u202fct", { kwh, preis: this._festeZahl(e.je_kwh, 1) });
-      return e.geschaetzt ? `${text}, ${this._t("geschätzt")}` : text;
+      return this._mitWaehrung(e.geschaetzt ? `${text}, ${this._t("geschätzt")}` : text);
     }
 
     _hkSeit({ seit }) {

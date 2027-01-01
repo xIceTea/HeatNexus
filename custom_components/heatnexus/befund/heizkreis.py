@@ -155,12 +155,14 @@ def _nacht_wert(stunden: list[dict[str, Any]]) -> tuple[float, bool] | None:
     return None
 
 
-def naechte(stunden: list[dict[str, Any]]) -> form.Befund:
+def naechte(stunden: list[dict[str, Any]], gewaehlt: list[str] | None = None) -> form.Befund:
     """Median über Nächte mit 5 bis 15 °C außen, robust gegen Ausreißer eines Fühlers.
 
     Hinweis ab mehr als 1 K Abstand, nur aus Nächten, in denen der Heizkreis geheizt hat: Ohne
-    Heizen zeigt der Abstand, wie langsam das Haus auskühlt, keine Einstellung.
+    Heizen zeigt der Abstand, wie langsam das Haus auskühlt, keine Einstellung. `gewaehlt` wie bei `raeume`.
     """
+    if gewaehlt is not None:
+        stunden = [s | {"raeume": _nur(s.get("raeume"), gewaehlt)} for s in stunden]
     je_nacht: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for s in stunden:
         if int(s["zeit"][11:13]) < MITTAG and s.get("raeume"):
@@ -176,11 +178,13 @@ def naechte(stunden: list[dict[str, Any]]) -> form.Befund:
             if ergebnis[1]:
                 geheizt.append(ergebnis[0])
     if not werte:
-        return form.Befund("naechte", form.SAMMELT)
+        return form.Befund("naechte", form.SAMMELT, grund="naechte")
     mittel = round(median(w for _, w in werte), 1)
     stufe = form.stufe(len(werte), **STUFEN)
     auffaellig = bool(geheizt) and abs(median(geheizt)) > NACHT_HINWEIS_K
-    angaben = {"naechte": werte, "geheizt": len(geheizt)}
+    angaben: dict[str, Any] = {"naechte": werte, "geheizt": len(geheizt)}
+    if geheizt:
+        angaben["geheizt_mittel"] = round(median(geheizt), 1)
     return form.Befund("naechte", form.status_aus(stufe, auffaellig), mittel, "K", stufe, angaben)
 
 
@@ -192,7 +196,7 @@ def vorlauf(tage: list[dict[str, Any]]) -> form.Befund:
     heiz = [t for t in tage if heiztag(t)][-VORLAUF_FENSTER:]
     stunden = sum(t.get("heizh") or 0 for t in heiz)
     if not stunden:
-        return form.Befund("vorlauf", form.SAMMELT)
+        return form.Befund("vorlauf", form.SAMMELT, grund="heiztage")
     unter = sum(t.get("unter") or 0 for t in heiz)
     anteil = round(100 * unter / stunden, 1)
     lange = sum((t.get("folge") or 0) >= FOLGE_STUNDEN for t in heiz)

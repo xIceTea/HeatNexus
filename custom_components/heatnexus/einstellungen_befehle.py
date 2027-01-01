@@ -26,8 +26,8 @@ from .anordnung import (
     vorschlaege_ignorieren,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
-from .client.gemeinsam import ist_touch
-from .client.transport import port_von
+from .client.gemeinsam import steuerung_name
+from .client.transport import netzadresse, port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
@@ -105,10 +105,10 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "port": port_von(system),
         # Genannt wird nur ein eigener Name; die Namen ab Werk liefern dieselben Werte.
         "zugang": None if benutzer in BEKANNTE_BENUTZER else benutzer,
-        "modell": "InfoWIN Touch" if ist_touch(info) else info.get("device") or None,
+        "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
-        "kurz": kurzwerte_steuerung(entry, host, felder),
+        "kurz": kurzwerte_steuerung(entry, host, netzadresse(host, port_von(system)), felder),
         "felder": [feld.angaben for feld in felder.values()],
         **quellen_angaben(hass, entry, host),
     }

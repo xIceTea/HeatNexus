@@ -29,7 +29,7 @@ const texte = {
   "step.quelle.data.art": "Bauart",
   "step.quelle.data.quelle": "Entität",
   "step.regel.description": "Wann liefert die Quelle Wärme? {quelle} entscheidet.",
-  "step.regel.data.zustaende": "Zustände, die als an gelten",
+  "step.regel.data.zustaende": "Zustände, in denen die Quelle Wärme liefert",
   "step.regel.data.ein": "Einschaltwert",
   "step.regel.data.aus": "Ausschaltwert",
   "step.regel.data.pumpe": "Pumpe im Schaubild",
@@ -38,7 +38,7 @@ const texte = {
   "error.name_fehlt": "Die Quelle braucht einen Namen.",
   "error.saecke_ungueltig": "Sackgrößen sind Zahlen.",
   "error.bedingung_unvollstaendig": "Die Bedingung ist unvollständig.",
-  "abort.zu_viele": "Mehr Wärmequellen fasst das Schaubild nicht.",
+  "abort.zu_viele": "Im Schaubild ist kein Platz für weitere Wärmequellen. Entferne zuerst eine andere.",
   "abort.reconfigure_successful": "Die Wärmequelle wurde geändert.",
   "quellenart.options.ofen": "Ofen",
   "quellenart.options.solar": "Solaranlage",
@@ -209,6 +209,15 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   await s.druecken("Speichern");
   pruefen(gleich(s.rufe.at(-1)[2], { ein: 60, pumpe: true }) && s.gemeldet.at(-1) === texte["abort.reconfigure_successful"], "Ändern: ein geleertes Feld bleibt leer", s.rufe.at(-1));
   s.element._es = null;
+
+  const u = await seite([erster("Kachelofen"), schwelle(40), () => abgelehnt(400, { errors: { aus: "expected float" } })]);
+  await u.klicken("quelle-aendern|s1");
+  await u.druecken("Weiter");
+  u.bei("quelle|aus").validity = { badInput: true };
+  u.tippen("aus", "");
+  await u.druecken("Speichern");
+  pruefen(u.rufe.at(-1)[2].aus === "" && gleich(u.fehler(), [["es-fensterfehler-aus", "Dieser Wert passt nicht in das Feld."]]), "Ändern: eine unlesbare Zahl löscht den Wert nicht", u.rufe.at(-1));
+  u.element._es = null;
 
   const z = await seite([erster("Dach"), zustaende(["aktiv"], ["aktiv"]), geaendert]);
   await z.klicken("quelle-aendern|s2");

@@ -147,6 +147,8 @@ export const SchaubildWerteMixin = (Basis) =>
             marke.append(name, " ");
           }
           marke.append(this._markentext(eintrag));
+          // Neben der Zeichnung ist klar, wozu die Zahl gehört; ein Vorleser braucht den Namen dazu.
+          marke.setAttribute("aria-label", `${eintrag.name || eintrag.beschriftung || ""} ${this._markentext(eintrag)}`.trim());
           if (haupt) marke.title = this._quellentitel(gruppe);
         });
       });
@@ -204,6 +206,7 @@ export const SchaubildWerteMixin = (Basis) =>
           ["koerner", "umriss"].forEach((ebene) => {
             const teil = document.createElement("div");
             teil.className = ebene;
+            teil.setAttribute("aria-hidden", "true");
             teil.innerHTML = eigeneKennung(eintrag.bild || "");
             flaeche.appendChild(teil);
           });

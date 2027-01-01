@@ -34,6 +34,15 @@ def test_betriebsstunden_von_kessel_und_waermepumpe_bleiben_unterscheidbar():
     }
 
 
+def test_der_vorratsbehaelter_heisst_wie_in_der_uebersicht():
+    from custom_components.heatnexus.panel.wartung import wartung
+
+    behaelter = _e("sensor.v", "Vorratsbehälter Status") | {"schluessel": "fuel_storage_status"}
+    eigen = _e("sensor.w", "Silo") | {"schluessel": "fuel_storage_status", "umbenannt": True}
+    anlage = {"teile": [{"name": "PuroWIN", "entitaeten": [behaelter, eigen]}]}
+    assert [z["titel"] for z in wartung(anlage)["brennstoff"]] == ["Vorratsbehälter", "Silo"]
+
+
 def test_befuellgrad_lagerraum_steht_beim_brennstoff():
     """Den Befüllgrad setzt die Steuerung nach einer Lieferung zurück; er gehört zum Lager."""
     from custom_components.heatnexus.panel.wartung import wartung
@@ -83,7 +92,7 @@ def test_ein_gesamtzaehler_bringt_hoechstwert_und_schreibschutz_mit():
         {"id": "L-2-81-0", "oid": "/1/65/0/2/81/0", "type": "number", "write_prot": False},
     ]
     assert _nachtrag(beschreibungen) == {
-        "S-2-81-0": {"hoechst": 65534.0, "beschreibbar": True},
+        "S-2-81-0": {"hoechst": 58980, "beschreibbar": True},
         "S-2-80-0": {"hoechst": None, "beschreibbar": False},
     }
     stunden = _e("sensor.h", "Betriebsstunden") | {

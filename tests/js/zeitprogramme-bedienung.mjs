@@ -1,5 +1,5 @@
 /**
- * Bedienung des Reiters „Zeitprogramme“: Reiter, Zeilen, Tipp, Editor, Tastatur und Vorleser.
+ * Bedienung des Reiters „Zeitprogramme“: Programmwahl, Zeilen, Tipp, Editor, Tastatur und Vorleser.
  *
  * Aufruf: `node zeitprogramme-bedienung.mjs <frontend-ordner> <sprachen-ordner>`
  * Ausgabe: ein JSON-Objekt mit einem Befund je Abschnitt; geprüft wird in
@@ -108,7 +108,26 @@ function bauen({ namen = {}, bloecke = {}, texte = {}, stil = null, karten = nul
 }
 
 const gruppe = (wurzel, name) => wurzel.querySelectorAll(".zp-gruppe").find((knoten) => knoten.dataset.gruppe === name);
-const reiter = (knoten) => knoten.querySelectorAll("[role=tab]");
+const optionen = (knoten) => knoten.querySelector(".zp-wahl").querySelectorAll("option");
+/** Die Tageszeile mit diesem Namen aufklappen, sonst die erste; steht der Editor offen, bleibt er. */
+const aufklappen = (wurzel, name, tag = null) => {
+  const zeilen = gruppe(wurzel, name).querySelectorAll(".zp-zeile");
+  const zeile = tag ? zeilen.find((eine) => text(eine.querySelector(".zp-tagname")) === tag) : zeilen[0];
+  if (zeile.getAttribute("aria-expanded") !== "true") zeile.ausloesen("click");
+};
+const bearbeiten = (wurzel, name, tag = null) => {
+  aufklappen(wurzel, name, tag);
+  const kinder = [...gruppe(wurzel, name).querySelector(".zp-zeilen").children];
+  const stelle = kinder.findIndex(
+    (kind) => kind.classList.contains("zp-zeile") && (!tag || text(kind.querySelector(".zp-tagname")) === tag)
+  );
+  kinder[stelle + 1].querySelector(".zp-bearbeiten").ausloesen("click");
+};
+const waehlen = (wurzel, name, entity) => {
+  const wahl = gruppe(wurzel, name).querySelector(".zp-wahl");
+  wahl.value = entity;
+  wahl.ausloesen("change");
+};
 
 const befund = {};
 function abschnitt(name, pruefung) {
@@ -119,15 +138,19 @@ function abschnitt(name, pruefung) {
   }
 }
 
-// --- Reiter ohne gemeinsamen Vorsatz -----------------------------------------
-abschnitt("reiter", () => {
-  const lesen = (wurzel, name) => {
-    const knoten = gruppe(wurzel, name);
-    return {
-      vorsatz: text(knoten.querySelector(".zp-vorsatz")),
-      namen: reiter(knoten).map((taste) => text(taste.querySelector(".zp-programmname") || taste.querySelector(".zp-mininame"))),
-    };
-  };
+// --- Warmwasserprogramm und Betriebswahl -------------------------------------
+abschnitt("ww_gilt", () => {
+  const { flaeche } = bauen();
+  const wirkung = { entity: "select.betriebswahl", muster_nicht: ["standby", "absenkbetrieb"] };
+  return ["Standby", "Absenkbetrieb", "Programm 1", "WW-Betrieb"].map((state) => {
+    flaeche._hass.states["select.betriebswahl"] = { state, attributes: {} };
+    return flaeche._gilt({ wirkung });
+  });
+});
+
+// --- Programmwahl ohne gemeinsamen Anfang ------------------------------------
+abschnitt("wahl", () => {
+  const lesen = (wurzel, name) => optionen(gruppe(wurzel, name)).map(text);
   const deutsch = bauen().wurzel;
   const englisch = bauen({
     namen: {
@@ -135,14 +158,34 @@ abschnitt("reiter", () => {
       "WW-Zirkulationsprogramm Zeitsteuerung": "DHW circulation program time control",
     },
   }).wurzel;
+  const heizen = lesen(deutsch, "heizen");
+  waehlen(deutsch, "heizen", "sensor.heizprogramm_2");
   return {
     zirkulation: lesen(deutsch, "zirkulation"),
-    heizen: lesen(deutsch, "heizen"),
+    heizen,
+    anderes: lesen(deutsch, "heizen"),
+    fokus: deutsch.activeElement === gruppe(deutsch, "heizen").querySelector(".zp-wahl"),
+    gezeigt: gruppe(deutsch, "heizen").querySelector(".zp-wahl").value,
+    ruht: text(gruppe(deutsch, "heizen").querySelector(".zp-geltend").querySelector("b")),
     englisch: lesen(englisch, "zirkulation"),
-    gleich: seite.reiterNamen(["Programm", "Programm"]),
-    teil: seite.reiterNamen(["Programm", "Programm 2"]),
-    ohne: seite.reiterNamen(["Heizprogramm 1", "Warmwasserprogramm"]),
-    bezeichnung: seite.reiterNamen(["Heizprogramm 1", "Heizprogramm 2 – Übergangszeit"]),
+    gleich: seite.wahlNamen(["Programm", "Programm"]),
+    teil: seite.wahlNamen(["Programm", "Programm 2"]),
+    ohne: seite.wahlNamen(["Heizprogramm 1", "Warmwasserprogramm"]),
+    bezeichnung: seite.wahlNamen(["Heizprogramm 1 – Winter", "Heizprogramm 2 – Übergangszeit"]),
+    nummer: seite.wahlNamen(["Heizprogramm 1", "Heizprogramm 2 – Übergangszeit"]),
+  };
+});
+
+// --- Ein Programm als Wert einer Zeile ----------------------------------------
+abschnitt("alsWert", () => {
+  const woche = [{ weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 1]) }];
+  const { flaeche } = bauen({ bloecke: { "sensor.zirkulation_temperatur": woche } });
+  for (const [entity, eintrag] of Object.entries(flaeche._hass.states)) if (entity.startsWith("sensor.")) eintrag.state = "Mo–Fr: 06:00→21 °C";
+  const lesen = (entity) => flaeche._text(entity);
+  return {
+    heute: lesen("sensor.heizprogramm_1"),
+    morgen: lesen("sensor.zirkulation_zeit"),
+    ohneWechsel: lesen("sensor.zirkulation_temperatur"),
   };
 });
 
@@ -165,7 +208,7 @@ const tagnamen = (wurzel) => gruppe(wurzel, "heizen").querySelectorAll(".zp-tagn
 const zeitprogrammAufrufe = (aufrufe) => aufrufe.filter((aufruf) => aufruf.dienst === "heatnexus.set_time_program");
 const speichernMit = async (bloecke, aendern) => {
   const { wurzel, aufrufe } = bauen({ bloecke });
-  gruppe(wurzel, "heizen").querySelector(".zp-zeile").ausloesen("click");
+  bearbeiten(wurzel, "heizen");
   const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
   aendern(editor);
   editor.querySelector(".zp-speichern").ausloesen("click");
@@ -177,8 +220,7 @@ const speichernMit = async (bloecke, aendern) => {
   try {
     const { wurzel, flaeche } = bauen({ bloecke: EINZELN });
     const werktage = tagnamen(wurzel);
-    const zwei = wurzel.querySelectorAll("[role=tab]").find((taste) => taste.getAttribute("aria-label") === "Heizprogramm 2");
-    zwei.ausloesen("click");
+    waehlen(wurzel, "heizen", "sensor.heizprogramm_2");
     const getrennt = tagnamen(flaeche.shadowRoot);
     const unveraendert = await speichernMit(EINZELN, () => {});
     const geaendert = await speichernMit(EINZELN, (editor) => {
@@ -205,7 +247,9 @@ const speichernMit = async (bloecke, aendern) => {
       ],
     };
     const ansicht = (stil) => {
-      const heizen = gruppe(bauen({ bloecke: VORTAG, stil }).wurzel, "heizen");
+      const { wurzel } = bauen({ bloecke: VORTAG, stil });
+      tagnamen(wurzel).forEach((tag) => aufklappen(wurzel, "heizen", tag));
+      const heizen = gruppe(wurzel, "heizen");
       return {
         tage: heizen.querySelectorAll(".zp-tagname").map(text),
         text: text(heizen),
@@ -213,7 +257,7 @@ const speichernMit = async (bloecke, aendern) => {
       };
     };
     const { wurzel, aufrufe } = bauen({ bloecke: VORTAG });
-    gruppe(wurzel, "heizen").querySelector(".zp-zeile").ausloesen("click");
+    bearbeiten(wurzel, "heizen", "Mo");
     const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
     const loesen = text(editor.querySelector(".zp-ze-loesen") || { textContent: "" });
     const feld = editor.querySelector(".zp-wert");
@@ -292,6 +336,8 @@ abschnitt("editor", () => {
   zeile().focus();
   zeile().ausloesen("keydown", { key: "Enter" });
   const nachEnter = { lage: lage(), offen: !!editor() };
+  heizen().querySelector(".zp-bearbeiten").ausloesen("click", { detail: 0 });
+  const nachBearbeiten = { lage: lage(), offen: !!editor() };
   const tippen = (wahl) => {
     const element = editor().querySelector(wahl);
     element.focus();
@@ -304,30 +350,36 @@ abschnitt("editor", () => {
   editor().querySelector('[data-fokus="zeit:0"]').focus();
   editor().ausloesen("keydown", { key: "Escape" });
   const nachEscape = { lage: lage(), offen: !!editor() };
-  zeile().ausloesen("keydown", { key: " " });
+  bearbeiten(wurzel, "heizen");
   editor().querySelector(".zp-abbrechen").ausloesen("click");
   const nachAbbrechen = { lage: lage(), offen: !!editor() };
-  return { nachEnter, nachMehr, nachTag, nachWeg, nachEscape, nachAbbrechen };
+  zeile().ausloesen("keydown", { key: " " });
+  const nachLeertaste = lage();
+  return { nachEnter, nachBearbeiten, nachLeertaste, nachMehr, nachTag, nachWeg, nachEscape, nachAbbrechen };
 });
 
-// --- Pfeiltasten in Reitern und Zeilen ---------------------------------------------
+// --- Uhrzeit tippen: Chrome meldet nach jeder Ziffer eine Änderung -----------------------
+abschnitt("tippen", () => {
+  const { wurzel } = bauen();
+  bearbeiten(wurzel, "heizen");
+  const editor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor");
+  const feld = editor.querySelector('[data-fokus="zeit:0"]');
+  feld.ausloesen("focus");
+  const waehrend = ["07:03", "07:38"].map((stand) => {
+    feld.value = stand;
+    feld.ausloesen("change");
+    return feld.value;
+  });
+  feld.value = "";
+  feld.ausloesen("change");
+  const leer = feld.value;
+  feld.ausloesen("blur");
+  return { waehrend, leer, danach: feld.value };
+});
+
+// --- Pfeiltasten in den Zeilen -------------------------------------------------------
 abschnitt("pfeile", () => {
   const { wurzel } = bauen();
-  const leiste = () => gruppe(wurzel, "zirkulation").querySelector("[role=tablist]");
-  const tasten = () => reiter(gruppe(wurzel, "zirkulation"));
-  const name = (element) => (element ? element.getAttribute("aria-label") : null);
-  const tabulator = tasten().map((taste) => [name(taste), taste.getAttribute("tabindex")]);
-  const druecken = (ort, key) => {
-    ort.ausloesen("keydown", { key, target: wurzel.activeElement });
-    return name(wurzel.activeElement);
-  };
-  tasten().find((taste) => taste.getAttribute("aria-selected") === "true").focus();
-  const rechts = druecken(leiste(), "ArrowRight");
-  const nochmal = druecken(leiste(), "ArrowRight");
-  const ende = druecken(leiste(), "End");
-  const anfang = druecken(leiste(), "Home");
-  wurzel.activeElement.ausloesen("click", { detail: 0 });
-  const gewaehlt = { name: name(wurzel.activeElement), ausgewaehlt: wurzel.activeElement.getAttribute("aria-selected") };
   const liste = gruppe(wurzel, "heizen").querySelector(".zp-zeilen");
   const tage = () => text(wurzel.activeElement.querySelector(".zp-tagname"));
   liste.querySelector(".zp-zeile").focus();
@@ -335,10 +387,10 @@ abschnitt("pfeile", () => {
     liste.ausloesen("keydown", { key, target: wurzel.activeElement });
     return tage();
   });
-  return { tabulator, rechts, nochmal, ende, anfang, gewaehlt, zeilen };
+  return { zeilen };
 });
 
-// --- Vorleser: Achse still, Reiter mit „gilt“ als eigenem Wort -----------------------
+// --- Vorleser: Achse still, die Programmwahl nennt Gruppe und geltendes Programm -----------------------
 const NAMEN = {
   en: { "Heizprogramm 1": "Heating program 1", "Heizprogramm 2": "Heating program 2" },
   nl: { "Heizprogramm 1": "Verwarmingsprogramma 1", "Heizprogramm 2": "Verwarmingsprogramma 2" },
@@ -349,9 +401,46 @@ abschnitt("vorleser", () => {
   const beschriftung = (sprache) => {
     const texte = sprache === "de" ? {} : woerterbuch(sprache);
     const ansicht = bauen({ texte, namen: NAMEN[sprache] || {} }).wurzel;
-    return reiter(gruppe(ansicht, "heizen")).map((taste) => taste.getAttribute("aria-label"));
+    waehlen(ansicht, "heizen", "sensor.heizprogramm_2");
+    const knoten = gruppe(ansicht, "heizen");
+    return [knoten.querySelector(".zp-wahl").getAttribute("aria-label"), ...optionen(knoten).map(text)];
   };
   return { achsen, de: beschriftung("de"), en: beschriftung("en"), nl: beschriftung("nl") };
+});
+
+// --- Vorleser: Stift und „Aktivieren“ nennen ihr Programm, der Fokus folgt dem Namensfeld -----
+abschnitt("benennen", () => {
+  const { wurzel, flaeche } = bauen();
+  aufklappen(wurzel, "heizen");
+  const heizen = () => gruppe(wurzel, "heizen");
+  const stift = () => heizen().querySelector(".zp-stift");
+  const lage = () => ({
+    offen: stift().getAttribute("aria-expanded"),
+    feld: wurzel.activeElement === heizen().querySelector(".zp-bezeichnung"),
+    stift: wurzel.activeElement === stift(),
+  });
+  const vorher = stift().getAttribute("aria-expanded");
+  stift().focus();
+  stift().ausloesen("click");
+  const geoeffnet = lage();
+  heizen().querySelector(".zp-abbrechen").ausloesen("click");
+  const geschlossen = lage();
+  // Ein Wechsel des Reiters baut die Seite neu; der getippte Name steht danach noch da.
+  const feld = () => heizen().querySelector(".zp-bezeichnung");
+  stift().ausloesen("click");
+  feld().value = "Ferien";
+  feld().ausloesen("input");
+  flaeche._gebaut = false;
+  flaeche._zeichnen();
+  const nachNeubau = feld() && feld().value;
+  heizen().querySelector(".zp-abbrechen").ausloesen("click");
+  stift().ausloesen("click");
+  const nachAbbruch = feld().value;
+  return {
+    entwurf: [nachNeubau, nachAbbruch],
+    namen: [stift(), heizen().querySelector(".zp-aktivieren")].map((taste) => taste.getAttribute("aria-label")),
+    vorher, geoeffnet, geschlossen,
+  };
 });
 
 // --- Hinweis, dass Antippen Zeit und Wert zeigt --------------------------------------
@@ -388,11 +477,9 @@ function aktivAufbau() {
 }
 const kartenLesen = (flaeche) =>
   flaeche.shadowRoot.querySelectorAll(".zp-karte").map((karte) => {
-    const status = karte.querySelector(".zp-status");
     return {
       titel: text(karte.querySelector("h2")),
       aktiv: karte.classList.contains("aktiv"),
-      status: status && !status.hidden ? text(status) : "",
       gruppen: karte.querySelectorAll(".zp-gruppe").map((knoten) => knoten.dataset.gruppe),
     };
   });
@@ -422,11 +509,31 @@ abschnitt("aktivVorn", () => {
   stellen("select.puffer_wahl", "Automatikbetrieb");
   const keines = lesen();
   const raster = wurzel.querySelector(".raster");
-  const status = (texte) => text(bauen({ liste, weitere, texte }).flaeche.shadowRoot.querySelector(".zp-status"));
+  const gilt = (sprache, time_format = "language") => {
+    const { flaeche: f, wurzel: w } = bauen({ liste, weitere, texte: sprache === "de" ? {} : woerterbuch(sprache) });
+    f._sprache = sprache;
+    f._hass = { ...f._hass, locale: { language: sprache, time_format } };
+    f._gebaut = false;
+    f._zeichnen();
+    f._aktualisieren();
+    return text(w.querySelector(".zp-geltend").querySelector("span"));
+  };
   return {
     anfang, puffer, anordnen, keines, rasterKinder: raster ? raster.children.length : 0,
-    en: status(woerterbuch("en")), nl: status(woerterbuch("nl")),
+    de: gilt("de"), de12: gilt("de", "12"), en: gilt("en"), en24: gilt("en", "24"), nl: gilt("nl"),
   };
+});
+
+// --- Als Zeile in anderen Reitern: dieselbe Regel wie hier ----------------------------
+abschnitt("alsZeile", () => {
+  const { liste, weitere } = aktivAufbau();
+  const { flaeche } = bauen({ liste, weitere });
+  const stellen = stellenIn(flaeche);
+  ["sensor.puffer_programm", "sensor.leise"].forEach((entity) => stellen(entity, "Mo-So"));
+  const wert = () => flaeche._zustandstext("sensor.puffer_programm");
+  const aus = wert();
+  stellen("select.puffer_wahl", "Auto mit Zeitprogramm");
+  return { aus, an: wert(), ohneWahl: flaeche._zustandstext("sensor.leise") };
 });
 
 // --- Getrennt: eine Karte je Gruppe, jede mit eigenem Zustand -------------------------
@@ -442,39 +549,26 @@ abschnitt("getrennt", () => {
   return { anfang, ohneHeizen, breiten, englisch };
 });
 
-// --- „Aktivieren“ unter den Reitern bei mehreren Programmen, sonst unten -------------
+// --- „Aktivieren“ steht neben dem, was gilt -------------------------------------------
 abschnitt("tastenOrt", () => {
   const { liste, weitere } = aktivAufbau();
   const { flaeche } = bauen({ liste, weitere });
   const je = {};
   flaeche.shadowRoot.querySelectorAll(".zp-gruppe").forEach((knoten) => {
-    const oben = knoten.querySelector(".oben");
-    const alle = knoten.querySelectorAll(".zp-karteleiste");
-    je[knoten.dataset.gruppe] = {
-      reiter: knoten.querySelectorAll("[data-zpreiter]").length,
-      oben: !!(oben && oben.querySelector(".zp-aktivieren")),
-      unten: !!alle.find((l) => l !== oben && l.querySelector(".zp-aktivieren")),
-    };
+    const tasten = knoten.querySelectorAll(".zp-aktivieren");
+    const geltend = knoten.querySelector(".zp-geltend");
+    je[knoten.dataset.gruppe] = [tasten.length, geltend.querySelectorAll(".zp-aktivieren").length];
   });
-  const karte = flaeche.shadowRoot.querySelector(".zp-karte");
-  const kopfbereich = karte.querySelector(".zp-kopfbereich");
-  return {
-    je,
-    kopfbereich: !!(kopfbereich && kopfbereich.querySelector(".kartenkopf") && kopfbereich.querySelector(".zp-status")),
-  };
+  return { je };
 });
 
 // --- Die Programmwahl gilt nur, solange der Reiter offen ist ----------------------------
 abschnitt("wahlZurueck", () => {
   const { liste, weitere } = aktivAufbau();
-  const { flaeche } = bauen({ liste, weitere });
-  const gewaehlt = () =>
-    flaeche.shadowRoot.querySelectorAll("[data-zpreiter]")
-      .filter((r) => r.getAttribute("aria-selected") === "true")
-      .map((r) => r.dataset.zpreiter);
+  const { flaeche, wurzel } = bauen({ liste, weitere });
+  const gewaehlt = () => flaeche.shadowRoot.querySelectorAll(".zp-wahl").map((wahl) => wahl.value);
   const vorher = gewaehlt();
-  const anderer = flaeche.shadowRoot.querySelectorAll("[data-zpreiter]").find((r) => r.getAttribute("aria-selected") !== "true");
-  anderer.ausloesen("click");
+  waehlen(wurzel, "heizen", "sensor.heizprogramm_2");
   const geklickt = gewaehlt();
   const wechseln = (reiter) => {
     flaeche._reiter = reiter;
@@ -483,7 +577,7 @@ abschnitt("wahlZurueck", () => {
   };
   wechseln("hilfe");
   wechseln("zeitprogramme");
-  return { vorher, geklickt, zurueck: gewaehlt(), anderer: anderer.dataset.zpreiter };
+  return { vorher, geklickt, zurueck: gewaehlt() };
 });
 
 // --- Warnung „alle Schaltzeiten Aus“ nur für das geltende Programm --------------------------
@@ -497,5 +591,148 @@ abschnitt("ohneEin", () => {
   };
   return { temperatur: warnungen("Mit Temperatursteuerung"), zeit: warnungen("Mit Zeitsteuerung") };
 });
+
+// --- Was gerade gilt und bis wann ------------------------------------------------------
+abschnitt("geltend", () => {
+  const WOCHE = [...WERKTAGE, "Sa", "Su"];
+  const stand = (bloecke, minute, art = "raum", tag = "We") => {
+    const { flaeche } = bauen({ bloecke: { "sensor.heizprogramm_1": bloecke } });
+    const { wert, dazu } = flaeche._geltendes({ entity: "sensor.heizprogramm_1", art }, { tag, minute }, "de");
+    return [wert, dazu];
+  };
+  const raum = [{ weekdays: WOCHE, switchPoints: punkte(["06:00", 21], ["22:00", 16]) }];
+  return {
+    tags: stand(raum, 600),
+    abends: stand(raum, 1380),
+    wochenende: stand([{ weekdays: ["Mo", "We"], switchPoints: punkte(["06:00", 21]) }, { weekdays: ["Sa"], switchPoints: punkte(["08:00", 18]) }], 600),
+    ohneWechsel: stand([{ weekdays: WOCHE, switchPoints: punkte(["00:00", 20]) }], 600),
+    gleicheNachbarn: stand([{ weekdays: WOCHE, switchPoints: punkte(["06:00", 21], ["12:00", 21], ["22:00", 16]) }], 600),
+    schalt: stand([{ weekdays: WOCHE, switchPoints: punkte(["06:00", 1], ["08:00", 0]) }], 420, "schalt"),
+    schaltImmer: stand([{ weekdays: WOCHE, switchPoints: punkte(["00:00", 0]) }], 420, "schalt"),
+    tarif: stand([{ weekdays: WOCHE, switchPoints: punkte(["06:00", 0], ["22:00", 1]) }], 600, "tarif"),
+    leer: stand([{ weekdays: WOCHE, switchPoints: [] }], 600),
+  };
+});
+
+// --- Die Minute rückt vor: Wert und Zeile folgen, Editor, Eingabe und Fokus bleiben --------
+abschnitt("minute", () => {
+  const { flaeche, wurzel } = bauen();
+  const heizen = () => gruppe(wurzel, "heizen");
+  const wert = () => heizen().querySelector(".zp-geltend").querySelectorAll("b").map(text)[0];
+  const nun = () => heizen().querySelectorAll(".zp-listenzeile").filter((z) => z.classList.contains("nun")).map((z) => text(z.querySelector(".zp-tzeit")));
+  aufklappen(wurzel, "heizen");
+  const vorher = [wert(), nun()];
+  bearbeiten(wurzel, "heizen", "Sa, So");
+  const editor = heizen().querySelector(".zp-zeileneditor");
+  const feld = editor.querySelector(".zp-wert");
+  feld.value = "19";
+  feld.focus();
+  flaeche._jetzt = () => new Date("2026-11-18T22:30:00Z");
+  flaeche._aktualisieren();
+  return {
+    vorher,
+    nachher: [wert(), nun()],
+    derselbe: heizen().querySelector(".zp-zeileneditor") === editor,
+    eingabe: heizen().querySelector(".zp-zeileneditor").querySelector(".zp-wert").value,
+    fokus: wurzel.activeElement === feld,
+  };
+});
+
+// --- Gleiche Nachbarwerte sind nur in der Ansicht eins -------------------------------------
+{
+  const NACHBARN = {
+    "sensor.heizprogramm_1": [
+      { weekdays: [...WERKTAGE, "Sa", "Su"], switchPoints: punkte(["06:00", 21], ["12:00", 21], ["22:00", 16]) },
+    ],
+  };
+  let nachbarn;
+  try {
+    const { wurzel } = bauen({ bloecke: NACHBARN });
+    aufklappen(wurzel, "heizen");
+    const zeiten = gruppe(wurzel, "heizen").querySelectorAll(".zp-tzeit").map(text);
+    bearbeiten(wurzel, "heizen");
+    const punkteImEditor = gruppe(wurzel, "heizen").querySelector(".zp-zeileneditor").querySelectorAll(".zp-wert").map((feld) => String(feld.value));
+    const geschrieben = await speichernMit(NACHBARN, (editor) => {
+      const feld = [...editor.querySelectorAll(".zp-wert")].pop();
+      feld.value = "17";
+      feld.ausloesen("change");
+    });
+    nachbarn = { zeiten, punkteImEditor, geschrieben, unveraendert: await speichernMit(NACHBARN, () => {}) };
+  } catch (err) {
+    nachbarn = { fehler: String((err && err.stack) || err) };
+  }
+  befund.nachbarn = nachbarn;
+}
+
+// --- Gespeicherte Einstellung „tabelle“ und „spur“ -------------------------------------------
+abschnitt("stile", () => {
+  const ansicht = (stil) => {
+    const { wurzel } = bauen({ stil });
+    aufklappen(wurzel, "heizen");
+    const heute = gruppe(wurzel, "heizen").querySelector(".zp-heute");
+    return {
+      schmal: heute.querySelector(".zp-rahmen").classList.contains("schmal"),
+      werte: heute.querySelectorAll(".zp-stueck").map(text).filter(Boolean),
+      liste: gruppe(wurzel, "heizen").querySelectorAll(".zp-listenzeile").length,
+    };
+  };
+  return { vorgabe: ansicht(null), tabelle: ansicht("tabelle"), spur: ansicht("spur") };
+});
+
+// --- Nach einem Mausklick bleibt der Fokusrahmen weg, nach einer Taste steht er da ------------
+abschnitt("rahmen", () => {
+  const { wurzel } = bauen();
+  const ohne = () => wurzel.activeElement.classList.contains("ohne-rahmen");
+  const zeile = () => gruppe(wurzel, "heizen").querySelector(".zp-zeile");
+  zeile().ausloesen("click", { detail: 1 });
+  const maus = ohne();
+  wurzel.activeElement.ausloesen("keydown", { key: "ArrowDown" });
+  const danach = ohne();
+  zeile().ausloesen("keydown", { key: "Enter" });
+  return { maus, danach, taste: ohne() };
+});
+
+// --- Lauf und Pause der Zirkulationspumpe stehen beim Programm -------------------------------
+{
+  const mit = (bereich) => {
+    const liste = programme();
+    liste.at(-1).laufzeiten = [
+      { entity: `${bereich}.ein`, titel: "Einschaltzeit" },
+      { entity: `${bereich}.aus`, titel: "Ausschaltzeit" },
+    ];
+    // Home Assistant meldet ein Zahlenfeld mit Nachkommastelle, auch bei ganzen Minuten.
+    const nach = bereich === "number" ? ".0" : "";
+    const merkmale = { min: 0, max: 60, step: 1, unit_of_measurement: "min" };
+    const weitere = {
+      [`${bereich}.ein`]: { entity_id: `${bereich}.ein`, state: `5${nach}`, attributes: merkmale },
+      [`${bereich}.aus`]: { entity_id: `${bereich}.aus`, state: `30${nach}`, attributes: merkmale },
+    };
+    return bauen({ liste, weitere });
+  };
+  try {
+    const { aufrufe, wurzel } = mit("number");
+    const zeile = gruppe(wurzel, "zirkulation").querySelector(".zp-laufzeiten").querySelector(".zp-zeile");
+    const zu = { text: text(zeile), offen: zeile.getAttribute("aria-expanded"), verborgen: zeile.parentNode.children[1].hidden };
+    zeile.ausloesen("click");
+    const auf = { offen: zeile.getAttribute("aria-expanded"), verborgen: zeile.parentNode.children[1].hidden };
+    const felder = gruppe(wurzel, "zirkulation").querySelectorAll(".zahl-feld").map((feld) => feld.querySelector("input"));
+    const werte = felder.map((feld) => String(feld.value));
+    felder[1].value = "20";
+    felder[1].ausloesen("change");
+    for (let i = 0; i < 5; i += 1) await null;
+    const lesend = gruppe(mit("sensor").wurzel, "zirkulation");
+    befund.laufzeiten = {
+      zu,
+      auf,
+      werte,
+      aufrufe,
+      heizen: gruppe(wurzel, "heizen").querySelectorAll(".zp-laufzeiten").length,
+      lesend: lesend.querySelectorAll(".status-zeile").map((zeile) => text(zeile.querySelector(".wert"))),
+      felder: lesend.querySelectorAll(".zahl-feld").length,
+    };
+  } catch (err) {
+    befund.laufzeiten = { fehler: String((err && err.stack) || err) };
+  }
+}
 
 console.log(JSON.stringify(befund));

@@ -4,8 +4,8 @@ Die Geräte-Discovery liefert je Gerät ein FE01msg, z.B. "PUR 09  OK" (kein
 Fehler) oder "PUR 09E346" (Fehler 346). Mehrere Störungen reihen sich als
 weitere E<code>-Einträge an. Die Codes werden über error_texts_<sprache>.json
 (generiert aus den offiziellen Windhager-emStrIds) in Klartext + Handlungs-
-empfehlung übersetzt. Die deutsche Tabelle führt zusätzlich `behebung`, die
-ausführliche Abhilfe aus den Störungstabellen der Bedienungsanleitungen.
+empfehlung übersetzt. Dazu kommt `behebung`, die ausführliche Abhilfe aus den
+Störungstabellen der Bedienungsanleitungen, für en und nl eigens übersetzt.
 """
 
 from __future__ import annotations
@@ -50,6 +50,13 @@ def ist_alarm(code: int) -> bool:
     return f"AL{code}" in _table("de")
 
 
+def art_des_codes(code: int) -> str:
+    """Kennbuchstabe (E, A, I) zu einem Code ohne Angabe der Art; ein unbekannter gilt als Fehler."""
+    if ist_alarm(code):
+        return "A"
+    return "I" if f"IN{code}" in _table("de") else "E"
+
+
 @lru_cache(maxsize=len(SPRACHEN))
 def _table(sprache: str = "de") -> dict:
     if sprache not in SPRACHEN:
@@ -73,6 +80,11 @@ def texte_des_knotens(client: Any, knoten: int) -> tuple[dict | None, str]:
 def meldungscodes(raw: str | None) -> list[tuple[str, int]]:
     """Kennbuchstabe (E, A, I) und Code jeder Meldung in einem FE01msg, ohne Texte."""
     return [(buchstabe, int(code)) for buchstabe, code in _CODE_RE.findall(raw or "")]
+
+
+def artname(buchstabe: str, sprache: str = "de") -> str:
+    """„Fehler“, „Alarm“ oder „Info“ in der Sprache; eine unbekannte Art gilt als Fehler."""
+    return _ART[sprache].get(buchstabe, _ART[sprache]["E"])
 
 
 def _lookup(cat: str, code: int, sprache: str = "de") -> dict:
@@ -120,7 +132,7 @@ def parse_messages(raw: str | None, zusatz: dict | None = None, sprache: str = "
             {
                 "code": code,
                 "symbol": letter,
-                "kind": _ART[sprache].get(letter, _ART[sprache]["E"]),
+                "kind": artname(letter, sprache),
                 "text": vom_geraet.get(code) or entry.get("text", _UNBEKANNT[sprache]),
                 "info": entry.get("info"),
                 "behebung": entry.get("behebung"),

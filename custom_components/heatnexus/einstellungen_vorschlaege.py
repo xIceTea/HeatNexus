@@ -47,7 +47,7 @@ def _misst_aussen(coordinator: Any) -> bool:
 def _brennstoff(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any] | None:
     """Ob ein Vorrat eingetragen ist; `anlage` nennt die erste Anlage mit Lager. Ohne Lager `None`."""
     lager = [
-        (sammler.anlage_id, sammler.archiv.lager(ziel.device_id))
+        (sammler.anlage_id, sammler.archiv.lager(ziel.prefix))
         for sammler in befund_holen(hass).sammler.values()
         if sammler.entry.entry_id == entry.entry_id
         for ziel in brennstoffziele(sammler.coordinator)

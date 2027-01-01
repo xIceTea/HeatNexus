@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from . import anlagenkatalog
 from .conftest import requires_ha
 
 pytestmark = requires_ha()
@@ -21,7 +22,7 @@ def client(client_module):
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
     c.neuron_by_node = {"60": "0000ABCD1234"}
 
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage
@@ -272,3 +273,84 @@ async def test_ein_abgelehntes_programm_wird_nicht_nachgelesen(client, monkeypat
     await client.fetch_all()
 
     assert gelesen == []
+
+
+async def test_absagen_neben_fehlenden_antworten_entscheiden_nicht(client, monkeypatch):
+    """Ein Teil lehnt ab, ein Teil antwortet nicht: Der Endpunkt kann trotzdem da sein."""
+    _programme(
+        client,
+        monkeypatch,
+        lambda oid: ({"reason": "gesperrt"}, 404) if oid.endswith("61/0") else (None, 0),
+    )
+
+    await client._fetch_time_programs()
+
+    assert client._objects_supported is None
+    assert len(client.devices) == 2
+
+
+async def test_ohne_endpunkt_ist_nicht_jeder_durchlauf_ein_traeger(client, monkeypatch):
+    client.time_programs = [{"oid": "/1/60/0/3/61/0", "type": "time_program"}]
+    client._objects_supported = False
+    client._tick = 1
+    geprueft = []
+
+    async def struktur(antwort):
+        geprueft.append(antwort)
+
+    monkeypatch.setattr(client, "_struktur_pruefen", struktur)
+    await client._vor_den_werten(1, 0.0, None)
+
+    assert geprueft == []
+
+
+# ---------------------------------------------------------------------------
+# Eine gespeicherte Absage gilt nur bis zum nächsten vollständigen Einlesen
+# ---------------------------------------------------------------------------
+async def _abgleich_nach_absage(client_module, mit_endpunkt: bool):
+    """Eine Anlage mit gespeicherter Absage lädt und gleicht sich ab wie nach einem Update."""
+    gelesen, _, _ = await anlagenkatalog.erkennen("uml-puffer", "betreiber")
+    stand = gelesen.export_discovery() | {"objects_supported": False}
+    client = client_module.WindhagerHttpClient(
+        anlagenkatalog.HOST, "x", **anlagenkatalog.UMFAENGE["betreiber"]
+    )
+    spiel = anlagenkatalog.Nachspiel("uml-puffer")
+    spiel.einsetzen(client)
+    if not mit_endpunkt:
+        spiel.daten["objekte"] = {}
+    client.restore_discovery(stand)
+    await client.async_init(erzwingen=True)
+    return client
+
+
+async def test_ein_abgleich_hebt_die_gespeicherte_absage_auf(client_module):
+    client = await _abgleich_nach_absage(client_module, mit_endpunkt=True)
+
+    await client.fetch_all()
+
+    assert client._objects_supported is True
+    assert client.time_programs
+    assert {tp["oid"] for tp in client.time_programs} & set(client._letzte_objekte)
+
+
+async def test_ohne_endpunkt_fragt_der_abgleich_nur_einen_durchlauf(client_module, monkeypatch):
+    client = await _abgleich_nach_absage(client_module, mit_endpunkt=False)
+    gefragt = []
+
+    async def fetch_object(oid):
+        gefragt.append(oid)
+        return None, 404
+
+    monkeypatch.setattr(client, "fetch_object", fetch_object)
+    await client.fetch_all()
+    assert gefragt
+    assert client._objects_supported is False
+
+    gefragt.clear()
+    for _ in range(3):
+        client._tick = 0
+        await client.fetch_all()
+    client.restore_discovery(client.export_discovery())
+    await client.fetch_all()
+
+    assert gefragt == []

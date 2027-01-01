@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -358,7 +358,11 @@ async def test_ausgeschaltet_liest_sie_die_kompensation_nicht_mehr(hass, szenari
     sz.oids[f"{PREFIX}/0/1/0"] = "20.5"
     sz.oids[f"{PREFIX}/3/7/0"] = "0"
     abgemeldet: list[str] = []
-    monkeypatch.setattr(sz.coordinator.client, "unregister_poll_oid", abgemeldet.append)
+    monkeypatch.setattr(
+        sz.coordinator.client,
+        "unregister_poll_oid",
+        lambda oid, klasse=None: abgemeldet.append(oid),
+    )
     await sz.laufzeit.auswerten()
     sz.laufzeit.konfig = {**sz.laufzeit.konfig, "heizkurve": {"aktiv": False, "raeume": RAEUME}}
     await sz.laufzeit.auswerten()
@@ -585,7 +589,9 @@ async def test_mit_sieben_tagen_verlauf_schreibt_sie_sofort(hass, szenario, monk
     assert eintraege and {e["art"] for e in eintraege} == {"haette"}
     zeiten = [datetime.fromisoformat(e["zeit"]) for e in sz.laufzeit.steller.stand.protokoll]
     assert zeiten == sorted(zeiten, reverse=True)
-    assert _zusammenfassungen(sz)[0].endswith("Die Automatik schreibt die Heizkurve ab sofort.")
+    assert _zusammenfassungen(sz)[0].endswith(
+        "Ab sofort stellt die Automatik die Heizkurve selbst."
+    )
     gespeichert = sz.verwaltung._daten["heizkreise"][ha.HEIZKREIS]["konfig"]["heizkurve"]
     assert gespeichert["vorlauf"]["tage"] == 7
 
@@ -723,3 +729,75 @@ async def test_nur_in_den_ersten_zwei_stunden_ersetzt_das_nachspiel_den_stand(
 
     assert sz.laufzeit.konfig["heizkurve"]["vorlauf"]["tage"] == 7
     assert sz.laufzeit.kurve.verschiebung == verschiebung
+
+
+async def test_im_fruehjahr_endet_die_vorgabe_am_schaltpunkt(hass, szenario):
+    """Um 2 Uhr fehlt eine Stunde: Bis zum Schaltpunkt um 4 Uhr sind es ab 1 Uhr zwei Stunden."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik import heizkurve, regel
+
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    laufzeit = sz.laufzeit
+    jetzt = datetime(2026, 3, 29, 1, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+    alle = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    punkte = [{"time": "04:00", "value": 20}, {"time": "22:00", "value": 21}]
+    lage = regel.Lage(jetzt=jetzt, soll=21.0, at_steuerung=5.0)
+    ruhe = regel.Entscheidung(regel.Zustand.PROGRAMM, (), "", regel.Gedaechtnis())
+    kurve = heizkurve.Ergebnis(heizkurve.Stand(verschiebung=-1.0), heizkurve.Spuren(), "")
+    e = laufzeit._kurve_vorgabe(ruhe, lage, [{"weekdays": alle, "switchPoints": punkte}], kurve)
+
+    assert e.aktionen[0].minuten == 120
+    assert e.gedaechtnis.absenkung_bis == jetzt.replace(hour=4)
+
+
+async def test_nach_dem_absenkbetrieb_schreibt_sie_erst_nach_dem_aufheizen(
+    hass, szenario, monkeypatch, freezer
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    sz.oids[f"{PREFIX}/2/9/0"] = "2"
+    await sz.laufzeit.auswerten()
+    sz.oids[f"{PREFIX}/2/9/0"] = "1"
+    freezer.tick(timedelta(minutes=5))
+    _thermostate(hass)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    freezer.tick(timedelta(hours=2))
+    _thermostate(hass, 21.0)
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "20.0"), (f"{PREFIX}/2/10/0", "180")]
+
+
+@pytest.mark.parametrize(("raumsoll", "verschiebung"), [("22.0", -0.5), ("18.0", -1.0)])
+async def test_nur_waermer_von_hand_nimmt_eine_stufe_zurueck(
+    hass, szenario, monkeypatch, freezer, raumsoll, verschiebung
+):
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    freezer.tick(timedelta(minutes=10))
+    sz.oids[f"{PREFIX}/1/1/0"] = raumsoll
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.kurve.verschiebung == verschiebung
+
+
+async def test_die_behaglichkeit_gilt_an_der_heizkurve_nicht_als_waermer_gestellt(
+    hass, szenario, monkeypatch, freezer
+):
+    """Von Hand ist nur die Dauer verlängert; `1/1` liegt um `3/58` über der eigenen Vorgabe."""
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    g = sz.laufzeit.gedaechtnis
+    sz.laufzeit.gedaechtnis = replace(g, absenkung_korrektur=0.5)
+    sz.laufzeit._korrektur_zaehlt = True
+    freezer.tick(timedelta(minutes=10))
+    sz.oids[f"{PREFIX}/1/1/0"] = f"{g.absenkung_soll + 0.5:.1f}"
+    sz.oids[f"{PREFIX}/2/10/0"] = "700"
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.kurve.verschiebung == -1.0

@@ -75,7 +75,6 @@ HAUCH_STELLEN = {
     "Abzeichen Fehler": (".abzeichen.fehler", None),
     "Abzeichen Info": (".abzeichen.info", None),
     "Laufzeit": (".laufzeit", None),
-    "Angeheftet": ('.zp-taste.befund-leisetaste[aria-pressed="true"]', None),
     "Betonte Taste": (".zp-taste.betont", "var(--hn-text)"),
     "Laufende Spanne": (".zp-spanne.jetzt", "var(--hn-text)"),
 }
@@ -190,6 +189,16 @@ def test_die_vorhersage_im_tagesverlauf_bleibt_lesbar(stand, teil):
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
+def test_eine_vorlaeufige_korrektur_bleibt_lesbar(stand):
+    marke = _regeln(stand["grund"] + stand["stil"])[".automatik-korrekturmarke"]
+    assert "opacity" not in marke, "Deckkraft senkt den Kontrast unter den der Rolle"
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        unter = _deckend(umgebung, marke["background"], _wert("var(--hn-karte)", umgebung))
+        paare.append((name, _kontrast(_deckend(umgebung, marke["color"], unter), unter)))
+    assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
 def test_der_rand_von_gewaehlt_hebt_sich_von_jeder_nachbarflaeche_ab(stand):
     """WCAG 1.4.11: Der Zustand „gewählt“ hält 3:1 gegen Karte, Grund, Fläche, den eigenen Hauch und „gilt“."""
     paare = []
@@ -218,12 +227,43 @@ def test_schrift_auf_dem_hauch_einer_stelle_haelt(stand, stelle):
     assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
 
 
+@pytest.mark.parametrize("klasse", ["unter", "am", "leicht", "ueber"])
+def test_der_anteil_im_balken_eines_raums_bleibt_lesbar(stand, klasse):
+    regeln = _regeln(stand["stil"])
+    schrift = regeln[f".befund-stapel > .{klasse}"]["color"]
+    grund = regeln[f".befund-stapel .{klasse}"]["background"]
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        umgebung = {**_variablen(_regeln(stand["stil"])[":host"]), **umgebung}
+        paare.append((name, _kontrast(_wert(schrift, umgebung), _wert(grund, umgebung))))
+    assert not _knapp(paare, TEXT), _knapp(paare, TEXT)
+
+
 @pytest.mark.parametrize(("zustand", "rolle"), [("heizpause", "at"), ("nur_ww", "ww")])
 def test_zustandsmarken_faerben_nur_den_punkt(stand, zustand, rolle):
     """Schrift in at oder ww erreicht auf hellem Hauch keine 4,5:1; wie HA-Chips trägt nur der Punkt die Farbe."""
     regeln = _regeln(stand["grund"] + stand["stil"])
     assert regeln[f".automatik-marke.z-{zustand}"]["color"] == "var(--hn-text)"
     assert regeln[f".automatik-marke.z-{zustand}::before"]["background"] == f"var(--hn-{rolle})"
+
+
+@pytest.mark.parametrize("schrift", ["var(--hn-text)", "var(--hn-gedaempft)"])
+def test_die_schrift_der_kachel_haelt_ihren_kontrast_auf_der_flaeche(stand, schrift):
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        grund = _deckend(umgebung, "var(--hn-flaeche)", _wert("var(--hn-karte)", umgebung))
+        paare.append((name, _kontrast(_deckend(umgebung, schrift, grund), grund)))
+    assert not _knapp(paare, TEXT)
+
+
+def test_der_fuss_der_kachel_haelt_seinen_kontrast(stand):
+    farbe = _regeln(stand["stil"])[".kachel-fuss"]["color"]
+    paare = []
+    for name, umgebung in _umgebungen(stand).items():
+        for wo in ("var(--hn-karte)", "color-mix(in srgb, var(--hn-text) 5%, var(--hn-karte))"):
+            grund = _wert(wo, umgebung)
+            paare.append((f"{name} {wo}", _kontrast(_deckend(umgebung, farbe, grund), grund)))
+    assert not _knapp(paare, TEXT)
 
 
 FORMROLLEN = {
@@ -263,6 +303,7 @@ def test_die_formrollen_stehen_in_grund(stand):
         "schrift-17",
         "zahl-20",
         "zahl-30",
+        "zahl-32",
         "zahl-44",
     ],
 )

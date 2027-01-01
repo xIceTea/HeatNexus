@@ -11,6 +11,7 @@ Zeile aus. Genau das prüft `test_zeilen_entstehen_auch_ohne_werte`.
 
 from __future__ import annotations
 
+from collections import Counter
 import re
 
 import pytest
@@ -306,6 +307,29 @@ def test_warmwasserzeilen_nennen_den_heizkreis_nur_bei_gleichem_titel(panel):
     assert not any("anlagenteil" in z for z in einer)
 
 
+def test_die_warmwasserkarte_zeigt_jeden_speicher_mit_namen(panel):
+    """Die Grenze gilt je Warmwasserkreis; Zähler ohne eigenen Speicher teilen sich eine."""
+    namen = (
+        "Warmwasser Ist-Temperatur",
+        "Warmwasser Soll-Temperatur",
+        "WW-Ladepumpe",
+        "WW-Programm",
+    )
+    namen += ("Zirkulationspumpe", "Zirkulation Sollwert", "WW-Zirkulation Laufzeit")
+
+    def kreis(name: str):
+        return teil(name, 14, [entitaet(f"sensor.{name}_{i}", n) for i, n in enumerate(namen)])
+
+    def zaehler(name: str):
+        werte = [entitaet(f"sensor.{name}_{i}", f"Zähler {i} Warmwasser") for i in range(4)]
+        return teil(name, 7, werte)
+
+    zeilen = panel.anlage_daten(anlage(zaehler("wp1"), zaehler("wp2"), kreis("hk1"), kreis("hk2")))
+    je_teil = Counter(z["entity"].split(".")[1].split("_")[0] for z in zeilen["warmwasser"])
+    assert je_teil == {"wp1": 4, "wp2": 2, "hk1": 6, "hk2": 6}
+    assert {z.get("anlagenteil") for z in zeilen["warmwasser"]} == {"wp1", "wp2", "hk1", "hk2"}
+
+
 def test_abgas_rezirkulation_ist_kein_warmwasser(panel):
     """„Rezirkulation" enthält „Zirkulation" – ohne Wortgrenze zählte sie mit."""
     kessel = anlage(
@@ -471,6 +495,15 @@ def test_ohne_erklaerungen_bleibt_kein_fragezeichen(panel):
     assert "betriebswahl_hilfe" not in steuerung["warmwasser"]
     assert "betriebswahl_hilfe" not in steuerung["puffer"][0]
     assert "silentmode_hilfe" not in steuerung["waermepumpen"][0]
+
+
+def test_warmwasser_erkennt_standby_in_der_sprache_der_anlage(panel):
+    wahl = entitaet("select.ww", "Operating mode selection", adresse="58/38")
+    wahl["optionen"] = {1: "Stand-by", 2: "Automatic"}
+    wasser = teil("DHW", 2, [entitaet("sensor.ww", "WW-Temperatur aktueller Wert"), wahl])
+    muster = panel.anlage_daten(anlage(wasser))["steuerung"]["warmwasser"]["betriebswahl_aus"]
+    assert re.search(muster, "Stand-by", re.IGNORECASE)
+    assert not re.search(muster, "Automatic", re.IGNORECASE)
 
 
 def test_steuerung_findet_die_einsteller_von_eco_und_comfort(panel):
@@ -664,7 +697,8 @@ def test_das_ww_programm_gilt_ausserhalb_von_standby(panel):
     (karte,) = panel.anlage_daten(mit)["zeitprogramme"]
 
     assert karte["wirkung"]["entity"] == "select.betriebswahl"
-    assert karte["wirkung"]["muster_nicht"] == "standby"
+    # Im Absenkbetrieb lädt der Heizkreis kein Warmwasser, wie in der Übersicht.
+    assert karte["wirkung"]["muster_nicht"] == ["standby", "absenkbetrieb"]
     assert "Standby" in karte["wirkung"]["hinweis"]
     # Ohne Namen stünde unter „Zeitprogramme“ nur „Nicht aktiv · Standby“.
     assert karte["wirkung"]["wahl_name"] == "Betriebswahl"
@@ -695,7 +729,7 @@ def test_die_wirkung_folgt_dem_auswahltext_der_gewaehlten_sprache(panel):
     programme = {p["titel"]: p for p in panel.anlage_daten(kreis)["zeitprogramme"]}
 
     assert programme["Programm 2"]["wirkung"]["muster"] == "program 2"
-    assert programme["WW-Programm"]["wirkung"]["muster_nicht"] == "stand-by"
+    assert programme["WW-Programm"]["wirkung"]["muster_nicht"][0] == "stand-by"
 
 
 def test_ein_umbenanntes_heizprogramm_behaelt_seine_betriebswahl(panel):
@@ -825,6 +859,38 @@ def test_die_zeitsteuerung_der_zirkulation_ist_ein_schaltprogramm(panel):
 
     assert karte["gruppe"] == "zirkulation"
     assert karte["art"] == "schalt"
+
+
+def test_das_zirkulationsprogramm_fuehrt_die_laufzeiten_der_pumpe(panel):
+    """Zeitsteuerung taktet mit Ein- und Ausschaltzeit, Temperatursteuerung nur mit der Ausschaltzeit."""
+    kreis = teil(
+        "UMLZ HEIZKREIS",
+        14,
+        [
+            entitaet(
+                "sensor.zeit",
+                "WW-Zirkulationsprogramm",
+                adresse="5/65",
+                schluessel="dhw_circulation_program_time",
+            ),
+            entitaet(
+                "sensor.temperatur",
+                "WW-Zirkulationsprogramm",
+                adresse="5/64",
+                schluessel="dhw_circulation_program_temperature",
+            ),
+            entitaet("sensor.ww_programm", "WW-Programm", adresse="5/61"),
+            entitaet("number.ein", "WW-Zirkulation Einschaltzeit", adresse="5/70"),
+            entitaet("number.aus", "WW-Zirkulation Ausschaltzeit", adresse="5/71"),
+        ],
+    )
+    programme = {p["entity"]: p for p in panel.anlage_daten(anlage(kreis))["zeitprogramme"]}
+
+    ein = {"entity": "number.ein", "titel": "Einschaltzeit"}
+    aus = {"entity": "number.aus", "titel": "Ausschaltzeit"}
+    assert programme["sensor.zeit"]["laufzeiten"] == [ein, aus]
+    assert programme["sensor.temperatur"]["laufzeiten"] == [aus]
+    assert "laufzeiten" not in programme["sensor.ww_programm"]
 
 
 def _kreis_mit_allen_programmen():
@@ -1123,6 +1189,9 @@ def test_serviceausbrand_fragt_nach(panel, kessel_und_heizkreis):
     daten = panel.anlage_daten(kessel_und_heizkreis)
     eintraege = {e["titel"]: e for e in daten["schnellzugriff"]}
     assert eintraege["Serviceausbrand"]["frage"], "Serviceausbrand muss nachfragen"
+    rot = {titel for titel, e in eintraege.items() if e.get("frage_art") == "verwerfen"}
+    assert "Serviceausbrand" in rot
+    assert not rot & {"Warmwasser laden", "Kaminkehrer", "Brennstoff wählen", "Betriebswahl"}
 
 
 def test_warmwasserladung_fragt_mit_ladetemperatur_nach(panel, kessel_und_heizkreis):
@@ -1258,6 +1327,85 @@ def test_die_vorgabe_hat_hoechstens_zwoelf_tasten(panel):
 
     assert len(eintraege) == 14
     assert [e["vorgabe"] for e in eintraege] == [True] * 12 + [False] * 2
+
+
+def test_ohne_genug_plaetze_kommen_die_betriebswahlen_zuletzt(panel):
+    """Die Taste hinter den Heizkreisen behält ihren Platz; auf der Karte bleibt die Reihenfolge."""
+    kreise = [
+        teil(f"HK{nr:02}", 14, [entitaet(f"select.betriebswahl_{nr}", "Betriebswahl")])
+        for nr in range(12)
+    ]
+    kessel = teil("PuroWIN", 25, [entitaet("button.serviceausbrand", "Serviceausbrand")])
+
+    def vorgabe(*teile):
+        eintraege = panel.anlage_daten(anlage(*teile))["schnellzugriff"]
+        return [e["entity"] for e in eintraege if e["vorgabe"]]
+
+    wahlen = [f"select.betriebswahl_{nr}" for nr in range(12)]
+    assert vorgabe(*kreise, kessel) == [*wahlen[:11], "button.serviceausbrand"]
+    assert vorgabe(*kreise[:11], kessel) == [*wahlen[:11], "button.serviceausbrand"]
+
+
+def _verlaufskreis(nr: int):
+    return teil(
+        f"HK{nr}",
+        14,
+        [
+            entitaet(f"sensor.aussen_{nr}", "Außentemperatur"),
+            entitaet(f"sensor.kessel_{nr}", "Kesseltemperatur Ist"),
+            entitaet(f"sensor.vorlauf_{nr}", "Vorlauftemperatur Ist"),
+        ],
+    )
+
+
+def _verlaufskessel():
+    return teil(
+        "PuroWIN",
+        25,
+        [
+            entitaet("sensor.abgas", "Abgastemperatur"),
+            entitaet("number.abgas", "Abgastemperatur maximal"),
+            entitaet("sensor.leistung", "Kesselleistung"),
+            entitaet("sensor.kessel", "Kesseltemperatur Ist"),
+            entitaet("sensor.brennkammer", "Brennkammertemperatur"),
+        ],
+    )
+
+
+def test_der_verlauf_vergibt_seine_plaetze_reihum(panel):
+    """Jeder Heizkreis kommt mit seinem Vorlauf vor, die Außentemperatur nur einmal."""
+    puffer = teil(
+        "Puffer",
+        16,
+        [entitaet("sensor.oben", "Puffer oben"), entitaet("sensor.unten", "Puffer unten")],
+    )
+    kreise = [_verlaufskreis(nr) for nr in range(4)]
+    daten = panel.anlage_daten(anlage(_verlaufskessel(), puffer, *kreise))
+    assert daten["verlauf"] == [
+        "sensor.abgas",
+        "sensor.kessel",
+        "sensor.oben",
+        "sensor.aussen_0",
+        "sensor.vorlauf_0",
+        "sensor.vorlauf_1",
+        "sensor.vorlauf_2",
+        "sensor.vorlauf_3",
+    ]
+
+
+def test_passen_alle_linien_bleibt_der_verlauf_vollstaendig(panel):
+    kessel, kreis = _verlaufskessel(), _verlaufskreis(0)
+    alle = [e["entity_id"] for t in (kessel, kreis) for e in t["entitaeten"]]
+    assert len(alle) == 8
+    assert panel.anlage_daten(anlage(kessel, kreis))["verlauf"] == alle
+
+
+def test_gleiche_linien_nennen_ihren_anlagenteil(panel):
+    linien = panel.anlage_daten(anlage(_verlaufskessel(), _verlaufskreis(0), _verlaufskreis(1)))
+    teile = {e["entity"]: e.get("anlagenteil") for e in linien["verlauf_moeglich"]}
+    assert teile["sensor.kessel"] == "PuroWIN"
+    assert teile["sensor.vorlauf_1"] == "HK1"
+    assert teile["sensor.abgas"] is None
 
 
 def test_je_anlagenteil_und_zeile_gilt_der_erste_treffer(panel):
@@ -1567,6 +1715,22 @@ def test_das_namensmuster_geht_der_uebersichtsebene_vor(panel):
         )
     )
     assert [k["entity"] for k in daten["kennwerte"]] == ["sensor.kessel"]
+
+
+def test_solar_zeigt_den_kollektor_als_leitwert(panel):
+    """Auch mit der Instanz im Namen, und nur solange kein Pufferfühler da ist."""
+    kollektor = entitaet(
+        "sensor.kollektor_1",
+        "Kollektortemperatur (Kollektor 1)",
+        schluessel="collector_temperature",
+    )
+    oben = entitaet("sensor.oben", "Puffertemperatur TPE", schluessel="buffer_top")
+
+    [zeile] = panel.anlage_daten(anlage(teil("Solar", 13, [kollektor])))["kennwerte"]
+    assert (zeile["entity"], zeile["untertitel"]) == ("sensor.kollektor_1", "Kollektor")
+
+    [zeile] = panel.anlage_daten(anlage(teil("Solar", 5, [kollektor, oben])))["kennwerte"]
+    assert zeile["entity"] == "sensor.oben"
 
 
 def test_der_leitwert_nimmt_lieber_einen_gefuellten_wert(panel):
@@ -2348,3 +2512,25 @@ async def test_automatik_steht_nur_bei_der_anlage_mit_automatik_kreis(hass, pane
 
     assert wohnhaus["regelung"]["automatik"] == status
     assert heizhaus["regelung"] is None
+
+
+def test_das_warmwassermodul_in_standby_laesst_kein_programm_gelten(panel):
+    """An `58/38` ist 1 Standby und 0 Aus; bei `3/50` ist 0 Standby."""
+    modul = anlage(
+        teil(
+            "WARMWASSER",
+            2,
+            [
+                entitaet(
+                    "select.ww_betriebswahl",
+                    "Betriebswahl",
+                    adresse="58/38",
+                    optionen={0: "Aus", 1: "Standby", 2: "Automatik"},
+                ),
+                entitaet("sensor.ww_programm", "WW-Programm", adresse="5/61"),
+            ],
+        )
+    )
+    (karte,) = panel.anlage_daten(modul)["zeitprogramme"]
+    assert karte["wirkung"]["muster_nicht"] == ["aus", "standby"]
+    assert "„Aus“ oder „Standby“" in karte["wirkung"]["hinweis"]

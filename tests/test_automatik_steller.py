@@ -74,6 +74,8 @@ def test_nur_ww_ohne_gelesene_auswahl_schreibt_nichts(s, regel, modus):
     assert schreiber.aufrufe == []
     assert [e["art"] for e in steller.stand.protokoll] == ["abgelehnt"]
     assert steller.auswahl_fehlt is True
+    # Beim Beobachten ginge der Eingriff ohnehin nicht hinaus; er gilt nicht als gescheitert.
+    assert (steller.hindernis is None) is bool(modus.get("beobachten"))
     assert steller.stand.erwartet is None
 
 
@@ -147,11 +149,13 @@ def test_rueckkehr_ins_programm_zaehlt_nicht_gegen_das_budget(s, regel, art):
     assert steller.stand.eingriffe == 0
 
 
-def test_abgelehnter_eingriff_steht_im_protokoll(s, regel):
+def test_abgelehnter_eingriff_steht_im_protokoll(s, regel, caplog):
     steller = s.Steller("/1/15/0", UML, Schreiber(RuntimeError("HTTP 409")))
     assert ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww"))) is False
     assert steller.stand.protokoll[0]["art"] == "abgelehnt"
-    assert "HTTP 409" in steller.stand.protokoll[0]["text"]
+    # Der volle Fehler steht im Protokoll von Home Assistant.
+    assert "HTTP 409" not in steller.stand.protokoll[0]["text"]
+    assert "HTTP 409" in caplog.text
     assert steller.stand.eingriffe == 0
 
 
@@ -238,6 +242,47 @@ def test_ohne_antwort_versucht_es_der_steller_bald_wieder(s, regel, fehler):
     assert "nicht geantwortet" in steller.stand.protokoll[0]["text"]
     schreiber.fehler = None
     assert ausfuehren(steller, e, jetzt=JETZT + timedelta(minutes=6)) is True
+
+
+@pytest.mark.parametrize(
+    ("fehler", "sicherheit", "grund", "minuten"),
+    [
+        (OhneAntwort("Die Anlage 192.0.2.10: Datenpunkt."), False, "ohne_antwort", 5),
+        (OhneAntwort("Die Anlage 192.0.2.10: Datenpunkt."), True, "ohne_antwort", 15),
+        (RuntimeError("HTTP 409 von 192.0.2.10."), False, "abgelehnt", 30),
+        (RuntimeError("HTTP 409 von 192.0.2.10."), True, "abgelehnt", 15),
+    ],
+)
+def test_hindernis_nennt_grund_und_naechsten_versuch(s, regel, fehler, sicherheit, grund, minuten):
+    steller = s.Steller("/1/15/0", UML, Schreiber(fehler))
+    e = entscheidung(regel, regel.Aktion("zurueck", sicherheit=sicherheit))
+    bis = JETZT + timedelta(minutes=minuten)
+    ausfuehren(steller, e)
+    assert steller.hindernis == s.Hindernis(grund, bis)
+
+    # Während der Sperre und nach einem Neustart gilt derselbe Grund.
+    neu = s.Steller("/1/15/0", UML, Schreiber(), s.Stand.aus_dict(steller.stand.als_dict()))
+    assert ausfuehren(neu, e, jetzt=JETZT + timedelta(minutes=1)) is False
+    assert neu.hindernis == s.Hindernis(grund, bis)
+
+    assert ausfuehren(neu, e, jetzt=bis) is True
+    assert neu.hindernis is None
+
+    was = "nicht geantwortet" if grund == "ohne_antwort" else "den Eingriff abgelehnt"
+    text = steller.stand.protokoll[0]["text"]
+    assert text == f"Die Steuerung hat {was}. Nächster Versuch ab {bis:%H:%M}."
+
+
+def test_hindernis_nennt_budget_und_fehlende_auswahl(s, regel):
+    e = entscheidung(regel, regel.Aktion("nur_ww"))
+    voll = s.Steller("/1/15/0", UML, Schreiber())
+    ausfuehren(voll, e, budget=0)
+    assert voll.hindernis == s.Hindernis("budget")
+    ohne = s.Steller("/1/15/0", (), Schreiber())
+    ausfuehren(ohne, e)
+    assert ohne.hindernis == s.Hindernis("auswahl")
+    ausfuehren(ohne, entscheidung(regel))
+    assert ohne.hindernis is None
 
 
 def test_andere_ablehnung_verdraengt_den_eintrag_nicht(s, regel):
@@ -558,6 +603,29 @@ def test_empfehlen_schreibt_eine_absenkung_nicht(s, regel, mit_zurueck, erneuern
     assert steller.stand.eingriffe == 0
 
 
+@pytest.mark.parametrize("art", ["absenken", "absenkung_ende"])
+@pytest.mark.parametrize(
+    ("eingriffe", "umfeld", "frei"),
+    [
+        (0, {}, True),
+        (4, {}, False),
+        (0, {"empfehlen": True}, False),
+        (4, {"beobachten": True}, True),
+        (4, {"jetzt": JETZT + timedelta(days=1)}, True),
+    ],
+    ids=["frei", "budget", "empfehlen", "beobachten", "neuer_tag"],
+)
+def test_zulaessig_ist_was_auch_geschrieben_wuerde(s, regel, art, eingriffe, umfeld, frei):
+    """Ein Ende ist es immer; es braucht weder Zustimmung noch Tagesbudget."""
+    stand = s.Stand(tag=JETZT.date().isoformat(), eingriffe=eingriffe)
+    steller = s.Steller("/1/15/0", UML, Schreiber(), stand)
+    e = entscheidung(regel, regel.Aktion(art, soll=19.5, minuten=300))
+    kw = {"jetzt": JETZT, "budget": 4, "beobachten": False, "empfehlen": False, **umfeld}
+    zulaessig = steller.zulaessig(e, **kw)
+    assert zulaessig is (frei or art == "absenkung_ende")
+    assert ausfuehren(steller, e, **kw) is zulaessig
+
+
 def test_empfehlen_vermerkt_dieselbe_empfehlung_nur_einmal(s, regel):
     steller = s.Steller("/1/15/0", UML, Schreiber())
     e = entscheidung(regel, regel.Aktion("nur_ww"))
@@ -688,3 +756,32 @@ def test_die_heizkurve_schreibt_wie_eine_vorgabe_und_zaehlt_nicht_gegen_das_budg
     assert schreiber.aufrufe == [("/1/15/0/3/4/0", "21.0"), ("/1/15/0/2/10/0", "180")]
     assert steller.stand.eingriffe == 0
     assert s.braucht_bestaetigung([kurve]) is False
+
+
+def test_zeiten_einer_vorgehenden_uhr_sperren_nicht(s, regel):
+    """Nach dem Stellen der Uhr gelten Schreiben und Ablehnung als eben geschehen."""
+    voraus = JETZT + timedelta(days=30)
+    steller = s.Steller("/1/15/0", UML, Schreiber())
+    ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww")), jetzt=voraus)
+    steller._schreiben = Schreiber(ValueError("abgelehnt"))
+    for sicherheit in (False, True):
+        aktion = regel.Aktion("zurueck", sicherheit=sicherheit)
+        ausfuehren(steller, entscheidung(regel, aktion), jetzt=voraus, erzwingen=True)
+    assert steller.gesperrt(JETZT) and steller.gesperrt(JETZT, sicherheit=True)
+
+    steller.uhr_abgleichen(JETZT)
+
+    assert not steller.gesperrt(JETZT)
+    spaeter = JETZT + timedelta(minutes=20)
+    assert not steller.gesperrt(spaeter, sicherheit=True)
+    g = regel.Gedaechtnis(saison=regel.NUR_WW)
+    kw = {"betriebswahl": 1, "betriebsart": 1, "rest_min": None, "abgerufen": spaeter}
+    assert steller.handeingriff(g, jetzt=spaeter, **kw)
+
+
+def test_richtige_zeiten_bleiben_beim_abgleich_der_uhr(s, regel):
+    steller = s.Steller("/1/15/0", UML, Schreiber(ValueError("abgelehnt")))
+    ausfuehren(steller, entscheidung(regel, regel.Aktion("nur_ww")))
+    vorher = steller.stand
+    steller.uhr_abgleichen(JETZT + timedelta(minutes=5))
+    assert steller.stand == vorher

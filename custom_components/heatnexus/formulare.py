@@ -6,7 +6,7 @@ Eingabe geprüft wird, steht hier.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 import ipaddress
 import logging
 from typing import Any
@@ -26,9 +26,9 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from . import abrufwahl
+from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
-from .client.gemeinsam import ist_touch
+from .client.gemeinsam import ist_touch, steuerung_name
 from .client.transport import netzadresse
 from .const import (
     ABSCHNITT_PORT,
@@ -253,6 +253,11 @@ def funktionstypen(struktur: list) -> list[int]:
     ]
 
 
+def seriennummern_der_antwort(struktur: list | None) -> set[str]:
+    """Die Seriennummern aller Knoten aus `/1`."""
+    return {str(k["neuronId"]) for k in struktur or [] if k.get("neuronId")}
+
+
 def anlagenkennung(struktur: list) -> str:
     """Dauerhafte Kennung einer Steuerung aus ihren Seriennummern.
 
@@ -261,17 +266,17 @@ def anlagenkennung(struktur: list) -> str:
     Netz umzieht – erst dadurch erkennt Home Assistant eine bereits
     eingerichtete Anlage unter neuer Adresse wieder.
     """
-    neuronen = sorted(str(k["neuronId"]) for k in struktur if k.get("neuronId"))
-    return neuronen[0] if neuronen else ""
+    return min(seriennummern_der_antwort(struktur), default="")
 
 
-def beschreibe(struktur: list) -> str:
+def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
     """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
     namen = []
     for knoten in struktur:
+        klasse = geraete.geraeteklasse(knoten.get("programId"))
         for funktion in knoten.get("functions", []):
             if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
-                namen.append(str(funktion.get("name", "")).strip())
+                namen.append(geraete.funktionsname(funktion, klasse, uebersetzt))
     return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
 
 
@@ -288,19 +293,21 @@ ABSCHNITTE = (
 )
 
 
-def zusammenfassung(system: Mapping[str, Any]) -> tuple[list[str], dict[str, str]]:
+def zusammenfassung(
+    system: Mapping[str, Any], uebersetzt: Callable[[str], str] = str
+) -> tuple[list[str], dict[str, str]]:
     """Abschnitte und Platzhalter zu dem, was an einer Steuerung erkannt und gewählt wurde."""
     struktur, info = system["struktur"], system["geraeteinfo"]
     touch = ist_touch(info)
     lage, modbus_port = system["modbus"]
     kopf = [netzadresse(system[CONF_HOST], system[CONF_PORT])]
-    if touch:
-        kopf.append("InfoWIN Touch")
+    if name := steuerung_name(info):
+        kopf.append(name)
     if (version := abrufwahl.fassung(info)) != "?":
         kopf.append(f"Software {version}")
     platzhalter = {
         "steuerung": ", ".join(kopf),
-        "gefunden": beschreibe(struktur),
+        "gefunden": beschreibe(struktur, uebersetzt),
         "port": str(modbus_port or ""),
     }
     if lage:

@@ -102,6 +102,14 @@ export const GRUND = `
     --hn-gilt: var(--hn-akzent);
     --hn-gilt-flaeche: color-mix(in srgb, var(--hn-akzent) 14%, var(--hn-karte));
     --hn-aus: var(--hn-gedaempft);
+    /* Grund der Skalen mit einem Ton: Grau, das sich von der Karte abhebt. */
+    --hn-skala-ruhe: color-mix(in srgb, var(--hn-text) 17%, var(--hn-karte));
+    --hn-glut: oklch(0.71 0.17 50);
+    /* Blau bis Kupfer: Blau wird zur Mitte hin grau, Kupfer zum Ende hin kräftig. */
+    --hn-kupfer0: oklch(0.58 0.09 248);
+    --hn-kupfer1: oklch(0.66 0.025 250);
+    --hn-kupfer2: oklch(0.72 0.08 62);
+    --hn-kupfer3: oklch(0.63 0.17 44);
     /* Stufen der Zeitprogramme. Wärmeskala: kühles Grau-Blau über Sand und Orange zu Orange-Rot. */
     --hn-waerme0: oklch(0.91 0.03 240);
     --hn-waerme1: oklch(0.83 0.08 92);
@@ -128,6 +136,10 @@ export const GRUND = `
     --hn-neu: #ffc107;
     --hn-neu-rand: color-mix(in srgb, var(--hn-neu) 60%, var(--hn-dunkle-schrift));
     --hn-gesperrt: 0.38;
+    /* Kleinste Tippfläche: 24 px für die Maus, 44 px für den Finger; sichtbar wird sie nicht. */
+    --hn-tippziel: 24px;
+    /* Eingabefeld, Zahlenfeld und Segment sind überall so hoch. */
+    --hn-hoehe-feld: 44px;
     --hn-radius-karte: 16px;
     --hn-radius-zeile: 12px;
     --hn-radius-taste: 10px;
@@ -139,6 +151,8 @@ export const GRUND = `
     --hn-abstand-karte-y: 14px;
     --hn-abstand-karte-x: 16px;
     --hn-abstand-karte: var(--hn-abstand-karte-y) var(--hn-abstand-karte-x);
+    /* Karte aus Tippzeilen; die Zeilen bringen ihre Höhe selbst mit. */
+    --hn-abstand-tippkarte: 8px var(--hn-abstand-karte-x);
     /* Schriftstufen wachsen mit der Schriftgröße von Home Assistant. */
     --hn-schrift-11: calc(11px * var(--ha-font-size-scale, 1));
     --hn-schrift-12: calc(12px * var(--ha-font-size-scale, 1));
@@ -147,6 +161,7 @@ export const GRUND = `
     --hn-schrift-17: calc(17px * var(--ha-font-size-scale, 1));
     --hn-zahl-20: calc(20px * var(--ha-font-size-scale, 1));
     --hn-zahl-30: calc(30px * var(--ha-font-size-scale, 1));
+    --hn-zahl-32: calc(32px * var(--ha-font-size-scale, 1));
     --hn-zahl-44: calc(44px * var(--ha-font-size-scale, 1));
     /* Dauer einer Antwort auf Zeiger und Druck; Home Assistant kürzt sie bei reduzierter Bewegung. */
     --hn-dauer: var(--ha-animation-duration-fast, 150ms);
@@ -169,5 +184,6 @@ export const GRUND = `
     box-sizing: border-box;
   }
   * { box-sizing: border-box; }
+  @media (pointer: coarse) { :host { --hn-tippziel: 44px; } }
   @media (prefers-reduced-motion: reduce) { :host { --hn-dauer: 0ms; } }
 `;

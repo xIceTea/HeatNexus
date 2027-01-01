@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from . import strompreis
 from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
+from .client.transport import netzadresse, port_von
 from .const import (
     CONF_AUFGENOMMEN,
     CONF_ENABLE_ADVANCED,
@@ -49,6 +50,7 @@ from .const import (
     DEFAULT_LEVELS,
     DEFAULT_USERNAME,
     DISCOVERY_MAX_AGE_DAYS,
+    DISCOVERY_STORE_VERSION,
     DOMAIN,
     MODBUS_AUS,
     PROFIL_INDIVIDUELL,
@@ -56,7 +58,8 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .formulare import UEBERSTEUERUNG, lon_wahl, normalize_options
-from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung
+from .hinweise import ADRESSE_IM_TEXT, eintragsbezug, hinweis_kennung
+from .speicher import ablegen
 from .texte import fuellen, sprache_des_eintrags, woerterbuch_des_eintrags
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,6 +68,15 @@ _LOGGER = logging.getLogger(__name__)
 def store_key(entry: ConfigEntry, host: str) -> str:
     """Ablageort des Erkennungsstands einer Anlage."""
     return f"{DOMAIN}_discovery_{entry.entry_id}_{host.replace('.', '_')}"
+
+
+async def stand_vergessen(hass: HomeAssistant, entry: ConfigEntry, system: dict) -> None:
+    """Den Stand einer Steuerung aus Arbeitsspeicher und Datei löschen; andere behalten ihren."""
+    anfang = f"{netzadresse(system[CONF_HOST], port_von(system))}|"
+    gemerkt = hass.data.get(DOMAIN, {}).get("_discovery_cache", {})
+    for schluessel in [s for s in gemerkt if s.startswith(anfang)]:
+        del gemerkt[schluessel]
+    await Store(hass, DISCOVERY_STORE_VERSION, store_key(entry, system[CONF_HOST])).async_remove()
 
 
 async def beiseitelegen(store: Store) -> bool:
@@ -106,8 +118,8 @@ class Umzug:
             return
         if inhalt is None:
             return
-        await self.neu.async_save(inhalt)
-        # Einen Schreibfehler meldet `async_save` nur im Protokoll; ein eigener Store liest die Datei.
+        await ablegen(self.neu, inhalt)
+        # Einen Schreibfehler meldet `ablegen` nur im Protokoll; ein eigener Store liest die Datei.
         pruefung: Store = Store(self.neu.hass, self.neu.version, self.neu.key)
         if await pruefung.async_load() is None:
             raise AbortFlow("ablage_gesperrt")
@@ -200,8 +212,8 @@ def umfang_fingerprint(scope: dict) -> str:
     )
 
 
-def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
-    """Gespeicherten Erkennungsstand auf Gültigkeit prüfen.
+def discovery_cache_valid(stored, host: str, fingerprint: str, auch_alt: bool = False) -> bool:
+    """Gespeicherten Erkennungsstand auf Gültigkeit prüfen, mit `auch_alt` ohne Rücksicht auf sein Alter.
 
     Die Version der Integration steht bewusst **nicht** in dieser Prüfung:
     Sonst läse HeatNexus nach jeder Aktualisierung die ganze Anlage neu ein –
@@ -224,7 +236,7 @@ def discovery_cache_valid(stored, host: str, fingerprint: str) -> bool:
     saved = dt_util.parse_datetime(stored.get("saved") or "")
     if saved is None:
         return False
-    return (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
+    return auch_alt or (dt_util.utcnow() - saved).days <= DISCOVERY_MAX_AGE_DAYS
 
 
 def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
@@ -238,10 +250,8 @@ def bus_abgewaehlt(daten: Mapping[str, Any], scope: Mapping[str, Any]) -> bool:
 def abgleich_noetig(stored, version: str, sprache: str) -> bool:
     """Prüfen, ob der Stand im Hintergrund gegen die Anlage abzugleichen ist.
 
-    Zwei Gründe: Er stammt aus einer anderen Fassung der Integration, oder aus
-    einer anderen Sprache. Beide ändern nur, was in den Deskriptoren steht –
-    nicht, welche Datenpunkte es gibt. Der gespeicherte Stand bleibt also
-    gültig und ist sofort da; was sich geändert hat, kommt nach.
+    Eine andere Fassung oder Sprache ändert nur, was in den Deskriptoren steht, nicht,
+    welche Datenpunkte es gibt. Der Stand bleibt gültig und ist sofort da; Geändertes kommt nach.
     """
     if not isinstance(stored, dict):
         return False
@@ -267,6 +277,7 @@ def neustart_hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str, faellig
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
         translation_key="sprache_neustart",
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 
@@ -305,6 +316,7 @@ def stumme_teile_melden(
             "anlage": anlagenname(hass, entry, host),
             "teile": ", ".join(teile),
         },
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 
@@ -320,6 +332,14 @@ def laufzeitdaten(entry: ConfigEntry) -> dict | None:
     return daten if isinstance(daten, dict) else None
 
 
+def ausstehend(entry: ConfigEntry) -> set[str]:
+    """Adressen der Steuerungen, die beim Laden ohne brauchbaren Stand schwiegen oder ablehnten.
+
+    Ihre Kennungen kennt niemand; bis sie antworten, gilt im ganzen Eintrag nichts als verwaist.
+    """
+    return set((laufzeitdaten(entry) or {}).get("ausstehend") or ())
+
+
 def laufzeitdaten_anlegen(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -328,6 +348,8 @@ def laufzeitdaten_anlegen(
     coordinators: dict,
     hintergrund: list,
     einlesen_offen: set[str],
+    ausstehend: set[str],
+    ersteinlesen: set[str],
 ) -> dict:
     """Die Laufzeitdaten eines frisch eingerichteten Eintrags zusammenstellen."""
     return {
@@ -351,6 +373,12 @@ def laufzeitdaten_anlegen(
         "untereintraege": untereintraege_abzug(entry),
         # Anlagen, deren Vollabzug noch läuft – für die Meldung an den Nutzer.
         "einlesen_offen": einlesen_offen,
+        # Davon die ohne gespeicherten Stand; nach einem Neustart mit Stand ist es nur ein Abgleich.
+        "ersteinlesen": ersteinlesen,
+        # Adressen ohne Koordinator: Sie schwiegen oder lehnten ab und haben keinen gespeicherten Stand.
+        "ausstehend": ausstehend,
+        # Adressen, für die dieses Laden schon nach dem Passwort gefragt hat.
+        "abgewiesen": set(),
     }
 
 

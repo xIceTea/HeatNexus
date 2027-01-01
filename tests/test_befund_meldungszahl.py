@@ -58,8 +58,8 @@ def test_je_code_anzahl_und_letzter_tag():
     assert _messen(anlage, archiv)
     stand = _liste(anlage, archiv)
     assert [(z["code"], z["anzahl"], z["zuletzt"]) for z in stand["zeilen"]] == [
-        ("FE 346", 2, "2026-12-19"),
-        ("AL 255", 1, "2026-12-20"),
+        ("Fehler 346", 2, "2026-12-19"),
+        ("Alarm 255", 1, "2026-12-20"),
     ]
     assert stand["zeilen"][0]["text"] == "Verkleidungstür offen"
     assert stand["seit"] == "2026-11-02"
@@ -111,8 +111,8 @@ def test_die_verbindung_zum_bediengeraet_steht_zusammen_am_ende():
     _messen(anlage, archiv)
     zeilen = _liste(anlage, archiv)["zeilen"]
     assert [(z["code"], z["anzahl"], z["verbindung"]) for z in zeilen] == [
-        ("FE 346", 1, False),
-        ("AL 187 · FE 387", 2, True),
+        ("Fehler 346", 1, False),
+        ("Alarm 187 · Fehler 387", 2, True),
     ]
 
 
@@ -137,3 +137,21 @@ def test_ohne_antwort_des_stoerspeichers_wird_nicht_gezaehlt(vorhanden):
     archiv = _archiv()
     assert not _messen(_anlage(vorhanden=vorhanden, code="346"), archiv)
     assert archiv.meldungen_seit is None
+
+
+def test_eine_info_ohne_kennbuchstaben_zaehlt_nicht_als_stoerung():
+    """Fehlt im Störspeicher die Art, entscheidet der Code: 524 ist „Wartung“, 346 ein Fehler."""
+    archiv = _archiv()
+    eintraege = [_eintrag("2026-12-19 08:00:00", code, "") for code in (524, 346)]
+    anlage = _anlage(eintraege)
+    _messen(anlage, archiv)
+    assert [z["code"] for z in _liste(anlage, archiv)["zeilen"]] == ["Fehler 346"]
+
+
+def test_eine_info_im_alarmcode_zaehlt_nicht_als_stoerung():
+    """`2/0` Alarmcode 524 ist „Wartung“, eine Info; der Störspeicher zählt sie auch nicht."""
+    archiv = _archiv()
+    _messen(_anlage(vorhanden=False, code="524"), archiv)
+    assert archiv.meldungen == {}
+    _messen(_anlage(vorhanden=False, code="346"), archiv)
+    assert [e[1:3] for e in archiv.meldungen[HEUTE.isoformat()]] == [["E", 346]]

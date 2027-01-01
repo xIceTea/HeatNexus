@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
+import traceback
 from typing import TYPE_CHECKING
 
 import aiohttp
@@ -13,6 +14,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
 from .const import (
@@ -28,17 +30,36 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
-from .texte import woerterbuch
 from .zirkulation import steht_still
 
 if TYPE_CHECKING:
     from .verbindung_lauf import VerbindungLauf
 
+FEHLER_ABRUF = "Unerwarteter Fehler beim Abruf von %s"
 _LOGGER = logging.getLogger(__name__)
+
+
+def stoerung_melden(hass, entry, host: str, label: str) -> None:
+    """Ein Problem in die Reparaturen von Home Assistant eintragen.
+
+    Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
+    wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
+    und löst sich von selbst auf, sobald die Anlage wieder antwortet.
+    """
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        hinweis_kennung("nicht_erreichbar", host, entry.entry_id),
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="nicht_erreichbar",
+        translation_placeholders={"anlage": label or host},
+        **eintragsbezug(hass, entry.entry_id),
+    )
 
 
 class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
@@ -83,15 +104,22 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._takt = update_interval
         # Fehlschläge in Folge, gleich welcher Art; die erste Antwort setzt sie zurück.
         self._fehlschlaege = 0
-        # Ob der Ausfall schon im Protokoll steht. Eine Anlage, die über Nacht
-        # weg ist, schriebe sonst je Abruf eine Zeile.
-        self._ausfall_gemeldet = False
+        # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
+        self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
         self.bei_strukturaenderung: Callable[[], None] | None = None
         # Bewertet die Antwortzeiten nach jedem Abruf.
         self.verbindung = verbindung
         # Gehalten, solange ein Abruf läuft; `async_shutdown` wartet ihn damit ab.
         self._abruf_laeuft = asyncio.Lock()
+        # Gesetzt, sobald seit dem Start ein voller Abruf im Bestand steht; ein Vorabstand zählt nicht.
+        self.erste_antwort = asyncio.Event()
+        # Ende des letzten gelungenen Abrufs; die ersten Fehlschläge lassen `last_update_success` wahr.
+        self.gelesen_um: datetime | None = None
+        # Der Bestand ohne Werte, mit dem eine stille Anlage beginnt.
+        self._startbestand: dict | None = None
+        # Die Frist des laufenden Abrufs; `async_shutdown` lässt sie bei einer stillen Anlage ablaufen.
+        self._frist: asyncio.Timeout | None = None
         # Nur am InfoWIN Touch: zählt die Anfragen für dessen Zugriffsprotokoll.
         self.protokoll: Protokollbudget | None = None
         self._uhrenpruefung = Uhrenpruefung()
@@ -100,6 +128,35 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def takt(self) -> int:
         """Das gewählte Abfrageintervall in Sekunden, ohne Rückfall nach Fehlschlägen."""
         return int(self._takt)
+
+    @callback
+    def ohne_antwort_starten(self) -> None:
+        """Mit der gespeicherten Geräteliste ohne Werte beginnen, solange die Anlage schweigt.
+
+        Die Liste hält die Entitäten fest; bis zur ersten Antwort sind sie „nicht verfügbar“.
+        """
+        self.data = self._startbestand = {
+            "devices": self.client.geraeteliste,
+            "oids": {},
+            "objects": {},
+            "status": {},
+        }
+        self.last_update_success = False
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Den ersten vollen Abruf melden, sobald seine Werte im Bestand stehen."""
+        super()._async_refresh_finished()
+        if self.erste_antwort.is_set() or not self.last_update_success or self._fehlschlaege:
+            return
+        self.erste_antwort.set()
+        # Gleicht der Abruf dem Vorabstand, weckte Home Assistant die Wartenden nicht.
+        self.async_update_listeners()
+
+    @property
+    def _ohne_werte(self) -> bool:
+        """Ob es keinen gelesenen Stand gibt; die Geräteliste allein ist keiner."""
+        return not self.data or self.data is self._startbestand
 
     def _rueckfall_s(self) -> int:
         """Nach jedem Fehlschlag in Folge den Abstand verdoppeln, sonst der gewählte Takt.
@@ -111,7 +168,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         """
         if not self._fehlschlaege:
             return self._takt
-        return min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX)
+        return max(self._takt, min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX))
 
     def _abstand_setzen(self, budget_s: int | None) -> None:
         """Den Abstand bis zum nächsten Abruf einmal bilden; am Touch mindestens den des Budgets."""
@@ -120,40 +177,19 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("Abruf von %s alle %d s", self.host, neu.total_seconds())
             self.update_interval = neu
 
-    def _ausfall_protokollieren(self, satz: str, *args) -> None:
-        """Den Ausfall einmal deutlich melden, jede Wiederholung nur auf Debug."""
-        if self._ausfall_gemeldet:
-            _LOGGER.debug(satz, *args)
-            return
-        self._ausfall_gemeldet = True
-        _LOGGER.warning(satz, *args)
-
-    def _rueckkehr_protokollieren(self) -> None:
-        """Die Gegenzeile zum gemeldeten Ausfall – sonst bleibt er offen."""
-        if not self._ausfall_gemeldet:
-            return
-        self._ausfall_gemeldet = False
-        _LOGGER.info("Anlage %s antwortet wieder", self.host)
+    def _fehler_protokollieren(self, satz: str, fehler: Exception) -> None:
+        """Einen Fehler im eigenen Code einmal mit Ablauf melden, bei jedem weiteren Abruf nur auf Debug."""
+        ablauf = traceback.extract_tb(fehler.__traceback__)
+        merkmal = (satz, type(fehler).__name__, ablauf[-1].lineno if ablauf else None)
+        stufe = logging.DEBUG if merkmal in self._gemeldete_fehler else logging.ERROR
+        self._gemeldete_fehler.add(merkmal)
+        _LOGGER.log(stufe, satz, self.host, exc_info=True)
 
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
-    def _stoerung_melden(self, grund: str) -> None:
-        """Ein Problem in die Reparaturen von Home Assistant eintragen.
-
-        Eine Benachrichtigung verschwindet mit einem Klick und kommt nie
-        wieder; ein Reparatureintrag bleibt stehen, bis das Problem weg ist,
-        und **löst sich von selbst auf**, sobald die Anlage wieder antwortet.
-        """
-        ir.async_create_issue(
-            self.hass,
-            DOMAIN,
-            self._hinweis_kennung("nicht_erreichbar"),
-            is_fixable=False,
-            severity=ir.IssueSeverity.ERROR,
-            translation_key="nicht_erreichbar",
-            translation_placeholders={"anlage": self.label or self.host, "grund": grund},
-        )
+    def _stoerung_melden(self) -> None:
+        stoerung_melden(self.hass, self.config_entry, self.host, self.label)
 
     def _stoerung_zuruecknehmen(self) -> None:
         ir.async_delete_issue(self.hass, DOMAIN, self._hinweis_kennung("nicht_erreichbar"))
@@ -175,6 +211,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             severity=ir.IssueSeverity.WARNING,
             translation_key="zirkulation_ohne_ein",
             translation_placeholders={"anlage": self.label or self.host},
+            **eintragsbezug(self.hass, self.config_entry.entry_id),
         )
 
     def _strukturaenderung_weitergeben(self) -> None:
@@ -191,14 +228,17 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             erfolgreich = False
             vorher = self.client.anfragen_im_abruf
             try:
-                erster = self.data is None
+                erster = not self.erste_antwort.is_set()
                 daten = await self._abrufen()
                 # Ein einzelner Fehlschlag liefert alte Werte; gelungen ist nur ein Abruf ohne ihn.
                 erfolgreich = self._fehlschlaege == 0
-                if erfolgreich and not erster:
-                    # Wer während der Prüfung schreibt oder nachliest, ändert schon den neuen Stand.
+                if erfolgreich:
+                    self.gelesen_um = dt_util.now()
+                if erfolgreich and not self._ohne_werte:
+                    # Wer ab hier schreibt oder nachliest, ändert schon den neuen Stand.
                     self.data = daten
-                    await self._moduluhren_pruefen(daten)
+                    if not erster:
+                        await self._moduluhren_pruefen(daten)
                 return daten
             finally:
                 self._verbindung_bewerten(erfolgreich)
@@ -243,16 +283,25 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             if not self.protokoll.unter_budget:
                 return None
             return self.protokoll.abstand(self.client.anfragen_im_abruf - vorher, self._takt)
-        except Exception:
-            _LOGGER.exception("Zählung für das Zugriffsprotokoll von %s gescheitert", self.host)
+        except Exception as err:
+            self._fehler_protokollieren("Zählung für das Zugriffsprotokoll von %s gescheitert", err)
             return None
 
     async def async_shutdown(self) -> None:
-        """Keine neuen Abrufe mehr starten, einen laufenden zu Ende gehen lassen, das Budget sichern.
+        """Keine neuen Abrufe mehr starten, einen laufenden abwarten, das Budget sichern.
+
+        Vor der ersten Antwort hat ein Abruf Minuten Zeit; darauf wartet das Entladen nicht.
 
         Sofort gespeichert: Ein verzögerter Schreibauftrag überschriebe sonst den nächsten Start.
+        Nur einmal: Home Assistant ruft beim Entladen erneut auf, dann kann der Zähler weiter sein.
         """
+        if self._shutdown_requested:
+            return
         await super().async_shutdown()
+        # Eine abgelaufene Frist lässt sich nicht mehr verschieben; ihr Abruf endet ohnehin gerade.
+        frist = self._frist
+        if frist is not None and not frist.expired() and not self.erste_antwort.is_set():
+            frist.reschedule(self.hass.loop.time())
         async with self._abruf_laeuft:
             pass
         try:
@@ -269,8 +318,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             return
         try:
             self.verbindung.nach_abruf(messreihe, self.client.noch_offen, erfolgreich)
-        except Exception:
-            _LOGGER.exception("Bewertung der Verbindung zu %s gescheitert", self.host)
+        except Exception as err:
+            self._fehler_protokollieren("Bewertung der Verbindung zu %s gescheitert", err)
 
     async def _gemessen_abrufen(self, budget: float):
         """Der Abruf selbst; nur seine Anfragen zählen für die Antwortzeit."""
@@ -293,66 +342,74 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         # stimmt nicht mehr. Home Assistant fragt dann von sich aus danach,
         # statt die Anlage still als „nicht verfügbar" stehen zu lassen.
         if self.client.auth_errors >= AUTH_FEHLER_GRENZE:
+            if not self.last_update_success and not isinstance(
+                self.last_exception, ConfigEntryAuthFailed
+            ):
+                # Nach einem Ausfall weckt Home Assistant die Zuhörer beim nächsten Fehler nicht.
+                self.hass.loop.call_soon(self.async_update_listeners)
             raise mit_text(ConfigEntryAuthFailed, "anmeldung_abgewiesen", anlage=self.host)
         fenster = ERSTABRUF_TIMEOUT if self.client.erster_abruf else ABRUF_TIMEOUT
         try:
             # Der Abruf bekommt sein Zeitfenster mit und hört von selbst
             # rechtzeitig auf. Die Zeitüberschreitung bleibt der Notnagel für
             # eine Anlage, die gar nicht mehr antwortet.
-            async with asyncio.timeout(fenster):
+            async with asyncio.timeout(fenster) as self._frist:
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
-                self._rueckkehr_protokollieren()
+                self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren(
-                "Zeitüberschreitung beim Abruf von %s (Versuch %d)",
-                self.host,
-                self._fehlschlaege,
+            # Ausfall und Rückkehr schreibt Home Assistant je einmal, sobald die Werte wegfallen.
+            _LOGGER.debug(
+                "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
             if self._fehlschlaege >= 3:
-                self._stoerung_melden(woerterbuch(self.hass)("Sie antwortet nicht mehr."))
+                self._stoerung_melden()
                 raise mit_text(
                     UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
                 ) from err
             # Ein verpasster Abruf lässt die zuletzt gelesenen Werte stehen. Gibt es
             # noch keine, bleibt es ein Fehlschlag: Ein leeres Ergebnis als Erfolg zeigte
             # jedem Leser eine Anlage ohne Datenpunkte, und die Entitäten würden stillgelegt.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(UpdateFailed, "keine_werte", anlage=self.host, fehler=err) from err
             return self._letzter_stand()
         except ConfigEntryAuthFailed:
             raise
         except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
+            _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
-                self._stoerung_melden(str(err))
+                self._stoerung_melden()
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             # Ein einzelner Fehlschlag lässt die zuletzt gelesenen Werte stehen.
             # Alle Entitäten für einen Takt auf „nicht verfügbar" zu setzen
             # reißt jede Statistik auf. Ohne Werte bleibt es ein Fehlschlag.
-            if not self.data:
+            if self._ohne_werte:
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err
                 ) from err
             return self._letzter_stand()
         except Exception as err:
             # Ein Fehler im eigenen Code ist kein Ausfall der Anlage: kein Zählen, keine Störung.
-            _LOGGER.exception("Unerwarteter Fehler beim Abruf von %s", self.host)
+            self._fehler_protokollieren(FEHLER_ABRUF, err)
             raise mit_text(UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err) from err
+        finally:
+            self._frist = None
 
     @callback
     def wert_uebernehmen(self, oid: str, wert: str | None) -> None:
         """Einen anderswo gelesenen Wert des Abrufplans in den Bestand legen und die Zuhörer wecken."""
         if oid not in self.client.abrufplan or self.data is None:
             return
+        # Ein kurz zuvor geschriebener Wert läge sonst beim nächsten Durchlauf wieder darüber.
+        self.client._vorgemerkt.pop(oid, None)
         self.client._gelesenes_uebernehmen([(oid, wert)], nur_plan=True)
         self.data.setdefault("oids", {})[oid] = wert
         self.async_update_listeners()

@@ -12,6 +12,8 @@ export const KOPFLEISTE = `
      Der Hintergrund ist Pflicht – ohne ihn scheinen die Karten durch die
      Leiste hindurch. Der Farbwert ist derselbe wie am Wirtselement, damit die
      Leiste im hellen wie im dunklen Erscheinungsbild nicht auffällt. */
+  /* Quer gehört der Finger dem Reiterwechsel; sonst blättert der Browser in seinem Verlauf zurück. */
+  .wischbar { touch-action: pan-y pinch-zoom; }
   .leiste {
     position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
     background: var(--hn-grund);
@@ -111,6 +113,8 @@ export const KOPFLEISTE = `
     font-weight: 600; cursor: pointer; color: var(--hn-gedaempft);
   }
   .reiter button:hover { color: var(--hn-text); }
+  /* Die rollende Leiste schnitte einen Ring außerhalb des Reiters unten ab. */
+  .reiter button:focus-visible { outline-offset: -2px; }
   .reiter button[aria-selected="true"] {
     color: var(--hn-akzent-schrift); border-bottom-color: var(--hn-akzent);
   }

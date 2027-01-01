@@ -2,7 +2,8 @@ blueprint:
   name: HeatNexus – Störung melden
   description: >
     Meldet sich, sobald die Anlage eine Störung anzeigt, wiederholt die Meldung
-    auf Wunsch in einem festen Abstand und meldet die Entwarnung.
+    auf Wunsch in einem festen Abstand und meldet die Entwarnung. Kommt eine
+    weitere Störung dazu, läuft „Bei Störung“ erneut.
 
     Ausgewertet wird der Sensor **Störung gemeldet**, nicht der angezeigte
     Text. Damit hängt die Automation nicht an einer Formulierung und läuft
@@ -57,7 +58,8 @@ blueprint:
       selector:
         action: {}
 
-# restart: Eine neue Störung beendet die Erinnerungsschleife der alten.
+# restart: Eine Störung nach der Entwarnung wartet nicht auf deren Aktion.
+# Was zu einer anstehenden Störung dazukommt, meldet der laufende Durchlauf.
 mode: restart
 
 triggers:
@@ -78,6 +80,7 @@ triggers:
 variables:
   sensor: !input meldung
   soll_erinnern: !input erinnern
+  abstand: !input abstand
   # Der Störungssensor meldet an/aus. Wer noch den Klartext-Sensor eingetragen
   # hat, wird über dessen Attribut ausgewertet – die Automation läuft weiter.
   stoerung: "{{ state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on') }}"
@@ -92,25 +95,65 @@ conditions:
   # ohne anstehende Störung hat nichts zu tun.
   - condition: template
     value_template: "{{ stoerung }}"
+  # Kehrt der Sensor aus einem Ausfall zurück, weiß der laufende Durchlauf,
+  # was schon gemeldet ist; ein neuer Durchlauf meldete alles noch einmal.
+  - condition: template
+    value_template: >-
+      {{ this.attributes.current | default(0) == 0
+         or (trigger.from_state | default(none, true) is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable']) }}
 
 actions:
   - sequence: !input aktion_stoerung
+  - variables:
+      frist: !input abstand
   - repeat:
       sequence:
         # Ohne Verbindung zur Anlage ist offen, ob die Störung noch ansteht.
         - wait_template: >-
             {{ states(sensor) not in ['unknown', 'unavailable']
-               and not (state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on')) }}
-          timeout: !input abstand
-        # Nicht erfüllt heißt: die Wartezeit ist abgelaufen und die Störung
-        # steht immer noch an.
-        - if:
-            - condition: template
-              value_template: "{{ soll_erinnern and not wait.completed }}"
-          then: !input aktion_erinnerung
+               and (not (state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on'))
+                    or (state_attr(sensor, 'stoerungstext') or states(sensor)) | trim
+                       != stoerungstext | trim) }}
+          timeout: "{{ frist }}"
+        - variables:
+            jetzt: "{{ (state_attr(sensor, 'stoerungstext') or states(sensor)) | trim }}"
+            # Neu ist eine Störung, deren Text öfter dasteht als zuletzt; die
+            # Reihenfolge zählt nicht.
+            stand: >-
+              {% set vorher = (stoerungstext | trim).split(' | ') %}
+              {% set nachher = (jetzt | trim).split(' | ') %}
+              {% set ns = namespace(dazu=false) %}
+              {% for text in nachher if nachher.count(text) > vorher.count(text) %}
+              {% set ns.dazu = true %}
+              {% endfor %}
+              {% if not wait.completed %}abgelaufen
+              {% elif states(sensor) in ['unknown', 'unavailable'] %}offen
+              {% elif not (state_attr(sensor, 'stoerung_aktiv') or is_state(sensor, 'on')) %}entwarnung
+              {% elif ns.dazu %}dazu
+              {% else %}weniger
+              {% endif %}
+            # Die Entwarnung nennt die Störung, die zuletzt anstand.
+            anzahl: >-
+              {{ state_attr(sensor, 'anzahl') | default(0, true)
+                 if stand in ['dazu', 'weniger'] else anzahl }}
+            stoerungstext: "{{ jetzt if stand in ['dazu', 'weniger'] else stoerungstext }}"
+            # Fällt eine Störung weg, bleibt die nächste Erinnerung, wo sie war.
+            frist: >-
+              {{ abstand if stand in ['dazu', 'abgelaufen']
+                 else [wait.remaining, 0] | max }}
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ stand == 'dazu' }}"
+              sequence: !input aktion_stoerung
+            - conditions:
+                - condition: template
+                  value_template: "{{ stand == 'abgelaufen' and soll_erinnern }}"
+              sequence: !input aktion_erinnerung
       # Verlassen wird die Schleife erst mit der Entwarnung – auch ohne
       # Erinnerungen, sonst käme die Entwarnung zu spät.
       until:
         - condition: template
-          value_template: "{{ wait.completed }}"
+          value_template: "{{ stand == 'entwarnung' }}"
   - sequence: !input aktion_entwarnung

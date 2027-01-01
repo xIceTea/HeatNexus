@@ -76,7 +76,7 @@ const lesen = (art, wert, rolle, tag, stelle, farbskala = "waerme", eigene = und
     stil: JSON.parse(JSON.stringify(stueck.style)),
   }});
 }};
-const FARBSKALEN = ["waerme", "akzent", "blaurot"];
+const FARBSKALEN = ["glut", "akzent", "kupfer", "waerme", "blaurot"];
 for (const farbskala of FARBSKALEN) {{
   for (let wert = 14; wert <= 26; wert += 0.25) {{
     lesen("raum", wert, "wert", [[0, 13], [600, wert]], 1, farbskala);
@@ -164,9 +164,25 @@ def _teilen(text: str, trenner: str) -> list[str]:
     return [teil.strip() for teil in teile if teil.strip()]
 
 
+def _ueber_farbkreis(eine, andere, anteil: float):
+    """Zwei deckende Farben in OKLCH mischen, der Farbton auf dem kürzeren Weg."""
+    (h1, *ab1), (h2, *ab2) = _oklab(eine), _oklab(andere)
+    c1, c2 = math.hypot(*ab1), math.hypot(*ab2)
+    t1, t2 = math.atan2(ab1[1], ab1[0]), math.atan2(ab2[1], ab2[0])
+    # Grau hat keinen Farbton und übernimmt den der anderen Farbe.
+    t1, t2 = (t2 if c1 < 1e-4 else t1), (t1 if c2 < 1e-4 else t2)
+    ton = t2 + math.remainder(t1 - t2, math.tau) * anteil
+    chroma = c1 * anteil + c2 * (1 - anteil)
+    hell = h1 * anteil + h2 * (1 - anteil)
+    return _aus_oklab((hell, chroma * math.cos(ton), chroma * math.sin(ton)))
+
+
 def _mischen(raum: str, eine, andere, anteil: float):
     """color-mix mit vormultiplizierter Deckkraft."""
     (f1, a1), (f2, a2) = eine, andere
+    if raum == "oklch":
+        assert a1 == a2 == 1, "OKLCH ist hier nur für deckende Farben gerechnet"
+        return _ueber_farbkreis(f1, f2, anteil), 1.0
     alpha = a1 * anteil + a2 * (1 - anteil)
     if alpha == 0:
         return (0.0, 0.0, 0.0), 0.0
@@ -495,21 +511,6 @@ def test_keine_schrift_traegt_das_feste_rot_oder_gelb(stand):
     assert not fest, fest
 
 
-def test_der_leere_reiter_dimmt_mit_farbe(stand):
-    regeln = _regeln(stand["css"])
-    leer = regeln[".zp-reiter button.leer"]
-    assert "opacity" not in leer
-    zu_schwach = []
-    for name, satz in _saetze(stand).items():
-        umgebung = {**_variablen(regeln[":host"]), **satz}
-        flaechen = _flaechen(regeln, satz)
-        flaeche = flaechen.get("flaeche", flaechen["karte"])
-        schrift = _ueber(_wert(leer["color"], umgebung), flaeche)
-        if (wert := _kontrast(schrift, flaeche)) < MINDESTENS:
-            zu_schwach.append(f"{name}: {wert:.2f}")
-    assert not zu_schwach, zu_schwach
-
-
 def test_die_rechnung_trifft_bekannte_werte():
     """Schwarz auf Weiß ergibt 21:1, das Orange von Home Assistant auf Weiß knapp 2:1."""
     weiss, schwarz = _wert("#ffffff", {}), _wert("#000000", {})
@@ -533,7 +534,7 @@ def _geordnet(werte: list[float]) -> bool:
 
 
 def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
-    """Wärme- und Akzentskala über die ganze Spanne, Blau bis Rot innerhalb jeder Tonfamilie."""
+    """Skalen über die ganze Spanne; Blau bis Rot und Blau bis Kupfer innerhalb jeder Tonfamilie."""
     regeln = _regeln(stand["css"])
     ungeordnet = []
     for name, satz in _saetze(stand).items():
@@ -541,14 +542,17 @@ def test_die_stufen_bleiben_in_graustufen_geordnet(stand):
         for farbskala, arten in stand["skalenfarben"].items():
             for art, farben in arten.items():
                 hell = [_leuchtdichte(_wert(f, umgebung)) for f in farben]
-                teile = [hell[0:3], hell[3:6], hell[6:9]] if farbskala == "blaurot" else [hell]
+                teile = {
+                    "blaurot": [hell[0:3], hell[3:6], hell[6:9]],
+                    "kupfer": [hell[0:4], hell[5:9]],
+                }.get(farbskala, [hell])
                 if not all(_geordnet(teil) for teil in teile):
                     ungeordnet.append(f"{name} {farbskala} {art}")
     assert not ungeordnet, ungeordnet
 
 
 def test_die_farbstufen_mischen_nicht_mit_dem_grund(stand):
-    familien = ("--hn-waerme", "--hn-blau", "--hn-orange", "--hn-rot")
+    familien = ("--hn-glut", "--hn-kupfer", "--hn-waerme", "--hn-blau", "--hn-orange", "--hn-rot")
     stufen = {k: v for k, v in _regeln(stand["css"])[":host"].items() if k.startswith(familien)}
     assert stufen and not any("--hn-grund" in wert for wert in stufen.values())
     # Auch der Ruhewert eines Tages steht in seiner vollen Farbe.

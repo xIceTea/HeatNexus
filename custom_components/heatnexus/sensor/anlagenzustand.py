@@ -6,10 +6,12 @@ und Dashboard; die Kesselregeln stehen in `dashboard/kesselzustand.py`.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -50,25 +52,38 @@ def kennung(coordinator: Any) -> str:
     return f"{steuerung_kennung(coordinator)}-anlagenzustand"
 
 
-def meldungsstufe(daten: dict[str, Any]) -> str:
-    """Die schwerste anliegende Meldungsart: `alarm`, `fehler`, `info` oder `ok`.
+def meldungsstufe(daten: dict[str, Any]) -> str | None:
+    """Die schwerste anliegende Meldungsart: `alarm`, `fehler`, `info` oder `ok`; ohne Meldungsstand `None`.
 
-    Im Störspeicher zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag dort zählt als Fehler.
+    Es zählt der Kennbuchstabe. Führt die Steuerung einen Störspeicher, zählt eine Info ohne Eintrag als Fehler.
     """
+    if not daten.get("status") and daten.get("stoerspeicher") is None:
+        return None
     speicher = [e for e in daten.get("stoerspeicher") or [] if e.get("aktiv")]
     arten = {{"A": "alarm", "I": "info"}.get(e.get("symbol"), "fehler") for e in speicher}
-    im_speicher = {(e.get("symbol") or None, str(e.get("code"))) for e in speicher}
+    im_speicher = {(e.get("symbol") or None, _codetext(e.get("code"))) for e in speicher}
     for roh in (daten.get("status") or {}).values():
         codes = meldungscodes(roh)
         if not codes or all(_im_speicher(art, code, im_speicher) for art, code in codes):
             continue
-        arten.add("alarm" if any(art == "A" for art, _ in codes) else "fehler")
+        buchstaben = {art for art, _ in codes}
+        if "A" in buchstaben:
+            arten.add("alarm")
+        elif buchstaben == {"I"} and daten.get("stoerspeicher") is None:
+            arten.add("info")
+        else:
+            arten.add("fehler")
     return next((stufe for stufe in _STUFEN if stufe in arten), "ok")
 
 
 def _im_speicher(art: str, code: int, eintraege: set[tuple[Any, str]]) -> bool:
     # Ein Eintrag ohne Kennbuchstaben deckt jede Meldung mit seinem Code.
-    return (art, str(code)) in eintraege or (None, str(code)) in eintraege
+    return (art, _codetext(code)) in eintraege or (None, _codetext(code)) in eintraege
+
+
+def _codetext(code: Any) -> str:
+    """Der Code ohne führende Nullen; der Störspeicher darf ihn als Zahl oder Text führen."""
+    return str(code).strip().lstrip("0")
 
 
 def _kessel(beschreibungen: list[dict]) -> str | None:
@@ -122,11 +137,18 @@ def _anlagentext(
 
 
 def ermitteln(
-    daten: dict[str, Any] | None, beschreibungen: list[dict], erreichbar: bool
+    daten: dict[str, Any] | None,
+    beschreibungen: list[dict],
+    erreichbar: bool,
+    gelesen_um: datetime | None = None,
+    abgewiesen: bool = False,
 ) -> tuple[str | None, str, dict[str, Any]]:
     """Zustand, Symbol und Attribute: nicht erreichbar vor Alarm und Fehler, vor dem Kessel."""
     if not erreichbar:
-        return "nicht_erreichbar", OFFLINE[1], {}
+        attribute = {"zuletzt_gelesen": gelesen_um.isoformat()} if gelesen_um else {}
+        if abgewiesen:
+            attribute["grund"] = "anmeldung"
+        return "nicht_erreichbar", OFFLINE[1], attribute
     if daten is None:
         return None, _STUFENSYMBOL["in_ordnung"], {}
     stufe = meldungsstufe(daten)
@@ -142,6 +164,8 @@ def ermitteln(
         return stufe, _STUFENSYMBOL[stufe], attribute
     if kessel:
         return kessel[0], kessel[1], attribute
+    if stufe is None:
+        return None, "mdi:shield-off-outline", attribute
     zustand = "info" if stufe == "info" else "in_ordnung"
     return zustand, _STUFENSYMBOL[zustand], attribute
 
@@ -172,7 +196,13 @@ class AnlagenzustandSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEn
             self._attr_native_value,
             self._attr_icon,
             self._attr_extra_state_attributes,
-        ) = ermitteln(self.coordinator.data, beschreibungen, self.coordinator.last_update_success)
+        ) = ermitteln(
+            self.coordinator.data,
+            beschreibungen,
+            self.coordinator.last_update_success,
+            getattr(self.coordinator, "gelesen_um", None),
+            isinstance(getattr(self.coordinator, "last_exception", None), ConfigEntryAuthFailed),
+        )
 
     @callback
     def _handle_coordinator_update(self) -> None:

@@ -50,7 +50,7 @@ class MesswocheMixin:
         if neu == vorher:
             return
         if neu == HAETTE:
-            await self._zuruecknehmen()
+            await self._nachgelesen_zuruecknehmen(jetzt)
             # Lehnt die Steuerung die Rücknahme ab, bleibt es beim Schreiben; der nächste Lauf versucht es neu.
             if eingriff_laeuft(self.gedaechtnis, jetzt):
                 return

@@ -19,7 +19,7 @@ from .client.abrufumfang import TAG_S, takte_im_budget
 from .client.abrufumfang import rechnung as abrufrechnung
 from .client.gemeinsam import gnmn_aus_oid, ist_touch
 from .const import (
-    AUTOMATIK_ABRUF,
+    AUTOMATIK_ANMELDUNG,
     DOMAIN,
     POLL_BEFUND,
     POLL_TAKTE_UNTER_BUDGET,
@@ -27,7 +27,7 @@ from .const import (
     PROFIL_STANDARD,
 )
 from .helpers import geraeteklassen, knoten, poll_takte
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 
 # Abgewählte Funktionen je Anlage; ohne Eintrag sind alle an, auch eine später neue.
 CONF_FUNKTIONEN_AUS = "funktionen_aus"
@@ -38,7 +38,7 @@ AUTOMATIK = "automatik"
 BEFUND = "befund"
 BRENNSTOFF = "brennstoff"
 FUNKTIONEN = (THERMOSTAT, AUTOMATIK, BEFUND, BRENNSTOFF)
-# Die Automatik liest Betriebswahl, Sollwert und Dauer über die Adressen des Thermostats.
+# Die Automatik liest und stellt dieselben Adressen wie das Thermostat: Betriebswahl, Sollwert, Dauer.
 BRAUCHT: dict[str, tuple[str, ...]] = {AUTOMATIK: (THERMOSTAT,)}
 # Brennstoffkarte und Lagerraum am Wärmeerzeuger; `43/42` Befüllgrad Vorratsbehälter zeigt das Schaubild.
 BRENNSTOFF_ADRESSEN = frozenset({"43/78", "43/77", "43/45", "39/5", "39/107", "23/100", "23/103"})
@@ -280,8 +280,9 @@ def anmeldungen(
         verwaltung = verwaltung_holen(hass)
         for kreis in _kreise(coordinator):
             if (verwaltung.konfig(kreis["device_id"]) or {}).get("entry_id") == entry.entry_id:
-                for gnmn in AUTOMATIK_ABRUF:
-                    ergebnis.setdefault(f"{kreis.get('prefix', '')}/{gnmn}/0", None)
+                for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                    oid = f"{kreis.get('prefix', '')}/{gnmn}/0"
+                    ergebnis[oid] = klasse or ergebnis.get(oid)
     return ergebnis
 
 
@@ -399,4 +400,5 @@ def hinweise_pflegen(
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=praefix,
                 translation_placeholders={"anlage": anlage},
+                **eintragsbezug(hass, entry.entry_id),
             )

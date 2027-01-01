@@ -12,7 +12,7 @@ import { tageszeitText, wochentagText } from "./zeit.js";
 const TITEL = "Strompreis";
 const TITEL_BEIDE = "Strom und Heizkosten";
 const HILFE_HYBRID =
-  "Die gestrichelte Linie zeigt den Strompreis, bei dem Wärmepumpe und Pellets gleich viel kosten. Darunter heizt die Wärmepumpe günstiger, darüber der Kessel. Die Steuerung rechnet mit ihrem eigenen Tarif, die Karte ändert daran nichts.";
+  "Die gestrichelte Linie zeigt den Strompreis, bei dem Wärmepumpe und Pellets gleich viel kosten. Darunter heizt die Wärmepumpe günstiger, darüber der Kessel. Gerechnet wird mit dem mittleren COP des Tages; wird es kälter, liegt die Linie tiefer. Die Steuerung rechnet mit ihrem eigenen Tarif, die Karte ändert daran nichts.";
 const HILFE_WAERMEPUMPE =
   "Günstig ist das billigste Drittel des Tages, teuer das teuerste. Gezeigt wird der Endpreis nach deinen Einstellungen. Die Karte ändert nichts an der Anlage.";
 
@@ -92,7 +92,7 @@ export const StrompreisMixin = (Basis) =>
     }
 
     _spCent(preis) {
-      return `${this._festeZahl(preis, 1)}\u202fct`;
+      return this._mitWaehrung(`${this._festeZahl(preis, 1)}\u202fct`);
     }
 
     /** Eine Uhrzeit; das Ende eines Fensters um Mitternacht heißt 24:00, wo die Uhr 24 Stunden zählt. */
@@ -128,7 +128,7 @@ export const StrompreisMixin = (Basis) =>
         return inhalt;
       }
       const kopf = knoten("div", "sp-kopf");
-      kopf.append(knoten("b", null, this._festeZahl(a.jetzt, 1)), knoten("span", "sp-einheit", "ct/kWh"));
+      kopf.append(knoten("b", null, this._festeZahl(a.jetzt, 1)), knoten("span", "sp-einheit", this._mitWaehrung("ct/kWh")));
       const stufe = this._spJetzt(a);
       if (stufe) kopf.appendChild(knoten("span", `sp-marke ${stufe[0]}`, this._t(stufe[1])));
       inhalt.appendChild(kopf);
@@ -258,6 +258,9 @@ export const StrompreisMixin = (Basis) =>
           ? "Der Tarif an der Steuerung liegt {preis} unter dem Mittel von heute. Die Steuerung rechnet den Strom damit zu günstig."
           : "Der Tarif an der Steuerung liegt {preis} über dem Mittel von heute. Die Steuerung rechnet den Strom damit zu teuer.";
       const hinweis = knoten("div", "sp-hinweis");
+      hinweis.append(knoten("span", null, this._tMit(text, { preis: this._spCent(Math.abs(a.abstand)) })));
+      // Ein ausgeblendeter Reiter lässt sich nicht öffnen.
+      if (this._reiterVersteckt().has("steuerung")) return hinweis;
       const taste = knoten("button", "zp-taste", this._t("Zum Tarif"));
       taste.type = "button";
       taste.addEventListener("click", () => {
@@ -266,7 +269,7 @@ export const StrompreisMixin = (Basis) =>
         this._gebaut = false;
         this._zeichnen();
       });
-      hinweis.append(knoten("span", null, this._tMit(text, { preis: this._spCent(Math.abs(a.abstand)) })), taste);
+      hinweis.append(taste);
       return hinweis;
     }
 

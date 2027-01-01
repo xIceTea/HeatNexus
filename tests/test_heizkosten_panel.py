@@ -45,6 +45,8 @@ def karte() -> dict:
         "Ohne Preisverlauf heißt die Karte „Heizkosten“",
         "Strompreis und Heizkosten stehen in einer Karte",
         "Die Kachel nennt die Kosten von heute",
+        "Mit Kronen steht nirgends Euro oder Cent",
+        "Eine Währung ohne eigenen Namen steht mit ihrem Code",
     ],
 )
 def test_karte_heizkosten(karte, fall):

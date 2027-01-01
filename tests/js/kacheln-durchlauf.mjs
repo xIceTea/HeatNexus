@@ -17,14 +17,32 @@ bilanz.ueberSchaubildGeladen = NAMEN.filter((n) => customElements.get(n));
 const modul = await import(modulPfad);
 bilanz.inKartenauswahl = NAMEN.filter((n) => (window.customCards || []).some((k) => k.type === n));
 
+const auswahl = () => window.customCards.map((k) => `${k.name}: ${k.description}`);
+bilanz.auswahl = {};
+for (const sprache of ["de", "en", "nl-BE", "fr"]) {
+  document.documentElement = { lang: sprache };
+  bilanz.auswahl[sprache] = auswahl();
+}
+bilanz.fehlerFranzoesisch = (() => {
+  try {
+    new (customElements.get("heatnexus-schaubild"))().setConfig({ farbsatz: "bunt" });
+  } catch (fehler) {
+    return fehler.message;
+  }
+})();
+document.documentElement = undefined;
+
 bilanz.stub = {};
 bilanz.formular = {};
+const zeilenfelder = (bilanz.zeilenfelder = []);
 for (const name of NAMEN) {
   const Klasse = customElements.get(name);
   const stub = Klasse.getStubConfig();
   bilanz.stub[name] = stub.type === `custom:${name}`;
   const form = await Klasse.getConfigForm();
   bilanz.formular[name] = form.schema.map((f) => f.name);
+  form.schema.filter((f) => f.selector.object).forEach((f) =>
+    Object.values(f.selector.object.fields).forEach((angabe) => zeilenfelder.push(angabe.label)));
 }
 
 function text(knoten) {

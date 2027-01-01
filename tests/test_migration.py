@@ -811,8 +811,83 @@ def test_ein_belegtes_ziel_bleibt_beim_alten_namen(migration, hass):
     assert registry.async_get("sensor.beispielhaus_musterkessel_abgas") is not None
 
 
+def test_ein_ziel_ohne_registereintrag_gilt_als_belegt(migration, hass):
+    """Eine Vorlage in YAML hat ohne `unique_id` nur einen Zustand; die übrigen IDs ziehen um."""
+    hass.states.async_set("sensor.keller_musterkessel_abgas", "1")
+    eintrag, registry = _steuerung_mit_entitaeten(
+        hass, "beispielhaus_musterkessel_abgas", "beispielhaus_musterkessel_puffer"
+    )
+
+    umbenannt = migration.entity_ids_umbenennen(hass, eintrag, "Beispielhaus", "Keller")
+
+    assert list(umbenannt) == ["sensor.beispielhaus_musterkessel_puffer"]
+    assert registry.async_get("sensor.beispielhaus_musterkessel_abgas") is not None
+
+
 def test_ein_fremdes_geraet_mit_gleichem_anfang_bleibt(migration, hass):
     """Nur Geräte, deren Name mit der alten Bezeichnung beginnt, gehören zu dieser Steuerung."""
     eintrag, _ = _steuerung_mit_entitaeten(hass, "beispiel_musterkessel_abgas")
 
     assert migration.entity_ids_umbenennen(hass, eintrag, "Beispiel", "Keller") == {}
+
+
+@pytest.mark.parametrize("name", ["Haus · -", "Haus · ", "Haus ·", "-"])
+def test_bekommt_ein_geraet_ohne_namen_seine_bauart_bleiben_die_ids(migration, hass, name):
+    """„-“ ergab IDs nur aus Steuerung und Datenpunkt; auch eine mit Zähler bleibt."""
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraete, registry = dr.async_get(hass), er.async_get(hass)
+    geraet = geraete.async_get_or_create(
+        config_entry_id=eintrag.entry_id, identifiers={(DOMAIN, "SN1-1-0")}, name=name
+    )
+    entitaet = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "SN1-1-0-0-7-0",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Kesseltemperatur",
+        suggested_object_id="haus_kesseltemperatur_2",
+    )
+
+    migration.async_kennungen_umstellen(hass, eintrag, {})
+    geraete.async_update_device(geraet.id, name="Haus · Gas-/Ölkessel")
+    migration.async_entity_ids_umstellen(hass, eintrag)
+
+    assert registry.async_get(entitaet.entity_id).unique_id == "SN1-1-0-0-7-0"
+
+
+@pytest.mark.parametrize("name", ["-", ""])
+def test_die_automatik_eines_heizkreises_ohne_namen_behaelt_ihre_ids(migration, hass, name):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.const import DOMAIN
+
+    eintrag = _config_entry(hass)
+    geraete, registry = dr.async_get(hass), er.async_get(hass)
+    for kennung, geraetename in (("SN1-1-0", f"Haus · {name}"), ("SN1-1-0-automatik", None)):
+        geraet = geraete.async_get_or_create(
+            config_entry_id=eintrag.entry_id,
+            identifiers={(DOMAIN, kennung)},
+            name=geraetename or f"Haus · Automatik {name}",
+        )
+    entitaet = registry.async_get_or_create(
+        "select",
+        DOMAIN,
+        "SN1-1-0-automatik-modus",
+        config_entry=eintrag,
+        device_id=geraet.id,
+        original_name="Automatik-Modus",
+        suggested_object_id="haus_automatik_automatik_modus",
+    )
+
+    migration.async_kennungen_umstellen(hass, eintrag, {})
+    geraete.async_update_device(geraet.id, name="Haus · Automatik Heizkreis")
+    migration.async_entity_ids_umstellen(hass, eintrag)
+
+    assert registry.async_get(entitaet.entity_id) is not None

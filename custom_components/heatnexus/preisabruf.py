@@ -96,10 +96,12 @@ def _fehlt(preise: list[dict[str, Any]], beginn: datetime, ende: datetime) -> bo
 
 async def _holen(hass: HomeAssistant, eintrag: er.RegistryEntry, ablage: Ablage) -> None:
     holen = _nordpool if eintrag.platform == NORDPOOL else _tibber
+    beginn, ende = _zeitraum()
+    bis, naechste = _veroeffentlicht(await dt_util.async_get_time_zone(BOERSENZEIT))
     preise: list[dict[str, Any]] = []
     fehler: Exception | None = None
     try:
-        preise, fehler = await holen(hass, eintrag, *_zeitraum())
+        preise, fehler = await holen(hass, eintrag, beginn, min(ende, bis))
     except Exception as err:
         fehler = err
     if fehler is not None:
@@ -112,6 +114,18 @@ async def _holen(hass: HomeAssistant, eintrag: er.RegistryEntry, ablage: Ablage)
     ablage.gestoert = fehler is not None
     if preise:
         ablage.preise = preise
+    if fehler is None and bis < ende and not _fehlt(preise, beginn, bis):
+        # Außerhalb der Börsenzeitzone reicht der Tag über die veröffentlichten Preise hinaus.
+        ablage.fruehestens = naechste
+
+
+def _veroeffentlicht(zone: Any) -> tuple[datetime, datetime]:
+    """Bis wann die Börse Preise genannt hat und wann die nächsten kommen."""
+    ort = dt_util.utcnow().astimezone(zone)
+    heute = ort.replace(hour=0, minute=0, second=0, microsecond=0)
+    da = ort.hour >= MORGEN_AB
+    naechste = (heute + timedelta(days=int(da))).replace(hour=MORGEN_AB)
+    return dt_util.as_utc(heute + timedelta(days=1 + da)), dt_util.as_utc(naechste)
 
 
 async def _rufen(hass: HomeAssistant, dienst: str, daten: dict[str, Any]) -> dict[str, Any]:

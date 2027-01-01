@@ -111,6 +111,48 @@ await gestoert._laden;
 Date.now = uhr;
 bilanz.karteNachgeholt = [kartenabrufe, gestoert._abrufFehler];
 
+// Der gemerkte Aufbau einer älteren Fassung hält die Karte nicht auf, auch wenn er sich nicht zeichnen lässt.
+const alterAufbau = async (gemerkt) => {
+  const alt = new Klasse();
+  alt.setConfig({ farbsatz: "petrol" });
+  alt._inSpeicher(gemerkt);
+  let abrufe = 0;
+  alt.hass = {
+    states: {},
+    themes: { darkMode: true },
+    callWS: async ({ type }) => (type === "heatnexus/schaubild" ? ((abrufe += 1), anlagen) : {}),
+  };
+  await alt._laden;
+  return [abrufe, !!alt.shadowRoot.querySelector("img")];
+};
+bilanz.alterAufbau = await alterAufbau(
+  anlagen.map((a) => ({ ...a, schema_speicher: [{ kessel: "sensor.kessel", oben: "sensor.oben" }] }))
+);
+bilanz.unlesbarerAufbau = await alterAufbau([{ schema_speicher: 5, schema: 7 }]);
+
+// Scheitern nur die Texte, holt die Karte sie nach der Pause nach.
+const ohneTexte = new Klasse();
+ohneTexte.setConfig({ farbsatz: "petrol" });
+let textabrufe = 0;
+const textHass = () => ({
+  states: {},
+  themes: { darkMode: true },
+  callWS: async ({ type }) => {
+    if (type === "heatnexus/schaubild") return anlagen;
+    if (type !== "heatnexus/texte") return {};
+    textabrufe += 1;
+    if (textabrufe === 1) throw new Error("nicht bereit");
+    return { texte: {}, sprache: "en" };
+  },
+});
+ohneTexte.hass = textHass();
+await ohneTexte._laden;
+Date.now = () => uhr() + 11000;
+ohneTexte.hass = textHass();
+await ohneTexte._laden;
+Date.now = uhr;
+bilanz.texteNachgeholt = [textabrufe, !!ohneTexte._texte];
+
 // Während des Einlesens ist die Liste leer; nach der Pause fragt die Karte von selbst neu.
 const wartend = new Klasse();
 wartend.setConfig({ farbsatz: "petrol" });
@@ -232,9 +274,11 @@ bilanz.senkrechteVorhanden = senkrechte().length;
 // Die Ladung zählt gegen den unteren Fühler: Dort holt die Pumpe ihr Wasser.
 // Im Nachlauf ist der obere Bereich längst wärmer als der Kessel.
 zustaende["sensor.tpa"] = { state: "71.2", attributes: {} };
+zustaende["sensor.kalter_kessel"] = { state: "25", attributes: {} };
 const speicher = {
   laden: "switch.pufferladepumpe",
-  kessel: "sensor.kessel",
+  // Der erste Erzeuger ist kalt; geladen wird aus dem zweiten.
+  kessel: ["sensor.kalter_kessel", "sensor.kessel"],
   oben: "sensor.tpe",
   unten: "sensor.tpa",
   toleranz: 0.5,
@@ -276,6 +320,13 @@ bilanz.stutzenVorhanden = !!stutzen;
 const stutzenfarbe = String((stutzen && stutzen.style.background) || "");
 bilanz.stutzenMitLeitungsfarben =
   stutzenfarbe.includes(grundfarben.vorlauf) && stutzenfarbe.includes(grundfarben.ruecklauf);
+// Mit Vorlauftemperatur zählt sie statt der Stellung: 65 °C ist heiß, auch bei halb offenem Mischer.
+const vorlaufrot = new Klasse();
+vorlaufrot.setConfig({});
+vorlaufrot.hass = { states: { "sensor.mischer": { state: "50", attributes: {} }, "sensor.vorlauf": { state: "65", attributes: {} } },
+  themes: { darkMode: true }, callWS: async () => anlagen };
+await vorlaufrot._laden;
+bilanz.stutzenNachVorlauf = [stutzenfarbe, vorlaufrot.shadowRoot.querySelector(".mischer-stutzen").style.background].map((f) => Number(/(\d+)%/.exec(f)[1]));
 // Die Schichtung mischt warm und kalt – die folgen dem Satz.
 const schichtung = bunt.shadowRoot.querySelector(".schichtung");
 const schichtfarbe = String((schichtung && schichtung.style.background) || "");
@@ -367,6 +418,55 @@ const mischung = { zusatzwerte: ["sensor.fremd", "sensor.kessel", "sensor.leistu
 bilanz.mischungBleibt = gemischt(mischung);
 bilanz.mischungSortiert = gemischt(mischung, { zusatzwerte: ["sensor.leistung", "sensor.kessel"] });
 bilanz.mischungErgaenzt = gemischt(mischung, { zusatzwerte: ["sensor.kessel"], weitere: ["sensor.fremd", "sensor.neu"] });
+// Ein Wert, der in beiden Auswahllisten steht, kommt einmal in die Karte.
+bilanz.mischungDoppelt = gemischt(mischung, { weitere: ["sensor.kessel", "sensor.fremd"] });
+// Angaben aus YAML bleiben stehen, die vorbelegte Überschrift wird nicht mitgespeichert.
+const nachAenderung = (config, aendern = {}) => {
+  gemischt(config, aendern);
+  const { titel_bild: bild = null, titel_liste: werte = null, zeilen } = editor._config;
+  return { bild, werte, zeilen };
+};
+bilanz.editorBewahrt = {
+  zeilen: nachAenderung({ zeilen: { teil: "aus", einheit: false, klick: false, farbe: "red" } }).zeilen,
+  vorbelegt: nachAenderung({}).bild,
+  eigen: nachAenderung({ titel_bild: "Keller" }).bild,
+  neu: nachAenderung({}, { titel_liste: "Messwerte" }).werte,
+  geleert: nachAenderung({}, { titel_bild: undefined }).bild,
+};
+// Vorbelegte Werte eines Anlagenteils gelten nicht als eigene Wahl; eine Abwahl bleibt gespeichert.
+{
+  const teil = jeTeil.schema[0].name;
+  editor.setConfig({ anlage: anlagen[0].id });
+  editor._hauptGeaendert({ ...editor._daten(), schrift: "gross" });
+  const unberuehrt = editor._config.werte === undefined && editor._config.schrift === "gross";
+  editor._hauptGeaendert({ ...editor._daten(), werte: { ...editor._daten().werte, [teil]: [] } });
+  bilanz.editorWerte = { unberuehrt, abgewaehlt: editor._config.werte };
+  bilanz.editorWerteTeil = teil;
+}
+// Das Symbol der Anlage füllt das Formular, wird aber erst nach eigener Wahl gespeichert.
+const symbolNach = (config, aendern) => {
+  editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"], ...config });
+  const [eintrag] = editor._eintraege();
+  editor._eintragGeaendert(eintrag.entity, { ...editor._eintragDaten(eintrag, editor._angaben(eintrag.entity)), ...aendern });
+  return editor._eintraege()[0].symbol || null;
+};
+const vorgabe = editor._angaben("sensor.kessel").symbol;
+bilanz.symbolGespeichert = {
+  vorhanden: Boolean(vorgabe),
+  unveraendert: symbolNach({}, { name: "Kessel" }),
+  gewaehlt: symbolNach({}, { symbol: "mdi:star" }),
+  eigenes: symbolNach({ zusatzwerte: [{ entity: "sensor.kessel", symbol: vorgabe }] }, { name: "Kessel" }) === vorgabe,
+  ohneSymbole: symbolNach({ zeilen: { symbol: "aus" } }, { name: "Kessel" }),
+};
+// Die Leertaste öffnet eine Zeile der Liste, ohne die Seite zu blättern; andere Tasten bleiben frei.
+editor.setConfig({ anlage: anlagen[0].id, zusatzwerte: ["sensor.kessel"] });
+bilanz.listeTasten = [" ", "Enter", "Tab"].map((key) => {
+  let gehalten = false;
+  editor._offen = null;
+  editor._liste().children[1].ausloesen("keydown", { key, preventDefault: () => (gehalten = true) });
+  return [gehalten, editor._offen === "sensor.kessel"];
+});
+editor._offen = null;
 // Eine neue Karte zeigt die erste Anlage; das Formular ändert daran nichts.
 editor.setConfig({});
 bilanz.neueKarteAnlage = editor._daten().anlage === anlagen[0].id;
@@ -377,6 +477,19 @@ editor.setConfig({ anlage: anlagen[0].id });
 bilanz.listeOhneWerte = editor._liste().children.length;
 // Der Editor nennt, was die Karte aus der Darstellung des Panels übernimmt.
 bilanz.hinweis = editor._hinweisText();
+// Ein geleertes Textfeld meldet `undefined`; gespeichert wird der leere Text, der die Überschrift ausblendet.
+editor.setConfig({ anlage: anlagen[0].id });
+editor._hauptGeaendert({ ...editor._daten(), titel_bild: undefined });
+bilanz.titelGeleert = [editor._config.titel_bild, editor._config.titel_liste];
+// Die Liste nennt Namen und Anlagenteil aus der gewählten Anlage; ein Wechsel der Anlage zeichnet sie neu.
+editor._config = { anlage: "fremd", zusatzwerte: ["sensor.kessel"] };
+editor._listeKnoten = editor._liste();
+editor._listeStand = undefined;
+editor._listeAuffrischen();
+editor._config = { ...editor._config, anlage: anlagen[0].id };
+editor._listeAuffrischen();
+bilanz.listeNachAnlagenwechsel = String(editor._listeKnoten.children[1].textContent || "");
+editor.setConfig({ anlage: anlagen[0].id });
 
 // Eigene Zeichnung je Anlagenteil und der Mischer als Schalter.
 const gezeichnet = new Klasse();

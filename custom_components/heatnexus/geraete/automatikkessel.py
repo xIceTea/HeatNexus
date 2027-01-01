@@ -46,6 +46,15 @@ NAMEN: dict[str, str] = {
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
     # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
     "43/100": "Wärmemengenzähler 16 Bit",
+    # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
+    "20/90": "NTC Reserve",
+    "20/102": "Thermoelement Reserve",
+}
+
+# Abweichend benannte Brennerphase aus `20/108`: Bei zu heißem Kessel steht das Gebläse des LogWIN.
+BRENNERPHASEN_JE_KLASSE: dict[str, dict[int, str]] = {
+    "1409": {0x0220: "geblaese_aus"},
+    "2009": {0x0220: "geblaese_aus"},
 }
 
 TABELLEN: dict[str, dict[int, str]] = {
@@ -147,6 +156,21 @@ ENTITAETEN: list[dict] = [
 # Was der Befund je Geräteklasse auswertet. Der LogWIN zählt keine Pflege; seine Anleitung
 # nennt wöchentlich und jährlich. Er wertet keine Leistung aus und zählt Anheizvorgänge.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/0/42/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/46/65/0",
+        "/20/112/0",
+        "/2/81/0",
+    ),
     "kalenderpflege": {
         "2009": (
             {"art": "asche", "weise": "kalender", "intervall_tage": 7},

@@ -11,7 +11,13 @@ from typing import Any
 
 from ..client.gemeinsam import alarmcode_stoerung
 from ..client.stoerspeicher import STOERARTEN
-from ..error_texts import KATEGORIE, ist_alarm, parse_messages, texte_des_knotens, unbekannt
+from ..error_texts import (
+    art_des_codes,
+    artname,
+    parse_messages,
+    texte_des_knotens,
+    unbekannt,
+)
 from ..helpers import get_oid_value
 
 ALARMCODE = "/2/0/0"
@@ -20,7 +26,7 @@ ZEITRAUM = timedelta(days=365)
 VERBINDUNG = {("A", 187), ("E", 387)}
 
 
-def _aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, int, int]]:
+def aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, int, int]]:
     """Tag, Uhrzeit, Art, Code und Knoten je Störung; Einträge ohne lesbare Zeit fehlen."""
     gefunden = []
     for e in eintraege:
@@ -29,11 +35,27 @@ def _aus_speicher(eintraege: list[dict[str, Any]]) -> list[tuple[str, str, str, 
             code = int(e.get("code") or 0)
         except ValueError:
             continue
-        art = e.get("symbol") or ("A" if ist_alarm(code) else "E")
+        art = e.get("symbol") or art_des_codes(code)
         if code and art in STOERARTEN:
             tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
             gefunden.append((tag, uhr, art, code, int(e["knoten"])))
     return gefunden
+
+
+def alarmcode(coordinator: Any, prefix: str) -> int | None:
+    """`2/0` Alarmcode einer Funktion: 0 ohne Störung oder bei einer Info, `None` ohne Zahl."""
+    wert = get_oid_value(coordinator, ALARMCODE, prefix)
+    stoerung = alarmcode_stoerung(wert)
+    if stoerung is None:
+        return None
+    return int(wert) if stoerung and art_des_codes(int(wert)) in STOERARTEN else 0
+
+
+def aus_alarmcode(code: int, prefix: str, zeit: datetime) -> tuple[str, str, str, int, int]:
+    """Die Störung zu einem Alarmcode; als Zeit gilt der Abruf."""
+    art = art_des_codes(code)
+    tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
+    return tag, uhr, art, code, int(prefix.split("/")[2])
 
 
 def _aus_alarmcode(
@@ -42,18 +64,12 @@ def _aus_alarmcode(
     """Ein neuer Code je Kessel; der letzte steht im Archiv, damit ein Neustart nicht noch einmal zählt."""
     gefunden = []
     for prefix in kessel:
-        wert = get_oid_value(coordinator, ALARMCODE, prefix)
-        stoerung = alarmcode_stoerung(wert)
-        if stoerung is None:
-            continue
-        code = int(wert) if stoerung else 0
-        if code == archiv.alarmcodes.get(prefix, 0):
+        code = alarmcode(coordinator, prefix)
+        if code is None or code == archiv.alarmcodes.get(prefix, 0):
             continue
         archiv.alarmcodes[prefix] = code
         if code:
-            art = "A" if ist_alarm(code) else "E"
-            tag, uhr = zeit.date().isoformat(), zeit.strftime("%H:%M:%S")
-            gefunden.append((tag, uhr, art, code, int(prefix.split("/")[2])))
+            gefunden.append(aus_alarmcode(code, prefix, zeit))
     return gefunden
 
 
@@ -61,7 +77,7 @@ def messen(coordinator: Any, archiv: Any, kessel: list[str], zeit: datetime) -> 
     """Neue Störungen ins Archiv; wahr, wenn sich etwas geändert hat."""
     speicher = (coordinator.data or {}).get("stoerspeicher")
     if speicher is not None:
-        neue, geaendert = _aus_speicher(speicher), False
+        neue, geaendert = aus_speicher(speicher), False
     elif getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
         vorher = dict(archiv.alarmcodes)
         neue = _aus_alarmcode(coordinator, archiv, kessel, zeit)
@@ -114,7 +130,7 @@ def _zeile(client: Any, gruppe: dict[str, Any]) -> dict[str, Any]:
     zusatz, sprache = texte_des_knotens(client, gruppe["knoten"])
     meldung = next(iter(parse_messages(f"{art}{code:03d}", zusatz, sprache)), None) or {}
     return {
-        "code": " · ".join(f"{KATEGORIE[a]} {c}" for a, c in codes),
+        "code": " · ".join(f"{artname(a, sprache)} {c}" for a, c in codes),
         "text": meldung.get("text") or unbekannt(code, sprache),
         "anzahl": gruppe["anzahl"],
         "zuletzt": gruppe["zuletzt"],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -37,6 +38,33 @@ def test_raumwert_mittel_und_minimum(eingaben):
     assert eingaben.raumwert([21.0, None, 20.0], "mittel") == 20.5
     assert eingaben.raumwert([21.0, 20.0], "minimum") == 20.0
     assert eingaben.raumwert([None], "mittel") is None
+
+
+def test_luecken_bis_drei_stunden_werden_ueberbrueckt(eingaben):
+    nacht = datetime(2026, 10, 24, 22, 0, tzinfo=ZoneInfo("Europe/Vienna"))
+    werte = [(nacht + timedelta(hours=h), at) for h, at in ((0, 12.0), (3, 9.0), (7, 5.0))]
+    voll = eingaben.stunden_ueberbruecken([*reversed(werte), (nacht + timedelta(hours=1), None)])
+    # Zwischen 1 und 5 Uhr liegen in dieser Nacht fünf Stunden.
+    assert [(z.hour, at) for z, at in voll] == [
+        (22, 12.0),
+        (23, 11.0),
+        (0, 10.0),
+        (1, 9.0),
+        (5, 5.0),
+    ]
+
+
+def test_ueber_die_zeitumstellung_zaehlen_echte_stunden(eingaben):
+    """Von 1 bis 3 Uhr Winterzeit sind es drei Stunden; 2 Uhr kommt zweimal vor."""
+    wien = ZoneInfo("Europe/Vienna")
+    eins, drei = (datetime(2026, 10, 25, h, tzinfo=wien) for h in (1, 3))
+    voll = eingaben.stunden_ueberbruecken([(eins, 9.0), (drei, 6.0)])
+    assert [(z.hour, z.fold, at) for z, at in voll] == [
+        (1, 0, 9.0),
+        (2, 0, 8.0),
+        (2, 1, 7.0),
+        (3, 0, 6.0),
+    ]
 
 
 def test_sonnenquote_aus_bewoelkung_nur_helle_stunden(eingaben):
@@ -224,3 +252,43 @@ def test_vorrangtage_zaehlen_die_letzten_drei_tage(eingaben):
     }
     assert eingaben.vorrang_tage(minuten, heute, 15.0) == 2
     assert eingaben.vorrang_tage({}, heute, 15.0) == 0
+
+
+@pytest.mark.parametrize("wert", ["85", "85.0", "-127", "nan", "inf"])
+def test_fehlerwert_eines_fuehlers_zaehlt_als_fehlend(eingaben, wert):
+    assert eingaben.raum_messung("sensor.bad", wert, {}) is None
+    assert eingaben.raum_messung("climate.bad", "heat", {"current_temperature": wert}) is None
+    assert eingaben.temperatur(wert, eingaben.AUSSEN_BEREICH) is None
+
+
+@pytest.mark.parametrize("wert", ["0", "-5", "14.5", "35"])
+def test_kalter_raum_bleibt_ein_messwert(eingaben, wert):
+    """Ein ausgekühlter Raum muss die Sicherheit auslösen, auch bei 0 °C."""
+    assert eingaben.raum_messung("sensor.bad", wert, {}).ist == float(wert)
+
+
+@pytest.mark.parametrize(
+    ("tag", "stunden"), [((2026, 3, 29), 5), ((2026, 10, 25), 7)], ids=["fruehjahr", "herbst"]
+)
+def test_ein_lauf_ueber_die_zeitumstellung_zaehlt_echte_minuten(eingaben, tag, stunden):
+    berlin = ZoneInfo("Europe/Berlin")
+    lauf = eingaben.Lauf("2000-01-01", 0.0, datetime(*tag, tzinfo=berlin) - timedelta(hours=2))
+    um_sechs = datetime(*tag, 6, tzinfo=berlin)
+    lauf = eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=True)
+    assert eingaben.lauf_minuten(lauf, um_sechs) == stunden * 60
+    assert eingaben.lauf_fortschreiben(lauf, um_sechs, laeuft=False).minuten == stunden * 60
+
+
+def test_ein_schritt_eines_groben_fuehlers_ist_kein_offenes_fenster(eingaben):
+    assert eingaben.temperatursturz([(0.0, 21.0), (300.0, 21.0), (600.0, 20.5)], 3.0) is False
+    assert eingaben.temperatursturz([(0.0, 21.0), (300.0, 20.5), (600.0, 20.0)], 3.0) is True
+
+
+def test_die_aufheizrate_von_better_thermostat_ist_keine_anforderung(eingaben):
+    rate = {"heating_power": 0.03}
+    assert eingaben.waermeanforderung({**rate, "hvac_action": "heating"}) == 100.0
+    assert eingaben.waermeanforderung({**rate, "hvac_action": "idle"}) == 0.0
+    assert eingaben.waermeanforderung(rate) is None
+    # Ein geschlossenes Ventil meldet bei tado 0 %.
+    assert eingaben.waermeanforderung({"heating_power": 0, "hvac_action": "heating"}) == 0.0
+    assert eingaben.waermeanforderung({"heating_power": 45}) == 45.0

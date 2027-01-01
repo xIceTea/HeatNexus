@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import date
 from typing import Any
 
@@ -172,7 +172,7 @@ def _heizkreis(archiv: Archiv, kreis: Kreis, heizgrenze: float | None) -> dict[s
     if kreis.raeume:
         stunden = archiv.stunden(kreis.kennung)
         raeume = heizkreis.raeume(stunden, heizgrenze, kreis.raeume)
-        naechte = heizkreis.naechte(stunden)
+        naechte = heizkreis.naechte(stunden, kreis.raeume)
     else:
         raeume = form.fehlt("raeume", "raeume")
         naechte = form.fehlt("naechte", "raeume")
@@ -262,12 +262,26 @@ def _kessel(
 
 
 def _pflege(archiv: Archiv, geraet: Pflegegeraet, heute: date) -> dict[str, Any]:
-    befunde = []
+    gefunden: dict[tuple[str, str], tuple[form.Befund, dict[str, Any]]] = {}
     for z in geraet.ziele:
-        # Die Pflegezähler laufen mit den Betriebsstunden; ihr Vorjahr gibt die Jahreszeit vor.
+        # Das Vorjahr des Kessels gibt die Jahreszeit vor, im Maß des jeweiligen Zählers.
         jahr = pflege.jahresverlauf(archiv.tage_k.get(z.prefix, {}), heute)
         eintrag = archiv.pflege_eintrag(z.prefix, z.pflege.art)
-        befunde.append(_als_dict(pflege.befund(z.pflege, eintrag, heute, jahr)))
+        if z.nach_menge:
+            jahr = pflege.gewichtet(jahr, eintrag.get("je_stunde"))
+        befund = pflege.befund(z.pflege, eintrag, heute, jahr)
+        if befund.status == form.SAMMELT:
+            _, tage = pflege.abnahme_je_tag(eintrag.get("verlauf") or {}, heute)
+            stand = form.fortschritt(tage, pflege.STUFEN["vorlaeufig"], "tage")
+            befund = replace(befund, fortschritt=stand)
+        gefunden[(z.prefix, z.pflege.art)] = (befund, eintrag)
+    for z in geraet.ziele:
+        regel = z.pflege.zugleich if z.zugleich else None
+        if regel and (fruehere := gefunden.get((z.prefix, regel["mit"]))):
+            eigene = gefunden[(z.prefix, z.pflege.art)]
+            befund = pflege.zusammengelegt(eigene, fruehere, regel["anteil"])
+            gefunden[(z.prefix, z.pflege.art)] = (befund, eigene[1])
+    befunde = [_als_dict(befund) for befund, _ in gefunden.values()]
     return {"art": "pflege", "kennung": geraet.kennung, "titel": geraet.name, "befunde": befunde}
 
 

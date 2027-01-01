@@ -118,7 +118,7 @@ def _client(antworten):
     client = WindhagerHttpClient("192.0.2.10", "geheim")
     gefragt = []
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         gefragt.append(url)
         for teil, antwort in antworten.items():
             if url.endswith(teil):
@@ -173,7 +173,7 @@ def test_fehlschlag_laesst_den_letzten_stand_stehen(speicher):
     client, _ = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (PARTNER, 200)})
     erster = asyncio.run(client._fetch_stoerspeicher())
 
-    async def _kaputt(url, semaphore=None):
+    async def _kaputt(url, semaphore=None, frist=None):
         raise TimeoutError
 
     client._get = _kaputt
@@ -186,6 +186,20 @@ def test_aussetzer_nach_erster_antwort_schaltet_den_stoerspeicher_nicht_ab(speic
     client._get = _client({"/fehlerlog": (None, 503)})[0]._get
     assert asyncio.run(client._fetch_stoerspeicher()) == erster
     assert client.stoerspeicher_vorhanden is True
+
+
+def test_behobene_stoerung_endet_auch_bei_ausgefallener_meldungsliste(speicher):
+    """Die Gerätemeldung kommt weiter und entscheidet; ohne sie bleibt der letzte Stand."""
+    client, _ = _client({"/fehlerlog": ([_roh()], 200), "/heartbeat": (PARTNER, 200)})
+    asyncio.run(client._fetch_stoerspeicher({"60": "PUR 09E346"}))
+    client._get = _client({"/fehlerlog": (None, 503)})[0]._get
+
+    def aktiv(meldungen):
+        return asyncio.run(client._fetch_stoerspeicher(meldungen))[0]["aktiv"]
+
+    assert aktiv({"60": "PUR 09  OK"}) is False
+    assert aktiv({"60": "PUR 09E346"}) is True
+    assert aktiv({}) is True
 
 
 def test_nachlesen_koppelt_die_eintraege_an_die_geraetemeldung(speicher):

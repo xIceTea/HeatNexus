@@ -251,8 +251,8 @@ def vergleich(
         "nachgerechnet": bool(nachgerechnet_bis and bezug and bezug[0] <= nachgerechnet_bis),
     }
     if not stufen:
-        sammelt = form.Befund("abgas", form.SAMMELT, angaben=angaben)
-        return sammelt, form.Befund("abgasverlust", form.SAMMELT)
+        sammelt = form.Befund("abgas", form.SAMMELT, angaben=angaben, grund="messungen")
+        return sammelt, form.Befund("abgasverlust", form.SAMMELT, grund="messungen")
     paare = [(v[s][0] / v[s][1] - b[s][0] / b[s][1], v[s][1]) for s in stufen]
     anstieg = _gewichtet(paare)
     angaben["stufen"] = {

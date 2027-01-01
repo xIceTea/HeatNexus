@@ -39,6 +39,11 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
         liste = list(konfig.get(feld) or [])
         if alt in liste:
             aenderung[feld] = [neu if eintrag == alt else eintrag for eintrag in liste]
+    kurve = konfig.get("heizkurve")
+    raeume = list(kurve.get("raeume") or []) if isinstance(kurve, Mapping) else []
+    if alt in raeume:
+        # Die Verwaltung übernimmt die Felder der Heizkurve einzeln.
+        aenderung["heizkurve"] = {"raeume": [neu if raum == alt else raum for raum in raeume]}
     return aenderung
 
 
@@ -51,6 +56,10 @@ def anlagenoptionen_umschreiben(
         for host, je_anlage in optionen.items()
         if isinstance(je_anlage, Mapping) and any(je_anlage.get(f) == alt for f in ANLAGENFELDER)
     }
+
+
+# Fühler einer Wärmequelle neben ihrer Bedingung.
+QUELLE_FELDER = ("temperatur", "vorlauf", "ruecklauf")
 
 
 def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) -> None:
@@ -102,11 +111,15 @@ async def verweise_umschreiben(hass: HomeAssistant, alt: str, neu: str) -> None:
         if anlagen := anlagenoptionen_umschreiben(entry.options or {}, alt, neu):
             hass.config_entries.async_update_entry(entry, options={**entry.options, **anlagen})
         for sub in waermequelle.subeintraege(entry):
-            regel = (sub.data or {}).get("bedingung")
-            if isinstance(regel, Mapping) and (neue := bedingung_umschreiben(regel, alt, neu)):
-                hass.config_entries.async_update_subentry(
-                    entry, sub, data={**sub.data, "bedingung": neue}
-                )
+            daten = sub.data or {}
+            neue: dict[str, Any] = {f: neu for f in QUELLE_FELDER if daten.get(f) == alt}
+            regel = daten.get("bedingung")
+            if isinstance(regel, Mapping) and (
+                umgeschrieben := bedingung_umschreiben(regel, alt, neu)
+            ):
+                neue["bedingung"] = umgeschrieben
+            if neue:
+                hass.config_entries.async_update_subentry(entry, sub, data={**daten, **neue})
     verwaltung = verwaltung_holen(hass)
     await verwaltung.laden()
     for device_id, _konfig in verwaltung.konfigurationen():

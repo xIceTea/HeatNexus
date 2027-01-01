@@ -365,6 +365,32 @@ async def test_loeschen_nach_gescheitertem_entladen_haelt_alles_an(hass, szenari
     assert sz.eintrag.runtime_data is None
 
 
+async def test_einlesen_waehrend_des_loeschens_startet_keine_automatik(hass, szenario, monkeypatch):
+    """Das Löschen liest und schreibt vor dem Abräumen; in dieser Zeit kann ein Vollabzug enden."""
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.heatnexus.const import SIGNAL_NEUE_ENTITAETEN
+
+    sz = await szenario(ws=False)
+    haelt, weiter = asyncio.Event(), asyncio.Event()
+
+    async def langsam() -> None:
+        haelt.set()
+        await weiter.wait()
+
+    monkeypatch.setattr(sz.laufzeit, "zuruecknehmen", langsam)
+    loeschen = hass.async_create_task(sz.verwaltung.entfernen(HEIZKREIS))
+    await haelt.wait()
+    async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(sz.eintrag.entry_id))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    weiter.set()
+    await loeschen
+    await hass.async_block_till_done()
+
+    assert HEIZKREIS not in sz.verwaltung.laufzeiten
+
+
 async def test_deaktiviert_startet_nach_gescheitertem_entladen_nichts(hass, szenario):
     from homeassistant.config_entries import ConfigEntryDisabler
     from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -458,7 +484,8 @@ async def test_ein_gescheiterter_start_reisst_den_eintrag_nicht_mit(
     elif ursache == "start":
         monkeypatch.setattr(Laufzeit, "starten", startet_und_scheitert)
     else:
-        zustand = {"stufen": ["x", "y"]}
+        # Jedes Feld liest nachsichtig; der Fehler steht für eines, das es nicht tut.
+        monkeypatch.setattr(Laufzeit, "_stufen_laden", lambda self, z: _kaputt(z))
 
     # Abgemeldete Auslöser: Ein übrig gebliebener Zeitgeber ließe den Test scheitern.
     assert await sz.neu_starten(zustand) is None
@@ -579,6 +606,32 @@ async def test_nur_geaenderte_raeume_oder_wetter_lernen_das_hausmodell_neu(
     assert laufzeit.hausmodell == (None if neu else modell)
 
 
+async def test_umbenannter_raum_behaelt_hausmodell_und_lernstunden(hass, szenario, monkeypatch):
+    """Eine neue Entitäts-ID ist derselbe Raum; gelernt wird nicht von vorn."""
+    from custom_components.heatnexus.automatik import lernablage
+    from custom_components.heatnexus.verweise import verweise_umschreiben
+
+    geloescht = []
+
+    async def entfernen(_hass, device_id):
+        geloescht.append(device_id)
+
+    monkeypatch.setattr(lernablage, "entfernen", entfernen)
+    aufrufe = _zaehlen(monkeypatch)
+    sz = await szenario(ws=False)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    modell = ha._modell(1, tage=6)
+    sz.laufzeit.hausmodell = modell
+    hass.states.async_set("sensor.stube", "21.0", {"device_class": "temperature"})
+
+    await verweise_umschreiben(hass, "sensor.wohnzimmer", "sensor.stube")
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert sz.verwaltung.konfig(HEIZKREIS)["raeume"] == ["sensor.stube"]
+    assert (sz.laufzeit.hausmodell, geloescht) == (modell, [])
+    assert aufrufe == {"lernen": 1, "nachtragen": 1}
+
+
 async def _lernt_wieder(hass, szenario, monkeypatch, entfernen):
     """Nach `hausmodell_neu` mit dem gegebenen Löschen: Der nächste Lernlauf legt wieder ab."""
     from custom_components.heatnexus.automatik import lernablage
@@ -686,6 +739,42 @@ async def test_ein_neuer_zustand_speichert_bald(hass, szenario, monkeypatch):
     await sz.laufzeit.auswerten()
 
     assert plan[-1] == modul.SPEICHER_VERZOEGERUNG_S
+
+
+async def _ungespeichert(hass, szenario, hass_storage):
+    """Verwaltung mit einem Zustand, den die Datei noch nicht kennt, und ein Leser der Datei."""
+    from custom_components.heatnexus.automatik.verwaltung import STORE_KEY
+
+    sz = await szenario(ws=False)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await sz.verwaltung._store.async_save(sz.verwaltung._abzug())
+    sz.laufzeit.als_dict = lambda: {"merker": "neu"}
+    return sz.verwaltung, lambda: hass_storage[STORE_KEY]["data"]["heizkreise"][HEIZKREIS][
+        "zustand"
+    ]
+
+
+async def test_sofort_speichern_wartet_nicht_auf_einen_frueheren_termin(
+    hass, szenario, hass_storage
+):
+    verwaltung, gespeichert = await _ungespeichert(hass, szenario, hass_storage)
+    verwaltung.speichern()
+    verwaltung.speichern_ruhig()
+
+    verwaltung.speichern_sofort()
+    await hass.async_block_till_done()
+
+    assert gespeichert() == {"merker": "neu"}
+
+
+async def test_eine_geloeschte_automatik_sichert_die_uebrigen_mit(hass, szenario, hass_storage):
+    """Das Löschen ersetzt einen wartenden Schreibvorgang der anderen Heizkreise."""
+    verwaltung, gespeichert = await _ungespeichert(hass, szenario, hass_storage)
+    verwaltung.speichern()
+
+    await verwaltung.entfernen("anderer")
+
+    assert gespeichert() == {"merker": "neu"}
 
 
 # --- Store laden -------------------------------------------------------------

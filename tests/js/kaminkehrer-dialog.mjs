@@ -114,7 +114,7 @@ const faelle = [];
   }
   zahlen[0].value = "60";
   zahlen[1].value = "120";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
 
   const werte = gerufen.filter((ruf) => ruf.dienst === "set_value");
@@ -135,13 +135,13 @@ const faelle = [];
   await abwarten();
   const zahlen = felder(element);
   zahlen[1].value = "";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
   if (gerufen.length) throw new Error(`leeres Feld rief ${JSON.stringify(gerufen)}`);
   if (felder(element).length !== 2) throw new Error("das Fenster schloss sich trotz leerem Feld");
 
   zahlen[1].value = "120";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
   if (gerufen.filter((ruf) => ruf.dienst === "set_value").length !== 2) throw new Error("nach dem Ausfüllen fehlt ein Wert");
   faelle.push("leeres Feld: nichts geschrieben, Fenster offen");
@@ -168,7 +168,7 @@ const faelle = [];
   const zahlen = felder(element);
   if (zahlen.length !== 1) throw new Error(`${zahlen.length} Zahlenfelder statt eines`);
   zahlen[0].value = "70";
-  knopf(element, "Ja, ausführen").ausloesen("click");
+  knopf(element, "Starten").ausloesen("click");
   await abwarten();
 
   const werte = gerufen.filter((ruf) => ruf.dienst === "set_value");
@@ -192,6 +192,39 @@ const faelle = [];
   }
   if (gerufen.some((ruf) => ruf.dienst === "set_value")) throw new Error("Beenden schrieb Werte");
   faelle.push("läuft: Beenden drückt die Gegentaste");
+}
+
+// --- Rot bestätigt nur, was etwas löscht, zurücksetzt, abbricht oder die Heizung stilllegt ---
+{
+  const farbe = async (oeffnen, ...umgebung) => {
+    const bau = panelBauen(...umgebung);
+    oeffnen(bau);
+    await abwarten();
+    const klassen = bau.element.shadowRoot.querySelectorAll(".dialog-taste").at(-1).classList;
+    return klassen.contains("verwerfen") ? "rot" : klassen.contains("akzent") ? "akzent" : "ohne";
+  };
+  const taste = (mehr) => ({ element }) => element._bedientaste({ entity: AUSLOESER, titel: "Taste", frage: "Wirklich?", ...mehr }, false).ausloesen("click");
+  const wert = (oid, neu) => ({ element }) => {
+    element._ebene = { name: "Gerät", ebene: "service" };
+    element._ebeneAendernFragen({ oid, name: "Wert", wert: "1", art: "zahl" }, neu);
+  };
+  const farben = {
+    ohneAngabe: await farbe(({ element }) => element._bestaetigen("Titel", "Frage")),
+    kaminkehrerStarten: await farbe((bau) => bau.taste.ausloesen("click")),
+    kaminkehrerBeenden: await farbe((bau) => bau.taste.ausloesen("click"), { art: "Kaminkehrerfunktion" }),
+    harmlos: await farbe(taste({})),
+    zaehler: await farbe(taste({ frage_art: "verwerfen" })),
+    meldungLoeschen: await farbe(({ element }) => element._stoerspeicherAktion("loeschen", { id: "1" }, "sensor.x")),
+    brennerSperren: await farbe(wert("/1/60/0/39/90/0", 1)),
+    brennerFreigeben: await farbe(wert("/1/60/0/39/90/0", 0)),
+    heizkreisStandby: await farbe(wert("/1/15/0/3/50/0", 0)),
+    heizkreisProgramm: await farbe(wert("/1/15/0/3/50/0", 2)),
+  };
+  const rot = Object.keys(farben).filter((name) => farben[name] === "rot").join();
+  const akzent = Object.keys(farben).filter((name) => farben[name] === "akzent").join();
+  if (rot !== "kaminkehrerBeenden,zaehler,meldungLoeschen,brennerSperren,heizkreisStandby") throw new Error(`rot sind ${rot}`);
+  if (akzent !== "ohneAngabe,kaminkehrerStarten,harmlos,brennerFreigeben,heizkreisProgramm") throw new Error(`im Akzent sind ${akzent}`);
+  faelle.push("Farbe der Bestätigung: rot nur bei Verlust oder Stillstand");
 }
 
 // --- Zahlenfelder der Rückfrage: Einheit am Wert, Tasten auf beiden Seiten ------

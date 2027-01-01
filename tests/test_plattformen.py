@@ -56,10 +56,10 @@ class FakeClient:
     def leseabstand(self, oid: str) -> timedelta:
         return timedelta(minutes=1)
 
-    def register_poll_oid(self, oid: str) -> None:
+    def register_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.angemeldet.append(oid)
 
-    def unregister_poll_oid(self, oid: str) -> None:
+    def unregister_poll_oid(self, oid: str, klasse: str | None = None) -> None:
         self.angemeldet.remove(oid)
 
     def entitaet_abgeschaltet(self, kennung: str) -> None:
@@ -72,6 +72,8 @@ class FakeCoordinator:
     def __init__(self, werte: dict[str, str | None] | None = None) -> None:
         """Koordinator mit einem festen Satz Rohwerte."""
         self.client = FakeClient()
+        self.erste_antwort = asyncio.Event()
+        self.erste_antwort.set()
         self.data = {"oids": dict(werte or {}), "devices": [], "objects": {}, "status": {}}
         # Wie am echten Koordinator steht Geschriebenes sofort im Bestand.
         self.client.nach_dem_schreiben = self.data["oids"].__setitem__
@@ -741,7 +743,8 @@ def test_alter_zustand_gilt_nur_bis_zum_ersten_eigenen_wert():
     assert sensor.native_value is None
 
 
-@pytest.mark.parametrize("marke", ["327.6", "-51.0"])
+# `None` ist die Leermarke „-.-“ der Steuerung.
+@pytest.mark.parametrize("marke", ["327.6", "-51.0", None])
 def test_eine_ungueltig_marke_beendet_den_alten_zustand(marke):
     """Meldet die Anlage nach dem Neustart „Fühler fehlt“, gilt der Wert von vorher nicht mehr."""
     from custom_components.heatnexus.sensor import WindhagerTemperatureSensor

@@ -10,8 +10,7 @@ export const DARSTELLUNG = `
   .dialog-titel + .darstellung-zeile { margin-top: 14px; }
   /* Überschrift je Gruppe; die erste Zeile darunter braucht keine eigene Linie. */
   .darstellung-gruppe {
-    margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-12); font-weight: 700;
-    letter-spacing: 0.8px; text-transform: uppercase; color: var(--hn-marke);
+    margin: 26px 0 0; padding: 0 0 8px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
     border-bottom: 3px double var(--hn-linie);
   }
   .dialog-titel + .darstellung-gruppe { margin-top: 16px; }
@@ -47,7 +46,10 @@ export const DARSTELLUNG = `
   .farb-vorschau i { position: absolute; left: 8px; right: 8px; border-radius: var(--hn-radius-klein); }
   .farb-vorschau .balken { top: 8px; right: auto; width: 30px; height: 5px; }
   .farb-vorschau .flaeche { top: 19px; bottom: 8px; }
-  .kopf-vorschau { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  .kopf-vorschau {
+    display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px;
+    container-type: inline-size;
+  }
   /* Die Farbskala als kurze Spur über die ganze Spanne, von kühl nach warm. */
   .skala-vorschau { display: flex; align-items: center; gap: 2px; padding: 0 8px; background: var(--hn-karte); }
   .skala-vorschau i { flex: 1; height: 20px; border-radius: var(--hn-radius-klein); }
@@ -56,6 +58,10 @@ export const DARSTELLUNG = `
   .kopf-vorschau > i { flex: 0 1 44px; min-width: 12px; height: 6px; border-radius: var(--hn-radius-pille); background: color-mix(in srgb, var(--hn-text) 22%, transparent); }
   .kopf-vorschau .wortmarke .marke { font-size: var(--hn-schrift-17); }
   .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-17); }
+  /* In einer schmalen Kachel ist der Name kleiner, sonst stößt er an den Rand. */
+  @container (max-width: 135px) {
+    .kopf-vorschau .wortmarke .marke, .kopf-vorschau .wortmarke.farbig .marke { font-size: var(--hn-schrift-14); }
+  }
 
   /* Anlagenteile als Kärtchen an einer Leitung, wie im Schaubild. */
   .strang-vorschau { display: flex; align-items: center; justify-content: center; }
@@ -137,7 +143,7 @@ export const DARSTELLUNG = `
     border: 1px solid var(--hn-linie); border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche);
   }
   .darstellung-wahl.kompakt .darstellung-muster {
-    justify-content: center; align-items: center; text-align: center; padding: 6px;
+    justify-content: center; align-items: center; text-align: center; min-height: var(--hn-hoehe-feld); padding: 6px;
     border: 0; border-radius: calc(var(--hn-radius-zeile) - 3px); background: none; color: var(--hn-gedaempft);
   }
   .darstellung-wahl.kompakt .darstellung-muster:hover { color: var(--hn-text); }
@@ -159,6 +165,8 @@ export const DARSTELLUNG = `
   }
   .dialog.darstellung.mit-vorschau.zu { max-width: 640px; grid-template-columns: minmax(0, 1fr) 40px; }
   .dialog.mit-vorschau > .d-inhalt { min-width: 0; padding: 22px 24px; }
+  /* Breit rollt das Fenster, das hier keinen Innenabstand hat; schmal rollt der Inhalt. */
+  .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: 0; }
   .dv {
     --dv-rand: 20px; position: relative; min-width: 0; padding: 22px var(--dv-rand);
     border-left: 1px solid var(--hn-linie); background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
@@ -175,8 +183,7 @@ export const DARSTELLUNG = `
   .dv-klappe ha-icon { transition: transform 0.2s ease; }
   .dialog.mit-vorschau.zu .dv-klappe ha-icon { transform: rotate(180deg); }
   .dv-kopf {
-    margin: 0 0 12px 14px; font-size: var(--hn-schrift-12); font-weight: 700; letter-spacing: 0.8px;
-    text-transform: uppercase; color: var(--hn-marke);
+    margin: 0 0 12px 14px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-marke);
   }
   .dv-flaeche {
     display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--hn-radius-karte);
@@ -201,13 +208,16 @@ export const DARSTELLUNG = `
   .dv-lage { display: flex; align-items: center; gap: 6px; font-size: var(--hn-schrift-13); color: var(--hn-gedaempft); }
   .dv-lage i { width: 7px; height: 7px; border-radius: var(--hn-radius-kreis); background: var(--hn-akzent); }
   .dv-lage b { color: var(--hn-text); font-weight: 600; }
-  .dv-flaeche .zp-tabelle { font-size: var(--hn-schrift-13); column-gap: 10px; row-gap: 3px; }
+  .dv-flaeche .zp-listenzeile { min-height: 24px; font-size: var(--hn-schrift-13); }
   .dv-unten { display: flex; gap: 10px; align-items: stretch; }
   .dv-unten .befund-kachel { flex: 0 1 170px; background: var(--hn-karte); cursor: default; }
   .dv-unten .befund-kachel:hover { background: var(--hn-karte); }
   .dv-tasten { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .dv-tasten .zp-taste { cursor: default; }
   .dv-tasten .zp-taste:hover { background: var(--hn-flaeche); }
+  .dv-tasten .zp-taste.zp-aktivieren {
+    background: var(--hn-haupttaste); border-color: var(--hn-haupttaste-rand); color: var(--hn-haupttaste-text);
+  }
   .dv-tasten .zp-taste.zp-aktivieren:hover { background: var(--hn-haupttaste); filter: none; }
 
   /* Schmal deckt das Fenster das Panel; der Streifen oben zeigt die Wahl, darunter blättert nur die Auswahl. */
@@ -216,7 +226,7 @@ export const DARSTELLUNG = `
     border-radius: calc(var(--hn-radius-karte) - 1px) calc(var(--hn-radius-karte) - 1px) 0 0; border-bottom: 1px solid var(--hn-linie);
     background: color-mix(in srgb, var(--hn-text) 4%, var(--hn-karte));
   }
-  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; font-size: var(--hn-schrift-11); }
+  .dv-streifen .dv-kopf { margin: 0 0 6px 4px; }
   .dv-streifen .dv-flaeche { padding: 8px 10px; gap: 8px; border-radius: var(--hn-radius-zeile); }
   .dv-streifenzeile { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .dv-streifenzeile .markenblock { min-width: 0; }
@@ -234,6 +244,7 @@ export const DARSTELLUNG = `
       max-width: 600px; display: flex; flex-direction: column; overflow: hidden;
     }
     .dialog.mit-vorschau > .d-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .dialog.mit-vorschau > .d-inhalt > .dialog-leiste { bottom: -22px; }
     .dialog.mit-vorschau > .dv { display: none; }
     .dv-streifen { display: block; }
   }

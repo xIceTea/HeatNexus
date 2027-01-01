@@ -84,6 +84,8 @@ Aktion steht mit dem auslösenden Benutzer im Logbuch.
 Heizkreises, Eco und Comfort als befristete Übersteuerung, die Betriebswahl
 von Heizkreis und Puffermodul, Warmwasser mit Sollwert und Einmalladung, dazu die Tasten am Kessel. Wo ein
 Fehlgriff Arbeit macht oder Brennstoff kostet, kommt vorher eine Rückfrage.
+Die [Behaglichkeitskorrektur](#behaglichkeitskorrektur) am Heizkreis verschiebt den
+Raumsollwert dauerhaft um bis zu 3 K nach oben oder unten.
 
 Im Bild läuft dabei beides mit: Am Heizkreis steht „Vorgabe noch bis 10:09"
 samt „abbrechen" — ein von Hand verschobener Sollwert überstimmt das
@@ -101,8 +103,8 @@ zeigen Außentemperatur, Sonne und die Räume gegen ihr Ziel. Darunter steht der
 Tagesverlauf mit Stundenraster und Vorschau auf morgen und übermorgen.
 
 **Wartung.** Oben nennt die Karte „Zu tun“, was jetzt ansteht: fällige Pflege, einen
-knappen Vorrat, eine anliegende Meldung oder einen fälligen Neustart des InfoWIN
-Touch. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
+knappen Vorrat, eine anliegende Meldung, einen fälligen Neustart des InfoWIN
+Touch oder einen Ausfall von Modbus TCP. An der BioWIN 2 steht dort auch, wenn die Freigabezeit die Saugzuführung
 länger sperrt, als eine Füllung bei Nennleistung reicht. Die Taste in der Zeile
 öffnet das passende Fenster oder die Übersicht. Darunter stehen Pflege,
 Brennstoff, Meldungen und Zählerstände. **Meldungen** zählt je Störung, wie oft sie
@@ -160,6 +162,7 @@ einer Rückfrage auf dieses Programm.
 Bearbeitet wird in Blöcken und gespeichert als ganzes Programm, so wie die Anlage
 es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ vergeben.
 Sie steht hinter dem Namen des Programms.
+Sind die Fachparameter aktiv, steht beim Programm der Zirkulation auch, wie lange die Pumpe jeweils läuft und pausiert.
 
 <a id="automatik"></a>
 
@@ -189,7 +192,7 @@ nennt ihre Zahl, ein Tipp klappt sie auf.
 Die Kachel **Brennerläufe** zeigt, wie lange der Brenner je Start im Mittel
 läuft, und darunter die letzten Läufe; je breiter ein Stück, desto länger der
 Lauf. Im Fenster stehen die Läufe je Tag mit Beginn, Dauer und, soweit bekannt,
-Zündphase, Ausbrand und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
+Zündphase, Ausbrand, Anforderung und dem Grund für das Ende. „Tage“ zeigt die Betriebsstunden
 je Tag. An der BioWIN 2 ist ein Lauf unter 60 Minuten gelb, wenn keine Ursache
 bekannt ist.
 
@@ -225,7 +228,9 @@ wenn die Quelle sie liefert.
 **Heizkosten** zeigt, was Wärmepumpe und Pellets heute, im Monat und im Jahr gekostet haben, samt
 Preis je kWh Wärme. Den Strom rechnet HeatNexus mit dem Preis der Stunde ab. Die AeroWIN DELUXE
 zählt ihn selbst; an der BioWIN Hybrid lässt sich in den Einstellungen ein Stromzähler wählen. Ohne
-Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu.
+Zähler rechnet HeatNexus den Strom aus Wärmemenge und COP und schreibt „geschätzt“ dazu. Für Pellets
+gilt der Preis, der am Hybridmanager eingestellt ist. Ohne ihn gilt der Preis der letzten Lieferung
+aus dem Reiter „Wartung“.
 
 ### So rechnet die Auswertung
 
@@ -240,18 +245,18 @@ Die Hilfe an den Kacheln sagt, was ein Wert bedeutet. Hier steht, wie er entsteh
 | Brennerläufe | Ein Lauf dauert von der Flammenstabilisierung bis zum Ende des Ausbrands. Läufe mit bekannter Ursache zählen nicht zum Anteil unter der Minimalen Laufzeit. Einige Gründe und Zeiten erscheinen nur, wenn die nötigen Werte abgerufen werden. |
 | Höchste Kesseltemperatur | Höchster Wert je Heiztag in Modulation. An der BioWIN 2 erscheint ein Hinweis, wenn nach sieben Heiztagen kein Lauf 60 °C erreicht hat. An BioWIN 2 und PuroWIN erscheint er mit freigegebener Werksebene auch, wenn der Kessel in den letzten sieben Tagen am Stück länger als die halbe Zeit aus `37/20` Kesselminimaltemperatur wird nicht erreicht weniger als 5 K über `37/46` Sollwert für Error 3980 lag. |
 | Energie je Heizgradtag | Wärme aus Kesselleistung und Nennleistung, ohne den Sockel an Tagen ohne Heizen. Gradtage nach VDI 3807: 20 °C minus Tagesmittel, unter 15 °C in Deutschland und unter 12 °C in Österreich und der Schweiz. Ein Heiztag einer mitversorgten Anlage zählt mit. |
-| Wirkung der Automatik | Brennerstarts je Gradtag in Wochen mit und ohne Eingriffe. Ein Ergebnis erscheint, wenn die Spanne mit 95 % Sicherheit die Null ausschließt. |
+| Wirkung der Automatik | Brennerstarts je Gradtag in Wochen mit und ohne Eingriffe. Ein Ergebnis erscheint, wenn die 95-%-Spanne die Null ausschließt; in den ersten Wochen kann es trotzdem Zufall sein. |
 | Abgastemperatur | Abgas- minus Kesseltemperatur bei ruhiger Modulation, je Leistungsstufe. Mit O2-Signal kommt der Mehrverlust nach Siegert dazu. Ohne Fühler im Heizraum gelten 20 °C Raumluft. |
 | Wärmepumpe | Der Gütegrad vergleicht die Arbeitszahl mit einer idealen Maschine (Carnot). Verglichen werden je 5 K Lufttemperatur die letzten 28 Tage mit den Tagen nach der Reinigung. Es zählen Tage mit mindestens 4 Stunden Heizbetrieb, ein Hinweis braucht sieben Tage je Stufe. Abtauen zählt mit. Warmwasser zählt nur mit, wenn die Wärmepumpe den Strom nicht getrennt erfasst. |
 | Puffer | Schwelle: Puffertemperatur-Sollwert minus halbe Hysterese. Ohne Sollwert gilt die Solltemperatur der externen Wärmeanforderung plus halbe Hysterese. Steigt der Sollwert über die Temperatur oben, beginnt die Anforderung sofort. |
 | Vorrat | BioWIN und LogWIN zählen Verbrauch oder Anheizvorgänge selbst. Ab Werk gilt für den LogWIN der Füllraum des LogWIN Premium. Sonst rechnet HeatNexus aus erzeugter Wärme, Heizwert nach LWF-Merkblatt 12 und 80 % Wirkungsgrad. |
-| Pflegetermin | Mit einem Jahr Verlauf aus den Betriebsstunden des Vorjahrs, sonst aus der Abnahme der letzten 14 Tage. Zählt HeatNexus selbst, gilt nur die Zeit, in der die Quelle Wärme liefert. An BioWIN und PuroWIN liegt der Wartungstermin spätestens zwölf Monate nach der letzten Wartung. |
+| Pflegetermin | Mit einem Jahr Verlauf aus den Betriebsstunden des Vorjahrs, sonst aus der Abnahme der letzten 14 Tage. Zählt HeatNexus selbst, gilt nur die Zeit, in der die Quelle Wärme liefert. |
 | Ascheaustragung | BioWIN 2 mit freigegebener Serviceebene: Rest laut Steuerung geteilt durch den Verbrauch je Tag aus den letzten 14 Tagen. |
 
 ## Abruf im Reiter Wartung
 
 Die Karte **Abruf** im Reiter „Wartung“ zeigt, wie HeatNexus die Steuerung
-abfragt. Sie nennt das [Profil](#profil-standard-oder-schongang) und wie oft
+abfragt. Sie nennt das [Profil](#profil-standard-schongang-oder-individuell) und wie oft
 HeatNexus Messwerte, Betriebswerte und Einstellwerte liest.
 
 Zugeklappt nennt der Kopf das Profil und, ob Werte über Modbus TCP kommen. Ein

@@ -71,6 +71,13 @@ KENNWERT: tuple[Zeile, ...] = (
     (r"vorlauftemperatur ist", "Vorlauf", "mdi:radiator", ("flow_temperature",)),
     (r"^temperatur ist$", "Temperatur", "mdi:thermometer", ()),
     (r"r(ü|ue)cklauf temperatur", "Rücklauf", "mdi:pipe", ("return_temperature",)),
+    # Zuletzt: Ein Solarmodul mit Pufferfühler zeigt weiter den Puffer.
+    (
+        r"^kollektortemperatur$",
+        "Kollektor",
+        "mdi:solar-power-variant",
+        ("collector_temperature",),
+    ),
 )
 
 # Warmwasser hat keine eigene Funktion: Die Datenpunkte hängen am Heizkreis.
@@ -114,30 +121,32 @@ ZIRKULATION_IST_KENNWERT = r"\bww-zirkulations?[- ]?(ist[- ])?temperatur(?!.*sol
 
 # Verlauf: Was standardmäßig als Linie erscheint. Der Nutzer kann in der
 # Ansicht jede Linie ab- und weitere dazuwählen; das hier ist nur der Start.
-# Ohne Puffermitte: Der Verlauf gilt der ganzen Anlage und hat `VERLAUF_MAX` Plätze.
+# Reichen die `VERLAUF_MAX` Plätze nicht, gilt je Anlagenteil diese Reihenfolge.
+# Ohne Puffermitte: Der Verlauf gilt der ganzen Anlage.
 VERLAUF = namensmuster(
-    r"kesseltemperatur ist",
-    r"abgastemperatur",
-    r"brenn(er)?kammertemperatur",
-    r"puffer oben",
-    r"puffer unten",
     r"vorlauftemperatur ist",
     r"raumtemperatur ist",
+    r"kesseltemperatur ist",
+    r"puffer oben",
+    r"puffer unten",
+    r"abgastemperatur",
+    r"brenn(er)?kammertemperatur",
+    r"kesselleistung",
     r"r(ü|ue)cklauf temperatur",
     r"au(ß|ss)entemperatur",
-    r"kesselleistung",
 )
+# Gleiche Reihenfolge wie `VERLAUF`.
 VERLAUF_SCHLUESSEL = (
-    "boiler_temperature",
-    "flue_gas_temperature",
-    "combustion_chamber_temperature",
-    "buffer_top",
-    "buffer_bottom",
     "flow_temperature",
     "room_temperature",
+    "boiler_temperature",
+    "buffer_top",
+    "buffer_bottom",
+    "flue_gas_temperature",
+    "combustion_chamber_temperature",
+    "boiler_power",
     "return_temperature",
     "outdoor_temperature",
-    "boiler_power",
 )
 
 # Wie viele Linien der Verlauf höchstens von allein anschaltet.
@@ -157,7 +166,7 @@ SCHNELLZUGRIFF: dict[str, Zeile] = {
     "hauptreinigung": (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     "serviceausbrand": (
@@ -181,6 +190,9 @@ SCHNELLZUGRIFF: dict[str, Zeile] = {
     ),
 }
 
+# Eingriffe, deren Rückfrage rot bestätigt wird: Sie setzen Zähler zurück oder legen den Kessel still.
+ROTE_RUECKFRAGE = namensmuster(r"reinigung", r"wartung durchgef", r"serviceausbrand")
+
 # Die Leistung, mit der die Kaminkehrerfunktion fährt. Sie wird vor dem
 # Auslösen abgefragt, weil die Messung an genau diesem Wert hängt.
 KAMINKEHRER = namensmuster(r"kaminkehrer starten")
@@ -191,7 +203,7 @@ BETRIEBSART_KESSEL = "2/59"
 KAMINKEHRER_LEISTUNG = namensmuster(r"kaminkehrer leistung")
 KAMINKEHRER_LAUFZEIT = namensmuster(r"kaminkehrer laufzeit")
 
-# Höchstzahl der Warmwasserzeilen; mehr sprengt die Karte.
+# Höchstzahl der Zeilen je Warmwasserkreis; mehr sprengt die Karte.
 WARMWASSER_MAX = 6
 
 # ---------------------------------------------------------------------------
@@ -204,6 +216,8 @@ BETRIEBSWAHL = namensmuster(r"\bbetriebswahl\b")
 # „Temperatur" und „Dauer". Beide Schreibweisen gelten.
 UEBERSTEUERUNG_TEMPERATUR = namensmuster(r"^(eco/comfort )?temperatur$")
 UEBERSTEUERUNG_DAUER = namensmuster(r"^(eco/comfort )?dauer$")
+# Der dauerhafte Zuschlag `3/58`: Er gilt für alle Sollwerte, bis man ihn zurückstellt.
+BEHAGLICHKEIT = namensmuster(r"^behaglichkeit")
 # Das Zirkulationsprogramm und der Datenpunkt, der darüber entscheidet, ob es
 # überhaupt etwas tut: `5/6` „WW-Zirkulationspumpe" mit den Werten Aus, Mit
 # Zeitsteuerung, Mit Temperatursteuerung, Mit Impulssteuerung, EIN. Welches
@@ -275,6 +289,8 @@ BETRIEBSART_URLAUB = r"^urlaub"
 # Heizkreismodule laden in Standby (0) und Absenkbetrieb (5) kein Warmwasser; „Nur Warmwasser“ und die
 # Programme laden. Urlaubsprogramm (5) und Estrich (6) meldet nur die Betriebsart, sie sperren ebenso.
 WARMWASSER_GESPERRT_WAHL = (0, 5)
+# Betriebswahl des Warmwassermoduls: 0 Aus, 1 Standby, 2 Automatik.
+WW_BETRIEBSWAHL = "58/38"
 WARMWASSER_GESPERRT_ART = (5, 6)
 # Während einer Ladung stellt die Anlage die Betriebswahl selbst um; bei Eco/Comfort (4) ist die Sperre unbekannt.
 WARMWASSER_NICHT_GESPERRT_ART = (3, 4, 17, 18)
@@ -316,7 +332,7 @@ KESSEL_BEDIENUNG: tuple[Zeile, ...] = (
     (
         r"hauptreinigung durchgef(?!.*aschetonnen)",
         "Hauptreinigung erledigt",
-        "mdi:broom",
+        "mdi:vacuum",
         ("main_cleaning_done",),
     ),
     (

@@ -99,7 +99,25 @@ def test_naechte_im_fenster_zeigen_die_richtung(farben):
     assert farben["fenster"]["naechte"][:3] == ["punkt an", "punkt warm", "punkt kalt"]
 
 
-def test_fenster_der_auswertung_breiter_als_die_zeitprogramme():
-    """Raumnamen und Balken brauchen mehr Platz als die 560 px der Zeitprogramme."""
+def test_fenster_stehen_mittig_ueber_dem_panel():
+    """Neben der Seitenleiste von Home Assistant, nicht über ihr."""
+    stil = (FRONTEND / "stil" / "dialog.js").read_text(encoding="utf-8")
+    assert "padding-left: calc(16px + var(--ha-sidebar-width, 0px));" in stil
+
+
+def test_preis_kosten_und_raeume_haben_ein_breites_fenster():
+    """Ein Kennwert ist Zahl, Satz und Bild; Balken von Preis, Kosten und Räumen brauchen mehr Platz."""
     stil = (FRONTEND / "stil" / "befund.js").read_text(encoding="utf-8")
-    assert ".dialog.befund-fenster { max-width: 720px; }" in stil
+    assert ".dialog.befund-fenster { max-width: 520px; }" in stil
+    breit = ".dialog.befund-fenster:is(.breit, .imblick-auswahl) { max-width: clamp(640px, 55vw, 960px); }"
+    assert breit in stil
+    fenster = (FRONTEND / "teile" / "befundfenster.js").read_text(encoding="utf-8")
+    assert 'const BREIT = [...GELD, "raeume"];' in fenster
+
+
+def test_nur_mit_gemessenem_strom_heisst_es_arbeitszahl(farben):
+    """Der COP der Anlage ist eine Momentanzahl; sein Mittel ist keine Arbeitszahl."""
+    assert farben["leistungszahl"] == [
+        "Arbeitszahl der letzten 28 Tage",
+        "Mittlerer COP der letzten 28 Tage",
+    ]

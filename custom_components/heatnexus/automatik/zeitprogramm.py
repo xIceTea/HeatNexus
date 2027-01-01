@@ -64,6 +64,12 @@ def soll_um(bloecke: Any, zeit: datetime) -> float | None:
     return gueltig[-1] if gueltig else None
 
 
+def hoechster_soll(bloecke: Any, jetzt: datetime) -> float | None:
+    """Der höchste Sollwert von heute und morgen; `None`, wenn kein Programm gilt."""
+    tage = (jetzt.date(), jetzt.date() + timedelta(days=1))
+    return max((wert for tag in tage for _, wert in soll_je_minute(bloecke, tag)), default=None)
+
+
 def horizont(bloecke: Any, jetzt: datetime, rueckfall: time = time(22, 0)) -> datetime:
     """Erste Zeit nach jetzt, zu der der Sollwert unter den aktuellen fällt; sonst der Rückfall."""
     aktuell = soll_um(bloecke, jetzt)

@@ -139,6 +139,11 @@ def stoercode(eintrag: dict) -> int | None:
     return _code(eintrag)
 
 
+def _erledigt(eintrag: dict) -> dict:
+    """Derselbe Eintrag als nicht mehr anliegend."""
+    return {**eintrag, "aktiv": False, "zuruecksetzbar": False, "loeschbar": True}
+
+
 class StoerspeicherMixin:
     """Zugriff auf den Störspeicher des Bediengeräts."""
 
@@ -178,7 +183,10 @@ class StoerspeicherMixin:
     async def meldungsliste_nachlesen(self) -> tuple[dict, list[dict] | None]:
         """Gerätemeldungen und Meldungsliste sofort neu lesen, etwa nach einer Aktion."""
         status = await self._fetch_status()
-        return self.stromtarif_ueberdecken(status, await self._fetch_stoerspeicher(status))
+        status, eintraege = self.stromtarif_ueberdecken(
+            status, await self._fetch_stoerspeicher(status)
+        )
+        return self.meldungen_ergaenzen(status, eintraege), eintraege
 
     def stromtarif_liefert(self) -> bool:
         """Ob der letzte vollständige Takt des lokalen Stromtarifs frisch genug ist."""
@@ -197,13 +205,18 @@ class StoerspeicherMixin:
             for k, v in (status or {}).items()
         }
         if eintraege is not None:
-            eintraege = [
-                {**e, "aktiv": False, "zuruecksetzbar": False, "loeschbar": True}
-                if _stromtarifmeldung(e, knoten)
-                else e
-                for e in eintraege
-            ]
+            eintraege = [_erledigt(e) if _stromtarifmeldung(e, knoten) else e for e in eintraege]
         return status, eintraege
+
+    def _letzter_stand(self, meldungen: dict | None) -> list[dict] | None:
+        """Die zuletzt gelesenen Einträge; was die Gerätemeldung nicht mehr führt, liegt nicht mehr an."""
+        return self._stoerspeicher and [
+            _erledigt(e)
+            if (meldung := (meldungen or {}).get(str(e["knoten"]))) is not None
+            and not _gemeldet(e, meldung)
+            else e
+            for e in self._stoerspeicher
+        ]
 
     async def _fetch_stoerspeicher(self, meldungen: dict | None = None) -> list[dict] | None:
         """Die Einträge lesen; `None`, wenn die Steuerung keinen Störspeicher hat.
@@ -216,18 +229,18 @@ class StoerspeicherMixin:
             daten, status = await self._get(self._stoerspeicher_url())
         except Exception as fehler:
             _LOGGER.debug("Störspeicher nicht lesbar: %s", fehler)
-            return self._stoerspeicher
+            return self._letzter_stand(meldungen)
         if status in (404, 503):
             if self.stoerspeicher_vorhanden:
                 # Hat die Steuerung schon geantwortet, ist das ein Aussetzer, kein Fehlen.
-                return self._stoerspeicher
+                return self._letzter_stand(meldungen)
             self._stoerspeicher_absagen += 1
             if status == 404 or self._stoerspeicher_absagen >= ABSAGEN_OHNE_STOERSPEICHER:
                 self.stoerspeicher_vorhanden = False
             return None
         if status != 200 or not isinstance(daten, list):
             # Wie bei den Werten: Ein Fehlschlag lässt den letzten Stand stehen.
-            return self._stoerspeicher
+            return self._letzter_stand(meldungen)
         if self._stoerspeicher_partner is None:
             await self._stoerspeicher_partner_lesen()
         self.stoerspeicher_vorhanden = True
@@ -263,7 +276,7 @@ class StoerspeicherMixin:
             raise mit_text(WindhagerWriteError, "stoerspeicher_abgelehnt", status=status)
 
     async def stoerung_quittieren(self, kennung: int) -> None:
-        """Als gelesen markieren; das schließt die Meldung am Bediengerät."""
+        """Als gelesen markieren; am InfoWIN Touch schließt das die Meldung am Bediengerät."""
         await self._stoerspeicher_senden("PUT", f"/{int(kennung)}?status=receipted")
 
     async def stoerung_zuruecksetzen(self, kennung: int) -> None:

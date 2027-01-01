@@ -37,6 +37,47 @@ def test_jeder_uebersetzte_text_steht_in_en_json():
     assert not fehlen, f"ohne englische Fassung: {fehlen}"
 
 
+def test_jede_beschriftung_des_karteneditors_steht_in_jedem_woerterbuch():
+    """Der Editor übersetzt `label`, `title` und seine Feldnamen erst beim Zeichnen."""
+    quelle = (WURZEL / "frontend" / "heatnexus-schaubild-editor.js").read_text(encoding="utf-8")
+    tabelle = re.search(r"const BESCHRIFTUNG = \{(.*?)\};", quelle, re.S).group(1)
+    texte = {
+        *re.findall(r'(?:label|title): "([^"]+)"', quelle),
+        *re.findall(r': "([^"]+)"', tabelle),
+    }
+    assert len(texte) > 30
+    for sprache in ("en", "nl"):
+        datei = WURZEL / "sprachen" / f"{sprache}.json"
+        woerterbuch = json.loads(datei.read_text(encoding="utf-8"))
+        fehlen = sorted(texte - set(woerterbuch))
+        assert not fehlen, f"{sprache} ohne: {fehlen}"
+
+
+def test_stunden_stehen_auf_niederlaendisch_als_u():
+    """Niederländisch kürzt Stunden mit „u“ ab; die Einheit geht deshalb immer durch das Wörterbuch."""
+    stunden = re.compile(r"[\d}][\u202f\u00a0 ]h(?!\w)")
+    niederlaendisch = json.loads((WURZEL / "sprachen" / "nl.json").read_text(encoding="utf-8"))
+    assert not [text for text in niederlaendisch.values() if stunden.search(text)]
+
+    roh = re.compile(r"`[^`]*\$\{[^`]*\}\\u202fh\b[^`]*`")
+    fest = [
+        f"{datei.name}: {fund}"
+        for datei in (WURZEL / "frontend").rglob("*.js")
+        for fund in roh.findall(datei.read_text(encoding="utf-8"))
+        if not re.search(r'_tMit\("[^"]*\\u202fh', fund)
+    ]
+    assert not fest, f"Stunden ohne Übersetzung: {fest}"
+
+
+def test_die_einheit_am_eingabefeld_geht_durch_das_woerterbuch():
+    """Am Zahlenfeld und im Eingabefenster steht die Einheit für sich; auf Niederländisch heißt „h“ dort „u“."""
+    niederlaendisch = json.loads((WURZEL / "sprachen" / "nl.json").read_text(encoding="utf-8"))
+    assert niederlaendisch["h"] == "u"
+    teile = WURZEL / "frontend" / "teile"
+    assert "zeichen.textContent = t(einheit)" in (teile / "zahlfeld.js").read_text(encoding="utf-8")
+    assert "this._t(einheit)" in (teile / "befundeingabe.js").read_text(encoding="utf-8")
+
+
 def _betriebsarten() -> dict[str, str]:
     quelle = (WURZEL / "frontend" / "ordnung.js").read_text(encoding="utf-8")
     block = re.search(r"BETRIEBSARTEN = \{(.*?)\};", quelle, re.S).group(1)

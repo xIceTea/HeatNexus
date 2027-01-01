@@ -74,12 +74,38 @@ def test_ein_neuer_tag_setzt_den_bezugspunkt_neu(sensoren):
     assert entity.native_value == 0
 
 
+def test_der_zuwachs_ueber_mitternacht_zaehlt_zum_neuen_tag(sensoren):
+    """Zwischen dem letzten Abruf des alten und dem ersten des neuen Tags läuft der Zähler weiter."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    _fortschreiben(entity, koordinator, "1210.5")
+    assert entity.native_value == 0.5
+    assert entity._marke == dt_util.now().date().isoformat()
+
+
+def test_ein_alter_stand_gilt_am_neuen_tag_nicht(sensoren, monkeypatch):
+    """Nach einer langen Lücke gehört der Zuwachs nicht mehr zum neuen Tag."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1210")
+    entity._marke = "2020-01-01"
+    spaeter = dt_util.utcnow() + sensoren.ableitungen.LUECKE_TAGESWECHSEL * 2
+    monkeypatch.setattr(sensoren.ableitungen.dt_util, "utcnow", lambda: spaeter)
+    _fortschreiben(entity, koordinator, "1230")
+    assert entity.native_value == 0
+
+
 def test_ein_kleinerer_stand_gilt_als_neuanfang(sensoren):
     """Tauscht jemand die Steuerung, beginnt ihr Zählwerk von vorn."""
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
     entity._bezugspunkt_pruefen()
+    vorher = entity._attr_last_reset
     _fortschreiben(entity, koordinator, "5")
     assert entity.native_value == 0
+    # Ohne neuen Beginn zöge Home Assistant den Zuwachs des Tages von der Summe ab.
+    assert entity._attr_last_reset > vorher
 
 
 def test_ohne_wert_bleibt_die_ableitung_leer(sensoren):
@@ -472,6 +498,28 @@ def test_ein_nachtrag_aendert_den_tageswert_nicht(sensoren):
     assert entity.extra_state_attributes["basis"] == 9400
 
 
+def test_die_ruecknahme_eines_nachtrags_aendert_den_tageswert_nicht(sensoren):
+    """Der Bezugspunkt geht mit hinunter; sonst gälte der kleinere Stand als Neubeginn."""
+    entity, koordinator = _ableitung(sensoren, {ZAEHLER: "9400"}, type="zaehler_heute")
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "9407")
+    entity.zaehler_nachgetragen(koordinator, ZAEHLER, -8200, "1207", None)
+    _fortschreiben(entity, koordinator, "1208")
+    assert entity.native_value == 8
+    assert entity.extra_state_attributes["basis"] == 1200
+
+
+def test_die_ruecknahme_der_starts_beginnt_keinen_neuen_lauf(sensoren):
+    entity, koordinator = _ableitung(
+        sensoren, {ZAEHLER: "1200", STARTS: "6040"}, type="zaehler_start", ausloeser_oid=STARTS
+    )
+    entity._bezugspunkt_pruefen()
+    _fortschreiben(entity, koordinator, "1203", starts="6040")
+    entity.zaehler_nachgetragen(koordinator, STARTS, -6000, "40", None)
+    _fortschreiben(entity, koordinator, "1204", starts="40")
+    assert entity.native_value == 4
+
+
 def test_ein_nachtrag_an_anderer_stelle_laesst_den_bezugspunkt_stehen(sensoren):
     entity, koordinator = _ableitung(sensoren, {ZAEHLER: "1200"}, type="zaehler_heute")
     entity._bezugspunkt_pruefen()
@@ -553,6 +601,87 @@ async def test_die_laufzeit_uebersteht_den_neustart_ohne_verbindung(hass, sensor
     assert danach.native_value == 42.0
 
 
+@pytest.mark.parametrize(
+    ("typ", "danach", "erwartet"),
+    [
+        ("laufzeit", "8", 0.0),
+        ("laufzeit", "3", 30.0),
+        ("laufzeit_heute", "8", 0.0),
+        ("laufzeit_heute", "3", 0.0),
+    ],
+)
+async def test_die_laufzeit_zaehlt_den_stillstand_nicht_mit(
+    hass, sensoren, freezer, typ, danach, erwartet
+):
+    """Schon der erste Zustand nach dem Neustart stimmt, nicht erst der nach dem nächsten Abruf."""
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    await hass.config.async_set_time_zone("Europe/Berlin")
+
+    async def start(phase):
+        felder = {"oid": ZAEHLER, "type": typ, "name": "Laufzeit", "laufphasen": [8]}
+        entity, _ = _entitaet(sensoren.WindhagerLaufzeitSensor, {ZAEHLER: phase}, **felder)
+        entity.entity_id, entity._attr_device_info = "sensor.pruefwert", None
+        entity.coordinator.config_entry, entity.coordinator.last_update_success = None, True
+        plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+        await plattform.async_add_entities([entity])
+        return entity
+
+    freezer.move_to("2026-12-31 21:00:00+01:00")
+    entity = await start("8")
+    for minute in range(0, 31, 10):
+        freezer.move_to(f"2026-12-31 21:{minute:02d}:00+01:00")
+        entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    freezer.move_to("2027-01-01 09:00:00+01:00")
+    await start(danach)
+
+    assert float(hass.states.get("sensor.pruefwert").state) == erwartet
+
+
+@pytest.mark.parametrize(
+    ("danach_um", "starts", "typ", "erwartet"),
+    [
+        ("2026-12-31 22:00:00+01:00", "40", "zaehler_heute", 9.0),
+        ("2027-01-01 09:00:00+01:00", "40", "zaehler_heute", 0.0),
+        ("2027-01-01 09:00:00+01:00", "40", "zaehler_start", 9.0),
+        ("2027-01-01 09:00:00+01:00", "41", "zaehler_start", 0.0),
+    ],
+)
+async def test_nach_dem_neustart_gilt_der_bezug_sofort(
+    hass, sensoren, freezer, danach_um, starts, typ, erwartet
+):
+    """Der erste Zustand am neuen Tag zeigt nicht den Zuwachs seit gestern."""
+    from pytest_homeassistant_custom_component.common import MockEntityPlatform
+
+    await hass.config.async_set_time_zone("Europe/Berlin")
+
+    async def start(stunden, starts):
+        felder = {"ausloeser_oid": STARTS} if typ == "zaehler_start" else {}
+        entity, koordinator = _ableitung(
+            sensoren, {ZAEHLER: stunden, STARTS: starts}, type=typ, **felder
+        )
+        entity.entity_id, entity._attr_device_info = "sensor.pruefwert", None
+        koordinator.config_entry, koordinator.last_update_success = None, True
+        plattform = MockEntityPlatform(hass, domain="sensor", platform_name="heatnexus")
+        await plattform.async_add_entities([entity])
+        return entity, koordinator
+
+    freezer.move_to("2026-12-31 08:00:00+01:00")
+    entity, koordinator = await start("1200", "40")
+    entity._handle_coordinator_update()
+    freezer.move_to("2026-12-31 21:00:00+01:00")
+    koordinator.data["oids"][ZAEHLER] = "1207"
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    freezer.move_to(danach_um)
+    await start("1209", starts)
+
+    assert float(hass.states.get("sensor.pruefwert").state) == erwartet
+
+
 async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
     from homeassistant.core import State
     from pytest_homeassistant_custom_component.common import mock_restore_cache
@@ -563,3 +692,59 @@ async def test_der_bezugspunkt_einer_frueheren_fassung_bleibt(hass, sensoren):
     entity, _ = _ableitung(sensoren, {ZAEHLER: "1208"}, type="zaehler_heute")
     await _anmelden(hass, entity)
     assert entity.native_value == 8
+
+
+@pytest.mark.parametrize("erreichbar", [True, False])
+async def test_die_eigene_meldungsliste_uebersteht_den_neustart(hass, sensoren, erreichbar):
+    """Gerade nach einem Ausfall sieht man nach, was war."""
+
+    def liste():
+        return _entitaet(
+            sensoren.WindhagerMessageListSensor, {}, type="message_list", node_id="60", oid=None
+        )
+
+    entity, koordinator = liste()
+    koordinator.data["status"] = {"60": "PUR 09E346"}
+    await _anmelden(hass, entity)
+    koordinator.last_update_success = erreichbar
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = liste()
+    await _anmelden(hass, danach)
+    assert [m["code"] for m in danach.extra_state_attributes["meldungen"]] == [346]
+
+
+@pytest.mark.parametrize(("vorher", "neu"), [("1", False), ("0", True)])
+async def test_die_letzte_befuellung_uebersteht_einen_ausfall(hass, sensoren, vorher, neu):
+    """Eine Freigabe, die schon vor dem Ausfall lief, beginnt danach nicht neu."""
+    oid = "/1/60/0/39/107/0"
+
+    def befuellung(wert):
+        return _entitaet(
+            sensoren.enum_sensor, {oid: wert}, type="enum_sensor", enum="39/107", oid=oid
+        )
+
+    entity, koordinator = befuellung("1")
+    await _anmelden(hass, entity)
+    beginn = entity._beginn
+    koordinator.data["oids"][oid] = vorher
+    entity._handle_coordinator_update()
+    koordinator.last_update_success = False
+    entity._handle_coordinator_update()
+    await entity.async_remove()
+
+    danach, _ = befuellung("1")
+    await _anmelden(hass, danach)
+    assert (danach._beginn != beginn) is neu
+
+
+def test_eine_leere_tagesliste_ist_kein_taegliches_programm():
+    import voluptuous as vol
+
+    from custom_components.heatnexus.sensor.zeitprogramm import BLOCK_SCHEMA
+
+    punkte = [{"time": "06:00", "value": 21}]
+    assert "weekdays" not in BLOCK_SCHEMA({"switch_points": punkte})
+    with pytest.raises(vol.Invalid):
+        BLOCK_SCHEMA({"weekdays": [], "switch_points": punkte})

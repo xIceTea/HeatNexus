@@ -13,6 +13,7 @@ Woran ein Datenpunkt erkannt wird, steht in :mod:`.muster`; was er bedeutet, in
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import zip_longest
 from typing import Any
 
 from ..client.ebene_auf_zeit import ebene_je_adresse
@@ -29,15 +30,15 @@ from .muster import (
     VERLAUF,
     VERLAUF_MAX,
     VERLAUF_SCHLUESSEL,
-    Zeile,
 )
 from .programme import zeitprogramme
 from .regelung import regelung
 from .steuerung import (
+    anlagenteil_bei_gleichem_titel,
     steuerung,
     warmwasser_zeilen,
 )
-from .suche import kennung_suchen, zeilen_aus
+from .suche import kennung_suchen, zeilen_aus, zeilen_kennung
 from .wartung import wartung
 
 
@@ -65,16 +66,21 @@ def _hilfe_liste(anlage: dict[str, Any], nutzdaten: dict[str, Any]) -> list[dict
 
 
 # Die Zeilen des Systemstatus mit höchstens einem Erzeuger; SG Ready steht im Abschnitt „Regelung“.
-STATUS_EINZELN: tuple[Zeile, ...] = tuple(z.zeile for z in EINZELN if z.panel and not z.regelung)
+STATUS_EINZELN: tuple[Statuszeile, ...] = tuple(z for z in EINZELN if z.panel and not z.regelung)
 
 
-def _zeilen(entitaeten: list[dict[str, Any]], zeilen: list[Statuszeile]) -> list[dict[str, str]]:
-    """Je Statuszeile der erste Treffer, mit dem Vorsatz für die Kopfzeile."""
-    gefunden = []
-    for z in zeilen:
-        for treffer in zeilen_aus(entitaeten, (z.zeile,)):
-            gefunden.append({**treffer, "vorsatz": z.vorsatz} if z.vorsatz else treffer)
-    return gefunden
+def _label_zeilen(
+    zeilen: list[dict[str, str]], marken: list[dict[str, str]]
+) -> list[dict[str, str]]:
+    """Die Zeilen aus den Labels mit Kennung; ein Wert, der schon als Statuszeile steht, bekommt eine eigene."""
+    belegt = {z["kennung"] for z in zeilen}
+    return [
+        {
+            **m,
+            "kennung": k if (k := zeilen_kennung(m["entity"])) not in belegt else f"label:{k}",
+        }
+        for m in marken
+    ]
 
 
 def systemstatus(
@@ -86,10 +92,11 @@ def systemstatus(
     Entitäten; oben bleibt, was für die ganze Anlage gilt.
     """
     alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
-    marken = list(marken_status or [])
+    marken = marken_status or []
     erzeuger = erzeuger_von(anlage["teile"])
     if len(erzeuger) < 2:
-        return zeilen_aus(alle, STATUS_EINZELN) + marken, []
+        status = zeilen_aus(alle, STATUS_EINZELN)
+        return status + _label_zeilen(status, marken), []
     bloecke = []
     for teil in erzeuger:
         zeilen = [z for z in statuszeilen_von(teil) if z.panel]
@@ -97,12 +104,14 @@ def systemstatus(
             {
                 "id": teil["id"],
                 "name": teil["name"],
-                "kopf": _zeilen(teil["entitaeten"], [z for z in zeilen if z.kopf]),
-                "zeilen": _zeilen(teil["entitaeten"], [z for z in zeilen if not z.kopf]),
+                "kopf": zeilen_aus(teil["entitaeten"], [z for z in zeilen if z.kopf]),
+                "zeilen": zeilen_aus(teil["entitaeten"], [z for z in zeilen if not z.kopf]),
             }
         )
     oben = [z for z in GEMEINSAM if z.panel and not z.regelung]
-    return _zeilen(alle, oben) + marken, bloecke
+    status = zeilen_aus(alle, oben)
+    belegt = [z for b in bloecke for z in (*b["kopf"], *b["zeilen"])]
+    return status + _label_zeilen(status + belegt, marken), bloecke
 
 
 def _zirkulation_mit_wirkung(
@@ -129,6 +138,50 @@ def _geraete(anlage: dict[str, Any]) -> list[dict[str, str]]:
     ]
 
 
+def _verlauf_rang(eintrag: dict[str, Any]) -> int:
+    """Die Stelle einer Linie in `VERLAUF`; die letzte ist die Außentemperatur."""
+    return next(
+        nummer
+        for nummer, (muster, schluessel) in enumerate(zip(VERLAUF, VERLAUF_SCHLUESSEL, strict=True))
+        if trifft(eintrag, (muster,), schluessel)
+    )
+
+
+def _reihum(je_teil: list[list[dict[str, Any]]], aussen: str | None) -> list[str]:
+    """Die Linien in der Folge, in der sie einen Platz bekommen: je Runde eine je Anlagenteil.
+
+    Die Außentemperatur gilt der ganzen Anlage: Eine steht vorn, weitere kommen zuletzt. Ein
+    Einsteller trägt oft denselben Namen wie der Wert, den er begrenzt; er bekommt keinen Platz.
+    """
+    gruppen, draussen = [], []
+    for linien in je_teil:
+        rang = {e["entity_id"]: _verlauf_rang(e) for e in linien if e["bereich"] == "sensor"}
+        gruppen.append(
+            sorted((k for k in rang if rang[k] < len(VERLAUF) - 1), key=rang.__getitem__)
+        )
+        draussen += [k for k in rang if rang[k] == len(VERLAUF) - 1]
+    draussen.sort(key=lambda k: k != aussen)
+    runden = [k for runde in zip_longest(*gruppen) for k in runde if k]
+    return [*draussen[:1], *runden, *draussen[1:]]
+
+
+def _verlauf(anlage: dict[str, Any], aussen: str | None) -> list[str]:
+    """Die Linien, mit denen der Verlauf beginnt, in der Folge der Anlage."""
+    je_teil = [
+        [
+            e
+            for e in teil["entitaeten"]
+            if e["kategorie"] is None and trifft(e, VERLAUF, *VERLAUF_SCHLUESSEL)
+        ]
+        for teil in anlage["teile"]
+    ]
+    kennungen = [e["entity_id"] for linien in je_teil for e in linien]
+    if len(kennungen) <= VERLAUF_MAX:
+        return kennungen
+    gewaehlt = set(_reihum(je_teil, aussen)[:VERLAUF_MAX])
+    return [k for k in kennungen if k in gewaehlt]
+
+
 def anlage_daten(
     anlage: dict[str, Any],
     aussen_gewaehlt: str | None = None,
@@ -152,6 +205,7 @@ def anlage_daten(
         or aussen_gewaehlt
     )
     status, erzeuger = systemstatus(anlage, marken_status)
+    im_block = {z["entity"] for b in erzeuger for z in (*b["kopf"], *b["zeilen"])}
     bedienung = steuerung(anlage)
     programme = zeitprogramme(anlage)
     nutzdaten = {
@@ -179,7 +233,9 @@ def anlage_daten(
         # Abschnitt „Regelung“ unter den Erzeugern; das Panel trägt die Automatik ein.
         "regelung": regelung(anlage),
         "heizkreise": uebersicht.heizkreise(anlage),
-        "warmwasser": _zirkulation_mit_wirkung(warmwasser_zeilen(anlage["teile"]), programme),
+        "warmwasser": _zirkulation_mit_wirkung(
+            warmwasser_zeilen(anlage["teile"], im_block), programme
+        ),
         "stoerungen": uebersicht.stoerungen(anlage),
         "kesselzustand": kesselzustand(anlage),
         "stoerspeicher": steuerungsentitaet(anlage, "stoerspeicher"),
@@ -188,20 +244,17 @@ def anlage_daten(
         "schnellzugriff": (tasten := uebersicht.schnellzugriff(anlage, alle)),
         # Gewählte Tasten mit abgeschalteter Entität: Sie bleiben in der Wahl, gezeigt nur im Bearbeiten.
         "schnellzugriff_ruhend": uebersicht.schnellzugriff_ruhend(anlage, tasten),
-        # Nur Messwerte: Ein Einsteller trägt oft denselben Namen wie der
-        # Wert, den er begrenzt, und gehört nicht als Linie in den Verlauf.
-        "verlauf": [
-            e["entity_id"]
-            for e in alle
-            if e["kategorie"] is None and trifft(e, VERLAUF, *VERLAUF_SCHLUESSEL)
-        ][:VERLAUF_MAX],
+        "verlauf": _verlauf(anlage, aussen),
         # Alles, was sich sonst noch als Linie eignet – in der Ansicht
         # dazuwaehlbar.
-        "verlauf_moeglich": [
-            {"entity": e["entity_id"], "titel": e["name"]}
-            for e in alle
-            if e["kategorie"] is None and e["bereich"] == "sensor"
-        ],
+        "verlauf_moeglich": anlagenteil_bei_gleichem_titel(
+            [
+                {"entity": e["entity_id"], "titel": e["name"], "anlagenteil": teil["name"]}
+                for teil in anlage["teile"]
+                for e in teil["entitaeten"]
+                if e["kategorie"] is None and e["bereich"] == "sensor"
+            ]
+        ),
         # Bilder, Lagen und Bewegung des Schaubilds, wie die Lovelace-Karte sie bekommt.
         **schaubild_nutzdaten(anlage, buch=buch),
     }

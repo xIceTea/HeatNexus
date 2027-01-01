@@ -10,8 +10,6 @@ import asyncio
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import logging
-from pathlib import Path
-import shutil
 from types import MappingProxyType
 from typing import Any
 
@@ -39,6 +37,7 @@ from ..registrierung import (
     untereintraege,
 )
 from ..sparbestand import AUTOMATIK, aus_der_anlage
+from ..speicher import ablegen, datei_sichern
 from ..texte import woerterbuch, woerterbuch_des_eintrags
 from . import konfig as konfig_modul
 from . import lernablage, prognoseablage, ruecknahme
@@ -175,13 +174,6 @@ def _kurve_zusammenfuehren(
     return {**aenderung, "heizkurve": neu}
 
 
-def datei_sichern(pfad: str) -> None:
-    """Eine unlesbare Datei neben sich kopieren, bevor der nächste Schreibvorgang sie ersetzt."""
-    datei = Path(pfad)
-    if datei.exists():
-        shutil.copy2(datei, datei.with_name(f"{datei.name}.kaputt-{dt_util.now():%Y%m%d%H%M%S}"))
-
-
 class _AutomatikStore(Store[dict[str, Any]]):
     """Eine andere Fassung des Stores geht durch dieselbe Prüfung wie jeder Ladevorgang."""
 
@@ -209,6 +201,8 @@ class Verwaltung:
         self.prognose_fehler: dict[tuple[str, str], tuple[datetime, str]] = {}
         # Je Heizkreis eine Sperre: Zwei Änderungen zugleich rechneten sonst mit demselben alten Stand.
         self._sperren: dict[str, asyncio.Lock] = {}
+        # Heizkreise, deren Automatik gerade gelöscht wird; das Einlesen startet dort keine neue.
+        self._wird_entfernt: set[str] = set()
 
     async def laden(self) -> None:
         """Den Store einmal lesen; zwei Einträge, die zugleich starten, warten aufeinander."""
@@ -242,6 +236,18 @@ class Verwaltung:
         """Verzögert sichern; viele Läufe kurz hintereinander ergeben einen Schreibvorgang."""
         self._geplant = True
         self._store.async_delay_save(self._abzug, SPEICHER_VERZOEGERUNG_S)
+
+    @callback
+    def speichern_sofort(self) -> None:
+        """Gleich sichern, was nach einem Absturz sonst niemand mehr weiß.
+
+        `async_delay_save` hielte sich auch mit 0 an einen früher gesetzten, späteren Termin.
+        """
+        self.hass.async_create_task(self._schreiben(), "heatnexus automatik speichern")
+
+    async def _schreiben(self) -> None:
+        """Ersetzt einen wartenden Schreibvorgang, daher immer mit dem Stand aller Heizkreise."""
+        await ablegen(self._store, self._abzug())
 
     @callback
     def speichern_ruhig(self) -> None:
@@ -433,7 +439,7 @@ class Verwaltung:
             if entry.disabled_by is not None or (nach_signal and entlaedt):
                 return
             konfig = eintrag.get("konfig") or {}
-            if device_id in abgewaehlt:
+            if device_id in abgewaehlt or device_id in self._wird_entfernt:
                 continue
             if konfig.get("entry_id") == entry.entry_id and device_id not in self.laufzeiten:
                 # Eine Automatik, die nicht startet, hält weder die anderen noch den Eintrag auf.
@@ -476,6 +482,7 @@ class Verwaltung:
                 self.prognose,
                 self.speichern_ruhig,
                 self.prognose_gesichert,
+                self.speichern_sofort,
             )
             self.laufzeiten[device_id] = laufzeit
             async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry.entry_id))
@@ -522,8 +529,8 @@ class Verwaltung:
         self._abzug()
         for laufzeit in gestoppt:
             self.laufzeiten.pop(laufzeit.device_id, None)
-        await self._store.async_save(self._daten)
-        await self._prognose_store.async_save(self._prognosen_abzug())
+        await ablegen(self._store, self._daten)
+        await ablegen(self._prognose_store, self._prognosen_abzug())
 
     async def untereintrag_pruefen(self, entry: ConfigEntry) -> None:
         """Fehlt „HeatNexus Automatik“, obwohl Automatiken eingerichtet sind, hat der Nutzer sie gelöscht.
@@ -549,7 +556,7 @@ class Verwaltung:
         self._daten["heizkreise"] = {k: e for k, e in kreise.items() if k not in weg}
         for device_id in weg:
             await lernablage.entfernen(self.hass, device_id)
-        await self._store.async_save(self._daten)
+        await self._schreiben()
 
     # --- Bedienung -----------------------------------------------------------
     async def einrichten(self, entry: ConfigEntry, roh: dict[str, Any]) -> dict[str, Any]:
@@ -567,6 +574,11 @@ class Verwaltung:
             raise ValueError(
                 "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen."
             )
+        if device_id in self._daten["heizkreise"]:
+            # Eine Automatik, die nicht gestartet ist, wird ersetzt; ihr nur Warmwasser bliebe stehen.
+            await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
+            if device_id in self.laufzeiten:  # zweimal „Einrichten“ zugleich
+                raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
         self._daten["heizkreise"][device_id] = {"konfig": konfig, "zustand": {}}
         try:
             gestartet = await self._starten(entry, device_id)
@@ -598,10 +610,12 @@ class Verwaltung:
         async with self._sperre(device_id):
             aenderung = aendern(self.konfig(device_id) or {})
             if aenderung:
-                await self._einstellen(device_id, aenderung)
+                await self._einstellen(device_id, aenderung, umbenannt=True)
             return bool(aenderung)
 
-    async def _einstellen(self, device_id: str, aenderung: dict[str, Any]) -> dict[str, Any]:
+    async def _einstellen(
+        self, device_id: str, aenderung: dict[str, Any], *, umbenannt: bool = False
+    ) -> dict[str, Any]:
         eintrag = self._daten["heizkreise"].get(device_id)
         if eintrag is None:
             raise ValueError("Für diesen Heizkreis gibt es keine Automatik.")
@@ -638,7 +652,9 @@ class Verwaltung:
             except Exception as fehler:
                 gescheitert = fehler
             # Andere Räume oder anderes Wetter: Das gelernte Hausmodell passt nicht mehr.
-            if any(alt.get(k) != neu.get(k) for k in ("raeume", "raum_art", "wetter")):
+            # Eine umbenannte Entität ist dieselbe; ihre Lernstunden bleiben.
+            anders = any(alt.get(k) != neu.get(k) for k in ("raeume", "raum_art", "wetter"))
+            if anders and not umbenannt:
                 laufzeit.modell_neu_lernen()
         eintrag["konfig"] = neu
         self.speichern()
@@ -680,7 +696,11 @@ class Verwaltung:
     async def entfernen(self, device_id: str) -> None:
         """Automatik löschen: eigene Eingriffe zurücknehmen, Entitäten und Meldungen abräumen."""
         async with self._sperre(device_id):
-            await self._entfernen(device_id)
+            self._wird_entfernt.add(device_id)
+            try:
+                await self._entfernen(device_id)
+            finally:
+                self._wird_entfernt.discard(device_id)
         self._sperren.pop(device_id, None)
 
     async def _ohne_laufzeit_zuruecknehmen(self, entry: ConfigEntry, device_id: str) -> None:
@@ -718,7 +738,7 @@ class Verwaltung:
         ):
             await self._ohne_laufzeit_zuruecknehmen(entry, device_id)
         # Die Meldung einer gescheiterten Rücknahme bleibt: Der Eingriff steht noch an der Steuerung.
-        for art in ("automatik_sicherheit", "automatik_start"):
+        for art in ("automatik_nur_ww", "automatik_sicherheit", "automatik_start"):
             ir.async_delete_issue(self.hass, DOMAIN, hinweis_kennung(art, device_id))
         await lernablage.entfernen(self.hass, device_id)
         entry_id = ((self._daten["heizkreise"].pop(device_id, None) or {}).get("konfig") or {}).get(
@@ -735,4 +755,4 @@ class Verwaltung:
         if entry_id and not self.kennungen(entry_id):
             self._system_entfernen(entry_id)
             async_dispatcher_send(self.hass, SIGNAL_NEU.format(entry_id))
-        await self._store.async_save(self._daten)
+        await self._schreiben()

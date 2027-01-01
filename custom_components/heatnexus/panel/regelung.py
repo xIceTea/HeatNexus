@@ -38,7 +38,7 @@ def regelung(anlage: dict[str, Any]) -> dict[str, Any]:
     """Was die Anlage selbst zur Regelung beiträgt; die Automatik trägt erst das Panel ein."""
     erzeuger = erzeuger_von(anlage["teile"])
     alle = [e for teil in anlage["teile"] for e in teil["entitaeten"]]
-    vorlage = tuple(z.zeile for z in GEMEINSAM if z.panel and z.regelung)
+    vorlage = [z for z in GEMEINSAM if z.panel and z.regelung]
     return {
         "hybrid": _hybridmanager(anlage, erzeuger),
         "zeilen": zeilen_aus(alle, vorlage),

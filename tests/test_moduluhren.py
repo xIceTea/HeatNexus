@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -39,8 +40,10 @@ def hinweise(moduluhren, monkeypatch):
     return protokoll
 
 
-def _zeit(moduluhren):
-    return JETZT.replace(tzinfo=moduluhren.dt_util.get_default_time_zone())
+def _zeit():
+    from homeassistant.util import dt as dt_util
+
+    return JETZT.replace(tzinfo=dt_util.get_default_time_zone())
 
 
 def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
@@ -51,11 +54,11 @@ def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
         werte[f"{praefix}/2/72/0"] = uhrzeit
     gefragt: list[str] = []
 
-    async def _datapoint_lesen(oid):
+    async def datapoint_vom_bus(oid):
         gefragt.append(oid)
         return {"value": werte[oid]}, 200
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         gefragt.append(url)
         return intervall
 
@@ -64,7 +67,7 @@ def _client(uhren: dict[str, str], touch=False, intervall=(None, 404)):
         oids=set(werte),
         ist_touch=touch,
         _get=_get,
-        _datapoint_lesen=_datapoint_lesen,
+        datapoint_vom_bus=datapoint_vom_bus,
         _wert_oder_none=lambda w: None if w in (None, "-.-", "") else str(w),
         gefragt=gefragt,
     )
@@ -82,13 +85,13 @@ def _daten():
 
 async def _pruefen(moduluhren, pruefung, client, daten=None, takt=0.0):
     await pruefung.pruefen(
-        None,
+        MagicMock(),
         "eintrag1",
         "anlage",
         "Heizhaus",
         client,
         daten or _daten(),
-        jetzt=_zeit(moduluhren),
+        jetzt=_zeit(),
         takt=takt,
     )
 
@@ -138,10 +141,10 @@ async def test_tage_stehen_vor_den_stunden(moduluhren, hinweise):
     client = _client({KESSEL: "21:03"})
     client_werte = {f"{KESSEL}/2/70/0": "01.10.2026", f"{KESSEL}/2/72/0": "23:03"}
 
-    async def _datapoint_lesen(oid):
+    async def datapoint_vom_bus(oid):
         return {"value": client_werte[oid]}, 200
 
-    client._datapoint_lesen = _datapoint_lesen
+    client.datapoint_vom_bus = datapoint_vom_bus
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
 
     ((_, rest),) = hinweise["angelegt"]
@@ -161,23 +164,25 @@ async def test_gelesen_wird_erst_wieder_nach_dem_takt(moduluhren, hinweise):
     assert len(client.gefragt) == 4
 
 
-async def test_werte_aus_dem_abruf_kosten_keine_anfrage(moduluhren, hinweise):
+async def test_ein_alter_wert_aus_dem_abruf_gilt_nicht_als_falsche_uhr(moduluhren, hinweise):
+    """Der Abruf liest die Uhrzeit selten; geprüft wird deshalb die frisch gelesene."""
     client = _client({KESSEL: "21:03"})
     daten = _daten()
-    daten["oids"] = {f"{KESSEL}/2/70/0": "13.12.2026", f"{KESSEL}/2/72/0": "21:03"}
+    daten["oids"] = {f"{KESSEL}/2/70/0": "13.12.2026", f"{KESSEL}/2/72/0": "20:46"}
 
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client, daten)
-    assert client.gefragt == []
+    assert hinweise["angelegt"] == []
+    assert len(hinweise["geloescht"]) == 1
 
 
 async def test_ohne_lesbare_uhr_bleibt_der_hinweis_wie_er_ist(moduluhren, hinweise):
     """Eine Uhr auf 00.00.0000 ist nicht gestellt, kein Beleg für eine richtige Zeit."""
     client = _client({KESSEL: "00:00"})
 
-    async def _datapoint_lesen(oid):
+    async def datapoint_vom_bus(oid):
         return {"value": "00.00.0000" if oid.endswith("2/70/0") else "00:00"}, 200
 
-    client._datapoint_lesen = _datapoint_lesen
+    client.datapoint_vom_bus = datapoint_vom_bus
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
 
     assert hinweise == {"angelegt": [], "geloescht": []}
@@ -186,10 +191,10 @@ async def test_ohne_lesbare_uhr_bleibt_der_hinweis_wie_er_ist(moduluhren, hinwei
 async def test_ein_lesefehler_haelt_den_abruf_nicht_auf(moduluhren, hinweise):
     client = _client({KESSEL: "21:03"})
 
-    async def _datapoint_lesen(oid):
+    async def datapoint_vom_bus(oid):
         raise OSError("weg")
 
-    client._datapoint_lesen = _datapoint_lesen
+    client.datapoint_vom_bus = datapoint_vom_bus
     await _pruefen(moduluhren, moduluhren.Uhrenpruefung(), client)
 
     assert hinweise == {"angelegt": [], "geloescht": []}

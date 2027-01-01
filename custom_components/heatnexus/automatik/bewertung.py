@@ -11,7 +11,7 @@ from typing import Any
 
 from .profile import Werte
 from .regel import (
-    ABSENKBETRIEB,
+    KREIS_RUHT,
     PAUSE_SONNE_PLUS,
     PROGRAMMWAHL,
     SAISON_RAUM_K,
@@ -21,11 +21,12 @@ from .regel import (
     Gedaechtnis,
     Lage,
     Zustand,
-    bald_aus,
-    bald_schwelle,
+    absenkgrenze,
     grenze,
+    pause_haengt_am_abschalten,
     raeume_zum_ziel,
     sonne_im_fenster,
+    tagesmittel_mild,
 )
 
 # Bei einem Eingriff: die Anlässe, von denen einer ihn auslöst, und die Bedingungen, die ihn zulassen.
@@ -48,6 +49,7 @@ REIHE = (
     "prognose",
     "fenster",
     "programmwahl",
+    "absenkgrenze",
     "betriebsart",
     "beginn",
     "raeume",
@@ -91,11 +93,14 @@ def _ueber(wert: float | None, schwelle: float, gleich: bool = False) -> bool:
     return wert >= schwelle if gleich else wert > schwelle
 
 
-def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
+def _temperaturen(lage: Lage, w: Werte, zustand: Zustand) -> list[Bewertung]:
     heizgrenze = grenze(lage, w)
     oben = heizgrenze + w.hysterese
     prognose = min(lage.at_prognose) if lage.at_prognose else None
-    bald = bald_schwelle(lage, w) + w.hysterese
+    # Nur Warmwasser misst heute und morgen, die Heizpause den heutigen Tag.
+    mittel, mild_ab = (
+        tagesmittel_mild(lage, w) if zustand is Zustand.NUR_WW else (lage.mittel_heute, heizgrenze)
+    )
     return [
         Bewertung(
             "at_gedaempft",
@@ -106,12 +111,19 @@ def _temperaturen(lage: Lage, w: Werte) -> list[Bewertung]:
         ),
         Bewertung(
             "tagesmittel",
-            _ueber(lage.mittel_heute, heizgrenze, gleich=True),
-            _rund(lage.mittel_heute),
-            _rund(heizgrenze),
+            _ueber(mittel, mild_ab, gleich=True),
+            _rund(mittel),
+            _rund(mild_ab),
             "°C",
         ),
-        Bewertung("at_prognose", bald_aus(lage, w) is not None, _rund(prognose), _rund(bald), "°C"),
+        # Ruht der Kreis, beginnt trotzdem keine Pause daraus; das sagt „betriebsart“.
+        Bewertung(
+            "at_prognose",
+            _ueber(prognose, oben, gleich=True),
+            _rund(prognose),
+            _rund(oben),
+            "°C",
+        ),
     ]
 
 
@@ -124,10 +136,21 @@ def _schwellen(zustand: Zustand, w: Werte) -> tuple[float, float]:
     return w.sonnenquote, -SONNE_RAUM_K
 
 
+def _absenkgrenze(lage: Lage, g: Gedaechtnis, w: Werte) -> list[Bewertung]:
+    """Nur wenn eine Heizpause allein daran scheitert, dass die Steuerung den Kreis nicht abschaltet."""
+    if not pause_haengt_am_abschalten(lage, g, w):
+        return []
+    if (ab := absenkgrenze(lage)) is None:
+        return [Bewertung("absenkgrenze", False)]
+    return [Bewertung("absenkgrenze", False, _rund(lage.at_steuerung), _rund(ab), "°C")]
+
+
 def _messen(
     lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand, wartet: bool
 ) -> list[Bewertung]:
     _, abstand = raeume_zum_ziel(lage, g)
+    # Sind alle Thermostate aus, rechnet die Regel mit „am Ziel“; kein Raum hält den Eingriff auf.
+    alle_aus = not lage.raeume and lage.raum is not None
     quote = lage.sonnenquote
     sonne_ab, raum_ab = _schwellen(zustand, w)
     return [
@@ -146,18 +169,26 @@ def _messen(
             "min",
             quelle=lage.vorrang_name,
         ),
-        Bewertung("raeume", _ueber(abstand, raum_ab, gleich=True), _rund(abstand), raum_ab, "K"),
+        Bewertung(
+            "raeume",
+            alle_aus or _ueber(abstand, raum_ab, gleich=True),
+            _rund(abstand),
+            raum_ab,
+            "K",
+        ),
         Bewertung("thermostate", lage.ruhig is not False),
-        *_temperaturen(lage, w),
+        *_temperaturen(lage, w, zustand),
         Bewertung("programmwahl", lage.betriebswahl in PROGRAMMWAHL, lage.betriebswahl),
         Bewertung(
             "betriebsart",
-            lage.betriebsart != ABSENKBETRIEB and lage.betriebsart not in SONDERBETRIEB,
+            lage.betriebsart not in KREIS_RUHT and lage.betriebsart not in SONDERBETRIEB,
             lage.betriebsart,
         ),
-        Bewertung("abwesend", lage.abwesend),
+        # `None`: Die Absenkung läuft weiter, obwohl der Stand einer Person fehlt.
+        Bewertung("abwesend", lage.abwesend is not False),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
+        *_absenkgrenze(lage, g, w),
         *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),
     ]
 
@@ -192,6 +223,10 @@ def bewerten(
             replace(b, entscheidend=_traegt(b, anlaesse, bedingungen, anlass)) for b in liste
         )
     offen = {b.name for b in liste if not b.erfuellt}
+    if zustand is Zustand.PAUSIERT:
+        offen = set()  # Der Handeingriff entscheidet, keine der Bedingungen.
+    elif not w.sonnentag:
+        offen -= {"beginn", "sonne"}
     erste = next((name for name in REIHE if name in offen), None)
     return tuple(replace(b, entscheidend=b.name == erste) for b in liste)
 

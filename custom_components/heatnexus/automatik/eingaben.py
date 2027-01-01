@@ -8,7 +8,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 import math
 from typing import Any, NamedTuple
 
@@ -40,6 +40,11 @@ def raumwert(werte: list[float | None], art: str) -> float | None:
     return min(gueltig) if art == "minimum" else sum(gueltig) / len(gueltig)
 
 
+# Was ein Raumfühler und ein Außenfühler messen können; 85 und −127 °C sind Fehlerwerte üblicher Fühler.
+RAUM_BEREICH = (-30.0, 50.0)
+AUSSEN_BEREICH = (-50.0, 60.0)
+
+
 class Messung(NamedTuple):
     """Ein Raum: Ist, eigenes Ziel und ob er Wärme anfordert."""
 
@@ -61,6 +66,12 @@ def zahl(wert: Any) -> float | None:
     return zahl if math.isfinite(zahl) else None
 
 
+def temperatur(wert: Any, bereich: tuple[float, float]) -> float | None:
+    """Eine Temperatur innerhalb dessen, was der Fühler messen kann; sonst nichts."""
+    grad = zahl(wert)
+    return grad if grad is not None and bereich[0] <= grad <= bereich[1] else None
+
+
 def ist_thermostat(entity_id: str) -> bool:
     """Ob ein Raum eine Klima-Entität ist, die Ist, Ziel und Anforderung kennt."""
     return entity_id.startswith("climate.")
@@ -76,6 +87,19 @@ def eigene_ziele(konfig: Mapping[str, Any]) -> bool:
     return hat_thermostat(konfig["raeume"]) or konfig.get("raum_ziel") is not None
 
 
+def waermeanforderung(attribute: Mapping[str, Any]) -> float | None:
+    """Anforderung eines Thermostats in Prozent; ohne Prozentwert 0 oder 100 nach `hvac_action`.
+
+    tado meldet unter `heating_power` Prozent, Better Thermostat die Aufheizrate in °C je Minute,
+    immer über 0 und unter 1. Ein solcher Wert sagt nichts über die Anforderung.
+    """
+    prozent = zahl(attribute.get("heating_power"))
+    if prozent is not None and not 0 < prozent < 1:
+        return prozent
+    aktion = attribute.get("hvac_action")
+    return None if aktion is None else (100.0 if aktion == "heating" else 0.0)
+
+
 def messmerkmal(entity_id: str) -> str | None:
     """Wo der Messwert eines Raums steht: im Zustand, beim Thermostat in einem Attribut."""
     return "current_temperature" if ist_thermostat(entity_id) else None
@@ -84,8 +108,13 @@ def messmerkmal(entity_id: str) -> str | None:
 def raum_messung(entity_id: str, zustand: str, attribute: Mapping[str, Any]) -> Messung | None:
     """Ist, eigenes Ziel und Wärmeanforderung eines Raums; ein Sensor kennt nur den Ist-Wert."""
     if (merkmal := messmerkmal(entity_id)) is None:
-        return None if (ist := zahl(zustand)) is None else Messung(ist, None, None)
-    if zustand in NICHT_ERREICHBAR or (ist := zahl(attribute.get(merkmal))) is None:
+        return (
+            None if (ist := temperatur(zustand, RAUM_BEREICH)) is None else Messung(ist, None, None)
+        )
+    if (
+        zustand in NICHT_ERREICHBAR
+        or (ist := temperatur(attribute.get(merkmal), RAUM_BEREICH)) is None
+    ):
         return None
     if zustand == "off":
         return Messung(ist, None, False, aus=True)
@@ -118,7 +147,8 @@ def lauf_fortschreiben(lauf: Lauf, jetzt: datetime, laeuft: bool) -> Lauf:
 
 def lauf_minuten(lauf: Lauf, jetzt: datetime) -> float:
     """Minuten des Tages bis `jetzt`, der laufende Abschnitt eingerechnet."""
-    offen = (jetzt - lauf.seit).total_seconds() / 60 if lauf.seit is not None else 0.0
+    # Über Zeitstempel: Bei gleicher Zone rechnet Python mit der Wanduhr, falsch zur Umstellung.
+    offen = (jetzt.timestamp() - lauf.seit.timestamp()) / 60 if lauf.seit is not None else 0.0
     return lauf.minuten + max(offen, 0.0)
 
 
@@ -199,10 +229,46 @@ def minimum_bis_morgen(
     return min(werte) if werte else None
 
 
+# Manche Wetterdienste liefern nur jede dritte Stunde; eine längere Lücke sagt nichts über die Zeit dazwischen.
+LUECKE_HOECHSTENS = timedelta(hours=3)
+
+
+def nach_minuten(zeit: datetime, minuten: float) -> datetime:
+    """`minuten` echte Minuten nach `zeit`; über UTC, so zählt eine Zeitumstellung nicht mit."""
+    return (zeit.astimezone(UTC) + timedelta(minutes=minuten)).astimezone(zeit.tzinfo)
+
+
+def stunden_ueberbruecken(
+    stunden: Iterable[tuple[datetime, float | None]],
+) -> list[tuple[datetime, float]]:
+    """Die Stundenwerte nach der Zeit; Lücken bis drei Stunden füllt die Gerade zwischen den Nachbarn."""
+    bekannt = sorted((zeit.timestamp(), zeit, wert) for zeit, wert in stunden if wert is not None)
+    voll: list[tuple[datetime, float]] = []
+    for i, (stempel, zeit, wert) in enumerate(bekannt):
+        voll.append((zeit, float(wert)))
+        if i + 1 == len(bekannt):
+            break
+        spanne = timedelta(seconds=bekannt[i + 1][0] - stempel)
+        if spanne > LUECKE_HOECHSTENS:
+            continue
+        for schritt in range(1, math.ceil(spanne / timedelta(hours=1))):
+            dazwischen = nach_minuten(zeit, 60 * schritt)
+            anteil = timedelta(hours=schritt) / spanne
+            voll.append((dazwischen, wert + (bekannt[i + 1][2] - wert) * anteil))
+    return voll
+
+
+# Der größte übliche Schritt eines Fühlers; so viel fällt die Anzeige auch ohne offenes Fenster.
+STURZ_MINDESTENS_K = 0.5
+
+
 def temperatursturz(
     verlauf: list[tuple[float, float]], schwelle_k_je_h: float, fenster_s: float = 600.0
 ) -> bool:
-    """Ob der Raum im Zeitfenster schneller fällt als die Schwelle; `verlauf` aufsteigend."""
+    """Ob der Raum im Zeitfenster schneller fällt als die Schwelle; `verlauf` aufsteigend.
+
+    Ein einzelner Schritt eines groben Fühlers zählt nicht: Der Abfall muss größer sein als 0,5 K.
+    """
     if len(verlauf) < 2:
         return False
     ende_zeit, ende_wert = verlauf[-1]
@@ -212,7 +278,8 @@ def temperatursturz(
             continue
         if dauer < 60:
             return False
-        return (wert - ende_wert) / dauer * 3600.0 >= schwelle_k_je_h
+        abfall = round(wert - ende_wert, 3)
+        return abfall > STURZ_MINDESTENS_K and abfall / dauer * 3600.0 >= schwelle_k_je_h
     return False
 
 

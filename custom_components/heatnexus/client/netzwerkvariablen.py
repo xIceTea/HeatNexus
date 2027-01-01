@@ -74,6 +74,8 @@ class NetzwerkvariablenMixin:
         for menu_id, items in zip(ebenen, gelesen, strict=True):
             if isinstance(items, BaseException):
                 self._ebene_ohne_antwort(prefix, menu_id, items)
+                # Was der Adressraum vorher führte, bleibt bekannt.
+                self._wurzel_ueberbrueckt.add(prefix)
                 continue
             for item in items:
                 self._nv_deskriptor(prefix, menu_id, item, ziel_prefix, ziel_name, ziel_typ)
@@ -165,13 +167,17 @@ class NetzwerkvariablenMixin:
                 # „MB6611 LOP". Fehlt auch die, bleibt die Knotennummer – sie
                 # ist wenigstens wahr, während „Bedienteil" bei jedem zweiten
                 # Busgerät danebenläge.
-                device_name=ziel_name
-                or self.werksbezeichnung.get(knoten)
-                or texte.Woerterbuch(self.sprache)("Knoten {knoten}").replace("{knoten}", knoten),
+                device_name=ziel_name or self._knotenname(knoten),
                 fct_type=ziel_typ if ziel_prefix else FCT_NV,
             )
         )
         self.oids.add(oid)
+
+    def _knotenname(self, knoten: str) -> str:
+        """Die Werksbezeichnung des Bausteins; ohne sie die Knotennummer."""
+        return self.werksbezeichnung.get(knoten) or texte.Woerterbuch(self.sprache)(
+            "Knoten {knoten}"
+        ).replace("{knoten}", knoten)
 
     def _kessel_am_bus(
         self,
@@ -211,7 +217,7 @@ class NetzwerkvariablenMixin:
                     nv_name=item.get("nvName"),
                     device_id=self._geraetekennung(ziel_prefix or prefix),
                     alt_device_id=self._alte_kennung(ziel_prefix or prefix),
-                    device_name=ziel_name or self.werksbezeichnung.get(knoten),
+                    device_name=ziel_name or self._knotenname(knoten),
                     fct_type=ziel_typ if ziel_prefix else FCT_NV,
                 )
             )
@@ -256,7 +262,11 @@ class NetzwerkvariablenMixin:
         if not nv:
             return
         werte = await self.fetch_oids(list({d["oid"] for d in nv}))
-        ohne_fuehler = {d["oid"] for d in nv if lon_ungueltig(werte.get(d["oid"]))}
+        ohne_fuehler = {
+            d["oid"]
+            for d in nv
+            if lon_ungueltig(werte.get(d["oid"]), d.get("type") == "temperature", defekt=False)
+        }
         ohne_kessel = self._kessel_am_bus_pruefen(werte)
         if not ohne_fuehler and not ohne_kessel:
             return

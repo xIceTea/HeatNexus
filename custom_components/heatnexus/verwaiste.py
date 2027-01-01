@@ -7,6 +7,7 @@ sofort, entfernt erst auf Ansage: Löschen kostet Name, Bereich und Verlauf.
 
 from __future__ import annotations
 
+from collections.abc import Container
 import logging
 import re
 
@@ -18,6 +19,8 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import waermequelle
 from .const import DOMAIN
+from .erkennungsstand import ausstehend
+from .hinweise import eintragsbezug
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -172,9 +175,9 @@ def finden(
     """Einträge, deren Kennung fehlt oder in einer anderen Domäne steht.
 
     Der Plattformwechsel eines Datenpunkts lässt die alte Zeile stehen. Was der
-    Nutzer behalten will, zählt nur mit `behaltene=True`.
+    Nutzer behalten will oder ohne Hinweis ruht, zählt nur mit `behaltene=True`.
     """
-    if not coordinators or not abzug_steht(coordinators):
+    if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
         return []
     from .automatik.verwaltung import AUTOMATIK_MARKE, verwaltung_holen
 
@@ -187,7 +190,7 @@ def finden(
         # Ohne gelesenen Store ist eine Automatik unbekannt, nicht verwaist.
         if not geladen and AUTOMATIK_MARKE in eintrag.unique_id:
             continue
-        if not behaltene and behalten(eintrag):
+        if not behaltene and ohne_hinweis(eintrag, bekannt):
             continue
         if eintrag.unique_id not in bekannt:
             verwaist.append(eintrag)
@@ -201,6 +204,20 @@ def finden(
 def behalten(eintrag: er.RegistryEntry) -> bool:
     """Ob der Nutzer die Entität ohne Datenpunkt behalten will."""
     return bool(eintrag.options.get(DOMAIN, {}).get(BEHALTEN))
+
+
+def zuwachs_quelle(unique_id: str | None) -> str | None:
+    """Kennung des Werts, zu dem „heute“ oder „seit Start“ gehört, sonst None."""
+    quelle, _, zuwachs = (unique_id or "").rpartition("-")
+    return quelle if zuwachs in ("heute", "start") else None
+
+
+def ohne_hinweis(eintrag: er.RegistryEntry, bekannt: Container[str]) -> bool:
+    """Ob eine Waise ruht, ohne dass der Hinweis sie zählt.
+
+    Zählt ein Wert nicht mehr, entfallen „heute“ und „seit Start“; der Wert selbst kommt weiter.
+    """
+    return behalten(eintrag) or zuwachs_quelle(eintrag.unique_id) in bekannt
 
 
 @callback
@@ -247,12 +264,14 @@ def geraet_entfernbar(
 ) -> bool:
     """Ob der Nutzer das Gerät löschen darf: Die Anlage meldet nichts mehr, was daran hängt.
 
-    Vor dem Vollabzug bleibt jedes Gerät. Ein Baustein, der nur schweigt,
-    sähe sonst aus wie ein entfernter.
+    Vor dem Vollabzug und solange eine Steuerung aussteht, bleibt jedes Gerät.
+    Ein Baustein, der nur schweigt, sähe sonst aus wie ein entfernter.
     """
     from .automatik.verwaltung import verwaltung_holen
 
-    if not coordinators or not abzug_steht(coordinators) or not verwaltung_holen(hass).geladen:
+    if not coordinators or ausstehend(entry) or not abzug_steht(coordinators):
+        return False
+    if not verwaltung_holen(hass).geladen:
         return False
     eigene = {wert for bereich, wert in geraet.identifiers if bereich == DOMAIN}
     if not eigene or eigene & _bestehende_geraete(entry, coordinators):
@@ -296,6 +315,7 @@ def hinweis_pflegen(hass: HomeAssistant, entry: ConfigEntry, anzahl: int) -> Non
         translation_key=SCHLUESSEL,
         translation_placeholders={"anzahl": str(anzahl)},
         data={"entry_id": entry.entry_id},
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 

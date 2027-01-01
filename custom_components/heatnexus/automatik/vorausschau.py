@@ -345,7 +345,11 @@ class VorausschauMixin:
         heizen = zustaende.get(heizer, [])
         return Reihen(
             [nachladen.raumreihe(zustaende, r, luecken=True) for r in k["raeume"]],
-            nachladen.zeitreihe(zustaende.get(aussen, []), luecken=True) if aussen else [],
+            nachladen.zeitreihe(
+                zustaende.get(aussen, []), luecken=True, bereich=eingaben.AUSSEN_BEREICH
+            )
+            if aussen
+            else [],
             _schaltreihe(heizen) if art == "pumpe" else nachladen.zeitreihe(heizen, luecken=True),
             nachladen.zeitreihe(wetter, "cloud_coverage", luecken=True),
             tuple(_schaltreihe(zustaende.get(kennung, [])) for kennung in fremd),
@@ -488,6 +492,11 @@ class VorausschauMixin:
                 return (daten.get("objects") or {}).get(oid)
         return None
 
+    def _tagessoll(self, betriebswahl: int | None, jetzt: datetime) -> float | None:
+        """Der höchste Raumsoll des Zeitprogramms heute und morgen, wie ihn `1/1` dann zeigt."""
+        soll = zeitprogramm.hoechster_soll(self._zeitprogramm(betriebswahl), jetzt)
+        return None if soll is None else soll + self._behaglichkeit()
+
     def _ziel(self, lage: regel.Lage, bloecke: Any, zeit: datetime) -> float | None:
         """Ziel einer Stunde, passend zum Raumwert: Raum minus Abweichung, wie die Regel sie rechnet.
 
@@ -543,6 +552,25 @@ class VorausschauMixin:
             lage.raum, erwartet, ziel, self.werte.spielraum_k, v.fehler
         )
 
+    def modell_steuert(self) -> bool:
+        """Ob das Hausmodell die Stufen wählt; ohne stündliche Vorhersage bleibt es bei der bisherigen Regel."""
+        return hausmodell.freigegeben(self.hausmodell) and self.stundenweise()
+
+    def sonne_gelernt(self) -> bool:
+        """Ob das Hausmodell einen Sonnengewinn kennt; aus heizfreien Nächten lernt es keinen."""
+        return self.hausmodell is None or self.hausmodell.sonne_k_h > 0
+
+    def _tagesziel_offen(self, lage: regel.Lage, bloecke: Any, jetzt: datetime) -> bool:
+        """Ob nachts nur das Nachtziel bekannt ist: bei eigenen Raumzielen oder ohne Zeitprogramm.
+
+        Bis in den Abend gerechnet, begänne damit nachts eine Pause, die am Morgen endet und den Tag sperrt.
+        """
+        if regel.absenkung_laeuft(self.gedaechtnis, jetzt):
+            return False
+        ab = lage.fruehester_beginn or lage.sonnenaufgang
+        eigene = any(ziel is not None for _, ziel in lage.raeume)
+        return (eigene or bloecke is None) and ab is not None and jetzt < ab
+
     def vorhersage_fuer(self, jetzt: datetime, lage: regel.Lage) -> vorhersage.Vorhersage | None:
         """Die Vorhersage bis zum Horizont; steuern darf sie erst mit freigegebenem Hausmodell.
 
@@ -552,6 +580,8 @@ class VorausschauMixin:
         if self.hausmodell is None or lage.raum is None:
             return None
         bloecke = self._zeitprogramm(lage.betriebswahl)
+        if self._tagesziel_offen(lage, bloecke, jetzt):
+            return None
         bis = zeitprogramm.horizont(bloecke, jetzt)
         if (eingaenge := self._eingaenge(lage, bloecke, jetzt, bis)) is None:
             return None

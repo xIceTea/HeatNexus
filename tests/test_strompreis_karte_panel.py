@@ -48,6 +48,7 @@ def karte() -> dict:
         "Zeilen am Hybridmanager",
         "Der Hinweis nennt den Abstand des Tarifs",
         "Die Taste führt zum Tarif in der Steuerung",
+        "Bei ausgeblendeter Steuerung fehlt die Taste zum Tarif",
         "Ohne Heizwert gibt es weder Linie noch Farben",
         "Ein fester Preis kommt ohne Balken",
         "Ohne Preis steht der Grund",
@@ -56,6 +57,7 @@ def karte() -> dict:
         "„Im Blick“ kann den Strompreis anheften",
         "Die Kachel zeigt Preis, Einstufung und den Tag",
         "Das Fenster zeigt dasselbe Bild",
+        "Mit norwegischen Kronen steht der Preis in Øre",
     ],
 )
 def test_karte_strompreis(karte, fall):

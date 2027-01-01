@@ -33,6 +33,25 @@ def test_jede_sprache_ist_eine_flache_zuordnung():
         assert all(isinstance(v, str) and v for v in inhalt.values()), datei.name
 
 
+def test_kein_schluessel_steht_doppelt():
+    """JSON behält still den letzten; der erste Eintrag wäre wirkungslos."""
+    doppelt: list[str] = []
+
+    def pruefen(paare: list[tuple[str, object]]) -> dict[str, object]:
+        schluessel = [k for k, _ in paare]
+        doppelt.extend(f"{datei.name}: {k}" for k in set(schluessel) if schluessel.count(k) > 1)
+        return dict(paare)
+
+    komponente = ORDNER.parent
+    for datei in (
+        *ORDNER.glob("*.json"),
+        komponente / "strings.json",
+        *(komponente / "translations").glob("*.json"),
+    ):
+        json.loads(datei.read_text(encoding="utf-8"), object_pairs_hook=pruefen)
+    assert not doppelt, sorted(doppelt)
+
+
 def test_deutsch_bleibt_ohne_woerterbuch(texte):
     """Die Quellsprache schlägt nichts nach."""
     assert texte.Woerterbuch("de")("Übersicht") == "Übersicht"
@@ -47,9 +66,7 @@ def test_englisch_uebersetzt(texte):
 
 
 @pytest.mark.parametrize("sprache", ["en", "nl"])
-@pytest.mark.parametrize(
-    ("kurz", "lang"), [("Vorrat", "Vorratsbehälter"), ("Asche", "Bis Ascheentleerung")]
-)
+@pytest.mark.parametrize(("kurz", "lang"), [("Asche", "Bis Ascheentleerung")])
 def test_badge_nennt_den_begriff_ihres_sensors(texte, sprache, kurz, lang):
     """Kurzname der Badge und Name des Sensors verwenden denselben Begriff."""
     woerter = texte.Woerterbuch(sprache)
@@ -530,6 +547,27 @@ def test_jeder_dienst_ist_in_jeder_sprache_beschrieben():
         assert vorhanden == erwartet, datei.name
 
 
+def test_nur_am_touch_schliesst_sich_die_meldung_am_bediengeraet():
+    """Das InfoWIN Plus führt seine Anzeige selbst; dort bleibt sie stehen."""
+    komponente = ORDNER.parent
+    texte = {
+        name: json.loads((komponente / name).read_text(encoding="utf-8"))["services"][
+            "stoerung_quittieren"
+        ]["description"]
+        for name in ("strings.json", *(f"translations/{s}.json" for s in ("de", "en", "nl")))
+    }
+    for sprache in ("en", "nl"):
+        for deutsch, text in json.loads(
+            (ORDNER / f"{sprache}.json").read_text(encoding="utf-8")
+        ).items():
+            if re.search(r"schließt sie sich|schließt sich", deutsch) and "Meldung" in deutsch:
+                texte[f"{sprache}: {deutsch}"] = text
+                texte[deutsch] = deutsch
+    assert len(texte) == 10
+    for stelle, text in texte.items():
+        assert "InfoWIN Touch" in text, stelle
+
+
 def _formularschritte(daten: dict):
     yield from (("config", s, v) for s, v in daten.get("config", {}).get("step", {}).items())
     yield from (("options", s, v) for s, v in daten.get("options", {}).get("step", {}).items())
@@ -736,6 +774,21 @@ def test_alte_protokolleintraege_zur_fremdwaerme_bleiben_uebersetzt(texte, sprac
     uebersetzt = texte.Woerterbuch(sprache).satz(eintrag)
     assert "Vorrang" not in uebersetzt, uebersetzt
     assert VORRANG_WORT[sprache].search(uebersetzt) is None, uebersetzt
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+@pytest.mark.parametrize(
+    "eintrag",
+    [
+        "Bis zum Horizont um 14:00 bleibt keine Stunde – zurück ins Programm.",
+        "Heizpause in Sicht (1 von 3): Sonne",
+        "Heizkurve −0,5 K am Spielraum.",
+        "Betriebswahl nicht gelesen, „Nur Warmwasser“ nicht geschrieben. HeatNexus neu laden.",
+    ],
+)
+def test_gespeicherte_protokolltexte_bleiben_uebersetzt(texte, sprache, eintrag):
+    """Das Protokoll behält den Wortlaut, mit dem es geschrieben wurde."""
+    assert texte.Woerterbuch(sprache).satz(eintrag) != eintrag
 
 
 def _json(pfad: Path):

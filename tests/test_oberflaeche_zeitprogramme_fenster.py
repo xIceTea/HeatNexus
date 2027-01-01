@@ -98,11 +98,11 @@ await abschnitt("reiter", () => {
   const karte = wurzel.querySelector(".zp-karte");
   const zeilen = karte.querySelectorAll(".zp-zeile");
   zeilen[0].ausloesen("click");
-  const offen = !!karte.querySelector(".zp-zeileneditor");
+  const offen = !!karte.querySelector(".zp-zeileneditor") || !!karte.querySelector(".zp-bearbeiten");
   const rueckmeldung = document.createElement("div");
   flaeche._zeitprogrammBearbeiten(programm, rueckmeldung);
   const dialog = wurzel.querySelector(".zp-dialog");
-  const bearbeiten = dialog && dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("betont"));
+  const bearbeiten = dialog && dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("akzent"));
   return {
     leer: !!karte.querySelector(".zp-leer"),
     tage: karte.querySelectorAll(".zp-tagname").map(text),
@@ -159,6 +159,7 @@ const SONNTAG = punkte(["08:00", 20], ["22:00", 16]);
 async function zeileAendern(vorher, nachher, tagname, neuZeichnen = true) {
   const { flaeche, aufrufe, wurzel } = bauen([HEIZEN], { "sensor.heizen": zustand("sensor.heizen", vorher) });
   wurzel.querySelectorAll(".zp-zeile").find((zeile) => text(zeile.querySelector(".zp-tagname")) === tagname).ausloesen("click");
+  wurzel.querySelector(".zp-bearbeiten").ausloesen("click");
   const feld = wurzel.querySelector(".zp-zeileneditor").querySelector(".zp-wert");
   feld.value = "19";
   feld.ausloesen("change");
@@ -203,7 +204,7 @@ async function dialogAendern(vorher, nachher) {
   const { flaeche, aufrufe, wurzel } = bauen([HEIZEN], { "sensor.heizen": zustand("sensor.heizen", vorher) });
   flaeche._zeitprogrammBearbeiten(HEIZEN, document.createElement("div"));
   const dialog = wurzel.querySelector(".zp-dialog");
-  const taste = dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("betont"));
+  const taste = dialog.querySelectorAll(".dialog-taste").find((t) => t.classList.contains("akzent"));
   taste.ausloesen("click");
   const feld = dialog.querySelector(".zp-wert");
   feld.value = "19";
@@ -279,9 +280,9 @@ def test_ein_fensterprogramm_zeigt_seine_fenster_nur_lesend(befund):
     reiter = _abschnitt(befund, "reiter")
     assert reiter["leer"] is False
     assert reiter["tage"] == ["Mo–Fr", "Sa, So"]
-    assert reiter["zeiten"][:2] == ["05:00 – 08:00", "15:00 – 22:00"]
-    assert reiter["werte"][:2] == ["Ein", "Ein"]
-    assert reiter["knopf"] == [None, None]
+    assert reiter["zeiten"][1::2] == ["05:00 – 08:00", "15:00 – 22:00"]
+    assert reiter["werte"][1::2] == ["Ein", "Ein"]
+    assert reiter["knopf"] == ["button", "button"]
     assert reiter["offen"] is False
     assert reiter["bearbeiten"] is True
 

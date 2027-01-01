@@ -89,6 +89,17 @@ def test_umstellung_an_der_anlage_wird_erkannt(m):
     assert gefunden == [("/1/15/0/3/21/0", "15.0", "anlage", "16.0")]
 
 
+@pytest.mark.parametrize("gnmn", ["2/80", "2/81", "20/112", "23/103"])
+def test_ein_weiterlaufender_gesamtzaehler_ist_keine_umstellung(m, gnmn):
+    """An manchen Kesseln sind Betriebsstunden und Anheizvorgänge ein Zahlenfeld."""
+    oid = f"/1/60/0/{gnmn}/0"
+    stand = lambda wert: {"devices": [{"type": "number", "oid": oid}], "oids": {oid: wert}}  # noqa: E731
+    u = m.Umstellungen()
+    client = SimpleNamespace(schreibvorgaenge=deque())
+    u.pruefen(client, stand("1200"), 1000.0, HEUTE)
+    assert u.pruefen(client, stand("1201"), 1300.0, HEUTE) == []
+
+
 def test_restzeit_und_messwerte_sind_keine_umstellung(m):
     u = m.Umstellungen()
     client = SimpleNamespace(schreibvorgaenge=deque())
@@ -212,3 +223,8 @@ def test_nur_was_den_kessel_abstellt_zaehlt_als_umstellung(m, adresse, herkunft,
     client = SimpleNamespace(schreibvorgaenge=[(1, 100.0, adresse, "1", herkunft)])
     erwartet = timedelta(seconds=20) if zaehlt else None
     assert m.zuletzt_gestellt(client, "/1/60/0", 120.0) == erwartet
+
+
+def test_die_aufheizrate_von_better_thermostat_ist_keine_anforderung(m):
+    attribute = {"heating_power": 0.03, "hvac_action": "heating"}
+    assert m.anforderung("climate.a", "heat", attribute) == 100.0

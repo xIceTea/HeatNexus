@@ -34,7 +34,7 @@ def test_waermespeicher_bleibt_ohne_wert_bis_das_modell_freigegeben_ist(haus):
     modell = {"auskuehlzeit_h": 8.5, "status": "beobachtet", "vergleiche": 1, "tage": 14}
     befund = haus.waermespeicher(modell, raum=21.0, aussen=5.0)
     assert (befund.status, befund.wert) == ("sammelt", None)
-    assert (befund.angaben["vergleiche"], befund.angaben["tage"]) == (1, 14)
+    assert befund.angaben["tage"] == 14
 
 
 def test_waermespeicher_ohne_modell(haus):
@@ -48,5 +48,8 @@ def test_waermespeicher_nennt_wie_viele_vergleichstage_die_freigabe_braucht(haus
     modell = {"status": "beobachtet", "auskuehlzeit_h": 40.0, "vergleiche": 1, "tage": 13}
     befund = haus.waermespeicher(modell, raum=21.0, aussen=5.0)
     assert befund.status == "sammelt"
-    assert befund.angaben["vergleiche"] == 1
-    assert befund.angaben["noetig"] == hausmodell.FREIGABE_TAGE
+    assert befund.fortschritt == {
+        "stand": 1,
+        "ziel": hausmodell.FREIGABE_TAGE,
+        "art": "vergleichstage",
+    }

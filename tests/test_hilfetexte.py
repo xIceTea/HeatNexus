@@ -134,6 +134,26 @@ def test_erklaerungen_und_suchwoerter_stehen_in_jeder_sprache(hilfe, karten, spr
     assert sorted(t for t in texte | suchwoerter if t not in woerter) == []
 
 
+@pytest.mark.parametrize(
+    ("sprache", "begriffe"),
+    [
+        ("de", ("Zählerstand", "nachtragen", "rückgängig", "Sondereinstellungen")),
+        ("en", ("counter reading", "restore", "undo", "special settings")),
+        ("nl", ("tellerstand", "aanvullen", "ongedaan maken", "speciale instellingen")),
+    ],
+)
+def test_das_nachtragen_ist_unter_zaehlerstaende_zu_finden(karten, sprache, begriffe):
+    """Die Wörter der Oberfläche stehen als Suchwörter da, die Erklärung nennt den Ort."""
+    worte = next(w for m, w in _konstante("SUCHWOERTER") if re.search(m, "zählerstände"))
+    text, ort = karten["Zählerstände"], "Sondereinstellungen"
+    if sprache != "de":
+        datei = PANEL.parent / "sprachen" / f"{sprache}.json"
+        woerter = json.loads(datei.read_text(encoding="utf-8"))
+        worte, text, ort = woerter[worte], woerter[text], woerter[ort]
+    assert [b for b in begriffe if b.lower() not in worte.lower()] == []
+    assert ort in text
+
+
 def test_suchwoerter_nennen_nur_vorhandene_erklaerungen(hilfe, karten):
     """Ein Muster ohne passende Erklärung wäre tot."""
     muster = [e[0] for e in hilfe]

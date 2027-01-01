@@ -28,7 +28,7 @@ export const RASTER = `
     grid-template-columns: var(--raster-spalten, repeat(auto-fill, minmax(var(--raster-spalte, 320px), 1fr)));
     align-items: stretch;
   }
-  .raster > * { grid-column: span var(--breite, 1); min-width: 0; }
+  .raster > * { grid-column: span min(var(--breite, 1), var(--raster-passt, 4)); min-width: 0; }
   .raster > .voll { grid-column: 1 / -1; }
   /* Der Inhalt bleibt oben, auch wenn die Karte für die Zeile mitwächst. */
   .karte { display: flex; flex-direction: column; }
@@ -37,4 +37,14 @@ export const RASTER = `
     .raster { grid-template-columns: minmax(0, 1fr); }
     .raster > * { grid-column: auto; }
   }
+  /* Die Übersicht stapelt kurze Karten. Plätze und Zeilenhöhen rechnet
+     "stapeln" in ordnung.js; der Abstand steckt dort in den Zeilen. */
+  @media (min-width: 1181px) {
+    .raster.gestapelt {
+      position: relative; row-gap: 0;
+      grid-template-columns: repeat(var(--stapel-spalten), minmax(0, 1fr)); grid-template-rows: var(--stapel-zeilen);
+    }
+    .raster.gestapelt > * { grid-area: var(--stapel-platz); }
+  }
+  .raster.misst > * { align-self: start; }
 `;

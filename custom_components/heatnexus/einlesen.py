@@ -7,20 +7,44 @@ Erkennungsstand ab und meldet, wenn alle Anlagen durch sind.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable, Iterable
 from functools import partial
 import logging
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_MELDUNG_EINLESEN, DOMAIN, SIGNAL_NEUE_ENTITAETEN
-from .erkennungsstand import laufzeitdaten, stumme_teile_melden, umfang_der_anlage
+from .befund.laufzeit import befund_holen
+from .const import (
+    AUSSTEHEND_PAUSE,
+    BACKOFF_MAX,
+    CONF_LABEL,
+    CONF_MELDUNG_EINLESEN,
+    DOMAIN,
+    SIGNAL_NEUE_ENTITAETEN,
+)
+from .coordinator import stoerung_melden
+from .entity import steuerung_info, steuerung_kennung
+from .erkennungsstand import (
+    ausstehend,
+    laufzeitdaten,
+    stumme_teile_melden,
+    systems,
+    umfang_der_anlage,
+)
+from .migration import async_entity_ids_umstellen
+from .registrierung import geraet_suchen
+from .sparbestand import hinweise_pflegen
+from .speicher import ablegen, laden_oder_leer
 from .stilllegung import abgewaehlte_entitaeten_stilllegen
 from .texte import woerterbuch
 
@@ -44,8 +68,8 @@ GRUND_MAGERSCHUTZ = "Magerschutz, der bekannte Stand bleibt"
 TEXT_LAEUFT = (
     "**{titel}** wird gerade vollständig eingelesen.\n\n"
     "Bisher angelegt: {anzahl} Entitäten. "
-    "Je nach Anlage dauert es 30 bis 120 Sekunden, bis alle Werte da "
-    "sind. Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
+    "Das Einlesen dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger. "
+    "Es ist nichts zu tun; diese Meldung zeigt danach das Ergebnis."
 )
 TEXT_FERTIG = (
     "**{titel}** ist vollständig eingelesen: {anzahl} Entitäten.\n\n"
@@ -119,7 +143,7 @@ def _einlesen_abgeschlossen(
         gescheitert.add(host)
     if offen or not meldung_erwuenscht(entry.options):
         return
-    if daten.get("einlesen_gescheitert"):
+    if daten.get("einlesen_gescheitert") or ausstehend(entry):
         persistent_notification.async_dismiss(hass, meldungs_id(entry))
         return
 
@@ -137,7 +161,12 @@ def _meldung_planen(hass: HomeAssistant, entry: ConfigEntry, host: str, vollstae
 
     @callback
     def _melden(_jetzt) -> None:
+        # Nachgemeldete Entitäten gelten erst danach als fertig benannt; eine spätere eigene ID bleibt.
+        async_entity_ids_umstellen(hass, entry)
         _einlesen_abgeschlossen(hass, entry, host, vollstaendig)
+        # Nach einem Einlesen mit Lücken kann der Kessel fehlen; die Nachrechnung wartet auf ein vollständiges.
+        if vollstaendig:
+            befund_holen(hass).eingelesen(entry, host)
 
     entry.async_on_unload(async_call_later(hass, MELDUNG_VERZOEGERUNG, _melden))
 
@@ -165,6 +194,7 @@ async def vollabzug(
     die neue Fassung zusätzlich erkennt.
     """
     ergebnis = await _einlesen_mit_wiederholung(client, host, war_im_cache)
+    _software_nachziehen(hass, entry, coordinator)
     if ergebnis == EINLESEN_FEHLER:
         _einlesen_abgeschlossen(hass, entry, host, erfolgreich=False)
         return
@@ -187,7 +217,8 @@ async def vollabzug(
 
     data = client.export_discovery()
     mem_cache[cache_key] = data
-    await store.async_save(
+    await ablegen(
+        store,
         {
             "version": version,
             "host": host,
@@ -200,7 +231,7 @@ async def vollabzug(
             "sprache": client.sprache,
             "saved": dt_util.utcnow().isoformat(),
             "data": data,
-        }
+        },
     )
 
 
@@ -246,26 +277,56 @@ def vollabzuege_starten(
     if any(not anlage.restored for anlage in anlagen):
         einlesen_melden(hass, entry)
 
+    async def _nach_der_ersten_antwort(anlage) -> None:
+        # Der Abgleich einer stillen Anlage liefe sonst in seine Wiederholungen und gäbe auf.
+        await anlage.coordinator.erste_antwort.wait()
+        await vollabzug(
+            hass,
+            entry,
+            anlage.coordinator,
+            anlage.client,
+            anlage.store,
+            anlage.host,
+            anlage.fingerprint,
+            anlage.cache_key,
+            mem_cache,
+            version,
+            anlage.restored,
+        )
+
     return [
         entry.async_create_background_task(
-            hass,
-            vollabzug(
-                hass,
-                entry,
-                anlage.coordinator,
-                anlage.client,
-                anlage.store,
-                anlage.host,
-                anlage.fingerprint,
-                anlage.cache_key,
-                mem_cache,
-                version,
-                anlage.restored,
-            ),
-            name=f"{DOMAIN}_vollabzug_{anlage.host}",
+            hass, _nach_der_ersten_antwort(anlage), name=f"{DOMAIN}_vollabzug_{anlage.host}"
         )
         for anlage in anlagen
     ]
+
+
+def _software_nachziehen(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
+    """Modell und Software der Steuerung auf ihre Geräteseite; danach die Hinweise, die daran hängen."""
+    registry = dr.async_get(hass)
+    if geraet := geraet_suchen(registry, steuerung_kennung(coordinator), entry.entry_id):
+        registry.async_update_device(geraet.id, **steuerung_info(coordinator))
+    hinweise_pflegen(hass, entry, {coordinator.host: coordinator})
+
+
+async def software_pruefen(
+    hass: HomeAssistant, entry: ConfigEntry, anlage, mem_cache: dict
+) -> None:
+    """Einmal je Laden, nach der ersten Antwort: Neue Software gilt auch ohne neues Einlesen.
+
+    In den Erkennungsstand geht nur die Auskunft; sein Datum bleibt.
+    """
+    await anlage.coordinator.erste_antwort.wait()
+    client = anlage.client
+    if client.geraeteinfo_gelesen or not await client.geraeteinfo_auffrischen():
+        return
+    _software_nachziehen(hass, entry, anlage.coordinator)
+    neu = {"geraeteinfo": dict(client.geraeteinfo)}
+    if data := mem_cache.get(anlage.cache_key):
+        mem_cache[anlage.cache_key] = {**data, **neu}
+    if gespeichert := await laden_oder_leer(hass, anlage.store):
+        await ablegen(anlage.store, {**gespeichert, "data": {**gespeichert["data"], **neu}})
 
 
 def strukturpruefung_anschliessen(
@@ -303,3 +364,68 @@ def _nach_strukturaenderung(
     hintergrund.extend(
         vollabzuege_starten(hass, entry, [anlage._replace(restored=True)], mem_cache, version)
     )
+
+
+def neu_anmelden(hass: HomeAssistant, entry: ConfigEntry, host: str) -> None:
+    """Nach dem Passwort dieser Steuerung fragen, je Laden einmal; der Eintrag bleibt geladen."""
+    # Beim Entladen laufen die Aufgaben noch kurz weiter.
+    abgewiesen = (laufzeitdaten(entry) or {}).get("abgewiesen")
+    if abgewiesen is not None and host not in abgewiesen:
+        abgewiesen.add(host)
+        entry.async_start_reauth(hass)
+
+
+def ausstehende_nachholen(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    abgewiesen: Iterable[str],
+    nachlesen: Callable[[dict], Awaitable[None]],
+) -> list[asyncio.Task]:
+    """Jede ausstehende Steuerung im Hintergrund weiter anfragen; antwortet sie, lädt der Eintrag neu.
+
+    Die Aufgaben gehören dem Eintrag und enden mit ihm. `rediscover` wartet nicht auf sie.
+    """
+    for host in abgewiesen:
+        neu_anmelden(hass, entry, host)
+    offen = ausstehend(entry)
+    return [
+        entry.async_create_background_task(
+            hass,
+            _nachholen(hass, entry, system, nachlesen),
+            name=f"{DOMAIN}_nachholen_{system[CONF_HOST]}",
+        )
+        for system in systems(entry)
+        if system[CONF_HOST] in offen
+    ]
+
+
+async def _nachholen(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    system: dict,
+    nachlesen: Callable[[dict], Awaitable[None]],
+) -> None:
+    """Warten und anfragen, bis `nachlesen` die Grunddaten hat, dann neu laden.
+
+    Das Laden beginnt mit ihnen; es muss auf eine langsame Steuerung nicht noch einmal warten.
+    """
+    host = system[CONF_HOST]
+    pause = AUSSTEHEND_PAUSE
+    # Der erste Fehlschlag war das Laden selbst.
+    fehlschlaege = 1
+    while True:
+        await asyncio.sleep(pause)
+        try:
+            await nachlesen(system)
+        except ConfigEntryAuthFailed:
+            neu_anmelden(hass, entry, host)
+        except ConfigEntryNotReady as fehler:
+            _LOGGER.debug("%s antwortet noch nicht: %s", host, fehler.__cause__ or fehler)
+            fehlschlaege += 1
+            if fehlschlaege >= 3:
+                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host)
+        else:
+            break
+        pause = min(pause * 2, BACKOFF_MAX)
+    _LOGGER.info("%s antwortet wieder, der Eintrag lädt neu", host)
+    hass.config_entries.async_schedule_reload(entry.entry_id)

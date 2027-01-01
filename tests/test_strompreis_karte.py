@@ -108,6 +108,17 @@ async def test_der_endpreis_enthaelt_zuschlag_und_steuer(hass):
     assert endpreis["jetzt"] == 10.0
 
 
+async def test_ein_preis_in_der_waehrung_von_home_assistant_zaehlt(hass):
+    from custom_components.heatnexus import strompreis
+
+    hass.config.currency = "GBP"
+    hass.states.async_set("sensor.boerse", "0.1", {"unit_of_measurement": "GBP/kWh"})
+    # 0,10 GBP sind 10 Hundertstel, mit Zuschlag 20, mit Steuer 24.
+    assert strompreis.lesen(hass, ENTITAET, _um(12)).jetzt == pytest.approx(24.0)
+    hass.config.currency = "PLN"
+    assert strompreis.lesen(hass, ENTITAET, _um(12)).jetzt is None
+
+
 async def test_die_waermepumpe_zeigt_guenstig_mittel_teuer_und_das_naechste_fenster(hass):
     _boerse(hass, tage=2)
     stand = _stand(hass, _anlage(27))
@@ -248,3 +259,13 @@ async def test_die_auswertung_liefert_den_abschnitt_strom_und_liest_den_heizwert
     assert strom["befunde"][0]["wert"] == 32.0
     assert strom["befunde"][0]["angaben"]["gleichstand"] == 30.0
     await verwaltung.eintrag_stoppen(eintrag)
+
+
+@requires_ha()
+def test_eine_uhrzeit_ohne_fuehrende_null_gilt_ab_ihrer_stunde():
+    from custom_components.heatnexus.strompreis_stand import tarifnummer
+
+    punkte = [{"time": "7:00", "value": 1}, {"time": "22:00:00", "value": 2}]
+    bloecke = [{"weekdays": ["Mo"], "switchPoints": punkte}]
+    assert tarifnummer(bloecke, datetime(2026, 1, 5, 12)) == 1
+    assert tarifnummer(bloecke, datetime(2026, 1, 5, 22)) == 2

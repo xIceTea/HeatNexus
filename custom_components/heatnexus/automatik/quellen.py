@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import Any
 
 from homeassistant.core import State
@@ -17,7 +18,7 @@ from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from ..hinweise import hinweis_kennung
+from ..hinweise import eintragsbezug, hinweis_kennung
 from . import eingaben, korrektur, regel
 
 # Bits von `WeatherEntityFeature`: welche Vorhersagearten eine Wetter-Entität liefert.
@@ -122,6 +123,13 @@ class QuellenMixin:
                 "wolken": wolken,
             }
         return ergebnis
+
+    def stundenweise(self) -> bool:
+        """Ob die Vorhersage Stunde für Stunde kommt; manche Dienste liefern nur Tage oder jede dritte Stunde."""
+        if self._prognose_zeit is None:
+            return True  # Noch nichts geladen: Das sagt nichts über den Dienst.
+        zeiten = sorted(z for e in self.stunden if (z := ortszeit(e.get("datetime"))) is not None)
+        return any(b - a <= timedelta(hours=1) for a, b in pairwise(zeiten))
 
     def sonne(self, tag: date) -> tuple[datetime | None, datetime | None]:
         """Sonnenauf- und -untergang des Tages in Ortszeit."""
@@ -311,6 +319,7 @@ class QuellenMixin:
                 self.prognose_kennung,
                 "automatik_prognose",
                 ir.IssueSeverity.WARNING,
+                bezug=eintragsbezug(self.hass, self.entry_id),
                 wetter=self._anzeigename(self.konfig["wetter"]),
             )
 

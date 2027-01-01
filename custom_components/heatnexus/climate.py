@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from datetime import date
 import logging
 import time
+from typing import Any
 
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import (
@@ -21,7 +23,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_call_later
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
@@ -359,17 +361,31 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         )
         # Eine Meldung von vor dem Neuladen hat keinen Zähler mehr; scheitert es wieder, kommt sie neu.
         ir.async_delete_issue(self.hass, DOMAIN, self._ruecksprung_kennung())
-        if (letzter := await self.async_get_last_state()) is None:
+        if (merker := await self._gemerkte_merker()) is None:
             return
         erlaubt = self._preset_modes
-        self._modus_vor_aus = _gemerkter_modus(letzter.attributes, ATTR_MODUS_VOR_AUS, erlaubt)
-        if (davor := _gemerkter_modus(letzter.attributes, ATTR_MODUS_DAVOR, erlaubt)) is None:
+        self._modus_vor_aus = _gemerkter_modus(merker, ATTR_MODUS_VOR_AUS, erlaubt)
+        if (davor := _gemerkter_modus(merker, ATTR_MODUS_DAVOR, erlaubt)) is None:
             return
         self._modus_davor = davor
         # Über einen Neustart hinweg gilt die Vorgabe als gesehen: Der Merker
         # entsteht nur mit einer laufenden Vorgabe, und der erste Abruf danach
         # liest alle Werte gemeinsam.
         self._vorgabe_gesehen = True
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Die Merker für den Neustart; Attribute sichert Home Assistant bei „nicht verfügbar“ nicht."""
+        return RestoredExtraData(
+            {ATTR_MODUS_DAVOR: self._modus_davor, ATTR_MODUS_VOR_AUS: self._modus_vor_aus}
+        )
+
+    async def _gemerkte_merker(self) -> Mapping[str, Any] | None:
+        """Die abgelegten Merker; Bestände früherer Fassungen stehen nur in den Attributen."""
+        if (daten := await self.async_get_last_extra_data()) is not None:
+            return daten.as_dict()
+        letzter = await self.async_get_last_state()
+        return None if letzter is None else letzter.attributes
 
     async def async_will_remove_from_hass(self) -> None:
         """Den geplanten Ablauf verwerfen; beim Abschalten erfährt der Abruf es selbst."""
@@ -416,10 +432,20 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
 
     async def _schreiben(self, stand: tuple, *werte: tuple[str, str]) -> None:
         """Nacheinander schreiben; scheitert es, gilt wieder der Stand davor."""
+        gewaehlt = False
         try:
             for adresse, wert in werte:
                 await self.client.update(f"{self._prefix}{adresse}", wert)
+                gewaehlt = gewaehlt or adresse == "/3/50/0"
+        except asyncio.CancelledError:
+            # Ohne geschriebene Dauer liefe nie eine Vorgabe ab; der nächste Abruf prüft den Rücksprung.
+            if self._modus_davor is not None:
+                self._vorgabe_gesehen = True
+            # Ob die Betriebswahl ankam, ist offen; ein neuer Aufruf richtet sich nach dem gelesenen Stand.
+            self._optimistic_mode = None
+            raise
         except Exception:
+            merker = (self._modus_davor, self._vorgabe_gesehen, self._modus_vor_aus)
             (
                 self._optimistic_target,
                 self._optimistic_ts,
@@ -429,6 +455,9 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
                 self._vorgabe_gesehen,
                 self._modus_vor_aus,
             ) = stand
+            if gewaehlt:
+                # Die Betriebswahl steht schon an der Steuerung; ihre Merker gelten.
+                self._modus_davor, self._vorgabe_gesehen, self._modus_vor_aus = merker
             self.async_write_ha_state()
             raise
 
@@ -483,23 +512,23 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
     OFF_MODES = {0, 6}
 
     @property
-    def hvac_mode(self) -> str:
-        """Return hvac operation mode."""
+    def hvac_mode(self) -> str | None:
+        """Heizen oder aus; ohne lesbare Betriebswahl unbekannt."""
         mode = self.raw_selected_mode()
-        if mode is None or mode in self.OFF_MODES:
-            return HVACMode.OFF
-        return HVACMode.HEAT
+        if mode is None:
+            return None
+        return HVACMode.OFF if mode in self.OFF_MODES else HVACMode.HEAT
 
     @property
-    def hvac_action(self) -> str:
+    def hvac_action(self) -> str | None:
         """Return the current running hvac operation."""
         mode = self.raw_selected_mode()
-        if mode is None or mode in self.OFF_MODES:
+        if mode in self.OFF_MODES:
             return HVACAction.OFF
         pump = self.get_oid_value("/1/20/0")
         if pump is not None:
             return HVACAction.HEATING if pump != 0 else HVACAction.IDLE
-        return HVACAction.HEATING
+        return None if mode is None else HVACAction.HEATING
 
     @property
     def extra_state_attributes(self) -> dict:
@@ -555,9 +584,16 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         self._ruecksprung_erledigt()
 
     @callback
-    def _betriebswahl_gewaehlt(self, coordinator, prefix: str) -> None:
-        """Eine Wahl über die Auswahl desselben Heizkreises gilt wie eine am Thermostat."""
+    def _betriebswahl_gewaehlt(self, coordinator, prefix: str, vorher: int | None = None) -> None:
+        """Eine Wahl über Auswahl oder Automatik gilt wie eine am Thermostat.
+
+        Mit `vorher` gilt für einen vorgemerkten Rücksprung diese Betriebswahl.
+        """
         if coordinator is self.coordinator and prefix == self._prefix:
+            if vorher not in (None, HEIZPROGRAMM) and self._modus_davor is not None:
+                self._modus_davor = vorher
+                self.async_write_ha_state()
+                return
             self._ruecksprung_verwerfen()
             # Ein laufender Rücksprung zeigt sonst weiter sein Ziel an.
             self._optimistic_mode = None
@@ -594,21 +630,26 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         await self._ferienprogramm_beenden()
 
     async def async_set_hvac_mode(self, hvac_mode: str) -> None:
-        """OFF = Standby; HEAT = die heizende Betriebswahl vor dem Ausschalten, sonst Programm 1."""
+        """OFF = Standby oder die Wahl vor der Vorgabe; HEAT = die heizende Betriebswahl vor dem Ausschalten, sonst Programm 1."""
         stand = self._stand()
         modus = self.raw_selected_mode()
         heizt = modus is not None and modus not in self.OFF_MODES
         if hvac_mode == HVACMode.OFF:
-            new_mode = 0
+            # In Standby lädt die Steuerung kein Warmwasser; ein Kreis im WW-Betrieb ist schon aus.
+            if modus in self.OFF_MODES:
+                self._ruecksprung_verwerfen()
+                return
+            davor = self._modus_davor
+            new_mode = davor if davor in self.OFF_MODES else 0
             # Ein nur für eine Vorgabe eingeschaltetes Heizprogramm ist nicht die Wahl davor.
-            if heizt and self._modus_davor is None:
-                self._modus_vor_aus = modus
+            if heizt and davor not in self.OFF_MODES:
+                self._modus_vor_aus = modus if davor is None else davor
         else:
             gemerkt, self._modus_vor_aus = self._modus_vor_aus, None
             new_mode = gemerkt if gemerkt not in (None, *self.OFF_MODES) else HEIZPROGRAMM
         self._ruecksprung_verwerfen()
         # HEAT behält eine Betriebswahl, die schon heizt; nur Standby und WW-Betrieb schalten um.
-        if new_mode and heizt:
+        if hvac_mode != HVACMode.OFF and heizt:
             self.async_write_ha_state()
             return
         self._set_optimistic_mode(new_mode)
@@ -665,9 +706,11 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
         stand = self._stand()
         # Dauer 0 beendet eine Vorgabe; dafür wird nicht in ein Heizprogramm geschaltet.
         umschalten = mode in self.OFF_MODES and dauer > 0
+        if dauer:
+            # Bis diese Dauer geschrieben ist, meint eine Restzeit 0 noch die Vorgabe davor.
+            self._vorgabe_gesehen = False
         if umschalten:
             self._modus_davor = mode
-            self._vorgabe_gesehen = False
             self._set_optimistic_mode(HEIZPROGRAMM)
             await self._schreiben(stand, ("/3/50/0", str(HEIZPROGRAMM)))
 

@@ -6,8 +6,8 @@ Reine Funktionen, ohne Home Assistant.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import datetime
 
 from .profile import Werte
 from .regel import (
@@ -18,7 +18,10 @@ from .regel import (
     Gedaechtnis,
     Lage,
     Zustand,
+    absenkung_laeuft,
     abweichung,
+    haelt,
+    nach_minuten,
     soll_bezug,
     zustand_aus,
 )
@@ -27,12 +30,12 @@ EINGRIFFE = frozenset({Zustand.SONNENTAG, Zustand.NUR_WW, Zustand.HEIZPAUSE, Zus
 # Diese Zustände schützen oder halten an; sie warten auf keinen Takt.
 SOFORT = frozenset({Zustand.SICHERHEIT, Zustand.PAUSIERT, Zustand.FENSTER, Zustand.KEINE_DATEN})
 _IN_SICHT = {
-    Zustand.SONNENTAG: "Sonnentag in Sicht ({n} von {noetig}): {grund}",
-    Zustand.NUR_WW: "Nur Warmwasser in Sicht ({n} von {noetig}): {grund}",
-    Zustand.HEIZPAUSE: "Heizpause in Sicht ({n} von {noetig}): {grund}",
-    Zustand.ABWESEND: "Abwesend in Sicht ({n} von {noetig}): {grund}",
+    Zustand.SONNENTAG: "Bald Sonnentag ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.NUR_WW: "Bald nur Warmwasser ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.HEIZPAUSE: "Bald Heizpause ({n} von {noetig} Prüfungen): {grund}",
+    Zustand.ABWESEND: "Bald Absenkung wegen Abwesenheit ({n} von {noetig} Prüfungen): {grund}",
 }
-_RUECKKEHR = "Rückkehr ins Programm in Sicht ({n} von {noetig}): {grund}"
+_RUECKKEHR = "Bald zurück ins Programm ({n} von {noetig} Prüfungen): {grund}"
 _HAELT = "Hält bis {zeit}, dann neu prüfen: {grund}"
 
 
@@ -53,6 +56,8 @@ class Anstehend:
     zaehler: int
     noetig: int
     halten_bis: datetime | None = None
+    # Ob damit eine Heizpause endet, die beim Zählen noch lief.
+    pausenende: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,7 +93,8 @@ def _dringend(
     """Was schützt oder Wärme zurückholt, wartet nicht."""
     if kandidat.zustand in SOFORT or any(a.sicherheit for a in kandidat.aktionen):
         return True
-    if vorher not in EINGRIFFE or kandidat.zustand in EINGRIFFE:
+    # Folgt auf eine Heizpause direkt ein Eingriff, ist ihr Ende so dringend wie ohne ihn.
+    if vorher not in EINGRIFFE or (kandidat.zustand in EINGRIFFE and kandidat.ende is None):
         return False
     soll = soll_bezug(lage, alt)
     # Nur Warmwasser endet in der Regel schon ab −SAISON_RAUM_K unter Ziel; das gilt hier ebenso sofort.
@@ -102,12 +108,21 @@ def _dringend(
 
 
 def _gilt(kandidat: Entscheidung, jetzt: datetime, w: Werte) -> Ergebnis:
-    return Ergebnis(kandidat, Verlauf(halten_bis=jetzt + timedelta(minutes=w.halten_min)))
+    return Ergebnis(kandidat, Verlauf(halten_bis=nach_minuten(jetzt, w.halten_min)))
 
 
 def _bleiben(
-    kandidat: Entscheidung, alt: Gedaechtnis, vorher: Zustand, a: Anstehend, verlauf: Verlauf
+    kandidat: Entscheidung,
+    alt: Gedaechtnis,
+    vorher: Zustand,
+    a: Anstehend,
+    verlauf: Verlauf,
+    lage: Lage,
 ) -> Ergebnis:
+    # Läuft die Pause beim Zählen ab, bleibt der Vermerk über `lage` bestehen, bis der Wechsel gilt.
+    lief = lage.pausenende_zaehlt or absenkung_laeuft(alt, lage.jetzt)
+    if vorher is Zustand.HEIZPAUSE and kandidat.zustand is not Zustand.NUR_WW and lief:
+        a = replace(a, pausenende=True)
     if a.halten_bis is not None:
         text = _HAELT.format(zeit=a.halten_bis.strftime("%H:%M"), grund=kandidat.begruendung)
     else:
@@ -116,9 +131,16 @@ def _bleiben(
     return Ergebnis(Entscheidung(vorher, (), text, alt), verlauf, a)
 
 
+def _zaehlt_als(kandidat: Entscheidung, vorher: Zustand) -> Zustand:
+    """Das Ende einer Heizpause zählt gleich, ob danach das Programm oder ein Eingriff gilt."""
+    if vorher is Zustand.HEIZPAUSE and kandidat.zustand in (Zustand.SONNENTAG, Zustand.ABWESEND):
+        return Zustand.PROGRAMM
+    return kandidat.zustand
+
+
 def _wartend(kandidat: Entscheidung, verlauf: Verlauf, jetzt: datetime, w: Werte) -> Verlauf:
     """Im Brand zählen die Takte weiter; zwischen zwei kurzen Läufen reichten sie sonst nie."""
-    if verlauf.halten_bis is not None and jetzt < verlauf.halten_bis:
+    if haelt(verlauf.halten_bis, jetzt):
         return Verlauf(halten_bis=verlauf.halten_bis)
     zaehler = verlauf.zaehler if verlauf.kandidat is kandidat.wartet else 0
     return Verlauf(kandidat.wartet, min(zaehler + 1, w.beginn_laeufe), verlauf.halten_bis)
@@ -145,16 +167,16 @@ def stabilisieren(
     if erzwingen or kandidat.wartet is not None or _dringend(kandidat, vorher, lage, alt, w):
         return _gilt(kandidat, jetzt, w)
     noetig = w.beginn_laeufe if kandidat.zustand in EINGRIFFE else w.ende_laeufe
-    if halten is not None and jetzt < halten:
+    if haelt(halten, jetzt):
         a = Anstehend(kandidat.zustand, 0, noetig, halten)
-        return _bleiben(kandidat, alt, vorher, a, Verlauf(halten_bis=halten))
-    zaehler = verlauf.zaehler if verlauf.kandidat is kandidat.zustand else 0
+        return _bleiben(kandidat, alt, vorher, a, Verlauf(halten_bis=halten), lage)
+    ziel = _zaehlt_als(kandidat, vorher)
+    zaehler = verlauf.zaehler if verlauf.kandidat is ziel else 0
     if not takt:
-        return _bleiben(
-            kandidat, alt, vorher, Anstehend(kandidat.zustand, zaehler, noetig), verlauf
-        )
+        a = Anstehend(kandidat.zustand, zaehler, noetig)
+        return _bleiben(kandidat, alt, vorher, a, verlauf, lage)
     zaehler += 1
     if zaehler >= noetig:
         return _gilt(kandidat, jetzt, w)
     a = Anstehend(kandidat.zustand, zaehler, noetig)
-    return _bleiben(kandidat, alt, vorher, a, Verlauf(kandidat.zustand, zaehler, halten))
+    return _bleiben(kandidat, alt, vorher, a, Verlauf(ziel, zaehler, halten), lage)

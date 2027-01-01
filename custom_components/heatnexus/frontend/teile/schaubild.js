@@ -14,6 +14,12 @@ import { SchaubildWerteMixin } from "./schaubildwerte.js";
 import { HOEHE, MODUL, RAND, nurNamen, ohneNamen, reihenPlanen, teilAn, teileAus } from "./strang.js";
 import { mitBindestrich } from "./werte.js";
 
+/** Wo eine Temperatur auf der Skala `kalt` bis `heiss` steht, 0 bis 1. */
+const waermeanteil = (grad, { kalt, heiss }) => {
+  const spanne = Number(heiss) - Number(kalt);
+  return spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(kalt)) / spanne)) : 0;
+};
+
 export const SchaubildMixin = (Basis) =>
   class extends SchaubildAutomatikMixin(SchaubildWerteMixin(Basis)) {
   // -------------------------------------------------------------------
@@ -110,10 +116,8 @@ export const SchaubildMixin = (Basis) =>
       koerper.title = this._tMit("{titel} – kein Fühlerwert", { titel: eintrag.titel });
       return;
     }
-    const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
     const farbe = (grad) => {
-      const anteil =
-        spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+      const anteil = waermeanteil(grad, eintrag);
       return `color-mix(in oklab, ${this._farbe(anlage, "warm")} ${Math.round(
         anteil * 100
       )}%, ${this._farbe(anlage, "kalt")})`;
@@ -163,7 +167,8 @@ export const SchaubildMixin = (Basis) =>
    */
   _speicherzustand(eintrag) {
     const pumpe = eintrag.laden ? this._foerdert(eintrag.laden) : false;
-    const kessel = eintrag.kessel ? this._zahl(eintrag.kessel) : null;
+    // Bei mehreren Erzeugern genügt einer, der wärmer ist. Bis 1.17 steht im gemerkten Aufbau ein einzelner Text.
+    const erzeuger = [eintrag.kessel].flat().filter(Boolean).map((e) => this._zahl(e)).filter((wert) => wert !== null);
     // Der untere Fühler ist der Bezug; ohne ihn bleibt der obere als Rückfall.
     const bezug = eintrag.unten
       ? this._zahl(eintrag.unten)
@@ -171,7 +176,7 @@ export const SchaubildMixin = (Basis) =>
         ? this._zahl(eintrag.oben)
         : null;
     const waermer =
-      kessel === null || bezug === null ? true : kessel > bezug + (Number(eintrag.toleranz) || 0);
+      !erzeuger.length || bezug === null || Math.max(...erzeuger) > bezug + (Number(eintrag.toleranz) || 0);
     // Eine Wärmequelle ohne Anschluss an die Steuerung führt Wärme zu, ohne
     // dass die Ladepumpe läuft. Liefert sie, lädt der Speicher.
     const quelle = (eintrag.quellen || []).some((e) => this._istAn(e));
@@ -191,6 +196,7 @@ export const SchaubildMixin = (Basis) =>
     huelle.className = "rad";
     const rad = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     rad.setAttribute("viewBox", "-12 -12 24 24");
+    rad.setAttribute("aria-hidden", "true");
     rad.innerHTML =
       '<g fill="currentColor">' +
       '<path d="M 0 0 L -1.74 -9.85 A 10 10 0 0 1 7.88 -6.16 Z"/>' +
@@ -227,26 +233,62 @@ export const SchaubildMixin = (Basis) =>
     const breite = Number(anlage.schema_breite) || 0;
     let bindungen = [];
     let gebaut;
-    const ordnen = (verfuegbar) => {
+    const planen = (verfuegbar) => {
       const plan = breite && verfuegbar > 0
         ? reihenPlanen({ teile: teileAus(breite), breite, verfuegbar, ...wahl })
         : null;
-      const unter = Boolean(plan) && this._werteUnter(plan.massstab);
-      const kennung = JSON.stringify([plan && plan.reihen, unter]);
+      return { plan, unter: Boolean(plan) && this._werteUnter(plan.massstab) };
+    };
+    const bauen = (ziel, { plan, unter }) => {
+      const neu = [];
+      const reihen = plan ? plan.reihen : [null];
+      ziel.replaceChildren(...reihen.map((reihe) => this._strangReihe(anlage, reihe, neu, unter)));
+      if (this._hass) neu.forEach((binden) => binden());
+      return neu;
+    };
+    const stellen = (ziel, { plan }) => {
+      if (plan) [...ziel.children].forEach((fenster, nr) => this._strangStellen(fenster, plan.reihen[nr], plan.massstab, breite));
+    };
+    const ordnen = (verfuegbar) => {
+      const entwurf = planen(verfuegbar);
+      const kennung = JSON.stringify([entwurf.plan && entwurf.plan.reihen, entwurf.unter]);
       if (kennung !== gebaut) {
         gebaut = kennung;
-        bindungen = [];
-        const reihen = plan ? plan.reihen : [null];
-        rahmen.replaceChildren(...reihen.map((reihe) => this._strangReihe(anlage, reihe, bindungen, unter)));
-        if (this._hass) bindungen.forEach((binden) => binden());
+        bindungen = bauen(rahmen, entwurf);
       }
-      if (plan) [...rahmen.children].forEach((fenster, nr) => this._strangStellen(fenster, plan.reihen[nr], plan.massstab, breite));
+      stellen(rahmen, entwurf);
     };
     this._bindungen.push(() => bindungen.forEach((binden) => binden()));
     // Mit der zuletzt gemessenen Breite beginnen: Sonst hat die Seite bis zur ersten Messung eine andere Höhe.
     const breiten = (this._strangBreiten ||= new Map());
     const merkname = anlage.name || "";
     ordnen(breiten.get(merkname) || 0);
+    const einordnen = (verfuegbar) => {
+      breiten.set(merkname, verfuegbar);
+      ordnen(verfuegbar);
+    };
+    const innen = () => {
+      const stil = getComputedStyle(rahmen);
+      return rahmen.getBoundingClientRect().width - Number.parseFloat(stil.paddingLeft) - Number.parseFloat(stil.paddingRight);
+    };
+    /** Sofort für die jetzige Breite zeichnen, statt auf die nächste Messung zu warten. */
+    rahmen.einpassen = () => {
+      const verfuegbar = innen();
+      if (verfuegbar > 0) einordnen(verfuegbar);
+    };
+    /** Zum Messen die Zeichnung der jetzigen Breite daneben stellen; das Bild selbst und sein Fokus bleiben. Gibt das Aufräumen zurück. */
+    rahmen.proben = () => {
+      const entwurf = planen(innen());
+      const probe = rahmen.cloneNode(false);
+      bauen(probe, entwurf);
+      stellen(probe, entwurf);
+      rahmen.before(probe);
+      rahmen.style.position = "absolute";
+      return () => {
+        probe.remove();
+        rahmen.style.position = "";
+      };
+    };
     if (typeof ResizeObserver === "function") {
       // Gebaut wird im nächsten Bild: Ein Umbau im Rückruf löst sonst die Meldung über eine Schleife aus.
       const signal = this._aufbauAbbruch?.signal;
@@ -257,8 +299,7 @@ export const SchaubildMixin = (Basis) =>
         zuletzt = verfuegbar;
         requestAnimationFrame(() => {
           if (signal?.aborted) return;
-          breiten.set(merkname, verfuegbar);
-          ordnen(verfuegbar);
+          einordnen(verfuegbar);
         });
       });
       beobachter.observe(karte);
@@ -434,7 +475,7 @@ export const SchaubildMixin = (Basis) =>
         const brennt = anteil !== null && anteil > 0;
         glut.classList.toggle("brennt", brennt);
         glut.style.opacity = brennt ? String(0.35 + anteil * 0.65) : "0";
-        glut.title = `${eintrag.titel} – ${brennt ? text : this._t("aus")}`;
+        glut.title = `${eintrag.titel} – ${brennt ? text : this._t(anteil === null && !this._hatWert(eintrag.entity) ? "kein Wert" : "aus")}`;
       });
     });
 
@@ -442,7 +483,7 @@ export const SchaubildMixin = (Basis) =>
     // ein Zustand, kein Vorgang – ein sich drehendes Ventil läse sich wie eine
     // Pumpe, und die dreht sich daneben schon. Der Anzeiger schwenkt zwischen
     // Rücklauf (0 %) und Vorlauf (100 %), das Stück Leitung darüber färbt sich
-    // nach der Beimischung. Bewegt wird nur der Übergang.
+    // wie der Heizkörper nach der Vorlauftemperatur, ohne sie nach der Stellung. Bewegt wird nur der Übergang.
     (this._zeigtMischer() ? anlage.schema_mischer || [] : []).forEach((eintrag) => {
       const stutzen = document.createElement("div");
       stutzen.className = "mischer-stutzen";
@@ -471,10 +512,12 @@ export const SchaubildMixin = (Basis) =>
         const anteil = Math.max(0, Math.min(100, stellwert)) / 100;
         // −60° steht auf dem Rücklaufschenkel, +60° auf dem Vorlauf.
         zeiger.style.transform = `rotate(${-60 + anteil * 120}deg)`;
+        const grad = eintrag.vorlauf ? this._zahl(eintrag.vorlauf) : null;
+        const warm = grad === null ? anteil : waermeanteil(grad, eintrag);
         stutzen.style.background = `color-mix(in oklab, ${this._farbe(
           anlage,
           "vorlauf"
-        )} ${Math.round(anteil * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
+        )} ${Math.round(warm * 100)}%, ${this._farbe(anlage, "ruecklauf")})`;
         marke.title = this._tMit("{titel} – Mischer {wert}\u202f%", { titel: eintrag.titel, wert: Math.round(stellwert) });
       });
     });
@@ -510,9 +553,7 @@ export const SchaubildMixin = (Basis) =>
         const grad = this._zahl(eintrag.entity);
         koerper.classList.toggle("da", grad !== null);
         if (grad === null) return;
-        const spanne = Number(eintrag.heiss) - Number(eintrag.kalt);
-        const anteil =
-          spanne > 0 ? Math.max(0, Math.min(1, (grad - Number(eintrag.kalt)) / spanne)) : 0;
+        const anteil = waermeanteil(grad, eintrag);
         // Oben etwas wärmer als unten – so wirkt das Glied rund, wie in der
         // Zeichnung, und der Übergang bleibt an derselben Stelle.
         const teil = Math.round(anteil * 100);
@@ -601,7 +642,9 @@ export const SchaubildMixin = (Basis) =>
         const an =
           wert !== null ? wert > schwelle : eintrag.entity ? this._istAn(eintrag.entity) : false;
         lampe.classList.toggle("an", an);
-        if (eintrag.zweck === "quelle") {
+        if (wert === null && eintrag.entity && !this._hatWert(eintrag.entity)) {
+          lampe.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (eintrag.zweck === "quelle") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "liefert Wärme" : "liefert nicht")}`;
         } else if (eintrag.zweck === "erzeuger") {
           lampe.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
@@ -613,9 +656,9 @@ export const SchaubildMixin = (Basis) =>
       });
     });
 
-    // Die Übergabe selbst: Solange angefordert wird, glimmt es im Gehäuse,
-    // das Laufrad dreht sich langsam und die Wärme geht nach außen ab. Das
-    // gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
+    // Die Übergabe selbst: Solange die Pumpe fördert, glimmt es im Gehäuse, das Laufrad
+    // dreht sich und die Wärme geht nach außen ab; ohne Drehzahl zählt die Anforderung.
+    // Das gezeichnete Rad steht still, deshalb liegt hier ein eigenes darüber.
     (anlage.schema_uebergabe || []).forEach((eintrag) => {
       const feld = document.createElement("div");
       feld.className = "uebergabe";
@@ -638,13 +681,21 @@ export const SchaubildMixin = (Basis) =>
       huelle.appendChild(this._klickbar(rad, eintrag.entity));
 
       this._bindungen.push(() => {
-        const soll = this._zahl(eintrag.entity);
-        const an = soll !== null && soll > 0;
+        const antrieb = this._zahl(eintrag.entity);
+        const an = antrieb !== null && antrieb > 0;
+        const soll = eintrag.soll ? this._zahl(eintrag.soll) : antrieb;
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = an
-          ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
-          : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        if (eintrag.soll && antrieb === null) {
+          rad.title = `${eintrag.titel} – ${this._t("kein Wert")}`;
+        } else if (an && !(soll > 0)) {
+          // Im Nachlauf fördert die Pumpe noch, ohne dass eine Temperatur gefordert ist.
+          rad.title = `${eintrag.titel} – ${this._t("Pumpe läuft")}`;
+        } else {
+          rad.title = an
+            ? this._tMit("{titel} – gibt Wärme ab, {wert}\u202f°C", { titel: eintrag.titel, wert: Math.round(soll) })
+            : this._tMit("{titel} – keine Übergabe", { titel: eintrag.titel });
+        }
       });
     });
 
@@ -674,7 +725,7 @@ export const SchaubildMixin = (Basis) =>
         const an = leistung !== null ? leistung > 0 : this._istAn(eintrag.entity);
         feld.classList.toggle("an", an);
         rad.classList.toggle("an", an);
-        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : "aus")}`;
+        rad.title = `${eintrag.titel} – ${this._t(an ? "in Betrieb" : this._hatWert(eintrag.entity) ? "aus" : "kein Wert")}`;
       });
     });
 
@@ -745,7 +796,8 @@ export const SchaubildMixin = (Basis) =>
         marke.classList.toggle("laedt", laedt);
         marke.classList.toggle("entlaedt", !laedt && zieht);
         marke.textContent = laedt ? this._t("lädt") : zieht ? this._t("entlädt") : "";
-        marke.title = `${eintrag.titel} – ${marke.textContent || this._t("keine Förderung")}`;
+        const offen = eintrag.laden && !this._hatWert(eintrag.laden);
+        marke.title = `${eintrag.titel} – ${marke.textContent || this._t(offen ? "kein Wert" : "keine Förderung")}`;
       });
     });
 
@@ -800,13 +852,22 @@ export const SchaubildMixin = (Basis) =>
       marke.style.left = eintrag.left;
       marke.style.top = eintrag.top;
       marke.appendChild(this._laufrad());
+      if (eintrag.entity) {
+        const flaeche = document.createElement("div");
+        flaeche.className = "pumpenflaeche";
+        flaeche.style.left = eintrag.left;
+        flaeche.style.top = eintrag.top;
+        flaeche.addEventListener("click", () => marke.click());
+        huelle.appendChild(flaeche);
+      }
       huelle.appendChild(this._klickbar(marke, eintrag.entity));
       this._bindungen.push(() => {
         // Manche Pumpen melden keinen Zustand, sondern ihre Drehzahl.
         const zahl = this._zahl(eintrag.entity);
         const laeuft = zahl !== null ? zahl > 0 : this._istAn(eintrag.entity);
         marke.classList.toggle("laeuft", laeuft);
-        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : "Pumpe steht")}`;
+        const steht = this._hatWert(eintrag.entity) ? "Pumpe steht" : "kein Wert";
+        marke.title = `${eintrag.titel} – ${this._t(laeuft ? "Pumpe läuft" : steht)}`;
       });
     });
 

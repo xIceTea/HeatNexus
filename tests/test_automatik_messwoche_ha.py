@@ -55,6 +55,26 @@ async def test_rechenwoche_nimmt_nur_ww_zurueck_und_schreibt_danach_nichts(
     assert sz.laufzeit.beobachten is True
 
 
+async def test_rechenwoche_laesst_eine_vorgabe_von_hand_stehen(szenario, freezer, monkeypatch):
+    from custom_components.heatnexus.automatik import messwoche
+
+    from . import test_automatik_ruecknahme as ruecknahme
+
+    monkeypatch.setattr(messwoche, "block", lambda tag: messwoche.SCHREIBT)
+    sz = await ruecknahme._eigene_absenkung(szenario, freezer)
+    await sz.verwaltung.einstellen(ha.HEIZKREIS, {"messung": True})
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.messblock == messwoche.SCHREIBT
+    sz.geschrieben.clear()
+    ruecknahme._antwort_mit(sz, **{"1_1": "22.0"})
+
+    monkeypatch.setattr(messwoche, "block", lambda tag: messwoche.HAETTE)
+    await sz.laufzeit.auswerten()
+
+    assert sz.geschrieben == []
+    assert sz.laufzeit.messblock == messwoche.HAETTE
+
+
 async def test_ausgeschaltet_gibt_es_keinen_block(hass, szenario, monkeypatch):
     from custom_components.heatnexus.automatik import messwoche
 

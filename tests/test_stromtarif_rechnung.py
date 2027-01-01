@@ -107,6 +107,52 @@ def test_jede_einheit_ergibt_dieselben_werte(st, einheit, faktor):
     assert [s.preis for s in liste] == pytest.approx(preise)
 
 
+@pytest.mark.parametrize(
+    ("einheit", "faktor"),
+    [
+        ("SEK/kWh", 100.0),
+        ("NOK/kWh", 100.0),
+        ("DKK/kWh", 100.0),
+        ("CHF/kWh", 100.0),
+        ("SEK/MWh", 0.1),
+        ("öre/kWh", 1.0),
+        ("Øre/kWh", 1.0),
+        ("Rp/kWh", 1.0),
+    ],
+)
+def test_andere_waehrungen_rechnen_in_hundertstel_je_kwh(st, einheit, faktor):
+    assert st.faktor(einheit) == faktor
+
+
+@pytest.mark.parametrize("waehrung", ["EUR", "SEK", "CHF", "GBP", "PLN", "HUF"])
+def test_jede_im_hinweis_genannte_einheit_wird_angenommen(st, waehrung):
+    einheiten = (st.preiseinheit(waehrung), f"{waehrung}/kWh", f"{waehrung}/MWh")
+    assert [st.faktor(einheit, waehrung) for einheit in einheiten] == [1.0, 100.0, 0.1]
+    assert st.faktoren(waehrung).keys() >= {einheit.lower() for einheit in einheiten}
+
+
+def test_eine_unbekannte_fremde_waehrung_wird_nicht_umgerechnet(st):
+    assert st.faktor("GBP/kWh", "EUR") is None
+    assert st.faktor("GBP/kWh", "PLN") is None
+    assert st.faktor("GBP/kWh") is None
+
+
+@pytest.mark.parametrize(
+    ("einheit", "waehrung"),
+    [
+        ("öre/kWh", "EUR"),
+        ("SEK/kWh", "EUR"),
+        ("EUR/kWh", "SEK"),
+        ("€/MWh", "CHF"),
+        ("ct/kWh", "DKK"),
+    ],
+)
+def test_eine_bekannte_fremde_waehrung_zaehlt_nicht_als_eigene(st, einheit, waehrung):
+    assert st.faktor(einheit, waehrung) is None
+    assert "".join(einheit.split()).lower() not in st.faktoren(waehrung)
+    assert st.faktor(einheit) is not None
+
+
 def test_unbekannte_einheit_liefert_keinen_faktor(st):
     assert st.faktor("kWh") is None
     assert st.faktor(None) is None

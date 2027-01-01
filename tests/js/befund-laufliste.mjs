@@ -57,12 +57,11 @@ pruefen(!zeilen(befund({ laufliste: KURZ, kurz_min: null })).some((z) => z.kurz)
 const laufspur = element._befundSpur(befund({ laufliste: KURZ, kurz_min: 60, je_tag: [["2026-10-01", 2]] }));
 pruefen(laufspur.stuecke.length === 3 && laufspur.stuecke[0].tipp.includes("06:06") && laufspur.stuecke[2].ton.includes("hinweis"), "Die Spur zeigt die Läufe, links den ältesten", laufspur);
 
-const umschalten = element._befundLaeufe(befund({ laufliste: LISTE, je_tag: [["2026-10-01", 2], ["2026-10-02", 3]] }));
-const [taste1, taste2] = umschalten.querySelectorAll(".befund-umschalt");
-pruefen(text(taste1) === "Läufe" && !umschalten.querySelector(".befund-laufliste").hidden && umschalten.querySelector(".befund-feld").hidden, "Das Fenster beginnt mit den Läufen", text(taste1));
-taste2.ausloesen("click");
-pruefen(umschalten.querySelector(".befund-laufliste").hidden && !umschalten.querySelector(".befund-feld").hidden && taste2.getAttribute("aria-pressed") === "true", "„Tage“ zeigt die Betriebsstunden je Tag", null);
-element._laufansicht = "laeufe";
+const mitTagen = befund({ laufliste: LISTE, je_tag: [["2026-10-01", 2], ["2026-10-02", 3]] });
+const tagesbild = element._befundEinBild(mitTagen);
+pruefen(tagesbild.querySelectorAll(".ablesbar").length === 2, "Das Fenster zeigt die Betriebsstunden je Tag", null);
+const klappen = element._befundZeilen({ b: mitTagen, abschnitt: { kennung: "k" }, anlageId: "a" }).querySelectorAll(".bf-klappe");
+pruefen(text(klappen[0]).startsWith("Letzte Läufe3") && klappen[0].querySelectorAll(".befund-lauf").length === 3, "Die Läufe klappen darunter auf", text(klappen[0]));
 
 const kachel = element._befundKachel({ abschnitt: { kennung: "k" }, b: laufend, anlageId: "a" }, null, { breit: true });
 pruefen(text(kachel).includes("je Start · 1 Lauf seit gestern"), "Die breite Kachel nennt die Läufe seit gestern", text(kachel));
@@ -76,6 +75,8 @@ pruefen(ueblich === "Üblich: Zündphase 6 min", "Übliche Dauer nur mit Wert", 
 
 const frost = zeilen(befund({ laufliste: [["2026-10-01", "06:06", 60, { zuendung: 6, frost: true }]] }));
 pruefen(frost[0].merkmale === "Frostschutzstart · Zündphase 6 min", "Ein Frostschutzstart steht vorn", frost);
+const anlass = zeilen(befund({ laufliste: [["2026-10-02", "05:00", 90, { frost: true, anlass: ["puffer", "warmwasser"], zuendung: 6 }]] }));
+pruefen(anlass[0].merkmale === "Anforderung: Puffer, Warmwasser · Zündphase 6 min", "Fordert ein Verbraucher an, steht er statt des Frostschutzes", anlass);
 
 const wochen = element._befundVergleichszeilen(befund({}, { zaehlerwochen: [["Blockade Entaschung", 0, 2], ["Blockade Stokerschnecke", 3, null]] })).map(([text, wert]) => `${text}: ${wert}`);
 pruefen(wochen.join("|") === "Blockade Entaschung: 0 in 7 Tagen, davor 2|Blockade Stokerschnecke: 3 in 7 Tagen", "Zähler mit Zuwachs je Woche", wochen);
@@ -83,6 +84,15 @@ pruefen(wochen.join("|") === "Blockade Entaschung: 0 in 7 Tagen, davor 2|Blockad
 const kessel = { art: "kesseltemperatur", status: "hinweis", wert: 57, einheit: "°C", stufe: "vorlaeufig", angaben: { je_tag: [["2026-10-01", 55], ["2026-10-02", 57]] } };
 const spur = element._spurFolge(kessel);
 pruefen(spur.stuecke.length === 2 && spur.stuecke[1].tipp.includes("57") && element._befundBeisatz(kessel).includes("Modulation") && element._befundHilfe(kessel).includes("60\u202f°C"), "Kesseltemperatur mit Spur, Beisatz und Erklärung", spur);
+
+// Vierzehn Tage ergeben sieben Stücke zu zwei Tagen.
+const grenzwert = (art, werte) => element._spurFolge({ art, status: "unauffaellig", angaben: { je_tag: werte.map((w, i) => [`2026-10-${String(i + 1).padStart(2, "0")}`, w]) } }).stuecke;
+for (const art of ["wp_starts", "wp_volumenstrom", "wp_eheizung"]) {
+  const ruhig = grenzwert(art, Array(14).fill(0));
+  pruefen(ruhig.length === 7 && ruhig.every((s) => s.ton === "var(--zp-aus)"), `${art}: Tage mit 0 bleiben leer`, ruhig);
+  const hoch = grenzwert(art, [0, 4, ...Array(12).fill(0)]);
+  pruefen(hoch[0].tipp.includes(" 4") && hoch[0].ton.includes("100%") && hoch[1].ton === "var(--zp-aus)", `${art}: ein Stück zeigt den höchsten Tag`, hoch);
+}
 
 const kalt = { ...kessel, angaben: { ...kessel.angaben, kalt: ["2026-10-02", 90] }, vergleich: { einstellungen: [["Sollwert für Error 3980", 50, "°C"]] } };
 const kaltZeile = element._befundVergleichszeilen(kalt).map(([name, wert]) => `${name}: ${wert}`);
@@ -95,5 +105,8 @@ pruefen(text(viele.querySelector(".befund-aeltere > summary") || viele.querySele
 
 pruefen(element._befundLaeufe(befund({ laufliste: [] })) === null && element._befundLaeufe(befund({})) === null, "Ohne Läufe keine Liste", null);
 pruefen(element._befundHilfe(befund({ laufliste: LISTE })).includes("stehen die Brennerläufe") && !element._befundHilfe(befund({})).includes("stehen die Brennerläufe"), "Die Erklärung nennt die Liste nur mit Läufen", null);
+
+const wirkung = { art: "starts", status: "unauffaellig", angaben: { laufzeit: { prozent: -5 }, starts: { prozent: -12 } } };
+pruefen(!element._befundHilfe(wirkung).includes("bis zur nächsten Reinigung") && element._befundHilfe(wirkung) !== "", "„Wirkung der Automatik“ behält die eigene Erklärung", element._befundHilfe(wirkung));
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

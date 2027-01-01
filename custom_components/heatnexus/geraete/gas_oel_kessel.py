@@ -27,6 +27,8 @@ ENTITAETEN: list[dict] = []
 # Was der Befund auswertet. Kein Abgaswächter: Brennwertgeräte kondensieren, ihre
 # Abgastemperatur sagt nichts über Belag am Tauscher.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": ("/0/7/0", "/0/9/0", "/0/11/0"),
     "pflege": (
         {"art": "wartung", "weise": "seit_service", "adresse": "/60/29/0", "intervall_tage": 365},
     ),

@@ -74,7 +74,7 @@ const schliessen = (fenster) => fenster.querySelector(".dialog-leiste").querySel
   muster(fenster, "Farben", "akzent").ausloesen("click");
   const toene = (wo) => dialog.querySelector(wo).querySelector(".zp-spur").querySelectorAll(".zp-stueck").map((s) => s.style["--zp-ton"]);
   pruefen(toene(".dv").every((ton) => ton.includes("--hn-akzent")) && toene(".dv-streifen").every((ton) => ton.includes("--hn-akzent")), "Farbskala wirkt sofort", toene(".dv"));
-  const tabelle = () => dialog.querySelector(".dv").querySelector(".zp-tabelle");
+  const tabelle = () => dialog.querySelector(".dv").querySelector(".zp-liste");
   pruefen(tabelle() && tabelle().querySelectorAll(".zp-feld")[0].style.background.includes("--hn-akzent"), "Die Tabelle folgt der Farbskala", null);
   muster(fenster, "Schaltzeiten", "spur").ausloesen("click");
   const beschriftet = dialog.querySelector(".dv").querySelector(".zp-spur").querySelectorAll(".zp-stueck").filter((s) => s.textContent);

@@ -40,7 +40,7 @@ def diagnostics():
     return diagnostics
 
 
-async def _geraetezustand_get(url, semaphore=None):
+async def _geraetezustand_get(url, semaphore=None, frist=None):
     """Nur `info/devices/status` antwortet; die Seriennummer klein geschrieben wie manche Route."""
     if url.endswith("/api/1.0/info/devices/status"):
         return [{"NeuronID": SERIENNUMMER.lower(), "Connected": True, "Busy": False}], 200
@@ -186,6 +186,17 @@ async def test_der_name_einer_person_bleibt_draussen(diagnostics):
     }
 
 
+@pytest.mark.parametrize("behaelter", [tuple, set, frozenset])
+async def test_kennungen_in_tupeln_und_mengen_werden_ersetzt(diagnostics, behaelter):
+    """Auch verschachtelt; im fertigen Export werden beide ohnehin zu Listen."""
+    werte = {"a": [behaelter(["12345678-0-7-0"])], "b": behaelter(["192.0.2.7"]), "c": (1, None)}
+    assert diagnostics._anonymisieren(werte, {"12345678": "SN1-1"}) == {
+        "a": [["SN1-1-0-7-0"]],
+        "b": ["<adresse>"],
+        "c": [1, None],
+    }
+
+
 async def test_zeitspannen_sehen_nur_aehnlich_aus(diagnostics):
     spannen = "06:00-08:00-12:00"
     assert diagnostics._anonymisieren(spannen, {}) == spannen
@@ -195,6 +206,13 @@ async def test_keine_seriennummer_im_export(export):
     """Auch nicht als Teil einer Kennung – dort steckt sie in jeder Zeile."""
     daten = await export
     assert SERIENNUMMER not in json.dumps(daten)
+
+
+def test_die_seriennummer_eines_getauschten_moduls_faellt(diagnostics):
+    """Verwaiste Kennungen stehen noch im Register und in den Labels."""
+    alt = {"marken": ["0010BB000009-0-0-7-0"], "id": "steuerung-0010bb000009"}
+    neu = {"marken": ["<seriennummer>-0-0-7-0"], "id": "steuerung-<seriennummer>"}
+    assert diagnostics._anonymisieren(alt, {}) == neu
 
 
 async def test_der_export_nennt_geraetezustand_und_moduluhren(export):
@@ -260,6 +278,59 @@ async def test_jede_anlage_behaelt_ihre_eigenen_optionen(diagnostics, hass):
     optionen = daten["eintrag"]["optionen"]
     assert optionen["anlage_1"] == {"modulpumpe": False}
     assert optionen["anlage_2"] == {"modulpumpe": True}
+
+
+def _eintrag(host, coordinator):
+    return SimpleNamespace(
+        entry_id="eintrag1",
+        version=1,
+        subentries={},
+        options={host: {"levels": ["info"]}},
+        runtime_data={"name": "HeatNexus", "coordinators": {host: coordinator}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("host", "adressart"),
+    [
+        ("192.0.2.10", {"art": "ipv4"}),
+        ("192.0.2.10:8080", {"art": "ipv4"}),
+        ("2001:db8::1", {"art": "ipv6"}),
+        ("[2001:db8::1]:8080", {"art": "ipv6"}),
+        ("kessel.example", {"art": "name", "grossbuchstaben": False, "nicht_ascii": False}),
+        ("Kessel.example:8080", {"art": "name", "grossbuchstaben": True, "nicht_ascii": False}),
+        ("keller-küche", {"art": "name", "grossbuchstaben": False, "nicht_ascii": True}),
+        ("Keller-KÜCHE", {"art": "name", "grossbuchstaben": True, "nicht_ascii": True}),
+    ],
+)
+async def test_der_export_nennt_die_art_der_adresse_aber_nicht_die_adresse(
+    diagnostics, hass, host, adressart
+):
+    """Auch kein Fehlertext verrät sie: aiohttp nennt den Namen klein oder als `xn--…`."""
+    from yarl import URL
+
+    from custom_components.heatnexus.client.transport import netzadresse
+
+    coordinator = _coordinator()
+    coordinator.client.host = host
+    coordinator.client.basis = f"http://{netzadresse(host, None)}"
+    url = URL(coordinator.client.basis)
+    fehler = OSError(f"Cannot connect to host {url.raw_host}:80 ({url.host})")
+    coordinator.last_exception = fehler
+
+    async def scheitern(_url, *_args, **_kwargs):
+        raise fehler
+
+    coordinator.client._get = scheitern
+
+    ergebnis = await diagnostics.async_get_config_entry_diagnostics(
+        hass, _eintrag(host, coordinator)
+    )
+
+    assert ergebnis["anlagen"]["anlage_1"]["adressart"] == adressart
+    text = json.dumps(ergebnis, ensure_ascii=False, default=str).lower()
+    for form in {host, url.host, url.raw_host}:
+        assert form.lower() not in text
 
 
 async def test_das_passwort_bleibt_draussen(export):
@@ -555,3 +626,32 @@ async def test_ein_fehler_der_aufzeichnung_laesst_den_export_stehen(diagnostics,
 
     assert daten["verlauf"] == {"aufgezeichnet": True, "fehler": "RuntimeError"}
     assert daten["anlagen"]["anlage_1"]["werte"]
+
+
+async def test_der_export_nennt_die_aufnahmen_der_eigenen_anlage(diagnostics, hass):
+    from custom_components.heatnexus.befund.laufzeit import SCHLUESSEL
+
+    eigene, fremde = _coordinator(), _coordinator()
+    aufnahme = {"zeit": "2026-12-22T12:00:00", "werte": {"/1/60/0/0/7/0": {"wert": MAC}}}
+    hass.data[SCHLUESSEL] = SimpleNamespace(
+        sammler={
+            "a": SimpleNamespace(
+                coordinator=fremde, archiv=SimpleNamespace(momentaufnahmen={"61": []})
+            ),
+            "b": SimpleNamespace(
+                coordinator=eigene, archiv=SimpleNamespace(momentaufnahmen={"60": [aufnahme]})
+            ),
+        }
+    )
+    eintrag = SimpleNamespace(
+        entry_id="eintrag1",
+        version=1,
+        subentries={},
+        options={},
+        runtime_data={"name": "HeatNexus", "fassung": "1", "coordinators": {ADRESSE: eigene}},
+    )
+    daten = await diagnostics.async_get_config_entry_diagnostics(hass, eintrag)
+    aufnahmen = daten["anlagen"]["anlage_1"]["momentaufnahmen"]
+    assert list(aufnahmen) == ["60"]
+    # Die Schwärzung des Exports gilt auch hier.
+    assert aufnahmen["60"][0]["werte"]["/1/60/0/0/7/0"]["wert"] == "<mac>"

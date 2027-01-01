@@ -16,7 +16,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from . import protokoll, verwaiste
 from .const import DOMAIN
-from .erkennungsstand import anlagenname, laufzeitdaten, systems
+from .erkennungsstand import anlagenname, ausstehend, laufzeitdaten, systems
 from .hinweise import ADRESSE_IM_TEXT, hinweis_kennung, schluessel_laden
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,6 +38,7 @@ ADRESSHINWEISE = (
 )
 MIT_EINTRAG = (*ADRESSHINWEISE, "hybridpreis_alter_tarif", "verbindung")
 OHNE_EINTRAG = (
+    "automatik_nur_ww",
     "automatik_prognose",
     "automatik_ruecknahme",
     "automatik_sicherheit",
@@ -47,8 +48,9 @@ OHNE_EINTRAG = (
 
 
 def _arten(arten: tuple[str, ...]) -> str:
-    # Die längere Art zuerst: „protokoll_dringend“ beginnt mit „protokoll“.
-    return "|".join(sorted(arten, key=len, reverse=True))
+    # Die längere Art zuerst und ohne Rückgriff auf die kürzere: „protokoll_dringend“ beginnt
+    # mit „protokoll“, und seine neue Kennung gälte sonst als alte mit dem Eintrag „dringend“.
+    return f"(?>{'|'.join(sorted(arten, key=len, reverse=True))})"
 
 
 _KENNUNG = re.compile(
@@ -114,8 +116,10 @@ class VerwaisteFlow(RepairsFlow):
         self._gezeigt: set[str] = set()
 
     def _bestand(self) -> tuple[ConfigEntry, dict] | None:
-        """Eintrag und Koordinatoren; None, solange die Anlage nicht geladen ist."""
+        """Eintrag und Koordinatoren; None, solange nicht jede Anlage geladen ist."""
         eintrag = self.hass.config_entries.async_get_entry(self._entry_id)
+        if eintrag is not None and ausstehend(eintrag):
+            return None
         daten = laufzeitdaten(eintrag) if eintrag else None
         koordinatoren = (daten or {}).get("coordinators") or {}
         return (eintrag, koordinatoren) if koordinatoren else None

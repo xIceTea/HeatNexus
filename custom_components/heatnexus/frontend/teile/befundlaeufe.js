@@ -23,12 +23,21 @@ const URSACHE = {
   umstellung: "von Hand umgestellt",
 };
 
+// Wer die Wärme anforderte.
+const ANLASS = {
+  puffer: "Puffer",
+  warmwasser: "Warmwasser",
+  heizkreis: "Heizkreis",
+  kaminkehrer: "Kaminkehrer",
+  handbetrieb: "Handbetrieb",
+};
+
 export const BefundLaeufeMixin = (Basis) =>
   class extends Basis {
     /** „2 h 04 min“, unter einer Stunde nur Minuten. */
     _laufdauer(minuten) {
       const h = Math.floor(minuten / 60);
-      return h ? `${h}\u202fh ${String(minuten % 60).padStart(2, "0")}\u202fmin` : `${minuten}\u202fmin`;
+      return h ? `${this._tMit("{h}\u202fh", { h })} ${String(minuten % 60).padStart(2, "0")}\u202fmin` : `${minuten}\u202fmin`;
     }
 
     /** Die Läufe eines Kessels, neueste zuerst; der laufende steht vorn. Eine bekannte Ursache erklärt einen kurzen Lauf. */
@@ -46,9 +55,11 @@ export const BefundLaeufeMixin = (Basis) =>
     _laufangaben(lauf, kurzMin) {
       const { m } = lauf;
       const min = (wert) => this._befundZahl(wert, 0);
+      const anlass = (m.anlass || []).map((wer) => this._t(ANLASS[wer] || wer));
       return [
         lauf.kurz ? this._tMit("kürzer als {n}\u202fmin", { n: kurzMin }) : null,
-        m.frost ? this._t("Frostschutzstart") : null,
+        anlass.length ? this._tMit("Anforderung: {liste}", { liste: anlass.join(", ") }) : null,
+        m.frost && !anlass.length ? this._t("Frostschutzstart") : null,
         m.zuendung ? this._tMit("Zündphase {n}\u202fmin", { n: min(m.zuendung) }) : null,
         m.ausbrand ? this._tMit("Ausbrand {n}\u202fmin", { n: min(m.ausbrand) }) : null,
         m.tk_max ? this._tMit("höchste Kesseltemperatur {t}\u202f°C", { t: min(m.tk_max) }) : null,
@@ -80,7 +91,6 @@ export const BefundLaeufeMixin = (Basis) =>
         stuecke: laeufe.map((lauf) => ({
           gewicht: Math.max(lauf.minuten, hoch * ANTEIL_MIN),
           ton: lauf.kurz ? "var(--bk-hinweis)" : menge(1),
-          text: "",
           tipp: `${this._kurzdatum(lauf.datum)} ${zeit(lauf)}: ${this._laufdauer(lauf.minuten)}`,
         })),
         achse: [[0, ende(erster)], ...(laeufe.length > 1 ? [[50, this._t("Dauer der letzten Läufe")], [100, ende(letzter)]] : [])],
@@ -105,28 +115,10 @@ export const BefundLaeufeMixin = (Basis) =>
       return [this._t("je Start"), n ? this._tMit(n === 1 ? "{n} Lauf seit gestern" : "{n} Läufe seit gestern", { n }) : null].filter(Boolean).join(" · ");
     }
 
-    /** Das Fenster mit den Ansichten „Läufe“ und „Tage“; ohne Läufe nichts, ohne Tage nur die Liste. */
+    /** Die Liste der Läufe im Fenster; ohne Läufe nichts. */
     _befundLaeufe(b) {
       const laeufe = this._laufzeilen(b);
-      if (!laeufe.length) return null;
-      const block = knoten("div", "befund-laeufe");
-      const liste = this._laufliste(b, laeufe);
-      const tage = this._befundBildBenannt(b);
-      if (tage) {
-        const zeigen = (ansicht) => {
-          this._laufansicht = ansicht;
-          liste.hidden = ansicht === "tage";
-          tage.hidden = ansicht !== "tage";
-        };
-        const ansichten = [["Läufe", "laeufe"], ["Tage", "tage"]];
-        const aktiv = this._laufansicht === "tage" ? 1 : 0;
-        // „Tage“ ist im Wörterbuch eine Einheit und dort klein geschrieben.
-        const gross = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-        block.appendChild(this._umschalter(ansichten.map(([text, ansicht]) => [gross(this._t(text)), () => zeigen(ansicht)]), aktiv));
-        zeigen(ansichten[aktiv][1]);
-      }
-      block.append(...[liste, tage].filter(Boolean));
-      return block;
+      return laeufe.length ? this._laufliste(b, laeufe) : null;
     }
 
     /** Die Läufe je Tag, neueste zuerst; ältere Tage eingeklappt. */
@@ -145,6 +137,7 @@ export const BefundLaeufeMixin = (Basis) =>
         const tag = this._lauftag(b, datum, laeufe);
         if (ziel === ansicht && gezeigt >= LAEUFE_OFFEN) {
           ziel = knoten("details", "befund-aeltere");
+          ziel.dataset.klappe = "befund-laufliste";
           ziel.appendChild(knoten("summary", null, this._tMit("{n} ältere", { n: laeufe.length - gezeigt })));
           ansicht.appendChild(ziel);
         }

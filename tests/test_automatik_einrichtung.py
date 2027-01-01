@@ -33,6 +33,7 @@ def faelle() -> list[str]:
     "fall",
     [
         "Liste: Thermostat in de mit Komma",
+        "Liste: Thermostat in der Einheit von Home Assistant",
         "Liste: Ofen mit Bauart und Zustand in de",
         "Liste: Thermostat in en mit Punkt",
         "Liste: Ofen mit Bauart und Zustand in en",

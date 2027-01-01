@@ -44,17 +44,25 @@ export const GemeinsamMixin = (Basis) =>
           return { ...erste, titel: [erste.anlage, this._t(erste.titel || "")].filter(Boolean).join(" · ") };
         }
         // Eine Karte mit eigener Erklärung nennt sie auch verschmolzen; sonst gilt die zum Titel.
-        const hilfe = gleiche.map((teil) => teil.hilfe).find(Boolean);
-        const karte = this._karte(erste.titel, hilfe ? this._t(hilfe) : undefined);
+        // Zeigt eine Anlage mehr als die übrigen, nennen Titel und Erklärung auch das.
+        const meiste = gleiche.find((teil) => teil.beides) || erste;
+        const { umfasst } = gleiche.find((teil) => teil.umfasst) || {};
+        const hilfe = [meiste, ...gleiche].map((teil) => teil.hilfe).find(Boolean);
+        const karte = this._karte(meiste.titel, hilfe ? this._t(hilfe) : undefined);
         karte.classList.add("verschmolzen");
         gleiche.forEach((teil) => {
           if (teil.anlage) this._anlageMarkieren(teil.knoten, teil.anlage, true);
           teil.knoten.classList.add("eingebettet");
           karte.appendChild(teil.knoten);
         });
+        // Sind alle Teile verborgen, bliebe ein leerer Rahmen stehen.
+        if (gleiche.some((teil) => teil.zeitweise)) {
+          this._bindungen.push(() => (karte.hidden = gleiche.every((teil) => teil.knoten.hidden)));
+        }
+        const zeitweise = gleiche.every((teil) => teil.zeitweise);
         const breite = Math.max(...gleiche.map((teil) => teil.breite || 1));
         const spalte = Math.max(...gleiche.map((teil) => teil.spalte || 0));
-        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: erste.titel, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll) };
+        return { id: this._kartenVorwahl({ id: "alle" }) + erste.basis, titel: meiste.titel, umfasst, knoten: karte, breite, spalte, voll: gleiche.some((teil) => teil.voll), dehnt: !!erste.dehnt, zeitweise };
       });
     }
 

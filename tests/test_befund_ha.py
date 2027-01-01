@@ -256,6 +256,49 @@ async def test_nachrechnen_fragt_die_statistik_einmal(hass, anlage, monkeypatch)
     assert sammler.archiv.nachgerechnet == NACHRECHNEN
 
 
+async def test_nachrechnen_wartet_auf_die_eingelesene_anlage(hass, monkeypatch):
+    """Mit den Grunddaten fehlt der Kessel; die Nachrechnung gälte sonst für immer als erledigt."""
+    from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
+
+    koordinator = Coordinator()
+    koordinator.host = "192.0.2.10"
+    koordinator.client._vollstaendig = False
+    hass.config.components.add("recorder")
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == {}
+
+    _statistik_mitschreiben(hass, sammler, monkeypatch)
+    koordinator.client._vollstaendig = True
+    verwaltung.eingelesen(eintrag, "192.0.2.10")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sammler.archiv.nachgerechnet == NACHRECHNEN
+    await verwaltung.eintrag_stoppen(eintrag)
+
+
+async def test_nach_dem_einlesen_steht_der_restwert_sofort_da(hass, monkeypatch):
+    """Der erste Takt kommt erst nach fünf Minuten; gezählt wird bis dahin nichts."""
+    koordinator = Coordinator()
+    verwaltung, eintrag = await _starten(hass, koordinator)
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_zaehler(sammler)
+    gezaehlt = []
+    monkeypatch.setattr(sammler, "_quellen_zaehlen", lambda *_: gezaehlt.append(1))
+    monkeypatch.setattr(sammler.archiv, "messen_kessel", lambda *_: gezaehlt.append(1))
+    try:
+        koordinator.last_update_success = False
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert "rest" not in sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")
+        koordinator.last_update_success = True
+        verwaltung.eingelesen(eintrag, "192.0.2.10")
+        assert sammler.archiv.pflege_eintrag(KESSEL, "hauptreinigung")["rest"] == 140.0
+        assert sammler.befund("SN1-1-0", "pflege_hauptreinigung")["grund"] != "pflege"
+        assert not gezaehlt
+    finally:
+        await verwaltung.eintrag_stoppen(eintrag)
+
+
 async def test_nachrechnen_nur_fuer_veraltete_teile(hass, anlage, monkeypatch):
     """Ist nur der Stand des Abgasteils veraltet, fragt die Statistik nur dessen Reihen ab."""
     from custom_components.heatnexus.befund.laufzeit import NACHRECHNEN
@@ -287,6 +330,27 @@ async def test_websocket_liefert_anlagen(hass, hass_ws_client, anlage):
     assert antwort["success"]
     stand = next(iter(antwort["result"]["anlagen"].values()))
     assert {"lage", "abschnitte", "anlage", "stand"} <= set(stand)
+
+
+@pytest.mark.parametrize("teil", ["heizkostenlauf", "aenderungen", "meldungszahl"])
+async def test_ein_kaputter_teil_nimmt_die_auswertung_nicht_mit(
+    hass, hass_ws_client, anlage, monkeypatch, teil
+):
+    from types import SimpleNamespace
+
+    from custom_components.heatnexus.befund import websocket
+
+    # Der leere Ersatz lässt jeden Zugriff auf das Modul scheitern.
+    monkeypatch.setattr(websocket, teil, SimpleNamespace())
+    monkeypatch.setattr(websocket.strompreis, "eingetragen", lambda _: True)
+    monkeypatch.setattr(websocket.strompreis_stand, "anlage_von", lambda _: object())
+    monkeypatch.setattr(websocket.strompreis_stand, "stand", lambda *_: None)
+    websocket.async_register_befund(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "heatnexus/befund"})
+    antwort = await client.receive_json()
+    assert antwort["success"]
+    assert next(iter(antwort["result"]["anlagen"].values()))["abschnitte"]
 
 
 async def test_websocket_antwortet_wenn_ein_eintrag_waehrenddessen_neu_laedt(
@@ -337,6 +401,10 @@ async def test_sensoren_je_heizkreis_und_kessel(hass, anlage):
     for sensor in angelegt:
         sensor.hass = hass
         assert sensor.extra_state_attributes["status"] is not None, sensor.unique_id
+    # „Räume am Ziel“ zählt ganze Prozent, wie an der Kachel der Auswertung.
+    stellen = {s.unique_id.rsplit("-", 1)[1]: s.suggested_display_precision for s in angelegt}
+    assert stellen["raeume"] == 0
+    assert stellen["naechte"] == 1
 
 
 async def test_ein_spaeter_bekannter_kessel_bekommt_seine_sensoren(hass, anlage):
@@ -635,7 +703,7 @@ async def test_logwin_taste_traegt_heute_ein(hass, anlage):
 
 
 async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
-    """Taste und Datum tragen mit ihrer Herkunft ein; das Datum korrigiert, der Dienst löscht."""
+    """Taste und Datum tragen mit ihrer Herkunft ein; ersetzen und löschen geht nur über die Dienste."""
     from datetime import timedelta
 
     from homeassistant.util import dt as dt_util
@@ -666,6 +734,12 @@ async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
     await asche.async_press()
     assert [e["quelle"] for e in liste()] == ["nachgetragen", "taste"]
     await datum.async_set_value(gestern)
+    assert [e["tag"] for e in liste()][1:] == [str(gestern), str(heute)]
+    assert datum.native_value == heute
+    ziel = {"entity_id": datum.entity_id}
+    aendern = "pflege_erledigung_aendern"
+    tage = {"tag": str(heute), "neuer_tag": str(gestern)}
+    await hass.services.async_call("heatnexus", aendern, tage, target=ziel, blocking=True)
     assert liste() == [
         {"tag": str(heute - timedelta(days=30)), "quelle": "nachgetragen"},
         {"tag": str(gestern), "quelle": "nachgetragen"},
@@ -692,6 +766,87 @@ async def test_taste_datum_und_loeschdienst_fuehren_die_liste(hass, anlage):
         )
     assert fehler.value.translation_key == "erledigung_unbekannt"
     assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+    # Ein Tag in der Zukunft wird abgelehnt, am Datum wie am Dienst.
+    morgen = heute + timedelta(days=1)
+    with pytest.raises(ServiceValidationError) as fehler:
+        await datum.async_set_value(morgen)
+    assert fehler.value.translation_key == "erledigung_zukunft"
+    with pytest.raises(ServiceValidationError) as fehler:
+        tage = {"tag": str(heute - timedelta(days=30)), "neuer_tag": str(morgen)}
+        await hass.services.async_call("heatnexus", aendern, tage, target=ziel, blocking=True)
+    assert fehler.value.translation_key == "erledigung_zukunft"
+    assert [e["tag"] for e in liste()] == [str(heute - timedelta(days=30))]
+
+
+async def test_das_datum_von_heute_wirkt_bei_laufzeit_wie_die_taste(hass, anlage, monkeypatch):
+    """Ist die Taste abgeschaltet, trägt das Datum die Reinigung ein und der Rest beginnt neu."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 500.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 3.0, "zuletzt": str(heute)})
+    await datum.async_set_value(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert (eintrag["rest"], eintrag["zuletzt"]) == (500.0, str(heute))
+
+
+async def test_der_rest_bis_zur_reinigung_steht_in_ganzen_stunden(hass, anlage, monkeypatch):
+    """Gezählt wird auf den Takt genau; die Entität zeigt keine Nachkommastellen."""
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund import quellenziele
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    monkeypatch.setattr(pe.PflegeRest, "_sammler", sammler)
+    zahl = pe.PflegeRest(
+        sammler.anlage_id, Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 500.0)
+    )
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", {"rest": 165.583451})
+    assert str(zahl.native_value) == "166"
+    assert sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")["rest"] == 165.583451
+
+
+@pytest.mark.parametrize("mit_voriger", [True, False])
+async def test_eine_geloeschte_reinigung_nach_laufzeit_gibt_die_stunden_zurueck(
+    hass, anlage, monkeypatch, mit_voriger
+):
+    """Die Taste aus Versehen: Mit dem Tag geht auch der Rest auf den Stand davor zurück."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import pflege, quellenziele
+    from custom_components.heatnexus.befund import pflege_entitaeten as pe
+    from custom_components.heatnexus.befund.pflegeziele import Ziel
+
+    verwaltung, _ = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    ziel = Ziel("quelle:sub0", "Q1", quellenziele.REINIGUNG, 200.0)
+    monkeypatch.setattr(pe.PflegeZuletzt, "_sammler", sammler)
+    datum = pe.PflegeZuletzt(sammler.anlage_id, ziel)
+    heute = dt_util.now().date()
+    davor = heute - timedelta(days=20)
+    stand = (
+        pflege.laufzeit_erledigt({}, davor, 200.0)
+        if mit_voriger
+        else pflege.laufzeit_gesetzt({}, 200.0, davor, 200.0)
+    )
+    for tage in range(19, 0, -1):
+        stand = pflege.laufzeit_abziehen(stand, 9.0, heute - timedelta(days=tage), 200.0)
+    stand = pflege.laufzeit_erledigt(stand, heute, 200.0)
+    sammler.archiv.pflege_setzen("quelle:sub0", "reinigung", stand)
+
+    await datum.async_erledigung_loeschen(heute)
+    eintrag = sammler.archiv.pflege_eintrag("quelle:sub0", "reinigung")
+    assert eintrag["rest"] == 200.0 - 19 * 9.0
+    assert eintrag.get("zuletzt") == (str(davor) if mit_voriger else None)
 
 
 async def test_purowin_bekommt_keine_taste(hass, anlage):
@@ -839,6 +994,41 @@ async def test_brennstoffenergie_zaehlt_ueber_einen_neustart_weiter(hass, anlage
     assert zweiter.extra_restore_state_data.as_dict()["kwh"] == zweiter.native_value
 
 
+async def test_brennstoffenergie_zaehlt_ohne_kesselwerte_mit_den_letzten(hass, anlage, monkeypatch):
+    """Ohne Brennstoff gälte Hackgut mit 745 kWh, ohne Nennleistung ein Tag, den kein Kessel trägt."""
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    verwaltung, eintrag = anlage
+    sammler = next(iter(verwaltung.sammler.values()))
+    purowin_abgas(sammler)
+    sammler.coordinator.data["oids"] |= {f"{KESSEL}/38/127/0": "2", f"{KESSEL}/39/61/0": "15"}
+    heute = dt_util.now().date()
+    vorgestern, gestern = ((heute - timedelta(days=n)).isoformat() for n in (2, 1))
+    sammler.archiv.tage_k[KESSEL] = {vorgestern: {"kwh": 0.0, "bh": 100.0}}
+    sensoren = []
+    be.anmelden_sensor(hass, eintrag, sensoren.extend)
+    sensor = next(s for s in sensoren if s.unique_id == "SN1-1-0-brennstoff-energie")
+    sensor.hass = hass
+    sensor._stand = {"kwh": 0.0, "ab": vorgestern, "gebucht": {}}
+    sensor._buchen()
+    gemerkt = sensor.extra_restore_state_data.as_dict()["kessel"]
+    assert (gemerkt["/38/127/0"], gemerkt["/39/61/0"]) == (2.0, 15.0)
+
+    sammler.coordinator.data["oids"] |= dict.fromkeys((f"{KESSEL}/38/127/0", f"{KESSEL}/39/61/0"))
+    sammler.archiv.tage_k[KESSEL][gestern] = {"kwh": 400.0, "bh": 102.0}
+    benutzt = []
+    echt = be.brennstoff.energie_buchen
+    monkeypatch.setattr(
+        be.brennstoff,
+        "energie_buchen",
+        lambda stand, lager, *rest: benutzt.append(lager["art"]) or echt(stand, lager, *rest),
+    )
+    sensor._buchen()
+    assert (benutzt, sensor.native_value) == (["pellets"], 0.0)
+
+
 def _antwort(wert):
     async def geben():
         return wert
@@ -940,6 +1130,34 @@ async def test_lieferung_aendern_und_loeschen_per_dienst(hass, brennstoffzahlen)
     lager = sammler.archiv.lager(KESSEL)
     assert len(lager["lieferungen"]) == 1
     assert lager["bestand"] == pytest.approx(bestand - 4.0)
+
+
+async def test_verbrauch_anpassen_per_dienst(hass, brennstoffzahlen):
+    """Der Dienst setzt nur die Rechnung; außerhalb der Grenzen und bei gezählten Säcken lehnt er ab."""
+    from homeassistant.exceptions import ServiceValidationError
+    import voluptuous as vol
+
+    sammler, vorrat, _ = brennstoffzahlen
+    await _liefern(hass, vorrat.entity_id, menge=3.0)
+
+    async def anpassen(prozent):
+        await hass.services.async_call(
+            "heatnexus",
+            "brennstoff_verbrauch_anpassen",
+            {"prozent": prozent},
+            target={"entity_id": vorrat.entity_id},
+            blocking=True,
+        )
+
+    await anpassen(12)
+    assert sammler.archiv.lager(KESSEL)["korrekturen"] == [1.12]
+    assert sammler.archiv.lager(KESSEL)["bestand"] == pytest.approx(3.0)
+    with pytest.raises(vol.Invalid):
+        await anpassen(101)
+    sammler.archiv.lager_setzen(KESSEL, sammler.archiv.lager(KESSEL) | {"von_hand": True})
+    with pytest.raises(ServiceValidationError):
+        await anpassen(5)
+    assert sammler.archiv.lager(KESSEL)["korrekturen"] == [1.12]
 
 
 async def test_lieferung_per_dienst_nur_fuer_echte_lieferungen(hass, brennstoffzahlen):
@@ -1122,12 +1340,12 @@ async def test_gezaehlter_bestand_korrigiert_die_rechnung(hass, anlage):
     vorrat = next(z for z in zahlen if z.unique_id.endswith("vorrat"))
     vorrat.hass = hass
 
-    await vorrat.async_set_native_value(5.0)
+    await vorrat.async_set_native_value(16.0)
 
     lager = sammler.archiv.lager(KESSEL)
-    assert lager["bestand"] == 5.0
+    assert lager["bestand"] == 16.0
     assert lager["seit"] == heute.isoformat()
-    assert lager["korrekturen"] == [2.0]
+    assert lager["korrekturen"] == [pytest.approx(1.528, abs=0.01)]
 
 
 WARNLEVEL = f"{KESSEL}/43/77/0"
@@ -1459,6 +1677,44 @@ async def test_die_reinigung_nach_laufzeit_traegt_rest_und_erledigt(hass, anlage
     assert quelle["rest"] == eid("number", "Q1-pflege-reinigung-rest")
     assert quelle["erledigt"] == eid("button", "Q1-pflege-reinigung-erledigt")
     assert "rest" not in _eingabe(register, "G1", "pflege_reinigung")
+    # Der Druck auf eine abgeschaltete Taste ginge verloren; die Karte nimmt dann das Datum.
+    register.async_update_entity(quelle["erledigt"], disabled_by=er.RegistryEntryDisabler.USER)
+    assert _eingabe(register, "Q1", "pflege_reinigung")["erledigt"] is None
+
+
+async def test_nur_belegte_pflegen_setzen_den_zaehler_am_kessel_zurueck(hass, anlage):
+    """Asche entleeren nimmt die Taste der Reinigung; die Wartung hat keine, eine abgeschaltete zählt nicht."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.websocket import _eingabe
+    from custom_components.heatnexus.const import DOMAIN
+
+    register = er.async_get(hass)
+    for art in ("reinigung", "hauptreinigung", "wartung", "asche"):
+        register.async_get_or_create("date", DOMAIN, f"G1-pflege-{art}-zuletzt")
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_reinigung")
+    tasten = {
+        zusatz: register.async_get_or_create("button", DOMAIN, f"G1-39-94-0-{zusatz}").entity_id
+        for zusatz in ("reinigung", "hauptreinigung", "wartung", "hauptreinigung_asche")
+    }
+    for art in ("reinigung", "hauptreinigung"):
+        assert _eingabe(register, "G1", f"pflege_{art}")["zuruecksetzen"] == tasten[art]
+    assert _eingabe(register, "G1", "pflege_asche")["zuruecksetzen"] == tasten["reinigung"]
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_wartung")
+    # Mit Aschetonne lässt die Taste der Reinigung den Zähler der Asche stehen.
+    register.async_get_or_create("switch", DOMAIN, "G1-39-57-0")
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_asche")
+    assert _eingabe(register, "G1", "pflege_reinigung")["zuruecksetzen"] == tasten["reinigung"]
+    register.async_update_entity(
+        tasten["reinigung"], disabled_by=er.RegistryEntryDisabler.INTEGRATION
+    )
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "pflege_reinigung")
+    # Ältere BioWIN bestätigen über `14/74` Reinigung bestätigen; die Hauptreinigung kennen sie dort nicht.
+    auswahl = register.async_get_or_create("select", DOMAIN, "G1-14-74-0").entity_id
+    assert _eingabe(register, "G1", "pflege_reinigung")["zuruecksetzen"] == auswahl
+    assert _eingabe(register, "G1", "pflege_hauptreinigung")["zuruecksetzen"] != auswahl
+    # Am Abgas hängt dasselbe Datum, aber keine Pflege zum Abhaken.
+    assert "zuruecksetzen" not in _eingabe(register, "G1", "abgas")
 
 
 async def test_der_brennstoff_einer_quelle_zeigt_auf_ihren_vorrat(hass, anlage, monkeypatch):
@@ -1608,6 +1864,7 @@ async def test_waermepumpe_abtauen_zaehlt_nicht(hass, anlage):
 
 async def test_waermepumpe_entitaeten(hass, anlage):
     """Sensor, Datum und Taste entstehen; die Taste setzt den Bezug auf heute."""
+    from homeassistant.exceptions import ServiceValidationError
     from homeassistant.util import dt as dt_util
 
     from custom_components.heatnexus import verwaiste
@@ -1629,6 +1886,8 @@ async def test_waermepumpe_entitaeten(hass, anlage):
     datum = daten[0]
     datum.hass = hass
     assert datum.native_value == dt_util.now().date()
+    with pytest.raises(ServiceValidationError):
+        await datum.async_set_value(dt_util.now().date() + timedelta(days=1))
     domaenen = verwaiste.erwartete_domaenen(eintrag, eintrag.runtime_data["coordinators"])
     assert domaenen["SN1-60-1-verdampfer-erledigt"] == "button"
     assert domaenen["SN1-60-1-befund-arbeitszahl"] == "sensor"
@@ -2303,9 +2562,10 @@ async def test_ein_nachtrag_aendert_die_laufzeit_je_start_nicht(hass, anlage):
         tag[1]: {"starts": 6580, "bh": 18190},
     }
     await sammler.messen(jetzt)
-    async_dispatcher_send(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, Coordinator(), f"{KESSEL}/2/81/0", 1)
+    bh = f"{KESSEL}/2/81/0"
+    async_dispatcher_send(hass, SIGNAL_ZAEHLER_NACHGETRAGEN, Coordinator(), bh, 1, "2", None, False)
     async_dispatcher_send(
-        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}/2/81/0", 8200
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, bh, 8200, "26401", None, False
     )
     sammler.coordinator.data["oids"][f"{KESSEL}/2/81/0"] = "26405"
     await sammler.messen(jetzt + timedelta(hours=1))
@@ -2352,8 +2612,9 @@ async def test_ein_nachtrag_aendert_das_brennstoffbuch_nicht(
     datum = dt_util.now().date()
     for n, stand in zip((2, 1), staende, strict=True):
         sammler.archiv.zaehler_setzen(KESSEL, (datum - timedelta(days=n)).isoformat(), stand)
+    oid, c = f"{KESSEL}{adresse}", sammler.coordinator
     async_dispatcher_send(
-        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, sammler.coordinator, f"{KESSEL}{adresse}", sprung
+        hass, SIGNAL_ZAEHLER_NACHGETRAGEN, c, oid, sprung, str(heute), None, False
     )
     sammler.archiv.zaehler_setzen(KESSEL, datum.isoformat(), heute)
     verbrauch = brennstoff.tagesverbrauch(lager, {}, sammler.archiv.zaehler(KESSEL))

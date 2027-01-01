@@ -26,9 +26,11 @@ const feld = (kennung, bereich, art, name, wert, mehr = {}) => ({ kennung, berei
 const profil = (wert, name, tage) => ({ wert, name, messwerte: "15 min", betriebswerte: "59 min", einstellwerte: "7 h", tage });
 
 function steuerung(name, adresse, { touch = true, zustand = "verbunden" } = {}) {
+  // Wie der Server: „Individuell“ steht an jeder Steuerung, seine Minuten in eigenen Feldern.
+  const eigenes = { wert: "individuell", name: "Individuell", messwerte: null, betriebswerte: null, einstellwerte: null, tage: null };
   const profile = touch
-    ? [profil("automatisch", "Automatisch", "60"), profil("standard", "Standard", "< 1"), ...["7", "14", "30", "60", "120"].map((tage) => profil(`schongang_${tage}`, `Schongang, ${tage} Tage${tage === "60" ? " (empfohlen)" : ""}`, tage))]
-    : [profil("automatisch", "Automatisch", null), profil("standard", "Standard", null), profil("schongang", "Schongang", null)];
+    ? [profil("automatisch", "Automatisch", "60"), profil("standard", "Standard", "< 1"), ...["7", "14", "30", "60", "120"].map((tage) => profil(`schongang_${tage}`, `Schongang, ${tage} Tage${tage === "60" ? " (empfohlen)" : ""}`, tage)), eigenes]
+    : [profil("automatisch", "Automatisch", null), profil("standard", "Standard", null), profil("schongang", "Schongang", null), eigenes];
   return {
     name, adresse, port: 80, zugang: "Service", modell: "", software: null, zustand,
     kurz: { verbindung: adresse, abruf: "", werte: "", erweitert: 0 },
@@ -38,6 +40,7 @@ function steuerung(name, adresse, { touch = true, zustand = "verbunden" } = {}) 
         auswahl: [["alltag", "Für den Alltag"], ["fachparameter", "Auch Fachparameter"], ["herstellerparameter", "Auch Herstellerparameter"]].map(([wert, titel]) => ({ wert, name: titel })),
         stand: { alltag: 59, fachparameter: 51, herstellerparameter: null },
       }),
+      ...[["messwerte", 2], ["betriebswerte", 10], ["einstellwerte", 30]].map(([name, minuten]) => feld(`abruf_${name}`, "abruf", "zahl", name, minuten, { nur_bei: { abruf: "individuell" } })),
     ],
   };
 }
@@ -122,6 +125,32 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   pruefen(!s.karte(), "Karte: steht nur in der Übersicht", null);
 }
 
+// --- Zeile zum ersten Einlesen -----------------------------------------------------------
+{
+  const zeile = (s) => s.baum.querySelector(".erster-start-laedt");
+  const s = await panel(antwort({ start: "liest_ein" }));
+  pruefen(zeile(s) && zeile(s).textContent === "HeatNexus liest die Anlage ein …" && !s.karte(), "Einlesen: die Übersicht sagt es", null);
+  await s.ablaufen();
+  pruefen(Boolean(zeile(s)) && s.abstand.every((ms) => ms === 10000), "Einlesen: fragt im vorhandenen Abstand nach", s.abstand);
+  s.gerufen.length = 0;
+  s.stand = antwort({ start: "offen" });
+  await s.ablaufen();
+  pruefen(!zeile(s) && Boolean(s.karte()), "Einlesen: danach steht die Karte da", null);
+  await s.element._neuesHolen();
+  await abwarten();
+  const auswertung = s.gerufen.filter((n) => n.type === "heatnexus/befund").length;
+  pruefen(auswertung === 1, "Einlesen: danach lädt die Auswertung einmal neu", s.gerufen);
+  for (const start of ["wartet", null]) {
+    const ende = await panel(antwort({ start: "liest_ein" }));
+    ende.gerufen.length = 0;
+    ende.stand = antwort({ start });
+    await ende.ablaufen();
+    pruefen(!zeile(ende) && ende.gerufen.some((n) => n.type === "daten"), `Einlesen: endet auch ohne Karte (${start})`, ende.gerufen);
+  }
+  pruefen(!zeile(await panel(antwort({ start: "wartet" }))), "Einlesen: beim Abgleich keine Zeile", null);
+  pruefen(!zeile(await panel(antwort({ start: "liest_ein" }), { admin: false })), "Einlesen: ohne Administrator keine Zeile", null);
+}
+
 // --- Nachfragen ------------------------------------------------------------------------
 {
   const s = await panel(antwort({ start: "wartet" }));
@@ -170,6 +199,13 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   const plus = await panel(antwort({ start: "offen", steuerungen: [steuerung("Haus 1", "192.0.2.10", { touch: false })] }));
   const amPlus = namen(plus.karte().querySelectorAll('[role="radiogroup"]')[1]);
   pruefen(amPlus.join("|") === "Standard (empfohlen)|Schongang", "Karte: ohne Touch Standard oder Schongang", amPlus);
+  for (const touch of [true, false]) {
+    const eigen = steuerung("Haus 1", "192.0.2.10", { touch });
+    eigen.felder[0].wert = "individuell";
+    const e = await panel(antwort({ start: "offen", steuerungen: [eigen] }));
+    const gewaehlt = e.karte().querySelectorAll('[role="radiogroup"]')[1].children.find((k) => k.getAttribute("aria-checked") === "true");
+    pruefen(gewaehlt.textContent.includes("Individuell") && gewaehlt.textContent.includes("30\u202fmin"), `Karte: gespeicherte eigene Minuten bleiben zu sehen (${touch ? "Touch" : "ohne Touch"})`, gewaehlt.textContent);
+  }
   const fest = steuerung("Haus 1", "192.0.2.10");
   fest.felder[0].wert = "schongang_60";
   fest.felder[1].stand.herstellerparameter = 1;

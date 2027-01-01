@@ -185,7 +185,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
 {
   const s = await seite({ ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
   pruefen(s.kennungen()[0] === "Umfang der Werte", "Umfang: steht im Bereich zuerst", s.kennungen());
-  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest sie nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
+  pruefen(["59 Werte", "51 Werte mehr", "HeatNexus liest diese Werte nach dem Speichern ein."].every((t) => s.text().includes(t)), "Umfang: nennt die Zahlen aus dem Stand", s.text());
   pruefen(s.baum.querySelectorAll(".es-gruppe").map((k) => k.textContent).join() === "Zähler,Laufzeiten", "Mehrfachwahl: nach Gruppe gegliedert", s.text());
 }
 
@@ -201,7 +201,7 @@ const ansicht = (wert) => localStorage.setItem(ANSICHT, wert);
   await s.druecken(hilfe);
   await s.ablaufen();
   const probe = s.gerufen.at(-1);
-  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("HeatNexus übernimmt sie sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
+  pruefen(probe.nur_pruefen === true && fuss().textContent.includes("Gilt sofort nach dem Speichern."), "Folge: wird vor dem Speichern abgefragt", [probe, fuss().textContent]);
   await s.druecken(s.taste("Speichern"));
   const [gesendet] = s.gespeichert();
   pruefen(
@@ -606,6 +606,101 @@ const NAME = "e1|192.0.2.10|label";
   pruefen(!s.element._es.entwurf.size, "Entität: halb Getipptes gilt beim Neuzeichnen noch nicht", [...s.element._es.entwurf]);
   entitaet().ausloesen("blur");
   pruefen(s.element._es.entwurf.size === 1, "Entität: beim Verlassen des Felds gilt der Text", s.element._es.entwurf.size);
+}
+
+// --- Zusatzwerte: das Feld fehlt, solange die Steuerung einliest ---------------
+{
+  ansicht("seite");
+  const voll = () => daten(steuerung("Haus 1", "192.0.2.10"));
+  const ohneFeld = (zustand) => {
+    const halb = steuerung("Haus 1", "192.0.2.10", { zustand });
+    return daten({ ...halb, felder: halb.felder.filter((f) => f.kennung !== "zusatzwerte") });
+  };
+  let stand = voll();
+  const s = await seite({ antwort: () => stand, ziel: { eintrag: "e1", stelle: 0, bereich: "werte" } });
+  const zusatz = stand.eintraege[0].steuerungen[0].felder.find((f) => f.kennung === "zusatzwerte");
+  s.element._es.entwurf.set("e1|192.0.2.10|zusatzwerte", { eintrag: "e1", adresse: "192.0.2.10", feld: zusatz, wert: ["a", "b"] });
+  stand = ohneFeld("liest_ein");
+  await s.element._esLesen();
+  pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: die offene Änderung übersteht das Einlesen", s.element._es.entwurf.size);
+  const spaeter = "Die Steuerung wird noch eingelesen. Offene Änderungen danach speichern.";
+  await s.element._esPruefen();
+  await s.element._esSpeichern();
+  pruefen(!s.gespeichert().length && s.gemeldet.join() === spaeter, "Zusatzwerte: beim Einlesen geht nichts an den Server", s.gemeldet);
+  await s.druecken(s.bei("e1||hilfe"));
+  await s.element._esSpeichern();
+  const [auftrag] = s.gespeichert();
+  pruefen("hilfe" in auftrag.alle && !Object.keys(auftrag.steuerungen).length, "Zusatzwerte: andere Änderungen lassen sich speichern", auftrag);
+  pruefen(s.gemeldet.at(-1) === spaeter && s.element._es.entwurf.size === 1, "Zusatzwerte: die Meldung nennt, was offen bleibt", s.gemeldet);
+  // Was vorher geplant war, läuft ab, solange die Steuerung noch einliest.
+  await s.ablaufen();
+  stand = voll();
+  await s.element._esLesen();
+  pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: nach dem Einlesen steht die Änderung noch da", s.element._es.entwurf.size);
+  const geprueft = () => s.gerufen.filter((n) => n.nur_pruefen && "zusatzwerte" in (n.steuerungen["192.0.2.10"] || {})).length;
+  const vorher = geprueft();
+  await s.ablaufen();
+  pruefen(!vorher && geprueft() === 1, "Zusatzwerte: nach dem Einlesen fragt die Seite nach der Folge", [vorher, geprueft()]);
+  stand = null;
+  await s.element._esLesen();
+  await s.ablaufen();
+  pruefen(geprueft() === 1, "Zusatzwerte: nach gescheitertem Lesen fragt die Seite nicht nach der Folge", geprueft());
+  stand = ohneFeld("verbunden");
+  await s.element._esLesen();
+  pruefen(!s.element._es.entwurf.size, "Zusatzwerte: ohne Feld entfällt die Änderung", s.element._es.entwurf.size);
+}
+
+// --- Zahl: Unlesbares ist kein geleertes Feld -----------------------------------
+{
+  ansicht("seite");
+  const frei = daten(steuerung("Haus 1", "192.0.2.10"));
+  frei.eintraege[0].alle.push(feld("strompreis_fest", "strompreis", "zahl", "Fester Preis", 32.5, { grenzen: { min: 0.01, max: 500, schritt: 0.01, einheit: "ct/kWh" } }));
+  const s = await seite({ antwort: frei });
+  const preis = s.bei("e1||strompreis_fest");
+  const geprueft = () => s.gerufen.filter((n) => n.nur_pruefen).at(-1).alle.strompreis_fest;
+  // So meldet der Browser „32,5 ct“: leerer Text und `badInput`.
+  preis.value = "";
+  preis.validity = { badInput: true };
+  preis.ausloesen("input");
+  await s.ablaufen();
+  pruefen(geprueft() === "", "Zahl: Unlesbares geht nicht als geleertes Feld an den Server", geprueft());
+  preis.validity = { badInput: false };
+  preis.ausloesen("input");
+  await s.ablaufen();
+  pruefen(geprueft() === null, "Zahl: ein geleertes Feld entfernt den Wert", geprueft());
+}
+
+// --- Sondereinstellungen: Der Fokus bleibt nach Nachtragen und Rücknahme am Zähler ----------------
+{
+  ansicht("liste");
+  const s = await seite();
+  const [mitTaste, mitFeld] = ["sensor.stunden", "number.starts"];
+  const nachtrag = (zeit, zurueck = null) => ({ zeit: `2026-12-24T${zeit}:00:00+00:00`, benutzer: "Alex", von: 100, auf: 150, zurueck, zurueck_benutzer: zurueck && "Alex" });
+  let zaehler = {};
+  s.element._hass.callWS = async () => ({ zaehler, staende: {} });
+  // Ohne Zählerstand sind die Tasten gesperrt und nehmen keinen Fokus an.
+  const stand = { state: "150", attributes: {} };
+  s.element._hass.states = { ...s.element._hass.states, [mitTaste]: stand, [mitFeld]: stand };
+  s.element._anlagen = () => [{ name: "Haus", wartung: { zaehler: [{ entity: mitTaste, titel: "Betriebsstunden", nachtrag: {} }] } }];
+  s.element._esNeuZeichnen();
+  await abwarten();
+  const laden = async (neu) => {
+    zaehler = neu;
+    await s.element._nachtraegeLaden();
+    return s.baum.activeElement;
+  };
+  s.taste("Nachtragen").focus();
+  const nachgetragen = await laden({ [mitTaste]: [nachtrag("10"), nachtrag("09")], [mitFeld]: [nachtrag("10")] });
+  pruefen(nachgetragen && nachgetragen.textContent === "Nachtragen", "Nachtragen: der Fokus bleibt an der Taste", nachgetragen);
+
+  const zeilen = () => s.baum.querySelectorAll(".es-nachtrag");
+  const ruecknahme = (nr) => zeilen()[nr].querySelector("button");
+  ruecknahme(0).focus();
+  const naechster = await laden({ [mitTaste]: [nachtrag("10", "2026-12-24T11:00:00+00:00"), nachtrag("09")], [mitFeld]: [nachtrag("10")] });
+  pruefen(naechster && naechster === ruecknahme(1), "Rücknahme: der Fokus geht zum nächsten offenen Nachtrag des Zählers", naechster && naechster.textContent);
+  ruecknahme(2).focus();
+  const letzter = await laden({ [mitTaste]: [nachtrag("10", "2026-12-24T11:00:00+00:00"), nachtrag("09")], [mitFeld]: [nachtrag("10", "2026-12-24T11:00:00+00:00")] });
+  pruefen(letzter && letzter === zeilen()[2] && letzter.getAttribute("tabindex") === "-1", "Rücknahme: ohne offenen Nachtrag geht der Fokus auf die neueste Zeile", letzter && letzter.textContent);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

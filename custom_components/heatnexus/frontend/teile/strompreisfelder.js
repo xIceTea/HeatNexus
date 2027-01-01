@@ -26,7 +26,7 @@ export const StrompreisfelderMixin = (Basis) =>
     }
 
     _esPreistext(preis) {
-      return `${this._festeZahl(preis, 1, 2)}\u202fct/kWh`;
+      return this._mitWaehrung(`${this._festeZahl(preis, 1, 2)}\u202fct/kWh`);
     }
 
     /** Hinter dem Namen des Bereichs: der gespeicherte feste Preis oder der Name der Entität. */
@@ -45,7 +45,7 @@ export const StrompreisfelderMixin = (Basis) =>
       if (!Number.isFinite(preis)) return { text: "–" };
       const { faktoren } = felder.find(({ feld }) => feld.kennung === ENTITAET).feld.stand;
       const einheit = String(zustand.attributes.unit_of_measurement || "").replace(/\s/g, "").toLowerCase();
-      if (!(einheit in faktoren)) return { text: "–", hinweis: this._t("Die Entität braucht eine Einheit wie ct/kWh, €/kWh oder €/MWh.") };
+      if (!(einheit in faktoren)) return { text: "–", hinweis: this._mitWaehrung(this._t("Die Entität braucht eine Einheit wie ct/kWh, €/kWh oder €/MWh.")) };
       const markt = preis * faktoren[einheit];
       const ende = wert(LIEFERT) === "endpreis" ? markt : (markt + (wert(ZUSCHLAG) || 0)) * (1 + (wert(STEUER) || 0) / 100);
       return { text: this._esPreistext(ende) };

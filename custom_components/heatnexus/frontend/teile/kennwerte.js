@@ -5,7 +5,7 @@
  * wo die Schaltpunkte liegen. Teil der Oberfläche `heatnexus-panel.js`; als Mixin.
  */
 
-import { kelvin, zahl } from "./automatik.js";
+import { VERALTET_STUNDEN, kelvin, zahl } from "./automatik.js";
 import { tagMonatIn, zeitzone } from "./zeit.js";
 import { KEIN_WERT, wertZeigen } from "./werte.js";
 
@@ -17,11 +17,11 @@ const KURVE_HINWEISE = {
 };
 // Warum das Nachspiel keinen Tag zählte; nach einer abgelaufenen Woche nennt die Kachel nichts.
 const KURVE_GRUENDE = {
-  rekorder: "Nicht nachgespielt: kein Rekorder.",
-  betriebsart: "Nicht nachgespielt: Betriebsart des Heizkreises fehlt im Verlauf.",
-  frist: "Nicht nachgespielt: Verlauf nicht innerhalb von 60\u202fs gelesen.",
-  fehler: "Nicht nachgespielt: Verlauf nicht lesbar.",
-  keine_werte: "Nicht nachgespielt: zu wenige Werte der Räume im Rekorder.",
+  rekorder: "Nicht vorberechnet: kein Rekorder.",
+  betriebsart: "Nicht vorberechnet: Betriebsart des Heizkreises fehlt im Verlauf.",
+  frist: "Nicht vorberechnet: Verlauf nicht innerhalb von 60\u202fs gelesen.",
+  fehler: "Nicht vorberechnet: Verlauf nicht lesbar.",
+  keine_werte: "Nicht vorberechnet: zu wenige Werte der Räume im Rekorder.",
 };
 const KURVE_HILFE =
   "Die Automatik verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5\u202fK nach dem Bedarf der Raumthermostate. Sie senkt, solange alle Räume ihr Ziel halten und wenig anfordern. Fordert ein Raum voll an und bleibt kalt, hebt sie wieder. Über das Programm hebt sie nie.";
@@ -39,6 +39,12 @@ export function aussenBereich(grenze) {
   return [Number(grenze) - 12, Number(grenze) + 8];
 }
 
+/** Schaltpunkt für die Achse: ganze Grad ohne Nachkommastelle, sonst mit einer. */
+export function schaltpunkt(wert) {
+  const gerundet = Math.round(Number(wert) * 10) / 10;
+  return zahl(gerundet, Number.isInteger(gerundet) ? 0 : 1);
+}
+
 function knoten(tag, klasse = "", text = null) {
   const element = document.createElement(tag);
   if (klasse) element.className = klasse;
@@ -49,6 +55,9 @@ function knoten(tag, klasse = "", text = null) {
 function vorhanden(wert) {
   return wert !== null && wert !== undefined && !Number.isNaN(Number(wert));
 }
+
+/** Ein Raum, den die Automatik nicht mitrechnet: Sein Fühler fehlt oder hängt. */
+const ohneWert = (raum) => raum.veraltet || !vorhanden(raum.wert);
 
 export const KennwerteMixin = (Basis) =>
   class extends Basis {
@@ -81,6 +90,12 @@ export const KennwerteMixin = (Basis) =>
       return kachel;
     }
 
+    /** Die große Zahl öffnet ihre Entität; ein Vorleser nennt den Titel der Kachel dazu. */
+    _zahlKlickbar(kachel, titel, entity) {
+      const zahl = this._klickbar(kachel.querySelector(".zahl"), entity);
+      if (entity) zahl.setAttribute("aria-label", `${this._t(titel)}: ${zahl.textContent}`);
+    }
+
     /** Zonen als Flächen, Marken als Linien, Werte als Punkt oder Strich. */
     _skala({ von, bis, zonen = [], marken = [], punkte = [], achse = [], wertText = null }) {
       const rahmen = knoten("div", "automatik-skala");
@@ -105,6 +120,8 @@ export const KennwerteMixin = (Basis) =>
           if (form === "punkt" && wertText) {
             const text = knoten("div", "punkt-wert", wertText);
             text.style.left = `${lage}%`;
+            // Am Rand der Skala bleibt der Text in der Karte, in der Mitte steht er über dem Punkt.
+            text.style.transform = `translateX(-${lage}%)`;
             bahn.appendChild(text);
           }
         }
@@ -145,8 +162,8 @@ export const KennwerteMixin = (Basis) =>
           bezug === null
             ? []
             : [
-                this._tMit("Heizt unter {ein}\u202f°C", { ein: zahl(bezug - hysterese, 0) }),
-                this._tMit("Aus über {aus}\u202f°C", { aus: zahl(bezug + hysterese, 0) }),
+                this._tMit("Heizt unter {ein}\u202f°C", { ein: schaltpunkt(bezug - hysterese) }),
+                this._tMit("Aus über {aus}\u202f°C", { aus: schaltpunkt(bezug + hysterese) }),
               ],
       });
       const fuss = [];
@@ -158,14 +175,15 @@ export const KennwerteMixin = (Basis) =>
         "aussentemperatur",
         "Außentemperatur",
         vorhanden(k.at) ? this._dezimal(`${zahl(k.at)}\u202f°C`) : KEIN_WERT,
-        this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }),
+        vorhanden(k.at_gedaempft) ? this._tMit("gedämpft {wert}\u202f°C", { wert: zahl(k.at_gedaempft) }) : "",
         skala,
         fuss
       );
       const hinweis = "Die gedämpfte Außentemperatur entscheidet über nur Warmwasser. Die Steuerung rechnet mit der aktuellen Außentemperatur.";
       kachel.querySelector(".titel").appendChild(this._fragezeichen("Außentemperatur", hinweis));
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).aussen);
-      this._klickbar(kachel.querySelector(".neben"), (kreis.entitaeten || {}).gedaempft);
+      this._zahlKlickbar(kachel, "Außentemperatur", (kreis.entitaeten || {}).aussen);
+      const neben = kachel.querySelector(".neben");
+      if (neben) this._klickbar(neben, (kreis.entitaeten || {}).gedaempft);
       return kachel;
     }
 
@@ -208,7 +226,7 @@ export const KennwerteMixin = (Basis) =>
       const jetzt = this._sonneJetzt(kreis);
       const beisatz = jetzt ? this._tMit("Jetzt: {wetter}", { wetter: jetzt }) : this._t("Sonnenquote");
       const kachel = this._kachel("sonne", "Sonne heute", vorhanden(k.sonnenquote) ? `${zahl(k.sonnenquote, 0)}\u202f%` : KEIN_WERT, beisatz, skala, [aus]);
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).sonnenquote);
+      this._zahlKlickbar(kachel, "Sonne heute", (kreis.entitaeten || {}).sonnenquote);
       if (jetzt) this._klickbar(kachel.querySelector(".neben"), (kreis.konfig || {}).wetter);
       const vorrangZeile = kachel.querySelector(".vorrang-zeile");
       if (vorrangZeile && k.vorrang) this._klickbar(vorrangZeile, k.vorrang.entity);
@@ -255,7 +273,7 @@ export const KennwerteMixin = (Basis) =>
         ],
       });
       const fuss = [];
-      if (raeume.length > 1 || k.eigene_ziele) fuss.push(this._raumliste(raeume));
+      if (raeume.length > 1 || k.eigene_ziele || raeume.some(ohneWert)) fuss.push(this._raumliste(raeume), ...this._raumhinweise(raeume));
       else if (vorhanden(k.soll)) fuss.push(knoten("div", "fuss", this._tMit("Bezug: Sollwert des Heizkreises {soll}\u202f°C", { soll: zahl(k.soll) })));
       else fuss.push(knoten("div", "fuss", this._t("Ohne Programm in der Betriebswahl fehlt der Sollwert, an dem die Räume gemessen werden.")));
       return this._raumKlickbar(kreis, this._kachel("raum", "Räume zum Ziel", this._dezimal(kelvin(k.abweichung)), beisatz, skala, fuss));
@@ -280,11 +298,11 @@ export const KennwerteMixin = (Basis) =>
         fuss.push(knoten("div", "fuss", this._tMit("Führend: {raum} ({anteil}\u202f%)", { raum: h.fuehrend, anteil: zahl(h.fuehrend_anteil, 0) })));
       }
       // Was das Schreiben aufhält: Modus, eine Woche der Messung, sonst die Tage ohne Verlauf.
-      if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Rechnet nur. Schreiben im Modus „Automatisch“.")));
+      if ((kreis.konfig || {}).modus !== "schalten") fuss.push(knoten("div", "fuss", this._t("Nur berechnet. Erst im Modus „Automatisch“ stellt die Automatik die Heizkurve selbst.")));
       else if (kreis.messblock === "haette") fuss.push(knoten("div", "fuss", this._t("Rechnet nur in dieser Woche der Messung.")));
       else if (!h.schreibt && h.schreibt_ab) {
         const datum = tagMonatIn(h.schreibt_ab, zeitzone(this._hass), this._hass, this._panelSprache());
-        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf nachgespielt, schreibt ab {datum}" : "Rechnet nur, schreibt ab {datum}";
+        const vorlage = (h.vorlauf || {}).tage ? "Aus dem Verlauf vorberechnet, greift ab {datum} ein" : "Rechnet noch, greift ab {datum} ein";
         fuss.push(knoten("div", "fuss", this._tMit(vorlage, { datum })));
         const grund = KURVE_GRUENDE[(h.vorlauf || {}).grund];
         if (grund && !(h.vorlauf || {}).tage) fuss.push(knoten("div", "fuss", this._t(grund)));
@@ -306,7 +324,8 @@ export const KennwerteMixin = (Basis) =>
         const zeile = knoten("div", raum.veraltet ? "raum veraltet" : "raum");
         zeile.appendChild(knoten("span", "name", raum.name));
         const wert = knoten("span", "wert");
-        if (raum.veraltet) wert.textContent = this._tMit("{wert}\u202f°C – veraltet", { wert: zahl(raum.wert) });
+        if (!vorhanden(raum.wert)) wert.textContent = KEIN_WERT;
+        else if (raum.veraltet) wert.textContent = this._tMit("{wert}\u202f°C – veraltet", { wert: zahl(raum.wert) });
         else {
           const ziel = raum.ziel === null || raum.ziel === undefined ? "" : ` → ${zahl(raum.ziel)}`;
           wert.textContent = this._dezimal(`${zahl(raum.wert)}${ziel}\u202f°C`);
@@ -319,9 +338,19 @@ export const KennwerteMixin = (Basis) =>
       return liste;
     }
 
+    /** Je Raum ohne brauchbaren Wert, was an seinem Fühler nicht stimmt. */
+    _raumhinweise(raeume) {
+      return raeume.filter(ohneWert).map((raum) => {
+        const satz = vorhanden(raum.wert)
+          ? "{raum}: seit über {stunden} Stunden derselbe Wert. Batterie und Funk des Fühlers prüfen."
+          : "{raum}: Fühler nicht verfügbar. Batterie und Funk des Fühlers prüfen.";
+        return knoten("div", "fuss", this._tMit(satz, { raum: raum.name, stunden: VERALTET_STUNDEN }));
+      });
+    }
+
     /** Die Abweichung öffnet die Entität der Automatik, jeder Raum seine eigene. */
     _raumKlickbar(kreis, kachel) {
-      this._klickbar(kachel.querySelector(".zahl"), (kreis.entitaeten || {}).abweichung);
+      this._zahlKlickbar(kachel, "Räume zum Ziel", (kreis.entitaeten || {}).abweichung);
       const raeume = (kreis.kennwerte || {}).raeume || [];
       kachel.querySelectorAll(".raeume .raum").forEach((zeile, i) => this._klickbar(zeile, (raeume[i] || {}).entity_id));
       return kachel;

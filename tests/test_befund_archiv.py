@@ -245,6 +245,25 @@ def test_brennstoff_lager_und_zaehler(a):
     assert wieder.lager("/1/61/0") == {}
 
 
+@pytest.mark.parametrize("weise", ["zaehler", "waerme"])
+def test_der_vorrat_sinkt_auch_nach_mehr_als_400_tagen(a, weise):
+    """Der Verbrauch seit der letzten Lieferung zählt ganz, wie lange sie auch zurückliegt."""
+    brennstoff = load_standalone("befund.brennstoff")
+    archiv, geliefert = a.Archiv(), date(2025, 9, 1)
+    lager = {"weise": weise, "bestand": 6.0, "seit": geliefert.isoformat()}
+    archiv.lager_setzen("/1/60/0", lager | {"heizwert": 5000.0, "wirkungsgrad": 0.9})
+    tage = [geliefert + timedelta(days=n) for n in range(-100, 431)]
+    for n, tag in enumerate(tage):
+        archiv.zaehler_setzen("/1/60/0", tag.isoformat(), 100 + n * 0.01)
+        archiv.tage_k.setdefault("/1/60/0", {})[tag.isoformat()] = {"kwh": 45.0, "bh": n * 5.0}
+    archiv.kuerzen(tage[-1])
+    verbrauch = brennstoff.tagesverbrauch(
+        archiv.lager("/1/60/0"), archiv.tage_k["/1/60/0"], archiv.zaehler("/1/60/0")
+    )
+    assert brennstoff.bestand(archiv.lager("/1/60/0"), verbrauch) == pytest.approx(6.0 - 4.30)
+    assert min(archiv.zaehler("/1/60/0")) == geliefert.isoformat()
+
+
 def test_stunde_fuehrt_zustand_absenkung_und_anforderung(a):
     archiv = a.Archiv()
     t = datetime(2026, 10, 1, 10, 0)

@@ -11,7 +11,8 @@
 
 import { HILFE_ANZAHL } from "./stoerspeicher.js";
 import { ohneGruppen } from "./werte.js";
-import { ZAEHLER, zaehlerPruefen } from "./zaehler.js";
+import { ZAEHLER, stellen, zaehlerPruefen } from "./zaehler.js";
+import { zeitpunktText } from "./zeit.js";
 
 // `43/78` Befüllgrad Lagerraum: rechnet die Steuerung selbst, unabhängig vom Vorrat der Auswertung.
 const BEFUELLGRAD_LAGERRAUM = "43/78";
@@ -23,7 +24,9 @@ const NUR_HEIZEN = "52/50";
 // Pflege nur mit Datum: Die Steuerung meldet dazu keinen Restwert.
 const VERDAMPFER = "pflege_verdampfer";
 const T_SONDER =
-  "Auf eigene Gefahr. Der neue Stand wird dauerhaft in die Steuerung geschrieben und lässt sich nicht zurückdrehen. Gedacht ist das für Zähler, die nach einer Reparatur wieder bei null beginnen.";
+  "Auf eigene Gefahr. Ein Zählerstand lässt sich nur erhöhen. Je größer der Betrag, desto länger lässt er sich rückgängig machen, sehr kleine Beträge gar nicht. Sinkt der Stand dabei um mehr als 10\u202f%, wird die Langzeitstatistik falsch. Garantie und Wartung richten sich nach den Betriebsstunden.";
+// So lange wartet ein Fenster auf den Stand der Steuerung; ohne Verbindung antwortet Home Assistant nie.
+const NACHTRAEGE_WARTEN_MS = 10000;
 // Läuft ohne Zutun; steht als Zeile unter den Kacheln.
 const VON_SELBST = "pflege_ascheaustragung";
 
@@ -48,21 +51,20 @@ export const WartungMixin = (Basis) =>
       const mitRest = pflege.filter((gruppe) => gruppe.stellen.some((stelle) => stelle.b.art !== VERDAMPFER));
       const mitPflege = new Set(mitRest.map((gruppe) => gruppe.stellen[0].abschnitt.kennung));
       const rest = (wartung.restlaufzeiten || []).filter((zeile) => !mitPflege.has(zeile.geraet));
+      const mehrere = (anlage.erzeuger || []).length > 1;
       const offene = [
         { id: "pflege", titel: "Pflege", knoten: this._wartungPflege(pflege) },
-        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest) },
-        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }) },
+        { id: "restlaufzeiten", titel: "Restlaufzeiten", knoten: this._wartungListe("Restlaufzeiten", rest, mehrere) },
+        { id: "brennstoff", titel: "Brennstoff", knoten: this._wartungBrennstoff(lager, { ...wartung, brennstoff }, mehrere) },
         { id: "meldungsliste", titel: "Meldungen", knoten: this._wartungMeldungen(anlage), hilfe: this._meldungszahl(anlage) && HILFE_ANZAHL },
-        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere) },
+        { id: "weiteres", titel: "Weiteres", knoten: this._wartungListe("Weiteres", wartung.weitere, mehrere) },
       ];
-      // Steht sonst nichts im Reiter, sind die Zählerstände offen; solange die Auswertung lädt, ist das noch nicht bekannt.
-      const allein = offene.some((karte) => karte.knoten) ? "" : this._befund === undefined ? null : "allein";
       const stellen = (gruppen) => gruppen.flatMap((gruppe) => gruppe.stellen);
       const zuTun = this._zuTun(anlage, stellen(pflege).filter((stelle) => stelle.b.art !== VON_SELBST), stellen(lager));
       return [
-        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true },
+        { id: "zutun", titel: "Zu tun", knoten: zuTun, voll: true, zeitweise: true },
         ...offene,
-        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler, allein) },
+        { id: "zaehler", titel: "Zählerstände", knoten: this._wartungZaehler(anlage, zaehler) },
         { id: "abruf", titel: "Abruf", knoten: this._abrufKarte(anlage) },
         { id: "ebene", titel: "Menüansicht", knoten: this._ebeneKarte(anlage) },
       ];
@@ -86,13 +88,13 @@ export const WartungMixin = (Basis) =>
       return { brennstoff: brennstoff.filter((zeile) => !zieht(zeile)), zaehler };
     }
 
-    /** Karte „Zählerstände“, zugeklappt mit Betriebsstunden und Starts im Kopf. */
-    _wartungZaehler(anlage, zeilen, anlass) {
-      const karte = this._wartungListe("Zählerstände", zeilen);
+    /** Karte „Zählerstände“, anfangs offen, mit Betriebsstunden und Starts im Kopf. */
+    _wartungZaehler(anlage, zeilen) {
+      const karte = this._wartungListe("Zählerstände", zeilen, (anlage.erzeuger || []).length > 1);
       if (!karte) return null;
       const stand = this._faltText("");
       this._bindungen.push(() => (stand.textContent = this._wartungZaehlerstand(zeilen)));
-      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], anlass });
+      return this._faltkarte(karte, { kennung: `${anlage.id}|zaehler`, titel: "Zählerstände", kopf: [stand], offen: true });
     }
 
     /** „7.787 h · 3.698 Starts“; bei mehreren Wärmeerzeugern oder ohne diese Zähler ihre Anzahl. */
@@ -116,18 +118,18 @@ export const WartungMixin = (Basis) =>
     }
 
     /** Eine Karte mit Wertzeilen; ohne Zeilen keine Karte. */
-    _wartungListe(titel, zeilen) {
+    _wartungListe(titel, zeilen, mehrere = false) {
       if (!zeilen || !zeilen.length) return null;
       const karte = this._karte(titel);
-      this._wartungZeilen(karte, zeilen);
+      this._wartungZeilen(karte, zeilen, mehrere);
       return karte;
     }
 
-    _wartungZeilen(karte, zeilen) {
-      // Mischt eine Karte mehrere Anlagenteile, trennt sie eine Zwischenzeile
-      // mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
+    _wartungZeilen(karte, zeilen, mehrere = false) {
+      // Mischt eine Karte mehrere Anlagenteile oder hat die Anlage mehrere Erzeuger, trennt sie
+      // eine Zwischenzeile mit dem Namen – sonst bliebe offen, ob ein Zähler zum Kessel oder zur
       // Wärmepumpe gehört.
-      const gemischt = new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
+      const gemischt = mehrere || new Set(zeilen.map((zeile) => zeile.teil)).size > 1;
       let vorher = null;
       zeilen.forEach((zeile) => {
         if (gemischt && zeile.teil !== vorher) {
@@ -179,8 +181,6 @@ export const WartungMixin = (Basis) =>
         karte.appendChild(this._befundGruppenteile({ ...gruppe, stellen: gruppe.stellen.filter((stelle) => !selbst.includes(stelle)) })[1]);
         // Ohne gelesenen Wert sagt die Zeile nichts.
         selbst.filter((stelle) => stelle.b.grund !== "pflege").forEach((stelle) => karte.appendChild(this._wartungVonSelbst(stelle)));
-        const verdampfer = gruppe.stellen.find((stelle) => stelle.b.art === VERDAMPFER);
-        if (verdampfer) karte.append(...this._wartungVerdampfer(verdampfer.b));
       });
       return karte;
     }
@@ -198,22 +198,13 @@ export const WartungMixin = (Basis) =>
       return zeile;
     }
 
-    /** Die Taste unter der Kachel; dieselbe Entität wie in Home Assistant. */
-    _wartungVerdampfer(b) {
-      const { erledigt } = b.eingabe || {};
-      if (!erledigt) return [];
-      const leiste = knoten("div", "zp-karteleiste befund-lagertasten");
-      leiste.appendChild(this._wartungTaste(this._t("Verdampfer gereinigt"), () => this._befundErledigtDruecken(erledigt, b)));
-      return [leiste];
-    }
-
     /**
-     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, daneben seine Werte von
-     * der Steuerung, am Fuß die Eingaben. Ohne Lager in der Auswertung bleibt die Liste.
+     * Karte „Brennstoff“: je Kessel der Vorrat im Lager als Kachel, darunter seine Werte von
+     * der Steuerung als Zeilen. Eintragen lässt sich an der Kachel selbst. Ohne Lager in der Auswertung bleibt die Liste.
      */
-    _wartungBrennstoff(gruppen, wartung) {
+    _wartungBrennstoff(gruppen, wartung, mehrere = false) {
       const zeilen = wartung.brennstoff || [];
-      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen);
+      if (!gruppen.length) return this._wartungListe("Brennstoff", zeilen, mehrere);
       const karte = this._karte("Brennstoff");
       karte.classList.add("befund-karte");
       this._wartungKopfzahl(karte, gruppen.flatMap((gruppe) => gruppe.stellen), this._t("Vorrat fehlt"));
@@ -230,13 +221,14 @@ export const WartungMixin = (Basis) =>
         // Mit bekanntem Vorrat steht der Befüllgrad der Steuerung im Fenster; ohne ist er die einzige Angabe.
         const vorrat = !this._befundLeer(stelle.b);
         const werte = zeilen.filter((zeile) => zeile.geraet === geraet && !eigene.includes(zeile.entity) && !(vorrat && zeile.adresse === BEFUELLGRAD_LAGERRAUM));
-        werte.forEach((zeile) => kacheln.appendChild(this._wartungWertkachel(zeile)));
+        karte.appendChild(kacheln);
+        this._wartungZeilen(karte, werte);
         const tasten = (wartung.tasten || []).filter((taste) => taste.geraet === geraet);
         const saecke = this._wartungSaecke((wartung.saecke || []).filter((sack) => sack.geraet === geraet));
-        karte.append(...[kacheln, saecke, this._wartungLagertasten(stelle.b, tasten)].filter(Boolean));
+        karte.append(...[saecke, this._wartungLagertasten(tasten)].filter(Boolean));
       });
       const uebrige = zeilen.filter((zeile) => !geraete.has(zeile.geraet));
-      if (uebrige.length) this._wartungZeilen(karte, uebrige);
+      if (uebrige.length) this._wartungZeilen(karte, uebrige, mehrere);
       return karte;
     }
 
@@ -246,11 +238,7 @@ export const WartungMixin = (Basis) =>
       const anlage = this._anlagen().find((a) => a.id === stelle.anlageId) || {};
       const zeile = ((anlage.wartung || {}).brennstoff || []).find((z) => z.adresse === BEFUELLGRAD_LAGERRAUM && z.geraet === stelle.abschnitt.kennung);
       if (!zeile) return null;
-      const liste = knoten("div", "befund-vergleich");
-      const wert = knoten("span", "befund-quelle", this._text(zeile.entity));
-      wert.dataset.roh = "";
-      liste.append(knoten("span", null, this._t("Befüllgrad Lagerraum laut Steuerung")), this._klickbar(wert, zeile.entity));
-      return liste;
+      return this._befundZeile(this._t("Befüllgrad laut Steuerung"), { wert: this._text(zeile.entity), entity: zeile.entity });
     }
 
     /** Ein Wert der Steuerung als Kachel; ein Tipp öffnet seinen Verlauf. */
@@ -265,25 +253,19 @@ export const WartungMixin = (Basis) =>
       this._bindungen.push(() => {
         wert.textContent = this._text(zeile.entity);
       });
-      return this._klickbar(kachel, zeile.entity);
+      return this._kachelRahmen(this._klickbar(kachel, zeile.entity));
     }
 
-    /** Die Tasten am Lager stehen immer da, auch bevor ein Vorrat bekannt ist. */
-    _wartungLagertasten(b, tasten) {
+    /** Die Tasten der Steuerung am Lager. */
+    _wartungLagertasten(tasten) {
+      if (!tasten.length) return null;
       const leiste = knoten("div", "zp-karteleiste befund-lagertasten");
-      const eingabe = b.eingabe && b.eingabe.entity ? b.eingabe : null;
-      if (eingabe) {
-        leiste.append(
-          this._wartungTaste(this._t("Lieferung eintragen"), () => this._befundBefuellung(eingabe.entity, b), true),
-          this._wartungTaste(this._t("Vorrat zählen"), () => this._befundBestand(eingabe.entity, b))
-        );
-      }
       tasten.forEach((taste) => leiste.appendChild(this._wartungBehaelter(taste)));
-      return leiste.children.length ? leiste : null;
+      return leiste;
     }
 
-    _wartungTaste(text, beiKlick, betont = false) {
-      const taste = knoten("button", `zp-taste${betont ? " betont" : ""}`, text);
+    _wartungTaste(text, beiKlick) {
+      const taste = knoten("button", "zp-taste", text);
       taste.type = "button";
       taste.addEventListener("click", beiKlick);
       return taste;
@@ -293,9 +275,9 @@ export const WartungMixin = (Basis) =>
     _wartungBehaelter(eintrag) {
       const taste = this._wartungTaste(eintrag.titel, async () => {
         const frage = this._t("Den Vorratsbehälter als befüllt bestätigen? Die Steuerung zählt den Verbrauch ab jetzt neu.");
-        if (!(await this._bestaetigen(eintrag.titel, frage))) return;
+        if (!(await this._bestaetigen(eintrag.titel, frage, null, { art: "verwerfen" }))) return;
         try {
-          await this._hass.callService("button", "press", { entity_id: eintrag.entity });
+          await this._hass.callService("button", "press", { entity_id: eintrag.entity }, undefined, false);
           this._melden(this._t("An die Steuerung übertragen."));
         } catch (err) {
           console.warn("HeatNexus: Vorratsbehälter nicht bestätigt", err);
@@ -344,7 +326,7 @@ export const WartungMixin = (Basis) =>
         if (art === "press") await this._hass.callService("button", "press", { entity_id: sack.entity }, undefined, false);
         else await this._hass.callService("heatnexus", "brennstoff_sack_zuruecknehmen", {}, { entity_id: sack.entity }, false);
         this._melden(art === "press" ? this._tMit("Sack mit {kg}\u202fkg gebucht.", { kg }) : this._tMit("Sack mit {kg}\u202fkg zurückgenommen.", { kg }));
-        this._befundLaden();
+        this._befundNachSchreiben();
       } catch (err) {
         console.warn("HeatNexus: Sack nicht gebucht", err);
         const keiner = err && err.translation_key === "sack_nicht_zurueck";
@@ -353,13 +335,26 @@ export const WartungMixin = (Basis) =>
     }
 
     // -------------------------------------------------------------------
-    // Gesamtzähler nachtragen
+    // Gesamtzähler nachtragen und einen Nachtrag rückgängig machen
     // -------------------------------------------------------------------
     /** Karte „Sondereinstellungen“ am Ende der Einstellungen: Gesamtzähler, die den Dienst annehmen. */
     _sonderkarte() {
       const anlagen = this._anlagen();
       const zaehler = (anlage) => Object.values(anlage.wartung || {}).flat().filter((zeile) => zeile && zeile.nachtrag);
-      const zeilen = anlagen.flatMap((anlage) => zaehler(anlage).map((zeile) => this._sonderzeile(zeile, anlagen.length > 1 ? anlage.name : "")));
+      if (!this._es.nachtraege) this._nachtraegeLaden();
+      const { zaehler: nachtraege, staende, fehler } = this._es.nachtraege;
+      const eintraege = anlagen.flatMap((anlage) => zaehler(anlage).map((zeile) => [zeile, anlagen.length > 1 ? anlage.name : ""]));
+      // Ein Zähler mit Zahlenfeld wird an seiner Entität nachgetragen; hier steht er nur mit seinen Nachträgen.
+      Object.keys(nachtraege).forEach((entity) => {
+        if (eintraege.some(([zeile]) => zeile.entity === entity)) return;
+        const { attributes: { friendly_name: titel = entity } = {} } = this._zustand(entity) || {};
+        eintraege.push([{ entity, titel }, (anlagen.length > 1 && (staende[entity] || {}).anlage) || ""]);
+      });
+      const zeilen = eintraege.flatMap(([zeile, anlage]) => [
+        this._sonderzeile(zeile, anlage),
+        ...this._nachtragzeilen(zeile, anlage, nachtraege[zeile.entity] || []),
+      ]);
+      if (fehler) zeilen.unshift(knoten("p", "es-sonderwarnung", this._t("Die Nachträge konnten nicht geladen werden.")));
       if (!zeilen.length) return [];
       const karte = knoten("details", "karte klappkarte es-karte es-sonder");
       const kopf = knoten("summary", "es-kartenkopf");
@@ -378,20 +373,169 @@ export const WartungMixin = (Basis) =>
       const taste = knoten("button", "dialog-taste es-taste", this._t("Nachtragen"));
       taste.type = "button";
       taste.setAttribute("aria-label", `${this._t("Zählerstand nachtragen")}: ${zeile.titel}`);
+      taste.dataset.feld = `nachtragen|${zeile.entity}`;
       taste.addEventListener("click", () => this._zaehlerFenster(zeile, anlage));
       this._bindungen.push(() => {
         const zustand = this._zustand(zeile.entity);
         unter.textContent = [anlage, zeile.teil, this._text(zeile.entity)].filter(Boolean).join(" · ");
         taste.disabled = !zustand || zustand.state === "unavailable";
       });
-      return this._esZeile(name, [unter], taste);
+      return this._esZeile(name, [unter], zeile.nachtrag ? taste : null);
+    }
+
+    /** Nachträge, Stände und Einheiten aller Gesamtzähler holen. */
+    async _nachtraegeLaden() {
+      const es = this._es;
+      if (!es) return;
+      es.nachtraege = es.nachtraege || { zaehler: {}, staende: {}, fehler: false };
+      let antwort;
+      let uhr;
+      try {
+        const frist = new Promise((_, nein) => {
+          uhr = setTimeout(() => nein(new Error("frist")), NACHTRAEGE_WARTEN_MS);
+        });
+        antwort = await Promise.race([this._hass.callWS({ type: "heatnexus/nachtraege" }), frist]);
+      } catch (err) {
+        console.warn("HeatNexus: Nachträge nicht geladen", err);
+        antwort = { fehler: true };
+      } finally {
+        clearTimeout(uhr);
+      }
+      if (this._es === es) this._nachtraegeZeigen(antwort);
+    }
+
+    /** Neu gezeichnet wird nur, wenn sich an der Liste etwas geändert hat; die Stände laufen ständig weiter. */
+    _nachtraegeZeigen(antwort) {
+      if (!this._es) return;
+      const { zaehler = {}, staende = {}, fehler = false } = antwort || {};
+      const alt = this._es.nachtraege;
+      this._es.nachtraege = { zaehler, staende, fehler };
+      if (!this._inhaltGleich([zaehler, fehler], [alt.zaehler, alt.fehler])) this._esNeuZeichnen();
+    }
+
+    /** Stand und Einheit der Steuerung für ein Fenster: Die Entität kann in einer anderen Einheit anzeigen. `null`, solange schon gefragt wird, und nach einer Meldung ohne Antwort. */
+    async _zaehlerstand(entity) {
+      if (this._zaehlerFragt) return null;
+      this._zaehlerFragt = true;
+      try {
+        await this._nachtraegeLaden();
+      } finally {
+        this._zaehlerFragt = false;
+      }
+      if (!this._es) return null;
+      const { staende, fehler } = this._es.nachtraege;
+      if (fehler) {
+        this._melden(this._t("Die Nachträge konnten nicht geladen werden."));
+        return null;
+      }
+      return staende[entity] || { stand: null, einheit: "" };
+    }
+
+    /** Je Nachtrag eine Zeile unter seinem Zähler, neueste zuerst; zurücknehmen lässt sich nur der neueste offene. */
+    _nachtragzeilen(zeile, anlage, nachtraege) {
+      const offen = nachtraege.find((n) => !n.zurueck && !n.verfallen);
+      const zaehlerstand = this._es.nachtraege.staende[zeile.entity] || {};
+      const wann = (zeit, benutzer) => {
+        const wer = benutzer === null ? this._t("Automation") : benutzer || this._t("gelöschter Benutzer");
+        return `${zeitpunktText(new Date(zeit), this._hass, undefined, this._panelSprache())} · ${wer}`;
+      };
+      return nachtraege.map((n) => {
+        const [von, auf] = [n.von, n.auf].map((stand) => this._zaehlerText(stand, this._nachtragStellen(zaehlerstand.stand, n), zaehlerstand.einheit));
+        const name = knoten("div", "es-name", `${von} → ${auf}`);
+        const unter = [knoten("div", "es-unter", wann(n.zeit, n.benutzer))];
+        if (n.zurueck) unter.push(knoten("div", "es-unter", this._tRoh("Rückgängig gemacht: {wann}", { wann: wann(n.zurueck, n.zurueck_benutzer) })));
+        if (n.verfallen) unter.push(knoten("div", "es-unter", this._t("Lässt sich nicht mehr rückgängig machen.")));
+        [name, ...unter].forEach((element) => (element.dataset.roh = ""));
+        const taste = n === offen ? knoten("button", "dialog-taste es-taste", this._t("Rückgängig machen")) : null;
+        if (taste) {
+          taste.type = "button";
+          taste.setAttribute("aria-label", `${this._t("Nachtrag rückgängig machen")}: ${zeile.titel}`);
+          taste.addEventListener("click", () => this._ruecknahmeFenster(zeile, anlage, n));
+          this._bindungen.push(() => {
+            const zustand = this._zustand(zeile.entity);
+            taste.disabled = !zustand || !Number.isFinite(Number(zustand.state));
+          });
+        }
+        const eintrag = this._esZeile(name, unter, taste);
+        eintrag.classList.add("es-nachtrag");
+        // Ohne offenen Nachtrag gibt es keine Taste mehr; der Fokus geht dann auf die neueste Zeile.
+        const stelle = offen ? taste : n === nachtraege[0] && eintrag;
+        if (stelle) stelle.dataset.feld = `ruecknahme|${zeile.entity}`;
+        if (stelle === eintrag) eintrag.setAttribute("tabindex", "-1");
+        return eintrag;
+      });
+    }
+
+    _nachtragStellen(stand, { von, auf }) {
+      return Math.max(...[stand, von, auf].map((wert) => stellen(wert ?? "")));
+    }
+
+    /** Ein Zählerstand mit festen Nachkommastellen und der Einheit der Steuerung. */
+    _zaehlerText(wert, nachkomma, einheit = "") {
+      if (wert === null || !Number.isFinite(Number(wert))) return "–";
+      const format = { minimumFractionDigits: nachkomma, maximumFractionDigits: nachkomma, ...ohneGruppen(this._hass) };
+      return `${Number(wert).toLocaleString(this._zahlSprache(), format)}${einheit ? `\u202f${einheit}` : ""}`;
+    }
+
+    /** Rückfrage vor der Rücknahme mit Ist und neuem Stand; das Fenster bleibt offen, bis der Server geantwortet hat. */
+    async _ruecknahmeFenster(zeile, anlage, nachtrag) {
+      const zaehlerstand = await this._zaehlerstand(zeile.entity);
+      if (!zaehlerstand) return undefined;
+      const { stand, einheit } = zaehlerstand;
+      const ist = stand === null ? null : Number(stand);
+      const nachkomma = this._nachtragStellen(stand, nachtrag);
+      const zahl = (wert, ziffern) => this._zaehlerText(wert, ziffern, einheit);
+      const passt = ist !== null && ist >= nachtrag.auf;
+      const ort = knoten("div", "dialog-text", [anlage, zeile.teil, zeile.titel].filter(Boolean).join(" · "));
+      ort.dataset.roh = "";
+      const neu = passt ? zahl(ist - (nachtrag.auf - nachtrag.von), nachkomma) : "–";
+      const ergebnis = knoten("div", "zn-ergebnis", this._tRoh("Ist {ist} → neu {neu}", { ist: zahl(ist, nachkomma), neu }));
+      const bleibt = knoten("p", "zn-lage", this._t("Was der Zähler seit dem Nachtrag gezählt hat, bleibt erhalten."));
+      const grund = knoten("p", "zn-grund");
+      grund.setAttribute("role", "alert");
+      const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
+      lage.setAttribute("role", "status");
+      lage.hidden = true;
+      const abweisen = (err) => {
+        grund.textContent = err ? this._zaehlerAbweisung(err, nachkomma, zahl) : "";
+        grund.hidden = !err;
+      };
+      const abweisung = ist === null
+        ? { translation_key: "zaehler_stand_unbekannt" }
+        : { translation_key: "nachtrag_passt_nicht", translation_placeholders: { stand: ist, wert: nachtrag.auf } };
+      abweisen(passt ? null : abweisung);
+      const weiter = async (signal) => {
+        abweisen(null);
+        lage.hidden = false;
+        try {
+          return await this._hass.callWS({ type: "heatnexus/nachtraege/zuruecknehmen", entity_id: zeile.entity, zeit: nachtrag.zeit });
+        } catch (err) {
+          console.warn("HeatNexus: Nachtrag nicht rückgängig gemacht", err);
+          if (!signal.aborted) {
+            lage.hidden = true;
+            abweisen(err);
+          }
+          return undefined;
+        }
+      };
+      const antwort = await this._bestaetigen(this._t("Nachtrag rückgängig machen?"), null, null, {
+        ja: "Rückgängig machen",
+        art: "verwerfen",
+        klasse: "zn-dialog",
+        inhalt: [ort, ergebnis, bleibt, grund, lage],
+        weiter,
+        taste: (taste) => (taste.disabled = !passt),
+      });
+      if (!antwort) return this._nachtraegeLaden();
+      this._melden(this._t("Nachtrag rückgängig gemacht."));
+      return this._nachtraegeZeigen(antwort);
     }
 
     /** Fenster „Zählerstand nachtragen“: Endstand oder Zuschlag, darunter Ist und neuer Stand; Unplausibles sperrt die Taste. */
     async _zaehlerFenster(zeile, anlage = "") {
-      const zustand = this._zustand(zeile.entity);
-      const einheit = (zustand && zustand.attributes.unit_of_measurement) || "";
-      const stand = zustand ? zustand.state : null;
+      const zaehlerstand = await this._zaehlerstand(zeile.entity);
+      if (!zaehlerstand) return;
+      const { stand, einheit, klein = null } = zaehlerstand;
       const { hoechst = null, beschreibbar = true } = zeile.nachtrag || {};
       let modus = "endstand";
       let knopf = null;
@@ -414,29 +558,30 @@ export const WartungMixin = (Basis) =>
       const lage = knoten("p", "zn-lage", this._t("Wird übertragen …"));
       lage.setAttribute("role", "status");
       lage.hidden = true;
+      const endgueltig = knoten("p", "zn-endgueltig", this._t("Ein so kleiner Betrag lässt sich danach nicht rückgängig machen."));
+      endgueltig.setAttribute("role", "status");
+      endgueltig.hidden = true;
 
-      const zahl = (wert, stellen) => {
-        if (wert === null || !Number.isFinite(Number(wert))) return "–";
-        const format = { minimumFractionDigits: stellen, maximumFractionDigits: stellen, ...ohneGruppen(this._hass) };
-        return `${Number(wert).toLocaleString(this._zahlSprache(), format)}${einheit ? `\u202f${einheit}` : ""}`;
-      };
+      const zahl = (wert, ziffern) => this._zaehlerText(wert, ziffern, einheit);
       let pruefung = null;
       const zeigen = (abweisung = null) => {
-        pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar });
-        const eingabe = String(feld.value ?? "").trim().replace(",", ".");
-        const { neu, stellen, schritt } = pruefung;
+        pruefung = zaehlerPruefen({ stand, eingabe: feld.value, modus, hoechst, beschreibbar, dezimal: this._dezimalpunkt() ? "." : "," });
+        const { neu, text: eingabe, stellen, schritt } = pruefung;
         const ist = pruefung.grund === "zaehler_stand_unbekannt" ? "–" : zahl(Number(stand), stellen);
-        ergebnis.textContent = this._tMit("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
+        ergebnis.textContent = this._tRoh("Ist {ist} → neu {neu}", { ist, neu: neu === null ? "–" : zahl(neu, stellen) });
         const text = abweisung || (ZAEHLER[pruefung.grund]
-          ? this._tMit(ZAEHLER[pruefung.grund], {
+          ? this._tRoh(ZAEHLER[pruefung.grund], {
             wert: pruefung.grund === "zaehler_schritt" ? zahl(Number(eingabe), (eingabe.split(".")[1] || "").length) : zahl(neu, stellen),
             stand: ist,
             max: zahl(hoechst, stellen),
             schritt: zahl(schritt, stellen),
+            beispiel: Number(stand).toLocaleString(this._zahlSprache(), { useGrouping: false, minimumFractionDigits: stellen, maximumFractionDigits: stellen }),
           })
           : "");
         grund.textContent = text;
         grund.hidden = !text;
+        // Gerundet wie am Server, der den Sprung mit derselben Grenze vergleicht.
+        endgueltig.hidden = Boolean(text || pruefung.grund) || klein === null || Number((neu - Number(stand)).toFixed(6)) > klein;
         const dialog = ergebnis.closest(".dialog");
         if (dialog) dialog.classList.toggle("falsch", Boolean(text));
         if (knopf) knopf.disabled = Boolean(pruefung.grund);
@@ -451,9 +596,9 @@ export const WartungMixin = (Basis) =>
       const weiter = async (signal) => {
         if (pruefung.grund) return undefined;
         lage.hidden = false;
-        const daten = modus === "zuschlag" ? { dazu: Number(feld.value.trim().replace(",", ".")) } : { wert: pruefung.neu };
+        const daten = modus === "zuschlag" ? { dazu: Number(pruefung.text) } : { wert: pruefung.neu };
         try {
-          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity });
+          await this._hass.callService("heatnexus", "zaehler_nachtragen", daten, { entity_id: zeile.entity }, false);
           return true;
         } catch (err) {
           console.warn("HeatNexus: Zählerstand nicht nachgetragen", err);
@@ -466,15 +611,16 @@ export const WartungMixin = (Basis) =>
       };
       const antwort = this._bestaetigen(this._t("Zählerstand nachtragen"), null, null, {
         ja: "Nachtragen",
-        art: "akzent",
         klasse: "zn-dialog",
-        inhalt: [ort, umschalter, feldzeile, ergebnis, grund, lage],
+        inhalt: [ort, umschalter, feldzeile, ergebnis, endgueltig, grund, lage],
         fokus: feld,
         weiter,
         taste: (taste) => (knopf = taste),
       });
       zeigen();
       if (await antwort) this._melden(this._t("An die Steuerung übertragen."));
+      // Auch nach einem Abbruch: Ohne Antwort der Steuerung kann der Nachtrag trotzdem stehen.
+      this._nachtraegeLaden();
     }
 
     /** Der Grund einer Abweisung vom Server in der Sprache der Anlage, sonst seine Meldung. */
@@ -485,7 +631,7 @@ export const WartungMixin = (Basis) =>
         const ziffern = (roh) => Math.max(stellen, (String(roh ?? "").split(".")[1] || "").length);
         const mitEinheit = (roh) => (roh === undefined || roh === null || roh === "" ? "–" : zahl(Number(roh), ziffern(roh)));
         const angaben = { wert: mitEinheit(werte.wert), stand: mitEinheit(werte.stand), max: mitEinheit(werte.max), schritt: mitEinheit(werte.schritt) };
-        return this._tMit(ZAEHLER[schluessel], angaben);
+        return this._tRoh(ZAEHLER[schluessel], angaben);
       }
       return (err && err.message) || this._t("Die Eingabe konnte nicht gespeichert werden.");
     }

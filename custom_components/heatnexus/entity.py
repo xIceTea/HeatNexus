@@ -16,8 +16,8 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
-from .client.gemeinsam import ist_touch
-from .client.transport import netzadresse
+from .client.gemeinsam import steuerung_name
+from .client.transport import netzadresse, schreibkontext
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -221,7 +221,7 @@ def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
     return f"{fassung} ({', '.join(teile)})" if teile else fassung
 
 
-def steuerung_info(coordinator: Any) -> dict[str, str]:
+def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """Modell und Firmwarestand der Steuerung für ihre Geräteseite.
 
     Ohne die Seriennummer aus `info/deviceinfo`: Sie identifiziert die Anlage, und Abzüge der
@@ -231,9 +231,11 @@ def steuerung_info(coordinator: Any) -> dict[str, str]:
     auskunft = getattr(coordinator.client, "geraeteinfo", None) or {}
     geraet = str(auskunft.get("device") or "").strip()
     info = {"model": geraet or "Steuerung"}
-    if ist_touch(auskunft):
-        # Die Gerätekennung des Touch nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
-        info.update(model="InfoWIN Touch", model_id=geraet)
+    if name := steuerung_name(auskunft):
+        # Die Gerätekennung nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
+        info["model"] = name
+        if geraet:
+            info["model_id"] = geraet
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
@@ -405,8 +407,8 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
 
     @property
     def _anlage_antwortet(self) -> bool:
-        """Ob ein eigener Rohwert vorliegt, auch eine Ungültig-Marke wie „Fühler fehlt“."""
-        return (self.coordinator.data or {}).get("oids", {}).get(self._oid) is not None
+        """Ob die Adresse gelesen ist; auch „kein Wert“ (`None`) ist eine Antwort."""
+        return self._oid in (self.coordinator.data or {}).get("oids", {})
 
     def _handle_coordinator_update(self) -> None:
         # Nach der ersten eigenen Antwort gilt der alte Zustand nicht mehr, auch wenn sie eine
@@ -534,7 +536,8 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         """
         if not self.freigegeben:
             raise mit_text(WindhagerWriteError, "bedienung_gesperrt", oid=self._oid)
-        await self.coordinator.client.update(self._oid, value, **zuschlag)
+        with schreibkontext(self._context):
+            await self.coordinator.client.update(self._oid, value, **zuschlag)
 
     # ------------------------------------------------------------------
     def _wert_sofort_holen(self) -> None:
@@ -547,6 +550,7 @@ class WindhagerEntity(CoordinatorEntity, RestoreEntity):
         if not self.hass or not self._oid:
             return
         vorhanden = (self.coordinator.data or {}).get("oids", {})
-        if self._oid in vorhanden:
+        # Bis zum ersten vollen Abruf käme sonst je Entität eine Anfrage dazu; er liest ohnehin alles.
+        if self._oid in vorhanden or not self.coordinator.erste_antwort.is_set():
             return
         self.coordinator.nachfassen([self._oid], anzahl=1, abstand=0)

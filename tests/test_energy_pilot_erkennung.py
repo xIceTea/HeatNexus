@@ -170,3 +170,14 @@ async def test_waehrend_der_umstellung_lehnt_der_client_andere_werte_der_funktio
     client.energy_pilot_umstellung = False
     await client.update(oid("59/99"), "2")
     assert client._put.await_count == 4
+
+
+async def test_eine_abgelehnte_betriebswahl_kommt_nach_der_rueckkehr_wieder_in_den_abruf():
+    """Drei Absagen melden `59/99` ab; antwortet das Modul wieder, wird es wieder gelesen."""
+    client, spiel = await _erkennen("betreiber", energy_pilot="1")
+    client._abgemeldet.add(oid("59/99"))
+    spiel.einzel[oid("59/99")] = (dict(BETRIEBSWAHL), 200)
+
+    await client._schaltwerte_pruefen()
+
+    assert oid("59/99") not in client._abgemeldet

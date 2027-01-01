@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from .conftest import load_standalone
+from .conftest import load_standalone, requires_ha
 
 HEUTE = date(2026, 11, 20)
 
@@ -95,6 +96,21 @@ def test_korrektur_wirkt_auf_den_verbrauch(bs):
     lager = {"art": "hackgut", "weise": "waerme", "korrekturen": [1.2, 1.4]}
     verbrauch = bs.tagesverbrauch(lager, tage_k, {})
     assert next(iter(verbrauch.values())) == pytest.approx(1.3 * 120 / (0.8 * 745), abs=1e-4)
+
+
+def test_anpassung_in_prozent_ersetzt_die_gelernte_korrektur(bs):
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.5, 0.8]}
+    mehr = bs.mit_anpassung(lager, 12)
+    assert bs.korrektur(mehr) == pytest.approx(1.12)
+    assert bs.korrektur(bs.mit_anpassung(mehr, -20)) == pytest.approx(0.8)
+    assert bs.mit_anpassung(mehr, 0)["korrekturen"] == []
+
+
+def test_die_anpassung_nennt_den_verbrauch_ohne_korrektur(bs):
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.25]}
+    angaben = bs._anpassung(lager, {"2026-11-02": 5.0})
+    assert angaben == {"anpassung": {"prozent": 25, "gebucht": 10.0, "verbraucht": 4.0}}
+    assert bs._anpassung(lager | {"von_hand": True}, {}) == {}
 
 
 def test_bestand_zieht_verbrauch_seit_lieferung_ab(bs):
@@ -272,10 +288,19 @@ def test_ein_eingetragener_bestand_ist_keine_lieferung(bs):
     assert [bs.platz_der_lieferung(lager, k) for k in (1, 2, 3)] == [0, None, None]
 
 
-def test_korrektur_begrenzt_und_nur_drei(bs):
+def test_nur_die_letzten_drei_korrekturen_zaehlen(bs):
     lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.0, 1.1, 1.2]}
-    neu = bs.geliefert(lager, 5.0, 0.0, HEUTE, {"2026-11-05": 1.0})
+    neu = bs.geliefert(lager, 5.0, 0.0, HEUTE, {"2026-11-05": 5.0})
     assert neu["korrekturen"] == [1.1, 1.2, 2.0]
+
+
+@pytest.mark.parametrize("rest", [0.0, 9.9, 12.0])
+def test_ein_berichtigter_bestand_ist_keine_korrektur(bs, rest):
+    """Mehr als doppelt oder weniger als halb so viel wie gerechnet: der alte Vorrat stimmte nicht."""
+    lager = {"bestand": 10.0, "seit": "2026-11-01", "korrekturen": [1.1]}
+    neu = bs.geliefert(lager, 0.0, rest, HEUTE, {"2026-11-05": 1.0})
+    assert neu["korrekturen"] == [1.1]
+    assert neu["bestand"] == rest
 
 
 def test_lieferung_ohne_rest_rechnet_weiter(bs):
@@ -590,6 +615,36 @@ def test_eine_andere_rechenweise_bucht_die_energie_nicht_noch_einmal(bs):
     assert stand["kwh"] == pytest.approx(144)
 
 
+@requires_ha()
+def test_ein_ungelesener_wirkungsgrad_kostet_die_energie_keinen_tag(monkeypatch):
+    """Nach einem Neustart über Mitternacht kommen Wirkungsgrad und abgeschlossener Vortag zusammen."""
+    from custom_components.heatnexus.befund import brennstoff_entitaeten as be
+
+    tage_k: dict[str, dict] = {}
+    archiv = SimpleNamespace(
+        tage_k={"/1/60/0": tage_k}, zaehler=lambda _: {}, lager=lambda _: {"weise": "waerme"}
+    )
+    daten: dict[str, dict] = {"oids": {}}
+    sammler = SimpleNamespace(archiv=archiv, coordinator=SimpleNamespace(data=daten))
+    monkeypatch.setattr(be.BrennstoffEnergie, "_sammler", property(lambda _: sammler))
+    kessel = SimpleNamespace(prefix="/1/60/0", device_id="bio", fct_type=9, ohne_leistung=False)
+    energie = be.BrennstoffEnergie("a", kessel)
+
+    def buchen(tag: date, grad: str | None) -> None:
+        monkeypatch.setattr(
+            be, "dt_util", SimpleNamespace(now=lambda: SimpleNamespace(date=lambda: tag))
+        )
+        daten["oids"]["/1/61/1/54/2/0"] = grad
+        energie._buchen()
+
+    buchen(GESTERN, "87")
+    buchen(HEUTE, None)
+    tage_k[TAG_1] = {"kwh": 120.0}
+    buchen(HEUTE, "87")
+
+    assert energie.native_value == pytest.approx(120 / 0.87, abs=0.6)
+
+
 def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
     lager = {"art": "pellets", "weise": "waerme", "wirkungsgrad": 0.8}
     stand = {}
@@ -598,3 +653,63 @@ def test_energie_aus_waerme_haengt_nicht_am_heizwert(bs):
         roh = bs.tagesverbrauch(mit, {TAG: {"kwh": kwh}}, {}, mit_korrektur=False)
         stand = bs.energie_buchen(stand, mit, roh, HEUTE)
     assert stand["kwh"] == pytest.approx(100.0, abs=0.6)
+
+
+def test_eine_berichtigung_kurz_nach_dem_zaehlen_lernt_nichts(bs):
+    """20 kg Unterschied bei 12 kg Verbrauch sind Rundung, kein Mehrverbrauch."""
+    lager = {"bestand": 3.0, "seit": "2026-11-04", "korrekturen": []}
+    neu = bs.geliefert(lager, 0.0, 2.98, HEUTE, {"2026-11-05": 0.012})
+    assert neu["korrekturen"] == []
+    neu = bs.geliefert(lager, 0.0, 2.4, HEUTE, {"2026-11-05": 0.5})
+    assert neu["korrekturen"] == [1.2]
+
+
+def test_ein_stand_ohne_fuellmenge_bucht_nach_dem_update_weiter(bs):
+    lager = {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 50.0}
+
+    def roh(stand):
+        zaehler = {GESTERN.isoformat(): 100.0, TAG: stand}
+        return bs.tagesverbrauch(lager, {}, zaehler, mit_korrektur=False)
+
+    alt = bs.energie_buchen({}, lager, roh(100.0), HEUTE) | {"grundlage": ["anheizen", None]}
+    neu = bs.energie_buchen(alt, lager, roh(101.0), HEUTE)
+    assert neu["kwh"] == pytest.approx(50 / 488 * bs.HEIZWERT["scheitholz"], abs=0.5)
+    assert neu["grundlage"] == ["anheizen", 50.0]
+
+
+def test_eine_neue_fuellmenge_bucht_keine_energie_nach(bs):
+    alt = {"art": "scheitholz", "weise": "anheizen", "fuellmenge": 50.0}
+    neu = alt | {"fuellmenge": 64.0}
+    zaehler = {GESTERN.isoformat(): 100.0, TAG: 102.0}
+
+    def roh(lager, stand):
+        return bs.tagesverbrauch(lager, {}, zaehler | {TAG: stand}, mit_korrektur=False)
+
+    stand = bs.energie_buchen({}, alt, roh(alt, 100.0), HEUTE)
+    stand = bs.energie_buchen(stand, alt, roh(alt, 102.0), HEUTE)
+    vorher = stand["kwh"]
+    stand = bs.energie_buchen(stand, neu, roh(neu, 102.0), HEUTE)
+    assert stand["kwh"] == vorher
+    stand = bs.energie_buchen(stand, neu, roh(neu, 103.0), HEUTE)
+    assert stand["kwh"] == pytest.approx(vorher + 64 / 488 * bs.HEIZWERT["scheitholz"], abs=0.5)
+
+
+@requires_ha()
+def test_die_purowin_rechnet_mit_dem_zuletzt_gelesenen_brennstoff():
+    """Fehlt `38/127` nach einem Start, gälte sonst Hackgut, und der Vorrat stünde auf leer."""
+    from custom_components.heatnexus.befund import brennstofflauf
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    kessel = SimpleNamespace(prefix="/1/60/0", fct_type=25, ohne_leistung=False)
+    adresse = "/1/60/0/38/127/0"
+    beschreibung = {"oid": adresse, "prefix": "/1/60/0", "type": "sensor"}
+    anlage = SimpleNamespace(data={"devices": [beschreibung], "oids": {adresse: None}})
+    archiv = Archiv()
+    assert brennstofflauf.brennstoff_unbekannt(anlage, archiv, kessel)
+
+    anlage.data["oids"][adresse] = "2"
+    archiv.kesselwerte_setzen("/1/60/0", brennstofflauf.kesselwerte(anlage, kessel, {}))
+    anlage.data["oids"][adresse] = None
+    archiv = Archiv.aus_dict(archiv.als_dict())
+    assert brennstofflauf.vorgabe_mit_stand(anlage, archiv, kessel)["art"] == "pellets"
+    assert not brennstofflauf.brennstoff_unbekannt(anlage, archiv, kessel)

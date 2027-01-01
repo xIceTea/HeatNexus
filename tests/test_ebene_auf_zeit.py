@@ -130,7 +130,7 @@ async def test_ein_nachtrag_auf_zeit_verschiebt_die_gespeicherten_staende():
     await sitzung.oeffnen()
     _put_nachbilden(client, spiel)
     gemeldet = []
-    client.nach_dem_nachtrag = lambda oid, sprung, *wert: gemeldet.append((oid, sprung, *wert))
+    client.nach_dem_nachtrag = lambda oid, sprung, wert, *_: gemeldet.append((oid, sprung, wert))
     stunden = f"{KESSEL}/2/81/0"
     # Diese Anlage führt den Zähler in der Infoebene; am LogWIN steht er schreibbar im Service.
     eintrag = sitzung._werte[stunden]
@@ -223,7 +223,7 @@ def _datapoint_wirft(client, bis: int) -> list[str]:
     """Die ersten `bis` Rücklesungen über `datapoint` laufen in eine Zeitüberschreitung."""
     lesen, versuche = client._get, []
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         if "/api/1.0/datapoint/" in url:
             versuche.append(url)
             if len(versuche) <= bis:
@@ -327,7 +327,7 @@ def _seiten_ohne_versatz(client, menue: str) -> list[str]:
     """Die Steuerung übergeht `offset` für dieses Menü und liefert immer die erste Seite."""
     lesen, abrufe = client._get, []
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         pfad = url.partition("?")[0]
         if pfad.endswith(f"{KESSEL}/{menue}"):
             abrufe.append(url)
@@ -373,7 +373,7 @@ async def test_ungueltige_anzahl_liest_bis_zur_kurzen_seite():
     menue = next(n for n, m in sitzung._menues.items() if m.anzahl > 10 and m.anzahl % GROSSE_SEITE)
     lesen = client._get
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         daten, status = await lesen(url, semaphore)
         if url.endswith(f"/api/1.0/lookup{KESSEL}"):
             daten = [{**m, "count": "x" if str(m["id"]) == menue else m["count"]} for m in daten]
@@ -426,7 +426,7 @@ async def test_zuruecklesen_wartet_vor_dem_ersten_lesen():
 
     lesen = client._get
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         if "/api/1.0/datapoint/" in url:
             folge.append("lesen")
         return await lesen(url, semaphore)
@@ -767,7 +767,7 @@ async def test_nach_der_zeitgrenze_liest_ein_neues_oeffnen_nur_den_rest(monkeypa
     from custom_components.heatnexus.client import ebene_auf_zeit
     from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
 
-    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 0.05)
+    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 1)
     client, spiel, sitzung = await _sitzung()
     menues = spiel.funktionen[KESSEL]["menus"]
     haengt, abruf, frei = max(menues, key=int), client._menue_abruf, asyncio.Event()

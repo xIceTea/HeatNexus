@@ -2,7 +2,8 @@
  * Karte „Zu tun“ oben im Reiter „Wartung“: was jetzt eine Handlung verlangt, je Punkt eine Zeile mit Taste.
  *
  * Teil der Oberfläche `heatnexus-panel.js`; eingebunden als Mixin. Die Karte rechnet nichts selbst: Meldungen,
- * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung.
+ * Neustart und Ausfall kommen aus der Anlage, fällige Pflege und Vorrat aus dem Stand der Auswertung. Steht
+ * nichts an, ist die Karte ausgeblendet.
  */
 
 import { knoten } from "./einstellungsfelder.js";
@@ -16,10 +17,11 @@ const hatZahl = (wert) => wert !== null && wert !== undefined;
 
 export const ZuTunMixin = (Basis) =>
   class extends Basis {
-    /** Die Karte; ohne Pflege, Vorrat und Anlass gibt es keine. `pflege` ohne, was der Kessel selbst erledigt. */
+    /** Die Karte, ausgeblendet bis etwas ansteht; mit dem Anlagenzustand erscheint auch ein späterer Ausfall.
+        `pflege` ohne, was der Kessel selbst erledigt. */
     _zuTun(anlage, pflege, lager) {
       const zeilen = () => this._zuTunZeilen(anlage, pflege, lager);
-      if (!pflege.length && !lager.length && !zeilen().length) return null;
+      if (!anlage.anlagenzustand && !pflege.length && !lager.length && !zeilen().length) return null;
       const karte = this._karte("Zu tun");
       const zahl = knoten("span", "abzeichen fehler");
       karte.querySelector(".kartenkopf").appendChild(zahl);
@@ -32,12 +34,12 @@ export const ZuTunMixin = (Basis) =>
         const neu = JSON.stringify(offen, (feld, wert) => (feld === "stelle" ? undefined : wert));
         if (neu === stand) return;
         stand = neu;
-        zahl.hidden = !offen.length;
+        karte.hidden = !offen.length;
         zahl.textContent = this._tMit(offen.length === 1 ? "{n} Hinweis" : "{n} Hinweise", { n: offen.length });
         const dringend = offen.some((zeile) => zeile.dringend);
         zahl.classList.toggle("alarm", dringend);
         zahl.classList.toggle("fehler", !dringend);
-        liste.replaceChildren(...(offen.length ? offen.map((zeile) => this._zuTunZeile(zeile)) : [this._zuTunLeer(pflege)]));
+        liste.replaceChildren(...offen.map((zeile) => this._zuTunZeile(zeile)));
       });
       return karte;
     }
@@ -46,11 +48,26 @@ export const ZuTunMixin = (Basis) =>
     _zuTunZeilen(anlage, pflege, lager) {
       const faellig = [...pflege, ...lager].filter((stelle) => this._befundZaehltAlsHinweis(stelle, new Set()));
       return [
+        ...this._zuTunAusfall(anlage),
         ...this._zuTunMeldung(anlage),
         ...this._zuTunAbruf((anlage.wartung || {}).abruf),
         ...this._zuTunZufuehrung(anlage),
         ...faellig.sort((a, b) => (a.b.wert ?? 0) - (b.b.wert ?? 0)).map((stelle) => this._zuTunFaellig(stelle)),
       ].sort((a, b) => Number(Boolean(b.dringend)) - Number(Boolean(a.dringend)));
+    }
+
+    /** Die Steuerung schweigt; ohne sie stimmt auch der übrige Stand nur bis zu diesem Zeitpunkt. */
+    _zuTunAusfall(anlage) {
+      const ausfall = this._ausfall(anlage);
+      if (!ausfall) return [];
+      const mit = "Seit {zeit} Uhr. Strom und Netzwerk der Steuerung prüfen.";
+      const angabe = this._ausfallSatz(ausfall, mit, "Strom und Netzwerk der Steuerung prüfen.");
+      return [{ titel: this._ausfallTitel(ausfall, "Steuerung antwortet nicht"), angabe, dringend: true, taste: this._zuTunReparatur() }];
+    }
+
+    /** Der Weg zum Hinweis unter Reparaturen; den sieht nur, wer Administrator ist. */
+    _zuTunReparatur() {
+      return this._abrufDarf() ? { text: this._t("Zum Hinweis"), art: "reparaturen" } : null;
     }
 
     /** Eine anliegende Fehler- oder Alarm-Meldung mit ihrem Klartext; Einzelheiten stehen in der Übersicht. */
@@ -82,8 +99,7 @@ export const ZuTunMixin = (Basis) =>
           titel: this._t(stufe === "dringend" ? "Neustart dringend" : "Neustart fällig"),
           angabe: this._t("InfoWIN Touch · Die Heizung kurz stromlos machen."),
           dringend: stufe === "dringend",
-          // Reparaturen sieht nur, wer Administrator ist.
-          taste: this._abrufDarf() ? { text: this._t("Zum Hinweis"), art: "reparaturen" } : null,
+          taste: this._zuTunReparatur(),
         });
       }
       if ((abruf.modbus || {}).ausfall) {
@@ -95,7 +111,7 @@ export const ZuTunMixin = (Basis) =>
     /** Die Freigabezeit sperrt die Saugzuführung länger, als eine Vollbefüllung bei Nennleistung reicht. */
     _zuTunZufuehrung(anlage) {
       return (((this._befund || {})[anlage.id] || {}).zufuehrung || []).map(({ geraet, von, bis, reicht_h: n }) => ({
-        titel: this._t("Zuführung länger gesperrt, als eine Füllung reicht"),
+        titel: this._t("Sperrzeit der Zuführung prüfen"),
         angabe: [
           geraet,
           this._tMit("gesperrt von {von} bis {bis} Uhr", { von, bis }),
@@ -139,19 +155,15 @@ export const ZuTunMixin = (Basis) =>
       return this._tMit(n === 1 ? "Der Vorrat im Lager reicht noch {n} Tag" : "Der Vorrat im Lager reicht noch {n} Tage", { n });
     }
 
-    /** Was sich hier eintragen lässt, trägt die Taste ein; sonst öffnet sie das Fenster des Kennwerts. */
+    /** Dieselbe Taste wie am Fuß der Kachel; lässt sich nichts eintragen, öffnet sie das Fenster des Kennwerts. */
     _zuTunTaste({ b }) {
-      const eingabe = b.eingabe || {};
-      if (b.art === "brennstoff" && eingabe.entity) return { text: this._t("Lieferung eintragen"), art: "lieferung" };
-      if (eingabe.erledigt) return { text: this._t("Reinigung erledigt"), art: "erledigt" };
-      return { text: this._t("Ansehen"), art: "fenster" };
+      const aktion = this._befundAktion(b);
+      return aktion ? { text: aktion.text, art: "eintragen" } : { text: this._t("Ansehen"), art: "fenster" };
     }
 
     _zuTunAusfuehren({ taste, stelle }) {
       if (taste.oeffnen) return taste.oeffnen();
-      const b = stelle && stelle.b;
-      if (taste.art === "lieferung") return this._befundBefuellung(b.eingabe.entity, b);
-      if (taste.art === "erledigt") return this._befundErledigtDruecken(b.eingabe.erledigt, b);
+      if (taste.art === "eintragen") return this._befundAktion(stelle.b).tun();
       if (taste.art === "fenster") return this._befundFensterOeffnen(stelle);
       this._reiter = "uebersicht";
       this._gebaut = false;
@@ -170,31 +182,8 @@ export const ZuTunMixin = (Basis) =>
       else if (taste) {
         const knopf = this._wartungTaste(taste.text, () => this._zuTunAusfuehren(eintrag));
         knopf.setAttribute("aria-label", `${taste.text}: ${eintrag.titel}`);
-        zeile.appendChild(knopf);
+        zeile.appendChild(taste.art === "eintragen" ? this._vorgangAn(knopf, eintrag.stelle.b, eintrag.titel) : knopf);
       }
-      return zeile;
-    }
-
-    /** „Nichts zu tun“ mit der nächsten Pflege, soweit ein Termin oder Rest bekannt ist; ohne jedes Datum fehlt die Grundlage. */
-    _zuTunLeer(pflege) {
-      const nach = (feld) => pflege.filter((stelle) => hatZahl(feld(stelle.b))).sort((x, y) => feld(x.b) - feld(y.b))[0];
-      const mitTermin = nach((b) => b.wert);
-      const naechste = mitTermin || nach((b) => (b.angaben || {}).rest_h);
-      const zeile = knoten("div", "zutun-leer");
-      const text = knoten("div", "befund-band-text");
-      const unbekannt = !naechste && pflege.length > 0 && pflege.every((stelle) => stelle.b.grund === "zuletzt");
-      text.appendChild(knoten("span", "befund-band-titel", this._t(unbekannt ? "Datum der letzten Pflege fehlt" : "Nichts zu tun")));
-      if (naechste) {
-        const name = this._befundTitel(naechste.b);
-        const n = Math.round(naechste.b.wert);
-        const angabe = mitTermin
-          ? this._tMit(n === 1 ? "Nächste Pflege: {name} morgen" : "Nächste Pflege: {name} in {n} Tagen", { name, n })
-          : this._tMit("Nächste Pflege: {name}, {rest}", { name, rest: this._befundFrist(naechste.b) });
-        text.appendChild(knoten("span", "befund-band-angabe", angabe));
-        const ohneDatum = [...new Set(pflege.filter((stelle) => stelle.b.grund === "zuletzt").map((stelle) => this._befundTitel(stelle.b)))];
-        if (ohneDatum.length) text.appendChild(knoten("span", "befund-band-angabe", this._tMit("Datum fehlt: {name}", { name: ohneDatum.join(", ") })));
-      }
-      zeile.append(knoten("i", `befund-punkt st-${unbekannt ? "braucht_daten" : "unauffaellig"}`), text);
       return zeile;
     }
   };

@@ -57,6 +57,7 @@ export const HybridMixin = (Basis) =>
       const platz = document.createElement("div");
       platz.dataset.karte = JSON.stringify(diagramm.karte);
       platz.dataset.sprache = this._panelSprache();
+      this._diagrammPlatz(platz, (diagramm.karte.entities || []).map((eintrag) => eintrag.entity || eintrag));
       karte.appendChild(platz);
       return { id: `hybrid-diagramm-${nummer}`, titel: diagramm.titel, knoten: karte, breite: 2 };
     });
@@ -80,7 +81,7 @@ export const HybridMixin = (Basis) =>
     const kosten = this._hybridZahl(w.kosten);
     const heizwert = this._hybridZahl(w.heizwert);
     const wirkungsgrad = this._hybridZahl(w.wirkungsgrad);
-    if (kosten === null || !heizwert || !wirkungsgrad) return null;
+    if (!kosten || !heizwert || !wirkungsgrad) return null;
     return kosten / 1000 / (heizwert * (wirkungsgrad / 100));
   }
 
@@ -143,7 +144,7 @@ export const HybridMixin = (Basis) =>
       }
       const cop = this._hybridCop(w.cop);
       const copHeute = this._hybridCop(w.cop_heute);
-      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._festeZahl(preis * 100, 2)}\u202fct/kWh`];
+      const teile = [`${this._t("Wärmepreis Pellets")}: ${this._festeZahl(preis * 100, 2)}\u202f${this._mitWaehrung("ct/kWh")}`];
       if (cop !== null) teile.push(`${this._t("COP aktuell")}: ${this._festeZahl(cop, 1)}`);
       if (copHeute !== null) teile.push(`${this._t("COP Heizen heute")}: ${this._festeZahl(copHeute, 1)}`);
       kopf.textContent = teile.join(" · ");

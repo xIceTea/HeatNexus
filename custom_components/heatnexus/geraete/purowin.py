@@ -27,6 +27,8 @@ EXTRA_OIDS: tuple[str, ...] = ("0/97", "2/0", "4/92", "39/107", "39/5")
 STATUSZEILEN = statuszeilen.KESSEL
 # Füllstand des Vorratsbehälters in Stufen; das Schaubild füllt damit den Behälter.
 BEHAELTER = "39/76"
+# Mit `39/59` Zuführsystem = 0 (nur Direktschnecke) hat der Kessel keinen Vorratsbehälter; `39/76` meldet dort dauernd 0.
+OHNE_BEHAELTER = {"oid": "39/59", "ausser": ["0"]}
 
 # Was diese Baureihe nur über den LON-Bus hergibt. Leer: Ihre Netzwerknamen
 # tragen nichts bei, was nicht schon als Datenpunkt dasteht.
@@ -42,6 +44,8 @@ NAMEN: dict[str, str] = {
     # Heißt wie `23/88` Saugzuggebläse Soll-Drehzahl; die Gruppe 39 führt die Testpunkte,
     # der Hersteller nennt diesen Aktorentest.
     "39/23": "Aktorentest Saugzuggebläse-Drehzahl",
+    # Die Werksebene nennt den zweiten Zähler mit seiner Breite.
+    "43/100": "Wärmemengenzähler 16 Bit",
     # Touch-Text der PuroWIN; die Anlage beantwortet die Adresse oft mit 409.
     "0/97": "Anlage Sollwert Warmwasserbetrieb",
     # Ohne Namen in der Gerätetabelle; so heißen sie in Windhagers Texten zu dieser Baureihe.
@@ -128,7 +132,7 @@ ENTITAETEN: list[dict] = [
         "platform": "sensor",
         "unit": "h",
         "state_class": "measurement",
-        "icon": "mdi:broom",
+        "icon": "mdi:vacuum",
     },
     {
         "oid": "/39/93/0",
@@ -455,19 +459,51 @@ ENTITAETEN: list[dict] = [
 
 # Was der Befund auswertet; die PuroWIN zählt keinen Brennstoff.
 BEFUND = {
+    # Was bei einer Störung festgehalten wird, siehe `befund/momentaufnahme.py`.
+    "momentaufnahme": (
+        "/2/1/0",
+        "/2/59/0",
+        "/0/7/0",
+        "/1/7/0",
+        "/0/9/0",
+        "/0/11/0",
+        "/0/45/0",
+        "/0/42/0",
+        "/23/88/0",
+        "/23/89/0",
+        "/2/80/0",
+        "/2/81/0",
+    ),
     "pflege": (
         {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
-        {"art": "hauptreinigung", "weise": "zaehler", "adresse": "/39/92/0"},
-        # `40/28` Wartung Aus/Ein stellt die Meldung ab; geprüft wird der Kessel trotzdem jährlich.
+        # Läuft die Zeit bis zur Asche ab und bleiben hier unter 90 % ihres Intervalls, meldet der Kessel
+        # beides zugleich. `39/57` Aschetonne entleeren gibt es nur mit Aschetonne; dann gilt das nicht.
+        {
+            "art": "hauptreinigung",
+            "weise": "zaehler",
+            "adresse": "/39/92/0",
+            "zugleich": {
+                "mit": "asche",
+                "anteil": 0.9,
+                "korrektur": "/14/75/0",
+                "ausser": "/39/57/0",
+            },
+        },
+        # `40/28` Wartung Aus/Ein stellt die Meldung ab.
         {
             "art": "wartung",
             "weise": "zaehler",
             "adresse": "/39/93/0",
             "frist_monate": 3,
-            "turnus_monate": 12,
             "schalter": "/40/28/0",
         },
-        {"art": "kaminkehrer", "weise": "ereignis", "adresse": "/2/59/0"},
+        # `9/90` Kaminkehrer Restlaufzeit hat eine Langzeitstatistik, `2/59` Betriebsart nicht.
+        {
+            "art": "kaminkehrer",
+            "weise": "ereignis",
+            "adresse": "/2/59/0",
+            "restlaufzeit": "/9/90/0",
+        },
     ),
     "abgas": {"bezug": "hauptreinigung"},
     # `38/81` Maximale Laufzeit im Modulationsbetrieb.

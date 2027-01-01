@@ -27,7 +27,13 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from ..client.transport import SCHREIBHERKUNFT
-from ..const import AUTOMATIK_ABRUF, DOMAIN
+from ..const import (
+    AUTOMATIK_ABRUF,
+    AUTOMATIK_ANMELDUNG,
+    DOMAIN,
+    FCT_HEIZKREIS_INFINITY,
+    SIGNAL_BETRIEBSWAHL_GEWAEHLT,
+)
 from ..helpers import get_oid_value
 from ..hinweise import hinweis_kennung
 from ..registrierung import geraetename
@@ -48,21 +54,29 @@ from . import (
 )
 from .brand import BrandMixin
 from .kurvenlauf import KurveMixin
-from .messwoche import HAETTE, MesswocheMixin
+from .messwoche import HAETTE, MesswocheMixin, eingriff_laeuft
 from .quellen import QuellenMixin, ortszeit
 from .steller import (
     GEPRUEFT,
     OID_BETRIEBSWAHL,
     OID_DAUER,
+    OID_TEMPERATUR,
+    PROGRAMM_1,
+    RAUMSOLL_TOLERANZ,
     SCHONFRIST,
+    TOLERANZ_MIN,
     WW_LADUNG,
+    Hindernis,
     Stand,
     Steller,
     braucht_bestaetigung,
     gealtert,
     nur_ww_wert,
+    passt,
 )
 from .vorausschau import LERNZEIT, VorausschauMixin
+from .vorhaben import BEENDEN, Vorhaben
+from .vorhaben import aus_dict as vorhaben_aus_dict
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,13 +85,19 @@ PROGNOSE_TAKT = timedelta(hours=1)
 PROGNOSE_MAX_ALTER = timedelta(hours=6)
 # Bleibt die Prognose aus, wird sie in diesem Abstand wieder gefragt, bis eine kommt.
 PROGNOSE_WIEDERHOLEN_S = 120
-ABWESEND_NACH = timedelta(minutes=30)
+ABWESEND_NACH_MIN = 30
 # Ein ausgefallener Fühler meldet in HA seinen letzten Wert weiter; bleibt er so lange gleich, zählt er nicht.
 RAUM_VERALTET = timedelta(hours=12)
 STUFEN_FRISCH = timedelta(hours=3)
-FENSTER_DAUER = timedelta(minutes=30)
+# Ein Messwert steht höchstens so lange für die Zeit davor; das Nachtragen lässt bis zu zwei Stunden offen.
+AUSSEN_LUECKE_S = 2 * 3600.0
+# Danach sagt der alte Stand ohne Prognose nichts mehr; die Dämpfung beginnt neu.
+AUSSEN_VERALTET_S = 24 * 3600.0
+FENSTER_DAUER_MIN = 30
 PAUSE_BIS_STUNDE = 5
 SICHERHEIT_WIEDERHOLEN_S = 60
+# So lange wartet eine Rücknahme höchstens auf frische Werte.
+NACHLESEN_S = 15
 VERLAUF_LAENGE = 64
 # So lange wartet die Regel nach dem Start auf den ersten Abruf der Werte in `ABRUF`.
 STEUERUNG_WARTEN = timedelta(minutes=10)
@@ -85,11 +105,13 @@ MODUS_ARTEN = ("absenkung", "nur_ww", "heizpause")
 RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder geschlossen gilt
 # Diese Adressen braucht die Automatik, auch wenn keine Entität sie abonniert.
 # Heizgrenzen der Steuerung (`3/21`, `3/2`) gehören dazu: an ihnen richtet sich die Regel aus.
-# Vorlauf-Ist (Hausmodell) und Behaglichkeit (Vorausschau) sind Zugaben; die Regel wartet nicht darauf.
+# Vorlauf-Ist (Hausmodell), Behaglichkeit und Raumsoll Absenkbetrieb sind Zugaben; auf die beiden letzten
+# wartet die Regel, wenn die Steuerung sie führt.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
+ABSENKBETRIEB = "/3/53/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
-ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
+ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT, ABSENKBETRIEB}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
     "absenkbetrieb": ("/3/2/0", "Absenkbetrieb"),
@@ -192,19 +214,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         speichern_ruhig: Callable[[], None] | None = None,
         prognose_gesichert: Callable[[str, str], tuple[datetime, list[dict[str, Any]]] | None]
         | None = None,
+        speichern_sofort: Callable[[], None] | None = None,
     ) -> None:
         self.hass = hass
         self.coordinator = coordinator
         self.entry_id = entry_id
         self.device_id: str = beschreibung["device_id"]
         self.prefix: str = beschreibung.get("prefix", "")
+        self.infinity = beschreibung.get("fct_type") == FCT_HEIZKREIS_INFINITY
         # Die Steuerung meldet Umlaute mitunter als Ersatzzeichen; das Gerät trägt den gepflegten Namen.
         self._rohname: str = beschreibung.get("device_name") or self.device_id
         self.konfig = konfig
         self._speichern = speichern
         # Ohne neuen Zustand genügt ein seltener Schreibvorgang; der Verlauf ist kein Notfall.
         self._speichern_ruhig = speichern_ruhig or speichern
+        self._speichern_sofort = speichern_sofort or speichern
         self._gespeichert: tuple[Any, ...] | None = None
+        self._nur_ww_gesichert = False
         self._prognose_quelle = prognose
         self._prognose_gesichert = prognose_gesichert or (lambda _wetter, _art: None)
         z = zustand or {}
@@ -214,10 +240,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.steller = Steller(
             self.prefix,
             beschreibung.get("preset_allowed") or [],
-            _als_automatik(coordinator.client.update),
+            self._schreiben,
             Stand.aus_dict(z.get("stand")),
         )
         self._stufen_laden(z)
+        # Tag und AT der letzten Stunde davor; `verlauf` hält nur den laufenden Tag.
+        self._at_vor_mitternacht: tuple[str, float | None] = ("", None)
         self.pausiert_bis = ortszeit(z.get("pausiert_bis"))
         self.beobachtet_seit = ortszeit(z.get("beobachtet_seit")) or dt_util.now()
         # Ohne Vorgeschichte gilt der Start als letzte Anforderung; das verzögert nur Warmwasser.
@@ -228,6 +256,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         except ValueError:
             self.zustand = regel.Zustand.PROGRAMM
         self.begruendung = str(z.get("begruendung") or "")
+        # Was die Steuerung nicht angenommen hat; der Zustand ist so lange nur geplant.
+        self.vorhaben: Vorhaben | None = vorhaben_aus_dict(z.get("vorhaben"))
         self._grenzen_laden(z)
         self.temperatur = korrektur.Temperaturkorrektur(z.get("temperatur"))
         self.pv = korrektur.Pvkorrektur(z.get("pv"))
@@ -242,6 +272,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _fluechtiges_vorbereiten(self) -> None:
         """Was nur im Speicher lebt: Lage, Prognose, Fenster, Abwesenheit, fehlende Daten."""
         self.lage: regel.Lage | None = None
+        # Warum die eigene Vorgabe nach einem Handeingriff noch an der Steuerung läuft.
+        self._ende_offen: Hindernis | None = None
+        self.stumm = self._ausgefallen()
         self.stunden: list[dict[str, Any]] = []
         self._tage: list[tuple[date, float | None, float | None]] = []
         self._sonnenzeiten = {}
@@ -250,13 +283,17 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._prognose_fehlt_seit: datetime | None = None
         self._verlauf: deque[tuple[float, float]] = deque(maxlen=VERLAUF_LAENGE)
         self._fenster_bis: datetime | None = None
+        self._fenster_offen_seit: dict[str, datetime] = {}
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
+        self._kreis_aus_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
         # Restzeit `2/10` und seit wann sie so dasteht; sie zählt minütlich herunter.
         self._restzeit: tuple[float | None, datetime | None] = (None, None)
         # Letzter Abruf seit dem Start; der Bestand davor kann aus dem Lesespeicher stammen.
         self._abgerufen: datetime | None = None
+        # Seit wann gespeicherte Zeiten in der Zukunft liegen; bis zum Abgleich mit der Steuerung.
+        self._uhr_offen: datetime | None = None
         self._nachladen: Any = None
         # Raumfühler, deren Wert laut Verlauf eingefroren ist; ein neuer Wert löst sie.
         self.eingefroren: set[str] = set()
@@ -274,12 +311,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Wie lange Vorrangquellen lieferten und Sonnentag oder nur Warmwasser heute galten."""
         self.vorrang = eingaben.lauf_aus_dict(z.get("vorrang"))
         self.vorrang_verlauf = _tageswerte(z.get("vorrang_verlauf"))
+        # Während Home Assistant aus war, hat niemand die Quelle gesehen; der Stillstand zählt nicht.
+        if self.vorrang.seit is not None:
+            gesehen = self.vorrang_verlauf.get(self.vorrang.datum, self.vorrang.minuten)
+            self.vorrang = eingaben.Lauf(self.vorrang.datum, gesehen)
         modus = z.get("modus_lauf")
         self.modus_lauf = (
             {art: eingaben.lauf_aus_dict(modus.get(art)) for art in MODUS_ARTEN}
             if isinstance(modus, dict)
             else self._lauf_aus_protokoll(dt_util.now())
         )
+        # Eine Absenkung endet an der Steuerung von selbst, auch während Home Assistant aus war.
+        bis = self.gedaechtnis.absenkung_bis
+        if bis is not None and bis <= dt_util.now():
+            for art in ("absenkung", "heizpause"):
+                if (lauf := self.modus_lauf[art]).seit is not None:
+                    beendet = eingaben.lauf_fortschreiben(lauf, dt_util.as_local(bis), False)
+                    self.modus_lauf[art] = beendet
 
     # --- Eigenschaften -------------------------------------------------------
     @property
@@ -340,8 +388,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             },
             "zustand": self.zustand.value,
             "begruendung": self.begruendung,
+            "vorhaben": self.vorhaben.als_dict() if self.vorhaben else None,
             "grenze_steuerung": self.grenze_zuletzt,
             "grenze_absenk": self.absenk_zuletzt,
+            "absenkbetrieb": self.absenkbetrieb_zuletzt,
             "empfehlung": self.empfehlung,
             "verworfen": self.verworfen,
             "hausmodell": hausmodell.als_dict(self.hausmodell) if self.hausmodell else None,
@@ -439,8 +489,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _ausloeser_anmelden(self) -> None:
         client = self.coordinator.client
         if not self._angemeldet:
-            for adresse in ABRUF:
-                client.register_poll_oid(f"{self.prefix}{adresse}")
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.register_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = True
         k = self.konfig
         quellen = [*k["raeume"], *k["personen"], *k["fenster"], *k["vorrang"]]
@@ -497,8 +547,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         if self._angemeldet:
             client = self.coordinator.client
-            for adresse in ABRUF:
-                client.unregister_poll_oid(f"{self.prefix}{adresse}")
+            for gnmn, klasse in AUTOMATIK_ANMELDUNG.items():
+                client.unregister_poll_oid(f"{self.prefix}/{gnmn}/0", klasse)
             self._angemeldet = False
 
     async def neu_starten(self, konfig: dict[str, Any]) -> None:
@@ -507,17 +557,36 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         ir.async_delete_issue(self.hass, DOMAIN, self.prognose_kennung)
         await self.abwarten()
         self.konfig = konfig
+        # Ein entfernter Kontakt beginnt mit neuer Wartezeit, wenn er später wieder dazukommt.
+        seit = self._fenster_offen_seit
+        self._fenster_offen_seit = {k: t for k, t in seit.items() if k in konfig["fenster"]}
         # Entlädt der Eintrag, während umgestellt wird, läuft diese Laufzeit nicht wieder an.
         if not self._beendet:
             await self.starten()
 
+    def _heizkreis_gelesen(self) -> datetime | None:
+        """Wann alles zuletzt gelesen wurde, was einen Handeingriff zeigt.
+
+        Schweigt nur der Heizkreis, gelingt der Abruf trotzdem; seine Werte sind dann alt.
+        """
+        gesamt, client = self.coordinator.gelesen_um, self.coordinator.client
+        gelesen, plan = getattr(client, "gelesen", {}), getattr(client, "abrufplan", ())
+        oids = (f"{self.prefix}{adresse}" for adresse in GEPRUEFT)
+        zeiten = [gelesen[oid] for oid in oids if oid in plan and oid in gelesen]
+        return min([gesamt, *zeiten]) if gesamt is not None else None
+
     # --- Auslöser ------------------------------------------------------------
     @callback
     def _merken(self, *_: Any) -> None:
-        self._abgerufen = dt_util.now()
+        # Auch ein gescheiterter Abruf oder ein eigenes Schreiben weckt hier; frisch gelesen ist dann nichts.
+        self._abgerufen = self._heizkreis_gelesen()
+        stumm = self._ausgefallen()
+        if stumm != self.stumm:
+            self.stumm = stumm
+            async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         # Nur ein neuer Wert ist ein frisch gelesener; Nachlesen anderer Adressen weckt hier auch.
         if (rest := self._wert(OID_DAUER)) != self._restzeit[0]:
-            self._restzeit = (rest, self._abgerufen)
+            self._restzeit = (rest, dt_util.now())
         if self._wartet and not self._steuerung_fehlt(dt_util.now()):
             self._wartet = False
             self._aufgabe(self.auswerten())
@@ -546,7 +615,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     async def _prognose_takt(self, _jetzt: datetime) -> None:
         """Die Prognose holen; ohne Antwort bald noch einmal, bis eine kommt."""
         geliefert = await self._prognose_holen()
-        if geliefert or not self.aktiv or self._prognose_versuch is not None:
+        beendet = self._gestoppt or not self.aktiv
+        if geliefert or beendet or self._prognose_versuch is not None:
             return
         self._prognose_versuch = async_call_later(
             self.hass, PROGNOSE_WIEDERHOLEN_S, self._prognose_nochmal
@@ -587,10 +657,70 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._laufend = None
             self._sperre.release()
 
+    def _uhr_abgleichen(self, jetzt: datetime) -> None:
+        """Ging die Uhr beim Speichern vor, wären Handeingriff und Rückkehr sonst bis dorthin gesperrt."""
+        self.steller.uhr_abgleichen(jetzt)
+        if regel.haelt(self.gedaechtnis.saison_seit, jetzt):
+            self.gedaechtnis = replace(self.gedaechtnis, saison_seit=jetzt)
+        if regel.haelt(self._abgerufen, jetzt):
+            self._abgerufen = None
+        if regel.haelt(self._kreis_aus_seit, jetzt):
+            self._kreis_aus_seit = None
+        morgen = naechster_morgen(jetzt)
+        voraus = (
+            self._kurve_uhr_abgleichen(jetzt) != self.kurve
+            or regel.haelt(self.gedaechtnis.absenkung_von, jetzt)
+            or regel.haelt(self.anforderung_zuletzt, jetzt)
+            or regel.haelt(self.pausiert_bis, morgen)
+        )
+        if voraus and (self._uhr_offen is None or regel.haelt(self._uhr_offen, jetzt)):
+            self._uhr_offen = jetzt
+        # Geht die Uhr nur nach dem Start noch nach, stimmen die gespeicherten Zeiten gleich wieder.
+        if self._uhr_offen is None or regel.dauer(self._uhr_offen, jetzt) < SCHONFRIST:
+            return
+        self.kurve = self._kurve_uhr_abgleichen(jetzt)
+        self.anforderung_zuletzt = regel.hoechstens(self.anforderung_zuletzt, jetzt)
+        self.pausiert_bis = regel.hoechstens(self.pausiert_bis, morgen)
+        if self._vorgabe_nachstellen(jetzt):
+            self._uhr_offen = None
+
+    def _vorgabe_nachstellen(self, jetzt: datetime) -> bool:
+        """Die eigene Vorgabe an die Restzeit `2/10` anpassen; falsch, solange kein frischer Abruf vorliegt.
+
+        Um so viel, wie die Steuerung früher fertig ist, ging die Uhr beim Schreiben vor.
+        """
+        g = self.gedaechtnis
+        if g.absenkung_von is None or g.absenkung_bis is None:
+            return True
+        if self.beobachten:
+            voraus = regel.dauer(jetzt, g.absenkung_von)
+        else:
+            rest = self._restzeit_jetzt(jetzt)
+            frisch = (
+                self._abgerufen is not None
+                and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
+            )
+            if rest is None or not frisch or self._ww_laedt():
+                return False
+            voraus = regel.dauer(jetzt, g.absenkung_bis) - timedelta(minutes=rest)
+        if voraus <= timedelta(minutes=TOLERANZ_MIN):
+            return True
+        minuten = voraus / timedelta(minutes=1)
+        von = regel.nach_minuten(g.absenkung_von, -minuten)
+        self.gedaechtnis = replace(
+            g,
+            absenkung_von=regel.hoechstens(von, jetzt),
+            absenkung_bis=regel.nach_minuten(g.absenkung_bis, -minuten),
+            # Sonnenuntergang und Vorhersage hängen am Tag, nicht an der Uhr beim Schreiben.
+            absenkung_ziel=g.absenkung_ziel and g.absenkung_ziel - timedelta(days=voraus.days),
+        )
+        return True
+
     async def _auswerten(self) -> None:
         bestaetigung = self._bestaetigung()
         takt, self._takt_offen = self._takt_offen, False
         jetzt = dt_util.now()
+        self._uhr_abgleichen(jetzt)
         self._daempfen(jetzt)
         self._lernen(jetzt)
         self._vorrang_fortschreiben(jetzt)
@@ -617,10 +747,21 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.ruecknahme_offen and self.konfig["modus"] != "schalten":
             await self._ohne_regel_zuruecknehmen(jetzt)
             return
+        if lage.stumm:
+            # Zugestimmt wird einem Eingriff nach frischen Werten; so lange bleibt die Empfehlung offen.
+            self._bestaetigt_offen |= bestaetigung
+            bestaetigung = False
         await self._messwoche_wechseln(jetzt)
-        lage = self._handeingriff_pruefen(lage, jetzt)
+        geprueft = await self._handeingriff_pruefen(lage, jetzt)
+        if geprueft is None:
+            # Der nächste Abruf weckt den Lauf wieder.
+            self._wartet = True
+            self._warten(bestaetigung, takt)
+            return
+        lage = geprueft
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
+        kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
         halten_vorher = self.stabil.halten_bis
         sofort = bestaetigt or self._rueckkehr_nach_dem_start(kandidat)
         entscheidung = self._stabilisieren(kandidat, lage, takt, sofort)
@@ -637,9 +778,34 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.steller.empfohlen:
             self._empfohlen(jetzt, entscheidung)
             return
-        ueberholt = self._empfehlung_ueberholt(kandidat, takt)
+        ueberholt = self._empfehlung_ueberholt(kandidat, takt and not lage.stumm)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
-        self._setzen(entscheidung.zustand, entscheidung.begruendung)
+        offen = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
+        self._setzen(entscheidung.zustand, entscheidung.begruendung, offen)
+
+    def _offenes_vorhaben(
+        self,
+        kandidat: regel.Entscheidung,
+        entscheidung: regel.Entscheidung,
+        jetzt: datetime,
+        bestaetigt: bool,
+    ) -> Vorhaben | None:
+        """Was die Steuerung gerade nicht annimmt.
+
+        Nach einer Ablehnung zählt die Ruhe denselben Eingriff neu; bis zum nächsten Versuch bleibt er stehen.
+        """
+        if self.steller.hindernis is not None:
+            return Vorhaben.aus(entscheidung, self.steller.hindernis)
+        if self._ende_offen is not None:
+            return Vorhaben(self._ende_offen, BEENDEN, regel.Zustand.PAUSIERT.value)
+        if self.beobachten or self.empfehlen or (anstehend := self.anstehend) is None:
+            return None
+        if self.vorhaben is None or not self.vorhaben.gleicht(kandidat):
+            return None
+        budget = self._budget(bestaetigt)
+        hindernis = self.steller.hindernis_fuer(kandidat, jetzt=jetzt, budget=budget)
+        naechster = anstehend.halten_bis or jetzt + (anstehend.noetig - anstehend.zaehler) * TAKT
+        return self.vorhaben.weiter(kandidat, hindernis, naechster)
 
     def _kandidat(self, lage: regel.Lage, bestaetigung: bool) -> regel.Entscheidung:
         """Was die Regel will; offen empfohlen oder heute verworfen wartet es nicht auf den Brand."""
@@ -649,6 +815,20 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return kandidat
         sofort = regel.entscheiden(replace(lage, brand_seit=None), self.gedaechtnis, self.werte)
         return sofort if self._schon_empfohlen(sofort, lage.jetzt) else kandidat
+
+    def _ende_statt_folge(
+        self, kandidat: regel.Entscheidung, jetzt: datetime, bestaetigt: bool
+    ) -> regel.Entscheidung:
+        """Das Ende einer Heizpause wartet weder auf Zustimmung noch auf das Tagesbudget."""
+        if kandidat.ende is None or self.steller.zulaessig(
+            kandidat,
+            jetzt=jetzt,
+            budget=self._budget(bestaetigt),
+            beobachten=self.beobachten,
+            empfehlen=self.empfehlen and not bestaetigt,
+        ):
+            return kandidat
+        return kandidat.ende
 
     def _rueckkehr_nach_dem_start(self, kandidat: regel.Entscheidung) -> bool:
         """Im ersten Lauf nach dem Start gilt die Rückkehr aus nur Warmwasser sofort, ohne Takte zu zählen."""
@@ -741,14 +921,74 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         async_dispatcher_send(self.hass, SIGNAL_SYSTEM.format(self.entry_id))
 
-    def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
-        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
+    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage | None:
+        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik.
+
+        None: Ob der Raumsoll der eigene ist, zeigt erst der nächste Abruf; bis dahin ruht der Lauf.
+        """
+        self._ende_offen = None
         if self.beobachten:
             return lage
-        if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
-            return lage
-        self._pausieren(jetzt, grund)
+        geklaert = await self._korrektur_klaeren()
+        pausiert = self.pausiert_bis is not None and jetzt < self.pausiert_bis
+        if geklaert:
+            self.gedaechtnis = self.steller.nachgelesen(
+                self.gedaechtnis,
+                jetzt=jetzt,
+                rest_min=lage.restzeit,
+                raumsoll=self._raumsoll(),
+                abgerufen=self._abgerufen,
+                betriebswahl=lage.betriebswahl,
+                betriebsart=lage.betriebsart,
+            )
+        elif self.steller.unbestaetigt and not pausiert:
+            return None
+        if not pausiert:
+            if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
+                return lage if geklaert else None
+            g = self.gedaechtnis
+            nur_wahl = lage.restzeit and self._von_hand(None, jetzt) is None
+            self._kurve_waermer_gestellt(lage)
+            self._pausieren(jetzt, grund)
+            if nur_wahl and regel.absenkung_laeuft(g, jetzt):
+                # Die Pause gilt sofort; die eigene Vorgabe bleibt im Gedächtnis, bis sie beendet ist.
+                self.gedaechtnis = replace(g, saison_seit=jetzt, pause_sperre=None)
+        if regel.absenkung_laeuft(self.gedaechtnis, jetzt):
+            await self._eigene_vorgabe_beenden(lage, jetzt)
         return replace(lage, pausiert_bis=self.pausiert_bis)
+
+    async def _eigene_vorgabe_beenden(self, lage: regel.Lage, jetzt: datetime) -> None:
+        """Nach umgestellter Betriebswahl liefe die eigene Vorgabe ohne Aufsicht weiter.
+
+        Erst nachlesen: Was nicht genau der eigenen entspricht, stammt von Hand und bleibt stehen.
+        """
+        if self.steller.gesperrt(jetzt, sicherheit=True):
+            self._ende_offen = self.steller.sperre(sicherheit=True)
+            return
+        if not await self._frisch_gelesen():
+            self._ende_offen = Hindernis("ohne_antwort", jetzt + TAKT)
+            return
+        # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
+        if self._ww_laedt():
+            if self.vorhaben is not None and self.vorhaben.text == BEENDEN:
+                self._ende_offen = replace(self.vorhaben.hindernis, ab=jetzt + TAKT)
+            return
+        if not await self._korrektur_klaeren():
+            self._ende_offen = Hindernis("ohne_antwort", jetzt + TAKT)
+            return
+        ohne = regel.ohne_absenkung(self.gedaechtnis)
+        rest, raumsoll = self._wert(OID_DAUER), self._raumsoll()
+        if not rest or not passt(self.gedaechtnis, jetzt, rest, raumsoll):
+            self.gedaechtnis = ohne
+            return
+        ende = regel.Entscheidung(
+            regel.Zustand.PAUSIERT,
+            (regel.Aktion("absenkung_ende", sicherheit=True),),
+            "Eigene Eingriffe zurückgenommen.",
+            ohne,
+        )
+        await self._ausfuehren(ende, lage, jetzt, False)
+        self._ende_offen = self.steller.hindernis
 
     def _von_hand(self, betriebswahl: int | None, jetzt: datetime) -> str | None:
         """Der Handeingriff gegen eine eigene Aktion; ohne `betriebswahl` zählt nur die Absenkung."""
@@ -761,7 +1001,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             rest_min=rest,
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
             abgerufen=self._abgerufen,
-            raumsoll=self._wert("/1/1/0"),
+            raumsoll=self._raumsoll_geklaert(),
             gelesen=seit if wert == rest else None,
         )
 
@@ -769,8 +1009,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self, entscheidung: regel.Entscheidung, lage: regel.Lage, jetzt: datetime, bestaetigt: bool
     ) -> bool:
         """Die Entscheidung schreiben und das Gedächtnis dem anpassen, was die Steuerung annahm."""
+        if any(aktion.minuten is not None for aktion in entscheidung.aktionen):
+            neu = replace(entscheidung.gedaechtnis, absenkung_korrektur=lage.behaglichkeit)
+            entscheidung = replace(entscheidung, gedaechtnis=neu)
         laeuft = regel.absenkung_laeuft(self.gedaechtnis, jetzt)
         zuletzt = self.steller.stand.zuletzt
+        offen = self.steller.unbestaetigt
         angenommen = await self.steller.ausfuehren(
             entscheidung,
             jetzt=jetzt,
@@ -782,7 +1026,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             soll_vorher=self.gedaechtnis.absenkung_soll if laeuft else None,
         )
         self._erzwingen = False
-        if self.steller.stand.zuletzt != zuletzt:
+        if self.steller.stand.zuletzt != zuletzt or self.steller.unbestaetigt != offen:
             # Für den Handeingriff zählt erst ein Abruf nach der Schonfrist; dieses Nachlesen
             # stellt ihn vor dem nächsten Takt bereit.
             adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
@@ -798,15 +1042,19 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.gedaechtnis = replace(self.gedaechtnis, absenkung_soll=halb)
         return False
 
-    def _setzen(self, zustand: regel.Zustand, begruendung: str) -> None:
+    def _setzen(
+        self, zustand: regel.Zustand, begruendung: str, vorhaben: Vorhaben | None = None
+    ) -> None:
         wechsel = zustand != self.zustand
         self.zustand = zustand
         self.begruendung = begruendung
+        self.vorhaben = vorhaben
         if wechsel:
             _LOGGER.info("Automatik %s: %s – %s", self.name, zustand.name, begruendung)
         jetzt = dt_util.now()
         self._modus_fortschreiben(jetzt)
         self._aktion_merken(jetzt)
+        self._nur_ww_melden()
         self._seitenleiste()
         self._sichern()
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
@@ -819,14 +1067,25 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.gedaechtnis,
             self.steller.stand,
             self.pausiert_bis,
+            self.vorhaben and (self.vorhaben.hindernis.grund, self.vorhaben.zustand),
             self.empfehlung,
             self.verworfen,
         )
         if merkmal == self._gespeichert:
             self._speichern_ruhig()
             return
+        # Nur Warmwasser läuft an der Steuerung nie ab; nach einem Absturz weiß nur der Speicher davon.
+        davor, self._nur_ww_gesichert = self._nur_ww_gesichert, self._nur_ww_moeglich()
         self._gespeichert = merkmal
-        self._speichern()
+        if self._nur_ww_gesichert and not davor:
+            self._speichern_sofort()
+        else:
+            self._speichern()
+
+    def _nur_ww_moeglich(self) -> bool:
+        """Ob nur Warmwasser gilt oder gelten kann, weil die Antwort der Steuerung fehlt."""
+        offen = (a.art for u in self.steller.unbestaetigt for a in u.entscheidung.aktionen)
+        return self.gedaechtnis.saison == regel.NUR_WW or "nur_ww" in offen
 
     # --- Empfehlung ----------------------------------------------------------
     def _offenes_laden(self, z: dict[str, Any]) -> None:
@@ -835,6 +1094,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.empfehlung: dict[str, Any] | None = _gueltige_empfehlung(z.get("empfehlung"))
         self.verworfen: dict[str, Any] = _gueltig_verworfen(z.get("verworfen"))
         self._soll_ersatz: tuple[float, float, datetime] | None = None
+        # Ob die Steuerung `3/58` zu einer Vorgabe zählt; das zeigt die erste eigene mit Korrekturwert.
+        self._korrektur_zaehlt = False
+        # Seit wann diese Frage mangels Antwort auf `3/4` offen ist; so lange urteilt niemand über `1/1`.
+        self._korrektur_offen: datetime | None = None
         self._hausmodell_laden(z)
         # Was zuletzt in der Seitenleiste steht: Beginn und Begründung der Empfehlung.
         self._gemeldet: tuple[str, str] | None = None
@@ -979,7 +1242,25 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.empfehlung = None
         await self.auswerten()
 
+    async def _schreiben(self, oid: str, wert: str) -> None:
+        await _als_automatik(self.coordinator.client.update)(oid, wert)
+        if oid == f"{self.prefix}{OID_BETRIEBSWAHL}":
+            self._ruecksprung_ersetzen()
+
+    def _ruecksprung_ersetzen(self, vorher: int | None = None) -> None:
+        """Das Thermostat springt nach einer Vorgabe sonst auf das alte nur Warmwasser zurück."""
+        async_dispatcher_send(
+            self.hass, SIGNAL_BETRIEBSWAHL_GEWAEHLT, self.coordinator, self.prefix, vorher
+        )
+
+    def _nur_ww_vergessen(self) -> None:
+        """Eigenes nur Warmwasser gilt nicht mehr; danach stellt es niemand mehr zurück."""
+        if self.gedaechtnis.saison == regel.NUR_WW and self.steller.stand.erwartet is not None:
+            vorher = self.steller.stand.betriebswahl_vorher
+            self._ruecksprung_ersetzen(PROGRAMM_1 if vorher is None else vorher)
+
     def _pausieren(self, jetzt: datetime, grund: str) -> None:
+        self._nur_ww_vergessen()
         self.pausiert_bis = naechster_morgen(jetzt)
         self.gedaechtnis = regel.Gedaechtnis(saison=regel.HEIZEN, saison_seit=jetzt)
         self.steller.freigeben()
@@ -997,7 +1278,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async with self._sperre:
             # Eine früher ignorierte Meldung bliebe sonst auch bei einem neuen Fehlschlag verborgen.
             ir.async_delete_issue(self.hass, DOMAIN, self._ruecknahme_kennung)
-            await self._zuruecknehmen()
+            await self._nachgelesen_zuruecknehmen(dt_util.now())
 
     async def _ohne_regel_zuruecknehmen(self, jetzt: datetime) -> None:
         """Außer in „Automatisch“ ruht die Regel, bis der offene eigene Eingriff zurückgenommen ist."""
@@ -1017,17 +1298,77 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             # An der Steuerung steht nichts Eigenes; es geht nichts hinaus.
             await self._zuruecknehmen()
             return
-        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
-        gelesen = await self.coordinator.werte_nachlesen(adressen)
-        if (gelesen or {}).get(f"{self.prefix}{OID_BETRIEBSWAHL}") is None:
+        if not await self._frisch_gelesen():
             self._ruecknahme_gescheitert()
             return
-        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+        if self._ww_laedt():
             return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
+        if not await self._korrektur_klaeren():
+            self._ruecknahme_gescheitert()
+            return
+        self._vorgabe_abgleichen(jetzt)
+        await self._zuruecknehmen()
+
+    async def _nachgelesen_zuruecknehmen(self, jetzt: datetime) -> None:
+        """Zurücknehmen, ohne eine eben gesetzte Vorgabe von Hand zu beenden.
+
+        Ohne vollständige Antwort zählt der letzte Abruf: Ausschalten und Entfernen warten nicht.
+        """
+        steht = eingriff_laeuft(self.gedaechtnis, jetzt) or self.steller.unbestaetigt
+        an_der_steuerung = not self.beobachten or self.ruecknahme_offen
+        # Kurz nach dem eigenen Schreiben zeigt die Steuerung noch den alten Wert.
+        lesbar = self.steller.nach_eigenem_schreiben(jetzt)
+        if steht and an_der_steuerung and lesbar and await self._nachgelesen_und_klar():
+            self._vorgabe_abgleichen(jetzt)
+        await self._zuruecknehmen()
+
+    async def _nachgelesen_und_klar(self) -> bool:
+        """Ob nach kurzem Nachlesen feststeht, welcher Raumsoll zur eigenen Vorgabe gehört."""
+        if not await self._frisch_gelesen():
+            return False
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                return await self._korrektur_klaeren()
+        except TimeoutError:
+            return False
+
+    async def _frisch_gelesen(self) -> bool:
+        """Ob die Steuerung in kurzer Zeit alles beantwortet hat, was einen Handeingriff zeigt."""
+        adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
+        vorher = dict((self.coordinator.data or {}).get("oids") or {})
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                gelesen = await self.coordinator.werte_nachlesen(adressen) or {}
+        except TimeoutError:
+            return False
+        # `2/9` Betriebsart meldet nicht jede Steuerung; was der Abruf nie brachte, fehlt nicht.
+        noetig = {oid for oid in adressen if vorher.get(oid) is not None}
+        noetig.add(f"{self.prefix}{OID_BETRIEBSWAHL}")
+        if all(gelesen.get(oid) is not None for oid in noetig):
+            self._abgerufen = dt_util.now()
+            return True
+        # `3/50` ohne `2/9` sähe während einer Warmwasserladung wie ein Handeingriff aus.
+        if gelesen:
+            self.coordinator.data["oids"].update({oid: vorher.get(oid) for oid in gelesen})
+        return False
+
+    def _vorgabe_abgleichen(self, jetzt: datetime) -> None:
+        """Eigenes ohne Antwort übernehmen; eine Vorgabe von Hand aus dem Gedächtnis nehmen."""
+        self.gedaechtnis = self.steller.nachgelesen(
+            self.gedaechtnis,
+            jetzt=jetzt,
+            rest_min=self._wert(OID_DAUER),
+            raumsoll=self._raumsoll(),
+            abgerufen=self._abgerufen,
+            betriebswahl=_ganzzahl(self._wert("/3/50/0")),
+            betriebsart=_ganzzahl(self._wert("/2/9/0")),
+        )
+        # Ein Versuch ohne Antwort ist noch zu frisch, um ihn von einem Eingriff zu unterscheiden.
+        if self.steller.unbestaetigt:
+            return
         if grund := self._von_hand(None, jetzt):
             self.steller.vermerken(jetzt, "eingriff", grund)
             self.gedaechtnis = regel.ohne_absenkung(self.gedaechtnis)
-        await self._zuruecknehmen()
 
     @property
     def _ruecknahme_kennung(self) -> str:
@@ -1079,9 +1420,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 self._ruecknahme_gescheitert()
                 return
         self.ruecknahme_erledigt()
-        g = self.gedaechtnis
-        if aktionen and g.absenkung_soll is not None and g.absenkung_basis is not None:
-            self._soll_ersatz = (g.absenkung_soll, g.absenkung_basis, jetzt)
+        self._nur_ww_vergessen()
+        if aktionen:
+            self._soll_ersetzen(jetzt)
         self.gedaechtnis = regel.Gedaechtnis()
         self.steller.freigeben()
         self._speichern()
@@ -1091,8 +1432,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         aktuell = _ganzzahl(self._wert("/3/50/0"))
         erwartet = self.steller.stand.erwartet
         # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-        ladung = _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
+        ladung = self._ww_laedt()
         if aktuell is None or erwartet is None or aktuell == erwartet or ladung:
+            return None
+        # Kurz nach dem Schreiben kann noch die vorherige Wahl dastehen; sie erneut zu schreiben schadet nie.
+        if aktuell == self.steller.stand.betriebswahl_vorher:
             return None
         return aktuell
 
@@ -1159,12 +1503,26 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         self._meldung(kennung, "automatik_sicherheit")
 
+    def _nur_ww_melden(self) -> None:
+        """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
+        kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
+        lage = self.lage
+        ungeklaert = self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
+            lage.betriebswahl, lage.betriebsart, self._abgerufen
+        )
+        if ungeklaert:
+            self._meldung(kennung, "automatik_nur_ww", ir.IssueSeverity.WARNING)
+        # Während einer Warmwasserladung bleibt die Meldung stehen, auch eine ignorierte.
+        elif ungeklaert is not None:
+            ir.async_delete_issue(self.hass, DOMAIN, kennung)
+
     def _meldung(
         self,
         kennung: str,
         schluessel: str,
         stufe: ir.IssueSeverity = ir.IssueSeverity.ERROR,
         bleibt: bool = False,
+        bezug: dict[str, Any] | None = None,
         **platzhalter: str,
     ) -> None:
         ir.async_create_issue(
@@ -1176,6 +1534,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             severity=stufe,
             translation_key=schluessel,
             translation_placeholders={"heizkreis": self.name, **platzhalter},
+            **(bezug or {}),
         )
 
     async def _wiederholen(self, _jetzt: datetime) -> None:
@@ -1189,12 +1548,16 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Heizgrenzen sind Einstellungen; bis zum ersten Abruf gelten die zuletzt gelesenen."""
         self.grenze_zuletzt: float | None = _kommazahl(z.get("grenze_steuerung"))
         self.absenk_zuletzt: float | None = _kommazahl(z.get("grenze_absenk"))
+        self.absenkbetrieb_zuletzt: float | None = _kommazahl(z.get("absenkbetrieb"))
 
     def _stufen_laden(self, z: dict[str, Any]) -> None:
         """Die gedämpfte AT mit ihrem Zeitpunkt und dem Beginn der laufenden Dämpfung."""
-        stufen = z.get("stufen")
+        roh = z.get("stufen")
+        # Der Store schreibt „nan“ als `null`; eine unlesbare Dämpfung beginnt neu.
+        stufen = [eingaben.zahl(s) for s in roh] if isinstance(roh, list | tuple) else []
+        eins, zwei = stufen if len(stufen) == 2 else (None, None)
         self.stufen: tuple[float, float] | None = (
-            (float(stufen[0]), float(stufen[1])) if isinstance(stufen, list | tuple) else None
+            None if eins is None or zwei is None else (eins, zwei)
         )
         self.stufen_zeit = ortszeit(z.get("stufen_zeit"))
         self.stufen_start = ortszeit(z.get("stufen_start"))
@@ -1212,17 +1575,24 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.absenk_zuletzt = wert
         return self.absenk_zuletzt
 
+    def absenkbetrieb(self) -> float | None:
+        """Raumsoll Absenkbetrieb (`3/53`); nach dem ersten Abruf immer der zuletzt gelesene."""
+        if (wert := self._wert(ABSENKBETRIEB)) is not None:
+            self.absenkbetrieb_zuletzt = wert
+        return self.absenkbetrieb_zuletzt
+
     def _ablauf_merken(self, jetzt: datetime) -> None:
         """Läuft eine eigene Absenkung ab, gilt bis zum Abruf der Raumsoll vor dem Eingriff."""
         g = self.gedaechtnis
-        if (
-            g.absenkung_bis is not None
-            and g.absenkung_bis <= jetzt
-            and g.absenkung_soll is not None
-            and g.absenkung_basis is not None
-            and self._soll_ersatz is None
-        ):
-            self._soll_ersatz = (g.absenkung_soll, g.absenkung_basis, jetzt)
+        abgelaufen = g.absenkung_bis is not None and g.absenkung_bis <= jetzt
+        if abgelaufen and self._soll_ersatz is None:
+            self._soll_ersetzen(jetzt)
+
+    def _soll_ersetzen(self, jetzt: datetime) -> None:
+        """Den Raumsoll vor der eigenen Absenkung merken, bis `1/1` nicht mehr den geschriebenen zeigt."""
+        g = self.gedaechtnis
+        if g.absenkung_soll is not None and g.absenkung_basis is not None:
+            self._soll_ersatz = (g.absenkung_soll + self._korrektur(), g.absenkung_basis, jetzt)
 
     def _soll(self, jetzt: datetime) -> float | None:
         """Raumsoll `1/1`; direkt nach einer Rücknahme steht dort bis zum Abruf der geschriebene Wert."""
@@ -1230,10 +1600,23 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self._soll_ersatz is None:
             return soll
         geschrieben, basis, seit = self._soll_ersatz
-        if soll is not None and abs(soll - geschrieben) < 0.05 and jetzt - seit < SOLL_NACHLAUF:
+        nachlauf = regel.dauer(seit, jetzt) < SOLL_NACHLAUF
+        if soll is not None and abs(soll - geschrieben) < 0.05 and nachlauf:
             return basis
         self._soll_ersatz = None
         return soll
+
+    def _kreis_aus(self, jetzt: datetime) -> datetime | None:
+        """Seit wann der Vorlauf-Soll 0 ist; während der Warmwasserladung und ungelesen zählt es nicht."""
+        vorlauf = self._wert("/1/2/0")
+        aus = vorlauf is not None and vorlauf <= 0
+        zaehlt = aus and not self._ww_laedt()
+        self._kreis_aus_seit = (self._kreis_aus_seit or jetzt) if zaehlt else None
+        return self._kreis_aus_seit
+
+    def _ww_laedt(self) -> bool:
+        """Ob `2/9` Betriebsart eine Warmwasserladung meldet; der Heizkreis steht dabei still."""
+        return _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
 
     def _restzeit_jetzt(self, jetzt: datetime) -> float | None:
         """Die Restzeit `2/10` aus dem letzten Abruf, auf `jetzt` fortgeschrieben."""
@@ -1244,13 +1627,72 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _wert(self, adresse: str) -> float | None:
         return get_oid_value(self.coordinator, adresse, self.prefix)
 
+    def _eigene_vorgabe(self) -> regel.Gedaechtnis:
+        """Die eigene Vorgabe, die an der Steuerung stehen kann; zuerst der letzte Versuch ohne Antwort."""
+        offene = [o.entscheidung.gedaechtnis for o in self.steller.unbestaetigt]
+        return next((g for g in reversed(offene) if g.absenkung_soll is not None), self.gedaechtnis)
+
+    def _korrektur(self) -> float:
+        """Um so viel zeigt `1/1` während der eigenen Vorgabe neben dem geschriebenen Raumsoll."""
+        return self._eigene_vorgabe().absenkung_korrektur if self._korrektur_zaehlt else 0.0
+
+    def _raumsoll(self) -> float | None:
+        """`1/1` ohne den Behaglichkeit Korrekturwert, soweit die Steuerung ihn zu einer Vorgabe zählt."""
+        soll = self._wert("/1/1/0")
+        return None if soll is None else round(soll - self._korrektur(), 2)
+
+    def _raumsoll_geklaert(self) -> float | None:
+        """Wie `_raumsoll`; `None`, solange offen ist, ob der Korrekturwert darin steckt."""
+        return None if self._korrektur_abwarten() else self._raumsoll()
+
+    async def _korrektur_klaeren(self) -> bool:
+        """Ob die Steuerung `3/58` zu einer Vorgabe zählt, sobald `1/1` nur mit der anderen Annahme passt.
+
+        Das entscheidet `3/4`: Steht dort nicht der eigene Raumsoll, kam die Änderung von Hand.
+        False: Die Antwort fehlt noch, und seither gab es keinen Abruf; danach gilt `1/1`, wie es dasteht.
+        """
+        if not self._andere_annahme_passt():
+            self._korrektur_offen = None
+            return True
+        adresse = f"{self.prefix}{OID_TEMPERATUR}"
+        gelesen = await self.coordinator.werte_nachlesen([adresse, f"{self.prefix}/1/1/0"]) or {}
+        vorgabe = self._wert(OID_TEMPERATUR) if gelesen.get(adresse) is not None else None
+        if vorgabe is None:
+            self._korrektur_offen = self._korrektur_offen or dt_util.now()
+            return not self._korrektur_abwarten()
+        self._korrektur_offen = None
+        soll = self._eigene_vorgabe().absenkung_soll
+        eigene = soll is not None and abs(vorgabe - soll) < 0.05
+        if eigene and self._andere_annahme_passt():
+            self._korrektur_zaehlt = not self._korrektur_zaehlt
+        return True
+
+    def _korrektur_abwarten(self) -> bool:
+        """Ob seit der fehlenden Antwort auf `3/4` noch kein voller Abruf gelang."""
+        seit = self._korrektur_offen
+        return seit is not None and (self._abgerufen is None or self._abgerufen <= seit)
+
+    def _andere_annahme_passt(self) -> bool:
+        g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
+        if gezeigt is None or g.absenkung_soll is None or not g.absenkung_korrektur:
+            return False
+
+        def passt_mit(korrektur: float) -> bool:
+            return abs(gezeigt - korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+
+        gilt = self._korrektur()
+        return passt_mit(g.absenkung_korrektur - gilt) and not passt_mit(gilt)
+
     def _behaglichkeit(self) -> float:
         """Die Behaglichkeit `3/58` jetzt; ungelesen 0."""
         return self._wert(BEHAGLICHKEIT) or 0.0
 
     def _tag_beginnen(self, heute: str) -> None:
-        """Den Tagesverlauf auf `heute` stellen; der Vortag entfällt."""
+        """Den Tagesverlauf auf `heute` stellen; vom Vortag bleibt die AT der letzten Stunde."""
         if self.verlauf["datum"] != heute:
+            gestern = (date.fromisoformat(heute) - timedelta(days=1)).isoformat()
+            stunden = self.verlauf["stunden"] if self.verlauf["datum"] == gestern else {}
+            self._at_vor_mitternacht = (heute, (stunden.get("23") or {}).get("at"))
             self.verlauf = {"datum": heute, "stunden": {}}
 
     def wert(self, adresse: str) -> float | None:
@@ -1260,12 +1702,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def zahl(self, entity_id: str | None) -> float | None:
         if not entity_id or (zustand := self.hass.states.get(entity_id)) is None:
             return None
-        if zustand.state in nachladen.UNGUELTIG:
-            return None
-        try:
-            return float(zustand.state)
-        except ValueError:
-            return None
+        # „nan“ und „inf“ liest `float` als Zahl; die gedämpfte AT hätte danach nie wieder einen Wert.
+        return eingaben.zahl(zustand.state)
 
     def seit(self, entity_id: str) -> datetime | None:
         """Seit wann der Sensor denselben Wert zeigt."""
@@ -1287,10 +1725,24 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         seit = self.seit(entity_id)
         return seit is not None and dt_util.utcnow() - seit > RAUM_VERALTET
 
-    def _messungen(self) -> list[eingaben.Messung]:
+    def _raeume_ohne_ofen(self) -> tuple[tuple[float, float | None], ...] | None:
+        """Räume, die kein Ofen wärmt; `None`, solange keiner liefert oder eine Absenkung trägt."""
+        g = self.gedaechtnis
+        # Nach dem Abschalten bleibt der Ofenraum warm; er zählt bis zum Ende der Absenkung nicht mit.
+        traegt = g.absenkung_art == regel.SONNE and g.absenkung_anlass == regel.ANLASS_VORRANG
+        liefert = set(self.vorrang_liefert())
+        raeume = list(self.konfig["raeume"])
+        oefen = {o: r for o, r in self._kurve_oefen(raeume).items() if traegt or o in liefert}
+        if not oefen:
+            return None
+        am_ofen = frozenset().union(*oefen.values())
+        ohne = self._messungen([r for r in raeume if r not in am_ofen])
+        return tuple((m.ist, m.ziel) for m in ohne if not m.aus)
+
+    def _messungen(self, raeume: list[str] | None = None) -> list[eingaben.Messung]:
         """Alle gültigen Räume; ohne eigenes Ziel gilt die Wunschtemperatur der Einrichtung."""
         ergebnis = []
-        for kennung in self.konfig["raeume"]:
+        for kennung in self.konfig["raeume"] if raeume is None else raeume:
             if self.veraltet(kennung) or (m := self.messung(kennung)) is None:
                 continue
             if m.ziel is None and not m.aus:
@@ -1308,22 +1760,45 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Ob seit zwei Stunden kein Thermostat Wärme anfordert; ohne Thermostat `None`."""
         if not eingaben.hat_thermostat(self.konfig["raeume"]):
             return None
-        return jetzt - self.anforderung_zuletzt >= timedelta(hours=self.werte.ruhe_h)
+        ruhe = regel.dauer(self.anforderung_zuletzt, jetzt)
+        return ruhe >= timedelta(hours=self.werte.ruhe_h)
 
     def _aussen(self) -> float | None:
         if self.konfig.get("aussen"):
-            return self.zahl(self.konfig["aussen"])
-        return self._wert("/0/0/0")
+            return eingaben.temperatur(self.zahl(self.konfig["aussen"]), eingaben.AUSSEN_BEREICH)
+        return self._aussen_anlage()
+
+    def _aussen_anlage(self) -> float | None:
+        """`0/0` Aussentemperatur der Anlage; ein defekter Fühler meldet dort etwa −51 °C."""
+        return eingaben.temperatur(self._wert("/0/0/0"), eingaben.AUSSEN_BEREICH)
+
+    def _schweigt(self) -> bool:
+        """Ob die Werte der Steuerung alt sind: Ausfall, oder seit dem Start noch kein Abruf."""
+        return self._ausgefallen() or not self.coordinator.erste_antwort.is_set()
+
+    def _ausgefallen(self) -> bool:
+        """Ob der letzte Abruf der Steuerung gescheitert ist."""
+        return not getattr(self.coordinator, "last_update_success", True)
+
+    def _aussen_alt(self) -> bool:
+        """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""
+        return not self.konfig.get("aussen") and self._schweigt()
 
     def _daempfen(self, jetzt: datetime) -> None:
-        if (at := self._aussen()) is None:
+        if (at := self._aussen()) is None or self._aussen_alt():
             return
         # Ohne Vorgeschichte das Tagesmittel: Nachmittags läge der Messwert weit darüber.
-        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())):
+        if self.stufen is None and (mittel := self.tagesmittel(jetzt.date())) is not None:
             self.stufen = (mittel, mittel)
             self.stufen_zeit = jetzt
             self.stufen_start = jetzt
         dauer = (jetzt - self.stufen_zeit).total_seconds() if self.stufen_zeit else 0.0
+        if dauer > AUSSEN_LUECKE_S:
+            # Nach einem Ausfall steht das Tagesmittel für die Lücke, der erste Messwert läge weit daneben.
+            mittel = self.tagesmittel(jetzt.date())
+            if mittel is None and dauer > AUSSEN_VERALTET_S:
+                self.stufen, self.stufen_start = None, jetzt
+            at, dauer = (at, AUSSEN_LUECKE_S) if mittel is None else (mittel, dauer)
         self.stufen = eingaben.daempfen(self.stufen, at, dauer, self.werte.tau_h)
         self.stufen_zeit = jetzt
 
@@ -1350,11 +1825,19 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         stunde["aktion"] = tagesansicht.aktion(self.gedaechtnis, jetzt.hour, jetzt.date())
 
     def _steuerung_fehlt(self, jetzt: datetime) -> bool:
-        """Ob Werte aus `ABRUF` seit dem Start noch nie gelesen wurden; gilt höchstens `STEUERUNG_WARTEN`."""
+        """Ob Werte aus `ABRUF` seit dem Start fehlen.
+
+        Bis zur ersten Antwort der Steuerung immer, danach höchstens `STEUERUNG_WARTEN`.
+        """
+        if not self.coordinator.erste_antwort.is_set():
+            # Die Frist für einzelne fehlende Werte beginnt erst mit der Antwort.
+            self._gestartet = jetzt
+            return True
         oids = (self.coordinator.data or {}).get("oids") or {}
-        fehlt = any(
-            f"{self.prefix}{adresse}" not in oids for adresse in ABRUF if adresse not in ZUGABEN
-        )
+        noetig = {f"{self.prefix}{adresse}" for adresse in ABRUF if adresse not in ZUGABEN}
+        gefuehrt = getattr(self.coordinator.client, "oids", None) or ()
+        noetig |= {f"{self.prefix}{a}" for a in (BEHAGLICHKEIT, ABSENKBETRIEB)} & set(gefuehrt)
+        fehlt = any(oid not in oids for oid in noetig)
         return fehlt and jetzt - self._gestartet < STEUERUNG_WARTEN
 
     def _lauf_aus_protokoll(self, jetzt: datetime) -> dict[str, eingaben.Lauf]:
@@ -1412,7 +1895,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _lernen(self, jetzt: datetime) -> None:
         """Messwerte für die Prognosekorrektur und den Verlauf des Tages ablegen."""
-        at = self._aussen()
+        alt = self._aussen_alt()
+        at = None if alt else self._aussen()
         self.temperatur.messen(jetzt, at)
         self.pv.prognose_merken(jetzt, self.kwh(self.konfig.get("pv")))
         self._pv_tag_merken(jetzt)
@@ -1420,7 +1904,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.pv.ist_merken(jetzt, self.kwh(self.konfig["pv_ist"]))
         self._tag_beginnen(jetzt.date().isoformat())
         stunde = self.verlauf["stunden"].setdefault(str(jetzt.hour), {})
-        if "at" not in stunde:
+        if alt:
+            # Die Räume liefern weiter; die Außentemperatur dieser Stunde kommt mit dem nächsten Abruf.
+            stunde.setdefault("raum", self._raum())
+        elif stunde.get("at") is None:
             gedaempft = round(self.stufen[1], 2) if self.stufen else None
             stunde.update(at=at, raum=self._raum(), gedaempft=gedaempft)
 
@@ -1434,24 +1921,46 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if self.konfig.get("fenster_erkennung") and eingaben.temperatursturz(
             list(self._verlauf), self.werte.fenster_k_je_h
         ):
-            self._fenster_bis = jetzt + FENSTER_DAUER
+            self._fenster_bis = regel.nach_minuten(jetzt, FENSTER_DAUER_MIN)
 
-    def _fenster(self, jetzt: datetime) -> bool:
+    def _sturz_haelt(self, jetzt: datetime) -> bool:
+        """Ob ein erkannter Temperatursturz noch als offenes Fenster gilt."""
+        return regel.haelt(self._fenster_bis, jetzt)
+
+    def _offene_fenster(self) -> list[tuple[datetime, str]]:
+        """Beginn und Name je offenem Fensterkontakt; ein kurzer Aussetzer beginnt nicht von vorn."""
+        offen = []
         for kennung in self.konfig["fenster"]:
-            if (zustand := self.hass.states.get(kennung)) and zustand.state == "on":
-                return True
-        return self._fenster_bis is not None and jetzt < self._fenster_bis
+            if (zustand := self.hass.states.get(kennung)) is None:
+                continue
+            if zustand.state == "on":
+                seit = self._fenster_offen_seit.setdefault(kennung, zustand.last_changed)
+                offen.append((seit, zustand.name))
+            elif zustand.state == "off":
+                self._fenster_offen_seit.pop(kennung, None)
+        return offen
 
-    def _abwesend(self, jetzt: datetime) -> bool:
+    def _abwesend(self, jetzt: datetime) -> bool | None:
+        """Ob seit 30 Minuten alle weg sind; `None`, wenn in der Absenkung der Stand einer Person fehlt."""
         personen = self.konfig["personen"]
-        if not personen:
-            return False
         zustaende = [z.state if (z := self.hass.states.get(p)) else "" for p in personen]
-        if any(zustand == "home" or zustand in nachladen.UNGUELTIG for zustand in zustaende):
+        if not personen or "home" in zustaende:
             self._weg_seit = None
             return False
-        self._weg_seit = self._weg_seit or jetzt
-        return jetzt - self._weg_seit >= ABWESEND_NACH
+        g = self.gedaechtnis
+        abgesenkt = g.absenkung_art == regel.ABWESEND and regel.absenkung_laeuft(g, jetzt)
+        if any(zustand in nachladen.UNGUELTIG for zustand in zustaende):
+            self._weg_seit = None
+            return None if abgesenkt else False
+        # Eine laufende Absenkung belegt, dass die Wartezeit um war: nach einem Neustart oder fehlendem Stand.
+        schon_weg = ABWESEND_NACH_MIN if abgesenkt else 0
+        self._weg_seit = self._weg_seit or regel.nach_minuten(jetzt, -schon_weg)
+        return regel.dauer(self._weg_seit, jetzt) >= timedelta(minutes=ABWESEND_NACH_MIN)
+
+    def _pausenende_zaehlt(self) -> bool:
+        """Ob der letzte Lauf das Ende der Heizpause zählte oder wegen der Haltezeit zurückhielt."""
+        pause = self.gedaechtnis.absenkung_art == regel.PAUSE
+        return pause and self.anstehend is not None and self.anstehend.pausenende
 
     @property
     def name(self) -> str:
@@ -1468,9 +1977,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         return werte
 
     def _at_vorstunde(self, jetzt: datetime) -> float | None:
-        if self.verlauf.get("datum") != jetzt.date().isoformat():
+        """AT zu Beginn der vorigen Stunde; um 0 Uhr die des Vortags von 23 Uhr."""
+        heute = jetzt.date().isoformat()
+        if self.verlauf.get("datum") != heute:
             return None
-        stunde = (self.verlauf.get("stunden") or {}).get(str(max(jetzt.hour - 1, 0))) or {}
+        if jetzt.hour == 0:
+            tag, at = self._at_vor_mitternacht
+            return at if tag == heute else None
+        stunde = (self.verlauf.get("stunden") or {}).get(str(jetzt.hour - 1)) or {}
         return stunde.get("at")
 
     @staticmethod
@@ -1485,6 +1999,22 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             if (wert := je_stunde.get((zeit.date(), zeit.hour))) is None:
                 return ()
             werte.append(float(wert))
+        return tuple(werte)
+
+    @staticmethod
+    def _at_stunden(
+        stundenwerte: list[tuple[datetime, float | None]], jetzt: datetime
+    ) -> tuple[tuple[datetime, float], ...]:
+        """Korrigierte AT von der laufenden Stunde bis zum Ende einer Vorgabe oder zu einer langen Lücke."""
+        ende = regel.nach_minuten(jetzt, regel.MAX_MINUTEN)
+        werte: list[tuple[datetime, float]] = []
+        for zeit, wert in eingaben.stunden_ueberbruecken(stundenwerte):
+            stunden = regel.dauer(jetzt, zeit) / timedelta(hours=1)
+            if stunden <= -1:
+                continue
+            if zeit > ende or stunden > len(werte):
+                break
+            werte.append((zeit, wert))
         return tuple(werte)
 
     def _lage(self, jetzt: datetime) -> regel.Lage:
@@ -1508,6 +2038,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._raeume_fehlen_seit = jetzt
         aufgang, untergang = self.sonne(jetzt.date())
         stundenwerte = self._stundenwerte(jetzt)
+        offen = self._offene_fenster()
         lage = regel.Lage(
             jetzt=jetzt,
             at=at,
@@ -1517,6 +2048,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             raeume=tuple((m.ist, m.ziel) for m in messungen if not m.aus),
             aus=tuple(m.ist for m in messungen if m.aus),
             raum_art=self.konfig["raum_art"],
+            raeume_ohne_ofen=self._raeume_ohne_ofen(),
             ruhig=self._ruhig(jetzt),
             sonnenquote=self.sonnenquote(jetzt.date(), self.konfig.get("pv"), jetzt.date(), jetzt),
             mittel_heute=self.tagesmittel(jetzt.date(), jetzt.date()),
@@ -1530,23 +2062,34 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             prognose_ok=frisch,
             daten_fehlen_seit=self._daten_fehlen_seit,
             raeume_fehlen_seit=self._raeume_fehlen_seit,
-            fenster_offen=self._fenster(jetzt),
+            fenster_offen=bool(offen) or self._sturz_haelt(jetzt),
+            fenster_seit=min((seit for seit, _ in offen), default=None),
+            fenster_namen=tuple(name for _, name in offen),
             abwesend=self._abwesend(jetzt),
             pausiert_bis=self.pausiert_bis,
             sonnenaufgang=aufgang,
             fruehester_beginn=dynamik.fruehester_beginn(self.werte, jetzt, aufgang),
             at_prognose=self._at_prognose(stundenwerte, jetzt),
+            at_stunden=self._at_stunden(stundenwerte, jetzt),
+            behaglichkeit=self._behaglichkeit(),
             grenze_absenk=self.grenze_absenk(),
+            absenkbetrieb=self.absenkbetrieb(),
+            infinity=self.infinity,
             absenkung_moeglich=self._wert("/2/10/0") is not None,
             restzeit=self._restzeit_jetzt(jetzt),
-            at_steuerung=self._wert("/0/0/0"),
+            at_steuerung=self._aussen_anlage(),
             vl_soll=self._wert("/1/2/0"),
+            kreis_aus_seit=self._kreis_aus(jetzt),
             beobachten=self.beobachten,
+            stumm=self._schweigt(),
+            pausenende_zaehlt=self._pausenende_zaehlt(),
             **self._vorrang_lage(jetzt),
             **self._brand_lage(jetzt),
         )
         return replace(
             lage,
             vorhersage=self.vorhersage_fuer(jetzt, lage),
-            modell_freigegeben=hausmodell.freigegeben(self.hausmodell),
+            modell_freigegeben=self.modell_steuert(),
+            sonne_gelernt=self.sonne_gelernt(),
+            tagessoll=self._tagessoll(lage.betriebswahl, jetzt),
         )

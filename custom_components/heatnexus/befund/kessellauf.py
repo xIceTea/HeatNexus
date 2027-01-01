@@ -12,6 +12,7 @@ from ..geraete.brenner import BETRIEBSPHASEN
 from .archiv import LAUF_LUECKE, Archiv, zeitpunkt
 
 ZUENDPHASE = 6
+STABILISIERUNG = 7
 MODULATION = 8
 AUSBRAND = 17
 # Brennerphase aus `20/108` Betriebszustand.
@@ -70,11 +71,20 @@ class Takt:
     # Darunter liegt der Kessel nahe seiner Mindesttemperatur; ab so vielen Minuten am Stück wird es gemerkt.
     kalt_unter: float | None = None
     kalt_ab_min: float | None = None
+    # Wer gerade Wärme anfordert, siehe `anlass.py`; leer ohne Beleg.
+    anlass: tuple[str, ...] = ()
 
 
 def merkmale(lauf: list[Any]) -> dict[str, Any]:
     """Das vierte Feld eines gespeicherten Laufs; ältere Läufe haben keins."""
     return lauf[3] if len(lauf) > 3 and isinstance(lauf[3], dict) else {}
+
+
+def _mindest(t: Takt) -> float | None:
+    """`20/28` Minimale Laufzeit, bei langsamem Abruf um dessen Abstand gekürzt: Kurz gilt nur, was es sicher war."""
+    if t.mindest is None or t.abstand <= GENAU:
+        return t.mindest
+    return max(t.mindest - t.abstand.total_seconds() / 60, 0.0)
 
 
 class Verfolger:
@@ -108,6 +118,8 @@ class Verfolger:
         self._ende: datetime | None = None
         # Ob die laufende Zündung bei kaltem Kessel begann.
         self._frost = False
+        # Wer die Wärme dieser Zündung anforderte.
+        self._anlass: tuple[str, ...] = ()
         # Seit wann die Modulation ununterbrochen nahe der Mindesttemperatur läuft.
         self._kalt_seit: datetime | None = None
 
@@ -126,6 +138,13 @@ class Verfolger:
         if t.phase == ZUENDPHASE != self._phase:
             kalt = t.temperatur is not None and t.temperatur < FROST_C
             self._frost = kalt and t.zuendet_selbst
+            self._anlass = ()
+        if t.phase in (ZUENDPHASE, STABILISIERUNG):
+            # Der erste Beleg gilt: Was später dazukommt, hat den Lauf nicht angefordert.
+            self._anlass = self._anlass or t.anlass
+        elif t.phase not in BETRIEBSPHASEN:
+            # Auch ohne gelesene Zündphase beginnt der nächste Lauf ohne den alten Anlass.
+            self._anlass = ()
         if t.phase in BETRIEBSPHASEN:
             self._brennt(archiv, kessel, t)
         else:
@@ -151,7 +170,7 @@ class Verfolger:
         return t.gestellt_vor is not None and t.gestellt_vor <= t.abstand + UMSTELLUNG_WIRKT
 
     def _brennt(self, archiv: Archiv, kessel: str, t: Takt) -> None:
-        archiv.kessel_lauf(kessel, t.zeit, True, t.mindest, lauf_luecke(t.abstand))
+        archiv.kessel_lauf(kessel, t.zeit, True, _mindest(t), lauf_luecke(t.abstand))
         self._ende = None
         self._dauer_merken(archiv, kessel)
         beginn = zeitpunkt(archiv.lauf_offen[kessel]["beginn"], t.zeit)
@@ -159,6 +178,8 @@ class Verfolger:
             self._alarm, self._grund = t.alarm, None
         if self._phase == ZUENDPHASE and self._frost:
             archiv.lauf_merken(kessel, {"frost": True})
+        if self._anlass and (t.phase == STABILISIERUNG or self._phase == ZUENDPHASE):
+            archiv.lauf_merken(kessel, {"anlass": list(self._anlass)})
         if t.phase == MODULATION:
             self._grund = None
             if t.temperatur is not None and t.zuendet_selbst:

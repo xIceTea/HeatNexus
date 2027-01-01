@@ -3,6 +3,7 @@
 Jede Datei beschreibt eine Anlage einer Baureihe: Struktur, Menüs mit den
 Metadaten jedes Datenpunkts, Einzelantworten, Objekte. Messwerte und Namen sind
 ersetzt; Auswahl- und Schaltwerte, Grenzen, Einheiten und Schreibschutz sind die des Geräts.
+Ist eine Anlage konstruiert, sagt es ihr `hinweis`.
 """
 
 from __future__ import annotations
@@ -155,7 +156,7 @@ class Nachspiel:
         async def _ensure_session():
             return None
 
-        async def _get(url, semaphore=None):
+        async def _get(url, semaphore=None, frist=None):
             client.request_count += 1
             daten, status = self.antwort(url)
             self.anfragen.append((url.split(HOST, 1)[1], status))

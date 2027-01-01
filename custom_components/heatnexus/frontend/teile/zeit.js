@@ -97,10 +97,24 @@ export function kalendertagText(tag, hass, sprache) {
   return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
 }
 
+/** Der Monat eines Kalendertags „JJJJ-MM-TT“, ausgeschrieben; mit `jahr` auch die Jahreszahl. */
+export function monatText(tag, hass, sprache, jahr = false) {
+  const [j, monat] = String(tag).split("-").map(Number);
+  const optionen = { month: "long", ...(jahr ? { year: "numeric" } : {}) };
+  return formatierer(anzeigeSprache(hass, sprache), optionen, "UTC").format(new Date(Date.UTC(j, monat - 1, 1)));
+}
+
 /** Der Wochentag eines Kalendertags „JJJJ-MM-TT“, ausgeschrieben. */
 export function wochentagText(tag, hass, sprache) {
   const [jahr, monat, wert] = String(tag).split("-").map(Number);
   return formatierer(anzeigeSprache(hass, sprache), { weekday: "long" }, "UTC").format(new Date(Date.UTC(jahr, monat - 1, wert)));
+}
+
+/** Stunde und Minute wie bei Home Assistant: in 12 Stunden ohne führende Null, „6:30 AM“, sonst „06:30“. */
+function uhroptionen(anzeige, format) {
+  const probe = formatierer(anzeige, { hour: "numeric" }, "UTC").format(new Date(Date.UTC(2023, 0, 1, 22)));
+  const zwoelf = format === "12" || (format !== "24" && probe.includes("10"));
+  return { hour: zwoelf ? "numeric" : "2-digit", minute: "2-digit", hourCycle: zwoelf ? "h12" : "h23" };
 }
 
 /**
@@ -111,10 +125,7 @@ export function tageszeitText(zeit, hass, sprache) {
   const format = hass && hass.locale && hass.locale.time_format;
   const anzeige = anzeigeSprache(hass, sprache, format);
   const [stunde, minute] = String(zeit).split(":").map(Number);
-  const probe = formatierer(anzeige, { hour: "numeric" }, "UTC").format(new Date(Date.UTC(2023, 0, 1, 22)));
-  const zwoelf = format === "12" || (format !== "24" && probe.includes("10"));
-  const optionen = { hour: zwoelf ? "numeric" : "2-digit", minute: "2-digit", hourCycle: zwoelf ? "h12" : "h23" };
-  return formatierer(anzeige, optionen, "UTC").format(new Date(Date.UTC(1970, 0, 1, stunde, minute)));
+  return formatierer(anzeige, uhroptionen(anzeige, format), "UTC").format(new Date(Date.UTC(1970, 0, 1, stunde, minute)));
 }
 
 /** Heute als „JJJJ-MM-TT“ in der Zeitzone, mit der Home Assistant rechnet. */
@@ -147,11 +158,10 @@ export function tagMonatIn(datum, zone, hass, sprache) {
 
 /** Eine Uhrzeit in der Sprache des Panels, mit Zeitformat (12/24 h) und Zeitzone aus dem Profil. */
 export function uhrzeitText(datum, hass, sprache, sekunden = false) {
-  const locale = (hass && hass.locale) || {};
-  const optionen = { hour: "2-digit", minute: "2-digit", ...(sekunden ? { second: "2-digit" } : {}) };
-  if (locale.time_format === "12") optionen.hourCycle = "h12";
-  else if (locale.time_format === "24") optionen.hourCycle = "h23";
-  return formatierer(anzeigeSprache(hass, sprache, locale.time_format), optionen, zeitzone(hass)).format(new Date(datum));
+  const format = hass && hass.locale && hass.locale.time_format;
+  const anzeige = anzeigeSprache(hass, sprache, format);
+  const optionen = { ...uhroptionen(anzeige, format), ...(sekunden ? { second: "2-digit" } : {}) };
+  return formatierer(anzeige, optionen, zeitzone(hass)).format(new Date(datum));
 }
 
 /** Ein vergangener Zeitpunkt: heute nur die Uhrzeit, sonst Datum mit Jahr und Uhrzeit. */

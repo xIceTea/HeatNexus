@@ -37,7 +37,7 @@ from .modbus import ModbusMixin
 from .netzwerkvariablen import NetzwerkvariablenMixin
 from .stoerspeicher import StoerspeicherMixin
 from .systemzeit import SystemzeitMixin
-from .transport import TransportMixin, wirksamer_port
+from .transport import GesendeterStand, TransportMixin, wirksamer_port
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -152,8 +152,15 @@ class WindhagerHttpClient(
         self._erkennungslauf_anlegen()
         self._verbindung_anlegen()
 
+    def _zaehlerpruefung_anlegen(self) -> None:
+        """Zähler, ihr letzter Stand und die, deren kleinerer Stand noch auf Bestätigung wartet."""
+        self._zaehler: set[str] = set()
+        self._zaehlerstand: dict[str, float] = {}
+        self._rueckschritte: set[str] = set()
+
     def _objekte_anlegen(self) -> None:
         """Zeitprogramme und Textobjekte des object-Endpunkts."""
+        self._zaehlerpruefung_anlegen()
         # Zeitprogramme (typeId 30) werden nicht über lookup, sondern über den
         # object-Endpunkt gelesen. Liste der Programm-Deskriptoren + Flag, ob
         # das Gerät den object-Endpunkt lokal unterstützt (None = noch ungetestet).
@@ -226,6 +233,8 @@ class WindhagerHttpClient(
         self._geraete_waehrend_einlesen: list[dict] | None = None
         # Adressen, zu denen der letzte Lauf keine Metadaten erhielt, weil die Anlage nicht antwortete.
         self._metadaten_luecken: set[str] = set()
+        # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
+        self._programm_gescheitert: dict[str, int] = {}
         # Teile, deren Menüwurzel ohne Antwort blieb und für die kein Einzelweg greift.
         self._wurzel_luecken: set[str] = set()
         # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.
@@ -303,11 +312,16 @@ class WindhagerHttpClient(
         self._teilausfall_gemeldet = False
         # Zuletzt gemessene Dauer je gelesenem Wert; bemisst den nächsten Block.
         self._sekunden_je_wert: float | None = None
+        # Adressen ohne Antwort im letzten Durchlauf; sie kommen im nächsten zuletzt.
+        self._ohne_antwort: set[str] = set()
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
+        self._zaehler_gelesen: dict[str, tuple[float, float]] = {}
         # Je Adresse geht ein Schreiben nach dem anderen hinaus, samt Wiederholungen.
         self._schreibfolgen: dict[str, asyncio.Lock] = {}
-        self._nachtraege: dict[str, tuple[float, float, float]] = {}
+        self._nachtraege: dict[str, GesendeterStand] = {}
+        # Gesamtzähler, deren Wert erst in den Bestand darf, wenn Befund und Sensoren zuhören.
+        self.zurueckgehalten: set[str] = set()
         self._session = None
         # Nach `close()` gesetzt: Der Client öffnet dann keine Sitzung mehr.
         self._geschlossen = False
@@ -368,6 +382,7 @@ class WindhagerHttpClient(
         "_vollstaendig",
         "_struktur",
         "_schaltstand",
+        "ohne_behaelter",
         "lon",
         "bus_fehlt",
         "mit_adressraum",
@@ -461,10 +476,13 @@ class WindhagerHttpClient(
 
         if self._erkennung_zu_mager(vorheriger):
             self._erkennung_mager = True
-            self.restore_discovery(vorheriger)
+            self.restore_discovery(vorheriger | {"geraeteinfo": self.geraeteinfo})
             self._strukturlauf_gescheitert()
             return
 
+        if self._objects_supported is False:
+            # Eine gespeicherte Absage kann von einer Störung stammen; der nächste Durchlauf entscheidet neu.
+            self._objects_supported = None
         self.aufgenommen_geprueft = frozenset(self.aufgenommen)
         _LOGGER.info(
             "%s eingelesen: %d Datenpunkte, %d Entitäten, davon %d aktiv – "

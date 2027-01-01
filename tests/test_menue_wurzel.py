@@ -90,6 +90,26 @@ async def test_ein_lon_adressraum_ohne_antwort_haelt_die_erkennung_nicht_auf(anl
     assert anlage._wurzel_ueberbrueckt == {"/1/90/32"}
 
 
+async def test_eine_lon_ebene_ohne_antwort_behaelt_die_bekannten_werte(anlage, monkeypatch):
+    praefix = "/1/60/32"
+
+    async def ebenen(_prefix):
+        return {"1": 3}
+
+    async def ebene(*_args, **_kw):
+        raise TimeoutError
+
+    monkeypatch.setattr(anlage, "_menue_ebenen", ebenen)
+    monkeypatch.setattr(anlage, "_read_menu", ebene)
+    anlage._geraete_waehrend_einlesen = [{"id": "nv", "oid": f"{praefix}/1/2/0"}]
+    anlage.devices, anlage.oids = [], set()
+
+    await anlage._lese_nv(praefix)
+    anlage._wurzel_luecken_ueberbruecken()
+
+    assert [d["id"] for d in anlage.devices] == ["nv"]
+
+
 def test_von_einem_lon_adressraum_bleiben_nur_seine_adressen(anlage):
     kennung = anlage._geraetekennung("/1/60/0")
     anlage._geraete_waehrend_einlesen = [
@@ -100,3 +120,18 @@ def test_von_einem_lon_adressraum_bleiben_nur_seine_adressen(anlage):
     anlage.devices, anlage.oids = [], set()
     anlage._wurzel_luecken_ueberbruecken()
     assert [d["id"] for d in anlage.devices] == ["nv"]
+
+
+async def test_eine_ebene_ohne_angekuendigte_laenge_wird_zu_ende_gelesen(anlage, monkeypatch):
+    """Nennt die Menüliste keine Anzahl, endet das Lesen erst mit der kurzen Seite."""
+    seiten = {
+        "": [{"OID": f"{PRAEFIX}/0/{n}/0"} for n in range(10)],
+        "?offset=10": [{"OID": f"{PRAEFIX}/0/{n}/0"} for n in range(10, 14)],
+    }
+
+    async def menue_abruf(url):
+        return seiten[url.partition(f"{PRAEFIX}/7")[2]], 200
+
+    monkeypatch.setattr(anlage, "_menue_abruf", menue_abruf)
+    anlage._menue_luecken = {}
+    assert len(await anlage._read_menu(PRAEFIX, "7", 0, None)) == 14

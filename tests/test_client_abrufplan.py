@@ -34,7 +34,7 @@ def client(client_module):
 
     # Ohne Anlage im Netz: Jeder Zugriff, den ein Test nicht selbst vorgibt,
     # läuft ins Leere statt in eine echte Verbindung.
-    async def ohne_anlage(url, semaphore=None):
+    async def ohne_anlage(url, semaphore=None, frist=None):
         return None, 599
 
     c._get = ohne_anlage
@@ -676,7 +676,7 @@ async def test_ein_abgelehnter_datenpunkt_wird_nicht_wieder_gefragt(client, monk
     Durchlauf erneut angefragt, obwohl die Antwort feststeht (#2).
     """
 
-    async def _get(url, semaphore=None):
+    async def _get(url, semaphore=None, frist=None):
         return {"code": 409, "reason": "Target returns invalid Identifier: 63-127"}, 409
 
     from custom_components.heatnexus.client.abruf import ABLEHNUNGEN_BIS_ABMELDEN
@@ -925,7 +925,7 @@ def test_die_statistik_mittelt_ueber_die_anfragen(client):
 async def _einen_wert(client, monkeypatch, antwort):
     """Einen Durchlauf über genau eine OID fahren, mit vorgegebener Antwort."""
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return antwort()
 
     monkeypatch.setattr(client, "_get", get)
@@ -965,7 +965,7 @@ async def test_eine_zeitueberschreitung_loescht_den_bekannten_wert_nicht(client,
 async def test_ein_misslungener_abruf_wird_sofort_wiederholt(client, monkeypatch):
     """Nicht erst im eigenen Takt – sonst dauert die Erholung eine Viertelstunde."""
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         raise TimeoutError("keine Antwort")
 
     monkeypatch.setattr(client, "_get", get)
@@ -991,7 +991,7 @@ async def test_ein_abgelehnter_datenpunkt_bleibt_ohne_wert(client, monkeypatch):
     daten = await _einen_wert(client, monkeypatch, antwort)
     assert daten["oids"]["/1/60/0/2/81/0"] == "18116"
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return {"reason": "invalid Identifier"}, 409
 
     monkeypatch.setattr(client, "_get", get)
@@ -1004,8 +1004,8 @@ async def test_ein_abgelehnter_datenpunkt_bleibt_ohne_wert(client, monkeypatch):
 async def test_gezieltes_nachlesen_meldet_nur_was_ankam(client, monkeypatch):
     """Sonst überschriebe das Nachfassen einen gültigen Wert mit einem leeren."""
 
-    async def get(url, semaphore=None):
-        if url.endswith("/1/60/0/2/81/0"):
+    async def get(url, semaphore=None, frist=None):
+        if "/1/60/0/2/81/0" in url:
             raise TimeoutError("keine Antwort")
         return {"value": "42"}, 200
 
@@ -1097,7 +1097,7 @@ async def test_der_abgleich_laesst_traege_werte_stehen(client, monkeypatch):
         },
     ]
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return {"value": "18116"}, 200
 
     monkeypatch.setattr(client, "_get", get)
@@ -1139,7 +1139,7 @@ async def test_ein_leer_gewordener_wert_wird_einmal_nachgelesen(client, monkeypa
     """
     antwort = {"wert": "18116"}
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return {"value": antwort["wert"]}, 200
 
     monkeypatch.setattr(client, "_get", get)
@@ -1162,7 +1162,7 @@ async def test_ein_leer_gewordener_wert_wird_einmal_nachgelesen(client, monkeypa
 async def test_ein_dauerhaft_leerer_wert_wird_nicht_ewig_nachgelesen(client, monkeypatch):
     """Ein nicht angeschlossener Fühler bleibt leer – ein Nachlesen genügt."""
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         return {"value": "-.-"}, 200
 
     monkeypatch.setattr(client, "_get", get)
@@ -1211,7 +1211,7 @@ async def test_die_sammelseite_wird_nur_einmal_ausprobiert(client, monkeypatch):
     """Antwortet die Steuerung leer, kostet jeder weitere Versuch eine Anfrage."""
     anfragen: list[str] = []
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         anfragen.append(url)
         if "count=-1" in url:
             return [], 200
@@ -1234,7 +1234,7 @@ async def test_ein_gateway_fehler_wird_wiederholt(client, monkeypatch):
     monkeypatch.setattr(menues, "MENU_WIEDERHOLPAUSE_S", 0)
     versuche: list[str] = []
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         versuche.append(url)
         if len(versuche) == 1:
             return {"code": 502, "message": "Bad Gateway"}, 502
@@ -1255,7 +1255,7 @@ async def test_ein_bleibender_gateway_fehler_endet_nach_den_wiederholungen(clien
     monkeypatch.setattr(menues, "MENU_WIEDERHOLPAUSE_S", 0)
     versuche: list[str] = []
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         versuche.append(url)
         return None, 504
 
@@ -1288,7 +1288,7 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
 
     monkeypatch.setattr(menues, "MENU_WIEDERHOLPAUSE_S", 0)
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         if url.endswith("/103") or "/103?" in url:
             return {"code": 502, "message": "Bad Gateway"}, 502
         return [{"OID": "/1/60/0/0/7/0"}], 200
@@ -1305,7 +1305,7 @@ async def test_eine_ebene_ohne_antwort_gilt_als_luecke(client, monkeypatch):
 async def test_eine_ebene_mit_fehlenden_plaetzen_merkt_ihre_adressen(client, monkeypatch):
     """Liefert die Ebene weniger Datenpunkte als angekündigt, liest die Erkennung ihre Bereiche nach."""
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         return [{"OID": "/1/60/0/0/7/0"}, {"OID": "/1/60/0/0/8/0"}], 200
 
     monkeypatch.setattr(client, "_get", antwort)
@@ -1336,7 +1336,7 @@ def test_eine_ausgefallene_ebene_bleibt_fuer_die_ganze_funktion(client):
 async def test_eine_leere_kurze_ebene_gilt_fuer_die_ganze_funktion(client, monkeypatch):
     """Ohne gelieferte Adresse ist die Ebene keinem Bereich zuzuordnen."""
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         return [], 200
 
     monkeypatch.setattr(client, "_get", antwort)
@@ -1348,7 +1348,7 @@ async def test_eine_leere_kurze_ebene_gilt_fuer_die_ganze_funktion(client, monke
 async def test_eine_bewusst_uebersprungene_ebene_ist_keine_luecke(client, monkeypatch):
     """Enthält die erste Seite nichts Gewünschtes, fehlen die übrigen Plätze absichtlich."""
 
-    async def antwort(url, semaphore=None):
+    async def antwort(url, semaphore=None, frist=None):
         return [{"OID": f"/1/60/0/9/{n}/0"} for n in range(10)], 200
 
     monkeypatch.setattr(client, "_get", antwort)
@@ -1378,7 +1378,7 @@ async def test_der_erste_abruf_nimmt_den_lesespeicher_mit(client, monkeypatch):
     client._compute_poll_oids()
     jetzt = datetime(2026, 8, 18, 12, 0, 0)
 
-    async def speicher(url, semaphore=None):
+    async def speicher(url, semaphore=None, frist=None):
         assert url.endswith("/api/1.0/datapoints")
         return [
             {
@@ -1403,7 +1403,7 @@ async def test_der_lesespeicher_ueberschreibt_nichts(client, monkeypatch):
     client._compute_poll_oids()
     client._letzte_werte["/1/60/0/0/7/0"] = "70.0"
 
-    async def speicher(url, semaphore=None):
+    async def speicher(url, semaphore=None, frist=None):
         return [
             {
                 "OID": "/1/60/0/0/7/0",
@@ -1601,7 +1601,7 @@ async def test_ein_zeitprogramm_ohne_lookup_kommt_ueber_das_objekt(client):
     async def objekt(oid):
         return (programm, 200) if oid == "/1/60/5/5/61/0" else (None, 404)
 
-    async def lookup(url, semaphore=None):
+    async def lookup(url, semaphore=None, frist=None):
         return {"code": 404}, 404
 
     client._get = lookup
@@ -1628,7 +1628,7 @@ async def test_ein_gewoehnlicher_datenpunkt_ohne_lookup_fragt_kein_objekt(client
         gefragt.append(oid)
         return None, 404
 
-    async def lookup(url, semaphore=None):
+    async def lookup(url, semaphore=None, frist=None):
         return {"code": 404}, 404
 
     client._get = lookup
@@ -1659,7 +1659,7 @@ async def test_ohne_lookup_kommen_die_metadaten_ueber_datapoint(client):
         "writeProt": False,
     }
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         if url.endswith("/api/1.0/datapoint/1/60/5/2/9/0"):
             return betriebsart, 200
         return {"code": 404, "message": "Not Found", "reason": None}, 404
@@ -1683,7 +1683,7 @@ async def test_datapoint_wird_nur_nach_einem_404_gefragt(client):
     """Liefert lookup die Metadaten, bleibt es bei einer Anfrage je Adresse."""
     gefragt = []
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         gefragt.append(url)
         return {"value": "45.0", "unit": "°C", "writeProt": True}, 200
 
@@ -1703,7 +1703,7 @@ async def test_der_rueckfall_auf_datapoint_wird_einmal_gelernt(client):
     """Antwortet lookup einmal mit Metadaten, kostet ein späteres 404 keine zweite Anfrage."""
     gefragt = []
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         gefragt.append(url)
         if url.endswith("/0/7/0"):
             return {"value": "45.0", "unit": "°C"}, 200
@@ -1720,7 +1720,7 @@ async def test_ohne_lookup_geht_es_gleich_zu_datapoint(client):
     """Hat datapoint einmal statt lookup geantwortet, entfällt der vergebliche Versuch."""
     gefragt = []
 
-    async def get(url, semaphore=None):
+    async def get(url, semaphore=None, frist=None):
         gefragt.append(url)
         if "/datapoint" in url:
             return {"value": "1", "typeId": 9}, 200
@@ -1743,7 +1743,7 @@ async def test_ein_gescheiterter_strukturabruf_laesst_die_meldung_stehen(client)
         {"code": 504, "reason": "No response from Device"},
     ]
 
-    async def struktur(url, semaphore=None):
+    async def struktur(url, semaphore=None, frist=None):
         return antworten.pop(0)
 
     client.fetch = struktur
@@ -1756,7 +1756,7 @@ def _strukturantworten(client, *antworten) -> None:
     client.devices = [{"type": "message_text", "node_id": "60"}]
     offen = list(antworten)
 
-    async def struktur(url, semaphore=None):
+    async def struktur(url, semaphore=None, frist=None):
         return offen.pop(0)
 
     client.fetch = struktur

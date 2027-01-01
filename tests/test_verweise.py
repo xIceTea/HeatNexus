@@ -21,6 +21,20 @@ def test_automatik_nennt_nur_geaenderte_felder():
     assert automatik_umschreiben(konfig, "sensor.q", "sensor.z") == {}
 
 
+def test_auch_die_raeume_der_heizkurve_folgen():
+    """Sonst gilt der umbenannte Raum der Heizkurve als nicht erreichbar, und sie steht."""
+    from custom_components.heatnexus.verweise import automatik_umschreiben
+
+    konfig = {
+        "raeume": ["climate.a"],
+        "heizkurve": {"aktiv": True, "raeume": ["climate.a", "climate.b"]},
+    }
+    assert automatik_umschreiben(konfig, "climate.a", "climate.c") == {
+        "raeume": ["climate.c"],
+        "heizkurve": {"raeume": ["climate.c", "climate.b"]},
+    }
+
+
 def test_bedingung_ohne_treffer_bleibt_unveraendert():
     from custom_components.heatnexus.verweise import bedingung_umschreiben
 
@@ -51,7 +65,13 @@ async def test_aussentemperatur_und_waermequelle_folgen(hass):
         options={CONF_AUSSENTEMPERATUR: "sensor.aussen"},
         subentries_data=[
             ConfigSubentryData(
-                data={"host": "192.0.2.10", "id": "q1", "art": "solar", "bedingung": regel},
+                data={
+                    "host": "192.0.2.10",
+                    "id": "q1",
+                    "art": "solar",
+                    "vorlauf": "sensor.solar_vl",
+                    "bedingung": regel,
+                },
                 subentry_type=SUBEINTRAG_QUELLE,
                 title="Solar",
                 unique_id=None,
@@ -73,6 +93,7 @@ async def test_aussentemperatur_und_waermequelle_folgen(hass):
     assert eintrag.options[CONF_AUSSENTEMPERATUR] == "sensor.garten"
     (sub,) = eintrag.subentries.values()
     assert sub.data["bedingung"] == {**regel, "quelle": "sensor.kollektor"}
+    assert sub.data["vorlauf"] == "sensor.kollektor"
 
 
 async def test_aenderungen_waehrend_des_neuladens_laden_nicht_noch_einmal(hass):

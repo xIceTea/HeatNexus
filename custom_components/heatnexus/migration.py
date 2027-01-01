@@ -26,9 +26,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
-from .const import DOMAIN
+from .const import AUTOMATIK_GERAET_ENDUNG, DOMAIN
 from .entity import steuerung_kennung
-from .geraete import ENTITAETEN
+from .erkennungsstand import ausstehend
+from .geraete import ENTITAETEN, OHNE_NAMEN
 from .registrierung import geraet_suchen
 
 _LOGGER = logging.getLogger(__name__)
@@ -195,12 +196,36 @@ def _entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> int:
     return umbenannt
 
 
+def _namenlose_festhalten(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """IDs festhalten, bevor ein Gerät namens „-“ oder ohne Namen nach seiner Bauart heißt."""
+    registry = er.async_get(hass)
+    geraete = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    namenlos = {
+        kennung
+        for geraet in geraete
+        if (geraet.name or "").rpartition("·")[2].strip() in OHNE_NAMEN
+        for _, kennung in geraet.identifiers
+    }
+    # Das Gerät der Automatik trägt den Namen seines Heizkreises und bekommt mit ihm einen neuen.
+    namenlos |= {f"{kennung}{AUTOMATIK_GERAET_ENDUNG}" for kennung in namenlos}
+    for geraet in geraete:
+        if namenlos.isdisjoint(kennung for _, kennung in geraet.identifiers):
+            continue
+        for eintrag in er.async_entries_for_device(registry, geraet.id, True):
+            optionen = eintrag.options.get(DOMAIN) or {}
+            if eintrag.config_entry_id == entry.entry_id and not optionen.get(KENNUNG_FEST):
+                registry.async_update_entity_options(
+                    eintrag.entity_id, DOMAIN, {**optionen, KENNUNG_FEST: True}
+                )
+
+
 def async_kennungen_umstellen(hass: HomeAssistant, entry: ConfigEntry, coordinators: dict) -> None:
     """Die einmalige Umstellung ausführen.
 
     Läuft bei jedem Start, findet danach aber nichts mehr zu tun: Die alten
     Kennungen existieren dann nicht mehr.
     """
+    _namenlose_festhalten(hass, entry)
     beschreibungen = _beschreibungen(coordinators)
     if not beschreibungen:
         return
@@ -238,7 +263,8 @@ def entity_ids_umbenennen(
         if name != alt and not name.startswith(f"{alt} · "):
             continue
         ziel = f"{domaene}.{nachher}{objekt[len(vorher) :]}"
-        if registry.async_get(ziel) is not None:
+        # Eine Vorlage in YAML belegt eine ID, ohne im Register zu stehen.
+        if registry.async_get(ziel) is not None or not hass.states.async_available(ziel):
             continue
         registry.async_update_entity(eintrag.entity_id, new_entity_id=ziel)
         umbenannt[eintrag.entity_id] = ziel
@@ -292,7 +318,9 @@ def _heizstart_nachziehen(hass: HomeAssistant, entry: ConfigEntry) -> int:
 
 
 def async_entity_ids_umstellen(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Die Entitäts-IDs an das Namensschema angleichen."""
+    """Die Entitäts-IDs an das Namensschema angleichen, sobald keine Steuerung mehr aussteht."""
+    if ausstehend(entry):
+        return
     umbenannt = _entity_ids_umstellen(hass, entry) + _heizstart_nachziehen(hass, entry)
     if umbenannt:
         _LOGGER.info(

@@ -52,19 +52,18 @@ def test_mehrdeutige_namen_behalten_den_rohnamen():
         assert lon.zuordnen(name) is None, name
 
 
-@pytest.mark.parametrize(
-    "gruppe",
-    [
-        ("WVF_nviTiSperr", "WVF_nviUmschverz", "WVF_nviFBOGdt", "WVF_nviTiStaUsa"),
-        ("WVF_nviTK", "WVF_nviTKext"),
-        ("HMX_eeNbrAnhz", "HMX_nvoNbrAnhz"),
-        ("SO_nviTSA", "SO_nvoTSA"),
-    ],
-)
-def test_variablen_eines_knotens_tragen_nicht_denselben_namen(gruppe):
-    """Teilen sich Variablen eines Knotens einen Klartext, bliebe nur der Name mit angehängter Adresse."""
-    namen = [lon.zuordnen(n)["name"] for n in gruppe if lon.zuordnen(n)]
-    assert len(namen) == len(set(namen)), gruppe
+def test_nur_bekannte_variablen_teilen_sich_einen_namen():
+    """Zwei gleich benannte Variablen eines Knotens unterschiede nur die angehängte Adresse."""
+    je_name: dict[tuple[str, str], list[str]] = {}
+    for variable, eintrag in lon.LON_NAMEN.items():
+        je_name.setdefault((variable.split("_")[0], eintrag["name"]), []).append(variable)
+    doppelt = {tuple(sorted(v)) for v in je_name.values() if len(v) > 1}
+    # Je zwei Schreibweisen derselben Größe.
+    assert doppelt == {
+        ("WVF_nvoBwEngyHld", "WVF_nvoEngyHldBw"),
+        ("WVF_nvoEngyHldHk", "WVF_nvoWvEngyHld"),
+        ("WVF_nvoFaTsoll", "WVF_nvoTsollFa"),
+    }
 
 
 @pytest.mark.parametrize(
@@ -205,3 +204,15 @@ def test_alles_uebrige_bleibt_hinter_dem_schalter():
 
 def test_der_kesselfuehler_der_holzvergaser_ist_die_kesseltemperatur():
     assert lon.zuordnen("HMX_nvoTKist")["kanonisch"] == "boiler_temperature"
+
+
+def test_abgas_bei_164_grad_ist_ein_messwert():
+    """163,835 ist die Marke für Prozent, nicht für Temperaturen."""
+    assert not lon.ungueltig("163.8", temperatur=True)
+    assert lon.ungueltig("163.8")
+    assert lon.ungueltig("327.6", temperatur=True)
+
+
+def test_ein_defekter_fuehler_gilt_nicht_als_fehlender():
+    assert not lon.ungueltig("-51.0", temperatur=True, defekt=False)
+    assert lon.ungueltig("327.67", temperatur=True, defekt=False)
