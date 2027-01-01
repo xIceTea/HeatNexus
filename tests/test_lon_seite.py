@@ -43,21 +43,29 @@ def test_jeder_text_wird_benutzt_und_jeder_benutzte_ist_da() -> None:
     assert not {k for k in offen if not k.startswith(ZUSAMMENGESETZT)}
 
 
-@pytest.mark.parametrize(
-    ("datei", "stelle", "anfang"),
-    [
-        ("zustand.c", r"SENDER\[\] = \{(.*?)\};", "z_"),
-        ("zustand.c", r"GRUND\[\] = \{(.*?)\};", "w_"),
-        ("diagnose.c", r"diagnose_neustart\(void\)\n\{(.*?)\n\}", "s_"),
-    ],
-)
-def test_alle_werte_der_firmware_haben_einen_text(datei: str, stelle: str, anfang: str) -> None:
-    quelle = (SEITE.parent / "main" / datei).read_text("utf-8")
-    block = re.search(stelle, quelle, re.S)
+def _werte(datei: str, stelle: str) -> set[str]:
+    block = re.search(stelle, (SEITE.parent / "main" / datei).read_text("utf-8"), re.DOTALL)
     assert block
-    werte = set(re.findall(r'"(\w+)"', block[1])) - {"frei"}
+    werte = set(re.findall(r'"(\w+)"', block[1]))
     assert werte
-    assert {anfang + w for w in werte} <= set(TEXTE["de"])
+    return werte
+
+
+def test_alle_werte_der_firmware_haben_genau_einen_text() -> None:
+    """Zu viel wäre ein toter Text, zu wenig zeigte „undefined“."""
+    sender = _werte("zustand.c", r"SENDER\[\] = \{(.*?)\};") - {"frei"}
+    # „frei“ teilt sich in diese Zustände auf; „weg“ und „heimnetz“ haben einen anderen zweiten Satz.
+    sender = {a + b for a in sender | {"gut", "getrennt"} for b in ("", "_text")}
+    wlan = _werte("zustand.c", r"GRUND\[\] = \{(.*?)\};")
+    wlan |= _werte("zustand.c", r"PROBE\[\] = \{(.*?)\};") - {"gescheitert"}
+    start = _werte("diagnose.c", r"diagnose_neustart\(void\)\n\{(.*?)\n\}")
+    for anfang, werte in (
+        ("z_", sender | {"heimnetz", "weg_text"}),
+        ("w_", wlan | {"keins", "verbunden"}),
+        ("s_", start),
+    ):
+        da = {k.removeprefix(anfang) for k in TEXTE["de"] if k.startswith(anfang)}
+        assert da == werte, anfang
 
 
 def test_bau_ergibt_dieselbe_vollstaendige_seite(tmp_path: Path) -> None:

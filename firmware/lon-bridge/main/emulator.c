@@ -104,7 +104,7 @@ static void meldungen(void *ctx)
     }
 }
 
-void leitung_starten(void (*empfangen)(const leitung_rahmen *))
+void leitung_starten(const board_profil *board, void (*empfangen)(const leitung_rahmen *))
 {
     s_empfaenger = empfangen;
     assert(xTaskCreate(meldungen, "meldungen", 3072, NULL, 5, NULL) == pdPASS);

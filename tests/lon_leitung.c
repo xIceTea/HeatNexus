@@ -28,7 +28,7 @@ static struct {
     int64_t uhr, belegt_bis, aussetzer_ab, aussetzer;
     int ruhepegel, sender_ein, zufall;
     bool endet_nicht;
-    int einschaltungen;
+    int einschaltungen, pullup, beruehrt;
     int angehalten;              /* keine andere Aufgabe kommt dazwischen */
     int64_t geblickt, blind;     /* letzter Blick auf die Leitung, längste Zeit von dort bis zum Einschalten */
 } s_welt;
@@ -46,7 +46,7 @@ static void esp_rom_delay_us(uint32_t us) { s_welt.uhr += us; }
 static uint32_t esp_random(void) { return (uint32_t)s_welt.zufall; }
 
 typedef struct { uint64_t pin_bit_mask; int mode; } gpio_config_t;
-static esp_err_t gpio_config(const gpio_config_t *c) { return c == NULL; }
+static esp_err_t gpio_config(const gpio_config_t *c) { s_welt.beruehrt++; return c == NULL; }
 static esp_err_t gpio_set_level(int pin, int pegel);
 static int gpio_get_level(int pin)
 {
@@ -54,9 +54,7 @@ static int gpio_get_level(int pin)
     s_welt.geblickt = s_welt.uhr;
     return s_welt.uhr < s_welt.belegt_bis ? (int)(s_welt.uhr / 25 % 2) : s_welt.ruhepegel;
 }
-#if CONFIG_LON_CORE2
-static esp_err_t gpio_pullup_en(int pin) { return pin != 13; }
-#endif
+static esp_err_t gpio_pullup_en(int pin) { s_welt.pullup = pin; return 0; }
 
 /* --- FreeRTOS --- */
 
@@ -187,10 +185,12 @@ static esp_err_t rmt_transmit(rmt_channel_handle_t h, rmt_encoder_handle_t e, co
 
 static esp_err_t gpio_set_level(int pin, int pegel)
 {
-    if (pin == PIN_SENDER_EIN) {
-        assert(pegel != SENDER_AN || s_welt.angehalten);
-        s_welt.einschaltungen += pegel == SENDER_AN && s_welt.sender_ein != SENDER_AN;
-        if (pegel == SENDER_AN && s_welt.uhr - s_welt.geblickt > s_welt.blind) {
+    const int an = s_board.pegel_an;
+    s_welt.beruehrt++;
+    if (pin == s_board.sender_ein) {
+        assert(pegel != an || s_welt.angehalten);
+        s_welt.einschaltungen += pegel == an && s_welt.sender_ein != an;
+        if (pegel == an && s_welt.uhr - s_welt.geblickt > s_welt.blind) {
             s_welt.blind = s_welt.uhr - s_welt.geblickt;
         }
         s_welt.sender_ein = pegel;
@@ -204,7 +204,7 @@ typedef void (*gemeldet_f)(int befund, int eigen, int n, const uint8_t *rahmen);
 static gemeldet_f s_melden;
 static void melden(const leitung_rahmen *f) { s_melden(f->befund, f->eigen, f->n, f->rahmen); }
 
-OFFEN void l_starten(gemeldet_f f)
+OFFEN void l_starten(int board, gemeldet_f f)
 {
     /* Die Drossel des Treibers bleibt stehen; zehn Sekunden später ist sie wieder frei. */
     int64_t uhr = s_welt.uhr + 10000000;
@@ -216,7 +216,10 @@ OFFEN void l_starten(gemeldet_f f)
     s_sendet = false;
     s_melden = f;
     s_welt.sender_ein = -1;
-    leitung_starten(melden);
+    s_empfaenger = NULL;
+    if (board) {
+        leitung_starten(board_profil_von((board_nr)board), melden);
+    }
 }
 OFFEN void l_belegt(int64_t us) { s_welt.belegt_bis = s_welt.uhr + us; }
 OFFEN void l_ruhepegel(int pegel) { s_welt.ruhepegel = pegel; }
@@ -226,7 +229,12 @@ OFFEN void l_endet_nicht(bool b) { s_welt.endet_nicht = b; }
 OFFEN void l_uhr_vor(int64_t us) { s_welt.uhr = us; }
 OFFEN void l_warten(int64_t us) { s_welt.uhr += us; }
 OFFEN int64_t l_uhr(void) { return s_welt.uhr; }
-OFFEN bool l_sender_ein(void) { return s_welt.sender_ein == SENDER_AN; }
+OFFEN bool l_sender_ein(void) { return s_welt.sender_ein == s_board.pegel_an; }
+/* Anschluss des Schalters, sein Pegel und der Pull-up; und wie oft überhaupt ein Anschluss gestellt wurde. */
+OFFEN int l_schalter(void) { return s_board.sender_ein; }
+OFFEN int l_pegel(void) { return s_welt.sender_ein; }
+OFFEN int l_pullup(void) { return s_welt.pullup; }
+OFFEN int l_beruehrt(void) { return s_welt.beruehrt; }
 OFFEN int l_einschaltungen(void) { return s_welt.einschaltungen; }
 OFFEN int l_blind(void) { return (int)s_welt.blind; }
 OFFEN bool l_marke(void) { return leitung_abgestuerzt(); }

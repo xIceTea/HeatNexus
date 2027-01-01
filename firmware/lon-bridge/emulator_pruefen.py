@@ -143,6 +143,9 @@ class Bridge:
     def stand(self) -> dict:
         return json.loads(self.rufen("/api/stand")[1])
 
+    def board(self, kennung: str) -> int:
+        return self.rufen("/api/board", json.dumps({"kennung": kennung}).encode())[0]
+
     def warten_auf_seite(self, frist: float = 60) -> None:
         ende = time.monotonic() + frist
         while True:
@@ -269,6 +272,17 @@ def erster_start(bau: Path, ordner: Path) -> None:
         ein = b'{"ein":true}'
         assert b.rufen("/api/sender", ein, kopf={"X-Fremd": "1"})[0] == 403
         assert b.rufen("/api/sender", b"{")[0] == 400
+
+        # Solange das Board nicht feststeht, lässt sich der Sender nicht einschalten.
+        assert stand["board"] == ""
+        assert [e["kennung"] for e in stand["boards"]] == ["devkit", "core2"]
+        assert b.rufen("/api/sender", ein)[0] == 200
+        assert zwei.fragen("SCAN") == "ERR TXOFF"
+        assert (b.stand()["sender"], b.stand()["rahmen"]) == ("aus", 0)
+        assert b.board("anderes") == 400
+        assert b.board("devkit") == 200
+        assert b.stand()["board"] == "devkit"
+        assert b.stand()["sender"] == "aus", "Einschalten bleibt ein eigener Schritt"
         assert b.rufen("/api/sender", ein)[0] == 200
         assert zwei.fragen("SCAN") == "ERR WAIT"
         assert b.stand()["wartet"] > 500
@@ -292,9 +306,11 @@ def erster_start(bau: Path, ordner: Path) -> None:
         kaputt[len(kaputt) // 2] ^= 0xFF
         assert b.rufen("/api/firmware", bytes(kaputt))[0] == 400
         assert b.rufen("/api/firmware", firmware)[0] == 200
-        passwort = b.passwort
+        passwort, platz = b.passwort, b.stand()["platz"]
         b.neu_gestartet()
         assert b.passwort == passwort
+        assert b.stand()["board"] == "devkit"
+        assert b.stand()["platz"] != platz
         assert "Loaded app from partition at offset 0x1f0000" in b.ausgabe()
         leitung, antwort = b.anmelden()
         assert (antwort, leitung.fragen("SCAN")) == ("OK", "ERR WAIT")
@@ -366,6 +382,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         # Ein neues Passwort gilt nach dem Neustart für alles.
         for falsch in ("zukurz", "x" * 64, "mit Umlaut ä 123", None):
             assert senden("passwort", neu=falsch) == 400, falsch
+        assert b.board("devkit") == 200
         assert senden("sender", ein=True) == 200
         assert senden("passwort", neu="neuesPasswort2") == 200
         b.neu_gestartet()
@@ -382,7 +399,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert json.loads(nochmal)["geheim"] != inhalt["geheim"]
         assert inhalt["wlan"] == {"name": "Emulator"}
         assert inhalt["sender"] is True
-        assert b.stand()["gekoppelt"]
+        assert not b.stand()["gekoppelt"], "Der Sender ist noch nicht frei"
 
         # Zurücksetzen, dann die Sicherung einspielen: wie ein Ersatzgerät.
         assert b.rufen("/api/zuruecksetzen", b"")[0] == 200
@@ -391,7 +408,6 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert neu != "neuesPasswort2"
         stand = b.stand()
         assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False)
-        assert not stand["gekoppelt"]
         for schaden in (
             {"art": "anderes"},
             {"fassung": 2},
@@ -417,6 +433,8 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert b.rufen("/api/wiederherstellen", b" " * 5000)[0] == 400
         stand = b.stand()
         assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False), "Nichts halb"
+        assert stand["board"] == "", "Das Ersatzgerät kann ein anderes Board sein"
+        assert b.board("devkit") == 200
         daten = {"sicherung": inhalt | {"kuenftig": 1}, "passwort": "neuesPasswort2"}
         assert senden("wiederherstellen", **daten) == 200
         b.neu_gestartet()
@@ -444,7 +462,7 @@ def am_usb(bau: Path, ordner: Path) -> None:
         assert usb.paket() == (stand, b"\x02")
         usb.senden(3)
         name, fassung, chip, geraet = usb.texte(3)
-        assert name.startswith("HeatNexus LON-Bridge (")
+        assert name == "HeatNexus LON-Bridge"
         assert (fassung, chip) == (b.stand()["fassung"], "ESP32")
         assert geraet == f"heatnexus-lon-qemu, User: admin, Password: {b.passwort}"
         usb.senden(4)
@@ -576,11 +594,14 @@ def _nvs(ordner: Path) -> bytes:
 
 
 def am_bus(bau: Path, ordner: Path) -> None:
-    """Mit freiem Sender: suchen, lesen und mitlesen."""
+    """Mit freiem Sender: suchen, lesen und mitlesen. Die Firmware davor kannte noch kein Board."""
     b = Bridge(bau, ordner, _nvs(ordner))
     try:
         assert b.passwort == PASSWORT
         leitung, _ = b.anmelden()
+        assert (b.stand()["sender"], b.stand()["board"]) == ("aus", "")
+        assert b.board("devkit") == 200
+        assert b.rufen("/api/sender", b'{"ein":true}')[0] == 200
         assert leitung.fragen("SCAN") == "ERR WAIT"
         ende = time.monotonic() + 90
         while b.stand()["sender"] != "frei":
@@ -604,6 +625,12 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert "Knoten 60: 9000011403000001" in diagnose
         assert "0B010A000A" in diagnose, "Werte der Heizung bleiben lesbar"
         assert "02A4C6E8003C" not in diagnose, "Seriennummern nicht"
+
+        # Ein anderes Board gilt nach dem Neustart, und der Sender ist dann aus.
+        assert b.board("core2") == 200
+        b.neu_gestartet()
+        stand = b.stand()
+        assert (stand["board"], stand["sender"], stand["gekoppelt"]) == ("core2", "aus", True)
     finally:
         b.beenden()
 

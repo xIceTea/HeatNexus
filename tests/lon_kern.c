@@ -4,6 +4,7 @@
 #include "digest.h"
 #include "dns.h"
 #include "improv.h"
+#include "board.h"
 #include "leuchte.h"
 #include "lon_protokoll.h"
 #include "lon_schwaerzen.h"
@@ -96,6 +97,14 @@ OFFEN size_t t_improv_paket(uint8_t *aus, int art, const uint8_t *d, size_t n) {
 OFFEN size_t t_improv_ergebnis(uint8_t *aus, uint8_t befehl, const char *const *texte, size_t n)
 {
     return improv_ergebnis(aus, befehl, texte, n);
+}
+OFFEN int t_board_erkennen(int baustein, bool touch) { return board_erkennen(baustein, touch); }
+OFFEN bool t_board_moeglich(int nr, int baustein, bool touch) { return board_moeglich((board_nr)nr, baustein, touch); }
+OFFEN int t_board_suchen(const char *kennung) { return board_suchen(kennung); }
+OFFEN const char *t_board_name(int nr)
+{
+    const board_profil *b = board_profil_von((board_nr)nr);
+    return b ? b->name : NULL;
 }
 OFFEN leuchte *t_leuchte(void) { return calloc(1, sizeof(leuchte)); }
 OFFEN bool t_leuchte_takt(leuchte *l, uint32_t j, bool verbunden, bool einrichten, bool stoerung)

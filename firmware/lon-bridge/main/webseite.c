@@ -5,6 +5,7 @@
 
 #include "anmeldung.h"
 #include "antwort.h"
+#include "boardwahl.h"
 #include "diagnose.h"
 #include "einstellungen.h"
 #include "esp_check.h"
@@ -116,6 +117,20 @@ static esp_err_t wiederherstellen(httpd_req_t *r)
     }
 }
 
+static esp_err_t board_setzen(httpd_req_t *r)
+{
+    cJSON *j = antwort_lesen(r);
+    boardwahl_ergebnis e = boardwahl_setzen(board_suchen(cJSON_GetStringValue(cJSON_GetObjectItem(j, "kennung"))));
+    cJSON_Delete(j);
+    switch (e) {
+    case BOARD_GESETZT: return antwort_fertig(r, OHNE_NEUSTART);
+    case BOARD_NEUSTART: return antwort_fertig(r, MIT_NEUSTART);
+    case BOARD_FALSCH: return antwort_ungueltig(r, "Dieses Board ist es nicht");
+    case BOARD_NICHT_JETZT: break;
+    }
+    return antwort_nicht_jetzt(r);
+}
+
 static esp_err_t sender(httpd_req_t *r)
 {
     cJSON *j = antwort_lesen(r), *ein = cJSON_GetObjectItem(j, "ein");
@@ -166,6 +181,7 @@ void webseite_starten(void)
         {"/api/netze", HTTP_GET, netze},
         {"/api/diagnose", HTTP_GET, diagnose},
         {"/api/wlan", HTTP_POST, wlan_setzen},
+        {"/api/board", HTTP_POST, board_setzen},
         {"/api/sender", HTTP_POST, sender},
         {"/api/suchen", HTTP_POST, suchen},
         {"/api/firmware", HTTP_POST, firmware_annehmen},
@@ -175,6 +191,7 @@ void webseite_starten(void)
         {"/api/wiederherstellen", HTTP_POST, wiederherstellen},
         {"/api/zuruecksetzen", HTTP_POST, zuruecksetzen},
     };
+    antwort_starten();
     httpd_config_t k = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t server;
     k.stack_size = 8192;

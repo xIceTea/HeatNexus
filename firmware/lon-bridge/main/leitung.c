@@ -16,18 +16,6 @@
 #include "freertos/task.h"
 
 enum {
-#if CONFIG_LON_CORE2
-    PIN_EMPFANG = 13,
-    PIN_SENDEN = 19,
-    PIN_SENDER_EIN = 14,
-    SENDER_AN = 0,               /* ein Transistor im Modul kehrt den Pegel um */
-#else
-    PIN_EMPFANG = 34,
-    PIN_SENDEN = 25,
-    PIN_SENDER_EIN = 26,
-    SENDER_AN = 1,
-#endif
-    SENDER_AUS = !SENDER_AN,
     TAKT_HZ = 10000000,
     EMPFANG_SYMBOLE = 448,       /* sieben der acht Speicherblöcke */
     PUFFER = 4,
@@ -51,6 +39,8 @@ typedef struct {
     uint32_t zeit;
 } rohdaten;
 
+/* Eine Kopie, denn der Interrupt braucht sie auch, während der Flash beschrieben wird. */
+static board_profil s_board;
 static rmt_channel_handle_t s_empfang, s_senden;
 static rmt_encoder_handle_t s_kopie;
 static QueueHandle_t s_roh;
@@ -72,6 +62,11 @@ static DRAM_ATTR const rmt_receive_config_t EMPFANG = {
     .signal_range_min_ns = STOERIMPULS_NS,
     .signal_range_max_ns = RUHE_NS,
 };
+
+static inline void IRAM_ATTR sender_stellen(bool an)
+{
+    gpio_set_level(s_board.sender_ein, an ? s_board.pegel_an : !s_board.pegel_an);
+}
 
 uint32_t leitung_uhr(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -95,7 +90,7 @@ static bool IRAM_ATTR empfangen_isr(rmt_channel_handle_t kanal, const rmt_rx_don
 static bool IRAM_ATTR gesendet_isr(rmt_channel_handle_t kanal, const rmt_tx_done_event_data_t *e, void *ctx)
 {
     BaseType_t geweckt = pdFALSE;
-    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
+    sender_stellen(false);
     s_sendet = false;
     xSemaphoreGiveFromISR(s_fertig, &geweckt);
     return geweckt == pdTRUE;
@@ -162,11 +157,12 @@ static void empfang_aufgabe(void *ctx)
     }
 }
 
-void leitung_starten(void (*empfangen)(const leitung_rahmen *))
+void leitung_starten(const board_profil *board, void (*empfangen)(const leitung_rahmen *))
 {
+    s_board = *board;
     s_empfaenger = empfangen;
-    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
-    gpio_config_t aus = {.pin_bit_mask = 1ULL << PIN_SENDER_EIN, .mode = GPIO_MODE_OUTPUT};
+    sender_stellen(false);
+    gpio_config_t aus = {.pin_bit_mask = 1ULL << s_board.sender_ein, .mode = GPIO_MODE_OUTPUT};
     ESP_ERROR_CHECK(gpio_config(&aus));
 
     s_roh = xQueueCreate(PUFFER - 1, sizeof(rohdaten));
@@ -175,11 +171,11 @@ void leitung_starten(void (*empfangen)(const leitung_rahmen *))
     assert(s_roh && s_fertig && s_schutz);
 
     rmt_tx_channel_config_t tx = {
-        .gpio_num = PIN_SENDEN, .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = TAKT_HZ,
+        .gpio_num = s_board.senden, .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = TAKT_HZ,
         .mem_block_symbols = 64, .trans_queue_depth = 1,
     };
     rmt_rx_channel_config_t rx = {
-        .gpio_num = PIN_EMPFANG, .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = TAKT_HZ,
+        .gpio_num = s_board.empfang, .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = TAKT_HZ,
         .mem_block_symbols = EMPFANG_SYMBOLE,
     };
     rmt_copy_encoder_config_t kopie = {};
@@ -187,10 +183,9 @@ void leitung_starten(void (*empfangen)(const leitung_rahmen *))
     rmt_rx_event_callbacks_t rx_ruf = {.on_recv_done = empfangen_isr};
     ESP_ERROR_CHECK(rmt_new_tx_channel(&tx, &s_senden));
     ESP_ERROR_CHECK(rmt_new_rx_channel(&rx, &s_empfang));
-#if CONFIG_LON_CORE2
-    /* Beim Senden gibt der Baustein den Ausgang frei; ohne Pull-up entstünden Störpulse. */
-    ESP_ERROR_CHECK(gpio_pullup_en(PIN_EMPFANG));
-#endif
+    if (s_board.pullup) {
+        ESP_ERROR_CHECK(gpio_pullup_en(s_board.empfang));
+    }
     ESP_ERROR_CHECK(rmt_new_copy_encoder(&kopie, &s_kopie));
     ESP_ERROR_CHECK(rmt_tx_register_event_callbacks(s_senden, &tx_ruf, NULL));
     ESP_ERROR_CHECK(rmt_rx_register_event_callbacks(s_empfang, &rx_ruf, NULL));
@@ -207,10 +202,10 @@ static int64_t auf_freie_leitung_warten(void)
 {
     int64_t beginn = esp_timer_get_time(), flanke = beginn, zuletzt = beginn;
     int64_t ruhe = FREI_US + (int64_t)(esp_random() % SCHLITZE) * SCHLITZ_US;
-    int pegel = gpio_get_level(PIN_EMPFANG);
+    int pegel = gpio_get_level(s_board.empfang);
     for (;;) {
         int64_t jetzt = esp_timer_get_time();
-        int neu = gpio_get_level(PIN_EMPFANG);
+        int neu = gpio_get_level(s_board.empfang);
         if (neu != pegel || jetzt - zuletzt > LUECKE_US) {
             pegel = neu;
             flanke = jetzt;
@@ -231,7 +226,8 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
     static uint16_t pulse[LON_PULSE_MAX + 1];
     static rmt_symbol_word_t symbole[LON_PULSE_MAX / 2 + 1];
     size_t k = lon_kodieren(rahmen, n, pulse, LON_PULSE_MAX);
-    if (k == 0 || lon_zu_oft(&drossel, (uint64_t)esp_timer_get_time() / 1000)) {
+    /* Ohne Board ist kein Anschluss eingerichtet. */
+    if (!s_empfaenger || k == 0 || lon_zu_oft(&drossel, (uint64_t)esp_timer_get_time() / 1000)) {
         return LON_SENDEFEHLER;
     }
     if (k % 2) {
@@ -257,7 +253,7 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
     if (frisch) {
         s_marke = MARKE;
         s_sendet = true;
-        gpio_set_level(PIN_SENDER_EIN, SENDER_AN);
+        sender_stellen(true);
         esp_rom_delay_us(SENDER_EIN_US);
         gut = rmt_transmit(s_senden, s_kopie, symbole, k / 2 * sizeof symbole[0], &EINMAL) == ESP_OK;
     }
@@ -266,7 +262,7 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
         return LON_LEITUNG_BELEGT;
     }
     gut = gut && xSemaphoreTake(s_fertig, pdMS_TO_TICKS(SENDEN_FRIST_MS)) == pdTRUE;
-    gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
+    sender_stellen(false);
     s_sendet = false;
     if (!gut) {
         rmt_disable(s_senden);

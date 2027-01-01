@@ -88,6 +88,6 @@ void pruefkessel_starten(void)
     s_empfangen = xQueueCreate(8, sizeof(leitung_rahmen));
     assert(s_empfangen);
     printf("Prüfkessel, Knoten %d. Nur für den Tisch.\n", KNOTEN);
-    leitung_starten(empfangen);
+    leitung_starten(board_profil_von(BOARD_DEVKIT), empfangen);
     assert(xTaskCreatePinnedToCore(aufgabe, "pruefkessel", 4096, NULL, 8, NULL, 1) == pdPASS);
 }

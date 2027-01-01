@@ -38,17 +38,21 @@ cJSON *antwort_lesen(httpd_req_t *r)
 }
 
 static bool s_werk;
+static esp_timer_handle_t s_neustart;
 static void neu_starten(void *ctx) { vermittlung_neustart(s_werk); }
 
-/* Erst antworten, dann neu starten. */
+void antwort_starten(void)
+{
+    esp_timer_create_args_t a = {.callback = neu_starten, .name = "neustart"};
+    ESP_ERROR_CHECK(esp_timer_create(&a, &s_neustart));
+}
+
+/* Erst antworten, dann neu starten; läuft der Zeitgeber schon, bleibt es dabei. */
 esp_err_t antwort_fertig(httpd_req_t *r, antwort_danach danach)
 {
-    static esp_timer_handle_t neustart;
     s_werk = s_werk || danach == MIT_WERKSZUSTAND;
-    if (danach != OHNE_NEUSTART && !neustart) {
-        esp_timer_create_args_t a = {.callback = neu_starten, .name = "neustart"};
-        ESP_RETURN_ON_ERROR(esp_timer_create(&a, &neustart), "antwort", "Neustart");
-        ESP_RETURN_ON_ERROR(esp_timer_start_once(neustart, NEUSTART_US), "antwort", "Neustart");
+    if (danach != OHNE_NEUSTART) {
+        esp_timer_start_once(s_neustart, NEUSTART_US);
     }
     return httpd_resp_sendstr(r, "ok");
 }

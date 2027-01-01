@@ -1,4 +1,5 @@
 /* LON-Bridge für HeatNexus: liest am LON-Bus einer Heizung und gibt Antworten im Heimnetz weiter. */
+#include "boardwahl.h"
 #include "driver/gpio.h"
 #include "einstellungen.h"
 #include "esp_ota_ops.h"
@@ -17,11 +18,10 @@ enum {
     TASTE = GPIO_NUM_0, TASTE_MS = 10000,
     LEUCHTE = GPIO_NUM_2,        /* auf vielen Boards schon verbaut, sonst Leuchtdiode mit 1 kΩ nach Masse */
     ABFRAGE_MS = 50, PROBE_MS = 120000, BEWAEHRT_MS = 600000,
-#if CONFIG_LON_EMULATOR || CONFIG_LON_CORE2
-    /* QEMU meldet die Taste dauernd als gedrückt, der Core2 hat an diesen Anschlüssen weder Taste noch Leuchte. */
-    BEDIENUNG = 0,
+#if CONFIG_LON_EMULATOR
+    OHNE_TASTE = 1,              /* QEMU meldet sie dauernd als gedrückt */
 #else
-    BEDIENUNG = 1,
+    OHNE_TASTE = 0,
 #endif
 };
 
@@ -53,6 +53,21 @@ static bool probe_weiter(uint32_t ms, const wlan_stand *w)
     return true;
 }
 
+/* true, sobald Taste und Leuchte eingerichtet sind; nicht jedes Board hat sie. */
+static bool bedienung_bereit(void)
+{
+    static bool bereit;
+    const board_profil *board = board_profil_von(boardwahl_lesen());
+    if (!bereit && board && board->bedienung && !OHNE_TASTE) {
+        gpio_config_t taste = {.pin_bit_mask = 1ULL << TASTE, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
+        gpio_config_t leuchte = {.pin_bit_mask = 1ULL << LEUCHTE, .mode = GPIO_MODE_OUTPUT};
+        ESP_ERROR_CHECK(gpio_config(&taste));
+        ESP_ERROR_CHECK(gpio_config(&leuchte));
+        bereit = true;
+    }
+    return bereit;
+}
+
 static void bedienen(uint32_t ms, const wlan_stand *w)
 {
     static leuchte l;
@@ -72,22 +87,17 @@ void app_main(void)
     return;
 #endif
     einstellungen_starten();
+    boardwahl_starten();
     vermittlung_starten();
     wlan_starten();
     usb_starten(); /* früh, denn der Browser wartet beim Öffnen nur kurz auf eine Antwort */
     server_starten();
     webseite_starten();
-    if (BEDIENUNG) {
-        gpio_config_t taste = {.pin_bit_mask = 1ULL << TASTE, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
-        gpio_config_t leuchte = {.pin_bit_mask = 1ULL << LEUCHTE, .mode = GPIO_MODE_OUTPUT};
-        ESP_ERROR_CHECK(gpio_config(&taste));
-        ESP_ERROR_CHECK(gpio_config(&leuchte));
-    }
     bool probe = auf_probe();
-    for (uint32_t ms = 0; probe || BEDIENUNG; ms += ABFRAGE_MS, vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS))) {
+    for (uint32_t ms = 0;; ms += ABFRAGE_MS, vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS))) {
         wlan_stand w = wlan_lesen();
         probe = probe && probe_weiter(ms, &w);
-        if (BEDIENUNG) {
+        if (bedienung_bereit()) {
             bedienen(ms, &w);
         }
     }

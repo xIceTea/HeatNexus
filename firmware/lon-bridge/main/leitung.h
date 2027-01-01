@@ -1,5 +1,6 @@
 /* Die Leitung: Rahmen über RMT und den RS-485-Baustein senden und empfangen. */
 #pragma once
+#include "board.h"
 #include "lon_bus.h"
 
 typedef struct {
@@ -21,8 +22,9 @@ void leitung_absturz_vermerkt(void);
 enum { LEITUNG_UNLESBARE = 4, LEITUNG_PULSE = 900 };
 size_t leitung_unlesbar(size_t nr, uint32_t *zeit, uint16_t pulse[LEITUNG_PULSE]);
 
-/* `empfangen` läuft in einer eigenen Aufgabe und darf nur kurz dauern. */
-void leitung_starten(void (*empfangen)(const leitung_rahmen *));
+/* Richtet die Anschlüsse des Boards ein; bis dahin bleiben alle unbenutzt. `empfangen` läuft in einer
+ * eigenen Aufgabe und darf nur kurz dauern. */
+void leitung_starten(const board_profil *board, void (*empfangen)(const leitung_rahmen *));
 
 /* Wartet auf eine freie Leitung, sendet und kehrt nach dem Abschalten des Senders zurück. */
 lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n);

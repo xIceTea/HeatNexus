@@ -13,11 +13,12 @@
 <div id="meldung" role="status"></div>
 <noscript><section><p>{{de:ohne_skript}}</p></section></noscript>
 
+<section id="adressen" role="status" hidden></section>
 <div id="einrichten" hidden>
 <section class="schritt" id="s-wlan"><div class="nr">1</div><h2 data-t="wlan"></h2><span class="stand"></span>
-<div class="inhalt"><div id="platz-schritt"></div></div><p id="adressen" hidden></p></section>
+<div class="inhalt"><div id="platz-schritt"></div></div></section>
 <section class="schritt" id="s-heizung"><div class="nr">2</div><h2 data-t="heizung"></h2><span class="stand"></span>
-<div class="inhalt"><p id="heizung-text" role="status"></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><button id="heizung-ein" class="haupt" data-t="sender_ein"></button></div></section>
+<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><p id="heizung-text" role="status"></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
 <section class="schritt" id="s-heatnexus"><div class="nr">3</div><h2>HeatNexus</h2><span class="stand"></span>
 <div class="inhalt"><p data-t="koppeln_text"></p><p data-t="koppeln_passwort"></p></div></section>
 </div>
@@ -29,19 +30,21 @@
 </div>
 
 <section class="liste" id="einstellungen" hidden>
-<details class="nur-betrieb" id="zeile-wlan"><summary><span data-t="wlan"></span><span class="wert" id="wert-wlan"></span></summary>
+<details class="nach-wlan" id="zeile-wlan"><summary><span data-t="wlan"></span><span class="wert" id="wert-wlan"></span></summary>
 <div id="platz-liste"></div></details>
-<details class="nur-betrieb"><summary><span data-t="sender"></span><span class="wert" id="wert-sender"></span></summary>
+<details class="nach-wlan" id="zeile-sender"><summary><span data-t="sender"></span><span class="wert" id="wert-sender"></span></summary>
 <p data-t="sender_text"></p><button id="schalter"></button></details>
-<details class="nur-betrieb"><summary data-t="passwort"></summary><p data-t="passwort_text"></p>
+<details class="nach-wlan"><summary data-t="passwort"></summary><p data-t="passwort_text"></p>
 <form id="zugang"><label><span data-t="passwort_neu"></span><input name="neu" type="password" minlength="12" maxlength="63" pattern="[ -~]+" required autocomplete="new-password"></label>
 <label><span data-t="passwort_nochmal"></span><input name="nochmal" type="password" maxlength="63" required autocomplete="new-password"></label>
 <button data-t="passwort_aendern"></button></form></details>
 <details><summary data-t="sicherung"></summary>
-<label class="haken nur-betrieb"><input id="geheim" type="checkbox"><span data-t="sicherung_geheim"></span></label>
-<button id="sichern" class="nur-betrieb" data-t="sichern"></button>
+<label class="haken nach-wlan"><input id="geheim" type="checkbox"><span data-t="sicherung_geheim"></span></label>
+<button id="sichern" class="nach-wlan" data-t="sichern"></button>
 <input id="sicherung" type="file" accept=".json" hidden><button id="zurueck" data-t="zurueck"></button>
 <form id="oeffnen" hidden><p data-t="oeffnen_text"></p><label><span data-t="oeffnen_passwort"></span><input name="passwort" type="password" maxlength="63" required autocomplete="off"></label><button data-t="zurueck"></button></form></details>
+<details id="zeile-board" hidden><summary><span>Board</span><span class="wert" id="wert-board"></span></summary>
+<p data-t="board_wechsel"></p><div id="andere-boards"></div></details>
 <details><summary><span>Firmware</span><span class="wert" id="wert-firmware"></span></summary>
 <p data-t="firmware_text"></p><input id="datei" type="file" accept=".bin" hidden><button id="firmware" data-t="firmware_datei"></button></details>
 <details><summary data-t="diagnose"></summary><dl id="werte"></dl>

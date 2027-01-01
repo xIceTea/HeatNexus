@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "boardwahl.h"
 #include "einstellungen.h"
 #include "esp_app_desc.h"
 #include "esp_chip_info.h"
@@ -76,6 +77,8 @@ static void betrieb(ausgabe *a)
     zeile(a, "\n[Betrieb]");
     zeile(a, "Firmware: %s %s", esp_app_get_description()->project_name, esp_app_get_description()->version);
     zeile(a, "Chip: Modell %d, Revision %d.%d", chip.model, chip.revision / 100, chip.revision % 100);
+    const board_profil *board = board_profil_von(boardwahl_lesen());
+    zeile(a, "Board: %s, %s", board ? board->name : "nicht ausgewählt", boardwahl_befund());
     zeile(a, "Läuft seit: %lld s", (long long)(esp_timer_get_time() / 1000000));
     zeile(a, "Letzter Start: %s", diagnose_neustart());
     zeile(a, "Starts: %lu", (unsigned long)einstellungen_starts());

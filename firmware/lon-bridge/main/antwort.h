@@ -9,6 +9,8 @@ esp_err_t antwort_json(httpd_req_t *r, cJSON *j);
 /* Der Rumpf einer Anfrage, höchstens 1024 Zeichen; sonst NULL. */
 cJSON *antwort_lesen(httpd_req_t *r);
 
+void antwort_starten(void);
+
 /* „ok“, auf Wunsch mit einem Neustart kurz danach; `werk` löscht dabei alle Einstellungen. */
 typedef enum { OHNE_NEUSTART, MIT_NEUSTART, MIT_WERKSZUSTAND } antwort_danach;
 esp_err_t antwort_fertig(httpd_req_t *r, antwort_danach danach);

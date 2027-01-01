@@ -19,18 +19,18 @@ button:disabled{opacity:.38;cursor:default}
 label{display:block}label>span{display:block;margin-bottom:4px;font-size:13px;color:var(--leise)}
 .haken{display:flex;align-items:center;gap:10px;min-height:44px}.haken>span{margin:0;font-size:inherit}
 .haken input{width:20px;min-height:20px;height:20px;margin:0;flex:none;accent-color:var(--akzent)}
-form>*+*,.inhalt>*+*{margin-top:12px}
+form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidden]+*{margin-top:0}
+#adressen>*{display:block}#adressen>a{margin-top:8px;color:var(--akzent);overflow-wrap:anywhere}
 .paar{display:flex;gap:8px}
 
 /* Einrichtung: ein Schritt ist offen, die anderen zeigen nur ihren Stand. */
 .schritt{display:grid;grid-template-columns:30px 1fr auto;gap:0 12px;align-items:center}
 .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche);color:var(--leise);font-weight:600}
-.schritt>.inhalt{grid-column:1/-1;display:none;margin-top:14px}.schritt>#adressen{grid-column:1/-1;margin-top:14px}
+.schritt>.inhalt{grid-column:1/-1;display:none;margin-top:14px}
 .schritt .stand{color:var(--leise);font-size:13px;text-align:right;overflow-wrap:anywhere}
 .schritt:not(.jetzt):not(.fertig) h2{color:var(--leise)}
 .jetzt>.nr{background:var(--akzent);color:var(--auf)}.jetzt>.inhalt{display:block}
-.fertig>.nr{background:color-mix(in srgb,var(--gut) 14%,transparent);color:var(--gut)}
-#heizung-text[data-ton]{color:var(--text)}
+.fertig>.nr{background:color-mix(in srgb,var(--gut) 14%,transparent);color:var(--gut);font-size:0}.fertig>.nr::before{content:"✓";font-size:15px}
 
 /* Betrieb */
 #lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;--ton:var(--leise)}
@@ -47,8 +47,8 @@ summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 3px 0 0;bor
 [open]>summary::after{margin-top:4px;transform:rotate(225deg)}
 .wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right;overflow-wrap:anywhere}summary:not(:has(.wert))::after{margin-left:auto}
 details[open]{padding-bottom:16px}details>*+*{margin-top:12px}details>summary+*{margin-top:0}
-.einrichtung .nur-betrieb{display:none}
-.einrichtung .nur-betrieb+details:not(.nur-betrieb){border-top:0}
+.ohne-wlan .nach-wlan{display:none}
+.ohne-wlan .nach-wlan+details:not(.nach-wlan){border-top:0}
 dl{margin:0;font-variant-numeric:tabular-nums}dd{margin:0;text-align:right;font-weight:600}
 #werk{background:none;color:var(--fehler);margin:12px 0 24px}#werk:hover{background:var(--flaeche)}
 

@@ -1332,3 +1332,33 @@ def test_unbrauchbarer_kopf(digest, kopf):
 def test_ein_feld_im_wert_eines_anderen_zaehlt_nicht(digest):
     kopf = 'Digest cnonce="a, username=Mufasa, qop=auth", nonce="x"'
     assert digest.pruefen(kopf, "GET", "/dir/index.html", "Mufasa") == FALSCH
+
+
+UNBEKANNT, DEVKIT, CORE2 = range(3)
+
+
+@pytest.mark.parametrize(
+    ("baustein", "touch", "erkannt", "moeglich"),
+    [
+        (0x03, True, CORE2, {CORE2}),
+        (0x4A, True, CORE2, {CORE2}),
+        (-1, False, UNBEKANNT, {DEVKIT, CORE2}),
+        (0x03, False, UNBEKANNT, {CORE2}),
+        (0x77, True, UNBEKANNT, {DEVKIT, CORE2}),
+        (-1, True, UNBEKANNT, {DEVKIT, CORE2}),
+    ],
+    ids=["core2", "core2-v1.1", "nichts", "ohne-touch", "fremder-baustein", "nur-touch"],
+)
+def test_nur_ein_sicher_erkanntes_board_gilt_ohne_frage(baustein, touch, erkannt, moeglich):
+    """Ein DevKitC hat kein Merkmal; mit dem Strombaustein eines M5Stack ist es ausgeschlossen."""
+    b = kern()
+    assert b.t_board_erkennen(baustein, touch) == erkannt
+    assert {n for n in range(-1, 5) if b.t_board_moeglich(n, baustein, touch)} == moeglich
+
+
+def test_boards_haben_kennung_und_name():
+    b = kern()
+    assert [b.t_board_suchen(k) for k in (b"devkit", b"core2")] == [DEVKIT, CORE2]
+    assert [b.t_board_suchen(k) for k in (b"", b"fremd", None)] == [UNBEKANNT] * 3
+    assert b.t_board_name(UNBEKANNT) is None
+    assert b.t_board_name(CORE2) == b"M5Stack Core2"

@@ -16,11 +16,7 @@
 enum { ANSCHLUSS = CONFIG_ESP_CONSOLE_UART_NUM, EMPFANG = 512, WARTEN_MS = 200 };
 
 /* Muss dem Namen im Manifest gleichen; sonst bietet der Browser statt eines Updates eine neue Installation an. */
-#if CONFIG_LON_CORE2
-#define FIRMWARE "HeatNexus LON-Bridge (M5Stack Core2)"
-#else
-#define FIRMWARE "HeatNexus LON-Bridge (ESP32 DevKitC)"
-#endif
+#define FIRMWARE "HeatNexus LON-Bridge"
 
 static uint8_t s_paket[IMPROV_PAKET_MAX];
 

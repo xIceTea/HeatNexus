@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "boardwahl.h"
 #include "einstellungen.h"
 #include "esp_app_desc.h"
 #include "esp_random.h"
@@ -43,6 +44,7 @@ static size_t s_geraete_n;
 static bool s_suchwunsch;
 static unsigned s_halten;
 static volatile bool s_haelt, s_verworfen;
+static bool s_leitung;           /* das Board steht fest und seine Anschlüsse sind eingerichtet */
 
 /* --- Ereignisse von außen --- */
 
@@ -244,10 +246,10 @@ static void verarbeiten(const ereignis *e)
         server_freigeben(e->leitung);
         break;
     case SCHALTEN:
-        bus_schalten(&s_p.bus, leitung_uhr(), e->ein);
+        bus_schalten(&s_p.bus, leitung_uhr(), e->ein && s_leitung);
         break;
     case UEBERNEHMEN:
-        bus_uebernehmen(&s_p.bus, leitung_uhr(), e->ein);
+        bus_uebernehmen(&s_p.bus, leitung_uhr(), e->ein && s_leitung);
         break;
     case SUCHEN:
         s_suchwunsch = true;
@@ -321,15 +323,19 @@ static bool stand_ablegen(void)
     xSemaphoreGive(s_schutz);
 
     sender_stand neu = {.ein = b->ein, .bewaehrt = b->bewaehrt, .belegt = b->belegt, .stoerung = b->stoerung};
-    /* Die erste Anmeldung eilt nicht und wartet, bis am Bus nichts läuft. */
-    neu.gekoppelt = gespeichert.gekoppelt || (s.angemeldet && bus_ruht(&s_p.bus));
+    /* Erst mit freiem Sender ist die Einrichtung fertig. Das Speichern wartet, bis am Bus nichts läuft. */
+    neu.gekoppelt = gespeichert.gekoppelt || (s.angemeldet && s.sender == LON_FREI && bus_ruht(&s_p.bus));
     if (memcmp(&neu, &gespeichert, sizeof neu) != 0) {
+        /* Ob HeatNexus schon gekoppelt war, darf kein Anhalten aufhalten. */
+        sender_stand sender = neu;
+        sender.gekoppelt = gespeichert.gekoppelt;
+        bool nebensache = memcmp(&sender, &gespeichert, sizeof sender) == 0;
         if (versucht && jetzt - versucht < SPEICHERN_MS) {
-            return false;
+            return nebensache;
         }
         versucht = jetzt;
         if (!einstellungen_sender_setzen(neu)) {
-            return false;
+            return nebensache;
         }
         gespeichert = neu;
         versucht = 0;
@@ -340,11 +346,22 @@ static bool stand_ablegen(void)
     return true;
 }
 
+static void leitung_anschliessen(void)
+{
+    const board_profil *board = board_profil_von(boardwahl_lesen());
+    if (board && !s_leitung) {
+        s_p.bus.hoert_sich_nicht = !board->hoert_sich;
+        leitung_starten(board, rahmen_melden);
+        s_leitung = true;
+    }
+}
+
 static void aufgabe(void *ctx)
 {
     static ereignis e;
     ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
     for (;;) {
+        leitung_anschliessen();
         if (xQueueReceive(s_ereignisse, &e, pdMS_TO_TICKS(TAKT_MS)) == pdTRUE) {
             verarbeiten(&e);
         }
@@ -368,10 +385,7 @@ void vermittlung_starten(void)
     s_schutz = xSemaphoreCreateMutex();
     assert(s_ereignisse && s_schutz);
     protokoll_beginnen(&s_p, &UMGEBUNG, esp_app_get_description()->version);
-    bus_beginnen(&s_p.bus, leitung_uhr(), s.ein, s.bewaehrt, s.belegt, leitung_abgestuerzt() || s.stoerung);
-#if CONFIG_LON_CORE2
-    s_p.bus.hoert_sich_nicht = true;
-#endif
-    leitung_starten(rahmen_melden);
+    /* Auf einem unbekannten Board bleibt der Sender aus, auch wenn er vorher eingeschaltet war. */
+    bus_beginnen(&s_p.bus, leitung_uhr(), s.ein && boardwahl_lesen(), s.bewaehrt, s.belegt, leitung_abgestuerzt() || s.stoerung);
     assert(xTaskCreatePinnedToCore(aufgabe, "vermittlung", 6144, NULL, 8, NULL, 1) == pdPASS);
 }

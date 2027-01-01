@@ -7,7 +7,7 @@
 #include "esp_random.h"
 #include "nvs_flash.h"
 
-enum { PASSWORT_LAENGE = 12 };
+enum { PASSWORT_LAENGE = 12, BOARD_MAX = 16 };
 
 static nvs_handle_t s_nvs;
 static char s_passwort[PASSWORT_MAX + 1];
@@ -113,6 +113,18 @@ bool einstellungen_sender_setzen(sender_stand s)
 {
     uint8_t b = (uint8_t)(s.ein | s.bewaehrt << 1 | s.belegt << 2 | s.stoerung << 3 | s.gekoppelt << 4);
     return nvs_set_u8(s_nvs, "sender", b) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
+}
+
+const char *einstellungen_board(void)
+{
+    static char kennung[BOARD_MAX];
+    size_t n = sizeof kennung;
+    return nvs_get_str(s_nvs, "board", kennung, &n) == ESP_OK ? kennung : "";
+}
+
+bool einstellungen_board_setzen(const char *kennung)
+{
+    return nvs_set_str(s_nvs, "board", kennung) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
 }
 
 void einstellungen_loeschen(void)

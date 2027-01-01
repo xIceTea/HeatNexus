@@ -36,8 +36,8 @@ SPIEL = 200
 
 
 @functools.cache
-def _bibliothek(ziel: str) -> c.CDLL:
-    """`leitung.c` für ein Ziel übersetzen; die Köpfe der Hersteller sind leer."""
+def _bibliothek() -> c.CDLL:
+    """`leitung.c` übersetzen; die Köpfe der Hersteller sind leer."""
     ordner = Path(tempfile.mkdtemp(prefix="lonleitung"))
     for zeile in (MAIN / "leitung.c").read_text("utf-8").splitlines():
         name = zeile.removeprefix('#include "').rstrip('"')
@@ -56,15 +56,15 @@ def _bibliothek(ziel: str) -> c.CDLL:
         "-UNDEBUG",
     ]
     befehl += ["-Wno-unused-parameter", "-Wno-missing-field-initializers"]
-    befehl += [f"-DCONFIG_LON_CORE2={int(ziel == 'core2')}"]
     befehl += [] if os.name == "nt" else ["-fPIC"]
     befehl += [f"-I{ordner}", f"-I{KERN}", f"-I{MAIN}"]
     befehl += [str(Path(__file__).with_name("lon_leitung.c")), str(KERN / "lon_rahmen.c")]
+    befehl += [str(KERN / "board.c")]
     befehl += [str(KERN / "lon_bus.c"), "-o", str(aus)]
     subprocess.run(befehl, check=True)
     bib = c.CDLL(str(aus))
     for name, ergebnis, *felder in (
-        ("l_starten", None, c.c_void_p),
+        ("l_starten", None, c.c_int, c.c_void_p),
         ("l_belegt", None, c.c_int64),
         ("l_aussetzer", None, c.c_int64, c.c_int64),
         ("l_endet_nicht", None, c.c_bool),
@@ -85,14 +85,14 @@ def _bibliothek(ziel: str) -> c.CDLL:
 class Leitung:
     """Ein frisch gestarteter Treiber."""
 
-    def __init__(self, ziel: str) -> None:
+    def __init__(self, board: int) -> None:
         """`gemeldet` sammelt Befund, eigen und Rahmen."""
-        self.b = _bibliothek(ziel)
+        self.b = _bibliothek()
         self.gemeldet: list[tuple[int, int, bytes]] = []
         self._ruf = c.CFUNCTYPE(None, c.c_int, c.c_int, c.c_int, c.c_void_p)(
             lambda befund, eigen, n, r: self.gemeldet.append((befund, eigen, c.string_at(r, n)))
         )
-        self.b.l_starten(c.cast(self._ruf, c.c_void_p))
+        self.b.l_starten(board, c.cast(self._ruf, c.c_void_p))
 
     def senden(self, rahmen: bytes = RAHMEN) -> int:
         ergebnis = self.b.l_senden(rahmen, len(rahmen))
@@ -109,7 +109,10 @@ class Leitung:
         self.b.l_empfang(feld, len(laengen), anfang)
 
 
-@pytest.fixture(params=["", "core2"], ids=["bridge", "core2"])
+UNBEKANNT, DEVKIT, CORE2 = range(3)
+
+
+@pytest.fixture(params=[DEVKIT, CORE2], ids=["devkit", "core2"])
 def leitung(request) -> Leitung:
     return Leitung(request.param)
 
@@ -252,3 +255,18 @@ def test_ein_ueberlanger_empfang_sprengt_keinen_puffer(leitung):
     assert {befund for befund, *_ in leitung.gemeldet} == {1}
     feld = (c.c_uint16 * 900)()
     assert leitung.b.l_unlesbar(3, feld) == 896
+
+
+def test_ohne_board_bleibt_jeder_anschluss_unberuehrt():
+    """Was an einem Anschluss hängt, ist dann unbekannt; ein falscher Pegel hielte den Bus fest."""
+    leitung = Leitung(UNBEKANNT)
+    assert leitung.b.l_senden(RAHMEN, len(RAHMEN)) == SENDEFEHLER
+    assert leitung.b.l_beruehrt() == 0
+
+
+@pytest.mark.parametrize(
+    ("board", "schalter", "aus", "pullup"), [(DEVKIT, 26, 0, 0), (CORE2, 14, 1, 13)]
+)
+def test_nach_dem_start_ist_der_sender_des_boards_aus(board, schalter, aus, pullup):
+    b = Leitung(board).b
+    assert (b.l_schalter(), b.l_pegel(), b.l_pullup()) == (schalter, aus, pullup)

@@ -7,12 +7,6 @@ config LON_PRUEFKESSEL
         Gegenstelle für den Tisch: antwortet als Knoten 60 und meldet sich alle drei Sekunden.
         Nie an eine Heizung anschließen.
 
-config LON_CORE2
-    bool "Für M5Stack Core2 mit umgebautem COMMU-Modul bauen"
-    default n
-    help
-        Andere Anschlüsse, umgekehrter Pegel am Sender, kein Mithören beim Senden.
-
 config LON_EMULATOR
     bool "Für den Emulator bauen"
     default n
