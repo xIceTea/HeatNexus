@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 from functools import partial
 import json
+import time
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -21,7 +22,7 @@ from ..geraete import geraeteklasse
 from . import lon_apdu
 from .kern import WindhagerHttpClient
 from .lon_geraete import LonGeraeteMixin
-from .lon_leitung import Abgewiesen, Bridge, GeraetRuht, KeineAntwort
+from .lon_leitung import Abgewiesen, Bridge, GeraetRuht, KeineAntwort, ausfallgrund
 from .lon_speicher import Antwortspeicher
 from .transport import wirksamer_port
 
@@ -250,14 +251,28 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         self._stumme_laeufe = {p: self._stumme_laeufe.get(p, 0) + 1 for p in offen}
 
     async def fetch_all(self, budget: float | None = None):
-        """Abrufen; was das Einlesen eben erst geholt hat, übernimmt genau ein Abruf."""
+        """Abrufen; was das Einlesen eben erst geholt hat, übernimmt genau ein Abruf.
+
+        Antwortet die Bridge nicht, endet der Abruf sofort: Sonst liefe jede Anfrage in ihre Frist.
+        """
+        begonnen = time.monotonic()
+        self._letzter_lesefehler = None
+        await self.bridge.bereitstellen()
+        if budget:
+            budget = max(1.0, budget - (time.monotonic() - begonnen))
         with self._speicher.abruf():
             return await super().fetch_all(budget)
 
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Übernommene Antworten zählen nicht als Anfrage; mit ihnen ist der Abruf nicht gescheitert."""
-        if not self._speicher.uebernommen:
+        if self._speicher.uebernommen:
+            return
+        try:
             super()._rest_ausfall_pruefen(vorher)
+        except CannotConnect:
+            if ausfallgrund(self._letzter_lesefehler):
+                raise self._letzter_lesefehler from None
+            raise
 
     async def geraeteinfo_auffrischen(self) -> bool:
         """Nach jedem Laden die Firmware der Bridge auf die Geräteseite nachziehen."""

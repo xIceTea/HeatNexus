@@ -251,6 +251,12 @@ class Bridge:
         if self._lebenszeichen is None:
             self._lebenszeichen = asyncio.create_task(self._lebenszeichen_senden())
 
+    async def bereitstellen(self) -> None:
+        """Die Verbindung vorab aufbauen; ein falsches Passwort klärt erst die erste Anfrage."""
+        async with self._sperre:
+            with suppress(Abgewiesen):
+                await self._verbinden()
+
     async def _oeffnen(self) -> None:
         try:
             async with self._gespraech(VERBINDUNG_TIMEOUT):
@@ -309,6 +315,9 @@ def ausfallgrund(fehler: BaseException | None) -> str | None:
     """Warum über die Bridge keine Werte kommen; `None` bei einer Steuerung mit Netzanschluss."""
     if isinstance(fehler, KeineAntwort):
         return LON_KEINE_GERAETE
+    if isinstance(fehler, NameUnbekannt):
+        # Den Namen im Heimnetz meldet die Bridge selbst; ohne Strom kennt ihn niemand.
+        return LON_KEINE_ANTWORT
     schluessel = getattr(fehler, "translation_key", None)
     return schluessel if str(schluessel).startswith("lon_") else None
 

@@ -144,6 +144,54 @@ async def test_schweigt_die_bridge_wird_neu_verbunden(bruecke, monkeypatch):
     assert server.anmeldungen == 2
 
 
+async def test_ohne_bridge_endet_der_abruf_beim_ersten_versuch(bruecke, monkeypatch):
+    """Eine stromlose Bridge schweigt, statt abzulehnen: Jede weitere Anfrage kostete die volle Frist."""
+    from custom_components.heatnexus.client import lon_leitung
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    _, client = bruecke
+    c = client()
+    await c.probe()
+    await c.async_init()
+    versuche = []
+
+    async def schweigen(*_args, **_mehr):
+        versuche.append(1)
+        await asyncio.sleep(60)
+
+    c.bridge._trennen()
+    monkeypatch.setattr(lon_leitung, "VERBINDUNG_TIMEOUT", 0.05)
+    monkeypatch.setattr(lon_leitung, "NEUVERSUCH_S", 0)
+    monkeypatch.setattr(lon_leitung.asyncio, "open_connection", schweigen)
+    with pytest.raises(CannotConnect) as fehler:
+        await c.fetch_all(25)
+    assert fehler.value.translation_key == "lon_keine_antwort" and len(versuche) == 1
+
+
+@pytest.mark.parametrize("grund", ["SILENT", "TXOFF"])
+async def test_ein_gescheiterter_abruf_nennt_den_grund_der_bridge(bruecke, grund):
+    from custom_components.heatnexus.client.lon_leitung import _ABSAGEN
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    await c.async_init()
+    await c.fetch_all()
+    server.stoerung = lambda *_: grund
+    with pytest.raises(CannotConnect) as fehler:
+        await c.fetch_all(25)
+    assert fehler.value.translation_key == _ABSAGEN[grund]
+
+
+def test_ein_unbekannter_name_heisst_bridge_ohne_antwort():
+    from custom_components.heatnexus.client.lon_leitung import ausfallgrund
+    from custom_components.heatnexus.exceptions import CannotConnect, NameUnbekannt
+
+    assert ausfallgrund(NameUnbekannt()) == "lon_keine_antwort"
+    assert ausfallgrund(CannotConnect()) is ausfallgrund(TimeoutError()) is None
+
+
 async def test_nach_einem_abbruch_verbindet_die_naechste_anfrage(bruecke):
     from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
 
