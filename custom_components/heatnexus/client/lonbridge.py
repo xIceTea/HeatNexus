@@ -234,6 +234,11 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
 
     # --- Ebenen und Datenpunkte ----------------------------------------------------------------
 
+    async def async_init_basic(self) -> None:
+        """Die Grunddaten merken: Auf den Abruf danach wartet der Nutzer beim Einrichten."""
+        with self._speicher.einlesen():
+            await super().async_init_basic()
+
     async def async_init(self, erzwingen: bool = False) -> None:
         """Einlesen und merken, welche Plätze der Ebenen dabei ohne Antwort blieben."""
         self._platz_stumm = set()

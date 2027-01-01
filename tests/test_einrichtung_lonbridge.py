@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 import json
 import re
 from unittest.mock import patch
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 import pytest
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.heatnexus.const import (
     CONF_KNOTEN,
@@ -17,6 +22,7 @@ from custom_components.heatnexus.const import (
     VERBINDUNG_LON,
 )
 from custom_components.heatnexus.exceptions import WindhagerWriteError
+from custom_components.heatnexus.geraete import LON_KESSEL
 
 from .lon_nachbildung import Bus, Nachbildung, kesselanlage, pruefanlage
 
@@ -63,6 +69,37 @@ async def _einrichten(hass, port: int):
     return fertig["result"]
 
 
+async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(hass, bridge, hass_storage):
+    """Home Assistant bricht das Laden ab, wenn der Nutzer die Seite währenddessen verlässt."""
+    weiter = asyncio.Event()
+    begonnen = asyncio.Event()
+    schritt = await _absenden(hass, bridge.port)
+
+    async def warten(*args, **kwargs):
+        begonnen.set()
+        await weiter.wait()
+
+    with patch("custom_components.heatnexus._anlagen_vorbereiten", warten):
+        absenden = asyncio.create_task(
+            hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
+        )
+        await begonnen.wait()
+        absenden.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await absenden
+    neu = hass.config_entries.async_entries(DOMAIN)[0]
+    assert neu.state is ConfigEntryState.SETUP_ERROR
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert neu.state is ConfigEntryState.LOADED
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=30))
+    await hass.async_block_till_done()
+    gesichert = hass_storage["core.config_entries"]["data"]["entries"]
+    assert neu.entry_id in [e["entry_id"] for e in gesichert]
+    await hass.config_entries.async_unload(neu.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
 @pytest.fixture
 async def eintrag(hass, bridge):
     neu = await _einrichten(hass, bridge.port)
@@ -80,6 +117,16 @@ async def test_der_abschluss_nennt_die_bridge(hass, bridge):
     assert schritt["step_id"] == "fertig"
     assert "verbindung_bridge" in schritt["data_schema"].schema
     assert "verbindung" not in schritt["data_schema"].schema
+
+
+@pytest.mark.parametrize(("klasse", "name"), sorted(LON_KESSEL.items()))
+async def test_der_abschluss_nennt_den_kessel_zuerst(hass, bridge, klasse, name):
+    hass.config.language = "de"
+    bridge.bus = Bus(kesselanlage(klasse))
+    schritt = await _absenden(hass, bridge.port)
+    assert (
+        schritt["description_placeholders"]["gefunden"] == f"{name}, Kreis 15, Kreis 16, Kreis 17"
+    )
 
 
 async def test_der_eintrag_fuehrt_die_geraete_am_bus(eintrag, bridge):

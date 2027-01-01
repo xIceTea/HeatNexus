@@ -621,6 +621,17 @@ async def test_der_erste_abruf_uebernimmt_das_eingelesene(bruecke):
     assert zweiter["oids"][oid] == "45.00"
 
 
+async def test_der_abruf_nach_den_grunddaten_fragt_nichts_doppelt(bruecke):
+    """Solange er läuft, steht die Einrichtung still."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    gelesen = set(_ohne_laufnummer(server.bus.anfragen))
+    server.bus.anfragen.clear()
+    await c.fetch_all()
+    assert gelesen and not gelesen & set(_ohne_laufnummer(server.bus.anfragen))
+
+
 async def test_alte_antworten_gelten_nicht(bruecke, monkeypatch):
     from custom_components.heatnexus.client import lon_speicher
 

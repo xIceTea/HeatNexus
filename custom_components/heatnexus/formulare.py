@@ -273,13 +273,21 @@ def anlagenkennung(struktur: list) -> str:
 
 def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
     """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
-    namen = []
+    kessel, namen = [], []
     for knoten in struktur:
         klasse = geraete.geraeteklasse(knoten.get("programId"))
-        for funktion in knoten.get("functions", []):
-            if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
-                namen.append(geraete.funktionsname(funktion, klasse, uebersetzt))
-    return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
+        funktionen = [
+            f
+            for f in knoten.get("functions", [])
+            if not f.get("lock") and f.get("fctType", -1) >= 0
+        ]
+        eigene = [geraete.funktionsname(f, klasse, uebersetzt) for f in funktionen]
+        if klasse in geraete.LON_KESSEL:
+            # Die meisten Kessel der LON-Zeit melden keine Funktion; ihr Name kommt aus der Klasse.
+            kessel += eigene or [uebersetzt(geraete.LON_KESSEL[klasse])]
+        else:
+            namen += eigene
+    return ", ".join(dict.fromkeys(n for n in (*kessel, *namen) if n)) or "–"
 
 
 # Je Lage ein Abschnitt mit eigenem Text in translations/: So liest der Nutzer den Abschluss der

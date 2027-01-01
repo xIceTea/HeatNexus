@@ -45,6 +45,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Behoben
 
+- Einrichtung: Wer den Dialog zu früh verlässt, findet seine Heizung trotzdem eingerichtet vor.
 - Auswertung: Zahlen ab 1.000 haben auch bei Restlaufzeiten einen Tausenderpunkt.
 - Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.

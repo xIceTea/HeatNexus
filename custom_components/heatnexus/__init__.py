@@ -25,6 +25,7 @@ from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
@@ -698,6 +699,10 @@ async def _entitaeten_einrichten(
     sparbestand.hinweise_pflegen(hass, entry, coordinators)
 
 
+# So lange nach einem abgebrochenen Laden folgt der nächste Versuch.
+NACH_ABBRUCH_S = 2
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Einen Konfigurationseintrag mit einer oder mehreren Anlagen einrichten."""
     systeme = systems(entry)
@@ -724,7 +729,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _heizungsanlage_anmelden(hass, registry, entry, hub_name)
 
     begonnen = monotonic()
-    anlagen, abgewiesen = await _anlagen_vorbereiten(hass, entry, systeme, mem_cache, version)
+    try:
+        anlagen, abgewiesen = await _anlagen_vorbereiten(hass, entry, systeme, mem_cache, version)
+    except asyncio.CancelledError:
+        _nach_abbruch_laden(hass, entry)
+        raise
     try:
         await _anlagen_einbinden(
             hass, entry, registry, anlagen, (hub_name, version, begonnen), mem_cache
@@ -736,6 +745,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Gemerkt, denn nach gescheitertem Entladen bricht Home Assistant sie beim Löschen nicht selbst ab.
     entry.runtime_data["nachholen"] = ausstehende_nachholen(hass, entry, abgewiesen, nachlesen)
     return True
+
+
+def _nach_abbruch_laden(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Ein abgebrochenes Laden nachholen; sonst bliebe der Eintrag bis zum Neustart gescheitert.
+
+    Home Assistant bricht ab, wenn der Nutzer die Seite verlässt, während die Einrichtung noch lädt.
+    """
+
+    async def _laden(_jetzt) -> None:
+        bekannt = hass.config_entries.async_get_entry(entry.entry_id)
+        if bekannt and bekannt.state is ConfigEntryState.SETUP_ERROR and not hass.is_stopping:
+            # Nach dem Abbruch hat Home Assistant den neuen Eintrag nicht gespeichert; das tut es
+            # nur bei einer Änderung.
+            titel = bekannt.title
+            hass.config_entries.async_update_entry(bekannt, title=f"{titel} ")
+            hass.config_entries.async_update_entry(bekannt, title=titel)
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    async_call_later(hass, NACH_ABBRUCH_S, _laden)
 
 
 def _startfehler(aufgabe: asyncio.Task, host: str) -> BaseException | None:
