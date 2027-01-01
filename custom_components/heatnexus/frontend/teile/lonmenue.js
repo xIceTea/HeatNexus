@@ -80,10 +80,10 @@ export const LonMenueMixin = (Basis) =>
         this._lonZeile(roh("div", "es-name", name), this._t("WLAN, Passwort, Sicherung und Diagnose"), "Öffnen", `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`)
       );
       const anleitung = this._lonZeile(
-        knoten("div", "es-name", this._t("Anleitung")), this._t("Passender Kessel, Anschluss und Einrichtung"), "Öffnen", hilfe
+        knoten("div", "es-name", this._t("Anleitung")), "", "Öffnen", hilfe
       );
       const ablage = this._lonZeile(
-        knoten("div", "es-name", this._t("Einstellungen und Sicherung")), this._t("Was auf der Bridge liegt und was in Home Assistant"), "Öffnen", `${hilfe}#${deutsch ? "was-liegt-wo" : "what-is-stored-where"}`
+        knoten("div", "es-name", this._t("Einstellungen und Sicherung")), this._t("Was auf der Bridge liegt und was in Home Assistant"), "Öffnen", `${hilfe}#${deutsch ? "einstellungen-und-sicherung" : "settings-and-backup"}`
       );
       const firmware = knoten("div", "es-lonfirmware");
       firmware.setAttribute("aria-live", "polite");
@@ -124,6 +124,6 @@ export const LonMenueMixin = (Basis) =>
       verweis.target = "_blank";
       verweis.rel = "noopener noreferrer";
       verweis.setAttribute("aria-label", `${name.textContent}: ${this._t(taste)}`);
-      return this._esZeile(name, [knoten("div", "es-unter", unter)], verweis);
+      return this._esZeile(name, unter ? [knoten("div", "es-unter", unter)] : [], verweis);
     }
   };

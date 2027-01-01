@@ -27,7 +27,7 @@ const manifest = (ziel, pfad = `${ziel}-0.4.0-firmware.bin`) => ({
   version: "0.4.0",
   builds: [{ parts: [{ path: `${ziel}-0.4.0-bootloader.bin`, offset: 4096 }, { path: pfad, offset: 65536 }] }],
 });
-const ANLEITUNG = [`${SEITE}anleitung`, `${SEITE}anleitung#was-liegt-wo`];
+const ANLEITUNG = [`${SEITE}anleitung`, `${SEITE}anleitung#einstellungen-und-sicherung`];
 const gibt = (inhalt) => ({ ok: true, status: 200, json: async () => inhalt });
 const fehlt = { ok: false, status: 404 };
 let gefragt = [];
@@ -86,7 +86,7 @@ async function seite({ bridge = false, gewaehlt, sprache = "de" } = {}) {
   );
   pruefen(s.karte().textContent.includes("Version 0.4.0"), "Mit Firmware: die Version steht wörtlich da", s.karte().textContent);
   const en = await seite({ gewaehlt: true, sprache: "en" });
-  pruefen(en.ziele()[0] === `${SEITE}en/guide` && en.ziele()[1] === `${SEITE}en/guide#what-is-stored-where` && en.ziele()[2] === `${SEITE}en/`, "Andere Sprachen: öffnen die englischen Seiten", en.ziele());
+  pruefen(en.ziele()[0] === `${SEITE}en/guide` && en.ziele()[1] === `${SEITE}en/guide#settings-and-backup` && en.ziele()[2] === `${SEITE}en/`, "Andere Sprachen: öffnen die englischen Seiten", en.ziele());
   netz = (ziel) => (ziel === "bridge" ? gibt(manifest(ziel)) : fehlt);
   const eins = await seite({ gewaehlt: true });
   pruefen(eins.ziele().length === 4 && /Core2.*Noch nicht veröffentlicht/s.test(eins.karte().textContent), "Nur ein Board: beim anderen steht der Hinweis", eins.ziele());

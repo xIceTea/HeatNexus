@@ -10,22 +10,17 @@ andere_sprache: /lon-bridge/anleitung
 
 # LON bridge guide
 
-HeatNexus normally reads the controller over your home network. Older boilers have no connection for that, but
-they exchange their values with the control unit and the modules over the LON bus. The bridge listens there,
-requests values and passes them on to HeatNexus. It does not change any settings; you still operate the heating
-system on the unit itself.
+The bridge reads values on the LON bus of the heating system and passes them on to HeatNexus in your home network. It
+does not change any settings.
 
-> **The firmware has not been tested on any heating system yet.** This page describes what it was built for. Only
-> connecting it will show whether your boiler answers.
+> **The firmware has not been tested on any heating system yet.** Only connecting it will show whether your boiler
+> answers.
 
-## Which boilers are suitable?
+## Boilers
 
-The control unit decides whether you need the bridge. If you can open the web interface of an InfoWIN Touch or
-InfoWIN Plus in a browser, the network is enough. The bridge has no benefit then, and you set up HeatNexus
-[directly over the network](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md).
-
-This table applies to boilers whose control unit has no network connection. That includes an InfoWIN Touch without a
-web server, as found on a PuroWIN without the MES INFINITY controller.
+If an InfoWIN Touch or InfoWIN Plus shows its web interface in a browser, the
+[network](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md) is enough. This table applies to all others,
+including a PuroWIN with an InfoWIN Touch without a web server.
 
 | Boiler without network connection | Way to HeatNexus |
 |---|---|
@@ -43,7 +38,7 @@ Newer BioWIN 2, LogWIN 2 and DuoWIN 2 boilers no longer have a LON bus. There, o
 connection leads to HeatNexus. The wiring diagram of the boiler shows which version you have: if it contains
 terminals for LON+ and LON−, there is a LON bus.
 
-## What it consists of
+## Parts
 
 The firmware is intended for two setups. Neither has been tested on a heating system yet, so this list is not a
 buying recommendation and the circuit is not a finished building guide. The ground of the bridge is connected to the
@@ -96,7 +91,7 @@ a socket and 2.4 GHz Wi-Fi there. Check both beforehand.
   engineer first.
 - **Home network only:** the bridge transmits without encryption. Do not make it reachable from the internet.
 
-## Connect it to the heating system
+## Wiring
 
 Install the [firmware](./) first and connect the bridge to your Wi-Fi. Only then connect it to the heating system.
 
@@ -114,7 +109,7 @@ until now the bridge only listens. If “Received” counts up and the heating s
 transmitter on. The first time, the bridge listens for another ten minutes before it asks. After that, “Search” under
 “Devices on the bus” shows which devices answer.
 
-## Pair it with Home Assistant
+## Home Assistant
 
 Two things must be in place first: HeatNexus is
 [installed](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md) in Home Assistant, and “Search” on the page of
@@ -126,9 +121,9 @@ among the discovered devices. Click *Add* and enter its password.
 If it does not appear there, add the HeatNexus integration manually. Use the address of the bridge as the IP address
 and its password as the password.
 
-## What is stored where?
+## Settings and backup
 
-The bridge only stores what it needs itself. Everything else is in Home Assistant and part of its backup.
+The bridge only stores what it needs itself.
 
 | What | Page of the bridge | HeatNexus | Home Assistant backup |
 |---|---|---|---|
@@ -200,7 +195,7 @@ needs the new password.
 | What you see | What helps |
 |---|---|
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
-| The password is rejected | It is printed on the USB port at startup, see [Write down name and password](./#write-down-name-and-password). |
+| The password is rejected | It is printed on the USB port at startup, see [Password](./#password). |
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 
 </section>

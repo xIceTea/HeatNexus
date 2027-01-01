@@ -10,22 +10,16 @@ andere_sprache: /lon-bridge/en/guide
 
 # Anleitung zur LON-Bridge
 
-HeatNexus fragt die Steuerung sonst über das Heimnetz ab. Ältere Kessel haben dafür keinen Anschluss,
-tauschen ihre Werte aber über den LON-Bus mit Bediengerät und Modulen aus. Dort liest die Bridge mit, fragt
-Werte ab und reicht sie an HeatNexus weiter. Einstellungen ändert sie nicht, bedient wird die Heizung
-weiterhin am Gerät.
+Die Bridge liest Werte am LON-Bus der Heizung und gibt sie im Heimnetz an HeatNexus weiter. Einstellungen ändert sie
+nicht.
 
-> **Die Firmware ist noch an keiner Heizung erprobt.** Die Angaben auf dieser Seite beschreiben, wofür sie
-> gebaut ist. Ob dein Kessel antwortet, zeigt erst der Anschluss.
+> **Die Firmware ist noch an keiner Heizung erprobt.** Ob dein Kessel antwortet, zeigt erst der Anschluss.
 
-## Welcher Kessel passt?
+## Kessel
 
-Am Bediengerät entscheidet sich, ob du die Bridge brauchst. Lässt sich die Weboberfläche eines InfoWIN Touch
-oder InfoWIN Plus im Browser öffnen, genügt das Netzwerk. Dann bringt die Bridge nichts, und du richtest
-HeatNexus [direkt über das Netzwerk](../ANLEITUNG#einrichtung) ein.
-
-Für Kessel, deren Bediengerät keinen Netzwerkanschluss hat, gilt diese Tabelle. Dazu zählt auch ein
-InfoWIN Touch ohne Webserver, wie ihn eine PuroWIN ohne die Regelung MES INFINITY hat.
+Zeigt ein InfoWIN Touch oder InfoWIN Plus seine Weboberfläche im Browser, genügt das
+[Netzwerk](../ANLEITUNG#einrichtung). Für alle anderen gilt diese Tabelle, auch für eine PuroWIN mit InfoWIN Touch ohne
+Webserver.
 
 | Kessel ohne Netzwerkanschluss | Weg zu HeatNexus |
 |---|---|
@@ -43,7 +37,7 @@ Neuere BioWIN 2, LogWIN 2 und DuoWIN 2 haben keinen LON-Bus mehr. Dort führt nu
 Netzwerkanschluss zu HeatNexus. Welche Ausführung du hast, zeigt der Anschlussplan des Kessels: Sind darin Klemmen
 für LON+ und LON− eingezeichnet, gibt es einen LON-Bus.
 
-## Was dazugehört
+## Bauteile
 
 Die Firmware ist für zwei Aufbauten gedacht. Beide sind noch nicht an einer Heizung geprüft, deshalb ist die
 Liste keine Kaufempfehlung und die Schaltung keine fertige Bauanleitung. Die Masse der Bridge ist mit der Masse des
@@ -96,7 +90,7 @@ braucht dort eine Steckdose und WLAN mit 2,4 GHz. Prüfe beides vorher.
   Windhager oder dem Heizungsbauer.
 - **Nur im Heimnetz:** Die Bridge überträgt unverschlüsselt. Gib sie nicht im Router nach außen frei.
 
-## Anschließen
+## Anschluss
 
 Spiele zuerst die [Firmware](./) auf und bringe die Bridge ins WLAN. Erst danach kommt sie an die Heizung.
 
@@ -114,7 +108,7 @@ bis dahin hört die Bridge nur zu. Zählt „Empfangen“ und läuft die Heizung
 ersten Mal hört die Bridge noch zehn Minuten mit, bevor sie fragt. Danach zeigt „Suchen“ unter
 „Geräte am Bus“, wer antwortet.
 
-## Mit Home Assistant koppeln
+## Home Assistant
 
 Vorher muss zweierlei stimmen: HeatNexus ist in Home Assistant [installiert](../#installation), und „Suchen“ auf der
 Seite der Bridge hat mindestens ein Gerät gefunden. Dafür ist der Sender eingeschaltet.
@@ -125,10 +119,9 @@ Home Assistant findet die Bridge dann von selbst. Unter *Einstellungen → Gerä
 Erscheint sie dort nicht, füge die Integration HeatNexus von Hand hinzu. Als IP-Adresse gilt die Adresse der
 Bridge, als Passwort ihr Passwort.
 
-## Was liegt wo?
+## Einstellungen und Sicherung
 
-Die Bridge speichert nur, was sie selbst braucht. Alles andere liegt in Home Assistant und ist in dessen Backup
-enthalten.
+Die Bridge speichert nur, was sie selbst braucht.
 
 | Was | Seite der Bridge | HeatNexus | Backup von Home Assistant |
 |---|---|---|---|
@@ -200,7 +193,7 @@ und du richtest sie neu ein. HeatNexus braucht dann das neue Passwort.
 | Was du siehst | Was hilft |
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
-| Das Passwort wird abgelehnt | Es steht beim Start am USB-Anschluss, siehe [Name und Passwort notieren](./#name-und-passwort-notieren). |
+| Das Passwort wird abgelehnt | Es steht beim Start am USB-Anschluss, siehe [Passwort](./#passwort). |
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 
 </section>

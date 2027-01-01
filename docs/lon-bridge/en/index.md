@@ -8,37 +8,34 @@ andere_sprache: /lon-bridge/
 
 <section id="installation" class="teil" markdown="1">
 
-# Install the LON bridge
+# LON bridge
 
-The LON bridge is a small board with an ESP32. It listens on the LON bus of the heating system and passes the
-values on to HeatNexus in your home network. It is meant for boilers whose control unit has no network
-connection. It cannot change any heating settings.
+For boilers without a network connection.
 
 > **The firmware has not been tested on any heating system yet.** Only connecting it will show whether your
 > boiler answers.
 
-## Before you start
+## Requirements
 
-- Check the table [Which boilers are suitable?](guide#which-boilers-are-suitable) to see whether you need the bridge.
-- Read [Safety](guide#safety) before you connect anything to the heating system.
-- You need a computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data. Charging cables
-  are not enough.
-- Your router must offer 2.4 GHz Wi-Fi; a network with 5 GHz only is not enough.
-- Keep the board disconnected from the heating system during the installation.
+- A [boiler with a LON bus](guide#boilers) whose control unit has no network connection
+- A computer with Chrome, Edge or Firefox 151 or later
+- A USB cable that also carries data
+- Wi-Fi with 2.4 GHz
 
-## 1. Install the firmware
-{: #install-the-firmware}
+Keep the board disconnected from the heating system during the installation. Read [Safety](guide#safety) before wiring.
 
-Connect the board to the computer via USB and choose it here. The browser then asks which port it is
-connected to.
+## 1. Firmware
+{: #firmware}
+
+Connect the board via USB and choose it here.
 
 {% include lon_installer.html %}
 
 If the window asks about “Erase device”, tick the box the first time. On a bridge that is already set up, this
 deletes its Wi-Fi settings and password.
 
-## 2. Write down name and password
-{: #write-down-name-and-password}
+## 2. Password
+{: #password}
 
 Every bridge creates its own password on first start. It is only shown on the USB port:
 
@@ -53,8 +50,8 @@ Every bridge creates its own password on first start. It is only shown on the US
 
 3. Write down the name and the password. You need both for the Wi-Fi, the page of the bridge and Home Assistant.
 
-## 3. Connect it to your home network
-{: #connect-it-to-your-home-network}
+## 3. Wi-Fi
+{: #wi-fi}
 
 1. Connect your phone or computer to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the
    password of the bridge. If your phone reports that there is no internet, stay connected.
@@ -68,7 +65,8 @@ Every bridge creates its own password on first start. It is only shown on the US
 
 The bridge closes its own Wi-Fi five minutes after connecting.
 
-Continue in the guide with [Connect it to the heating system](guide#connect-it-to-the-heating-system) and
-[Pair it with Home Assistant](guide#pair-it-with-home-assistant).
+## Next
+
+[Wiring to the heating system](guide#wiring), then [Home Assistant](guide#home-assistant).
 
 </section>

@@ -8,36 +8,33 @@ andere_sprache: /lon-bridge/en/
 
 <section id="installation" class="teil" markdown="1">
 
-# LON-Bridge installieren
+# LON-Bridge
 
-Die LON-Bridge ist ein kleines Board mit einem ESP32. Sie liest am LON-Bus der Heizung mit und gibt die
-Werte im Heimnetz an HeatNexus weiter. Gedacht ist sie für Kessel, deren Bediengerät keinen
-Netzwerkanschluss hat. Einstellungen der Heizung kann sie nicht ändern.
+Für Kessel ohne Netzwerkanschluss.
 
 > **Die Firmware ist noch an keiner Heizung erprobt.** Ob dein Kessel antwortet, zeigt erst der Anschluss.
 
-## Bevor du anfängst
+## Voraussetzungen
 
-- Sieh in der Tabelle [Welcher Kessel passt?](anleitung#welcher-kessel-passt) nach, ob du die Bridge brauchst.
-- Lies [Sicherheit](anleitung#sicherheit), bevor du etwas an die Heizung anschließt.
-- Du brauchst einen Computer mit Chrome, Edge oder Firefox ab 151 und ein USB-Kabel, das auch Daten überträgt.
-  Reine Ladekabel reichen nicht.
-- Der Router muss WLAN mit 2,4 GHz anbieten, ein Netz nur mit 5 GHz genügt nicht.
-- Das Board bleibt bei der Installation von der Heizung getrennt.
+- Ein [Kessel mit LON-Bus](anleitung#kessel), dessen Bediengerät keinen Netzwerkanschluss hat
+- Ein Computer mit Chrome, Edge oder Firefox ab 151
+- Ein USB-Kabel, das auch Daten überträgt
+- WLAN mit 2,4 GHz
 
-## 1. Firmware aufspielen
-{: #firmware-aufspielen}
+Das Board bleibt bei der Installation von der Heizung getrennt. Lies vor dem Anschluss [Sicherheit](anleitung#sicherheit).
 
-Schließe das Board per USB an den Computer an und wähle es hier aus. Der Browser fragt danach, an welchem
-Anschluss es hängt. Die Fenster der Installation erscheinen auf Englisch.
+## 1. Firmware
+{: #firmware}
+
+Schließe das Board per USB an und wähle es aus. Die Fenster der Installation erscheinen auf Englisch.
 
 {% include lon_installer.html %}
 
 Fragt das Fenster nach „Erase device“, setze beim ersten Mal den Haken. Auf einer Bridge, die schon
 eingerichtet ist, löscht er WLAN und Passwort.
 
-## 2. Name und Passwort notieren
-{: #name-und-passwort-notieren}
+## 2. Passwort
+{: #passwort}
 
 Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-Anschluss:
 
@@ -51,8 +48,8 @@ Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-
 
 3. Notiere Name und Passwort. Du brauchst beides für das WLAN, die Seite der Bridge und Home Assistant.
 
-## 3. Ins Heimnetz bringen
-{: #ins-heimnetz-bringen}
+## 3. WLAN
+{: #wlan}
 
 1. Verbinde Handy oder Computer mit dem WLAN, das so heißt wie die Bridge. Das WLAN-Passwort ist das
    Passwort der Bridge. Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
@@ -66,7 +63,8 @@ Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-
 
 Ihr eigenes WLAN schließt die Bridge fünf Minuten nach der Verbindung.
 
-Weiter geht es in der Anleitung mit dem [Anschluss an die Heizung](anleitung#anschließen) und dem
-[Koppeln mit Home Assistant](anleitung#mit-home-assistant-koppeln).
+## Weiter
+
+[Anschluss an die Heizung](anleitung#anschluss), danach [Home Assistant](anleitung#home-assistant).
 
 </section>
