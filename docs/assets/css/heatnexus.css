@@ -366,14 +366,17 @@ html:not(.js) .ton { display: none; }
 .highlight .err { color: #ff8a70; }
 
 /* --- LON-Bridge ---------------------------------------------------------- */
-.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; }
-.board { display: flex; flex-direction: column; padding: 22px; border-radius: 18px; background: var(--flaeche); box-shadow: var(--schatten); }
-.aufsatz .board h3 { margin: 0 0 4px; }
-.aufsatz .board p { margin: 0 0 12px; font-size: 15px; }
-.aufsatz .board .board-lage { margin-bottom: 0; color: var(--leise); }
-.board esp-web-install-button { display: block; margin-top: auto; padding-top: 16px; font-size: 15px; color: var(--lese); }
-.board esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
-.board .taste { border: 0; cursor: pointer; font-family: inherit; }
+.installation {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
+  margin: 0 0 24px; padding: 22px; border-radius: 18px; background: var(--flaeche); box-shadow: var(--schatten);
+}
+.installation > div { flex: 1 1 260px; }
+.aufsatz .installation p { margin: 0; }
+.installation-name { font-weight: 600; }
+.aufsatz .installation .installation-lage { margin-top: 4px; font-size: 15px; color: var(--leise); }
+.installation esp-web-install-button { display: block; font-size: 15px; color: var(--lese); }
+.installation esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
+.installation .taste { border: 0; cursor: pointer; font-family: inherit; }
 
 /* Zeile über der Überschrift, Ablauf auf der Übersicht, Taste zum nächsten Schritt */
 .aufsatz .schritt { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--leise); }

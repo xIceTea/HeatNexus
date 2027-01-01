@@ -12,7 +12,7 @@ Das Board bleibt dabei von der Heizung getrennt.
 
 ## Firmware
 
-Schließe das Board per USB an und wähle es aus. Die Fenster der Installation erscheinen auf Englisch.
+Schließe das Board per USB an. Die Fenster der Installation erscheinen auf Englisch.
 
 {% include lon_installer.html %}
 
@@ -33,7 +33,8 @@ Notiere Name und Passwort. Du brauchst sie für die Seite der Bridge und für Ho
 geschlossen, öffnet die Taste „Installieren“ es wieder. Hängt die Bridge später am Kessel, muss die Fachkraft sie dafür
 erst abklemmen, denn sie darf dort nicht an einem Computer hängen.
 
-**Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an.
+**Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an. Fragt die Seite, welches
+Board die Bridge ist, wähle es aus.
 
 ## WLAN ohne USB
 {: #wlan-ohne-usb}

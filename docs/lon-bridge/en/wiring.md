@@ -18,8 +18,8 @@ Have the wiring diagram of the boiler and the name and password of the bridge re
   heating system into a fault. The first time, only turn the transmitter on while you are standing next to it, and
   not on a frosty day. If the heating system runs normally, you may leave the transmitter on with the
   ESP32 board.
-- **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit. Unplug the power
-  supply before you leave. If the COMMU module has not been converted, leave the transmitter off.
+- **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit. Turn the transmitter off again
+  before you leave. If the COMMU module has not been converted, leave the transmitter off.
 - **If in doubt, unplug it.** If the heating system reports a fault, unplug the power supply of the bridge and restart
   the heating system. If the fault remains, the qualified person has to take the bridge off the bus.
 - **Warranty:** modifications by unauthorised companies can void the warranty. Ask Windhager or your heating
@@ -71,4 +71,4 @@ tried out.
 3. Stay at the boiler until the transmitter is running. The bridge then searches for devices on its own, and what it finds
    is shown next to “Heating”. Only leave once the heating system still runs without a fault.
 
-If the bridge receives nothing, or only “On” is shown next to “Heating”, see [Troubleshooting](troubleshooting#on-the-lon-bus).
+If the bridge receives nothing or finds no device, see [Troubleshooting](troubleshooting#on-the-lon-bus).

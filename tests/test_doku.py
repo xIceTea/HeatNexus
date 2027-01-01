@@ -217,16 +217,14 @@ def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
     assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)
 
 
-def test_seite_und_menue_nennen_dieselben_boards():
-    """`paket.py` der Firmware benennt Manifest und Dateien nach dem Gerät; Seite und Menü nehmen dieselben Namen."""
+def test_seite_und_menue_nehmen_die_dateien_der_firmware():
+    """`paket.py` der Firmware legt Manifest und Dateien unter diesen Namen ab."""
     seite = (WURZEL / "docs" / "_includes" / "lon_installer.html").read_text(encoding="utf-8")
     menue = (
         WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
     ).read_text(encoding="utf-8")
-    geraete = re.findall(r"/lon-bridge/firmware/manifest-(\w+)\.json", seite)
-    boards = re.search(r"const BOARDS = \{(.+)\};", menue)[1]
-    assert geraete == re.findall(r"(\w+): t\(", boards) == ["bridge", "core2"]
-    assert "${SEITE}firmware/${board}-${neu}-firmware.bin" in menue
+    assert seite.count("'/lon-bridge/firmware/manifest.json' | relative_url") == 1
+    assert "${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin" in menue
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])

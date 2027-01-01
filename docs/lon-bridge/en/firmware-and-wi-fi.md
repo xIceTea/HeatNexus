@@ -12,7 +12,7 @@ Keep the board disconnected from the heating system.
 
 ## Firmware
 
-Connect the board via USB and choose it here.
+Connect the board via USB.
 
 {% include lon_installer.html %}
 
@@ -33,7 +33,8 @@ Write down the name and the password. You need them for the page of the bridge a
 already closed the window, the “Install” button opens it again. Once the bridge is connected to the boiler, the qualified
 person has to disconnect it first, because it must not be connected to a computer there.
 
-**Visit Device** leads to the page of the bridge. Sign in there as `admin` with this password.
+**Visit Device** leads to the page of the bridge. Sign in there as `admin` with this password. If the page asks which
+board the bridge is, select it.
 
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}

@@ -18,8 +18,8 @@ Halte den Anschlussplan des Kessels und Name und Passwort der Bridge bereit.
   Heizung auf Störung bringen. Schalte den Sender das erste Mal nur ein, wenn du danebenstehst, und nicht an einem
   Frosttag. Läuft die Heizung damit normal, darf er am ESP32-Board eingeschaltet
   bleiben.
-- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Ziehe das
-  Netzteil, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, bleibt der Sender aus.
+- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder
+  aus, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, bleibt der Sender aus.
 - **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge und starte die
   Heizung neu. Bleibt die Störung, muss die Fachkraft die Bridge vom Bus nehmen.
 - **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Kläre das vorher mit
@@ -71,4 +71,4 @@ sie nicht.
 3. Bleib am Kessel, bis der Sender läuft. Die Bridge sucht dann von selbst nach Geräten, und neben „Heizung“ steht, was sie
    gefunden hat. Geh erst, wenn die Heizung weiter ohne Störung läuft.
 
-Empfängt die Bridge nichts oder steht neben „Heizung“ nur „Eingeschaltet“, hilft die [Fehlersuche](fehlersuche#am-lon-bus).
+Empfängt die Bridge nichts oder findet sie kein Gerät, hilft die [Fehlersuche](fehlersuche#am-lon-bus).

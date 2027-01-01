@@ -9,7 +9,6 @@ const t = (text) => text;
 
 const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
 const GEFUNDEN = "/config/integrations/dashboard";
-const BOARDS = { bridge: t("ESP32-Board"), core2: t("M5Stack Core2") };
 const FRISCH_MS = 30000;
 
 const GUT = "gut";
@@ -136,16 +135,12 @@ export const LonMenueMixin = (Basis) =>
       return this._lonZeile(name, unter, "Öffnen", ziel, lageJetzt === SENDER.off || lageJetzt === KEIN_GERAET);
     }
 
-    /** Die Datei für das Board der Bridge; nennt sie ihr Board nicht, stehen beide zur Wahl. */
     _lonUpdatezeilen(stand) {
       const neu = stand && stand.neu;
       if (!neu) return [];
-      const boards = BOARDS[stand.board] ? [stand.board] : Object.keys(BOARDS);
-      return boards.map((board) => {
-        const name = boards.length > 1 ? `${this._tRoh("Firmware {version}", { version: neu })} · ${this._t(BOARDS[board])}` : this._tRoh("Firmware {version} verfügbar", { version: neu });
-        const unter = knoten("div", "es-unter", this._t("Herunterladen und auf der Seite der Bridge einspielen"));
-        return this._lonZeile(roh("div", "es-name", name), [unter], "Herunterladen", `${SEITE}firmware/${board}-${neu}-firmware.bin`);
-      });
+      const name = roh("div", "es-name", this._tRoh("Firmware {version} verfügbar", { version: neu }));
+      const unter = knoten("div", "es-unter", this._t("Herunterladen und auf der Seite der Bridge einspielen"));
+      return [this._lonZeile(name, [unter], "Herunterladen", `${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin`)];
     }
 
     /** Den Stand beim Öffnen holen und wieder, wenn er beim nächsten Aufbau älter ist als `FRISCH_MS`. */

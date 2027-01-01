@@ -26,7 +26,7 @@ const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
 globalThis.fetch = async (adresse) => {
   throw new Error(`Anfrage ins Internet: ${adresse}`);
 };
-const LAEUFT = { erreichbar: true, firmware: "0.3.0", board: "bridge", sender: "on", geraete: 3, neu: null };
+const LAEUFT = { erreichbar: true, firmware: "0.3.0", sender: "on", geraete: 3, neu: null };
 
 async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden = [], zustand = "verbunden", fehler = false } = {}) {
   const element = new klasse();
@@ -109,11 +109,8 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
 }
 {
-  const datei = (board) => `${SEITE}firmware/${board}-0.4.0-firmware.bin`;
-  const eins = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: "core2" } });
-  pruefen(eins.ziele()[1] === datei("core2") && eins.text().includes("Firmware 0.4.0 verfügbar") && !eins.ziele().includes(datei("bridge")), "Neue Firmware: nur die Datei für das eigene Board", eins.ziele());
-  const beide = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: null } });
-  pruefen([datei("bridge"), datei("core2")].every((z) => beide.ziele().includes(z)) && beide.text().includes("M5Stack Core2"), "Board unbekannt: beide Dateien mit Namen", beide.ziele());
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0" } });
+  pruefen(s.ziele()[1] === `${SEITE}firmware/heatnexus-lon-0.4.0-firmware.bin` && s.text().includes("Firmware 0.4.0 verfügbar"), "Neue Firmware: Datei zum Herunterladen", s.ziele());
 }
 
 console.log(JSON.stringify({ faelle }));

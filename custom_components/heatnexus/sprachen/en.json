@@ -2722,8 +2722,6 @@
   "Anleitung": "Guide",
   "Firmware": "Firmware",
   "Herunterladen": "Download",
-  "ESP32-Board": "ESP32 board",
-  "M5Stack Core2": "M5Stack Core2",
   "Verbunden": "Connected",
   "Sender ausgeschaltet": "Transmitter is off",
   "Auf der Seite der Bridge einschalten, dann liest HeatNexus die Werte.": "Turn it on on the bridge page, then HeatNexus reads the values.",
