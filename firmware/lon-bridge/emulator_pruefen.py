@@ -9,6 +9,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import csv
+import gzip
 import hashlib
 import hmac
 import http.client
@@ -122,7 +123,10 @@ class Bridge:
         kopf["Authorization"] = self.ausweis("GET" if rumpf is None else "POST", pfad, name)
         try:
             with urllib.request.urlopen(urllib.request.Request(ort, rumpf, kopf), timeout=300) as a:
-                return a.status, a.read().decode()
+                inhalt = a.read()
+                if a.headers["Content-Encoding"] == "gzip":
+                    inhalt = gzip.decompress(inhalt)
+                return a.status, inhalt.decode()
         except urllib.error.HTTPError as fehler:
             return fehler.code, fehler.read().decode("utf-8", "replace")
 
@@ -346,6 +350,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         w = b.stand()["wlan"]
         assert (w["probe"], w["name"], w["eingerichtet"]) == ("gelungen", "Emulator", True)
         assert b.prozess.poll() is None
+        assert not b.stand()["gekoppelt"]
 
         # Diagnose und Sicherung ohne Haken verraten weder WLAN noch Passwort.
         diagnose = b.rufen("/api/diagnose")[1]
@@ -377,6 +382,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert json.loads(nochmal)["geheim"] != inhalt["geheim"]
         assert inhalt["wlan"] == {"name": "Emulator"}
         assert inhalt["sender"] is True
+        assert b.stand()["gekoppelt"]
 
         # Zurücksetzen, dann die Sicherung einspielen: wie ein Ersatzgerät.
         assert b.rufen("/api/zuruecksetzen", b"")[0] == 200
@@ -385,6 +391,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert neu != "neuesPasswort2"
         stand = b.stand()
         assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False)
+        assert not stand["gekoppelt"]
         for schaden in (
             {"art": "anderes"},
             {"fassung": 2},
@@ -590,7 +597,9 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert b.stand()["speicher"] > vorher - 4000
         assert b.rufen("/api/suchen", b"")[0] == 200
         time.sleep(8)
-        assert b.stand()["geraete"][0]["knoten"] == 60
+        stand = b.stand()
+        assert stand["geraete"][0]["knoten"] == 60
+        assert stand["gekoppelt"] and stand["stille"] < 30
         diagnose = b.rufen("/api/diagnose")[1]
         assert "Knoten 60: 9000011403000001" in diagnose
         assert "0B010A000A" in diagnose, "Werte der Heizung bleiben lesbar"

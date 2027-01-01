@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeatNexus LON-Bridge</title>
+<style>
+{{farben.css}}
+section{background:var(--karte);border-radius:16px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}p{margin:0 0 12px;color:var(--leise)}
+strong{display:block;margin-bottom:12px;font-size:17px;user-select:all;-webkit-user-select:all}
+a{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:10px;padding:11px 14px;background:var(--akzent);color:var(--auf)}
+</style>
+<main><section><h1>LON-Bridge</h1><p data-t="start_text">{{de:start_text}}</p><strong>http://{ort}</strong><p data-t="start_wer">{{de:start_wer}}</p><a href="/" data-t="start_los">{{de:start_los}}</a></section></main>
+<script>
+/* Ohne Skript, wie in manchen Anmeldefenstern, bleibt der deutsche Text stehen. */
+const T={{texte:start_}},s=navigator.language.slice(0,2),t=T[s]||T.en;
+document.documentElement.lang=T[s]?s:"en";
+for(const e of document.querySelectorAll("[data-t]"))e.textContent=t[e.dataset.t];
+</script>
+</html>

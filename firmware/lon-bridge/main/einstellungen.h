@@ -7,6 +7,7 @@ enum { PASSWORT_MIN = 12, PASSWORT_MAX = 63 };
 
 typedef struct {
     bool ein, bewaehrt, belegt, stoerung;
+    bool gekoppelt;              /* HeatNexus hat sich schon einmal angemeldet */
 } sender_stand;
 
 /* Speicher öffnen; beim ersten Start entsteht das Passwort der Bridge. */

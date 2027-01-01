@@ -291,12 +291,27 @@ static bool stand_ablegen(void)
 {
     static sender_stand gespeichert;
     static bool gelesen;
-    static uint32_t versucht;
+    static uint32_t versucht, rahmen, gehoert, still;
+    if (!gelesen) {
+        gespeichert = einstellungen_sender();
+        gelesen = true;
+    }
     const lon_bus *b = &s_p.bus;
     uint32_t jetzt = leitung_uhr();
     vermittlung_stand s = {
         .sender = bus_sender(&s_p.bus, jetzt), .zaehler = b->zaehler, .angemeldet = s_p.angemeldet >= 0,
+        .gekoppelt = gespeichert.gekoppelt,
         .sucht = s_suchwunsch || bus_sucht(&s_p.bus)};
+    /* Ganze Sekunden zählen, sonst begänne die Stille nach 49 Tagen mit der umlaufenden Uhr von vorn. */
+    if (b->zaehler.rahmen != rahmen) {
+        rahmen = b->zaehler.rahmen;
+        gehoert = jetzt;
+        still = 0;
+    } else if (jetzt - gehoert >= 1000) {
+        gehoert += 1000;
+        still++;
+    }
+    s.still_s = still;
     if (s.sender == LON_HOERT) {
         uint32_t ganz = b->bewaehrt ? LON_HOEREN_MS : LON_HOEREN_ERST_MS;
         s.wartet_s = (ganz - (jetzt - b->hoeren_seit)) / 1000 + 1;
@@ -306,10 +321,8 @@ static bool stand_ablegen(void)
     xSemaphoreGive(s_schutz);
 
     sender_stand neu = {.ein = b->ein, .bewaehrt = b->bewaehrt, .belegt = b->belegt, .stoerung = b->stoerung};
-    if (!gelesen) {
-        gespeichert = einstellungen_sender();
-        gelesen = true;
-    }
+    /* Die erste Anmeldung eilt nicht und wartet, bis am Bus nichts läuft. */
+    neu.gekoppelt = gespeichert.gekoppelt || (s.angemeldet && bus_ruht(&s_p.bus));
     if (memcmp(&neu, &gespeichert, sizeof neu) != 0) {
         if (versucht && jetzt - versucht < SPEICHERN_MS) {
             return false;

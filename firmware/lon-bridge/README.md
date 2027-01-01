@@ -7,6 +7,7 @@ Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizun
 | Ordner | Inhalt |
 |---|---|
 | `components/kern` | Rahmen, Ablauf am Bus, Zeilenprotokoll, Anmeldung und Improv Serial, ohne Hardware; geprüft durch `tests/test_lon_kern.py` |
+| `seite` | Webseite der Bridge: Vorlage, Stil, Skript und je Sprache eine Datei unter `texte`; `bauen.py` setzt sie beim Bau zusammen |
 | `main` | Bustreiber, WLAN, Einrichten über USB, TCP-Server, Webseite, Diagnose, Sicherung, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
 
 An manchen Anlagen läuft der LON-Bus mit 78 kbit/s. Die Bridge erkennt das und hört dort nur mit, sie sendet nicht.
@@ -17,8 +18,11 @@ Nach dem Aufspielen im Browser lässt sich das WLAN im selben Fenster eintragen,
 
 Ohne WLAN-Daten öffnet die Bridge zusätzlich ein eigenes WLAN. Name und Passwort gibt sie beim Start am USB-Anschluss aus. Neue WLAN-Daten probiert sie zuerst und speichert sie nur, wenn die Verbindung gelingt; sonst nennt die Webseite den Grund.
 
+Die Webseite führt durch WLAN, Heizung und Kopplung. Sobald HeatNexus einmal verbunden war, zeigt sie stattdessen den Zustand der Bridge und die gefundenen Geräte.
+
 | Auf der Webseite | Wirkung |
 |---|---|
+| Sender | ein- und ausschalten; beim ersten Mal hört die Bridge zehn Minuten nur mit |
 | Diagnose laden | Textdatei für die Fehlersuche, ohne Passwörter, WLAN-Name und Seriennummern |
 | Sichern, Wiederherstellen | Einstellungen als Datei; auf Wunsch mit Passwörtern für ein Ersatzgerät. Sie sind verschlüsselt; zum Wiederherstellen ist das Passwort nötig, das beim Sichern galt |
 | Passwort | 12 bis 63 Zeichen ohne Umlaute, gilt für Webseite, eigenes WLAN und HeatNexus |

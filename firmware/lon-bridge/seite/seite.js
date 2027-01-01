@@ -1,0 +1,232 @@
+const sprache=navigator.language.slice(0,2),t=T[sprache]||T.en,$=id=>document.getElementById(id);
+document.documentElement.lang=T[sprache]?sprache:"en";
+for(const e of document.querySelectorAll("[data-t]"))e.textContent=t[e.dataset.t];
+const mit=(text,werte)=>text.replace(/\{(\w)\}/g,(_,k)=>werte[k]);
+const ANLEITUNG="https://xicetea.github.io/HeatNexus/lon-bridge/anleitung#sicherheit";
+
+/* Die Stellen 7 bis 10 der Programmkennung sind die Geräteklasse. Was hier fehlt, behält seine Nummer. */
+const KESSEL={1203:"JetWIN",1403:"BioWIN",1404:"SilvaWIN",1407:"FireWIN",1409:"LogWIN","140A":"VarioWIN","140B":"BioWIN XL","140C":"BioWIN 2",
+  1414:"PuroWIN",1415:"BioWIN 2",1416:"AeroWIN",1417:"AeroWIN EVO",2009:"LogWIN 2",2016:"AeroWIN Deluxe",2101:"Infinity PLUS",2102:"Infinity PLUS"};
+const ANDERE={"1C01":t.heizkreis,"1D01":t.heizkreis,1202:"ZSP",1903:"InfoWIN Touch",2201:"InfoWIN Touch",2202:"InfoWIN Touch",2203:"InfoWIN+"};
+function geraete(s){
+  const liste=s.geraete.map(g=>{const k=g.programm.slice(6,10),kessel=KESSEL[k];return{nr:g.knoten,name:kessel||ANDERE[k]||t.geraet,rang:kessel?0:ANDERE[k]?1:2}});
+  return liste.sort((a,b)=>a.rang-b.rang||a.nr-b.nr);
+}
+
+/* --- Aufrufe --- */
+
+let vergeht;
+function melden(text,sekunden){
+  clearTimeout(vergeht);$("meldung").textContent=text;
+  if(sekunden)vergeht=setTimeout(()=>melden(""),sekunden*1000);
+}
+async function rufen(pfad,rumpf){
+  const antwort=await fetch(pfad,rumpf===undefined?{}:{method:"POST",headers:{"X-HeatNexus":"1"},body:rumpf});
+  if(!antwort.ok)throw new Error(antwort.status);
+  return antwort;
+}
+const versuchen=tun=>async e=>{e?.preventDefault?.();try{await tun(e)}catch{melden(t.fehlt)}};
+const grund=texte=>f=>melden(texte[f.message]||t.fehlt);
+/* fetch nennt beim Senden keinen Fortschritt. */
+const hochladen=(pfad,datei,fortschritt)=>new Promise((gut,schlecht)=>{
+  const x=new XMLHttpRequest();x.open("POST",pfad);x.setRequestHeader("X-HeatNexus","1");
+  x.upload.onprogress=e=>fortschritt(Math.floor(100*e.loaded/e.total));
+  x.onload=()=>x.status===200?gut():schlecht(new Error(x.status));x.onerror=()=>schlecht(new Error("weg"));x.send(datei);
+});
+function fragen(titel,text,taste){
+  const d=$("frage");d.querySelector("h2").textContent=titel;d.querySelector("p").textContent=text;d.querySelector("[value=ja]").textContent=taste;
+  d.returnValue="";d.showModal();
+  return new Promise(r=>{d.onclose=()=>r(d.returnValue==="ja")});
+}
+
+/* --- Zustand --- */
+
+const zeit=s=>s>90?Math.ceil(s/60)+" min":s+" s";
+const dauer=s=>s<3600?Math.floor(s/60)+" min":s<86400?Math.floor(s/3600)+" h":Math.floor(s/86400)+" "+(s<172800?t.tag:t.tage);
+const signal=s=>s>=-67?"gut":s>=-75?"mittel":"schwach";
+/* Ein abgezogenes Kabel ändert am Sender nichts; im Betrieb ist es auf einem Bus aber nie so lange still. */
+const STILLE=180;
+const gesperrt=s=>s.sender==="belegt"||s.sender==="stoerung";
+const TON={frei:"gut",hoert:"akzent",aus:"leise",still:"warnung",bitrate:"warnung",belegt:"fehler",stoerung:"fehler"};
+const ZEICHEN={gut:"✓",akzent:"…",leise:"–",warnung:"!",fehler:"!"};
+
+/* Was am meisten zählt, steht oben: erst das Netz, dann der Sender, dann HeatNexus. */
+function gesamt(s){
+  if(!s.wlan.verbunden)return["warnung",t.z_heimnetz,wlantext(s).text];
+  if(s.sender==="frei"&&s.stille>STILLE)return["warnung",t.z_still,t.z_still_text];
+  if(s.sender!=="frei")return[TON[s.sender],mit(t["z_"+s.sender],{z:zeit(s.wartet)}),t["z_"+s.sender+"_text"]];
+  return s.heatnexus?["gut",t.z_gut,t.z_gut_text]:["warnung",t.z_getrennt,t.z_getrennt_text];
+}
+function lage(ton,titel,text,taste){
+  const e=$("lage");e.style.setProperty("--ton",`var(--${ton})`);
+  setzen(e.querySelector(".punkt"),ZEICHEN[ton]);setzen(e.querySelector("h2"),titel);setzen(e.querySelector("p"),text);e.querySelector("button").hidden=!taste;
+}
+/* Nur Geändertes schreiben, sonst läse ein Vorleseprogramm den Zustand alle drei Sekunden vor. */
+function setzen(e,text){if(e.textContent!==String(text))e.textContent=text}
+
+/* --- WLAN --- */
+
+let gewollt="",adressen=false;
+/* Ergebnis der letzten Probe; ohne Probe, wie es um das gespeicherte WLAN steht. */
+function wlantext(s){
+  const w=s.wlan,probe=w.probe==="laeuft"||w.probe==="gelungen"&&w.verbunden||w.probe==="gescheitert"&&(!w.verbunden||gewollt===w.probeName);
+  const art=probe?(w.probe==="gescheitert"?w.probeGrund:w.probe):w.verbunden&&w.name?"verbunden":w.eingerichtet?w.grund||"laeuft":"keins";
+  return{art,text:mit(t["w_"+art]||t.w_abgelehnt,{n:probe?w.probeName:w.name})};
+}
+function wlan(s){
+  const{art,text}=wlantext(s),p=$("wlanlage"),a=$("adressen"),fehler=!["keins","verbunden","gelungen","laeuft"].includes(art);
+  setzen(p,art==="gelungen"?mit(t.w_verbunden,{n:s.wlan.probeName}):text);
+  p.style.color=fehler?"var(--fehler)":"";
+  $("verbinden").disabled=art==="laeuft";
+  if(art!=="gelungen")adressen=false;
+  else if(!adressen){
+    adressen=true;a.textContent=text;
+    for(const ort of[s.name+".local",s.adresse]){const l=document.createElement("a");l.href=l.textContent="http://"+ort;a.append(document.createElement("br"),l)}
+    $("schluessel").value="";
+  }
+  a.hidden=art!=="gelungen";
+}
+async function netzesuchen(){
+  const n=$("netz"),vorher=n.value;$("netzsuche").disabled=true;n.replaceChildren(new Option(t.wlan_sucht,""));
+  let liste=[];
+  try{liste=await(await rufen("/api/netze")).json()}catch{}
+  n.replaceChildren(new Option(t.wlan_waehlen,""),...liste.map(x=>new Option(x,"n"+x)),new Option(t.wlan_anderes,"a"));
+  n.value=[...n.options].some(o=>o.value===vorher)?vorher:liste.length?"":"a";
+  $("netzsuche").disabled=false;anderes();
+}
+/* Davor ein Buchstabe, damit kein Netzname mit der Wahl „Anderer Name“ verwechselt wird. */
+function anderes(){$("anderes").hidden=$("netz").value!=="a"}
+
+/* --- Einrichtung --- */
+
+function schritt(id,fertig,jetzt,stand){
+  const e=$(id);e.classList.toggle("fertig",fertig);e.classList.toggle("jetzt",jetzt);
+  setzen(e.querySelector(".nr"),fertig?"✓":{"s-wlan":1,"s-heizung":2,"s-heatnexus":3}[id]);setzen(e.querySelector(".stand"),stand);
+}
+function einrichten(s){
+  const netz=s.wlan.eingerichtet&&s.wlan.verbunden,frei=s.sender==="frei",kessel=geraete(s).find(g=>!g.rang)?.name;
+  schritt("s-wlan",netz,!netz,netz?s.wlan.name:"");
+  schritt("s-heizung",netz&&frei,netz&&!frei,frei?kessel||t.sender_an:"");
+  schritt("s-heatnexus",false,netz&&frei,netz&&frei?t.koppeln_wartet:"");
+  const p=$("heizung-text"),aus=s.sender==="aus",stumm=aus&&!s.rahmen,warnung=!aus&&s.sender!=="hoert";
+  const text=stumm?t.heizung_stumm:aus?t.heizung_bereit:s.sender==="hoert"?mit(t.heizung_hoert,{z:zeit(s.wartet)}):frei?"":t["z_"+s.sender]+". "+t["z_"+s.sender+"_text"];
+  if(p.dataset.text!==text){
+    p.dataset.text=p.textContent=text;p.style.color=warnung?`var(--${TON[s.sender]})`:"";
+    if(aus||s.sender==="still"){const a=document.createElement("a");a.href=ANLEITUNG;a.target="_blank";a.rel="noreferrer";a.textContent=t.heizung_anleitung;p.append(document.createElement("br"),a)}
+  }
+  $("heizung-nutzen").hidden=!aus||stumm;
+  $("heizung-ein").hidden=!(aus&&!stumm||gesperrt(s));
+}
+
+/* --- Betrieb --- */
+
+function zeilen(s){
+  const w=[["v_rahmen",s.rahmen],["v_fehler",s.fehler],["v_gesendet",s.gesendet],["v_fristen",s.fristen],
+    ["v_signal",s.wlan.verbunden&&s.signal?s.signal+" dBm":"–"],["v_adresse",s.adresse||"–"],["v_laeuft",dauer(s.laeuft)],["v_start",t["s_"+s.neustart]]];
+  paare($("werte"),w.map(([n,x])=>["dt",t[n],"dd",x]),"div");
+}
+function paare(ziel,liste,art){
+  ziel.replaceChildren(...liste.map(([a,x,b,y])=>{const z=document.createElement(art),m=document.createElement(a),n=document.createElement(b);m.textContent=x;n.textContent=y;z.append(m,n);return z}));
+}
+let heimnetz=null;
+function betrieb(s){
+  const[ton,titel,text]=gesamt(s);
+  /* Ohne Heimnetz ist das WLAN das Nächste, aber nur einmal: Wer es zuklappt, will es zu haben. */
+  if(heimnetz!==s.wlan.verbunden){heimnetz=s.wlan.verbunden;if(!heimnetz)$("zeile-wlan").open=true}
+  lage(ton,titel,text,s.wlan.verbunden&&(s.sender==="aus"||gesperrt(s)));
+  const schwach=s.wlan.verbunden&&s.signal&&signal(s.signal)==="schwach",hinweis=s.neustart==="unterspannung"?t.unterspannung:schwach?t.wlan_schwach_rat:"";
+  $("hinweis").hidden=!hinweis;setzen($("hinweis"),hinweis);
+  paare($("geraete"),geraete(s).map(g=>["b",g.name,"span",mit(t.nummer,{n:g.nr})]),"li");
+  $("geraete").hidden=!s.geraete.length;$("keine").hidden=!!s.geraete.length;
+  $("suchen").hidden=s.sender!=="frei";$("suchen").disabled=s.sucht;setzen($("suchen"),s.sucht?t.geraete_sucht:t.geraete_suchen);
+}
+function einstellungen(s){
+  setzen($("wert-wlan"),s.wlan.verbunden?s.wlan.name+(s.signal?" · "+t["wlan_"+signal(s.signal)]:""):"–");
+  setzen($("wert-sender"),s.sender==="aus"?t.sender_ab:s.sender==="hoert"?mit(t.sender_wartet,{z:zeit(s.wartet)}):gesperrt(s)?t.sender_gesperrt:t.sender_an);
+  setzen($("wert-firmware"),s.fassung);
+  setzen($("schalter"),ein?t.sender_aus:t.sender_ein);
+  zeilen(s);
+}
+
+/* --- Ablauf --- */
+
+let ein=false,start=0,ausfaelle=0,name="",fassung="",vorUpdate="",gesucht=false,fertig=null;
+function zeigen(s){
+  name=s.name;fassung=s.fassung;ein=s.sender!=="aus"&&!gesperrt(s);
+  /* Die Laufzeit allein verriete einen Neustart kurz nach dem vorigen nicht. */
+  const seit=Date.now()/1000-s.laeuft;
+  if(start&&seit-start>5){if(vorUpdate)melden(mit(s.fassung===vorUpdate?t.firmware_alt:t.firmware_neu,{v:s.fassung}),8);else melden("");vorUpdate=""}
+  if(!start||seit-start>5)start=seit;
+  if(fertig===false&&s.gekoppelt)melden(t.fertig,8);
+  if(fertig!==s.gekoppelt){
+    fertig=s.gekoppelt;
+    document.body.classList.toggle("einrichtung",!fertig);$("einrichten").hidden=fertig;$("betrieb").hidden=!fertig;$("einstellungen").hidden=false;
+    $(fertig?"platz-liste":"platz-schritt").append($("wlan"));$("wlan").hidden=false;
+  }
+  $("werk").hidden=!fertig&&!s.wlan.eingerichtet;
+  setzen($("name"),"LON-Bridge "+s.name.slice(-4));
+  wlan(s);einstellungen(s);
+  if(fertig)betrieb(s);else einrichten(s);
+  /* Nach dem ersten Einschalten zeigt eine Suche, ob die Heizung antwortet. */
+  if(!fertig&&!gesucht&&s.sender==="frei"&&!s.geraete.length){gesucht=true;rufen("/api/suchen","").catch(()=>{})}
+}
+const auffrischen=async()=>zeigen(await(await rufen("/api/stand")).json());
+async function laufend(){
+  try{await auffrischen();if(ausfaelle>=5&&$("meldung").textContent===t.weg)melden("");ausfaelle=0}
+  catch{if(++ausfaelle>=5){if(fertig)lage("fehler",t.weg,t.z_weg_text);if(!fertig&&!$("meldung").textContent)melden(t.weg)}}
+  setTimeout(laufend,3000);
+}
+
+/* --- Bedienung --- */
+
+const schalten=an=>versuchen(async()=>{await rufen("/api/sender",JSON.stringify({ein:an}));await auffrischen()});
+$("schalter").onclick=e=>schalten(!ein)(e);
+$("heizung-ein").onclick=$("lage").querySelector("button").onclick=schalten(true);
+$("suchen").onclick=versuchen(async()=>{await rufen("/api/suchen","");await auffrischen()});
+$("netz").onchange=()=>{anderes();($("anderes").hidden?$("schluessel"):$("ssid")).focus()};
+$("netzsuche").onclick=netzesuchen;
+$("sehen").onchange=e=>{$("schluessel").type=e.target.checked?"text":"password"};
+$("wlan").onsubmit=versuchen(async()=>{
+  const wahl=$("netz").value,ssid=wahl==="a"?$("ssid").value:wahl.slice(1);
+  if(!ssid)return(wahl==="a"?$("ssid"):$("netz")).focus();
+  gewollt=ssid;
+  try{await rufen("/api/wlan",JSON.stringify({ssid,passwort:$("schluessel").value}));melden("");await auffrischen()}
+  catch(f){grund({400:mit(t.w_passwort,{n:ssid}),409:mit(t.w_laeuft,{n:ssid})})(f)}
+});
+$("zugang").onsubmit=versuchen(async e=>{
+  const f=e.target;if(f.neu.value!==f.nochmal.value)return melden(t.passwort_ungleich);
+  try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));f.reset();melden(t.passwort_gespeichert)}catch(x){grund({400:t.passwort_ungueltig})(x)}
+});
+$("sichern").onclick=versuchen(async()=>{
+  const inhalt=await(await rufen("/api/sichern",JSON.stringify({passwoerter:$("geheim").checked}))).text(),a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([inhalt],{type:"application/json"}));a.download=name+"-sicherung.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+});
+const ART="heatnexus-lon-sicherung";
+let sicherung;
+async function wiederherstellen(passwort){
+  try{await rufen("/api/wiederherstellen",JSON.stringify({sicherung,passwort}));$("oeffnen").reset();$("oeffnen").hidden=true;melden(t.startet)}
+  catch(f){grund({400:t.zurueck_ungueltig,403:t.oeffnen_falsch})(f)}
+}
+$("zurueck").onclick=()=>$("sicherung").click();
+$("sicherung").onchange=versuchen(async e=>{
+  const d=e.target.files[0];if(!d)return;
+  const inhalt=await d.text();e.target.value="";$("oeffnen").hidden=true;melden("");
+  try{sicherung=JSON.parse(inhalt)}catch{sicherung=null}
+  if(sicherung?.art!==ART)return melden(t.zurueck_ungueltig);
+  if(sicherung.geheim){$("oeffnen").hidden=false;$("oeffnen").passwort.focus()}
+  else if(await fragen(t.zurueck_frage,t.zurueck_folge,t.zurueck))await wiederherstellen();
+});
+$("oeffnen").onsubmit=versuchen(e=>wiederherstellen(e.target.passwort.value));
+$("firmware").onclick=()=>$("datei").click();
+$("datei").onchange=versuchen(async e=>{
+  const d=e.target.files[0];if(!d)return;
+  e.target.value="";$("firmware").disabled=true;
+  try{await hochladen("/api/firmware",d,p=>melden(mit(t.firmware_laedt,{p})));vorUpdate=fassung;melden(t.startet)}
+  catch(f){melden(t["firmware_"+f.message]||t.fehlt)}
+  finally{$("firmware").disabled=false}
+});
+$("diagnose").onclick=()=>{location.href="/api/diagnose"};
+$("neustart").onclick=versuchen(async()=>{await rufen("/api/neustart","");melden(t.startet)});
+$("werk").onclick=versuchen(async()=>{if(await fragen(t.werk_frage,t.werk_folge,t.werk)){await rufen("/api/zuruecksetzen","");melden(t.startet)}});
+laufend().then(netzesuchen);

@@ -98,7 +98,12 @@ def packen(aus: Path, baue: dict[str, Path], fassung: str, stand: str) -> list[s
 
 def _juengste_quelle() -> float:
     """Zeit der letzten Änderung am Quelltext; ein älterer Bau gehörte nicht zum genannten Commit."""
-    quellen = [*HIER.glob("main/*"), *HIER.glob("components/**/*"), *HIER.glob("sdkconfig.*")]
+    quellen = [
+        *HIER.glob("main/*"),
+        *HIER.glob("seite/**/*"),
+        *HIER.glob("components/**/*"),
+        *HIER.glob("sdkconfig.*"),
+    ]
     quellen += [HIER / name for name in ("CMakeLists.txt", "partitions.csv", "version.txt")]
     return max(q.stat().st_mtime for q in quellen if q.is_file())
 

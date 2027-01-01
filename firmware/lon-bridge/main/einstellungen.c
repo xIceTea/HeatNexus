@@ -105,12 +105,13 @@ sender_stand einstellungen_sender(void)
 {
     uint8_t b = 0;
     nvs_get_u8(s_nvs, "sender", &b);
-    return (sender_stand){.ein = b & 1, .bewaehrt = b & 2, .belegt = b & 4, .stoerung = b & 8};
+    return (sender_stand){.ein = b & 1, .bewaehrt = b & 2, .belegt = b & 4, .stoerung = b & 8,
+                          .gekoppelt = b & 16};
 }
 
 bool einstellungen_sender_setzen(sender_stand s)
 {
-    uint8_t b = (uint8_t)(s.ein | s.bewaehrt << 1 | s.belegt << 2 | s.stoerung << 3);
+    uint8_t b = (uint8_t)(s.ein | s.bewaehrt << 1 | s.belegt << 2 | s.stoerung << 3 | s.gekoppelt << 4);
     return nvs_set_u8(s_nvs, "sender", b) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
 }
 

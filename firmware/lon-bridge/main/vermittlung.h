@@ -5,8 +5,9 @@
 typedef struct {
     lon_sender sender;
     uint32_t wartet_s;           /* restliche Zeit des Mithörens */
+    uint32_t still_s;            /* so lange kam vom Bus kein gültiger Rahmen */
     lon_zaehler zaehler;
-    bool angemeldet;
+    bool angemeldet, gekoppelt;  /* HeatNexus: jetzt und überhaupt schon einmal */
     bool sucht;
 } vermittlung_stand;
 

@@ -108,8 +108,8 @@ static void bus(ausgabe *a)
     const lon_zaehler *z = &v.zaehler;
     zeile(a, "\n[Bus]");
     zeile(a, "Sender: %s, noch %lu s", SENDER[v.sender], (unsigned long)v.wartet_s);
-    zeile(a, "HeatNexus verbunden: %s", ja(v.angemeldet));
-    zeile(a, "Empfangen: %lu", (unsigned long)z->rahmen);
+    zeile(a, "HeatNexus verbunden: %s, gekoppelt: %s", ja(v.angemeldet), ja(v.gekoppelt));
+    zeile(a, "Empfangen: %lu, zuletzt vor %lu s", (unsigned long)z->rahmen, (unsigned long)v.still_s);
     zeile(a, "Falsche Prüfsumme: %lu", (unsigned long)z->pruefsumme);
     zeile(a, "Gestört: %lu", (unsigned long)z->gestoert);
     zeile(a, "Mit 78 kbit/s: %lu", (unsigned long)z->andere_rate);

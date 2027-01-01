@@ -1,0 +1,58 @@
+header{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.zeichen{width:36px;height:36px;flex:none}.zeichen .knoten{fill:var(--grund)}
+h1{font-size:20px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:0}small{font-size:13px;color:var(--leise)}
+.heat,.nexus{-webkit-background-clip:text;background-clip:text;color:transparent}
+.heat{background-image:linear-gradient(90deg,#f7a83b,#ef5530)}.nexus{background-image:linear-gradient(90deg,#2fa8dc,#3bb4f2)}
+h2{font-size:17px;font-weight:600;margin:0}
+p{margin:0;color:var(--leise)}p a{color:var(--akzent);overflow-wrap:anywhere}
+section{background:var(--karte);border-radius:16px;padding:16px;margin-bottom:12px}
+
+/* Felder und Tasten */
+input,select,button{font:inherit;width:100%;min-height:46px;border-radius:10px;padding:8px 14px;color:inherit}
+input,select{font-size:16px;border:1px solid var(--linie);background:var(--flaeche)}
+button{border:0;background:var(--flaeche);font-weight:600;cursor:pointer}button:hover{background:var(--linie)}
+button.haupt{background:var(--akzent);color:var(--auf)}
+button.leicht{background:none;color:var(--akzent)}button.leicht:hover{background:var(--flaeche)}
+form>button.leicht{margin-top:4px}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+label{display:block}label>span{display:block;margin-bottom:4px;font-size:13px;color:var(--leise)}
+.haken{display:flex;align-items:center;gap:10px;min-height:44px}.haken>span{margin:0;font-size:inherit}
+.haken input{width:20px;min-height:20px;height:20px;margin:0;flex:none;accent-color:var(--akzent)}
+form>*+*,.inhalt>*+*{margin-top:12px}
+.paar{display:flex;gap:8px}
+
+/* Einrichtung: ein Schritt ist offen, die anderen zeigen nur ihren Stand. */
+.schritt{display:grid;grid-template-columns:30px 1fr auto;gap:0 12px;align-items:center}
+.nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche);color:var(--leise);font-weight:600}
+.schritt>.inhalt{grid-column:1/-1;display:none;margin-top:14px}.schritt>#adressen{grid-column:1/-1;margin-top:14px}
+.schritt .stand{color:var(--leise);font-size:13px;text-align:right;overflow-wrap:anywhere}
+.schritt:not(.jetzt):not(.fertig) h2{color:var(--leise)}
+.jetzt>.nr{background:var(--akzent);color:var(--auf)}.jetzt>.inhalt{display:block}
+.fertig>.nr{background:color-mix(in srgb,var(--gut) 14%,transparent);color:var(--gut)}
+#heizung-text[data-ton]{color:var(--text)}
+
+/* Betrieb */
+#lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;--ton:var(--leise)}
+#lage>button{grid-column:1/-1;margin-top:10px}
+.punkt{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--ton);background:color-mix(in srgb,var(--ton) 14%,transparent)}
+#hinweis{padding:0 16px;margin-bottom:12px}
+ul{list-style:none;margin:8px 0 0;padding:0}li,dl>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--flaeche)}li:first-child,dl>div:first-child{border-top:0}
+li span,dt{color:var(--leise)}li b{font-weight:600}
+#keine{margin-top:8px}#suchen{margin-top:8px}
+.liste{padding:4px 16px}
+details+details{border-top:1px solid var(--flaeche)}
+summary{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;list-style:none;font-weight:600}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 3px 0 0;border:solid var(--leise);border-width:0 2px 2px 0;transform:rotate(45deg)}
+[open]>summary::after{margin-top:4px;transform:rotate(225deg)}
+.wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right;overflow-wrap:anywhere}summary:not(:has(.wert))::after{margin-left:auto}
+details[open]{padding-bottom:16px}details>*+*{margin-top:12px}details>summary+*{margin-top:0}
+.einrichtung .nur-betrieb{display:none}
+.einrichtung .nur-betrieb+details:not(.nur-betrieb){border-top:0}
+dl{margin:0;font-variant-numeric:tabular-nums}dd{margin:0;text-align:right;font-weight:600}
+#werk{background:none;color:var(--fehler);margin:12px 0 24px}#werk:hover{background:var(--flaeche)}
+
+#meldung{position:sticky;top:8px;z-index:1;border-radius:12px;padding:12px 16px;margin-bottom:12px;text-align:center;font-weight:600;background:var(--text);color:var(--grund)}
+#meldung:empty{display:none}
+dialog{border:0;border-radius:16px;padding:20px;width:min(400px,calc(100vw - 32px));background:var(--karte);color:var(--text)}
+dialog::backdrop{background:#0000008c}
