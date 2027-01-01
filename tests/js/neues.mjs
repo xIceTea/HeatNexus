@@ -133,7 +133,9 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
   const anlage = { liest_ein: true, stoerungen: [] };
   pruefen(s.element._stoerungsstufe(anlage) === "liest", "Einlesen: noch kein „Anlage in Ordnung“", null);
   pruefen(s.element._stoerungsstufe({ stoerungen: [] }) === "ok", "Einlesen: eine fertige Anlage bleibt in Ordnung", null);
+  s.stand.eintraege[0].einlesen = { n: 2, gesamt: 5 };
   await s.ablaufen();
+  pruefen(zeile(s).textContent.endsWith("Gerät 2 von 5"), "Einlesen: nennt das Gerät, das gerade gelesen wird", zeile(s).textContent);
   pruefen(Boolean(zeile(s)) && s.abstand.every((ms) => ms === 10000), "Einlesen: fragt im vorhandenen Abstand nach", s.abstand);
   s.gerufen.length = 0;
   s.stand = antwort({ start: "offen" });

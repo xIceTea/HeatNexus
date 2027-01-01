@@ -53,7 +53,7 @@ from .einstellungen_felder import (
     steuerungsfelder,
     texte_laden,
 )
-from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
+from .einstellungen_neu import einlesestand, erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
 from .erkennungsstand import laufzeitdaten, systems
@@ -147,6 +147,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "steuerungen": steuerungen,
                 "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(entry, verbunden),
+                "einlesen": einlesestand(entry),
                 "vorschlaege": await vorschlaege(hass, entry, felder, ignoriert) if punkte else [],
             }
         )

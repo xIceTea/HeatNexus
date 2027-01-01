@@ -81,6 +81,17 @@ def _liest_erstmals_ein(entry: ConfigEntry, daten: dict[str, Any]) -> bool:
     return any(getattr(koordinator(entry, h), "last_update_success", False) for h in offen)
 
 
+def einlesestand(entry: ConfigEntry) -> dict[str, int] | None:
+    """Das wievielte Gerät ein laufendes erstes Einlesen gerade liest; ohne diesen Stand `None`."""
+    daten = laufzeitdaten(entry) or {}
+    for host in sorted(daten.get("einlesen_offen", set()) & daten.get("ersteinlesen", set())):
+        if stand := getattr(
+            getattr(koordinator(entry, host), "client", None), "einlesen_geraet", None
+        ):
+            return {"n": stand[0], "gesamt": stand[1]}
+    return None
+
+
 def erster_start(entry: ConfigEntry, verbunden: bool) -> str | None:
     """Ob die Karte „Erster Start“ zu zeigen ist (`offen`) oder noch auf das Einlesen wartet.
 

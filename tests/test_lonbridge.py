@@ -641,6 +641,24 @@ async def test_jede_fassung_wird_ohne_luecke_gelesen(bruecke, klasse, fehlt):
     assert max((kessel.count(bytes((0x0B, 0x02, n))) for n in fehlt), default=0) <= 1
 
 
+async def test_das_einlesen_zaehlt_die_geraete_mit(bruecke, monkeypatch):
+    server, client = bruecke
+    c = client()
+    gesehen, lesen = [], c._ebene
+
+    async def mitlesen(*args):
+        gesehen.append(c.einlesen_geraet)
+        return await lesen(*args)
+
+    monkeypatch.setattr(c, "_ebene", mitlesen)
+    await c.async_init_basic()
+    await c.async_init()
+    zahlen = [stand for stand in gesehen if stand]
+    assert zahlen == sorted(zahlen) and len(set(zahlen)) > 1
+    assert {gesamt for _, gesamt in zahlen} == {len(server.bus.knoten())}
+    assert c.einlesen_geraet is None
+
+
 async def test_das_einlesen_fragt_nichts_doppelt(bruecke):
     server, client = bruecke
     c = client(**UMFAENGE["alles"])

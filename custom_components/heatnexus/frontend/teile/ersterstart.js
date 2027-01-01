@@ -64,6 +64,11 @@ export const ErsterStartMixin = (Basis) =>
       const zeile = knoten("div", "es-streifen erster-start-laedt");
       zeile.append(knoten("span", "es-dreher"), knoten("span", "", this._t("HeatNexus liest die Anlage ein. Das dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger.")));
       zeile.setAttribute("role", "status");
+      const stand = zeile.appendChild(knoten("b", "es-stand"));
+      this._bindungen.push(() => {
+        const { einlesen } = ((this._neues && this._neues.eintraege) || []).find((eintrag) => eintrag.erster_start === "liest_ein") || {};
+        stand.textContent = einlesen ? this._tMit("Gerät {n} von {gesamt}", einlesen) : "";
+      });
       return zeile;
     }
 
