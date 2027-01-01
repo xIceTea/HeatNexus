@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ page.lang | default: 'de' }}" data-theme="hell">
+<html lang="de" data-theme="hell">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,6 +22,7 @@ einer Änderung tagelang die alte Datei aus.
 {% endcomment %}
 {% assign stand = site.time | date: '%s' %}
 <link rel="stylesheet" href="{{ '/assets/css/heatnexus.css' | relative_url }}?{{ stand }}">
+{% if page.start %}<link rel="stylesheet" href="{{ '/assets/css/start.css' | relative_url }}?{{ stand }}">{% endif %}
 <meta property="og:title" content="{{ page.titel | default: site.title }}">
 <meta property="og:description" content="{{ page.beschreibung | default: site.description }}">
 <meta property="og:image" content="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/banner.png?v=3">
@@ -29,93 +30,53 @@ einer Änderung tagelang die alte Datei aus.
 <meta property="og:image:height" content="800">
 <meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
+<body{% if page.start %} class="startseite"{% endif %}>
 
-<a class="zum-inhalt" href="#inhalt">{% if page.lang == 'en' %}Skip to content{% else %}Zum Inhalt{% endif %}</a>
-{% assign anleitung = '/ANLEITUNG' | relative_url %}
+<a class="zum-inhalt" href="#inhalt">Zum Inhalt</a>
 
 <header class="kopf">
   <div class="kopf-innen">
   <a class="marke" href="{{ '/' | relative_url }}">
-    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/icon.png?v=2" alt="" width="26" height="26">
+    <img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/icon.png?v=2" alt="" width="28" height="28">
     <span>HeatNexus</span>
   </a>
-  {% comment %}
-  `data-deckt` sagt, welche Abschnitte ein Punkt der Kopfzeile vertritt. Ohne
-  das bliebe die Zeile in „Fehlersuche" oder „Karte" ohne Markierung.
-  {% endcomment %}
-  {% if page.lang == 'en' %}
-  <nav class="wege" aria-label="Main sections">
-    <a href="{{ '/lon-bridge/en/' | relative_url }}">LON bridge</a>
-    <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.en.md">HeatNexus</a>
-    <a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
-  </nav>
-  {% elsif page.anleitung != true and page.lonbridge != true %}
-  <nav class="wege" aria-label="Hauptbereiche">
-    <a href="#funktionen">Funktionen</a>
-    <a href="#anlagen">Unterstützte Anlagen</a>
-    <a href="#installation">Installation</a>
-    <a href="{{ anleitung }}">Anleitung</a>
-    <a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
-  </nav>
-  {% else %}
-  <nav class="wege" aria-label="Hauptbereiche">
-    <a href="{{ '/' | relative_url }}">Start</a>
-    <a href="{{ anleitung }}#einrichtung" data-deckt="einrichtung fehlersuche">Einrichtung</a>
-    <a href="{{ anleitung }}#oberflaeche" data-deckt="oberflaeche karte vorlagen">Oberfläche</a>
-    <a href="{{ anleitung }}#automatik" data-deckt="automatik">Automatik</a>
-    <a href="{{ anleitung }}#regelung" data-deckt="regelung">Regelung</a>
-    <a href="{{ anleitung }}#datenpunkte" data-deckt="datenpunkte aufzaehlungen geraeteschnittstelle">Datenpunkte</a>
-    <a href="{{ anleitung }}#aufbau" data-deckt="aufbau">Aufbau</a>
-    <a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
-  </nav>
-  {% endif %}
-  <button class="ton" type="button"{% if page.lang == 'en' %} aria-label="Turn on light mode" title="Light or dark" data-hell="Turn on light mode" data-dunkel="Turn on dark mode"{% else %} aria-label="Helle Darstellung einschalten" title="Hell oder dunkel"{% endif %}>
+  <nav class="wege" aria-label="Hauptmenü">{% include wege.html %}</nav>
+  <button class="ton" type="button" aria-label="Helle Darstellung einschalten" title="Hell oder dunkel">
     <svg class="sonne" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
     <svg class="mond" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg>
   </button>
-  <a class="taste voll klein" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&amp;repository=HeatNexus&amp;category=integration">{% if page.lang == 'en' %}Open in the Marketplace{% else %}Im Marketplace öffnen{% endif %}</a>
+  <details class="menue">
+    <summary>Menü</summary>
+    <nav aria-label="Hauptmenü">{% include wege.html %}</nav>
+  </details>
+  {% if page.start %}<a class="taste voll klein" href="#installation">Installieren</a>{% endif %}
   </div>
 </header>
 
-{% comment %}
-Die Verzweigung hängt an `page.anleitung`, nicht am Umkehrschluss „nicht die
-Startseite": Der Baum führt fest verdrahtete Anker der Anleitung, und die
-rechte Spalte lebt von deren Abschnitten. Eine dritte Seite bekäme sonst
-stillschweigend die falsche Navigation.
-{% endcomment %}
-{% if page.lonbridge %}
-  <main class="text" id="inhalt">
-    <div class="baum">{% include baum_lon.html %}</div>
-    <article class="aufsatz">
-      {{ content }}
-    </article>
-    <aside class="inhalt" id="wegweiser" aria-label="{% if page.lang == 'en' %}On this page{% else %}Auf dieser Seite{% endif %}"></aside>
-  </main>
-{% elsif page.anleitung %}
-  <main class="text" id="inhalt">
-    {% comment %}
-    Die Markierung im Baum setzt `wegweiser.js` beim Scrollen, nicht das
-    Template.
-    {% endcomment %}
-    <div class="baum">{% include baum.html %}</div>
-    <article class="aufsatz">
-      {{ content }}
-    </article>
-    <aside class="inhalt" id="wegweiser" aria-label="In diesem Abschnitt"></aside>
-  </main>
-{% else %}
-  {% comment %}
-  Auf schmalen Geräten sind die Reiter der Kopfzeile ausgeblendet. Ohne diese
-  Leiste hätte die Startseite dort keinen Weg in die Anleitung.
-  {% endcomment %}
-  <main class="start" id="inhalt">
-    <div class="baum nur-schmal">{% include baum.html %}</div>
+{% if page.anleitung %}
+<main class="text">
+  <div class="baum">{% include baum.html %}</div>
+  {% comment %} Am Handy steht dieselbe Gliederung zum Aufklappen über dem Text. {% endcomment %}
+  <details class="klappe kapitel">
+    <summary>Alle Kapitel</summary>
+    {% include baum.html %}
+  </details>
+  {% comment %} Füllt `wegweiser.js` mit den Überschriften der Seite. {% endcomment %}
+  <details class="klappe inhalt" id="wegweiser" hidden>
+    <summary>Auf dieser Seite</summary>
+  </details>
+  <article class="aufsatz" id="inhalt">
     {{ content }}
-  </main>
+    {% include weiter.html %}
+  </article>
+</main>
+{% else %}
+<main class="start" id="inhalt">
+  {{ content }}
+</main>
 {% endif %}
 
-<a class="hoch" href="#inhalt" {% if page.lang == 'en' %}title="Back to top" aria-label="Back to top"{% else %}title="Nach oben" aria-label="Nach oben"{% endif %}>
+<a class="hoch" href="#inhalt" title="Nach oben" aria-label="Nach oben">
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 19V5M6 11l6-6 6 6"/>
@@ -124,34 +85,19 @@ stillschweigend die falsche Navigation.
 
 <footer class="fuss">
   <div class="huelle">
-    {% if page.lang == 'en' %}
-    <p>
-      HeatNexus is a free project with no connection to Windhager Zentralheizung GmbH.
-      Windhager, PuroWIN and BioWIN are trademarks of their respective owners.
-    </p>
-    {% else %}
     <p>
       HeatNexus ist ein freies Projekt ohne Verbindung zur Windhager Zentralheizung GmbH.
       Windhager, PuroWIN und BioWIN sind Marken ihrer jeweiligen Inhaber.
     </p>
     <nav class="fuss-wege" aria-label="Weitere Seiten">
-      <a href="{{ anleitung }}#einrichtung">Einrichtung</a>
-      <a href="{{ anleitung }}#fehlersuche">Fehlersuche</a>
-      <a href="{{ anleitung }}#oberflaeche">Oberfläche</a>
-      <a href="{{ anleitung }}#karte">Karte</a>
-      <a href="{{ anleitung }}#automatik">Automatik</a>
-      <a href="{{ anleitung }}#regelung">Regelung</a>
-      <a href="{{ anleitung }}#vorlagen">Vorlagen und Aktionen</a>
-      <a href="{{ anleitung }}#datenpunkte">Datenpunkte</a>
-      <a href="{{ anleitung }}#aufzaehlungen">Auswahlwerte</a>
-      <a href="{{ anleitung }}#geraeteschnittstelle">Geräteschnittstelle</a>
-      <a href="{{ anleitung }}#aufbau">Aufbau</a>
-      <a href="{{ '/lon-bridge/' | relative_url }}">LON-Bridge</a>
+      <a href="{{ '/ANLEITUNG' | relative_url }}">Anleitung</a>
+      <a href="{{ '/ANLAGEN' | relative_url }}">Unterstützte Anlagen</a>
+      <a href="{{ '/FEHLERSUCHE' | relative_url }}">Fehlersuche</a>
       <a href="https://github.com/xIceTea/HeatNexus/blob/main/CHANGELOG.md">Änderungen</a>
       <a href="https://github.com/xIceTea/HeatNexus/discussions">Diskussionen</a>
+      <a href="https://github.com/xIceTea/HeatNexus/blob/main/CONTRIBUTING.md">Mitwirken</a>
       <a href="https://github.com/xIceTea/HeatNexus/blob/main/LICENSE">GPL-3.0</a>
     </nav>
-    {% endif %}
 
     {% comment %}
     Der Knopf ist nachgebaut statt von buymeacoffee.com geladen: Ein fremdes
@@ -164,12 +110,11 @@ stillschweigend die falsche Navigation.
         <path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16"/>
         <path d="M7 3.5v2M11 3v2.5"/>
       </svg>
-      <span>{% if page.lang == 'en' %}Buy me a coffee{% else %}Kaffee ausgeben{% endif %}</span>
+      <span>Kaffee ausgeben</span>
     </a>
   </div>
 </footer>
 
 <script src="{{ '/assets/js/wegweiser.js' | relative_url }}?{{ stand }}" defer></script>
-{% if page.lonbridge %}<script src="{{ '/assets/js/lon-bridge.js' | relative_url }}?{{ stand }}" defer></script>{% endif %}
 </body>
 </html>

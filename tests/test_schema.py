@@ -1281,6 +1281,29 @@ def test_puffer_kennt_kessel_und_obere_temperatur(karte):
     assert speicher[0]["oben"] == "sensor.tpe"
     assert speicher[0]["toleranz"] > 0
     assert speicher[0]["unten"], "ohne den unteren Fühler fehlt der Bezug der Ladung"
+    assert speicher[0]["kesselpumpen"] == []
+
+
+def test_puffer_ohne_ladepumpe_nennt_jede_kesselpumpe_mit_ihrem_kessel(karte):
+    """An der Infinity-Bauart lädt die Pumpe am Wärmeerzeuger den Puffer."""
+    kessel = [
+        _teil(
+            f"Kessel {nr}",
+            typ,
+            [
+                (f"sensor.kessel_{nr}", "Kesseltemperatur Ist"),
+                (f"sensor.pumpe_{nr}", "Kesselpumpe"),
+            ],
+        )
+        for nr, typ in ((1, 9), (2, 10))
+    ]
+    puffer = _teil("Puffer", 21, [("sensor.tpe", "Puffer oben Temperatur (TPE)")])
+    [speicher] = karte.anlagenschema([*kessel, puffer])["speicher"]
+    assert speicher["laden"] is None
+    assert speicher["kesselpumpen"] == [
+        ["sensor.pumpe_1", "sensor.kessel_1"],
+        ["sensor.pumpe_2", "sensor.kessel_2"],
+    ]
 
 
 # ------------------------------------------------- Schichtung und Zeichnung

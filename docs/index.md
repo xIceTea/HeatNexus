@@ -1,234 +1,62 @@
 ---
 titel: Windhager-Heizungen in Home Assistant
-beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im eigenen Netz, ohne Cloud und ohne Konto.
+beschreibung: HeatNexus zeigt und steuert Windhager-Heizungen in Home Assistant.
+start: true
 ---
-
-{% assign anleitung = '/ANLEITUNG' | relative_url %}
-{% assign hacs = 'https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&amp;repository=HeatNexus&amp;category=integration' %}
-
-<section class="auftakt" markdown="0">
-  <div class="huelle">
-    <h1>Windhager-Heizungen in Home Assistant</h1>
-    <p class="unter">HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser. Alles bleibt im eigenen Netz, ohne Cloud und ohne Konto.</p>
-    <div class="tasten">
-      <a class="taste voll" href="{{ hacs }}">Im Marketplace öffnen</a>
-      <a class="weg" href="#anlagen">Passt meine Anlage?</a>
-    </div>
-    <div class="geraete">
-      <div class="computer"><img class="nur-hell" src="{{ '/assets/bilder/uebersicht-computer-hell.webp' | relative_url }}" alt="Übersicht am Computer: Schaubild der Anlage, Systemstatus, Heizkreis und Warmwasser" width="1280" height="800" loading="lazy">
-<img class="nur-dunkel" src="{{ '/assets/bilder/uebersicht-computer-dunkel.webp' | relative_url }}" alt="Übersicht am Computer: Schaubild der Anlage, Systemstatus, Heizkreis und Warmwasser" width="1280" height="800" loading="lazy"></div>
-      <div class="handy"><img class="nur-hell" src="{{ '/assets/bilder/steuerung-handy-hell.webp' | relative_url }}" alt="Steuerung am Handy: Raumtemperatur, Solltemperatur und Warmwasser" width="390" height="844" loading="lazy">
-<img class="nur-dunkel" src="{{ '/assets/bilder/steuerung-handy-dunkel.webp' | relative_url }}" alt="Steuerung am Handy: Raumtemperatur, Solltemperatur und Warmwasser" width="390" height="844" loading="lazy"></div>
-    </div>
-  </div>
+{::nomarkdown}
+<section class="held"><div class="huelle"><h1>HeatNexus</h1><p>Windhager-Heizungen in Home&nbsp;Assistant</p><div class="tasten"><a class="taste voll" href="#installation">Installieren</a><a class="weg" href="#anlagen">Unterstützte Anlagen</a></div></div><div class="schaubild">{% include bild.html name="schaubild-film" stand="schaubild-stand" breite=1200 hoehe=472 alt="Schaubild einer Anlage mit PuroWIN, Puffer, Heizkreis, Warmwasser und Zirkulation samt Temperaturen" %}</div>
 </section>
-
-<section class="themen" id="funktionen" markdown="0">
-  <div class="huelle">
-    <div class="thema breit" id="oberflaeche">
-      <div class="thema-text">
-        <h2>Die eigene Anlage im Bild</h2>
-        <p>Das Schaubild entsteht aus den Teilen, die an der Steuerung hängen. Es zeigt Temperaturen, laufende Pumpen und wie warm der Puffer ist.</p>
-        <a class="weg" href="{{ anleitung }}#karte">Schaubild als Karte</a>
-      </div>
-      <div class="schaubild nur-breit">
-        <img class="nur-hell" src="{{ '/assets/bilder/schaubild-computer-hell.webp' | relative_url }}" alt="Schaubild einer Anlage mit Kessel, Puffer, Heizkreis, Warmwasser und Zirkulation" width="726" height="233" loading="lazy">
-        <img class="nur-dunkel" src="{{ '/assets/bilder/schaubild-computer-dunkel.webp' | relative_url }}" alt="Schaubild einer Anlage mit Kessel, Puffer, Heizkreis, Warmwasser und Zirkulation" width="726" height="233" loading="lazy">
-      </div>
-      <div class="schaubild nur-schmal-bild">
-        <img class="nur-hell" src="{{ '/assets/bilder/schaubild-handy-hell.webp' | relative_url }}" alt="Schaubild einer Anlage mit Kessel, Puffer, Heizkreis, Warmwasser und Zirkulation" width="358" height="715" loading="lazy">
-        <img class="nur-dunkel" src="{{ '/assets/bilder/schaubild-handy-dunkel.webp' | relative_url }}" alt="Schaubild einer Anlage mit Kessel, Puffer, Heizkreis, Warmwasser und Zirkulation" width="358" height="715" loading="lazy">
-      </div>
-    </div>
-
-    <div class="thema">
-      <div class="thema-text">
-        <h2>Zeitprogramme ändern</h2>
-        <p>Heizung, Warmwasser und Zirkulation laufen nach den Zeitprogrammen der Steuerung. HeatNexus liest und ändert sie.</p>
-        <a class="weg" href="{{ anleitung }}#oberflaeche">Zur Oberfläche</a>
-      </div>
-      <div class="handy"><img class="nur-hell" src="{{ '/assets/bilder/zeitprogramme-handy-hell.webp' | relative_url }}" alt="Zeitprogramm eines Heizkreises am Handy" width="390" height="844" loading="lazy">
-<img class="nur-dunkel" src="{{ '/assets/bilder/zeitprogramme-handy-dunkel.webp' | relative_url }}" alt="Zeitprogramm eines Heizkreises am Handy" width="390" height="844" loading="lazy"></div>
-    </div>
-
-    <div class="thema">
-      <div class="thema-text">
-        <h2>Wartung im Blick behalten</h2>
-        <p>Ascheentleerung, Hauptreinigung und Wartung stehen mit ihrer Restlaufzeit an einer Stelle, der Brennstoff daneben.</p>
-        <a class="weg" href="{{ anleitung }}#auswertung">Zur Auswertung</a>
-      </div>
-      <div class="handy"><img class="nur-hell" src="{{ '/assets/bilder/wartung-handy-hell.webp' | relative_url }}" alt="Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung am Handy" width="390" height="844" loading="lazy">
-<img class="nur-dunkel" src="{{ '/assets/bilder/wartung-handy-dunkel.webp' | relative_url }}" alt="Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung am Handy" width="390" height="844" loading="lazy"></div>
-    </div>
-
-    <div class="thema breit">
-      <div class="thema-text">
-        <h2>Weniger heizen, wenn die Sonne scheint</h2>
-        <p>Die Automatik senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Am Anfang beobachtet sie nur.</p>
-        <a class="weg" href="{{ anleitung }}#automatik">So entscheidet die Automatik</a>
-      </div>
-      <div class="computer nur-breit"><img class="nur-hell" src="{{ '/assets/bilder/automatik-computer-hell.webp' | relative_url }}" alt="Automatik mit Sonnenquote, Raumtemperaturen und Tagesverlauf" width="1280" height="800" loading="lazy">
-<img class="nur-dunkel" src="{{ '/assets/bilder/automatik-computer-dunkel.webp' | relative_url }}" alt="Automatik mit Sonnenquote, Raumtemperaturen und Tagesverlauf" width="1280" height="800" loading="lazy"></div>
-      <div class="handy nur-schmal-bild">
-        <img class="nur-hell" src="{{ '/assets/bilder/automatik-handy-hell.webp' | relative_url }}" alt="Automatik am Handy mit Sonnenquote und Betriebsart" width="390" height="844" loading="lazy">
-        <img class="nur-dunkel" src="{{ '/assets/bilder/automatik-handy-dunkel.webp' | relative_url }}" alt="Automatik am Handy mit Sonnenquote und Betriebsart" width="390" height="844" loading="lazy">
-      </div>
-    </div>
-  </div>
+<div class="huelle kacheln">
+<section class="k" id="funktionen">
+<h2>Mobil und am PC</h2>
+<div class="trio">
+<div class="ger pc">{% include bild.html name="uebersicht-computer" breite=1280 hoehe=800 alt="Übersicht am PC" %}</div>
+<div class="ger tab">{% include bild.html name="automatik-tablet" breite=820 hoehe=1180 alt="Automatik am Tablet" %}</div>
+<div class="ger hdy">{% include bild.html name="steuerung-handy" breite=390 hoehe=844 alt="Steuerung am Handy" %}</div></div>
 </section>
-
-<section class="ausserdem" markdown="0">
-  <div class="huelle">
-    <h2 class="titel">Weitere Funktionen</h2>
-    <dl>
-      <div><dt><a href="{{ anleitung }}#fehlersuche">Störungen</a></dt><dd>Code, Klartext und Handlungsempfehlung, dazu die Meldungsliste des Bediengeräts</dd></div>
-      <div><dt><a href="{{ anleitung }}#auswertung">Brennstoff</a></dt><dd>Reichweite des Vorrats und Kosten je Jahr aus den eingetragenen Lieferungen</dd></div>
-      <div><dt><a href="{{ anleitung }}#automatik">Heizkurve</a></dt><dd>Folgt auf Wunsch den Raumthermostaten</dd></div>
-      <div><dt><a href="{{ anleitung }}#auswertung">Abgastemperatur</a></dt><dd>Zeigt, ob das Abgas seit der letzten Reinigung wärmer geworden ist</dd></div>
-      <div><dt><a href="{{ anleitung }}#einrichtung">Mehrere Gebäude</a></dt><dd>Mehrere Steuerungen in einem Eintrag, jede mit eigenem Namen</dd></div>
-      <div><dt><a href="{{ anleitung }}#einrichtung">Weitere Wärmequellen</a></dt><dd>Solaranlage, Heizstab, Fernwärme oder Ofen, auch wenn sie nicht an der Steuerung hängen</dd></div>
-      <div><dt><a href="{{ anleitung }}#vorlagen">Vorlagen</a></dt><dd>Blueprints für Störungsmeldung, Wartungserinnerung und Vorratswarnung</dd></div>
-      <div><dt><a href="{{ anleitung }}#oberflaeche">Darstellung</a></dt><dd>Fünf Farbsätze, hell und dunkel, auf Deutsch, Englisch und Niederländisch</dd></div>
-    </dl>
-  </div>
+<section class="k k4 breit">
+<h2>Automatik</h2><p>Senkt die Heizung ab, wenn die Sonne scheint.</p>
+<div class="tag"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="sonne" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sonne2)"/><stop offset="1" style="stop-color:var(--sonne)"/></linearGradient></defs><path d="M0.00 100.00C2.08 100.00 4.17 100.00 6.25 100.00C8.33 99.58 10.42 100.00 12.50 97.50C14.58 94.38 16.67 88.12 18.75 81.25C20.83 74.38 22.92 64.58 25.00 56.25C27.08 47.92 29.17 38.54 31.25 31.25C33.33 23.96 35.42 17.29 37.50 12.50C39.58 7.71 41.67 4.58 43.75 2.50C45.83 0.42 47.92 -0.83 50.00 0.00C52.08 0.83 54.17 3.33 56.25 7.50C58.33 11.67 60.42 17.92 62.50 25.00C64.58 32.08 66.67 41.25 68.75 50.00C70.83 58.75 72.92 69.79 75.00 77.50C77.08 85.21 79.17 92.50 81.25 96.25C83.33 100.00 85.42 99.38 87.50 100.00C89.58 100.00 91.67 100.00 93.75 100.00C95.83 100.00 97.92 100.00 100.00 100.00L100 100L0 100Z" fill="url(#sonne)"/></svg><p><strong>68&nbsp;%</strong>Sonne heute</p></div>
+<div class="band"><i style="width:12.50%"></i><b style="width:59.69%">Absenkung auf 19,5&nbsp;°C</b><i style="flex:1"><span>Heizprogramm</span></i></div>
+<div class="zeiten"><span style="left:12.50%">7:00</span><span style="left:72.19%">16:33</span></div>
 </section>
-
-<section class="anlagen" id="anlagen" markdown="0">
-  <div class="huelle">
-    <div class="abschnitt-kopf">
-      <h2 class="titel">Unterstützte Anlagen</h2>
-      <p>Nötig sind ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Passwort der Steuerung, ab Werk <code>123</code>. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es.</p>
-      <p>Kein Netzwerkanschluss? Für ältere Kessel entsteht die <a href="{{ '/lon-bridge/anleitung' | relative_url }}">LON-Bridge</a>. Sie ist noch an keiner Heizung erprobt.</p>
-    </div>
-
-    <table class="tabelle kessel">
-      <thead class="nur-vorlesen"><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
-      <tbody>
-        <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-        <tr><td>BioWIN</td><td>Pellets, auch BioWIN 2</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-        <tr><td>LogWIN</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-        <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-        <tr><td>AeroWIN</td><td>Wärmepumpe</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-      </tbody>
-    </table>
-
-    <details class="alle">
-      <summary>Alle Baureihen und Module</summary>
-      <div class="alle-innen">
-        <div>
-          <h3>Wärmeerzeuger</h3>
-          <table class="tabelle">
-            <thead><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
-            <tbody>
-              <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>BioWIN, BioWIN 2, BioWIN 2 Deluxe</td><td>Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>LogWIN Klassik und Premium</td><td>Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>DuoWIN</td><td>Pellets und Scheitholz</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>AeroWIN, AeroWIN DELUXE</td><td>Strom</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>BioWIN Alpha</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>FireWIN, VarioWIN, BioWIN XL</td><td>Pellets</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>SilvaWIN</td><td>Scheitholz</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-<tr><td>Andere Wärmepumpen</td><td>Strom</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>MultiWIN</td><td>Gas</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>Andere Gas- und Ölkessel, Brennwerttherme</td><td>Gas, Öl</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>E-Heizung, Automatik- und Zusatzkessel</td><td>—</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <h3>Bediengeräte, Module und Kreise</h3>
-          <table class="tabelle">
-            <thead><tr><th>Anlagenteil</th><th>Stand</th></tr></thead>
-            <tbody>
-              <tr><td>InfoWIN Touch</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-<tr><td>InfoWIN Plus</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-<tr><td>UML / UMLZ Heizkreismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>B-PLMi Pufferlademodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>ZSP Pumpen- und Relaismodul</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Infinity PLUS Wall</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Infinity PLUS</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-              <tr><td>Pufferspeicher am Kessel</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Hybridmanager der BioWIN Hybrid</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Umschaltung</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
-              <tr><td>Solar, Kaskade, weitere Puffer</td><td><span class="stand offen">Vorbereitet</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <p class="nachsatz">
-        „Unterstützt“ heißt: an echten Anlagen geprüft, mit vollständigem Abzug oder Diagnose-Export. Das gilt für die
-Baureihe, nicht für jede Ausführung einzeln.
-„Vorbereitet“ heißt: Das Gerät steht mit Namen, Einheiten und Auswahlwerten in der
-mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage.
-</p>
-      <p class="nachsatz">
-        Nicht auslesbar sind Geräte ohne InfoWIN: AeroWIN Evolution, AeroWIN XP EDEL, FreshWIN, der
-        Solarregler der SolarWIN und die REG-Standardregelung. Die BioWIN Ultegra braucht ein
-        InfoWIN Touch.
-      </p>
-    </details>
-
-    <p class="nachsatz">
-      Auch andere Geräte an einem InfoWIN werden erkannt: HeatNexus nimmt jeden Datenpunkt mit, den
-      die Steuerung führt. Unsicher? Schreib in den
-      <a href="https://github.com/xIceTea/HeatNexus/discussions">Diskussionen</a>, welches Gerät
-      du hast. Ein Sondenwerkzeug liest die Anlage aus, ohne etwas zu verändern.
-    </p>
-  </div>
+<section class="k k2">
+<h2>Wartung</h2>
+<div class="pan">{% include bild.html name="pflege" breite=352 hoehe=410 alt="Pflege mit Tagen bis Asche, Hauptreinigung und Wartung" %}</div>
 </section>
-
-<section class="ende" id="installation" markdown="0">
-  <div class="huelle">
-    <div>
-      <h2 class="titel">Installation</h2>
-      <a class="taste voll" href="{{ hacs }}">Im Marketplace öffnen</a>
-    </div>
-    <div>
-      <ol class="schritte">
-        <li><span><b>Marketplace öffnen</b>Unter Einstellungen, Marketplace nach HeatNexus suchen. Bis Home Assistant 2026.10 heißt der Katalog HACS.</span></li>
-        <li><span><b>Herunterladen</b>Herunterladen. Mit HACS danach Home Assistant neu starten.</span></li>
-        <li><span><b>Einrichten</b>Unter Einstellungen, Geräte &amp; Dienste die Integration HeatNexus hinzufügen. Gebraucht werden die Adresse der Steuerung als IP oder Hostname, bei Bedarf mit Port, und das Passwort, ab Werk <code>123</code>. Ist es geändert, hilft die Anleitung unter „<a href="{{ anleitung }}#passwort-herausfinden">Passwort herausfinden</a>“.</span></li>
-        <li><span><b>Warten</b>Der erste Durchlauf liest die ganze Anlage ein. Danach stehen Geräte und Oberfläche bereit. Das Dashboard „Heizung“ lässt sich in den Einstellungen einschalten.</span></li>
-      </ol>
-      <p class="nachsatz">
-        Ohne Marketplace oder HACS: Den Ordner <code>custom_components/heatnexus/</code> aus dem
-        <a href="https://github.com/xIceTea/HeatNexus/releases/latest">Release</a> in den
-        Konfigurationsordner kopieren und neu starten.
-      </p>
-    </div>
-  </div>
+<section class="k" id="stoerungen">
+<h2>Störungen</h2><p>Im Klartext mit Abhilfe, auf Wunsch auch als Nachricht aufs Handy.</p>
+<div class="stoer">
+<div class="jetzt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2m0 4 7.5 13h-15L12 6m-1 4v4h2v-4h-2m0 6v2h2v-2h-2"/></svg><div><h3>Ascheaustragung blockiert</h3><small>PuroWIN · Fehler 209 · heute, 13:20</small><p><b>Abhilfe</b>Aschebox entleeren.</p></div></div>
+<div class="frueher"><h3>Meldungsliste</h3>
+<ul>
+<li><b>Deckel Vorratsbehälter offen</b><small>PuroWIN · Fehler 241</small><time>3.12.</time></li>
+<li><b>Außentemperaturfühler defekt</b><small>Erdgeschoss · Fehler 302</small><time>18.11.</time></li>
+<li><b>Zuführung saugt keinen Brennstoff an</b><small>PuroWIN · Fehler 238</small><time>2.11.</time></li></ul></div></div>
 </section>
-
-<section class="weiter" id="weiterlesen" markdown="0">
-  <div class="huelle">
-    <div class="abschnitt-kopf">
-      <h2 class="titel">Anleitung</h2>
-      <p>Von der Einrichtung bis zum Aufbau, durchgehend auf einer Seite.</p>
-    </div>
-    <div class="weiter-gruppen">
-      <div>
-        <h3>Einstieg</h3>
-        <a href="{{ anleitung }}#einrichtung">Einrichtung<span>Bedienebenen, Abruf, InfoWIN Touch</span></a>
-        <a href="{{ anleitung }}#fehlersuche">Fehlersuche<span>Wiederkehrende Fälle, nach Symptom sortiert</span></a>
-      </div>
-      <div>
-        <h3>Bedienung</h3>
-        <a href="{{ anleitung }}#oberflaeche">Die Oberfläche<span>Jeder Reiter und was er zeigt</span></a>
-        <a href="{{ anleitung }}#karte">Schaubild als Karte<span>Einrichtung und Einstellungen</span></a>
-        <a href="{{ anleitung }}#automatik">Automatik<span>Wie sie entscheidet</span></a>
-        <a href="{{ anleitung }}#vorlagen">Vorlagen und Aktionen<span>Mit Beispielaufruf</span></a>
-      </div>
-      <div>
-        <h3>Referenz</h3>
-        <a href="{{ anleitung }}#regelung">Regelung<span>Was eine Einstellung bewirkt</span></a>
-        <a href="{{ anleitung }}#datenpunkte">Datenpunkte<span>Welche Werte es je Anlagenteil gibt</span></a>
-        <a href="{{ anleitung }}#aufzaehlungen">Auswahlwerte<span>Was hinter den Zustandstexten steckt</span></a>
-      </div>
-      <div>
-        <h3>Innen</h3>
-        <a href="{{ anleitung }}#geraeteschnittstelle">Geräteschnittstelle<span>Die HTTP-Schnittstelle der Steuerung</span></a>
-        <a href="{{ anleitung }}#aufbau">Aufbau<span>Wie die Integration innen arbeitet</span></a>
-      </div>
-    </div>
-  </div>
+<section class="k k2">
+<h2>Weitere Funktionen</h2>
+<ul class="liste">
+<li><a href="OBERFLAECHE#steuerung">Warmwasser</a></li>
+<li><a href="OBERFLAECHE#lager">Brennstoffvorrat</a></li>
+<li><a href="AUTOMATIK#adaptive-heizkurve">Heizkurve</a></li>
+<li><a href="EINRICHTUNG#ablauf">Mehrere Gebäude</a></li>
+<li><a href="VORLAGEN">Automationen</a></li></ul>
 </section>
+<section class="k k4 breit">
+<h2>Zeitprogramme</h2><p>Schaltzeiten lesen und ändern.</p>
+<div class="pan quer">{% include bild.html name="zeitprogramm" schmal="zeitprogramm-schmal" breite=582 hoehe=285 alt="Zeitprogramm des Heizkreises Erdgeschoss" %}</div>
+</section>
+<section class="k anlagen" id="anlagen">
+<h2>Unterstützte Anlagen</h2><p>Nötig ist ein InfoWIN Touch oder InfoWIN Plus mit Netzwerkanschluss.</p>{% include kessel.html %}<a class="weg" href="ANLAGEN">Alle Baureihen</a>
+</section>
+<section class="k" id="installation">
+<h2>Installation</h2>
+<ol class="schritte">
+<li><b><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&amp;repository=HeatNexus&amp;category=integration">HeatNexus im Marketplace herunterladen</a></b><span>Bis Home Assistant 2026.10 in HACS herunterladen und danach neu starten.</span></li>
+<li><b>Integration HeatNexus hinzufügen</b><span>Unter Einstellungen, Geräte &amp; Dienste</span></li>
+<li><b>Adresse und Passwort der Steuerung eingeben</b><span>Ab Werk lautet das Passwort 123.</span></li></ol><a class="weg" href="EINRICHTUNG">Zur Anleitung</a>
+</section>
+</div>
+{:/nomarkdown}

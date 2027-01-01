@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Callable
+from itertools import pairwise
 import re
 from typing import Any
 
@@ -61,6 +62,9 @@ WERT_HOEHEN_DREI = (150, 206, 262)
 WERT_STELLEN: dict[str, dict[str, tuple[int, int]]] = {
     "waermepumpe": {"Vorlauf": (100, 140), "COP": (118, 266)},
 }
+
+# So weit liegen zwei Zahlen am selben Anlagenteil mindestens auseinander, sonst verdecken sie sich.
+WERT_ABSTAND = 26
 
 # Der Befüllgrad steht mittig über dem Vorratsbehälter, abseits der Leitungen.
 FUELLGRAD_STELLE = (19, 127)
@@ -526,12 +530,20 @@ def beschriftungen(
         kurz = kurz | {w["beschriftung"] for w in modul["werte"]}
     hoehen = _wert_hoehen(modul)
 
-    stellen = WERT_STELLEN.get(modul.get("kesselart") or "", {})
-    elemente = []
-    for wert, y in zip(modul["werte"], hoehen, strict=False):
-        dx, y = stellen.get(wert.get("beschriftung"), (MODUL_BREITE // 2, y))
-        elemente.append(_wertmarke(x + dx, y, wert, wert.get("beschriftung") in kurz, breite, buch))
-    return elemente
+    feste = WERT_STELLEN.get(modul.get("kesselart") or "", {})
+    gewoehnlich = [(MODUL_BREITE // 2, y) for y in hoehen]
+    werte = modul["werte"][: len(hoehen)]
+    stellen = [
+        feste.get(wert.get("beschriftung"), stelle)
+        for wert, stelle in zip(werte, gewoehnlich, strict=False)
+    ]
+    lagen = sorted(y for _, y in stellen)
+    if any(b - a < WERT_ABSTAND for a, b in pairwise(lagen)):
+        stellen = gewoehnlich
+    return [
+        _wertmarke(x + dx, y, wert, wert.get("beschriftung") in kurz, breite, buch)
+        for wert, (dx, y) in zip(werte, stellen, strict=False)
+    ]
 
 
 def mittenwerte(

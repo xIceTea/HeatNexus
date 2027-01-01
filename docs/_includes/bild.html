@@ -1,0 +1,10 @@
+{% assign toene = "hell,dunkel" | split: "," -%}
+<div class="bild">
+{%- for ton in toene -%}
+<picture class="nur-{{ ton }}">
+{%- if include.stand -%}<source media="(prefers-reduced-motion: reduce)" srcset="{{ '/assets/bilder/' | append: include.stand | append: '-' | append: ton | append: '.webp' | relative_url }}">{%- endif -%}
+{%- if include.schmal -%}<source media="(max-width: 800px)" srcset="{{ '/assets/bilder/' | append: include.schmal | append: '-' | append: ton | append: '.webp' | relative_url }}">{%- endif -%}
+<img src="{{ '/assets/bilder/' | append: include.name | append: '-' | append: ton | append: '.webp' | relative_url }}" alt="{{ include.alt }}" width="{{ include.breite }}" height="{{ include.hoehe }}" loading="lazy">
+</picture>
+{%- endfor -%}
+</div>
