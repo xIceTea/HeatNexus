@@ -19,7 +19,7 @@ lang: de
 | „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Im Router einschalten oder die Bridge näher heranrücken. |
 | „Keine Verbindung mit …“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
 | `heatnexus-lon-….local` lässt sich nicht öffnen | Die Adresse der Bridge im Router nachsehen und damit öffnen. |
-| „Die Stromversorgung war zuletzt zu schwach“ | Anderes Netzteil oder kürzeres USB-Kabel nehmen. |
+| „Stromversorgung zu schwach“ | Anderes Netzteil oder kürzeres USB-Kabel nehmen. |
 
 ## Am LON-Bus
 

@@ -317,3 +317,29 @@ def test_die_bilder_der_projektseite_liegen_bei():
     }
     vorhanden = {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
     assert namen and vorhanden == {f"{n}-{ton}.webp" for n in namen for ton in ("hell", "dunkel")}
+
+
+# Beschriftungen, die nicht von der Seite der Bridge stammen: Fenster der Installation, Handy und Panel.
+ANDERE_BESCHRIFTUNGEN = {
+    "de": {"Installieren", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
+    | {"Router", "Gateway", "LON-Bridge", "Wird eingelesen"},
+    "en": {"Install", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
+    | {"Router", "Gateway", "LON-Bridge", "LON bridge", "Being read in"},
+}
+
+
+@pytest.mark.parametrize(("sprache", "muster"), [("de", "„([^“]+)“"), ("en", "“([^”]+)”")])
+def test_die_lon_anleitung_zitiert_die_seite_der_bridge(sprache, muster):
+    """Was die Anleitung in Anführungszeichen nennt, steht so auf der Seite der Bridge."""
+    datei = WURZEL / "firmware" / "lon-bridge" / "seite" / "texte" / f"{sprache}.json"
+    if not datei.is_file():
+        pytest.skip("Die Firmware liegt nicht in diesem Zweig")
+    texte = json.loads(datei.read_text(encoding="utf-8"))
+    vorhanden = "\n".join(texte.values())
+    fremd = {
+        (pfad, zitat)
+        for pfad in (paar[sprache == "en"] for paar in LON_SEITEN.items())
+        for zitat in re.findall(muster, " ".join(_lon(pfad).split()))
+        if zitat not in ANDERE_BESCHRIFTUNGEN[sprache] and zitat.strip("… ") not in vorhanden
+    }
+    assert not fremd

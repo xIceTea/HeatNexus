@@ -36,7 +36,7 @@ Assistant then reports that the login is no longer correct. Enter the new passwo
 {: #back-up-and-replace-the-bridge}
 
 “Back up” saves the settings of the bridge in a file. Without passwords, a bridge only takes
-over from it whether the transmitter was turned on. With “Include passwords, for a replacement device” ticked, the
+over from it whether the transmitter was turned on. With “Include passwords” ticked, the
 Wi-Fi and the password are added, encrypted with the current password of the bridge. Write this password down, because
 “Restore” asks for it.
 

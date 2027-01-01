@@ -19,7 +19,7 @@ lang: en
 | “… was not found” | The bridge needs 2.4 GHz Wi-Fi. Turn it on in the router or move the bridge closer. |
 | “No connection to …” | Enter the Wi-Fi password again and watch upper and lower case. |
 | `heatnexus-lon-….local` cannot be opened | Look up the address of the bridge in your router and use that. |
-| “The power supply was too weak recently” | Use another power adapter or a shorter USB cable. |
+| “Power supply too weak” | Use another power adapter or a shorter USB cable. |
 
 ## On the LON bus
 
