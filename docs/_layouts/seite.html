@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="{{ page.lang | default: 'de' }}" data-theme="dunkel">
+<html lang="{{ page.lang | default: 'de' }}" data-theme="hell">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% if page.titel %}{{ page.titel }} · {% endif %}{{ site.title }}</title>
 <meta name="description" content="{{ page.beschreibung | default: site.description }}">
-<meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#161f2c">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161f2c">
 <script>
-  // Dunkel ist Standard; eine gespeicherte Wahl gilt vor dem ersten Zeichnen.
+  // Ohne gespeicherte Wahl gilt die Einstellung des Geräts, beides vor dem ersten Zeichnen.
   document.documentElement.classList.add("js");
+  if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dunkel";
   try { var t = localStorage.getItem("heatnexus.ton"); if (t === "hell" || t === "dunkel") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <link rel="icon" href="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/icon.png?v=2">
@@ -46,6 +48,14 @@ einer Änderung tagelang die alte Datei aus.
   <nav class="wege" aria-label="Main sections">
     <a href="{{ '/lon-bridge/en/' | relative_url }}">LON bridge</a>
     <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.en.md">HeatNexus</a>
+    <a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
+  </nav>
+  {% elsif page.anleitung != true and page.lonbridge != true %}
+  <nav class="wege" aria-label="Hauptbereiche">
+    <a href="#funktionen">Funktionen</a>
+    <a href="#anlagen">Unterstützte Anlagen</a>
+    <a href="#installation">Installation</a>
+    <a href="{{ anleitung }}">Anleitung</a>
     <a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
   </nav>
   {% else %}

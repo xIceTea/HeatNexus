@@ -184,3 +184,31 @@ def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
     assert '"https://xicetea.github.io/HeatNexus/lon-bridge/"' in menue
     assert '"anleitung" : "guide"' in menue
     assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)
+
+
+def test_seite_und_menue_lesen_dieselben_manifeste():
+    """`paket.py` der Firmware legt je Gerät `manifest-<gerät>.json` ab; beide Leser nennen dieselben Namen."""
+    seite = (WURZEL / "docs" / "_includes" / "lon_installer.html").read_text(encoding="utf-8")
+    menue = (
+        WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
+    ).read_text(encoding="utf-8")
+    geraete = re.findall(r"/lon-bridge/firmware/manifest-(\w+)\.json", seite)
+    assert geraete == re.findall(r'(?m)^  \["(\w+)", t\("Firmware', menue) == ["bridge", "core2"]
+    assert "${SEITE}firmware/" in menue and "manifest-${ziel}.json" in menue
+
+
+def test_die_bilder_der_startseite_liegen_bei():
+    """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
+    start = (WURZEL / "docs" / "index.md").read_text(encoding="utf-8")
+    bilder = re.findall(r"'/(assets/bilder/[\w.-]+)'", start)
+    assert bilder and all((WURZEL / "docs" / b).is_file() for b in bilder)
+    assert {b.replace("-hell.", "-dunkel.") for b in bilder} == {
+        b for b in bilder if "-dunkel." in b
+    }
+
+
+def test_der_verweis_auf_die_automatik_trifft_den_eigenen_abschnitt():
+    """Die Oberfläche hat eine gleichnamige Überschrift davor; ohne eigene Kennung landete der Verweis dort."""
+    text = (WURZEL / "docs" / "_includes" / "OBERFLAECHE.md").read_text(encoding="utf-8")
+    assert "## Automatik\n{: #reiter-automatik}\n" in text
+    assert 'id="automatik"' not in text

@@ -1,7 +1,7 @@
 """Das HeatNexus-Zeichen an allen Stellen aus einer Vorlage erzeugen.
 
-Vorlage ist `assets/zeichen.svg`. Daraus entstehen `frontend/zeichen.js`, die Mitte des
-Rings auf der Projektseite, die Bilder in `brand/` und `assets/` sowie die Banner.
+Vorlage ist `assets/zeichen.svg`. Daraus entstehen `frontend/zeichen.js`, die Bilder in
+`brand/` und `assets/` sowie die Banner.
 
     python tools/build_zeichen.py
 """
@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 VORLAGE = WURZEL / "assets" / "zeichen.svg"
 ZEICHEN_JS = WURZEL / "custom_components" / "heatnexus" / "frontend" / "zeichen.js"
-PROJEKTSEITE = WURZEL / "docs" / "index.md"
 MARKE = WURZEL / "custom_components" / "heatnexus" / "brand"
 ASSETS = WURZEL / "assets"
 SCHRIFT = WURZEL / "docs" / "assets" / "fonts" / "Manrope-latin.woff2"
@@ -59,7 +58,7 @@ def innen() -> str:
 
 def zeichen_js() -> str:
     """`frontend/zeichen.js`; die Kennungen der Verläufe sind je Zeichen eigene."""
-    # Die Gruppen brauchen nur die Projektseite; im Panel stünde ihre `id` mehrfach.
+    # Im Panel stünde die `id` der Gruppen mehrfach.
     teil = re.sub(r' id="zeichen-(?:haus|heizkoerper)"', "", innen())
     for kennung, name in (
         ("zeichen-oben", "oben"),
@@ -86,25 +85,6 @@ def verlaeufe_der_wortmarke() -> str:
         f'export const VERLAUF_HEAT = "linear-gradient(90deg, {heat})";\n'
         f'export const VERLAUF_NEXUS = "linear-gradient(90deg, {nexus})";\n'
     )
-
-
-def haus_der_projektseite() -> str:
-    """Haus und Heizkörper für die Mitte des Rings, ohne Knoten und Stützen."""
-    teil = innen()
-    verlauf = re.search(r'<linearGradient id="zeichen-glut".*?</linearGradient>', teil, re.S).group(
-        0
-    )
-    haus = re.search(r'<g id="zeichen-haus".*?</g>', teil, re.S).group(0)
-    heizkoerper = re.search(r'<g id="zeichen-heizkoerper".*?</g>', teil, re.S).group(0)
-    inhalt = (
-        f"<defs>{verlauf}</defs>\n"
-        '    <g transform="translate(260 270) scale(10) translate(-16 -16.6)" fill="none" '
-        'stroke-linecap="round" stroke-linejoin="round">\n'
-        f"      {haus.replace('stroke="currentColor"', 'class="haus"')}\n"
-        f"      {heizkoerper}\n"
-        "    </g>"
-    )
-    return inhalt.replace("zeichen-", "ring-")
 
 
 def _svg(breite: float, grund: str, farbe: str = "#eef2f6") -> str:
@@ -239,18 +219,6 @@ def bilder() -> None:
 
 def main() -> None:
     ZEICHEN_JS.write_text(zeichen_js(), encoding="utf-8", newline="\n")
-    roh = PROJEKTSEITE.read_bytes().decode("utf-8")
-    neu, anzahl = re.subn(
-        r"(<!-- zeichen:anfang -->).*?([ \t]*<!-- zeichen:ende -->)",
-        lambda m: f"{m.group(1)}\n    {haus_der_projektseite()}\n{m.group(2)}",
-        roh.replace("\r\n", "\n"),
-        flags=re.S,
-    )
-    if anzahl != 1:
-        raise SystemExit("Die Marken für das Zeichen in docs/index.md fehlen.")
-    if "\r\n" in roh:
-        neu = neu.replace("\n", "\r\n")
-    PROJEKTSEITE.write_bytes(neu.encode("utf-8"))
     bilder()
 
 

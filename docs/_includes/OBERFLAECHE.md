@@ -164,9 +164,8 @@ es führt. Dabei lässt sich eine eigene Bezeichnung wie „Übergangszeit“ ve
 Sie steht hinter dem Namen des Programms.
 Sind die Fachparameter aktiv, steht beim Programm der Zirkulation auch, wie lange die Pumpe jeweils läuft und pausiert.
 
-<a id="automatik"></a>
-
 ## Automatik
+{: #reiter-automatik}
 
 Der Reiter **Automatik** zeigt je Heizkreis Zustand, Begründung, Tagesverlauf,
 Protokoll und Einstellungen. Wie sie entscheidet und was sie an die Steuerung
