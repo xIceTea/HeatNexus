@@ -31,6 +31,7 @@
       "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
       "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
       "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
+      "lon_bus_andere_rate": "The LON bus of the LON bridge {adresse} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s.",
       "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
       "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
@@ -514,6 +515,7 @@
       "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
       "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
       "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
+      "lon_bus_andere_rate": "The LON bus of the LON bridge {adresse} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s.",
       "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
       "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
@@ -1647,6 +1649,9 @@
     },
     "lon_nummer_belegt": {
       "message": "Another device on the LON bus uses the number of the LON bridge {anlage}. The transmitter therefore stays off."
+    },
+    "lon_bus_andere_rate": {
+      "message": "The LON bus of the LON bridge {anlage} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s."
     },
     "lon_sender_stoerung": {
       "message": "An error occurred while the LON bridge {anlage} was sending. Please check the wiring and switch the transmitter on again at the bridge."

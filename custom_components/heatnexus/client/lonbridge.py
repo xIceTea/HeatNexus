@@ -82,6 +82,7 @@ _ABSAGEN = {
     "TXOFF": "lon_sender_aus",
     "WAIT": "lon_sender_wartet",
     "SILENT": "lon_bus_still",
+    "RATE": "lon_bus_andere_rate",
     "TAKEN": "lon_nummer_belegt",
     "FAULT": "lon_sender_stoerung",
     "DENIED": "lon_abgelehnt",

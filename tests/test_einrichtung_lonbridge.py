@@ -185,6 +185,7 @@ async def test_ein_neustart_sucht_nicht_erneut(hass, eintrag, bridge):
         ("TXOFF", "lon_sender_aus"),
         ("WAIT", "lon_sender_wartet"),
         ("SILENT", "lon_bus_still"),
+        ("RATE", "lon_bus_andere_rate"),
         ("TAKEN", "lon_nummer_belegt"),
         ("FAULT", "lon_sender_stoerung"),
         ("leer", "lon_keine_geraete"),

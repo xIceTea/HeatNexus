@@ -31,6 +31,7 @@
       "lon_sender_wartet": "De LON-bridge {adresse} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut.",
       "lon_bus_still": "De LON-bridge {adresse} ontvangt niets van de LON-bus. Controleer de aansluiting van A, B en massa.",
       "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {adresse}. Daarom blijft de zender uit.",
+      "lon_bus_andere_rate": "De LON-bus aan de LON-bridge {adresse} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s.",
       "lon_sender_stoerung": "Bij het zenden van de LON-bridge {adresse} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in.",
       "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
@@ -514,6 +515,7 @@
       "lon_sender_wartet": "De LON-bridge {adresse} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut.",
       "lon_bus_still": "De LON-bridge {adresse} ontvangt niets van de LON-bus. Controleer de aansluiting van A, B en massa.",
       "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {adresse}. Daarom blijft de zender uit.",
+      "lon_bus_andere_rate": "De LON-bus aan de LON-bridge {adresse} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s.",
       "lon_sender_stoerung": "Bij het zenden van de LON-bridge {adresse} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in.",
       "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
@@ -1647,6 +1649,9 @@
     },
     "lon_nummer_belegt": {
       "message": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {anlage}. Daarom blijft de zender uit."
+    },
+    "lon_bus_andere_rate": {
+      "message": "De LON-bus aan de LON-bridge {anlage} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s."
     },
     "lon_sender_stoerung": {
       "message": "Bij het zenden van de LON-bridge {anlage} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in."

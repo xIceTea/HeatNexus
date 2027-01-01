@@ -186,6 +186,7 @@ _BRIDGE_FEHLER = frozenset(
         "lon_sender_aus",
         "lon_sender_wartet",
         "lon_bus_still",
+        "lon_bus_andere_rate",
         "lon_nummer_belegt",
         "lon_sender_stoerung",
         "lon_abgelehnt",
