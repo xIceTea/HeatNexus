@@ -323,7 +323,8 @@ def einrichten(bau: Path, ordner: Path) -> None:
         web.close()
         ort = f"http://127.0.0.1:{b.web}"
         with urllib.request.urlopen(f"{ort}/start", timeout=10) as start:
-            assert b"LON-Bridge" in start.read()
+            seite = start.read().decode().split("<script>")[0]
+            assert "http://192.0.2.1<" in seite, "Lesbar auch ohne Skript"
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
             udp.settimeout(10)
             frage = bytes.fromhex("abcd0100000100000000000001610162000001" + "0001")

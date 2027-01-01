@@ -405,8 +405,13 @@ static esp_err_t zuruecksetzen(httpd_req_t *r)
  * denn sein kleines Anmeldefenster kann sie womöglich nicht. */
 static esp_err_t start(httpd_req_t *r)
 {
+    static const char PLATZ[] = "{ort}";
+    const char *ort = strstr(start_html, PLATZ);
     httpd_resp_set_type(r, "text/html; charset=utf-8");
-    return httpd_resp_sendstr(r, start_html);
+    ESP_RETURN_ON_ERROR(httpd_resp_send_chunk(r, start_html, ort - start_html), TAG, "Startseite");
+    ESP_RETURN_ON_ERROR(httpd_resp_sendstr_chunk(r, wlan_eigene_adresse()), TAG, "Startseite");
+    ESP_RETURN_ON_ERROR(httpd_resp_sendstr_chunk(r, ort + sizeof PLATZ - 1), TAG, "Startseite");
+    return httpd_resp_sendstr_chunk(r, NULL);
 }
 
 static esp_err_t unbekannt(httpd_req_t *r, httpd_err_code_t fehler)
