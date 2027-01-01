@@ -421,7 +421,7 @@ async def test_eine_gekoppelte_bridge_zieht_an_ihre_neue_adresse_um(hass, eintra
 
 async def test_ein_ersatzgeraet_uebernimmt_den_eintrag(hass, eintrag, bridge):
     """Anderer Name, anderes Passwort, dieselbe Anlage: kein neuer Eintrag, alle Entitäten bleiben."""
-    # Das erste Neuladen benennt Entitäten ohne Gerätenamen um; hier zählt nur der Austausch.
+    # IDs stehen erst kurz nach dem Einlesen fest; das Neuladen nimmt die Wartezeit vorweg.
     await hass.config_entries.async_reload(eintrag.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     vorher = {

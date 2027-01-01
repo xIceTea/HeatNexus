@@ -142,10 +142,10 @@ def dap_nutzdaten(apdu: bytes, nummer: int) -> bytes:
     """Die Nutzdaten einer Kesselantwort; eine fremde Antwort ist ein Fehler."""
     if len(apdu) < 2 or apdu[0] != DAP:
         raise LonFehler("no DAP answer")
+    if len(apdu) < 3 or apdu[1] not in (DAP_FEHLT, *DAP_ANTWORT) or apdu[2] != nummer:
+        raise LonFehler("answer to another DAP request")
     if apdu[1] == DAP_FEHLT:
         raise NichtVorhanden(f"DAP {nummer}")
-    if len(apdu) < 3 or apdu[1] not in DAP_ANTWORT or apdu[2] != nummer:
-        raise LonFehler("answer to another DAP request")
     return apdu[3:]
 
 
