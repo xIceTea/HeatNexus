@@ -14,13 +14,12 @@ Im Panel lassen sich jetzt alle Einstellungen ändern, auch Steuerungen und Wär
 
 ### Beim Aktualisieren
 
-- BioWIN: „Beginn Sperrzeit“ und Startzeiten der Ascheverdichtung sind jetzt Uhrzeitfelder mit neuer Entität.
-- BioWIN: Die alten Sensoren dafür werden gelöscht. Automationen damit bitte umstellen.
-- BioWIN, DuoWIN: Restmengen und Sollwerte in kg haben kein „heute“ und „seit Start“ mehr. Die alten Sensoren dafür werden gelöscht.
+- BioWIN: Automationen mit „Beginn Sperrzeit“ oder Startzeiten der Ascheverdichtung bitte auf die neuen Uhrzeitfelder umstellen.
+- BioWIN, DuoWIN: „heute“ und „seit Start“ entfallen bei Restmengen und Sollwerten in kg.
 - BioWIN, LogWIN: „Betriebswahl“ zeigt jetzt, was der Kessel gerade macht. Automationen mit „Serviceausbrand“ bitte prüfen.
 - BioWIN, PuroWIN: „Laufzeit je Start“ heißt in der Auswertung jetzt „Brennerläufe“.
 - Betriebsstunden, Brennerstarts, Anheizvorgänge und Brennstoffverbrauch gesamt lassen sich nur noch erhöhen ([#183](https://github.com/xIceTea/HeatNexus/discussions/183)).
-- „Mischventil vorhanden“ und „Hydraulikschema Solar“ lassen sich nur noch ablesen. Die alten Auswahlfelder stehen unter „Reparaturen“.
+- „Mischventil vorhanden“ und „Hydraulikschema Solar“ lassen sich nur noch ablesen.
 - Eine neue Betriebswahl beendet eine laufende Vorgabe auch an der Steuerung.
 - Das Zahnrad am Eintrag in Home Assistant öffnet jetzt die Einstellungen im Panel.
 - Abruf und Menüansicht sind im Reiter „Wartung“ jetzt zugeklappt.

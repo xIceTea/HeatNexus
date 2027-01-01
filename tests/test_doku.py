@@ -313,7 +313,7 @@ def test_die_bilder_der_projektseite_liegen_bei():
         name
         for text in _seiten().values()
         for aufruf in re.findall(r"\{% include bild\.html (.+?)%\}", text)
-        for name in re.findall(r'\b(?:name|stand|schmal)="([^"]+)"', aufruf)
+        for name in re.findall(r'\b(?:name|stand|schmal|schmalstand)="([^"]+)"', aufruf)
     }
     vorhanden = {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
     assert namen and vorhanden == {f"{n}-{ton}.webp" for n in namen for ton in ("hell", "dunkel")}
