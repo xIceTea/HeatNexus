@@ -43,7 +43,8 @@ from . import (
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
-from .client.lonbridge import bridge_antwortet, bridge_port, geraete_am_bus
+from .client.lon_leitung import bridge_antwortet, bridge_port
+from .client.lonbridge import geraete_am_bus
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
     ANLEITUNG_LON_BRIDGE,

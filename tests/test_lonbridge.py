@@ -128,18 +128,18 @@ async def test_knotensuche_bei_ausgeschaltetem_sender(bruecke):
 
 
 async def test_schweigt_die_bridge_wird_neu_verbunden(bruecke, monkeypatch):
-    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client import lon_leitung
     from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
 
     server, client = bruecke
     c = client()
     await c.probe()
-    monkeypatch.setattr(lonbridge, "ANTWORT_S", 0.05)
+    monkeypatch.setattr(lon_leitung, "ANTWORT_S", 0.05)
     server.stoerung = lambda knoten, apdu: "stumm"
     assert await c._fetch_oid(LEISTUNG) == (LEISTUNG, FEHLGESCHLAGEN)
     assert c._letzter_lesefehler.translation_key == "verbinden_zeitueberschreitung"
     server.stoerung = None
-    monkeypatch.setattr(lonbridge, "ANTWORT_S", 5)
+    monkeypatch.setattr(lon_leitung, "ANTWORT_S", 5)
     assert (await c._fetch_oid(LEISTUNG))[1] is not FEHLGESCHLAGEN
     assert server.anmeldungen == 2
 
@@ -169,7 +169,7 @@ async def test_ein_abgebrochener_abruf_verschiebt_keine_antwort(bruecke):
 
 
 async def test_nicht_erreichbar_versucht_es_nicht_je_anfrage(unused_tcp_port):
-    from custom_components.heatnexus.client.lonbridge import Bridge
+    from custom_components.heatnexus.client.lon_leitung import Bridge
     from custom_components.heatnexus.exceptions import CannotConnect
 
     bridge = Bridge("127.0.0.1", unused_tcp_port, PASSWORT)
@@ -250,9 +250,9 @@ async def test_zwischen_zwei_anfragen_liegt_der_abstand(bruecke):
 
 
 async def test_lebenszeichen(bruecke, monkeypatch):
-    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client import lon_leitung
 
-    monkeypatch.setattr(lonbridge, "LEBENSZEICHEN_S", 0.05)
+    monkeypatch.setattr(lon_leitung, "LEBENSZEICHEN_S", 0.05)
     server, client = bruecke
     c = client()
     await c.probe()
@@ -397,7 +397,7 @@ async def test_die_suche_endet_bei_zu_vielen_geraeten(bruecke):
 
 async def test_ein_stummes_geraet_haelt_die_anderen_nicht_auf(bruecke):
     """Nach drei Zeitüberschreitungen in Folge ruht es, danach prüft je eine Anfrage."""
-    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client import lon_leitung
 
     server, client = bruecke
     c = client()
@@ -408,14 +408,14 @@ async def test_ein_stummes_geraet_haelt_die_anderen_nicht_auf(bruecke):
         vorher = sum(z.split()[2:3] == ["17"] for z in server.zeilen)
         anfragen = (c._bus_fragen(17, b"\x0b\x02\x04") for _ in range(anzahl))
         ergebnis = await asyncio.gather(*anfragen, return_exceptions=True)
-        assert all(isinstance(e, lonbridge.KeineAntwort) for e in ergebnis)
+        assert all(isinstance(e, lon_leitung.KeineAntwort) for e in ergebnis)
         return sum(z.split()[2:3] == ["17"] for z in server.zeilen) - vorher
 
-    assert await fragen(10) == lonbridge.STUMM_AB
+    assert await fragen(10) == lon_leitung.STUMM_AB
     assert (await c._fetch_oid(LEISTUNG))[1] is not None
-    c.bridge._stumm[17] = (lonbridge.STUMM_AB, 0.0)
+    c.bridge._stumm[17] = (lon_leitung.STUMM_AB, 0.0)
     assert await fragen(5) == 1
-    c.bridge._stumm[17] = (lonbridge.STUMM_AB, 0.0)
+    c.bridge._stumm[17] = (lon_leitung.STUMM_AB, 0.0)
     server.stoerung = lambda knoten, _: "NACK" if knoten == 17 else None
     assert await fragen(5) == 5
 
@@ -622,13 +622,13 @@ async def test_der_erste_abruf_uebernimmt_das_eingelesene(bruecke):
 
 
 async def test_alte_antworten_gelten_nicht(bruecke, monkeypatch):
-    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client import lon_speicher
 
     server, client = bruecke
     c = client(**UMFAENGE["betreiber"])
     await c.async_init_basic()
     await c.async_init()
-    monkeypatch.setattr(lonbridge, "HALTBAR_S", 0)
+    monkeypatch.setattr(lon_speicher, "HALTBAR_S", 0)
     server.bus.kessel[60][4] = bytes.fromhex("1194")
     assert (await c.fetch_all())["oids"]["/1/60/0/0/7/0"] == "45.00"
 
@@ -660,7 +660,7 @@ async def test_ein_stummer_wert_beim_ersten_abruf_ist_kein_ausfall(bruecke):
 
 def test_jeder_grund_der_firmware_hat_einen_text():
     """Ohne Eintrag bliebe ein Grund, den nur der Nutzer beheben kann, eine stumme Anlage."""
-    from custom_components.heatnexus.client.lonbridge import _ABSAGEN
+    from custom_components.heatnexus.client.lon_leitung import _ABSAGEN
 
     quelle = Path(__file__).parent.parent / "firmware/lon-bridge/components/kern/lon_protokoll.c"
     text = quelle.read_text("utf-8")

@@ -29,11 +29,11 @@ KENNUNG = "02a4c6e8000f"
 @pytest.fixture(autouse=True)
 def _umgebung(enable_custom_integrations, monkeypatch):
     """Eigene Integrationen laden; der Abstand der Anfragen entfällt im Test."""
-    from custom_components.heatnexus.client import lonbridge
+    from custom_components.heatnexus.client import lon_leitung
 
-    urspruenglich = lonbridge.Bridge.__init__
+    urspruenglich = lon_leitung.Bridge.__init__
     monkeypatch.setattr(
-        lonbridge.Bridge,
+        lon_leitung.Bridge,
         "__init__",
         lambda self, host, port, passwort: urspruenglich(self, host, port, passwort, 0),
     )
