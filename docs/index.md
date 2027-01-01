@@ -61,7 +61,7 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
 <img class="nur-dunkel" src="{{ '/assets/bilder/wartung-handy-dunkel.webp' | relative_url }}" alt="Restlaufzeiten bis Ascheentleerung, Hauptreinigung und Wartung am Handy" width="390" height="844" loading="lazy"></div>
     </div>
 
-    <div class="thema breit hoch-bild">
+    <div class="thema breit">
       <div class="thema-text">
         <h2>Weniger heizen, wenn die Sonne scheint</h2>
         <p>Die Automatik senkt an sonnigen Tagen ab und legt an milden Tagen eine Heizpause ein. Am Anfang beobachtet sie nur.</p>
@@ -83,6 +83,8 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
     <dl>
       <div><dt><a href="{{ anleitung }}#fehlersuche">Störungen</a></dt><dd>Code, Klartext und Handlungsempfehlung, dazu die Meldungsliste des Bediengeräts</dd></div>
       <div><dt><a href="{{ anleitung }}#auswertung">Brennstoff</a></dt><dd>Reichweite des Vorrats und Kosten je Jahr aus den eingetragenen Lieferungen</dd></div>
+      <div><dt><a href="{{ anleitung }}#automatik">Heizkurve</a></dt><dd>Folgt auf Wunsch den Raumthermostaten</dd></div>
+      <div><dt><a href="{{ anleitung }}#auswertung">Abgastemperatur</a></dt><dd>Zeigt, ob das Abgas seit der letzten Reinigung wärmer geworden ist</dd></div>
       <div><dt><a href="{{ anleitung }}#einrichtung">Mehrere Gebäude</a></dt><dd>Mehrere Steuerungen in einem Eintrag, jede mit eigenem Namen</dd></div>
       <div><dt><a href="{{ anleitung }}#einrichtung">Weitere Wärmequellen</a></dt><dd>Solaranlage, Heizstab, Fernwärme oder Ofen, auch wenn sie nicht an der Steuerung hängen</dd></div>
       <div><dt><a href="{{ anleitung }}#vorlagen">Vorlagen</a></dt><dd>Blueprints für Störungsmeldung, Wartungserinnerung und Vorratswarnung</dd></div>
@@ -96,9 +98,11 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
     <div class="abschnitt-kopf">
       <h2 class="titel">Unterstützte Anlagen</h2>
       <p>Nötig sind ein <strong>InfoWIN Touch</strong> oder <strong>InfoWIN Plus</strong> mit Netzwerkanschluss und das Passwort der Steuerung, ab Werk <code>123</code>. Öffne <code>http://&lt;IP der Anlage&gt;</code> im Browser. Erscheint die Weboberfläche, passt es.</p>
+      <p>Kein Netzwerkanschluss? Für ältere Kessel entsteht die <a href="{{ '/lon-bridge/anleitung' | relative_url }}">LON-Bridge</a>. Sie ist noch an keiner Heizung erprobt.</p>
     </div>
 
     <table class="tabelle kessel">
+      <thead class="nur-vorlesen"><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
       <tbody>
         <tr><td>PuroWIN</td><td>Hackgut, wahlweise Pellets</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
         <tr><td>BioWIN</td><td>Pellets, auch BioWIN 2</td><td><span class="stand geprueft">Unterstützt</span></td></tr>
@@ -112,7 +116,7 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
       <summary>Alle Baureihen und Module</summary>
       <div class="alle-innen">
         <div>
-          <h4>Wärmeerzeuger</h4>
+          <h3>Wärmeerzeuger</h3>
           <table class="tabelle">
             <thead><tr><th>Baureihe</th><th>Brennstoff</th><th>Stand</th></tr></thead>
             <tbody>
@@ -132,7 +136,7 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
           </table>
         </div>
         <div>
-          <h4>Bediengeräte, Module und Kreise</h4>
+          <h3>Bediengeräte, Module und Kreise</h3>
           <table class="tabelle">
             <thead><tr><th>Anlagenteil</th><th>Stand</th></tr></thead>
             <tbody>
@@ -169,10 +173,6 @@ mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage
       die Steuerung führt. Unsicher? Schreib in den
       <a href="https://github.com/xIceTea/HeatNexus/discussions">Diskussionen</a>, welches Gerät
       du hast. Ein Sondenwerkzeug liest die Anlage aus, ohne etwas zu verändern.
-    </p>
-    <p class="nachsatz">
-      Dein Bediengerät hat keinen Netzwerkanschluss? Für ältere Kessel entsteht die
-      <a href="{{ '/lon-bridge/anleitung' | relative_url }}">LON-Bridge</a>. Sie ist noch an keiner Heizung erprobt.
     </p>
   </div>
 </section>

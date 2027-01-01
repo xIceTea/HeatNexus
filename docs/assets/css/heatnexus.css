@@ -40,14 +40,12 @@
   --grund: #161f2c;
   --grund-tief: #111823;
   --flaeche: #1d2838;
-  --flaeche-2: #243143;
   --linie: rgba(198, 214, 235, 0.09);
   --linie-stark: rgba(198, 214, 235, 0.18);
   --tinte: #f3f6fa;
   --text: #b4bfcd;
   --lese: #cdd5df;
-  --leise: #7c8a9c;
-  --aus: #2c3a4e;
+  --leise: #8896a8;
   --verweis: #8fc3ee;
   --code-inline: #f3d9c6;
   --code-grund: rgba(255, 255, 255, 0.07);
@@ -59,14 +57,12 @@
   --grund: #ffffff;
   --grund-tief: #f5f6f8;
   --flaeche: #f5f6f8;
-  --flaeche-2: #eceff3;
   --linie: #dfe4ea;
   --linie-stark: #cdd4dd;
   --tinte: #141c27;
   --text: #4a5563;
   --lese: #333d4a;
   --leise: #5f6b7b;
-  --aus: #e0e5eb;
   --verweis: #2a6fc0;
   --code-inline: #9a3d22;
   --code-grund: rgba(20, 28, 39, 0.06);
@@ -86,7 +82,6 @@
   --akzent: #c8401f;
 
   --breite: 1200px;
-  --rund: 26px;
 
   /* `wegweiser.js` liest `--anker` aus, statt die Rechnung zu wiederholen. */
   --kopf: 62px;
@@ -335,7 +330,8 @@ html:not(.js) .ton { display: none; }
 }
 .alle[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .alle-innen { display: grid; grid-template-columns: 1.18fr 1fr; gap: 48px; padding-bottom: 12px; }
-.alle-innen h4 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.alle-innen h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
 @media (max-width: 860px) { .alle-innen { grid-template-columns: 1fr; gap: 8px; } }
 
 .tabelle { width: 100%; border-collapse: collapse; margin: 18px 0 8px; font-size: 14.5px; }

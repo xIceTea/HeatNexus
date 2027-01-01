@@ -32,14 +32,14 @@ NUR_SCHAUBILD = """(karte, farbe) => {
   Object.assign(karte.style, { background: farbe, border: "0", boxShadow: "none", borderRadius: "0", padding: "0", minHeight: "0", height: "auto", alignSelf: "start" });
   document.body.style.background = farbe;
 }"""
-# Name, Reiter, Karte am oberen Rand
-ANSICHTEN = [
-    ("uebersicht", "uebersicht", None),
-    ("steuerung", "steuerung", None),
-    ("automatik", "automatik", None),
-    ("wartung", "wartung", None),
-    ("zeitprogramme", "zeitprogramme", None),
-]
+# Reiter und die Geräte, in deren Rahmen die Startseite ihn zeigt
+ANSICHTEN = {
+    "uebersicht": ("computer",),
+    "steuerung": ("handy",),
+    "automatik": ("computer", "handy"),
+    "wartung": ("handy",),
+    "zeitprogramme": ("handy",),
+}
 
 
 def seite(hell: bool) -> str:
@@ -87,10 +87,10 @@ def main(sprache: str, nur: str | None) -> None:
             with http.server.ThreadingHTTPServer(("127.0.0.1", 0), rundgang._Stiller) as server:
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 adresse = f"http://127.0.0.1:{server.server_address[1]}/index.html"
-                for ansicht, reiter, karte in ANSICHTEN:
+                for ansicht, geraete in ANSICHTEN.items():
                     if nur and ansicht != nur:
                         continue
-                    auftritt = {"reiter": reiter, "ziel": karte}
+                    auftritt = {"reiter": ansicht, "ziel": None}
                     rundgang._auftritt_schreiben(
                         ordner, daten, auftritt, mdi, klartexte, 0.4, sprache
                     )
@@ -98,6 +98,8 @@ def main(sprache: str, nur: str | None) -> None:
                     for ton in ("hell", "dunkel"):
                         (ordner / "index.html").write_text(seite(ton == "hell"), encoding="utf-8")
                         for geraet, (breite, hoehe) in GERAETE.items():
+                            if geraet not in geraete and ansicht != "uebersicht":
+                                continue
                             kontext = browser.new_context(
                                 viewport={"width": breite, "height": hoehe},
                                 device_scale_factor=2,
@@ -106,7 +108,7 @@ def main(sprache: str, nur: str | None) -> None:
                             blatt = kontext.new_page()
                             blatt.goto(adresse, wait_until="networkidle")
                             blatt.wait_for_timeout(900)
-                            aufnahmen = {ansicht: blatt.screenshot()}
+                            aufnahmen = {ansicht: blatt.screenshot()} if geraet in geraete else {}
                             if ansicht == "uebersicht":
                                 blatt.set_viewport_size(
                                     {
@@ -120,9 +122,8 @@ def main(sprache: str, nur: str | None) -> None:
                                 aufnahmen["schaubild"] = karte.screenshot()
                             for name_bild, roh in aufnahmen.items():
                                 bild = Image.open(io.BytesIO(roh)).convert("RGB")
-                                if (
-                                    name_bild == "schaubild"
-                                ):  # unten bleibt sonst eine Haarlinie der Karte stehen
+                                if name_bild == "schaubild":
+                                    # Unten bleibt sonst eine Haarlinie der Karte stehen.
                                     bild = bild.crop((0, 0, bild.width, bild.height - 6))
                                 datei = rundgang.ziel(
                                     ZIEL / f"{name_bild}-{geraet}-{ton}.webp", sprache
@@ -141,6 +142,6 @@ if __name__ == "__main__":
         description="Bilder der Oberfläche für die Projektseite aufnehmen."
     )
     befehl.add_argument("--sprache", choices=SPRACHEN, default="de")
-    befehl.add_argument("--nur", choices=[a[0] for a in ANSICHTEN])
+    befehl.add_argument("--nur", choices=list(ANSICHTEN))
     argumente = befehl.parse_args()
     main(argumente.sprache, argumente.nur)

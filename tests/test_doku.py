@@ -169,7 +169,7 @@ def test_verweise_zwischen_den_lon_seiten_treffen_eine_ueberschrift():
         return {
             re.sub(r"[^\w -]", "", kopf.lower()).replace(" ", "-")
             for kopf in re.findall(r"(?m)^#+ (.+)$", text)
-        }
+        } | set(re.findall(r"(?m)^#+ .+\n\{: #([\w-]+)\}$", text))
 
     for seite in [s for paar in LON_SEITEN.items() for s in paar]:
         for ziel, marke in re.findall(r"\]\((\./|anleitung|guide)#([^)]+)\)", _lon(seite)):
@@ -201,7 +201,8 @@ def test_die_bilder_der_startseite_liegen_bei():
     """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
     start = (WURZEL / "docs" / "index.md").read_text(encoding="utf-8")
     bilder = re.findall(r"'/(assets/bilder/[\w.-]+)'", start)
-    assert bilder and all((WURZEL / "docs" / b).is_file() for b in bilder)
+    vorhanden = {f"assets/bilder/{b.name}" for b in (WURZEL / "docs/assets/bilder").iterdir()}
+    assert set(bilder) == vorhanden
     assert {b.replace("-hell.", "-dunkel.") for b in bilder} == {
         b for b in bilder if "-dunkel." in b
     }

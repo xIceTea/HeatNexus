@@ -20,11 +20,13 @@ Netzwerkanschluss hat. Einstellungen der Heizung kann sie nicht ändern.
 
 - Sieh in der Tabelle [Welcher Kessel passt?](anleitung#welcher-kessel-passt) nach, ob du die Bridge brauchst.
 - Lies [Sicherheit](anleitung#sicherheit), bevor du etwas an die Heizung anschließt.
-- Du brauchst einen Computer mit Chrome, Edge oder Firefox und ein USB-Kabel, das auch Daten überträgt.
+- Du brauchst einen Computer mit Chrome, Edge oder Firefox ab 151 und ein USB-Kabel, das auch Daten überträgt.
   Reine Ladekabel reichen nicht.
+- Der Router muss WLAN mit 2,4 GHz anbieten, ein Netz nur mit 5 GHz genügt nicht.
 - Das Board bleibt bei der Installation von der Heizung getrennt.
 
-## Firmware aufspielen
+## 1. Firmware aufspielen
+{: #firmware-aufspielen}
 
 Schließe das Board per USB an den Computer an und wähle es hier aus. Der Browser fragt danach, an welchem
 Anschluss es hängt. Die Fenster der Installation erscheinen auf Englisch.
@@ -34,7 +36,8 @@ Anschluss es hängt. Die Fenster der Installation erscheinen auf Englisch.
 Fragt das Fenster nach „Erase device“, setze beim ersten Mal den Haken. Auf einer Bridge, die schon
 eingerichtet ist, löscht er WLAN und Passwort.
 
-## Name und Passwort notieren
+## 2. Name und Passwort notieren
+{: #name-und-passwort-notieren}
 
 Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-Anschluss:
 
@@ -48,15 +51,20 @@ Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-
 
 3. Notiere Name und Passwort. Du brauchst beides für das WLAN, die Seite der Bridge und Home Assistant.
 
-## Ins Heimnetz bringen
+## 3. Ins Heimnetz bringen
+{: #ins-heimnetz-bringen}
 
 1. Verbinde Handy oder Computer mit dem WLAN, das so heißt wie die Bridge. Das WLAN-Passwort ist das
    Passwort der Bridge. Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
 2. Öffne im Browser ihren Namen mit `.local` am Ende, etwa `http://heatnexus-lon-1a2b.local`, und melde dich
    als `admin` mit demselben Passwort an. Findet das Handy den Namen nicht, zeigen die Details dieses WLANs die
    Adresse unter „Router“ oder „Gateway“. Auch damit öffnet sich die Seite.
-3. Wähle dein WLAN aus, gib dessen Passwort ein und speichere. Die Bridge startet neu.
-4. Zurück im Heimnetz öffnet derselbe Name die Seite der Bridge.
+3. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und klicke auf „Verbinden“. Die Seite zeigt, ob es
+   geklappt hat, und nennt sonst den Grund.
+4. Notiere die Adresse, die danach dort steht. Im Heimnetz öffnet sich die Seite der Bridge unter dieser Adresse
+   und unter ihrem Namen.
+
+Ihr eigenes WLAN schließt die Bridge fünf Minuten nach der Verbindung.
 
 Weiter geht es in der Anleitung mit dem [Anschluss an die Heizung](anleitung#anschließen) und dem
 [Koppeln mit Home Assistant](anleitung#mit-home-assistant-koppeln).

@@ -20,7 +20,8 @@ Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
 InfoWIN Touch erscheinen. Kommt dort nichts, liegt es nicht an HeatNexus.
 Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
 Netzwerkmodul ist nicht freigeschaltet. Hat das Bediengerät gar keinen
-Netzwerkanschluss, hilft vielleicht die [LON-Bridge](lon-bridge/anleitung).
+Netzwerkanschluss, hilft vielleicht die
+[LON-Bridge](lon-bridge/anleitung). Sie ist noch an keiner Heizung erprobt.
 
 **„Einrichtung noch nicht bereit"** — der erste Durchlauf liest Struktur und
 Kernwerte und darf dafür bis zu vier Minuten brauchen. Bricht er ab, versucht
