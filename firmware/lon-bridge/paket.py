@@ -1,6 +1,6 @@
-"""Aus fertigen Bauordnern die Dateien zum Aufspielen machen, samt Manifest für ESP Web Tools.
+"""Aus dem fertigen Bauordner die Dateien zum Aufspielen machen, samt Manifest für ESP Web Tools.
 
-Aufruf: python paket.py <Zielordner> bridge=<Bauordner> core2=<Bauordner>
+Aufruf: python paket.py <Zielordner> <Bauordner>
 
 Vier einzelne Teile statt einer Gesamtdatei: So behält ein erneutes Aufspielen WLAN und Passwort.
 Die Datei „…-firmware.bin“ ist zugleich die für das Update auf der Webseite der Bridge.
@@ -12,13 +12,18 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from lizenzen import Fehlt, lizenzen
+
 HIER = Path(__file__).resolve().parent
-GERAETE = {"bridge": "ESP32 DevKitC", "core2": "M5Stack Core2"}
-PROJEKT = {"bridge": "heatnexus-lon", "core2": "heatnexus-lon-core2"}
+PROJEKT = "heatnexus-lon"
+NAME = "HeatNexus LON-Bridge"
 TEILE = {0x1000: "bootloader", 0x8000: "partitionen", 0xE000: "otadata", 0x10000: "firmware"}
 NVS = range(0x9000, 0xE000)
 PLATZ = 0x1E0000
@@ -40,52 +45,65 @@ def beschreibung(firmware: bytes) -> tuple[str, str]:
     return name.split(b"\0")[0].decode(), fassung.split(b"\0")[0].decode()
 
 
-def teile_lesen(ziel: str, bau: Path, fassung: str) -> dict[int, bytes]:
+def teile_lesen(bau: Path, fassung: str) -> dict[int, bytes]:
     """Die vier Teile eines Baus, geprüft auf Ort, Gerät, Fassung und Größe."""
     liste = bau / "flasher_args.json"
     if not liste.is_file():
-        raise Ungueltig(f"{ziel}: {bau} ist kein fertiger Bauordner")
+        raise Ungueltig(f"{bau} ist kein fertiger Bauordner")
     orte = json.loads(liste.read_text("utf-8"))["flash_files"]
     dateien = {int(ort, 16): datei for ort, datei in orte.items()}
     teile = {ort: (bau / datei).read_bytes() for ort, datei in dateien.items()}
     if set(teile) != set(TEILE):
-        raise Ungueltig(f"{ziel}: andere Teile als erwartet: {sorted(map(hex, teile))}")
+        raise Ungueltig(f"andere Teile als erwartet: {sorted(map(hex, teile))}")
     for ort, inhalt in teile.items():
         if ort < NVS.stop and ort + len(inhalt) > NVS.start:
-            raise Ungueltig(f"{ziel}: {TEILE[ort]} überschriebe die Einstellungen")
-    if beschreibung(teile[0x10000]) != (PROJEKT[ziel], fassung):
-        raise Ungueltig(f"{ziel}: Bau gehört zu {beschreibung(teile[0x10000])}")
+            raise Ungueltig(f"{TEILE[ort]} überschriebe die Einstellungen")
+    if beschreibung(teile[0x10000]) != (PROJEKT, fassung):
+        raise Ungueltig(f"Bau gehört zu {beschreibung(teile[0x10000])}")
     if (bau / dateien[0x10000]).stat().st_mtime < _juengste_quelle():
-        raise Ungueltig(
-            f"{ziel}: Der Quelltext ist neuer als der Bau, nach „idf.py fullclean“ neu bauen"
-        )
+        raise Ungueltig("Der Quelltext ist neuer als der Bau, nach „idf.py fullclean“ neu bauen")
     if len(teile[0x10000]) > PLATZ:
-        raise Ungueltig(f"{ziel}: Firmware zu groß")
+        raise Ungueltig("Firmware zu groß")
     return teile
 
 
-def packen(aus: Path, baue: dict[str, Path], fassung: str, stand: str) -> list[str]:
+def boards() -> list[dict[str, str]]:
+    """Kennung und Name jedes Boards aus der Tabelle, mit der auch die Firmware gebaut ist."""
+    tabelle = (HIER / "components" / "kern" / "boards.def").read_text("utf-8")
+    zeilen = re.findall(r'^BOARD\(\w+,\s*"(\w+)",\s*"([^"]+)"', tabelle, re.MULTILINE)
+    if not zeilen:
+        raise Ungueltig("boards.def nennt kein Board")
+    return [{"kennung": kennung, "name": name} for kennung, name in zeilen]
+
+
+def packen(aus: Path, bau: Path, fassung: str, stand: str) -> list[str]:
     """Alle Dateien schreiben; zurück kommen die Zeilen von SHA256SUMS."""
     fertig: dict[str, bytes] = {}
-    for ziel, bau in baue.items():
-        teile = []
-        for ort, inhalt in sorted(teile_lesen(ziel, bau, fassung).items()):
-            name = f"{ziel}-{fassung}-{TEILE[ort]}.bin"
-            fertig[name] = inhalt
-            teile.append({"path": name, "offset": ort})
-        manifest = {
-            "name": f"HeatNexus LON-Bridge ({GERAETE[ziel]})",
+    teile = []
+    for ort, inhalt in sorted(teile_lesen(bau, fassung).items()):
+        name = f"{PROJEKT}-{fassung}-{TEILE[ort]}.bin"
+        fertig[name] = inhalt
+        teile.append({"path": name, "offset": ort})
+    fertig["manifest.json"] = _json(
+        {
+            "name": NAME,
             "version": fassung,
             "new_install_prompt_erase": True,
             "new_install_improv_wait_time": 15,
             "builds": [{"chipFamily": "ESP32", "parts": teile}],
         }
-        fertig[f"manifest-{ziel}.json"] = _json(manifest)
+    )
+    try:
+        fertig["LIZENZEN.txt"] = lizenzen(bau).encode()
+    except Fehlt as fehler:
+        raise Ungueltig(f"Lizenzen: {fehler}") from fehler
     dateien = {
         name: {"sha256": hashlib.sha256(inhalt).hexdigest(), "groesse": len(inhalt)}
         for name, inhalt in sorted(fertig.items())
     }
-    fertig["fassung.json"] = _json({"version": fassung, "commit": stand, "dateien": dateien})
+    fertig["fassung.json"] = _json(
+        {"version": fassung, "commit": stand, "boards": boards(), "dateien": dateien}
+    )
     summen = [f"{hashlib.sha256(inhalt).hexdigest()}  {n}" for n, inhalt in sorted(fertig.items())]
     fertig["SHA256SUMS"] = ("\n".join(summen) + "\n").encode()
     if aus.exists() and any(aus.iterdir()):
@@ -100,7 +118,7 @@ def _juengste_quelle() -> float:
     """Zeit der letzten Änderung am Quelltext; ein älterer Bau gehörte nicht zum genannten Commit."""
     quellen = [
         *HIER.glob("main/*"),
-        *HIER.glob("seite/**/*"),
+        *(q for q in HIER.glob("seite/**/*") if q.suffix != ".pyc"),
         *HIER.glob("components/**/*"),
         *HIER.glob("sdkconfig.*"),
     ]
@@ -126,16 +144,11 @@ def main() -> int:
     """Kommandozeile."""
     lesen = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     lesen.add_argument("aus", type=Path)
-    lesen.add_argument("bau", nargs="+", help="bridge=<Bauordner> oder core2=<Bauordner>")
+    lesen.add_argument("bau", type=Path)
     a = lesen.parse_args()
-    baue = {ziel: Path(ordner) for ziel, _, ordner in (b.partition("=") for b in a.bau)}
-    if fremde := set(baue) - set(GERAETE):
-        lesen.error(f"unbekannt: {', '.join(sorted(fremde))}")
-    if ohne := [b for b in a.bau if not b.partition("=")[2]]:
-        lesen.error(f"Bauordner fehlt: {', '.join(ohne)}")
     fassung = (HIER / "version.txt").read_text("utf-8").split()[0]
     try:
-        print("\n".join(packen(a.aus, baue, fassung, _stand())))
+        print("\n".join(packen(a.aus, a.bau, fassung, _stand())))
     except Ungueltig as fehler:
         print(fehler, file=sys.stderr)
         return 1

@@ -60,11 +60,10 @@ jobs:
           for ort in "$PWD" /tmp/zweiter; do
             cd "$ort"
             idf.py -B bau -D SDKCONFIG=bau/sdkconfig build
-            idf.py -B bau-core2 -D SDKCONFIG=bau-core2/sdkconfig -D LON_ZIEL=core2 build
           done
       # Nur die Prüfsummen, keine Dateien: Ein Artefakt könnte jeder herunterladen.
       - name: Zusammenstellen und vergleichen
         run: |
-          python3 paket.py bau-dateien/eins bridge=bau core2=bau-core2
-          python3 paket.py bau-dateien/zwei bridge=/tmp/zweiter/bau core2=/tmp/zweiter/bau-core2
+          python3 paket.py bau-dateien/eins bau
+          python3 paket.py bau-dateien/zwei /tmp/zweiter/bau
           cmp bau-dateien/eins/SHA256SUMS bau-dateien/zwei/SHA256SUMS

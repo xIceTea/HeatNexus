@@ -40,25 +40,22 @@ def _bau(
 
 
 @pytest.fixture
-def baue(tmp_path) -> dict[str, Path]:
-    return {
-        "bridge": _bau(tmp_path / "a", _firmware("heatnexus-lon")),
-        "core2": _bau(tmp_path / "b", _firmware("heatnexus-lon-core2")),
-    }
+def bau(tmp_path, monkeypatch) -> Path:
+    monkeypatch.setattr(paket, "lizenzen", lambda bau: "Lizenztexte")
+    return _bau(tmp_path / "a", _firmware("heatnexus-lon"))
 
 
-def test_manifest_und_pruefsummen(tmp_path, baue):
+def test_manifest_und_pruefsummen(tmp_path, bau):
     aus = tmp_path / "aus"
-    paket.packen(aus, baue, "0.1.0", "abc")
-    for ziel in baue:
-        manifest = json.loads((aus / f"manifest-{ziel}.json").read_text("utf-8"))
-        assert (manifest["version"], manifest["new_install_prompt_erase"]) == ("0.1.0", True)
-        assert manifest["new_install_improv_wait_time"] > 0
-        assert f'"{manifest["name"]}"' in USB, "Die Firmware meldet sich unter demselben Namen"
-        (bau,) = manifest["builds"]
-        assert bau["chipFamily"] == "ESP32"
-        assert [t["offset"] for t in bau["parts"]] == [0x1000, 0x8000, 0xE000, 0x10000]
-        assert all((aus / t["path"]).is_file() for t in bau["parts"])
+    paket.packen(aus, bau, "0.1.0", "abc")
+    manifest = json.loads((aus / "manifest.json").read_text("utf-8"))
+    assert (manifest["version"], manifest["new_install_prompt_erase"]) == ("0.1.0", True)
+    assert manifest["new_install_improv_wait_time"] > 0
+    assert f'"{manifest["name"]}"' in USB, "Die Firmware meldet sich unter demselben Namen"
+    (teil,) = manifest["builds"]
+    assert teil["chipFamily"] == "ESP32"
+    assert [t["offset"] for t in teil["parts"]] == [0x1000, 0x8000, 0xE000, 0x10000]
+    assert all((aus / t["path"]).is_file() for t in teil["parts"])
     zeilen = (aus / "SHA256SUMS").read_text("utf-8").splitlines()
     genannt = {name: summe for summe, name in (z.split("  ") for z in zeilen)}
     assert set(genannt) == {d.name for d in aus.iterdir()} - {"SHA256SUMS"}
@@ -66,11 +63,31 @@ def test_manifest_und_pruefsummen(tmp_path, baue):
         assert hashlib.sha256((aus / name).read_bytes()).hexdigest() == summe
     fassung = json.loads((aus / "fassung.json").read_text("utf-8"))
     assert fassung["commit"] == "abc"
-    assert fassung["dateien"]["core2-0.1.0-firmware.bin"]["groesse"] == 5000
+    assert fassung["dateien"]["heatnexus-lon-0.1.0-firmware.bin"]["groesse"] == 5000
+    assert (aus / "LIZENZEN.txt").read_text("utf-8") == "Lizenztexte"
 
 
-def test_gleicher_bau_gleiche_dateien(tmp_path, baue):
-    erste, zweite = (paket.packen(tmp_path / n, baue, "0.1.0", "abc") for n in ("eins", "zwei"))
+def test_die_liste_der_boards_kommt_aus_der_tabelle_der_firmware(tmp_path, bau):
+    """Jede Zeile der Tabelle steht in der Liste; sonst fehlte ein Board auf der Installationsseite."""
+    paket.packen(tmp_path / "aus", bau, "0.1.0", "abc")
+    genannt = json.loads((tmp_path / "aus" / "fassung.json").read_text("utf-8"))["boards"]
+    tabelle = (ORT.parent / "components" / "kern" / "boards.def").read_text("utf-8")
+    assert len(genannt) == sum(z.startswith("BOARD(") for z in tabelle.splitlines())
+    assert {"kennung": "core2", "name": "M5Stack Core2"} in genannt
+
+
+def test_ohne_lizenztext_entsteht_kein_paket(tmp_path, bau, monkeypatch):
+    def fehlt(bau):
+        raise paket.Fehlt("libneu.a: kein Lizenztext")
+
+    monkeypatch.setattr(paket, "lizenzen", fehlt)
+    with pytest.raises(paket.Ungueltig, match=r"libneu\.a: kein Lizenztext"):
+        paket.packen(tmp_path / "aus", bau, "0.1.0", "abc")
+    assert not (tmp_path / "aus").exists()
+
+
+def test_gleicher_bau_gleiche_dateien(tmp_path, bau):
+    erste, zweite = (paket.packen(tmp_path / n, bau, "0.1.0", "abc") for n in ("eins", "zwei"))
     assert erste == zweite
 
 
@@ -87,7 +104,7 @@ def test_gleicher_bau_gleiche_dateien(tmp_path, baue):
     ids=["pruefkessel", "anderes-geraet", "alte-fassung", "zu-gross", "keine-firmware", "leer"],
 )
 def test_ein_falscher_bau_geht_nicht_hinaus(tmp_path, firmware):
-    bau = {"bridge": _bau(tmp_path / "x", firmware)}
+    bau = _bau(tmp_path / "x", firmware)
     with pytest.raises(paket.Ungueltig):
         paket.packen(tmp_path / "aus", bau, "0.1.0", "abc")
     assert not (tmp_path / "aus").exists()
@@ -100,17 +117,17 @@ def test_kein_teil_ueberschreibt_die_einstellungen(tmp_path):
     gesamt = _bau(tmp_path / "y", gut, orte={"0x0": "f.bin"})
     for bau in (gross, gesamt):
         with pytest.raises(paket.Ungueltig):
-            paket.packen(tmp_path / "aus", {"bridge": bau}, "0.1.0", "abc")
+            paket.packen(tmp_path / "aus", bau, "0.1.0", "abc")
 
 
-def test_ein_bau_von_altem_quelltext_geht_nicht_hinaus(tmp_path, baue):
+def test_ein_bau_von_altem_quelltext_geht_nicht_hinaus(tmp_path, bau):
     """Sonst nennte fassung.json einen Commit, aus dem die Firmware nicht entstand."""
-    os.utime(baue["bridge"] / "f.bin", (1, 1))
+    os.utime(bau / "f.bin", (1, 1))
     with pytest.raises(paket.Ungueltig, match="neuer als der Bau"):
-        paket.packen(tmp_path / "aus", baue, "0.1.0", "abc")
+        paket.packen(tmp_path / "aus", bau, "0.1.0", "abc")
 
 
-@pytest.mark.parametrize("angabe", ["bridge=nirgends", "bridge", "bridge=", "fremd=x"])
+@pytest.mark.parametrize("angabe", ["nirgends", ""])
 def test_falsche_angaben_geben_eine_klare_meldung(tmp_path, monkeypatch, capsys, angabe):
     monkeypatch.setattr(sys, "argv", ["paket.py", str(tmp_path / "aus"), angabe])
     try:
