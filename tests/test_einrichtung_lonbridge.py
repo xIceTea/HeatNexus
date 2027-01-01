@@ -632,7 +632,32 @@ async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, 
     (anlage,) = panel_daten(hass)["anlagen"]
     assert anlage["nur_lesend"] is True
     assert anlage["schnellzugriff"] == anlage["schnellzugriff_ruhend"] == []
-    steuerung = anlage["steuerung"]
-    speicher = [steuerung["warmwasser"], *steuerung["warmwasser_weitere"]]
-    bedienungen = [*anlage["heizkreise"], *(s["taste"] for s in speicher if s and s.get("taste"))]
-    assert bedienungen and all(b["gesperrt"] for b in bedienungen)
+    assert anlage["steuerung"]["lagerraum"] is None and anlage["steuerung"]["heizkreise"]
+    assert not [k for k in anlage["steuerung"]["kessel"] if k["entity"].startswith("button.")]
+    assert anlage["zeitprogramme"] and all(p["nur_lesend"] for p in anlage["zeitprogramme"])
+
+
+@pytest.mark.parametrize(
+    ("grund", "schluessel"), [("TXOFF", "lon_sender_aus"), ("TIMEOUT", "lon_keine_geraete")]
+)
+async def test_der_hinweis_zum_ausfall_nennt_die_ursache(hass, eintrag, bridge, grund, schluessel):
+    """Ohne Adresse, denn Hinweise stehen in jedem Diagnose-Export; der Takt bleibt, wie gewählt."""
+    from homeassistant.helpers import issue_registry as ir
+
+    coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    # Was das Einlesen gemerkt hat, ist danach verbraucht.
+    await coordinator.async_refresh()
+    bridge.stoerung = lambda *_: grund
+    for _ in range(3):
+        await coordinator.async_refresh()
+    (hinweis,) = [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]
+    assert hinweis.translation_key == schluessel
+    assert hinweis.translation_placeholders["geraet"].startswith("/config/devices/device/")
+    assert coordinator.ausfallgrund == schluessel
+    assert coordinator.update_interval.total_seconds() == coordinator.takt
+
+    bridge.stoerung = None
+    coordinator.client.bridge._stumm.clear()
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and coordinator.ausfallgrund is None
+    assert not [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]

@@ -261,27 +261,25 @@ def _automatik_zuordnen(
 
 
 def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None) -> None:
-    """Hinter einer LON-Bridge lässt sich an der Heizung nichts stellen; dann entfällt jede Taste dafür."""
+    """Hinter einer LON-Bridge lässt sich an der Heizung nichts stellen; was nur dazu dient, entfällt."""
     nutzdaten["nur_lesend"] = bool(lage and lage["nur_lesend"])
     if nutzdaten["nur_lesend"]:
         nutzdaten["schnellzugriff"] = nutzdaten["schnellzugriff_ruhend"] = []
-        for eintrag in _bedienungen(nutzdaten):
-            eintrag["gesperrt"] = True
-
-
-def _bedienungen(nutzdaten: dict[str, Any]) -> list[dict[str, Any]]:
-    """Heizkreise und Ladetasten der Übersicht, jeweils mit der Entität, die sie stellen."""
-    steuerung = nutzdaten.get("steuerung") or {}
-    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
-    tasten = [s["taste"] for s in speicher if s and s.get("taste")]
-    return [*(nutzdaten.get("heizkreise") or ()), *tasten]
+        steuerung = nutzdaten["steuerung"]
+        steuerung |= {"lagerraum": None, "lagerraum_weitere": []}
+        steuerung["kessel"] = [k for k in steuerung["kessel"] if k["entity"].startswith("select.")]
+        for programm in nutzdaten["zeitprogramme"]:
+            programm["nur_lesend"] = True
 
 
 def _rechte_eintragen(benutzer: Any, nutzdaten: dict[str, Any]) -> None:
     """Bedienungen der Übersicht sperren, die dieser Benutzer nicht steuern darf."""
     if benutzer is None:
         return
-    for eintrag in _bedienungen(nutzdaten):
+    steuerung = nutzdaten.get("steuerung") or {}
+    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    tasten = [s["taste"] for s in speicher if s and s.get("taste")]
+    for eintrag in [*(nutzdaten.get("heizkreise") or ()), *tasten]:
         if not darf_stellen(benutzer, [eintrag["entity"]]):
             eintrag["gesperrt"] = True
 
