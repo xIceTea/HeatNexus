@@ -25,6 +25,7 @@
       "andere_steuerung": "Op dit adres antwoordt een andere regelaar. Vul het adres van de huidige regelaar in. Een extra installatie voeg je als nieuwe vermelding toe.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
+      "lon_keine_antwort": "Geen antwoord van de LON-bridge {adresse}. Controleer of hij stroom heeft en met de wifi verbonden is.",
       "lon_passwort": "De LON-bridge heeft het wachtwoord geweigerd. De bridge maakt het wachtwoord zelf aan en toont het bij het opstarten via de USB-aansluiting.",
       "lon_sender_aus": "De zender van de LON-bridge {adresse} is uitgeschakeld. Schakel hem in op de bridge.",
       "lon_sender_wartet": "De LON-bridge {adresse} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut.",
@@ -38,7 +39,7 @@
     "step": {
       "user": {
         "title": "Regelaar verbinden",
-        "description": "Adres en wachtwoord zijn dezelfde als voor de webinterface van de regelaar in de browser.",
+        "description": "Adres en wachtwoord zijn dezelfde als voor de webinterface van de regelaar in de browser. Voor een LON-bridge gelden het adres en wachtwoord van de bridge.",
         "data": {
           "host": "IP-adres van de regelaar",
           "password": "Wachtwoord",
@@ -59,6 +60,16 @@
               "port": "Laat op 80 staan. Alleen wijzigen als een router een andere poort naar de regelaar doorstuurt."
             }
           }
+        }
+      },
+      "bridge": {
+        "title": "LON-bridge koppelen",
+        "description": "HeatNexus heeft de LON-bridge {name} gevonden op {adresse}.",
+        "data": {
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "De bridge toont het wachtwoord bij het opstarten via de USB-aansluiting. Met hetzelfde wachtwoord open je de webpagina van de bridge."
         }
       },
       "fertig": {

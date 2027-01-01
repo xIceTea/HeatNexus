@@ -283,3 +283,110 @@ async def test_neu_einlesen_nimmt_ein_neues_geraet_auf_und_behaelt_ein_stummes(
     assert knoten == {77, *(int(z.split()[0]) for z in alle)}
     assert eintrag.unique_id == KENNUNG
     assert geladen.call_count <= 1
+
+
+# --- Im Heimnetz gefunden ---------------------------------------------------------------------
+
+
+async def _melden(hass, port: int, name: str = "heatnexus-lon-a1b2", host: str = "127.0.0.1"):
+    """Die Bridge meldet sich per mDNS, wie Home Assistant es an die Einrichtung weitergibt."""
+    from ipaddress import ip_address
+
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+    fund = ZeroconfServiceInfo(
+        ip_address=ip_address(host),
+        ip_addresses=[ip_address(host)],
+        port=port,
+        hostname=f"{name}.local.",
+        type="_heatnexus-lon._tcp.local.",
+        name=f"{name}._heatnexus-lon._tcp.local.",
+        properties={},
+    )
+    return await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "zeroconf"}, data=fund
+    )
+
+
+async def _koppeln(hass, fund: dict, passwort: str = PASSWORT) -> dict:
+    return await hass.config_entries.flow.async_configure(fund["flow_id"], {"password": passwort})
+
+
+def _offene_funde(hass) -> list[str]:
+    return [
+        f["context"]["title_placeholders"]["name"]
+        for f in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    ]
+
+
+async def test_eine_gefundene_bridge_fragt_nur_nach_dem_passwort(hass, bridge):
+    fund = await _melden(hass, bridge.port)
+    assert fund["step_id"] == "bridge"
+    assert [str(f) for f in fund["data_schema"].schema] == ["password"]
+    assert _offene_funde(hass) == ["LON-Bridge a1b2"]
+
+    schritt = await _koppeln(hass, fund)
+    assert schritt["step_id"] == "fertig", schritt.get("errors")
+    fertig = await hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    eintrag = fertig["result"]
+    assert eintrag.unique_id == KENNUNG
+    assert eintrag.data[CONF_SYSTEMS][0]["port"] == bridge.port
+
+    assert (await _melden(hass, bridge.port))["reason"] == "already_configured"
+    await hass.config_entries.async_unload(eintrag.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("lage", "erwartet"),
+    [("passwort", "lon_passwort"), ("TXOFF", "lon_sender_aus"), ("weg", "lon_keine_antwort")],
+)
+async def test_das_koppeln_nennt_den_grund_und_geht_danach_weiter(hass, bridge, lage, erwartet):
+    fund = await _melden(hass, bridge.port)
+    if lage == "TXOFF":
+        bridge.sender_an = False
+    elif lage == "weg":
+        await bridge.beenden()
+    schritt = await _koppeln(hass, fund, "falsch" if lage == "passwort" else PASSWORT)
+    assert (schritt["step_id"], schritt["errors"]) == ("bridge", {"base": erwartet})
+    if lage == "weg":
+        await bridge.starten(port=bridge.port)
+    bridge.sender_an = True
+    assert (await _koppeln(hass, fund))["step_id"] == "fertig"
+
+
+async def test_zwei_bridges_stehen_einzeln_bereit(hass, bridge):
+    """Auch hinter derselben Adresse bleibt die zweite Bridge offen, wenn die erste gekoppelt ist."""
+    zweite = Nachbildung(Bus(pruefanlage("logwin-puffer")), PASSWORT)
+    port = await zweite.starten()
+    fund = await _melden(hass, bridge.port)
+    await _melden(hass, port, "heatnexus-lon-c3d4")
+    assert sorted(_offene_funde(hass)) == ["LON-Bridge a1b2", "LON-Bridge c3d4"]
+
+    schritt = await _koppeln(hass, fund)
+    fertig = await hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _offene_funde(hass) == ["LON-Bridge c3d4"]
+    await hass.config_entries.async_unload(fertig["result"].entry_id)
+    await zweite.beenden()
+
+
+async def test_eine_gekoppelte_bridge_zieht_an_ihre_neue_adresse_um(hass, eintrag, bridge):
+    alt = bridge.port
+    await bridge.beenden()
+    bridge.port = await bridge.starten()
+    assert bridge.port != alt
+    ergebnis = await _koppeln(hass, await _melden(hass, bridge.port))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ergebnis["reason"] == "adresse_nachgefuehrt"
+    system = eintrag.data[CONF_SYSTEMS][0]
+    assert (system["port"], system[CONF_VERBINDUNG]) == (bridge.port, VERBINDUNG_LON)
+
+
+async def test_eine_zweite_bridge_am_selben_bus_ersetzt_die_erste_nicht(hass, eintrag, bridge):
+    zweite = Nachbildung(bridge.bus, PASSWORT)
+    fund = await _melden(hass, await zweite.starten(), "heatnexus-lon-c3d4")
+    schritt = await _koppeln(hass, fund)
+    assert schritt["errors"] == {"base": "steuerung_bekannt"}
+    assert eintrag.data[CONF_SYSTEMS][0]["port"] == bridge.port
+    await zweite.beenden()

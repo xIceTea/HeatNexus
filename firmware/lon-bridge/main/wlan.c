@@ -67,7 +67,7 @@ static void namen_bekanntgeben(void)
 {
     ESP_ERROR_CHECK(mdns_init());
     ESP_ERROR_CHECK(mdns_hostname_set(s_stand.name));
-    ESP_ERROR_CHECK(mdns_instance_name_set("HeatNexus LON-Bridge"));
+    ESP_ERROR_CHECK(mdns_instance_name_set(s_stand.name));
     ESP_ERROR_CHECK(mdns_service_add(NULL, "_heatnexus-lon", "_tcp", SERVER_PORT, NULL, 0));
     ESP_ERROR_CHECK(mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0));
 }

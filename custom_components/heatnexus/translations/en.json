@@ -25,6 +25,7 @@
       "andere_steuerung": "A different controller answers at this address. Please enter the address of the previous controller. Another system is added as a new entry.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535.",
+      "lon_keine_antwort": "No response from the LON bridge {adresse}. Please check that it has power and is connected to the Wi-Fi.",
       "lon_passwort": "The LON bridge rejected the password. The bridge creates its own password and prints it on the USB port when it starts.",
       "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
       "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
@@ -38,7 +39,7 @@
     "step": {
       "user": {
         "title": "Connect controller",
-        "description": "Address and password are the same as for the controller's web interface in the browser.",
+        "description": "Address and password are the same as for the controller's web interface in the browser. For a LON bridge, enter its own address and password.",
         "data": {
           "host": "Controller IP address",
           "password": "Password",
@@ -59,6 +60,16 @@
               "port": "Leave at 80. Only change it if a router forwards a different port to the controller."
             }
           }
+        }
+      },
+      "bridge": {
+        "title": "Pair LON bridge",
+        "description": "HeatNexus has found the LON bridge {name} at {adresse}.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The bridge prints its password on the USB port when it starts. The same password opens the web page of the bridge."
         }
       },
       "fertig": {
