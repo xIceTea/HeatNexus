@@ -184,6 +184,7 @@ Schaubild der Anlage, nicht von Hand:
 | `tools/build_schaubild_animation.py` | Bewegtbild je Farbsatz (`assets/anlagenschema_animation*.gif`) |
 | `tools/build_farbsaetze_animation.py` | alle Farbsätze als Bewegtbild (`assets/anlagenschema_farbsaetze.gif`) |
 | `tools/build_panel_rundgang.py` | Rundgang durch die Oberfläche (`assets/panel_rundgang*.gif`) |
+| `tools/build_seitenbilder.py` | Bilder der Oberfläche für die Projektseite (`docs/assets/bilder/`) |
 | `tools/build_verbindung.py` | „So hängt es zusammen“ der README (`assets/verbindung*.svg`) |
 | `tools/build_zeichen.py` | Zeichen, Icon, Logo und Banner aus `assets/zeichen.svg` |
 

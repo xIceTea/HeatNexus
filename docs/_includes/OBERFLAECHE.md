@@ -179,9 +179,8 @@ aller Werte.
 
 Am Handy wechselt ein Wisch nach links oder rechts den Reiter.
 
-<a id="automatik"></a>
-
 ## Automatik
+{: #reiter-automatik}
 
 Der Reiter **Automatik** zeigt je Heizkreis Zustand, Begründung, Tagesverlauf,
 Protokoll und Einstellungen. Wie sie entscheidet und was sie an die Steuerung

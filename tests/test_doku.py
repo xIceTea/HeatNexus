@@ -122,3 +122,21 @@ def test_vorlagen_in_den_seiten_stehen_in_raw():
         )
         fehler += [f"{datei.name}: {zeile.strip()}" for zeile in text.splitlines() if "{{" in zeile]
     assert not fehler, fehler
+
+
+def test_die_bilder_der_startseite_liegen_bei():
+    """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
+    start = (WURZEL / "docs" / "index.md").read_text(encoding="utf-8")
+    bilder = re.findall(r"'/(assets/bilder/[\w.-]+)'", start)
+    vorhanden = {f"assets/bilder/{b.name}" for b in (WURZEL / "docs/assets/bilder").iterdir()}
+    assert set(bilder) == vorhanden
+    assert {b.replace("-hell.", "-dunkel.") for b in bilder} == {
+        b for b in bilder if "-dunkel." in b
+    }
+
+
+def test_der_verweis_auf_die_automatik_trifft_den_eigenen_abschnitt():
+    """Die Oberfläche hat eine gleichnamige Überschrift davor; ohne eigene Kennung landete der Verweis dort."""
+    text = (WURZEL / "docs" / "_includes" / "OBERFLAECHE.md").read_text(encoding="utf-8")
+    assert "## Automatik\n{: #reiter-automatik}\n" in text
+    assert 'id="automatik"' not in text
