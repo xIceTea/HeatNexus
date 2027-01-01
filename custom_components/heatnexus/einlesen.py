@@ -423,7 +423,8 @@ async def _nachholen(
             _LOGGER.debug("%s antwortet noch nicht: %s", host, fehler.__cause__ or fehler)
             fehlschlaege += 1
             if fehlschlaege >= 3:
-                stoerung_melden(hass, entry, host, system.get(CONF_LABEL) or host)
+                label = system.get(CONF_LABEL) or host
+                stoerung_melden(hass, entry, host, label, fehler.__cause__)
         else:
             break
         pause = min(pause * 2, BACKOFF_MAX)

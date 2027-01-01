@@ -210,12 +210,13 @@ export const UebersichtMixin = (Basis) =>
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);
       // „Anlage in Ordnung“ nur, wenn auch der Kessel nichts Besonderes meldet.
       abzeichen.style.display = ["ok", "unbekannt"].includes(stufe) && zustand ? "none" : "";
-      const ausfall = Boolean(this._ausfall(anlage));
-      sonder.classList.toggle("fehler", ausfall);
+      const ausfall = this._ausfall(anlage);
+      sonder.classList.toggle("fehler", Boolean(ausfall));
       sonder.classList.toggle("sonderbetrieb", !ausfall);
       sonder.style.display = zustand ? "" : "none";
       if (zustand) {
-        sonder.lastChild.textContent = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
+        const wort = zustand.uebersetzen ? this._t(zustand.text) : zustand.text;
+        sonder.lastChild.textContent = ausfall ? this._ausfallTitel(ausfall, zustand.text) : wort;
         sonder.firstChild.setAttribute("icon", zustand.symbol);
       }
     });

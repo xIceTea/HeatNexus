@@ -52,6 +52,11 @@ _ABSAGEN = {
 }
 
 
+# Die Bridge selbst schweigt; am Bus antwortet kein Gerät.
+LON_KEINE_ANTWORT = "lon_keine_antwort"
+LON_KEINE_GERAETE = "lon_keine_geraete"
+
+
 class KeineAntwort(TimeoutError):
     """Der Knoten am Bus antwortet nicht; der letzte Wert bleibt stehen."""
 
@@ -207,20 +212,14 @@ class Bridge:
             raise
         except TimeoutError as fehler:
             self._trennen()
-            raise mit_text(
-                CannotConnect, "verbinden_zeitueberschreitung", anlage=self.host
-            ) from fehler
+            raise mit_text(CannotConnect, LON_KEINE_ANTWORT, anlage=self.host) from fehler
         except asyncio.CancelledError:
             # Die Antwort käme später und passte nicht zur nächsten Anfrage.
             self._trennen()
             raise
         except (OSError, EOFError, ValueError, asyncio.LimitOverrunError) as fehler:
             self._trennen()
-            raise self._verbindungsfehler(fehler) from fehler
-
-    def _verbindungsfehler(self, fehler: Exception) -> CannotConnect:
-        grund = str(fehler) or type(fehler).__name__
-        return mit_text(CannotConnect, "verbinden_fehler", anlage=self.host, fehler=grund)
+            raise mit_text(CannotConnect, LON_KEINE_ANTWORT, anlage=self.host) from fehler
 
     def _offen_pruefen(self) -> None:
         if self._geschlossen:
@@ -301,6 +300,14 @@ class Bridge:
                         await self._senden("PING")
                         while await self._zeile() != "OK":
                             pass
+
+
+def ausfallgrund(fehler: BaseException | None) -> str | None:
+    """Warum über die Bridge keine Werte kommen; `None` bei einer Steuerung mit Netzanschluss."""
+    if isinstance(fehler, KeineAntwort):
+        return LON_KEINE_GERAETE
+    schluessel = getattr(fehler, "translation_key", None)
+    return schluessel if str(schluessel).startswith("lon_") else None
 
 
 def bridge_port(port: int) -> int:

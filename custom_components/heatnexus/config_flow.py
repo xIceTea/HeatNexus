@@ -193,6 +193,7 @@ _BRIDGE_FEHLER = frozenset(
         "lon_abgelehnt",
         "lon_keine_bridge",
         "lon_keine_geraete",
+        "lon_keine_antwort",
     }
 )
 
@@ -211,7 +212,7 @@ async def _an_bridge_anmelden(
         fehler = "name_unbekannt"
     except CannotConnect as grund:
         schluessel = grund.translation_key or ""
-        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "cannot_connect"
+        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "lon_keine_antwort"
     except Exception:
         _LOGGER.exception("Unerwarteter Fehler an der LON-Bridge %s", netzadresse(host, port))
         fehler = "unknown"

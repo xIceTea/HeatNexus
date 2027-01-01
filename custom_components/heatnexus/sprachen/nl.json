@@ -2719,5 +2719,18 @@
   "Linie: erste Tage": "Lijn: eerste dagen",
   "{menge} verbraucht": "{menge} verbruikt",
   "{menge} am {datum}": "{menge} op {datum}",
-  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar"
+  "Befüllgrad laut Steuerung": "Vulniveau volgens regelaar",
+  "Über die LON-Bridge liest HeatNexus nur. Verstellen lässt sich die Anlage am Bediengerät.": "Via de LON-bridge leest HeatNexus alleen. Instellingen wijzig je op het bedieningsapparaat.",
+  "LON-Bridge nicht erreichbar": "LON-bridge niet bereikbaar",
+  "Prüfe, ob die LON-Bridge Strom hat und im WLAN ist.": "Controleer of de LON-bridge stroom heeft en met wifi is verbonden.",
+  "Sender der LON-Bridge ist aus": "Zender van de LON-bridge staat uit",
+  "Schalte ihn auf der Seite der LON-Bridge ein.": "Schakel hem in op de pagina van de LON-bridge.",
+  "LON-Bridge hört noch mit": "LON-bridge luistert nog mee",
+  "Warte, bis ihr Sender einschaltet. Das dauert höchstens zehn Minuten.": "Wacht tot de zender inschakelt. Dat duurt hooguit tien minuten.",
+  "Kein Signal vom LON-Bus": "Geen signaal van de LON-bus",
+  "Prüfe, ob die Heizung eingeschaltet ist.": "Controleer of de verwarming is ingeschakeld.",
+  "Heizung antwortet nicht": "Verwarming antwoordt niet",
+  "LON-Bridge liefert keine Werte": "LON-bridge levert geen waarden",
+  "Was zu tun ist, steht unter Einstellungen → System → Reparaturen.": "Wat je moet doen, staat onder Instellingen → Systeem → Reparaties.",
+  "Seit {zeit} Uhr keine neuen Werte.": "Geen nieuwe waarden sinds {zeit}."
 }

@@ -8,6 +8,18 @@
 import { zeitpunktText } from "./zeit.js";
 
 const ANMELDUNG = "anmeldung";
+// Nur zum Übersetzen markiert; `_t` schlägt den Text erst bei der Anzeige nach.
+const t = (text) => text;
+// Was die LON-Bridge als Ursache nennt: Überschrift und nächster Schritt. Seltene Ursachen erklärt der Hinweis.
+const BRIDGE = {
+  lon_keine_antwort: [t("LON-Bridge nicht erreichbar"), t("Prüfe, ob die LON-Bridge Strom hat und im WLAN ist.")],
+  lon_sender_aus: [t("Sender der LON-Bridge ist aus"), t("Schalte ihn auf der Seite der LON-Bridge ein.")],
+  lon_sender_wartet: [t("LON-Bridge hört noch mit"), t("Warte, bis ihr Sender einschaltet. Das dauert höchstens zehn Minuten.")],
+  lon_bus_still: [t("Kein Signal vom LON-Bus"), t("Prüfe, ob die Heizung eingeschaltet ist.")],
+  lon_keine_geraete: [t("Heizung antwortet nicht"), t("Prüfe, ob die Heizung eingeschaltet ist.")],
+};
+const BRIDGE_SONST = [t("LON-Bridge liefert keine Werte"), t("Was zu tun ist, steht unter Einstellungen → System → Reparaturen.")];
+const bridgeText = (grund) => (String(grund).startsWith("lon_") ? BRIDGE[grund] || BRIDGE_SONST : null);
 
 export const AusfallMixin = (Basis) =>
   class extends Basis {
@@ -34,11 +46,18 @@ export const AusfallMixin = (Basis) =>
 
     /** Die Überschrift zum Ausfall; ein abgelehntes Passwort ist kein Netzausfall. */
     _ausfallTitel({ grund }, titel) {
+      const bridge = bridgeText(grund);
+      if (bridge) return this._t(bridge[0]);
       return this._t(grund === ANMELDUNG ? "Passwort abgelehnt" : titel);
     }
 
     /** Ein Satz zum Ausfall: `mit` hat den Platzhalter {zeit}, `ohne` gilt, wenn der Zeitpunkt unbekannt ist. */
     _ausfallSatz({ seit, grund }, mit, ohne) {
+      const bridge = bridgeText(grund);
+      if (bridge) {
+        const rat = this._t(bridge[1]);
+        return seit ? `${this._ausfallSatz({ seit }, "Seit {zeit} Uhr keine neuen Werte.", "")} ${rat}` : rat;
+      }
       if (grund === ANMELDUNG) {
         mit = "Seit {zeit} Uhr lehnt die Steuerung das Passwort ab. Zugangsdaten unter Geräte & Dienste neu eingeben.";
         ohne = "Die Steuerung lehnt das Passwort ab. Zugangsdaten unter Geräte & Dienste neu eingeben.";

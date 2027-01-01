@@ -1214,6 +1214,46 @@
       "title": "{anlage} is niet bereikbaar",
       "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
+    "lon_keine_antwort": {
+      "title": "{anlage}: LON-bridge niet bereikbaar",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe LON-bridge antwoordt niet. Controleer of hij stroom heeft en of de pagina van de LON-bridge in de browser opengaat. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_sender_aus": {
+      "title": "{anlage}: zender van de LON-bridge staat uit",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nZonder de zender kan de bridge de verwarming niet uitlezen. Open de pagina van de LON-bridge en schakel hem daar in.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_sender_wartet": {
+      "title": "{anlage}: LON-bridge luistert nog mee",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe bridge luistert eerst mee op de LON-bus voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Wacht zo lang. De pagina van de LON-bridge toont de voortgang.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_bus_still": {
+      "title": "{anlage}: geen signaal van de LON-bus",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe LON-bridge werkt, maar ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld. Is dat zo, laat dan een vakman de aansluiting van A, B en massa controleren.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_keine_geraete": {
+      "title": "{anlage}: verwarming antwoordt niet",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe LON-bridge werkt, maar geen enkel apparaat op de LON-bus antwoordt. Controleer of de verwarming is ingeschakeld. Is dat zo, laat dan een vakman de aansluiting van de bridge controleren.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_bus_andere_rate": {
+      "title": "{anlage}: LON-bus werkt met 78 kbit/s",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nBij deze snelheid kan de LON-bridge alleen meeluisteren en geen waarden opvragen. De pagina van de LON-bridge toont wat hij heeft herkend.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_nummer_belegt": {
+      "title": "{anlage}: nummer van de LON-bridge is dubbel in gebruik",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nEen ander apparaat op de LON-bus gebruikt hetzelfde nummer, bijvoorbeeld een tweede bridge. Daarom heeft de bridge zijn zender uitgeschakeld. Laat het andere apparaat loskoppelen en schakel de zender daarna op de pagina van de LON-bridge weer in.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_sender_stoerung": {
+      "title": "{anlage}: storing in de zender van de LON-bridge",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe zender heeft zichzelf na een fout uitgeschakeld. Laat de bedrading van de bridge controleren en schakel de zender daarna op de pagina van de LON-bridge weer in.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_abgelehnt": {
+      "title": "{anlage}: LON-bridge weigert aanvragen",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nInstalleer de nieuwste firmware. De pagina van de LON-bridge toont de geïnstalleerde versie.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
+    "lon_keine_bridge": {
+      "title": "{anlage}: LON-bridge past niet bij HeatNexus",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe bridge begrijpt HeatNexus niet. Installeer de nieuwste firmware. De pagina van de LON-bridge toont de geïnstalleerde versie.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",
       "description": "De regelaar levert geen waarden voor deze delen van de installatie: {teile}.\n\nControleer of de modules met de bus zijn verbonden. Ook een overbelaste gateway kan de oorzaak zijn. Voer daarna de actie „Installatie opnieuw herkennen” uit. Zodra de delen weer antwoorden, verdwijnt deze melding."
@@ -1637,6 +1677,9 @@
     },
     "lon_nur_lesen": {
       "message": "Via de LON-bridge leest HeatNexus alleen. Instellingen zijn te wijzigen op het bedieningsapparaat van de installatie."
+    },
+    "lon_keine_antwort": {
+      "message": "Geen antwoord van de LON-bridge {anlage}. Controleer of hij stroom heeft en met wifi is verbonden."
     },
     "lon_sender_aus": {
       "message": "De zender van de LON-bridge {anlage} is uitgeschakeld. Schakel hem in op de bridge."

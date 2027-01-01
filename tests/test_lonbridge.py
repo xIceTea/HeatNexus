@@ -137,7 +137,7 @@ async def test_schweigt_die_bridge_wird_neu_verbunden(bruecke, monkeypatch):
     monkeypatch.setattr(lon_leitung, "ANTWORT_S", 0.05)
     server.stoerung = lambda knoten, apdu: "stumm"
     assert await c._fetch_oid(LEISTUNG) == (LEISTUNG, FEHLGESCHLAGEN)
-    assert c._letzter_lesefehler.translation_key == "verbinden_zeitueberschreitung"
+    assert c._letzter_lesefehler.translation_key == "lon_keine_antwort"
     server.stoerung = None
     monkeypatch.setattr(lon_leitung, "ANTWORT_S", 5)
     assert (await c._fetch_oid(LEISTUNG))[1] is not FEHLGESCHLAGEN

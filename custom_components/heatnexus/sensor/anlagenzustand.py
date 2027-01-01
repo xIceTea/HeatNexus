@@ -142,12 +142,13 @@ def ermitteln(
     erreichbar: bool,
     gelesen_um: datetime | None = None,
     abgewiesen: bool = False,
+    grund: str | None = None,
 ) -> tuple[str | None, str, dict[str, Any]]:
     """Zustand, Symbol und Attribute: nicht erreichbar vor Alarm und Fehler, vor dem Kessel."""
     if not erreichbar:
         attribute = {"zuletzt_gelesen": gelesen_um.isoformat()} if gelesen_um else {}
-        if abgewiesen:
-            attribute["grund"] = "anmeldung"
+        if grund := "anmeldung" if abgewiesen else grund:
+            attribute["grund"] = grund
         return "nicht_erreichbar", OFFLINE[1], attribute
     if daten is None:
         return None, _STUFENSYMBOL["in_ordnung"], {}
@@ -202,6 +203,7 @@ class AnlagenzustandSensor(NameInSpracheDesEintrags, CoordinatorEntity, SensorEn
             self.coordinator.last_update_success,
             getattr(self.coordinator, "gelesen_um", None),
             isinstance(getattr(self.coordinator, "last_exception", None), ConfigEntryAuthFailed),
+            getattr(self.coordinator, "ausfallgrund", None),
         )
 
     @callback

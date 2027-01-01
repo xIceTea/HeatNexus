@@ -2714,5 +2714,18 @@
   "Linie: erste Tage": "Line: first days",
   "{menge} verbraucht": "{menge} used",
   "{menge} am {datum}": "{menge} on {datum}",
-  "Befüllgrad laut Steuerung": "Fuel level per controller"
+  "Befüllgrad laut Steuerung": "Fuel level per controller",
+  "Über die LON-Bridge liest HeatNexus nur. Verstellen lässt sich die Anlage am Bediengerät.": "HeatNexus only reads through the LON bridge. Settings are changed on the control unit.",
+  "LON-Bridge nicht erreichbar": "LON bridge cannot be reached",
+  "Prüfe, ob die LON-Bridge Strom hat und im WLAN ist.": "Check that the LON bridge has power and is connected to Wi-Fi.",
+  "Sender der LON-Bridge ist aus": "LON bridge transmitter is off",
+  "Schalte ihn auf der Seite der LON-Bridge ein.": "Switch it on on the LON bridge page.",
+  "LON-Bridge hört noch mit": "LON bridge is still listening",
+  "Warte, bis ihr Sender einschaltet. Das dauert höchstens zehn Minuten.": "Wait until its transmitter switches on. This takes ten minutes at most.",
+  "Kein Signal vom LON-Bus": "No signal from the LON bus",
+  "Prüfe, ob die Heizung eingeschaltet ist.": "Check that the heating system is switched on.",
+  "Heizung antwortet nicht": "Heating system does not respond",
+  "LON-Bridge liefert keine Werte": "LON bridge delivers no values",
+  "Was zu tun ist, steht unter Einstellungen → System → Reparaturen.": "What to do is listed under Settings → System → Repairs.",
+  "Seit {zeit} Uhr keine neuen Werte.": "No new values since {zeit}."
 }
