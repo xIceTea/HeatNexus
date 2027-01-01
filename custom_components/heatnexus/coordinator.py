@@ -212,6 +212,14 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
+    def _ausfallgrund_merken(self, fehler: BaseException) -> None:
+        """Den Grund festhalten; wechselt er im Ausfall, erfährt es sonst niemand."""
+        neu = ausfallgrund(fehler)
+        if neu != self.ausfallgrund and not self.last_update_success:
+            # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
+            self.hass.loop.call_soon(self.async_update_listeners)
+        self.ausfallgrund = neu
+
     def _stoerung_melden(self, fehler: BaseException) -> None:
         stoerung_melden(self.hass, self.config_entry, self.host, self.label, fehler)
 
@@ -388,7 +396,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
-            self.ausfallgrund = ausfallgrund(err)
+            self._ausfallgrund_merken(err)
             # Ausfall und Rückkehr schreibt Home Assistant je einmal, sobald die Werte wegfallen.
             _LOGGER.debug(
                 "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
@@ -408,7 +416,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             raise
         except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
-            self.ausfallgrund = ausfallgrund(err)
+            self._ausfallgrund_merken(err)
             _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3 or self.ausfallgrund in ENDGUELTIG:
                 self._stoerung_melden(err)

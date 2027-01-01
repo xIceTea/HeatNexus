@@ -662,6 +662,14 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
     assert coordinator.ausfallgrund == schluessel
     assert coordinator.update_interval.total_seconds() == coordinator.takt
 
+    # Ein neuer Grund kommt auch mitten im Ausfall an.
+    bridge.stoerung = lambda *_: "RATE"
+    coordinator.client.bridge._stumm.clear()
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    (zustand,) = [s for s in hass.states.async_all("sensor") if s.attributes.get("grund")]
+    assert zustand.attributes["grund"] == "lon_bus_andere_rate"
+
     bridge.stoerung = None
     coordinator.client.bridge._stumm.clear()
     await coordinator.async_refresh()
