@@ -171,6 +171,15 @@ def _werksbezeichnung(coordinator: Any, beschreibung: dict) -> str | None:
     return (getattr(coordinator.client, "werksbezeichnung", None) or {}).get(knoten)
 
 
+def modulstand(coordinator: Any, beschreibung: dict) -> dict[str, str]:
+    """Software- und Hardwarestand des Bausteins für seine Geräteseite, soweit schon gelesen."""
+    stand = {
+        "sw_version": _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION),
+        "hw_version": _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION),
+    }
+    return {feld: wert for feld, wert in stand.items() if wert}
+
+
 def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     """Gerätezuordnung einer Entität.
 
@@ -184,15 +193,9 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     name = f"{steuerung} · {funktion}" if steuerung and steuerung != funktion else funktion
     fct_type = beschreibung.get("fct_type")
     # Ab HA 2026.12 ist DeviceInfo eine Datenklasse; alle Felder gehen in einem Aufruf hinein.
-    zusatz = {
-        feld: wert
-        for feld, wert in (
-            ("serial_number", _seriennummer(coordinator, beschreibung)),
-            ("sw_version", _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION)),
-            ("hw_version", _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION)),
-        )
-        if wert
-    }
+    zusatz = modulstand(coordinator, beschreibung)
+    if nummer := _seriennummer(coordinator, beschreibung):
+        zusatz["serial_number"] = nummer
     return DeviceInfo(
         identifiers={(DOMAIN, beschreibung.get("device_id"))},
         name=name,

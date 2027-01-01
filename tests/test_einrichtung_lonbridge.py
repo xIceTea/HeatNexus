@@ -111,6 +111,17 @@ async def eintrag(hass, bridge):
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+async def test_die_fassung_steht_gleich_nach_dem_einlesen_am_kessel(hass, eintrag):
+    """Der Kessel ist schon vor dem Einlesen angelegt; da war seine Fassung noch nicht gelesen."""
+    from homeassistant.helpers import device_registry as dr
+
+    await _naechster_abruf(hass, eintrag)
+    geraete = dr.async_entries_for_config_entry(dr.async_get(hass), eintrag.entry_id)
+    fassungen = {g.name: g.sw_version for g in geraete if "BioWIN" in g.name or "Kreis" in g.name}
+    assert len(fassungen) == 4
+    assert all(fassungen.values()), fassungen
+
+
 def _client(eintrag):
     return eintrag.runtime_data["coordinators"]["127.0.0.1"].client
 

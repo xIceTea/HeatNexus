@@ -30,10 +30,11 @@ from .const import (
     CONF_LABEL,
     CONF_MELDUNG_EINLESEN,
     DOMAIN,
+    OID_SOFTWAREVERSION,
     SIGNAL_NEUE_ENTITAETEN,
 )
 from .coordinator import stoerung_melden
-from .entity import steuerung_info, steuerung_kennung
+from .entity import modulstand, steuerung_info, steuerung_kennung
 from .erkennungsstand import (
     ausstehend,
     laufzeitdaten,
@@ -202,6 +203,7 @@ async def vollabzug(
     stumme_teile_melden(hass, entry, host, client.stumme_teile)
 
     await coordinator.async_refresh()
+    _modulstand_nachziehen(hass, entry, coordinator)
     async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id))
     daten = laufzeitdaten(entry)
     if daten:
@@ -308,6 +310,34 @@ def _software_nachziehen(hass: HomeAssistant, entry: ConfigEntry, coordinator) -
     if geraet := geraet_suchen(registry, steuerung_kennung(coordinator), entry.entry_id):
         registry.async_update_device(geraet.id, **steuerung_info(coordinator))
     hinweise_pflegen(hass, entry, {coordinator.host: coordinator})
+
+
+def _modulstand_nachziehen(hass: HomeAssistant, entry: ConfigEntry, coordinator) -> None:
+    """Fassungen an Geräten ergänzen, die schon vor dem vollständigen Einlesen angelegt waren.
+
+    Die des Kessels bringt erst ein späterer Abruf; bis dahin sieht jeder Abruf nach.
+    """
+    registry = dr.async_get(hass)
+    offen = {
+        kennung
+        for beschreibung in (coordinator.data or {}).get("devices", [])
+        if (kennung := beschreibung.get("device_id"))
+        and str(beschreibung.get("oid")).endswith(f"/{OID_SOFTWAREVERSION}/0")
+    }
+
+    @callback
+    def _nachsehen() -> None:
+        for beschreibung in (coordinator.data or {}).get("devices", []) if offen else ():
+            kennung = beschreibung.get("device_id")
+            stand = modulstand(coordinator, beschreibung) if kennung in offen else {}
+            if "sw_version" not in stand:
+                continue
+            if geraet := geraet_suchen(registry, kennung, entry.entry_id):
+                registry.async_update_device(geraet.id, **stand)
+                offen.discard(kennung)
+
+    _nachsehen()
+    entry.async_on_unload(coordinator.async_add_listener(_nachsehen))
 
 
 async def software_pruefen(
