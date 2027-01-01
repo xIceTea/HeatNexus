@@ -1,4 +1,5 @@
 # Unterstützte Anlagen
+{: #untersttzte-anlagen}
 
 Nötig sind ein **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwerkanschluss und das
 [Passwort der Steuerung](EINRICHTUNG#welches-passwort). Öffne `http://<IP der Anlage>` im
@@ -9,6 +10,7 @@ Ausführung einzeln. „Vorbereitet“ heißt: HeatNexus erkennt das Gerät mit 
 und Auswahlwerten, geprüft ist es noch an keiner Anlage.
 
 ## Wärmeerzeuger
+{: #wrmeerzeuger}
 
 | Baureihe | Brennstoff | Stand |
 |---|---|---|
@@ -26,6 +28,7 @@ und Auswahlwerten, geprüft ist es noch an keiner Anlage.
 | E-Heizung, Automatik- und Zusatzkessel | | Vorbereitet |
 
 ## Bediengeräte, Module und Kreise
+{: #bediengerte-module-und-kreise}
 
 | Anlagenteil | Stand |
 |---|---|
@@ -57,6 +60,7 @@ dieser Geräte, kann HeatNexus sie als [Wärmequelle](EINRICHTUNG#waermequellen)
 mitführen.
 
 ## Dein Gerät ist nicht dabei
+{: #dein-gert-ist-nicht-dabei}
 
 HeatNexus nimmt auch andere Geräte an einem InfoWIN auf und zeigt jeden Datenpunkt, den
 die Steuerung führt. Schreib in den

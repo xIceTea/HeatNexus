@@ -126,12 +126,12 @@ def test_vorlagen_in_den_seiten_stehen_in_raw():
 
 
 def _kennungen(text: str) -> set[str]:
-    """Sprungmarken einer Seite, wie GitHub Pages sie bildet: Umlaute und Satzzeichen fallen weg."""
+    """Sprungmarken einer Seite, wie GitHub Pages sie bildet: Satzzeichen fallen weg, Umlaute bleiben."""
     ohne_code = re.sub(r"(?ms)^```.*?^```", "", text)
     marken = set(re.findall(r'\bid="([^"{]+)"', ohne_code))
     for titel, kennung in re.findall(r"(?m)^#+ (.+)\n(?:\{: #([^}]+)\})?", ohne_code):
         titel = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", titel)
-        blank = re.sub(r"[^a-zA-Z0-9 -]", "", re.sub(r"^[^a-zA-Z]+", "", titel))
+        blank = re.sub(r"[^\w -]", "", re.sub(r"[*`]", "", titel))
         marken.add(kennung or blank.replace(" ", "-").lower())
     return marken
 

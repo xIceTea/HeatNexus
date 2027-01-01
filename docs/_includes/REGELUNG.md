@@ -127,6 +127,7 @@ An einem warmen Tag in der Übergangszeit schaltet der Heizkreis deshalb mittags
 ab und abends wieder ein, sobald es kühler wird.
 
 ## Anwendungsfälle
+{: #anwendungsflle}
 
 ### Puffer gezielt durchladen
 
@@ -151,6 +152,7 @@ Damit entfällt allerdings auch die Notversorgung. Um lediglich die Ladung zu
 begrenzen, eignen sich die WW-Überhöhung oder die Maximaltemperatur besser.
 
 ### Warmwasser wärmer, ohne den Puffer stärker zu heizen
+{: #warmwasser-wrmer-ohne-den-puffer-strker-zu-heizen}
 
 Getrennt geht das nicht. Der Puffer-Sollwert wird aus dem Warmwasser-Bedarf
 berechnet und steigt bei gleichbleibender Überhöhung mit. Für einen wärmeren
@@ -158,6 +160,7 @@ Boiler bei gleicher Puffertemperatur muss die Überhöhung im selben Zug gesenkt
 werden.
 
 ### Wärme von Hand anfordern
+{: #wrme-von-hand-anfordern}
 
 Einen Datenpunkt „jetzt anfordern“ gibt es nicht. Du änderst stattdessen die
 Bedingungen, unter denen die Regelung anfordert:
@@ -226,6 +229,7 @@ ausgewertet. Was an einer Anlage keine Aufgabe hat, wird also auch nicht als
 Entität angelegt.
 
 ### Drei Sollwerte für drei Anforderungsarten
+{: #drei-sollwerte-fr-drei-anforderungsarten}
 
 Steht `29/2` Ext. Wärmeanforderung auf Ja, führt das Modul drei Sollwerte nebeneinander:
 

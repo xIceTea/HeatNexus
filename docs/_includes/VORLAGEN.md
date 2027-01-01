@@ -8,6 +8,7 @@ unter „Erweitert“.
 ## Automations-Vorlagen
 
 ### Störung melden
+{: #strung-melden}
 
 Meldet sich, sobald die Anlage eine Störung anzeigt, wiederholt die Meldung auf
 Wunsch und meldet die Entwarnung.
@@ -170,6 +171,7 @@ durch diese Adresse.
 ## Mit Bordmitteln von Home Assistant
 
 ### Warmwasserladungen zählen
+{: #warmwasserladungen-zhlen}
 
 Die Steuerung zählt nicht, wie oft sie vom Heizen auf Warmwasser umschaltet.
 Dafür gibt es in Home Assistant den Helfer **Verlaufsstatistik**. Er wertet die

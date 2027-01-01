@@ -1,9 +1,11 @@
 # Geräteschnittstelle
+{: #gerteschnittstelle}
 
 Basis: `http://<host>/api/1.0/…`, HTTP-Digest-Authentifizierung, Benutzer `USER`,
 Passwort = Passwort der Steuerung, ab Werk `123`.
 
 ## Zugänge
+{: #zugnge}
 
 Die Steuerung kennt zwei Benutzer, `USER` und `Service`. Einen anderen Namen weist sie mit
 `401` ab. **Beide sehen über die Schnittstelle dasselbe**: dieselben Datenpunkte, Werte
@@ -62,6 +64,7 @@ desselben Typs führen (z. B. zwei Heizkreise).
   `"PUR 09E346"` = Fehler 346.
 
 ## Sammelabruf über Menü-Ebenen
+{: #sammelabruf-ber-men-ebenen}
 
 Der Funktions-Root liefert die Menü-IDs mit der Anzahl enthaltener Datenpunkte:
 
@@ -146,6 +149,7 @@ entfernt und nur `value` ersetzt.
 ## Weitere Endpunkte
 
 ### Gerätekennung
+{: #gertekennung}
 
 ```json
 GET /api/1.0/info/deviceinfo

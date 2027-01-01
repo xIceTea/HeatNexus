@@ -1,6 +1,7 @@
 # Fehlersuche
 
 ## Die Einrichtung schlägt fehl
+{: #die-einrichtung-schlgt-fehl}
 
 **„Anmeldung abgelehnt“:** Gib das Passwort der Weboberfläche der Anlage ein, nicht
 das von Windhager Connect. Ab Werk ist es `123`. Kennst du es nicht, hilft
@@ -18,6 +19,7 @@ noch etwas anderes auf sie zugreift. Sind mehrere Steuerungen eingerichtet und e
 antwortet nicht, starten die übrigen ohne sie.
 
 ## Es fehlen Entitäten
+{: #es-fehlen-entitten}
 
 **Deaktivierte Entitäten einblenden.** In der Geräteansicht stehen die Werte der
 Serviceebene unter „deaktivierte Entitäten“. Aktiviere dort, was du brauchst.
@@ -27,6 +29,7 @@ mitgelieferten Datenbank steht, gilt als Werksebene. Den Umfang wählst du in de
 Einstellungen unter „Werte“, siehe [Bedienebenen](EINRICHTUNG#bedienebenen).
 
 ## Ein Gerät fehlt nach dem Einlesen
+{: #ein-gert-fehlt-nach-dem-einlesen}
 
 HeatNexus zeigt die Geräte, die das Bediengerät meldet. Sieh deshalb zuerst in der
 Weboberfläche der Anlage unter `http://<IP der Anlage>` nach, ob das Gerät dort steht.
@@ -43,6 +46,7 @@ Steht das Gerät in Home Assistant, liefert aber keine Werte, erscheint ein Eint
 unter *Einstellungen → System → Reparaturen*.
 
 ## Entitäten ohne Werte
+{: #entitten-ohne-werte}
 
 Liefert die Anlage einen Wert nicht mehr, deaktiviert HeatNexus die Entität. Sobald der
 Wert zurückkommt, ist auch die Entität wieder da.
@@ -52,6 +56,7 @@ Reparaturen* ein Eintrag mit ihrer Anzahl. Er löscht sie samt Verlauf oder
 behält sie; behaltene Entitäten meldet er nicht erneut.
 
 ## Die Zirkulationspumpe läuft nicht
+{: #die-zirkulationspumpe-luft-nicht}
 
 Zeit- und Impulssteuerung folgen den Schaltzeiten im Zeitprogramm der
 Zirkulation. Jede Schaltzeit steht dort auf Ein oder Aus. Stehen alle auf Aus,
@@ -84,6 +89,7 @@ Manche Werte lassen sich nur setzen und nicht lesen. Sie zeigen keinen Zustand,
 lassen sich aber bedienen.
 
 ## Etwas lässt sich nicht verstellen
+{: #etwas-lsst-sich-nicht-verstellen}
 
 **Der Datenpunkt ist schreibgeschützt.** Lässt die Steuerung keine Änderung zu,
 zeigt HeatNexus den Wert nur an.
@@ -101,6 +107,7 @@ Heizprogramm und danach zurück.
 nach kurzer Zeit auf den echten Stand zurück.
 
 ## Eine Änderung am Bediengerät erscheint spät
+{: #eine-nderung-am-bediengert-erscheint-spt}
 
 Im Profil „Schongang“ liest HeatNexus Einstellwerte seltener. Wie oft welche Werte an der
 Reihe sind, zeigt die aufgeklappte Karte [„Abruf“](OBERFLAECHE#abruf-im-reiter-wartung) im
@@ -116,6 +123,7 @@ Reparaturen*. Wie sich das planen lässt, steht unter
 [InfoWIN Touch](EINRICHTUNG#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
+{: #dashboard-oder-oberflche-fehlen}
 
 Beide sind Schalter in den Einstellungen unter „Erweitert“. Das Dashboard ist nach einer
 neuen Einrichtung ausgeschaltet. Fehlt das Panel, öffnet das Zahnrad am Eintrag
