@@ -73,39 +73,48 @@ export const LonMenueMixin = (Basis) =>
     }
 
     _lonZeilen() {
-      const ordner = SEITE + (this._panelSprache().startsWith("de") ? "" : "en/");
+      const deutsch = this._panelSprache().startsWith("de");
+      const ordner = SEITE + (deutsch ? "" : "en/");
+      const hilfe = ordner + (deutsch ? "anleitung" : "guide");
       const bridges = this._lonBridges().map(({ name, adresse }) =>
-        this._lonZeile(roh("div", "es-name", name), this._t("WLAN, Sender und Firmware der Bridge"), "Öffnen", `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`)
+        this._lonZeile(roh("div", "es-name", name), this._t("WLAN, Passwort, Sicherung und Diagnose"), "Öffnen", `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`)
       );
       const anleitung = this._lonZeile(
-        knoten("div", "es-name", this._t("Anleitung")), this._t("Passender Kessel, Anschluss und Einrichtung"), "Öffnen", `${ordner}${ordner === SEITE ? "anleitung" : "guide"}`
+        knoten("div", "es-name", this._t("Anleitung")), this._t("Passender Kessel, Anschluss und Einrichtung"), "Öffnen", hilfe
+      );
+      const ablage = this._lonZeile(
+        knoten("div", "es-name", this._t("Einstellungen und Sicherung")), this._t("Was auf der Bridge liegt und was in Home Assistant"), "Öffnen", `${hilfe}#${deutsch ? "was-liegt-wo" : "what-is-stored-where"}`
       );
       const firmware = knoten("div", "es-lonfirmware");
       firmware.setAttribute("aria-live", "polite");
       this._lonFirmware(firmware, ordner);
-      return [...bridges, anleitung, firmware];
+      return [...bridges, anleitung, ablage, firmware];
     }
 
-    /** Die Zeilen der Firmware; gefragt wird einmal je geöffneter Seite. */
+    /** Die Zeilen der Firmware; gefragt wird einmal je geöffneter Seite, ohne Netz bei jedem Neuaufbau. */
     _lonFirmware(huelle, ordner) {
       const lon = (this._es.lon ??= { stand: null });
       const stellen = () => {
-        const da = (lon.stand || []).map((stand, i) => ({ name: FIRMWARE[i][1], ...(stand.adresse ? stand : {}) })).filter(({ adresse }) => adresse);
-        if (!da.length) {
+        if (!(lon.stand || []).some(({ adresse }) => adresse)) {
           const lage = !lon.stand ? WARTET : lon.stand.includes(KEIN_NETZ) ? KEIN_NETZ : FEHLT;
           huelle.replaceChildren(this._esZeile(knoten("div", "es-name", this._t("Firmware")), [knoten("div", "es-unter", this._t(LAGE[lage]))], null));
           return;
         }
         huelle.replaceChildren(
           this._lonZeile(knoten("div", "es-name", this._t("Firmware installieren")), this._t("Beim ersten Mal, am Computer über USB"), "Öffnen", ordner),
-          ...da.map(({ name, version, adresse }) =>
-            this._lonZeile(knoten("div", "es-name", this._t(name)), this._tRoh("Version {version}, zum Aktualisieren", { version }), "Herunterladen", adresse)
-          )
+          ...lon.stand.map((stand, i) => {
+            const name = knoten("div", "es-name", this._t(FIRMWARE[i][1]));
+            if (!stand.adresse) return this._esZeile(name, [knoten("div", "es-unter", this._t(LAGE[stand]))], null);
+            return this._lonZeile(name, this._tRoh("Version {version}, zum Aktualisieren", { version: stand.version }), "Herunterladen", stand.adresse);
+          })
         );
       };
       stellen();
-      if (lon.stand) return;
-      lon.frage ??= Promise.all(FIRMWARE.map(([ziel]) => firmwareLesen(ziel))).then((stand) => (lon.stand = stand));
+      if (lon.stand && !lon.stand.includes(KEIN_NETZ)) return;
+      lon.frage ??= Promise.all(FIRMWARE.map(([ziel]) => firmwareLesen(ziel))).then((stand) => {
+        lon.stand = stand;
+        lon.frage = null;
+      });
       lon.frage.then(stellen);
     }
 

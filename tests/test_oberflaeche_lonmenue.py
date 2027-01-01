@@ -41,10 +41,11 @@ def faelle() -> list[str]:
         "Mit Firmware: Installationsseite und je Board eine Datei",
         "Mit Firmware: die Version steht wörtlich da",
         "Andere Sprachen: öffnen die englischen Seiten",
-        "Nur ein Board: das andere fehlt",
+        "Nur ein Board: beim anderen steht der Hinweis",
         "Manifest mit fremder Adresse: kein Verweis",
         "Mit Bridge: das Menü ist offen und führt zu ihrer Seite",
         "Ohne Internet: eigener Hinweis",
+        "Internet wieder da: der nächste Neuaufbau fragt erneut",
         "Mit Bridge: lässt sich trotzdem ausschalten",
     ],
 )

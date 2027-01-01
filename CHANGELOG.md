@@ -12,7 +12,7 @@ wenn dort Vorabversionen zugelassen sind.
 
 - Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
 - Zeitprogramme: Laufzeit und Pause der Zirkulationspumpe lassen sich mit aktiven Fachparametern direkt einstellen.
-- Einstellungen: Unter „LON-Bridge“ stehen Anleitung und Firmware für Kessel ohne Netzwerkanschluss bereit.
+- Einstellungen: Unter „LON-Bridge“ stehen Anleitung und Firmware für Kessel ohne Netzwerkanschluss bereit, noch an keinem Kessel erprobt.
 - Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert
