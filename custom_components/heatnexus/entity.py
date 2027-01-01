@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
 from .client.gemeinsam import steuerung_name
-from .client.transport import netzadresse, schreibkontext
+from .client.transport import host_trennen, netzadresse, schreibkontext
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -246,11 +246,12 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     if fassung := bridge_fassung(coordinator):
         info |= {"model": "LON-Bridge", "sw_version": fassung}
-    # Die Steuerung bringt eine eigene Weboberfläche mit, eine LON-Bridge nicht. Der Verweis
-    # führt von der Geräteseite dorthin.
+    # Steuerung und LON-Bridge bringen eine eigene Weboberfläche mit, die Bridge immer auf Port 80.
     host = (getattr(coordinator, "host", "") or "").strip()
-    if host and not getattr(coordinator.client, "nur_lesend", False):
+    if host:
         port = getattr(coordinator.client, "port", None)
+        if getattr(coordinator.client, "nur_lesend", False):
+            host, port = host_trennen(host)[0], None
         info["configuration_url"] = f"http://{netzadresse(host, port)}"
     return info
 

@@ -29,7 +29,7 @@ import voluptuous as vol
 from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch, steuerung_name
-from .client.transport import netzadresse
+from .client.transport import anzeigeadresse
 from .const import (
     ABSCHNITT_PORT,
     ALL_LEVELS,
@@ -311,7 +311,10 @@ def zusammenfassung(
     struktur, info = system["struktur"], system["geraeteinfo"]
     touch = ist_touch(info)
     lage, modbus_port = system["modbus"]
-    kopf = [netzadresse(system[CONF_HOST], system[CONF_PORT])]
+    ueber_bus = system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+    kopf = [anzeigeadresse(system[CONF_HOST], system[CONF_PORT])]
+    if ueber_bus:
+        kopf.append("LON-Bridge")
     if name := steuerung_name(info):
         kopf.append(name)
     if (version := abrufwahl.fassung(info)) != "?":
@@ -321,7 +324,7 @@ def zusammenfassung(
         "gefunden": beschreibe(struktur, uebersetzt),
         "port": str(modbus_port or ""),
     }
-    if system.get(CONF_VERBINDUNG) == VERBINDUNG_LON:
+    if ueber_bus:
         abschnitte = ["verbindung_bridge"]
     elif lage:
         abschnitte = [f"{CONF_MODBUS}_{lage}"]

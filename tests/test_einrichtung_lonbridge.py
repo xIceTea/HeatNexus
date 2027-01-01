@@ -389,12 +389,28 @@ async def test_die_automatik_laesst_sich_nicht_einrichten(hass, eintrag):
         await verwaltung.einrichten(eintrag, roh)
 
 
-async def test_die_geraeteseite_verweist_auf_keine_weboberflaeche(eintrag):
+async def test_die_geraeteseite_verweist_auf_die_seite_der_bridge(eintrag):
+    """Die Seite liegt auf Port 80, nicht auf dem Port der Werte."""
     from custom_components.heatnexus.entity import steuerung_info
 
-    assert "configuration_url" not in steuerung_info(
-        eintrag.runtime_data["coordinators"]["127.0.0.1"]
-    )
+    info = steuerung_info(eintrag.runtime_data["coordinators"]["127.0.0.1"])
+    assert info["configuration_url"] == "http://127.0.0.1"
+
+
+@pytest.mark.parametrize(
+    ("host", "port", "anzeige"),
+    [
+        ("192.0.2.5", 7654, "192.0.2.5"),
+        ("192.0.2.5:7654", 80, "192.0.2.5"),
+        ("192.0.2.5", 7701, "192.0.2.5:7701"),
+        ("2001:db8::5", 7654, "[2001:db8::5]"),
+        ("192.0.2.5", 80, "192.0.2.5"),
+    ],
+)
+def test_die_anzeige_nennt_eine_adresse_fuer_den_browser(host, port, anzeige):
+    from custom_components.heatnexus.client.transport import anzeigeadresse
+
+    assert anzeigeadresse(host, port) == anzeige
 
 
 async def test_neu_einlesen_nimmt_ein_neues_geraet_auf_und_behaelt_ein_stummes(
@@ -608,3 +624,15 @@ async def test_ohne_veroeffentlichte_firmware_gibt_es_keine_update_entitaet(hass
     assert hass.states.async_entity_ids("update") == []
     info = steuerung_info(eintrag.runtime_data["coordinators"]["127.0.0.1"])
     assert (info["model"], info["sw_version"]) == ("LON-Bridge", "0.1.0")
+
+
+async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, eintrag):
+    from custom_components.heatnexus.panel import panel_daten
+
+    (anlage,) = panel_daten(hass)["anlagen"]
+    assert anlage["nur_lesend"] is True
+    assert anlage["schnellzugriff"] == anlage["schnellzugriff_ruhend"] == []
+    steuerung = anlage["steuerung"]
+    speicher = [steuerung["warmwasser"], *steuerung["warmwasser_weitere"]]
+    bedienungen = [*anlage["heizkreise"], *(s["taste"] for s in speicher if s and s.get("taste"))]
+    assert bedienungen and all(b["gesperrt"] for b in bedienungen)

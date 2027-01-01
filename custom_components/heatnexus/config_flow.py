@@ -45,7 +45,7 @@ from . import (
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.lon_leitung import bridge_antwortet, bridge_port
 from .client.lonbridge import geraete_am_bus
-from .client.transport import host_trennen, netzadresse, port_von
+from .client.transport import anzeigeadresse, host_trennen, netzadresse, port_von
 from .const import (
     ANLEITUNG_LON_BRIDGE,
     ANLEITUNG_PASSWORT,
@@ -280,7 +280,7 @@ def _im_reservierten_netz(host: str) -> bool:
 
 def _anzeigename(system: Mapping[str, Any]) -> str:
     """Bezeichnung mit Adresse, wie im Menü; ein anderer Port als 80 steht dabei."""
-    adresse = netzadresse(system[CONF_HOST], port_von(system))
+    adresse = anzeigeadresse(system[CONF_HOST], port_von(system))
     return f"{system.get(CONF_LABEL) or system[CONF_HOST]} ({adresse})"
 
 
@@ -398,7 +398,7 @@ def _ohne_passwort(eingabe: Mapping[str, Any] | None) -> dict[str, Any]:
 
 def _adresse_zur_meldung(eingabe: Mapping[str, Any], host: str, port: int) -> str:
     """Adresse für die Fehlermeldung; eine ungültige steht so, wie sie eingegeben wurde."""
-    return netzadresse(host, port) if host else str(eingabe.get(CONF_HOST, "")).strip()
+    return anzeigeadresse(host, port) if host else str(eingabe.get(CONF_HOST, "")).strip()
 
 
 def _host_schluessel(host: str) -> str:
@@ -500,7 +500,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         """Das Passwort der gefundenen LON-Bridge erfragen und sie anmelden."""
         errors: dict[str, str] = {}
         host, (port, name) = self._gefunden, self._bridge
-        platzhalter = {"adresse": netzadresse(host, port), "name": name, "eintrag": ""}
+        platzhalter = {"adresse": anzeigeadresse(host, port), "name": name, "eintrag": ""}
         if user_input is not None:
             fehler = await self._steuerung_aufnehmen(
                 user_input, host, port, platzhalter, ueber_bus=True
@@ -852,7 +852,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             user_input = self._ohne_fremden_namen(user_input, host)
             system = next((s for s in systeme if s[CONF_HOST] == host), {})
             gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
-            adresse = netzadresse(host, port_von(system))
+            adresse = anzeigeadresse(host, port_von(system))
             anmeldung = await _anmelden(
                 self.hass,
                 host,
@@ -1324,7 +1324,7 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
             step_id="system_bus" if nur_bus else "system",
             data_schema=schema,
             description_placeholders={
-                "anlage": f"{label} ({netzadresse(host, port_von(system))})".strip(),
+                "anlage": f"{label} ({anzeigeadresse(host, port_von(system))})".strip(),
                 **({"begriffe": nur_bus} if nur_bus else {}),
                 **abruftext,
                 **modbustext,

@@ -179,6 +179,7 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
             lage["menueansicht_heute"] = oeffnungen_heute(
                 hass, eintrag.entry_id, coordinator.client.host
             )
+            lage["nur_lesend"] = getattr(coordinator.client, "nur_lesend", False)
             je_anlage[geraet.id] = lage
     return je_anlage
 
@@ -259,14 +260,28 @@ def _automatik_zuordnen(
     nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
 
+def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None) -> None:
+    """Hinter einer LON-Bridge lässt sich an der Heizung nichts stellen; dann entfällt jede Taste dafür."""
+    nutzdaten["nur_lesend"] = bool(lage and lage["nur_lesend"])
+    if nutzdaten["nur_lesend"]:
+        nutzdaten["schnellzugriff"] = nutzdaten["schnellzugriff_ruhend"] = []
+        for eintrag in _bedienungen(nutzdaten):
+            eintrag["gesperrt"] = True
+
+
+def _bedienungen(nutzdaten: dict[str, Any]) -> list[dict[str, Any]]:
+    """Heizkreise und Ladetasten der Übersicht, jeweils mit der Entität, die sie stellen."""
+    steuerung = nutzdaten.get("steuerung") or {}
+    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
+    tasten = [s["taste"] for s in speicher if s and s.get("taste")]
+    return [*(nutzdaten.get("heizkreise") or ()), *tasten]
+
+
 def _rechte_eintragen(benutzer: Any, nutzdaten: dict[str, Any]) -> None:
     """Bedienungen der Übersicht sperren, die dieser Benutzer nicht steuern darf."""
     if benutzer is None:
         return
-    steuerung = nutzdaten.get("steuerung") or {}
-    speicher = (steuerung.get("warmwasser"), *(steuerung.get("warmwasser_weitere") or ()))
-    tasten = [s["taste"] for s in speicher if s and s.get("taste")]
-    for eintrag in [*(nutzdaten.get("heizkreise") or ()), *tasten]:
+    for eintrag in _bedienungen(nutzdaten):
         if not darf_stellen(benutzer, [eintrag["entity"]]):
             eintrag["gesperrt"] = True
 
@@ -291,6 +306,7 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten = anlage_daten(anlage, aussen, *marken.get(anlage.get("id"), ((), ())), buch=buch)
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
+        _nur_lesen_eintragen(nutzdaten, abruf.get(anlage.get("id")))
         _rechte_eintragen(benutzer, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
