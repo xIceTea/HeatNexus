@@ -42,8 +42,12 @@ def beschreibung(firmware: bytes) -> tuple[str, str]:
 
 def teile_lesen(ziel: str, bau: Path, fassung: str) -> dict[int, bytes]:
     """Die vier Teile eines Baus, geprüft auf Ort, Gerät, Fassung und Größe."""
-    orte = json.loads((bau / "flasher_args.json").read_text("utf-8"))["flash_files"]
-    teile = {int(ort, 16): (bau / datei).read_bytes() for ort, datei in orte.items()}
+    liste = bau / "flasher_args.json"
+    if not liste.is_file():
+        raise Ungueltig(f"{ziel}: {bau} ist kein fertiger Bauordner")
+    orte = json.loads(liste.read_text("utf-8"))["flash_files"]
+    dateien = {int(ort, 16): datei for ort, datei in orte.items()}
+    teile = {ort: (bau / datei).read_bytes() for ort, datei in dateien.items()}
     if set(teile) != set(TEILE):
         raise Ungueltig(f"{ziel}: andere Teile als erwartet: {sorted(map(hex, teile))}")
     for ort, inhalt in teile.items():
@@ -51,6 +55,8 @@ def teile_lesen(ziel: str, bau: Path, fassung: str) -> dict[int, bytes]:
             raise Ungueltig(f"{ziel}: {TEILE[ort]} überschriebe die Einstellungen")
     if beschreibung(teile[0x10000]) != (PROJEKT[ziel], fassung):
         raise Ungueltig(f"{ziel}: Bau gehört zu {beschreibung(teile[0x10000])}")
+    if (bau / dateien[0x10000]).stat().st_mtime < _juengste_quelle():
+        raise Ungueltig(f"{ziel}: Der Quelltext ist neuer als der Bau")
     if len(teile[0x10000]) > PLATZ:
         raise Ungueltig(f"{ziel}: Firmware zu groß")
     return teile
@@ -88,6 +94,13 @@ def packen(aus: Path, baue: dict[str, Path], fassung: str, stand: str) -> list[s
     return summen
 
 
+def _juengste_quelle() -> float:
+    """Zeit der letzten Änderung am Quelltext; ein älterer Bau gehörte nicht zum genannten Commit."""
+    quellen = [*HIER.glob("main/*"), *HIER.glob("components/**/*"), *HIER.glob("sdkconfig.*")]
+    quellen += [HIER / name for name in ("CMakeLists.txt", "partitions.csv", "version.txt")]
+    return max(q.stat().st_mtime for q in quellen if q.is_file())
+
+
 def _json(inhalt: dict) -> bytes:
     return (json.dumps(inhalt, ensure_ascii=False, indent=2) + "\n").encode()
 
@@ -111,6 +124,8 @@ def main() -> int:
     baue = {ziel: Path(ordner) for ziel, _, ordner in (b.partition("=") for b in a.bau)}
     if fremde := set(baue) - set(GERAETE):
         lesen.error(f"unbekannt: {', '.join(sorted(fremde))}")
+    if ohne := [b for b in a.bau if not b.partition("=")[2]]:
+        lesen.error(f"Bauordner fehlt: {', '.join(ohne)}")
     fassung = (HIER / "version.txt").read_text("utf-8").split()[0]
     try:
         print("\n".join(packen(a.aus, baue, fassung, _stand())))

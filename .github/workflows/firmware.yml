@@ -52,15 +52,19 @@ jobs:
         working-directory: firmware/lon-bridge
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Bauen, die Bridge zweimal
+      # Der zweite Bau liegt an einem anderen Ort; die Dateien müssen trotzdem gleich sein.
+      - name: Zweimal bauen
         run: |
           . "$IDF_PATH/export.sh"
-          idf.py -B bau -D SDKCONFIG=bau/sdkconfig build
-          idf.py -B bau-core2 -D SDKCONFIG=bau-core2/sdkconfig -D LON_ZIEL=core2 build
-          idf.py -B bau-nochmal -D SDKCONFIG=bau-nochmal/sdkconfig build
+          cp -r . /tmp/zweiter
+          for ort in "$PWD" /tmp/zweiter; do
+            cd "$ort"
+            idf.py -B bau -D SDKCONFIG=bau/sdkconfig build
+            idf.py -B bau-core2 -D SDKCONFIG=bau-core2/sdkconfig -D LON_ZIEL=core2 build
+          done
       # Nur die Prüfsummen, keine Dateien: Ein Artefakt könnte jeder herunterladen.
       - name: Zusammenstellen und vergleichen
         run: |
           python3 paket.py bau-dateien/eins bridge=bau core2=bau-core2
-          python3 paket.py bau-dateien/zwei bridge=bau-nochmal core2=bau-core2
+          python3 paket.py bau-dateien/zwei bridge=/tmp/zweiter/bau core2=/tmp/zweiter/bau-core2
           cmp bau-dateien/eins/SHA256SUMS bau-dateien/zwei/SHA256SUMS

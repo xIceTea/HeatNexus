@@ -5,8 +5,10 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import struct
+import sys
 
 import pytest
 
@@ -97,3 +99,21 @@ def test_kein_teil_ueberschreibt_die_einstellungen(tmp_path):
     for bau in (gross, gesamt):
         with pytest.raises(paket.Ungueltig):
             paket.packen(tmp_path / "aus", {"bridge": bau}, "0.1.0", "abc")
+
+
+def test_ein_bau_von_altem_quelltext_geht_nicht_hinaus(tmp_path, baue):
+    """Sonst nennte fassung.json einen Commit, aus dem die Firmware nicht entstand."""
+    os.utime(baue["bridge"] / "f.bin", (1, 1))
+    with pytest.raises(paket.Ungueltig, match="neuer als der Bau"):
+        paket.packen(tmp_path / "aus", baue, "0.1.0", "abc")
+
+
+@pytest.mark.parametrize("angabe", ["bridge=nirgends", "bridge", "bridge=", "fremd=x"])
+def test_falsche_angaben_geben_eine_klare_meldung(tmp_path, monkeypatch, capsys, angabe):
+    monkeypatch.setattr(sys, "argv", ["paket.py", str(tmp_path / "aus"), angabe])
+    try:
+        assert paket.main() == 1
+    except SystemExit as ende:
+        assert ende.code == 2
+    gesagt = capsys.readouterr().err
+    assert any(wort in gesagt for wort in ("fehlt", "unbekannt", "Bauordner"))
