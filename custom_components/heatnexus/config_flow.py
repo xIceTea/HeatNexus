@@ -46,6 +46,7 @@ from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.lonbridge import bridge_antwortet, bridge_port, geraete_am_bus
 from .client.transport import host_trennen, netzadresse, port_von
 from .const import (
+    ANLEITUNG_LON_BRIDGE,
     ANLEITUNG_PASSWORT,
     CONF_DASHBOARD,
     CONF_ERSTER_START,
@@ -615,7 +616,12 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         """Adresse und Zugang einer Steuerung; für jede weitere kommt der Schritt noch einmal."""
         errors: dict[str, str] = {}
         port = STANDARD_PORT
-        platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
+        platzhalter = {
+            "adresse": "",
+            "eintrag": "",
+            "anleitung": ANLEITUNG_PASSWORT,
+            "lon_bridge": ANLEITUNG_LON_BRIDGE,
+        }
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
@@ -1169,7 +1175,12 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         """Eine weitere Steuerung an den Eintrag hängen; danach lädt er neu."""
         errors: dict[str, str] = {}
         port = STANDARD_PORT
-        platzhalter = {"adresse": "", "eintrag": "", "anleitung": ANLEITUNG_PASSWORT}
+        platzhalter = {
+            "adresse": "",
+            "eintrag": "",
+            "anleitung": ANLEITUNG_PASSWORT,
+            "lon_bridge": ANLEITUNG_LON_BRIDGE,
+        }
         if user_input is not None:
             host, port, fehler = adresse_lesen(user_input)
             platzhalter["adresse"] = _adresse_zur_meldung(user_input, host, port)
