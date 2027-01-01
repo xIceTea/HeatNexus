@@ -2511,6 +2511,22 @@ def test_ein_logwin_ohne_startzaehler_ist_ein_kessel():
     assert laufzeit.kessel_mit_startzaehler(koordinator) == []
 
 
+def test_ein_logwin_ohne_startzaehler_zaehlt_seine_stoerungen():
+    """Sonst hieße es „Keine Störung“, während eine anliegt."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import laufzeit, meldungszahl
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = _logwin_koordinator()
+    koordinator.client = SimpleNamespace(stoerspeicher_vorhanden=False)
+    (kessel,) = laufzeit.kessel_mit_alarmcode(koordinator)
+    koordinator.data["oids"] = {f"{kessel}/2/0/0": "18"}
+    archiv = Archiv()
+    assert meldungszahl.messen(koordinator, archiv, [kessel], datetime(2027, 1, 2, 8))
+    assert [e[2] for tag in archiv.meldungen.values() for e in tag] == [18]
+
+
 def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():
     from custom_components.heatnexus.befund import laufzeit
 

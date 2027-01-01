@@ -163,6 +163,16 @@ def kessel_mit_startzaehler(coordinator: Any) -> list[str]:
     return sorted({k[: -len(STARTS)] for k in adressen if k.endswith(STARTS)})
 
 
+def kessel_mit_alarmcode(coordinator: Any) -> list[str]:
+    """Die Kessel, deren Störungen zählen; ein Kessel von Hand beschickt hat keine Brennerstarts."""
+    erzeuger = {
+        "/".join(d["oid"].split("/")[:4])
+        for d in (coordinator.data or {}).get("devices") or []
+        if d.get("oid") and ist_waermeerzeuger(coordinator, d)
+    }
+    return sorted(erzeuger.union(kessel_mit_startzaehler(coordinator)))
+
+
 def hat_kessel(coordinator: Any) -> bool:
     """Ob an der Steuerung ein eigener Wärmeerzeuger hängt; nach Funktionstyp und Klasse wie im Schaubild."""
     beschreibungen = (coordinator.data or {}).get("devices") or []
@@ -743,7 +753,7 @@ class Sammler:
     def _meldungen_zaehlen(self) -> None:
         """Neue Störungen sofort merken; bis zum nächsten Takt könnte der Eintrag gelöscht sein."""
         c, zeit = self.coordinator, dt_util.now().replace(tzinfo=None)
-        kessel = kessel_mit_startzaehler(c)
+        kessel = kessel_mit_alarmcode(c)
         if self._schritt(
             "meldungen", lambda: meldungszahl.messen(c, self.archiv, kessel, zeit), False
         ):
