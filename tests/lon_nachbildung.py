@@ -20,6 +20,9 @@ import struct
 
 PAKET = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 KATALOG = Path(__file__).parent / "daten" / "anlagen"
+# Je Geräteklasse und Fassung die Nummern, die ein Kessel nicht kennt.
+FASSUNGEN = json.loads((KATALOG.parent / "lon_fassungen.json").read_text("utf-8"))
+_GRENZEN = json.loads((PAKET / "lon_grenzen.json").read_text("utf-8"))
 _NUMMERN = json.loads((PAKET / "lon_dap.json").read_text("utf-8"))
 
 ZEITPUNKT = dt.datetime(2019, 3, 2, 17, 34, 51)
@@ -146,6 +149,36 @@ def _objektwert(daten: dict, oid: str, objekt: dict) -> object:
             if (str(k["nodeId"]), str(f["fctId"])) == (knoten, fct)
         )
     return {"4/92": "V 3.22"}.get(_gnmn(oid), "Regler für Prüfung")
+
+
+def kesselanlage(klasse: str) -> dict:
+    """Die Testanlage BioWIN mit einem Kessel dieser Klasse; er führt alle Datenpunkte der Tabelle."""
+    daten = pruefanlage("biowin-1403")
+    for teil in ("einzel", "objekte"):
+        daten[teil] = {o: s for o, s in daten[teil].items() if not o.startswith("/1/60/")}
+    knoten = next(k for k in daten["struktur"] if k["nodeId"] == 60)
+    knoten["programId"] = f"000000{klasse}000000"
+    knoten["functions"] = [{"fctId": 0, "fctType": 9, "lock": False, "name": ""}]
+    daten["funktionen"] = {
+        p: f for p, f in daten["funktionen"].items() if not p.startswith("/1/60/")
+    }
+    punkte: dict[str, dict] = {}
+    vergeben: dict[tuple, str] = {}
+    for ebene, liste in _NUMMERN["klassen"][klasse]["ebenen"].items():
+        for gnmn in liste:
+            oid = f"/1/60/0/{gnmn}/0"
+            _, _, einheit, quellen, *_ = _art(klasse, oid)
+            typ, schritt, unten, oben, auswahl, geschuetzt = _GRENZEN[klasse][gnmn]
+            satz = {"typeId": typ, "stepId": schritt, "unitId": einheit, "writeProt": geschuetzt}
+            satz |= {} if unten is None else {"minValue": unten, "maxValue": oben}
+            satz |= {} if auswahl is None else {"enum": json.dumps(auswahl)}
+            # Datum und Uhrzeit kommen aus einer Nummer, sonst gilt je Nummer der erste Wert.
+            fest = _gnmn(oid) in FEST
+            wert = _pruefwert(oid, satz, klasse)
+            satz["value"] = wert if fest else vergeben.setdefault(tuple(quellen), str(wert))
+            punkte[oid] = satz | {"_menu": ebene}
+    daten["funktionen"]["/1/60/0"] = {"datapoints": punkte}
+    return daten
 
 
 def modulanlage(klasse: str, fct_type: int, ebenen: dict[str, str], einzeln: tuple = ()) -> dict:

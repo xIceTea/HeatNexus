@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from homeassistant.helpers import entity_registry as er
 import pytest
 
 from custom_components.heatnexus.const import (
@@ -15,7 +16,7 @@ from custom_components.heatnexus.const import (
 )
 from custom_components.heatnexus.exceptions import WindhagerWriteError
 
-from .lon_nachbildung import Bus, Nachbildung, pruefanlage
+from .lon_nachbildung import Bus, Nachbildung, kesselanlage, pruefanlage
 
 pytestmark = [pytest.mark.requires_ha, pytest.mark.usefixtures("socket_enabled")]
 
@@ -90,6 +91,40 @@ async def test_der_eintrag_fuehrt_die_geraete_am_bus(eintrag, bridge):
         int(z.split()[0]) for z in bridge.bus.knoten()
     }
     assert isinstance(_client(eintrag), LonBridgeClient)
+
+
+@pytest.mark.parametrize(
+    ("klasse", "name"),
+    [
+        ("1203", "JetWIN"),
+        ("1403", "BioWIN"),
+        ("1404", "SilvaWIN"),
+        ("1407", "FireWIN"),
+        ("1409", "LogWIN"),
+        ("140a", "VarioWIN"),
+        ("140b", "BioWIN XL"),
+        ("140c", "BioWIN 2"),
+    ],
+)
+async def test_jeder_kessel_laesst_sich_einrichten(hass, bridge, caplog, klasse, name):
+    """Vom Formular bis zum Zustand in Home Assistant, mit dem Namen des Kessels."""
+    bridge.bus = Bus(kesselanlage(klasse))
+    neu = await _einrichten(hass, bridge.port)
+    try:
+        client = _client(neu)
+        kessel = [d for d in client.devices if str(d.get("oid", "")).startswith("/1/60/")]
+        temperatur = er.async_get(hass).async_get_entity_id(
+            "sensor", DOMAIN, f"{kessel[0]['id'].split('-')[0]}-0-0-7-0"
+        )
+        soll = bridge.bus.saetze["/1/60/0/0/7/0"]["value"]
+        assert name in kessel[0]["device_name"]
+        assert not client.erkennung_unvollstaendig
+        assert client.nur_lesend
+        assert float(hass.states.get(temperatur).state) == float(soll)
+        assert [r.message for r in caplog.records if r.levelname == "ERROR"] == []
+    finally:
+        await hass.config_entries.async_unload(neu.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_die_adresse_genuegt(hass, bridge, monkeypatch):

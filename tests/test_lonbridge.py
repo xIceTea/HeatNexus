@@ -11,7 +11,14 @@ import pytest
 from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
 from .conftest import requires_ha
 from .lon_kern import KernBridge
-from .lon_nachbildung import Bus, Nachbildung, modulanlage, pruefanlage
+from .lon_nachbildung import (
+    FASSUNGEN,
+    Bus,
+    Nachbildung,
+    kesselanlage,
+    modulanlage,
+    pruefanlage,
+)
 
 pytestmark = [requires_ha(), pytest.mark.usefixtures("socket_enabled")]
 
@@ -539,6 +546,131 @@ async def test_die_stoerung_kommt_aus_dem_alarmcode(anlage, knoten, klasse, code
     assert "stoerung" in {d["type"] for d in geraete.values()}
 
 
+# --- Ältere Fassungen und Einlesezeit --------------------------------------------------------------
+
+
+def _ohne_laufnummer(anfragen) -> list[tuple[int, bytes]]:
+    """Die Anfragen ohne die Zählnummer, die jede Modulanfrage trägt."""
+    return [(k, a[:1] + a[2:] if a[0] == 0x0E else a) for k, a in anfragen]
+
+
+@pytest.mark.parametrize(
+    ("klasse", "fehlt"),
+    [
+        pytest.param(k, fehlt, id=fassung)
+        for k, je_fassung in FASSUNGEN.items()
+        for fassung, fehlt in je_fassung.items()
+    ],
+)
+async def test_jede_fassung_wird_ohne_luecke_gelesen(bruecke, klasse, fehlt):
+    """Was eine Fassung nicht kennt, fehlt ohne Nachlesen; alle übrigen Werte stimmen."""
+    from custom_components.heatnexus.client import lon_apdu
+
+    server, client = bruecke
+    server.bus = Bus(kesselanlage(klasse))
+    for nummer in fehlt:
+        del server.bus.kessel[60][nummer]
+    c = client(**UMFAENGE["alles"])
+    _, daten = await _einlesen(c)
+    # Datum und Uhrzeit liest der Abruf getrennt, die beiden Hextexte wiederholen Zustand und Phase.
+    # Zustand und Phase des Ölkessels prüft `test_lon_apdu.py`.
+    anderswo = {"2/70", "2/72", "20/109", "20/110"}
+    anderswo |= {"2/1", "2/59"} if klasse == "1203" else set()
+    soll = {
+        oid: None if satz["value"] in ("-", "-.-", "6553.5") else satz["value"]
+        for oid, satz in server.bus.saetze.items()
+        if oid.startswith("/1/60/0/")
+        and _gnmn(oid) not in anderswo
+        and not set(lon_apdu.dap_punkt(klasse, _gnmn(oid)).quellen) & set(fehlt)
+    }
+    anders = {o: (w, daten["oids"].get(o)) for o, w in soll.items() if daten["oids"].get(o) != w}
+    kessel = [a for k, a in server.bus.anfragen if k == 60]
+    assert anders == {}
+    assert not c.erkennung_unvollstaendig
+    assert max((kessel.count(bytes((0x0B, 0x02, n))) for n in fehlt), default=0) <= 1
+
+
+async def test_das_einlesen_fragt_nichts_doppelt(bruecke):
+    server, client = bruecke
+    c = client(**UMFAENGE["alles"])
+    await c.async_init_basic()
+    server.bus.anfragen.clear()
+    await c.async_init()
+    anfragen = _ohne_laufnummer(server.bus.anfragen)
+    assert len(anfragen) == len(set(anfragen))
+
+
+async def test_abgewaehlte_ebenen_werden_nicht_ganz_gelesen(bruecke):
+    """Am Bus kostet jeder Platz eine Anfrage; die Werksebenen der PuroWIN zählen über 250."""
+    server, client = bruecke
+    server.bus = Bus(pruefanlage("purowin-uml-puffer"))
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    server.bus.anfragen.clear()
+    await c.async_init()
+    wenig, punkte = len(server.bus.anfragen), {d.get("oid") for d in c.devices}
+    c._sammelseite = None
+    server.bus.anfragen.clear()
+    await c.async_init(erzwingen=True)
+    assert len(server.bus.anfragen) - wenig > 250
+    assert {d.get("oid") for d in c.devices} == punkte
+
+
+async def test_der_erste_abruf_uebernimmt_das_eingelesene(bruecke):
+    """Er liest nur, was das Einlesen nicht schon geholt hat; der nächste fragt wieder am Bus."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    eingelesen = set(_ohne_laufnummer(server.bus.anfragen))
+    server.bus.anfragen.clear()
+    erster = await c.fetch_all()
+    gelesen = set(_ohne_laufnummer(server.bus.anfragen))
+    assert gelesen & eingelesen == set()
+    oid = "/1/60/0/0/7/0"
+    server.bus.kessel[60][4] = bytes.fromhex("1194")
+    zweiter = await c.fetch_all()
+    assert erster["oids"][oid] != "45.00"
+    assert zweiter["oids"][oid] == "45.00"
+
+
+async def test_alte_antworten_gelten_nicht(bruecke, monkeypatch):
+    from custom_components.heatnexus.client import lonbridge
+
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    monkeypatch.setattr(lonbridge, "HALTBAR_S", 0)
+    server.bus.kessel[60][4] = bytes.fromhex("1194")
+    assert (await c.fetch_all())["oids"]["/1/60/0/0/7/0"] == "45.00"
+
+
+@pytest.mark.parametrize(
+    ("knoten", "anfrage"), [(15, b"\x0e\x06\x21\x04\x02\xc8\x00\x40"), (60, b"\x0b\x02\x0c")]
+)
+async def test_die_uhr_liest_jeder_abruf_neu(bruecke, knoten, anfrage):
+    """Eine gemerkte Uhrzeit wäre beim ersten Abruf schon falsch."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    c.register_poll_oid(f"/1/{knoten}/0/2/72/0")
+    server.bus.anfragen.clear()
+    await c.fetch_all()
+    assert _ohne_laufnummer(server.bus.anfragen).count((knoten, anfrage)) == 1
+
+
+async def test_ein_stummer_wert_beim_ersten_abruf_ist_kein_ausfall(bruecke):
+    """Die übrigen Werte stammen aus dem Einlesen; die Anlage gilt weiter als erreichbar."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    server.stoerung = lambda *_: "TIMEOUT"
+    assert (await c.fetch_all())["oids"]["/1/60/0/0/7/0"]
+
+
 # Je Modul Messwerte aus einer seiner Infoebenen, danach Werte, die es führt, aber in keiner Ebene nennt.
 MODULE = [
     ("1c03", 15, {"22/75": "109", "22/76": "109"}, ()),
@@ -598,6 +730,10 @@ async def test_zeitprogramme_ausserhalb_der_ebenen():
 
 
 # --- Dieselbe Anlage über REST und über den Bus ---------------------------------------------------
+
+
+def _gnmn(oid: str) -> str:
+    return "/".join(oid.split("/")[4:6])
 
 
 def _vom_adressraum(oid: str | None) -> bool:

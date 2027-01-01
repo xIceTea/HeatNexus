@@ -52,6 +52,8 @@ STUMM_AB = 3
 STUMM_PAUSE_S = 45
 # So viele Einlesungen in Folge gilt ein Platz ohne Antwort als Lücke, danach als nicht vorhanden.
 LUECKE_LAEUFE = 3
+# So lange übernimmt der nächste Abruf eine Antwort aus dem Einlesen.
+HALTBAR_S = 180
 # Mehr Geräte merkt sich die Bridge nicht; 127 ist ihre eigene Nummer.
 GERAETE_MAX = 64
 EIGENE_NUMMER = 127
@@ -64,6 +66,8 @@ _FUNKTIONSNAME = "4/5"
 _ZEITPROGRAMME = frozenset(("3/61", "3/62", "3/63", "4/80", "5/61", "5/62", "5/64"))
 # Funktionstypen, die auch die Steuerung nennt; die übrigen Kessel erkennt HeatNexus an den Datenpunkten.
 _FCT_JE_KLASSE = {"1409": 10}
+# Datum und Uhrzeit liest jeder Abruf neu.
+_UHR = frozenset(("2/70", "2/72"))
 
 
 # Absagen, die nicht am gefragten Gerät liegen: Der Nutzer muss etwas tun oder warten.
@@ -384,6 +388,14 @@ class LonBridgeClient(WindhagerHttpClient):
         self._platz_fehlt: dict[tuple[str, int], set[int]] = {}
         self._stumme_laeufe: dict[str, int] = {}
         self._strukturart: dict[str, int] = {}
+        # Antworten je Knoten und Anfrage samt Zeitpunkt; der Abruf vergisst, was er davon genommen hat.
+        self._antworten: dict[tuple[int, bytes], tuple[float, bytes]] = {}
+        self._genommen: set[tuple[int, bytes]] = set()
+        self._einlesen_laeuft = self._abruf_laeuft = False
+        self._uebernommen = 0
+        self._reihe = asyncio.Lock()
+        # Eine ganze Ebene kostet je Platz eine Anfrage; seitenweise entfällt der Rest abgewählter Ebenen.
+        self._sammelseite = False
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
 
@@ -455,8 +467,38 @@ class LonBridgeClient(WindhagerHttpClient):
             return await self._ebene(praefix, zahlen, suche)
         return None
 
-    async def _bus(self, knoten: int, anfrage: bytes) -> bytes:
-        """Eine Anfrage am Bus, gezählt und gemessen wie eine REST-Anfrage."""
+    async def _bus(self, knoten: int, anfrage: bytes, merken: bool = True) -> bytes:
+        """Eine Anfrage am Bus; innerhalb eines Durchgangs genügt je Anfrage eine Antwort."""
+        schluessel = (knoten, lon_apdu.ohne_laufnummer(anfrage))
+        # Die Bridge stellt ohnehin eine Anfrage zur Zeit; gleiche warten hier auf die erste.
+        async with self._reihe:
+            if merken and (gemerkt := self._gemerkte_antwort(schluessel)) is not None:
+                self._uebernommen += 1
+                return lon_apdu.mit_laufnummer(gemerkt, anfrage)
+            antwort = await self._bus_fragen(knoten, anfrage)
+            if merken:
+                self._antwort_merken(schluessel, antwort)
+            return antwort
+
+    def _gemerkte_antwort(self, schluessel: tuple[int, bytes]) -> bytes | None:
+        if not (self._einlesen_laeuft or self._abruf_laeuft):
+            return None
+        gelesen, antwort = self._antworten.get(schluessel, (0.0, b""))
+        if not antwort or time.monotonic() - gelesen > HALTBAR_S:
+            return None
+        if self._abruf_laeuft:
+            self._genommen.add(schluessel)
+        return antwort
+
+    def _antwort_merken(self, schluessel: tuple[int, bytes], antwort: bytes) -> None:
+        if not (self._einlesen_laeuft or self._abruf_laeuft):
+            return
+        self._antworten[schluessel] = (time.monotonic(), lon_apdu.ohne_laufnummer(antwort))
+        if self._abruf_laeuft:
+            self._genommen.add(schluessel)
+
+    async def _bus_fragen(self, knoten: int, anfrage: bytes) -> bytes:
+        """Die Anfrage stellen, gezählt und gemessen wie eine REST-Anfrage."""
         self.request_count += 1
         self.anfrage_zaehlen()
         try:
@@ -558,10 +600,32 @@ class LonBridgeClient(WindhagerHttpClient):
         """Einlesen und merken, welche Plätze der Ebenen dabei ohne Antwort blieben."""
         self._platz_stumm = set()
         self._platz_fehlt = {}
-        await super().async_init(erzwingen)
+        self._antworten.clear()
+        self._einlesen_laeuft = True
+        try:
+            await super().async_init(erzwingen)
+        finally:
+            self._einlesen_laeuft = False
         # Was das Nachlesen gefunden hat, steht in `oids` und fehlt nicht mehr.
         offen = self._platz_stumm - (self.oids or set())
         self._stumme_laeufe = {p: self._stumme_laeufe.get(p, 0) + 1 for p in offen}
+
+    async def fetch_all(self, budget: float | None = None):
+        """Abrufen; was das Einlesen eben erst geholt hat, übernimmt genau ein Abruf."""
+        self._uebernommen = 0
+        self._abruf_laeuft = True
+        try:
+            return await super().fetch_all(budget)
+        finally:
+            self._abruf_laeuft = False
+            for schluessel in self._genommen:
+                self._antworten.pop(schluessel, None)
+            self._genommen.clear()
+
+    def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
+        """Übernommene Antworten zählen nicht als Anfrage; mit ihnen ist der Abruf nicht gescheitert."""
+        if not self._uebernommen:
+            super()._rest_ausfall_pruefen(vorher)
 
     @property
     def erkennung_unvollstaendig(self) -> bool:
@@ -627,8 +691,14 @@ class LonBridgeClient(WindhagerHttpClient):
         if klasse := self._kesselklasse(knoten):
             gnmn = lon_apdu.dap_ebenen(klasse)[ebene][platz]
             return await self._kesselpunkt(f"{praefix}/{gnmn}/0", knoten, klasse, gnmn, gelesen)
-        daten = await self._ebus(knoten, lon_apdu.eintrag_anfrage, ebene, platz, fct)
+        anfrage = lon_apdu.eintrag_anfrage(self._naechster_lauf(), ebene, platz, fct)
+        antwort = await self._bus(knoten, anfrage)
+        daten = lon_apdu.ebus_nutzdaten(antwort, anfrage)
         b = lon_apdu.beschreibung(daten)
+        if f"{b.gn}/{b.mn}" not in _UHR:
+            # Der Abruf fragt denselben Punkt nach seiner Adresse; die Antwort ist dieselbe.
+            einzeln = lon_apdu.punkt_anfrage(0, b.gn, b.mn, fct)
+            self._antwort_merken((knoten, lon_apdu.ohne_laufnummer(einzeln)), antwort)
         return await self._modulpunkt(
             f"{praefix}/{b.gn}/{b.mn}/0", [knoten, fct, b.gn, b.mn, 0], daten
         )
@@ -636,20 +706,29 @@ class LonBridgeClient(WindhagerHttpClient):
     async def _datensatz(self, zahlen: list[int]) -> dict | None:
         _, knoten, fct, gn, mn, idx = zahlen
         oid = "/" + "/".join(map(str, zahlen))
+        merken = f"{gn}/{mn}" not in _UHR
         if klasse := self._kesselklasse(knoten):
-            return None if idx else await self._kesselpunkt(oid, knoten, klasse, f"{gn}/{mn}", {})
-        daten = await self._ebus(knoten, lon_apdu.punkt_anfrage, gn, mn, fct, idx)
+            if idx:
+                return None
+            return await self._kesselpunkt(oid, knoten, klasse, f"{gn}/{mn}", {}, merken)
+        daten = await self._ebus(knoten, lon_apdu.punkt_anfrage, gn, mn, fct, idx, merken=merken)
         return await self._modulpunkt(oid, [knoten, fct, gn, mn, idx], daten)
 
     async def _kesselpunkt(
-        self, oid: str, knoten: int, klasse: str, gnmn: str, gelesen: dict[int, bytes]
+        self,
+        oid: str,
+        knoten: int,
+        klasse: str,
+        gnmn: str,
+        gelesen: dict[int, bytes],
+        merken: bool = True,
     ) -> dict:
         """Ein Datenpunkt des Kessels; mehrere teilen sich über `gelesen` ihre Quellen."""
         if (punkt := lon_apdu.dap_punkt(klasse, gnmn)) is None:
             raise lon_apdu.NichtVorhanden(oid)
         while offen := lon_apdu.dap_quellen(punkt, gelesen):
             for nummer in offen:
-                antwort = await self._bus(knoten, lon_apdu.dap_anfrage(nummer))
+                antwort = await self._bus(knoten, lon_apdu.dap_anfrage(nummer), merken)
                 gelesen[nummer] = lon_apdu.dap_nutzdaten(antwort, nummer)
         return lon_apdu.dap_satz(oid, klasse, punkt, gelesen)
 
@@ -667,10 +746,15 @@ class LonBridgeClient(WindhagerHttpClient):
             self._strukturart[oid] = satz["subtypeId"]
         return satz
 
-    async def _ebus(self, knoten: int, bauen: Callable[..., bytes], *daten: int) -> bytes:
+    def _naechster_lauf(self) -> int:
         self._lauf = (self._lauf + 1) & 0xFF
-        anfrage = bauen(self._lauf, *daten)
-        return lon_apdu.ebus_nutzdaten(await self._bus(knoten, anfrage), anfrage)
+        return self._lauf
+
+    async def _ebus(
+        self, knoten: int, bauen: Callable[..., bytes], *daten: int, merken: bool = True
+    ) -> bytes:
+        anfrage = bauen(self._naechster_lauf(), *daten)
+        return lon_apdu.ebus_nutzdaten(await self._bus(knoten, anfrage, merken), anfrage)
 
     # --- Texte und Zeitprogramme ----------------------------------------------------------------
 
