@@ -31,6 +31,7 @@
       "lon_sender_wartet": "Die LON-Bridge {adresse} hört zuerst mit, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute.",
       "lon_bus_still": "Die LON-Bridge {adresse} empfängt vom LON-Bus nichts. Bitte prüfe den Anschluss von A, B und Masse.",
       "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {adresse}. Der Sender bleibt deshalb aus.",
+      "lon_bus_andere_rate": "Der LON-Bus an der LON-Bridge {adresse} läuft mit 78 kbit/s. Die Bridge liest Werte nur an einem Bus mit 39 kbit/s.",
       "lon_sender_stoerung": "Beim Senden der LON-Bridge {adresse} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein.",
       "lon_abgelehnt": "Die LON-Bridge {adresse} hat die Anfrage abgelehnt. Bitte prüfe, ob die Firmware der Bridge aktuell ist.",
       "lon_keine_bridge": "Unter {adresse} antwortet keine passende LON-Bridge. Bitte prüfe die Adresse und ob die Firmware der Bridge aktuell ist.",
@@ -514,6 +515,7 @@
       "lon_sender_wartet": "Die LON-Bridge {adresse} hört zuerst mit, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute.",
       "lon_bus_still": "Die LON-Bridge {adresse} empfängt vom LON-Bus nichts. Bitte prüfe den Anschluss von A, B und Masse.",
       "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {adresse}. Der Sender bleibt deshalb aus.",
+      "lon_bus_andere_rate": "Der LON-Bus an der LON-Bridge {adresse} läuft mit 78 kbit/s. Die Bridge liest Werte nur an einem Bus mit 39 kbit/s.",
       "lon_sender_stoerung": "Beim Senden der LON-Bridge {adresse} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein.",
       "lon_abgelehnt": "Die LON-Bridge {adresse} hat die Anfrage abgelehnt. Bitte prüfe, ob die Firmware der Bridge aktuell ist.",
       "lon_keine_bridge": "Unter {adresse} antwortet keine passende LON-Bridge. Bitte prüfe die Adresse und ob die Firmware der Bridge aktuell ist.",
@@ -1647,6 +1649,9 @@
     },
     "lon_nummer_belegt": {
       "message": "Ein anderes Gerät am LON-Bus benutzt die Nummer der LON-Bridge {anlage}. Der Sender bleibt deshalb aus."
+    },
+    "lon_bus_andere_rate": {
+      "message": "Der LON-Bus an der LON-Bridge {anlage} läuft mit 78 kbit/s. Die Bridge liest Werte nur an einem Bus mit 39 kbit/s."
     },
     "lon_sender_stoerung": {
       "message": "Beim Senden der LON-Bridge {anlage} ist ein Fehler aufgetreten. Bitte prüfe die Verdrahtung und schalte den Sender an der Bridge wieder ein."
