@@ -20,11 +20,11 @@ const STOERUNG = "stoerung";
 /** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt die Bridge. */
 const SENDER = {
   on: [GUT, t("Verbunden")],
-  off: [ACHTUNG, t("Sender aus"), t("Auf der Seite der Bridge einschalten, dann liest HeatNexus die Werte.")],
+  off: [ACHTUNG, t("Sender ausgeschaltet"), t("Auf der Seite der Bridge einschalten, dann liest HeatNexus die Werte.")],
   listening: [WARTET, t("Hört noch mit"), t("Danach liest HeatNexus die Werte von selbst.")],
-  silent: [ACHTUNG, t("Am Bus ist nichts zu hören"), t("Anschluss und Verdrahtung prüfen.")],
-  rate: [ACHTUNG, t("Der LON-Bus läuft mit 78 kbit/s"), t("Darüber kann die Bridge keine Werte lesen.")],
-  taken: [ACHTUNG, t("Nummer am Bus belegt"), t("Ein anderes Gerät benutzt die Nummer der Bridge.")],
+  silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Strom der Heizung und Anschluss am Bus prüfen.")],
+  rate: [ACHTUNG, t("LON-Bus mit 78 kbit/s"), t("Darüber kann die Bridge keine Werte lesen.")],
+  taken: [ACHTUNG, t("Nummer der Bridge ist doppelt"), t("Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer.")],
   fault: [STOERUNG, t("Fehler beim Senden"), t("Bridge stromlos machen und die Verdrahtung prüfen.")],
 };
 const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüfen.")];

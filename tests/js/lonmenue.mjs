@@ -87,12 +87,12 @@ async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden
   s.antwort.bridges["192.0.2.20"] = { ...LAEUFT, sender: "off" };
   s.element._lonAuffrischen();
   await abwarten();
-  pruefen(s.abfragen() === 2 && s.text().includes("Sender aus"), "Zurück von der Bridge-Seite: der Stand ist neu", s.text());
+  pruefen(s.abfragen() === 2 && s.text().includes("Sender ausgeschaltet"), "Zurück von der Bridge-Seite: der Stand ist neu", s.text());
 }
 for (const [fall, stand, wort, wichtig, zustand] of [
-  ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender aus", 1],
+  ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
   ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "Hört noch mit", 0],
-  ["Bus still: Anschluss prüfen", { ...LAEUFT, sender: "silent" }, "Anschluss und Verdrahtung prüfen", 0],
+  ["Bus still: Anschluss prüfen", { ...LAEUFT, sender: "silent" }, "Anschluss am Bus prüfen", 0],
   ["Störung: stromlos machen", { ...LAEUFT, sender: "fault" }, "Fehler beim Senden", 0],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 0],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 0],
