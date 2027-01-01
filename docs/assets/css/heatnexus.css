@@ -624,6 +624,19 @@ a.k:hover { box-shadow: 0 0 0 1px var(--linie-stark); }
 .highlight .o, .highlight .p { color: #9aa6b4; }
 .highlight .err { color: #ff8a70; }
 
+/* Unter der Leiste am oberen Rand braucht die erste Überschrift Abstand. */
+@media (max-width: 940px) { .aufsatz .teil:first-of-type > h1 { margin-top: 24px; } }
+
+/* --- Installationsseite der LON-Bridge ---------------------------------- */
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; }
+.board { display: flex; flex-direction: column; padding: 22px; border-radius: 18px; background: var(--flaeche); box-shadow: var(--schatten); }
+.aufsatz .board h3 { margin: 0 0 4px; }
+.aufsatz .board p { margin: 0 0 12px; font-size: 15px; }
+.aufsatz .board .board-lage { margin-bottom: 0; color: var(--leise); }
+.board esp-web-install-button { display: block; margin-top: auto; padding-top: 16px; font-size: 15px; color: var(--lese); }
+.board esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
+.board .taste { border: 0; cursor: pointer; font-family: inherit; }
+
 /* --- Fußzeile ----------------------------------------------------------- */
 .fuss {
   background: var(--insel); border-top: 1px solid rgba(198, 214, 235, 0.08);

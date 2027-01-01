@@ -1,0 +1,17 @@
+{% assign lon = '/lon-bridge/' | relative_url %}
+<nav class="baum-inhalt" aria-label="LON-Bridge">
+  <p class="gruppe">{% if page.lang == 'en' %}LON bridge{% else %}LON-Bridge{% endif %}</p>
+{% if page.lang == 'en' %}
+  <a href="{{ lon }}en/">Installation</a>
+  <a href="{{ lon }}en/guide">Guide</a>
+  <a href="{{ page.andere_sprache | relative_url }}" lang="de" hreflang="de">Deutsch</a>
+{% else %}
+  <a href="{{ lon }}">Installation</a>
+  <a href="{{ lon }}anleitung">Anleitung</a>
+  <a href="{{ page.andere_sprache | relative_url }}" lang="en" hreflang="en">English</a>
+
+  <p class="gruppe">HeatNexus</p>
+  <a href="{{ '/' | relative_url }}">Start</a>
+  <a href="{{ '/ANLEITUNG' | relative_url }}">Anleitung zu HeatNexus</a>
+{% endif %}
+</nav>

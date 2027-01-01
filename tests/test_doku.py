@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 import re
 
+import pytest
+
 from custom_components.heatnexus import geraete
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -122,3 +124,63 @@ def test_vorlagen_in_den_seiten_stehen_in_raw():
         )
         fehler += [f"{datei.name}: {zeile.strip()}" for zeile in text.splitlines() if "{{" in zeile]
     assert not fehler, fehler
+
+
+LON = WURZEL / "docs" / "lon-bridge"
+LON_SEITEN = {"index.md": "en/index.md", "anleitung.md": "en/guide.md"}
+
+
+def _lon(seite: str) -> str:
+    return (LON / seite).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("deutsch", "englisch"), LON_SEITEN.items())
+def test_beide_sprachen_der_lon_bridge_haben_denselben_aufbau(deutsch, englisch):
+    """Abschnitte, Tabellenzeilen und Listenpunkte stehen in beiden Sprachen an derselben Stelle."""
+
+    def aufbau(text: str) -> list[str]:
+        return re.findall(r"(?m)^(#+ |\| |- |\d\. )", text)
+
+    assert aufbau(_lon(deutsch)) == aufbau(_lon(englisch))
+
+
+@pytest.mark.parametrize(
+    ("seite", "satz"),
+    [
+        (
+            s,
+            "noch an keiner Heizung erprobt"
+            if s in LON_SEITEN
+            else "not been tested on any heating system",
+        )
+        for paar in LON_SEITEN.items()
+        for s in paar
+    ],
+)
+def test_die_lon_seiten_nennen_dass_die_firmware_unerprobt_ist(seite, satz):
+    assert satz in _lon(seite)
+
+
+def test_verweise_zwischen_den_lon_seiten_treffen_eine_ueberschrift():
+    """Anker entstehen aus den Überschriften; eine umbenannte ließe den Verweis ins Leere gehen."""
+    ziele = {"./": "index.md", "anleitung": "anleitung.md", "guide": "guide.md"}
+
+    def anker(text: str) -> set[str]:
+        return {
+            re.sub(r"[^\w -]", "", kopf.lower()).replace(" ", "-")
+            for kopf in re.findall(r"(?m)^#+ (.+)$", text)
+        }
+
+    for seite in [s for paar in LON_SEITEN.items() for s in paar]:
+        for ziel, marke in re.findall(r"\]\((\./|anleitung|guide)#([^)]+)\)", _lon(seite)):
+            datei = (LON / seite).parent / ziele[ziel]
+            assert marke in anker(datei.read_text(encoding="utf-8")), f"{seite}: {ziel}#{marke}"
+
+
+def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
+    menue = (
+        WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
+    ).read_text(encoding="utf-8")
+    assert '"https://xicetea.github.io/HeatNexus/lon-bridge/"' in menue
+    assert '"anleitung" : "guide"' in menue
+    assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)

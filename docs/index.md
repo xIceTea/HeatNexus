@@ -245,6 +245,10 @@ mitgelieferten Datenbank und wird erkannt, geprüft ist es noch an keiner Anlage
       <a href="https://github.com/xIceTea/HeatNexus/discussions">Diskussionen</a>, welches Gerät
       du hast. Ein Sondenwerkzeug liest die Anlage aus, ohne etwas zu verändern.
     </p>
+    <p class="nachsatz">
+      Dein Bediengerät hat keinen Netzwerkanschluss? Für ältere Kessel entsteht die
+      <a href="{{ '/lon-bridge/anleitung' | relative_url }}">LON-Bridge</a>. Sie ist noch an keiner Heizung erprobt.
+    </p>
   </div>
 </section>
 

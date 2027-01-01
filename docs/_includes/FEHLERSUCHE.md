@@ -19,7 +19,8 @@ Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
 `http://192.0.2.10` (die IP der eigenen Anlage) muss die Weboberfläche des
 InfoWIN Touch erscheinen. Kommt dort nichts, liegt es nicht an HeatNexus.
 Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
-Netzwerkmodul ist nicht freigeschaltet.
+Netzwerkmodul ist nicht freigeschaltet. Hat das Bediengerät gar keinen
+Netzwerkanschluss, hilft vielleicht die [LON-Bridge](lon-bridge/anleitung).
 
 **„Einrichtung noch nicht bereit"** — der erste Durchlauf liest Struktur und
 Kernwerte und darf dafür bis zu vier Minuten brauchen. Bricht er ab, versucht

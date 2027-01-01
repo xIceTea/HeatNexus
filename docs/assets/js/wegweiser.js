@@ -133,7 +133,7 @@
 
   if (teile.length && kasten) {
     var titel = document.createElement("h2");
-    titel.textContent = "In diesem Abschnitt";
+    titel.textContent = kasten.getAttribute("aria-label");
     liste = document.createElement("ul");
     kasten.appendChild(titel);
     kasten.appendChild(liste);
@@ -265,7 +265,8 @@
   // Neuladen.
   var tonTaste = document.querySelector(".ton");
   function tonBeschriften(ton) {
-    tonTaste.setAttribute("aria-label", ton === "hell" ? "Dunkle Darstellung einschalten" : "Helle Darstellung einschalten");
+    var name = ton === "hell" ? tonTaste.dataset.dunkel || "Dunkle Darstellung einschalten" : tonTaste.dataset.hell || "Helle Darstellung einschalten";
+    tonTaste.setAttribute("aria-label", name);
   }
   if (tonTaste) {
     tonBeschriften(wurzel.dataset.theme);

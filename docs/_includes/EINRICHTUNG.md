@@ -41,6 +41,9 @@ Was du nicht brauchst, lässt sich dort ignorieren.
 - **Steuerung entfernen:** Mit ihr entfernt HeatNexus ihre Geräte und Entitäten.
 - **Wärmequellen:** hinzufügen, ändern und entfernen, siehe
   [Weitere Wärmequellen](#wärmequellen-ohne-anschluss-an-die-steuerung).
+- **LON-Bridge:** Der Schalter öffnet ein Menü mit Anleitung und Firmware der
+  [LON-Bridge](lon-bridge/anleitung). Erst dann fragt der Browser auf der Projektseite nach, ob es
+  eine Firmware gibt.
 - **Sondereinstellungen:** Beginnt ein Gesamtzähler nach einer Reparatur wieder bei
   null, lässt sich hier der alte Stand nachtragen, etwa bei Betriebsstunden und
   Brennerstarts. Das geschieht auf eigene Gefahr: Der neue Stand steht dauerhaft in der
@@ -98,6 +101,11 @@ Fordert Home Assistant die Lagerraumbefüllung oder den Kaminkehrer an, zeigt da
 Bediengerät die neue Betriebsart in der Statuszeile, öffnet aber keine eigene
 Seite. Die Seite am Gerät beendet den Vorgang beim Verlassen; aus Home
 Assistant beendet ihn die Taste „beenden“.
+
+### Kessel ohne Netzwerkanschluss
+
+Ältere Kessel haben oft ein Bediengerät ohne Netzwerkanschluss. Viele davon haben stattdessen einen
+LON-Bus, den die [LON-Bridge](lon-bridge/anleitung) mitlesen soll. Sie ist noch an keiner Heizung erprobt.
 
 ### Geräte ohne InfoWIN
 
