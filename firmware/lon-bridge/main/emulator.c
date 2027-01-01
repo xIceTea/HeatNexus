@@ -11,10 +11,11 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "leitung.h"
+#include "namensdienst.h"
 #include "pruefkessel.h"
 #include "wlan.h"
 
-static wlan_stand s_stand = {.name = "heatnexus-lon-qemu", .ssid = "Emulator"};
+static wlan_stand s_stand = {.name = "heatnexus-lon-qemu", .eigenes_netz = true};
 static void (*s_empfaenger)(const leitung_rahmen *);
 
 /* --- Netz --- */
@@ -24,11 +25,14 @@ static void adresse_da(void *ctx, esp_event_base_t art, int32_t nr, void *daten)
     const ip_event_got_ip_t *ip = daten;
     snprintf(s_stand.adresse, sizeof s_stand.adresse, IPSTR, IP2STR(&ip->ip_info.ip));
     s_stand.verbunden = true;
+    namensdienst_starten("0.0.0.0", wlan_eigene_adresse());
     printf("Bereit, Passwort: %s\n", einstellungen_passwort());
 }
 
 void wlan_starten(void)
 {
+    char passwort[65];
+    s_stand.eingerichtet = einstellungen_wlan(s_stand.ssid, passwort);
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_config_t netz = ESP_NETIF_DEFAULT_ETH();
@@ -45,6 +49,21 @@ void wlan_starten(void)
 }
 
 wlan_stand wlan_lesen(void) { return s_stand; }
+const char *wlan_eigene_adresse(void) { return "192.0.2.1"; }
+
+/* Jedes WLAN außer „Emulator“ fehlt, und dessen Passwort beginnt mit „richtig“. */
+bool wlan_probieren(const char *ssid, const char *passwort)
+{
+    bool da = strcmp(ssid, "Emulator") == 0, gut = da && strncmp(passwort, "richtig", 7) == 0;
+    strlcpy(s_stand.probe_ssid, ssid, sizeof s_stand.probe_ssid);
+    s_stand.probe = gut ? NETZ_GELUNGEN : NETZ_GESCHEITERT;
+    s_stand.probe_grund = gut ? NETZ_OHNE_GRUND : da ? NETZ_PASSWORT : NETZ_NICHT_GEFUNDEN;
+    if (gut && einstellungen_wlan_setzen(ssid, passwort)) {
+        s_stand.eingerichtet = true;
+        strlcpy(s_stand.ssid, ssid, sizeof s_stand.ssid);
+    }
+    return true;
+}
 
 size_t wlan_suchen(char (*ssid)[33], size_t max)
 {

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "cJSON.h"
+#include "diagnose.h"
 #include "digest.h"
 #include "einstellungen.h"
 #include "esp_app_desc.h"
@@ -16,19 +17,22 @@
 #include "esp_rom_md5.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "sicherung.h"
 #include "vermittlung.h"
 #include "wlan.h"
 
 #define BENUTZER "admin"
 #define BEREICH "HeatNexus LON-Bridge"
 
-enum { KOPF_MAX = 700, JSON_MAX = 256, STUECK = 1024, NETZE = 20, NEUSTART_US = 1500000 };
+enum { KOPF_MAX = 700, JSON_MAX = 1024, STUECK = 1024, NETZE = 20, NEUSTART_US = 1500000,
+       EMPFANG_MS = 300000, REST_MS = 20000 };
 
 static const char *TAG = "webseite";
 static digest_merker s_merker;
 static esp_timer_handle_t s_neustart;
 
 extern const char seite_html[] asm("_binary_seite_html_start");
+extern const char start_html[] asm("_binary_start_html_start");
 
 /* --- Anmeldung --- */
 
@@ -155,19 +159,20 @@ static cJSON *geraete(void)
     return liste;
 }
 
-/* Warum die Bridge zuletzt neu gestartet hat; bei einer Fehlersuche die erste Frage. */
-static const char *neustart_grund(void)
+static cJSON *wlan_zeigen(const wlan_stand *w)
 {
-    switch (esp_reset_reason()) {
-    case ESP_RST_POWERON: return "strom";
-    case ESP_RST_SW: return "gewollt";
-    case ESP_RST_BROWNOUT: return "unterspannung";
-    case ESP_RST_PANIC: return "absturz";
-    case ESP_RST_INT_WDT:
-    case ESP_RST_TASK_WDT:
-    case ESP_RST_WDT: return "haenger";
-    default: return "unbekannt";
-    }
+    static const char *const GRUND[] = {"", "", "nichtgefunden", "passwort", "adresse", "abgelehnt", "speicher"};
+    static const char *const PROBE[] = {"", "laeuft", "gelungen", "gescheitert"};
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddBoolToObject(j, "eingerichtet", w->eingerichtet);
+    cJSON_AddBoolToObject(j, "verbunden", w->verbunden);
+    cJSON_AddBoolToObject(j, "eigenes", w->eigenes_netz);
+    cJSON_AddStringToObject(j, "name", w->ssid);
+    cJSON_AddStringToObject(j, "grund", GRUND[w->grund]);
+    cJSON_AddStringToObject(j, "probe", PROBE[w->probe]);
+    cJSON_AddStringToObject(j, "probeName", w->probe_ssid);
+    cJSON_AddStringToObject(j, "probeGrund", GRUND[w->probe_grund]);
+    return j;
 }
 
 static esp_err_t stand(httpd_req_t *r)
@@ -178,7 +183,7 @@ static esp_err_t stand(httpd_req_t *r)
     cJSON *j = cJSON_CreateObject();
     cJSON_AddStringToObject(j, "name", w.name);
     cJSON_AddStringToObject(j, "fassung", esp_app_get_description()->version);
-    cJSON_AddStringToObject(j, "ssid", w.verbunden ? w.ssid : "");
+    cJSON_AddItemToObject(j, "wlan", wlan_zeigen(&w));
     cJSON_AddStringToObject(j, "adresse", w.adresse);
     cJSON_AddNumberToObject(j, "signal", w.signal);
     cJSON_AddStringToObject(j, "sender", SENDER[v.sender]);
@@ -189,14 +194,13 @@ static esp_err_t stand(httpd_req_t *r)
     cJSON_AddNumberToObject(j, "gesendet", v.zaehler.gesendet);
     cJSON_AddNumberToObject(j, "fristen", v.zaehler.fristen);
     cJSON_AddNumberToObject(j, "bitrate", v.zaehler.andere_rate);
-    cJSON_AddBoolToObject(j, "schnell", v.schnell);
     cJSON_AddNumberToObject(j, "ohneEcho", v.zaehler.ohne_echo);
     cJSON_AddNumberToObject(j, "belegt", v.zaehler.belegt_ms);
     cJSON_AddBoolToObject(j, "sucht", v.sucht);
     cJSON_AddItemToObject(j, "geraete", geraete());
     cJSON_AddNumberToObject(j, "speicher", esp_get_free_heap_size());
     cJSON_AddNumberToObject(j, "speicherMin", esp_get_minimum_free_heap_size());
-    cJSON_AddStringToObject(j, "neustart", neustart_grund());
+    cJSON_AddStringToObject(j, "neustart", diagnose_neustart());
     cJSON_AddNumberToObject(j, "laeuft", (double)(esp_timer_get_time() / 1000000));
     return json_senden(r, j);
 }
@@ -212,15 +216,63 @@ static esp_err_t netze(httpd_req_t *r)
     return json_senden(r, j);
 }
 
+static esp_err_t ungueltig(httpd_req_t *r, const char *warum)
+{
+    return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, warum);
+}
+
+static esp_err_t nicht_jetzt(httpd_req_t *r)
+{
+    httpd_resp_set_status(r, "409 Conflict");
+    return httpd_resp_sendstr(r, "Gerade nicht möglich, später noch einmal versuchen");
+}
+
 static esp_err_t wlan_setzen(httpd_req_t *r)
 {
     cJSON *j = json_lesen(r);
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ssid"));
     const char *passwort = cJSON_GetStringValue(cJSON_GetObjectItem(j, "passwort"));
-    size_t a = ssid ? strlen(ssid) : 0, b = passwort ? strlen(passwort) : 99;
-    bool gut = a >= 1 && a <= 32 && (b == 0 || (b >= 8 && b <= 64)) && einstellungen_wlan_setzen(ssid, passwort);
+    bool gut = einstellungen_wlan_gueltig(ssid, passwort), probiert = gut && wlan_probieren(ssid, passwort);
     cJSON_Delete(j);
-    return gut ? fertig(r, true) : httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "WLAN-Name oder Passwort prüfen");
+    return probiert ? fertig(r, false) : gut ? nicht_jetzt(r) : ungueltig(r, "WLAN-Name oder Passwort prüfen");
+}
+
+static esp_err_t passwort_setzen(httpd_req_t *r)
+{
+    cJSON *j = json_lesen(r);
+    const char *neu = cJSON_GetStringValue(cJSON_GetObjectItem(j, "neu"));
+    bool gueltig = einstellungen_passwort_gueltig(neu), gut = false;
+    if (gueltig) {
+        gut = vermittlung_anhalten() && einstellungen_passwort_setzen(neu);
+        vermittlung_weiter();
+    }
+    cJSON_Delete(j);
+    return gut ? fertig(r, true) : gueltig ? httpd_resp_send_500(r) : ungueltig(r, "12 bis 63 Zeichen, ohne Umlaute");
+}
+
+static esp_err_t neustart(httpd_req_t *r) { return fertig(r, true); }
+
+static esp_err_t sichern(httpd_req_t *r)
+{
+    cJSON *j = json_lesen(r);
+    bool mit = cJSON_IsTrue(cJSON_GetObjectItem(j, "passwoerter"));
+    cJSON_Delete(j);
+    j = sicherung_erstellen(mit);
+    return j ? json_senden(r, j) : httpd_resp_send_500(r);
+}
+
+static esp_err_t wiederherstellen(httpd_req_t *r)
+{
+    cJSON *j = json_lesen(r);
+    sicherung_befund b = sicherung_einspielen(cJSON_GetObjectItem(j, "sicherung"),
+                                              cJSON_GetStringValue(cJSON_GetObjectItem(j, "passwort")));
+    cJSON_Delete(j);
+    switch (b) {
+    case SICHERUNG_GUT: return fertig(r, true);
+    case SICHERUNG_UNGUELTIG: return ungueltig(r, "Die Datei ist keine Sicherung dieser Bridge");
+    case SICHERUNG_PASSWORT: return httpd_resp_send_err(r, HTTPD_403_FORBIDDEN, "Passwort passt nicht zur Datei");
+    default: return httpd_resp_send_500(r);
+    }
 }
 
 static esp_err_t sender(httpd_req_t *r)
@@ -243,11 +295,13 @@ static esp_err_t suchen(httpd_req_t *r)
 
 static bool zeile_senden(void *ctx, const char *zeile) { return httpd_resp_sendstr_chunk(ctx, zeile) == ESP_OK; }
 
-static esp_err_t mitschnitt(httpd_req_t *r)
+static esp_err_t diagnose(httpd_req_t *r)
 {
-    httpd_resp_set_type(r, "text/plain");
-    httpd_resp_set_hdr(r, "Content-Disposition", "attachment; filename=\"lon-mitschnitt.txt\"");
-    vermittlung_mitschnitt(zeile_senden, r);
+    char kopf[80];
+    snprintf(kopf, sizeof kopf, "attachment; filename=\"%s-diagnose.txt\"", wlan_lesen().name);
+    httpd_resp_set_type(r, "text/plain; charset=utf-8");
+    httpd_resp_set_hdr(r, "Content-Disposition", kopf);
+    diagnose_schreiben(zeile_senden, r);
     return httpd_resp_sendstr_chunk(r, NULL);
 }
 
@@ -269,7 +323,9 @@ static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel,
     static char stueck[STUECK];
     size_t rest = r->content_len;
     bool erstes = true;
+    int64_t beginn = esp_timer_get_time();
     while (rest) {
+        ESP_RETURN_ON_FALSE(esp_timer_get_time() - beginn < EMPFANG_MS * 1000LL, ESP_FAIL, TAG, "zu langsam");
         size_t n = 0, will = rest < STUECK ? rest : STUECK;
         while (n < will) {
             int k = httpd_req_recv(r, stueck + n, will - n);
@@ -290,12 +346,11 @@ static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel,
 }
 
 /* Den Rest einer abgelehnten Datei lesen; sonst bräche die Verbindung ab, bevor der Browser den Grund hat. */
-static void rest_verwerfen(httpd_req_t *r, size_t hoechstens)
+static void rest_verwerfen(httpd_req_t *r)
 {
-    char stueck[128];
-    int k = 1;
-    for (size_t n = 0; n < hoechstens && k > 0; n += (size_t)k) {
-        k = httpd_req_recv(r, stueck, sizeof stueck);
+    static char stueck[STUECK];
+    int64_t beginn = esp_timer_get_time();
+    while (esp_timer_get_time() - beginn < REST_MS * 1000LL && httpd_req_recv(r, stueck, sizeof stueck) > 0) {
     }
 }
 
@@ -303,7 +358,7 @@ static esp_err_t firmware(httpd_req_t *r)
 {
     const esp_partition_t *ziel = esp_ota_get_next_update_partition(NULL);
     esp_ota_handle_t ota = 0;
-    esp_err_t e = !vermittlung_anhalten(true)      ? ESP_ERR_TIMEOUT
+    esp_err_t e = !vermittlung_anhalten()          ? ESP_ERR_TIMEOUT
                   : r->content_len > ziel->size ? ESP_ERR_INVALID_SIZE
                                                 : firmware_schreiben(r, ziel, &ota);
     if (e == ESP_OK) {
@@ -317,15 +372,25 @@ static esp_err_t firmware(httpd_req_t *r)
     if (e == ESP_OK) {
         return fertig(r, true);
     }
-    vermittlung_anhalten(false);
+    vermittlung_weiter();
     ESP_LOGW(TAG, "Firmware abgelehnt: %s", esp_err_to_name(e));
-    rest_verwerfen(r, ziel->size);
-    if (e == ESP_ERR_TIMEOUT || e == ESP_ERR_OTA_ROLLBACK_INVALID_STATE) {
+    if (e == ESP_FAIL) {
+        return ESP_FAIL; /* Die Gegenstelle ist weg oder zu langsam. */
+    }
+    rest_verwerfen(r);
+    switch (e) {
+    case ESP_ERR_TIMEOUT:
+    case ESP_ERR_OTA_ROLLBACK_INVALID_STATE:
         /* Der Bus wurde nicht still, oder die letzte Firmware läuft noch zur Probe. */
-        httpd_resp_set_status(r, "409 Conflict");
-        httpd_resp_sendstr(r, "Gerade nicht möglich, später noch einmal versuchen");
-    } else {
-        httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Die Datei ist keine gültige Firmware dieser Bridge");
+        nicht_jetzt(r);
+        break;
+    case ESP_ERR_INVALID_ARG:
+    case ESP_ERR_INVALID_SIZE:
+    case ESP_ERR_OTA_VALIDATE_FAILED:
+        ungueltig(r, "Die Datei ist keine gültige Firmware dieser Bridge");
+        break;
+    default:
+        httpd_resp_send_500(r);
     }
     return ESP_FAIL;
 }
@@ -334,6 +399,27 @@ static esp_err_t zuruecksetzen(httpd_req_t *r)
 {
     s_werk = true;
     return fertig(r, true);
+}
+
+/* Im eigenen WLAN fragt das Handy nach bekannten Adressen; die Antwort führt es hierher. Ohne Anmeldung,
+ * denn sein kleines Anmeldefenster kann sie womöglich nicht. */
+static esp_err_t start(httpd_req_t *r)
+{
+    httpd_resp_set_type(r, "text/html; charset=utf-8");
+    return httpd_resp_sendstr(r, start_html);
+}
+
+static esp_err_t unbekannt(httpd_req_t *r, httpd_err_code_t fehler)
+{
+    char ort[40];
+    if (r->method != HTTP_GET || !wlan_lesen().eigenes_netz) {
+        return httpd_resp_send_err(r, fehler, NULL);
+    }
+    snprintf(ort, sizeof ort, "http://%s/start", wlan_eigene_adresse());
+    httpd_resp_set_status(r, "302 Found");
+    httpd_resp_set_hdr(r, "Location", ort);
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_sendstr(r, ort);
 }
 
 static esp_err_t aufruf(httpd_req_t *r)
@@ -352,11 +438,15 @@ void webseite_starten(void)
         {"/", HTTP_GET, seite},
         {"/api/stand", HTTP_GET, stand},
         {"/api/netze", HTTP_GET, netze},
-        {"/api/mitschnitt", HTTP_GET, mitschnitt},
+        {"/api/diagnose", HTTP_GET, diagnose},
         {"/api/wlan", HTTP_POST, wlan_setzen},
         {"/api/sender", HTTP_POST, sender},
         {"/api/suchen", HTTP_POST, suchen},
         {"/api/firmware", HTTP_POST, firmware},
+        {"/api/passwort", HTTP_POST, passwort_setzen},
+        {"/api/neustart", HTTP_POST, neustart},
+        {"/api/sichern", HTTP_POST, sichern},
+        {"/api/wiederherstellen", HTTP_POST, wiederherstellen},
         {"/api/zuruecksetzen", HTTP_POST, zuruecksetzen},
     };
     esp_timer_create_args_t neu = {.callback = neu_starten, .name = "neustart"};
@@ -364,14 +454,17 @@ void webseite_starten(void)
     httpd_config_t k = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t server;
     k.stack_size = 8192;
-    k.max_uri_handlers = sizeof AUFRUFE / sizeof AUFRUFE[0];
+    k.max_uri_handlers = sizeof AUFRUFE / sizeof AUFRUFE[0] + 1;
     /* Offen gebliebene Browser dürfen HeatNexus keine Verbindung nehmen. */
     k.max_open_sockets = 4;
     k.lru_purge_enable = true;
     k.keep_alive_enable = true;
     k.core_id = 0;
     ESP_ERROR_CHECK(httpd_start(&server, &k));
-    for (size_t i = 0; i < k.max_uri_handlers; i++) {
+    httpd_uri_t offen = {.uri = "/start", .method = HTTP_GET, .handler = start};
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &offen));
+    ESP_ERROR_CHECK(httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, unbekannt));
+    for (size_t i = 0; i < sizeof AUFRUFE / sizeof AUFRUFE[0]; i++) {
         httpd_uri_t u = {.uri = AUFRUFE[i].pfad, .method = AUFRUFE[i].art, .handler = aufruf,
                          .user_ctx = (void *)AUFRUFE[i].tun};
         ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u));

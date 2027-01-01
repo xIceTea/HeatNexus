@@ -1,1 +1,2 @@
-idf_component_register(SRCS "lon_rahmen.c" "lon_bus.c" "lon_protokoll.c" "digest.c" "netz.c" INCLUDE_DIRS ".")
+idf_component_register(SRCS "lon_rahmen.c" "lon_bus.c" "lon_protokoll.c" "lon_schwaerzen.c" "digest.c" "dns.c" "leuchte.c"
+                            "netz.c" INCLUDE_DIRS ".")

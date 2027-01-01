@@ -10,7 +10,8 @@
 enum { PASSWORT_LAENGE = 12 };
 
 static nvs_handle_t s_nvs;
-static char s_passwort[PASSWORT_LAENGE + 1];
+static char s_passwort[PASSWORT_MAX + 1];
+static uint32_t s_starts;
 
 static void passwort_erzeugen(void)
 {
@@ -19,6 +20,7 @@ static void passwort_erzeugen(void)
     _Static_assert(sizeof ZEICHEN == 33, "32 Zeichen");
     /* Vor dem Start des WLANs liefert der Zufallsgenerator sonst vorhersagbare Werte. */
     bootloader_random_enable();
+    memset(s_passwort, 0, sizeof s_passwort);
     for (int i = 0; i < PASSWORT_LAENGE; i++) {
         s_passwort[i] = ZEICHEN[esp_random() % 32];
     }
@@ -37,23 +39,66 @@ void einstellungen_starten(void)
     ESP_ERROR_CHECK(e);
     ESP_ERROR_CHECK(nvs_open("bridge", NVS_READWRITE, &s_nvs));
     size_t n = sizeof s_passwort;
-    if (nvs_get_str(s_nvs, "passwort", s_passwort, &n) != ESP_OK || strlen(s_passwort) != PASSWORT_LAENGE) {
+    if (nvs_get_str(s_nvs, "passwort", s_passwort, &n) != ESP_OK || !einstellungen_passwort_gueltig(s_passwort)) {
         passwort_erzeugen();
+    }
+    nvs_get_u32(s_nvs, "starts", &s_starts);
+    s_starts++;
+    /* Nur für die Fehlersuche; ohne Platz dafür läuft die Bridge weiter. */
+    if (nvs_set_u32(s_nvs, "starts", s_starts) == ESP_OK) {
+        nvs_commit(s_nvs);
     }
 }
 
+uint32_t einstellungen_starts(void) { return s_starts; }
 const char *einstellungen_passwort(void) { return s_passwort; }
+
+bool einstellungen_passwort_gueltig(const char *passwort)
+{
+    size_t n = passwort ? strlen(passwort) : 0;
+    for (size_t i = 0; i < n; i++) {
+        if (passwort[i] < ' ' || passwort[i] > '~') {
+            return false;
+        }
+    }
+    return n >= PASSWORT_MIN && n <= PASSWORT_MAX;
+}
+
+bool einstellungen_passwort_setzen(const char *passwort)
+{
+    return einstellungen_passwort_gueltig(passwort) && nvs_set_str(s_nvs, "passwort", passwort) == ESP_OK &&
+           nvs_commit(s_nvs) == ESP_OK;
+}
+
+/* Name und Passwort liegen in einem Eintrag, damit nie das eine ohne das andere gilt. */
+typedef struct {
+    char ssid[33], passwort[65];
+} wlan_daten;
 
 bool einstellungen_wlan(char ssid[33], char passwort[65])
 {
-    size_t a = 33, b = 65;
-    return nvs_get_str(s_nvs, "ssid", ssid, &a) == ESP_OK && nvs_get_str(s_nvs, "schluessel", passwort, &b) == ESP_OK;
+    wlan_daten w;
+    size_t n = sizeof w;
+    if (nvs_get_blob(s_nvs, "wlan", &w, &n) != ESP_OK || n != sizeof w) {
+        return false;
+    }
+    strlcpy(ssid, w.ssid, sizeof w.ssid);
+    strlcpy(passwort, w.passwort, sizeof w.passwort);
+    return true;
+}
+
+bool einstellungen_wlan_gueltig(const char *ssid, const char *passwort)
+{
+    size_t a = ssid ? strlen(ssid) : 0, b = passwort ? strlen(passwort) : 99;
+    return a >= 1 && a <= 32 && (b == 0 || (b >= 8 && b <= 64));
 }
 
 bool einstellungen_wlan_setzen(const char *ssid, const char *passwort)
 {
-    return nvs_set_str(s_nvs, "ssid", ssid) == ESP_OK && nvs_set_str(s_nvs, "schluessel", passwort) == ESP_OK &&
-           nvs_commit(s_nvs) == ESP_OK;
+    wlan_daten w = {0};
+    strlcpy(w.ssid, ssid, sizeof w.ssid);
+    strlcpy(w.passwort, passwort, sizeof w.passwort);
+    return nvs_set_blob(s_nvs, "wlan", &w, sizeof w) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
 }
 
 sender_stand einstellungen_sender(void)

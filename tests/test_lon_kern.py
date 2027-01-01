@@ -217,7 +217,7 @@ def test_ohne_gelesenen_rahmen_bleibt_der_sender_aus(geraete):
 
 
 def _schneller_rahmen(k, *, geprueft: bool = True) -> None:
-    k.b.t_unlesbar(k.p, ANDERE_RATE, 20 if geprueft else 0, False)
+    k.b.t_unlesbar(k.p, k.zeit, ANDERE_RATE, 20 if geprueft else 0, False)
 
 
 @pytest.mark.parametrize("geprueft", [True, False])
@@ -247,7 +247,32 @@ def test_eine_umgestellte_bitrate_haelt_den_sender_an(k):
     assert k.sender() == SCHNELL
     assert k.warten(100) == GESPERRT
     k.empfangen(fremder_rahmen())
+    assert k.sender() == HOERT, "Ein einzelner Rahmen beweist noch nicht, dass zurückgestellt ist"
+    k.zeit += 60_000
+    k.empfangen(fremder_rahmen())
     assert k.sender() == FREI, "Zurückgestellt: Die Bridge sendet ohne Zutun wieder"
+
+
+def test_ausschalten_waehrend_der_suche_gilt_auch_nach_einem_bitratenwechsel(k):
+    assert k.suchen() == KEINS
+    k.warten(300)
+    k.b.t_schalten(k.p, k.zeit, False)
+    for _ in range(3):
+        _schneller_rahmen(k)
+    assert k.warten(2000) == GESPERRT
+    k.zeit += 600_000
+    k.empfangen(fremder_rahmen())
+    assert k.sender() == AUS
+
+
+def test_alte_schnelle_rahmen_zaehlen_nach_dem_einschalten_nicht(geraete):
+    """Ausgeschaltet am falschen Bus gelauscht, dann umgesteckt: Die Anzeige beginnt von vorn."""
+    k = Kern(geraete, frei=False)
+    for _ in range(5):
+        _schneller_rahmen(k)
+    assert k.sender() == AUS
+    k.b.t_schalten(k.p, k.zeit, True)
+    assert k.sender() == HOERT
 
 
 def test_einzelne_falsch_gelesene_rahmen_halten_den_sender_nicht_an(k):
@@ -334,6 +359,23 @@ def test_nach_einem_absturz_beim_senden_hilft_wiedereinschalten(k):
     assert k.sender() == FREI
 
 
+@pytest.mark.parametrize(("belegt", "stoerung"), [(True, False), (False, True)])
+def test_eine_sicherung_hebt_keine_sperre_auf(k, belegt, stoerung):
+    k.b.t_beginnen(k.p, k.zeit, False, False, belegt, stoerung)
+    gesperrt = k.sender()
+    assert gesperrt == (BELEGT if belegt else STOERUNG)
+    k.b.t_uebernehmen(k.p, k.zeit, True)
+    assert k.sender() == gesperrt
+
+
+def test_eine_sicherung_schaltet_den_sender_nur_bei_abweichung(k):
+    k.b.t_beginnen(k.p, k.zeit, False, False, False, False)
+    k.b.t_uebernehmen(k.p, k.zeit, True)
+    assert k.sender() == HOERT
+    k.b.t_uebernehmen(k.p, k.zeit, False)
+    assert k.sender() == AUS
+
+
 def test_hoechstens_zehn_rahmen_je_sekunde(k):
     drossel = k.b.t_drossel()
     beginn = 2**32 - 500
@@ -398,7 +440,7 @@ def test_ein_unlesbares_echo_ist_auch_eines(k):
     for _ in range(4):
         k.fragen(KESSEL, LEISTUNG)
         while not (ergebnis := k.schritt()):
-            k.b.t_unlesbar(k.p, 1, 0, True)
+            k.b.t_unlesbar(k.p, k.zeit, 1, 0, True)
         assert ergebnis == ZEIT_UM
     assert k.sender() == FREI
 
@@ -785,7 +827,9 @@ def test_eine_sperre_waehrend_der_anfrage_wird_genannt(k):
 
 # --- WLAN --------------------------------------------------------------------------------------
 
-NICHTS, ANMELDEN, OEFFNEN, SCHLIESSEN = range(4)
+NICHTS, ANMELDEN, OEFFNEN, SCHLIESSEN, TRENNEN, WECHSELN, SICHERN, ZURUECK = range(8)
+_, SELBST, NICHT_GEFUNDEN, PASSWORT_FALSCH, KEINE_ADRESSE, ABGELEHNT, SPEICHER = range(7)
+_, PROBIERT, GELUNGEN, GESCHEITERT = range(4)
 MINUTE = 60_000
 
 
@@ -811,14 +855,23 @@ class Netz:
                 self.taten.append(tat)
         return self.taten
 
-    def scheitern(self, ms: int) -> list[int]:
+    def probe(self) -> tuple[int, int]:
+        """Ergebnis der letzten Probe und warum sie scheiterte."""
+        return self.b.t_netz_probe(self.n), self.b.t_netz_probe_grund(self.n)
+
+    def verbunden(self) -> Netz:
+        self.laufen(1000)
+        self.b.t_netz_adresse(self.n)
+        return self
+
+    def scheitern(self, ms: int, grund: int = ABGELEHNT) -> list[int]:
         """Jede Anmeldung scheitert nach zwei Sekunden."""
         taten: list[int] = []
         for _ in range(ms // 2000):
             neu = list(self.laufen(2000))
             taten += neu
             if ANMELDEN in neu:
-                self.b.t_netz_getrennt(self.n, self.zeit)
+                self.b.t_netz_getrennt(self.n, self.zeit, grund)
         return taten
 
 
@@ -832,7 +885,7 @@ def test_ein_wlan_abriss_heilt_von_selbst(beginn):
     assert n.laufen(1000) == [ANMELDEN]
     n.b.t_netz_adresse(n.n)
     assert n.laufen(60 * MINUTE) == []
-    n.b.t_netz_getrennt(n.n, n.zeit)
+    n.b.t_netz_getrennt(n.n, n.zeit, ABGELEHNT)
     taten = n.scheitern(2 * MINUTE)
     assert set(taten) == {ANMELDEN}, "In den ersten drei Minuten nur neue Versuche"
     assert len(taten) > 10
@@ -850,19 +903,258 @@ def test_eine_abgelehnte_anmeldung_wird_wiederholt():
     assert n.laufen(30_000) == [ANMELDEN] * 6
     n.gelingt = True
     assert n.laufen(6_000) == [ANMELDEN]
-    assert n.laufen(MINUTE) == [], "Eine laufende Anmeldung stört niemand"
+    assert n.laufen(50_000) == [], "Eine laufende Anmeldung stört niemand"
+
+
+def test_eine_haengende_anmeldung_endet_nach_einer_minute():
+    """Bliebe die Meldung des Treibers aus, versuchte die Bridge es sonst nie wieder."""
+    n = Netz()
+    assert n.laufen(1000) == [ANMELDEN]
+    assert n.laufen(70_000) == [TRENNEN, ANMELDEN]
 
 
 def test_ohne_adresse_vom_router_geht_das_eigene_netz_auf():
     """Angemeldet, aber ohne Adresse: Der Treiber meldet dann keine Trennung."""
     n = Netz()
     n.laufen(1000)
-    assert n.laufen(4 * MINUTE) == [OEFFNEN]
+    n.b.t_netz_angemeldet(n.n)
+    assert n.b.t_netz_warum(n.n) == KEINE_ADRESSE
+    assert OEFFNEN in n.laufen(4 * MINUTE)
     n.b.t_netz_adresse(n.n)
     assert n.laufen(1000) == [SCHLIESSEN]
     n.b.t_netz_ohne(n.n, n.zeit)
-    assert n.laufen(2 * MINUTE)[:1] != [OEFFNEN]
+    assert n.b.t_netz_warum(n.n) == KEINE_ADRESSE
+    assert n.laufen(55_000) == [], "Der Treiber ist noch angemeldet und bekommt meist wieder eine"
+    assert n.laufen(65_000)[:2] == [TRENNEN, ANMELDEN]
     assert OEFFNEN in n.laufen(2 * MINUTE)
+
+
+def test_schaltet_der_router_ab_meldet_sie_sich_wieder_an():
+    """Ein Router, der sauber abmeldet, sieht für den Treiber aus wie eine eigene Trennung."""
+    n = Netz().verbunden()
+    n.b.t_netz_getrennt(n.n, n.zeit, SELBST)
+    assert n.b.t_netz_abbrueche(n.n) == 1
+    assert ANMELDEN in n.laufen(6_000)
+
+
+# Neue WLAN-Daten: erst probieren, dann speichern.
+
+
+@pytest.mark.parametrize("vorher", ["fabrikneu", "verbunden"])
+def test_gute_wlan_daten_werden_erst_nach_der_verbindung_gespeichert(vorher):
+    n = Netz(eingerichtet=vorher == "verbunden")
+    n.laufen(1000)
+    if vorher == "verbunden":
+        n.b.t_netz_adresse(n.n)
+    assert n.b.t_netz_probieren(n.n, n.zeit)
+    assert not n.b.t_netz_probieren(n.n, n.zeit), "Eine Probe zur Zeit"
+    taten = n.laufen(4000)
+    assert taten[:1] == [WECHSELN]
+    assert taten[-1] == ANMELDEN
+    assert SICHERN not in taten
+    assert n.probe()[0] == PROBIERT
+    n.b.t_netz_angemeldet(n.n)
+    n.b.t_netz_adresse(n.n)
+    assert n.laufen(1000) == [SICHERN]
+    assert n.probe() == (GELUNGEN, 0)
+    offen = n.laufen(4 * MINUTE)
+    assert SCHLIESSEN not in offen, "Das Handy soll die neue Adresse noch lesen können"
+    assert n.laufen(2 * MINUTE) == ([SCHLIESSEN] if vorher == "fabrikneu" else [])
+
+
+@pytest.mark.parametrize("grund", [NICHT_GEFUNDEN, PASSWORT_FALSCH, ABGELEHNT])
+@pytest.mark.parametrize("vorher", ["fabrikneu", "verbunden"])
+def test_falsche_wlan_daten_lassen_die_alten_gelten(vorher, grund):
+    n = Netz(eingerichtet=vorher == "verbunden")
+    n.laufen(1000)
+    if vorher == "verbunden":
+        n.b.t_netz_adresse(n.n)
+    n.b.t_netz_probieren(n.n, n.zeit)
+    taten = n.scheitern(20_000, grund)
+    assert taten.count(ZURUECK) == 1
+    assert SICHERN not in taten
+    assert taten[: taten.index(ZURUECK)].count(ANMELDEN) == 2
+    assert n.probe() == (GESCHEITERT, grund)
+    danach = taten[taten.index(ZURUECK) + 1 :]
+    assert (ANMELDEN in danach) == (vorher == "verbunden"), (
+        "Zurück ins alte WLAN, wenn es eines gab"
+    )
+    assert n.b.t_netz_probieren(n.n, n.zeit), "Der nächste Versuch geht sofort"
+
+
+def test_eine_probe_ohne_adresse_endet_nach_einer_halben_minute():
+    n = Netz(eingerichtet=False)
+    n.laufen(1000)
+    n.b.t_netz_probieren(n.n, n.zeit)
+    n.laufen(3000)
+    n.b.t_netz_angemeldet(n.n)
+    assert ZURUECK in n.laufen(30_000)
+    assert n.probe() == (GESCHEITERT, KEINE_ADRESSE)
+
+
+def test_eine_spaete_meldung_des_alten_wlans_entscheidet_keine_probe():
+    n = Netz().verbunden()
+    n.b.t_netz_probieren(n.n, n.zeit)
+    assert n.laufen(1000) == [WECHSELN]
+    n.b.t_netz_getrennt(n.n, n.zeit, SELBST)
+    n.b.t_netz_getrennt(n.n, n.zeit, ABGELEHNT)
+    n.b.t_netz_adresse(n.n)
+    assert SICHERN not in n.laufen(1000)
+    assert n.probe()[0] == PROBIERT
+
+
+def test_ohne_platz_zum_speichern_gilt_die_probe_als_gescheitert():
+    n = Netz(eingerichtet=False)
+    n.laufen(1000)
+    n.b.t_netz_probieren(n.n, n.zeit)
+    n.laufen(3000)
+    n.b.t_netz_adresse(n.n)
+    n.gelingt = False
+    assert n.laufen(1000) == [SICHERN, ZURUECK]
+    n.gelingt = True
+    assert n.laufen(500) == [ZURUECK]
+    assert n.probe() == (GESCHEITERT, SPEICHER)
+
+
+# --- Anmeldefenster und Leuchte ----------------------------------------------------------------
+
+
+def _dns(frage: bytes) -> bytes:
+    aus = c.create_string_buffer(512)
+    n = kern().t_dns(frage, len(frage), bytes((192, 0, 2, 1)), aus)
+    return aus.raw[:n]
+
+
+def _frage(name: str = "captive.example.com", art: int = 1, kopf: str = "abcd01000001000000000000"):
+    teile = b"".join(bytes((len(t),)) + t.encode() for t in name.split("."))
+    return bytes.fromhex(kopf) + teile + b"\0" + art.to_bytes(2, "big") + b"\0\1"
+
+
+def test_jeder_name_fuehrt_zur_bridge():
+    frage = _frage()
+    antwort = _dns(frage)
+    assert antwort[:4] == bytes.fromhex("abcd8580")
+    assert antwort[4:12] == bytes.fromhex("0001000100000000")
+    assert antwort[12 : len(frage)] == frage[12:]
+    assert antwort[len(frage) :] == bytes.fromhex("c00c000100010000000a0004c0000201")
+
+
+def test_nach_ipv6_gefragt_gibt_es_keine_adresse():
+    """Eine leere Antwort lässt das Handy gleich nach IPv4 fragen; ein Fehler gälte für den ganzen Namen."""
+    antwort = _dns(_frage(art=28))
+    assert antwort[3] & 0xF == 0
+    assert antwort[6:8] == b"\0\0"
+
+
+def test_dns_mit_zusatz_des_handys():
+    """Viele Anfragen hängen einen Zusatz an; die Antwort lässt ihn weg."""
+    zusatz = bytes.fromhex("0000291000000000000000")
+    antwort = _dns(_frage(kopf="abcd01000001000000000001") + zusatz)
+    assert antwort == _dns(_frage())
+
+
+def test_unsinn_am_namensdienst_bleibt_ohne_antwort():
+    frage = _frage()
+    assert all(_dns(frage[:n]) == b"" for n in range(len(frage)))
+    assert _dns(_frage(kopf="abcd81000001000000000000")) == b"", "Antworten sind keine Fragen"
+    assert _dns(_frage(kopf="abcd01000002000000000000")) == b""
+    assert _dns(frage[:12] + b"\xc0\x0c" + frage[14:]) == b""
+    wuerfel = random.Random(1)
+    for _ in range(20_000):
+        _dns(wuerfel.randbytes(wuerfel.randrange(512)))
+
+
+def test_die_leuchte_zeigt_was_los_ist():
+    b = kern()
+    leuchte = b.t_leuchte()
+
+    def wechsel(ab: int, *stand: bool) -> tuple[int, int]:
+        """Wie oft sie in zwei Sekunden umschaltet und wie viel sie davon leuchtet, in Hundertstel."""
+        bild = [b.t_leuchte_takt(leuchte, ab + ms, *stand) for ms in range(0, 2000, 50)]
+        return sum(x != y for x, y in itertools.pairwise(bild)), round(100 * sum(bild) / len(bild))
+
+    assert wechsel(0, False, False, False) == (0, 0)
+    assert wechsel(10_000, False, True, False) == (3, 50), "Einrichten: einmal je Sekunde"
+    assert wechsel(20_000, True, True, False) == (0, 100), "Gerade verbunden"
+    assert wechsel(26_000, True, False, False) == (0, 0), "Im Betrieb dunkel"
+    assert wechsel(30_000, True, False, True) == (19, 50), "Störung am Bus: fünfmal je Sekunde"
+    b.t_freigeben(leuchte)
+
+
+# --- Diagnose ----------------------------------------------------------------------------------
+
+GEHEIM = bytes.fromhex("A1B2C3D4E5F6")
+
+
+def _geschwaerzt(
+    *apdus: tuple[bool, bytes] | tuple[bool, bytes, int], form: int = 0x19
+) -> list[bytes]:
+    """Anfragen an Knoten 60 (wahr) und seine Antworten (falsch); zurück kommen die Nutzdaten."""
+    b = kern()
+    s, aus = b.t_schwaerzung(), []
+    for frage, apdu, *wer in apdus:
+        frager = 0x80 | (wer[0] if wer else 127)
+        von, an = (frager, 0xBC) if frage else (0xBC, frager)
+        ziel = bytes((1, an)) if form == 0x19 else b"\1" + GEHEIM
+        r = bytes((1, form, 1, von)) + ziel + bytes((1, 0x01 if frage else 0x21)) + apdu
+        feld = c.create_string_buffer(r + crc(r), len(r) + 2)
+        b.t_schwaerzen(s, feld, len(r) + 2)
+        assert GEHEIM not in feld.raw
+        assert feld.raw[:4] == r[:4]
+        aus.append(feld.raw[len(r) - len(apdu) : -2])
+    b.t_freigeben(s)
+    return aus
+
+
+def test_seriennummern_verlassen_die_bridge_nicht():
+    programm = bytes.fromhex("9000011403000001")
+    assert _geschwaerzt((False, b"\x21" + GEHEIM + programm)) == [b"\x21" + bytes(6) + programm]
+    assert _geschwaerzt((False, b"\x7f" + GEHEIM + programm)) == [b"\x7f" + bytes(6) + programm]
+    assert _geschwaerzt((True, b"\x62\x00"), form=0x1D) == [b"\x62\x00"]
+    assert _geschwaerzt((False, b"\x6d" + GEHEIM)) == [b"\x6d" + bytes(6)]
+
+
+def test_werte_der_heizung_bleiben_lesbar():
+    for apdu in (bytes.fromhex("0B010A01E8"), b"\x22", bytes.fromhex("80123456")):
+        assert _geschwaerzt((False, apdu)) == [apdu]
+
+
+@pytest.mark.parametrize("mitglied", [112, 115, 116], ids=["MAC", "Seriennummer", "Geraet"])
+def test_die_seriennummer_im_ebus_wert_wird_leer(mitglied):
+    frage = bytes((0x0E, 5, 6, 0x22, 4, 39, mitglied, 0, 0))
+    antwort = bytes((0x0E, 5, 6, 0x22, 6)) + GEHEIM
+    assert _geschwaerzt((True, frage), (False, antwort)) == [frage, antwort[:5] + bytes(6)]
+
+
+def test_ein_gewoehnlicher_ebus_wert_bleibt_wenn_die_frage_bekannt_ist():
+    frage = bytes((0x0E, 5, 6, 0x22, 4, 0, 7, 0, 0))
+    antwort = bytes.fromhex("0E0506220401020304")
+    assert _geschwaerzt((True, frage), (False, antwort)) == [frage, antwort]
+    assert _geschwaerzt((False, antwort)) == [antwort[:5] + bytes(4)], "Ohne Frage lieber leer"
+    andere = bytes((0x0E, 6)) + frage[2:]
+    assert _geschwaerzt((True, andere), (False, antwort))[1] == antwort[:5] + bytes(4)
+
+
+def test_gleiche_laufnummer_zweier_frager_verraet_keine_seriennummer():
+    geheim = bytes((0x0E, 5, 6, 0x22, 4, 39, 115, 0, 0))
+    harmlos = bytes((0x0E, 5, 6, 0x22, 4, 0, 7, 0, 0))
+    antwort = bytes((0x0E, 5, 6, 0x22, 6)) + GEHEIM
+    aus = _geschwaerzt((True, geheim, 126), (True, harmlos, 127), (False, antwort, 126))
+    assert aus[-1] == antwort[:5] + bytes(6)
+
+
+def test_schwaerzen_bleibt_im_rahmen():
+    """Beliebige Rahmen: nie über das Ende hinaus, Kopf und Länge bleiben."""
+    b, wuerfel = kern(), random.Random(2)
+    s = b.t_schwaerzung()
+    for _ in range(50_000):
+        n = wuerfel.randrange(41)
+        roh = wuerfel.randbytes(n)
+        feld = c.create_string_buffer(roh + b"\xa5" * 16, n + 16)
+        b.t_schwaerzen(s, feld, n)
+        assert feld.raw[n:] == b"\xa5" * 16
+        assert feld.raw[:4] == (roh + b"\xa5" * 16)[:4]
+    b.t_freigeben(s)
 
 
 def test_ein_gescheitertes_oeffnen_wird_wiederholt():

@@ -5,6 +5,7 @@ Aufruf in der ESP-IDF-Umgebung: python emulator_pruefen.py <Bauordner des Emulat
 
 from __future__ import annotations
 
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import csv
@@ -47,13 +48,15 @@ class Bridge:
         self.einschalten()
 
     def einschalten(self) -> None:
-        self.lon, self.web = _freier_port(), _freier_port()
-        self.protokoll = (self.ordner / "ausgabe.txt").open("wb")
+        self.lon, self.web, self.dns = _freier_port(), _freier_port(), _freier_port()
+        self.protokoll = (self.ordner / "qemu.txt").open("wb")
+        (self.ordner / "ausgabe.txt").write_bytes(b"")
         weiter = f"hostfwd=tcp:127.0.0.1:{self.lon}-:7654,hostfwd=tcp:127.0.0.1:{self.web}-:80"
+        weiter += f",hostfwd=udp:127.0.0.1:{self.dns}-:53"
         qemu = shutil.which("qemu-system-xtensa") or "qemu-system-xtensa"
         # Neustarts beenden QEMU, denn ein Warmstart ließe dort einen Zeitgeber anstehen.
         befehl = [qemu, "-M", "esp32", "-m", "4M", "-nographic", "-monitor", "none", "-no-reboot"]
-        befehl += ["-serial", "stdio"]
+        befehl += ["-serial", f"file:{(self.ordner / 'ausgabe.txt').as_posix()}"]
         befehl += ["-drive", f"file={self.flash.as_posix()},if=mtd,format=raw"]
         befehl += ["-global", "driver=timer.esp32.timg,property=wdt_disable,value=true"]
         befehl += ["-nic", f"user,model=open_eth,{weiter}"]
@@ -65,6 +68,17 @@ class Bridge:
     def ausgabe(self) -> str:
         return (self.ordner / "ausgabe.txt").read_text("utf-8", "replace")
 
+    def qemu(self) -> str:
+        """Was QEMU selbst meldet, und ob es noch läuft."""
+        text = (self.ordner / "qemu.txt").read_text("utf-8", "replace")
+        return f"QEMU, Ende {self.prozess.poll()}: {text[-2000:]}"
+
+    def neu_gestartet(self) -> None:
+        """Ein angekündigter Neustart beendet QEMU; danach wieder einschalten."""
+        self.prozess.wait(60)
+        self.beenden()
+        self.einschalten()
+
     def warten_auf(self, muster: str, frist: float = 60) -> str:
         ende = time.monotonic() + frist
         while time.monotonic() < ende:
@@ -74,11 +88,11 @@ class Bridge:
             if self.prozess.poll() is not None:
                 break
             time.sleep(0.2)
-        raise AssertionError(f"„{muster}“ fehlt:\n{self.ausgabe()[-3000:]}")
+        raise AssertionError(f"„{muster}“ fehlt:\n{self.ausgabe()[-3000:]}\n{self.qemu()}")
 
     def beenden(self) -> None:
         if sys.exc_info()[0]:
-            print(self.ausgabe()[:4000], "\n[…]\n", self.ausgabe()[-4000:])
+            print(self.ausgabe()[:4000], "\n[…]\n", self.ausgabe()[-4000:], "\n", self.qemu())
         self.prozess.kill()
         self.prozess.wait()
         self.protokoll.close()
@@ -221,14 +235,12 @@ def erster_start(bau: Path, ordner: Path) -> None:
         assert b.rufen("/api/firmware", bytes(kaputt))[0] == 400
         assert b.rufen("/api/firmware", firmware)[0] == 200
         passwort = b.passwort
-        b.prozess.wait(60)
-        b.beenden()
-        b.einschalten()
+        b.neu_gestartet()
         assert b.passwort == passwort
         assert "Loaded app from partition at offset 0x1f0000" in b.ausgabe()
         leitung, antwort = b.anmelden()
         assert (antwort, leitung.fragen("SCAN")) == ("OK", "ERR WAIT")
-        assert "gut 0009" in b.rufen("/api/mitschnitt")[1]
+        assert "gut 0009" in b.rufen("/api/diagnose")[1]
 
         # Ein zweites Update wartet, bis das erste bestätigt ist.
         assert b.rufen("/api/firmware", firmware)[0] == 409
@@ -237,6 +249,123 @@ def erster_start(bau: Path, ordner: Path) -> None:
         b.beenden()
         b.einschalten()
         assert "Loaded app from partition at offset 0x10000" in b.ausgabe()
+    finally:
+        b.beenden()
+
+
+def einrichten(bau: Path, ordner: Path) -> None:
+    """Die Webseite von der ersten Anmeldung bis zum Ersatzgerät."""
+    b = Bridge(bau, ordner)
+    try:
+
+        def senden(pfad: str, **inhalt) -> int:
+            return b.rufen(f"/api/{pfad}", json.dumps(inhalt).encode())[0]
+
+        # Im eigenen WLAN führt jede fremde Adresse zur Startseite, und jeder Name zur Bridge.
+        web = http.client.HTTPConnection("127.0.0.1", b.web, timeout=10)
+        web.request("GET", "/generate_204")
+        antwort = web.getresponse()
+        assert (antwort.status, antwort.headers["Location"]) == (302, "http://192.0.2.1/start")
+        web.close()
+        ort = f"http://127.0.0.1:{b.web}"
+        with urllib.request.urlopen(f"{ort}/start", timeout=10) as start:
+            assert b"LON-Bridge" in start.read()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+            udp.settimeout(10)
+            frage = bytes.fromhex("abcd0100000100000000000001610162000001" + "0001")
+            udp.sendto(frage, ("127.0.0.1", b.dns))
+            assert udp.recv(512).endswith(bytes((192, 0, 2, 1)))
+
+        # WLAN: erst probieren, dann speichern; die Bridge startet dafür nicht neu.
+        for falsch in ({}, {"ssid": "", "passwort": "richtig1"}, {"ssid": "X", "passwort": "kurz"}):
+            assert senden("wlan", **falsch) == 400, falsch
+        for ssid, passwort, grund in (
+            ("Nirgends", "richtig1", "nichtgefunden"),
+            ("Emulator", "falsch12", "passwort"),
+        ):
+            assert senden("wlan", ssid=ssid, passwort=passwort) == 200
+            w = b.stand()["wlan"]
+            assert (w["probe"], w["probeGrund"]) == ("gescheitert", grund)
+            assert (w["probeName"], w["eingerichtet"]) == (ssid, False)
+        assert senden("wlan", ssid="Emulator", passwort="richtig12") == 200
+        w = b.stand()["wlan"]
+        assert (w["probe"], w["name"], w["eingerichtet"]) == ("gelungen", "Emulator", True)
+        assert b.prozess.poll() is None
+
+        # Diagnose und Sicherung ohne Haken verraten weder WLAN noch Passwort.
+        diagnose = b.rufen("/api/diagnose")[1]
+        for teil in ("[Betrieb]", "[WLAN]", "[Bus]", "[Mitschnitt]", "Starts: 1\n", "läuft"):
+            assert teil in diagnose, diagnose
+        ohne = b.rufen("/api/sichern", b'{"passwoerter":false}')[1]
+        for geheim in ("richtig12", b.passwort):
+            assert geheim not in diagnose
+            assert geheim not in ohne
+        assert "Emulator" not in diagnose
+        assert json.loads(ohne)["wlan"] == {"name": "Emulator"}
+
+        # Ein neues Passwort gilt nach dem Neustart für alles.
+        for falsch in ("zukurz", "x" * 64, "mit Umlaut ä 123", None):
+            assert senden("passwort", neu=falsch) == 400, falsch
+        assert senden("sender", ein=True) == 200
+        assert senden("passwort", neu="neuesPasswort2") == 200
+        b.neu_gestartet()
+        assert b.passwort == "neuesPasswort2"
+        leitung, antwort = b.anmelden()
+        assert antwort == "OK"
+        leitung.fd.close()
+        ganz, nochmal = (b.rufen("/api/sichern", b'{"passwoerter":true}')[1] for _ in range(2))
+        inhalt = json.loads(ganz)
+        umschlag = base64.b64decode(inhalt["geheim"])
+        for geheim in ("neuesPasswort2", "richtig12"):
+            assert geheim not in ganz
+            assert geheim.encode() not in umschlag
+        assert json.loads(nochmal)["geheim"] != inhalt["geheim"]
+        assert inhalt["wlan"] == {"name": "Emulator"}
+        assert inhalt["sender"] is True
+
+        # Zurücksetzen, dann die Sicherung einspielen: wie ein Ersatzgerät.
+        assert b.rufen("/api/zuruecksetzen", b"")[0] == 200
+        b.neu_gestartet()
+        neu = b.passwort
+        assert neu != "neuesPasswort2"
+        stand = b.stand()
+        assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False)
+        for schaden in (
+            {"art": "anderes"},
+            {"fassung": 2},
+            {"sender": "ja"},
+            {"geheim": "kurz"},
+            {"geheim": 5},
+            {"wlan": {"name": ""}},
+            {"wlan": "Emulator"},
+        ):
+            daten = {"sicherung": inhalt | schaden, "passwort": "neuesPasswort2"}
+            assert senden("wiederherstellen", **daten) == 400, schaden
+        verdreht = base64.b64encode(umschlag[:-1] + bytes((umschlag[-1] ^ 1,))).decode()
+        for schaden, passwort in (
+            ({}, None),
+            ({}, neu),
+            ({}, "neuesPasswort3"),
+            ({"geheim": verdreht}, "neuesPasswort2"),
+            ({"wlan": {"name": "Anderes"}}, "neuesPasswort2"),
+        ):
+            daten = {"sicherung": inhalt | schaden, "passwort": passwort}
+            assert senden("wiederherstellen", **daten) == 403, schaden
+        assert b.rufen("/api/wiederherstellen", b"kein JSON")[0] == 400
+        assert b.rufen("/api/wiederherstellen", b" " * 5000)[0] == 400
+        stand = b.stand()
+        assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False), "Nichts halb"
+        daten = {"sicherung": inhalt | {"kuenftig": 1}, "passwort": "neuesPasswort2"}
+        assert senden("wiederherstellen", **daten) == 200
+        b.neu_gestartet()
+        assert b.passwort == "neuesPasswort2"
+        stand = b.stand()
+        assert (stand["sender"], stand["wlan"]["name"]) == ("hoert", "Emulator")
+        assert stand["wartet"] > 500, "Ein Ersatzgerät hört zuerst die volle Zeit mit"
+
+        assert b.rufen("/api/neustart", b"")[0] == 200
+        b.neu_gestartet()
+        assert b.stand()["sender"] == "hoert"
     finally:
         b.beenden()
 
@@ -294,7 +423,7 @@ def gedraenge(bau: Path, ordner: Path) -> None:
         for _ in range(150):
             assert b.rufen("/api/stand")[0] == 200
         for _ in range(20):
-            assert b.rufen("/api/mitschnitt")[0] == 200
+            assert b.rufen("/api/diagnose")[0] == 200
         time.sleep(2)
         nachher = b.stand()
         print(
@@ -354,6 +483,10 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert b.rufen("/api/suchen", b"")[0] == 200
         time.sleep(8)
         assert b.stand()["geraete"][0]["knoten"] == 60
+        diagnose = b.rufen("/api/diagnose")[1]
+        assert "Knoten 60: 9000011403000001" in diagnose
+        assert "0B010A000A" in diagnose, "Werte der Heizung bleiben lesbar"
+        assert "02A4C6E8003C" not in diagnose, "Seriennummern nicht"
     finally:
         b.beenden()
 
@@ -362,7 +495,7 @@ def main() -> int:
     bau = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as ordner, ThreadPoolExecutor() as nebeneinander:
         laeufe = []
-        for pruefung in (erster_start, strom_weg, gedraenge, am_bus):
+        for pruefung in (erster_start, einrichten, strom_weg, gedraenge, am_bus):
             eigener = Path(ordner) / pruefung.__name__
             eigener.mkdir()
             laeufe.append((pruefung.__name__, nebeneinander.submit(pruefung, bau, eigener)))

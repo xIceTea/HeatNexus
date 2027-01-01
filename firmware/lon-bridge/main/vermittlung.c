@@ -13,13 +13,16 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "leitung.h"
+#include "lon_schwaerzen.h"
 #include "mbedtls/md.h"
 #include "server.h"
 
-enum { MITSCHNITT = 200, EREIGNISSE = 24, TAKT_MS = 10, HALTEN_FRIST_MS = 5000, SPEICHERN_MS = 1000 };
+enum { MITSCHNITT = 200, EREIGNISSE = 24, TAKT_MS = 10, HALTEN_FRIST_MS = 5000, SPEICHERN_MS = 1000,
+       /* So weit reichen Vorlauf und Absender; was danach kommt, könnte eine Seriennummer sein. */
+       PULSE_OFFEN = 40, BYTES_OFFEN = 4 };
 
 typedef struct {
-    enum { RAHMEN, OFFEN, DATEN, ZU, SCHALTEN, SUCHEN } art;
+    enum { RAHMEN, OFFEN, DATEN, ZU, SCHALTEN, UEBERNEHMEN, SUCHEN } art;
     int leitung;
     size_t n;
     union {
@@ -38,7 +41,8 @@ static size_t s_mitschnitt_n;
 static lon_geraet s_geraete[LON_GERAETE_MAX];
 static size_t s_geraete_n;
 static bool s_suchwunsch;
-static volatile bool s_halten, s_haelt, s_verworfen;
+static unsigned s_halten;
+static volatile bool s_haelt, s_verworfen;
 
 /* --- Ereignisse von außen --- */
 
@@ -86,6 +90,12 @@ void vermittlung_schalten(bool ein)
     xQueueSend(s_ereignisse, &e, portMAX_DELAY);
 }
 
+void vermittlung_uebernehmen(bool ein)
+{
+    ereignis e = {.art = UEBERNEHMEN, .ein = ein};
+    xQueueSend(s_ereignisse, &e, portMAX_DELAY);
+}
+
 void vermittlung_suchen(void)
 {
     ereignis e = {.art = SUCHEN};
@@ -101,18 +111,27 @@ size_t vermittlung_geraete(lon_geraet geraete[LON_GERAETE_MAX])
     return n;
 }
 
-bool vermittlung_anhalten(bool halten)
+bool vermittlung_anhalten(void)
 {
-    s_halten = halten;
-    for (int ms = 0; halten && !s_haelt && ms < HALTEN_FRIST_MS; ms += TAKT_MS) {
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
+    s_halten++;
+    xSemaphoreGive(s_schutz);
+    for (int ms = 0; !s_haelt && ms < HALTEN_FRIST_MS; ms += TAKT_MS) {
         vTaskDelay(pdMS_TO_TICKS(TAKT_MS));
     }
-    return !halten || s_haelt;
+    return s_haelt;
+}
+
+void vermittlung_weiter(void)
+{
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
+    s_halten--;
+    xSemaphoreGive(s_schutz);
 }
 
 void vermittlung_neustart(bool werk)
 {
-    vermittlung_anhalten(true);
+    vermittlung_anhalten();
     if (werk) {
         einstellungen_loeschen();
     }
@@ -134,9 +153,9 @@ static void unlesbare_ausgeben(bool (*schreiben)(void *ctx, const char *zeile), 
     uint32_t zeit;
     size_t n;
     for (size_t nr = 0; (n = leitung_unlesbar(nr, &zeit, pulse)) > 0; nr++) {
-        snprintf(text, sizeof text, "%lu pulse", (unsigned long)zeit);
+        snprintf(text, sizeof text, "%lu pulse/%u", (unsigned long)zeit, (unsigned)n);
         bool weiter = schreiben(ctx, text);
-        for (size_t i = 0; i < n && weiter; i++) {
+        for (size_t i = 0; i < n && i < PULSE_OFFEN && weiter; i++) {
             snprintf(text, sizeof text, " %u", pulse[i]);
             weiter = schreiben(ctx, text);
         }
@@ -151,6 +170,7 @@ void vermittlung_mitschnitt(bool (*schreiben)(void *ctx, const char *zeile), voi
     static const char *const BEFUND[] = {"gut", "unlesbar", "pruefsumme", "bitrate"};
     char zeile[LON_RAHMEN_MAX * 2 + 40];
     xSemaphoreTake(s_schutz, portMAX_DELAY);
+    lon_schwaerzung schwaerzung = {};
     size_t bis = s_mitschnitt_n, von = bis > MITSCHNITT ? bis - MITSCHNITT : 0;
     xSemaphoreGive(s_schutz);
     for (size_t i = von; i < bis; i++) {
@@ -163,7 +183,11 @@ void vermittlung_mitschnitt(bool (*schreiben)(void *ctx, const char *zeile), voi
         }
         size_t k = (size_t)snprintf(zeile, sizeof zeile, "%lu %s%s ", (unsigned long)f.zeit, BEFUND[f.befund],
                                     f.eigen ? " eigen" : "");
-        for (size_t b = 0; b < f.n; b++) {
+        bool gelesen = f.befund == LON_GUT || (f.befund == LON_ANDERE_RATE && f.n);
+        if (gelesen) {
+            lon_schwaerzen(&schwaerzung, f.rahmen, f.n);
+        }
+        for (size_t b = 0; b < f.n && (gelesen || b < BYTES_OFFEN); b++) {
             k += (size_t)snprintf(zeile + k, sizeof zeile - k, "%02X", f.rahmen[b]);
         }
         snprintf(zeile + k, sizeof zeile - k, "\n");
@@ -194,7 +218,7 @@ static void rahmen_verarbeiten(const leitung_rahmen *f)
     xSemaphoreGive(s_schutz);
     s_p.bus.zaehler.belegt_ms += f->dauer;
     if (f->befund != LON_GUT) {
-        bus_unlesbar(&s_p.bus, f->befund, f->n, f->eigen);
+        bus_unlesbar(&s_p.bus, leitung_uhr(), f->befund, f->n, f->eigen);
         return;
     }
     protokoll_mitlesen(&s_p, f->zeit, f->rahmen, f->n);
@@ -222,6 +246,9 @@ static void verarbeiten(const ereignis *e)
     case SCHALTEN:
         bus_schalten(&s_p.bus, leitung_uhr(), e->ein);
         break;
+    case UEBERNEHMEN:
+        bus_uebernehmen(&s_p.bus, leitung_uhr(), e->ein);
+        break;
     case SUCHEN:
         s_suchwunsch = true;
         break;
@@ -230,13 +257,15 @@ static void verarbeiten(const ereignis *e)
 
 static void halten_und_suchen(void)
 {
-    bool halten = s_halten;
+    xSemaphoreTake(s_schutz, portMAX_DELAY);
+    bool halten = s_halten > 0;
     if (halten != s_p.bus.haelt) {
         bus_halten(&s_p.bus, halten);
     }
-    s_haelt = halten && bus_ruht(&s_p.bus);
+    s_haelt = s_haelt && halten;
+    xSemaphoreGive(s_schutz);
     /* Die Suche von der Webseite beginnt, sobald die laufende Anfrage beantwortet ist. */
-    if (s_suchwunsch && bus_ruht(&s_p.bus)) {
+    if (s_suchwunsch && !halten && bus_ruht(&s_p.bus)) {
         s_suchwunsch = false;
         bus_suchen(&s_p.bus, leitung_uhr());
     }
@@ -257,7 +286,8 @@ static void senden(void)
     }
 }
 
-static void stand_ablegen(void)
+/* true, sobald der Zustand des Senders gespeichert ist. */
+static bool stand_ablegen(void)
 {
     static sender_stand gespeichert;
     static bool gelesen;
@@ -266,7 +296,7 @@ static void stand_ablegen(void)
     uint32_t jetzt = leitung_uhr();
     vermittlung_stand s = {
         .sender = bus_sender(&s_p.bus, jetzt), .zaehler = b->zaehler, .angemeldet = s_p.angemeldet >= 0,
-        .sucht = s_suchwunsch || bus_sucht(&s_p.bus), .schnell = bus_schnell(&s_p.bus)};
+        .sucht = s_suchwunsch || bus_sucht(&s_p.bus)};
     if (s.sender == LON_HOERT) {
         uint32_t ganz = b->bewaehrt ? LON_HOEREN_MS : LON_HOEREN_ERST_MS;
         s.wartet_s = (ganz - (jetzt - b->hoeren_seit)) / 1000 + 1;
@@ -282,11 +312,11 @@ static void stand_ablegen(void)
     }
     if (memcmp(&neu, &gespeichert, sizeof neu) != 0) {
         if (versucht && jetzt - versucht < SPEICHERN_MS) {
-            return;
+            return false;
         }
         versucht = jetzt;
         if (!einstellungen_sender_setzen(neu)) {
-            return;
+            return false;
         }
         gespeichert = neu;
         versucht = 0;
@@ -294,6 +324,7 @@ static void stand_ablegen(void)
     if (gespeichert.stoerung) {
         leitung_absturz_vermerkt();
     }
+    return true;
 }
 
 static void aufgabe(void *ctx)
@@ -308,7 +339,10 @@ static void aufgabe(void *ctx)
         protokoll_takt(&s_p, leitung_uhr());
         halten_und_suchen();
         senden();
-        stand_ablegen();
+        /* Still ist der Bus erst, wenn auch sein Zustand gespeichert ist: Danach kann ein Neustart folgen. */
+        if (stand_ablegen() && s_p.bus.haelt && bus_ruht(&s_p.bus)) {
+            s_haelt = true;
+        }
         esp_task_wdt_reset();
     }
 }

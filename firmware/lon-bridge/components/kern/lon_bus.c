@@ -35,7 +35,7 @@ void bus_beginnen(lon_bus *b, uint32_t jetzt, bool ein, bool bewaehrt, bool bele
     b->hoeren_seit = jetzt;
 }
 
-bool bus_schnell(const lon_bus *b) { return !b->gehoert && b->zaehler.andere_rate >= SCHNELLE_MIN; }
+bool bus_schnell(const lon_bus *b) { return !b->gehoert && b->verdacht >= SCHNELLE_MIN; }
 bool bus_ruht(const lon_bus *b) { return b->stand == RUHT; }
 bool bus_sucht(const lon_bus *b) { return b->stand != RUHT && b->auftrag != FRAGE; }
 
@@ -67,11 +67,19 @@ void bus_schalten(lon_bus *b, uint32_t jetzt, bool ein)
         /* Nach einer Sperre gilt wieder die lange Wartezeit. */
         b->bewaehrt = b->bewaehrt && !b->belegt && !b->stoerung;
         b->belegt = b->stoerung = b->frei = b->gehoert = false;
+        b->schnelle = b->verdacht = 0;
         b->hoeren_seit = jetzt;
     }
     b->ein = ein;
     if (!ein) {
         b->frei = false;
+    }
+}
+
+void bus_uebernehmen(lon_bus *b, uint32_t jetzt, bool ein)
+{
+    if (!b->belegt && !b->stoerung && ein != b->ein) {
+        bus_schalten(b, jetzt, ein);
     }
 }
 
@@ -331,6 +339,11 @@ static lon_ergebnis abbrechen(lon_bus *b, lon_ergebnis grund)
         return LON_KEINS;
     }
     b->stand = RUHT;
+    if (b->danach_aus) {
+        /* Auch eine vorzeitig beendete Suche vergisst das Ausschalten nicht. */
+        b->danach_aus = b->ein = b->frei = false;
+        return LON_GESPERRT;
+    }
     return grund;
 }
 
@@ -381,10 +394,6 @@ lon_ergebnis bus_takt(lon_bus *b, uint32_t jetzt)
         return abbrechen(b, LON_ZEIT_UM);
     }
     if (b->auftrag == SUCHE_AUS) {
-        if (b->danach_aus) {
-            b->danach_aus = b->ein = b->frei = false;
-            return abbrechen(b, LON_GESPERRT);
-        }
         return abbrechen(b, b->haelt ? LON_BESETZT : LON_SUCHE_FERTIG);
     }
     if (b->auftrag != SUCHE_FRAGE && ++b->versuch < LON_VERSUCHE) {
@@ -400,16 +409,22 @@ lon_ergebnis bus_takt(lon_bus *b, uint32_t jetzt)
 
 /* --- Empfang --- */
 
-void bus_unlesbar(lon_bus *b, lon_befund befund, size_t n, bool eigen)
+void bus_unlesbar(lon_bus *b, uint32_t jetzt, lon_befund befund, size_t n, bool eigen)
 {
     b->zaehler.pruefsumme += befund == LON_PRUEFSUMME;
     b->zaehler.gestoert += befund == LON_KEIN_RAHMEN;
     b->zaehler.andere_rate += befund == LON_ANDERE_RATE;
     b->echo |= eigen;
-    if (befund == LON_ANDERE_RATE && n && ++b->schnelle >= SCHNELLE_MIN) {
-        /* Jemand hat die Bitrate der Anlage umgestellt. */
+    if (befund != LON_ANDERE_RATE) {
+        return;
+    }
+    b->verdacht += b->verdacht < SCHNELLE_MIN;
+    if (n && ++b->schnelle >= SCHNELLE_MIN) {
+        /* Jemand hat die Bitrate der Anlage umgestellt; auch nach dem Zurückstellen hört sie erst mit. */
         b->schnelle = 0;
+        b->verdacht = SCHNELLE_MIN;
         b->gehoert = b->frei = false;
+        b->hoeren_seit = jetzt;
     }
 }
 
@@ -424,7 +439,7 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
     }
     b->zaehler.rahmen++;
     b->gehoert = true;
-    b->schnelle = 0;
+    b->schnelle = b->verdacht = 0;
     if (r[2] == LON_SUBNETZ && (r[3] & 0x7F) == LON_KNOTEN) {
         b->belegt = true;
         b->ein = b->frei = false;

@@ -1,6 +1,9 @@
 /* Dauerhaft gespeicherte Angaben: WLAN, Passwort der Bridge und der Zustand des Senders. */
 #pragma once
 #include <stdbool.h>
+#include <stdint.h>
+
+enum { PASSWORT_MIN = 12, PASSWORT_MAX = 63 };
 
 typedef struct {
     bool ein, bewaehrt, belegt, stoerung;
@@ -9,8 +12,16 @@ typedef struct {
 /* Speicher öffnen; beim ersten Start entsteht das Passwort der Bridge. */
 void einstellungen_starten(void);
 
+/* Wie oft die Bridge gestartet ist, seit sie eingerichtet wurde. */
+uint32_t einstellungen_starts(void);
+
+/* Ein neues Passwort gilt ab dem nächsten Start; 12 bis 63 druckbare ASCII-Zeichen. */
 const char *einstellungen_passwort(void);
+bool einstellungen_passwort_gueltig(const char *passwort);
+bool einstellungen_passwort_setzen(const char *passwort);
+
 bool einstellungen_wlan(char ssid[33], char passwort[65]);
+bool einstellungen_wlan_gueltig(const char *ssid, const char *passwort);
 bool einstellungen_wlan_setzen(const char *ssid, const char *passwort);
 sender_stand einstellungen_sender(void);
 bool einstellungen_sender_setzen(sender_stand s);

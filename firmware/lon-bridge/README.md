@@ -7,11 +7,33 @@ Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizun
 | Ordner | Inhalt |
 |---|---|
 | `components/kern` | Rahmen, Ablauf am Bus, Zeilenprotokoll und Anmeldung, ohne Hardware; geprüft durch `tests/test_lon_kern.py` |
-| `main` | Bustreiber, WLAN, TCP-Server, Webseite, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
+| `main` | Bustreiber, WLAN, TCP-Server, Webseite, Diagnose, Sicherung, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
 
 An manchen Anlagen läuft der LON-Bus mit 78 kbit/s. Die Bridge erkennt das und hört dort nur mit, sie sendet nicht.
 
-Bauen mit ESP-IDF 5.5.7:
+## Bedienen
+
+Ohne WLAN-Daten öffnet die Bridge ein eigenes WLAN. Name und Passwort gibt sie beim Start am USB-Anschluss aus. Neue WLAN-Daten probiert sie zuerst und speichert sie nur, wenn die Verbindung gelingt; sonst nennt die Webseite den Grund.
+
+| Auf der Webseite | Wirkung |
+|---|---|
+| Diagnose laden | Textdatei für die Fehlersuche, ohne Passwörter, WLAN-Name und Seriennummern |
+| Sichern, Wiederherstellen | Einstellungen als Datei; auf Wunsch mit Passwörtern für ein Ersatzgerät. Sie sind verschlüsselt; zum Wiederherstellen ist das Passwort nötig, das beim Sichern galt |
+| Passwort | 12 bis 63 Zeichen ohne Umlaute, gilt für Webseite, eigenes WLAN und HeatNexus |
+| Zurücksetzen | löscht alle Einstellungen; am ESP32-Board geht das auch mit der Taste BOOT, zehn Sekunden gedrückt |
+
+Am ESP32-Board zeigt eine Leuchte an GPIO 2 den Zustand. Viele Boards haben sie schon, sonst genügt eine Leuchtdiode mit 1 kΩ nach Masse.
+
+| Leuchte | Bedeutung |
+|---|---|
+| blinkt einmal je Sekunde | eigenes WLAN offen, wartet auf die Einrichtung |
+| leuchtet fünf Sekunden | mit dem Heimnetz verbunden |
+| blinkt schnell | Störung am Bus, der Sender bleibt aus |
+| aus | normaler Betrieb oder ohne Strom |
+
+## Bauen
+
+Mit ESP-IDF 5.5.7:
 
 ```bash
 idf.py build

@@ -2,7 +2,10 @@
 #include <stdlib.h>
 
 #include "digest.h"
+#include "dns.h"
+#include "leuchte.h"
 #include "lon_protokoll.h"
+#include "lon_schwaerzen.h"
 #include "netz.h"
 
 #ifdef _WIN32
@@ -28,6 +31,7 @@ OFFEN void t_beginnen(lon_protokoll *p, uint32_t j, bool ein, bool bewaehrt, boo
     bus_beginnen(&p->bus, j, ein, bewaehrt, belegt, stoerung);
 }
 OFFEN void t_hoert_sich_nicht(lon_protokoll *p) { p->bus.hoert_sich_nicht = true; }
+OFFEN void t_uebernehmen(lon_protokoll *p, uint32_t j, bool ein) { bus_uebernehmen(&p->bus, j, ein); }
 OFFEN void t_schalten(lon_protokoll *p, uint32_t j, bool ein) { bus_schalten(&p->bus, j, ein); }
 OFFEN void t_halten(lon_protokoll *p, bool h) { bus_halten(&p->bus, h); }
 OFFEN bool t_ruht(lon_protokoll *p) { return bus_ruht(&p->bus); }
@@ -61,7 +65,10 @@ OFFEN void t_leitungen(lon_protokoll *p, uint32_t j) { protokoll_takt(p, j); }
 OFFEN void t_zu(lon_protokoll *p, int l) { protokoll_zu(p, l); }
 OFFEN void t_daten(lon_protokoll *p, int l, uint32_t j, const char *d, size_t n) { protokoll_daten(p, l, j, d, n); }
 OFFEN void t_ergebnis(lon_protokoll *p, uint32_t j, int e) { protokoll_ergebnis(p, j, (lon_ergebnis)e); }
-OFFEN void t_unlesbar(lon_protokoll *p, int b, size_t n, bool eigen) { bus_unlesbar(&p->bus, (lon_befund)b, n, eigen); }
+OFFEN void t_unlesbar(lon_protokoll *p, uint32_t j, int b, size_t n, bool eigen)
+{
+    bus_unlesbar(&p->bus, j, (lon_befund)b, n, eigen);
+}
 OFFEN netz *t_netz(uint32_t j, bool eingerichtet)
 {
     netz *n = malloc(sizeof *n);
@@ -71,7 +78,22 @@ OFFEN netz *t_netz(uint32_t j, bool eingerichtet)
 OFFEN void t_netz_frei(netz *n) { free(n); }
 OFFEN void t_netz_adresse(netz *n) { netz_adresse(n); }
 OFFEN void t_netz_ohne(netz *n, uint32_t j) { netz_ohne_adresse(n, j); }
-OFFEN void t_netz_getrennt(netz *n, uint32_t j) { netz_getrennt(n, j); }
+OFFEN void t_netz_getrennt(netz *n, uint32_t j, int grund) { netz_getrennt(n, j, (netz_grund)grund); }
+OFFEN void t_netz_angemeldet(netz *n) { netz_angemeldet(n); }
+OFFEN bool t_netz_probieren(netz *n, uint32_t j) { return netz_probieren(n, j); }
+OFFEN int t_netz_probe(netz *n) { return n->probe; }
+OFFEN int t_netz_probe_grund(netz *n) { return n->probe_grund; }
+OFFEN int t_netz_warum(netz *n) { return netz_warum(n); }
+OFFEN unsigned t_netz_abbrueche(netz *n) { return n->abbrueche; }
+OFFEN lon_schwaerzung *t_schwaerzung(void) { return calloc(1, sizeof(lon_schwaerzung)); }
+OFFEN void t_schwaerzen(lon_schwaerzung *s, uint8_t *r, size_t n) { lon_schwaerzen(s, r, n); }
+OFFEN size_t t_dns(const uint8_t *f, size_t n, const uint8_t *adresse, uint8_t *aus) { return dns_antwort(f, n, adresse, aus); }
+OFFEN leuchte *t_leuchte(void) { return calloc(1, sizeof(leuchte)); }
+OFFEN bool t_leuchte_takt(leuchte *l, uint32_t j, bool verbunden, bool einrichten, bool stoerung)
+{
+    return leuchte_takt(l, j, verbunden, einrichten, stoerung);
+}
+OFFEN void t_freigeben(void *p) { free(p); }
 OFFEN int t_netz_takt(netz *n, uint32_t j, bool gelungen)
 {
     netz_tat t = netz_faellig(n, j);

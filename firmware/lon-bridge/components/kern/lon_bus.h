@@ -46,7 +46,8 @@ typedef struct {
     /* Sendeerlaubnis */
     bool ein, bewaehrt, frei, belegt, stoerung, gehoert;
     uint32_t hoeren_seit;
-    uint8_t schnelle;            /* geprüfte Rahmen mit 78 kbit/s, seit dem letzten mit 39 */
+    /* Empfänge mit 78 kbit/s seit dem letzten Rahmen mit 39: mit richtiger Prüfsumme und alle */
+    uint8_t schnelle, verdacht;
     /* Laufender Auftrag */
     enum { RUHT, SENDEN, UNTERWEGS, WARTEN } stand;
     enum { FRAGE, SUCHE_AN, SUCHE_FRAGE, SUCHE_STUMM, SUCHE_AUS } auftrag;
@@ -80,6 +81,9 @@ void bus_beginnen(lon_bus *b, uint32_t jetzt, bool ein, bool bewaehrt, bool bele
 /* Schalter am Gerät. Einschalten löscht eine Sperre und beginnt neu mitzuhören. Ausschalten während
  * der Knotensuche wirkt, sobald die Geräte aus dem Suchzustand geholt sind. */
 void bus_schalten(lon_bus *b, uint32_t jetzt, bool ein);
+
+/* Wie bus_schalten, aber ohne Wirkung, solange der Sender gesperrt ist. */
+void bus_uebernehmen(lon_bus *b, uint32_t jetzt, bool ein);
 lon_sender bus_sender(lon_bus *b, uint32_t jetzt);
 
 /* Vor Neustart und Update: nimmt nichts mehr an; still ist der Bus, sobald bus_ruht es sagt. */
@@ -107,8 +111,8 @@ size_t bus_faellig(lon_bus *b, uint32_t jetzt, uint8_t *rahmen);
 lon_ergebnis bus_gesendet(lon_bus *b, uint32_t jetzt, lon_ausgang ausgang);
 
 /* Empfang ohne gültigen Rahmen; zählt und erkennt das eigene, gestörte Echo. `n` ist die Länge aus
- * lon_dekodieren. Folgen drei geprüfte Rahmen mit 78 kbit/s, sendet die Bridge nicht mehr. */
-void bus_unlesbar(lon_bus *b, lon_befund befund, size_t n, bool eigen);
+ * lon_dekodieren. Folgen drei geprüfte Rahmen mit 78 kbit/s, hört die Bridge wieder nur mit. */
+void bus_unlesbar(lon_bus *b, uint32_t jetzt, lon_befund befund, size_t n, bool eigen);
 bool bus_schnell(const lon_bus *b);
 
 /* Ein Rahmen mit richtiger Prüfsumme; `eigen` heißt, er kam während des eigenen Sendens. */
