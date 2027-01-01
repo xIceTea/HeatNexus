@@ -22,7 +22,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
   {% assign ohne = 'Schalte JavaScript ein, um die Firmware hier aufzuspielen.' %}
 {% endif %}
 <div class="boards" data-werkzeug="{{ '/assets/esp-web-tools/install-button.js' | relative_url }}" data-fehlt="{{ fehlt }}" data-netz="{{ netz }}">
-  <div class="board" data-manifest="{{ '/lon-bridge/esp32/manifest.json' | relative_url }}">
+  <div class="board" data-manifest="{{ '/lon-bridge/firmware/manifest-bridge.json' | relative_url }}">
     <h3>ESP32-Board</h3>
     <p>{{ esp32 }}</p>
     <p class="board-lage" role="status"><span class="nur-js">{{ hinweis }}</span><noscript>{{ ohne }}</noscript></p>
@@ -32,7 +32,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
       <span slot="not-allowed">{{ browser }}</span>
     </esp-web-install-button>
   </div>
-  <div class="board" data-manifest="{{ '/lon-bridge/core2/manifest.json' | relative_url }}">
+  <div class="board" data-manifest="{{ '/lon-bridge/firmware/manifest-core2.json' | relative_url }}">
     <h3>M5Stack Core2</h3>
     <p>{{ core2 }}</p>
     <p class="board-lage" role="status"><span class="nur-js">{{ hinweis }}</span><noscript>{{ ohne }}</noscript></p>

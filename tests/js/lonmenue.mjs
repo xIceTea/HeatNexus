@@ -23,9 +23,9 @@ const abwarten = async () => {
 };
 
 const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
-const manifest = (ziel, pfad = `heatnexus-lon-${ziel}-0.4.0.bin`) => ({
+const manifest = (ziel, pfad = `${ziel}-0.4.0-firmware.bin`) => ({
   version: "0.4.0",
-  builds: [{ parts: [{ path: "bootloader.bin", offset: 4096 }, { path: pfad, offset: 65536 }] }],
+  builds: [{ parts: [{ path: `${ziel}-0.4.0-bootloader.bin`, offset: 4096 }, { path: pfad, offset: 65536 }] }],
 });
 const gibt = (inhalt) => ({ ok: true, status: 200, json: async () => inhalt });
 const fehlt = { ok: false, status: 404 };
@@ -33,7 +33,7 @@ let gefragt = [];
 let netz = () => fehlt;
 globalThis.fetch = async (adresse) => {
   gefragt.push(adresse);
-  return netz(adresse.slice(SEITE.length).split("/")[0]);
+  return netz(adresse.slice(`${SEITE}firmware/manifest-`.length, -".json".length));
 };
 
 async function seite({ bridge = false, gewaehlt, sprache = "de" } = {}) {
@@ -80,13 +80,13 @@ async function seite({ bridge = false, gewaehlt, sprache = "de" } = {}) {
   netz = (ziel) => gibt(manifest(ziel));
   const s = await seite({ gewaehlt: true });
   pruefen(
-    s.ziele().join() === [`${SEITE}anleitung`, SEITE, `${SEITE}esp32/heatnexus-lon-esp32-0.4.0.bin`, `${SEITE}core2/heatnexus-lon-core2-0.4.0.bin`].join(),
+    s.ziele().join() === [`${SEITE}anleitung`, SEITE, `${SEITE}firmware/bridge-0.4.0-firmware.bin`, `${SEITE}firmware/core2-0.4.0-firmware.bin`].join(),
     "Mit Firmware: Installationsseite und je Board eine Datei", s.ziele()
   );
   pruefen(s.karte().textContent.includes("Version 0.4.0"), "Mit Firmware: die Version steht wörtlich da", s.karte().textContent);
   const en = await seite({ gewaehlt: true, sprache: "en" });
   pruefen(en.ziele()[0] === `${SEITE}en/guide` && en.ziele()[1] === `${SEITE}en/`, "Andere Sprachen: öffnen die englischen Seiten", en.ziele());
-  netz = (ziel) => (ziel === "esp32" ? gibt(manifest(ziel)) : fehlt);
+  netz = (ziel) => (ziel === "bridge" ? gibt(manifest(ziel)) : fehlt);
   const eins = await seite({ gewaehlt: true });
   pruefen(eins.ziele().length === 3 && !eins.karte().textContent.includes("Core2"), "Nur ein Board: das andere fehlt", eins.ziele());
   netz = (ziel) => gibt(manifest(ziel, "https://example.org/fremd.bin"));

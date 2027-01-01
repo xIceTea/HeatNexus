@@ -126,7 +126,7 @@ und du richtest sie neu ein.
 | Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
 | `heatnexus-lon-….local` lässt sich nicht öffnen | Die Adresse der Bridge im Router nachsehen und damit öffnen. |
 | „Am Bus ist nichts zu hören“ | Anschluss von A, B und Masse prüfen. A und B können vertauscht sein. |
-| „Der LON-Bus läuft mit 78 kbit/s“ | Diesen Bus kann die Bridge nicht lesen. |
+| „Der LON-Bus läuft mit 78 kbit/s“ | An diesem Bus hört die Bridge nur mit. Werte liest sie dort nicht. |
 | „Ein anderes Gerät benutzt die Nummer der Bridge“ | Am Bus hängt ein Gerät mit der Nummer 127. Der Sender bleibt aus, damit sich beide nicht stören. |
 | „Beim Senden trat ein Fehler auf“ | Stromlos machen, Verdrahtung und Baustein prüfen, dann den Sender wieder einschalten. |
 | Es kommt etwas an, aber „Suchen“ findet kein Gerät | Der Kessel antwortet nicht auf Fragen. Melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und „Mitschnitt laden“. |

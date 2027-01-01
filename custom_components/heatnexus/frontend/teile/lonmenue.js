@@ -8,8 +8,9 @@ import { knoten, roh } from "./einstellungsfelder.js";
 const t = (text) => text;
 
 const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
+const DATEIEN = `${SEITE}firmware/`;
 const FIRMWARE = [
-  ["esp32", t("Firmware für ESP32-Board")],
+  ["bridge", t("Firmware für ESP32-Board")],
   ["core2", t("Firmware für M5Stack Core2")],
 ];
 // Hier beginnt das Programm im Speicher des ESP32; diese Datei nimmt auch die Seite der Bridge für ein Update.
@@ -25,10 +26,9 @@ const LAGE = {
 
 /** Version und Adresse der Datei aus dem Manifest eines Boards, sonst warum es sie nicht gibt. */
 async function firmwareLesen(ziel) {
-  const ordner = `${SEITE}${ziel}/`;
   let antwort;
   try {
-    antwort = await fetch(`${ordner}manifest.json`, { cache: "no-cache" });
+    antwort = await fetch(`${DATEIEN}manifest-${ziel}.json`, { cache: "no-cache" });
   } catch (_err) {
     return KEIN_NETZ;
   }
@@ -37,7 +37,7 @@ async function firmwareLesen(ziel) {
   const teile = ((manifest && manifest.builds) || []).flatMap((bau) => bau.parts || []);
   const datei = teile.find((teil) => teil.offset === PROGRAMM_AB);
   if (!datei || !/^[\w.-]+\.bin$/.test(datei.path)) return FEHLT;
-  return { version: String(manifest.version || ""), adresse: ordner + datei.path };
+  return { version: String(manifest.version || ""), adresse: DATEIEN + datei.path };
 }
 
 export const LonMenueMixin = (Basis) =>

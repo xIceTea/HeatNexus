@@ -123,7 +123,7 @@ button for ten seconds. The bridge then prints a new password on the USB port, a
 | The Wi-Fi of the bridge is missing | The bridge is already in your home network. After three minutes without a connection it opens its own Wi-Fi again. |
 | `heatnexus-lon-….local` cannot be opened | Look up the address of the bridge in your router and use that. |
 | “Nothing can be heard on the bus” | Check the wiring of A, B and ground. A and B may be swapped. |
-| “The LON bus runs at 78 kbit/s” | The bridge cannot read this bus. |
+| “The LON bus runs at 78 kbit/s” | On this bus the bridge only listens. It does not read values there. |
 | “Another device uses the number of the bridge” | A device on the bus has number 127. The transmitter stays off so that the two do not interfere. |
 | “An error occurred while sending” | Disconnect the power, check the wiring and the module, then turn the transmitter on again. |
 | Something is received, but “Search” finds no device | The boiler does not answer requests. Write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download recording”. |
