@@ -44,12 +44,22 @@ SCHAUBILD = """() => {
   const namen = new Set([...(stil + bild.outerHTML).matchAll(/var\\((--[\\w-]+)/g)].map(m => m[1]));
   const farben = [...namen].filter(n => werte.getPropertyValue(n))
     .map(n => n + ":" + werte.getPropertyValue(n).replaceAll('"', "'")).join(";");
-  return { html: bild.outerHTML, stil, farben };
+  const namen_ = [...bild.querySelectorAll(".fluss.senkrecht.vorlauf")]
+    .map(e => `<b class="teilname" style="left:${e.style.left}">${e.dataset.teil}</b>`).join("");
+  return { html: bild.outerHTML, stil, farben, namen: namen_ };
 }"""
 SCHAUBILDSEITE = """<!doctype html><meta charset="utf-8"><body style="margin:0">
 <div id="halter" style="display:block;width:1200px;height:472px;min-height:0;padding:0;overflow:hidden;background:none;container-type:inline-size;color:{schrift}"><template shadowrootmode="open"><style>{stil}</style>
 <div class="bild" style="width:600px;height:236px;overflow:hidden;transform:scale(2);transform-origin:0 0;font-family:system-ui,sans-serif;{farben}">{html}</div>
 </template></div>"""
+# Am Handy ist das Schaubild ein Drittel so breit. Zahlen und Namen sind dafür größer.
+SCHMAL = """
+.schaubild .marke-wert { font-size: 17px !important; padding: .1em .4em; }
+.schaubild .speicher { font-size: 14px !important; padding: 0 .6em; }
+.schaubild .marke-name, .strang-schrift img { display: none !important; }
+.teilname { position: absolute; top: 90%; transform: translateX(-50%); font-size: 17px; font-weight: 600; }
+"""
+SCHAUBILDFASSUNGEN = {"": "", "-schmal": SCHMAL}
 # Alle Bewegungen auf denselben Anteil ihrer Dauer, damit die Schleife ohne Sprung schließt.
 # Kurze Bewegungen laufen je Durchgang zweimal.
 STELLEN = """anteil => {
@@ -210,6 +220,17 @@ def schaubild_aufnehmen(browser, ordner: Path, ton: str, sprache: str) -> None:
     panel.wait_for_timeout(600)
     teile = panel.evaluate(SCHAUBILD)
     panel.close()
+    for endung, zusatz in SCHAUBILDFASSUNGEN.items():
+        fassung = teile | {"stil": teile["stil"] + zusatz}
+        if zusatz:
+            ebene = '<div class="schaubild strang-schrift"'
+            kopf, rest = teile["html"].split(ebene, 1)
+            oeffner, inhalt = rest.split(">", 1)
+            fassung["html"] = f"{kopf}{ebene}{oeffner}>{teile['namen']}{inhalt}"
+        _film_aufnehmen(browser, ordner, ton, sprache, endung, fassung)
+
+
+def _film_aufnehmen(browser, ordner: Path, ton: str, sprache: str, endung: str, teile: dict):
     datei = ordner / "schaubild.html"
     datei.write_text(SCHAUBILDSEITE.format(schrift=SCHRIFT[ton], **teile), encoding="utf-8")
     blatt = browser.new_page(viewport={"width": 1200, "height": 472})
@@ -219,9 +240,9 @@ def schaubild_aufnehmen(browser, ordner: Path, ton: str, sprache: str) -> None:
     for nummer in range(FILMBILDER):
         blatt.evaluate(STELLEN, nummer / FILMBILDER)
         bilder.append(_bild(blatt.screenshot(omit_background=True)).convert("RGBA"))
-    bilder[0].save(_ziel("schaubild-stand", ton, sprache), quality=88, method=6)
+    bilder[0].save(_ziel(f"schaubild-stand{endung}", ton, sprache), quality=88, method=6)
     bilder[0].save(
-        _ziel("schaubild-film", ton, sprache),
+        _ziel(f"schaubild-film{endung}", ton, sprache),
         save_all=True,
         append_images=bilder[1:],
         duration=50,
