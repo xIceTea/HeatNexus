@@ -66,7 +66,7 @@ export const LonMenueMixin = (Basis) =>
       schalter.addEventListener("click", () => this._einstellungSetzen({ lon_bridge: !an }, "Die Auswahl konnte nicht gespeichert werden."));
       const unter = knoten("div", "es-unter", this._t("Für Kessel ohne Netzwerkanschluss. Werte werden nur gelesen."));
       const kopf = this._esZeile(knoten("div", "es-name", this._t("LON-Bridge")), [unter], schalter);
-      kopf.insertBefore(this._symbolKnoten("mdi:serial-port"), kopf.children[0]);
+      kopf.insertBefore(this._symbolKnoten("mdi:chip"), kopf.children[0]);
       karte.appendChild(kopf);
       if (an) karte.append(...this._lonZeilen());
       return karte;
