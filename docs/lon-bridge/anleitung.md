@@ -145,9 +145,12 @@ Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LO
 meldet danach, dass die Anmeldung nicht mehr stimmt. Gib es dort ebenfalls ein.
 
 **Sichern und Wiederherstellen:** „Sichern“ legt die Einstellungen der Bridge in einer Datei ab. Ohne Passwörter
-steht darin kaum etwas. Mit dem Haken „Mit Passwörtern, für ein Ersatzgerät“ übernimmt eine neue Bridge WLAN und
-Passwort der alten. Bewahre diese Datei sicher auf, denn damit kommt jeder in dein WLAN. Die Sicherung ist freiwillig:
-Auch ohne sie lässt sich eine Ersatz-Bridge neu einrichten und koppeln, die Entitäten bleiben dieselben.
+übernimmt eine Bridge daraus nur, ob der Sender eingeschaltet war. Mit dem Haken „Mit Passwörtern, für ein
+Ersatzgerät“ kommen WLAN und Passwort dazu, verschlüsselt mit dem jetzigen Passwort der Bridge. Notiere dieses
+Passwort, denn „Wiederherstellen“ fragt danach.
+
+Fehlt die Datei oder das Passwort dazu, richtest du die Ersatz-Bridge neu ein und koppelst sie wieder. Die Entitäten
+in Home Assistant bleiben dieselben.
 
 ## Aktualisieren
 
