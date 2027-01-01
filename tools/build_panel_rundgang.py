@@ -312,6 +312,11 @@ customElements.define("ha-icon", HeatNexusIcon);
 
 await import("./frontend/heatnexus-panel.js");
 
+const SCHALTWORTE = {
+  de: { on: "Ein", off: "Aus" },
+  en: { on: "On", off: "Off" },
+  nl: { on: "Aan", off: "Uit" },
+};
 const hass = {
   states: STATES,
   language: SPRACHE,
@@ -320,13 +325,13 @@ const hass = {
   callWS: async (nachricht) =>
     ({ "heatnexus/panel_daten": DATEN, "heatnexus/automatik": AUTOMATIK })[nachricht.type] || {},
   callService: async () => {},
-  // Wie Home Assistant in der Sprache: Deutsch mit Dezimalkomma und Ein/Aus, Englisch mit Punkt und On/Off.
+  // Wie Home Assistant in der Sprache: Nur Englisch hat den Dezimalpunkt.
   formatEntityState: (zustand) => {
     const einheit = zustand.attributes && zustand.attributes.unit_of_measurement;
     const roh = String(zustand.state);
-    const deutsch = SPRACHE === "de";
-    const zahl = deutsch && /^-?[0-9]+[.][0-9]+$/.test(roh) ? roh.replace(".", ",") : roh;
-    const wert = (deutsch ? { on: "Ein", off: "Aus" } : { on: "On", off: "Off" })[zahl] || zahl;
+    const komma = SPRACHE !== "en";
+    const zahl = komma && /^-?[0-9]+[.][0-9]+$/.test(roh) ? roh.replace(".", ",") : roh;
+    const wert = SCHALTWORTE[SPRACHE][zahl] || zahl;
     return einheit ? wert + " " + einheit : wert;
   },
   localize: (schluessel) => schluessel,
