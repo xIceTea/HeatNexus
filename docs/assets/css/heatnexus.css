@@ -249,19 +249,30 @@ html:not(.js) .ton { display: none; }
 .weg:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Geräterahmen für die Bilder der Oberfläche */
-.computer, .handy { overflow: hidden; background: #0e1218; box-shadow: 0 24px 60px rgba(12, 18, 28, 0.18); }
+.computer, .tablet, .handy { overflow: hidden; background: #0e1218; box-shadow: 0 24px 60px rgba(12, 18, 28, 0.18); }
 .computer { padding: 10px; border-radius: 20px; }
 .computer img { width: 100%; height: auto; border-radius: 11px; }
+.tablet { padding: 9px; border-radius: 26px; }
+.tablet img { width: 100%; height: auto; border-radius: 18px; }
 .handy { padding: 8px; border-radius: 42px; }
 .handy img { width: 100%; height: auto; border-radius: 34px; }
-[data-theme="dunkel"] .computer, [data-theme="dunkel"] .handy { background: #05080c; box-shadow: 0 0 0 1px var(--linie-stark), 0 24px 60px rgba(0, 0, 0, 0.4); }
-.geraete { position: relative; margin: 64px auto 0; max-width: 1080px; padding: 0 70px 56px 0; }
-.geraete .handy { position: absolute; right: 0; bottom: 0; width: 23%; }
+[data-theme="dunkel"] .computer, [data-theme="dunkel"] .tablet, [data-theme="dunkel"] .handy { background: #05080c; box-shadow: 0 0 0 1px var(--linie-stark), 0 24px 60px rgba(0, 0, 0, 0.4); }
+/* Der Computer steht hinten in der Mitte, Tablet und Handy links und rechts davor. */
+.geraete { position: relative; margin: 64px auto 0; max-width: 1160px; padding: 0 8% 80px 19%; }
+.geraete .tablet { position: absolute; left: 0; bottom: 0; width: 26%; }
+.geraete .handy { position: absolute; right: 0; bottom: 0; width: 18%; border-radius: 34px; }
+.geraete .handy img { border-radius: 26px; }
 @media (max-width: 700px) {
   .auftakt { padding-top: 48px; }
-  .geraete { margin-top: 44px; padding: 0; }
-  .geraete .computer { display: none; }
-  .geraete .handy { position: static; width: min(300px, 82%); margin: 0 auto; }
+  /* Am Handy liegt der Computer oben, darunter stehen Tablet und Handy nebeneinander. */
+  .geraete { display: grid; grid-template-columns: 1.45fr 1fr; align-items: end; gap: 14px; margin-top: 44px; padding: 0; }
+  .geraete .computer { grid-column: 1 / -1; padding: 6px; border-radius: 14px; }
+  .geraete .computer img { border-radius: 9px; }
+  .geraete .tablet, .geraete .handy { position: static; width: auto; }
+  .geraete .tablet { padding: 6px; border-radius: 18px; }
+  .geraete .tablet img { border-radius: 13px; }
+  .geraete .handy { padding: 5px; border-radius: 22px; }
+  .geraete .handy img { border-radius: 17px; }
 }
 
 /* Ein Thema je Fläche: Aussage, ein Satz, das echte Bild */

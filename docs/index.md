@@ -17,6 +17,8 @@ beschreibung: HeatNexus zeigt und steuert Kessel, Heizkreise und Warmwasser im e
     <div class="geraete">
       <div class="computer"><img class="nur-hell" src="{{ '/assets/bilder/uebersicht-computer-hell.webp' | relative_url }}" alt="Übersicht am Computer: Schaubild der Anlage, Systemstatus, Heizkreis und Warmwasser" width="1280" height="800" loading="lazy">
 <img class="nur-dunkel" src="{{ '/assets/bilder/uebersicht-computer-dunkel.webp' | relative_url }}" alt="Übersicht am Computer: Schaubild der Anlage, Systemstatus, Heizkreis und Warmwasser" width="1280" height="800" loading="lazy"></div>
+      <div class="tablet"><img class="nur-hell" src="{{ '/assets/bilder/automatik-tablet-hell.webp' | relative_url }}" alt="Automatik am Tablet mit Sonnenquote, Raumtemperaturen und Tagesverlauf" width="820" height="1180" loading="lazy">
+<img class="nur-dunkel" src="{{ '/assets/bilder/automatik-tablet-dunkel.webp' | relative_url }}" alt="Automatik am Tablet mit Sonnenquote, Raumtemperaturen und Tagesverlauf" width="820" height="1180" loading="lazy"></div>
       <div class="handy"><img class="nur-hell" src="{{ '/assets/bilder/steuerung-handy-hell.webp' | relative_url }}" alt="Steuerung am Handy: Raumtemperatur, Solltemperatur und Warmwasser" width="390" height="844" loading="lazy">
 <img class="nur-dunkel" src="{{ '/assets/bilder/steuerung-handy-dunkel.webp' | relative_url }}" alt="Steuerung am Handy: Raumtemperatur, Solltemperatur und Warmwasser" width="390" height="844" loading="lazy"></div>
     </div>

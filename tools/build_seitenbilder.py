@@ -1,4 +1,4 @@
-"""Bilder der Oberfläche für die Projektseite: Computer und Handy, hell und dunkel.
+"""Bilder der Oberfläche für die Projektseite: Computer, Tablet und Handy, hell und dunkel.
 
 Aufgenommen wird das echte Panel mit der Beispielanlage, wie in `build_panel_rundgang.py`.
 
@@ -20,7 +20,9 @@ from beispielanlage import KOMPONENTE, SPRACHEN, WURZEL
 import build_panel_rundgang as rundgang
 
 ZIEL = WURZEL / "docs" / "assets" / "bilder"
-GERAETE = {"computer": (1280, 800), "handy": (390, 844)}
+GERAETE = {"computer": (1280, 800), "tablet": (820, 1180), "handy": (390, 844)}
+# Nur diese beiden Breiten zeigen das Schaubild allein.
+SCHAUBILD = ("computer", "handy")
 PUFFER = {"de": "Puffer", "en": "Buffer"}
 HEIZKREIS = {"de": "Erdgeschoss", "en": "Ground floor"}
 # Das Schaubild steht ohne Karte auf der Fläche der Projektseite (`--flaeche` in heatnexus.css).
@@ -34,7 +36,7 @@ NUR_SCHAUBILD = """(karte, farbe) => {
 ANSICHTEN = {
     "uebersicht": ("computer",),
     "steuerung": ("handy",),
-    "automatik": ("computer", "handy"),
+    "automatik": ("computer", "tablet", "handy"),
     "wartung": ("handy",),
     "zeitprogramme": ("handy",),
 }
@@ -184,7 +186,7 @@ def main(sprache: str, nur: str | None) -> None:
             for ton in FLAECHE:
                 befund = wartung() if ansicht == "wartung" else None
                 (ordner / "index.html").write_text(seite(ton == "hell", befund), encoding="utf-8")
-                for geraet in GERAETE if ansicht == "uebersicht" else geraete:
+                for geraet in SCHAUBILD if ansicht == "uebersicht" else geraete:
                     for bild, roh in aufnehmen(browser, ordner, ansicht, geraet, ton).items():
                         speichern(roh, f"{bild}-{geraet}-{ton}.webp", sprache)
             print(f"geschrieben: {ansicht}")
