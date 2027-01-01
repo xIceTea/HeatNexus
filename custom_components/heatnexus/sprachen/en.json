@@ -2719,6 +2719,7 @@
   "Befüllgrad laut Steuerung": "Fuel level per controller",
   "Über die LON-Bridge liest HeatNexus nur. Verstellen lässt sich die Anlage am Bediengerät.": "HeatNexus only reads through the LON bridge. Settings are changed on the control unit.",
   "LON-Bridge nicht erreichbar": "LON bridge cannot be reached",
+  "Seite der LON-Bridge öffnen": "Open the LON bridge page",
   "Prüfe, ob die LON-Bridge Strom hat und im WLAN ist.": "Check that the LON bridge has power and is connected to Wi-Fi.",
   "Sender der LON-Bridge ist aus": "LON bridge transmitter is off",
   "Schalte ihn auf der Seite der LON-Bridge ein.": "Switch it on on the LON bridge page.",

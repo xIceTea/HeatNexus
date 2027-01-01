@@ -59,4 +59,10 @@ def test_der_ausfall_nennt_ursache_und_naechsten_schritt(ansicht):
     titel, rat = ansicht["ausfall"]["lon_sender_aus"]
     assert titel == "Sender der LON-Bridge ist aus" and "Seite der LON-Bridge" in rat
     assert "Reparaturen" in ansicht["ausfall"]["lon_abgelehnt"][1]
+    assert ansicht["link"] == {
+        "lon_sender_aus": True,
+        "lon_abgelehnt": True,
+        "lon_keine_antwort": False,
+        "anmeldung": False,
+    }
     assert ansicht["ausfall"]["anmeldung"][0] == "Passwort abgelehnt"

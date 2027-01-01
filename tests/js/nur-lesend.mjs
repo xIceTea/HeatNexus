@@ -75,9 +75,12 @@ const ergebnis = { ausfall: {} };
   ergebnis.oben = { klasse: String(erste.className), griffe: erste.querySelectorAll("button").length };
 }
 for (const name of ["steuerung", "zeitprogramme", "automatik"]) ergebnis[name] = { lesend: reiter(name, true), bedienbar: reiter(name, false) };
-for (const grund of ["lon_sender_aus", "lon_abgelehnt", "anmeldung"]) {
+for (const grund of ["lon_sender_aus", "lon_abgelehnt", "lon_keine_antwort", "anmeldung"]) {
   const panel = element(true, grund);
   const ausfall = panel._ausfall(panel._daten.anlagen[0]);
+  const link = panel._bridgeLink({ ...panel._daten.anlagen[0], bridge_seite: "http://bridge.test" });
+  panel._bindungen.forEach((binden) => binden());
+  ergebnis.link = { ...ergebnis.link, [grund]: !link.hidden };
   ergebnis.ausfall[grund] = [panel._ausfallTitel(ausfall, "Sonst"), panel._ausfallSatz(ausfall, "Seit {zeit}", "Ohne")];
 }
 console.log(JSON.stringify(ergebnis));

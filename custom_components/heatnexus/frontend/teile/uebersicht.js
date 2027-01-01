@@ -637,6 +637,8 @@ export const UebersichtMixin = (Basis) =>
     const neben = document.createElement("div");
     neben.className = "neben";
     mitte.append(symbol, haupt, neben);
+    const bridge = this._bridgeLink(anlage);
+    if (bridge) mitte.appendChild(bridge);
     karte.appendChild(mitte);
 
     eintraege.forEach((eintrag) => {

@@ -180,6 +180,7 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
                 hass, eintrag.entry_id, coordinator.client.host
             )
             lage["nur_lesend"] = getattr(coordinator.client, "nur_lesend", False)
+            lage["bridge_seite"] = geraet.configuration_url if lage["nur_lesend"] else None
             lage["liest_ein"] = host in (daten.get("einlesen_offen") or ()) and host in (
                 daten.get("ersteinlesen") or ()
             )
@@ -267,6 +268,7 @@ def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None)
     """Hinter einer LON-Bridge lässt sich an der Heizung nichts stellen; was nur dazu dient, entfällt."""
     nutzdaten["nur_lesend"] = bool(lage and lage["nur_lesend"])
     if nutzdaten["nur_lesend"]:
+        nutzdaten["bridge_seite"] = lage["bridge_seite"]
         nutzdaten["schnellzugriff"] = nutzdaten["schnellzugriff_ruhend"] = []
         steuerung = nutzdaten["steuerung"]
         steuerung |= {"lagerraum": None, "lagerraum_weitere": []}

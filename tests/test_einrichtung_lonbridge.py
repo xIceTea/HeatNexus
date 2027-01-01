@@ -630,7 +630,7 @@ async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, 
     from custom_components.heatnexus.panel import panel_daten
 
     (anlage,) = panel_daten(hass)["anlagen"]
-    assert anlage["nur_lesend"] is True
+    assert anlage["nur_lesend"] is True and anlage["bridge_seite"] == "http://127.0.0.1"
     assert anlage["schnellzugriff"] == anlage["schnellzugriff_ruhend"] == []
     assert anlage["steuerung"]["lagerraum"] is None and anlage["steuerung"]["heizkreise"]
     assert {k["schluessel"] for k in anlage["steuerung"]["kessel"]} <= {"fuel_selected"}
