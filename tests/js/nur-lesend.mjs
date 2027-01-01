@@ -74,6 +74,20 @@ const ergebnis = { ausfall: {} };
   const [erste] = panel._inhalt(panel._daten.anlagen[0]).children;
   ergebnis.oben = { klasse: String(erste.className), griffe: erste.querySelectorAll("button").length };
 }
+{
+  // Das laufende Programm rückt nach vorn, aber nie vor die Zeile.
+  const panel = element(true);
+  panel._reiter = "zeitprogramme";
+  panel._hass.states = { ...panel._hass.states, "select.wahl": { state: "Heizprogramm 1", attributes: { options: ["Heizprogramm 1"] } } };
+  const [programm] = panel._daten.anlagen[0].zeitprogramme;
+  panel._daten.anlagen[0].zeitprogramme = [
+    { ...programm, teil: "Ruhend", anlagenteil: "Ruhend", wirkung: { ...programm.wirkung, muster: "programm 2" } },
+    { ...programm, wirkung: { ...programm.wirkung, muster: "programm 1" } },
+  ];
+  const raster = panel._inhalt(panel._daten.anlagen[0]);
+  panel._bindungen.forEach((binden) => binden());
+  ergebnis.laufend = raster.children.map((karte) => (String(karte.className).includes("nur-lesend") ? "zeile" : karte.dataset.kartenkennung));
+}
 for (const name of ["steuerung", "zeitprogramme", "automatik"]) ergebnis[name] = { lesend: reiter(name, true), bedienbar: reiter(name, false) };
 for (const grund of ["lon_sender_aus", "lon_abgelehnt", "lon_keine_antwort", "anmeldung"]) {
   const panel = element(true, grund);

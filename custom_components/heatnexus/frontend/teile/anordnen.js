@@ -176,7 +176,7 @@ export const AnordnenMixin = (Basis) =>
     const geordnet = nachArt ? nachArtOrdnen(folge) : folge;
     const reihenfolge = geordnet.filter((kennung) => !fest(kennung));
     folge.filter(fest).forEach((kennung) => {
-      jeKennung.get(kennung).knoten.classList.add("voll");
+      jeKennung.get(kennung).knoten.classList.add("voll", "fest");
       raster.appendChild(jeKennung.get(kennung).knoten);
     });
     const gelegt = [];

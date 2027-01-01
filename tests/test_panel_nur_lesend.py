@@ -45,6 +45,10 @@ def test_die_zeile_steht_immer_oben_und_laesst_sich_nicht_verschieben(ansicht):
     assert "nur-lesend" in ansicht["oben"]["klasse"] and ansicht["oben"]["griffe"] == 0
 
 
+def test_das_laufende_programm_rueckt_nicht_vor_die_zeile(ansicht):
+    assert ansicht["laufend"] == ["zeile", "a|zeitprogramme:Kreis", "a|zeitprogramme:Ruhend"]
+
+
 def test_zeitprogramme_lassen_sich_nur_ansehen_und_benennen(ansicht):
     assert "Aktivieren" in ansicht["zeitprogramme"]["bedienbar"]["text"]
     lesend = ansicht["zeitprogramme"]["lesend"]

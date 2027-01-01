@@ -151,8 +151,10 @@ export const ZeitprogrammeMixin = (Basis) =>
     const raster = knoten.length && knoten[0].closest ? knoten[0].closest(".raster") : null;
     if (!raster || this._gezogen) return;
     if (!RASTERFOLGE.has(raster)) RASTERFOLGE.set(raster, [...raster.children]);
+    const fest = (kind) => kind.classList.contains("fest");
     const laeuft = (kind) => [kind, ...kind.querySelectorAll(".zp-karte")].some((k) => k.classList.contains("aktiv"));
-    const soll = aktiveZuerst(RASTERFOLGE.get(raster), laeuft);
+    const folge = RASTERFOLGE.get(raster);
+    const soll = [...folge.filter(fest), ...aktiveZuerst(folge.filter((kind) => !fest(kind)), laeuft)];
     if (!soll.some((kind, stelle) => raster.children[stelle] !== kind)) return;
     // Umgehängte Knoten verlieren den Fokus; wer per Tastatur in einer Karte stand, bleibt dort.
     const fokus = this.shadowRoot.activeElement;
