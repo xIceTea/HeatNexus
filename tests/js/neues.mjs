@@ -129,7 +129,10 @@ async function panel(stand, { admin = true, speichern = () => ({ folge: "sofort"
 {
   const zeile = (s) => s.baum.querySelector(".erster-start-laedt");
   const s = await panel(antwort({ start: "liest_ein" }));
-  pruefen(zeile(s) && zeile(s).textContent === "HeatNexus liest die Anlage ein …" && !s.karte(), "Einlesen: die Übersicht sagt es", null);
+  pruefen(zeile(s) && zeile(s).textContent.startsWith("HeatNexus liest die Anlage ein.") && !s.karte(), "Einlesen: die Übersicht sagt es", null);
+  const anlage = { liest_ein: true, stoerungen: [] };
+  pruefen(s.element._stoerungsstufe(anlage) === "liest", "Einlesen: noch kein „Anlage in Ordnung“", null);
+  pruefen(s.element._stoerungsstufe({ stoerungen: [] }) === "ok", "Einlesen: eine fertige Anlage bleibt in Ordnung", null);
   await s.ablaufen();
   pruefen(Boolean(zeile(s)) && s.abstand.every((ms) => ms === 10000), "Einlesen: fragt im vorhandenen Abstand nach", s.abstand);
   s.gerufen.length = 0;

@@ -47,6 +47,10 @@ export const STUFEN = {
     symbol: "mdi:shield-off-outline", farbe: "", haupt: "Kein Meldungsstand", neben: "Die Steuerung liefert gerade keine Meldungen.",
     abzeichen: "Kein Meldungsstand", abzeichenSymbol: "mdi:shield-off-outline",
   },
+  liest: {
+    symbol: "mdi:progress-download", farbe: "info-farbe", haupt: "Wird eingelesen", neben: "Meldungen erscheinen, sobald alle Geräte gelesen sind.",
+    abzeichen: "Wird eingelesen", abzeichenSymbol: "mdi:progress-download",
+  },
   info: {
     symbol: "mdi:information-outline", farbe: "info-farbe", haupt: "Info-Meldung anliegend",
     neben: "Nur zur Information, du musst nichts tun.",
@@ -204,7 +208,7 @@ export const UebersichtMixin = (Basis) =>
     this._bindungen.push(() => {
       const stufe = this._stoerungsstufe(anlage);
       const zustand = kesselzustand(anlage.kesselzustand, (kennung) => this._zustand(kennung));
-      const farbe = stufe === "unbekannt" ? "fehler" : stufe;
+      const farbe = { unbekannt: "fehler", liest: "info" }[stufe] || stufe;
       for (const name of ["info", "fehler", "alarm"]) abzeichen.classList.toggle(name, farbe === name);
       abzeichen.lastChild.textContent = this._t(STUFEN[stufe].abzeichen);
       abzeichen.firstChild.setAttribute("icon", STUFEN[stufe].abzeichenSymbol);

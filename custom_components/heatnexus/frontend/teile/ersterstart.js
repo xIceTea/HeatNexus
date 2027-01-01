@@ -47,6 +47,11 @@ export const ErsterStartMixin = (Basis) =>
       return ((this._neues && this._neues.eintraege) || []).some((eintrag) => eintrag.erster_start === "liest_ein");
     }
 
+    /** Ob diese Anlage gerade zum ersten Mal eingelesen wird; was fehlt, ist dann noch keine gute Nachricht. */
+    _liestErstmals(anlage) {
+      return Boolean(anlage && anlage.liest_ein) && this._ersterStartLiest();
+    }
+
     /** Je Eintrag eine Karte in voller Breite, davor die Zeile zum laufenden Einlesen; beim Anordnen und in den anderen Reitern keine. */
     _ersterStartKarten() {
       if (this._reiter !== "uebersicht" || this._anordnen || !this._abrufDarf()) return [];
@@ -56,8 +61,8 @@ export const ErsterStartMixin = (Basis) =>
     }
 
     _ersterStartLadezeile() {
-      const zeile = this._hinweisKnoten(this._t("HeatNexus liest die Anlage ein …"));
-      zeile.classList.add("erster-start-laedt");
+      const zeile = knoten("div", "es-streifen erster-start-laedt");
+      zeile.append(knoten("span", "es-dreher"), knoten("span", "", this._t("HeatNexus liest die Anlage ein. Das dauert meist bis zu zwei Minuten, bei älteren Steuerungen auch länger.")));
       zeile.setAttribute("role", "status");
       return zeile;
     }

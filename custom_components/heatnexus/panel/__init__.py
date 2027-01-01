@@ -180,6 +180,9 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
                 hass, eintrag.entry_id, coordinator.client.host
             )
             lage["nur_lesend"] = getattr(coordinator.client, "nur_lesend", False)
+            lage["liest_ein"] = host in (daten.get("einlesen_offen") or ()) and host in (
+                daten.get("ersteinlesen") or ()
+            )
             je_anlage[geraet.id] = lage
     return je_anlage
 
@@ -267,7 +270,7 @@ def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None)
         nutzdaten["schnellzugriff"] = nutzdaten["schnellzugriff_ruhend"] = []
         steuerung = nutzdaten["steuerung"]
         steuerung |= {"lagerraum": None, "lagerraum_weitere": []}
-        steuerung["kessel"] = [k for k in steuerung["kessel"] if k["entity"].startswith("select.")]
+        steuerung["kessel"] = [k for k in steuerung["kessel"] if k["schluessel"] == "fuel_selected"]
         nutzdaten["wartung"]["tasten"] = []
         for programm in nutzdaten["zeitprogramme"]:
             programm["nur_lesend"] = True
@@ -306,6 +309,7 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
         _nur_lesen_eintragen(nutzdaten, abruf.get(anlage.get("id")))
+        nutzdaten["liest_ein"] = (abruf.get(anlage.get("id")) or {}).get("liest_ein", False)
         _rechte_eintragen(benutzer, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
