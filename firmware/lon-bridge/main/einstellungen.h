@@ -31,4 +31,6 @@ bool einstellungen_sender_setzen(sender_stand s);
 const char *einstellungen_board(void);
 bool einstellungen_board_setzen(const char *kennung);
 
+/* Das Passwort, das nach dem Löschen gilt. Ohne diesen Aufruf entsteht es erst beim nächsten Start. */
+const char *einstellungen_naechstes_passwort(void);
 void einstellungen_loeschen(void);

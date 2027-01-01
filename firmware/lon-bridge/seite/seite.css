@@ -9,9 +9,9 @@ section{background:var(--karte);border-radius:16px;padding:16px;margin-bottom:12
 
 /* Felder und Tasten */
 input,select,button{font:inherit;width:100%;min-height:46px;border-radius:10px;padding:8px 14px;color:inherit}
-input,select{font-size:16px;border:1px solid var(--linie);background:var(--flaeche)}
+input,select{font-size:16px;border:1px solid color-mix(in srgb,var(--leise) 75%,var(--karte));background:var(--flaeche)}
 button{border:0;background:var(--flaeche);font-weight:600;cursor:pointer}button:hover{background:var(--linie)}
-button.haupt{background:var(--akzent);color:var(--auf)}
+button.haupt{background:var(--akzent);color:var(--auf)}button.gefahr{background:var(--fehler)}
 button.leicht{background:none;color:var(--akzent)}button.leicht:hover{background:var(--flaeche)}
 form>button.leicht{margin-top:4px}
 button:disabled{opacity:.38;cursor:default}
@@ -37,7 +37,7 @@ form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidd
 /* Betrieb */
 #lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;--ton:var(--leise)}
 #heizung-nutzen{margin-top:8px}
-#lage a,#heizung-lage a{display:inline-block;margin-top:6px;color:var(--akzent)}
+.verweis{display:inline-block;margin-top:6px;color:var(--akzent)}
 #lage>button{grid-column:1/-1;margin-top:10px}
 .punkt{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--ton);background:color-mix(in srgb,var(--ton) 14%,transparent)}
 ul{list-style:none;margin:8px 0 0;padding:0}li,dl>div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--flaeche)}li:first-child,dl>div:first-child{border-top:0}
@@ -48,10 +48,12 @@ details+details{border-top:1px solid var(--flaeche)}
 summary{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;list-style:none;font-weight:600}summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 3px 0 0;border:solid var(--leise);border-width:0 2px 2px 0;transform:rotate(45deg)}
 [open]>summary::after{margin-top:4px;transform:rotate(225deg)}
+.weg .wert{opacity:.38}
 .wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right;overflow-wrap:anywhere}summary:not(:has(.wert))::after{margin-left:auto}
 details[open]{padding-bottom:16px}details>*+*{margin-top:12px}details>summary+*{margin-top:0}
 .ohne-wlan .nach-wlan{display:none}
 .ohne-wlan .nach-wlan+details:not(.nach-wlan){border-top:0}
+#zurueckgesetzt>*+*{margin-top:8px}#zugangsdaten dd{user-select:all;overflow-wrap:anywhere}
 dl{margin:0;font-variant-numeric:tabular-nums}dd{margin:0;text-align:right;font-weight:600}
 #werk{background:none;color:var(--fehler);margin:12px 0 24px}#werk:hover{background:var(--flaeche)}
 

@@ -50,11 +50,17 @@ void antwort_starten(void)
 /* Erst antworten, dann neu starten; läuft der Zeitgeber schon, bleibt es dabei. */
 esp_err_t antwort_fertig(httpd_req_t *r, antwort_danach danach)
 {
-    s_werk = s_werk || danach == MIT_WERKSZUSTAND;
     if (danach != OHNE_NEUSTART) {
         esp_timer_start_once(s_neustart, NEUSTART_US);
     }
     return httpd_resp_sendstr(r, "ok");
+}
+
+esp_err_t antwort_werkszustand(httpd_req_t *r, cJSON *j)
+{
+    s_werk = true;
+    esp_timer_start_once(s_neustart, NEUSTART_US);
+    return antwort_json(r, j);
 }
 
 esp_err_t antwort_ungueltig(httpd_req_t *r, const char *warum)

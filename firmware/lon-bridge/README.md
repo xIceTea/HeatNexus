@@ -23,10 +23,10 @@ Die Webseite führt durch WLAN, Heizung und Kopplung. Sobald HeatNexus einmal ve
 | Auf der Webseite | Wirkung |
 |---|---|
 | Sender | ein- und ausschalten; beim ersten Mal hört die Bridge zehn Minuten nur mit |
-| Diagnose laden | Textdatei für die Fehlersuche, ohne Passwörter, WLAN-Name und Seriennummern |
-| Sichern, Wiederherstellen | Einstellungen als Datei; auf Wunsch mit Passwörtern für ein Ersatzgerät. Sie sind verschlüsselt; zum Wiederherstellen ist das Passwort nötig, das beim Sichern galt |
+| Diagnose | Textdatei für die Fehlersuche, ohne Passwörter, WLAN-Name und Seriennummern |
+| Sicherung | Einstellungen als Datei, auf Wunsch ohne Passwörter. Ein Ersatzgerät braucht sie. Sie sind verschlüsselt; zum Wiederherstellen ist das Passwort nötig, das beim Sichern galt |
 | Passwort | 12 bis 63 Zeichen ohne Umlaute, gilt für Webseite, eigenes WLAN und HeatNexus |
-| Zurücksetzen | löscht alle Einstellungen; am ESP32-Board geht das auch mit der Taste BOOT, zehn Sekunden gedrückt |
+| Zurücksetzen | löscht alle Einstellungen und zeigt das neue Passwort an. Am ESP32-Board geht das auch mit der Taste BOOT, zehn Sekunden gedrückt; das neue Passwort steht dann nur am USB-Anschluss |
 
 Am ESP32-Board zeigt eine Leuchte an GPIO 2 den Zustand. Viele Boards haben sie schon, sonst genügt eine Leuchtdiode mit 1 kΩ nach Masse.
 

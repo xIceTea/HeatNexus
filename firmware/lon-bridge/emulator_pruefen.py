@@ -143,8 +143,9 @@ class Bridge:
     def stand(self) -> dict:
         return json.loads(self.rufen("/api/stand")[1])
 
-    def board(self, kennung: str) -> int:
-        return self.rufen("/api/board", json.dumps({"kennung": kennung}).encode())[0]
+    def board(self, kennung: str, erwartet: int = 200) -> None:
+        antwort = self.rufen("/api/board", json.dumps({"kennung": kennung}).encode())
+        assert antwort[0] == erwartet, antwort
 
     def warten_auf_seite(self, frist: float = 60) -> None:
         ende = time.monotonic() + frist
@@ -279,8 +280,8 @@ def erster_start(bau: Path, ordner: Path) -> None:
         assert b.rufen("/api/sender", ein)[0] == 200
         assert zwei.fragen("SCAN") == "ERR TXOFF"
         assert (b.stand()["sender"], b.stand()["rahmen"]) == ("aus", 0)
-        assert b.board("anderes") == 400
-        assert b.board("devkit") == 200
+        b.board("anderes", 400)
+        b.board("devkit")
         assert b.stand()["board"] == "devkit"
         assert b.stand()["sender"] == "aus", "Einschalten bleibt ein eigener Schritt"
         assert b.rufen("/api/sender", ein)[0] == 200
@@ -382,7 +383,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         # Ein neues Passwort gilt nach dem Neustart für alles.
         for falsch in ("zukurz", "x" * 64, "mit Umlaut ä 123", None):
             assert senden("passwort", neu=falsch) == 400, falsch
-        assert b.board("devkit") == 200
+        b.board("devkit")
         assert senden("sender", ein=True) == 200
         assert senden("passwort", neu="neuesPasswort2") == 200
         b.neu_gestartet()
@@ -402,9 +403,14 @@ def einrichten(bau: Path, ordner: Path) -> None:
         assert not b.stand()["gekoppelt"], "Der Sender ist noch nicht frei"
 
         # Zurücksetzen, dann die Sicherung einspielen: wie ein Ersatzgerät.
-        assert b.rufen("/api/zuruecksetzen", b"")[0] == 200
+        danach = json.loads(b.rufen("/api/zuruecksetzen", b"")[1])
         b.neu_gestartet()
         neu = b.passwort
+        assert danach == {
+            "wlan": "heatnexus-lon-qemu",
+            "passwort": neu,
+            "adresse": "http://192.0.2.1",
+        }
         assert neu != "neuesPasswort2"
         stand = b.stand()
         assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False)
@@ -434,7 +440,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
         stand = b.stand()
         assert (stand["sender"], stand["wlan"]["eingerichtet"]) == ("aus", False), "Nichts halb"
         assert stand["board"] == "", "Das Ersatzgerät kann ein anderes Board sein"
-        assert b.board("devkit") == 200
+        b.board("devkit")
         daten = {"sicherung": inhalt | {"kuenftig": 1}, "passwort": "neuesPasswort2"}
         assert senden("wiederherstellen", **daten) == 200
         b.neu_gestartet()
@@ -600,7 +606,7 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert b.passwort == PASSWORT
         leitung, _ = b.anmelden()
         assert (b.stand()["sender"], b.stand()["board"]) == ("aus", "")
-        assert b.board("devkit") == 200
+        b.board("devkit")
         assert b.rufen("/api/sender", b'{"ein":true}')[0] == 200
         assert leitung.fragen("SCAN") == "ERR WAIT"
         ende = time.monotonic() + 90
@@ -627,7 +633,7 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert "02A4C6E8003C" not in diagnose, "Seriennummern nicht"
 
         # Ein anderes Board gilt nach dem Neustart, und der Sender ist dann aus.
-        assert b.board("core2") == 200
+        b.board("core2")
         b.neu_gestartet()
         stand = b.stand()
         assert (stand["board"], stand["sender"], stand["gekoppelt"]) == ("core2", "aus", True)
@@ -637,7 +643,9 @@ def am_bus(bau: Path, ordner: Path) -> None:
 
 def main() -> int:
     bau = Path(sys.argv[1]).resolve()
-    with tempfile.TemporaryDirectory() as ordner, ThreadPoolExecutor() as nebeneinander:
+    # Ein Emulator braucht zwei Kerne; mit weniger laufen die Fristen der Firmware ab.
+    zugleich = max(1, (os.cpu_count() or 2) // 2)
+    with tempfile.TemporaryDirectory() as ordner, ThreadPoolExecutor(zugleich) as nebeneinander:
         laeufe = []
         for pruefung in (erster_start, einrichten, am_usb, strom_weg, gedraenge, am_bus):
             eigener = Path(ordner) / pruefung.__name__

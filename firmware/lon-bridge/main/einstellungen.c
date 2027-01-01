@@ -10,20 +10,25 @@
 enum { PASSWORT_LAENGE = 12, BOARD_MAX = 16 };
 
 static nvs_handle_t s_nvs;
-static char s_passwort[PASSWORT_MAX + 1];
+static char s_passwort[PASSWORT_MAX + 1], s_naechstes[PASSWORT_LAENGE + 1];
 static uint32_t s_starts;
 
-static void passwort_erzeugen(void)
+static void passwort_wuerfeln(char *ziel)
 {
     /* Ohne Zeichen, die sich beim Abtippen verwechseln lassen; 32 Stück, damit keines häufiger ist. */
     static const char ZEICHEN[] = "abcdefghijkmnpqrstuvwxyz23456789";
     _Static_assert(sizeof ZEICHEN == 33, "32 Zeichen");
+    for (int i = 0; i < PASSWORT_LAENGE; i++) {
+        ziel[i] = ZEICHEN[esp_random() % 32];
+    }
+    ziel[PASSWORT_LAENGE] = 0;
+}
+
+static void passwort_erzeugen(void)
+{
     /* Vor dem Start des WLANs liefert der Zufallsgenerator sonst vorhersagbare Werte. */
     bootloader_random_enable();
-    memset(s_passwort, 0, sizeof s_passwort);
-    for (int i = 0; i < PASSWORT_LAENGE; i++) {
-        s_passwort[i] = ZEICHEN[esp_random() % 32];
-    }
+    passwort_wuerfeln(s_passwort);
     bootloader_random_disable();
     ESP_ERROR_CHECK(nvs_set_str(s_nvs, "passwort", s_passwort));
     ESP_ERROR_CHECK(nvs_commit(s_nvs));
@@ -127,8 +132,19 @@ bool einstellungen_board_setzen(const char *kennung)
     return nvs_set_str(s_nvs, "board", kennung) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
 }
 
+const char *einstellungen_naechstes_passwort(void)
+{
+    if (!s_naechstes[0]) {
+        passwort_wuerfeln(s_naechstes);
+    }
+    return s_naechstes;
+}
+
 void einstellungen_loeschen(void)
 {
     ESP_ERROR_CHECK(nvs_erase_all(s_nvs));
+    if (s_naechstes[0]) {
+        ESP_ERROR_CHECK(nvs_set_str(s_nvs, "passwort", s_naechstes));
+    }
     ESP_ERROR_CHECK(nvs_commit(s_nvs));
 }
