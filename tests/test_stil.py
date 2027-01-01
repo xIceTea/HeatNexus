@@ -244,6 +244,8 @@ AKZENT_ERLAUBT = {
     ".taste.an",
     ".eb-oeffnen",
     ".ab-link",
+    ".es-lonhilfe > a",
+    ".es-lonseite",
     ".es-tun ha-icon",
     ".hilfe-kachel ha-icon",
     # Laufendes
