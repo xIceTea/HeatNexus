@@ -31,6 +31,15 @@ const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüf
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
 const KEIN_GERAET = [ACHTUNG, t("Kein Gerät gefunden"), t("Auf der Seite der Bridge „Suchen“ wählen.")];
 
+/** Seiten und Abschnitte der Anleitung in der englischen Fassung. */
+const ENGLISCH = {
+  "": "",
+  einstellungen: "settings",
+  fehlersuche: "troubleshooting",
+  "fehlersuche#installation-und-wlan": "troubleshooting#installation-and-wi-fi",
+  "fehlersuche#am-lon-bus": "troubleshooting#on-the-lon-bus",
+};
+
 /** Was die Zeile einer Bridge zeigt; ohne Antwort auf `lon_stand` gilt der Zustand der Steuerung. */
 function lageVon(steuerung, stand) {
   if (stand && !stand.erreichbar) return WEG;
@@ -96,20 +105,23 @@ export const LonMenueMixin = (Basis) =>
 
     _lonZeilen(bridges) {
       const je = (this._es.lon && this._es.lon.stand.bridges) || {};
+      let hilfe = "fehlersuche";
       const zeilen = bridges.flatMap((steuerung) => {
         const stand = je[steuerung.adresse];
-        return [this._lonBridgezeile(steuerung, stand), ...this._lonUpdatezeilen(stand)];
+        const lage = lageVon(steuerung, stand);
+        if (lage === WEG) hilfe = "fehlersuche#installation-und-wlan";
+        else if (lage[0] === ACHTUNG || lage[0] === STOERUNG) hilfe = "fehlersuche#am-lon-bus";
+        return [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(stand)];
       });
       const hilfen = knoten("div", "es-zeile es-lonhilfe");
       hilfen.append(
         this._lonVerweis(knoten("a", "", this._t("Einstellungen und Sicherung")), this._lonHilfe("einstellungen")),
-        this._lonVerweis(knoten("a", "", this._t("Fehlersuche")), this._lonHilfe("fehlersuche"))
+        this._lonVerweis(knoten("a", "", this._t("Fehlersuche")), this._lonHilfe(hilfe))
       );
       return [...zeilen, hilfen];
     }
 
-    _lonBridgezeile(steuerung, stand) {
-      const [farbe, wort, rat] = lageVon(steuerung, stand);
+    _lonBridgezeile(steuerung, stand, [farbe, wort, rat]) {
       const lage = knoten("div", "es-unter");
       lage.appendChild(knoten("span", `es-lonlage ${farbe}`, this._t(wort)));
       if (farbe === GUT && stand) {
@@ -160,8 +172,7 @@ export const LonMenueMixin = (Basis) =>
 
     _lonHilfe(seite) {
       const deutsch = this._panelSprache().startsWith("de");
-      const englisch = { "": "", einstellungen: "settings", fehlersuche: "troubleshooting" };
-      return SEITE + (deutsch ? seite : `en/${englisch[seite]}`);
+      return SEITE + (deutsch ? seite : `en/${ENGLISCH[seite]}`);
     }
 
     _lonVerweis(verweis, adresse) {

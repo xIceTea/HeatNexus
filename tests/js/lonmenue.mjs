@@ -99,7 +99,8 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });
-  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden"), fall, s.text());
+  const marke = { ...Object.fromEntries(["off", "silent", "fault"].map((k) => [k, "#am-lon-bus"])), on: zustand ? "" : "#am-lon-bus" }[stand.sender] ?? (stand.erreichbar === false ? "#installation-und-wlan" : "");
+  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().at(-1) === `${SEITE}fehlersuche${marke}`, fall, [s.text(), s.ziele()]);
 }
 {
   const gut = await seite({ bridge: true, fehler: true });
