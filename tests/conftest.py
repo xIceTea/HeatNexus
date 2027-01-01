@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import functools
 import importlib
 import importlib.util
 import json
+import linecache
 import logging
 import os
 from pathlib import Path
@@ -30,6 +32,9 @@ if importlib.util.find_spec("pytest_homeassistant") is not None:
         sys.modules[f"pytest_homeassistant_custom_component{_teil}"] = importlib.import_module(
             f"pytest_homeassistant{_teil}"
         )
+
+# Der Debug-Modus von asyncio sieht je Aufgabe nach, ob sich die Quelldateien geändert haben; einmal je Datei genügt.
+linecache.checkcache = functools.cache(linecache.checkcache)
 
 COMPONENT_DIR = Path(__file__).parent.parent / "custom_components" / "heatnexus"
 
