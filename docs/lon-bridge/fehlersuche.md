@@ -1,0 +1,52 @@
+---
+titel: Fehlersuche zur LON-Bridge
+beschreibung: Hilfe zu Installation, WLAN, LON-Bus und Home Assistant.
+lonbridge: true
+kennung: fehlersuche
+lang: de
+---
+
+# Fehlersuche
+
+## Installation und WLAN
+
+| Was du siehst | Was hilft |
+|---|---|
+| Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
+| Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
+| „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
+| Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
+| „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Im Router einschalten oder die Bridge näher heranrücken. |
+| „Keine Verbindung mit …“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
+| `heatnexus-lon-….local` lässt sich nicht öffnen | Die Adresse der Bridge im Router nachsehen und damit öffnen. |
+| „Die Stromversorgung war zu schwach“ | Anderes Netzteil oder kürzeres USB-Kabel nehmen. |
+
+## Am LON-Bus
+
+| Was du siehst | Was hilft |
+|---|---|
+| „Am Bus ist nichts zu hören“ | Anschluss von A, B und Masse prüfen. A und B können vertauscht sein. |
+| „Der LON-Bus läuft mit 78 kbit/s“ | An diesem Bus hört die Bridge nur mit. Werte liest sie dort nicht. |
+| „Ein anderes Gerät benutzt die Nummer der Bridge“ | Am Bus hängt ein Gerät mit der Nummer 127. Der Sender bleibt aus, damit sich beide nicht stören. |
+| „Beim Senden trat ein Fehler auf“ | Stromlos machen, Verdrahtung und Baustein prüfen, dann den Sender wieder einschalten. |
+| „Suchen“ lässt sich nicht anklicken | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
+| Es kommt etwas an, aber „Suchen“ findet kein Gerät | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
+
+## In Home Assistant
+
+| Was du siehst | Was hilft |
+|---|---|
+| Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
+| Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). |
+| Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
+
+## Leuchte am Board
+
+Die Bridge nutzt eine Leuchte an GPIO 2. Viele ESP32-Boards haben sie schon, der M5Stack Core2 nicht.
+
+| Leuchte | Bedeutung |
+|---|---|
+| blinkt einmal je Sekunde | wartet auf die Einrichtung des WLANs |
+| leuchtet fünf Sekunden | mit dem Heimnetz verbunden |
+| blinkt schnell | Störung am Bus, der Sender bleibt aus |
+| aus | normaler Betrieb oder kein Strom |

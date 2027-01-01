@@ -361,6 +361,59 @@ html:not(.js) .ton { display: none; }
 .highlight .o, .highlight .p { color: #9aa6b4; }
 .highlight .err { color: #ff8a70; }
 
+/* --- LON-Bridge ---------------------------------------------------------- */
+.boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 0 0 24px; }
+.board { display: flex; flex-direction: column; padding: 22px; border-radius: 18px; background: var(--flaeche); box-shadow: var(--schatten); }
+.aufsatz .board h3 { margin: 0 0 4px; }
+.aufsatz .board p { margin: 0 0 12px; font-size: 15px; }
+.aufsatz .board .board-lage { margin-bottom: 0; color: var(--leise); }
+.board esp-web-install-button { display: block; margin-top: auto; padding-top: 16px; font-size: 15px; color: var(--lese); }
+.board esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
+.board .taste { border: 0; cursor: pointer; font-family: inherit; }
+
+/* Zeile über der Überschrift, Ablauf auf der Übersicht, Taste zum nächsten Schritt */
+.aufsatz .schritt { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--leise); }
+.schritt + h1 { margin-top: 0; }
+@media (max-width: 860px) { .aufsatz > .schritt { margin-top: 32px; } }
+.aufsatz .ablauf { margin: 0; padding: 0; list-style: none; counter-reset: ablauf; }
+.ablauf li { margin: 0; border-top: 1px solid var(--linie); counter-increment: ablauf; }
+.ablauf a { position: relative; display: block; padding: 14px 0 14px 52px; color: var(--tinte); font-size: 17px; font-weight: 650; text-decoration: none; }
+.ablauf a::before {
+  content: counter(ablauf); position: absolute; left: 0; top: 18px; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-stark); font-size: 15px; line-height: 34px; text-align: center;
+}
+.ablauf a:hover { color: var(--verweis); }
+.ablauf span { display: block; font-size: 15px; font-weight: 400; color: var(--leise); }
+.aufsatz .naechster { margin: 48px 0 0; }
+.baum .sprache, .klappe .sprache { margin-top: 22px; border-left-color: transparent; }
+@media (max-width: 430px) { .naechster .taste { width: 100%; text-align: center; } }
+
+/* Zeichnungen aus `tools/build_lon_plan.py` */
+.zeichnung { margin: 8px 0 32px; }
+.lonplan { display: block; width: 100%; max-width: 520px; height: auto; font-family: var(--sans); }
+.lonplan text { fill: var(--tinte); font-size: 15px; font-weight: 600; }
+.lonplan .titel { font-size: 16px; font-weight: 700; }
+.lonplan .wert { font-size: 13.5px; fill: var(--text); }
+.lonplan .leise { fill: var(--leise); }
+.lonplan .teil { fill: var(--flaeche); stroke: var(--linie-stark); stroke-width: 1.5; }
+.lonplan .draht { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.lonplan .plus { stroke: var(--vorlauf); }
+.lonplan .masse { stroke: var(--leise); }
+.lonplan .busplus { stroke: var(--warm); }
+.lonplan .busminus { stroke: var(--kalt); }
+.lonplan .platte { stroke-width: 3; stroke: var(--tinte); }
+.lonplan .mass { stroke-width: 1.5; stroke: var(--leise); }
+.lonplan .pin { fill: var(--grund); stroke: var(--text); stroke-width: 2.5; }
+.lonplan .pin.plus { stroke: var(--vorlauf); }
+.lonplan .pin.masse, .lonplan .pin.frei { stroke: var(--leise); }
+.lonplan .pin.busplus { stroke: var(--warm); }
+.lonplan .pin.busminus { stroke: var(--kalt); }
+.lonplan .pin.frei { stroke-dasharray: 3 3; }
+.lonplan .bauteil { fill: var(--grund); stroke: var(--tinte); stroke-width: 2; }
+.lonplan .voll { fill: var(--tinte); stroke: none; }
+.lonplan .knoten { fill: var(--text); }
+.lonplan .grund { fill: var(--grund); }
+
 /* --- Fußzeile ----------------------------------------------------------- */
 .fuss {
   background: var(--grund-tief); border-top: 1px solid var(--linie);

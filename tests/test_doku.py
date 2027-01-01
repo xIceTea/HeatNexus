@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 import re
 
 import pytest
+import yaml
 
 from custom_components.heatnexus import geraete
 
@@ -128,7 +130,17 @@ def test_vorlagen_in_den_seiten_stehen_in_raw():
 
 
 LON = WURZEL / "docs" / "lon-bridge"
-LON_SEITEN = {"index.md": "en/index.md", "anleitung.md": "en/guide.md"}
+GLIEDERUNG = yaml.safe_load((WURZEL / "docs" / "_data" / "lon.yml").read_text(encoding="utf-8"))
+
+
+def _datei(pfad: str) -> str:
+    """Ein Pfad aus der Gliederung als Datei; der Ordner selbst heißt dort `index`."""
+    return f"{pfad}index.md" if pfad in ("", "en/") else f"{pfad}.md"
+
+
+LON_SEITEN = {
+    _datei(s["de"]["pfad"]): _datei(s["en"]["pfad"]) for g in GLIEDERUNG for s in g["seiten"]
+}
 
 
 def _lon(seite: str) -> str:
@@ -145,37 +157,49 @@ def test_beide_sprachen_der_lon_bridge_haben_denselben_aufbau(deutsch, englisch)
     assert aufbau(_lon(deutsch)) == aufbau(_lon(englisch))
 
 
+def test_jede_lon_seite_steht_in_der_gliederung():
+    """Eine Seite ohne Eintrag wäre über kein Menü erreichbar, ein Eintrag ohne Seite ein toter Verweis."""
+    vorhanden = {p.relative_to(LON).as_posix() for p in LON.rglob("*.md")}
+    assert vorhanden == {s for paar in LON_SEITEN.items() for s in paar}
+    for gruppe in GLIEDERUNG:
+        for eintrag in gruppe["seiten"]:
+            for sprache in ("de", "en"):
+                kopf = _lon(_datei(eintrag[sprache]["pfad"])).split("---")[1]
+                assert f"kennung: {eintrag['kennung']}\n" in kopf and f"lang: {sprache}\n" in kopf
+
+
 @pytest.mark.parametrize(
     ("seite", "satz"),
     [
-        (
-            s,
-            "noch an keiner Heizung erprobt"
-            if s in LON_SEITEN
-            else "not been tested on any heating system",
-        )
-        for paar in LON_SEITEN.items()
-        for s in paar
+        ("index.md", "noch an keiner Heizung erprobt"),
+        ("en/index.md", "not been tested on any heating system"),
+        ("bridge.md", "Keine fertige Bauanleitung und keine Kaufempfehlung"),
+        ("en/bridge.md", "Not a finished building guide and not a buying recommendation"),
     ],
 )
-def test_die_lon_seiten_nennen_dass_die_firmware_unerprobt_ist(seite, satz):
+def test_die_lon_seiten_nennen_was_unerprobt_ist(seite, satz):
     assert satz in _lon(seite)
 
 
 def test_verweise_zwischen_den_lon_seiten_treffen_eine_ueberschrift():
     """Anker entstehen aus den Überschriften; eine umbenannte ließe den Verweis ins Leere gehen."""
-    ziele = {"./": "index.md", "anleitung": "anleitung.md", "guide": "guide.md"}
-
-    def anker(text: str) -> set[str]:
-        return {
-            re.sub(r"[^\w -]", "", kopf.lower()).replace(" ", "-")
-            for kopf in re.findall(r"(?m)^#+ (.+)$", text)
-        } | set(re.findall(r"(?m)^#+ .+\n\{: #([\w-]+)\}$", text))
-
     for seite in [s for paar in LON_SEITEN.items() for s in paar]:
-        for ziel, marke in re.findall(r"\]\((\./|anleitung|guide)#([^)]+)\)", _lon(seite)):
-            datei = (LON / seite).parent / ziele[ziel]
-            assert marke in anker(datei.read_text(encoding="utf-8")), f"{seite}: {ziel}#{marke}"
+        for ziel, marke in re.findall(r"\]\(([\w-]+)(?:#([^)]+))?\)", _lon(seite)):
+            datei = (LON / seite).parent / f"{ziel}.md"
+            assert datei.is_file(), f"{seite}: {ziel}"
+            assert not marke or marke in _kennungen(datei.read_text(encoding="utf-8")), (
+                f"{seite}: {ziel}#{marke}"
+            )
+
+
+def test_die_zeichnungen_der_lon_bridge_sind_erzeugt():
+    spec = importlib.util.spec_from_file_location(
+        "build_lon_plan", WURZEL / "tools" / "build_lon_plan.py"
+    )
+    plan = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plan)
+    for name, inhalt in plan.dateien().items():
+        assert (plan.ZIEL / name).read_text(encoding="utf-8") == inhalt, name
 
 
 def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
@@ -183,6 +207,8 @@ def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
         WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
     ).read_text(encoding="utf-8")
     assert '"https://xicetea.github.io/HeatNexus/lon-bridge/"' in menue
+    nachschlagen = {s["de"]["pfad"]: s["en"]["pfad"] for s in GLIEDERUNG[1]["seiten"]}
+    assert all(f'{de}: "{en[3:]}"' in menue for de, en in nachschlagen.items())
     assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)
 
 

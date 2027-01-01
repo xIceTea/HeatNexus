@@ -1,0 +1,38 @@
+---
+titel: Bridge bauen
+beschreibung: Bauteile und Schaltung der LON-Bridge.
+lonbridge: true
+kennung: bridge
+lang: de
+---
+
+# Bridge bauen
+
+> **Keine fertige Bauanleitung und keine Kaufempfehlung.** Beide Aufbauten sind noch nicht an einer Heizung geprüft.
+> Die Masse der Bridge ist mit der Masse des Busses verbunden, eine galvanische Trennung gibt es nicht.
+
+## ESP32-Board
+
+{% include lon_aufbau.html %}
+
+| Bauteil | Anforderung |
+|---|---|
+| Board | ESP32 mit WROOM-32E und 4 MB Speicher, etwa das ESP32-DevKitC |
+| RS-485-Baustein | Für 3,3 V, DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
+| Kondensator | 1 µF, X7R, mindestens 16 V |
+| Widerstände | 1 kΩ und 22 kΩ |
+| Diode | 1N5817 |
+| Leitung zum Kessel | Drei Adern mit 0,6 mm², kürzer als 30 cm |
+| Strom | USB-Netzteil |
+
+Kondensator, Widerstände und Diode bilden eine Zeitabschaltung: Bleibt das Board hängen, nimmt sie den Sender vom Bus.
+Ein Widerstand von DE nach Plus würde sie außer Kraft setzen.
+
+## M5Stack Core2
+
+Die zweite Möglichkeit ist ein M5Stack Core2 mit COMMU-Modul. Er ist nur zum Ausprobieren gedacht, denn ihm fehlt die
+Zeitabschaltung.
+
+Mit dem Modul im Originalzustand kann die Bridge nur mithören. Lass den Sender dann ausgeschaltet, denn die Bridge
+erkennt den Umbau nicht von selbst. Zum Abfragen muss am SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19
+verbunden sein. Der Bildschirm bleibt dunkel.

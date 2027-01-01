@@ -30,6 +30,11 @@ festlegen:
 Alles andere hat eine Vorgabe und lässt sich später in den
 [Einstellungen](#einstellungen-im-panel) ändern.
 
+### Kessel ohne Netzwerkanschluss
+
+Ältere Kessel haben oft ein Bediengerät ohne Netzwerkanschluss. Viele davon haben stattdessen einen
+LON-Bus, den die [LON-Bridge](lon-bridge/) mitlesen soll. Sie ist noch an keiner Heizung erprobt.
+
 <a id="die-erste-minute"></a>
 
 HeatNexus legt zuerst einige Entitäten an und liest dann die Anlage im Hintergrund ein.
@@ -142,6 +147,8 @@ brauchst, kannst du dort ignorieren.
 - **Adresse oder Passwort ändern:** Geräte, Entitäten und Verlauf bleiben erhalten.
 - **Steuerung entfernen:** HeatNexus entfernt dabei auch die Geräte und Entitäten dieser
   Steuerung.
+- **LON-Bridge:** Der Schalter öffnet den Weg zur [LON-Bridge](lon-bridge/). Ist eine gekoppelt,
+  steht dort ihr Zustand.
 - **Sondereinstellungen:** Beginnt ein Gesamtzähler nach einer Reparatur wieder bei
   null, lässt sich hier der alte Stand nachtragen, etwa bei Betriebsstunden und
   Brennerstarts. Das geschieht auf eigene Gefahr: Der neue Stand steht dauerhaft in der

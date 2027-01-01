@@ -1,0 +1,5 @@
+{::nomarkdown}
+<ol class="ablauf">
+{% for s in site.data.lon[0].seiten %}{% if s.schritt %}{% assign hier = s[page.lang] %}<li><a href="{{ hier.pfad | prepend: '/lon-bridge/' | relative_url }}">{{ hier.titel }}<span>{{ hier.text }}</span></a></li>
+{% endif %}{% endfor %}</ol>
+{:/nomarkdown}

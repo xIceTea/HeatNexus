@@ -21,6 +21,7 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
   {% assign browser = 'Dieser Browser kann keine Firmware aufspielen. Öffne die Seite am Computer in Chrome, Edge oder Firefox.' %}
   {% assign ohne = 'Schalte JavaScript ein, um die Firmware hier aufzuspielen.' %}
 {% endif %}
+{::nomarkdown}
 <div class="boards" data-werkzeug="{{ '/assets/esp-web-tools/install-button.js' | relative_url }}" data-fehlt="{{ fehlt }}" data-netz="{{ netz }}">
   <div class="board" data-manifest="{{ '/lon-bridge/firmware/manifest-bridge.json' | relative_url }}">
     <h3>ESP32-Board</h3>
@@ -43,3 +44,4 @@ Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
     </esp-web-install-button>
   </div>
 </div>
+{:/nomarkdown}

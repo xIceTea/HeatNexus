@@ -10,7 +10,9 @@ das von Windhager Connect. Ab Werk ist es `123`. Kennst du es nicht, hilft
 **„Keine Antwort von …“:** Öffne `http://192.0.2.10` mit der IP-Adresse deiner
 Anlage im Browser. Erscheint die Weboberfläche von InfoWIN Touch oder InfoWIN Plus
 nicht, prüfe zuerst das Netzwerk. Meist hängt die Steuerung in einem anderen
-Netzsegment, oder das Netzwerkmodul ist nicht freigeschaltet.
+Netzsegment, oder das Netzwerkmodul ist nicht freigeschaltet. Hat das
+Bediengerät gar keinen Netzwerkanschluss, hilft vielleicht die [LON-Bridge](lon-bridge/). Sie ist noch
+an keiner Heizung erprobt.
 
 **„Einrichtungsfehler, wird erneut versucht“:** Der erste Durchlauf liest die Anlage
 ein und kann bis zu vier Minuten dauern. Bricht er ab, versucht Home Assistant es

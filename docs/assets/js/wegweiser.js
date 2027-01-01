@@ -8,7 +8,7 @@
   // Die Wahl liegt im Browser. Ist der Speicher gesperrt, gilt sie bis zum Neuladen.
   var tonTaste = document.querySelector(".ton");
   function tonBeschriften(ton) {
-    tonTaste.setAttribute("aria-label", ton === "hell" ? "Dunkle Darstellung einschalten" : "Helle Darstellung einschalten");
+    tonTaste.setAttribute("aria-label", ton === "hell" ? tonTaste.dataset.dunkel || "Dunkle Darstellung einschalten" : tonTaste.dataset.hell || "Helle Darstellung einschalten");
   }
   if (tonTaste) {
     tonBeschriften(wurzel.dataset.theme);
