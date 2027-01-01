@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -183,6 +184,43 @@ async def test_eine_anlage_hinter_der_lon_bridge_ist_gekennzeichnet(hass, hass_w
     hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
 
     assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is True
+
+
+async def test_lon_stand_nennt_jede_bridge_und_die_gefundenen(hass, hass_ws_client, monkeypatch):
+    """Die Karte fragt erst beim Öffnen; eine nicht geladene Bridge gilt als nicht erreichbar."""
+    from custom_components.heatnexus import einstellungen_befehle
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, VERBINDUNG_LON
+
+    eintrag = await _eintrag(hass, PLUS)
+    ws = await hass_ws_client(hass)
+
+    async def fragen() -> dict:
+        await ws.send_json_auto_id({"type": "heatnexus/lon_stand"})
+        return (await ws.receive_json())["result"]
+
+    assert await fragen() == {"bridges": {}, "gefunden": []}
+
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    monkeypatch.setattr(einstellungen_befehle, "koordinator", lambda *_: None)
+    funde = [
+        {"context": {"unique_id": "heatnexus-lon-1a2b"}},
+        {"context": {"unique_id": "00:23:43:00:00:01"}},
+        {"context": {}},
+    ]
+    monkeypatch.setattr(
+        hass.config_entries.flow, "async_progress_by_handler", lambda *_, **__: funde
+    )
+    assert await fragen() == {
+        "bridges": {HOST: {"erreichbar": False}},
+        "gefunden": ["heatnexus-lon-1a2b"],
+    }
+
+    stand = {"erreichbar": True, "sender": "on"}
+    bridge = SimpleNamespace(client=SimpleNamespace(kurzstand=AsyncMock(return_value=stand)))
+    with monkeypatch.context() as kurz:
+        kurz.setattr(einstellungen_befehle, "koordinator", lambda *_: bridge)
+        assert (await fragen())["bridges"] == {HOST: stand}
 
 
 async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):

@@ -23,30 +23,25 @@ const abwarten = async () => {
 };
 
 const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
-const manifest = (ziel, pfad = `${ziel}-0.4.0-firmware.bin`) => ({
-  version: "0.4.0",
-  builds: [{ parts: [{ path: `${ziel}-0.4.0-bootloader.bin`, offset: 4096 }, { path: pfad, offset: 65536 }] }],
-});
-const ANLEITUNG = [`${SEITE}anleitung`, `${SEITE}anleitung#einstellungen-und-sicherung`];
-const gibt = (inhalt) => ({ ok: true, status: 200, json: async () => inhalt });
-const fehlt = { ok: false, status: 404 };
-let gefragt = [];
-let netz = () => fehlt;
 globalThis.fetch = async (adresse) => {
-  gefragt.push(adresse);
-  return netz(adresse.slice(`${SEITE}firmware/manifest-`.length, -".json".length));
+  throw new Error(`Anfrage ins Internet: ${adresse}`);
 };
+const LAEUFT = { erreichbar: true, firmware: "0.3.0", board: "bridge", sender: "on", geraete: 3, neu: null };
 
-async function seite({ bridge = false, gewaehlt, sprache = "de" } = {}) {
-  gefragt = [];
+async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden = [], zustand = "verbunden", fehler = false } = {}) {
   const element = new klasse();
   const gesendet = [];
-  const steuerung = { name: "Kessel", adresse: "192.0.2.20", port: 7654, zustand: "verbunden", kurz: {}, felder: [], lon_bridge: bridge };
+  const antwort = { bridges: stand ? { "192.0.2.20": stand } : {}, gefunden };
+  const steuerung = { name: "Kessel", adresse: "192.0.2.20", port: 7654, zustand, kurz: {}, felder: [], lon_bridge: bridge };
   element._hass = {
     user: { is_admin: true },
     states: {},
     callWS: async (nachricht) => {
       gesendet.push(nachricht);
+      if (nachricht.type === "heatnexus/lon_stand") {
+        if (fehler) throw new Error("unknown_command");
+        return antwort;
+      }
       return nachricht.type === "heatnexus/einstellungen" ? { eintraege: [{ entry_id: "e1", titel: "Heizung", kurz: {}, alle: [], steuerungen: [steuerung] }] } : {};
     },
   };
@@ -55,58 +50,68 @@ async function seite({ bridge = false, gewaehlt, sprache = "de" } = {}) {
   element._einstellungenOeffnen();
   await abwarten();
   const baum = element.shadowRoot;
+  const karte = () => baum.querySelector(".es-lon");
   return {
-    element, gesendet,
-    karte: () => baum.querySelector(".es-lon"),
+    element, gesendet, karte, antwort,
+    text: () => karte().textContent,
     schalter: () => baum.querySelectorAll("[data-feld]").find((k) => k.dataset.feld === "lon_bridge"),
-    ziele: () => baum.querySelector(".es-lon").querySelectorAll("a").map((k) => k.href),
+    ziele: () => karte().querySelectorAll("a").map((k) => k.href),
+    wichtig: () => karte().querySelectorAll("a").filter((k) => k.classList.contains("akzent")).map((k) => k.href),
+    abfragen: () => gesendet.filter(({ type }) => type === "heatnexus/lon_stand").length,
   };
 }
 
 {
   const s = await seite();
-  pruefen(s.karte() && s.schalter().getAttribute("aria-checked") === "false" && !s.ziele().length, "Ohne Bridge: nur die Zeile mit dem Schalter", s.ziele());
-  pruefen(!gefragt.length, "Ausgeschaltet: keine Anfrage ins Internet", gefragt);
+  pruefen(s.schalter().getAttribute("aria-checked") === "false" && !s.ziele().length && !s.abfragen(), "Ohne Bridge: nur die Zeile mit dem Schalter", s.ziele());
   s.schalter().ausloesen("click");
   await abwarten();
-  const letzte = s.gesendet.at(-1);
-  pruefen(letzte.type === "heatnexus/anordnung/einstellungen" && letzte.einstellungen.lon_bridge === true, "Einschalten wird gespeichert", letzte);
-  pruefen(s.schalter().getAttribute("aria-checked") === "true" && gefragt.length === 2, "Einschalten: das Menü erscheint und fragt je Board einmal", gefragt);
-  pruefen(s.karte().textContent.includes("Noch nicht veröffentlicht.") && s.ziele().join() === ANLEITUNG.join(), "Ohne Firmware: Hinweis statt Verweis", s.ziele());
-  s.element._esNeuZeichnen();
-  await abwarten();
-  pruefen(gefragt.length === 2, "Neuaufbau: keine zweite Anfrage", gefragt);
-}
-{
-  netz = (ziel) => gibt(manifest(ziel));
-  const s = await seite({ gewaehlt: true });
-  pruefen(
-    s.ziele().join() === [...ANLEITUNG, SEITE, `${SEITE}firmware/bridge-0.4.0-firmware.bin`, `${SEITE}firmware/core2-0.4.0-firmware.bin`].join(),
-    "Mit Firmware: Installationsseite und je Board eine Datei", s.ziele()
-  );
-  pruefen(s.karte().textContent.includes("Version 0.4.0"), "Mit Firmware: die Version steht wörtlich da", s.karte().textContent);
+  const gespeichert = s.gesendet.find(({ type }) => type === "heatnexus/anordnung/einstellungen");
+  pruefen(gespeichert.einstellungen.lon_bridge === true && s.schalter().getAttribute("aria-checked") === "true", "Einschalten wird gespeichert", gespeichert);
+  pruefen(s.ziele().join() === SEITE && s.wichtig().join() === SEITE, "Ohne Bridge: genau ein Weg, die Anleitung", s.ziele());
   const en = await seite({ gewaehlt: true, sprache: "en" });
-  pruefen(en.ziele()[0] === `${SEITE}en/guide` && en.ziele()[1] === `${SEITE}en/guide#settings-and-backup` && en.ziele()[2] === `${SEITE}en/`, "Andere Sprachen: öffnen die englischen Seiten", en.ziele());
-  netz = (ziel) => (ziel === "bridge" ? gibt(manifest(ziel)) : fehlt);
-  const eins = await seite({ gewaehlt: true });
-  pruefen(eins.ziele().length === 4 && /Core2.*Noch nicht veröffentlicht/s.test(eins.karte().textContent), "Nur ein Board: beim anderen steht der Hinweis", eins.ziele());
-  netz = (ziel) => gibt(manifest(ziel, "https://example.org/fremd.bin"));
-  const fremd = await seite({ gewaehlt: true });
-  pruefen(fremd.ziele().length === 2, "Manifest mit fremder Adresse: kein Verweis", fremd.ziele());
+  pruefen(en.ziele().join() === `${SEITE}en/`, "Andere Sprachen: die englische Anleitung", en.ziele());
 }
 {
-  netz = () => {
-    throw new TypeError("Failed to fetch");
-  };
-  const s = await seite({ bridge: true });
-  pruefen(s.ziele()[0] === "http://192.0.2.20/", "Mit Bridge: das Menü ist offen und führt zu ihrer Seite", s.ziele());
-  pruefen(s.karte().textContent.includes("Internetverbindung prüfen"), "Ohne Internet: eigener Hinweis", s.karte().textContent);
-  netz = (ziel) => gibt(manifest(ziel));
+  const s = await seite({ gewaehlt: true, gefunden: ["heatnexus-lon-1a2b"] });
+  pruefen(s.text().includes("heatnexus-lon-1a2b") && s.wichtig().join() === "/config/integrations/dashboard", "Gefundene Bridge: Hinzufügen steht vorn", s.ziele());
+}
+{
+  const s = await seite({ bridge: true, stand: LAEUFT });
+  pruefen(!s.schalter() && s.ziele()[0] === "http://192.0.2.20/", "Mit Bridge: kein Schalter, der Weg zu ihrer Seite", s.ziele());
+  pruefen(/Verbunden · 3 Geräte · Firmware 0\.3\.0/.test(s.text()) && !s.wichtig().length, "Läuft: Zustand, Geräte und Firmware", s.text());
+  pruefen(s.ziele().slice(1).join() === `${SEITE}einstellungen,${SEITE}fehlersuche`, "Läuft: dazu nur Sicherung und Fehlersuche", s.ziele());
   s.element._esNeuZeichnen();
   await abwarten();
-  pruefen(s.karte().textContent.includes("Version 0.4.0"), "Internet wieder da: der nächste Neuaufbau fragt erneut", s.karte().textContent);
-  const aus = await seite({ bridge: true, gewaehlt: false });
-  pruefen(!aus.ziele().length && !gefragt.length, "Mit Bridge: lässt sich trotzdem ausschalten", aus.ziele());
+  pruefen(s.abfragen() === 1, "Neuaufbau: keine zweite Anfrage", s.abfragen());
+  s.antwort.bridges["192.0.2.20"] = { ...LAEUFT, sender: "off" };
+  s.element._lonAuffrischen();
+  await abwarten();
+  pruefen(s.abfragen() === 2 && s.text().includes("Sender aus"), "Zurück von der Bridge-Seite: der Stand ist neu", s.text());
+}
+for (const [fall, stand, wort, wichtig, zustand] of [
+  ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender aus", 1],
+  ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "Hört noch mit", 0],
+  ["Bus still: Anschluss prüfen", { ...LAEUFT, sender: "silent" }, "Anschluss und Verdrahtung prüfen", 0],
+  ["Störung: stromlos machen", { ...LAEUFT, sender: "fault" }, "Fehler beim Senden", 0],
+  ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 0],
+  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 0],
+  ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
+]) {
+  const s = await seite({ bridge: true, stand, zustand });
+  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden"), fall, s.text());
+}
+{
+  const gut = await seite({ bridge: true, fehler: true });
+  const weg = await seite({ bridge: true, fehler: true, zustand: "nicht_verbunden" });
+  pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
+}
+{
+  const datei = (board) => `${SEITE}firmware/${board}-0.4.0-firmware.bin`;
+  const eins = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: "core2" } });
+  pruefen(eins.ziele()[1] === datei("core2") && !eins.ziele().includes(datei("bridge")), "Neue Firmware: nur die Datei für das eigene Board", eins.ziele());
+  const beide = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: null } });
+  pruefen([datei("bridge"), datei("core2")].every((z) => beide.ziele().includes(z)) && beide.text().includes("M5Stack Core2"), "Board unbekannt: beide Dateien mit Namen", beide.ziele());
 }
 
 console.log(JSON.stringify({ faelle }));

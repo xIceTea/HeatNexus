@@ -591,7 +591,11 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
+      () => {
+        if (document.visibilityState !== "visible") return this._nachholen();
+        anheben();
+        this._lonAuffrischen();
+      },
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.

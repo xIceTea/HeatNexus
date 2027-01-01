@@ -107,7 +107,17 @@ export const EINSTELLUNGEN = `
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-lon > .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
-  .es-lonfirmware > .es-zeile:first-child { border-top: 1px solid var(--hn-linie); }
+  .es-lonlage { font-weight: 600; }
+  .es-lonlage::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px;
+    border-radius: var(--hn-radius-kreis); background: currentColor;
+  }
+  .es-lonlage.gut { color: var(--hn-gut); }
+  .es-lonlage.achtung { color: var(--hn-warnung); }
+  .es-lonlage.stoerung { color: var(--hn-fehler-schrift); }
+  .es-lonhilfe { gap: 0 24px; padding: 4px 0; }
+  .es-lonhilfe > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--hn-schrift-14); font-weight: 600; color: var(--hn-akzent); text-decoration: none; }
+  .es-lonhilfe > a:hover { text-decoration: underline; }
   a.es-taste { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
   .es-karte > .es-nachtrag { min-height: 0; padding: 6px 0 10px 16px; border-top: 0; }

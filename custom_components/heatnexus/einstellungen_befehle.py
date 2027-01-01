@@ -5,6 +5,7 @@ Gespeichert wird über denselben Weg wie im Options-Dialog. Ein Passwort steht i
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
@@ -72,6 +73,9 @@ from .optionsformular import koordinator, mit_gemeinsamen, zusatzkandidaten
 from .texte import sprache_der_oberflaeche
 
 WERTE = {str: object}
+
+# So beginnt der Name, unter dem sich jede LON-Bridge im Heimnetz meldet.
+NAME_LON_BRIDGE = "heatnexus-lon-"
 
 
 class EingabeAbgelehnt(Exception):
@@ -315,11 +319,42 @@ async def _ws_ignorieren(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     connection.send_result(msg["id"], {"gespeichert": True})
 
 
+async def _lon_bridges(hass: HomeAssistant) -> dict[str, dict]:
+    """Je gekoppelter LON-Bridge ihr Stand; ohne geladenen Eintrag gilt sie als nicht erreichbar."""
+    clients = {
+        system[CONF_HOST]: getattr(koordinator(entry, system[CONF_HOST]), "client", None)
+        for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+        for system in systems(entry)
+        if system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+    }
+    geladen = {host: client for host, client in clients.items() if client is not None}
+    staende = await asyncio.gather(*(client.kurzstand() for client in geladen.values()))
+    return {host: {"erreichbar": False} for host in clients} | dict(
+        zip(geladen, staende, strict=True)
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/lon_stand"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_lon_stand(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Der Stand jeder LON-Bridge und die Namen der gefundenen, die noch niemand gekoppelt hat."""
+    funde = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    namen = {str(fund["context"].get("unique_id") or "") for fund in funde}
+    connection.send_result(
+        msg["id"],
+        {
+            "bridges": await _lon_bridges(hass),
+            "gefunden": sorted(name for name in namen if name.startswith(NAME_LON_BRIDGE)),
+        },
+    )
+
+
 @callback
 def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren):
+    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren, _ws_lon_stand):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True

@@ -1,6 +1,6 @@
 /**
- * Karte „LON-Bridge“ am Ende der Einstellungen: Anleitung, Installationsseite und Firmware. Mixin von `heatnexus-panel.js`.
- * Erst mit eingeschalteter Karte fragt der Browser die Projektseite ab; sonst bleibt HeatNexus im Heimnetz.
+ * Karte „LON-Bridge“ am Ende der Einstellungen. Mixin von `heatnexus-panel.js`.
+ * Ohne Bridge führt sie zur Anleitung, mit Bridge zeigt sie deren Zustand und was gerade zu tun ist.
  */
 
 import { knoten, roh } from "./einstellungsfelder.js";
@@ -8,53 +8,70 @@ import { knoten, roh } from "./einstellungsfelder.js";
 const t = (text) => text;
 
 const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
-const DATEIEN = `${SEITE}firmware/`;
-const FIRMWARE = [
-  ["bridge", t("Firmware für ESP32-Board")],
-  ["core2", t("Firmware für M5Stack Core2")],
-];
-// Hier beginnt das Programm im Speicher des ESP32; diese Datei nimmt auch die Seite der Bridge für ein Update.
-const PROGRAMM_AB = 0x10000;
-const WARTET = "wartet";
-const FEHLT = "fehlt";
-const KEIN_NETZ = "kein_netz";
-const LAGE = {
-  [WARTET]: t("Wird abgefragt …"),
-  [FEHLT]: t("Noch nicht veröffentlicht."),
-  [KEIN_NETZ]: t("Nicht erreichbar. Internetverbindung prüfen."),
-};
+const GEFUNDEN = "/config/integrations/dashboard";
+const BOARDS = { bridge: t("ESP32-Board"), core2: t("M5Stack Core2") };
+const FRISCH_MS = 30000;
 
-/** Version und Adresse der Datei aus dem Manifest eines Boards, sonst warum es sie nicht gibt. */
-async function firmwareLesen(ziel) {
-  let antwort;
-  try {
-    antwort = await fetch(`${DATEIEN}manifest-${ziel}.json`, { cache: "no-cache" });
-  } catch (_err) {
-    return KEIN_NETZ;
-  }
-  if (!antwort.ok) return antwort.status === 404 ? FEHLT : KEIN_NETZ;
-  const manifest = await antwort.json().catch(() => null);
-  const teile = ((manifest && manifest.builds) || []).flatMap((bau) => bau.parts || []);
-  const datei = teile.find((teil) => teil.offset === PROGRAMM_AB);
-  if (!datei || !/^[\w.-]+\.bin$/.test(datei.path)) return FEHLT;
-  return { version: String(manifest.version || ""), adresse: DATEIEN + datei.path };
+const GUT = "gut";
+const WARTET = "wartet";
+const ACHTUNG = "achtung";
+const STOERUNG = "stoerung";
+
+/** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt die Bridge. */
+const SENDER = {
+  on: [GUT, t("Verbunden")],
+  off: [ACHTUNG, t("Sender aus"), t("Auf der Seite der Bridge einschalten, dann liest HeatNexus die Werte.")],
+  listening: [WARTET, t("Hört noch mit"), t("Danach liest HeatNexus die Werte von selbst.")],
+  silent: [ACHTUNG, t("Am Bus ist nichts zu hören"), t("Anschluss und Verdrahtung prüfen.")],
+  rate: [ACHTUNG, t("Der LON-Bus läuft mit 78 kbit/s"), t("Darüber kann die Bridge keine Werte lesen.")],
+  taken: [ACHTUNG, t("Nummer am Bus belegt"), t("Ein anderes Gerät benutzt die Nummer der Bridge.")],
+  fault: [STOERUNG, t("Fehler beim Senden"), t("Bridge stromlos machen und die Verdrahtung prüfen.")],
+};
+const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüfen.")];
+const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
+const KEIN_GERAET = [ACHTUNG, t("Kein Gerät gefunden"), t("Auf der Seite der Bridge „Suchen“ wählen.")];
+
+/** Was die Zeile einer Bridge zeigt; ohne Antwort auf `lon_stand` gilt der Zustand der Steuerung. */
+function lageVon(steuerung, stand) {
+  if (stand && !stand.erreichbar) return WEG;
+  const sender = stand && SENDER[stand.sender];
+  if (sender && stand.sender !== "on") return sender;
+  if (steuerung.zustand === "liest_ein") return LIEST_EIN;
+  if (stand && stand.geraete === 0) return KEIN_GERAET;
+  return steuerung.zustand === "verbunden" || sender ? SENDER.on : WEG;
 }
 
 export const LonMenueMixin = (Basis) =>
   class extends Basis {
-    /** Eingerichtete Bridges; mit einer davon ist das Menü ohne Zutun offen. */
     _lonBridges() {
       return ((this._es && this._es.eintraege) || []).flatMap((eintrag) => eintrag.steuerungen.filter((steuerung) => steuerung.lon_bridge));
     }
 
+    /** Ohne Bridge entscheidet der Schalter; mit einer ist die Karte immer offen. */
     _lonAn() {
-      const gewaehlt = this._einstellungen().lon_bridge;
-      return typeof gewaehlt === "boolean" ? gewaehlt : this._lonBridges().length > 0;
+      return this._lonBridges().length > 0 || this._einstellungen().lon_bridge === true;
     }
 
     _lonKarte() {
-      const an = this._lonAn();
       const karte = knoten("section", "karte es-karte es-lon");
+      const bridges = this._lonBridges();
+      const unter = bridges.length ? [] : [knoten("div", "es-unter", this._t("Für Kessel ohne Netzwerkanschluss. Werte werden nur gelesen."))];
+      const kopf = this._esZeile(knoten("div", "es-name", this._t("LON-Bridge")), unter, bridges.length ? null : this._lonSchalter());
+      kopf.insertBefore(this._symbolKnoten("mdi:chip"), kopf.children[0]);
+      karte.appendChild(kopf);
+      if (!this._lonAn()) return karte;
+      const zeilen = knoten("div", "es-lonzeilen");
+      zeilen.setAttribute("aria-live", "polite");
+      karte.appendChild(zeilen);
+      const stellen = () => zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
+      stellen();
+      this._es.lonStellen = stellen;
+      this._lonAbfragen();
+      return karte;
+    }
+
+    _lonSchalter() {
+      const an = this._lonAn();
       const schalter = knoten("button", "automatik-schalter es-schalter");
       schalter.type = "button";
       schalter.dataset.feld = "lon_bridge";
@@ -64,66 +81,107 @@ export const LonMenueMixin = (Basis) =>
       schalter.classList.toggle("an", an);
       schalter.appendChild(document.createElement("i"));
       schalter.addEventListener("click", () => this._einstellungSetzen({ lon_bridge: !an }, "Die Auswahl konnte nicht gespeichert werden."));
-      const unter = knoten("div", "es-unter", this._t("Für Kessel ohne Netzwerkanschluss. Werte werden nur gelesen."));
-      const kopf = this._esZeile(knoten("div", "es-name", this._t("LON-Bridge")), [unter], schalter);
-      kopf.insertBefore(this._symbolKnoten("mdi:chip"), kopf.children[0]);
-      karte.appendChild(kopf);
-      if (an) karte.append(...this._lonZeilen());
-      return karte;
+      return schalter;
     }
 
-    _lonZeilen() {
-      const deutsch = this._panelSprache().startsWith("de");
-      const ordner = SEITE + (deutsch ? "" : "en/");
-      const hilfe = ordner + (deutsch ? "anleitung" : "guide");
-      const bridges = this._lonBridges().map(({ name, adresse }) =>
-        this._lonZeile(roh("div", "es-name", name), this._t("WLAN, Passwort, Sicherung und Diagnose"), "Öffnen", `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`)
+    /** Noch keine Bridge gekoppelt: eine gefundene hinzufügen, sonst die Anleitung. */
+    _lonEinstieg() {
+      const gefunden = (this._es.lon && this._es.lon.stand.gefunden) || [];
+      const zeilen = gefunden.map((name) =>
+        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden"))], "Hinzufügen", GEFUNDEN, true)
       );
-      const anleitung = this._lonZeile(
-        knoten("div", "es-name", this._t("Anleitung")), "", "Öffnen", hilfe
-      );
-      const ablage = this._lonZeile(
-        knoten("div", "es-name", this._t("Einstellungen und Sicherung")), this._t("Was auf der Bridge liegt und was in Home Assistant"), "Öffnen", `${hilfe}#${deutsch ? "einstellungen-und-sicherung" : "settings-and-backup"}`
-      );
-      const firmware = knoten("div", "es-lonfirmware");
-      firmware.setAttribute("aria-live", "polite");
-      this._lonFirmware(firmware, ordner);
-      return [...bridges, anleitung, ablage, firmware];
+      const schritte = knoten("div", "es-unter", this._t("Bauen, Firmware aufspielen, anschließen"));
+      return [...zeilen, this._lonZeile(knoten("div", "es-name", this._t("Bridge einrichten")), [schritte], "Anleitung öffnen", this._lonHilfe(""), !zeilen.length)];
     }
 
-    /** Die Zeilen der Firmware; gefragt wird einmal je geöffneter Seite, ohne Netz bei jedem Neuaufbau. */
-    _lonFirmware(huelle, ordner) {
-      const lon = (this._es.lon ??= { stand: null });
-      const stellen = () => {
-        if (!(lon.stand || []).some(({ adresse }) => adresse)) {
-          const lage = !lon.stand ? WARTET : lon.stand.includes(KEIN_NETZ) ? KEIN_NETZ : FEHLT;
-          huelle.replaceChildren(this._esZeile(knoten("div", "es-name", this._t("Firmware")), [knoten("div", "es-unter", this._t(LAGE[lage]))], null));
-          return;
-        }
-        huelle.replaceChildren(
-          this._lonZeile(knoten("div", "es-name", this._t("Firmware installieren")), this._t("Beim ersten Mal, am Computer über USB"), "Öffnen", ordner),
-          ...lon.stand.map((stand, i) => {
-            const name = knoten("div", "es-name", this._t(FIRMWARE[i][1]));
-            if (!stand.adresse) return this._esZeile(name, [knoten("div", "es-unter", this._t(LAGE[stand]))], null);
-            return this._lonZeile(name, this._tRoh("Version {version}, zum Aktualisieren", { version: stand.version }), "Herunterladen", stand.adresse);
-          })
-        );
-      };
-      stellen();
-      if (lon.stand && !lon.stand.includes(KEIN_NETZ)) return;
-      lon.frage ??= Promise.all(FIRMWARE.map(([ziel]) => firmwareLesen(ziel))).then((stand) => {
-        lon.stand = stand;
-        lon.frage = null;
+    _lonZeilen(bridges) {
+      const je = (this._es.lon && this._es.lon.stand.bridges) || {};
+      const zeilen = bridges.flatMap((steuerung) => {
+        const stand = je[steuerung.adresse];
+        return [this._lonBridgezeile(steuerung, stand), ...this._lonUpdatezeilen(stand)];
       });
-      lon.frage.then(stellen);
+      const hilfen = knoten("div", "es-zeile es-lonhilfe");
+      hilfen.append(
+        this._lonVerweis(knoten("a", "", this._t("Einstellungen und Sicherung")), this._lonHilfe("einstellungen")),
+        this._lonVerweis(knoten("a", "", this._t("Fehlersuche")), this._lonHilfe("fehlersuche"))
+      );
+      return [...zeilen, hilfen];
     }
 
-    _lonZeile(name, unter, taste, adresse) {
-      const verweis = knoten("a", "dialog-taste es-taste", this._t(taste));
+    _lonBridgezeile(steuerung, stand) {
+      const [farbe, wort, rat] = lageVon(steuerung, stand);
+      const lage = knoten("div", "es-unter");
+      lage.appendChild(knoten("span", `es-lonlage ${farbe}`, this._t(wort)));
+      if (farbe === GUT && stand) {
+        const mehr = [
+          stand.geraete === 1 ? this._t("1 Gerät") : stand.geraete && this._tMit("{n} Geräte", { n: stand.geraete }),
+          stand.firmware && this._tRoh("Firmware {version}", { version: stand.firmware }),
+        ].filter(Boolean);
+        lage.append(...mehr.map((text) => roh("span", "", ` · ${text}`)));
+      }
+      const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
+      const { adresse } = steuerung;
+      const ziel = `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`;
+      return this._lonZeile(roh("div", "es-name", steuerung.name), unter, "Öffnen", ziel, rat === SENDER.off[2]);
+    }
+
+    /** Die Datei für das Board der Bridge; nennt sie ihr Board nicht, stehen beide zur Wahl. */
+    _lonUpdatezeilen(stand) {
+      const neu = stand && stand.neu;
+      if (!neu) return [];
+      const boards = BOARDS[stand.board] ? [stand.board] : Object.keys(BOARDS);
+      return boards.map((board) => {
+        const name = this._tRoh("Firmware {version}", { version: neu }) + (boards.length > 1 ? ` · ${this._t(BOARDS[board])}` : "");
+        const unter = knoten("div", "es-unter", this._t("Herunterladen und auf der Seite der Bridge einspielen"));
+        return this._lonZeile(roh("div", "es-name", name), [unter], "Herunterladen", `${SEITE}firmware/${board}-${neu}-firmware.bin`);
+      });
+    }
+
+    /** Den Stand beim Öffnen holen und wieder, wenn er beim nächsten Aufbau älter ist als `FRISCH_MS`. */
+    _lonAbfragen() {
+      const es = this._es;
+      if (es.lon && Date.now() - es.lon.zeit < FRISCH_MS) return;
+      es.lonFrage ??= this._hass
+        .callWS({ type: "heatnexus/lon_stand" })
+        .catch(() => ({}))
+        .then((stand) => {
+          es.lon = { stand, zeit: Date.now() };
+          es.lonFrage = null;
+        });
+      es.lonFrage.then(() => this._es === es && es.lonStellen());
+    }
+
+    /** Nach dem Besuch der Bridge-Seite stimmt der angezeigte Stand oft nicht mehr. */
+    _lonAuffrischen() {
+      if (!this._es || !this._es.lon) return;
+      this._es.lon.zeit = 0;
+      this._lonAbfragen();
+    }
+
+    _lonHilfe(seite) {
+      const deutsch = this._panelSprache().startsWith("de");
+      const englisch = { "": "", einstellungen: "settings", fehlersuche: "troubleshooting" };
+      return SEITE + (deutsch ? seite : `en/${englisch[seite]}`);
+    }
+
+    _lonVerweis(verweis, adresse) {
       verweis.href = adresse;
-      verweis.target = "_blank";
-      verweis.rel = "noopener noreferrer";
+      if (!adresse.startsWith("/")) {
+        verweis.target = "_blank";
+        verweis.rel = "noopener noreferrer";
+        return verweis;
+      }
+      verweis.addEventListener("click", (ereignis) => {
+        if (ereignis.button || ereignis.ctrlKey || ereignis.metaKey || ereignis.shiftKey || ereignis.altKey) return;
+        ereignis.preventDefault();
+        this._seiteWechseln(adresse);
+      });
+      return verweis;
+    }
+
+    _lonZeile(name, unter, taste, adresse, wichtig = false) {
+      const verweis = this._lonVerweis(knoten("a", `dialog-taste es-taste${wichtig ? " akzent" : ""}`, this._t(taste)), adresse);
       verweis.setAttribute("aria-label", `${name.textContent}: ${this._t(taste)}`);
-      return this._esZeile(name, unter ? [knoten("div", "es-unter", unter)] : [], verweis);
+      return this._esZeile(name, unter, verweis);
     }
   };
