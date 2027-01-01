@@ -167,8 +167,7 @@
 @media (max-width: 800px) {
   .start .held { padding: 36px 0 34px; }
   .start .held .tasten { gap: 6px 20px; }
-  .start .schaubild { width: 100%; min-width: 0; margin-top: 30px; overflow: hidden; }
-  .start .schaubild img { width: 247vw; max-width: none; margin-left: 2vw; }
+  .start .schaubild { width: calc(100% - 20px); min-width: 0; margin-top: 4px; }
   .start .k, .start .k2, .start .k4, .start .k.breit { grid-column: 1/-1; padding: 28px; border-radius: 28px; }
   .start .kacheln { gap: 14px; padding-bottom: 14px; }
   .start .anlagen > .weg { position: static; margin-bottom: -12px; }
@@ -190,11 +189,20 @@
   .start .tag p { font-size: 15px; padding-bottom: 14px; }
   .start .tag strong { font-size: 42px; }
   .start .band > * { font-size: 14px; }
-  .start .stoer { grid-template-columns: 1fr; gap: 26px; }
+  .start .stoer { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .start .jetzt { padding: 22px; gap: 14px; }
   .start .jetzt svg { width: 34px; height: 34px; }
+  .start .jetzt h3 { overflow-wrap: anywhere; hyphens: auto; }
   .start .trio { height: auto; padding: 0; display: grid; grid-template-columns: 60fr 41fr; gap: 16px; align-items: end; margin-top: 24px; }
   .start .trio .ger { position: static; width: auto; }
   .start .trio .pc { grid-column: 1/-1; border-radius: 14px; padding: 6px; }
   .start .schritte { grid-template-columns: 1fr; gap: 20px; }
+}
+
+@media (max-width: 360px) {
+  .start .k, .start .k2, .start .k4, .start .k.breit { padding: 22px 18px; }
+  .start .jetzt { padding: 18px 16px; }
+  .start .jetzt svg { width: 26px; height: 26px; }
+  .start .jetzt h3 { font-size: 20px; }
+  .start .band > * { font-size: 12px; }
 }

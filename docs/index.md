@@ -4,7 +4,7 @@ beschreibung: HeatNexus zeigt und steuert Windhager-Heizungen in Home Assistant.
 start: true
 ---
 {::nomarkdown}
-<section class="held"><div class="huelle"><h1>HeatNexus</h1><p>Windhager-Heizungen in Home&nbsp;Assistant</p><div class="tasten"><a class="taste voll" href="#installation">Installieren</a><a class="weg" href="#anlagen">Unterstützte Anlagen</a></div></div><div class="schaubild">{% include bild.html name="schaubild-film" stand="schaubild-stand" breite=1200 hoehe=472 alt="Schaubild einer Anlage mit PuroWIN, Puffer, Heizkreis, Warmwasser und Zirkulation samt Temperaturen" %}</div>
+<section class="held"><div class="huelle"><h1>HeatNexus</h1><p>Windhager-Heizungen in Home&nbsp;Assistant</p><div class="tasten"><a class="taste voll" href="#installation">Installieren</a><a class="weg" href="#anlagen">Unterstützte Anlagen</a></div></div><div class="schaubild">{% include bild.html name="schaubild-film" stand="schaubild-stand" schmal="schaubild-film-schmal" schmalstand="schaubild-stand-schmal" breite=1200 hoehe=472 alt="Schaubild einer Anlage mit PuroWIN, Puffer, Heizkreis, Warmwasser und Zirkulation samt Temperaturen" %}</div>
 </section>
 <div class="huelle kacheln">
 <section class="k" id="funktionen">
