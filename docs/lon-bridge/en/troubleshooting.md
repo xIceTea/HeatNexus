@@ -12,6 +12,7 @@ lang: en
 
 | What you see | What helps |
 |---|---|
+| HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The installation stops at “Preparing” or “Connecting” | Hold the BOOT button on the board and start again. |
 | “Unable to connect” in the installation window | Check the Wi-Fi password. The Wi-Fi must use 2.4 GHz. The page of the bridge gives the exact reason, see [Wi-Fi without USB](firmware-and-wi-fi#wi-fi-without-usb). |
@@ -27,6 +28,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 
 | What you see | What helps |
 |---|---|
+| The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 | “Nothing received on the LON bus” | Check that the heating system has power. Then have the wiring of A, B and ground checked. A and B may be swapped. |
 | “LON bus at 78 kbit/s” | On this bus the bridge only listens. It does not read values there. |
 | “The bridge's number is used twice” | Another device on the LON bus uses the same number, for example a second bridge. Have that device disconnected, then turn the transmitter on. |
@@ -41,7 +43,6 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
 | The password is rejected | The bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). The qualified person has to disconnect it from the boiler first. |
 | “HeatNexus is not connected” | Is Home Assistant running, and does HeatNexus have the current password of the bridge? |
-| The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 
 ## LED on the board
 

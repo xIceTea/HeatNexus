@@ -322,9 +322,17 @@ def test_die_bilder_der_projektseite_liegen_bei():
 # Beschriftungen, die nicht von der Seite der Bridge stammen: Fenster der Installation, Handy und Panel.
 ANDERE_BESCHRIFTUNGEN = {
     "de": {"Installieren", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
-    | {"Router", "Gateway", "LON-Bridge", "Wird eingelesen"},
+    | {
+        "Router",
+        "Gateway",
+        "LON-Bridge",
+        "Wird eingelesen",
+        "Nicht erreichbar",
+        "Neu konfigurieren",
+    },
     "en": {"Install", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
-    | {"Router", "Gateway", "LON-Bridge", "LON bridge", "Being read in"},
+    | {"Router", "Gateway", "LON-Bridge", "LON bridge", "Reading the boiler"}
+    | {"Not reachable", "Reconfigure"},
 }
 
 

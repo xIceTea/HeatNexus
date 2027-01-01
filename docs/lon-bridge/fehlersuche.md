@@ -12,6 +12,7 @@ lang: de
 
 | Was du siehst | Was hilft |
 |---|---|
+| HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
 | „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
@@ -27,6 +28,7 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 
 | Was du siehst | Was hilft |
 |---|---|
+| Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 | „Kein Empfang am LON-Bus“ | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. A und B können vertauscht sein. |
 | „LON-Bus mit 78 kbit/s“ | An diesem Bus hört die Bridge nur mit. Werte liest sie dort nicht. |
 | „Nummer der Bridge ist doppelt“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
@@ -41,7 +43,6 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
 | Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
 | „HeatNexus ist nicht verbunden“ | Läuft Home Assistant, und hat HeatNexus das aktuelle Passwort der Bridge? |
-| Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 
 ## Leuchtdiode am Board
 

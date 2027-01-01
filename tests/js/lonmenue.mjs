@@ -91,16 +91,17 @@ async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden
 }
 for (const [fall, stand, wort, wichtig, zustand] of [
   ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
-  ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "Hört noch mit", 0],
-  ["Bus still: Anschluss prüfen", { ...LAEUFT, sender: "silent" }, "Anschluss am Bus prüfen", 0],
-  ["Störung: stromlos machen", { ...LAEUFT, sender: "fault" }, "Fehler beim Senden", 0],
-  ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 0],
+  ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
+  ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Den Anschluss prüft eine Fachkraft", 1],
+  ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "nur mithören", 0],
+  ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Netzteil der Bridge ziehen", 1],
+  ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 1],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 1],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });
-  const marke = { ...Object.fromEntries(["off", "silent", "fault"].map((k) => [k, "#am-lon-bus"])), on: zustand ? "" : "#am-lon-bus" }[stand.sender] ?? (stand.erreichbar === false ? "#installation-und-wlan" : "");
-  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().includes(`${SEITE}fehlersuche${marke}`), fall, [s.text(), s.ziele()]);
+  const marke = zustand ? "" : stand.erreichbar ? "#am-lon-bus" : "#installation-und-wlan";
+  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().filter((z) => z.includes("fehlersuche")).join() === `${SEITE}fehlersuche${marke}` && s.ziele().includes("http://192.0.2.20/") === stand.erreichbar, fall, [s.text(), s.ziele()]);
 }
 {
   const gut = await seite({ bridge: true, fehler: true });
@@ -110,7 +111,7 @@ for (const [fall, stand, wort, wichtig, zustand] of [
 }
 {
   const s = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0" } });
-  pruefen(s.ziele()[1] === `${SEITE}firmware/heatnexus-lon-0.4.0-firmware.bin` && s.text().includes("Firmware 0.4.0 verfügbar"), "Neue Firmware: Datei zum Herunterladen", s.ziele());
+  pruefen(s.ziele()[1] === `${SEITE}firmware/heatnexus-lon-0.4.0-firmware.bin` && s.text().includes("Firmware 0.4.0 verfügbar") && s.ziele().includes(`${SEITE}einstellungen#aktualisieren`), "Neue Firmware: Datei zum Herunterladen", s.ziele());
 }
 
 console.log(JSON.stringify({ faelle }));

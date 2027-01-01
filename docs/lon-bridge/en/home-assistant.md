@@ -14,7 +14,7 @@ On the page of the bridge, the step “Heating” is ticked off.
    devices.
 2. Click *Add* and enter its password.
 
-HeatNexus then reads in the boiler. Meanwhile the *Settings* of the HeatNexus panel show the bridge as “Being read in”, then as
+HeatNexus then reads in the boiler. Meanwhile the *Settings* of the HeatNexus panel show the bridge as “Reading the boiler”, then as
 “Connected”, and the values appear in the panel.
 
 ## Backup
