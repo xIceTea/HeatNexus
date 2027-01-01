@@ -28,7 +28,7 @@ const SENDER = {
 };
 const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüfen. Läuft beides, hilft die Fehlersuche.")];
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
-const KEIN_GERAET = [ACHTUNG, t("Kein Gerät gefunden"), t("Auf der Seite der Bridge „Suchen“ wählen.")];
+const KEIN_GERAET = [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen.")];
 
 /** Hier hilft die Anleitung weiter, nicht die Seite der Bridge. */
 const FEHLERSUCHE = [SENDER.silent, SENDER.rate, SENDER.taken, SENDER.fault, WEG];

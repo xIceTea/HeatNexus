@@ -96,7 +96,7 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
   ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Netzteil der Bridge ziehen", 1],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
-  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 1],
+  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Keine Geräte gefunden", 1],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });

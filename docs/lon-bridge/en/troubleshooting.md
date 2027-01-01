@@ -8,16 +8,21 @@ sprache: en
 
 # Troubleshooting
 
+> **Does the heating system report a fault?** Unplug the power supply of the bridge, then follow the operating manual of
+> the boiler. Do not cut its power while it is burning. If the fault remains, the qualified person has to take the bridge
+> off the bus.
+
 ## Installation and Wi-Fi
 
 | What you see | What helps |
 |---|---|
 | “Not reachable” after it had shown “Transmission error” | Leave the bridge unplugged until the wiring has been checked. |
 | HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
-| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If that does not help, [replace the bridge](settings#back-up-and-replace-the-bridge). |
+| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If neither helps, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The installation stops at “Preparing” or “Connecting” | Hold the BOOT button on the board and start again. |
 | “Unable to connect” in the installation window | Check the Wi-Fi password. The Wi-Fi must use 2.4 GHz. If that does not help, the page of the bridge gives the exact reason, see [Wi-Fi without USB](firmware-and-wi-fi#wi-fi-without-usb). |
+| The old version is shown after an update | The bridge has undone the update. Download the file again and retry. If it fails again, ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). |
 | The Wi-Fi of the bridge is missing | The bridge is already in your home network. After three minutes without a connection it opens its own Wi-Fi again. |
 | “… was not found” | The bridge needs 2.4 GHz Wi-Fi. Turn it on in the router or move the bridge closer. |
 | “Could not join …” | Enter the Wi-Fi password again and watch upper and lower case. |
@@ -30,14 +35,15 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 
 | What you see | What helps |
 |---|---|
-| The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
+| “Transmitter is off” | Turn it on on the page of the bridge, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
+| “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
 | “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. |
 | “Reception error” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. |
-| “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. |
-| “Duplicate bus address” | Another device on the LON bus uses the same address. Have a second bridge disconnected by the qualified person, then turn the transmitter on. If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
-| “Transmission error” | Unplug the power supply of the bridge, have the wiring and the module checked, then turn the transmitter on again. |
+| “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
+| “Duplicate bus address” | Another device on the LON bus uses the same address. Have a second bridge disconnected by the qualified person, then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
+| “Transmission error” | Unplug the power supply of the bridge, have the wiring and the module checked. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on) and stay at the boiler. |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
-| “No devices found” | The boiler does not answer, or the requests of the bridge do not reach the bus. Have the wiring of the transmitter checked. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
+| “No devices found” | Check that the heating system is switched on, then choose “Search” on the page of the bridge. If it finds nothing again, have the wiring of the transmitter checked. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
 
 ## In Home Assistant
 

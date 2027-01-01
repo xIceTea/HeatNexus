@@ -8,7 +8,8 @@ sprache: en
 
 # Settings and backup
 
-You open the page of the bridge in HeatNexus under *Settings*, card “LON bridge”.
+You open the page of the bridge in HeatNexus under *Settings*, card “LON bridge”. Sign in as `admin` with the password
+of the bridge. If you no longer know it, see [Troubleshooting](troubleshooting#in-home-assistant).
 
 | What | Where to change it | In Home Assistant backups |
 |---|---|---|
@@ -57,8 +58,9 @@ Without a file, skip step 3. The password shown during the installation then app
 If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON bridge”. Download it there and install the
 file on the page of the bridge under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and pairing are kept.
 
-Leave the bridge powered for two minutes afterwards. During this time it checks the new firmware and returns to the
-previous one on its own if something is wrong.
+Leave the bridge powered for two minutes afterwards. During this time it checks the new firmware, and HeatNexus
+shows “Not reachable” for a while. If something is wrong, the bridge returns to the previous firmware on its own after ten
+minutes at the latest.
 
 ## Reset
 {: #reset}
@@ -69,3 +71,12 @@ once. Write it down immediately, set the bridge up again with it and enter it in
 If you can no longer open the page, use the BOOT button on the ESP32 board: hold it for ten seconds once the board has been
 selected. The new password is then only shown via USB in the installation window. Have the qualified person disconnect the
 bridge first.
+
+## Remove the bridge
+{: #remove-the-bridge}
+
+1. Turn the transmitter off on the page of the bridge and unplug its power supply.
+2. Have the qualified person disconnect the bridge. If the 120 Ω resistor was removed for it, ask Windhager whether it has to
+   go back in.
+3. In Home Assistant, remove the bridge from HeatNexus under *Configure → Remove controller*. If it is the only
+   controller, delete the HeatNexus entry. Its devices and entities disappear with it.

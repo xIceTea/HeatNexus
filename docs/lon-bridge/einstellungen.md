@@ -8,7 +8,8 @@ sprache: de
 
 # Einstellungen und Sicherung
 
-Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“.
+Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“. Melde dich als `admin`
+mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft die [Fehlersuche](fehlersuche#in-home-assistant).
 
 | Was | Wo änderst du es | In Backups von Home Assistant |
 |---|---|---|
@@ -58,8 +59,8 @@ Gibt es eine neuere Firmware, steht sie in HeatNexus unter *Einstellungen*, Kart
 und wähle sie auf der Seite der Bridge unter „Firmware“ mit „Datei auswählen“ aus. Bestätige mit „Ersetzen“. WLAN, Passwort und Kopplung bleiben
 erhalten.
 
-Lass die Bridge danach zwei Minuten am Strom. So lange prüft sie die neue Firmware und kehrt von selbst zur
-vorigen zurück, wenn etwas nicht stimmt.
+Lass die Bridge danach zwei Minuten am Strom. So lange prüft sie die neue Firmware, und in HeatNexus steht
+zeitweise „Nicht erreichbar“. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
 
 ## Zurücksetzen
 {: #zuruecksetzen}
@@ -70,3 +71,12 @@ Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und gib e
 Kommst du nicht mehr auf die Seite, geht es am ESP32-Board mit der Taste BOOT: zehn Sekunden gedrückt halten, sobald das
 Board ausgewählt ist. Das neue Passwort steht dann nur über USB im Fenster der Installation. Lass die Bridge dafür zuerst von
 der Fachkraft abklemmen.
+
+## Bridge entfernen
+{: #bridge-entfernen}
+
+1. Schalte auf der Seite der Bridge den Sender aus und ziehe ihr Netzteil.
+2. Lass die Bridge von der Fachkraft abklemmen. Wurde für sie der Widerstand mit 120 Ω entfernt, klärt ihr mit Windhager, ob
+   er wieder hinein muss.
+3. Entferne sie in Home Assistant bei HeatNexus über *Konfigurieren → Steuerung entfernen*. Ist sie die einzige Steuerung,
+   lösche den Eintrag von HeatNexus. Ihre Geräte und Entitäten verschwinden dabei.
