@@ -93,9 +93,9 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
   ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
   ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Den Anschluss prüft eine Fachkraft", 1],
-  ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "nur mithören", 0],
+  ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
   ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Netzteil der Bridge ziehen", 1],
-  ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 1],
+  ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 1],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {

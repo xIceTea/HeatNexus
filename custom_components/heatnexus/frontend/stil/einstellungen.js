@@ -117,9 +117,11 @@ export const EINSTELLUNGEN = `
   .es-lonlage.gut { color: var(--hn-gut); }
   .es-lonlage.achtung { color: var(--hn-warnung); }
   .es-lonlage.stoerung { color: var(--hn-fehler-schrift); }
-  .es-lonhilfe { gap: 0 24px; padding: 4px 0; }
-  .es-lonhilfe > a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--hn-schrift-14); font-weight: 600; color: var(--hn-akzent); text-decoration: none; }
-  .es-lonhilfe > a:hover { text-decoration: underline; }
+  .es-lon > .es-lonzeilen > .es-lonhilfe { flex-wrap: wrap; gap: 0 20px; padding: 4px 0; }
+  .es-lonhilfe > span { font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); }
+  @media (max-width: 480px) { .es-lonhilfe > span { flex: 1 0 100%; padding-top: 10px; } }
+  .es-lonhilfe > a, .es-lonseite { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--hn-schrift-14); font-weight: 600; color: var(--hn-akzent); text-decoration: none; }
+  .es-lonhilfe > a:hover, .es-lonseite:hover { text-decoration: underline; }
   a.es-taste { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
   .es-karte > .es-nachtrag { min-height: 0; padding: 6px 0 10px 16px; border-top: 0; }

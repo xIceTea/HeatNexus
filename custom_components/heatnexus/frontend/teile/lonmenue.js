@@ -19,14 +19,14 @@ const STOERUNG = "stoerung";
 /** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt die Bridge. */
 const SENDER = {
   on: [GUT, t("Verbunden")],
-  off: [ACHTUNG, t("Sender ausgeschaltet"), t("Auf der Seite der Bridge einschalten. Beim ersten Mal dabei am Kessel bleiben.")],
-  listening: [WARTET, t("Hört noch mit"), t("Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.")],
+  off: [ACHTUNG, t("Sender ausgeschaltet"), t("Ohne Sender kommen keine Werte. Auf der Seite der Bridge einschalten und beim ersten Mal am Kessel bleiben.")],
+  listening: [WARTET, t("Sender startet"), t("Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.")],
   silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Prüfen, ob die Heizung Strom hat. Den Anschluss prüft eine Fachkraft.")],
-  rate: [ACHTUNG, t("LON-Bus mit 78 kbit/s"), t("An diesem Bus kann die Bridge nur mithören und keine Werte abrufen.")],
-  taken: [ACHTUNG, t("Nummer der Bridge ist doppelt"), t("Ein anderes Gerät am LON-Bus hat dieselbe Nummer. Eine Fachkraft muss es abklemmen.")],
-  fault: [STOERUNG, t("Fehler beim Senden"), t("Netzteil der Bridge ziehen und die Verdrahtung von einer Fachkraft prüfen lassen.")],
+  rate: [ACHTUNG, t("LON-Bus wird nicht unterstützt"), t("Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.")],
+  taken: [ACHTUNG, t("Nummer doppelt vergeben"), t("Ein anderes Gerät am LON-Bus hat dieselbe Nummer. Eine Fachkraft muss es abklemmen.")],
+  fault: [STOERUNG, t("Sender abgeschaltet"), t("Beim Senden gab es einen Fehler. Netzteil der Bridge ziehen und die Verdrahtung von einer Fachkraft prüfen lassen.")],
 };
-const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüfen.")];
+const WEG = [STOERUNG, t("Nicht erreichbar"), t("Strom und WLAN der Bridge prüfen. Läuft beides, hilft die Fehlersuche.")];
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
 const KEIN_GERAET = [ACHTUNG, t("Kein Gerät gefunden"), t("Auf der Seite der Bridge „Suchen“ wählen.")];
 
@@ -102,7 +102,7 @@ export const LonMenueMixin = (Basis) =>
     _lonEinstieg() {
       const gefunden = (this._es.lon && this._es.lon.stand.gefunden) || [];
       const zeilen = gefunden.map((name) =>
-        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. Zum Hinzufügen wird das Passwort der Bridge gebraucht."))], "Hinzufügen", GEFUNDEN, true)
+        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. In Home Assistant bei den entdeckten Geräten hinzufügen, mit dem Passwort aus der Installation."))], "Hinzufügen", GEFUNDEN, true)
       );
       const schritte = knoten("div", "es-unter", this._t("Bauen, Firmware aufspielen, anschließen"));
       return [...zeilen, this._lonZeile(knoten("div", "es-name", this._t("Bridge einrichten")), [schritte], "Anleitung öffnen", this._lonHilfe(""), !zeilen.length)];
@@ -113,12 +113,9 @@ export const LonMenueMixin = (Basis) =>
       const lagen = bridges.map((steuerung) => ({ steuerung, stand: je[steuerung.adresse], lage: lageVon(steuerung, je[steuerung.adresse]) }));
       const zeilen = lagen.flatMap(({ steuerung, stand, lage }) => [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(stand)]);
       const hilfen = knoten("div", "es-zeile es-lonhilfe");
+      hilfen.append(knoten("span", "", this._t("Anleitung:")));
       const verweis = (text, adresse) => hilfen.append(this._lonVerweis(roh("a", "", text), adresse));
-      // Wo die Taste zur Fehlersuche führt, steht der Weg zur Seite der Bridge hier.
-      for (const { steuerung } of lagen.filter(({ lage }) => lage !== WEG && FEHLERSUCHE.includes(lage))) {
-        verweis(this._t("Seite der Bridge") + (bridges.length > 1 ? ` · ${steuerung.name}` : ""), seiteVon(steuerung));
-      }
-      if (lagen.some(({ stand }) => stand && stand.neu)) verweis(this._t("Firmware aktualisieren"), this._lonHilfe("einstellungen#aktualisieren"));
+      if (lagen.some(({ stand }) => stand && stand.neu)) verweis(this._t("So geht das Update"), this._lonHilfe("einstellungen#aktualisieren"));
       else verweis(this._t("Einstellungen und Sicherung"), this._lonHilfe("einstellungen"));
       if (!lagen.some(({ lage }) => FEHLERSUCHE.includes(lage))) {
         const ruhig = lagen.every(({ lage }) => lage === SENDER.on || lage === LIEST_EIN);
@@ -137,6 +134,7 @@ export const LonMenueMixin = (Basis) =>
       const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
       const name = roh("div", "es-name", steuerung.name);
       if (FEHLERSUCHE.includes(lageJetzt)) {
+        if (lageJetzt !== WEG) unter.push(this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung)));
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), lageJetzt !== SENDER.rate);
       }
@@ -147,7 +145,7 @@ export const LonMenueMixin = (Basis) =>
       const neu = stand && stand.neu;
       if (!neu) return [];
       const name = roh("div", "es-name", this._tRoh("Firmware {version} verfügbar", { version: neu }));
-      const unter = knoten("div", "es-unter", this._t("Herunterladen und auf der Seite der Bridge aufspielen"));
+      const unter = knoten("div", "es-unter", this._t("Datei herunterladen, dann die Seite der Bridge öffnen und sie dort unter „Firmware“ auswählen."));
       return [this._lonZeile(name, [unter], "Herunterladen", `${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin`)];
     }
 

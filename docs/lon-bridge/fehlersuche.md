@@ -12,13 +12,13 @@ lang: de
 
 | Was du siehst | Was hilft |
 |---|---|
-| HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. |
+| HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. War vorher der Sender abgeschaltet, bleibt das Netzteil gezogen, bis die Verdrahtung geprüft ist. |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
 | „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
 | Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
 | „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Im Router einschalten oder die Bridge näher heranrücken. |
-| „Keine Verbindung mit …“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
+| „Die Anmeldung bei … ist fehlgeschlagen“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
 | `heatnexus-lon-….local` lässt sich nicht öffnen | Die Adresse der Bridge im Router nachsehen und damit öffnen. |
 | „Stromversorgung zu schwach“ | Anderes Netzteil oder kürzeres USB-Kabel nehmen. |
 
@@ -30,9 +30,9 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 |---|---|
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 | „Kein Empfang am LON-Bus“ | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. A und B können vertauscht sein. |
-| „LON-Bus mit 78 kbit/s“ | An diesem Bus hört die Bridge nur mit. Werte liest sie dort nicht. |
-| „Nummer der Bridge ist doppelt“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
-| „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
+| „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. |
+| „Nummer doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
+| „Sender abgeschaltet“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
 | Die Bridge empfängt den LON-Bus, findet aber kein Gerät | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
 

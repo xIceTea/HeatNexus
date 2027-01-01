@@ -366,6 +366,7 @@ def test_die_lon_anleitung_zitiert_die_seite_der_bridge(sprache, muster):
         (pfad, zitat)
         for pfad in (paar[sprache == "en"] for paar in LON_SEITEN.items())
         for zitat in re.findall(muster, " ".join(_lon(pfad).split()))
-        if zitat not in ANDERE_BESCHRIFTUNGEN[sprache] and zitat.strip("… ") not in vorhanden
+        if zitat not in ANDERE_BESCHRIFTUNGEN[sprache]
+        and any(teil.strip() not in vorhanden for teil in zitat.split("…"))
     }
     assert not fremd

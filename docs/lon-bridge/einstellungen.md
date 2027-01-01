@@ -37,7 +37,7 @@ meldet danach, dass die Anmeldung nicht mehr stimmt. Gib es dort ebenfalls ein.
 
 „Sichern“ legt die Einstellungen der Bridge in einer Datei ab. Ohne Passwörter
 übernimmt eine Bridge daraus nur, ob der Sender eingeschaltet war. Mit dem Haken „Passwörter
-mitsichern“ kommen WLAN und Passwort dazu, verschlüsselt mit dem jetzigen Passwort der Bridge. Notiere dieses
+mit sichern“ kommen WLAN und Passwort dazu, verschlüsselt mit dem jetzigen Passwort der Bridge. Notiere dieses
 Passwort, denn „Wiederherstellen“ fragt danach.
 
 So ersetzt du eine Bridge:
