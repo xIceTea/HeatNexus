@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
+import re
 import time
 
 import pytest
@@ -653,6 +655,17 @@ async def test_ein_stummer_wert_beim_ersten_abruf_ist_kein_ausfall(bruecke):
     await c.async_init()
     server.stoerung = lambda *_: "TIMEOUT"
     assert (await c.fetch_all())["oids"]["/1/60/0/0/7/0"]
+
+
+def test_jeder_grund_der_firmware_hat_einen_text():
+    """Ohne Eintrag bliebe ein Grund, den nur der Nutzer beheben kann, eine stumme Anlage."""
+    from custom_components.heatnexus.client.lonbridge import _ABSAGEN
+
+    quelle = Path(__file__).parent.parent / "firmware/lon-bridge/components/kern/lon_protokoll.c"
+    text = quelle.read_text("utf-8")
+    gruende = set(re.findall(r'(?:return|absagen\([^;]*) "([A-Z]+)"', text))
+    assert gruende >= {"TXOFF", "WAIT", "SILENT", "TAKEN", "FAULT", "DENIED"}
+    assert gruende - _ABSAGEN.keys() <= {"AUTH", "BUSY", "NACK", "TIMEOUT"}
 
 
 KESSELTEMPERATUR = "/1/60/0/0/7/0"
