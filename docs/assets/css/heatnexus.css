@@ -165,7 +165,13 @@ code {
   background: var(--grund); box-shadow: 0 0 0 1px var(--linie), 0 20px 60px rgba(0, 0, 0, 0.35);
 }
 .menue a { min-height: 48px; }
-@media (max-width: 800px) { .wege { display: none; } .menue { display: block; } }
+/* Sprachen: in der Kopfzeile hinter den Seiten, am Handy als letzte Zeile im Menü */
+.sprachen { display: flex; }
+.sprachen a { justify-content: center; min-width: 44px; padding: 0 8px; }
+.sprachen a[aria-current="true"] { text-decoration: underline; text-decoration-color: var(--vorlauf); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.menue .sprachen { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linie); }
+.menue .sprachen a { flex: 1; }
+@media (max-width: 960px) { .wege { display: none; } .menue { display: block; } }
 
 .ton {
   flex: none; display: grid; place-items: center;

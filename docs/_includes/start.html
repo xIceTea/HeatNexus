@@ -1,0 +1,56 @@
+{%- comment -%} Startseite in der Sprache der Seite, Texte aus `_data/start.yml`. {%- endcomment -%}
+{%- assign t = site.data.start[page.sprache] -%}
+<section class="held"><div class="huelle"><h1>HeatNexus</h1><p>{{ t.unterzeile }}</p><div class="tasten"><a class="taste voll" href="#installation">{{ t.installieren }}</a><a class="weg" href="#anlagen">{{ t.anlagen }}</a></div></div><div class="schaubild">{% include bild.html name="schaubild-film" stand="schaubild-stand" schmal="schaubild-film-schmal" schmalstand="schaubild-stand-schmal" breite=1200 hoehe=472 alt=t.schaubild zusatz=t.bilder %}</div>
+</section>
+<div class="huelle kacheln">
+<section class="k" id="funktionen">
+<h2>{{ t.geraete }}</h2>
+<div class="trio">
+<div class="ger pc">{% include bild.html name="uebersicht-computer" breite=1280 hoehe=800 alt=t.bild_pc zusatz=t.bilder %}</div>
+<div class="ger tab">{% include bild.html name="automatik-tablet" breite=820 hoehe=1180 alt=t.bild_tablet zusatz=t.bilder %}</div>
+<div class="ger hdy">{% include bild.html name="steuerung-handy" breite=390 hoehe=844 alt=t.bild_handy zusatz=t.bilder %}</div></div>
+</section>
+<section class="k k4 breit">
+<h2>{{ t.automatik }}</h2><p>{{ t.automatik_text }}</p>
+<div class="tag"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="sonne" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sonne2)"/><stop offset="1" style="stop-color:var(--sonne)"/></linearGradient></defs><path d="M0.00 100.00C2.08 100.00 4.17 100.00 6.25 100.00C8.33 99.58 10.42 100.00 12.50 97.50C14.58 94.38 16.67 88.12 18.75 81.25C20.83 74.38 22.92 64.58 25.00 56.25C27.08 47.92 29.17 38.54 31.25 31.25C33.33 23.96 35.42 17.29 37.50 12.50C39.58 7.71 41.67 4.58 43.75 2.50C45.83 0.42 47.92 -0.83 50.00 0.00C52.08 0.83 54.17 3.33 56.25 7.50C58.33 11.67 60.42 17.92 62.50 25.00C64.58 32.08 66.67 41.25 68.75 50.00C70.83 58.75 72.92 69.79 75.00 77.50C77.08 85.21 79.17 92.50 81.25 96.25C83.33 100.00 85.42 99.38 87.50 100.00C89.58 100.00 91.67 100.00 93.75 100.00C95.83 100.00 97.92 100.00 100.00 100.00L100 100L0 100Z" fill="url(#sonne)"/></svg><p><strong>{{ t.sonne }}</strong>{{ t.sonne_text }}</p></div>
+<div class="band"><i style="width:12.50%"></i><b style="width:59.69%">{{ t.absenkung }}</b><i style="flex:1"><span>{{ t.heizprogramm }}</span></i></div>
+<div class="zeiten"><span style="left:12.50%">7:00</span><span style="left:72.19%">16:33</span></div>
+</section>
+<section class="k k2">
+<h2>{{ t.wartung }}</h2>
+<div class="pan">{% include bild.html name="pflege" breite=352 hoehe=410 alt=t.bild_wartung zusatz=t.bilder %}</div>
+</section>
+<section class="k" id="stoerungen">
+<h2>{{ t.stoerungen }}</h2><p>{{ t.stoerungen_text }}</p>
+<div class="stoer">
+<div class="jetzt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2m0 4 7.5 13h-15L12 6m-1 4v4h2v-4h-2m0 6v2h2v-2h-2"/></svg><div><h3>{{ t.stoerung }}</h3><small>{{ t.stoerung_ort }}</small><p><b>{{ t.abhilfe }}</b>{{ t.abhilfe_text }}</p></div></div>
+<div class="frueher"><h3>{{ t.meldungsliste }}</h3>
+<ul>
+{% for m in t.meldungen %}<li><b>{{ m.text }}</b><small>{{ m.ort }}</small><time>{{ m.datum }}</time></li>
+{% endfor %}</ul></div></div>
+</section>
+<section class="k k2">
+<h2>{{ t.weitere }}</h2>{% if t.weitere_text != '' %}<p>{{ t.weitere_text }}</p>{% endif %}
+<ul class="liste">
+<li><a href="{{ '/OBERFLAECHE' | relative_url }}#steuerung">{{ t.warmwasser }}</a></li>
+<li><a href="{{ '/OBERFLAECHE' | relative_url }}#lager">{{ t.vorrat }}</a></li>
+<li><a href="{{ '/AUTOMATIK' | relative_url }}#adaptive-heizkurve">{{ t.heizkurve }}</a></li>
+<li><a href="{{ '/EINRICHTUNG' | relative_url }}#ablauf">{{ t.gebaeude }}</a></li>
+<li><a href="{{ '/VORLAGEN' | relative_url }}">{{ t.automationen }}</a></li></ul>
+</section>
+<section class="k k4 breit">
+<h2>{{ t.zeitprogramme }}</h2><p>{{ t.zeitprogramme_text }}</p>
+<div class="pan quer">{% include bild.html name="zeitprogramm" schmal="zeitprogramm-schmal" breite=582 hoehe=285 alt=t.bild_zeitprogramm zusatz=t.bilder %}</div>
+</section>
+<section class="k anlagen" id="anlagen">
+<h2>{{ t.anlagen }}</h2><p>{{ t.anlagen_text }}</p>{% include kessel.html %}<a class="weg" href="{{ '/ANLAGEN' | relative_url }}">{{ t.baureihen }}</a>
+</section>
+<section class="k" id="installation">
+<h2>{{ t.installation }}</h2>
+<ol class="schritte">
+<li><b><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=xIceTea&amp;repository=HeatNexus&amp;category=integration">{{ t.schritt1 }}</a></b><span>{{ t.schritt1_text }}</span></li>
+<li><b>{{ t.schritt2 }}</b><span>{{ t.schritt2_text }}</span></li>
+<li><b>{{ t.schritt3 }}</b><span>{{ t.schritt3_text }}</span></li></ol><a class="weg" href="{{ '/EINRICHTUNG' | relative_url }}">{{ t.zur_anleitung }}</a>
+</section>
+</div>

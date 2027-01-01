@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import re
 
+import yaml
+
 from custom_components.heatnexus import geraete
 
 WURZEL = Path(__file__).resolve().parents[1]
@@ -140,6 +142,8 @@ def _seiten() -> dict[str, str]:
     """Jede Seite der Projektseite mit ihrem Text; ein Kapitel liegt unter `_includes/`."""
     docs = WURZEL / "docs"
     seiten = {p.stem: p.read_text(encoding="utf-8") for p in docs.glob("*.md")}
+    start = (docs / "_includes" / "start.html").read_text(encoding="utf-8")
+    seiten["index"] = re.sub(r"\{\{ '/([A-Z]+)' \| relative_url \}\}", r"\1", start)
     return seiten | {
         p.stem: p.read_text(encoding="utf-8") for p in (docs / "_includes").glob("*.md")
     }
@@ -198,11 +202,38 @@ def test_jedes_kapitel_steht_in_der_gliederung():
 
 def test_die_bilder_der_projektseite_liegen_bei():
     """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
+    zusaetze = [texte["bilder"] for texte in _starttexte().values()]
     namen = {
-        name
+        f"{name}-{ton}{zusatz}.webp"
         for text in _seiten().values()
         for aufruf in re.findall(r"\{% include bild\.html (.+?)%\}", text)
         for name in re.findall(r'\b(?:name|stand|schmal|schmalstand)="([^"]+)"', aufruf)
+        for ton in ("hell", "dunkel")
+        for zusatz in (zusaetze if "zusatz=" in aufruf else [""])
     }
-    vorhanden = {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
-    assert namen and vorhanden == {f"{n}-{ton}.webp" for n in namen for ton in ("hell", "dunkel")}
+    assert namen and namen == {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
+
+
+def _starttexte() -> dict[str, dict]:
+    return yaml.safe_load((WURZEL / "docs/_data/start.yml").read_text(encoding="utf-8"))
+
+
+def test_die_startseite_gibt_es_in_jeder_sprache_der_integration():
+    """Jede Sprache hat eine Seite und dieselben Texte, keiner fehlt oder ist leer."""
+    texte = _starttexte()
+    uebersetzungen = WURZEL / "custom_components/heatnexus/translations"
+    assert set(texte) == {p.stem for p in uebersetzungen.glob("*.json")}
+    vorlagen = "".join(
+        p.read_text(encoding="utf-8")
+        for ordner in ("_includes", "_layouts")
+        for p in (WURZEL / "docs" / ordner).glob("*.html")
+    )
+    genutzt = set(re.findall(r"\bt\.([a-z_0-9]+)", vorlagen)) | {"name"}
+    for sprache, eintraege in texte.items():
+        seite = WURZEL / "docs" / eintraege["pfad"].strip("/") / "index.md"
+        assert f"\nsprache: {sprache}\n" in seite.read_text(encoding="utf-8")
+        assert set(eintraege) == genutzt
+        for bereich in ("nav", "fuss"):
+            assert set(eintraege[bereich]) == set(texte["de"][bereich])
+        assert len(eintraege["meldungen"]) == len(texte["de"]["meldungen"])
+        assert {k for k, wert in eintraege.items() if not wert} <= {"bilder", "weitere_text"}
