@@ -47,6 +47,9 @@ wenn dort Vorabversionen zugelassen sind.
 - Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
 - Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
+- Schaubild: „lädt“ erscheint auch an einem Puffer, den die Pumpe des Kessels lädt.
+- Schaubild: An der Wärmepumpe verdecken sich selbst gewählte Werte nicht mehr.
+- Dashboard: Bei Heizkreisen mit Pufferwerten bleibt der Thermostat in der Übersicht stehen.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
 - Geräte ohne Namen heißen in Home Assistant nach der Bauart statt „-“; Entitäts-IDs bleiben gleich.
