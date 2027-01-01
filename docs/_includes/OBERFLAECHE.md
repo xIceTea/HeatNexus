@@ -1,4 +1,5 @@
 # Oberfläche
+{: #oberflche}
 
 HeatNexus hat eine eigene Seite in der Seitenleiste von Home Assistant. Am Handy wechselst
 du mit einem Wisch nach links oder rechts den Reiter. Die Bilder zeigen Beispielwerte.
@@ -229,6 +230,7 @@ deaktiviert, nicht gelöscht.
 <a id="ebene-auf-zeit"></a>
 
 ### Menüansicht
+{: #menansicht}
 
 Die Menüansicht zeigt die Bedienebenen eines Geräts wie das Bediengerät: Info-,
 Betreiber-, Service- und Werksebene. Damit siehst du Werte nach oder änderst einen
@@ -338,6 +340,7 @@ und Zeitprogramm.
   erscheinen wie gewählt und gehen nur kurz ineinander über.
 
 ## Eigene Werte über Labels
+{: #eigene-werte-ber-labels}
 
 Auch Werte, die nicht von der Heizung stammen, lassen sich anzeigen. Vergib der
 Entität in Home Assistant ein Label (Einstellungen → Bereiche, Labels & Zonen)
