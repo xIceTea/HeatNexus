@@ -19,6 +19,13 @@ Schließe das Board per USB an. Die Fenster der Installation erscheinen auf Engl
 Fragt das Fenster nach „Erase device“, setze den Haken. Auf einer Bridge, die schon eingerichtet ist, heißt die Taste
 „Update“. WLAN und Passwort bleiben dann erhalten.
 
+## Unterstützte Boards
+{: #unterstuetzte-boards}
+
+Die Datei ist für alle Boards dieselbe. Keines ist bisher an einer Heizung geprüft.
+
+{% include lon_boards.html %}
+
 ## WLAN
 
 Nach dem Aufspielen erscheint im selben Fenster **Configure Wi-Fi**. Wähle dein WLAN, gib sein Passwort ein und klicke

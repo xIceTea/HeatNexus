@@ -26,6 +26,9 @@ lang: de
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
 | Strom | USB-Netzteil |
 
+Auf einem ESP32-S3, -C3 oder -C6 läuft die Firmware nicht, siehe
+[Unterstützte Boards](firmware-und-wlan#unterstuetzte-boards).
+
 Kondensator, Widerstände und Diode bilden eine Zeitabschaltung: Bleibt das Board hängen, nimmt sie den Sender vom Bus.
 Ein Widerstand von DE nach Plus würde sie außer Kraft
 setzen. Miss deshalb am Baustein ohne Strom zwischen DE und VCC: Zeigt das Messgerät weniger als 100 kΩ, sitzt dort

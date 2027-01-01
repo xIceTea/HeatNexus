@@ -377,6 +377,13 @@ html:not(.js) .ton { display: none; }
 .aufsatz .installation .installation-lage { margin-top: 4px; font-size: 15px; color: var(--leise); }
 .installation esp-web-install-button { display: block; font-size: 15px; color: var(--lese); }
 .installation esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
+.aufsatz .boardliste { margin: 0 0 24px; padding: 0; list-style: none; }
+.aufsatz .boardliste li { margin: 0; padding: 16px 0; border-bottom: 1px solid var(--linie); }
+.boardliste li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.aufsatz .boardliste p { margin: 4px 0 0; font-size: 15px; }
+.board-stand { font-size: 14px; font-weight: 600; color: var(--leise); }
+.board-stand.gut::before { content: "✓ "; }
+.board-stand.gut { color: var(--tinte); }
 .installation .taste { border: 0; cursor: pointer; font-family: inherit; }
 
 /* Zeile über der Überschrift, Ablauf auf der Übersicht, Taste zum nächsten Schritt */

@@ -227,6 +227,24 @@ def test_seite_und_menue_nehmen_die_dateien_der_firmware():
     assert "${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin" in menue
 
 
+def test_die_boardliste_nennt_die_boards_der_firmware():
+    """Ein neues Board in der Firmware erscheint auch auf der Installationsseite."""
+    liste = yaml.safe_load(
+        (WURZEL / "docs" / "_data" / "lon_boards.yml").read_text(encoding="utf-8")
+    )["unterstuetzt"]
+    for board in liste:
+        for sprache in ("de", "en"):
+            seite, marke = board[sprache]["ziel"].split("#")
+            assert marke in _kennungen(_lon(f"{'en/' if sprache == 'en' else ''}{seite}.md"))
+    tabelle = WURZEL / "firmware" / "lon-bridge" / "components" / "kern" / "boards.def"
+    if not tabelle.is_file():
+        pytest.skip("Die gemeinsame Firmware liegt nicht in diesem Zweig")
+    zeilen = re.findall(
+        r'(?m)^BOARD\(\w+,\s*"(\w+)",\s*"([^"]+)"', tabelle.read_text(encoding="utf-8")
+    )
+    assert zeilen == [(board["kennung"], board["name"]) for board in liste]
+
+
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
 def test_die_einrichtung_verweist_auf_die_lon_bridge(sprache):
     """Wer keinen Netzwerkanschluss hat, findet den Weg dort, wo nach der Adresse gefragt wird."""

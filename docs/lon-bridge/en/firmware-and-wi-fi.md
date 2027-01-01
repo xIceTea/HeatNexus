@@ -6,7 +6,7 @@ kennung: firmware
 lang: en
 ---
 
-# Firmware and Wi-Fi
+# Firmware and Wi&#8209;Fi
 
 Keep the board disconnected from the heating system.
 
@@ -18,6 +18,13 @@ Connect the board via USB.
 
 If the window asks about “Erase device”, tick the box. On a bridge that is already set up, the button says “Update”.
 Wi-Fi and password are kept then.
+
+## Supported boards
+{: #supported-boards}
+
+The file is the same for all boards. None of them has been tested on a heating system yet.
+
+{% include lon_boards.html %}
 
 ## Wi-Fi
 
