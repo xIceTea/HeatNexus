@@ -635,6 +635,7 @@ async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, 
     assert anlage["steuerung"]["lagerraum"] is None and anlage["steuerung"]["heizkreise"]
     assert not [k for k in anlage["steuerung"]["kessel"] if k["entity"].startswith("button.")]
     assert anlage["zeitprogramme"] and all(p["nur_lesend"] for p in anlage["zeitprogramme"])
+    assert anlage["wartung"]["tasten"] == []
 
 
 @pytest.mark.parametrize(

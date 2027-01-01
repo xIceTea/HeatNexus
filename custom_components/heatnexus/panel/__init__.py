@@ -268,6 +268,7 @@ def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None)
         steuerung = nutzdaten["steuerung"]
         steuerung |= {"lagerraum": None, "lagerraum_weitere": []}
         steuerung["kessel"] = [k for k in steuerung["kessel"] if k["entity"].startswith("select.")]
+        nutzdaten["wartung"]["tasten"] = []
         for programm in nutzdaten["zeitprogramme"]:
             programm["nur_lesend"] = True
 

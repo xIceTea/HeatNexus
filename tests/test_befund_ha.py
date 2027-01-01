@@ -1751,6 +1751,30 @@ async def test_der_brennstoff_einer_quelle_zeigt_auf_ihren_vorrat(hass, anlage, 
     }
 
 
+@pytest.mark.parametrize("nur_lesend", [False, True])
+async def test_hinter_der_bridge_fehlt_das_zuruecksetzen_am_kessel(
+    hass, anlage, monkeypatch, nur_lesend
+):
+    """Das Datum der Pflege bleibt, denn es steht in Home Assistant."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus.befund.websocket import _entitaeten_einsetzen
+    from custom_components.heatnexus.const import DOMAIN
+
+    sammler = next(iter(anlage[0].sammler.values()))
+    monkeypatch.setattr(sammler.coordinator.client, "nur_lesend", nur_lesend, raising=False)
+    register = er.async_get(hass)
+    register.async_get_or_create("date", DOMAIN, "G1-pflege-reinigung-zuletzt")
+    register.async_get_or_create("button", DOMAIN, "G1-39-94-0-reinigung")
+    befund = {"art": "pflege_reinigung"}
+    abschnitt = {"art": "pflege", "kennung": "G1", "titel": "Kessel", "befunde": [befund]}
+
+    _entitaeten_einsetzen(hass, sammler, {"abschnitte": [abschnitt]})
+
+    assert befund["eingabe"]["art"] == "datum"
+    assert ("zuruecksetzen" in befund["eingabe"]) is not nur_lesend
+
+
 async def test_brennstoff_entitaeten_gelten_nicht_als_verwaist(hass, anlage):
     from custom_components.heatnexus import verwaiste
 
