@@ -94,6 +94,10 @@ for (const grund of ["lon_sender_aus", "lon_abgelehnt", "lon_keine_antwort", "an
   const ausfall = panel._ausfall(panel._daten.anlagen[0]);
   const link = panel._bridgeLink({ ...panel._daten.anlagen[0], bridge_seite: "http://bridge.test" });
   panel._bindungen.forEach((binden) => binden());
+  panel._hass.user = { is_admin: true };
+  const [zeile] = panel._zuTunAusfall({ ...panel._daten.anlagen[0], bridge_seite: "http://bridge.test" });
+  const ziele = alle(panel._zuTunZeile(zeile)).map((k) => k.href).filter(Boolean);
+  ergebnis.wege = { ...ergebnis.wege, [grund]: ziele };
   ergebnis.link = { ...ergebnis.link, [grund]: !link.hidden };
   ergebnis.ausfall[grund] = [panel._ausfallTitel(ausfall, "Sonst"), panel._ausfallSatz(ausfall, "Seit {zeit}", "Ohne")];
 }

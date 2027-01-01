@@ -69,4 +69,11 @@ def test_der_ausfall_nennt_ursache_und_naechsten_schritt(ansicht):
         "lon_keine_antwort": False,
         "anmeldung": False,
     }
+    hinweis = ["/config/repairs"]
+    assert ansicht["wege"] == {
+        "lon_sender_aus": ["http://bridge.test"],
+        "lon_abgelehnt": hinweis,
+        "lon_keine_antwort": hinweis,
+        "anmeldung": hinweis,
+    }
     assert ansicht["ausfall"]["anmeldung"][0] == "Passwort abgelehnt"

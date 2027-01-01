@@ -54,16 +54,21 @@ export const AusfallMixin = (Basis) =>
     /** Der Weg zur Seite der LON-Bridge; ohne Bridge keiner, und solange sie selbst schweigt, bleibt er verborgen. */
     _bridgeLink(anlage) {
       if (!anlage.bridge_seite) return null;
-      const link = document.createElement("a");
-      link.className = "ab-link bridge-link";
-      link.href = anlage.bridge_seite;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = this._t("Seite der LON-Bridge öffnen");
+      const link = this._bridgeSeitenlink(anlage.bridge_seite);
       this._bindungen.push(() => {
         const { grund } = this._ausfall(anlage) || {};
         link.hidden = !bridgeText(grund) || grund === "lon_keine_antwort";
       });
+      return link;
+    }
+
+    _bridgeSeitenlink(seite) {
+      const link = document.createElement("a");
+      link.className = "ab-link bridge-link";
+      link.href = seite;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = this._t("Seite der LON-Bridge öffnen");
       return link;
     }
 
