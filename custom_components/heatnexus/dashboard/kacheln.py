@@ -190,15 +190,19 @@ def _puffer(teil: dict[str, Any], werte: dict[str, dict[str, Any]]) -> list[dict
 
 
 def _heizkreis(teil: dict[str, Any], werte: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    thermostat = auswahl.thermostate(teil)[0]
     kachel = {
         "type": "tile",
-        "entity": auswahl.thermostate(teil)[0]["entity_id"],
+        "entity": thermostat["entity_id"],
         "name": teil["name"],
         "vertical": False,
-        "features_position": "bottom",
-        "features": [{"type": "climate-preset-modes", "style": "dropdown"}],
         "grid_options": VOLLE_BREITE,
     }
+    if not thermostat.get("nur_lesend"):
+        kachel |= {
+            "features_position": "bottom",
+            "features": [{"type": "climate-preset-modes", "style": "dropdown"}],
+        }
     return [kachel, *_kennwerte(werte, HEIZKREIS_WERTE)]
 
 

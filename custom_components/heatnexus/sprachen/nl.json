@@ -2259,6 +2259,7 @@
   "Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet.": "De huidige stand van deze teller is niet bekend. Een nieuwe waarde is pas in te voeren als de installatie de stand meldt.",
   "Die Anlage meldet diesen Zähler als schreibgeschützt.": "De installatie meldt deze teller als beveiligd tegen schrijven.",
   "Der Wert {wert} liegt über {max}. Weiter lässt sich dieser Zähler nicht erhöhen, sonst läuft er über.": "De waarde {wert} ligt boven {max}. Deze teller kan niet verder worden verhoogd, anders loopt hij over.",
+  "Über die LON-Bridge nur lesbar": "Via de LON-bridge alleen leesbaar",
   "Schreibschutz der Steuerung": "Schrijfbeveiliging van de regelaar",
   "Estrichprogramm nur lesbar": "Dekvloerprogramma alleen leesbaar",
   "Kein Bereich von der Steuerung": "Geen bereik van de regelaar",

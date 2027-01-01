@@ -19,7 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
 from .client.lon_leitung import ENDGUELTIG, ausfallgrund
-from .client.transport import host_trennen
+from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
     ABRUF_TIMEOUT,
@@ -48,7 +48,7 @@ _LOGGER = logging.getLogger(__name__)
 
 def _geraetelink(hass, entry, host: str) -> str:
     """Der Weg zum Gerät der Steuerung, nie ihre Adresse: Hinweise stehen in jedem Diagnose-Export."""
-    seite = f"http://{host_trennen(host)[0]}"
+    seite = f"http://{netzadresse(host_trennen(host)[0], None)}"
     for geraet in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):
         if geraet.configuration_url == seite:
             return f"/config/devices/device/{geraet.id}"

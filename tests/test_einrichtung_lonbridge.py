@@ -69,7 +69,10 @@ async def _einrichten(hass, port: int):
     return fertig["result"]
 
 
-async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(hass, bridge, hass_storage):
+@pytest.mark.parametrize("abschnitt", ["_anlagen_vorbereiten", "_anlagen_einbinden"])
+async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(
+    hass, bridge, hass_storage, abschnitt
+):
     """Home Assistant bricht das Laden ab, wenn der Nutzer die Seite währenddessen verlässt."""
     weiter = asyncio.Event()
     begonnen = asyncio.Event()
@@ -79,7 +82,7 @@ async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(hass, bridge,
         begonnen.set()
         await weiter.wait()
 
-    with patch("custom_components.heatnexus._anlagen_vorbereiten", warten):
+    with patch(f"custom_components.heatnexus.{abschnitt}", warten):
         absenden = asyncio.create_task(
             hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
         )
@@ -636,6 +639,47 @@ async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, 
     assert {k["schluessel"] for k in anlage["steuerung"]["kessel"]} <= {"fuel_selected"}
     assert anlage["zeitprogramme"] and all(p["nur_lesend"] for p in anlage["zeitprogramme"])
     assert anlage["wartung"]["tasten"] == []
+    assert '"nachtrag"' not in json.dumps(anlage["wartung"], default=str)
+
+
+async def test_die_ebenen_bieten_ueber_die_bridge_nichts_zum_aendern_an(eintrag):
+    from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
+
+    sitzung = Sitzung(_client(eintrag), "/1/15/0", 14)
+    await sitzung.oeffnen()
+    await sitzung.lesen("operate")
+    werte = [w for b in sitzung.bereiche("operate") for w in b["werte"] if w["gelesen"]]
+    assert werte and {w["nur_lesen"] for w in werte} == {"bridge"}
+
+
+async def test_das_dashboard_zeigt_ueber_die_bridge_keine_bedienfelder(hass, eintrag):
+    from custom_components.heatnexus.dashboard.anlagen import anlagen_lesen
+    from custom_components.heatnexus.dashboard.kacheln import teilkarten
+    from custom_components.heatnexus.dashboard.karten import kachel
+
+    teile = [t for a in anlagen_lesen(hass) for t in a["teile"]]
+    karten = [kachel(e) for t in teile for e in t["entitaeten"]]
+    karten += [k for t in teile for k in teilkarten(t)]
+    assert {"climate", "number", "select"} <= {
+        k["entity"].split(".")[0] for k in karten if "entity" in k
+    }
+    assert not [k for k in karten if k["type"] == "thermostat" or "features" in k]
+
+
+def test_der_hinweis_findet_das_geraet_auch_ueber_ipv6(hass):
+    from homeassistant.helpers import device_registry as dr
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.coordinator import _geraetelink
+
+    neu = MockConfigEntry(domain=DOMAIN, data={})
+    neu.add_to_hass(hass)
+    geraet = dr.async_get(hass).async_get_or_create(
+        config_entry_id=neu.entry_id,
+        identifiers={(DOMAIN, "bridge")},
+        configuration_url="http://[2001:db8::5]",
+    )
+    assert _geraetelink(hass, neu, "2001:db8::5") == f"/config/devices/device/{geraet.id}"
 
 
 @pytest.mark.parametrize(

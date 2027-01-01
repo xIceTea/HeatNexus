@@ -274,6 +274,9 @@ def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None)
         steuerung |= {"lagerraum": None, "lagerraum_weitere": []}
         steuerung["kessel"] = [k for k in steuerung["kessel"] if k["schluessel"] == "fuel_selected"]
         nutzdaten["wartung"]["tasten"] = []
+        for zeilen in nutzdaten["wartung"].values():
+            for zeile in zeilen if isinstance(zeilen, list) else ():
+                zeile.pop("nachtrag", None)
         for programm in nutzdaten["zeitprogramme"]:
             programm["nur_lesend"] = True
 

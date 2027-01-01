@@ -738,7 +738,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await _anlagen_einbinden(
             hass, entry, registry, anlagen, (hub_name, version, begonnen), mem_cache
         )
-    except BaseException:
+    except BaseException as fehler:
+        if isinstance(fehler, asyncio.CancelledError):
+            _nach_abbruch_laden(hass, entry)
         await _einrichtung_zuruecknehmen(hass, entry, anlagen)
         raise
     nachlesen = partial(_grunddaten_nachlesen, hass, entry, mem_cache)

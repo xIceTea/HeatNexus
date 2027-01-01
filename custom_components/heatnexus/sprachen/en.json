@@ -2254,6 +2254,7 @@
   "Der aktuelle Stand dieses Zählers ist nicht bekannt. Ein neuer Wert lässt sich erst eintragen, wenn die Anlage den Stand meldet.": "The current reading of this counter is not known. A new value can only be entered once the system reports the reading.",
   "Die Anlage meldet diesen Zähler als schreibgeschützt.": "The system reports this counter as write-protected.",
   "Der Wert {wert} liegt über {max}. Weiter lässt sich dieser Zähler nicht erhöhen, sonst läuft er über.": "The value {wert} is above {max}. This counter cannot be raised any further, or it would overflow.",
+  "Über die LON-Bridge nur lesbar": "Read-only through the LON bridge",
   "Schreibschutz der Steuerung": "Write-protected by the controller",
   "Estrichprogramm nur lesbar": "Screed programme read only",
   "Kein Bereich von der Steuerung": "No range from the controller",
