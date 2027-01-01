@@ -394,8 +394,6 @@ class LonBridgeClient(WindhagerHttpClient):
         self._einlesen_laeuft = self._abruf_laeuft = False
         self._uebernommen = 0
         self._reihe = asyncio.Lock()
-        # Eine ganze Ebene kostet je Platz eine Anfrage; seitenweise entfällt der Rest abgewählter Ebenen.
-        self._sammelseite = False
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
 

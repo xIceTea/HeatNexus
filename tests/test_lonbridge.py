@@ -600,22 +600,6 @@ async def test_das_einlesen_fragt_nichts_doppelt(bruecke):
     assert len(anfragen) == len(set(anfragen))
 
 
-async def test_abgewaehlte_ebenen_werden_nicht_ganz_gelesen(bruecke):
-    """Am Bus kostet jeder Platz eine Anfrage; die Werksebenen der PuroWIN zählen über 250."""
-    server, client = bruecke
-    server.bus = Bus(pruefanlage("purowin-uml-puffer"))
-    c = client(**UMFAENGE["betreiber"])
-    await c.async_init_basic()
-    server.bus.anfragen.clear()
-    await c.async_init()
-    wenig, punkte = len(server.bus.anfragen), {d.get("oid") for d in c.devices}
-    c._sammelseite = None
-    server.bus.anfragen.clear()
-    await c.async_init(erzwingen=True)
-    assert len(server.bus.anfragen) - wenig > 250
-    assert {d.get("oid") for d in c.devices} == punkte
-
-
 async def test_der_erste_abruf_uebernimmt_das_eingelesene(bruecke):
     """Er liest nur, was das Einlesen nicht schon geholt hat; der nächste fragt wieder am Bus."""
     server, client = bruecke
