@@ -7,7 +7,9 @@ Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizun
 | Ordner | Inhalt |
 |---|---|
 | `components/kern` | Rahmen, Ablauf am Bus, Zeilenprotokoll und Anmeldung, ohne Hardware; geprüft durch `tests/test_lon_kern.py` |
-| `main` | Bustreiber, WLAN, TCP-Server, Webseite, Update |
+| `main` | Bustreiber, WLAN, TCP-Server, Webseite, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
+
+An manchen Anlagen läuft der LON-Bus mit 78 kbit/s. Die Bridge erkennt das und hört dort nur mit, sie sendet nicht.
 
 Bauen mit ESP-IDF 5.5.7:
 
@@ -32,3 +34,9 @@ idf.py -B build-pruefkessel -D SDKCONFIG=build-pruefkessel/sdkconfig -D LON_ZIEL
 ```
 
 Mit `LON_ZIEL=emulator` entsteht ein Stand für QEMU, den `emulator_pruefen.py` startet und prüft.
+
+Die Dateien zum Aufspielen stellt `paket.py` aus den Bauordnern zusammen: je Gerät vier Teile und ein Manifest für ESP Web Tools, dazu Fassung und Prüfsummen. Gleicher Quelltext ergibt die gleichen Dateien.
+
+```bash
+python paket.py dateien bridge=build core2=build-core2
+```
