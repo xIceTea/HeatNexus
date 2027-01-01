@@ -606,8 +606,13 @@ def schichtung(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     return ergebnis
 
 
+def _erzeugertemperatur(modul: dict[str, Any]) -> str | None:
+    """Die Temperatur eines Wärmeerzeugers; an der Wärmepumpe ist es der Vorlauf."""
+    return modul["fuehler"].get("Vorlauf" if modul["waermepumpe"] else "Kessel")
+
+
 def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
-    """Die Temperaturen aller Wärmeerzeuger; an der Wärmepumpe ist es der Vorlauf.
+    """Die Temperaturen aller Wärmeerzeuger.
 
     Ohne sie ließe sich nicht sagen, ob die laufende Ladepumpe wirklich Wärme in
     den Puffer bringt oder nur umwälzt.
@@ -615,8 +620,7 @@ def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
     return [
         temperatur
         for m in module
-        if m["art"] == "kessel"
-        and (temperatur := m["fuehler"].get("Vorlauf" if m["waermepumpe"] else "Kessel"))
+        if m["art"] == "kessel" and (temperatur := _erzeugertemperatur(m))
     ]
 
 
@@ -627,6 +631,12 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     untere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
     """
     erzeuger = _erzeugertemperaturen(module)
+    # Ein Puffer ohne eigene Pumpe wird von den Kesselpumpen geladen; jede zählt mit der Temperatur ihres Kessels.
+    kesselpumpen = [
+        [m["pumpe"], _erzeugertemperatur(m)]
+        for m in module
+        if m["art"] == "kessel" and m.get("pumpe")
+    ]
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "puffer":
@@ -634,6 +644,7 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
         ergebnis.append(
             {
                 "laden": modul.get("pumpe"),
+                "kesselpumpen": [] if modul.get("pumpe") else kesselpumpen,
                 "quellen": list(rahmen.lieferungen),
                 "kessel": erzeuger,
                 "oben": modul["fuehler"].get("oben"),
