@@ -40,7 +40,11 @@ def test_jeder_text_wird_benutzt_und_jeder_benutzte_ist_da() -> None:
     offen = {
         k for k in TEXTE["de"] if k not in benutzt and not re.search(rf'["\']{k}["\']', quelle)
     }
-    assert not {k for k in offen if not k.startswith(ZUSAMMENGESETZT)}
+    # Im zweiten Schritt der Einrichtung hat jeder Zustand Überschrift und Text.
+    lagen = set(re.findall(r'"(leer|bereit|gestoert|stumm)"', quelle))
+    zusammen = {f"heizung_{a}{b}" for a in lagen for b in ("", "_titel")} | {"heizung_hoert"}
+    assert zusammen <= set(TEXTE["de"])
+    assert not {k for k in offen - zusammen if not k.startswith(ZUSAMMENGESETZT)}
 
 
 def _werte(datei: str, stelle: str) -> set[str]:
@@ -55,7 +59,7 @@ def test_alle_werte_der_firmware_haben_genau_einen_text() -> None:
     """Zu viel wäre ein toter Text, zu wenig zeigte „undefined“."""
     sender = _werte("zustand.c", r"SENDER\[\] = \{(.*?)\};") - {"frei"}
     # „frei“ teilt sich in diese Zustände auf; „weg“ und „heimnetz“ haben einen anderen zweiten Satz.
-    sender = {a + b for a in sender | {"gut", "getrennt"} for b in ("", "_text")}
+    sender = {a + b for a in sender | {"gut", "getrennt", "strom"} for b in ("", "_text")}
     wlan = _werte("zustand.c", r"GRUND\[\] = \{(.*?)\};")
     wlan |= _werte("zustand.c", r"PROBE\[\] = \{(.*?)\};") - {"gescheitert"}
     start = _werte("diagnose.c", r"diagnose_neustart\(void\)\n\{(.*?)\n\}")

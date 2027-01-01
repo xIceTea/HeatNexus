@@ -13,19 +13,19 @@
 <div id="meldung" role="status"></div>
 <noscript><section><p>{{de:ohne_skript}}</p></section></noscript>
 
+<section id="hinweis" role="status" hidden></section>
 <section id="adressen" role="status" hidden></section>
 <div id="einrichten" hidden>
 <section class="schritt" id="s-wlan"><div class="nr">1</div><h2 data-t="wlan"></h2><span class="stand"></span>
 <div class="inhalt"><div id="platz-schritt"></div></div></section>
 <section class="schritt" id="s-heizung"><div class="nr">2</div><h2 data-t="heizung"></h2><span class="stand"></span>
-<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><p id="heizung-text" role="status"></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
+<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><div id="heizung-lage" role="status"><h3></h3><p></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><a data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-aus" class="leicht" data-t="abbrechen" hidden></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
 <section class="schritt" id="s-heatnexus"><div class="nr">3</div><h2>HeatNexus</h2><span class="stand"></span>
 <div class="inhalt"><p data-t="koppeln_text"></p><p data-t="koppeln_passwort"></p></div></section>
 </div>
 
 <div id="betrieb" hidden>
-<section id="lage" role="status"><div class="punkt" aria-hidden="true"></div><div><h2></h2><p></p></div><button class="haupt" data-t="sender_ein" hidden></button></section>
-<p id="hinweis" hidden></p>
+<section id="lage" role="status"><div class="punkt" aria-hidden="true"></div><div><h2></h2><p></p><a hidden data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><button class="haupt" hidden></button></section>
 <section><h2 data-t="geraete"></h2><ul id="geraete"></ul><p id="keine" data-t="geraete_keine"></p><button id="suchen"></button></section>
 </div>
 
@@ -37,12 +37,13 @@
 <details class="nach-wlan"><summary data-t="passwort"></summary><p data-t="passwort_text"></p>
 <form id="zugang"><label><span data-t="passwort_neu"></span><input name="neu" type="password" minlength="12" maxlength="63" pattern="[ -~]+" required autocomplete="new-password"></label>
 <label><span data-t="passwort_nochmal"></span><input name="nochmal" type="password" maxlength="63" required autocomplete="new-password"></label>
+<label class="haken"><input id="zugang-sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
 <button data-t="passwort_aendern"></button></form></details>
 <details><summary data-t="sicherung"></summary>
 <label class="haken nach-wlan"><input id="geheim" type="checkbox"><span data-t="sicherung_geheim"></span></label>
-<button id="sichern" class="nach-wlan" data-t="sichern"></button>
+<p class="nach-wlan" data-t="sicherung_text"></p><button id="sichern" class="nach-wlan" data-t="sichern"></button>
 <input id="sicherung" type="file" accept=".json" hidden><button id="zurueck" data-t="zurueck"></button>
-<form id="oeffnen" hidden><p data-t="oeffnen_text"></p><label><span data-t="oeffnen_passwort"></span><input name="passwort" type="password" maxlength="63" required autocomplete="off"></label><button data-t="zurueck"></button></form></details>
+<form id="oeffnen" hidden><p data-t="oeffnen_text"></p><label><span data-t="oeffnen_passwort"></span><input name="passwort" type="password" maxlength="63" required autocomplete="off"></label><p class="fehler" role="alert"></p><button data-t="zurueck"></button></form></details>
 <details id="zeile-board" hidden><summary><span>Board</span><span class="wert" id="wert-board"></span></summary>
 <p data-t="board_wechsel"></p><div id="andere-boards"></div></details>
 <details><summary><span>Firmware</span><span class="wert" id="wert-firmware"></span></summary>
