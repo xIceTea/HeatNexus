@@ -41,6 +41,10 @@ def test_die_steuerung_zeigt_werte_statt_regler(ansicht):
         assert wert in lesend["text"]
 
 
+def test_die_zeile_steht_immer_oben_und_laesst_sich_nicht_verschieben(ansicht):
+    assert "nur-lesend" in ansicht["oben"]["klasse"] and ansicht["oben"]["griffe"] == 0
+
+
 def test_zeitprogramme_lassen_sich_nur_ansehen_und_benennen(ansicht):
     assert "Aktivieren" in ansicht["zeitprogramme"]["bedienbar"]["text"]
     lesend = ansicht["zeitprogramme"]["lesend"]

@@ -639,9 +639,12 @@ async def test_das_panel_bietet_ueber_die_bridge_nichts_zum_verstellen_an(hass, 
 
 
 @pytest.mark.parametrize(
-    ("grund", "schluessel"), [("TXOFF", "lon_sender_aus"), ("TIMEOUT", "lon_keine_geraete")]
+    ("grund", "schluessel", "versuche"),
+    [("TXOFF", "lon_sender_aus", 1), ("TIMEOUT", "lon_keine_geraete", 3)],
 )
-async def test_der_hinweis_zum_ausfall_nennt_die_ursache(hass, eintrag, bridge, grund, schluessel):
+async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
+    hass, eintrag, bridge, grund, schluessel, versuche
+):
     """Ohne Adresse, denn Hinweise stehen in jedem Diagnose-Export; der Takt bleibt, wie gewählt."""
     from homeassistant.helpers import issue_registry as ir
 
@@ -649,8 +652,10 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(hass, eintrag, bridge, 
     # Was das Einlesen gemerkt hat, ist danach verbraucht.
     await coordinator.async_refresh()
     bridge.stoerung = lambda *_: grund
-    for _ in range(3):
+    for versuch in range(versuche):
+        assert coordinator.last_update_success, versuch
         await coordinator.async_refresh()
+    assert not coordinator.last_update_success
     (hinweis,) = [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]
     assert hinweis.translation_key == schluessel
     assert hinweis.translation_placeholders["geraet"].startswith("/config/devices/device/")

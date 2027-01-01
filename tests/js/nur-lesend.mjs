@@ -65,6 +65,15 @@ const reiter = (name, nurLesend) => {
 };
 
 const ergebnis = { ausfall: {} };
+{
+  // Eine selbst gewählte Reihenfolge und das Anordnen lassen die Zeile oben stehen.
+  const panel = element(true);
+  panel._reiter = "steuerung";
+  panel._reiterAnordnung = () => ({ ordnung: ["a|kessel", "a|nur-lesend", "a|warmwasser"] });
+  panel._anordnen = true;
+  const [erste] = panel._inhalt(panel._daten.anlagen[0]).children;
+  ergebnis.oben = { klasse: String(erste.className), griffe: erste.querySelectorAll("button").length };
+}
 for (const name of ["steuerung", "zeitprogramme", "automatik"]) ergebnis[name] = { lesend: reiter(name, true), bedienbar: reiter(name, false) };
 for (const grund of ["lon_sender_aus", "lon_abgelehnt", "anmeldung"]) {
   const panel = element(true, grund);

@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
-from .client.lon_leitung import ausfallgrund
+from .client.lon_leitung import ENDGUELTIG, ausfallgrund
 from .client.transport import host_trennen
 from .const import (
     ABRUF_RESERVE,
@@ -410,7 +410,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             self._fehlschlaege += 1
             self.ausfallgrund = ausfallgrund(err)
             _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
-            if self._fehlschlaege >= 3:
+            if self._fehlschlaege >= 3 or self.ausfallgrund in ENDGUELTIG:
                 self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err

@@ -52,6 +52,9 @@ _ABSAGEN = {
 }
 
 
+# Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
+ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon_sender_stoerung"}
+
 # Die Bridge selbst schweigt; am Bus antwortet kein Gerät.
 LON_KEINE_ANTWORT = "lon_keine_antwort"
 LON_KEINE_GERAETE = "lon_keine_geraete"
