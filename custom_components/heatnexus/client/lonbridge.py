@@ -60,6 +60,8 @@ EIGENE_NUMMER = 127
 _GERAET = re.compile(r"([0-9]{1,3}) ([0-9a-f]{12}) ([0-9a-f]{16})")
 _FUNKTIONSLISTE = "4/1"
 _FUNKTIONSNAME = "4/5"
+# Zeitprogramme, die in keiner Ebene stehen; am Netzwerk nennt sie die Steuerung in einer Datei.
+_ZEITPROGRAMME = frozenset(("3/61", "3/62", "3/63", "4/80", "5/61", "5/62", "5/64"))
 # Funktionstypen, die auch die Steuerung nennt; die übrigen Kessel erkennt HeatNexus an den Datenpunkten.
 _FCT_JE_KLASSE = {"1409": 10}
 
@@ -544,6 +546,10 @@ class LonBridgeClient(WindhagerHttpClient):
         return any(
             f["fctId"] == fct for k in self.knoten if k["nodeId"] == knoten for f in k["functions"]
         )
+
+    async def _statische_adressen(self) -> set[str]:
+        """Die Adressen außerhalb der Ebenen; eine Datei dazu gibt es am Bus nicht."""
+        return set(_ZEITPROGRAMME)
 
     # --- Ebenen und Datenpunkte ----------------------------------------------------------------
 

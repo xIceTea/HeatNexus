@@ -49,7 +49,7 @@ _KESSEL = {
 _MODUL = {
     0: ("<B", 0, 255), 1: ("<b", 0, -128), 2: ("<B", 0, 255), 3: ("<h", 0, -32768), 4: ("<H", 0, 65535),
     5: ("<i", 0, -(2**31)), 6: ("<I", 0, 2**32 - 1), 13: ("<h", 1, -32768), 14: ("<h", 2, -32768),
-    15: ("<H", 1, None), 16: ("<H", 2, None),
+    15: ("<H", 1, None), 16: ("<H", 2, None), 17: ("<H", 3, None),
 }  # fmt: skip
 
 
@@ -79,12 +79,16 @@ def _pruefwert(oid: str, satz: dict, klasse: str | None) -> str | None:
         return satz.get("value")
     stellen, wahl = _stellen(satz), sum(map(int, oid.split("/")[1:])) % 5
     unten, oben = (_zahl(satz.get(f), v) for f, v in (("minValue", "1"), ("maxValue", "40")))
-    if wahl == 4 and not (kessel and _art(klasse, oid)[0].endswith("_grenzen")):
+    ohne_leer = satz["typeId"] in _MODUL and _MODUL[satz["typeId"]][2] is None
+    if wahl == 4 and not ohne_leer and not (kessel and _art(klasse, oid)[0].endswith("_grenzen")):
         return "-.-" if stellen else "-"
     if kessel and _art(klasse, oid)[0] in ("temp_p", "lev_percent"):
         # Mehr trägt der Kanal nicht, auch wenn der Datenpunkt weitere Grenzen nennt.
         unten, oben = max(unten, Decimal(-150)), min(oben, Decimal(150))
     wert = {0: unten, 1: oben}.get(wahl, unten + min(oben - unten, Decimal(37)) / 2)
+    if not kessel and satz["typeId"] in _MODUL and wert == _MODUL[satz["typeId"]][2]:
+        # Als Wert heißt diese Zahl am Bus „leer“.
+        wert = unten
     return f"{wert:.{stellen}f}"
 
 
@@ -132,9 +136,16 @@ def _objektwert(daten: dict, oid: str, objekt: dict) -> object:
         return copy.deepcopy(PROGRAMM)
     if ist_kessel(daten, oid):
         return FEST[_gnmn(oid)]
-    return {"4/5": f"Kreis {oid.split('/')[2]}", "4/92": "V 3.22"}.get(
-        _gnmn(oid), "Regler für Prüfung"
-    )
+    if _gnmn(oid) == "4/5":
+        # Die Steuerung nennt als Namen der Funktion denselben Text.
+        _, _, knoten, fct, *_ = oid.split("/")
+        return next(
+            f["name"]
+            for k in daten["struktur"]
+            for f in k["functions"]
+            if (str(k["nodeId"]), str(f["fctId"])) == (knoten, fct)
+        )
+    return {"4/92": "V 3.22"}.get(_gnmn(oid), "Regler für Prüfung")
 
 
 def _klasse(daten: dict, knoten: int) -> str:
@@ -166,6 +177,10 @@ class Bus:
         for oid, (satz, status) in daten["einzel"].items():
             if status == 200 and isinstance(satz, dict) and "typeId" in satz:
                 self.saetze.setdefault(oid, satz)
+        for oid, objekt in daten["objekte"].items():
+            # Manche Zeitprogramme liegen der Testanlage nur als Objekt bei.
+            if objekt["status"] == 200 and objekt["data"].get("subtypeId") == 14:
+                self.saetze.setdefault(oid, objekt["data"])
         self.kessel: dict[int, dict[int, bytes]] = {}
         for oid, satz in self.saetze.items():
             if ist_kessel(daten, oid) and oid.split("/")[3] == "0":
@@ -267,6 +282,8 @@ class Bus:
         if typ == 9:
             maske = sum(1 << w for w in json.loads(satz["enum"]))
             return struct.pack("<IH", maske, int(wert))
+        if typ == 29:
+            return struct.pack("<H", satz["subtypeId"]) + bytes.fromhex(wert)
         if typ in (5, 6):
             return bytes(6)
         breite = struct.calcsize(_MODUL[typ][0])

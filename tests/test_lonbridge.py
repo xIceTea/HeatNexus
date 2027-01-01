@@ -16,7 +16,7 @@ from .lon_nachbildung import Bus, Nachbildung, pruefanlage
 pytestmark = [requires_ha(), pytest.mark.usefixtures("socket_enabled")]
 
 PASSWORT = "prüfwort"
-ANLAGEN = ("biowin-1403", "logwin-puffer")
+ANLAGEN = ("biowin-1403", "logwin-puffer", "purowin-uml-puffer", "biowin-hybrid")
 # Diese beiden Felder enthalten die Adresse der Steuerung.
 OHNE_VERGLEICH = {"alt_id", "alt_device_id"}
 LEISTUNG = "/1/60/0/0/9/0"
@@ -417,6 +417,8 @@ async def test_unbekannte_nummern_nehmen_keine_anderen_mit(bruecke):
     server, client = bruecke
     ohne = {21, 22, 23, 28, 33, 38, 39, 43, 44, 48, 49, 53, 55, 56}
     ebenen = lon_apdu.dap_ebenen("1403")
+    # Diese Ebene nennt die Steuerung nicht, der Testanlage fehlen ihre Werte.
+    del ebenen[160]
     erwartet = {
         gnmn
         for punkte in ebenen.values()
@@ -470,6 +472,80 @@ async def test_jede_kesselklasse_wird_eingelesen(bruecke, klasse):
     assert punkte - gelesen <= {"2/70", "2/72"}
 
 
+@pytest.mark.parametrize(
+    ("klasse", "gnmn"),
+    [("1403", "23/89"), ("1403", "0/45"), ("1407", "23/97"), ("1409", "0/9"), ("1203", "9/32")],
+)
+async def test_was_nur_der_bus_nennt_kommt_dazu(bruecke, klasse, gnmn):
+    """Diese Werte führt der Kessel am Bus, obwohl die Steuerung sie in keiner Ebene nennt."""
+    from custom_components.heatnexus.client import lon_apdu
+
+    server, client = bruecke
+    knoten = next(k for k in server.bus.daten["struktur"] if k["nodeId"] == 60)
+    knoten["programId"] = f"000000{klasse}000000"
+    (nummer,) = lon_apdu.dap_punkt(klasse, gnmn).quellen
+    server.bus.kessel[60][nummer] = bytes((1, 44, 0, 100, 2, 88))
+    geraete, daten = await _einlesen(client(**UMFAENGE["alles"]))
+    oid = f"/1/60/0/{gnmn}/0"
+    assert oid in {d.get("oid") for d in geraete.values()}
+    assert daten["oids"][oid] not in (None, "-", "-.-")
+
+
+@pytest.mark.parametrize(("code", "meldung"), [(0, "OK"), (215, "E215")])
+@pytest.mark.parametrize(
+    ("anlage", "knoten", "klasse"),
+    [
+        ("biowin-1403", 60, "1403"),
+        ("biowin-1403", 60, "1404"),
+        ("biowin-1403", 60, "140a"),
+        ("logwin-puffer", 65, "1409"),
+        ("purowin-uml-puffer", 60, "1414"),
+    ],
+)
+async def test_die_stoerung_kommt_aus_dem_alarmcode(anlage, knoten, klasse, code, meldung):
+    """Meldungen und Störspeicher gibt es am Bus nicht; `2/0` Alarmcode nennt die Störung trotzdem."""
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    bus = Bus(pruefanlage(anlage))
+    eintrag = next(k for k in bus.daten["struktur"] if k["nodeId"] == knoten)
+    eintrag["programId"] = f"000000{klasse}000000"
+    if knoten in bus.kessel:
+        bus.kessel[knoten][5] = code.to_bytes(2, "big")
+    else:
+        bus.saetze[f"/1/{knoten}/0/2/0/0"]["value"] = str(code)
+    server = Nachbildung(bus, PASSWORT)
+    client = LonBridgeClient("127.0.0.1", PASSWORT, port=await server.starten(), levels=["info"])
+    client.bridge._abstand_s = 0
+    try:
+        geraete, daten = await _einlesen(client)
+    finally:
+        await client.close()
+        await server.beenden()
+    assert daten["status"] == {str(knoten): meldung}
+    assert "stoerung" in {d["type"] for d in geraete.values()}
+
+
+async def test_zeitprogramme_ausserhalb_der_ebenen():
+    """`5/62` Warmwasser Legionellen Zeitprogramm nennt am Netzwerk nur eine Datei der Steuerung."""
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    daten = pruefanlage("uml-puffer")
+    vorlage = next(
+        o["data"] for o in daten["objekte"].values() if (o["data"] or {}).get("subtypeId") == 14
+    )
+    oid = "/1/15/0/5/62/0"
+    daten["objekte"][oid] = {"status": 200, "data": {**vorlage, "OID": oid, "name": "05-062"}}
+    server = Nachbildung(Bus(daten), PASSWORT)
+    client = LonBridgeClient("127.0.0.1", PASSWORT, port=await server.starten())
+    client.bridge._abstand_s = 0
+    try:
+        _, gelesen = await _einlesen(client)
+    finally:
+        await client.close()
+        await server.beenden()
+    assert gelesen["objects"][oid]
+
+
 # --- Dieselbe Anlage über REST und über den Bus ---------------------------------------------------
 
 
@@ -508,8 +584,14 @@ async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bri
         await lon.close()
         await server.beenden()
 
-    # Der LON-Adressraum fehlt über die Bridge.
-    soll = {k: d for k, d in soll.items() if "-nv-" not in k and not _vom_adressraum(d.get("oid"))}
+    # Der LON-Adressraum fehlt über die Bridge, ebenso die `39/112` MAC-Adresse eines Kessels mit Netzwerk.
+    soll = {
+        k: d
+        for k, d in soll.items()
+        if "-nv-" not in k
+        and not _vom_adressraum(d.get("oid"))
+        and not str(d.get("oid")).endswith("/39/112/0")
+    }
     assert (ist.keys() - soll.keys(), soll.keys() - ist.keys()) == (set(), set())
     anders = [
         f"{k}.{feld}: {d.get(feld)!r} -> {ist[k].get(feld)!r}"
@@ -522,6 +604,6 @@ async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bri
         anders += [
             f"{quelle} {o}: {werte.get(o)!r} -> {neu.get(o)!r}"
             for o in sorted(werte.keys() | neu.keys())
-            if not _vom_adressraum(o) and werte.get(o) != neu.get(o)
+            if not _vom_adressraum(o) and not o.endswith("/39/112/0") and werte.get(o) != neu.get(o)
         ]
     assert not anders, "\n".join(anders)

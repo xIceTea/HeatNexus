@@ -322,6 +322,8 @@ def test_die_tabelle_kennt_jeden_kesselpunkt_der_anlage(apdu, anlage, node, klas
         ist = apdu.dap_satz(oid, klasse, punkt, gelesen)
         assert {f: ist.get(f) for f in FELDER} == {f: soll.get(f) for f in FELDER}, oid
     ebenen = {e: set(p) for e, p in apdu.dap_ebenen(klasse).items()}
+    # Diese Ebene sammelt, was die Steuerung nicht nennt.
+    assert ebenen.pop(160)
     # Ein Punkt kann in zwei Ebenen stehen; die Testanlage nennt nur eine davon.
     assert all(punkte <= ebenen[e] for e, punkte in je_ebene.items())
     assert {str(e): len(p) for e, p in ebenen.items()} == funktion["menus"]
@@ -366,3 +368,9 @@ def test_index_und_block_in_der_anfrage(apdu):
     assert frage == bytes((0x0E, 9, 6, 0x22, 4, 4, 0x85, 0x12, 1 << 6 | 3 << 1 | 1))
     assert apdu.eintrag_anfrage(9, 104, 2, 3)[5:] == bytes((104, 0x82, 0, 3 << 1))
     assert apdu.ebenen(bytes((1, 0, 0, 2, 0, 0, 0, 9)), 12) == {96: 1, 99: 2, 103: 9}
+
+
+def test_die_hoechste_zahl_ist_als_grenze_ein_wert(apdu):
+    """65535 heißt als Messwert „leer“, als obere Grenze nennt die Steuerung die Zahl."""
+    satz = apdu.ebus_satz("/1/60/0/42/15/0", _kopf(42, 15, 4, 0) + bytes.fromhex("FFFF0000FFFF"))
+    assert (satz["value"], satz["minValue"], satz["maxValue"]) == ("-", "0", "65535")

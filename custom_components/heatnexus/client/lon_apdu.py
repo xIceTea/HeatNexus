@@ -419,7 +419,8 @@ def beschreibung(daten: bytes) -> Beschreibung:
     )
 
 
-def _ebus_zahl(roh: bytes, type_id: int) -> Decimal | None:
+def _ebus_zahl(roh: bytes, type_id: int, grenze: bool = False) -> Decimal | None:
+    """Eine Zahl umrechnen; als Grenze ist der größte Wert eine Zahl, als Wert heißt er „leer“."""
     if type_id == KOMMAZAHL:
         zahl = struct.unpack("<f", roh)[0]
         return Decimal(zahl) if math.isfinite(zahl) else None
@@ -427,7 +428,7 @@ def _ebus_zahl(roh: bytes, type_id: int) -> Decimal | None:
         ziffern = roh.hex()
         return Decimal(ziffern) if ziffern.isdecimal() else None
     wert = int.from_bytes(roh, "little", signed=type_id in MIT_VORZEICHEN)
-    if wert == KEIN_WERT.get(type_id):
+    if not grenze and wert == KEIN_WERT.get(type_id):
         return None
     if type_id in (11, 12):
         return Decimal(wert) / (256 if type_id == 11 else 16)
@@ -470,7 +471,9 @@ def ebus_satz(oid: str, daten: bytes, wert: bytes | None = None) -> dict[str, An
         return satz
     else:
         stellen, breite = (8, 4, 6), 1 if b.type_id in EIN_BYTE else 2
-    jetzt, oben, unten = (_ebus_zahl(daten[s : s + breite], b.type_id) for s in stellen)
+    jetzt, oben, unten = (
+        _ebus_zahl(daten[s : s + breite], b.type_id, grenze=s != stellen[0]) for s in stellen
+    )
     satz["value"] = _als_text(jetzt, b.type_id, b.unit_id)
     satz["minValue"] = _als_text(unten, b.type_id, b.unit_id)
     satz["maxValue"] = _als_text(oben, b.type_id, b.unit_id)
