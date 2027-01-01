@@ -3,6 +3,7 @@
 
 #include "digest.h"
 #include "lon_protokoll.h"
+#include "netz.h"
 
 #ifdef _WIN32
 #define OFFEN __declspec(dllexport)
@@ -31,7 +32,7 @@ OFFEN void t_schalten(lon_protokoll *p, uint32_t j, bool ein) { bus_schalten(&p-
 OFFEN void t_halten(lon_protokoll *p, bool h) { bus_halten(&p->bus, h); }
 OFFEN bool t_ruht(lon_protokoll *p) { return bus_ruht(&p->bus); }
 OFFEN lon_drossel *t_drossel(void) { return calloc(1, sizeof(lon_drossel)); }
-OFFEN bool t_zu_oft(lon_drossel *d, uint32_t j) { return lon_zu_oft(d, j); }
+OFFEN bool t_zu_oft(lon_drossel *d, uint64_t j) { return lon_zu_oft(d, j); }
 OFFEN int t_sender(lon_protokoll *p, uint32_t j) { return bus_sender(&p->bus, j); }
 OFFEN int t_fragen(lon_protokoll *p, uint32_t j, uint8_t k, const uint8_t *a, size_t n)
 {
@@ -60,7 +61,25 @@ OFFEN void t_leitungen(lon_protokoll *p, uint32_t j) { protokoll_takt(p, j); }
 OFFEN void t_zu(lon_protokoll *p, int l) { protokoll_zu(p, l); }
 OFFEN void t_daten(lon_protokoll *p, int l, uint32_t j, const char *d, size_t n) { protokoll_daten(p, l, j, d, n); }
 OFFEN void t_ergebnis(lon_protokoll *p, uint32_t j, int e) { protokoll_ergebnis(p, j, (lon_ergebnis)e); }
-OFFEN void t_unlesbar(lon_protokoll *p, int b, bool eigen) { bus_unlesbar(&p->bus, (lon_befund)b, eigen); }
+OFFEN void t_unlesbar(lon_protokoll *p, int b, size_t n, bool eigen) { bus_unlesbar(&p->bus, (lon_befund)b, n, eigen); }
+OFFEN netz *t_netz(uint32_t j, bool eingerichtet)
+{
+    netz *n = malloc(sizeof *n);
+    netz_beginnen(n, j, eingerichtet);
+    return n;
+}
+OFFEN void t_netz_frei(netz *n) { free(n); }
+OFFEN void t_netz_adresse(netz *n) { netz_adresse(n); }
+OFFEN void t_netz_ohne(netz *n, uint32_t j) { netz_ohne_adresse(n, j); }
+OFFEN void t_netz_getrennt(netz *n, uint32_t j) { netz_getrennt(n, j); }
+OFFEN int t_netz_takt(netz *n, uint32_t j, bool gelungen)
+{
+    netz_tat t = netz_faellig(n, j);
+    if (t != NETZ_NICHTS) {
+        netz_getan(n, j, t, gelungen);
+    }
+    return t;
+}
 OFFEN void t_mitlesen(lon_protokoll *p, uint32_t j, const uint8_t *r, size_t n) { protokoll_mitlesen(p, j, r, n); }
 OFFEN digest_merker *t_merker(void) { return calloc(1, sizeof(digest_merker)); }
 OFFEN void t_ausgeben(digest_merker *m, const char *z) { digest_ausgeben(m, z); }

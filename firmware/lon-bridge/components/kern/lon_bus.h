@@ -21,6 +21,7 @@ typedef enum {
     LON_AUS,        /* am Gerät ausgeschaltet */
     LON_HOERT,      /* hört vor dem Einschalten mit */
     LON_STILL,      /* noch kein gültiger Rahmen gehört */
+    LON_SCHNELL,    /* der Bus läuft mit 78 kbit/s, dort hört die Bridge nur zu */
     LON_BELEGT,     /* die eigene Nummer gehört schon einem Gerät */
     LON_STOERUNG,   /* ein Senden endete nicht */
     LON_FREI,
@@ -45,6 +46,7 @@ typedef struct {
     /* Sendeerlaubnis */
     bool ein, bewaehrt, frei, belegt, stoerung, gehoert;
     uint32_t hoeren_seit;
+    uint8_t schnelle;            /* geprüfte Rahmen mit 78 kbit/s, seit dem letzten mit 39 */
     /* Laufender Auftrag */
     enum { RUHT, SENDEN, UNTERWEGS, WARTEN } stand;
     enum { FRAGE, SUCHE_AN, SUCHE_FRAGE, SUCHE_STUMM, SUCHE_AUS } auftrag;
@@ -85,13 +87,14 @@ void bus_halten(lon_bus *b, bool halten);
 bool bus_ruht(const lon_bus *b);
 bool bus_sucht(const lon_bus *b);
 
-/* Letzte Grenze vor dem Senden, unabhängig vom Ablauf: höchstens zehn Rahmen je Sekunde. */
+/* Letzte Grenze vor dem Senden, unabhängig vom Ablauf: höchstens zehn Rahmen je Sekunde. Die Uhr ist
+ * 64 Bit breit, denn ein Irrtum nach ihrem Überlauf sperrte den Sender auf Dauer. */
 enum { LON_JE_SEKUNDE = 10 };
 typedef struct {
-    uint32_t zeit[LON_JE_SEKUNDE];
+    uint64_t zeit[LON_JE_SEKUNDE];
     size_t n;
 } lon_drossel;
-bool lon_zu_oft(lon_drossel *d, uint32_t jetzt);
+bool lon_zu_oft(lon_drossel *d, uint64_t jetzt);
 
 bool lon_nur_lesend(const uint8_t *apdu, size_t n);
 
@@ -103,8 +106,10 @@ lon_ergebnis bus_suchen(lon_bus *b, uint32_t jetzt);
 size_t bus_faellig(lon_bus *b, uint32_t jetzt, uint8_t *rahmen);
 lon_ergebnis bus_gesendet(lon_bus *b, uint32_t jetzt, lon_ausgang ausgang);
 
-/* Empfang ohne gültigen Rahmen; zählt und erkennt das eigene, gestörte Echo. */
-void bus_unlesbar(lon_bus *b, lon_befund befund, bool eigen);
+/* Empfang ohne gültigen Rahmen; zählt und erkennt das eigene, gestörte Echo. `n` ist die Länge aus
+ * lon_dekodieren. Folgen drei geprüfte Rahmen mit 78 kbit/s, sendet die Bridge nicht mehr. */
+void bus_unlesbar(lon_bus *b, lon_befund befund, size_t n, bool eigen);
+bool bus_schnell(const lon_bus *b);
 
 /* Ein Rahmen mit richtiger Prüfsumme; `eigen` heißt, er kam während des eigenen Sendens. */
 lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *rahmen, size_t n, bool eigen);

@@ -8,6 +8,7 @@ typedef struct {
     lon_zaehler zaehler;
     bool angemeldet;
     bool sucht;
+    bool schnell;                /* der Bus läuft mit 78 kbit/s */
 } vermittlung_stand;
 
 void vermittlung_starten(void);

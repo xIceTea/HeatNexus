@@ -201,8 +201,9 @@ void leitung_starten(void (*empfangen)(const leitung_rahmen *))
 }
 
 /* Eine Flanke kommt spätestens nach 25,6 us; die Abfrage sieht jeden fremden Rahmen.
- * Stand die Aufgabe selbst länger still, gilt die Leitung als belegt. */
-static bool auf_freie_leitung_warten(void)
+ * Stand die Aufgabe selbst länger still, gilt die Leitung als belegt. Zurück kommt der Zeitpunkt des
+ * letzten Blicks auf die freie Leitung, sonst 0. */
+static int64_t auf_freie_leitung_warten(void)
 {
     int64_t beginn = esp_timer_get_time(), flanke = beginn, zuletzt = beginn;
     int64_t ruhe = FREI_US + (int64_t)(esp_random() % SCHLITZE) * SCHLITZ_US;
@@ -216,10 +217,10 @@ static bool auf_freie_leitung_warten(void)
         }
         zuletzt = jetzt;
         if (jetzt - flanke >= ruhe) {
-            return true;
+            return jetzt;
         }
         if (jetzt - beginn >= FREI_FRIST_US) {
-            return false;
+            return 0;
         }
     }
 }
@@ -230,7 +231,7 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
     static uint16_t pulse[LON_PULSE_MAX + 1];
     static rmt_symbol_word_t symbole[LON_PULSE_MAX / 2 + 1];
     size_t k = lon_kodieren(rahmen, n, pulse, LON_PULSE_MAX);
-    if (k == 0 || lon_zu_oft(&drossel, leitung_uhr())) {
+    if (k == 0 || lon_zu_oft(&drossel, (uint64_t)esp_timer_get_time() / 1000)) {
         return LON_SENDEFEHLER;
     }
     if (k % 2) {
@@ -245,11 +246,18 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
     }
     static const rmt_transmit_config_t EINMAL = {.loop_count = 0};
     xSemaphoreTake(s_fertig, 0);
-    if (!auf_freie_leitung_warten()) {
+    int64_t frei = auf_freie_leitung_warten();
+    if (!frei) {
         return LON_LEITUNG_BELEGT;
     }
     s_marke = MARKE;
     s_sendet = true;
+    if (esp_timer_get_time() - frei > LUECKE_US) {
+        /* Eine andere Aufgabe kam dazwischen; inzwischen kann ein Gerät senden. */
+        s_sendet = false;
+        s_marke = 0;
+        return LON_LEITUNG_BELEGT;
+    }
     gpio_set_level(PIN_SENDER_EIN, SENDER_AN);
     esp_rom_delay_us(SENDER_EIN_US);
     bool gut = rmt_transmit(s_senden, s_kopie, symbole, k / 2 * sizeof symbole[0], &EINMAL) == ESP_OK &&

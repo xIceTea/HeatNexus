@@ -27,28 +27,34 @@ from .lon_nachbildung import Bus, Nachbildung
 
 KERN = Path(__file__).parent.parent / "firmware" / "lon-bridge" / "components" / "kern"
 KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, SUCHE_FERTIG = range(6)
-AUS, HOERT, STILL, BELEGT, STOERUNG, FREI = range(6)
+AUS, HOERT, STILL, SCHNELL, BELEGT, STOERUNG, FREI = range(7)
 GESENDET, LEITUNG_BELEGT, SENDEFEHLER = range(3)
 SCHRITT_MS = 10
 # So lange hält ein Gerät die letzte Transaktion eines Absenders für dieselbe.
 MERKZEIT_MS = 8000
 
 
-def _uebersetzer() -> list[str] | None:
+def _gefundener() -> list[str] | None:
     for name in (os.environ.get("CC"), "cc", "gcc", "clang"):
         if name and shutil.which(name):
             return [name]
     return [sys.executable, "-m", "ziglang", "cc"] if importlib.util.find_spec("ziglang") else None
 
 
-@functools.cache
-def kern() -> c.CDLL:
-    """Die Bibliothek mit dem Kern; ohne C-Übersetzer entfällt der Test, in der CI nicht."""
-    befehl = _uebersetzer()
+def c_uebersetzer() -> list[str]:
+    """Der C-Übersetzer; ohne ihn entfällt der Test, in der CI nicht."""
+    befehl = _gefundener()
     if befehl is None:
         if os.environ.get("HEATNEXUS_ALLES_PRUEFEN"):
             pytest.fail("Kein C-Übersetzer gefunden")
         pytest.skip("Kein C-Übersetzer gefunden")
+    return befehl
+
+
+@functools.cache
+def kern() -> c.CDLL:
+    """Die Bibliothek mit dem Kern."""
+    befehl = c_uebersetzer()
     ziel = Path(tempfile.mkdtemp(prefix="lonkern")) / ("kern.dll" if os.name == "nt" else "kern.so")
     quellen = [*map(str, sorted(KERN.glob("*.c"))), str(Path(__file__).with_name("lon_kern.c"))]
     schalter = ["-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-shared", f"-I{KERN}"]
@@ -64,7 +70,7 @@ def kern() -> c.CDLL:
         ("t_halten", None, zeiger, c.c_bool),
         ("t_ruht", c.c_bool, zeiger),
         ("t_drossel", zeiger),
-        ("t_zu_oft", c.c_bool, zeiger, u32),
+        ("t_zu_oft", c.c_bool, zeiger, c.c_uint64),
         ("t_sender", c.c_int, zeiger, u32),
         ("t_fragen", c.c_int, zeiger, u32, c.c_uint8, text, laenge),
         ("t_suchen", c.c_int, zeiger, u32),
@@ -85,7 +91,13 @@ def kern() -> c.CDLL:
         ("t_daten", None, zeiger, c.c_int, u32, text, laenge),
         ("t_ergebnis", None, zeiger, u32, c.c_int),
         ("t_hoert_sich_nicht", None, zeiger),
-        ("t_unlesbar", None, zeiger, c.c_int, c.c_bool),
+        ("t_unlesbar", None, zeiger, c.c_int, laenge, c.c_bool),
+        ("t_netz", zeiger, u32, c.c_bool),
+        ("t_netz_frei", None, zeiger),
+        ("t_netz_adresse", None, zeiger),
+        ("t_netz_ohne", None, zeiger, u32),
+        ("t_netz_getrennt", None, zeiger, u32),
+        ("t_netz_takt", c.c_int, zeiger, u32, c.c_bool),
         ("t_mitlesen", None, zeiger, u32, text, laenge),
         ("t_kodieren", laenge, text, laenge, zeiger, laenge),
         ("t_dekodieren", c.c_int, zeiger, laenge, zeiger, zeiger),
@@ -206,7 +218,7 @@ class Kern:
     def __init__(self, geraete: Geraete, passwort: str = "", *, frei: bool = True) -> None:
         """`frei` überspringt das Mithören, der Sender ist dann bereit."""
         self.b, self.geraete, self.passwort = kern(), geraete, passwort
-        self.zeit = 0
+        self.zeit = self.ueberlaeufe = 0
         self.gesagt: dict[int, list[str]] = {}
         self.getrennt: list[int] = []
         self.ausgang = GESENDET
@@ -272,7 +284,9 @@ class Kern:
             return self.b.t_takt(self.p, self.zeit)
         befund, rahmen = lesen(pulse(aus.raw[:n]))
         assert (befund, rahmen) == (0, aus.raw[:n])
-        assert not self.b.t_zu_oft(self.drossel, self.zeit), "mehr als zehn Rahmen je Sekunde"
+        assert not self.b.t_zu_oft(self.drossel, self.ueberlaeufe * 2**32 + self.zeit), (
+            "mehr als zehn Rahmen je Sekunde"
+        )
         if self.echo:
             self.empfangen(rahmen, eigen=True)
         ergebnis = self.b.t_gesendet(self.p, self.zeit, self.ausgang)

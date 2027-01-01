@@ -20,7 +20,7 @@ size_t lon_abschliessen(uint8_t *rahmen, size_t n);
 /* Pulslängen in Takten, der Pegel wechselt mit jedem Puls. 0, wenn der Platz nicht reicht. */
 size_t lon_kodieren(const uint8_t *rahmen, size_t n, uint16_t *pulse, size_t max);
 
-/* LON_ANDERE_RATE: Die Pulse sind halb so lang, der Bus läuft mit 78 kbit/s. */
+/* LON_ANDERE_RATE: Der Bus läuft mit 78 kbit/s. Die Länge ist 0, wenn die Prüfsumme nicht stimmt. */
 typedef enum { LON_GUT, LON_KEIN_RAHMEN, LON_PRUEFSUMME, LON_ANDERE_RATE } lon_befund;
 
 /* Pulslängen in Takten; 0 oder eine Länge über 1,5 Bit ist die Ruhe am Ende. */

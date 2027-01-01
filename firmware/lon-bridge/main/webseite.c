@@ -155,9 +155,24 @@ static cJSON *geraete(void)
     return liste;
 }
 
+/* Warum die Bridge zuletzt neu gestartet hat; bei einer Fehlersuche die erste Frage. */
+static const char *neustart_grund(void)
+{
+    switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "strom";
+    case ESP_RST_SW: return "gewollt";
+    case ESP_RST_BROWNOUT: return "unterspannung";
+    case ESP_RST_PANIC: return "absturz";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: return "haenger";
+    default: return "unbekannt";
+    }
+}
+
 static esp_err_t stand(httpd_req_t *r)
 {
-    static const char *const SENDER[] = {"aus", "hoert", "still", "belegt", "stoerung", "frei"};
+    static const char *const SENDER[] = {"aus", "hoert", "still", "bitrate", "belegt", "stoerung", "frei"};
     vermittlung_stand v = vermittlung_lesen();
     wlan_stand w = wlan_lesen();
     cJSON *j = cJSON_CreateObject();
@@ -174,10 +189,14 @@ static esp_err_t stand(httpd_req_t *r)
     cJSON_AddNumberToObject(j, "gesendet", v.zaehler.gesendet);
     cJSON_AddNumberToObject(j, "fristen", v.zaehler.fristen);
     cJSON_AddNumberToObject(j, "bitrate", v.zaehler.andere_rate);
+    cJSON_AddBoolToObject(j, "schnell", v.schnell);
     cJSON_AddNumberToObject(j, "ohneEcho", v.zaehler.ohne_echo);
     cJSON_AddNumberToObject(j, "belegt", v.zaehler.belegt_ms);
     cJSON_AddBoolToObject(j, "sucht", v.sucht);
     cJSON_AddItemToObject(j, "geraete", geraete());
+    cJSON_AddNumberToObject(j, "speicher", esp_get_free_heap_size());
+    cJSON_AddNumberToObject(j, "speicherMin", esp_get_minimum_free_heap_size());
+    cJSON_AddStringToObject(j, "neustart", neustart_grund());
     cJSON_AddNumberToObject(j, "laeuft", (double)(esp_timer_get_time() / 1000000));
     return json_senden(r, j);
 }
@@ -270,6 +289,16 @@ static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel,
     return erstes ? ESP_ERR_INVALID_SIZE : ESP_OK;
 }
 
+/* Den Rest einer abgelehnten Datei lesen; sonst bräche die Verbindung ab, bevor der Browser den Grund hat. */
+static void rest_verwerfen(httpd_req_t *r, size_t hoechstens)
+{
+    char stueck[128];
+    int k = 1;
+    for (size_t n = 0; n < hoechstens && k > 0; n += (size_t)k) {
+        k = httpd_req_recv(r, stueck, sizeof stueck);
+    }
+}
+
 static esp_err_t firmware(httpd_req_t *r)
 {
     const esp_partition_t *ziel = esp_ota_get_next_update_partition(NULL);
@@ -290,7 +319,14 @@ static esp_err_t firmware(httpd_req_t *r)
     }
     vermittlung_anhalten(false);
     ESP_LOGW(TAG, "Firmware abgelehnt: %s", esp_err_to_name(e));
-    httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Die Datei ist keine gültige Firmware dieser Bridge");
+    rest_verwerfen(r, ziel->size);
+    if (e == ESP_ERR_TIMEOUT || e == ESP_ERR_OTA_ROLLBACK_INVALID_STATE) {
+        /* Der Bus wurde nicht still, oder die letzte Firmware läuft noch zur Probe. */
+        httpd_resp_set_status(r, "409 Conflict");
+        httpd_resp_sendstr(r, "Gerade nicht möglich, später noch einmal versuchen");
+    } else {
+        httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "Die Datei ist keine gültige Firmware dieser Bridge");
+    }
     return ESP_FAIL;
 }
 

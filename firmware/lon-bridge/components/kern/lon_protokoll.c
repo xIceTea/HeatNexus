@@ -136,6 +136,7 @@ static const char *sperrgrund(lon_protokoll *p, uint32_t jetzt)
     switch (bus_sender(&p->bus, jetzt)) {
     case LON_HOERT: return "WAIT";
     case LON_STILL: return "SILENT";
+    case LON_SCHNELL: return "RATE";
     case LON_BELEGT: return "TAKEN";
     case LON_STOERUNG: return "FAULT";
     default: return "TXOFF";
@@ -174,7 +175,7 @@ static void fragen(lon_protokoll *p, int leitung, uint32_t jetzt, char *text)
 
 static void zaehler_nennen(lon_protokoll *p, int leitung, uint32_t jetzt)
 {
-    static const char *const SENDER[] = {"off", "listening", "silent", "taken", "fault", "on"};
+    static const char *const SENDER[] = {"off", "listening", "silent", "rate", "taken", "fault", "on"};
     const lon_zaehler *z = &p->bus.zaehler;
     char zeile[240];
     snprintf(zeile, sizeof zeile, "S sender=%s frames=%lu crc=%lu garbled=%lu sent=%lu timeouts=%lu "

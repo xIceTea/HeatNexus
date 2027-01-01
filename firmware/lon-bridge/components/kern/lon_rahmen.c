@@ -90,16 +90,18 @@ static bool doppelte_rate(const uint16_t *pulse, size_t anzahl)
     return i >= RAHMEN_MIN * 8 && kurze >= RAHMEN_MIN;
 }
 
-static lon_befund rahmen_lesen(const uint16_t *pulse, size_t anzahl, uint8_t *rahmen, size_t *n)
+/* `faktor` streckt die Pulse eines schnelleren Busses auf die gewohnte Länge. */
+static lon_befund rahmen_lesen(const uint16_t *pulse, size_t anzahl, unsigned faktor, uint8_t *rahmen, size_t *n)
 {
     leser l = {.rahmen = rahmen};
     size_t i = 0;
     *n = 0;
-    for (; i < anzahl && pulse[i] != 0 && pulse[i] <= LANG_MAX; i++) {
-        if (pulse[i] < KURZ_MIN) {
+    for (; i < anzahl && pulse[i] != 0 && faktor * pulse[i] <= LANG_MAX; i++) {
+        unsigned puls = faktor * pulse[i];
+        if (puls < KURZ_MIN) {
             return LON_KEIN_RAHMEN;
         }
-        if (pulse[i] < GRENZE) {
+        if (puls < GRENZE) {
             if (l.halb) {
                 bit_lesen(&l, false);
             }
@@ -132,6 +134,12 @@ static lon_befund rahmen_lesen(const uint16_t *pulse, size_t anzahl, uint8_t *ra
 
 lon_befund lon_dekodieren(const uint16_t *pulse, size_t anzahl, uint8_t *rahmen, size_t *n)
 {
-    lon_befund b = rahmen_lesen(pulse, anzahl, rahmen, n);
-    return b == LON_KEIN_RAHMEN && doppelte_rate(pulse, anzahl) ? LON_ANDERE_RATE : b;
+    lon_befund b = rahmen_lesen(pulse, anzahl, 1, rahmen, n);
+    if (b != LON_KEIN_RAHMEN || !doppelte_rate(pulse, anzahl)) {
+        return b;
+    }
+    if (rahmen_lesen(pulse, anzahl, 2, rahmen, n) != LON_GUT) {
+        *n = 0;
+    }
+    return LON_ANDERE_RATE;
 }

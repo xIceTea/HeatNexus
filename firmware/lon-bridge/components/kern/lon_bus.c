@@ -15,6 +15,7 @@ enum {
     ANTWORTEN_RUNDRUF = 15,
     OHNE_ECHO_MAX = 3,
     AUS_VERSUCHE = 3,
+    SCHNELLE_MIN = 3,
 };
 
 static uint32_t seit(uint32_t jetzt, uint32_t beginn) { return jetzt - beginn; }
@@ -34,6 +35,7 @@ void bus_beginnen(lon_bus *b, uint32_t jetzt, bool ein, bool bewaehrt, bool bele
     b->hoeren_seit = jetzt;
 }
 
+bool bus_schnell(const lon_bus *b) { return !b->gehoert && b->zaehler.andere_rate >= SCHNELLE_MIN; }
 bool bus_ruht(const lon_bus *b) { return b->stand == RUHT; }
 bool bus_sucht(const lon_bus *b) { return b->stand != RUHT && b->auftrag != FRAGE; }
 
@@ -45,10 +47,10 @@ void bus_halten(lon_bus *b, bool halten)
     }
 }
 
-bool lon_zu_oft(lon_drossel *d, uint32_t jetzt)
+bool lon_zu_oft(lon_drossel *d, uint64_t jetzt)
 {
     size_t i = d->n % LON_JE_SEKUNDE;
-    bool ja = d->n >= LON_JE_SEKUNDE && seit(jetzt, d->zeit[i]) < 1000;
+    bool ja = d->n >= LON_JE_SEKUNDE && jetzt - d->zeit[i] < 1000;
     d->zeit[i] = jetzt;
     d->n++;
     return ja;
@@ -86,12 +88,12 @@ lon_sender bus_sender(lon_bus *b, uint32_t jetzt)
     }
     if (!b->frei) {
         if (seit(jetzt, b->hoeren_seit) < (b->bewaehrt ? LON_HOEREN_MS : LON_HOEREN_ERST_MS)) {
-            return LON_HOERT;
+            return bus_schnell(b) ? LON_SCHNELL : LON_HOERT;
         }
         if (!b->gehoert) {
             /* Die Wartezeit läuft weiter, damit die umlaufende Uhr sie nicht zurücksetzt. */
             b->hoeren_seit = jetzt - LON_HOEREN_ERST_MS;
-            return LON_STILL;
+            return bus_schnell(b) ? LON_SCHNELL : LON_STILL;
         }
         b->frei = b->bewaehrt = true;
     }
@@ -398,12 +400,17 @@ lon_ergebnis bus_takt(lon_bus *b, uint32_t jetzt)
 
 /* --- Empfang --- */
 
-void bus_unlesbar(lon_bus *b, lon_befund befund, bool eigen)
+void bus_unlesbar(lon_bus *b, lon_befund befund, size_t n, bool eigen)
 {
     b->zaehler.pruefsumme += befund == LON_PRUEFSUMME;
     b->zaehler.gestoert += befund == LON_KEIN_RAHMEN;
     b->zaehler.andere_rate += befund == LON_ANDERE_RATE;
     b->echo |= eigen;
+    if (befund == LON_ANDERE_RATE && n && ++b->schnelle >= SCHNELLE_MIN) {
+        /* Jemand hat die Bitrate der Anlage umgestellt. */
+        b->schnelle = 0;
+        b->gehoert = b->frei = false;
+    }
 }
 
 lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t n, bool eigen)
@@ -417,6 +424,7 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
     }
     b->zaehler.rahmen++;
     b->gehoert = true;
+    b->schnelle = 0;
     if (r[2] == LON_SUBNETZ && (r[3] & 0x7F) == LON_KNOTEN) {
         b->belegt = true;
         b->ein = b->frei = false;

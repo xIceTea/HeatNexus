@@ -22,6 +22,7 @@ from .lon_kern import (
     KEINS,
     LEITUNG_BELEGT,
     MERKZEIT_MS,
+    SCHNELL,
     SENDEFEHLER,
     STILL,
     STOERUNG,
@@ -32,6 +33,7 @@ from .lon_kern import (
     Kern,
     crc,
     fremder_rahmen,
+    kern,
     lesen,
     pulse,
 )
@@ -112,9 +114,24 @@ def test_verschobene_flanken():
 
 
 def test_die_doppelte_bitrate_wird_erkannt():
-    assert lesen([p // 2 for p in pulse(RAHMEN[0])])[0] == ANDERE_RATE
+    """Der Rahmen kommt mit, damit ein Mitschnitt zeigt, was auf so einem Bus geschieht."""
+    halb = [p // 2 for p in pulse(RAHMEN[0])]
+    assert lesen(halb) == (ANDERE_RATE, RAHMEN[0])
+    assert lesen([*halb[:-1], 0]) == (ANDERE_RATE, RAHMEN[0])
+    halb[100:102] = halb[100:102][::-1] if halb[100] != halb[101] else [128, 64]
+    assert lesen(halb) == (ANDERE_RATE, b"")
     assert lesen([128] * 100 + [0])[0] != ANDERE_RATE
     assert lesen([64] * 6 + [0])[0] != ANDERE_RATE
+
+
+def test_verschobene_flanken_bei_doppelter_bitrate():
+    zufall = random.Random(13)
+    for _ in range(300):
+        flanken = [0]
+        for p in pulse(RAHMEN[0]):
+            flanken.append(flanken[-1] + p // 2)
+        flanken = [f + zufall.randint(-15, 15) for f in flanken]
+        assert lesen([b - a for a, b in itertools.pairwise(flanken)]) == (ANDERE_RATE, RAHMEN[0])
 
 
 def test_schwankende_pulse_werden_gelesen():
@@ -199,6 +216,99 @@ def test_ohne_gelesenen_rahmen_bleibt_der_sender_aus(geraete):
     assert k.sender() == FREI
 
 
+def _schneller_rahmen(k, *, geprueft: bool = True) -> None:
+    k.b.t_unlesbar(k.p, ANDERE_RATE, 20 if geprueft else 0, False)
+
+
+@pytest.mark.parametrize("geprueft", [True, False])
+def test_an_einem_bus_mit_78_kbit_sendet_sie_nie(geraete, geprueft):
+    k = Kern(geraete, PASSWORT, frei=False)
+    k.b.t_schalten(k.p, 0, True)
+    for _ in range(3):
+        assert k.sender() == HOERT
+        _schneller_rahmen(k, geprueft=geprueft)
+    for k.zeit in (1, 600_000, 86_400_000):
+        assert k.sender() == SCHNELL
+        assert k.suchen() == k.fragen(KESSEL, LEISTUNG) == GESPERRT
+    _anmelden(k)
+    k.daten(0, "SCAN\nQ 1 60 0B020A\nSTAT\n")
+    assert k.gesagt[0][-3:-1] == ["ERR RATE", "E 1 RATE"]
+    assert k.gesagt[0][-1].startswith("S sender=rate ")
+    assert k.geraete.rahmen == []
+
+
+def test_eine_umgestellte_bitrate_haelt_den_sender_an(k):
+    """Sonst sendete die Bridge mit 39 kbit/s in einen Bus, der inzwischen mit 78 kbit/s läuft."""
+    k.geraete.taub = {KESSEL}
+    k.fragen(KESSEL, LEISTUNG)
+    for _ in range(3):
+        assert k.sender() == FREI
+        _schneller_rahmen(k)
+    assert k.sender() == SCHNELL
+    assert k.warten(100) == GESPERRT
+    k.empfangen(fremder_rahmen())
+    assert k.sender() == FREI, "Zurückgestellt: Die Bridge sendet ohne Zutun wieder"
+
+
+def test_einzelne_falsch_gelesene_rahmen_halten_den_sender_nicht_an(k):
+    for _ in range(10):
+        _schneller_rahmen(k)
+        _schneller_rahmen(k)
+        _schneller_rahmen(k, geprueft=False)
+        k.empfangen(fremder_rahmen())
+        assert k.sender() == FREI
+
+
+def test_zwei_bridges_am_bus_nur_eine_bleibt(geraete):
+    """Beide waren nach einem Stromausfall gleich lang still und senden mit derselben Nummer."""
+    eine, andere = Kern(geraete), Kern(geraete)
+    geraete.taub = {KESSEL}
+    assert eine.fragen(KESSEL, LEISTUNG) == andere.fragen(KESSEL, LEISTUNG) == KEINS
+    eine.schritt()
+    assert andere.empfangen(geraete.rahmen[-1]) == GESPERRT
+    assert andere.sender() == BELEGT
+    gesendet = len(geraete.rahmen)
+    assert andere.warten(5000) == KEINS
+    assert len(geraete.rahmen) == gesendet
+    assert eine.warten() == ZEIT_UM
+    assert eine.sender() == FREI
+
+
+def test_eine_zweite_bridge_kommt_neben_der_ersten_nicht_zum_senden(geraete):
+    erste = Kern(geraete)
+    zweite = Kern(geraete, frei=False)
+    zweite.b.t_schalten(zweite.p, 0, True)
+    erste.fragen(KESSEL, LEISTUNG)
+    assert erste.warten() == ANTWORT
+    zweite.empfangen(geraete.rahmen[-1])
+    zweite.zeit = 3_600_000
+    assert zweite.sender() == BELEGT
+
+
+def test_zwei_monate_ohne_neustart(k):
+    """Die Uhr läuft nach 49,7 Tagen über; auch lange Pausen dürfen nichts sperren."""
+    zufall, tage = random.Random(17), 0.0
+
+    def stellen(zeit: int) -> None:
+        k.ueberlaeufe += zeit // 2**32
+        k.zeit = zeit % 2**32
+
+    while tage < 120:
+        pause = zufall.choice((0, 500, 30_000, 3_600_000, 86_400_000, 2**31 + 7))
+        tage += pause / 86_400_000
+        stellen(k.zeit + pause)
+        assert k.sender() == FREI
+        if k.zeit > 2**31:
+            k.zeit = 2**32 - 300  # Anfragen über den Nullpunkt der Uhr hinweg
+        for _ in range(4):
+            assert k.fragen(KESSEL, LEISTUNG) == KEINS
+            ergebnis = KEINS
+            while ergebnis == KEINS:
+                ergebnis = k.schritt()
+                stellen(k.zeit)
+            assert ergebnis == ANTWORT
+
+
 def test_eine_belegte_nummer_sperrt_bis_zum_wiedereinschalten(k):
     assert k.fragen(KESSEL, LEISTUNG) == KEINS
     k.zeit += 200
@@ -227,10 +337,13 @@ def test_nach_einem_absturz_beim_senden_hilft_wiedereinschalten(k):
 def test_hoechstens_zehn_rahmen_je_sekunde(k):
     drossel = k.b.t_drossel()
     beginn = 2**32 - 500
-    zeiten = [(beginn + i * 50) % 2**32 for i in range(10)]
+    zeiten = [beginn + i * 50 for i in range(10)]
     assert not any(k.b.t_zu_oft(drossel, zeit) for zeit in zeiten)
-    assert k.b.t_zu_oft(drossel, (beginn + 999) % 2**32)
-    assert not k.b.t_zu_oft(drossel, (beginn + 2000) % 2**32)
+    assert k.b.t_zu_oft(drossel, beginn + 999)
+    assert not k.b.t_zu_oft(drossel, beginn + 2000)
+    # Genau einen Umlauf der 32-Bit-Uhr später sind die alten Zeiten nicht wieder frisch.
+    for i in range(10):
+        assert not k.b.t_zu_oft(drossel, beginn + 2000 + 2**32 + i * 50)
     k.b.t_frei(drossel)
 
 
@@ -285,7 +398,7 @@ def test_ein_unlesbares_echo_ist_auch_eines(k):
     for _ in range(4):
         k.fragen(KESSEL, LEISTUNG)
         while not (ergebnis := k.schritt()):
-            k.b.t_unlesbar(k.p, 1, True)
+            k.b.t_unlesbar(k.p, 1, 0, True)
         assert ergebnis == ZEIT_UM
     assert k.sender() == FREI
 
@@ -543,6 +656,51 @@ def test_stumme_leitungen_belegen_nie_alle_plaetze(k):
     assert k.getrennt == [2], "Die älteste ohne Anmeldung macht Platz"
 
 
+def test_hundert_stumme_verbindungen_vertreiben_heatnexus_nicht(k):
+    _anmelden(k, 0)
+    offen: list[int] = []
+    for _ in range(100):
+        k.zeit += 20
+        leitung = next(i for i in (1, 2, 3) if i not in offen)
+        offen.append(leitung)
+        k.b.t_offen(k.p, leitung, k.zeit, ZUFALL)
+        k.daten(leitung, "GET /")
+        for zu in k.getrennt:
+            offen.remove(zu)
+        k.getrennt.clear()
+        assert len(offen) < 3, "Ein Platz bleibt immer frei"
+    k.daten(0, "Q 1 60 0B020A\n")
+    k.b.t_ergebnis(k.p, k.zeit, k.warten())
+    assert k.gesagt[0][-1].startswith("A 1 0B010A")
+
+
+def test_zufaellige_zeilen_bringen_das_protokoll_nicht_aus_dem_tritt(k):
+    zufall = random.Random(23)
+    _anmelden(k, 0)
+    teile = [
+        "Q ",
+        "AUTH ",
+        "SCAN",
+        "LISTEN 1",
+        "PING",
+        "STAT",
+        " ",
+        "60",
+        "0B020A",
+        "\r",
+        "\n",
+        "\n",
+    ]
+    for _ in range(3000):
+        leitung = zufall.choice((1, 2))
+        k.b.t_offen(k.p, leitung, k.zeit, ZUFALL)
+        k.daten(leitung, "".join(zufall.choices(teile, k=zufall.randint(1, 40))))
+        k.b.t_zu(k.p, leitung)
+    assert k.geraete.rahmen == []
+    k.daten(0, "PING\n")
+    assert k.gesagt[0][-1] == "OK"
+
+
 def test_eine_neue_anmeldung_loest_die_alte_ab(k):
     assert _anmelden(k, 0) == "OK"
     assert _anmelden(k, 1) == "OK"
@@ -623,6 +781,96 @@ def test_eine_sperre_waehrend_der_anfrage_wird_genannt(k):
     k.daten(0, "Q 1 60 0B020A\n")
     k.b.t_ergebnis(k.p, k.zeit, k.empfangen(fremder_rahmen(127)))
     assert k.gesagt[0][-1] == "E 1 TAKEN"
+
+
+# --- WLAN --------------------------------------------------------------------------------------
+
+NICHTS, ANMELDEN, OEFFNEN, SCHLIESSEN = range(4)
+MINUTE = 60_000
+
+
+class Netz:
+    """Der Ablauf im WLAN; `taten` sammelt, was die Bridge wann tat."""
+
+    def __init__(self, *, eingerichtet: bool = True, beginn: int = 0) -> None:
+        """Die Uhr darf kurz vor dem Überlauf stehen."""
+        self.b, self.zeit = kern(), beginn
+        self.n = self.b.t_netz(beginn, eingerichtet)
+        self.gelingt = True
+        self.taten: list[int] = []
+
+    def __del__(self) -> None:
+        """Den Speicher freigeben."""
+        self.b.t_netz_frei(self.n)
+
+    def laufen(self, ms: int) -> list[int]:
+        self.taten.clear()
+        for _ in range(ms // 500):
+            self.zeit = (self.zeit + 500) % 2**32
+            if tat := self.b.t_netz_takt(self.n, self.zeit, self.gelingt):
+                self.taten.append(tat)
+        return self.taten
+
+    def scheitern(self, ms: int) -> list[int]:
+        """Jede Anmeldung scheitert nach zwei Sekunden."""
+        taten: list[int] = []
+        for _ in range(ms // 2000):
+            neu = list(self.laufen(2000))
+            taten += neu
+            if ANMELDEN in neu:
+                self.b.t_netz_getrennt(self.n, self.zeit)
+        return taten
+
+
+def test_ohne_wlan_daten_oeffnet_sie_sofort_ihr_eigenes_netz():
+    assert Netz(eingerichtet=False).laufen(10 * MINUTE) == [OEFFNEN]
+
+
+@pytest.mark.parametrize("beginn", [0, 2**32 - 20_000])
+def test_ein_wlan_abriss_heilt_von_selbst(beginn):
+    n = Netz(beginn=beginn)
+    assert n.laufen(1000) == [ANMELDEN]
+    n.b.t_netz_adresse(n.n)
+    assert n.laufen(60 * MINUTE) == []
+    n.b.t_netz_getrennt(n.n, n.zeit)
+    taten = n.scheitern(2 * MINUTE)
+    assert set(taten) == {ANMELDEN}, "In den ersten drei Minuten nur neue Versuche"
+    assert len(taten) > 10
+    taten = n.scheitern(10 * MINUTE)
+    assert taten.count(OEFFNEN) == 1
+    assert 8 <= len(taten[taten.index(OEFFNEN) :]) <= 11, "Danach ein Versuch je Minute"
+    n.b.t_netz_adresse(n.n)
+    assert n.laufen(MINUTE) == [SCHLIESSEN]
+
+
+def test_eine_abgelehnte_anmeldung_wird_wiederholt():
+    """Läuft gerade eine Netzsuche, lehnt der Treiber ab und meldet danach nichts mehr."""
+    n = Netz()
+    n.gelingt = False
+    assert n.laufen(30_000) == [ANMELDEN] * 6
+    n.gelingt = True
+    assert n.laufen(6_000) == [ANMELDEN]
+    assert n.laufen(MINUTE) == [], "Eine laufende Anmeldung stört niemand"
+
+
+def test_ohne_adresse_vom_router_geht_das_eigene_netz_auf():
+    """Angemeldet, aber ohne Adresse: Der Treiber meldet dann keine Trennung."""
+    n = Netz()
+    n.laufen(1000)
+    assert n.laufen(4 * MINUTE) == [OEFFNEN]
+    n.b.t_netz_adresse(n.n)
+    assert n.laufen(1000) == [SCHLIESSEN]
+    n.b.t_netz_ohne(n.n, n.zeit)
+    assert n.laufen(2 * MINUTE)[:1] != [OEFFNEN]
+    assert OEFFNEN in n.laufen(2 * MINUTE)
+
+
+def test_ein_gescheitertes_oeffnen_wird_wiederholt():
+    n = Netz(eingerichtet=False)
+    n.gelingt = False
+    assert n.laufen(2000) == [OEFFNEN] * 4
+    n.gelingt = True
+    assert n.laufen(2000) == [OEFFNEN]
 
 
 # --- Anmeldung der Webseite --------------------------------------------------------------------

@@ -194,7 +194,7 @@ static void rahmen_verarbeiten(const leitung_rahmen *f)
     xSemaphoreGive(s_schutz);
     s_p.bus.zaehler.belegt_ms += f->dauer;
     if (f->befund != LON_GUT) {
-        bus_unlesbar(&s_p.bus, f->befund, f->eigen);
+        bus_unlesbar(&s_p.bus, f->befund, f->n, f->eigen);
         return;
     }
     protokoll_mitlesen(&s_p, f->zeit, f->rahmen, f->n);
@@ -266,7 +266,7 @@ static void stand_ablegen(void)
     uint32_t jetzt = leitung_uhr();
     vermittlung_stand s = {
         .sender = bus_sender(&s_p.bus, jetzt), .zaehler = b->zaehler, .angemeldet = s_p.angemeldet >= 0,
-        .sucht = s_suchwunsch || bus_sucht(&s_p.bus)};
+        .sucht = s_suchwunsch || bus_sucht(&s_p.bus), .schnell = bus_schnell(&s_p.bus)};
     if (s.sender == LON_HOERT) {
         uint32_t ganz = b->bewaehrt ? LON_HOEREN_MS : LON_HOEREN_ERST_MS;
         s.wartet_s = (ganz - (jetzt - b->hoeren_seit)) / 1000 + 1;

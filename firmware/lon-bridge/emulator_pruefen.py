@@ -6,9 +6,11 @@ Aufruf in der ESP-IDF-Umgebung: python emulator_pruefen.py <Bauordner des Emulat
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
 import csv
 import hashlib
 import hmac
+import http.client
 import json
 import os
 from pathlib import Path
@@ -93,18 +95,48 @@ class Bridge:
         """Ein Aufruf der Webseite; zurück kommen Status und Text."""
         ort = f"http://127.0.0.1:{self.web}{pfad}"
         kopf = {"X-HeatNexus": "1"} if kopf is None and rumpf is not None else kopf or {}
+        kopf["Authorization"] = self.ausweis("GET" if rumpf is None else "POST", pfad, name)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(ort, rumpf, kopf), timeout=300) as a:
+                return a.status, a.read().decode()
+        except urllib.error.HTTPError as fehler:
+            return fehler.code, fehler.read().decode("utf-8", "replace")
+
+    def ausweis(self, methode: str, pfad: str, name: str = "admin") -> str:
+        """Die Anmeldung für einen Aufruf, mit frischem Zufallswert."""
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{self.web}/", timeout=10)
             raise AssertionError("ohne Anmeldung erreichbar")
         except urllib.error.HTTPError as fehler:
             assert fehler.code == 401
             felder = dict(re.findall(r'(\w+)="([^"]*)"', fehler.headers["WWW-Authenticate"]))
-        kopf["Authorization"] = self._digest(felder, "GET" if rumpf is None else "POST", pfad, name)
-        try:
-            with urllib.request.urlopen(urllib.request.Request(ort, rumpf, kopf), timeout=300) as a:
-                return a.status, a.read().decode()
-        except urllib.error.HTTPError as fehler:
-            return fehler.code, fehler.read().decode("utf-8", "replace")
+        return self._digest(felder, methode, pfad, name)
+
+    def stand(self) -> dict:
+        return json.loads(self.rufen("/api/stand")[1])
+
+    def warten_auf_seite(self, frist: float = 60) -> None:
+        ende = time.monotonic() + frist
+        while True:
+            with contextlib.suppress(OSError):
+                self.stand()
+                return
+            assert time.monotonic() < ende, "Die Webseite erholt sich nicht"
+
+    def teil_hochladen(self, firmware: bytes, bis: int) -> http.client.HTTPConnection:
+        """Ein Update beginnen und nach `bis` Bytes stehen lassen."""
+        web = http.client.HTTPConnection("127.0.0.1", self.web, timeout=60)
+        web.putrequest("POST", "/api/firmware")
+        web.putheader("Content-Length", str(len(firmware)))
+        web.putheader("X-HeatNexus", "1")
+        web.putheader("Authorization", self.ausweis("POST", "/api/firmware"))
+        web.endheaders(firmware[:bis])
+        return web
+
+    def stromausfall(self) -> None:
+        """Ohne Vorwarnung aus und wieder an."""
+        self.beenden()
+        self.einschalten()
 
     def _digest(self, felder: dict, methode: str, pfad: str, name: str) -> str:
         def h(*teile: str) -> str:
@@ -160,20 +192,30 @@ def erster_start(bau: Path, ordner: Path) -> None:
 
         assert b.rufen("/", name="fremd")[0] == 401
         assert "LON-Bridge" in b.rufen("/")[1]
-        stand = json.loads(b.rufen("/api/stand")[1])
+        stand = b.stand()
         assert (stand["sender"], stand["heatnexus"]) == ("aus", True), stand
         ein = b'{"ein":true}'
         assert b.rufen("/api/sender", ein, kopf={"X-Fremd": "1"})[0] == 403
         assert b.rufen("/api/sender", b"{")[0] == 400
         assert b.rufen("/api/sender", ein)[0] == 200
         assert zwei.fragen("SCAN") == "ERR WAIT"
-        assert json.loads(b.rufen("/api/stand")[1])["wartet"] > 500
+        assert b.stand()["wartet"] > 500
 
         firmware = (bau / "heatnexus-lon-emulator.bin").read_bytes()
         assert b.rufen("/api/firmware", b"\xe9" + bytes(5000))[0] == 400
         fremd = firmware.replace(b"heatnexus-lon-emulator", b"heatnexus-lon-anderes!", 1)
         assert b.rufen("/api/firmware", fremd)[0] == 400
         assert b.ausgabe().count("fremde Firmware") == 2
+        assert zwei.fragen("SCAN") == "ERR WAIT", (
+            "Nach einer Absage nimmt der Bus wieder Anfragen an"
+        )
+        halb = firmware[: len(firmware) // 2]
+        zu_gross = firmware + bytes(0x1E0001 - len(firmware))
+        falsche = {"halb": halb, "zu groß": zu_gross, "leer": b""}
+        for name in ("bootloader/bootloader.bin", "partition_table/partition-table.bin"):
+            falsche[name] = (bau / name).read_bytes()
+        for name, datei in falsche.items():
+            assert b.rufen("/api/firmware", datei)[0] == 400, name
         kaputt = bytearray(firmware)
         kaputt[len(kaputt) // 2] ^= 0xFF
         assert b.rufen("/api/firmware", bytes(kaputt))[0] == 400
@@ -188,10 +230,85 @@ def erster_start(bau: Path, ordner: Path) -> None:
         assert (antwort, leitung.fragen("SCAN")) == ("OK", "ERR WAIT")
         assert "gut 0009" in b.rufen("/api/mitschnitt")[1]
 
+        # Ein zweites Update wartet, bis das erste bestätigt ist.
+        assert b.rufen("/api/firmware", firmware)[0] == 409
+
         # Wer während der Probezeit neu startet, hat wieder die alte Firmware.
         b.beenden()
         b.einschalten()
         assert "Loaded app from partition at offset 0x10000" in b.ausgabe()
+    finally:
+        b.beenden()
+
+
+def strom_weg(bau: Path, ordner: Path) -> None:
+    """Der Strom fällt mitten im Update aus: Danach läuft die alte Firmware und nimmt die neue an."""
+    b = Bridge(bau, ordner)
+    try:
+        firmware = (bau / "heatnexus-lon-emulator.bin").read_bytes()
+        passwort = b.passwort
+        for anteil in (0.05, 0.6, 0.999):
+            web = b.teil_hochladen(firmware, int(len(firmware) * anteil))
+            time.sleep(6)
+            b.stromausfall()
+            web.close()
+            assert "Loaded app from partition at offset 0x10000" in b.ausgabe(), anteil
+            assert b.passwort == passwort
+        # Bricht nur die Verbindung ab, geht es ohne Neustart weiter.
+        b.teil_hochladen(firmware, len(firmware) // 3).close()
+        leitung, antwort = b.anmelden()
+        assert antwort == "OK"
+        ende = time.monotonic() + 30
+        while "Firmware abgelehnt" not in b.ausgabe():
+            assert time.monotonic() < ende
+            time.sleep(0.5)
+        assert leitung.fragen("PING") == "OK"
+        assert b.rufen("/api/firmware", firmware)[0] == 200
+        # Gleich nach der Zusage, noch vor dem eigenen Neustart.
+        b.stromausfall()
+        assert "Loaded app from partition at offset 0x1f0000" in b.ausgabe()
+    finally:
+        b.beenden()
+
+
+def gedraenge(bau: Path, ordner: Path) -> None:
+    """Viele Verbindungen und viele Aufrufe: HeatNexus bleibt verbunden, der Speicher bleibt frei."""
+    b = Bridge(bau, ordner)
+    try:
+        leitung, antwort = b.anmelden()
+        assert antwort == "OK"
+        b.stand()
+        vorher = b.stand()
+        for _ in range(3):
+            stumme = []
+            for port in (b.web, b.lon) * 12:
+                with contextlib.suppress(OSError):
+                    stumme.append(socket.create_connection(("127.0.0.1", port), 5))
+            for _ in range(10):
+                assert leitung.fragen("PING") == "OK"
+            assert leitung.fragen("STAT").startswith("S sender=off ")
+            for s in stumme:
+                s.close()
+            # Die Webseite darf kurz voll sein, muss sich aber von selbst erholen.
+            b.warten_auf_seite()
+        for _ in range(150):
+            assert b.rufen("/api/stand")[0] == 200
+        for _ in range(20):
+            assert b.rufen("/api/mitschnitt")[0] == 200
+        time.sleep(2)
+        nachher = b.stand()
+        print(
+            "Speicher frei:",
+            vorher["speicher"],
+            "->",
+            nachher["speicher"],
+            "min",
+            nachher["speicherMin"],
+        )
+        assert nachher["speicher"] > vorher["speicher"] - 8000
+        assert nachher["speicherMin"] > 40_000
+        assert nachher["laeuft"] > vorher["laeuft"]
+        assert leitung.fragen("PING") == "OK"
     finally:
         b.beenden()
 
@@ -222,7 +339,7 @@ def am_bus(bau: Path, ordner: Path) -> None:
         leitung, _ = b.anmelden()
         assert leitung.fragen("SCAN") == "ERR WAIT"
         ende = time.monotonic() + 90
-        while json.loads(b.rufen("/api/stand")[1])["sender"] != "frei":
+        while b.stand()["sender"] != "frei":
             assert time.monotonic() < ende, b.ausgabe()[-2000:]
             time.sleep(1)
         assert leitung.fragen("SCAN") == "N 60 02A4C6E8003C 9000011403000001"
@@ -230,9 +347,13 @@ def am_bus(bau: Path, ordner: Path) -> None:
         assert leitung.fragen("Q 5 60 0B020A") == "A 5 0B010A000A"
         assert leitung.fragen("Q 6 61 0B020A") == "E 6 TIMEOUT"
         assert leitung.fragen("STAT").startswith("S sender=on ")
+        vorher = b.stand()["speicher"]
+        for nr in range(100, 200):
+            assert leitung.fragen(f"Q {nr} 60 0B020A") == f"A {nr} 0B010A000A"
+        assert b.stand()["speicher"] > vorher - 4000
         assert b.rufen("/api/suchen", b"")[0] == 200
         time.sleep(8)
-        assert json.loads(b.rufen("/api/stand")[1])["geraete"][0]["knoten"] == 60
+        assert b.stand()["geraete"][0]["knoten"] == 60
     finally:
         b.beenden()
 
@@ -241,7 +362,7 @@ def main() -> int:
     bau = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as ordner, ThreadPoolExecutor() as nebeneinander:
         laeufe = []
-        for pruefung in (erster_start, am_bus):
+        for pruefung in (erster_start, strom_weg, gedraenge, am_bus):
             eigener = Path(ordner) / pruefung.__name__
             eigener.mkdir()
             laeufe.append((pruefung.__name__, nebeneinander.submit(pruefung, bau, eigener)))
