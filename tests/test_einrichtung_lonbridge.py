@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.common import async_fire_time_changed, flush_store
 
 from custom_components.heatnexus.const import (
     CONF_KNOTEN,
@@ -95,8 +95,8 @@ async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert neu.state is ConfigEntryState.LOADED
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=30))
-    await hass.async_block_till_done()
+    # Home Assistant verschiebt das Speichern nach der echten Uhr, die der Test nicht vorstellt.
+    await flush_store(hass.config_entries._store)
     gesichert = hass_storage["core.config_entries"]["data"]["entries"]
     assert neu.entry_id in [e["entry_id"] for e in gesichert]
     await hass.config_entries.async_unload(neu.entry_id)
@@ -230,6 +230,29 @@ async def test_die_adresse_genuegt(hass, bridge, monkeypatch):
     monkeypatch.setattr(config_flow, "bridge_port", lambda _port: bridge.port)
     schritt = await _absenden(hass, 80)
     assert schritt["step_id"] == "fertig", schritt["errors"]
+
+
+async def test_die_eigene_seite_der_bridge_stoert_die_suche_nicht(hass, bridge, monkeypatch):
+    """Am Webport antwortet die Seite der Bridge; die Adressen einer Steuerung kennt sie nicht."""
+    from aiohttp import web
+
+    from custom_components.heatnexus import config_flow
+
+    async def seite(_anfrage):
+        return web.Response(text="<!doctype html>", content_type="text/html")
+
+    app = web.Application()
+    app.router.add_get("/", seite)
+    laeufer = web.AppRunner(app)
+    await laeufer.setup()
+    ort = web.TCPSite(laeufer, "127.0.0.1", 0)
+    await ort.start()
+    monkeypatch.setattr(config_flow, "bridge_port", lambda _port: bridge.port)
+    try:
+        schritt = await _absenden(hass, laeufer.addresses[0][1])
+        assert schritt["step_id"] == "fertig", schritt["errors"]
+    finally:
+        await laeufer.cleanup()
 
 
 async def test_die_adresse_genuegt_auch_im_netz_der_steuerung(hass, bridge, monkeypatch):
