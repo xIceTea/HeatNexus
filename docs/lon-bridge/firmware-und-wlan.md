@@ -43,6 +43,9 @@ erst abklemmen, denn sie darf dort nicht an einem Computer hängen.
 **Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an. Fragt die Seite, welches
 Board die Bridge ist, wähle es aus.
 
+Danach fordert die Seite dazu auf, die Bridge an den LON-Bus anzuschließen. **Das macht die Fachkraft**, siehe
+[Anschluss am Kessel](anschluss). Ziehe vorher das USB-Kabel vom Computer ab.
+
 ## WLAN ohne USB
 {: #wlan-ohne-usb}
 

@@ -31,6 +31,15 @@ Ob dein Kessel einen LON-Bus hat, zeigt sein Anschlussplan: Dort sind Klemmen mi
 eingezeichnet. Besorge ihn vor dem Bau. Auf diesen Seiten stehen die [Klemmen](anschluss#klemmen) bisher nur für PuroWIN,
 BioWIN 2 und FireWIN.
 
+## Vor dem Bau klären
+{: #vor-dem-bau}
+
+Jeder dieser Punkte kann das Vorhaben beenden:
+
+- Kostet der Umbau die [Garantie](anschluss#sicherheit)? Das beantwortet Windhager oder der Heizungsbauer.
+- Muss der [Widerstand mit 120 Ω](anschluss#klemmen) heraus? Das beantwortet Windhager.
+- Reicht eine Leitung mit weniger als 30 cm von den Klemmen bis außen an den Kessel? Das misst die Fachkraft.
+
 ## Voraussetzungen
 
 - [Bauteile](bridge#esp32-board), Lötkolben und der Anschlussplan deines Kessels

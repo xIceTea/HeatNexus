@@ -43,6 +43,9 @@ person has to disconnect it first, because it must not be connected to a compute
 **Visit Device** leads to the page of the bridge. Sign in there as `admin` with this password. If the page asks which
 board the bridge is, select it.
 
+The page then asks you to connect the bridge to the LON bus. **Leave this to the qualified person**, see
+[Connection to the boiler](wiring). Unplug the USB cable from the computer first.
+
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}
 

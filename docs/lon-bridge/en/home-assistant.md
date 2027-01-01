@@ -8,7 +8,8 @@ lang: en
 
 # Home Assistant
 
-On the page of the bridge, the step “Heating” is ticked off.
+Start here only once the step “Heating” is ticked off on the page of the bridge. Otherwise you still have to
+[turn the transmitter on](wiring#turn-the-transmitter-on).
 
 1. In Home Assistant, open *Settings → Devices & services*. The bridge is listed as “LON-Bridge” among the discovered
    devices.
@@ -20,7 +21,9 @@ HeatNexus then reads in the boiler. Meanwhile the *Settings* of the HeatNexus pa
 ## Backup
 
 Now create a [backup](settings#back-up-and-replace-the-bridge) with passwords on the page of the bridge. If the
-bridge breaks, a replacement device takes over the Wi-Fi and the password from it.
+bridge breaks, a replacement device takes over the Wi-Fi and the password from it. Write down the current
+password with the file, because the replacement device asks for it. Create a new backup whenever the Wi-Fi or the password
+changes.
 
 ## The bridge does not appear
 

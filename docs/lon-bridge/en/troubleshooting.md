@@ -12,7 +12,9 @@ lang: en
 
 | What you see | What helps |
 |---|---|
-| HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. If the transmitter had shut down before, leave the bridge unplugged until the wiring has been checked. |
+| “Not reachable” after it had shown “Transmitter shut down” | Leave the bridge unplugged until the wiring has been checked. |
+| HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
+| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If that does not help, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The installation stops at “Preparing” or “Connecting” | Hold the BOOT button on the board and start again. |
 | “Unable to connect” in the installation window | Check the Wi-Fi password. The Wi-Fi must use 2.4 GHz. The page of the bridge gives the exact reason, see [Wi-Fi without USB](firmware-and-wi-fi#wi-fi-without-usb). |
@@ -29,19 +31,20 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 | What you see | What helps |
 |---|---|
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus” | Check that the heating system has power. Then have the wiring of A, B and ground checked. A and B may be swapped. |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. A and B may be swapped. |
+| “Reception disturbed” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. |
 | “Number used twice” | Another device on the LON bus uses the same number, for example a second bridge. Have that device disconnected, then turn the transmitter on. |
 | “Transmitter shut down” | Unplug the power supply of the bridge, have the wiring and the module checked, then turn the transmitter on again. |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
-| The bridge receives the LON bus but finds no device | The boiler does not answer, or the requests of the bridge do not reach the bus. Check the wiring of the transmitter. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
+| “No devices found” | The boiler does not answer, or the requests of the bridge do not reach the bus. Have the wiring of the transmitter checked. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
 
 ## In Home Assistant
 
 | What you see | What helps |
 |---|---|
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
-| The password is rejected | The bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). The qualified person has to disconnect it from the boiler first. |
+| The password is rejected | This is the password of the bridge, not of your Wi-Fi. After a change the new one applies, after restoring a backup with passwords the old one. If it is lost, the bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). The qualified person has to disconnect it from the boiler first. |
 | “HeatNexus is not connected” | Is Home Assistant running, and does HeatNexus have the current password of the bridge? |
 
 ## LED on the board

@@ -26,12 +26,12 @@ lang: en
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
 | Power | USB power supply |
 
-The firmware does not run on an ESP32-S3, -C3 or -C6, see
+The firmware does not run on an ESP32-S2, -S3, -C3 or -C6, see
 [Supported boards](firmware-and-wi-fi#supported-boards).
 
 The capacitor, resistors and diode form a timeout circuit: if the board hangs, it takes the transmitter off the bus. A
 resistor from DE to plus would disable it. Without power, measure between DE and VCC on the module: if the meter shows
-less than 100 kΩ, there is probably such a resistor.
+less than 100 kΩ, there is probably such a resistor. Do not use the module in that case.
 
 ## M5Stack Core2
 

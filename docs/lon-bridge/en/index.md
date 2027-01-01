@@ -32,6 +32,15 @@ The wiring diagram shows whether your boiler has a LON bus: it contains terminal
 Get it before you start building. These pages list the [terminals](wiring#terminals) only for PuroWIN, BioWIN 2 and FireWIN
 so far.
 
+## Before you build
+{: #before-you-build}
+
+Each of these points can end the project:
+
+- Does the modification void the [warranty](wiring#safety)? Ask Windhager or your heating engineer.
+- Does the [120 Ω resistor](wiring#terminals) have to be removed? Ask Windhager.
+- Does a cable shorter than 30 cm reach from the terminals to the outside of the boiler? The qualified person measures this.
+
 ## Requirements
 
 - [Parts](bridge#esp32-board), a soldering iron and the wiring diagram of your boiler

@@ -55,9 +55,9 @@ sie nicht.
    schließe die Bridge nicht an.
 2. Schalte die Heizung stromlos, sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Ziehe auch
    das Netzteil der Bridge.
-3. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
-4. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
+3. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, schließe die Bridge nicht an.
+4. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
 5. Schließe die Verkleidung des Kessels.
 6. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
 7. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.

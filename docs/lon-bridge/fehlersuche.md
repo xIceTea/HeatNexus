@@ -12,7 +12,9 @@ lang: de
 
 | Was du siehst | Was hilft |
 |---|---|
-| HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. War vorher der Sender abgeschaltet, bleibt das Netzteil gezogen, bis die Verdrahtung geprüft ist. |
+| „Nicht erreichbar“, nachdem „Sender abgeschaltet“ dort stand | Netzteil der Bridge gezogen lassen, bis die Verdrahtung geprüft ist. |
+| HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. |
+| Die Bridge bleibt „Nicht erreichbar“ | Netzteil kurz ziehen, wieder einstecken und einige Minuten warten. Ist die Bridge danach weder im Router noch als eigenes WLAN zu sehen, ein anderes Netzteil nehmen. Hilft das nicht, die [Bridge ersetzen](einstellungen#sichern-und-bridge-ersetzen). |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
 | „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
@@ -29,19 +31,20 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | Was du siehst | Was hilft |
 |---|---|
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“ | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. A und B können vertauscht sein. |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. A und B können vertauscht sein. |
+| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. |
 | „Nummer doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
 | „Sender abgeschaltet“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
-| Die Bridge empfängt den LON-Bus, findet aber kein Gerät | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
+| „Keine Geräte gefunden“ | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen lassen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
 
 ## In Home Assistant
 
 | Was du siehst | Was hilft |
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
-| Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
+| Das Passwort wird abgelehnt | Gemeint ist das Passwort der Bridge, nicht das des WLANs. Nach einer Änderung gilt das neue, nach dem Wiederherstellen einer Sicherung mit Passwörtern das alte. Ist es verloren, zeigt die Bridge es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
 | „HeatNexus ist nicht verbunden“ | Läuft Home Assistant, und hat HeatNexus das aktuelle Passwort der Bridge? |
 
 ## Leuchtdiode am Board

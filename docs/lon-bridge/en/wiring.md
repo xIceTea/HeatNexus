@@ -55,9 +55,9 @@ tried out.
    bridge until this is clear.
 2. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
    the power supply of the bridge as well.
-3. Connect the three wires as drawn. The 12 V terminal stays empty.
-4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
+3. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
    outside, do not connect the bridge.
+4. Connect the three wires as drawn. The 12 V terminal stays empty.
 5. Close the casing of the boiler.
 6. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
 7. Turn the heating system on and check that it starts without a fault.
