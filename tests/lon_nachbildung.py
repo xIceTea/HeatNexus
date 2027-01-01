@@ -148,6 +148,24 @@ def _objektwert(daten: dict, oid: str, objekt: dict) -> object:
     return {"4/92": "V 3.22"}.get(_gnmn(oid), "Regler für Prüfung")
 
 
+def modulanlage(klasse: str, fct_type: int, ebenen: dict[str, str], einzeln: tuple = ()) -> dict:
+    """Ein einzelnes Modul; `ebenen` nennt je Datenpunkt die Ebene, `einzeln` steht in keiner."""
+    praefix = "/1/16/0"
+
+    satz = {"typeId": 3, "unitId": 1, "writeProt": True, "value": "42"}
+    satz |= {"minValue": "0", "maxValue": "90"}
+
+    punkte = {f"{praefix}/{g}/0": {**satz, "_menu": ebene} for g, ebene in ebenen.items()}
+    funktion = {"fctId": 0, "fctType": fct_type, "lock": False, "name": ""}
+    knoten = {"nodeId": 16, "neuronId": "02a4c6e80010", "programId": f"000000{klasse}000000"}
+    return {
+        "struktur": [{**knoten, "name": "", "functions": [funktion]}],
+        "funktionen": {praefix: {"datapoints": punkte}},
+        "einzel": {f"{praefix}/{g}/0": (dict(satz), 200) for g in einzeln},
+        "objekte": {},
+    }
+
+
 def _klasse(daten: dict, knoten: int) -> str:
     return next(k["programId"][6:10] for k in daten["struktur"] if k["nodeId"] == knoten)
 

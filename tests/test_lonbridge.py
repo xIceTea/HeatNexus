@@ -11,7 +11,7 @@ import pytest
 from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
 from .conftest import requires_ha
 from .lon_kern import KernBridge
-from .lon_nachbildung import Bus, Nachbildung, pruefanlage
+from .lon_nachbildung import Bus, Nachbildung, modulanlage, pruefanlage
 
 pytestmark = [requires_ha(), pytest.mark.usefixtures("socket_enabled")]
 
@@ -537,6 +537,43 @@ async def test_die_stoerung_kommt_aus_dem_alarmcode(anlage, knoten, klasse, code
         await server.beenden()
     assert daten["status"] == {str(knoten): meldung}
     assert "stoerung" in {d["type"] for d in geraete.values()}
+
+
+# Je Modul Messwerte aus einer seiner Infoebenen, danach Werte, die es führt, aber in keiner Ebene nennt.
+MODULE = [
+    ("1c03", 15, {"22/75": "109", "22/76": "109"}, ()),
+    (
+        "1d02",
+        15,
+        {"0/8": "114", "1/8": "114", "43/101": "114", "1/102": "109", "22/75": "109"},
+        (),
+    ),
+    ("1d02", 16, {"43/101": "114"}, ()),
+    (
+        "1c04",
+        4,
+        {"1/7": "109", "22/65": "104", "1/22": "112", "1/100": "112"},
+        ("2/9", "23/83"),
+    ),
+]
+
+
+@pytest.mark.parametrize(("klasse", "fct_type", "ebenen", "einzeln"), MODULE)
+async def test_messwerte_eines_moduls_erscheinen_ohne_werksebene(klasse, fct_type, ebenen, einzeln):
+    """Was ein Modul als Messwert führt, zeigt HeatNexus schon in der Infoebene."""
+    from custom_components.heatnexus.client.lonbridge import LonBridgeClient
+
+    server = Nachbildung(Bus(modulanlage(klasse, fct_type, ebenen, einzeln)), PASSWORT)
+    client = LonBridgeClient("127.0.0.1", PASSWORT, port=await server.starten(), levels=["info"])
+    client.bridge._abstand_s = 0
+    try:
+        geraete, daten = await _einlesen(client)
+    finally:
+        await client.close()
+        await server.beenden()
+    fehlt = {g for g in (*ebenen, *einzeln) if daten["oids"].get(f"/1/16/0/{g}/0") != "42"}
+    assert fehlt == set()
+    assert all(d["level"] == "info" for d in geraete.values() if d.get("oid") in daten["oids"])
 
 
 async def test_zeitprogramme_ausserhalb_der_ebenen():
