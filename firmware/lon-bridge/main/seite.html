@@ -4,25 +4,65 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HeatNexus LON-Bridge</title>
 <style>
-:root{color-scheme:light dark;--grund:#f2f2f7;--karte:#fff;--text:#1c1c1e;--leise:#6b6b70;--linie:#e3e3e8;--akzent:#c2410c}
-@media(prefers-color-scheme:dark){:root{--grund:#000;--karte:#1c1c1e;--text:#f2f2f7;--leise:#a0a0a6;--linie:#38383a;--akzent:#fb923c}}
+:root{color-scheme:light dark;--grund:#f4f5f7;--karte:#ffffff;--text:#1c1f24;--leise:#5b636f;--linie:#e0e3e8;--flaeche:#eef1f5;--akzent:#2e6de0;--auf:#ffffff;--gut:#256d29;--warnung:#705c1d;--fehler:#914b46}
+@media(prefers-color-scheme:dark){:root{--grund:#0e1015;--karte:#1e232b;--text:#eceff1;--leise:#9aa3ad;--linie:#262b33;--flaeche:#262b33;--akzent:#5b8def;--auf:#0e1116;--gut:#7bd88f;--warnung:#ffd54f;--fehler:#ff8a80}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--grund);color:var(--text);font:16px/1.45 system-ui,sans-serif}
-main{max-width:480px;margin:0 auto;padding:24px 16px}
-h1{font-size:24px;margin:0 0 16px}h2{font-size:17px;margin:0 0 8px}
-section{background:var(--karte);border-radius:18px;padding:16px;margin-bottom:14px}
-dl{display:grid;grid-template-columns:1fr auto;margin:0}
-dt,dd{margin:0;padding:8px 0;border-top:1px solid var(--linie)}dd{text-align:right}dt{color:var(--leise)}
+body{margin:0;background:var(--grund);color:var(--text);font:14px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:16px}
+.zeichen{width:36px;height:36px;flex:none}.zeichen .knoten{fill:var(--grund)}
+header{display:flex;align-items:center;gap:10px}
+h1{font-size:20px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:0}header small{font-size:13px;color:var(--leise)}
+.heat,.nexus{-webkit-background-clip:text;background-clip:text;color:transparent}
+.heat{background-image:linear-gradient(90deg,#f7a83b,#ef5530)}.nexus{background-image:linear-gradient(90deg,#2fa8dc,#3bb4f2)}
+header{margin-bottom:16px}
+h2{font-size:17px;font-weight:600;margin:0 0 8px}
+section{background:var(--karte);border:1px solid var(--flaeche);border-radius:16px;padding:14px 16px;margin-bottom:16px}
+dl{display:grid;grid-template-columns:1fr auto;margin:0;font-variant-numeric:tabular-nums}
+dt,dd{margin:0;padding:8px 0;border-top:1px solid var(--flaeche)}dd{text-align:right;font-weight:600}
 dl>:nth-child(-n+2){border-top:0}
 p{margin:0 0 12px;color:var(--leise)}
-input,button{font:inherit;width:100%;min-height:44px;border-radius:12px;padding:10px 14px;margin-top:8px;color:inherit}
-input{border:1px solid var(--linie);background:var(--grund)}
-button{border:0;background:var(--linie);cursor:pointer}button.haupt{background:var(--akzent);color:var(--karte);font-weight:600}
-button:disabled{opacity:.5}
-#meldung{position:sticky;top:0;text-align:center;font-weight:600;min-height:1.5em}
+#lage{display:flex;gap:10px}
+#lage::before{content:"";flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:var(--ton,var(--leise))}
+input,button{font:inherit;width:100%;min-height:44px;border-radius:10px;padding:8px 14px;margin-top:8px;color:inherit}
+input{font-size:16px;border:1px solid var(--linie);border-radius:8px;background:var(--flaeche)}
+button{border:1px solid transparent;background:var(--flaeche);font-weight:600;cursor:pointer}button:hover{background:var(--linie)}
+button.haupt{background:var(--akzent);color:var(--auf)}
+#werk{color:var(--fehler);background:#e5393526}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+#meldung{position:sticky;top:8px;z-index:1;border-radius:12px;padding:12px 16px;margin-bottom:16px;text-align:center;font-weight:600;background:var(--text);color:var(--grund)}
+#meldung:empty{padding:0;margin:0}
 </style>
 <main>
-<h1>LON-Bridge</h1>
+<header><svg viewBox="0 0 32 32" class="zeichen" aria-hidden="true">
+<defs>
+<linearGradient id="zeichen-oben" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7a83b"/><stop offset=".55" stop-color="#f9583a"/><stop offset=".85" stop-color="#ee6a55"/><stop offset="1" stop-color="#4aa9dc"/></linearGradient>
+<linearGradient id="zeichen-unten" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7a83b"/><stop offset=".22" stop-color="#3bb4f2"/><stop offset="1" stop-color="#2fa8dc"/></linearGradient>
+<linearGradient id="zeichen-glut" gradientUnits="userSpaceOnUse" x1="0" y1="15.1" x2="0" y2="22.57"><stop offset="0" stop-color="#f7a83b"/><stop offset="1" stop-color="#ef5530"/></linearGradient>
+</defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2.24 16A13.76 13.76 0 0 1 29.76 16" stroke="url(#zeichen-oben)" stroke-width="0.95"/>
+<path d="M29.76 16A13.76 13.76 0 0 1 2.24 16" stroke="url(#zeichen-unten)" stroke-width="0.95"/>
+<path d="M16.0 3.95V6.12" stroke="#f9583a" stroke-width="0.95"/>
+<path d="M4.4 16.0H7.26" stroke="#f7a83b" stroke-width="0.95"/>
+<path d="M16.0 25.03V27.76" stroke="#2fa8dc" stroke-width="0.95"/>
+<path d="M24.21 16.0H27.6" stroke="currentColor" stroke-width="1.2"/>
+<g id="zeichen-haus" fill="none" stroke-width="1.2">
+<path stroke="currentColor" d="M7.18 14.28L16.0 6.65L24.74 14.41"/>
+<path stroke="currentColor" d="M7.87 14.28V22.57Q7.87 24.37 9.67 24.37H22.41Q24.21 24.37 24.21 22.57V16.0"/>
+</g>
+<g id="zeichen-heizkoerper" stroke-width="1.6">
+<path d="M11.83 15.96V21.76M14.65 15.96V21.76M17.43 15.96V21.76" stroke="url(#zeichen-glut)"/>
+<path d="M20.25 17.18V21.76" stroke="#3bb4f2"/>
+<circle cx="20.25" cy="14.57" r="0.98" fill="#3bb4f2" stroke="none"/>
+</g>
+</g>
+<circle class="knoten" cx="16" cy="2.03" r="1.55" stroke="#f9583a" stroke-width="0.8"/>
+<circle class="knoten" cx="2.48" cy="16" r="1.55" stroke="#f7a83b" stroke-width="0.8"/>
+<circle class="knoten" cx="29.52" cy="16" r="1.55" stroke="#4aa9dc" stroke-width="0.8"/>
+<circle class="knoten" cx="16" cy="29.68" r="1.55" stroke="#2fa8dc" stroke-width="0.8"/>
+</svg>
+<div><h1><span class="heat">Heat</span><span class="nexus">Nexus</span></h1><small id="name">LON-Bridge</small></div></header>
 <div id="meldung" role="status"></div>
 <section><h2 data-t="sender"></h2><p id="lage"></p><button id="schalter" class="haupt"></button></section>
 <section><h2 data-t="zustand"></h2><dl id="werte"></dl></section>
@@ -67,6 +107,7 @@ const sprache=navigator.language.slice(0,2),t=T[sprache]||T.en,$=id=>document.ge
 document.documentElement.lang=T[sprache]?sprache:"en";
 for(const e of document.querySelectorAll("[data-t]"))e.textContent=t[e.dataset.t];
 for(const e of document.querySelectorAll("[data-p]"))e.placeholder=e.ariaLabel=t[e.dataset.p];
+const TON={frei:"gut",hoert:"akzent",still:"warnung",belegt:"fehler",stoerung:"fehler"};
 let ein=false;
 const melden=text=>{$("meldung").textContent=text};
 async function rufen(pfad,rumpf){
@@ -84,7 +125,9 @@ function zeigen(s){
   ein=s.sender!=="aus"&&s.sender!=="belegt"&&s.sender!=="stoerung";
   const zeit=s.wartet>90?Math.ceil(s.wartet/60)+" min":s.wartet+" s";
   $("lage").textContent=t["l_"+(s.rahmen===0&&s.bitrate>2?"bitrate":s.sender)].replace("{z}",zeit);
-  $("schalter").textContent=ein?t.aus:t.ein;
+  $("lage").style.setProperty("--ton",`var(--${TON[s.sender]||"leise"})`);
+  $("name").textContent="LON-Bridge "+s.name.slice(-4);
+  $("schalter").textContent=ein?t.aus:t.ein;$("schalter").classList.toggle("haupt",!ein);
   const zeilen=[["heatnexus",s.heatnexus?t.verbunden:t.getrennt],["rahmen",s.rahmen],["fehler",s.fehler],["gesendet",s.gesendet],
     ["fristen",s.fristen],["signal",s.ssid?s.signal+" dBm":"–"],["fassung",s.fassung]];
   liste("werte",zeilen.map(([n,w])=>[t[n],w]));
