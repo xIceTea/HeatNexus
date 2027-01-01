@@ -3,7 +3,7 @@ titel: Bridge bauen
 beschreibung: Bauteile und Schaltung der LON-Bridge.
 lonbridge: true
 kennung: bridge
-lang: de
+sprache: de
 ---
 
 # Bridge bauen

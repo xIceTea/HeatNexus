@@ -3,7 +3,7 @@ titel: Settings and backup of the LON bridge
 beschreibung: What the LON bridge stores, backup, update and reset.
 lonbridge: true
 kennung: einstellungen
-lang: en
+sprache: en
 ---
 
 # Settings and backup

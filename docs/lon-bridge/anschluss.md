@@ -3,7 +3,7 @@ titel: Anschluss am Kessel
 beschreibung: LON-Bridge an die Klemmen des LON-Busses anschließen.
 lonbridge: true
 kennung: anschluss
-lang: de
+sprache: de
 ---
 
 # Anschluss am Kessel

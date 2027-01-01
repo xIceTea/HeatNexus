@@ -166,7 +166,9 @@ def test_jede_lon_seite_steht_in_der_gliederung():
             for sprache in ("de", "en"):
                 assert set(eintrag[sprache]) <= {"pfad", "titel", "text"}, eintrag[sprache]
                 kopf = _lon(_datei(eintrag[sprache]["pfad"])).split("---")[1]
-                assert f"kennung: {eintrag['kennung']}\n" in kopf and f"lang: {sprache}\n" in kopf
+                assert (
+                    f"kennung: {eintrag['kennung']}\n" in kopf and f"sprache: {sprache}\n" in kopf
+                )
 
 
 @pytest.mark.parametrize(
@@ -269,6 +271,8 @@ def _seiten() -> dict[str, str]:
     """Jede Seite der Projektseite mit ihrem Text; ein Kapitel liegt unter `_includes/`."""
     docs = WURZEL / "docs"
     seiten = {p.stem: p.read_text(encoding="utf-8") for p in docs.glob("*.md")}
+    start = (docs / "_includes" / "start.html").read_text(encoding="utf-8")
+    seiten["index"] = re.sub(r"\{\{ '/([A-Z]+)' \| relative_url \}\}", r"\1", start)
     return seiten | {
         p.stem: p.read_text(encoding="utf-8") for p in (docs / "_includes").glob("*.md")
     }
@@ -327,14 +331,41 @@ def test_jedes_kapitel_steht_in_der_gliederung():
 
 def test_die_bilder_der_projektseite_liegen_bei():
     """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
+    zusaetze = [texte["bilder"] for texte in _starttexte().values()]
     namen = {
-        name
+        f"{name}-{ton}{zusatz}.webp"
         for text in _seiten().values()
         for aufruf in re.findall(r"\{% include bild\.html (.+?)%\}", text)
         for name in re.findall(r'\b(?:name|stand|schmal|schmalstand)="([^"]+)"', aufruf)
+        for ton in ("hell", "dunkel")
+        for zusatz in (zusaetze if "zusatz=" in aufruf else [""])
     }
-    vorhanden = {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
-    assert namen and vorhanden == {f"{n}-{ton}.webp" for n in namen for ton in ("hell", "dunkel")}
+    assert namen and namen == {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
+
+
+def _starttexte() -> dict[str, dict]:
+    return yaml.safe_load((WURZEL / "docs/_data/start.yml").read_text(encoding="utf-8"))
+
+
+def test_die_startseite_gibt_es_in_jeder_sprache_der_integration():
+    """Jede Sprache hat eine Seite und dieselben Texte, keiner fehlt oder ist leer."""
+    texte = _starttexte()
+    uebersetzungen = WURZEL / "custom_components/heatnexus/translations"
+    assert set(texte) == {p.stem for p in uebersetzungen.glob("*.json")}
+    vorlagen = "".join(
+        p.read_text(encoding="utf-8")
+        for ordner in ("_includes", "_layouts")
+        for p in (WURZEL / "docs" / ordner).glob("*.html")
+    )
+    genutzt = set(re.findall(r"\bt\.([a-z_0-9]+)", vorlagen)) | {"name"}
+    for sprache, eintraege in texte.items():
+        seite = WURZEL / "docs" / eintraege["pfad"].strip("/") / "index.md"
+        assert f"\nsprache: {sprache}\n" in seite.read_text(encoding="utf-8")
+        assert set(eintraege) == genutzt
+        for bereich in ("nav", "fuss"):
+            assert set(eintraege[bereich]) == set(texte["de"][bereich])
+        assert len(eintraege["meldungen"]) == len(texte["de"]["meldungen"])
+        assert {k for k, wert in eintraege.items() if not wert} <= {"bilder", "weitere_text"}
 
 
 # Beschriftungen, die nicht von der Seite der Bridge stammen: Fenster der Installation, Handy und Panel.
@@ -370,3 +401,12 @@ def test_die_lon_anleitung_zitiert_die_seite_der_bridge(sprache, muster):
         and any(teil.strip() not in vorhanden for teil in zitat.split("…"))
     }
     assert not fremd
+
+
+def test_jeder_baustein_der_projektseite_wird_eingebunden():
+    """Fällt ein Baustein aus dem Layout, fehlen Gliederung oder Weg durch die Anleitung ohne Fehlermeldung."""
+    docs = WURZEL / "docs"
+    quellen = [*docs.rglob("*.md"), *docs.glob("_includes/*.html"), *docs.glob("_layouts/*.html")]
+    text = "".join(p.read_text(encoding="utf-8") for p in quellen)
+    eingebunden = set(re.findall(r"\{%-?\s*include\s+([\w.-]+)", text))
+    assert {p.name for p in (docs / "_includes").iterdir() if p.is_file()} <= eingebunden

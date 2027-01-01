@@ -3,7 +3,7 @@ titel: Einstellungen und Sicherung der LON-Bridge
 beschreibung: Was die LON-Bridge speichert, Sicherung, Aktualisieren und Zurücksetzen.
 lonbridge: true
 kennung: einstellungen
-lang: de
+sprache: de
 ---
 
 # Einstellungen und Sicherung

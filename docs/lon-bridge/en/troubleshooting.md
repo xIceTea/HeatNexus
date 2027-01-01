@@ -3,7 +3,7 @@ titel: Troubleshooting for the LON bridge
 beschreibung: Help with installation, Wi-Fi, the LON bus and Home Assistant.
 lonbridge: true
 kennung: fehlersuche
-lang: en
+sprache: en
 ---
 
 # Troubleshooting

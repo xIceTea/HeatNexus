@@ -3,7 +3,7 @@ titel: Build the bridge
 beschreibung: Parts and circuit of the LON bridge.
 lonbridge: true
 kennung: bridge
-lang: en
+sprache: en
 ---
 
 # Build the bridge

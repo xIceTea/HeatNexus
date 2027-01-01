@@ -21,8 +21,8 @@ import build_panel_rundgang as rundgang
 
 ZIEL = WURZEL / "docs" / "assets" / "bilder"
 GERAETE = {"computer": (1280, 800), "tablet": (820, 1180), "handy": (390, 844)}
-PUFFER = {"de": "Puffer", "en": "Buffer"}
-HEIZKREIS = {"de": "Erdgeschoss", "en": "Ground floor"}
+PUFFER = {"de": "Puffer", "en": "Buffer", "nl": "Buffer"}
+HEIZKREIS = {"de": "Erdgeschoss", "en": "Ground floor", "nl": "Begane grond"}
 TOENE = ("hell", "dunkel")
 SCHRIFT = {"hell": "#141c27", "dunkel": "#f3f6fa"}
 # Das Schaubild samt Stil und aufgelösten Farben. Auf einer eigenen Seite baut es das Panel
@@ -287,7 +287,7 @@ if __name__ == "__main__":
     befehl = argparse.ArgumentParser(
         description="Bilder der Oberfläche für die Projektseite aufnehmen."
     )
-    befehl.add_argument("--sprache", choices=SPRACHEN, default="de")
+    befehl.add_argument("--sprache", choices=(*SPRACHEN, "nl"), default="de")
     befehl.add_argument("--nur", choices=list(ANSICHTEN))
     argumente = befehl.parse_args()
     main(argumente.sprache, argumente.nur)

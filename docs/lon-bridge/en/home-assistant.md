@@ -3,7 +3,7 @@ titel: LON bridge in Home Assistant
 beschreibung: Pair the LON bridge with HeatNexus.
 lonbridge: true
 kennung: home-assistant
-lang: en
+sprache: en
 ---
 
 # Home Assistant

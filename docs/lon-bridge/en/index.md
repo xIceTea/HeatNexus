@@ -3,7 +3,7 @@ titel: LON bridge
 beschreibung: Values of a Windhager boiler without a network connection in Home Assistant.
 lonbridge: true
 kennung: start
-lang: en
+sprache: en
 ---
 
 # LON bridge

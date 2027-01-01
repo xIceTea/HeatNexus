@@ -3,7 +3,7 @@ titel: LON-Bridge
 beschreibung: Werte eines Windhager-Kessels ohne Netzwerkanschluss in Home Assistant.
 lonbridge: true
 kennung: start
-lang: de
+sprache: de
 ---
 
 # LON-Bridge

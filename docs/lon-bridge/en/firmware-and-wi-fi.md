@@ -3,7 +3,7 @@ titel: Firmware and Wi-Fi
 beschreibung: Install the firmware of the LON bridge and connect it to your Wi-Fi.
 lonbridge: true
 kennung: firmware
-lang: en
+sprache: en
 ---
 
 # Firmware and Wi&#8209;Fi

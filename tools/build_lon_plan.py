@@ -162,7 +162,7 @@ def klemme(t: dict[str, str]) -> str:
 def dateien() -> dict[str, str]:
     """Je Zeichnung eine Datei mit beiden Sprachen."""
     return {
-        name: "{::nomarkdown}\n<figure class=\"zeichnung\">{% if page.lang == 'en' %}"
+        name: "{::nomarkdown}\n<figure class=\"zeichnung\">{% if page.sprache == 'en' %}"
         + f"{bauen(TEXTE['en'])}{{% else %}}{bauen(TEXTE['de'])}{{% endif %}}</figure>\n{{:/nomarkdown}}\n"
         for name, bauen in (("lon_aufbau.html", aufbau), ("lon_klemme.html", klemme))
     }

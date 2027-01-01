@@ -3,7 +3,7 @@ titel: Firmware und WLAN
 beschreibung: Firmware der LON-Bridge aufspielen und die Bridge ins WLAN bringen.
 lonbridge: true
 kennung: firmware
-lang: de
+sprache: de
 ---
 
 # Firmware und WLAN

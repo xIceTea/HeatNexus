@@ -24,7 +24,7 @@
 <!-- ha-marketplace:exclude-end -->
 
 <p align="center">
-  <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.md">Deutsch</a> · <b>English</b> · <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG">Guide (German)</a> · <a href="https://xicetea.github.io/HeatNexus/#anlagen">Does it fit my system?</a>
+  <a href="https://github.com/xIceTea/HeatNexus/blob/main/README.md">Deutsch</a> · <b>English</b> · <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG">Guide (German)</a> · <a href="https://xicetea.github.io/HeatNexus/en/#anlagen">Does it fit my system?</a>
 </p>
 
 <p align="center">

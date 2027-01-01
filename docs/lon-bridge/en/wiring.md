@@ -3,7 +3,7 @@ titel: Connection to the boiler
 beschreibung: Connect the LON bridge to the terminals of the LON bus.
 lonbridge: true
 kennung: anschluss
-lang: en
+sprache: en
 ---
 
 # Connection to the boiler

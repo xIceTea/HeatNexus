@@ -3,7 +3,7 @@ titel: Fehlersuche zur LON-Bridge
 beschreibung: Hilfe zu Installation, WLAN, LON-Bus und Home Assistant.
 lonbridge: true
 kennung: fehlersuche
-lang: de
+sprache: de
 ---
 
 # Fehlersuche

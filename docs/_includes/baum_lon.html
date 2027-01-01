@@ -1,8 +1,8 @@
-{%- assign andere = 'en' -%}{%- if page.lang == 'en' -%}{%- assign andere = 'de' -%}{%- endif -%}
+{%- assign andere = 'en' -%}{%- if page.sprache == 'en' -%}{%- assign andere = 'de' -%}{%- endif -%}
 <nav aria-label="LON-Bridge">
   {% for g in site.data.lon %}
-  <p class="gruppe">{{ g[page.lang] }}</p>
-  {% for s in g.seiten %}{% assign hier = s[page.lang] %}<a href="{{ hier.pfad | prepend: '/lon-bridge/' | relative_url }}"{% if s.kennung == page.kennung %} aria-current="page"{% endif %}>{% if s.schritt %}{{ s.schritt }}. {% endif %}{{ hier.titel }}</a>
+  <p class="gruppe">{{ g[page.sprache] }}</p>
+  {% for s in g.seiten %}{% assign hier = s[page.sprache] %}<a href="{{ hier.pfad | prepend: '/lon-bridge/' | relative_url }}"{% if s.kennung == page.kennung %} aria-current="page"{% endif %}>{% if s.schritt %}{{ s.schritt }}. {% endif %}{{ hier.titel }}</a>
   {% endfor %}{% endfor %}
   {% for g in site.data.lon %}{% for s in g.seiten %}{% if s.kennung == page.kennung %}{% assign dort = s[andere] %}<a class="sprache" href="{{ dort.pfad | prepend: '/lon-bridge/' | relative_url }}" lang="{{ andere }}" hreflang="{{ andere }}">{% if andere == 'en' %}English{% else %}Deutsch{% endif %}</a>{% endif %}{% endfor %}{% endfor %}
 </nav>
