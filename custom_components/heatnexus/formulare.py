@@ -29,6 +29,7 @@ import voluptuous as vol
 from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch, steuerung_name
+from .client.schreibsperre import KESSELKNOTEN
 from .client.transport import anzeigeadresse
 from .const import (
     ABSCHNITT_PORT,
@@ -272,7 +273,7 @@ def anlagenkennung(struktur: list) -> str:
 
 
 def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
-    """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
+    """Kurzfassung dessen, was die Anlage meldet, Kessel zuerst; ohne Funktionen ein Strich."""
     kessel, namen = [], []
     for knoten in struktur:
         klasse = geraete.geraeteklasse(knoten.get("programId"))
@@ -285,6 +286,8 @@ def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
         if klasse in geraete.LON_KESSEL:
             # Die meisten Kessel der LON-Zeit melden keine Funktion; ihr Name kommt aus der Klasse.
             kessel += eigene or [uebersetzt(geraete.LON_KESSEL[klasse])]
+        elif knoten.get("nodeId") in KESSELKNOTEN:
+            kessel += eigene
         else:
             namen += eigene
     return ", ".join(dict.fromkeys(n for n in (*kessel, *namen) if n)) or "–"
