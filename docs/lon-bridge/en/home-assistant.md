@@ -8,7 +8,7 @@ lang: en
 
 # Home Assistant
 
-The transmitter is turned on, and “Search” on the page of the bridge has found at least one device.
+On the page of the bridge, the step “Heating” is ticked off.
 
 1. In Home Assistant, open *Settings → Devices & services*. The bridge is listed as “LON-Bridge” among the discovered
    devices.

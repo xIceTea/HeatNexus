@@ -8,7 +8,7 @@ lang: de
 
 # Home Assistant
 
-Der Sender ist eingeschaltet, und „Suchen“ auf der Seite der Bridge hat mindestens ein Gerät gefunden.
+Auf der Seite der Bridge ist der Schritt „Heizung“ abgehakt.
 
 1. Öffne in Home Assistant *Einstellungen → Geräte & Dienste*. Die Bridge steht als „LON-Bridge“ bei den entdeckten
    Geräten.

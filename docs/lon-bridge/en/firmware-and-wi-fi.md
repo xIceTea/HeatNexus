@@ -38,8 +38,7 @@ person has to disconnect it first, because it must not be connected to a compute
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}
 
-Without access to your home network, the bridge opens its own Wi-Fi. It also lets you change the Wi-Fi later without a
-computer.
+You only need this if the bridge is not in your home network. It then opens its own Wi-Fi.
 
 1. Connect your phone to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the password of the
    bridge. If your phone reports that there is no internet, stay connected.

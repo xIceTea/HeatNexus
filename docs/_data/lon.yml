@@ -16,7 +16,7 @@
     - kennung: anschluss
       schritt: 3
       de: {pfad: anschluss, titel: Anschluss am Kessel, text: "Durch eine Fachkraft, Heizung stromlos"}
-      en: {pfad: en/wiring, titel: Connection to the boiler, text: "By a qualified person, heating switched off"}
+      en: {pfad: en/wiring, titel: Connection to the boiler, text: "By a qualified person, boiler isolated from the mains"}
     - kennung: home-assistant
       schritt: 4
       de: {pfad: home-assistant, titel: Home Assistant, text: Bridge hinzufügen}

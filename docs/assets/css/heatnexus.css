@@ -351,6 +351,10 @@ html:not(.js) .ton { display: none; }
 .aufsatz td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--linie); vertical-align: top; color: var(--lese); }
 .aufsatz tr:last-child td { border-bottom: 0; }
 .aufsatz td code { white-space: nowrap; }
+@media (max-width: 600px) {
+  .aufsatz th { white-space: normal; vertical-align: bottom; }
+  .aufsatz td code { white-space: normal; overflow-wrap: anywhere; }
+}
 
 .highlight .c, .highlight .cm, .highlight .c1 { color: #6b7a8c; font-style: italic; }
 .highlight .k, .highlight .kd, .highlight .kn, .highlight .kc { color: #ff9d7a; }

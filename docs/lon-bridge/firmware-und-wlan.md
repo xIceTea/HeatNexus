@@ -38,7 +38,7 @@ erst abklemmen, denn sie darf dort nicht an einem Computer hängen.
 ## WLAN ohne USB
 {: #wlan-ohne-usb}
 
-Ohne Zugang zum Heimnetz öffnet die Bridge ein eigenes WLAN. Darüber änderst du das WLAN später auch ohne Computer.
+Das brauchst du nur, wenn die Bridge nicht im Heimnetz ist. Sie öffnet dann ein eigenes WLAN.
 
 1. Verbinde das Handy mit dem WLAN, das so heißt wie die Bridge. Das WLAN-Passwort ist das Passwort der Bridge.
    Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
