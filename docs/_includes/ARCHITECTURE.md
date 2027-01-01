@@ -289,6 +289,7 @@ Nach jedem Schreiben liest der Coordinator den Wert samt Gruppe nach. Die
 Menüansicht liest in einer eigenen Sitzung, außerhalb des Abrufplans.
 
 ### Blöcke und Ausfall
+{: #blcke-und-ausfall}
 
 Ein Durchlauf liest in Blöcken. Wie groß der nächste Block ist, richtet sich
 nach der zuletzt gemessenen Dauer je Wert und der verbleibenden Zeit
@@ -408,6 +409,7 @@ Muster wie im Frontend. Jedes Modul trägt eine Aufgabe; der Zustand liegt in
 | `gemeinsam.py` | was mehrere Module brauchen |
 
 ## Die Oberfläche
+{: #die-oberflche}
 
 Ausgeliefert wird der Ordner `frontend/`, ohne Bauschritt und ohne Framework —
 was dort steht, lädt der Browser genau so.

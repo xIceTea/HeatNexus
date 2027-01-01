@@ -74,6 +74,7 @@ Wurde das Passwort an der Anlage geändert, findest du es so heraus:
    Auf der Einstellungsseite steht das Webserver-Passwort im Klartext.
 
 ### Passwort ändern
+{: #passwort-ndern}
 
 Das Passwort änderst du am InfoWIN Touch oder in der Weboberfläche unter *Passwort*.
 Trage es danach auch in Home Assistant ein: im Dialog „Passwort erneuern“ unter
@@ -106,6 +107,7 @@ Gehört der Router zur Heizungsanlage und kennst du seinen Zugang nicht, richtet
 Heizungsbauer die Weiterleitung ein.
 
 ### Was vom Bediengerät abhängt
+{: #was-vom-bediengert-abhngt}
 
 | | InfoWIN Touch 0.10 | InfoWIN Touch ab 2 | InfoWIN Plus |
 |---|---|---|---|
@@ -404,6 +406,7 @@ Liefert die Entität den Marktpreis, kommen Zuschlag und Steuer dazu. Bei Tibber
 schon der Endpreis.
 
 ### Preis an den Hybridmanager übergeben
+{: #preis-an-den-hybridmanager-bergeben}
 
 Der Hybridmanager der BioWIN Hybrid vergleicht im Eco-Betrieb, ob Strom oder Pellets
 günstiger sind. Mit „Strompreis an den Hybridmanager übergeben (Vorschau)“ schreibt
@@ -476,6 +479,7 @@ Zeitprogramms, heißt er Eco, darüber Comfort. In den Einstellungen unter
 22 °C, jeweils 180 Minuten.
 
 ## Wenn sich die Anlage ändert
+{: #wenn-sich-die-anlage-ndert}
 
 **Nach einer Aktualisierung ist nichts zu tun.** HeatNexus startet mit dem
 gespeicherten Stand und gleicht ihn im Hintergrund ab.

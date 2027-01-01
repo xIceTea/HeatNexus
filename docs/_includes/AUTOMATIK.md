@@ -175,6 +175,7 @@ und bildet einen Faktor, etwa „Sonne −12 %“.
   Rest des Tages schrumpft im Lauf des Tages und wird nicht angeboten.
 
 ## Heute, morgen, übermorgen
+{: #heute-morgen-bermorgen}
 
 Das Stundenraster zeigt je Stunde von 06 bis 22 Uhr das Wetter, die angepasste
 Außentemperatur, was die Automatik in dieser Stunde tut, und den Raum gegen das
@@ -230,6 +231,7 @@ Lernstunden. Dasselbe geschieht, wenn du andere Räume oder ein anderes Wetter
 wählst.
 
 ## Räume und ihr Ziel
+{: #rume-und-ihr-ziel}
 
 Ohne Raumfühler am Heizkreis regelt die Steuerung nur nach der
 Außentemperatur. Der Raumsollwert verschiebt dann nur die Heizkurve und sagt
@@ -304,6 +306,7 @@ höchsten Bedarf. Fordert ein Raum voll an und wird nicht warm, prüfe Heizkörp
 und Ventil. Ist ein Raum kalt und fordert nichts an, prüfe das Thermostat.
 
 ## Fremdwärme
+{: #fremdwrme}
 
 Fremdwärme ist Wärme, die nicht vom Kessel kommt: eine Solaranlage, ein Heizstab
 am PV-Überschuss oder ein Kachel-, Kamin- oder Scheitholzofen im Wohnraum. In der
@@ -356,6 +359,7 @@ Laufzeit je Gradtag. Als Sensor heißt der Kennwert „Auswertung Starts mit
 Automatik“, die Grenzen der Spanne stehen als Attribute daran.
 
 ## Geräte und Sensoren
+{: #gerte-und-sensoren}
 
 Mit der ersten Automatik entsteht das Gerät **HeatNexus Automatik**. Es
 bündelt alle Automatiken des Eintrags:

@@ -183,19 +183,19 @@ def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
         WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
     ).read_text(encoding="utf-8")
     assert '"https://xicetea.github.io/HeatNexus/lon-bridge/"' in menue
-    assert '"anleitung" : "guide"' in menue
     assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)
 
 
-def test_seite_und_menue_lesen_dieselben_manifeste():
-    """`paket.py` der Firmware legt je Gerät `manifest-<gerät>.json` ab; beide Leser nennen dieselben Namen."""
+def test_seite_und_menue_nennen_dieselben_boards():
+    """`paket.py` der Firmware benennt Manifest und Dateien nach dem Gerät; Seite und Menü nehmen dieselben Namen."""
     seite = (WURZEL / "docs" / "_includes" / "lon_installer.html").read_text(encoding="utf-8")
     menue = (
         WURZEL / "custom_components" / "heatnexus" / "frontend" / "teile" / "lonmenue.js"
     ).read_text(encoding="utf-8")
     geraete = re.findall(r"/lon-bridge/firmware/manifest-(\w+)\.json", seite)
-    assert geraete == re.findall(r'(?m)^  \["(\w+)", t\("Firmware', menue) == ["bridge", "core2"]
-    assert "${SEITE}firmware/" in menue and "manifest-${ziel}.json" in menue
+    boards = re.search(r"const BOARDS = \{(.+)\};", menue)[1]
+    assert geraete == re.findall(r"(\w+): t\(", boards) == ["bridge", "core2"]
+    assert "${SEITE}firmware/${board}-${neu}-firmware.bin" in menue
 
 
 @pytest.mark.parametrize("sprache", ["de", "en", "nl"])
@@ -208,12 +208,12 @@ def test_die_einrichtung_verweist_auf_die_lon_bridge(sprache):
 
 
 def _kennungen(text: str) -> set[str]:
-    """Sprungmarken einer Seite, wie GitHub Pages sie bildet: Umlaute und Satzzeichen fallen weg."""
+    """Sprungmarken einer Seite, wie GitHub Pages sie bildet: Satzzeichen fallen weg, Umlaute bleiben."""
     ohne_code = re.sub(r"(?ms)^```.*?^```", "", text)
     marken = set(re.findall(r'\bid="([^"{]+)"', ohne_code))
     for titel, kennung in re.findall(r"(?m)^#+ (.+)\n(?:\{: #([^}]+)\})?", ohne_code):
         titel = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", titel)
-        blank = re.sub(r"[^a-zA-Z0-9 -]", "", re.sub(r"^[^a-zA-Z]+", "", titel))
+        blank = re.sub(r"[^\w -]", "", re.sub(r"[*`]", "", titel))
         marken.add(kennung or blank.replace(" ", "-").lower())
     return marken
 
