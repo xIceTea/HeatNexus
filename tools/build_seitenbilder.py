@@ -1,4 +1,4 @@
-"""Bilder der Oberfläche für die Projektseite: Computer, Tablet und Handy, hell und dunkel.
+"""Bilder der Oberfläche für die Projektseite: Geräte, Ausschnitte und bewegtes Schaubild, hell und dunkel.
 
 Aufgenommen wird das echte Panel mit der Beispielanlage, wie in `build_panel_rundgang.py`.
 
@@ -21,25 +21,60 @@ import build_panel_rundgang as rundgang
 
 ZIEL = WURZEL / "docs" / "assets" / "bilder"
 GERAETE = {"computer": (1280, 800), "tablet": (820, 1180), "handy": (390, 844)}
-# Nur diese beiden Breiten zeigen das Schaubild allein.
-SCHAUBILD = ("computer", "handy")
 PUFFER = {"de": "Puffer", "en": "Buffer"}
 HEIZKREIS = {"de": "Erdgeschoss", "en": "Ground floor"}
-# Das Schaubild steht ohne Karte auf der Fläche der Projektseite (`--flaeche` in heatnexus.css).
-FLAECHE = {"hell": "#f5f6f8", "dunkel": "#1d2838"}
-NUR_SCHAUBILD = """(karte, farbe) => {
-  for (const kind of [...karte.children]) if (!kind.querySelector(".schaubild") && !kind.matches(".schaubild")) kind.remove();
-  Object.assign(karte.style, { background: farbe, border: "0", boxShadow: "none", borderRadius: "0", padding: "0", minHeight: "0", height: "auto", alignSelf: "start" });
-  document.body.style.background = farbe;
+TOENE = ("hell", "dunkel")
+SCHRIFT = {"hell": "#141c27", "dunkel": "#f3f6fa"}
+# Das Schaubild samt Stil und aufgelösten Farben. Auf einer eigenen Seite baut es das Panel
+# während der Aufnahme nicht um. Erst ab einer gewissen Breite stehen die Werte im Bild.
+SCHAUBILD = """() => {
+  let bild = null;
+  const suche = wurzel => {
+    for (const e of wurzel.querySelectorAll("*")) {
+      if (!bild && e.matches(".schaubild-strang")) bild = e;
+      if (e.shadowRoot) suche(e.shadowRoot);
+    }
+  };
+  suche(document);
+  const wurzel = bild.getRootNode();
+  const regeln = blatt => [...blatt.cssRules].map(r => r.cssText).join("\\n");
+  const stil = [...wurzel.querySelectorAll("style")].map(e => e.textContent)
+    .concat([...(wurzel.adoptedStyleSheets || [])].map(regeln)).join("\\n");
+  const werte = getComputedStyle(bild);
+  const namen = new Set([...(stil + bild.outerHTML).matchAll(/var\\((--[\\w-]+)/g)].map(m => m[1]));
+  const farben = [...namen].filter(n => werte.getPropertyValue(n))
+    .map(n => n + ":" + werte.getPropertyValue(n).replaceAll('"', "'")).join(";");
+  return { html: bild.outerHTML, stil, farben };
 }"""
+SCHAUBILDSEITE = """<!doctype html><meta charset="utf-8"><body style="margin:0">
+<div id="halter" style="display:block;width:1200px;height:472px;min-height:0;padding:0;overflow:hidden;background:none;container-type:inline-size;color:{schrift}"><template shadowrootmode="open"><style>{stil}</style>
+<div class="bild" style="width:600px;height:236px;overflow:hidden;transform:scale(2);transform-origin:0 0;font-family:system-ui,sans-serif;{farben}">{html}</div>
+</template></div>"""
+# Alle Bewegungen auf denselben Anteil ihrer Dauer, damit die Schleife ohne Sprung schließt.
+# Kurze Bewegungen laufen je Durchgang zweimal.
+STELLEN = """anteil => {
+  for (const bewegung of document.querySelector("#halter").shadowRoot.getAnimations()) {
+    const dauer = bewegung.effect.getComputedTiming().duration;
+    bewegung.pause();
+    bewegung.currentTime = ((dauer < 1500 ? anteil * 2 : anteil) % 1) * dauer;
+  }
+}"""
+FILMBILDER = 44
 # Reiter und die Geräte, in deren Rahmen die Startseite ihn zeigt
 ANSICHTEN = {
     "uebersicht": ("computer",),
     "steuerung": ("handy",),
-    "automatik": ("computer", "tablet", "handy"),
-    "wartung": ("handy",),
-    "zeitprogramme": ("handy",),
+    "automatik": ("computer", "tablet"),
+    "wartung": (),
+    "zeitprogramme": (),
 }
+# Einzelne Karten: Name des Bilds, Breite des Fensters und Stelle der Karte im Reiter
+AUSSCHNITTE = {
+    "wartung": (("pflege", 390, 1),),
+    "zeitprogramme": (("zeitprogramm", 620, 0), ("zeitprogramm-schmal", 390, 0)),
+}
+# Der Rand der Karte gehört nicht ins Bild.
+RAND = 6
 
 
 def _kennwert(art: str, wert: float, stufe: str, angaben: dict, **weiteres) -> dict:
@@ -128,42 +163,74 @@ def heizkreis_umbenennen(ordner: Path, sprache: str) -> None:
     datei.write_text(text, encoding="utf-8")
 
 
-def aufnehmen(browser, ordner: Path, ansicht: str, geraet: str, ton: str) -> dict[str, bytes]:
-    """Die Ansicht auf einem Gerät; aus der Übersicht kommt zusätzlich das Schaubild allein."""
-    breite, hoehe = GERAETE[geraet]
-    kontext = browser.new_context(
+def _blatt(browser, ordner: Path, ton: str, breite: int, hoehe: int):
+    """Die geladene Panelseite in der verlangten Größe und Helligkeit."""
+    blatt = browser.new_page(
         viewport={"width": breite, "height": hoehe},
         device_scale_factor=2,
         color_scheme="light" if ton == "hell" else "dark",
     )
-    try:
-        blatt = kontext.new_page()
-        blatt.clock.set_fixed_time(rundgang.UHRZEIT)
-        blatt.route("**/*", rundgang._datei_liefern(ordner))
-        blatt.goto(rundgang.ADRESSE, wait_until="networkidle")
-        blatt.wait_for_selector("body[data-fertig]", state="attached")
-        aufnahmen = {ansicht: blatt.screenshot()} if geraet in ANSICHTEN[ansicht] else {}
-        if ansicht == "uebersicht":
-            blatt.set_viewport_size(
-                {"width": 1500 if geraet == "computer" else breite, "height": 1400}
-            )
-            blatt.wait_for_timeout(300)
-            karte = blatt.locator(".karte:has(.schaubild)").first
-            karte.evaluate(NUR_SCHAUBILD, FLAECHE[ton])
-            aufnahmen["schaubild"] = karte.screenshot()
-        return aufnahmen
-    finally:
-        kontext.close()
+    blatt.clock.set_fixed_time(rundgang.UHRZEIT)
+    blatt.route("**/*", rundgang._datei_liefern(ordner))
+    blatt.goto(rundgang.ADRESSE, wait_until="networkidle")
+    blatt.wait_for_selector("body[data-fertig]", state="attached")
+    return blatt
 
 
-def speichern(roh: bytes, name: str, sprache: str) -> None:
+def _bild(roh: bytes):
     from PIL import Image
 
-    bild = Image.open(io.BytesIO(roh)).convert("RGB")
-    if name.startswith("schaubild"):
-        # Unten bleibt sonst eine Haarlinie der Karte stehen.
-        bild = bild.crop((0, 0, bild.width, bild.height - 6))
-    bild.save(rundgang.ziel(ZIEL / name, sprache), quality=86, method=6)
+    return Image.open(io.BytesIO(roh))
+
+
+def _ziel(name: str, ton: str, sprache: str) -> Path:
+    return rundgang.ziel(ZIEL / f"{name}-{ton}.webp", sprache)
+
+
+def geraet_aufnehmen(browser, ordner: Path, ansicht: str, geraet: str, ton: str, sprache: str):
+    blatt = _blatt(browser, ordner, ton, *GERAETE[geraet])
+    bild = _bild(blatt.screenshot()).convert("RGB")
+    bild.save(_ziel(f"{ansicht}-{geraet}", ton, sprache), quality=86, method=6)
+    blatt.close()
+
+
+def ausschnitte_aufnehmen(browser, ordner: Path, ansicht: str, ton: str, sprache: str) -> None:
+    for name, breite, stelle in AUSSCHNITTE.get(ansicht, ()):
+        blatt = _blatt(browser, ordner, ton, breite, 1800)
+        bild = _bild(blatt.locator(".karte").nth(stelle).screenshot())
+        bild = bild.crop((RAND, RAND, bild.width - RAND, bild.height - RAND)).convert("RGB")
+        bild.save(_ziel(name, ton, sprache), quality=88, method=6)
+        blatt.close()
+
+
+def schaubild_aufnehmen(browser, ordner: Path, ton: str, sprache: str) -> None:
+    """Das Schaubild in Bewegung und als Standbild für Geräte mit reduzierter Bewegung."""
+    panel = _blatt(browser, ordner, ton, 1500, 1400)
+    # Die Werte stehen erst im Bild, wenn das Panel sie vermessen hat.
+    panel.wait_for_timeout(600)
+    teile = panel.evaluate(SCHAUBILD)
+    panel.close()
+    datei = ordner / "schaubild.html"
+    datei.write_text(SCHAUBILDSEITE.format(schrift=SCHRIFT[ton], **teile), encoding="utf-8")
+    blatt = browser.new_page(viewport={"width": 1200, "height": 472})
+    blatt.goto(datei.as_uri())
+    blatt.wait_for_timeout(600)
+    bilder = []
+    for nummer in range(FILMBILDER):
+        blatt.evaluate(STELLEN, nummer / FILMBILDER)
+        bilder.append(_bild(blatt.screenshot(omit_background=True)).convert("RGBA"))
+    bilder[0].save(_ziel("schaubild-stand", ton, sprache), quality=88, method=6)
+    bilder[0].save(
+        _ziel("schaubild-film", ton, sprache),
+        save_all=True,
+        append_images=bilder[1:],
+        duration=50,
+        loop=0,
+        quality=80,
+        method=3,
+        allow_mixed=True,
+    )
+    blatt.close()
 
 
 def main(sprache: str, nur: str | None) -> None:
@@ -183,12 +250,14 @@ def main(sprache: str, nur: str | None) -> None:
             auftritt = {"reiter": ansicht, "ziel": None}
             rundgang._auftritt_schreiben(ordner, daten, auftritt, mdi, klartexte, 0.4, sprache)
             heizkreis_umbenennen(ordner, sprache)
-            for ton in FLAECHE:
+            for ton in TOENE:
                 befund = wartung() if ansicht == "wartung" else None
                 (ordner / "index.html").write_text(seite(ton == "hell", befund), encoding="utf-8")
-                for geraet in SCHAUBILD if ansicht == "uebersicht" else geraete:
-                    for bild, roh in aufnehmen(browser, ordner, ansicht, geraet, ton).items():
-                        speichern(roh, f"{bild}-{geraet}-{ton}.webp", sprache)
+                for geraet in geraete:
+                    geraet_aufnehmen(browser, ordner, ansicht, geraet, ton, sprache)
+                ausschnitte_aufnehmen(browser, ordner, ansicht, ton, sprache)
+                if ansicht == "uebersicht":
+                    schaubild_aufnehmen(browser, ordner, ton, sprache)
             print(f"geschrieben: {ansicht}")
         browser.close()
 
