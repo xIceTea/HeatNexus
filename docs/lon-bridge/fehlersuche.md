@@ -12,7 +12,7 @@ lang: de
 
 | Was du siehst | Was hilft |
 |---|---|
-| „Nicht erreichbar“, nachdem „Sender abgeschaltet“ dort stand | Netzteil der Bridge gezogen lassen, bis die Verdrahtung geprüft ist. |
+| „Nicht erreichbar“, nachdem „Fehler beim Senden“ dort stand | Netzteil der Bridge gezogen lassen, bis die Verdrahtung geprüft ist. |
 | HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. |
 | Die Bridge bleibt „Nicht erreichbar“ | Netzteil kurz ziehen, wieder einstecken und einige Minuten warten. Ist die Bridge danach weder im Router noch als eigenes WLAN zu sehen, ein anderes Netzteil nehmen. Hilft das nicht, die [Bridge ersetzen](einstellungen#sichern-und-bridge-ersetzen). |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
@@ -34,10 +34,10 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. |
 | „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. |
-| „Nummer doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
-| „Sender abgeschaltet“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
+| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse, etwa eine zweite Bridge. Dieses Gerät abklemmen lassen, dann den Sender einschalten. |
+| „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen, dann den Sender wieder einschalten. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
-| „Keine Geräte gefunden“ | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen lassen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose laden“. Passwörter und Seriennummern stehen darin nicht. |
+| „Keine Geräte gefunden“ | Der Kessel antwortet nicht, oder die Fragen der Bridge erreichen den Bus nicht. Verdrahtung des Senders prüfen lassen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose herunterladen“. Passwörter und Seriennummern stehen darin nicht. |
 
 ## In Home Assistant
 

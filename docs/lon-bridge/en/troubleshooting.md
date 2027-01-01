@@ -12,7 +12,7 @@ lang: en
 
 | What you see | What helps |
 |---|---|
-| “Not reachable” after it had shown “Transmitter shut down” | Leave the bridge unplugged until the wiring has been checked. |
+| “Not reachable” after it had shown “Transmission error” | Leave the bridge unplugged until the wiring has been checked. |
 | HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
 | The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If that does not help, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
@@ -32,10 +32,10 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 |---|---|
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 | “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. |
-| “Reception disturbed” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. |
+| “Reception error” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. |
-| “Number used twice” | Another device on the LON bus uses the same number, for example a second bridge. Have that device disconnected, then turn the transmitter on. |
-| “Transmitter shut down” | Unplug the power supply of the bridge, have the wiring and the module checked, then turn the transmitter on again. |
+| “Duplicate bus address” | Another device on the LON bus uses the same address, for example a second bridge. Have that device disconnected, then turn the transmitter on. |
+| “Transmission error” | Unplug the power supply of the bridge, have the wiring and the module checked, then turn the transmitter on again. |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
 | “No devices found” | The boiler does not answer, or the requests of the bridge do not reach the bus. Have the wiring of the transmitter checked. If that does not help, write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) with your boiler type and the file from “Download diagnostics”. It contains no passwords or serial numbers. |
 

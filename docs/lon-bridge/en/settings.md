@@ -35,16 +35,16 @@ Assistant then reports that the login is no longer correct. Enter the new passwo
 ## Back up and replace the bridge
 {: #back-up-and-replace-the-bridge}
 
-“Back up” saves the settings of the bridge in a file. Without passwords, a bridge only takes
-over from it whether the transmitter was turned on. With “Include passwords” ticked, the
-Wi-Fi and the password are added, encrypted with the current password of the bridge. Write this password down, because
-“Restore” asks for it.
+“Download backup” saves the settings of the bridge in a file. Leave “Include passwords in the backup” ticked: the Wi-Fi and
+the password are then included, encrypted with the current password of the bridge. Write this password down, because the
+bridge asks for it when you restore the backup. Without the tick, the file only contains whether the transmitter was turned
+on.
 
 To replace a bridge:
 
 1. Have the qualified person disconnect the old bridge.
 2. [Install the firmware](firmware-and-wi-fi) on the new board, set up the Wi-Fi and sign in on its page.
-3. Load the file there with “Restore”. If it contains passwords, the old password applies again afterwards.
+3. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the old password applies again afterwards.
 4. Have the new bridge [connected](wiring) as you did the first time. If the transmitter of the old one was turned on, the
    new one starts transmitting on its own after listening. Stay there for this reason.
 5. In Home Assistant, select *Reconfigure* on the HeatNexus entry and enter the address and password of the new bridge. The
@@ -55,7 +55,7 @@ Without a file, skip step 3. The password shown during the installation then app
 ## Update
 
 If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON bridge”. Download it there and install the
-file on the page of the bridge under “Firmware” with “Choose file”. Wi-Fi, password and pairing are kept.
+file on the page of the bridge under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and pairing are kept.
 
 Leave the bridge powered for two minutes afterwards. During this time it checks the new firmware and returns to the
 previous one on its own if something is wrong.
@@ -63,8 +63,9 @@ previous one on its own if something is wrong.
 ## Reset
 {: #reset}
 
-“Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. On the ESP32 board you
-can also hold the BOOT button for ten seconds once the board has been selected. You then set the bridge up again.
+“Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. The page then shows the new password
+once. Write it down immediately, set the bridge up again with it and enter it in HeatNexus as well.
 
-The bridge shows the new password only via USB in the installation window. Have the qualified person disconnect it before you
-reset it. Afterwards, enter the new password in HeatNexus as well.
+If you can no longer open the page, use the BOOT button on the ESP32 board: hold it for ten seconds once the board has been
+selected. The new password is then only shown via USB in the installation window. Have the qualified person disconnect the
+bridge first.
