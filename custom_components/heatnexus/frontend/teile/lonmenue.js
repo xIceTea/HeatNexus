@@ -106,35 +106,34 @@ export const LonMenueMixin = (Basis) =>
     _lonZeilen(bridges) {
       const je = (this._es.lon && this._es.lon.stand.bridges) || {};
       let hilfe = "fehlersuche";
+      let weg = false;
       const zeilen = bridges.flatMap((steuerung) => {
         const stand = je[steuerung.adresse];
         const lage = lageVon(steuerung, stand);
-        if (lage === WEG) hilfe = "fehlersuche#installation-und-wlan";
-        else if (lage[0] === ACHTUNG || lage[0] === STOERUNG) hilfe = "fehlersuche#am-lon-bus";
+        weg ||= lage === WEG;
+        if (lage[0] === ACHTUNG || lage[0] === STOERUNG) hilfe = "fehlersuche#am-lon-bus";
         return [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(stand)];
       });
       const hilfen = knoten("div", "es-zeile es-lonhilfe");
-      hilfen.append(
-        this._lonVerweis(knoten("a", "", this._t("Einstellungen und Sicherung")), this._lonHilfe("einstellungen")),
-        this._lonVerweis(knoten("a", "", this._t("Fehlersuche")), this._lonHilfe(hilfe))
-      );
+      hilfen.append(this._lonVerweis(knoten("a", "", this._t("Einstellungen und Sicherung")), this._lonHilfe("einstellungen")));
+      // Die Zeile einer nicht erreichbaren Bridge hat die Fehlersuche schon als Taste.
+      if (!weg) hilfen.append(this._lonVerweis(knoten("a", "", this._t("Fehlersuche")), this._lonHilfe(hilfe)));
       return [...zeilen, hilfen];
     }
 
-    _lonBridgezeile(steuerung, stand, [farbe, wort, rat]) {
+    _lonBridgezeile(steuerung, stand, lageJetzt) {
+      const [farbe, wort, rat] = lageJetzt;
       const lage = knoten("div", "es-unter");
       lage.appendChild(knoten("span", `es-lonlage ${farbe}`, this._t(wort)));
-      if (farbe === GUT && stand) {
-        const mehr = [
-          stand.geraete === 1 ? this._t("1 Gerät") : stand.geraete && this._tMit("{n} Geräte", { n: stand.geraete }),
-          stand.firmware && this._tRoh("Firmware {version}", { version: stand.firmware }),
-        ].filter(Boolean);
-        lage.append(...mehr.map((text) => roh("span", "", ` · ${text}`)));
+      if (farbe === GUT && stand && stand.firmware) {
+        lage.append(roh("span", "", " · "), roh("span", "es-lonwert", this._tRoh("Firmware {version}", { version: stand.firmware })));
       }
       const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
+      const name = roh("div", "es-name", steuerung.name);
+      if (lageJetzt === WEG) return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe("fehlersuche#installation-und-wlan"));
       const { adresse } = steuerung;
       const ziel = `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`;
-      return this._lonZeile(roh("div", "es-name", steuerung.name), unter, "Öffnen", ziel, rat === SENDER.off[2]);
+      return this._lonZeile(name, unter, "Öffnen", ziel, lageJetzt === SENDER.off || lageJetzt === KEIN_GERAET);
     }
 
     /** Die Datei für das Board der Bridge; nennt sie ihr Board nicht, stehen beide zur Wahl. */
@@ -143,7 +142,7 @@ export const LonMenueMixin = (Basis) =>
       if (!neu) return [];
       const boards = BOARDS[stand.board] ? [stand.board] : Object.keys(BOARDS);
       return boards.map((board) => {
-        const name = this._tRoh("Firmware {version}", { version: neu }) + (boards.length > 1 ? ` · ${this._t(BOARDS[board])}` : "");
+        const name = boards.length > 1 ? `${this._tRoh("Firmware {version}", { version: neu })} · ${this._t(BOARDS[board])}` : this._tRoh("Firmware {version} verfügbar", { version: neu });
         const unter = knoten("div", "es-unter", this._t("Herunterladen und auf der Seite der Bridge einspielen"));
         return this._lonZeile(roh("div", "es-name", name), [unter], "Herunterladen", `${SEITE}firmware/${board}-${neu}-firmware.bin`);
       });

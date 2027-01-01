@@ -2748,8 +2748,7 @@
   "Bauen, Firmware aufspielen, anschließen": "Build, install firmware, connect",
   "Anleitung öffnen": "Open guide",
   "Fehlersuche": "Troubleshooting",
-  "1 Gerät": "1 device",
-  "{n} Geräte": "{n} devices",
   "Firmware {version}": "Firmware {version}",
+  "Firmware {version} verfügbar": "Firmware {version} available",
   "Herunterladen und auf der Seite der Bridge einspielen": "Download it and install it on the bridge page"
 }

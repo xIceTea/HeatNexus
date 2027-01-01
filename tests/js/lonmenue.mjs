@@ -79,7 +79,7 @@ async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden
 {
   const s = await seite({ bridge: true, stand: LAEUFT });
   pruefen(!s.schalter() && s.ziele()[0] === "http://192.0.2.20/", "Mit Bridge: kein Schalter, der Weg zu ihrer Seite", s.ziele());
-  pruefen(/Verbunden · 3 Geräte · Firmware 0\.3\.0/.test(s.text()) && !s.wichtig().length, "Läuft: Zustand, Geräte und Firmware", s.text());
+  pruefen(/Verbunden · Firmware 0\.3\.0/.test(s.text()) && !s.wichtig().length, "Läuft: Zustand und Firmware", s.text());
   pruefen(s.ziele().slice(1).join() === `${SEITE}einstellungen,${SEITE}fehlersuche`, "Läuft: dazu nur Sicherung und Fehlersuche", s.ziele());
   s.element._esNeuZeichnen();
   await abwarten();
@@ -95,22 +95,23 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["Bus still: Anschluss prüfen", { ...LAEUFT, sender: "silent" }, "Anschluss am Bus prüfen", 0],
   ["Störung: stromlos machen", { ...LAEUFT, sender: "fault" }, "Fehler beim Senden", 0],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "Strom und WLAN der Bridge prüfen", 0],
-  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 0],
+  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Kein Gerät gefunden", 1],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });
   const marke = { ...Object.fromEntries(["off", "silent", "fault"].map((k) => [k, "#am-lon-bus"])), on: zustand ? "" : "#am-lon-bus" }[stand.sender] ?? (stand.erreichbar === false ? "#installation-und-wlan" : "");
-  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().at(-1) === `${SEITE}fehlersuche${marke}`, fall, [s.text(), s.ziele()]);
+  pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().includes(`${SEITE}fehlersuche${marke}`), fall, [s.text(), s.ziele()]);
 }
 {
   const gut = await seite({ bridge: true, fehler: true });
   const weg = await seite({ bridge: true, fehler: true, zustand: "nicht_verbunden" });
+  pruefen(!weg.ziele().some((z) => z.startsWith("http://")) && weg.ziele().filter((z) => z.includes("fehlersuche")).length === 1, "Nicht erreichbar: kein Weg zur toten Seite", weg.ziele());
   pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
 }
 {
   const datei = (board) => `${SEITE}firmware/${board}-0.4.0-firmware.bin`;
   const eins = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: "core2" } });
-  pruefen(eins.ziele()[1] === datei("core2") && !eins.ziele().includes(datei("bridge")), "Neue Firmware: nur die Datei für das eigene Board", eins.ziele());
+  pruefen(eins.ziele()[1] === datei("core2") && eins.text().includes("Firmware 0.4.0 verfügbar") && !eins.ziele().includes(datei("bridge")), "Neue Firmware: nur die Datei für das eigene Board", eins.ziele());
   const beide = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0", board: null } });
   pruefen([datei("bridge"), datei("core2")].every((z) => beide.ziele().includes(z)) && beide.text().includes("M5Stack Core2"), "Board unbekannt: beide Dateien mit Namen", beide.ziele());
 }

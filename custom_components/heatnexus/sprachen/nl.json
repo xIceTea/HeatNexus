@@ -2753,8 +2753,7 @@
   "Bauen, Firmware aufspielen, anschließen": "Bouwen, firmware installeren, aansluiten",
   "Anleitung öffnen": "Handleiding openen",
   "Fehlersuche": "Problemen oplossen",
-  "1 Gerät": "1 apparaat",
-  "{n} Geräte": "{n} apparaten",
   "Firmware {version}": "Firmware {version}",
+  "Firmware {version} verfügbar": "Firmware {version} beschikbaar",
   "Herunterladen und auf der Seite der Bridge einspielen": "Downloaden en op de pagina van de bridge installeren"
 }

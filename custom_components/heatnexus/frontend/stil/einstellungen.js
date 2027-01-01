@@ -107,6 +107,8 @@ export const EINSTELLUNGEN = `
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
   .es-lon > .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-lon > .es-zeile { flex-wrap: nowrap; }
+  .es-lonwert { white-space: nowrap; }
   .es-lonlage { font-weight: 600; }
   .es-lonlage::before {
     content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px;
