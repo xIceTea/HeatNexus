@@ -30,36 +30,40 @@ Schließe das Board per USB an und wähle es aus. Die Fenster der Installation e
 
 {% include lon_installer.html %}
 
-Fragt das Fenster nach „Erase device“, setze beim ersten Mal den Haken. Auf einer Bridge, die schon
-eingerichtet ist, löscht er WLAN und Passwort.
+Fragt das Fenster nach „Erase device“, setze den Haken. Auf einer Bridge, die schon eingerichtet ist, heißt die Taste
+„Update“. WLAN und Passwort bleiben dann erhalten.
 
-## 2. Passwort
-{: #passwort}
-
-Jede Bridge erzeugt beim ersten Start ihr eigenes Passwort. Es steht nur am USB-Anschluss:
-
-1. Öffne nach der Installation im selben Fenster **Logs & Console**. Hast du es schon geschlossen, führt
-   die Taste „Installieren“ wieder dorthin.
-2. Klicke auf **Reset Device**. Das Board startet neu und gibt eine Zeile wie diese aus:
-
-   ```text
-   heatnexus-lon-1a2b, Benutzer: admin, Passwort: …
-   ```
-
-3. Notiere Name und Passwort. Du brauchst beides für das WLAN, die Seite der Bridge und Home Assistant.
-
-## 3. WLAN
+## 2. WLAN
 {: #wlan}
 
-1. Verbinde Handy oder Computer mit dem WLAN, das so heißt wie die Bridge. Das WLAN-Passwort ist das
-   Passwort der Bridge. Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
-2. Öffne im Browser ihren Namen mit `.local` am Ende, etwa `http://heatnexus-lon-1a2b.local`, und melde dich
-   als `admin` mit demselben Passwort an. Findet das Handy den Namen nicht, zeigen die Details dieses WLANs die
-   Adresse unter „Router“ oder „Gateway“. Auch damit öffnet sich die Seite.
-3. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und klicke auf „Verbinden“. Die Seite zeigt, ob es
-   geklappt hat, und nennt sonst den Grund.
-4. Notiere die Adresse, die danach dort steht. Im Heimnetz öffnet sich die Seite der Bridge unter dieser Adresse
-   und unter ihrem Namen.
+Nach dem Aufspielen erscheint im selben Fenster **Configure Wi-Fi**. Wähle dein WLAN, gib sein Passwort ein und klicke
+auf **Connect**. Steht dort „Unable to connect“, prüfe das Passwort und ob das WLAN mit 2,4 GHz läuft.
+
+## 3. Passwort
+{: #passwort}
+
+Jede Bridge hat ihr eigenes Passwort. Es steht nach dem WLAN-Schritt in der Übersicht des Fensters:
+
+```text
+Connected to heatnexus-lon-1a2b, User: admin, Password: …
+```
+
+Notiere Name und Passwort. Du brauchst sie für die Seite der Bridge und für Home Assistant. Hast du das Fenster schon
+geschlossen, öffnet die Taste „Installieren“ es wieder.
+
+**Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an.
+
+## WLAN ohne USB
+{: #wlan-ohne-usb}
+
+Ohne Zugang zum Heimnetz öffnet die Bridge ein eigenes WLAN. Darüber änderst du das WLAN später auch ohne Computer.
+
+1. Verbinde das Handy mit dem WLAN, das so heißt wie die Bridge. Das WLAN-Passwort ist das Passwort der Bridge.
+   Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
+2. Öffne im Browser ihren Namen mit `.local` am Ende, etwa `http://heatnexus-lon-1a2b.local`. Findet das Handy den
+   Namen nicht, zeigen die Details dieses WLANs die Adresse unter „Router“ oder „Gateway“.
+3. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und klicke auf „Verbinden“. Klappt es nicht, nennt die
+   Seite den Grund.
 
 Ihr eigenes WLAN schließt die Bridge fünf Minuten nach der Verbindung.
 

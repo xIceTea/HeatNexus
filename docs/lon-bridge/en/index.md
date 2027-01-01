@@ -31,37 +31,41 @@ Connect the board via USB and choose it here.
 
 {% include lon_installer.html %}
 
-If the window asks about “Erase device”, tick the box the first time. On a bridge that is already set up, this
-deletes its Wi-Fi settings and password.
+If the window asks about “Erase device”, tick the box. On a bridge that is already set up, the button says “Update”.
+Wi-Fi and password are kept then.
 
-## 2. Password
-{: #password}
-
-Every bridge creates its own password on first start. It is only shown on the USB port:
-
-1. After the installation, open **Logs & Console** in the same window. If you have already closed it, the
-   “Install” button takes you back there.
-2. Click **Reset Device**. The board restarts and prints a line like this (“Benutzer” is the user name,
-   “Passwort” the password):
-
-   ```text
-   heatnexus-lon-1a2b, Benutzer: admin, Passwort: …
-   ```
-
-3. Write down the name and the password. You need both for the Wi-Fi, the page of the bridge and Home Assistant.
-
-## 3. Wi-Fi
+## 2. Wi-Fi
 {: #wi-fi}
 
-1. Connect your phone or computer to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the
-   password of the bridge. If your phone reports that there is no internet, stay connected.
-2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`, and sign in
-   as `admin` with the same password. If your phone cannot find the name, the details of this Wi-Fi show the
-   address as “Router” or “Gateway”. That opens the page as well.
-3. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. The page shows whether it worked and
-   otherwise gives the reason.
-4. Write down the address that is shown there afterwards. In your home network, the page of the bridge opens at this
-   address and under its name.
+After the installation, **Configure Wi-Fi** appears in the same window. Choose your Wi-Fi, enter its password and click
+**Connect**. If it says “Unable to connect”, check the password and whether the Wi-Fi uses 2.4 GHz.
+
+## 3. Password
+{: #password}
+
+Every bridge has its own password. After the Wi-Fi step it is shown in the overview of the window:
+
+```text
+Connected to heatnexus-lon-1a2b, User: admin, Password: …
+```
+
+Write down the name and the password. You need them for the page of the bridge and for Home Assistant. If you have
+already closed the window, the “Install” button opens it again.
+
+**Visit Device** leads to the page of the bridge. Sign in there as `admin` with this password.
+
+## Wi-Fi without USB
+{: #wi-fi-without-usb}
+
+Without access to your home network, the bridge opens its own Wi-Fi. It also lets you change the Wi-Fi later without a
+computer.
+
+1. Connect your phone to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the password of the
+   bridge. If your phone reports that there is no internet, stay connected.
+2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`. If your phone
+   cannot find the name, the details of this Wi-Fi show the address as “Router” or “Gateway”.
+3. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. If it does not work, the page gives the
+   reason.
 
 The bridge closes its own Wi-Fi five minutes after connecting.
 

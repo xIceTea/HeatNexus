@@ -162,7 +162,7 @@ previous one on its own if something is wrong.
 ## Reset
 
 “Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. On the ESP32 board you can also hold the BOOT
-button for ten seconds. The bridge then prints a new password on the USB port, and you set it up again. HeatNexus then
+button for ten seconds. The bridge then has a new password, and you set it up again. HeatNexus then
 needs the new password.
 
 ## Troubleshooting
@@ -173,6 +173,7 @@ needs the new password.
 |---|---|
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The installation stops at “Preparing” or “Connecting” | Hold the BOOT button on the board and start again. |
+| “Unable to connect” in the installation window | Check the Wi-Fi password. The Wi-Fi must use 2.4 GHz. The page of the bridge gives the exact reason, see [Wi-Fi without USB](./#wi-fi-without-usb). |
 | The Wi-Fi of the bridge is missing | The bridge is already in your home network. After three minutes without a connection it opens its own Wi-Fi again. |
 | “… was not found” | The bridge needs 2.4 GHz Wi-Fi. Turn it on in the router or move the bridge closer. |
 | “No connection to …” | Enter the Wi-Fi password again and watch upper and lower case. |
@@ -195,7 +196,7 @@ needs the new password.
 | What you see | What helps |
 |---|---|
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
-| The password is rejected | It is printed on the USB port at startup, see [Password](./#password). |
+| The password is rejected | The bridge shows it via USB in the installation window, see [Password](./#password). |
 | The transmitter is off or waiting | Turn it on on the page of the bridge. The first time it listens for ten minutes, after a restart for one minute. |
 
 </section>

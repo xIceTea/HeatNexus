@@ -160,7 +160,7 @@ vorigen zurück, wenn etwas nicht stimmt.
 ## Zurücksetzen
 
 „Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Am ESP32-Board geht das auch mit der Taste
-BOOT, wenn du sie zehn Sekunden gedrückt hältst. Danach gibt die Bridge ein neues Passwort am USB-Anschluss aus,
+BOOT, wenn du sie zehn Sekunden gedrückt hältst. Danach hat die Bridge ein neues Passwort,
 und du richtest sie neu ein. HeatNexus braucht dann das neue Passwort.
 
 ## Fehlersuche
@@ -171,6 +171,7 @@ und du richtest sie neu ein. HeatNexus braucht dann das neue Passwort.
 |---|---|
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
+| „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](./#wlan-ohne-usb). |
 | Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
 | „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Im Router einschalten oder die Bridge näher heranrücken. |
 | „Keine Verbindung mit …“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
@@ -193,7 +194,7 @@ und du richtest sie neu ein. HeatNexus braucht dann das neue Passwort.
 | Was du siehst | Was hilft |
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
-| Das Passwort wird abgelehnt | Es steht beim Start am USB-Anschluss, siehe [Passwort](./#passwort). |
+| Das Passwort wird abgelehnt | Die Bridge zeigt es über USB im Fenster der Installation, siehe [Passwort](./#passwort). |
 | Der Sender ist ausgeschaltet oder wartet | Auf der Seite der Bridge einschalten. Beim ersten Mal hört sie zehn Minuten mit, nach einem Neustart eine Minute. |
 
 </section>
