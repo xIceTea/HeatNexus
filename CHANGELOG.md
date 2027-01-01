@@ -6,10 +6,6 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 Vorabversionen tragen ein Suffix (`0.1.0-beta.1`) und erscheinen in HACS nur,
 wenn dort Vorabversionen zugelassen sind.
 
-## [Unveröffentlicht]
-
-- Einstellungen: „LON-Bridge“ führt Kessel ohne Netzwerkanschluss durch die Einrichtung und zeigt den Zustand, noch unerprobt.
-
 ## [1.18.0] - 2027-01-01
 
 ### Highlight: Einstellungen im Panel, Brennerläufe und Modbus TCP
