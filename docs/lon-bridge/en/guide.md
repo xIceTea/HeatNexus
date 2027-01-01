@@ -158,6 +158,9 @@ In HeatNexus, open *Settings* from the menu at the top right and turn on “LON 
 board there. On the page of the bridge, install the file with “Install firmware”. Wi-Fi, password and pairing are
 kept.
 
+Once the first firmware has been released, Home Assistant shows a newer version as “Firmware” on the device of the
+bridge. It is always installed through the page of the bridge.
+
 Leave the bridge powered for two minutes afterwards. During this time it checks the new firmware and returns to the
 previous one on its own if something is wrong.
 

@@ -158,6 +158,9 @@ in Home Assistant bleiben dieselben.
 Firmware für dein Board herunter. Auf der Seite der Bridge spielst du die Datei mit „Firmware einspielen“ auf.
 WLAN, Passwort und Kopplung bleiben dabei erhalten.
 
+Sobald die erste Firmware veröffentlicht ist, zeigt Home Assistant eine neuere Fassung unter „Firmware“ am Gerät der
+Bridge an. Aufgespielt wird sie immer über die Seite der Bridge.
+
 Lass die Bridge danach zwei Minuten am Strom. So lange prüft sie die neue Firmware und kehrt von selbst zur
 vorigen zurück, wenn etwas nicht stimmt.
 
