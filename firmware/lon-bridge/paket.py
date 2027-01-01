@@ -56,7 +56,9 @@ def teile_lesen(ziel: str, bau: Path, fassung: str) -> dict[int, bytes]:
     if beschreibung(teile[0x10000]) != (PROJEKT[ziel], fassung):
         raise Ungueltig(f"{ziel}: Bau gehört zu {beschreibung(teile[0x10000])}")
     if (bau / dateien[0x10000]).stat().st_mtime < _juengste_quelle():
-        raise Ungueltig(f"{ziel}: Der Quelltext ist neuer als der Bau")
+        raise Ungueltig(
+            f"{ziel}: Der Quelltext ist neuer als der Bau, nach „idf.py fullclean“ neu bauen"
+        )
     if len(teile[0x10000]) > PLATZ:
         raise Ungueltig(f"{ziel}: Firmware zu groß")
     return teile
