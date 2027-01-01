@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 
@@ -122,3 +123,86 @@ def test_vorlagen_in_den_seiten_stehen_in_raw():
         )
         fehler += [f"{datei.name}: {zeile.strip()}" for zeile in text.splitlines() if "{{" in zeile]
     assert not fehler, fehler
+
+
+def _kennungen(text: str) -> set[str]:
+    """Sprungmarken einer Seite, wie GitHub Pages sie bildet: Umlaute und Satzzeichen fallen weg."""
+    ohne_code = re.sub(r"(?ms)^```.*?^```", "", text)
+    marken = set(re.findall(r'\bid="([^"{]+)"', ohne_code))
+    for titel, kennung in re.findall(r"(?m)^#+ (.+)\n(?:\{: #([^}]+)\})?", ohne_code):
+        titel = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", titel)
+        blank = re.sub(r"[^a-zA-Z0-9 -]", "", re.sub(r"^[^a-zA-Z]+", "", titel))
+        marken.add(kennung or blank.replace(" ", "-").lower())
+    return marken
+
+
+def _seiten() -> dict[str, str]:
+    """Jede Seite der Projektseite mit ihrem Text; ein Kapitel liegt unter `_includes/`."""
+    docs = WURZEL / "docs"
+    seiten = {p.stem: p.read_text(encoding="utf-8") for p in docs.glob("*.md")}
+    return seiten | {
+        p.stem: p.read_text(encoding="utf-8") for p in (docs / "_includes").glob("*.md")
+    }
+
+
+def _tote_ziele(ziele: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    marken = {seite: _kennungen(text) for seite, text in _seiten().items()}
+    tot = []
+    for herkunft, ziel in ziele:
+        seite, _, marke = ziel.partition("#")
+        seite = seite or herkunft
+        if seite not in marken or (marke and marke not in marken[seite]):
+            tot.append((herkunft, ziel))
+    return tot
+
+
+def test_jeder_verweis_der_projektseite_hat_ein_ziel():
+    muster = r'(?:\]\(|href=")((?:[A-Z]+)?(?:#[^)"]+)?)[)"]'
+    ziele = [
+        (seite, ziel)
+        for seite, text in _seiten().items()
+        for ziel in re.findall(muster, text)
+        if ziel
+    ]
+    assert len(ziele) > 50 and not (tot := _tote_ziele(ziele)), tot
+
+
+def test_alte_sprungmarken_der_anleitung_fuehren_zum_neuen_platz():
+    """Integration, READMEs und fremde Beiträge verweisen auf die frühere Gesamtseite."""
+    alt = json.loads((WURZEL / "docs/_data/anker.json").read_text(encoding="utf-8"))
+    assert not (tot := _tote_ziele(list(alt.items()))), tot
+    dateien = ("README.md", "README.en.md", "custom_components/heatnexus/const.py")
+    genutzt = {
+        marke
+        for datei in (*dateien, ".github/ISSUE_TEMPLATE/config.yml")
+        for marke in re.findall(
+            r"/ANLEITUNG#([\w-]+)", (WURZEL / datei).read_text(encoding="utf-8")
+        )
+    }
+    assert genutzt and genutzt <= set(alt), sorted(genutzt - set(alt))
+
+
+def test_jedes_kapitel_steht_in_der_gliederung():
+    """Seitenbaum, Übersicht und Weiter-Verweise entstehen aus `_data/kapitel.yml`."""
+    gliederung = (WURZEL / "docs/_data/kapitel.yml").read_text(encoding="utf-8")
+    genannt = re.findall(r"- seite: (\w+)", gliederung)
+    titel = re.findall(r"(?m)^      titel: (.+)$", gliederung)
+    kapitel = {p.stem for p in (WURZEL / "docs/_includes").glob("*.md")}
+    assert set(genannt) == kapitel and len(genannt) == len(kapitel)
+    for name, ueberschrift in zip(genannt, titel, strict=True):
+        seite = (WURZEL / "docs" / f"{name}.md").read_text(encoding="utf-8")
+        text = (WURZEL / "docs/_includes" / f"{name}.md").read_text(encoding="utf-8")
+        assert f"titel: {ueberschrift}\n" in seite and f"{{% include {name}.md %}}" in seite
+        assert re.search(r"(?m)^# (.+)$", text).group(1) == ueberschrift
+
+
+def test_die_bilder_der_projektseite_liegen_bei():
+    """Jedes Bild gibt es hell und dunkel; ein fehlendes fiele erst auf der veröffentlichten Seite auf."""
+    namen = {
+        name
+        for text in _seiten().values()
+        for aufruf in re.findall(r"\{% include bild\.html (.+?)%\}", text)
+        for name in re.findall(r'\b(?:name|stand|schmal)="([^"]+)"', aufruf)
+    }
+    vorhanden = {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
+    assert namen and vorhanden == {f"{n}-{ton}.webp" for n in namen for ton in ("hell", "dunkel")}

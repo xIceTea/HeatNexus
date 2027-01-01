@@ -59,5 +59,5 @@ def test_brennstoff_nennt_beide_fuellraeume_des_logwin(befund_js):
     """Die Steuerung unterscheidet LogWIN Klassik und Premium nicht; der Text gilt für beide."""
     text = re.search(r"const HILFE_BRENNSTOFF =\s*\"([^\"]+)\"", befund_js).group(1)
     assert "LogWIN Klassik fasst 37\\u202fkg" in text
-    doku = Path(__file__).parents[1] / "docs" / "_includes" / "OBERFLAECHE.md"
+    doku = Path(__file__).parents[1] / "docs" / "_includes" / "REGELUNG.md"
     assert "80 % Wirkungsgrad" in " ".join(doku.read_text(encoding="utf-8").split())

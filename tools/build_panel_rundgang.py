@@ -23,23 +23,21 @@ einem fremden Element – `ha-icon` – und holt seine Aufteilung über
 Mit `--sprache en` entsteht dieselbe Folge auf Englisch, abgelegt als `<name>_en.<endung>`.
 
 Voraussetzung ist eine Umgebung mit Home Assistant **und** dessen
-Frontend-Paket; ohne die bricht der Lauf mit einem Hinweis ab. Ins Repository
+Frontend-Paket sowie Playwright mit Chrome, Edge oder Chromium. Ins Repository
 kommen nur das fertige GIF und die Standbilder der Reiter.
 """
 
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import glob
-import http.server
 import json
-import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
-import threading
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -60,6 +58,10 @@ GIF_BREITE = 1200
 # Standbilder für die README, zwei nebeneinander: `assets/reiter_<name>.png`.
 STANDBILD_BREITE = 960
 FARBEN = 160
+# Nur ein Name: `_datei_liefern` beantwortet die Anfragen, nichts geht ins Netz.
+ADRESSE = "http://localhost/index.html"
+# Ein Werktag zur Stunde, die der Tagesverlauf der Beispielautomatik hervorhebt.
+UHRZEIT = datetime(2026, 12, 16, 13, 35)
 
 # Die Störung, die im Rundgang auftritt. Text und Kennung stammen aus der
 # Störungstabelle des Herstellers (`AL 071`), der Zustand ist erfunden.
@@ -259,7 +261,7 @@ def automatik(sprache: str = "de") -> dict:
     """Die Antwort von `heatnexus/automatik`; Begründungen übersetzt wie in `automatik/laufzeit.py`."""
     from custom_components.heatnexus.texte import uebersetze_baum
 
-    daten = uebersetze_baum(automatik_daten(), woerterbuch(sprache), {"begruendung", "text"})
+    daten = uebersetze_baum(automatik_daten(UHRZEIT), woerterbuch(sprache), {"begruendung", "text"})
     # Anlage und Räume tragen Namen, die der Nutzer vergibt; sie kommen in seiner Sprache.
     for kreis in daten["heizkreise"]:
         kreis["anlage"] = text_in(sprache, kreis["anlage"])
@@ -313,7 +315,7 @@ await import("./frontend/heatnexus-panel.js");
 const hass = {
   states: STATES,
   language: SPRACHE,
-  locale: { language: SPRACHE, number_format: "language" },
+  locale: { language: SPRACHE, number_format: "language", time_format: "24" },
   themes: { darkMode: true },
   callWS: async (nachricht) =>
     ({ "heatnexus/panel_daten": DATEN, "heatnexus/automatik": AUTOMATIK })[nachricht.type] || {},
@@ -394,6 +396,9 @@ if (DIALOG) {
   const fenster = (element.shadowRoot || element).querySelector(".dialog.darstellung");
   fenster.scrollTop = fenster.scrollHeight;
 }
+// Die Karten ordnen sich nach dem Ausblenden kurz darauf neu an.
+await new Promise((fertig) => setTimeout(fertig, 600));
+document.body.dataset.fertig = "1";
 </script>
 """
 
@@ -440,61 +445,55 @@ def _schritte(auftritt: dict) -> list[tuple[float, int]]:
     return [(nummer * takt / 1000, takt) for nummer in range(anzahl)]
 
 
-BROWSER = [
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    "/usr/bin/chromium",
-    "/usr/bin/google-chrome",
-]
+def _browser(playwright):
+    """Der installierte Chrome oder Edge, kopflos; sonst das Chromium von Playwright."""
+    from playwright.sync_api import Error
+
+    for kanal in ("chrome", "msedge", None):
+        try:
+            return playwright.chromium.launch(channel=kanal, headless=True)
+        except Error:
+            continue
+    raise SystemExit("Kein kopfloser Browser gefunden (Chrome, Edge oder Chromium).")
 
 
-def _browser() -> str:
-    for pfad in BROWSER:
-        if Path(pfad).exists():
-            return pfad
-    if gefunden := shutil.which("chromium") or shutil.which("google-chrome"):
-        return gefunden
-    raise SystemExit("Kein kopfloser Browser gefunden (Edge, Chrome oder Chromium).")
+def _datei_liefern(ordner: Path):
+    """Beantwortet jede Anfrage der Seite aus dem Ordner; ES-Module lädt der Browser nicht über `file:`."""
+    arten = {".html": "text/html", ".js": "text/javascript"}
+
+    def liefern(route) -> None:
+        datei = ordner / urlsplit(route.request.url).path.lstrip("/")
+        if datei.is_file():
+            route.fulfill(body=datei.read_bytes(), content_type=arten.get(datei.suffix))
+        else:
+            route.fulfill(status=404)
+
+    return liefern
 
 
-class _Stiller(http.server.SimpleHTTPRequestHandler):
-    """Ein Webserver ohne Gerede im Protokoll."""
+def _aufnehmen(browser, ordner: Path, aufnahme: Path):
+    """Eine Aufnahme, sobald die Seite fertig aufgebaut ist; bleibt sie stehen, bricht der Lauf ab."""
+    from PIL import Image
+    from playwright.sync_api import TimeoutError
 
-    def log_message(self, *args) -> None:
-        pass
-
-    def end_headers(self) -> None:
-        # Jeder Auftritt schreibt `auftritt.js` neu; eine zwischengespeicherte Fassung zeigte den falschen.
-        self.send_header("Cache-Control", "no-store")
-        super().end_headers()
-
-
-def _aufnehmen(browser: str, adresse: str, aufnahme: Path):
-    """Eine Aufnahme; ein einfarbiges Bild heißt, die Seite stand noch nicht, und wird wiederholt."""
-    from PIL import Image, ImageStat
-
-    for _versuch in range(4):
-        subprocess.run(
-            [
-                browser,
-                "--headless",
-                "--disable-gpu",
-                "--hide-scrollbars",
-                # Ein eigenes Profil je Lauf: Im gemeinsamen läge ein alter Zwischenspeicher.
-                f"--user-data-dir={aufnahme.parent / 'profil'}",
-                f"--window-size={BREITE},{HOEHE}",
-                "--virtual-time-budget=3000",
-                f"--screenshot={aufnahme}",
-                adresse,
-            ],
-            check=True,
-            capture_output=True,
-        )
-        bild = Image.open(aufnahme).convert("RGB")
-        if ImageStat.Stat(bild.convert("L")).stddev[0] > 2:
-            return bild
-    raise SystemExit(f"{adresse}: nach vier Versuchen nur ein leeres Bild")
+    seite = browser.new_page(viewport={"width": BREITE, "height": HOEHE})
+    try:
+        fehler: list[str] = []
+        seite.on("pageerror", lambda meldung: fehler.append(str(meldung)))
+        seite.clock.set_fixed_time(UHRZEIT)
+        seite.route("**/*", _datei_liefern(ordner))
+        seite.goto(ADRESSE, wait_until="networkidle")
+        try:
+            seite.wait_for_selector("body[data-fertig]", state="attached")
+        except TimeoutError as err:
+            raise SystemExit(
+                f"{aufnahme.name}: {(fehler or ['Seite wurde nicht fertig'])[0]}"
+            ) from err
+        seite.screenshot(path=aufnahme)
+    finally:
+        seite.close()
+    with Image.open(aufnahme) as bild:
+        return bild.convert("RGB")
 
 
 def _standbild_schreiben(bild, name: str, sprache: str = "de") -> None:
@@ -508,54 +507,42 @@ def _standbild_schreiben(bild, name: str, sprache: str = "de") -> None:
 
 def main(sprache: str = "de") -> None:
     from PIL import Image
+    from playwright.sync_api import sync_playwright
 
     daten = panel_daten(sprache)
     mdi = symbolpfade(_symbolnamen(daten))
     klartexte = presets(sprache)
     print(f"Symbole aus dem Frontend: {len(mdi)}")
-    browser = _browser()
     bilder: list[Image.Image] = []
     dauern: list[int] = []
+    szenen: list[Image.Image] = []
 
-    with tempfile.TemporaryDirectory() as ordnername:
+    with sync_playwright() as playwright, tempfile.TemporaryDirectory() as ordnername:
+        browser = _browser(playwright)
         ordner = Path(ordnername)
         shutil.copytree(KOMPONENTE / "frontend", ordner / "frontend")
         (ordner / "index.html").write_text(SEITE, encoding="utf-8")
 
-        # Der Browser lädt ES-Module nicht über `file:`; ein Server auf der
-        # Rückverbindung ist der kürzeste Weg dorthin.
-        vorher = os.getcwd()
-        os.chdir(ordner)
-        try:
-            # Der Browser lädt die Module parallel; ein Server mit nur einem Faden bricht dabei ab.
-            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Stiller) as server:
-                tor = server.server_address[1]
-                threading.Thread(target=server.serve_forever, daemon=True).start()
-                for nummer, auftritt in enumerate(AUFTRITTE):
-                    for schritt, (phase, dauer) in enumerate(_schritte(auftritt)):
-                        _auftritt_schreiben(ordner, daten, auftritt, mdi, klartexte, phase, sprache)
-                        aufnahme = ordner / f"auftritt_{nummer}_{schritt}.png"
-                        bild = _aufnehmen(
-                            browser,
-                            f"http://127.0.0.1:{tor}/index.html?a={nummer}_{schritt}",
-                            aufnahme,
-                        )
-                        hoehe = round(HOEHE * GIF_BREITE / BREITE)
-                        bilder.append(bild.resize((GIF_BREITE, hoehe), Image.LANCZOS))
-                        dauern.append(dauer)
-                        if schritt == 0 and "standbild" in auftritt:
-                            _standbild_schreiben(bild, auftritt["standbild"], sprache)
-                    print(f"aufgenommen: {auftritt['titel']}")
-                server.shutdown()
-        finally:
-            os.chdir(vorher)
+        for nummer, auftritt in enumerate(AUFTRITTE):
+            for schritt, (phase, dauer) in enumerate(_schritte(auftritt)):
+                _auftritt_schreiben(ordner, daten, auftritt, mdi, klartexte, phase, sprache)
+                bild = _aufnehmen(browser, ordner, ordner / f"auftritt_{nummer}_{schritt}.png")
+                hoehe = round(HOEHE * GIF_BREITE / BREITE)
+                bilder.append(bild.resize((GIF_BREITE, hoehe), Image.LANCZOS))
+                dauern.append(dauer)
+                if schritt == 0 and "standbild" in auftritt:
+                    _standbild_schreiben(bild, auftritt["standbild"], sprache)
+            szenen.append(bilder[-1])
+            print(f"aufgenommen: {auftritt['titel']}")
+        browser.close()
 
     # Gemeinsame Farbtafel wie beim Schaubild: Sie hält das GIF klein, weil
-    # die Farbnummern über die Auftritte hinweg dieselben bleiben.
-    auswahl = Image.new("RGB", (bilder[0].width, bilder[0].height * len(bilder)))
-    for platz, bild in enumerate(bilder):
+    # die Farbnummern über die Auftritte hinweg dieselben bleiben. Je Auftritt zählt ein Bild,
+    # und auch seltene Farben bekommen einen Platz; sonst wird das Grün der Plaketten grau.
+    auswahl = Image.new("RGB", (bilder[0].width, bilder[0].height * len(szenen)))
+    for platz, bild in enumerate(szenen):
         auswahl.paste(bild, (0, platz * bilder[0].height))
-    tafel = auswahl.quantize(colors=FARBEN, method=Image.Quantize.MEDIANCUT)
+    tafel = auswahl.quantize(colors=FARBEN, method=Image.Quantize.MAXCOVERAGE, kmeans=1)
     gemeinsam = [b.quantize(palette=tafel, dither=Image.Dither.NONE) for b in bilder]
 
     gif = ziel(ZIEL, sprache)

@@ -184,6 +184,7 @@ Schaubild der Anlage, nicht von Hand:
 | `tools/build_schaubild_animation.py` | Bewegtbild je Farbsatz (`assets/anlagenschema_animation*.gif`) |
 | `tools/build_farbsaetze_animation.py` | alle Farbsätze als Bewegtbild (`assets/anlagenschema_farbsaetze.gif`) |
 | `tools/build_panel_rundgang.py` | Rundgang durch die Oberfläche (`assets/panel_rundgang*.gif`) |
+| `tools/build_seitenbilder.py` | Bilder der Oberfläche für die Projektseite (`docs/assets/bilder/`) |
 | `tools/build_verbindung.py` | „So hängt es zusammen“ der README (`assets/verbindung*.svg`) |
 | `tools/build_zeichen.py` | Zeichen, Icon, Logo und Banner aus `assets/zeichen.svg` |
 
@@ -360,7 +361,7 @@ von Hand gepflegt.
 | `energy_pilot.py`, `energy_pilot_lauf.py`, `stromtarif.py`, `stromtarif_lauf.py`, `stromtarif_takt.py` | Energy Pilot und lokaler Stromtarif der Wärmepumpe |
 | `strompreis.py`, `strompreis_stand.py`, `preisabruf.py`, `hybridpreis.py` | Strompreis und seine Quellen, Karte „Strom und Heizkosten“, Übergabe an den Hybridmanager |
 | `waermequelle.py` | Wärmequellen ohne Windhager-Steuerung |
-| `moduluhren.py`, `repairs.py` | Reparaturhinweise |
+| `moduluhren.py`, `repairs.py`, `hinweise.py` | Reparaturhinweise; ihre Kennungen kommen ohne Adresse und Seriennummer aus |
 | `auslieferung.py`, `karte.py` | Frontend-Dateien und die Lovelace-Karte ausliefern |
 | `texte.py`, `geraetetexte.py`, `symbole.py`, `rechte.py` | Sprache, Texte der Steuerung, Symbole, Leserechte |
 | `blueprints.py` | Automations-Vorlagen bereitstellen |

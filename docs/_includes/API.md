@@ -1,23 +1,21 @@
-# Geräte-API
+# Geräteschnittstelle
 
 Basis: `http://<host>/api/1.0/…`, HTTP-Digest-Authentifizierung, Benutzer `USER`,
 Passwort = Passwort der Steuerung, ab Werk `123`.
 
 ## Zugänge
 
-Die Steuerung kennt zwei Benutzer, `USER` und `Service`. Der Name wird geprüft —
-ein erfundener Benutzer wird mit `401` abgewiesen —, aber **beide sehen über die
-Schnittstelle dasselbe**: dieselben Datenpunkte, dieselben Werte, dasselbe
-`writeProt`. Auch Parameter der Serviceebene beantwortet die Anlage einem
+Die Steuerung kennt zwei Benutzer, `USER` und `Service`. Einen anderen Namen weist sie mit
+`401` ab. **Beide sehen über die Schnittstelle dasselbe**: dieselben Datenpunkte, Werte
+und dasselbe `writeProt`. Auch Parameter der Serviceebene beantwortet die Anlage einem
 `USER`, und sie meldet sie als schreibbar.
 
 Die Trennung in Bedienebenen ist damit eine Eigenschaft des **Bediengeräts**,
 nicht der Schnittstelle. Was HeatNexus davon anlegt und bedienbar macht,
-entscheidet die Integration selbst über die gewählten Bedienebenen — nicht der
-Zugang.
+hängt von den gewählten Bedienebenen ab, nicht vom Zugang.
 
-Nachgemessen an einer PuroWIN-Installation mit InfoWIN Touch. Für andere
-Baureihen ist es nicht belegt. Lehnt die Steuerung `USER` ab, versucht HeatNexus
+Belegt ist das für eine PuroWIN mit InfoWIN Touch. Für andere Baureihen
+nicht. Lehnt die Steuerung `USER` ab, versucht HeatNexus
 es deshalb einmal mit `Service`.
 
 ## Endpunkte
@@ -97,14 +95,14 @@ den Großteil der Anfragen; er wird zuerst versucht. Antwortet die Steuerung
 darauf nicht mit mehr als zehn Einträgen, wird über `offset` geblättert.
 
 Große Ebenen brauchen spürbar Zeit. Die Steuerung beantwortet Anfragen der
-Reihe nach, deshalb verkürzt höhere Parallelität einen Abzug nicht — der Hebel
-liegt darin, **weniger** zu fragen, nicht gleichzeitiger.
+Reihe nach, deshalb wird ein Abzug nicht schneller, wenn man gleichzeitig fragt, sondern nur, wenn man
+**weniger** fragt.
 
 ## Datenpunkt-Metadaten
 
 | Feld | Bedeutung |
 |---|---|
-| `value` | Rohwert als String; `"-.-"`, `"-"`, `""` bedeuten „kein Wert" |
+| `value` | Rohwert als String; `"-.-"`, `"-"`, `""` bedeuten „kein Wert“ |
 | `unit`, `unitId` | Einheit |
 | `minValue`, `maxValue`, `step` | Wertebereich schreibbarer Datenpunkte |
 | `writeProt` | `true` = nur lesbar |
@@ -155,7 +153,7 @@ GET /api/1.0/info/deviceinfo
 ```
 
 Die einzige maschinenlesbare Kennung der Steuerung samt Firmwarestand, eine
-Anfrage. „RC7030" ist die Bezeichnung aus der Herstellerdokumentation,
+Anfrage. „RC7030“ ist die Bezeichnung aus der Herstellerdokumentation,
 `MES_RC7030` die des Konfigurationsmenüs; die Hardware selbst meldet MB66xx.
 
 ### Knotenliste
@@ -178,7 +176,7 @@ mit `protocol: "none"`.
 `GET /res/xml/StaticNav.xml` und `StaticNavAssignment.xml` nennen Datenpunkte,
 die in **keiner** Menü-Ebene stehen (Zeitprogramme, Meldungsliste). Beide sind
 ohne Anmeldung ladbar. Sie gehören zur Firmware, nicht zur einzelnen Anlage:
-Eine dort deklarierte Position kann an dieser Installation trotzdem mit `404`
+Eine dort deklarierte Position kann mit `404`
 oder `409` antworten. Ob es sie gibt, klärt erst die Abfrage.
 
 ### Zwei Wege zum Wert
@@ -193,7 +191,7 @@ steht.
 
 Beide Wege lesen aus dem Zwischenspeicher der Steuerung. `cacheCtl=0` umgeht
 ihn und holt den Wert frisch vom Bus; das kostet spürbar Zeit und ist nur
-sinnvoll, wo es auf Frische ankommt — etwa direkt nach einem Schreibvorgang.
+sinnvoll direkt nach einem Schreibvorgang.
 `lookup` nimmt den Parameter nicht an.
 
 ### Textwerk der Steuerung
@@ -221,10 +219,9 @@ Datenschnittstelle, und jeder Fehlschlag muss folgenlos bleiben.
 
 ### Meldungsliste
 
-Das Bediengerät führt eine eigene Liste aller Meldungen; Windhager nennt sie
-„Meldungen“. Jede Meldung eines
-Geräts wird ein Eintrag, bis jemand ihn löscht. Tritt dieselbe Meldung nach
-einem „OK“ wieder auf, entsteht ein neuer Eintrag.
+Das Bediengerät führt eine eigene Liste aller Meldungen; Windhager nennt sie „Meldungen“.
+Jede Meldung eines Geräts wird ein Eintrag, bis jemand ihn löscht. Tritt dieselbe Meldung
+nach einem „OK“ wieder auf, entsteht ein neuer Eintrag.
 
 | Aufruf | Wirkung |
 |---|---|

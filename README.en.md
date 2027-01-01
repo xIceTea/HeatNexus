@@ -50,22 +50,22 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht_en.png" alt="Overview tab with plant overview, diagram and system status"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht_en.png?v=2" alt="Overview tab with plant overview, diagram and system status"><br>
 <b>Overview.</b> A key value for each part of the system, next to it the diagram and the system status.
 </td>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung_en.png" alt="Controls tab with heating circuit, hot water and boiler"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung_en.png?v=3" alt="Controls tab with heating circuit, hot water and boiler"><br>
 <b>Controls.</b> Setpoint, eco and comfort, operating mode and hot water on one page.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik_en.png" alt="Automation tab with sun share, rooms and daily course"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik_en.png?v=3" alt="Automation tab with sun share, rooms and daily course"><br>
 <b>Automation.</b> The daily course shows when the automation lowers the temperature, with a preview of tomorrow and the day after.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme_en.png" alt="Time programmes tab with weekly grid"><br>
-<b>Time programmes.</b> Heating, hot water and circulation as a weekly grid.
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme_en.png?v=2" alt="Time programmes tab showing the programme for today"><br>
+<b>Time programmes.</b> Edit heating, hot water and circulation in blocks such as Mon–Fri.
 </td>
 </tr>
 </table>
@@ -73,7 +73,7 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 <details>
 <summary>Tour in motion</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang_en.gif" alt="Tour of the panel: overview, fault, controls, automation, maintenance, time programmes" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang_en.gif?v=6" alt="Tour of the panel: overview, fault, controls, automation, maintenance, time programmes" width="860"></a>
 </p>
 </details>
 
@@ -85,10 +85,12 @@ You need an **InfoWIN Touch** or **InfoWIN Plus** control panel with a network c
 - **Thermostat per heating circuit:** The timed override works as in the Windhager app.
 - **Automation per heating circuit:** It pauses heating on mild days, lowers the temperature in sunshine and learns the house. The adaptive heating curve follows the room thermostats.
 - **Analysis and maintenance:** They show care dates, report warmer flue gas since cleaning and tell how long the fuel lasts. On the heat pump the analysis compares the efficiency grade with the state after the last evaporator cleaning.
+- **Burner runs:** On BioWIN and PuroWIN every run is listed with its duration and, where known, the reason it ended.
+- **Electricity price and heating costs:** On AeroWIN and BioWIN you see cheap hours and the cost of heat per heat source.
 - **Deliveries:** On the “Maintenance” tab you enter deliveries, also in bags. They give stock, consumption and costs per year.
 - **Heat pump and hybrid:** AeroWIN and hybrid manager provide power, COP, SG Ready, silent mode and a cost comparison. The Energy Pilot takes electricity prices from Home Assistant (preview).
 - **Menu view:** It shows the operating levels of a device as on the control panel, including the service and factory level for a limited time.
-- **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device.
+- **Gentle polling on the InfoWIN Touch:** In gentle mode you choose the runtime until the restart notice. The “Polling” card shows the requests per device. From software 3.3.0, many values arrive via Modbus TCP when the Modbus server is switched on.
 - **Faults:** They appear in plain text with remedies, plus the message list of the control panel.
 - **Monitoring:** Sensors report the system state, connection and response time per controller. Repairs list a faulty controller, system parts without values and modules whose clock is wrong.
 - **Dashboard and blueprints:** A dashboard and seven automation blueprints are built from what the system provides. Switch the dashboard on in the settings.

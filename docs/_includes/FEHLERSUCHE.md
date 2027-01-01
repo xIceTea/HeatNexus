@@ -1,52 +1,30 @@
 # Fehlersuche
 
-Die Fälle, die in den Diskussionen immer wieder auftauchen — nach Symptom
-sortiert.
-
 ## Die Einrichtung schlägt fehl
 
-**„Anmeldung abgelehnt"** — gefragt ist der Zugang der Weboberfläche der
-Anlage, nicht der eines Portals. Ab Werk sind das `USER` und `Service`, beide
-mit dem Passwort `123`. Wurde es einmal geändert, gilt das neue sofort auch
-hier — dann in Home Assistant über *Neu anmelden* nachziehen. HeatNexus versucht
-beide Namen. Lehnt die Steuerung beide ab, erscheint das Feld „Benutzername“.
+**„Anmeldung abgelehnt“:** Gib das Passwort der Weboberfläche der Anlage ein, nicht
+das von Windhager Connect. Ab Werk ist es `123`. Kennst du es nicht, hilft
+[Passwort herausfinden](EINRICHTUNG#passwort-herausfinden).
 
-Wie man ein unbekanntes Passwort wiederfindet — am Gerät, in der
-Weboberfläche oder über Windhager Connect — steht mit allen Schritten unter
-[Passwort herausfinden](#passwort-herausfinden).
+**„Keine Antwort von …“:** Öffne `http://192.0.2.10` mit der IP-Adresse deiner
+Anlage im Browser. Erscheint die Weboberfläche von InfoWIN Touch oder InfoWIN Plus
+nicht, prüfe zuerst das Netzwerk. Meist hängt die Steuerung in einem anderen
+Netzsegment, oder das Netzwerkmodul ist nicht freigeschaltet.
 
-**„Keine Antwort von …“** — vorher im Browser prüfen: Unter
-`http://192.0.2.10` (die IP der eigenen Anlage) muss die Weboberfläche des
-InfoWIN Touch erscheinen. Kommt dort nichts, liegt es nicht an HeatNexus.
-Häufigste Ursachen: Die Steuerung hängt in einem anderen Netzsegment, oder das
-Netzwerkmodul ist nicht freigeschaltet.
-
-**„Einrichtung noch nicht bereit"** — der erste Durchlauf liest Struktur und
-Kernwerte und darf dafür bis zu vier Minuten brauchen. Bricht er ab, versucht
-Home Assistant es von selbst erneut. Bleibt es dabei, antwortet die Steuerung
-zu langsam — meist, weil parallel noch etwas anderes auf sie zugreift. Sind
-mehrere Steuerungen eingerichtet und eine antwortet nicht, starten die übrigen
-ohne sie. Sie kommt von selbst dazu, sobald sie wieder antwortet.
+**„Einrichtungsfehler, wird erneut versucht“:** Der erste Durchlauf liest die Anlage
+ein und kann bis zu vier Minuten dauern. Bricht er ab, versucht Home Assistant es
+von selbst erneut. Bleibt es dabei, antwortet die Steuerung zu langsam, meist weil
+noch etwas anderes auf sie zugreift. Sind mehrere Steuerungen eingerichtet und eine
+antwortet nicht, starten die übrigen ohne sie.
 
 ## Es fehlen Entitäten
 
-**Erst die deaktivierten einblenden.** Die Serviceebene wird gelesen, ihre
-Entitäten entstehen aber deaktiviert. In der Geräteansicht steht dafür ein
-Filter *Deaktivierte Entitäten anzeigen*. Wer sie dauerhaft aktiv haben will,
-wählt in den Einstellungen unter „Werte“ den Umfang „Auch Fachparameter“. Zum
-Nachsehen genügt auch die [Menüansicht](#ebene-auf-zeit) im Panel.
+**Deaktivierte Entitäten einblenden.** In der Geräteansicht stehen die Werte der
+Serviceebene unter „deaktivierte Entitäten“. Aktiviere dort, was du brauchst.
 
-**Dann die Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner
-Ebene der mitgelieferten Datenbank steht, gilt als Werksebene und erscheint nur
-mit dieser Auswahl.
-
-**Einen Umbau an der Heizung**, etwa einen neuen Heizkreis oder ein neues Modul,
-erkennt HeatNexus von selbst. Soll es sofort gehen, liest die Aktion
-`heatnexus.rediscover` alles neu ein.
-
-**Nach einer Aktualisierung ist nichts zu tun.** Der gespeicherte Stand wird
-sofort hergestellt und im Hintergrund abgeglichen. Neue Entitäten melden sich
-von selbst.
+**Bedienebenen prüfen.** Die Werksebene ist ab Werk aus. Was in keiner Ebene der
+mitgelieferten Datenbank steht, gilt als Werksebene. Den Umfang wählst du in den
+Einstellungen unter „Werte“, siehe [Bedienebenen](EINRICHTUNG#bedienebenen).
 
 ## Ein Gerät fehlt nach dem Einlesen
 
@@ -61,21 +39,17 @@ Weboberfläche der Anlage unter `http://<IP der Anlage>` nach, ob das Gerät dor
   Gerät danach von selbst. Bleibt es verschwunden, prüft der Heizungsbauer den
   Anschluss.
 
-Steht das Gerät in Home Assistant, liefert aber keine Werte, nennt es ein Eintrag unter
-*Einstellungen → System → Reparaturen*.
+Steht das Gerät in Home Assistant, liefert aber keine Werte, erscheint ein Eintrag
+unter *Einstellungen → System → Reparaturen*.
 
-## Entitäten ohne Datenpunkt
+## Entitäten ohne Werte
 
-Liefert die Anlage einen Wert nicht mehr, werden die betroffenen Entitäten
-abgeschaltet und bleiben stehen. Name, Symbol, Bereich und Verlauf bleiben damit
-erhalten. Kommt der Wert zurück, sind sie sofort wieder da.
+Liefert die Anlage einen Wert nicht mehr, deaktiviert HeatNexus die Entität. Sobald der
+Wert zurückkommt, ist auch die Entität wieder da.
 
-Sollen sie ganz verschwinden, steht unter *Einstellungen → System →
+Sollen solche Entitäten ganz verschwinden, steht unter *Einstellungen → System →
 Reparaturen* ein Eintrag mit ihrer Anzahl. Er löscht sie samt Verlauf oder
 behält sie; behaltene Entitäten meldet er nicht erneut.
-
-Eine **abgewählte Bedienebene** ist etwas anderes: Das ist eine Entscheidung,
-ihre Entitäten werden gleich entfernt und beim Wiederdazuwählen neu angelegt.
 
 ## Die Zirkulationspumpe läuft nicht
 
@@ -94,95 +68,86 @@ laufen nach ihr, nicht nach der Uhr des Displays. Weicht sie mehr als 5 Minuten
 von Home Assistant ab, steht unter *Einstellungen → System → Reparaturen* ein
 Eintrag mit den betroffenen Modulen.
 
-Der InfoWIN Touch gibt seine Uhrzeit nur weiter, wenn unter Grundeinstellungen →
-Uhrzeit / Datum das „Sendeintervall Uhrzeit/Datum“ über 0 min steht. HeatNexus
+Das InfoWIN Touch gibt seine Uhrzeit nur weiter, wenn unter *Grundeinstellungen →
+Uhrzeit / Datum* das „Sendeintervall Uhrzeit/Datum“ über 0 min steht. HeatNexus
 prüft die Uhren alle 6 Stunden; danach verschwindet der Eintrag von selbst.
 
 ## Ein Wert bleibt leer
 
-Antwortet die Steuerung auf einen Datenpunkt mit `404` oder mit `409` und
-„invalid Identifier", gibt es ihn auf dieser Anlage nicht — die Entität wird
-gar nicht erst angelegt. Das ist kein Fehler, sondern die Antwort der Anlage.
+Gibt es einen Datenpunkt auf deiner Anlage nicht, legt HeatNexus keine Entität dafür
+an.
 
-Bleibt eine vorhandene Entität leer, steht dort `None` und nicht `0`. Das ist
-Absicht: Eine fehlende Messung ist keine Null. Wer in einer Automation darauf
-prüft, prüft auf `unavailable` oder `unknown`, nicht auf den Zahlenwert.
+Fehlt ein Messwert, steht die Entität auf „Unbekannt“ oder „Nicht verfügbar“, nicht
+auf 0. Prüfe in Automationen deshalb auf `unavailable` oder `unknown`.
 
-Schreibbare Datenpunkte, die sich **nicht** lesen lassen, bleiben trotzdem
-bedienbar. Sie zeigen keinen Zustand an, nehmen aber Befehle an.
+Manche Werte lassen sich nur setzen und nicht lesen. Sie zeigen keinen Zustand,
+lassen sich aber bedienen.
 
 ## Etwas lässt sich nicht verstellen
 
-**Der Datenpunkt ist schreibgeschützt.** Meldet die Steuerung `writeProt`, legt
-HeatNexus statt des Bedienelements den lesenden Zwilling an. Das ist eine
-Auskunft der Anlage, keine Entscheidung der Integration.
+**Der Datenpunkt ist schreibgeschützt.** Lässt die Steuerung keine Änderung zu,
+zeigt HeatNexus den Wert nur an.
 
 **Die Ebene ist nicht freigegeben.** Entitäten der Service- und Werksebene sind
-ohne den Haken *Service-/Werksebene bedienbar machen* nur lesbar. Einen
-Einstellwert der Serviceebene ändert man auch in der
-[Menüansicht](#ebene-auf-zeit) im Panel, ohne den Haken.
+ohne den Haken *Service- und Werksebene bedienbar machen* nur lesbar. Einen
+Einstellwert der Serviceebene kannst du auch ohne den Haken in der
+[Menüansicht](OBERFLAECHE#ebene-auf-zeit) ändern.
 
 **Der Heizkreis ist aus.** Eine Solltemperatur startet in *Standby* und
 *WW-Betrieb* die Heizung: HeatNexus schaltet für die Dauer der Vorgabe in ein
 Heizprogramm und danach zurück.
 
-**Die Änderung springt zurück.** Geschriebene Werte erscheinen sofort, danach
-liest HeatNexus sie bei der Steuerung nach. Nimmt die Anlage den Wert nicht an,
-fällt die Anzeige nach kurzer Zeit auf den echten Stand zurück.
+**Die Änderung springt zurück.** Nimmt die Anlage einen Wert nicht an, fällt die Anzeige
+nach kurzer Zeit auf den echten Stand zurück.
 
 ## Eine Änderung am Bediengerät erscheint spät
 
-Im Profil „Schongang“ liest HeatNexus Einstellwerte seltener, bei einem
-Abfrageintervall von 60 Sekunden alle 15 Minuten. An einem InfoWIN Touch hängt
-der Abstand zusätzlich an der gewählten Laufzeit bis zum Neustart-Hinweis.
-Wie oft welche Werte an der Reihe sind, zeigt die aufgeklappte Karte
-[„Abruf“](#abruf-im-reiter-wartung) im Reiter „Wartung“. Kürzere Abstände
-bringt das Profil „Standard“ oder, am Touch, eine kürzere Laufzeit; beides
-steht in den Einstellungen unter „Abruf“. Werte, die in Home Assistant gestellt
-werden, liest HeatNexus in jedem Profil sofort nach.
+Im Profil „Schongang“ liest HeatNexus Einstellwerte seltener. Wie oft welche Werte an der
+Reihe sind, zeigt die aufgeklappte Karte [„Abruf“](OBERFLAECHE#abruf-im-reiter-wartung) im
+Reiter „Wartung“. Kürzere Abstände bringt das Profil „Standard“ oder, am Touch, eine
+kürzere Laufzeit, siehe [Abruf](EINRICHTUNG#abruf).
 
 ## Die Anzeige des InfoWIN Touch bleibt schwarz
 
-Das InfoWIN Touch ab Software 2 führt ein Protokoll aller Abfragen. Wird der
-Speicher knapp, bleibt die Anzeige schwarz. Leer wird das Protokoll nur, wenn das
-Gerät stromlos war, in der Regel über den Hauptschalter des Kessels und nach
-dessen Anleitung. „Neu Starten“ im Menü des Touch genügt nicht.
-
-Steht unter *Einstellungen → System → Reparaturen* ein Hinweis zum Protokoll,
-bestätige ihn nach dem Neustart, damit HeatNexus von vorn zählt. Wie sich das
-planen lässt, steht unter [InfoWIN Touch](#infowin-touch).
+Meist ist das Protokoll des Touch voll. Leer wird es nur, wenn das Gerät stromlos war, in
+der Regel über den Hauptschalter des Kessels und nach dessen Anleitung. „Neu Starten“ im
+Menü des Touch genügt nicht. Bestätige danach den Hinweis unter *Einstellungen → System →
+Reparaturen*. Wie sich das planen lässt, steht unter
+[InfoWIN Touch](EINRICHTUNG#infowin-touch).
 
 ## Dashboard oder Oberfläche fehlen
 
-Beide sind Schalter in den Einstellungen unter „Erweitert“. Fehlt das Panel,
-öffnet das Zahnrad am Eintrag dafür einen Dialog. Das Dashboard ist nach einer neuen
-Einrichtung ausgeschaltet. Es wird bei jedem Öffnen neu gebaut und lässt sich
-deshalb nicht bearbeiten. Wer ein eigenes will, ruft die Aktion
-`heatnexus.dashboard_ausgeben` auf, legt ein neues Dashboard an und fügt den Text
-im Rohkonfigurations-Editor ein.
+Beide sind Schalter in den Einstellungen unter „Erweitert“. Das Dashboard ist nach einer
+neuen Einrichtung ausgeschaltet. Fehlt das Panel, öffnet das Zahnrad am Eintrag
+HeatNexus einen Dialog, in dem du es wieder einschaltest.
 
-## Meldungen stehen noch da
+Das Dashboard lässt sich nicht bearbeiten. Für ein eigenes gibt es die Aktion
+[Dashboard ausgeben](VORLAGEN#dashboard-ausgeben).
 
-Die Anzeige einer Störung wird **gelesen, nicht zurückgesetzt**. Verschwindet die
-Meldung an der Anlage, verschwindet auch die Anzeige. Führt das Bediengerät eine
-Meldungsliste, löscht `heatnexus.meldungen_loeschen` dort die erledigten Einträge.
-Sonst leert die Aktion nur die von HeatNexus geführte Liste in Home Assistant.
+## Erledigte Meldungen entfernen
+{: #meldungen-stehen-noch-da}
+
+HeatNexus zeigt eine Störung so lange an, wie die Anlage sie meldet. Erledigte Einträge
+löschst du in der [Meldungsliste](OBERFLAECHE#stoerspeicher) oder alle zusammen mit der
+Aktion `heatnexus.meldungen_loeschen`. Führt das Bediengerät keine Meldungsliste, leert
+die Aktion nur die Liste in Home Assistant.
 
 ## Etwas melden
 
-Zum Melden gehören zwei Dinge:
+Schreibe in ein [Issue](https://github.com/xIceTea/HeatNexus/issues) oder in die
+[Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) und hänge an:
 
-1. **Der Diagnose-Export.** In der Geräteansicht der Integration unter den drei
-   Punkten → *Diagnose herunterladen*. Darin steht, was HeatNexus gefunden hat,
+1. **Den Diagnose-Export.** In der Geräteansicht der Integration über die drei
+   Punkte → *Diagnosedaten herunterladen*. Darin steht, was HeatNexus gefunden hat,
    ohne Passwort.
-2. **Was die Anlage ist** — Baureihe des Kessels und welche Module dranhängen.
+2. **Die Anlage:** Baureihe des Kessels und angeschlossene Module.
 
-Beides in ein [Issue](https://github.com/xIceTea/HeatNexus/issues) oder in die
-[Diskussionen](https://github.com/xIceTea/HeatNexus/discussions).
+### Anlage mit der Sonde auslesen
+{: #sonde}
 
-Für Anlagen, die noch nicht abgedeckt sind, gibt es ein Sondenwerkzeug. Es ist
-eine einzelne Python-Datei, braucht nichts außer der Standardbibliothek,
-verändert nichts an der Anlage und läuft im Betrieb nicht mit:
+Für Anlagen, die noch nicht abgedeckt sind, gibt es ein Sondenwerkzeug. Es ist eine
+einzelne Python-Datei, braucht nur die Standardbibliothek und verändert nichts an
+der Anlage:
 
 ```bash
 python tools/heatnexus_probe.py all 192.0.2.10
@@ -190,18 +155,16 @@ python tools/heatnexus_probe.py all 192.0.2.10
 
 Ohne Argument startet es geführt; unter Windows genügt ein Doppelklick auf
 `tools/probe.cmd`. Die Sonde fragt IP-Adresse und Passwort, liest die Anlage aus
-und legt am Ende eine ZIP-Datei an, die sich direkt an ein Issue hängen lässt.
+und legt am Ende eine ZIP-Datei an, die du an ein Issue hängen kannst.
 Seriennummer, Netzangaben wie IP- und MAC-Adresse und die Kennungen der Regler
 sind darin geschwärzt, die Namen der Heizkreise bleiben stehen. Einen älteren
-Abzug schwärzt sie nachträglich, wenn man den Ordner `probe` auf `probe.cmd`
-zieht. Die Ausgabe folgt der Systemsprache, Deutsch oder Englisch.
+Abzug schwärzt sie nachträglich, wenn du den Ordner `probe` auf `probe.cmd`
+ziehst.
 
-Die Sonde braucht dieselbe IP-Adresse und dasselbe Passwort wie die
-Integration, nicht das Passwort von Windhager Connect. Scheitert das Lesen der
-Struktur, nennt sie den Grund:
+Scheitert das Lesen, nennt die Sonde den Grund:
 
 | Meldung | Bedeutung |
 |---|---|
-| Passwort prüfen | Die Steuerung lehnt die Anmeldung ab. |
+| Passwort prüfen | Die Steuerung lehnt die Anmeldung ab. Gefragt ist das Passwort der Steuerung, nicht das von Windhager Connect. |
 | Unter dieser Adresse antwortet keine Windhager-Steuerung | Ein anderes Gerät hat geantwortet, etwa der Router. Die IP-Adresse aus der Integration verwenden. |
 | keine Verbindung | Unter der Adresse antwortet nichts. |

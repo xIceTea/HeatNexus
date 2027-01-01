@@ -30,6 +30,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 DB = WURZEL / "custom_components" / "heatnexus" / "device_db.json"
 ZIEL_DATENPUNKTE = WURZEL / "docs" / "_includes" / "DATAPOINTS.md"
 ZIEL_ENUMS = WURZEL / "docs" / "_includes" / "ENUMS.md"
+HINWEIS = "<!-- Erzeugt von tools/build_datenpunkte_doku.py, nicht von Hand ändern. -->"
 
 # Was ein Funktionstyp ist, steht in keiner Datei – die Anlage liefert nur die
 # Zahl. Die Zuordnung ist aus der Parameterliste des Herstellers abgeleitet:
@@ -83,29 +84,33 @@ def _entwerten(text: str) -> str:
     return (text or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
+def _kennung(oid: str) -> str:
+    """Sprungmarke einer Auswahltabelle; sie bleibt, auch wenn Tabellen dazukommen."""
+    return "auswahl-" + oid.replace("/", "-")
+
+
+def _oid(oid: str, auswahl: dict) -> str:
+    """Die Adresse, bei einem Auswahlwert als Verweis auf seine Tabelle."""
+    return f"[`{oid}`](ENUMS#{_kennung(oid)})" if oid in auswahl else f"`{oid}`"
+
+
 def datenpunkte(db: dict) -> str:
     namen, ebenen = db["names"], db["layers"]
     zeilen: list[str] = [
+        HINWEIS,
+        "",
         "# Datenpunkte",
         "",
-        "**Erzeugt aus `device_db.json` – nicht von Hand ändern.**",
-        "Neu erzeugen mit `python tools/build_datenpunkte_doku.py`.",
+        "Diese Werte kennt HeatNexus je Anlagenteil. Welche davon bei dir erscheinen,",
+        "entscheidet die Anlage: Nicht vorhandene fehlen, schreibgeschützte sind nur lesbar.",
         "",
-        "Die Integration erkennt Datenpunkte auf zwei Wegen: über kuratierte Tabellen",
-        "in `geraete/` (fester Name, Einheit, Kategorie, Symbol) und über diese",
-        "Geräte-Datenbank, die die Bedienebenen je Funktionstyp beschreibt. Welche",
-        "davon tatsächlich angelegt werden, entscheidet die Anlage: Nicht vorhandene",
-        "werden entfernt, schreibgeschützte nur lesend angelegt.",
-        "",
-        "Eine OID ist `<gn>/<mn>`; die vollständige Adresse lautet",
-        "`/1/<nodeId>/<fctId>/<gn>/<mn>/0`. Siehe [Geräteschnittstelle](#geraeteschnittstelle).",
+        "Die Adresse eines Werts ist `<gn>/<mn>`. Wie sie vollständig lautet, steht unter",
+        "[Geräteschnittstelle](API#oid-aufbau).",
         "",
         "## Funktionstypen",
         "",
-        "Die Anlage meldet je Funktion nur eine Zahl. Was sie bedeutet, ist aus der",
-        "Parameterliste des Herstellers abgeleitet – welche Datenpunkte ein Typ führt,",
-        "sagt, was er ist. **Nicht aus dem Namen raten**, den ein Installateur vergeben",
-        "hat.",
+        "Die Anlage meldet je Funktion nur eine Zahl. Was sie bedeutet, ergibt sich aus den",
+        "Datenpunkten, die der Typ führt, nicht aus dem Namen, den der Installateur vergeben hat.",
         "",
     ]
 
@@ -145,7 +150,7 @@ def datenpunkte(db: dict) -> str:
 
     for fct in sorted(ebenen, key=lambda k: int(k)):
         name, _ = FUNKTIONEN.get(fct, ("unbekannt", "–"))
-        zeilen += [f"### fctType {fct} – {name}", ""]
+        zeilen += [f"### {name} (fctType {fct})", f"{{: #funktion-{fct.lstrip('-')}}}", ""]
         je_oid: dict[str, list[str]] = {}
         for schluessel, beschriftung in EBENEN:
             for oid in ebenen[fct].get(schluessel) or []:
@@ -154,7 +159,11 @@ def datenpunkte(db: dict) -> str:
             zeilen += ["Keine Datenpunkte in der Datenbank.", ""]
             continue
         eintraege = [
-            (f"`{oid}`", _entwerten(namen.get(oid, "–")), ", ".join(dict.fromkeys(stufen)))
+            (
+                _oid(oid, db["enums"]),
+                _entwerten(namen.get(oid, "–")),
+                ", ".join(dict.fromkeys(stufen)),
+            )
             for oid, stufen in sorted(je_oid.items(), key=lambda x: _sortierschluessel(x[0]))
         ]
         zeilen += _tabelle(eintraege, ("OID", "Name", "Ebene"))
@@ -166,24 +175,22 @@ def datenpunkte(db: dict) -> str:
 def enums(db: dict) -> str:
     tabellen = db["enums"]
     zeilen = [
+        HINWEIS,
+        "",
         "# Auswahlwerte",
         "",
-        "**Erzeugt aus `device_db.json` – nicht von Hand ändern.**",
-        "Neu erzeugen mit `python tools/build_datenpunkte_doku.py`.",
-        "",
-        f"{len(tabellen)} Auswahltabellen. Sie sind **keine Listen**: Die Zahlen haben",
-        "Lücken, weil nicht jede Anlage jeden Wert kennt. Zusätzlich meldet die Anlage",
-        "im Feld `enum` ihrer Metadaten, welche Werte sie tatsächlich zulässt – erst",
-        "das ergibt die Auswahl, die HeatNexus anbietet.",
-        "",
-        "Weicht ein Text an der echten Anlage nachweislich ab, steht die",
-        "berichtigte Tabelle in `const.ENUMS` und geht der erzeugten vor.",
-        "Derzeit ist das bei keiner nötig.",
+        "Diese Zahlen stehen hinter den Texten der Auswahlfelder und Zustände. Nicht jede",
+        "Anlage kennt jeden Wert; HeatNexus bietet nur an, was die Steuerung zulässt.",
         "",
     ]
     for oid in sorted(tabellen, key=_sortierschluessel):
         werte = tabellen[oid]
-        zeilen += [f"### `{oid}`", ""]
+        name = _entwerten(db["names"].get(oid, ""))
+        zeilen += [
+            f"### {name} (`{oid}`)" if name else f"### `{oid}`",
+            f"{{: #{_kennung(oid)}}}",
+            "",
+        ]
         zeilen += _tabelle(
             [
                 (str(k), _entwerten(str(v)))
