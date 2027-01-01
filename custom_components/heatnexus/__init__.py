@@ -172,6 +172,7 @@ PLATFORMS: list[Platform] = [
     Platform.BUTTON,
     Platform.TIME,
     Platform.DATE,
+    Platform.UPDATE,
 ]
 
 

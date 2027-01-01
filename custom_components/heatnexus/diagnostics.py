@@ -22,6 +22,7 @@ from .automatik.kennzahlen import schwerster, status
 from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .client.gemeinsam import produktkennung
+from .client.lonbridge import LonBridgeClient
 from .client.transport import host_trennen, netzadresse
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
@@ -168,6 +169,8 @@ async def _nachgefragt(coordinator) -> dict[str, Any]:
     client = coordinator.client
     return {
         "geraetezustand": await geraetezustand(client),
+        # Nur über die LON-Bridge: Firmware, Stand des Senders, Zähler und die Geräte am Bus.
+        "lon_bridge": await _lon_bridge(client),
         "moduluhren": await moduluhren(client),
     }
 
@@ -344,6 +347,11 @@ def _modbus(client) -> dict[str, Any] | None:
     """Zustand des Modbus-Wegs; ohne Modbus im Client `None`."""
     zustand = getattr(client, "modbus_zustand", None)
     return zustand() if callable(zustand) else None
+
+
+async def _lon_bridge(client) -> dict[str, Any] | None:
+    """Zustand der LON-Bridge und der Geräte am Bus; an einer Steuerung mit Netzwerk `None`."""
+    return await client.diagnose() if isinstance(client, LonBridgeClient) else None
 
 
 def _stromtarif(client) -> dict[str, Any] | None:

@@ -403,7 +403,7 @@ async def test_ein_stummes_geraet_haelt_die_anderen_nicht_auf(bruecke):
 
     async def fragen(anzahl: int) -> int:
         vorher = sum(z.split()[2:3] == ["17"] for z in server.zeilen)
-        anfragen = (c._bus(17, b"\x0b\x02\x04") for _ in range(anzahl))
+        anfragen = (c._bus_fragen(17, b"\x0b\x02\x04") for _ in range(anzahl))
         ergebnis = await asyncio.gather(*anfragen, return_exceptions=True)
         assert all(isinstance(e, lonbridge.KeineAntwort) for e in ergebnis)
         return sum(z.split()[2:3] == ["17"] for z in server.zeilen) - vorher
@@ -653,6 +653,68 @@ async def test_ein_stummer_wert_beim_ersten_abruf_ist_kein_ausfall(bruecke):
     await c.async_init()
     server.stoerung = lambda *_: "TIMEOUT"
     assert (await c.fetch_all())["oids"]["/1/60/0/0/7/0"]
+
+
+KESSELTEMPERATUR = "/1/60/0/0/7/0"
+
+
+async def test_werte_jetzt_abfragen_liest_am_bus_und_bleibt_stehen(bruecke):
+    """Nach dem Einlesen und währenddessen; der nächste Abruf fällt nicht auf den alten Stand zurück."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    server.bus.kessel[60][4] = bytes.fromhex("1194")
+    assert (await c.fetch_oids([KESSELTEMPERATUR]))[KESSELTEMPERATUR] == "45.00"
+    assert (await c.fetch_all())["oids"][KESSELTEMPERATUR] == "45.00"
+
+    gelesen, weiter = asyncio.Event(), asyncio.Event()
+    urspruenglich = c._apply_metadata
+
+    async def angehalten():
+        gelesen.set()
+        await weiter.wait()
+        return await urspruenglich()
+
+    c._apply_metadata = angehalten
+    einlesen = asyncio.create_task(c.async_init(erzwingen=True))
+    await gelesen.wait()
+    server.bus.kessel[60][4] = bytes.fromhex("1388")
+    jetzt = await c.fetch_oids([KESSELTEMPERATUR])
+    weiter.set()
+    await einlesen
+    assert jetzt[KESSELTEMPERATUR] == "50.00"
+    assert (await c.fetch_all())["oids"][KESSELTEMPERATUR] == "50.00"
+
+
+@pytest.mark.parametrize(
+    ("knoten", "stelle", "falsch"),
+    [
+        pytest.param(60, b"\x0b\x02\x04", lambda a: a[:2] + b"\x05" + a[3:], id="nummer"),
+        pytest.param(
+            15, b"\x21\x04\x03\xbd", lambda a: a[:1] + bytes([a[1] ^ 1]) + a[2:], id="laufnummer"
+        ),
+        pytest.param(15, b"\x21\x04\x03\xbd", lambda a: a[:5] + b"\x01\x83" + a[7:], id="adresse"),
+    ],
+)
+async def test_eine_falsche_antwort_wird_nicht_gemerkt(bruecke, knoten, stelle, falsch):
+    """Das Nachlesen geht wieder an den Bus, statt die verworfene Antwort zu wiederholen."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    echt, gefragt = server.bus.antwort, []
+
+    def antwort(nummer, apdu):
+        roh = echt(nummer, apdu)
+        if nummer != knoten or stelle not in apdu:
+            return roh
+        gefragt.append(apdu)
+        return falsch(roh) if len(gefragt) == 1 else roh
+
+    server.bus.antwort = antwort
+    await c.async_init()
+    assert len(gefragt) == 2
+    assert not c.erkennung_unvollstaendig
 
 
 # Je Modul Messwerte aus einer seiner Infoebenen, danach Werte, die es führt, aber in keiner Ebene nennt.

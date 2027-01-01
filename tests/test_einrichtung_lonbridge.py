@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import patch
 
 from homeassistant.helpers import entity_registry as er
@@ -418,6 +419,48 @@ async def test_eine_gekoppelte_bridge_zieht_an_ihre_neue_adresse_um(hass, eintra
     assert (system["port"], system[CONF_VERBINDUNG]) == (bridge.port, VERBINDUNG_LON)
 
 
+async def test_ein_ersatzgeraet_uebernimmt_den_eintrag(hass, eintrag, bridge):
+    """Anderer Name, anderes Passwort, dieselbe Anlage: kein neuer Eintrag, alle Entitäten bleiben."""
+    # Das erste Neuladen benennt Entitäten ohne Gerätenamen um; hier zählt nur der Austausch.
+    await hass.config_entries.async_reload(eintrag.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    vorher = {
+        e.unique_id: e.entity_id
+        for e in er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
+    }
+    await bridge.beenden()
+    ersatz = Nachbildung(bridge.bus, "anderes-wort")
+    port = await ersatz.starten()
+    fund = await _melden(hass, port, "heatnexus-lon-c3d4")
+    ergebnis = await _koppeln(hass, fund, "anderes-wort")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert ergebnis["reason"] == "adresse_nachgefuehrt"
+    assert hass.config_entries.async_entries(DOMAIN) == [eintrag]
+    system = eintrag.data[CONF_SYSTEMS][0]
+    assert (system["port"], system["password"]) == (port, "anderes-wort")
+    assert eintrag.runtime_data["coordinators"]["127.0.0.1"].last_update_success
+    nachher = er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
+    assert {e.unique_id: e.entity_id for e in nachher} == vorher
+    await ersatz.beenden()
+
+
+async def test_die_diagnose_gelingt_auch_ohne_bridge(hass, eintrag, bridge):
+    from custom_components.heatnexus.diagnostics import async_get_config_entry_diagnostics
+
+    await bridge.beenden()
+    export = await async_get_config_entry_diagnostics(hass, eintrag)
+    assert export["anlagen"]["anlage_1"]["lon_bridge"]["bridge"] == {"fehler": "CannotConnect"}
+
+
+async def test_das_formular_nennt_die_anleitung_zur_bridge(hass, bridge):
+    from custom_components.heatnexus.const import ANLEITUNG_LON_BRIDGE
+
+    ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    assert ablauf["description_placeholders"]["lon_bridge"] == ANLEITUNG_LON_BRIDGE
+    fehler = await _absenden(hass, bridge.port, "falsch")
+    assert fehler["description_placeholders"]["lon_bridge"] == ANLEITUNG_LON_BRIDGE
+
+
 async def test_eine_zweite_bridge_am_selben_bus_ersetzt_die_erste_nicht(hass, eintrag, bridge):
     zweite = Nachbildung(bridge.bus, PASSWORT)
     fund = await _melden(hass, await zweite.starten(), "heatnexus-lon-c3d4")
@@ -425,3 +468,50 @@ async def test_eine_zweite_bridge_am_selben_bus_ersetzt_die_erste_nicht(hass, ei
     assert schritt["errors"] == {"base": "steuerung_bekannt"}
     assert eintrag.data[CONF_SYSTEMS][0]["port"] == bridge.port
     await zweite.beenden()
+
+
+# --- Diagnose und Firmware --------------------------------------------------------------------------
+
+
+async def test_die_diagnose_nennt_bridge_und_geraete_ohne_kennungen(hass, eintrag, bridge):
+    """Der Export landet in Fehlerberichten; Adresse, Passwort, Seriennummern und Namen fehlen."""
+    from custom_components.heatnexus.diagnostics import async_get_config_entry_diagnostics
+
+    export = await async_get_config_entry_diagnostics(hass, eintrag)
+    lon = export["anlagen"]["anlage_1"]["lon_bridge"]
+    assert lon["firmware"] == "0.1.0"
+    assert lon["bridge"] == {"sender": "on", "frames": 12, "crc": 1, "sent": 9, "timeouts": 2}
+    assert {(g["nummer"], g["klasse"]) for g in lon["geraete"]} >= {(60, "1403"), (15, "1c01")}
+    text = json.dumps(export, default=str, ensure_ascii=False).lower()
+    knoten = [z.split() for z in bridge.bus.knoten()]
+    for verboten in ("127.0.0.1", PASSWORT, *(k[1].lower() for k in knoten)):
+        assert verboten not in text
+    assert "kreis" not in json.dumps(lon).lower()
+
+
+@pytest.mark.parametrize(("neueste", "zustand"), [("0.2.0", "on"), ("0.1.0", "off")])
+async def test_eine_neuere_firmware_erscheint_als_update(
+    hass, bridge, monkeypatch, neueste, zustand
+):
+    from custom_components.heatnexus import update, verwaiste
+
+    monkeypatch.setattr(update, "FIRMWARE_LON_BRIDGE", neueste)
+    neu = await _einrichten(hass, bridge.port)
+    coordinators = neu.runtime_data["coordinators"]
+    kennung = update.kennung(coordinators["127.0.0.1"])
+    entity_id = er.async_get(hass).async_get_entity_id("update", DOMAIN, kennung)
+    anzeige = hass.states.get(entity_id)
+    assert anzeige.state == zustand
+    assert anzeige.attributes["installed_version"] == "0.1.0"
+    assert anzeige.attributes["supported_features"] == 0
+    assert kennung in verwaiste.bekannte_kennungen(neu, coordinators)
+    await hass.config_entries.async_unload(neu.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_ohne_veroeffentlichte_firmware_gibt_es_keine_update_entitaet(hass, eintrag):
+    from custom_components.heatnexus.entity import steuerung_info
+
+    assert hass.states.async_entity_ids("update") == []
+    info = steuerung_info(eintrag.runtime_data["coordinators"]["127.0.0.1"])
+    assert (info["model"], info["sw_version"]) == ("LON-Bridge", "0.1.0")

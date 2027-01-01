@@ -126,11 +126,6 @@ def ohne_laufnummer(apdu: bytes) -> bytes:
     return apdu[:1] + apdu[2:] if apdu[:1] == bytes((EBUS,)) else apdu
 
 
-def mit_laufnummer(apdu: bytes, anfrage: bytes) -> bytes:
-    """Eine gemerkte Antwort mit der Zählnummer dieser Anfrage."""
-    return apdu[:1] + anfrage[1:2] + apdu[1:] if apdu[:1] == bytes((EBUS,)) else apdu
-
-
 def nur_lesend(apdu: bytes) -> bool:
     """Ob ein Rahmen zu den erlaubten Leseanfragen gehört; alles andere geht nie hinaus."""
     if apdu[:2] == bytes((DAP, DAP_LESEN)):

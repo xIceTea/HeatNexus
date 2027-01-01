@@ -458,6 +458,9 @@ class Nachbildung:
             self._schreiben(schreiber, *(zeilen if self.sender_an else [f"ERR {self.sperrgrund}"]))
         elif art == "Q":
             self._frage(schreiber, *teile)
+        elif art == "STAT":
+            sender = "on" if self.sender_an else "off"
+            self._schreiben(schreiber, f"S sender={sender} frames=12 crc=1 sent=9 timeouts=2")
         else:
             self._schreiben(schreiber, "OK")
 

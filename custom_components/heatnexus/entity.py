@@ -221,6 +221,12 @@ def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
     return f"{fassung} ({', '.join(teile)})" if teile else fassung
 
 
+def bridge_fassung(coordinator: Any) -> str | None:
+    """Firmware der LON-Bridge aus ihrer Begrüßung; ohne Bridge oder vor der ersten Verbindung `None`."""
+    fassung = getattr(getattr(coordinator.client, "bridge", None), "fassung", None)
+    return fassung if isinstance(fassung, str) and fassung else None
+
+
 def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """Modell und Firmwarestand der Steuerung für ihre Geräteseite.
 
@@ -238,6 +244,8 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
             info["model_id"] = geraet
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
+    if fassung := bridge_fassung(coordinator):
+        info |= {"model": "LON-Bridge", "sw_version": fassung}
     # Die Steuerung bringt eine eigene Weboberfläche mit, eine LON-Bridge nicht. Der Verweis
     # führt von der Geräteseite dorthin.
     host = (getattr(coordinator, "host", "") or "").strip()
