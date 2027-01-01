@@ -381,6 +381,7 @@ class LonBridgeClient(WindhagerHttpClient):
         self._ebenen_je_funktion: dict[str, dict[int, int]] = {}
         # Plätze ohne Antwort: im laufenden Einlesen und je Platz die Läufe in Folge.
         self._platz_stumm: set[str] = set()
+        self._platz_fehlt: dict[tuple[str, int], set[int]] = {}
         self._stumme_laeufe: dict[str, int] = {}
         self._strukturart: dict[str, int] = {}
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
@@ -556,6 +557,7 @@ class LonBridgeClient(WindhagerHttpClient):
     async def async_init(self, erzwingen: bool = False) -> None:
         """Einlesen und merken, welche Plätze der Ebenen dabei ohne Antwort blieben."""
         self._platz_stumm = set()
+        self._platz_fehlt = {}
         await super().async_init(erzwingen)
         # Was das Nachlesen gefunden hat, steht in `oids` und fehlt nicht mehr.
         offen = self._platz_stumm - (self.oids or set())
@@ -567,6 +569,13 @@ class LonBridgeClient(WindhagerHttpClient):
         return super().erkennung_unvollstaendig or any(
             laeufe < LUECKE_LAEUFE for laeufe in self._stumme_laeufe.values()
         )
+
+    def _kurze_ebene(
+        self, prefix: str, menu_id: str, items: list, erwartet: int, schluessel: str
+    ) -> None:
+        """Was das Gerät ausdrücklich nicht kennt, fehlt der Ebene nicht."""
+        fehlt = self._platz_fehlt.get((prefix, int(menu_id)), ())
+        super()._kurze_ebene(prefix, menu_id, items, erwartet - len(fehlt), schluessel)
 
     def _platzname(self, praefix: str, knoten: int, ebene: int, platz: int) -> str:
         """Die OID eines Kesselpunkts; bei einem Modul nennt sie erst die Antwort."""
@@ -603,6 +612,7 @@ class LonBridgeClient(WindhagerHttpClient):
                 saetze.append(_ohne_inhalt(satz))
             except lon_apdu.NichtVorhanden:
                 saetze.append({})
+                self._platz_fehlt.setdefault((praefix, ebene), set()).add(platz)
             except (lon_apdu.LonFehler, KeineAntwort) as fehler:
                 stumm = fehler if isinstance(fehler, KeineAntwort) else KeineAntwort(str(fehler))
                 saetze.append({})

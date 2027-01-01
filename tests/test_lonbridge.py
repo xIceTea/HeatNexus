@@ -436,6 +436,20 @@ async def test_unbekannte_nummern_nehmen_keine_anderen_mit(bruecke):
     assert {"/".join(s["OID"].split("/")[4:6]) for s in saetze} == erwartet
 
 
+async def test_unbekannte_werte_loesen_kein_nachlesen_aus(bruecke):
+    """Kennt ein Kessel eine ganze Ebene nicht, liest HeatNexus nicht jede Adresse einzeln nach."""
+    from custom_components.heatnexus.client import lon_apdu
+
+    server, client = bruecke
+    for gnmn in lon_apdu.dap_ebenen("1403")[160]:
+        for nummer in lon_apdu.dap_punkt("1403", gnmn).quellen:
+            server.bus.kessel[60].pop(nummer, None)
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    assert "/1/60/0" not in c._menue_luecken
+
+
 async def test_ein_platz_ohne_antwort_ist_eine_luecke(bruecke):
     """Schweigt er dauerhaft, gilt er nach drei Läufen als nicht vorhanden."""
     server, client = bruecke
