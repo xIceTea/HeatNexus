@@ -17,6 +17,14 @@ typedef struct {
     char probe_ssid[33];
 } wlan_stand;
 
+enum { WLAN_NETZE_MAX = 20 };
+
+typedef struct {
+    char ssid[33];
+    int signal;
+    bool offen;                  /* ohne Passwort */
+} wlan_netz;
+
 void wlan_starten(void);
 wlan_stand wlan_lesen(void);
 
@@ -28,4 +36,4 @@ bool wlan_probieren(const char *ssid, const char *passwort);
 const char *wlan_eigene_adresse(void);
 
 /* Netze in Reichweite, stärkstes zuerst, ohne Doppelte; zurück kommt die Anzahl. */
-size_t wlan_suchen(char (*ssid)[33], size_t max);
+size_t wlan_suchen(wlan_netz netze[WLAN_NETZE_MAX]);

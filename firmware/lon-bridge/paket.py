@@ -77,7 +77,7 @@ def packen(aus: Path, baue: dict[str, Path], fassung: str, stand: str) -> list[s
             "name": f"HeatNexus LON-Bridge ({GERAETE[ziel]})",
             "version": fassung,
             "new_install_prompt_erase": True,
-            "new_install_improv_wait_time": 0,
+            "new_install_improv_wait_time": 15,
             "builds": [{"chipFamily": "ESP32", "parts": teile}],
         }
         fertig[f"manifest-{ziel}.json"] = _json(manifest)

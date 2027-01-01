@@ -8,6 +8,7 @@
 #include "leuchte.h"
 #include "pruefkessel.h"
 #include "server.h"
+#include "usb.h"
 #include "vermittlung.h"
 #include "webseite.h"
 #include "wlan.h"
@@ -73,6 +74,7 @@ void app_main(void)
     einstellungen_starten();
     vermittlung_starten();
     wlan_starten();
+    usb_starten(); /* früh, denn der Browser wartet beim Öffnen nur kurz auf eine Antwort */
     server_starten();
     webseite_starten();
     if (BEDIENUNG) {

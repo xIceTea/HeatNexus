@@ -1081,6 +1081,100 @@ def test_die_leuchte_zeigt_was_los_ist():
     b.t_freigeben(leuchte)
 
 
+# --- WLAN über USB (Improv Serial) ---------------------------------------------------------------
+
+
+class _Auftrag(c.Structure):
+    _fields_ = (("befehl", c.c_uint8), ("ssid", c.c_char * 33), ("passwort", c.c_char * 65))
+
+
+NICHTS, AUFTRAG, KAPUTT = range(3)
+
+
+def _improv(art: int, daten: bytes) -> bytes:
+    paket = b"IMPROV\x01" + bytes((art, len(daten))) + daten
+    return paket + bytes((sum(paket) & 0xFF,))
+
+
+def _wlan(ssid: bytes, passwort: bytes) -> bytes:
+    inhalt = bytes((len(ssid),)) + ssid + bytes((len(passwort),)) + passwort
+    return _improv(3, bytes((1, len(inhalt))) + inhalt)
+
+
+def _improv_lesen(strom: bytes) -> list[tuple]:
+    b, a = kern(), _Auftrag()
+    i, aus = b.t_improv(), []
+    for byte in strom:
+        befund = b.t_improv_lesen(i, byte, c.byref(a))
+        if befund == AUFTRAG:
+            aus.append((a.befehl, a.ssid, a.passwort))
+        elif befund == KAPUTT:
+            aus.append(("kaputt",))
+    b.t_freigeben(i)
+    return aus
+
+
+def test_wlan_ueber_usb():
+    assert _improv_lesen(_wlan(b"MyWirelessAP", b"mysecurepassword")) == [
+        (1, b"MyWirelessAP", b"mysecurepassword")
+    ]
+    assert _improv_lesen(_wlan("Küche".encode(), b"")) == [(1, "Küche".encode(), b"")]
+    assert _improv_lesen(_wlan(b"s" * 32, b"p" * 64)) == [(1, b"s" * 32, b"p" * 64)]
+    frage = _improv(3, b"\x02\x00")
+    assert _improv_lesen(b"Text IMPIMPROV" + frage + b"\n" + frage) == [(2, b"", b"")] * 2
+
+
+@pytest.mark.parametrize(
+    "paket",
+    [
+        _wlan(b"s" * 33, b"12345678"),
+        _wlan(b"s", b"p" * 65),
+        _wlan(b"a\0b", b"12345678"),
+        _improv(3, b"\x01\x03\x05ab"),
+        _improv(3, b"\x01\x00"),
+        _improv(3, b"\x01\x04\x01a\x00x"),
+        _improv(3, b"\x02\x01"),
+        _improv(3, b""),
+        _improv(4, b"\x02\x00"),
+        _improv(3, b"\x02\x00")[:-1] + b"\x00",
+    ],
+)
+def test_ungueltiges_paket_am_usb(paket):
+    assert _improv_lesen(paket + _improv(3, b"\x03\x00")) == [("kaputt",), (3, b"", b"")]
+
+
+def test_abgerissenes_paket_am_usb():
+    b, a = kern(), _Auftrag()
+    i, frage = b.t_improv(), _improv(3, b"\x02\x00")
+    for byte in frage[:8]:
+        assert b.t_improv_lesen(i, byte, c.byref(a)) == NICHTS
+    b.t_improv_pause(i)
+    assert [b.t_improv_lesen(i, byte, c.byref(a)) for byte in frage][-1] == AUFTRAG
+    b.t_freigeben(i)
+
+
+def test_unsinn_am_usb():
+    wuerfel = random.Random(2)
+    for _ in range(3000):
+        _improv_lesen(b"IMPROV\x01\x03" + wuerfel.randbytes(wuerfel.randrange(300)))
+
+
+def test_antworten_am_usb():
+    b, aus = kern(), c.create_string_buffer(267)
+
+    def ergebnis(*texte: bytes) -> bytes:
+        feld = (c.c_char_p * max(1, len(texte)))(*texte)
+        n = b.t_improv_ergebnis(aus, 4, feld, len(texte))
+        return aus.raw[:n]
+
+    n = b.t_improv_paket(aus, 1, b"\x02", 1)
+    assert aus.raw[:n] == b"\n" + _improv(1, b"\x02") + b"\n"
+    assert ergebnis() == b"\n" + _improv(4, b"\x04\x00") + b"\n"
+    assert ergebnis(b"Haus", b"-60") == b"\n" + _improv(4, b"\x04\x09\x04Haus\x03-60") + b"\n"
+    assert ergebnis(b"x" * 252) == b"\n" + _improv(4, b"\x04\xfd\xfc" + b"x" * 252) + b"\n"
+    assert ergebnis(b"kurz", b"x" * 252) == b"\n" + _improv(4, b"\x04\x05\x04kurz") + b"\n"
+
+
 # --- Diagnose ----------------------------------------------------------------------------------
 
 GEHEIM = bytes.fromhex("A1B2C3D4E5F6")

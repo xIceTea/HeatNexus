@@ -65,9 +65,9 @@ bool wlan_probieren(const char *ssid, const char *passwort)
     return true;
 }
 
-size_t wlan_suchen(char (*ssid)[33], size_t max)
+size_t wlan_suchen(wlan_netz netze[WLAN_NETZE_MAX])
 {
-    strcpy(ssid[0], "Emulator");
+    netze[0] = (wlan_netz){.ssid = "Emulator", .signal = -60};
     return 1;
 }
 

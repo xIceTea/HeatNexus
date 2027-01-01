@@ -17,6 +17,7 @@ _spec = importlib.util.spec_from_file_location("lon_paket", ORT)
 paket = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(paket)
 
+USB = (ORT.parent / "main" / "usb.c").read_text("utf-8")
 ORTE = {"0x1000": "b.bin", "0x8000": "p.bin", "0xe000": "o.bin", "0x10000": "f.bin"}
 
 
@@ -52,7 +53,8 @@ def test_manifest_und_pruefsummen(tmp_path, baue):
     for ziel in baue:
         manifest = json.loads((aus / f"manifest-{ziel}.json").read_text("utf-8"))
         assert (manifest["version"], manifest["new_install_prompt_erase"]) == ("0.1.0", True)
-        assert manifest["new_install_improv_wait_time"] == 0
+        assert manifest["new_install_improv_wait_time"] > 0
+        assert f'"{manifest["name"]}"' in USB, "Die Firmware meldet sich unter demselben Namen"
         (bau,) = manifest["builds"]
         assert bau["chipFamily"] == "ESP32"
         assert [t["offset"] for t in bau["parts"]] == [0x1000, 0x8000, 0xE000, 0x10000]

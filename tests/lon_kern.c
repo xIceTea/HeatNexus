@@ -3,6 +3,7 @@
 
 #include "digest.h"
 #include "dns.h"
+#include "improv.h"
 #include "leuchte.h"
 #include "lon_protokoll.h"
 #include "lon_schwaerzen.h"
@@ -88,6 +89,14 @@ OFFEN unsigned t_netz_abbrueche(netz *n) { return n->abbrueche; }
 OFFEN lon_schwaerzung *t_schwaerzung(void) { return calloc(1, sizeof(lon_schwaerzung)); }
 OFFEN void t_schwaerzen(lon_schwaerzung *s, uint8_t *r, size_t n) { lon_schwaerzen(s, r, n); }
 OFFEN size_t t_dns(const uint8_t *f, size_t n, const uint8_t *adresse, uint8_t *aus) { return dns_antwort(f, n, adresse, aus); }
+OFFEN improv *t_improv(void) { return calloc(1, sizeof(improv)); }
+OFFEN int t_improv_lesen(improv *i, uint8_t byte, improv_auftrag *a) { return improv_lesen(i, byte, a); }
+OFFEN void t_improv_pause(improv *i) { improv_pause(i); }
+OFFEN size_t t_improv_paket(uint8_t *aus, int art, const uint8_t *d, size_t n) { return improv_paket(aus, art, d, n); }
+OFFEN size_t t_improv_ergebnis(uint8_t *aus, uint8_t befehl, const char *const *texte, size_t n)
+{
+    return improv_ergebnis(aus, befehl, texte, n);
+}
 OFFEN leuchte *t_leuchte(void) { return calloc(1, sizeof(leuchte)); }
 OFFEN bool t_leuchte_takt(leuchte *l, uint32_t j, bool verbunden, bool einrichten, bool stoerung)
 {

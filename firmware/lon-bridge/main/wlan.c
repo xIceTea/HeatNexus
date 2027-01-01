@@ -22,7 +22,7 @@ enum { TAKT_MS = 500, SUCHVERSUCHE = 4, SUCHPAUSE_MS = 700 };
 
 static wlan_stand s_stand;
 static netz s_netz;
-static SemaphoreHandle_t s_schutz;
+static SemaphoreHandle_t s_schutz, s_suche;
 static char s_eigene[16], s_probe_passwort[65];
 
 static bool eigenes_netz(bool an)
@@ -147,7 +147,8 @@ void wlan_starten(void)
     bool eingerichtet = einstellungen_wlan(ssid, passwort);
     netz_beginnen(&s_netz, leitung_uhr(), eingerichtet);
     s_schutz = xSemaphoreCreateMutex();
-    assert(s_schutz);
+    s_suche = xSemaphoreCreateMutex();
+    assert(s_schutz && s_suche);
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
@@ -216,11 +217,13 @@ wlan_stand wlan_lesen(void)
     return s;
 }
 
-size_t wlan_suchen(char (*ssid)[33], size_t max)
+size_t wlan_suchen(wlan_netz netze[WLAN_NETZE_MAX])
 {
-    static wifi_ap_record_t gefunden[20];
-    uint16_t anzahl = sizeof gefunden / sizeof gefunden[0];
+    static wifi_ap_record_t gefunden[WLAN_NETZE_MAX];
+    uint16_t anzahl = WLAN_NETZE_MAX;
     size_t n = 0;
+    /* Webseite und USB-Anschluss können gleichzeitig suchen. */
+    xSemaphoreTake(s_suche, portMAX_DELAY);
     esp_err_t e = esp_wifi_scan_start(NULL, true);
     /* Während einer Anmeldung lehnt der Treiber die Suche ab. */
     for (int i = 1; e != ESP_OK && i < SUCHVERSUCHE; i++) {
@@ -228,17 +231,20 @@ size_t wlan_suchen(char (*ssid)[33], size_t max)
         e = esp_wifi_scan_start(NULL, true);
     }
     if (e != ESP_OK || esp_wifi_scan_get_ap_records(&anzahl, gefunden) != ESP_OK) {
-        return 0;
+        anzahl = 0;
     }
-    for (size_t i = 0; i < anzahl && n < max; i++) {
+    for (size_t i = 0; i < anzahl; i++) {
         const char *name = (const char *)gefunden[i].ssid;
         bool neu = name[0] != 0;
         for (size_t k = 0; k < n; k++) {
-            neu = neu && strcmp(ssid[k], name) != 0;
+            neu = neu && strcmp(netze[k].ssid, name) != 0;
         }
         if (neu) {
-            strlcpy(ssid[n++], name, 33);
+            strlcpy(netze[n].ssid, name, sizeof netze[n].ssid);
+            netze[n].signal = gefunden[i].rssi;
+            netze[n++].offen = gefunden[i].authmode == WIFI_AUTH_OPEN;
         }
     }
+    xSemaphoreGive(s_suche);
     return n;
 }

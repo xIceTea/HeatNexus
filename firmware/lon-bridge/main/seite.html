@@ -70,9 +70,9 @@ label{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}la
 <section><h2 data-t="sender"></h2><p id="lage"></p><button id="schalter" class="haupt"></button></section>
 <section><h2 data-t="zustand"></h2><dl id="werte"></dl><p id="hinweis" hidden></p></section>
 <section><h2 data-t="geraete"></h2><dl id="geraete"></dl><button id="suchen" data-t="suchen"></button></section>
-<section><h2 data-t="wlan"></h2><p id="wlanlage" role="status"></p>
+<section id="wlankarte"><h2 data-t="wlan"></h2><p id="wlanlage" role="status"></p>
 <form id="wlan"><input name="ssid" list="netze" maxlength="32" required autocomplete="off" data-p="netz"><datalist id="netze"></datalist>
-<input name="passwort" type="password" maxlength="64" autocomplete="off" data-p="schluessel"><button data-t="verbinden"></button></form></section>
+<input name="passwort" type="password" maxlength="64" autocomplete="off" data-p="schluessel"><button id="verbinden" data-t="verbinden"></button></form></section>
 <section><h2 data-t="passwort"></h2><p data-t="passworttext"></p>
 <form id="zugang"><input name="neu" type="password" minlength="12" maxlength="63" pattern="[ -~]+" required autocomplete="new-password" data-p="neues">
 <input name="nochmal" type="password" maxlength="63" required autocomplete="new-password" data-p="nochmal"><button data-t="aendern"></button></form></section>
@@ -162,6 +162,8 @@ const auffrischen=async()=>zeigen(await(await rufen("/api/stand")).json());
 let seit=0;
 function zeigen(s){
   if(s.laeuft<seit)melden("");
+  /* Ohne WLAN steht dessen Einrichtung oben, bis die Seite neu lädt. */
+  if(!seit&&!s.wlan.eingerichtet)$("meldung").after($("wlankarte"));
   seit=s.laeuft;
   ein=s.sender!=="aus"&&s.sender!=="belegt"&&s.sender!=="stoerung";
   const zeit=s.wartet>90?Math.ceil(s.wartet/60)+" min":s.wartet+" s";
@@ -169,7 +171,8 @@ function zeigen(s){
   $("lage").style.setProperty("--ton",`var(--${TON[s.sender]||"leise"})`);
   $("name").dataset.ganz=s.name;
   $("name").textContent="LON-Bridge "+s.name.slice(-4);
-  $("schalter").textContent=ein?t.aus:t.ein;$("schalter").classList.toggle("haupt",!ein);
+  $("schalter").textContent=ein?t.aus:t.ein;$("schalter").classList.toggle("haupt",!ein&&s.wlan.eingerichtet);
+  $("verbinden").classList.toggle("haupt",!s.wlan.eingerichtet);
   const zeilen=[["heatnexus",s.heatnexus?t.verbunden:t.getrennt],["rahmen",s.rahmen],["fehler",s.fehler],["gesendet",s.gesendet],
     ["fristen",s.fristen],["signal",s.wlan.verbunden&&s.signal?s.signal+" dBm":"–"],["laeuft",dauer(s.laeuft)],["start",t["s_"+s.neustart]],["fassung",s.fassung]];
   liste("werte",zeilen.map(([n,w])=>[t[n],w]));

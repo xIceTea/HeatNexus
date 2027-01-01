@@ -15,12 +15,14 @@ import http.client
 import json
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -56,13 +58,20 @@ class Bridge:
         qemu = shutil.which("qemu-system-xtensa") or "qemu-system-xtensa"
         # Neustarts beenden QEMU, denn ein Warmstart ließe dort einen Zeitgeber anstehen.
         befehl = [qemu, "-M", "esp32", "-m", "4M", "-nographic", "-monitor", "none", "-no-reboot"]
-        befehl += ["-serial", f"file:{(self.ordner / 'ausgabe.txt').as_posix()}"]
+        # QEMU gibt nur etwas aus, solange jemand am Anschluss lauscht.
+        lauscher = socket.create_server(("127.0.0.1", 0))
+        lauscher.settimeout(20)
+        datei = (self.ordner / "ausgabe.txt").as_posix()
+        anschluss = f"socket,id=usb,host=127.0.0.1,port={lauscher.getsockname()[1]}"
+        befehl += ["-chardev", f"{anschluss},logfile={datei}", "-serial", "chardev:usb"]
         befehl += ["-drive", f"file={self.flash.as_posix()},if=mtd,format=raw"]
         befehl += ["-global", "driver=timer.esp32.timg,property=wdt_disable,value=true"]
         befehl += ["-nic", f"user,model=open_eth,{weiter}"]
         self.prozess = subprocess.Popen(
             befehl, stdin=subprocess.DEVNULL, stdout=self.protokoll, stderr=subprocess.STDOUT
         )
+        with lauscher:
+            self.usb = Usb(lauscher.accept()[0])
         self.passwort = self.warten_auf(r"Bereit, Passwort: (\w+)")
 
     def ausgabe(self) -> str:
@@ -95,6 +104,7 @@ class Bridge:
             print(self.ausgabe()[:4000], "\n[…]\n", self.ausgabe()[-4000:], "\n", self.qemu())
         self.prozess.kill()
         self.prozess.wait()
+        self.usb.fd.close()
         self.protokoll.close()
 
     def anmelden(self, passwort: str | None = None) -> tuple[Leitung, str]:
@@ -161,6 +171,50 @@ class Bridge:
         werte = {"username": name, "realm": felder["realm"], "nonce": felder["nonce"], "uri": pfad}
         werte |= {"cnonce": "abc", "response": antwort}
         return "Digest qop=auth, nc=00000001, " + ", ".join(f'{k}="{w}"' for k, w in werte.items())
+
+
+class Usb:
+    """Der Browser am USB-Anschluss; liest Improv-Pakete zwischen den Meldungen."""
+
+    def __init__(self, fd: socket.socket) -> None:
+        """Ab der Verbindung alles mitlesen, sonst staut sich die Ausgabe."""
+        self.fd = fd
+        self.rest = b""
+        self.neues: queue.Queue[bytes] = queue.Queue()
+        threading.Thread(target=self._mitlesen, daemon=True).start()
+
+    def _mitlesen(self) -> None:
+        with contextlib.suppress(OSError):
+            while stueck := self.fd.recv(4096):
+                self.neues.put(stueck)
+
+    def senden(self, befehl: int, inhalt: bytes = b"", summe: int = 0) -> None:
+        paket = b"IMPROV\x01\x03" + bytes((len(inhalt) + 2, befehl, len(inhalt))) + inhalt
+        self.fd.sendall(paket + bytes(((sum(paket) + summe) & 0xFF,)) + b"\n")
+
+    def wlan(self, ssid: str, passwort: str) -> None:
+        teile = (ssid.encode(), passwort.encode())
+        self.senden(1, b"".join(bytes((len(x),)) + x for x in teile))
+
+    def paket(self) -> tuple[int, bytes]:
+        """Art und Daten des nächsten Pakets; es beginnt immer am Zeilenanfang."""
+        while True:
+            i = self.rest.find(b"\nIMPROV\x01")
+            if i >= 0 and len(self.rest) >= i + 10 and len(self.rest) >= i + 11 + self.rest[i + 9]:
+                n = self.rest[i + 9]
+                paket, self.rest = self.rest[i + 1 : i + 11 + n], self.rest[i + 11 + n :]
+                assert sum(paket[:-1]) & 0xFF == paket[-1], paket
+                return paket[7], paket[9:-1]
+            self.rest += self.neues.get(timeout=20)
+
+    def texte(self, befehl: int) -> list[str]:
+        art, daten = self.paket()
+        assert (art, daten[0], daten[1]) == (4, befehl, len(daten) - 2), (art, daten)
+        texte, i = [], 2
+        while i < len(daten):
+            texte.append(daten[i + 1 : i + 1 + daten[i]].decode())
+            i += 1 + daten[i]
+        return texte
 
 
 class Leitung:
@@ -370,6 +424,59 @@ def einrichten(bau: Path, ordner: Path) -> None:
         b.beenden()
 
 
+def am_usb(bau: Path, ordner: Path) -> None:
+    """WLAN über den USB-Anschluss einrichten, wie es der Browser nach dem Aufspielen tut."""
+    stand, fehler = 1, 2
+    b = Bridge(bau, ordner)
+    try:
+        usb = b.usb
+        usb.fd.sendall(b"Unsinn\nIMPROV\x01\x03")
+        time.sleep(1)  # Ein abgerissenes Paket gilt nach kurzer Stille nicht mehr.
+        usb.senden(2)
+        assert usb.paket() == (stand, b"\x02")
+        usb.senden(3)
+        name, fassung, chip, geraet = usb.texte(3)
+        assert name.startswith("HeatNexus LON-Bridge (")
+        assert (fassung, chip) == (b.stand()["fassung"], "ESP32")
+        assert geraet == f"heatnexus-lon-qemu, User: admin, Password: {b.passwort}"
+        usb.senden(4)
+        assert usb.texte(4) == ["Emulator", "-60", "YES"]
+        assert usb.texte(4) == []
+        usb.senden(7)
+        assert usb.paket() == (fehler, b"\x02")
+        usb.senden(2, summe=1)
+        assert usb.paket() == (fehler, b"\x01")
+        usb.wlan("Emulator", "kurz")
+        assert usb.paket() == (fehler, b"\x03")
+        for ssid, passwort in (("Nirgends", "richtig1"), ("Emulator", "falsch12")):
+            usb.wlan(ssid, passwort)
+            erwartet = [(fehler, b"\0"), (stand, b"\x03"), (stand, b"\x02"), (fehler, b"\x03")]
+            assert [usb.paket() for _ in erwartet] == erwartet
+        assert b.stand()["wlan"]["eingerichtet"] is False
+        usb.wlan("Emulator", "richtig12")
+        erwartet = [(fehler, b"\0"), (stand, b"\x03"), (stand, b"\x04")]
+        assert [usb.paket() for _ in erwartet] == erwartet
+        ort = f"http://{b.stand()['adresse']}/"
+        assert usb.texte(1) == [ort]
+        assert b.stand()["wlan"]["name"] == "Emulator"
+        usb.senden(2)
+        assert usb.paket() == (stand, b"\x04")
+        assert usb.texte(2) == [ort]
+        # Die Webseite stört die Antworten am Anschluss nicht.
+        for _ in range(20):
+            usb.senden(3)
+            assert b.rufen("/api/stand")[0] == 200
+            assert usb.texte(3)[3] == geraet
+        # Nach dem Neustart gilt das gespeicherte WLAN sofort als eingerichtet.
+        assert b.rufen("/api/neustart", b"")[0] == 200
+        b.neu_gestartet()
+        b.usb.senden(2)
+        assert b.usb.paket() == (stand, b"\x04")
+        assert b.usb.texte(2) == [ort]
+    finally:
+        b.beenden()
+
+
 def strom_weg(bau: Path, ordner: Path) -> None:
     """Der Strom fällt mitten im Update aus: Danach läuft die alte Firmware und nimmt die neue an."""
     b = Bridge(bau, ordner)
@@ -495,7 +602,7 @@ def main() -> int:
     bau = Path(sys.argv[1]).resolve()
     with tempfile.TemporaryDirectory() as ordner, ThreadPoolExecutor() as nebeneinander:
         laeufe = []
-        for pruefung in (erster_start, einrichten, strom_weg, gedraenge, am_bus):
+        for pruefung in (erster_start, einrichten, am_usb, strom_weg, gedraenge, am_bus):
             eigener = Path(ordner) / pruefung.__name__
             eigener.mkdir()
             laeufe.append((pruefung.__name__, nebeneinander.submit(pruefung, bau, eigener)))

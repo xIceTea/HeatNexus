@@ -24,7 +24,7 @@
 #define BENUTZER "admin"
 #define BEREICH "HeatNexus LON-Bridge"
 
-enum { KOPF_MAX = 700, JSON_MAX = 1024, STUECK = 1024, NETZE = 20, NEUSTART_US = 1500000,
+enum { KOPF_MAX = 700, JSON_MAX = 1024, STUECK = 1024, NEUSTART_US = 1500000,
        EMPFANG_MS = 300000, REST_MS = 20000 };
 
 static const char *TAG = "webseite";
@@ -207,11 +207,11 @@ static esp_err_t stand(httpd_req_t *r)
 
 static esp_err_t netze(httpd_req_t *r)
 {
-    static char ssid[NETZE][33];
-    size_t n = wlan_suchen(ssid, NETZE);
+    static wlan_netz gefunden[WLAN_NETZE_MAX];
+    size_t n = wlan_suchen(gefunden);
     cJSON *j = cJSON_CreateArray();
     for (size_t i = 0; i < n; i++) {
-        cJSON_AddItemToArray(j, cJSON_CreateString(ssid[i]));
+        cJSON_AddItemToArray(j, cJSON_CreateString(gefunden[i].ssid));
     }
     return json_senden(r, j);
 }

@@ -6,14 +6,16 @@ Firmware für einen ESP32 mit RS-485-Baustein. Sie liest am LON-Bus einer Heizun
 
 | Ordner | Inhalt |
 |---|---|
-| `components/kern` | Rahmen, Ablauf am Bus, Zeilenprotokoll und Anmeldung, ohne Hardware; geprüft durch `tests/test_lon_kern.py` |
-| `main` | Bustreiber, WLAN, TCP-Server, Webseite, Diagnose, Sicherung, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
+| `components/kern` | Rahmen, Ablauf am Bus, Zeilenprotokoll, Anmeldung und Improv Serial, ohne Hardware; geprüft durch `tests/test_lon_kern.py` |
+| `main` | Bustreiber, WLAN, Einrichten über USB, TCP-Server, Webseite, Diagnose, Sicherung, Update; den Bustreiber prüft `tests/test_lon_leitung.py` |
 
 An manchen Anlagen läuft der LON-Bus mit 78 kbit/s. Die Bridge erkennt das und hört dort nur mit, sie sendet nicht.
 
 ## Bedienen
 
-Ohne WLAN-Daten öffnet die Bridge ein eigenes WLAN. Name und Passwort gibt sie beim Start am USB-Anschluss aus. Neue WLAN-Daten probiert sie zuerst und speichert sie nur, wenn die Verbindung gelingt; sonst nennt die Webseite den Grund.
+Nach dem Aufspielen im Browser lässt sich das WLAN im selben Fenster eintragen, über USB nach [Improv Serial](https://www.improv-wifi.com/serial/). Das Fenster zeigt auch Name, Benutzer und Passwort der Bridge.
+
+Ohne WLAN-Daten öffnet die Bridge zusätzlich ein eigenes WLAN. Name und Passwort gibt sie beim Start am USB-Anschluss aus. Neue WLAN-Daten probiert sie zuerst und speichert sie nur, wenn die Verbindung gelingt; sonst nennt die Webseite den Grund.
 
 | Auf der Webseite | Wirkung |
 |---|---|
