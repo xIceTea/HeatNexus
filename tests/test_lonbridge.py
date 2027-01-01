@@ -800,6 +800,11 @@ def _vom_adressraum(oid: str | None) -> bool:
     return str(oid).split("/")[3:4] == ["32"]
 
 
+def _mit_alarmcode(beschreibungen: dict, knoten: str) -> bool:
+    adressen = [str(d.get("oid")) for d in beschreibungen.values()]
+    return any(o.startswith(f"/1/{knoten}/") and o.endswith("/2/0/0") for o in adressen)
+
+
 async def _einlesen(client) -> tuple[dict, dict]:
     await client.async_init_basic()
     await client.async_init()
@@ -831,6 +836,7 @@ async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bri
         await lon.close()
         await server.beenden()
 
+    # Ohne `2/0` Alarmcode meldet ein Gerät am Bus keine Störung.
     # Der LON-Adressraum fehlt über die Bridge, ebenso die `39/112` MAC-Adresse eines Kessels mit Netzwerk.
     soll = {
         k: d
@@ -838,6 +844,7 @@ async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bri
         if "-nv-" not in k
         and not _vom_adressraum(d.get("oid"))
         and not str(d.get("oid")).endswith("/39/112/0")
+        and not ("-fe01" in k and not _mit_alarmcode(soll, d["node_id"]))
     }
     assert (ist.keys() - soll.keys(), soll.keys() - ist.keys()) == (set(), set())
     anders = [

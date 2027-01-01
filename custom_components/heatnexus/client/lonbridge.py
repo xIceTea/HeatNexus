@@ -438,6 +438,12 @@ class LonBridgeClient(WindhagerHttpClient):
 
     # --- Die zwei Stellen des Transports ------------------------------------------------------
 
+    def _meldungssensoren_anlegen(self, node_id, device_id: str, primaer: tuple) -> None:
+        """Nur wo es einen `2/0` Alarmcode gibt; am Bus meldet sonst nichts eine Störung."""
+        adressen = (str(d.get("oid")) for d in self.devices)
+        if any(a.startswith(f"{device_id}/") and a.endswith("/2/0/0") for a in adressen):
+            super()._meldungssensoren_anlegen(node_id, device_id, primaer)
+
     async def _get(self, url: str, semaphore=None, frist: float | None = None):
         """Einen REST-Pfad vom Bus beantworten; ohne Gegenstück dort 404 ohne Anfrage."""
         if self._geschlossen:

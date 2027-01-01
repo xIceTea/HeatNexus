@@ -23,7 +23,7 @@ hat.
 |---|---|---|---|---|---|---|
 | 1 | Heizkreis (Infinity PLUS) | Heizkurve, Kühlgrenzen, Estrichprogramm | 14 | 17 | 35 | – |
 | 2 | Warmwasser | WW-Programm, Hygiene-Programm, Zirkulationspumpe | 11 | 17 | 8 | 4 |
-| 4 | Kaskade / hydraulische Weiche | Folgeschaltung, Zusatzkessel ZSK | 7 | 17 | 25 | – |
+| 4 | Kaskade / hydraulische Weiche | Folgeschaltung, Zusatzkessel ZSK | 11 | 17 | 26 | – |
 | 5 | Solar | Kollektortemperatur, Kollektor spülen, Hydraulikschema | 15 | 6 | 8 | – |
 | 6 | Kessel (Gas / Öl) | Ionisationsstrom, Anlagendruck, Netzbetriebsstunden | 10 | – | 13 | – |
 | 7 | Wärmepumpe | COP, Silentmode, Betriebsstunden Heizen/Warmwasser | 23 | 10 | 50 | 74 |
@@ -31,8 +31,8 @@ hat.
 | 9 | Kessel (BioWIN) | Laufzeit bis Reinigung, Brennstoffverbrauch, Sonden | 26 | 27 | 106 | 376 |
 | 10 | Kessel (Automatik-/Zusatzkessel) | Startverzögerung, O2-Signal | 20 | 5 | 39 | – |
 | 14 | Heizkreis (UML / UMLZ) | wie 1, ältere Baureihe, Warmwasser inbegriffen | 19 | 28 | 49 | 13 |
-| 15 | Umschaltung | Automatikkessel / Festbrennstoff / Puffer, Umschaltventil | 8 | 1 | 20 | – |
-| 16 | Puffer (B-PLMi) | TPE, TPA, TPT, Pufferladepumpe | 15 | 2 | 16 | – |
+| 15 | Umschaltung | Automatikkessel / Festbrennstoff / Puffer, Umschaltventil | 14 | 1 | 22 | – |
+| 16 | Puffer (B-PLMi) | TPE, TPA, TPT, Pufferladepumpe | 16 | 2 | 17 | – |
 | 20 | ZSP Pumpen-/Relaismodul | Pumpensteuerung, ext. Wärmeanforderung, Sammelstörung | 6 | 16 | 6 | – |
 | 21 | Puffer | Puffertemperatur oben/mitte/unten, Beladegrad | 13 | 5 | 21 | – |
 | 24 | Pumpe Wärmeerzeuger / Schichtladung | Rücklaufhochhaltung, Mischer | 5 | – | 16 | – |
@@ -174,6 +174,9 @@ Datenpunkte und werden übersprungen.
 | OID | Name | Ebene |
 |---|---|---|
 | `0/7` | Kesseltemperatur | Info |
+| `1/7` | Kesseltemperatur Soll | Info |
+| `1/22` | WE-Pumpe | Info |
+| `1/100` | Brenner | Info |
 | `2/2` | Aktive Aktoren | Info |
 | `2/9` | Betriebsart | Info |
 | `2/70` | Datum | Betreiber |
@@ -199,6 +202,7 @@ Datenpunkte und werden übersprungen.
 | `9/35` | Hysterese | Service |
 | `9/37` | Sollwert-Offset | Betreiber |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Betreiber |
+| `10/31` | Maximalwert | Service |
 | `11/8` | Zuordnung zu WEZ | Betreiber |
 | `11/9` | Führungskessel | Service |
 | `20/14` | min. Drehzahl | Betreiber, Service |
@@ -213,6 +217,7 @@ Datenpunkte und werden übersprungen.
 | `20/27` | B-Funktion | Service |
 | `21/65` | Puffertemperatur TPE | Info |
 | `21/66` | Puffertemperatur TPA | Info |
+| `22/65` | Weichen-/Puffertemperatur Sollwert | Info |
 | `23/83` | Anzahl der Kessel in Betrieb | Info |
 | `29/3` | Relaisfunktion | Betreiber |
 | `29/21` | Eingang E1 | Betreiber |
@@ -1127,9 +1132,12 @@ Datenpunkte und werden übersprungen.
 | OID | Name | Ebene |
 |---|---|---|
 | `0/7` | Kesseltemperatur | Info |
+| `0/8` | Rücklauftemperatur Aktueller Wert | Info |
 | `0/15` | Puffertemperatur oben | Info |
 | `0/16` | Puffertemperatur unten | Info |
 | `0/17` | Puffertemperatur mitte | Info |
+| `1/8` | Rücklauftemperatur Sollwert | Info |
+| `1/102` | Rücklaufhochhaltung | Info |
 | `2/2` | Aktive Aktoren | Info |
 | `2/9` | Betriebsart | Info |
 | `3/50` | Betriebswahl | Info |
@@ -1154,7 +1162,12 @@ Datenpunkte und werden übersprungen.
 | `20/16` | Maximalwert | Service |
 | `20/17` | Sollwert | Service |
 | `20/22` | max. Drehzahl | Service |
+| `20/124` | Rücklaufhochhaltung | Service |
+| `22/75` | Puffertransferpumpe | Info |
+| `22/76` | Umschaltventil | Info |
 | `23/87` | Puffer-Beladegrad | Info |
+| `43/101` | Volumenstrom | Info |
+| `43/106` | Volumenstromsensor | Service |
 
 ### fctType 16 – Puffer (B-PLMi)
 
@@ -1193,6 +1206,8 @@ Datenpunkte und werden übersprungen.
 | `21/65` | Puffertemperatur TPE | Info |
 | `21/66` | Puffertemperatur TPA | Info |
 | `22/75` | Puffertransferpumpe | Info |
+| `43/101` | Volumenstrom | Info |
+| `43/106` | Volumenstromsensor | Service |
 
 ### fctType 20 – ZSP Pumpen-/Relaismodul
 

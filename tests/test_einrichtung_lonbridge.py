@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from unittest.mock import patch
 
 from homeassistant.helpers import entity_registry as er
@@ -123,6 +124,50 @@ async def test_jeder_kessel_laesst_sich_einrichten(hass, bridge, caplog, klasse,
         assert client.nur_lesend
         assert float(hass.states.get(temperatur).state) == float(soll)
         assert [r.message for r in caplog.records if r.levelname == "ERROR"] == []
+        await _naechster_abruf(hass, neu)
+        sichtbar = [e for e in _entitaeten(hass, neu) if not e.disabled_by]
+        ohne_wert = {
+            f"02a4c6e8{int(o.split('/')[2]):04x}-{'-'.join(o.split('/')[3:])}"
+            for o, satz in bridge.bus.saetze.items()
+            if satz.get("value") in ("-", "-.-", "3276.7")
+        }
+        leer = {e.unique_id for e in sichtbar if hass.states.is_state(e.entity_id, "unavailable")}
+        assert leer <= ohne_wert
+        namen = [(e.device_id, e.original_name) for e in sichtbar]
+        assert len(namen) == len(set(namen))
+        assert not [n for _, n in namen if re.search(r"\(\d+/\d+\)", n or "")]
+    finally:
+        await hass.config_entries.async_unload(neu.entry_id)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def _naechster_abruf(hass, eintrag):
+    """Die Meldung entsteht aus einem Kesselwert; im ersten Abruf fehlt er noch."""
+    await next(iter(eintrag.runtime_data["coordinators"].values())).async_refresh()
+    await hass.async_block_till_done()
+
+
+def _entitaeten(hass, eintrag):
+    return er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("code", "stoerung", "text"),
+    [(0, "off", "Keine Störung"), (346, "on", "Verkleidungstür offen")],
+)
+async def test_der_alarmcode_des_kessels_wird_zur_meldung(hass, bridge, code, stoerung, text):
+    """Am Bus gibt es keinen Meldungstext; Module melden gar nichts und bekommen keine leere Anzeige."""
+    hass.config.language = "de"
+    bridge.bus.kessel[60][5] = code.to_bytes(2, "big")
+    neu = await _einrichten(hass, bridge.port)
+    try:
+        await _naechster_abruf(hass, neu)
+        ids = {e.unique_id: e.entity_id for e in _entitaeten(hass, neu) if "-fe01" in e.unique_id}
+        kessel = {k.partition("-")[2]: hass.states.get(v).state for k, v in ids.items()}
+        assert len(ids) == 4, ids
+        assert kessel["fe01stoerung"] == stoerung
+        assert kessel["fe01text"] == text
+        assert kessel["fe01liste"] == str(int(code > 0))
     finally:
         await hass.config_entries.async_unload(neu.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
