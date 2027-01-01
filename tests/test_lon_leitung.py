@@ -69,6 +69,7 @@ def _bibliothek(ziel: str) -> c.CDLL:
         ("l_aussetzer", None, c.c_int64, c.c_int64),
         ("l_endet_nicht", None, c.c_bool),
         ("l_warten", None, c.c_int64),
+        ("l_uhr_vor", None, c.c_int64),
         ("l_uhr", c.c_int64),
         ("l_sender_ein", c.c_bool),
         ("l_marke", c.c_bool),
@@ -194,6 +195,18 @@ def test_der_elfte_rahmen_einer_sekunde_bleibt_aus(leitung):
     assert [leitung.senden(kurz) for _ in range(10)] == [GESENDET] * 10
     assert leitung.senden(kurz) == SENDEFEHLER
     assert leitung.b.l_einschaltungen() == 10
+
+
+def test_auch_nach_49_tagen_bremst_die_sendegrenze(leitung):
+    """Eine Uhr mit 32 Bit liefe hier über und hielte zehn alte Rahmen für frische oder umgekehrt."""
+    kurz = fremder_rahmen()
+    for umlauf in (1, 2):
+        leitung.b.l_uhr_vor((umlauf * 2**32 - 50) * MILLI)
+        assert [leitung.senden(kurz) for _ in range(10)] == [GESENDET] * 10
+        assert leitung.b.l_uhr() > umlauf * 2**32 * MILLI
+        assert leitung.senden(kurz) == SENDEFEHLER
+        leitung.b.l_warten(2**32 * MILLI // 2)
+        assert leitung.senden(kurz) == GESENDET
 
 
 @pytest.mark.parametrize("anfang", [0, 1], ids=["richtig", "vertauscht"])

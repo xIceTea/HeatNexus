@@ -29,13 +29,14 @@ static struct {
     int ruhepegel, sender_ein, zufall;
     bool endet_nicht;
     int einschaltungen;
+    int angehalten;              /* keine andere Aufgabe kommt dazwischen */
     int64_t geblickt, blind;     /* letzter Blick auf die Leitung, längste Zeit von dort bis zum Einschalten */
 } s_welt;
 
 static int64_t esp_timer_get_time(void)
 {
     s_welt.uhr += 2;
-    if (s_welt.aussetzer && s_welt.uhr >= s_welt.aussetzer_ab) {
+    if (!s_welt.angehalten && s_welt.aussetzer && s_welt.uhr >= s_welt.aussetzer_ab) {
         s_welt.uhr += s_welt.aussetzer;
         s_welt.aussetzer = 0;
     }
@@ -62,6 +63,14 @@ static esp_err_t gpio_pullup_en(int pin) { return pin != 13; }
 typedef struct { uint8_t daten[16][16]; size_t breite, tiefe, n; } *QueueHandle_t;
 typedef int *SemaphoreHandle_t;
 static jmp_buf s_leer;
+
+/* Bis hierher kann eine andere Aufgabe dazwischenkommen. */
+static void vTaskSuspendAll(void)
+{
+    esp_timer_get_time();
+    s_welt.angehalten++;
+}
+static void xTaskResumeAll(void) { assert(s_welt.angehalten-- == 1); }
 
 static QueueHandle_t xQueueCreate(size_t tiefe, size_t breite)
 {
@@ -106,7 +115,7 @@ static BaseType_t xSemaphoreTake(SemaphoreHandle_t s, uint32_t frist)
         *s = 0;
         return pdTRUE;
     }
-    assert(frist != portMAX_DELAY);
+    assert(frist != portMAX_DELAY && (!frist || !s_welt.angehalten));
     s_welt.uhr += (int64_t)frist * 1000;
     return pdFALSE;
 }
@@ -126,7 +135,7 @@ typedef union {
 } rmt_symbol_word_t;
 typedef int *rmt_channel_handle_t, *rmt_encoder_handle_t;
 typedef struct { uint32_t signal_range_min_ns, signal_range_max_ns; } rmt_receive_config_t;
-typedef struct { int loop_count; } rmt_transmit_config_t;
+typedef struct { int loop_count; struct { int queue_nonblocking; } flags; } rmt_transmit_config_t;
 typedef struct { int leer; } rmt_copy_encoder_config_t;
 typedef struct { const rmt_symbol_word_t *received_symbols; size_t num_symbols; } rmt_rx_done_event_data_t;
 typedef struct { size_t num_symbols; } rmt_tx_done_event_data_t;
@@ -159,7 +168,9 @@ static esp_err_t rmt_receive(rmt_channel_handle_t h, void *ziel, size_t groesse,
 }
 static esp_err_t rmt_transmit(rmt_channel_handle_t h, rmt_encoder_handle_t e, const void *daten, size_t n, const rmt_transmit_config_t *c)
 {
-    (void)h, (void)e, (void)c;
+    (void)h, (void)e;
+    /* Zwischen dem Einschalten und dem Senden darf keine andere Aufgabe laufen und nichts warten. */
+    assert(s_welt.angehalten == 1 && c->flags.queue_nonblocking);
     memcpy(s_gesendet, daten, n);
     s_gesendet_n = n / sizeof s_gesendet[0];
     for (size_t i = 0; i < s_gesendet_n; i++) {
@@ -177,6 +188,7 @@ static esp_err_t rmt_transmit(rmt_channel_handle_t h, rmt_encoder_handle_t e, co
 static esp_err_t gpio_set_level(int pin, int pegel)
 {
     if (pin == PIN_SENDER_EIN) {
+        assert(pegel != SENDER_AN || s_welt.angehalten);
         s_welt.einschaltungen += pegel == SENDER_AN && s_welt.sender_ein != SENDER_AN;
         if (pegel == SENDER_AN && s_welt.uhr - s_welt.geblickt > s_welt.blind) {
             s_welt.blind = s_welt.uhr - s_welt.geblickt;
@@ -211,6 +223,7 @@ OFFEN void l_ruhepegel(int pegel) { s_welt.ruhepegel = pegel; }
 OFFEN void l_zufall(int z) { s_welt.zufall = z; }
 OFFEN void l_aussetzer(int64_t nach, int64_t us) { s_welt.aussetzer_ab = s_welt.uhr + nach, s_welt.aussetzer = us; }
 OFFEN void l_endet_nicht(bool b) { s_welt.endet_nicht = b; }
+OFFEN void l_uhr_vor(int64_t us) { s_welt.uhr = us; }
 OFFEN void l_warten(int64_t us) { s_welt.uhr += us; }
 OFFEN int64_t l_uhr(void) { return s_welt.uhr; }
 OFFEN bool l_sender_ein(void) { return s_welt.sender_ein == SENDER_AN; }

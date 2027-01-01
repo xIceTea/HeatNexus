@@ -244,24 +244,28 @@ lon_ausgang leitung_senden(const uint8_t *rahmen, size_t n)
             .level0 = 1, .duration0 = pulse[2 * i], .level1 = 0, .duration1 = pulse[2 * i + 1],
         };
     }
-    static const rmt_transmit_config_t EINMAL = {.loop_count = 0};
+    static const rmt_transmit_config_t EINMAL = {.flags.queue_nonblocking = 1};
     xSemaphoreTake(s_fertig, 0);
     int64_t frei = auf_freie_leitung_warten();
     if (!frei) {
         return LON_LEITUNG_BELEGT;
     }
-    s_marke = MARKE;
-    s_sendet = true;
-    if (esp_timer_get_time() - frei > LUECKE_US) {
-        /* Eine andere Aufgabe kam dazwischen; inzwischen kann ein Gerät senden. */
-        s_sendet = false;
-        s_marke = 0;
+    /* Bis das Senden läuft, kommt keine andere Aufgabe dazwischen: Inzwischen könnte ein Gerät senden,
+     * oder der eingeschaltete Sender hielte die Leitung fest. */
+    vTaskSuspendAll();
+    bool frisch = esp_timer_get_time() - frei <= LUECKE_US, gut = false;
+    if (frisch) {
+        s_marke = MARKE;
+        s_sendet = true;
+        gpio_set_level(PIN_SENDER_EIN, SENDER_AN);
+        esp_rom_delay_us(SENDER_EIN_US);
+        gut = rmt_transmit(s_senden, s_kopie, symbole, k / 2 * sizeof symbole[0], &EINMAL) == ESP_OK;
+    }
+    xTaskResumeAll();
+    if (!frisch) {
         return LON_LEITUNG_BELEGT;
     }
-    gpio_set_level(PIN_SENDER_EIN, SENDER_AN);
-    esp_rom_delay_us(SENDER_EIN_US);
-    bool gut = rmt_transmit(s_senden, s_kopie, symbole, k / 2 * sizeof symbole[0], &EINMAL) == ESP_OK &&
-               xSemaphoreTake(s_fertig, pdMS_TO_TICKS(SENDEN_FRIST_MS)) == pdTRUE;
+    gut = gut && xSemaphoreTake(s_fertig, pdMS_TO_TICKS(SENDEN_FRIST_MS)) == pdTRUE;
     gpio_set_level(PIN_SENDER_EIN, SENDER_AUS);
     s_sendet = false;
     if (!gut) {
