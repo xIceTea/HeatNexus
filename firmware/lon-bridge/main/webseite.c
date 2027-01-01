@@ -164,13 +164,10 @@ static esp_err_t diagnose(httpd_req_t *r)
 /* Die Bridge verlässt danach das Heimnetz; ihre neuen Zugangsdaten stehen nur in dieser Antwort und am USB-Anschluss. */
 static esp_err_t zuruecksetzen(httpd_req_t *r)
 {
-    char adresse[32];
-    snprintf(adresse, sizeof adresse, "http://%s", wlan_eigene_adresse());
-    cJSON *j = cJSON_CreateObject();
-    cJSON_AddStringToObject(j, "wlan", wlan_lesen().name);
-    cJSON_AddStringToObject(j, "passwort", einstellungen_naechstes_passwort());
-    cJSON_AddStringToObject(j, "adresse", adresse);
-    return antwort_werkszustand(r, j);
+    char json[160]; /* ohne Sonderzeichen: Alle drei Werte vergibt die Bridge selbst. */
+    snprintf(json, sizeof json, "{\"wlan\":\"%s\",\"passwort\":\"%s\",\"adresse\":\"http://%s\"}",
+             wlan_lesen().name, einstellungen_naechstes_passwort(), wlan_eigene_adresse());
+    return antwort_werkszustand(r, json);
 }
 
 static esp_err_t aufruf(httpd_req_t *r)

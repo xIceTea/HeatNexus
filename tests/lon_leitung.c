@@ -213,6 +213,7 @@ OFFEN void l_starten(int board, gemeldet_f f)
     s_marke = 0;
     s_naechster = 0;
     s_unlesbar_n = 0;
+    s_schutz = NULL;
     s_sendet = false;
     s_melden = f;
     s_welt.sender_ein = -1;

@@ -404,7 +404,7 @@ def einrichten(bau: Path, ordner: Path) -> None:
 
         # Zurücksetzen, dann die Sicherung einspielen: wie ein Ersatzgerät.
         danach = json.loads(b.rufen("/api/zuruecksetzen", b"")[1])
-        b.neu_gestartet()
+        b.stromausfall()  # Was die Antwort nennt, gilt auch, wenn jemand sofort den Stecker zieht.
         neu = b.passwort
         assert danach == {
             "wlan": "heatnexus-lon-qemu",

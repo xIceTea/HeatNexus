@@ -6,6 +6,7 @@
 #include "boardwahl.h"
 #include "einstellungen.h"
 #include "esp_app_desc.h"
+#include "esp_log.h"
 #include "esp_random.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
@@ -120,6 +121,9 @@ bool vermittlung_anhalten(void)
     xSemaphoreGive(s_schutz);
     for (int ms = 0; !s_haelt && ms < HALTEN_FRIST_MS; ms += TAKT_MS) {
         vTaskDelay(pdMS_TO_TICKS(TAKT_MS));
+    }
+    if (!s_haelt) {
+        ESP_LOGW("vermittlung", "Der Bus wurde nicht still");
     }
     return s_haelt;
 }
@@ -361,8 +365,9 @@ static void aufgabe(void *ctx)
     static ereignis e;
     ESP_ERROR_CHECK(esp_task_wdt_add(NULL));
     for (;;) {
-        leitung_anschliessen();
-        if (xQueueReceive(s_ereignisse, &e, pdMS_TO_TICKS(TAKT_MS)) == pdTRUE) {
+        bool da = xQueueReceive(s_ereignisse, &e, pdMS_TO_TICKS(TAKT_MS)) == pdTRUE;
+        leitung_anschliessen(); /* vor dem Ereignis: Es kann schon das Einschalten nach der Wahl des Boards sein. */
+        if (da) {
             verarbeiten(&e);
         }
         ergebnis_melden(bus_takt(&s_p.bus, leitung_uhr()));

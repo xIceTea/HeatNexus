@@ -1,5 +1,6 @@
 #include "antwort.h"
 
+#include "einstellungen.h"
 #include "esp_check.h"
 #include "esp_timer.h"
 #include "vermittlung.h"
@@ -37,7 +38,7 @@ cJSON *antwort_lesen(httpd_req_t *r)
     return cJSON_Parse(text);
 }
 
-static bool s_werk;
+static volatile bool s_werk;
 static esp_timer_handle_t s_neustart;
 static void neu_starten(void *ctx) { vermittlung_neustart(s_werk); }
 
@@ -56,11 +57,19 @@ esp_err_t antwort_fertig(httpd_req_t *r, antwort_danach danach)
     return httpd_resp_sendstr(r, "ok");
 }
 
-esp_err_t antwort_werkszustand(httpd_req_t *r, cJSON *j)
+/* Gelöscht wird vor der Antwort, damit sie auch gilt, wenn der Strom gleich danach ausfällt. Der Neustart
+ * löscht noch einmal, was andere Aufrufe bis dahin gespeichert haben. */
+esp_err_t antwort_werkszustand(httpd_req_t *r, const char *json)
 {
+    if (!vermittlung_anhalten()) {
+        vermittlung_weiter();
+        return antwort_nicht_jetzt(r);
+    }
     s_werk = true;
+    einstellungen_loeschen();
     esp_timer_start_once(s_neustart, NEUSTART_US);
-    return antwort_json(r, j);
+    httpd_resp_set_type(r, "application/json");
+    return httpd_resp_sendstr(r, json);
 }
 
 esp_err_t antwort_ungueltig(httpd_req_t *r, const char *warum)

@@ -54,6 +54,11 @@ void boardwahl_starten(void)
     board_nr erkannt = board_erkennen(s_strombaustein, s_touch), gespeichert = board_suchen(einstellungen_board());
     /* Nach dem Einschalten kann der Touch noch stumm sein, deshalb bleibt ein erkanntes Board gespeichert. */
     if (erkannt && erkannt != gespeichert) {
+        if (gespeichert) {
+            sender_stand s = einstellungen_sender();
+            s.ein = false; /* wie bei jedem Wechsel */
+            einstellungen_sender_setzen(s);
+        }
         einstellungen_board_setzen(board_profil_von(erkannt)->kennung);
     }
     s_board = erkannt ? erkannt : boardwahl_moeglich(gespeichert) ? gespeichert : BOARD_UNBEKANNT;
@@ -77,7 +82,7 @@ boardwahl_ergebnis boardwahl_setzen(board_nr nr)
     if (!boardwahl_moeglich(nr)) {
         return BOARD_FALSCH;
     }
-    if (nr == s_board) {
+    if (nr == s_board && nr == board_suchen(einstellungen_board())) {
         return BOARD_GESETZT;
     }
     if (s_board) {
@@ -88,5 +93,8 @@ boardwahl_ergebnis boardwahl_setzen(board_nr nr)
         s_board = nr;
     }
     vermittlung_weiter();
+    if (!gut) {
+        ESP_LOGW("board", "Auswahl nicht gespeichert");
+    }
     return !gut ? BOARD_NICHT_JETZT : erstes ? BOARD_GESETZT : BOARD_NEUSTART;
 }

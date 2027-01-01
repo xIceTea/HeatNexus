@@ -261,6 +261,7 @@ def test_ohne_board_bleibt_jeder_anschluss_unberuehrt():
     """Was an einem Anschluss hängt, ist dann unbekannt; ein falscher Pegel hielte den Bus fest."""
     leitung = Leitung(UNBEKANNT)
     assert leitung.b.l_senden(RAHMEN, len(RAHMEN)) == SENDEFEHLER
+    assert leitung.b.l_unlesbar(0, (c.c_uint16 * 900)()) == 0, "Die Diagnose geht auch ohne Board"
     assert leitung.b.l_beruehrt() == 0
 
 

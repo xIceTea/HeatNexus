@@ -27,9 +27,10 @@ static bool unsere_firmware(const char *anfang, size_t n)
            strncmp(d.project_name, esp_app_get_description()->project_name, sizeof d.project_name) == 0;
 }
 
+static char s_stueck[STUECK];
+
 static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel, esp_ota_handle_t *ota)
 {
-    static char stueck[STUECK];
     size_t rest = r->content_len;
     bool erstes = true;
     int64_t beginn = esp_timer_get_time();
@@ -37,18 +38,18 @@ static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel,
         ESP_RETURN_ON_FALSE(esp_timer_get_time() - beginn < EMPFANG_MS * 1000LL, ESP_FAIL, TAG, "zu langsam");
         size_t n = 0, will = rest < STUECK ? rest : STUECK;
         while (n < will) {
-            int k = httpd_req_recv(r, stueck + n, will - n);
+            int k = httpd_req_recv(r, s_stueck + n, will - n);
             if (k <= 0) {
                 return ESP_FAIL;
             }
             n += (size_t)k;
         }
         if (erstes) {
-            ESP_RETURN_ON_FALSE(unsere_firmware(stueck, n), ESP_ERR_INVALID_ARG, TAG, "fremde Firmware");
+            ESP_RETURN_ON_FALSE(unsere_firmware(s_stueck, n), ESP_ERR_INVALID_ARG, TAG, "fremde Firmware");
             ESP_RETURN_ON_ERROR(esp_ota_begin(ziel, OTA_WITH_SEQUENTIAL_WRITES, ota), TAG, "ota_begin");
             erstes = false;
         }
-        ESP_RETURN_ON_ERROR(esp_ota_write(*ota, stueck, n), TAG, "ota_write");
+        ESP_RETURN_ON_ERROR(esp_ota_write(*ota, s_stueck, n), TAG, "ota_write");
         rest -= n;
     }
     return erstes ? ESP_ERR_INVALID_SIZE : ESP_OK;
@@ -57,9 +58,8 @@ static esp_err_t firmware_schreiben(httpd_req_t *r, const esp_partition_t *ziel,
 /* Den Rest einer abgelehnten Datei lesen; sonst bräche die Verbindung ab, bevor der Browser den Grund hat. */
 static void rest_verwerfen(httpd_req_t *r)
 {
-    static char stueck[STUECK];
     int64_t beginn = esp_timer_get_time();
-    while (esp_timer_get_time() - beginn < REST_MS * 1000LL && httpd_req_recv(r, stueck, sizeof stueck) > 0) {
+    while (esp_timer_get_time() - beginn < REST_MS * 1000LL && httpd_req_recv(r, s_stueck, sizeof s_stueck) > 0) {
     }
 }
 

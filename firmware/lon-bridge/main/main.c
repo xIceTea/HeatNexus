@@ -18,11 +18,6 @@ enum {
     TASTE = GPIO_NUM_0, TASTE_MS = 10000,
     LEUCHTE = GPIO_NUM_2,        /* auf vielen Boards schon verbaut, sonst Leuchtdiode mit 1 kΩ nach Masse */
     ABFRAGE_MS = 50, PROBE_MS = 120000, BEWAEHRT_MS = 600000,
-#if CONFIG_LON_EMULATOR
-    OHNE_TASTE = 1,              /* QEMU meldet sie dauernd als gedrückt */
-#else
-    OHNE_TASTE = 0,
-#endif
 };
 
 static bool auf_probe(void)
@@ -57,8 +52,11 @@ static bool probe_weiter(uint32_t ms, const wlan_stand *w)
 static bool bedienung_bereit(void)
 {
     static bool bereit;
+#if CONFIG_LON_EMULATOR
+    return false; /* QEMU meldet die Taste dauernd als gedrückt. */
+#endif
     const board_profil *board = board_profil_von(boardwahl_lesen());
-    if (!bereit && board && board->bedienung && !OHNE_TASTE) {
+    if (!bereit && board && board->bedienung) {
         gpio_config_t taste = {.pin_bit_mask = 1ULL << TASTE, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
         gpio_config_t leuchte = {.pin_bit_mask = 1ULL << LEUCHTE, .mode = GPIO_MODE_OUTPUT};
         ESP_ERROR_CHECK(gpio_config(&taste));

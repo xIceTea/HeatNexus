@@ -15,8 +15,8 @@ void antwort_starten(void);
 typedef enum { OHNE_NEUSTART, MIT_NEUSTART } antwort_danach;
 esp_err_t antwort_fertig(httpd_req_t *r, antwort_danach danach);
 
-/* Wie antwort_json, danach werden alle Einstellungen gelöscht. */
-esp_err_t antwort_werkszustand(httpd_req_t *r, cJSON *j);
+/* Löscht alle Einstellungen, sendet `json` und startet neu; ohne stillen Bus 409 und nichts gelöscht. */
+esp_err_t antwort_werkszustand(httpd_req_t *r, const char *json);
 
 esp_err_t antwort_ungueltig(httpd_req_t *r, const char *warum);
 esp_err_t antwort_nicht_jetzt(httpd_req_t *r);

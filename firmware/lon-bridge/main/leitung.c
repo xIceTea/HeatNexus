@@ -102,6 +102,9 @@ void leitung_absturz_vermerkt(void) { s_marke = 0; }
 size_t leitung_unlesbar(size_t nr, uint32_t *zeit, uint16_t pulse[LEITUNG_PULSE])
 {
     size_t n = 0;
+    if (!s_schutz) {
+        return 0; /* noch kein Board, also nie etwas empfangen */
+    }
     xSemaphoreTake(s_schutz, portMAX_DELAY);
     if (nr < LEITUNG_UNLESBARE && nr < s_unlesbar_n) {
         size_t i = (s_unlesbar_n - 1 - nr) % LEITUNG_UNLESBARE;
