@@ -262,6 +262,17 @@ async def test_der_port_in_der_adresse_laesst_das_portfeld_zu(hass):
     assert ablauf["description_placeholders"]["adresse"] == f"{ALT}:8080"
 
 
+async def test_neu_konfigurieren_laesst_das_portfeld_bei_port_in_der_adresse_zu(hass, eintrag):
+    from custom_components.heatnexus.exceptions import InvalidAuth
+
+    ergebnis = await _neu_konfigurieren(
+        hass, eintrag, host=f"{NEU}:8080", verbindung=AsyncMock(side_effect=InvalidAuth), port=80
+    )
+
+    assert ergebnis["errors"] == {"base": "invalid_auth"}
+    assert ergebnis["data_schema"].schema["anschluss"].options["collapsed"] is True
+
+
 async def test_eine_eingetragene_steuerung_nennt_ihren_eintrag(hass, eintrag):
     with patch("custom_components.heatnexus.config_flow.validate_connection", _verbindung()):
         ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})

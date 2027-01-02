@@ -959,7 +959,9 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_HOST): str,
                 **namensfeld,
                 vol.Optional(CONF_PASSWORD): str,
-                **port_abschnitt(port, offen=anderer),
+                **port_abschnitt(
+                    _port_im_feld(user_input, port) if errors else port, offen=anderer
+                ),
             }
         )
         # Mit nur einer Steuerung vorbelegt, damit das Nachtragen des Ports kein Abtippen verlangt.

@@ -1067,8 +1067,12 @@ class Sammler:
         )
 
     def stand(self, kontext: auswertung.Kontext | None = None) -> dict[str, Any]:
-        ergebnis = auswertung.anlage(self.archiv, kontext or self.kontext())
+        kontext = kontext or self.kontext()
+        ergebnis = auswertung.anlage(self.archiv, kontext)
         entfaellt = ohne_automatik(self.coordinator)
+        if kontext.messung:
+            # Der Kessel heizt eine Anlage mit, an der die Automatik läuft und gemessen wird.
+            entfaellt -= {"starts"}
         for abschnitt in ergebnis["abschnitte"] if entfaellt else ():
             abschnitt["befunde"] = [b for b in abschnitt["befunde"] if b["art"] not in entfaellt]
         return ergebnis | {"anlage": self.anlage_id, "stand": dt_util.now().isoformat()}

@@ -20,7 +20,6 @@ from homeassistant.util import dt as dt_util
 from .client.antwortzeit import IM_ABRUF, Messreihe
 from .client.lon_fehler import (
     ENDGUELTIG,
-    LON_KEINE_ANTWORT,
     LON_SENDER_WARTET,
     NACHFRAGE_S,
     ausfallgrund,
@@ -134,6 +133,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self.ausfallgrund: str | None = None
         # Ein Ausfall, den die LON-Bridge begründet hat.
         self._ausfall = False
+        # Ob in dieser Fehlserie schon ein Neustart der Bridge verziehen ist.
+        self._neustart = False
         # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
         self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
@@ -231,8 +232,9 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         if neu != self.ausfallgrund and not self.last_update_success:
             # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
             self.hass.loop.call_soon(self.async_update_listeners)
-        if (self.ausfallgrund, neu) == (LON_KEINE_ANTWORT, LON_SENDER_WARTET):
-            # Die Bridge ist nach einem Neustart zurück; ihr Schweigen davor zählt nicht weiter.
+        if neu == LON_SENDER_WARTET and not self._neustart:
+            # Die Bridge ist nach einem Neustart zurück; was davor war, zählt einmal nicht mit.
+            self._neustart = True
             self._fehlschlaege = 1
         self.ausfallgrund = neu
 
@@ -415,7 +417,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 if self._ausfall and self.verbindung:
                     self.verbindung.ausfall_vorbei(self.client.messreihe)
                 self.ausfallgrund = None
-                self._ausfall = False
+                self._ausfall = self._neustart = False
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
