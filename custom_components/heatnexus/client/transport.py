@@ -203,11 +203,8 @@ class TransportMixin:
 
     @property
     def basis(self) -> str:
-        """Anfang jeder URL an die Steuerung.
-
-        Klein geschrieben: Die Anmeldung gilt sonst nicht für Adressen, die `yarl` nicht selbst umschreibt.
-        """
-        return f"http://{netzadresse(self.host, self.port)}".lower()
+        """Anfang jeder URL an die Steuerung."""
+        return f"http://{netzadresse(self.host, self.port)}"
 
     # Codepages für Antworten, die kein UTF-8 sind. cp1252 liest die Umlaute der DOS-Codepage
     # cp850 (0x81–0x9A, „ß" auf 0xE1) ohne Fehler als Satzzeichen; es gilt die Deutung mit den
@@ -872,10 +869,10 @@ class TransportMixin:
 
         Lokal bestätigt: der Endpunkt liest die OID aus dem Query-Parameter
         `OID` (groß) als VOLLSTÄNDIGEN Pfad (z.B. /1/15/0/3/61/0). Slashes
-        müssen unkodiert bleiben -> encoded=True verhindert ein Re-Quoting
-        durch yarl.
+        bleiben im Suchteil unkodiert. Ohne `encoded=True`: Sonst schreibt yarl
+        den Rechnernamen nicht um, und die Anmeldung gilt nicht für die Adresse.
         """
-        return URL(f"{self.basis}/api/1.0/object?OID={full_oid}", encoded=True)
+        return URL(f"{self.basis}/api/1.0/object?OID={full_oid}")
 
     async def fetch_object(self, full_oid):
         """GET a structured object (Zeitprogramm) via ?OID=<full_oid>.

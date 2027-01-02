@@ -25,6 +25,8 @@ const GRUND_TEXTE = {
   heiztage: "Erscheint nach dem ersten Heiztag.",
   naechte: "Es zählen nur Nächte mit 5 bis 15\u202f°C außen.",
   schaltpunkte: "Erscheint, sobald der Heizkreis oft genug ein- und ausgeschaltet hat.",
+  volltag: "Erscheint nach dem ersten vollen Tag mit Kesselleistung und Außentemperatur.",
+  nennleistung: "Dafür fehlt die Nennleistung des Kessels. Nicht jede Steuerung meldet sie.",
   verbrauch: "Erscheint nach dem ersten Tag mit gemessenem Verbrauch.",
   messungen: "Für den Vergleich mit den letzten sieben Tagen fehlen noch Messungen.",
   sockel: "Zuletzt hat die Anlage nicht mehr Wärme erzeugt als an Tagen ohne Heizung.",
@@ -101,7 +103,7 @@ const HILFE_PFLEGE =
   "Das Datum zeigt, wann die nächste Pflege voraussichtlich fällig ist. Die Steuerung zählt dafür die Betriebsstunden herunter. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Springt der Zähler nach oben, gilt die Pflege als erledigt. Ohne Zähler gilt das Intervall der Bedienungsanleitung.";
 
 const HILFE_WARTUNG =
-  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft, spätestens zwölf Monate nach der letzten. Am Gas- und Ölkessel gelten immer zwölf Monate. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor.";
+  "Die Wartung ist fällig, wenn der Zähler der Steuerung abläuft. Am Gas- und Ölkessel gelten zwölf Monate. Nach der Meldung „Wartung“ hast du laut Windhager drei Monate Zeit. Ein früheres Datum auf der Prüfplakette geht vor.";
 
 const HILFE_ASCHEAUSTRAGUNG =
   "Der Kessel trägt die Asche nach einer festen Brennstoffmenge selbst aus, du musst nichts tun. Das Datum folgt aus dem Verbrauch der letzten 14 Tage.";
@@ -778,7 +780,7 @@ export const BefundMixin = (Basis) =>
         return this._tMit("Noch kein Ergebnis. Bisher zählen {s} Wochen, in denen die Automatik eingreift, und {h} Wochen, in denen sie nur rechnet.", { s: w.schreibt || 0, h: w.haette || 0 });
       }
       if (b.grund === "kessel") return this._t("Dafür fehlen die Zähler des Kessels.");
-      if (b.grund === "energie") return this._t("Braucht Kesselleistung und Nennleistung.");
+      if (b.grund === "energie") return this._t("Dafür fehlt die Kesselleistung.");
       if (b.grund === "vorrat") return this._t("Trage ein, wie viel Brennstoff im Lager ist. Dann siehst du, wie lange er reicht.");
       if (b.grund === "o2") return this._t("Braucht ein O2-Signal im Modulationsbetrieb.");
       if (b.grund === "pflege" && this._befundNachLaufzeit(b)) return this._t("Dafür fehlen die Betriebsstunden bis zur Reinigung. Sie lassen sich hier eintragen. Nach einer Reinigung setzt „Erledigt“ sie auf das Intervall.");
@@ -786,6 +788,8 @@ export const BefundMixin = (Basis) =>
       if (b.grund === "zuletzt") return this._t("Dafür fehlt das Datum der letzten Pflege. Es lässt sich hier nachtragen.");
       if ((b.angaben || {}).gereinigt_am) return "";
       if (a.gesperrt) return this._t("Im Notbetrieb trägt der Kessel keine Asche aus.");
+      if (a.abgestellt) return this._t("An der Steuerung ist die Wartungsmeldung ausgeschaltet (Wartung Aus/Ein).");
+      if (a.quittiert) return this._t("Die Wartung ist eingetragen. Der Zähler am Kessel ist noch nicht zurückgesetzt.");
       if ((b.angaben || {}).ueber_jahr) return this._t("Fällig in mehr als einem Jahr.");
       if ((b.angaben || {}).ruht) return this._t("Der Kessel läuft kaum. Das Datum erscheint in der Heizzeit.");
       return this._t("Sammelt noch Tage.");
@@ -897,10 +901,6 @@ export const BefundMixin = (Basis) =>
     /** Worauf die Vorschau von Pflege und Brennstoff beruht, als leiser Satz unter der Tabelle. */
     _befundVorschau(b) {
       const a = b.angaben || {};
-      if (a.grenze === "kalender") {
-        return knoten("div", "befund-leise", this._t(a.abgestellt ? "An der Steuerung ist die Wartungsmeldung ausgeschaltet (Wartung Aus/Ein). Der Termin liegt zwölf Monate nach der letzten Wartung." : "Der Termin liegt zwölf Monate nach der letzten Wartung."));
-      }
-      if (a.ohne_kalender) return knoten("div", "befund-leise", this._t("Trage die letzte Wartung ein. Dann steht hier spätestens der Tag zwölf Monate danach."));
       if (!(b.art.startsWith("pflege_") || b.art === "brennstoff") || a.vorjahr === undefined || a.vorjahr === null) return null;
       // Ohne Datum gibt es keine Vorschau; ein leeres Lager hat keine.
       if (!(a.datum || a.ueber_jahr) || a.leer) return null;
@@ -912,8 +912,9 @@ export const BefundMixin = (Basis) =>
         const spanne = a.frueh ? ` ${this._t("Die Spanne reicht von 5\u202f°C kälteren bis zu 3\u202f°C milderen Tagen.")}` : "";
         return leise(this._t(satz) + spanne);
       }
-      if (!a.vorjahr) return leise(this._t("Die Vorschau beruht auf den letzten 14 Tagen."));
-      return leise(this._t("Die Vorschau beruht auf den Betriebsstunden des Vorjahrs."));
+      const zugleich = a.zugleich ? `${this._t("Der Kessel meldet die Hauptreinigung zusammen mit „Asche entleeren“.")} ` : "";
+      const grundlage = a.vorjahr ? "Die Vorschau beruht auf den Betriebsstunden des Vorjahrs." : "Die Vorschau beruht auf den letzten 14 Tagen.";
+      return leise(zugleich + this._t(grundlage));
     }
 
     /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */

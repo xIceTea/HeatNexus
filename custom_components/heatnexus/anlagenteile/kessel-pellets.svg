@@ -11,6 +11,7 @@
 </defs>
 
 <!-- Vorratsbehälter links, unten trichterförmig -->
+<g display="{{behaelter}}">
 <path d="M 2 140 L 36 140 L 36 250 L 25 274 L 13 274 L 2 250 Z"
       fill="{{korpus}}" stroke="{{rahmen}}" stroke-width="2"/>
 <!-- Pellets in Holzfarbe, unabhängig vom Farbsatz. `koernung` füllt den ganzen Behälter;
@@ -114,6 +115,7 @@
   <rect x="14.3" y="270.6" width="5" height="3" rx="1.5" fill="{{pellets}}" transform="rotate(20 16.8 272.1)"/>
   <rect x="21.9" y="270.6" width="5" height="3" rx="1.5" fill="{{pellets_dunkel}}" transform="rotate(-15 24.4 272.1)"/>
   <rect x="29.4" y="270.6" width="7" height="3" rx="1.5" fill="{{pellets_dunkel}}"/>
+</g>
 </g>
 </g>
 <path data-vorrat="" d="M 4 142 L 34 142 L 34 249 L 24 272 L 14 272 L 4 249 Z" fill="none"/>

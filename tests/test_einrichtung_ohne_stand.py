@@ -579,7 +579,10 @@ async def test_oberflaechen_und_dienste_kommen_ohne_die_fehlende_aus(hass, ohne,
     assert config_flow._erreichbar(ohne, DA)
 
     export = await diagnostics.async_get_config_entry_diagnostics(hass, ohne)
-    assert export["anlagen"]["anlage_2"] == {"ausstehend": True}
+    assert export["anlagen"]["anlage_2"] == {
+        "ausstehend": True,
+        "adressart": {"art": "ipv4"},
+    }
     assert set(export["eintrag"]["optionen"]) >= {"anlage_1", "anlage_2"}
     assert STILL not in str(export)
 

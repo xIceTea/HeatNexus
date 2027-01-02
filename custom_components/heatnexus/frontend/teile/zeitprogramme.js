@@ -61,6 +61,9 @@ const schreibhinweis = (fehler) =>
 // Zeit- und Impulssteuerung folgen den Schaltzeiten; ohne ein Ein steht die Pumpe.
 const OHNE_EIN = "Alle Schaltzeiten der Zeitsteuerung stehen auf Aus. Die Zirkulationspumpe läuft damit nicht.";
 
+// Laut Anleitung steuern Ein- und Ausschaltzeit die Pumpe innerhalb der Freigabezeit.
+const LAUFZEIT_KURZ = { Einschaltzeit: "{dauer} ein", Ausschaltzeit: "{dauer} aus" };
+
 /** Ein Programm ohne Schaltzeit braucht nur eine Zeile. */
 const istLeer = (bloecke) => bloecke.every((block) => !block.punkte.length);
 
@@ -104,7 +107,32 @@ export const ZeitprogrammeMixin = (Basis) =>
     // Läuft nach den Bindungen der Karten, damit deren Markierung schon steht.
     const knoten = karten.map((karte) => karte.knoten).filter(Boolean);
     this._bindungen.push(() => this._aktiveVorn(knoten));
+    this._aufSchaltzeitenWarten(teile.filter((_, stelle) => !karten[stelle].knoten));
     return karten;
+  }
+
+  /** Den Reiter einmal neu bauen, sobald ein Teil ohne Karte seine ersten Schaltzeiten bekommt. */
+  _aufSchaltzeitenWarten(teile) {
+    let offen = teile;
+    this._bindungen.push(() => {
+      if (!offen.some((teil) => this._hatSchaltzeiten(teil))) return;
+      offen = [];
+      this._zeitgeber(() => {
+        this._gebaut = false;
+        this._zeichnenAnOrt();
+      }, 0);
+    });
+  }
+
+  /** Ohne Attribut blocks ist es kein Zeitprogramm, oder es ist noch nicht gelesen. */
+  _hatSchaltzeiten(teil) {
+    return teil.programme.some((programm) => this._bloecke(programm.entity) !== null);
+  }
+
+  /** Die Anlage führt Zeitprogramme, von denen noch keines Schaltzeiten geliefert hat. */
+  _programmeUngelesen(anlage) {
+    const programme = anlage.zeitprogramme || [];
+    return programme.length > 0 && !this._hatSchaltzeiten({ programme });
   }
 
   /** Die Programme, die an einem Anlagenteil gerade laufen: deren Auswahl bekannt ist und darauf steht. */
@@ -269,9 +297,9 @@ export const ZeitprogrammeMixin = (Basis) =>
   // -------------------------------------------------------------------
   // Karte je Anlagenteil
   // -------------------------------------------------------------------
-  /** Ohne Attribut blocks ist es kein Zeitprogramm; ein Anlagenteil ohne echtes Programm bekommt keine Karte. */
+  /** Ein Anlagenteil ohne echtes Programm bekommt keine Karte. */
   _teilKarte(teil) {
-    if (!teil.programme.some((programm) => this._bloecke(programm.entity) !== null)) return null;
+    if (!this._hatSchaltzeiten(teil)) return null;
     const hilfe = (teil.programme.find((programm) => programm.hilfe) || {}).hilfe;
     const karte = this._karte(teil.titel || this._teilTitel(teil), hilfe);
     karte.classList.add("zp-karte");
@@ -345,6 +373,7 @@ export const ZeitprogrammeMixin = (Basis) =>
       vorlaufRueckmeldung,
       stift,
       aktivieren: this._aktivierenTaste(programm, rueckmeldung),
+      laufzeiten: this._laufzeiten(programm),
     };
   }
 
@@ -449,7 +478,54 @@ export const ZeitprogrammeMixin = (Basis) =>
       );
     }
     this._tipphinweis(knoten);
+    if (eigene.laufzeiten) knoten.appendChild(eigene.laufzeiten);
     return knoten;
+  }
+
+  /** Lauf und Pause der Zirkulationspumpe, zugeklappt mit beiden Zeiten; ohne Freigabe nur zum Ansehen. */
+  _laufzeiten(programm) {
+    if (!programm.laufzeiten) return null;
+    const schluessel = `laufzeit:${programm.entity}`;
+    const stand = document.createElement("span");
+    stand.className = "zp-tagname";
+    this._bindungen.push(() => {
+      stand.textContent = programm.laufzeiten
+        .map(({ entity, titel }) => this._tMit(LAUFZEIT_KURZ[titel], { dauer: this._text(entity).replace(/[.,]0(?=\D|$)/, "") }))
+        .join(", ");
+    });
+    const inhalt = document.createElement("div");
+    inhalt.append(...programm.laufzeiten.map((zeit) => this._laufzeitZeile(zeit)));
+    const zeigen = () => {
+      const offen = this._istAuf(schluessel);
+      inhalt.hidden = !offen;
+      zeile.setAttribute("aria-expanded", String(offen));
+      zeile.classList.toggle("offen", offen);
+    };
+    const zeile = this._klappzeile("Pumpenlaufzeit", stand, () => {
+      this._klappen(schluessel);
+      zeigen();
+    });
+    zeigen();
+    const knoten = document.createElement("div");
+    knoten.className = "zp-laufzeiten";
+    knoten.append(zeile, inhalt);
+    return knoten;
+  }
+
+  _laufzeitZeile({ entity, titel }) {
+    if (entity.startsWith("number.")) return this._zahlFeld(titel, entity);
+    const zeile = document.createElement("div");
+    zeile.className = "status-zeile";
+    const name = document.createElement("div");
+    name.className = "titel";
+    name.textContent = this._t(titel);
+    const wert = document.createElement("div");
+    wert.className = "wert";
+    zeile.append(name, wert);
+    this._bindungen.push(() => {
+      wert.textContent = this._text(entity);
+    });
+    return this._klickbar(zeile, entity);
   }
 
   /** Ob das gezeigte Programm gerade gilt. */
@@ -669,21 +745,27 @@ export const ZeitprogrammeMixin = (Basis) =>
 
   /** Eine Zeile zum Aufklappen: heute „Schaltzeiten“ mit den Tagen, sonst die Tage mit einem schmalen Balken. */
   _tageszeile(reihe, grenzen, { heute, sprache }, umschalten) {
-    const t = this._t.bind(this);
-    const zeile = document.createElement("div");
-    zeile.className = heute ? "zp-zeile heute" : "zp-zeile";
-    zeile.setAttribute("role", "button");
-    zeile.tabIndex = 0;
     const tag = document.createElement("span");
     tag.className = "zp-tagname";
     tag.textContent = reihe.text;
-    if (heute) {
-      const wort = document.createElement("span");
-      wort.className = "zp-zeilenwort";
-      wort.textContent = t("Schaltzeiten");
-      zeile.append(wort, tag);
-    } else zeile.append(tag, this._zeilenBalken(reihe, grenzen, this._sprachcode(sprache)));
-    zeile.appendChild(this._symbolKnoten("mdi:chevron-down", "zp-pfeil"));
+    if (heute) return this._klappzeile("Schaltzeiten", tag, umschalten);
+    return this._aufklappbar("zp-zeile", [tag, this._zeilenBalken(reihe, grenzen, this._sprachcode(sprache))], umschalten);
+  }
+
+  /** Eine Klappzeile mit einem Wort vorn und dem kurzen Stand dahinter. */
+  _klappzeile(titel, stand, umschalten) {
+    const wort = document.createElement("span");
+    wort.className = "zp-zeilenwort";
+    wort.textContent = this._t(titel);
+    return this._aufklappbar("zp-zeile heute", [wort, stand], umschalten);
+  }
+
+  _aufklappbar(klasse, inhalt, umschalten) {
+    const zeile = document.createElement("div");
+    zeile.className = klasse;
+    zeile.setAttribute("role", "button");
+    zeile.tabIndex = 0;
+    zeile.append(...inhalt, this._symbolKnoten("mdi:chevron-down", "zp-pfeil"));
     zeile.addEventListener("click", umschalten);
     zeile.addEventListener("keydown", (ereignis) => {
       if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
@@ -1085,18 +1167,25 @@ export const ZeitprogrammeMixin = (Basis) =>
   }
 
   _zeileAuf(programm, reihe) {
-    return !!this._zpAuf && this._zpAuf.has(zeilenSchluessel(programm, reihe));
+    return this._istAuf(zeilenSchluessel(programm, reihe));
+  }
+
+  _istAuf(schluessel) {
+    return !!this._zpAuf && this._zpAuf.has(schluessel);
+  }
+
+  _klappen(schluessel) {
+    if (!this._zpAuf) this._zpAuf = new Set();
+    if (!this._zpAuf.delete(schluessel)) this._zpAuf.add(schluessel);
   }
 
   /** Eine Zeile auf- oder zuklappen; mit ihr schließt auch ihr Editor. */
   _zeileUmschalten(programm, reihe, ereignis = null) {
-    if (!this._zpAuf) this._zpAuf = new Set();
     const schluessel = zeilenSchluessel(programm, reihe);
     const editor = this._zeileOffen(programm, reihe);
     if (editor) this._zpOffen = null;
     if (this._zpBenennen === programm.entity) this._zpBenennen = null;
-    if (editor || this._zpAuf.has(schluessel)) this._zpAuf.delete(schluessel);
-    else this._zpAuf.add(schluessel);
+    if (!editor || this._istAuf(schluessel)) this._klappen(schluessel);
     this._zpNeuMitFokus(this._zeilenWahl(programm, reihe), ereignis);
   }
 
