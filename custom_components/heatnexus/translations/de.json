@@ -499,7 +499,8 @@
   "selector": {
     "einstellungen": {
       "options": {
-        "umfang": "Umfang der Werte"
+        "umfang": "Umfang der Werte",
+        "einzelwerte": "Einzelne Werte"
       }
     },
     "umfang": {

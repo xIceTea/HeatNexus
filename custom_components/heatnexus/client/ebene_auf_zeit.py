@@ -410,7 +410,8 @@ class Sitzung:
     def aufnehmbar(self, oid: str) -> bool:
         """Ob die Erkennung für die Kennung der Adresse eine Entität anlegen kann.
 
-        Eine Taste der Fachebene entfällt ohne Freigabe, eine der Werksebene immer (`_fachtaste_bedienbar`).
+        Eine Taste der Fachebene entfällt ohne Freigabe, eine der Werksebene auch ohne die ganze Ebene
+        (`_fachebene_gesperrt`).
         """
         for definition in FCT_ENTITY_MAP.get(self.fct_type, []):
             if definition["platform"] != "button" or definition.keys() & {
@@ -421,9 +422,9 @@ class Sitzung:
             if f"{self.praefix}{definition['oid']}" != oid:
                 continue
             ebene = definition.get("ebene") or self.ebene(oid)
-            if ebene == LEVEL_OEM or (
-                ebene in ADVANCED_LEVELS and not self.client.writable_advanced
-            ):
+            if ebene in ADVANCED_LEVELS and not self.client.writable_advanced:
+                return False
+            if ebene == LEVEL_OEM and LEVEL_OEM not in self.client.levels:
                 return False
         return True
 

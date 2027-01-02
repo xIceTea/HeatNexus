@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import pytest
+
 from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
 from .conftest import requires_ha
 from .test_ebene_auf_zeit import ANLAGE, HYSTERESE, WERK
 
 pytestmark = requires_ha()
 
+ALLE_EBENEN = ("info", "operate", "service", "oem")
 
-async def _erkennen(aufgenommen: tuple[str, ...]):
+
+async def _erkennen(aufgenommen: tuple[str, ...], **umfang):
     """Wie `anlagenkatalog.erkennen` mit Betreiberumfang; die Kennungen stehen vor dem Einlesen fest."""
     from custom_components.heatnexus.client import WindhagerHttpClient
 
-    client = WindhagerHttpClient(HOST, "x", **UMFAENGE["betreiber"])
+    client = WindhagerHttpClient(HOST, "x", **{**UMFAENGE["betreiber"], **umfang})
     Nachspiel(ANLAGE).einsetzen(client)
     await client.async_init_basic()
     client.aufgenommen = frozenset(client._kennung(oid) for oid in aufgenommen)
@@ -34,6 +38,20 @@ async def test_aufgenommene_adresse_bekommt_deskriptor_nach_schema():
     assert werk["type"] not in ("number", "select"), "Werksebene bleibt nur lesbar"
     assert service["enabled_default"] is True
     assert not client.aufgenommene_fehlen()
+
+
+@pytest.mark.parametrize(
+    ("ebenen", "bedienung", "bedienbar"),
+    [(ALLE_EBENEN, True, True), (ALLE_EBENEN, False, False), (ALLE_EBENEN[:-1], True, False)],
+)
+async def test_ein_angehakter_werkswert_folgt_der_freigabe(ebenen, bedienung, bedienbar):
+    """Mit Herstellerparametern und Bedienung stellt der Nutzer ihn wie jeden anderen Werkswert."""
+    umfang = {"levels": ebenen, "enable_advanced": True, "writable_advanced": bedienung}
+    mit = _deskriptor(await _erkennen((WERK,), **umfang), WERK)
+    assert (mit["type"] in ("number", "select")) is bedienbar
+    if "oem" in ebenen:
+        ohne = _deskriptor(await _erkennen((), **umfang), WERK)
+        assert mit["type"] == ohne["type"], "vor und nach dem Einlesen gleich"
 
 
 async def test_ohne_aufnahme_bleibt_die_werksebene_weg():

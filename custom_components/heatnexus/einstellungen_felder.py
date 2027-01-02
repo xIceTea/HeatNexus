@@ -5,13 +5,13 @@ Eine neue Option im Dialog bekommt so von selbst ein Feld; ohne Zuordnung steht 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
 from types import SimpleNamespace
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import label_registry as lr
@@ -32,6 +32,7 @@ from .const import (
     ABRUF_FELDER,
     ABRUFMINUTEN,
     ADVANCED_LEVELS,
+    ALL_LEVELS,
     AUTOMATISCH,
     CONF_ABRUF,
     CONF_ABRUF_EINSTELLWERTE,
@@ -64,7 +65,8 @@ from .const import (
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
 )
-from .erkennungsstand import laufzeit_der_anlage
+from .einzelwerte import EINZELWERTE, ausgesucht
+from .erkennungsstand import laufzeit_der_anlage, liest_ein
 from .formulare import UEBERSTEUERUNG, WAEHLBAR, zusatzwerte_feld
 from .optionsformular import (
     abruffeld,
@@ -130,6 +132,7 @@ TYPEN: dict[str, tuple[type, ...]] = {
     "text": (str,),
     "entitaet": (str,),
     "zahl": (int, float),
+    EINZELWERTE: (dict,),
 }
 
 
@@ -157,6 +160,8 @@ class Feld:
         if not isinstance(wert, TYPEN[art]) or (art == "zahl" and isinstance(wert, bool)):
             return FALSCHER_TYP
         if isinstance(wert, list) and not all(isinstance(w, str) for w in wert):
+            return FALSCHER_TYP
+        if isinstance(wert, dict) and not all(isinstance(an, bool) for an in wert.values()):
             return FALSCHER_TYP
         if not self._zulaessig(art, wert):
             return WERT_UNGUELTIG
@@ -342,6 +347,30 @@ def _umfang_feld(je_anlage: Mapping[str, Any]) -> dict:
     }
 
 
+def _einzelwerte_feld(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, client: Any, texte: Mapping[str, str]
+) -> dict[str, Feld]:
+    """Die einzelnen Fach- und Herstellerparameter; gespeichert werden Änderungen je Adresse, keine Option."""
+    anzahl = None
+    if not liest_ein(entry, host):
+        anzahl = ausgesucht(hass, entry, client, (entry.options or {}).get(host) or {})
+        if anzahl is None:
+            return {}
+    name = texte.get(f"component.{DOMAIN}.selector.einstellungen.options.{EINZELWERTE}")
+    angaben = {
+        "kennung": EINZELWERTE,
+        "bereich": WERTE,
+        "art": EINZELWERTE,
+        "name": name or EINZELWERTE,
+        "wert": {},
+        "auswahl": None,
+        "grenzen": None,
+        "stand": {"anzahl": anzahl},
+        "nur_bei": None,
+    }
+    return {EINZELWERTE: Feld(EINZELWERTE, True, None, angaben)}
+
+
 def steuerungsfelder(
     hass: HomeAssistant, entry: ConfigEntry, host: str, texte: Mapping[str, str]
 ) -> dict[str, Feld]:
@@ -353,6 +382,10 @@ def steuerungsfelder(
     schema = system_schema(entry, host, abruf, modbus).extend(_umfang_feld(je_anlage))
     schema = schema.extend(zusatzwerte_feld(kandidaten, list(je_anlage.get(CONF_ZUSATZWERTE, []))))
     felder = _beschreiben(hass, schema, "system", texte)
+    felder[UMFANG].angaben["stufen"] = {
+        name: {"ebenen": [e for e in ALL_LEVELS if e in ebenen], "aktiv": aktiv}
+        for name, (ebenen, aktiv) in UMFAENGE.items()
+    }
     if CONF_ZUSATZWERTE in felder:
         _gruppen_ergaenzen(felder[CONF_ZUSATZWERTE].angaben["auswahl"], kandidaten, texte)
     if CONF_STROMTARIF_QUELLE in felder:
@@ -366,13 +399,15 @@ def steuerungsfelder(
             "tage": hinweis_tage(client, je_anlage)
         }
         felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
-        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices)
+        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices, client.levels)
         if CONF_MODBUS in felder:
             zustand = client.modbus_zustand()
             felder[CONF_MODBUS].angaben["stand"] = {
                 "werte": client.abrufumfang()["adressen_ueber_modbus"],
                 **{k: zustand[k] for k in ("liest", "ausfall", "hinweis", "port")},
             }
+        if entry.state is ConfigEntryState.LOADED:
+            felder |= _einzelwerte_feld(hass, entry, host, client, texte)
     return felder
 
 
@@ -447,13 +482,16 @@ def _zeilen_plus(p: Mapping[str, str]) -> dict[str, dict]:
     }
 
 
-def werte_zahlen(beschreibungen: list[dict]) -> dict[str, int | None]:
-    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen."""
+def werte_zahlen(beschreibungen: list[dict], ebenen: Sequence[str]) -> dict[str, int | None]:
+    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen.
+
+    Einzeln aufgenommene Werte sagen über den Umfang einer nicht eingelesenen Ebene nichts.
+    """
     alltag, dazu = 0, dict.fromkeys(ADVANCED_LEVELS, 0)
     for d in beschreibungen:
         ebene = d.get("level")
         if ebene in ADVANCED_LEVELS and not im_grundbestand(d):
-            dazu[ebene] += 1
+            dazu[ebene] += ebene in ebenen
         else:
             alltag += bool(d.get("enabled_default", True))
     return {

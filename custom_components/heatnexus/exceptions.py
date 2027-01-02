@@ -57,6 +57,16 @@ class UmstellungLaeuft(WindhagerWriteError):
     pass
 
 
+class EingabeAbgelehnt(Exception):
+    """Eine Eingabe passt nicht; `stelle` nennt den Eintrag, die Steuerung oder die Kennung."""
+
+    def __init__(self, schluessel: str, stelle: str) -> None:
+        """Schlüssel des Fehlers und die Stelle, an der er auftrat."""
+        super().__init__(schluessel)
+        self.schluessel = schluessel
+        self.stelle = stelle
+
+
 def mit_text[F: HomeAssistantError](klasse: type[F], schluessel: str, **werte: object) -> F:
     """Ein Fehler, dessen Meldung Home Assistant in der Sprache des Nutzers zeigt.
 

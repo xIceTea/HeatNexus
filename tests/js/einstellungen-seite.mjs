@@ -623,7 +623,7 @@ const NAME = "e1|192.0.2.10|label";
   stand = ohneFeld("liest_ein");
   await s.element._esLesen();
   pruefen(s.element._es.entwurf.size === 1, "Zusatzwerte: die offene Änderung übersteht das Einlesen", s.element._es.entwurf.size);
-  const spaeter = "Die Steuerung wird noch eingelesen. Offene Änderungen danach speichern.";
+  const spaeter = "Die Steuerung ist noch nicht verbunden. Offene Änderungen danach speichern.";
   await s.element._esPruefen();
   await s.element._esSpeichern();
   pruefen(!s.gespeichert().length && s.gemeldet.join() === spaeter, "Zusatzwerte: beim Einlesen geht nichts an den Server", s.gemeldet);

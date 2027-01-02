@@ -16,9 +16,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
-from . import geraete, kanonisch, sparbestand, verwaiste
+from . import aufnehmen, geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
-from .const import ADVANCED_LEVELS, DOMAIN, FCT_ENTITY_MAP, SIGNAL_NEUE_ENTITAETEN
+from .client.gemeinsam import im_grundbestand
+from .const import (
+    ADVANCED_LEVELS,
+    DOMAIN,
+    LEVEL_OEM,
+    SIGNAL_NEUE_ENTITAETEN,
+)
 from .erkennungsstand import ausstehend, laufzeitdaten
 from .lon import im_grundumfang
 from .speicher import ablegen
@@ -132,15 +138,6 @@ async def ruhe_festhalten(store: Store, stored, scope: dict) -> None:
         await ablegen(store, {**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
 
 
-def im_grundbestand(beschreibung: dict) -> bool:
-    """Ob die Adresse in der kuratierten Tabelle steht und ohne ihre Fachebene angelegt bleibt."""
-    oid = beschreibung.get("oid") or ""
-    return any(
-        oid.endswith(definition["oid"]) and definition.get("ebene") not in ADVANCED_LEVELS
-        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), [])
-    )
-
-
 def entfallende_entitaeten(
     hass: HomeAssistant, entry: ConfigEntry, alt: dict, neu: dict, client: WindhagerHttpClient
 ) -> set[str]:
@@ -163,10 +160,14 @@ def entfallende_entitaeten(
             weg.add(kennung)
         elif gesperrt and d.get("level") in ADVANCED_LEVELS:
             nur_eingabe.add(kennung)
+        elif d.get("level") == LEVEL_OEM and LEVEL_OEM in ebenen and kennung in aufgenommen:
+            # Ohne die Werksebene ist ein aufgenommener Werkswert nur lesbar; sein Eingabefeld entfällt.
+            nur_eingabe.add(kennung)
     return {
         e.entity_id
         for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-        if e.unique_id in weg or (e.unique_id in nur_eingabe and e.domain in SCHREIBDOMAENEN)
+        if e.unique_id in weg
+        or (e.unique_id in nur_eingabe and e.domain in {*SCHREIBDOMAENEN, "button"})
     }
 
 
@@ -441,6 +442,7 @@ def abgewaehlte_entitaeten_stilllegen(
     von_integration = er.RegistryEntryDisabler.INTEGRATION
     # Was der Sparbestand abwählt, wird abgeschaltet, nie gelöscht; Zusatzwerte folgen ihrem Häkchen.
     im_sparbestand = sparbestand.kennungen_aus(hass, entry, coordinators) - zusatzwerte
+    wieder_an += aufnehmen.gewaehlte_einschalten(hass, entry, verwaiste_ids, im_sparbestand)
     for eintrag in list(er.async_entries_for_config_entry(registry, entry.entry_id)):
         if eintrag.entity_id in verwaiste_ids:
             entfernen = endgueltig_weg(eintrag, umfaenge, nur_lesend, messwert) or _abgewaehlt(
