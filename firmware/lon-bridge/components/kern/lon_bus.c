@@ -4,10 +4,11 @@
 
 enum {
     DAP = 0x0B, DAP_LESEN = 0x02, DAP_ANTWORT = 0x01, DAP_FEHLT = 0x04,
-    EBUS = 0x0E, EBUS_ART = 0x06, EBENEN = 0x20, BESCHREIBUNG = 0x21, WERT = 0x22,
+    EBUS = 0x0E, EBUS_ART = 0x06, EBENEN = 0x20, BESCHREIBUNG = 0x21, WERT = 0x22, SCHREIBBEFEHL = 0x23,
+    KORREKTUR_GN = 3, KORREKTUR_MN = 58, KORREKTUR_MAX = 30,
     SUCHZUSTAND = 0x62, SERIENNUMMER = 0x61, SERIENNUMMER_ANTWORT = 0x21, SUCHZUSTAND_ANTWORT = 0x22,
     /* Adressformen: Rundruf, Subnetz und Knoten, Seriennummer; je eine Domain zu einem Byte */
-    RUNDRUF = 0x11, AN_KNOTEN = 0x19, AN_SERIENNUMMER = 0x1D,
+    RUNDRUF = 0x11, AN_KNOTEN = 0x19, AN_SERIENNUMMER = 0x1D, AN_KNOTEN_BESTAETIGT = 0x09,
     ANTWORT = 0x20,
     SUCHE_ABSTAND_MS = 100, SUCHE_SAMMELN_MS = 500, SUCHE_FRIST_MS = 300, SUCHE_ENDE_MS = 25000,
     SUCHE_LEERE_RUNDEN = 3,
@@ -38,7 +39,8 @@ void bus_beginnen(lon_bus *b, uint32_t jetzt, bool ein, bool bewaehrt, bool bele
 
 bool bus_schnell(const lon_bus *b) { return !b->gehoert && b->verdacht >= SCHNELLE_MIN; }
 bool bus_ruht(const lon_bus *b) { return b->stand == RUHT; }
-bool bus_sucht(const lon_bus *b) { return b->stand != RUHT && b->auftrag != FRAGE; }
+static bool einzeln(const lon_bus *b) { return b->auftrag == FRAGE || b->auftrag == SCHREIBEN; }
+bool bus_sucht(const lon_bus *b) { return b->stand != RUHT && !einzeln(b); }
 
 void bus_halten(lon_bus *b, bool halten)
 {
@@ -125,6 +127,17 @@ bool lon_nur_lesend(const uint8_t *a, size_t n)
     return (a[3] == EBENEN && a[4] == 2) || ((a[3] == BESCHREIBUNG || a[3] == WERT) && a[4] == 4);
 }
 
+bool lon_schreibt(const uint8_t *a, size_t n)
+{
+    if (n != 11 || a[0] != EBUS || a[2] != EBUS_ART || a[3] != SCHREIBBEFEHL || a[4] != 6) {
+        return false;
+    }
+    /* Block 0, Index 0, Art 1 (Adresse); die Funktionsnummer bleibt frei. Wert mit Vorzeichen in Zehntel. */
+    int wert = (int16_t)(a[9] | a[10] << 8);
+    return a[5] == KORREKTUR_GN && a[6] == (0x80 | KORREKTUR_MN) && a[7] == 0 && (a[8] & 0xC1) == 0x40 &&
+           wert >= -KORREKTUR_MAX && wert <= KORREKTUR_MAX;
+}
+
 static bool passt_ebus(const uint8_t *f, const uint8_t *a, size_t n)
 {
     if (n < 6 || a[1] != f[1] || a[2] != f[2] || a[3] != f[3] || n != 5u + a[4]) {
@@ -180,7 +193,7 @@ static void bauen(lon_bus *b, uint8_t form, uint8_t ziel, const uint8_t *neuron)
         r[n++] = 0;
     } else {
         r[n++] = LON_SUBNETZ;
-        if (form == AN_KNOTEN) {
+        if (form == AN_KNOTEN || form == AN_KNOTEN_BESTAETIGT) {
             r[n++] = 0x80 | ziel;
         } else {
             memcpy(r + n, neuron, 6);
@@ -206,15 +219,16 @@ static lon_ergebnis frei_fuer_auftrag(lon_bus *b, uint32_t jetzt)
 
 lon_ergebnis bus_fragen(lon_bus *b, uint32_t jetzt, uint8_t knoten, const uint8_t *apdu, size_t n)
 {
-    if (knoten == 0 || knoten >= LON_KNOTEN || !lon_nur_lesend(apdu, n)) {
+    bool schreibt = lon_schreibt(apdu, n);
+    if (knoten == 0 || knoten >= LON_KNOTEN || !(schreibt || lon_nur_lesend(apdu, n))) {
         return LON_GESPERRT;
     }
     lon_ergebnis e = frei_fuer_auftrag(b, jetzt);
     if (e == LON_KEINS) {
-        b->auftrag = FRAGE;
+        b->auftrag = schreibt ? SCHREIBEN : FRAGE;
         memcpy(b->apdu, apdu, n);
         b->apdu_n = n;
-        bauen(b, AN_KNOTEN, knoten, NULL);
+        bauen(b, schreibt ? AN_KNOTEN_BESTAETIGT : AN_KNOTEN, knoten, NULL);
     }
     return e;
 }
@@ -300,7 +314,8 @@ static void geraet_merken(lon_bus *b, uint8_t knoten, const uint8_t *daten)
 static uint32_t frist(const lon_bus *b)
 {
     switch (b->auftrag) {
-    case FRAGE: return LON_FRIST_MS;
+    case FRAGE:
+    case SCHREIBEN: return LON_FRIST_MS;
     case SUCHE_FRAGE: return SUCHE_SAMMELN_MS;
     default: return SUCHE_FRIST_MS;
     }
@@ -328,7 +343,7 @@ static void echo_pruefen(lon_bus *b)
 
 size_t bus_faellig(lon_bus *b, uint32_t jetzt, uint8_t *rahmen)
 {
-    uint32_t abstand = b->auftrag == FRAGE ? LON_ABSTAND_MS : SUCHE_ABSTAND_MS;
+    uint32_t abstand = einzeln(b) ? LON_ABSTAND_MS : SUCHE_ABSTAND_MS;
     if (b->stand != SENDEN || bus_sender(b, jetzt) != LON_FREI ||
         (b->je_gesendet && seit(jetzt, b->zuletzt) < abstand)) {
         return 0;
@@ -381,7 +396,7 @@ lon_ergebnis bus_gesendet(lon_bus *b, uint32_t jetzt, lon_ausgang ausgang)
         return LON_KEINS;
     }
     /* In der Suche zählt eine belegte Leitung wie eine Runde ohne Antwort. */
-    return b->auftrag == FRAGE ? abbrechen(b, LON_BESETZT) : LON_KEINS;
+    return einzeln(b) ? abbrechen(b, LON_BESETZT) : LON_KEINS;
 }
 
 lon_ergebnis bus_takt(lon_bus *b, uint32_t jetzt)
@@ -395,7 +410,7 @@ lon_ergebnis bus_takt(lon_bus *b, uint32_t jetzt)
     if (b->stand != WARTEN || seit(jetzt, b->zuletzt) < frist(b)) {
         return LON_KEINS;
     }
-    if (b->auftrag == FRAGE) {
+    if (einzeln(b)) {
         if (++b->versuch < LON_VERSUCHE) {
             b->stand = SENDEN;
             return LON_KEINS;
@@ -462,7 +477,8 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
         b->ein = b->frei = false;
         return b->stand == UNTERWEGS ? LON_KEINS : abbrechen(b, LON_GESPERRT);
     }
-    if (b->stand != WARTEN || n < 11 || r[1] != AN_KNOTEN || r[2] != LON_SUBNETZ || r[4] != LON_SUBNETZ ||
+    uint8_t form = b->auftrag == SCHREIBEN ? AN_KNOTEN_BESTAETIGT : AN_KNOTEN;
+    if (b->stand != WARTEN || n < 10 || r[1] != form || r[2] != LON_SUBNETZ || r[4] != LON_SUBNETZ ||
         r[5] != (0x80 | LON_KNOTEN) || r[6] != LON_DOMAIN || r[7] != (ANTWORT | b->lauf)) {
         return LON_KEINS;
     }
@@ -472,6 +488,16 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
     uint8_t knoten = r[3] & 0x7F;
     const uint8_t *a = r + 8;
     size_t an = n - 10;
+    if (b->auftrag == SCHREIBEN) {
+        if (knoten != b->ziel || an != 0) {
+            return LON_KEINS;
+        }
+        b->antwort_n = 0;
+        return abbrechen(b, LON_ANTWORT);
+    }
+    if (an == 0) {
+        return LON_KEINS;
+    }
     if (b->auftrag == FRAGE) {
         if (knoten != b->ziel || !passt(b->apdu, a, an)) {
             return LON_KEINS;

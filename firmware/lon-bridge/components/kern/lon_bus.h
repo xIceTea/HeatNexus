@@ -7,7 +7,7 @@ enum {
     LON_KNOTEN = 127,            /* eigene Nummer */
     LON_SUBNETZ = 1,
     LON_DOMAIN = 0x54,
-    LON_APDU_MAX = 9,            /* längste erlaubte Anfrage */
+    LON_APDU_MAX = 11,           /* längste erlaubte Anfrage */
     LON_ANTWORT_MAX = LON_RAHMEN_MAX - 10,
     LON_GERAETE_MAX = 64,
     LON_ABSTAND_MS = 250,
@@ -50,7 +50,7 @@ typedef struct {
     uint8_t schnelle, verdacht;
     /* Laufender Auftrag */
     enum { RUHT, SENDEN, UNTERWEGS, WARTEN } stand;
-    enum { FRAGE, SUCHE_AN, SUCHE_FRAGE, SUCHE_STUMM, SUCHE_AUS } auftrag;
+    enum { FRAGE, SCHREIBEN, SUCHE_AN, SUCHE_FRAGE, SUCHE_STUMM, SUCHE_AUS } auftrag;
     uint8_t rahmen[LON_RAHMEN_MAX], apdu[LON_APDU_MAX];
     size_t laenge, apdu_n;
     uint8_t ziel, versuch;
@@ -103,6 +103,10 @@ typedef struct {
 bool lon_zu_oft(lon_drossel *d, uint64_t jetzt);
 
 bool lon_nur_lesend(const uint8_t *apdu, size_t n);
+
+/* Der einzige Schreibbefehl: `3/58` Behaglichkeit Korrekturwert eines Heizkreises, -3,0 bis +3,0 K.
+ * Er geht wie beim Hersteller als bestätigter Dienst hinaus; die Antwort ist eine Quittung ohne Daten. */
+bool lon_schreibt(const uint8_t *apdu, size_t n);
 
 /* Eine Anfrage oder die Knotensuche beginnen; LON_KEINS heißt angenommen. */
 lon_ergebnis bus_fragen(lon_bus *b, uint32_t jetzt, uint8_t knoten, const uint8_t *apdu, size_t n);

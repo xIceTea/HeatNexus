@@ -845,6 +845,39 @@ def test_zeilen_und_absagen(k, zeile, antwort):
     assert k.gesagt[0][-1] == antwort
 
 
+# `3/58` Behaglichkeit Korrekturwert am Heizkreis des Moduls 15, Funktion 0
+KORREKTUR = "0E0106230603BA0040"
+
+
+def test_der_einzige_schreibbefehl_geht_als_bestaetigter_dienst(k):
+    _anmelden(k)
+    k.daten(0, f"Q 7 {MODUL} {KORREKTUR}FBFF\n")
+    k.b.t_ergebnis(k.p, k.zeit, k.warten())
+    assert k.gesagt[0][-1] == "A 7"
+    assert k.geraete.rahmen[-1][1] == 0x09
+    assert k.geraete.bus.saetze[f"/1/{MODUL}/0/3/58/0"]["value"] == "-0.5"
+
+
+@pytest.mark.parametrize(
+    "apdu",
+    [
+        f"{KORREKTUR}1F00",  # 3,1 K
+        f"{KORREKTUR}E1FF",  # -3,1 K
+        "0E0106230603B30040FBFF",  # 3/51 Heizbetrieb
+        "0E0106230603BA0140FBFF",  # Block 1
+        "0E0106230603BA1040FBFF",  # Index 1
+        "0E0106230603BA0000FBFF",  # Art 0, Platz einer Ebene
+        "0E0106230503BA0040FB",  # ein Byte Wert
+        "0E0106230703BA0040FBFF00",  # drei Byte Wert
+    ],
+)
+def test_jeder_andere_schreibbefehl_bleibt_abgelehnt(k, apdu):
+    _anmelden(k)
+    k.daten(0, f"Q 7 {MODUL} {apdu}\n")
+    assert k.gesagt[0][-1] == "E 7 DENIED"
+    assert not k.geraete.rahmen
+
+
 def test_eine_endlose_zeile_trennt(k):
     _anmelden(k)
     k.daten(0, "Q" * 5000)
