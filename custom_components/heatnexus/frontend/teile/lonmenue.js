@@ -83,7 +83,6 @@ export const LonMenueMixin = (Basis) =>
       karte.appendChild(kopf);
       if (!this._lonAn()) return karte;
       const zeilen = knoten("div", "es-lonzeilen");
-      zeilen.setAttribute("aria-live", "polite");
       karte.appendChild(zeilen);
       let gezeigt = null;
       const stellen = () => {
@@ -169,7 +168,11 @@ export const LonMenueMixin = (Basis) =>
       const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
       const name = roh("div", "es-name", steuerung.name);
       if (FEHLERSUCHE.includes(lageJetzt)) {
-        if (lageJetzt !== WEG) unter.push(this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung)));
+        if (lageJetzt !== WEG) {
+          const seite = this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung));
+          seite.setAttribute("aria-label", `${steuerung.name}: ${seite.textContent}`);
+          unter.push(seite);
+        }
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), lageJetzt !== SENDER.rate);
       }

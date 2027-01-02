@@ -106,6 +106,11 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   pruefen(s.text().includes(wort) && s.wichtig().length === wichtig && !s.text().includes("Verbunden") && s.ziele().filter((z) => z.includes("fehlersuche")).join() === `${SEITE}fehlersuche${marke}` && s.ziele().includes("http://192.0.2.20/") === stand.erreichbar, fall, [s.text(), s.ziele()]);
 }
 {
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "fault" } });
+  const tasten = s.karte().querySelectorAll("a").filter((k) => /es-taste|es-lonseite/.test(k.className));
+  pruefen(tasten.length === 2 && new Set(tasten.map((k) => k.getAttribute("aria-label"))).size === 2 && tasten.every((k) => (k.getAttribute("aria-label") || "").includes(": ")), "Vorlesen: jeder Verweis nennt seine Bridge", tasten.map((k) => k.getAttribute("aria-label")));
+}
+{
   const gut = await seite({ bridge: true, fehler: true });
   const weg = await seite({ bridge: true, fehler: true, zustand: "nicht_verbunden" });
   pruefen(!weg.ziele().some((z) => z.startsWith("http://")) && weg.ziele().filter((z) => z.includes("fehlersuche")).length === 1, "Nicht erreichbar: kein Weg zur toten Seite", weg.ziele());
