@@ -540,7 +540,8 @@ frisch.hass = {
   callWS: async (anfrage) =>
     anfrage.type === "heatnexus/panel_daten" ? frischeDaten : {},
 };
-for (let runde = 0; runde < 8; runde++) await Promise.resolve();
+// Der erste Stand gilt erst, wenn auch Anordnung und Linienwahl da sind.
+for (let runde = 0; runde < 12; runde++) await Promise.resolve();
 frisch.panel = { config: { daten: { anlagen: [{ ...daten.anlagen[0], name: "veraltet" }] } } };
 bilanz.wiederverbunden = { name: frisch._daten && frisch._daten.anlagen[0].name };
 
@@ -2718,6 +2719,11 @@ bilanz.stoerspeicher = {
       erledigt: stufe([{ aktiv: false, symbol: "A" }]),
       zeileOhneEintrag: mitZeile([{ aktiv: true, symbol: "I", code: 9 }]),
       zeileImSpeicher: mitZeile([{ aktiv: true, symbol: "I", code: 346 }]),
+      infoOhneSpeicher: (() => {
+        const attributes = { stoerung_aktiv: true, meldungen: [{ code: 524, symbol: "I", kind: "Info" }] };
+        flaeche._hass.states["sensor.zeile"] = { entity_id: "sensor.zeile", state: "Wartung", attributes };
+        return flaeche._stoerungsstufe({ stoerungen: [{ entity: "sensor.zeile" }] });
+      })(),
     };
   })(),
   muell: speicherMuell,

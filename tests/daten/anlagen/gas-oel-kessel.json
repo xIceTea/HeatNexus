@@ -1,0 +1,2551 @@
+{
+ "hinweis": "Gas-/Ölkessel an Infinity PLUS Wall mit Heizkreis und Warmwasser. Der Kessel ist konstruiert: Adressen und Auswahlwerte aus der Datenpunktliste des Herstellers, Einheiten von gleichen Adressen anderer Funktionen; ohne Beleg fehlt die Einheit. Steuerung, Heizkreis und Warmwasser stammen aus einem Sondenabzug. Werte sind erfunden.",
+ "struktur": [
+  {
+   "device": {
+    "id": 7
+   },
+   "name": "Knoten 90",
+   "neuronId": "KAT12N090",
+   "nodeId": 90,
+   "programId": "0000002202000000",
+   "subnet": 1,
+   "group": "",
+   "FE01msg": "MB 00I OK",
+   "functions": [
+    {
+     "fctId": 32,
+     "fctType": -1,
+     "lock": false,
+     "name": "Funktion -1-32"
+    }
+   ]
+  },
+  {
+   "device": {
+    "id": 2
+   },
+   "name": "Knoten 15",
+   "neuronId": "KAT12N015",
+   "nodeId": 15,
+   "programId": "0000002102000000",
+   "subnet": 1,
+   "group": "3",
+   "FE01msg": "MB 00I OK",
+   "functions": [
+    {
+     "fctId": 0,
+     "fctType": 1,
+     "lock": false,
+     "name": "Funktion 1-0"
+    },
+    {
+     "fctId": 1,
+     "fctType": 1,
+     "lock": true,
+     "name": "Funktion 1-1"
+    },
+    {
+     "fctId": 2,
+     "fctType": 5,
+     "lock": true,
+     "name": "Funktion 5-2"
+    },
+    {
+     "fctId": 3,
+     "fctType": 2,
+     "lock": false,
+     "name": "Funktion 2-3"
+    },
+    {
+     "fctId": 4,
+     "fctType": -1,
+     "lock": true,
+     "name": "Funktion -1-4"
+    },
+    {
+     "fctId": 5,
+     "fctType": -1,
+     "lock": true,
+     "name": "Funktion -1-5"
+    },
+    {
+     "fctId": 6,
+     "fctType": 6,
+     "lock": false,
+     "name": "Funktion 6-6"
+    }
+   ]
+  }
+ ],
+ "funktionen": {
+  "/1/15/0": {
+   "fct_type": 1,
+   "menus": {
+    "96": 1,
+    "97": 1,
+    "99": 2,
+    "101": 2,
+    "102": 2,
+    "103": 6,
+    "104": 2,
+    "105": 2,
+    "106": 4,
+    "107": 1,
+    "108": 1,
+    "111": 7,
+    "112": 3,
+    "113": 2,
+    "115": 1,
+    "116": 2,
+    "119": 2,
+    "121": 6,
+    "122": 2,
+    "124": 15,
+    "127": 1
+   },
+   "datapoints": {
+    "/1/15/0/3/50/0": {
+     "enum": "[0,1,2,3,4,5,7]",
+     "value": "4",
+     "OID": "/1/15/0/3/50/0",
+     "groupNr": 3,
+     "memberNr": 50,
+     "name": "03-050",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "96"
+    },
+    "/1/15/0/3/58/0": {
+     "maxValue": "3.0",
+     "minValue": "-3.0",
+     "value": "0.0",
+     "OID": "/1/15/0/3/58/0",
+     "groupNr": 3,
+     "memberNr": 58,
+     "name": "03-058",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "97"
+    },
+    "/1/15/0/2/10/0": {
+     "maxValue": "400",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/0/2/10/0",
+     "groupNr": 2,
+     "memberNr": 10,
+     "name": "02-010",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "99"
+    },
+    "/1/15/0/3/4/0": {
+     "maxValue": "30.0",
+     "minValue": "6.0",
+     "value": "00.0",
+     "OID": "/1/15/0/3/4/0",
+     "groupNr": 3,
+     "memberNr": 4,
+     "name": "03-004",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "99"
+    },
+    "/1/15/0/3/51/0": {
+     "maxValue": "30.0",
+     "minValue": "10.0",
+     "value": "00.0",
+     "OID": "/1/15/0/3/51/0",
+     "groupNr": 3,
+     "memberNr": 51,
+     "name": "03-051",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "101"
+    },
+    "/1/15/0/3/53/0": {
+     "maxValue": "20.0",
+     "minValue": "5.0",
+     "value": "00.0",
+     "OID": "/1/15/0/3/53/0",
+     "groupNr": 3,
+     "memberNr": 53,
+     "name": "03-053",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "101"
+    },
+    "/1/15/0/2/70/0": {
+     "maxValue": "04.06.2079",
+     "minValue": "01.01.1900",
+     "value": "00.00.0000",
+     "OID": "/1/15/0/2/70/0",
+     "groupNr": 2,
+     "memberNr": 70,
+     "name": "02-070",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 20,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "102"
+    },
+    "/1/15/0/2/72/0": {
+     "maxValue": "23:59",
+     "minValue": "00:00",
+     "value": "00:00",
+     "OID": "/1/15/0/2/72/0",
+     "groupNr": 2,
+     "memberNr": 72,
+     "name": "02-072",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 21,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "102"
+    },
+    "/1/15/0/4/77/0": {
+     "enum": "[0,1]",
+     "value": "1",
+     "OID": "/1/15/0/4/77/0",
+     "groupNr": 4,
+     "memberNr": 77,
+     "name": "04-077",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/7/76/0": {
+     "enum": "[0,1,2,4,5]",
+     "value": "2",
+     "OID": "/1/15/0/7/76/0",
+     "groupNr": 7,
+     "memberNr": 76,
+     "name": "07-076",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/58/83/0": {
+     "enum": "[1,2]",
+     "value": "2",
+     "OID": "/1/15/0/58/83/0",
+     "groupNr": 58,
+     "memberNr": 83,
+     "name": "58-083",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/58/84/0": {
+     "maxValue": "300",
+     "minValue": "60",
+     "value": "000",
+     "OID": "/1/15/0/58/84/0",
+     "groupNr": 58,
+     "memberNr": 84,
+     "name": "58-084",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 7,
+     "unit": "s",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/58/101/0": {
+     "enum": "[0,1]",
+     "value": "1",
+     "OID": "/1/15/0/58/101/0",
+     "groupNr": 58,
+     "memberNr": 101,
+     "name": "58-101",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/60/26/0": {
+     "enum": "[0,1]",
+     "value": "1",
+     "OID": "/1/15/0/60/26/0",
+     "groupNr": 60,
+     "memberNr": 26,
+     "name": "60-026",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/0/58/28/0": {
+     "maxValue": "40.0",
+     "minValue": "-10.0",
+     "value": "0.0",
+     "OID": "/1/15/0/58/28/0",
+     "groupNr": 58,
+     "memberNr": 28,
+     "name": "58-028",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "104"
+    },
+    "/1/15/0/58/29/0": {
+     "maxValue": "3.00",
+     "minValue": "0.10",
+     "value": "0.00",
+     "OID": "/1/15/0/58/29/0",
+     "groupNr": 58,
+     "memberNr": 29,
+     "name": "58-029",
+     "step": "0.01",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 16,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "104"
+    },
+    "/1/15/0/3/7/0": {
+     "maxValue": "10.0",
+     "minValue": "0.0",
+     "value": "0.0",
+     "OID": "/1/15/0/3/7/0",
+     "groupNr": 3,
+     "memberNr": 7,
+     "name": "03-007",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "105"
+    },
+    "/1/15/0/3/30/0": {
+     "maxValue": "120",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/0/3/30/0",
+     "groupNr": 3,
+     "memberNr": 30,
+     "name": "03-030",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "105"
+    },
+    "/1/15/0/3/2/0": {
+     "maxValue": "20.0",
+     "minValue": "-10.0",
+     "value": "0.0",
+     "OID": "/1/15/0/3/2/0",
+     "groupNr": 3,
+     "memberNr": 2,
+     "name": "03-002",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "106"
+    },
+    "/1/15/0/3/21/0": {
+     "maxValue": "30.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/3/21/0",
+     "groupNr": 3,
+     "memberNr": 21,
+     "name": "03-021",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "106"
+    },
+    "/1/15/0/7/2/0": {
+     "maxValue": "50.0",
+     "minValue": "10.0",
+     "value": "00.0",
+     "OID": "/1/15/0/7/2/0",
+     "groupNr": 7,
+     "memberNr": 2,
+     "name": "07-002",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "106"
+    },
+    "/1/15/0/7/8/0": {
+     "maxValue": "90.0",
+     "minValue": "30.0",
+     "value": "00.0",
+     "OID": "/1/15/0/7/8/0",
+     "groupNr": 7,
+     "memberNr": 8,
+     "name": "07-008",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "106"
+    },
+    "/1/15/0/5/8/0": {
+     "maxValue": "200",
+     "minValue": "0",
+     "value": "00",
+     "OID": "/1/15/0/5/8/0",
+     "groupNr": 5,
+     "memberNr": 8,
+     "name": "05-008",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "107"
+    },
+    "/1/15/0/7/1/0": {
+     "maxValue": "20.0",
+     "minValue": "0.0",
+     "value": "0.0",
+     "OID": "/1/15/0/7/1/0",
+     "groupNr": 7,
+     "memberNr": 1,
+     "name": "07-001",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "108"
+    },
+    "/1/15/0/4/60/0": {
+     "enum": "[0,1,2]",
+     "value": "0",
+     "OID": "/1/15/0/4/60/0",
+     "groupNr": 4,
+     "memberNr": 60,
+     "name": "04-060",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/63/0": {
+     "maxValue": "60.0",
+     "minValue": "20.0",
+     "value": "00.0",
+     "OID": "/1/15/0/4/63/0",
+     "groupNr": 4,
+     "memberNr": 63,
+     "name": "04-063",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/64/0": {
+     "maxValue": "20.0",
+     "minValue": "1.0",
+     "value": "00.0",
+     "OID": "/1/15/0/4/64/0",
+     "groupNr": 4,
+     "memberNr": 64,
+     "name": "04-064",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 19,
+     "unit": "d",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/65/0": {
+     "maxValue": "40.0",
+     "minValue": "0.5",
+     "value": "0.0",
+     "OID": "/1/15/0/4/65/0",
+     "groupNr": 4,
+     "memberNr": 65,
+     "name": "04-065",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/66/0": {
+     "maxValue": "-0.5",
+     "minValue": "-40.0",
+     "value": "-0.0",
+     "OID": "/1/15/0/4/66/0",
+     "groupNr": 4,
+     "memberNr": 66,
+     "name": "04-066",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/67/0": {
+     "maxValue": "20.0",
+     "minValue": "1.0",
+     "value": "0.0",
+     "OID": "/1/15/0/4/67/0",
+     "groupNr": 4,
+     "memberNr": 67,
+     "name": "04-067",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 19,
+     "unit": "d",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/58/87/0": {
+     "maxValue": "40.0",
+     "minValue": "10.0",
+     "value": "00.0",
+     "OID": "/1/15/0/58/87/0",
+     "groupNr": 58,
+     "memberNr": 87,
+     "name": "58-087",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "111"
+    },
+    "/1/15/0/4/5/0": {
+     "value": "",
+     "OID": "/1/15/0/4/5/0",
+     "groupNr": 4,
+     "memberNr": 5,
+     "name": "04-005",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "112"
+    },
+    "/1/15/0/4/92/0": {
+     "value": "",
+     "OID": "/1/15/0/4/92/0",
+     "groupNr": 4,
+     "memberNr": 92,
+     "name": "04-092",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "112"
+    },
+    "/1/15/0/4/93/0": {
+     "value": "",
+     "OID": "/1/15/0/4/93/0",
+     "groupNr": 4,
+     "memberNr": 93,
+     "name": "04-093",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "112"
+    },
+    "/1/15/0/0/1/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "-.-",
+     "OID": "/1/15/0/0/1/0",
+     "groupNr": 0,
+     "memberNr": 1,
+     "name": "00-001",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/1/1/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/1/1/0",
+     "groupNr": 1,
+     "memberNr": 1,
+     "name": "01-001",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/0/0/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/0/0/0",
+     "groupNr": 0,
+     "memberNr": 0,
+     "name": "00-000",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/0/2/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/0/2/0",
+     "groupNr": 0,
+     "memberNr": 2,
+     "name": "00-002",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/1/2/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/1/2/0",
+     "groupNr": 1,
+     "memberNr": 2,
+     "name": "01-002",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/58/48/0": {
+     "maxValue": "100",
+     "minValue": "0",
+     "value": "000",
+     "OID": "/1/15/0/58/48/0",
+     "groupNr": 58,
+     "memberNr": 48,
+     "name": "58-048",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 4,
+     "unit": "%",
+     "writeProt": true,
+     "_menu": "119"
+    },
+    "/1/15/0/58/49/0": {
+     "maxValue": "100",
+     "minValue": "0",
+     "value": "00",
+     "OID": "/1/15/0/58/49/0",
+     "groupNr": 58,
+     "memberNr": 49,
+     "name": "58-049",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 4,
+     "unit": "%",
+     "writeProt": true,
+     "_menu": "119"
+    },
+    "/1/15/0/3/61/0": {
+     "value": "",
+     "OID": "/1/15/0/3/61/0",
+     "groupNr": 3,
+     "memberNr": 61,
+     "name": "03-061",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/3/62/0": {
+     "value": "",
+     "OID": "/1/15/0/3/62/0",
+     "groupNr": 3,
+     "memberNr": 62,
+     "name": "03-062",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/3/63/0": {
+     "value": "",
+     "OID": "/1/15/0/3/63/0",
+     "groupNr": 3,
+     "memberNr": 63,
+     "name": "03-063",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/58/78/0": {
+     "value": "",
+     "OID": "/1/15/0/58/78/0",
+     "groupNr": 58,
+     "memberNr": 78,
+     "name": "58-078",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/58/79/0": {
+     "value": "",
+     "OID": "/1/15/0/58/79/0",
+     "groupNr": 58,
+     "memberNr": 79,
+     "name": "58-079",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/58/80/0": {
+     "value": "",
+     "OID": "/1/15/0/58/80/0",
+     "groupNr": 58,
+     "memberNr": 80,
+     "name": "58-080",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "121"
+    },
+    "/1/15/0/1/20/0": {
+     "maxValue": "1",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/0/1/20/0",
+     "groupNr": 1,
+     "memberNr": 20,
+     "name": "01-020",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "122"
+    },
+    "/1/15/0/1/21/0": {
+     "maxValue": "100",
+     "minValue": "156",
+     "value": "0",
+     "OID": "/1/15/0/1/21/0",
+     "groupNr": 1,
+     "memberNr": 21,
+     "name": "01-021",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 1,
+     "unitId": 4,
+     "unit": "%",
+     "writeProt": true,
+     "_menu": "122"
+    },
+    "/1/15/0/58/102/0": {
+     "enum": "[0,1]",
+     "value": "0",
+     "OID": "/1/15/0/58/102/0",
+     "groupNr": 58,
+     "memberNr": 102,
+     "name": "58-102",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/46/0": {
+     "maxValue": "30.0",
+     "minValue": "7.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/46/0",
+     "groupNr": 59,
+     "memberNr": 46,
+     "name": "59-046",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/50/0": {
+     "maxValue": "40.0",
+     "minValue": "18.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/50/0",
+     "groupNr": 59,
+     "memberNr": 50,
+     "name": "59-050",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/64/0": {
+     "maxValue": "50.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/64/0",
+     "groupNr": 59,
+     "memberNr": 64,
+     "name": "59-064",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/65/0": {
+     "maxValue": "50.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/65/0",
+     "groupNr": 59,
+     "memberNr": 65,
+     "name": "59-065",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/66/0": {
+     "maxValue": "50.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/66/0",
+     "groupNr": 59,
+     "memberNr": 66,
+     "name": "59-066",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/59/67/0": {
+     "maxValue": "50.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/0/59/67/0",
+     "groupNr": 59,
+     "memberNr": 67,
+     "name": "59-067",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/60/3/0": {
+     "maxValue": "5.0",
+     "minValue": "0.0",
+     "value": "0.0",
+     "OID": "/1/15/0/60/3/0",
+     "groupNr": 60,
+     "memberNr": 3,
+     "name": "60-003",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/60/4/0": {
+     "maxValue": "0.0",
+     "minValue": "-5.0",
+     "value": "0.0",
+     "OID": "/1/15/0/60/4/0",
+     "groupNr": 60,
+     "memberNr": 4,
+     "name": "60-004",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": true,
+     "_menu": "124"
+    },
+    "/1/15/0/63/2/0": {
+     "enum": "[0,1]",
+     "value": "0",
+     "OID": "/1/15/0/63/2/0",
+     "groupNr": 63,
+     "memberNr": 2,
+     "name": "63-002",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "124"
+    },
+    "/1/15/0/3/78/0": {
+     "maxValue": "04.06.2079",
+     "minValue": "01.01.1900",
+     "value": "00.00.0000",
+     "OID": "/1/15/0/3/78/0",
+     "groupNr": 3,
+     "memberNr": 78,
+     "name": "03-078",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 20,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "127"
+    }
+   },
+   "root_status": 200,
+   "menu_fehler": {}
+  },
+  "/1/15/3": {
+   "fct_type": 2,
+   "menus": {
+    "96": 1,
+    "98": 2,
+    "100": 1,
+    "102": 2,
+    "103": 3,
+    "107": 1,
+    "110": 6,
+    "112": 2,
+    "114": 3,
+    "122": 2,
+    "123": 2,
+    "125": 1,
+    "126": 1,
+    "127": 1
+   },
+   "datapoints": {
+    "/1/15/3/58/38/0": {
+     "enum": "[1,2]",
+     "value": "2",
+     "OID": "/1/15/3/58/38/0",
+     "groupNr": 58,
+     "memberNr": 38,
+     "name": "58-038",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "96"
+    },
+    "/1/15/3/2/16/0": {
+     "enum": "[0,1]",
+     "value": "0",
+     "OID": "/1/15/3/2/16/0",
+     "groupNr": 2,
+     "memberNr": 16,
+     "name": "02-016",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "98"
+    },
+    "/1/15/3/5/51/0": {
+     "maxValue": "75.0",
+     "minValue": "10.0",
+     "value": "00.0",
+     "OID": "/1/15/3/5/51/0",
+     "groupNr": 5,
+     "memberNr": 51,
+     "name": "05-051",
+     "step": "0.5",
+     "stepId": 1,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "98"
+    },
+    "/1/15/3/5/61/0": {
+     "value": "",
+     "OID": "/1/15/3/5/61/0",
+     "groupNr": 5,
+     "memberNr": 61,
+     "name": "05-061",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 14,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "100"
+    },
+    "/1/15/3/2/70/0": {
+     "maxValue": "04.06.2079",
+     "minValue": "01.01.1900",
+     "value": "00.00.0000",
+     "OID": "/1/15/3/2/70/0",
+     "groupNr": 2,
+     "memberNr": 70,
+     "name": "02-070",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 20,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "102"
+    },
+    "/1/15/3/2/72/0": {
+     "maxValue": "23:59",
+     "minValue": "00:00",
+     "value": "00:00",
+     "OID": "/1/15/3/2/72/0",
+     "groupNr": 2,
+     "memberNr": 72,
+     "name": "02-072",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 21,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "102"
+    },
+    "/1/15/3/5/0/0": {
+     "maxValue": "40.0",
+     "minValue": "1.0",
+     "value": "0.0",
+     "OID": "/1/15/3/5/0/0",
+     "groupNr": 5,
+     "memberNr": 0,
+     "name": "05-000",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/3/5/1/0": {
+     "maxValue": "30.0",
+     "minValue": "5.0",
+     "value": "00.0",
+     "OID": "/1/15/3/5/1/0",
+     "groupNr": 5,
+     "memberNr": 1,
+     "name": "05-001",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 2,
+     "unit": "K",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/3/5/76/0": {
+     "enum": "[0,1,2,4,5]",
+     "value": "1",
+     "OID": "/1/15/3/5/76/0",
+     "groupNr": 5,
+     "memberNr": 76,
+     "name": "05-076",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "103"
+    },
+    "/1/15/3/58/89/0": {
+     "maxValue": "90.0",
+     "minValue": "50.0",
+     "value": "00.0",
+     "OID": "/1/15/3/58/89/0",
+     "groupNr": 58,
+     "memberNr": 89,
+     "name": "58-089",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "107"
+    },
+    "/1/15/3/58/107/0": {
+     "enum": "[0,1,2,3,4,5,6]",
+     "value": "0",
+     "OID": "/1/15/3/58/107/0",
+     "groupNr": 58,
+     "memberNr": 107,
+     "name": "58-107",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/58/108/0": {
+     "maxValue": "23:59",
+     "minValue": "00:00",
+     "value": "00:00",
+     "OID": "/1/15/3/58/108/0",
+     "groupNr": 58,
+     "memberNr": 108,
+     "name": "58-108",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 21,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/58/109/0": {
+     "maxValue": "75.0",
+     "minValue": "60.0",
+     "value": "00.0",
+     "OID": "/1/15/3/58/109/0",
+     "groupNr": 58,
+     "memberNr": 109,
+     "name": "58-109",
+     "step": "1",
+     "stepId": 2,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/58/110/0": {
+     "maxValue": "15",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/3/58/110/0",
+     "groupNr": 58,
+     "memberNr": 110,
+     "name": "58-110",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/58/111/0": {
+     "enum": "[0,1]",
+     "value": "0",
+     "OID": "/1/15/3/58/111/0",
+     "groupNr": 58,
+     "memberNr": 111,
+     "name": "58-111",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/58/113/0": {
+     "enum": "[0,1]",
+     "value": "0",
+     "OID": "/1/15/3/58/113/0",
+     "groupNr": 58,
+     "memberNr": 113,
+     "name": "58-113",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "110"
+    },
+    "/1/15/3/4/92/0": {
+     "value": "",
+     "OID": "/1/15/3/4/92/0",
+     "groupNr": 4,
+     "memberNr": 92,
+     "name": "04-092",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "112"
+    },
+    "/1/15/3/4/93/0": {
+     "value": "",
+     "OID": "/1/15/3/4/93/0",
+     "groupNr": 4,
+     "memberNr": 93,
+     "name": "04-093",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "112"
+    },
+    "/1/15/3/0/4/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/3/0/4/0",
+     "groupNr": 0,
+     "memberNr": 4,
+     "name": "00-004",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "114"
+    },
+    "/1/15/3/1/4/0": {
+     "maxValue": "0.0",
+     "minValue": "0.0",
+     "value": "00.0",
+     "OID": "/1/15/3/1/4/0",
+     "groupNr": 1,
+     "memberNr": 4,
+     "name": "01-004",
+     "step": "0.1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "unitId": 1,
+     "unit": "°C",
+     "writeProt": true,
+     "_menu": "114"
+    },
+    "/1/15/3/58/52/0": {
+     "maxValue": "100",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/3/58/52/0",
+     "groupNr": 58,
+     "memberNr": 52,
+     "name": "58-052",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 4,
+     "unit": "%",
+     "writeProt": true,
+     "_menu": "114"
+    },
+    "/1/15/3/1/65/0": {
+     "maxValue": "1",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/3/1/65/0",
+     "groupNr": 1,
+     "memberNr": 65,
+     "name": "01-065",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "122"
+    },
+    "/1/15/3/1/66/0": {
+     "maxValue": "1",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/3/1/66/0",
+     "groupNr": 1,
+     "memberNr": 66,
+     "name": "01-066",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "122"
+    },
+    "/1/15/3/5/70/0": {
+     "maxValue": "30",
+     "minValue": "1",
+     "value": "00",
+     "OID": "/1/15/3/5/70/0",
+     "groupNr": 5,
+     "memberNr": 70,
+     "name": "05-070",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "123"
+    },
+    "/1/15/3/5/71/0": {
+     "maxValue": "60",
+     "minValue": "0",
+     "value": "00",
+     "OID": "/1/15/3/5/71/0",
+     "groupNr": 5,
+     "memberNr": 71,
+     "name": "05-071",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 6,
+     "unit": "min",
+     "writeProt": false,
+     "_menu": "123"
+    },
+    "/1/15/3/59/18/0": {
+     "maxValue": "100",
+     "minValue": "0",
+     "value": "0",
+     "OID": "/1/15/3/59/18/0",
+     "groupNr": 59,
+     "memberNr": 18,
+     "name": "59-018",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "unitId": 4,
+     "unit": "%",
+     "writeProt": true,
+     "_menu": "125"
+    },
+    "/1/15/3/5/6/0": {
+     "enum": "[0,1,2,3]",
+     "value": "0",
+     "OID": "/1/15/3/5/6/0",
+     "groupNr": 5,
+     "memberNr": 6,
+     "name": "05-006",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 9,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "126"
+    },
+    "/1/15/3/3/78/0": {
+     "maxValue": "04.06.2079",
+     "minValue": "01.01.1900",
+     "value": "00.00.0000",
+     "OID": "/1/15/3/3/78/0",
+     "groupNr": 3,
+     "memberNr": 78,
+     "name": "03-078",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 20,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "127"
+    }
+   },
+   "root_status": 200,
+   "menu_fehler": {}
+  },
+  "/1/15/6": {
+   "fct_type": 6,
+   "menus": {
+    "97": 18
+   },
+   "datapoints": {
+    "/1/15/6/59/17/0": {
+     "OID": "/1/15/6/59/17/0",
+     "name": "59-017",
+     "groupNr": 59,
+     "memberNr": 17,
+     "value": "1",
+     "timestamp": "2026-01-01 00:00:00",
+     "enum": "[0,1,2]",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/0/7/0": {
+     "OID": "/1/15/6/0/7/0",
+     "name": "00-007",
+     "groupNr": 0,
+     "memberNr": 7,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "subtypeId": -1,
+     "unitId": 1,
+     "unit": "°C",
+     "step": "0.1",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/63/10/0": {
+     "OID": "/1/15/6/63/10/0",
+     "name": "63-010",
+     "groupNr": 63,
+     "memberNr": 10,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/0/9/0": {
+     "OID": "/1/15/6/0/9/0",
+     "name": "00-009",
+     "groupNr": 0,
+     "memberNr": 9,
+     "value": "00",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 0,
+     "subtypeId": -1,
+     "unitId": 4,
+     "unit": "%",
+     "step": "1",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/27/0": {
+     "OID": "/1/15/6/60/27/0",
+     "name": "60-027",
+     "groupNr": 60,
+     "memberNr": 27,
+     "value": "0.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/29/0": {
+     "OID": "/1/15/6/60/29/0",
+     "name": "60-029",
+     "groupNr": 60,
+     "memberNr": 29,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/4/92/0": {
+     "value": "",
+     "OID": "/1/15/6/4/92/0",
+     "groupNr": 4,
+     "memberNr": 92,
+     "name": "04-092",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/4/93/0": {
+     "value": "",
+     "OID": "/1/15/6/4/93/0",
+     "groupNr": 4,
+     "memberNr": 93,
+     "name": "04-093",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": 9,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "unitId": 0,
+     "unit": "",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/2/70/0": {
+     "maxValue": "04.06.2079",
+     "minValue": "01.01.1900",
+     "value": "00.00.0000",
+     "OID": "/1/15/6/2/70/0",
+     "groupNr": 2,
+     "memberNr": 70,
+     "name": "02-070",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 20,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "97"
+    },
+    "/1/15/6/2/72/0": {
+     "maxValue": "23:59",
+     "minValue": "00:00",
+     "value": "00:00",
+     "OID": "/1/15/6/2/72/0",
+     "groupNr": 2,
+     "memberNr": 72,
+     "name": "02-072",
+     "step": "1",
+     "stepId": 0,
+     "subtypeId": -1,
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 4,
+     "unitId": 21,
+     "unit": "",
+     "writeProt": false,
+     "_menu": "97"
+    },
+    "/1/15/6/60/35/0": {
+     "OID": "/1/15/6/60/35/0",
+     "name": "60-035",
+     "groupNr": 60,
+     "memberNr": 35,
+     "value": "",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 30,
+     "subtypeId": 9,
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/52/16/0": {
+     "OID": "/1/15/6/52/16/0",
+     "name": "52-016",
+     "groupNr": 52,
+     "memberNr": 16,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "subtypeId": -1,
+     "unitId": 1,
+     "unit": "°C",
+     "step": "0.1",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/0/11/0": {
+     "OID": "/1/15/6/0/11/0",
+     "name": "00-011",
+     "groupNr": 0,
+     "memberNr": 11,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "subtypeId": -1,
+     "unitId": 1,
+     "unit": "°C",
+     "step": "0.1",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/32/0": {
+     "OID": "/1/15/6/60/32/0",
+     "name": "60-032",
+     "groupNr": 60,
+     "memberNr": 32,
+     "value": "0000",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/30/0": {
+     "OID": "/1/15/6/60/30/0",
+     "name": "60-030",
+     "groupNr": 60,
+     "memberNr": 30,
+     "value": "0",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/0/4/0": {
+     "OID": "/1/15/6/0/4/0",
+     "name": "00-004",
+     "groupNr": 0,
+     "memberNr": 4,
+     "value": "00.0",
+     "timestamp": "2026-01-01 00:00:00",
+     "typeId": 13,
+     "subtypeId": -1,
+     "unitId": 1,
+     "unit": "°C",
+     "step": "0.1",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/34/0": {
+     "OID": "/1/15/6/60/34/0",
+     "name": "60-034",
+     "groupNr": 60,
+     "memberNr": 34,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    },
+    "/1/15/6/60/33/0": {
+     "OID": "/1/15/6/60/33/0",
+     "name": "60-033",
+     "groupNr": 60,
+     "memberNr": 33,
+     "value": "000",
+     "timestamp": "2026-01-01 00:00:00",
+     "writeProt": true,
+     "_menu": "97"
+    }
+   },
+   "root_status": 200,
+   "menu_fehler": {}
+  }
+ },
+ "einzel": {},
+ "objekte": {
+  "/1/15/0/4/5/0": {
+   "status": 200,
+   "data": {
+    "value": "Text",
+    "OID": "/1/15/0/4/5/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "04-005",
+    "groupNr": 4,
+    "memberNr": 5
+   }
+  },
+  "/1/15/0/4/92/0": {
+   "status": 200,
+   "data": {
+    "value": "V 0.00",
+    "OID": "/1/15/0/4/92/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-092",
+    "groupNr": 4,
+    "memberNr": 92
+   }
+  },
+  "/1/15/0/4/93/0": {
+   "status": 200,
+   "data": {
+    "value": "Text",
+    "OID": "/1/15/0/4/93/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-093",
+    "groupNr": 4,
+    "memberNr": 93
+   }
+  },
+  "/1/15/0/3/61/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/3/61/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "03-061",
+    "groupNr": 3,
+    "memberNr": 61
+   }
+  },
+  "/1/15/0/3/62/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/3/62/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "03-062",
+    "groupNr": 3,
+    "memberNr": 62
+   }
+  },
+  "/1/15/0/3/63/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       },
+       {
+        "time": "14:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       },
+       {
+        "time": "14:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/3/63/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "03-063",
+    "groupNr": 3,
+    "memberNr": 63
+   }
+  },
+  "/1/15/0/58/78/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/58/78/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "58-078",
+    "groupNr": 58,
+    "memberNr": 78
+   }
+  },
+  "/1/15/0/58/79/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/58/79/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "58-079",
+    "groupNr": 58,
+    "memberNr": 79
+   }
+  },
+  "/1/15/0/58/80/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       },
+       {
+        "time": "10:00",
+        "value": 0
+       },
+       {
+        "time": "12:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/0/58/80/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "58-080",
+    "groupNr": 58,
+    "memberNr": 80
+   }
+  },
+  "/1/15/0/2/90/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/0/4/80/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/0/4/42/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/3/5/61/0": {
+   "status": 200,
+   "data": {
+    "value": [
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Mo",
+       "Tu",
+       "We",
+       "Th",
+       "Fr"
+      ]
+     },
+     {
+      "switchPoints": [
+       {
+        "time": "06:00",
+        "value": 0
+       },
+       {
+        "time": "08:00",
+        "value": 0
+       }
+      ],
+      "weekdays": [
+       "Sa",
+       "Su"
+      ]
+     }
+    ],
+    "OID": "/1/15/3/5/61/0",
+    "typeId": 30,
+    "subtypeId": 14,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": false,
+    "name": "05-061",
+    "groupNr": 5,
+    "memberNr": 61
+   }
+  },
+  "/1/15/3/4/92/0": {
+   "status": 200,
+   "data": {
+    "value": "V 0.00",
+    "OID": "/1/15/3/4/92/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-092",
+    "groupNr": 4,
+    "memberNr": 92
+   }
+  },
+  "/1/15/3/4/93/0": {
+   "status": 200,
+   "data": {
+    "value": "Text",
+    "OID": "/1/15/3/4/93/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-093",
+    "groupNr": 4,
+    "memberNr": 93
+   }
+  },
+  "/1/15/3/2/90/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/3/4/80/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/3/4/42/0": {
+   "status": 404,
+   "data": {
+    "code": 404,
+    "message": "Not Found",
+    "reason": "Could not find requested resource"
+   }
+  },
+  "/1/15/6/60/35/0": {
+   "status": 200,
+   "data": {
+    "OID": "/1/15/6/60/35/0",
+    "name": "60-035",
+    "groupNr": 60,
+    "memberNr": 35,
+    "value": "",
+    "timestamp": "2026-01-01 00:00:00",
+    "typeId": 30,
+    "subtypeId": 9,
+    "writeProt": true
+   }
+  },
+  "/1/15/6/4/92/0": {
+   "status": 200,
+   "data": {
+    "value": "V 0.00",
+    "OID": "/1/15/6/4/92/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-092",
+    "groupNr": 4,
+    "memberNr": 92
+   }
+  },
+  "/1/15/6/4/93/0": {
+   "status": 200,
+   "data": {
+    "value": "Text",
+    "OID": "/1/15/6/4/93/0",
+    "typeId": 30,
+    "subtypeId": 9,
+    "timestamp": "2026-01-01 00:00:00",
+    "writeProt": true,
+    "name": "04-093",
+    "groupNr": 4,
+    "memberNr": 93
+   }
+  }
+ },
+ "endpunkte": {
+  "/api/1.0/info/deviceinfo": [
+   {
+    "device": "MB66xx",
+    "version": "0.0"
+   },
+   200
+  ]
+ },
+ "verzoegerung_s": 0
+}

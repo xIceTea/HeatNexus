@@ -126,6 +126,53 @@ const bauen = (texte) => {
   });
 }
 
+// --- Umsortieren in einer Karte ---------------------------------------------------
+{
+  const element = bauen();
+  element._anordnen = true;
+  const anlage = {
+    id: "a",
+    name: "Anlage",
+    status: [
+      { entity: "sensor.aussen", titel: "Außentemperatur", symbol: "mdi:thermometer" },
+      { entity: "sensor.abgas", titel: "Abgastemperatur", symbol: "mdi:thermometer" },
+    ],
+  };
+  const griffe = (rahmen) => rahmen.querySelectorAll(".reiter-griff").map(name);
+  const status = element._statuskarte(anlage).querySelectorAll(".schieberahmen")[0];
+  gleich([name(status), status.getAttribute("role")], ["Außentemperatur", "group"], "Systemstatus: der Rahmen nennt seinen Eintrag");
+  gleich(griffe(status), ["Nach oben: Außentemperatur", "Nach unten: Außentemperatur", "Entfernen: Außentemperatur"], "Systemstatus: die Pfeile ebenso");
+
+  const mitTaste = { ...anlage, schnellzugriff: [{ kennung: "k", titel: "Betriebswahl", anlagenteil: "Puffer" }] };
+  const schnell = element._schnellzugriffRahmen(mitTaste, document.createElement("div"), "k", ["k"], ["k"]);
+  gleich(
+    griffe(schnell),
+    ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Betriebswahl · Puffer`),
+    "Schnellzugriff: Pfeile und „Entfernen“ nennen die Bedienung"
+  );
+
+  const stelle = { b: { art: "strompreis" }, abschnitt: { kennung: "bad" }, ort: "Bad" };
+  element._imBlickStellen = () => [stelle, { ...stelle, abschnitt: { kennung: "flur" }, ort: "Flur" }];
+  const kennung = element._befundKennung(stelle);
+  const blick = element._imBlickEintrag(anlage, kennung, document.createElement("div"), [kennung], [kennung]);
+  gleich(
+    griffe(blick),
+    ["Nach vorn", "Nach hinten", "Entfernen"].map((titel) => `${titel}: Strompreis · Bad`),
+    "Im Blick: Pfeile und „Entfernen“ nennen den Kennwert"
+  );
+  const werte = element._imBlickEintrag(anlage, "wert:sensor.abgas", document.createElement("div"), ["wert:sensor.abgas"], ["wert:sensor.abgas"], { titel: "Abgastemperatur" });
+  gleich(griffe(werte)[2], "Entfernen: Abgastemperatur", "Im Blick: ein Wert der Steuerung nennt ebenso seinen Namen");
+}
+
+// --- Kopfleiste und Feldtitel --------------------------------------------------------
+{
+  const element = bauen();
+  const titel = element._automatikFeld("Profil", "", false, "Hilfe").querySelector(".automatik-feldtitel");
+  gleich(name(titel), "Erklärung zu Profil", "Automatik: der Feldtitel heißt anders als sein Feld");
+  const quelle = readFileSync(pfadPanel, "utf-8");
+  pruefen(quelle.includes('aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: '), "Kopfleiste: die Außentemperatur nennt ihren Namen", null);
+}
+
 // --- Editoren der Zeitprogramme -----------------------------------------------------
 {
   const punkte = () => [{ zeit: 360, wert: 21 }, { zeit: 1320, wert: 16 }];
@@ -212,6 +259,18 @@ const bauen = (texte) => {
   gleich(raster.style["--raster-passt"], "2", "Raster: die Karte wird höchstens so breit wie die Spalten, die passen");
   delete globalThis.ResizeObserver;
   globalThis.getComputedStyle = vorher;
+}
+
+{
+  const kreis = (nr) => ({ entity: `sensor.ww_${nr}`, titel: "Warmwasser", untertitel: `Heizkreis ${nr}` });
+  const element = bauen();
+  const anlage = { id: "a", kennwerte: [kreis(1), kreis(2)] };
+  const teile = element._statusTeile(anlage, element._statusAuswahl(anlage, new Set()));
+  gleich(
+    teile.filter((teil) => teil.kennung.startsWith("leitwert:")).map((teil) => teil.name),
+    ["Warmwasser · Heizkreis 1", "Warmwasser · Heizkreis 2"],
+    "leitwerte-gleichen-titels",
+  );
 }
 
 console.log(JSON.stringify(faelle));

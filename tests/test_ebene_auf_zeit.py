@@ -767,7 +767,7 @@ async def test_nach_der_zeitgrenze_liest_ein_neues_oeffnen_nur_den_rest(monkeypa
     from custom_components.heatnexus.client import ebene_auf_zeit
     from custom_components.heatnexus.client.ebene_auf_zeit import SitzungFehler
 
-    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 0.05)
+    monkeypatch.setattr(ebene_auf_zeit, "LESEN_MAX_S", 1)
     client, spiel, sitzung = await _sitzung()
     menues = spiel.funktionen[KESSEL]["menus"]
     haengt, abruf, frei = max(menues, key=int), client._menue_abruf, asyncio.Event()

@@ -231,7 +231,7 @@ export const AUTOMATIK = `
   .automatik-skala .zone.moeglich { background: color-mix(in srgb, var(--hn-sonne) 45%, transparent); }
   .automatik-skala .zone.ueber { background: color-mix(in srgb, var(--hn-gut) 45%, transparent); }
   .automatik-skala .punkt-wert {
-    position: absolute; top: -14px; transform: translateX(-50%);
+    position: absolute; top: -14px;
     font-size: var(--hn-schrift-11); font-weight: 700; color: var(--hn-text); white-space: nowrap;
   }
   .automatik-skala .bahn:has(.punkt-wert) { margin-top: 14px; }
@@ -322,10 +322,10 @@ export const AUTOMATIK = `
   .automatik-schalter.klein.an i::after { transform: translateX(14px); }
   .automatik-korrekturmarke {
     padding: 2px 8px; border-radius: var(--hn-radius-pille); font-size: var(--hn-schrift-12); font-weight: 600; white-space: nowrap;
-    background: var(--hn-flaeche); color: var(--hn-gedaempft); opacity: 0.75;
+    background: var(--hn-flaeche); color: var(--hn-gedaempft);
   }
   .automatik-korrekturmarke.wirkt {
-    opacity: 1; background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
+    background: var(--hn-akzent-hauch); color: var(--hn-akzent-schrift);
   }
   .automatik-stundenkasten .protokoll { font-size: var(--hn-schrift-12); color: var(--hn-gedaempft); margin-top: 2px; }
   .automatik-tag-bild {
@@ -418,15 +418,23 @@ export const AUTOMATIK = `
     margin: 10px 0 4px; font-size: var(--hn-schrift-13); font-weight: 600; color: var(--hn-gedaempft);
   }
   .automatik-feld {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
     padding: 9px 0; border-top: 1px solid var(--hn-flaeche); min-height: 48px;
   }
   .automatik-einstellungsgruppe h4 + .automatik-feld { border-top: none; }
-  .automatik-feldtext { min-width: 0; }
+  /* Passt das längste Wort des Titels nicht neben das Feld, rutscht das Feld darunter. */
+  .automatik-feldtext { position: relative; flex: 1 1 0; min-width: min-content; }
   .automatik-feldtitel {
     padding: 0; border: none; background: none; color: inherit; font: inherit; font-size: var(--hn-schrift-14); text-align: left;
   }
   button.automatik-feldtitel { cursor: help; border-radius: var(--hn-radius-klein); }
+  /* Mittig zur Zeile, die mindestens 48 px hoch ist; so berühren sich die Tippflächen zweier Zeilen nicht. */
+  button.automatik-feldtitel::before {
+    content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 100%; min-width: var(--hn-tippziel); height: max(var(--hn-tippziel), 100%);
+  }
+  /* Reicht die Tippfläche des Titels bis ans Feld, gehört der Tipp dem Feld. */
+  .automatik-feldtext + * { position: relative; z-index: 1; margin-left: auto; }
   button.automatik-feldtitel:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
   .automatik-feld.geaendert .automatik-feldtitel::after {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: var(--hn-radius-kreis);
