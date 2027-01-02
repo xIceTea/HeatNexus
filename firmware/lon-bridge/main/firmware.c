@@ -131,7 +131,7 @@ void firmware_proben(const wlan_stand *w)
         vermittlung_weiter();
     }
     if (s_probe && ms >= BEWAEHRT_MS) {
-        vermittlung_anhalten();
+        vermittlung_vor_neustart();
         esp_ota_mark_app_invalid_rollback_and_reboot();
         vermittlung_weiter(); /* nur ohne ältere Firmware */
     }

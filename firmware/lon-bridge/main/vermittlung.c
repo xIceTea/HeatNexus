@@ -138,9 +138,16 @@ void vermittlung_weiter(void)
     xSemaphoreGive(s_schutz);
 }
 
+void vermittlung_vor_neustart(void)
+{
+    if (!vermittlung_anhalten()) {
+        leitung_absturz_annehmen();
+    }
+}
+
 void vermittlung_neustart(bool werk)
 {
-    vermittlung_anhalten();
+    vermittlung_vor_neustart();
     if (werk) {
         einstellungen_loeschen();
     }

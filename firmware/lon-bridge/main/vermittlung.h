@@ -27,6 +27,9 @@ size_t vermittlung_geraete(lon_geraet geraete[LON_GERAETE_MAX]);
 bool vermittlung_anhalten(void);
 void vermittlung_weiter(void);
 
+/* Hält an. Wird der Bus nicht still oder sein Zustand nicht gespeichert, bleibt der Sender nach dem Start gesperrt. */
+void vermittlung_vor_neustart(void);
+
 /* Wartet das Senden ab und startet neu; `werk` löscht vorher alle Einstellungen. */
 void vermittlung_neustart(bool werk);
 

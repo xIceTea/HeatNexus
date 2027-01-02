@@ -104,6 +104,8 @@ static int64_t s_uhr;
 static int s_haelt, s_gut, s_zurueck;
 static bool vermittlung_anhalten(void) { s_uhr += s_haelt ? 0 : 5000; return s_haelt; }
 static void vermittlung_weiter(void) {}
+static int s_gesperrt;
+static void leitung_absturz_annehmen(void) { s_gesperrt = 1; }
 #define esp_timer_get_time() (s_uhr * 1000)
 #define ESP_ERROR_CHECK(x) (x)
 #define esp_ota_mark_app_valid_cancel_rollback() (s_gut++)
@@ -118,7 +120,7 @@ int main(int argc, char **argv)
         s_uhr += 50;
         firmware_proben(&w);
     }
-    printf("%d %d %d", s_gut, s_zurueck, (int)(s_uhr / 1000));
+    printf("%d %d %d %d", s_gut, s_zurueck, (int)(s_uhr / 1000), s_gesperrt);
 }
 """
 
@@ -162,12 +164,17 @@ def test_wiederherstellen_gilt_ganz_oder_gar_nicht(programm) -> None:
 def test_die_probe_endet_immer(programm, wlan, haelt, gut, zurueck, frist) -> None:
     """Auch wenn der Bus nie still wird, kehrt die Bridge nach zehn Minuten zur vorigen Firmware zurück."""
     code = (MAIN / "firmware.c").read_text("utf-8")
+    vermittlung = (MAIN / "vermittlung.c").read_text("utf-8")
+    anfang = vermittlung.index("void vermittlung_vor_neustart(")
+    vorher = vermittlung[anfang : vermittlung.index("\n}", anfang) + 2]
     fristen = next(z for z in code.splitlines() if "PROBE_MS =" in z)
     ziel = programm(
         "probe",
         PROBE,
-        f"{fristen}\nstatic bool s_probe;\n{code[code.index('void firmware_proben(') :]}",
+        f"{fristen}\nstatic bool s_probe;\n{vorher}\n{code[code.index('void firmware_proben(') :]}",
     )
-    a, b, sekunden = map(int, _laufen(ziel, wlan, haelt))
+    a, b, sekunden, gesperrt = map(int, _laufen(ziel, wlan, haelt))
     assert (a, b) == (gut, zurueck)
+    # Wurde der Bus nicht still, darf die vorige Firmware nicht einfach weitersenden.
+    assert gesperrt == (zurueck and not haelt)
     assert sekunden <= frist

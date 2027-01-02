@@ -76,6 +76,7 @@ size_t wlan_suchen(wlan_netz netze[WLAN_NETZE_MAX])
 uint32_t leitung_uhr(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 bool leitung_abgestuerzt(void) { return false; }
 void leitung_absturz_vermerkt(void) {}
+void leitung_absturz_annehmen(void) {}
 size_t leitung_unlesbar(size_t nr, uint32_t *zeit, uint16_t pulse[LEITUNG_PULSE]) { return 0; }
 
 static void melden(const uint8_t *rahmen, size_t n, bool eigen)

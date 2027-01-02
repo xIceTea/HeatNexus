@@ -55,7 +55,7 @@ static struct {
 } s_unlesbar[LEITUNG_UNLESBARE];
 static size_t s_unlesbar_n;
 /* Übersteht einen Neustart, nicht aber das Abschalten der Versorgung. */
-static RTC_NOINIT_ATTR uint32_t s_marke;
+static RTC_NOINIT_ATTR uint32_t s_marke, s_angenommen;
 static void (*s_empfaenger)(const leitung_rahmen *);
 
 static DRAM_ATTR const rmt_receive_config_t EMPFANG = {
@@ -96,8 +96,9 @@ static bool IRAM_ATTR gesendet_isr(rmt_channel_handle_t kanal, const rmt_tx_done
     return geweckt == pdTRUE;
 }
 
-bool leitung_abgestuerzt(void) { return s_marke == MARKE; }
-void leitung_absturz_vermerkt(void) { s_marke = 0; }
+bool leitung_abgestuerzt(void) { return s_marke == MARKE || s_angenommen == MARKE; }
+void leitung_absturz_vermerkt(void) { s_marke = s_angenommen = 0; }
+void leitung_absturz_annehmen(void) { s_angenommen = MARKE; }
 
 size_t leitung_unlesbar(size_t nr, uint32_t *zeit, uint16_t pulse[LEITUNG_PULSE])
 {

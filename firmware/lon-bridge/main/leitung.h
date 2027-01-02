@@ -17,6 +17,8 @@ uint32_t leitung_uhr(void);
 /* Brach das letzte Senden ab, auch durch einen Neustart? Gilt, bis die Sperre gespeichert ist. */
 bool leitung_abgestuerzt(void);
 void leitung_absturz_vermerkt(void);
+/* Nach dem nächsten Neustart gilt das Senden als abgebrochen. */
+void leitung_absturz_annehmen(void);
 
 /* Pulslängen der letzten unlesbaren Empfänge in 0,1 us, jüngster zuerst; 0, wenn es keinen mehr gibt. */
 enum { LEITUNG_UNLESBARE = 4, LEITUNG_PULSE = 900 };
