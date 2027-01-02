@@ -130,6 +130,20 @@ SCHREIBSPERRE: dict[str, str] = {
     "59/7": "mehrere Kessel",
 }
 
+# Texte des Touch, die nur an dieser Baureihe gelten. Bei 6 zeigt er an der Hybridanlage
+# einen anderen Text als neben einem Holzkessel; der Wert behält deshalb seine Nummer.
+AUSWAHLTEXTE: dict[str, dict[int, str]] = {
+    "59/7": {
+        0: "Auto",
+        1: "Auto + Puffer",
+        2: "Auto + Umschaltung + Puffer",
+        3: "Auto + Puffer + Zusatzkessel",
+        4: "Auto + Umschaltung + Puffer + Zusatzkessel",
+        5: "Auto + Umschaltung + Zusatzkessel",
+        7: "Manuell + Puffer + Umschaltung + Auto",
+    },
+}
+
 # Diese Adressen liefert im Schongang der Störspeicher des Bediengeräts statt eines Abrufs.
 AUS_STOERSPEICHER: tuple[str, ...] = ("2/0",)
 
@@ -288,16 +302,23 @@ BEFUND = {
         "/2/81/0",
     ),
     "pflege": (
+        # `41/51` Streikbetrieb: Bleibt die Reinigung liegen, geht der Kessel in den Notbetrieb.
         {
             "art": "reinigung",
             "weise": "zaehler",
             "adresse": "/20/61/0",
+            "streik": "/41/51/0",
+            "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
             "nach_menge": _nach_menge,
         },
         {
             "art": "hauptreinigung",
             "weise": "zaehler",
             "adresse": "/20/62/0",
+            "streik": "/41/51/0",
+            "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
             "nach_menge": _nach_menge,
         },
         # `40/28` Wartung Aus/Ein stellt die Meldung ab.

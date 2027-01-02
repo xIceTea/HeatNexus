@@ -475,13 +475,20 @@ BEFUND = {
         "/2/81/0",
     ),
     "pflege": (
-        {"art": "asche", "weise": "zaehler", "adresse": "/39/91/0"},
+        # `41/51` Streikbetrieb: Bleibt die Reinigung liegen, geht der Kessel in den Notbetrieb.
+        {
+            "art": "asche",
+            "weise": "zaehler",
+            "adresse": "/39/91/0",
+            "streik": "/41/51/0",
+        },
         # Läuft die Zeit bis zur Asche ab und bleiben hier unter 90 % ihres Intervalls, meldet der Kessel
         # beides zugleich. `39/57` Aschetonne entleeren gibt es nur mit Aschetonne; dann gilt das nicht.
         {
             "art": "hauptreinigung",
             "weise": "zaehler",
             "adresse": "/39/92/0",
+            "streik": "/41/51/0",
             "zugleich": {
                 "mit": "asche",
                 "anteil": 0.9,

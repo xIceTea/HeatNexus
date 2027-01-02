@@ -2880,3 +2880,23 @@ def test_die_begruendung_nennt_die_geschriebene_absenkung(m, w):
     e = m.entscheiden(lage(m, at_gedaempft=4.3, soll=21.3, raum=21.5), m.Gedaechtnis(), w)
     tiefe = 21.3 - e.aktionen[0].soll
     assert f"Absenkung nur {tiefe:.1f} K".replace(".", ",") in e.begruendung
+
+
+@pytest.mark.parametrize(
+    ("aenderung", "erwartet"),
+    [
+        ({}, 15.0),
+        ({"fenster_offen": True}, None),
+        ({"raeume": ((15.0, 14.0),)}, None),
+        ({"raeume": ((15.0, 14.0),), "vl_soll": 0.0}, None),
+        ({"raeume": ((15.0, 14.0),), "betriebswahl": 0}, 15.0),
+        ({"raeume": ((20.0, 21.0),), "aus": (9.0,), "raum_art": "minimum"}, None),
+        ({"raeume": ((16.0, 21.0),)}, None),
+    ],
+    ids=["kalt", "fenster", "niedriges_ziel", "ziel_erreicht", "kreis_aus", "raum_aus", "grenze"],
+)
+def test_nur_ungewollt_kalte_raeume_zaehlen(m, aenderung, erwartet):
+    lage = m.Lage(
+        jetzt=datetime(2026, 1, 10, 12), soll=21.0, betriebswahl=1, raeume=((15.0, None),)
+    )
+    assert m.raum_zu_kalt(replace(lage, **aenderung)) == erwartet

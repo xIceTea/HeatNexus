@@ -1243,6 +1243,10 @@
       "title": "Automatische regeling {heizkreis}: terugzetten naar programma mislukt",
       "description": "Voor de veiligheid moest het verwarmingscircuit **{heizkreis}** terugkeren naar zijn programma. De regelaar heeft dit twee keer geweigerd.\n\nControleer de bedrijfsmodus van het verwarmingscircuit en stel die handmatig in. Deze melding verdwijnt zodra de regelaar weer een ingreep van de automatische regeling aanneemt."
     },
+    "automatik_kalt": {
+      "title": "Automatische regeling {heizkreis}: ruimtes te koud",
+      "description": "De ruimtes in het verwarmingscircuit **{heizkreis}** zijn al minstens een uur kouder dan 16 °C en worden niet warmer. De automatische regeling heeft geen lopende ingreep die ze kan beëindigen.\n\nControleer de bedrijfsmodus van het verwarmingscircuit en of de regelaar een storing meldt. Deze melding verdwijnt zodra het weer warm genoeg is."
+    },
     "automatik_nur_ww": {
       "title": "Automatische regeling {heizkreis}: bedrijfsmodus staat op alleen warm water",
       "description": "De regelaar heeft niet geantwoord toen de automatische regeling het verwarmingscircuit **{heizkreis}** op alleen warm water wilde zetten. Nu staat het zo en verwarmt het niet. Misschien is het ook handmatig omgezet, daarom verandert de automatische regeling er niets aan.\n\nMoet het verwarmen, kies dan een verwarmingsprogramma als bedrijfsmodus. Daarna verdwijnt deze melding."

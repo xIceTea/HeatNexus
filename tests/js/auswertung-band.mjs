@@ -123,6 +123,12 @@ const wurzel = (knoten) => knoten.getRootNode().activeElement;
   const ziel = kachel(k, "raeume");
   pruefen(klassen(ziel).includes("angesprungen") && wurzel(ziel) === ziel, "Band: Tipp springt zur Kachel", klassen(ziel));
   pruefen(kopfzahl(k) === "3 Hinweise", "Band: Kopfzahl zählt jeden Hinweis", kopfzahl(k));
+  // Zu warme Stunden zählen als „am Ziel“; die Kachel sagt es neben der Zahl.
+  const beisatz = () => text(kachel(karte(), "raeume").querySelector(".befund-kachelzeile"));
+  pruefen(beisatz().includes("zu warm"), "Kachel: „zu warm“ steht neben der Zahl", beisatz());
+  raumBefund.angaben.anlass = { art: "unter", anteil: 25, raum: "climate.bad" };
+  pruefen(!beisatz().includes("zu warm"), "Kachel: ein kalter Raum heißt nicht „zu warm“", beisatz());
+  raumBefund.angaben.anlass = { art: "warm", anteil: 41 };
 
   raeume.querySelector(".befund-band-weg").ausloesen("click");
   pruefen(element._tastaturFokus === `[data-hinweis="${LAUFZEIT}"]`, "Fokus: Ausblenden führt zum nächsten Auge im Band", element._tastaturFokus);
