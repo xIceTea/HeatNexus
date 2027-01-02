@@ -96,6 +96,9 @@ const HILFE_ABGAS =
 const HILFE_BRENNSTOFF =
   "Der Vorrat ist der Stand der letzten Befüllung minus dem Verbrauch seither. Stimmt er nicht mit dem Lager überein, trage den gezählten Vorrat ein. Beim LogWIN zählt jeder Anheizvorgang mit der eingestellten Füllmenge. Der LogWIN Klassik fasst 37\u202fkg Buche.";
 
+const HILFE_LAGERSENSOR =
+  "Den Vorrat misst der eigene Sensor am Lager. Bleibt drei Tage lang ein neuer Messwert aus, zieht HeatNexus vom letzten den Verbrauch ab. Passt der Vorrat nicht zum Lager, den Sensor in Home Assistant prüfen.";
+
 const HILFE_WAERMEPUMPE =
   "Die Karte zeigt, ob die Wärmepumpe schlechter arbeitet als nach der letzten Reinigung des Verdampfers. Das Wetter ist herausgerechnet. Ab 10\u202f% Verlust erscheint ein Hinweis. Dann den Verdampfer auf Laub und Schmutz prüfen.";
 
@@ -332,6 +335,7 @@ export const BefundMixin = (Basis) =>
     _befundHilfe(b) {
       if (b.art === "strompreis") return this._spHilfe(b);
       if (b.art === "heizkosten") return this._hkHilfe();
+      if (b.art === "brennstoff" && (b.angaben || {}).gemessen) return this._t(HILFE_LAGERSENSOR);
       if (this._befundNachLaufzeit(b)) return this._t(HILFE_LAUFZEIT);
       if ((b.angaben || {}).notbetrieb) return this._t(HILFE_NOTBETRIEB);
       const texte = [HILFE[b.art], ((b.angaben || {}).laufliste || []).length ? HILFE_LAUFLISTE : null];
@@ -885,7 +889,10 @@ export const BefundMixin = (Basis) =>
         [b.art === "laufzeit" ? a.anteil_kurz : null, "Läufe unter der Minimalen Laufzeit", (w) => `${this._befundZahl(w * 100, 0)}\u202f%`],
         [b.art === "brennstoff" ? a.bestand : null, "Vorrat im Lager", (w) => `${this._befundZahl(w, 2)}\u202f${a.einheit || ""}`.trim()],
         [b.art === "brennstoff" ? a.je_tag : null, "Verbrauch je Tag", (w) => `${this._lagermenge(w)}\u202f${a.einheit || ""}`.trim()],
-        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`],
+        [b.art === "brennstoff" && a.korrektur && a.korrektur !== 1 ? a.korrektur : null, "Korrektur Verbrauch", (w) => {
+          const wert = `${w > 1 ? "+" : ""}${this._befundZahl((w - 1) * 100)}\u202f%`;
+          return a.korrektur_gemessen ? this._tMit("{wert}, aus Messung vom {datum}", { wert, datum: this._kalenderdatum(a.korrektur_gemessen) }) : wert;
+        }],
         [a.gemeldet ? this._kalenderdatum(a.gemeldet) : null, "Wartung gemeldet am", (w) => w],
         [a.bezug_seit ? this._kalenderdatum(a.bezug_seit) : null, a.ohne_reinigungsdatum ? "Bezug seit (kein Reinigungsdatum)" : "Bezug seit Reinigung", (w) => w],
         [a.nachgerechnet ? true : null, "Bezug", () => this._t("aus der Langzeitstatistik nachgerechnet")],
@@ -922,7 +929,7 @@ export const BefundMixin = (Basis) =>
       return leise(zugleich + this._t(grundlage));
     }
 
-    /** Die Lieferungen im Lager, neueste zuerst, und die Kosten je Kalenderjahr. */
+    /** Die Lieferungen im Lager und die Meldungen von „Min“, neueste zuerst, und die Kosten je Kalenderjahr. */
     _befundLieferungen(b) {
       const a = b.angaben || {};
       const lieferungen = a.lieferungen;
@@ -950,17 +957,19 @@ export const BefundMixin = (Basis) =>
         );
         block.append(knoten("div", "befund-leise", this._t("Kosten")), summe);
       }
-      return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.length), [block]);
+      return this._befundKlappe("lieferungen", this._t("Lieferungen"), String(lieferungen.filter((l) => l.gemessen !== "min").length), [block]);
     }
 
-    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen. */
+    /** Eine Zeile der Lieferliste mit Tasten zum Bearbeiten und Löschen; „Min“ lässt sich nur löschen. */
     _lieferzeile(b, l, lieferung, stellen = null) {
       const einheit = (b.angaben || {}).einheit || "";
       const zeile = knoten("div", "befund-lieferzeile");
+      const min = l.gemessen === "min";
       // Zwei Nachkommastellen genügen; drei sähen aus wie ein Messwert.
-      const menge = `${stellen === null ? this._befundZahl(l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
+      const menge = `${stellen === null || min ? this._befundZahl(min ? l.rest : l.menge, 2) : this._dezimal(zahl(l.menge, stellen))}\u202f${einheit}`.trim();
       const text = [
         this._kalenderdatum(l.tag),
+        min ? this._t("„Min“ erreicht") : null,
         l.saecke ? this._tMit(l.saecke === 1 ? "{n} Sack" : "{n} Säcke", { n: l.saecke }) : null,
         menge,
         l.preis !== undefined && l.preis !== null ? this._mitWaehrung(`${this._befundZahl(l.preis, 2)}\u202f€`) : null,
@@ -969,10 +978,8 @@ export const BefundMixin = (Basis) =>
       zeile.appendChild(knoten("span", "befund-lieferangabe", text.join(" · ")));
       const eintrag = `${this._kalenderdatum(l.tag)}, ${menge}`;
       const tasten = knoten("span", "befund-liefertasten");
-      tasten.append(
-        this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag),
-        this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag)
-      );
+      if (!min) tasten.append(this._befundTaste(this._t("Bearbeiten"), () => this._lieferungBearbeiten(b, l, lieferung), eintrag));
+      tasten.append(this._befundTaste(this._t("Löschen"), () => this._lieferungLoeschen(b, lieferung, l), eintrag));
       zeile.appendChild(tasten);
       return zeile;
     }

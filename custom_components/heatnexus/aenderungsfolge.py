@@ -13,6 +13,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from . import aufnehmen, sparbestand, stilllegung, stromtarif_takt
+from .const import CONF_LAGERSENSOREN
 from .erkennungsstand import (
     NUR_LAUFZEIT_OPTIONEN,
     abrufvorgaben_ergaenzen,
@@ -27,6 +28,7 @@ from .erkennungsstand import (
 
 STROMTARIF = "stromtarif"
 ANZEIGE = "anzeige"
+LAGERSENSOR = "lagersensor"
 OBERFLAECHE = "oberflaeche"
 LAUFZEIT = "laufzeit"
 SPARBESTAND = "sparbestand"
@@ -47,6 +49,8 @@ def aenderungsart(vorher: dict[str, Any], jetzt: dict[str, Any]) -> str:
         return STROMTARIF
     if nur_anzeige_geaendert(vorher, jetzt):
         return ANZEIGE
+    if nur_geaendert(vorher, jetzt, frozenset({CONF_LAGERSENSOREN})):
+        return LAGERSENSOR
     if nur_oberflaeche_geaendert(vorher, jetzt) or nur_geaendert(
         vorher, jetzt, aufnehmen.NUR_LISTE
     ):

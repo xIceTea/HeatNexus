@@ -14,7 +14,7 @@ import logging
 import os
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_USERNAME
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import AbortFlow
@@ -22,7 +22,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import strompreis
+from . import pelletpreis_felder, strompreis
 from .client.abrufumfang import abrufminuten, grundtakt_s, laufzeit_gueltig
 from .client.transport import netzadresse, port_von
 from .const import (
@@ -144,9 +144,14 @@ NUR_ANZEIGE_OPTIONEN = frozenset(
 )
 # Die Laufzeit des Zugriffsprotokolls ändert nur den Abstand; das Budget übernimmt sie im Lauf.
 NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
-# Eco, Comfort, Strompreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
+# Eco, Comfort, Strompreis, Pelletpreis und die Erklärungen liest die eigene Oberfläche bei jedem Aufruf neu.
 NUR_OBERFLAECHE_OPTIONEN = frozenset(
-    {CONF_HILFE, *(s for s, *_ in UEBERSTEUERUNG), *strompreis.OPTIONEN}
+    {
+        CONF_HILFE,
+        *(s for s, *_ in UEBERSTEUERUNG),
+        *strompreis.OPTIONEN,
+        *pelletpreis_felder.OPTIONEN,
+    }
 )
 
 
@@ -332,6 +337,12 @@ def laufzeitdaten(entry: ConfigEntry | None) -> dict | None:
     return daten if isinstance(daten, dict) else None
 
 
+def liest_ein(entry: ConfigEntry, host: str) -> bool:
+    """Ob die Steuerung gerade eingelesen wird."""
+    offen = (laufzeitdaten(entry) or {}).get("einlesen_offen") or ()
+    return entry.state is ConfigEntryState.SETUP_IN_PROGRESS or host in offen
+
+
 def ausstehend(entry: ConfigEntry) -> set[str]:
     """Adressen der Steuerungen, die beim Laden ohne brauchbaren Stand schwiegen oder ablehnten.
 
@@ -411,7 +422,7 @@ def nur_anzeige_geaendert(alt: dict, neu: dict) -> bool:
 
 
 def nur_oberflaeche_geaendert(alt: dict, neu: dict) -> bool:
-    """Ob sich ausschließlich Eco, Comfort, Strompreis oder die Erklärungen geändert haben, oben oder je Anlage."""
+    """Ob sich ausschließlich Eco, Comfort, Strompreis, Pelletpreis oder die Erklärungen geändert haben, oben oder je Anlage."""
     if not alt or alt == neu:
         return False
     oben = {

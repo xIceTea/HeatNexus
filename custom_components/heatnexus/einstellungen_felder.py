@@ -5,13 +5,13 @@ Eine neue Option im Dialog bekommt so von selbst ein Feld; ohne Zuordnung steht 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
 from types import SimpleNamespace
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import label_registry as lr
@@ -26,12 +26,13 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.translation import async_get_translations
 import voluptuous as vol
 
-from . import abrufwahl, strompreis
+from . import abrufwahl, pelletpreis_felder, strompreis
 from .client.abrufumfang import abrufminuten
 from .const import (
     ABRUF_FELDER,
     ABRUFMINUTEN,
     ADVANCED_LEVELS,
+    ALL_LEVELS,
     AUTOMATISCH,
     CONF_ABRUF,
     CONF_ABRUF_EINSTELLWERTE,
@@ -64,7 +65,8 @@ from .const import (
     PROFIL_SCHONGANG,
     PROFIL_STANDARD,
 )
-from .erkennungsstand import laufzeit_der_anlage
+from .einzelwerte import EINZELWERTE, ausgesucht
+from .erkennungsstand import laufzeit_der_anlage, liest_ein
 from .formulare import UEBERSTEUERUNG, WAEHLBAR, zusatzwerte_feld
 from .optionsformular import (
     abruffeld,
@@ -82,7 +84,9 @@ VERBINDUNG = "verbindung"
 ABRUF = "abruf"
 WERTE = "werte"
 STROMPREIS = "strompreis"
+PELLETPREIS = "pelletpreis"
 OBERFLAECHE = "oberflaeche"
+LAGER = "lager"
 ERWEITERT = "erweitert"
 
 UMFANG = "umfang"
@@ -102,6 +106,7 @@ BEREICHE = {
     **dict.fromkeys((CONF_ABRUF, *(s for s, *_ in ABRUFMINUTEN)), ABRUF),
     **dict.fromkeys((UMFANG, CONF_WRITABLE_ADVANCED, CONF_ZUSATZWERTE), WERTE),
     **dict.fromkeys(strompreis.OPTIONEN, STROMPREIS),
+    **dict.fromkeys(pelletpreis_felder.OPTIONEN, PELLETPREIS),
     **dict.fromkeys(
         (
             CONF_HILFE,
@@ -115,6 +120,12 @@ BEREICHE = {
         OBERFLAECHE,
     ),
 }
+
+
+def _bereich(kennung: str) -> str:
+    """Der Abschnitt der Seite; die Lagerfelder tragen ab dem zweiten Kessel eine Nummer."""
+    return LAGER if kennung.startswith("lager_") else BEREICHE.get(kennung, ERWEITERT)
+
 
 # Felder, die nur bei einer Wahl in anderen Feldern gelten.
 NUR_BEI = strompreis.NUR_BEI | {s: {CONF_ABRUF: PROFIL_INDIVIDUELL} for s, *_ in ABRUFMINUTEN}
@@ -130,6 +141,7 @@ TYPEN: dict[str, tuple[type, ...]] = {
     "text": (str,),
     "entitaet": (str,),
     "zahl": (int, float),
+    EINZELWERTE: (dict,),
 }
 
 
@@ -157,6 +169,8 @@ class Feld:
         if not isinstance(wert, TYPEN[art]) or (art == "zahl" and isinstance(wert, bool)):
             return FALSCHER_TYP
         if isinstance(wert, list) and not all(isinstance(w, str) for w in wert):
+            return FALSCHER_TYP
+        if isinstance(wert, dict) and not all(isinstance(an, bool) for an in wert.values()):
             return FALSCHER_TYP
         if not self._zulaessig(art, wert):
             return WERT_UNGUELTIG
@@ -275,6 +289,23 @@ def _grenzen(kennung: str, pruefer: Any) -> dict[str, Any] | None:
     return None
 
 
+def _lager_beschriften(felder: Mapping[str, Feld]) -> None:
+    """Der Bereich heißt schon „Brennstofflager“: Namen ohne Vorsatz."""
+    lager = {k: f for k, f in felder.items() if _bereich(k) == LAGER}
+    zwei_kessel = any(k.endswith("_2") for k in lager)
+    for feld in lager.values():
+        if not zwei_kessel:
+            feld.angaben["name"] = feld.angaben["name"].partition(": ")[2] or feld.angaben["name"]
+
+
+def _erklaeren(felder: Mapping[str, Feld], schritt: str, texte: Mapping[str, str]) -> None:
+    """Lager und Pelletpreis tragen die Erklärung aus dem Dialog, am zweiten Kessel nicht noch einmal."""
+    praefix = f"component.{DOMAIN}.options.step.{schritt}.data_description."
+    for kennung, feld in felder.items():
+        if _bereich(kennung) in (LAGER, PELLETPREIS) and not kennung.endswith("_2"):
+            feld.angaben["erklaerung"] = texte.get(praefix + kennung)
+
+
 def _beschreiben(
     hass: HomeAssistant, schema: vol.Schema, schritt: str, texte: Mapping[str, str]
 ) -> dict[str, Feld]:
@@ -296,7 +327,7 @@ def _beschreiben(
             pruefer,
             {
                 "kennung": kennung,
-                "bereich": BEREICHE.get(kennung, ERWEITERT),
+                "bereich": _bereich(kennung),
                 "art": art,
                 "name": texte.get(f"component.{DOMAIN}.options.step.{schritt}.data.{name}")
                 or texte.get(f"component.{DOMAIN}.selector.einstellungen.options.{name}", name),
@@ -307,6 +338,8 @@ def _beschreiben(
                 "nur_bei": NUR_BEI.get(kennung),
             },
         )
+    _lager_beschriften(felder)
+    _erklaeren(felder, schritt, texte)
     return felder
 
 
@@ -342,6 +375,30 @@ def _umfang_feld(je_anlage: Mapping[str, Any]) -> dict:
     }
 
 
+def _einzelwerte_feld(
+    hass: HomeAssistant, entry: ConfigEntry, host: str, client: Any, texte: Mapping[str, str]
+) -> dict[str, Feld]:
+    """Die einzelnen Fach- und Herstellerparameter; gespeichert werden Änderungen je Adresse, keine Option."""
+    anzahl = None
+    if not liest_ein(entry, host):
+        anzahl = ausgesucht(hass, entry, client, (entry.options or {}).get(host) or {})
+        if anzahl is None:
+            return {}
+    name = texte.get(f"component.{DOMAIN}.selector.einstellungen.options.{EINZELWERTE}")
+    angaben = {
+        "kennung": EINZELWERTE,
+        "bereich": WERTE,
+        "art": EINZELWERTE,
+        "name": name or EINZELWERTE,
+        "wert": {},
+        "auswahl": None,
+        "grenzen": None,
+        "stand": {"anzahl": anzahl},
+        "nur_bei": None,
+    }
+    return {EINZELWERTE: Feld(EINZELWERTE, True, None, angaben)}
+
+
 def steuerungsfelder(
     hass: HomeAssistant, entry: ConfigEntry, host: str, texte: Mapping[str, str]
 ) -> dict[str, Feld]:
@@ -353,6 +410,10 @@ def steuerungsfelder(
     schema = system_schema(entry, host, abruf, modbus).extend(_umfang_feld(je_anlage))
     schema = schema.extend(zusatzwerte_feld(kandidaten, list(je_anlage.get(CONF_ZUSATZWERTE, []))))
     felder = _beschreiben(hass, schema, "system", texte)
+    felder[UMFANG].angaben["stufen"] = {
+        name: {"ebenen": [e for e in ALL_LEVELS if e in ebenen], "aktiv": aktiv}
+        for name, (ebenen, aktiv) in UMFAENGE.items()
+    }
     if CONF_ZUSATZWERTE in felder:
         _gruppen_ergaenzen(felder[CONF_ZUSATZWERTE].angaben["auswahl"], kandidaten, texte)
     if CONF_STROMTARIF_QUELLE in felder:
@@ -366,13 +427,15 @@ def steuerungsfelder(
             "tage": hinweis_tage(client, je_anlage)
         }
         felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
-        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices)
+        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices, client.levels)
         if CONF_MODBUS in felder:
             zustand = client.modbus_zustand()
             felder[CONF_MODBUS].angaben["stand"] = {
                 "werte": client.abrufumfang()["adressen_ueber_modbus"],
                 **{k: zustand[k] for k in ("liest", "ausfall", "hinweis", "port")},
             }
+        if entry.state is ConfigEntryState.LOADED:
+            felder |= _einzelwerte_feld(hass, entry, host, client, texte)
     return felder
 
 
@@ -447,13 +510,16 @@ def _zeilen_plus(p: Mapping[str, str]) -> dict[str, dict]:
     }
 
 
-def werte_zahlen(beschreibungen: list[dict]) -> dict[str, int | None]:
-    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen."""
+def werte_zahlen(beschreibungen: list[dict], ebenen: Sequence[str]) -> dict[str, int | None]:
+    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen.
+
+    Einzeln aufgenommene Werte sagen über den Umfang einer nicht eingelesenen Ebene nichts.
+    """
     alltag, dazu = 0, dict.fromkeys(ADVANCED_LEVELS, 0)
     for d in beschreibungen:
         ebene = d.get("level")
         if ebene in ADVANCED_LEVELS and not im_grundbestand(d):
-            dazu[ebene] += 1
+            dazu[ebene] += ebene in ebenen
         else:
             alltag += bool(d.get("enabled_default", True))
     return {

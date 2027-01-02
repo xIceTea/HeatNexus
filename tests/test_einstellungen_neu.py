@@ -35,6 +35,14 @@ def _felder(eintrag: dict) -> list[dict]:
     return [*eintrag["alle"], *(f for s in eintrag["steuerungen"] for f in s["felder"])]
 
 
+# Die Sensoren am Lager und der Pelletpreis kamen nach dem gelben Punkt dazu und tragen ihn, bis sie gesehen sind.
+LAGER = {
+    f"lager_{feld}"
+    for feld in ("min", "min_sinn", "min_bestand", "max", "max_sinn", "messwert", "voll")
+}
+PELLETPREIS = {f"pelletpreis_{feld}" for feld in ("entitaet", "einheit", "vorlauf")}
+
+
 def _neue(eintrag: dict) -> set[str]:
     return {f["kennung"] for f in _felder(eintrag) if f["neu"]}
 
@@ -76,8 +84,19 @@ async def test_jede_einstellung_hat_eine_kennung_und_die_vorhandenen_sind_nicht_
     felder = _felder(antwort["eintraege"][0])
 
     assert felder and all(isinstance(f["kennung"], str) and f["kennung"] for f in felder)
-    assert not _neue(antwort["eintraege"][0])
+    # Seit dem gelben Punkt dazugekommen und deshalb neu, bis der Nutzer es gesehen hat.
+    assert _neue(antwort["eintraege"][0]) == LAGER | PELLETPREIS | {"einzelwerte"}
+    assert {f["kennung"] for f in felder if f["bereich"] == "lager"} == LAGER
     assert antwort["nie_geoeffnet"] is True
+
+
+async def test_das_brennstofflager_erklaert_seine_felder(hass, hass_ws_client):
+    """Die Seite nennt den Bereich schon; ohne Erklärung bliebe offen, was „Min“ ist."""
+    await _eintrag(hass, PLUS, TOUCH)
+    eintrag = (await _antwort(hass, hass_ws_client))["eintraege"][0]
+    lager = [f for f in _felder(eintrag) if f["bereich"] == "lager"]
+    assert lager
+    assert all(f["erklaerung"] and not f["name"].startswith(("Lager:", "Storage:")) for f in lager)
 
 
 async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
@@ -86,7 +105,7 @@ async def test_eine_hinzugekommene_einstellung_ist_neu_bis_sie_gesehen_ist(
     from custom_components.heatnexus.strompreis import OPTIONEN
 
     await _eintrag(hass, PLUS)
-    await _gesehen(hass, hass_ws_client, *OPTIONEN)
+    await _gesehen(hass, hass_ws_client, *OPTIONEN, *LAGER, *PELLETPREIS, "einzelwerte")
     assert (await _antwort(hass, hass_ws_client))["nie_geoeffnet"] is False
 
     _neue_option(monkeypatch)

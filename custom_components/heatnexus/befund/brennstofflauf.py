@@ -93,6 +93,15 @@ def vorgabe_mit_stand(coordinator: Any, archiv: Any, z: Any) -> dict[str, Any]:
     return vorgabe(coordinator, z, kesselwerte(coordinator, z, archiv.kesselwerte(z.prefix)))
 
 
+def pelletkessel(coordinator: Any, archiv: Any) -> set[str]:
+    """Die Geräte der Kessel, die Pellets verbrennen; eigene Wärmequellen mit Sackware zählen nicht."""
+    return {
+        z.device_id
+        for z in kesselziele(coordinator)
+        if vorgabe_mit_stand(coordinator, archiv, z)["art"] == "pellets"
+    }
+
+
 def brennstoff_unbekannt(coordinator: Any, archiv: Any, z: Any) -> bool:
     """Ob die PuroWIN ihren Brennstoff führt, ihn seit der Einrichtung aber noch nie gemeldet hat."""
     return (
@@ -164,6 +173,14 @@ def vorrat_jetzt(archiv: Any, prefix: str, vorgabe_: dict[str, Any]) -> float | 
     return brennstoff.bestand(lager, verbrauch)
 
 
+def ablegen(archiv: Any, prefix: str, vorgabe_: dict[str, Any], lager: dict[str, Any]) -> None:
+    """Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen, gemessen oder gelernt ist."""
+    eigen = archiv.lager(prefix)
+    neu = {k: v for k, v in lager.items() if k in eigen or k not in vorgabe_}
+    if neu != eigen:
+        archiv.lager_setzen(prefix, neu)
+
+
 def liefern(
     archiv: Any,
     prefix: str,
@@ -175,10 +192,12 @@ def liefern(
     notiz: str | None = None,
     tag: date | None = None,
     saecke: int | None = None,
-) -> None:
-    """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest."""
-    eigen = archiv.lager(prefix)
-    lager = vorgabe_ | eigen
+) -> bool:
+    """Eine Lieferung eintragen; ohne `rest` gilt der gerechnete Vorrat als Rest.
+
+    Gibt zurück, ob sie den Stand gebucht hat; vor „Min“ nachgetragen bleibt er.
+    """
+    lager = vorgabe_ | archiv.lager(prefix)
     tage_k, zaehler = archiv.tage_k.get(prefix, {}), archiv.zaehler(prefix)
     roh = verbrauch_roh(archiv, prefix, lager, heute)
     # Ungeklemmt: Die Lieferliste braucht den Überhang, um spätere Änderungen richtig nachzurechnen.
@@ -186,14 +205,39 @@ def liefern(
         lager, brennstoff.tagesverbrauch(lager, tage_k, zaehler), klemmen=False
     )
     neu = brennstoff.geliefert(lager, menge, rest, heute, roh, aktuell, preis, notiz, tag, saecke)
-    tag_heute = heute.isoformat()
-    if rest is not None or lager.get("weise") != "waerme":
-        # Was heute schon gezählt war, lag vor der Lieferung; `bestand` zieht nur den Rest des Tages ab.
-        neu["seit_gezaehlt"] = roh.get(tag_heute, 0.0)
-    else:
-        # Aus Wärme gerechnet fehlt dem Vorrat der laufende Tag noch, außer eine Lieferung von heute zählte ihn.
-        neu["seit_gezaehlt"] = (
-            lager.get("seit_gezaehlt", 0.0) if lager.get("seit") == tag_heute else 0.0
-        )
-    # Werte der Anlage bleiben Vorgabe; ins Lager kommt nur, was eingetragen oder gelernt ist.
-    archiv.lager_setzen(prefix, {k: v for k, v in neu.items() if k in eigen or k not in vorgabe_})
+    ablegen(archiv, prefix, vorgabe_, neu)
+    # Auch derselbe Stand ist eine Befüllung; nachgetragen steht die Lieferung nicht am Ende.
+    return neu["lieferungen"][-1]["id"] == neu["lieferung_zaehler"]
+
+
+def lieferung_aendern(
+    archiv: Any,
+    prefix: str,
+    vorgabe_: dict[str, Any],
+    nr: int,
+    neu: dict[str, Any] | None,
+    heute: date,
+) -> bool:
+    """Eine Lieferung ändern (`neu`) oder löschen (`None`); ob die Rechnung sie neu gebucht hat.
+
+    Schiebt der neue Liefertag sie über einen Sensoreintrag, wird sie gelöscht und neu eingetragen.
+    """
+    lager = vorgabe_ | archiv.lager(prefix)
+    alt = lager["lieferungen"][nr]
+    ziel = brennstoff.mit_angaben(alt, neu or {})
+    if neu is None or not brennstoff.ueber_sensor(lager, alt["tag"], ziel["tag"]):
+        ablegen(archiv, prefix, vorgabe_, brennstoff.lieferung_bearbeiten(lager, nr, neu))
+        return False
+    ablegen(archiv, prefix, vorgabe_, brennstoff.lieferung_bearbeiten(lager, nr, None))
+    return liefern(
+        archiv,
+        prefix,
+        vorgabe_,
+        ziel["menge"],
+        None,
+        heute,
+        ziel.get("preis"),
+        ziel.get("notiz"),
+        date.fromisoformat(ziel["tag"]),
+        ziel.get("saecke"),
+    )

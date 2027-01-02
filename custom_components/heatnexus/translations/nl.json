@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Prijsentiteit",
           "strompreis_liefert": "De entiteit levert",
           "strompreis_zuschlag": "Toeslag per kWh",
-          "strompreis_steuer": "Belasting"
+          "strompreis_steuer": "Belasting",
+          "pelletpreis_entitaet": "Pelletprijs",
+          "pelletpreis_einheit": "Prijs geldt",
+          "pelletpreis_vorlauf": "Levertijd"
         },
         "data_description": {
           "update_interval": "Hoe vaak de installatie wordt uitgelezen, minstens elke 60 seconden. De waarde geldt voor de snelle waarden zoals thermostaat, temperaturen en pompen. Bij {intervall} leest HeatNexus instelwaarden elke {einstell_standard}, in de zuinige modus elke {einstell_schongang}. In de zuinige modus komen meetwaarden elke {mess_schongang}, in het profiel ‘Aangepast’ gelden eigen minuten. Bij een InfoWIN Touch in de zuinige modus bepaalt de gekozen looptijd het tempo.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor met de prijs in ct/kWh, €/kWh of €/MWh, bijvoorbeeld van EPEX Spot, Nord Pool of Tibber.",
           "strompreis_liefert": "Marktprijs is de prijs op de beurs. Eindprijs bevat netkosten, heffingen en belasting.",
           "strompreis_zuschlag": "Netkosten, heffingen en opslag van de leverancier zonder belasting. Geldt alleen bij de marktprijs.",
-          "strompreis_steuer": "Belasting op marktprijs en toeslag. Geldt alleen bij de marktprijs."
+          "strompreis_steuer": "Belasting op marktprijs en toeslag. Geldt alleen bij de marktprijs.",
+          "pelletpreis_entitaet": "Entiteit met de prijs van losse pellets per ton of per kg. Zonder deze entiteit ontbreken bij de voorraad de prijs en “Bestellen t/m”.",
+          "pelletpreis_einheit": "Alleen nodig als de entiteit alleen de valuta of geen eenheid meldt.",
+          "pelletpreis_vorlauf": "Dagen van bestelling tot levering. HeatNexus trekt ze af van de dag waarop de opslag in een koude winter leeg zou zijn. Dat geeft “Bestellen t/m”."
         }
       },
       "system": {
@@ -275,7 +281,21 @@
           "stromtarif": "Stroomprijzen aan de Energy Pilot leveren (voorbeeld)",
           "hybridpreis": "Stroomprijs aan de hybridemanager doorgeven (preview)",
           "wp_stromzaehler": "Stroommeter van de warmtepomp",
-          "stromtarif_quelle": "Prijsentiteit"
+          "stromtarif_quelle": "Prijsentiteit",
+          "lager_min": "Opslag: Schakelaar “Min”",
+          "lager_min_sinn": "Opslag: “Min” is bereikt als de schakelaar",
+          "lager_min_bestand": "Opslag: Voorraad bij “Min”",
+          "lager_max": "Opslag: Schakelaar “Max”",
+          "lager_max_sinn": "Opslag: “Max” is bereikt als de schakelaar",
+          "lager_messwert": "Opslag: Metende sensor",
+          "lager_voll": "Opslag: Volle voorraad",
+          "lager_min_2": "Opslag van de tweede ketel: Schakelaar “Min”",
+          "lager_min_sinn_2": "Opslag van de tweede ketel: “Min” is bereikt als de schakelaar",
+          "lager_min_bestand_2": "Opslag van de tweede ketel: Voorraad bij “Min”",
+          "lager_max_2": "Opslag van de tweede ketel: Schakelaar “Max”",
+          "lager_max_sinn_2": "Opslag van de tweede ketel: “Max” is bereikt als de schakelaar",
+          "lager_messwert_2": "Opslag van de tweede ketel: Metende sensor",
+          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
@@ -313,7 +333,21 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, software {version}. Bij de InfoWIN Touch betekent ‘Automatisch’: zuinige modus, {laufzeit} dagen.\n\n| | Meetwaarden | Bedrijfswaarden | Instelwaarden | Dagen tot melding |\n|:--|--:|--:|--:|--:|\n| Zuinige modus, 7 dagen | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Zuinige modus, 14 dagen | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Zuinige modus, 30 dagen | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Zuinige modus, 60 dagen | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Zuinige modus, 120 dagen | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standaard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Aangepast | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDe tijden zijn schattingen. In de zuinige modus leest HeatNexus instelwaarden minder vaak, en direct nadat ze in Home Assistant zijn ingesteld. In de standaardmodus geldt het pollinginterval.\n\n**Software 2.x:** Het apparaat herstart niet betrouwbaar uit zichzelf. Na de melding de verwarming kort stroomloos maken. Op het tabblad \"Onderhoud\", kaart \"Uitlezen\", kun je functies uitschakelen om opvragingen te besparen.",
           "abruf_messwerte": "Geldt alleen in het profiel ‘Aangepast’, voor temperaturen, pompen en thermostaat. De duur van ontsteking en uitbrand verschijnt alleen bij 1 min.",
           "abruf_betriebswerte": "Geldt alleen in het profiel ‘Aangepast’, voor berekende gewenste waarden en de bedrijfskeuze. HeatNexus leest ze hoogstens zo vaak als de meetwaarden.",
-          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instellingen en tellerstanden. HeatNexus leest ze hoogstens zo vaak als de bedrijfswaarden."
+          "abruf_einstellwerte": "Geldt alleen in het profiel ‘Aangepast’, voor instellingen en tellerstanden. HeatNexus leest ze hoogstens zo vaak als de bedrijfswaarden.",
+          "lager_min": "Schakelt als de brandstof tot deze hoogte is verbruikt. HeatNexus zet dan de voorraad en corrigeert het berekende verbruik. De schakelaar telt als hij tien minuten zo staat.",
+          "lager_min_bestand": "Zoveel ligt er in de opslag als “Min” schakelt.",
+          "lager_max": "Optioneel. Schakelt als de opslag vol is en zet de voorraad op de volle voorraad.",
+          "lager_messwert": "De meetwaarde vervangt de berekende voorraad. Eenheden: pellets %, kg of t; houtsnippers %, Srm of m³; stukhout %, kg of Rm.",
+          "lager_voll": "De balk bij de voorraad meet hiertegen. Nodig voor “Max” en voor een sensor in procenten. Zonder sensor wordt de waarde niet opgeslagen.",
+          "lager_min_sinn": "Bij sommige schakelaars meldt “uit” het bereiken, bijvoorbeeld bij een verbreekcontact.",
+          "lager_max_sinn": "Bij sommige schakelaars meldt “uit” het bereiken, bijvoorbeeld bij een verbreekcontact.",
+          "lager_min_2": "Zoals bij de eerste ketel.",
+          "lager_min_sinn_2": "Zoals bij de eerste ketel.",
+          "lager_min_bestand_2": "Zoals bij de eerste ketel.",
+          "lager_max_2": "Zoals bij de eerste ketel.",
+          "lager_max_sinn_2": "Zoals bij de eerste ketel.",
+          "lager_messwert_2": "Zoals bij de eerste ketel.",
+          "lager_voll_2": "Zoals bij de eerste ketel."
         }
       },
       "system_bus": {
@@ -355,7 +389,21 @@
           "modbus_ohne_register": "Waarden via Modbus TCP lezen",
           "modbus_port_zu": "Waarden via Modbus TCP lezen",
           "modbus_weiterleitung": "Waarden via Modbus TCP lezen",
-          "modbus_port": "Poort voor Modbus TCP"
+          "modbus_port": "Poort voor Modbus TCP",
+          "lager_min": "Opslag: Schakelaar “Min”",
+          "lager_min_sinn": "Opslag: “Min” is bereikt als de schakelaar",
+          "lager_min_bestand": "Opslag: Voorraad bij “Min”",
+          "lager_max": "Opslag: Schakelaar “Max”",
+          "lager_max_sinn": "Opslag: “Max” is bereikt als de schakelaar",
+          "lager_messwert": "Opslag: Metende sensor",
+          "lager_voll": "Opslag: Volle voorraad",
+          "lager_min_2": "Opslag van de tweede ketel: Schakelaar “Min”",
+          "lager_min_sinn_2": "Opslag van de tweede ketel: “Min” is bereikt als de schakelaar",
+          "lager_min_bestand_2": "Opslag van de tweede ketel: Voorraad bij “Min”",
+          "lager_max_2": "Opslag van de tweede ketel: Schakelaar “Max”",
+          "lager_max_sinn_2": "Opslag van de tweede ketel: “Max” is bereikt als de schakelaar",
+          "lager_messwert_2": "Opslag van de tweede ketel: Metende sensor",
+          "lager_voll_2": "Opslag van de tweede ketel: Volle voorraad"
         },
         "data_description": {
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam.",
@@ -393,7 +441,21 @@
           "modbus_ohne_register": "Modbus TCP is ingeschakeld, maar heeft nog geen registers. Kies op de InfoWIN Touch onder Basisinstellingen → Modbus TCP eenmaal „Register-mapping initialiseren“. De Touch wijst daarbij alle registers opnieuw toe. Andere apparaten die al via Modbus lezen, moeten daarna opnieuw worden ingesteld. HeatNexus herkent de registers binnen een uur.",
           "modbus_port_zu": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar poort {port} accepteert geen verbinding. Controleer of een router of firewall de poort blokkeert. HeatNexus herkent een vrijgegeven poort binnen een uur. Een andere poort vul je in onder “Poort voor Modbus TCP”.",
           "modbus_weiterleitung": "Modbus TCP is op de InfoWIN Touch ingeschakeld, maar Home Assistant bereikt de Touch via een doorschakeling in de router. Vul in de instellingen de poort in die de router voor Modbus TCP doorstuurt.",
-          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt."
+          "modbus_port": "Laat leeg om de poort te gebruiken die de InfoWIN Touch meldt. Een eigen poort is alleen nodig als een router die doorstuurt.",
+          "lager_min": "Schakelt als de brandstof tot deze hoogte is verbruikt. HeatNexus zet dan de voorraad en corrigeert het berekende verbruik. De schakelaar telt als hij tien minuten zo staat.",
+          "lager_min_bestand": "Zoveel ligt er in de opslag als “Min” schakelt.",
+          "lager_max": "Optioneel. Schakelt als de opslag vol is en zet de voorraad op de volle voorraad.",
+          "lager_messwert": "De meetwaarde vervangt de berekende voorraad. Eenheden: pellets %, kg of t; houtsnippers %, Srm of m³; stukhout %, kg of Rm.",
+          "lager_voll": "De balk bij de voorraad meet hiertegen. Nodig voor “Max” en voor een sensor in procenten. Zonder sensor wordt de waarde niet opgeslagen.",
+          "lager_min_sinn": "Bij sommige schakelaars meldt “uit” het bereiken, bijvoorbeeld bij een verbreekcontact.",
+          "lager_max_sinn": "Bij sommige schakelaars meldt “uit” het bereiken, bijvoorbeeld bij een verbreekcontact.",
+          "lager_min_2": "Zoals bij de eerste ketel.",
+          "lager_min_sinn_2": "Zoals bij de eerste ketel.",
+          "lager_min_bestand_2": "Zoals bij de eerste ketel.",
+          "lager_max_2": "Zoals bij de eerste ketel.",
+          "lager_max_sinn_2": "Zoals bij de eerste ketel.",
+          "lager_messwert_2": "Zoals bij de eerste ketel.",
+          "lager_voll_2": "Zoals bij de eerste ketel."
         }
       },
       "zusatzwerte": {
@@ -484,7 +546,12 @@
       "invalid_auth": "Aanmelding geweigerd. Controleer het wachtwoord. De gebruikersnaam is af fabriek “USER”.",
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
-      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen."
+      "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
+      "lagersensor_doppelt": "Deze entiteit is al aan een opslag toegewezen.",
+      "lagersensor_bestand": "De voorraad bij “Min” ontbreekt of is niet lager dan de volle voorraad.",
+      "lagersensor_voll": "Voor “Max” en voor een sensor in procenten ontbreekt de volle voorraad.",
+      "lagersensor_einheit": "De eenheid van deze sensor past niet bij de brandstof.",
+      "lagersensor_eigener": "HeatNexus berekent deze waarde zelf. Kies de sensor die in de opslag meet."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -499,7 +566,8 @@
   "selector": {
     "einstellungen": {
       "options": {
-        "umfang": "Omvang van de waarden"
+        "umfang": "Omvang van de waarden",
+        "einzelwerte": "Afzonderlijke waarden"
       }
     },
     "umfang": {
@@ -638,6 +706,18 @@
       "options": {
         "marktpreis": "Marktprijs",
         "endpreis": "Eindprijs"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "per ton",
+        "kg": "per kg"
+      }
+    },
+    "lagerschalter": {
+      "options": {
+        "an": "aan is",
+        "aus": "uit is"
       }
     }
   },
@@ -1758,7 +1838,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Levering verwijderen",
-      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld.",
+      "description": "Verwijdert een ingevoerde levering. De voorraad daalt met haar hoeveelheid, tenzij daarna een rest is ingevoerd of de voorraad is geteld. Ook een invoer van “Min” kan worden verwijderd.",
       "fields": {
         "lieferung": {
           "name": "Levering",

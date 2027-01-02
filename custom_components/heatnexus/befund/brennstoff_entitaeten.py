@@ -20,8 +20,10 @@ from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from .. import pelletpreis
 from ..dienste import Anmelden
 from ..exceptions import mit_text
+from ..pelletpreis_felder import vorlauf
 from ..texte import sprache_des_eintrags
 from . import brennstoff, entitaetskennung, lagerraum, quellenziele
 from .abgasziele import AbgasZiel
@@ -30,6 +32,7 @@ from .brennstofflauf import (
     einstellung,
     kesselwerte,
     liefern,
+    lieferung_aendern,
     verbrauch_roh,
     vorgabe,
     vorgabe_mit_stand,
@@ -213,15 +216,25 @@ class BrennstoffReichweite(_Lager, SensorEntity):
             **{k: a.get(k) for k in ("bestand", "einheit", "je_tag", "korrektur")},
             "fruehestens": a.get("frueh"),
             "spaetestens": a.get("spaet"),
+            **self._bestellen_bis(a),
             "lieferungen": [
                 {
                     k: eintrag[k]
-                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz")
+                    for k in ("id", "tag", "menge", "saecke", "preis", "notiz", "gemessen")
                     if k in eintrag
                 }
                 for eintrag in a.get("lieferungen") or []
             ],
         }
+
+    def _bestellen_bis(self, angaben: dict[str, Any]) -> dict[str, str | None]:
+        """Der Bestelltag, nur an Kesseln mit Pellets."""
+        if isinstance(self._ziel, quellenziele.QuellenZiel) or (s := self._sammler) is None:
+            return {}
+        if self._vorgabe()["art"] != "pellets":
+            return {}
+        tag = pelletpreis.bestellen_bis(angaben, vorlauf(s.entry.options or {}))
+        return {"bestellen_bis": tag.isoformat() if tag else None}
 
 
 class BrennstoffEnergie(_Lager, RestoreEntity, SensorEntity):
@@ -311,7 +324,7 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         _rest_nur_heute(rest, tag, heute)
         if brennstoff_unbekannt(s.coordinator, s.archiv, self._ziel):
             raise mit_text(ServiceValidationError, "brennstoff_unbekannt")
-        liefern(
+        neuer_stand = liefern(
             s.archiv,
             self._ziel.prefix,
             self._vorgabe(),
@@ -325,8 +338,9 @@ class BrennstoffVorrat(_Lager, NumberEntity):
         )
         s.speichern()
         s.aktualisieren()
-        # Ein gezählter Stand ist keine Befüllung und setzt den Befüllgrad nicht zurück.
-        if menge > 0:
+        # Das Warnlevel setzt den Befüllgrad auf 100 %: nicht nach einem gezählten Stand und nicht,
+        # wenn eine Lieferung vor „Min“ nachgetragen ist.
+        if menge > 0 and neuer_stand:
             await self._warnlevel_abgleichen()
 
     async def async_lieferung_aendern(self, lieferung: int, **felder: Any) -> None:
@@ -355,8 +369,8 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             and brennstoff.zuletzt_eingetragen(s.archiv.lager(self._ziel.prefix)) == lieferung
         )
         vorher = self._vorrat_jetzt()
-        self._lieferung_setzen(lieferung, felder)
-        if letzte:
+        neu_gebucht = self._lieferung_setzen(lieferung, felder)
+        if letzte or neu_gebucht:
             await self._warnlevel_abgleichen(vorher)
 
     def _vorrat_jetzt(self) -> float | None:
@@ -374,11 +388,13 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             return
         await lagerraum.warnlevel_setzen(s.coordinator, self._ziel.prefix, jetzt)
 
-    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> None:
+    def _lieferung_setzen(self, lieferung: int, neu: dict[str, Any] | None) -> bool:
+        """Die Änderung ablegen; ob die Lieferung dabei neu gebucht wurde."""
         if (s := self._sammler) is None:
-            return
+            return False
         lager = s.archiv.lager(self._ziel.prefix)
-        if (nr := brennstoff.platz_der_lieferung(lager, lieferung)) is None:
+        # „Min“ lässt sich löschen, aber nicht ändern.
+        if (nr := brennstoff.platz_der_lieferung(lager, lieferung, auch_min=neu is None)) is None:
             raise mit_text(ServiceValidationError, "lieferung_unbekannt", lieferung=lieferung)
         eintrag = lager["lieferungen"][nr]
         if (
@@ -387,7 +403,13 @@ class BrennstoffVorrat(_Lager, NumberEntity):
             and eintrag.get("rest") is not None
         ):
             raise mit_text(ServiceValidationError, "rest_nur_heute")
-        self._speichern(brennstoff.lieferung_bearbeiten(lager, nr, neu))
+        heute = dt_util.now().date()
+        neu_gebucht = lieferung_aendern(
+            s.archiv, self._ziel.prefix, self._vorgabe(), nr, neu, heute
+        )
+        s.speichern()
+        s.aktualisieren()
+        return neu_gebucht
 
 
 class BrennstoffEinstellung(_Lager, NumberEntity):

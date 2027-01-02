@@ -87,7 +87,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Auswertung und Wartung:** Sie zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und nennen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
 - **Brennerläufe:** An BioWIN und PuroWIN steht jeder Lauf mit Dauer und, soweit bekannt, dem Grund für das Ende.
 - **Strompreis und Heizkosten:** An AeroWIN und BioWIN siehst du günstige Stunden und die Kosten der Wärme je Erzeuger.
-- **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr.
+- **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr. Mit einer Entität für den Pelletpreis kommt der letzte Bestelltag dazu.
 - **Wärmepumpe und Hybrid:** AeroWIN und Hybridmanager liefern Leistung, COP, SG Ready, Silentmode und Kostenvergleich. Der Energy Pilot nimmt die Strompreise aus Home Assistant (Vorschau).
 - **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
 - **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät. Ab Software 3.3.0 kommen viele Werte über Modbus TCP, wenn der Modbus-Server eingeschaltet ist.

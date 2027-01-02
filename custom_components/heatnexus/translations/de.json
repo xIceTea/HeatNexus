@@ -209,7 +209,10 @@
           "strompreis_entitaet": "Preis-Entität",
           "strompreis_liefert": "Die Entität liefert",
           "strompreis_zuschlag": "Zuschlag je kWh",
-          "strompreis_steuer": "Steuer"
+          "strompreis_steuer": "Steuer",
+          "pelletpreis_entitaet": "Pelletpreis",
+          "pelletpreis_einheit": "Preis gilt",
+          "pelletpreis_vorlauf": "Lieferzeit"
         },
         "data_description": {
           "update_interval": "Wie oft die Anlage gefragt wird, mindestens alle 60 Sekunden. Der Wert gilt für die schnellen Werte wie Thermostat, Temperaturen und Pumpen. Bei {intervall} liest HeatNexus Einstellwerte alle {einstell_standard}, im Schongang alle {einstell_schongang}. Im Schongang kommen Messwerte alle {mess_schongang}, im Profil „Individuell“ gelten eigene Minuten. An einem InfoWIN Touch im Schongang bestimmt die gewählte Laufzeit den Takt.",
@@ -233,7 +236,10 @@
           "strompreis_entitaet": "Sensor mit dem Preis in ct/kWh, €/kWh oder €/MWh, etwa von EPEX Spot, Nord Pool oder Tibber.",
           "strompreis_liefert": "Marktpreis ist der Preis an der Börse. Endpreis enthält Netz, Abgaben und Steuer.",
           "strompreis_zuschlag": "Netz, Abgaben und Aufschlag des Anbieters ohne Steuer. Gilt nur beim Marktpreis.",
-          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis."
+          "strompreis_steuer": "Steuer auf Marktpreis und Zuschlag. Gilt nur beim Marktpreis.",
+          "pelletpreis_entitaet": "Entität mit dem Preis loser Pellets je Tonne oder je kg. Ohne sie fehlen beim Vorrat der Preis und „Bestellen bis“.",
+          "pelletpreis_einheit": "Nur nötig, wenn die Entität nur die Währung oder keine Einheit meldet.",
+          "pelletpreis_vorlauf": "Tage von der Bestellung bis zur Lieferung. HeatNexus zieht sie von dem Tag ab, an dem das Lager in einem kalten Winter leer wäre. Daraus ergibt sich „Bestellen bis“."
         }
       },
       "system": {
@@ -275,7 +281,21 @@
           "stromtarif": "Strompreise an den Energy Pilot liefern (Vorschau)",
           "hybridpreis": "Strompreis an den Hybridmanager übergeben (Vorschau)",
           "wp_stromzaehler": "Stromzähler der Wärmepumpe",
-          "stromtarif_quelle": "Preis-Entität"
+          "stromtarif_quelle": "Preis-Entität",
+          "lager_min": "Lager: Schalter „Min“",
+          "lager_min_sinn": "Lager: „Min“ ist erreicht, wenn der Schalter",
+          "lager_min_bestand": "Lager: Bestand bei „Min“",
+          "lager_max": "Lager: Schalter „Max“",
+          "lager_max_sinn": "Lager: „Max“ ist erreicht, wenn der Schalter",
+          "lager_messwert": "Lager: Messender Sensor",
+          "lager_voll": "Lager: Voller Bestand",
+          "lager_min_2": "Lager des zweiten Kessels: Schalter „Min“",
+          "lager_min_sinn_2": "Lager des zweiten Kessels: „Min“ ist erreicht, wenn der Schalter",
+          "lager_min_bestand_2": "Lager des zweiten Kessels: Bestand bei „Min“",
+          "lager_max_2": "Lager des zweiten Kessels: Schalter „Max“",
+          "lager_max_sinn_2": "Lager des zweiten Kessels: „Max“ ist erreicht, wenn der Schalter",
+          "lager_messwert_2": "Lager des zweiten Kessels: Messender Sensor",
+          "lager_voll_2": "Lager des zweiten Kessels: Voller Bestand"
         },
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
@@ -313,7 +333,21 @@
           "abruf_touch_ohne_zaehlung_2x": "InfoWIN Touch, Software {version}. „Automatisch“ heißt am InfoWIN Touch: Schongang mit {laufzeit} Tagen.\n\n| | Messwerte | Betriebswerte | Einstellwerte | Tage bis zum Hinweis |\n|:--|--:|--:|--:|--:|\n| Schongang, 7 Tage | {mess_7} | {betrieb_7} | {einstell_7} | {tage_7} |\n| Schongang, 14 Tage | {mess_14} | {betrieb_14} | {einstell_14} | {tage_14} |\n| Schongang, 30 Tage | {mess_30} | {betrieb_30} | {einstell_30} | {tage_30} |\n| Schongang, 60 Tage | {mess_60} | {betrieb_60} | {einstell_60} | {tage_60} |\n| Schongang, 120 Tage | {mess_120} | {betrieb_120} | {einstell_120} | {tage_120} |\n| Standard | {standard_mess} | {standard_einstell} | {standard_einstell} | {standard_tage} |\n| Individuell | {individuell_mess} | {individuell_betrieb} | {individuell_einstell} | {individuell_tage} |\n\nDie Zeiten sind geschätzt. Im Schongang liest HeatNexus Einstellwerte seltener und nach dem Stellen aus Home Assistant sofort. Im Standard gilt das Abfrageintervall.\n\n**Software 2.x:** Das Gerät startet nicht verlässlich selbst neu. Nach dem Hinweis die Heizung kurz stromlos machen. Im Reiter „Wartung“, Karte „Abruf“, lassen sich Funktionen abwählen, um Abfragen zu sparen.",
           "abruf_messwerte": "Gilt nur im Profil „Individuell“, für Temperaturen, Pumpen und Thermostat. Die Dauer von Zündphase und Ausbrand erscheint nur bei 1 min.",
           "abruf_betriebswerte": "Gilt nur im Profil „Individuell“, für berechnete Sollwerte und die Betriebswahl. HeatNexus liest sie höchstens so oft wie die Messwerte.",
-          "abruf_einstellwerte": "Gilt nur im Profil „Individuell“, für Stellwerte und Zählerstände. HeatNexus liest sie höchstens so oft wie die Betriebswerte."
+          "abruf_einstellwerte": "Gilt nur im Profil „Individuell“, für Stellwerte und Zählerstände. HeatNexus liest sie höchstens so oft wie die Betriebswerte.",
+          "lager_min": "Schaltet, wenn der Brennstoff bis zu dieser Höhe verbraucht ist. HeatNexus setzt dann den Vorrat und berichtigt den gerechneten Verbrauch. Der Schalter zählt, wenn er zehn Minuten so steht.",
+          "lager_min_bestand": "So viel liegt im Lager, wenn „Min“ schaltet.",
+          "lager_max": "Freiwillig. Schaltet, wenn das Lager voll ist, und setzt den Vorrat auf den vollen Bestand.",
+          "lager_messwert": "Der Messwert ersetzt den gerechneten Vorrat. Einheiten: Pellets %, kg oder t; Hackgut %, Srm oder m³; Scheitholz %, kg oder Rm.",
+          "lager_voll": "Der Balken im Vorrat misst dagegen. Nötig für „Max“ und für einen Sensor in Prozent. Ohne Sensor wird die Angabe nicht gespeichert.",
+          "lager_min_sinn": "Bei manchen Schaltern meldet „aus“ das Erreichen, zum Beispiel bei einem Öffner.",
+          "lager_max_sinn": "Bei manchen Schaltern meldet „aus“ das Erreichen, zum Beispiel bei einem Öffner.",
+          "lager_min_2": "Wie beim ersten Kessel.",
+          "lager_min_sinn_2": "Wie beim ersten Kessel.",
+          "lager_min_bestand_2": "Wie beim ersten Kessel.",
+          "lager_max_2": "Wie beim ersten Kessel.",
+          "lager_max_sinn_2": "Wie beim ersten Kessel.",
+          "lager_messwert_2": "Wie beim ersten Kessel.",
+          "lager_voll_2": "Wie beim ersten Kessel."
         }
       },
       "system_bus": {
@@ -355,7 +389,21 @@
           "modbus_ohne_register": "Werte über Modbus TCP lesen",
           "modbus_port_zu": "Werte über Modbus TCP lesen",
           "modbus_weiterleitung": "Werte über Modbus TCP lesen",
-          "modbus_port": "Port für Modbus TCP"
+          "modbus_port": "Port für Modbus TCP",
+          "lager_min": "Lager: Schalter „Min“",
+          "lager_min_sinn": "Lager: „Min“ ist erreicht, wenn der Schalter",
+          "lager_min_bestand": "Lager: Bestand bei „Min“",
+          "lager_max": "Lager: Schalter „Max“",
+          "lager_max_sinn": "Lager: „Max“ ist erreicht, wenn der Schalter",
+          "lager_messwert": "Lager: Messender Sensor",
+          "lager_voll": "Lager: Voller Bestand",
+          "lager_min_2": "Lager des zweiten Kessels: Schalter „Min“",
+          "lager_min_sinn_2": "Lager des zweiten Kessels: „Min“ ist erreicht, wenn der Schalter",
+          "lager_min_bestand_2": "Lager des zweiten Kessels: Bestand bei „Min“",
+          "lager_max_2": "Lager des zweiten Kessels: Schalter „Max“",
+          "lager_max_sinn_2": "Lager des zweiten Kessels: „Max“ ist erreicht, wenn der Schalter",
+          "lager_messwert_2": "Lager des zweiten Kessels: Messender Sensor",
+          "lager_voll_2": "Lager des zweiten Kessels: Voller Bestand"
         },
         "data_description": {
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname.",
@@ -393,7 +441,21 @@
           "modbus_ohne_register": "Modbus TCP ist eingeschaltet, hat aber noch keine Register. Dazu am InfoWIN Touch unter Grundeinstellungen → Modbus TCP einmal „Register-Mapping initialisieren“ wählen. Das Touch vergibt dabei alle Register neu. Andere Geräte mit Modbus müssen danach neu eingestellt werden. HeatNexus erkennt die Register innerhalb einer Stunde.",
           "modbus_port_zu": "Modbus TCP ist am InfoWIN Touch eingeschaltet, aber Port {port} nimmt keine Verbindung an. Prüfe, ob ein Router oder eine Firewall den Port sperrt. HeatNexus erkennt einen freigegebenen Port innerhalb einer Stunde. Einen anderen Port trägst du unter „Port für Modbus TCP“ ein.",
           "modbus_weiterleitung": "Modbus TCP ist am InfoWIN Touch eingeschaltet. Home Assistant erreicht das Touch aber über eine Weiterleitung im Router. Trage unter „Port für Modbus TCP“ den Port ein, den der Router weiterleitet.",
-          "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet."
+          "modbus_port": "Leer lassen: Dann gilt der Port, den das InfoWIN Touch meldet. Ein eigener Port ist nur nötig, wenn ein Router ihn weiterleitet.",
+          "lager_min": "Schaltet, wenn der Brennstoff bis zu dieser Höhe verbraucht ist. HeatNexus setzt dann den Vorrat und berichtigt den gerechneten Verbrauch. Der Schalter zählt, wenn er zehn Minuten so steht.",
+          "lager_min_bestand": "So viel liegt im Lager, wenn „Min“ schaltet.",
+          "lager_max": "Freiwillig. Schaltet, wenn das Lager voll ist, und setzt den Vorrat auf den vollen Bestand.",
+          "lager_messwert": "Der Messwert ersetzt den gerechneten Vorrat. Einheiten: Pellets %, kg oder t; Hackgut %, Srm oder m³; Scheitholz %, kg oder Rm.",
+          "lager_voll": "Der Balken im Vorrat misst dagegen. Nötig für „Max“ und für einen Sensor in Prozent. Ohne Sensor wird die Angabe nicht gespeichert.",
+          "lager_min_sinn": "Bei manchen Schaltern meldet „aus“ das Erreichen, zum Beispiel bei einem Öffner.",
+          "lager_max_sinn": "Bei manchen Schaltern meldet „aus“ das Erreichen, zum Beispiel bei einem Öffner.",
+          "lager_min_2": "Wie beim ersten Kessel.",
+          "lager_min_sinn_2": "Wie beim ersten Kessel.",
+          "lager_min_bestand_2": "Wie beim ersten Kessel.",
+          "lager_max_2": "Wie beim ersten Kessel.",
+          "lager_max_sinn_2": "Wie beim ersten Kessel.",
+          "lager_messwert_2": "Wie beim ersten Kessel.",
+          "lager_voll_2": "Wie beim ersten Kessel."
         }
       },
       "zusatzwerte": {
@@ -484,7 +546,12 @@
       "invalid_auth": "Anmeldung abgelehnt. Bitte prüfe das Passwort. Der Benutzername ist ab Werk „USER“.",
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
-      "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen."
+      "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen.",
+      "lagersensor_doppelt": "Diese Entität ist schon einem Lager zugeordnet.",
+      "lagersensor_bestand": "Der Bestand bei „Min“ fehlt oder ist nicht kleiner als der volle Bestand.",
+      "lagersensor_voll": "Für „Max“ und für einen Sensor in Prozent fehlt der volle Bestand.",
+      "lagersensor_einheit": "Die Einheit dieses Sensors passt nicht zum Brennstoff.",
+      "lagersensor_eigener": "HeatNexus rechnet diesen Wert selbst. Wähle den Sensor, der im Lager misst."
     },
     "abort": {
       "steuerung_hinzugefuegt": "Die Steuerung ist hinzugefügt. HeatNexus lädt neu und liest sie ein.",
@@ -499,7 +566,8 @@
   "selector": {
     "einstellungen": {
       "options": {
-        "umfang": "Umfang der Werte"
+        "umfang": "Umfang der Werte",
+        "einzelwerte": "Einzelne Werte"
       }
     },
     "umfang": {
@@ -638,6 +706,18 @@
       "options": {
         "marktpreis": "Marktpreis",
         "endpreis": "Endpreis"
+      }
+    },
+    "pelletpreis_einheit": {
+      "options": {
+        "t": "je Tonne",
+        "kg": "je kg"
+      }
+    },
+    "lagerschalter": {
+      "options": {
+        "an": "an ist",
+        "aus": "aus ist"
       }
     }
   },
@@ -1758,7 +1838,7 @@
     },
     "brennstoff_lieferung_loeschen": {
       "name": "Lieferung löschen",
-      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde.",
+      "description": "Löscht eine eingetragene Lieferung. Der Vorrat sinkt um ihre Menge, sofern danach kein Rest eingetragen und kein Vorrat gezählt wurde. Auch ein Eintrag von „Min“ lässt sich löschen.",
       "fields": {
         "lieferung": {
           "name": "Lieferung",

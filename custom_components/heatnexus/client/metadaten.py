@@ -30,7 +30,7 @@ from ..const import ENUMS as ENUMS_FALLBACK
 from ..device_db import get_conditions, get_enum, get_neustart, get_programme
 from ..helpers import READONLY_FALLBACK, lesetyp, messgroesse, mustername
 from ..kanonisch import ist_ableitung
-from .gemeinsam import endliche_zahl, gnmn_aus_oid
+from .gemeinsam import endliche_zahl, gnmn_aus_oid, im_grundbestand
 from .schreibsperre import NUR_AUFWAERTS
 from .transport import antwortgrund
 
@@ -436,28 +436,31 @@ class MetadatenMixin:
     def _fachtaste_bedienbar(self, d: dict) -> bool:
         """Eine Taste hat keine Anzeige; ohne Freigabe der Service- und Werksebene entfällt sie.
 
-        Eine aufgenommene Taste der Werksebene entfällt immer, wie Werte dieser Ebene nur lesbar bleiben.
+        Eine einzeln aufgenommene Taste der Werksebene braucht dazu die ganze Ebene, wie Werte dieser Ebene.
         """
-        fach = d.get("level") in ADVANCED_LEVELS and not self.writable_advanced
-        if d["type"] == "button" and (fach or self._aufgenommen_in_werksebene(d)):
+        if d["type"] == "button" and self._fachebene_gesperrt(d):
             _LOGGER.debug("%s (%s) entfällt: Fachebene nicht bedienbar", d["name"], d.get("oid"))
             return False
         return True
 
-    def _aufgenommen_in_werksebene(self, d: dict) -> bool:
-        """Ob ein Wert der Werksebene aus der Menüansicht aufgenommen ist, auch unter einem Zusatz."""
+    def _fachebene_gesperrt(self, d: dict) -> bool:
+        """Ob ein Wert der Service- oder Werksebene nur lesbar bleibt, weil der Nutzer ihn nicht freigibt.
+
+        Einzeln aufgenommene Werkswerte folgen der Bedienung erst, wenn auch die Werksebene gewählt ist;
+        der Grundbestand gehört auch ohne Aufnahme dazu.
+        """
+        if d.get("level") not in ADVANCED_LEVELS:
+            return False
+        if not self.writable_advanced:
+            return True
         kennungen = {d.get("id"), self._kennung(d["oid"]) if d.get("oid") else None}
-        return d.get("level") == LEVEL_OEM and not kennungen.isdisjoint(self.aufgenommen)
+        einzeln = d["level"] == LEVEL_OEM and LEVEL_OEM not in self.levels
+        aufgenommen = einzeln and not kennungen.isdisjoint(self.aufgenommen)
+        return aufgenommen and not im_grundbestand(d)
 
     def _fachebene_nur_lesend(self, d: dict) -> None:
-        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt.
-
-        Aus der Menüansicht aufgenommene Werte der Werksebene bleiben es immer, wie in der Ansicht.
-        """
-        werk = self._aufgenommen_in_werksebene(d)
-        if (werk or (d.get("level") in ADVANCED_LEVELS and not self.writable_advanced)) and d[
-            "type"
-        ] in self._READONLY_FALLBACK:
+        """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt."""
+        if self._fachebene_gesperrt(d) and d["type"] in self._READONLY_FALLBACK:
             d["type"] = lesetyp(d["type"], d.get("unit"))
             if d.get("category") == "config":
                 d["category"] = None

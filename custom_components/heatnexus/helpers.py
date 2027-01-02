@@ -120,6 +120,7 @@ READONLY_FALLBACK = {
     "select": "enum_sensor",
     "switch": "binary_sensor",
     "time": "string_sensor",
+    "date": "string_sensor",
 }
 
 

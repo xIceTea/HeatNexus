@@ -242,6 +242,7 @@ export const BefundKachelMixin = (Basis) =>
         zeile.appendChild(this._befundGrosseZahl(b));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
         if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
+        if (b.art === "brennstoff" && ((b.angaben || {}).gemessen || {}).veraltet) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("Messwert veraltet")));
         // Die Zahl zählt auch zu warme Stunden als „am Ziel“; sonst widerspräche ihr der gelbe Punkt.
         const zuWarm = b.art === "raeume" && b.status === "hinweis" && ((b.angaben || {}).anlass || {}).art === "warm";
         if (zuWarm) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("zu warm")));
@@ -487,13 +488,13 @@ export const BefundKachelMixin = (Basis) =>
       });
     }
 
-    /** Vorrat gegen den Stand der letzten Lieferung oder Zählung (`voll`). */
+    /** Vorrat gegen den vollen Bestand oder, mit `voll_seit`, gegen den Stand der letzten Lieferung oder Zählung. */
     _spurVorrat(b) {
       const { bestand, voll, voll_seit: seit, einheit } = b.angaben || {};
       if (!(voll > 0) || !(bestand >= 0)) return null;
       const rest = Math.min(100, (bestand / voll) * 100);
       const stand = this._vorratText(voll, einheit);
-      return this._restSpur(rest, b.status === "hinweis", this._vorratText(bestand, einheit), this._tMit("{menge} verbraucht", { menge: this._vorratText(Math.max(0, Math.round((voll - bestand) * 100) / 100), einheit) }), [
+      return this._restSpur(rest, b.status === "hinweis", this._vorratText(bestand, einheit), this._tMit(seit ? "{menge} verbraucht" : "{menge} frei", { menge: this._vorratText(Math.max(0, Math.round((voll - bestand) * 100) / 100), einheit) }), [
         this._t("leer"),
         seit ? this._tMit("{menge} am {datum}", { menge: stand, datum: this._kurzdatum(seit) }) : stand,
       ]);

@@ -42,9 +42,12 @@ import { EbeneMixin } from "./teile/ebene.js";
 import { EinstellungenMixin } from "./teile/einstellungen.js";
 import { EinstellungenSpeichernMixin } from "./teile/einstellungenspeichern.js";
 import { EinstellungsfelderMixin } from "./teile/einstellungsfelder.js";
+import { EinzelwerteMixin } from "./teile/einzelwerte.js";
+import { EinzelwerteStandMixin } from "./teile/einzelwertestand.js";
 import { HeizkostenMixin } from "./teile/heizkosten.js";
 import { StrompreisMixin } from "./teile/strompreis.js";
 import { StrompreisfelderMixin } from "./teile/strompreisfelder.js";
+import { PelletpreisMixin } from "./teile/pelletpreis.js";
 import { EinrichtungMixin } from "./teile/einrichtung.js";
 import { VervollstaendigenMixin } from "./teile/vervollstaendigen.js";
 import { ErsterStartMixin } from "./teile/ersterstart.js";
@@ -85,7 +88,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 /** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
 const ANORDNUNG_FRIST_MS = 250;
 
-const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(EinzelwerteMixin(PelletpreisMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinzelwerteStandMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -105,7 +108,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
       )
     )))))
   )
-))))))))))))));
+)))))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {

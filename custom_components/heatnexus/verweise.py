@@ -12,11 +12,13 @@ from typing import Any
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
-from . import strompreis, waermequelle
+from . import pelletpreis_felder, strompreis, waermequelle
 from .automatik.verwaltung import verwaltung_holen
+from .befund.lagerzuordnung import umbenennen
 from .const import (
     CONF_AUSSENTEMPERATUR,
     CONF_HEIZRAUM,
+    CONF_LAGERSENSOREN,
     CONF_STROMTARIF_QUELLE,
     CONF_WP_STROMZAEHLER,
     DOMAIN,
@@ -27,7 +29,12 @@ _LOGGER = logging.getLogger(__name__)
 AUTOMATIK_FELDER = ("wetter", "pv", "pv_ist", "aussen")
 AUTOMATIK_LISTEN = ("raeume", "personen", "fenster", "vorrang")
 BEDINGUNG_FELDER = ("quelle", "gegen")
-ALLGEMEINE_FELDER = (CONF_AUSSENTEMPERATUR, CONF_HEIZRAUM, strompreis.CONF_ENTITAET)
+ALLGEMEINE_FELDER = (
+    CONF_AUSSENTEMPERATUR,
+    CONF_HEIZRAUM,
+    strompreis.CONF_ENTITAET,
+    pelletpreis_felder.CONF_ENTITAET,
+)
 ANLAGENFELDER = (CONF_STROMTARIF_QUELLE, CONF_WP_STROMZAEHLER)
 _HORCHER = "verweise_horcher"
 
@@ -47,14 +54,24 @@ def automatik_umschreiben(konfig: Mapping[str, Any], alt: str, neu: str) -> dict
     return aenderung
 
 
+def _anlage_umschreiben(je_anlage: Mapping[str, Any], umbenannt: Mapping[str, str]) -> dict:
+    """Die Optionen einer Anlage mit den neuen IDs; jeder Verweis rückt einmal weiter."""
+    neu = dict(je_anlage)
+    neu |= {f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt}
+    if zuordnungen := je_anlage.get(CONF_LAGERSENSOREN):
+        neu[CONF_LAGERSENSOREN] = umbenennen(zuordnungen, umbenannt)
+    return neu
+
+
 def anlagenoptionen_umschreiben(
     optionen: Mapping[str, Any], alt: str, neu: str
 ) -> dict[str, dict[str, Any]]:
-    """Die Optionen je Anlage, deren Preis-Entität oder Stromzähler `alt` nennt, mit `neu`."""
+    """Die Optionen je Anlage, die `alt` als Preis, Stromzähler oder Sensor am Lager nennen, mit `neu`."""
     return {
-        host: {**je_anlage, **{f: neu for f in ANLAGENFELDER if je_anlage.get(f) == alt}}
+        host: geaendert
         for host, je_anlage in optionen.items()
-        if isinstance(je_anlage, Mapping) and any(je_anlage.get(f) == alt for f in ANLAGENFELDER)
+        if isinstance(je_anlage, Mapping)
+        and (geaendert := _anlage_umschreiben(je_anlage, {alt: neu})) != je_anlage
     }
 
 
@@ -69,10 +86,7 @@ def optionen_nachziehen(optionen: dict[str, Any], umbenannt: Mapping[str, str]) 
             optionen[feld] = umbenannt[alt]
     for host, je_anlage in optionen.items():
         if isinstance(je_anlage, Mapping):
-            neu = {
-                f: umbenannt[a] for f in ANLAGENFELDER if (a := je_anlage.get(f, "")) in umbenannt
-            }
-            optionen[host] = {**je_anlage, **neu}
+            optionen[host] = _anlage_umschreiben(je_anlage, umbenannt)
 
 
 def bedingung_umschreiben(regel: Mapping[str, Any], alt: str, neu: str) -> dict[str, Any] | None:

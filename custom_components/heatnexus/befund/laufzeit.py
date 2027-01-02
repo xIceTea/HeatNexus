@@ -57,11 +57,13 @@ from . import (
     pflegelauf,
     pufferlauf,
     ruecknahme,
+    statistik,
     waermepumpelauf,
     wirkung,
     zufuehrung,
 )
 from .archiv import STUNDE, Archiv
+from .lagerbeobachter import Lagerbeobachter
 
 _LOGGER = logging.getLogger(__name__)
 TAKT = timedelta(minutes=5)
@@ -341,6 +343,7 @@ class Sammler:
         self._puffer: dict[str, Any] = {}
         # Im Sparbestand abgewählte Teile: Sie melden nichts zum Abruf an, der Befund meldet keinen Hinweis.
         self.aus: frozenset[str] = frozenset()
+        self.lagerbeobachter = Lagerbeobachter(self)
         self._zuhoeren_ende: Callable[[], None] | None = None
         self._nachtrag_ende: Callable[[], None] | None = None
         # Laufzeituhr je Nachtrag dieses Laufs, nach seiner Zeit; nach einem Neustart zählt die Wanduhr.
@@ -402,6 +405,7 @@ class Sammler:
             if ende is not None:
                 ende()
         self._zuhoeren_ende = self._nachtrag_ende = None
+        self.lagerbeobachter.beenden()
         if abmelden := getattr(self._client(), "unregister_poll_oid", None):
             for oid in self._abruf:
                 abmelden(oid, POLL_BEFUND)
@@ -508,8 +512,12 @@ class Sammler:
     async def messen(self, jetzt: datetime) -> None:
         """Ein Wert je Heizkreis und Kessel; nach jeder abgeschlossenen Stunde speichern."""
         zeit = dt_util.as_local(jetzt).replace(tzinfo=None)
+        lager_neu = self._schritt("lagersensor", self.lagerbeobachter.auswerten, False)
         if not getattr(self.coordinator, "last_update_success", True):
             self._ohne_anlage(zeit)
+            if lager_neu:
+                self.speichern()
+                self.aktualisieren()
             return
         geschlossen = False
         for b in self.kreise():
@@ -572,7 +580,7 @@ class Sammler:
             self._wp_lauf,
         )
         self._schritt("heizkosten", lambda: self._kosten_buchen(jetzt, zeit), None)
-        if geschlossen:
+        if geschlossen or lager_neu:
             self.archiv.kuerzen(zeit.date())
             self.speichern()
             self.aktualisieren()
@@ -626,6 +634,7 @@ class Sammler:
         """Jeden neuen Abruf auf Kesselphase und erledigte Pflege prüfen, nicht erst im Takt."""
         if (anmelden := getattr(self.coordinator, "async_add_listener", None)) is not None:
             self._zuhoeren_ende = anmelden(self._abgerufen)
+        self._schritt("lagersensor", self.lagerbeobachter.starten, None)
         self._nachtrag_ende = async_dispatcher_connect(
             self.hass, SIGNAL_ZAEHLER_NACHGETRAGEN, self._nachgetragen
         )
@@ -812,26 +821,8 @@ class Sammler:
                 reihen[("k", p)] = {n: e for n, e in felder.items() if e}
         return reihen
 
-    async def _statistik(
-        self, ids: set[str], arten: set[str] | None = None
-    ) -> dict[str, list[dict[str, Any]]]:
-        from homeassistant.components.recorder import get_instance
-        from homeassistant.components.recorder.statistics import (
-            statistics_during_period,
-        )
-
-        ende = dt_util.start_of_local_day()
-        anfang = ende - timedelta(days=NACHRECHNEN_TAGE)
-        return await get_instance(self.hass).async_add_executor_job(
-            statistics_during_period,
-            self.hass,
-            anfang,
-            ende,
-            ids,
-            "hour",
-            None,
-            arten or {"mean", "state"},
-        )
+    async def _statistik(self, ids: set[str], arten: set[str]) -> dict[str, list[dict[str, Any]]]:
+        return await statistik.lesen(self.hass, ids, arten, NACHRECHNEN_TAGE)
 
     def _stunden_aus(
         self, art: str, felder: dict[str, str], statistik: dict[str, list[dict[str, Any]]]
@@ -880,11 +871,11 @@ class Sammler:
         ids = {e for felder in (*reihen.values(), *abgas.values()) for e in felder.values()}
         ids |= {e for _, e in pflege if e}
         arten = STUNDEN_ARTEN | (abgaslauf.ARTEN if abgas else frozenset())
-        statistik = await self._statistik(ids, set(arten)) if ids else {}
-        neu = self._stunden_eintragen(reihen, statistik)
-        neu += pflegelauf.eintragen(pflege, self.archiv, statistik, _stunde)
+        zeilen = await self._statistik(ids, set(arten)) if ids else {}
+        neu = self._stunden_eintragen(reihen, zeilen)
+        neu += pflegelauf.eintragen(pflege, self.archiv, zeilen, _stunde)
         neu += abgaslauf.eintragen(
-            abgas, self.archiv, statistik, _stunde, dt_util.now().date().isoformat()
+            abgas, self.archiv, zeilen, _stunde, dt_util.now().date().isoformat()
         )
         self.archiv.nachgerechnet = self.archiv.nachgerechnet | {t: NACHRECHNEN[t] for t in teile}
         self.archiv.kuerzen(dt_util.now().date())
@@ -1190,6 +1181,20 @@ class BefundVerwaltung:
                 sammler.melden()
             except Exception:  # der Befund ist eine Zugabe; der Betrieb läuft weiter
                 _LOGGER.debug("Befund %s: Messung fehlgeschlagen", sammler.anlage_id, exc_info=True)
+
+    def lagersensoren_neu(self, entry: ConfigEntry) -> None:
+        """Eine geänderte Zuordnung am Lager gilt sofort, ohne den Eintrag neu zu laden."""
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id:
+                sammler.lagerbeobachter.starten()
+                sammler.speichern()
+                sammler.aktualisieren()
+
+    def neu_rechnen(self, entry: ConfigEntry) -> None:
+        """Die Sensoren lesen Optionen, etwa den Vorlauf der Bestellung, erst mit einem neuen Stand."""
+        for sammler in self.sammler.values():
+            if sammler.entry.entry_id == entry.entry_id:
+                sammler.aktualisieren()
 
     def umzug(self, entry: ConfigEntry, alt: str, neu: str) -> Umzug:
         """Der Umzug des Archivs einer Steuerung auf ihre neue Adresse, geladen oder nicht."""

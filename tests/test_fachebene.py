@@ -18,7 +18,9 @@ def client_module():
     return client
 
 
-def _kuratiert(client_module, fct_type: int, freigabe: bool) -> dict[str, dict]:
+def _kuratiert(
+    client_module, fct_type: int, freigabe: bool, aufgenommen: str | None = None
+) -> dict[str, dict]:
     """Die kuratierten Beschreibungen eines Funktionstyps nach dem Schreibschutz."""
     from custom_components.heatnexus.const import FCT_ENTITY_MAP
     from custom_components.heatnexus.device_db import get_layers
@@ -27,6 +29,8 @@ def _kuratiert(client_module, fct_type: int, freigabe: bool) -> dict[str, dict]:
         "192.0.2.10", "geheim", levels=["info", "operate"], writable_advanced=freigabe
     )
     c.oids, c.devices = set(), []
+    if aufgenommen:
+        c.aufgenommen = frozenset({c._kennung(PRAEFIX + aufgenommen)})
     fct = {"fctId": 0, "fctType": fct_type, "name": "Teil"}
     level_of, _ = c._ebenen_und_gruppen(get_layers(fct_type) or {})
     for definition in FCT_ENTITY_MAP[fct_type]:
@@ -52,6 +56,19 @@ def test_ein_werksparameter_des_kessels_bleibt_ohne_freigabe_lesbar(client_modul
     kessel = _kuratiert(client_module, 25, freigabe=False)
     assert kessel["/37/53/0"]["level"] == "oem"
     assert kessel["/37/53/0"]["type"] != "number"
+
+
+def test_ein_haken_nimmt_dem_grundbestand_die_bedienung_nicht(client_module):
+    """`37/53` Kaminkehrer Laufzeit legt HeatNexus auch ohne Herstellerparameter bedienbar an."""
+    kessel = _kuratiert(client_module, 25, freigabe=True, aufgenommen="/37/53/0")
+    assert kessel["/37/53/0"]["type"] == "number"
+
+
+def test_ein_datum_der_fachebene_bleibt_ohne_freigabe_lesbar(client_module):
+    client = client_module.WindhagerHttpClient("192.0.2.10", "geheim")
+    datum = {"oid": f"{PRAEFIX}/40/92/0", "type": "date", "level": "service"}
+    client._fachebene_nur_lesend(datum)
+    assert datum["type"] == "string_sensor"
 
 
 @pytest.mark.parametrize("adresse", ["/5/6/0", "/5/0/0"])
@@ -132,8 +149,8 @@ def test_ein_kuratierter_eintrag_der_serviceebene_folgt_der_sichtbarkeit(
 
 
 @pytest.mark.parametrize("zusatz", ["", "-quittung"])
-def test_aufgenommene_taste_der_werksebene_entfaellt_auch_mit_freigabe(client_module, zusatz):
-    """N1: Aus der Menüansicht aufgenommene Werte der Werksebene sind nie bedienbar (C7)."""
+def test_aufgenommene_taste_der_werksebene_braucht_die_ganze_ebene(client_module, zusatz):
+    """Bedienung allein genügt nicht; erst mit „Auch Herstellerparameter“ bleibt die Taste."""
     c = client_module.WindhagerHttpClient("192.0.2.10", "geheim", writable_advanced=True)
     oid = f"{PRAEFIX}/40/92/0"
     taste = {"type": "button", "level": "oem", "oid": oid, "name": "Taste"}
@@ -142,3 +159,7 @@ def test_aufgenommene_taste_der_werksebene_entfaellt_auch_mit_freigabe(client_mo
     c.aufgenommen = frozenset({c._kennung(oid)})
     assert not c._fachtaste_bedienbar(taste)
     assert c._fachtaste_bedienbar({**taste, "level": "service"}), "Serviceebene mit Freigabe"
+    c.levels = [*c.levels, "oem"]
+    assert c._fachtaste_bedienbar(taste)
+    c.writable_advanced = False
+    assert not c._fachtaste_bedienbar(taste)

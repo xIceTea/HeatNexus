@@ -65,6 +65,17 @@ export function zusammenfassen(eintraege, sprache) {
 
 export const HilfeMixin = (Basis) =>
   class extends Basis {
+    /** Ein Suchfeld mit Lupe; `huelle` kommt auf die Seite, `feld` nimmt den Text auf. */
+    _suchfeld() {
+      const huelle = knoten("label", "hilfe-suchfeld");
+      const feld = knoten("input", "hilfe-suche");
+      feld.type = "search";
+      feld.placeholder = this._t("Suchen");
+      feld.setAttribute("aria-label", this._t("Suchen"));
+      huelle.append(this._symbolKnoten("mdi:magnify"), feld);
+      return { huelle, feld };
+    }
+
     // -------------------------------------------------------------------
     // Reiter „Hilfe"
     // -------------------------------------------------------------------
@@ -173,15 +184,10 @@ export const HilfeMixin = (Basis) =>
       if (!begriffe.length && !this._hilfeThemen(anlagen).length) return [{ id: "hilfe", titel: "Hilfe", knoten: null }];
 
       const seite = knoten("div", "hilfe-seite");
-      const suche = knoten("label", "hilfe-suchfeld");
-      const suchfeld = knoten("input", "hilfe-suche");
-      suchfeld.type = "search";
-      suchfeld.placeholder = this._t("Suchen");
-      suchfeld.setAttribute("aria-label", this._t("Suchen"));
+      const { huelle: suche, feld: suchfeld } = this._suchfeld();
       // Der Suchtext übersteht einen Neuaufbau, etwa am Ende des Einlesens; ein Reiterwechsel leert ihn.
       const suchtexte = this._hilfeSuchtexte || (this._hilfeSuchtexte = {});
       suchfeld.value = suchtexte[anlage.sprache] || "";
-      suche.append(this._symbolKnoten("mdi:magnify"), suchfeld);
       const gitter = knoten("div", "hilfe-gitter");
       const treffer = knoten("div", "karte hilfe-karte");
       const klappe = knoten("details", "karte hilfe-karte hilfe-begriffe");
