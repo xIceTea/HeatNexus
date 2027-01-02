@@ -26,13 +26,14 @@ const SENDER = {
   taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.")],
   fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe ihr Netzteil und prüfe die Verdrahtung, bevor du es wieder einsteckst.")],
   no_devices: [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")],
+  version: [ACHTUNG, t("Firmware passt nicht zu HeatNexus"), t("Aktualisiere die Firmware auf der Seite der Bridge und HeatNexus in Home Assistant.")],
   password: [ACHTUNG, t("Passwort abgelehnt"), t("Gib das aktuelle Passwort der Bridge ein.")],
 };
 const WEG = [STOERUNG, t("Nicht erreichbar"), t("Prüfe Strom und WLAN der Bridge. Ist beides in Ordnung, hilft die Fehlersuche.")];
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
 const FRAGT = [WARTET, t("Wird geprüft")];
 // In diesen Lagen ändert sich von selbst nichts.
-const RUHIG = [SENDER.on, SENDER.rate];
+const RUHIG = [SENDER.on, SENDER.rate, SENDER.version];
 
 /** Hier hilft die Anleitung weiter, nicht die Seite der Bridge. */
 const FEHLERSUCHE = [SENDER.silent, SENDER.rate, SENDER.taken, SENDER.fault, WEG];

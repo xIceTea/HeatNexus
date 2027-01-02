@@ -30,6 +30,7 @@ from .anordnung import (
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
+from .client.lon_fehler import LON_FASSUNG_FREMD
 from .client.lonbridge import Abgewiesen, Bridge
 from .client.transport import anzeigeadresse, port_von
 from .const import (
@@ -100,6 +101,7 @@ SENDER_JE_HINWEIS = {
     "lon_nummer_belegt": "taken",
     "lon_sender_stoerung": "fault",
     "lon_keine_geraete": "no_devices",
+    LON_FASSUNG_FREMD: "version",
 }
 # Diese Felder betreffen das Verstellen; über die LON-Bridge liest HeatNexus nur.
 VERSTELLEN_JE_EINTRAG = {CONF_WRITABLE_ADVANCED, CONF_STOERUNG_ZURUECKSETZEN}
@@ -377,8 +379,10 @@ async def _sender_lesen(bridge: Bridge) -> dict:
     except TimeoutError:
         if bridge.fassung is None:
             return {"erreichbar": False}
-    except CannotConnect:
-        return {"erreichbar": False}
+    except CannotConnect as fehler:
+        if fehler.translation_key != LON_FASSUNG_FREMD:
+            return {"erreichbar": False}
+        sender = "version"
     return {"erreichbar": True, "firmware": bridge.fassung, "sender": sender}
 
 

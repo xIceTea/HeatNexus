@@ -26,6 +26,8 @@ import pytest
 from .lon_nachbildung import Bus, Nachbildung
 
 KERN = Path(__file__).parent.parent / "firmware" / "lon-bridge" / "components" / "kern"
+# Je veröffentlichter Firmware ein Ordner mit ihrem Kern und `lon_kern.c`: Bridges im Feld laufen damit weiter.
+VEROEFFENTLICHT = sorted((Path(__file__).parent / "daten" / "lon_firmware").glob("*.*.*"))
 KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, SUCHE_FERTIG = range(6)
 AUS, HOERT, STILL, SCHNELL, BELEGT, STOERUNG, FREI = range(7)
 GESENDET, LEITUNG_BELEGT, SENDEFEHLER = range(3)
@@ -52,12 +54,14 @@ def c_uebersetzer() -> list[str]:
 
 
 @functools.cache
-def kern() -> c.CDLL:
-    """Die Bibliothek mit dem Kern."""
+def kern(quelle: Path = KERN) -> c.CDLL:
+    """Die Bibliothek mit dem Kern aus `quelle`, in der Vorgabe dem jetzigen."""
     befehl = c_uebersetzer()
     ziel = Path(tempfile.mkdtemp(prefix="lonkern")) / ("kern.dll" if os.name == "nt" else "kern.so")
-    quellen = [*map(str, sorted(KERN.glob("*.c"))), str(Path(__file__).with_name("lon_kern.c"))]
-    schalter = ["-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-shared", f"-I{KERN}"]
+    quellen = [*map(str, sorted(quelle.glob("*.c")))]
+    if quelle == KERN:
+        quellen.append(str(Path(__file__).with_name("lon_kern.c")))
+    schalter = ["-std=gnu11", "-O1", "-Wall", "-Wextra", "-Werror", "-shared", f"-I{quelle}"]
     schalter += [] if os.name == "nt" else ["-fPIC"]
     subprocess.run([*befehl, *schalter, *quellen, "-o", str(ziel)], check=True)
     bib = c.CDLL(str(ziel))
@@ -124,6 +128,8 @@ def kern() -> c.CDLL:
         ("t_kodieren", laenge, text, laenge, zeiger, laenge),
         ("t_dekodieren", c.c_int, zeiger, laenge, zeiger, zeiger),
     ):
+        if quelle != KERN and not hasattr(bib, name):
+            continue
         funktion = getattr(bib, name)
         funktion.restype, funktion.argtypes = ergebnis, felder
     return bib
@@ -237,9 +243,11 @@ class Geraete:
 class Kern:
     """Ein Kern samt Bus, Uhr und Leitungen."""
 
-    def __init__(self, geraete: Geraete, passwort: str = "", *, frei: bool = True) -> None:
+    def __init__(
+        self, geraete: Geraete, passwort: str = "", *, frei: bool = True, quelle: Path = KERN
+    ) -> None:
         """`frei` überspringt das Mithören, der Sender ist dann bereit."""
-        self.b, self.geraete, self.passwort = kern(), geraete, passwort
+        self.b, self.geraete, self.passwort = kern(quelle), geraete, passwort
         self.zeit = self.ueberlaeufe = 0
         self.gesagt: dict[int, list[str]] = {}
         self.getrennt: list[int] = []
@@ -338,10 +346,10 @@ def fremder_rahmen(quelle: int = 60) -> bytes:
 class KernBridge(Nachbildung):
     """Derselbe TCP-Server, aber Anmeldung, Zeilen und Bus kommen aus dem Kern der Firmware."""
 
-    def __init__(self, bus: Bus, passwort: str) -> None:
+    def __init__(self, bus: Bus, passwort: str, *, quelle: Path = KERN) -> None:
         """Vier Leitungen wie in der Firmware."""
         super().__init__(bus, passwort)
-        self.kern = Kern(Geraete(bus), passwort)
+        self.kern = Kern(Geraete(bus), passwort, quelle=quelle)
         self._leitungen: dict[int, asyncio.StreamWriter] = {}
 
     async def _bedienen(self, leser: asyncio.StreamReader, schreiber: asyncio.StreamWriter) -> None:

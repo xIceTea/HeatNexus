@@ -17,6 +17,7 @@ from ..const import LON_PORT, STANDARD_PORT, VERBINDUNG_TIMEOUT
 from ..exceptions import CannotConnect, NameUnbekannt, WindhagerWriteError, mit_text
 from . import lon_apdu
 from .lon_fehler import (
+    LON_FASSUNG_FREMD,
     LON_KEINE_ANTWORT,
     Abgewiesen,
     GeraetRuht,
@@ -242,6 +243,14 @@ class Bridge:
                 raise mit_text(NameUnbekannt, LON_KEINE_ANTWORT, anlage=self.host) from fehler
             raise
         zufall = begruessung[3] if len(begruessung) == 4 else ""
+        if (
+            len(begruessung) > 2
+            and begruessung[0] == "HNLON"
+            and begruessung[1].isdecimal()
+            and begruessung[1] != FASSUNG
+        ):
+            self.fassung = begruessung[2] if _FIRMWARE.fullmatch(begruessung[2]) else None
+            raise mit_text(CannotConnect, LON_FASSUNG_FREMD, anlage=self.host)
         if begruessung[:2] != ["HNLON", FASSUNG] or not re.fullmatch(r"[0-9a-fA-F]{32}", zufall):
             raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
         self.fassung = begruessung[2] if _FIRMWARE.fullmatch(begruessung[2]) else None

@@ -2749,6 +2749,8 @@
   "Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.": "If the heating system is switched on, check the wiring of A, B and ground.",
   "IP-Adresse der LON-Bridge": "IP address of the LON bridge",
   "Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.": "It runs at 78 kbit/s. The bridge can only listen there and cannot request values.",
+  "Firmware passt nicht zu HeatNexus": "Firmware does not match HeatNexus",
+  "Aktualisiere die Firmware auf der Seite der Bridge und HeatNexus in Home Assistant.": "Update the firmware on the page of the bridge and HeatNexus in Home Assistant.",
   "Busadresse doppelt vergeben": "Duplicate bus address",
   "Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.": "If two bridges are connected, unplug the LON cable of one of them and turn the transmitter back on. If you only have one, leave it off. Devices of the heating system stay connected.",
   "Fehler beim Senden": "Transmission error",

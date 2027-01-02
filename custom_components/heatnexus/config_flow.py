@@ -193,6 +193,7 @@ _BRIDGE_FEHLER = frozenset(
         "lon_sender_stoerung",
         "lon_abgelehnt",
         "lon_keine_bridge",
+        "lon_fassung_fremd",
         "lon_keine_geraete",
         "lon_keine_antwort",
     }

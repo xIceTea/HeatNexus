@@ -284,6 +284,10 @@ async def test_lon_stand_ohne_geladene_anlage(hass, lon, monkeypatch):
         # Eine Gerätesuche hält die Leitung länger besetzt, als das Menü wartet.
         (TimeoutError, {**da, "sender": None}),
         (CannotConnect, {"erreichbar": False}),
+        (
+            lambda *_: CannotConnect(translation_key="lon_fassung_fremd"),
+            {**da, "sender": "version"},
+        ),
         (Abgewiesen, {**da, "sender": "password"}),
     ):
         lon.bridge.antwort = antwort

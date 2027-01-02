@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 from pathlib import Path
 import re
@@ -12,7 +13,7 @@ import pytest
 
 from .anlagenkatalog import HOST, UMFAENGE, Nachspiel
 from .conftest import requires_ha
-from .lon_kern import KernBridge
+from .lon_kern import KERN, VEROEFFENTLICHT, KernBridge
 from .lon_nachbildung import (
     FASSUNGEN,
     Bus,
@@ -239,16 +240,24 @@ async def test_nicht_erreichbar_versucht_es_nicht_je_anfrage(unused_tcp_port):
 
 
 @pytest.mark.parametrize(
-    "zeile", ["HNLON 2 0.1.0 {zufall}", "HTTP/1.1 400 Bad Request", "HNLON 1 0.1.0 00"]
+    ("zeile", "grund"),
+    [
+        ("HNLON 2 0.1.0 {zufall}", "lon_fassung_fremd"),
+        # Was nach der Fassung kommt, darf eine andere Firmware ändern.
+        ("HNLON 2 0.9.0", "lon_fassung_fremd"),
+        ("HTTP/1.1 400 Bad Request", "lon_keine_bridge"),
+        ("HNLON x 0.1.0 {zufall}", "lon_keine_bridge"),
+        ("HNLON 1 0.1.0 00", "lon_keine_bridge"),
+    ],
 )
-async def test_etwas_anderes_als_eine_bridge(bruecke, zeile):
+async def test_etwas_anderes_als_eine_bridge(bruecke, zeile, grund):
     from custom_components.heatnexus.exceptions import CannotConnect
 
     server, client = bruecke
     server.begruessung = zeile
     with pytest.raises(CannotConnect) as fehler:
         await client().probe()
-    assert fehler.value.translation_key == "lon_keine_bridge"
+    assert fehler.value.translation_key == grund
 
 
 async def test_nach_dem_schliessen_verbindet_keine_wartende_anfrage(bruecke):
@@ -998,7 +1007,11 @@ async def _einlesen(client) -> tuple[dict, dict]:
 
 @pytest.mark.parametrize("umfang", UMFAENGE)
 @pytest.mark.parametrize("anlage", ANLAGEN)
-@pytest.mark.parametrize("bridge", [Nachbildung, KernBridge], ids=["nachbildung", "firmware"])
+@pytest.mark.parametrize(
+    "bridge",
+    [Nachbildung, *(functools.partial(KernBridge, quelle=q) for q in (KERN, *VEROEFFENTLICHT))],
+    ids=["nachbildung", "firmware", *(f"firmware-{q.name}" for q in VEROEFFENTLICHT)],
+)
 async def test_dieselben_entitaeten_und_werte_wie_ueber_rest(anlage, umfang, bridge):
     """Kennung, Beschreibung, Einheit und Wert gleich, bis auf die erlaubten Abweichungen."""
     from custom_components.heatnexus.client import WindhagerHttpClient

@@ -7,12 +7,14 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import struct
 import sys
 
 import pytest
 
-ORT = Path(__file__).parent.parent / "firmware" / "lon-bridge" / "paket.py"
+WURZEL = Path(__file__).parent.parent
+ORT = WURZEL / "firmware" / "lon-bridge" / "paket.py"
 _spec = importlib.util.spec_from_file_location("lon_paket", ORT)
 paket = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(paket)
@@ -136,3 +138,24 @@ def test_falsche_angaben_geben_eine_klare_meldung(tmp_path, monkeypatch, capsys,
         assert ende.code == 2
     gesagt = capsys.readouterr().err
     assert any(wort in gesagt for wort in ("fehlt", "unbekannt", "Bauordner"))
+
+
+def test_veroeffentlichte_firmware_liegt_zum_pruefen_bereit() -> None:
+    """Ohne den Kern dieser Fassung prüfte niemand mehr, ob HeatNexus noch mit ihr auskommt."""
+    update = (WURZEL / "custom_components" / "heatnexus" / "update.py").read_text("utf-8")
+    fassung = re.search(r"^FIRMWARE_LON_BRIDGE: str \| None = (.+)$", update, re.MULTILINE)
+    assert fassung
+    if fassung[1] == "None":
+        return
+    ablage = Path(__file__).parent / "daten" / "lon_firmware" / fassung[1].strip('"')
+    firmware = WURZEL / "firmware" / "lon-bridge"
+    dateien = [*firmware.glob("components/kern/*.[ch]"), *firmware.glob("components/kern/*.def")]
+    dateien.append(Path(__file__).with_name("lon_kern.c"))
+    gleich = (firmware / "version.txt").read_text("utf-8").strip() == ablage.name
+    for datei in dateien if gleich else []:
+        kopie = ablage / datei.name
+        assert kopie.is_file(), f"{datei.name} nach {ablage} kopieren"
+        assert kopie.read_text("utf-8") == datei.read_text("utf-8"), (
+            f"{datei.name}: version.txt erhöhen"
+        )
+    assert any(ablage.glob("*.c")), f"Kern der Firmware nach {ablage} kopieren"

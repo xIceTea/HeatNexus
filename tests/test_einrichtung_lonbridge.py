@@ -352,7 +352,7 @@ async def test_ein_neustart_sucht_nicht_erneut(hass, eintrag, bridge):
         ("TAKEN", "lon_nummer_belegt"),
         ("FAULT", "lon_sender_stoerung"),
         ("leer", "lon_keine_geraete"),
-        ("fassung", "lon_keine_bridge"),
+        ("fassung", "lon_fassung_fremd"),
     ],
 )
 async def test_das_formular_nennt_den_grund_der_bridge(hass, bridge, lage, erwartet):

@@ -35,6 +35,7 @@
       "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
       "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
+      "lon_fassung_fremd": "De firmware van de LON-bridge past niet bij deze versie van HeatNexus. Werk de firmware bij op de pagina van de bridge op {adresse} en werk HeatNexus bij in Home Assistant.",
       "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "step": {
@@ -519,6 +520,7 @@
       "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
       "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
+      "lon_fassung_fremd": "De firmware van de LON-bridge past niet bij deze versie van HeatNexus. Werk de firmware bij op de pagina van de bridge op {adresse} en werk HeatNexus bij in Home Assistant.",
       "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "abort": {
@@ -1254,6 +1256,10 @@
       "title": "{anlage}: LON-bridge past niet bij HeatNexus",
       "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nDe bridge begrijpt HeatNexus niet. Installeer de nieuwste firmware. De pagina van de LON-bridge toont de geïnstalleerde versie.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
     },
+    "lon_fassung_fremd": {
+      "title": "{anlage}: firmware van de LON-bridge past niet bij HeatNexus",
+      "description": "HeatNexus krijgt geen nieuwe waarden van **{anlage}**.\n\nWerk de firmware bij op de pagina van de LON-bridge en werk HeatNexus bij in Home Assistant.\n\nDe pagina opent [bij het apparaat]({geraet}) via „Bezoeken”.\n\nDeze melding verdwijnt vanzelf zodra er weer waarden binnenkomen."
+    },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",
       "description": "De regelaar levert geen waarden voor deze delen van de installatie: {teile}.\n\nControleer of de modules met de bus zijn verbonden. Ook een overbelaste gateway kan de oorzaak zijn. Voer daarna de actie „Installatie opnieuw herkennen” uit. Zodra de delen weer antwoorden, verdwijnt deze melding."
@@ -1704,6 +1710,9 @@
     },
     "lon_keine_bridge": {
       "message": "{anlage}: Op het adres antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait."
+    },
+    "lon_fassung_fremd": {
+      "message": "{anlage}: De firmware van de LON-bridge past niet bij deze versie van HeatNexus. Werk beide bij."
     },
     "lon_keine_geraete": {
       "message": "{anlage}: De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."

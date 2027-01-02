@@ -35,6 +35,7 @@
       "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
       "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the bridge runs the latest firmware.",
+      "lon_fassung_fremd": "The firmware of the LON bridge does not match this version of HeatNexus. Please update the firmware on the page of the bridge at {adresse} and HeatNexus in Home Assistant.",
       "lon_keine_geraete": "The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."
     },
     "step": {
@@ -519,6 +520,7 @@
       "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
       "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
       "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the bridge runs the latest firmware.",
+      "lon_fassung_fremd": "The firmware of the LON bridge does not match this version of HeatNexus. Please update the firmware on the page of the bridge at {adresse} and HeatNexus in Home Assistant.",
       "lon_keine_geraete": "The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."
     },
     "abort": {
@@ -1254,6 +1256,10 @@
       "title": "{anlage}: LON bridge does not match HeatNexus",
       "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe bridge does not understand HeatNexus. Please install the latest firmware. The LON bridge page shows the installed version.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
+    "lon_fassung_fremd": {
+      "title": "{anlage}: firmware of the LON bridge does not match HeatNexus",
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nPlease update the firmware on the page of the LON bridge and HeatNexus in Home Assistant.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+    },
     "stumme_teile": {
       "title": "{anlage}: parts of the system return no values",
       "description": "The controller provides no values for these parts of the system: {teile}.\n\nCheck whether the modules are connected to the bus. An overloaded gateway can also be the cause. Then run the action “Detect system again”. This message disappears once the parts respond again."
@@ -1704,6 +1710,9 @@
     },
     "lon_keine_bridge": {
       "message": "{anlage}: No matching LON bridge answers at the address. Please check the address and that the bridge runs the latest firmware."
+    },
+    "lon_fassung_fremd": {
+      "message": "{anlage}: The firmware of the LON bridge does not match this version of HeatNexus. Please update both."
     },
     "lon_keine_geraete": {
       "message": "{anlage}: The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."

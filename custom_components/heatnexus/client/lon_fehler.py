@@ -9,6 +9,8 @@ LON_KEINE_ANTWORT = "lon_keine_antwort"
 LON_KEINE_GERAETE = "lon_keine_geraete"
 # Nach jedem Start hört die Bridge erst mit; danach sendet sie von selbst.
 LON_SENDER_WARTET = "lon_sender_wartet"
+# Die Bridge meldet sich mit einer Fassung des Protokolls, die dieses HeatNexus nicht kennt.
+LON_FASSUNG_FREMD = "lon_fassung_fremd"
 
 # Absagen, die nicht am gefragten Gerät liegen: Der Nutzer muss etwas tun oder warten.
 _ABSAGEN = {
@@ -22,7 +24,13 @@ _ABSAGEN = {
 }
 
 # Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
-ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon_sender_stoerung"}
+ENDGUELTIG = {
+    "lon_sender_aus",
+    "lon_bus_andere_rate",
+    "lon_nummer_belegt",
+    "lon_sender_stoerung",
+    LON_FASSUNG_FREMD,
+}
 
 # Nach so vielen Sekunden klärt eine Nachfrage etwas; ein einzelnes stummes Gerät ruht dagegen erst.
 # Nach einem Neustart hört die Bridge eine Minute mit: Erst die dritte Frage liegt danach.
