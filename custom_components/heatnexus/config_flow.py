@@ -85,6 +85,7 @@ from .formulare import (
     zusammenfassung,
     zusatzwerte_feld,
 )
+from .loeschrecht import waehlbare_nutzer
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -1080,14 +1081,15 @@ class WindhagerOptionsFlow(_Abbrechbar, OptionsFlow):
         options = dict(self.config_entry.options)
         # Die Vorlagen liegen als Dateien; gelesen wird außerhalb der Ereignisschleife.
         vorlagen = await self.hass.async_add_executor_job(verfuegbare_vorlagen)
+        nutzer = await waehlbare_nutzer(self.hass)
         if user_input is not None:
             options = mit_gemeinsamen(self.hass, options)
-            allgemein_uebernehmen(options, user_input, vorlagen)
+            allgemein_uebernehmen(options, user_input, vorlagen, nutzer)
             sprache_verteilen(self.hass, self.config_entry, options[CONF_SPRACHE])
             gemeinsames_verteilen(self.hass, self.config_entry, options)
             return self.async_create_entry(data=options)
 
-        schema, intervall = allgemein_schema(self.hass, self.config_entry, vorlagen)
+        schema, intervall = allgemein_schema(self.hass, self.config_entry, vorlagen, nutzer)
         return self.async_show_form(
             step_id="allgemein",
             data_schema=schema,

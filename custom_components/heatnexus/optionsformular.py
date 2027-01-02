@@ -32,6 +32,7 @@ from . import (
     abrufwahl,
     hybridpreis,
     lagersensor_felder,
+    loeschrecht,
     pelletpreis_felder,
     strompreis,
     strompreis_stand,
@@ -45,6 +46,7 @@ from .const import (
     CONF_HYBRIDPREIS,
     CONF_IDS_ANPASSEN,
     CONF_LABEL,
+    CONF_LOESCHEN_NUTZER,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
@@ -93,6 +95,7 @@ GEMEINSAM = (
     CONF_HILFE,
     CONF_AUSSENTEMPERATUR,
     CONF_VORLAGEN,
+    CONF_LOESCHEN_NUTZER,
     *(schluessel for schluessel, *_ in UEBERSTEUERUNG),
 )
 
@@ -204,6 +207,7 @@ def allgemein_schema(
     hass: HomeAssistant,
     entry: ConfigEntry,
     vorlagen: Mapping[str, str],
+    nutzer: Mapping[str, str] | None = None,
     *,
     nur_vorgaben: bool = False,
 ) -> tuple[vol.Schema, int]:
@@ -217,6 +221,7 @@ def allgemein_schema(
                 vol.Required(schluessel, default=bool(options.get(schluessel, vorgabe))): bool
                 for schluessel, vorgabe in ALLGEMEINE_SCHALTER
             },
+            **loeschrecht.felder(options, nutzer or {}),
             # Vorlagen erscheinen unter Einstellungen → Automationen.
             # Ohne gespeicherte Auswahl gelten alle als gewählt, damit
             # eine Aktualisierung keine wegnimmt.

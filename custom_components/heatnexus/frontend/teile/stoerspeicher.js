@@ -146,7 +146,7 @@ export const StoerspeicherMixin = (Basis) =>
       if (!verlauf.length) return [kacheln];
       const kopf = knoten("div", "stoerspeicher-kopf");
       kopf.appendChild(knoten("span", null, this._t("Verlauf")));
-      if (verlauf.some((eintrag) => eintrag.loeschbar)) {
+      if (verlauf.some((eintrag) => this._stoerspeicherLoeschbar(eintrag, entity))) {
         const leeren = knoten("button", "befund-sprung", this._t("Erledigte löschen"));
         leeren.type = "button";
         leeren.addEventListener("click", () => this._stoerspeicherLeeren(entity));
@@ -155,6 +155,13 @@ export const StoerspeicherMixin = (Basis) =>
       const liste = knoten("div", "stoerspeicher");
       liste.append(...verlauf.map((eintrag) => this._stoerspeicherZeile(eintrag, entity)));
       return anliegend.length ? [kacheln, kopf, liste] : [kopf, liste];
+    }
+
+    /** Ob dieser Benutzer löschen darf; die Auswahl steht in den Einstellungen. */
+    _stoerspeicherLoeschbar(eintrag, entity) {
+      const anlagen = (this._daten && this._daten.anlagen) || [];
+      const gesperrt = anlagen.some((anlage) => anlage.stoerspeicher === entity && anlage.loeschen_gesperrt);
+      return !!eintrag.loeschbar && !gesperrt;
     }
 
     _stoerspeicherZeit(iso, mitJahr) {
@@ -232,7 +239,7 @@ export const StoerspeicherMixin = (Basis) =>
     _stoerspeicherWahl(eintrag, mitLoeschen) {
       if (eintrag.zuruecksetzbar) return ["zuruecksetzen", "Störung am Kessel zurücksetzen"];
       if (eintrag.quittierbar) return ["quittieren", "Meldung zurücksetzen"];
-      return mitLoeschen && eintrag.loeschbar ? ["loeschen", "Löschen"] : [null, null];
+      return mitLoeschen ? ["loeschen", "Löschen"] : [null, null];
     }
 
     /** Ein anliegender Eintrag: dieselbe Zeile, getönt mit Farbleiste, die erste erlaubte Taste rechts. */
@@ -256,7 +263,7 @@ export const StoerspeicherMixin = (Basis) =>
     /** Ein erledigter Eintrag im Verlauf; die letzte Spalte bleibt auch ohne Papierkorb frei. */
     _stoerspeicherZeile(eintrag, entity) {
       const taste =
-        eintrag.loeschbar &&
+        this._stoerspeicherLoeschbar(eintrag, entity) &&
         this._stoerspeicherTaste("stoerspeicher-muell", "mdi:trash-can-outline", "Meldung löschen", "loeschen", eintrag, entity);
       const symbol = this._stoerspeicherSymbol(eintrag, false);
       return this._stoerspeicherReihe("stoerspeicher-zeile", eintrag, entity, symbol, taste);
@@ -295,7 +302,7 @@ export const StoerspeicherMixin = (Basis) =>
       schliessen.textContent = this._t("Schließen");
       leiste.appendChild(schliessen);
       // Eine Aktionstaste neben „Schließen“: Drei Tasten passen am Handy nicht in die Leiste.
-      const [aktion, beschriftung] = this._stoerspeicherWahl(eintrag, true);
+      const [aktion, beschriftung] = this._stoerspeicherWahl(eintrag, this._stoerspeicherLoeschbar(eintrag, entity));
       let zu = () => {};
       if (aktion) {
         const taste = document.createElement("button");

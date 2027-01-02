@@ -23,6 +23,7 @@ from .automatik.verwaltung import DATEN_SCHLUESSEL
 from .befund.laufzeit import momentaufnahmen
 from .client.gemeinsam import produktkennung
 from .client.transport import host_trennen, netzadresse
+from .const import CONF_LOESCHEN_NUTZER
 from .diagnose_nachfrage import geraetezustand, moduluhren
 from .diagnose_verlauf import tagesverlauf
 from .diagnose_wartungsblatt import wartungsblatt
@@ -50,6 +51,8 @@ ZU_SCHWAERZEN = {
     "serialnumber",
     "serialnr",
     "checknumber",
+    # Benutzer-IDs aus Home Assistant
+    CONF_LOESCHEN_NUTZER,
 }
 
 # IPv4-Adresse als ganzer Wert.

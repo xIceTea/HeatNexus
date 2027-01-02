@@ -35,6 +35,7 @@ from .const import (
     CONF_LABEL,
     CONF_LAUFZEIT,
     CONF_LEVELS,
+    CONF_LOESCHEN_NUTZER,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
     CONF_MODBUS,
@@ -148,6 +149,7 @@ NUR_LAUFZEIT_OPTIONEN = frozenset({CONF_LAUFZEIT})
 NUR_OBERFLAECHE_OPTIONEN = frozenset(
     {
         CONF_HILFE,
+        CONF_LOESCHEN_NUTZER,
         *(s for s, *_ in UEBERSTEUERUNG),
         *strompreis.OPTIONEN,
         *pelletpreis_felder.OPTIONEN,
