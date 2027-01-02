@@ -259,7 +259,9 @@ export const BefundKachelMixin = (Basis) =>
 
     /** „Rest 125 h“ neben einem Termin; ohne Termin ist der Rest schon die große Zahl. */
     _pflegerest(b) {
-      const { rest_h: rest } = b.angaben || {};
+      const { rest_h: rest, notbetrieb, notbetrieb_in_h: bis } = b.angaben || {};
+      if (notbetrieb && bis === undefined) return this._t("Notbetrieb möglich");
+      if (notbetrieb) return this._tMit("Notbetrieb in etwa {h}\u202fh", { h: this._befundZahl(bis) });
       const mitTermin = b.art.startsWith("pflege_") && b.wert !== null && b.wert !== undefined;
       return mitTermin && rest !== null && rest !== undefined ? this._tMit("Rest {h}\u202fh", { h: this._befundZahl(rest) }) : "";
     }

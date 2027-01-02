@@ -288,16 +288,23 @@ BEFUND = {
         "/2/81/0",
     ),
     "pflege": (
+        # `41/51` Streikbetrieb: Bleibt die Reinigung liegen, geht der Kessel in den Notbetrieb.
         {
             "art": "reinigung",
             "weise": "zaehler",
             "adresse": "/20/61/0",
+            "streik": "/41/51/0",
+            "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
             "nach_menge": _nach_menge,
         },
         {
             "art": "hauptreinigung",
             "weise": "zaehler",
             "adresse": "/20/62/0",
+            "streik": "/41/51/0",
+            "streik_klassen": ("1415",),
+            "notbetrieb_nach_h": 100.0,
             "nach_menge": _nach_menge,
         },
         # `40/28` Wartung Aus/Ein stellt die Meldung ab.
