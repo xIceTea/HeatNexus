@@ -20,6 +20,8 @@ A qualified person connects the bridge. After that, you turn the transmitter on 
   ESP32 board.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit. Turn the transmitter off again
   before you leave. If the COMMU module has not been converted, leave the transmitter off.
+  On the Core2, the [bottom with the battery](bridge#m5stack-core2) must be removed, otherwise the bridge keeps running
+  without the power supply.
 - **If in doubt, unplug it.** If the heating system reports a fault, unplug the power supply of the bridge. Then
   follow the operating manual of the boiler. Do not cut its power while it is burning. If the fault remains, the
   qualified person has to take the bridge off the bus.
@@ -52,7 +54,9 @@ diagram, ask your heating engineer instead of guessing.
 For all other boilers, the terminals are not listed here yet. The details come from the installation manuals and have not been
 tried out.
 
-- **LogWIN Klassik:** the [wiring diagram](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf) only
+- **LogWIN Klassik:** the [wiring
+  diagram](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
+  only
   shows connectors for LON and no free terminal.
 - **ModA and ModB:** these terminals carry Modbus. Do not connect the bridge there, even if the block has the same
   name.
@@ -67,9 +71,11 @@ These steps are for the qualified person.
 
 1. Take the boiler out of operation as described in its operating manual and wait until the fire is out.
    - **PuroWIN:** select the service burnout (“Serviceausbrand”). This takes up to an hour.
-   - **LogWIN and other log boilers:** do not add any more wood, and only turn the boiler off once it shows “Standby”. On the LogWIN,
+   - **LogWIN and other log boilers:** do not add any more wood, and only turn the boiler off once it shows “Standby”. On the
+   LogWIN,
      the fan otherwise stops immediately, which can damage the boiler, see its
-     [operating manual in German, page 14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
+     [operating manual in German, page
+     14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
 2. Disconnect every supply: the boiler, the controller modules, the agitator or suction feed and any other boiler on the same
    bus. Secure them against being switched back on and check that they are dead. Unplug the power supply of the bridge as well.
 3. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If a 30 cm cable does not
@@ -91,8 +97,9 @@ These steps are for the qualified person.
    with its password.
 2. Wait until “LON bus detected” appears under “Heating system”. If the heating system is running without a fault, click
    “Turn on transmitter”. The first time, the bridge listens for another ten minutes and only transmits after that.
-3. Stay at the boiler until the transmitter is running. You can close the page in the meantime. Once you open it again, it
-   searches for devices, and your boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
+3. Stay at the boiler until the transmitter is running. The remaining time is shown under “Transmitter”, and you can close
+   the page in the meantime. Once you open it again, it searches for devices. It is done when “Heating system” is ticked off and
+   your boiler is shown next to it. Only leave once the heating system still runs without a fault.
 
 {% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=567 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 

@@ -21,6 +21,8 @@ mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft [Passwort vergess
 ## WLAN ändern
 {: #wlan-aendern}
 
+Hat der neue Router denselben WLAN-Namen und dasselbe Passwort, verbindet sich die Bridge meist von selbst.
+
 Ist das alte WLAN noch da, wählst du auf der Seite der Bridge unter „WLAN“ das neue aus. Ist es schon weg, öffnet die Bridge nach
 drei Minuten ihr eigenes WLAN. Darüber trägst du das neue ein, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb).
 
@@ -46,18 +48,23 @@ Eine ältere Sicherung öffnet sich weiter nur mit dem alten Passwort. Lege desh
 aufnehmen“ gesetzt: Dann kommen WLAN und Passwort mit. Die Passwörter sind mit dem jetzigen Passwort der Bridge verschlüsselt.
 Notiere dieses Passwort, denn beim Wiederherstellen fragt die Bridge danach.
 
-Ohne den Haken stellt die Datei nur wieder her, ob der Sender eingeschaltet war. Der Name deines WLANs steht immer lesbar in der Datei.
+Ohne den Haken stellt die Datei nur wieder her, ob der Sender eingeschaltet war. Der Name deines WLANs steht immer lesbar in der
+Datei.
 
 So ersetzt du eine Bridge:
 
-1. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und wähle das
+1. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und
+   wähle das
    Board aus, falls sie danach fragt.
 2. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gelten
    danach WLAN und Passwort aus der Datei. Hast du seitdem das WLAN gewechselt, lass diesen Schritt aus.
-3. Lass die Fachkraft in einem Termin zuerst die alte Bridge abklemmen und dann die neue wie beim ersten Mal [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die
+3. Lass die Fachkraft in einem Termin zuerst die alte Bridge abklemmen und dann die neue wie beim ersten Mal
+   [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die
    neue von selbst zu senden, manchmal sofort beim ersten Empfang. Bleib deshalb dabei.
-4. Warte, bis der Sender läuft. Trage dann in HeatNexus unter *Einstellungen* mit „Adresse oder Passwort ändern“ die neue Bridge ein.
-   Die Entitäten bleiben dieselben.
+4. Warte, bis der Sender läuft. Die alte Bridge bleibt ohne Strom. Die neue steht dann in Home Assistant unter *Einstellungen →
+   Geräte & Dienste* als „LON-Bridge“ bei den entdeckten Geräten. Klicke auf *Hinzufügen* und gib ihr Passwort ein. HeatNexus
+   erkennt
+   den Kessel und stellt die vorhandene Anlage um. Geräte, Entitäten und Verlauf bleiben erhalten.
 
 Ohne Schritt 2 gilt das Passwort, das die Installation angezeigt hat, und der Sender ist aus. Schalte ihn nach dem
 Anschließen [wie beim ersten Mal](anschluss#sender-einschalten) ein.
@@ -65,11 +72,13 @@ Anschließen [wie beim ersten Mal](anschluss#sender-einschalten) ein.
 ## Aktualisieren
 
 Gibt es eine neuere Firmware, steht sie in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“. Lade sie dort herunter
-und wähle sie auf der Seite der Bridge unter „Firmware“ mit „Datei auswählen“ aus. Bestätige mit „Ersetzen“. WLAN, Passwort und Kopplung bleiben
+und wähle sie auf der Seite der Bridge unter „Firmware“ mit „Datei auswählen“ aus. Bestätige mit „Ersetzen“. WLAN, Passwort und
+Kopplung bleiben
 erhalten.
 
 Lass die Bridge danach am Strom, bis in HeatNexus wieder „Verbunden“ steht, mindestens aber zwei Minuten. So lange prüft
-sie die neue Firmware, in HeatNexus steht zeitweise „Nicht erreichbar“, und Neustart, neues Passwort, Wiederherstellen und Zurücksetzen
+sie die neue Firmware, in HeatNexus steht zeitweise „Nicht erreichbar“, und Neustart, neues Passwort, Wiederherstellen und
+Zurücksetzen
 sind gesperrt. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
 
 ## Zurücksetzen

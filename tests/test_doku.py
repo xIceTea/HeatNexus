@@ -174,8 +174,8 @@ def test_jede_lon_seite_steht_in_der_gliederung():
 @pytest.mark.parametrize(
     ("seite", "satz"),
     [
-        ("index.md", "noch an keiner Heizung erprobt"),
-        ("en/index.md", "not been tested on any heating system"),
+        ("index.md", "an keiner Heizung erprobt"),
+        ("en/index.md", "nor tested on any heating system"),
         ("bridge.md", "Keine fertige Bauanleitung und keine Kaufempfehlung"),
         ("en/bridge.md", "Not a finished building guide and not a buying recommendation"),
     ],

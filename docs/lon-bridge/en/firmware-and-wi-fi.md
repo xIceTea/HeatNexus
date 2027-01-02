@@ -37,7 +37,8 @@ The bridge shows its password again via USB. You do not have to install the firm
 2. Connect it via USB, click “Install” at the top and choose its port.
 3. The window shows the password in the line that starts with `Connected to`. If it asks about the Wi-Fi first, click
    **Skip** or **Back**.
-4. Write it down and unplug the USB cable. If the bridge was connected to the boiler, have it [connected](wiring#connect) again. If the
+4. Write it down and unplug the USB cable. If the bridge was connected to the boiler, have it [connected](wiring#connect)
+   again. If the
    transmitter was turned on, it starts again on its own, sometimes as soon as it receives something. Stay with it until the
    heating system runs without a fault.
 
@@ -46,7 +47,8 @@ The bridge shows its password again via USB. You do not have to install the firm
 
 You only need this if the bridge is not in your home network. It then opens its own Wi-Fi.
 
-1. Connect your phone to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the bridge password. If your phone reports that there is no internet, stay connected.
+1. Connect your phone to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the bridge password. If your
+   phone reports that there is no internet, stay connected.
 2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`. If your phone
    cannot find the name, the details of this Wi-Fi show the address as “Router” or “Gateway”.
 3. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. If it does not work, the page gives the

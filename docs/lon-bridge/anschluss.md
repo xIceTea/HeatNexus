@@ -20,6 +20,7 @@ Die Bridge schließt eine Fachkraft an. Danach schaltest du den Sender ein und b
   bleiben.
 - **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder
   aus, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, lass den Sender aus.
+  Beim Core2 muss der [Boden mit dem Akku](bridge#m5stack-core2) ab sein, sonst läuft die Bridge ohne Netzteil weiter.
 - **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge. Geh dann
   nach der Bedienungsanleitung des Kessels vor. Schalte ihn nicht stromlos, solange er brennt. Bleibt die Störung, muss
   die Fachkraft die Bridge vom Bus nehmen.
@@ -52,7 +53,9 @@ Anschlussplan frag den Heizungsbauer, statt zu probieren.
 Für alle anderen Kessel fehlen die Klemmen hier noch. Die Angaben stammen aus den Montageanleitungen, ausprobiert sind
 sie nicht.
 
-- **LogWIN Klassik:** Der [Anschlussplan](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf) zeigt
+- **LogWIN Klassik:** Der
+  [Anschlussplan](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
+  zeigt
   für LON nur Stecker und keine freie Klemme.
 - **ModA und ModB:** Diese Klemmen führen Modbus. Dort wird die Bridge nicht angeschlossen, auch wenn der Block gleich
   heißt.
@@ -67,9 +70,11 @@ Diese Schritte macht die Fachkraft.
 
 1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
    - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.
-   - **LogWIN und andere Kessel für Scheitholz:** Nicht mehr nachlegen und erst ausschalten, wenn „Standby“ angezeigt wird. Beim LogWIN
+   - **LogWIN und andere Kessel für Scheitholz:** Nicht mehr nachlegen und erst ausschalten, wenn „Standby“ angezeigt wird.
+   Beim LogWIN
      bleibt das Gebläse sonst sofort stehen, und der Kessel kann Schaden nehmen, siehe seine
-     [Bedienungsanleitung, Seite 14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
+     [Bedienungsanleitung, Seite
+     14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
 2. Alle Zuleitungen abschalten: Kessel, Module der Regelung, Rührwerk oder Saugzuführung und jeden weiteren Kessel am selben
    Bus. Gegen Wiedereinschalten sichern und prüfen, dass keine Spannung anliegt. Auch das Netzteil der Bridge ziehen.
 3. Das Gehäuse außen am Kessel befestigen, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
@@ -91,8 +96,9 @@ Diese Schritte macht die Fachkraft.
    Passwort an.
 2. Warte, bis unter „Heizung“ „LON-Bus erkannt“ steht. Läuft die Heizung dabei ohne Störung, klicke auf „Sender
    einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit und sendet erst danach.
-3. Bleib am Kessel, bis der Sender läuft. Die Seite darfst du zwischendurch schließen. Ist sie danach offen, sucht sie nach
-   Geräten, und neben „Heizung“ steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.
+3. Bleib am Kessel, bis der Sender läuft. Die Restzeit steht unter „Sender“, und die Seite darfst du zwischendurch
+   schließen. Ist sie danach offen, sucht sie nach Geräten. Fertig ist es, wenn „Heizung“ abgehakt ist und dein Kessel daneben
+   steht. Geh erst, wenn die Heizung weiter ohne Störung läuft.
 
 {% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 

@@ -17,9 +17,12 @@ Abgastemperatur, Leistung und Pelletverbrauch.
 LON ist die Datenleitung, über die der Kessel mit Bediengeräten und Modulen der Regelung spricht. Die Bridge hört dort mit
 und fragt Werte ab. Für das Abfragen braucht sie ihren Sender, der ab Werk ausgeschaltet ist.
 
-> **Die Firmware ist noch an keiner Heizung erprobt.** Ob dein Kessel antwortet, zeigt erst der Anschluss.
+> **Die Firmware ist noch nicht veröffentlicht und an keiner Heizung erprobt.** Ob dein Kessel antwortet, zeigt erst der
+> Anschluss.
 
 ## Kessel
+
+Es gilt die erste Zeile, die auf deinen Kessel zutrifft.
 
 | Dein Kessel | Verbindung |
 |---|---|
@@ -31,7 +34,8 @@ und fragt Werte ab. Für das Abfragen braucht sie ihren Sender, der ab Werk ausg
 | Neuere BioWIN 2, LogWIN 2, DuoWIN 2 | Bediengerät mit Netzwerkanschluss, denn sie haben keinen LON-Bus |
 
 Ob dein Kessel einen LON-Bus hat, zeigt sein Anschlussplan: Dort sind Klemmen mit LON+ und LON− oder LON A und LON B
-eingezeichnet. Besorge ihn vor dem Bau. Auf diesen Seiten stehen die [Klemmen](anschluss#klemmen) bisher nur für PuroWIN,
+eingezeichnet. Frag vor dem Bau Windhager oder den Heizungsbauer danach. Auf diesen Seiten stehen die
+[Klemmen](anschluss#klemmen) bisher nur für PuroWIN,
 BioWIN 2 und FireWIN.
 
 ## Vor dem Bau klären
@@ -44,6 +48,8 @@ Jeder dieser Punkte kann das Vorhaben beenden:
 - Gibt es eine freie LON-Klemme, oder ist die belegte für zwei Adern zugelassen? Das prüft die Fachkraft. Beim LogWIN
   Klassik zeigt der Anschlussplan nur Stecker.
 - Reicht eine Leitung mit weniger als 30 cm von den Klemmen bis außen an den Kessel? Das misst die Fachkraft.
+- Läuft der LON-Bus mit 78 kbit/s? Dann kann die Bridge nur mithören und keine Werte abfragen. Welche Kessel das betrifft, ist
+  nicht bekannt. Das zeigt erst der Anschluss.
 
 ## Voraussetzungen
 

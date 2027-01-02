@@ -45,11 +45,19 @@ ungeeignet.
 Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt frei, bis die Fachkraft es
 [anschließt](anschluss).
 
+**Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern: Jede Leitung im Bild hat Durchgang, nur
+zwischen GPIO 26 und DE nicht, weil dort der Kondensator sitzt. Auch zwischen 3V3 und GND darf es keinen geben.
+
 ## M5Stack Core2
 
 Die zweite Möglichkeit ist ein M5Stack Core2 mit COMMU-Modul. Er ist nur zum Ausprobieren gedacht, denn ihm fehlt die
 Zeitabschaltung.
 
+**Nimm vor dem Aufstecken des Moduls den Boden mit dem Akku ab**, wie es [M5Stack](https://docs.m5stack.com/en/core/core2)
+vorschreibt. Mit Akku läuft die Bridge nach dem Ziehen des Netzteils weiter und kann weiter senden. Prüfe es vor dem Termin:
+Ziehe das USB-Kabel, dann darf die Seite der Bridge nicht mehr antworten.
+
 Mit dem Modul im Originalzustand kann die Bridge nur mithören. Lass den Sender dann ausgeschaltet, denn die Bridge
-erkennt den Umbau nicht von selbst. Zum Abfragen muss am SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19
+erkennt den Umbau nicht von selbst. Wo A, B und GND am Modul liegen, ist hier noch nicht beschrieben. Zum Abfragen muss am
+SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19
 verbunden sein. Der Bildschirm zeigt nichts von der Bridge an.

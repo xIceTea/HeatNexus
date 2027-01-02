@@ -8,7 +8,8 @@ sprache: de
 
 # Fehlersuche
 
-> **Die Heizung meldet eine Störung?** Ziehe das Netzteil der Bridge und geh dann nach der Bedienungsanleitung des Kessels
+> **Die Heizung meldet eine Störung?** Ziehe das Netzteil der Bridge. Läuft ein M5Stack Core2 mit Akku weiter, halte seine
+> linke Taste gedrückt, bis er ausgeht. Geh dann nach der Bedienungsanleitung des Kessels
 > vor. Schalte ihn nicht stromlos, solange er brennt. Bleibt die Störung, muss die Fachkraft die Bridge vom Bus nehmen.
 
 ## Installation und WLAN
@@ -48,7 +49,8 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 ### Nachfragen
 {: #nachfragen}
 
-Schreib in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions), welchen Kessel du hast und was die Bridge anzeigt. Hänge die Datei aus „Diagnose herunterladen“ von
+Schreib in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions), welchen Kessel du hast und was die Bridge
+anzeigt. Hänge die Datei aus „Diagnose herunterladen“ von
 der Seite der Bridge an. Passwörter und Seriennummern stehen darin nicht.
 
 ## In Home Assistant

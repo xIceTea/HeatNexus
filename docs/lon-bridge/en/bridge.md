@@ -45,11 +45,19 @@ in that case too.
 The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until the qualified
 person [connects it](wiring).
 
+**Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free: every line in the drawing has
+continuity, except between GPIO 26 and DE, where the capacitor sits. There must be none between 3V3 and GND either.
+
 ## M5Stack Core2
 
 The second option is an M5Stack Core2 with COMMU module. It is only meant for trying things out, because it has no
 timeout circuit.
 
+**Remove the bottom with the battery before you stack the module**, as [M5Stack](https://docs.m5stack.com/en/core/core2)
+requires. With a battery, the bridge keeps running after you unplug the power supply and can keep transmitting. Check this before
+the appointment: unplug the USB cable, and the bridge page must stop responding.
+
 With the module in its original state the bridge can only listen. Leave the transmitter turned off then, because the
-bridge cannot detect the conversion. To request values, pin 4 (DI) of the SP3485 must be lifted from its pad and
+bridge cannot detect the conversion. The position of A, B and GND on the module is not described here yet. To request values,
+pin 4 (DI) of the SP3485 must be lifted from its pad and
 connected to GPIO 19. The screen shows nothing from the bridge.
