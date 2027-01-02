@@ -213,7 +213,7 @@ def test_das_menue_im_panel_oeffnet_vorhandene_seiten():
     nachschlagen = {s["de"]["pfad"]: s["en"]["pfad"] for s in GLIEDERUNG[1]["seiten"]}
     assert all(f'{de}: "{en[3:]}"' in menue for de, en in nachschlagen.items())
     abschnitte = re.findall(r'"(fehlersuche)#([\w-]+)": "(\w+)#([\w-]+)"', menue)
-    assert len(abschnitte) == 2
+    assert len(abschnitte) == 3
     for de, marke, en, mark in abschnitte:
         assert marke in _kennungen(_lon(f"{de}.md")) and mark in _kennungen(_lon(f"en/{en}.md"))
     assert all((LON / s).is_file() for paar in LON_SEITEN.items() for s in paar)

@@ -64,7 +64,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     disconnectedCallback() {
       if (super.disconnectedCallback) super.disconnectedCallback();
       const es = this._esStand;
-      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false } : null;
+      if (es !== undefined) GEMERKT.es = es && (es.entwurf.size || es.wartetBis) ? { ...es, alt: true, speichert: false, lonFrage: null } : null;
       this._es = undefined;
       this._esLiest = false;
     }

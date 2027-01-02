@@ -2744,6 +2744,8 @@
   "Prüfe Strom und WLAN der Bridge. Ist beides in Ordnung, hilft die Fehlersuche.": "Controleer de stroom en de wifi van de bridge. Is beide in orde, kijk dan bij Problemen oplossen.",
   "Wird eingelesen": "Wordt ingelezen",
   "Die Werte erscheinen danach von selbst.": "De waarden verschijnen daarna vanzelf.",
+  "Wird geprüft": "Wordt gecontroleerd",
+  "Wähle hier unter „Verbindung“ die Taste „Adresse oder Passwort ändern“ und gib das Passwort der Bridge ein.": "Kies hier onder ‘Verbinding’ de knop ‘Adres of wachtwoord wijzigen’ en voer het wachtwoord van de bridge in.",
   "Keine Geräte gefunden": "Geen apparaten gevonden",
   "Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.": "Controleer of de verwarming is ingeschakeld en kies dan ‘Zoeken’ op de pagina van de bridge.",
   "Im Heimnetz gefunden. Füge die Bridge in Home Assistant bei den entdeckten Geräten hinzu. Das Passwort hat die Installation angezeigt.": "Gevonden in het thuisnetwerk. Voeg hem in Home Assistant toe bij de ontdekte apparaten, met het wachtwoord uit de installatie.",

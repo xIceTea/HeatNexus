@@ -7,12 +7,11 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from contextlib import suppress
 from dataclasses import replace
 from typing import Any
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -83,8 +82,9 @@ WERTE = {str: object}
 
 # So beginnt der Name, unter dem sich jede LON-Bridge im Heimnetz meldet.
 NAME_LON_BRIDGE = "heatnexus-lon-"
-# So lange wartet die Karte auf eine Bridge; eine Gerätesuche dauert länger.
-LON_WARTEN_S = 8
+# So lange wartet die Karte auf eine Bridge: länger als der Aufbau der Verbindung, kürzer als eine Gerätesuche.
+LON_WARTEN_S = 15
+LON_ABFRAGE = f"{DOMAIN}_lon_stand"
 
 
 class EingabeAbgelehnt(Exception):
@@ -332,38 +332,62 @@ async def _sender_lesen(bridge: Bridge) -> dict:
     """Was die Bridge selbst sagt; hält eine Gerätesuche die Leitung besetzt, bleibt der Sender offen."""
     sender = None
     try:
-        with suppress(TimeoutError):
-            async with asyncio.timeout(LON_WARTEN_S):
-                sender = (await bridge.zustand()).get("sender")
-    except (CannotConnect, Abgewiesen):
+        async with asyncio.timeout(LON_WARTEN_S):
+            sender = (await bridge.zustand()).get("sender")
+    except Abgewiesen:
+        sender = "password"
+    except TimeoutError:
+        if bridge.fassung is None:
+            return {"erreichbar": False}
+    except CannotConnect:
         return {"erreichbar": False}
     return {"erreichbar": True, "firmware": bridge.fassung, "sender": sender}
+
+
+def _leitung_frei(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Ob gerade niemand sonst mit der Bridge spricht: Eine neue Anmeldung verdrängt dort die alte.
+
+    Die Bitte um ein neues Passwort bleibt offen, bis jemand antwortet, und spricht bis dahin nicht.
+    """
+    ablauf = any(
+        a["context"].get("entry_id") == entry.entry_id and a["context"]["source"] != SOURCE_REAUTH
+        for a in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    )
+    return not ablauf and entry.state in (
+        ConfigEntryState.SETUP_RETRY,
+        ConfigEntryState.SETUP_ERROR,
+    )
 
 
 async def _bridge_stand(hass: HomeAssistant, entry: ConfigEntry, system: Mapping) -> dict:
     """Stand einer LON-Bridge, auch solange die Anlage dahinter nicht geladen ist."""
     host = system[CONF_HOST]
+    # Beim Laden, Entladen und Einrichten gehört die Leitung dem anderen; das dauert nicht lange.
+    beschaeftigt = {"erreichbar": True, "zustand": "liest_ein"}
     steuerung = koordinator(entry, host)
-    if steuerung:
-        stand = await _sender_lesen(steuerung.client.bridge)
-    elif entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
-        # Die Bridge führt nur eine Verbindung, und die braucht gerade das Einlesen.
-        return {"erreichbar": True}
-    else:
+    geladen = steuerung is not None and entry.state is ConfigEntryState.LOADED
+    if geladen and (bridge := getattr(steuerung.client, "bridge", None)):
+        stand = await _sender_lesen(bridge)
+    elif not geladen and _leitung_frei(hass, entry):
         bridge = Bridge(host, port_von(system), system.get(CONF_PASSWORD) or "")
         try:
             stand = await _sender_lesen(bridge)
         finally:
             await bridge.schliessen()
+    else:
+        return beschaeftigt
+    if geladen != (entry.state is ConfigEntryState.LOADED) or not (
+        geladen or _leitung_frei(hass, entry)
+    ):
+        return beschaeftigt
     if not stand["erreichbar"]:
         return stand
+    stand["zustand"] = _zustand(entry, host)
     kennung = hinweis_kennung("nicht_erreichbar", host, entry.entry_id)
     meldung = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
-    if meldung and meldung.translation_key == "lon_keine_geraete":
-        stand["geraete"] = 0
-    elif steuerung:
-        stand["geraete"] = len(steuerung.client.knoten)
-    if steuerung:
+    if stand["sender"] == "on" and meldung and meldung.translation_key == "lon_keine_geraete":
+        stand["sender"] = "no_devices"
+    if geladen:
         stand["neu"] = _neue_firmware(hass, steuerung_kennung(steuerung))
     return stand
 
@@ -393,10 +417,14 @@ async def _ws_lon_stand(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     """Der Stand jeder LON-Bridge und die Namen der gefundenen, die noch niemand gekoppelt hat."""
     funde = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     namen = {str(fund["context"].get("unique_id") or "") for fund in funde}
+    # Zwei offene Menüs fragen gemeinsam, sonst verdrängten sie einander.
+    abfrage = hass.data.get(LON_ABFRAGE)
+    if abfrage is None or abfrage.done():
+        abfrage = hass.data[LON_ABFRAGE] = hass.async_create_task(_lon_bridges(hass), LON_ABFRAGE)
     connection.send_result(
         msg["id"],
         {
-            "bridges": await _lon_bridges(hass),
+            "bridges": await asyncio.shield(abfrage),
             "gefunden": sorted(name for name in namen if name.startswith(NAME_LON_BRIDGE)),
         },
     )

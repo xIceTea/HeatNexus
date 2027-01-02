@@ -16,7 +16,7 @@ const WARTET = "wartet";
 const ACHTUNG = "achtung";
 const STOERUNG = "stoerung";
 
-/** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt die Bridge. */
+/** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt `heatnexus/lon_stand`. */
 const SENDER = {
   on: [GUT, t("Verbunden")],
   off: [ACHTUNG, t("Sender ausgeschaltet"), t("Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein und bleib beim ersten Mal am Kessel.")],
@@ -25,10 +25,14 @@ const SENDER = {
   rate: [ACHTUNG, t("LON-Bus wird nicht unterstützt"), t("Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.")],
   taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Lass eine zweite Bridge von einer Fachkraft abklemmen und schalte danach den Sender wieder ein. Gibt es keine zweite Bridge, lass den Sender aus. Geräte der Heizung bleiben angeschlossen.")],
   fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe das Netzteil der Bridge und stecke es erst wieder ein, wenn eine Fachkraft die Verdrahtung geprüft hat.")],
+  no_devices: [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")],
+  password: [ACHTUNG, t("Passwort abgelehnt"), t("Wähle hier unter „Verbindung“ die Taste „Adresse oder Passwort ändern“ und gib das Passwort der Bridge ein.")],
 };
 const WEG = [STOERUNG, t("Nicht erreichbar"), t("Prüfe Strom und WLAN der Bridge. Ist beides in Ordnung, hilft die Fehlersuche.")];
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
-const KEIN_GERAET = [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")];
+const FRAGT = [WARTET, t("Wird geprüft")];
+// In diesen Lagen ändert sich von selbst nichts.
+const RUHIG = [SENDER.on, SENDER.rate];
 
 /** Hier hilft die Anleitung weiter, nicht die Seite der Bridge. */
 const FEHLERSUCHE = [SENDER.silent, SENDER.rate, SENDER.taken, SENDER.fault, WEG];
@@ -41,18 +45,20 @@ const ENGLISCH = {
   fehlersuche: "troubleshooting",
   "fehlersuche#installation-und-wlan": "troubleshooting#installation-and-wi-fi",
   "fehlersuche#am-lon-bus": "troubleshooting#on-the-lon-bus",
+  "fehlersuche#in-home-assistant": "troubleshooting#in-home-assistant",
 };
 
-/** Was die Zeile einer Bridge zeigt; ohne Antwort auf `lon_stand` gilt der Zustand der Steuerung. */
-function lageVon(steuerung, stand) {
+/** Was die Zeile einer Bridge zeigt; `lon` ist die letzte Antwort auf `lon_stand`, ohne sie gilt der Zustand der Steuerung. */
+function lageVon({ adresse, zustand: bekannt }, lon) {
+  const stand = lon && (lon.stand.bridges || {})[adresse];
   if (stand && !stand.erreichbar) return WEG;
   const sender = stand && SENDER[stand.sender];
-  if (sender && stand.sender !== "on") return sender;
-  if (steuerung.zustand === "liest_ein") return LIEST_EIN;
-  if (stand && stand.geraete === 0) return KEIN_GERAET;
-  // Der Sender läuft, die Anlage ist noch nicht geladen: Home Assistant versucht es von selbst wieder.
-  if (sender && stand.geraete === undefined) return LIEST_EIN;
-  return steuerung.zustand === "verbunden" || sender ? SENDER.on : WEG;
+  if (sender && sender !== SENDER.on) return sender;
+  const zustand = (stand && stand.zustand) || bekannt;
+  if (zustand === "verbunden") return SENDER.on;
+  // Der Sender läuft, nur die Werte fehlen noch: Home Assistant versucht es von selbst wieder.
+  if (stand || zustand === "liest_ein") return LIEST_EIN;
+  return lon ? WEG : FRAGT;
 }
 
 const seiteVon = ({ adresse }) => `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`;
@@ -79,7 +85,17 @@ export const LonMenueMixin = (Basis) =>
       const zeilen = knoten("div", "es-lonzeilen");
       zeilen.setAttribute("aria-live", "polite");
       karte.appendChild(zeilen);
-      const stellen = () => zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
+      let gezeigt = null;
+      const stellen = () => {
+        const stand = JSON.stringify(this._es.lon ? this._es.lon.stand : null);
+        if (stand === gezeigt) return;
+        gezeigt = stand;
+        const aktiv = this.shadowRoot.activeElement;
+        const ziel = aktiv && zeilen.contains(aktiv) ? aktiv.href : null;
+        zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
+        const wieder = ziel && [...zeilen.querySelectorAll("a")].find(({ href }) => href === ziel);
+        if (wieder) wieder.focus();
+      };
       stellen();
       this._es.lonStellen.set("karte", stellen);
       this._lonAbfragen();
@@ -91,9 +107,8 @@ export const LonMenueMixin = (Basis) =>
       const streifen = knoten("div", "es-streifen");
       streifen.setAttribute("role", "status");
       const stellen = () => {
-        const { bridges } = (this._es.lon && this._es.lon.stand) || {};
-        const lage = lageVon(steuerung, bridges && bridges[steuerung.adresse]);
-        streifen.hidden = !this._es.lon || lage === SENDER.on || lage === LIEST_EIN;
+        const lage = lageVon(steuerung, this._es.lon);
+        streifen.hidden = [FRAGT, LIEST_EIN, SENDER.on].includes(lage);
         streifen.textContent = streifen.hidden ? "" : `${steuerung.name}: ${this._t(lage[1])}`;
       };
       stellen();
@@ -128,7 +143,7 @@ export const LonMenueMixin = (Basis) =>
 
     _lonZeilen(bridges) {
       const je = (this._es.lon && this._es.lon.stand.bridges) || {};
-      const lagen = bridges.map((steuerung) => ({ steuerung, stand: je[steuerung.adresse], lage: lageVon(steuerung, je[steuerung.adresse]) }));
+      const lagen = bridges.map((steuerung) => ({ steuerung, stand: je[steuerung.adresse], lage: lageVon(steuerung, this._es.lon) }));
       const zeilen = lagen.flatMap(({ steuerung, stand, lage }) => [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(stand)]);
       const hilfen = knoten("div", "es-zeile es-lonhilfe");
       hilfen.append(knoten("span", "", this._t("Anleitung:")));
@@ -136,8 +151,9 @@ export const LonMenueMixin = (Basis) =>
       if (lagen.some(({ stand }) => stand && stand.neu)) verweis(this._t("So geht das Update"), this._lonHilfe("einstellungen#aktualisieren"));
       else verweis(this._t("Einstellungen und Sicherung"), this._lonHilfe("einstellungen"));
       if (!lagen.some(({ lage }) => FEHLERSUCHE.includes(lage))) {
-        const ruhig = lagen.every(({ lage }) => lage === SENDER.on || lage === LIEST_EIN);
-        verweis(this._t("Fehlersuche"), this._lonHilfe(ruhig ? "fehlersuche" : "fehlersuche#am-lon-bus"));
+        const am = (...gesucht) => lagen.some(({ lage }) => gesucht.includes(lage));
+        const abschnitt = am(SENDER.off, SENDER.listening, SENDER.no_devices) ? "#am-lon-bus" : am(SENDER.password) ? "#in-home-assistant" : "";
+        verweis(this._t("Fehlersuche"), this._lonHilfe(`fehlersuche${abschnitt}`));
       }
       return [...zeilen, hilfen];
     }
@@ -156,7 +172,7 @@ export const LonMenueMixin = (Basis) =>
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), lageJetzt !== SENDER.rate);
       }
-      return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), lageJetzt === SENDER.off || lageJetzt === KEIN_GERAET);
+      return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
     }
 
     _lonUpdatezeilen(stand) {
@@ -167,25 +183,30 @@ export const LonMenueMixin = (Basis) =>
       return [this._lonZeile(name, [unter], "Herunterladen", `${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin`)];
     }
 
-    /** Den Stand beim Öffnen holen und wieder, wenn er beim nächsten Aufbau älter ist als `FRISCH_MS`. */
-    _lonAbfragen() {
+    /** Den Stand holen, wenn er älter ist als `FRISCH_MS`; was sich von selbst ändert, danach wieder. */
+    _lonAbfragen(sofort = false) {
       const es = this._es;
-      if (es.lon && Date.now() - es.lon.zeit < FRISCH_MS) return;
+      if (!sofort && es.lon && Date.now() - es.lon.zeit < FRISCH_MS) return;
       es.lonFrage ??= this._hass
         .callWS({ type: "heatnexus/lon_stand" })
         .catch(() => ({}))
         .then((stand) => {
           es.lon = { stand, zeit: Date.now() };
           es.lonFrage = null;
-          if (this._es === es) es.lonStellen.forEach((stellen) => stellen());
+          if (this._es !== es) return;
+          es.lonStellen.forEach((stellen) => stellen());
+          this._zeitgeberLoesen(es.lonWieder);
+          if (this._lonBridges().every((steuerung) => RUHIG.includes(lageVon(steuerung, es.lon)))) return;
+          es.lonWieder = this._zeitgeber(() => {
+            const offen = this._es === es && document.visibilityState !== "hidden" && this.shadowRoot.querySelector(".es-lon, .es-streifen");
+            if (offen) this._lonAbfragen(true);
+          }, FRISCH_MS);
         });
     }
 
     /** Nach dem Besuch der Bridge-Seite stimmt der angezeigte Stand oft nicht mehr. */
     _lonAuffrischen() {
-      if (!this._es || !this._es.lon) return;
-      this._es.lon.zeit = 0;
-      this._lonAbfragen();
+      if (this._es && this._es.lon) this._lonAbfragen(true);
     }
 
     _lonHilfe(seite) {

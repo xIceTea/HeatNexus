@@ -26,7 +26,7 @@ const SEITE = "https://xicetea.github.io/HeatNexus/lon-bridge/";
 globalThis.fetch = async (adresse) => {
   throw new Error(`Anfrage ins Internet: ${adresse}`);
 };
-const LAEUFT = { erreichbar: true, firmware: "0.3.0", sender: "on", geraete: 3, neu: null };
+const LAEUFT = { erreichbar: true, firmware: "0.3.0", sender: "on", zustand: "verbunden", neu: null };
 
 async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden = [], zustand = "verbunden", fehler = false } = {}) {
   const element = new klasse();
@@ -94,11 +94,12 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
   ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Lass den Anschluss von einer Fachkraft prüfen", 1],
   ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
+  ["Adresse doppelt: nur eine zweite Bridge abklemmen", { ...LAEUFT, sender: "taken" }, "Geräte der Heizung bleiben angeschlossen", 1],
   ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Ziehe das Netzteil der Bridge", 1],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
-  ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Keine Geräte gefunden", 1],
-  ["Sender läuft, Anlage noch nicht geladen", { erreichbar: true, firmware: "0.1.0", sender: "on" }, "Wird eingelesen", 0, "nicht_verbunden"],
-  ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
+  ["Kein Gerät: suchen lassen", { ...LAEUFT, sender: "no_devices" }, "Keine Geräte gefunden", 1],
+  ["Sender läuft, Anlage noch nicht geladen", { ...LAEUFT, zustand: "nicht_verbunden" }, "Wird eingelesen", 0, "verbunden"],
+  ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, zustand: "liest_ein" }, "Wird eingelesen", 0, "nicht_verbunden"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });
   const marke = zustand ? "" : stand.erreichbar ? "#am-lon-bus" : "#installation-und-wlan";
@@ -109,6 +110,14 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const weg = await seite({ bridge: true, fehler: true, zustand: "nicht_verbunden" });
   pruefen(!weg.ziele().some((z) => z.startsWith("http://")) && weg.ziele().filter((z) => z.includes("fehlersuche")).length === 1, "Nicht erreichbar: kein Weg zur toten Seite", weg.ziele());
   pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
+}
+{
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "password" } });
+  pruefen(s.text().includes("Passwort abgelehnt") && s.ziele().includes(`${SEITE}fehlersuche#in-home-assistant`), "Passwort abgelehnt: nicht Strom und WLAN prüfen", s.ziele());
+  const vorher = s.karte().querySelectorAll("a")[0];
+  s.element._lonAuffrischen();
+  await abwarten();
+  pruefen(s.abfragen() === 2 && s.karte().querySelectorAll("a")[0] === vorher, "Gleicher Stand: die Zeilen bleiben stehen, der Fokus auch", s.abfragen());
 }
 {
   const streifen = async (weitere) => (await seite({ bridge: true, zustand: "nicht_verbunden", ...weitere })).element.shadowRoot.querySelector(".es-streifen");

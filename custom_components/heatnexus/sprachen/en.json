@@ -2739,6 +2739,8 @@
   "Prüfe Strom und WLAN der Bridge. Ist beides in Ordnung, hilft die Fehlersuche.": "Check the power and Wi-Fi of the bridge. If both are fine, see Troubleshooting.",
   "Wird eingelesen": "Reading the boiler",
   "Die Werte erscheinen danach von selbst.": "The values appear automatically afterwards.",
+  "Wird geprüft": "Checking",
+  "Wähle hier unter „Verbindung“ die Taste „Adresse oder Passwort ändern“ und gib das Passwort der Bridge ein.": "Under “Connection” here, choose “Change address or password” and enter the bridge password.",
   "Keine Geräte gefunden": "No devices found",
   "Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.": "Check that the heating system is switched on, then choose “Search” on the bridge page.",
   "Im Heimnetz gefunden. Füge die Bridge in Home Assistant bei den entdeckten Geräten hinzu. Das Passwort hat die Installation angezeigt.": "Found in your home network. Add it from the discovered devices in Home Assistant, using the password from the installation.",
