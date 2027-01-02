@@ -174,6 +174,8 @@ class TransportMixin:
     anfragen_im_abruf: int = 0
     # Davon die Aufforderungen zur Anmeldung (401); auch sie stehen im Protokoll.
     anmeldeaufforderungen: int = 0
+    # Abgelehnte Anmeldungen in Folge; eine angenommene Antwort setzt sie zurück.
+    auth_errors: int
     # Erfährt Adresse und Wert jedes gelungenen Schreibens; der Abruf der Anlage hängt sich hier ein.
     nach_dem_schreiben: Callable[[str, str], None] | None = None
     # Erfährt Adresse, Sprung, zurückgelesenen Stand, Kontext und ob die Anlage ihn erst spät meldete.

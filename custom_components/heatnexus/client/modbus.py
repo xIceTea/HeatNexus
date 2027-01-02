@@ -325,6 +325,7 @@ class ModbusMixin:
     # typeId je Adresse mit Register, aus den Metadaten der Erkennung.
     modbus_typen: dict[str, int] = {}
     _modbus_weg: ModbusWeg | None = None
+    auth_errors: int
     # Adresse → (Knoten, Offset, Stellen, Vorzeichen, Wortzahl); neu gebaut nach Erkennung und Laden.
     _modbus_ziele: dict[str, tuple[str, int, int, bool, int]] | None = None
 

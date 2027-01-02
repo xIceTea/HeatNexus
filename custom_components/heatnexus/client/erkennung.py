@@ -186,6 +186,14 @@ class ErkennungMixin:
     aufgenommen_geprueft: frozenset[str] = frozenset()
     # Ob die Geräteauskunft seit dem Laden von der Steuerung kam, nicht nur aus dem gespeicherten Stand.
     geraeteinfo_gelesen = False
+    # Aus anderen Teilen des Clients; `restore_discovery` stellt sie aus dem gespeicherten Stand her.
+    modbus_typen: dict[str, int]
+    _modbus_ziele: dict[str, tuple[str, int, int, bool, int]] | None
+    _schaltstand: dict | None
+    _schalt_kandidat: list[str] | None
+    _schalt_gemeldet: list[str] | None
+    _struktur_geaendert: bool
+    ohne_behaelter: frozenset[str]
 
     def aufgenommen_in(self, prefix: str) -> set[str]:
         """Die aufgenommenen Adressen (`gn/mn`) einer Funktion."""
