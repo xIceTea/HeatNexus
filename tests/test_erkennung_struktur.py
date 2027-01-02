@@ -45,3 +45,20 @@ async def test_beim_einrichten_fragt_home_assistant_nach_dem_passwort():
 
     with pytest.raises(ConfigEntryAuthFailed):
         await _grunddaten_lesen(_client(401), "192.0.2.10")
+
+
+@pytest.mark.parametrize(
+    ("sprache", "erwartet"), [("de", "Gas-/Ölkessel"), ("en", "Gas / oil boiler")]
+)
+@pytest.mark.parametrize("name", ["-", " - ", ""])
+async def test_ein_kessel_ohne_namen_heisst_nach_seiner_bauart(name, sprache, erwartet):
+    client = _client(200)
+    client.sprache = sprache
+    kessel = {"fctId": 0, "fctType": 6, "lock": False, "name": name}
+    kreis = {"fctId": 1, "fctType": 14, "lock": False, "name": "Radiatoren"}
+    knoten = {"nodeId": 60, "functions": [kessel, kreis]}
+
+    funktionen = await client._funktionen_des_knotens(knoten, "/1/60", nur_kern=True)
+
+    assert [f["name"] for f in funktionen] == [erwartet, "Radiatoren"]
+    assert kessel["name"] == name

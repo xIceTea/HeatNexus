@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 import json
 import logging
 import math
@@ -1842,6 +1843,20 @@ async def test_stoerung_meldet_eine_gesperrte_steuerung(szenario):
     assert stoerung.is_on is True
 
 
+@pytest.mark.parametrize(
+    ("modus", "erwartet"), [("schalten", "stoerung"), ("beobachten", "beobachten")]
+)
+async def test_im_beobachten_ist_die_sicherheitsregel_keine_stoerung(szenario, modus, erwartet):
+    from custom_components.heatnexus.automatik import kennzahlen
+    from custom_components.heatnexus.automatik.regel import Zustand
+
+    sz = await szenario(ws=False)
+    await sz.modus(modus)
+    sz.laufzeit.zustand = Zustand.SICHERHEIT
+    assert kennzahlen.status(sz.laufzeit) == erwartet
+    assert kennzahlen.gestoert(sz.laufzeit) is (modus == "schalten")
+
+
 async def test_heizgrenzen_der_steuerung_lassen_sich_setzen(szenario):
     """Eine Handeinstellung: geschrieben an die Steuerung, ohne Budget der Automatik."""
     sz = await szenario(zeit=None)
@@ -2210,12 +2225,13 @@ async def test_ohne_absenkung_zaehlt_die_abwesenheit_nach_dem_start_neu(hass, sz
     assert sz.laufzeit.lage.abwesend is True
 
 
-async def test_die_regel_wartet_auf_die_behaglichkeit_wenn_die_steuerung_sie_fuehrt(
-    szenario, anlage
+@pytest.mark.parametrize("adresse", ["3/58", "3/53"])
+async def test_die_regel_wartet_auf_werte_die_nicht_jede_steuerung_fuehrt(
+    szenario, anlage, adresse
 ):
-    """Ungelesen gälte `3/58` Behaglichkeit Korrekturwert als 0, das Ziel läge daneben."""
+    """`3/58` Behaglichkeit Korrekturwert, `3/53` Absenkbetrieb: Ungelesen rechnete die Regel falsch."""
     _, coordinator = anlage
-    adresse = f"{PREFIX}/3/58/0"
+    adresse = f"{PREFIX}/{adresse}/0"
     coordinator.client.oids = {adresse}
     sz = await szenario(ws=False)
     await sz.laufzeit.auswerten()
@@ -2286,6 +2302,293 @@ async def test_nach_dem_start_gelten_die_zuletzt_gelesenen_heizgrenzen(szenario)
     await neu.auswerten()
 
     assert (neu.lage.grenze_steuerung, neu.lage.grenze_absenk) == (18.0, 5.0)
+
+
+async def test_nach_dem_start_gilt_der_zuletzt_gelesene_absenkbetrieb(szenario):
+    """Fehlte `3/53` Absenkbetrieb bis zum Abruf, rechnete die laufende Heizpause wie ohne ihn."""
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert (sz.laufzeit.lage.absenkbetrieb, sz.laufzeit.lage.infinity) == (None, False)
+    sz.oids[f"{PREFIX}/3/53/0"] = "14.0"
+    await sz.laufzeit.auswerten()
+    zustand = sz.laufzeit.als_dict()
+    del sz.oids[f"{PREFIX}/3/53/0"]
+    neu = await sz.neu_starten(zustand)
+    await neu.auswerten()
+    assert neu.lage.absenkbetrieb == 14.0
+
+
+async def test_das_ziel_des_tages_kommt_aus_dem_zeitprogramm(szenario, anlage):
+    """Samt `3/58` Behaglichkeit Korrekturwert, den auch `1/1` Raumtemperatur Sollwert zeigt."""
+    _, coordinator = anlage
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.tagessoll is None
+    programm = f"{PREFIX}/3/61/0"
+    coordinator.data["devices"].append({"oid": programm, "type": "time_program"})
+    punkte = [{"time": "06:00", "value": 21}, {"time": "22:00", "value": 16}]
+    tage = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    coordinator.data["objects"] = {programm: [{"weekdays": tage, "switchPoints": punkte}]}
+    sz.oids.update({f"{PREFIX}/3/50/0": "1", f"{PREFIX}/3/58/0": "0.5"})
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.tagessoll == 21.5
+
+
+async def test_der_typ_des_heizkreises_kommt_aus_der_beschreibung(szenario, anlage):
+    _, coordinator = anlage
+    coordinator.data["devices"][0]["fct_type"] = 1
+    sz = await szenario(ws=False)
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.lage.infinity is True
+
+
+async def test_eine_waermere_stunde_schreibt_die_heizpause_nicht_neu(szenario, freezer):
+    """`3/53` Absenkbetrieb 14 °C; die Pause endet 2,5 K unter der höchsten AT."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids.update({f"{PREFIX}/3/53/0": "14.0", f"{PREFIX}/0/0/0": "18.6"})
+    sz.laufzeit.stunden = _stundenprognose(19.5)
+    await sz.takte()
+    assert sz.geschrieben == [(f"{PREFIX}/3/4/0", "14.0"), (f"{PREFIX}/2/10/0", "400")]
+    sz.geschrieben.clear()
+    sz.laufzeit.stunden = _stundenprognose(12.0)
+    for at in ("20.5", "17.1"):
+        freezer.tick(timedelta(minutes=61))
+        sz.oids.update({f"{PREFIX}/0/0/0": at, f"{PREFIX}/1/2/0": "0.0"})
+        await sz.takte()
+        assert (sz.geschrieben, sz.laufzeit.zustand.value) == ([], "heizpause")
+    assert sz.laufzeit.als_dict()["gedaechtnis"]["pause_at_max"] == 20.5
+
+
+@pytest.mark.parametrize(
+    ("schritt", "erster", "ende"),
+    [
+        (1, 0, (17, 30)),
+        # Dreistündlich: 15 Uhr 19,5 °C, 18 Uhr 12 °C; dazwischen fällt es um 17 Uhr unter das Pausenende.
+        (3, 0, (17, 30)),
+        # Um 16 Uhr 19,5 °C, um 19 Uhr 12 °C.
+        (3, 1, (18, 30)),
+        # Alle vier Stunden sagt zu wenig: Die Vorgabe läuft die vollen 400 Minuten.
+        (4, 0, (19, 40)),
+    ],
+)
+async def test_die_heizpause_reicht_nur_bis_zur_vorhergesagten_kaelte(
+    szenario, freezer, schritt, erster, ende
+):
+    sz = await szenario(ws=False, modus="schalten")
+    freezer.move_to(_jetzt().replace(hour=13, minute=0, second=0, microsecond=0))
+    sz.oids.update({f"{PREFIX}/3/53/0": "14.0", f"{PREFIX}/0/0/0": "19.5"})
+    sz.laufzeit.stunden = [
+        {**stunde, "temperature": 19.5 if h < 17 else 12.0}
+        for h, stunde in enumerate(_stundenprognose(19.5))
+        if h % schritt == erster
+    ]
+    await sz.takte()
+    dauer = next(int(wert) for oid, wert in sz.geschrieben if oid.endswith("/2/10/0"))
+    bis = _jetzt() + timedelta(minutes=dauer)
+    assert (bis.hour, bis.minute) == ende
+
+
+async def _pause_mit_behaglichkeit(szenario, freezer, zaehlt: bool, korrektur: str = "0.5"):
+    """Eine Heizpause mit 13,5 °C; `1/1` zeigt sie nach dem Abruf mit oder ohne `3/58`."""
+    sz = await szenario(ws=False, modus="schalten")
+    sz.oids.update(
+        {
+            f"{PREFIX}/3/53/0": "14.0",
+            f"{PREFIX}/0/0/0": "18.6",
+            f"{PREFIX}/3/58/0": korrektur,
+        }
+    )
+    sz.laufzeit.stunden = _stundenprognose(19.5)
+    await sz.takte()
+    soll = float(dict(sz.geschrieben)[f"{PREFIX}/3/4/0"])
+    sz.geschrieben.clear()
+    freezer.tick(timedelta(minutes=30))
+    gezeigt = soll + (float(korrektur) if zaehlt else 0.0)
+    sz.oids.update(
+        {
+            f"{PREFIX}/3/4/0": f"{soll:.1f}",
+            f"{PREFIX}/1/1/0": f"{gezeigt:.1f}",
+            f"{PREFIX}/2/10/0": "370",
+            f"{PREFIX}/2/9/0": "4",
+            f"{PREFIX}/1/2/0": "0.0",
+        }
+    )
+    sz.laufzeit._merken()
+    return sz
+
+
+def _nachlesen_zaehlen(sz) -> list[list[str]]:
+    gelesen, echt = [], sz.coordinator.werte_nachlesen
+
+    async def nachlesen(oids):
+        gelesen.append(list(oids))
+        return await echt(oids)
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    return gelesen
+
+
+@pytest.mark.parametrize("korrektur", ["0.5", "-0.5", "2.0"])
+@pytest.mark.parametrize("zaehlt", [True, False])
+async def test_die_behaglichkeit_an_der_vorgabe_ist_kein_handeingriff(
+    szenario, freezer, zaehlt, korrektur
+):
+    """Ob die Steuerung `3/58` zur Vorgabe zählt, klärt `3/4` mit einer einzigen Anfrage."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, zaehlt, korrektur)
+    gelesen = _nachlesen_zaehlen(sz)
+    await sz.takte(3)
+    assert (sz.laufzeit.pausiert_bis, sz.laufzeit.zustand.value) == (None, "heizpause")
+    assert gelesen == ([[f"{PREFIX}/3/4/0", f"{PREFIX}/1/1/0"]] if zaehlt else [])
+
+
+@pytest.mark.parametrize("zaehlt", [True, False])
+@pytest.mark.parametrize("vorgabe", [14.0, 13.0, 21.0])
+async def test_eine_andere_vorgabe_bleibt_mit_behaglichkeit_ein_handeingriff(
+    szenario, freezer, zaehlt, vorgabe
+):
+    """14,0 °C von Hand zeigen dasselbe `1/1` wie die eigenen 13,5 °C mit Korrekturwert."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, zaehlt)
+    await sz.laufzeit.auswerten()
+    sz.oids[f"{PREFIX}/3/4/0"] = str(vorgabe)
+    sz.oids[f"{PREFIX}/1/1/0"] = str(vorgabe + (0.5 if zaehlt else 0.0))
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.geschrieben == []
+
+
+async def test_eine_verstellte_behaglichkeit_bleibt_ein_handeingriff(szenario, freezer):
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    await sz.laufzeit.auswerten()
+    sz.oids.update({f"{PREFIX}/3/58/0": "1.5", f"{PREFIX}/1/1/0": "15.0"})
+    await sz.laufzeit.auswerten()
+    assert sz.laufzeit.pausiert_bis is not None
+
+
+def _nachlesen_ohne_antwort(sz, antwort=None):
+    """Einzelne Anfragen bleiben ohne Antwort; gibt das Zurückstellen."""
+    echt = sz.coordinator.werte_nachlesen
+
+    async def nachlesen(_oids):
+        return antwort
+
+    def wieder_lesbar():
+        sz.coordinator.werte_nachlesen = echt
+
+    sz.coordinator.werte_nachlesen = nachlesen
+    return wieder_lesbar
+
+
+@pytest.mark.parametrize("neustart", [False, True])
+@pytest.mark.parametrize("antwort", [None, {}])
+async def test_eine_fehlende_antwort_macht_die_eigene_vorgabe_nicht_zum_handeingriff(
+    szenario, freezer, antwort, neustart
+):
+    """Ob `1/1` nur um `3/58` daneben liegt, zeigt `3/4`; ohne Antwort wartet der Lauf."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    wieder_lesbar = _nachlesen_ohne_antwort(sz, antwort)
+    if neustart:
+        await sz.neu_starten(sz.laufzeit.als_dict())
+        sz.laufzeit._merken()
+    await sz.takte(3)
+    assert (sz.laufzeit.pausiert_bis, sz.geschrieben) == (None, [])
+    assert sz.laufzeit.gedaechtnis.absenkung_art == "pause"
+
+    wieder_lesbar()
+    await sz.takte(1)
+    assert (sz.laufzeit.pausiert_bis, sz.laufzeit.zustand.value) == (None, "heizpause")
+
+
+async def test_nach_dem_naechsten_abruf_gilt_die_abweichung_als_handeingriff(szenario, freezer):
+    """14,0 °C von Hand zeigen dasselbe `1/1`; länger als bis zum Abruf bleibt das nicht offen."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    del sz.oids[f"{PREFIX}/3/4/0"]
+    await sz.takte(3)
+    assert sz.laufzeit.pausiert_bis is None
+
+    freezer.tick(timedelta(minutes=5))
+    # Der Abruf weckt den wartenden Lauf, ohne dass ein Takt nötig ist.
+    sz.laufzeit._merken()
+    await sz.hass.async_block_till_done()
+    assert (sz.laufzeit.pausiert_bis is not None, sz.geschrieben) == (True, [])
+
+
+@pytest.mark.parametrize("wert", [("2/10", "0"), ("3/50", "2")])
+async def test_ein_klarer_handeingriff_wartet_nicht_auf_die_vorgabe(szenario, freezer, wert):
+    """Beendete Vorgabe `2/10` und umgestellte Betriebswahl `3/50` sind auch ohne `3/4` eindeutig."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    _nachlesen_ohne_antwort(sz)
+    sz.oids[f"{PREFIX}/{wert[0]}/0"] = wert[1]
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten()
+    assert (sz.laufzeit.pausiert_bis is not None, sz.geschrieben) == (True, [])
+
+
+async def test_die_offene_ruecknahme_wartet_auf_die_vorgabe(szenario, freezer):
+    """Ohne Antwort auf `3/4` liefe die eigene Vorgabe sonst nach dem Wechsel weiter."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    echt = sz.coordinator.werte_nachlesen
+
+    async def ohne_vorgabe(oids):
+        gelesen = await echt(oids)
+        return {**gelesen, f"{PREFIX}/3/4/0": None} if f"{PREFIX}/3/4/0" in gelesen else gelesen
+
+    sz.coordinator.werte_nachlesen = ohne_vorgabe
+    sz.coordinator.client.ablehnen = True
+    await sz.modus("beobachten")
+    sz.coordinator.client.ablehnen = False
+    await sz.takte(3)
+    assert (sz.laufzeit.ruecknahme_offen, sz.geschrieben) == (True, [])
+    assert sz.laufzeit.gedaechtnis.absenkung_art == "pause"
+
+    sz.coordinator.werte_nachlesen = echt
+    await sz.takte(1)
+    assert (sz.laufzeit.ruecknahme_offen, sz.geschrieben) == (False, [ENDE])
+
+
+async def test_nach_dem_neustart_gilt_die_vorgabe_mit_behaglichkeit_als_eigene(szenario, freezer):
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    await sz.laufzeit.auswerten()
+    neu = await sz.neu_starten(sz.laufzeit.als_dict())
+    await neu.auswerten()
+    assert (neu.pausiert_bis, neu.zustand.value) == (None, "heizpause")
+
+
+async def test_nach_umgestellter_betriebswahl_endet_auch_die_vorgabe_mit_behaglichkeit(
+    szenario, freezer
+):
+    """Vor dem Beenden vergleicht die Automatik `1/1`; der Korrekturwert ist kein fremder Raumsoll."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    sz.oids[f"{PREFIX}/3/50/0"] = "2"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == [ENDE]
+    assert sz.laufzeit.pausiert_bis is not None
+
+
+async def test_die_offene_eigene_vorgabe_steht_auch_ohne_antwort_auf_den_raumsoll_da(
+    szenario, freezer
+):
+    """Fehlt nur `3/4` Raumsoll, läuft die eigene Vorgabe weiter; die Anzeige nennt den Grund."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    echt = sz.coordinator.werte_nachlesen
+
+    async def ohne_vorgabe(oids):
+        gelesen = await echt(oids)
+        return {**gelesen, f"{PREFIX}/3/4/0": None} if f"{PREFIX}/3/4/0" in gelesen else gelesen
+
+    sz.coordinator.werte_nachlesen = ohne_vorgabe
+    sz.oids[f"{PREFIX}/3/50/0"] = "2"
+    await sz.laufzeit.auswerten()
+    assert sz.geschrieben == []
+    assert sz.laufzeit.vorhaben.hindernis.grund == "ohne_antwort"
+
+
+async def test_nach_der_pause_gilt_der_programmwert_nicht_der_mit_behaglichkeit(szenario, freezer):
+    """Bis zum nächsten Abruf zeigt `1/1` noch die beendete Vorgabe samt Korrekturwert."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    await sz.laufzeit.auswerten()
+    basis = sz.laufzeit.gedaechtnis.absenkung_basis
+    await sz.laufzeit._zuruecknehmen()
+    assert sz.laufzeit._soll(_jetzt()) == basis
 
 
 async def test_laufzeiten_ohne_speicherstand_kommen_aus_dem_protokoll(hass, freezer):
@@ -4084,3 +4387,187 @@ async def test_eine_vorgabe_am_thermostat_stellt_nur_warmwasser_nicht_wieder_her
     thermostat._handle_coordinator_update()
     ab()
     assert ruecksprung == []
+
+
+async def test_nach_einer_vorgehenden_uhr_gilt_die_umstellung_von_hand(szenario, freezer):
+    """Die Uhr ging beim Eingriff 30 Tage vor und stimmt nach dem Neustart wieder."""
+    sz = await szenario(ws=False, modus="schalten")
+    jetzt = sz.laufzeit.als_dict()
+    voraus = (datetime.fromisoformat(MORGEN) + timedelta(days=30)).isoformat()
+    jetzt["gedaechtnis"] |= {"saison": "nur_ww", "saison_seit": voraus}
+    jetzt["stand"] |= {"zuletzt": voraus, "erwartet": 6, "betriebswahl_vorher": 1}
+    laufzeit = await sz.neu_starten(json.loads(json.dumps(jetzt)))
+    sz.oids[f"{PREFIX}/3/50/0"] = "1"
+
+    freezer.tick(timedelta(minutes=1))
+    await laufzeit.auswerten()
+    assert laufzeit.gedaechtnis.saison_seit <= laufzeit.lage.jetzt
+    freezer.tick(timedelta(minutes=10))
+    laufzeit._merken()
+    await laufzeit.auswerten()
+
+    assert laufzeit.pausiert_bis is not None
+
+
+async def _vorgabe_mit_falscher_uhr(szenario, art="pause", versatz=timedelta(hours=3), **felder):
+    """Eine Vorgabe über 300 min, vor 20 min geschrieben; die Uhr ging dabei um `versatz` vor."""
+    sz = await szenario(ws=False, modus="schalten")
+    beginn = _jetzt() - timedelta(minutes=20)
+    zustand = sz.laufzeit.als_dict()
+    zustand["gedaechtnis"] |= {
+        "absenkung_art": art,
+        "absenkung_von": (beginn + versatz).isoformat(),
+        "absenkung_bis": (beginn + versatz + timedelta(minutes=300)).isoformat(),
+        "absenkung_basis": 21.0,
+        "absenkung_soll": 10.0,
+    } | felder
+    zustand["stand"] |= {"zuletzt": (beginn + versatz).isoformat(), "erwartet": 1}
+    sz.oids.update({f"{PREFIX}/1/1/0": "10.0", f"{PREFIX}/2/9/0": "4", f"{PREFIX}/1/2/0": "0"})
+    laufzeit = await sz.neu_starten(json.loads(json.dumps(zustand)))
+    return sz, laufzeit, beginn
+
+
+async def _abruf(sz, laufzeit, freezer, beginn, minuten: int) -> None:
+    """`minuten` später: Die Steuerung hat weitergezählt und wird gelesen."""
+    freezer.tick(timedelta(minutes=minuten))
+    rest = 300 - (_jetzt() - beginn) / timedelta(minutes=1)
+    sz.oids[f"{PREFIX}/2/10/0"] = str(max(int(rest), 0))
+    laufzeit._merken()
+    await laufzeit.auswerten(takt=True)
+
+
+async def test_nach_einer_vorgehenden_uhr_stimmt_die_laufende_vorgabe(szenario, freezer):
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    await _abruf(sz, laufzeit, freezer, beginn, 1)
+    await _abruf(sz, laufzeit, freezer, beginn, 5)
+
+    g, minute = laufzeit.gedaechtnis, timedelta(minutes=1)
+    assert abs(g.absenkung_von - beginn) <= minute
+    assert abs(g.absenkung_bis - beginn - timedelta(minutes=300)) <= minute
+
+
+async def test_nach_einer_vorgehenden_uhr_endet_die_vorgabe_beim_umstellen(szenario, freezer):
+    """Wer `3/50` Betriebswahl umstellt, bekommt den Heizkreis zurück; die Vorgabe liefe sonst weiter."""
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    await _abruf(sz, laufzeit, freezer, beginn, 1)
+    sz.oids[f"{PREFIX}/3/50/0"] = "2"
+    await _abruf(sz, laufzeit, freezer, beginn, 10)
+
+    assert laufzeit.pausiert_bis is not None
+    assert ENDE in sz.geschrieben
+
+
+async def test_nach_einer_vorgehenden_uhr_gilt_der_ablauf_nicht_als_eingriff(szenario, freezer):
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(szenario)
+    for minuten in (1, 10, 200, 75):
+        await _abruf(sz, laufzeit, freezer, beginn, minuten)
+
+    assert sz.oids[f"{PREFIX}/2/10/0"] == "0"
+    assert laufzeit.pausiert_bis is None
+    assert not any("von Hand" in (e.get("text") or "") for e in sz.protokoll)
+
+
+async def test_nach_einer_vorgehenden_uhr_zaehlt_der_abgeschaltete_heizkreis(szenario, freezer):
+    """Schaltet eine Absenkung den Heizkreis ab, endet sie auch nach dem Stellen der Uhr."""
+    sz, laufzeit, beginn = await _vorgabe_mit_falscher_uhr(
+        szenario, art="sonne", absenkung_soll=19.5
+    )
+    sz.oids[f"{PREFIX}/1/1/0"] = "19.5"
+    for minuten in (1, *[5] * 12):
+        await _abruf(sz, laufzeit, freezer, beginn, minuten)
+
+    assert ENDE in sz.geschrieben
+    assert laufzeit.gedaechtnis.sonne_sperre is not None
+
+
+async def test_nach_einer_vorgehenden_uhr_endet_die_pause_am_naechsten_morgen(szenario, freezer):
+    sz = await szenario(ws=False, modus="schalten")
+    laufzeit, start = sz.laufzeit, _jetzt()
+    laufzeit.pausiert_bis = start + timedelta(days=30)
+    laufzeit.anforderung_zuletzt = start + timedelta(days=30)
+    await laufzeit.auswerten()
+    freezer.tick(timedelta(minutes=5))
+    await laufzeit.auswerten()
+
+    assert laufzeit.pausiert_bis - start <= timedelta(days=1)
+    assert laufzeit.anforderung_zuletzt <= _jetzt()
+
+
+async def test_nach_einer_vorgehenden_uhr_rechnet_die_heizkurve_weiter(szenario, freezer):
+    """Sonst käme der nächste Schritt erst, wenn die falsche Zeit eingeholt ist."""
+    sz = await szenario(ws=False, modus="schalten")
+    voraus = _jetzt() + timedelta(days=30)
+    kurve = replace(
+        sz.laufzeit.kurve,
+        verschiebung=-1.0,
+        letzter_schritt=voraus,
+        boden=-0.5,
+        boden_seit=voraus,
+        erstes_schreiben=voraus,
+    )
+    sz.laufzeit.kurve = kurve
+    sz.laufzeit._uhr_abgleichen(_jetzt())
+    assert sz.laufzeit.kurve == kurve, "erst nach der Schonfrist"
+    freezer.tick(timedelta(minutes=5))
+    sz.laufzeit._uhr_abgleichen(_jetzt())
+
+    k = sz.laufzeit.kurve
+    assert (k.letzter_schritt, k.boden_seit, k.erstes_schreiben) == (_jetzt(),) * 3
+    assert (k.verschiebung, k.boden) == (-1.0, -0.5)
+
+
+async def test_eine_nachgehende_uhr_aendert_gespeicherte_zeiten_nicht(szenario, freezer):
+    """Nach dem Start geht die Uhr einen Tag nach und springt vor dem Abgleich auf die richtige Zeit."""
+    sz, laufzeit, _ = await _vorgabe_mit_falscher_uhr(szenario, versatz=timedelta(0))
+    g = laufzeit.gedaechtnis
+    richtig = _jetzt()
+    laufzeit.pausiert_bis = pause = richtig + timedelta(hours=12)
+    laufzeit.anforderung_zuletzt = anforderung = richtig - timedelta(minutes=30)
+    sz.oids[f"{PREFIX}/2/10/0"] = "280"
+    freezer.move_to(richtig - timedelta(days=1))
+    laufzeit._uhr_abgleichen(_jetzt())
+    freezer.move_to(richtig + timedelta(minutes=5))
+    laufzeit._merken()
+    laufzeit._uhr_abgleichen(_jetzt())
+
+    assert laufzeit.pausiert_bis == pause
+    assert laufzeit.anforderung_zuletzt == anforderung
+    assert laufzeit.gedaechtnis.absenkung_von == g.absenkung_von
+    assert laufzeit.gedaechtnis.absenkung_bis == g.absenkung_bis
+
+
+async def test_ging_die_uhr_nach_bleibt_die_vorgabe_wie_gespeichert(szenario, freezer):
+    sz, laufzeit, _ = await _vorgabe_mit_falscher_uhr(szenario, versatz=-timedelta(hours=1))
+    g = laufzeit.gedaechtnis
+    freezer.tick(timedelta(minutes=5))
+    sz.oids[f"{PREFIX}/2/10/0"] = "275"
+    laufzeit._merken()
+    laufzeit._uhr_abgleichen(_jetzt())
+    assert (laufzeit.gedaechtnis, laufzeit._uhr_offen) == (g, None)
+
+
+def test_die_stunde_der_zeitumstellung_gilt_nicht_als_vorgehende_uhr():
+    """02:05 Uhr Winterzeit liegt nach 02:50 Uhr Sommerzeit."""
+    from zoneinfo import ZoneInfo
+
+    from custom_components.heatnexus.automatik import heizkurve, regel
+    from custom_components.heatnexus.automatik import laufzeit as lz
+
+    berlin = ZoneInfo("Europe/Berlin")
+    seit = datetime(2026, 10, 25, 2, 50, tzinfo=berlin)
+    kurve = heizkurve.Stand(letzter_schritt=seit)
+    stand = regel.Gedaechtnis(saison=regel.NUR_WW, saison_seit=seit)
+    attrappe = SimpleNamespace(
+        steller=SimpleNamespace(uhr_abgleichen=lambda _jetzt: None),
+        gedaechtnis=stand,
+        kurve=kurve,
+        anforderung_zuletzt=seit,
+        pausiert_bis=None,
+        _abgerufen=seit,
+        _kreis_aus_seit=seit,
+        _uhr_offen=None,
+    )
+    attrappe._kurve_uhr_abgleichen = partial(lz.Laufzeit._kurve_uhr_abgleichen, attrappe)
+    lz.Laufzeit._uhr_abgleichen(attrappe, datetime(2026, 10, 25, 2, 5, tzinfo=berlin, fold=1))
+    assert (attrappe.gedaechtnis, attrappe.kurve) == (stand, kurve)
+    assert (attrappe._abgerufen, attrappe._uhr_offen) == (seit, None)

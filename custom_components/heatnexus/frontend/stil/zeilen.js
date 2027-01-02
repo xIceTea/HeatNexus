@@ -39,9 +39,11 @@ export const ZEILEN = `
   .status-zeile:has(+ .status-abschnitt) { border-bottom-color: transparent; }
   .status-zeile:has(+ .trenner) { border-bottom-color: transparent; }
   .status-zeile .titel {
-    flex: 1; font-size: var(--hn-schrift-14); min-width: 0;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    flex: 1; font-size: var(--hn-schrift-14); min-width: min-content;
   }
+  /* Neben einem Zahlenfeld gibt der Name nach; sonst rutscht das Feld in eine eigene Zeile. */
+  .status-zeile:has(> .zahl-feld) .titel { min-width: 0; }
+  /* Der Name bricht zwischen Wörtern um und bleibt ganz; gekürzt wird nur der Wert. */
   /* Lange Werte (z.B. ein ganzes Zeitprogramm) sprengten die Karte über
      zwanzig Zeilen. Sie werden gekürzt; der volle Text steht im Tooltip und
      in der Detailansicht. */
@@ -87,6 +89,7 @@ export const ZEILEN = `
     font-size: var(--hn-schrift-13); color: var(--hn-gedaempft);
     padding: 0 0 8px; white-space: pre-line;
   }
+  .abhilfe-mehr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; }
   ha-icon { --mdc-icon-size: 22px; opacity: 0.85; flex: none; }
   .stoerspeicher-kopf, .status-abschnitt {
     margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hn-flaeche);

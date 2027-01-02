@@ -45,6 +45,16 @@ def test_sollwert_zur_zeit(z):
     assert z.soll_um(P1, donnerstag.replace(hour=12)) == 22
 
 
+def test_hoechster_soll_gilt_fuer_heute_und_morgen(z):
+    donnerstag = datetime(2026, 10, 8, 3, 0, tzinfo=TZ)
+    assert z.hoechster_soll(P1, donnerstag) == 22
+    assert z.hoechster_soll(P3, donnerstag) == 20
+    # Am Samstag und Sonntag schaltet nichts, der Wert vom Freitagabend bleibt.
+    assert z.hoechster_soll(P3, datetime(2026, 10, 10, 3, 0, tzinfo=TZ)) == 18
+    assert z.hoechster_soll(P3, datetime(2026, 10, 11, 3, 0, tzinfo=TZ)) == 20
+    assert z.hoechster_soll(None, donnerstag) is None
+
+
 def test_horizont_ist_der_naechste_abfall(z):
     d = datetime(2026, 10, 8, 8, 0, tzinfo=TZ)
     assert z.horizont(P1, d) == d.replace(hour=23, minute=30)

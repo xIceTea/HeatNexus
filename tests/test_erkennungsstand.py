@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -570,8 +571,8 @@ def test_der_neustart_hinweis_kommt_und_geht(erkennungsstand, monkeypatch):
     )
     eintrag = SimpleNamespace(entry_id="eintrag1")
 
-    erkennungsstand.neustart_hinweis(None, eintrag, HOST, True)
-    erkennungsstand.neustart_hinweis(None, eintrag, HOST, False)
+    erkennungsstand.neustart_hinweis(MagicMock(), eintrag, HOST, True)
+    erkennungsstand.neustart_hinweis(MagicMock(), eintrag, HOST, False)
 
     assert angelegt == [hinweis_kennung("sprache_neustart", HOST, "eintrag1")]
     assert geloescht == [hinweis_kennung("sprache_neustart", HOST, "eintrag1")]

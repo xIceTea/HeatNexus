@@ -55,7 +55,7 @@ def kennung(coordinator: Any) -> str:
 def meldungsstufe(daten: dict[str, Any]) -> str | None:
     """Die schwerste anliegende Meldungsart: `alarm`, `fehler`, `info` oder `ok`; ohne Meldungsstand `None`.
 
-    Im Störspeicher zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag dort zählt als Fehler.
+    Es zählt der Kennbuchstabe. Führt die Steuerung einen Störspeicher, zählt eine Info ohne Eintrag als Fehler.
     """
     if not daten.get("status") and daten.get("stoerspeicher") is None:
         return None
@@ -66,7 +66,13 @@ def meldungsstufe(daten: dict[str, Any]) -> str | None:
         codes = meldungscodes(roh)
         if not codes or all(_im_speicher(art, code, im_speicher) for art, code in codes):
             continue
-        arten.add("alarm" if any(art == "A" for art, _ in codes) else "fehler")
+        buchstaben = {art for art, _ in codes}
+        if "A" in buchstaben:
+            arten.add("alarm")
+        elif buchstaben == {"I"} and daten.get("stoerspeicher") is None:
+            arten.add("info")
+        else:
+            arten.add("fehler")
     return next((stufe for stufe in _STUFEN if stufe in arten), "ok")
 
 

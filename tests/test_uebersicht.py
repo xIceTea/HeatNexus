@@ -320,6 +320,38 @@ def test_warmwasser_ohne_aktuelle_werte_behaelt_seine_karte(uebersicht):
     assert [w["entity"] for w in wasser["werte"]] == ["sensor.ww_ist"]
 
 
+def _solar(*weitere: dict) -> dict:
+    fuehler = [
+        _e("sensor.kollektor", "Kollektortemperatur", schluessel="collector_temperature"),
+        _e("sensor.speicher", "Speicher", schluessel="solar_storage_temperature"),
+    ]
+    return {
+        "name": "Solar",
+        "id": "solar0123456789",
+        "fct_type": 13,
+        "entitaeten": [*fuehler, *weitere],
+    }
+
+
+@pytest.mark.parametrize(
+    ("teil", "erwartet"),
+    [
+        (_solar(), ["sensor.kollektor", "sensor.speicher"]),
+        (_ohne_wert(_solar()), ["sensor.kollektor"]),
+    ],
+)
+def test_solar_zeigt_kollektor_und_speicher(uebersicht, teil, erwartet):
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(teil)], True, []), "Kesselhaus")
+    [solar] = [k for k in karten if k.get("titel") == "Solar"]
+    assert [w["entity"] for w in solar["werte"]] == erwartet
+
+
+def test_solar_mit_pufferfuehler_bleibt_beim_puffer(uebersicht):
+    teil = _solar(_e("sensor.tpe", "Puffertemperatur TPE", schluessel="buffer_top"))
+    karten = _abschnitt(uebersicht.uebersicht([_anlage(teil)], True, []), "Kesselhaus")
+    assert _typen(karten)[2:] == ["puffer"]
+
+
 def test_unter_gleichen_schluesseln_gewinnt_die_entitaet_mit_wert():
     from custom_components.heatnexus.dashboard import kacheln
 

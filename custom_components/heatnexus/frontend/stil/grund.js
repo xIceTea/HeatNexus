@@ -136,6 +136,8 @@ export const GRUND = `
     --hn-neu: #ffc107;
     --hn-neu-rand: color-mix(in srgb, var(--hn-neu) 60%, var(--hn-dunkle-schrift));
     --hn-gesperrt: 0.38;
+    /* Kleinste Tippfläche: 24 px für die Maus, 44 px für den Finger; sichtbar wird sie nicht. */
+    --hn-tippziel: 24px;
     /* Eingabefeld, Zahlenfeld und Segment sind überall so hoch. */
     --hn-hoehe-feld: 44px;
     --hn-radius-karte: 16px;
@@ -182,5 +184,6 @@ export const GRUND = `
     box-sizing: border-box;
   }
   * { box-sizing: border-box; }
+  @media (pointer: coarse) { :host { --hn-tippziel: 44px; } }
   @media (prefers-reduced-motion: reduce) { :host { --hn-dauer: 0ms; } }
 `;

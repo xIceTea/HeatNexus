@@ -298,7 +298,8 @@ export const BefundMixin = (Basis) =>
     _befundZahl(wert, stellen = 1) {
       // 0,57 × 100 ergibt 56,99999999999999.
       const glatt = wert === null ? null : Math.round(Number(wert) * 1e6) / 1e6;
-      return this._dezimal(zahl(glatt, Number.isInteger(glatt) ? 0 : stellen));
+      if (glatt === null || Number.isNaN(glatt)) return zahl(null);
+      return this._festeZahl(glatt, Number.isInteger(glatt) ? 0 : stellen);
     }
 
     /** Menge je Tag mit drei Nachkommastellen; `_dezimal` hielte sie ab 1 für Tausender. */
