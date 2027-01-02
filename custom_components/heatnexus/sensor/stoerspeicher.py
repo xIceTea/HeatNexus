@@ -23,6 +23,7 @@ from ..const import CONF_STOERUNG_ZURUECKSETZEN, DOMAIN
 from ..entity import steuerung_kennung
 from ..error_texts import parse_messages, texte_des_knotens, unbekannt
 from ..exceptions import WindhagerError, WindhagerValueError, WindhagerWriteError, mit_text
+from ..loeschrecht import loeschen_verlangen
 from .gemeinsam import SensorMerkmal
 
 _ZEIT = "%Y-%m-%d %H:%M:%S"
@@ -175,6 +176,7 @@ class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, Sen
         await self._abschliessen("zuruecksetzen", gefunden)
 
     async def async_loeschen(self, eintrag: int) -> None:
+        await loeschen_verlangen(self)
         gefunden = self._eintrag(eintrag)
         if not gefunden.get("loeschbar"):
             raise mit_text(WindhagerValueError, "nicht_loeschbar", eintrag=eintrag)
@@ -183,6 +185,7 @@ class StoerspeicherSensor(texte.NameInSpracheDesEintrags, CoordinatorEntity, Sen
 
     async def leeren(self) -> None:
         """Jeden erledigten Eintrag löschen; anliegende Störungen lehnt die Steuerung ab."""
+        await loeschen_verlangen(self)
         await erledigte_loeschen(
             self.coordinator, self._roh or [], partial(logbuch, self.hass, self, "loeschen")
         )

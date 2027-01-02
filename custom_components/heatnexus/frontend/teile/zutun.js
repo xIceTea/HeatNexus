@@ -49,6 +49,7 @@ export const ZuTunMixin = (Basis) =>
       const faellig = [...pflege, ...lager].filter((stelle) => this._befundZaehltAlsHinweis(stelle, new Set()));
       return [
         ...this._zuTunAusfall(anlage),
+        ...this._zuTunModul(anlage),
         ...this._zuTunMeldung(anlage),
         ...this._zuTunAbruf((anlage.wartung || {}).abruf),
         ...this._zuTunZufuehrung(anlage),
@@ -70,6 +71,14 @@ export const ZuTunMixin = (Basis) =>
       const { grund } = this._ausfall(anlage);
       if (!anlage.bridge_seite || grund !== "lon_sender_aus") return this._zuTunReparatur();
       return { art: "bridge", seite: anlage.bridge_seite };
+    }
+
+    /** Module, die nicht antworten, während die Steuerung selbst erreichbar ist. */
+    _zuTunModul(anlage) {
+      const module = this._stummeModule(anlage);
+      if (!module.length) return [];
+      const angabe = `${module.join(" · ")} · ${this._t("Stromversorgung und Busleitung prüfen.")}`;
+      return [{ titel: this._t("Modul antwortet nicht"), angabe, dringend: true, taste: this._zuTunReparatur() }];
     }
 
     /** Der Weg zum Hinweis unter Reparaturen; den sieht nur, wer Administrator ist. */

@@ -212,6 +212,8 @@ CONF_IDS_ANPASSEN = "ids_anpassen"
 CONF_HILFE = "hilfe"
 # Ob HeatNexus eine Störung am Kessel zurücksetzen darf (Störspeicher, wie die Taste am Bediengerät).
 CONF_STOERUNG_ZURUECKSETZEN = "stoerung_zuruecksetzen"
+# Benutzer ohne Administratorrechte, die Meldungen löschen dürfen; fehlt die Liste, dürfen es alle.
+CONF_LOESCHEN_NUTZER = "meldungen_loeschen_nutzer"
 # Welche Automations-Vorlagen mitgeliefert werden. Fehlt die Angabe, kommen
 # alle mit – eine Aktualisierung ändert an einer bestehenden Anlage nichts.
 CONF_VORLAGEN = "vorlagen"

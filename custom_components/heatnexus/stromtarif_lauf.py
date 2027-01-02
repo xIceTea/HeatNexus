@@ -110,7 +110,7 @@ def _zahl(wert) -> float | None:
 
 # Bei diesen Absagen steht der Wert sicher nicht in der Anlage.
 NICHT_GESCHRIEBEN = frozenset(
-    {"wert_abgelehnt", "anmeldung_abgewiesen", "energy_pilot_schreibsperre"}
+    {"wert_abgelehnt", "anmeldung_abgewiesen", "energy_pilot_schreibsperre", "modul_stumm"}
 )
 
 

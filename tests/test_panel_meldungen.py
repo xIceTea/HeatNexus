@@ -40,6 +40,7 @@ def faelle() -> list[str]:
         "Plakette: ohne Meldungsstand in Warnfarbe",
         "Leerer Reiter: eigener Text bei Antwort",
         "Heizkreise: ohne Stand ein Strich",
+        "Meldungsliste: ohne Löschrecht keine Taste",
     ],
 )
 def test_meldung(faelle: list[str], fall: str) -> None:

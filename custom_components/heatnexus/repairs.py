@@ -25,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 ADRESSHINWEISE = (
     "energy_pilot_gescheitert",
     "moduluhren",
+    "modul_stumm",
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",

@@ -17,6 +17,7 @@ from . import (
     abrufwahl,
     aufnehmen,
     lagersensor_felder,
+    loeschrecht,
     pelletpreis_felder,
     sparbestand,
     strompreis,
@@ -66,7 +67,10 @@ def _setzen(options: dict[str, Any], schluessel: str, wert: Any, vorgabe: Any) -
 
 
 def allgemein_uebernehmen(
-    options: dict[str, Any], user_input: Mapping[str, Any], vorlagen: Mapping[str, str]
+    options: dict[str, Any],
+    user_input: Mapping[str, Any],
+    vorlagen: Mapping[str, str],
+    nutzer: Mapping[str, str] | None = None,
 ) -> None:
     """Die Eingaben aus „Allgemein“; die gemeinsame Sprache verteilt erst `sprache_verteilen`."""
     uebersteuerung = uebersteuerung_gespeichert(options)
@@ -87,6 +91,7 @@ def allgemein_uebernehmen(
     options[CONF_SPRACHE] = user_input.get(CONF_SPRACHE, SPRACHE_AUTO)
     options[CONF_SPRACHE_ANLAGE] = user_input.get(CONF_SPRACHE_ANLAGE, SPRACHE_WIE_HEATNEXUS)
     _fuehler_uebernehmen(options, user_input)
+    loeschrecht.uebernehmen(options, user_input, nutzer or {})
     strompreis.uebernehmen(options, user_input)
     strompreis.uebernehmen(options, user_input, pelletpreis_felder.VORGABEN)
 

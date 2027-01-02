@@ -43,6 +43,7 @@ from .const import (
     CONF_HILFE,
     CONF_LABEL,
     CONF_LEVELS,
+    CONF_LOESCHEN_NUTZER,
     CONF_LON,
     CONF_MARKEN,
     CONF_MODBUS,
@@ -116,6 +117,7 @@ BEREICHE = {
             CONF_AUSSENTEMPERATUR,
             CONF_HEIZRAUM,
             CONF_STOERUNG_ZURUECKSETZEN,
+            CONF_LOESCHEN_NUTZER,
         ),
         OBERFLAECHE,
     ),
@@ -344,10 +346,14 @@ def _beschreiben(
 
 
 def allgemeine_felder(
-    hass: HomeAssistant, entry: ConfigEntry, vorlagen: Mapping[str, str], texte: Mapping[str, str]
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    vorlagen: Mapping[str, str],
+    texte: Mapping[str, str],
+    nutzer: Mapping[str, str] | None = None,
 ) -> dict[str, Feld]:
     """Die Felder für alle Steuerungen des Eintrags."""
-    schema, _ = allgemein_schema(hass, entry, vorlagen)
+    schema, _ = allgemein_schema(hass, entry, vorlagen, nutzer)
     felder = _beschreiben(hass, schema, "allgemein", texte)
     # Damit rechnet das Panel den Endpreis schon beim Eintragen.
     if strompreis.CONF_ENTITAET in felder:

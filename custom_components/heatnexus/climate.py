@@ -38,7 +38,7 @@ from .dienste import Anmelden, an_der_plattform_anmelden
 from .entity import async_setup_entities, geraet_info
 from .exceptions import WindhagerValueError, WindhagerWriteError, mit_text
 from .ferienprogramm import URLAUB_BIS, beenden
-from .helpers import get_oid_value
+from .helpers import get_oid_value, modul_stumm
 from .hinweise import hinweis_kennung
 
 if TYPE_CHECKING:
@@ -477,6 +477,10 @@ class WindhagerBaseThermostat(CoordinatorEntity, RestoreEntity, ClimateEntity):
     @property
     def preset_modes(self) -> list[str]:
         return self._preset_modes
+
+    @property
+    def available(self) -> bool:
+        return super().available and not modul_stumm(self.coordinator, f"{self._prefix}/3/50/0")
 
     def get_oid_value(self, path: str) -> float | None:
         """Get OID value relative to this function's prefix."""

@@ -34,6 +34,7 @@ from .kennungen import KennungenMixin
 from .menues import MenuesMixin
 from .metadaten import MetadatenMixin
 from .modbus import ModbusMixin
+from .modulstille import Modulstille
 from .netzwerkvariablen import NetzwerkvariablenMixin
 from .stoerspeicher import StoerspeicherMixin
 from .systemzeit import SystemzeitMixin
@@ -224,6 +225,12 @@ class WindhagerHttpClient(
         self._oid_nutzer: dict[str, int] = {}
         # Ablehnungen in Folge je Adresse, bis `ABLEHNUNGEN_BIS_ABMELDEN` sie abmeldet.
         self._ablehnungen: dict[str, int] = {}
+        # Adressen, deren letzte Antwort 404 war; so antwortet die Steuerung auch, wenn das Modul fehlt.
+        self._nicht_gefunden: set[str] = set()
+        # Module am Bus, von denen seit ihrer letzten Antwort jede Lesung scheiterte.
+        self._stille = Modulstille()
+        # Werte aus der Zeit vor der Stille; jeder gilt erst nach einer neuen Lesung wieder.
+        self._veraltet: set[str] = set()
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
@@ -318,6 +325,8 @@ class WindhagerHttpClient(
         self._sekunden_je_wert: float | None = None
         # Adressen ohne Antwort im letzten Durchlauf; sie kommen im nächsten zuletzt.
         self._ohne_antwort: set[str] = set()
+        # Davon im letzten Durchlauf wirklich gesendet; nur sie zählen für ein stummes Modul.
+        self._erfolglos: set[str] = set()
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         self._zaehler_gelesen: dict[str, tuple[float, float]] = {}
@@ -433,6 +442,21 @@ class WindhagerHttpClient(
         )
         return True
 
+    def _stummes_modul_entfallen(self, vorheriger: dict | None) -> bool:
+        """Ob in `/1` ein Modul fehlt, das zuletzt nicht antwortete; sein Stand bleibt erhalten.
+
+        Ein ausgebautes Modul entfällt mit dem Dienst `heatnexus.rediscover`; der beginnt ohne alten Stand.
+        """
+        knoten = {e for e in (vorheriger or {}).get("struktur") or () if "/" not in e}
+        fehlend = (knoten - set(self._struktur or ())) & self._stille.offene_knoten()
+        if fehlend:
+            _LOGGER.info(
+                "%s führt Modul %s nicht mehr; es antwortete zuletzt nicht, der bekannte Stand bleibt",
+                self.host,
+                ", ".join(sorted(fehlend)),
+            )
+        return bool(fehlend)
+
     def _noch_vorhanden(self, oids, alter_abdruck: list[str]) -> list[str]:
         """Die Datenpunkte ohne die Knoten und Funktionen, die seit `alter_abdruck` entfielen.
 
@@ -479,7 +503,7 @@ class WindhagerHttpClient(
             self.einlesen_geraet = None
         self._vollstaendig = True
 
-        if self._erkennung_zu_mager(vorheriger):
+        if self._stummes_modul_entfallen(vorheriger) or self._erkennung_zu_mager(vorheriger):
             self._erkennung_mager = True
             self.restore_discovery(vorheriger | {"geraeteinfo": self.geraeteinfo})
             self._strukturlauf_gescheitert()

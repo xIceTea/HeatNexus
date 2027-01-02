@@ -72,4 +72,15 @@ const kreiseText = (eg, og) => {
 const texte = [kreiseText("unavailable", "unavailable"), kreiseText("programm", "unavailable")];
 pruefen(texte[0] === "–" && texte[1] === "Heizen nach Programm", "Heizkreise: ohne Stand ein Strich", texte);
 
+const tasten = (gesperrt) => {
+  element._daten = { anlagen: [{ stoerspeicher: "sensor.speicher", loeschen_gesperrt: gesperrt }] };
+  element._hass = { states: { "sensor.speicher": { state: "1", attributes: {} } } };
+  const eintrag = { id: 1, text: "Alt", loeschbar: true, aktiv: false };
+  const liste = element._stoerspeicherListe([eintrag], "sensor.speicher");
+  const zaehlen = (k) => (k.tagName === "BUTTON" ? 1 : 0) + [...(k.children || [])].reduce((n, kind) => n + zaehlen(kind), 0);
+  return liste.reduce((n, k) => n + zaehlen(k), 0);
+};
+const loeschtasten = [tasten(false), tasten(true)];
+pruefen(loeschtasten[0] === 2 && loeschtasten[1] === 0, "Meldungsliste: ohne Löschrecht keine Taste", loeschtasten);
+
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));

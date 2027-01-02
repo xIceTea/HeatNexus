@@ -401,6 +401,7 @@ Muster wie im Frontend. Jedes Modul trägt eine Aufgabe; der Zustand liegt in
 | `metadaten.py` | Metadaten je Adresse lesen, Plattform auflösen, Namen vereindeutigen |
 | `ableitungen.py` | Schaltpunkte, Abstände, Zählerzuwächse, Laufzeiten |
 | `abruf.py` | Poll-Klassen, Fälligkeit, Zeitbudget, Zeitprogramme, Meldungen |
+| `modulstille.py` | Module am Bus, die nicht mehr antworten |
 | `abrufumfang.py`, `antwortzeit.py` | Kosten und Dauer eines Durchlaufs |
 | `modbus.py` | Modbus TCP neben HTTP, nur lesen |
 | `ebene_auf_zeit.py`, `instanzen.py` | Menü-Ebenen eines Geräts lesen und stellen |

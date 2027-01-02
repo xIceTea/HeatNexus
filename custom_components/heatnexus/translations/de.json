@@ -225,6 +225,7 @@
           "sprache_anlage": "Sprache dieser Anlage",
           "startwerte": "Startwerte von der Anlage übernehmen",
           "stoerung_zuruecksetzen": "Störungen am Kessel zurücksetzen erlauben",
+          "meldungen_loeschen_nutzer": "Meldungen löschen dürfen",
           "heizraum": "Fühler Heizraum",
           "eco_temperatur": "Eco: Temperatur",
           "eco_dauer": "Eco: Dauer",
@@ -251,6 +252,7 @@
           "sprache": "Gilt für alle Anlagen in HeatNexus: Namen der Datenpunkte, Oberfläche und Dashboard. Bei „Automatisch“ gilt die Sprache von Home Assistant. Eine Änderung hier stellt alle Anlagen um.",
           "sprache_anlage": "Legt eine eigene Sprache nur für diese Anlage fest: für Namen, Zustände, Störungstexte und ihre Seite in der Oberfläche. „Wie HeatNexus“ übernimmt die Sprache von HeatNexus.",
           "stoerung_zuruecksetzen": "Schaltet in der Meldungsliste die Taste „Störung am Kessel zurücksetzen“ frei. Steuerungen ab Fassung 2 heben damit eine Störung am Kessel auf, auch eine verriegelnde. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat.",
+          "meldungen_loeschen_nutzer": "Wer Einträge aus der Meldungsliste löschen darf. Administratoren dürfen es immer. Sind alle angehakt, gilt es auch für später angelegte Benutzer.",
           "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20 °C.",
           "eco_temperatur": "Die Taste „Eco“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
@@ -994,6 +996,7 @@
           "fehler": "Fehler-Meldung",
           "alarm": "Alarm-Meldung",
           "nicht_erreichbar": "Steuerung nicht erreichbar",
+          "modul_stumm": "Modul antwortet nicht",
           "serviceausbrand": "Serviceausbrand läuft",
           "nach_serviceausbrand": "Kessel aus nach Serviceausbrand",
           "kaminkehrer": "Kaminkehrer aktiv",
@@ -1015,6 +1018,9 @@
           },
           "betriebsphase": {
             "name": "Betriebsphase"
+          },
+          "stumme_module": {
+            "name": "Stumme Module"
           }
         }
       },
@@ -1297,6 +1303,10 @@
       "title": "{anlage} ist nicht erreichbar",
       "description": "Von der Anlage **{anlage}** kommen keine Werte mehr.\n\nBitte prüfe, ob die Steuerung eingeschaltet und mit dem Netzwerk verbunden ist. Hat sie eine neue IP-Adresse, trage diese unter Einstellungen → Geräte & Dienste → HeatNexus → „Neu konfigurieren“ ein.\n\nDiese Meldung verschwindet von selbst, sobald die Anlage wieder antwortet."
     },
+    "modul_stumm": {
+      "title": "{anlage}: Modul antwortet nicht",
+      "description": "Diese Teile der Anlage liefern seit mindestens 15 Minuten keine Werte mehr: {module}. Die Steuerung selbst ist erreichbar.\n\nPrüfe die Stromversorgung und die Busleitung des Moduls. Ist es ausgebaut, führe die Aktion „Anlage neu erkennen“ aus. Sobald das Modul wieder antwortet, verschwindet diese Meldung."
+    },
     "stumme_teile": {
       "title": "{anlage}: Teile der Anlage liefern keine Werte",
       "description": "Zu diesen Teilen der Anlage liefert die Steuerung keine Werte: {teile}.\n\nPrüfe, ob die Module mit dem Bus verbunden sind. Auch ein überlastetes Gateway kann der Grund sein. Führe danach die Aktion „Anlage neu erkennen“ aus. Sobald die Teile wieder antworten, verschwindet diese Meldung."
@@ -1556,6 +1566,9 @@
     "schreiben_nicht_erreichbar": {
       "message": "Die Anlage {anlage} hat den Schreibvorgang nicht beantwortet: keine Verbindung oder Zeit abgelaufen. Ein späterer Versuch gelingt meist. Datenpunkt {oid}."
     },
+    "modul_stumm": {
+      "message": "{modul} antwortet zurzeit nicht und nimmt deshalb keine Werte an. Prüfe die Stromversorgung und die Busleitung des Moduls. Datenpunkt {oid}."
+    },
     "schreiben_ohne_antwort": {
       "message": "Die Anlage hat den Schreibvorgang nicht beantwortet. Ein späterer Versuch gelingt meist. Datenpunkt {oid}, HTTP {status}."
     },
@@ -1681,6 +1694,9 @@
     },
     "nicht_zuruecksetzbar": {
       "message": "Der Eintrag {eintrag} lässt sich nicht zurücksetzen. Die Störung liegt nicht mehr an, oder sie gehört zu einem anderen Bediengerät."
+    },
+    "loeschen_nicht_erlaubt": {
+      "message": "Dein Benutzer darf keine Meldungen löschen. Ein Administrator kann das in den Einstellungen von HeatNexus ändern."
     },
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."
