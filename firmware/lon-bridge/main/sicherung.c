@@ -117,8 +117,7 @@ sicherung_befund sicherung_einspielen(const cJSON *j, const char *passwort)
         geheimnis g;
         sicherung_befund b = oeffnen(cJSON_GetStringValue(geheim), passwort, ssid, &g);
         if (b == SICHERUNG_GUT) {
-            bool gut = vermittlung_anhalten() && (!ssid || einstellungen_wlan_setzen(ssid, g.wlan)) &&
-                       einstellungen_passwort_setzen(g.bridge);
+            bool gut = vermittlung_anhalten() && einstellungen_zugang_setzen(ssid, g.wlan, g.bridge);
             vermittlung_weiter();
             b = gut ? SICHERUNG_GUT : SICHERUNG_NICHT_GESPEICHERT;
         }

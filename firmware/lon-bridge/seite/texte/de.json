@@ -14,6 +14,7 @@
   "login_vergessen": "Passwort vergessen?",
   "login_vergessen_text": "Zieh zuerst das Netzteil und dann das LON-Kabel ab. Schließe die Bridge danach per USB an einen Computer an und öffne die Installationsseite von HeatNexus. Dort wird das Passwort angezeigt.",
   "login_taste": "Anmelden",
+  "login_leer": "Gib das Passwort der Bridge ein.",
   "login_falsch": "Das Passwort ist falsch.",
   "login_geaendert": "Das Passwort der Bridge wurde geändert. Gib das neue Passwort ein.",
 

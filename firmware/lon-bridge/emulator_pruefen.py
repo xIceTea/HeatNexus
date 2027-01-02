@@ -630,6 +630,7 @@ def am_bus(bau: Path, ordner: Path) -> None:
         while b.stand()["sender"] != "frei":
             assert time.monotonic() < ende, b.ausgabe()[-2000:]
             time.sleep(1)
+        assert not b.stand()["gekoppelt"], "Eine kurze Anmeldung richtet noch nichts ein"
         assert leitung.fragen("SCAN") == "N 60 02A4C6E8003C 9000011403000001"
         assert leitung.zeile() == "OK"
         assert leitung.fragen("Q 5 60 0B020A") == "A 5 0B010A000A"
@@ -643,7 +644,11 @@ def am_bus(bau: Path, ordner: Path) -> None:
         time.sleep(8)
         stand = b.stand()
         assert stand["geraete"][0]["knoten"] == 60
-        assert stand["gekoppelt"] and stand["stille"] < 30
+        assert stand["stille"] < 30
+        ende = time.monotonic() + 90
+        while not b.stand()["gekoppelt"]:
+            assert time.monotonic() < ende, b.ausgabe()[-2000:]
+            time.sleep(1)
         diagnose = b.rufen("/api/diagnose")[1]
         assert "Knoten 60: 9000011403000001" in diagnose
         assert "0B010A000A" in diagnose, "Werte der Heizung bleiben lesbar"

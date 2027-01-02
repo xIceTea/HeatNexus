@@ -34,6 +34,8 @@ static void passwort_erzeugen(void)
     ESP_ERROR_CHECK(nvs_commit(s_nvs));
 }
 
+static void zugang_uebernehmen(void);
+
 void einstellungen_starten(void)
 {
     esp_err_t e = nvs_flash_init();
@@ -43,6 +45,7 @@ void einstellungen_starten(void)
     }
     ESP_ERROR_CHECK(e);
     ESP_ERROR_CHECK(nvs_open("bridge", NVS_READWRITE, &s_nvs));
+    zugang_uebernehmen();
     size_t n = sizeof s_passwort;
     if (nvs_get_str(s_nvs, "passwort", s_passwort, &n) != ESP_OK || !einstellungen_passwort_gueltig(s_passwort)) {
         passwort_erzeugen();
@@ -98,6 +101,35 @@ bool einstellungen_wlan_setzen(const char *ssid, const char *passwort)
     strlcpy(w.ssid, ssid, sizeof w.ssid);
     strlcpy(w.passwort, passwort, sizeof w.passwort);
     return nvs_set_blob(s_nvs, "wlan", &w, sizeof w) == ESP_OK && nvs_commit(s_nvs) == ESP_OK;
+}
+
+typedef struct {
+    wlan_daten wlan;
+    char passwort[PASSWORT_MAX + 1];
+} zugang_daten;
+
+bool einstellungen_zugang_setzen(const char *ssid, const char *wlan_passwort, const char *passwort)
+{
+    zugang_daten z = {0};
+    if (ssid) {
+        strlcpy(z.wlan.ssid, ssid, sizeof z.wlan.ssid);
+        strlcpy(z.wlan.passwort, wlan_passwort, sizeof z.wlan.passwort);
+    }
+    strlcpy(z.passwort, passwort, sizeof z.passwort);
+    return einstellungen_passwort_gueltig(passwort) && nvs_set_blob(s_nvs, "zugang", &z, sizeof z) == ESP_OK &&
+           nvs_commit(s_nvs) == ESP_OK;
+}
+
+/* Der Eintrag verschwindet erst, wenn beides gespeichert ist. Fällt vorher der Strom aus, holt es der nächste Start nach. */
+static void zugang_uebernehmen(void)
+{
+    zugang_daten z;
+    size_t n = sizeof z;
+    if (nvs_get_blob(s_nvs, "zugang", &z, &n) == ESP_OK && n == sizeof z &&
+        (!z.wlan.ssid[0] || einstellungen_wlan_setzen(z.wlan.ssid, z.wlan.passwort)) &&
+        einstellungen_passwort_setzen(z.passwort) && nvs_erase_key(s_nvs, "zugang") == ESP_OK) {
+        nvs_commit(s_nvs);
+    }
 }
 
 sender_stand einstellungen_sender(void)

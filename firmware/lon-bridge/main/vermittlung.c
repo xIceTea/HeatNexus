@@ -20,6 +20,8 @@
 #include "server.h"
 
 enum { MITSCHNITT = 200, EREIGNISSE = 24, TAKT_MS = 10, HALTEN_FRIST_MS = 5000, SPEICHERN_MS = 1000,
+       /* Beim Hinzufügen meldet sich HeatNexus nur kurz an; bricht jemand ab, ist nichts gekoppelt. */
+       GEKOPPELT_MS = 60000,
        /* So weit reichen Vorlauf und Absender; was danach kommt, könnte eine Seriennummer sein. */
        PULSE_OFFEN = 40, BYTES_OFFEN = 4 };
 
@@ -296,7 +298,7 @@ static void senden(void)
 /* true, sobald der Zustand des Senders gespeichert ist. */
 static bool stand_ablegen(void)
 {
-    static uint32_t versucht, rahmen, gehoert, still;
+    static uint32_t versucht, rahmen, gehoert, still, getrennt;
     const lon_bus *b = &s_p.bus;
     uint32_t jetzt = leitung_uhr();
     vermittlung_stand s = {
@@ -323,7 +325,10 @@ static bool stand_ablegen(void)
 
     sender_stand neu = {.ein = b->ein, .bewaehrt = b->bewaehrt, .belegt = b->belegt, .stoerung = b->stoerung};
     /* Erst mit freiem Sender ist die Einrichtung fertig. Das Speichern wartet, bis am Bus nichts läuft. */
-    neu.gekoppelt = s_gespeichert.gekoppelt || (s.angemeldet && s.sender == LON_FREI && bus_ruht(&s_p.bus));
+    if (!s.angemeldet || s.sender != LON_FREI) {
+        getrennt = jetzt;
+    }
+    neu.gekoppelt = s_gespeichert.gekoppelt || (jetzt - getrennt >= GEKOPPELT_MS && bus_ruht(&s_p.bus));
     if (memcmp(&neu, &s_gespeichert, sizeof neu) != 0) {
         /* Ob HeatNexus schon gekoppelt war, darf kein Anhalten aufhalten. */
         sender_stand sender = neu;

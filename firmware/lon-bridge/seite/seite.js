@@ -81,7 +81,7 @@ function abmelden(text=""){
 }
 $("login").onsubmit=async e=>{
   e.preventDefault();const f=e.target,taste=f.querySelector("button");
-  if(!f.passwort.value)return f.passwort.focus();
+  if(!f.passwort.value)return beanstanden(f,t.login_leer,f.passwort);
   beanstanden(f,"");taste.disabled=true;merken(schluesselAus(f.passwort.value));
   try{await rufen("/api/stand",undefined,8);f.reset();$("anmeldung").hidden=true;document.body.classList.remove("zu");starten()}
   catch(x){merken("");beanstanden(f,x.message==="401"?t.login_falsch:t.weg,f.passwort)}

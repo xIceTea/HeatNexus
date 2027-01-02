@@ -9,5 +9,5 @@ esp_err_t firmware_annehmen(httpd_req_t *r);
 void firmware_starten(void);
 bool firmware_auf_probe(void);
 
-/* Regelmäßig aufrufen, `ms` seit dem Start: bestätigt neue Firmware oder holt die alte zurück. */
-void firmware_proben(uint32_t ms, const wlan_stand *w);
+/* Regelmäßig aufrufen: bestätigt neue Firmware oder holt die alte zurück. */
+void firmware_proben(const wlan_stand *w);

@@ -116,18 +116,21 @@ void firmware_starten(void)
 
 /* Neue Firmware gilt, wenn die Bridge nach zwei Minuten erreichbar ist, auch über das eigene Netz; bis
  * dahin hat sie auch gesendet. Stürzt sie vorher ab oder schafft es nicht, startet die alte wieder. */
-void firmware_proben(uint32_t ms, const wlan_stand *w)
+void firmware_proben(const wlan_stand *w)
 {
     if (!s_probe) {
         return;
     }
+    /* Das Anhalten kann Sekunden dauern, deshalb zählt die Uhr und nicht der Takt des Aufrufers. */
+    int64_t ms = esp_timer_get_time() / 1000;
     if (ms >= PROBE_MS && (w->verbunden || w->eigenes_netz)) {
         if (vermittlung_anhalten()) {
             ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
             s_probe = false;
         }
         vermittlung_weiter();
-    } else if (ms >= BEWAEHRT_MS) {
+    }
+    if (s_probe && ms >= BEWAEHRT_MS) {
         vermittlung_anhalten();
         esp_ota_mark_app_invalid_rollback_and_reboot();
         vermittlung_weiter(); /* nur ohne ältere Firmware */

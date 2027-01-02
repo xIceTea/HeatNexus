@@ -7,7 +7,7 @@ enum { PASSWORT_MIN = 12, PASSWORT_MAX = 63 };
 
 typedef struct {
     bool ein, bewaehrt, belegt, stoerung;
-    bool gekoppelt;              /* HeatNexus war schon einmal bei freiem Sender angemeldet */
+    bool gekoppelt;              /* HeatNexus war schon einmal eine Minute bei freiem Sender angemeldet */
 } sender_stand;
 
 /* Speicher öffnen; beim ersten Start entsteht das Passwort der Bridge. */
@@ -23,6 +23,10 @@ bool einstellungen_passwort_setzen(const char *passwort);
 
 bool einstellungen_wlan(char ssid[33], char passwort[65]);
 bool einstellungen_wlan_setzen(const char *ssid, const char *passwort);
+
+/* Passwort der Bridge und, mit `ssid`, das WLAN: Beide gelten zusammen ab dem nächsten Start. */
+bool einstellungen_zugang_setzen(const char *ssid, const char *wlan_passwort, const char *passwort);
+
 sender_stand einstellungen_sender(void);
 bool einstellungen_sender_setzen(sender_stand s);
 

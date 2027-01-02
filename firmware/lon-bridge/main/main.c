@@ -66,7 +66,7 @@ void app_main(void)
     webseite_starten();
     for (uint32_t ms = 0;; ms += ABFRAGE_MS, vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS))) {
         wlan_stand w = wlan_lesen();
-        firmware_proben(ms, &w);
+        firmware_proben(&w);
         if (bedienung_bereit()) {
             bedienen(ms, &w);
         }
