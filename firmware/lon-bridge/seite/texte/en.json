@@ -125,6 +125,7 @@
   "passwort_nochmal": "Repeat password",
   "passwort_aendern": "Change",
   "passwort_ungleich": "The two passwords do not match.",
+  "passwort_geaendert": "Password changed.",
   "passwort_gespeichert": "Password changed. Enter the new password in Home Assistant as well, under “Devices & services” for HeatNexus.",
   "passwort_ungueltig": "Use at least 12 characters. Letters without accents, digits and common punctuation are allowed.",
 

@@ -125,6 +125,7 @@
   "passwort_nochmal": "Wachtwoord herhalen",
   "passwort_aendern": "Wijzigen",
   "passwort_ungleich": "De twee wachtwoorden komen niet overeen.",
+  "passwort_geaendert": "Wachtwoord gewijzigd.",
   "passwort_gespeichert": "Wachtwoord gewijzigd. Voer het nieuwe wachtwoord ook in Home Assistant in, onder “Apparaten & diensten” bij HeatNexus.",
   "passwort_ungueltig": "Gebruik minstens 12 tekens. Toegestaan zijn letters zonder accenten, cijfers en gewone leestekens.",
 

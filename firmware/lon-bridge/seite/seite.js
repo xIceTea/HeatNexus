@@ -187,7 +187,12 @@ function einstellungen(s){
   zeilen(s);
 }
 
-const hinweisen=text=>{$("hinweis").hidden=!text;setzen($("hinweis"),text)};
+/* Das Ergebnis eines Auftrags muss zu sehen sein, auch wenn die Taste dazu weit unten steht. */
+function hinweisen(text){
+  const e=$("hinweis"),neu=text&&e.textContent!==text;
+  e.hidden=!text;setzen(e,text);
+  if(neu&&(text===bleibt||letzter.probe))e.scrollIntoView({block:"center"});
+}
 
 /* --- Ablauf --- */
 
@@ -202,10 +207,11 @@ function zeigen(s){
     if(vorUpdate===s.platz){bleibt=mit(t.firmware_alt,{v:s.fassung});vorUpdate=""}
     melden("");neustartBis=0;gesucht=false;
   }
+  if(!s.probe)for(const e of document.querySelectorAll(".fehler"))if(e.textContent===t.firmware_409)e.textContent="";
   /* Erst nach der Probe steht fest, dass die neue Firmware bleibt. */
   if(vorUpdate&&vorUpdate!==s.platz&&!s.probe){vorUpdate="";melden(mit(t.firmware_neu,{v:s.fassung}),8)}
   if(Date.now()>neustartBis)neustartBis=0;
-  if(bleibt===t.passwort_gespeichert&&s.heatnexus&&!neustartBis)bleibt="";
+  if([t.passwort_gespeichert,t.passwort_geaendert].includes(bleibt)&&s.heatnexus&&!neustartBis)bleibt="";
   if(!start||seit-start>5)start=seit;
   const war=fertig;fertig=s.gekoppelt&&!!s.board;
   if(war===false&&fertig)melden(t.fertig,8);
@@ -282,7 +288,7 @@ $("wlan").onsubmit=versuchen(async e=>{
 });
 $("zugang").onsubmit=versuchen(async e=>{
   const f=e.target;beanstanden(f,"");if(!f.neu.checkValidity())return beanstanden(f,t.passwort_ungueltig);if(f.neu.value!==f.nochmal.value)return beanstanden(f,t.passwort_ungleich);
-  try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));f.reset();$("zugang-sehen").onchange();startet();hinweisen(bleibt=t.passwort_gespeichert)}catch(x){beanstanden(f,warum(x,{400:t.passwort_ungueltig}))}
+  try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));f.reset();$("zugang-sehen").onchange();startet();hinweisen(bleibt=letzter.gekoppelt?t.passwort_gespeichert:t.passwort_geaendert)}catch(x){beanstanden(f,warum(x,{400:t.passwort_ungueltig}))}
 });
 $("sichern").onclick=versuchen(async()=>{
   const inhalt=await(await rufen("/api/sichern",JSON.stringify({passwoerter:$("geheim").checked}))).text(),a=document.createElement("a");
