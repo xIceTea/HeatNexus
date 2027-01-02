@@ -55,7 +55,7 @@ details+details{border-top:1px solid var(--flaeche)}
 summary{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;list-style:none;font-weight:600}summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 3px 0 0;border:solid var(--leise);border-width:0 2px 2px 0;transform:rotate(45deg)}
 [open]>summary::after{margin-top:4px;transform:rotate(225deg)}
-.weg .wert{opacity:.38}
+.weg .wert,.weg .schritt{opacity:.38}.weg .schritt>.inhalt{display:none}
 .wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right}summary:not(:has(.wert))::after{margin-left:auto}
 details[open]{padding-bottom:16px}details>*+*{margin-top:12px}details>summary+*{margin-top:0}
 .ohne-wlan .nach-wlan{display:none}

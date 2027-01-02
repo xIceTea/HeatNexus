@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import gzip
 import importlib.util
+import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 
 import pytest
 
@@ -98,3 +101,65 @@ def test_seite_rechnet_mit_dem_bereich_der_firmware() -> None:
     bereich = re.search(r'#define BEREICH "([^"]+)"', anmeldung)
     assert bereich
     assert f'BEREICH="{bereich[1]}"' in (SEITE / "seite.js").read_text("utf-8")
+
+
+# Führt nur die Schritte der Einrichtung aus; jedes Element merkt sich Klassen und Text.
+SCHRITTE = r"""
+const [quelle, stand, gesuchtVorher] = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const elemente = {};
+const element = () => {
+  const kinder = {}, klassen = {};
+  return {klassen, kinder, style: {}, textContent: "",
+    classList: {toggle: (k, an) => { klassen[k] = !!an; }},
+    querySelector: w => kinder[w] ||= element()};
+};
+const $ = id => elemente[id] ||= element();
+const t = new Proxy({}, {get: (_, k) => String(k)});
+const mit = text => text, zeit = () => "", boardname = () => "";
+const setzen = (e, text) => { e.textContent = text; };
+const TON = {}, zu = false, gesucht = gesuchtVorher;
+const geraete = s => s.geraete.map(name => ({name, rang: 0}));
+const verstummt = () => false, falschesBoard = () => false, suchtaste = () => {};
+eval(quelle + ";einrichten(stand)");
+console.log(JSON.stringify(Object.fromEntries(["s-wlan", "s-heizung", "s-heatnexus"].map(id =>
+  [id, [elemente[id].klassen, elemente[id].kinder[".stand"].textContent]]))));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node nicht vorhanden")
+@pytest.mark.parametrize(
+    ("gesucht", "sucht", "geraete", "schritt", "text"),
+    [
+        (False, False, [], "s-heizung", "geraete_sucht"),
+        (True, True, [], "s-heizung", "geraete_sucht"),
+        (True, False, [], "s-heizung", ""),
+        (True, False, ["BioWIN"], "s-heatnexus", "BioWIN"),
+    ],
+    ids=["vor-der-suche", "waehrend", "nichts-gefunden", "gefunden"],
+)
+def test_erst_ein_gefundenes_geraet_fuehrt_zu_home_assistant(
+    gesucht: bool, sucht: bool, geraete: list[str], schritt: str, text: str
+) -> None:
+    js = (SEITE / "seite.js").read_text("utf-8")
+    quelle = js[js.index("function schritt(") : js.index("/* Nicht `disabled`")]
+    stand = {
+        "wlan": {"eingerichtet": True, "verbunden": True, "name": "WLAN"},
+        "sender": "frei",
+        "board": "devkit",
+        "boards": [],
+        "rahmen": 9,
+        "sucht": sucht,
+        "geraete": geraete,
+        "heatnexus": False,
+    }
+    ergebnis = subprocess.run(
+        ["node", "-e", SCHRITTE],
+        input=json.dumps(["var warLeer=false;" + quelle, stand, gesucht]),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    lage = json.loads(ergebnis.stdout)
+    assert [s for s, (klassen, _) in lage.items() if klassen["jetzt"]] == [schritt]
+    assert lage["s-heizung"][1] == text

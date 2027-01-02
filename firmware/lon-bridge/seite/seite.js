@@ -196,10 +196,10 @@ function schritt(id,fertig,jetzt,stand){
 function einrichten(s){
   const netz=s.wlan.eingerichtet&&s.wlan.verbunden,frei=s.sender==="frei"&&!verstummt(s),kessel=geraete(s).find(g=>!g.rang)?.name;
   /* Eine neue Suche nimmt das Ergebnis der vorigen nicht vorweg. */
-  const leer=warLeer=frei&&gesucht&&!s.geraete.length&&(!s.sucht||warLeer),stumm=!s.rahmen,aus=s.sender==="aus"&&!!s.board,still=verstummt(s)||aus&&!stumm&&s.stille>STILLE,bereit=aus&&!stumm&&!still;
+  const leer=warLeer=frei&&gesucht&&!s.geraete.length&&(!s.sucht||warLeer),da=frei&&s.geraete.length>0,stumm=!s.rahmen,aus=s.sender==="aus"&&!!s.board,still=verstummt(s)||aus&&!stumm&&s.stille>STILLE,bereit=aus&&!stumm&&!still;
   schritt("s-wlan",netz,!netz,netz?s.wlan.name:"");
-  schritt("s-heizung",netz&&frei&&!leer,netz&&(!frei||leer),frei&&!leer?kessel||t.heizung_an:netz&&aus&&stumm&&!s.bitrate&&!s.fehler?t.heizung_wartet:"");
-  schritt("s-heatnexus",s.heatnexus,netz&&frei&&!leer&&!s.heatnexus,s.heatnexus?t.koppeln_da:netz&&frei&&!leer?t.koppeln_wartet:"");
+  schritt("s-heizung",netz&&da,netz&&!da,da?kessel||t.heizung_an:frei&&!leer?t.geraete_sucht:netz&&aus&&stumm&&!s.bitrate&&!s.fehler?t.heizung_wartet:"");
+  schritt("s-heatnexus",s.heatnexus,netz&&da&&!s.heatnexus,s.heatnexus?t.koppeln_da:netz&&da?t.koppeln_wartet:"");
   /* Der Zustand im zweiten Schritt: Überschrift, Text, Farbe der Überschrift. */
   const art=!s.board||frei&&!leer?"":leer?"leer":still?"still":s.sender!=="aus"?s.sender:bereit?"bereit":s.bitrate?"bitrate":s.fehler?"gestoert":"stumm";
   const[titel,text]=t["z_"+art]?[mit(t["z_"+art],{z:zeit(s.wartet)}),t["heizung_"+art]||t["z_"+art+"_text"]]:[t[`heizung_${art}_titel`],t["heizung_"+art]];
