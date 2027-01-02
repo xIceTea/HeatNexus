@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 
@@ -138,16 +140,93 @@ def test_ohne_tabelleneintrag_ist_die_behebung_leer(error_texts):
 
 
 @pytest.mark.parametrize("sprache", ["en", "nl"])
-def test_andere_sprachen_bekommen_keine_deutsche_behebung(error_texts, sprache):
+def test_andere_sprachen_bekommen_ihre_eigene_behebung(error_texts, sprache):
+    deutsch = error_texts.parse_messages("PUR 09E346")[0]
     meldung = error_texts.parse_messages("PUR 09E346", sprache=sprache)[0]
 
-    assert meldung["behebung"] is None
-    assert meldung["info"]
+    assert meldung["behebung"]
+    assert meldung["behebung"] not in (deutsch["behebung"], meldung["info"])
+
+
+def _behebungen(error_texts, sprache):
+    return {c: e["behebung"] for c, e in error_texts._table(sprache).items() if "behebung" in e}
+
+
+def _geruest(text):
+    """Zahlen samt Einheit (ohne „O2“), Zeilenzahl und Aufzählung."""
+    zahlen = re.findall(r"(?<!O)\d+(?:[.,]\d+)?(?:\s?(?:°C|%))?", text)
+    return (
+        sorted(zahl.replace(",", ".") for zahl in zahlen),
+        text.count("\n"),
+        re.findall(r"^\w\)", text, re.M),
+    )
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_jede_deutsche_behebung_hat_eine_fassung_in_der_sprache(error_texts, sprache):
+    deutsch, fremd = _behebungen(error_texts, "de"), _behebungen(error_texts, sprache)
+
+    assert not deutsch.keys() ^ fremd.keys(), (
+        "tools/abhilfe_sprachen.json ergänzen, Generator laufen lassen"
+    )
+    assert not [c for c in deutsch if fremd[c] == deutsch[c]]
+
+
+@pytest.mark.parametrize("sprache", ["en", "nl"])
+def test_die_uebersetzte_behebung_verliert_nichts(error_texts, sprache):
+    """Zahlen, Schritte und Verweise an den Fachmann stehen in jeder Fassung."""
+    verweise = {
+        "Heizungsfachmann": {"en": "heating specialist", "nl": "verwarmingsinstallateur"},
+        "Vorhängeschloss": {"en": "padlock", "nl": "hangslot"},
+        "noch Glut": {"en": "embers", "nl": "gloeiende as"},
+    }
+    fremd = _behebungen(error_texts, sprache)
+    for code, text in _behebungen(error_texts, "de").items():
+        assert _geruest(fremd[code]) == _geruest(text), code
+        for wort, je_sprache in verweise.items():
+            assert fremd[code].count(je_sprache[sprache]) == text.count(wort), (code, wort)
+
+
+@pytest.mark.parametrize(
+    ("sprache", "wahl"),
+    [
+        ("de", r"bzw\. Meldung|\bstecken Meldung|kontrollieren bzw\."),
+        ("en", r"\bor reset or delete|\bcheck or adjust"),
+        ("nl", r"\bof reset of verwijder|\bcontroleer of verstel"),
+    ],
+)
+def test_ein_pflichtschritt_steht_nicht_zur_wahl(error_texts, sprache, wahl):
+    """Entriegeln, Prüfen und Zurücksetzen folgen aufeinander und ersetzen einander nicht."""
+    behebungen = _behebungen(error_texts, sprache)
+    assert not [c for c, text in behebungen.items() if re.search(wahl, text, re.I)]
+
+
+@pytest.mark.parametrize(
+    ("sprache", "andere", "warnungen"),
+    [
+        ("de", "Andere Kessel:", ("spannungslos", "noch Glut")),
+        ("en", "Other boilers:", ("power supply", "embers")),
+        ("nl", "Andere ketels:", ("spanningsloos", "gloeiende as")),
+    ],
+)
+def test_die_blockierte_ascheaustragung_warnt_bei_jeder_baureihe(
+    error_texts, sprache, andere, warnungen
+):
+    zeilen = _behebungen(error_texts, sprache)["FE209"].split("\n")
+    (purowin,) = [z for z in zeilen if z.startswith("PuroWIN:")]
+    (uebrige,) = [z for z in zeilen if z.startswith(andere)]
+
+    assert all(wort in uebrige for wort in warnungen)
+    assert warnungen[1] in purowin
+
+
+def test_der_notschalter_der_heizung_ist_englisch_kein_notheizbetrieb(error_texts):
+    assert "heating emergency stop switch" in _behebungen(error_texts, "en")["AL71"]
 
 
 def test_jede_behebung_ist_bereinigter_text(error_texts):
     """Bildverweise und Abschnittsnummern der Anleitung tragen ohne das Heft nichts."""
-    behebungen = {c: e["behebung"] for c, e in error_texts._table("de").items() if "behebung" in e}
+    behebungen = _behebungen(error_texts, "de")
 
     assert behebungen
     for code, text in behebungen.items():
