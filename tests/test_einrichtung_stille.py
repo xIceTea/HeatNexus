@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+import logging
 from types import SimpleNamespace
 from typing import Any, ClassVar
 from unittest.mock import AsyncMock, patch
@@ -203,6 +204,62 @@ async def test_die_stille_anlage_kommt_ohne_neuladen_zurueck(hass, zwei):
     assert _zustand(hass, STILL) == "63.5"
     assert Client.clients[STILL] is client
     assert not client.geschlossen
+
+
+def _protokollzeilen(caplog) -> list[str]:
+    """Ausfall und Rückkehr der stillen Anlage, ohne die Übersicht aller Anlagen."""
+    return [
+        z.getMessage()
+        for z in caplog.records
+        if z.levelno >= logging.INFO
+        and z.name.startswith("custom_components.heatnexus")
+        and STILL in z.getMessage()
+        and "verbunden in" not in z.getMessage()
+    ]
+
+
+async def test_ausfall_beim_start_und_rueckkehr_stehen_je_einmal_im_protokoll(hass, zwei, caplog):
+    Client.stumm[STILL] = "fehler"
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        await _starten(hass, zwei)
+        for _ in range(4):
+            await _koordinator(zwei, STILL).async_refresh()
+        ausfall = _protokollzeilen(caplog)
+        caplog.clear()
+        Client.stumm.clear()
+        await _koordinator(zwei, STILL).async_refresh()
+        await hass.async_block_till_done()
+
+    assert len(ausfall) == 1 and "startet ohne Werte" in ausfall[0]
+    assert len(_protokollzeilen(caplog)) == 1
+
+
+async def test_auch_ein_spaeter_vorabstand_meldet_die_rueckkehr_einmal(hass, zwei, caplog):
+    Client.stumm[STILL] = "traege"
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        await _starten(hass, zwei)
+        ausfall = _protokollzeilen(caplog)
+        caplog.clear()
+        Client.tor.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(ausfall) == 1
+    assert len(_protokollzeilen(caplog)) == 1
+
+
+async def test_mit_vorabstand_steht_kein_ausfall_im_protokoll(hass, zwei, caplog):
+    """Die Anlage hat Werte geliefert; nur ihr voller Abruf steht noch aus."""
+    Client.stumm[STILL] = "vorab"
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        await _starten(hass, zwei)
+        Client.tor.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert _zustand(hass, STILL) == "63.5"
+    assert not _protokollzeilen(caplog)
 
 
 async def test_die_stille_anlage_wird_im_takt_weiter_gefragt(hass, zwei):

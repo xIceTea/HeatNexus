@@ -82,6 +82,9 @@ const STILBOGEN = { bogen: null };
 /** Wo Reiter und Anlage für die Browsersitzung liegen. */
 const LAGE_SPEICHER = "heatnexus.lage";
 
+/** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
+const ANORDNUNG_FRIST_MS = 250;
+
 const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
@@ -246,8 +249,7 @@ class HeatNexusPanel extends Grundlage {
     if (erster) {
       this._zahnradFolgen();
       this._datenHolen();
-      this._anordnungHolen();
-      this._linienHolen();
+      this._wahlGeholt = Promise.allSettled([this._anordnungHolen(), this._linienHolen()]);
       this._neuesHolen();
     }
     if (!erster) this._befundBeobachten(vorher, hass);
@@ -288,6 +290,7 @@ class HeatNexusPanel extends Grundlage {
       const daten = await this._abrufen("heatnexus/panel_daten");
       this._abrufGelungen("daten");
       if (!daten || !daten.anlagen || !daten.anlagen.length) return;
+      if (!this._eigeneDaten) await this._wahlAbwarten();
       const geaendert = !this._inhaltGleich(daten, this._daten);
       this._eigeneDaten = true;
       this._daten = daten;
@@ -301,6 +304,17 @@ class HeatNexusPanel extends Grundlage {
       this._nochmalSpaeter("daten", () => this._datenHolen());
       this._ausfallMelden("daten", "Die Anlagendaten konnten nicht geladen werden.");
     }
+  }
+
+  /** Der erste Aufbau nimmt die Wahl des Nutzers gleich mit; kommt sie nicht rechtzeitig, folgt sie nach. */
+  _wahlAbwarten() {
+    return new Promise((weiter) => {
+      const uhr = this._zeitgeber(weiter, ANORDNUNG_FRIST_MS, true);
+      Promise.resolve(this._wahlGeholt).then(() => {
+        this._zeitgeberLoesen(uhr);
+        weiter();
+      });
+    });
   }
 
   /** Die eigene Anordnung holen; ohne sie gilt die Standardanordnung. */
@@ -356,6 +370,7 @@ class HeatNexusPanel extends Grundlage {
   /**
    * „ok“, „unbekannt“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
    * zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag zählt als Fehler, ein Alarm als Alarm.
+   * Ohne Störspeicher bleibt eine Info eine Info.
    */
   _stoerungsstufe(anlage) {
     const arten = this._stoerspeicherEintraege(anlage.stoerspeicher)
@@ -365,7 +380,8 @@ class HeatNexusPanel extends Grundlage {
       if (!this._stoerungAktiv(s) || this._stoerungImSpeicher(s, anlage)) continue;
       const zustand = this._zustand(s.entity);
       const meldungen = (zustand && zustand.attributes.meldungen) || [];
-      arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : "fehler");
+      const nurInfo = !anlage.stoerspeicher && meldungen.length > 0 && meldungen.every((m) => m.symbol === "I");
+      arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : nurInfo ? "info" : "fehler");
     }
     return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || (this._ohneMeldungsstand(anlage) ? "unbekannt" : "ok");
   }
@@ -618,6 +634,7 @@ class HeatNexusPanel extends Grundlage {
       leiste.appendChild(this._klickbar(aussen, anlage.aussentemperatur));
       this._bindungen.push(() => {
         wert.textContent = this._text(anlage.aussentemperatur);
+        aussen.setAttribute("aria-label", `${this._t("Außentemperatur")}: ${wert.textContent}`);
       });
     }
 

@@ -2,7 +2,8 @@
 
 Die Testanlagen in `daten/anlagen/` stammen von PuroWIN, UML, BioWIN älterer und neuerer
 Firmware, BioWIN Hybrid, InfoWIN Touch v2 und Plus, DuoWIN, LogWIN mit Puffermodul und den
-Herstellerlisten für Baureihen ohne Abzug. Geprüft werden Regeln je Anlage und ihr Vertrag.
+Herstellerlisten für Baureihen ohne Abzug; Gas-/Ölkessel, Solar ES und IO5500 sind konstruiert.
+Geprüft werden Regeln je Anlage und ihr Vertrag.
 """
 
 from __future__ import annotations

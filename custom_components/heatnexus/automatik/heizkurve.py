@@ -163,6 +163,8 @@ class Umfeld:
     absenkbetrieb: bool = False
     # Ein anderer Eingriff ersetzt die Heizkurve; danach beginnt sie bei null.
     zuruecksetzen: str | None = None
+    # Der Heizkreis blieb unter der Vorgabe aus; die Stufe darüber gilt dann als Boden.
+    kreis_aus: bool = False
     raum_fehlt: timedelta = timedelta(minutes=15)
     schreibt: bool = False
     namen: Mapping[str, str] = field(default_factory=dict)
@@ -506,6 +508,8 @@ def _vorab(stand: Stand, t: _Takt) -> _Schritt | None:
     u = t.u
     if u.zuruecksetzen is not None:
         text = f"{u.zuruecksetzen} – Heizkurve beginnt danach neu."
+        if u.kreis_aus and stand.verschiebung < 0:
+            stand = _boden_setzen(stand, stand.verschiebung + t.s.schritt_k, u)
         return _null(replace(stand, letzter_schritt=None), text)
     if (waechter := _waechter(stand, t)) is not None:
         return waechter

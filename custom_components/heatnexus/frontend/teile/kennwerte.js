@@ -120,6 +120,8 @@ export const KennwerteMixin = (Basis) =>
           if (form === "punkt" && wertText) {
             const text = knoten("div", "punkt-wert", wertText);
             text.style.left = `${lage}%`;
+            // Am Rand der Skala bleibt der Text in der Karte, in der Mitte steht er über dem Punkt.
+            text.style.transform = `translateX(-${lage}%)`;
             bahn.appendChild(text);
           }
         }
