@@ -133,12 +133,12 @@ function schritt(id,fertig,jetzt,stand){
 function einrichten(s){
   const netz=s.wlan.eingerichtet&&s.wlan.verbunden,frei=s.sender==="frei"&&!verstummt(s),kessel=geraete(s).find(g=>!g.rang)?.name;
   /* Eine neue Suche nimmt das Ergebnis der vorigen nicht vorweg. */
-  const leer=warLeer=frei&&gesucht&&!s.geraete.length&&(!s.sucht||warLeer),stumm=!s.rahmen,aus=s.sender==="aus"&&!!s.board,bereit=aus&&!stumm;
+  const leer=warLeer=frei&&gesucht&&!s.geraete.length&&(!s.sucht||warLeer),stumm=!s.rahmen,aus=s.sender==="aus"&&!!s.board,still=verstummt(s)||aus&&!stumm&&s.stille>STILLE,bereit=aus&&!stumm&&!still;
   schritt("s-wlan",netz,!netz,netz?s.wlan.name:"");
   schritt("s-heizung",netz&&frei&&!leer,netz&&(!frei||leer),frei&&!leer?kessel||t.heizung_an:netz&&aus&&stumm&&!s.bitrate&&!s.fehler?t.heizung_wartet:"");
   schritt("s-heatnexus",s.heatnexus,netz&&frei&&!leer&&!s.heatnexus,s.heatnexus?t.koppeln_da:netz&&frei&&!leer?t.koppeln_wartet:"");
   /* Der Zustand im zweiten Schritt: Überschrift, Text, Farbe der Überschrift. */
-  const art=!s.board||frei&&!leer?"":leer?"leer":verstummt(s)?"still":s.sender!=="aus"?s.sender:bereit?"bereit":s.bitrate?"bitrate":s.fehler?"gestoert":"stumm";
+  const art=!s.board||frei&&!leer?"":leer?"leer":still?"still":s.sender!=="aus"?s.sender:bereit?"bereit":s.bitrate?"bitrate":s.fehler?"gestoert":"stumm";
   const[titel,text]=t["z_"+art]?[mit(t["z_"+art],{z:zeit(s.wartet)}),t["heizung_"+art]||t["z_"+art+"_text"]]:[t[`heizung_${art}_titel`],t["heizung_"+art]];
   const e=$("heizung-lage"),ton={leer:"warnung",gestoert:"warnung",bitrate:"warnung"}[art]||(s.sender==="hoert"?"":TON[art]);
   e.hidden=!art;
@@ -213,10 +213,10 @@ let letzter,zu=false,ein=false,start=0,name="",platz="",vorUpdate="",bleibt="",v
 function zeigen(s){
   if(vorbei)return;
   const aktiv=document.activeElement;
-  letzter=s;zu=gesperrt(s);name=s.name;platz=s.platz;ein=s.sender!=="aus"&&!gesperrt(s);
+  const frisch=s!==letzter;letzter=s;zu=gesperrt(s);name=s.name;platz=s.platz;ein=s.sender!=="aus"&&!gesperrt(s);
   /* Die Laufzeit allein verriete einen Neustart kurz nach dem vorigen nicht. */
   const seit=Date.now()/1000-s.laeuft;
-  if(start&&seit-start>5){
+  if(start&&frisch&&seit-start>5){
     if(vorUpdate===s.platz){bleibt=mit(t.firmware_alt,{v:s.fassung});vorUpdate=""}
     melden("");neustartBis=0;gesucht=false;
   }
@@ -225,7 +225,7 @@ function zeigen(s){
   if(vorUpdate&&vorUpdate!==s.platz&&!s.probe){vorUpdate="";melden(mit(t.firmware_neu,{v:s.fassung}),8)}
   if(Date.now()>neustartBis)neustartBis=0;
   if([t.passwort_gespeichert,t.passwort_geaendert].includes(bleibt)&&s.heatnexus&&!neustartBis)bleibt="";
-  if(!start||seit-start>5)start=seit;
+  if(!start||frisch&&seit-start>5)start=seit;
   const war=fertig;fertig=s.gekoppelt&&!!s.board;
   if(war===false&&fertig)melden(t.fertig,8);
   if(war!==fertig){$("einrichten").hidden=fertig;$("betrieb").hidden=!fertig}
@@ -266,7 +266,7 @@ async function laufend(){
  * der neue Name im Stand, und wer sie über ihr eigenes WLAN geöffnet hat, muss danach auch wechseln. */
 function wegmelden(){
   const umgezogen=gewollt&&letzter&&letzter.wlan.probe!=="gescheitert"&&
-    (letzter.wlan.probe==="laeuft"||gewollt!==letzter.wlan.name||!zuhause(letzter));
+    (letzter.wlan.probe==="laeuft"||gewollt!==letzter.wlan.name||letzter.wlan.eigenes&&!zuhause(letzter));
   const titel=umgezogen?t.wechsel:t.weg,text=umgezogen?mit(t.wechsel_text,{n:gewollt,a:"http://"+heimname(letzter)}):mit(t.z_weg_text,{n:name});
   if(fertig){melden("");lage(umgezogen?"akzent":"fehler",titel,text)}else melden(umgezogen?text:titel);
 }
@@ -332,7 +332,7 @@ $("sicherung").onchange=versuchen(async e=>{
   try{sicherung=JSON.parse(inhalt)}catch{sicherung=null}
   if(sicherung?.art!==ART)return melden(t.zurueck_ungueltig);
   /* Die Bridge löst beim Wiederherstellen keine Sperre. */
-  const sendet=sicherung.sender===true&&!ein&&!zu;$("oeffnen-sender").hidden=!sendet;
+  const sendet=sicherung.sender===true&&!ein&&!zu&&!!letzter.board;$("oeffnen-sender").hidden=!sendet;
   if(sicherung.geheim){schliessen(d.name);$("oeffnen").passwort.focus()}
   else if(await fragen(t.zurueck_frage,t.zurueck_folge+(sendet?" "+t.zurueck_sender:""),t.zurueck))await wiederherstellen();
 });

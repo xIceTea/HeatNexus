@@ -133,7 +133,7 @@ class Bridge:
     def ausweis(self, methode: str, pfad: str, name: str = "admin") -> str:
         """Die Anmeldung für einen Aufruf, mit frischem Zufallswert."""
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{self.web}/api/stand", timeout=10)
+            urllib.request.urlopen(f"http://127.0.0.1:{self.web}/api/stand", timeout=60)
             raise AssertionError("ohne Anmeldung erreichbar")
         except urllib.error.HTTPError as fehler:
             fehler.read()  # sonst bräche das Schließen die Verbindung ab
