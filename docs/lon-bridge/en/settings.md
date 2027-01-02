@@ -54,14 +54,17 @@ To replace a bridge:
 
 1. [Wire the new board](bridge). The socket for the LON cable must have the same pin assignment as on the old bridge, so
    measure it. [Install the firmware](firmware-and-wi-fi), set up the Wi-Fi, sign in on its page and select the
-   board if it asks.
+   board if it asks. Leave the USB cable connected to the computer for now.
 2. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the Wi-Fi and password
    from the file apply afterwards. If you have changed your Wi-Fi since then, skip this step.
+   Then wait half a minute and unplug the USB cable from the computer.
 3. Unplug the power supply and the LON cable of the old bridge. Plug the LON cable and then the power supply into the new one.
-   If the transmitter of the old one was turned on, the new one starts transmitting on its own.
+   If the transmitter was on when you made the backup, the new one listens for ten minutes and then transmits on its own.
 4. Wait until the transmitter is running. Leave the old bridge unpowered. In Home Assistant, the new one is then listed as
    “LON-Bridge” among the discovered devices under *Settings → Devices & services*. Click *Add* and enter its password. HeatNexus
    recognises the boiler and switches the existing system over. Devices, entities and history are kept.
+   If your router gave the new bridge the address of the old one, it is not listed among the discovered devices. HeatNexus
+   then connects on its own or asks for its password.
 
 Without step 2, the password shown during the installation applies and the transmitter is off. Once the bridge is connected,
 turn it on [as you did the first time](wiring#turn-the-transmitter-on).
@@ -75,8 +78,8 @@ it does after a power failure.
 
 Leave the bridge powered afterwards until HeatNexus shows “Connected” again, and for at least two minutes. During this
 time it checks the new firmware, HeatNexus shows “Not reachable” for a while, and restart, new password, restore and reset
-are blocked. If something is wrong, the bridge returns to the previous firmware on its own after ten
-minutes at the latest.
+are blocked. If the new firmware crashes, or if after ten minutes the bridge can be reached neither on
+your home network nor through its own Wi-Fi, the previous firmware starts again on its own.
 
 ## Reset
 {: #reset}

@@ -54,15 +54,18 @@ So ersetzt du eine Bridge:
 
 1. [Verdrahte das neue Board](bridge). Die Buchse für das LON-Kabel muss genauso belegt sein wie an der alten Bridge, miss das
    nach. [Spiele die Firmware](firmware-und-wlan) auf,
-   richte das WLAN ein, melde dich auf der Seite der Bridge an und wähle das Board aus, falls sie danach fragt.
+   richte das WLAN ein, melde dich auf der Seite der Bridge an und wähle das Board aus, falls sie danach fragt. Lass das
+   USB-Kabel noch am Computer.
 2. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gelten
    danach WLAN und Passwort aus der Datei. Hast du seitdem das WLAN gewechselt, lass diesen Schritt aus.
+   Warte danach eine halbe Minute und zieh dann das USB-Kabel vom Computer ab.
 3. Zieh Netzteil und LON-Kabel der alten Bridge ab. Steck das LON-Kabel und danach das Netzteil an die neue. War der Sender
-   der alten eingeschaltet, beginnt die neue von selbst zu senden.
+   beim Sichern eingeschaltet, hört die neue zehn Minuten mit und sendet dann von selbst.
 4. Warte, bis der Sender läuft. Die alte Bridge bleibt ohne Strom. Die neue steht dann in Home Assistant unter
    *Einstellungen → Geräte & Dienste* als „LON-Bridge“ bei den entdeckten Geräten. Klicke auf *Hinzufügen* und gib ihr
    Passwort ein. HeatNexus erkennt den Kessel und stellt die vorhandene Anlage um. Geräte, Entitäten und Verlauf bleiben
-   erhalten.
+   erhalten. Hat der Router der neuen Bridge die Adresse der alten gegeben, fehlt sie bei den entdeckten Geräten. HeatNexus
+   verbindet sich dann von selbst oder fragt nach ihrem Passwort.
 
 Ohne Schritt 2 gilt das Passwort, das die Installation angezeigt hat, und der Sender ist aus. Schalte ihn nach dem
 Anschließen [wie beim ersten Mal](anschluss#sender-einschalten) ein.
@@ -76,7 +79,8 @@ dann von selbst weiter, wie nach einem Stromausfall.
 
 Lass die Bridge danach am Strom, bis in HeatNexus wieder „Verbunden“ steht, mindestens aber zwei Minuten. So lange prüft sie
 die neue Firmware, in HeatNexus steht zeitweise „Nicht erreichbar“, und Neustart, neues Passwort, Wiederherstellen und
-Zurücksetzen sind gesperrt. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
+Zurücksetzen sind gesperrt. Stürzt die neue Firmware ab oder ist die Bridge nach zehn Minuten weder im Heimnetz noch über ihr eigenes WLAN
+erreichbar, startet von selbst wieder die vorige.
 
 ## Zurücksetzen
 {: #zuruecksetzen}
