@@ -1,7 +1,5 @@
 """Wer Einträge der Meldungsliste löschen darf."""
 
-from types import SimpleNamespace
-
 import pytest
 
 from .conftest import requires_ha
@@ -22,6 +20,14 @@ async def _benutzer(hass, name, *, admin=False):
     return await hass.auth.async_create_user(name, group_ids=[gruppe])
 
 
+def _steuerung(hass, **optionen):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    eintrag = MockConfigEntry(domain="heatnexus", options=optionen)
+    eintrag.add_to_hass(hass)
+    return eintrag
+
+
 def _feld(gelesen: dict) -> dict | None:
     return next((f for f in gelesen["alle"] if f["kennung"] == FELD), None)
 
@@ -36,9 +42,11 @@ async def test_nur_gewaehlte_benutzer_loeschen(hass, speicher, bauen):
     anna, ben = await _benutzer(hass, "Anna"), await _benutzer(hass, "Ben")
     chef = await _benutzer(hass, "Chef", admin=True)
 
+    eintrag = _steuerung(hass)
+
     async def loeschen(kontext, **optionen) -> list:
         koordinator = _koordinator(speicher, _jetzt(), _roh(id=153, active=False))
-        koordinator.config_entry = SimpleNamespace(options=optionen, entry_id="e1")
+        hass.config_entries.async_update_entry(eintrag, options=optionen)
         sensor = bauen(koordinator)
         sensor.hass = hass
         sensor._context = kontext
@@ -61,7 +69,7 @@ async def test_auch_ein_einzelner_eintrag_ist_gesperrt(hass, speicher):
 
     ben = await _benutzer(hass, "Ben")
     koordinator = _koordinator(speicher, _roh(id=153, active=False))
-    koordinator.config_entry = SimpleNamespace(options={FELD: []}, entry_id="e1")
+    _steuerung(hass, **{FELD: []})
     sensor = _sensor(koordinator)
     sensor.hass, sensor._context = hass, Context(user_id=ben.id)
     with pytest.raises(WindhagerValueError):
@@ -101,6 +109,39 @@ async def test_ohne_waehlbare_benutzer_bleibt_die_einschraenkung(hass):
     uebernehmen(options, {}, {})
     uebernehmen(options, {}, {"a": "Anna"})
     assert options == {FELD: []}
+
+
+def test_eine_unveraenderte_auswahl_bleibt_gespeichert():
+    """Der Dialog übergibt immer alle Felder; ein gerade nicht wählbarer Benutzer ändert nichts."""
+    from custom_components.heatnexus.loeschrecht import uebernehmen
+
+    # Ben ist abgeschaltet: Anna allein ist nicht „alle“.
+    options = {FELD: ["a"]}
+    uebernehmen(options, {FELD: ["a"]}, {"a": "Anna"})
+    assert options == {FELD: ["a"]}
+    # Anna ist abgeschaltet und behält ihr Recht, auch wenn Ben dazukommt.
+    uebernehmen(options, {FELD: []}, {"b": "Ben", "c": "Cleo"})
+    assert options == {FELD: ["a"]}
+    uebernehmen(options, {FELD: ["b"]}, {"b": "Ben", "c": "Cleo"})
+    assert options == {FELD: ["b", "a"]}
+
+
+async def test_die_auswahl_gilt_fuer_jede_steuerung(hass):
+    """Auch das Aufheben der Einschränkung gilt überall."""
+    from custom_components.heatnexus.optionen_uebernehmen import gemeinsames_verteilen
+
+    erster = await _eintrag(hass, PLUS)
+    zweiter = _steuerung(hass)
+    gemeinsames_verteilen(hass, erster, {FELD: ["a"]})
+    assert zweiter.options[FELD] == ["a"]
+    gemeinsames_verteilen(hass, erster, {})
+    assert FELD not in zweiter.options
+
+
+def test_der_export_schwaerzt_die_benutzer():
+    from custom_components.heatnexus.diagnostics import ZU_SCHWAERZEN
+
+    assert FELD in ZU_SCHWAERZEN
 
 
 async def test_das_panel_kennt_die_sperre_des_benutzers(hass, monkeypatch):

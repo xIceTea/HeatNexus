@@ -293,8 +293,7 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
         _rechte_eintragen(benutzer, nutzdaten)
-        eintrag = hass.config_entries.async_get_entry(anlage.get("eintrag") or "")
-        if eintrag and not darf_loeschen(eintrag.options, benutzer):
+        if not darf_loeschen(hass, benutzer):
             nutzdaten["loeschen_gesperrt"] = True
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
