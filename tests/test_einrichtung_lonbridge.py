@@ -814,6 +814,16 @@ async def test_eine_bridge_die_immer_neu_startet_ist_ein_ausfall(hass, eintrag):
     assert [naechster(g) for g in ("lon_keine_antwort", "lon_sender_wartet")] == [False, True]
 
 
+async def test_mithoeren_beendet_keinen_ausfall(hass, eintrag):
+    """Auch nicht den, für den die Bridge keinen Grund nannte."""
+    from custom_components.heatnexus.exceptions import CannotConnect, mit_text
+
+    coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    coordinator._fehlschlaege, coordinator.last_update_success = 4, False
+    coordinator._ausfallgrund_merken(mit_text(CannotConnect, "lon_sender_wartet", anlage="x"))
+    assert coordinator._ist_ausfall()
+
+
 @pytest.mark.parametrize("danach", ["WAIT", "TIMEOUT"])
 async def test_ein_ausfall_gilt_bis_zum_ersten_gelungenen_abruf(hass, eintrag, bridge, danach):
     """Nach dem Einschalten hört die Bridge erst mit; die alten Werte kämen sonst kurz zurück."""
@@ -851,13 +861,14 @@ async def test_ohne_schreibweg_keine_auswertung_zur_automatik(hass, eintrag):
     nur_automatik = {"starts", "raeume", "naechte", "waermespeicher"}
     sammler = befund_holen(hass).sammler
 
-    def karten(messung=False):
-        staende = (s.stand(replace(s.kontext(), messung=messung)) for s in sammler.values())
+    def karten(**dazu):
+        staende = (s.stand(replace(s.kontext(), **dazu)) for s in sammler.values())
         return {b["art"] for s in staende for a in s["abschnitte"] for b in a["befunde"]}
 
     assert "heizgrenze" in karten() and not nur_automatik & karten()
     # Heizt der Kessel eine Anlage mit Automatik mit, bleibt deren Wirkung sichtbar.
     assert nur_automatik & karten(messung=True) == {"starts"}
+    assert nur_automatik & karten(versorgte_wirkung={"2027-01-01": {}}) == {"starts"}
     assert {"laufzeit", "energie", "heizgrenze"} <= arten and not nur_automatik & arten
     coordinator.client.nur_lesend = False
     assert nur_automatik <= {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}

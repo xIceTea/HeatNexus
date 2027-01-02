@@ -1070,8 +1070,8 @@ class Sammler:
         kontext = kontext or self.kontext()
         ergebnis = auswertung.anlage(self.archiv, kontext)
         entfaellt = ohne_automatik(self.coordinator)
-        if kontext.messung:
-            # Der Kessel heizt eine Anlage mit, an der die Automatik läuft und gemessen wird.
+        if kontext.messung or kontext.versorgte_wirkung:
+            # Der Kessel heizt eine Anlage mit, an der es die Automatik gibt.
             entfaellt -= {"starts"}
         for abschnitt in ergebnis["abschnitte"] if entfaellt else ():
             abschnitt["befunde"] = [b for b in abschnitt["befunde"] if b["art"] not in entfaellt]

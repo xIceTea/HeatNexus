@@ -232,7 +232,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         if neu != self.ausfallgrund and not self.last_update_success:
             # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
             self.hass.loop.call_soon(self.async_update_listeners)
-        if neu == LON_SENDER_WARTET and not self._neustart:
+        if neu == LON_SENDER_WARTET and self.last_update_success and not self._neustart:
             # Die Bridge ist nach einem Neustart zurück; was davor war, zählt einmal nicht mit.
             self._neustart = True
             self._fehlschlaege = 1
