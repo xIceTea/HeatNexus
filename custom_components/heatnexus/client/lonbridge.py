@@ -24,6 +24,7 @@ from .kern import WindhagerHttpClient
 from .lon_fehler import LON_KEINE_GERAETE, Abgewiesen, GeraetRuht, KeineAntwort, ausfallgrund
 from .lon_geraete import LonGeraeteMixin
 from .lon_leitung import Bridge
+from .lon_schreiben import LonSchreibenMixin
 from .lon_speicher import Antwortspeicher
 from .transport import wirksamer_port
 
@@ -59,8 +60,8 @@ class _Antwort:
         return json.dumps(self._daten).encode()
 
 
-class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
-    """Der Client einer Anlage hinter der LON-Bridge; er liest und schreibt nie."""
+class LonBridgeClient(LonSchreibenMixin, LonGeraeteMixin, WindhagerHttpClient):
+    """Der Client einer Anlage hinter der LON-Bridge; er liest und schreibt nur `3/58` (`lon_schreiben`)."""
 
     nur_lesend = True
 
@@ -98,10 +99,6 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         if self._seriennummer:
             return f"steuerung-{self._seriennummer}"
         return super().steuerung_kennung()
-
-    async def _schreiben_roh(self, oid, value, dazu: float | None = None):
-        """Ohne die Prüfungen davor ablehnen; sie läsen am Bus und nennten einen anderen Grund."""
-        raise mit_text(WindhagerWriteError, "lon_nur_lesen")
 
     # --- Die zwei Stellen des Transports ------------------------------------------------------
 
@@ -228,6 +225,10 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
                 for (praefix, ebene), plaetze in sorted(self._platz_fehlt.items())
             },
             "stumme_plaetze": len(self._platz_stumm),
+            "schreiben": {
+                "erlaubt": self.schreiben_erlaubt,
+                "protokoll": list(self.schreibprotokoll or ()),
+            },
         }
 
     async def _statische_adressen(self) -> set[str]:

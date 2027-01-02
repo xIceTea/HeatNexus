@@ -164,6 +164,7 @@ async def test_der_neue_eintrag_traegt_die_vorgaben_und_keine_abweichung(hass):
             "writable_advanced": False,
             "zeitwerte": False,
             "lon_grundumfang": True,
+            "lon_schreiben": False,
             "zusatzwerte": [],
             "kesselart": "auto",
             "kesselwert": "leistung",

@@ -948,3 +948,54 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
     await coordinator.async_refresh()
     assert coordinator.last_update_success and coordinator.ausfallgrund is None
     assert not [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]
+
+
+async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(hass, eintrag, bridge):
+    """Der Nutzer schreibt über die Entität; ein abweichender Wert kommt in die Reparaturen."""
+    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus.einstellungen_felder import steuerungsfelder, texte_laden
+
+    oid = "/1/15/0/3/58/0"
+    assert _client(eintrag).schreiben_erlaubt is False
+    optionen = dict(eintrag.options)
+    optionen["127.0.0.1"] = {**optionen.get("127.0.0.1", {}), "lon_schreiben": True}
+    hass.config_entries.async_update_entry(eintrag, options=optionen)
+    assert await hass.config_entries.async_reload(eintrag.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert _client(eintrag).schreiben_erlaubt is True
+    assert "lon_schreiben" in steuerungsfelder(
+        hass, eintrag, "127.0.0.1", await texte_laden(hass, "de")
+    )
+
+    (entitaet,) = [
+        e.entity_id
+        for e in er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
+        if e.domain == "number" and e.unique_id == "02a4c6e8000f-0-3-58-0"
+    ]
+
+    async def stellen(wert: float) -> None:
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": entitaet, "value": wert}, blocking=True
+        )
+
+    await stellen(-0.5)
+    assert bridge.bus.saetze[oid]["value"] == "-0.5"
+    bridge.bus.uebernimmt = False
+    with pytest.raises(HomeAssistantError) as fehler:
+        await stellen(1.5)
+    assert fehler.value.translation_key == "lon_zurueckgelesen"
+    (hinweis,) = [
+        i for i in ir.async_get(hass).issues.values() if "lon_zurueckgelesen" in i.issue_id
+    ]
+    assert hinweis.translation_placeholders == {
+        "anlage": "Haus",
+        "alt": "-0.5",
+        "soll": "1.5",
+        "ist": "-0.5",
+    }
+    bridge.bus.uebernimmt = True
+    await stellen(1.0)
+    assert not [i for i in ir.async_get(hass).issues.values() if "lon_zurueckgelesen" in i.issue_id]

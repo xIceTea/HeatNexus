@@ -88,6 +88,31 @@ def stoerung_melden(
     )
 
 
+def lon_zurueckgelesen(
+    hass, entry, host: str, label: str, oid: str, vorher: str, soll: str, zurueck: str | None
+) -> None:
+    """Nach dem Schreiben über die LON-Bridge: ein abweichender Wert wird gemeldet, ein gleicher löscht die Meldung."""
+    kennung = hinweis_kennung("lon_zurueckgelesen", f"{host}{oid}", entry.entry_id)
+    if zurueck == soll:
+        ir.async_delete_issue(hass, DOMAIN, kennung)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        kennung,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="lon_zurueckgelesen",
+        translation_placeholders={
+            "anlage": label or host,
+            "alt": vorher or "-",
+            "soll": soll,
+            "ist": zurueck or "-",
+        },
+        **eintragsbezug(hass, entry.entry_id),
+    )
+
+
 class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     """Fragt eine Anlage zyklisch ab."""
 

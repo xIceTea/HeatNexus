@@ -292,6 +292,7 @@
           "zeitwerte": "Create system clock and system date",
           "lon": "Read values from the LON bus",
           "lon_grundumfang": "Add basic values from the LON bus",
+          "lon_schreiben": "Write “Optimisation Correction” through the bridge",
           "modbus": "Read values via Modbus TCP",
           "modbus_laeuft": "Read values via Modbus TCP",
           "modbus_zugang": "Read values via Modbus TCP",
@@ -335,6 +336,7 @@
           "zeitwerte": "Time and date of the controller as entities. Without the tick, HeatNexus creates them disabled. Nothing changes for other time and date fields.",
           "lon": "On this controller, “Automatic” means: off. With “On”, HeatNexus also reads values that exist only on the LON bus, such as fan speed, lambda probe heating and pellet stock. On PuroWIN and Infinity this adds little, because HeatNexus already reads the same values there without the bus.",
           "lon_grundumfang": "Some systems report the pump, mixing valve and main boiler values only over the LON bus. HeatNexus then reads them there; otherwise they are missing in the diagram. “Read values from the LON bus” does not need to be switched on for this.",
+          "lon_schreiben": "For testing, HeatNexus writes only this value of the heating circuits, from −3.0 to +3.0 K, and then reads it back. All other values stay locked. Every write is listed with the old value in the diagnostics of the integration.",
           "modbus": "With “Automatic”, HeatNexus reads some of the values via Modbus TCP as soon as the server on the InfoWIN Touch is running. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_laeuft": "HeatNexus reads some of the values via Modbus TCP, port {port}. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_zugang": "With the stored login, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
@@ -400,6 +402,7 @@
           "zeitwerte": "Create system clock and system date",
           "lon": "Read values from the LON bus",
           "lon_grundumfang": "Add basic values from the LON bus",
+          "lon_schreiben": "Write “Optimisation Correction” through the bridge",
           "modbus": "Read values via Modbus TCP",
           "modbus_laeuft": "Read values via Modbus TCP",
           "modbus_zugang": "Read values via Modbus TCP",
@@ -443,6 +446,7 @@
           "zeitwerte": "Time and date of the controller as entities. Without the tick, HeatNexus creates them disabled. Nothing changes for other time and date fields.",
           "lon": "On this controller, “Automatic” means: on. With “On”, HeatNexus also reads values that exist only on the LON bus, such as fan speed, lambda probe heating and pellet stock. On PuroWIN and Infinity this adds little, because HeatNexus already reads the same values there without the bus.",
           "lon_grundumfang": "Some systems report the pump, mixing valve and main boiler values only over the LON bus. HeatNexus then reads them there; otherwise they are missing in the diagram. “Read values from the LON bus” does not need to be switched on for this.",
+          "lon_schreiben": "For testing, HeatNexus writes only this value of the heating circuits, from −3.0 to +3.0 K, and then reads it back. All other values stay locked. Every write is listed with the old value in the diagnostics of the integration.",
           "modbus": "With “Automatic”, HeatNexus reads some of the values via Modbus TCP as soon as the server on the InfoWIN Touch is running. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_laeuft": "HeatNexus reads some of the values via Modbus TCP, port {port}. This means each poll needs fewer requests via HTTP. In gentle mode, HeatNexus can therefore read the values more often. With “Off”, all values come via HTTP.",
           "modbus_zugang": "With the stored login, HeatNexus cannot read whether Modbus TCP is running on the InfoWIN Touch. All values come via HTTP.",
@@ -1448,6 +1452,10 @@
     "lon_fassung_fremd": {
       "title": "{anlage}: firmware of the LON bridge does not match HeatNexus",
       "description": "HeatNexus gets no new values from **{anlage}**.\n\nPlease update the firmware on the page of the LON bridge and HeatNexus in Home Assistant.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+    },
+    "lon_zurueckgelesen": {
+      "title": "{anlage}: correction value not applied",
+      "description": "Through the LON bridge, HeatNexus set “Optimisation Correction” to {soll} K. The heating circuit then reports {ist} K; the old value was {alt} K.\n\nHeatNexus does not write the value again. Check it on the control unit and set it back to {alt} K if needed. The log is in the diagnostics of the integration.\n\nThis message disappears once a write succeeds."
     }
   },
   "config_subentries": {
@@ -1768,6 +1776,9 @@
     },
     "lon_nur_lesen": {
       "message": "HeatNexus only reads through the LON bridge. Settings can be changed on the control unit of the system."
+    },
+    "lon_zurueckgelesen": {
+      "message": "After writing, the heating circuit reports a value other than {soll} K. HeatNexus does not write it again. Check the value on the control unit; the old value was {alt} K."
     },
     "lon_keine_antwort": {
       "message": "No response from the LON bridge {anlage}. Please check that it has power and is connected to Wi-Fi."

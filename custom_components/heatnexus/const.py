@@ -72,6 +72,8 @@ AUTOMATISCH = "automatisch"
 LON_AN = "an"
 LON_AUS = "aus"
 CONF_LON_GRUNDUMFANG = "lon_grundumfang"
+# Über die LON-Bridge genau einen Wert schreiben (`3/58`), für Tester; ab Werk aus.
+CONF_LON_SCHREIBEN = "lon_schreiben"
 # Werte mit Register über Modbus TCP lesen; nur am InfoWIN Touch ab 3.1.0. Gespeichert wird allein
 # „aus“: Ein Wahrheitswert stammt aus einer Beta, die ihn bei jedem Speichern schrieb, und gilt nicht.
 CONF_MODBUS = "modbus"

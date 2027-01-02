@@ -21,7 +21,9 @@ _GRENZEN = json.loads((_ORDNER / "lon_grenzen.json").read_text("utf-8"))
 
 DAP, EBUS = 0x0B, 0x0E
 DAP_LESEN, DAP_ANTWORT, DAP_FEHLT = 0x02, (0x01, 0x02), 0x04
-EBENEN, BESCHREIBUNG, WERT = 0x20, 0x21, 0x22
+EBENEN, BESCHREIBUNG, WERT, SCHREIBEN = 0x20, 0x21, 0x22, 0x23
+# Der einzige Wert, den die Bridge schreibt: `3/58` Behaglichkeit Korrekturwert, in Zehntel Kelvin.
+KORREKTUR, KORREKTUR_MAX = (3, 58), 30
 # Je Bereich acht Ebenen: 12 bis 19 sind die Ebenen 96 bis 159.
 EBENENBEREICHE = range(12, 20)
 JE_BEREICH = 8
@@ -119,6 +121,28 @@ def punkt_anfrage(lauf: int, gn: int, mn: int, fct: int, idx: int = 0) -> bytes:
 def wert_anfrage(lauf: int, gn: int, mn: int, fct: int, idx: int = 0, block: int = 0) -> bytes:
     """Einen Wert zu vier Byte oder einen Block einer Struktur lesen."""
     return _ebus(lauf, WERT, gn, 0x80 | mn, *_auswahl(fct, idx, 1, block))
+
+
+def korrektur_anfrage(lauf: int, fct: int, zehntel: int) -> bytes:
+    """`3/58` Behaglichkeit Korrekturwert eines Heizkreises schreiben, Wert in Zehntel Kelvin."""
+    if not -KORREKTUR_MAX <= zehntel <= KORREKTUR_MAX:
+        raise ValueError(f"correction out of range: {zehntel}")
+    gn, mn = KORREKTUR
+    return _ebus(lauf, SCHREIBEN, gn, 0x80 | mn, *_auswahl(fct, 0, 1), *struct.pack("<h", zehntel))
+
+
+def schreibt(apdu: bytes) -> bool:
+    """Ob ein Rahmen der einzige erlaubte Schreibbefehl ist; dieselbe Regel gilt in der Bridge."""
+    if len(apdu) != 11 or apdu[0] != EBUS or apdu[2:5] != bytes((0x06, SCHREIBEN, 6)):
+        return False
+    gn, mn = KORREKTUR
+    zehntel = struct.unpack("<h", apdu[9:])[0]
+    return (
+        apdu[5:7] == bytes((gn, 0x80 | mn))
+        and apdu[7] == 0
+        and apdu[8] & 0xC1 == 0x40
+        and abs(zehntel) <= KORREKTUR_MAX
+    )
 
 
 def ohne_laufnummer(apdu: bytes) -> bytes:
@@ -423,6 +447,9 @@ class Beschreibung(NamedTuple):
     type_id: int
     step_id: int
     unit_id: int
+    # Sicherheitsrelevant und „Schreiben prüfen“; beide schließen das Schreiben über die Bridge aus.
+    sicherheit: bool = False
+    pruefen: bool = False
 
 
 def beschreibung(daten: bytes) -> Beschreibung:
@@ -437,6 +464,8 @@ def beschreibung(daten: bytes) -> Beschreibung:
         type_id=d2 & 0x1F,
         step_id=d2 >> 6 | (d3 & 1) << 2,
         unit_id=d3 >> 1 & 0x3F,
+        sicherheit=bool(d1 & 0x20),
+        pruefen=bool(d1 & 0x40),
     )
 
 

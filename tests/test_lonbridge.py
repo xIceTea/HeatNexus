@@ -361,10 +361,17 @@ async def test_lebenszeichen(bruecke, monkeypatch):
     assert c.bridge._lebenszeichen is None
 
 
-# --- Nur lesen -----------------------------------------------------------------------------------
+# --- Nur lesen, bis auf einen Wert ----------------------------------------------------------------
+
+KORREKTUR = "/1/15/0/3/58/0"
+
+
+def _schreibbefehle(server) -> list[tuple[int, bytes]]:
+    return [(k, a) for k, a in server.bus.anfragen if a[:1] == b"\x0e" and a[3] == 0x23]
 
 
 async def test_jeder_schreibweg_wird_abgelehnt(bruecke):
+    """Ab Werk ist auch der Korrekturwert gesperrt."""
     from custom_components.heatnexus.exceptions import WindhagerWriteError
 
     server, client = bruecke
@@ -372,6 +379,7 @@ async def test_jeder_schreibweg_wird_abgelehnt(bruecke):
     await c.probe()
     vorher = len(server.bus.anfragen)
     wege = (
+        lambda: c.update(KORREKTUR, "0.5"),
         lambda: c.update("/1/15/0/3/50/0", "1"),
         lambda: c.write_object("/1/15/0/3/61/0", {"value": []}),
         # Ein Gesamtzähler und eine unbekannte Adresse nennen denselben Grund.
@@ -389,6 +397,113 @@ async def test_jeder_schreibweg_wird_abgelehnt(bruecke):
     with pytest.raises(WindhagerWriteError):
         await c.bridge.frage(60, bytes.fromhex("0B030AC8"))
     assert len(server.bus.anfragen) == vorher
+
+
+async def test_mit_schalter_schreibt_die_bridge_den_korrekturwert(bruecke):
+    server, client = bruecke
+    c = client()
+    c.schreiben_erlaubt = True
+    gemeldet = []
+    c.nach_zuruecklesen = lambda *werte: gemeldet.append(werte)
+    await c.probe()
+    alt = server.bus.saetze[KORREKTUR]["value"]
+    await c.update(KORREKTUR, "-0.5")
+    assert server.bus.saetze[KORREKTUR]["value"] == "-0.5"
+    assert [k for k, _ in _schreibbefehle(server)] == [15]
+    eintrag = c.schreibprotokoll[-1]
+    assert (eintrag["adresse"], eintrag["vorher"], eintrag["geschrieben"]) == (
+        "15/0/3/58/0",
+        alt,
+        "-0.5",
+    )
+    assert (eintrag["zurueckgelesen"], eintrag["gleich"]) == ("-0.5", True)
+    assert gemeldet == [(KORREKTUR, alt, "-0.5", "-0.5")]
+    schreiben = (await c.diagnose())["schreiben"]
+    assert schreiben["erlaubt"] is True
+    assert schreiben["protokoll"] == [eintrag]
+
+
+@pytest.mark.parametrize(
+    ("oid", "wert", "grund"),
+    [
+        ("/1/15/0/3/50/0", "1", "lon_nur_lesen"),
+        ("/1/15/0/3/58/1", "0.5", "lon_nur_lesen"),
+        ("/1/60/0/3/58/0", "0.5", "lon_nur_lesen"),
+        ("/1/99/0/3/58/0", "0.5", "lon_nur_lesen"),
+        (KORREKTUR, "3.1", "wert_ausserhalb"),
+        (KORREKTUR, "-3.5", "wert_ausserhalb"),
+        (KORREKTUR, "x", "wert_ausserhalb"),
+    ],
+)
+async def test_mit_schalter_bleibt_jeder_andere_wert_gesperrt(bruecke, oid, wert, grund):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    server, client = bruecke
+    c = client()
+    c.schreiben_erlaubt = True
+    await c.probe()
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update(oid, wert)
+    assert fehler.value.translation_key == grund
+    assert not _schreibbefehle(server)
+    with pytest.raises(WindhagerWriteError):
+        await c.write_object("/1/15/0/3/61/0", {"value": []})
+
+
+@pytest.mark.parametrize("merkmal", ["_sicherheit", "_pruefen", "writeProt"])
+async def test_meldet_das_geraet_einen_schutz_schreibt_heatnexus_nicht(bruecke, merkmal):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    server, client = bruecke
+    c = client()
+    c.schreiben_erlaubt = True
+    await c.probe()
+    server.bus.saetze[KORREKTUR][merkmal] = True
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update(KORREKTUR, "0.5")
+    assert fehler.value.translation_key == "lon_nur_lesen"
+    assert not _schreibbefehle(server)
+
+
+async def test_ein_abweichender_wert_wird_gemeldet_und_nicht_wiederholt(bruecke):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    server, client = bruecke
+    c = client()
+    c.schreiben_erlaubt = True
+    gemeldet = []
+    c.nach_zuruecklesen = lambda *werte: gemeldet.append(werte)
+    await c.probe()
+    server.bus.uebernimmt = False
+    alt = server.bus.saetze[KORREKTUR]["value"]
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update(KORREKTUR, "1.5")
+    assert fehler.value.translation_key == "lon_zurueckgelesen"
+    assert fehler.value.translation_placeholders == {"alt": alt, "soll": "1.5"}
+    assert len(_schreibbefehle(server)) == 1, "HeatNexus schreibt nicht ein zweites Mal"
+    assert gemeldet == [(KORREKTUR, alt, "1.5", alt)]
+    eintrag = c.schreibprotokoll[-1]
+    assert (eintrag["vorher"], eintrag["zurueckgelesen"], eintrag["gleich"]) == (alt, alt, False)
+
+
+async def test_ohne_quittung_steht_der_alte_wert_im_protokoll(bruecke):
+    from custom_components.heatnexus.exceptions import WindhagerWriteError
+
+    server, client = bruecke
+    c = client()
+    c.schreiben_erlaubt = True
+    await c.probe()
+    alt = server.bus.saetze[KORREKTUR]["value"]
+    server.stoerung = lambda knoten, apdu: "TIMEOUT" if apdu[3] == 0x23 else None
+    with pytest.raises(WindhagerWriteError) as fehler:
+        await c.update(KORREKTUR, "1.0")
+    assert fehler.value.translation_key == "schreiben_nicht_erreichbar"
+    eintrag = c.schreibprotokoll[-1]
+    assert (eintrag["vorher"], eintrag["geschrieben"], eintrag["zurueckgelesen"]) == (
+        alt,
+        "1.0",
+        None,
+    )
 
 
 async def test_pfade_ohne_gegenstueck_kosten_keine_anfrage(bruecke):

@@ -47,6 +47,7 @@ from .const import (
     CONF_LEVELS,
     CONF_LON,
     CONF_LON_GRUNDUMFANG,
+    CONF_LON_SCHREIBEN,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MODBUS,
@@ -582,6 +583,7 @@ def normalize_options(raw: Mapping[str, Any]) -> dict[str, Any]:
         CONF_WRITABLE_ADVANCED: bool(raw.get(CONF_WRITABLE_ADVANCED, False)),
         CONF_ZEITWERTE: bool(raw.get(CONF_ZEITWERTE, False)),
         CONF_LON_GRUNDUMFANG: bool(raw.get(CONF_LON_GRUNDUMFANG, True)),
+        CONF_LON_SCHREIBEN: bool(raw.get(CONF_LON_SCHREIBEN, False)),
         # Kennungen der abgeleiteten Werte, die eingeschaltet sein sollen.
         CONF_ZUSATZWERTE: [str(k) for k in raw.get(CONF_ZUSATZWERTE, [])][:200],
         CONF_KESSELART: kesselart if kesselart in KESSELARTEN else KESSELART_AUTO,
