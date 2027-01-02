@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
-from .client.lon_fehler import ENDGUELTIG, ausfallgrund
+from .client.lon_fehler import ENDGUELTIG, SCHNELL_NACHFRAGEN, ausfallgrund
 from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
@@ -127,6 +127,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._fehlschlaege = 0
         # Was die LON-Bridge beim letzten Fehlschlag als Ursache nannte.
         self.ausfallgrund: str | None = None
+        # Ein Ausfall, den die LON-Bridge begründet hat.
+        self._ausfall = False
         # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
         self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
@@ -189,12 +191,11 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         eine volle Runde Anfragen. Ist die Steuerung nur überlastet, hält der
         gleichbleibende Takt sie genau darin fest.
 
-        Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Bis der Ausfall
-        feststeht, folgt sie schneller, sonst stünden alte Werte minutenlang wie neue da. Danach
-        sieht der Nutzer im gewählten Takt, dass sein Handgriff geholfen hat.
+        Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Im gewählten Takt
+        sieht der Nutzer gleich, dass sein Handgriff geholfen hat. Schweigt die Bridge oder der Bus,
+        folgt die Frage schneller, bis der Ausfall feststeht; sonst stünden alte Werte lange wie neue da.
         """
-        offen = self._fehlschlaege < AUSFALL_NACH and self.ausfallgrund not in ENDGUELTIG
-        if self.ausfallgrund and offen:
+        if self.ausfallgrund in SCHNELL_NACHFRAGEN and not self._ausfall:
             return min(self._takt, NACHFRAGE_S)
         if not self._fehlschlaege or self.ausfallgrund:
             return self._takt
@@ -225,6 +226,13 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
             self.hass.loop.call_soon(self.async_update_listeners)
         self.ausfallgrund = neu
+
+    def _ist_ausfall(self) -> bool:
+        """Ob der Fehlschlag die Werte kostet; mit Bridge gilt das dann bis zum nächsten gelungenen Abruf."""
+        if self._fehlschlaege < AUSFALL_NACH and self.ausfallgrund not in ENDGUELTIG:
+            return self._ausfall
+        self._ausfall = self._ausfall or self.ausfallgrund is not None
+        return True
 
     def _stoerung_melden(self, fehler: BaseException) -> None:
         stoerung_melden(self.hass, self.config_entry, self.host, self.label, fehler)
@@ -395,9 +403,10 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
-                if self.ausfallgrund and not self.last_update_success and self.verbindung:
+                if self._ausfall and self.verbindung:
                     self.verbindung.ausfall_vorbei(self.client.messreihe)
                 self.ausfallgrund = None
+                self._ausfall = False
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
@@ -409,7 +418,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(
                 "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
-            if self._fehlschlaege >= AUSFALL_NACH:
+            if self._ist_ausfall():
                 self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
@@ -426,7 +435,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             self._fehlschlaege += 1
             self._ausfallgrund_merken(err)
             _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
-            if self._fehlschlaege >= AUSFALL_NACH or self.ausfallgrund in ENDGUELTIG:
+            if self._ist_ausfall():
                 self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err

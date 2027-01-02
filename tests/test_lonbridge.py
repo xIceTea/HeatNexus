@@ -671,6 +671,7 @@ async def test_eine_verlorene_antwort_ist_keine_luecke(bruecke, nummer):
 
 
 async def test_eine_stromlose_bridge_zaehlt_als_stoerung_der_verbindung(bruecke):
+    from custom_components.heatnexus.client.antwortzeit import IM_ABRUF
     from custom_components.heatnexus.exceptions import CannotConnect
 
     server, client = bruecke
@@ -679,10 +680,12 @@ async def test_eine_stromlose_bridge_zaehlt_als_stoerung_der_verbindung(bruecke)
     await c.bridge.schliessen()
     c.bridge._geschlossen = False
     await server.beenden()
-    fehler = c.request_errors
+    fehler, marke = c.request_errors, IM_ABRUF.set(True)
     with pytest.raises(CannotConnect):
         await c.fetch_all()
+    IM_ABRUF.reset(marke)
     assert c.request_errors == fehler + 1
+    assert c.messreihe.eintraege()[-1][1] is None
 
 
 async def test_das_einlesen_zaehlt_die_geraete_mit(bruecke, monkeypatch):

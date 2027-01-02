@@ -22,6 +22,10 @@ ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon
 LON_KEINE_ANTWORT = "lon_keine_antwort"
 LON_KEINE_GERAETE = "lon_keine_geraete"
 
+# Hier klärt eine schnelle Nachfrage etwas. Ein einzelnes stummes Gerät ruht dagegen erst einmal,
+# und nach einem Neustart hört die Bridge eine Minute lang nur mit.
+SCHNELL_NACHFRAGEN = {LON_KEINE_ANTWORT, "lon_bus_still"}
+
 
 class KeineAntwort(TimeoutError):
     """Der Knoten am Bus antwortet nicht; der letzte Wert bleibt stehen."""
