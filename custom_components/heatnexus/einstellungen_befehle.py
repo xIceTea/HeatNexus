@@ -32,7 +32,7 @@ from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
 from .client.lon_fehler import LON_FASSUNG_FREMD
 from .client.lonbridge import Abgewiesen, Bridge
-from .client.transport import anzeigeadresse, port_von
+from .client.transport import anzeigeadresse, hinter_bridge, port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
@@ -46,13 +46,11 @@ from .const import (
     CONF_LEVELS,
     CONF_SPRACHE,
     CONF_STOERUNG_ZURUECKSETZEN,
-    CONF_VERBINDUNG,
     CONF_WRITABLE_ADVANCED,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
     MAX_SYSTEMS,
-    VERBINDUNG_LON,
 )
 from .einstellungen_felder import (
     UMFAENGE,
@@ -119,14 +117,9 @@ class EingabeAbgelehnt(Exception):
         self.stelle = stelle
 
 
-def _ist_bridge(system: Mapping) -> bool:
-    """Ob HeatNexus diese Steuerung über eine LON-Bridge liest."""
-    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
-
-
 def _nur_lesbar(entry: ConfigEntry) -> bool:
     """Ob HeatNexus an keiner Steuerung des Eintrags etwas verstellen kann."""
-    return all(_ist_bridge(system) for system in systems(entry))
+    return all(hinter_bridge(system) for system in systems(entry))
 
 
 def _zustand(entry: ConfigEntry, host: str) -> str:
@@ -155,12 +148,12 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
-        "lon_bridge": _ist_bridge(system),
+        "lon_bridge": hinter_bridge(system),
         "kurz": kurzwerte_steuerung(entry, host, anzeigeadresse(host, port_von(system)), felder),
         "felder": [
             feld.angaben
             for kennung, feld in felder.items()
-            if not (_ist_bridge(system) and kennung in VERSTELLEN_JE_EINTRAG)
+            if not (hinter_bridge(system) and kennung in VERSTELLEN_JE_EINTRAG)
         ],
         **quellen_angaben(hass, entry, host),
     }
@@ -466,7 +459,7 @@ async def _lon_bridges(hass: HomeAssistant) -> dict[str, dict]:
         system[CONF_HOST]: _bridge_stand(hass, entry, system)
         for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
         for system in systems(entry)
-        if system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+        if hinter_bridge(system)
     }
     return dict(zip(fragen, await asyncio.gather(*fragen.values()), strict=True))
 

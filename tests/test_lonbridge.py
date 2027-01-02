@@ -128,6 +128,26 @@ async def test_knotensuche_bei_ausgeschaltetem_sender(bruecke):
     assert fehler.value.translation_key == "lon_sender_aus"
 
 
+async def test_sucht_die_bridge_schon_selbst_wartet_die_suche(bruecke, monkeypatch):
+    """Die Suche auf der Seite der Bridge dauert Sekunden; danach ist die eigene an der Reihe."""
+    from custom_components.heatnexus.client import lon_leitung
+
+    monkeypatch.setattr(lon_leitung, "BESETZT_PAUSE_S", 0)
+    server, client = bruecke
+    server.sender_an, server.sperrgrund = False, "BUSY"
+    befehl, suchen = server._befehl, []
+
+    def zaehlen(schreiber, art, teile):
+        if art == "SCAN":
+            suchen.append(1)
+            server.sender_an = len(suchen) == 3
+        befehl(schreiber, art, teile)
+
+    monkeypatch.setattr(server, "_befehl", zaehlen)
+    assert await client().bridge.suchen()
+    assert len(suchen) == 3
+
+
 async def test_schweigt_die_bridge_wird_neu_verbunden(bruecke, monkeypatch):
     from custom_components.heatnexus.client import lon_leitung
     from custom_components.heatnexus.client.gemeinsam import FEHLGESCHLAGEN
@@ -857,6 +877,19 @@ def test_jeder_grund_der_firmware_hat_einen_text():
     gruende = set(re.findall(r'(?:return|absagen\([^;]*) "([A-Z]+)"', text))
     assert gruende >= {"TXOFF", "WAIT", "SILENT", "TAKEN", "FAULT", "DENIED"}
     assert gruende - _ABSAGEN.keys() <= {"AUTH", "BUSY", "NACK", "TIMEOUT"}
+
+
+@pytest.mark.parametrize(
+    "datei", ["strings", "translations/de", "translations/en", "translations/nl"]
+)
+def test_jede_meldung_der_bridge_steht_in_beiden_dialogen(datei):
+    """Ohne Text zeigte der Dialog den nackten Schlüssel."""
+    from custom_components.heatnexus.client.lon_fehler import MELDUNGEN
+
+    ort = Path(__file__).parent.parent / f"custom_components/heatnexus/{datei}.json"
+    texte = json.loads(ort.read_text("utf-8"))
+    for dialog in ("config", "options"):
+        assert not MELDUNGEN - texte[dialog]["error"].keys(), dialog
 
 
 KESSELTEMPERATUR = "/1/60/0/0/7/0"

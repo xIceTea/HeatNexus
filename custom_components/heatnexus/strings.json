@@ -30,7 +30,7 @@
       "lon_sender_aus": "The transmitter of the LON bridge is off. Please open {adresse} in your browser and turn it on there.",
       "lon_sender_wartet": "The LON bridge is still listening before it sends. This takes ten minutes the first time and one minute after a restart. Please try again after that.",
       "lon_bus_still": "The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires.",
-      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the power supply of one of them and then its LON cable, and turn the transmitter of the other one on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
       "lon_bus_andere_rate": "The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values.",
       "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
       "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
@@ -511,11 +511,12 @@
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535.",
+      "lon_keine_antwort": "No response from the LON bridge {adresse}. Please check that it has power and is connected to the Wi-Fi.",
       "lon_passwort": "The password of the LON bridge is wrong. It is the same one you use to open the bridge page.",
       "lon_sender_aus": "The transmitter of the LON bridge is off. Please open {adresse} in your browser and turn it on there.",
       "lon_sender_wartet": "The LON bridge is still listening before it sends. This takes ten minutes the first time and one minute after a restart. Please try again after that.",
       "lon_bus_still": "The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires.",
-      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the power supply of one of them and then its LON cable, and turn the transmitter of the other one on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
       "lon_bus_andere_rate": "The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values.",
       "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
       "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
@@ -1242,7 +1243,7 @@
     },
     "lon_nummer_belegt": {
       "title": "{anlage}: LON bridge has a duplicate bus address",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nAnother device on the LON bus uses the same bus address. That is why the bridge switched its transmitter off. If two bridges are connected, unplug the LON cable of one and turn the transmitter of the other back on from its page. If you have only one, leave it off. Devices of the heating system stay connected.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nAnother device on the LON bus uses the same bus address. That is why the bridge switched its transmitter off. If two bridges are connected, unplug the power supply of one and then its LON cable, and turn the transmitter of the other back on from its page. If you have only one, leave it off. Devices of the heating system stay connected.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_sender_stoerung": {
       "title": "{anlage}: LON bridge transmitter fault",
@@ -1697,7 +1698,7 @@
       "message": "{anlage}: The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires."
     },
     "lon_nummer_belegt": {
-      "message": "{anlage}: Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again on the bridge page. If you only have one, leave it off. Devices of the heating system stay connected."
+      "message": "{anlage}: Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the power supply of one of them and then its LON cable, and turn the transmitter of the other one on again on its page. If you only have one, leave it off. Devices of the heating system stay connected."
     },
     "lon_bus_andere_rate": {
       "message": "{anlage}: The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values."

@@ -30,7 +30,7 @@
       "lon_sender_aus": "Der Sender der LON-Bridge ist ausgeschaltet. Bitte öffne {adresse} im Browser und schalte ihn dort ein.",
       "lon_sender_wartet": "Die LON-Bridge hört noch mit, bevor sie sendet. Beim ersten Mal dauert das zehn Minuten, nach einem Neustart eine Minute. Bitte versuche es danach noch einmal.",
       "lon_bus_still": "Die LON-Bridge empfängt nichts vom LON-Bus. Bitte prüfe, ob die Heizung eingeschaltet ist, und dann den Anschluss von A, B und Masse.",
-      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte das LON-Kabel der einen ab und schalte den Sender unter {adresse} wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.",
+      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte bei einer zuerst das Netzteil und dann das LON-Kabel ab und schalte den Sender der anderen unter {adresse} wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.",
       "lon_bus_andere_rate": "Der LON-Bus dieser Heizung läuft mit 78 kbit/s. Dort kann die LON-Bridge nur mithören, HeatNexus bekommt keine Werte.",
       "lon_sender_stoerung": "Der Sender der LON-Bridge hat sich nach einem Fehler abgeschaltet. Bitte zieh Netzteil und LON-Kabel der Bridge ab und prüfe die Verdrahtung. Danach lässt sich der Sender unter {adresse} wieder einschalten.",
       "lon_abgelehnt": "Die LON-Bridge hat die Anfrage abgelehnt. Bitte spiele unter {adresse} die neueste Firmware auf.",
@@ -511,11 +511,12 @@
       "unknown": "Unerwarteter Fehler. Einzelheiten stehen im Protokoll von Home Assistant.",
       "ungueltige_adresse": "Diese Adresse ist ungültig.",
       "ungueltiger_port": "Der Port muss zwischen 1 und 65535 liegen.",
+      "lon_keine_antwort": "Keine Antwort von der LON-Bridge {adresse}. Bitte prüfe, ob sie Strom hat und mit dem WLAN verbunden ist.",
       "lon_passwort": "Das Passwort der LON-Bridge stimmt nicht. Es ist dasselbe, mit dem du die Seite der Bridge öffnest.",
       "lon_sender_aus": "Der Sender der LON-Bridge ist ausgeschaltet. Bitte öffne {adresse} im Browser und schalte ihn dort ein.",
       "lon_sender_wartet": "Die LON-Bridge hört noch mit, bevor sie sendet. Beim ersten Mal dauert das zehn Minuten, nach einem Neustart eine Minute. Bitte versuche es danach noch einmal.",
       "lon_bus_still": "Die LON-Bridge empfängt nichts vom LON-Bus. Bitte prüfe, ob die Heizung eingeschaltet ist, und dann den Anschluss von A, B und Masse.",
-      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte das LON-Kabel der einen ab und schalte den Sender unter {adresse} wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.",
+      "lon_nummer_belegt": "Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte bei einer zuerst das Netzteil und dann das LON-Kabel ab und schalte den Sender der anderen unter {adresse} wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.",
       "lon_bus_andere_rate": "Der LON-Bus dieser Heizung läuft mit 78 kbit/s. Dort kann die LON-Bridge nur mithören, HeatNexus bekommt keine Werte.",
       "lon_sender_stoerung": "Der Sender der LON-Bridge hat sich nach einem Fehler abgeschaltet. Bitte zieh Netzteil und LON-Kabel der Bridge ab und prüfe die Verdrahtung. Danach lässt sich der Sender unter {adresse} wieder einschalten.",
       "lon_abgelehnt": "Die LON-Bridge hat die Anfrage abgelehnt. Bitte spiele unter {adresse} die neueste Firmware auf.",
@@ -1242,7 +1243,7 @@
     },
     "lon_nummer_belegt": {
       "title": "{anlage}: Busadresse der LON-Bridge doppelt vergeben",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nEin anderes Gerät am LON-Bus benutzt dieselbe Busadresse. Deshalb hat die Bridge ihren Sender abgeschaltet. Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender auf der Seite der anderen wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nEin anderes Gerät am LON-Bus benutzt dieselbe Busadresse. Deshalb hat die Bridge ihren Sender abgeschaltet. Sind zwei Bridges angeschlossen, zieh bei einer zuerst das Netzteil und dann das LON-Kabel ab und schalte den Sender auf der Seite der anderen wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_sender_stoerung": {
       "title": "{anlage}: Sender der LON-Bridge gestört",
@@ -1697,7 +1698,7 @@
       "message": "{anlage}: Die LON-Bridge empfängt nichts vom LON-Bus. Bitte prüfe, ob die Heizung eingeschaltet ist, und dann den Anschluss von A, B und Masse."
     },
     "lon_nummer_belegt": {
-      "message": "{anlage}: Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte das LON-Kabel der einen ab und schalte den Sender auf der Seite der Bridge wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen."
+      "message": "{anlage}: Ein anderes Gerät am LON-Bus benutzt dieselbe Busadresse wie die LON-Bridge. Sind zwei Bridges angeschlossen, zieh bitte bei einer zuerst das Netzteil und dann das LON-Kabel ab und schalte den Sender auf der Seite der anderen wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen."
     },
     "lon_bus_andere_rate": {
       "message": "{anlage}: Der LON-Bus dieser Heizung läuft mit 78 kbit/s. Dort kann die LON-Bridge nur mithören, HeatNexus bekommt keine Werte."

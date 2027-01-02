@@ -30,7 +30,7 @@ from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch, steuerung_name
 from .client.schreibsperre import KESSELKNOTEN
-from .client.transport import anzeigeadresse
+from .client.transport import anzeigeadresse, hinter_bridge
 from .const import (
     ABSCHNITT_PORT,
     ALL_LEVELS,
@@ -54,7 +54,6 @@ from .const import (
     CONF_MODULPUMPE,
     CONF_STROMTARIF,
     CONF_STROMTARIF_QUELLE,
-    CONF_VERBINDUNG,
     CONF_WP_STROMZAEHLER,
     CONF_WRITABLE_ADVANCED,
     CONF_ZEITWERTE,
@@ -82,7 +81,6 @@ from .const import (
     STANDARD_PORT,
     UEBERSTEUERUNG_DAUER_STANDARD,
     UPDATE_INTERVAL,
-    VERBINDUNG_LON,
     ZUSATZGRUPPEN,
 )
 from .exceptions import CannotConnect, InvalidAuth, NameUnbekannt
@@ -314,7 +312,7 @@ def zusammenfassung(
     struktur, info = system["struktur"], system["geraeteinfo"]
     touch = ist_touch(info)
     lage, modbus_port = system["modbus"]
-    ueber_bus = system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+    ueber_bus = hinter_bridge(system)
     kopf = [anzeigeadresse(system[CONF_HOST], system[CONF_PORT])]
     if ueber_bus:
         kopf.append("LON-Bridge")

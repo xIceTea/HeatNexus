@@ -567,6 +567,27 @@ async def test_eine_gefundene_bridge_fragt_nur_nach_dem_passwort(hass, bridge):
 
 
 @pytest.mark.parametrize(
+    ("name", "bekannt"),
+    [
+        ("heatnexus-lon-a1b2", True),
+        ("heatnexus-lon-a1b2.local", True),
+        ("heatnexus-lon-a1b2.fritz.box", True),
+        ("heatnexus-lon-c3d4.fritz.box", False),
+    ],
+)
+async def test_eine_bridge_unter_ihrem_namen_wird_nicht_noch_einmal_angeboten(
+    hass, bridge, name, bekannt
+):
+    """Der Router hängt dem Namen seine eigene Endung an."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    system = {"host": name, "port": bridge.port, "verbindung": "lon_bridge"}
+    MockConfigEntry(domain=DOMAIN, data={CONF_SYSTEMS: [system]}).add_to_hass(hass)
+    fund = await _melden(hass, bridge.port)
+    assert (fund.get("reason") == "already_configured") == bekannt
+
+
+@pytest.mark.parametrize(
     ("lage", "erwartet"),
     [("passwort", "lon_passwort"), ("TXOFF", "lon_sender_aus"), ("weg", "lon_keine_antwort")],
 )

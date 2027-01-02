@@ -19,6 +19,7 @@ from . import lon_apdu
 from .lon_fehler import (
     LON_FASSUNG_FREMD,
     LON_KEINE_ANTWORT,
+    LON_KEINE_BRIDGE,
     Abgewiesen,
     GeraetRuht,
     KeineAntwort,
@@ -32,6 +33,8 @@ ABSTAND_S = 0.25
 # Die Bridge wartet je Versuch eine Sekunde und versucht es zweimal; schweigt sie länger, ist sie weg.
 ANTWORT_S = 5
 SUCHE_S = 30
+# Sucht gerade jemand auf der Seite der Bridge, ist sie so lange beschäftigt; danach geht es weiter.
+BESETZT_VERSUCHE, BESETZT_PAUSE_S = 10, 3
 LEBENSZEICHEN_S = 30
 # Nach einem Fehlschlag gilt er so lange für alle wartenden Anfragen.
 NEUVERSUCH_S = 10
@@ -153,18 +156,28 @@ class Bridge:
         self._stumm.clear()
         async with self._sperre:
             await self._verbinden()
-            async with self._gespraech(SUCHE_S):
-                await self._senden("SCAN")
-                while (zeile := await self._zeile()) != "OK":
-                    art, *teile = zeile.split()
-                    if art == "ERR":
-                        raise absage(teile[0] if teile else "", self.host)
-                    if art == "N" and (knoten := _knoten(teile)):
-                        gefunden[knoten.neuron_id] = knoten
-                    if len(gefunden) > GERAETE_MAX:
-                        self._trennen()
-                        raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
-        return sorted(gefunden.values())
+            for _ in range(BESETZT_VERSUCHE):
+                if await self._suche(gefunden):
+                    return sorted(gefunden.values())
+                await asyncio.sleep(BESETZT_PAUSE_S)
+        raise absage("BUSY", self.host)
+
+    async def _suche(self, gefunden: dict[str, Knoten]) -> bool:
+        """Eine Suche; `False`, solange die Bridge noch mit einer anderen beschäftigt ist."""
+        async with self._gespraech(SUCHE_S):
+            await self._senden("SCAN")
+            while (zeile := await self._zeile()) != "OK":
+                art, *teile = zeile.split()
+                if art == "ERR" and teile == ["BUSY"]:
+                    return False
+                if art == "ERR":
+                    raise absage(teile[0] if teile else "", self.host)
+                if art == "N" and (knoten := _knoten(teile)):
+                    gefunden[knoten.neuron_id] = knoten
+                if len(gefunden) > GERAETE_MAX:
+                    self._trennen()
+                    raise mit_text(CannotConnect, LON_KEINE_BRIDGE, anlage=self.host)
+        return True
 
     async def schliessen(self) -> None:
         """Lebenszeichen beenden und die Verbindung trennen; wartende Anfragen verbinden nicht neu."""
@@ -252,7 +265,7 @@ class Bridge:
             self.fassung = begruessung[2] if _FIRMWARE.fullmatch(begruessung[2]) else None
             raise mit_text(CannotConnect, LON_FASSUNG_FREMD, anlage=self.host)
         if begruessung[:2] != ["HNLON", FASSUNG] or not re.fullmatch(r"[0-9a-fA-F]{32}", zufall):
-            raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
+            raise mit_text(CannotConnect, LON_KEINE_BRIDGE, anlage=self.host)
         self.fassung = begruessung[2] if _FIRMWARE.fullmatch(begruessung[2]) else None
         ausweis = hmac.new(self._passwort.encode(), bytes.fromhex(zufall), hashlib.sha256)
         async with self._gespraech(ANTWORT_S):
@@ -261,7 +274,7 @@ class Bridge:
         if antwort == "ERR AUTH":
             raise Abgewiesen
         if antwort != "OK":
-            raise mit_text(CannotConnect, "lon_keine_bridge", anlage=self.host)
+            raise mit_text(CannotConnect, LON_KEINE_BRIDGE, anlage=self.host)
 
     def _trennen(self) -> None:
         if self._schreiber:

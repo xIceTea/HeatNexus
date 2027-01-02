@@ -61,7 +61,7 @@ from .befund.pflege_entitaeten import dienst_anmelden as pflegedienste
 from .blueprints import async_install_blueprints
 from .client import WindhagerHttpClient
 from .client.lonbridge import LonBridgeClient
-from .client.transport import netzadresse, port_von
+from .client.transport import hinter_bridge, netzadresse, port_von
 from .climate import dienste_anmelden as klimadienste
 from .const import (
     AUTH_FEHLER_GRENZE,
@@ -73,7 +73,6 @@ from .const import (
     CONF_QUELLEN,
     CONF_STARTWERTE,
     CONF_UPDATE_INTERVAL,
-    CONF_VERBINDUNG,
     CONF_VORLAGEN,
     DISCOVERY_STORE_VERSION,
     DOMAIN,
@@ -84,7 +83,6 @@ from .const import (
     OHNE_STAND_FRIST,
     STARTWERTE_VORGABE,
     SUBEINTRAG_QUELLE,
-    VERBINDUNG_LON,
     VORABSTAND_FRIST,
 )
 from .coordinator import WindhagerDataUpdateCoordinator
@@ -337,7 +335,7 @@ def _zwischenspeicher_schluessel(system: dict, fingerprint: str, sprache: str) -
 
 def _client_bauen(system: dict, scope: dict) -> WindhagerHttpClient:
     """Den Client einer Anlage mit ihrem Umfang anlegen, über das Netzwerk oder die LON-Bridge."""
-    ueber_bus = system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+    ueber_bus = hinter_bridge(system)
     client = (
         partial(
             LonBridgeClient,

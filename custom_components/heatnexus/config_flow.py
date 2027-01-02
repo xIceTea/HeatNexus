@@ -43,9 +43,16 @@ from . import (
     steuerungen,
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
+from .client.lon_fehler import LON_KEINE_ANTWORT, MELDUNGEN
 from .client.lon_leitung import bridge_antwortet, bridge_port
 from .client.lonbridge import geraete_am_bus
-from .client.transport import anzeigeadresse, host_trennen, netzadresse, port_von
+from .client.transport import (
+    anzeigeadresse,
+    hinter_bridge,
+    host_trennen,
+    netzadresse,
+    port_von,
+)
 from .const import (
     ANLEITUNG_LON_BRIDGE,
     ANLEITUNG_PASSWORT,
@@ -177,29 +184,6 @@ class Anmeldung(NamedTuple):
         return {CONF_VERBINDUNG: self.verbindung, CONF_KNOTEN: self.struktur}
 
 
-def _ueber_bus(system: Mapping[str, Any]) -> bool:
-    """Ob diese Anlage hinter der LON-Bridge hängt."""
-    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
-
-
-# Diese Meldungen der Bridge stehen auch im Formular.
-_BRIDGE_FEHLER = frozenset(
-    {
-        "lon_sender_aus",
-        "lon_sender_wartet",
-        "lon_bus_still",
-        "lon_bus_andere_rate",
-        "lon_nummer_belegt",
-        "lon_sender_stoerung",
-        "lon_abgelehnt",
-        "lon_keine_bridge",
-        "lon_fassung_fremd",
-        "lon_keine_geraete",
-        "lon_keine_antwort",
-    }
-)
-
-
 async def _an_bridge_anmelden(
     hass: HomeAssistant, host: str, passwort: str, port: int
 ) -> Anmeldung:
@@ -214,7 +198,7 @@ async def _an_bridge_anmelden(
         fehler = "name_unbekannt"
     except CannotConnect as grund:
         schluessel = grund.translation_key or ""
-        fehler = schluessel if schluessel in _BRIDGE_FEHLER else "lon_keine_antwort"
+        fehler = schluessel if schluessel in MELDUNGEN else LON_KEINE_ANTWORT
     except Exception:
         _LOGGER.exception("Unerwarteter Fehler an der LON-Bridge %s", netzadresse(host, port))
         fehler = "unknown"
@@ -492,9 +476,13 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(name)
         self._abort_if_unique_id_configured()
         if any(
-            _ueber_bus(s)
+            hinter_bridge(s)
             and port_von(s) == port
-            and _host_schluessel(s[CONF_HOST]) in (host, name, f"{name}.local")
+            # Der Router hängt dem Namen seine eigene Endung an.
+            and (
+                (eigener := _host_schluessel(s[CONF_HOST])) == host
+                or eigener.partition(".")[0] == name
+            )
             for e in self._async_current_entries(include_ignore=False)
             for s in e.data.get(CONF_SYSTEMS, [])
         ):
@@ -522,7 +510,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 )
             ):
                 return umzug
-            errors["base"] = "lon_keine_antwort" if fehler == "cannot_connect" else fehler
+            errors["base"] = fehler
         return self.async_show_form(
             step_id="bridge",
             data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
@@ -553,7 +541,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         # Name und MAC kann jedes Gerät im Netz vorgeben. Der gespeicherte Zugang
         # geht erst an die neue Adresse, wenn der Nutzer den Umzug bestätigt.
         if any(
-            not _ueber_bus(s) and not _erreichbar(e, s[CONF_HOST])
+            not hinter_bridge(s) and not _erreichbar(e, s[CONF_HOST])
             for e in eintraege
             for s in e.data.get(CONF_SYSTEMS, [])
         ):
@@ -600,7 +588,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
         antworten: dict[tuple[str, str], tuple[list | None, str]] = {}
         for entry in eintraege:
             for system in entry.data.get(CONF_SYSTEMS, []):
-                if _ueber_bus(system) or _erreichbar(entry, system[CONF_HOST]):
+                if hinter_bridge(system) or _erreichbar(entry, system[CONF_HOST]):
                     continue
                 benutzer = system.get(CONF_USERNAME) or DEFAULT_USERNAME
                 zugang = (benutzer, system.get(CONF_PASSWORD, ""))
@@ -666,7 +654,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             for system in entry.data.get(CONF_SYSTEMS, []):
                 alt = system[CONF_HOST]
                 # Der Wechsel von der LON-Bridge auf das Netzwerk ist ein neuer Eintrag.
-                if _ueber_bus(system) != ueber_bus or not await _dieselbe_steuerung(
+                if hinter_bridge(system) != ueber_bus or not await _dieselbe_steuerung(
                     self.hass, entry, alt, struktur
                 ):
                     continue
@@ -802,7 +790,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="already_configured")
         self._funde_schliessen(
             {
-                netzadresse(s[CONF_HOST], s[CONF_PORT]) if _ueber_bus(s) else s[CONF_HOST]
+                netzadresse(s[CONF_HOST], s[CONF_PORT]) if hinter_bridge(s) else s[CONF_HOST]
                 for s in self._systeme
             }
         )
@@ -869,7 +857,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
                 port_von(system),
                 gespeichert,
                 _eigener_name(user_input),
-                ueber_bus=_ueber_bus(system),
+                ueber_bus=hinter_bridge(system),
             )
             fehler, benutzer = anmeldung.fehler, anmeldung.benutzer
             self._noch_offen()
@@ -921,7 +909,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             neu_host, port, fehler = adresse_lesen(user_input)
             adresse = _adresse_zur_meldung(user_input, neu_host, port)
             system = next((s for s in systeme if s[CONF_HOST] == alt), {})
-            if _ueber_bus(system):
+            if hinter_bridge(system):
                 port = bridge_port(port)
             gespeichert = system.get(CONF_USERNAME) or DEFAULT_USERNAME
             benutzer = _eigener_name(user_input) or gespeichert
@@ -1011,7 +999,7 @@ class WindhagerConfigFlow(_Abbrechbar, ConfigFlow, domain=DOMAIN):
             port,
             gespeichert,
             eigener,
-            ueber_bus=_ueber_bus(system),
+            ueber_bus=hinter_bridge(system),
         )
         fehler = anmeldung.fehler
         if not fehler and not await _gleiche_steuerung(

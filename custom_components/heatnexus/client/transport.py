@@ -23,6 +23,7 @@ from yarl import URL
 
 from ..const import (
     ANFRAGE_TIMEOUT,
+    CONF_VERBINDUNG,
     FETCH_CONCURRENCY,
     GATEWAY_FEHLER,
     LESE_TIMEOUT,
@@ -38,6 +39,7 @@ from ..const import (
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
     STANDARD_PORT,
+    VERBINDUNG_LON,
     VERBINDUNG_TIMEOUT,
 )
 from ..energy_pilot_lauf import FREI_WAEHREND
@@ -163,6 +165,11 @@ def anzeigeadresse(host: str, port: int | None) -> str:
 def port_von(system: Mapping[str, Any]) -> int:
     """Port einer gespeicherten Steuerung; ältere Einträge führen keinen und nutzen 80."""
     return wirksamer_port(str(system.get(CONF_HOST) or ""), system.get(CONF_PORT))
+
+
+def hinter_bridge(system: Mapping[str, Any]) -> bool:
+    """Ob HeatNexus diese Steuerung über eine LON-Bridge liest."""
+    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
 
 
 class TransportMixin:

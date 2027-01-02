@@ -23,6 +23,14 @@ _ABSAGEN = {
     "DENIED": "lon_abgelehnt",
 }
 
+# Antwortet unter der Adresse etwas anderes als eine Bridge, nennt das die Leitung.
+LON_KEINE_BRIDGE = "lon_keine_bridge"
+
+# Jede dieser Meldungen hat bei der Einrichtung einen eigenen Text.
+MELDUNGEN = frozenset(
+    {*_ABSAGEN.values(), LON_KEINE_ANTWORT, LON_KEINE_GERAETE, LON_KEINE_BRIDGE, LON_FASSUNG_FREMD}
+)
+
 # Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
 ENDGUELTIG = {
     "lon_sender_aus",
