@@ -49,7 +49,7 @@ Das brauchst du nur, wenn die Bridge nicht im Heimnetz ist. Sie öffnet dann ein
    Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
 2. Öffne im Browser ihren Namen mit `.local` am Ende, etwa `http://heatnexus-lon-1a2b.local`. Findet das Handy den
    Namen nicht, zeigen die Details dieses WLANs die Adresse unter „Router“ oder „Gateway“.
-3. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und klicke auf „Verbinden“. Klappt es nicht, nennt die
+3. Melde dich als `admin` mit dem Passwort der Bridge an. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und klicke auf „Verbinden“. Klappt es nicht, nennt die
    Seite den Grund.
 
 Ihr eigenes WLAN schließt die Bridge fünf Minuten nach der Verbindung.

@@ -38,13 +38,13 @@ Für Arbeiten an den Klemmen gelten die Hinweise zur [Sicherheit](anschluss#sich
 |---|---|
 | „Sender ausgeschaltet“ | Schalte ihn auf der Seite der Bridge ein, siehe [Sender einschalten](anschluss#sender-einschalten). |
 | „Sender startet“ | Warte ab. Beim ersten Mal hört die Bridge zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfe, ob die Heizung Strom hat. Sieh dann auf der Seite der Bridge unter „Board ändern“ nach, ob das richtige Board ausgewählt ist. Stellst du es um, schalte danach den Sender wieder ein. Liegt es daran nicht, prüfe den Anschluss von A, B und Masse. Ist auch der richtig, [frag nach](#nachfragen). |
-| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Prüfe den Anschluss von A, B und Masse. Ist er richtig, [frag nach](#nachfragen). |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfe, ob die Heizung Strom hat. Sieh dann auf der Seite der Bridge unter „Board ändern“ nach, ob das richtige Board ausgewählt ist. Stellst du es um, schalte danach den Sender wieder ein. Liegt es daran nicht, prüfe den Anschluss von A, B und Masse (GND). Ist auch der richtig, [frag nach](#nachfragen). |
+| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Prüfe den Anschluss von A, B und Masse (GND). Ist er richtig, [frag nach](#nachfragen). |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. Du kannst sie [entfernen](einstellungen#bridge-entfernen). |
 | „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. Hast du nur eine, lass den Sender ausgeschaltet und [frag nach](#nachfragen). Geräte der Heizung bleiben angeschlossen. |
-| „Fehler beim Senden“ | Zieh das Netzteil der Bridge und prüfe Verdrahtung und Baustein. Schalte den Sender danach [wie beim ersten Mal](anschluss#sender-einschalten) ein. |
+| „Fehler beim Senden“ | Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Stimmt sie, kann der RS-485-Baustein defekt sein. Schalte den Sender danach [wie beim ersten Mal](anschluss#sender-einschalten) ein. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
-| „Keine Geräte gefunden“ | Prüfe, ob die Heizung eingeschaltet ist, und wähle auf der Seite der Bridge „Suchen“. Findet sie wieder nichts, prüfe die Verdrahtung des Senders. Ist sie richtig, [frag nach](#nachfragen). |
+| „Keine Geräte gefunden“ | Prüfe, ob die Heizung eingeschaltet ist, und wähle auf der Seite der Bridge „Suchen“. Findet sie wieder nichts, zieh Netzteil und LON-Kabel ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, [frag nach](#nachfragen). |
 {: .faelle}
 
 ### Nachfragen

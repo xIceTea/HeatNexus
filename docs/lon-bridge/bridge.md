@@ -45,7 +45,10 @@ ungeeignet.
 Das LON-Kabel kommt über den Stecker an A, B und GND des RS-485-Bausteins. Das Ende am Kessel bleibt bis zum [Anschluss am
 Kessel](anschluss) frei.
 
-**Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern:
+### Verdrahtung messen
+{: #verdrahtung-messen}
+
+Miss nach dem Verdrahten noch einmal, ohne USB-Kabel und ohne Verbindung zum Kessel:
 
 - Durchgang haben nur 3V3 und VCC, GPIO 34 und RO, GPIO 25 und DI sowie GND, /RE und GND am Baustein.
 - Am LON-Kabel hat jede Ader nur mit ihrem eigenen Anschluss A, B oder GND Durchgang. Beschrifte die freien Enden danach.

@@ -54,7 +54,8 @@ sie nicht.
 ## Anschließen
 {: #anschliessen}
 
-Lege den Anschlussplan des Kessels, das [Netzteil](bridge#esp32-board) und Name und Passwort der Bridge bereit.
+Lege den Anschlussplan des Kessels, das beschriftete LON-Kabel, das [Netzteil](bridge#esp32-board) und Name und Passwort der
+Bridge bereit.
 
 1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
    - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.

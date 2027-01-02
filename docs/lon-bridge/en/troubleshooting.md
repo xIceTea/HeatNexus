@@ -38,13 +38,13 @@ For work on the terminals, see the notes on [safety](wiring#safety).
 |---|---|
 | “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
 | “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then check the wiring of A, B and ground. If it is correct, [ask](#ask). |
-| “Reception error” | The bridge only receives unreadable data. Check the wiring of A, B and ground. If it is correct, [ask](#ask). |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then check the wiring of A, B and ground (GND). If it is correct, [ask](#ask). |
+| “Reception error” | The bridge only receives unreadable data. Check the wiring of A, B and ground (GND). If it is correct, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
 | “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the LON cable of one of them. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If you only have one, leave the transmitter off and [ask](#ask). Devices of the heating system stay connected. |
-| “Transmission error” | Unplug the power supply of the bridge, then check the wiring and the module. After that, turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). |
+| “Transmission error” | Unplug the power supply and the LON cable of the bridge and [measure the wiring](bridge#measure-the-wiring). If it is correct, the RS-485 module may be faulty. After that, turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
-| “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, check the wiring of the transmitter. If that does not help, [ask](#ask). |
+| “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, unplug the power supply and the LON cable and [measure the wiring](bridge#measure-the-wiring). If it is correct, [ask](#ask). |
 {: .faelle}
 
 ### Ask for help

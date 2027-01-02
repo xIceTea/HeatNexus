@@ -54,7 +54,7 @@ German, and have not been tried out.
 ## Connect the bridge
 {: #connect}
 
-Have the wiring diagram of the boiler, the [power supply](bridge#esp32-board) and the name and password of the bridge ready.
+Have the wiring diagram of the boiler, the labelled LON cable, the [power supply](bridge#esp32-board) and the name and password of the bridge ready.
 
 1. Take the boiler out of operation as described in its operating manual and wait until the fire is out.
    - **PuroWIN:** select the service burnout (“Serviceausbrand”). This takes up to an hour.

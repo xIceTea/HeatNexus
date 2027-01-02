@@ -48,7 +48,7 @@ You only need this if the bridge is not in your home network. It then opens its 
    phone reports that there is no internet, stay connected.
 2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`. If your phone
    cannot find the name, the details of this Wi-Fi show the address as “Router” or “Gateway”.
-3. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. If it does not work, the page gives the
+3. Sign in as `admin` with the password of the bridge. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. If it does not work, the page gives the
    reason.
 
 The bridge closes its own Wi-Fi five minutes after connecting.

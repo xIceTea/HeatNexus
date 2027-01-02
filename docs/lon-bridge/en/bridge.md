@@ -45,7 +45,10 @@ in that case too.
 The LON cable goes through the plug to A, B and GND of the RS-485 module. Leave the end at the boiler free until you [connect it to
 the boiler](wiring).
 
-**Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free:
+### Measure the wiring
+{: #measure-the-wiring}
+
+Measure again after wiring, with the USB cable unplugged and no connection to the boiler:
 
 - Only these have continuity: 3V3 and VCC, GPIO 34 and RO, GPIO 25 and DI, and GND, /RE and GND on the module.
 - In the LON cable, each wire only has continuity with its own terminal A, B or GND. Label the free ends accordingly.

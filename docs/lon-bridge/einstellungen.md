@@ -52,8 +52,8 @@ Datei.
 
 So ersetzt du eine Bridge:
 
-1. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und
-   wähle das Board aus, falls sie danach fragt.
+1. [Verdrahte das neue Board](bridge) und miss es durch. [Spiele die Firmware](firmware-und-wlan) auf,
+   richte das WLAN ein, melde dich auf der Seite der Bridge an und wähle das Board aus, falls sie danach fragt.
 2. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gelten
    danach WLAN und Passwort aus der Datei. Hast du seitdem das WLAN gewechselt, lass diesen Schritt aus.
 3. Zieh Netzteil und LON-Kabel der alten Bridge ab. Steck das LON-Kabel und danach das Netzteil an die neue. War der Sender
