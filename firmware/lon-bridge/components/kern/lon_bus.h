@@ -29,7 +29,7 @@ typedef enum {
 
 typedef enum { LON_GESENDET, LON_LEITUNG_BELEGT, LON_SENDEFEHLER } lon_ausgang;
 
-typedef enum { LON_KEINS, LON_ANTWORT, LON_ZEIT_UM, LON_BESETZT, LON_GESPERRT, LON_SUCHE_FERTIG } lon_ergebnis;
+typedef enum { LON_KEINS, LON_ANTWORT, LON_ZEIT_UM, LON_BESETZT, LON_GESPERRT, LON_VERBOTEN, LON_SUCHE_FERTIG } lon_ergebnis;
 
 typedef struct {
     uint8_t neuron[6], programm[8];
@@ -108,7 +108,8 @@ bool lon_nur_lesend(const uint8_t *apdu, size_t n);
  * Er geht wie beim Hersteller als bestätigter Dienst hinaus; die Antwort ist eine Quittung ohne Daten. */
 bool lon_schreibt(const uint8_t *apdu, size_t n);
 
-/* Eine Anfrage oder die Knotensuche beginnen; LON_KEINS heißt angenommen. */
+/* Eine Anfrage oder die Knotensuche beginnen; LON_KEINS heißt angenommen.
+ * LON_VERBOTEN: weder Leseanfrage noch der erlaubte Schreibbefehl, oder kein Gerät hat diese Nummer. */
 lon_ergebnis bus_fragen(lon_bus *b, uint32_t jetzt, uint8_t knoten, const uint8_t *apdu, size_t n);
 lon_ergebnis bus_suchen(lon_bus *b, uint32_t jetzt);
 

@@ -27,6 +27,7 @@ from .lon_kern import (
     STILL,
     STOERUNG,
     SUCHE_FERTIG,
+    VERBOTEN,
     ZEIT_UM,
     Digest,
     Geraete,
@@ -543,14 +544,14 @@ def test_eine_anfrage_und_ihre_antwort(k):
      "7000", "6301", "500000", "0E000621040200000000"],
 )  # fmt: skip
 def test_nur_leseanfragen_gehen_hinaus(k, apdu):
-    assert k.fragen(KESSEL, bytes.fromhex(apdu)) == GESPERRT
+    assert k.fragen(KESSEL, bytes.fromhex(apdu)) == VERBOTEN
     k.warten(3000)
     assert k.geraete.rahmen == []
 
 
 @pytest.mark.parametrize("knoten", [0, 127, 200])
 def test_unzulaessige_knoten(k, knoten):
-    assert k.fragen(knoten, LEISTUNG) == GESPERRT
+    assert k.fragen(knoten, LEISTUNG) == VERBOTEN
 
 
 def test_ohne_antwort_zwei_versuche_mit_derselben_nummer(k):
@@ -876,6 +877,17 @@ def test_jeder_andere_schreibbefehl_bleibt_abgelehnt(k, apdu):
     k.daten(0, f"Q 7 {MODUL} {apdu}\n")
     assert k.gesagt[0][-1] == "E 7 DENIED"
     assert not k.geraete.rahmen
+
+
+def test_ohne_quittung_geht_derselbe_schreibbefehl_noch_einmal_hinaus(k):
+    """Dieselbe Nummer wie beim ersten Mal: So erkennt das Gerät die Wiederholung."""
+    _anmelden(k)
+    k.geraete.taub = {MODUL}
+    k.daten(0, f"Q 7 {MODUL} {KORREKTUR}FBFF\n")
+    k.b.t_ergebnis(k.p, k.zeit, k.warten())
+    assert k.gesagt[0][-1] == "E 7 TIMEOUT"
+    erster, zweiter = k.geraete.rahmen
+    assert erster == zweiter
 
 
 def test_eine_endlose_zeile_trennt(k):

@@ -28,7 +28,7 @@ from .lon_nachbildung import Bus, Nachbildung
 KERN = Path(__file__).parent.parent / "firmware" / "lon-bridge" / "components" / "kern"
 # Je veröffentlichter Firmware ein Ordner mit ihrem Kern und `lon_kern.c`: Bridges im Feld laufen damit weiter.
 VEROEFFENTLICHT = sorted((Path(__file__).parent / "daten" / "lon_firmware").glob("*.*.*"))
-KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, SUCHE_FERTIG = range(6)
+KEINS, ANTWORT, ZEIT_UM, BESETZT, GESPERRT, VERBOTEN, SUCHE_FERTIG = range(7)
 AUS, HOERT, STILL, SCHNELL, BELEGT, STOERUNG, FREI = range(7)
 GESENDET, LEITUNG_BELEGT, SENDEFEHLER = range(3)
 SCHRITT_MS = 10

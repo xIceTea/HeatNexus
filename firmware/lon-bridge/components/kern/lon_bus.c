@@ -221,7 +221,7 @@ lon_ergebnis bus_fragen(lon_bus *b, uint32_t jetzt, uint8_t knoten, const uint8_
 {
     bool schreibt = lon_schreibt(apdu, n);
     if (knoten == 0 || knoten >= LON_KNOTEN || !(schreibt || lon_nur_lesend(apdu, n))) {
-        return LON_GESPERRT;
+        return LON_VERBOTEN;
     }
     lon_ergebnis e = frei_fuer_auftrag(b, jetzt);
     if (e == LON_KEINS) {
