@@ -30,7 +30,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
-from .hinweise import hinweis_kennung
+from .hinweise import eintragsbezug, hinweis_kennung
 from .moduluhren import Uhrenpruefung
 from .protokoll import Protokollbudget
 from .schreibfolge import Schreibfolge
@@ -58,6 +58,7 @@ def stoerung_melden(hass, entry, host: str, label: str) -> None:
         severity=ir.IssueSeverity.ERROR,
         translation_key="nicht_erreichbar",
         translation_placeholders={"anlage": label or host},
+        **eintragsbezug(hass, entry.entry_id),
     )
 
 
@@ -105,9 +106,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._fehlschlaege = 0
         # Fehler im eigenen Code, die schon mit Ablauf im Protokoll stehen.
         self._gemeldete_fehler: set[tuple[str, str, int | None]] = set()
-        # Ob der Ausfall schon im Protokoll steht. Eine Anlage, die über Nacht
-        # weg ist, schriebe sonst je Abruf eine Zeile.
-        self._ausfall_gemeldet = False
         # Startet den Vollabzug, wenn sich der Aufbau der Anlage ändert; gesetzt beim Einbinden.
         self.bei_strukturaenderung: Callable[[], None] | None = None
         # Bewertet die Antwortzeiten nach jedem Abruf.
@@ -187,21 +185,6 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         self._gemeldete_fehler.add(merkmal)
         _LOGGER.log(stufe, satz, self.host, exc_info=True)
 
-    def _ausfall_protokollieren(self, satz: str, *args) -> None:
-        """Den Ausfall einmal deutlich melden, jede Wiederholung nur auf Debug."""
-        if self._ausfall_gemeldet:
-            _LOGGER.debug(satz, *args)
-            return
-        self._ausfall_gemeldet = True
-        _LOGGER.warning(satz, *args)
-
-    def _rueckkehr_protokollieren(self) -> None:
-        """Die Gegenzeile zum gemeldeten Ausfall – sonst bleibt er offen."""
-        if not self._ausfall_gemeldet:
-            return
-        self._ausfall_gemeldet = False
-        _LOGGER.info("Anlage %s antwortet wieder", self.host)
-
     def _hinweis_kennung(self, art: str) -> str:
         return hinweis_kennung(art, self.host, self.config_entry.entry_id)
 
@@ -228,6 +211,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             severity=ir.IssueSeverity.WARNING,
             translation_key="zirkulation_ohne_ein",
             translation_placeholders={"anlage": self.label or self.host},
+            **eintragsbezug(self.hass, self.config_entry.entry_id),
         )
 
     def _strukturaenderung_weitergeben(self) -> None:
@@ -374,16 +358,14 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
-                self._rueckkehr_protokollieren()
                 self._stoerung_zuruecknehmen()
                 self._zirkulation_pruefen(data)
                 return data
         except TimeoutError as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren(
-                "Zeitüberschreitung beim Abruf von %s (Versuch %d)",
-                self.host,
-                self._fehlschlaege,
+            # Ausfall und Rückkehr schreibt Home Assistant je einmal, sobald die Werte wegfallen.
+            _LOGGER.debug(
+                "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
             if self._fehlschlaege >= 3:
                 self._stoerung_melden()
@@ -400,7 +382,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             raise
         except (aiohttp.ClientError, OSError, WindhagerError) as err:
             self._fehlschlaege += 1
-            self._ausfall_protokollieren("Fehler beim Abruf von %s: %s", self.host, err)
+            _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
             if self._fehlschlaege >= 3:
                 self._stoerung_melden()
                 raise mit_text(
