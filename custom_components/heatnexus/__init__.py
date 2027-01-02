@@ -739,9 +739,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             hass, entry, registry, anlagen, (hub_name, version, begonnen), mem_cache
         )
     except BaseException as fehler:
-        if isinstance(fehler, asyncio.CancelledError):
-            _nach_abbruch_laden(hass, entry)
-        await _einrichtung_zuruecknehmen(hass, entry, anlagen)
+        try:
+            await _einrichtung_zuruecknehmen(hass, entry, anlagen)
+        finally:
+            # Erst jetzt: Solange das Aufräumen läuft, gilt der Eintrag noch nicht als gescheitert.
+            if isinstance(fehler, asyncio.CancelledError):
+                _nach_abbruch_laden(hass, entry)
         raise
     nachlesen = partial(_grunddaten_nachlesen, hass, entry, mem_cache)
     # Gemerkt, denn nach gescheitertem Entladen bricht Home Assistant sie beim Löschen nicht selbst ab.

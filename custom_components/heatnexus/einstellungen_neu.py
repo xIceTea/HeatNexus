@@ -82,14 +82,14 @@ def _liest_erstmals_ein(entry: ConfigEntry, daten: dict[str, Any]) -> bool:
 
 
 def einlesestand(entry: ConfigEntry) -> dict[str, int] | None:
-    """Das wievielte Gerät ein laufendes erstes Einlesen gerade liest; ohne diesen Stand `None`."""
+    """Das wievielte Gerät das erste Einlesen gerade liest; bei mehreren Steuerungen `None`."""
     daten = laufzeitdaten(entry) or {}
-    for host in sorted(daten.get("einlesen_offen", set()) & daten.get("ersteinlesen", set())):
-        if stand := getattr(
-            getattr(koordinator(entry, host), "client", None), "einlesen_geraet", None
-        ):
-            return {"n": stand[0], "gesamt": stand[1]}
-    return None
+    offen = daten.get("einlesen_offen", set()) & daten.get("ersteinlesen", set())
+    if len(offen) != 1:
+        return None
+    client = getattr(koordinator(entry, next(iter(offen))), "client", None)
+    stand = getattr(client, "einlesen_geraet", None)
+    return {"n": stand[0], "gesamt": stand[1]} if stand else None
 
 
 def erster_start(entry: ConfigEntry, verbunden: bool) -> str | None:

@@ -67,8 +67,15 @@ def _aus_alarmcode(
         code = alarmcode(coordinator, prefix)
         if code is None or code == archiv.alarmcodes.get(prefix, 0):
             continue
+        # Kessel und Wärmepumpe an einem Knoten melden dieselbe Störung, auch in verschiedenen Abrufen.
+        knoten = f"{prefix.rpartition('/')[0]}/"
+        bekannt = any(
+            alarmcode(coordinator, p) == archiv.alarmcodes.get(p) == code
+            for p in kessel
+            if p != prefix and p.startswith(knoten)
+        )
         archiv.alarmcodes[prefix] = code
-        if code:
+        if code and not bekannt:
             gefunden.append(aus_alarmcode(code, prefix, zeit))
     return gefunden
 

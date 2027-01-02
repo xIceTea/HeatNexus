@@ -2527,6 +2527,42 @@ def test_ein_logwin_ohne_startzaehler_zaehlt_seine_stoerungen():
     assert [e[2] for tag in archiv.meldungen.values() for e in tag] == [18]
 
 
+def test_der_alarmcode_des_logwin_steht_auch_ohne_entitaet_im_abruf():
+    """Nur ohne Störspeicher; sonst kommt die Störung von dort."""
+    from custom_components.heatnexus.befund import laufzeit
+
+    koordinator = _logwin_koordinator()
+    koordinator.client = SimpleNamespace(stoerspeicher_vorhanden=False)
+    (kessel,) = laufzeit.kessel_mit_alarmcode(koordinator)
+    assert f"{kessel}/2/0/0" in laufzeit.abruf(koordinator)
+    koordinator.client.stoerspeicher_vorhanden = True
+    assert f"{kessel}/2/0/0" not in laufzeit.abruf(koordinator)
+
+
+def test_eine_stoerung_an_kessel_und_waermepumpe_zaehlt_einmal():
+    """Beide hängen am selben Knoten; ihre Codes kommen nicht immer im selben Abruf."""
+    from datetime import datetime
+
+    from custom_components.heatnexus.befund import meldungszahl
+    from custom_components.heatnexus.befund.archiv import Archiv
+
+    koordinator = SimpleNamespace(client=SimpleNamespace(stoerspeicher_vorhanden=False), data={})
+    teile = ["/1/60/0", "/1/60/1", "/1/61/0"]
+    archiv = Archiv()
+    folge = (
+        {0: "18"},
+        {0: "18", 1: "18"},
+        {0: "18", 1: "18", 2: "18"},
+        {0: "0", 1: "0"},
+        {1: "18"},
+    )
+    for minute, codes in enumerate(folge):
+        koordinator.data["oids"] = {f"{teile[i]}/2/0/0": code for i, code in codes.items()}
+        meldungszahl.messen(koordinator, archiv, teile, datetime(2027, 1, 2, 8, minute))
+    gezaehlt = [(e[0], e[3]) for tag in archiv.meldungen.values() for e in tag]
+    assert len(gezaehlt) == 3, gezaehlt
+
+
 def test_ohne_waermeerzeuger_kein_kessel_mit_zaehler_bleibt_kessel():
     from custom_components.heatnexus.befund import laufzeit
 

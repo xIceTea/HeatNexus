@@ -69,6 +69,40 @@ async def _einrichten(hass, port: int):
     return fertig["result"]
 
 
+async def test_auch_nach_langem_aufraeumen_wird_das_laden_nachgeholt(hass, bridge, monkeypatch):
+    """Bis das Aufräumen fertig ist, gilt der Eintrag noch nicht als gescheitert."""
+    from custom_components import heatnexus
+
+    begonnen = asyncio.Event()
+    schritt = await _absenden(hass, bridge.port)
+    zuruecknehmen = heatnexus._einrichtung_zuruecknehmen
+
+    async def warten(*args, **kwargs):
+        begonnen.set()
+        await asyncio.Event().wait()
+
+    async def langsam(*args):
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
+        await asyncio.sleep(0)
+        await zuruecknehmen(*args)
+
+    monkeypatch.setattr(heatnexus, "_einrichtung_zuruecknehmen", langsam)
+    with patch("custom_components.heatnexus._anlagen_einbinden", warten):
+        absenden = asyncio.create_task(
+            hass.config_entries.flow.async_configure(schritt["flow_id"], {"label": "Haus"})
+        )
+        await begonnen.wait()
+        absenden.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await absenden
+    neu = hass.config_entries.async_entries(DOMAIN)[0]
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=10))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert neu.state is ConfigEntryState.LOADED
+    await hass.config_entries.async_unload(neu.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
 @pytest.mark.parametrize("abschnitt", ["_anlagen_vorbereiten", "_anlagen_einbinden"])
 async def test_ein_verlassener_dialog_laesst_keinen_fehler_zurueck(
     hass, bridge, hass_storage, abschnitt

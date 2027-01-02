@@ -199,6 +199,8 @@ def abruf(coordinator: Any) -> set[str]:
     for p in kessel_mit_startzaehler(coordinator):
         einstellungen = laufliste.der_baureihe(coordinator, p, "takt").get("einstellungen", ())
         adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
+    if getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
+        adressen |= {f"{p}{ALARMCODE}" for p in kessel_mit_alarmcode(coordinator)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
 

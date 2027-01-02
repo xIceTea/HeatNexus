@@ -180,6 +180,17 @@ async def test_das_einlesen_nennt_das_geraet_das_es_gerade_liest(hass, hass_ws_c
     assert (await _lesen(hass, hass_ws_client))["einlesen"] is None
 
 
+async def test_bei_zwei_steuerungen_nennt_das_einlesen_kein_geraet(hass, hass_ws_client):
+    """Die Zahlen sprängen sonst zurück, sobald die erste Steuerung fertig ist."""
+    beide = {HOST, ZWEITER}
+    eintrag, _ = await _erster_start(
+        hass, hass_ws_client, PLUS, TOUCH, einlesen_offen=beide, ersteinlesen=beide
+    )
+    for koordinator in eintrag.runtime_data["coordinators"].values():
+        koordinator.client.einlesen_geraet = (2, 5)
+    assert (await _lesen(hass, hass_ws_client))["einlesen"] is None
+
+
 async def test_ein_bestehender_eintrag_bekommt_keine_karte(hass, hass_ws_client):
     await _eintrag(hass, TOUCH)
     assert (await _lesen(hass, hass_ws_client))["erster_start"] is None

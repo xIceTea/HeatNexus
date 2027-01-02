@@ -184,11 +184,20 @@ async def test_ein_gescheiterter_abruf_nennt_den_grund_der_bridge(bruecke, grund
     assert fehler.value.translation_key == _ABSAGEN[grund]
 
 
-def test_ein_unbekannter_name_heisst_bridge_ohne_antwort():
+async def test_ein_unbekannter_name_heisst_bridge_ohne_antwort(bruecke, monkeypatch):
+    import socket
+
+    from custom_components.heatnexus.client import lon_leitung
     from custom_components.heatnexus.client.lon_leitung import ausfallgrund
     from custom_components.heatnexus.exceptions import CannotConnect, NameUnbekannt
 
-    assert ausfallgrund(NameUnbekannt()) == "lon_keine_antwort"
+    async def unbekannt(*args, **kwargs):
+        raise socket.gaierror(11001, "getaddrinfo failed")
+
+    monkeypatch.setattr(lon_leitung.asyncio, "open_connection", unbekannt)
+    with pytest.raises(NameUnbekannt) as fehler:
+        await bruecke[1]().fetch_all()
+    assert ausfallgrund(fehler.value) == "lon_keine_antwort"
     assert ausfallgrund(CannotConnect()) is ausfallgrund(TimeoutError()) is None
 
 
@@ -639,6 +648,41 @@ async def test_jede_fassung_wird_ohne_luecke_gelesen(bruecke, klasse, fehlt):
     assert anders == {}
     assert not c.erkennung_unvollstaendig
     assert max((kessel.count(bytes((0x0B, 0x02, n))) for n in fehlt), default=0) <= 1
+
+
+@pytest.mark.parametrize("nummer", [1, 8])
+async def test_eine_verlorene_antwort_ist_keine_luecke(bruecke, nummer):
+    """Ein Modulplatz schweigt einmal; sonst läse HeatNexus nach einer Minute alles noch einmal."""
+    server, client = bruecke
+    c = client()
+    await c.async_init_basic()
+    gefragt = []
+
+    def stoerung(knoten, apdu):
+        if knoten == 15 and apdu[0] == 0x0E and apdu[3] == 0x21 and not apdu[8] & 0x40:
+            gefragt.append(apdu)
+            return "TIMEOUT" if len(gefragt) == nummer else None
+        return None
+
+    server.stoerung = stoerung
+    await c.async_init()
+    assert len(gefragt) > nummer
+    assert not c.erkennung_unvollstaendig
+
+
+async def test_eine_stromlose_bridge_zaehlt_als_stoerung_der_verbindung(bruecke):
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    c = client()
+    await c.async_init_basic()
+    await c.bridge.schliessen()
+    c.bridge._geschlossen = False
+    await server.beenden()
+    fehler = c.request_errors
+    with pytest.raises(CannotConnect):
+        await c.fetch_all()
+    assert c.request_errors == fehler + 1
 
 
 async def test_das_einlesen_zaehlt_die_geraete_mit(bruecke, monkeypatch):

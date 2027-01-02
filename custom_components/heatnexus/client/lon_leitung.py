@@ -264,7 +264,8 @@ class Bridge:
                 begruessung = (await self._zeile()).split()
         except CannotConnect as fehler:
             if isinstance(fehler.__cause__, socket.gaierror):
-                raise NameUnbekannt from fehler
+                # Den Namen im Heimnetz meldet die Bridge selbst; ohne Strom kennt ihn niemand.
+                raise mit_text(NameUnbekannt, LON_KEINE_ANTWORT, anlage=self.host) from fehler
             raise
         zufall = begruessung[3] if len(begruessung) == 4 else ""
         if begruessung[:2] != ["HNLON", FASSUNG] or not re.fullmatch(r"[0-9a-fA-F]{32}", zufall):
@@ -315,9 +316,6 @@ def ausfallgrund(fehler: BaseException | None) -> str | None:
     """Warum über die Bridge keine Werte kommen; `None` bei einer Steuerung mit Netzanschluss."""
     if isinstance(fehler, KeineAntwort):
         return LON_KEINE_GERAETE
-    if isinstance(fehler, NameUnbekannt):
-        # Den Namen im Heimnetz meldet die Bridge selbst; ohne Strom kennt ihn niemand.
-        return LON_KEINE_ANTWORT
     schluessel = getattr(fehler, "translation_key", None)
     return schluessel if str(schluessel).startswith("lon_") else None
 

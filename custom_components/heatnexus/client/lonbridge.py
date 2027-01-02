@@ -257,7 +257,13 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         """
         begonnen = time.monotonic()
         self._letzter_lesefehler = None
-        await self.bridge.bereitstellen()
+        try:
+            await self.bridge.bereitstellen()
+        except CannotConnect:
+            self.request_count += 1
+            self.request_errors += 1
+            self.messreihe.fehler()
+            raise
         if budget:
             budget = max(1.0, budget - (time.monotonic() - begonnen))
         with self._speicher.abruf():
@@ -319,22 +325,26 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
             ab = int(suche.get("offset", ["0"])[0])
             plaetze = plaetze[ab : ab + MENU_PAGE_SIZE]
         gelesen: dict[int, bytes] = {}
-        saetze: list[dict] = []
-        stumm: KeineAntwort | None = None
-        for platz in plaetze:
-            try:
-                satz = await self._eintrag(praefix, knoten, fct, ebene, platz, gelesen)
-                saetze.append(_ohne_inhalt(satz))
-            except lon_apdu.NichtVorhanden:
-                saetze.append({})
-                self._platz_fehlt.setdefault((praefix, ebene), set()).add(platz)
-            except (lon_apdu.LonFehler, KeineAntwort) as fehler:
-                stumm = fehler if isinstance(fehler, KeineAntwort) else KeineAntwort(str(fehler))
-                saetze.append({})
-                self._platz_stumm.add(self._platzname(praefix, knoten, ebene, platz))
-        if stumm and not any(saetze):
-            raise stumm
-        return saetze
+        saetze: dict[int, dict] = {platz: {} for platz in plaetze}
+        stumm: dict[int, KeineAntwort] = {}
+        # Was schweigt, kommt am Ende noch einmal dran: Eine verlorene Antwort ist keine Lücke.
+        for durchlauf in range(2):
+            offen = list(stumm) if durchlauf else plaetze
+            stumm = {}
+            for platz in offen:
+                try:
+                    satz = await self._eintrag(praefix, knoten, fct, ebene, platz, gelesen)
+                    saetze[platz] = _ohne_inhalt(satz)
+                except lon_apdu.NichtVorhanden:
+                    self._platz_fehlt.setdefault((praefix, ebene), set()).add(platz)
+                except KeineAntwort as fehler:
+                    stumm[platz] = fehler
+                except lon_apdu.LonFehler as fehler:
+                    stumm[platz] = KeineAntwort(str(fehler))
+        self._platz_stumm |= {self._platzname(praefix, knoten, ebene, p) for p in stumm}
+        if stumm and not any(saetze.values()):
+            raise next(iter(stumm.values()))
+        return list(saetze.values())
 
     async def _eintrag(
         self, praefix: str, knoten: int, fct: int, ebene: int, platz: int, gelesen: dict[int, bytes]
