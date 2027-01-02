@@ -8,7 +8,7 @@ sprache: en
 
 # Settings and backup
 
-You open the bridge page in HeatNexus under *Settings*, card “LON bridge”. Sign in as `admin` with the bridge password. If you
+You open the bridge page in HeatNexus under *Settings*, card “LON bridge”. Sign in with the bridge password. If you
 no longer know it, see [Forgotten password](firmware-and-wi-fi#forgotten-password).
 
 | What | Where to change it | In Home Assistant backups |

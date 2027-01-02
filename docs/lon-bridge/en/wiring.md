@@ -10,8 +10,8 @@ sprache: en
 
 ## Safety
 
-- **There is mains voltage inside the boiler and the controller.** An electrician or your heating engineer does the wiring,
-  with the heating system and the bridge disconnected from power.
+- **There is mains voltage inside the boiler and the controller.** Before opening it, disconnect every
+  supply, secure it against being switched back on and check that it is dead. Unplug the power supply of the bridge as well.
 - **The bridge is connected to the bus of the controller.** A transmitter that hangs can block the bus and put the heating
   system into a fault. For this reason, do not turn it on for the first time during frost. With
   the ESP32 board, the transmitter can stay on afterwards.
@@ -80,8 +80,8 @@ Have the wiring diagram of the boiler, the labelled LON cable, the [power supply
 
 ## Turn the transmitter on
 
-1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
-   with its password.
+1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in with
+   its password.
 2. Once “LON bus detected” appears under “Heating system”, click “Turn on transmitter”. The bridge listens for another ten
    minutes before it transmits for the first time. The remaining time is shown under “Transmitter”.
 3. The open page then searches for devices. You are done when your boiler is shown next to “Heating system”.

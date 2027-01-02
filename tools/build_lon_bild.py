@@ -95,6 +95,8 @@ def aufnehmen(html: str) -> None:
                     color_scheme=schema,
                     locale=sprache,
                 )
+                # Ohne gemerkten Schlüssel zeigt die Seite nur die Anmeldung.
+                blatt.add_init_script("sessionStorage.setItem('schluessel', 'bild')")
                 blatt.route("**/*", antworten(html, stand))
                 blatt.goto("http://bridge.test/")
                 blatt.wait_for_selector("#heizung-ein:visible")

@@ -18,9 +18,9 @@ If the bridge is already connected to the boiler, unplug its power supply first 
 3. Start the installation. If the window asks about “Erase device”, tick the box.
 4. Under **Configure Wi-Fi**, choose your Wi-Fi, enter its password and click **Connect**. The Wi-Fi must use 2.4 GHz.
 5. Once the Wi-Fi is connected, click **Skip**. The window now shows the name and password of the bridge:
-   `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
+   `Connected to heatnexus-lon-1a2b, Password: …`<br>
    **Write both down.** You need them for the bridge page and for Home Assistant.
-6. **Visit Device** opens the bridge page. Sign in as `admin` with this password. If the page asks which board the bridge
+6. **Visit Device** opens the bridge page. Sign in with this password. If the page asks which board the bridge
    is, select it.
 7. Unplug the USB cable from the computer.
 
@@ -48,7 +48,7 @@ You only need this if the bridge is not in your home network. It then opens its 
    phone reports that there is no internet, stay connected.
 2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`. If your phone
    cannot find the name, the details of this Wi-Fi show the address as “Router” or “Gateway”.
-3. Sign in as `admin` with the password of the bridge. Under “Wi-Fi”, choose your network, enter its password and click “Connect”. If it does not work, the page gives the
-   reason.
+3. Sign in with the password of the bridge. Under “Wi-Fi”, choose your network, enter its password and click
+   “Connect”. If it does not work, the page gives the reason.
 
 The bridge closes its own Wi-Fi five minutes after connecting.

@@ -10,8 +10,8 @@ sprache: de
 
 ## Sicherheit
 
-- **Im Kessel und in der Regelung liegt Netzspannung.** Den Anschluss macht eine Elektrofachkraft oder der Heizungsbauer.
-  Heizung und Bridge sind dabei stromlos.
+- **Im Kessel und in der Regelung liegt Netzspannung.** Schalte vor dem Öffnen alle Zuleitungen ab,
+  sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Zieh auch das Netzteil der Bridge.
 - **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die Heizung auf Störung
   bringen. Schalte ihn deshalb nicht bei Frost zum ersten Mal ein.
   Am ESP32-Board kann er danach eingeschaltet bleiben.
@@ -82,8 +82,8 @@ Bridge bereit.
 
 ## Sender einschalten
 
-1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich als `admin` mit ihrem
-   Passwort an.
+1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich mit ihrem Passwort
+   an.
 2. Sobald unter „Heizung“ „LON-Bus erkannt“ steht, klicke auf „Sender einschalten“. Die Bridge hört noch zehn Minuten mit,
    bevor sie zum ersten Mal sendet. Die Restzeit steht unter „Sender“.
 3. Danach sucht die geöffnete Seite nach Geräten. Fertig ist es, wenn neben „Heizung“ dein Kessel steht.

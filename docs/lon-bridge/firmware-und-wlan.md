@@ -19,9 +19,9 @@ Hängt die Bridge schon am Kessel, zieh zuerst ihr Netzteil und dann das LON-Kab
 4. Unter **Configure Wi-Fi** wählst du dein WLAN, gibst dessen Passwort ein und klickst auf **Connect**. Es muss mit
    2,4 GHz laufen.
 5. Steht die Verbindung, klicke auf **Skip**. Das Fenster zeigt jetzt Name und Passwort der Bridge:
-   `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
+   `Connected to heatnexus-lon-1a2b, Password: …`<br>
    **Notiere beides.** Du brauchst es für die Seite der Bridge und für Home Assistant.
-6. **Visit Device** öffnet die Seite der Bridge. Melde dich als `admin` mit diesem Passwort an. Fragt die Seite, welches
+6. **Visit Device** öffnet die Seite der Bridge. Melde dich mit diesem Passwort an. Fragt die Seite, welches
    Board die Bridge ist, wähle es aus.
 7. Zieh das USB-Kabel vom Computer ab.
 
@@ -49,7 +49,7 @@ Das brauchst du nur, wenn die Bridge nicht im Heimnetz ist. Sie öffnet dann ein
    Meldet das Handy, dass es dort kein Internet gibt, bleib verbunden.
 2. Öffne im Browser ihren Namen mit `.local` am Ende, etwa `http://heatnexus-lon-1a2b.local`. Findet das Handy den
    Namen nicht, zeigen die Details dieses WLANs die Adresse unter „Router“ oder „Gateway“.
-3. Melde dich als `admin` mit dem Passwort der Bridge an. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und
+3. Melde dich mit dem Passwort der Bridge an. Wähle unter „WLAN“ dein Netz aus, gib dessen Passwort ein und
    klicke auf „Verbinden“. Klappt es nicht, nennt die Seite den Grund.
 
 Ihr eigenes WLAN schließt die Bridge fünf Minuten nach der Verbindung.

@@ -8,8 +8,8 @@ sprache: de
 
 # Einstellungen und Sicherung
 
-Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“. Melde dich als `admin`
-mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft [Passwort vergessen](firmware-und-wlan#passwort-vergessen).
+Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“. Melde dich mit dem
+Passwort der Bridge an. Kennst du es nicht mehr, hilft [Passwort vergessen](firmware-und-wlan#passwort-vergessen).
 
 | Was | Wo änderst du es | In Backups von Home Assistant |
 |---|---|---|

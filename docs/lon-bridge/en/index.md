@@ -55,7 +55,7 @@ Each of these points can end the project:
 - A computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data
 - HeatNexus is [downloaded](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md#installation) in Home Assistant. You
   add it in step 4
-- An appointment with your heating engineer or an electrician for the [wiring](wiring#safety)
+- A two-pole voltage tester for the [wiring](wiring#safety)
 
 ## Steps
 

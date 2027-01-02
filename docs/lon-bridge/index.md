@@ -55,7 +55,7 @@ Jeder dieser Punkte kann das Vorhaben beenden:
 - Am Kessel: eine Steckdose und WLAN mit 2,4 GHz
 - Ein Computer mit Chrome, Edge oder Firefox ab 151 und ein USB-Kabel, das auch Daten überträgt
 - HeatNexus ist in Home Assistant [heruntergeladen](../EINRICHTUNG#installation). Hinzugefügt wird es erst in Schritt 4
-- Ein Termin mit dem Heizungsbauer oder Elektriker für den [Anschluss](anschluss#sicherheit)
+- Ein zweipoliger Spannungsprüfer für den [Anschluss](anschluss#sicherheit)
 
 ## Ablauf
 
