@@ -23,13 +23,13 @@ Die Firmware ist für beide Boards dieselbe.
 | Bauteil | Anforderung |
 |---|---|
 | Board | ESP32 mit WROOM-32E und 4 MB Speicher, etwa das ESP32-DevKitC |
-| RS-485-Baustein | Für 3,3 V, mit festem Pegel bei ruhendem Bus (Fail-safe), DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
+| RS-485-Baustein | Für 3,3 V, mit festem Pegel bei ruhendem Bus (im Datenblatt des Transceivers „fail-safe“), DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
 | Kondensator | 1 µF, X7R, mindestens 16 V |
 | Widerstände | 1 kΩ und 22 kΩ |
 | Diode | 1N5817, der Ring zeigt zu DE |
 | Leitung zum Kessel | Schlauchleitung mit drei feindrähtigen Adern, kürzer als 30 cm. Windhager nennt für den LON-Bus 0,6 mm² |
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
-| Strom | Eigenes USB-Netzteil mit flachem Stecker ohne Schutzkontakt |
+| Strom | Eigenes USB-Netzteil ohne Schutzkontakt (Schutzklasse II, Zeichen mit zwei Quadraten ineinander) |
 
 Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie nimmt den Sender vom Bus, wenn das Board hängen
 bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen.
@@ -45,8 +45,12 @@ ungeeignet.
 Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt frei, bis die Fachkraft es
 [anschließt](anschluss).
 
-**Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern: Jede Leitung im Bild hat Durchgang, nur
-zwischen GPIO 26 und DE nicht, weil dort der Kondensator sitzt. Auch zwischen 3V3 und GND darf es keinen geben.
+**Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern:
+
+- Durchgang haben nur 3V3 und VCC, GPIO 34 und RO, GPIO 25 und DI sowie GND, /RE und GND am Baustein.
+- Keinen Durchgang gibt es zwischen 3V3 und GND, zwischen GPIO 26 und DE und zwischen DE (rote Messspitze) und GND.
+- Diode: Die Diodenprüfung zeigt mit der roten Messspitze an GND und der schwarzen an DE einen kleinen Wert um 0,2 V. Zeigt sie
+  ihn andersherum, ist die Diode verkehrt eingebaut.
 
 ## M5Stack Core2
 
@@ -57,7 +61,7 @@ Zeitabschaltung.
 vorschreibt. Mit Akku läuft die Bridge nach dem Ziehen des Netzteils weiter und kann weiter senden. Prüfe es vor dem Termin:
 Ziehe das USB-Kabel, dann darf die Seite der Bridge nicht mehr antworten.
 
-Mit dem Modul im Originalzustand kann die Bridge nur mithören. Lass den Sender dann ausgeschaltet, denn die Bridge
-erkennt den Umbau nicht von selbst. Wo A, B und GND am Modul liegen, ist hier noch nicht beschrieben. Zum Abfragen muss am
-SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19
-verbunden sein. Der Bildschirm zeigt nichts von der Bridge an.
+Mit dem Modul im Originalzustand kann die Bridge nur mithören, und in Home Assistant kommen keine Werte an. Lass den Sender
+dann ausgeschaltet, denn die Bridge erkennt den Umbau nicht von selbst. Wo A, B und GND am Modul liegen, ist hier noch nicht
+beschrieben. Zum Abfragen muss am SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19 verbunden sein. Der Bildschirm
+zeigt nichts von der Bridge an.

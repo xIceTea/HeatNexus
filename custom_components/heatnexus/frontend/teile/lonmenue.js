@@ -177,8 +177,10 @@ export const LonMenueMixin = (Basis) =>
       }
       const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
       const name = roh("div", "es-name", steuerung.name);
-      if (FEHLERSUCHE.includes(lageJetzt)) {
-        if (lageJetzt !== WEG) {
+      if (FEHLERSUCHE.includes(lageJetzt)) {        if (lageJetzt === WEG) {
+          // Nach einem Wechsel des Routers hat die Bridge oft nur eine neue Adresse.
+          unter.push(this._lonAdresstaste(steuerung, "es-lonseite", "adresse"));
+        } else {
           const seite = this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung), `${steuerung.adresse}|seite`);
           seite.setAttribute("aria-label", `${steuerung.name}: ${seite.textContent}`);
           unter.push(seite);
@@ -186,17 +188,17 @@ export const LonMenueMixin = (Basis) =>
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), steuerung.adresse, lageJetzt !== SENDER.rate);
       }
-      if (lageJetzt === SENDER.password) return this._esZeile(name, unter, this._lonPassworttaste(steuerung));
+      if (lageJetzt === SENDER.password) return this._esZeile(name, unter, this._lonAdresstaste(steuerung, "dialog-taste es-taste akzent"));
       return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), steuerung.adresse, lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
     }
 
-    /** Dieselbe Taste wie unter „Verbindung“, mit der Kennung der Zeile für den Fokus. */
-    _lonPassworttaste(steuerung) {
+    /** Dieselbe Taste wie unter „Verbindung“, mit eigenem Aussehen und der Kennung der Zeile für den Fokus. */
+    _lonAdresstaste(steuerung, aussehen, feld = "") {
       const { entry_id: eintrag, steuerungen } = this._es.eintraege.find((e) => e.steuerungen.includes(steuerung));
       const stelle = steuerungen.indexOf(steuerung);
       const taste = this._esAdresstaste(eintrag, stelle, steuerung);
-      taste.classList.add("akzent");
-      taste.dataset.feld = `lon|${steuerung.adresse}`;
+      taste.className = aussehen;
+      taste.dataset.feld = `lon|${steuerung.adresse}${feld && `|${feld}`}`;
       return taste;
     }
 

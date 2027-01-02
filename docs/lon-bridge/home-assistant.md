@@ -27,5 +27,5 @@ Ersatzgerät fragt danach. Ändert sich WLAN oder Passwort, lege eine neue Siche
 
 ## Die Bridge erscheint nicht
 
-Füge die Integration HeatNexus von Hand hinzu. Als IP-Adresse gilt die Adresse der
-Bridge. Sie steht im Router unter `heatnexus-lon-…`. Als Passwort gilt das Passwort der Bridge.
+Füge die Integration HeatNexus von Hand hinzu. Als IP-Adresse gilt die Adresse der Bridge. Sie steht im Router unter
+`heatnexus-lon-…`. Als Passwort gilt das Passwort der Bridge.

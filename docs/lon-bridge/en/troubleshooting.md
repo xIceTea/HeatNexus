@@ -8,10 +8,9 @@ sprache: en
 
 # Troubleshooting
 
-> **Does the heating system report a fault?** Unplug the power supply of the bridge. If an M5Stack Core2 keeps running on its
-> battery, hold its left button until it turns off. Then follow the operating manual of
-> the boiler. Do not cut its power while it is burning. If the fault remains, the qualified person has to take the bridge
-> off the bus.
+> **Does the heating system report a fault?** Unplug the power supply of the bridge. If an M5Stack Core2 keeps running on
+> its battery, hold its left button until it turns off. Then follow the operating manual of the boiler. Do not cut its power
+> while it is burning. If the fault remains, the qualified person has to take the bridge off the bus.
 
 ## Installation and Wi-Fi
 
@@ -52,9 +51,8 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 ### Ask for help
 {: #ask}
 
-Write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) which boiler you have and what the bridge shows.
-Attach the file from “Download diagnostics” on the
-bridge page. It contains no passwords or serial numbers.
+Write in the [discussions](https://github.com/xIceTea/HeatNexus/discussions) which boiler you have and what the bridge
+shows. Attach the file from “Download diagnostics” on the bridge page. It contains no passwords or serial numbers.
 
 ## In Home Assistant
 

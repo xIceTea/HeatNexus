@@ -33,10 +33,9 @@ The first row that matches your boiler applies.
 | SilvaWIN, JetWIN | LON bridge, with fewer values |
 | Newer BioWIN 2, LogWIN 2, DuoWIN 2 | Control unit with a network connection, because they have no LON bus |
 
-The wiring diagram shows whether your boiler has a LON bus: it contains terminals for LON+ and LON− or LON A and LON B.
-Ask Windhager or your heating engineer for it before you start building. These pages list the [terminals](wiring#terminals) only
-for PuroWIN, BioWIN 2 and FireWIN
-so far.
+The wiring diagram shows whether your boiler has a LON bus: it contains terminals for LON+ and LON− or LON A and LON B. Ask
+Windhager or your heating engineer for it before you start building. These pages list the [terminals](wiring#terminals) only
+for PuroWIN, BioWIN 2 and FireWIN so far.
 
 ## Before you build
 {: #before-you-build}

@@ -35,8 +35,7 @@ Es gilt die erste Zeile, die auf deinen Kessel zutrifft.
 
 Ob dein Kessel einen LON-Bus hat, zeigt sein Anschlussplan: Dort sind Klemmen mit LON+ und LON− oder LON A und LON B
 eingezeichnet. Frag vor dem Bau Windhager oder den Heizungsbauer danach. Auf diesen Seiten stehen die
-[Klemmen](anschluss#klemmen) bisher nur für PuroWIN,
-BioWIN 2 und FireWIN.
+[Klemmen](anschluss#klemmen) bisher nur für PuroWIN, BioWIN 2 und FireWIN.
 
 ## Vor dem Bau klären
 {: #vor-dem-bau}

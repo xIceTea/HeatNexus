@@ -17,7 +17,7 @@ Keep the board disconnected from the heating system.
    disappears.
 3. Start the installation. If the window asks about “Erase device”, tick the box.
 4. Under **Configure Wi-Fi**, choose your Wi-Fi, enter its password and click **Connect**. The Wi-Fi must use 2.4 GHz.
-5. Click **Skip**. The window now shows the name and password of the bridge:
+5. Once the Wi-Fi is connected, click **Skip**. The window now shows the name and password of the bridge:
    `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
    **Write both down.** You need them for the bridge page and for Home Assistant.
 6. **Visit Device** opens the bridge page. Sign in as `admin` with this password. If the page asks which board the bridge
@@ -38,9 +38,8 @@ The bridge shows its password again via USB. You do not have to install the firm
 3. The window shows the password in the line that starts with `Connected to`. If it asks about the Wi-Fi first, click
    **Skip** or **Back**.
 4. Write it down and unplug the USB cable. If the bridge was connected to the boiler, have it [connected](wiring#connect)
-   again. If the
-   transmitter was turned on, it starts again on its own, sometimes as soon as it receives something. Stay with it until the
-   heating system runs without a fault.
+   again. If the transmitter was turned on, it starts again on its own, sometimes as soon as it receives something. Stay
+   with it until the heating system runs without a fault.
 
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}

@@ -69,6 +69,7 @@ def faelle() -> list[str]:
         "Neuaufbau: der Fokus bleibt auf dem Verweis",
         "Nach dem Speichern: die Karte folgt dem Zustand weiter",
         "Seitenwechsel: der alte Stand bleibt zu sehen und wird neu geholt",
+        "Nicht erreichbar: die neue Adresse lässt sich gleich eintragen",
         "Vorlesen: jeder Verweis nennt seine Bridge",
         "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt",
         "Gleicher Stand: die Zeilen bleiben stehen, der Fokus auch",

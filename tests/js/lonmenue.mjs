@@ -114,6 +114,8 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const gut = await seite({ bridge: true, fehler: true });
   const weg = await seite({ bridge: true, fehler: true, zustand: "nicht_verbunden" });
   pruefen(!weg.ziele().some((z) => z.startsWith("http://")) && weg.ziele().filter((z) => z.includes("fehlersuche")).length === 1, "Nicht erreichbar: kein Weg zur toten Seite", weg.ziele());
+  const adresse = weg.karte().querySelectorAll("button").find((k) => k.textContent === "Adresse oder Passwort ändern");
+  pruefen(adresse && !adresse.classList.contains("akzent"), "Nicht erreichbar: die neue Adresse lässt sich gleich eintragen", weg.text());
   pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
 }
 {

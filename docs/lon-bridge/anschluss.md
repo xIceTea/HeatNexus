@@ -14,13 +14,12 @@ Die Bridge schließt eine Fachkraft an. Danach schaltest du den Sender ein und b
 
 - **Im Kessel und in der Regelung liegt Netzspannung.** Arbeiten dort gehören in die Hand einer
   Elektrofachkraft oder des Heizungsbauers. Heizung und Bridge sind beim Anschließen stromlos.
-- **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die
-  Heizung auf Störung bringen. Schalte den Sender das erste Mal nur ein, wenn du danebenstehst, und nicht an einem
-  Frosttag. Läuft die Heizung damit normal, darf er am ESP32-Board eingeschaltet
-  bleiben.
-- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder
-  aus, bevor du gehst. Ist das COMMU-Modul nicht umgebaut, lass den Sender aus.
-  Beim Core2 muss der [Boden mit dem Akku](bridge#m5stack-core2) ab sein, sonst läuft die Bridge ohne Netzteil weiter.
+- **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die Heizung auf Störung
+  bringen. Schalte den Sender das erste Mal nur ein, wenn du danebenstehst, und nicht an einem Frosttag. Läuft die Heizung
+  damit normal, darf er am ESP32-Board eingeschaltet bleiben.
+- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder aus,
+  bevor du gehst. Ist das COMMU-Modul nicht umgebaut, lass den Sender aus. Beim Core2 muss der [Boden mit dem
+  Akku](bridge#m5stack-core2) ab sein, sonst läuft die Bridge ohne Netzteil weiter.
 - **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge. Geh dann
   nach der Bedienungsanleitung des Kessels vor. Schalte ihn nicht stromlos, solange er brennt. Bleibt die Störung, muss
   die Fachkraft die Bridge vom Bus nehmen.
@@ -53,10 +52,9 @@ Anschlussplan frag den Heizungsbauer, statt zu probieren.
 Für alle anderen Kessel fehlen die Klemmen hier noch. Die Angaben stammen aus den Montageanleitungen, ausprobiert sind
 sie nicht.
 
-- **LogWIN Klassik:** Der
-  [Anschlussplan](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
-  zeigt
-  für LON nur Stecker und keine freie Klemme.
+- **LogWIN Klassik:** Der [Anschlussplan auf
+  Französisch](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
+  zeigt für LON nur Stecker und keine freie Klemme.
 - **ModA und ModB:** Diese Klemmen führen Modbus. Dort wird die Bridge nicht angeschlossen, auch wenn der Block gleich
   heißt.
 - **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Laut Windhager muss er heraus, sobald an den
@@ -71,8 +69,7 @@ Diese Schritte macht die Fachkraft.
 1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
    - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.
    - **LogWIN und andere Kessel für Scheitholz:** Nicht mehr nachlegen und erst ausschalten, wenn „Standby“ angezeigt wird.
-   Beim LogWIN
-     bleibt das Gebläse sonst sofort stehen, und der Kessel kann Schaden nehmen, siehe seine
+     Beim LogWIN bleibt das Gebläse sonst sofort stehen, und der Kessel kann Schaden nehmen, siehe seine
      [Bedienungsanleitung, Seite
      14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
 2. Alle Zuleitungen abschalten: Kessel, Module der Regelung, Rührwerk oder Saugzuführung und jeden weiteren Kessel am selben
@@ -80,9 +77,9 @@ Diese Schritte macht die Fachkraft.
 3. Das Gehäuse außen am Kessel befestigen, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, die Bridge nicht anschließen.
 4. Den Widerstand mit 120 Ω entfernen, wenn er laut Windhager heraus muss, und beim Kessel aufbewahren.
-5. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck nicht
-   zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge.
-   Vorhandene Adern bleiben angeschlossen. Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
+5. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck
+   nicht zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge. Vorhandene Adern bleiben angeschlossen.
+   Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
 6. Die Leitung getrennt von 230 V führen, an der Durchführung vor scharfen Kanten schützen und an beiden Enden gegen Zug
    sichern.
 7. Die Verkleidung des Kessels schließen.

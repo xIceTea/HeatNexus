@@ -28,16 +28,16 @@ bridge opens its own Wi-Fi after three minutes. Enter the new one there, see [Wi
 USB](firmware-and-wi-fi#wi-fi-without-usb).
 
 If HeatNexus then shows “Not reachable”, the bridge probably has a new address. Your router lists it under the name of the
-bridge. Enter it in HeatNexus under *Settings* with “Change address or password”.
+bridge. Enter it in HeatNexus under *Settings*: the card “LON bridge” has “Change address or password” for this.
 
 Create a new [backup](#back-up-and-replace-the-bridge) afterwards, because the old one contains the old Wi-Fi.
 
 ## Change the password
 {: #change-the-password}
 
-The new password applies to the bridge page, the bridge’s own Wi-Fi and HeatNexus.
-The bridge then restarts and listens for one minute. Home Assistant reports that the login is no longer correct. After
-that minute, enter the new password in Home Assistant. The transmitter must be turned on for this.
+The new password applies to the bridge page, the bridge’s own Wi-Fi and HeatNexus. The bridge then restarts and listens for
+one minute. Home Assistant reports that the login is no longer correct. After that minute, enter the new password in Home
+Assistant. The transmitter must be turned on for this.
 
 An older backup can still only be opened with the old password. Create a new one for this reason.
 
@@ -57,8 +57,8 @@ To replace a bridge:
 2. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the Wi-Fi and password
    from the file apply afterwards. If you have changed your Wi-Fi since then, skip this step.
 3. In a single visit, have the qualified person first disconnect the old bridge and then [connect](wiring) the new one as
-   they did the first time. If the transmitter of the old one was turned on, the
-   new one starts transmitting on its own, sometimes as soon as it receives something. For this reason, stay with it.
+   they did the first time. If the transmitter of the old one was turned on, the new one starts transmitting on its own,
+   sometimes as soon as it receives something. For this reason, stay with it.
 4. Wait until the transmitter is running. Leave the old bridge unpowered. In Home Assistant, the new one is then listed as
    “LON-Bridge” among the discovered devices under *Settings → Devices & services*. Click *Add* and enter its password. HeatNexus
    recognises the boiler and switches the existing system over. Devices, entities and history are kept.
@@ -69,7 +69,7 @@ turn it on [as you did the first time](wiring#turn-the-transmitter-on).
 ## Update
 
 If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON bridge”. Download it there and install the
-file on the bridge page under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and pairing are kept.
+file on the bridge page under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and the transmitter setting are kept. If the transmitter was turned on, the bridge listens for one minute and then resumes transmitting on its own, as it does after a power failure.
 
 Leave the bridge powered afterwards until HeatNexus shows “Connected” again, and for at least two minutes. During this
 time it checks the new firmware, HeatNexus shows “Not reachable” for a while, and restart, new password, restore and reset

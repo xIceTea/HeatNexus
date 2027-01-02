@@ -18,15 +18,15 @@ Das Board bleibt dabei von der Heizung getrennt. Die Fenster der Installation er
 3. Starte die Installation. Fragt das Fenster nach „Erase device“, setze den Haken.
 4. Unter **Configure Wi-Fi** wählst du dein WLAN, gibst dessen Passwort ein und klickst auf **Connect**. Es muss mit
    2,4 GHz laufen.
-5. Klicke auf **Skip**. Das Fenster zeigt jetzt Name und Passwort der Bridge:
+5. Steht die Verbindung, klicke auf **Skip**. Das Fenster zeigt jetzt Name und Passwort der Bridge:
    `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
    **Notiere beides.** Du brauchst es für die Seite der Bridge und für Home Assistant.
 6. **Visit Device** öffnet die Seite der Bridge. Melde dich als `admin` mit diesem Passwort an. Fragt die Seite, welches
    Board die Bridge ist, wähle es aus.
 7. Zieh das USB-Kabel vom Computer ab.
 
-Home Assistant meldet die Bridge danach vielleicht schon. Füge sie erst hinzu, wenn sie
-[am Kessel angeschlossen](anschluss) ist und ihr Sender läuft.
+Home Assistant meldet die Bridge danach vielleicht schon. Füge sie erst hinzu, wenn sie [am Kessel angeschlossen](anschluss)
+ist und ihr Sender läuft.
 
 ## Passwort vergessen
 {: #passwort-vergessen}

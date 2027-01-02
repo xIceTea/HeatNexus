@@ -19,9 +19,8 @@ A qualified person connects the bridge. After that, you turn the transmitter on 
   not on a frosty day. If the heating system runs normally, you may leave the transmitter on with the
   ESP32 board.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit. Turn the transmitter off again
-  before you leave. If the COMMU module has not been converted, leave the transmitter off.
-  On the Core2, the [bottom with the battery](bridge#m5stack-core2) must be removed, otherwise the bridge keeps running
-  without the power supply.
+  before you leave. If the COMMU module has not been converted, leave the transmitter off. On the Core2, the [bottom with
+  the battery](bridge#m5stack-core2) must be removed, otherwise the bridge keeps running without the power supply.
 - **If in doubt, unplug it.** If the heating system reports a fault, unplug the power supply of the bridge. Then
   follow the operating manual of the boiler. Do not cut its power while it is burning. If the fault remains, the
   qualified person has to take the bridge off the bus.
@@ -51,13 +50,11 @@ diagram, ask your heating engineer instead of guessing.
 | [BioWIN 2 DELUXE 382 to 632](https://www.windhager.com/fileadmin/user_upload/023963_06_MA_BioWIN2_DELUXE_382-632_DE_7pdf.pdf) | `-XB1` | 1: +12V<br>2: GND<br>3: LON A<br>4: LON B |
 | FireWIN | `-XV` in the boiler<br>`-XZ` at the suction turbine | 6 and 7: GND<br>8: LON+<br>9: LON−<br>10 and 11: 12V |
 
-For all other boilers, the terminals are not listed here yet. The details come from the installation manuals and have not been
-tried out.
+For all other boilers, the terminals are not listed here yet. The details come from the installation manuals, which are in German, and have not been tried out.
 
-- **LogWIN Klassik:** the [wiring
-  diagram](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
-  only
-  shows connectors for LON and no free terminal.
+- **LogWIN Klassik:** the [wiring diagram in
+  French](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf)
+  only shows connectors for LON and no free terminal.
 - **ModA and ModB:** these terminals carry Modbus. Do not connect the bridge there, even if the block has the same
   name.
 - **120 Ω resistor:** there is often one between LON A and LON B from the factory. According to Windhager, it has to be
@@ -71,10 +68,8 @@ These steps are for the qualified person.
 
 1. Take the boiler out of operation as described in its operating manual and wait until the fire is out.
    - **PuroWIN:** select the service burnout (“Serviceausbrand”). This takes up to an hour.
-   - **LogWIN and other log boilers:** do not add any more wood, and only turn the boiler off once it shows “Standby”. On the
-   LogWIN,
-     the fan otherwise stops immediately, which can damage the boiler, see its
-     [operating manual in German, page
+   - **LogWIN and other log boilers:** do not add any more wood, and only turn the boiler off once it shows “Standby”. On
+     the LogWIN, the fan otherwise stops immediately, which can damage the boiler, see its [operating manual in German, page
      14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
 2. Disconnect every supply: the boiler, the controller modules, the agitator or suction feed and any other boiler on the same
    bus. Secure them against being switched back on and check that they are dead. Unplug the power supply of the bridge as well.

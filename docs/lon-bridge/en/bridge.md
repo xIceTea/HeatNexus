@@ -23,13 +23,13 @@ Both boards use the same firmware.
 | Part | Requirement |
 |---|---|
 | Board | ESP32 with WROOM-32E and 4 MB of memory, for example the ESP32-DevKitC |
-| RS-485 module | For 3.3 V, with a defined level on an idle bus (fail-safe), DE and /RE on separate pins. Without a 120 Ω termination resistor and without a resistor from DE to plus |
+| RS-485 module | For 3.3 V, with a defined level on an idle bus (“fail-safe” in the transceiver data sheet), DE and /RE on separate pins. Without a 120 Ω termination resistor and without a resistor from DE to plus |
 | Capacitor | 1 µF, X7R, at least 16 V |
 | Resistors | 1 kΩ and 22 kΩ |
 | Diode | 1N5817, the ring points to DE |
 | Cable to the boiler | Sheathed cable with three stranded wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
-| Power | Its own USB power supply with a flat two-pin plug and no earth contact |
+| Power | Its own USB power supply without an earth contact (protection class II, symbol with two nested squares) |
 
 The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
 hangs. A resistor from DE to plus would disable this circuit.
@@ -45,8 +45,12 @@ in that case too.
 The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until the qualified
 person [connects it](wiring).
 
-**Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free: every line in the drawing has
-continuity, except between GPIO 26 and DE, where the capacitor sits. There must be none between 3V3 and GND either.
+**Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free:
+
+- Only these have continuity: 3V3 and VCC, GPIO 34 and RO, GPIO 25 and DI, and GND, /RE and GND on the module.
+- There is no continuity between 3V3 and GND, between GPIO 26 and DE, or between DE (red lead) and GND.
+- Diode: with the red lead on GND and the black lead on DE, the diode test shows a small value of about 0.2 V. If it shows that
+  value the other way round, the diode is fitted backwards.
 
 ## M5Stack Core2
 
@@ -57,7 +61,7 @@ timeout circuit.
 requires. With a battery, the bridge keeps running after you unplug the power supply and can keep transmitting. Check this before
 the appointment: unplug the USB cable, and the bridge page must stop responding.
 
-With the module in its original state the bridge can only listen. Leave the transmitter turned off then, because the
-bridge cannot detect the conversion. The position of A, B and GND on the module is not described here yet. To request values,
-pin 4 (DI) of the SP3485 must be lifted from its pad and
-connected to GPIO 19. The screen shows nothing from the bridge.
+With the module in its original state, the bridge can only listen and no values reach Home Assistant. Leave the transmitter
+turned off then, because the bridge cannot detect the conversion. The position of A, B and GND on the module is not
+described here yet. To request values, pin 4 (DI) of the SP3485 must be lifted from its pad and connected to GPIO 19. The
+screen shows nothing from the bridge.
