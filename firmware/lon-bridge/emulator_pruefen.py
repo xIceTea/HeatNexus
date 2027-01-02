@@ -133,9 +133,10 @@ class Bridge:
     def ausweis(self, methode: str, pfad: str, name: str = "admin") -> str:
         """Die Anmeldung für einen Aufruf, mit frischem Zufallswert."""
         try:
-            urllib.request.urlopen(f"http://127.0.0.1:{self.web}/", timeout=10)
+            urllib.request.urlopen(f"http://127.0.0.1:{self.web}/api/stand", timeout=10)
             raise AssertionError("ohne Anmeldung erreichbar")
         except urllib.error.HTTPError as fehler:
+            fehler.read()  # sonst bräche das Schließen die Verbindung ab
             assert fehler.code == 401
             felder = dict(re.findall(r'(\w+)="([^"]*)"', fehler.headers["WWW-Authenticate"]))
         return self._digest(felder, methode, pfad, name)
@@ -266,7 +267,8 @@ def erster_start(bau: Path, ordner: Path) -> None:
         assert antwort == "OK"
         assert eins.zeile() == "", "Die neue Anmeldung löst die alte ab"
 
-        assert b.rufen("/", name="fremd")[0] == 401
+        status, seite = b.rufen("/", name="fremd")
+        assert status == 401 and "Passwort vergessen?" in seite
         assert "LON-Bridge" in b.rufen("/")[1]
         stand = b.stand()
         assert (stand["sender"], stand["heatnexus"]) == ("aus", True), stand
