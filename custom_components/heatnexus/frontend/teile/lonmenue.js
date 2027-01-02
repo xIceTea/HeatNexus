@@ -23,7 +23,7 @@ const SENDER = {
   listening: [WARTET, t("Sender startet"), t("Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.")],
   silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.")],
   rate: [ACHTUNG, t("LON-Bus wird nicht unterstützt"), t("Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.")],
-  taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte danach den Sender wieder ein. Sonst hilft die Fehlersuche.")],
+  taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus.")],
   fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe ihr Netzteil und prüfe die Verdrahtung, bevor du es wieder einsteckst.")],
   no_devices: [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")],
   password: [ACHTUNG, t("Passwort abgelehnt"), t("Gib das aktuelle Passwort der Bridge ein.")],
