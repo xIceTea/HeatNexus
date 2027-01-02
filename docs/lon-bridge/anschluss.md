@@ -88,6 +88,6 @@ Bridge bereit.
 3. Die Restzeit steht unter „Sender“. So lange kannst du die Seite schließen. Öffne sie danach wieder, dann sucht sie nach
    Geräten. Sobald „Heizung“ abgehakt ist und dein Kessel daneben steht, sieh am Kessel nach, ob er ohne Störung läuft.
 
-{% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
+{% include bild.html name="lon-seite" breite=420 hoehe=610 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 
 Empfängt die Bridge nichts oder findet sie kein Gerät, hilft die [Fehlersuche](fehlersuche#am-lon-bus).

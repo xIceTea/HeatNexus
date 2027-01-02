@@ -87,6 +87,6 @@ Have the wiring diagram of the boiler, the labelled LON cable, the [power supply
    searches for devices. Once “Heating system” is ticked off and your boiler is shown next to it, check at the boiler that it
    runs without a fault.
 
-{% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=567 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
+{% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=610 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 
 If the bridge receives nothing or finds no device, see [Troubleshooting](troubleshooting#on-the-lon-bus).
