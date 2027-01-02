@@ -92,9 +92,9 @@ async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden
 for (const [fall, stand, wort, wichtig, zustand] of [
   ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
   ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
-  ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Den Anschluss prüft eine Fachkraft", 1],
+  ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Lass den Anschluss von einer Fachkraft prüfen", 1],
   ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
-  ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Netzteil der Bridge ziehen", 1],
+  ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Ziehe das Netzteil der Bridge", 1],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Keine Geräte gefunden", 1],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],

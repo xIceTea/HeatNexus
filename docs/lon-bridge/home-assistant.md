@@ -16,8 +16,8 @@ Fang hier erst an, wenn auf der Seite der Bridge der Schritt „Heizung“ abgeh
 2. Klicke auf *Hinzufügen* und gib ihr Passwort ein.
 3. Gib der Steuerung einen Namen, etwa „Keller“, und schließe die Einrichtung ab.
 
-Danach liest HeatNexus den Kessel ein. In den *Einstellungen* des HeatNexus-Panels steht die Bridge solange auf „Wird
-eingelesen“, danach auf „Verbunden“, und die Werte erscheinen im Panel.
+Danach liest HeatNexus den Kessel ein. In den *Einstellungen* des HeatNexus-Panels steht bei der Bridge zuerst „Wird
+eingelesen“, dann „Verbunden“. Die Werte erscheinen im Panel.
 
 ## Sicherung
 

@@ -70,7 +70,7 @@ sie nicht.
 
 1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich als `admin` mit ihrem
    Passwort an. Unter „Heizung“ steht, ob sie den LON-Bus empfängt.
-2. Empfängt sie ihn und läuft die Heizung ohne Störung, klicke auf „Sender einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit
+2. Wenn die Bridge den LON-Bus empfängt und die Heizung ohne Störung läuft, klicke auf „Sender einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit
    und sendet erst danach.
 3. Bleib am Kessel und lass die Seite offen, bis der Sender läuft. Die Seite sucht dann nach Geräten, und neben „Heizung“
    steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.

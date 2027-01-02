@@ -29,8 +29,9 @@ sprache: en
 The firmware does not run on an ESP32-S2, -S3, -C3 or -C6, see
 [Supported boards](firmware-and-wi-fi#supported-boards).
 
-The capacitor, resistors and diode form a timeout circuit: if the board hangs, it takes the transmitter off the bus. A
-resistor from DE to plus would disable it. Before wiring the module, measure between DE and VCC without power: if the meter shows
+The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
+hangs. A resistor from DE to plus would disable this circuit. To rule that out, measure between DE and VCC before wiring,
+with the module unpowered. If the meter shows
 less than 100 kΩ, there is probably such a resistor. Do not use the module in that case.
 
 ## M5Stack Core2

@@ -40,8 +40,9 @@ Fensters:
 Hat es mit dem WLAN nicht geklappt, führt **Skip** oder **Back** ebenfalls dorthin.
 
 Notiere Name und Passwort. Du brauchst sie für die Seite der Bridge und für Home Assistant. Hast du das Fenster schon
-geschlossen, öffnet die Taste „Installieren“ es wieder. Hängt die Bridge später am Kessel, muss die Fachkraft sie dafür
-erst abklemmen, denn sie darf dort nicht an einem Computer hängen.
+geschlossen, öffnet die Taste „Installieren“ es wieder.
+Solange die Bridge am Kessel hängt, darf sie nicht an einen Computer angeschlossen werden. Die Fachkraft muss sie vorher
+vom Kessel abklemmen.
 
 **Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an. Fragt die Seite, welches
 Board die Bridge ist, wähle es aus.

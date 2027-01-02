@@ -30,9 +30,9 @@ neue Adresse ein.
 ## Passwort ändern
 {: #passwort-aendern}
 
-Das neue Passwort gilt für die Seite der Bridge, ihr eigenes WLAN und HeatNexus. Home Assistant
-meldet danach, dass die Anmeldung nicht mehr stimmt. Die Bridge
-startet neu und hört eine Minute mit. Gib danach auch in Home Assistant das neue Passwort ein. Der Sender muss dabei
+Das neue Passwort gilt für die Seite der Bridge, ihr eigenes WLAN und HeatNexus.
+Die Bridge startet danach neu und hört eine Minute mit. Home Assistant meldet, dass die Anmeldung nicht mehr stimmt. Gib
+dort nach dieser Minute das neue Passwort ein. Der Sender muss dabei
 eingeschaltet sein.
 
 ## Sichern und Bridge ersetzen
@@ -40,8 +40,9 @@ eingeschaltet sein.
 
 „Sicherung herunterladen“ legt die Einstellungen der Bridge in einer Datei ab. Lass den Haken „Passwörter in die Sicherung
 aufnehmen“ gesetzt: Dann kommen WLAN und Passwort mit. Die Passwörter sind mit dem jetzigen Passwort der Bridge verschlüsselt.
-Notiere dieses Passwort, denn beim Wiederherstellen fragt die Bridge danach. Ohne den Haken lässt sich nur wiederherstellen, ob der
-Sender eingeschaltet war. Der Name deines WLANs steht immer lesbar in der Datei.
+Notiere dieses Passwort, denn beim Wiederherstellen fragt die Bridge danach.
+
+Ohne den Haken stellt die Datei nur wieder her, ob der Sender eingeschaltet war. Der Name deines WLANs steht immer lesbar in der Datei.
 
 So ersetzt du eine Bridge:
 
@@ -62,8 +63,8 @@ Gibt es eine neuere Firmware, steht sie in HeatNexus unter *Einstellungen*, Kart
 und wähle sie auf der Seite der Bridge unter „Firmware“ mit „Datei auswählen“ aus. Bestätige mit „Ersetzen“. WLAN, Passwort und Kopplung bleiben
 erhalten.
 
-Lass die Bridge danach zwei Minuten am Strom. So lange prüft sie die neue Firmware, und in HeatNexus steht
-zeitweise „Nicht erreichbar“. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
+Lass die Bridge danach am Strom, bis in HeatNexus wieder „Verbunden“ steht, mindestens aber zwei Minuten. So lange prüft
+sie die neue Firmware, und in HeatNexus steht zeitweise „Nicht erreichbar“. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
 
 ## Zurücksetzen
 {: #zuruecksetzen}

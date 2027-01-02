@@ -29,9 +29,9 @@ sprache: de
 Auf einem ESP32-S2, -S3, -C3 oder -C6 läuft die Firmware nicht, siehe
 [Unterstützte Boards](firmware-und-wlan#unterstuetzte-boards).
 
-Kondensator, Widerstände und Diode bilden eine Zeitabschaltung: Bleibt das Board hängen, nimmt sie den Sender vom Bus.
-Ein Widerstand von DE nach Plus würde sie außer Kraft
-setzen. Miss deshalb vor dem Verdrahten am Baustein ohne Strom zwischen DE und VCC: Zeigt das Messgerät weniger als 100 kΩ, sitzt dort
+Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie nimmt den Sender vom Bus, wenn das Board hängen
+bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen. Miss deshalb vor dem Verdrahten
+zwischen DE und VCC, während der Baustein ohne Strom ist. Zeigt das Messgerät weniger als 100 kΩ, sitzt dort
 vermutlich so ein Widerstand. Verwende den Baustein dann nicht.
 
 ## M5Stack Core2

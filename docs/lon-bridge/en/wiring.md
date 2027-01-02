@@ -54,23 +54,22 @@ tried out.
 
 1. Before the appointment, ask Windhager whether the 120 Ω resistor has to be removed on your boiler. Do not connect the
    bridge until this is clear. Also ask whether it has to go back in if the bridge is removed later.
-2. Turn the boiler off at its control panel and wait until burnout has finished. This takes up to an hour depending on the
+2. Turn the boiler off at its control panel and wait until the fire has burned out completely. This takes up to an hour depending on the
    boiler; its operating manual describes the procedure.
 3. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
    the power supply of the bridge as well.
-4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
-   outside, do not connect the bridge.
+4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If a 30 cm cable does not reach the outside, do not connect the bridge.
 5. If Windhager says the resistor has to be removed, the qualified person removes it now. Keep it near the boiler.
-6. Connect the three wires as drawn. Terminals with 12 V stay empty.
+6. Connect the three wires as drawn. Leave the 12 V terminals unconnected.
 7. Close the casing of the boiler.
 8. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
 9. Turn the heating system on and check that it starts without a fault.
 
 ## Turn the transmitter on
 
-1. In your home network, open the page of the bridge, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
-   with its password. Under “Heating system” it shows whether it receives the LON bus.
-2. If it does and the heating system runs without a fault, click “Turn on transmitter”. The first time, the bridge listens for another
+1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
+   with its password. Under “Heating system”, the page shows whether the bridge is receiving the LON bus.
+2. If it is, and the heating system is running without a fault, click “Turn on transmitter”. The first time, the bridge listens for another
    ten minutes and only transmits after that.
 3. Stay at the boiler and keep the page open until the transmitter is running. The page then searches for devices, and your
    boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
