@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -48,6 +49,7 @@ DOPPELT = "lagersensor_doppelt"
 BESTAND_FEHLT = "lagersensor_bestand"
 VOLL_FEHLT = "lagersensor_voll"
 EINHEIT_FREMD = "lagersensor_einheit"
+EIGENER_WERT = "lagersensor_eigener"
 
 
 def schluessel(feld: str, nr: int) -> str:
@@ -199,11 +201,18 @@ def _unvollstaendig(
         return VOLL_FEHLT, VOLL
     if MIN in zuordnung and (unten is None or (voll and unten >= voll)):
         return BESTAND_FEHLT, MIN_BESTAND
-    zustand = hass.states.get(zuordnung.get(MESSWERT, ""))
+    messwert = zuordnung.get(MESSWERT, "")
+    eintrag = er.async_get(hass).async_get(messwert)
+    if eintrag and eintrag.platform == DOMAIN:
+        # Der Vorrat von HeatNexus ist gerechnet; als Messwert hielte er sich selbst fest.
+        return EIGENER_WERT, MESSWERT
+    zustand = hass.states.get(messwert)
+    einheit = zustand.attributes.get("unit_of_measurement") if zustand else None
+    if einheit is None and eintrag:
+        einheit = eintrag.unit_of_measurement
+    if einheit == "%":
+        return None if voll else (VOLL_FEHLT, VOLL)
     # Ohne Wert fehlt oft auch die Einheit; dann zählt sie erst mit der ersten Messung.
     if zustand is None or zustand.state in OHNE_WERT:
         return None
-    einheit = zustand.attributes.get("unit_of_measurement")
-    if einheit == "%":
-        return None if voll else (VOLL_FEHLT, VOLL)
     return None if einheit_passt(einheit, art) else (EINHEIT_FREMD, MESSWERT)

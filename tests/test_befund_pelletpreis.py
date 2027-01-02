@@ -99,6 +99,17 @@ def test_der_bestelltag_springt_am_ersten_september_nicht(pp, m, anzahl, leer):
     assert abs((tage[1] - tage[0]).days) <= 2
 
 
+def test_der_bestelltag_bleibt_wenn_der_kessel_im_sommer_steht(pp, m):
+    """Ohne volles Vorjahr und ohne Verbrauch fehlt die Vorschau, der kalte Verlauf aber nicht."""
+    ende = date(2027, 4, 20)
+    verbrauch, at = reihen(ende, 95)
+    heute = date(2027, 6, 20)
+    still = {(ende + timedelta(days=i)).isoformat(): 0.0 for i in range((heute - ende).days)}
+    b = befund(m[1], 3.0, verbrauch | still, at, heute)
+    assert b.angaben["ruht"] is True and "datum" not in b.angaben
+    assert pp.bestellen_bis(b.angaben, 14) > heute
+
+
 # --- Home Assistant ----------------------------------------------------------
 
 

@@ -896,6 +896,32 @@ def test_die_einzige_lieferung_nach_max_laesst_sich_zuruecknehmen(bs, menge):
         assert a.bestand(21) == 4.0
 
 
+def test_loeschen_holt_kein_altes_max_ueber_ein_neueres(bs):
+    a = Anlage(bs)
+    a.melden(0, "max", False, 6.0)
+    a.melden(1, "max", True, 6.0)
+    a.melden(5, "max", False, 6.0)
+    a.liefern(81, 4.0)
+    assert a.bestand(81) == 6.0
+    a.melden(81, "max", True, 6.0)
+    a.lager = bs.lieferung_bearbeiten(a.lager, 0, None)
+    assert a.bestand(81) == 6.0
+
+
+@pytest.mark.parametrize("nachgetragen", [90, 110])
+def test_ein_nachtrag_vor_gerechnetem_voll_laesst_sich_zuruecknehmen(bs, nachgetragen):
+    a = Anlage(bs)
+    a.melden(0, "max", False, 6.0)
+    a.melden(1, "max", True, 6.0)
+    a.liefern(80, 5.0)
+    assert a.lager["max"]["gerechnet"] is True
+    vorher = a.bestand(nachgetragen)
+    a.liefern(nachgetragen, 4.0, liefertag=70)
+    assert a.bestand(nachgetragen) == vorher
+    a.lager = bs.lieferung_bearbeiten(a.lager, 1, None)
+    assert a.bestand(nachgetragen) == vorher
+
+
 def test_max_gilt_nicht_mehr_wenn_daran_vorbei_gebucht_wurde(bs):
     a = Anlage(bs)
     a.melden(0, "max", False, 5.0)

@@ -104,6 +104,11 @@ await fall("Fremde Einheit: Hinweis nennt die möglichen, auch ohne Vorrat", () 
   gleich(saetze(fenster(leer)), [soll]);
 });
 
+await fall("Prozent ohne vollen Bestand: Hinweis im Fenster", () => {
+  const soll = "Für einen Sensor in Prozent fehlt der volle Bestand. Trage ihn in den Einstellungen ein.";
+  gleich(saetze(fenster(befund({ voll_fehlt: true })))[1], soll);
+});
+
 await fall("Korrektur: aus Messung vom", () => {
   const text = fenster(befund({ korrektur: 1.08, korrektur_gemessen: "2026-12-20" })).textContent;
   if (!/\+8\u202f%, aus Messung vom 20\.12\.2026/.test(text)) throw new Error(text);

@@ -108,6 +108,25 @@ async def test_was_nicht_passt_wird_am_feld_abgelehnt(
         assert _gespeichert(eintrag) is None
 
 
+async def test_ein_wert_von_heatnexus_ist_kein_messwert(hass, hass_ws_client):
+    """Der gerechnete Vorrat als Messwert hielte sich selbst fest."""
+    from homeassistant.helpers import entity_registry as er
+
+    eintrag = await _e._eintrag(hass, PLUS)
+    eigener = er.async_get(hass).async_get_or_create("number", "heatnexus", "SN-vorrat")
+    hass.states.async_set(eigener.entity_id, "2.5", {"unit_of_measurement": "t"})
+    antwort = await _setzen(hass, hass_ws_client, eintrag, lager_messwert=eigener.entity_id)
+    fehler = antwort["error"]
+    assert (fehler["code"], fehler["message"]) == ("lagersensor_eigener", "lager_messwert")
+
+
+async def test_prozent_braucht_den_vollen_bestand_auch_ohne_wert(hass, hass_ws_client):
+    eintrag = await _e._eintrag(hass, PLUS)
+    hass.states.async_set(LAGER, "unavailable", {"unit_of_measurement": "%"})
+    antwort = await _setzen(hass, hass_ws_client, eintrag, lager_messwert=LAGER)
+    assert antwort["error"]["code"] == "lagersensor_voll"
+
+
 async def test_dieselbe_entitaet_an_zwei_kesseln_wird_abgelehnt(hass, hass_ws_client):
     eintrag = await _e._eintrag(hass, PLUS, PLUS)
     werte = {"lager_min": MIN, "lager_min_bestand": 0.8}

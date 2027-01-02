@@ -30,7 +30,7 @@ from ..const import ENUMS as ENUMS_FALLBACK
 from ..device_db import get_conditions, get_enum, get_neustart, get_programme
 from ..helpers import READONLY_FALLBACK, lesetyp, messgroesse, mustername
 from ..kanonisch import ist_ableitung
-from .gemeinsam import endliche_zahl, gnmn_aus_oid
+from .gemeinsam import endliche_zahl, gnmn_aus_oid, im_grundbestand
 from .schreibsperre import NUR_AUFWAERTS
 from .transport import antwortgrund
 
@@ -446,7 +446,8 @@ class MetadatenMixin:
     def _fachebene_gesperrt(self, d: dict) -> bool:
         """Ob ein Wert der Service- oder Werksebene nur lesbar bleibt, weil der Nutzer ihn nicht freigibt.
 
-        Einzeln aufgenommene Werkswerte folgen der Bedienung erst, wenn auch die Werksebene gewählt ist.
+        Einzeln aufgenommene Werkswerte folgen der Bedienung erst, wenn auch die Werksebene gewählt ist;
+        der Grundbestand gehört auch ohne Aufnahme dazu.
         """
         if d.get("level") not in ADVANCED_LEVELS:
             return False
@@ -454,7 +455,8 @@ class MetadatenMixin:
             return True
         kennungen = {d.get("id"), self._kennung(d["oid"]) if d.get("oid") else None}
         einzeln = d["level"] == LEVEL_OEM and LEVEL_OEM not in self.levels
-        return einzeln and not kennungen.isdisjoint(self.aufgenommen)
+        aufgenommen = einzeln and not kennungen.isdisjoint(self.aufgenommen)
+        return aufgenommen and not im_grundbestand(d)
 
     def _fachebene_nur_lesend(self, d: dict) -> None:
         """Service- und Werksebene bleiben nur lesbar, solange der Nutzer sie nicht freigibt."""

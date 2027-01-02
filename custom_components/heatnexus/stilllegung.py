@@ -18,10 +18,10 @@ from homeassistant.helpers.storage import Store
 
 from . import aufnehmen, geraete, kanonisch, sparbestand, verwaiste
 from .client import WindhagerHttpClient
+from .client.gemeinsam import im_grundbestand
 from .const import (
     ADVANCED_LEVELS,
     DOMAIN,
-    FCT_ENTITY_MAP,
     LEVEL_OEM,
     SIGNAL_NEUE_ENTITAETEN,
 )
@@ -136,15 +136,6 @@ async def ruhe_festhalten(store: Store, stored, scope: dict) -> None:
     aktiv = bool(scope.get("enable_advanced"))
     if isinstance(umfang, dict) and bool(umfang.get("enable_advanced")) != aktiv:
         await ablegen(store, {**stored, "umfang": {**umfang, "enable_advanced": aktiv}})
-
-
-def im_grundbestand(beschreibung: dict) -> bool:
-    """Ob die Adresse in der kuratierten Tabelle steht und ohne ihre Fachebene angelegt bleibt."""
-    oid = beschreibung.get("oid") or ""
-    return any(
-        oid.endswith(definition["oid"]) and definition.get("ebene") not in ADVANCED_LEVELS
-        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), [])
-    )
 
 
 def entfallende_entitaeten(

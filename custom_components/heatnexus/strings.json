@@ -550,7 +550,8 @@
       "lagersensor_doppelt": "This entity is already assigned to a fuel storage.",
       "lagersensor_bestand": "The stock at “Min” is missing or not lower than the full stock.",
       "lagersensor_voll": "“Max” and a sensor in percent need the full stock.",
-      "lagersensor_einheit": "The unit of this sensor does not match the fuel."
+      "lagersensor_einheit": "The unit of this sensor does not match the fuel.",
+      "lagersensor_eigener": "HeatNexus calculates this value itself. Select the sensor that measures in the storage."
     },
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
@@ -1321,6 +1322,10 @@
     "automatik_sicherheit": {
       "title": "Automation {heizkreis}: return to program failed",
       "description": "For safety, the heating circuit **{heizkreis}** was to return to its program. The controller rejected this twice.\n\nPlease check the operating mode of the heating circuit and set it manually. This message disappears as soon as the controller accepts an intervention of the automation again."
+    },
+    "automatik_kalt": {
+      "title": "Automation {heizkreis}: rooms too cold",
+      "description": "The rooms in the heating circuit **{heizkreis}** have been colder than 16 °C for at least one hour and are not getting warmer. The automation has no intervention running that it could end.\n\nPlease check the operating mode of the heating circuit and whether the controller reports a fault. This message disappears as soon as it is warm enough again."
     },
     "automatik_nur_ww": {
       "title": "Automation {heizkreis}: operating mode is set to hot water only",

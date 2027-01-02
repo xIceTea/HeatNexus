@@ -29,8 +29,10 @@ WARTET = "wartet"
 # Wann der Eintrag nach dem Anwenden neu lädt: gleich durch HeatNexus oder 30 s später durch Home Assistant.
 GLEICH = "gleich"
 SPAETER = "spaeter"
-# So viele Kennungen fasst die Liste je Anlage.
+# So viele einzelne Werte lassen sich je Anlage auswählen.
 LISTE_MAX = 500
+# Abgewähltes bleibt in der Liste, solange seine Entität besteht; es zählt nicht zur Auswahl.
+SPEICHER_MAX = 4 * LISTE_MAX
 # Ändert sich nur die Liste, lädt nicht der Optionswächter, sondern `anwenden` bei Bedarf.
 NUR_LISTE = frozenset({CONF_AUFGENOMMEN})
 _LOGGER = logging.getLogger(__name__)
@@ -40,13 +42,13 @@ def liste(entry: ConfigEntry | None, host: str) -> list[str]:
     """Die aufgenommenen Kennungen einer Anlage."""
     je_anlage = ((entry.options or {}) if entry is not None else {}).get(host)
     roh = je_anlage.get(CONF_AUFGENOMMEN) if isinstance(je_anlage, dict) else None
-    return [str(k) for k in roh][:LISTE_MAX] if isinstance(roh, list) else []
+    return [str(k) for k in roh][:SPEICHER_MAX] if isinstance(roh, list) else []
 
 
 def behalten(alt: Mapping[str, Any], neu: dict[str, Any]) -> None:
     """Die Liste beim Speichern der übrigen Optionen einer Anlage stehen lassen."""
     if CONF_AUFGENOMMEN in alt:
-        neu[CONF_AUFGENOMMEN] = [str(k) for k in alt[CONF_AUFGENOMMEN]][:LISTE_MAX]
+        neu[CONF_AUFGENOMMEN] = [str(k) for k in alt[CONF_AUFGENOMMEN]][:SPEICHER_MAX]
 
 
 def _eintraege(hass: HomeAssistant, entry_id: str) -> dict[str, list[er.RegistryEntry]]:
@@ -114,6 +116,15 @@ class Lage:
             elif kennung not in self.eintraege:
                 danach.pop(kennung, None)
         return list(danach)
+
+    def ausgewaehlt(self, kennungen: Iterable[str], wahl: Mapping[str, bool]) -> int:
+        """Wie viele der Kennungen nach dieser Wahl an sind; eine noch ohne Entität zählt mit."""
+        gewaehlt = {self.client._kennung(oid): an for oid, an in wahl.items()}
+        return sum(gewaehlt.get(k, not self._ruht(k)) for k in kennungen)
+
+    def _ruht(self, kennung: str) -> bool:
+        eintraege = self.eintraege.get(kennung)
+        return bool(eintraege) and all(e.disabled_by is not None for e in eintraege)
 
     def entitaeten(self, oid: str) -> list[str]:
         """Die Entitäten der Adresse, auch abgeschaltete."""
@@ -242,6 +253,6 @@ async def nachlegen(client: Any, store: Any, cache_key: str, mem_cache: dict) ->
 
 def _liste_setzen(hass: HomeAssistant, entry: ConfigEntry, host: str, kennungen: list[str]) -> None:
     optionen = dict(entry.options or {})
-    optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: kennungen[:LISTE_MAX]}
+    optionen[host] = {**(optionen.get(host) or {}), CONF_AUFGENOMMEN: kennungen[:SPEICHER_MAX]}
     _LOGGER.debug("%s: %d Werte aufgenommen", host, len(kennungen))
     hass.config_entries.async_update_entry(entry, options=optionen)

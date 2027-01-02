@@ -168,11 +168,18 @@ export const EinzelwerteStandMixin = (Basis) =>
         console.warn("HeatNexus: Wert konnte nicht geprüft werden", err);
         ergebnis = LAGEFEHLER[err && err.code] || T_STUMM;
       }
-      if (this._es !== es) return;
+      // Nach „Verwerfen“ gehört die Antwort zu keinem Haken mehr.
+      if (this._es !== es || es.geprueft.get(schluessel) !== LAEUFT) return;
       es.geprueft.set(schluessel, ergebnis);
       if (ergebnis === DA) this._ewSetzen(eintrag, adresse, oid, true);
       this._ewNachladen();
       this._esStellen();
+    }
+
+    /** Laufende Prüfungen vergessen; was schon feststeht, bleibt bekannt. */
+    _ewPruefungenVerwerfen() {
+      const { geprueft } = this._es;
+      [...geprueft].forEach(([schluessel, stand]) => stand === LAEUFT && geprueft.delete(schluessel));
     }
 
     /** Nach einem Seitenwechsel die Prüfungen neu stellen, deren Antwort das alte Element nicht mehr bekam. */

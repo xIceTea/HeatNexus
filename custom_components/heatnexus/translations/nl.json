@@ -550,7 +550,8 @@
       "lagersensor_doppelt": "Deze entiteit is al aan een opslag toegewezen.",
       "lagersensor_bestand": "De voorraad bij “Min” ontbreekt of is niet lager dan de volle voorraad.",
       "lagersensor_voll": "Voor “Max” en voor een sensor in procenten ontbreekt de volle voorraad.",
-      "lagersensor_einheit": "De eenheid van deze sensor past niet bij de brandstof."
+      "lagersensor_einheit": "De eenheid van deze sensor past niet bij de brandstof.",
+      "lagersensor_eigener": "HeatNexus berekent deze waarde zelf. Kies de sensor die in de opslag meet."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -1321,6 +1322,10 @@
     "automatik_sicherheit": {
       "title": "Automatische regeling {heizkreis}: terugzetten naar programma mislukt",
       "description": "Voor de veiligheid moest het verwarmingscircuit **{heizkreis}** terugkeren naar zijn programma. De regelaar heeft dit twee keer geweigerd.\n\nControleer de bedrijfsmodus van het verwarmingscircuit en stel die handmatig in. Deze melding verdwijnt zodra de regelaar weer een ingreep van de automatische regeling aanneemt."
+    },
+    "automatik_kalt": {
+      "title": "Automatische regeling {heizkreis}: ruimtes te koud",
+      "description": "De ruimtes in het verwarmingscircuit **{heizkreis}** zijn al minstens een uur kouder dan 16 °C en worden niet warmer. De automatische regeling heeft geen lopende ingreep die ze kan beëindigen.\n\nControleer de bedrijfsmodus van het verwarmingscircuit en of de regelaar een storing meldt. Deze melding verdwijnt zodra het weer warm genoeg is."
     },
     "automatik_nur_ww": {
       "title": "Automatische regeling {heizkreis}: bedrijfsmodus staat op alleen warm water",

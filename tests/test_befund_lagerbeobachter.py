@@ -246,6 +246,18 @@ async def test_eine_fremde_einheit_wird_gemeldet_bis_sie_wieder_passt(hass, anla
     assert "einheit_fremd" not in sammler.archiv.lager(KESSEL)
 
 
+async def test_prozent_ohne_vollen_bestand_wird_gemeldet(hass, anlage, freezer):
+    hass.states.async_set(MESSWERT, "2500", KG)
+    sammler, *_ = await _beobachtet(hass, anlage, messwert=MESSWERT)
+    hass.states.async_set(MESSWERT, "40", {"unit_of_measurement": "%"})
+    await hass.async_block_till_done()
+    assert sammler.archiv.lager(KESSEL)["voll_fehlt"] is True
+    assert _bestand(sammler) == 2.5
+    hass.states.async_set(MESSWERT, "2400", KG)
+    await hass.async_block_till_done()
+    assert "voll_fehlt" not in sammler.archiv.lager(KESSEL)
+
+
 async def test_ein_falsches_min_laesst_sich_loeschen(hass, anlage, freezer):
     """Der Dienst löscht den Eintrag von „Min“; ändern lässt er sich nicht, und geschrieben wird nichts."""
     from homeassistant.exceptions import ServiceValidationError

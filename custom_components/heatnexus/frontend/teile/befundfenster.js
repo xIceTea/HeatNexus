@@ -146,11 +146,12 @@ export const BefundFensterMixin = (Basis) =>
 
     /** Warum der eigene Sensor am Lager gerade nicht zählt; die fremde Einheit ist die Ursache und geht vor. */
     _befundSensorhinweis(b) {
-      const { einheit, einheit_fremd: fremd, gemessen } = b.angaben || {};
+      const { einheit, einheit_fremd: fremd, voll_fehlt: ohneVoll, gemessen } = b.angaben || {};
       if (fremd) {
         const [a, c] = SENSOREINHEITEN[einheit] || SENSOREINHEITEN.t;
         return [this._befundPunktsatz("hinweis", this._tMit("Einheit des Sensors passt nicht. Möglich sind %, {a} und {b}.", { a, b: c }))];
       }
+      if (ohneVoll) return [this._befundPunktsatz("hinweis", this._t("Für einen Sensor in Prozent fehlt der volle Bestand. Trage ihn in den Einstellungen ein."))];
       return gemessen && gemessen.veraltet ? [this._befundPunktsatz("hinweis", this._t("Messwert veraltet, seitdem gerechnet"))] : [];
     }
 

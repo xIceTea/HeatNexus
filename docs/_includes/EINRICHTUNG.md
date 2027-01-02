@@ -131,7 +131,8 @@ Die Seite „Einstellungen“ steht im Menü oben rechts im HeatNexus-Panel. Auc
 Zahnrad am Eintrag unter *Einstellungen → Geräte & Dienste → HeatNexus* führt
 dorthin. Ändern dürfen nur Administratoren.
 
-Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“ und „Wärmequellen“.
+Je Steuerung gibt es die Bereiche „Verbindung“, „Abruf“, „Werte“, „Wärmequellen“ und an
+Kesseln mit Vorrat „Brennstofflager“.
 „Strompreis“, „Pelletpreis“, „Oberfläche“ und „Erweitert“ gelten für alle Steuerungen,
 einzelne Felder unter „Erweitert“ nur für eine. „Strompreis“ erscheint an Anlagen mit
 Wärmepumpe oder Hybridmanager, „Pelletpreis“ an Pelletkesseln.

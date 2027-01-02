@@ -246,6 +246,22 @@ for (const [vorhanden, text, an, gesperrt] of [[true, "", true, false], [false, 
   pruefen(!s.haken("Zündphase Saug").checked && s.neben("Zündphase Saug").includes("Die Steuerung wird gerade eingelesen."), "Prüfung: nennt das Einlesen", s.neben("Zündphase Saug"));
 }
 
+{
+  const offen = [];
+  const s = await seite({ probe: () => new Promise((ruf) => offen.push(() => ruf({ vorhanden: true }))) });
+  s.suchen("zünd");
+  await s.anhaken("Förderzeit");
+  await s.anhaken("Zündphase Saug");
+  await s.druecken(s.taste("Verwerfen"));
+  offen[0]();
+  await abwarten();
+  pruefen(!s.haken("Zündphase Saug").checked && s.leiste().hidden, "Verwerfen: eine späte Antwort setzt keinen Haken", s.leiste().textContent);
+  await s.anhaken("Zündphase Saug");
+  offen[1]();
+  await abwarten();
+  pruefen(s.haken("Zündphase Saug").checked, "Verwerfen: derselbe Wert lässt sich danach wieder prüfen", offen.length);
+}
+
 // --- Der Umfang im Entwurf ----------------------------------------------------------------------------------
 {
   const s = await seite({ offen: false });

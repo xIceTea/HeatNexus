@@ -5,7 +5,13 @@ from __future__ import annotations
 import contextlib
 import math
 
-from ..const import EXTRA_OIDS_BY_FCT, FCT_ENTITY_MAP, PROFIL_SCHONGANG, PROFIL_STANDARD
+from ..const import (
+    ADVANCED_LEVELS,
+    EXTRA_OIDS_BY_FCT,
+    FCT_ENTITY_MAP,
+    PROFIL_SCHONGANG,
+    PROFIL_STANDARD,
+)
 
 # Die Ebenenliste in der Reihenfolge, in der eine Adresse ihre Ebene bekommt.
 # `overview` ist die Titelseite des Herstellers: Sie hebt eine Adresse aus
@@ -179,3 +185,12 @@ MELDUNGS_SENSOREN = (
     ("fe01stoerung", "stoerung", "Störung gemeldet", "mdi:alert"),
     ("fe01liste", "message_list", "Meldungsliste", "mdi:format-list-bulleted"),
 )
+
+
+def im_grundbestand(beschreibung: dict) -> bool:
+    """Ob die Adresse in der kuratierten Tabelle steht und ohne ihre Fachebene angelegt bleibt."""
+    oid = beschreibung.get("oid") or ""
+    return any(
+        oid.endswith(definition["oid"]) and definition.get("ebene") not in ADVANCED_LEVELS
+        for definition in FCT_ENTITY_MAP.get(beschreibung.get("fct_type"), [])
+    )

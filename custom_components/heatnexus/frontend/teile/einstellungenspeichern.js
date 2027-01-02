@@ -34,6 +34,7 @@ const FEHLER = {
   lagersensor_bestand: t("Der Bestand bei „Min“ fehlt oder ist nicht kleiner als der volle Bestand."),
   lagersensor_voll: t("Für „Max“ und für einen Sensor in Prozent fehlt der volle Bestand."),
   lagersensor_einheit: t("Die Einheit dieses Sensors passt nicht zum Brennstoff."),
+  lagersensor_eigener: t("HeatNexus rechnet diesen Wert selbst. Wähle den Sensor, der im Lager misst."),
   zu_viele_werte: t("Höchstens 500 einzelne Werte sind möglich."),
   umfang_doppelt: t("Bitte ändere erst den Umfang und speichere. Danach kannst du die Bedienebenen ändern."),
 };
@@ -329,6 +330,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
 
     _esVerwerfen() {
       this._esPruefungVerfaellt();
+      this._ewPruefungenVerwerfen();
       Object.assign(this._es, { entwurf: new Map(), fehler: new Map(), folge: null, hinweisTage: null });
       this._esNeuZeichnen();
     }

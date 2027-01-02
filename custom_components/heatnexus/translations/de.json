@@ -550,7 +550,8 @@
       "lagersensor_doppelt": "Diese Entität ist schon einem Lager zugeordnet.",
       "lagersensor_bestand": "Der Bestand bei „Min“ fehlt oder ist nicht kleiner als der volle Bestand.",
       "lagersensor_voll": "Für „Max“ und für einen Sensor in Prozent fehlt der volle Bestand.",
-      "lagersensor_einheit": "Die Einheit dieses Sensors passt nicht zum Brennstoff."
+      "lagersensor_einheit": "Die Einheit dieses Sensors passt nicht zum Brennstoff.",
+      "lagersensor_eigener": "HeatNexus rechnet diesen Wert selbst. Wähle den Sensor, der im Lager misst."
     },
     "abort": {
       "steuerung_hinzugefuegt": "Die Steuerung ist hinzugefügt. HeatNexus lädt neu und liest sie ein.",
@@ -1321,6 +1322,10 @@
     "automatik_sicherheit": {
       "title": "Automatik {heizkreis}: Rückkehr ins Programm gescheitert",
       "description": "Zur Sicherheit sollte der Heizkreis **{heizkreis}** in sein Programm zurückkehren. Die Steuerung hat das zweimal abgelehnt.\n\nBitte prüfe die Betriebswahl des Heizkreises und stelle sie von Hand ein. Diese Meldung verschwindet, sobald ein Eingriff der Automatik wieder angenommen wird."
+    },
+    "automatik_kalt": {
+      "title": "Automatik {heizkreis}: Räume zu kalt",
+      "description": "Die Räume im Heizkreis **{heizkreis}** sind seit mindestens einer Stunde kälter als 16 °C und werden nicht wärmer. Die Automatik hat keinen Eingriff laufen, den sie beenden könnte.\n\nBitte prüfe die Betriebswahl des Heizkreises und ob an der Steuerung eine Störung ansteht. Dieser Hinweis verschwindet, sobald es wieder warm genug ist."
     },
     "automatik_nur_ww": {
       "title": "Automatik {heizkreis}: Betriebswahl steht auf „nur Warmwasser“",

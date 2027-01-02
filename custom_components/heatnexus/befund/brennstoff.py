@@ -412,6 +412,11 @@ def geliefert(
         "korrekturen": korrekturen,
         "lieferungen": [*lieferungen, eintrag],
     }
+    gerechnet = "max" not in grund and (lager.get("max") or {}).get("gerechnet")
+    if gerechnet and rest is None and gemessen is None and (davor or 0.0) >= 0:
+        # Ein Nachtrag vor „voll“ bleibt beim Stichtag von „voll“, sonst gälte es nach dem Löschen nicht mehr.
+        neu |= {k: lager[k] for k in ("seit", "seit_gezaehlt") if k in lager}
+        neu["bestand"] = _vorrat_um(lager, menge)
     if voll is not None:
         neu = _auf_voll_begrenzt(neu, menge, voll, roh.get(heute.isoformat(), 0.0))
     return _max_mitzaehlen(neu)
@@ -740,7 +745,9 @@ def _ohne_lieferung(
                 k: v for k, v in ergebnis.items() if k not in ("bestand", "seit", "seit_gezaehlt")
             }
         ergebnis["stand_fest"] = True
-    if "max" in alt and nr == len(lieferungen) and lager.get("max", {}).get("gerechnet", True):
+    # Ein „Max“, das der Sensor seitdem gemeldet hat, geht dem abgelösten vor.
+    abgeloest = (lager.get("max") or {"gerechnet": True}).get("gerechnet")
+    if "max" in alt and nr == len(lieferungen) and abgeloest:
         ergebnis = _max_mitzaehlen(ergebnis | {"max": alt["max"]})
     # `seit` bleibt stehen: Der Verbrauch danach zählt weiter vom selben Tag.
     if aenderung is not None:
@@ -1016,6 +1023,8 @@ def _sensorangaben(lager: dict[str, Any], heute: date) -> dict[str, Any]:
         angaben["lieferung_fehlt"] = True
     if lager.get("einheit_fremd"):
         angaben["einheit_fremd"] = True
+    if lager.get("voll_fehlt"):
+        angaben["voll_fehlt"] = True
     gelernt = next((e for e in reversed(lieferungen) if e.get("korrektur") is not None), {})
     # Eine Anpassung von Hand ersetzt die gelernte Korrektur; dann stammt sie nicht mehr aus der Messung.
     if gelernt.get("gemessen") and gelernt["korrektur"] in (lager.get("korrekturen") or [])[-1:]:
@@ -1099,11 +1108,11 @@ def befund(
     if mittel is None and not jahr:
         return form.Befund("brennstoff", form.SAMMELT, angaben=angaben, grund="verbrauch")
     datum, ruht = datum_vorschau(menge, mittel, heute, jahr, ruhe=0.0)
-    if ruht:
-        return form.Befund(
-            "brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben | {"ruht": True}
-        )
     p = lagerprognose.prognose(menge, verbrauch, at_je_tag or {}, heute)
+    if ruht:
+        # Steht der Kessel im Sommer, gilt der kalte Verlauf weiter; daraus entsteht der Bestelltag.
+        angaben |= _leer_im_kalten(None, p, heute) | {"ruht": True}
+        return form.Befund("brennstoff", form.UNAUFFAELLIG, None, "d", stufe, angaben)
     if p is not None and not (jahr and heute.month in lagerprognose.VORJAHR_ALLEIN):
         datum, mehr = _nach_temperatur(datum, p, heute)
         angaben |= mehr

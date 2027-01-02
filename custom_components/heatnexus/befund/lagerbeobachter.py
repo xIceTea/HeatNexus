@@ -18,6 +18,8 @@ from .lagerzuordnung import AUS, MESSWERT, MIN, SCHALTER, VOLL, je_kessel, sinn
 MERKER = "messquelle"
 # Steht im Lager, solange der messende Sensor in einer Einheit meldet, die nicht zum Brennstoff passt.
 FREMD = "einheit_fremd"
+# Ebenso, solange er in Prozent meldet und der volle Bestand fehlt.
+OHNE_VOLL = "voll_fehlt"
 
 
 def _abdruck(lager: dict[str, Any]) -> tuple[Any, ...]:
@@ -25,14 +27,15 @@ def _abdruck(lager: dict[str, Any]) -> tuple[Any, ...]:
     schalter = {art: m and m["erreicht"] for art, m in (lager.get("schalter") or {}).items()}
     stunden = [zeit[:13] for zeit, _ in lager.get("gemessen") or []]
     eintragungen = len(lager.get("lieferungen") or [])
-    return schalter, stunden, lager.get("max"), eintragungen, lager.get(VOLL), lager.get(FREMD)
+    hinweis = lager.get(FREMD), lager.get(OHNE_VOLL)
+    return schalter, stunden, lager.get("max"), eintragungen, lager.get(VOLL), hinweis
 
 
 def ohne_entfernte(lager: dict[str, Any], zuordnung: dict[str, Any]) -> dict[str, Any]:
     """Was ein nicht mehr zugeordneter Sensor oder ein überholtes „Max“ hinterließ, streichen."""
     neu = dict(brennstoff.gueltig(lager))
     if not zuordnung.get(MESSWERT):
-        for feld in ("gemessen", "gemessen_bis", MERKER, FREMD):
+        for feld in ("gemessen", "gemessen_bis", MERKER, FREMD, OHNE_VOLL):
             neu.pop(feld, None)
     schalter = {a: m for a, m in (neu.pop("schalter", None) or {}).items() if zuordnung.get(a)}
     if schalter:
@@ -133,9 +136,11 @@ class Lagerbeobachter:
         if zustand is None or zustand.state in lagersensor.OHNE_WERT:
             return lager
         einheit = zustand.attributes.get("unit_of_measurement")
-        lager = {k: v for k, v in lager.items() if k != FREMD}
+        lager = {k: v for k, v in lager.items() if k not in (FREMD, OHNE_VOLL)}
         if not lagersensor.einheit_passt(einheit, lager["art"]):
             return lager | {FREMD: True}
+        if einheit == "%" and not voll:
+            return lager | {OHNE_VOLL: True}
         quelle = {"entitaet": self._kennung(entitaet), "voll": voll}
         merker = lager.get(MERKER) or {}
         if bekannt := {k: merker.get(k) for k in quelle} == quelle:
