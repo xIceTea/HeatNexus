@@ -52,7 +52,7 @@ def get_enum(gnmn: str, sprache: str = "de") -> dict[int, str] | None:
     return {int(k): str(v).strip() for k, v in e.items()}
 
 
-def get_layers(fct_type: int) -> dict | None:
+def get_layers(fct_type: int | None) -> dict | None:
     """Info/operate datapoint lists for a function type."""
     return _db()["layers"].get(str(fct_type))
 

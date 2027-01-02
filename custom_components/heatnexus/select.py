@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 import logging
 import time
+from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
@@ -121,7 +123,7 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
         return None if raw is None else self._value_to_label.get(raw)
 
     @property
-    def extra_state_attributes(self) -> dict | None:
+    def extra_state_attributes(self) -> Mapping[str, Any] | None:
         attribute = super().extra_state_attributes
         fremd = self._nicht_angeboten
         if fremd is None:
@@ -146,7 +148,7 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
 
     async def _betriebswahl_schreiben(self, wert: str) -> None:
         """Eine neue `3/50` Betriebswahl beendet eine laufende Vorgabe, wie am Thermostat."""
-        prefix = self._oid.rsplit("/", 3)[0]
+        prefix = str(self._oid).rsplit("/", 3)[0]
         kreis = (self.coordinator, prefix)
         # Bis zur Antwort der Anlage hält das Thermostat seinen Rücksprung zurück.
         async_dispatcher_send(self.hass, SIGNAL_BETRIEBSWAHL_UNTERWEGS, *kreis, True)
@@ -164,7 +166,7 @@ class WindhagerSelect(WindhagerEntity, SelectEntity):
         """Nach der Betriebswahl ein anstehendes Ferienprogramm beenden, wie am Touch."""
         if not (ende := self._descriptor.get("ferien_ende")):
             return
-        oid = f"{self._oid.rsplit('/', 3)[0]}/{URLAUB_BIS}/0"
+        oid = f"{str(self._oid).rsplit('/', 3)[0]}/{URLAUB_BIS}/0"
         if await beenden(self.coordinator.client, self.coordinator.data, oid, ende, heute()):
             self.coordinator.async_update_listeners()
 
@@ -174,7 +176,7 @@ class BetriebswahlKessel(WindhagerSelect):
 
     def __init__(self, coordinator, device_info: dict) -> None:
         super().__init__(coordinator, device_info)
-        self._betriebsart = f"{self._oid.rsplit('/', 3)[0]}/{BETRIEBSART_KESSEL}/0"
+        self._betriebsart = f"{str(self._oid).rsplit('/', 3)[0]}/{BETRIEBSART_KESSEL}/0"
         self._angemeldet = False
         self._geschrieben_um: float | None = None
 
@@ -237,7 +239,7 @@ class EnergyPilotSchalter(WindhagerSelect):
         return super().current_option
 
     @property
-    def extra_state_attributes(self) -> dict | None:
+    def extra_state_attributes(self) -> Mapping[str, Any] | None:
         hinweis = texte.Woerterbuch(self._sprache)(HINWEIS_ENERGY_PILOT)
         return {**(super().extra_state_attributes or {}), "hinweis": hinweis}
 

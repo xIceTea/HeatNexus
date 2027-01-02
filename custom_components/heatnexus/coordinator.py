@@ -10,6 +10,7 @@ import traceback
 from typing import TYPE_CHECKING
 
 import aiohttp
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
@@ -89,6 +90,9 @@ def stoerung_melden(
 
 class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
     """Fragt eine Anlage zyklisch ab."""
+
+    # Jede Anlage gehört zu einem Eintrag; die Basisklasse lässt ihn offen.
+    config_entry: ConfigEntry
 
     def __init__(
         self,
