@@ -199,6 +199,7 @@
           "sprache_anlage": "Sprache dieser Anlage",
           "startwerte": "Startwerte von der Anlage übernehmen",
           "stoerung_zuruecksetzen": "Störungen am Kessel zurücksetzen erlauben",
+          "meldungen_loeschen_nutzer": "Meldungen löschen dürfen",
           "heizraum": "Fühler Heizraum",
           "eco_temperatur": "Eco: Temperatur",
           "eco_dauer": "Eco: Dauer",
@@ -225,6 +226,7 @@
           "sprache": "Gilt für alle Anlagen in HeatNexus: Namen der Datenpunkte, Oberfläche und Dashboard. Bei „Automatisch“ gilt die Sprache von Home Assistant. Eine Änderung hier stellt alle Anlagen um.",
           "sprache_anlage": "Legt eine eigene Sprache nur für diese Anlage fest: für Namen, Zustände, Störungstexte und ihre Seite in der Oberfläche. „Wie HeatNexus“ übernimmt die Sprache von HeatNexus.",
           "stoerung_zuruecksetzen": "Schaltet in der Meldungsliste die Taste „Störung am Kessel zurücksetzen“ frei. Steuerungen ab Fassung 2 heben damit eine Störung am Kessel auf, auch eine verriegelnde. Zurücksetzen sollte nur, wer die Ursache kennt und behoben hat.",
+          "meldungen_loeschen_nutzer": "Wer Einträge aus der Meldungsliste löschen darf. Administratoren dürfen es immer. Sind alle angehakt, gilt es auch für später angelegte Benutzer.",
           "heizraum": "Temperaturfühler im Heizraum. Der Abgaswächter rechnet den Abgasverlust damit statt mit geschätzten 20 °C.",
           "eco_temperatur": "Die Taste „Eco“ im Panel setzt diese Raumtemperatur befristet. Der Wert gilt für alle Heizkreise.",
           "eco_dauer": "Wie lange die Eco-Temperatur gilt. Danach regelt die Steuerung wieder nach der Betriebswahl.",
@@ -1599,6 +1601,9 @@
     },
     "nicht_zuruecksetzbar": {
       "message": "Der Eintrag {eintrag} lässt sich nicht zurücksetzen. Die Störung liegt nicht mehr an, oder sie gehört zu einem anderen Bediengerät."
+    },
+    "loeschen_nicht_erlaubt": {
+      "message": "Dein Benutzer darf keine Meldungen löschen. Ein Administrator kann das in den Einstellungen von HeatNexus ändern."
     },
     "nicht_loeschbar": {
       "message": "Der Eintrag {eintrag} lässt sich erst löschen, wenn die Störung nicht mehr anliegt."

@@ -199,6 +199,7 @@
           "sprache_anlage": "Language of this system",
           "startwerte": "Take over start values from the system",
           "stoerung_zuruecksetzen": "Allow resetting faults at the boiler",
+          "meldungen_loeschen_nutzer": "Allowed to delete messages",
           "heizraum": "Boiler room sensor",
           "eco_temperatur": "Eco: temperature",
           "eco_dauer": "Eco: duration",
@@ -225,6 +226,7 @@
           "sprache": "Applies to every system in HeatNexus: datapoint names, interface and dashboard. With “Automatic” the language of Home Assistant applies. A change here switches all systems.",
           "sprache_anlage": "Sets a separate language for this system only: for names, states, fault texts and its page in the interface. “Same as HeatNexus” uses the HeatNexus language.",
           "stoerung_zuruecksetzen": "Enables the “Reset fault at the boiler” button in the message list. Controllers from version 2 clear a fault at the boiler with it, including a locking one. Only reset when you know the cause and have fixed it.",
+          "meldungen_loeschen_nutzer": "Who may delete entries from the message list. Administrators always may. If everyone is ticked, this also applies to users added later.",
           "heizraum": "Temperature sensor in the boiler room. The flue gas monitor uses it for the flue gas loss instead of an estimated 20 °C.",
           "eco_temperatur": "The “Eco” button in the panel sets this room temperature for a limited time. The value applies to all heating circuits.",
           "eco_dauer": "How long the Eco temperature applies. Afterwards the controller follows the select mode again.",
@@ -1599,6 +1601,9 @@
     },
     "nicht_zuruecksetzbar": {
       "message": "Entry {eintrag} cannot be reset. The fault is no longer present, or it belongs to another control panel."
+    },
+    "loeschen_nicht_erlaubt": {
+      "message": "Your user is not allowed to delete messages. An administrator can change this in the HeatNexus settings."
     },
     "nicht_loeschbar": {
       "message": "Entry {eintrag} can only be deleted once the fault is no longer present."

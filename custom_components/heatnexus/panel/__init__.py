@@ -70,6 +70,7 @@ from ..ebene_auf_zeit import async_register_ebene_auf_zeit, oeffnungen_heute
 from ..einstellungen_befehle import async_register_einstellungen
 from ..entity import steuerung_kennung
 from ..formulare import uebersteuerung_gespeichert
+from ..loeschrecht import darf_loeschen
 from ..rechte import darf_stellen
 from ..registrierung import geraet_suchen
 from ..sparbestand import fuer_das_panel
@@ -292,6 +293,9 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
         _rechte_eintragen(benutzer, nutzdaten)
+        eintrag = hass.config_entries.async_get_entry(anlage.get("eintrag") or "")
+        if eintrag and not darf_loeschen(eintrag.options, benutzer):
+            nutzdaten["loeschen_gesperrt"] = True
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.
             _ohne_hilfe(nutzdaten)

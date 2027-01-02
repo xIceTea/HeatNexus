@@ -199,6 +199,7 @@
           "sprache_anlage": "Taal van deze installatie",
           "startwerte": "Startwaarden van de installatie overnemen",
           "stoerung_zuruecksetzen": "Storingen aan de ketel resetten toestaan",
+          "meldungen_loeschen_nutzer": "Mogen meldingen verwijderen",
           "heizraum": "Sensor stookruimte",
           "eco_temperatur": "Eco: temperatuur",
           "eco_dauer": "Eco: duur",
@@ -225,6 +226,7 @@
           "sprache": "Geldt voor alle installaties in HeatNexus: namen van datapunten, interface en dashboard. Bij “Automatisch” geldt de taal van Home Assistant. Een wijziging hier geldt voor alle installaties.",
           "sprache_anlage": "Stelt alleen voor deze installatie een eigen taal in: voor namen, toestanden, storingsteksten en de eigen pagina in de interface. “Zoals HeatNexus” gebruikt de taal van HeatNexus.",
           "stoerung_zuruecksetzen": "Schakelt in de meldingenlijst de knop „Storing aan de ketel resetten” vrij. Regelaars vanaf versie 2 heffen daarmee een storing aan de ketel op, ook een vergrendelende. Reset alleen als u de oorzaak kent en hebt verholpen.",
+          "meldungen_loeschen_nutzer": "Wie items uit de meldingenlijst mag verwijderen. Beheerders mogen dat altijd. Is iedereen aangevinkt, dan geldt dit ook voor gebruikers die later worden toegevoegd.",
           "heizraum": "Temperatuursensor in de stookruimte. De rookgasbewaking berekent het rookgasverlies daarmee in plaats van met geschatte 20 °C.",
           "eco_temperatur": "De knop “Eco” in het paneel stelt deze ruimtetemperatuur tijdelijk in. De waarde geldt voor alle verwarmingscircuits.",
           "eco_dauer": "Hoe lang de Eco-temperatuur geldt. Daarna regelt de regelaar weer volgens de bedrijfskeuze.",
@@ -1599,6 +1601,9 @@
     },
     "nicht_zuruecksetzbar": {
       "message": "Item {eintrag} kan niet worden gereset. De storing is niet meer actief, of ze hoort bij een ander bedieningspaneel."
+    },
+    "loeschen_nicht_erlaubt": {
+      "message": "Je gebruiker mag geen meldingen verwijderen. Een beheerder kan dit wijzigen in de instellingen van HeatNexus."
     },
     "nicht_loeschbar": {
       "message": "Item {eintrag} kan pas worden verwijderd als de storing niet meer actief is."
