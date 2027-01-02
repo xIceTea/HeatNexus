@@ -15,7 +15,12 @@ import pytest
 from .conftest import ha_fehlt, requires_frontend, requires_ha, requires_moderne_ha
 from .test_einrichtung import AttrappenClient
 
-pytestmark = [requires_ha(), requires_frontend(), requires_moderne_ha()]
+pytestmark = [
+    requires_ha(),
+    requires_frontend(),
+    requires_moderne_ha(),
+    pytest.mark.usefixtures("keine_bridge"),
+]
 
 if not ha_fehlt():  # pragma: no branch - ohne HA wird die Datei übersprungen
     from custom_components.heatnexus.const import (

@@ -53,6 +53,15 @@ async def bridge(socket_enabled):
     await server.beenden()
 
 
+@pytest.fixture
+def zweiter_name(socket_enabled) -> str:
+    """Ein anderer Name derselben Bridge; `localhost` führt unter Linux zuerst nach `::1`."""
+    import pytest_socket
+
+    pytest_socket.socket_allow_hosts(["127.0.0.1", "::1"], allow_unix_socket=True)
+    return "localhost"
+
+
 async def _absenden(hass, port: int, passwort: str = PASSWORT) -> dict:
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     return await hass.config_entries.flow.async_configure(
@@ -318,19 +327,19 @@ async def test_am_port_der_bridge_kommt_keine_http_anfrage(hass, bridge, monkeyp
     assert not [z for z in bridge.zeilen if z.startswith("GET")]
 
 
-async def test_eine_neue_adresse_bleibt_bei_der_bridge(hass, eintrag, bridge):
+async def test_eine_neue_adresse_bleibt_bei_der_bridge(hass, eintrag, bridge, zweiter_name):
     """Neu konfigurieren behält Verbindungsart und Geräte am Bus."""
     ablauf = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": "reconfigure", "entry_id": eintrag.entry_id}
     )
     ergebnis = await hass.config_entries.flow.async_configure(
         ablauf["flow_id"],
-        {"anlage": "127.0.0.1", "host": "localhost", "anschluss": {"port": bridge.port}},
+        {"anlage": "127.0.0.1", "host": zweiter_name, "anschluss": {"port": bridge.port}},
     )
     await hass.async_block_till_done(wait_background_tasks=True)
     assert ergebnis["reason"] == "reconfigure_successful"
     system = eintrag.data[CONF_SYSTEMS][0]
-    assert (system["host"], system[CONF_VERBINDUNG]) == ("localhost", VERBINDUNG_LON)
+    assert (system["host"], system[CONF_VERBINDUNG]) == (zweiter_name, VERBINDUNG_LON)
     assert system[CONF_KNOTEN]
 
 
@@ -375,16 +384,16 @@ async def test_ohne_bridge_bleibt_die_meldung_der_steuerung(hass, bridge):
     assert schritt["errors"] == {"base": "cannot_connect"}
 
 
-async def test_dieselbe_anlage_kommt_kein_zweites_mal(hass, eintrag, bridge):
+async def test_dieselbe_anlage_kommt_kein_zweites_mal(hass, eintrag, bridge, zweiter_name):
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     schritt = await hass.config_entries.flow.async_configure(
         ablauf["flow_id"],
-        {"host": "localhost", "password": PASSWORT, "anschluss": {"port": bridge.port}},
+        {"host": zweiter_name, "password": PASSWORT, "anschluss": {"port": bridge.port}},
     )
     assert schritt["errors"] == {"base": "steuerung_bekannt"}
 
 
-async def test_ein_stummes_geraet_aendert_die_erkennung_nicht(hass, eintrag, bridge):
+async def test_ein_stummes_geraet_aendert_die_erkennung_nicht(hass, eintrag, bridge, zweiter_name):
     """Auch ein nicht geladener Eintrag kennt alle Geräte seiner Anlage."""
     await hass.config_entries.async_unload(eintrag.entry_id)
     alle = bridge.bus.knoten()
@@ -392,7 +401,7 @@ async def test_ein_stummes_geraet_aendert_die_erkennung_nicht(hass, eintrag, bri
     ablauf = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     schritt = await hass.config_entries.flow.async_configure(
         ablauf["flow_id"],
-        {"host": "localhost", "password": PASSWORT, "anschluss": {"port": bridge.port}},
+        {"host": zweiter_name, "password": PASSWORT, "anschluss": {"port": bridge.port}},
     )
     assert schritt["errors"] == {"base": "steuerung_bekannt"}
 

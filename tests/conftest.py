@@ -370,6 +370,19 @@ def _eigenes_konfigurationsverzeichnis(request, monkeypatch) -> None:
     monkeypatch.setattr(common, "get_test_config_dir", lambda *teile: str(ordner.joinpath(*teile)))
 
 
+@pytest.fixture
+def keine_bridge(monkeypatch) -> None:
+    """Unter keiner Adresse meldet sich eine LON-Bridge; der Dialog fragt sonst wirklich im Netz nach."""
+    if ha_fehlt():
+        return
+
+    async def schweigt(host: str, port: int) -> bool:
+        return False
+
+    flow = importlib.import_module("custom_components.heatnexus.config_flow")
+    monkeypatch.setattr(flow, "bridge_antwortet", schweigt)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _paket_vorab_laden() -> None:
     """Das Paket vor dem ersten `hass` laden.
