@@ -11,9 +11,14 @@ sprache: en
 > **Not a finished building guide and not a buying recommendation.** Neither setup has been tested on a heating system
 > yet. The ground of the bridge is connected to the ground of the bus; there is no galvanic isolation.
 
-## ESP32 board
+## Supported boards
+{: #supported-boards}
 
-{% include lon_aufbau.html %}
+Both boards use the same firmware.
+
+{% include lon_boards.html %}
+
+## ESP32 board
 
 | Part | Requirement |
 |---|---|
@@ -26,13 +31,16 @@ sprache: en
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
 | Power | USB power supply |
 
-The firmware does not run on an ESP32-S2, -S3, -C3 or -C6, see
-[Supported boards](firmware-and-wi-fi#supported-boards).
-
 The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
-hangs. A resistor from DE to plus would disable this circuit. To rule that out, measure between DE and VCC before wiring,
-with the module unpowered. If the meter shows
-less than 100 kΩ, there is probably such a resistor. Do not use the module in that case.
+hangs. A resistor from DE to plus would disable this circuit.
+
+**To rule that out, measure between DE and VCC before wiring**, with the module unpowered. If the meter shows less than
+100 kΩ, there is probably such a resistor. Do not use the module in that case.
+
+{% include lon_aufbau.html %}
+
+The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until the qualified
+person [connects it](wiring).
 
 ## M5Stack Core2
 

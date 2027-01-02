@@ -8,7 +8,7 @@ sprache: de
 
 # Anschluss am Kessel
 
-Halte den Anschlussplan des Kessels und Name und Passwort der Bridge bereit.
+Die Bridge schließt eine Fachkraft an. Danach schaltest du den Sender ein und bleibst dabei am Kessel.
 
 ## Sicherheit
 
@@ -26,6 +26,13 @@ Halte den Anschlussplan des Kessels und Name und Passwort der Bridge bereit.
 - **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Kläre das vorher mit
   Windhager oder dem Heizungsbauer.
 - **Nur im Heimnetz:** Die Bridge überträgt unverschlüsselt. Gib sie nicht im Router nach außen frei.
+
+## Vor dem Termin
+
+- Frag bei Windhager, ob der [Widerstand mit 120 Ω](#klemmen) bei deinem Kessel heraus muss und ob er wieder hinein muss,
+  wenn die Bridge später wegkommt. Ist das nicht geklärt, darf die Bridge nicht angeschlossen werden.
+- Lege den Anschlussplan des Kessels, ein USB-Netzteil und Name und Passwort der Bridge bereit.
+- Zeig der Fachkraft diese Seite.
 
 ## Klemmen
 
@@ -49,30 +56,32 @@ sie nicht.
 - **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Laut Windhager muss er heraus, sobald an den
   Klemmen etwas angeschlossen wird. Ob das auch für die kurze Leitung der Bridge gilt, ist noch offen.
 
-## Anschließen
+## Beim Termin
 {: #anschliessen}
 
-1. Frag vor dem Termin bei Windhager, ob der Widerstand mit 120 Ω bei deinem Kessel heraus muss. Ist das nicht geklärt,
-   schließe die Bridge nicht an. Frag auch, ob er wieder hinein muss, wenn die Bridge später wegkommt.
-2. Schalte den Kessel an seiner Bedienung aus und warte, bis der Ausbrand beendet ist. Das dauert je nach Kessel bis zu einer
-   Stunde, seine Bedienungsanleitung beschreibt den Ablauf.
-3. Schalte die Heizung stromlos, sichere sie gegen Wiedereinschalten und prüfe, dass keine Spannung anliegt. Ziehe auch
-   das Netzteil der Bridge.
-4. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
-   außen, schließe die Bridge nicht an.
-5. Muss der Widerstand laut Windhager heraus, entfernt ihn die Fachkraft jetzt. Bewahre ihn beim Kessel auf.
-6. Verbinde die drei Adern wie gezeichnet. Klemmen mit 12 V bleiben frei.
-7. Schließe die Verkleidung des Kessels.
-8. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
-9. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
+Diese Schritte macht die Fachkraft.
+
+1. Den Kessel an seiner Bedienung ausschalten und warten, bis der Ausbrand beendet ist. Das dauert je nach Kessel bis zu
+   einer Stunde, seine Bedienungsanleitung beschreibt den Ablauf.
+2. Die Heizung stromlos schalten, gegen Wiedereinschalten sichern und prüfen, dass keine Spannung anliegt. Auch das
+   Netzteil der Bridge ziehen.
+3. Das Gehäuse außen am Kessel befestigen, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
+   außen, die Bridge nicht anschließen.
+4. Den Widerstand mit 120 Ω entfernen, wenn er laut Windhager heraus muss, und beim Kessel aufbewahren.
+5. Die drei Adern wie gezeichnet verbinden. Klemmen mit 12 V bleiben frei.
+6. Die Verkleidung des Kessels schließen.
+7. Die Bridge aus einem USB-Netzteil versorgen, weder aus den 12 V des Busses noch von einem Computer.
+8. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
 
 ## Sender einschalten
 
 1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich als `admin` mit ihrem
-   Passwort an. Unter „Heizung“ steht, ob sie den LON-Bus empfängt.
-2. Wenn die Bridge den LON-Bus empfängt und die Heizung ohne Störung läuft, klicke auf „Sender einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit
-   und sendet erst danach.
+   Passwort an.
+2. Warte, bis unter „Heizung“ „LON-Bus erkannt“ steht. Läuft die Heizung dabei ohne Störung, klicke auf „Sender
+   einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit und sendet erst danach.
 3. Bleib am Kessel und lass die Seite offen, bis der Sender läuft. Die Seite sucht dann nach Geräten, und neben „Heizung“
    steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.
+
+{% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 
 Empfängt die Bridge nichts oder findet sie kein Gerät, hilft die [Fehlersuche](fehlersuche#am-lon-bus).

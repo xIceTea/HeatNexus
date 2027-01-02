@@ -8,7 +8,7 @@ sprache: en
 
 # Connection to the boiler
 
-Have the wiring diagram of the boiler and the name and password of the bridge ready.
+A qualified person connects the bridge. After that, you turn the transmitter on and stay at the boiler while you do so.
 
 ## Safety
 
@@ -26,6 +26,13 @@ Have the wiring diagram of the boiler and the name and password of the bridge re
 - **Warranty:** modifications by unauthorised companies can void the warranty. Ask Windhager or your heating
   engineer first.
 - **Home network only:** the bridge transmits without encryption. Do not make it reachable from the internet.
+
+## Before the appointment
+
+- Ask Windhager whether the [120 Ω resistor](#terminals) has to be removed on your boiler and whether it has to go back in
+  if the bridge is removed later. The bridge must not be connected until this is clear.
+- Have the wiring diagram of the boiler, a USB power supply and the name and password of the bridge ready.
+- Show this page to the qualified person.
 
 ## Terminals
 
@@ -50,28 +57,32 @@ tried out.
   removed as soon as something is connected to the terminals. Whether this also applies to the short cable of the bridge
   is still open.
 
-## Connect
+## At the appointment
+{: #connect}
 
-1. Before the appointment, ask Windhager whether the 120 Ω resistor has to be removed on your boiler. Do not connect the
-   bridge until this is clear. Also ask whether it has to go back in if the bridge is removed later.
-2. Turn the boiler off at its control panel and wait until the fire has burned out completely. This takes up to an hour depending on the
-   boiler; its operating manual describes the procedure.
-3. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
+These steps are for the qualified person.
+
+1. Turn the boiler off at its control panel and wait until the fire has burned out completely. This takes up to an hour
+   depending on the boiler; its operating manual describes the procedure.
+2. Isolate the heating system from the mains, secure it against being switched back on and check that it is dead. Unplug
    the power supply of the bridge as well.
-4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If a 30 cm cable does not reach the outside, do not connect the bridge.
-5. If Windhager says the resistor has to be removed, the qualified person removes it now. Keep it near the boiler.
-6. Connect the three wires as drawn. Leave the 12 V terminals unconnected.
-7. Close the casing of the boiler.
-8. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
-9. Turn the heating system on and check that it starts without a fault.
+3. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If a 30 cm cable does not
+   reach the outside, do not connect the bridge.
+4. Remove the 120 Ω resistor if Windhager says it has to be removed, and keep it near the boiler.
+5. Connect the three wires as drawn. Leave the 12 V terminals unconnected.
+6. Close the casing of the boiler.
+7. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
+8. Turn the heating system on and check that it starts without a fault.
 
 ## Turn the transmitter on
 
 1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
-   with its password. Under “Heating system”, the page shows whether the bridge is receiving the LON bus.
-2. If it is, and the heating system is running without a fault, click “Turn on transmitter”. The first time, the bridge listens for another
-   ten minutes and only transmits after that.
+   with its password.
+2. Wait until “LON bus detected” appears under “Heating system”. If the heating system is running without a fault, click
+   “Turn on transmitter”. The first time, the bridge listens for another ten minutes and only transmits after that.
 3. Stay at the boiler and keep the page open until the transmitter is running. The page then searches for devices, and your
    boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
+
+{% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=567 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 
 If the bridge receives nothing or finds no device, see [Troubleshooting](troubleshooting#on-the-lon-bus).

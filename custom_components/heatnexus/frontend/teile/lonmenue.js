@@ -135,7 +135,7 @@ export const LonMenueMixin = (Basis) =>
     _lonEinstieg() {
       const gefunden = (this._es.lon && this._es.lon.stand.gefunden) || [];
       const zeilen = gefunden.map((name) =>
-        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. Füge die Bridge in Home Assistant bei den entdeckten Geräten hinzu. Das Passwort hat die Installation angezeigt."))], "Hinzufügen", GEFUNDEN, true)
+        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. Füge sie erst hinzu, wenn sie am Kessel angeschlossen ist und ihr Sender läuft. Das Passwort hat die Installation angezeigt."))], "Hinzufügen", GEFUNDEN, true)
       );
       const schritte = knoten("div", "es-unter", this._t("Bauen, Firmware aufspielen, anschließen"));
       return [...zeilen, this._lonZeile(knoten("div", "es-name", this._t("Bridge einrichten")), [schritte], "Anleitung öffnen", this._lonHilfe(""), !zeilen.length)];

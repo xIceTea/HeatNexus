@@ -25,5 +25,6 @@ anleitung: true
 <div class="uebersicht">
 {% for g in site.data.kapitel %}<section><h2>{{ g.gruppe }}</h2>
 {% for k in g.kapitel %}<a id="{{ k.kennung }}" href="{{ k.seite }}">{{ k.titel }}<span>{{ k.text }}</span></a>
-{% endfor %}</section>
+{% endfor %}{% if forloop.first %}<a href="lon-bridge/">LON-Bridge<span>Für Kessel ohne Netzwerkanschluss</span></a>
+{% endif %}</section>
 {% endfor %}</div>

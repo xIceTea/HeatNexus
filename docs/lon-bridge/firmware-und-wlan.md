@@ -8,47 +8,35 @@ sprache: de
 
 # Firmware und WLAN
 
-Das Board bleibt dabei von der Heizung getrennt.
-
-## Firmware
-
-Schließe das Board per USB an. Die Fenster der Installation erscheinen auf Englisch.
+Das Board bleibt dabei von der Heizung getrennt. Die Fenster der Installation erscheinen auf Englisch.
 
 {% include lon_installer.html %}
 
-Fragt das Fenster nach „Erase device“, setze den Haken. Auf einer Bridge, die schon eingerichtet ist, heißt die Taste
-„Update“. WLAN und Passwort bleiben dann erhalten.
+1. Schließe das Board per USB an den Computer an.
+2. Klicke auf „Installieren“ und wähle den Anschluss des Boards. Stehen dort mehrere, zieh das Kabel kurz ab und sieh
+   nach, welcher verschwindet.
+3. Starte die Installation. Fragt das Fenster nach „Erase device“, setze den Haken.
+4. Unter **Configure Wi-Fi** wählst du dein WLAN, gibst dessen Passwort ein und klickst auf **Connect**. Es muss mit
+   2,4 GHz laufen.
+5. Klicke auf **Skip**. Das Fenster zeigt jetzt Name und Passwort der Bridge:
+   `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
+   **Notiere beides.** Du brauchst es für die Seite der Bridge und für Home Assistant.
+6. **Visit Device** öffnet die Seite der Bridge. Melde dich als `admin` mit diesem Passwort an. Fragt die Seite, welches
+   Board die Bridge ist, wähle es aus.
+7. Zieh das USB-Kabel vom Computer ab.
 
-## Unterstützte Boards
-{: #unterstuetzte-boards}
+Home Assistant meldet die Bridge danach vielleicht schon. Füge sie erst hinzu, wenn sie
+[am Kessel angeschlossen](anschluss) ist und ihr Sender läuft.
 
-Die Datei ist für alle Boards dieselbe. Keines ist bisher an einer Heizung geprüft.
+## Passwort vergessen
+{: #passwort-vergessen}
 
-{% include lon_boards.html %}
+Die Bridge zeigt ihr Passwort über USB wieder an. Die Firmware musst du dafür nicht neu aufspielen.
 
-## WLAN
-
-Nach dem Aufspielen erscheint im selben Fenster **Configure Wi-Fi**. Wähle dein WLAN, gib sein Passwort ein und klicke
-auf **Connect**. Steht dort „Unable to connect“, prüfe das Passwort und ob das WLAN mit 2,4 GHz läuft.
-
-## Passwort
-
-Jede Bridge hat ihr eigenes Passwort. Klicke nach dem WLAN-Schritt auf **Skip**, dann steht es in der Übersicht des
-Fensters:
-`Connected to heatnexus-lon-1a2b, User: admin, Password: …`
-
-Hat es mit dem WLAN nicht geklappt, führt **Skip** oder **Back** ebenfalls dorthin.
-
-Notiere Name und Passwort. Du brauchst sie für die Seite der Bridge und für Home Assistant. Hast du das Fenster schon
-geschlossen, öffnet die Taste „Installieren“ es wieder.
-Solange die Bridge am Kessel hängt, darf sie nicht an einen Computer angeschlossen werden. Die Fachkraft muss sie vorher
-vom Kessel abklemmen.
-
-**Visit Device** führt zur Seite der Bridge. Melde dich dort als `admin` mit diesem Passwort an. Fragt die Seite, welches
-Board die Bridge ist, wähle es aus.
-
-Danach fordert die Seite dazu auf, die Bridge an den LON-Bus anzuschließen. **Das macht die Fachkraft**, siehe
-[Anschluss am Kessel](anschluss). Ziehe vorher das USB-Kabel vom Computer ab.
+1. Hängt die Bridge schon am Kessel, lass sie von der Fachkraft abklemmen. Am Kessel darf sie nicht an einen Computer.
+2. Schließe sie per USB an, klicke oben auf „Installieren“ und wähle ihren Anschluss.
+3. Das Fenster zeigt das Passwort in der Zeile, die mit `Connected to` beginnt. Erscheint zuerst die Frage nach dem WLAN,
+   klicke auf **Skip** oder **Back**.
 
 ## WLAN ohne USB
 {: #wlan-ohne-usb}

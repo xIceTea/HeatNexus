@@ -8,7 +8,7 @@
 <ul class="boardliste">
   {% for board in site.data.lon_boards.unterstuetzt %}{% assign eigen = board[page.sprache] %}
   <li>
-    <div><strong>{{ eigen.name | default: board.name }}</strong><span class="board-stand gut">{{ ja }}</span></div>
+    <div><strong>{{ eigen.name | default: board.name }}</strong>{% if eigen.stand %}<span class="board-stand">{{ eigen.stand }}</span>{% else %}<span class="board-stand gut">{{ ja }}</span>{% endif %}</div>
     <p>Chip {{ board.chip }}. {{ eigen.text }}. <a href="{{ eigen.ziel }}">{{ eigen.link }}</a></p>
   </li>
   {% endfor %}

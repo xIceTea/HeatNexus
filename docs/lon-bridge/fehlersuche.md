@@ -37,20 +37,27 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 |---|---|
 | „Sender ausgeschaltet“ | Auf der Seite der Bridge einschalten, siehe [Sender einschalten](anschluss#sender-einschalten). |
 | „Sender startet“ | Warten. Beim ersten Mal hört die Bridge zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. |
-| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Dann den Anschluss von A, B und Masse prüfen lassen. Stimmt er, [nachfragen](#nachfragen). |
+| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. Stimmt er, [nachfragen](#nachfragen). |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. Du kannst sie [entfernen](einstellungen#bridge-entfernen). |
 | „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Eine zweite Bridge von der Fachkraft abklemmen lassen, dann den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten. Gibt es keine zweite, den Sender ausgeschaltet lassen und in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nachfragen. Geräte der Heizung bleiben angeschlossen. |
 | „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen. Danach den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten und am Kessel bleiben. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
-| „Keine Geräte gefunden“ | Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen. Findet sie wieder nichts, die Verdrahtung des Senders prüfen lassen. Hilft das nicht, melde dich in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) mit Kesseltyp und der Datei aus „Diagnose herunterladen“. Passwörter und Seriennummern stehen darin nicht. |
+| „Keine Geräte gefunden“ | Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen. Findet sie wieder nichts, die Verdrahtung des Senders prüfen lassen. Hilft das nicht, [nachfragen](#nachfragen). |
+
+### Nachfragen
+{: #nachfragen}
+
+Schreib in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions), welchen Kessel du hast und was die Bridge anzeigt. Hänge die Datei aus „Diagnose herunterladen“ von
+der Seite der Bridge an. Passwörter und Seriennummern stehen darin nicht.
 
 ## In Home Assistant
 
 | Was du siehst | Was hilft |
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
-| Das Passwort wird abgelehnt | Gemeint ist das Passwort der Bridge, nicht das des WLANs. Nach einer Änderung gilt das neue, nach dem Wiederherstellen einer Sicherung mit Passwörtern das alte. Ist es verloren, zeigt die Bridge es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
+| Das Passwort wird abgelehnt | Gemeint ist das Passwort der Bridge, nicht das des WLANs. Nach einer Änderung gilt das neue, nach dem Wiederherstellen einer Sicherung mit Passwörtern das alte. |
+| Du hast das Passwort der Bridge vergessen | Die Bridge zeigt es über USB wieder an, siehe [Passwort vergessen](firmware-und-wlan#passwort-vergessen). |
 | „Neu konfigurieren“ oder ein neues Passwort wird nicht angenommen | HeatNexus sucht dabei nach den Geräten am Bus. Dafür muss der Sender eingeschaltet sein und das Mithören beendet haben. |
 | „HeatNexus ist nicht verbunden“ | Läuft Home Assistant, und hat HeatNexus das aktuelle Passwort der Bridge? |
 

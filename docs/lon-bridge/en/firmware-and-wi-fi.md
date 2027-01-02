@@ -10,45 +10,33 @@ sprache: en
 
 Keep the board disconnected from the heating system.
 
-## Firmware
-
-Connect the board via USB.
-
 {% include lon_installer.html %}
 
-If the window asks about “Erase device”, tick the box. On a bridge that is already set up, the button says “Update”.
-Wi-Fi and password are kept then.
+1. Connect the board to the computer via USB.
+2. Click “Install” and choose the port of the board. If there are several, unplug the cable briefly and see which one
+   disappears.
+3. Start the installation. If the window asks about “Erase device”, tick the box.
+4. Under **Configure Wi-Fi**, choose your Wi-Fi, enter its password and click **Connect**. The Wi-Fi must use 2.4 GHz.
+5. Click **Skip**. The window now shows the name and password of the bridge:
+   `Connected to heatnexus-lon-1a2b, User: admin, Password: …`<br>
+   **Write both down.** You need them for the bridge page and for Home Assistant.
+6. **Visit Device** opens the bridge page. Sign in as `admin` with this password. If the page asks which board the bridge
+   is, select it.
+7. Unplug the USB cable from the computer.
 
-## Supported boards
-{: #supported-boards}
+Home Assistant may already report the bridge after this. Only add it once it is [connected to the boiler](wiring) and its
+transmitter is running.
 
-The file is the same for all boards. None of them has been tested on a heating system yet.
+## Forgotten password
+{: #forgotten-password}
 
-{% include lon_boards.html %}
+The bridge shows its password again via USB. You do not have to install the firmware again for this.
 
-## Wi-Fi
-
-After the installation, **Configure Wi-Fi** appears in the same window. Choose your Wi-Fi, enter its password and click
-**Connect**. If it says “Unable to connect”, check the password and whether the Wi-Fi uses 2.4 GHz.
-
-## Password
-
-Every bridge has its own password. After the Wi-Fi step, click **Skip** to see it in the overview of the
-window:
-`Connected to heatnexus-lon-1a2b, User: admin, Password: …`
-
-If the Wi-Fi step failed, **Skip** or **Back** takes you there as well.
-
-Write down the name and the password. You need them for the bridge page and for Home Assistant. If you have
-already closed the window, the “Install” button opens it again.
-The bridge must not be connected to a computer while it is connected to the boiler. The qualified person has to
-disconnect it from the boiler first.
-
-**Visit Device** leads to the bridge page. Sign in there as `admin` with this password. If the page asks which
-board the bridge is, select it.
-
-The page then asks you to connect the bridge to the LON bus. **Leave this to the qualified person**, see
-[Connection to the boiler](wiring). Unplug the USB cable from the computer first.
+1. If the bridge is already connected to the boiler, have the qualified person disconnect it. It must not be connected to a
+   computer while it is connected to the boiler.
+2. Connect it via USB, click “Install” at the top and choose its port.
+3. The window shows the password in the line that starts with `Connected to`. If it asks about the Wi-Fi first, click
+   **Skip** or **Back**.
 
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}

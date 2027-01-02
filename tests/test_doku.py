@@ -334,11 +334,13 @@ def test_die_bilder_der_projektseite_liegen_bei():
     zusaetze = [texte["bilder"] for texte in _starttexte().values()]
     namen = {
         f"{name}-{ton}{zusatz}.webp"
-        for text in _seiten().values()
+        for text in [*_seiten().values(), *map(_lon, LON_SEITEN), *map(_lon, LON_SEITEN.values())]
         for aufruf in re.findall(r"\{% include bild\.html (.+?)%\}", text)
         for name in re.findall(r'\b(?:name|stand|schmal|schmalstand)="([^"]+)"', aufruf)
         for ton in ("hell", "dunkel")
-        for zusatz in (zusaetze if "zusatz=" in aufruf else [""])
+        for zusatz in (
+            re.findall(r'zusatz="([^"]+)"', aufruf) or (zusaetze if "zusatz=" in aufruf else [""])
+        )
     }
     assert namen and namen == {b.name for b in (WURZEL / "docs/assets/bilder").iterdir()}
 

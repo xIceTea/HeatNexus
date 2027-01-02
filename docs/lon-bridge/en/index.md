@@ -46,7 +46,7 @@ Each of these points can end the project:
 - [Parts](bridge#esp32-board), a soldering iron, a multimeter and the wiring diagram of your boiler
 - At the boiler: a socket and 2.4 GHz Wi-Fi
 - A computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data
-- HeatNexus is [installed](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md) in Home Assistant
+- HeatNexus is [downloaded](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md#installation) in Home Assistant. You add it in step 4
 - A qualified person for the wiring, because there is mains voltage inside the boiler
 
 ## Steps

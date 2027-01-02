@@ -11,9 +11,14 @@ sprache: de
 > **Keine fertige Bauanleitung und keine Kaufempfehlung.** Beide Aufbauten sind noch nicht an einer Heizung geprüft.
 > Die Masse der Bridge ist mit der Masse des Busses verbunden, eine galvanische Trennung gibt es nicht.
 
-## ESP32-Board
+## Unterstützte Boards
+{: #unterstuetzte-boards}
 
-{% include lon_aufbau.html %}
+Die Firmware ist für beide Boards dieselbe.
+
+{% include lon_boards.html %}
+
+## ESP32-Board
 
 | Bauteil | Anforderung |
 |---|---|
@@ -26,13 +31,16 @@ sprache: de
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
 | Strom | USB-Netzteil |
 
-Auf einem ESP32-S2, -S3, -C3 oder -C6 läuft die Firmware nicht, siehe
-[Unterstützte Boards](firmware-und-wlan#unterstuetzte-boards).
-
 Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie nimmt den Sender vom Bus, wenn das Board hängen
-bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen. Miss deshalb vor dem Verdrahten
-zwischen DE und VCC, während der Baustein ohne Strom ist. Zeigt das Messgerät weniger als 100 kΩ, sitzt dort
-vermutlich so ein Widerstand. Verwende den Baustein dann nicht.
+bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen.
+
+**Miss deshalb vor dem Verdrahten** zwischen DE und VCC, während der Baustein ohne Strom ist. Zeigt das Messgerät weniger
+als 100 kΩ, sitzt dort vermutlich so ein Widerstand. Verwende den Baustein dann nicht.
+
+{% include lon_aufbau.html %}
+
+Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt frei, bis die Fachkraft es
+[anschließt](anschluss).
 
 ## M5Stack Core2
 

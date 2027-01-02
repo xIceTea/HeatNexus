@@ -20,7 +20,7 @@ TEXTE = {
         "aufbau_text": (
             f"3V3 geht an VCC, {EMPFANG} an RO, {SENDEN} an DI und GND an GND. {SENDER_EIN} geht über 1 Kiloohm und "
             "1 Mikrofarad in Reihe an DE. Von DE gehen 22 Kiloohm und eine Diode 1N5817 nach GND, die Kathode liegt "
-            "an DE. Der Anschluss /RE liegt an GND."
+            "an DE. Der Anschluss /RE liegt an GND. A, B und GND des Bausteins führen zum Kessel."
         ),
         "klemme": "Anschluss am Kessel",
         "klemme_text": (
@@ -30,6 +30,7 @@ TEXTE = {
         "kessel": "Kessel",
         "frei": "bleibt frei",
         "laenge": "unter 30 cm",
+        "zum_kessel": "zum Kessel",
     },
     "en": {
         "baustein": "RS-485",
@@ -37,7 +38,7 @@ TEXTE = {
         "aufbau_text": (
             f"3V3 goes to VCC, {EMPFANG} to RO, {SENDEN} to DI and GND to GND. {SENDER_EIN} goes to DE through 1 kiloohm "
             "and 1 microfarad in series. From DE, 22 kiloohms and a 1N5817 diode go to GND, with the cathode at DE. "
-            "The /RE connection is tied to GND."
+            "The /RE connection is tied to GND. A, B and GND of the module lead to the boiler."
         ),
         "klemme": "Connection to the boiler",
         "klemme_text": (
@@ -47,6 +48,7 @@ TEXTE = {
         "kessel": "Boiler",
         "frei": "stays empty",
         "laenge": "under 30 cm",
+        "zum_kessel": "to the boiler",
     },
 }
 
@@ -80,7 +82,7 @@ def aufbau(t: dict[str, str]) -> str:
     """Links das Board, rechts der Baustein, dazwischen die Zeitabschaltung zwischen GPIO 26 und DE."""
     links, rechts = 122, 318
     plus, ro, di, de, re, gnd = 66, 106, 146, 206, 306, 346
-    teile = [kasten(6, 6, 116, 364, "ESP32"), kasten(318, 6, 96, 364, t["baustein"])]
+    teile = [kasten(6, 6, 116, 404, "ESP32"), kasten(318, 6, 96, 404, t["baustein"])]
     for y, kopf, fuss, klasse in (
         (plus, "3V3", "VCC", "plus"),
         (ro, EMPFANG, "RO", ""),
@@ -93,6 +95,10 @@ def aufbau(t: dict[str, str]) -> str:
             punkt(rechts, y, klasse),
         ]
         teile += [text(links - 14, y + 5, kopf, "", "end"), text(rechts + 14, y + 5, fuss)]
+    for x, name, klasse in ((334, "A", "busplus"), (359, "B", "busminus"), (389, "GND", "masse")):
+        teile += [weg(f"M{x} 410V436", klasse), punkt(x, 410, klasse)]
+        teile.append(text(x, 394, name, "", "middle"))
+    teile.append(text(414, 456, t["zum_kessel"], "wert", "end"))
     knoten_x, widerstand_x, diode_x, re_x = 222, 194, 250, 300
     teile += [
         # Reihe aus Widerstand und Kondensator
@@ -130,7 +136,7 @@ def aufbau(t: dict[str, str]) -> str:
             (re_x, gnd),
         )
     ]
-    return huelle("lon-aufbau", 420, 376, t["aufbau"], t["aufbau_text"], "".join(teile))
+    return huelle("lon-aufbau", 420, 462, t["aufbau"], t["aufbau_text"], "".join(teile))
 
 
 def klemme(t: dict[str, str]) -> str:
