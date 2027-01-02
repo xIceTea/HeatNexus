@@ -131,7 +131,6 @@ export const EINSTELLUNGEN = `
 
   .es-schalter { justify-content: flex-end; width: 52px; height: 44px; }
   .es-segment { flex: none; max-width: 100%; }
-  .es-dialog .dialog-taste { min-height: 44px; }
   .es-segment button[aria-checked="true"] {
     background: var(--hn-gewaehlt-flaeche); color: var(--hn-text); font-weight: 600;
     box-shadow: inset 0 0 0 1.5px var(--hn-gewaehlt-rand), var(--hn-schatten-angehoben);
@@ -272,7 +271,6 @@ export const EINSTELLUNGEN = `
   .es-speichertext .es-kosten { display: block; }
   .es-speichertext .gefahr { color: var(--hn-fehler-schrift); }
   .es-speichertasten { display: flex; gap: 10px; }
-  .es-speichertasten .dialog-taste { min-height: 44px; }
   .es-speichertasten .dialog-taste:disabled { opacity: var(--hn-gesperrt); cursor: default; }
   .werkzeugliste button { min-height: 44px; }
 

@@ -1097,7 +1097,7 @@ def eingabe() -> dict:
         "Lieferung mit Rest: Liefertag fest",
         "Lange Liste: fünf offen, ältere eingeklappt",
         "Ohne Ergebnis, aber mit Liste: das Fenster trägt Grund und Liste",
-        "Ascheaustragung in kg ohne Frist, Wartung nach Kalender",
+        "Ascheaustragung in kg ohne Frist, Wartung ohne Termin mit Grund",
         "Im Blick: Vorrat erst, wenn einer eingetragen ist",
         "Erste Befüllung: Säcke ohne bekannten Vorrat",
         "Erledigung löschen: Rückfrage, dann Tag an das Pflegedatum",
@@ -2186,6 +2186,7 @@ def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
         "erledigt": "ok",
         "zeileOhneEintrag": "fehler",
         "zeileImSpeicher": "info",
+        "infoOhneSpeicher": "info",
     }
 
 
@@ -2233,12 +2234,6 @@ def test_wirkung_ohne_belastbaren_wert_nennt_keinen_vergleich(durchlauf):
 
 def test_zu_warme_raeume_nennen_die_abhilfe(durchlauf):
     assert "mehr als 1\u202fK über dem Ziel" in durchlauf["befund"]["zuWarm"]
-
-
-def test_bei_einer_kalendergrenze_nennt_der_satz_keine_reststunden(durchlauf):
-    """Gilt der Termin nach zwölf Monaten, widerspräche „noch 900 Stunden“ der Zahl „überfällig“."""
-    assert "Stunden" not in durchlauf["befund"]["kalendergrenze"]
-    assert "05.01.2026" in durchlauf["befund"]["kalendergrenze"]
 
 
 def test_mehrere_raeume_stehen_gemittelt_in_der_legende_und_einzeln_im_bild(durchlauf):
@@ -2539,7 +2534,7 @@ KARTENHELFER = Path(__file__).parent / "js" / "verlauf-kartenhelfer.mjs"
 
 
 def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
-    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst."""
+    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst; Diagramme laden in Sichtnähe."""
     lauf = subprocess.run(
         ["node", str(KARTENHELFER), str(PANEL_JS)],
         capture_output=True,
@@ -2548,7 +2543,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 5
+    assert len(json.loads(lauf.stdout)["faelle"]) == 9
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

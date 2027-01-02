@@ -10,19 +10,27 @@ und auf Wunsch eine PV-Prognose dazu. Sie greift auf vier Wegen ein:
   Absenkung endet spätestens zwei Stunden vor Sonnenuntergang, oder früher,
   sobald der Raum unter die Rückkehrschwelle fällt. Je kälter es ist, desto
   kleiner fällt sie aus: ab 10 °C gedämpfter Außentemperatur gilt der volle
-  Wert, an der Frostgrenze nur 0,5 K.
+  Wert, an der Frostgrenze nur 0,5 K. Bleibt der Heizkreis während der Absenkung
+  ganz aus und brauchen die Räume Wärme, endet sie, und am selben Tag beginnt
+  keine neue.
 - **Übergangszeit.** Ist es laut Prognose heute und morgen mild genug, schaltet
-  sie den Heizkreis auf nur Warmwasser. Das gilt auch, wenn die gedämpfte
+  sie den Heizkreis auf „Nur Warmwasser“. Das gilt auch, wenn die gedämpfte
   Außentemperatur um die Hysterese über der Heizgrenze liegt. Die Nacht muss
   ebenfalls mild bleiben, sonst bräuchte der Heizkreis am Morgen wieder Wärme.
   Wird es kühler und kühlen die Räume aus, geht es zurück ins Programm. Fordern
   die Thermostate bei Kälte Wärme an, geschieht das sofort.
-- **Heizpause.** An milden Tagen schreibt sie einen befristeten Raumsollwert
-  knapp unter die Außentemperatur. Die Steuerung schaltet den Heizkreis damit ab
-  und nimmt ihn bei Kälte selbst wieder in Betrieb. Anlass sind mildes Wetter,
-  starke Sonne oder laufende Fremdwärme.
+- **Heizpause.** An milden Tagen schreibt sie einen befristeten Raumsollwert,
+  der unter der Außentemperatur und nicht über dem Wert für den Absenkbetrieb
+  liegt. Die Steuerung schaltet den Heizkreis damit ab, allerdings nur, wenn es
+  draußen mehr als 1 K wärmer ist als `TA Absenkbetrieb`. Sonst beginnt keine
+  Heizpause. Anlass sind mildes Wetter, starke Sonne oder laufende Fremdwärme.
+  Kühlen die Räume aus oder sinkt die Außentemperatur knapp unter die
+  Heizgrenze, beendet die Automatik die Heizpause. Begann sie bei kühlerem
+  Wetter, endet sie 2,5 K unter dem wärmsten Moment der Pause.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
+  Steht ein Fenster länger als 30 Minuten offen, endet „Nur Warmwasser“, sobald die
+  Räume zu kalt werden.
 
 ## Takt und Ruhe
 
@@ -54,10 +62,9 @@ die Bedingungen, die ihn zulassen.
 
 Die Automatik führt keine eigene Heizgrenze. Sie liest `TA Heizbetrieb` der
 Steuerung und richtet sich danach, an jedem Heizkreis und mit jedem Kessel.
-Die Steuerung selbst schaltet nach der aktuellen Außentemperatur; die
-Automatik schaltet nach Prognose und gedämpfter Außentemperatur und ist damit
-vorausschauend. Liefert ein Heizkreis die Heizgrenze nicht, rechnet sie mit
-17 °C und sagt das in der Außen-Kachel.
+Die Steuerung selbst schaltet nach der aktuellen Außentemperatur, die Automatik nach
+Prognose und gedämpfter Außentemperatur. Liefert ein Heizkreis die
+Heizgrenze nicht, rechnet sie mit 17 °C; das steht dann in der Außen-Kachel.
 
 Unter den Kacheln stehen die **Heizgrenzen der Steuerung** für Heiz- und
 Absenkbetrieb. Sie lassen sich dort ändern; das ist eine Einstellung von Hand,
@@ -66,19 +73,17 @@ kein Eingriff der Automatik, und zählt nicht zum Budget.
 ## Einrichten
 
 Eingerichtet wird im Reiter **Automatik** je Heizkreis: Heizflächen, Räume,
-Wetter und optional PV-Prognose, Personen und Fenster. Die Art der Heizflächen
-wählt eines von drei Profilen – Schnell für Heizkörper, Standard für gemischt,
-Träge für Fußboden- und Wandheizung. Die **Ausrichtung** verschiebt diese Werte
+Wetter und optional PV-Prognose, Personen und Fenster. Nach der Art der Heizflächen
+richtet sich das Profil: Schnell für Heizkörper, Standard für gemischt, Träge für
+Fußboden- und Wandheizung. Die **Ausrichtung** verschiebt diese Werte
 und legt fest, wie weit die Automatik von der Heizgrenze der Steuerung abweicht:
 
 - **Eco** greift früher und kräftiger ein: 2 K unter der Heizgrenze der
-  Steuerung, Sonnentag ab
-  15 % weniger Sonnenquote, 0,5 K mehr Absenkung, „sehr sonnig“ schon ab 0,5 K
+  Steuerung, Sonnentag ab 15 % weniger Sonnenquote, 0,5 K mehr Absenkung, „sehr sonnig“ schon ab 0,5 K
   über Ziel, Räume nach einer Stunde ohne Wärmeanforderung ruhig.
 - **Ausgewogen** nimmt die Werte der Heizflächen unverändert.
 - **Komfort** greift später und sanfter ein: 1 K über der Heizgrenze der
-  Steuerung, Sonnentag
-  erst ab 10 % mehr Sonnenquote, 0,5 K weniger Absenkung, kein „sehr sonnig“,
+  Steuerung, Sonnentag erst ab 10 % mehr Sonnenquote, 0,5 K weniger Absenkung, kein „sehr sonnig“,
   Räume erst nach drei Stunden ruhig.
 
 Unter „Einstellungen“ lässt sich jeder Wert einzeln ändern; eigene Werte gehen der
@@ -90,8 +95,8 @@ Werte zurück.
 
 Der Modus bestimmt, was die Automatik mit ihrer Entscheidung tut:
 
-- **Aus** schaltet die Automatik ab. Der zuletzt gewählte Modus bleibt
-  gespeichert.
+- **Aus** schaltet die Automatik ab. Sie nimmt ihre eigenen Eingriffe zurück, und der
+  zuletzt gewählte Modus bleibt gespeichert.
 - **Beobachten** ist die Voreinstellung. Die Automatik schreibt nichts an die
   Steuerung, und das Protokoll zeigt, was sie getan hätte.
 - Im Modus **Manuell mit Empfehlung** schreibt die Automatik nur, was nicht
@@ -105,9 +110,9 @@ Der Modus bestimmt, was die Automatik mit ihrer Entscheidung tut:
 
   Solange eine Empfehlung offen ist, trägt der Reiter Automatik einen Punkt, und
   in der Seitenleiste von Home Assistant steht eine Benachrichtigung. Sie lässt
-  sich in den Einstellungen unter „Manuell mit Empfehlung“ abschalten. Der
-  Blueprint „Empfehlung der Automatik melden“ schickt die Empfehlung an ein
-  Mobilgerät, mit den Aktionen „Übernehmen“ und „Verwerfen“.
+  sich in den Einstellungen unter „Manuell mit Empfehlung“ abschalten. Aufs
+  Handy schickt sie die Vorlage
+  [Empfehlung der Automatik melden](VORLAGEN#empfehlung-der-automatik-melden).
 - **Automatisch** schreibt jede Entscheidung selbst.
 
 Ein Wechsel weg von „Automatisch“ nimmt laufende Eingriffe der Automatik
@@ -118,17 +123,21 @@ Weitere Regeln:
 
 - Eine Bedienung von Hand hat Vorrang und pausiert die Automatik bis 05:00 am
   nächsten Morgen.
-- Fährt die Steuerung ein eigenes Programm – Urlaub, Estrich, Hand-, Test- oder
-  Kaminkehrerbetrieb –, greift die Automatik nicht ein.
+- Die Automatik greift nicht ein, solange an der Steuerung ein eigenes Programm
+  läuft: Urlaub, Estrich, Hand-, Test- oder Kaminkehrerbetrieb.
 - Höchstens vier Eingriffe am Tag gehen an die Steuerung; die Zahl lässt sich
   einstellen. Die Rückkehr ins Programm und Schritte der Heizkurve zählen nicht mit.
+- Eine Heizpause gilt an der Steuerung höchstens 400 Minuten und lässt sich
+  zweimal verlängern. Danach beginnt am selben Tag keine neue. Sagt die Prognose
+  einen Kälteeinbruch voraus, ist die Dauer kürzer. Der Heizkreis heizt dann auch
+  wieder, wenn Home Assistant inzwischen ausgefallen ist. Mit Hausmodell
+  verlängert sie sich auch öfter, bis dessen Vorhersage endet.
 - Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
 - Ohne Pufferspeicher wartet die Automatik mit „Nur Warmwasser“, Heizpause und
   starker Absenkung, bis der Brennerlauf zu Ende ist.
-- Wird die Automatik ausgeschaltet, nimmt sie ihre eigenen Eingriffe zurück.
-- „Nur Warmwasser“ stellt die Betriebswahl des Heizkreises auf WW-Betrieb. Diese
+-  „Nur Warmwasser“ stellt die Betriebswahl des Heizkreises auf WW-Betrieb. Diese
   Einstellung bleibt an der Steuerung stehen, bis jemand sie ändert. Fällt Home
   Assistant aus, während „Nur Warmwasser“ gilt, bleibt der Heizkreis im
   WW-Betrieb, auch wenn es kälter wird. Bei einem längeren Ausfall lässt sich
@@ -144,7 +153,7 @@ fragt sie alle zwei Minuten neu nach.
 
 Ist die Vorhersage älter, steht die Automatik auf **Keine Daten** und beginnt
 keinen neuen Eingriff. Ein laufender Eingriff endet weiter, wenn die Messwerte es
-verlangen, etwa bei kalten Räumen oder zum Sonnenuntergang. Nur Warmwasser endet
+verlangen, etwa bei kalten Räumen oder zum Sonnenuntergang. „Nur Warmwasser“ endet
 spätestens nach zwei Stunden. Drei Stunden nach dem Ablauf erscheint eine
 Reparaturmeldung.
 
@@ -153,10 +162,9 @@ Reparaturmeldung.
 Die Wetterprognose gilt für den Ort, nicht für den Fühler an der Nordwand. Die
 Automatik vergleicht deshalb jede Stunde, was die Prognose vorhergesagt hat,
 mit dem Messwert des Außenfühlers. Aus der Abweichung je Tageszeit wird ein
-Versatz, zum Beispiel „Außen angepasst −1,4 K“. Mit einem Zähler für den
+Versatz, zum Beispiel „Außen −1,4 K“. Mit einem Zähler für den
 tatsächlichen PV-Ertrag vergleicht sie ebenso die PV-Prognose mit dem Ertrag
-und bildet einen Faktor, etwa „Sonne angepasst −12 %“. Das Verfahren entspricht
-der Prognoseanpassung von evcc.
+und bildet einen Faktor, etwa „Sonne −12 %“. 
 
 - Die Korrektur wirkt nach sieben Tagen mit Daten. Unter „Einstellungen“ →
   „Schutz und Prognose“ lässt sich das Lernfenster auf 3, 7 oder 14 Tage stellen; bei 3 Tagen wirkt sie nach
@@ -167,6 +175,7 @@ der Prognoseanpassung von evcc.
   Rest des Tages schrumpft im Lauf des Tages und wird nicht angeboten.
 
 ## Heute, morgen, übermorgen
+{: #heute-morgen-bermorgen}
 
 Das Stundenraster zeigt je Stunde von 06 bis 22 Uhr das Wetter, die angepasste
 Außentemperatur, was die Automatik in dieser Stunde tut, und den Raum gegen das
@@ -208,7 +217,9 @@ höchstens 0,5 K daneben lag und deutlich besser war als die Annahme, dass der
 Raum gleich bleibt. Bis dahin gelten die Regeln für Sonnentag und Heizpause.
 
 Danach wählt sie die sparsamste Stufe, bei der die Räume warm genug bleiben:
-zuerst die Heizpause, dann die Absenkung, sonst das Programm. Wie weit ein Raum
+zuerst die Heizpause, dann die Absenkung, sonst das Programm. Schaltet die
+Steuerung den Heizkreis für eine Heizpause nicht ab, senkt die Automatik
+stattdessen den Raumsollwert. Wie weit ein Raum
 unter sein Ziel fallen darf, legt die Ausrichtung fest: Eco 0,5 K, Ausgewogen
 0,2 K, Komfort 0 K. Der mittlere Fehler des Modells verkleinert diesen
 Spielraum. Unter „Spielraum unter Ziel“ lässt er sich anpassen.
@@ -220,6 +231,7 @@ Lernstunden. Dasselbe geschieht, wenn du andere Räume oder ein anderes Wetter
 wählst.
 
 ## Räume und ihr Ziel
+{: #rume-und-ihr-ziel}
 
 Ohne Raumfühler am Heizkreis regelt die Steuerung nur nach der
 Außentemperatur. Der Raumsollwert verschiebt dann nur die Heizkurve und sagt
@@ -248,7 +260,7 @@ oder für den kältesten Raum.
 ## Adaptive Heizkurve
 
 Mit Raumthermostaten lässt sich je Heizkreis die „Adaptive Heizkurve“
-einschalten, im Dialog „Einrichtung ändern“ unter Punkt 6. Ab Werk ist sie aus.
+einschalten, über „Einrichtung bearbeiten“ unter Punkt 6. Ab Werk ist sie aus.
 Die Automatik liest dann, wie stark jedes Thermostat Wärme anfordert, und
 verschiebt den Raumsollwert des Heizkreises in Schritten von 0,5 K:
 
@@ -285,7 +297,7 @@ kehrt die Steuerung also von selbst zur Heizkurve zurück. Im Absenkbetrieb
 schreibt die Automatik nichts, und jeder andere Eingriff geht vor.
 
 **Der Start.** Beim Einschalten spielt die Automatik die sieben Tage davor aus
-dem Rekorder nach; das Protokoll zeigt diese Schritte als nachgespielt. Für
+dem Rekorder nach; das Protokoll zeigt diese Schritte als vorberechnet. Für
 jeden fehlenden Tag beobachtet sie einen Tag lang. Danach schreibt sie im Modus
 „Automatisch“, außer in einer Rechenwoche der Messung.
 
@@ -294,13 +306,13 @@ höchsten Bedarf. Fordert ein Raum voll an und wird nicht warm, prüfe Heizkörp
 und Ventil. Ist ein Raum kalt und fordert nichts an, prüfe das Thermostat.
 
 ## Fremdwärme
+{: #fremdwrme}
 
 Fremdwärme ist Wärme, die nicht vom Kessel kommt: eine Solaranlage, ein Heizstab
 am PV-Überschuss oder ein Kachel-, Kamin- oder Scheitholzofen im Wohnraum. In der
-Einrichtung lassen sich dafür Wärmequellen von HeatNexus wählen; ab Werk ist
-keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel.
-Liefert eine Quelle, nutzt sie die Wege von Sonnentag, Heizpause und nur
-Warmwasser:
+Einrichtung wählst du dafür [Wärmequellen](EINRICHTUNG#waermequellen) von HeatNexus; ab
+Werk ist keine gewählt. Die Automatik sperrt dabei nichts und schaltet keinen Kessel.
+Liefert eine Quelle, nutzt sie die Wege von Sonnentag, Heizpause und „Nur Warmwasser“:
 
 - Liefert eine gewählte Quelle, gilt der Tag als Sonnentag, auch wenn die
   Prognose vorsichtiger ist. Der früheste Beginn gilt dafür nicht. Die übrigen
@@ -309,8 +321,8 @@ Warmwasser:
   bis Sonnenuntergang müssen noch drei Stunden bleiben.
 - Liefert eine Quelle seit einer Stunde, ist an milden Tagen eine Heizpause
   möglich.
-- Hat eine Quelle an zwei der letzten drei Tage geliefert, genügt für nur
-  Warmwasser eine Prognose 1 K unter der Heizgrenze.
+- Hat eine Quelle an zwei der letzten drei Tage geliefert, genügt für „Nur
+  Warmwasser“ eine Prognose 1 K unter der Heizgrenze.
 - Beginnt eine gewählte Quelle zu liefern, prüft die Automatik sofort, statt
   bis zur nächsten Prüfung im Takt zu warten.
 - Hat eine gewählte Quelle die Absenkung ausgelöst und liefert vier Stunden danach
@@ -336,8 +348,8 @@ Die Kachel „Wirkung der Automatik“ in der Auswertung vergleicht die
 Brennerstarts je Gradtag beider Arten von Wochen. Kennt jede Woche ihren
 PV-Ertrag, ist er herausgerechnet. Eine Woche zählt mit mindestens fünf
 Heiztagen. Ein Ergebnis erscheint, wenn der Unterschied größer ist als die übliche
-Schwankung (95-%-Spanne). Weil die Kachel jede Woche neu rechnet, kann ein
-frühes Ergebnis trotzdem Zufall sein. Ab vier Wochen je Art gilt es als
+Schwankung (95-%-Spanne). Weil die Kachel jede Woche neu rechnet, kann ein frühes
+Ergebnis auch Zufall sein. Ab vier Wochen je Art gilt es als
 belastbar. Heizt ein Ofen, Solar oder ein zweiter Kessel mit, verfälscht das den
 Vergleich.
 
@@ -347,6 +359,7 @@ Laufzeit je Gradtag. Als Sensor heißt der Kennwert „Auswertung Starts mit
 Automatik“, die Grenzen der Spanne stehen als Attribute daran.
 
 ## Geräte und Sensoren
+{: #gerte-und-sensoren}
 
 Mit der ersten Automatik entsteht das Gerät **HeatNexus Automatik**. Es
 bündelt alle Automatiken des Eintrags:
@@ -373,7 +386,4 @@ Darunter steht je Heizkreis das Gerät **Automatik <Heizkreis>**. Es führt:
 - **Störung**: an, solange die Steuerung Eingriffe ablehnt oder die
   Sicherheitsregel greift.
 
-Damit lässt sich die Automatik auch in Automationen und Dashboards verwenden.
-Der Diagnose-Export der Integration enthält je Automatik Einstellungen,
-wirksame Werte, die letzte Lage, das Protokoll, den Regellauf und den Verlauf
-des Tages.
+

@@ -540,7 +540,8 @@ frisch.hass = {
   callWS: async (anfrage) =>
     anfrage.type === "heatnexus/panel_daten" ? frischeDaten : {},
 };
-for (let runde = 0; runde < 8; runde++) await Promise.resolve();
+// Der erste Stand gilt erst, wenn auch Anordnung und Linienwahl da sind.
+for (let runde = 0; runde < 12; runde++) await Promise.resolve();
 frisch.panel = { config: { daten: { anlagen: [{ ...daten.anlagen[0], name: "veraltet" }] } } };
 bilanz.wiederverbunden = { name: frisch._daten && frisch._daten.anlagen[0].name };
 
@@ -2144,8 +2145,6 @@ bilanz.bezeichnungUndZeiten = bezeichnungUndZeiten;
   const leer = { ...wirkung, starts: { ...wirkung.starts, spanne: [-40, 5] } };
   bilanz.befund.startsOhneWert = alles(detail(kessel, befund("starts", "sammelt", null, leer, "wochen")));
   const jeRaum = { "sensor.a": { unter: 0, am: 5, leicht: 30, ueber: 65, stunden: 100 }, "sensor.b": { unter: 10, am: 5, leicht: 20, ueber: 65, stunden: 300 } };
-  const kalender = { ...befund("pflege_wartung", "hinweis", -5, { rest_h: 900, grenze: "kalender", datum: "2026-01-05" }) };
-  bilanz.befund.kalendergrenze = flaeche._befundSatz(kalender);
   bilanz.befund.zuWarm = alles(detail(heizkreis, befund("raeume", "hinweis", 95, { zu_warm: true, je_raum: jeRaum })));
   const seiten = { ein: -6.4, aus: -7.1 };
   const grenze = { ...befund("heizgrenze", "hinweis", 16.9, { abweichung: -7.1, ein: 16.6, aus: 17.9, seite: "aus", seiten, ursache: "unbekannt" }), einheit: "°C", vergleich: { eingestellt: 24 } };
@@ -2718,6 +2717,11 @@ bilanz.stoerspeicher = {
       erledigt: stufe([{ aktiv: false, symbol: "A" }]),
       zeileOhneEintrag: mitZeile([{ aktiv: true, symbol: "I", code: 9 }]),
       zeileImSpeicher: mitZeile([{ aktiv: true, symbol: "I", code: 346 }]),
+      infoOhneSpeicher: (() => {
+        const attributes = { stoerung_aktiv: true, meldungen: [{ code: 524, symbol: "I", kind: "Info" }] };
+        flaeche._hass.states["sensor.zeile"] = { entity_id: "sensor.zeile", state: "Wartung", attributes };
+        return flaeche._stoerungsstufe({ stoerungen: [{ entity: "sensor.zeile" }] });
+      })(),
     };
   })(),
   muell: speicherMuell,

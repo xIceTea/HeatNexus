@@ -191,6 +191,28 @@ def test_betriebszustand_nennt_betriebsweise_und_brennerphase(
     }
 
 
+@pytest.mark.parametrize(
+    ("klasse", "phase"),
+    [
+        ("1409", "geblaese_aus"),
+        ("2009", "geblaese_aus"),
+        ("1415", "standby_mit_anforderung"),
+        ("1414", "standby_mit_anforderung"),
+        (None, "standby_mit_anforderung"),
+    ],
+)
+def test_beim_logwin_steht_in_dieser_phase_das_geblaese(sensoren, klasse, phase):
+    """Phase 02 20 ist am LogWIN „Gebläse aus“, an den anderen Kesseln Standby mit Anforderung."""
+    entity, koordinator = _entitaet(
+        sensoren.WindhagerEnumSensor,
+        {"/1/60/0/9/75/0": "10000220"},
+        type="enum_sensor",
+        enum="20/108",
+    )
+    koordinator.client.geraeteklasse = {"60": klasse} if klasse else {}
+    assert entity.extra_state_attributes["brennerphase"] == phase
+
+
 def test_andere_auswahlsensoren_bleiben_ohne_zustandsattribute(sensoren):
     entity, _ = _entitaet(
         sensoren.WindhagerEnumSensor,
@@ -206,13 +228,16 @@ def test_jede_brennerphase_und_betriebsweise_ist_in_jeder_sprache_benannt():
     from pathlib import Path
 
     from custom_components.heatnexus.const import BETRIEBSWEISE, BRENNERPHASEN
+    from custom_components.heatnexus.geraete import BRENNERPHASEN_JE_KLASSE
 
+    abweichend = {text for texte in BRENNERPHASEN_JE_KLASSE.values() for text in texte.values()}
+    phasen = set(BRENNERPHASEN.values()) | abweichend
     ordner = Path(__file__).parent.parent / "custom_components" / "heatnexus" / "translations"
     for datei in sorted(ordner.glob("*.json")):
         eintrag = json.loads(datei.read_text(encoding="utf-8"))["entity"]["sensor"][
             "betriebszustand"
         ]["state_attributes"]
-        assert set(eintrag["brennerphase"]["state"]) == set(BRENNERPHASEN.values()), datei.name
+        assert set(eintrag["brennerphase"]["state"]) == phasen, datei.name
         assert set(eintrag["betriebsweise"]["state"]) == set(BETRIEBSWEISE.values()), datei.name
         assert eintrag["brennstoffzufuehrung"]["name"], datei.name
 

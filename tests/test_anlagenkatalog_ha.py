@@ -243,7 +243,7 @@ async def test_die_volle_kette_steht(hass, caplog, tmp_path, anlage, umfang):
         await _abbauen(hass, eintrag)
 
 
-# Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser.
+# Karten der Übersicht je Testanlage, in der Reihenfolge Kessel, Puffer, Heizkreis, Warmwasser, Solar.
 UEBERSICHT_ERWARTET = {
     "aerowin-deluxe": ["tile", "kennwerte", "kennwerte"],
     "biowin-1403": ["leitwert", "kennwerte", *["tile", "kennwerte"] * 3],
@@ -257,6 +257,8 @@ UEBERSICHT_ERWARTET = {
         "kennwerte",
     ],
     "duowin-infowinplus": [*["leitwert", "kennwerte"] * 2, "puffer", "tile", "kennwerte"],
+    # Betriebsstunden und Abgas des Kessels stehen erst in der Serviceebene.
+    "gas-oel-kessel": ["leitwert", "tile", "kennwerte", "kennwerte"],
     # LogWIN mit Kennwerten, Puffer an Kaskade, Umschaltung und Solar; die Pumpe am
     # Wärmeerzeuger meldet Kesseltemperatur und Betriebsphase und bleibt ohne Karte.
     "herstellerliste": [
@@ -267,6 +269,8 @@ UEBERSICHT_ERWARTET = {
     ],
     "logwin-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
     "purowin-uml-puffer": ["leitwert", "kennwerte", "puffer", "tile", "kennwerte"],
+    # Solar ES mit Kollektor und Speicher; das IO5500 meldet keine Werte.
+    "solar-es-io5500": ["kennwerte"],
     "uml-puffer": ["puffer", "tile", "kennwerte"],
 }
 
@@ -287,6 +291,21 @@ async def test_die_uebersicht_zeigt_jede_testanlage_nach_rollen(hass, anlage):
         assert typen[2:] == UEBERSICHT_ERWARTET[anlage]
         fremd = sorted(_entitaeten_in(abschnitt, set()) - set(hass.states.async_entity_ids()))
         assert not fremd, fremd[:10]
+    finally:
+        await _abbauen(hass, eintrag)
+
+
+async def test_ein_heizkreis_mit_pufferwerten_behaelt_seinen_thermostat(hass):
+    """Mit allen Ebenen führt der Heizkreis auch Puffertemperaturen; ein zweiter Puffer ist er nicht."""
+    from custom_components.heatnexus.dashboard import kacheln
+    from custom_components.heatnexus.dashboard.anlagen import anlagen_lesen
+
+    eintrag = await _einrichten(hass, "logwin-puffer", "alles")
+    try:
+        [gelesen] = anlagen_lesen(hass)
+        rollen = [kacheln.rolle(teil) for teil in gelesen["teile"]]
+        assert rollen.count(kacheln.PUFFERSPEICHER) == 1
+        assert rollen.count(kacheln.HEIZKREIS) == 1
     finally:
         await _abbauen(hass, eintrag)
 

@@ -1,0 +1,14 @@
+{%- comment -%} Vorheriges und nächstes Kapitel in der Reihenfolge von `_data/kapitel.yml`. {%- endcomment -%}
+{%- assign vor = nil -%}{%- assign nach = nil -%}{%- assign letztes = nil -%}{%- assign getroffen = false -%}
+{%- for g in site.data.kapitel -%}{%- for k in g.kapitel -%}
+{%- assign datei = k.seite | append: '.md' -%}
+{%- if getroffen and nach == nil -%}{%- assign nach = k -%}{%- endif -%}
+{%- if page.name == datei -%}{%- assign getroffen = true -%}{%- assign vor = letztes -%}{%- endif -%}
+{%- assign letztes = k -%}
+{%- endfor -%}{%- endfor -%}
+{%- if getroffen -%}
+<nav class="blaettern" aria-label="Weitere Kapitel">
+  {%- if vor -%}<a class="zurueck" href="{{ vor.seite | prepend: '/' | relative_url }}"><small>Zurück</small>{{ vor.titel }}</a>{%- endif -%}
+  {%- if nach -%}<a class="vor" href="{{ nach.seite | prepend: '/' | relative_url }}"><small>Weiter</small>{{ nach.titel }}</a>{%- endif -%}
+</nav>
+{%- endif -%}

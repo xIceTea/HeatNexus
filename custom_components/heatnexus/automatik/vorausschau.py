@@ -492,6 +492,11 @@ class VorausschauMixin:
                 return (daten.get("objects") or {}).get(oid)
         return None
 
+    def _tagessoll(self, betriebswahl: int | None, jetzt: datetime) -> float | None:
+        """Der höchste Raumsoll des Zeitprogramms heute und morgen, wie ihn `1/1` dann zeigt."""
+        soll = zeitprogramm.hoechster_soll(self._zeitprogramm(betriebswahl), jetzt)
+        return None if soll is None else soll + self._behaglichkeit()
+
     def _ziel(self, lage: regel.Lage, bloecke: Any, zeit: datetime) -> float | None:
         """Ziel einer Stunde, passend zum Raumwert: Raum minus Abweichung, wie die Regel sie rechnet.
 

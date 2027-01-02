@@ -782,3 +782,22 @@ async def test_nur_waermer_von_hand_nimmt_eine_stufe_zurueck(
     await sz.laufzeit.auswerten(takt=True)
     assert sz.laufzeit.pausiert_bis is not None
     assert sz.laufzeit.kurve.verschiebung == verschiebung
+
+
+async def test_die_behaglichkeit_gilt_an_der_heizkurve_nicht_als_waermer_gestellt(
+    hass, szenario, monkeypatch, freezer
+):
+    """Von Hand ist nur die Dauer verlängert; `1/1` liegt um `3/58` über der eigenen Vorgabe."""
+    sz = await _mit_kurve(hass, szenario, tage=8)
+    _programm_fest(monkeypatch, None)
+    await sz.laufzeit.auswerten()
+    g = sz.laufzeit.gedaechtnis
+    sz.laufzeit.gedaechtnis = replace(g, absenkung_korrektur=0.5)
+    sz.laufzeit._korrektur_zaehlt = True
+    freezer.tick(timedelta(minutes=10))
+    sz.oids[f"{PREFIX}/1/1/0"] = f"{g.absenkung_soll + 0.5:.1f}"
+    sz.oids[f"{PREFIX}/2/10/0"] = "700"
+    sz.laufzeit._merken()
+    await sz.laufzeit.auswerten(takt=True)
+    assert sz.laufzeit.pausiert_bis is not None
+    assert sz.laufzeit.kurve.verschiebung == -1.0

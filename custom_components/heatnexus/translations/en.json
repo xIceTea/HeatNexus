@@ -1112,6 +1112,7 @@
               "warten_auf_lambdasonde": "Waiting for lambda probe",
               "standby": "Stand-by",
               "standby_mit_anforderung": "Stand-by, power demand present, burner off",
+              "geblaese_aus": "Fan off, boiler too hot",
               "verkleidungstuer_offen": "Cladding door open",
               "brenner_einschalten": "Switch on burner",
               "vorwaermen": "Preheating",

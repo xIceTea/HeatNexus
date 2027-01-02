@@ -50,22 +50,22 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png" alt="Reiter Übersicht mit Heizungsübersicht, Schaubild und Systemstatus"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_uebersicht.png?v=2" alt="Reiter Übersicht mit Heizungsübersicht, Schaubild und Systemstatus"><br>
 <b>Übersicht.</b> Je Anlagenteil steht ein Leitwert, daneben das Schaubild und der Systemstatus.
 </td>
 <td width="50%" valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_steuerung.png?v=3" alt="Reiter Steuerung mit Heizkreis, Warmwasser und Kessel"><br>
 <b>Steuerung.</b> Sollwert, Eco und Comfort, Betriebswahl und Warmwasser liegen auf einer Seite.
 </td>
 </tr>
 <tr>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_automatik.png?v=3" alt="Reiter Automatik mit Sonnenquote, Räumen und Tagesverlauf"><br>
 <b>Automatik.</b> Der Tagesverlauf zeigt, wann die Automatik absenkt, mit Vorschau auf morgen und übermorgen.
 </td>
 <td valign="top">
-<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png" alt="Reiter Zeitprogramme mit Wochenraster"><br>
-<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du als Wochenraster.
+<img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/reiter_zeitprogramme.png?v=2" alt="Reiter Zeitprogramme mit dem Programm von heute"><br>
+<b>Zeitprogramme.</b> Heizung, Warmwasser und Zirkulation bearbeitest du in Blöcken wie „Mo–Fr“.
 </td>
 </tr>
 </table>
@@ -73,7 +73,7 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 <details>
 <summary>Rundgang in Bewegung</summary>
 <p align="center">
-  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=4" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
+  <a href="https://xicetea.github.io/HeatNexus/ANLEITUNG#oberflaeche"><img src="https://raw.githubusercontent.com/xIceTea/HeatNexus/main/assets/panel_rundgang.gif?v=6" alt="Rundgang durch die Oberfläche: Übersicht, Störung, Steuerung, Automatik, Wartung, Zeitprogramme" width="860"></a>
 </p>
 </details>
 
@@ -85,10 +85,12 @@ Du brauchst ein Bediengerät **InfoWIN Touch** oder **InfoWIN Plus** mit Netzwer
 - **Thermostat je Heizkreis:** Die befristete Vorgabe arbeitet wie in der Windhager-App.
 - **Automatik je Heizkreis:** Sie legt an milden Tagen eine Heizpause ein, senkt bei Sonne ab und lernt das Haus. Die adaptive Heizkurve folgt den Raumthermostaten.
 - **Auswertung und Wartung:** Sie zeigen Pflegetermine, melden wärmeres Abgas seit der Reinigung und nennen, bis wann der Brennstoff reicht. An der Wärmepumpe vergleicht die Auswertung den Gütegrad mit dem Stand nach der Verdampferreinigung.
+- **Brennerläufe:** An BioWIN und PuroWIN steht jeder Lauf mit Dauer und, soweit bekannt, dem Grund für das Ende.
+- **Strompreis und Heizkosten:** An AeroWIN und BioWIN siehst du günstige Stunden und die Kosten der Wärme je Erzeuger.
 - **Lieferungen:** Im Reiter „Wartung“ trägst du Lieferungen ein, auch in Säcken. Daraus ergeben sich Vorrat, Verbrauch und Kosten je Jahr. Mit einer Entität für den Pelletpreis kommt der letzte Bestelltag dazu.
 - **Wärmepumpe und Hybrid:** AeroWIN und Hybridmanager liefern Leistung, COP, SG Ready, Silentmode und Kostenvergleich. Der Energy Pilot nimmt die Strompreise aus Home Assistant (Vorschau).
 - **Menüansicht:** Sie zeigt die Bedienebenen eines Geräts wie am Bediengerät, auch die Service- und Werksebene auf Zeit.
-- **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät.
+- **Schonender Abruf am InfoWIN Touch:** Im Schongang wählst du die Laufzeit bis zum Neustart-Hinweis. Die Karte „Abruf“ zeigt die Abfragen je Gerät. Ab Software 3.3.0 kommen viele Werte über Modbus TCP, wenn der Modbus-Server eingeschaltet ist.
 - **Störungen:** Sie erscheinen im Klartext mit Abhilfe, dazu die Meldungsliste des Bediengeräts.
 - **Überwachung:** Sensoren melden Anlagenzustand, Verbindung und Antwortzeit je Steuerung. Reparaturen nennen eine gestörte Steuerung, Anlagenteile ohne Werte und Module, deren Uhr falsch geht.
 - **Dashboard und Vorlagen:** Ein Dashboard und sieben Automations-Vorlagen entstehen aus dem, was die Anlage liefert. Das Dashboard schaltest du in den Einstellungen ein.

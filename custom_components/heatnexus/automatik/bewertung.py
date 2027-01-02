@@ -21,7 +21,9 @@ from .regel import (
     Gedaechtnis,
     Lage,
     Zustand,
+    absenkgrenze,
     grenze,
+    pause_haengt_am_abschalten,
     raeume_zum_ziel,
     sonne_im_fenster,
     tagesmittel_mild,
@@ -47,6 +49,7 @@ REIHE = (
     "prognose",
     "fenster",
     "programmwahl",
+    "absenkgrenze",
     "betriebsart",
     "beginn",
     "raeume",
@@ -133,6 +136,15 @@ def _schwellen(zustand: Zustand, w: Werte) -> tuple[float, float]:
     return w.sonnenquote, -SONNE_RAUM_K
 
 
+def _absenkgrenze(lage: Lage, g: Gedaechtnis, w: Werte) -> list[Bewertung]:
+    """Nur wenn eine Heizpause allein daran scheitert, dass die Steuerung den Kreis nicht abschaltet."""
+    if not pause_haengt_am_abschalten(lage, g, w):
+        return []
+    if (ab := absenkgrenze(lage)) is None:
+        return [Bewertung("absenkgrenze", False)]
+    return [Bewertung("absenkgrenze", False, _rund(lage.at_steuerung), _rund(ab), "°C")]
+
+
 def _messen(
     lage: Lage, g: Gedaechtnis, w: Werte, zustand: Zustand, wartet: bool
 ) -> list[Bewertung]:
@@ -176,6 +188,7 @@ def _messen(
         Bewertung("abwesend", lage.abwesend is not False),
         Bewertung("hausmodell", lage.modell_freigegeben),
         Bewertung("sperre", g.pause_sperre != lage.jetzt.date().isoformat()),
+        *_absenkgrenze(lage, g, w),
         *([] if lage.brand_seit is None else [Bewertung("brand", not wartet)]),
     ]
 

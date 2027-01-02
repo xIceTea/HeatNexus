@@ -290,6 +290,24 @@ zustaende["sensor.tpe"].state = "77.9";
 bilanz.laedtImNachlauf = strom._speicherzustand(speicher).laedt;
 zustaende["sensor.kessel"].state = "60";
 bilanz.kalterKesselLaedtNicht = strom._speicherzustand(speicher).laedt === false;
+// Ohne eigene Ladepumpe laden die Kesselpumpen, jede mit der Temperatur ihres Kessels.
+zustaende["sensor.kessel"].state = "77.4";
+zustaende["sensor.pumpe_kalt"] = { state: "0", attributes: {} };
+zustaende["sensor.pumpe_warm"] = { state: "100", attributes: {} };
+const geteilt = {
+  ...speicher,
+  laden: null,
+  kesselpumpen: [["sensor.pumpe_kalt", "sensor.kalter_kessel"], ["sensor.pumpe_warm", "sensor.kessel"]],
+  entnahme: ["sensor.pumpe_heizkreis"],
+};
+zustaende["sensor.pumpe_heizkreis"] = { state: "40", attributes: {} };
+bilanz.kesselpumpen = [];
+for (const [kalt, warm] of [["0", "100"], ["100", "0"], ["0", "0"]]) {
+  zustaende["sensor.pumpe_kalt"].state = kalt;
+  zustaende["sensor.pumpe_warm"].state = warm;
+  const stand = strom._speicherzustand(geteilt);
+  bilanz.kesselpumpen.push([stand.laedt, stand.zieht]);
+}
 zustaende["sensor.kessel"].state = "80";
 zustaende["sensor.tpe"].state = "50";
 zustaende["switch.pufferladepumpe"].state = "off";

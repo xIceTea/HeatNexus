@@ -1,18 +1,12 @@
+<!-- Erzeugt von tools/build_datenpunkte_doku.py, nicht von Hand ändern. -->
+
 # Auswahlwerte
 
-**Erzeugt aus `device_db.json` – nicht von Hand ändern.**
-Neu erzeugen mit `python tools/build_datenpunkte_doku.py`.
+Diese Zahlen stehen hinter den Texten der Auswahlfelder und Zustände. Nicht jede
+Anlage kennt jeden Wert; HeatNexus bietet nur an, was die Steuerung zulässt.
 
-168 Auswahltabellen. Sie sind **keine Listen**: Die Zahlen haben
-Lücken, weil nicht jede Anlage jeden Wert kennt. Zusätzlich meldet die Anlage
-im Feld `enum` ihrer Metadaten, welche Werte sie tatsächlich zulässt – erst
-das ergibt die Auswahl, die HeatNexus anbietet.
-
-Weicht ein Text an der echten Anlage nachweislich ab, steht die
-berichtigte Tabelle in `const.ENUMS` und geht der erzeugten vor.
-Derzeit ist das bei keiner nötig.
-
-### `2/1`
+### Betriebsphase (`2/1`)
+{: #auswahl-2-1}
 
 | Wert | Bedeutung |
 |---|---|
@@ -35,7 +29,8 @@ Derzeit ist das bei keiner nötig.
 | 16 | Schichtladung |
 | 17 | Ausbrand |
 
-### `2/2`
+### Aktive Aktoren (`2/2`)
+{: #auswahl-2-2}
 
 | Wert | Bedeutung |
 |---|---|
@@ -50,7 +45,8 @@ Derzeit ist das bei keiner nötig.
 | 13 | Pumpe ZSK |
 | 14 | Kühlen |
 
-### `2/9`
+### Betriebsart (`2/9`)
+{: #auswahl-2-9}
 
 | Wert | Bedeutung |
 |---|---|
@@ -77,14 +73,16 @@ Derzeit ist das bei keiner nötig.
 | 20 | Kühlen |
 | 21 | Standby |
 
-### `2/16`
+### Freigabe starten (`2/16`)
+{: #auswahl-2-16}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `2/59`
+### Betriebsart (`2/59`)
+{: #auswahl-2-59}
 
 | Wert | Bedeutung |
 |---|---|
@@ -106,7 +104,8 @@ Derzeit ist das bei keiner nötig.
 | 15 | Lagerraum befüllen |
 | 16 | Grundeinstellungen |
 
-### `2/73`
+### Wochentag (`2/73`)
+{: #auswahl-2-73}
 
 | Wert | Bedeutung |
 |---|---|
@@ -118,7 +117,8 @@ Derzeit ist das bei keiner nötig.
 | 5 | Sa |
 | 6 | So |
 
-### `3/50`
+### Betriebswahl (`3/50`)
+{: #auswahl-3-50}
 
 | Wert | Bedeutung |
 |---|---|
@@ -132,7 +132,8 @@ Derzeit ist das bei keiner nötig.
 | 7 | Handbetrieb |
 | 8 | Kühlen |
 
-### `4/12`
+### Systemzeit (`4/12`)
+{: #auswahl-4-12}
 
 | Wert | Bedeutung |
 |---|---|
@@ -140,7 +141,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | verwenden |
 | 2 | lokale Zeit |
 
-### `4/13`
+### Aussentemp. (`4/13`)
+{: #auswahl-4-13}
 
 | Wert | Bedeutung |
 |---|---|
@@ -148,7 +150,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | verwenden |
 | 2 | lokale TA |
 
-### `4/14`
+### Betriebswahl (`4/14`)
+{: #auswahl-4-14}
 
 | Wert | Bedeutung |
 |---|---|
@@ -156,14 +159,16 @@ Derzeit ist das bei keiner nötig.
 | 1 | verwenden |
 | 2 | lokale BW |
 
-### `4/33`
+### Ext. Wärmeanforderung Y3 (`4/33`)
+{: #auswahl-4-33}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Schaltkontakt |
 | 1 | Interface ZSP 4601 |
 
-### `4/60`
+### Programm (`4/60`)
+{: #auswahl-4-60}
 
 | Wert | Bedeutung |
 |---|---|
@@ -171,7 +176,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Belegreifheizen |
 | 2 | Funktionsheizen |
 
-### `4/77`
+### Anzahl Heizkreise (`4/77`)
+{: #auswahl-4-77}
 
 | Wert | Bedeutung |
 |---|---|
@@ -184,14 +190,16 @@ Derzeit ist das bei keiner nötig.
 | 6 | 7 |
 | 7 | 8 |
 
-### `5/2`
+### P-Vorrang (`5/2`)
+{: #auswahl-5-2}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `5/6`
+### WW-Zirkulationspumpe (`5/6`)
+{: #auswahl-5-6}
 
 | Wert | Bedeutung |
 |---|---|
@@ -201,7 +209,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | Mit Impulssteuerung |
 | 4 | EIN |
 
-### `5/76`
+### WW-Kreis (`5/76`)
+{: #auswahl-5-76}
 
 | Wert | Bedeutung |
 |---|---|
@@ -212,7 +221,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Ventil Inneneinheit |
 | 5 | Ventil Inneneinheit und WW-Ladepumpe |
 
-### `7/12`
+### Drehzahlregelung (`7/12`)
+{: #auswahl-7-12}
 
 | Wert | Bedeutung |
 |---|---|
@@ -223,7 +233,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | ohne |
 | 5 | LIN |
 
-### `7/76`
+### Heizkreis (`7/76`)
+{: #auswahl-7-76}
 
 | Wert | Bedeutung |
 |---|---|
@@ -234,7 +245,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Vorlauf Regelung |
 | 5 | Fan Coil |
 
-### `9/75`
+### Betriebswahl (`9/75`)
+{: #auswahl-9-75}
 
 | Wert | Bedeutung |
 |---|---|
@@ -248,14 +260,16 @@ Derzeit ist das bei keiner nötig.
 | 7 | Lagerraum befüllen |
 | 8 | Grundeinstellungen |
 
-### `11/76`
+### Kaskadenfunktion (`11/76`)
+{: #auswahl-11-76}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `12/103`
+### Ausbrand (`12/103`)
+{: #auswahl-12-103}
 
 | Wert | Bedeutung |
 |---|---|
@@ -263,14 +277,16 @@ Derzeit ist das bei keiner nötig.
 | 1 | Normal |
 | 2 | Gluterhaltung |
 
-### `12/105`
+### Elektrische Zündung (`12/105`)
+{: #auswahl-12-105}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `14/19`
+### Betriebsart Zuführung (`14/19`)
+{: #auswahl-14-19}
 
 | Wert | Bedeutung |
 |---|---|
@@ -279,7 +295,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | mit Freigabezeit |
 | 3 | mit Startzeit |
 
-### `14/21`
+### Sondenumschaltung (`14/21`)
+{: #auswahl-14-21}
 
 | Wert | Bedeutung |
 |---|---|
@@ -295,7 +312,8 @@ Derzeit ist das bei keiner nötig.
 | 16 | nur Zone 1 |
 | 17 | nur Zone 2 |
 
-### `14/23`
+### Art des Brennstoffzuführsystems (`14/23`)
+{: #auswahl-14-23}
 
 | Wert | Bedeutung |
 |---|---|
@@ -310,14 +328,16 @@ Derzeit ist das bei keiner nötig.
 | 22 | Saugturbine mit 6 Sonden |
 | 24 | Saugturbine mit 8 Sonden |
 
-### `14/74`
+### Reinigung bestätigen (`14/74`)
+{: #auswahl-14-74}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `14/76`
+### Profil Entaschung (`14/76`)
+{: #auswahl-14-76}
 
 | Wert | Bedeutung |
 |---|---|
@@ -326,7 +346,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Stufe 2 |
 | 3 | Stufe 3 |
 
-### `14/77`
+### Eingang X14/5 (`14/77`)
+{: #auswahl-14-77}
 
 | Wert | Bedeutung |
 |---|---|
@@ -334,28 +355,32 @@ Derzeit ist das bei keiner nötig.
 | 1 | Zuluftklappe |
 | 2 | Ext. Verbrennungsluft |
 
-### `20/0`
+### Automatikkessel (`20/0`)
+{: #auswahl-20-0}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/1`
+### Festbrennstoff (`20/1`)
+{: #auswahl-20-1}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/2`
+### Pufferspeicher (`20/2`)
+{: #auswahl-20-2}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/3`
+### Modulfunktionen (`20/3`)
+{: #auswahl-20-3}
 
 | Wert | Bedeutung |
 |---|---|
@@ -364,7 +389,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Auto mit Parallelbetrieb |
 | 3 | FB-/Pufferbetrieb |
 
-### `20/4`
+### Modulfunktionen (`20/4`)
+{: #auswahl-20-4}
 
 | Wert | Bedeutung |
 |---|---|
@@ -375,7 +401,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Pufferladung bedarfsopt. |
 | 5 | Pufferladung Kaskade |
 
-### `20/5`
+### Fühleranschluss Y3 (`20/5`)
+{: #auswahl-20-5}
 
 | Wert | Bedeutung |
 |---|---|
@@ -383,21 +410,24 @@ Derzeit ist das bei keiner nötig.
 | 1 | Rauchgasfühler |
 | 2 | Rauchgasthermostat |
 
-### `20/6`
+### Antrieb (`20/6`)
+{: #auswahl-20-6}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Motor |
 | 1 | Th. Antrieb |
 
-### `20/8`
+### Funktion aktivieren (`20/8`)
+{: #auswahl-20-8}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/15`
+### Betriebswahl (`20/15`)
+{: #auswahl-20-15}
 
 | Wert | Bedeutung |
 |---|---|
@@ -409,7 +439,8 @@ Derzeit ist das bei keiner nötig.
 | 6 | Handbetrieb |
 | 7 | Kaminkehrerfunktion |
 
-### `20/18`
+### Pumpensteuerung (`20/18`)
+{: #auswahl-20-18}
 
 | Wert | Bedeutung |
 |---|---|
@@ -418,7 +449,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Kesselkreispumpe |
 | 3 | Heizkreispumpe |
 
-### `20/19`
+### Modulfunktionen (`20/19`)
+{: #auswahl-20-19}
 
 | Wert | Bedeutung |
 |---|---|
@@ -427,7 +459,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Hydr. Weiche mit TWE |
 | 3 | Hydr. Weiche mit TWE/TWA |
 
-### `20/20`
+### Startleistung (`20/20`)
+{: #auswahl-20-20}
 
 | Wert | Bedeutung |
 |---|---|
@@ -437,7 +470,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | hoch |
 | 4 | maximal |
 
-### `20/21`
+### WW-Bedarf (`20/21`)
+{: #auswahl-20-21}
 
 | Wert | Bedeutung |
 |---|---|
@@ -447,7 +481,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | hoch |
 | 4 | maximal |
 
-### `20/26`
+### Funktion (`20/26`)
+{: #auswahl-20-26}
 
 | Wert | Bedeutung |
 |---|---|
@@ -455,14 +490,16 @@ Derzeit ist das bei keiner nötig.
 | 1 | Notkessel |
 | 2 | Spitzenlast |
 
-### `20/27`
+### B-Funktion (`20/27`)
+{: #auswahl-20-27}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/81`
+### RS232 Bitrate (`20/81`)
+{: #auswahl-20-81}
 
 | Wert | Bedeutung |
 |---|---|
@@ -471,7 +508,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | 76,8 kbit/s |
 | 3 | 115,2 kbit/s |
 
-### `20/105`
+### Korrektur Saugzuggebläse (`20/105`)
+{: #auswahl-20-105}
 
 | Wert | Bedeutung |
 |---|---|
@@ -498,7 +536,8 @@ Derzeit ist das bei keiner nötig.
 | 20 | 20 |
 | 21 | 21 |
 
-### `20/106`
+### Analog-Sollwert (`20/106`)
+{: #auswahl-20-106}
 
 | Wert | Bedeutung |
 |---|---|
@@ -507,7 +546,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Stufe 2 |
 | 3 | Stufe 3 |
 
-### `20/107`
+### Währung (`20/107`)
+{: #auswahl-20-107}
 
 | Wert | Bedeutung |
 |---|---|
@@ -525,119 +565,136 @@ Derzeit ist das bei keiner nötig.
 | 11 | RON |
 | 12 | BGN |
 
-### `20/118`
+### Kombikessel (`20/118`)
+{: #auswahl-20-118}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `20/124`
+### Rücklaufhochhaltung (`20/124`)
+{: #auswahl-20-124}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Thermisches Mischventil |
 | 1 | Motor Mischventil |
 
-### `22/31`
+### Aktorentest Relais (`22/31`)
+{: #auswahl-22-31}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Aus |
 | 1 | Ein |
 
-### `23/94`
+### Endschalter Primärluftklappe (`23/94`)
+{: #auswahl-23-94}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `23/95`
+### Endschalter Sekundärluftklappe (`23/95`)
+{: #auswahl-23-95}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `23/97`
+### Druckschalter (`23/97`)
+{: #auswahl-23-97}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `29/0`
+### Summenstörmeldung (`29/0`)
+{: #auswahl-29-0}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/1`
+### Pumpensteuerung (`29/1`)
+{: #auswahl-29-1}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/2`
+### Ext. Wärmeanforderung (`29/2`)
+{: #auswahl-29-2}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/3`
+### Relaisfunktion (`29/3`)
+{: #auswahl-29-3}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/21`
+### Eingang E1 (`29/21`)
+{: #auswahl-29-21}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/30`
+### Summenstörmeldung Alarm (`29/30`)
+{: #auswahl-29-30}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/31`
+### Summenstörmeldung Fehler (`29/31`)
+{: #auswahl-29-31}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `29/32`
+### Summenstörmeldung Info (`29/32`)
+{: #auswahl-29-32}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `37/44`
+### Pufferladung (`37/44`)
+{: #auswahl-37-44}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `38/89`
+### Saugturbine ohne / mit Frequenzumrichter (`38/89`)
+{: #auswahl-38-89}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | ohne |
 | 1 | mit |
 
-### `38/126`
+### Gewählter Brennstoff (`38/126`)
+{: #auswahl-38-126}
 
 | Wert | Bedeutung |
 |---|---|
@@ -648,7 +705,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Hackgut feucht schlackend |
 | 5 | Hackgut trocken |
 
-### `38/127`
+### Aktueller Brennstoff (`38/127`)
+{: #auswahl-38-127}
 
 | Wert | Bedeutung |
 |---|---|
@@ -659,14 +717,16 @@ Derzeit ist das bei keiner nötig.
 | 4 | Hackgut feucht schlackend |
 | 5 | Hackgut trocken |
 
-### `39/57`
+### Aschetonne entleeren (`39/57`)
+{: #auswahl-39-57}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `39/76`
+### Vorratsbehälter Status (`39/76`)
+{: #auswahl-39-76}
 
 | Wert | Bedeutung |
 |---|---|
@@ -675,14 +735,16 @@ Derzeit ist das bei keiner nötig.
 | 2 | Vorratsbehälter teilgefüllt |
 | 3 | Vorratsbehälter voll |
 
-### `39/90`
+### Brenner sperren (`39/90`)
+{: #auswahl-39-90}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `39/94`
+### Reinigung bestätigen (`39/94`)
+{: #auswahl-39-94}
 
 | Wert | Bedeutung |
 |---|---|
@@ -692,14 +754,16 @@ Derzeit ist das bei keiner nötig.
 | 3 | Wartung |
 | 4 | Hauptreinigung und Aschetonnen entleeren |
 
-### `39/95`
+### Brennstoffzuführung anfordern (`39/95`)
+{: #auswahl-39-95}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `39/100`
+### Wartung (`39/100`)
+{: #auswahl-39-100}
 
 | Wert | Bedeutung |
 |---|---|
@@ -709,56 +773,64 @@ Derzeit ist das bei keiner nötig.
 | 3 | Wartung |
 | 4 | Hauptreinigung und Aschetonnen entleeren |
 
-### `39/107`
+### Lagerraum befüllen (`39/107`)
+{: #auswahl-39-107}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Gesperrt |
 | 1 | Freigegeben |
 
-### `39/108`
+### Saugturbine (`39/108`)
+{: #auswahl-39-108}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `40/28`
+### Wartung Aus/Ein (`40/28`)
+{: #auswahl-40-28}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Aus |
 | 1 | Ein |
 
-### `40/105`
+### Abgas-Rezirkulation (`40/105`)
+{: #auswahl-40-105}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `41/51`
+### Streikbetrieb (`41/51`)
+{: #auswahl-41-51}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Aus |
 | 1 | Ein |
 
-### `41/54`
+### Zuluftklappe (`41/54`)
+{: #auswahl-41-54}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `41/110`
+### Spülung Wärmetauscher (`41/110`)
+{: #auswahl-41-110}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `42/18`
+### Art des Brennstoffzuführsystems (`42/18`)
+{: #auswahl-42-18}
 
 | Wert | Bedeutung |
 |---|---|
@@ -769,21 +841,24 @@ Derzeit ist das bei keiner nötig.
 | 12 | Saugturbine mit 8 Sonden |
 | 13 | Saugturbine mit SBT 400 |
 
-### `42/19`
+### Externe Verbrennungsluft (`42/19`)
+{: #auswahl-42-19}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `42/21`
+### Sensor Pelletförderung (`42/21`)
+{: #auswahl-42-21}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `42/46`
+### Ausgang X12 (`42/46`)
+{: #auswahl-42-46}
 
 | Wert | Bedeutung |
 |---|---|
@@ -791,14 +866,16 @@ Derzeit ist das bei keiner nötig.
 | 1 | Absperreinheit |
 | 2 | Summenstörmeldung |
 
-### `42/75`
+### LogWIN-BioWIN Kamintrennung (`42/75`)
+{: #auswahl-42-75}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `42/89`
+### Aschesystem (`42/89`)
+{: #auswahl-42-89}
 
 | Wert | Bedeutung |
 |---|---|
@@ -806,7 +883,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Exklusiv |
 | 2 | Alpha |
 
-### `43/34`
+### Sonde 1 (`43/34`)
+{: #auswahl-43-34}
 
 | Wert | Bedeutung |
 |---|---|
@@ -814,7 +892,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/35`
+### Sonde 2 (`43/35`)
+{: #auswahl-43-35}
 
 | Wert | Bedeutung |
 |---|---|
@@ -822,7 +901,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/36`
+### Sonde 3 (`43/36`)
+{: #auswahl-43-36}
 
 | Wert | Bedeutung |
 |---|---|
@@ -830,7 +910,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/37`
+### Sonde 4 (`43/37`)
+{: #auswahl-43-37}
 
 | Wert | Bedeutung |
 |---|---|
@@ -838,7 +919,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/38`
+### Sonde 5 (`43/38`)
+{: #auswahl-43-38}
 
 | Wert | Bedeutung |
 |---|---|
@@ -846,7 +928,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/39`
+### Sonde 6 (`43/39`)
+{: #auswahl-43-39}
 
 | Wert | Bedeutung |
 |---|---|
@@ -854,7 +937,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/40`
+### Sonde 7 (`43/40`)
+{: #auswahl-43-40}
 
 | Wert | Bedeutung |
 |---|---|
@@ -862,7 +946,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/41`
+### Sonde 8 (`43/41`)
+{: #auswahl-43-41}
 
 | Wert | Bedeutung |
 |---|---|
@@ -870,7 +955,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Ein |
 | 2 | Leer |
 
-### `43/49`
+### Sondenauswahl (`43/49`)
+{: #auswahl-43-49}
 
 | Wert | Bedeutung |
 |---|---|
@@ -892,7 +978,8 @@ Derzeit ist das bei keiner nötig.
 | 15 | Sonde 8 saugen |
 | 16 | Sonde 8 spülen |
 
-### `43/103`
+### Wärmemengenzähler (`43/103`)
+{: #auswahl-43-103}
 
 | Wert | Bedeutung |
 |---|---|
@@ -901,7 +988,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Volumenstromsensor |
 | 3 | Externer Wärmemengenzähler |
 
-### `43/106`
+### Volumenstromsensor (`43/106`)
+{: #auswahl-43-106}
 
 | Wert | Bedeutung |
 |---|---|
@@ -911,14 +999,16 @@ Derzeit ist das bei keiner nötig.
 | 3 | DN 20 NPN |
 | 4 | DN 25 NPN |
 
-### `44/69`
+### Staubabscheider (`44/69`)
+{: #auswahl-44-69}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `44/70`
+### Staubabscheider Auswahl (`44/70`)
+{: #auswahl-44-70}
 
 | Wert | Bedeutung |
 |---|---|
@@ -931,14 +1021,16 @@ Derzeit ist das bei keiner nötig.
 | 6 | 7 |
 | 7 | 8 |
 
-### `50/1`
+### Abtauen einleiten (`50/1`)
+{: #auswahl-50-1}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `50/2`
+### Wärmepumpe-Typ Auswahl (`50/2`)
+{: #auswahl-50-2}
 
 | Wert | Bedeutung |
 |---|---|
@@ -948,7 +1040,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | AEP 7.6 |
 | 4 | AEP 13.9 |
 
-### `50/4`
+### Wärmepumpe-Typ (`50/4`)
+{: #auswahl-50-4}
 
 | Wert | Bedeutung |
 |---|---|
@@ -958,7 +1051,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | AEP 7.6 |
 | 4 | AEP 13.9 |
 
-### `50/5`
+### Betriebswahl (`50/5`)
+{: #auswahl-50-5}
 
 | Wert | Bedeutung |
 |---|---|
@@ -976,7 +1070,8 @@ Derzeit ist das bei keiner nötig.
 | 13 | Automatik Heizen |
 | 14 | Automatik Kühlen |
 
-### `50/6`
+### Betriebsphase (`50/6`)
+{: #auswahl-50-6}
 
 | Wert | Bedeutung |
 |---|---|
@@ -994,7 +1089,8 @@ Derzeit ist das bei keiner nötig.
 | 11 | Heizgrenze aktiv |
 | 12 | Aktorentest |
 
-### `50/7`
+### Betriebsart (`50/7`)
+{: #auswahl-50-7}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1012,7 +1108,8 @@ Derzeit ist das bei keiner nötig.
 | 13 | Automatik Heizen |
 | 14 | Automatik Kühlen |
 
-### `50/11`
+### Silentmode (`50/11`)
+{: #auswahl-50-11}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1020,7 +1117,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Mode 1 |
 | 2 | Mode 2 |
 
-### `50/22`
+### Externe Anforderung (`50/22`)
+{: #auswahl-50-22}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1028,7 +1126,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Mode 1 |
 | 2 | Mode 2 |
 
-### `50/68`
+### Betriebswahl (`50/68`)
+{: #auswahl-50-68}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1039,7 +1138,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Wärmepumpe |
 | 5 | E-Heizung |
 
-### `50/70`
+### Betriebsphase (`50/70`)
+{: #auswahl-50-70}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1053,35 +1153,40 @@ Derzeit ist das bei keiner nötig.
 | 7 | Aktorentest vorbereiten |
 | 8 | Aktorentest |
 
-### `50/73`
+### Kondensationswächter (`50/73`)
+{: #auswahl-50-73}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `50/96`
+### Kühlen (`50/96`)
+{: #auswahl-50-96}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `50/97`
+### Kühlen nur bei PV (`50/97`)
+{: #auswahl-50-97}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `51/71`
+### Pausenzeit abbrechen (`51/71`)
+{: #auswahl-51-71}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `51/100`
+### Betriebswahl (`51/100`)
+{: #auswahl-51-100}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1092,7 +1197,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Automatik Kühlen |
 | 5 | Urlaubsprogramm |
 
-### `51/101`
+### Status (`51/101`)
+{: #auswahl-51-101}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1107,14 +1213,16 @@ Derzeit ist das bei keiner nötig.
 | 8 | Fehler |
 | 9 | Quellenspülung |
 
-### `51/106`
+### Funktion aktivieren (`51/106`)
+{: #auswahl-51-106}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `51/112`
+### Betriebswahl (`51/112`)
+{: #auswahl-51-112}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1123,7 +1231,8 @@ Derzeit ist das bei keiner nötig.
 | 2 | Normalbetrieb |
 | 3 | Absenkbetrieb |
 
-### `51/113`
+### Wärmepumpentyp (`51/113`)
+{: #auswahl-51-113}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1136,7 +1245,8 @@ Derzeit ist das bei keiner nötig.
 | 6 | Quellen Man. |
 | 7 | DX Quelle |
 
-### `51/115`
+### Konfiguration (`51/115`)
+{: #auswahl-51-115}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1146,7 +1256,8 @@ Derzeit ist das bei keiner nötig.
 | 3 | Heizen/Passiv Kühlen |
 | 4 | Heizen/Kühlen |
 
-### `52/113`
+### TerraWIN Heat Circuit Use Excess Energy (`52/113`)
+{: #auswahl-52-113}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1154,7 +1265,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Heizen |
 | 2 | Kühlen |
 
-### `52/115`
+### TerraWIN Hot Water Tank Use Excess Energy (`52/115`)
+{: #auswahl-52-115}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1162,7 +1274,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | Heizen |
 | 2 | Kühlen |
 
-### `52/117`
+### TerraWIN Heat pump operating mode (`52/117`)
+{: #auswahl-52-117}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1170,7 +1283,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | EIN |
 | 2 | Notbetrieb |
 
-### `54/21`
+### Zustand Bivalenz (`54/21`)
+{: #auswahl-54-21}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1180,28 +1294,32 @@ Derzeit ist das bei keiner nötig.
 | 3 | Beide |
 | 4 | Nur BioWIN oder E-Heizung |
 
-### `54/33`
+### Notbetrieb (`54/33`)
+{: #auswahl-54-33}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `54/43`
+### SG Ready (`54/43`)
+{: #auswahl-54-43}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `54/45`
+### Hybrid-Assistent (`54/45`)
+{: #auswahl-54-45}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `54/49`
+### SG Ready Status (`54/49`)
+{: #auswahl-54-49}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1211,28 +1329,32 @@ Derzeit ist das bei keiner nötig.
 | 3 | Einschaltempfehlung |
 | 4 | Einschaltbefehl |
 
-### `54/50`
+### Ladeventil (`54/50`)
+{: #auswahl-54-50}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `54/51`
+### Pufferspeicher (`54/51`)
+{: #auswahl-54-51}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `55/20`
+### Inverterbegrenzung (`55/20`)
+{: #auswahl-55-20}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `56/6`
+### Betriebsphase (`56/6`)
+{: #auswahl-56-6}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1250,7 +1372,8 @@ Derzeit ist das bei keiner nötig.
 | 11 | Heizgrenze aktiv |
 | 12 | Aktorentest |
 
-### `58/5`
+### Pumpensteuerung (`58/5`)
+{: #auswahl-58-5}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1261,7 +1384,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | ohne |
 | 5 | LIN |
 
-### `58/38`
+### Betriebswahl (`58/38`)
+{: #auswahl-58-38}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1272,7 +1396,8 @@ Derzeit ist das bei keiner nötig.
 | 4 | Heizbetrieb |
 | 5 | Handbetrieb |
 
-### `58/63`
+### Betriebswahl (`58/63`)
+{: #auswahl-58-63}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1283,14 +1408,16 @@ Derzeit ist das bei keiner nötig.
 | 4 | Heizbetrieb |
 | 5 | Handbetrieb |
 
-### `58/70`
+### Solar (`58/70`)
+{: #auswahl-58-70}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | AUS |
 | 1 | EIN |
 
-### `58/83`
+### Motor Mischventil (`58/83`)
+{: #auswahl-58-83}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1298,7 +1425,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | 3-Punkt (230VAC) |
 | 2 | 0 - 10V |
 
-### `58/86`
+### Hydraulikschema Solar (`58/86`)
+{: #auswahl-58-86}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1325,21 +1453,24 @@ Derzeit ist das bei keiner nötig.
 | 20 | 20 |
 | 21 | 21 |
 
-### `58/101`
+### Warmwasser (`58/101`)
+{: #auswahl-58-101}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/102`
+### Kühlen (`58/102`)
+{: #auswahl-58-102}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/107`
+### Wochentag (`58/107`)
+{: #auswahl-58-107}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1351,56 +1482,64 @@ Derzeit ist das bei keiner nötig.
 | 5 | Sa |
 | 6 | So |
 
-### `58/111`
+### Mit Zeitsteuerung (`58/111`)
+{: #auswahl-58-111}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/113`
+### Freigabe starten (`58/113`)
+{: #auswahl-58-113}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/116`
+### Umschaltventil 1 (`58/116`)
+{: #auswahl-58-116}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/117`
+### Umschaltventil 2 (`58/117`)
+{: #auswahl-58-117}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/121`
+### Pufferfühler oben (`58/121`)
+{: #auswahl-58-121}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/122`
+### Pufferfühler mitte (`58/122`)
+{: #auswahl-58-122}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `58/123`
+### Pufferfühler unten (`58/123`)
+{: #auswahl-58-123}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `59/7`
+### Anlagenkonfiguration (`59/7`)
+{: #auswahl-59-7}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1427,7 +1566,8 @@ Derzeit ist das bei keiner nötig.
 | 20 | 20 |
 | 21 | 21 |
 
-### `59/17`
+### Betriebsphase (`59/17`)
+{: #auswahl-59-17}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1435,7 +1575,8 @@ Derzeit ist das bei keiner nötig.
 | 1 | In Betrieb |
 | 2 | Brenner gesperrt |
 
-### `59/23`
+### Rücklaufhochhaltung (`59/23`)
+{: #auswahl-59-23}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1443,28 +1584,32 @@ Derzeit ist das bei keiner nötig.
 | 1 | Thermisches Mischventil |
 | 2 | Motor Mischventil |
 
-### `59/28`
+### Abbrechen (`59/28`)
+{: #auswahl-59-28}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `59/32`
+### Puffertransferpumpe (`59/32`)
+{: #auswahl-59-32}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `59/47`
+### Kühlen bei Programm 1 - 3 aktiv (`59/47`)
+{: #auswahl-59-47}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `59/96`
+### Anbieter variable Stromtarife (`59/96`)
+{: #auswahl-59-96}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1473,6 +1618,7 @@ Derzeit ist das bei keiner nötig.
 | 2 |  |
 
 ### `59/98`
+{: #auswahl-59-98}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1481,7 +1627,8 @@ Derzeit ist das bei keiner nötig.
 | 2 |  |
 | 3 |  |
 
-### `59/99`
+### Betriebswahl (`59/99`)
+{: #auswahl-59-99}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1490,21 +1637,24 @@ Derzeit ist das bei keiner nötig.
 | 2 | Variable Stromtarife |
 | 3 | PV-Überschuss und variable Stromtarife |
 
-### `60/5`
+### Energy Pilot aktivieren (`60/5`)
+{: #auswahl-60-5}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `60/6`
+### Energy Pilot WW-Funktion aktivieren (`60/6`)
+{: #auswahl-60-6}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `60/10`
+### Einsteller Rücklauf Umschalter (`60/10`)
+{: #auswahl-60-10}
 
 | Wert | Bedeutung |
 |---|---|
@@ -1512,77 +1662,88 @@ Derzeit ist das bei keiner nötig.
 | 1 | Umschaltventil |
 | 2 | Motor |
 
-### `60/14`
+### Wärmeerzeuger einbinden (`60/14`)
+{: #auswahl-60-14}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `60/26`
+### Mischventil vorhanden (`60/26`)
+{: #auswahl-60-26}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/0`
+### Laufzeitoptimierung (`63/0`)
+{: #auswahl-63-0}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/1`
+### Steuersignal invertiert (`63/1`)
+{: #auswahl-63-1}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/2`
+### Mischer (`63/2`)
+{: #auswahl-63-2}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/4`
+### Umschaltventil (`63/4`)
+{: #auswahl-63-4}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Linkslauf |
 | 1 | Rechtslauf |
 
-### `63/5`
+### Kühlventil vor Pufferspeicher invertiert (`63/5`)
+{: #auswahl-63-5}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/6`
+### Kühlventil nach Pufferspeicher invertiert (`63/6`)
+{: #auswahl-63-6}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/7`
+### Ventil Deckenkühlung invertiert (`63/7`)
+{: #auswahl-63-7}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/8`
+### Ventil Inneneinheit invertiert (`63/8`)
+{: #auswahl-63-8}
 
 | Wert | Bedeutung |
 |---|---|
 | 0 | Nein |
 | 1 | Ja |
 
-### `63/9`
+### Rücklauf Umschalter invertiert (`63/9`)
+{: #auswahl-63-9}
 
 | Wert | Bedeutung |
 |---|---|

@@ -5,7 +5,7 @@ Eine neue Option im Dialog bekommt so von selbst ein Feld; ohne Zuordnung steht 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import math
 from types import SimpleNamespace
@@ -427,7 +427,7 @@ def steuerungsfelder(
             "tage": hinweis_tage(client, je_anlage)
         }
         felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
-        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices)
+        felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices, client.levels)
         if CONF_MODBUS in felder:
             zustand = client.modbus_zustand()
             felder[CONF_MODBUS].angaben["stand"] = {
@@ -510,13 +510,16 @@ def _zeilen_plus(p: Mapping[str, str]) -> dict[str, dict]:
     }
 
 
-def werte_zahlen(beschreibungen: list[dict]) -> dict[str, int | None]:
-    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen."""
+def werte_zahlen(beschreibungen: list[dict], ebenen: Sequence[str]) -> dict[str, int | None]:
+    """Werte im Alltag und je Fachebene dazu; None heißt, die Ebene ist nicht eingelesen.
+
+    Einzeln aufgenommene Werte sagen über den Umfang einer nicht eingelesenen Ebene nichts.
+    """
     alltag, dazu = 0, dict.fromkeys(ADVANCED_LEVELS, 0)
     for d in beschreibungen:
         ebene = d.get("level")
         if ebene in ADVANCED_LEVELS and not im_grundbestand(d):
-            dazu[ebene] += 1
+            dazu[ebene] += ebene in ebenen
         else:
             alltag += bool(d.get("enabled_default", True))
     return {
