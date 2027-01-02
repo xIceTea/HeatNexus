@@ -12,7 +12,7 @@ Die Firmware in diesem Ordner steht unter der GNU General Public License, Versio
 
 ## Warum
 
-Für WLAN und Funk liefert Espressif fertige Bibliotheken ohne Quelltext ([esp32-wifi-lib](https://github.com/espressif/esp32-wifi-lib), [esp-phy-lib](https://github.com/espressif/esp-phy-lib)). Sie stecken in jeder gebauten Firmware. Die Erlaubnis stellt klar, dass die Firmware trotzdem weitergegeben werden darf. Der Quelltext der Bridge selbst bleibt wie bei der GPL-3.0 verpflichtend.
+Für WLAN und Funk liefert Espressif fertige Bibliotheken ohne Quelltext ([esp32-wifi-lib](https://github.com/espressif/esp32-wifi-lib), [esp-phy-lib](https://github.com/espressif/esp-phy-lib)). Sie stecken in jeder gebauten Firmware. Die Erlaubnis stellt klar, dass die gebaute Firmware weitergegeben werden darf. Der Quelltext der Bridge selbst bleibt wie bei der GPL-3.0 verpflichtend.
 
 ## Fremde Bestandteile
 
