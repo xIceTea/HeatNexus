@@ -15,15 +15,15 @@ sprache: de
 
 | Was du siehst | Was hilft |
 |---|---|
-| „Nicht erreichbar“, nachdem „Fehler beim Senden“ dort stand | Lass das Netzteil der Bridge gezogen, bis du die Verdrahtung geprüft hast. |
+| „Nicht erreichbar“, nachdem „Fehler beim Senden“ dort stand | Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen), bevor du sie wieder einsteckst. |
 | HeatNexus zeigt „Nicht erreichbar“ | Prüfe, ob das Netzteil der Bridge steckt und das WLAN läuft. Nach einem Wechsel des Routers hat sie oft eine neue Adresse, siehe [WLAN ändern](einstellungen#wlan-aendern). |
 | Die Bridge bleibt „Nicht erreichbar“ | Zieh das Netzteil kurz, steck es wieder ein und warte einige Minuten. Siehst du danach das eigene WLAN der Bridge, trage dein WLAN [darüber neu ein](firmware-und-wlan#wlan-ohne-usb). Ist sie nirgends zu sehen, auch nicht im Router, nimm ein anderes Netzteil. Bleibt sie verschwunden, [ersetze die Bridge](einstellungen#sichern-und-bridge-ersetzen). |
 | Der Browser zeigt bei der Installation keinen Anschluss | Nimm ein anderes USB-Kabel, das auch Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
 | Das Fenster bleibt bei „Connecting“ stehen | Schließe das Fenster, steck das USB-Kabel neu ein und starte noch einmal. |
 | Die Installation bleibt bei „Preparing installation“ stehen | Starte noch einmal und drücke die Taste BOOT am Board erst beim Klick auf „Install“. Lass sie los, sobald es weitergeht. Zehn Sekunden BOOT löschen sonst die Einstellungen einer Bridge, die schon läuft. |
-| „Unable to connect“ im Fenster der Installation | Prüfe das WLAN-Passwort. Das WLAN muss mit 2,4 GHz laufen. Den genauen Grund nennt die Seite der Bridge, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
+| „Unable to connect“ im Fenster der Installation | Prüfe das WLAN-Passwort. Das WLAN muss mit 2,4 GHz laufen. Klappt es nicht, klicke auf **Skip** oder **Back**. Das Fenster zeigt dann Name und Passwort der Bridge. Damit kommst du über [ihr eigenes WLAN](firmware-und-wlan#wlan-ohne-usb) auf ihre Seite, die den genauen Grund nennt. |
 | Nach einem Update steht die alte Version da | Die Bridge hat das Update zurückgenommen. Lade die Datei neu herunter und versuche es noch einmal. Klappt es wieder nicht, frag in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nach. |
-| Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
+| Das WLAN der Bridge fehlt | Meist ist die Bridge schon im Heimnetz. Sonst öffnet sie ihr WLAN nach drei Minuten ohne Verbindung. |
 | „… wurde nicht gefunden“ | Die Bridge braucht WLAN mit 2,4 GHz. Schalte es im Router ein oder stell die Bridge näher an den Router. |
 | „Die Anmeldung bei … ist fehlgeschlagen“ | Gib das WLAN-Passwort noch einmal ein und achte auf Groß- und Kleinschreibung. |
 | `heatnexus-lon-….local` lässt sich nicht öffnen | Sieh im Router nach der Adresse der Bridge und öffne sie damit. |
@@ -38,11 +38,11 @@ Für Arbeiten an den Klemmen gelten die Hinweise zur [Sicherheit](anschluss#sich
 |---|---|
 | „Sender ausgeschaltet“ | Schalte ihn auf der Seite der Bridge ein, siehe [Sender einschalten](anschluss#sender-einschalten). |
 | „Sender startet“ | Warte ab. Beim ersten Mal hört die Bridge zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfe, ob die Heizung Strom hat. Sieh dann auf der Seite der Bridge unter „Board ändern“ nach, ob das richtige Board ausgewählt ist. Stellst du es um, schalte danach den Sender wieder ein. Liegt es daran nicht, prüfe den Anschluss von A, B und Masse (GND). Ist auch der richtig, [frag nach](#nachfragen). |
-| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Prüfe den Anschluss von A, B und Masse (GND). Ist er richtig, [frag nach](#nachfragen). |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfe, ob die Heizung Strom hat. Sieh dann auf der Seite der Bridge unter „Board ändern“ nach, ob das richtige Board ausgewählt ist. Stellst du es um, schalte danach den Sender wieder ein. Liegt es daran nicht, zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, prüfe die [Adern an den Klemmen](anschluss#anschliessen), bei ausgeschaltetem Kessel wie in Schritt 1 und 2. Stimmen auch die, [frag nach](#nachfragen). |
+| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, prüfe die [Adern an den Klemmen](anschluss#anschliessen), bei ausgeschaltetem Kessel wie in Schritt 1 und 2. Stimmen auch die, [frag nach](#nachfragen). |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. Du kannst sie [entfernen](einstellungen#bridge-entfernen). |
 | „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. Hast du nur eine, lass den Sender ausgeschaltet und [frag nach](#nachfragen). Geräte der Heizung bleiben angeschlossen. |
-| „Fehler beim Senden“ | Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Stimmt sie, kann der RS-485-Baustein defekt sein. Schalte den Sender danach [wie beim ersten Mal](anschluss#sender-einschalten) ein. |
+| „Fehler beim Senden“ | Zieh Netzteil und LON-Kabel der Bridge ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Stimmt sie, tausche den RS-485-Baustein. Steck danach zuerst das LON-Kabel und dann das Netzteil wieder ein und schalte den Sender [wie beim ersten Mal](anschluss#sender-einschalten) ein. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
 | „Keine Geräte gefunden“ | Prüfe, ob die Heizung eingeschaltet ist, und wähle auf der Seite der Bridge „Suchen“. Findet sie wieder nichts, zieh Netzteil und LON-Kabel ab und [miss die Verdrahtung nach](bridge#verdrahtung-messen). Ist sie richtig, [frag nach](#nachfragen). |
 {: .faelle}
