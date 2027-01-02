@@ -8,7 +8,7 @@ sprache: en
 
 # Settings and backup
 
-You open the bridge page in HeatNexus under *Settings*, card “LON bridge”. Sign in as `admin` with the bridge password. If you no longer know it, see [Troubleshooting](troubleshooting#in-home-assistant).
+You open the bridge page in HeatNexus under *Settings*, card “LON bridge”. Sign in as `admin` with the bridge password. If you no longer know it, see [Forgotten password](firmware-and-wi-fi#forgotten-password).
 
 | What | Where to change it | In Home Assistant backups |
 |---|---|---|
@@ -23,8 +23,10 @@ You open the bridge page in HeatNexus under *Settings*, card “LON bridge”. S
 If the old Wi-Fi is still there, select the new one under “Wi-Fi” on the bridge page. If it is already gone, the
 bridge opens its own Wi-Fi after three minutes. Enter the new one there, see [Wi-Fi without USB](firmware-and-wi-fi#wi-fi-without-usb).
 
-If the bridge then stays disconnected in Home Assistant, select *Reconfigure* on the HeatNexus entry there and enter its new
-address.
+If HeatNexus then shows “Not reachable”, the bridge probably has a new address. Your router lists it under the name of the
+bridge. Enter it in HeatNexus under *Settings* with “Change address or password”.
+
+Create a new [backup](#back-up-and-replace-the-bridge) afterwards, because the old one contains the old Wi-Fi.
 
 ## Change the password
 {: #change-the-password}
@@ -32,6 +34,8 @@ address.
 The new password applies to the bridge page, the bridge’s own Wi-Fi and HeatNexus.
 The bridge then restarts and listens for one minute. Home Assistant reports that the login is no longer correct. After
 that minute, enter the new password in Home Assistant. The transmitter must be turned on for this.
+
+An older backup can still only be opened with the old password. Create a new one for this reason.
 
 ## Back up and replace the bridge
 {: #back-up-and-replace-the-bridge}
@@ -44,16 +48,16 @@ If you untick it, the backup only restores whether the transmitter was on. The n
 
 To replace a bridge:
 
-1. Have the qualified person disconnect the old bridge.
-2. [Install the firmware](firmware-and-wi-fi) on the new board, set up the Wi-Fi, sign in on its page and select the
+1. [Install the firmware](firmware-and-wi-fi) on the new board, set up the Wi-Fi, sign in on its page and select the
    board if it asks.
-3. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the old password applies again afterwards.
-4. Have the new bridge [connected](wiring) as you did the first time. If the transmitter of the old one was turned on, the
+2. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the Wi-Fi and password
+   from the file apply afterwards. If you have changed your Wi-Fi since then, skip this step.
+3. In a single visit, have the qualified person first disconnect the old bridge and then [connect](wiring) the new one as they did the first time. If the transmitter of the old one was turned on, the
    new one starts transmitting on its own, sometimes as soon as it receives something. For this reason, stay with it.
-5. Wait until the transmitter is running. Then, in Home Assistant, select *Reconfigure* on the HeatNexus entry and enter the address and password of the new bridge. The
+4. Wait until the transmitter is running. Then enter the new bridge in HeatNexus under *Settings* with “Change address or password”. The
    entities stay the same.
 
-Without a file, skip step 3. The password shown during the installation then applies.
+Without step 2, the password shown during the installation applies.
 
 ## Update
 
@@ -61,8 +65,8 @@ If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON b
 file on the bridge page under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and pairing are kept.
 
 Leave the bridge powered afterwards until HeatNexus shows “Connected” again, and for at least two minutes. During this
-time it checks the new firmware, and HeatNexus
-shows “Not reachable” for a while. If something is wrong, the bridge returns to the previous firmware on its own after ten
+time it checks the new firmware, HeatNexus shows “Not reachable” for a while, and restart, new password, restore and reset
+are blocked. If something is wrong, the bridge returns to the previous firmware on its own after ten
 minutes at the latest.
 
 ## Reset

@@ -80,8 +80,8 @@ These steps are for the qualified person.
    with its password.
 2. Wait until “LON bus detected” appears under “Heating system”. If the heating system is running without a fault, click
    “Turn on transmitter”. The first time, the bridge listens for another ten minutes and only transmits after that.
-3. Stay at the boiler and keep the page open until the transmitter is running. The page then searches for devices, and your
-   boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
+3. Stay at the boiler until the transmitter is running. You can close the page in the meantime. Once you open it again, it
+   searches for devices, and your boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
 
 {% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=567 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 

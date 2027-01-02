@@ -37,6 +37,8 @@ Die Bridge zeigt ihr Passwort über USB wieder an. Die Firmware musst du dafür 
 2. Schließe sie per USB an, klicke oben auf „Installieren“ und wähle ihren Anschluss.
 3. Das Fenster zeigt das Passwort in der Zeile, die mit `Connected to` beginnt. Erscheint zuerst die Frage nach dem WLAN,
    klicke auf **Skip** oder **Back**.
+4. Notiere es und zieh das USB-Kabel ab. War die Bridge am Kessel, lass sie wieder [anschließen](anschluss#anschliessen). War der
+   Sender eingeschaltet, startet er von selbst wieder.
 
 ## WLAN ohne USB
 {: #wlan-ohne-usb}

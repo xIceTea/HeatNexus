@@ -79,8 +79,8 @@ Diese Schritte macht die Fachkraft.
    Passwort an.
 2. Warte, bis unter „Heizung“ „LON-Bus erkannt“ steht. Läuft die Heizung dabei ohne Störung, klicke auf „Sender
    einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit und sendet erst danach.
-3. Bleib am Kessel und lass die Seite offen, bis der Sender läuft. Die Seite sucht dann nach Geräten, und neben „Heizung“
-   steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.
+3. Bleib am Kessel, bis der Sender läuft. Die Seite darfst du zwischendurch schließen. Ist sie danach offen, sucht sie nach
+   Geräten, und neben „Heizung“ steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.
 
 {% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 

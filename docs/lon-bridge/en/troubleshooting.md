@@ -17,7 +17,7 @@ sprache: en
 | What you see | What helps |
 |---|---|
 | “Not reachable” after it had shown “Transmission error” | Leave the bridge unplugged until the wiring has been checked. |
-| HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
+| HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. After a change of router it often has a new address, see [Change the Wi-Fi](settings#change-the-wi-fi). |
 | The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If neither helps, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The window stops at “Connecting” | Close the window, plug the USB cable in again and start over. |
@@ -28,7 +28,7 @@ sprache: en
 | “… was not found” | The bridge needs 2.4 GHz Wi-Fi. Turn it on in the router or move the bridge closer. |
 | “Could not join …” | Enter the Wi-Fi password again. It is case-sensitive. |
 | `heatnexus-lon-….local` cannot be opened | Look up the address of the bridge in your router and use that. |
-| “Power supply too weak” | Use another power supply or a shorter USB cable. |
+| “The power supply is too weak” | Use another power supply or a shorter USB cable. |
 
 ## On the LON bus
 
@@ -38,7 +38,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 |---|---|
 | “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
 | “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Then have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. Then have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
 | “Reception error” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
 | “Duplicate bus address” | Another device on the LON bus uses the same address. Have a second bridge disconnected by the qualified person, then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |

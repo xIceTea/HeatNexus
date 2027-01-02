@@ -11,6 +11,9 @@ sprache: en
 The LON bridge reads the values of a Windhager boiler that has no network connection and passes them on to HeatNexus
 over your home network. It does not change any settings.
 
+It is designed to read the operating phase, boiler temperature, faults and operating hours, among others. Depending on the
+boiler, this also includes flue gas temperature, output and pellet consumption.
+
 LON is the data line between the boiler and the control units and modules of the heating system. The bridge listens there
 and requests values. To request them it needs its transmitter, which is off by default.
 

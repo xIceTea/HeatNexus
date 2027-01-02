@@ -9,7 +9,7 @@ sprache: de
 # Einstellungen und Sicherung
 
 Die Seite der Bridge öffnest du in HeatNexus unter *Einstellungen*, Karte „LON-Bridge“. Melde dich als `admin`
-mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft die [Fehlersuche](fehlersuche#in-home-assistant).
+mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft [Passwort vergessen](firmware-und-wlan#passwort-vergessen).
 
 | Was | Wo änderst du es | In Backups von Home Assistant |
 |---|---|---|
@@ -24,8 +24,10 @@ mit dem Passwort der Bridge an. Kennst du es nicht mehr, hilft die [Fehlersuche]
 Ist das alte WLAN noch da, wählst du auf der Seite der Bridge unter „WLAN“ das neue aus. Ist es schon weg, öffnet die Bridge nach
 drei Minuten ihr eigenes WLAN. Darüber trägst du das neue ein, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb).
 
-Bleibt die Bridge danach in Home Assistant getrennt, wähle dort am Eintrag von HeatNexus *Neu konfigurieren* und gib ihre
-neue Adresse ein.
+Zeigt HeatNexus danach „Nicht erreichbar“, hat die Bridge vermutlich eine neue Adresse. Sie steht im Router unter dem Namen der
+Bridge. Trage sie in HeatNexus unter *Einstellungen* mit „Adresse oder Passwort ändern“ ein.
+
+Lege danach eine neue [Sicherung](#sichern-und-bridge-ersetzen) an, denn in der alten steht das alte WLAN.
 
 ## Passwort ändern
 {: #passwort-aendern}
@@ -34,6 +36,8 @@ Das neue Passwort gilt für die Seite der Bridge, ihr eigenes WLAN und HeatNexus
 Die Bridge startet danach neu und hört eine Minute mit. Home Assistant meldet, dass die Anmeldung nicht mehr stimmt. Gib
 dort nach dieser Minute das neue Passwort ein. Der Sender muss dabei
 eingeschaltet sein.
+
+Eine ältere Sicherung öffnet sich weiter nur mit dem alten Passwort. Lege deshalb eine neue an.
 
 ## Sichern und Bridge ersetzen
 {: #sichern-und-bridge-ersetzen}
@@ -46,16 +50,16 @@ Ohne den Haken stellt die Datei nur wieder her, ob der Sender eingeschaltet war.
 
 So ersetzt du eine Bridge:
 
-1. Lass die alte Bridge von der Fachkraft abklemmen.
-2. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und wähle das
+1. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und wähle das
    Board aus, falls sie danach fragt.
-3. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gilt danach wieder das alte Passwort.
-4. Lass die neue Bridge wie beim ersten Mal [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die
+2. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gelten
+   danach WLAN und Passwort aus der Datei. Hast du seitdem das WLAN gewechselt, lass diesen Schritt aus.
+3. Lass die Fachkraft in einem Termin zuerst die alte Bridge abklemmen und dann die neue wie beim ersten Mal [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die
    neue von selbst zu senden, manchmal sofort beim ersten Empfang. Bleib deshalb dabei.
-5. Warte, bis der Sender läuft. Wähle dann in Home Assistant am Eintrag von HeatNexus *Neu konfigurieren* und gib Adresse und Passwort der neuen Bridge ein.
+4. Warte, bis der Sender läuft. Trage dann in HeatNexus unter *Einstellungen* mit „Adresse oder Passwort ändern“ die neue Bridge ein.
    Die Entitäten bleiben dieselben.
 
-Ohne Datei lässt du Schritt 3 aus. Dann gilt das Passwort, das die Installation angezeigt hat.
+Ohne Schritt 2 gilt das Passwort, das die Installation angezeigt hat.
 
 ## Aktualisieren
 
@@ -64,7 +68,8 @@ und wähle sie auf der Seite der Bridge unter „Firmware“ mit „Datei auswä
 erhalten.
 
 Lass die Bridge danach am Strom, bis in HeatNexus wieder „Verbunden“ steht, mindestens aber zwei Minuten. So lange prüft
-sie die neue Firmware, und in HeatNexus steht zeitweise „Nicht erreichbar“. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
+sie die neue Firmware, in HeatNexus steht zeitweise „Nicht erreichbar“, und Neustart, neues Passwort, Wiederherstellen und Zurücksetzen
+sind gesperrt. Stimmt etwas nicht, kehrt die Bridge nach spätestens zehn Minuten von selbst zur vorigen zurück.
 
 ## Zurücksetzen
 {: #zuruecksetzen}

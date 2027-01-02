@@ -37,6 +37,9 @@ hangs. A resistor from DE to plus would disable this circuit.
 **To rule that out, measure between DE and VCC before wiring**, with the module unpowered. If the meter shows less than
 100 kΩ, there is probably such a resistor. Do not use the module in that case.
 
+Measure between A and B in the same way. About 120 Ω means that a termination resistor is fitted. The module is unsuitable
+in that case too.
+
 {% include lon_aufbau.html %}
 
 The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until the qualified

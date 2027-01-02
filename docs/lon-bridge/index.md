@@ -11,6 +11,9 @@ sprache: de
 Die LON-Bridge liest die Werte eines Windhager-Kessels ohne Netzwerkanschluss und gibt sie im Heimnetz an HeatNexus
 weiter. Einstellungen ändert sie nicht.
 
+Vorgesehen sind unter anderem Betriebsphase, Kesseltemperatur, Störungen und Betriebsstunden, je nach Kessel auch
+Abgastemperatur, Leistung und Pelletverbrauch.
+
 LON ist die Datenleitung, über die der Kessel mit Bediengeräten und Modulen der Regelung spricht. Die Bridge hört dort mit
 und fragt Werte ab. Für das Abfragen braucht sie ihren Sender, der ab Werk ausgeschaltet ist.
 

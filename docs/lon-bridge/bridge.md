@@ -37,6 +37,9 @@ bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraf
 **Miss deshalb vor dem Verdrahten** zwischen DE und VCC, während der Baustein ohne Strom ist. Zeigt das Messgerät weniger
 als 100 kΩ, sitzt dort vermutlich so ein Widerstand. Verwende den Baustein dann nicht.
 
+Miss genauso zwischen A und B. Etwa 120 Ω bedeuten, dass ein Abschlusswiderstand sitzt. Auch dann ist der Baustein
+ungeeignet.
+
 {% include lon_aufbau.html %}
 
 Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt frei, bis die Fachkraft es
