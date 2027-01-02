@@ -2,8 +2,7 @@
 #include "boardwahl.h"
 #include "driver/gpio.h"
 #include "einstellungen.h"
-#include "esp_ota_ops.h"
-#include "esp_system.h"
+#include "firmware.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "leuchte.h"
@@ -17,36 +16,8 @@
 enum {
     TASTE = GPIO_NUM_0, TASTE_MS = 10000,
     LEUCHTE = GPIO_NUM_2,        /* auf vielen Boards schon verbaut, sonst Leuchtdiode mit 1 kΩ nach Masse */
-    ABFRAGE_MS = 50, PROBE_MS = 120000, BEWAEHRT_MS = 600000,
+    ABFRAGE_MS = 50,
 };
-
-static bool auf_probe(void)
-{
-    esp_ota_img_states_t stand;
-    return esp_ota_get_state_partition(esp_ota_get_running_partition(), &stand) == ESP_OK &&
-           stand == ESP_OTA_IMG_PENDING_VERIFY;
-}
-
-/* Neue Firmware gilt, wenn die Bridge nach zwei Minuten erreichbar ist, auch über das eigene Netz; bis
- * dahin hat sie auch gesendet. Stürzt sie vorher ab oder schafft es nicht, startet die alte wieder.
- * Zurück kommt, ob die Probe noch läuft. */
-static bool probe_weiter(uint32_t ms, const wlan_stand *w)
-{
-    if (ms >= PROBE_MS && (w->verbunden || w->eigenes_netz)) {
-        bool still = vermittlung_anhalten();
-        if (still) {
-            ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
-        }
-        vermittlung_weiter();
-        return !still;
-    }
-    if (ms >= BEWAEHRT_MS) {
-        vermittlung_anhalten();
-        esp_ota_mark_app_invalid_rollback_and_reboot();
-        vermittlung_weiter(); /* nur ohne ältere Firmware */
-    }
-    return true;
-}
 
 /* true, sobald Taste und Leuchte eingerichtet sind; nicht jedes Board hat sie. */
 static bool bedienung_bereit(void)
@@ -91,10 +62,9 @@ void app_main(void)
     usb_starten(); /* früh, denn der Browser wartet beim Öffnen nur kurz auf eine Antwort */
     server_starten();
     webseite_starten();
-    bool probe = auf_probe();
     for (uint32_t ms = 0;; ms += ABFRAGE_MS, vTaskDelay(pdMS_TO_TICKS(ABFRAGE_MS))) {
         wlan_stand w = wlan_lesen();
-        probe = probe && probe_weiter(ms, &w);
+        firmware_proben(ms, &w);
         if (bedienung_bereit()) {
             bedienen(ms, &w);
         }

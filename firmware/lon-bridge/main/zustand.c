@@ -9,6 +9,7 @@
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "firmware.h"
 #include "vermittlung.h"
 #include "wlan.h"
 
@@ -71,6 +72,7 @@ esp_err_t zustand_senden(httpd_req_t *r)
     cJSON_AddStringToObject(j, "fassung", esp_app_get_description()->version);
     /* Nach einem Update läuft der andere Platz; kam die alte Firmware zurück, bleibt es derselbe. */
     cJSON_AddStringToObject(j, "platz", esp_ota_get_running_partition()->label);
+    cJSON_AddBoolToObject(j, "probe", firmware_auf_probe());
     const board_profil *board = board_profil_von(boardwahl_lesen());
     cJSON_AddStringToObject(j, "board", board ? board->kennung : "");
     cJSON_AddItemToObject(j, "boards", boards());

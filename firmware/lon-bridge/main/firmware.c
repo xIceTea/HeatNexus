@@ -10,7 +10,7 @@
 #include "esp_timer.h"
 #include "vermittlung.h"
 
-enum { STUECK = 1024, EMPFANG_MS = 300000, REST_MS = 20000 };
+enum { STUECK = 1024, EMPFANG_MS = 300000, REST_MS = 20000, PROBE_MS = 120000, BEWAEHRT_MS = 600000 };
 
 static const char *TAG = "firmware";
 
@@ -102,4 +102,34 @@ esp_err_t firmware_annehmen(httpd_req_t *r)
         httpd_resp_send_500(r);
     }
     return ESP_FAIL;
+}
+
+static volatile bool s_probe;
+bool firmware_auf_probe(void) { return s_probe; }
+
+/* Neue Firmware gilt, wenn die Bridge nach zwei Minuten erreichbar ist, auch über das eigene Netz; bis
+ * dahin hat sie auch gesendet. Stürzt sie vorher ab oder schafft es nicht, startet die alte wieder. */
+void firmware_proben(uint32_t ms, const wlan_stand *w)
+{
+    static bool gelesen;
+    if (!gelesen) {
+        esp_ota_img_states_t stand;
+        s_probe = esp_ota_get_state_partition(esp_ota_get_running_partition(), &stand) == ESP_OK &&
+                  stand == ESP_OTA_IMG_PENDING_VERIFY;
+        gelesen = true;
+    }
+    if (!s_probe) {
+        return;
+    }
+    if (ms >= PROBE_MS && (w->verbunden || w->eigenes_netz)) {
+        if (vermittlung_anhalten()) {
+            ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
+            s_probe = false;
+        }
+        vermittlung_weiter();
+    } else if (ms >= BEWAEHRT_MS) {
+        vermittlung_anhalten();
+        esp_ota_mark_app_invalid_rollback_and_reboot();
+        vermittlung_weiter(); /* nur ohne ältere Firmware */
+    }
 }

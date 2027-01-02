@@ -11,6 +11,8 @@
 #define BENUTZER "admin"
 #define BEREICH "HeatNexus LON-Bridge"
 
+extern const char anmelden_html[] asm("_binary_anmelden_html_start");
+
 enum { KOPF_MAX = 700 };
 
 static digest_merker s_merker;
@@ -39,7 +41,10 @@ static esp_err_t abweisen(httpd_req_t *r, bool alt)
     httpd_resp_set_hdr(r, "WWW-Authenticate", kopf);
     /* Ein nicht gelesener Rumpf stünde sonst vor der nächsten Anfrage. */
     httpd_resp_set_hdr(r, "Connection", "close");
-    httpd_resp_sendstr(r, "Anmeldung nötig");
+    /* Im Browser steht das da, sobald jemand das Anmeldefenster abbricht. */
+    bool seite = strcmp(r->uri, "/") == 0;
+    httpd_resp_set_type(r, seite ? "text/html; charset=utf-8" : "text/plain; charset=utf-8");
+    httpd_resp_sendstr(r, seite ? anmelden_html : "Anmeldung nötig");
     return r->content_len ? ESP_FAIL : ESP_OK;
 }
 

@@ -4,7 +4,8 @@ h1{font-size:20px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:0
 .heat,.nexus{-webkit-background-clip:text;background-clip:text;color:transparent}
 .heat{background-image:linear-gradient(90deg,#f7a83b,#ef5530)}.nexus{background-image:linear-gradient(90deg,#2fa8dc,#3bb4f2)}
 h2{font-size:17px;font-weight:600;margin:0}h3{font-size:15px;font-weight:600;margin:0 0 4px}
-p{margin:0;color:var(--leise)}p a{color:var(--akzent);overflow-wrap:anywhere}
+p{margin:0;color:var(--leise)}p a,dd a{color:var(--akzent)}
+h3,p,dd,#adressen,.stand,.wert{overflow-wrap:anywhere}h2:focus{outline:0}
 section{background:var(--karte);border-radius:16px;padding:16px;margin-bottom:12px}
 
 /* Felder und Tasten */
@@ -14,7 +15,7 @@ button{border:0;background:var(--flaeche);font-weight:600;cursor:pointer}button:
 button.haupt{background:var(--akzent);color:var(--auf)}button.gefahr{background:var(--fehler)}
 button.leicht{background:none;color:var(--akzent)}button.leicht:hover{background:var(--flaeche)}
 form>button.leicht{margin-top:4px}
-button:disabled{opacity:.38;cursor:default}
+button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 label{display:block}label>span{display:block;margin-bottom:4px;font-size:13px;color:var(--leise)}
 .haken{display:flex;align-items:center;gap:10px;min-height:44px}.haken>span{margin:0;font-size:inherit}
@@ -22,14 +23,14 @@ label{display:block}label>span{display:block;margin-bottom:4px;font-size:13px;co
 form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidden]+*{margin-top:0}
 #hinweis{background:color-mix(in srgb,var(--warnung) 14%,var(--karte))}
 .fehler{color:var(--fehler)}.fehler:empty{display:none}
-#adressen>*{display:block}#adressen>a{margin-top:8px;color:var(--akzent);overflow-wrap:anywhere}
+#adressen>*{display:block}#adressen>a{margin-top:8px;color:var(--akzent)}
 .paar{display:flex;gap:8px}
 
 /* Einrichtung: ein Schritt ist offen, die anderen zeigen nur ihren Stand. */
-.schritt{display:grid;grid-template-columns:30px 1fr auto;gap:0 12px;align-items:center}
+.schritt{display:grid;grid-template-columns:30px auto minmax(0,1fr);gap:0 12px;align-items:center}
 .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche);color:var(--leise);font-weight:600}
 .schritt>.inhalt{grid-column:1/-1;display:none;margin-top:14px}
-.schritt .stand{color:var(--leise);font-size:13px;text-align:right;overflow-wrap:anywhere}
+.schritt .stand{color:var(--leise);font-size:13px;text-align:right}
 .schritt:not(.jetzt):not(.fertig) h2{color:var(--leise)}
 .jetzt>.nr{background:var(--akzent);color:var(--auf)}.jetzt>.inhalt{display:block}
 .fertig>.nr{background:color-mix(in srgb,var(--gut) 14%,transparent);color:var(--gut);font-size:0}.fertig>.nr::before{content:"✓";font-size:15px}
@@ -37,6 +38,7 @@ form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidd
 /* Betrieb */
 #lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;--ton:var(--leise)}
 #heizung-nutzen{margin-top:8px}
+#heizung-board{padding-top:12px;border-top:1px solid var(--flaeche)}
 .verweis{display:inline-block;margin-top:6px;color:var(--akzent)}
 #lage>button{grid-column:1/-1;margin-top:10px}
 .punkt{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;color:var(--ton);background:color-mix(in srgb,var(--ton) 14%,transparent)}
@@ -49,11 +51,11 @@ summary{display:flex;align-items:center;gap:12px;min-height:50px;cursor:pointer;
 summary::after{content:"";flex:none;width:7px;height:7px;margin:-3px 3px 0 0;border:solid var(--leise);border-width:0 2px 2px 0;transform:rotate(45deg)}
 [open]>summary::after{margin-top:4px;transform:rotate(225deg)}
 .weg .wert{opacity:.38}
-.wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right;overflow-wrap:anywhere}summary:not(:has(.wert))::after{margin-left:auto}
+.wert{margin-left:auto;font-weight:400;color:var(--leise);text-align:right}summary:not(:has(.wert))::after{margin-left:auto}
 details[open]{padding-bottom:16px}details>*+*{margin-top:12px}details>summary+*{margin-top:0}
 .ohne-wlan .nach-wlan{display:none}
 .ohne-wlan .nach-wlan+details:not(.nach-wlan){border-top:0}
-#zurueckgesetzt>*+*{margin-top:8px}#zugangsdaten dd{user-select:all;overflow-wrap:anywhere}
+#abschluss>*+*{margin-top:8px}#zugangsdaten dd{user-select:all}
 dl{margin:0;font-variant-numeric:tabular-nums}dd{margin:0;text-align:right;font-weight:600}
 #werk{background:none;color:var(--fehler);margin:12px 0 24px}#werk:hover{background:var(--flaeche)}
 

@@ -19,7 +19,7 @@
 <section class="schritt" id="s-wlan"><div class="nr">1</div><h2 data-t="wlan"></h2><span class="stand"></span>
 <div class="inhalt"><div id="platz-schritt"></div></div></section>
 <section class="schritt" id="s-heizung"><div class="nr">2</div><h2 data-t="heizung"></h2><span class="stand"></span>
-<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><div id="heizung-lage" role="status"><h3></h3><p></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><a class="verweis" data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-aus" class="leicht" data-t="abbrechen" hidden></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
+<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><div id="heizung-lage" role="status"><h3></h3><p></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><a class="verweis" data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><div id="heizung-board" hidden><p></p><button class="leicht" data-t="board_aendern"></button></div><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-aus" class="leicht" data-t="abbrechen" hidden></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
 <section class="schritt" id="s-heatnexus"><div class="nr">3</div><h2>HeatNexus</h2><span class="stand"></span>
 <div class="inhalt"><p data-t="koppeln_text"></p><div><p data-t="koppeln_passwort"></p><a class="verweis" data-t="koppeln_anleitung" target="_blank" rel="noreferrer"></a></div></div></section>
 </div>
@@ -55,7 +55,7 @@
 <p data-t="diagnose_text"></p><button id="diagnose" data-t="diagnose_laden"></button><button id="neustart" data-t="neustart"></button></details>
 </section>
 <button id="werk" data-t="werk" hidden></button>
-<section id="zurueckgesetzt" role="status" hidden><h2 data-t="werk_fertig"></h2><p data-t="werk_fertig_text"></p><dl id="zugangsdaten"></dl></section>
+<section id="abschluss" role="status" hidden><h2></h2><p></p><dl id="zugangsdaten"></dl></section>
 
 <form id="wlan"><p id="wlanlage" role="status"></p>
 <label><span data-t="wlan_name"></span><select id="netz"></select></label>
@@ -64,7 +64,7 @@
 <label class="haken"><input id="sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
 <button id="verbinden" class="haupt" data-t="wlan_verbinden"></button><button id="netzsuche" class="leicht" type="button" data-t="wlan_suchen"></button></form>
 </main>
-<dialog id="frage"><form method="dialog"><h2></h2><p></p><div class="paar"><button value="" data-t="abbrechen"></button><button value="ja" class="haupt"></button></div></form></dialog>
+<dialog id="frage" aria-labelledby="frage-titel"><form method="dialog"><h2 id="frage-titel"></h2><p></p><div class="paar"><button value="" data-t="abbrechen"></button><button value="ja" class="haupt"></button></div></form></dialog>
 <script>
 const T={{texte}};
 {{seite.js}}
