@@ -31,24 +31,27 @@ neue Adresse ein.
 {: #passwort-aendern}
 
 Das neue Passwort gilt für die Seite der Bridge, ihr eigenes WLAN und HeatNexus. Home Assistant
-meldet danach, dass die Anmeldung nicht mehr stimmt. Gib es dort ebenfalls ein.
+meldet danach, dass die Anmeldung nicht mehr stimmt. Die Bridge
+startet neu und hört eine Minute mit. Gib danach auch in Home Assistant das neue Passwort ein. Der Sender muss dabei
+eingeschaltet sein.
 
 ## Sichern und Bridge ersetzen
 {: #sichern-und-bridge-ersetzen}
 
 „Sicherung herunterladen“ legt die Einstellungen der Bridge in einer Datei ab. Lass den Haken „Passwörter in die Sicherung
-aufnehmen“ gesetzt: Dann kommen WLAN und Passwort mit, verschlüsselt mit dem jetzigen Passwort der Bridge. Notiere dieses
-Passwort, denn beim Wiederherstellen fragt die Bridge danach. Ohne den Haken steht in der Datei nur, ob der Sender
-eingeschaltet war.
+aufnehmen“ gesetzt: Dann kommen WLAN und Passwort mit. Die Passwörter sind mit dem jetzigen Passwort der Bridge verschlüsselt.
+Notiere dieses Passwort, denn beim Wiederherstellen fragt die Bridge danach. Ohne den Haken lässt sich nur wiederherstellen, ob der
+Sender eingeschaltet war. Der Name deines WLANs steht immer lesbar in der Datei.
 
 So ersetzt du eine Bridge:
 
 1. Lass die alte Bridge von der Fachkraft abklemmen.
-2. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein und melde dich auf seiner Seite an.
+2. [Spiele die Firmware](firmware-und-wlan) auf das neue Board auf, richte das WLAN ein, melde dich auf seiner Seite an und wähle das
+   Board aus, falls sie danach fragt.
 3. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gilt danach wieder das alte Passwort.
 4. Lass die neue Bridge wie beim ersten Mal [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die
-   neue nach dem Mithören von selbst zu senden. Bleib deshalb dabei.
-5. Wähle in Home Assistant am Eintrag von HeatNexus *Neu konfigurieren* und gib Adresse und Passwort der neuen Bridge ein.
+   neue von selbst zu senden, manchmal sofort beim ersten Empfang. Bleib deshalb dabei.
+5. Warte, bis der Sender läuft. Wähle dann in Home Assistant am Eintrag von HeatNexus *Neu konfigurieren* und gib Adresse und Passwort der neuen Bridge ein.
    Die Entitäten bleiben dieselben.
 
 Ohne Datei lässt du Schritt 3 aus. Dann gilt das Passwort, das die Installation angezeigt hat.
@@ -66,7 +69,8 @@ zeitweise „Nicht erreichbar“. Stimmt etwas nicht, kehrt die Bridge nach spä
 {: #zuruecksetzen}
 
 „Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Danach zeigt die Seite das neue
-Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und gib es auch in HeatNexus ein.
+Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und wähle das Board aus. Der Sender ist dann aus. Schalte ihn
+[wie beim ersten Mal](anschluss#sender-einschalten) ein und gib das neue Passwort danach in HeatNexus ein.
 
 Kommst du nicht mehr auf die Seite, geht es am ESP32-Board mit der Taste BOOT: zehn Sekunden gedrückt halten, sobald das
 Board ausgewählt ist. Das neue Passwort steht dann nur über USB im Fenster der Installation. Lass die Bridge dafür zuerst von

@@ -41,4 +41,4 @@ Zeitabschaltung.
 
 Mit dem Modul im Originalzustand kann die Bridge nur mithören. Lass den Sender dann ausgeschaltet, denn die Bridge
 erkennt den Umbau nicht von selbst. Zum Abfragen muss am SP3485 der Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19
-verbunden sein. Der Bildschirm bleibt dunkel.
+verbunden sein. Der Bildschirm zeigt nichts von der Bridge an.

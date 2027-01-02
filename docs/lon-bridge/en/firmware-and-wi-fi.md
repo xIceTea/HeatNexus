@@ -33,10 +33,11 @@ After the installation, **Configure Wi-Fi** appears in the same window. Choose y
 
 ## Password
 
-Every bridge has its own password. After the Wi-Fi step it is shown in the overview of the window:
+Every bridge has its own password. After the Wi-Fi step, click **Skip** to see it in the overview of the
+window:
 `Connected to heatnexus-lon-1a2b, User: admin, Password: …`
 
-If the Wi-Fi step failed, **Skip** or **Back** takes you to this overview.
+If the Wi-Fi step failed, **Skip** or **Back** takes you there as well.
 
 Write down the name and the password. You need them for the page of the bridge and for Home Assistant. If you have
 already closed the window, the “Install” button opens it again. Once the bridge is connected to the boiler, the qualified

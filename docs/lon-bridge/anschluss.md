@@ -37,9 +37,9 @@ Anschlussplan frag den Heizungsbauer, statt zu probieren.
 | Kessel | Block | Klemmen |
 |---|---|---|
 | [PuroWIN](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Montageanleitung_PuroWIN-DELUXE.pdf) | `-X5` | 1: 12V<br>2: GND<br>3: LON A<br>4: LON B |
-| [BioWIN 2 Touch](https://documents.unidomo.de/de/Bedienungsanleitung/Windhager/Windhager-1090147860.pdf) | `-XB` | 1: +12V<br>2: GND<br>3: LON+<br>4: LON− |
+| [BioWIN 2 Touch](https://documents.unidomo.de/de/Bedienungsanleitung/Windhager/Windhager-1090147860.pdf) | `-XB`, in neueren Plänen `-XB1` | 1: +12V<br>2: GND<br>3: LON+<br>4: LON− |
 | [BioWIN 2 DELUXE 382 bis 632](https://www.windhager.com/fileadmin/user_upload/023963_06_MA_BioWIN2_DELUXE_382-632_DE_7pdf.pdf) | `-XB1` | 1: +12V<br>2: GND<br>3: LON A<br>4: LON B |
-| FireWIN | `-XV` im Kessel<br>`-XZ` an der Saugturbine | 7: GND<br>8: LON+<br>9: LON−<br>10: 12V |
+| FireWIN | `-XV` im Kessel<br>`-XZ` an der Saugturbine | 6 und 7: GND<br>8: LON+<br>9: LON−<br>10 und 11: 12V |
 
 Für alle anderen Kessel fehlen die Klemmen hier noch. Die Angaben stammen aus den Montageanleitungen, ausprobiert sind
 sie nicht.
@@ -61,7 +61,7 @@ sie nicht.
 4. Befestige das Gehäuse außen am Kessel, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, schließe die Bridge nicht an.
 5. Muss der Widerstand laut Windhager heraus, entfernt ihn die Fachkraft jetzt. Bewahre ihn beim Kessel auf.
-6. Verbinde die drei Adern wie gezeichnet. Die Klemme mit 12 V bleibt frei.
+6. Verbinde die drei Adern wie gezeichnet. Klemmen mit 12 V bleiben frei.
 7. Schließe die Verkleidung des Kessels.
 8. Versorge die Bridge aus einem USB-Netzteil, weder aus den 12 V des Busses noch von einem Computer.
 9. Schalte die Heizung ein und sieh nach, ob sie ohne Störung startet.
@@ -70,9 +70,9 @@ sie nicht.
 
 1. Öffne im Heimnetz die Seite der Bridge, etwa `http://heatnexus-lon-1a2b.local`, und melde dich als `admin` mit ihrem
    Passwort an. Unter „Heizung“ steht, ob sie den LON-Bus empfängt.
-2. Läuft die Heizung ohne Störung, klicke auf „Sender einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit
+2. Empfängt sie ihn und läuft die Heizung ohne Störung, klicke auf „Sender einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit
    und sendet erst danach.
-3. Bleib am Kessel, bis der Sender läuft. Die Bridge sucht dann von selbst nach Geräten, und neben „Heizung“ steht, was sie
-   gefunden hat. Geh erst, wenn die Heizung weiter ohne Störung läuft.
+3. Bleib am Kessel und lass die Seite offen, bis der Sender läuft. Die Seite sucht dann nach Geräten, und neben „Heizung“
+   steht dein Kessel. Geh erst, wenn die Heizung weiter ohne Störung läuft.
 
 Empfängt die Bridge nichts oder findet sie kein Gerät, hilft die [Fehlersuche](fehlersuche#am-lon-bus).

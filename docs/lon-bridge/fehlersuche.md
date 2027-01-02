@@ -19,7 +19,8 @@ sprache: de
 | HeatNexus zeigt „Nicht erreichbar“ | Prüfen, ob das Netzteil der Bridge steckt und das WLAN läuft. Hat die Bridge eine neue Adresse, in Home Assistant bei HeatNexus „Neu konfigurieren“ wählen. |
 | Die Bridge bleibt „Nicht erreichbar“ | Netzteil kurz ziehen, wieder einstecken und einige Minuten warten. Ist die Bridge danach weder im Router noch als eigenes WLAN zu sehen, ein anderes Netzteil nehmen. Siehst du ihr eigenes WLAN, trage dein WLAN [darüber neu ein](firmware-und-wlan#wlan-ohne-usb). Hilft beides nicht, die [Bridge ersetzen](einstellungen#sichern-und-bridge-ersetzen). |
 | Der Browser zeigt bei der Installation keinen Anschluss | Anderes USB-Kabel nehmen, das Daten überträgt. Unter Windows und macOS fehlt manchmal der Treiber für den USB-Baustein (CP210x oder CH34x). |
-| Die Installation bleibt bei „Preparing“ oder „Connecting“ stehen | Taste BOOT am Board gedrückt halten und noch einmal starten. |
+| Das Fenster bleibt bei „Connecting“ stehen | Fenster schließen, USB-Kabel neu einstecken und noch einmal starten. |
+| Die Installation bleibt bei „Preparing installation“ stehen | Noch einmal starten und die Taste BOOT am Board erst beim Klick auf „Install“ drücken. Loslassen, sobald es weitergeht. Zehn Sekunden BOOT löschen sonst die Einstellungen einer Bridge, die schon läuft. |
 | „Unable to connect“ im Fenster der Installation | WLAN-Passwort prüfen. Das WLAN muss mit 2,4 GHz laufen. Hilft das nicht, nennt die Seite der Bridge den genauen Grund, siehe [WLAN ohne USB](firmware-und-wlan#wlan-ohne-usb). |
 | Nach einem Update steht die alte Version da | Die Bridge hat das Update zurückgenommen. Datei neu herunterladen und noch einmal versuchen. Klappt es wieder nicht, in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nachfragen. |
 | Das WLAN der Bridge fehlt | Die Bridge ist schon im Heimnetz. Nach drei Minuten ohne Verbindung öffnet sie ihr eigenes WLAN wieder. |
@@ -50,6 +51,7 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 |---|---|
 | Die Bridge fehlt bei den entdeckten Geräten | HeatNexus muss installiert sein, und Bridge und Home Assistant müssen im selben Netz liegen. Sonst von Hand hinzufügen. |
 | Das Passwort wird abgelehnt | Gemeint ist das Passwort der Bridge, nicht das des WLANs. Nach einer Änderung gilt das neue, nach dem Wiederherstellen einer Sicherung mit Passwörtern das alte. Ist es verloren, zeigt die Bridge es über USB im Fenster der Installation, siehe [Passwort](firmware-und-wlan#passwort). Vorher muss die Fachkraft sie vom Kessel abklemmen. |
+| „Neu konfigurieren“ oder ein neues Passwort wird nicht angenommen | HeatNexus sucht dabei nach den Geräten am Bus. Dafür muss der Sender eingeschaltet sein und das Mithören beendet haben. |
 | „HeatNexus ist nicht verbunden“ | Läuft Home Assistant, und hat HeatNexus das aktuelle Passwort der Bridge? |
 
 ## Leuchtdiode am Board

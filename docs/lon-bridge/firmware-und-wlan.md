@@ -33,10 +33,11 @@ auf **Connect**. Steht dort „Unable to connect“, prüfe das Passwort und ob 
 
 ## Passwort
 
-Jede Bridge hat ihr eigenes Passwort. Nach dem WLAN-Schritt steht es in der Übersicht des Fensters:
+Jede Bridge hat ihr eigenes Passwort. Klicke nach dem WLAN-Schritt auf **Skip**, dann steht es in der Übersicht des
+Fensters:
 `Connected to heatnexus-lon-1a2b, User: admin, Password: …`
 
-Hat es mit dem WLAN nicht geklappt, führt **Skip** oder **Back** zu dieser Übersicht.
+Hat es mit dem WLAN nicht geklappt, führt **Skip** oder **Back** ebenfalls dorthin.
 
 Notiere Name und Passwort. Du brauchst sie für die Seite der Bridge und für Home Assistant. Hast du das Fenster schon
 geschlossen, öffnet die Taste „Installieren“ es wieder. Hängt die Bridge später am Kessel, muss die Fachkraft sie dafür

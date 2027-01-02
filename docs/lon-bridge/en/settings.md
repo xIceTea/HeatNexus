@@ -31,24 +31,26 @@ address.
 {: #change-the-password}
 
 The new password applies to the page of the bridge, its own Wi-Fi and HeatNexus. Home
-Assistant then reports that the login is no longer correct. Enter the new password there as well.
+Assistant then reports that the login is no longer correct. The bridge restarts and listens for one minute. Then
+enter the new password there as well. The transmitter must be turned on for this.
 
 ## Back up and replace the bridge
 {: #back-up-and-replace-the-bridge}
 
 “Download backup” saves the settings of the bridge in a file. Leave “Include passwords in the backup” ticked: the Wi-Fi and
-the password are then included, encrypted with the current password of the bridge. Write this password down, because the
-bridge asks for it when you restore the backup. Without the tick, the file only contains whether the transmitter was turned
-on.
+the password are then included. The passwords are encrypted with the current password of the bridge. Write it down, because
+the bridge asks for it when you restore the backup. Without the tick, only whether the transmitter was turned on can be
+restored. The name of your Wi-Fi is always readable in the file.
 
 To replace a bridge:
 
 1. Have the qualified person disconnect the old bridge.
-2. [Install the firmware](firmware-and-wi-fi) on the new board, set up the Wi-Fi and sign in on its page.
+2. [Install the firmware](firmware-and-wi-fi) on the new board, set up the Wi-Fi, sign in on its page and select the
+   board if it asks.
 3. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the old password applies again afterwards.
 4. Have the new bridge [connected](wiring) as you did the first time. If the transmitter of the old one was turned on, the
-   new one starts transmitting on its own after listening. Stay there for this reason.
-5. In Home Assistant, select *Reconfigure* on the HeatNexus entry and enter the address and password of the new bridge. The
+   new one starts transmitting on its own, sometimes as soon as it receives something. Stay there for this reason.
+5. Wait until the transmitter is running. Then, in Home Assistant, select *Reconfigure* on the HeatNexus entry and enter the address and password of the new bridge. The
    entities stay the same.
 
 Without a file, skip step 3. The password shown during the installation then applies.
@@ -66,7 +68,8 @@ minutes at the latest.
 {: #reset}
 
 “Reset” on the page of the bridge deletes all settings, including Wi-Fi and password. The page then shows the new password
-once. Write it down immediately, set the bridge up again with it and enter it in HeatNexus as well.
+once. Write it down immediately, set the bridge up again with it and select the board. The transmitter is then off.
+Turn it on [as you did the first time](wiring#turn-the-transmitter-on), then enter the new password in HeatNexus.
 
 If you can no longer open the page, use the BOOT button on the ESP32 board: hold it for ten seconds once the board has been
 selected. The new password is then only shown via USB in the installation window. Have the qualified person disconnect the

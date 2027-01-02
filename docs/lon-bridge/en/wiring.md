@@ -37,9 +37,9 @@ diagram, ask your heating engineer instead of guessing.
 | Boiler | Block | Terminals |
 |---|---|---|
 | [PuroWIN](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Montageanleitung_PuroWIN-DELUXE.pdf) | `-X5` | 1: 12V<br>2: GND<br>3: LON A<br>4: LON B |
-| [BioWIN 2 Touch](https://documents.unidomo.de/de/Bedienungsanleitung/Windhager/Windhager-1090147860.pdf) | `-XB` | 1: +12V<br>2: GND<br>3: LON+<br>4: LON− |
+| [BioWIN 2 Touch](https://documents.unidomo.de/de/Bedienungsanleitung/Windhager/Windhager-1090147860.pdf) | `-XB`, in newer diagrams `-XB1` | 1: +12V<br>2: GND<br>3: LON+<br>4: LON− |
 | [BioWIN 2 DELUXE 382 to 632](https://www.windhager.com/fileadmin/user_upload/023963_06_MA_BioWIN2_DELUXE_382-632_DE_7pdf.pdf) | `-XB1` | 1: +12V<br>2: GND<br>3: LON A<br>4: LON B |
-| FireWIN | `-XV` in the boiler<br>`-XZ` at the suction turbine | 7: GND<br>8: LON+<br>9: LON−<br>10: 12V |
+| FireWIN | `-XV` in the boiler<br>`-XZ` at the suction turbine | 6 and 7: GND<br>8: LON+<br>9: LON−<br>10 and 11: 12V |
 
 For all other boilers, the terminals are not listed here yet. The details come from the installation manuals and have not been
 tried out.
@@ -61,7 +61,7 @@ tried out.
 4. Mount the enclosure on the outside of the boiler, away from mains voltage and hot parts. If 30 cm do not reach the
    outside, do not connect the bridge.
 5. If Windhager says the resistor has to be removed, the qualified person removes it now. Keep it near the boiler.
-6. Connect the three wires as drawn. The 12 V terminal stays empty.
+6. Connect the three wires as drawn. Terminals with 12 V stay empty.
 7. Close the casing of the boiler.
 8. Power the bridge from a USB power supply, neither from the 12 V of the bus nor from a computer.
 9. Turn the heating system on and check that it starts without a fault.
@@ -69,10 +69,10 @@ tried out.
 ## Turn the transmitter on
 
 1. In your home network, open the page of the bridge, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
-   with its password. Under “Heating” it shows whether it receives the LON bus.
-2. If the heating system runs without a fault, click “Turn on transmitter”. The first time, the bridge listens for another
+   with its password. Under “Heating system” it shows whether it receives the LON bus.
+2. If it does and the heating system runs without a fault, click “Turn on transmitter”. The first time, the bridge listens for another
    ten minutes and only transmits after that.
-3. Stay at the boiler until the transmitter is running. The bridge then searches for devices on its own, and what it finds
-   is shown next to “Heating”. Only leave once the heating system still runs without a fault.
+3. Stay at the boiler and keep the page open until the transmitter is running. The page then searches for devices, and your
+   boiler is shown next to “Heating system”. Only leave once the heating system still runs without a fault.
 
 If the bridge receives nothing or finds no device, see [Troubleshooting](troubleshooting#on-the-lon-bus).

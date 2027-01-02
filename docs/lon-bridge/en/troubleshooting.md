@@ -20,7 +20,8 @@ sprache: en
 | HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. If the bridge has a new address, choose “Reconfigure” for HeatNexus in Home Assistant. |
 | The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If neither helps, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
-| The installation stops at “Preparing” or “Connecting” | Hold the BOOT button on the board and start again. |
+| The window stops at “Connecting” | Close the window, plug the USB cable in again and start over. |
+| The installation stops at “Preparing installation” | Start again and press the BOOT button on the board only when you click “Install”. Release it once the installation continues. Otherwise, ten seconds of BOOT delete the settings of a bridge that is already running. |
 | “Unable to connect” in the installation window | Check the Wi-Fi password. The Wi-Fi must use 2.4 GHz. If that does not help, the page of the bridge gives the exact reason, see [Wi-Fi without USB](firmware-and-wi-fi#wi-fi-without-usb). |
 | The old version is shown after an update | The bridge has undone the update. Download the file again and retry. If it fails again, ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). |
 | The Wi-Fi of the bridge is missing | The bridge is already in your home network. After three minutes without a connection it opens its own Wi-Fi again. |
@@ -51,6 +52,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 |---|---|
 | The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
 | The password is rejected | This is the password of the bridge, not of your Wi-Fi. After a change the new one applies, after restoring a backup with passwords the old one. If it is lost, the bridge shows it via USB in the installation window, see [Password](firmware-and-wi-fi#password). The qualified person has to disconnect it from the boiler first. |
+| “Reconfigure” or a new password is not accepted | HeatNexus searches for the devices on the bus at this point. The transmitter must be turned on and have finished listening. |
 | “HeatNexus is not connected” | Is Home Assistant running, and does HeatNexus have the current password of the bridge? |
 
 ## LED on the board

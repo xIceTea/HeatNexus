@@ -8,12 +8,13 @@ sprache: en
 
 # Home Assistant
 
-Start here only once the step “Heating” is ticked off on the page of the bridge. Otherwise you still have to
+Start here only once the step “Heating system” is ticked off on the page of the bridge. Otherwise you still have to
 [turn the transmitter on](wiring#turn-the-transmitter-on).
 
 1. In Home Assistant, open *Settings → Devices & services*. The bridge is listed as “LON-Bridge” among the discovered
    devices.
 2. Click *Add* and enter its password.
+3. Give the controller a name, for example “Basement”, and finish the setup.
 
 HeatNexus then reads in the boiler. Meanwhile the *Settings* of the HeatNexus panel show the bridge as “Reading the boiler”, then as
 “Connected”, and the values appear in the panel.

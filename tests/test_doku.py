@@ -370,7 +370,8 @@ def test_die_startseite_gibt_es_in_jeder_sprache_der_integration():
 
 # Beschriftungen, die nicht von der Seite der Bridge stammen: Fenster der Installation, Handy und Panel.
 ANDERE_BESCHRIFTUNGEN = {
-    "de": {"Installieren", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
+    "de": {"Installieren", "Install", "Erase device", "Update", "Unable to connect"}
+    | {"Preparing installation", "Connecting", "Keller"}
     | {
         "Router",
         "Gateway",
@@ -379,7 +380,8 @@ ANDERE_BESCHRIFTUNGEN = {
         "Nicht erreichbar",
         "Neu konfigurieren",
     },
-    "en": {"Install", "Erase device", "Update", "Unable to connect", "Preparing", "Connecting"}
+    "en": {"Install", "Erase device", "Update", "Unable to connect"}
+    | {"Preparing installation", "Connecting", "Basement"}
     | {"Router", "Gateway", "LON-Bridge", "LON bridge", "Reading the boiler"}
     | {"Not reachable", "Reconfigure"},
 }

@@ -40,4 +40,4 @@ timeout circuit.
 
 With the module in its original state the bridge can only listen. Leave the transmitter turned off then, because the
 bridge cannot detect the conversion. To request values, pin 4 (DI) of the SP3485 must be lifted from its pad and
-connected to GPIO 19. The screen stays dark.
+connected to GPIO 19. The screen shows nothing from the bridge.
