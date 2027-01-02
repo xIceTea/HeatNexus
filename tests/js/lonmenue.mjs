@@ -134,6 +134,9 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const streifen = async (weitere) => (await seite({ bridge: true, zustand: "nicht_verbunden", ...weitere })).element.shadowRoot.querySelector(".es-streifen");
   const aus = await streifen({ stand: { ...LAEUFT, sender: "off" } });
   const an = await streifen({ stand: LAEUFT });
+  const frueh = await streifen({ stand: { ...LAEUFT, sender: "off" }, zustand: "verbunden" });
+  const gut = await streifen({ stand: LAEUFT, zustand: "verbunden" });
+  pruefen(frueh && !frueh.hidden && gut.hidden, "Streifen: steht da, bevor die Werte ausbleiben", [frueh && frueh.textContent, gut && gut.textContent]);
   pruefen(aus.textContent === "Kessel: Sender ausgeschaltet" && !aus.hidden && an.hidden, "Streifen nennt denselben Grund wie die Karte", [aus.textContent, an.hidden]);
 }
 {

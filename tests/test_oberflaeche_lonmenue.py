@@ -56,6 +56,7 @@ def faelle() -> list[str]:
         "Adresse doppelt: nur eine zweite Bridge abklemmen",
         "Passwort abgelehnt: nicht Strom und WLAN prüfen",
         "Passwort abgelehnt: die Taste öffnet das Fenster dafür",
+        "Streifen: steht da, bevor die Werte ausbleiben",
         "Vorlesen: jeder Verweis nennt seine Bridge",
         "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt",
         "Gleicher Stand: die Zeilen bleiben stehen, der Fokus auch",

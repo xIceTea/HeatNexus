@@ -388,8 +388,9 @@ export const EinstellungenMixin = (Basis) =>
       return this._esSteuerungen().flatMap((steuerung) => {
         const { name, zustand } = steuerung;
         if (zustand === "liest_ein") return [laeuft(this._tRoh("{name} wird eingelesen.", { name }))];
-        if (zustand !== "nicht_verbunden") return [];
+        // Die Bridge nennt eine Störung, bevor die Abfrage der Werte sie bemerkt.
         if (steuerung.lon_bridge) return [this._lonStreifen(steuerung)];
+        if (zustand !== "nicht_verbunden") return [];
         return [knoten("div", "es-streifen", this._tRoh("{name} antwortet nicht.", { name }))];
       });
     }
