@@ -1,0 +1,224 @@
+# Texte der Startseite je Sprache, dazu Kopf, Menü und Fuß. Jede Sprache führt dieselben Schlüssel.
+# `pfad` ist die Adresse der Startseite, `bilder` der Zusatz im Namen ihrer Bilder.
+de:
+  name: Deutsch
+  pfad: /
+  bilder: ""
+  inhalt: Zum Inhalt
+  menue: Menü
+  hauptmenue: Hauptmenü
+  sprache: Sprache
+  hell: Helle Darstellung einschalten
+  dunkel: Dunkle Darstellung einschalten
+  ton: Hell oder dunkel
+  hoch: Nach oben
+  nav: {funktionen: Funktionen, anlagen: Anlagen, anleitung: Anleitung}
+  fuss:
+    hinweis: HeatNexus ist ein freies Projekt ohne Verbindung zur Windhager Zentralheizung GmbH. Windhager, PuroWIN und BioWIN sind Marken ihrer jeweiligen Inhaber.
+    seiten: Weitere Seiten
+    fehlersuche: Fehlersuche
+    lon: LON-Bridge
+    aenderungen: Änderungen
+    diskussionen: Diskussionen
+    mitwirken: Mitwirken
+    kaffee: Kaffee ausgeben
+  unterzeile: Windhager-Heizungen in Home&nbsp;Assistant
+  installieren: Installieren
+  schaubild: Schaubild einer Anlage mit PuroWIN, Puffer, Heizkreis, Warmwasser und Zirkulation samt Temperaturen
+  geraete: Mobil und am PC
+  bild_pc: Übersicht am PC
+  bild_tablet: Automatik am Tablet
+  bild_handy: Steuerung am Handy
+  automatik: Automatik
+  automatik_text: Senkt die Heizung ab, wenn die Sonne scheint.
+  sonne: 68&nbsp;%
+  sonne_text: Sonne heute
+  absenkung: Absenkung auf 19,5&nbsp;°C
+  heizprogramm: Heizprogramm
+  wartung: Wartung
+  bild_wartung: Pflege mit Tagen bis Asche, Hauptreinigung und Wartung
+  stoerungen: Störungen
+  stoerungen_text: Im Klartext mit Abhilfe, auf Wunsch auch als Nachricht aufs Handy.
+  stoerung: Ascheaustragung blockiert
+  stoerung_ort: PuroWIN · Fehler 209 · heute, 13:20
+  abhilfe: Abhilfe
+  abhilfe_text: Aschebox entleeren.
+  meldungsliste: Meldungsliste
+  meldungen:
+    - {text: Deckel Vorratsbehälter offen, ort: PuroWIN · Fehler 241, datum: 3.12.}
+    - {text: Außentemperaturfühler defekt, ort: Erdgeschoss · Fehler 302, datum: 18.11.}
+    - {text: Zuführung saugt keinen Brennstoff an, ort: PuroWIN · Fehler 238, datum: 2.11.}
+  weitere: Weitere Funktionen
+  weitere_text: ""
+  warmwasser: Warmwasser
+  vorrat: Brennstoffvorrat
+  heizkurve: Heizkurve
+  gebaeude: Mehrere Gebäude
+  automationen: Automationen
+  zeitprogramme: Zeitprogramme
+  zeitprogramme_text: Schaltzeiten lesen und ändern.
+  bild_zeitprogramm: Zeitprogramm des Heizkreises Erdgeschoss
+  anlagen: Unterstützte Anlagen
+  anlagen_text: Nötig ist ein InfoWIN Touch oder InfoWIN Plus mit Netzwerkanschluss.
+  baureihen: Alle Baureihen
+  purowin: Hackgut und Pellets
+  biowin: Pellets
+  logwin: Scheitholz
+  duowin: Pellets und Scheitholz
+  aerowin: Wärmepumpe
+  installation: Installation
+  schritt1: HeatNexus im Marketplace herunterladen
+  schritt1_text: Bis Home Assistant 2026.10 in HACS herunterladen und danach neu starten.
+  schritt2: Integration HeatNexus hinzufügen
+  schritt2_text: Unter Einstellungen, Geräte &amp; Dienste
+  schritt3: Adresse und Passwort der Steuerung eingeben
+  schritt3_text: Ab Werk lautet das Passwort 123.
+  zur_anleitung: Zur Anleitung
+en:
+  name: English
+  pfad: /en/
+  bilder: _en
+  inhalt: Skip to content
+  menue: Menu
+  hauptmenue: Main menu
+  sprache: Language
+  hell: Switch to light mode
+  dunkel: Switch to dark mode
+  ton: Light or dark
+  hoch: Back to top
+  nav: {funktionen: Features, anlagen: Systems, anleitung: Guide (German)}
+  fuss:
+    hinweis: HeatNexus is an independent project and is not affiliated with Windhager Zentralheizung GmbH. Windhager, PuroWIN and BioWIN are trademarks of their respective owners.
+    seiten: More pages
+    fehlersuche: Troubleshooting (German)
+    lon: LON bridge
+    aenderungen: Changelog (German)
+    diskussionen: Discussions
+    mitwirken: Contributing
+    kaffee: Buy me a coffee
+  unterzeile: Windhager heating systems in Home&nbsp;Assistant
+  installieren: Install
+  schaubild: Diagram of a system with PuroWIN, buffer tank, heating circuit, hot water and circulation, with temperatures
+  geraete: On mobile and desktop
+  bild_pc: Overview on a desktop
+  bild_tablet: Automation on a tablet
+  bild_handy: Controls on a phone
+  automatik: Automation
+  automatik_text: Lowers the heating when the sun is out.
+  sonne: 68%
+  sonne_text: Sun today
+  absenkung: Lowered to 19.5&nbsp;°C
+  heizprogramm: Heating program
+  wartung: Maintenance
+  bild_wartung: Days left until ash removal, main cleaning and maintenance
+  stoerungen: Faults
+  stoerungen_text: In plain text with a remedy, and as a notification on your phone if you like.
+  stoerung: Ash removal blocked
+  stoerung_ort: PuroWIN · Fault 209 · today, 13:20
+  abhilfe: Remedy
+  abhilfe_text: Empty the ash box.
+  meldungsliste: Message list
+  meldungen:
+    - {text: Cover fuel hopper open, ort: PuroWIN · Fault 241, datum: 3 Dec}
+    - {text: Outside temperature sensor defective, ort: Ground floor · Fault 302, datum: 18 Nov}
+    - {text: Feed system is not sucking in any fuel, ort: PuroWIN · Fault 238, datum: 2 Nov}
+  weitere: More features
+  weitere_text: Links open the German guide.
+  warmwasser: Hot water
+  vorrat: Fuel stock
+  heizkurve: Heating curve
+  gebaeude: Multiple buildings
+  automationen: Blueprints
+  zeitprogramme: Time programs
+  zeitprogramme_text: View and change switching times.
+  bild_zeitprogramm: Time program of the ground floor heating circuit
+  anlagen: Supported systems
+  anlagen_text: You need an InfoWIN Touch or InfoWIN Plus with a network connection.
+  baureihen: All series (German)
+  purowin: Wood chips and pellets
+  biowin: Pellets
+  logwin: Logs
+  duowin: Pellets and logs
+  aerowin: Heat pump
+  installation: Installation
+  schritt1: Download HeatNexus from the Marketplace
+  schritt1_text: Up to Home Assistant 2026.10, download it in HACS and then restart.
+  schritt2: Add the HeatNexus integration
+  schritt2_text: Under Settings, Devices &amp; services
+  schritt3: Enter the address and password of the controller
+  schritt3_text: The factory password is 123.
+  zur_anleitung: Open the guide (German)
+nl:
+  name: Nederlands
+  pfad: /nl/
+  bilder: _nl
+  inhalt: Naar de inhoud
+  menue: Menu
+  hauptmenue: Hoofdmenu
+  sprache: Taal
+  hell: Lichte weergave inschakelen
+  dunkel: Donkere weergave inschakelen
+  ton: Licht of donker
+  hoch: Naar boven
+  nav: {funktionen: Functies, anlagen: Installaties, anleitung: Handleiding (Duits)}
+  fuss:
+    hinweis: HeatNexus is een onafhankelijk project en is niet verbonden aan Windhager Zentralheizung GmbH. Windhager, PuroWIN en BioWIN zijn merken van hun respectieve eigenaars.
+    seiten: Meer pagina’s
+    fehlersuche: Problemen oplossen (Duits)
+    lon: LON-bridge (Engels)
+    aenderungen: Wijzigingen (Duits)
+    diskussionen: Discussies
+    mitwirken: Bijdragen
+    kaffee: Trakteer op koffie
+  unterzeile: Windhager-verwarmingen in Home&nbsp;Assistant
+  installieren: Installeren
+  schaubild: Schema van een installatie met PuroWIN, buffervat, verwarmingscircuit, warm water en circulatie, met temperaturen
+  geraete: Mobiel en op de pc
+  bild_pc: Overzicht op de pc
+  bild_tablet: Automatische regeling op de tablet
+  bild_handy: Bediening op de telefoon
+  automatik: Automatische regeling
+  automatik_text: Verlaagt de verwarming als de zon schijnt.
+  sonne: 68%
+  sonne_text: Zon vandaag
+  absenkung: Verlaagd tot 19,5&nbsp;°C
+  heizprogramm: Programma
+  wartung: Onderhoud
+  bild_wartung: Dagen tot as verwijderen, hoofdreiniging en onderhoud
+  stoerungen: Storingen
+  stoerungen_text: In gewone taal met een oplossing, desgewenst ook als melding op je telefoon.
+  stoerung: Asuitvoer blokkeert
+  stoerung_ort: PuroWIN · Storing 209 · vandaag, 13:20
+  abhilfe: Oplossing
+  abhilfe_text: Leeg de asbak.
+  meldungsliste: Meldingenlijst
+  meldungen:
+    - {text: Inspectieluik voorraad open, ort: PuroWIN · Storing 241, datum: 3 dec}
+    - {text: Buitentemperatuursensor defect, ort: Begane grond · Storing 302, datum: 18 nov}
+    - {text: Geen brandstoftoevoer zuigmodule, ort: PuroWIN · Storing 238, datum: 2 nov}
+  weitere: Meer functies
+  weitere_text: De links openen de Duitse handleiding.
+  warmwasser: Warm water
+  vorrat: Brandstofvoorraad
+  heizkurve: Stooklijn
+  gebaeude: Meerdere gebouwen
+  automationen: Blueprints
+  zeitprogramme: Tijdprogramma’s
+  zeitprogramme_text: Schakeltijden bekijken en wijzigen.
+  bild_zeitprogramm: Tijdprogramma van het verwarmingscircuit begane grond
+  anlagen: Ondersteunde installaties
+  anlagen_text: Je hebt een InfoWIN Touch of InfoWIN Plus met netwerkaansluiting nodig.
+  baureihen: Alle series (Duits)
+  purowin: Houtsnippers en pellets
+  biowin: Pellets
+  logwin: Stukhout
+  duowin: Pellets en stukhout
+  aerowin: Warmtepomp
+  installation: Installatie
+  schritt1: HeatNexus downloaden uit de Marketplace
+  schritt1_text: Tot en met Home Assistant 2026.10 downloaden in HACS en daarna opnieuw opstarten.
+  schritt2: Integratie HeatNexus toevoegen
+  schritt2_text: Via Instellingen, Apparaten en diensten
+  schritt3: Adres en wachtwoord van de regeling invoeren
+  schritt3_text: Het standaardwachtwoord is 123.
+  zur_anleitung: Naar de handleiding (Duits)

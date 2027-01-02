@@ -1,0 +1,32 @@
+# Seiten der LON-Anleitung in Lesefolge. Seiten mit `schritt` bilden den Weg, der Rest ist zum Nachschlagen.
+- de: LON-Bridge
+  en: LON bridge
+  seiten:
+    - kennung: start
+      de: {pfad: "", titel: Übersicht}
+      en: {pfad: "en/", titel: Overview}
+    - kennung: bridge
+      schritt: 1
+      de: {pfad: bridge, titel: Bridge bauen, text: ESP32-Board und RS-485-Baustein verdrahten}
+      en: {pfad: en/bridge, titel: Build the bridge, text: Wire an ESP32 board and an RS-485 module}
+    - kennung: firmware
+      schritt: 2
+      de: {pfad: firmware-und-wlan, titel: Firmware und WLAN, text: Am Computer über USB}
+      en: {pfad: en/firmware-and-wi-fi, titel: Firmware and Wi-Fi, text: On a computer via USB}
+    - kennung: anschluss
+      schritt: 3
+      de: {pfad: anschluss, titel: Anschluss am Kessel, text: "LON-Kabel an die Klemmen, Sender einschalten"}
+      en: {pfad: en/wiring, titel: Connection to the boiler, text: "LON cable to the terminals, transmitter on"}
+    - kennung: home-assistant
+      schritt: 4
+      de: {pfad: home-assistant, titel: Home Assistant, text: Bridge hinzufügen}
+      en: {pfad: en/home-assistant, titel: Home Assistant, text: Add the bridge}
+- de: Nachschlagen
+  en: Reference
+  seiten:
+    - kennung: einstellungen
+      de: {pfad: einstellungen, titel: Einstellungen und Sicherung}
+      en: {pfad: en/settings, titel: Settings and backup}
+    - kennung: fehlersuche
+      de: {pfad: fehlersuche, titel: Fehlersuche}
+      en: {pfad: en/troubleshooting, titel: Troubleshooting}

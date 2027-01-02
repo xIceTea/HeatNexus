@@ -1,0 +1,7 @@
+<a href="{{ t.pfad | relative_url }}#funktionen">{{ t.nav.funktionen }}</a>
+<a href="{{ t.pfad | relative_url }}#anlagen">{{ t.nav.anlagen }}</a>
+<a href="{{ '/ANLEITUNG' | relative_url }}"{% if page.anleitung or page.kennung %} aria-current="true"{% endif %}>{{ t.nav.anleitung }}</a>
+<a href="https://github.com/xIceTea/HeatNexus">GitHub</a>
+{% if page.start %}<div class="sprachen" role="group" aria-label="{{ t.sprache }}">
+{%- for s in site.data.start -%}<a href="{{ s[1].pfad | relative_url }}" lang="{{ s[0] }}" hreflang="{{ s[0] }}" title="{{ s[1].name }}" aria-label="{{ s[1].name }}"{% if s[0] == sprache %} aria-current="true"{% endif %}>{{ s[0] | upcase }}</a>{%- endfor -%}
+</div>{% endif %}

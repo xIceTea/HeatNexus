@@ -631,6 +631,11 @@ def test_ein_kalter_kessel_laedt_nicht(durchlauf):
     assert durchlauf["kalterKesselLaedtNicht"] is True
 
 
+def test_ohne_eigene_ladepumpe_laden_die_kesselpumpen(durchlauf):
+    """Es zählt die Pumpe zusammen mit der Temperatur ihres eigenen Kessels."""
+    assert durchlauf["kesselpumpen"] == [[True, True], [False, True], [False, True]]
+
+
 def test_die_karte_zeichnet_sofort_aus_dem_gemerkten_aufbau(durchlauf):
     """Ohne den gemerkten Stand steht die Karte leer, bis die Abfrage zurück ist."""
     assert durchlauf["sofortAusSpeicher"] is True

@@ -29,7 +29,8 @@ const T_MIT_AUTOMATIK = t("HeatNexus entfernt auch Geräte, Entitäten und Autom
 const T_ABGELAUFEN = t("Die Rückfrage ist abgelaufen, zum Beispiel durch einen Neustart von Home Assistant. Die Steuerung wurde nicht entfernt. Bitte entferne sie noch einmal.");
 const T_UNGEWISS = t("Die Verbindung war unterbrochen. Prüfe die Steuerung in der Liste.");
 export const ABGELAUFEN = "abgelaufen";
-const STANDARD_PORT = 80;
+// Steuerung und LON-Bridge
+const UEBLICHE_PORTS = [80, 7654];
 const OHNE_ANGABE = ["", "0", "–"];
 
 /** Ein Ablauf von Home Assistant. Er beginnt mit der ersten Eingabe; `beenden` räumt ihn dort wieder ab. */
@@ -91,7 +92,7 @@ export const SteuerungsablaufMixin = (Basis) =>
     // --- Zeilen auf der Seite --------------------------------------------------
 
     _esAdresstaste(eintrag, stelle, steuerung) {
-      const taste = knoten("button", "dialog-taste es-taste", this._t("Adresse ändern"));
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Adresse oder Passwort ändern"));
       return this._esAblauftaste(taste, `adresse|${eintrag}|${stelle}`, () => this._esAdresseAendern(eintrag, stelle, steuerung));
     }
 
@@ -128,13 +129,14 @@ export const SteuerungsablaufMixin = (Basis) =>
 
     // --- Abläufe -----------------------------------------------------------------
 
-    _esAdresseAendern(eintrag, stelle, { adresse, port, zugang }) {
+    _esAdresseAendern(eintrag, stelle, { adresse, port, zugang, lon_bridge: bridge }) {
       return this._esZugangsfenster({
-        titel: t("Adresse ändern"),
+        titel: t("Adresse oder Passwort ändern"),
         frage: this._t("Geräte, Entitäten und Verlauf bleiben erhalten."),
         ja: t("Prüfen und speichern"),
         vorgabe: { host: adresse, port, password: "" },
         hinweise: { password: T_BLEIBT },
+        namen: bridge ? { host: t("IP-Adresse der LON-Bridge") } : {},
         ablauf: new Ablauf(this._hass, EINTRAG_AENDERN, [{ handler: "heatnexus", entry_id: eintrag }]),
         senden: ({ password, ...werte }) => ({ anlage: adresse, ...werte, ...(password ? { password } : {}) }),
         erfolg: "reconfigure_successful",
@@ -207,8 +209,8 @@ export const SteuerungsablaufMixin = (Basis) =>
     // --- Fenster mit Adresse und Zugang --------------------------------------------
 
     /** Das Fenster bleibt offen, bis der Ablauf die Eingabe annimmt; Schließen beendet ihn. */
-    async _esZugangsfenster({ titel, frage = null, ja, vorgabe, hinweise = {}, ablauf, senden, erfolg, fertig }) {
-      const felder = Object.entries(vorgabe).map(([name, wert]) => this._esFensterfeld(name, wert, hinweise[name]));
+    async _esZugangsfenster({ titel, frage = null, ja, vorgabe, hinweise = {}, namen = {}, ablauf, senden, erfolg, fertig }) {
+      const felder = Object.entries(vorgabe).map(([name, wert]) => this._esFensterfeld(name, wert, hinweise[name], namen[name]));
       const stand = knoten("div", "es-unter es-fensterstand");
       stand.setAttribute("role", "status");
       const formular = knoten("div", "es-fenster");
@@ -270,10 +272,10 @@ export const SteuerungsablaufMixin = (Basis) =>
       if (!angenommen) ablauf.beenden();
     }
 
-    /** Der Port steht eingeklappt, solange er 80 ist; eine Meldung dazu klappt ihn auf. */
+    /** Der Port steht eingeklappt, solange er üblich ist; eine Meldung dazu klappt ihn auf. */
     _esPortklappe(feld) {
       const klappe = knoten("details", "es-klappliste es-portklappe");
-      klappe.open = Number(feld.eingabe.value) !== STANDARD_PORT;
+      klappe.open = !UEBLICHE_PORTS.includes(Number(feld.eingabe.value));
       const kopf = knoten("summary");
       kopf.append(knoten("span", null, this._t("Anderer Port")), this._symbolKnoten("mdi:chevron-down", "pfeil"));
       klappe.append(kopf, feld.element);
@@ -285,9 +287,9 @@ export const SteuerungsablaufMixin = (Basis) =>
       return klappe;
     }
 
-    _esFensterfeld(name, vorgabe, hinweis) {
+    _esFensterfeld(name, vorgabe, hinweis, eigenerName = null) {
       const element = knoten("div", "es-fensterfeld");
-      const titel = roh("label", "es-name", name === "password" ? this._t("Passwort") : this._esAblauftexte().felder[name] || name);
+      const titel = roh("label", "es-name", eigenerName ? this._t(eigenerName) : name === "password" ? this._t("Passwort") : this._esAblauftexte().felder[name] || name);
       const fehler = knoten("div", "es-unter es-fehler");
       fehler.id = `es-fensterfehler-${name}`;
       fehler.dataset.roh = "";

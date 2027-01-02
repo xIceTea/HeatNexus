@@ -26,21 +26,21 @@
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
       "lon_keine_antwort": "Geen antwoord van de LON-bridge {adresse}. Controleer of hij stroom heeft en met de wifi verbonden is.",
-      "lon_passwort": "De LON-bridge heeft het wachtwoord geweigerd. De bridge maakt het wachtwoord zelf aan en toont het bij het opstarten via de USB-aansluiting.",
-      "lon_sender_aus": "De zender van de LON-bridge {adresse} is uitgeschakeld. Schakel hem in op de bridge.",
-      "lon_sender_wartet": "De LON-bridge {adresse} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut.",
-      "lon_bus_still": "De LON-bridge {adresse} ontvangt niets van de LON-bus. Controleer de aansluiting van A, B en massa.",
-      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {adresse}. Daarom blijft de zender uit.",
-      "lon_bus_andere_rate": "De LON-bus aan de LON-bridge {adresse} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s.",
-      "lon_sender_stoerung": "Bij het zenden van de LON-bridge {adresse} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in.",
-      "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
-      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
-      "lon_keine_geraete": "De LON-bridge {adresse} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
+      "lon_passwort": "Het wachtwoord van de LON-bridge klopt niet. Het is hetzelfde waarmee je de pagina van de bridge opent.",
+      "lon_sender_aus": "De zender van de LON-bridge is uitgeschakeld. Open {adresse} in de browser en schakel hem daar in.",
+      "lon_sender_wartet": "De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw.",
+      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa.",
+      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op {adresse} weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten.",
+      "lon_bus_andere_rate": "De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden.",
+      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
+      "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
+      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
+      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "step": {
       "user": {
         "title": "Regelaar verbinden",
-        "description": "Adres en wachtwoord zijn dezelfde als voor de webinterface van de regelaar in de browser. Voor een LON-bridge gelden het adres en wachtwoord van de bridge.",
+        "description": "Adres en wachtwoord zijn dezelfde als voor de webinterface van de regelaar in de browser. Voor een LON-bridge gelden het adres en wachtwoord van de bridge. Oudere ketels zonder netwerkaansluiting hebben de [LON-bridge]({lon_bridge}) nodig.",
         "data": {
           "host": "IP-adres van de regelaar",
           "password": "Wachtwoord",
@@ -49,7 +49,7 @@
         "data_description": {
           "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk.",
-          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
+          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). Bij een LON-bridge geldt het wachtwoord dat de installatie heeft getoond. HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
         },
         "sections": {
           "anschluss": {
@@ -70,7 +70,7 @@
           "password": "Wachtwoord"
         },
         "data_description": {
-          "password": "De bridge toont het wachtwoord bij het opstarten via de USB-aansluiting. Met hetzelfde wachtwoord open je de webpagina van de bridge."
+          "password": "Hetzelfde wachtwoord als voor de pagina van de bridge op {adresse}."
         }
       },
       "fertig": {
@@ -96,8 +96,8 @@
             "description": "HeatNexus leest de waarden via HTTP. De LON-bus gebruikt HeatNexus daarnaast waar de regelaar waarden alleen daar levert."
           },
           "verbindung_bridge": {
-            "name": "Verbinding",
-            "description": "HeatNexus leest de waarden via de LON-bridge. Instellingen zijn zo niet te wijzigen."
+            "name": "Alleen lezen via de LON-bridge",
+            "description": "HeatNexus leest de waarden via de LON-bridge. Instellingen van de verwarming zijn zo niet te wijzigen."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
@@ -433,7 +433,7 @@
       },
       "steuerung_neu": {
         "title": "Regelaar toevoegen",
-        "description": "Nog een regelaar van deze verwarmingsinstallatie. Na het opslaan laadt HeatNexus opnieuw en leest de regelaar in; de bestaande regelaars blijven ongewijzigd.",
+        "description": "Nog een regelaar van deze verwarmingsinstallatie. Na het opslaan laadt HeatNexus opnieuw en leest de regelaar in; de bestaande regelaars blijven ongewijzigd. Oudere ketels zonder netwerkaansluiting hebben de [LON-bridge]({lon_bridge}) nodig.",
         "data": {
           "label": "Naam van de regelaar",
           "host": "IP-adres van de regelaar",
@@ -444,7 +444,7 @@
           "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten wordt het IP-adres gebruikt.",
           "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op.",
-          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
+          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). Bij een LON-bridge geldt het wachtwoord dat de installatie heeft getoond. HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
         },
         "sections": {
           "anschluss": {
@@ -510,16 +510,16 @@
       "unknown": "Onverwachte fout. Details staan in het logboek van Home Assistant.",
       "ungueltige_adresse": "Dit adres is ongeldig.",
       "ungueltiger_port": "De poort moet tussen 1 en 65535 liggen.",
-      "lon_passwort": "De LON-bridge heeft het wachtwoord geweigerd. De bridge maakt het wachtwoord zelf aan en toont het bij het opstarten via de USB-aansluiting.",
-      "lon_sender_aus": "De zender van de LON-bridge {adresse} is uitgeschakeld. Schakel hem in op de bridge.",
-      "lon_sender_wartet": "De LON-bridge {adresse} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut.",
-      "lon_bus_still": "De LON-bridge {adresse} ontvangt niets van de LON-bus. Controleer de aansluiting van A, B en massa.",
-      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {adresse}. Daarom blijft de zender uit.",
-      "lon_bus_andere_rate": "De LON-bus aan de LON-bridge {adresse} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s.",
-      "lon_sender_stoerung": "Bij het zenden van de LON-bridge {adresse} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in.",
-      "lon_abgelehnt": "De LON-bridge {adresse} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is.",
-      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is.",
-      "lon_keine_geraete": "De LON-bridge {adresse} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
+      "lon_passwort": "Het wachtwoord van de LON-bridge klopt niet. Het is hetzelfde waarmee je de pagina van de bridge opent.",
+      "lon_sender_aus": "De zender van de LON-bridge is uitgeschakeld. Open {adresse} in de browser en schakel hem daar in.",
+      "lon_sender_wartet": "De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw.",
+      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa.",
+      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op {adresse} weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten.",
+      "lon_bus_andere_rate": "De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden.",
+      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
+      "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
+      "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
+      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -1212,7 +1212,7 @@
     },
     "nicht_erreichbar": {
       "title": "{anlage} is niet bereikbaar",
-      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
+      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten en diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
     "lon_keine_antwort": {
       "title": "{anlage}: LON-bridge niet bereikbaar",
@@ -1682,31 +1682,31 @@
       "message": "Geen antwoord van de LON-bridge {anlage}. Controleer of hij stroom heeft en met wifi is verbonden."
     },
     "lon_sender_aus": {
-      "message": "De zender van de LON-bridge {anlage} is uitgeschakeld. Schakel hem in op de bridge."
+      "message": "{anlage}: De zender van de LON-bridge is uitgeschakeld. Schakel hem in op de pagina van de bridge."
     },
     "lon_sender_wartet": {
-      "message": "De LON-bridge {anlage} luistert eerst mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut."
+      "message": "{anlage}: De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw."
     },
     "lon_bus_still": {
-      "message": "De LON-bridge {anlage} ontvangt niets van de LON-bus. Controleer de aansluiting van A, B en massa."
+      "message": "{anlage}: De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa."
     },
     "lon_nummer_belegt": {
-      "message": "Een ander apparaat op de LON-bus gebruikt het nummer van de LON-bridge {anlage}. Daarom blijft de zender uit."
+      "message": "{anlage}: Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op de pagina van de bridge weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten."
     },
     "lon_bus_andere_rate": {
-      "message": "De LON-bus aan de LON-bridge {anlage} werkt met 78 kbit/s. De bridge leest alleen waarden op een bus met 39 kbit/s."
+      "message": "{anlage}: De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden."
     },
     "lon_sender_stoerung": {
-      "message": "Bij het zenden van de LON-bridge {anlage} is een fout opgetreden. Controleer de bedrading en schakel de zender op de bridge weer in."
+      "message": "{anlage}: De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op de pagina van de bridge weer inschakelen."
     },
     "lon_abgelehnt": {
-      "message": "De LON-bridge {anlage} heeft de aanvraag geweigerd. Controleer of de firmware van de bridge actueel is."
+      "message": "{anlage}: De LON-bridge heeft de aanvraag geweigerd. Installeer op de pagina van de bridge de nieuwste firmware."
     },
     "lon_keine_bridge": {
-      "message": "Op {anlage} antwoordt geen passende LON-bridge. Controleer het adres en of de firmware van de bridge actueel is."
+      "message": "{anlage}: Op het adres antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait."
     },
     "lon_keine_geraete": {
-      "message": "De LON-bridge {anlage} vindt geen apparaat op de bus. Controleer de aansluiting op de LON-bus."
+      "message": "{anlage}: De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     }
   },
   "services": {

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import pytest
 
 from .conftest import load_standalone
@@ -61,6 +63,29 @@ def test_die_waermepumpe_traegt_ihre_werte_an_festen_stellen(schema):
     assert (vorlauf["style"]["left"], vorlauf["style"]["top"]) == ("25.0%", "35.7%")
     assert (cop["style"]["left"], cop["style"]["top"]) == ("29.5%", "67.9%")
     assert [vorlauf["name"], cop["name"]] == ["Vorlauf", "COP"]
+
+
+@pytest.mark.parametrize(
+    "namen",
+    [
+        ["Wärmepumpe", "Vorlauf", "Rücklauf"],
+        ["COP", "Außentemperatur"],
+        ["Außentemperatur", "Vorlauf", "COP"],
+        ["Vorlauf", "Rücklauf"],
+    ],
+)
+def test_an_der_waermepumpe_verdeckt_keine_zahl_die_andere(schema, namen):
+    modul = {
+        "art": "kessel",
+        "kesselart": "waermepumpe",
+        "werte": [{"entity_id": f"sensor.w{nr}", "beschriftung": n} for nr, n in enumerate(namen)],
+    }
+    marken = schema.zeichnung.beschriftungen(0, modul, 400)
+    hoehen = sorted(
+        float(m["style"]["top"].rstrip("%")) * schema.zeichnung.HOEHE / 100 for m in marken
+    )
+    assert len(hoehen) == len(namen)
+    assert all(b - a >= 26 for a, b in pairwise(hoehen)), hoehen
 
 
 def test_die_waermepumpe_hat_kein_glutbett(schema):

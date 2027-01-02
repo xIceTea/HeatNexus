@@ -1,0 +1,9 @@
+{%- comment -%} Am Ende eines Schritts genau ein Weg nach vorn; zum Nachschlagen gibt es keinen. {%- endcomment -%}
+{%- assign nach = nil -%}{%- assign getroffen = false -%}
+{%- for s in site.data.lon[0].seiten -%}
+{%- if getroffen and nach == nil -%}{%- assign nach = s -%}{%- endif -%}
+{%- if s.kennung == page.kennung -%}{%- assign getroffen = true -%}{%- endif -%}
+{%- endfor -%}
+{%- if nach -%}{%- assign ziel = nach[page.sprache] -%}
+<p class="naechster"><a class="taste voll" href="{{ ziel.pfad | prepend: '/lon-bridge/' | relative_url }}">{% if page.sprache == 'en' %}Next{% else %}Weiter{% endif %}: {{ ziel.titel }}</a></p>
+{%- endif -%}

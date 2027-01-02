@@ -1,55 +1,30 @@
 ---
 titel: Anleitung
-beschreibung: Einrichtung, Bedienung, Fehlersuche und Referenz von HeatNexus — alles auf einer Seite.
+beschreibung: Installation, Bedienung und Fehlersuche von HeatNexus.
 anleitung: true
 ---
 
-{% comment %}
-Alle Anleitungen stehen auf einer Seite, damit man von oben nach unten
-durchlesen kann. Die Quelltexte liegen einzeln unter `_includes/`, bleiben
-so im Repo lesbar und werden hier nur zusammengesetzt.
-{% endcomment %}
+<script>
+  // Früher stand die ganze Anleitung auf dieser Seite; alte Sprungmarken führen zum neuen Platz.
+  (function () {
+    var ziel = {{ site.data.anker | jsonify }}[decodeURIComponent(location.hash.slice(1))];
+    if (ziel) location.replace(ziel);
+  })();
+</script>
 
-<section id="einrichtung" class="teil" markdown="1">
-{% include EINRICHTUNG.md %}
-</section>
+# Anleitung
 
-<section id="fehlersuche" class="teil" markdown="1">
-{% include FEHLERSUCHE.md %}
-</section>
+<div class="oft">
+<a href="EINRICHTUNG#installation">Installation</a>
+<a href="EINRICHTUNG#passwort-herausfinden">Passwort herausfinden</a>
+<a href="OBERFLAECHE#zeitprogramme">Zeitprogramme</a>
+<a href="AUTOMATIK">Automatik</a>
+<a href="OBERFLAECHE#stoerung">Störungen</a>
+</div>
 
-<section id="oberflaeche" class="teil" markdown="1">
-{% include OBERFLAECHE.md %}
-</section>
-
-<section id="automatik" class="teil" markdown="1">
-{% include AUTOMATIK.md %}
-</section>
-
-<section id="karte" class="teil" markdown="1">
-{% include KARTE.md %}
-</section>
-
-<section id="regelung" class="teil" markdown="1">
-{% include REGELUNG.md %}
-</section>
-
-<section id="vorlagen" class="teil" markdown="1">
-{% include VORLAGEN.md %}
-</section>
-
-<section id="datenpunkte" class="teil" markdown="1">
-{% include DATAPOINTS.md %}
-</section>
-
-<section id="aufzaehlungen" class="teil" markdown="1">
-{% include ENUMS.md %}
-</section>
-
-<section id="geraeteschnittstelle" class="teil" markdown="1">
-{% include API.md %}
-</section>
-
-<section id="aufbau" class="teil" markdown="1">
-{% include ARCHITECTURE.md %}
-</section>
+<div class="uebersicht">
+{% for g in site.data.kapitel %}<section><h2>{{ g.gruppe }}</h2>
+{% for k in g.kapitel %}<a id="{{ k.kennung }}" href="{{ k.seite }}">{{ k.titel }}<span>{{ k.text }}</span></a>
+{% endfor %}{% if forloop.first %}<a href="lon-bridge/">LON-Bridge<span>Für Kessel ohne Netzwerkanschluss</span></a>
+{% endif %}</section>
+{% endfor %}</div>

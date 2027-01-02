@@ -1,0 +1,5 @@
+{%- for s in site.data.lon[0].seiten -%}
+{%- if s.schritt and s.kennung == page.kennung -%}
+<p class="schritt">{% if page.sprache == 'en' %}Step {{ s.schritt }} of 4{% else %}Schritt {{ s.schritt }} von 4{% endif %}</p>
+{%- endif -%}
+{%- endfor -%}

@@ -26,21 +26,21 @@
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535.",
       "lon_keine_antwort": "No response from the LON bridge {adresse}. Please check that it has power and is connected to the Wi-Fi.",
-      "lon_passwort": "The LON bridge rejected the password. The bridge creates its own password and prints it on the USB port when it starts.",
-      "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
-      "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
-      "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
-      "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
-      "lon_bus_andere_rate": "The LON bus of the LON bridge {adresse} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s.",
-      "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
-      "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
-      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
-      "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
+      "lon_passwort": "The password of the LON bridge is wrong. It is the same one you use to open the bridge page.",
+      "lon_sender_aus": "The transmitter of the LON bridge is off. Please open {adresse} in your browser and turn it on there.",
+      "lon_sender_wartet": "The LON bridge is still listening before it sends. This takes ten minutes the first time and one minute after a restart. Please try again after that.",
+      "lon_bus_still": "The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
+      "lon_bus_andere_rate": "The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values.",
+      "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
+      "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
+      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the bridge runs the latest firmware.",
+      "lon_keine_geraete": "The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."
     },
     "step": {
       "user": {
         "title": "Connect controller",
-        "description": "Address and password are the same as for the controller's web interface in the browser. For a LON bridge, enter its own address and password.",
+        "description": "Address and password are the same as for the controller's web interface in the browser. For a LON bridge, enter its own address and password. Older boilers without a network connection need the [LON bridge]({lon_bridge}).",
         "data": {
           "host": "Controller IP address",
           "password": "Password",
@@ -49,7 +49,7 @@
         "data_description": {
           "username": "Only change this if a different name is set on the controller.",
           "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
-          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). For a LON bridge, use the password shown during its installation. HeatNexus sends the password only to this controller."
         },
         "sections": {
           "anschluss": {
@@ -70,7 +70,7 @@
           "password": "Password"
         },
         "data_description": {
-          "password": "The bridge prints its password on the USB port when it starts. The same password opens the web page of the bridge."
+          "password": "The same password as for the bridge page at {adresse}."
         }
       },
       "fertig": {
@@ -96,8 +96,8 @@
             "description": "HeatNexus reads the values via HTTP. It also uses the LON bus where the controller provides values only there."
           },
           "verbindung_bridge": {
-            "name": "Connection",
-            "description": "HeatNexus reads the values through the LON bridge. Settings cannot be changed this way."
+            "name": "Read-only through the LON bridge",
+            "description": "HeatNexus reads the values through the LON bridge. Heating settings cannot be changed this way."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
@@ -433,7 +433,7 @@
       },
       "steuerung_neu": {
         "title": "Add controller",
-        "description": "Another controller of this heating system. After saving, HeatNexus reloads and reads it in; the existing controllers stay unchanged.",
+        "description": "Another controller of this heating system. After saving, HeatNexus reloads and reads it in; the existing controllers stay unchanged. Older boilers without a network connection need the [LON bridge]({lon_bridge}).",
         "data": {
           "label": "Controller name",
           "host": "Controller IP address",
@@ -444,7 +444,7 @@
           "username": "Only change this if a different name is set on the controller.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the IP address is used.",
           "host": "HeatNexus queries the new controller at this address on the home network.",
-          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). For a LON bridge, use the password shown during its installation. HeatNexus sends the password only to this controller."
         },
         "sections": {
           "anschluss": {
@@ -510,16 +510,16 @@
       "unknown": "Unexpected error. Details are in the Home Assistant log.",
       "ungueltige_adresse": "This address is invalid.",
       "ungueltiger_port": "The port must be between 1 and 65535.",
-      "lon_passwort": "The LON bridge rejected the password. The bridge creates its own password and prints it on the USB port when it starts.",
-      "lon_sender_aus": "The transmitter of the LON bridge {adresse} is switched off. Please switch it on at the bridge.",
-      "lon_sender_wartet": "The LON bridge {adresse} listens before it sends. This takes ten minutes the first time and one minute after a restart.",
-      "lon_bus_still": "The LON bridge {adresse} receives nothing from the LON bus. Please check the A, B and ground wires.",
-      "lon_nummer_belegt": "Another device on the LON bus uses the number of the LON bridge {adresse}. The transmitter therefore stays off.",
-      "lon_bus_andere_rate": "The LON bus of the LON bridge {adresse} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s.",
-      "lon_sender_stoerung": "An error occurred while the LON bridge {adresse} was sending. Please check the wiring and switch the transmitter on again at the bridge.",
-      "lon_abgelehnt": "The LON bridge {adresse} rejected the request. Please check that the firmware of the bridge is up to date.",
-      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the firmware of the bridge is up to date.",
-      "lon_keine_geraete": "The LON bridge {adresse} finds no device on the bus. Please check the connection to the LON bus."
+      "lon_passwort": "The password of the LON bridge is wrong. It is the same one you use to open the bridge page.",
+      "lon_sender_aus": "The transmitter of the LON bridge is off. Please open {adresse} in your browser and turn it on there.",
+      "lon_sender_wartet": "The LON bridge is still listening before it sends. This takes ten minutes the first time and one minute after a restart. Please try again after that.",
+      "lon_bus_still": "The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires.",
+      "lon_nummer_belegt": "Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again at {adresse}. If you only have one, leave it off. Devices of the heating system stay connected.",
+      "lon_bus_andere_rate": "The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values.",
+      "lon_sender_stoerung": "The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again at {adresse}.",
+      "lon_abgelehnt": "The LON bridge rejected the request. Please install the latest firmware at {adresse}.",
+      "lon_keine_bridge": "No matching LON bridge answers at {adresse}. Please check the address and that the bridge runs the latest firmware.",
+      "lon_keine_geraete": "The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."
     },
     "abort": {
       "steuerung_hinzugefuegt": "The controller has been added. HeatNexus reloads and reads it in.",
@@ -1682,31 +1682,31 @@
       "message": "No response from the LON bridge {anlage}. Please check that it has power and is connected to Wi-Fi."
     },
     "lon_sender_aus": {
-      "message": "The transmitter of the LON bridge {anlage} is switched off. Please switch it on at the bridge."
+      "message": "{anlage}: The transmitter of the LON bridge is off. Please turn it on from the bridge page."
     },
     "lon_sender_wartet": {
-      "message": "The LON bridge {anlage} listens before it sends. This takes ten minutes the first time and one minute after a restart."
+      "message": "{anlage}: The LON bridge is still listening before it sends. This takes ten minutes the first time and one minute after a restart. Please try again after that."
     },
     "lon_bus_still": {
-      "message": "The LON bridge {anlage} receives nothing from the LON bus. Please check the A, B and ground wires."
+      "message": "{anlage}: The LON bridge receives nothing from the LON bus. Please check that the heating system is switched on, then check the A, B and ground wires."
     },
     "lon_nummer_belegt": {
-      "message": "Another device on the LON bus uses the number of the LON bridge {anlage}. The transmitter therefore stays off."
+      "message": "{anlage}: Another device on the LON bus uses the same bus address as the LON bridge. If two bridges are connected, please unplug the LON cable of one of them and turn the transmitter on again on the bridge page. If you only have one, leave it off. Devices of the heating system stay connected."
     },
     "lon_bus_andere_rate": {
-      "message": "The LON bus of the LON bridge {anlage} runs at 78 kbit/s. The bridge only reads values on a bus with 39 kbit/s."
+      "message": "{anlage}: The LON bus of this heating system runs at 78 kbit/s. The LON bridge can only listen there, so HeatNexus gets no values."
     },
     "lon_sender_stoerung": {
-      "message": "An error occurred while the LON bridge {anlage} was sending. Please check the wiring and switch the transmitter on again at the bridge."
+      "message": "{anlage}: The transmitter of the LON bridge turned itself off after an error. Please unplug the power supply and the LON cable of the bridge and check the wiring. After that, the transmitter can be turned on again on the bridge page."
     },
     "lon_abgelehnt": {
-      "message": "The LON bridge {anlage} rejected the request. Please check that the firmware of the bridge is up to date."
+      "message": "{anlage}: The LON bridge rejected the request. Please install the latest firmware on the bridge page."
     },
     "lon_keine_bridge": {
-      "message": "No matching LON bridge answers at {anlage}. Please check the address and that the firmware of the bridge is up to date."
+      "message": "{anlage}: No matching LON bridge answers at the address. Please check the address and that the bridge runs the latest firmware."
     },
     "lon_keine_geraete": {
-      "message": "The LON bridge {anlage} finds no device on the bus. Please check the connection to the LON bus."
+      "message": "{anlage}: The LON bridge receives the LON bus, but no heating device answers. Please check that the heating system is switched on, then check the wiring of the bridge."
     }
   },
   "services": {

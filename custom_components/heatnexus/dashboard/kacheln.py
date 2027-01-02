@@ -101,10 +101,11 @@ def rolle(teil: dict[str, Any]) -> str | None:
     alle = entitaeten_je_schluessel(teil)
     if "operating_phase" in alle and "boiler_temperature" in alle and _ist_kessel(teil):
         return KESSEL
-    if "buffer_top" in alle:
-        return PUFFERSPEICHER
+    # Mit allen Ebenen führt auch ein Heizkreis die Puffertemperaturen; einen Thermostat hat nur er.
     if auswahl.thermostate(teil):
         return HEIZKREIS
+    if "buffer_top" in alle:
+        return PUFFERSPEICHER
     if "dhw_temperature" in alle:
         return WARMWASSER
     if "collector_temperature" in alle:

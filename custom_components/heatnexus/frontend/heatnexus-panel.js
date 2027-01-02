@@ -75,6 +75,7 @@ import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
 import { DarstellungMixin } from "./teile/darstellung.js";
 import { DarstellungsvorschauMixin } from "./teile/darstellungsvorschau.js";
 import { GemeinsamMixin } from "./teile/gemeinsam.js";
+import { LonMenueMixin } from "./teile/lonmenue.js";
 
 /** Das Stylesheet wird je Seitensitzung einmal geparst und von allen Instanzen geteilt. */
 const STILBOGEN = { bogen: null };
@@ -85,7 +86,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 /** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
 const ANORDNUNG_FRIST_MS = 250;
 
-const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(LonMenueMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -105,7 +106,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
       )
     )))))
   )
-))))))))))))));
+)))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -591,7 +592,11 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
+      () => {
+        if (document.visibilityState !== "visible") return this._nachholen();
+        anheben();
+        this._lonAuffrischen();
+      },
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.

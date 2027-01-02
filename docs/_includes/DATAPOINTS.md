@@ -1,23 +1,17 @@
+<!-- Erzeugt von tools/build_datenpunkte_doku.py, nicht von Hand ändern. -->
+
 # Datenpunkte
 
-**Erzeugt aus `device_db.json` – nicht von Hand ändern.**
-Neu erzeugen mit `python tools/build_datenpunkte_doku.py`.
+Diese Werte kennt HeatNexus je Anlagenteil. Welche davon bei dir erscheinen,
+entscheidet die Anlage: Nicht vorhandene fehlen, schreibgeschützte sind nur lesbar.
 
-Die Integration erkennt Datenpunkte auf zwei Wegen: über kuratierte Tabellen
-in `geraete/` (fester Name, Einheit, Kategorie, Symbol) und über diese
-Geräte-Datenbank, die die Bedienebenen je Funktionstyp beschreibt. Welche
-davon tatsächlich angelegt werden, entscheidet die Anlage: Nicht vorhandene
-werden entfernt, schreibgeschützte nur lesend angelegt.
-
-Eine OID ist `<gn>/<mn>`; die vollständige Adresse lautet
-`/1/<nodeId>/<fctId>/<gn>/<mn>/0`. Siehe [Geräteschnittstelle](#geraeteschnittstelle).
+Die Adresse eines Werts ist `<gn>/<mn>`. Wie sie vollständig lautet, steht unter
+[Geräteschnittstelle](API#oid-aufbau).
 
 ## Funktionstypen
 
-Die Anlage meldet je Funktion nur eine Zahl. Was sie bedeutet, ist aus der
-Parameterliste des Herstellers abgeleitet – welche Datenpunkte ein Typ führt,
-sagt, was er ist. **Nicht aus dem Namen raten**, den ein Installateur vergeben
-hat.
+Die Anlage meldet je Funktion nur eine Zahl. Was sie bedeutet, ergibt sich aus den
+Datenpunkten, die der Typ führt, nicht aus dem Namen, den der Installateur vergeben hat.
 
 | fctType | Funktion | woran erkennbar | Info | Betreiber | Service | Werk |
 |---|---|---|---|---|---|---|
@@ -54,7 +48,8 @@ Datenpunkte und werden übersprungen.
 
 ## Datenpunkte je Funktionstyp
 
-### fctType 1 – Heizkreis (Infinity PLUS)
+### Heizkreis (Infinity PLUS) (fctType 1)
+{: #funktion-1}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -63,7 +58,7 @@ Datenpunkte und werden übersprungen.
 | `0/2` | Vorlauftemperatur Aktueller Wert | Info |
 | `1/1` | Raumtemperatur Sollwert Heizen | Info |
 | `1/2` | Vorlauftemperatur Sollwert | Info |
-| `2/9` | Betriebsart | Info |
+| [`2/9`](ENUMS#auswahl-2-9) | Betriebsart | Info |
 | `2/10` | Dauer | Betreiber |
 | `2/70` | Datum | Info |
 | `2/72` | Uhrzeit | Info |
@@ -72,7 +67,7 @@ Datenpunkte und werden übersprungen.
 | `3/7` | Kompensation | Service |
 | `3/21` | TA Heizbetrieb | Service |
 | `3/30` | Nachstellzeit | Service |
-| `3/50` | Betriebswahl | Betreiber |
+| [`3/50`](ENUMS#auswahl-3-50) | Betriebswahl | Betreiber |
 | `3/51` | Heizbetrieb | Betreiber |
 | `3/53` | Absenkbetrieb | Betreiber |
 | `3/58` | Behaglichkeit Korrekturwert | Betreiber |
@@ -80,38 +75,38 @@ Datenpunkte und werden übersprungen.
 | `3/62` | Programm 2 | Betreiber |
 | `3/63` | Programm 3 | Betreiber |
 | `3/78` | Urlaubsprogramm bis Datum | Betreiber |
-| `4/60` | Programm | Service |
+| [`4/60`](ENUMS#auswahl-4-60) | Programm | Service |
 | `4/63` | T-Beharrung | Service |
 | `4/64` | Dauer Beharrung | Service |
 | `4/65` | T-Aufheizphase | Service |
 | `4/66` | T-Abkühlphase | Service |
 | `4/67` | Dauer T-Änderung | Service |
-| `4/77` | Anzahl Heizkreise | Service |
+| [`4/77`](ENUMS#auswahl-4-77) | Anzahl Heizkreise | Service |
 | `4/92` | Softwareversion | Info |
 | `4/93` | Hardwareversion | Info |
 | `5/8` | WW-Ladung max. Ladevorrang | Service |
 | `7/1` | Kesseltemp.-Überhöhung Heizkreis | Service |
 | `7/2` | Vorlauf min. | Service |
 | `7/8` | Vorlauf max. | Service |
-| `7/76` | Heizkreis | Service |
+| [`7/76`](ENUMS#auswahl-7-76) | Heizkreis | Service |
 | `39/112` | MAC-Adresse | Info |
 | `58/28` | Heizkurve Niveau | Service |
 | `58/29` | Heizkurve Neigung | Service |
 | `58/48` | Heizkreispumpe | Info |
 | `58/49` | Mischer | Info |
-| `58/70` | Solar | Service |
+| [`58/70`](ENUMS#auswahl-58-70) | Solar | Service |
 | `58/78` | Programm 1 | Betreiber |
 | `58/79` | Programm 2 | Betreiber |
 | `58/80` | Programm 3 | Betreiber |
 | `58/81` | Heizbetrieb | Betreiber |
 | `58/82` | Absenkbetrieb | Betreiber |
-| `58/83` | Motor Mischventil | Service |
+| [`58/83`](ENUMS#auswahl-58-83) | Motor Mischventil | Service |
 | `58/84` | Mischerlaufzeit | Service |
 | `58/87` | T-Start | Service |
-| `58/101` | Warmwasser | Service |
-| `58/102` | Kühlen | Service |
+| [`58/101`](ENUMS#auswahl-58-101) | Warmwasser | Service |
+| [`58/102`](ENUMS#auswahl-58-102) | Kühlen | Service |
 | `59/46` | Minimale Vorlauftemperatur Kühlen | Service |
-| `59/47` | Kühlen bei Programm 1 - 3 aktiv | Betreiber |
+| [`59/47`](ENUMS#auswahl-59-47) | Kühlen bei Programm 1 - 3 aktiv | Betreiber |
 | `59/48` | Kühlprogramm | Betreiber |
 | `59/50` | TA Kühlbetrieb | Service |
 | `59/52` | Raumtemperatur Sollwert Kühlen | Info |
@@ -121,11 +116,12 @@ Datenpunkte und werden übersprungen.
 | `59/67` | Kühlkurve Vorlauftemperatur 2 | Service |
 | `60/3` | Aktueller Offset Heizkreis Energy Pilot | Service |
 | `60/4` | Aktueller Offset Kältekreis Energy Pilot | Service |
-| `60/14` | Wärmeerzeuger einbinden | Service |
-| `60/26` | Mischventil vorhanden | Service |
-| `63/2` | Mischer | Service |
+| [`60/14`](ENUMS#auswahl-60-14) | Wärmeerzeuger einbinden | Service |
+| [`60/26`](ENUMS#auswahl-60-26) | Mischventil vorhanden | Service |
+| [`63/2`](ENUMS#auswahl-63-2) | Mischer | Service |
 
-### fctType 2 – Warmwasser
+### Warmwasser (fctType 2)
+{: #funktion-2}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -133,8 +129,8 @@ Datenpunkte und werden übersprungen.
 | `0/118` | WW-Zirkulationstemperatur Aktueller Wert | Info |
 | `1/4` | WW-Temperatur Sollwert | Info, Betreiber |
 | `1/118` | WW-Zirkulationstemperatur Sollwert | Info |
-| `2/2` | Aktive Aktoren | Service |
-| `2/16` | Freigabe starten | Betreiber |
+| [`2/2`](ENUMS#auswahl-2-2) | Aktive Aktoren | Service |
+| [`2/16`](ENUMS#auswahl-2-16) | Freigabe starten | Betreiber |
 | `2/70` | Datum | Info |
 | `2/72` | Uhrzeit | Info |
 | `3/78` | Urlaubsprogramm bis Datum | Betreiber |
@@ -142,34 +138,35 @@ Datenpunkte und werden übersprungen.
 | `4/93` | Hardwareversion | Info |
 | `5/0` | Hysterese Ein | Service |
 | `5/1` | WW-Überhöhung | Service |
-| `5/6` | WW-Zirkulationspumpe | Service |
+| [`5/6`](ENUMS#auswahl-5-6) | WW-Zirkulationspumpe | Service |
 | `5/51` | Temperatur | Betreiber |
 | `5/61` | WW-Programm | Betreiber |
 | `5/64` | WW-Zirkulationsprogramm | Betreiber |
 | `5/65` | WW-Zirkulationsprogramm | Betreiber |
 | `5/70` | Einschaltzeit | Service |
 | `5/71` | Ausschaltzeit | Service |
-| `5/76` | WW-Kreis | Service |
+| [`5/76`](ENUMS#auswahl-5-76) | WW-Kreis | Service |
 | `39/112` | MAC-Adresse | Info |
 | `51/104` | WW-Temperatur Sollwert | Betreiber |
 | `51/109` | Zeitprogramm WW | Betreiber |
-| `51/112` | Betriebswahl | Betreiber |
+| [`51/112`](ENUMS#auswahl-51-112) | Betriebswahl | Betreiber |
 | `51/123` | AEW Evo Message ID of the top temperature sensor | Werk |
 | `51/124` | AEW Evo Excess energy target temp | Werk |
-| `52/115` | TerraWIN Hot Water Tank Use Excess Energy | Werk |
+| [`52/115`](ENUMS#auswahl-52-115) | TerraWIN Hot Water Tank Use Excess Energy | Werk |
 | `52/116` | TerraWIN Hot Water reduced Set temperature | Werk |
-| `58/38` | Betriebswahl | Betreiber |
+| [`58/38`](ENUMS#auswahl-58-38) | Betriebswahl | Betreiber |
 | `58/52` | WW-Ladepumpe | Info |
 | `58/89` | WW-Temperatur Maximalwert | Service |
-| `58/107` | Wochentag | Betreiber |
+| [`58/107`](ENUMS#auswahl-58-107) | Wochentag | Betreiber |
 | `58/108` | Startzeit | Betreiber |
 | `58/109` | Solltemperatur | Betreiber |
 | `58/110` | Zirkulationspumpenlaufzeit | Betreiber |
-| `58/111` | Mit Zeitsteuerung | Betreiber |
-| `58/113` | Freigabe starten | Betreiber |
+| [`58/111`](ENUMS#auswahl-58-111) | Mit Zeitsteuerung | Betreiber |
+| [`58/113`](ENUMS#auswahl-58-113) | Freigabe starten | Betreiber |
 | `59/18` | WW-Zirkulationspumpe | Info |
 
-### fctType 4 – Kaskade / hydraulische Weiche
+### Kaskade / hydraulische Weiche (fctType 4)
+{: #funktion-4}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -177,15 +174,15 @@ Datenpunkte und werden übersprungen.
 | `1/7` | Kesseltemperatur Soll | Info |
 | `1/22` | WE-Pumpe | Info |
 | `1/100` | Brenner | Info |
-| `2/2` | Aktive Aktoren | Info |
-| `2/9` | Betriebsart | Info |
+| [`2/2`](ENUMS#auswahl-2-2) | Aktive Aktoren | Info |
+| [`2/9`](ENUMS#auswahl-2-9) | Betriebsart | Info |
 | `2/70` | Datum | Betreiber |
 | `2/72` | Uhrzeit | Betreiber |
-| `4/12` | Systemzeit | Service |
+| [`4/12`](ENUMS#auswahl-4-12) | Systemzeit | Service |
 | `4/82` | Zeitprogramm | Betreiber |
 | `4/92` | Softwareversion | Service |
 | `4/93` | Hardwareversion | Service |
-| `5/2` | P-Vorrang | Service |
+| [`5/2`](ENUMS#auswahl-5-2) | P-Vorrang | Service |
 | `6/4` | Überhöhung | Service |
 | `6/6` | Minimalwert | Service |
 | `6/17` | Sollwertrampe | Service |
@@ -193,7 +190,7 @@ Datenpunkte und werden übersprungen.
 | `6/20` | Zeitverzögerung | Service |
 | `6/25` | Maximalwert | Service |
 | `6/32` | Anzahl der WEZ | Service |
-| `7/12` | Drehzahlregelung | Betreiber |
+| [`7/12`](ENUMS#auswahl-7-12) | Drehzahlregelung | Betreiber |
 | `7/21` | – | Service |
 | `9/0` | Nachlaufzeit | Service |
 | `9/19` | Hysterese | Service |
@@ -206,26 +203,27 @@ Datenpunkte und werden übersprungen.
 | `11/8` | Zuordnung zu WEZ | Betreiber |
 | `11/9` | Führungskessel | Service |
 | `20/14` | min. Drehzahl | Betreiber, Service |
-| `20/15` | Betriebswahl | Info, Betreiber |
-| `20/18` | Pumpensteuerung | Betreiber |
-| `20/19` | Modulfunktionen | Service |
-| `20/20` | Startleistung | Service |
-| `20/21` | WW-Bedarf | Service |
+| [`20/15`](ENUMS#auswahl-20-15) | Betriebswahl | Info, Betreiber |
+| [`20/18`](ENUMS#auswahl-20-18) | Pumpensteuerung | Betreiber |
+| [`20/19`](ENUMS#auswahl-20-19) | Modulfunktionen | Service |
+| [`20/20`](ENUMS#auswahl-20-20) | Startleistung | Service |
+| [`20/21`](ENUMS#auswahl-20-21) | WW-Bedarf | Service |
 | `20/22` | max. Drehzahl | Betreiber, Service |
 | `20/23` | Digital-Sollwert WWK | Betreiber |
-| `20/26` | Funktion | Service |
-| `20/27` | B-Funktion | Service |
+| [`20/26`](ENUMS#auswahl-20-26) | Funktion | Service |
+| [`20/27`](ENUMS#auswahl-20-27) | B-Funktion | Service |
 | `21/65` | Puffertemperatur TPE | Info |
 | `21/66` | Puffertemperatur TPA | Info |
 | `22/65` | Weichen-/Puffertemperatur Sollwert | Info |
 | `23/83` | Anzahl der Kessel in Betrieb | Info |
-| `29/3` | Relaisfunktion | Betreiber |
-| `29/21` | Eingang E1 | Betreiber |
-| `29/30` | Summenstörmeldung Alarm | Betreiber |
-| `29/31` | Summenstörmeldung Fehler | Betreiber |
-| `29/32` | Summenstörmeldung Info | Betreiber |
+| [`29/3`](ENUMS#auswahl-29-3) | Relaisfunktion | Betreiber |
+| [`29/21`](ENUMS#auswahl-29-21) | Eingang E1 | Betreiber |
+| [`29/30`](ENUMS#auswahl-29-30) | Summenstörmeldung Alarm | Betreiber |
+| [`29/31`](ENUMS#auswahl-29-31) | Summenstörmeldung Fehler | Betreiber |
+| [`29/32`](ENUMS#auswahl-29-32) | Summenstörmeldung Info | Betreiber |
 
-### fctType 5 – Solar
+### Solar (fctType 5)
+{: #funktion-5}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -251,15 +249,16 @@ Datenpunkte und werden übersprungen.
 | `58/60` | Ende | Betreiber |
 | `58/61` | Laufzeit | Betreiber |
 | `58/62` | Pausenzeit | Betreiber |
-| `58/63` | Betriebswahl | Betreiber |
-| `58/86` | Hydraulikschema Solar | Service |
+| [`58/63`](ENUMS#auswahl-58-63) | Betriebswahl | Betreiber |
+| [`58/86`](ENUMS#auswahl-58-86) | Hydraulikschema Solar | Service |
 | `58/97` | WW-Temperatur Solar | Info |
-| `58/116` | Umschaltventil 1 | Service |
-| `58/117` | Umschaltventil 2 | Service |
+| [`58/116`](ENUMS#auswahl-58-116) | Umschaltventil 1 | Service |
+| [`58/117`](ENUMS#auswahl-58-117) | Umschaltventil 2 | Service |
 | `59/19` | Rücklauftemperatur | Info |
 | `59/34` | WW-Temperatur Sollwert | Betreiber |
 
-### fctType 6 – Kessel (Gas / Öl)
+### Kessel (Gas / Öl) (fctType 6)
+{: #funktion-6}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -272,7 +271,7 @@ Datenpunkte und werden übersprungen.
 | `4/92` | Softwareversion | Info |
 | `4/93` | Hardwareversion | Info |
 | `52/16` | Rücklauftemperatur | Service |
-| `59/17` | Betriebsphase | Info |
+| [`59/17`](ENUMS#auswahl-59-17) | Betriebsphase | Info |
 | `60/27` | Anlagendruck | Info, Service |
 | `60/29` | Betriebsstunden seit letztem Service | Info, Service |
 | `60/30` | Ionisationsstrom | Service |
@@ -282,7 +281,8 @@ Datenpunkte und werden übersprungen.
 | `60/35` | Interner Fehlercode | Service |
 | `63/10` | Kesseltemperatur Sollwert | Info, Service |
 
-### fctType 7 – Wärmepumpe
+### Wärmepumpe (fctType 7)
+{: #funktion-7}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -295,7 +295,7 @@ Datenpunkte und werden übersprungen.
 | `9/20` | Handbetrieb Solltemperatur | Werk |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Service, Werk |
 | `12/39` | Maximalwert der Solltemperatur | Service, Werk |
-| `20/106` | Analog-Sollwert | Werk |
+| [`20/106`](ENUMS#auswahl-20-106) | Analog-Sollwert | Werk |
 | `37/1` | Grenze min. für Solltemperatur max | Werk |
 | `37/2` | Grenze max. für Solltemperatur max | Werk |
 | `37/5` | Soll-Temperatur Frostbetrieb | Werk |
@@ -309,13 +309,13 @@ Datenpunkte und werden übersprungen.
 | `40/74` | Grenze Max. für Solltemperatur ext. Wärmeanforderung (09-057) | Werk |
 | `40/82` | Grenze Min für Solltemperatur Handbetrieb (09-020) | Werk |
 | `40/83` | Grenze Max für Solltemperatur Handbetrieb (09-020) | Werk |
-| `50/1` | Abtauen einleiten | Betreiber |
-| `50/2` | Wärmepumpe-Typ Auswahl | Service, Werk |
+| [`50/1`](ENUMS#auswahl-50-1) | Abtauen einleiten | Betreiber |
+| [`50/2`](ENUMS#auswahl-50-2) | Wärmepumpe-Typ Auswahl | Service, Werk |
 | `50/3` | – | Service |
-| `50/4` | Wärmepumpe-Typ | Werk |
-| `50/5` | Betriebswahl | Betreiber |
-| `50/6` | Betriebsphase | Service |
-| `50/11` | Silentmode | Betreiber, Werk |
+| [`50/4`](ENUMS#auswahl-50-4) | Wärmepumpe-Typ | Werk |
+| [`50/5`](ENUMS#auswahl-50-5) | Betriebswahl | Betreiber |
+| [`50/6`](ENUMS#auswahl-50-6) | Betriebsphase | Service |
+| [`50/11`](ENUMS#auswahl-50-11) | Silentmode | Betreiber, Werk |
 | `50/14` | Zeitprogramm Silentmode | Betreiber, Werk |
 | `50/24` | Aktuelle Leistungsabgabe | Service |
 | `50/26` | Aktuelle Leistung | Info |
@@ -361,9 +361,9 @@ Datenpunkte und werden übersprungen.
 | `51/79` | Max. Leistung Hybrid-Betrieb 75% von A-7/W35 | Werk |
 | `51/91` | Nachlaufzeit bei Stellgrad 0% | Werk |
 | `51/92` | Minimale Laufzeit WP | Werk |
-| `51/100` | Betriebswahl | Info, Betreiber |
-| `51/101` | Status | Info |
-| `51/113` | Wärmepumpentyp | Info |
+| [`51/100`](ENUMS#auswahl-51-100) | Betriebswahl | Info, Betreiber |
+| [`51/101`](ENUMS#auswahl-51-101) | Status | Info |
+| [`51/113`](ENUMS#auswahl-51-113) | Wärmepumpentyp | Info |
 | `51/114` | Fernzugriff aktivieren | Service |
 | `51/125` | AEW Evo Total accumulated heating energy | Werk |
 | `51/126` | AEW Evo Total accumulated electrical energy | Werk |
@@ -416,7 +416,7 @@ Datenpunkte und werden übersprungen.
 | `52/107` | AP440 Alarm 8 | Service |
 | `52/108` | AP440 Alarm 9 | Service |
 | `52/109` | AP440 Alarm 10 | Service |
-| `52/117` | TerraWIN Heat pump operating mode | Werk |
+| [`52/117`](ENUMS#auswahl-52-117) | TerraWIN Heat pump operating mode | Werk |
 | `52/118` | TerraWIN sDiagnosisData.heatpump[0].excessEnergy | Werk |
 | `52/119` | TerraWIN Total accumulated heating energy | Werk |
 | `52/120` | Total accumulated electrical energy | Werk |
@@ -424,10 +424,11 @@ Datenpunkte und werden übersprungen.
 | `52/122` | TerraWIN Consuming Excess Energy | Werk |
 | `52/123` | TerraWIN Set value compressor | Werk |
 | `52/124` | TerraWIN Set temperature heat pump | Werk |
-| `55/20` | Inverterbegrenzung | Service |
+| [`55/20`](ENUMS#auswahl-55-20) | Inverterbegrenzung | Service |
 | `56/4` | Anzahl Stufen E-Heizung | Service, Werk |
 
-### fctType 8 – E-Heizung / Zusatzheizung
+### E-Heizung / Zusatzheizung (fctType 8)
+{: #funktion-8}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -436,7 +437,7 @@ Datenpunkte und werden übersprungen.
 | `9/20` | Handbetrieb Solltemperatur | Werk |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Service, Werk |
 | `12/39` | Maximalwert der Solltemperatur | Service, Werk |
-| `20/106` | Analog-Sollwert | Werk |
+| [`20/106`](ENUMS#auswahl-20-106) | Analog-Sollwert | Werk |
 | `37/1` | Grenze min. für Solltemperatur max | Werk |
 | `37/2` | Grenze max. für Solltemperatur max | Werk |
 | `37/5` | Soll-Temperatur Frostbetrieb | Werk |
@@ -449,7 +450,7 @@ Datenpunkte und werden übersprungen.
 | `40/74` | Grenze Max. für Solltemperatur ext. Wärmeanforderung (09-057) | Werk |
 | `40/82` | Grenze Min für Solltemperatur Handbetrieb (09-020) | Werk |
 | `40/83` | Grenze Max für Solltemperatur Handbetrieb (09-020) | Werk |
-| `50/6` | Betriebsphase | Service |
+| [`50/6`](ENUMS#auswahl-50-6) | Betriebsphase | Service |
 | `51/30` | Aktuelle Leistungsaufnahme | Service |
 | `51/64` | Hysterese Aus | Service, Werk |
 | `51/65` | Hysterese Ein | Service, Werk |
@@ -470,7 +471,8 @@ Datenpunkte und werden übersprungen.
 | `56/27` | Betriebsstunden Stufe 2 | Service |
 | `56/28` | Betriebsstunden Stufe 3 | Service |
 
-### fctType 9 – Kessel (BioWIN)
+### Kessel (BioWIN) (fctType 9)
+{: #funktion-9}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -487,14 +489,14 @@ Datenpunkte und werden übersprungen.
 | `1/7` | Kesseltemperatur Soll | Info |
 | `1/8` | Rücklauftemperatur Sollwert | Service |
 | `2/0` | Alarmcode | Info |
-| `2/1` | Betriebsphase | Service |
+| [`2/1`](ENUMS#auswahl-2-1) | Betriebsphase | Service |
 | `2/70` | Datum | Info, Betreiber |
 | `2/72` | Uhrzeit | Info, Betreiber |
 | `2/80` | Anzahl der Brennerstarts | Info |
 | `2/81` | Betriebsstunden | Info |
 | `4/92` | Softwareversion | Info |
 | `4/93` | Hardwareversion | Info |
-| `7/12` | Drehzahlregelung | Werk |
+| [`7/12`](ENUMS#auswahl-7-12) | Drehzahlregelung | Werk |
 | `9/20` | Handbetrieb Solltemperatur | Werk |
 | `9/21` | Hysterese Brenner EIN | Service, Werk |
 | `9/31` | Mindestlaufzeit mit Pufferspeicher | Service |
@@ -513,25 +515,25 @@ Datenpunkte und werden übersprungen.
 | `12/100` | Bereich | Service, Werk |
 | `12/101` | Istwert | Service, Werk |
 | `12/102` | Förderzeit Zündphase | Service |
-| `12/103` | Ausbrand | Service |
+| [`12/103`](ENUMS#auswahl-12-103) | Ausbrand | Service |
 | `12/104` | Korrektur | Service, Werk |
-| `12/105` | Elektrische Zündung | Service |
+| [`12/105`](ENUMS#auswahl-12-105) | Elektrische Zündung | Service |
 | `12/106` | Minimale Abgastemperatur | Service, Werk |
 | `14/10` | Zuführung mit Freigabezeit Ende | Betreiber, Werk |
 | `14/11` | Zuführung mit Freigabezeit Beginn | Betreiber, Werk |
-| `14/19` | Betriebsart Zuführung | Betreiber, Werk |
+| [`14/19`](ENUMS#auswahl-14-19) | Betriebsart Zuführung | Betreiber, Werk |
 | `14/20` | Zuführung mit Startzeit | Betreiber, Werk |
-| `14/21` | Sondenumschaltung | Betreiber |
+| [`14/21`](ENUMS#auswahl-14-21) | Sondenumschaltung | Betreiber |
 | `14/22` | Laufzeit der Saugturbine | Service |
-| `14/23` | Art des Brennstoffzuführsystems | Service |
+| [`14/23`](ENUMS#auswahl-14-23) | Art des Brennstoffzuführsystems | Service |
 | `14/70` | Anzahl der Rostrüttelungen Ausbrand | Service |
 | `14/71` | Anzahl der Rostrüttelungen Betrieb | Service |
 | `14/72` | Startzeiten für Ascheverdichtung Startzeit 1 | Betreiber |
 | `14/73` | Startzeiten für Ascheverdichtung Startzeit 2 | Betreiber |
-| `14/74` | Reinigung bestätigen | Betreiber |
+| [`14/74`](ENUMS#auswahl-14-74) | Reinigung bestätigen | Betreiber |
 | `14/75` | Korrektur Reinigungsintervall | Betreiber, Service, Werk |
-| `14/76` | Profil Entaschung | Service, Werk |
-| `14/77` | Eingang X14/5 | Service |
+| [`14/76`](ENUMS#auswahl-14-76) | Profil Entaschung | Service, Werk |
+| [`14/77`](ENUMS#auswahl-14-77) | Eingang X14/5 | Service |
 | `14/78` | Zuluftklappe Laufzeit | Service |
 | `14/79` | Beginn Sperrzeit | Betreiber, Werk |
 | `14/80` | Dauer | Betreiber, Werk |
@@ -546,23 +548,23 @@ Datenpunkte und werden übersprungen.
 | `20/97` | Hysterese TK-Soll Ausschalten (nach oben) | Werk |
 | `20/98` | Soll-Leistung min. | Werk |
 | `20/99` | Soll-Leistung max. | Werk |
-| `20/106` | Analog-Sollwert | Werk |
+| [`20/106`](ENUMS#auswahl-20-106) | Analog-Sollwert | Werk |
 | `23/87` | Puffer-Beladegrad | Service |
 | `23/88` | Saugzuggebläse Soll-Drehzahl | Service |
 | `23/89` | Saugzuggebläse Ist-Drehzahl | Service |
 | `23/90` | Position Primär-LK | Service |
 | `23/91` | Position Sekundär-LK | Service |
 | `23/93` | EnergyHold Heizkreis (BUML TTL) | Service |
-| `23/94` | Endschalter Primärluftklappe | Service |
-| `23/95` | Endschalter Sekundärluftklappe | Service |
-| `23/97` | Druckschalter | Service |
+| [`23/94`](ENUMS#auswahl-23-94) | Endschalter Primärluftklappe | Service |
+| [`23/95`](ENUMS#auswahl-23-95) | Endschalter Sekundärluftklappe | Service |
+| [`23/97`](ENUMS#auswahl-23-97) | Druckschalter | Service |
 | `23/98` | O2 Heizstrom | Service |
 | `23/99` | Brennstoffmenge nach IN 581 | Service |
 | `23/100` | Brennstoffverbrauch seit Befüllung | Betreiber |
 | `23/103` | Brennstoffverbrauch gesamt | Info |
-| `29/30` | Summenstörmeldung Alarm | Service |
-| `29/31` | Summenstörmeldung Fehler | Service |
-| `29/32` | Summenstörmeldung Info | Service |
+| [`29/30`](ENUMS#auswahl-29-30) | Summenstörmeldung Alarm | Service |
+| [`29/31`](ENUMS#auswahl-29-31) | Summenstörmeldung Fehler | Service |
+| [`29/32`](ENUMS#auswahl-29-32) | Summenstörmeldung Info | Service |
 | `37/0` | Soll-Temperatur Kaminkehrer | Werk |
 | `37/1` | Grenze min. für Solltemperatur max | Werk |
 | `37/2` | Grenze max. für Solltemperatur max | Werk |
@@ -595,7 +597,7 @@ Datenpunkte und werden übersprungen.
 | `37/41` | EnergyHold Hysterese | Werk |
 | `37/42` | Offset TK-EnergyHold bei Mindestlaufzeit Brenner | Werk |
 | `37/43` | Saugzuggebläse maximale Änderung Istdrehzahl für Rückmeldung Solldrehzahl erreicht | Werk |
-| `37/44` | Pufferladung | Service |
+| [`37/44`](ENUMS#auswahl-37-44) | Pufferladung | Service |
 | `37/45` | EnergyHold Offset für TK_Soll | Werk |
 | `37/46` | Sollwert für Error 3980 | Werk |
 | `37/53` | Maximale Laufzeit Kaminkehrer | Werk |
@@ -624,14 +626,14 @@ Datenpunkte und werden übersprungen.
 | `38/104` | Laufzeit Ascheaustragung Standschutz | Werk |
 | `39/18` | Restlaufzeit im Modulationsbetrieb bis HFR | Werk |
 | `39/23` | Saugzuggebläse Soll-Drehzahl | Service |
-| `39/57` | Aschetonne entleeren | Info |
+| [`39/57`](ENUMS#auswahl-39-57) | Aschetonne entleeren | Info |
 | `39/66` | Interner Fehler | Service |
-| `39/90` | Brenner sperren | Service |
-| `39/94` | Reinigung bestätigen | Betreiber |
-| `39/95` | Brennstoffzuführung anfordern | Betreiber |
-| `39/100` | Wartung | Service |
+| [`39/90`](ENUMS#auswahl-39-90) | Brenner sperren | Service |
+| [`39/94`](ENUMS#auswahl-39-94) | Reinigung bestätigen | Betreiber |
+| [`39/95`](ENUMS#auswahl-39-95) | Brennstoffzuführung anfordern | Betreiber |
+| [`39/100`](ENUMS#auswahl-39-100) | Wartung | Service |
 | `39/112` | MAC-Adresse | Info |
-| `40/28` | Wartung Aus/Ein | Service, Werk |
+| [`40/28`](ENUMS#auswahl-40-28) | Wartung Aus/Ein | Service, Werk |
 | `40/44` | Blockade Stokerschnecke | Service |
 | `40/53` | Blockade Entaschung | Service |
 | `40/60` | Blockade Ascheaustragung | Service |
@@ -650,7 +652,7 @@ Datenpunkte und werden übersprungen.
 | `40/100` | Laufzeit Ventil Rezirkulation | Werk |
 | `40/101` | Ventil Abgas-Rezirkulation | Werk |
 | `40/103` | Ventil Rezirkulation Modulationsbetrieb | Werk |
-| `40/105` | Abgas-Rezirkulation | Werk |
+| [`40/105`](ENUMS#auswahl-40-105) | Abgas-Rezirkulation | Werk |
 | `40/114` | Rezirkulation minimale Abgastemperatur | Werk |
 | `40/115` | Rezirkulation minimale Abgastemperatur Hysterese | Werk |
 | `40/116` | Rezirkulation minimale Leistung | Werk |
@@ -710,10 +712,10 @@ Datenpunkte und werden übersprungen.
 | `41/48` | Anzahl Reinigung bis Hauptreinigung Exklusiv | Werk |
 | `41/49` | Faktor Brennstoffmenge Reinigung bis Wartung Klassik | Werk |
 | `41/50` | Faktor Brennstoffmenge Reinigung bis Wartung Exklusiv | Werk |
-| `41/51` | Streikbetrieb | Service, Werk |
+| [`41/51`](ENUMS#auswahl-41-51) | Streikbetrieb | Service, Werk |
 | `41/52` | Laufzeit Förderschnecke vorwärts bei Blockade | Werk |
 | `41/53` | Laufzeit Förderschnecke rückwärts bei Blockade | Werk |
-| `41/54` | Zuluftklappe | Service, Werk |
+| [`41/54`](ENUMS#auswahl-41-54) | Zuluftklappe | Service, Werk |
 | `41/55` | Vorspülen maximale Laufzeit | Werk |
 | `41/56` | Zuluftklappe Laufzeit | Service, Werk |
 | `41/57` | Vorspülen Brennkammertemperatur | Werk |
@@ -769,7 +771,7 @@ Datenpunkte und werden übersprungen.
 | `41/107` | Modulation Zeit Berechnung positiv und negativ | Werk |
 | `41/108` | Modulation Zeit Berechnung nur positiv | Werk |
 | `41/109` | Brennwert Saugzuggebläse Drehzahl Spülen | Werk |
-| `41/110` | Spülung Wärmetauscher | Service, Werk |
+| [`41/110`](ENUMS#auswahl-41-110) | Spülung Wärmetauscher | Service, Werk |
 | `41/111` | Brennwert Spülung Abfluss Grenze Ventil geschlossen | Werk |
 | `41/112` | Brennwert Spülung Abfluss Grenze unterhalb Grenzwert | Werk |
 | `41/113` | Brennwert Spülung Abfluss Grenze unterhalb Normalwert | Werk |
@@ -803,10 +805,10 @@ Datenpunkte und werden übersprungen.
 | `42/15` | Bitmuster für "Art des Brennstoffzuführsystem" (42-018) | Werk |
 | `42/16` | Modulation Saugzuggebläse für Überwachung Unterdruck Venturidüse | Werk |
 | `42/17` | Modulation Minimaler Unterdruck Venturidüse Min | Werk |
-| `42/18` | Art des Brennstoffzuführsystems | Service, Werk |
-| `42/19` | Externe Verbrennungsluft | Service, Werk |
+| [`42/18`](ENUMS#auswahl-42-18) | Art des Brennstoffzuführsystems | Service, Werk |
+| [`42/19`](ENUMS#auswahl-42-19) | Externe Verbrennungsluft | Service, Werk |
 | `42/20` | Rührwerk Zeit Verzögerung Ein- und Ausschalten | Werk |
-| `42/21` | Sensor Pelletförderung | Service, Werk |
+| [`42/21`](ENUMS#auswahl-42-21) | Sensor Pelletförderung | Service, Werk |
 | `42/22` | Pelletsmenge Wochenbehälter 1 | Werk |
 | `42/23` | Pelletsmenge Wochenbehälter 2 | Werk |
 | `42/24` | Pelletsmenge Behälter automatische Brennstoffzuführung | Werk |
@@ -829,7 +831,7 @@ Datenpunkte und werden übersprungen.
 | `42/41` | Wochenbehälter Faktor Brennstoffmenge bis Error 1410 | Werk |
 | `42/42` | Laufzeit Maulwurf | Service, Werk |
 | `42/45` | Verzögerung Überwachung Pelletsförderung | Werk |
-| `42/46` | Ausgang X12 | Service |
+| [`42/46`](ENUMS#auswahl-42-46) | Ausgang X12 | Service |
 | `42/47` | Überwachung Pelletsförderung Anzahl Sample für Überwachung | Werk |
 | `42/48` | Laufzeit Absperreinheit | Werk |
 | `42/49` | Pelletszuführung Zeit Endschalter Behälter voll | Werk |
@@ -856,7 +858,7 @@ Datenpunkte und werden übersprungen.
 | `42/71` | Saugzuggebläse Maximale Laufzeit Gebläse blockiert | Werk |
 | `42/73` | Freigabezeit Abgasmessung 100% | Werk |
 | `42/74` | Freigabezeit Abgasmessung 30% | Werk |
-| `42/75` | LogWIN-BioWIN Kamintrennung | Service, Werk |
+| [`42/75`](ENUMS#auswahl-42-75) | LogWIN-BioWIN Kamintrennung | Service, Werk |
 | `42/76` | Modulation Minimaler Unterdruck Venturidüse Max Beginn Modulation | Werk |
 | `42/77` | Menge Förderschnecke Default händische Beschickung | Werk |
 | `42/78` | Menge Förderschnecke Default automatische Beschickung | Werk |
@@ -870,7 +872,7 @@ Datenpunkte und werden übersprungen.
 | `42/86` | Brennstoffmenge Reinigung Alpha Stufe 3 | Werk |
 | `42/87` | Anzahl Reinigung bis Hauptreinigung Alpha | Werk |
 | `42/88` | Faktor Brennstoffmenge Reinigung bis Wartung Alpha | Werk |
-| `42/89` | Aschesystem | Service, Werk |
+| [`42/89`](ENUMS#auswahl-42-89) | Aschesystem | Service, Werk |
 | `42/90` | Verzögerung Bewertung Zündstrom | Werk |
 | `42/91` | Offset Venturidruck | Werk |
 | `42/92` | Offset Venturidruck min. | Werk |
@@ -889,14 +891,14 @@ Datenpunkte und werden übersprungen.
 | `43/7` | Unterdruck Venturidüse | Service |
 | `43/31` | Grenztemperatur in Modulation unterschritten | Service |
 | `43/32` | Grenzdruck in Modulation unterschritten | Service |
-| `43/34` | Sonde 1 | Betreiber |
-| `43/35` | Sonde 2 | Betreiber |
-| `43/36` | Sonde 3 | Betreiber |
-| `43/37` | Sonde 4 | Betreiber |
-| `43/38` | Sonde 5 | Betreiber |
-| `43/39` | Sonde 6 | Betreiber |
-| `43/40` | Sonde 7 | Betreiber |
-| `43/41` | Sonde 8 | Betreiber |
+| [`43/34`](ENUMS#auswahl-43-34) | Sonde 1 | Betreiber |
+| [`43/35`](ENUMS#auswahl-43-35) | Sonde 2 | Betreiber |
+| [`43/36`](ENUMS#auswahl-43-36) | Sonde 3 | Betreiber |
+| [`43/37`](ENUMS#auswahl-43-37) | Sonde 4 | Betreiber |
+| [`43/38`](ENUMS#auswahl-43-38) | Sonde 5 | Betreiber |
+| [`43/39`](ENUMS#auswahl-43-39) | Sonde 6 | Betreiber |
+| [`43/40`](ENUMS#auswahl-43-40) | Sonde 7 | Betreiber |
+| [`43/41`](ENUMS#auswahl-43-41) | Sonde 8 | Betreiber |
 | `43/42` | Befüllgrad Vorratsbehälter | Info |
 | `43/45` | Vorratsbehälter befüllt? | Betreiber |
 | `43/77` | Warnlevel Lagerraum | Betreiber |
@@ -914,16 +916,16 @@ Datenpunkte und werden übersprungen.
 | `43/100` | Wärmemengenzähler | Service, Werk |
 | `43/101` | Volumenstrom | Service, Werk |
 | `43/102` | Aktuelle Kesselleistung | Werk |
-| `43/103` | Wärmemengenzähler | Service, Werk |
+| [`43/103`](ENUMS#auswahl-43-103) | Wärmemengenzähler | Service, Werk |
 | `43/104` | Heizwert Pellets (kWh/kg) | Werk |
 | `43/105` | Kesselwirkungsgrad direkt | Werk |
-| `43/106` | Volumenstromsensor | Werk |
+| [`43/106`](ENUMS#auswahl-43-106) | Volumenstromsensor | Werk |
 | `43/107` | Bitmuster für Auswahl Wärmemengenzähler (43-103) | Werk |
 | `43/108` | Volumenstromsensor gültig | Werk |
 | `43/109` | Bitmuster für Auswahl Volumenstromsensor (43-106) | Werk |
 | `43/110` | Erzeugte Wärmemenge Leistungsmessung | Werk |
-| `44/69` | Staubabscheider | Service, Werk |
-| `44/70` | Staubabscheider Auswahl | Werk |
+| [`44/69`](ENUMS#auswahl-44-69) | Staubabscheider | Service, Werk |
+| [`44/70`](ENUMS#auswahl-44-70) | Staubabscheider Auswahl | Werk |
 | `44/71` | Staubabscheider Status | Service, Werk |
 | `44/72` | Staubabscheider aktuelle Spannung | Service, Werk |
 | `44/73` | Staubabscheider aktueller Strom | Service, Werk |
@@ -939,22 +941,23 @@ Datenpunkte und werden übersprungen.
 | `44/83` | Staubabscheider Betriebsstunden | Werk |
 | `44/84` | Staubabscheider Betriebsstunden Filter Störung | Werk |
 | `44/86` | Staubabscheider Kesselleistung Filter Ein | Werk |
-| `50/22` | Externe Anforderung | Service |
+| [`50/22`](ENUMS#auswahl-50-22) | Externe Anforderung | Service |
 | `51/35` | Sollwert Spreizung | Werk |
 | `54/25` | Regler Spreizung P-Band | Werk |
 | `54/26` | Regler Spreizung Nachstellzeit | Werk |
 | `54/34` | Nachlaufzeit Pumpe | Werk |
-| `58/5` | Pumpensteuerung | Service, Werk |
+| [`58/5`](ENUMS#auswahl-58-5) | Pumpensteuerung | Service, Werk |
 | `58/12` | Pumpe Wärmeerzeuger | Info, Service |
 | `58/15` | – | Service |
 | `58/42` | Hysterese Transferdifferenz ein | Werk |
 | `58/115` | Mischer | Info |
-| `59/7` | Anlagenkonfiguration | Service |
-| `59/23` | Rücklaufhochhaltung | Service |
-| `63/1` | Steuersignal invertiert | Werk |
-| `63/2` | Mischer | Service |
+| [`59/7`](ENUMS#auswahl-59-7) | Anlagenkonfiguration | Service |
+| [`59/23`](ENUMS#auswahl-59-23) | Rücklaufhochhaltung | Service |
+| [`63/1`](ENUMS#auswahl-63-1) | Steuersignal invertiert | Werk |
+| [`63/2`](ENUMS#auswahl-63-2) | Mischer | Service |
 
-### fctType 10 – Kessel (Automatik-/Zusatzkessel)
+### Kessel (Automatik-/Zusatzkessel) (fctType 10)
+{: #funktion-10}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -969,7 +972,7 @@ Datenpunkte und werden übersprungen.
 | `1/7` | Kesseltemperatur Soll | Info |
 | `1/8` | Rücklauftemperatur Sollwert | Service |
 | `2/0` | Alarmcode | Info |
-| `2/1` | Betriebsphase | Info |
+| [`2/1`](ENUMS#auswahl-2-1) | Betriebsphase | Info |
 | `2/70` | Datum | Info, Betreiber |
 | `2/72` | Uhrzeit | Info, Betreiber |
 | `2/81` | Betriebsstunden | Info |
@@ -979,16 +982,16 @@ Datenpunkte und werden übersprungen.
 | `12/38` | Gerätetyp | Info |
 | `12/40` | Kesseltemperatur für Neustart | Service |
 | `12/42` | Startverzögerung Automatikkessel | Betreiber |
-| `12/103` | Ausbrand | Service |
-| `12/105` | Elektrische Zündung | Service |
-| `20/8` | Funktion aktivieren | Service |
+| [`12/103`](ENUMS#auswahl-12-103) | Ausbrand | Service |
+| [`12/105`](ENUMS#auswahl-12-105) | Elektrische Zündung | Service |
+| [`20/8`](ENUMS#auswahl-20-8) | Funktion aktivieren | Service |
 | `20/14` | min. Drehzahl | Service |
 | `20/17` | Sollwert | Service |
 | `20/22` | max. Drehzahl | Service |
 | `20/65` | Abbruch Startverzögerung | Betreiber |
 | `20/111` | Sperrzeit Zündung | Betreiber |
 | `20/112` | Anzahl der Anheizvorgänge | Info |
-| `20/118` | Kombikessel | Service |
+| [`20/118`](ENUMS#auswahl-20-118) | Kombikessel | Service |
 | `20/119` | LED Helligkeit | Service |
 | `23/87` | Puffer-Beladegrad | Info |
 | `23/88` | Saugzuggebläse Soll-Drehzahl | Service |
@@ -996,27 +999,28 @@ Datenpunkte und werden übersprungen.
 | `23/90` | Position Primär-LK | Service |
 | `23/91` | Position Sekundär-LK | Service |
 | `23/98` | O2 Heizstrom | Service |
-| `29/30` | Summenstörmeldung Alarm | Service |
-| `29/31` | Summenstörmeldung Fehler | Service |
-| `29/32` | Summenstörmeldung Info | Service |
+| [`29/30`](ENUMS#auswahl-29-30) | Summenstörmeldung Alarm | Service |
+| [`29/31`](ENUMS#auswahl-29-31) | Summenstörmeldung Fehler | Service |
+| [`29/32`](ENUMS#auswahl-29-32) | Summenstörmeldung Info | Service |
 | `39/66` | Interner Fehler | Service |
 | `39/112` | MAC-Adresse | Info |
-| `42/75` | LogWIN-BioWIN Kamintrennung | Service |
+| [`42/75`](ENUMS#auswahl-42-75) | LogWIN-BioWIN Kamintrennung | Service |
 | `43/100` | Wärmemengenzähler | Service |
 | `43/101` | Volumenstrom | Service |
-| `43/103` | Wärmemengenzähler | Service |
-| `44/69` | Staubabscheider | Service |
+| [`43/103`](ENUMS#auswahl-43-103) | Wärmemengenzähler | Service |
+| [`44/69`](ENUMS#auswahl-44-69) | Staubabscheider | Service |
 | `46/120` | Fehler 396 | Service |
 | `46/121` | Fehler 375 | Service |
 | `46/122` | Brenner AUS | Service |
-| `50/22` | Externe Anforderung | Service |
-| `58/5` | Pumpensteuerung | Service |
+| [`50/22`](ENUMS#auswahl-50-22) | Externe Anforderung | Service |
+| [`58/5`](ENUMS#auswahl-58-5) | Pumpensteuerung | Service |
 | `58/12` | Pumpe Wärmeerzeuger | Info, Service |
 | `58/115` | Mischer | Info, Service |
-| `59/7` | Anlagenkonfiguration | Service |
-| `63/2` | Mischer | Service |
+| [`59/7`](ENUMS#auswahl-59-7) | Anlagenkonfiguration | Service |
+| [`63/2`](ENUMS#auswahl-63-2) | Mischer | Service |
 
-### fctType 14 – Heizkreis (UML / UMLZ)
+### Heizkreis (UML / UMLZ) (fctType 14)
+{: #funktion-14}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1034,10 +1038,10 @@ Datenpunkte und werden übersprungen.
 | `1/65` | WW-Zirkulationspumpe | Info |
 | `1/66` | WW-Ladepumpe | Info |
 | `1/118` | WW-Zirkulationstemperatur Sollwert | Info |
-| `2/2` | Aktive Aktoren | Service |
-| `2/9` | Betriebsart | Info |
+| [`2/2`](ENUMS#auswahl-2-2) | Aktive Aktoren | Service |
+| [`2/9`](ENUMS#auswahl-2-9) | Betriebsart | Info |
 | `2/10` | Dauer | Betreiber |
-| `2/16` | Freigabe starten | Betreiber |
+| [`2/16`](ENUMS#auswahl-2-16) | Freigabe starten | Betreiber |
 | `2/70` | Datum | Betreiber |
 | `2/72` | Uhrzeit | Betreiber |
 | `3/0` | Raumtemperatur | Service |
@@ -1052,7 +1056,7 @@ Datenpunkte und werden übersprungen.
 | `3/23` | Aussentemperatur | Service |
 | `3/29` | Rücklauf | Service |
 | `3/30` | Nachstellzeit | Service |
-| `3/50` | Betriebswahl | Info, Betreiber |
+| [`3/50`](ENUMS#auswahl-3-50) | Betriebswahl | Info, Betreiber |
 | `3/51` | Heizbetrieb | Betreiber |
 | `3/53` | Absenkbetrieb | Betreiber |
 | `3/58` | Behaglichkeit Korrekturwert | Betreiber |
@@ -1060,23 +1064,23 @@ Datenpunkte und werden übersprungen.
 | `3/62` | Programm 2 | Betreiber |
 | `3/63` | Programm 3 | Betreiber |
 | `3/78` | Urlaubsprogramm bis Datum | Betreiber |
-| `4/12` | Systemzeit | Service |
-| `4/13` | Aussentemp. | Service |
-| `4/14` | Betriebswahl | Service |
-| `4/60` | Programm | Service |
+| [`4/12`](ENUMS#auswahl-4-12) | Systemzeit | Service |
+| [`4/13`](ENUMS#auswahl-4-13) | Aussentemp. | Service |
+| [`4/14`](ENUMS#auswahl-4-14) | Betriebswahl | Service |
+| [`4/60`](ENUMS#auswahl-4-60) | Programm | Service |
 | `4/63` | T-Beharrung | Service |
 | `4/64` | Dauer Beharrung | Service |
 | `4/65` | T-Aufheizphase | Service |
 | `4/66` | T-Abkühlphase | Service |
 | `4/67` | Dauer T-Änderung | Service |
-| `4/77` | Anzahl Heizkreise | Service |
+| [`4/77`](ENUMS#auswahl-4-77) | Anzahl Heizkreise | Service |
 | `4/82` | Zeitprogramm | Betreiber |
 | `4/92` | Softwareversion | Service |
 | `4/93` | Hardwareversion | Service |
 | `5/0` | Hysterese Ein | Service |
 | `5/1` | WW-Überhöhung | Service |
 | `5/3` | Nachlaufzeit 1 | Service |
-| `5/6` | WW-Zirkulationspumpe | Service |
+| [`5/6`](ENUMS#auswahl-5-6) | WW-Zirkulationspumpe | Service |
 | `5/8` | WW-Ladung max. Ladevorrang | Service |
 | `5/51` | Temperatur | Betreiber |
 | `5/58` | WW-Speicher | Service |
@@ -1085,7 +1089,7 @@ Datenpunkte und werden übersprungen.
 | `5/65` | WW-Zirkulationsprogramm | Betreiber |
 | `5/70` | Einschaltzeit | Service |
 | `5/71` | Ausschaltzeit | Service |
-| `5/76` | WW-Kreis | Service |
+| [`5/76`](ENUMS#auswahl-5-76) | WW-Kreis | Service |
 | `5/80` | Nachlaufzeit 2 | Service |
 | `7/1` | Kesseltemp.-Überhöhung Heizkreis | Service |
 | `7/2` | Vorlauf min. | Service |
@@ -1093,18 +1097,18 @@ Datenpunkte und werden übersprungen.
 | `7/8` | Vorlauf max. | Service |
 | `7/13` | Mischerlaufzeit | Service |
 | `7/45` | Vorlauftemperatur | Service |
-| `7/76` | Heizkreis | Service |
+| [`7/76`](ENUMS#auswahl-7-76) | Heizkreis | Service |
 | `51/102` | Normaltemp. Kühlen | Betreiber |
 | `51/103` | Absenktemp. Kühlen | Betreiber |
 | `51/105` | Ende | Betreiber |
-| `51/106` | Funktion aktivieren | Betreiber |
+| [`51/106`](ENUMS#auswahl-51-106) | Funktion aktivieren | Betreiber |
 | `51/107` | Zeitprogramm Heizen | Betreiber |
 | `51/108` | Zeitprogramm Kühlen | Betreiber |
 | `51/110` | Normaltemp. Heizen | Betreiber |
 | `51/111` | Absenktemp. Heizen | Betreiber |
-| `51/112` | Betriebswahl | Betreiber |
+| [`51/112`](ENUMS#auswahl-51-112) | Betriebswahl | Betreiber |
 | `51/114` | Fernzugriff aktivieren | Service, Werk |
-| `51/115` | Konfiguration | Info |
+| [`51/115`](ENUMS#auswahl-51-115) | Konfiguration | Info |
 | `51/116` | AEW Evo Message ID of the room temperature sensor | Werk |
 | `51/117` | AEW Evo Message ID of the humidity sensor | Werk |
 | `51/118` | AEW Evo Actual room humidity | Werk |
@@ -1115,19 +1119,20 @@ Datenpunkte und werden übersprungen.
 | `52/110` | TerraWIN Actual heat circuit reflux temperature | Werk |
 | `52/111` | TerraWIN Actual heat circuit mixer position | Werk |
 | `52/112` | TerraWIN Actual value of the heat circuit pump | Werk |
-| `52/113` | TerraWIN Heat Circuit Use Excess Energy | Werk |
+| [`52/113`](ENUMS#auswahl-52-113) | TerraWIN Heat Circuit Use Excess Energy | Werk |
 | `52/114` | TerraWIN Excess energy target cool temp | Werk |
 | `58/28` | Heizkurve Niveau | Service |
 | `58/29` | Heizkurve Neigung | Service |
 | `58/48` | Heizkreispumpe | Info |
 | `58/49` | Mischer | Info |
-| `58/70` | Solar | Service |
-| `58/83` | Motor Mischventil | Service |
+| [`58/70`](ENUMS#auswahl-58-70) | Solar | Service |
+| [`58/83`](ENUMS#auswahl-58-83) | Motor Mischventil | Service |
 | `58/84` | Mischerlaufzeit | Service |
 | `58/87` | T-Start | Service |
 | `58/89` | WW-Temperatur Maximalwert | Service |
 
-### fctType 15 – Umschaltung
+### Umschaltung (fctType 15)
+{: #funktion-15}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1138,38 +1143,39 @@ Datenpunkte und werden übersprungen.
 | `0/17` | Puffertemperatur mitte | Info |
 | `1/8` | Rücklauftemperatur Sollwert | Info |
 | `1/102` | Rücklaufhochhaltung | Info |
-| `2/2` | Aktive Aktoren | Info |
-| `2/9` | Betriebsart | Info |
-| `3/50` | Betriebswahl | Info |
+| [`2/2`](ENUMS#auswahl-2-2) | Aktive Aktoren | Info |
+| [`2/9`](ENUMS#auswahl-2-9) | Betriebsart | Info |
+| [`3/50`](ENUMS#auswahl-3-50) | Betriebswahl | Info |
 | `4/92` | Softwareversion | Service |
 | `4/93` | Hardwareversion | Service |
-| `7/12` | Drehzahlregelung | Service |
+| [`7/12`](ENUMS#auswahl-7-12) | Drehzahlregelung | Service |
 | `9/32` | Minimalwert | Service |
 | `10/31` | Maximalwert | Service |
-| `20/0` | Automatikkessel | Service |
-| `20/1` | Festbrennstoff | Service |
-| `20/2` | Pufferspeicher | Service |
-| `20/3` | Modulfunktionen | Service |
-| `20/5` | Fühleranschluss Y3 | Service |
-| `20/6` | Antrieb | Service |
+| [`20/0`](ENUMS#auswahl-20-0) | Automatikkessel | Service |
+| [`20/1`](ENUMS#auswahl-20-1) | Festbrennstoff | Service |
+| [`20/2`](ENUMS#auswahl-20-2) | Pufferspeicher | Service |
+| [`20/3`](ENUMS#auswahl-20-3) | Modulfunktionen | Service |
+| [`20/5`](ENUMS#auswahl-20-5) | Fühleranschluss Y3 | Service |
+| [`20/6`](ENUMS#auswahl-20-6) | Antrieb | Service |
 | `20/7` | Umschaltsperrzeit | Service |
-| `20/8` | Funktion aktivieren | Service |
+| [`20/8`](ENUMS#auswahl-20-8) | Funktion aktivieren | Service |
 | `20/9` | Zeitverzögerung | Service |
 | `20/10` | Minimalwert | Service |
 | `20/11` | Offset WE-Sollwert | Service |
 | `20/14` | min. Drehzahl | Service |
-| `20/15` | Betriebswahl | Betreiber |
+| [`20/15`](ENUMS#auswahl-20-15) | Betriebswahl | Betreiber |
 | `20/16` | Maximalwert | Service |
 | `20/17` | Sollwert | Service |
 | `20/22` | max. Drehzahl | Service |
-| `20/124` | Rücklaufhochhaltung | Service |
+| [`20/124`](ENUMS#auswahl-20-124) | Rücklaufhochhaltung | Service |
 | `22/75` | Puffertransferpumpe | Info |
 | `22/76` | Umschaltventil | Info |
 | `23/87` | Puffer-Beladegrad | Info |
 | `43/101` | Volumenstrom | Info |
-| `43/106` | Volumenstromsensor | Service |
+| [`43/106`](ENUMS#auswahl-43-106) | Volumenstromsensor | Service |
 
-### fctType 16 – Puffer (B-PLMi)
+### Puffer (B-PLMi) (fctType 16)
+{: #funktion-16}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1181,35 +1187,36 @@ Datenpunkte und werden übersprungen.
 | `1/22` | WE-Pumpe | Info |
 | `1/100` | Brenner | Info |
 | `1/102` | Rücklaufhochhaltung | Info |
-| `2/2` | Aktive Aktoren | Info |
-| `2/9` | Betriebsart | Info |
-| `3/50` | Betriebswahl | Info |
+| [`2/2`](ENUMS#auswahl-2-2) | Aktive Aktoren | Info |
+| [`2/9`](ENUMS#auswahl-2-9) | Betriebsart | Info |
+| [`3/50`](ENUMS#auswahl-3-50) | Betriebswahl | Info |
 | `4/82` | Zeitprogramm | Betreiber |
 | `4/92` | Softwareversion | Service |
 | `4/93` | Hardwareversion | Service |
 | `5/1` | WW-Überhöhung | Service |
 | `6/4` | Überhöhung | Service |
-| `7/12` | Drehzahlregelung | Service |
+| [`7/12`](ENUMS#auswahl-7-12) | Drehzahlregelung | Service |
 | `9/0` | Nachlaufzeit | Service |
 | `9/32` | Minimalwert | Service |
 | `9/35` | Hysterese | Service |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Service |
 | `10/31` | Maximalwert | Service |
-| `20/4` | Modulfunktionen | Service |
+| [`20/4`](ENUMS#auswahl-20-4) | Modulfunktionen | Service |
 | `20/14` | min. Drehzahl | Service |
-| `20/15` | Betriebswahl | Betreiber |
+| [`20/15`](ENUMS#auswahl-20-15) | Betriebswahl | Betreiber |
 | `20/22` | max. Drehzahl | Service |
 | `20/28` | Minimale Laufzeit | Service |
 | `20/29` | Sollwert für Laufzeitoptimierung | Service |
-| `20/124` | Rücklaufhochhaltung | Service |
+| [`20/124`](ENUMS#auswahl-20-124) | Rücklaufhochhaltung | Service |
 | `21/64` | Puffertemperatur TPT | Info |
 | `21/65` | Puffertemperatur TPE | Info |
 | `21/66` | Puffertemperatur TPA | Info |
 | `22/75` | Puffertransferpumpe | Info |
 | `43/101` | Volumenstrom | Info |
-| `43/106` | Volumenstromsensor | Service |
+| [`43/106`](ENUMS#auswahl-43-106) | Volumenstromsensor | Service |
 
-### fctType 20 – ZSP Pumpen-/Relaismodul
+### ZSP Pumpen-/Relaismodul (fctType 20)
+{: #funktion-20}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1219,29 +1226,30 @@ Datenpunkte und werden übersprungen.
 | `1/7` | Kesseltemperatur Soll | Info |
 | `4/92` | Softwareversion | Service |
 | `4/93` | Hardwareversion | Service |
-| `7/12` | Drehzahlregelung | Betreiber |
+| [`7/12`](ENUMS#auswahl-7-12) | Drehzahlregelung | Betreiber |
 | `9/35` | Hysterese | Betreiber |
 | `9/37` | Sollwert-Offset | Betreiber |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Betreiber |
 | `11/8` | Zuordnung zu WEZ | Betreiber |
-| `11/76` | Kaskadenfunktion | Service |
+| [`11/76`](ENUMS#auswahl-11-76) | Kaskadenfunktion | Service |
 | `20/14` | min. Drehzahl | Betreiber |
-| `20/18` | Pumpensteuerung | Betreiber |
+| [`20/18`](ENUMS#auswahl-20-18) | Pumpensteuerung | Betreiber |
 | `20/22` | max. Drehzahl | Betreiber |
 | `20/23` | Digital-Sollwert WWK | Betreiber |
-| `22/31` | Aktorentest Relais | Info |
+| [`22/31`](ENUMS#auswahl-22-31) | Aktorentest Relais | Info |
 | `22/32` | Aktorentest Drehzahl | Info |
-| `29/0` | Summenstörmeldung | Service |
-| `29/1` | Pumpensteuerung | Service |
-| `29/2` | Ext. Wärmeanforderung | Service |
-| `29/3` | Relaisfunktion | Betreiber |
-| `29/21` | Eingang E1 | Betreiber |
-| `29/30` | Summenstörmeldung Alarm | Betreiber |
-| `29/31` | Summenstörmeldung Fehler | Betreiber |
-| `29/32` | Summenstörmeldung Info | Betreiber |
-| `63/1` | Steuersignal invertiert | Betreiber |
+| [`29/0`](ENUMS#auswahl-29-0) | Summenstörmeldung | Service |
+| [`29/1`](ENUMS#auswahl-29-1) | Pumpensteuerung | Service |
+| [`29/2`](ENUMS#auswahl-29-2) | Ext. Wärmeanforderung | Service |
+| [`29/3`](ENUMS#auswahl-29-3) | Relaisfunktion | Betreiber |
+| [`29/21`](ENUMS#auswahl-29-21) | Eingang E1 | Betreiber |
+| [`29/30`](ENUMS#auswahl-29-30) | Summenstörmeldung Alarm | Betreiber |
+| [`29/31`](ENUMS#auswahl-29-31) | Summenstörmeldung Fehler | Betreiber |
+| [`29/32`](ENUMS#auswahl-29-32) | Summenstörmeldung Info | Betreiber |
+| [`63/1`](ENUMS#auswahl-63-1) | Steuersignal invertiert | Betreiber |
 
-### fctType 21 – Puffer
+### Puffer (fctType 21)
+{: #funktion-21}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1256,36 +1264,37 @@ Datenpunkte und werden übersprungen.
 | `4/93` | Hardwareversion | Info |
 | `9/35` | Hysterese | Service |
 | `12/42` | Startverzögerung Automatikkessel | Betreiber |
-| `20/3` | Modulfunktionen | Service |
+| [`20/3`](ENUMS#auswahl-20-3) | Modulfunktionen | Service |
 | `20/7` | Umschaltsperrzeit | Service |
 | `20/10` | Minimalwert | Service |
 | `20/11` | Offset WE-Sollwert | Service |
-| `20/15` | Betriebswahl | Betreiber |
+| [`20/15`](ENUMS#auswahl-20-15) | Betriebswahl | Betreiber |
 | `20/16` | Maximalwert | Service |
 | `21/64` | Puffertemperatur TPT | Info |
 | `23/87` | Puffer-Beladegrad | Info |
 | `39/112` | MAC-Adresse | Info |
 | `51/81` | Hysterese Kühlen Ein | Service |
 | `58/118` | Zustand Wärmepuffer | Service |
-| `58/121` | Pufferfühler oben | Service |
-| `58/122` | Pufferfühler mitte | Service |
-| `58/123` | Pufferfühler unten | Service |
+| [`58/121`](ENUMS#auswahl-58-121) | Pufferfühler oben | Service |
+| [`58/122`](ENUMS#auswahl-58-122) | Pufferfühler mitte | Service |
+| [`58/123`](ENUMS#auswahl-58-123) | Pufferfühler unten | Service |
 | `59/16` | Umschaltung Wärmeerzeuger | Service |
 | `59/26` | Restlaufzeit | Betreiber |
-| `59/28` | Abbrechen | Betreiber |
-| `59/32` | Puffertransferpumpe | Service |
+| [`59/28`](ENUMS#auswahl-59-28) | Abbrechen | Betreiber |
+| [`59/32`](ENUMS#auswahl-59-32) | Puffertransferpumpe | Service |
 | `59/36` | Kälte-Puffertemperatur oben | Info |
 | `59/37` | Kälte-Puffertemperatur unten | Info |
 | `59/75` | Kühlventil vor Pufferspeicher | Service |
 | `59/76` | Kühlventil nach Pufferspeicher | Service |
 | `60/11` | Zustand Rücklauf Umschalter | Service |
 | `60/13` | Dauer Rücklauf Umschalter | Service |
-| `63/4` | Umschaltventil | Service |
-| `63/5` | Kühlventil vor Pufferspeicher invertiert | Service |
-| `63/6` | Kühlventil nach Pufferspeicher invertiert | Service |
-| `63/9` | Rücklauf Umschalter invertiert | Service |
+| [`63/4`](ENUMS#auswahl-63-4) | Umschaltventil | Service |
+| [`63/5`](ENUMS#auswahl-63-5) | Kühlventil vor Pufferspeicher invertiert | Service |
+| [`63/6`](ENUMS#auswahl-63-6) | Kühlventil nach Pufferspeicher invertiert | Service |
+| [`63/9`](ENUMS#auswahl-63-9) | Rücklauf Umschalter invertiert | Service |
 
-### fctType 24 – Pumpe Wärmeerzeuger / Schichtladung
+### Pumpe Wärmeerzeuger / Schichtladung (fctType 24)
+{: #funktion-24}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1296,7 +1305,7 @@ Datenpunkte und werden übersprungen.
 | `4/92` | Softwareversion | Info |
 | `4/93` | Hardwareversion | Info |
 | `9/32` | Minimalwert | Service |
-| `20/8` | Funktion aktivieren | Service |
+| [`20/8`](ENUMS#auswahl-20-8) | Funktion aktivieren | Service |
 | `20/14` | min. Drehzahl | Service |
 | `20/17` | Sollwert | Service |
 | `20/22` | max. Drehzahl | Service |
@@ -1304,14 +1313,15 @@ Datenpunkte und werden übersprungen.
 | `46/90` | Rücklauftemperatur | Service |
 | `58/12` | Pumpe Wärmeerzeuger | Service |
 | `58/115` | Mischer | Service |
-| `59/17` | Betriebsphase | Info |
+| [`59/17`](ENUMS#auswahl-59-17) | Betriebsphase | Info |
 | `59/21` | Ausbrand Dauer | Service |
-| `59/23` | Rücklaufhochhaltung | Service |
+| [`59/23`](ENUMS#auswahl-59-23) | Rücklaufhochhaltung | Service |
 | `59/58` | Maximalwert | Service |
 | `60/20` | Minimale Laufzeit auto. Zusatzkessel | Service |
-| `63/2` | Mischer | Service |
+| [`63/2`](ENUMS#auswahl-63-2) | Mischer | Service |
 
-### fctType 25 – Kessel (PuroWIN)
+### Kessel (PuroWIN) (fctType 25)
+{: #funktion-25}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1320,7 +1330,7 @@ Datenpunkte und werden übersprungen.
 | `0/11` | Abgastemperatur | Info |
 | `0/42` | O2 Signal | Service |
 | `0/45` | Brennkammertemperatur | Info, Service |
-| `2/1` | Betriebsphase | Info, Service |
+| [`2/1`](ENUMS#auswahl-2-1) | Betriebsphase | Info, Service |
 | `2/80` | Anzahl der Brennerstarts | Info |
 | `2/81` | Betriebsstunden | Info |
 | `4/92` | Softwareversion | Info |
@@ -1328,7 +1338,7 @@ Datenpunkte und werden übersprungen.
 | `9/20` | Handbetrieb Solltemperatur | Werk |
 | `9/21` | Hysterese Brenner EIN | Service, Werk |
 | `9/57` | Solltemperatur ext. Wärmeanforderung | Service, Werk |
-| `9/75` | Betriebswahl | Betreiber |
+| [`9/75`](ENUMS#auswahl-9-75) | Betriebswahl | Betreiber |
 | `9/90` | Kaminkehrer | Betreiber |
 | `10/110` | Kaminkehrer Leistung | Betreiber |
 | `11/27` | WEZ-Nummer | Service |
@@ -1337,20 +1347,20 @@ Datenpunkte und werden übersprungen.
 | `12/106` | Minimale Abgastemperatur | Service, Werk |
 | `14/10` | Zuführung mit Freigabezeit Ende | Betreiber, Werk |
 | `14/11` | Zuführung mit Freigabezeit Beginn | Betreiber, Werk |
-| `14/19` | Betriebsart Zuführung | Betreiber, Werk |
+| [`14/19`](ENUMS#auswahl-14-19) | Betriebsart Zuführung | Betreiber, Werk |
 | `14/20` | Zuführung mit Startzeit | Betreiber, Werk |
 | `14/75` | Korrektur Reinigungsintervall | Betreiber |
 | `20/96` | Handbetrieb Soll-Leistung | Service |
 | `20/97` | Hysterese TK-Soll Ausschalten (nach oben) | Werk |
 | `20/98` | Soll-Leistung min. | Werk |
 | `20/99` | Soll-Leistung max. | Werk |
-| `20/106` | Analog-Sollwert | Werk |
+| [`20/106`](ENUMS#auswahl-20-106) | Analog-Sollwert | Werk |
 | `23/88` | Saugzuggebläse Soll-Drehzahl | Service |
 | `23/89` | Saugzuggebläse Ist-Drehzahl | Service |
 | `23/90` | Position Primär-LK | Service |
 | `23/91` | Position Sekundär-LK | Service |
-| `23/94` | Endschalter Primärluftklappe | Service |
-| `23/95` | Endschalter Sekundärluftklappe | Service |
+| [`23/94`](ENUMS#auswahl-23-94) | Endschalter Primärluftklappe | Service |
+| [`23/95`](ENUMS#auswahl-23-95) | Endschalter Sekundärluftklappe | Service |
 | `23/98` | O2 Heizstrom | Service |
 | `37/0` | Soll-Temperatur Kaminkehrer | Werk |
 | `37/4` | Handbetrieb max. Soll-Temperatur | Werk |
@@ -1391,7 +1401,7 @@ Datenpunkte und werden übersprungen.
 | `37/40` | Offset TK-EnergyHold | Werk |
 | `37/41` | EnergyHold Hysterese | Werk |
 | `37/42` | Offset TK-EnergyHold bei Mindestlaufzeit Brenner | Werk |
-| `37/44` | Pufferladung | Service |
+| [`37/44`](ENUMS#auswahl-37-44) | Pufferladung | Service |
 | `37/45` | EnergyHold Offset für TK_Soll | Werk |
 | `37/46` | Sollwert für Error 3980 | Werk |
 | `37/48` | Thermocontroltemperatur Primärzündung o.k. | Werk |
@@ -1551,7 +1561,7 @@ Datenpunkte und werden übersprungen.
 | `38/86` | Maximale Laufzeit Primärausbrand Brenner voll | Werk |
 | `38/87` | Ascheschieber Nachlaufzeit Endlage offen | Werk |
 | `38/88` | Minimale Laufzeit Sekundärausbrand | Werk |
-| `38/89` | Saugturbine ohne / mit Frequenzumrichter | Service, Werk |
+| [`38/89`](ENUMS#auswahl-38-89) | Saugturbine ohne / mit Frequenzumrichter | Service, Werk |
 | `38/90` | Gebläsedrehzahl Sekundärausbrand bei O2 zu gering | Werk |
 | `38/91` | Zeit bis Stiring Reinigungsausbrand | Werk |
 | `38/92` | Verzögerung Überfüllung RAS | Werk |
@@ -1586,18 +1596,18 @@ Datenpunkte und werden übersprungen.
 | `38/123` | Pause Brennstoffdosierung | Werk |
 | `38/124` | Laufzeit bis Pause Saugzuführung | Werk |
 | `38/125` | Anzahl Saugzyklen | Service |
-| `38/126` | Gewählter Brennstoff | Betreiber |
-| `38/127` | Aktueller Brennstoff | Betreiber |
+| [`38/126`](ENUMS#auswahl-38-126) | Gewählter Brennstoff | Betreiber |
+| [`38/127`](ENUMS#auswahl-38-127) | Aktueller Brennstoff | Betreiber |
 | `39/3` | Primärluftmenge | Service |
 | `39/23` | Saugzuggebläse Soll-Drehzahl | Service |
-| `39/57` | Aschetonne entleeren | Betreiber |
+| [`39/57`](ENUMS#auswahl-39-57) | Aschetonne entleeren | Betreiber |
 | `39/61` | Gerätetyp | Info |
 | `39/66` | Interner Fehler | Service |
 | `39/82` | Softwareversion EWM | Service |
-| `39/90` | Brenner sperren | Service |
-| `39/94` | Reinigung bestätigen | Betreiber |
-| `39/95` | Brennstoffzuführung anfordern | Betreiber |
-| `39/100` | Wartung | Service |
+| [`39/90`](ENUMS#auswahl-39-90) | Brenner sperren | Service |
+| [`39/94`](ENUMS#auswahl-39-94) | Reinigung bestätigen | Betreiber |
+| [`39/95`](ENUMS#auswahl-39-95) | Brennstoffzuführung anfordern | Betreiber |
+| [`39/100`](ENUMS#auswahl-39-100) | Wartung | Service |
 | `40/0` | RAS-Steigschnecke Mindeststrom relativ | Werk |
 | `40/1` | RAS-Steigschnecke Spitzenststrom relativ | Werk |
 | `40/2` | RAS-Steigschnecke Maximale Frequenz | Werk |
@@ -1626,7 +1636,7 @@ Datenpunkte und werden übersprungen.
 | `40/25` | Betriebsstunden bis Reinigung Aschetonne 1 | Werk |
 | `40/26` | Betriebsstunden bis Hauptreinigung | Werk |
 | `40/27` | Betriebsstunden bis Wartung | Werk |
-| `40/28` | Wartung Aus/Ein | Service, Werk |
+| [`40/28`](ENUMS#auswahl-40-28) | Wartung Aus/Ein | Service, Werk |
 | `40/29` | Korrekturfaktor Stokerschnecke | Service, Werk |
 | `40/30` | Korrekturfaktor RAS-Direktschnecke | Service, Werk |
 | `40/31` | Korrekturfaktor RAS-Steigschnecke | Service, Werk |
@@ -1662,27 +1672,28 @@ Datenpunkte und werden übersprungen.
 | `40/69` | Ascheaustragung mit Freigabezeit Beginn | Betreiber |
 | `40/70` | Ascheaustragung mit Freigabezeit Ende | Betreiber |
 | `40/101` | Ventil Abgas-Rezirkulation | Service |
-| `40/105` | Abgas-Rezirkulation | Service |
-| `42/21` | Sensor Pelletförderung | Service |
-| `43/34` | Sonde 1 | Betreiber |
-| `43/35` | Sonde 2 | Betreiber |
-| `43/36` | Sonde 3 | Betreiber |
-| `43/37` | Sonde 4 | Betreiber |
-| `43/38` | Sonde 5 | Betreiber |
-| `43/39` | Sonde 6 | Betreiber |
-| `43/40` | Sonde 7 | Betreiber |
-| `43/41` | Sonde 8 | Betreiber |
+| [`40/105`](ENUMS#auswahl-40-105) | Abgas-Rezirkulation | Service |
+| [`42/21`](ENUMS#auswahl-42-21) | Sensor Pelletförderung | Service |
+| [`43/34`](ENUMS#auswahl-43-34) | Sonde 1 | Betreiber |
+| [`43/35`](ENUMS#auswahl-43-35) | Sonde 2 | Betreiber |
+| [`43/36`](ENUMS#auswahl-43-36) | Sonde 3 | Betreiber |
+| [`43/37`](ENUMS#auswahl-43-37) | Sonde 4 | Betreiber |
+| [`43/38`](ENUMS#auswahl-43-38) | Sonde 5 | Betreiber |
+| [`43/39`](ENUMS#auswahl-43-39) | Sonde 6 | Betreiber |
+| [`43/40`](ENUMS#auswahl-43-40) | Sonde 7 | Betreiber |
+| [`43/41`](ENUMS#auswahl-43-41) | Sonde 8 | Betreiber |
 | `43/79` | Sonden zurücksetzen | Betreiber |
 | `376` | – | Werk |
 
-### fctType 26 – Hybridmanager
+### Hybridmanager (fctType 26)
+{: #funktion-26}
 
 | OID | Name | Ebene |
 |---|---|---|
 | `4/92` | Softwareversion | Info |
 | `4/93` | Hardwareversion | Info |
 | `39/66` | Interner Fehler | Service |
-| `50/5` | Betriebswahl | Betreiber |
+| [`50/5`](ENUMS#auswahl-50-5) | Betriebswahl | Betreiber |
 | `50/43` | Puffertemperatur | Info |
 | `51/35` | Sollwert Spreizung | Service, Werk |
 | `51/84` | Hysterese Umschaltventil bei EnergyHold | Werk |
@@ -1724,7 +1735,7 @@ Datenpunkte und werden übersprungen.
 | `54/30` | Regler Volumenstrom Nachstellzeit | Werk |
 | `54/31` | Verzögerungszeit Bivalenz Heizung | Betreiber, Werk |
 | `54/32` | Verzögerungszeit Bivalenz WW | Betreiber, Werk |
-| `54/33` | Notbetrieb | Betreiber, Werk |
+| [`54/33`](ENUMS#auswahl-54-33) | Notbetrieb | Betreiber, Werk |
 | `54/34` | Nachlaufzeit Pumpe | Werk |
 | `54/35` | Verzögerungszeit WP nicht verfügbar für Heizung | Werk |
 | `54/37` | Hysterese Bivalenz | Service, Werk |
@@ -1732,19 +1743,20 @@ Datenpunkte und werden übersprungen.
 | `54/39` | Hysterse Minimale Kesseltemperatur Pelletskesssel | Werk |
 | `54/40` | Laufzeit Umschaltventil | Werk |
 | `54/41` | Bivalenztemperatur WW | Betreiber, Werk |
-| `54/43` | SG Ready | Betreiber, Werk |
-| `54/45` | Hybrid-Assistent | Betreiber, Werk |
+| [`54/43`](ENUMS#auswahl-54-43) | SG Ready | Betreiber, Werk |
+| [`54/45`](ENUMS#auswahl-54-45) | Hybrid-Assistent | Betreiber, Werk |
 | `54/46` | Helligkeit Hybrid-Assistent | Betreiber, Werk |
-| `54/49` | SG Ready Status | Info |
-| `54/50` | Ladeventil | Service, Werk |
-| `54/51` | Pufferspeicher | Service, Werk |
+| [`54/49`](ENUMS#auswahl-54-49) | SG Ready Status | Info |
+| [`54/50`](ENUMS#auswahl-54-50) | Ladeventil | Service, Werk |
+| [`54/51`](ENUMS#auswahl-54-51) | Pufferspeicher | Service, Werk |
 | `54/52` | EnergyHold WW mit Boilerladeventil | Werk |
 | `54/53` | Offset Sollwert Warmwasser | Werk |
 | `54/54` | Hysterse Offset Sollwert Warmwasser | Werk |
 | `54/55` | Laufzeit Boilerladeventil | Werk |
 | `54/56` | EnergyHold BioWIN Status bei Frostschutz 2. WEZ | Werk |
 
-### fctType 27 – Wärmepumpe
+### Wärmepumpe (fctType 27)
+{: #funktion-27}
 
 | OID | Name | Ebene |
 |---|---|---|
@@ -1757,31 +1769,31 @@ Datenpunkte und werden übersprungen.
 | `12/38` | Gerätetyp | Info |
 | `20/14` | min. Drehzahl | Service |
 | `20/22` | max. Drehzahl | Service |
-| `29/30` | Summenstörmeldung Alarm | Service |
-| `29/31` | Summenstörmeldung Fehler | Service |
-| `29/32` | Summenstörmeldung Info | Service |
+| [`29/30`](ENUMS#auswahl-29-30) | Summenstörmeldung Alarm | Service |
+| [`29/31`](ENUMS#auswahl-29-31) | Summenstörmeldung Fehler | Service |
+| [`29/32`](ENUMS#auswahl-29-32) | Summenstörmeldung Info | Service |
 | `39/66` | Interner Fehler | Service |
 | `39/112` | MAC-Adresse | Info |
-| `50/11` | Silentmode | Betreiber |
+| [`50/11`](ENUMS#auswahl-50-11) | Silentmode | Betreiber |
 | `50/14` | Zeitprogramm Silentmode | Betreiber |
-| `50/22` | Externe Anforderung | Service |
+| [`50/22`](ENUMS#auswahl-50-22) | Externe Anforderung | Service |
 | `50/28` | Solltemperatur ext. Kühlanforderung | Service |
 | `50/31` | Silentmode Faktor | Betreiber |
 | `50/39` | Lüftersolldrehzahl A | Service |
 | `50/41` | Verdichter Istdrehzahl | Service |
 | `50/42` | Lüftersolldrehzahl B | Service |
-| `50/68` | Betriebswahl | Betreiber |
-| `50/70` | Betriebsphase | Service |
+| [`50/68`](ENUMS#auswahl-50-68) | Betriebswahl | Betreiber |
+| [`50/70`](ENUMS#auswahl-50-70) | Betriebsphase | Service |
 | `50/71` | Heizgrenze aktiv | Service |
 | `50/72` | Kühlgrenze aktiv | Service |
-| `50/73` | Kondensationswächter | Service |
+| [`50/73`](ENUMS#auswahl-50-73) | Kondensationswächter | Service |
 | `50/88` | Software Wärmepumpe | Service |
 | `51/21` | Leistung Heizen | Service |
 | `51/22` | Leistung Kühlen | Service |
 | `51/64` | Hysterese Aus | Service |
 | `51/65` | Hysterese Ein | Service |
 | `51/70` | Pausenzeit Wärmepumpe | Service |
-| `51/71` | Pausenzeit abbrechen | Service |
+| [`51/71`](ENUMS#auswahl-51-71) | Pausenzeit abbrechen | Service |
 | `51/80` | Hysterese Kühlen Aus | Service |
 | `51/81` | Hysterese Kühlen Ein | Service |
 | `52/12` | Aussentemperatur Wärmepumpe | Service |
@@ -1801,20 +1813,20 @@ Datenpunkte und werden übersprungen.
 | `52/82` | Energiezähler PV-Überschuss Wirkleistung | Info |
 | `52/83` | Energiezähler PV-Überschuss Gesamtenergie | Info |
 | `52/121` | Vorlauftemperatur Soll | Info |
-| `54/21` | Zustand Bivalenz | Service |
+| [`54/21`](ENUMS#auswahl-54-21) | Zustand Bivalenz | Service |
 | `54/27` | Untere Einsatzgrenze Wärmepumpe | Betreiber |
 | `54/28` | Bivalenztemperatur Heizung | Betreiber |
 | `54/31` | Verzögerungszeit Bivalenz Heizung | Betreiber |
 | `54/32` | Verzögerungszeit Bivalenz WW | Betreiber |
 | `54/37` | Hysterese Bivalenz | Service |
 | `54/41` | Bivalenztemperatur WW | Betreiber |
-| `54/43` | SG Ready | Betreiber |
+| [`54/43`](ENUMS#auswahl-54-43) | SG Ready | Betreiber |
 | `56/5` | Aktuelle Stufe E-Heizung | Info |
-| `56/6` | Betriebsphase | Info |
+| [`56/6`](ENUMS#auswahl-56-6) | Betriebsphase | Info |
 | `56/29` | Betriebsstunden | Info |
-| `58/5` | Pumpensteuerung | Service |
+| [`58/5`](ENUMS#auswahl-58-5) | Pumpensteuerung | Service |
 | `58/12` | Pumpe Wärmeerzeuger | Service |
-| `59/7` | Anlagenkonfiguration | Service |
+| [`59/7`](ENUMS#auswahl-59-7) | Anlagenkonfiguration | Service |
 | `59/45` | Temperatur Lastausgleich | Info |
 | `59/71` | Anzahl Starts | Info |
 | `59/72` | Anzahl Stufen E-Heizung | Service |
@@ -1822,12 +1834,12 @@ Datenpunkte und werden übersprungen.
 | `59/92` | Verzögerungszeit PV-Überschuss Heizkreis | Betreiber |
 | `59/93` | Verzögerungszeit PV-Überschuss Warmwasser | Betreiber |
 | `59/95` | Zeitprogramm Freigabezeit Energy Pilot | Betreiber |
-| `59/99` | Betriebswahl | Betreiber |
+| [`59/99`](ENUMS#auswahl-59-99) | Betriebswahl | Betreiber |
 | `59/111` | PV-Überschuss für WW-Ladung | Betreiber |
-| `60/5` | Energy Pilot aktivieren | Service |
+| [`60/5`](ENUMS#auswahl-60-5) | Energy Pilot aktivieren | Service |
 | `60/8` | Pausenzeit nach Heizen / Kühlen | Service |
 | `60/9` | Ventil Inneneinheit | Service |
 | `60/18` | Wärmemenge Heizen | Info |
 | `60/19` | Energiemenge Kühlen | Info |
-| `63/7` | Ventil Deckenkühlung invertiert | Service |
-| `63/8` | Ventil Inneneinheit invertiert | Service |
+| [`63/7`](ENUMS#auswahl-63-7) | Ventil Deckenkühlung invertiert | Service |
+| [`63/8`](ENUMS#auswahl-63-8) | Ventil Inneneinheit invertiert | Service |

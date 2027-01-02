@@ -1,0 +1,13 @@
+# Boards auf der Installationsseite der LON-Bridge. Kennung und Name stehen so in `boards.def` der Firmware.
+unterstuetzt:
+  - kennung: devkit
+    name: ESP32-Board (DevKitC)
+    chip: ESP32
+    de: {text: "RS-485-Baustein und Zeitabschaltung selbst verdrahten", ziel: "bridge#esp32-board", link: Schaltung}
+    en: {name: ESP32 board (DevKitC), text: "Wire the RS-485 module and the timeout circuit yourself", ziel: "bridge#esp32-board", link: Circuit}
+  - kennung: core2
+    name: M5Stack Core2
+    chip: ESP32
+    de: {stand: Nur zum Ausprobieren, text: "Ohne Zeitabschaltung, deshalb nicht für den Dauerbetrieb. Ohne Umbau des COMMU-Moduls kommen keine Werte an", ziel: "bridge#m5stack-core2", link: Umbau}
+    en: {stand: Only for trying out, text: "No timeout circuit, so not for permanent use. Without converting the COMMU module, no values arrive", ziel: "bridge#m5stack-core2", link: Conversion}
+andere_chips: [ESP32-S2, ESP32-S3, ESP32-C3, ESP32-C6]

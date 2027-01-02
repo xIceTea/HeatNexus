@@ -1,0 +1,20 @@
+{% comment %}Welche Boards die Firmware kennt und welche Chips nicht gehen, aus `_data/lon_boards.yml`.{% endcomment %}
+{% if page.sprache == 'en' %}
+  {% assign ja = 'Supported' %}{% assign nein = 'Not supported' %}{% assign grund = 'The firmware does not run on these chips.' %}
+{% else %}
+  {% assign ja = 'Unterstützt' %}{% assign nein = 'Nicht unterstützt' %}{% assign grund = 'Auf diesen Chips läuft die Firmware nicht.' %}
+{% endif %}
+{::nomarkdown}
+<ul class="boardliste">
+  {% for board in site.data.lon_boards.unterstuetzt %}{% assign eigen = board[page.sprache] %}
+  <li>
+    <div><strong>{{ eigen.name | default: board.name }}</strong>{% if eigen.stand %}<span class="board-stand">{{ eigen.stand }}</span>{% else %}<span class="board-stand gut">{{ ja }}</span>{% endif %}</div>
+    <p>Chip {{ board.chip }}. {{ eigen.text }}. <a href="{{ eigen.ziel }}">{{ eigen.link }}</a></p>
+  </li>
+  {% endfor %}
+  <li>
+    <div><strong>{{ site.data.lon_boards.andere_chips | join: ', ' }}</strong><span class="board-stand">{{ nein }}</span></div>
+    <p>{{ grund }}</p>
+  </li>
+</ul>
+{:/nomarkdown}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from copy import deepcopy
 import json
 from types import SimpleNamespace
@@ -172,6 +173,254 @@ async def test_die_zeile_verbindung_nennt_einen_eigenen_port(hass, hass_ws_clien
     steuerung = (await _lesen(hass, hass_ws_client))["steuerungen"][0]
 
     assert steuerung["kurz"]["verbindung"] == f"{HOST}:8181"
+
+
+async def test_eine_anlage_hinter_der_lon_bridge_ist_gekennzeichnet(hass, hass_ws_client):
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, VERBINDUNG_LON
+
+    eintrag = await _eintrag(hass, PLUS)
+    assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is False
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+
+    assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is True
+
+
+async def test_ueber_die_lon_bridge_fehlen_die_felder_zum_verstellen(hass, hass_ws_client):
+    """Eco und Comfort bleiben, solange ein anderer Eintrag sie braucht."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, DOMAIN, VERBINDUNG_LON
+
+    def kennungen(angaben: dict) -> set[str]:
+        return {
+            feld["kennung"] for feld in (*angaben["alle"], *angaben["steuerungen"][0]["felder"])
+        }
+
+    eintrag = await _eintrag(hass, PLUS)
+    verstellen = {"writable_advanced", "stoerung_zuruecksetzen", "eco_temperatur", "comfort_dauer"}
+    vorher = kennungen(await _lesen(hass, hass_ws_client))
+    assert verstellen <= vorher
+
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    danach = kennungen(await _lesen(hass, hass_ws_client))
+    assert not verstellen & danach
+    assert {"label", "abruf", "sprache"} <= danach
+
+    weiterer = MockConfigEntry(
+        domain=DOMAIN, version=2, data={"systems": [{"host": "192.0.2.77", "password": "x"}]}
+    )
+    weiterer.add_to_hass(hass)
+    gemischt = kennungen(await _lesen(hass, hass_ws_client))
+    assert "eco_temperatur" in gemischt and "writable_advanced" not in gemischt
+
+
+class _LonBridge:
+    """Leitung zu einer LON-Bridge; `antwort` ist ihr Zustand oder der Fehler."""
+
+    fassung = "0.1.0"
+    offen = 0
+
+    def __init__(self, *_) -> None:
+        type(self).offen += 1
+
+    async def zustand(self) -> dict:
+        if isinstance(self.antwort, dict):
+            return self.antwort
+        raise self.antwort("weg")
+
+    async def schliessen(self) -> None:
+        type(self).offen -= 1
+
+
+@pytest.fixture
+async def lon(hass, hass_ws_client, monkeypatch):
+    """Ein Eintrag mit LON-Bridge, der nicht geladen ist, und die Abfrage des Menüs."""
+    from custom_components.heatnexus import einstellungen_befehle
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, VERBINDUNG_LON
+
+    eintrag = await _eintrag(hass, PLUS)
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    bridge = type("Bridge", (_LonBridge,), {"antwort": {"sender": "on"}})
+    monkeypatch.setattr(einstellungen_befehle, "Bridge", bridge)
+    monkeypatch.setattr(einstellungen_befehle, "koordinator", lambda *_: None)
+    ws = await hass_ws_client(hass)
+
+    async def fragen() -> dict:
+        await ws.send_json_auto_id({"type": "heatnexus/lon_stand"})
+        return (await ws.receive_json())["result"]
+
+    return SimpleNamespace(eintrag=eintrag, bridge=bridge, fragen=fragen)
+
+
+async def test_lon_stand_nennt_gefundene_bridges(hass, lon, monkeypatch):
+    funde = [
+        {"context": {"unique_id": "heatnexus-lon-1a2b"}},
+        {"context": {"unique_id": "00:23:43:00:00:01"}},
+        {"context": {}},
+    ]
+    monkeypatch.setattr(
+        hass.config_entries.flow, "async_progress_by_handler", lambda *_, **__: funde
+    )
+    assert (await lon.fragen())["gefunden"] == ["heatnexus-lon-1a2b"]
+
+
+async def test_lon_stand_ohne_geladene_anlage(hass, lon, monkeypatch):
+    """Mit ausgeschaltetem Sender lädt die Anlage nicht; das Menü nennt den Grund dennoch."""
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus.client.lonbridge import Abgewiesen
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.exceptions import CannotConnect
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
+    da = {"erreichbar": True, "firmware": "0.1.0", "zustand": "nicht_verbunden"}
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    for antwort, stand in (
+        ({"sender": "off"}, {**da, "sender": "off"}),
+        # Eine Gerätesuche hält die Leitung länger besetzt, als das Menü wartet.
+        (TimeoutError, {**da, "sender": None}),
+        (CannotConnect, {"erreichbar": False}),
+        (Abgewiesen, {**da, "sender": "password"}),
+    ):
+        lon.bridge.antwort = antwort
+        assert (await lon.fragen())["bridges"] == {HOST: stand}
+
+    lon.bridge.antwort = {"sender": "on"}
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        hinweis_kennung("nicht_erreichbar", HOST, lon.eintrag.entry_id),
+        is_fixable=False,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="lon_keine_geraete",
+    )
+    assert (await lon.fragen())["bridges"] == {HOST: {**da, "sender": "no_devices"}}
+    # Eine liegen gebliebene Verbindung verdrängte die der Anlage.
+    assert lon.bridge.offen == 0
+
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+    lon.bridge.antwort = CannotConnect
+    beschaeftigt = {HOST: {"erreichbar": True, "zustand": "liest_ein"}}
+    assert (await lon.fragen())["bridges"] == beschaeftigt
+    # Auch ein offenes „Neu konfigurieren“ spricht gerade mit der Bridge, die Bitte um ein Passwort nicht.
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    for quelle, erwartet in (
+        ("reconfigure", beschaeftigt),
+        ("reauth", {HOST: {"erreichbar": False}}),
+    ):
+        ablauf = {"context": {"source": quelle, "entry_id": lon.eintrag.entry_id}}
+        monkeypatch.setattr(
+            hass.config_entries.flow,
+            "async_progress_by_handler",
+            lambda *_, ablauf=ablauf, **__: [ablauf],
+        )
+        assert (await lon.fragen())["bridges"] == erwartet
+
+
+async def test_lon_stand_fragt_keine_bridge_die_im_hintergrund_geladen_wird(hass, lon):
+    """Der Eintrag läuft mit seinen anderen Steuerungen; der Grund steht im Hinweis."""
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
+    async def verboten(self) -> dict:
+        raise AssertionError("Das Menü hat die Bridge gefragt")
+
+    lon.bridge.zustand = verboten
+    da = {"erreichbar": True, "zustand": "nicht_verbunden"}
+    assert (await lon.fragen())["bridges"] == {HOST: {"erreichbar": True, "zustand": "liest_ein"}}
+    for hinweis, stand in (
+        ("lon_sender_aus", {**da, "sender": "off"}),
+        ("lon_bus_still", {**da, "sender": "silent"}),
+        ("lon_keine_antwort", {"erreichbar": False}),
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            hinweis_kennung("nicht_erreichbar", HOST, lon.eintrag.entry_id),
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=hinweis,
+        )
+        assert (await lon.fragen())["bridges"] == {HOST: stand}
+    lon.eintrag.runtime_data = {**(lon.eintrag.runtime_data or {}), "abgewiesen": {HOST}}
+    assert (await lon.fragen())["bridges"] == {HOST: {**da, "sender": "password"}}
+
+
+async def test_lon_stand_nur_fuer_administratoren(
+    hass, lon, hass_ws_client, hass_read_only_access_token
+):
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": "heatnexus/lon_stand"})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_lon_stand_wenn_der_eintrag_waehrend_der_frage_laedt(hass, lon):
+    from homeassistant.config_entries import ConfigEntryState
+
+    async def laedt(self) -> dict:
+        lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+        return {"sender": "off"}
+
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    lon.bridge.zustand = laedt
+    assert (await lon.fragen())["bridges"] == {HOST: {"erreichbar": True, "zustand": "liest_ein"}}
+
+
+async def test_zwei_menues_fragen_die_bridge_gemeinsam(hass, lon, hass_ws_client):
+    from homeassistant.config_entries import ConfigEntryState
+
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    weiter, gefragt = asyncio.Event(), []
+
+    async def langsam(self) -> dict:
+        gefragt.append(self)
+        await weiter.wait()
+        return {"sender": "off"}
+
+    lon.bridge.zustand = langsam
+    zweites = await hass_ws_client(hass)
+    erstes = asyncio.create_task(lon.fragen())
+    await zweites.send_json_auto_id({"type": "heatnexus/lon_stand"})
+    await asyncio.sleep(0.05)
+    weiter.set()
+    antwort = (await zweites.receive_json())["result"]
+    assert (await erstes)["bridges"] == antwort["bridges"]
+    assert antwort["bridges"][HOST]["sender"] == "off"
+    assert len(gefragt) == 1
+
+
+async def test_lon_stand_einer_geladenen_anlage(hass, lon, monkeypatch):
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.heatnexus import einstellungen_befehle
+    from custom_components.heatnexus.const import DOMAIN
+
+    client = SimpleNamespace(bridge=lon.bridge(), steuerung_kennung=lambda: "k")
+    steuerung = SimpleNamespace(client=client, last_update_success=True)
+    monkeypatch.setattr(einstellungen_befehle, "koordinator", lambda *_: steuerung)
+    stand = {
+        "erreichbar": True,
+        "firmware": "0.1.0",
+        "sender": "on",
+        "zustand": "verbunden",
+        "neu": None,
+    }
+    assert (await lon.fragen())["bridges"] == {HOST: stand}
+
+    er.async_get(hass).async_get_or_create(
+        "update", DOMAIN, "k-firmware", suggested_object_id="bridge"
+    )
+    for zustand, neu in (("on", "0.2.0"), ("off", None)):
+        hass.states.async_set("update.bridge", zustand, {"latest_version": "0.2.0"})
+        assert (await lon.fragen())["bridges"] == {HOST: {**stand, "neu": neu}}
+    # Die Leitung der Anlage bleibt offen.
+    assert lon.bridge.offen == 1
 
 
 async def test_touch_nennt_je_profil_alter_und_tage(hass, hass_ws_client):

@@ -1033,9 +1033,11 @@ async def _oberflaechen_einrichten(
     else:
         await async_remove_dashboard(hass)
 
-    await _oberflaeche_anwenden(
-        hass, _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False), version
-    )
+    panel = _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False)
+    if panel and not version:
+        # Ohne Fassung bekäme das Panel einen anderen Namen, und offene Seiten würden es neu laden.
+        version = str((await async_get_integration(hass, DOMAIN)).version)
+    await _oberflaeche_anwenden(hass, panel, version)
 
 
 async def _oberflaeche_anwenden(hass: HomeAssistant, gewuenscht: bool, version: str = "") -> None:
