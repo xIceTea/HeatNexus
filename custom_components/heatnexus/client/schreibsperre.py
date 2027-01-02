@@ -5,7 +5,7 @@ Die Entität bleibt bestehen; ein Schreibversuch endet mit einer Meldung, die de
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from decimal import Decimal, InvalidOperation
 
 from .. import geraete
@@ -35,7 +35,7 @@ NACHTRAG_ANTEIL = Decimal("0.9")
 _KESSELKNOTEN = range(60, 70)
 
 
-def funktionen(struktur: list[str]):
+def funktionen(struktur: Iterable[str]) -> Iterator[tuple[str, str, int]]:
     """`(Knoten, fctId, fctType)` jeder Funktion im Abdruck aus `/1`."""
     for eintrag in struktur:
         teile = eintrag.split("/")
@@ -71,7 +71,7 @@ def funktionstyp(
     return gemeldet if gemeldet is not None else (erkannt or {}).get(praefix)
 
 
-def grund(gnmn: str | None, fct_type: int | None, kessel: int | None) -> str | None:
+def grund(gnmn: str, fct_type: int | None, kessel: int | None) -> str | None:
     """Der Übersetzungsschlüssel, mit dem ein Schreibversuch abgewiesen wird, sonst `None`.
 
     `kessel` ist `None`, solange HeatNexus den Aufbau der Anlage nicht kennt.

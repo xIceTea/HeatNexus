@@ -19,6 +19,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
+    EventStateChangedData,
     async_call_later,
     async_track_state_change_event,
     async_track_time_change,
@@ -203,6 +204,9 @@ def _verlauf_laden(roh: Any) -> dict[str, Any]:
 
 class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, BrandMixin):
     """Die Automatik eines Heizkreises."""
+
+    # Was die Automatik vorschlägt, solange sie nicht selbst schreibt.
+    empfehlung: dict[str, Any] | None
 
     def __init__(
         self,
@@ -597,7 +601,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._aufgabe(self.auswerten())
 
     @callback
-    def _ereignis(self, event: Event) -> None:
+    def _ereignis(self, event: Event[EventStateChangedData]) -> None:
         entity_id = event.data.get("entity_id")
         alt, neu = event.data.get("old_state"), event.data.get("new_state")
         veraendert = alt is None or neu is None or _messwert(alt) != _messwert(neu)
@@ -703,6 +707,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             rest = self._restzeit_jetzt(jetzt)
             frisch = (
                 self._abgerufen is not None
+                and self._uhr_offen is not None
                 and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
             )
             if rest is None or not frisch or self._ww_laedt():
@@ -785,8 +790,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return
         ueberholt = self._empfehlung_ueberholt(kandidat, takt and not lage.stumm)
         self._empfehlung_pruefen(jetzt, entscheidung, ueberholt, angenommen, bestaetigt)
-        offen = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
-        self._setzen(entscheidung.zustand, entscheidung.begruendung, offen)
+        vorhaben = self._offenes_vorhaben(kandidat, entscheidung, jetzt, bestaetigt)
+        self._setzen(entscheidung.zustand, entscheidung.begruendung, vorhaben)
 
     def _offenes_vorhaben(
         self,
@@ -1097,7 +1102,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _offenes_laden(self, z: dict[str, Any]) -> None:
         """Was auf einen Lauf wartet: Bestätigung, offene Empfehlung."""
         self._bestaetigt_offen = False
-        self.empfehlung: dict[str, Any] | None = _gueltige_empfehlung(z.get("empfehlung"))
+        self.empfehlung = _gueltige_empfehlung(z.get("empfehlung"))
         self.verworfen: dict[str, Any] = _gueltig_verworfen(z.get("verworfen"))
         self._soll_ersatz: tuple[float, float, datetime] | None = None
         # Ob die Steuerung `3/58` zu einer Vorgabe zählt; das zeigt die erste eigene mit Korrekturwert.
@@ -1512,7 +1517,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
     def _nur_ww_melden(self) -> None:
         """Steht der Kreis nach einem Versuch ohne Antwort auf nur Warmwasser, bleibt er nicht still aus."""
         kennung = hinweis_kennung("automatik_nur_ww", self.device_id)
-        lage = self.lage
+        if (lage := self.lage) is None:
+            return
         ungeklaert = self.gedaechtnis.saison != regel.NUR_WW and self.steller.nur_ww_ungeklaert(
             lage.betriebswahl, lage.betriebsart, self._abgerufen
         )
@@ -1704,11 +1710,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _andere_annahme_passt(self) -> bool:
         g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
-        if gezeigt is None or g.absenkung_soll is None or not g.absenkung_korrektur:
+        soll = g.absenkung_soll
+        if gezeigt is None or soll is None or not g.absenkung_korrektur:
             return False
 
         def passt_mit(korrektur: float) -> bool:
-            return abs(gezeigt - korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+            return abs(gezeigt - korrektur - soll) <= RAUMSOLL_TOLERANZ
 
         gilt = self._korrektur()
         return passt_mit(g.absenkung_korrektur - gilt) and not passt_mit(gilt)
@@ -1917,7 +1924,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
 
     def kwh(self, entity_id: str | None) -> float | None:
-        if (wert := self.zahl(entity_id)) is None:
+        if entity_id is None or (wert := self.zahl(entity_id)) is None:
             return None
         zustand = self.hass.states.get(entity_id)
         einheit = str(zustand.attributes.get("unit_of_measurement") or "") if zustand else ""
