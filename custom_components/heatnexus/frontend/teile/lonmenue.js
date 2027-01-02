@@ -58,8 +58,15 @@ function lageVon({ adresse, zustand: bekannt }, lon) {
   if (zustand === "verbunden") return SENDER.on;
   // Der Sender läuft, nur die Werte fehlen noch: Home Assistant versucht es von selbst wieder.
   if (stand || zustand === "liest_ein") return LIEST_EIN;
-  return lon ? WEG : FRAGT;
+  // Eine gerade geänderte Adresse hat noch niemand gefragt.
+  return lon && !lon.stand.bridges ? WEG : FRAGT;
 }
+
+/** Ob sich an der Lage von selbst nichts ändert; eine ausgebliebene oder halbe Antwort zählt nicht dazu. */
+const istRuhig = (steuerung, lon) => {
+  const stand = (lon.stand.bridges || {})[steuerung.adresse];
+  return Boolean(stand && stand.sender) && RUHIG.includes(lageVon(steuerung, lon));
+};
 
 const seiteVon = ({ adresse }) => `http://${adresse.includes(":") ? `[${adresse}]` : adresse}/`;
 
@@ -88,12 +95,13 @@ export const LonMenueMixin = (Basis) =>
       const stellen = () => {
         const stand = JSON.stringify(this._es.lon ? this._es.lon.stand : null);
         if (stand === gezeigt) return;
-        gezeigt = stand;
+        // Speichern ersetzt die Angaben der Steuerungen auch ohne Neuaufbau.
+        const aktuelle = this._lonBridges();
         const aktiv = this.shadowRoot.activeElement;
-        const kennung = (e) => e.href || e.dataset.feld;
-        const ziel = aktiv && zeilen.contains(aktiv) ? kennung(aktiv) : null;
-        zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
-        const wieder = ziel && [...zeilen.querySelectorAll("a, button")].find((e) => kennung(e) === ziel);
+        const ziel = aktiv && zeilen.contains(aktiv) ? aktiv.dataset.feld : null;
+        zeilen.replaceChildren(...(aktuelle.length ? this._lonZeilen(aktuelle) : this._lonEinstieg()));
+        gezeigt = stand;
+        const wieder = ziel && [...zeilen.querySelectorAll("[data-feld]")].find((e) => e.dataset.feld === ziel);
         if (wieder) wieder.focus();
       };
       stellen();
@@ -109,7 +117,9 @@ export const LonMenueMixin = (Basis) =>
       const stellen = () => {
         const lage = lageVon(steuerung, this._es.lon);
         streifen.hidden = [FRAGT, LIEST_EIN, SENDER.on].includes(lage);
-        streifen.textContent = streifen.hidden ? "" : `${steuerung.name}: ${this._t(lage[1])}`;
+        const text = streifen.hidden ? "" : `${steuerung.name}: ${this._t(lage[1])}`;
+        // Auch gleicher Text, neu gesetzt, würde noch einmal vorgelesen.
+        if (streifen.textContent !== text) streifen.textContent = text;
       };
       stellen();
       this._es.lonStellen.set(steuerung.adresse, stellen);
@@ -135,25 +145,25 @@ export const LonMenueMixin = (Basis) =>
     _lonEinstieg() {
       const gefunden = (this._es.lon && this._es.lon.stand.gefunden) || [];
       const zeilen = gefunden.map((name) =>
-        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. Füge sie erst hinzu, wenn sie am Kessel angeschlossen ist und ihr Sender läuft. Das Passwort hat die Installation angezeigt."))], "Hinzufügen", GEFUNDEN, true)
+        this._lonZeile(roh("div", "es-name", name), [knoten("div", "es-unter", this._t("Im Heimnetz gefunden. Füge sie erst hinzu, wenn sie am Kessel angeschlossen ist und ihr Sender läuft. Das Passwort hat die Installation angezeigt."))], "Hinzufügen", GEFUNDEN, name, true)
       );
       const schritte = knoten("div", "es-unter", this._t("Bauen, Firmware aufspielen, anschließen"));
-      return [...zeilen, this._lonZeile(knoten("div", "es-name", this._t("Bridge einrichten")), [schritte], "Anleitung öffnen", this._lonHilfe(""), !zeilen.length)];
+      return [...zeilen, this._lonZeile(knoten("div", "es-name", this._t("Bridge einrichten")), [schritte], "Anleitung öffnen", this._lonHilfe(""), "einrichten", !zeilen.length)];
     }
 
     _lonZeilen(bridges) {
       const je = (this._es.lon && this._es.lon.stand.bridges) || {};
       const lagen = bridges.map((steuerung) => ({ steuerung, stand: je[steuerung.adresse], lage: lageVon(steuerung, this._es.lon) }));
-      const zeilen = lagen.flatMap(({ steuerung, stand, lage }) => [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(stand)]);
+      const zeilen = lagen.flatMap(({ steuerung, stand, lage }) => [this._lonBridgezeile(steuerung, stand, lage), ...this._lonUpdatezeilen(steuerung, stand)]);
       const hilfen = knoten("div", "es-zeile es-lonhilfe");
       hilfen.append(knoten("span", "", this._t("Anleitung:")));
-      const verweis = (text, adresse) => hilfen.append(this._lonVerweis(roh("a", "", text), adresse));
-      if (lagen.some(({ stand }) => stand && stand.neu)) verweis(this._t("So geht das Update"), this._lonHilfe("einstellungen#aktualisieren"));
-      else verweis(this._t("Einstellungen und Sicherung"), this._lonHilfe("einstellungen"));
+      const verweis = (feld, text, adresse) => hilfen.append(this._lonVerweis(roh("a", "", text), adresse, feld));
+      if (lagen.some(({ stand }) => stand && stand.neu)) verweis("hilfe", this._t("So geht das Update"), this._lonHilfe("einstellungen#aktualisieren"));
+      else verweis("hilfe", this._t("Einstellungen und Sicherung"), this._lonHilfe("einstellungen"));
       if (!lagen.some(({ lage }) => FEHLERSUCHE.includes(lage))) {
         const am = (...gesucht) => lagen.some(({ lage }) => gesucht.includes(lage));
         const abschnitt = am(SENDER.off, SENDER.listening, SENDER.no_devices) ? "#am-lon-bus" : am(SENDER.password) ? "#in-home-assistant" : "";
-        verweis(this._t("Fehlersuche"), this._lonHilfe(`fehlersuche${abschnitt}`));
+        verweis("fehlersuche", this._t("Fehlersuche"), this._lonHilfe(`fehlersuche${abschnitt}`));
       }
       return [...zeilen, hilfen];
     }
@@ -169,39 +179,40 @@ export const LonMenueMixin = (Basis) =>
       const name = roh("div", "es-name", steuerung.name);
       if (FEHLERSUCHE.includes(lageJetzt)) {
         if (lageJetzt !== WEG) {
-          const seite = this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung));
+          const seite = this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung), `${steuerung.adresse}|seite`);
           seite.setAttribute("aria-label", `${steuerung.name}: ${seite.textContent}`);
           unter.push(seite);
         }
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
-        return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), lageJetzt !== SENDER.rate);
+        return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), steuerung.adresse, lageJetzt !== SENDER.rate);
       }
       if (lageJetzt === SENDER.password) return this._esZeile(name, unter, this._lonPassworttaste(steuerung));
-      return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
+      return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), steuerung.adresse, lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
     }
 
-    /** Dieselbe Taste wie unter „Verbindung“, mit eigener Kennung für den Fokus. */
+    /** Dieselbe Taste wie unter „Verbindung“, mit der Kennung der Zeile für den Fokus. */
     _lonPassworttaste(steuerung) {
       const { entry_id: eintrag, steuerungen } = this._es.eintraege.find((e) => e.steuerungen.includes(steuerung));
       const stelle = steuerungen.indexOf(steuerung);
       const taste = this._esAdresstaste(eintrag, stelle, steuerung);
       taste.classList.add("akzent");
-      taste.dataset.feld = `lon|${eintrag}|${stelle}`;
+      taste.dataset.feld = `lon|${steuerung.adresse}`;
       return taste;
     }
 
-    _lonUpdatezeilen(stand) {
+    _lonUpdatezeilen({ adresse }, stand) {
       const neu = stand && stand.neu;
       if (!neu) return [];
       const name = roh("div", "es-name", this._tRoh("Firmware {version} verfügbar", { version: neu }));
       const unter = knoten("div", "es-unter", this._t("Lade die Datei herunter, öffne die Seite der Bridge und wähle die Datei dort unter „Firmware“ aus."));
-      return [this._lonZeile(name, [unter], "Herunterladen", `${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin`)];
+      return [this._lonZeile(name, [unter], "Herunterladen", `${SEITE}firmware/heatnexus-lon-${neu}-firmware.bin`, `${adresse}|update`)];
     }
 
     /** Den Stand holen, wenn er älter ist als `FRISCH_MS`; was sich von selbst ändert, danach wieder. */
     _lonAbfragen(sofort = false) {
       const es = this._es;
-      if (!sofort && es.lon && Date.now() - es.lon.zeit < FRISCH_MS) return;
+      const bekannt = es.lon && this._lonBridges().every(({ adresse }) => adresse in (es.lon.stand.bridges || {}));
+      if (!sofort && bekannt && Date.now() - es.lon.zeit < FRISCH_MS) return;
       es.lonFrage ??= this._hass
         .callWS({ type: "heatnexus/lon_stand" })
         .catch(() => ({}))
@@ -211,10 +222,12 @@ export const LonMenueMixin = (Basis) =>
           if (this._es !== es) return;
           es.lonStellen.forEach((stellen) => stellen());
           this._zeitgeberLoesen(es.lonWieder);
-          if (this._lonBridges().every((steuerung) => RUHIG.includes(lageVon(steuerung, es.lon)))) return;
+          const bridges = this._lonBridges();
+          // Ohne Bridge wartet die offene Karte darauf, dass sich eine meldet.
+          if (bridges.length && bridges.every((steuerung) => istRuhig(steuerung, es.lon))) return;
           es.lonWieder = this._zeitgeber(() => {
-            const offen = this._es === es && document.visibilityState !== "hidden" && this.shadowRoot.querySelector(".es-lon, .es-streifen");
-            if (offen) this._lonAbfragen(true);
+            const zuSehen = [".es-lon", ".es-streifen"].some((wahl) => this.shadowRoot.querySelector(wahl));
+            if (this._es === es && document.visibilityState !== "hidden" && zuSehen) this._lonAbfragen(true);
           }, FRISCH_MS);
         });
     }
@@ -229,7 +242,9 @@ export const LonMenueMixin = (Basis) =>
       return SEITE + (deutsch ? seite : `en/${ENGLISCH[seite]}`);
     }
 
-    _lonVerweis(verweis, adresse) {
+    /** `feld` ist die Kennung, über die der Fokus einen Neuaufbau übersteht. */
+    _lonVerweis(verweis, adresse, feld) {
+      verweis.dataset.feld = `lon|${feld}`;
       verweis.href = adresse;
       if (!adresse.startsWith("/")) {
         verweis.target = "_blank";
@@ -244,8 +259,8 @@ export const LonMenueMixin = (Basis) =>
       return verweis;
     }
 
-    _lonZeile(name, unter, taste, adresse, wichtig = false) {
-      const verweis = this._lonVerweis(knoten("a", `dialog-taste es-taste${wichtig ? " akzent" : ""}`, this._t(taste)), adresse);
+    _lonZeile(name, unter, taste, adresse, feld, wichtig = false) {
+      const verweis = this._lonVerweis(knoten("a", `dialog-taste es-taste${wichtig ? " akzent" : ""}`, this._t(taste)), adresse, feld);
       verweis.setAttribute("aria-label", `${name.textContent}: ${this._t(taste)}`);
       return this._esZeile(name, unter, verweis);
     }

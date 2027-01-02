@@ -91,6 +91,16 @@ NAME_LON_BRIDGE = "heatnexus-lon-"
 # So lange wartet die Karte auf eine Bridge: länger als der Aufbau der Verbindung, kürzer als eine Gerätesuche.
 LON_WARTEN_S = 15
 LON_ABFRAGE = f"{DOMAIN}_lon_stand"
+# Welchen Zustand des Senders der Reparaturhinweis zu einer stummen Bridge nennt.
+SENDER_JE_HINWEIS = {
+    "lon_sender_aus": "off",
+    "lon_sender_wartet": "listening",
+    "lon_bus_still": "silent",
+    "lon_bus_andere_rate": "rate",
+    "lon_nummer_belegt": "taken",
+    "lon_sender_stoerung": "fault",
+    "lon_keine_geraete": "no_devices",
+}
 # Diese Felder betreffen das Verstellen; über die LON-Bridge liest HeatNexus nur.
 VERSTELLEN_JE_EINTRAG = {CONF_WRITABLE_ADVANCED, CONF_STOERUNG_ZURUECKSETZEN}
 # Eco und Comfort gelten für alle Einträge gemeinsam.
@@ -371,51 +381,70 @@ async def _sender_lesen(bridge: Bridge) -> dict:
     return {"erreichbar": True, "firmware": bridge.fassung, "sender": sender}
 
 
-def _leitung_frei(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Ob gerade niemand sonst mit der Bridge spricht: Eine neue Anmeldung verdrängt dort die alte.
+def _leitung(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str | None:
+    """Wer mit der Bridge spricht: der geladene Eintrag, niemand oder (`None`) gerade ein anderer.
 
-    Die Bitte um ein neues Passwort bleibt offen, bis jemand antwortet, und spricht bis dahin nicht.
+    Eine neue Anmeldung verdrängt dort die alte. Die Bitte um ein neues Passwort bleibt offen,
+    bis jemand antwortet, und spricht bis dahin nicht.
     """
+    geladen = entry.state is ConfigEntryState.LOADED
+    if geladen and (steuerung := koordinator(entry, host)):
+        return "eintrag" if getattr(steuerung.client, "bridge", None) else None
     ablauf = any(
         a["context"].get("entry_id") == entry.entry_id and a["context"]["source"] != SOURCE_REAUTH
         for a in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     )
-    return not ablauf and entry.state in (
-        ConfigEntryState.SETUP_RETRY,
-        ConfigEntryState.SETUP_ERROR,
-    )
+    ruht = entry.state in (ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_ERROR)
+    return "frei" if ruht and not ablauf else None
+
+
+def _hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str | None:
+    """Der Text des offenen Reparaturhinweises „nicht erreichbar“ dieser Steuerung."""
+    kennung = hinweis_kennung("nicht_erreichbar", host, entry.entry_id)
+    meldung = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
+    return meldung.translation_key if meldung else None
+
+
+def _stand_ohne_frage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
+    """Was über eine Bridge bekannt ist, mit der gerade ein anderer spricht.
+
+    Lädt ein Eintrag ohne diese Steuerung, fragt er sie im Hintergrund weiter. Das Menü
+    verdrängte solche Versuche und nennt deshalb den Grund, den sie hinterlassen haben.
+    """
+    if entry.state is ConfigEntryState.LOADED and koordinator(entry, host) is None:
+        da = {"erreichbar": True, "zustand": "nicht_verbunden"}
+        if host in ((laufzeitdaten(entry) or {}).get("abgewiesen") or ()):
+            return {**da, "sender": "password"}
+        if hinweis := _hinweis(hass, entry, host):
+            sender = SENDER_JE_HINWEIS.get(hinweis)
+            return {**da, "sender": sender} if sender else {"erreichbar": False}
+    # Beim Laden, Entladen und Einrichten dauert es nicht lange.
+    return {"erreichbar": True, "zustand": "liest_ein"}
 
 
 async def _bridge_stand(hass: HomeAssistant, entry: ConfigEntry, system: Mapping) -> dict:
     """Stand einer LON-Bridge, auch solange die Anlage dahinter nicht geladen ist."""
     host = system[CONF_HOST]
-    # Beim Laden, Entladen und Einrichten gehört die Leitung dem anderen; das dauert nicht lange.
-    beschaeftigt = {"erreichbar": True, "zustand": "liest_ein"}
-    steuerung = koordinator(entry, host)
-    geladen = steuerung is not None and entry.state is ConfigEntryState.LOADED
-    if geladen and (bridge := getattr(steuerung.client, "bridge", None)):
-        stand = await _sender_lesen(bridge)
-    elif not geladen and _leitung_frei(hass, entry):
+    leitung = _leitung(hass, entry, host)
+    if leitung == "eintrag":
+        stand = await _sender_lesen(koordinator(entry, host).client.bridge)
+    elif leitung == "frei":
         bridge = Bridge(host, port_von(system), system.get(CONF_PASSWORD) or "")
         try:
             stand = await _sender_lesen(bridge)
         finally:
             await bridge.schliessen()
     else:
-        return beschaeftigt
-    if geladen != (entry.state is ConfigEntryState.LOADED) or not (
-        geladen or _leitung_frei(hass, entry)
-    ):
-        return beschaeftigt
+        return _stand_ohne_frage(hass, entry, host)
+    if _leitung(hass, entry, host) != leitung:
+        return _stand_ohne_frage(hass, entry, host)
     if not stand["erreichbar"]:
         return stand
     stand["zustand"] = _zustand(entry, host)
-    kennung = hinweis_kennung("nicht_erreichbar", host, entry.entry_id)
-    meldung = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
-    if stand["sender"] == "on" and meldung and meldung.translation_key == "lon_keine_geraete":
+    if stand["sender"] == "on" and _hinweis(hass, entry, host) == "lon_keine_geraete":
         stand["sender"] = "no_devices"
-    if geladen:
-        stand["neu"] = _neue_firmware(hass, steuerung_kennung(steuerung))
+    if leitung == "eintrag":
+        stand["neu"] = _neue_firmware(hass, steuerung_kennung(koordinator(entry, host)))
     return stand
 
 
@@ -447,7 +476,9 @@ async def _ws_lon_stand(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     # Zwei offene Menüs fragen gemeinsam, sonst verdrängten sie einander.
     abfrage = hass.data.get(LON_ABFRAGE)
     if abfrage is None or abfrage.done():
-        abfrage = hass.data[LON_ABFRAGE] = hass.async_create_task(_lon_bridges(hass), LON_ABFRAGE)
+        abfrage = hass.data[LON_ABFRAGE] = hass.async_create_background_task(
+            _lon_bridges(hass), LON_ABFRAGE
+        )
     connection.send_result(
         msg["id"],
         {

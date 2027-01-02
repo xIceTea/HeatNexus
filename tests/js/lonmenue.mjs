@@ -28,7 +28,7 @@ globalThis.fetch = async (adresse) => {
 };
 const LAEUFT = { erreichbar: true, firmware: "0.3.0", sender: "on", zustand: "verbunden", neu: null };
 
-async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden = [], zustand = "verbunden", fehler = false } = {}) {
+async function seite({ zweite = null, bridge = false, gewaehlt, sprache = "de", stand, gefunden = [], zustand = "verbunden", fehler = false } = {}) {
   const element = new klasse();
   const gesendet = [];
   const antwort = { bridges: stand ? { "192.0.2.20": stand } : {}, gefunden };
@@ -40,9 +40,9 @@ async function seite({ bridge = false, gewaehlt, sprache = "de", stand, gefunden
       gesendet.push(nachricht);
       if (nachricht.type === "heatnexus/lon_stand") {
         if (fehler) throw new Error("unknown_command");
-        return antwort;
+        return structuredClone(antwort);
       }
-      return nachricht.type === "heatnexus/einstellungen" ? { eintraege: [{ entry_id: "e1", titel: "Heizung", kurz: {}, alle: [], steuerungen: [steuerung] }] } : {};
+      return nachricht.type === "heatnexus/einstellungen" ? { eintraege: [{ entry_id: "e1", titel: "Heizung", kurz: {}, alle: [], steuerungen: [{ ...steuerung }, ...(zweite ? [{ ...steuerung, ...zweite }] : [])] }] } : {};
     },
   };
   element._daten = { anlagen: [], sprache };
@@ -120,7 +120,7 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "password" } });
   pruefen(s.text().includes("Passwort abgelehnt") && s.ziele().includes(`${SEITE}fehlersuche#in-home-assistant`), "Passwort abgelehnt: nicht Strom und WLAN prüfen", s.ziele());
   const taste = s.karte().querySelectorAll("button").find((k) => k.textContent === "Adresse oder Passwort ändern");
-  pruefen(taste && taste.dataset.feld === "lon|e1|0" && !s.ziele().includes("http://192.0.2.20/"), "Passwort abgelehnt: die Taste öffnet das Fenster dafür", s.ziele());
+  pruefen(taste && taste.dataset.feld === "lon|192.0.2.20" && !s.ziele().includes("http://192.0.2.20/"), "Passwort abgelehnt: die Taste öffnet das Fenster dafür", s.ziele());
   taste.ausloesen("click");
   await abwarten();
   const klappe = s.element.shadowRoot.querySelector(".es-portklappe");
@@ -152,6 +152,77 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const danach = new klasse();
   danach._hass = s.element._hass;
   pruefen(danach._es && danach._es.lonStellen.size === 0, "Neuladen: die neue Seite zeichnet nur sich selbst", danach._es && danach._es.lonStellen.size);
+  danach._es = null;
+}
+// --- Nachfragen, Fokus und mehrere Bridges ---------------------------------------------
+{
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "listening" } });
+  const zeit = [];
+  s.element._zeitgeber = (ruf, ms) => zeit.push({ ruf, ms });
+  const weiter = async (sender) => {
+    s.antwort.bridges["192.0.2.20"] = { ...LAEUFT, sender };
+    s.element._lonAuffrischen();
+    await abwarten();
+  };
+  await weiter("listening");
+  pruefen(zeit.length === 1 && zeit[0].ms === 30000, "Nachfragen: was sich ändert, fragt nach 30 s wieder", zeit.length);
+  const bisher = s.abfragen();
+  s.antwort.bridges["192.0.2.20"] = { ...LAEUFT, sender: null };
+  zeit[0].ruf();
+  await abwarten();
+  pruefen(s.abfragen() === bisher + 1 && zeit.length === 2, "Nachfragen: eine halbe Antwort zählt nicht als Ruhe", zeit.length);
+  await weiter("on");
+  pruefen(zeit.length === 2, "Nachfragen: endet, sobald alles läuft", zeit.length);
+  s.element._es.eintraege[0].steuerungen[0].adresse = "192.0.2.30";
+  s.antwort.bridges = { "192.0.2.30": LAEUFT };
+  const vorUmzug = s.abfragen();
+  s.element._esNeuZeichnen();
+  await abwarten();
+  pruefen(s.abfragen() === vorUmzug + 1 && !s.text().includes("Nicht erreichbar"), "Neue Adresse: wird gleich gefragt", [s.abfragen() - vorUmzug, s.text()]);
+}
+{
+  const s = await seite({ gewaehlt: true });
+  const zeit = [];
+  s.element._zeitgeber = (ruf) => zeit.push(ruf);
+  s.element._lonAuffrischen();
+  await abwarten();
+  s.antwort.gefunden = ["heatnexus-lon-1a2b"];
+  zeit[0]();
+  await abwarten();
+  pruefen(s.text().includes("heatnexus-lon-1a2b"), "Ohne Bridge: eine neu gefundene erscheint von selbst", s.text());
+}
+{
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "silent" }, zweite: { name: "Werkstatt", adresse: "192.0.2.21" } });
+  s.antwort.bridges["192.0.2.21"] = { erreichbar: false };
+  s.element._lonAuffrischen();
+  await abwarten();
+  pruefen(s.text().includes("Kein Empfang am LON-Bus") && s.text().includes("Nicht erreichbar"), "Zwei Bridges: jede mit ihrem Zustand", s.text());
+  const fokus = () => (s.element.shadowRoot.activeElement || { dataset: {} }).dataset.feld;
+  s.karte().querySelectorAll("a").find((k) => k.dataset.feld === "lon|192.0.2.21").focus();
+  s.antwort.bridges["192.0.2.21"] = { ...LAEUFT, sender: "silent" };
+  s.element._lonAuffrischen();
+  await abwarten();
+  pruefen(fokus() === "lon|192.0.2.21", "Zwei Bridges: der Fokus bleibt bei seiner", fokus());
+  s.element._esNeuZeichnen();
+  await abwarten();
+  pruefen(fokus() === "lon|192.0.2.21", "Neuaufbau: der Fokus bleibt auf dem Verweis", fokus());
+}
+{
+  // Nach dem Speichern liest die Seite die Angaben neu, ohne neu zu zeichnen.
+  const s = await seite({ bridge: true, stand: LAEUFT });
+  s.element._es.eintraege = structuredClone(s.element._es.eintraege);
+  s.antwort.bridges["192.0.2.20"] = { ...LAEUFT, sender: "password" };
+  s.element._lonAuffrischen();
+  await abwarten();
+  pruefen(s.text().includes("Passwort abgelehnt"), "Nach dem Speichern: die Karte folgt dem Zustand weiter", s.text());
+}
+{
+  const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "listening" } });
+  s.element._es.wartetBis = Date.now() + 60000;
+  s.element.disconnectedCallback();
+  const danach = new klasse();
+  danach._hass = s.element._hass;
+  pruefen(danach._es.lon.zeit === 0 && danach._es.lon.stand.bridges, "Seitenwechsel: der alte Stand bleibt zu sehen und wird neu geholt", danach._es.lon);
   danach._es = null;
 }
 

@@ -321,6 +321,57 @@ async def test_lon_stand_ohne_geladene_anlage(hass, lon, monkeypatch):
         assert (await lon.fragen())["bridges"] == erwartet
 
 
+async def test_lon_stand_fragt_keine_bridge_die_im_hintergrund_geladen_wird(hass, lon):
+    """Der Eintrag läuft mit seinen anderen Steuerungen; der Grund steht im Hinweis."""
+    from homeassistant.helpers import issue_registry as ir
+
+    from custom_components.heatnexus.const import DOMAIN
+    from custom_components.heatnexus.hinweise import hinweis_kennung
+
+    async def verboten(self) -> dict:
+        raise AssertionError("Das Menü hat die Bridge gefragt")
+
+    lon.bridge.zustand = verboten
+    da = {"erreichbar": True, "zustand": "nicht_verbunden"}
+    assert (await lon.fragen())["bridges"] == {HOST: {"erreichbar": True, "zustand": "liest_ein"}}
+    for hinweis, stand in (
+        ("lon_sender_aus", {**da, "sender": "off"}),
+        ("lon_bus_still", {**da, "sender": "silent"}),
+        ("lon_keine_antwort", {"erreichbar": False}),
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            hinweis_kennung("nicht_erreichbar", HOST, lon.eintrag.entry_id),
+            is_fixable=False,
+            severity=ir.IssueSeverity.ERROR,
+            translation_key=hinweis,
+        )
+        assert (await lon.fragen())["bridges"] == {HOST: stand}
+    lon.eintrag.runtime_data = {**(lon.eintrag.runtime_data or {}), "abgewiesen": {HOST}}
+    assert (await lon.fragen())["bridges"] == {HOST: {**da, "sender": "password"}}
+
+
+async def test_lon_stand_nur_fuer_administratoren(
+    hass, lon, hass_ws_client, hass_read_only_access_token
+):
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": "heatnexus/lon_stand"})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_lon_stand_wenn_der_eintrag_waehrend_der_frage_laedt(hass, lon):
+    from homeassistant.config_entries import ConfigEntryState
+
+    async def laedt(self) -> dict:
+        lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
+        return {"sender": "off"}
+
+    lon.eintrag.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    lon.bridge.zustand = laedt
+    assert (await lon.fragen())["bridges"] == {HOST: {"erreichbar": True, "zustand": "liest_ein"}}
+
+
 async def test_zwei_menues_fragen_die_bridge_gemeinsam(hass, lon, hass_ws_client):
     from homeassistant.config_entries import ConfigEntryState
 
