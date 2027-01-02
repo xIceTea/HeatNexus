@@ -1223,28 +1223,28 @@
       "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nOhne den Sender kann die Bridge die Heizung nicht abfragen. Bitte öffne die Seite der LON-Bridge und schalte ihn dort ein.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_sender_wartet": {
-      "title": "{anlage}: LON-Bridge hört noch mit",
+      "title": "{anlage}: Sender der LON-Bridge startet",
       "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDie Bridge hört den LON-Bus erst ab, bevor sie sendet. Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute. Bitte warte so lange. Den Stand zeigt die Seite der LON-Bridge.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_bus_still": {
-      "title": "{anlage}: Kein Signal vom LON-Bus",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDie LON-Bridge läuft, empfängt vom LON-Bus aber nichts. Bitte prüfe, ob die Heizung eingeschaltet ist. Ist sie an, muss eine Fachkraft den Anschluss von A, B und Masse prüfen.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "title": "{anlage}: Kein Empfang am LON-Bus",
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDie LON-Bridge läuft, empfängt vom LON-Bus aber nichts. Bitte prüfe, ob die Heizung eingeschaltet ist. Ist sie an, prüfe den Anschluss von A, B und Masse.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_keine_geraete": {
       "title": "{anlage}: Heizung antwortet nicht",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDie LON-Bridge läuft, aber kein Gerät am LON-Bus antwortet ihr. Bitte prüfe, ob die Heizung eingeschaltet ist. Ist sie an, muss eine Fachkraft den Anschluss der Bridge prüfen.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDie LON-Bridge läuft, aber kein Gerät am LON-Bus antwortet ihr. Bitte prüfe, ob die Heizung eingeschaltet ist. Ist sie an, prüfe die Verdrahtung der Bridge.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_bus_andere_rate": {
-      "title": "{anlage}: LON-Bus läuft mit 78 kbit/s",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nBei dieser Geschwindigkeit kann die LON-Bridge nur mithören und keine Werte abfragen. Was sie erkannt hat, zeigt die Seite der LON-Bridge.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "title": "{anlage}: LON-Bus wird nicht unterstützt",
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDer LON-Bus läuft mit 78 kbit/s. Die LON-Bridge kann dort nur mithören und keine Werte abrufen. Was sie erkannt hat, zeigt die Seite der LON-Bridge.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_nummer_belegt": {
-      "title": "{anlage}: Nummer der LON-Bridge ist doppelt vergeben",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nEin anderes Gerät am LON-Bus benutzt dieselbe Nummer, etwa eine zweite Bridge. Deshalb hat die Bridge ihren Sender abgeschaltet. Bitte lass das andere Gerät abklemmen und schalte den Sender dann auf der Seite der LON-Bridge wieder ein.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "title": "{anlage}: Busadresse der LON-Bridge doppelt vergeben",
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nEin anderes Gerät am LON-Bus benutzt dieselbe Busadresse. Deshalb hat die Bridge ihren Sender abgeschaltet. Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender auf der Seite der anderen wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_sender_stoerung": {
       "title": "{anlage}: Sender der LON-Bridge gestört",
-      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDer Sender hat sich nach einem Fehler abgeschaltet. Bitte lass die Verdrahtung der Bridge prüfen und schalte den Sender dann auf der Seite der LON-Bridge wieder ein.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
+      "description": "HeatNexus bekommt von der Anlage **{anlage}** keine neuen Werte.\n\nDer Sender hat sich nach einem Fehler abgeschaltet. Bitte zieh Netzteil und LON-Kabel der Bridge ab und prüfe die Verdrahtung. Danach kannst du den Sender auf der Seite der LON-Bridge wieder einschalten.\n\nDie Seite öffnet sich [am Gerät]({geraet}) über „Besuchen“.\n\nDiese Meldung verschwindet von selbst, sobald wieder Werte kommen."
     },
     "lon_abgelehnt": {
       "title": "{anlage}: LON-Bridge lehnt Anfragen ab",

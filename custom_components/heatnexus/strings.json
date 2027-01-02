@@ -1220,31 +1220,31 @@
     },
     "lon_sender_aus": {
       "title": "{anlage}: LON bridge transmitter is off",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nWithout the transmitter the bridge cannot query the heating system. Please open the LON bridge page and switch it on there.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nWithout the transmitter the bridge cannot query the heating system. Please open the LON bridge page and turn it on there.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_sender_wartet": {
-      "title": "{anlage}: LON bridge is still listening",
+      "title": "{anlage}: LON bridge transmitter is starting",
       "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe bridge listens to the LON bus before it transmits. This takes ten minutes the first time and one minute after a restart. Please wait until then. The LON bridge page shows the progress.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_bus_still": {
-      "title": "{anlage}: No signal from the LON bus",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe LON bridge is running but receives nothing from the LON bus. Please check that the heating system is switched on. If it is, have a qualified technician check the connection of A, B and ground.\n\nThis message disappears by itself once values arrive again."
+      "title": "{anlage}: Nothing received on the LON bus",
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe LON bridge is running but receives nothing from the LON bus. Please check that the heating system is switched on. If it is, check the connection of A, B and ground.\n\nThis message disappears by itself once values arrive again."
     },
     "lon_keine_geraete": {
       "title": "{anlage}: Heating system does not respond",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe LON bridge is running, but no device on the LON bus responds to it. Please check that the heating system is switched on. If it is, have a qualified technician check how the bridge is connected.\n\nThis message disappears by itself once values arrive again."
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe LON bridge is running, but no device on the LON bus responds to it. Please check that the heating system is switched on. If it is, check the wiring of the bridge.\n\nThis message disappears by itself once values arrive again."
     },
     "lon_bus_andere_rate": {
-      "title": "{anlage}: LON bus runs at 78 kbit/s",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nAt this speed the LON bridge can only listen and cannot query values. The LON bridge page shows what it has detected.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+      "title": "{anlage}: LON bus not supported",
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe LON bus runs at 78 kbit/s. The LON bridge can only listen there and cannot request values. The LON bridge page shows what it has detected.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_nummer_belegt": {
-      "title": "{anlage}: LON bridge number is used twice",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nAnother device on the LON bus uses the same number, for example a second bridge. That is why the bridge switched its transmitter off. Please have the other device disconnected, then switch the transmitter on again on the LON bridge page.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+      "title": "{anlage}: LON bridge has a duplicate bus address",
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nAnother device on the LON bus uses the same bus address. That is why the bridge switched its transmitter off. If two bridges are connected, unplug the LON cable of one and turn the transmitter of the other back on from its page. If you have only one, leave it off. Devices of the heating system stay connected.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_sender_stoerung": {
       "title": "{anlage}: LON bridge transmitter fault",
-      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe transmitter switched itself off after a fault. Please have the wiring of the bridge checked, then switch the transmitter on again on the LON bridge page.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
+      "description": "HeatNexus gets no new values from **{anlage}**.\n\nThe transmitter switched itself off after a fault. Please unplug the power supply and the LON cable of the bridge and check the wiring. You can then turn the transmitter back on from the LON bridge page.\n\nTo open the page, choose “Visit” [on the device]({geraet}).\n\nThis message disappears by itself once values arrive again."
     },
     "lon_abgelehnt": {
       "title": "{anlage}: LON bridge rejects requests",

@@ -14,8 +14,9 @@ const t = (text) => text;
 const BRIDGE = {
   lon_keine_antwort: [t("LON-Bridge nicht erreichbar"), t("Prüfe, ob die LON-Bridge Strom hat und im WLAN ist.")],
   lon_sender_aus: [t("Sender der LON-Bridge ist aus"), t("Schalte ihn auf der Seite der LON-Bridge ein.")],
-  lon_sender_wartet: [t("LON-Bridge hört noch mit"), t("Warte, bis ihr Sender einschaltet. Das dauert höchstens zehn Minuten.")],
-  lon_bus_still: [t("Kein Signal vom LON-Bus"), t("Prüfe, ob die Heizung eingeschaltet ist.")],
+  lon_sender_wartet: [t("Sender startet"), t("Der Start dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute.")],
+  lon_bus_still: [t("Kein Empfang am LON-Bus"), t("Prüfe, ob die Heizung eingeschaltet ist.")],
+  lon_bus_andere_rate: [t("LON-Bus wird nicht unterstützt"), t("Der LON-Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören.")],
   lon_keine_geraete: [t("Heizung antwortet nicht"), t("Prüfe, ob die Heizung eingeschaltet ist.")],
 };
 const BRIDGE_SONST = [t("LON-Bridge liefert keine Werte"), t("Was zu tun ist, steht unter Einstellungen → System → Reparaturen.")];

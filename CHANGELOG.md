@@ -37,15 +37,12 @@ wenn dort Vorabversionen zugelassen sind.
 - Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
 - Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
 - Panel: Beim Öffnen erscheint die eigene Anordnung meist ohne zweiten Aufbau.
-- Umschalt-, Puffer- und Kaskadenmodul zeigen Volumenstrom, Umschaltventil und laufende Kessel auch ohne Werksebene.
-- Heißen zwei Werte gleich, behält der einzige eingeschaltete den Namen ohne Nummer.
 - Im Diagnose-Export steht, ob eine IP-Adresse oder ein Name eingetragen ist.
 - Der Ausfall einer Steuerung steht im Protokoll nur noch einmal.
 - Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
 ### Behoben
 
-- Einrichtung: Wer den Dialog zu früh verlässt, findet die Heizung trotzdem eingerichtet vor.
 - Auswertung: Zahlen ab 1.000 haben auch bei Restlaufzeiten einen Tausenderpunkt.
 - Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
