@@ -36,6 +36,9 @@ from .transport import antwortgrund
 
 _LOGGER = logging.getLogger(__name__)
 
+# So viele Läufe in Folge darf ein Programm scheitern; danach liest die Anlage seinetwegen nicht erneut ein.
+PROGRAMM_VERSUCHE = 3
+
 
 def _herstellerprogramm(d: dict) -> bool:
     """Ob der Hersteller die Adresse dieses Datenpunkts als Zeitprogramm führt."""
@@ -104,6 +107,8 @@ class MetadatenMixin:
     _schalt_gemeldet: list[str] | None = None
     # Adressen aus `geraete.NACHSUCHEN`, die schon ein Einlesen ausgelöst haben; jede nur einmal.
     _nachsuche_ausgeloest: frozenset[str] = frozenset()
+    # Die Adressen „Vorratsbehälter Status“ der Kessel, die belegt keinen Behälter haben.
+    ohne_behaelter: frozenset[str] = frozenset()
 
     async def _apply_metadata(self):
         """Read metadata for every OID once and refine the descriptors.
@@ -122,7 +127,7 @@ class MetadatenMixin:
         gelesen, missing, self._metadaten_luecken = await self._metadaten_lesen(offen)
         meta.update(gelesen)
         self.modbus_erkannt(meta)
-        await self._programme_am_objekt(meta, missing)
+        await self._programme_am_objekt(meta, missing, self._metadaten_luecken)
 
         # Ohne Antwort der Anlage bleibt ein schon bekannter Datenpunkt, wie er war.
         vorher = {d.get("id"): d for d in self._geraete_waehrend_einlesen or ()}
@@ -139,6 +144,7 @@ class MetadatenMixin:
                 kept.append(d)
         self.devices = kept
         self.oids -= missing
+        await self._behaelter_pruefen(meta)
         await self._nachbearbeiten(meta)
         self._wurzel_luecken_ueberbruecken()
 
@@ -203,6 +209,33 @@ class MetadatenMixin:
         }
         teile |= {p for p in self._wurzel_luecken if d.get("device_id") == self._geraetekennung(p)}
         return teile
+
+    async def _behaelter_pruefen(self, meta: dict) -> None:
+        """Kessel ohne Vorratsbehälter merken; ihr Behälterstatus meldet dauernd einen Fehler.
+
+        Ohne Antwort gilt ein belegtes Ergebnis weiter; sonst ist es eine Lücke, und das Einlesen folgt erneut.
+        """
+        ohne: set[str] = set()
+        for d in self.devices:
+            oid, fct = d.get("oid"), d.get("fct_type")
+            satz = geraete.OHNE_BEHAELTER.get(fct)
+            if satz is None or self._kennung_aus_oid(oid) != geraete.BEHAELTER.get(fct):
+                continue
+            quelle = f"{self._praefix_aus_oid(oid)}/{satz['oid']}/0"
+            wert = meta.get(quelle)
+            if wert is None:
+                # Die Einstellung steht nur in der Werksebene; ohne diese Ebene kostet sie je Einlesen eine Anfrage.
+                gelesen, _fehlt, luecken = await self._metadaten_lesen([quelle])
+                if luecken:
+                    if oid in self.ohne_behaelter:
+                        ohne.add(oid)
+                    else:
+                        self._metadaten_luecken |= luecken
+                    continue
+                wert = gelesen.get(quelle)
+            if geraete.satz_widerspricht(wert, satz):
+                ohne.add(oid)
+        self.ohne_behaelter = frozenset(ohne)
 
     async def _metadaten_lesen(self, offen: list[str]) -> tuple[dict, set[str], set[str]]:
         """Metadaten einzeln lesen: zurück kommen Metadaten, fehlende Adressen und Lücken.
@@ -456,10 +489,11 @@ class MetadatenMixin:
         # Liste stehen statt einer halben.
         self.zusatzkandidaten = self._zusatz_neu
 
-    async def _programme_am_objekt(self, meta: dict, missing: set) -> None:
+    async def _programme_am_objekt(self, meta: dict, missing: set, luecken: set) -> None:
         """Zeitprogramme ohne lookup-Antwort am object-Endpunkt nachlesen.
 
         Der Hersteller liest sie dort; manche Steuerungen kennen sie unter lookup nicht.
+        Scheitern beide am Gerät, ist es eine Lücke; nach `PROGRAMM_VERSUCHE` Läufen gilt das Programm als nicht vorhanden.
         """
         offen = [
             d["oid"]
@@ -467,10 +501,17 @@ class MetadatenMixin:
             if d.get("type") == "auto" and d.get("oid") not in meta and _herstellerprogramm(d)
         ]
         antworten = await asyncio.gather(*(self.fetch_object(oid) for oid in offen))
+        gescheitert: dict[str, int] = {}
         for oid, (data, status) in zip(offen, antworten, strict=True):
             if status == 200 and isinstance(data, dict) and data.get("typeId") == 30:
                 meta[oid] = data
                 missing.discard(oid)
+            elif oid not in missing and (status == 0 or status >= 500):
+                laeufe = self._programm_gescheitert.get(oid, 0) + 1
+                if laeufe < PROGRAMM_VERSUCHE:
+                    gescheitert[oid] = laeufe
+        self._programm_gescheitert = gescheitert
+        luecken.update(gescheitert)
 
     @staticmethod
     def _schreibwerte_angeboten(d: dict, m: dict) -> bool:

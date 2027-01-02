@@ -763,6 +763,27 @@ async def test_der_eintrag_laesst_sich_wieder_entladen(hass, eintrag):
     assert eintrag.state is ConfigEntryState.NOT_LOADED
 
 
+async def test_nach_dem_entladen_heisst_das_panel_wie_vorher(hass):
+    """Ein anderer Name lüde die offene Oberfläche neu und verließe dabei die Einstellungen."""
+    from homeassistant.loader import async_get_integration
+
+    import custom_components.heatnexus as modul
+
+    fassungen = []
+
+    async def merken(_hass, _gewuenscht, version="") -> None:
+        fassungen.append(version)
+
+    with (
+        patch.object(modul, "_gemeinsam_gewuenscht", return_value=True),
+        patch.object(modul, "async_setup_dashboard"),
+        patch.object(modul, "_oberflaeche_anwenden", merken),
+    ):
+        await modul._oberflaechen_einrichten(hass, None)
+
+    assert fassungen == [str((await async_get_integration(hass, modul.DOMAIN)).version)]
+
+
 async def test_scheitert_das_entladen_laeuft_der_befund_weiter(hass, eintrag):
     """Bleibt der Eintrag geladen, steht auch nichts still, was zu ihm gehört."""
     from custom_components.heatnexus.befund.laufzeit import befund_holen

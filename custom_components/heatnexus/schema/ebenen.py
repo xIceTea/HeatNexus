@@ -513,9 +513,7 @@ def _leistungen(module: list[dict[str, Any]], waermepumpe: bool) -> list[str]:
     return [
         m["leistung"]
         for m in module
-        if m["art"] == "kessel"
-        and m.get("leistung")
-        and (m.get("kesselart") == "waermepumpe") == waermepumpe
+        if m["art"] == "kessel" and m.get("leistung") and m["waermepumpe"] == waermepumpe
     ]
 
 
@@ -608,8 +606,13 @@ def schichtung(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     return ergebnis
 
 
+def _erzeugertemperatur(modul: dict[str, Any]) -> str | None:
+    """Die Temperatur eines Wärmeerzeugers; an der Wärmepumpe ist es der Vorlauf."""
+    return modul["fuehler"].get("Vorlauf" if modul["waermepumpe"] else "Kessel")
+
+
 def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
-    """Die Temperaturen aller Wärmeerzeuger; an der Wärmepumpe ist es der Vorlauf.
+    """Die Temperaturen aller Wärmeerzeuger.
 
     Ohne sie ließe sich nicht sagen, ob die laufende Ladepumpe wirklich Wärme in
     den Puffer bringt oder nur umwälzt.
@@ -617,20 +620,8 @@ def _erzeugertemperaturen(module: list[dict[str, Any]]) -> list[str]:
     return [
         temperatur
         for m in module
-        if m["art"] == "kessel"
-        and (
-            temperatur := _fuehler(
-                m, "Vorlauf" if m.get("kesselart") == "waermepumpe" else "Kessel"
-            )
-        )
+        if m["art"] == "kessel" and (temperatur := _erzeugertemperatur(m))
     ]
-
-
-def _fuehler(modul: dict[str, Any], beschriftung: str) -> str | None:
-    return next(
-        (w["entity_id"] for w in modul["werte"] if w.get("beschriftung") == beschriftung),
-        None,
-    )
 
 
 def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
@@ -640,6 +631,12 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
     untere Bereich. Läuft zugleich ein Verbraucher, bleibt es bei „lädt".
     """
     erzeuger = _erzeugertemperaturen(module)
+    # Ein Puffer ohne eigene Pumpe wird von den Kesselpumpen geladen; jede zählt mit der Temperatur ihres Kessels.
+    kesselpumpen = [
+        [m["pumpe"], _erzeugertemperatur(m)]
+        for m in module
+        if m["art"] == "kessel" and m.get("pumpe")
+    ]
     ergebnis: Ebene = []
     for platz, modul in enumerate(module):
         if modul["art"] != "puffer":
@@ -647,10 +644,11 @@ def speicher(module: list[dict[str, Any]], rahmen: Rahmen) -> Ebene:
         ergebnis.append(
             {
                 "laden": modul.get("pumpe"),
+                "kesselpumpen": [] if modul.get("pumpe") else kesselpumpen,
                 "quellen": list(rahmen.lieferungen),
                 "kessel": erzeuger,
-                "oben": _fuehler(modul, "oben"),
-                "unten": _fuehler(modul, "unten"),
+                "oben": modul["fuehler"].get("oben"),
+                "unten": modul["fuehler"].get("unten"),
                 "toleranz": LADE_TOLERANZ,
                 "entnahme": list(rahmen.entnahme),
                 **_stelle(_mitte(platz), SPEICHER_Y, rahmen),

@@ -627,6 +627,12 @@ def _bildart(teil: dict[str, Any]) -> str:
     return teil.get("art") or _art(teil.get("fct_type"), teil.get("klasse"))
 
 
+def _fuehler(teil: dict[str, Any], art: str) -> dict[str, str]:
+    """Beschriftung → Fühler, unabhängig davon, welche Werte im Bild stehen."""
+    werte = _werte(teil["entitaeten"], _vorlagenart(teil, art)) + _quellentemperatur(teil)
+    return {w["beschriftung"]: w["entity_id"] for w in reversed(werte)}
+
+
 def _hauptmodul(
     teil: dict[str, Any],
     art: str,
@@ -647,7 +653,10 @@ def _hauptmodul(
         "art": art,
         # Jeder Kessel trägt seine eigene Zeichnung, auch zwei an einer Steuerung.
         "kesselart": _kesselart(teil) if art == "kessel" else None,
+        # Die gewählte Kesselart ändert nur die Zeichnung, die erkannte sagt, was hier heizt.
+        "waermepumpe": _vorlagenart(teil, art) == "waermepumpe",
         "werte": werte,
+        "fuehler": _fuehler(teil, art),
         "pumpe": _modulpumpe(teil, art, modulpumpe),
         # Die Wärmelieferung tritt bei einer Quelle an die Stelle der
         # Pumpe: An ihr hängen Lampe und Fluss.
@@ -677,6 +686,7 @@ def _hauptmodul(
         # Füllstand des Vorratsbehälters: in Stufen (PuroWIN) oder in Prozent (BioWIN).
         "behaelter": _an_adresse(teil, geraete.BEHAELTER) if art == "kessel" else None,
         "fuellgrad": _an_adresse(teil, geraete.FUELLGRAD) if art == "kessel" else None,
+        "ohne_behaelter": bool(teil.get("ohne_behaelter")),
     }
 
 

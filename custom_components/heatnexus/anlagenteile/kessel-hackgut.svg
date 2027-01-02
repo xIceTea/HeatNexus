@@ -11,6 +11,7 @@
 </defs>
 
 <!-- Vorratsbehälter über dem Einschub, unten trichterförmig in den Fallschacht -->
+<g display="{{behaelter}}">
 <path d="M 6 140 L 38 140 L 38 214 L 28 232 L 16 232 L 6 214 Z"
       fill="{{korpus}}" stroke="{{rahmen}}" stroke-width="2"/>
 <rect x="18" y="231" width="8" height="25" fill="{{korpus}}" stroke="{{rahmen}}" stroke-width="2"/>
@@ -84,6 +85,7 @@
   <path d="M 16.5 227.1 L 24.0 226.6 L 22.8 230.3 L 16.1 229.5 Z" fill="{{hackgut_dunkel}}"/>
   <path d="M 25.6 227.3 L 31.7 226.7 L 31.3 231.3 L 24.7 230.2 Z" fill="{{hackgut}}"/>
   <path d="M 33.2 227.9 L 37.7 226.2 L 36.8 231.9 L 32.2 230.6 Z" fill="{{hackgut}}"/>
+</g>
 </g>
 </g>
 <path data-vorrat="" d="M 8 142 L 36 142 L 36 213 L 27 230 L 17 230 L 8 213 Z" fill="none"/>

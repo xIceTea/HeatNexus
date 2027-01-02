@@ -235,6 +235,8 @@ class WindhagerHttpClient(
         self._geraete_waehrend_einlesen: list[dict] | None = None
         # Adressen, zu denen der letzte Lauf keine Metadaten erhielt, weil die Anlage nicht antwortete.
         self._metadaten_luecken: set[str] = set()
+        # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
+        self._programm_gescheitert: dict[str, int] = {}
         # Teile, deren Menüwurzel ohne Antwort blieb und für die kein Einzelweg greift.
         self._wurzel_luecken: set[str] = set()
         # Der letzte Lauf fand zu wenig; der alte Stand gilt, ist aber nicht neu bestätigt.
@@ -382,6 +384,7 @@ class WindhagerHttpClient(
         "_vollstaendig",
         "_struktur",
         "_schaltstand",
+        "ohne_behaelter",
         "lon",
         "bus_fehlt",
         "mit_adressraum",
@@ -479,6 +482,9 @@ class WindhagerHttpClient(
             self._strukturlauf_gescheitert()
             return
 
+        if self._objects_supported is False:
+            # Eine gespeicherte Absage kann von einer Störung stammen; der nächste Durchlauf entscheidet neu.
+            self._objects_supported = None
         self.aufgenommen_geprueft = frozenset(self.aufgenommen)
         _LOGGER.info(
             "%s eingelesen: %d Datenpunkte, %d Entitäten, davon %d aktiv – "
