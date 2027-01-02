@@ -32,7 +32,12 @@ const versuchen=tun=>async e=>{e?.preventDefault?.();melden("");try{await tun(e)
 const warum=(f,texte)=>texte[f.message]||(f.message==="409"&&letzter?.probe?t.firmware_409:t.fehlt);
 const grund=texte=>f=>melden(warum(f,texte));
 /* Was an einer Eingabe falsch ist, steht unter dem Feld. */
-const beanstanden=(formular,text)=>{formular.querySelector(".fehler").textContent=text};
+/* Mit `feld` springt die Eingabe dorthin, und das Vorleseprogramm nennt den Fehler zum Feld. */
+function beanstanden(formular,text,feld){
+  const e=formular.querySelector(".fehler");e.textContent=text;e.id||=formular.id+"-fehler";
+  for(const f of formular.elements){f.removeAttribute("aria-invalid");f.removeAttribute("aria-describedby")}
+  if(feld){feld.ariaInvalid=true;feld.setAttribute("aria-describedby",e.id);feld.focus()}
+}
 /* fetch nennt beim Senden keinen Fortschritt. */
 const hochladen=(pfad,datei,fortschritt)=>new Promise((gut,schlecht)=>{
   const x=new XMLHttpRequest();x.open("POST",pfad);x.setRequestHeader("X-HeatNexus","1");
@@ -102,12 +107,13 @@ function wlan(s){
 }
 function verweis(ziel,text){const a=document.createElement("a");a.href=ziel;a.textContent=text;return a}
 async function netzesuchen(){
-  const n=$("netz"),vorher=n.value;$("netzsuche").disabled=true;n.replaceChildren(new Option(t.wlan_sucht,""));
+  const n=$("netz"),vorher=n.value;if($("netzsuche").ariaDisabled==="true")return;
+  $("netzsuche").ariaDisabled=true;n.replaceChildren(new Option(t.wlan_sucht,""));
   let liste=[];
   try{liste=await(await rufen("/api/netze")).json()}catch{}
   n.replaceChildren(new Option(t.wlan_waehlen,""),...liste.map(x=>new Option(x,"n"+x)),new Option(t.wlan_anderes,"a"));
   n.value=vorher&&[...n.options].some(o=>o.value===vorher)?vorher:liste.length?"":"a";
-  $("netzsuche").disabled=false;anderes();
+  $("netzsuche").ariaDisabled=false;anderes();
 }
 /* Davor ein Buchstabe, damit kein Netzname mit der Wahl „Anderer Name“ verwechselt wird. */
 function anderes(){$("anderes").hidden=$("netz").value!=="a"}
@@ -277,9 +283,9 @@ sehen("sehen",$("schluessel"));sehen("zugang-sehen",$("zugang").neu,$("zugang").
 $("wlan").onsubmit=versuchen(async e=>{
   const f=e.target,wahl=$("netz").value,ssid=wahl==="a"?$("ssid").value:wahl.slice(1),passwort=$("schluessel").value;
   beanstanden(f,"");
-  if(!ssid){beanstanden(f,t.wlan_fehlt);return(wahl==="a"?$("ssid"):$("netz")).focus()}
-  if(new TextEncoder().encode(ssid).length>32){beanstanden(f,t.wlan_lang);return $("ssid").focus()}
-  if(passwort&&passwort.length<8){beanstanden(f,t.wlan_kurz);return $("schluessel").focus()}
+  if(!ssid)return beanstanden(f,t.wlan_fehlt,wahl==="a"?$("ssid"):$("netz"));
+  if(new TextEncoder().encode(ssid).length>32)return beanstanden(f,t.wlan_lang,$("ssid"));
+  if(passwort&&passwort.length<8)return beanstanden(f,t.wlan_kurz,$("schluessel"));
   $("verbinden").disabled=true;
   try{await rufen("/api/wlan",JSON.stringify({ssid,passwort}))}
   catch(x){$("verbinden").disabled=false;return beanstanden(f,{400:t.wlan_kurz,409:mit(t.w_laeuft,{n:ssid})}[x.message]||t.fehlt)}
@@ -288,7 +294,7 @@ $("wlan").onsubmit=versuchen(async e=>{
   await nachsehen();
 });
 $("zugang").onsubmit=versuchen(async e=>{
-  const f=e.target;beanstanden(f,"");if(!f.neu.checkValidity())return beanstanden(f,t.passwort_ungueltig);if(f.neu.value!==f.nochmal.value)return beanstanden(f,t.passwort_ungleich);
+  const f=e.target;beanstanden(f,"");if(!f.neu.checkValidity())return beanstanden(f,t.passwort_ungueltig,f.neu);if(f.neu.value!==f.nochmal.value)return beanstanden(f,t.passwort_ungleich,f.nochmal);
   try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));f.reset();$("zugang-sehen").onchange();startet();hinweisen(bleibt=letzter.gekoppelt?t.passwort_gespeichert:t.passwort_geaendert)}catch(x){beanstanden(f,warum(x,{400:t.passwort_ungueltig}))}
 });
 $("sichern").onclick=versuchen(async()=>{
@@ -301,7 +307,7 @@ let sicherung;
 async function wiederherstellen(passwort){
   beanstanden($("oeffnen"),"");
   try{await rufen("/api/wiederherstellen",JSON.stringify({sicherung,passwort}))}
-  catch(f){if(f.message==="403")beanstanden($("oeffnen"),t.oeffnen_falsch);else grund({400:t.zurueck_ungueltig})(f);return}
+  catch(f){if(f.message==="403")beanstanden($("oeffnen"),t.oeffnen_falsch,$("oeffnen").querySelector("input"));else grund({400:t.zurueck_ungueltig})(f);return}
   const netz=sicherung.geheim&&sicherung.wlan?.name;schliessen();
   /* Danach gelten das WLAN und das Passwort aus der Datei; diese Seite erreicht die Bridge womöglich nicht mehr. */
   if(netz)abschliessen(t.zurueck_fertig,mit(t.zurueck_fertig_text,{n:netz}),[[t.v_adresse,"http://"+heimname(letzter)],[t.benutzer,"admin"]]);else startet();
@@ -326,16 +332,16 @@ async function fassungLesen(datei){
   const b=new Uint8Array(await datei.slice(0,112).arrayBuffer()),wort=von=>new TextDecoder().decode(b.slice(von,von+32)).split("\0")[0];
   return b[0]===0xE9&&wort(80)==="heatnexus-lon"?wort(48):"";
 }
-$("firmware").onclick=()=>$("datei").click();
+$("firmware").onclick=()=>laedt||$("datei").click();
 $("datei").onchange=versuchen(async e=>{
   const d=e.target.files[0];if(!d)return;
   const neu=await fassungLesen(d);e.target.value="";
   if(!neu)return melden(t.firmware_fremd);
   if(!await fragen(mit(t.firmware_frage,{a:$("wert-firmware").textContent,n:neu}),t.firmware_folge,t.firmware_taste))return;
-  $("firmware").disabled=laedt=true;bleibt="";if(fertig)lage("akzent",t.firmware_lage,t.firmware_lage_text);
+  $("firmware").ariaDisabled=laedt=true;bleibt="";if(fertig)lage("akzent",t.firmware_lage,t.firmware_lage_text);
   try{await hochladen("/api/firmware",d,p=>melden(mit(t.firmware_laedt,{p})));vorUpdate=platz;startet()}
   catch(f){melden(t["firmware_"+f.message]||t.fehlt)}
-  finally{$("firmware").disabled=laedt=false}
+  finally{$("firmware").ariaDisabled=laedt=false}
 });
 function mehrZeigen(zeile){
   mehr=true;zeigen(letzter);

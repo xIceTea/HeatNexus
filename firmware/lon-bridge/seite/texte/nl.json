@@ -78,8 +78,8 @@
   "board_gewaehlt": "Gekozen board: {n}",
   "board_aendern": "Board wijzigen",
 
-  "koppeln_text": "Open in Home Assistant “Instellingen” en daarna “Apparaten & diensten”. Voeg onder “Ontdekt” de LON-bridge toe en voer het wachtwoord in waarmee je je hier hebt aangemeld.",
-  "koppeln_passwort": "Verschijnt hij daar niet, installeer dan eerst HeatNexus. Was de bridge al toegevoegd, kies dan bij HeatNexus “Opnieuw configureren” en voer het nieuwe wachtwoord in.",
+  "koppeln_text": "Open in Home Assistant “Instellingen” en daarna “Apparaten en diensten”. Voeg onder “Ontdekt” de LON-bridge toe en voer het wachtwoord in waarmee je je hier hebt aangemeld.",
+  "koppeln_passwort": "Verschijnt hij daar niet, installeer dan eerst HeatNexus. Was de bridge al toegevoegd, kies dan bij HeatNexus “Herconfigureer” en voer het nieuwe wachtwoord in.",
   "koppeln_anleitung": "Handleiding voor HeatNexus",
   "koppeln_wartet": "Nog niet verbonden",
   "koppeln_da": "Verbonden",
@@ -100,7 +100,7 @@
   "z_stoerung": "Fout bij het zenden",
   "z_stoerung_text": "De bridge heeft de zender uitgeschakeld. Laat een vakman de bedrading controleren. De verwarming en de bridge moeten daarbij stroomloos zijn. Daarna kun je de zender weer inschakelen.",
   "z_getrennt": "HeatNexus is niet verbonden",
-  "z_getrennt_text": "Controleer of Home Assistant draait. Heb je het wachtwoord van de bridge gewijzigd, voer het daar dan in onder “Apparaten & diensten” bij HeatNexus.",
+  "z_getrennt_text": "Controleer of Home Assistant draait. Heb je het wachtwoord van de bridge gewijzigd, voer het daar dan in onder “Apparaten en diensten” bij HeatNexus.",
   "z_heimnetz": "Geen verbinding met het thuisnetwerk",
   "z_weg_text": "Controleer of de bridge stroom heeft. Als hij je wifi niet meer vindt, opent hij na drie minuten zijn eigen wifi “{n}”.",
   "wechsel": "De bridge wisselt van wifi",
@@ -126,7 +126,7 @@
   "passwort_aendern": "Wijzigen",
   "passwort_ungleich": "De twee wachtwoorden komen niet overeen.",
   "passwort_geaendert": "Wachtwoord gewijzigd.",
-  "passwort_gespeichert": "Wachtwoord gewijzigd. Voer het nieuwe wachtwoord ook in Home Assistant in, onder “Apparaten & diensten” bij HeatNexus.",
+  "passwort_gespeichert": "Wachtwoord gewijzigd. Voer het nieuwe wachtwoord ook in Home Assistant in, onder “Apparaten en diensten” bij HeatNexus.",
   "passwort_ungueltig": "Gebruik minstens 12 tekens. Toegestaan zijn letters zonder accenten, cijfers en gewone leestekens.",
 
   "sicherung": "Back-up",
