@@ -567,7 +567,6 @@ class ErkennungMixin:
             gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
             typen |= gefunden[0]
             adressraeume += gefunden[1]
-        self.einlesen_geraet = None
         if not nur_kern:
             self.mit_adressraum = bool(adressraeume)
             self._bus_entscheiden(typen)

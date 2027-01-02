@@ -96,6 +96,8 @@ SCHLUESSEL = f"{DOMAIN}_befund"
 SIGNAL_NEU = f"{DOMAIN}_befund_neu_{{}}"
 SIGNAL_STAND = f"{DOMAIN}_befund_stand_{{}}"
 ARTEN_KREIS = ("waermespeicher", "heizgrenze", "raeume", "naechte", "vorlauf")
+# Diese brauchen die Räume oder die Starts der Automatik; ohne Schreibweg gibt es keine.
+NUR_MIT_AUTOMATIK = frozenset({"waermespeicher", "raeume", "naechte", "starts"})
 ARTEN_KESSEL = ("laufzeit", "starts", "energie")
 # Namen wie im Reiter; in der Seitenleiste nennt die Meldung, wozu es einen Hinweis gibt.
 TITEL = {
@@ -228,17 +230,18 @@ def geraete_der_anlage(
     coordinator: Any, archiv: Any = None
 ) -> list[tuple[str, str, tuple[str, ...]]]:
     """Je Heizkreis und Kessel: Kennung im Befund, Gerät, Arten der Sensoren."""
+    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
+    entfaellt = NUR_MIT_AUTOMATIK if nur_lesend else ()
+    arten_kreis = tuple(a for a in ARTEN_KREIS if a not in entfaellt)
+    arten_kessel = tuple(a for a in ARTEN_KESSEL if a not in entfaellt)
     liste = [
-        (b["device_id"], b["device_id"], ARTEN_KREIS)
+        (b["device_id"], b["device_id"], arten_kreis)
         for b in (coordinator.data or {}).get("devices") or []
         if b.get("type") == "climate" and b.get("device_id")
     ]
-    # Ohne Schreibweg gibt es keine Automatik, deren Starts sich vergleichen ließen.
-    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
-    arten = tuple(a for a in ARTEN_KESSEL if a != "starts" or not nur_lesend)
     for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
-            liste.append((p, device_id, arten))
+            liste.append((p, device_id, arten_kessel))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
 
 

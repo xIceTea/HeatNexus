@@ -734,6 +734,30 @@ async def test_der_erste_abruf_uebernimmt_das_eingelesene(bruecke):
     assert zweiter["oids"][oid] == "45.00"
 
 
+async def test_zeitprogramme_halten_die_ersten_werte_nicht_auf(bruecke):
+    """Jedes kostet am Bus Dutzende Anfragen; sie folgen im Abruf danach."""
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    server.bus.anfragen.clear()
+    erster = await c.fetch_all()
+    davor = len(server.bus.anfragen)
+    zweiter = await c.fetch_all()
+    assert davor < 20
+    assert erster["oids"]["/1/60/0/0/7/0"]
+    assert not erster["objects"] and zweiter["objects"]
+
+
+@pytest.mark.parametrize(
+    ("grund", "stand"), [("TXOFF", "off"), ("SILENT", "silent"), ("RATE", "rate")]
+)
+async def test_die_bridge_nennt_warum_der_sender_schweigt(bruecke, grund, stand):
+    server, client = bruecke
+    server.sender_an, server.sperrgrund = False, grund
+    assert (await client().bridge.zustand())["sender"] == stand
+
+
 async def test_der_abruf_nach_den_grunddaten_fragt_nichts_doppelt(bruecke):
     """Solange er läuft, steht die Einrichtung still."""
     server, client = bruecke
@@ -933,6 +957,9 @@ async def _einlesen(client) -> tuple[dict, dict]:
     await client.async_init_basic()
     await client.async_init()
     daten = await client.fetch_all()
+    if getattr(client, "programme_folgen", None) is False and client.time_programs:
+        # Über die Bridge kommen Texte und Zeitprogramme erst im zweiten Abruf.
+        daten = await client.fetch_all()
     return {d["id"]: d for d in client.devices}, daten
 
 

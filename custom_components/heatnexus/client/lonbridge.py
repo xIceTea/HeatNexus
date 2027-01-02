@@ -80,6 +80,8 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         self._stumme_laeufe: dict[str, int] = {}
         self._strukturart: dict[str, int] = {}
         self._speicher = Antwortspeicher()
+        # Nach dem Einlesen warten die Zeitprogramme einen Abruf, damit die Werte gleich erscheinen.
+        self.programme_folgen = False
         self._reihe = asyncio.Lock()
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
@@ -244,6 +246,7 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         # Was das Nachlesen gefunden hat, steht in `oids` und fehlt nicht mehr.
         offen = self._platz_stumm - (self.oids or set())
         self._stumme_laeufe = {p: self._stumme_laeufe.get(p, 0) + 1 for p in offen}
+        self.programme_folgen = bool(self.time_programs)
 
     async def fetch_all(self, budget: float | None = None):
         """Abrufen; was das Einlesen eben erst geholt hat, übernimmt genau ein Abruf.
@@ -263,6 +266,13 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
             budget = max(1.0, budget - (time.monotonic() - begonnen))
         with self._speicher.abruf():
             return await super().fetch_all(budget)
+
+    async def _fetch_time_programs(self, ende: float | None = None) -> dict:
+        """Jedes Programm kostet am Bus Dutzende Anfragen; der erste Abruf nach dem Einlesen lässt sie aus."""
+        if self.programme_folgen:
+            self.programme_folgen = False
+            return self._letzte_objekte
+        return await super()._fetch_time_programs(ende)
 
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Übernommene Antworten zählen nicht als Anfrage; mit ihnen ist der Abruf nicht gescheitert."""

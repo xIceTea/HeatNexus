@@ -658,7 +658,6 @@ def _steuerung_anmelden(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, kennung)},
         name=anlage.label,
-        manufacturer="Windhager",
         **uebergeordnet(hass, entry.entry_id, entry.entry_id),
         **steuerung_info(anlage.coordinator),
     )

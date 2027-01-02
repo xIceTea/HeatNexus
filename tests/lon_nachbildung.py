@@ -393,6 +393,17 @@ def _programmbytes(bloecke: list[dict]) -> bytes:
 # --- Bridge -----------------------------------------------------------------------------------
 
 
+# Wie die Firmware ihren Sender in `STAT` nennt, je Grund der Absage.
+SENDERSTAND = {
+    "TXOFF": "off",
+    "WAIT": "listening",
+    "SILENT": "silent",
+    "RATE": "rate",
+    "TAKEN": "taken",
+    "FAULT": "fault",
+}
+
+
 class Nachbildung:
     """Der TCP-Server der Bridge. `stoerung` gibt je Anfrage eine Absage oder `stumm` vor."""
 
@@ -459,7 +470,7 @@ class Nachbildung:
         elif art == "Q":
             self._frage(schreiber, *teile)
         elif art == "STAT":
-            sender = "on" if self.sender_an else "off"
+            sender = "on" if self.sender_an else SENDERSTAND[self.sperrgrund]
             self._schreiben(schreiber, f"S sender={sender} frames=12 crc=1 sent=9 timeouts=2")
         else:
             self._schreiben(schreiber, "OK")

@@ -239,7 +239,7 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """
     auskunft = getattr(coordinator.client, "geraeteinfo", None) or {}
     geraet = str(auskunft.get("device") or "").strip()
-    info = {"model": geraet or "Steuerung"}
+    info = {"manufacturer": "Windhager", "model": geraet or "Steuerung"}
     if name := steuerung_name(auskunft):
         # Die Gerätekennung nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
         info["model"] = name
@@ -248,7 +248,7 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
     if fassung := bridge_fassung(coordinator):
-        info |= {"model": "LON-Bridge", "sw_version": fassung}
+        info |= {"manufacturer": "HeatNexus", "model": "LON-Bridge", "sw_version": fassung}
     # Steuerung und LON-Bridge bringen eine eigene Weboberfläche mit, die Bridge immer auf Port 80.
     host = (getattr(coordinator, "host", "") or "").strip()
     if host:

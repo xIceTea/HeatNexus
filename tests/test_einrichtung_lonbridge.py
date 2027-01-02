@@ -466,6 +466,13 @@ async def test_die_geraeteseite_verweist_auf_die_seite_der_bridge(eintrag):
 
     info = steuerung_info(eintrag.runtime_data["coordinators"]["127.0.0.1"])
     assert info["configuration_url"] == "http://127.0.0.1"
+    assert (info["manufacturer"], info["model"]) == ("HeatNexus", "LON-Bridge")
+
+
+async def test_zeitprogramme_folgen_gleich_nach_den_ersten_werten(hass, eintrag):
+    """Sonst stünde im Panel bis zum nächsten Abruf, es gäbe keine."""
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert eintrag.runtime_data["coordinators"]["127.0.0.1"].data["objects"]
 
 
 @pytest.mark.parametrize(
@@ -801,9 +808,10 @@ async def test_ohne_schreibweg_keine_auswertung_zur_automatik(hass, eintrag):
 
     coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
     arten = {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
-    assert {"laufzeit", "energie"} <= arten and "starts" not in arten
+    nur_automatik = {"starts", "raeume", "naechte", "waermespeicher"}
+    assert {"laufzeit", "energie", "heizgrenze"} <= arten and not nur_automatik & arten
     coordinator.client.nur_lesend = False
-    assert "starts" in {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
+    assert nur_automatik <= {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
 
 
 @pytest.mark.parametrize(
@@ -830,7 +838,7 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
         assert coordinator.last_update_success, versuch
         # Schweigt der ganze Bus, fragt HeatNexus schneller nach, bis der Ausfall feststeht.
         schnell = versuch and grund == "SILENT"
-        assert coordinator.update_interval == (timedelta(seconds=20) if schnell else takt)
+        assert coordinator.update_interval == (timedelta(seconds=10) if schnell else takt)
         await coordinator.async_refresh()
     assert coordinator.update_interval == takt
     assert not coordinator.last_update_success

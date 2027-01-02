@@ -202,6 +202,7 @@ async def vollabzug(
     vollstaendig = ergebnis == EINLESEN_VOLL
     stumme_teile_melden(hass, entry, host, client.stumme_teile)
 
+    programme_folgen = getattr(client, "programme_folgen", False)
     await coordinator.async_refresh()
     _modulstand_nachziehen(hass, entry, coordinator)
     async_dispatcher_send(hass, SIGNAL_NEUE_ENTITAETEN.format(entry.entry_id))
@@ -235,6 +236,8 @@ async def vollabzug(
             "data": data,
         },
     )
+    if programme_folgen:
+        await coordinator.async_refresh()
 
 
 async def _einlesen_mit_wiederholung(client, host: str, erzwingen: bool) -> str:
