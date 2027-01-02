@@ -108,16 +108,32 @@ async def test_eine_einzelne_gestoerte_adresse_macht_kein_modul_stumm(anlage, uh
 
 
 async def test_nur_das_schweigende_modul_faellig_ist_kein_totalausfall(anlage, uhr):
-    """Antwortet die Steuerung sonst, gilt das schon vor Ablauf der Frist, und die Stille zählt weiter."""
+    """Ein anderes Modul dient als Gegenprobe, auch wenn sonst keine Anfrage ansteht."""
     await _durchlaeufe(anlage, uhr, 1)
     anlage.poll_class = {KESSEL: "fast", KESSEL_SOLL: "fast", KREIS: "slow"}
     anlage.status["60"] = 504
 
     async def vor_den_werten(tick, begonnen, budget):
-        anlage.request_count += 1
         return False, None
 
     anlage._vor_den_werten = vor_den_werten
+    assert (await _durchlaeufe(anlage, uhr, 4))["stumme_module"] == {"60": "BioWIN"}
+
+
+async def test_ein_haengendes_modul_ist_kein_totalausfall(anlage, uhr, monkeypatch):
+    """Kommt auf keine Anfrage etwas zurück, entscheidet dieselbe Gegenprobe."""
+    await _durchlaeufe(anlage, uhr, 1)
+    anlage.poll_class = {KESSEL: "fast", KESSEL_SOLL: "fast", KREIS: "slow"}
+    lesen = anlage._block_lesen
+
+    async def block_lesen(block, ende, erster):
+        return (
+            await lesen([oid for oid in block if "/60/" not in oid], ende, erster)
+            if KREIS in block
+            else []
+        )
+
+    monkeypatch.setattr(anlage, "_block_lesen", block_lesen)
     assert (await _durchlaeufe(anlage, uhr, 4))["stumme_module"] == {"60": "BioWIN"}
 
 

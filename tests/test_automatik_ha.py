@@ -41,6 +41,9 @@ class Client:
         self.parameter: dict[str, str] = {}
         self.abfragen: list[list[str]] = []
 
+    def gemeldeter_wert(self, _oid: str) -> str | None:
+        return None
+
     async def fetch_oids(self, oids) -> dict:
         """Liefert `parameter`; unbekannte Adressen meldet die Anlage ohne Wert."""
         self.abfragen.append(list(oids))

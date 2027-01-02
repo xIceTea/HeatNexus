@@ -1484,9 +1484,17 @@ class AbrufMixin:
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
         # fällig – unabhängig von ihrer Poll-Klasse.
         faellig = self._stumme_zurueckstellen(faellig | self._gegenproben(faellig))
-        nebenher = self._rest_seit(rest_vorher)
-        misslungen, anzahl = await self._lese_faellige(faellig, ende)
-        self._ausfall_pruefen(misslungen, anzahl, rest_vorher, nebenher)
+        andere = False
+        try:
+            misslungen, anzahl = await self._lese_faellige(faellig, ende)
+        except TimeoutError:
+            # Ein Modul kann auch ohne jede Antwort schweigen; dann endet schon der erste Block so.
+            if not (andere := await self._anderes_modul_antwortet(faellig)):
+                raise
+            misslungen, anzahl = set(), 0
+        if anzahl and len(misslungen) == anzahl:
+            andere = await self._anderes_modul_antwortet(faellig)
+        self._ausfall_pruefen(misslungen, anzahl, rest_vorher, andere)
         self._stille_zaehlen()
         # Erst jetzt gebildet: Eine Störung kann während des Lesens zurückgesetzt worden sein.
         meldungen = dict(self._letzte_meldungen) if self.meldungen_gelesen else {}
@@ -1551,25 +1559,36 @@ class AbrufMixin:
         """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""
         return self.request_count, self.request_errors + sum(self.fehlantworten.values())
 
-    def _rest_seit(self, vorher: tuple[int, int]) -> tuple[int, int]:
-        """REST-Anfragen und Fehlschläge seit dem Stand `vorher`."""
-        anfragen, fehler = self._rest_zaehler()
-        return anfragen - vorher[0], fehler - vorher[1]
+    async def _anderes_modul_antwortet(self, gefragt: set[str]) -> bool:
+        """Gegenprobe, wenn jede Lesung scheiterte: eine Adresse eines Moduls, das nicht an der Reihe war.
 
-    def _andere_module_antworten(self, misslungen: set[str]) -> bool:
-        """Ob der Plan ein Modul führt, das in diesem Durchlauf nicht gefragt war und zuletzt antwortete."""
-        gefragt = {self._weg(oid) for oid in misslungen}
-        return any(
-            weg not in gefragt and not self._stille.offen(weg)
-            for weg in {self._weg(oid) for oid in self.abrufplan}
+        Antwortet es, schweigen nur die gefragten Module. Gewählt wird, wer zuletzt geantwortet hat.
+        """
+        wege = {self._weg(oid) for oid in gefragt}
+        adressen = [
+            oid
+            for oid in self.abrufplan
+            if self._letzte_werte.get(oid) is not None
+            and (weg := self._weg(oid)) not in wege
+            and not self._stille.offen(weg)
+        ]
+        if not adressen:
+            return False
+        # Eine Adresse über HTTP zuerst: Sie belegt auch, dass die Steuerung selbst antwortet.
+        oid = min(adressen, key=lambda o: (self._weg(o)[1], o))
+        beginn = self.naechste_folge()
+        ergebnisse = await self._block_lesen(
+            [oid], time.monotonic() + BLOCK_MINDESTFRIST, erster=False
         )
+        misslungen = self._gelesenes_uebernehmen(ergebnisse, beginn=beginn)
+        return any(not self._abgelehnt(o, wert) for o, wert in ergebnisse) and not misslungen
 
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Ohne eine einzige REST-Antwort ist der Durchlauf gescheitert, auch wenn Modbus Werte liefert.
 
         Meldungen, Störspeicher und Werte ohne Register stünden sonst unbemerkt still.
         """
-        anfragen, fehler = self._rest_seit(vorher)
+        anfragen, fehler = (n - v for n, v in zip(self._rest_zaehler(), vorher, strict=True))
         # Ein Einlesen dazwischen setzt die Zähler zurück; dann sagt die Differenz nichts.
         if anfragen > 0 and fehler >= anfragen:
             raise mit_text(CannotConnect, "werte_nicht_lesbar", anlage=self.host)
@@ -1579,23 +1598,18 @@ class AbrufMixin:
         misslungen: set[str],
         gelesen: int,
         rest_vorher: tuple[int, int],
-        nebenher: tuple[int, int],
+        andere: bool,
     ) -> None:
         """Scheitert jede Lesung, ist der Durchlauf gescheitert; ein Teilausfall meldet sich einmal.
 
         Den Totalausfall behandelt der Coordinator: Abstand, Reparatureintrag, Verfügbarkeit.
-        `nebenher` zählt die Anfragen vor den Werten: Antwortet die Steuerung darauf und war nur ein
-        Teil der Module gefragt, schweigen diese Module und nicht die Anlage.
+        `andere` sagt, ob die Gegenprobe an einem nicht gefragten Modul gelang.
         """
-        anfragen, fehler = nebenher
-        nur_stumme = bool(misslungen) and all(map(self.modul_stumm, misslungen))
-        alles = bool(gelesen) and len(misslungen) == gelesen and not nur_stumme
-        if alles and (anfragen <= fehler or not self._andere_module_antworten(misslungen)):
+        if gelesen and len(misslungen) == gelesen and not andere:
             raise self._letzter_lesefehler or mit_text(
                 CannotConnect, "werte_nicht_lesbar", anlage=self.host
             )
-        if anfragen or not nur_stumme:
-            self._rest_ausfall_pruefen(rest_vorher)
+        self._rest_ausfall_pruefen(rest_vorher)
         if not misslungen:
             self._teilausfall_gemeldet = False
             return
