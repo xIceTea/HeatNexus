@@ -27,7 +27,7 @@ Die Firmware ist für beide Boards dieselbe.
 | Kondensator | 1 µF, X7R, mindestens 16 V |
 | Widerstände | 1 kΩ und 22 kΩ |
 | Diode | 1N5817, der Ring zeigt zu DE |
-| Leitung zum Kessel | Schlauchleitung mit drei feindrähtigen Adern, kürzer als 30 cm. Windhager nennt für den LON-Bus 0,6 mm² |
+| LON-Kabel zum Kessel | Schlauchleitung mit drei feindrähtigen Adern, kürzer als 30 cm. An der Bridge ein dreipoliger Stecker, der sich nicht verdreht einstecken lässt. Windhager nennt für den LON-Bus 0,6 mm² |
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
 | Strom | Eigenes USB-Netzteil ohne Schutzkontakt (Schutzklasse II, Zeichen mit zwei Quadraten ineinander) |
 
@@ -42,12 +42,13 @@ ungeeignet.
 
 {% include lon_aufbau.html %}
 
-Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt frei, bis die Fachkraft es
-[anschließt](anschluss).
+Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt bis zum [Anschluss am
+Kessel](anschluss) frei.
 
 **Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern:
 
 - Durchgang haben nur 3V3 und VCC, GPIO 34 und RO, GPIO 25 und DI sowie GND, /RE und GND am Baustein.
+- Am LON-Kabel hat jede Ader nur mit ihrem eigenen Anschluss A, B oder GND Durchgang. Beschrifte die freien Enden danach.
 - Keinen Durchgang gibt es zwischen 3V3 und GND, zwischen GPIO 26 und DE und zwischen DE (rote Messspitze) und GND.
 - Diode: Die Diodenprüfung zeigt mit der roten Messspitze an GND und der schwarzen an DE einen kleinen Wert um 0,2 V. Zeigt sie
   ihn andersherum, ist die Diode verkehrt eingebaut.
@@ -58,8 +59,8 @@ Die zweite Möglichkeit ist ein M5Stack Core2 mit COMMU-Modul. Er ist nur zum Au
 Zeitabschaltung.
 
 **Nimm vor dem Aufstecken des Moduls den Boden mit dem Akku ab**, wie es [M5Stack](https://docs.m5stack.com/en/core/core2)
-vorschreibt. Mit Akku läuft die Bridge nach dem Ziehen des Netzteils weiter und kann weiter senden. Prüfe es vor dem Termin:
-Ziehe das USB-Kabel, dann darf die Seite der Bridge nicht mehr antworten.
+vorschreibt. Mit Akku läuft die Bridge nach dem Ziehen des Netzteils weiter und kann weiter senden. Prüfe es vor dem
+Anschließen: Ziehe das USB-Kabel, dann darf die Seite der Bridge nicht mehr antworten.
 
 Mit dem Modul im Originalzustand kann die Bridge nur mithören, und in Home Assistant kommen keine Werte an. Lass den Sender
 dann ausgeschaltet, denn die Bridge erkennt den Umbau nicht von selbst. Wo A, B und GND am Modul liegen, ist hier noch nicht

@@ -9,8 +9,8 @@ sprache: de
 # Fehlersuche
 
 > **Die Heizung meldet eine Störung?** Ziehe das Netzteil der Bridge. Läuft ein M5Stack Core2 mit Akku weiter, halte seine
-> linke Taste gedrückt, bis er ausgeht. Geh dann nach der Bedienungsanleitung des Kessels vor. Schalte ihn nicht stromlos,
-> solange er brennt. Bleibt die Störung, muss die Fachkraft die Bridge vom Bus nehmen.
+> linke Taste gedrückt, bis er ausgeht. Bleibt die Störung, zieh auch ihr LON-Kabel ab. Schalte den Kessel nicht stromlos,
+> solange er brennt.
 
 ## Installation und WLAN
 
@@ -33,19 +33,19 @@ sprache: de
 
 ## Am LON-Bus
 
-An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stromlos.
+Für Arbeiten an den Klemmen gelten die Hinweise zur [Sicherheit](anschluss#sicherheit).
 
 | Was du siehst | Was hilft |
 |---|---|
 | „Sender ausgeschaltet“ | Auf der Seite der Bridge einschalten, siehe [Sender einschalten](anschluss#sender-einschalten). |
 | „Sender startet“ | Warten. Beim ersten Mal hört die Bridge zehn Minuten mit, nach einem Neustart eine Minute. |
-| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Auf der Seite der Bridge mit „Board ändern“ nachsehen, ob das richtige Board ausgewählt ist. Wer es umstellt, muss den Sender danach wieder einschalten. Dann den Anschluss von A, B und Masse prüfen lassen. Stimmt er, [nachfragen](#nachfragen). |
-| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen lassen. Stimmt er, [nachfragen](#nachfragen). |
+| „Kein Empfang am LON-Bus“, oder nach dem Anschließen steht weiter „Bridge anschließen“ da | Prüfen, ob die Heizung Strom hat. Auf der Seite der Bridge mit „Board ändern“ nachsehen, ob das richtige Board ausgewählt ist. Wer es umstellt, muss den Sender danach wieder einschalten. Dann den Anschluss von A, B und Masse prüfen. Stimmt er, [nachfragen](#nachfragen). |
+| „Empfang gestört“ | Die Bridge empfängt nur unlesbare Daten. Den Anschluss von A, B und Masse prüfen. Stimmt er, [nachfragen](#nachfragen). |
 | „LON-Bus wird nicht unterstützt“ | Der Bus läuft mit 78 kbit/s. Die Bridge kann dort nur mithören, und daran lässt sich nichts einstellen. Du kannst sie [entfernen](einstellungen#bridge-entfernen). |
-| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Eine zweite Bridge von der Fachkraft abklemmen lassen, dann den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten. Gibt es keine zweite, den Sender ausgeschaltet lassen und in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nachfragen. Geräte der Heizung bleiben angeschlossen. |
-| „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen. Danach den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten und am Kessel bleiben. |
+| „Busadresse doppelt vergeben“ | Ein anderes Gerät am LON-Bus benutzt dieselbe Adresse. Sind zwei Bridges angeschlossen, das LON-Kabel der einen abziehen. Dann den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten. Gibt es keine zweite, den Sender ausgeschaltet lassen und in den [Diskussionen](https://github.com/xIceTea/HeatNexus/discussions) nachfragen. Geräte der Heizung bleiben angeschlossen. |
+| „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen. Danach den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
-| „Keine Geräte gefunden“ | Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen. Findet sie wieder nichts, die Verdrahtung des Senders prüfen lassen. Hilft das nicht, [nachfragen](#nachfragen). |
+| „Keine Geräte gefunden“ | Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen. Findet sie wieder nichts, die Verdrahtung des Senders prüfen. Hilft das nicht, [nachfragen](#nachfragen). |
 {: .faelle}
 
 ### Nachfragen

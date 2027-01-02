@@ -8,7 +8,7 @@ sprache: de
 
 # Firmware und WLAN
 
-Das Board bleibt dabei von der Heizung getrennt. Die Fenster der Installation erscheinen auf Englisch.
+Ist das LON-Kabel schon am Kessel, zieh es von der Bridge ab, bevor du sie an einen Computer anschließt. Die Fenster der Installation erscheinen auf Englisch.
 
 {% include lon_installer.html %}
 
@@ -33,13 +33,12 @@ ist und ihr Sender läuft.
 
 Die Bridge zeigt ihr Passwort über USB wieder an. Die Firmware musst du dafür nicht neu aufspielen.
 
-1. Hängt die Bridge schon am Kessel, lass sie von der Fachkraft abklemmen. Am Kessel darf sie nicht an einen Computer.
+1. Zieh Netzteil und LON-Kabel der Bridge ab.
 2. Schließe sie per USB an, klicke oben auf „Installieren“ und wähle ihren Anschluss.
 3. Das Fenster zeigt das Passwort in der Zeile, die mit `Connected to` beginnt. Erscheint zuerst die Frage nach dem WLAN,
    klicke auf **Skip** oder **Back**.
-4. Notiere es und zieh das USB-Kabel ab. War die Bridge am Kessel, lass sie wieder [anschließen](anschluss#anschliessen). War der
-   Sender eingeschaltet, startet er von selbst wieder, manchmal sofort beim ersten Empfang. Bleib dabei, bis die Heizung
-   ohne Störung läuft.
+4. Notiere es und zieh das USB-Kabel ab. Danach kommen zuerst das LON-Kabel und dann das Netzteil wieder an die Bridge. War
+   der Sender eingeschaltet, startet er von selbst wieder.
 
 ## WLAN ohne USB
 {: #wlan-ohne-usb}

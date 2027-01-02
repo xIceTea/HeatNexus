@@ -8,39 +8,29 @@ sprache: de
 
 # Anschluss am Kessel
 
-Die Bridge schließt eine Fachkraft an. Danach schaltest du den Sender ein und bleibst dabei am Kessel.
-
 ## Sicherheit
 
-- **Im Kessel und in der Regelung liegt Netzspannung.** Arbeiten dort gehören in die Hand einer
-  Elektrofachkraft oder des Heizungsbauers. Heizung und Bridge sind beim Anschließen stromlos.
+- **Im Kessel und in der Regelung liegt Netzspannung.** Den Anschluss macht eine Elektrofachkraft oder der Heizungsbauer.
+  Heizung und Bridge sind dabei stromlos.
 - **Die Bridge hängt am Bus der Regelung.** Bleibt ein Sender hängen, kann er den Bus blockieren und die Heizung auf Störung
-  bringen. Schalte den Sender das erste Mal nur ein, wenn du danebenstehst, und nicht an einem Frosttag. Läuft die Heizung
-  damit normal, darf er am ESP32-Board eingeschaltet bleiben.
-- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung. Schalte den Sender wieder aus,
-  bevor du gehst. Ist das COMMU-Modul nicht umgebaut, lass den Sender aus. Beim Core2 muss der [Boden mit dem
-  Akku](bridge#m5stack-core2) ab sein, sonst läuft die Bridge ohne Netzteil weiter.
-- **Im Zweifel abziehen.** Wenn die Heizung eine Störung meldet, ziehe das Netzteil der Bridge. Geh dann
-  nach der Bedienungsanleitung des Kessels vor. Schalte ihn nicht stromlos, solange er brennt. Bleibt die Störung, muss
-  die Fachkraft die Bridge vom Bus nehmen.
-- **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Kläre das vorher mit
-  Windhager oder dem Heizungsbauer.
+  bringen. Schalte den Sender das erste Mal nicht an einem Frosttag ein. Läuft die Heizung damit normal, kann er am ESP32-Board eingeschaltet bleiben.
+- **Der M5Stack Core2 ist nur zum Ausprobieren gedacht.** Ihm fehlt die Zeitabschaltung, deshalb bleibt sein Sender nicht
+  unbeaufsichtigt eingeschaltet. Ohne [Umbau](bridge#m5stack-core2) bleibt er ganz aus.
+- **Meldet die Heizung eine Störung,** ziehe das Netzteil der Bridge und dann ihr LON-Kabel. Schalte den Kessel nicht
+  stromlos, solange er brennt.
+- **Garantie:** Umbauten durch nicht autorisierte Firmen können die Garantie kosten. Du baust und betreibst die Bridge auf
+  eigene Verantwortung.
 - **Nur im Heimnetz:** Die Bridge überträgt unverschlüsselt. Gib sie nicht im Router nach außen frei.
 
-## Vor dem Termin
+## Vor dem Anschließen
 
-- Frag bei Windhager, ob der [Widerstand mit 120 Ω](#klemmen) bei deinem Kessel heraus muss und ob er wieder hinein muss,
-  wenn die Bridge später wegkommt. Sag dazu, dass die Bridge an einer Leitung unter 30 cm hängt und keinen eigenen
-  Abschlusswiderstand hat. Ist das nicht geklärt, darf die Bridge nicht angeschlossen werden.
 - Lege den Anschlussplan des Kessels, das [Netzteil](bridge#esp32-board) und Name und Passwort der Bridge bereit.
-- Zeig der Fachkraft diese Seite.
 
 ## Klemmen
 
 {% include lon_klemme.html %}
 
-Maßgeblich sind der Anschlussplan deines Kessels und der Aufdruck an den Klemmen, nicht Nummer oder Aderfarbe. Ohne
-Anschlussplan frag den Heizungsbauer, statt zu probieren.
+Maßgeblich sind der Anschlussplan deines Kessels und der Aufdruck an den Klemmen, nicht Nummer oder Aderfarbe.
 
 | Kessel | Block | Klemmen |
 |---|---|---|
@@ -57,14 +47,14 @@ sie nicht.
   zeigt für LON nur Stecker und keine freie Klemme.
 - **ModA und ModB:** Diese Klemmen führen Modbus. Dort wird die Bridge nicht angeschlossen, auch wenn der Block gleich
   heißt.
-- **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Laut Windhager muss er heraus, sobald an den
-  Klemmen etwas angeschlossen wird. Ob das auch für die kurze Leitung der Bridge gilt, ist noch offen. Ist dort
-  schon eine Regelung angeschlossen und kein Widerstand vorhanden, bleibt alles, wie es ist.
+- **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Er bleibt für die Bridge drin. Ist keiner
+  vorhanden, kommt auch keiner dazu.
+  - Der Widerstand schließt das Ende des LON-Busses ab. In den Montageanleitungen kommt er heraus, wenn eine Regelung
+    angeschlossen wird, denn dann liegt das Ende an deren Modul. Mit der kurzen Leitung der Bridge bleibt es am Kessel.
+  - Das ist aus den Montageanleitungen abgeleitet und noch an keinem Kessel erprobt.
 
-## Beim Termin
+## Anschließen
 {: #anschliessen}
-
-Diese Schritte macht die Fachkraft.
 
 1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
    - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.
@@ -76,16 +66,16 @@ Diese Schritte macht die Fachkraft.
    Bus. Gegen Wiedereinschalten sichern und prüfen, dass keine Spannung anliegt. Auch das Netzteil der Bridge ziehen.
 3. Das Gehäuse außen am Kessel befestigen, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, die Bridge nicht anschließen.
-4. Den Widerstand mit 120 Ω entfernen, wenn er laut Windhager heraus muss, und beim Kessel aufbewahren.
-5. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck
-   nicht zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge. Vorhandene Adern bleiben angeschlossen.
-   Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
-6. Die Leitung getrennt von 230 V führen, an der Durchführung vor scharfen Kanten schützen und an beiden Enden gegen Zug
+4. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck
+   nicht zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge. Vorhandene Adern und der Widerstand
+   bleiben, wo sie sind. Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
+5. Die Leitung getrennt von 230 V führen, an der Durchführung vor scharfen Kanten schützen und an beiden Enden gegen Zug
    sichern.
-7. Die Verkleidung des Kessels schließen.
-8. Die Bridge aus ihrem eigenen USB-Netzteil versorgen, nicht aus den 12 V des Busses und nicht über Computer, Router oder
+6. Die Verkleidung des Kessels schließen.
+7. Die Bridge aus ihrem eigenen USB-Netzteil versorgen, nicht aus den 12 V des Busses und nicht über Computer, Router oder
    USB-Hub.
-9. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
+8. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
+9. Auf der [Seite der Bridge](#sender-einschalten) nachsehen, ob unter „Heizung“ „LON-Bus erkannt“ steht.
 
 ## Sender einschalten
 
@@ -93,9 +83,8 @@ Diese Schritte macht die Fachkraft.
    Passwort an.
 2. Warte, bis unter „Heizung“ „LON-Bus erkannt“ steht. Läuft die Heizung dabei ohne Störung, klicke auf „Sender
    einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit und sendet erst danach.
-3. Bleib am Kessel, bis der Sender läuft. Die Restzeit steht unter „Sender“, und die Seite darfst du zwischendurch
-   schließen. Ist sie danach offen, sucht sie nach Geräten. Fertig ist es, wenn „Heizung“ abgehakt ist und dein Kessel daneben
-   steht. Geh erst, wenn die Heizung weiter ohne Störung läuft.
+3. Die Restzeit steht unter „Sender“, und die Seite darfst du zwischendurch schließen. Ist sie danach offen, sucht sie nach
+   Geräten. Fertig ist es, wenn „Heizung“ abgehakt ist und dein Kessel daneben steht. Sieh danach am Kessel nach, ob er ohne Störung läuft.
 
 {% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 

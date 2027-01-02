@@ -56,9 +56,8 @@ So ersetzt du eine Bridge:
    wähle das Board aus, falls sie danach fragt.
 2. Öffne dort „Einstellungen und Sicherung“ und lade die Datei mit „Sicherung wiederherstellen“. Enthält sie Passwörter, gelten
    danach WLAN und Passwort aus der Datei. Hast du seitdem das WLAN gewechselt, lass diesen Schritt aus.
-3. Lass die Fachkraft in einem Termin zuerst die alte Bridge abklemmen und dann die neue wie beim ersten Mal
-   [anschließen](anschluss). War der Sender der alten eingeschaltet, beginnt die neue von selbst zu senden, manchmal sofort
-   beim ersten Empfang. Bleib deshalb dabei.
+3. Zieh Netzteil und LON-Kabel der alten Bridge ab. Steck das LON-Kabel und danach das Netzteil an die neue. War der Sender
+   der alten eingeschaltet, beginnt die neue von selbst zu senden.
 4. Warte, bis der Sender läuft. Die alte Bridge bleibt ohne Strom. Die neue steht dann in Home Assistant unter
    *Einstellungen → Geräte & Dienste* als „LON-Bridge“ bei den entdeckten Geräten. Klicke auf *Hinzufügen* und gib ihr
    Passwort ein. HeatNexus erkennt den Kessel und stellt die vorhandene Anlage um. Geräte, Entitäten und Verlauf bleiben
@@ -82,18 +81,16 @@ Zurücksetzen sind gesperrt. Stimmt etwas nicht, kehrt die Bridge nach späteste
 {: #zuruecksetzen}
 
 „Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Danach zeigt die Seite das neue
-Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und wähle das Board aus. Der Sender ist dann aus. Schalte ihn
-[wie beim ersten Mal](anschluss#sender-einschalten) ein und gib das neue Passwort danach in HeatNexus ein.
+Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und wähle das Board aus. Der Sender ist dann aus.
+Schalte ihn [wie beim ersten Mal](anschluss#sender-einschalten) ein und gib das neue Passwort danach in HeatNexus ein.
 
 Kommst du nicht mehr auf die Seite, geht es am ESP32-Board mit der Taste BOOT: zehn Sekunden gedrückt halten, sobald das
-Board ausgewählt ist. Das neue Passwort steht dann nur über USB im Fenster der Installation. Lass die Bridge dafür zuerst von
-der Fachkraft abklemmen.
+Board ausgewählt ist. Das neue Passwort steht dann nur über USB im Fenster der Installation. Zieh vorher das LON-Kabel ab.
 
 ## Bridge entfernen
 {: #bridge-entfernen}
 
 1. Schalte auf der Seite der Bridge den Sender aus und ziehe ihr Netzteil.
-2. Lass die Bridge von der Fachkraft abklemmen. Wurde für sie der Widerstand mit 120 Ω entfernt, klärt ihr mit Windhager, ob
-   er wieder hinein muss.
+2. Zieh das LON-Kabel ab. Für die Adern an den Klemmen gilt dasselbe wie beim [Anschließen](anschluss#sicherheit).
 3. Entferne sie in Home Assistant bei HeatNexus über *Konfigurieren → Steuerung entfernen*. Ist sie die einzige Steuerung,
    lösche den Eintrag von HeatNexus. Ihre Geräte und Entitäten verschwinden dabei.

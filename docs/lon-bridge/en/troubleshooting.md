@@ -9,8 +9,8 @@ sprache: en
 # Troubleshooting
 
 > **Does the heating system report a fault?** Unplug the power supply of the bridge. If an M5Stack Core2 keeps running on
-> its battery, hold its left button until it turns off. Then follow the operating manual of the boiler. Do not cut its power
-> while it is burning. If the fault remains, the qualified person has to take the bridge off the bus.
+> its battery, hold its left button until it turns off. If the fault remains, unplug its LON cable as well. Do not cut the
+> power of the boiler while it is burning.
 
 ## Installation and Wi-Fi
 
@@ -33,19 +33,19 @@ sprache: en
 
 ## On the LON bus
 
-Only a qualified person may work on the terminals in the boiler, with the heating system disconnected from power.
+For work on the terminals, see the notes on [safety](wiring#safety).
 
 | What you see | What helps |
 |---|---|
 | “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
 | “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
-| “Reception error” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then check the wiring of A, B and ground. If it is correct, [ask](#ask). |
+| “Reception error” | The bridge only receives unreadable data. Check the wiring of A, B and ground. If it is correct, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
-| “Duplicate bus address” | Another device on the LON bus uses the same address. Have a second bridge disconnected by the qualified person, then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
-| “Transmission error” | Unplug the power supply of the bridge, have the wiring and the module checked. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on) and stay at the boiler. |
+| “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the LON cable of one of them. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
+| “Transmission error” | Unplug the power supply of the bridge, then check the wiring and the module. After that, turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
-| “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, have the wiring of the transmitter checked. If that does not help, [ask](#ask). |
+| “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, check the wiring of the transmitter. If that does not help, [ask](#ask). |
 {: .faelle}
 
 ### Ask for help

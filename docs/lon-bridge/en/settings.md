@@ -56,9 +56,8 @@ To replace a bridge:
    board if it asks.
 2. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the Wi-Fi and password
    from the file apply afterwards. If you have changed your Wi-Fi since then, skip this step.
-3. In a single visit, have the qualified person first disconnect the old bridge and then [connect](wiring) the new one as
-   they did the first time. If the transmitter of the old one was turned on, the new one starts transmitting on its own,
-   sometimes as soon as it receives something. For this reason, stay with it.
+3. Unplug the power supply and the LON cable of the old bridge. Plug the LON cable and then the power supply into the new one.
+   If the transmitter of the old one was turned on, the new one starts transmitting on its own.
 4. Wait until the transmitter is running. Leave the old bridge unpowered. In Home Assistant, the new one is then listed as
    “LON-Bridge” among the discovered devices under *Settings → Devices & services*. Click *Add* and enter its password. HeatNexus
    recognises the boiler and switches the existing system over. Devices, entities and history are kept.
@@ -68,8 +67,10 @@ turn it on [as you did the first time](wiring#turn-the-transmitter-on).
 
 ## Update
 
-If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON bridge”. Download it there and install the
-file on the bridge page under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and the transmitter setting are kept. If the transmitter was turned on, the bridge listens for one minute and then resumes transmitting on its own, as it does after a power failure.
+If there is a newer firmware, HeatNexus shows it under *Settings*, card “LON bridge”. Download it there and install the file
+on the bridge page under “Firmware” with “Choose file”. Confirm with “Replace”. Wi-Fi, password and the transmitter setting
+are kept. If the transmitter was turned on, the bridge listens for one minute and then resumes transmitting on its own, as
+it does after a power failure.
 
 Leave the bridge powered afterwards until HeatNexus shows “Connected” again, and for at least two minutes. During this
 time it checks the new firmware, HeatNexus shows “Not reachable” for a while, and restart, new password, restore and reset
@@ -84,14 +85,12 @@ once. Write it down immediately, set the bridge up again with it and select the 
 Turn it on [as you did the first time](wiring#turn-the-transmitter-on), then enter the new password in HeatNexus.
 
 If you can no longer open the page, use the BOOT button on the ESP32 board: hold it for ten seconds once the board has been
-selected. The new password is then only shown via USB in the installation window. Have the qualified person disconnect the
-bridge first.
+selected. The new password is then only shown via USB in the installation window. Unplug the LON cable first.
 
 ## Remove the bridge
 {: #remove-the-bridge}
 
 1. Turn the transmitter off on the bridge page and unplug its power supply.
-2. Have the qualified person disconnect the bridge. If the 120 Ω resistor was removed for it, ask Windhager whether it has to
-   go back in.
+2. Unplug the LON cable. For the wires at the terminals, the same applies as for [wiring](wiring#safety).
 3. In Home Assistant, remove the bridge from HeatNexus under *Configure → Remove controller*. If it is the only
    controller, delete the HeatNexus entry. Its devices and entities disappear with it.

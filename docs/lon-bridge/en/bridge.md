@@ -27,7 +27,7 @@ Both boards use the same firmware.
 | Capacitor | 1 µF, X7R, at least 16 V |
 | Resistors | 1 kΩ and 22 kΩ |
 | Diode | 1N5817, the ring points to DE |
-| Cable to the boiler | Sheathed cable with three stranded wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
+| LON cable to the boiler | Sheathed cable with three stranded wires, shorter than 30 cm. At the bridge, a three-pin plug that cannot be inserted the wrong way round. Windhager specifies 0.6 mm² for the LON bus |
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
 | Power | Its own USB power supply without an earth contact (protection class II, symbol with two nested squares) |
 
@@ -42,12 +42,13 @@ in that case too.
 
 {% include lon_aufbau.html %}
 
-The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until the qualified
-person [connects it](wiring).
+The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until you [connect it to
+the boiler](wiring).
 
 **Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free:
 
 - Only these have continuity: 3V3 and VCC, GPIO 34 and RO, GPIO 25 and DI, and GND, /RE and GND on the module.
+- In the LON cable, each wire only has continuity with its own terminal A, B or GND. Label the free ends accordingly.
 - There is no continuity between 3V3 and GND, between GPIO 26 and DE, or between DE (red lead) and GND.
 - Diode: with the red lead on GND and the black lead on DE, the diode test shows a small value of about 0.2 V. If it shows that
   value the other way round, the diode is fitted backwards.
@@ -58,8 +59,8 @@ The second option is an M5Stack Core2 with COMMU module. It is only meant for tr
 timeout circuit.
 
 **Remove the bottom with the battery before you stack the module**, as [M5Stack](https://docs.m5stack.com/en/core/core2)
-requires. With a battery, the bridge keeps running after you unplug the power supply and can keep transmitting. Check this before
-the appointment: unplug the USB cable, and the bridge page must stop responding.
+requires. With a battery, the bridge keeps running after you unplug the power supply and can keep transmitting. Check this
+before wiring: unplug the USB cable, and the bridge page must stop responding.
 
 With the module in its original state, the bridge can only listen and no values reach Home Assistant. Leave the transmitter
 turned off then, because the bridge cannot detect the conversion. The position of A, B and GND on the module is not

@@ -15,8 +15,8 @@
       en: {pfad: en/firmware-and-wi-fi, titel: Firmware and Wi-Fi, text: On a computer via USB}
     - kennung: anschluss
       schritt: 3
-      de: {pfad: anschluss, titel: Anschluss am Kessel, text: "Durch eine Fachkraft, Heizung stromlos"}
-      en: {pfad: en/wiring, titel: Connection to the boiler, text: "By a qualified person, boiler isolated from the mains"}
+      de: {pfad: anschluss, titel: Anschluss am Kessel, text: "LON-Kabel an die Klemmen, Sender einschalten"}
+      en: {pfad: en/wiring, titel: Connection to the boiler, text: "LON cable to the terminals, transmitter on"}
     - kennung: home-assistant
       schritt: 4
       de: {pfad: home-assistant, titel: Home Assistant, text: Bridge hinzufügen}

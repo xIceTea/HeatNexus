@@ -8,7 +8,7 @@ sprache: en
 
 # Firmware and Wi&#8209;Fi
 
-Keep the board disconnected from the heating system.
+If the LON cable is already connected to the boiler, unplug it from the bridge before you connect the bridge to a computer.
 
 {% include lon_installer.html %}
 
@@ -32,14 +32,12 @@ transmitter is running.
 
 The bridge shows its password again via USB. You do not have to install the firmware again for this.
 
-1. If the bridge is already connected to the boiler, have the qualified person disconnect it. It must not be connected to a
-   computer while it is connected to the boiler.
+1. Unplug the power supply and the LON cable of the bridge.
 2. Connect it via USB, click “Install” at the top and choose its port.
 3. The window shows the password in the line that starts with `Connected to`. If it asks about the Wi-Fi first, click
    **Skip** or **Back**.
-4. Write it down and unplug the USB cable. If the bridge was connected to the boiler, have it [connected](wiring#connect)
-   again. If the transmitter was turned on, it starts again on its own, sometimes as soon as it receives something. Stay
-   with it until the heating system runs without a fault.
+4. Write it down and unplug the USB cable. Then plug the LON cable back into the bridge first, followed by the power supply.
+   If the transmitter was turned on, it starts again on its own.
 
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}

@@ -33,20 +33,18 @@ The first row that matches your boiler applies.
 | SilvaWIN, JetWIN | LON bridge, with fewer values |
 | Newer BioWIN 2, LogWIN 2, DuoWIN 2 | Control unit with a network connection, because they have no LON bus |
 
-The wiring diagram shows whether your boiler has a LON bus: it contains terminals for LON+ and LON− or LON A and LON B. Ask
-Windhager or your heating engineer for it before you start building. These pages list the [terminals](wiring#terminals) only
-for PuroWIN, BioWIN 2 and FireWIN so far.
+The wiring diagram shows whether your boiler has a LON bus: it contains terminals for LON+ and LON− or LON A and LON B. It is in the installation manual. These pages list the [terminals](wiring#terminals) only for PuroWIN,
+BioWIN 2 and FireWIN so far.
 
 ## Before you build
 {: #before-you-build}
 
 Each of these points can end the project:
 
-- Does the modification void the [warranty](wiring#safety)? Ask Windhager or your heating engineer.
-- Does the [120 Ω resistor](wiring#terminals) have to be removed? Ask Windhager.
-- Is there a free LON terminal, or is the occupied one approved for two wires? The qualified person checks this. On the
-  LogWIN Klassik, the wiring diagram only shows connectors.
-- Does a cable shorter than 30 cm reach from the terminals to the outside of the boiler? The qualified person measures this.
+- The modification can void the warranty.
+- Is there a free LON terminal, or is the occupied one approved for two wires? On the LogWIN Klassik, the wiring diagram
+  only shows connectors.
+- Does a cable shorter than 30 cm reach from the terminals to the outside of the boiler?
 - Does the LON bus run at 78 kbit/s? The bridge can then only listen and cannot request values. Which boilers are affected is
   not known. Only connecting the bridge will show it.
 
@@ -57,7 +55,7 @@ Each of these points can end the project:
 - A computer with Chrome, Edge or Firefox 151 or later and a USB cable that also carries data
 - HeatNexus is [downloaded](https://github.com/xIceTea/HeatNexus/blob/main/README.en.md#installation) in Home Assistant. You
   add it in step 4
-- A qualified person for the wiring, because there is mains voltage inside the boiler
+- An appointment with your heating engineer or an electrician for the [wiring](wiring#safety)
 
 ## Steps
 
