@@ -57,6 +57,7 @@ export const HybridMixin = (Basis) =>
       const platz = document.createElement("div");
       platz.dataset.karte = JSON.stringify(diagramm.karte);
       platz.dataset.sprache = this._panelSprache();
+      this._diagrammPlatz(platz, (diagramm.karte.entities || []).map((eintrag) => eintrag.entity || eintrag));
       karte.appendChild(platz);
       return { id: `hybrid-diagramm-${nummer}`, titel: diagramm.titel, knoten: karte, breite: 2 };
     });

@@ -64,6 +64,8 @@ def faelle() -> list[str]:
         "Schaubild: nicht geschriebene Rückkehr steht da",
         "Plakette: Ausfall in der Farbe eines Fehlers",
         "Meldungen: Beginn und Abhilfe beim Ausfall",
+        "Meldungen: ohne Meldungsliste öffnet der Rat die ausführliche Abhilfe",
+        "Meldungen: ohne ausführliche Abhilfe öffnet der Rat nichts",
         "Meldungen: keine Entwarnung beim Ausfall",
         "Meldungen: der Kurzhinweis statt des allgemeinen Satzes",
         "Meldungen: zwei Hinweise mit ihrem Klartext",
@@ -77,6 +79,7 @@ def faelle() -> list[str]:
         "Räume: ein Raum mit Wert bleibt ohne Liste",
         "Räume: fehlt der einzige Fühler, steht er mit Namen da",
         "Räume: ein hängender Fühler mit Abhilfe",
+        "Räume: am Rand der Skala bleibt der Wert in der Karte",
     ],
 )
 def test_fall(faelle: list[str], fall: str) -> None:

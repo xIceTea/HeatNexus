@@ -10,17 +10,23 @@ und auf Wunsch eine PV-Prognose dazu. Sie greift auf vier Wegen ein:
   Absenkung endet spätestens zwei Stunden vor Sonnenuntergang, oder früher,
   sobald der Raum unter die Rückkehrschwelle fällt. Je kälter es ist, desto
   kleiner fällt sie aus: ab 10 °C gedämpfter Außentemperatur gilt der volle
-  Wert, an der Frostgrenze nur 0,5 K.
+  Wert, an der Frostgrenze nur 0,5 K. Bleibt der Heizkreis während der Absenkung
+  ganz aus und brauchen die Räume Wärme, endet sie, und am selben Tag beginnt
+  keine neue.
 - **Übergangszeit.** Ist es laut Prognose heute und morgen mild genug, schaltet
   sie den Heizkreis auf nur Warmwasser. Das gilt auch, wenn die gedämpfte
   Außentemperatur um die Hysterese über der Heizgrenze liegt. Die Nacht muss
   ebenfalls mild bleiben, sonst bräuchte der Heizkreis am Morgen wieder Wärme.
   Wird es kühler und kühlen die Räume aus, geht es zurück ins Programm. Fordern
   die Thermostate bei Kälte Wärme an, geschieht das sofort.
-- **Heizpause.** An milden Tagen schreibt sie einen befristeten Raumsollwert
-  knapp unter die Außentemperatur. Die Steuerung schaltet den Heizkreis damit ab
-  und nimmt ihn bei Kälte selbst wieder in Betrieb. Anlass sind mildes Wetter,
-  starke Sonne oder laufende Fremdwärme.
+- **Heizpause.** An milden Tagen schreibt sie einen befristeten Raumsollwert,
+  der unter der Außentemperatur und nicht über dem Wert für den Absenkbetrieb
+  liegt. Die Steuerung schaltet den Heizkreis damit ab, allerdings nur, wenn es
+  draußen mehr als 1 K wärmer ist als `TA Absenkbetrieb`. Sonst beginnt keine
+  Heizpause. Anlass sind mildes Wetter, starke Sonne oder laufende Fremdwärme.
+  Kühlen die Räume aus oder sinkt die Außentemperatur knapp unter die
+  Heizgrenze, beendet die Automatik die Heizpause. Begann sie bei kühlerem
+  Wetter, endet sie 2,5 K unter dem wärmsten Moment der Pause.
 - **Abwesenheit und Fenster** sind freiwillig. Sind alle Personen weg, senkt
   sie ab. Ein offenes Fenster setzt die Entscheidungen aus.
 
@@ -122,6 +128,11 @@ Weitere Regeln:
   Kaminkehrerbetrieb –, greift die Automatik nicht ein.
 - Höchstens vier Eingriffe am Tag gehen an die Steuerung; die Zahl lässt sich
   einstellen. Die Rückkehr ins Programm und Schritte der Heizkurve zählen nicht mit.
+- Eine Heizpause gilt an der Steuerung höchstens 400 Minuten und lässt sich
+  zweimal verlängern. Danach beginnt am selben Tag keine neue. Sagt die Prognose
+  einen Kälteeinbruch voraus, ist die Dauer kürzer. Der Heizkreis heizt dann auch
+  wieder, wenn Home Assistant inzwischen ausgefallen ist. Mit Hausmodell
+  verlängert sie sich auch öfter, bis dessen Vorhersage endet.
 - Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bleibt es
   ohne eigenen Eingriff eine Stunde lang so kalt, erscheint ein Hinweis. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
@@ -209,7 +220,9 @@ höchstens 0,5 K daneben lag und deutlich besser war als die Annahme, dass der
 Raum gleich bleibt. Bis dahin gelten die Regeln für Sonnentag und Heizpause.
 
 Danach wählt sie die sparsamste Stufe, bei der die Räume warm genug bleiben:
-zuerst die Heizpause, dann die Absenkung, sonst das Programm. Wie weit ein Raum
+zuerst die Heizpause, dann die Absenkung, sonst das Programm. Schaltet die
+Steuerung den Heizkreis für eine Heizpause nicht ab, senkt die Automatik
+stattdessen den Raumsollwert. Wie weit ein Raum
 unter sein Ziel fallen darf, legt die Ausrichtung fest: Eco 0,5 K, Ausgewogen
 0,2 K, Komfort 0 K. Der mittlere Fehler des Modells verkleinert diesen
 Spielraum. Unter „Spielraum unter Ziel“ lässt er sich anpassen.

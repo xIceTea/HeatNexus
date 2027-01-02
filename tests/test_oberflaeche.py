@@ -1990,7 +1990,7 @@ def test_die_reinigung_einer_quelle_nennt_die_gezaehlte_laufzeit(durchlauf):
     mit = durchlauf["wartungKacheln"]["quelle"]["fensterMitRest"]
     assert "Rest nach gezählter Laufzeit" in mit["zeilen"]
     assert "Rest laut Steuerung" not in mit["zeilen"]
-    assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1000\u202fh"
+    assert mit["zeilen"][mit["zeilen"].index("Reinigung alle") + 1] == "1.000\u202fh"
     assert mit["erledigtFrage"] == "Der Zähler startet dann neu."
     assert mit["erledigtAufruf"] == [
         {"dienst": "button.press", "angaben": {"entity_id": "button.quelle_reinigung_erledigt"}}
@@ -2186,6 +2186,7 @@ def test_die_schwerste_anliegende_meldungsart_bestimmt_die_stufe(durchlauf):
         "erledigt": "ok",
         "zeileOhneEintrag": "fehler",
         "zeileImSpeicher": "info",
+        "infoOhneSpeicher": "info",
     }
 
 
@@ -2539,7 +2540,7 @@ KARTENHELFER = Path(__file__).parent / "js" / "verlauf-kartenhelfer.mjs"
 
 
 def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
-    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst."""
+    """Startet Home Assistant nicht in einem Dashboard, fehlen die Kartenhelfer zunächst; Diagramme laden in Sichtnähe."""
     lauf = subprocess.run(
         ["node", str(KARTENHELFER), str(PANEL_JS)],
         capture_output=True,
@@ -2548,7 +2549,7 @@ def test_verlauf_laedt_die_kartenhelfer_ohne_vorher_geoeffnetes_dashboard():
         check=False,
     )
     assert lauf.returncode == 0, lauf.stderr or lauf.stdout
-    assert len(json.loads(lauf.stdout)["faelle"]) == 5
+    assert len(json.loads(lauf.stdout)["faelle"]) == 9
 
 
 @pytest.mark.parametrize("fall", ["stabil", "sammelt", "ohneSensor"])

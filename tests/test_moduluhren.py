@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -84,7 +85,7 @@ def _daten():
 
 async def _pruefen(moduluhren, pruefung, client, daten=None, takt=0.0):
     await pruefung.pruefen(
-        None,
+        MagicMock(),
         "eintrag1",
         "anlage",
         "Heizhaus",

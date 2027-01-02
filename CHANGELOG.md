@@ -10,7 +10,8 @@ wenn dort Vorabversionen zugelassen sind.
 
 ### Neu
 
-- Automatik: Bleiben Räume eine Stunde lang unter 16 °C, erscheint ein Hinweis.
+- Übersicht: Ohne Meldungsliste öffnet der kurze Rat zur Störung die ausführliche Abhilfe.
+- Meldungsliste: Die ausführliche Abhilfe gibt es auch auf Englisch und Niederländisch.
 
 ### Geändert
 
@@ -23,14 +24,30 @@ wenn dort Vorabversionen zugelassen sind.
 - „Im Lager“ anpassen: Das Feld zeigt eine Nachkommastelle, genauer eingeben geht weiterhin.
 - Beim Update entfallen alte Sensoren „heute“ und „seit Start“ zu Restmengen, Restzeiten und Sollwerten.
 - Zeitprogramme: Eigene Farben erscheinen wie gewählt und gehen nur kurz ineinander über ([#425](https://github.com/xIceTea/HeatNexus/issues/425)).
+- Automatik: Die Heizpause setzt den Raumsollwert nie über den Wert für den Absenkbetrieb.
+- Automatik: Nach mildem Beginn endet die Heizpause 2,5 K unter der höchsten Außentemperatur.
+- Automatik: Ohne Hausmodell verlängert sich eine Heizpause höchstens zweimal; am selben Tag folgt keine neue.
+- Automatik: Eine Heizpause beginnt nur noch bei Außentemperaturen über „TA Absenkbetrieb“.
+- Automatik: Meldet die Steuerung keinen Raumsollwert für den Absenkbetrieb, bleibt die Heizpause wie bisher.
+- Automatik: Verhindert „TA Absenkbetrieb“ eine Heizpause, steht der Grund am Heizkreis.
+- Automatik: Schaltet die Steuerung für eine Heizpause nicht ab, senkt das Hausmodell stattdessen den Raumsollwert.
+- Automatik: Die Heizpause endet vor einem Kälteeinbruch auch ohne Home Assistant meist rechtzeitig.
+- Meldungen: Liefert die Steuerung selbst keine, erkennt HeatNexus Störungen am Alarmcode des Kessels ([#134](https://github.com/xIceTea/HeatNexus/discussions/134)).
+- Panel: Die Übersicht reagiert nach dem Öffnen früher; der Verlauf lädt erst beim Aufklappen.
+- Panel: Beim Öffnen erscheint die eigene Anordnung meist ohne zweiten Aufbau.
+- Der Ausfall einer Steuerung steht im Protokoll nur noch einmal.
+- Ab Home Assistant 2026.11 verschwinden die meisten Reparaturhinweise, sobald der Eintrag deaktiviert ist.
 
 ### Behoben
 
+- Auswertung: Zahlen ab 1.000 haben auch bei Restlaufzeiten einen Tausenderpunkt.
 - Automatik: Im Modus „Beobachten“ erscheinen kalte Räume nicht mehr als Störung.
 - Schaubild: Das Rohr am Mischer hat jetzt die Farbe der Vorlauftemperatur.
 - Schaubild: Die laufenden Striche liegen genau auf den senkrechten Rohren.
 - Die Warnung zu falsch gehenden Uhren der Module erscheint nicht mehr bei richtiger Uhrzeit ([#424](https://github.com/xIceTea/HeatNexus/issues/424)).
 - Wärmequellen: „Betriebsstunden bis Reinigung“ zeigt ganze Stunden statt vieler Nachkommastellen ([#159](https://github.com/xIceTea/HeatNexus/discussions/159)).
+- Geräte ohne Namen heißen in Home Assistant nach der Bauart statt „-“; Entitäts-IDs bleiben gleich.
+- Reparaturhinweise: Namenlose Anlagenteile stehen mit der Bauart statt mit der Adresse da.
 - Automatik: Eine Heizpause in der Nacht berücksichtigt jetzt auch die höhere Zieltemperatur am Tag.
 - Automatik: „Nur Warmwasser“ beginnt nicht mehr mit der Absenktemperatur der Nacht als Ziel.
 - Automatik: Eine Heizpause aus der Nacht verlängert sich nicht mehr in den Tag.
@@ -57,7 +74,7 @@ wenn dort Vorabversionen zugelassen sind.
 - Auswertung: Ein Tag ohne Messwert steht im Balkenbild nicht mehr als 0.
 - Uhren der Module: Um Mitternacht erscheint kein falscher Hinweis mehr.
 - BioWIN: „Beginn Sperrzeit“ ohne eingestellten Wert ist jetzt ein Uhrzeitfeld mit neuer Entität.
-- Anlagenzustand: Liefert die Steuerung keine Meldungen, steht dort nicht mehr „in Ordnung“.
+- Anlagenzustand: Ohne Meldungen und ohne Alarmcode der Steuerung steht dort nicht mehr „in Ordnung“.
 - Heizkreise ohne lesbare Betriebswahl stehen nicht mehr auf „aus“.
 - Übersicht: Abgeschaltete Heizkreise stehen auch ohne laufende Automatik als „aus“ da.
 - Steuerung: Ohne gemeldeten Sollwert sind die Tasten − und + gesperrt.
@@ -163,6 +180,25 @@ wenn dort Vorabversionen zugelassen sind.
 - Zeitprogramme: Uhrzeiten lassen sich tippen; gerundet wird erst beim Verlassen des Feldes.
 - Automatik einrichten: Die Felder „Heizflächen“ und „Stil“ sind beschriftet.
 - Vorrat: Das Fenster hinter „Lieferung eintragen“ heißt auch so.
+- Automatik: Ging die Uhr von Home Assistant vor, erkennt sie eine Umstellung von Hand trotzdem.
+- Automatik: Eine Heizpause endet auch dann richtig, wenn die Uhr beim Beginn vorging.
+- Adaptive Heizkurve: Ging die Uhr von Home Assistant vor, rechnet sie danach normal weiter.
+- Automatik: Bleibt der Heizkreis während einer Absenkung aus, endet sie, außer bei warmen Räumen.
+- Adaptive Heizkurve: Bleibt der Heizkreis aus, endet die Absenkung und fällt danach kleiner aus.
+- Automatik: Eine schon eingestellte Behaglichkeitskorrektur gilt bei einer Absenkung nicht mehr als Handeingriff.
+- Automatik: Das Hausmodell senkt nicht mehr ab, solange der Raumsollwert für den Tag fehlt.
+- Automatik: „Nur Warmwasser“ misst die Räume auch im Standby am Raumsollwert des Tages.
+- Automatik: Läuft eine Heizpause ohne Home Assistant ab, beginnt am selben Tag keine zweite.
+- Automatik: Fehlt der Raumsollwert für den Tag, nennt die Begründung jetzt diesen Grund.
+- Meldungen: Ohne Meldungsliste der Steuerung erscheint eine Info wie „Wartung“ nicht mehr als Fehler.
+- Auswertung: Eine Info ohne Kennbuchstaben zählt nicht mehr als Störung.
+- Gas- und Ölkessel: „Brennerstunden“ gilt als Zähler, auf Wunsch mit Tageswert.
+- Solar ES erscheint mit der Kollektortemperatur jetzt auch in der Übersicht.
+- Am Handy sind „×“ im Verlauf, Feldtitel der Automatik, Pumpen und Mischer leichter zu treffen.
+- Automatik: Der Abstand der Räume zum Ziel ragt nicht mehr über den Kartenrand.
+- Panel: Namen im Systemstatus sind vollständig lesbar, auch neben einem langen Wert.
+- Bildschirmleser nennen an Pfeilen, „Entfernen“, Außentemperatur und Feldtiteln, wozu sie gehören.
+- Mehrere Abhilfetexte zu Störungen sind berichtigt, etwa bei Übertemperatur, offener Brennraumtür und blockierter Ascheaustragung.
 
 ## [1.18.0-beta.3] - 2026-12-27
 

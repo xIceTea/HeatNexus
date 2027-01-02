@@ -147,6 +147,21 @@ const EG_OFFEN = zustand("sonnentag", { kurz: "Nicht geschrieben", begruendung: 
   gleich("Übersicht: der laufende Eingriff statt des geplanten", zeilen({ ...DA, "sensor.eg": EG_GILT }).texte[0], "EG: heizpause");
 }
 {
+  const mit = (meldung) => {
+    const liste = { stoerung_aktiv: true, meldungen: [{ code: 245, symbol: "E", kind: "Fehler", text: "Sonde", ...meldung }] };
+    const element = panel({ "sensor.anlage": DA["sensor.anlage"], "sensor.klartext": zustand("Sonde", liste) });
+    const karte = gezeigt(element, (e) => e._stoerungskarte({ ...ANLAGE, stoerspeicher: null }));
+    return { element, zeile: karte.querySelector(".abhilfe").children[0] };
+  };
+  const { element, zeile } = mit({ info: "Sonde prüfen", behebung: "Schlauch freilegen." });
+  zeile.ausloesen("click");
+  gleich(
+    "Meldungen: ohne Meldungsliste öffnet der Rat die ausführliche Abhilfe",
+    [text(zeile), text(element.shadowRoot.querySelector(".dialog-text"))], ["Sonde prüfen", "Schlauch freilegen."]
+  );
+  gleich("Meldungen: ohne ausführliche Abhilfe öffnet der Rat nichts", mit({ info: "Sonde prüfen" }).zeile.getAttribute("role") || null, null);
+}
+{
   const abzeichen = (states) => {
     const knoten = gezeigt(panel(states), (e) => e._automatikAbzeichen("sensor.eg"));
     return [knoten.hidden, knoten.dataset.zustand];
@@ -255,6 +270,11 @@ const meldungen = (states) => {
   gleich("Räume: ein Raum mit Wert bleibt ohne Liste", kachel(raum())[0], 0);
   gleich("Räume: fehlt der einzige Fühler, steht er mit Namen da", kachel(raum({ wert: null })), [1, ["Raum: Fühler nicht verfügbar. Batterie und Funk des Fühlers prüfen."]]);
   gleich("Räume: ein hängender Fühler mit Abhilfe", kachel(raum({ veraltet: true })), [1, ["Raum: seit über 12 Stunden derselbe Wert. Batterie und Funk des Fühlers prüfen."]]);
+  const rand = (abweichung) => {
+    const wert = gezeigt(panel(DA), (e) => e._kachelRaeume(kreis({ kennwerte: { raeume: [raum()], soll: 21, abweichung } }))).querySelector(".punkt-wert");
+    return [wert.style.left, wert.style.transform];
+  };
+  gleich("Räume: am Rand der Skala bleibt der Wert in der Karte", [rand(-7.6), rand(5)], [["0%", "translateX(-0%)"], ["100%", "translateX(-100%)"]]);
 }
 
 process.stdout.write(JSON.stringify({ faelle }, null, 2), () => process.exit(0));
