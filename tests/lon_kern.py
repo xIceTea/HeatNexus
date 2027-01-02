@@ -256,8 +256,8 @@ class Kern:
         self.p = self.b.t_neu(*(c.cast(f, c.c_void_p) for f in self.erlaubt))
         self.b.t_beginnen(self.p, 0, frei, frei, False, False)
         if frei:
-            self.zeit = 60_000
             self.empfangen(fremder_rahmen())
+            self.zeit = 60_000
             assert self.sender() == FREI
 
     def __del__(self) -> None:

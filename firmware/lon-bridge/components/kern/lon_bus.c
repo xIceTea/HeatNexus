@@ -438,6 +438,10 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
         return LON_KEINS;
     }
     b->zaehler.rahmen++;
+    if (!b->gehoert) {
+        /* Stille zählt nicht als Mithören: Ein zweites Gerät mit dieser Adresse meldet sich erst mit der Anlage. */
+        b->hoeren_seit = jetzt;
+    }
     b->gehoert = true;
     b->schnelle = b->verdacht = 0;
     if (r[2] == LON_SUBNETZ && (r[3] & 0x7F) == LON_KNOTEN) {

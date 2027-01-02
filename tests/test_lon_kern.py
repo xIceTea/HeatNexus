@@ -213,6 +213,21 @@ def test_ohne_gelesenen_rahmen_bleibt_der_sender_aus(geraete):
         k.zeit = minute * 60_000 % 2**32
         assert k.sender() == STILL
     k.empfangen(fremder_rahmen())
+    assert k.sender() == HOERT
+
+
+@pytest.mark.parametrize(("bewaehrt", "wartezeit"), [(False, 600_000), (True, 60_000)])
+def test_das_mithoeren_zaehlt_ab_dem_ersten_empfang(geraete, bewaehrt, wartezeit):
+    """War die Heizung lange aus, fiele eine doppelte Busadresse sonst erst beim Senden auf."""
+    k = Kern(geraete, frei=False)
+    k.b.t_beginnen(k.p, 0, True, bewaehrt, False, False)
+    k.zeit = 3_600_000
+    assert k.sender() == STILL
+    k.empfangen(fremder_rahmen())
+    k.zeit += wartezeit - 1
+    k.empfangen(fremder_rahmen())
+    assert k.sender() == HOERT
+    k.zeit += 1
     assert k.sender() == FREI
 
 
