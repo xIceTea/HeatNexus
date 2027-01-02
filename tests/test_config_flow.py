@@ -8,7 +8,7 @@ import pytest
 
 from .conftest import requires_ha
 
-pytestmark = requires_ha()
+pytestmark = [requires_ha(), pytest.mark.usefixtures("keine_bridge")]
 
 
 @pytest.fixture(scope="module")

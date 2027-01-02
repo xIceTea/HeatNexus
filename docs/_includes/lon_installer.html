@@ -1,0 +1,34 @@
+{% comment %}
+Eine Firmware für alle Boards. `lon-bridge.js` fragt das Manifest ab; ohne Firmware steht dort ein Hinweis statt der Taste.
+Die Werkzeuge von ESPHome lädt es erst, wenn es etwas zu installieren gibt.
+{% endcomment %}
+{% if page.sprache == 'en' %}
+  {% assign boards = 'For ESP32 board and M5Stack Core2' %}
+  {% assign taste = 'Install' %}
+  {% assign hinweis = 'Checking whether there is firmware …' %}
+  {% assign fehlt = 'Not published yet. The firmware will appear here as soon as it has been tested.' %}
+  {% assign netz = 'The firmware could not be loaded. Reload the page.' %}
+  {% assign browser = 'This browser cannot install firmware. Open the page on a computer in Chrome, Edge or Firefox 151 or later.' %}
+  {% assign ohne = 'Turn on JavaScript to install the firmware here.' %}
+{% else %}
+  {% assign boards = 'Für ESP32-Board und M5Stack Core2' %}
+  {% assign taste = 'Installieren' %}
+  {% assign hinweis = 'Prüft, ob es eine Firmware gibt …' %}
+  {% assign fehlt = 'Noch nicht veröffentlicht. Die Firmware erscheint hier, sobald sie geprüft ist.' %}
+  {% assign netz = 'Die Firmware ließ sich nicht laden. Lade die Seite neu.' %}
+  {% assign browser = 'Dieser Browser kann keine Firmware aufspielen. Öffne die Seite am Computer in Chrome, Edge oder Firefox ab 151.' %}
+  {% assign ohne = 'Schalte JavaScript ein, um die Firmware hier aufzuspielen.' %}
+{% endif %}
+{::nomarkdown}
+<div class="installation" data-manifest="{{ '/lon-bridge/firmware/manifest.json' | relative_url }}" data-werkzeug="{{ '/assets/esp-web-tools/install-button.js' | relative_url }}" data-fehlt="{{ fehlt }}" data-netz="{{ netz }}">
+  <div>
+    <p class="installation-name">{{ boards }}</p>
+    <p class="installation-lage" role="status"><span class="nur-js">{{ hinweis }}</span><noscript>{{ ohne }}</noscript></p>
+  </div>
+  <esp-web-install-button hidden>
+    <button class="taste voll" type="button" slot="activate">{{ taste }}</button>
+    <span slot="unsupported">{{ browser }}</span>
+    <span slot="not-allowed">{{ browser }}</span>
+  </esp-web-install-button>
+</div>
+{:/nomarkdown}

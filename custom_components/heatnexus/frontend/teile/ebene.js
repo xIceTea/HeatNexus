@@ -73,6 +73,7 @@ const FEHLER_SONST = t("Die Anfrage an Home Assistant ist fehlgeschlagen.");
 const OHNE_ANTWORT = ["schreiben_ohne_antwort", "schreiben_nicht_erreichbar"];
 // Warum ein Wert der Serviceebene nur lesbar ist; die Werksebene trägt dafür ihr Abzeichen „Nur lesen“.
 const GRUND = {
+  bridge: t("Über die LON-Bridge nur lesbar"),
   schreibschutz: t("Schreibschutz der Steuerung"),
   estrich: t("Estrichprogramm nur lesbar"),
   ohne_bereich: t("Kein Bereich von der Steuerung"),

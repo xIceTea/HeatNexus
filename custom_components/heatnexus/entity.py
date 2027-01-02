@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import freigabe, texte
 from .client.gemeinsam import steuerung_name
-from .client.transport import netzadresse, schreibkontext
+from .client.transport import host_trennen, netzadresse, schreibkontext
 from .const import (
     DOMAIN,
     OID_HARDWAREVERSION,
@@ -171,6 +171,15 @@ def _werksbezeichnung(coordinator: Any, beschreibung: dict) -> str | None:
     return (getattr(coordinator.client, "werksbezeichnung", None) or {}).get(knoten)
 
 
+def modulstand(coordinator: Any, beschreibung: dict) -> dict[str, str]:
+    """Software- und Hardwarestand des Bausteins für seine Geräteseite, soweit schon gelesen."""
+    stand = {
+        "sw_version": _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION),
+        "hw_version": _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION),
+    }
+    return {feld: wert for feld, wert in stand.items() if wert}
+
+
 def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     """Gerätezuordnung einer Entität.
 
@@ -184,15 +193,9 @@ def geraet_info(coordinator: Any, beschreibung: dict) -> DeviceInfo:
     name = f"{steuerung} · {funktion}" if steuerung and steuerung != funktion else funktion
     fct_type = beschreibung.get("fct_type")
     # Ab HA 2026.12 ist DeviceInfo eine Datenklasse; alle Felder gehen in einem Aufruf hinein.
-    zusatz = {
-        feld: wert
-        for feld, wert in (
-            ("serial_number", _seriennummer(coordinator, beschreibung)),
-            ("sw_version", _modulwert(coordinator, beschreibung, OID_SOFTWAREVERSION)),
-            ("hw_version", _modulwert(coordinator, beschreibung, OID_HARDWAREVERSION)),
-        )
-        if wert
-    }
+    zusatz = modulstand(coordinator, beschreibung)
+    if nummer := _seriennummer(coordinator, beschreibung):
+        zusatz["serial_number"] = nummer
     return DeviceInfo(
         identifiers={(DOMAIN, beschreibung.get("device_id"))},
         name=name,
@@ -221,6 +224,12 @@ def _mit_bausteinen(fassung: str, auskunft: dict) -> str:
     return f"{fassung} ({', '.join(teile)})" if teile else fassung
 
 
+def bridge_fassung(coordinator: Any) -> str | None:
+    """Firmware der LON-Bridge aus ihrer Begrüßung; ohne Bridge oder vor der ersten Verbindung `None`."""
+    fassung = getattr(getattr(coordinator.client, "bridge", None), "fassung", None)
+    return fassung if isinstance(fassung, str) and fassung else None
+
+
 def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """Modell und Firmwarestand der Steuerung für ihre Geräteseite.
 
@@ -230,7 +239,7 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
     """
     auskunft = getattr(coordinator.client, "geraeteinfo", None) or {}
     geraet = str(auskunft.get("device") or "").strip()
-    info = {"model": geraet or "Steuerung"}
+    info = {"manufacturer": "Windhager", "model": geraet or "Steuerung"}
     if name := steuerung_name(auskunft):
         # Die Gerätekennung nennt Platine und Baustein; der Name sagt dem Nutzer mehr.
         info["model"] = name
@@ -238,10 +247,14 @@ def steuerung_info(coordinator: Any) -> dict[str, Any]:
             info["model_id"] = geraet
     if fassung := str(auskunft.get("version") or "").strip():
         info["sw_version"] = _mit_bausteinen(fassung, auskunft)
-    # Die Steuerung bringt eine eigene Weboberfläche mit. Der Verweis führt von
-    # der Geräteseite dorthin.
-    if host := (getattr(coordinator, "host", "") or "").strip():
+    if fassung := bridge_fassung(coordinator):
+        info |= {"manufacturer": "HeatNexus", "model": "LON-Bridge", "sw_version": fassung}
+    # Steuerung und LON-Bridge bringen eine eigene Weboberfläche mit, die Bridge immer auf Port 80.
+    host = (getattr(coordinator, "host", "") or "").strip()
+    if host:
         port = getattr(coordinator.client, "port", None)
+        if getattr(coordinator.client, "nur_lesend", False):
+            host, port = host_trennen(host)[0], None
         info["configuration_url"] = f"http://{netzadresse(host, port)}"
     return info
 

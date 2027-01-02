@@ -31,14 +31,17 @@ def pfad_teil(teil: dict[str, Any]) -> str:
 
 
 def kachel(eintrag: dict[str, Any]) -> dict[str, Any]:
-    """Passende Karte für eine Entität; Thermostat für Klima, sonst Kachel."""
-    if eintrag["bereich"] == "climate":
+    """Passende Karte für eine Entität; Thermostat für Klima, sonst Kachel, nur lesend ohne Bedienung."""
+    lesend = eintrag.get("nur_lesend", False)
+    if eintrag["bereich"] == "climate" and not lesend:
         return {"type": "thermostat", "entity": eintrag["entity_id"]}
     karte: dict[str, Any] = {
         "type": "tile",
         "entity": eintrag["entity_id"],
         "name": eintrag["name"],
     }
+    if lesend:
+        return karte
     if eintrag["bereich"] in FEATURES:
         karte["features"] = FEATURES[eintrag["bereich"]]
     if (frage := rueckfrage(mustername(eintrag))) and (

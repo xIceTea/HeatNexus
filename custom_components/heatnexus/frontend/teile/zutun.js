@@ -62,7 +62,14 @@ export const ZuTunMixin = (Basis) =>
       if (!ausfall) return [];
       const mit = "Seit {zeit} Uhr. Strom und Netzwerk der Steuerung prüfen.";
       const angabe = this._ausfallSatz(ausfall, mit, "Strom und Netzwerk der Steuerung prüfen.");
-      return [{ titel: this._ausfallTitel(ausfall, "Steuerung antwortet nicht"), angabe, dringend: true, taste: this._zuTunReparatur() }];
+      return [{ titel: this._ausfallTitel(ausfall, "Steuerung antwortet nicht"), angabe, dringend: true, taste: this._zuTunAusfallweg(anlage) }];
+    }
+
+    /** Den Sender schaltet der Nutzer auf der Seite der Bridge ein; alles andere erklärt der Hinweis. */
+    _zuTunAusfallweg(anlage) {
+      const { grund } = this._ausfall(anlage);
+      if (!anlage.bridge_seite || grund !== "lon_sender_aus") return this._zuTunReparatur();
+      return { art: "bridge", seite: anlage.bridge_seite };
     }
 
     /** Der Weg zum Hinweis unter Reparaturen; den sieht nur, wer Administrator ist. */
@@ -178,7 +185,8 @@ export const ZuTunMixin = (Basis) =>
       text.append(knoten("span", "befund-band-titel", eintrag.titel), angabe);
       zeile.append(knoten("i", "befund-punkt st-hinweis"), text);
       const { taste } = eintrag;
-      if (taste && taste.art === "reparaturen") zeile.appendChild(this._abrufLink(taste.text, REPARATUREN));
+      if (taste && taste.art === "bridge") zeile.appendChild(this._bridgeSeitenlink(taste.seite));
+      else if (taste && taste.art === "reparaturen") zeile.appendChild(this._abrufLink(taste.text, REPARATUREN));
       else if (taste) {
         const knopf = this._wartungTaste(taste.text, () => this._zuTunAusfuehren(eintrag));
         knopf.setAttribute("aria-label", `${taste.text}: ${eintrag.titel}`);

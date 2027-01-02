@@ -764,7 +764,7 @@ async def test_der_eintrag_laesst_sich_wieder_entladen(hass, eintrag):
 
 
 async def test_nach_dem_entladen_heisst_das_panel_wie_vorher(hass):
-    """Ein anderer Name lüde die offene Oberfläche neu und verließe dabei die Einstellungen."""
+    """Mit einem anderen Namen lädt die offene Oberfläche neu und verlässt dabei die Einstellungen."""
     from homeassistant.loader import async_get_integration
 
     import custom_components.heatnexus as modul

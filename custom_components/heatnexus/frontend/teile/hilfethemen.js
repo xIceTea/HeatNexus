@@ -14,16 +14,17 @@ const t = (text) => text;
 // So lange wartet ein Sprung auf Karten, deren Daten noch laden, in Millisekunden.
 const ZIEL_MS = 10 * 1000;
 
-/** Je Thema Symbol, Titel und Einträge; `ziele` nennt die Methode, die die Ziele an einer Anlage sucht. */
+/** Je Thema Symbol, Titel und Einträge; `ziele` nennt die Methode, die die Ziele an einer Anlage sucht.
+    `stellt` heißt, dass dort etwas an der Heizung verstellt wird; eine nur lesbare Anlage hat den Eintrag nicht. */
 const THEMEN = [
   {
     symbol: "mdi:thermometer",
     titel: t("Raumtemperatur"),
     worte: t("wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung"),
     eintraege: [
-      { titel: t("Vorübergehend ändern"), ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "voruebergehend", (kreis) => kreis.entity) },
-      { titel: t("Dauerhaft anpassen"), ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "dauerhaft", (kreis) => kreis.dauerhaft) },
-      { titel: t("Zeitprogramm bearbeiten"), ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage, "heizen") },
+      { titel: t("Vorübergehend ändern"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "voruebergehend", (kreis) => kreis.entity) },
+      { titel: t("Dauerhaft anpassen"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "dauerhaft", (kreis) => kreis.dauerhaft) },
+      { titel: t("Zeitprogramm bearbeiten"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage, "heizen") },
     ],
   },
   {
@@ -31,9 +32,9 @@ const THEMEN = [
     titel: t("Warmwasser"),
     worte: t("duschen, Dusche, baden, Boiler, Speicher, heißes Wasser"),
     eintraege: [
-      { titel: t("Jetzt laden"), ziele: (sicht, anlage) => sicht._hilfeWasser(anlage, "laden", (wasser) => wasser.taste) },
-      { titel: t("Temperatur ändern"), ziele: (sicht, anlage) => sicht._hilfeWassertemperatur(anlage) },
-      { titel: t("Zeitprogramm bearbeiten"), ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage, "warmwasser") },
+      { titel: t("Jetzt laden"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeWasser(anlage, "laden", (wasser) => wasser.taste) },
+      { titel: t("Temperatur ändern"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeWassertemperatur(anlage) },
+      { titel: t("Zeitprogramm bearbeiten"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage, "warmwasser") },
     ],
   },
   {
@@ -41,8 +42,8 @@ const THEMEN = [
     titel: t("Zeitprogramme"),
     worte: t("Uhrzeit, Schaltzeiten, Nacht, Wochenende, früher, später"),
     eintraege: [
-      { titel: t("Schaltzeiten ändern"), ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage) },
-      { titel: t("Programm wählen"), ziele: (sicht, anlage) => sicht._hilfeProgrammwahl(anlage) },
+      { titel: t("Schaltzeiten ändern"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage) },
+      { titel: t("Programm wählen"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeProgrammwahl(anlage) },
     ],
   },
   {
@@ -58,7 +59,7 @@ const THEMEN = [
     symbol: "mdi:fire",
     titel: t("Kessel"),
     eintraege: [
-      { titel: t("Ein- und ausschalten"), worte: t("ausschalten, einschalten"), ziele: (sicht, anlage) => sicht._hilfeKesselwahl(anlage) },
+      { titel: t("Ein- und ausschalten"), stellt: true, worte: t("ausschalten, einschalten"), ziele: (sicht, anlage) => sicht._hilfeKesselwahl(anlage) },
       { titel: t("Betriebsphasen"), worte: t("Brenner, Flamme, Zündung, startet"), erklaert: t("Betriebsphase") },
     ],
   },
@@ -111,7 +112,8 @@ export const HilfethemenMixin = (Basis) =>
         const text = anlagen.flatMap((anlage) => anlage.hilfe_liste || []).find((erklaerung) => erklaerung.titel === titel);
         return text ? { ...fertig, erklaerung: text } : null;
       }
-      const ziele = anlagen.flatMap((anlage) => this._hilfeAusSicht(anlage, () => eintrag.ziele(this, anlage)).map((ziel) => ({ ...ziel, anlage })));
+      const moeglich = eintrag.stellt ? anlagen.filter((anlage) => !anlage.nur_lesend) : anlagen;
+      const ziele = moeglich.flatMap((anlage) => this._hilfeAusSicht(anlage, () => eintrag.ziele(this, anlage)).map((ziel) => ({ ...ziel, anlage })));
       return ziele.length ? { ...fertig, ziele } : null;
     }
 

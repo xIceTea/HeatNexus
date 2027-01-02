@@ -12,7 +12,7 @@ wurden; ab 1.6.0 gilt die GPL-3.0.
 Herkunftsnachweise
 ------------------
 
-Der ausgelieferte Code ist ausschließlich eigener.
+Der Code der Integration ist ausschließlich eigener.
 
 Die Projektseite unter docs/ liefert zwei Schriften mit. Sie stehen unter der
 SIL Open Font License 1.1; die Lizenztexte liegen als OFL-*.txt neben den
@@ -20,6 +20,15 @@ Schriftdateien in docs/assets/fonts/.
 
   Manrope            Copyright 2018 The Manrope Project Authors
   JetBrains Mono     Copyright 2020 The JetBrains Mono Project Authors
+
+Die Installationsseite der LON-Bridge verwendet die ESP Web Tools 10.5.2 von
+ESPHome, unverändert unter docs/assets/esp-web-tools/. Sie stehen unter der
+Apache License 2.0; der Lizenztext liegt als LICENSE.txt daneben. Die Dateien
+enthalten weitere freie Bibliotheken, deren Hinweise erhalten sind.
+
+Die Firmware der LON-Bridge unter firmware/lon-bridge/ wird mit ESP-IDF von
+Espressif gebaut. Dafür gilt eine zusätzliche Erlaubnis zur GPL-3.0, siehe
+firmware/lon-bridge/LIZENZ.md.
 
 Dank
 ----
@@ -41,8 +50,9 @@ Hersteller und wird von ihm weder unterstützt noch geprüft.
 Name und Logo
 -------------
 
-Der Name "HeatNexus" und die Bilddateien unter assets/ sowie
-custom_components/heatnexus/brand/ sind Kennzeichen des Projekts und werden
+Der Name "HeatNexus", die Bilddateien unter assets/ und
+custom_components/heatnexus/brand/ sowie das Zeichen in
+firmware/lon-bridge/seite/zeichen.svg sind Kennzeichen des Projekts und werden
 von der GPL-3.0 nicht mitlizenziert. Wer HeatNexus abwandelt und weitergibt,
 darf das gerne tun – aber unter eigenem Namen und eigenem Logo, damit
 niemand die Abwandlung für das Original hält.

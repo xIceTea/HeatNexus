@@ -261,10 +261,10 @@ export const EinstellungenMixin = (Basis) =>
       return karte;
     }
 
-    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage und Version. */
+    /** Was für die ganze Seite gilt und zuletzt steht: Sondereinstellungen, Vorlage, LON-Bridge und Version. */
     _esAbschluss() {
       const da = Boolean(this._es.eintraege);
-      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], this._fassungskarte()].filter((block) => block.length);
+      return [da ? this._sonderkarte() : [], da ? [this._esVorlagenkarte()] : [], da ? [this._lonKarte()] : [], this._fassungskarte()].filter((block) => block.length);
     }
 
     // --- Seite ---------------------------------------------------------------
@@ -422,8 +422,11 @@ export const EinstellungenMixin = (Basis) =>
         return [this._esFehlschlag(this._t("Die Einstellungen konnten nicht geladen werden."), nochmal)];
       }
       if (!es.eintraege) return [this._esLaeuft(this._t("Einstellungen werden geladen …"))];
-      return this._esSteuerungen().flatMap(({ name, zustand }) => {
+      return this._esSteuerungen().flatMap((steuerung) => {
+        const { name, zustand } = steuerung;
         if (zustand === "liest_ein") return [this._esLaeuft(this._tRoh("{name} wird eingelesen.", { name }))];
+        // Die Bridge nennt eine Störung, bevor die Abfrage der Werte sie bemerkt.
+        if (steuerung.lon_bridge) return [this._lonStreifen(steuerung)];
         if (zustand !== "nicht_verbunden") return [];
         return [knoten("div", "es-streifen", this._tRoh("{name} antwortet nicht.", { name }))];
       });

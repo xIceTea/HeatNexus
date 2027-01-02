@@ -106,6 +106,24 @@ export const EINSTELLUNGEN = `
   .es-taste { min-height: 44px; font-size: var(--hn-schrift-14); }
   .es-vorlage > .es-zeile { border-top: 0; }
   .es-vorlage .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-lon > .es-zeile > ha-icon { flex: none; color: var(--hn-gedaempft); --mdc-icon-size: 22px; }
+  .es-lon > .es-zeile { flex-wrap: nowrap; }
+  .es-lonwert { white-space: nowrap; }
+  .es-lonlage { font-weight: 600; }
+  .es-lonlage::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px;
+    border-radius: var(--hn-radius-kreis); background: currentColor;
+  }
+  .es-lonlage.gut { color: var(--hn-gut); }
+  .es-lonlage.achtung { color: var(--hn-warnung); }
+  .es-lonlage.stoerung { color: var(--hn-fehler-schrift); }
+  .es-lon > .es-lonzeilen > .es-lonhilfe { flex-wrap: wrap; gap: 0 20px; padding: 4px 0; }
+  .es-lonhilfe > span { font-size: var(--hn-schrift-14); color: var(--hn-gedaempft); }
+  @media (max-width: 480px) { .es-lonhilfe > span { flex: 1 0 100%; padding-top: 10px; } }
+  .es-lonhilfe > a, .es-lonseite { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--hn-schrift-14); font-weight: 600; color: var(--hn-akzent); text-decoration: none; }
+  button.es-lonseite { padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+  .es-lonhilfe > a:hover, .es-lonseite:hover { text-decoration: underline; }
+  a.es-taste { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
   .es-sonderwarnung { margin: 0 0 8px; font-size: var(--hn-schrift-13); line-height: 1.4; color: var(--hn-warnung); }
   .es-karte > .es-nachtrag { min-height: 0; padding: 6px 0 10px 16px; border-top: 0; }
   .es-nachtrag .es-name { font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -205,7 +223,7 @@ export const EINSTELLUNGEN = `
 
   /* Karte „Erster Start“ über der Übersicht. */
   .karte.erster-start { display: block; margin: 16px 16px 0; container: erster-start / inline-size; }
-  .erster-start-laedt { margin: 16px 16px 0; }
+  .erster-start-laedt { margin: 16px 16px 0; background: var(--hn-karte); }
   .erster-start-block + .erster-start-block { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--hn-linie); }
   .erster-start-name { margin: 0; font-size: var(--hn-schrift-14); font-weight: 600; opacity: 1; color: inherit; }
   .erster-start-fragen { display: grid; gap: 0 32px; }
@@ -250,7 +268,9 @@ export const EINSTELLUNGEN = `
     display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px;
     border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
   }
+  .es-streifen[hidden] { display: none; }
   .es-streifen > span:not(.es-dreher) { flex: 1 1 200px; }
+  .es-stand { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .es-dreher {
     flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: var(--hn-radius-kreis);
     border: 2.5px solid var(--hn-linie); border-top-color: var(--hn-akzent); animation: es-dreh 1s linear infinite;

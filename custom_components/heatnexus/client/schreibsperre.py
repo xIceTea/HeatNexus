@@ -32,7 +32,7 @@ NUR_AUFWAERTS = frozenset({"2/80", "2/81", "20/112", "23/103"})
 ZAEHLBEREICH = 65534
 NACHTRAG_ANTEIL = Decimal("0.9")
 # Knoten der Pellet-, Hackgut- und Holzkessel; ein DAP-Kessel meldet dort in `/1` keine Funktion.
-_KESSELKNOTEN = range(60, 70)
+KESSELKNOTEN = range(60, 70)
 
 
 def funktionen(struktur: list[str]):
@@ -47,7 +47,7 @@ def _ungemeldete_kessel(struktur: list[str], erkannt: Mapping[str, int]) -> int:
     """Kesselknoten, die in `/1` keine Funktion melden; im Zweifel zählt der Knoten."""
     gemeldet = {k for k, _, f in funktionen(struktur) if f != FCT_NV}
     zahl = 0
-    for knoten in {e for e in struktur if e.isdigit() and int(e) in _KESSELKNOTEN} - gemeldet:
+    for knoten in {e for e in struktur if e.isdigit() and int(e) in KESSELKNOTEN} - gemeldet:
         typen = [f for p, f in erkannt.items() if p.split("/")[2:3] == [knoten]]
         zahl += not typen or any(f in _KESSELARTEN for f in typen)
     return zahl

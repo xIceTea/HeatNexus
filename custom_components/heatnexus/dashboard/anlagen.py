@@ -225,6 +225,17 @@ def _ohne_behaelter(hass: HomeAssistant) -> frozenset[str]:
     )
 
 
+def _nur_lesend(hass: HomeAssistant) -> frozenset[str]:
+    """Die Geräte hinter einer LON-Bridge; ihre Karten zeigen Werte ohne Bedienfelder."""
+    return frozenset(
+        b["device_id"]
+        for coordinator in _koordinatoren(hass)
+        if getattr(getattr(coordinator, "client", None), "nur_lesend", False) is True
+        for b in (coordinator.data or {}).get("devices", [])
+        if b.get("device_id")
+    )
+
+
 def _deutsche_namen(hass: HomeAssistant, beschreibungen: list[dict[str, Any]]):
     """Deutscher Datenpunktname einer Registrierung, unabhängig von Sprache und Umbenennung.
 
@@ -370,6 +381,7 @@ class _Lesestand:
     nachtrag: dict[str, dict[str, Any]]
     pumpenmodule: frozenset[str]
     ohne_behaelter: frozenset[str]
+    nur_lesend: frozenset[str]
     deutsche_namen: Callable[[Any], str]
 
 
@@ -384,6 +396,7 @@ def _lesestand(hass: HomeAssistant) -> _Lesestand:
         nachtrag=_nachtrag(beschreibungen),
         pumpenmodule=_pumpenmodule(beschreibungen),
         ohne_behaelter=_ohne_behaelter(hass),
+        nur_lesend=_nur_lesend(hass),
         deutsche_namen=_deutsche_namen(hass, beschreibungen),
     )
 
@@ -416,6 +429,7 @@ def _teil(entry_id: str, geraet: Any, kennung: str, stand: _Lesestand) -> dict[s
         "kesselwert_wahl": kesselwert,
         "modulpumpe_wahl": modulpumpe,
         "ohne_behaelter": kennung in stand.ohne_behaelter,
+        "nur_lesend": kennung in stand.nur_lesend,
         "entitaeten": [],
     }
 
@@ -515,7 +529,7 @@ def _entitaeten_einsortieren(
             ):
                 ruhend = True
             ziel = teil.setdefault("ruhend", []) if ruhend else teil["entitaeten"]
-            ziel.append(_entitaet(hass, eintrag, stand))
+            ziel.append(_entitaet(hass, eintrag, stand) | {"nur_lesend": teil["nur_lesend"]})
 
 
 def _erzeugt_waerme(teil: dict[str, Any]) -> bool:

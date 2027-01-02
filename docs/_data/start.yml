@@ -17,6 +17,7 @@ de:
     hinweis: HeatNexus ist ein freies Projekt ohne Verbindung zur Windhager Zentralheizung GmbH. Windhager, PuroWIN und BioWIN sind Marken ihrer jeweiligen Inhaber.
     seiten: Weitere Seiten
     fehlersuche: Fehlersuche
+    lon: LON-Bridge
     aenderungen: Änderungen
     diskussionen: Diskussionen
     mitwirken: Mitwirken
@@ -90,6 +91,7 @@ en:
     hinweis: HeatNexus is an independent project and is not affiliated with Windhager Zentralheizung GmbH. Windhager, PuroWIN and BioWIN are trademarks of their respective owners.
     seiten: More pages
     fehlersuche: Troubleshooting (German)
+    lon: LON bridge
     aenderungen: Changelog (German)
     diskussionen: Discussions
     mitwirken: Contributing
@@ -163,6 +165,7 @@ nl:
     hinweis: HeatNexus is een onafhankelijk project en is niet verbonden aan Windhager Zentralheizung GmbH. Windhager, PuroWIN en BioWIN zijn merken van hun respectieve eigenaars.
     seiten: Meer pagina’s
     fehlersuche: Problemen oplossen (Duits)
+    lon: LON-bridge (Engels)
     aenderungen: Wijzigingen (Duits)
     diskussionen: Discussies
     mitwirken: Bijdragen
@@ -215,7 +218,7 @@ nl:
   schritt1: HeatNexus downloaden uit de Marketplace
   schritt1_text: Tot en met Home Assistant 2026.10 downloaden in HACS en daarna opnieuw opstarten.
   schritt2: Integratie HeatNexus toevoegen
-  schritt2_text: Via Instellingen, Apparaten &amp; diensten
+  schritt2_text: Via Instellingen, Apparaten en diensten
   schritt3: Adres en wachtwoord van de regeling invoeren
   schritt3_text: Het standaardwachtwoord is 123.
   zur_anleitung: Naar de handleiding (Duits)

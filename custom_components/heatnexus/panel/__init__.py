@@ -179,6 +179,11 @@ def _abruf_je_anlage(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
             lage["menueansicht_heute"] = oeffnungen_heute(
                 hass, eintrag.entry_id, coordinator.client.host
             )
+            lage["nur_lesend"] = getattr(coordinator.client, "nur_lesend", False)
+            lage["bridge_seite"] = geraet.configuration_url if lage["nur_lesend"] else None
+            lage["liest_ein"] = host in (daten.get("einlesen_offen") or ()) and host in (
+                daten.get("ersteinlesen") or ()
+            )
             je_anlage[geraet.id] = lage
     return je_anlage
 
@@ -259,6 +264,23 @@ def _automatik_zuordnen(
     nutzdaten["regelung"] = abschliessen(nutzdaten.get("regelung"), automatik or None)
 
 
+def _nur_lesen_eintragen(nutzdaten: dict[str, Any], lage: dict[str, Any] | None) -> None:
+    """Hinter einer LON-Bridge lässt sich an der Heizung nichts stellen; was nur dazu dient, entfällt."""
+    nutzdaten["nur_lesend"] = bool(lage and lage["nur_lesend"])
+    if nutzdaten["nur_lesend"]:
+        nutzdaten["bridge_seite"] = lage["bridge_seite"]
+        nutzdaten["schnellzugriff"] = nutzdaten["schnellzugriff_ruhend"] = []
+        steuerung = nutzdaten["steuerung"]
+        steuerung |= {"lagerraum": None, "lagerraum_weitere": []}
+        steuerung["kessel"] = [k for k in steuerung["kessel"] if k["schluessel"] == "fuel_selected"]
+        nutzdaten["wartung"]["tasten"] = []
+        for zeilen in nutzdaten["wartung"].values():
+            for zeile in zeilen if isinstance(zeilen, list) else ():
+                zeile.pop("nachtrag", None)
+        for programm in nutzdaten["zeitprogramme"]:
+            programm["nur_lesend"] = True
+
+
 def _rechte_eintragen(benutzer: Any, nutzdaten: dict[str, Any]) -> None:
     """Bedienungen der Übersicht sperren, die dieser Benutzer nicht steuern darf."""
     if benutzer is None:
@@ -291,6 +313,8 @@ def panel_daten(hass: HomeAssistant, benutzer: Any = None) -> dict[str, Any]:
         nutzdaten = anlage_daten(anlage, aussen, *marken.get(anlage.get("id"), ((), ())), buch=buch)
         nutzdaten["wartung"]["abruf"] = _abruf_zuordnen(abruf.get(anlage.get("id")), anlage)
         _automatik_zuordnen(hass, anlage, nutzdaten)
+        _nur_lesen_eintragen(nutzdaten, abruf.get(anlage.get("id")))
+        nutzdaten["liest_ein"] = (abruf.get(anlage.get("id")) or {}).get("liest_ein", False)
         _rechte_eintragen(benutzer, nutzdaten)
         if not mit_hilfe:
             # Abgewählt: Die Texte gar nicht erst mitschicken.

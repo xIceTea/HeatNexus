@@ -5,14 +5,17 @@ Gespeichert wird über denselben Weg wie im Options-Dialog. Ein Passwort steht i
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_USERNAME
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntry, ConfigEntryState
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
@@ -28,16 +31,24 @@ from .anordnung import (
 from .befund.pelletpreislauf import grund_ohne_vergleich
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
-from .client.transport import netzadresse, port_von
+from .client.lon_fehler import LON_FASSUNG_FREMD
+from .client.lonbridge import Abgewiesen, Bridge
+from .client.transport import anzeigeadresse, hinter_bridge, port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
     CONF_AUFGENOMMEN,
+    CONF_COMFORT_DAUER,
+    CONF_COMFORT_TEMP,
+    CONF_ECO_DAUER,
+    CONF_ECO_TEMP,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
     CONF_LEVELS,
     CONF_SPRACHE,
+    CONF_STOERUNG_ZURUECKSETZEN,
+    CONF_WRITABLE_ADVANCED,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
@@ -55,13 +66,15 @@ from .einstellungen_felder import (
     steuerungsfelder,
     texte_laden,
 )
-from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
+from .einstellungen_neu import einlesestand, erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
 from .einzelwerte import BEFEHLE as EINZELWERTE_BEFEHLE
 from .einzelwerte import EINZELWERTE, Haken, geladene_steuerung, haken_anwenden, haken_lesen
-from .erkennungsstand import liest_ein, systems
-from .exceptions import EingabeAbgelehnt
+from .entity import steuerung_kennung
+from .erkennungsstand import laufzeitdaten, liest_ein, systems
+from .exceptions import CannotConnect, EingabeAbgelehnt
+from .hinweise import hinweis_kennung
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -75,6 +88,32 @@ from .optionsformular import koordinator, mit_gemeinsamen, zusatzkandidaten
 from .texte import sprache_der_oberflaeche
 
 WERTE = {str: object}
+
+# So beginnt der Name, unter dem sich jede LON-Bridge im Heimnetz meldet.
+NAME_LON_BRIDGE = "heatnexus-lon-"
+# So lange wartet die Karte auf eine Bridge: länger als der Aufbau der Verbindung, kürzer als eine Gerätesuche.
+LON_WARTEN_S = 15
+LON_ABFRAGE = f"{DOMAIN}_lon_stand"
+# Welchen Zustand des Senders der Reparaturhinweis zu einer stummen Bridge nennt.
+SENDER_JE_HINWEIS = {
+    "lon_sender_aus": "off",
+    "lon_sender_wartet": "listening",
+    "lon_bus_still": "silent",
+    "lon_bus_andere_rate": "rate",
+    "lon_nummer_belegt": "taken",
+    "lon_sender_stoerung": "fault",
+    "lon_keine_geraete": "no_devices",
+    LON_FASSUNG_FREMD: "version",
+}
+# Diese Felder betreffen das Verstellen; über die LON-Bridge liest HeatNexus nur.
+VERSTELLEN_JE_EINTRAG = {CONF_WRITABLE_ADVANCED, CONF_STOERUNG_ZURUECKSETZEN}
+# Eco und Comfort gelten für alle Einträge gemeinsam.
+VERSTELLEN_GEMEINSAM = {CONF_ECO_TEMP, CONF_ECO_DAUER, CONF_COMFORT_TEMP, CONF_COMFORT_DAUER}
+
+
+def _nur_lesbar(entry: ConfigEntry) -> bool:
+    """Ob HeatNexus an keiner Steuerung des Eintrags etwas verstellen kann."""
+    return all(hinter_bridge(system) for system in systems(entry))
 
 
 def _zustand(entry: ConfigEntry, host: str) -> str:
@@ -102,8 +141,13 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
-        "kurz": kurzwerte_steuerung(entry, host, netzadresse(host, port_von(system)), felder),
-        "felder": [feld.angaben for feld in felder.values()],
+        "lon_bridge": hinter_bridge(system),
+        "kurz": kurzwerte_steuerung(entry, host, anzeigeadresse(host, port_von(system)), felder),
+        "felder": [
+            feld.angaben
+            for kennung, feld in felder.items()
+            if not (hinter_bridge(system) and kennung in VERSTELLEN_JE_EINTRAG)
+        ],
         **quellen_angaben(hass, entry, host),
     }
 
@@ -123,12 +167,15 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     gesehen = await gesehene_einstellungen(hass, connection.user.id)
     ignoriert = await ignorierte_vorschlaege(hass, connection.user.id)
     eintraege = []
-    for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
+    vorhandene = hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+    gemeinsam_ohne = VERSTELLEN_GEMEINSAM if all(map(_nur_lesbar, vorhandene)) else set()
+    for entry in vorhandene:
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
         if preis := felder.get(pelletpreis_felder.CONF_ENTITAET):
             grund = await grund_ohne_vergleich(hass, entry.options or {})
             preis.angaben["stand"] = pelletpreis_felder.stand(hass, grund)
-        alle = [feld.angaben for feld in felder.values()]
+        ohne = gemeinsam_ohne | (VERSTELLEN_JE_EINTRAG if _nur_lesbar(entry) else set())
+        alle = [feld.angaben for kennung, feld in felder.items() if kennung not in ohne]
         steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
         for angaben in (alle, *(s["felder"] for s in steuerungen)):
             neue_kennzeichnen(angaben, gesehen)
@@ -144,6 +191,7 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
                 "steuerungen": steuerungen,
                 "weitere_moeglich": len(steuerungen) < MAX_SYSTEMS,
                 "erster_start": erster_start(entry, verbunden),
+                "einlesen": einlesestand(entry),
                 "vorschlaege": await vorschlaege(hass, entry, felder, ignoriert) if punkte else [],
             }
         )
@@ -354,11 +402,137 @@ async def _ws_ignorieren(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     connection.send_result(msg["id"], {"gespeichert": True})
 
 
+async def _sender_lesen(bridge: Bridge) -> dict:
+    """Was die Bridge selbst sagt; hält eine Gerätesuche die Leitung besetzt, bleibt der Sender offen."""
+    sender = None
+    try:
+        async with asyncio.timeout(LON_WARTEN_S):
+            sender = (await bridge.zustand()).get("sender")
+    except Abgewiesen:
+        sender = "password"
+    except TimeoutError:
+        if bridge.fassung is None:
+            return {"erreichbar": False}
+    except CannotConnect as fehler:
+        if fehler.translation_key != LON_FASSUNG_FREMD:
+            return {"erreichbar": False}
+        sender = "version"
+    return {"erreichbar": True, "firmware": bridge.fassung, "sender": sender}
+
+
+def _leitung(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str | None:
+    """Wer mit der Bridge spricht: der geladene Eintrag, niemand oder (`None`) gerade ein anderer.
+
+    Eine neue Anmeldung verdrängt dort die alte. Die Bitte um ein neues Passwort bleibt offen,
+    bis jemand antwortet, und spricht bis dahin nicht.
+    """
+    geladen = entry.state is ConfigEntryState.LOADED
+    if geladen and (steuerung := koordinator(entry, host)):
+        return "eintrag" if getattr(steuerung.client, "bridge", None) else None
+    ablauf = any(
+        a["context"].get("entry_id") == entry.entry_id and a["context"]["source"] != SOURCE_REAUTH
+        for a in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    )
+    ruht = entry.state in (ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_ERROR)
+    return "frei" if ruht and not ablauf else None
+
+
+def _hinweis(hass: HomeAssistant, entry: ConfigEntry, host: str) -> str | None:
+    """Der Text des offenen Reparaturhinweises „nicht erreichbar“ dieser Steuerung."""
+    kennung = hinweis_kennung("nicht_erreichbar", host, entry.entry_id)
+    meldung = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
+    return meldung.translation_key if meldung else None
+
+
+def _stand_ohne_frage(hass: HomeAssistant, entry: ConfigEntry, host: str) -> dict:
+    """Was über eine Bridge bekannt ist, mit der gerade ein anderer spricht.
+
+    Lädt ein Eintrag ohne diese Steuerung, fragt er sie im Hintergrund weiter. Das Menü
+    verdrängte solche Versuche und nennt deshalb den Grund, den sie hinterlassen haben.
+    """
+    if entry.state is ConfigEntryState.LOADED and koordinator(entry, host) is None:
+        da = {"erreichbar": True, "zustand": "nicht_verbunden"}
+        if host in ((laufzeitdaten(entry) or {}).get("abgewiesen") or ()):
+            return {**da, "sender": "password"}
+        if hinweis := _hinweis(hass, entry, host):
+            sender = SENDER_JE_HINWEIS.get(hinweis)
+            return {**da, "sender": sender} if sender else {"erreichbar": False}
+    # Beim Laden, Entladen und Einrichten dauert es nicht lange.
+    return {"erreichbar": True, "zustand": "liest_ein"}
+
+
+async def _bridge_stand(hass: HomeAssistant, entry: ConfigEntry, system: Mapping) -> dict:
+    """Stand einer LON-Bridge, auch solange die Anlage dahinter nicht geladen ist."""
+    host = system[CONF_HOST]
+    leitung = _leitung(hass, entry, host)
+    if leitung == "eintrag":
+        stand = await _sender_lesen(koordinator(entry, host).client.bridge)
+    elif leitung == "frei":
+        bridge = Bridge(host, port_von(system), system.get(CONF_PASSWORD) or "")
+        try:
+            stand = await _sender_lesen(bridge)
+        finally:
+            await bridge.schliessen()
+    else:
+        return _stand_ohne_frage(hass, entry, host)
+    if _leitung(hass, entry, host) != leitung:
+        return _stand_ohne_frage(hass, entry, host)
+    if not stand["erreichbar"]:
+        return stand
+    stand["zustand"] = _zustand(entry, host)
+    if stand["sender"] == "on" and _hinweis(hass, entry, host) == "lon_keine_geraete":
+        stand["sender"] = "no_devices"
+    if leitung == "eintrag":
+        stand["neu"] = _neue_firmware(hass, steuerung_kennung(koordinator(entry, host)))
+    return stand
+
+
+def _neue_firmware(hass: HomeAssistant, kennung: str) -> str | None:
+    """Die Fassung, die die Update-Entität der Bridge anbietet."""
+    entitaet = er.async_get(hass).async_get_entity_id("update", DOMAIN, f"{kennung}-firmware")
+    update = hass.states.get(entitaet) if entitaet else None
+    return update.attributes.get("latest_version") if update and update.state == "on" else None
+
+
+async def _lon_bridges(hass: HomeAssistant) -> dict[str, dict]:
+    """Je gekoppelter LON-Bridge ihr Stand."""
+    fragen = {
+        system[CONF_HOST]: _bridge_stand(hass, entry, system)
+        for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+        for system in systems(entry)
+        if hinter_bridge(system)
+    }
+    return dict(zip(fragen, await asyncio.gather(*fragen.values()), strict=True))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/lon_stand"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_lon_stand(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Der Stand jeder LON-Bridge und die Namen der gefundenen, die noch niemand gekoppelt hat."""
+    funde = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    namen = {str(fund["context"].get("unique_id") or "") for fund in funde}
+    # Zwei offene Menüs fragen gemeinsam, sonst verdrängten sie einander.
+    abfrage = hass.data.get(LON_ABFRAGE)
+    if abfrage is None or abfrage.done():
+        abfrage = hass.data[LON_ABFRAGE] = hass.async_create_background_task(
+            _lon_bridges(hass), LON_ABFRAGE
+        )
+    connection.send_result(
+        msg["id"],
+        {
+            "bridges": await asyncio.shield(abfrage),
+            "gefunden": sorted(name for name in namen if name.startswith(NAME_LON_BRIDGE)),
+        },
+    )
+
+
 @callback
 def async_register_einstellungen(hass: HomeAssistant) -> None:
     """Die Befehle anmelden, einmal je Start."""
     if hass.data.get(f"{DOMAIN}_einstellungen_ws"):
         return
-    for befehl in (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren, *EINZELWERTE_BEFEHLE):
+    befehle = (_ws_lesen, _ws_speichern, _ws_gesehen, _ws_ignorieren, _ws_lon_stand)
+    for befehl in (*befehle, *EINZELWERTE_BEFEHLE):
         websocket_api.async_register_command(hass, befehl)
     hass.data[f"{DOMAIN}_einstellungen_ws"] = True

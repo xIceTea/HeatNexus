@@ -7,7 +7,9 @@ ihrer Heizkreise und ihre Wärmequellen.
 from __future__ import annotations
 
 import asyncio
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, field
+import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -21,6 +23,7 @@ from . import hybridpreis, protokoll, stromtarif_takt, verbindung_lauf, waermequ
 from .automatik.verwaltung import verwaltung_holen
 from .befund.laufzeit import befund_holen
 from .befund.laufzeit import speicher as befund_speicher
+from .client.lonbridge import LonBridgeClient
 from .const import (
     CONF_ABRUF_BETRIEBSWERTE,
     CONF_ABRUF_EINSTELLWERTE,
@@ -29,6 +32,7 @@ from .const import (
     CONF_HYBRIDPREIS,
     CONF_KESSELART,
     CONF_KESSELWERT,
+    CONF_KNOTEN,
     CONF_LAGERSENSOREN,
     CONF_LON,
     CONF_MARKEN,
@@ -51,6 +55,8 @@ from .registrierung import geraet_suchen
 from .repairs import adresshinweise_entfernen, kennungen_umstellen
 from .sparbestand import CONF_FUNKTIONEN_AUS
 from .speicher import laden_oder_leer
+
+_LOGGER = logging.getLogger(__name__)
 
 # Hängen an einer bestimmten Anlage und gehen nicht auf eine neue über. Profil, Bus und Modbus
 # wählt jede Steuerung selbst; eine Abweichung gehört zu dem Gerät, an dem sie gewählt wurde.
@@ -127,8 +133,17 @@ async def seriennummern(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
 
 
 def laufende_seriennummern(entry: ConfigEntry, host: str = "") -> set[str]:
-    """Die Seriennummern aller Knoten beim laufenden Abruf, auf Wunsch nur unter dieser Adresse."""
-    return {
+    """Die Seriennummern aller Knoten beim laufenden Abruf, auf Wunsch nur unter dieser Adresse.
+
+    Am LON-Bus zählen auch die gespeicherten: Dort kann ein Gerät bei der Suche schweigen.
+    """
+    gespeichert = {
+        knoten["neuronId"]
+        for system in systems(entry)
+        if not host or system["host"] == host
+        for knoten in system.get(CONF_KNOTEN) or ()
+    }
+    return gespeichert | {
         str(nummer)
         for adresse, koordinator in _koordinatoren(entry).items()
         if not host or adresse == host
@@ -242,6 +257,44 @@ async def hinzufuegen(hass: HomeAssistant, entry: ConfigEntry, neu: dict[str, An
             nummern,
             {**entry.options, neu["host"]: optionen_fuer_neue(entry)},
         )
+
+
+@asynccontextmanager
+async def bus_freigeben(hass: HomeAssistant):
+    """Laufende Abrufe an LON-Bridges anhalten, solange die Einrichtung eine prüft."""
+    async with AsyncExitStack() as offen:
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            for koordinator in _koordinatoren(entry).values():
+                client = getattr(koordinator, "client", None)
+                if isinstance(client, LonBridgeClient):
+                    await offen.enter_async_context(client.bridge.anhalten())
+        yield
+
+
+async def geraete_am_bus_auffrischen(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Am LON-Bus nach neuen Geräten suchen und den Fund im Eintrag ablegen; bekannte bleiben.
+
+    Der Eintrag ist danach entladen, damit das Speichern ihn nicht schon einmal neu lädt.
+    """
+    funde: dict[str, list[dict]] = {}
+    for host, koordinator in _koordinatoren(entry).items():
+        client = getattr(koordinator, "client", None)
+        if not isinstance(client, LonBridgeClient):
+            continue
+        try:
+            funde[host] = await client.neu_suchen()
+        except Exception as fehler:
+            _LOGGER.warning(
+                "%s: Die Suche am LON-Bus ist gescheitert, die bekannten Geräte bleiben: %s",
+                host,
+                str(fehler) or type(fehler).__name__,
+            )
+    if not funde or not await hass.config_entries.async_unload(entry.entry_id):
+        return
+    systeme = [
+        {**s, CONF_KNOTEN: funde[s["host"]]} if s["host"] in funde else s for s in systems(entry)
+    ]
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SYSTEMS: systeme})
 
 
 def _steuerungsgeraet(

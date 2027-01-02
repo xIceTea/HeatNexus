@@ -425,6 +425,11 @@ def _gruppen(eintraege, texte: dict) -> dict[str, list[str]]:
 #
 # Neue Zeilen nur mit Messbeleg. Der Rest gehört auf die Werksebene.
 UEBERSTEUERUNG: dict[str, dict[str, list[str]]] = {
+    # Kaskade: Sollwerte und Schaltzustände des Zusatzkessels
+    "4": {
+        "info": ["1/7", "1/22", "1/100", "22/65"],
+        "service": ["10/31"],
+    },
     # Automatik-/Zusatzkessel (LogWIN)
     "10": {
         # `9/75` bleibt auf der Werksebene: Der Hersteller führt sie für diesen
@@ -450,6 +455,7 @@ UEBERSTEUERUNG: dict[str, dict[str, list[str]]] = {
     },
     # Heizkreis (UML / UMLZ)
     "14": {
+        # `0/15`, `0/16`, `0/17` und `23/87` bleiben auf der Werksebene: Sie wiederholen das Puffermodul.
         # Frostschutzgrenzen – am Gerät die Ebene 119 „Frostschutzgrenzen".
         # Die Werte der Anlage (5 °C Raum, 2 °C außen, 10 °C Vorlauf,
         # 5 °C WW-Speicher) sind genau die der Anleitung.
@@ -459,12 +465,17 @@ UEBERSTEUERUNG: dict[str, dict[str, list[str]]] = {
         # 1…20, 5…30 und 1…6 min – dieselben Bereiche.
         "service_ww": ["5/0", "5/1", "7/13", "7/3", "5/3", "5/80"],
     },
+    # Umschaltung (WVF+, WFBPK)
+    "15": {
+        "info": ["0/8", "1/8", "1/102", "22/75", "22/76", "43/101"],
+        "service": ["20/124", "43/106"],
+    },
     # Puffer (B-PLMi)
     "16": {
         # Zustände, die ins Schaubild gehören: Drehzahl der Wärmeerzeuger-
         # pumpe, Brenner an/aus, Transferpumpe an/aus, Sollwert des Puffers.
-        "info": ["1/7", "1/15", "1/22", "1/100", "22/75"],
-        "service": ["9/0", "5/1"],
+        "info": ["1/7", "1/15", "1/22", "1/100", "22/75", "43/101"],
+        "service": ["9/0", "5/1", "43/106"],
     },
     # Kessel (PuroWIN)
     "25": {
@@ -481,6 +492,10 @@ UEBERSTEUERUNG: dict[str, dict[str, list[str]]] = {
 # UEBERSTEUERUNG braucht hier einen Eintrag; `tests/test_herstellerebenen.py`
 # führt die Hebungen ohne Beleg als eingefrorene Ausnahmeliste.
 BELEGE: dict[str, dict[str, list[str]]] = {
+    "4": {
+        "Menüebenen des Kaskadenmoduls": ["1/7", "1/22", "1/100", "22/65"],
+        "Serviceebene des Kaskadenmoduls": ["10/31"],
+    },
     "9": {
         "Vollabzug einer laufenden BioWIN-Anlage": [
             "2/0",
@@ -506,6 +521,14 @@ BELEGE: dict[str, dict[str, list[str]]] = {
             "5/3",
             "5/80",
         ],
+    },
+    "15": {
+        "Anlagenabzug mit WFBPK": ["22/75", "22/76", "43/101"],
+        "Menüebenen 109 und 114 des Moduls": ["0/8", "1/8", "1/102"],
+        "Serviceebene des Moduls": ["20/124", "43/106"],
+    },
+    "16": {
+        "Menüebenen 114 und 115 des Moduls": ["43/101", "43/106"],
     },
     "25": {
         "Anlagenabzug PuroWIN, Typ als Text über den object-Endpunkt": ["12/38"],

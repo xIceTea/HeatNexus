@@ -35,6 +35,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D100", "D101", "D102", "D103", "D104"]
 "tools/*" = ["D100", "D103", "T201", "SIM108"]
+"firmware/*" = ["D102", "D103", "S101", "T201"]
 # Von Home Assistant vorgegebene Eigenschaften und Rückrufe erklären sich über
 # ihren Namen; eigene Docstrings stehen dort, wo Verhalten begründet werden muss.
 "custom_components/heatnexus/*.py" = ["D102", "D107", "RUF012"]

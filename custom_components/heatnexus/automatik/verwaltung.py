@@ -459,6 +459,14 @@ class Verwaltung:
             if beschreibung.get("type") == "climate" and beschreibung.get("device_id")
         }
 
+    def _nur_lesend(self, entry: ConfigEntry, device_id: str) -> bool:
+        """Ob HeatNexus an der Anlage dieses Heizkreises nichts ändern kann."""
+        return any(
+            beschreibung["device_id"] == device_id
+            and getattr(coordinator.client, "nur_lesend", False)
+            for coordinator, beschreibung in self.heizkreise(entry)
+        )
+
     async def _starten(
         self, entry: ConfigEntry, device_id: str, im_hintergrund: bool = False
     ) -> bool:
@@ -570,6 +578,10 @@ class Verwaltung:
         device_id = konfig["heizkreis"]
         if device_id in self.laufzeiten:
             raise ValueError("Für diesen Heizkreis gibt es schon eine Automatik.")
+        if self._nur_lesend(entry, device_id):
+            raise ValueError(
+                "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge liest HeatNexus nur."
+            )
         if device_id in self._im_sparbestand(entry):
             raise ValueError(
                 "An dieser Anlage sind Automatik oder Thermostat im Sparbestand abgewählt. Im Reiter „Wartung“, Karte „Abruf“, lassen sie sich wieder anwählen."

@@ -318,6 +318,7 @@ class ModbusMixin:
 
     # Ob HeatNexus Modbus nutzen darf; das setzt der Eintrag, nicht die Verbindungsprüfung.
     modbus: bool = False
+    auth_errors: int
     # Port aus den Optionen, etwa für eine Weiterleitung; ohne ihn gilt der Port vom Touch.
     modbus_port: int | None = None
     MODBUS_REST = REST

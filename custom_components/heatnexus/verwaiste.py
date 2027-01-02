@@ -74,6 +74,13 @@ def _neustart_hinweis(coordinators: dict) -> dict[str, str]:
     return dict.fromkeys(kennungen(coordinators), "sensor")
 
 
+def _bridge_firmware(coordinators: dict) -> dict[str, str]:
+    # Die Firmware hängt an der LON-Bridge, nicht an einem Datenpunkt.
+    from .update import kennungen
+
+    return dict.fromkeys(kennungen(coordinators), "update")
+
+
 def _preisquelle(coordinators: dict) -> dict[str, str]:
     # Die Preisquelle hängt an der Wärmepumpe, nicht an einem Datenpunkt.
     from .sensor.preisquelle import kennungen
@@ -112,6 +119,7 @@ def bekannte_kennungen(
         **_verbindung(coordinators),
         **_neustart_hinweis(coordinators),
         **_preisquelle(coordinators),
+        **_bridge_firmware(coordinators),
     }
     gefunden = bekannt | quellen | dict.fromkeys(eigene, True)
     if hass is None:

@@ -13,7 +13,8 @@ RANG = 16
 SYMBOL = "mdi:layers-triple"
 SCHAUBILD = None
 
-EXTRA_OIDS: tuple[str, ...] = ()
+# Betriebsart und Anzahl der Kessel in Betrieb führt das Modul, nennt sie aber in keiner Ebene.
+EXTRA_OIDS: tuple[str, ...] = ("2/9", "23/83")
 KESSELART: str | None = None
 
 # Namen, die erst im Zusammenhang dieser Baureihe eindeutig sind.

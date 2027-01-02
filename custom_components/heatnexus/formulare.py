@@ -29,7 +29,8 @@ import voluptuous as vol
 from . import abrufwahl, geraete
 from .client import WindhagerHttpClient
 from .client.gemeinsam import ist_touch, steuerung_name
-from .client.transport import netzadresse
+from .client.schreibsperre import KESSELKNOTEN
+from .client.transport import anzeigeadresse, hinter_bridge
 from .const import (
     ABSCHNITT_PORT,
     ALL_LEVELS,
@@ -270,14 +271,24 @@ def anlagenkennung(struktur: list) -> str:
 
 
 def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
-    """Kurzfassung dessen, was die Anlage meldet; ohne Funktionen ein Strich in jeder Sprache."""
-    namen = []
+    """Kurzfassung dessen, was die Anlage meldet, Kessel zuerst; ohne Funktionen ein Strich."""
+    kessel, namen = [], []
     for knoten in struktur:
         klasse = geraete.geraeteklasse(knoten.get("programId"))
-        for funktion in knoten.get("functions", []):
-            if not funktion.get("lock") and funktion.get("fctType", -1) >= 0:
-                namen.append(geraete.funktionsname(funktion, klasse, uebersetzt))
-    return ", ".join(dict.fromkeys(n for n in namen if n)) or "–"
+        funktionen = [
+            f
+            for f in knoten.get("functions", [])
+            if not f.get("lock") and f.get("fctType", -1) >= 0
+        ]
+        eigene = [geraete.funktionsname(f, klasse, uebersetzt) for f in funktionen]
+        if klasse in geraete.LON_KESSEL:
+            # Die meisten Kessel der LON-Zeit melden keine Funktion; ihr Name kommt aus der Klasse.
+            kessel += eigene or [uebersetzt(geraete.LON_KESSEL[klasse])]
+        elif knoten.get("nodeId") in KESSELKNOTEN:
+            kessel += eigene
+        else:
+            namen += eigene
+    return ", ".join(dict.fromkeys(n for n in (*kessel, *namen) if n)) or "–"
 
 
 # Je Lage ein Abschnitt mit eigenem Text in translations/: So liest der Nutzer den Abschluss der
@@ -285,6 +296,7 @@ def beschreibe(struktur: list, uebersetzt: Callable[[str], str] = str) -> str:
 ABSCHNITTE = (
     "verbindung",
     "verbindung_lon",
+    "verbindung_bridge",
     *(feld for feld in MODBUS_FELDER if feld not in (CONF_MODBUS, f"{CONF_MODBUS}_zugang")),
     "abruf",
     "abruf_touch",
@@ -300,7 +312,10 @@ def zusammenfassung(
     struktur, info = system["struktur"], system["geraeteinfo"]
     touch = ist_touch(info)
     lage, modbus_port = system["modbus"]
-    kopf = [netzadresse(system[CONF_HOST], system[CONF_PORT])]
+    ueber_bus = hinter_bridge(system)
+    kopf = [anzeigeadresse(system[CONF_HOST], system[CONF_PORT])]
+    if ueber_bus:
+        kopf.append("LON-Bridge")
     if name := steuerung_name(info):
         kopf.append(name)
     if (version := abrufwahl.fassung(info)) != "?":
@@ -310,7 +325,9 @@ def zusammenfassung(
         "gefunden": beschreibe(struktur, uebersetzt),
         "port": str(modbus_port or ""),
     }
-    if lage:
+    if ueber_bus:
+        abschnitte = ["verbindung_bridge"]
+    elif lage:
         abschnitte = [f"{CONF_MODBUS}_{lage}"]
     else:
         abschnitte = ["verbindung_lon" if _mit_adressraum(struktur) else "verbindung"]

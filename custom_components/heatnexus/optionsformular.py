@@ -45,6 +45,8 @@ from .const import (
     CONF_HYBRIDPREIS,
     CONF_IDS_ANPASSEN,
     CONF_LABEL,
+    CONF_LON,
+    CONF_LON_GRUNDUMFANG,
     CONF_MARKEN,
     CONF_MARKEN_STATUS,
     CONF_MELDUNG_EINLESEN,
@@ -389,6 +391,10 @@ def system_schema(entry: ConfigEntry, host: str, abruf: dict, modbus: dict) -> v
             vol.Optional(CONF_IDS_ANPASSEN, default=False): bool,
         }
     ).extend(level_schema(je_anlage).schema)
+    if getattr(getattr(koordinator(entry, host), "client", None), "nur_lesend", False):
+        # Über die LON-Bridge kommt jeder Wert vom Bus; eine Wahl dazu hätte keine Wirkung.
+        bus = (CONF_LON, CONF_LON_GRUNDUMFANG)
+        schema = vol.Schema({f: art for f, art in schema.schema.items() if f not in bus})
     schema = schema.extend(
         {
             # Fremde Werte gehören nicht in die selbstgebauten Karten. Je

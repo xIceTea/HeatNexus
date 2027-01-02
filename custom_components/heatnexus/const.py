@@ -10,9 +10,15 @@ SERVICE_USERNAME = "Service"
 BEKANNTE_BENUTZER = [DEFAULT_USERNAME, SERVICE_USERNAME]
 # Woher das Passwort kommt, wenn es nicht mehr das ab Werk ist.
 ANLEITUNG_PASSWORT = "https://xicetea.github.io/HeatNexus/ANLEITUNG#passwort-herausfinden"
+ANLEITUNG_LON_BRIDGE = "https://xicetea.github.io/HeatNexus/lon-bridge/"
 # Die Weboberfläche der Steuerung liegt auf Port 80. Ein anderer Port kommt
 # nur über eine Weiterleitung im Router zustande.
 STANDARD_PORT = 80
+# Eine Anlage hinter der LON-Bridge führt im Eintrag ihre Verbindungsart und die Geräte am Bus.
+LON_PORT = 7654
+CONF_VERBINDUNG = "verbindung"
+CONF_KNOTEN = "knoten"
+VERBINDUNG_LON = "lon_bridge"
 # Abschnitt der Formulare, in dem der Port steht.
 ABSCHNITT_PORT = "anschluss"
 
@@ -602,6 +608,8 @@ AUTH_FEHLER_GRENZE = 3
 # Minuten sind lang genug, um sie in Frieden zu lassen, und kurz genug, dass
 # niemand auf eine Rückkehr wartet.
 BACKOFF_MAX = 300
+# So viele gescheiterte Abrufe in Folge sind ein Ausfall; davor bleiben die letzten Werte stehen.
+AUSFALL_NACH = 3
 
 # Nachfassen nach einer Bedienung.
 #

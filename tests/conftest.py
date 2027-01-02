@@ -340,6 +340,17 @@ def kein_webserver():
 
 
 @pytest.fixture
+def keine_bridge(monkeypatch) -> None:
+    """Unter keiner Adresse meldet sich eine LON-Bridge; die Einrichtung fragt sonst im Netz nach."""
+    from custom_components.heatnexus import config_flow
+
+    async def nein(host: str, port: int) -> bool:
+        return False
+
+    monkeypatch.setattr(config_flow, "bridge_antwortet", nein)
+
+
+@pytest.fixture
 def hass_config_dir(tmp_path_factory) -> str:
     """Je Test ein eigenes Konfigurationsverzeichnis statt des Ordners der Bibliothek.
 

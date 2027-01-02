@@ -232,10 +232,12 @@ export const KreiskachelnMixin = (Basis) =>
       mitte.setAttribute("aria-live", "polite");
       const soll = knoten("span", "soll-zahl");
       mitte.append(knoten("small", null, this._t("Soll")), soll);
-      stell.append(runter, mitte, hoch);
+      if (this._nurLesend) stell.append(mitte);
+      else stell.append(runter, mitte, hoch);
+      stell.classList.toggle("nur-lesend", Boolean(this._nurLesend));
       const wahl = this._klickbar(knoten("button", "kachel-fuss", this._t("Betriebswahl ändern")), kreis.entity);
       wahl.type = "button";
-      rahmen.append(stell, wahl);
+      rahmen.append(...(this._nurLesend ? [stell] : [stell, wahl]));
       this._bindungen.push(() => {
         const zustand = this._zustand(kreis.entity);
         const attribute = (zustand && zustand.attributes) || {};
@@ -355,7 +357,7 @@ export const KreiskachelnMixin = (Basis) =>
       const name = this._zeilenName({ titel: "Warmwasser", anlagenteil: wasser.anlagenteil });
       const kachel = this._kreiskachel(name, wasser.ist, "mdi:water-outline");
       const { rahmen, unter } = kachel;
-      if (wasser.taste) rahmen.appendChild(this._ladetaste(wasser.taste)).dataset.laden = wasser.taste.entity;
+      if (wasser.taste && !this._nurLesend) rahmen.appendChild(this._ladetaste(wasser.taste)).dataset.laden = wasser.taste.entity;
       this._bindungen.push(() => {
         const zustand = wasser.ist && this._zustand(wasser.ist);
         const grad = zustand && (zustand.attributes || {}).unit_of_measurement;

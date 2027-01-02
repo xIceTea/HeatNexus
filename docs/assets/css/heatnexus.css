@@ -357,6 +357,17 @@ html:not(.js) .ton { display: none; }
 .aufsatz td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--linie); vertical-align: top; color: var(--lese); }
 .aufsatz tr:last-child td { border-bottom: 0; }
 .aufsatz td code { white-space: nowrap; }
+@media (max-width: 600px) {
+  .aufsatz th { white-space: normal; vertical-align: bottom; }
+  .aufsatz td code { white-space: normal; overflow-wrap: anywhere; }
+  /* Fehlersuche: am Handy steht die Hilfe unter dem Fall, nicht in einer schmalen Spalte daneben. */
+  .aufsatz table.faelle :is(tbody, tr, td) { display: block; }
+  .aufsatz table.faelle thead { display: none; }
+  .aufsatz table.faelle tr { padding: 14px 0; border-bottom: 1px solid var(--linie); }
+  .aufsatz table.faelle tr:first-child { border-top: 1px solid var(--linie); }
+  .aufsatz table.faelle td { padding: 0; border: 0; }
+  .aufsatz table.faelle td:first-child { margin-bottom: 4px; font-weight: 600; color: var(--tinte); }
+}
 .aufsatz :is(p, li) > code { overflow-wrap: anywhere; }
 
 .highlight .c, .highlight .cm, .highlight .c1 { color: #6b7a8c; font-style: italic; }
@@ -367,6 +378,69 @@ html:not(.js) .ton { display: none; }
 .highlight .m, .highlight .mi, .highlight .mf { color: #e0b978; }
 .highlight .o, .highlight .p { color: #9aa6b4; }
 .highlight .err { color: #ff8a70; }
+
+/* --- LON-Bridge ---------------------------------------------------------- */
+.installation {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;
+  margin: 0 0 24px; padding: 22px; border-radius: 18px; background: var(--flaeche); box-shadow: var(--schatten);
+}
+.installation > div { flex: 1 1 260px; }
+.aufsatz .installation p { margin: 0; }
+.installation-name { font-weight: 600; }
+.aufsatz .installation .installation-lage { margin-top: 4px; font-size: 15px; color: var(--leise); }
+.installation esp-web-install-button { display: block; font-size: 15px; color: var(--lese); }
+.installation esp-web-install-button[hidden], html:not(.js) .nur-js { display: none; }
+.aufsatz .boardliste { margin: 0 0 24px; padding: 0; list-style: none; }
+.aufsatz .boardliste li { margin: 0; padding: 16px 0; border-bottom: 1px solid var(--linie); }
+.boardliste li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.aufsatz .boardliste p { margin: 4px 0 0; font-size: 15px; }
+.board-stand { font-size: 14px; font-weight: 600; color: var(--leise); }
+.board-stand.gut::before { content: "✓ "; }
+.board-stand.gut { color: var(--tinte); }
+.installation .taste { border: 0; cursor: pointer; font-family: inherit; }
+
+/* Zeile über der Überschrift, Ablauf auf der Übersicht, Taste zum nächsten Schritt */
+.aufsatz .schritt { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--leise); }
+.schritt + h1 { margin-top: 0; }
+@media (max-width: 860px) { .aufsatz > .schritt { margin-top: 32px; } }
+.aufsatz .ablauf { margin: 0; padding: 0; list-style: none; counter-reset: ablauf; }
+.ablauf li { margin: 0; border-top: 1px solid var(--linie); counter-increment: ablauf; }
+.ablauf a { position: relative; display: block; padding: 14px 0 14px 52px; color: var(--tinte); font-size: 17px; font-weight: 650; text-decoration: none; }
+.ablauf a::before {
+  content: counter(ablauf); position: absolute; left: 0; top: 18px; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--flaeche); box-shadow: inset 0 0 0 1px var(--linie-stark); font-size: 15px; line-height: 34px; text-align: center;
+}
+.ablauf a:hover { color: var(--verweis); }
+.ablauf span { display: block; font-size: 15px; font-weight: 400; color: var(--leise); }
+.aufsatz .naechster { margin: 48px 0 0; }
+.baum .sprache, .klappe .sprache { margin-top: 22px; border-left-color: transparent; }
+@media (max-width: 430px) { .naechster .taste { width: 100%; text-align: center; } }
+
+/* Zeichnungen aus `tools/build_lon_plan.py` */
+.zeichnung { margin: 8px 0 32px; }
+.lonplan { display: block; width: 100%; max-width: 520px; height: auto; font-family: var(--sans); }
+.lonplan text { fill: var(--tinte); font-size: 15.5px; font-weight: 600; }
+.lonplan .titel { font-size: 16px; font-weight: 700; }
+.lonplan .wert { font-size: 14.5px; fill: var(--text); }
+.lonplan .leise { fill: var(--leise); }
+.lonplan .teil { fill: var(--flaeche); stroke: var(--linie-stark); stroke-width: 1.5; }
+.lonplan .draht { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.lonplan .plus { stroke: var(--vorlauf); }
+.lonplan .masse { stroke: var(--leise); }
+.lonplan .busplus { stroke: var(--warm); }
+.lonplan .busminus { stroke: var(--kalt); }
+.lonplan .platte { stroke-width: 3; stroke: var(--tinte); }
+.lonplan .mass { stroke-width: 1.5; stroke: var(--leise); }
+.lonplan .pin { fill: var(--grund); stroke: var(--text); stroke-width: 2.5; }
+.lonplan .pin.plus { stroke: var(--vorlauf); }
+.lonplan .pin.masse, .lonplan .pin.frei { stroke: var(--leise); }
+.lonplan .pin.busplus { stroke: var(--warm); }
+.lonplan .pin.busminus { stroke: var(--kalt); }
+.lonplan .pin.frei { stroke-dasharray: 3 3; }
+.lonplan .bauteil { fill: var(--grund); stroke: var(--tinte); stroke-width: 2; }
+.lonplan .voll { fill: var(--tinte); stroke: none; }
+.lonplan .knoten { fill: var(--text); }
+.lonplan .grund { fill: var(--grund); }
 
 /* --- Fußzeile ----------------------------------------------------------- */
 .fuss {

@@ -56,21 +56,22 @@ einer Änderung tagelang die alte Datei aus.
   </div>
 </header>
 
-{% if page.anleitung %}
+{% if page.anleitung or page.kennung %}
 <main class="text">
-  <div class="baum">{% include baum.html %}</div>
+  <div class="baum">{% if page.kennung %}{% include baum_lon.html %}{% else %}{% include baum.html %}{% endif %}</div>
   {% comment %} Am Handy steht dieselbe Gliederung zum Aufklappen über dem Text. {% endcomment %}
   <details class="klappe kapitel">
-    <summary>Alle Kapitel</summary>
-    {% include baum.html %}
+    <summary>{% if sprache == 'en' %}All pages{% else %}Alle Kapitel{% endif %}</summary>
+    {% if page.kennung %}{% include baum_lon.html %}{% else %}{% include baum.html %}{% endif %}
   </details>
   {% comment %} Füllt `wegweiser.js` mit den Überschriften der Seite. {% endcomment %}
   <details class="klappe inhalt" id="wegweiser" hidden>
-    <summary>Auf dieser Seite</summary>
+    <summary>{% if sprache == 'en' %}On this page{% else %}Auf dieser Seite{% endif %}</summary>
   </details>
   <article class="aufsatz" id="inhalt">
+    {% if page.kennung %}{% include lon_schritt.html %}{% endif %}
     {{ content }}
-    {% include weiter.html %}
+    {% if page.kennung %}{% include weiter_lon.html %}{% else %}{% include weiter.html %}{% endif %}
   </article>
 </main>
 {% else %}
@@ -95,6 +96,7 @@ einer Änderung tagelang die alte Datei aus.
       <a href="{{ '/ANLEITUNG' | relative_url }}">{{ t.nav.anleitung }}</a>
       <a href="{{ '/ANLAGEN' | relative_url }}">{% if sprache != 'de' %}{{ t.baureihen }}{% else %}{{ t.anlagen }}{% endif %}</a>
       <a href="{{ '/FEHLERSUCHE' | relative_url }}">{{ t.fuss.fehlersuche }}</a>
+      <a href="{% if sprache == 'de' %}{{ '/lon-bridge/' | relative_url }}{% else %}{{ '/lon-bridge/en/' | relative_url }}{% endif %}">{{ t.fuss.lon }}</a>
       <a href="https://github.com/xIceTea/HeatNexus/blob/main/CHANGELOG.md">{{ t.fuss.aenderungen }}</a>
       <a href="https://github.com/xIceTea/HeatNexus/discussions">{{ t.fuss.diskussionen }}</a>
       <a href="https://github.com/xIceTea/HeatNexus/blob/main/CONTRIBUTING.md">{{ t.fuss.mitwirken }}</a>
@@ -118,5 +120,6 @@ einer Änderung tagelang die alte Datei aus.
 </footer>
 
 <script src="{{ '/assets/js/wegweiser.js' | relative_url }}?{{ stand }}" defer></script>
+{% if page.kennung == 'firmware' %}<script src="{{ '/assets/js/lon-bridge.js' | relative_url }}?{{ stand }}" defer></script>{% endif %}
 </body>
 </html>

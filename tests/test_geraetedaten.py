@@ -246,6 +246,7 @@ def test_der_verweis_fuehrt_ueber_den_eingetragenen_port(host, port, url):
     coordinator = _coordinator()
     coordinator.host = host
     coordinator.client.port = port
+    coordinator.client.nur_lesend = False
     coordinator.client.geraeteinfo = {}
 
     verweis = steuerung_info(coordinator)["configuration_url"]

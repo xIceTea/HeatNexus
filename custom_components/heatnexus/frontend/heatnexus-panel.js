@@ -78,6 +78,7 @@ import { ZeitprogrammeMixin } from "./teile/zeitprogramme.js";
 import { DarstellungMixin } from "./teile/darstellung.js";
 import { DarstellungsvorschauMixin } from "./teile/darstellungsvorschau.js";
 import { GemeinsamMixin } from "./teile/gemeinsam.js";
+import { LonMenueMixin } from "./teile/lonmenue.js";
 
 /** Das Stylesheet wird je Seitensitzung einmal geparst und von allen Instanzen geteilt. */
 const STILBOGEN = { bogen: null };
@@ -88,7 +89,7 @@ const LAGE_SPEICHER = "heatnexus.lage";
 /** So lange wartet der erste Aufbau nach den Anlagendaten höchstens auf Anordnung und Linienwahl. */
 const ANORDNUNG_FRIST_MS = 250;
 
-const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(EinzelwerteMixin(PelletpreisMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinzelwerteStandMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
+const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(NeuesMixin(QuellenMixin(SteuerungsablaufMixin(EinstellungenMixin(LonMenueMixin(EinzelwerteMixin(PelletpreisMixin(StrompreisfelderMixin(EinstellungenSpeichernMixin(EinzelwerteStandMixin(EinstellungsfelderMixin(GemeinsamMixin(WaermepumpeMixin(HybridMixin(HilfeMixin(HilfethemenMixin(
   ZeitprogrammeMixin(
     AbrufMixin(SparbestandMixin(EbeneMixin(WartungMixin(ZuTunMixin(
       VerlaufMixin(
@@ -108,7 +109,7 @@ const Grundlage = KreiskachelnMixin(VervollstaendigenMixin(ErsterStartMixin(Neue
       )
     )))))
   )
-)))))))))))))))));
+))))))))))))))))));
 
 class HeatNexusPanel extends Grundlage {
   constructor() {
@@ -371,7 +372,7 @@ class HeatNexusPanel extends Grundlage {
   }
 
   /**
-   * „ok“, „unbekannt“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
+   * „ok“, „unbekannt“, „liest“, „info“, „fehler“ oder „alarm“: die schwerste anliegende Meldungsart. Im Störspeicher
    * zählt der Kennbuchstabe; eine Gerätemeldung ohne Eintrag zählt als Fehler, ein Alarm als Alarm.
    * Ohne Störspeicher bleibt eine Info eine Info.
    */
@@ -386,7 +387,8 @@ class HeatNexusPanel extends Grundlage {
       const nurInfo = !anlage.stoerspeicher && meldungen.length > 0 && meldungen.every((m) => m.symbol === "I");
       arten.push(meldungen.some((m) => m.kind === "Alarm") ? "alarm" : nurInfo ? "info" : "fehler");
     }
-    return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || (this._ohneMeldungsstand(anlage) ? "unbekannt" : "ok");
+    const ruhe = this._ohneMeldungsstand(anlage) ? "unbekannt" : "ok";
+    return ["alarm", "fehler", "info"].find((art) => arten.includes(art)) || (this._liestErstmals(anlage) ? "liest" : ruhe);
   }
 
   /** Ob keine Gerätezeile gerade einen Stand liefert, etwa bei getrennter Steuerung. */
@@ -593,7 +595,11 @@ class HeatNexusPanel extends Grundlage {
     window.addEventListener("pageshow", anheben, optionen);
     document.addEventListener(
       "visibilitychange",
-      () => (document.visibilityState === "visible" ? anheben() : this._nachholen()),
+      () => {
+        if (document.visibilityState !== "visible") return this._nachholen();
+        anheben();
+        this._lonAuffrischen();
+      },
       optionen
     );
     // Nach der Rückkehr von einer anderen Seite entsteht ein neues Element, ohne dass ein Ereignis folgt.
@@ -947,6 +953,8 @@ class HeatNexusPanel extends Grundlage {
   _reiterKarten(anlage) {
     // Die Karten holen ihre Erklärung über den Titel.
     this._hilfe = anlage.hilfe || {};
+    // Hinter einer LON-Bridge zeigen die Karten Werte, wo sonst Regler stehen.
+    this._nurLesend = anlage.nur_lesend === true;
     const reiter = {
       steuerung: [() => this._steuerung(anlage), "Keine bedienbaren Werte gefunden."],
       automatik: [() => this._automatikReiter(anlage), "Keine Heizkreise gefunden."],

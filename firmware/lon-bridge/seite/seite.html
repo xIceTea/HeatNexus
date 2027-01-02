@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HeatNexus LON-Bridge</title>
+<style>
+{{farben.css}}
+{{seite.css}}
+</style>
+<main>
+<header>{{zeichen.svg}}
+<div><h1><span class="heat">Heat</span><span class="nexus">Nexus</span></h1><small id="name">LON-Bridge</small></div></header>
+<div id="meldung" role="status"></div>
+<noscript><section><p>{{de:ohne_skript}}</p></section></noscript>
+
+<section id="anmeldung" hidden><h2 data-t="login_titel"></h2><p data-t="login_text"></p>
+<form id="login" novalidate><input name="username" value="admin" autocomplete="username" hidden><label><span data-t="passwort"></span><input name="passwort" type="password" autocomplete="current-password"></label>
+<label class="haken"><input id="login-sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
+<button class="haupt" data-t="login_taste"></button></form>
+<details><summary data-t="login_vergessen"></summary><p data-t="login_vergessen_text"></p></details></section>
+<section id="hinweis" role="status" hidden></section>
+<section id="adressen" role="status" hidden></section>
+<div id="einrichten" hidden>
+<section class="schritt" id="s-wlan"><div class="nr">1</div><h2 data-t="wlan"></h2><span class="stand"></span>
+<div class="inhalt"><div id="platz-schritt"></div></div></section>
+<section class="schritt" id="s-heizung"><div class="nr">2</div><h2 data-t="heizung"></h2><span class="stand"></span>
+<div class="inhalt"><div id="boards" hidden><p data-t="board_text"></p></div><div id="heizung-lage" role="status"><h3></h3><p></p><p id="heizung-nutzen" data-t="heizung_nutzen"></p><a class="verweis" data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><div id="heizung-board" hidden><p></p><button class="leicht" data-t="board_aendern"></button></div><button id="heizung-ein" class="haupt" data-t="sender_ein"></button><button id="heizung-aus" class="leicht" data-t="abbrechen" hidden></button><button id="heizung-suchen" data-t="geraete_suchen" hidden></button></div></section>
+<section class="schritt" id="s-heatnexus"><div class="nr">3</div><h2>HeatNexus</h2><span class="stand"></span>
+<div class="inhalt"><p data-t="koppeln_text"></p><div><p data-t="koppeln_passwort"></p><a class="verweis" data-t="koppeln_anleitung" target="_blank" rel="noreferrer"></a></div></div></section>
+</div>
+
+<div id="betrieb" hidden>
+<section id="lage" role="status"><div class="punkt" aria-hidden="true"></div><div><h2></h2><p></p><a class="verweis" hidden data-t="heizung_anleitung" target="_blank" rel="noreferrer"></a></div><button class="haupt" hidden></button></section>
+<section><h2 data-t="geraete"></h2><ul id="geraete"></ul><p id="keine" data-t="geraete_keine"></p><button id="suchen"></button></section>
+</div>
+
+<button id="mehr" class="leicht" data-t="mehr" hidden></button>
+<section class="liste" id="einstellungen" hidden>
+<details class="nach-wlan" id="zeile-wlan"><summary><span data-t="wlan"></span><span class="wert" id="wert-wlan"></span></summary>
+<div id="platz-liste"></div></details>
+<details class="nach-wlan" id="zeile-sender"><summary><span data-t="sender"></span><span class="wert" id="wert-sender"></span></summary>
+<p data-t="sender_text"></p><button id="schalter"></button></details>
+<details class="nach-wlan"><summary data-t="passwort"></summary><p data-t="passwort_text"></p>
+<form id="zugang" novalidate><label><span data-t="passwort_neu"></span><input name="neu" type="password" minlength="12" maxlength="63" pattern="[ -~]+" required autocomplete="new-password"></label>
+<label><span data-t="passwort_nochmal"></span><input name="nochmal" type="password" maxlength="63" required autocomplete="new-password"></label>
+<label class="haken"><input id="zugang-sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
+<button data-t="passwort_aendern"></button></form></details>
+<details><summary data-t="sicherung"></summary>
+<label class="haken nach-wlan"><input id="geheim" type="checkbox" checked><span data-t="sicherung_geheim"></span></label>
+<p class="nach-wlan" data-t="sicherung_text"></p><button id="sichern" class="nach-wlan" data-t="sichern"></button>
+<input id="sicherung" type="file" accept=".json" hidden><button id="zurueck" data-t="zurueck_datei"></button>
+<form id="oeffnen" hidden><h3></h3><p data-t="oeffnen_text"></p><p id="oeffnen-sender" data-t="zurueck_sender" hidden></p><label><span data-t="oeffnen_passwort"></span><input name="passwort" type="password" maxlength="63" required autocomplete="off"></label>
+<label class="haken"><input id="oeffnen-sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
+<button class="haupt" data-t="zurueck"></button><button id="oeffnen-ab" class="leicht" type="button" data-t="abbrechen"></button></form></details>
+<details id="zeile-board" hidden><summary><span>Board</span><span class="wert" id="wert-board"></span></summary>
+<p data-t="board_wechsel"></p><div id="andere-boards"></div></details>
+<details><summary><span>Firmware</span><span class="wert" id="wert-firmware"></span></summary>
+<p data-t="firmware_text"></p><input id="datei" type="file" accept=".bin" hidden><button id="firmware" data-t="firmware_datei"></button></details>
+<details><summary data-t="diagnose"></summary><dl id="werte"></dl>
+<p data-t="diagnose_text"></p><button id="diagnose" data-t="diagnose_laden"></button><button id="neustart" data-t="neustart"></button></details>
+</section>
+<button id="werk" data-t="werk" hidden></button>
+<section id="abschluss" role="status" hidden><h2></h2><p></p><dl id="zugangsdaten"></dl></section>
+
+<form id="wlan" hidden><p id="wlanlage" role="status"></p>
+<label><span data-t="wlan_name"></span><select id="netz"></select></label>
+<label id="anderes" hidden><span data-t="wlan_anderes_name"></span><input id="ssid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label><span data-t="wlan_passwort"></span><input id="schluessel" type="password" maxlength="64" autocomplete="off"></label>
+<label class="haken"><input id="sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
+<button id="verbinden" class="haupt" data-t="wlan_verbinden"></button><button id="netzsuche" class="leicht" type="button" data-t="wlan_suchen"></button></form>
+</main>
+<dialog id="frage" aria-labelledby="frage-titel"><form method="dialog"><h2 id="frage-titel"></h2><p></p><div class="paar"><button value="" data-t="abbrechen"></button><button value="ja" class="haupt"></button></div></form></dialog>
+<script>
+const T={{texte}};
+{{seite.js}}
+</script>
+</html>

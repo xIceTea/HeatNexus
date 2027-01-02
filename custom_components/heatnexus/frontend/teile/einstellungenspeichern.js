@@ -77,13 +77,13 @@ export const EinstellungenSpeichernMixin = (Basis) =>
       const es = this._esStand;
       const offen = es && (es.entwurf.size || es.wartetBis || [...es.geprueft.values()].includes(LAEUFT));
       // Antworten auf laufende Anfragen kommen beim nächsten Element nicht an; es fragt selbst (`_ewFortsetzen`).
-      if (es !== undefined) GEMERKT.es = offen ? { ...es, werte: new Map(), alt: true, speichert: false } : null;
+      if (es !== undefined) GEMERKT.es = offen ? { ...es, werte: new Map(), alt: true, speichert: false, lonFrage: null, lonStellen: new Map(), lon: es.lon && { ...es.lon, zeit: 0 } } : null;
       this._es = undefined;
       this._esLiest = false;
     }
 
     _esNeu() {
-      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set(), werte: new Map(), geprueft: new Map(), suche: "" };
+      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set(), werte: new Map(), geprueft: new Map(), suche: "", lonStellen: new Map() };
     }
 
     // --- Lesen ---------------------------------------------------------------

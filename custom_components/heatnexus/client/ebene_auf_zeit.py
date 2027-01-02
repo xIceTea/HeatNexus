@@ -474,6 +474,8 @@ class Sitzung:
             return "werksebene"
         if ebene == LEVEL_INFO:
             return "infoebene"
+        if getattr(self.client, "nur_lesend", False):
+            return "bridge"
         if m is not None and m.get("writeProt") is not False:
             return "schreibschutz"
         if gnmn in self._nur_lesen_hier:

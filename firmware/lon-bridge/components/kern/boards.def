@@ -1,0 +1,5 @@
+/* Die unterstützten Boards, eine Zeile je Board. `paket.py` liest daraus auch die Liste für die Installationsseite.
+ *    Kennung   Name                Empfang Senden Sender ein  Pegel an  Pull-up  hört sich  Taste und Leuchte  Zeitabschaltung */
+BOARD(DEVKIT, "devkit", "ESP32-Board (DevKitC)", 34, 25, 26, 1, false, true,  true,  true)
+/* Mit umgebautem COMMU-Modul: Ein Transistor kehrt den Pegel um, und beim Senden ist der Empfänger aus. */
+BOARD(CORE2,  "core2",  "M5Stack Core2",         13, 19, 14, 0, true,  false, false, false)

@@ -426,7 +426,8 @@ def steuerungsfelder(
         felder[CONF_ABRUF_EINSTELLWERTE].angaben["stand"] = {
             "tage": hinweis_tage(client, je_anlage)
         }
-        felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
+        if CONF_LON in felder:
+            felder[CONF_LON].angaben["stand"] = {"liest": bool(client.lon)}
         felder[UMFANG].angaben["stand"] = werte_zahlen(client.devices, client.levels)
         if CONF_MODBUS in felder:
             zustand = client.modbus_zustand()

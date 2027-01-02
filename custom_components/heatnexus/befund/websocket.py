@@ -139,7 +139,9 @@ def _entitaeten_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str
     """Je Befund die Entität des Sensors; die Seite öffnet darüber den Verlauf."""
     register = er.async_get(hass)
     geraete = {kennung: device_id for kennung, device_id, _ in sammler.geraete()}
-    quellen = {z.device_id for z in quellenziele.quellen(getattr(sammler, "coordinator", None))}
+    coordinator = getattr(sammler, "coordinator", None)
+    quellen = {z.device_id for z in quellenziele.quellen(coordinator)}
+    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False) is True
     for abschnitt in stand["abschnitte"]:
         # Pflege und Wärmequellen tragen das Gerät selbst als Kennung.
         eigen = abschnitt["art"] == "pflege" or abschnitt["kennung"] in quellen
@@ -157,7 +159,11 @@ def _entitaeten_einsetzen(hass: HomeAssistant, sammler: Sammler, stand: dict[str
                 else ""
             )
             befund["entity"] = register.async_get_entity_id("sensor", DOMAIN, kennung)
-            befund["eingabe"] = _eingabe(register, device_id, befund["art"]) if device_id else None
+            eingabe = _eingabe(register, device_id, befund["art"]) if device_id else None
+            if eingabe and nur_lesend:
+                # Die Taste schreibt an den Kessel; Datum und „Erledigt“ bleiben in Home Assistant.
+                eingabe.pop("zuruecksetzen", None)
+            befund["eingabe"] = eingabe
             adresse = QUELLE.get(befund["art"])
             befund["quelle"] = (
                 quelle_entitaet(register, device_id, adresse) if adresse and device_id else None

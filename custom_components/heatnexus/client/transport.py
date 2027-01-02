@@ -23,12 +23,14 @@ from yarl import URL
 
 from ..const import (
     ANFRAGE_TIMEOUT,
+    CONF_VERBINDUNG,
     FETCH_CONCURRENCY,
     GATEWAY_FEHLER,
     LESE_TIMEOUT,
     LESE_WIEDERHOLBAR,
     LESE_WIEDERHOLPAUSE_S,
     LESE_WIEDERHOLUNGEN,
+    LON_PORT,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
     POLL_CONCURRENCY,
@@ -37,6 +39,7 @@ from ..const import (
     SCHREIB_WIEDERHOLPAUSE_S,
     SCHREIB_WIEDERHOLUNGEN,
     STANDARD_PORT,
+    VERBINDUNG_LON,
     VERBINDUNG_TIMEOUT,
 )
 from ..energy_pilot_lauf import FREI_WAEHREND
@@ -152,9 +155,21 @@ def netzadresse(host: str, port: int | None) -> str:
     return name
 
 
+def anzeigeadresse(host: str, port: int | None) -> str:
+    """Die Adresse für den Nutzer; ohne den üblichen Port der LON-Bridge, denn ihre Seite liegt auf 80."""
+    if wirksamer_port(host, port) == LON_PORT:
+        return netzadresse(host_trennen(host)[0], STANDARD_PORT)
+    return netzadresse(host, port)
+
+
 def port_von(system: Mapping[str, Any]) -> int:
     """Port einer gespeicherten Steuerung; ältere Einträge führen keinen und nutzen 80."""
     return wirksamer_port(str(system.get(CONF_HOST) or ""), system.get(CONF_PORT))
+
+
+def hinter_bridge(system: Mapping[str, Any]) -> bool:
+    """Ob HeatNexus diese Steuerung über eine LON-Bridge liest."""
+    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
 
 
 class TransportMixin:
@@ -162,6 +177,7 @@ class TransportMixin:
 
     # Jede Anfrage seit dem Start, nie zurückgesetzt: Das InfoWIN Touch protokolliert jede.
     anfragen_insgesamt: int = 0
+    auth_errors: int
     # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
     anfragen_im_abruf: int = 0
     # Davon die Aufforderungen zur Anmeldung (401); auch sie stehen im Protokoll.

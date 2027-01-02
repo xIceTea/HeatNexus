@@ -375,6 +375,17 @@ def test_eine_funktion_ohne_namen_erscheint_mit_ihrer_bauart(name):
     assert beschreibe([knoten], lambda _: "Boiler") == "Boiler"
 
 
+def test_der_kessel_steht_vor_den_modulen():
+    from custom_components.heatnexus.formulare import beschreibe
+
+    def knoten(nummer, art, name):
+        funktion = {"fctId": 0, "fctType": art, "lock": False, "name": name}
+        return {"nodeId": nummer, "functions": [funktion]}
+
+    struktur = [knoten(15, 15, "Wohnung"), knoten(60, 9, "Hackgut"), knoten(70, 10, "Puffer")]
+    assert beschreibe(struktur) == "Hackgut, Wohnung, Puffer"
+
+
 @pytest.mark.parametrize(
     ("info", "struktur", "modbus", "erwartet"),
     [

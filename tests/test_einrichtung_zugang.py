@@ -13,7 +13,7 @@ from custom_components.heatnexus.exceptions import CannotConnect, InvalidAuth
 from . import test_einrichtungsablauf as _ablauf
 from .test_einrichtungsablauf import KENNUNG, STRUKTUR, AttrappenClient
 
-pytestmark = pytest.mark.requires_ha
+pytestmark = [pytest.mark.requires_ha, pytest.mark.usefixtures("keine_bridge")]
 
 A, B = "192.0.2.10", "192.0.2.20"
 RICHTIG = "stimmt"

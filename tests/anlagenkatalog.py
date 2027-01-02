@@ -86,10 +86,10 @@ def soll(name: str) -> dict[str, dict[str, str]]:
 class Nachspiel:
     """Beantwortet die Anfragen des Clients aus einer Testanlage."""
 
-    def __init__(self, name: str) -> None:
-        """Die Testanlage laden und ihre Einzelantworten bereitlegen."""
+    def __init__(self, name: str, daten: dict | None = None) -> None:
+        """Die Testanlage laden und ihre Einzelantworten bereitlegen; `daten` ersetzt die Datei."""
         self.name = name
-        self.daten = json.loads((KATALOG / f"{name}.json").read_text(encoding="utf-8"))
+        self.daten = daten or json.loads((KATALOG / f"{name}.json").read_text(encoding="utf-8"))
         self.funktionen = self.daten["funktionen"]
         self.einzel: dict[str, tuple] = {}
         for f in self.funktionen.values():

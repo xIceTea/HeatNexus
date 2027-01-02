@@ -233,6 +233,8 @@ class WindhagerHttpClient(
         self._vollstaendig = False
         # Die Geräteliste vor einem laufenden Erkennungslauf; sonst None.
         self._geraete_waehrend_einlesen: list[dict] | None = None
+        # Nummer und Anzahl der Geräte, solange das Einlesen von einem zum nächsten geht.
+        self.einlesen_geraet: tuple[int, int] | None = None
         # Adressen, zu denen der letzte Lauf keine Metadaten erhielt, weil die Anlage nicht antwortete.
         self._metadaten_luecken: set[str] = set()
         # Je Programm die Läufe in Folge, in denen `lookup` und `object` scheiterten.
@@ -474,6 +476,7 @@ class WindhagerHttpClient(
             raise
         finally:
             self._geraete_waehrend_einlesen = None
+            self.einlesen_geraet = None
         self._vollstaendig = True
 
         if self._erkennung_zu_mager(vorheriger):

@@ -187,6 +187,14 @@ class ErkennungMixin:
     aufgenommen_geprueft: frozenset[str] = frozenset()
     # Ob die Geräteauskunft seit dem Laden von der Steuerung kam, nicht nur aus dem gespeicherten Stand.
     geraeteinfo_gelesen = False
+    # Gehört Nachbarklassen; die Typprüfung braucht die Angabe auch hier.
+    modbus_typen: dict[str, int]
+    ohne_behaelter: frozenset[str]
+    _modbus_ziele: dict[str, tuple[str, int, int, bool, int]] | None
+    _schaltstand: dict | None
+    _schalt_kandidat: list[str] | None
+    _schalt_gemeldet: list[str] | None
+    _struktur_geaendert: bool
 
     def aufgenommen_in(self, prefix: str) -> set[str]:
         """Die aufgenommenen Adressen (`gn/mn`) einer Funktion."""
@@ -589,11 +597,13 @@ class ErkennungMixin:
         self._seriennummern_sammeln(json_devices)
         typen: set[int] = set()
         adressraeume: list[tuple[str, tuple | None]] = []
-        for device in json_devices:
-            if device.get("nodeId") is not None:
-                gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
-                typen |= gefunden[0]
-                adressraeume += gefunden[1]
+        knoten = [d for d in json_devices if d.get("nodeId") is not None]
+        for nummer, device in enumerate(knoten, 1):
+            if not nur_kern:
+                self.einlesen_geraet = (nummer, len(knoten))
+            gefunden = await self._knoten_erkennen(device, statisch, nur_kern)
+            typen |= gefunden[0]
+            adressraeume += gefunden[1]
         if not nur_kern:
             self.mit_adressraum = bool(adressraeume)
             self._bus_entscheiden(typen)
