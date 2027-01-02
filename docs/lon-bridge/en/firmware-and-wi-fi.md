@@ -47,7 +47,7 @@ You only need this if the bridge is not in your home network. It then opens its 
 1. Connect your phone to the Wi-Fi that has the same name as the bridge. The Wi-Fi password is the bridge password. If your
    phone reports that there is no internet, stay connected.
 2. In the browser, open its name followed by `.local`, for example `http://heatnexus-lon-1a2b.local`. If your phone
-   cannot find the name, the details of this Wi-Fi show the address as “Router” or “Gateway”.
+   cannot find the name, open `http://192.168.4.1`.
 3. Sign in with the password of the bridge. Under “Wi-Fi”, choose your network, enter its password and click
    “Connect”. If it does not work, the page gives the reason.
 
