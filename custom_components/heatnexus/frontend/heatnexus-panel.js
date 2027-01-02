@@ -952,7 +952,10 @@ class HeatNexusPanel extends Grundlage {
       befund: [() => this._befundReiter(anlage), "Für diese Anlage liegt noch keine Auswertung vor."],
       wartung: [() => this._wartung(anlage), "Keine Wartungswerte gefunden."],
       verlauf: [() => this._verlaufReiter(anlage), "Keine Werte für einen Verlauf gefunden."],
-      zeitprogramme: [() => this._zeitprogrammeReiter(anlage), "Diese Anlage meldet keine Zeitprogramme."],
+      zeitprogramme: [
+        () => this._zeitprogrammeReiter(anlage),
+        this._programmeUngelesen(anlage) ? "Die Zeitprogramme wurden noch nicht gelesen." : "Diese Anlage meldet keine Zeitprogramme.",
+      ],
       hilfe: [() => this._hilfeReiter(anlage), "Keine Erklärungen gefunden."],
     }[this._reiter] || [() => this._uebersicht(anlage), "Keine Werte gefunden."];
     const leer = this._ausfall(anlage) ? "Die Steuerung antwortet nicht." : reiter[1];

@@ -18,6 +18,8 @@ export const GRUND_KURZ = {
   heiztage: "Braucht Heiztage",
   naechte: "Braucht Nächte mit 5 bis 15\u202f°C",
   schaltpunkte: "Wartet auf Ein- und Ausschalten",
+  volltag: "Braucht einen vollen Tag",
+  nennleistung: "Nennleistung fehlt",
   verbrauch: "Noch kein Verbrauch gemessen",
   messungen: "Braucht mehr Messungen",
   sockel: "Zuletzt kaum geheizt",

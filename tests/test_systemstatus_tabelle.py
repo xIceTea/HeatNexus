@@ -22,7 +22,6 @@ PANEL = [
     ("Brennkammertemperatur", KESSEL + "brennkammertemperatur"),
     ("Abgastemperatur", KESSEL + "abgastemperatur"),
     ("Brennstoff", KESSEL + "aktueller_brennstoff"),
-    ("Vorratsbehälter", KESSEL + "vorratsbehalter_status"),
     ("Brennerstarts", KESSEL + "brennerstarts"),
     ("Betriebsstunden", KESSEL + "betriebsstunden"),
     ("Bis Ascheentleerung", KESSEL + "laufzeit_bis_ascheentleerung"),
@@ -32,7 +31,6 @@ KARTE = [
     KESSEL + "aktueller_brennstoff",
     KESSEL + "betriebsphase",
     KESSEL + "kesselleistung",
-    KESSEL + "vorratsbehalter_status",
     AUSSEN,
 ]
 
