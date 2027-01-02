@@ -7,13 +7,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import replace
 from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_HOST, CONF_USERNAME
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import async_get_integration
 import voluptuous as vol
 
@@ -28,6 +31,7 @@ from .anordnung import (
 )
 from .blueprints import verfuegbare as verfuegbare_vorlagen
 from .client.gemeinsam import steuerung_name
+from .client.lonbridge import Abgewiesen, Bridge
 from .client.transport import netzadresse, port_von
 from .const import (
     ALL_LEVELS,
@@ -59,7 +63,10 @@ from .einstellungen_felder import (
 from .einstellungen_neu import erster_start, neue_kennzeichnen, update_entitaet
 from .einstellungen_quellen import quellen_angaben, quellentexte_laden
 from .einstellungen_vorschlaege import PUNKTE, merkname, vorschlaege
+from .entity import steuerung_kennung
 from .erkennungsstand import laufzeitdaten, systems
+from .exceptions import CannotConnect
+from .hinweise import hinweis_kennung
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -76,6 +83,8 @@ WERTE = {str: object}
 
 # So beginnt der Name, unter dem sich jede LON-Bridge im Heimnetz meldet.
 NAME_LON_BRIDGE = "heatnexus-lon-"
+# So lange wartet die Karte auf eine Bridge; eine Gerätesuche dauert länger.
+LON_WARTEN_S = 8
 
 
 class EingabeAbgelehnt(Exception):
@@ -319,19 +328,62 @@ async def _ws_ignorieren(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     connection.send_result(msg["id"], {"gespeichert": True})
 
 
+async def _sender_lesen(bridge: Bridge) -> dict:
+    """Was die Bridge selbst sagt; hält eine Gerätesuche die Leitung besetzt, bleibt der Sender offen."""
+    sender = None
+    try:
+        with suppress(TimeoutError):
+            async with asyncio.timeout(LON_WARTEN_S):
+                sender = (await bridge.zustand()).get("sender")
+    except (CannotConnect, Abgewiesen):
+        return {"erreichbar": False}
+    return {"erreichbar": True, "firmware": bridge.fassung, "sender": sender}
+
+
+async def _bridge_stand(hass: HomeAssistant, entry: ConfigEntry, system: Mapping) -> dict:
+    """Stand einer LON-Bridge, auch solange die Anlage dahinter nicht geladen ist."""
+    host = system[CONF_HOST]
+    steuerung = koordinator(entry, host)
+    if steuerung:
+        stand = await _sender_lesen(steuerung.client.bridge)
+    elif entry.state is ConfigEntryState.SETUP_IN_PROGRESS:
+        # Die Bridge führt nur eine Verbindung, und die braucht gerade das Einlesen.
+        return {"erreichbar": True}
+    else:
+        bridge = Bridge(host, port_von(system), system.get(CONF_PASSWORD) or "")
+        try:
+            stand = await _sender_lesen(bridge)
+        finally:
+            await bridge.schliessen()
+    if not stand["erreichbar"]:
+        return stand
+    kennung = hinweis_kennung("nicht_erreichbar", host, entry.entry_id)
+    meldung = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
+    if meldung and meldung.translation_key == "lon_keine_geraete":
+        stand["geraete"] = 0
+    elif steuerung:
+        stand["geraete"] = len(steuerung.client.knoten)
+    if steuerung:
+        stand["neu"] = _neue_firmware(hass, steuerung_kennung(steuerung))
+    return stand
+
+
+def _neue_firmware(hass: HomeAssistant, kennung: str) -> str | None:
+    """Die Fassung, die die Update-Entität der Bridge anbietet."""
+    entitaet = er.async_get(hass).async_get_entity_id("update", DOMAIN, f"{kennung}-firmware")
+    update = hass.states.get(entitaet) if entitaet else None
+    return update.attributes.get("latest_version") if update and update.state == "on" else None
+
+
 async def _lon_bridges(hass: HomeAssistant) -> dict[str, dict]:
-    """Je gekoppelter LON-Bridge ihr Stand; ohne geladenen Eintrag gilt sie als nicht erreichbar."""
-    clients = {
-        system[CONF_HOST]: getattr(koordinator(entry, system[CONF_HOST]), "client", None)
+    """Je gekoppelter LON-Bridge ihr Stand."""
+    fragen = {
+        system[CONF_HOST]: _bridge_stand(hass, entry, system)
         for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
         for system in systems(entry)
         if system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
     }
-    geladen = {host: client for host, client in clients.items() if client is not None}
-    staende = await asyncio.gather(*(client.kurzstand() for client in geladen.values()))
-    return {host: {"erreichbar": False} for host in clients} | dict(
-        zip(geladen, staende, strict=True)
-    )
+    return dict(zip(fragen, await asyncio.gather(*fragen.values()), strict=True))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/lon_stand"})

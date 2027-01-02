@@ -52,6 +52,7 @@ def faelle() -> list[str]:
         "Nicht erreichbar: kein Weg zur toten Seite",
         "Nicht erreichbar: Strom und WLAN prüfen",
         "Kein Gerät: suchen lassen",
+        "Sender läuft, Anlage noch nicht geladen",
         "Einlesen läuft: nicht als Fehler zeigen",
     ],
 )

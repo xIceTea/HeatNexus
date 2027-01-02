@@ -50,6 +50,8 @@ function lageVon(steuerung, stand) {
   if (sender && stand.sender !== "on") return sender;
   if (steuerung.zustand === "liest_ein") return LIEST_EIN;
   if (stand && stand.geraete === 0) return KEIN_GERAET;
+  // Der Sender läuft, die Anlage ist noch nicht geladen: Home Assistant versucht es von selbst wieder.
+  if (sender && stand.geraete === undefined) return LIEST_EIN;
   return steuerung.zustand === "verbunden" || sender ? SENDER.on : WEG;
 }
 

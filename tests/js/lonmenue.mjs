@@ -97,6 +97,7 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Ziehe das Netzteil der Bridge", 1],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, geraete: 0 }, "Keine Geräte gefunden", 1],
+  ["Sender läuft, Anlage noch nicht geladen", { erreichbar: true, firmware: "0.1.0", sender: "on" }, "Wird eingelesen", 0, "nicht_verbunden"],
   ["Einlesen läuft: nicht als Fehler zeigen", { ...LAEUFT, geraete: 0 }, "Wird eingelesen", 0, "liest_ein"],
 ]) {
   const s = await seite({ bridge: true, stand, zustand });
