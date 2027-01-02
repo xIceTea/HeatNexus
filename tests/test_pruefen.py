@@ -186,3 +186,17 @@ def test_pytest_teile_laufen_alle_und_melden_einen_roten(tmp_path, capfd, monkey
     assert "test_teil1.py::test_a" in ausgabe
     assert ausgabe.count(" in ") >= 2
     assert pruefen.pytest_teile(tmp_path, [dateien[0], dateien[2]], teile=2) == 0
+
+
+@pytest.mark.parametrize("vorhanden", [True, False])
+def test_typpruefung_laeuft_nur_mit_installiertem_mypy(repo, monkeypatch, vorhanden):
+    """Ohne mypy bleiben die übrigen Prüfungen nutzbar."""
+    werkzeug = _werkzeug()
+    monkeypatch.setattr(
+        werkzeug.importlib.util, "find_spec", lambda name: object() if vorhanden else None
+    )
+
+    befehle = werkzeug._befehle(repo, "origin/main", [], [])
+
+    assert ("mypy" in befehle) is vorhanden
+    assert "ruff check" in befehle

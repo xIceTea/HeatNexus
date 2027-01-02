@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import datetime as dt
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -210,6 +211,8 @@ def _befehle(repo: Path, basis: str, tests: list[str], projekte: list[str]) -> d
         "strukturregel": [py, "tools/strukturregel.py"],
         "importpruefung": [py, "tools/importpruefung.py", "."],
     }
+    if importlib.util.find_spec("mypy"):
+        befehle["mypy"] = [py, "-m", "mypy"]
     # Committetes prüft der Bereich seit der Basis, Offenes der Lauf ohne Bereich.
     # Ohne passende Änderung entfällt der Lauf; die Kommentarregel liest sonst den ganzen Bestand.
     bereiche = {"": "HEAD"}
@@ -298,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
     befehle = _befehle(repo, argumente.basis, tests, [p.upper() for p in argumente.projekt])
     laeufe = pruefe(repo, befehle, umgebung=_umgebung(intern), neu=argumente.neu)
     _bericht(baumstand(repo), laeufe)
+    if "mypy" not in befehle:
+        print("  fehlt  mypy (nicht installiert, Fassung in requirements_test.txt)")
     return 1 if any(lauf.rc for lauf in laeufe) else 0
 
 
