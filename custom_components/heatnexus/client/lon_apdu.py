@@ -23,7 +23,7 @@ DAP, EBUS = 0x0B, 0x0E
 DAP_LESEN, DAP_ANTWORT, DAP_FEHLT = 0x02, (0x01, 0x02), 0x04
 EBENEN, BESCHREIBUNG, WERT, SCHREIBEN = 0x20, 0x21, 0x22, 0x23
 # Der einzige Wert, den die Bridge schreibt: `3/58` Behaglichkeit Korrekturwert, in Zehntel Kelvin.
-KORREKTUR, KORREKTUR_MAX = (3, 58), 30
+KORREKTUR, KORREKTUR_TYP, KORREKTUR_MAX = (3, 58), 13, 30
 # Je Bereich acht Ebenen: 12 bis 19 sind die Ebenen 96 bis 159.
 EBENENBEREICHE = range(12, 20)
 JE_BEREICH = 8
@@ -124,9 +124,7 @@ def wert_anfrage(lauf: int, gn: int, mn: int, fct: int, idx: int = 0, block: int
 
 
 def korrektur_anfrage(lauf: int, fct: int, zehntel: int) -> bytes:
-    """`3/58` Behaglichkeit Korrekturwert eines Heizkreises schreiben, Wert in Zehntel Kelvin."""
-    if not -KORREKTUR_MAX <= zehntel <= KORREKTUR_MAX:
-        raise ValueError(f"correction out of range: {zehntel}")
+    """`3/58` Behaglichkeit Korrekturwert eines Heizkreises schreiben, Wert in Zehntel Kelvin; die Grenzen prüft `schreibt`."""
     gn, mn = KORREKTUR
     return _ebus(lauf, SCHREIBEN, gn, 0x80 | mn, *_auswahl(fct, 0, 1), *struct.pack("<h", zehntel))
 

@@ -8,22 +8,26 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Awaitable, Callable
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable, Iterable
+from contextlib import contextmanager, suppress
 import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from functools import partial
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..exceptions import CannotConnect, WindhagerWriteError, mit_text
 from . import lon_apdu
+from .gemeinsam import gleicher_wert
 from .lon_fehler import Abgewiesen, KeineAntwort
 
 _LOGGER = logging.getLogger(__name__)
 
 HEIZKREIS = 14
 PROTOKOLL_MAX = 20
+# Ein Modul kann den Wert nach der Quittung verzögert übernehmen; gelesen wird mehrmals, geschrieben nur einmal.
+LESE_VERSUCHE = 3
+LESE_PAUSE_S = 2.0
 
 
 class LonSchreibenMixin:
@@ -35,13 +39,23 @@ class LonSchreibenMixin:
     _bus_fragen: Callable[[int, bytes], Awaitable[bytes]]
     _bus: Callable[..., Awaitable[bytes]]
     _kesselklasse: Callable[[int], str | None]
+    _schreibreihe: asyncio.Lock
+    # Schreiben und Zurücklesen mit Zeit in UTC, für den Diagnose-Export.
+    schreibprotokoll: deque[dict[str, Any]]
+
+    if TYPE_CHECKING:
+
+        def nachholen(self, oids: Iterable[str]) -> None: ...
+
+        def _schreibvorgang_merken(self, oid: str, wert: str) -> None: ...
 
     schreiben_erlaubt = False
-    # Schreiben und Zurücklesen mit Zeit in UTC, für den Diagnose-Export.
-    schreibprotokoll: deque[dict[str, Any]] | None = None
-    # Nach jedem Zurücklesen: Adresse, alter, gesendeter und gelesener Wert (`None`, wenn nichts kam).
-    nach_zuruecklesen: Callable[[str, str, str, str | None], None] | None = None
-    _schreibreihe: asyncio.Lock | None = None
+    # Nach dem Zurücklesen: Adresse, alter, gesendeter und gelesener Wert, und ob beide gleich sind.
+    nach_zuruecklesen: Callable[[str, str | None, str, str, bool], None] | None = None
+
+    def stellbar(self, oid: str) -> bool:
+        """Ob sich `oid` gerade über die Bridge verstellen lässt."""
+        return self.schreiben_erlaubt and self.korrektur_ort(oid) is not None
 
     def korrektur_ort(self, oid: str) -> tuple[int, int] | None:
         """Knoten und Funktion, wenn `oid` der Korrekturwert eines Heizkreises an einem Modul ist."""
@@ -65,28 +79,26 @@ class LonSchreibenMixin:
             raise mit_text(WindhagerWriteError, "lon_nur_lesen")
         zehntel = _zehntel(value)
         soll = f"{Decimal(zehntel).scaleb(-1):.1f}"
-        if self._schreibreihe is None:
-            self._schreibreihe = asyncio.Lock()
         async with self._schreibreihe:
             with self._stumm_beim_schreiben(oid):
                 vorher = await self._korrektur_lesen(oid, *ort, vor_dem_schreiben=True)
             anfrage = lon_apdu.korrektur_anfrage(self._naechster_lauf(), ort[1], zehntel)
+            # Vor dem Senden: Auch nach einem Abbruch kann der Wert stehen, und der alte gehört ins Protokoll.
+            eintrag = self._protokollieren(oid, vorher, soll)
             try:
                 with self._stumm_beim_schreiben(oid):
                     await self._bus_fragen(ort[0], anfrage)
-            except WindhagerWriteError:
-                # Der Wert kann trotzdem stehen; der alte gehört ins Protokoll.
-                self._protokollieren(oid, vorher, soll, None)
+                await self._zuruecklesen(oid, ort, eintrag)
+            except (WindhagerWriteError, CannotConnect) as fehler:
+                eintrag["fehler"] = fehler.translation_key
                 raise
-            try:
-                zurueck = await self._korrektur_lesen(oid, *ort)
-            except (KeineAntwort, CannotConnect, lon_apdu.LonFehler):
-                zurueck = None
-            self._protokollieren(oid, vorher, soll, zurueck)
-        gleich = _gleich(zurueck, soll)
-        if self.nach_zuruecklesen is not None:
-            self.nach_zuruecklesen(oid, vorher or "", soll, soll if gleich else zurueck)
-        if not gleich:
+            finally:
+                if not eintrag["gleich"]:
+                    self.nachholen([oid])
+        zurueck = eintrag["zurueckgelesen"]
+        if zurueck is not None and self.nach_zuruecklesen is not None:
+            self.nach_zuruecklesen(oid, vorher, soll, zurueck, eintrag["gleich"])
+        if not eintrag["gleich"]:
             _LOGGER.warning(
                 "LON-Bridge: %s liest nach dem Schreiben %s statt %s; vorher %s",
                 oid,
@@ -94,9 +106,23 @@ class LonSchreibenMixin:
                 soll,
                 vorher,
             )
-            raise mit_text(WindhagerWriteError, "lon_zurueckgelesen", alt=vorher or "-", soll=soll)
+            schluessel = "lon_zurueckgelesen" if zurueck is not None else "lon_nicht_zurueckgelesen"
+            raise mit_text(WindhagerWriteError, schluessel, alt=vorher or "-", soll=soll)
+        self._schreibvorgang_merken(oid, soll)
         _LOGGER.info("LON-Bridge: %s von %s auf %s geschrieben", oid, vorher, soll)
         return soll
+
+    async def _zuruecklesen(self, oid: str, ort: tuple[int, int], eintrag: dict[str, Any]) -> None:
+        """Lesen, bis der geschriebene Wert kommt, höchstens `LESE_VERSUCHE`-mal; der letzte steht im Protokoll."""
+        for versuch in range(LESE_VERSUCHE):
+            if versuch:
+                await asyncio.sleep(LESE_PAUSE_S)
+            with suppress(KeineAntwort, CannotConnect, lon_apdu.LonFehler):
+                zurueck = await self._korrektur_lesen(oid, *ort)
+                eintrag["zurueckgelesen"] = zurueck
+                eintrag["gleich"] = gleicher_wert(zurueck, eintrag["geschrieben"])
+            if eintrag["gleich"]:
+                return
 
     @contextmanager
     def _stumm_beim_schreiben(self, oid: str):
@@ -119,36 +145,27 @@ class LonSchreibenMixin:
         pruefen = partial(lon_apdu.ebus_nutzdaten, anfrage=anfrage)
         daten = await self._bus(knoten, anfrage, pruefen, frisch=True)
         b = lon_apdu.beschreibung(daten)
+        if (b.gn, b.mn) != lon_apdu.KORREKTUR:
+            raise lon_apdu.LonFehler("answer for another data point")
         if vor_dem_schreiben and (
-            (b.gn, b.mn) != lon_apdu.KORREKTUR
-            or b.geschuetzt
-            or b.sicherheit
-            or b.pruefen
-            or b.type_id != 13
+            b.geschuetzt or b.sicherheit or b.pruefen or b.type_id != lon_apdu.KORREKTUR_TYP
         ):
             raise mit_text(WindhagerWriteError, "lon_nur_lesen")
         return lon_apdu.ebus_satz(oid, daten).get("value")
 
-    def _protokollieren(self, oid: str, vorher: str | None, soll: str, zurueck: str | None) -> None:
-        if self.schreibprotokoll is None:
-            self.schreibprotokoll = deque(maxlen=PROTOKOLL_MAX)
-        self.schreibprotokoll.append(
-            {
-                "zeit": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-                "adresse": "/".join(str(oid).split("/")[2:]),
-                "vorher": vorher,
-                "geschrieben": soll,
-                "zurueckgelesen": zurueck,
-                "gleich": _gleich(zurueck, soll),
-            }
-        )
-
-
-def _gleich(zurueck: str | None, soll: str) -> bool:
-    try:
-        return zurueck is not None and Decimal(zurueck) == Decimal(soll)
-    except InvalidOperation:
-        return False
+    def _protokollieren(self, oid: str, vorher: str | None, soll: str) -> dict[str, Any]:
+        """Der Eintrag eines Schreibvorgangs; `gleich` bleibt `None`, solange nichts zurückgelesen ist."""
+        eintrag = {
+            "zeit": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+            "adresse": "/".join(str(oid).split("/")[2:]),
+            "vorher": vorher,
+            "geschrieben": soll,
+            "zurueckgelesen": None,
+            "gleich": None,
+            "fehler": None,
+        }
+        self.schreibprotokoll.append(eintrag)
+        return eintrag
 
 
 def _zehntel(value: Any) -> int:

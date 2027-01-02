@@ -90,12 +90,25 @@ def stoerung_melden(
 
 
 def lon_zurueckgelesen(
-    hass, entry, host: str, label: str, oid: str, vorher: str, soll: str, zurueck: str | None
+    hass,
+    entry,
+    host: str,
+    label: str,
+    oid: str,
+    vorher: str | None,
+    soll: str,
+    ist: str,
+    gleich: bool,
 ) -> None:
-    """Nach dem Schreiben über die LON-Bridge: ein abweichender Wert wird gemeldet, ein gleicher löscht die Meldung."""
-    kennung = hinweis_kennung("lon_zurueckgelesen", f"{host}{oid}", entry.entry_id)
-    if zurueck == soll:
-        ir.async_delete_issue(hass, DOMAIN, kennung)
+    """Nach dem Schreiben über die LON-Bridge einen abweichenden Wert melden.
+
+    Ein gelungenes Schreiben löscht die Meldung desselben Heizkreises.
+    """
+    kennung = hinweis_kennung("lon_zurueckgelesen", host, entry.entry_id)
+    if gleich:
+        offen = ir.async_get(hass).async_get_issue(DOMAIN, kennung)
+        if offen is not None and (offen.data or {}).get("oid") == oid:
+            ir.async_delete_issue(hass, DOMAIN, kennung)
         return
     ir.async_create_issue(
         hass,
@@ -108,8 +121,9 @@ def lon_zurueckgelesen(
             "anlage": label or host,
             "alt": vorher or "-",
             "soll": soll,
-            "ist": zurueck or "-",
+            "ist": ist,
         },
+        data={"oid": oid},
         **eintragsbezug(hass, entry.entry_id),
     )
 

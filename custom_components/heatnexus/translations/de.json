@@ -338,7 +338,7 @@
           "zeitwerte": "Uhrzeit und Datum der Steuerung als Entitäten. Ohne Haken legt HeatNexus sie deaktiviert an. Für andere Zeit- und Datumsfelder ändert sich nichts.",
           "lon": "„Automatisch“ heißt an dieser Steuerung: aus. Mit „An“ liest HeatNexus auch Werte, die es nur auf dem LON-Bus gibt, etwa Gebläsedrehzahl, Lambdasonden-Heizung und Pelletsvorrat. An PuroWIN und Infinity bringt das wenig, weil HeatNexus dieselben Werte dort schon ohne den Bus liest.",
           "lon_grundumfang": "Manche Anlagen melden Pumpe, Mischer und die wichtigsten Kesselwerte nur über den LON-Bus. HeatNexus liest sie dann dort, sonst fehlen sie im Schaubild. „Werte vom LON-Bus lesen“ muss dafür nicht eingeschaltet sein.",
-          "lon_schreiben": "Für Tests schreibt HeatNexus nur diesen Wert der Heizkreise, von −3,0 bis +3,0 K. Danach liest HeatNexus ihn zurück. Alle anderen Werte bleiben gesperrt. Jeder Schreibvorgang steht mit dem alten Wert in der Diagnose der Integration.",
+          "lon_schreiben": "Für Tests schreibt HeatNexus nur diesen Wert der Heizkreise, von −3,0 bis +3,0 K. Danach liest HeatNexus ihn zurück. Im Panel heißt er „Behaglichkeitskorrektur“. Alle anderen Werte bleiben gesperrt. Jeder Schreibvorgang steht mit dem alten Wert in der Diagnose der Integration.",
           "modbus": "Mit „Automatisch“ liest HeatNexus einen Teil der Werte über Modbus TCP, sobald der Server am InfoWIN Touch läuft. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_laeuft": "HeatNexus liest einen Teil der Werte über Modbus TCP, Port {port}. Damit braucht jeder Abruf weniger Abfragen über HTTP. Im Schongang kann HeatNexus die Werte deshalb öfter abrufen. Mit „Aus“ kommen alle Werte über HTTP.",
           "modbus_zugang": "Mit dem gespeicherten Zugang kann HeatNexus nicht lesen, ob Modbus TCP am InfoWIN Touch läuft. Alle Werte kommen über HTTP.",
@@ -448,7 +448,7 @@
           "zeitwerte": "Uhrzeit und Datum der Steuerung als Entitäten. Ohne Haken legt HeatNexus sie deaktiviert an. Für andere Zeit- und Datumsfelder ändert sich nichts.",
           "lon": "„Automatisch“ heißt an dieser Steuerung: an. Mit „An“ liest HeatNexus auch Werte, die es nur auf dem LON-Bus gibt, etwa Gebläsedrehzahl, Lambdasonden-Heizung und Pelletsvorrat. An PuroWIN und Infinity bringt das wenig, weil HeatNexus dieselben Werte dort schon ohne den Bus liest.",
           "lon_grundumfang": "Manche Anlagen melden Pumpe, Mischer und die wichtigsten Kesselwerte nur über den LON-Bus. HeatNexus liest sie dann dort, sonst fehlen sie im Schaubild. „Werte vom LON-Bus lesen“ muss dafür nicht eingeschaltet sein.",
-          "lon_schreiben": "Für Tests schreibt HeatNexus nur diesen Wert der Heizkreise, von −3,0 bis +3,0 K. Danach liest HeatNexus ihn zurück. Alle anderen Werte bleiben gesperrt. Jeder Schreibvorgang steht mit dem alten Wert in der Diagnose der Integration.",
+          "lon_schreiben": "Für Tests schreibt HeatNexus nur diesen Wert der Heizkreise, von −3,0 bis +3,0 K. Danach liest HeatNexus ihn zurück. Im Panel heißt er „Behaglichkeitskorrektur“. Alle anderen Werte bleiben gesperrt. Jeder Schreibvorgang steht mit dem alten Wert in der Diagnose der Integration.",
           "zusatzgruppen": "HeatNexus berechnet diese Werte aus Zählern und Zuständen der Anlage: Laufzeiten (heute, seit dem letzten Start), Zähler (Starts, Verbrauch, Wärmemenge) und die Betriebsdauer. Was nicht angekreuzt ist, legt HeatNexus deaktiviert an. Bei „Individuell“ wählst du im nächsten Schritt einzelne Werte aus.",
           "marken": "Jedes gewählte Label wird eine eigene Karte in der Übersicht. Wer eine davon nicht braucht, blendet sie dort aus. Jede Person sieht in einer Karte nur, was ihre Rechte in Home Assistant erlauben.",
           "marken_status": "Die Werte dieser Labels stehen im Systemstatus statt in einer eigenen Karte. Zur Wahl stehen die Labels, die du oben ausgewählt hast.",
@@ -1465,7 +1465,7 @@
     },
     "lon_zurueckgelesen": {
       "title": "{anlage}: Korrekturwert nicht übernommen",
-      "description": "Über die LON-Bridge hat HeatNexus „Behaglichkeit Korrekturwert“ auf {soll} K gestellt. Der Heizkreis meldet danach {ist} K, der alte Wert war {alt} K.\n\nHeatNexus schreibt den Wert nicht noch einmal. Prüfe ihn am Bediengerät und stelle ihn bei Bedarf auf {alt} K zurück. Das Protokoll steht in der Diagnose der Integration.\n\nDiese Meldung verschwindet, sobald ein Schreibvorgang gelingt."
+      "description": "Über die LON-Bridge hat HeatNexus „Behaglichkeit Korrekturwert“ auf {soll} K gestellt. Der Heizkreis meldet danach {ist} K, der alte Wert war {alt} K.\n\nHeatNexus schreibt den Wert nicht noch einmal. Prüfe ihn am Bediengerät und stelle ihn bei Bedarf auf {alt} K zurück. Das Protokoll steht in der Diagnose der Integration.\n\nDiese Meldung verschwindet, sobald ein Schreibvorgang an diesem Heizkreis gelingt oder Home Assistant neu startet."
     }
   },
   "config_subentries": {
@@ -1791,10 +1791,13 @@
       "message": "Heute ist kein Sack dieser Größe gebucht, der sich zurücknehmen ließe."
     },
     "lon_nur_lesen": {
-      "message": "Über die LON-Bridge liest HeatNexus nur. Einstellungen lassen sich am Bediengerät der Anlage ändern."
+      "message": "Über die LON-Bridge lässt sich dieser Wert nicht ändern. Das geht am Bediengerät der Anlage."
     },
     "lon_zurueckgelesen": {
       "message": "Der Heizkreis meldet nach dem Schreiben einen anderen Wert als {soll} K. HeatNexus schreibt ihn nicht noch einmal. Prüfe den Wert am Bediengerät; der alte Wert war {alt} K."
+    },
+    "lon_nicht_zurueckgelesen": {
+      "message": "Der Heizkreis antwortet nach dem Schreiben nicht. Ob {soll} K gilt, zeigt der nächste Abruf; der alte Wert war {alt} K."
     },
     "lon_keine_antwort": {
       "message": "Keine Antwort von der LON-Bridge {anlage}. Bitte prüfe, ob sie Strom hat und mit dem WLAN verbunden ist."

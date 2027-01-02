@@ -950,15 +950,23 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
     assert not [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]
 
 
-async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(hass, eintrag, bridge):
+async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(
+    hass, eintrag, bridge, monkeypatch
+):
     """Der Nutzer schreibt über die Entität; ein abweichender Wert kommt in die Reparaturen."""
     from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers import entity_registry as er
     from homeassistant.helpers import issue_registry as ir
 
+    from custom_components.heatnexus.client import lon_schreiben
+    from custom_components.heatnexus.client.ebene_auf_zeit import Sitzung
     from custom_components.heatnexus.einstellungen_felder import steuerungsfelder, texte_laden
+    from custom_components.heatnexus.panel import panel_daten
+    from custom_components.heatnexus.repairs import adresshinweise_entfernen
 
+    monkeypatch.setattr(lon_schreiben, "LESE_PAUSE_S", 0)
     oid = "/1/15/0/3/58/0"
+    assert panel_daten(hass)["anlagen"][0]["korrektur_stellbar"] is False
     assert _client(eintrag).schreiben_erlaubt is False
     optionen = dict(eintrag.options)
     optionen["127.0.0.1"] = {**optionen.get("127.0.0.1", {}), "lon_schreiben": True}
@@ -975,6 +983,14 @@ async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(hass, eintra
         for e in er.async_entries_for_config_entry(er.async_get(hass), eintrag.entry_id)
         if e.domain == "number" and e.unique_id == "02a4c6e8000f-0-3-58-0"
     ]
+    (anlage,) = panel_daten(hass)["anlagen"]
+    assert anlage["nur_lesend"] is True and anlage["korrektur_stellbar"] is True
+    assert entitaet in [k.get("dauerhaft") for k in anlage["steuerung"]["heizkreise"]]
+    sitzung = Sitzung(_client(eintrag), "/1/15/0", 14)
+    await sitzung.oeffnen()
+    await sitzung.lesen("operate")
+    werte = [w for b in sitzung.bereiche("operate") for w in b["werte"] if w["gelesen"]]
+    assert [w["oid"] for w in werte if w["nur_lesen"] != "bridge"] == [oid]
 
     async def stellen(wert: float) -> None:
         await hass.services.async_call(
@@ -987,6 +1003,8 @@ async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(hass, eintra
     with pytest.raises(HomeAssistantError) as fehler:
         await stellen(1.5)
     assert fehler.value.translation_key == "lon_zurueckgelesen"
+    antwort = await sitzung.schreiben(oid, 1.5)
+    assert (antwort["geschrieben"], antwort["bestaetigt"]) == (True, False)
     (hinweis,) = [
         i for i in ir.async_get(hass).issues.values() if "lon_zurueckgelesen" in i.issue_id
     ]
@@ -998,4 +1016,9 @@ async def test_mit_schalter_schreibt_die_entitaet_den_korrekturwert(hass, eintra
     }
     bridge.bus.uebernimmt = True
     await stellen(1.0)
+    assert not [i for i in ir.async_get(hass).issues.values() if "lon_zurueckgelesen" in i.issue_id]
+    bridge.bus.uebernimmt = False
+    with pytest.raises(HomeAssistantError):
+        await stellen(2.0)
+    adresshinweise_entfernen(hass, eintrag.entry_id, "127.0.0.1")
     assert not [i for i in ir.async_get(hass).issues.values() if "lon_zurueckgelesen" in i.issue_id]
