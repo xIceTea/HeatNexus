@@ -35,12 +35,18 @@ from .client.transport import netzadresse, port_von
 from .const import (
     ALL_LEVELS,
     BEKANNTE_BENUTZER,
+    CONF_COMFORT_DAUER,
+    CONF_COMFORT_TEMP,
+    CONF_ECO_DAUER,
+    CONF_ECO_TEMP,
     CONF_ENABLE_ADVANCED,
     CONF_ERSTER_START,
     CONF_LABEL,
     CONF_LEVELS,
     CONF_SPRACHE,
+    CONF_STOERUNG_ZURUECKSETZEN,
     CONF_VERBINDUNG,
+    CONF_WRITABLE_ADVANCED,
     CONF_ZUSATZWERTE,
     DEFAULT_USERNAME,
     DOMAIN,
@@ -85,6 +91,10 @@ NAME_LON_BRIDGE = "heatnexus-lon-"
 # So lange wartet die Karte auf eine Bridge: länger als der Aufbau der Verbindung, kürzer als eine Gerätesuche.
 LON_WARTEN_S = 15
 LON_ABFRAGE = f"{DOMAIN}_lon_stand"
+# Diese Felder betreffen das Verstellen; über die LON-Bridge liest HeatNexus nur.
+VERSTELLEN_JE_EINTRAG = {CONF_WRITABLE_ADVANCED, CONF_STOERUNG_ZURUECKSETZEN}
+# Eco und Comfort gelten für alle Einträge gemeinsam.
+VERSTELLEN_GEMEINSAM = {CONF_ECO_TEMP, CONF_ECO_DAUER, CONF_COMFORT_TEMP, CONF_COMFORT_DAUER}
 
 
 class EingabeAbgelehnt(Exception):
@@ -95,6 +105,16 @@ class EingabeAbgelehnt(Exception):
         super().__init__(schluessel)
         self.schluessel = schluessel
         self.stelle = stelle
+
+
+def _ist_bridge(system: Mapping) -> bool:
+    """Ob HeatNexus diese Steuerung über eine LON-Bridge liest."""
+    return system.get(CONF_VERBINDUNG) == VERBINDUNG_LON
+
+
+def _nur_lesbar(entry: ConfigEntry) -> bool:
+    """Ob HeatNexus an keiner Steuerung des Eintrags etwas verstellen kann."""
+    return all(_ist_bridge(system) for system in systems(entry))
 
 
 def _zustand(entry: ConfigEntry, host: str) -> str:
@@ -123,9 +143,13 @@ def _steuerung(hass: HomeAssistant, entry: ConfigEntry, system: Mapping, texte: 
         "modell": steuerung_name(info) or info.get("device") or None,
         "software": None if software == "?" else software,
         "zustand": _zustand(entry, host),
-        "lon_bridge": system.get(CONF_VERBINDUNG) == VERBINDUNG_LON,
+        "lon_bridge": _ist_bridge(system),
         "kurz": kurzwerte_steuerung(entry, host, netzadresse(host, port_von(system)), felder),
-        "felder": [feld.angaben for feld in felder.values()],
+        "felder": [
+            feld.angaben
+            for kennung, feld in felder.items()
+            if not (_ist_bridge(system) and kennung in VERSTELLEN_JE_EINTRAG)
+        ],
         **quellen_angaben(hass, entry, host),
     }
 
@@ -145,9 +169,12 @@ async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
     gesehen = await gesehene_einstellungen(hass, connection.user.id)
     ignoriert = await ignorierte_vorschlaege(hass, connection.user.id)
     eintraege = []
-    for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False):
+    vorhandene = hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+    gemeinsam_ohne = VERSTELLEN_GEMEINSAM if all(map(_nur_lesbar, vorhandene)) else set()
+    for entry in vorhandene:
         felder = allgemeine_felder(hass, entry, vorlagen, texte)
-        alle = [feld.angaben for feld in felder.values()]
+        ohne = gemeinsam_ohne | (VERSTELLEN_JE_EINTRAG if _nur_lesbar(entry) else set())
+        alle = [feld.angaben for kennung, feld in felder.items() if kennung not in ohne]
         steuerungen = [_steuerung(hass, entry, s, texte) for s in systems(entry)]
         for angaben in (alle, *(s["felder"] for s in steuerungen)):
             neue_kennzeichnen(angaben, gesehen)

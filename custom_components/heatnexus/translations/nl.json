@@ -96,8 +96,8 @@
             "description": "HeatNexus leest de waarden via HTTP. De LON-bus gebruikt HeatNexus daarnaast waar de regelaar waarden alleen daar levert."
           },
           "verbindung_bridge": {
-            "name": "Verbinding",
-            "description": "HeatNexus leest de waarden via de LON-bridge. Instellingen zijn zo niet te wijzigen."
+            "name": "Alleen lezen via de LON-bridge",
+            "description": "HeatNexus leest de waarden via de LON-bridge. Instellingen van de verwarming zijn zo niet te wijzigen."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",
@@ -1212,7 +1212,7 @@
     },
     "nicht_erreichbar": {
       "title": "{anlage} is niet bereikbaar",
-      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten & diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
+      "description": "Van **{anlage}** komen geen waarden meer.\n\nControleer of de regelaar is ingeschakeld en met het netwerk is verbonden. Heeft hij een nieuw IP-adres gekregen, vul dat dan in onder Instellingen → Apparaten en diensten → HeatNexus → „Herconfigureer”.\n\nDeze melding verdwijnt vanzelf zodra de installatie weer antwoordt."
     },
     "stumme_teile": {
       "title": "{anlage}: delen van de installatie leveren geen waarden",

@@ -186,6 +186,36 @@ async def test_eine_anlage_hinter_der_lon_bridge_ist_gekennzeichnet(hass, hass_w
     assert (await _lesen(hass, hass_ws_client))["steuerungen"][0]["lon_bridge"] is True
 
 
+async def test_ueber_die_lon_bridge_fehlen_die_felder_zum_verstellen(hass, hass_ws_client):
+    """Eco und Comfort bleiben, solange ein anderer Eintrag sie braucht."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.heatnexus.const import CONF_VERBINDUNG, DOMAIN, VERBINDUNG_LON
+
+    def kennungen(angaben: dict) -> set[str]:
+        return {
+            feld["kennung"] for feld in (*angaben["alle"], *angaben["steuerungen"][0]["felder"])
+        }
+
+    eintrag = await _eintrag(hass, PLUS)
+    verstellen = {"writable_advanced", "stoerung_zuruecksetzen", "eco_temperatur", "comfort_dauer"}
+    vorher = kennungen(await _lesen(hass, hass_ws_client))
+    assert verstellen <= vorher
+
+    system = {**eintrag.data["systems"][0], CONF_VERBINDUNG: VERBINDUNG_LON}
+    hass.config_entries.async_update_entry(eintrag, data={**eintrag.data, "systems": [system]})
+    danach = kennungen(await _lesen(hass, hass_ws_client))
+    assert not verstellen & danach
+    assert {"label", "abruf", "sprache"} <= danach
+
+    weiterer = MockConfigEntry(
+        domain=DOMAIN, version=2, data={"systems": [{"host": "192.0.2.77", "password": "x"}]}
+    )
+    weiterer.add_to_hass(hass)
+    gemischt = kennungen(await _lesen(hass, hass_ws_client))
+    assert "eco_temperatur" in gemischt and "writable_advanced" not in gemischt
+
+
 class _LonBridge:
     """Leitung zu einer LON-Bridge; `antwort` ist ihr Zustand oder der Fehler."""
 

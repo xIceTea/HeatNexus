@@ -125,6 +125,8 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   await abwarten();
   const klappe = s.element.shadowRoot.querySelector(".es-portklappe");
   pruefen(klappe && !klappe.open, "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt", klappe && klappe.open);
+  const beschriftungen = s.element.shadowRoot.querySelectorAll(".es-fensterfeld").map((k) => k.querySelector(".es-name").textContent);
+  pruefen(beschriftungen.includes("IP-Adresse der LON-Bridge"), "Passwort abgelehnt: das Fenster fragt nach der Bridge", beschriftungen);
   const vorher = s.karte().querySelectorAll("a")[0];
   s.element._lonAuffrischen();
   await abwarten();

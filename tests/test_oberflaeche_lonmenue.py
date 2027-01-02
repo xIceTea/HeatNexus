@@ -58,6 +58,7 @@ def faelle() -> list[str]:
         "Passwort abgelehnt: die Taste öffnet das Fenster dafür",
         "Streifen: steht da, bevor die Werte ausbleiben",
         "Neuladen: die neue Seite zeichnet nur sich selbst",
+        "Passwort abgelehnt: das Fenster fragt nach der Bridge",
         "Vorlesen: jeder Verweis nennt seine Bridge",
         "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt",
         "Gleicher Stand: die Zeilen bleiben stehen, der Fokus auch",

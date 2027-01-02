@@ -96,8 +96,8 @@
             "description": "HeatNexus reads the values via HTTP. It also uses the LON bus where the controller provides values only there."
           },
           "verbindung_bridge": {
-            "name": "Connection",
-            "description": "HeatNexus reads the values through the LON bridge. Settings cannot be changed this way."
+            "name": "Read-only through the LON bridge",
+            "description": "HeatNexus reads the values through the LON bridge. Heating settings cannot be changed this way."
           },
           "modbus_laeuft": {
             "name": "Modbus TCP",

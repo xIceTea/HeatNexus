@@ -2729,6 +2729,7 @@
   "Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.": "This takes up to ten minutes. HeatNexus then reads the values automatically.",
   "Kein Empfang am LON-Bus": "Nothing received on the LON bus",
   "Prüfe, ob die Heizung Strom hat. Lass den Anschluss von einer Fachkraft prüfen.": "Check that the heating system has power. Have a qualified person check the wiring.",
+  "IP-Adresse der LON-Bridge": "IP address of the LON bridge",
   "LON-Bus wird nicht unterstützt": "LON bus not supported",
   "Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.": "It runs at 78 kbit/s. The bridge can only listen there and cannot request values.",
   "Busadresse doppelt vergeben": "Duplicate bus address",
