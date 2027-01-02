@@ -29,13 +29,13 @@
       "lon_passwort": "Het wachtwoord van de LON-bridge klopt niet. Het is hetzelfde waarmee je de pagina van de bridge opent.",
       "lon_sender_aus": "De zender van de LON-bridge is uitgeschakeld. Open {adresse} in de browser en schakel hem daar in.",
       "lon_sender_wartet": "De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw.",
-      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming stroom heeft. Zo ja, dan moet een vakman de aansluiting van A, B en massa controleren.",
-      "lon_nummer_belegt": "Een ander apparaat op de LON-bus heeft hetzelfde nummer als de LON-bridge, bijvoorbeeld een tweede bridge. Laat het door een vakman loskoppelen en schakel daarna de zender op {adresse} weer in.",
+      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa.",
+      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op {adresse} weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten.",
       "lon_bus_andere_rate": "De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden.",
-      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Trek de stekker van de bridge eruit en laat de bedrading door een vakman controleren. Daarna kun je de zender op {adresse} weer inschakelen.",
+      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
       "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
-      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Laat de bedrading van de bridge door een vakman controleren."
+      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "step": {
       "user": {
@@ -513,13 +513,13 @@
       "lon_passwort": "Het wachtwoord van de LON-bridge klopt niet. Het is hetzelfde waarmee je de pagina van de bridge opent.",
       "lon_sender_aus": "De zender van de LON-bridge is uitgeschakeld. Open {adresse} in de browser en schakel hem daar in.",
       "lon_sender_wartet": "De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw.",
-      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming stroom heeft. Zo ja, dan moet een vakman de aansluiting van A, B en massa controleren.",
-      "lon_nummer_belegt": "Een ander apparaat op de LON-bus heeft hetzelfde nummer als de LON-bridge, bijvoorbeeld een tweede bridge. Laat het door een vakman loskoppelen en schakel daarna de zender op {adresse} weer in.",
+      "lon_bus_still": "De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa.",
+      "lon_nummer_belegt": "Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op {adresse} weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten.",
       "lon_bus_andere_rate": "De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden.",
-      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Trek de stekker van de bridge eruit en laat de bedrading door een vakman controleren. Daarna kun je de zender op {adresse} weer inschakelen.",
+      "lon_sender_stoerung": "De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op {adresse} weer inschakelen.",
       "lon_abgelehnt": "De LON-bridge heeft de aanvraag geweigerd. Installeer op {adresse} de nieuwste firmware.",
       "lon_keine_bridge": "Op {adresse} antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait.",
-      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Laat de bedrading van de bridge door een vakman controleren."
+      "lon_keine_geraete": "De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     },
     "abort": {
       "steuerung_hinzugefuegt": "De regelaar is toegevoegd. HeatNexus laadt opnieuw en leest hem in.",
@@ -1645,16 +1645,16 @@
       "message": "{anlage}: De LON-bridge luistert nog mee voordat hij zendt. Dat duurt de eerste keer tien minuten en na een herstart één minuut. Probeer het daarna opnieuw."
     },
     "lon_bus_still": {
-      "message": "{anlage}: De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming stroom heeft. Zo ja, dan moet een vakman de aansluiting van A, B en massa controleren."
+      "message": "{anlage}: De LON-bridge ontvangt niets van de LON-bus. Controleer of de verwarming is ingeschakeld en daarna de aansluiting van A, B en massa."
     },
     "lon_nummer_belegt": {
-      "message": "{anlage}: Een ander apparaat op de LON-bus heeft hetzelfde nummer als de LON-bridge, bijvoorbeeld een tweede bridge. Laat het door een vakman loskoppelen en schakel daarna de zender op de pagina van de bridge weer in."
+      "message": "{anlage}: Een ander apparaat op de LON-bus gebruikt hetzelfde busadres als de LON-bridge. Zijn er twee bridges aangesloten, maak dan de LON-kabel van een van beide los en schakel de zender op de pagina van de bridge weer in. Heb je er maar één, laat hem dan uit. Apparaten van de verwarming blijven aangesloten."
     },
     "lon_bus_andere_rate": {
       "message": "{anlage}: De LON-bus van deze verwarming werkt met 78 kbit/s. Daar kan de LON-bridge alleen meeluisteren, HeatNexus krijgt geen waarden."
     },
     "lon_sender_stoerung": {
-      "message": "{anlage}: De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Trek de stekker van de bridge eruit en laat de bedrading door een vakman controleren. Daarna kun je de zender op de pagina van de bridge weer inschakelen."
+      "message": "{anlage}: De zender van de LON-bridge heeft zichzelf na een fout uitgeschakeld. Haal de voedingsadapter uit het stopcontact, maak de LON-kabel van de bridge los en controleer de bedrading. Daarna kun je de zender op de pagina van de bridge weer inschakelen."
     },
     "lon_abgelehnt": {
       "message": "{anlage}: De LON-bridge heeft de aanvraag geweigerd. Installeer op de pagina van de bridge de nieuwste firmware."
@@ -1663,7 +1663,7 @@
       "message": "{anlage}: Op het adres antwoordt geen passende LON-bridge. Controleer het adres en of op de bridge de nieuwste firmware draait."
     },
     "lon_keine_geraete": {
-      "message": "{anlage}: De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Laat de bedrading van de bridge door een vakman controleren."
+      "message": "{anlage}: De LON-bridge ontvangt de LON-bus, maar geen apparaat van de verwarming antwoordt. Controleer of de verwarming is ingeschakeld en daarna de bedrading van de bridge."
     }
   },
   "services": {
