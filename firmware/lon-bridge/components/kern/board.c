@@ -33,11 +33,7 @@ board_nr board_erkennen(int strombaustein, bool touch)
     return von_m5(strombaustein) && touch ? BOARD_CORE2 : BOARD_UNBEKANNT;
 }
 
-bool board_moeglich(board_nr nr, int strombaustein, bool touch)
+bool board_moeglich(board_nr nr, int strombaustein)
 {
-    board_nr erkannt = board_erkennen(strombaustein, touch);
-    if (!board_profil_von(nr)) {
-        return false;
-    }
-    return erkannt ? nr == erkannt : nr != BOARD_DEVKIT || !von_m5(strombaustein);
+    return board_profil_von(nr) && (!von_m5(strombaustein) || nr == BOARD_CORE2);
 }

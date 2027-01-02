@@ -1353,7 +1353,7 @@ def test_nur_ein_sicher_erkanntes_board_gilt_ohne_frage(baustein, touch, erkannt
     """Ein DevKitC hat kein Merkmal; mit dem Strombaustein eines M5Stack ist es ausgeschlossen."""
     b = kern()
     assert b.t_board_erkennen(baustein, touch) == erkannt
-    assert {n for n in range(-1, 5) if b.t_board_moeglich(n, baustein, touch)} == moeglich
+    assert {n for n in range(-1, 5) if b.t_board_moeglich(n, baustein)} == moeglich
 
 
 def test_boards_haben_kennung_und_name():

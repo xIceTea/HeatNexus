@@ -107,17 +107,17 @@ esp_err_t firmware_annehmen(httpd_req_t *r)
 static volatile bool s_probe;
 bool firmware_auf_probe(void) { return s_probe; }
 
+void firmware_starten(void)
+{
+    esp_ota_img_states_t stand;
+    s_probe = esp_ota_get_state_partition(esp_ota_get_running_partition(), &stand) == ESP_OK &&
+              stand == ESP_OTA_IMG_PENDING_VERIFY;
+}
+
 /* Neue Firmware gilt, wenn die Bridge nach zwei Minuten erreichbar ist, auch über das eigene Netz; bis
  * dahin hat sie auch gesendet. Stürzt sie vorher ab oder schafft es nicht, startet die alte wieder. */
 void firmware_proben(uint32_t ms, const wlan_stand *w)
 {
-    static bool gelesen;
-    if (!gelesen) {
-        esp_ota_img_states_t stand;
-        s_probe = esp_ota_get_state_partition(esp_ota_get_running_partition(), &stand) == ESP_OK &&
-                  stand == ESP_OTA_IMG_PENDING_VERIFY;
-        gelesen = true;
-    }
     if (!s_probe) {
         return;
     }

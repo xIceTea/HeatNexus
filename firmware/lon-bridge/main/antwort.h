@@ -1,4 +1,4 @@
-/* Antworten, die mehrere Aufrufe der Webseite teilen. */
+/* Antworten der Webseite und der Neustart, der manchen folgt. */
 #pragma once
 #include "cJSON.h"
 #include "esp_http_server.h"

@@ -134,7 +134,7 @@ function einrichten(s){
   $("boards").hidden=!!s.board;$("heizung-nutzen").hidden=!bereit;
   $("heizung-ein").hidden=!(bereit||zu);$("heizung-ein").classList.toggle("haupt",!zu);
   /* Auf dem falschen Board bliebe der Empfang für immer aus. */
-  $("heizung-board").hidden=!(art==="stumm"||art==="gestoert")||s.boards.length<2;setzen($("heizung-board").querySelector("p"),mit(t.board_gewaehlt,{n:$("wert-board").textContent}));
+  $("heizung-board").hidden=!(art==="stumm"||art==="gestoert")||s.boards.length<2;setzen($("heizung-board").querySelector("p"),mit(t.board_gewaehlt,{n:boardname(s)}));
   $("heizung-suchen").hidden=!leer;suchtaste($("heizung-suchen"),s);$("heizung-aus").hidden=s.sender!=="hoert";
 }
 
@@ -143,8 +143,9 @@ function suchtaste(e,s){e.ariaDisabled=s.sucht;setzen(e,s.sucht?t.geraete_sucht:
 let warLeer=false;
 /* Die Tasten entstehen einmal; ihre Namen kommen aus der Firmware. */
 let boards="";
+const boardname=s=>s.boards.find(b=>b.kennung===s.board)?.name??"–";
 function boardtasten(s){
-  setzen($("wert-board"),s.boards.find(b=>b.kennung===s.board)?.name??"–");
+  setzen($("wert-board"),boardname(s));
   $("zeile-board").hidden=!s.board||s.boards.length<2;
   if(boards===s.board+s.boards.length)return;
   boards=s.board+s.boards.length;
@@ -160,7 +161,7 @@ function boardtasten(s){
 
 function zeilen(s){
   const w=[["v_rahmen",s.rahmen],["v_fehler",s.fehler],["v_gesendet",s.gesendet],["v_fristen",s.fristen],
-    ["v_signal",s.wlan.verbunden&&s.signal?s.signal+" dBm":"–"],["v_adresse",s.adresse||"–"],["v_board",s.boards.find(b=>b.kennung===s.board)?.name??"–"],["v_laeuft",dauer(s.laeuft)],["v_start",t["s_"+s.neustart]]];
+    ["v_signal",s.wlan.verbunden&&s.signal?s.signal+" dBm":"–"],["v_adresse",s.adresse||"–"],["v_board",boardname(s)],["v_laeuft",dauer(s.laeuft)],["v_start",t["s_"+s.neustart]]];
   paare($("werte"),w.map(([n,x])=>["dt",t[n],"dd",x]),"div");
 }
 function paare(ziel,liste,art){

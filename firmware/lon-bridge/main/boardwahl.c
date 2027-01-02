@@ -49,24 +49,27 @@ static void merkmale_lesen(void)
 static void merkmale_lesen(void) {}
 #endif
 
+/* Nach einem Wechsel beginnt das Board immer mit ausgeschaltetem Sender, auch wenn gleich der Strom ausfällt. */
+static bool speichern(board_nr nr, bool wechsel)
+{
+    sender_stand s = einstellungen_sender();
+    s.ein = s.ein && !wechsel;
+    return einstellungen_sender_setzen(s) && einstellungen_board_setzen(board_profil_von(nr)->kennung);
+}
+
 void boardwahl_starten(void)
 {
     merkmale_lesen();
     board_nr erkannt = board_erkennen(s_strombaustein, s_touch), gespeichert = board_suchen(einstellungen_board());
     /* Nach dem Einschalten kann der Touch noch stumm sein, deshalb bleibt ein erkanntes Board gespeichert. */
     if (erkannt && erkannt != gespeichert) {
-        if (gespeichert) {
-            sender_stand s = einstellungen_sender();
-            s.ein = false; /* wie bei jedem Wechsel */
-            einstellungen_sender_setzen(s);
-        }
-        einstellungen_board_setzen(board_profil_von(erkannt)->kennung);
+        speichern(erkannt, gespeichert);
     }
     s_board = erkannt ? erkannt : boardwahl_moeglich(gespeichert) ? gespeichert : BOARD_UNBEKANNT;
 }
 
 board_nr boardwahl_lesen(void) { return s_board; }
-bool boardwahl_moeglich(board_nr nr) { return board_moeglich(nr, s_strombaustein, s_touch); }
+bool boardwahl_moeglich(board_nr nr) { return board_moeglich(nr, s_strombaustein); }
 
 const char *boardwahl_befund(void)
 {
@@ -92,7 +95,7 @@ boardwahl_ergebnis boardwahl_setzen(board_nr nr)
     if (s_board) {
         vermittlung_schalten(false);
     }
-    bool gut = vermittlung_anhalten() && einstellungen_board_setzen(board_profil_von(nr)->kennung), erstes = !s_board;
+    bool erstes = !s_board, gut = vermittlung_anhalten() && speichern(nr, !erstes);
     if (gut && erstes) {
         s_board = nr;
     }

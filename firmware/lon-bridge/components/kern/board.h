@@ -29,5 +29,5 @@ board_nr board_suchen(const char *kennung);
  * Touch; ein DevKitC hat kein Merkmal, deshalb bleibt es unbekannt, bis jemand wählt. */
 board_nr board_erkennen(int strombaustein, bool touch);
 
-/* Passt das Board zu dem, was gelesen wurde? Mit Strombaustein ist es sicher kein DevKitC. */
-bool board_moeglich(board_nr nr, int strombaustein, bool touch);
+/* Passt das Board zu dem, was gelesen wurde? Dessen Strombaustein hat nur der Core2. */
+bool board_moeglich(board_nr nr, int strombaustein);

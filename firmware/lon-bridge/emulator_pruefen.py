@@ -640,7 +640,7 @@ def am_bus(bau: Path, ordner: Path) -> None:
 
         # Ein anderes Board gilt nach dem Neustart, und der Sender ist dann aus.
         b.board("core2")
-        b.neu_gestartet()
+        b.stromausfall()  # gleich nach der Antwort
         stand = b.stand()
         assert (stand["board"], stand["sender"], stand["gekoppelt"]) == ("core2", "aus", True)
     finally:

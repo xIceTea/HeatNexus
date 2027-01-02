@@ -122,7 +122,10 @@ def _juengste_quelle() -> float:
         *HIER.glob("components/**/*"),
         *HIER.glob("sdkconfig.*"),
     ]
-    quellen += [HIER / name for name in ("CMakeLists.txt", "partitions.csv", "version.txt")]
+    quellen += [
+        HIER / name
+        for name in ("CMakeLists.txt", "partitions.csv", "version.txt", "dependencies.lock")
+    ]
     return max(q.stat().st_mtime for q in quellen if q.is_file())
 
 

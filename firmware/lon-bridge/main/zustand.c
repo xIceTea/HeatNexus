@@ -89,8 +89,6 @@ esp_err_t zustand_senden(httpd_req_t *r)
     cJSON_AddNumberToObject(j, "gesendet", v.zaehler.gesendet);
     cJSON_AddNumberToObject(j, "fristen", v.zaehler.fristen);
     cJSON_AddNumberToObject(j, "bitrate", v.zaehler.andere_rate);
-    cJSON_AddNumberToObject(j, "ohneEcho", v.zaehler.ohne_echo);
-    cJSON_AddNumberToObject(j, "belegt", v.zaehler.belegt_ms);
     cJSON_AddBoolToObject(j, "sucht", v.sucht);
     cJSON_AddItemToObject(j, "geraete", geraete());
     cJSON_AddNumberToObject(j, "speicher", esp_get_free_heap_size());

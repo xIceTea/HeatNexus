@@ -137,7 +137,7 @@ static esp_err_t sender(httpd_req_t *r)
     bool gut = cJSON_IsBool(ein), an = cJSON_IsTrue(ein);
     cJSON_Delete(j);
     if (!gut) {
-        return httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, "ein fehlt");
+        return antwort_ungueltig(r, "ein fehlt");
     }
     vermittlung_schalten(an);
     return antwort_fertig(r, OHNE_NEUSTART);

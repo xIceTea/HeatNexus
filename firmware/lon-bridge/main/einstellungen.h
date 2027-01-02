@@ -1,4 +1,4 @@
-/* Dauerhaft gespeicherte Angaben: WLAN, Passwort der Bridge und der Zustand des Senders. */
+/* Dauerhaft gespeicherte Angaben: WLAN, Passwort der Bridge, Board und der Zustand des Senders. */
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

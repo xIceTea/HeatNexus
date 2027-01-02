@@ -99,7 +99,7 @@ OFFEN size_t t_improv_ergebnis(uint8_t *aus, uint8_t befehl, const char *const *
     return improv_ergebnis(aus, befehl, texte, n);
 }
 OFFEN int t_board_erkennen(int baustein, bool touch) { return board_erkennen(baustein, touch); }
-OFFEN bool t_board_moeglich(int nr, int baustein, bool touch) { return board_moeglich((board_nr)nr, baustein, touch); }
+OFFEN bool t_board_moeglich(int nr, int baustein) { return board_moeglich((board_nr)nr, baustein); }
 OFFEN int t_board_suchen(const char *kennung) { return board_suchen(kennung); }
 OFFEN const char *t_board_name(int nr)
 {

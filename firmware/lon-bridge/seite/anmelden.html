@@ -5,14 +5,11 @@
 <title>HeatNexus LON-Bridge</title>
 <style>
 {{farben.css}}
-section{background:var(--karte);border-radius:16px;padding:16px}
-h1{font-size:20px;margin:0 0 8px}p{margin:0 0 12px;color:var(--leise)}
-a{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:10px;padding:11px 14px;background:var(--akzent);color:var(--auf)}
+{{klein.css}}
 </style>
 <main><section><h1 data-t="login_titel">{{de:login_titel}}</h1><p data-t="login_text">{{de:login_text}}</p><p data-t="login_vergessen">{{de:login_vergessen}}</p><p data-t="login_usb">{{de:login_usb}}</p><a href="/" data-t="login_taste">{{de:login_taste}}</a></section></main>
 <script>
-const T={{texte:login_}},s=navigator.language.slice(0,2),t=T[s]||T.en;
-document.documentElement.lang=T[s]?s:"en";
-for(const e of document.querySelectorAll("[data-t]"))e.textContent=t[e.dataset.t];
+const T={{texte:login_}};
+{{klein.js}}
 </script>
 </html>

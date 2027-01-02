@@ -43,7 +43,8 @@ static void bedienen(uint32_t ms, const wlan_stand *w)
     static uint32_t gedrueckt;
     lon_sender s = vermittlung_lesen().sender;
     gpio_set_level(LEUCHTE, leuchte_takt(&l, ms, w->verbunden, w->eigenes_netz, s == LON_STOERUNG || s == LON_BELEGT));
-    gedrueckt = gpio_get_level(TASTE) ? 0 : gedrueckt + ABFRAGE_MS;
+    /* Während der Probe holte der Neustart die alte Firmware zurück. */
+    gedrueckt = gpio_get_level(TASTE) || firmware_auf_probe() ? 0 : gedrueckt + ABFRAGE_MS;
     if (gedrueckt >= TASTE_MS) {
         vermittlung_neustart(true);
     }
@@ -55,6 +56,7 @@ void app_main(void)
     pruefkessel_starten();
     return;
 #endif
+    firmware_starten();
     einstellungen_starten();
     boardwahl_starten();
     vermittlung_starten();

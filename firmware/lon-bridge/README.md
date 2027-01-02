@@ -28,7 +28,7 @@ Die Webseite führt durch WLAN, Heizung und Kopplung. Sobald HeatNexus einmal ve
 | Passwort | 12 bis 63 Zeichen ohne Umlaute, gilt für Webseite, eigenes WLAN und HeatNexus |
 | Zurücksetzen | löscht alle Einstellungen und zeigt das neue Passwort an. Am ESP32-Board geht das auch mit der Taste BOOT, zehn Sekunden gedrückt; das neue Passwort steht dann nur am USB-Anschluss |
 
-Am ESP32-Board zeigt eine Leuchte an GPIO 2 den Zustand. Viele Boards haben sie schon, sonst genügt eine Leuchtdiode mit 1 kΩ nach Masse.
+Leuchte und Taste sind in Betrieb, sobald das ESP32-Board auf der Webseite gewählt ist. Dort zeigt eine Leuchte an GPIO 2 den Zustand. Viele Boards haben sie schon, sonst genügt eine Leuchtdiode mit 1 kΩ nach Masse.
 
 | Leuchte | Bedeutung |
 |---|---|

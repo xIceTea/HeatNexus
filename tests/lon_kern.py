@@ -113,7 +113,7 @@ def kern() -> c.CDLL:
         ("t_improv_paket", laenge, zeiger, c.c_int, text, laenge),
         ("t_improv_ergebnis", laenge, zeiger, c.c_uint8, zeiger, laenge),
         ("t_board_erkennen", c.c_int, c.c_int, c.c_bool),
-        ("t_board_moeglich", c.c_bool, c.c_int, c.c_int, c.c_bool),
+        ("t_board_moeglich", c.c_bool, c.c_int, c.c_int),
         ("t_board_suchen", c.c_int, text),
         ("t_board_name", text, c.c_int),
         ("t_leuchte", zeiger),
