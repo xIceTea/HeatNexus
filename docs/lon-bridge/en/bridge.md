@@ -23,13 +23,13 @@ Both boards use the same firmware.
 | Part | Requirement |
 |---|---|
 | Board | ESP32 with WROOM-32E and 4 MB of memory, for example the ESP32-DevKitC |
-| RS-485 module | For 3.3 V, DE and /RE on separate pins. Without a 120 Ω termination resistor and without a resistor from DE to plus |
+| RS-485 module | For 3.3 V, with a defined level on an idle bus (fail-safe), DE and /RE on separate pins. Without a 120 Ω termination resistor and without a resistor from DE to plus |
 | Capacitor | 1 µF, X7R, at least 16 V |
 | Resistors | 1 kΩ and 22 kΩ |
 | Diode | 1N5817, the ring points to DE |
-| Cable to the boiler | Three wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
+| Cable to the boiler | Sheathed cable with three stranded wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
-| Power | USB power supply |
+| Power | Its own USB power supply without an earth contact |
 
 The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
 hangs. A resistor from DE to plus would disable this circuit.

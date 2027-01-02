@@ -23,13 +23,13 @@ Die Firmware ist für beide Boards dieselbe.
 | Bauteil | Anforderung |
 |---|---|
 | Board | ESP32 mit WROOM-32E und 4 MB Speicher, etwa das ESP32-DevKitC |
-| RS-485-Baustein | Für 3,3 V, DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
+| RS-485-Baustein | Für 3,3 V, mit festem Pegel bei ruhendem Bus (Fail-safe), DE und /RE auf getrennten Anschlüssen. Ohne Abschlusswiderstand mit 120 Ω und ohne Widerstand von DE nach Plus |
 | Kondensator | 1 µF, X7R, mindestens 16 V |
 | Widerstände | 1 kΩ und 22 kΩ |
 | Diode | 1N5817, der Ring zeigt zu DE |
-| Leitung zum Kessel | Drei Adern, kürzer als 30 cm. Windhager nennt für den LON-Bus 0,6 mm² |
+| Leitung zum Kessel | Schlauchleitung mit drei feindrähtigen Adern, kürzer als 30 cm. Windhager nennt für den LON-Bus 0,6 mm² |
 | Gehäuse | Geschlossen und aus Kunststoff, damit das WLAN durchkommt |
-| Strom | USB-Netzteil |
+| Strom | Eigenes USB-Netzteil mit flachem Stecker ohne Schutzkontakt |
 
 Kondensator, Widerstände und Diode bilden eine Zeitabschaltung. Sie nimmt den Sender vom Bus, wenn das Board hängen
 bleibt. Ein Widerstand von DE nach Plus würde diese Zeitabschaltung außer Kraft setzen.

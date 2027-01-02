@@ -30,8 +30,9 @@ Die Bridge schließt eine Fachkraft an. Danach schaltest du den Sender ein und b
 ## Vor dem Termin
 
 - Frag bei Windhager, ob der [Widerstand mit 120 Ω](#klemmen) bei deinem Kessel heraus muss und ob er wieder hinein muss,
-  wenn die Bridge später wegkommt. Ist das nicht geklärt, darf die Bridge nicht angeschlossen werden.
-- Lege den Anschlussplan des Kessels, ein USB-Netzteil und Name und Passwort der Bridge bereit.
+  wenn die Bridge später wegkommt. Sag dazu, dass die Bridge an einer Leitung unter 30 cm hängt und keinen eigenen
+  Abschlusswiderstand hat. Ist das nicht geklärt, darf die Bridge nicht angeschlossen werden.
+- Lege den Anschlussplan des Kessels, das [Netzteil](bridge#esp32-board) und Name und Passwort der Bridge bereit.
 - Zeig der Fachkraft diese Seite.
 
 ## Klemmen
@@ -51,27 +52,38 @@ Anschlussplan frag den Heizungsbauer, statt zu probieren.
 Für alle anderen Kessel fehlen die Klemmen hier noch. Die Angaben stammen aus den Montageanleitungen, ausprobiert sind
 sie nicht.
 
+- **LogWIN Klassik:** Der [Anschlussplan](https://www.windhager.com/fileadmin/PDF_Documents/Bedienungsanleitungen/Franz%C3%B6sisch/BA_FR_LogWIN-Klassik_11.2024.pdf) zeigt
+  für LON nur Stecker und keine freie Klemme.
 - **ModA und ModB:** Diese Klemmen führen Modbus. Dort wird die Bridge nicht angeschlossen, auch wenn der Block gleich
   heißt.
 - **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Laut Windhager muss er heraus, sobald an den
-  Klemmen etwas angeschlossen wird. Ob das auch für die kurze Leitung der Bridge gilt, ist noch offen.
+  Klemmen etwas angeschlossen wird. Ob das auch für die kurze Leitung der Bridge gilt, ist noch offen. Ist dort
+  schon eine Regelung angeschlossen und kein Widerstand vorhanden, bleibt alles, wie es ist.
 
 ## Beim Termin
 {: #anschliessen}
 
 Diese Schritte macht die Fachkraft.
 
-1. Den Kessel an seiner Bedienung ausschalten und warten, bis der Ausbrand beendet ist. Das dauert je nach Kessel bis zu
-   einer Stunde, seine Bedienungsanleitung beschreibt den Ablauf.
-2. Die Heizung stromlos schalten, gegen Wiedereinschalten sichern und prüfen, dass keine Spannung anliegt. Auch das
-   Netzteil der Bridge ziehen.
+1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
+   - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.
+   - **LogWIN und andere Kessel für Scheitholz:** Nicht mehr nachlegen und erst ausschalten, wenn „Standby“ angezeigt wird. Beim LogWIN
+     bleibt das Gebläse sonst sofort stehen, und der Kessel kann Schaden nehmen, siehe seine
+     [Bedienungsanleitung, Seite 14](https://www.windhager.com/fileadmin/PDF_Documents/Produktprospekte/Bedienungsanleitung_Logwin_Klassik.pdf).
+2. Alle Zuleitungen abschalten: Kessel, Module der Regelung, Rührwerk oder Saugzuführung und jeden weiteren Kessel am selben
+   Bus. Gegen Wiedereinschalten sichern und prüfen, dass keine Spannung anliegt. Auch das Netzteil der Bridge ziehen.
 3. Das Gehäuse außen am Kessel befestigen, nicht neben Netzspannung oder heißen Teilen. Reichen 30 cm nicht bis nach
    außen, die Bridge nicht anschließen.
 4. Den Widerstand mit 120 Ω entfernen, wenn er laut Windhager heraus muss, und beim Kessel aufbewahren.
-5. Die drei Adern wie gezeichnet verbinden. Klemmen mit 12 V bleiben frei.
-6. Die Verkleidung des Kessels schließen.
-7. Die Bridge aus einem USB-Netzteil versorgen, weder aus den 12 V des Busses noch von einem Computer.
-8. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
+5. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck nicht
+   zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge.
+   Vorhandene Adern bleiben angeschlossen. Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
+6. Die Leitung getrennt von 230 V führen, an der Durchführung vor scharfen Kanten schützen und an beiden Enden gegen Zug
+   sichern.
+7. Die Verkleidung des Kessels schließen.
+8. Die Bridge aus ihrem eigenen USB-Netzteil versorgen, nicht aus den 12 V des Busses und nicht über Computer, Router oder
+   USB-Hub.
+9. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
 
 ## Sender einschalten
 
