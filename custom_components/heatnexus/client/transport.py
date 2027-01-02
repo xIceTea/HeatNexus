@@ -170,6 +170,7 @@ class TransportMixin:
 
     # Jede Anfrage seit dem Start, nie zurückgesetzt: Das InfoWIN Touch protokolliert jede.
     anfragen_insgesamt: int = 0
+    auth_errors: int
     # Davon die Anfragen der Durchläufe; nur sie strecken am Touch den Abstand.
     anfragen_im_abruf: int = 0
     # Davon die Aufforderungen zur Anmeldung (401); auch sie stehen im Protokoll.

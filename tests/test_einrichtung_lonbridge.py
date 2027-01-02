@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from functools import partial
 import json
 import re
+import socket
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -42,6 +44,10 @@ def _umgebung(enable_custom_integrations, monkeypatch):
         lon_leitung.Bridge,
         "__init__",
         lambda self, host, port, passwort: urspruenglich(self, host, port, passwort, 0),
+    )
+    # „localhost" meint sonst je nach Rechner zuerst ::1, und dorthin lässt die Testumgebung nicht.
+    monkeypatch.setattr(
+        asyncio, "open_connection", partial(asyncio.open_connection, family=socket.AF_INET)
     )
 
 

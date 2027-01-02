@@ -292,8 +292,9 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         try:
             super()._rest_ausfall_pruefen(vorher)
         except CannotConnect:
-            if ausfallgrund(self._letzter_lesefehler):
-                raise self._letzter_lesefehler from None
+            fehler = self._letzter_lesefehler
+            if fehler and ausfallgrund(fehler):
+                raise fehler from None
             raise
 
     async def geraeteinfo_auffrischen(self) -> bool:
