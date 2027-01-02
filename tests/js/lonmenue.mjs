@@ -143,5 +143,14 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   const s = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0" } });
   pruefen(s.ziele()[1] === `${SEITE}firmware/heatnexus-lon-0.4.0-firmware.bin` && s.text().includes("Firmware 0.4.0 verfügbar") && s.ziele().includes(`${SEITE}einstellungen#aktualisieren`), "Neue Firmware: Datei zum Herunterladen", s.ziele());
 }
+{
+  const s = await seite({ bridge: true, stand: LAEUFT });
+  s.element._es.wartetBis = Date.now() + 60000;
+  s.element.disconnectedCallback();
+  const danach = new klasse();
+  danach._hass = s.element._hass;
+  pruefen(danach._es && danach._es.lonStellen.size === 0, "Neuladen: die neue Seite zeichnet nur sich selbst", danach._es && danach._es.lonStellen.size);
+  danach._es = null;
+}
 
 console.log(JSON.stringify({ faelle }));
