@@ -41,6 +41,10 @@ class Messreihe:
         while self._ring and self._ring[0][0] < jetzt - FENSTER_S:
             self._ring.popleft()
 
+    def fehler_vergessen(self) -> None:
+        """Nach einem gemeldeten Ausfall: Was darin scheiterte, sagt nichts über die neue Verbindung."""
+        self._ring = deque(e for e in self._ring if e[1] is not None)
+
     def eintraege(self) -> tuple[tuple[float, float | None], ...]:
         return tuple(self._ring)
 

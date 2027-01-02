@@ -235,7 +235,9 @@ def geraete_der_anlage(
     ]
     for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
-            liste.append((p, device_id, ARTEN_KESSEL))
+            # Ohne Schreibweg gibt es keine Automatik, deren Starts sich vergleichen ließen.
+            ohne = "starts" if getattr(coordinator.client, "nur_lesend", False) else None
+            liste.append((p, device_id, tuple(a for a in ARTEN_KESSEL if a != ohne)))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
 
 

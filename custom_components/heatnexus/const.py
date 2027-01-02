@@ -606,6 +606,10 @@ AUTH_FEHLER_GRENZE = 3
 # Minuten sind lang genug, um sie in Frieden zu lassen, und kurz genug, dass
 # niemand auf eine Rückkehr wartet.
 BACKOFF_MAX = 300
+# So viele gescheiterte Abrufe in Folge sind ein Ausfall; davor bleiben die letzten Werte stehen.
+AUSFALL_NACH = 3
+# Nennt eine LON-Bridge den Grund, folgt die nächste Frage bis dahin nach so vielen Sekunden.
+NACHFRAGE_S = 20
 
 # Nachfassen nach einer Bedienung.
 #

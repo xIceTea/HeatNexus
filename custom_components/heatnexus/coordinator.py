@@ -23,6 +23,7 @@ from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
     ABRUF_TIMEOUT,
+    AUSFALL_NACH,
     AUTH_FEHLER_GRENZE,
     BACKOFF_MAX,
     DOMAIN,
@@ -30,6 +31,7 @@ from .const import (
     MODULUHR_FRIST,
     NACHFASS_ANZAHL,
     NACHFASS_INTERVALL,
+    NACHFRAGE_S,
     UPDATE_INTERVAL,
 )
 from .exceptions import WindhagerError, mit_text
@@ -187,9 +189,13 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         eine volle Runde Anfragen. Ist die Steuerung nur überlastet, hält der
         gleichbleibende Takt sie genau darin fest.
 
-        Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Im gewählten Takt
-        sieht der Nutzer gleich, dass sein Handgriff geholfen hat.
+        Nennt eine LON-Bridge den Grund, belastet die Frage die Anlage nicht. Bis der Ausfall
+        feststeht, folgt sie schneller, sonst stünden alte Werte minutenlang wie neue da. Danach
+        sieht der Nutzer im gewählten Takt, dass sein Handgriff geholfen hat.
         """
+        offen = self._fehlschlaege < AUSFALL_NACH and self.ausfallgrund not in ENDGUELTIG
+        if self.ausfallgrund and offen:
+            return min(self._takt, NACHFRAGE_S)
         if not self._fehlschlaege or self.ausfallgrund:
             return self._takt
         return max(self._takt, min(self._takt * 2**self._fehlschlaege, BACKOFF_MAX))
@@ -389,6 +395,8 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
                 data = await self._gemessen_abrufen(fenster - ABRUF_RESERVE)
                 self._strukturaenderung_weitergeben()
                 self._fehlschlaege = 0
+                if self.ausfallgrund and not self.last_update_success and self.verbindung:
+                    self.verbindung.ausfall_vorbei(self.client.messreihe)
                 self.ausfallgrund = None
                 self._gemeldete_fehler = {m for m in self._gemeldete_fehler if m[0] != FEHLER_ABRUF}
                 self._stoerung_zuruecknehmen()
@@ -401,7 +409,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug(
                 "Zeitüberschreitung beim Abruf von %s (Versuch %d)", self.host, self._fehlschlaege
             )
-            if self._fehlschlaege >= 3:
+            if self._fehlschlaege >= AUSFALL_NACH:
                 self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "antwortet_nicht", anlage=self.host, fehler=err
@@ -418,7 +426,7 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
             self._fehlschlaege += 1
             self._ausfallgrund_merken(err)
             _LOGGER.debug("Fehler beim Abruf von %s: %s", self.host, err)
-            if self._fehlschlaege >= 3 or self.ausfallgrund in ENDGUELTIG:
+            if self._fehlschlaege >= AUSFALL_NACH or self.ausfallgrund in ENDGUELTIG:
                 self._stoerung_melden(err)
                 raise mit_text(
                     UpdateFailed, "abfrage_fehler", anlage=self.host, fehler=err

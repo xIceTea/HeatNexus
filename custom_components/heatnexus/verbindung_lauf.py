@@ -171,6 +171,11 @@ class VerbindungLauf:
         for rueckruf in tuple(self._zuhoerer):
             rueckruf()
 
+    def ausfall_vorbei(self, messreihe: Messreihe) -> None:
+        """Den Ausfall hat der Reparaturhinweis gemeldet; die Bewertung beginnt neu."""
+        messreihe.fehler_vergessen()
+        self.stand = vb.Stand()
+
     def _vorlaeufig_pruefen(self, jetzt: float) -> None:
         if self._start is None:
             self._start = jetzt

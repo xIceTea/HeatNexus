@@ -750,6 +750,43 @@ def test_der_hinweis_findet_das_geraet_auch_ueber_ipv6(hass):
     assert _geraetelink(hass, neu, "2001:db8::5") == f"/config/devices/device/{geraet.id}"
 
 
+async def test_nach_dem_ausfall_gilt_die_verbindung_nicht_als_gestoert(hass, eintrag, bridge):
+    """Sonst stünde eine Viertelstunde lang „Gestört“ neben frischen Werten."""
+    from custom_components.heatnexus import verbindung
+
+    coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    await coordinator.async_refresh()
+    bridge.stoerung = lambda *_: "TIMEOUT"
+    for _ in range(3):
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    coordinator.verbindung.stand = verbindung.Stand(verbindung.GESTOERT)
+    bridge.stoerung = None
+    coordinator.client.bridge._stumm.clear()
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.verbindung.stand.zustand != verbindung.GESTOERT
+    assert coordinator.verbindung.fenster.fehler == 0
+
+
+async def test_die_einstellungen_bieten_keine_wahl_zum_bus(hass, eintrag):
+    """Über die Bridge kommt jeder Wert vom Bus; „Derzeit aus.“ wäre falsch."""
+    from custom_components.heatnexus.optionsformular import system_schema
+
+    felder = system_schema(eintrag, "127.0.0.1", {}, {}).schema
+    assert "levels" in felder and not {"lon", "lon_grundumfang"} & set(felder)
+
+
+async def test_ohne_schreibweg_keine_auswertung_zur_automatik(hass, eintrag):
+    from custom_components.heatnexus.befund.laufzeit import geraete_der_anlage
+
+    coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    arten = {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
+    assert {"laufzeit", "energie"} <= arten and "starts" not in arten
+    coordinator.client.nur_lesend = False
+    assert "starts" in {art for *_, liste in geraete_der_anlage(coordinator) for art in liste}
+
+
 @pytest.mark.parametrize(
     ("grund", "schluessel", "versuche"),
     [("TXOFF", "lon_sender_aus", 1), ("TIMEOUT", "lon_keine_geraete", 3)],
@@ -764,9 +801,13 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
     # Was das Einlesen gemerkt hat, ist danach verbraucht.
     await coordinator.async_refresh()
     bridge.stoerung = lambda *_: grund
+    takt = coordinator.update_interval
     for versuch in range(versuche):
         assert coordinator.last_update_success, versuch
+        # Bis der Ausfall feststeht, fragt HeatNexus schneller nach.
+        assert coordinator.update_interval == (timedelta(seconds=20) if versuch else takt)
         await coordinator.async_refresh()
+    assert coordinator.update_interval == takt
     assert not coordinator.last_update_success
     (hinweis,) = [i for i in ir.async_get(hass).issues.values() if "nicht_erreichbar" in i.issue_id]
     assert hinweis.translation_key == schluessel
