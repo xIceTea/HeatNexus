@@ -1186,6 +1186,9 @@ export const EbeneMixin = (Basis) =>
       if (OHNE_ANTWORT.includes(antwort.schluessel)) {
         return { art: "warm", text: this._tMit("Die Anlage hat nicht geantwortet. Ob {neu} gilt, steht nach dem nächsten Lesen fest.", werte) };
       }
+      if (antwort.schluessel === "modul_stumm") {
+        return { art: "warm", text: this._tMit("Das Modul antwortet nicht. {neu} wurde nicht geschrieben.", werte) };
+      }
       if (ZAEHLER[antwort.schluessel]) {
         const zahl = (roh) => (roh === null || roh === undefined ? "" : this._ebeneWertText(jetzt, roh));
         const angaben = { wert: neuText, stand: zahl(antwort.stand), max: zahl(antwort.max) };

@@ -229,6 +229,8 @@ class WindhagerHttpClient(
         self._nicht_gefunden: set[str] = set()
         # Module am Bus, von denen seit ihrer letzten Antwort jede Lesung scheiterte.
         self._stille = Modulstille()
+        # Werte aus der Zeit vor der Stille; jeder gilt erst nach einer neuen Lesung wieder.
+        self._veraltet: set[str] = set()
 
     def _erkennungslauf_anlegen(self) -> None:
         """Was ein Erkennungslauf über sich selbst festhält."""
@@ -321,6 +323,8 @@ class WindhagerHttpClient(
         self._sekunden_je_wert: float | None = None
         # Adressen ohne Antwort im letzten Durchlauf; sie kommen im nächsten zuletzt.
         self._ohne_antwort: set[str] = set()
+        # Davon im letzten Durchlauf wirklich gesendet; nur sie zählen für ein stummes Modul.
+        self._erfolglos: set[str] = set()
         self.gestartet = time.monotonic()
         self._zaehlersperren: dict[str, asyncio.Lock] = {}
         self._zaehler_gelesen: dict[str, tuple[float, float]] = {}

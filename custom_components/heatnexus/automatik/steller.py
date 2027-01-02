@@ -48,6 +48,8 @@ SPERRE_START = timedelta(minutes=30)
 SPERRE_MAX = timedelta(hours=6)
 # Fehler, bei denen die Anlage nichts entschieden hat: kurze Pause statt wachsender Sperre.
 OHNE_ANTWORT = ("schreiben_ohne_antwort", "schreiben_nicht_erreichbar")
+# Nichts gesendet, weil das Modul schweigt: dieselbe kurze Pause, aber es steht sicher kein Wert an.
+NICHT_GESENDET = ("modul_stumm",)
 # Eine abgelehnte Sicherheitsaktion versucht es nach dieser festen Frist wieder, ohne Verdopplung.
 SPERRE_SICHERHEIT = timedelta(minutes=15)
 # Ohne Antwort hat die Steuerung nichts abgelehnt; der nächste Lauf versucht es erneut.
@@ -489,7 +491,8 @@ class Steller:
     ) -> None:
         anzahl = self.stand.ablehnungen + 1
         ohne_antwort = _ohne_antwort(fehler)
-        if ohne_antwort:
+        nicht_gesendet = getattr(fehler, "translation_key", None) in NICHT_GESENDET
+        if ohne_antwort or nicht_gesendet:
             anzahl, sperre = self.stand.ablehnungen, SPERRE_OHNE_ANTWORT
         elif sicherheit:
             sperre = SPERRE_SICHERHEIT
@@ -502,9 +505,13 @@ class Steller:
         versuch = jetzt + SPERRE_SICHERHEIT if sicherheit else bis
         if ohne_antwort:
             text = f"Die Steuerung hat nicht geantwortet. Nächster Versuch ab {versuch:%H:%M}."
+        elif nicht_gesendet:
+            text = (
+                f"Das Modul des Heizkreises antwortet nicht. Nächster Versuch ab {versuch:%H:%M}."
+            )
         else:
             text = f"Die Steuerung hat den Eingriff abgelehnt. Nächster Versuch ab {versuch:%H:%M}."
-        merkmale = {"sicherheit": sicherheit, "ohne_antwort": ohne_antwort}
+        merkmale = {"sicherheit": sicherheit, "ohne_antwort": ohne_antwort or nicht_gesendet}
         werte = [[oid, wert] for oid, wert in paare]
         letzter = self.stand.protokoll[0] if self.stand.protokoll else {}
         # Dieselbe Ablehnung noch einmal: Eintrag auffrischen statt das Protokoll zu füllen.

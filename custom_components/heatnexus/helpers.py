@@ -293,8 +293,8 @@ def get_oid_raw(coordinator: Any, oid: str, prefix: str = "") -> str | None:
 
 
 def modul_stumm(coordinator: Any, *oids: str | None) -> bool:
-    """Ob das Modul einer dieser Adressen nicht mehr antwortet, obwohl die Steuerung erreichbar ist."""
-    pruefen = getattr(coordinator.client, "modul_stumm", None)
+    """Ob eine dieser Adressen keinen gültigen Wert hat, weil ihr Modul nicht antwortet oder eben erst wieder."""
+    pruefen = getattr(coordinator.client, "wert_ungueltig", None)
     return callable(pruefen) and any(pruefen(oid) is True for oid in oids if oid)
 
 

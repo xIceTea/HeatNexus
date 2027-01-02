@@ -80,6 +80,86 @@ async def test_ein_modul_verstummt_und_kehrt_zurueck(anlage, uhr, status):
     assert set(daten["oids"].values()) == {"42"} and not daten["stumme_module"]
 
 
+async def test_nach_der_rueckkehr_gilt_jeder_wert_erst_neu_gelesen(anlage, uhr):
+    """Der Durchlauf, der das Modul wiederfindet, liest nur eine Adresse; die andere ist noch alt."""
+    anlage.poll_class = {KESSEL: "fast", KESSEL_SOLL: "slow", KREIS: "fast"}
+    await _durchlaeufe(anlage, uhr, 1)
+    anlage.status["60"] = 504
+    await _durchlaeufe(anlage, uhr, 6)
+    anlage.status.clear()
+    werte = (await _durchlaeufe(anlage, uhr, 1))["oids"]
+    assert sorted(map(str, (werte[KESSEL], werte[KESSEL_SOLL]))) == ["42", "None"]
+    assert not anlage.modul_stumm(KESSEL_SOLL)
+    assert set((await _durchlaeufe(anlage, uhr, 1))["oids"].values()) == {"42"}
+
+
+async def test_eine_einzelne_gestoerte_adresse_macht_kein_modul_stumm(anlage, uhr):
+    """Wird in den schnellen Durchläufen nur sie gefragt, liefert eine zweite Adresse den Gegenbeweis."""
+    await _durchlaeufe(anlage, uhr, 1)
+    anlage.poll_class = {KESSEL: "fast", KESSEL_SOLL: "slow", KREIS: "fast"}
+    lesen = anlage._get
+
+    async def get(url, semaphore=None, frist=None):
+        return (None, 504) if KESSEL in url else await lesen(url, semaphore, frist)
+
+    anlage._get = get
+    for _ in range(8):
+        assert not (await _durchlaeufe(anlage, uhr, 1))["stumme_module"]
+
+
+async def test_nur_das_schweigende_modul_faellig_ist_kein_totalausfall(anlage, uhr):
+    """Antwortet die Steuerung sonst, gilt das schon vor Ablauf der Frist, und die Stille zählt weiter."""
+    await _durchlaeufe(anlage, uhr, 1)
+    anlage.poll_class = {KESSEL: "fast", KESSEL_SOLL: "fast", KREIS: "slow"}
+    anlage.status["60"] = 504
+
+    async def vor_den_werten(tick, begonnen, budget):
+        anlage.request_count += 1
+        return False, None
+
+    anlage._vor_den_werten = vor_den_werten
+    assert (await _durchlaeufe(anlage, uhr, 4))["stumme_module"] == {"60": "BioWIN"}
+
+
+async def test_wartende_anfragen_zaehlen_nicht_als_erfolglos(anlage, uhr):
+    """Bricht die Zeit ab, waren nur so viele Adressen unterwegs, wie gleichzeitig gefragt werden."""
+    hinten = [f"/1/62/0/1/{n}/0" for n in range(6)]
+    anlage.oids |= set(hinten)
+    anlage.poll_oids |= set(hinten)
+
+    async def block_lesen(block, ende, erster):
+        return [(KESSEL, "42")]
+
+    anlage._block_lesen = block_lesen
+    await anlage._lese_faellige({KESSEL, KESSEL_SOLL, KREIS, *hinten})
+    assert len(anlage._erfolglos) == 3
+
+
+def test_beim_wechsel_des_lesewegs_zieht_die_stille_um(uhr):
+    from custom_components.heatnexus.client.modulstille import Modulstille
+
+    stille = Modulstille()
+    for _ in range(4):
+        stille.durchlauf([("60", True)])
+        uhr.jetzt += 400
+    stille.nur_diese({("60", False)})
+    assert stille.stumm(("60", False))
+    stille.antwort(("60", False))
+    stille.nur_diese({("60", False)})
+    assert not stille.stumme_knoten()
+
+
+async def test_der_alarmcode_der_steuerung_bleibt(anlage, uhr, monkeypatch):
+    """Er kommt aus dem Störspeicher der Steuerung, nicht vom Modul."""
+    code = "/1/60/0/2/0/0"
+    anlage.status["60"] = 504
+    monkeypatch.setattr(anlage, "_alarmcodes", lambda speicher: {code: "171"})
+    monkeypatch.setattr(type(anlage), "_aus_stoerspeicher", frozenset({code}))
+    daten = await _durchlaeufe(anlage, uhr, 4)
+    assert daten["stumme_module"] and daten["oids"][code] == "171"
+    assert not anlage.wert_ungueltig(code)
+
+
 async def test_kurzer_ausfall_aendert_nichts(anlage, uhr):
     """Viele Durchläufe in kurzer Zeit genügen nicht, ebenso wenig zwei nach langer Zeit."""
     await _durchlaeufe(anlage, uhr, 1)
@@ -176,6 +256,15 @@ async def test_ein_stummes_modul_nimmt_nichts_an(anlage, uhr):
         assert fehler.value.translation_placeholders["modul"] == "BioWIN"
 
 
+async def test_ein_zurueckgekehrtes_modul_nimmt_sofort_wieder_an(anlage, uhr, monkeypatch):
+    """Vor der Absage wird einmal nachgelesen, sonst wartet das Schreiben auf den nächsten Durchlauf."""
+    anlage.status["60"] = 504
+    await _durchlaeufe(anlage, uhr, 4)
+    anlage.status.clear()
+    await anlage._stummes_modul_sperrt(KESSEL_SOLL)
+    assert not anlage.modul_stumm(KESSEL_SOLL)
+
+
 async def test_ein_schweigendes_modul_behaelt_beim_einlesen_seine_datenpunkte(anlage, uhr):
     """Fehlt es in `/1`, bleibt der bekannte Stand; antwortete es zuletzt, ist es ausgebaut."""
     vorher = {"struktur": ["60", "60/0/14", "61", "61/0/25"]}
@@ -193,7 +282,7 @@ async def test_ein_schweigendes_modul_behaelt_beim_einlesen_seine_datenpunkte(an
 
 
 def _koordinator(stumm: set[str], **daten):
-    client = SimpleNamespace(modul_stumm=lambda oid: oid.split("/")[2] in stumm)
+    client = SimpleNamespace(wert_ungueltig=lambda oid: oid.split("/")[2] in stumm)
     return SimpleNamespace(client=client, data=daten, last_update_success=True)
 
 

@@ -2545,6 +2545,21 @@ async def test_die_offene_ruecknahme_wartet_auf_die_vorgabe(szenario, freezer):
     assert (sz.laufzeit.ruecknahme_offen, sz.geschrieben) == (False, [ENDE])
 
 
+async def test_nach_der_stille_des_moduls_zaehlt_was_es_frueher_meldete(szenario, freezer):
+    """Seine Werte sind dann leer; fehlt die Vorgabe im Nachlesen, ist es trotzdem unvollständig."""
+    sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
+    dauer, wahl = f"{PREFIX}/2/10/0", f"{PREFIX}/3/50/0"
+    sz.coordinator.client.gemeldeter_wert = lambda oid: "90" if oid == dauer else None
+    for oid in list(sz.oids):
+        sz.oids[oid] = None
+
+    async def nur_betriebswahl(oids):
+        return {wahl: "1"}
+
+    sz.coordinator.werte_nachlesen = nur_betriebswahl
+    assert await sz.laufzeit._frisch_gelesen() is False
+
+
 async def test_nach_dem_neustart_gilt_die_vorgabe_mit_behaglichkeit_als_eigene(szenario, freezer):
     sz = await _pause_mit_behaglichkeit(szenario, freezer, True)
     await sz.laufzeit.auswerten()

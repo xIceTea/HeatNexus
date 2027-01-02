@@ -669,6 +669,7 @@ class AbrufMixin:
                 continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
+            self._veraltet.discard(oid)
             self.gelesen[oid] = jetzt
             if verloren and oid not in self._abgemeldet:
                 self._rest.add(oid)
@@ -689,8 +690,17 @@ class AbrufMixin:
         return self._stille.offen(self._weg(oid))
 
     def modul_stumm(self, oid: str) -> bool:
-        """Ob das Modul dieser Adresse nicht mehr antwortet; ihr letzter Wert gilt dann nicht mehr."""
+        """Ob das Modul dieser Adresse nicht mehr antwortet."""
         return self._stille.stumm(self._weg(oid))
+
+    def wert_ungueltig(self, oid: str) -> bool:
+        """Ob der letzte Wert nicht mehr gilt: Das Modul schweigt, oder er stammt aus der Zeit davor.
+
+        Was die Steuerung selbst aus dem Störspeicher liefert, hängt nicht am Modul.
+        """
+        if oid in self._aus_stoerspeicher:
+            return False
+        return oid in self._veraltet or self.modul_stumm(oid)
 
     @property
     def stumme_module(self) -> dict[str, str]:
@@ -704,6 +714,23 @@ class AbrufMixin:
             )
             namen[knoten] = ", ".join(dict.fromkeys(t for t in teile if t)) or knoten
         return namen
+
+    def _gegenproben(self, faellig: set[str]) -> set[str]:
+        """Je Modul, das noch nicht als stumm gilt, aber zuletzt nicht antwortete, eine weitere Adresse.
+
+        Scheitert immer nur dieselbe Adresse, hielte das sonst das ganze Modul für stumm.
+        """
+        weitere: dict[Weg, list[str]] = {}
+        for oid in sorted(self.abrufplan - faellig):
+            weg = self._weg(oid)
+            if self._stille.offen(weg) and not self._stille.stumm(weg):
+                weitere.setdefault(weg, []).append(oid)
+        return {
+            self._stille.probe(
+                weg, [o for o in adressen if self._letzte_werte.get(o) is not None] or adressen
+            )
+            for weg, adressen in weitere.items()
+        }
 
     def _stumme_zurueckstellen(self, faellig: set[str]) -> set[str]:
         """Ein stummes Modul mit einer Adresse je Durchlauf fragen; die übrigen folgen nach seiner Antwort."""
@@ -722,14 +749,21 @@ class AbrufMixin:
 
     def _stille_zaehlen(self) -> None:
         """Nach einem Durchlauf festhalten, von welchen Modulen keine Lesung gelang."""
-        self._stille.durchlauf(self._weg(oid) for oid in self._ohne_antwort)
-        self._stille.nur_diese({self._weg(oid) for oid in self.abrufplan})
+        plan = self.abrufplan
+        self._stille.nur_diese({self._weg(oid) for oid in plan})
+        self._stille.durchlauf(self._weg(oid) for oid in self._erfolglos)
+        self._veraltet &= plan
+        if self._stille.stumme_knoten():
+            self._veraltet |= {
+                oid for oid in plan & set(self._letzte_werte) if self.modul_stumm(oid)
+            }
+        self._rest |= self._veraltet - self._abgemeldet
 
     def _ohne_stumme(self, werte: dict[str, str | None]) -> dict[str, str | None]:
-        """Die Werte stummer Module sind leer; der gelesene Bestand bleibt für ihre Rückkehr stehen."""
-        if not self._stille.stumme_knoten():
+        """Die Werte stummer Module sind leer, bis sie neu gelesen sind; der Bestand bleibt stehen."""
+        if not self._veraltet and not self._stille.stumme_knoten():
             return werte
-        return {oid: None if self.modul_stumm(oid) else wert for oid, wert in werte.items()}
+        return {oid: None if self.wert_ungueltig(oid) else wert for oid, wert in werte.items()}
 
     def _rueckschritt_abwarten(self, oid: str, wert: str | None) -> bool:
         """Ob ein Zähler rückwärts läuft und die nächste Lesung das erst bestätigen muss.
@@ -1216,6 +1250,7 @@ class AbrufMixin:
         # ältesten, und ohne Vorrang käme er bei knapper Zeit nie an die Reihe.
         # Was eben nicht antwortete, wartet einmal hinten: Es hielte die übrigen sonst jedes Mal auf.
         hinten, self._ohne_antwort = self._ohne_antwort, set()
+        self._erfolglos = set()
         reihenfolge = sorted(faellig, key=lambda oid: (oid in hinten, oid not in self._rest, oid))
         self._rest |= faellig - self._abgemeldet
         self._ungelesen = len(reihenfolge)
@@ -1242,6 +1277,9 @@ class AbrufMixin:
             offen = set(block) - {oid for oid, _wert in ergebnisse}
             abgelehnt = {oid for oid, wert in ergebnisse if self._abgelehnt(oid, wert)}
             self._ohne_antwort |= offen | misslungen | abgelehnt
+            # Nur die ersten offenen waren unterwegs, die übrigen standen noch in der Warteschlange.
+            unterwegs = [oid for oid in block if oid in offen][:POLL_CONCURRENCY]
+            self._erfolglos |= misslungen | abgelehnt | set(unterwegs)
             if not anzahl:
                 raise TimeoutError
             if offen:
@@ -1445,9 +1483,10 @@ class AbrufMixin:
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
         # fällig – unabhängig von ihrer Poll-Klasse.
-        faellig = self._stumme_zurueckstellen(faellig)
+        faellig = self._stumme_zurueckstellen(faellig | self._gegenproben(faellig))
+        nebenher = self._rest_seit(rest_vorher)
         misslungen, anzahl = await self._lese_faellige(faellig, ende)
-        self._ausfall_pruefen(misslungen, anzahl, rest_vorher)
+        self._ausfall_pruefen(misslungen, anzahl, rest_vorher, nebenher)
         self._stille_zaehlen()
         # Erst jetzt gebildet: Eine Störung kann während des Lesens zurückgesetzt worden sein.
         meldungen = dict(self._letzte_meldungen) if self.meldungen_gelesen else {}
@@ -1466,7 +1505,7 @@ class AbrufMixin:
         self.poll_seconds += time.monotonic() - poll_begonnen
         status = self.meldungen_ergaenzen(status, stoerspeicher)
         alarmcodes = self._alarmcodes(stoerspeicher)
-        werte = self._ohne_stumme({**self._letzte_werte, **self._object_texts, **alarmcodes})
+        werte = self._ohne_stumme({**self._letzte_werte, **self._object_texts}) | alarmcodes
         return {
             "devices": self.geraeteliste,
             "oids": self.ueberlagern(werte),
@@ -1512,32 +1551,51 @@ class AbrufMixin:
         """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""
         return self.request_count, self.request_errors + sum(self.fehlantworten.values())
 
+    def _rest_seit(self, vorher: tuple[int, int]) -> tuple[int, int]:
+        """REST-Anfragen und Fehlschläge seit dem Stand `vorher`."""
+        anfragen, fehler = self._rest_zaehler()
+        return anfragen - vorher[0], fehler - vorher[1]
+
+    def _andere_module_antworten(self, misslungen: set[str]) -> bool:
+        """Ob der Plan ein Modul führt, das in diesem Durchlauf nicht gefragt war und zuletzt antwortete."""
+        gefragt = {self._weg(oid) for oid in misslungen}
+        return any(
+            weg not in gefragt and not self._stille.offen(weg)
+            for weg in {self._weg(oid) for oid in self.abrufplan}
+        )
+
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Ohne eine einzige REST-Antwort ist der Durchlauf gescheitert, auch wenn Modbus Werte liefert.
 
         Meldungen, Störspeicher und Werte ohne Register stünden sonst unbemerkt still.
         """
-        anfragen, fehler = (n - v for n, v in zip(self._rest_zaehler(), vorher, strict=True))
+        anfragen, fehler = self._rest_seit(vorher)
         # Ein Einlesen dazwischen setzt die Zähler zurück; dann sagt die Differenz nichts.
         if anfragen > 0 and fehler >= anfragen:
             raise mit_text(CannotConnect, "werte_nicht_lesbar", anlage=self.host)
 
     def _ausfall_pruefen(
-        self, misslungen: set[str], gelesen: int, rest_vorher: tuple[int, int]
+        self,
+        misslungen: set[str],
+        gelesen: int,
+        rest_vorher: tuple[int, int],
+        nebenher: tuple[int, int],
     ) -> None:
         """Scheitert jede Lesung, ist der Durchlauf gescheitert; ein Teilausfall meldet sich einmal.
 
         Den Totalausfall behandelt der Coordinator: Abstand, Reparatureintrag, Verfügbarkeit.
-        Waren nur stumme Module gefragt, entscheiden die übrigen Anfragen des Durchlaufs.
+        `nebenher` zählt die Anfragen vor den Werten: Antwortet die Steuerung darauf und war nur ein
+        Teil der Module gefragt, schweigen diese Module und nicht die Anlage.
         """
-        if gelesen and len(misslungen) == gelesen:
-            if not all(map(self.modul_stumm, misslungen)):
-                raise self._letzter_lesefehler or mit_text(
-                    CannotConnect, "werte_nicht_lesbar", anlage=self.host
-                )
-            anfragen, fehler = rest_vorher
-            rest_vorher = (anfragen + gelesen, fehler + gelesen)
-        self._rest_ausfall_pruefen(rest_vorher)
+        anfragen, fehler = nebenher
+        nur_stumme = bool(misslungen) and all(map(self.modul_stumm, misslungen))
+        alles = bool(gelesen) and len(misslungen) == gelesen and not nur_stumme
+        if alles and (anfragen <= fehler or not self._andere_module_antworten(misslungen)):
+            raise self._letzter_lesefehler or mit_text(
+                CannotConnect, "werte_nicht_lesbar", anlage=self.host
+            )
+        if anfragen or not nur_stumme:
+            self._rest_ausfall_pruefen(rest_vorher)
         if not misslungen:
             self._teilausfall_gemeldet = False
             return

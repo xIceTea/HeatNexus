@@ -40,8 +40,13 @@ class Modulstille:
             self._still[weg] = (seit, laeufe + 1)
 
     def nur_diese(self, wege: set[Weg]) -> None:
-        """Vergessen, was der Abrufplan nicht mehr liest."""
-        self._still = {weg: stand for weg, stand in self._still.items() if weg in wege}
+        """Vergessen, was der Abrufplan nicht mehr liest; wechselt nur der Leseweg, zieht der Stand mit um."""
+        still = {weg: stand for weg, stand in self._still.items() if weg in wege}
+        for (knoten, modbus), stand in self._still.items():
+            neu = (knoten, not modbus)
+            if (knoten, modbus) not in wege and neu in wege - self._beantwortet:
+                still.setdefault(neu, stand)
+        self._still = still
 
     def offen(self, weg: Weg) -> bool:
         """Ob seit der letzten Antwort eine Lesung scheiterte; stumm ist das Modul damit noch nicht."""
@@ -63,5 +68,5 @@ class Modulstille:
         return {knoten for knoten, _ in self._still}
 
     def probe(self, weg: Weg, adressen: list[str]) -> str:
-        """Die eine Adresse, mit der ein stummes Modul je Durchlauf gefragt wird, reihum gewählt."""
+        """Eine Adresse, mit der ein schweigendes Modul je Durchlauf gefragt wird, reihum gewählt."""
         return adressen[self._still[weg][1] % len(adressen)]

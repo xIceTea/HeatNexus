@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Awaitable, Callable, Coroutine
+from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 import logging
@@ -1343,18 +1343,25 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         except TimeoutError:
             return False
 
+    def _je_gemeldet(self, oid: str, werte: Mapping[str, Any]) -> bool:
+        """Ob die Anlage für die Adresse schon einen Wert gemeldet hat."""
+        return (
+            werte.get(oid) is not None or self.coordinator.client.gemeldeter_wert(oid) is not None
+        )
+
     async def _frisch_gelesen(self) -> bool:
         """Ob die Steuerung in kurzer Zeit alles beantwortet hat, was einen Handeingriff zeigt."""
         adressen = [f"{self.prefix}{adresse}" for adresse in GEPRUEFT]
         vorher = dict((self.coordinator.data or {}).get("oids") or {})
+        # Nach einer Stille des Moduls sind die Werte leer; was es früher meldete, muss trotzdem wieder kommen.
+        gemeldet = {oid for oid in adressen if self._je_gemeldet(oid, vorher)}
         try:
             async with asyncio.timeout(NACHLESEN_S):
                 gelesen = await self.coordinator.werte_nachlesen(adressen) or {}
         except TimeoutError:
             return False
         # `2/9` Betriebsart meldet nicht jede Steuerung; was der Abruf nie brachte, fehlt nicht.
-        noetig = {oid for oid in adressen if vorher.get(oid) is not None}
-        noetig.add(f"{self.prefix}{OID_BETRIEBSWAHL}")
+        noetig = gemeldet | {f"{self.prefix}{OID_BETRIEBSWAHL}"}
         if all(gelesen.get(oid) is not None for oid in noetig):
             self._abgerufen = dt_util.now()
             return True
@@ -1817,7 +1824,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Ob der letzte Abruf der Steuerung gescheitert ist oder das Modul des Heizkreises schweigt."""
         if not getattr(self.coordinator, "last_update_success", True):
             return True
-        return modul_stumm(self.coordinator, f"{self.prefix}{OID_TEMPERATUR}")
+        adressen = (OID_TEMPERATUR, OID_BETRIEBSWAHL, OID_DAUER)
+        return modul_stumm(self.coordinator, *(f"{self.prefix}{oid}" for oid in adressen))
 
     def _aussen_alt(self) -> bool:
         """Ob die Außentemperatur von der Steuerung kommt und diese schweigt."""
