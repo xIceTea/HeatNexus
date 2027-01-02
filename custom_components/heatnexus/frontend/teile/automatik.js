@@ -323,7 +323,7 @@ export const AutomatikMixin = (Basis) =>
       this._automatikUhrStellen();
       const lesend = (a) => Boolean(a && a.nur_lesend);
       if (lesend(anlage)) {
-        const satz = "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge liest HeatNexus nur.";
+        const satz = "Die Automatik ändert Einstellungen der Heizung. Über die LON-Bridge ist das nicht möglich.";
         return [{ id: "automatik", titel: "Automatik", knoten: this._hinweisKnoten(this._t(satz)), voll: true }];
       }
       const daten = this._automatik;

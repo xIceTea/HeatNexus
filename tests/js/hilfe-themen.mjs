@@ -154,6 +154,8 @@ const befund = {};
 {
   const lesbar = anlage("Kessel", "l", { nur_lesend: true });
   befund.nurLesend = themen(bauen([lesbar]));
+  const korrektur = bauen([anlage("Kessel", "l", { nur_lesend: true, korrektur_stellbar: true, steuerung: { heizkreise: [{ ...kreis("l1", "climate.a"), dauerhaft: "number.k" }] } })]);
+  befund.korrektur = { themen: themen(korrektur), wahl: oeffnen(korrektur, "Raumtemperatur") };
   const beide = bauen([lesbar, anlage("Haus", "a")]);
   oeffnen(beide, "Raumtemperatur");
   waehlen(beide, "Vorübergehend ändern");

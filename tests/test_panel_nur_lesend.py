@@ -41,6 +41,16 @@ def test_die_steuerung_zeigt_werte_statt_regler(ansicht):
         assert wert in lesend["text"]
 
 
+def test_mit_eingeschaltetem_schreiben_laesst_sich_nur_die_korrektur_stellen(ansicht):
+    lesend, korrektur = ansicht["steuerung"]["lesend"], ansicht["korrektur"]
+    assert lesend["eingaben"] == [] and korrektur["eingaben"] == ["Behaglichkeitskorrektur"]
+    # Das Zahlenfeld mit seinen beiden Tasten, sonst nichts.
+    assert korrektur["bedienung"] == 3
+    assert korrektur["ids"] == lesend["ids"]
+    assert "nur die Behaglichkeitskorrektur verstellen" in korrektur["text"]
+    assert "BetriebswahlAbsenkbetrieb" in korrektur["text"] and "Abweichung5" in korrektur["text"]
+
+
 def test_die_zeile_steht_immer_oben_und_laesst_sich_nicht_verschieben(ansicht):
     assert "nur-lesend" in ansicht["oben"]["klasse"] and ansicht["oben"]["griffe"] == 0
 
@@ -56,7 +66,7 @@ def test_zeitprogramme_lassen_sich_nur_ansehen_und_benennen(ansicht):
 
 
 def test_die_automatik_bietet_keine_einrichtung_an(ansicht):
-    assert "liest HeatNexus nur" in ansicht["automatik"]["lesend"]["text"]
+    assert "ist das nicht möglich" in ansicht["automatik"]["lesend"]["text"]
 
 
 def test_der_ausfall_nennt_ursache_und_naechsten_schritt(ansicht):

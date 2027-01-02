@@ -955,6 +955,7 @@ class HeatNexusPanel extends Grundlage {
     this._hilfe = anlage.hilfe || {};
     // Hinter einer LON-Bridge zeigen die Karten Werte, wo sonst Regler stehen.
     this._nurLesend = anlage.nur_lesend === true;
+    this._korrekturStellbar = anlage.korrektur_stellbar === true;
     const reiter = {
       steuerung: [() => this._steuerung(anlage), "Keine bedienbaren Werte gefunden."],
       automatik: [() => this._automatikReiter(anlage), "Keine Heizkreise gefunden."],

@@ -23,7 +23,7 @@ const THEMEN = [
     worte: t("wärmer, kälter, zu warm, zu kalt, heiß, Raum, Heizkörper, Fußbodenheizung"),
     eintraege: [
       { titel: t("Vorübergehend ändern"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "voruebergehend", (kreis) => kreis.entity) },
-      { titel: t("Dauerhaft anpassen"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "dauerhaft", (kreis) => kreis.dauerhaft) },
+      { titel: t("Dauerhaft anpassen"), stellt: true, korrektur: true, ziele: (sicht, anlage) => sicht._hilfeKreise(anlage, "dauerhaft", (kreis) => kreis.dauerhaft) },
       { titel: t("Zeitprogramm bearbeiten"), stellt: true, ziele: (sicht, anlage) => sicht._hilfeProgramme(anlage, "heizen") },
     ],
   },
@@ -112,7 +112,7 @@ export const HilfethemenMixin = (Basis) =>
         const text = anlagen.flatMap((anlage) => anlage.hilfe_liste || []).find((erklaerung) => erklaerung.titel === titel);
         return text ? { ...fertig, erklaerung: text } : null;
       }
-      const moeglich = eintrag.stellt ? anlagen.filter((anlage) => !anlage.nur_lesend) : anlagen;
+      const moeglich = eintrag.stellt ? anlagen.filter((anlage) => !anlage.nur_lesend || (eintrag.korrektur && anlage.korrektur_stellbar)) : anlagen;
       const ziele = moeglich.flatMap((anlage) => this._hilfeAusSicht(anlage, () => eintrag.ziele(this, anlage)).map((ziel) => ({ ...ziel, anlage })));
       return ziele.length ? { ...fertig, ziele } : null;
     }
