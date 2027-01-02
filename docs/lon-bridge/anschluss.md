@@ -22,10 +22,6 @@ sprache: de
   eigene Verantwortung.
 - **Nur im Heimnetz:** Die Bridge überträgt unverschlüsselt. Gib sie nicht im Router nach außen frei.
 
-## Vor dem Anschließen
-
-- Lege den Anschlussplan des Kessels, das [Netzteil](bridge#esp32-board) und Name und Passwort der Bridge bereit.
-
 ## Klemmen
 
 {% include lon_klemme.html %}
@@ -47,14 +43,18 @@ sie nicht.
   zeigt für LON nur Stecker und keine freie Klemme.
 - **ModA und ModB:** Diese Klemmen führen Modbus. Dort wird die Bridge nicht angeschlossen, auch wenn der Block gleich
   heißt.
-- **Widerstand mit 120 Ω:** Zwischen LON A und LON B sitzt oft einer ab Werk. Er bleibt für die Bridge drin. Ist keiner
-  vorhanden, kommt auch keiner dazu.
-  - Der Widerstand schließt das Ende des LON-Busses ab. In den Montageanleitungen kommt er heraus, wenn eine Regelung
-    angeschlossen wird, denn dann liegt das Ende an deren Modul. Mit der kurzen Leitung der Bridge bleibt es am Kessel.
+- **Widerstand mit 120 Ω:** Ab Werk sitzt oft einer zwischen LON A und LON B. Lass ihn eingebaut, wenn du die Bridge
+  anschließt. Fehlt er, rüste keinen nach.
+  - Er schließt das Ende des LON-Busses ab. Kommt eine Regelung dazu, liegt das Ende an ihrem Modul, und der Widerstand am
+    Kessel wird laut Montageanleitung entfernt. Die kurze Leitung der Bridge verlegt das Ende nicht.
   - Das ist aus den Montageanleitungen abgeleitet und noch an keinem Kessel erprobt.
+- **Belegte Klemmen:** Eine Klemme, in der schon eine Ader oder der Widerstand steckt, muss für zwei Leiter zugelassen sein.
+  In den Montageanleitungen steht das nicht, es ergibt sich aus dem Datenblatt der Klemme.
 
 ## Anschließen
 {: #anschliessen}
+
+Lege den Anschlussplan des Kessels, das [Netzteil](bridge#esp32-board) und Name und Passwort der Bridge bereit.
 
 1. Den Kessel nach seiner Bedienungsanleitung außer Betrieb nehmen und warten, bis das Feuer aus ist.
    - **PuroWIN:** „Serviceausbrand“ auswählen. Das dauert bis zu einer Stunde.
@@ -68,12 +68,12 @@ sie nicht.
    außen, die Bridge nicht anschließen.
 4. Die drei Adern nach dem Aufdruck verbinden: GND an GND, A an LON A oder LON+, B an LON B oder LON−. Passt der Aufdruck
    nicht zum Anschlussplan, nicht anschließen. An 12 V kommt keine Ader der Bridge. Vorhandene Adern und der Widerstand
-   bleiben, wo sie sind. Die Bridge kommt nur dazu, wenn die Klemme für zwei Adern zugelassen ist.
+   bleiben, wo sie sind.
 5. Die Leitung getrennt von 230 V führen, an der Durchführung vor scharfen Kanten schützen und an beiden Enden gegen Zug
    sichern.
 6. Die Verkleidung des Kessels schließen.
-7. Die Bridge aus ihrem eigenen USB-Netzteil versorgen, nicht aus den 12 V des Busses und nicht über Computer, Router oder
-   USB-Hub.
+7. Das LON-Kabel an der Bridge einstecken, danach ihr eigenes USB-Netzteil. Die 12 V des Busses, Computer, Router und USB-Hub
+   eignen sich nicht als Stromquelle.
 8. Die Heizung einschalten und nachsehen, ob sie ohne Störung startet.
 9. Auf der [Seite der Bridge](#sender-einschalten) nachsehen, ob unter „Heizung“ „LON-Bus erkannt“ steht.
 
@@ -83,8 +83,8 @@ sie nicht.
    Passwort an.
 2. Warte, bis unter „Heizung“ „LON-Bus erkannt“ steht. Läuft die Heizung dabei ohne Störung, klicke auf „Sender
    einschalten“. Beim ersten Mal hört die Bridge noch zehn Minuten mit und sendet erst danach.
-3. Die Restzeit steht unter „Sender“, und die Seite darfst du zwischendurch schließen. Ist sie danach offen, sucht sie nach
-   Geräten. Fertig ist es, wenn „Heizung“ abgehakt ist und dein Kessel daneben steht. Sieh danach am Kessel nach, ob er ohne Störung läuft.
+3. Die Restzeit steht unter „Sender“. So lange kannst du die Seite schließen. Öffne sie danach wieder, dann sucht sie nach
+   Geräten. Sobald „Heizung“ abgehakt ist und dein Kessel daneben steht, sieh am Kessel nach, ob er ohne Störung läuft.
 
 {% include bild.html name="lon-seite" breite=420 hoehe=567 alt="Seite der Bridge: LON-Bus erkannt, darunter die Taste „Sender einschalten“" %}
 

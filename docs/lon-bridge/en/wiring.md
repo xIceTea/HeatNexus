@@ -22,10 +22,6 @@ sprache: en
   risk.
 - **Home network only:** the bridge transmits without encryption. Do not make it reachable from the internet.
 
-## Before wiring
-
-- Have the wiring diagram of the boiler, the [power supply](bridge#esp32-board) and the name and password of the bridge ready.
-
 ## Terminals
 
 {% include lon_klemme.html %}
@@ -47,14 +43,18 @@ German, and have not been tried out.
   only shows connectors for LON and no free terminal.
 - **ModA and ModB:** these terminals carry Modbus. Do not connect the bridge there, even if the block has the same
   name.
-- **120 Ω resistor:** there is often one between LON A and LON B from the factory. It stays in place for the bridge. If there
-  is none, do not add one.
-  - The resistor terminates the end of the LON bus. The installation manuals have it removed when a controller is connected,
-    because the end is then at the controller module. With the short cable of the bridge, it stays at the boiler.
+- **120 Ω resistor:** there is often one between LON A and LON B from the factory. Leave it in place when you connect the
+  bridge. If there is none, do not add one.
+  - It terminates the end of the LON bus. When a controller is added, the end is at its module, and the installation manual
+    has the resistor at the boiler removed. The short cable of the bridge does not move the end.
   - This is derived from the installation manuals and has not been tried on a boiler yet.
+- **Terminals in use:** a terminal that already holds a wire or the resistor must be approved for two conductors. The
+  installation manuals do not say whether it is, the data sheet of the terminal does.
 
 ## Connect the bridge
 {: #connect}
+
+Have the wiring diagram of the boiler, the [power supply](bridge#esp32-board) and the name and password of the bridge ready.
 
 1. Take the boiler out of operation as described in its operating manual and wait until the fire is out.
    - **PuroWIN:** select the service burnout (“Serviceausbrand”). This takes up to an hour.
@@ -67,12 +67,12 @@ German, and have not been tried out.
    reach the outside, do not connect the bridge.
 4. Connect the three wires according to the labels: GND to GND, A to LON A or LON+, B to LON B or LON−. If the labels do not
    match the wiring diagram, do not connect the bridge. No wire of the bridge goes to 12 V. Existing wires and the
-   resistor stay where they are. Only add the bridge if the terminal is approved for two wires.
+   resistor stay where they are.
 5. Keep the cable away from 230 V wiring, protect it from sharp edges where it leaves the boiler and secure both ends
    against pulling.
 6. Close the casing of the boiler.
-7. Power the bridge from its own USB power supply, not from the 12 V of the bus and not through a computer, router or USB
-   hub.
+7. Plug the LON cable into the bridge, then its own USB power supply. Do not power it from the 12 V of the bus, a computer, a
+   router or a USB hub.
 8. Turn the heating system on and check that it starts without a fault.
 9. On the [bridge page](#turn-the-transmitter-on), check that “LON bus detected” is shown under “Heating system”.
 
@@ -82,8 +82,9 @@ German, and have not been tried out.
    with its password.
 2. Wait until “LON bus detected” appears under “Heating system”. If the heating system is running without a fault, click
    “Turn on transmitter”. The first time, the bridge listens for another ten minutes and only transmits after that.
-3. The remaining time is shown under “Transmitter”, and you can close the page in the meantime. Once you open it again, it
-   searches for devices. It is done when “Heating system” is ticked off and your boiler is shown next to it. Then check at the boiler that it runs without a fault.
+3. The remaining time is shown under “Transmitter”. You can close the page until then. Open it again afterwards, and it
+   searches for devices. Once “Heating system” is ticked off and your boiler is shown next to it, check at the boiler that it
+   runs without a fault.
 
 {% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=567 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 

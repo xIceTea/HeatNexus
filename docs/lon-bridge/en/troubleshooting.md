@@ -8,8 +8,7 @@ sprache: en
 
 # Troubleshooting
 
-> **Does the heating system report a fault?** Unplug the power supply of the bridge. If an M5Stack Core2 keeps running on
-> its battery, hold its left button until it turns off. If the fault remains, unplug its LON cable as well. Do not cut the
+> **Does the heating system report a fault?** Unplug the power supply of the bridge and then its LON cable. Do not cut the
 > power of the boiler while it is burning.
 
 ## Installation and Wi-Fi
@@ -18,7 +17,7 @@ sprache: en
 |---|---|
 | “Not reachable” after it had shown “Transmission error” | Leave the bridge unplugged until the wiring has been checked. |
 | HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. After a change of router it often has a new address, see [Change the Wi-Fi](settings#change-the-wi-fi). |
-| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If neither helps, [replace the bridge](settings#back-up-and-replace-the-bridge). |
+| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If it stays missing, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The window stops at “Connecting” | Close the window, plug the USB cable in again and start over. |
 | The installation stops at “Preparing installation” | Start again and press the BOOT button on the board only when you click “Install”. Release it once the installation continues. Otherwise, holding BOOT for ten seconds deletes the settings of a bridge that is already running. |
@@ -42,7 +41,7 @@ For work on the terminals, see the notes on [safety](wiring#safety).
 | “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then check the wiring of A, B and ground. If it is correct, [ask](#ask). |
 | “Reception error” | The bridge only receives unreadable data. Check the wiring of A, B and ground. If it is correct, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
-| “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the LON cable of one of them. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
+| “Duplicate bus address” | Another device on the LON bus uses the same address. If two bridges are connected, unplug the LON cable of one of them. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If you only have one, leave the transmitter off and [ask](#ask). Devices of the heating system stay connected. |
 | “Transmission error” | Unplug the power supply of the bridge, then check the wiring and the module. After that, turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
 | “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, check the wiring of the transmitter. If that does not help, [ask](#ask). |
@@ -58,11 +57,11 @@ shows. Attach the file from “Download diagnostics” on the bridge page. It co
 
 | What you see | What helps |
 |---|---|
-| The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. Otherwise add it manually. |
+| The bridge is missing among the discovered devices | HeatNexus must be installed, and the bridge and Home Assistant must be in the same network. You can also [add it manually](home-assistant#the-bridge-does-not-appear). |
 | The password is rejected | This is the bridge password, not your Wi-Fi password. After a change the new one applies, after restoring a backup with passwords the old one. |
 | You have forgotten the bridge password | The bridge shows it again via USB, see [Forgotten password](firmware-and-wi-fi#forgotten-password). |
 | “Reconfigure” or a new password is not accepted | HeatNexus searches for the devices on the bus at this point. The transmitter must be turned on and have finished listening. |
-| “HeatNexus is not connected” | Is Home Assistant running, and does HeatNexus have the current bridge password? |
+| “HeatNexus is not connected” | Check that Home Assistant is running and that HeatNexus has the current bridge password. |
 {: .faelle}
 
 ## LED on the board

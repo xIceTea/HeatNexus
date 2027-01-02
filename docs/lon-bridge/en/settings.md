@@ -81,16 +81,19 @@ minutes at the latest.
 {: #reset}
 
 “Reset” on the bridge page deletes all settings, including Wi-Fi and password. The page then shows the new password
-once. Write it down immediately, set the bridge up again with it and select the board. The transmitter is then off.
+once. Write it down immediately. The bridge opens its [own Wi-Fi](firmware-and-wi-fi#wi-fi-without-usb), which you use to set it
+up again. Then select the board. The transmitter is off.
 Turn it on [as you did the first time](wiring#turn-the-transmitter-on), then enter the new password in HeatNexus.
 
 If you can no longer open the page, use the BOOT button on the ESP32 board: hold it for ten seconds once the board has been
-selected. The new password is then only shown via USB in the installation window. Unplug the LON cable first.
+selected. Only the installation window then shows the new password, see [Forgotten
+password](firmware-and-wi-fi#forgotten-password).
 
 ## Remove the bridge
 {: #remove-the-bridge}
 
 1. Turn the transmitter off on the bridge page and unplug its power supply.
-2. Unplug the LON cable. For the wires at the terminals, the same applies as for [wiring](wiring#safety).
+2. Unplug the LON cable. If you also want to remove the wires from the terminals, take the boiler out of
+   operation first and disconnect every supply, see [Connect the bridge](wiring#connect), steps 1 and 2.
 3. In Home Assistant, remove the bridge from HeatNexus under *Configure → Remove controller*. If it is the only
    controller, delete the HeatNexus entry. Its devices and entities disappear with it.

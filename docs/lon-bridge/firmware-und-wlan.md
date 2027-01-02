@@ -8,7 +8,7 @@ sprache: de
 
 # Firmware und WLAN
 
-Ist das LON-Kabel schon am Kessel, zieh es von der Bridge ab, bevor du sie an einen Computer anschließt. Die Fenster der Installation erscheinen auf Englisch.
+Hängt die Bridge schon am Kessel, zieh zuerst ihr Netzteil und dann das LON-Kabel ab. Die Fenster der Installation erscheinen auf Englisch.
 
 {% include lon_installer.html %}
 

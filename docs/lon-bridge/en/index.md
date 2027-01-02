@@ -42,7 +42,7 @@ BioWIN 2 and FireWIN so far.
 Each of these points can end the project:
 
 - The modification can void the warranty.
-- Is there a free LON terminal, or is the occupied one approved for two wires? On the LogWIN Klassik, the wiring diagram
+- Is there a free LON terminal, or is the [occupied one](wiring#terminals) approved for two conductors? On the LogWIN Klassik, the wiring diagram
   only shows connectors.
 - Does a cable shorter than 30 cm reach from the terminals to the outside of the boiler?
 - Does the LON bus run at 78 kbit/s? The bridge can then only listen and cannot request values. Which boilers are affected is

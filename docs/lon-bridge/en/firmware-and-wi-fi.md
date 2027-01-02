@@ -8,7 +8,7 @@ sprache: en
 
 # Firmware and Wi&#8209;Fi
 
-If the LON cable is already connected to the boiler, unplug it from the bridge before you connect the bridge to a computer.
+If the bridge is already connected to the boiler, unplug its power supply first and then the LON cable.
 
 {% include lon_installer.html %}
 

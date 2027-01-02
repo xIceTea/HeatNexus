@@ -42,7 +42,7 @@ in that case too.
 
 {% include lon_aufbau.html %}
 
-The three wires to the boiler go to A, B and GND of the RS-485 module. Leave their other end free until you [connect it to
+The LON cable goes through the plug to A, B and GND of the RS-485 module. Leave the end at the boiler free until you [connect it to
 the boiler](wiring).
 
 **Measure again after wiring**, with the USB cable unplugged and the wires to the boiler free:

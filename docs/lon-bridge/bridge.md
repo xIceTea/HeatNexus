@@ -42,7 +42,7 @@ ungeeignet.
 
 {% include lon_aufbau.html %}
 
-Die drei Adern zum Kessel kommen an A, B und GND des RS-485-Bausteins. Ihr anderes Ende bleibt bis zum [Anschluss am
+Das LON-Kabel kommt über den Stecker an A, B und GND des RS-485-Bausteins. Das Ende am Kessel bleibt bis zum [Anschluss am
 Kessel](anschluss) frei.
 
 **Miss nach dem Verdrahten noch einmal**, ohne USB-Kabel und mit freien Adern:

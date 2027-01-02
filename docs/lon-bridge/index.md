@@ -43,7 +43,7 @@ eingezeichnet. Er steht in der Montageanleitung. Auf diesen Seiten stehen die
 Jeder dieser Punkte kann das Vorhaben beenden:
 
 - Der Umbau kann die Garantie kosten.
-- Gibt es eine freie LON-Klemme, oder ist die belegte für zwei Adern zugelassen? Beim LogWIN Klassik zeigt der
+- Gibt es eine freie LON-Klemme, oder ist die [belegte](anschluss#klemmen) für zwei Leiter zugelassen? Beim LogWIN Klassik zeigt der
   Anschlussplan nur Stecker.
 - Reicht eine Leitung mit weniger als 30 cm von den Klemmen bis außen an den Kessel?
 - Läuft der LON-Bus mit 78 kbit/s? Dann kann die Bridge nur mithören und keine Werte abfragen. Welche Kessel das betrifft, ist

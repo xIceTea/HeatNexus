@@ -81,16 +81,19 @@ Zurücksetzen sind gesperrt. Stimmt etwas nicht, kehrt die Bridge nach späteste
 {: #zuruecksetzen}
 
 „Zurücksetzen“ auf der Seite der Bridge löscht alle Einstellungen, auch WLAN und Passwort. Danach zeigt die Seite das neue
-Passwort einmal an. Notiere es sofort, richte die Bridge damit neu ein und wähle das Board aus. Der Sender ist dann aus.
+Passwort einmal an. Notiere es sofort. Die Bridge öffnet ihr [eigenes WLAN](firmware-und-wlan#wlan-ohne-usb), darüber richtest du
+sie neu ein. Wähle dann das Board aus. Der Sender ist aus.
 Schalte ihn [wie beim ersten Mal](anschluss#sender-einschalten) ein und gib das neue Passwort danach in HeatNexus ein.
 
-Kommst du nicht mehr auf die Seite, geht es am ESP32-Board mit der Taste BOOT: zehn Sekunden gedrückt halten, sobald das
-Board ausgewählt ist. Das neue Passwort steht dann nur über USB im Fenster der Installation. Zieh vorher das LON-Kabel ab.
+Kommst du nicht mehr auf die Seite, halte am ESP32-Board die Taste BOOT zehn Sekunden gedrückt. Das geht, sobald das Board
+ausgewählt ist. Das neue Passwort zeigt dann nur das Fenster der Installation, siehe [Passwort
+vergessen](firmware-und-wlan#passwort-vergessen).
 
 ## Bridge entfernen
 {: #bridge-entfernen}
 
 1. Schalte auf der Seite der Bridge den Sender aus und ziehe ihr Netzteil.
-2. Zieh das LON-Kabel ab. Für die Adern an den Klemmen gilt dasselbe wie beim [Anschließen](anschluss#sicherheit).
+2. Zieh das LON-Kabel ab. Sollen auch die Adern aus den Klemmen, nimm den Kessel vorher
+   außer Betrieb und schalte alles stromlos, siehe [Anschließen](anschluss#anschliessen), Schritt 1 und 2.
 3. Entferne sie in Home Assistant bei HeatNexus über *Konfigurieren → Steuerung entfernen*. Ist sie die einzige Steuerung,
    lösche den Eintrag von HeatNexus. Ihre Geräte und Entitäten verschwinden dabei.
