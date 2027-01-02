@@ -10,6 +10,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "improv.h"
+#include "netz.h"
 #include "sdkconfig.h"
 #include "wlan.h"
 
@@ -74,7 +75,7 @@ static void netze(void)
 
 static bool probieren(const improv_auftrag *a)
 {
-    bool gueltig = einstellungen_wlan_gueltig(a->ssid, a->passwort);
+    bool gueltig = netz_daten_gueltig(a->ssid, a->passwort);
     if (!gueltig || !wlan_probieren(a->ssid, a->passwort)) {
         melden(IMPROV_FEHLER, gueltig ? IMPROV_ANDERER : IMPROV_KEINE_VERBINDUNG);
         return false;

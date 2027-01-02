@@ -82,6 +82,7 @@ OFFEN void t_netz_adresse(netz *n) { netz_adresse(n); }
 OFFEN void t_netz_ohne(netz *n, uint32_t j) { netz_ohne_adresse(n, j); }
 OFFEN void t_netz_getrennt(netz *n, uint32_t j, int grund) { netz_getrennt(n, j, (netz_grund)grund); }
 OFFEN void t_netz_angemeldet(netz *n) { netz_angemeldet(n); }
+OFFEN bool t_netz_gueltig(const char *ssid, const char *passwort) { return netz_daten_gueltig(ssid, passwort); }
 OFFEN bool t_netz_probieren(netz *n, uint32_t j) { return netz_probieren(n, j); }
 OFFEN int t_netz_probe(netz *n) { return n->probe; }
 OFFEN int t_netz_probe_grund(netz *n) { return n->probe_grund; }
@@ -101,6 +102,7 @@ OFFEN size_t t_improv_ergebnis(uint8_t *aus, uint8_t befehl, const char *const *
 OFFEN int t_board_erkennen(int baustein, bool touch) { return board_erkennen(baustein, touch); }
 OFFEN bool t_board_moeglich(int nr, int baustein) { return board_moeglich((board_nr)nr, baustein); }
 OFFEN int t_board_suchen(const char *kennung) { return board_suchen(kennung); }
+OFFEN bool t_board_sendet_wieder(int nr, bool ein) { return board_sendet_wieder((board_nr)nr, ein); }
 OFFEN const char *t_board_name(int nr)
 {
     const board_profil *b = board_profil_von((board_nr)nr);

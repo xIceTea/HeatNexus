@@ -1,5 +1,20 @@
 #include "netz.h"
 
+#include <ctype.h>
+#include <string.h>
+
+bool netz_daten_gueltig(const char *ssid, const char *passwort)
+{
+    size_t a = ssid ? strlen(ssid) : 0, b = passwort ? strlen(passwort) : 99;
+    /* 64 Zeichen sind kein Passwort mehr, sondern der fertige Schlüssel in Hex. */
+    for (size_t i = 0; b == 64 && i < b; i++) {
+        if (!isxdigit((unsigned char)passwort[i])) {
+            return false;
+        }
+    }
+    return a >= 1 && a <= 32 && (b == 0 || (b >= 8 && b <= 64));
+}
+
 void netz_beginnen(netz *n, uint32_t jetzt, bool eingerichtet)
 {
     *n = (netz){.eingerichtet = eingerichtet, .ohne_seit = jetzt, .versuch = jetzt - NETZ_NEU_SELTEN_MS};
@@ -76,7 +91,14 @@ netz_grund netz_warum(const netz *n)
 static netz_tat probe_faellig(netz *n, uint32_t jetzt)
 {
     switch (n->schritt) {
-    case PROBE_WECHSELT: return jetzt - n->probe_seit >= NETZ_PROBE_AB_MS ? NETZ_WECHSELN : NETZ_NICHTS;
+    case PROBE_WECHSELT:
+        if (jetzt - n->probe_seit >= NETZ_PROBE_MS) {
+            /* Der Treiber nimmt die Daten nicht an. */
+            n->probe_grund = NETZ_ABGELEHNT;
+            n->schritt = PROBE_ZURUECK;
+            return NETZ_ZURUECK;
+        }
+        return jetzt - n->probe_seit >= NETZ_PROBE_AB_MS ? NETZ_WECHSELN : NETZ_NICHTS;
     case PROBE_SICHERT: return NETZ_SICHERN;
     case PROBE_ZURUECK: return NETZ_ZURUECK;
     default: break;

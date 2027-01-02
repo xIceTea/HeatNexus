@@ -22,7 +22,6 @@ bool einstellungen_passwort_gueltig(const char *passwort);
 bool einstellungen_passwort_setzen(const char *passwort);
 
 bool einstellungen_wlan(char ssid[33], char passwort[65]);
-bool einstellungen_wlan_gueltig(const char *ssid, const char *passwort);
 bool einstellungen_wlan_setzen(const char *ssid, const char *passwort);
 sender_stand einstellungen_sender(void);
 bool einstellungen_sender_setzen(sender_stand s);

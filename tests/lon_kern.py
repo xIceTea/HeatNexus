@@ -103,6 +103,7 @@ def kern(quelle: Path = KERN) -> c.CDLL:
         ("t_netz_ohne", None, zeiger, u32),
         ("t_netz_getrennt", None, zeiger, u32, c.c_int),
         ("t_netz_angemeldet", None, zeiger),
+        ("t_netz_gueltig", c.c_bool, text, text),
         ("t_netz_probieren", c.c_bool, zeiger, u32),
         ("t_netz_probe", c.c_int, zeiger),
         ("t_netz_probe_grund", c.c_int, zeiger),
@@ -119,6 +120,7 @@ def kern(quelle: Path = KERN) -> c.CDLL:
         ("t_board_erkennen", c.c_int, c.c_int, c.c_bool),
         ("t_board_moeglich", c.c_bool, c.c_int, c.c_int),
         ("t_board_suchen", c.c_int, text),
+        ("t_board_sendet_wieder", c.c_bool, c.c_int, c.c_bool),
         ("t_board_name", text, c.c_int),
         ("t_leuchte", zeiger),
         ("t_leuchte_takt", c.c_bool, zeiger, u32, c.c_bool, c.c_bool, c.c_bool),
@@ -252,7 +254,7 @@ class Kern:
         self.gesagt: dict[int, list[str]] = {}
         self.getrennt: list[int] = []
         self.ausgang = GESENDET
-        self.echo = True
+        self.echo: bool | str = True  # oder „kaputt“
         self.erlaubt = [
             c.CFUNCTYPE(None, c.c_void_p, c.c_int, c.c_char_p)(self._schreiben),
             c.CFUNCTYPE(None, c.c_void_p, c.c_int)(
@@ -317,7 +319,9 @@ class Kern:
         assert not self.b.t_zu_oft(self.drossel, self.ueberlaeufe * 2**32 + self.zeit), (
             "mehr als zehn Rahmen je Sekunde"
         )
-        if self.echo:
+        if self.echo == "kaputt":
+            self.b.t_unlesbar(self.p, self.zeit, 1, 0, True)
+        elif self.echo:
             self.empfangen(rahmen, eigen=True)
         ergebnis = self.b.t_gesendet(self.p, self.zeit, self.ausgang)
         if ergebnis != KEINS or self.ausgang != GESENDET:

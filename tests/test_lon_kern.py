@@ -460,6 +460,55 @@ def test_ein_unlesbares_echo_ist_auch_eines(k):
     assert k.sender() == FREI
 
 
+def _senden_bis(k, anzahl: int) -> None:
+    """Fragen, bis so viele Rahmen gesendet sind oder der Sender sich sperrt."""
+    while len(k.geraete.rahmen) < anzahl and k.sender() == FREI:
+        k.fragen(KESSEL, LEISTUNG)
+        k.schritt()
+
+
+def test_dauerhaft_beschaedigtes_senden_sperrt(k):
+    """Schneidet die Schaltung jeden Rahmen ab, stören weitere nur noch den Bus."""
+    k.echo = "kaputt"
+    k.geraete.taub = {KESSEL}
+    _senden_bis(k, 50)
+    assert len(k.geraete.rahmen) == 10
+    assert k.sender() == STOERUNG
+
+
+def test_ein_sauberes_echo_beginnt_die_zaehlung_neu(k):
+    k.geraete.taub = {KESSEL}
+    for bis, echo in [(9, "kaputt"), (10, True), (19, "kaputt"), (20, True)]:
+        k.echo = echo
+        _senden_bis(k, bis)
+    assert len(k.geraete.rahmen) == 20
+    assert k.sender() == FREI
+
+
+def test_eine_antwort_zeigt_dass_der_sender_in_ordnung_ist(k):
+    k.echo = "kaputt"
+    for _ in range(15):
+        k.fragen(KESSEL, LEISTUNG)
+        assert k.warten() == ANTWORT
+    assert k.sender() == FREI
+
+
+@pytest.mark.parametrize("echo", [False, "kaputt"])
+def test_nach_einer_sperre_beginnt_die_zaehlung_neu(k, echo):
+    """Sonst sperrte sich der Sender nach dem Einschalten, bevor er einmal gesendet hat."""
+    k.echo = echo
+    k.geraete.taub = {KESSEL}
+    _senden_bis(k, 50)
+    assert k.sender() == STOERUNG
+    k.b.t_schalten(k.p, k.zeit, True)
+    k.empfangen(fremder_rahmen())
+    k.zeit += 600_000
+    assert k.sender() == FREI
+    k.geraete.taub, k.echo = set(), True
+    k.fragen(KESSEL, LEISTUNG)
+    assert k.warten() == ANTWORT
+
+
 def test_ein_veraendertes_echo_zaehlt_als_stoerung(k):
     k.fragen(KESSEL, LEISTUNG)
     vorher = k.b.t_gestoert(k.p)
@@ -1018,6 +1067,40 @@ def test_eine_spaete_meldung_des_alten_wlans_entscheidet_keine_probe():
     assert n.probe()[0] == PROBIERT
 
 
+def test_nimmt_das_wlan_die_daten_nicht_an_gelten_wieder_die_alten():
+    """Sonst bliebe die Bridge ohne Netz, und auch ein neuer Versuch ginge nicht."""
+    n = Netz().verbunden()
+    n.b.t_netz_probieren(n.n, n.zeit)
+    n.gelingt = False
+    assert ZURUECK in n.laufen(31_000)
+    n.gelingt = True
+    assert ZURUECK in n.laufen(1000)
+    assert n.probe() == (GESCHEITERT, ABGELEHNT)
+    assert n.b.t_netz_probieren(n.n, n.zeit)
+
+
+@pytest.mark.parametrize(
+    ("ssid", "passwort", "gut"),
+    [
+        (b"Haus", b"", True),
+        (b"Haus", b"1234567", False),
+        (b"Haus", b"12345678", True),
+        (b"Haus", b"z" * 63, True),
+        (b"Haus", b"z" * 64, False),
+        (b"Haus", b"aF09" * 16, True),
+        (b"Haus", b"0" * 65, False),
+        (b"Haus", None, False),
+        (b"", b"12345678", False),
+        (None, b"12345678", False),
+        (b"n" * 32, b"12345678", True),
+        (b"n" * 33, b"12345678", False),
+    ],
+)
+def test_welche_wlan_daten_probiert_werden(ssid, passwort, gut):
+    """64 Zeichen kennt das WLAN nur als Schlüssel in Hex."""
+    assert kern().t_netz_gueltig(ssid, passwort) == gut
+
+
 def test_ohne_platz_zum_speichern_gilt_die_probe_als_gescheitert():
     n = Netz(eingerichtet=False)
     n.laufen(1000)
@@ -1369,6 +1452,13 @@ def test_nur_ein_sicher_erkanntes_board_gilt_ohne_frage(baustein, touch, erkannt
     b = kern()
     assert b.t_board_erkennen(baustein, touch) == erkannt
     assert {n for n in range(-1, 5) if b.t_board_moeglich(n, baustein)} == moeglich
+
+
+@pytest.mark.parametrize(("board", "wieder"), [(DEVKIT, True), (CORE2, False), (UNBEKANNT, False)])
+def test_ohne_zeitabschaltung_bleibt_der_sender_nach_einem_neustart_aus(board, wieder):
+    """Dort nimmt nichts einen hängenden Sender vom Bus, deshalb schaltet ihn jemand ein."""
+    assert kern().t_board_sendet_wieder(board, True) == wieder
+    assert not kern().t_board_sendet_wieder(board, False)
 
 
 def test_boards_haben_kennung_und_name():

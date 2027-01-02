@@ -92,12 +92,6 @@ bool einstellungen_wlan(char ssid[33], char passwort[65])
     return true;
 }
 
-bool einstellungen_wlan_gueltig(const char *ssid, const char *passwort)
-{
-    size_t a = ssid ? strlen(ssid) : 0, b = passwort ? strlen(passwort) : 99;
-    return a >= 1 && a <= 32 && (b == 0 || (b >= 8 && b <= 64));
-}
-
 bool einstellungen_wlan_setzen(const char *ssid, const char *passwort)
 {
     wlan_daten w = {0};

@@ -14,6 +14,7 @@ enum {
     ECHO_MS = 50,
     ANTWORTEN_RUNDRUF = 15,
     OHNE_ECHO_MAX = 3,
+    KAPUTTE_MAX = 10,
     AUS_VERSUCHE = 3,
     SCHNELLE_MIN = 3,
 };
@@ -68,6 +69,9 @@ void bus_schalten(lon_bus *b, uint32_t jetzt, bool ein)
         b->bewaehrt = b->bewaehrt && !b->belegt && !b->stoerung;
         b->belegt = b->stoerung = b->frei = b->gehoert = false;
         b->schnelle = b->verdacht = 0;
+        b->ohne_echo = b->kaputte = 0;
+        b->echo = true; /* Das letzte Senden vor der Sperre ist schon gezählt. */
+        b->echo_kaputt = false;
         b->hoeren_seit = jetzt;
     }
     b->ein = ein;
@@ -302,15 +306,21 @@ static uint32_t frist(const lon_bus *b)
     }
 }
 
-/* Bleibt das eigene Senden aus, ist der Baustein oder die Verdrahtung defekt, außer er kann es nicht hören. */
+/* Bleibt das eigene Senden aus, ist der Baustein oder die Verdrahtung defekt, außer er kann es nicht hören.
+ * Ein einzelnes beschädigtes Echo ist ein Zusammenstoß; viele in Folge stören nur noch den Bus. */
 static void echo_pruefen(lon_bus *b)
 {
-    if (!b->je_gesendet || b->echo || b->hoert_sich_nicht) {
-        b->ohne_echo = 0;
+    if (!b->je_gesendet || b->hoert_sich_nicht) {
         return;
     }
-    b->zaehler.ohne_echo++;
-    if (++b->ohne_echo >= OHNE_ECHO_MAX) {
+    if (b->echo) {
+        b->ohne_echo = 0;
+        b->kaputte += b->echo_kaputt;
+    } else {
+        b->ohne_echo++;
+        b->zaehler.ohne_echo++;
+    }
+    if (b->ohne_echo >= OHNE_ECHO_MAX || b->kaputte >= KAPUTTE_MAX) {
         b->stoerung = true;
         b->ein = b->frei = false;
     }
@@ -327,7 +337,7 @@ size_t bus_faellig(lon_bus *b, uint32_t jetzt, uint8_t *rahmen)
     if (b->stoerung) {
         return 0;
     }
-    b->echo = false;
+    b->echo = b->echo_kaputt = false;
     memcpy(rahmen, b->rahmen, b->laenge);
     b->stand = UNTERWEGS;
     return b->laenge;
@@ -415,6 +425,7 @@ void bus_unlesbar(lon_bus *b, uint32_t jetzt, lon_befund befund, size_t n, bool 
     b->zaehler.gestoert += befund == LON_KEIN_RAHMEN;
     b->zaehler.andere_rate += befund == LON_ANDERE_RATE;
     b->echo |= eigen;
+    b->echo_kaputt |= eigen;
     if (befund != LON_ANDERE_RATE) {
         return;
     }
@@ -435,6 +446,8 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
         /* Ein verändertes Echo ist ein Zusammenstoß; die Frist führt zur Wiederholung. */
         b->zaehler.gestoert += !gleich;
         b->echo = true;
+        b->echo_kaputt = !gleich;
+        b->kaputte = gleich ? 0 : b->kaputte;
         return LON_KEINS;
     }
     b->zaehler.rahmen++;
@@ -453,6 +466,9 @@ lon_ergebnis bus_empfangen(lon_bus *b, uint32_t jetzt, const uint8_t *r, size_t 
         r[5] != (0x80 | LON_KNOTEN) || r[6] != LON_DOMAIN || r[7] != (ANTWORT | b->lauf)) {
         return LON_KEINS;
     }
+    /* Wer antwortet, hat die Frage verstanden: Der Sender ist in Ordnung. */
+    b->kaputte = 0;
+    b->echo_kaputt = false;
     uint8_t knoten = r[3] & 0x7F;
     const uint8_t *a = r + 8;
     size_t an = n - 10;

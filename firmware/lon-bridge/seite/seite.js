@@ -339,8 +339,7 @@ function startet(meldung=t.startet){neustartBis=Date.now()+60000;melden(meldung)
 
 const boardwaehlen=(b,wechsel)=>versuchen(async()=>{
   if(wechsel&&!await fragen(mit(t.board_frage,{n:b.name}),t.board_wechsel,t.board_taste))return;
-  try{await rufen("/api/board",JSON.stringify({kennung:b.kennung}));if(wechsel)startet();await nachsehen()}
-  catch(f){grund({})(f)}
+  await rufen("/api/board",JSON.stringify({kennung:b.kennung}));if(wechsel)startet();await nachsehen();
 });
 const schalten=an=>versuchen(async()=>{if(an&&zu&&!await fragen(t.sperre_frage,t.sperre_folge,t.sperre_taste))return;await rufen("/api/sender",JSON.stringify({ein:an}));await nachsehen()});
 $("schalter").onclick=e=>schalten(!ein)(e);

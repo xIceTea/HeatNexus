@@ -18,6 +18,12 @@ const board_profil *board_profil_von(board_nr nr)
     return nr > BOARD_UNBEKANNT && nr < BOARD_ENDE ? &PROFILE[nr] : NULL;
 }
 
+bool board_sendet_wieder(board_nr nr, bool ein)
+{
+    const board_profil *board = board_profil_von(nr);
+    return ein && board && board->zeitabschaltung;
+}
+
 board_nr board_suchen(const char *kennung)
 {
     for (board_nr nr = BOARD_UNBEKANNT + 1; kennung && nr < BOARD_ENDE; nr++) {

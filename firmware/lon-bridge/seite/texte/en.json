@@ -28,7 +28,7 @@
   "wlan_sucht": "Searching …",
   "wlan_waehlen": "Select network",
   "wlan_fehlt": "Please select a network.",
-  "wlan_kurz": "The Wi-Fi password must have at least 8 characters.",
+  "wlan_kurz": "The Wi-Fi password must have 8 to 63 characters.",
   "wlan_lang": "The Wi-Fi name is too long.",
   "wlan_gut": "good signal",
   "wlan_mittel": "fair signal",

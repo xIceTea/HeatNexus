@@ -654,6 +654,16 @@ def am_bus(bau: Path, ordner: Path) -> None:
         b.stromausfall()  # gleich nach der Antwort
         stand = b.stand()
         assert (stand["board"], stand["sender"], stand["gekoppelt"]) == ("core2", "aus", True)
+
+        # Ohne Zeitabschaltung sendet das Board nach einem Neustart erst, wenn ihn jemand einschaltet.
+        assert b.rufen("/api/sender", b'{"ein":true}')[0] == 200
+        ende = time.monotonic() + 10
+        while b.stand()["sender"] == "aus":
+            assert time.monotonic() < ende, b.ausgabe()[-2000:]
+            time.sleep(0.5)
+        time.sleep(2)
+        b.stromausfall()
+        assert b.stand()["sender"] == "aus"
     finally:
         b.beenden()
 

@@ -9,6 +9,7 @@
 #include "mbedtls/gcm.h"
 #include "mbedtls/pkcs5.h"
 #include "mbedtls/platform_util.h"
+#include "netz.h"
 #include "vermittlung.h"
 
 #define ART "heatnexus-lon-sicherung"
@@ -97,7 +98,7 @@ static sicherung_befund oeffnen(const char *geheim, const char *passwort, const 
         return SICHERUNG_PASSWORT;
     }
     g->wlan[sizeof(g->wlan) - 1] = g->bridge[sizeof(g->bridge) - 1] = 0;
-    bool gut = einstellungen_passwort_gueltig(g->bridge) && (!ssid || einstellungen_wlan_gueltig(ssid, g->wlan));
+    bool gut = einstellungen_passwort_gueltig(g->bridge) && (!ssid || netz_daten_gueltig(ssid, g->wlan));
     return gut ? SICHERUNG_GUT : SICHERUNG_UNGUELTIG;
 }
 
@@ -109,7 +110,7 @@ sicherung_befund sicherung_einspielen(const cJSON *j, const char *passwort)
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(wlan, "name"));
     if (!art || strcmp(art, ART) != 0 || !cJSON_IsNumber(fassung) || fassung->valueint != FASSUNG ||
         (sender && !cJSON_IsBool(sender)) ||
-        (wlan && !einstellungen_wlan_gueltig(ssid, ""))) {
+        (wlan && !netz_daten_gueltig(ssid, ""))) {
         return SICHERUNG_UNGUELTIG;
     }
     if (geheim) {

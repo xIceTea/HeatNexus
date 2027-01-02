@@ -49,6 +49,9 @@ typedef struct {
     netz_probe probe;            /* Ergebnis der letzten Probe */
 } netz;
 
+/* Ein leeres Passwort steht für ein offenes WLAN. */
+bool netz_daten_gueltig(const char *ssid, const char *passwort);
+
 void netz_beginnen(netz *n, uint32_t jetzt, bool eingerichtet);
 
 /* Neue WLAN-Daten probieren; false, wenn schon eine Probe läuft. */

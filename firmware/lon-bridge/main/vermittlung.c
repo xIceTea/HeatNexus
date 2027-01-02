@@ -37,6 +37,7 @@ typedef struct {
 static QueueHandle_t s_ereignisse;
 static SemaphoreHandle_t s_schutz;
 static lon_protokoll s_p;
+static sender_stand s_gespeichert;
 static vermittlung_stand s_stand;
 static leitung_rahmen s_mitschnitt[MITSCHNITT];
 static size_t s_mitschnitt_n;
@@ -295,18 +296,12 @@ static void senden(void)
 /* true, sobald der Zustand des Senders gespeichert ist. */
 static bool stand_ablegen(void)
 {
-    static sender_stand gespeichert;
-    static bool gelesen;
     static uint32_t versucht, rahmen, gehoert, still;
-    if (!gelesen) {
-        gespeichert = einstellungen_sender();
-        gelesen = true;
-    }
     const lon_bus *b = &s_p.bus;
     uint32_t jetzt = leitung_uhr();
     vermittlung_stand s = {
         .sender = bus_sender(&s_p.bus, jetzt), .zaehler = b->zaehler, .angemeldet = s_p.angemeldet >= 0,
-        .gekoppelt = gespeichert.gekoppelt,
+        .gekoppelt = s_gespeichert.gekoppelt,
         .sucht = s_suchwunsch || bus_sucht(&s_p.bus)};
     /* Ganze Sekunden zählen, sonst begänne die Stille nach 49 Tagen mit der umlaufenden Uhr von vorn. */
     if (b->zaehler.rahmen != rahmen) {
@@ -328,12 +323,12 @@ static bool stand_ablegen(void)
 
     sender_stand neu = {.ein = b->ein, .bewaehrt = b->bewaehrt, .belegt = b->belegt, .stoerung = b->stoerung};
     /* Erst mit freiem Sender ist die Einrichtung fertig. Das Speichern wartet, bis am Bus nichts läuft. */
-    neu.gekoppelt = gespeichert.gekoppelt || (s.angemeldet && s.sender == LON_FREI && bus_ruht(&s_p.bus));
-    if (memcmp(&neu, &gespeichert, sizeof neu) != 0) {
+    neu.gekoppelt = s_gespeichert.gekoppelt || (s.angemeldet && s.sender == LON_FREI && bus_ruht(&s_p.bus));
+    if (memcmp(&neu, &s_gespeichert, sizeof neu) != 0) {
         /* Ob HeatNexus schon gekoppelt war, darf kein Anhalten aufhalten. */
         sender_stand sender = neu;
-        sender.gekoppelt = gespeichert.gekoppelt;
-        bool nebensache = memcmp(&sender, &gespeichert, sizeof sender) == 0;
+        sender.gekoppelt = s_gespeichert.gekoppelt;
+        bool nebensache = memcmp(&sender, &s_gespeichert, sizeof sender) == 0;
         if (versucht && jetzt - versucht < SPEICHERN_MS) {
             return nebensache;
         }
@@ -341,10 +336,10 @@ static bool stand_ablegen(void)
         if (!einstellungen_sender_setzen(neu)) {
             return nebensache;
         }
-        gespeichert = neu;
+        s_gespeichert = neu;
         versucht = 0;
     }
-    if (gespeichert.stoerung) {
+    if (s_gespeichert.stoerung) {
         leitung_absturz_vermerkt();
     }
     return true;
@@ -385,12 +380,12 @@ static void aufgabe(void *ctx)
 void vermittlung_starten(void)
 {
     static const lon_umgebung UMGEBUNG = {.schreiben = server_schreiben, .trennen = server_trennen, .ausweis = ausweis};
-    sender_stand s = einstellungen_sender();
+    sender_stand s = s_gespeichert = einstellungen_sender();
     s_ereignisse = xQueueCreate(EREIGNISSE, sizeof(ereignis));
     s_schutz = xSemaphoreCreateMutex();
     assert(s_ereignisse && s_schutz);
     protokoll_beginnen(&s_p, &UMGEBUNG, esp_app_get_description()->version);
-    /* Auf einem unbekannten Board bleibt der Sender aus, auch wenn er vorher eingeschaltet war. */
-    bus_beginnen(&s_p.bus, leitung_uhr(), s.ein && boardwahl_lesen(), s.bewaehrt, s.belegt, leitung_abgestuerzt() || s.stoerung);
+    bus_beginnen(&s_p.bus, leitung_uhr(), board_sendet_wieder(boardwahl_lesen(), s.ein), s.bewaehrt, s.belegt,
+                 leitung_abgestuerzt() || s.stoerung);
     assert(xTaskCreatePinnedToCore(aufgabe, "vermittlung", 6144, NULL, 8, NULL, 1) == pdPASS);
 }

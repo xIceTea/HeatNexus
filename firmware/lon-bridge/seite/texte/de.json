@@ -28,7 +28,7 @@
   "wlan_sucht": "Suche läuft …",
   "wlan_waehlen": "WLAN auswählen",
   "wlan_fehlt": "Bitte wähle ein WLAN aus.",
-  "wlan_kurz": "Das WLAN-Passwort hat mindestens 8 Zeichen.",
+  "wlan_kurz": "Das WLAN-Passwort hat 8 bis 63 Zeichen.",
   "wlan_lang": "Der WLAN-Name ist zu lang.",
   "wlan_gut": "gutes Signal",
   "wlan_mittel": "mittleres Signal",

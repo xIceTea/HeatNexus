@@ -10,6 +10,7 @@
 #include "einstellungen.h"
 #include "esp_check.h"
 #include "firmware.h"
+#include "netz.h"
 #include "sicherung.h"
 #include "vermittlung.h"
 #include "wlan.h"
@@ -76,7 +77,7 @@ static esp_err_t wlan_setzen(httpd_req_t *r)
     cJSON *j = antwort_lesen(r);
     const char *ssid = cJSON_GetStringValue(cJSON_GetObjectItem(j, "ssid"));
     const char *passwort = cJSON_GetStringValue(cJSON_GetObjectItem(j, "passwort"));
-    bool gut = einstellungen_wlan_gueltig(ssid, passwort), probiert = gut && wlan_probieren(ssid, passwort);
+    bool gut = netz_daten_gueltig(ssid, passwort), probiert = gut && wlan_probieren(ssid, passwort);
     cJSON_Delete(j);
     return probiert ? antwort_fertig(r, OHNE_NEUSTART) : gut ? antwort_nicht_jetzt(r) : antwort_ungueltig(r, "WLAN-Name oder Passwort prüfen");
 }

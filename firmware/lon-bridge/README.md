@@ -53,7 +53,7 @@ Die Anschlüsse jedes Boards stehen in `components/kern/boards.def`. Ein weitere
 
 Das COMMU-Modul des Core2 kann im Originalzustand nicht frei senden. Am SP3485 muss Pin 4 (DI) vom Lötpad getrennt und mit GPIO 19 verbunden sein. Der Empfang liegt an GPIO 13, die Umschaltung an GPIO 14. Ein Gerät mit Originalmodul darf nur mithören, der Sender bleibt dann aus.
 
-Beim Senden hört dieses Modul nicht mit. Die Bridge erkennt daher weder einen defekten Sender noch einen Zusammenstoß auf dem Bus. Außerdem schaltet nur die Firmware den Sender ab, eine Zeitabschaltung in der Schaltung fehlt. Bleibt der Sender hängen, blockiert er den Bus und die Heizung kann auf Störung gehen. Deshalb zuerst nur mithören und beim ersten Senden danebenstehen. Der Bildschirm bleibt dunkel oder zeigt ein altes Bild, bedient wird die Bridge über ihre Webseite.
+Beim Senden hört dieses Modul nicht mit. Die Bridge erkennt daher weder einen defekten Sender noch einen Zusammenstoß auf dem Bus. Außerdem schaltet nur die Firmware den Sender ab, eine Zeitabschaltung in der Schaltung fehlt. Deshalb ist er nach jedem Neustart ausgeschaltet. Bleibt der Sender hängen, blockiert er den Bus und die Heizung kann auf Störung gehen. Deshalb zuerst nur mithören und beim ersten Senden danebenstehen. Der Bildschirm bleibt dunkel oder zeigt ein altes Bild, bedient wird die Bridge über ihre Webseite.
 
 ### Weitere Ziele
 

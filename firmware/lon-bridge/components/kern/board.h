@@ -19,11 +19,15 @@ typedef struct {
     bool pullup;                 /* der Empfang braucht einen, sonst entstehen beim Senden Störpulse */
     bool hoert_sich;             /* empfängt das eigene Senden */
     bool bedienung;              /* Taste an GPIO 0 und Leuchte an GPIO 2 */
+    bool zeitabschaltung;        /* die Schaltung nimmt einen hängenden Sender vom Bus */
 } board_profil;
 
 /* NULL für ein unbekanntes Board. */
 const board_profil *board_profil_von(board_nr nr);
 board_nr board_suchen(const char *kennung);
+
+/* Ob der Sender nach einem Neustart von selbst wieder läuft; ohne Zeitabschaltung schaltet ihn jemand ein. */
+bool board_sendet_wieder(board_nr nr, bool ein);
 
 /* `strombaustein` ist die gelesene Kennung oder -1. Ein Core2 zeigt sich erst mit Strombaustein und
  * Touch; ein DevKitC hat kein Merkmal, deshalb bleibt es unbekannt, bis jemand wählt. */
