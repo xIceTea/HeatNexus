@@ -215,27 +215,25 @@ async def vollabzug(
     # nennt sie eine zu kleine Zahl.
     _meldung_planen(hass, entry, host, vollstaendig)
     # Ein Stand mit Lücken bleibt im Speicher; der nächste Start liest neu ein.
-    if not vollstaendig:
-        return
-
-    data = client.export_discovery()
-    mem_cache[cache_key] = data
-    await ablegen(
-        store,
-        {
-            "version": version,
-            "host": host,
-            "scope": fingerprint,
-            # Der Umfang zusätzlich zum Fingerabdruck: Die Zeichenkette sagt,
-            # *dass* sich etwas geändert hat, das Wörterbuch sagt *was*.
-            "umfang": umfang_der_anlage(hass, entry, host),
-            # Die Sprache steht hier und nicht im Fingerabdruck: Ein Wechsel
-            # macht den Stand nicht ungültig, er löst nur den Abgleich aus.
-            "sprache": client.sprache,
-            "saved": dt_util.utcnow().isoformat(),
-            "data": data,
-        },
-    )
+    if vollstaendig:
+        data = client.export_discovery()
+        mem_cache[cache_key] = data
+        await ablegen(
+            store,
+            {
+                "version": version,
+                "host": host,
+                "scope": fingerprint,
+                # Der Umfang zusätzlich zum Fingerabdruck: Die Zeichenkette sagt,
+                # *dass* sich etwas geändert hat, das Wörterbuch sagt *was*.
+                "umfang": umfang_der_anlage(hass, entry, host),
+                # Die Sprache steht hier und nicht im Fingerabdruck: Ein Wechsel
+                # macht den Stand nicht ungültig, er löst nur den Abgleich aus.
+                "sprache": client.sprache,
+                "saved": dt_util.utcnow().isoformat(),
+                "data": data,
+            },
+        )
     if programme_folgen:
         await coordinator.async_refresh()
 

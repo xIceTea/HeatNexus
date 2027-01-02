@@ -246,7 +246,9 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         # Was das Nachlesen gefunden hat, steht in `oids` und fehlt nicht mehr.
         offen = self._platz_stumm - (self.oids or set())
         self._stumme_laeufe = {p: self._stumme_laeufe.get(p, 0) + 1 for p in offen}
-        self.programme_folgen = bool(self.time_programs)
+        self.programme_folgen = any(
+            p["oid"] not in self._objekte_versucht for p in self.time_programs
+        )
 
     async def fetch_all(self, budget: float | None = None):
         """Abrufen; was das Einlesen eben erst geholt hat, übernimmt genau ein Abruf.

@@ -747,6 +747,9 @@ async def test_zeitprogramme_halten_die_ersten_werte_nicht_auf(bruecke):
     assert davor < 20
     assert erster["oids"]["/1/60/0/0/7/0"]
     assert not erster["objects"] and zweiter["objects"]
+    # Ein Abgleich kennt die Programme schon; er darf keinen Takt auslassen.
+    await c.async_init(erzwingen=True)
+    assert not c.programme_folgen
 
 
 @pytest.mark.parametrize(

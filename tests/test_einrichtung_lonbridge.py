@@ -776,6 +776,29 @@ async def test_nach_dem_ausfall_gilt_die_verbindung_nicht_als_gestoert(hass, ein
     assert coordinator.verbindung.fenster.fehler == 0
 
 
+async def test_ein_neustart_der_bridge_ist_kein_ausfall(hass, eintrag, bridge, monkeypatch):
+    """Erst ist sie weg, dann hört sie eine Minute nur mit."""
+    from custom_components.heatnexus.exceptions import CannotConnect, mit_text
+
+    coordinator = eintrag.runtime_data["coordinators"]["127.0.0.1"]
+    await coordinator.async_refresh()
+
+    async def weg():
+        raise mit_text(CannotConnect, "lon_keine_antwort", anlage="x")
+
+    with monkeypatch.context() as ohne_netz:
+        ohne_netz.setattr(coordinator.client.bridge, "bereitstellen", weg)
+        for _ in range(2):
+            await coordinator.async_refresh()
+    bridge.stoerung = lambda *_: "WAIT"
+    for _ in range(2):
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+    bridge.stoerung = None
+    await coordinator.async_refresh()
+    assert coordinator.ausfallgrund is None
+
+
 @pytest.mark.parametrize("danach", ["WAIT", "TIMEOUT"])
 async def test_ein_ausfall_gilt_bis_zum_ersten_gelungenen_abruf(hass, eintrag, bridge, danach):
     """Nach dem Einschalten hört die Bridge erst mit; die alten Werte kämen sonst kurz zurück."""
@@ -838,7 +861,7 @@ async def test_der_hinweis_zum_ausfall_nennt_die_ursache(
         assert coordinator.last_update_success, versuch
         # Schweigt der ganze Bus, fragt HeatNexus schneller nach, bis der Ausfall feststeht.
         schnell = versuch and grund == "SILENT"
-        assert coordinator.update_interval == (timedelta(seconds=10) if schnell else takt)
+        assert coordinator.update_interval == (timedelta(seconds=15) if schnell else takt)
         await coordinator.async_refresh()
     assert coordinator.update_interval == takt
     assert not coordinator.last_update_success

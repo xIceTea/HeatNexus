@@ -609,7 +609,7 @@ BACKOFF_MAX = 300
 # So viele gescheiterte Abrufe in Folge sind ein Ausfall; davor bleiben die letzten Werte stehen.
 AUSFALL_NACH = 3
 # Nennt eine LON-Bridge den Grund, folgt die nächste Frage bis dahin nach so vielen Sekunden.
-NACHFRAGE_S = 10
+NACHFRAGE_S = 15
 
 # Nachfassen nach einer Bedienung.
 #

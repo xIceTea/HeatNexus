@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from ..exceptions import CannotConnect, mit_text
 
+# Die Bridge selbst schweigt; am Bus antwortet kein Gerät.
+LON_KEINE_ANTWORT = "lon_keine_antwort"
+LON_KEINE_GERAETE = "lon_keine_geraete"
+# Nach jedem Start hört die Bridge erst mit; danach sendet sie von selbst.
+LON_SENDER_WARTET = "lon_sender_wartet"
+
 # Absagen, die nicht am gefragten Gerät liegen: Der Nutzer muss etwas tun oder warten.
 _ABSAGEN = {
     "TXOFF": "lon_sender_aus",
-    "WAIT": "lon_sender_wartet",
+    "WAIT": LON_SENDER_WARTET,
     "SILENT": "lon_bus_still",
     "RATE": "lon_bus_andere_rate",
     "TAKEN": "lon_nummer_belegt",
@@ -17,10 +23,6 @@ _ABSAGEN = {
 
 # Das nennt die Bridge von sich aus und es vergeht nicht von selbst: Ein zweiter Versuch klärt nichts.
 ENDGUELTIG = {"lon_sender_aus", "lon_bus_andere_rate", "lon_nummer_belegt", "lon_sender_stoerung"}
-
-# Die Bridge selbst schweigt; am Bus antwortet kein Gerät.
-LON_KEINE_ANTWORT = "lon_keine_antwort"
-LON_KEINE_GERAETE = "lon_keine_geraete"
 
 # Hier klärt eine schnelle Nachfrage etwas. Ein einzelnes stummes Gerät ruht dagegen erst einmal,
 # und nach einem Neustart hört die Bridge eine Minute lang nur mit.

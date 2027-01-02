@@ -18,7 +18,13 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .client.antwortzeit import IM_ABRUF, Messreihe
-from .client.lon_fehler import ENDGUELTIG, SCHNELL_NACHFRAGEN, ausfallgrund
+from .client.lon_fehler import (
+    ENDGUELTIG,
+    LON_KEINE_ANTWORT,
+    LON_SENDER_WARTET,
+    SCHNELL_NACHFRAGEN,
+    ausfallgrund,
+)
 from .client.transport import host_trennen, netzadresse
 from .const import (
     ABRUF_RESERVE,
@@ -225,6 +231,9 @@ class WindhagerDataUpdateCoordinator(DataUpdateCoordinator):
         if neu != self.ausfallgrund and not self.last_update_success:
             # Beim zweiten Fehlschlag in Folge weckt Home Assistant die Zuhörer nicht mehr.
             self.hass.loop.call_soon(self.async_update_listeners)
+        if (self.ausfallgrund, neu) == (LON_KEINE_ANTWORT, LON_SENDER_WARTET):
+            # Die Bridge ist nach einem Neustart zurück; ihr Schweigen davor zählt nicht weiter.
+            self._fehlschlaege = 1
         self.ausfallgrund = neu
 
     def _ist_ausfall(self) -> bool:
