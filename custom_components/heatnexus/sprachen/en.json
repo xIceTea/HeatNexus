@@ -1496,6 +1496,7 @@
   "{quelle} liefert seit {minuten}\u202fmin": "{quelle} supplying for {minuten}\u202fmin",
   "Räume ohne Wert": "Rooms without value",
   "Räume am Ziel": "Rooms at target",
+  "zu warm": "too warm",
   "Räume {abstand} über Ziel": "Rooms {abstand} above target",
   "Räume {abstand} unter Ziel": "Rooms {abstand} below target",
   "Thermostate ruhig": "Thermostats quiet",
