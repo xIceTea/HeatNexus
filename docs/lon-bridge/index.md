@@ -41,6 +41,8 @@ Jeder dieser Punkte kann das Vorhaben beenden:
 
 - Kostet der Umbau die [Garantie](anschluss#sicherheit)? Das beantwortet Windhager oder der Heizungsbauer.
 - Muss der [Widerstand mit 120 Ω](anschluss#klemmen) heraus? Das beantwortet Windhager.
+- Gibt es eine freie LON-Klemme, oder ist die belegte für zwei Adern zugelassen? Das prüft die Fachkraft. Beim LogWIN
+  Klassik zeigt der Anschlussplan nur Stecker.
 - Reicht eine Leitung mit weniger als 30 cm von den Klemmen bis außen an den Kessel? Das misst die Fachkraft.
 
 ## Voraussetzungen

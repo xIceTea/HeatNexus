@@ -57,7 +57,8 @@ To replace a bridge:
 4. Wait until the transmitter is running. Then enter the new bridge in HeatNexus under *Settings* with “Change address or password”. The
    entities stay the same.
 
-Without step 2, the password shown during the installation applies.
+Without step 2, the password shown during the installation applies and the transmitter is off. Once the bridge is connected,
+turn it on [as you did the first time](wiring#turn-the-transmitter-on).
 
 ## Update
 

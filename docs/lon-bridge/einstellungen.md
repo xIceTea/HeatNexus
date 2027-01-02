@@ -59,7 +59,8 @@ So ersetzt du eine Bridge:
 4. Warte, bis der Sender läuft. Trage dann in HeatNexus unter *Einstellungen* mit „Adresse oder Passwort ändern“ die neue Bridge ein.
    Die Entitäten bleiben dieselben.
 
-Ohne Schritt 2 gilt das Passwort, das die Installation angezeigt hat.
+Ohne Schritt 2 gilt das Passwort, das die Installation angezeigt hat, und der Sender ist aus. Schalte ihn nach dem
+Anschließen [wie beim ersten Mal](anschluss#sender-einschalten) ein.
 
 ## Aktualisieren
 

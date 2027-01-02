@@ -42,6 +42,8 @@ Each of these points can end the project:
 
 - Does the modification void the [warranty](wiring#safety)? Ask Windhager or your heating engineer.
 - Does the [120 Ω resistor](wiring#terminals) have to be removed? Ask Windhager.
+- Is there a free LON terminal, or is the occupied one approved for two wires? The qualified person checks this. On the
+  LogWIN Klassik, the wiring diagram only shows connectors.
 - Does a cable shorter than 30 cm reach from the terminals to the outside of the boiler? The qualified person measures this.
 
 ## Requirements

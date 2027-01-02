@@ -25,10 +25,10 @@ TEXTE = {
         "klemme": "Anschluss am Kessel",
         "klemme_text": (
             "GND des Bausteins geht an GND der Klemme, A an LON+ oder LON A, B an LON− oder LON B. "
-            "Die Klemme mit 12 V bleibt frei."
+            "Die Klemme mit 12 V ist nicht für die Bridge."
         ),
         "kessel": "Kessel",
-        "frei": "bleibt frei",
+        "frei": "nicht für die Bridge",
         "laenge": "unter 30 cm",
         "zum_kessel": "zum Kessel",
     },
@@ -43,10 +43,10 @@ TEXTE = {
         "klemme": "Connection to the boiler",
         "klemme_text": (
             "GND of the module goes to GND of the terminal, A to LON+ or LON A, B to LON− or LON B. "
-            "The 12 V terminal stays empty."
+            "The 12 V terminal is not for the bridge."
         ),
         "kessel": "Boiler",
-        "frei": "stays empty",
+        "frei": "not for the bridge",
         "laenge": "under 30 cm",
         "zum_kessel": "to the boiler",
     },
@@ -140,7 +140,7 @@ def aufbau(t: dict[str, str]) -> str:
 
 
 def klemme(t: dict[str, str]) -> str:
-    """Drei Adern vom Baustein zur LON-Klemme; die Klemme mit 12 V steht daneben und bleibt frei."""
+    """Drei Adern vom Baustein zur LON-Klemme; die Klemme mit 12 V steht daneben und gehört nicht dazu."""
     links, rechts = 112, 262
     teile = [kasten(6, 6, 106, 244, t["baustein"]), kasten(262, 6, 152, 244, t["kessel"])]
     for y, kopf, fuss, klasse in (

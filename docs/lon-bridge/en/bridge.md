@@ -29,7 +29,7 @@ Both boards use the same firmware.
 | Diode | 1N5817, the ring points to DE |
 | Cable to the boiler | Sheathed cable with three stranded wires, shorter than 30 cm. Windhager specifies 0.6 mm² for the LON bus |
 | Enclosure | Closed and made of plastic, so that the Wi-Fi gets through |
-| Power | Its own USB power supply without an earth contact |
+| Power | Its own USB power supply with a flat two-pin plug and no earth contact |
 
 The capacitor, resistors and diode form a timeout circuit, which takes the transmitter off the bus if the board
 hangs. A resistor from DE to plus would disable this circuit.

@@ -38,7 +38,8 @@ The bridge shows its password again via USB. You do not have to install the firm
 3. The window shows the password in the line that starts with `Connected to`. If it asks about the Wi-Fi first, click
    **Skip** or **Back**.
 4. Write it down and unplug the USB cable. If the bridge was connected to the boiler, have it [connected](wiring#connect) again. If the
-   transmitter was turned on, it starts again on its own.
+   transmitter was turned on, it starts again on its own, sometimes as soon as it receives something. Stay with it until the
+   heating system runs without a fault.
 
 ## Wi-Fi without USB
 {: #wi-fi-without-usb}

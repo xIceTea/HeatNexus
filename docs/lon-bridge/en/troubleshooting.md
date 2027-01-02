@@ -38,7 +38,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 |---|---|
 | “Transmitter is off” | Open the bridge page and turn the transmitter on, see [Turn the transmitter on](wiring#turn-the-transmitter-on). |
 | “Transmitter starting” | Wait. The first time the bridge listens for ten minutes, after a restart for one minute. |
-| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. Then have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
+| “Nothing received on the LON bus”, or still “Connect the bridge” after wiring | Check that the heating system has power. Use “Change board” on the bridge page to see whether the right board is selected. If you change it, turn the transmitter on again afterwards. Then have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
 | “Reception error” | The bridge only receives unreadable data. Have the wiring of A, B and ground checked. If it is correct, [ask](#ask). |
 | “LON bus not supported” | The bus runs at 78 kbit/s. The bridge can only listen there, and no setting changes that. You can [remove it](settings#remove-the-bridge). |
 | “Duplicate bus address” | Another device on the LON bus uses the same address. Have a second bridge disconnected by the qualified person, then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on). If there is no second bridge, leave the transmitter off and ask in the [discussions](https://github.com/xIceTea/HeatNexus/discussions). Devices of the heating system stay connected. |
