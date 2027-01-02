@@ -171,6 +171,8 @@ class WindhagerTimeProgramSensor(WindhagerEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
+        if self._modul_stumm:
+            return False
         return self.coordinator.last_update_success and self._blocks is not None
 
     @classmethod

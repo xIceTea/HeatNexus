@@ -57,6 +57,18 @@ Sollen solche Entitäten ganz verschwinden, steht unter *Einstellungen → Syste
 Reparaturen* ein Eintrag mit ihrer Anzahl. Er löscht sie samt Verlauf oder
 behält sie; behaltene Entitäten meldet er nicht erneut.
 
+## Ein Modul antwortet nicht
+{: #ein-modul-antwortet-nicht}
+
+Die Steuerung ist erreichbar, aber ein Teil der Anlage liefert keine Werte mehr, etwa das
+Funktionsmodul eines Heizkreises. Nach 15 Minuten ohne Antwort zeigt HeatNexus seine
+Entitäten als „nicht verfügbar“ und nimmt für sie keine Einstellungen mehr an. Unter
+*Einstellungen → System → Reparaturen* steht dann, welches Modul betroffen ist.
+
+Prüfe die Stromversorgung und die Busleitung des Moduls. Sobald es antwortet, kommen die
+Werte von selbst zurück. Hast du das Modul ausgebaut, führe die Aktion *Anlage neu
+erkennen* aus.
+
 ## Die Zirkulationspumpe läuft nicht
 {: #die-zirkulationspumpe-luft-nicht}
 

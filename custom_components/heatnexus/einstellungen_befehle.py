@@ -75,6 +75,7 @@ from .entity import steuerung_kennung
 from .erkennungsstand import laufzeitdaten, liest_ein, systems
 from .exceptions import CannotConnect, EingabeAbgelehnt
 from .hinweise import hinweis_kennung
+from .loeschrecht import waehlbare_nutzer
 from .optionen_uebernehmen import (
     Steuerungseingabe,
     allgemein_uebernehmen,
@@ -164,13 +165,14 @@ async def _grundlagen(hass: HomeAssistant) -> tuple[dict[str, str], dict[str, st
 async def _ws_lesen(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Je Eintrag die Felder für alle und je Steuerung die eigenen, dazu Fassung und Update."""
     texte, vorlagen = await _grundlagen(hass)
+    nutzer = await waehlbare_nutzer(hass)
     gesehen = await gesehene_einstellungen(hass, connection.user.id)
     ignoriert = await ignorierte_vorschlaege(hass, connection.user.id)
     eintraege = []
     vorhandene = hass.config_entries.async_entries(DOMAIN, include_disabled=False)
     gemeinsam_ohne = VERSTELLEN_GEMEINSAM if all(map(_nur_lesbar, vorhandene)) else set()
     for entry in vorhandene:
-        felder = allgemeine_felder(hass, entry, vorlagen, texte)
+        felder = allgemeine_felder(hass, entry, vorlagen, texte, nutzer)
         if preis := felder.get(pelletpreis_felder.CONF_ENTITAET):
             grund = await grund_ohne_vergleich(hass, entry.options or {})
             preis.angaben["stand"] = pelletpreis_felder.stand(hass, grund)
@@ -296,7 +298,9 @@ def _lagersensoren_pruefen(
 
 
 @callback
-def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict) -> dict:
+def _speichern(
+    hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: dict, nutzer: dict
+) -> dict:
     """Erst alles prüfen und die Folge bestimmen, dann alles zusammen speichern."""
     entry = hass.config_entries.async_get_entry(msg["entry_id"])
     if entry is None or entry.domain != DOMAIN:
@@ -304,11 +308,11 @@ def _speichern(hass: HomeAssistant, msg: dict[str, Any], texte: dict, vorlagen: 
     optionen = dict(entry.options or {})
     if msg["erster_start_erledigt"]:
         optionen.pop(CONF_ERSTER_START, None)
-    felder = allgemeine_felder(hass, entry, vorlagen, texte)
+    felder = allgemeine_felder(hass, entry, vorlagen, texte, nutzer)
     alle = _geaenderte(felder, msg["alle"])
     if alle:
         optionen = mit_gemeinsamen(hass, optionen)
-        allgemein_uebernehmen(optionen, _formular(felder, alle), vorlagen)
+        allgemein_uebernehmen(optionen, _formular(felder, alle), vorlagen, nutzer)
     systeme = {system[CONF_HOST]: system for system in systems(entry)}
     eingaben: dict[str, Steuerungseingabe] = {}
     haken: dict[str, Haken] = {}
@@ -365,7 +369,7 @@ async def _ws_speichern(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     """Geänderte Felder prüfen und speichern; ohne Bestätigung löscht das Speichern nichts."""
     texte, vorlagen = await _grundlagen(hass)
     try:
-        ergebnis = _speichern(hass, msg, texte, vorlagen)
+        ergebnis = _speichern(hass, msg, texte, vorlagen, await waehlbare_nutzer(hass))
     except EingabeAbgelehnt as fehler:
         connection.send_error(msg["id"], fehler.schluessel, fehler.stelle)
         return

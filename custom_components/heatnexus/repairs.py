@@ -26,6 +26,7 @@ ADRESSHINWEISE = (
     "energy_pilot_gescheitert",
     "lon_zurueckgelesen",
     "moduluhren",
+    "modul_stumm",
     "nicht_erreichbar",
     "protokoll",
     "protokoll_dringend",

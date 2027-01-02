@@ -245,6 +245,16 @@ async def test_allgemeine_einstellungen_auch_bei_einer_anlage(flow, monkeypatch)
     assert "anlage_0" in ergebnis["menu_options"]
 
 
+def _ohne_benutzer():
+    """Die Benutzerverwaltung von Home Assistant ohne wählbare Benutzer."""
+    from types import SimpleNamespace
+
+    async def async_get_users() -> list:
+        return []
+
+    return SimpleNamespace(async_get_users=async_get_users)
+
+
 async def test_die_vorlagen_werden_ausserhalb_der_ereignisschleife_gelesen(flow, monkeypatch):
     """Home Assistant meldet einen Dateizugriff in der Ereignisschleife als blockierend."""
     from types import SimpleNamespace
@@ -258,6 +268,7 @@ async def test_die_vorlagen_werden_ausserhalb_der_ereignisschleife_gelesen(flow,
     optionen = flow.WindhagerOptionsFlow()
     optionen.hass = SimpleNamespace(
         async_add_executor_job=im_executor,
+        auth=_ohne_benutzer(),
         config_entries=SimpleNamespace(async_entries=lambda _domain: []),
     )
     monkeypatch.setattr(
@@ -289,6 +300,7 @@ def _sprachdialog(flow, monkeypatch, eigener, *andere):
     optionen = flow.WindhagerOptionsFlow()
     optionen.hass = SimpleNamespace(
         async_add_executor_job=im_executor,
+        auth=_ohne_benutzer(),
         config=SimpleNamespace(language="de"),
         config_entries=SimpleNamespace(
             async_entries=lambda _domain: [eigener, *andere],

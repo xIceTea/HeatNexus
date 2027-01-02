@@ -65,6 +65,7 @@ from .gemeinsam import (
     gnmn_aus_oid,
     profil_ohne_wahl,
 )
+from .modulstille import Weg, knoten_aus_oid
 from .stoerspeicher import NEU_PRUEFEN_NACH, stoercode
 from .transport import antwortgrund
 
@@ -323,13 +324,18 @@ class AbrufMixin:
         nach mehreren in Folge, eine gelungene Antwort beginnt die Zählung neu.
         """
         grund = antwortgrund(data)
+        if status == 404:
+            self._nicht_gefunden.add(oid)
+        elif status < 500:
+            self._nicht_gefunden.discard(oid)
         if status != 404 and not (status == 409 and "invalid Identifier" in grund):
             if 200 <= status < 300:
                 self._ablehnungen.pop(oid, None)
             return False
         if oid not in self._abgemeldet:
             ablehnungen = self._ablehnungen.pop(oid, 0) + 1
-            if ablehnungen < ABLEHNUNGEN_BIS_ABMELDEN:
+            # Schweigt das ganze Modul, sagt die Ablehnung nichts über die einzelne Adresse.
+            if ablehnungen < ABLEHNUNGEN_BIS_ABMELDEN or self._modul_offen(oid):
                 self._ablehnungen[oid] = ablehnungen
                 _LOGGER.debug("Datenpunkt %s abgelehnt (%d. Mal): %s", oid, ablehnungen, grund)
                 return True
@@ -642,6 +648,12 @@ class AbrufMixin:
             if wert is FEHLGESCHLAGEN:
                 misslungen.add(oid)
                 continue
+            if self._abgelehnt(oid, wert):
+                if oid in self._letzte_werte and oid not in self._abgemeldet:
+                    self._rest.add(oid)
+                    continue
+            else:
+                self._stille.antwort(self._weg(oid))
             if oid in self.zurueckgehalten:
                 self._rest.add(oid)
                 continue
@@ -657,12 +669,101 @@ class AbrufMixin:
                 continue
             verloren = wert is None and self._letzte_werte.get(oid) is not None
             self._letzte_werte[oid] = wert
+            self._veraltet.discard(oid)
             self.gelesen[oid] = jetzt
             if verloren and oid not in self._abgemeldet:
                 self._rest.add(oid)
             else:
                 self._rest.discard(oid)
         return misslungen
+
+    def _abgelehnt(self, oid: str, wert: object) -> bool:
+        """Ob die Steuerung die Adresse eben nicht fand (404); das ist keine Antwort des Moduls."""
+        return wert is None and oid in self._nicht_gefunden
+
+    def _weg(self, oid: str) -> Weg:
+        """Modul und Leseweg einer Adresse."""
+        return knoten_aus_oid(oid), bool(self.modbus and self.modbus_gelesen((oid,)))
+
+    def _modul_offen(self, oid: str) -> bool:
+        """Ob vom Modul dieser Adresse in den letzten Durchläufen nichts kam."""
+        return self._stille.offen(self._weg(oid))
+
+    def modul_stumm(self, oid: str) -> bool:
+        """Ob das Modul dieser Adresse nicht mehr antwortet."""
+        return self._stille.stumm(self._weg(oid))
+
+    def wert_ungueltig(self, oid: str) -> bool:
+        """Ob der letzte Wert nicht mehr gilt: Das Modul schweigt, oder er stammt aus der Zeit davor.
+
+        Was die Steuerung selbst aus dem Störspeicher liefert, hängt nicht am Modul.
+        """
+        if oid in self._aus_stoerspeicher:
+            return False
+        return oid in self._veraltet or self.modul_stumm(oid)
+
+    @property
+    def stumme_module(self) -> dict[str, str]:
+        """Knotennummer und Name der Module, die nicht mehr antworten."""
+        namen = {}
+        for knoten in sorted(self._stille.stumme_knoten()):
+            teile = (
+                d.get("device_name")
+                for d in self.geraeteliste
+                if knoten_aus_oid(d.get("oid") or d.get("prefix") or "") == knoten
+            )
+            namen[knoten] = ", ".join(dict.fromkeys(t for t in teile if t)) or knoten
+        return namen
+
+    def _gegenproben(self, faellig: set[str]) -> set[str]:
+        """Je Modul, das noch nicht als stumm gilt, aber zuletzt nicht antwortete, eine weitere Adresse.
+
+        Scheitert immer nur dieselbe Adresse, hielte das sonst das ganze Modul für stumm.
+        """
+        weitere: dict[Weg, list[str]] = {}
+        for oid in sorted(self.abrufplan - faellig):
+            weg = self._weg(oid)
+            if self._stille.offen(weg) and not self._stille.stumm(weg):
+                weitere.setdefault(weg, []).append(oid)
+        return {
+            self._stille.probe(
+                weg, [o for o in adressen if self._letzte_werte.get(o) is not None] or adressen
+            )
+            for weg, adressen in weitere.items()
+        }
+
+    def _stumme_zurueckstellen(self, faellig: set[str]) -> set[str]:
+        """Ein stummes Modul mit einer Adresse je Durchlauf fragen; die übrigen folgen nach seiner Antwort."""
+        je_weg: dict[Weg, list[str]] = {}
+        for oid in sorted(faellig):
+            if self.modul_stumm(oid):
+                je_weg.setdefault(self._weg(oid), []).append(oid)
+        zurueck = {
+            oid
+            for weg, adressen in je_weg.items()
+            for oid in adressen
+            if oid != self._stille.probe(weg, adressen)
+        }
+        self._rest |= zurueck
+        return faellig - zurueck
+
+    def _stille_zaehlen(self) -> None:
+        """Nach einem Durchlauf festhalten, von welchen Modulen keine Lesung gelang."""
+        plan = self.abrufplan
+        self._stille.nur_diese({self._weg(oid) for oid in plan})
+        self._stille.durchlauf(self._weg(oid) for oid in self._erfolglos)
+        self._veraltet &= plan
+        if self._stille.stumme_knoten():
+            self._veraltet |= {
+                oid for oid in plan & set(self._letzte_werte) if self.modul_stumm(oid)
+            }
+        self._rest |= self._veraltet - self._abgemeldet
+
+    def _ohne_stumme(self, werte: dict[str, str | None]) -> dict[str, str | None]:
+        """Die Werte stummer Module sind leer, bis sie neu gelesen sind; der Bestand bleibt stehen."""
+        if not self._veraltet and not self._stille.stumme_knoten():
+            return werte
+        return {oid: None if self.wert_ungueltig(oid) else wert for oid, wert in werte.items()}
 
     def _rueckschritt_abwarten(self, oid: str, wert: str | None) -> bool:
         """Ob ein Zähler rückwärts läuft und die nächste Lesung das erst bestätigen muss.
@@ -955,6 +1056,7 @@ class AbrufMixin:
             # Das Zeitfenster ist für diese Anlage zu knapp.
             "noch_offen": len(self._rest),
             "abgemeldet": len(self._abgemeldet),
+            "stumme_module": len(self._stille.stumme_knoten()),
         }
 
     @property
@@ -1148,6 +1250,7 @@ class AbrufMixin:
         # ältesten, und ohne Vorrang käme er bei knapper Zeit nie an die Reihe.
         # Was eben nicht antwortete, wartet einmal hinten: Es hielte die übrigen sonst jedes Mal auf.
         hinten, self._ohne_antwort = self._ohne_antwort, set()
+        self._erfolglos = set()
         reihenfolge = sorted(faellig, key=lambda oid: (oid in hinten, oid not in self._rest, oid))
         self._rest |= faellig - self._abgemeldet
         self._ungelesen = len(reihenfolge)
@@ -1172,7 +1275,11 @@ class AbrufMixin:
             anzahl += len(ergebnisse)
             self._ungelesen = len(reihenfolge) - anzahl
             offen = set(block) - {oid for oid, _wert in ergebnisse}
-            self._ohne_antwort |= offen | misslungen
+            abgelehnt = {oid for oid, wert in ergebnisse if self._abgelehnt(oid, wert)}
+            self._ohne_antwort |= offen | misslungen | abgelehnt
+            # Nur die ersten offenen waren unterwegs, die übrigen standen noch in der Warteschlange.
+            unterwegs = [oid for oid in block if oid in offen][:POLL_CONCURRENCY]
+            self._erfolglos |= misslungen | abgelehnt | set(unterwegs)
             if not anzahl:
                 raise TimeoutError
             if offen:
@@ -1376,8 +1483,19 @@ class AbrufMixin:
         # Ein misslungener Abruf ist kein Messwert: Der zuletzt gelesene Wert
         # bleibt stehen, und die Adresse ist im nächsten Durchlauf wieder
         # fällig – unabhängig von ihrer Poll-Klasse.
-        misslungen, anzahl = await self._lese_faellige(faellig, ende)
-        self._ausfall_pruefen(misslungen, anzahl, rest_vorher)
+        faellig = self._stumme_zurueckstellen(faellig | self._gegenproben(faellig))
+        andere = False
+        try:
+            misslungen, anzahl = await self._lese_faellige(faellig, ende)
+        except TimeoutError:
+            # Ein Modul kann auch ohne jede Antwort schweigen; dann endet schon der erste Block so.
+            if not (andere := await self._anderes_modul_antwortet(faellig)):
+                raise
+            misslungen, anzahl = set(), 0
+        if anzahl and len(misslungen) == anzahl:
+            andere = await self._anderes_modul_antwortet(faellig)
+        self._ausfall_pruefen(misslungen, anzahl, rest_vorher, andere)
+        self._stille_zaehlen()
         # Erst jetzt gebildet: Eine Störung kann während des Lesens zurückgesetzt worden sein.
         meldungen = dict(self._letzte_meldungen) if self.meldungen_gelesen else {}
         status, stoerspeicher = self.stromtarif_ueberdecken(
@@ -1395,14 +1513,15 @@ class AbrufMixin:
         self.poll_seconds += time.monotonic() - poll_begonnen
         status = self.meldungen_ergaenzen(status, stoerspeicher)
         alarmcodes = self._alarmcodes(stoerspeicher)
-        werte = self.ueberlagern({**self._letzte_werte, **self._object_texts, **alarmcodes})
+        werte = self._ohne_stumme({**self._letzte_werte, **self._object_texts}) | alarmcodes
         return {
             "devices": self.geraeteliste,
-            "oids": werte,
+            "oids": self.ueberlagern(werte),
             "objects": dict(self._letzte_objekte),
             "status": status,
             "stoerspeicher": stoerspeicher,
             "systemzeit": systemzeit,
+            "stumme_module": self.stumme_module,
         }
 
     async def _vor_den_werten(
@@ -1440,6 +1559,30 @@ class AbrufMixin:
         """Alle REST-Anfragen und die davon ohne brauchbare Antwort."""
         return self.request_count, self.request_errors + sum(self.fehlantworten.values())
 
+    async def _anderes_modul_antwortet(self, gefragt: set[str]) -> bool:
+        """Gegenprobe, wenn jede Lesung scheiterte: eine Adresse eines Moduls, das nicht an der Reihe war.
+
+        Antwortet es, schweigen nur die gefragten Module. Gewählt wird, wer zuletzt geantwortet hat.
+        """
+        wege = {self._weg(oid) for oid in gefragt}
+        adressen = [
+            oid
+            for oid in self.abrufplan
+            if self._letzte_werte.get(oid) is not None
+            and (weg := self._weg(oid)) not in wege
+            and not self._stille.offen(weg)
+        ]
+        if not adressen:
+            return False
+        # Eine Adresse über HTTP zuerst: Sie belegt auch, dass die Steuerung selbst antwortet.
+        oid = min(adressen, key=lambda o: (self._weg(o)[1], o))
+        beginn = self.naechste_folge()
+        ergebnisse = await self._block_lesen(
+            [oid], time.monotonic() + BLOCK_MINDESTFRIST, erster=False
+        )
+        misslungen = self._gelesenes_uebernehmen(ergebnisse, beginn=beginn)
+        return any(not self._abgelehnt(o, wert) for o, wert in ergebnisse) and not misslungen
+
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Ohne eine einzige REST-Antwort ist der Durchlauf gescheitert, auch wenn Modbus Werte liefert.
 
@@ -1451,13 +1594,18 @@ class AbrufMixin:
             raise mit_text(CannotConnect, "werte_nicht_lesbar", anlage=self.host)
 
     def _ausfall_pruefen(
-        self, misslungen: set[str], gelesen: int, rest_vorher: tuple[int, int]
+        self,
+        misslungen: set[str],
+        gelesen: int,
+        rest_vorher: tuple[int, int],
+        andere: bool,
     ) -> None:
         """Scheitert jede Lesung, ist der Durchlauf gescheitert; ein Teilausfall meldet sich einmal.
 
         Den Totalausfall behandelt der Coordinator: Abstand, Reparatureintrag, Verfügbarkeit.
+        `andere` sagt, ob die Gegenprobe an einem nicht gefragten Modul gelang.
         """
-        if gelesen and len(misslungen) == gelesen:
+        if gelesen and len(misslungen) == gelesen and not andere:
             raise self._letzter_lesefehler or mit_text(
                 CannotConnect, "werte_nicht_lesbar", anlage=self.host
             )

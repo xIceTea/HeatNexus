@@ -32,6 +32,8 @@ def faelle() -> list[str]:
 @pytest.mark.parametrize(
     "fall",
     [
+        "Modul: antwortet nicht, mit Namen",
+        "Modul: ohne stummes Modul kein Punkt",
         "Pflege: nur Fälliges steht da",
         "Pflege: Gerät und Rest darunter",
         "Pflege: Stunden bis zum Notbetrieb",

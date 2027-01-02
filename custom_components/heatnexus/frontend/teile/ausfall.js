@@ -39,6 +39,13 @@ export const AusfallMixin = (Basis) =>
       return bezug && bezug.state === "unavailable" ? { seit: null, grund: null } : null;
     }
 
+    /** Die Namen der Module, die nicht antworten, während die Steuerung selbst erreichbar ist. */
+    _stummeModule(anlage) {
+      const { anlagenzustand } = anlage || {};
+      const sensor = anlagenzustand ? this._zustand(anlagenzustand) : null;
+      return ((sensor && sensor.attributes) || {}).stumme_module || [];
+    }
+
     /** Der Ausfall an der Anlage, zu der dieser Heizkreis mit seiner Automatik gehört. */
     _ausfallAmKreis(automatik) {
       const am = (anlage) => (anlage.heizkreise || []).some((kreis) => kreis.automatik === automatik);

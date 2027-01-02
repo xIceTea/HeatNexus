@@ -664,5 +664,6 @@ class ModbusMixin:
             weg.rest_adressen.add(oid)
             return wert
         # Das Modul lebt und REST hat auch keinen Wert: Der Datenpunkt fehlt wirklich.
+        self._nicht_gefunden.discard(oid)
         weg.ohne_wert.add(oid)
         return None

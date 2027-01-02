@@ -42,6 +42,7 @@ ZUSTAENDE: tuple[str, ...] = (
     "in_ordnung",
     *_STUFEN,
     "nicht_erreichbar",
+    "modul_stumm",
     *dict.fromkeys(zustand for *_, zustand in REGELN),
     "brenner_gesperrt",
 )
@@ -144,7 +145,7 @@ def ermitteln(
     abgewiesen: bool = False,
     grund: str | None = None,
 ) -> tuple[str | None, str, dict[str, Any]]:
-    """Zustand, Symbol und Attribute: nicht erreichbar vor Alarm und Fehler, vor dem Kessel."""
+    """Zustand, Symbol und Attribute: nicht erreichbar, Alarm und Fehler, stummes Modul, dann der Kessel."""
     if not erreichbar:
         attribute = {"zuletzt_gelesen": gelesen_um.isoformat()} if gelesen_um else {}
         if grund := "anmeldung" if abgewiesen else grund:
@@ -161,8 +162,12 @@ def ermitteln(
         "betriebsart": _anlagentext(beschreibungen, praefix, oids, BETRIEBSART),
         "betriebsphase": _anlagentext(beschreibungen, praefix, oids, PHASE),
     }
+    if stumm := daten.get("stumme_module"):
+        attribute["stumme_module"] = list(stumm.values())
     if stufe in ("alarm", "fehler"):
         return stufe, _STUFENSYMBOL[stufe], attribute
+    if stumm:
+        return "modul_stumm", OFFLINE[1], attribute
     if kessel:
         return kessel[0], kessel[1], attribute
     if stufe is None:

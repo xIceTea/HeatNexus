@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 
 from ..entity import MeldungsQuelle, WindhagerEntity
 from ..error_texts import keine_stoerung, parse_messages
+from ..loeschrecht import loeschen_verlangen
 from .gemeinsam import SensorMerkmal, StandMerker
 from .stoerspeicher import eintraege_aufbereiten, erledigte_loeschen, zuruecksetzen_erlaubt
 
@@ -176,6 +177,7 @@ class WindhagerMessageListSensor(StandMerker, WindhagerEntity, SensorEntity):
 
     async def leeren(self) -> None:
         """Mit Störspeicher dessen erledigte Einträge löschen, sonst die eigene Liste."""
+        await loeschen_verlangen(self)
         if (spiegel := self._spiegel) is not None:
             await erledigte_loeschen(self.coordinator, spiegel)
             return

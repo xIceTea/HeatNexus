@@ -67,6 +67,11 @@ unter „Oberfläche“. Sie gilt für die ganze Anlage und bleibt über Updates
 eine Störung nur zurück, wenn du die Ursache kennst und behoben hast. Jede Aktion steht
 mit dem auslösenden Benutzer im Logbuch.
 
+Löschen darf ab Werk jeder Benutzer. Unter „Meldungen löschen dürfen“ in den
+[Einstellungen](EINRICHTUNG#einstellungen-im-panel) lässt es sich auf einzelne Benutzer
+beschränken; Administratoren dürfen es immer. Das Feld erscheint, sobald es Benutzer ohne
+Administratorrechte gibt.
+
 ## Steuerung
 {: #steuerung}
 
