@@ -295,6 +295,21 @@ async def test_die_uebersicht_zeigt_jede_testanlage_nach_rollen(hass, anlage):
         await _abbauen(hass, eintrag)
 
 
+async def test_ein_heizkreis_mit_pufferwerten_behaelt_seinen_thermostat(hass):
+    """Mit allen Ebenen führt der Heizkreis auch Puffertemperaturen; ein zweiter Puffer ist er nicht."""
+    from custom_components.heatnexus.dashboard import kacheln
+    from custom_components.heatnexus.dashboard.anlagen import anlagen_lesen
+
+    eintrag = await _einrichten(hass, "logwin-puffer", "alles")
+    try:
+        [gelesen] = anlagen_lesen(hass)
+        rollen = [kacheln.rolle(teil) for teil in gelesen["teile"]]
+        assert rollen.count(kacheln.PUFFERSPEICHER) == 1
+        assert rollen.count(kacheln.HEIZKREIS) == 1
+    finally:
+        await _abbauen(hass, eintrag)
+
+
 async def test_die_uebersicht_steht_bei_einer_anlage_vorn(hass):
     from custom_components.heatnexus.dashboard import dashboard_konfiguration
     from custom_components.heatnexus.dashboard.anlagen import anlagen_lesen

@@ -246,8 +246,9 @@ async def test_objekt_und_zeitueberschreitung_zaehlen_je_einmal(steuerung, ohne_
     assert client.anfragen_insgesamt == len(steuerung.versuche) == 3
 
 
-async def test_ein_name_in_grossbuchstaben_liest_auch_objekte(steuerung, monkeypatch):
-    """Zeitprogramme und Versionen kommen über `object`; dessen Adresse schreibt niemand mehr um."""
+@pytest.mark.parametrize("name", ["InfoWIN.fritz.box", "heizung-küche", "Heizung-KÜCHE.local"])
+async def test_jede_schreibweise_des_namens_liest_auch_objekte(steuerung, monkeypatch, name):
+    """Zeitprogramme und Versionen kommen über `object`; die Anmeldung gilt je Ursprung."""
     import socket
 
     import aiohttp
@@ -258,7 +259,7 @@ async def test_ein_name_in_grossbuchstaben_liest_auch_objekte(steuerung, monkeyp
 
     monkeypatch.setattr(aiohttp.ThreadedResolver, "resolve", aufloesen)
     client = _verbinden(steuerung)
-    client.host = "InfoWIN.fritz.box"
+    client.host = name
     try:
         # Die erste Anfrage legt fest, für welche Adresse die Anmeldung gilt.
         await client._get(f"{client.basis}/api/1.0/datapoint/1/60/0/1/7/0")

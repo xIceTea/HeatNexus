@@ -597,7 +597,10 @@ export const SteuerungMixin = (Basis) =>
       // Weder während des Tippens noch während einer laufenden Übertragung
       // überschreiben – sonst springt der Wert unter den Fingern zurück.
       if (this.shadowRoot.activeElement !== feld && !warteschlange && !angenommen) {
-        feld.value = zustand.state;
+        // So viele Nachkommastellen wie die Schrittweite: „60“ statt „60.0“ bei ganzen Minuten.
+        const zahl = parseFloat(zustand.state);
+        const stellen = Math.max(stellenVon(merkmale.step), stellenVon(zahl));
+        feld.value = Number.isFinite(zahl) ? zahl.toFixed(stellen) : zustand.state;
       }
     });
     return zeile;
