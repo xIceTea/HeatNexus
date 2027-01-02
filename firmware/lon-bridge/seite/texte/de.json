@@ -51,7 +51,7 @@
   "heizung_gestoert_titel": "Empfang gestört",
   "heizung_gestoert": "Die Bridge empfängt nur unlesbare Daten. Zieh zuerst das Netzteil und dann das LON-Kabel ab. Prüfe danach an der Bridge den Anschluss von A, B und Masse.",
   "heizung_bereit_titel": "LON-Bus erkannt",
-  "heizung_bereit": "Schalte den Sender ein, damit HeatNexus die Werte der Heizung abrufen kann. Die Einstellungen der Heizung bleiben unverändert.",
+  "heizung_bereit": "HeatNexus braucht den Sender, um die Werte der Heizung abzurufen. Die Einstellungen der Heizung bleiben unverändert.",
   "heizung_hoert": "Bis dahin prüft die Bridge den LON-Bus. Du kannst diese Seite in der Zwischenzeit schließen.",
   "heizung_leer_titel": "Keine Geräte gefunden",
   "heizung_leer": "Die Heizung hat nicht geantwortet. Zieh zuerst das Netzteil und dann das LON-Kabel ab. Prüfe danach an der Bridge den Anschluss von A und B.",

@@ -51,7 +51,7 @@
   "heizung_gestoert_titel": "Reception error",
   "heizung_gestoert": "The bridge only receives unreadable data. Unplug the power supply first and then the LON cable. Then check how A, B and ground are connected at the bridge.",
   "heizung_bereit_titel": "LON bus detected",
-  "heizung_bereit": "Turn on the transmitter so that HeatNexus can read values from the heating system. The settings of the heating system stay unchanged.",
+  "heizung_bereit": "HeatNexus needs the transmitter to read values from the heating system. The settings of the heating system stay unchanged.",
   "heizung_hoert": "Until then, the bridge checks the LON bus. You can close this page in the meantime.",
   "heizung_leer_titel": "No devices found",
   "heizung_leer": "The heating system did not respond. Unplug the power supply first and then the LON cable. Then check how A and B are connected at the bridge.",

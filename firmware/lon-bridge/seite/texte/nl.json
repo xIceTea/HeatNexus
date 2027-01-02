@@ -51,7 +51,7 @@
   "heizung_gestoert_titel": "Storing in de ontvangst",
   "heizung_gestoert": "De bridge ontvangt alleen onleesbare gegevens. Trek eerst de voeding en daarna de LON-kabel los. Controleer daarna bij de bridge de aansluiting van A, B en massa.",
   "heizung_bereit_titel": "LON-bus herkend",
-  "heizung_bereit": "Schakel de zender in, zodat HeatNexus de waarden van de verwarming kan ophalen. De instellingen van de verwarming blijven ongewijzigd.",
+  "heizung_bereit": "HeatNexus heeft de zender nodig om de waarden van de verwarming op te halen. De instellingen van de verwarming blijven ongewijzigd.",
   "heizung_hoert": "Tot die tijd controleert de bridge de LON-bus. Je kunt deze pagina intussen sluiten.",
   "heizung_leer_titel": "Geen apparaten gevonden",
   "heizung_leer": "De verwarming heeft niet geantwoord. Trek eerst de voeding en daarna de LON-kabel los. Controleer daarna bij de bridge de aansluiting van A en B.",
