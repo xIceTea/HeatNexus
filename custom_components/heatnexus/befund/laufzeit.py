@@ -199,7 +199,7 @@ def abruf(coordinator: Any) -> set[str]:
     for p in kessel_mit_startzaehler(coordinator):
         einstellungen = laufliste.der_baureihe(coordinator, p, "takt").get("einstellungen", ())
         adressen |= {f"{p}{a}" for a in (*KESSEL.values(), *NENN, ALARMCODE, *einstellungen)}
-    if getattr(coordinator.client, "stoerspeicher_vorhanden", None) is False:
+    if getattr(getattr(coordinator, "client", None), "stoerspeicher_vorhanden", None) is False:
         adressen |= {f"{p}{ALARMCODE}" for p in kessel_mit_alarmcode(coordinator)}
     adressen |= {a for a in vorhanden if a.endswith(MINDESTLAUFZEIT)}
     return (adressen & vorhanden) | messgrundlage.abruf(daten)
@@ -233,11 +233,12 @@ def geraete_der_anlage(
         for b in (coordinator.data or {}).get("devices") or []
         if b.get("type") == "climate" and b.get("device_id")
     ]
+    # Ohne Schreibweg gibt es keine Automatik, deren Starts sich vergleichen ließen.
+    nur_lesend = getattr(getattr(coordinator, "client", None), "nur_lesend", False)
+    arten = tuple(a for a in ARTEN_KESSEL if a != "starts" or not nur_lesend)
     for p in kessel_mit_startzaehler(coordinator):
         if (device_id := kessel_geraet(coordinator, p)) is not None:
-            # Ohne Schreibweg gibt es keine Automatik, deren Starts sich vergleichen ließen.
-            ohne = "starts" if getattr(coordinator.client, "nur_lesend", False) else None
-            liste.append((p, device_id, tuple(a for a in ARTEN_KESSEL if a != ohne)))
+            liste.append((p, device_id, arten))
     return liste + abgaslauf.arten(coordinator, archiv) + waermepumpelauf.arten(coordinator)
 
 
