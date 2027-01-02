@@ -52,6 +52,7 @@ Measure again after wiring, with the USB cable unplugged and no connection to th
 
 - Only these have continuity: 3V3 and VCC, GPIO 34 and RO, GPIO 25 and DI, and GND, /RE and GND on the module.
 - In the LON cable, each wire only has continuity with its own terminal A, B or GND. Label the free ends accordingly.
+  If the cable is already connected to the boiler, unplug it and measure at the socket of the bridge.
 - There is no continuity between 3V3 and GND, between GPIO 26 and DE, or between DE (red lead) and GND.
 - Diode: with the red lead on GND and the black lead on DE, the diode test shows a small value of about 0.2 V. If it shows that
   value the other way round, the diode is fitted backwards.

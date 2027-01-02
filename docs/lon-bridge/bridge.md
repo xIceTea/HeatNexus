@@ -52,6 +52,7 @@ Miss nach dem Verdrahten noch einmal, ohne USB-Kabel und ohne Verbindung zum Kes
 
 - Durchgang haben nur 3V3 und VCC, GPIO 34 und RO, GPIO 25 und DI sowie GND, /RE und GND am Baustein.
 - Am LON-Kabel hat jede Ader nur mit ihrem eigenen Anschluss A, B oder GND Durchgang. Beschrifte die freien Enden danach.
+  Ist das Kabel schon am Kessel angeschlossen, zieh es ab und miss an der Buchse der Bridge.
 - Keinen Durchgang gibt es zwischen 3V3 und GND, zwischen GPIO 26 und DE und zwischen DE (rote Messspitze) und GND.
 - Diode: Die Diodenprüfung zeigt mit der roten Messspitze an GND und der schwarzen an DE einen kleinen Wert um 0,2 V. Zeigt sie
   ihn andersherum, ist die Diode verkehrt eingebaut.

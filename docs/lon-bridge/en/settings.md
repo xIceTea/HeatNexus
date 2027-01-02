@@ -52,7 +52,8 @@ If you untick it, the backup only restores whether the transmitter was on. The n
 
 To replace a bridge:
 
-1. [Wire the new board](bridge) and measure the wiring. [Install the firmware](firmware-and-wi-fi), set up the Wi-Fi, sign in on its page and select the
+1. [Wire the new board](bridge). The socket for the LON cable must have the same pin assignment as on the old bridge, so
+   measure it. [Install the firmware](firmware-and-wi-fi), set up the Wi-Fi, sign in on its page and select the
    board if it asks.
 2. Open “Settings and backup” there and load the file with “Restore backup”. If it contains passwords, the Wi-Fi and password
    from the file apply afterwards. If you have changed your Wi-Fi since then, skip this step.

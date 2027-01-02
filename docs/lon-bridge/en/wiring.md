@@ -49,7 +49,8 @@ German, and have not been tried out.
     has the resistor at the boiler removed. The short cable of the bridge does not move the end.
   - This is derived from the installation manuals and has not been tried on a boiler yet.
 - **Terminals in use:** a terminal that already holds a wire or the resistor must be approved for two conductors. The
-  installation manuals do not say whether it is, the data sheet of the terminal does.
+  installation manuals do not say whether it is, the data sheet of the terminal does. If it is not approved, do not
+  connect the bridge.
 
 ## Connect the bridge
 {: #connect}

@@ -17,7 +17,7 @@ sprache: en
 |---|---|
 | “Not reachable” after it had shown “Transmission error” | Leave the bridge unplugged until the wiring has been checked. |
 | HeatNexus shows “Not reachable” | Check that the bridge is plugged in and the Wi-Fi works. After a change of router it often has a new address, see [Change the Wi-Fi](settings#change-the-wi-fi). |
-| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If it then appears neither in the router nor as its own Wi-Fi, try another power supply. If you see its own Wi-Fi, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If it stays missing, [replace the bridge](settings#back-up-and-replace-the-bridge). |
+| The bridge stays “Not reachable” | Unplug it briefly, plug it back in and wait a few minutes. If you then see the Wi-Fi of the bridge, [enter your Wi-Fi there again](firmware-and-wi-fi#wi-fi-without-usb). If it appears nowhere, not even in the router, try another power supply. If it stays missing, [replace the bridge](settings#back-up-and-replace-the-bridge). |
 | The browser shows no port during the installation | Use another USB cable that carries data. On Windows and macOS the driver for the USB chip (CP210x or CH34x) may be missing. |
 | The window stops at “Connecting” | Close the window, plug the USB cable in again and start over. |
 | The installation stops at “Preparing installation” | Start again and press the BOOT button on the board only when you click “Install” in the installation window. Release it once the installation continues. Otherwise, holding BOOT for ten seconds deletes the settings of a bridge that is already running. |

@@ -49,7 +49,8 @@ sie nicht.
     Kessel wird laut Montageanleitung entfernt. Die kurze Leitung der Bridge verlegt das Ende nicht.
   - Das ist aus den Montageanleitungen abgeleitet und noch an keinem Kessel erprobt.
 - **Belegte Klemmen:** Eine Klemme, in der schon eine Ader oder der Widerstand steckt, muss für zwei Leiter zugelassen sein.
-  In den Montageanleitungen steht das nicht, es ergibt sich aus dem Datenblatt der Klemme.
+  In den Montageanleitungen steht das nicht, es ergibt sich aus dem Datenblatt der Klemme. Ist sie es nicht, schließe
+  die Bridge nicht an.
 
 ## Anschließen
 {: #anschliessen}
