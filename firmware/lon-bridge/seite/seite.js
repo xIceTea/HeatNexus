@@ -58,6 +58,8 @@ const dauer=s=>s<3600?Math.floor(s/60)+" min":s<86400?Math.floor(s/3600)+" h":Ma
 const signal=s=>s>=-67?"gut":s>=-75?"mittel":"schwach";
 /* Ein abgezogenes Kabel ändert am Sender nichts; im Betrieb ist es auf einem Bus aber nie so lange still. */
 const STILLE=180;
+/* Seit dem Start kam gar nichts an: Auf dem falschen Board bliebe das für immer so. */
+const falschesBoard=s=>!s.rahmen&&s.boards.length>1;
 const gesperrt=s=>s.sender==="belegt"||s.sender==="stoerung";
 /* Eine Stunde ohne weiteren Einbruch heißt: Es war ein einzelner. */
 const schwachesNetzteil=s=>s.neustart==="unterspannung"&&s.laeuft<3600;
@@ -70,7 +72,7 @@ const ZEICHEN={gut:"✓",akzent:"…",leise:"–",warnung:"!",fehler:"!"};
 /* Was am meisten zählt, steht oben: erst das Netz, dann der Sender, dann HeatNexus. */
 function gesamt(s){
   if(!s.wlan.verbunden)return["warnung",t.z_heimnetz,wlantext(s).text];
-  if(s.sender==="frei"&&s.stille>STILLE)return["warnung",t.z_still,t.z_still_text];
+  if(s.sender==="still"||s.sender==="frei"&&s.stille>STILLE)return["warnung",t.z_still,t.z_still_text+(falschesBoard(s)?" "+mit(t.board_gewaehlt,{n:boardname(s)})+".":"")];
   if(s.sender!=="frei")return[TON[s.sender],mit(t["z_"+s.sender],{z:zeit(s.wartet)}),t["z_"+s.sender+"_text"]];
   return s.heatnexus?["gut",t.z_gut,t.z_gut_text]:["warnung",t.z_getrennt,t.z_getrennt_text];
 }
@@ -181,7 +183,7 @@ function betrieb(s){
   /* Ohne Heimnetz ist das WLAN das Nächste, aber nur einmal: Wer es zuklappt, will es zu haben. */
   if(heimnetz!==s.wlan.verbunden){heimnetz=s.wlan.verbunden;if(!heimnetz)$("zeile-wlan").open=true}
   const anschluss=s.wlan.verbunden&&(titel===t.z_still||gesperrt(s));
-  if(!neustartBis&&!laedt)lage(ton,titel,text,s.wlan.verbunden&&(s.sender==="aus"||gesperrt(s))&&[t.sender_ein,schalten(true)],anschluss);
+  if(!neustartBis&&!laedt)lage(ton,titel,text,s.wlan.verbunden&&(s.sender==="aus"||gesperrt(s)?[t.sender_ein,schalten(true)]:titel===t.z_still&&falschesBoard(s)&&[t.board_aendern,boardZeigen]),anschluss);
   paare($("geraete"),geraete(s).map(g=>["b",g.name,"span",mit(t.nummer,{n:g.nr})]),"li");
   $("geraete").hidden=!s.geraete.length;$("keine").hidden=!!s.geraete.length;
   $("suchen").hidden=s.sender!=="frei";suchtaste($("suchen"),s);
@@ -303,7 +305,7 @@ $("zugang").onsubmit=versuchen(async e=>{
 });
 $("sichern").onclick=versuchen(async()=>{
   const inhalt=await(await rufen("/api/sichern",JSON.stringify({passwoerter:$("geheim").checked}))).text(),a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([inhalt],{type:"application/json"}));a.download=name+($("geheim").checked?"-sicherung.json":"-sicherung-ohne-passwort.json");a.click();melden(t.gesichert,5);
+  a.href=URL.createObjectURL(new Blob([inhalt],{type:"application/json"}));a.download=`${name}-${$("geheim").checked?t.datei_sicherung:t.datei_ohne}.json`;a.click();melden(t.gesichert,5);
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 });
 const ART="heatnexus-lon-sicherung";
@@ -352,7 +354,8 @@ function mehrZeigen(zeile){
   (zeile?.querySelector("summary")||[...$("einstellungen").querySelectorAll("summary")].find(e=>e.offsetParent)).focus();
 }
 $("mehr").onclick=()=>mehrZeigen();
-$("heizung-board").querySelector("button").onclick=()=>{$("zeile-board").open=true;mehrZeigen($("zeile-board"))};
+function boardZeigen(){$("zeile-board").open=true;mehrZeigen($("zeile-board"))}
+$("heizung-board").querySelector("button").onclick=boardZeigen;
 $("diagnose").onclick=()=>{location.href="/api/diagnose"};
 $("neustart").onclick=versuchen(async()=>{await rufen("/api/neustart","");startet()});
 /* Hier endet die Seite: Danach gelten ein anderes Passwort und oft ein anderes WLAN. */
