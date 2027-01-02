@@ -751,6 +751,22 @@ async def test_eine_zeitueberschreitung_beim_verbinden_gilt_als_nicht_bereit(has
     assert eintrag.state is ConfigEntryState.SETUP_RETRY
 
 
+@pytest.mark.parametrize(("zustand", "geplant"), [("running", 1), ("stopping", 0)])
+async def test_beim_herunterfahren_wird_kein_laden_nachgeholt(hass, eintrag, zustand, geplant):
+    """Home Assistant bricht dabei selbst ab; der Zeitgeber überlebte sonst das Ende."""
+    from homeassistant.core import CoreState
+
+    import custom_components.heatnexus as modul
+
+    with (
+        patch.object(hass, "state", CoreState[zustand]),
+        patch.object(modul, "async_call_later") as spaeter,
+    ):
+        modul._nach_abbruch_laden(hass, eintrag)
+
+    assert spaeter.call_count == geplant
+
+
 async def test_der_eintrag_laesst_sich_wieder_entladen(hass, eintrag):
     """Entladen muss gehen, sonst braucht jede Änderung einen Neustart."""
     from homeassistant.config_entries import ConfigEntryState

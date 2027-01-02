@@ -755,6 +755,9 @@ def _nach_abbruch_laden(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     Home Assistant bricht ab, wenn der Nutzer die Seite verlässt, während die Einrichtung noch lädt.
     """
+    # Auch das Herunterfahren bricht ab, dann gibt es nichts nachzuholen.
+    if hass.is_stopping:
+        return
 
     async def _laden(_jetzt) -> None:
         bekannt = hass.config_entries.async_get_entry(entry.entry_id)
