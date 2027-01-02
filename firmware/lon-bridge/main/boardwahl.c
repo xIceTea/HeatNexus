@@ -6,6 +6,7 @@
 #include "driver/i2c_master.h"
 #include "einstellungen.h"
 #include "esp_log.h"
+#include "firmware.h"
 #include "vermittlung.h"
 
 enum {
@@ -84,6 +85,9 @@ boardwahl_ergebnis boardwahl_setzen(board_nr nr)
     }
     if (nr == s_board && nr == board_suchen(einstellungen_board())) {
         return BOARD_GESETZT;
+    }
+    if (s_board && firmware_auf_probe()) {
+        return BOARD_NICHT_JETZT; /* Der Wechsel startet neu. */
     }
     if (s_board) {
         vermittlung_schalten(false);

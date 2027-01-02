@@ -5,7 +5,7 @@ h1{font-size:20px;font-weight:700;letter-spacing:-.4px;line-height:1.15;margin:0
 .heat{background-image:linear-gradient(90deg,#f7a83b,#ef5530)}.nexus{background-image:linear-gradient(90deg,#2fa8dc,#3bb4f2)}
 h2{font-size:17px;font-weight:600;margin:0}h3{font-size:15px;font-weight:600;margin:0 0 4px}
 p{margin:0;color:var(--leise)}p a,dd a{color:var(--akzent)}
-h3,p,dd,#adressen,.stand,.wert{overflow-wrap:anywhere}h2:focus{outline:0}
+h3,p,dd,#adressen,.stand,.wert{overflow-wrap:anywhere}[tabindex="-1"]:focus{outline:0}
 section{background:var(--karte);border-radius:16px;padding:16px;margin-bottom:12px}
 
 /* Felder und Tasten */
@@ -15,7 +15,7 @@ button{border:0;background:var(--flaeche);font-weight:600;cursor:pointer}button:
 button.haupt{background:var(--akzent);color:var(--auf)}button.gefahr{background:var(--fehler)}
 button.leicht{background:none;color:var(--akzent)}button.leicht:hover{background:var(--flaeche)}
 form>button.leicht{margin-top:4px}
-button:disabled{opacity:.5;cursor:default}
+button:disabled,[aria-disabled=true]{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 label{display:block}label>span{display:block;margin-bottom:4px;font-size:13px;color:var(--leise)}
 .haken{display:flex;align-items:center;gap:10px;min-height:44px}.haken>span{margin:0;font-size:inherit}
@@ -36,7 +36,7 @@ form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidd
 .fertig>.nr{background:color-mix(in srgb,var(--gut) 14%,transparent);color:var(--gut);font-size:0}.fertig>.nr::before{content:"✓";font-size:15px}
 
 /* Betrieb */
-#lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:center;--ton:var(--leise)}
+#lage{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;align-items:start;--ton:var(--leise)}
 #heizung-nutzen{margin-top:8px}
 #heizung-board{padding-top:12px;border-top:1px solid var(--flaeche)}
 .verweis{display:inline-block;margin-top:6px;color:var(--akzent)}

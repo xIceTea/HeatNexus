@@ -321,8 +321,12 @@ def erster_start(bau: Path, ordner: Path) -> None:
 
         # Ein zweites Update wartet, bis das erste bestätigt ist.
         assert b.rufen("/api/firmware", firmware)[0] == 409
+        assert b.stand()["probe"]
+        b.board("core2", 409)
+        for pfad in ("neustart", "passwort", "wiederherstellen", "zuruecksetzen"):
+            assert b.rufen(f"/api/{pfad}", b'{"neu":"neuesPasswort2"}')[0] == 409, pfad
 
-        # Wer während der Probezeit neu startet, hat wieder die alte Firmware.
+        # Wer während der Probezeit den Strom trennt, hat wieder die alte Firmware.
         b.beenden()
         b.einschalten()
         assert "Loaded app from partition at offset 0x10000" in b.ausgabe()

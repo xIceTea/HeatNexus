@@ -170,19 +170,27 @@ static esp_err_t zuruecksetzen(httpd_req_t *r)
     return antwort_werkszustand(r, json);
 }
 
+typedef struct {
+    const char *pfad;
+    httpd_method_t art;
+    esp_err_t (*tun)(httpd_req_t *);
+    bool startet_neu;
+} seitenaufruf;
+
 static esp_err_t aufruf(httpd_req_t *r)
 {
+    const seitenaufruf *a = r->user_ctx;
     esp_err_t e = ESP_OK;
-    return anmeldung_pruefen(r, &e) ? ((esp_err_t(*)(httpd_req_t *))r->user_ctx)(r) : e;
+    if (!anmeldung_pruefen(r, &e)) {
+        return e;
+    }
+    /* Ein Neustart während der Probe holte die alte Firmware zurück, obwohl nichts fehlschlug. */
+    return a->startet_neu && firmware_auf_probe() ? antwort_nicht_jetzt(r) : a->tun(r);
 }
 
 void webseite_starten(void)
 {
-    static const struct {
-        const char *pfad;
-        httpd_method_t art;
-        esp_err_t (*tun)(httpd_req_t *);
-    } AUFRUFE[] = {
+    static const seitenaufruf AUFRUFE[] = {
         {"/", HTTP_GET, seite},
         {"/api/stand", HTTP_GET, zustand_senden},
         {"/api/netze", HTTP_GET, netze},
@@ -192,11 +200,11 @@ void webseite_starten(void)
         {"/api/sender", HTTP_POST, sender},
         {"/api/suchen", HTTP_POST, suchen},
         {"/api/firmware", HTTP_POST, firmware_annehmen},
-        {"/api/passwort", HTTP_POST, passwort_setzen},
-        {"/api/neustart", HTTP_POST, neustart},
+        {"/api/passwort", HTTP_POST, passwort_setzen, true},
+        {"/api/neustart", HTTP_POST, neustart, true},
         {"/api/sichern", HTTP_POST, sichern},
-        {"/api/wiederherstellen", HTTP_POST, wiederherstellen},
-        {"/api/zuruecksetzen", HTTP_POST, zuruecksetzen},
+        {"/api/wiederherstellen", HTTP_POST, wiederherstellen, true},
+        {"/api/zuruecksetzen", HTTP_POST, zuruecksetzen, true},
     };
     antwort_starten();
     httpd_config_t k = HTTPD_DEFAULT_CONFIG();
@@ -214,7 +222,7 @@ void webseite_starten(void)
     ESP_ERROR_CHECK(httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, unbekannt));
     for (size_t i = 0; i < sizeof AUFRUFE / sizeof AUFRUFE[0]; i++) {
         httpd_uri_t u = {.uri = AUFRUFE[i].pfad, .method = AUFRUFE[i].art, .handler = aufruf,
-                         .user_ctx = (void *)AUFRUFE[i].tun};
+                         .user_ctx = (void *)&AUFRUFE[i]};
         ESP_ERROR_CHECK(httpd_register_uri_handler(server, &u));
     }
 }
