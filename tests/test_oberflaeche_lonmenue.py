@@ -40,6 +40,7 @@ def faelle() -> list[str]:
         "Mit Bridge: kein Schalter, der Weg zu ihrer Seite",
         "Läuft: Zustand und Firmware",
         "Läuft: dazu nur Sicherung und Fehlersuche",
+        "Läuft: das Passwort lässt sich gleich ändern",
         "Neuaufbau: keine zweite Anfrage",
         "Zurück von der Bridge-Seite: der Stand ist neu",
         "Ohne Antwort: der Zustand der Steuerung gilt",

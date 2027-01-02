@@ -2731,7 +2731,7 @@
   "Sender ausgeschaltet": "Zender uitgeschakeld",
   "Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein.": "Zonder zender komen er geen waarden. Schakel hem in op de pagina van de bridge.",
   "Sender startet": "Zender start",
-  "Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.": "Dit duurt maximaal tien minuten. Daarna leest HeatNexus de waarden vanzelf.",
+  "Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute. Danach kommen die Werte von selbst.": "Dit duurt de eerste keer tien minuten en na een herstart één minuut. Daarna komen de waarden vanzelf.",
   "Kein Empfang am LON-Bus": "Geen ontvangst op de LON-bus",
   "Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.": "Als de verwarming aanstaat, controleer dan de aansluiting van A, B en massa.",
   "IP-Adresse der LON-Bridge": "IP-adres van de LON-bridge",

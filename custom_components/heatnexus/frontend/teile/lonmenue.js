@@ -20,7 +20,7 @@ const STOERUNG = "stoerung";
 const SENDER = {
   on: [GUT, t("Verbunden")],
   off: [ACHTUNG, t("Sender ausgeschaltet"), t("Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein.")],
-  listening: [WARTET, t("Sender startet"), t("Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.")],
+  listening: [WARTET, t("Sender startet"), t("Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute. Danach kommen die Werte von selbst.")],
   silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.")],
   rate: [ACHTUNG, t("LON-Bus wird nicht unterstützt"), t("Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.")],
   taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte den Sender wieder ein. Hast du nur eine, lass ihn aus. Geräte der Heizung bleiben angeschlossen.")],
@@ -196,6 +196,7 @@ export const LonMenueMixin = (Basis) =>
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), steuerung.adresse, lageJetzt !== SENDER.rate);
       }
       if (lageJetzt === SENDER.password) return this._esZeile(name, unter, this._lonAdresstaste(steuerung, "dialog-taste es-taste akzent"));
+      if (lageJetzt === SENDER.on) unter.push(this._lonAdresstaste(steuerung, "es-lonseite", "adresse"));
       return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), steuerung.adresse, lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
     }
 

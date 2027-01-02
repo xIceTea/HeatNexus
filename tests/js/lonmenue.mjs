@@ -81,6 +81,8 @@ async function seite({ zweite = null, bridge = false, gewaehlt, sprache = "de", 
   pruefen(!s.schalter() && s.ziele()[0] === "http://192.0.2.20/", "Mit Bridge: kein Schalter, der Weg zu ihrer Seite", s.ziele());
   pruefen(/Verbunden · Firmware 0\.3\.0/.test(s.text()) && !s.wichtig().length, "Läuft: Zustand und Firmware", s.text());
   pruefen(s.ziele().slice(1).join() === `${SEITE}einstellungen,${SEITE}fehlersuche`, "Läuft: dazu nur Sicherung und Fehlersuche", s.ziele());
+  const aendern = s.karte().querySelectorAll("button").map((k) => k.textContent);
+  pruefen(aendern.join() === "Adresse oder Passwort ändern", "Läuft: das Passwort lässt sich gleich ändern", aendern);
   s.element._esNeuZeichnen();
   await abwarten();
   pruefen(s.abfragen() === 1, "Neuaufbau: keine zweite Anfrage", s.abfragen());
@@ -91,7 +93,7 @@ async function seite({ zweite = null, bridge = false, gewaehlt, sprache = "de", 
 }
 for (const [fall, stand, wort, wichtig, zustand] of [
   ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
-  ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
+  ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "nach einem Neustart eine Minute", 0],
   ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "prüfe den Anschluss von A, B und Masse", 1],
   ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
   ["Adresse doppelt: eine von zwei Bridges abziehen", { ...LAEUFT, sender: "taken" }, "zieh das LON-Kabel der einen ab", 1],

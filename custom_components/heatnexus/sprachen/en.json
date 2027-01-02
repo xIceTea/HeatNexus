@@ -2726,7 +2726,7 @@
   "Sender ausgeschaltet": "Transmitter is off",
   "Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein.": "No values arrive while it is off. Turn it on from the bridge page.",
   "Sender startet": "Transmitter starting",
-  "Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.": "This takes up to ten minutes. HeatNexus then reads the values automatically.",
+  "Das dauert beim ersten Mal zehn Minuten, nach einem Neustart eine Minute. Danach kommen die Werte von selbst.": "This takes ten minutes the first time and one minute after a restart. The values then arrive automatically.",
   "Kein Empfang am LON-Bus": "Nothing received on the LON bus",
   "Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.": "If the heating system is switched on, check the wiring of A, B and ground.",
   "IP-Adresse der LON-Bridge": "IP address of the LON bridge",
