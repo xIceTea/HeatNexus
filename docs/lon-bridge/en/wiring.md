@@ -13,7 +13,8 @@ sprache: en
 - **There is mains voltage inside the boiler and the controller.** An electrician or your heating engineer does the wiring,
   with the heating system and the bridge disconnected from power.
 - **The bridge is connected to the bus of the controller.** A transmitter that hangs can block the bus and put the heating
-  system into a fault. Do not turn the transmitter on for the first time on a frosty day. If the heating system runs normally with it, the transmitter can stay on with the ESP32 board.
+  system into a fault. For this reason, do not turn it on for the first time during frost. With
+  the ESP32 board, the transmitter can stay on afterwards.
 - **The M5Stack Core2 is only meant for trying things out.** It has no timeout circuit, so do not leave its transmitter on
   unattended. Without the [conversion](bridge#m5stack-core2), do not turn it on at all.
 - **If the heating system reports a fault,** unplug the power supply of the bridge and then its LON cable. Do not cut the
@@ -81,12 +82,10 @@ Have the wiring diagram of the boiler, the labelled LON cable, the [power supply
 
 1. In your home network, open the bridge page, for example `http://heatnexus-lon-1a2b.local`, and sign in as `admin`
    with its password.
-2. Wait until “LON bus detected” appears under “Heating system”. If the heating system is running without a fault, click
-   “Turn on transmitter”. The first time, the bridge listens for another ten minutes and only transmits after that.
-3. The remaining time is shown under “Transmitter”. You can close the page until then. Open it again afterwards, and it
-   searches for devices. Once “Heating system” is ticked off and your boiler is shown next to it, check at the boiler that it
-   runs without a fault.
+2. Once “LON bus detected” appears under “Heating system”, click “Turn on transmitter”. The bridge listens for another ten
+   minutes before it transmits for the first time. The remaining time is shown under “Transmitter”.
+3. The open page then searches for devices. You are done when your boiler is shown next to “Heating system”.
 
-{% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=610 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
+{% include bild.html name="lon-seite" zusatz="_en" breite=420 hoehe=545 alt="Bridge page: LON bus detected, with the button “Turn on transmitter” below" %}
 
 If the bridge receives nothing or finds no device, see [Troubleshooting](troubleshooting#on-the-lon-bus).
