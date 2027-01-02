@@ -619,6 +619,7 @@ class ErkennungMixin:
         """
         namen: dict[str, str] = {}
         knotennummern: dict[str, str] = {}
+        buch = texte.Woerterbuch(self.sprache)
         for knoten in json_devices:
             if not isinstance(knoten, dict) or knoten.get("nodeId") is None:
                 continue
@@ -629,10 +630,14 @@ class ErkennungMixin:
                     continue
                 teile = [knotenname, str(fct.get("name") or "").strip()]
                 teile = [
-                    t for i, t in enumerate(teile) if t not in ("", "-") and t not in teile[:i]
+                    t
+                    for i, t in enumerate(teile)
+                    if t not in geraete.OHNE_NAMEN and t not in teile[:i]
                 ]
                 prefix = f"/1/{knoten['nodeId']}/{fct.get('fctId')}"
-                namen[prefix] = " ".join(teile) or prefix
+                klasse = self.geraeteklasse.get(str(knoten["nodeId"]))
+                bauart = geraete.funktionsname(fct, klasse, buch)
+                namen[prefix] = " ".join(teile) or bauart or prefix
                 knotennummern[prefix] = str(knoten["nodeId"])
         return self._gleiche_namen_trennen(namen, knotennummern)
 
@@ -753,12 +758,17 @@ class ErkennungMixin:
     async def _funktionen_des_knotens(
         self, device: dict, device_id: str, nur_kern: bool
     ) -> list[dict]:
-        """Die gemeldeten Funktionen, bei Bedarf ergänzt um die nicht gemeldeten."""
+        """Die gemeldeten Funktionen mit Namen, bei Bedarf ergänzt um die nicht gemeldeten."""
         funktionen = list(device.get("functions", []))
         brauchbar = any(not f.get("lock") and _typ_bekannt(f.get("fctType")) for f in funktionen)
         if not brauchbar and not nur_kern:
             funktionen += await self._ungemeldete_funktionen(device_id, funktionen)
-        return funktionen
+        klasse = self.geraeteklasse.get(str(device["nodeId"]))
+        buch = texte.Woerterbuch(self.sprache)
+        return [
+            {**f, "name": geraete.funktionsname(f, klasse, buch) or f"Funktion {f.get('fctType')}"}
+            for f in funktionen
+        ]
 
     async def _funktion_erkennen(
         self, fct: dict, prefix: str, device_id: str, statisch: set[str], nur_kern: bool

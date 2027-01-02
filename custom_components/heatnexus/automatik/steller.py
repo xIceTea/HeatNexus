@@ -21,6 +21,7 @@ from .regel import (
     Gedaechtnis,
     absenkung_laeuft,
     dauer,
+    hoechstens,
     vorgabe_begrenzen,
     vorgabe_im_bereich,
 )
@@ -656,6 +657,23 @@ class Steller:
     def freigeben(self) -> None:
         """Erwartung und gemerkte Betriebswahl vergessen."""
         self.stand = replace(self.stand, erwartet=None, betriebswahl_vorher=None)
+
+    def uhr_abgleichen(self, jetzt: datetime) -> None:
+        """Zeiten aus der Zukunft stammen von einer vorgehenden Uhr und gelten ab jetzt."""
+
+        def hoechstens_jetzt(zeit: str) -> str:
+            return hoechstens(datetime.fromisoformat(zeit), jetzt).isoformat()
+
+        s = self.stand
+        bis = s.gesperrt_bis
+        if bis is not None and datetime.fromisoformat(bis) > jetzt + SPERRE_MAX:
+            bis = None
+        self.stand = replace(
+            s,
+            zuletzt=s.zuletzt and hoechstens_jetzt(s.zuletzt),
+            gesperrt_bis=bis,
+            protokoll=tuple({**e, "zeit": hoechstens_jetzt(e["zeit"])} for e in s.protokoll),
+        )
 
     def _tag_wechseln(self, jetzt: datetime) -> None:
         tag = jetzt.date().isoformat()

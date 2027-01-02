@@ -32,6 +32,7 @@ from ..const import (
     AUTOMATIK_ABRUF,
     AUTOMATIK_ANMELDUNG,
     DOMAIN,
+    FCT_HEIZKREIS_INFINITY,
     SIGNAL_BETRIEBSWAHL_GEWAEHLT,
 )
 from ..helpers import get_oid_value
@@ -60,8 +61,11 @@ from .steller import (
     GEPRUEFT,
     OID_BETRIEBSWAHL,
     OID_DAUER,
+    OID_TEMPERATUR,
     PROGRAMM_1,
+    RAUMSOLL_TOLERANZ,
     SCHONFRIST,
+    TOLERANZ_MIN,
     WW_LADUNG,
     Hindernis,
     Stand,
@@ -102,12 +106,13 @@ MODUS_ARTEN = ("absenkung", "nur_ww", "heizpause")
 RAUMANSTIEG_K = 0.1  # Anstieg der Raumtemperatur, ab dem ein Fenster als wieder geschlossen gilt
 # Diese Adressen braucht die Automatik, auch wenn keine Entität sie abonniert.
 # Heizgrenzen der Steuerung (`3/21`, `3/2`) gehören dazu: an ihnen richtet sich die Regel aus.
-# Vorlauf-Ist (Hausmodell) und Behaglichkeit sind Zugaben; auf die Behaglichkeit wartet die Regel,
-# wenn die Steuerung sie führt: Ungelesen gälte sie als 0.
+# Vorlauf-Ist (Hausmodell), Behaglichkeit und Raumsoll Absenkbetrieb sind Zugaben; auf die beiden letzten
+# wartet die Regel, wenn die Steuerung sie führt.
 VORLAUF_IST = "/0/2/0"
 BEHAGLICHKEIT = "/3/58/0"
+ABSENKBETRIEB = "/3/53/0"
 ABRUF = tuple(f"/{gnmn}/0" for gnmn in AUTOMATIK_ABRUF)
-ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT}
+ZUGABEN = {VORLAUF_IST, BEHAGLICHKEIT, ABSENKBETRIEB}
 HEIZGRENZEN = {
     "heizbetrieb": ("/3/21/0", "Heizbetrieb"),
     "absenkbetrieb": ("/3/2/0", "Absenkbetrieb"),
@@ -220,6 +225,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.entry_id = entry_id
         self.device_id: str = beschreibung["device_id"]
         self.prefix: str = beschreibung.get("prefix", "")
+        self.infinity = beschreibung.get("fct_type") == FCT_HEIZKREIS_INFINITY
         # Die Steuerung meldet Umlaute mitunter als Ersatzzeichen; das Gerät trägt den gepflegten Namen.
         self._rohname: str = beschreibung.get("device_name") or self.device_id
         self.konfig = konfig
@@ -284,11 +290,14 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._fenster_offen_seit: dict[str, datetime] = {}
         self._weg_seit: datetime | None = None
         self._daten_fehlen_seit: datetime | None = None
+        self._kreis_aus_seit: datetime | None = None
         self._raeume_fehlen_seit: datetime | None = None
         # Restzeit `2/10` und seit wann sie so dasteht; sie zählt minütlich herunter.
         self._restzeit: tuple[float | None, datetime | None] = (None, None)
         # Letzter Abruf seit dem Start; der Bestand davor kann aus dem Lesespeicher stammen.
         self._abgerufen: datetime | None = None
+        # Seit wann gespeicherte Zeiten in der Zukunft liegen; bis zum Abgleich mit der Steuerung.
+        self._uhr_offen: datetime | None = None
         self._nachladen: Any = None
         # Raumfühler, deren Wert laut Verlauf eingefroren ist; ein neuer Wert löst sie.
         self.eingefroren: set[str] = set()
@@ -386,6 +395,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             "vorhaben": self.vorhaben.als_dict() if self.vorhaben else None,
             "grenze_steuerung": self.grenze_zuletzt,
             "grenze_absenk": self.absenk_zuletzt,
+            "absenkbetrieb": self.absenkbetrieb_zuletzt,
             "empfehlung": self.empfehlung,
             "verworfen": self.verworfen,
             "hausmodell": hausmodell.als_dict(self.hausmodell) if self.hausmodell else None,
@@ -651,10 +661,70 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._laufend = None
             self._sperre.release()
 
+    def _uhr_abgleichen(self, jetzt: datetime) -> None:
+        """Ging die Uhr beim Speichern vor, wären Handeingriff und Rückkehr sonst bis dorthin gesperrt."""
+        self.steller.uhr_abgleichen(jetzt)
+        if regel.haelt(self.gedaechtnis.saison_seit, jetzt):
+            self.gedaechtnis = replace(self.gedaechtnis, saison_seit=jetzt)
+        if regel.haelt(self._abgerufen, jetzt):
+            self._abgerufen = None
+        if regel.haelt(self._kreis_aus_seit, jetzt):
+            self._kreis_aus_seit = None
+        morgen = naechster_morgen(jetzt)
+        voraus = (
+            self._kurve_uhr_abgleichen(jetzt) != self.kurve
+            or regel.haelt(self.gedaechtnis.absenkung_von, jetzt)
+            or regel.haelt(self.anforderung_zuletzt, jetzt)
+            or regel.haelt(self.pausiert_bis, morgen)
+        )
+        if voraus and (self._uhr_offen is None or regel.haelt(self._uhr_offen, jetzt)):
+            self._uhr_offen = jetzt
+        # Geht die Uhr nur nach dem Start noch nach, stimmen die gespeicherten Zeiten gleich wieder.
+        if self._uhr_offen is None or regel.dauer(self._uhr_offen, jetzt) < SCHONFRIST:
+            return
+        self.kurve = self._kurve_uhr_abgleichen(jetzt)
+        self.anforderung_zuletzt = regel.hoechstens(self.anforderung_zuletzt, jetzt)
+        self.pausiert_bis = regel.hoechstens(self.pausiert_bis, morgen)
+        if self._vorgabe_nachstellen(jetzt):
+            self._uhr_offen = None
+
+    def _vorgabe_nachstellen(self, jetzt: datetime) -> bool:
+        """Die eigene Vorgabe an die Restzeit `2/10` anpassen; falsch, solange kein frischer Abruf vorliegt.
+
+        Um so viel, wie die Steuerung früher fertig ist, ging die Uhr beim Schreiben vor.
+        """
+        g = self.gedaechtnis
+        if g.absenkung_von is None or g.absenkung_bis is None:
+            return True
+        if self.beobachten:
+            voraus = regel.dauer(jetzt, g.absenkung_von)
+        else:
+            rest = self._restzeit_jetzt(jetzt)
+            frisch = (
+                self._abgerufen is not None
+                and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
+            )
+            if rest is None or not frisch or self._ww_laedt():
+                return False
+            voraus = regel.dauer(jetzt, g.absenkung_bis) - timedelta(minutes=rest)
+        if voraus <= timedelta(minutes=TOLERANZ_MIN):
+            return True
+        minuten = voraus / timedelta(minutes=1)
+        von = regel.nach_minuten(g.absenkung_von, -minuten)
+        self.gedaechtnis = replace(
+            g,
+            absenkung_von=regel.hoechstens(von, jetzt),
+            absenkung_bis=regel.nach_minuten(g.absenkung_bis, -minuten),
+            # Sonnenuntergang und Vorhersage hängen am Tag, nicht an der Uhr beim Schreiben.
+            absenkung_ziel=g.absenkung_ziel and g.absenkung_ziel - timedelta(days=voraus.days),
+        )
+        return True
+
     async def _auswerten(self) -> None:
         bestaetigung = self._bestaetigung()
         takt, self._takt_offen = self._takt_offen, False
         jetzt = dt_util.now()
+        self._uhr_abgleichen(jetzt)
         self._daempfen(jetzt)
         self._lernen(jetzt)
         self._vorrang_fortschreiben(jetzt)
@@ -686,7 +756,13 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._bestaetigt_offen |= bestaetigung
             bestaetigung = False
         await self._messwoche_wechseln(jetzt)
-        lage = await self._handeingriff_pruefen(lage, jetzt)
+        geprueft = await self._handeingriff_pruefen(lage, jetzt)
+        if geprueft is None:
+            # Der nächste Abruf weckt den Lauf wieder.
+            self._wartet = True
+            self._warten(bestaetigung, takt)
+            return
+        lage = geprueft
         kandidat = self._kandidat(lage, bestaetigung)
         bestaetigt = self._bestaetigt(bestaetigung, kandidat)
         kandidat = self._ende_statt_folge(kandidat, jetzt, bestaetigt)
@@ -849,24 +925,31 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         async_dispatcher_send(self.hass, SIGNAL_AKTUALISIERT.format(self.device_id))
         async_dispatcher_send(self.hass, SIGNAL_SYSTEM.format(self.entry_id))
 
-    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage:
-        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik."""
+    async def _handeingriff_pruefen(self, lage: regel.Lage, jetzt: datetime) -> regel.Lage | None:
+        """Hat jemand eine eigene Aktion von Hand geändert, pausiert die Automatik.
+
+        None: Ob der Raumsoll der eigene ist, zeigt erst der nächste Abruf; bis dahin ruht der Lauf.
+        """
         self._ende_offen = None
         if self.beobachten:
             return lage
-        self.gedaechtnis = self.steller.nachgelesen(
-            self.gedaechtnis,
-            jetzt=jetzt,
-            rest_min=lage.restzeit,
-            raumsoll=self._wert("/1/1/0"),
-            abgerufen=self._abgerufen,
-            betriebswahl=lage.betriebswahl,
-            betriebsart=lage.betriebsart,
-        )
+        geklaert = await self._korrektur_klaeren()
         pausiert = self.pausiert_bis is not None and jetzt < self.pausiert_bis
+        if geklaert:
+            self.gedaechtnis = self.steller.nachgelesen(
+                self.gedaechtnis,
+                jetzt=jetzt,
+                rest_min=lage.restzeit,
+                raumsoll=self._raumsoll(),
+                abgerufen=self._abgerufen,
+                betriebswahl=lage.betriebswahl,
+                betriebsart=lage.betriebsart,
+            )
+        elif self.steller.unbestaetigt and not pausiert:
+            return None
         if not pausiert:
             if not (grund := self._von_hand(lage.betriebswahl, jetzt)):
-                return lage
+                return lage if geklaert else None
             g = self.gedaechtnis
             nur_wahl = lage.restzeit and self._von_hand(None, jetzt) is None
             self._kurve_waermer_gestellt(lage)
@@ -890,12 +973,15 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self._ende_offen = Hindernis("ohne_antwort", jetzt + TAKT)
             return
         # Während der Ladung ist eine Umstellung von Hand nicht zu erkennen.
-        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+        if self._ww_laedt():
             if self.vorhaben is not None and self.vorhaben.text == BEENDEN:
                 self._ende_offen = replace(self.vorhaben.hindernis, ab=jetzt + TAKT)
             return
+        if not await self._korrektur_klaeren():
+            self._ende_offen = Hindernis("ohne_antwort", jetzt + TAKT)
+            return
         ohne = regel.ohne_absenkung(self.gedaechtnis)
-        rest, raumsoll = self._wert(OID_DAUER), self._wert("/1/1/0")
+        rest, raumsoll = self._wert(OID_DAUER), self._raumsoll()
         if not rest or not passt(self.gedaechtnis, jetzt, rest, raumsoll):
             self.gedaechtnis = ohne
             return
@@ -919,7 +1005,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             rest_min=rest,
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
             abgerufen=self._abgerufen,
-            raumsoll=self._wert("/1/1/0"),
+            raumsoll=self._raumsoll_geklaert(),
             gelesen=seit if wert == rest else None,
         )
 
@@ -927,6 +1013,9 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self, entscheidung: regel.Entscheidung, lage: regel.Lage, jetzt: datetime, bestaetigt: bool
     ) -> bool:
         """Die Entscheidung schreiben und das Gedächtnis dem anpassen, was die Steuerung annahm."""
+        if any(aktion.minuten is not None for aktion in entscheidung.aktionen):
+            neu = replace(entscheidung.gedaechtnis, absenkung_korrektur=lage.behaglichkeit)
+            entscheidung = replace(entscheidung, gedaechtnis=neu)
         laeuft = regel.absenkung_laeuft(self.gedaechtnis, jetzt)
         zuletzt = self.steller.stand.zuletzt
         offen = self.steller.unbestaetigt
@@ -1009,6 +1098,10 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self.empfehlung = _gueltige_empfehlung(z.get("empfehlung"))
         self.verworfen: dict[str, Any] = _gueltig_verworfen(z.get("verworfen"))
         self._soll_ersatz: tuple[float, float, datetime] | None = None
+        # Ob die Steuerung `3/58` zu einer Vorgabe zählt; das zeigt die erste eigene mit Korrekturwert.
+        self._korrektur_zaehlt = False
+        # Seit wann diese Frage mangels Antwort auf `3/4` offen ist; so lange urteilt niemand über `1/1`.
+        self._korrektur_offen: datetime | None = None
         self._hausmodell_laden(z)
         # Was zuletzt in der Seitenleiste steht: Beginn und Begründung der Empfehlung.
         self._gemeldet: tuple[str, str] | None = None
@@ -1212,8 +1305,11 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         if not await self._frisch_gelesen():
             self._ruecknahme_gescheitert()
             return
-        if _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG:
+        if self._ww_laedt():
             return  # während der Ladung ist eine Umstellung von Hand nicht zu erkennen
+        if not await self._korrektur_klaeren():
+            self._ruecknahme_gescheitert()
+            return
         self._vorgabe_abgleichen(jetzt)
         await self._zuruecknehmen()
 
@@ -1226,9 +1322,19 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         an_der_steuerung = not self.beobachten or self.ruecknahme_offen
         # Kurz nach dem eigenen Schreiben zeigt die Steuerung noch den alten Wert.
         lesbar = self.steller.nach_eigenem_schreiben(jetzt)
-        if steht and an_der_steuerung and lesbar and await self._frisch_gelesen():
+        if steht and an_der_steuerung and lesbar and await self._nachgelesen_und_klar():
             self._vorgabe_abgleichen(jetzt)
         await self._zuruecknehmen()
+
+    async def _nachgelesen_und_klar(self) -> bool:
+        """Ob nach kurzem Nachlesen feststeht, welcher Raumsoll zur eigenen Vorgabe gehört."""
+        if not await self._frisch_gelesen():
+            return False
+        try:
+            async with asyncio.timeout(NACHLESEN_S):
+                return await self._korrektur_klaeren()
+        except TimeoutError:
+            return False
 
     async def _frisch_gelesen(self) -> bool:
         """Ob die Steuerung in kurzer Zeit alles beantwortet hat, was einen Handeingriff zeigt."""
@@ -1256,7 +1362,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.gedaechtnis,
             jetzt=jetzt,
             rest_min=self._wert(OID_DAUER),
-            raumsoll=self._wert("/1/1/0"),
+            raumsoll=self._raumsoll(),
             abgerufen=self._abgerufen,
             betriebswahl=_ganzzahl(self._wert("/3/50/0")),
             betriebsart=_ganzzahl(self._wert("/2/9/0")),
@@ -1319,9 +1425,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
                 return
         self.ruecknahme_erledigt()
         self._nur_ww_vergessen()
-        g = self.gedaechtnis
-        if aktionen and g.absenkung_soll is not None and g.absenkung_basis is not None:
-            self._soll_ersatz = (g.absenkung_soll, g.absenkung_basis, jetzt)
+        if aktionen:
+            self._soll_ersetzen(jetzt)
         self.gedaechtnis = regel.Gedaechtnis()
         self.steller.freigeben()
         self._speichern()
@@ -1331,7 +1436,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         aktuell = _ganzzahl(self._wert("/3/50/0"))
         erwartet = self.steller.stand.erwartet
         # Während der Warmwasserladung stellt die Steuerung `3/50` selbst um.
-        ladung = _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
+        ladung = self._ww_laedt()
         if aktuell is None or erwartet is None or aktuell == erwartet or ladung:
             return None
         # Kurz nach dem Schreiben kann noch die vorherige Wahl dastehen; sie erneut zu schreiben schadet nie.
@@ -1422,6 +1527,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         schluessel: str,
         stufe: ir.IssueSeverity = ir.IssueSeverity.ERROR,
         bleibt: bool = False,
+        bezug: dict[str, Any] | None = None,
         **platzhalter: str,
     ) -> None:
         ir.async_create_issue(
@@ -1433,6 +1539,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             severity=stufe,
             translation_key=schluessel,
             translation_placeholders={"heizkreis": self.name, **platzhalter},
+            **(bezug or {}),
         )
 
     async def _wiederholen(self, _jetzt: datetime) -> None:
@@ -1446,6 +1553,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         """Heizgrenzen sind Einstellungen; bis zum ersten Abruf gelten die zuletzt gelesenen."""
         self.grenze_zuletzt: float | None = _kommazahl(z.get("grenze_steuerung"))
         self.absenk_zuletzt: float | None = _kommazahl(z.get("grenze_absenk"))
+        self.absenkbetrieb_zuletzt: float | None = _kommazahl(z.get("absenkbetrieb"))
 
     def _stufen_laden(self, z: dict[str, Any]) -> None:
         """Die gedämpfte AT mit ihrem Zeitpunkt und dem Beginn der laufenden Dämpfung."""
@@ -1472,17 +1580,24 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             self.absenk_zuletzt = wert
         return self.absenk_zuletzt
 
+    def absenkbetrieb(self) -> float | None:
+        """Raumsoll Absenkbetrieb (`3/53`); nach dem ersten Abruf immer der zuletzt gelesene."""
+        if (wert := self._wert(ABSENKBETRIEB)) is not None:
+            self.absenkbetrieb_zuletzt = wert
+        return self.absenkbetrieb_zuletzt
+
     def _ablauf_merken(self, jetzt: datetime) -> None:
         """Läuft eine eigene Absenkung ab, gilt bis zum Abruf der Raumsoll vor dem Eingriff."""
         g = self.gedaechtnis
-        if (
-            g.absenkung_bis is not None
-            and g.absenkung_bis <= jetzt
-            and g.absenkung_soll is not None
-            and g.absenkung_basis is not None
-            and self._soll_ersatz is None
-        ):
-            self._soll_ersatz = (g.absenkung_soll, g.absenkung_basis, jetzt)
+        abgelaufen = g.absenkung_bis is not None and g.absenkung_bis <= jetzt
+        if abgelaufen and self._soll_ersatz is None:
+            self._soll_ersetzen(jetzt)
+
+    def _soll_ersetzen(self, jetzt: datetime) -> None:
+        """Den Raumsoll vor der eigenen Absenkung merken, bis `1/1` nicht mehr den geschriebenen zeigt."""
+        g = self.gedaechtnis
+        if g.absenkung_soll is not None and g.absenkung_basis is not None:
+            self._soll_ersatz = (g.absenkung_soll + self._korrektur(), g.absenkung_basis, jetzt)
 
     def _soll(self, jetzt: datetime) -> float | None:
         """Raumsoll `1/1`; direkt nach einer Rücknahme steht dort bis zum Abruf der geschriebene Wert."""
@@ -1496,6 +1611,18 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
         self._soll_ersatz = None
         return soll
 
+    def _kreis_aus(self, jetzt: datetime) -> datetime | None:
+        """Seit wann der Vorlauf-Soll 0 ist; während der Warmwasserladung und ungelesen zählt es nicht."""
+        vorlauf = self._wert("/1/2/0")
+        aus = vorlauf is not None and vorlauf <= 0
+        zaehlt = aus and not self._ww_laedt()
+        self._kreis_aus_seit = (self._kreis_aus_seit or jetzt) if zaehlt else None
+        return self._kreis_aus_seit
+
+    def _ww_laedt(self) -> bool:
+        """Ob `2/9` Betriebsart eine Warmwasserladung meldet; der Heizkreis steht dabei still."""
+        return _ganzzahl(self._wert("/2/9/0")) in WW_LADUNG
+
     def _restzeit_jetzt(self, jetzt: datetime) -> float | None:
         """Die Restzeit `2/10` aus dem letzten Abruf, auf `jetzt` fortgeschrieben."""
         rest = self._wert(OID_DAUER)
@@ -1504,6 +1631,62 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _wert(self, adresse: str) -> float | None:
         return get_oid_value(self.coordinator, adresse, self.prefix)
+
+    def _eigene_vorgabe(self) -> regel.Gedaechtnis:
+        """Die eigene Vorgabe, die an der Steuerung stehen kann; zuerst der letzte Versuch ohne Antwort."""
+        offene = [o.entscheidung.gedaechtnis for o in self.steller.unbestaetigt]
+        return next((g for g in reversed(offene) if g.absenkung_soll is not None), self.gedaechtnis)
+
+    def _korrektur(self) -> float:
+        """Um so viel zeigt `1/1` während der eigenen Vorgabe neben dem geschriebenen Raumsoll."""
+        return self._eigene_vorgabe().absenkung_korrektur if self._korrektur_zaehlt else 0.0
+
+    def _raumsoll(self) -> float | None:
+        """`1/1` ohne den Behaglichkeit Korrekturwert, soweit die Steuerung ihn zu einer Vorgabe zählt."""
+        soll = self._wert("/1/1/0")
+        return None if soll is None else round(soll - self._korrektur(), 2)
+
+    def _raumsoll_geklaert(self) -> float | None:
+        """Wie `_raumsoll`; `None`, solange offen ist, ob der Korrekturwert darin steckt."""
+        return None if self._korrektur_abwarten() else self._raumsoll()
+
+    async def _korrektur_klaeren(self) -> bool:
+        """Ob die Steuerung `3/58` zu einer Vorgabe zählt, sobald `1/1` nur mit der anderen Annahme passt.
+
+        Das entscheidet `3/4`: Steht dort nicht der eigene Raumsoll, kam die Änderung von Hand.
+        False: Die Antwort fehlt noch, und seither gab es keinen Abruf; danach gilt `1/1`, wie es dasteht.
+        """
+        if not self._andere_annahme_passt():
+            self._korrektur_offen = None
+            return True
+        adresse = f"{self.prefix}{OID_TEMPERATUR}"
+        gelesen = await self.coordinator.werte_nachlesen([adresse, f"{self.prefix}/1/1/0"]) or {}
+        vorgabe = self._wert(OID_TEMPERATUR) if gelesen.get(adresse) is not None else None
+        if vorgabe is None:
+            self._korrektur_offen = self._korrektur_offen or dt_util.now()
+            return not self._korrektur_abwarten()
+        self._korrektur_offen = None
+        soll = self._eigene_vorgabe().absenkung_soll
+        eigene = soll is not None and abs(vorgabe - soll) < 0.05
+        if eigene and self._andere_annahme_passt():
+            self._korrektur_zaehlt = not self._korrektur_zaehlt
+        return True
+
+    def _korrektur_abwarten(self) -> bool:
+        """Ob seit der fehlenden Antwort auf `3/4` noch kein voller Abruf gelang."""
+        seit = self._korrektur_offen
+        return seit is not None and (self._abgerufen is None or self._abgerufen <= seit)
+
+    def _andere_annahme_passt(self) -> bool:
+        g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
+        if gezeigt is None or g.absenkung_soll is None or not g.absenkung_korrektur:
+            return False
+
+        def passt_mit(korrektur: float) -> bool:
+            return abs(gezeigt - korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+
+        gilt = self._korrektur()
+        return passt_mit(g.absenkung_korrektur - gilt) and not passt_mit(gilt)
 
     def _behaglichkeit(self) -> float:
         """Die Behaglichkeit `3/58` jetzt; ungelesen 0."""
@@ -1657,9 +1840,8 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             return True
         oids = (self.coordinator.data or {}).get("oids") or {}
         noetig = {f"{self.prefix}{adresse}" for adresse in ABRUF if adresse not in ZUGABEN}
-        behaglichkeit = f"{self.prefix}{BEHAGLICHKEIT}"
-        if behaglichkeit in (getattr(self.coordinator.client, "oids", None) or ()):
-            noetig.add(behaglichkeit)
+        gefuehrt = getattr(self.coordinator.client, "oids", None) or ()
+        noetig |= {f"{self.prefix}{a}" for a in (BEHAGLICHKEIT, ABSENKBETRIEB)} & set(gefuehrt)
         fehlt = any(oid not in oids for oid in noetig)
         return fehlt and jetzt - self._gestartet < STEUERUNG_WARTEN
 
@@ -1824,6 +2006,22 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             werte.append(float(wert))
         return tuple(werte)
 
+    @staticmethod
+    def _at_stunden(
+        stundenwerte: list[tuple[datetime, float | None]], jetzt: datetime
+    ) -> tuple[tuple[datetime, float], ...]:
+        """Korrigierte AT von der laufenden Stunde bis zum Ende einer Vorgabe oder zu einer langen Lücke."""
+        ende = regel.nach_minuten(jetzt, regel.MAX_MINUTEN)
+        werte: list[tuple[datetime, float]] = []
+        for zeit, wert in eingaben.stunden_ueberbruecken(stundenwerte):
+            stunden = regel.dauer(jetzt, zeit) / timedelta(hours=1)
+            if stunden <= -1:
+                continue
+            if zeit > ende or stunden > len(werte):
+                break
+            werte.append((zeit, wert))
+        return tuple(werte)
+
     def _lage(self, jetzt: datetime) -> regel.Lage:
         messungen = self._messungen()
         if any(m.heizt for m in messungen):
@@ -1877,11 +2075,16 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             sonnenaufgang=aufgang,
             fruehester_beginn=dynamik.fruehester_beginn(self.werte, jetzt, aufgang),
             at_prognose=self._at_prognose(stundenwerte, jetzt),
+            at_stunden=self._at_stunden(stundenwerte, jetzt),
+            behaglichkeit=self._behaglichkeit(),
             grenze_absenk=self.grenze_absenk(),
+            absenkbetrieb=self.absenkbetrieb(),
+            infinity=self.infinity,
             absenkung_moeglich=self._wert("/2/10/0") is not None,
             restzeit=self._restzeit_jetzt(jetzt),
             at_steuerung=self._aussen_anlage(),
             vl_soll=self._wert("/1/2/0"),
+            kreis_aus_seit=self._kreis_aus(jetzt),
             beobachten=self.beobachten,
             stumm=self._schweigt(),
             pausenende_zaehlt=self._pausenende_zaehlt(),
@@ -1893,4 +2096,5 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             vorhersage=self.vorhersage_fuer(jetzt, lage),
             modell_freigegeben=self.modell_steuert(),
             sonne_gelernt=self.sonne_gelernt(),
+            tagessoll=self._tagessoll(lage.betriebswahl, jetzt),
         )

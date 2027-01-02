@@ -40,6 +40,33 @@ def test_raumwert_mittel_und_minimum(eingaben):
     assert eingaben.raumwert([None], "mittel") is None
 
 
+def test_luecken_bis_drei_stunden_werden_ueberbrueckt(eingaben):
+    nacht = datetime(2026, 10, 24, 22, 0, tzinfo=ZoneInfo("Europe/Vienna"))
+    werte = [(nacht + timedelta(hours=h), at) for h, at in ((0, 12.0), (3, 9.0), (7, 5.0))]
+    voll = eingaben.stunden_ueberbruecken([*reversed(werte), (nacht + timedelta(hours=1), None)])
+    # Zwischen 1 und 5 Uhr liegen in dieser Nacht fünf Stunden.
+    assert [(z.hour, at) for z, at in voll] == [
+        (22, 12.0),
+        (23, 11.0),
+        (0, 10.0),
+        (1, 9.0),
+        (5, 5.0),
+    ]
+
+
+def test_ueber_die_zeitumstellung_zaehlen_echte_stunden(eingaben):
+    """Von 1 bis 3 Uhr Winterzeit sind es drei Stunden; 2 Uhr kommt zweimal vor."""
+    wien = ZoneInfo("Europe/Vienna")
+    eins, drei = (datetime(2026, 10, 25, h, tzinfo=wien) for h in (1, 3))
+    voll = eingaben.stunden_ueberbruecken([(eins, 9.0), (drei, 6.0)])
+    assert [(z.hour, z.fold, at) for z, at in voll] == [
+        (1, 0, 9.0),
+        (2, 0, 8.0),
+        (2, 1, 7.0),
+        (3, 0, 6.0),
+    ]
+
+
 def test_sonnenquote_aus_bewoelkung_nur_helle_stunden(eingaben):
     tag = datetime(2026, 9, 27, tzinfo=UTC)
     stunden = [(tag + timedelta(hours=h), 100.0 if h < 7 else 20.0) for h in range(24)]

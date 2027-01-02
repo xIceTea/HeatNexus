@@ -107,6 +107,7 @@ class KurveMixin:
     _aufgabe: Callable[..., None]
     _speichern: Callable[[], None]
     _von_hand: Callable[[int | None, datetime], str | None]
+    _raumsoll_geklaert: Callable[[], float | None]
     auswerten: Callable[..., Any]
     aussen_entitaet: Callable[[], str | None]
     device_id: str
@@ -121,6 +122,16 @@ class KurveMixin:
         self.kurve_spuren = heizkurve.Spuren()
         self.kurve_ergebnis: heizkurve.Ergebnis | None = None
         self._vorlauf_laeuft = False
+
+    def _kurve_uhr_abgleichen(self, jetzt: datetime) -> heizkurve.Stand:
+        """Der Stand ohne Zeiten aus der Zukunft; sie hielten den nächsten Schritt bis dorthin auf."""
+        k = self.kurve
+        return replace(
+            k,
+            letzter_schritt=regel.hoechstens(k.letzter_schritt, jetzt),
+            boden_seit=regel.hoechstens(k.boden_seit, jetzt),
+            erstes_schreiben=regel.hoechstens(k.erstes_schreiben, jetzt),
+        )
 
     def kurve_als_dict(self) -> dict[str, Any]:
         return heizkurve.stand_als_dict(self.kurve)
@@ -248,9 +259,31 @@ class KurveMixin:
             return _ANDERE.get(
                 regel.ZUSTAND_JE_ART.get(g.absenkung_art), "Anderer Eingriff geht vor"
             )
+        if self._kurve_schaltet_ab(entscheidung, lage):
+            return regel.KREIS_AUS
         if regel.nur_ww_in_reichweite(lage, g, self.werte):
             return "Nur Warmwasser in Reichweite"
         return None
+
+    def _kurve_schaltet_ab(self, entscheidung: regel.Entscheidung, lage: regel.Lage) -> bool:
+        g = entscheidung.gedaechtnis
+        return g.absenkung_art == regel.KURVE and regel.absenkung_schaltet_ab(lage, g)
+
+    def _kurve_ruht(self, entscheidung: regel.Entscheidung, lage: regel.Lage) -> bool:
+        """Ob die laufende Vorgabe unberührt weiterläuft, etwa bei offenem Fenster.
+
+        Fehlt nur die Wettervorhersage, endet sie trotzdem, sobald der Heizkreis unter ihr aus bleibt.
+        """
+        if entscheidung.aktionen or entscheidung.zustand not in _WARTEN:
+            return False
+        raeume_da = lage.raum is not None and lage.raeume_fehlen_seit is None
+        nur_prognose = (
+            entscheidung.zustand == regel.Zustand.KEINE_DATEN
+            and not lage.prognose_ok
+            and lage.at is not None
+            and raeume_da
+        )
+        return not (nur_prognose and self._kurve_schaltet_ab(entscheidung, lage))
 
     def _kurve_umfeld(
         self, entscheidung: regel.Entscheidung, lage: regel.Lage, bloecke: Any
@@ -258,6 +291,11 @@ class KurveMixin:
         k = kurve_konfig(self.konfig)
         jetzt = lage.jetzt
         warten = _WARTEN.get(entscheidung.zustand) or self._kurve_wartet(lage, bloecke)
+        g = entscheidung.gedaechtnis
+        laeuft = g.absenkung_art == regel.KURVE and regel.absenkung_laeuft(g, jetzt)
+        # Der Stand fällt nie vor der Vorgabe auf null; sonst hielte sie den Kreis unbemerkt weiter ab.
+        ruht = laeuft and self._kurve_ruht(entscheidung, lage)
+        anders = None if ruht else self._kurve_anders(entscheidung, lage)
         return heizkurve.Umfeld(
             jetzt=jetzt,
             grenze_k=heizkurve.spielraum(
@@ -266,7 +304,8 @@ class KurveMixin:
             at_gedaempft=lage.at_gedaempft,
             warten=warten,
             absenkbetrieb=lage.betriebsart == regel.ABSENKBETRIEB,
-            zuruecksetzen=self._kurve_anders(entscheidung, lage),
+            zuruecksetzen=anders,
+            kreis_aus=anders == regel.KREIS_AUS,
             raum_fehlt=timedelta(minutes=self.werte.raum_fehlt_min),
             schreibt=self.kurve_schreibt(jetzt),
             namen=self._kurve_namen(),
@@ -325,7 +364,7 @@ class KurveMixin:
         ergebnis: heizkurve.Ergebnis,
     ) -> bool:
         """Ob die laufende Vorgabe jetzt endet: Die Kurve steht wartend auf null oder weicht."""
-        if entscheidung.zustand in _WARTEN or not lage.absenkung_moeglich:
+        if self._kurve_ruht(entscheidung, lage) or not lage.absenkung_moeglich:
             return False
         wartet = umfeld.warten is not None or ergebnis.heizt_auf
         warten_auf_null = wartet and ergebnis.verschiebung >= 0
@@ -333,7 +372,7 @@ class KurveMixin:
 
     def _kurve_waermer_gestellt(self, lage: regel.Lage) -> None:
         """Stellt jemand die laufende Vorgabe der Heizkurve wärmer, geht sie eine Stufe zurück."""
-        g, soll = self.gedaechtnis, self._wert("/1/1/0")
+        g, soll = self.gedaechtnis, self._raumsoll_geklaert()
         if g.absenkung_art != regel.KURVE or self._von_hand(None, lage.jetzt) is None:
             return
         if (
