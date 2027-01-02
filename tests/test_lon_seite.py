@@ -32,8 +32,7 @@ def test_sprachen_haben_dieselben_schluessel_und_platzhalter(sprache: str) -> No
 
 def test_jeder_text_wird_benutzt_und_jeder_benutzte_ist_da() -> None:
     quelle = "".join(
-        (SEITE / n).read_text("utf-8")
-        for n in ("seite.html", "start.html", "anmelden.html", "seite.js")
+        (SEITE / n).read_text("utf-8") for n in ("seite.html", "start.html", "seite.js")
     )
     benutzt = set(re.findall(r'data-t="(\w+)"|\{\{de:(\w+)\}\}|\bt\.(\w+)', quelle))
     benutzt = {next(filter(None, treffer)) for treffer in benutzt}
@@ -77,7 +76,7 @@ def test_bau_ergibt_dieselbe_vollstaendige_seite(tmp_path: Path) -> None:
     for ordner in ("a", "b"):
         (tmp_path / ordner).mkdir()
         bauen.bauen(tmp_path / ordner)
-    for name in ("seite.html.gz", "start.html", "anmelden.html"):
+    for name in ("seite.html.gz", "start.html"):
         assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes()
     seite = gzip.decompress((tmp_path / "a" / "seite.html.gz").read_bytes()).decode()
     start = (tmp_path / "a" / "start.html").read_text("utf-8")
@@ -91,3 +90,11 @@ def test_seite_erkennt_die_sicherung_der_firmware() -> None:
     art = re.search(r'#define ART "([\w-]+)"', sicherung)
     assert art
     assert f'ART="{art[1]}"' in (SEITE / "seite.js").read_text("utf-8")
+
+
+def test_seite_rechnet_mit_dem_bereich_der_firmware() -> None:
+    """Der Bereich geht in den Schlüssel ein: Wiche er ab, wäre jedes Passwort falsch."""
+    anmeldung = (SEITE.parent / "main" / "anmeldung.c").read_text("utf-8")
+    bereich = re.search(r'#define BEREICH "([^"]+)"', anmeldung)
+    assert bereich
+    assert f'BEREICH="{bereich[1]}"' in (SEITE / "seite.js").read_text("utf-8")

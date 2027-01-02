@@ -23,15 +23,17 @@ extern const char start_html[] asm("_binary_start_html_start");
 
 /* --- Seiten --- */
 
+/* Ohne Anmeldung: Sie enthält nichts über diese Bridge und fragt selbst nach dem Passwort. */
 static esp_err_t seite(httpd_req_t *r)
 {
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    httpd_resp_set_hdr(r, "X-Frame-Options", "DENY");
     httpd_resp_set_type(r, "text/html; charset=utf-8");
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     return httpd_resp_send(r, seite_html, seite_html_ende - seite_html);
 }
 
-/* Im eigenen WLAN fragt das Handy nach bekannten Adressen; die Antwort führt es hierher. Ohne Anmeldung,
- * denn sein kleines Anmeldefenster kann sie womöglich nicht. */
+/* Im eigenen WLAN fragt das Handy nach bekannten Adressen; die Antwort führt es hierher. */
 static esp_err_t start(httpd_req_t *r)
 {
     static const char PLATZ[] = "{ort}";
@@ -190,8 +192,11 @@ static esp_err_t aufruf(httpd_req_t *r)
 
 void webseite_starten(void)
 {
+    static const httpd_uri_t OFFEN[] = {
+        {.uri = "/", .method = HTTP_GET, .handler = seite},
+        {.uri = "/start", .method = HTTP_GET, .handler = start},
+    };
     static const seitenaufruf AUFRUFE[] = {
-        {"/", HTTP_GET, seite},
         {"/api/stand", HTTP_GET, zustand_senden},
         {"/api/netze", HTTP_GET, netze},
         {"/api/diagnose", HTTP_GET, diagnose},
@@ -210,15 +215,16 @@ void webseite_starten(void)
     httpd_config_t k = HTTPD_DEFAULT_CONFIG();
     httpd_handle_t server;
     k.stack_size = 8192;
-    k.max_uri_handlers = sizeof AUFRUFE / sizeof AUFRUFE[0] + 1;
+    k.max_uri_handlers = sizeof AUFRUFE / sizeof AUFRUFE[0] + sizeof OFFEN / sizeof OFFEN[0];
     /* Offen gebliebene Browser dürfen HeatNexus keine Verbindung nehmen. */
     k.max_open_sockets = 4;
     k.lru_purge_enable = true;
     k.keep_alive_enable = true;
     k.core_id = 0;
     ESP_ERROR_CHECK(httpd_start(&server, &k));
-    httpd_uri_t offen = {.uri = "/start", .method = HTTP_GET, .handler = start};
-    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &offen));
+    for (size_t i = 0; i < sizeof OFFEN / sizeof OFFEN[0]; i++) {
+        ESP_ERROR_CHECK(httpd_register_uri_handler(server, &OFFEN[i]));
+    }
     ESP_ERROR_CHECK(httpd_register_err_handler(server, HTTPD_404_NOT_FOUND, unbekannt));
     for (size_t i = 0; i < sizeof AUFRUFE / sizeof AUFRUFE[0]; i++) {
         httpd_uri_t u = {.uri = AUFRUFE[i].pfad, .method = AUFRUFE[i].art, .handler = aufruf,

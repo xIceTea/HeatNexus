@@ -26,6 +26,10 @@ form>*+*,.inhalt>*+*,#boards>*+*,#andere-boards>*+*{margin-top:12px}#boards[hidd
 #adressen>*{display:block}#adressen>a{margin-top:8px;color:var(--akzent)}
 .paar{display:flex;flex-wrap:wrap;gap:8px}.paar button{flex:1 1 120px;width:auto}
 
+/* Ohne Anmeldung ist nur sie zu sehen. */
+.zu main>:not(header,#anmeldung){display:none!important}
+#anmeldung>form{margin:12px 0}#anmeldung>details{padding-bottom:0}#anmeldung>h2{margin-bottom:4px}
+
 /* Einrichtung: ein Schritt ist offen, die anderen zeigen nur ihren Stand. */
 .schritt{display:grid;grid-template-columns:30px auto minmax(0,1fr);gap:0 12px;align-items:center}
 .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--flaeche);color:var(--leise);font-weight:600}

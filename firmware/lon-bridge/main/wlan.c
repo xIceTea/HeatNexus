@@ -172,7 +172,7 @@ void wlan_starten(void)
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     /* Nur wer am USB-Anschluss sitzt, liest das; ohne dieses Passwort beginnt keine Einrichtung. */
-    printf("\n%s, Benutzer: admin, Passwort: %s\n\n", s_stand.name, einstellungen_passwort());
+    printf("\n%s, Passwort: %s\n\n", s_stand.name, einstellungen_passwort());
     if (eingerichtet) {
         assert(einstellen(ssid, passwort));
     }

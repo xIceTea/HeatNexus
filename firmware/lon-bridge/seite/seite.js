@@ -22,11 +22,74 @@ function melden(text,sekunden){
   if(sekunden)vergeht=setTimeout(()=>melden(""),sekunden*1000);
 }
 async function rufen(pfad,rumpf,frist=30){
-  const signal=AbortSignal.timeout(frist*1000);
-  const antwort=await fetch(pfad,rumpf===undefined?{signal}:{method:"POST",signal,headers:{"X-HeatNexus":"1"},body:rumpf});
-  if(!antwort.ok)throw new Error(antwort.status);
-  return antwort;
+  const signal=AbortSignal.timeout(frist*1000),method=rumpf===undefined?"GET":"POST";
+  for(let versuch=0;;versuch++){
+    const mit=schluessel,kopf=ausweis(method,pfad),antwort=await fetch(pfad,{method,signal,credentials:"omit",headers:kopf,body:rumpf});
+    if(antwort.ok)return antwort;
+    if(antwort.status!==401||!nachweisen(antwort,kopf.Authorization&&mit))throw new Error(antwort.status);
+    /* Der Zufallswert verfiel jedes Mal: Über das Passwort sagt das nichts. */
+    if(versuch===3)throw new Error("weg");
+  }
 }
+
+/* --- Anmeldung --- */
+
+/* HTTP Digest wie im Browser, aber ohne dessen Fenster: Das verlangte auch einen Benutzernamen, und der ist immer derselbe.
+ * MD5 gehört zum Verfahren, und ohne HTTPS bietet der Browser dem Skript keine Prüfsummen an. */
+const BEREICH="HeatNexus LON-Bridge";
+function md5(text){
+  const b=[...new TextEncoder().encode(text)],bits=b.length*8,z=[0x67452301,0xefcdab89,0x98badcfe,0x10325476];
+  b.push(128);while(b.length%64!==56)b.push(0);
+  for(let i=0;i<8;i++)b.push(Math.floor(bits/2**(8*i))%256);
+  for(let o=0;o<b.length;o+=64){
+    const wort=i=>b[o+4*i]|b[o+4*i+1]<<8|b[o+4*i+2]<<16|b[o+4*i+3]<<24;
+    let[a,p,c,d]=z;
+    for(let i=0;i<64;i++){
+      const r=i>>4,f=[p&c|~p&d,p&d|c&~d,p^c^d,c^(p|~d)][r],g=[i,5*i+1,3*i+5,7*i][r]%16,s=[[7,12,17,22],[5,9,14,20],[4,11,16,23],[6,10,15,21]][r][i%4];
+      const x=a+f+wort(g)+Math.floor(Math.abs(Math.sin(i+1))*2**32)|0;
+      [a,p,c,d]=[d,p+(x<<s|x>>>32-s)|0,p,c];
+    }
+    [a,p,c,d].forEach((v,i)=>{z[i]=z[i]+v|0});
+  }
+  return z.map(v=>[0,8,16,24].map(s=>(v>>>s&255).toString(16).padStart(2,"0")).join("")).join("");
+}
+const schluesselAus=passwort=>md5(`admin:${BEREICH}:${passwort}`);
+/* Der Schlüssel gilt, bis der Browser geschlossen wird. `danach` gilt ab dem Neustart nach einer Änderung des Passworts. */
+const merker=tun=>{try{return tun(sessionStorage)}catch{return null}};
+let schluessel=merker(s=>s.getItem("schluessel"))||"",danach="",zufall="",zaehler=0;
+function merken(neu){schluessel=neu;danach="";merker(s=>neu?s.setItem("schluessel",neu):s.removeItem("schluessel"))}
+function ausweis(methode,pfad){
+  const kopf={"X-HeatNexus":"seite"};
+  if(schluessel&&zufall){
+    const nc=(++zaehler).toString(16).padStart(8,"0"),eigen=Math.random().toString(16).slice(2);
+    const antwort=md5([schluessel,zufall,nc,eigen,"auth",md5(methode+":"+pfad)].join(":"));
+    kopf.Authorization=`Digest username="admin", realm="${BEREICH}", nonce="${zufall}", uri="${pfad}", qop=auth, nc=${nc}, cnonce="${eigen}", response="${antwort}"`;
+  }
+  return kopf;
+}
+/* Nach einem 401: false, wenn das Passwort falsch ist. Sonst lohnt ein neuer Versuch mit dem neuen Zufallswert. */
+function nachweisen(antwort,mit){
+  const frage=antwort.headers.get("WWW-Authenticate")||"";
+  zufall=/nonce="(\w+)"/.exec(frage)?.[1]||"";zaehler=0;
+  if(mit!==schluessel||frage.includes("stale=true"))return!!schluessel&&!!zufall;
+  if(danach)merken(danach);else return false;
+  return true;
+}
+function abmelden(text=""){
+  merken("");$("frage").close("");document.body.classList.add("zu");$("anmeldung").hidden=false;
+  const f=$("login");f.reset();f.passwort.type="password";beanstanden(f,text,f.passwort);if(text)f.passwort.removeAttribute("aria-invalid");
+}
+$("login").onsubmit=async e=>{
+  e.preventDefault();const f=e.target,taste=f.querySelector("button");
+  if(!f.passwort.value)return f.passwort.focus();
+  beanstanden(f,"");taste.disabled=true;merken(schluesselAus(f.passwort.value));
+  try{await rufen("/api/stand",undefined,8);f.reset();$("anmeldung").hidden=true;document.body.classList.remove("zu");starten()}
+  catch(x){merken("");beanstanden(f,x.message==="401"?t.login_falsch:t.weg,f.passwort)}
+  taste.disabled=false;
+};
+
+/* --- Meldungen --- */
+
 /* Jeder neue Auftrag räumt die Meldung des vorigen weg. */
 const versuchen=tun=>async e=>{e?.preventDefault?.();melden("");try{await tun(e)}catch(f){grund({})(f)}};
 const warum=(f,texte)=>texte[f.message]||(f.message==="409"&&letzter?.probe?t.firmware_409:t.fehlt);
@@ -40,7 +103,7 @@ function beanstanden(formular,text,feld){
 }
 /* fetch nennt beim Senden keinen Fortschritt. */
 const hochladen=(pfad,datei,fortschritt)=>new Promise((gut,schlecht)=>{
-  const x=new XMLHttpRequest();x.open("POST",pfad);x.setRequestHeader("X-HeatNexus","1");
+  const x=new XMLHttpRequest();x.open("POST",pfad);for(const[k,v]of Object.entries(ausweis("POST",pfad)))x.setRequestHeader(k,v);
   x.upload.onprogress=e=>fortschritt(Math.floor(100*e.loaded/e.total));
   x.onload=()=>x.status===200?gut():schlecht(new Error(x.status));x.onerror=x.ontimeout=()=>schlecht(new Error("weg"));x.timeout=320000;x.send(datei);
 });
@@ -253,10 +316,9 @@ const WEG=15000;
 let laedt=false,gehoert=Date.now();
 async function laufend(){
   if(vorbei)return;
-  /* Nach einem 401 fragte der Browser sonst alle drei Sekunden nach dem Passwort. */
   try{if(!laedt)await auffrischen();document.body.classList.remove("weg");if($("meldung").textContent===t.weg||gewollt&&$("meldung").textContent.includes(heimname(letzter)))melden("");gehoert=Date.now()}
   catch(f){
-    if(f.message==="401"){if(fertig)lage("warnung",t.anmelden,t.anmelden_text,[t.neu_laden,()=>location.reload()]);melden(fertig?"":t.anmelden_text);return}
+    if(f.message==="401"){melden("");return abmelden(letzter&&t.login_geaendert)}
     else if(Date.now()>neustartBis&&Date.now()-gehoert>WEG){document.body.classList.add("weg");wegmelden()}
   }
   setTimeout(laufend,3000);
@@ -287,7 +349,7 @@ $("heizung-suchen").onclick=$("suchen").onclick=versuchen(async()=>{if(letzter.s
 $("netz").onchange=anderes;
 $("netzsuche").onclick=netzesuchen;
 const sehen=(haken,...felder)=>{$(haken).onchange=()=>{for(const f of felder)f.type=$(haken).checked?"text":"password"}};
-sehen("sehen",$("schluessel"));sehen("zugang-sehen",$("zugang").neu,$("zugang").nochmal);sehen("oeffnen-sehen",$("oeffnen").passwort);
+sehen("login-sehen",$("login").passwort);sehen("sehen",$("schluessel"));sehen("zugang-sehen",$("zugang").neu,$("zugang").nochmal);sehen("oeffnen-sehen",$("oeffnen").passwort);
 $("wlan").onsubmit=versuchen(async e=>{
   const f=e.target,wahl=$("netz").value,ssid=wahl==="a"?$("ssid").value:wahl.slice(1),passwort=$("schluessel").value;
   beanstanden(f,"");
@@ -303,13 +365,15 @@ $("wlan").onsubmit=versuchen(async e=>{
 });
 $("zugang").onsubmit=versuchen(async e=>{
   const f=e.target;beanstanden(f,"");if(!f.neu.checkValidity())return beanstanden(f,t.passwort_ungueltig,f.neu);if(f.neu.value!==f.nochmal.value)return beanstanden(f,t.passwort_ungleich,f.nochmal);
-  try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));f.reset();$("zugang-sehen").onchange();startet();hinweisen(bleibt=letzter.gekoppelt?t.passwort_gespeichert:t.passwort_geaendert)}catch(x){beanstanden(f,warum(x,{400:t.passwort_ungueltig}))}
+  try{await rufen("/api/passwort",JSON.stringify({neu:f.neu.value}));danach=schluesselAus(f.neu.value);f.reset();$("zugang-sehen").onchange();startet();hinweisen(bleibt=letzter.gekoppelt?t.passwort_gespeichert:t.passwort_geaendert)}catch(x){beanstanden(f,warum(x,{400:t.passwort_ungueltig}))}
 });
 $("sichern").onclick=versuchen(async()=>{
-  const inhalt=await(await rufen("/api/sichern",JSON.stringify({passwoerter:$("geheim").checked}))).text(),a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([inhalt],{type:"application/json"}));a.download=`${name}-${$("geheim").checked?t.datei_sicherung:t.datei_ohne}.json`;a.click();melden(t.gesichert,5);
-  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  await ablegen(await rufen("/api/sichern",JSON.stringify({passwoerter:$("geheim").checked})),`${name}-${$("geheim").checked?t.datei_sicherung:t.datei_ohne}.json`);melden(t.gesichert,5);
 });
+async function ablegen(antwort,datei){
+  const a=document.createElement("a");a.href=URL.createObjectURL(await antwort.blob());a.download=datei;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
 const ART="heatnexus-lon-sicherung";
 let sicherung;
 async function wiederherstellen(passwort){
@@ -318,7 +382,7 @@ async function wiederherstellen(passwort){
   catch(f){if(f.message==="403")beanstanden($("oeffnen"),t.oeffnen_falsch,$("oeffnen").querySelector("input"));else grund({400:t.zurueck_ungueltig})(f);return}
   const netz=sicherung.geheim&&sicherung.wlan?.name;schliessen();
   /* Danach gelten das WLAN und das Passwort aus der Datei; diese Seite erreicht die Bridge womöglich nicht mehr. */
-  if(netz)abschliessen(t.zurueck_fertig,mit(t.zurueck_fertig_text,{n:netz}),[[t.v_adresse,"http://"+heimname(letzter)],[t.benutzer,"admin"]]);else startet();
+  if(netz)abschliessen(t.zurueck_fertig,mit(t.zurueck_fertig_text,{n:netz}),[[t.v_adresse,"http://"+heimname(letzter)]]);else startet();
 }
 /* Das Passwort wird nur für eine Datei gebraucht, die Passwörter enthält. */
 function schliessen(datei=""){
@@ -349,7 +413,9 @@ $("datei").onchange=versuchen(async e=>{
   if(!neu)return melden(t.firmware_fremd);
   if(!await fragen(mit(t.firmware_frage,{a:$("wert-firmware").textContent,n:neu}),t.firmware_folge,t.firmware_taste))return;
   $("firmware").ariaDisabled=laedt=true;hinweisen(bleibt="");if(fertig)lage("akzent",t.firmware_lage,t.firmware_lage_text);
-  try{await hochladen("/api/firmware",d,p=>melden(mit(t.firmware_laedt,{p})));vorUpdate=platz;startet()}
+  try{
+    /* Mit einem verbrauchten Zufallswert wiese die Bridge erst die ganze Datei ab. */
+    await rufen("/api/stand");await hochladen("/api/firmware",d,p=>melden(mit(t.firmware_laedt,{p})));vorUpdate=platz;startet()}
   catch(f){melden(f.message==="409"?warum(f,{}):t["firmware_"+f.message]||t.fehlt)}
   finally{$("firmware").ariaDisabled=laedt=false}
 });
@@ -360,7 +426,7 @@ function mehrZeigen(zeile){
 $("mehr").onclick=()=>mehrZeigen();
 function boardZeigen(){$("zeile-board").open=true;mehrZeigen($("zeile-board"))}
 $("heizung-board").querySelector("button").onclick=boardZeigen;
-$("diagnose").onclick=()=>{location.href="/api/diagnose"};
+$("diagnose").onclick=versuchen(async()=>ablegen(await rufen("/api/diagnose"),name+"-diagnose.txt"));
 $("neustart").onclick=versuchen(async()=>{await rufen("/api/neustart","");startet()});
 /* Hier endet die Seite: Danach gelten ein anderes Passwort und oft ein anderes WLAN. */
 function abschliessen(titel,text,zeilen){
@@ -374,8 +440,9 @@ function abschliessen(titel,text,zeilen){
 $("werk").onclick=versuchen(async()=>{
   if(!await fragen(t.werk_frage,t.werk_folge,t.werk,true))return;
   const a=await(await rufen("/api/zuruecksetzen","")).json();
-  abschliessen(t.werk_fertig,t.werk_fertig_text,[[t.wlan_name,a.wlan],[t.passwort,a.passwort],[t.v_adresse,a.adresse],[t.benutzer,"admin"]]);
+  abschliessen(t.werk_fertig,t.werk_fertig_text,[[t.wlan_name,a.wlan],[t.passwort,a.passwort],[t.v_adresse,a.adresse]]);
 });
 /* Die Suche unterbricht das WLAN kurz; im Betrieb erst, wenn jemand die Zeile öffnet. */
 $("zeile-wlan").ontoggle=()=>{if($("zeile-wlan").open&&!$("netz").options.length)netzesuchen()};
-laufend().then(()=>{if(!fertig)netzesuchen()});
+const starten=()=>laufend().then(()=>{if(letzter&&!fertig&&!$("netz").options.length)netzesuchen()});
+if(schluessel)starten();else abmelden();

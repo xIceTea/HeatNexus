@@ -267,9 +267,20 @@ def erster_start(bau: Path, ordner: Path) -> None:
         assert antwort == "OK"
         assert eins.zeile() == "", "Die neue Anmeldung löst die alte ab"
 
-        status, seite = b.rufen("/", name="fremd")
-        assert status == 401 and "Passwort vergessen?" in seite
-        assert "LON-Bridge" in b.rufen("/")[1]
+        with urllib.request.urlopen(f"http://127.0.0.1:{b.web}/", timeout=60) as a:
+            seite = gzip.decompress(a.read()).decode()
+        assert "LON-Bridge" in seite and b.passwort not in seite, "offen, aber ohne Geheimnis"
+        assert b.rufen("/api/stand", name="fremd")[0] == 401
+        frage = urllib.request.Request(
+            f"http://127.0.0.1:{b.web}/api/stand", headers={"X-HeatNexus": "seite"}
+        )
+        try:
+            urllib.request.urlopen(frage, timeout=60)
+            raise AssertionError("ohne Anmeldung erreichbar")
+        except urllib.error.HTTPError as fehler:
+            fehler.read()
+            art = fehler.headers["WWW-Authenticate"].split()[0]
+            assert (fehler.code, art) == (401, "HeatNexus"), "sonst fragt der Browser selbst"
         stand = b.stand()
         assert (stand["sender"], stand["heatnexus"]) == ("aus", True), stand
         ein = b'{"ein":true}'
@@ -476,7 +487,7 @@ def am_usb(bau: Path, ordner: Path) -> None:
         name, fassung, chip, geraet = usb.texte(3)
         assert name == "HeatNexus LON-Bridge"
         assert (fassung, chip) == (b.stand()["fassung"], "ESP32")
-        assert geraet == f"heatnexus-lon-qemu, User: admin, Password: {b.passwort}"
+        assert geraet == f"heatnexus-lon-qemu, Password: {b.passwort}"
         usb.senden(4)
         assert usb.texte(4) == ["Emulator", "-60", "YES"]
         assert usb.texte(4) == []

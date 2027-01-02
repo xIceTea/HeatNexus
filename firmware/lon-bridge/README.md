@@ -14,7 +14,7 @@ An manchen Anlagen läuft der LON-Bus mit 78 kbit/s. Die Bridge erkennt das und 
 
 ## Bedienen
 
-Nach dem Aufspielen im Browser lässt sich das WLAN im selben Fenster eintragen, über USB nach [Improv Serial](https://www.improv-wifi.com/serial/). Das Fenster zeigt auch Name, Benutzer und Passwort der Bridge.
+Nach dem Aufspielen im Browser lässt sich das WLAN im selben Fenster eintragen, über USB nach [Improv Serial](https://www.improv-wifi.com/serial/). Das Fenster zeigt auch Name und Passwort der Bridge.
 
 Ohne WLAN-Daten öffnet die Bridge zusätzlich ein eigenes WLAN. Name und Passwort gibt sie beim Start am USB-Anschluss aus. Neue WLAN-Daten probiert sie zuerst und speichert sie nur, wenn die Verbindung gelingt; sonst nennt die Webseite den Grund.
 

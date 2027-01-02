@@ -56,7 +56,7 @@ static void stand(bool probiert)
 static void geraet(void)
 {
     char name[128];
-    snprintf(name, sizeof name, "%s, User: admin, Password: %s", wlan_lesen().name, einstellungen_passwort());
+    snprintf(name, sizeof name, "%s, Password: %s", wlan_lesen().name, einstellungen_passwort());
     antworten(IMPROV_GERAET, (const char *const[]){FIRMWARE, esp_app_get_description()->version, "ESP32", name}, 4);
 }
 

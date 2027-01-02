@@ -34,13 +34,12 @@ def zusammensetzen(name: str) -> str:
 
 
 def bauen(ziel: Path) -> None:
-    """Die Seite gepackt, die kleinen offen: Im Startfenster setzt die Bridge noch ihre Adresse ein."""
+    """Die Seite gepackt, das Startfenster offen: Dort setzt die Bridge noch ihre Adresse ein."""
     # Ohne Zeitstempel, damit derselbe Quelltext dieselbe Datei ergibt.
     (ziel / "seite.html.gz").write_bytes(
         gzip.compress(zusammensetzen("seite.html").encode(), compresslevel=9, mtime=0)
     )
-    for name in ("start.html", "anmelden.html"):
-        (ziel / name).write_text(zusammensetzen(name), "utf-8", newline="\n")
+    (ziel / "start.html").write_text(zusammensetzen("start.html"), "utf-8", newline="\n")
 
 
 if __name__ == "__main__":

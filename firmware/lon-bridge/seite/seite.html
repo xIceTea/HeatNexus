@@ -13,6 +13,11 @@
 <div id="meldung" role="status"></div>
 <noscript><section><p>{{de:ohne_skript}}</p></section></noscript>
 
+<section id="anmeldung" hidden><h2 data-t="login_titel"></h2><p data-t="login_text"></p>
+<form id="login" novalidate><input name="username" value="admin" autocomplete="username" hidden><label><span data-t="passwort"></span><input name="passwort" type="password" autocomplete="current-password"></label>
+<label class="haken"><input id="login-sehen" type="checkbox"><span data-t="wlan_sehen"></span></label><p class="fehler" role="alert"></p>
+<button class="haupt" data-t="login_taste"></button></form>
+<details><summary data-t="login_vergessen"></summary><p data-t="login_vergessen_text"></p></details></section>
 <section id="hinweis" role="status" hidden></section>
 <section id="adressen" role="status" hidden></section>
 <div id="einrichten" hidden>
