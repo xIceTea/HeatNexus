@@ -306,6 +306,19 @@ async def test_zwischen_zwei_anfragen_liegt_der_abstand(bruecke):
     assert time.monotonic() - begonnen >= 0.28
 
 
+async def test_nach_einer_absage_der_bridge_folgt_die_naechste_frage_sofort(bruecke):
+    """Der Bus hat davon nichts gemerkt; ein ganzer Abruf dauerte sonst 20 Sekunden."""
+    server, client = bruecke
+    c = client()
+    await c.probe()
+    server.stoerung = lambda knoten, apdu: "WAIT"
+    await c._fetch_oid(LEISTUNG)
+    c.bridge._abstand_s, c.bridge._zuletzt = 5, 0.0
+    begonnen = time.monotonic()
+    await asyncio.gather(*(c._fetch_oid(LEISTUNG) for _ in range(3)))
+    assert time.monotonic() - begonnen < 2
+
+
 async def test_lebenszeichen(bruecke, monkeypatch):
     from custom_components.heatnexus.client import lon_leitung
 
@@ -750,6 +763,23 @@ async def test_zeitprogramme_halten_die_ersten_werte_nicht_auf(bruecke):
     # Ein Abgleich kennt die Programme schon; er darf keinen Takt auslassen.
     await c.async_init(erzwingen=True)
     assert not c.programme_folgen
+
+
+async def test_ein_neustart_der_bridge_laesst_kein_zeitprogramm_liegen(bruecke):
+    """Fällt er in das erste Lesen, kommen die Programme gleich danach und nicht im trägen Takt."""
+    from custom_components.heatnexus.exceptions import CannotConnect
+
+    server, client = bruecke
+    c = client(**UMFAENGE["betreiber"])
+    await c.async_init_basic()
+    await c.async_init()
+    await c.fetch_all()
+    server.stoerung = lambda knoten, apdu: "WAIT"
+    with pytest.raises(CannotConnect):
+        await c.fetch_all()
+    server.stoerung = None
+    daten = await c.fetch_all()
+    assert c.time_programs and {p["oid"] for p in c.time_programs} <= daten["objects"].keys()
 
 
 @pytest.mark.parametrize(

@@ -21,7 +21,7 @@ from ..exceptions import CannotConnect, InvalidAuth, WindhagerWriteError, mit_te
 from ..geraete import geraeteklasse
 from . import lon_apdu
 from .kern import WindhagerHttpClient
-from .lon_fehler import Abgewiesen, GeraetRuht, KeineAntwort, ausfallgrund
+from .lon_fehler import LON_KEINE_GERAETE, Abgewiesen, GeraetRuht, KeineAntwort, ausfallgrund
 from .lon_geraete import LonGeraeteMixin
 from .lon_leitung import Bridge
 from .lon_speicher import Antwortspeicher
@@ -82,6 +82,8 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         self._speicher = Antwortspeicher()
         # Nach dem Einlesen warten die Zeitprogramme einen Abruf, damit die Werte gleich erscheinen.
         self.programme_folgen = False
+        # Anfragen, an denen die Bridge scheiterte und nicht ein einzelnes Gerät.
+        self._bridge_absagen = 0
         self._reihe = asyncio.Lock()
         # Beide Wege führen hier zur selben Antwort; ein zweiter Versuch wäre doppelte Last.
         self._datapoint_statt_lookup = False
@@ -194,6 +196,8 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
             self.request_errors += 1
             if not isinstance(fehler, Abgewiesen | GeraetRuht):
                 self.messreihe.fehler()
+            if ausfallgrund(fehler) not in (None, LON_KEINE_GERAETE):
+                self._bridge_absagen += 1
             raise
         self.auth_errors = 0
         self.request_seconds += dauer
@@ -274,7 +278,12 @@ class LonBridgeClient(LonGeraeteMixin, WindhagerHttpClient):
         if self.programme_folgen:
             self.programme_folgen = False
             return self._letzte_objekte
-        return await super()._fetch_time_programs(ende)
+        davor = self._bridge_absagen
+        objekte = await super()._fetch_time_programs(ende)
+        if self._bridge_absagen > davor:
+            # Die Bridge fiel dabei aus; ein nie gelesenes Programm wartete sonst einen trägen Takt.
+            self._objekte_versucht -= {p["oid"] for p in self.time_programs} - objekte.keys()
+        return objekte
 
     def _rest_ausfall_pruefen(self, vorher: tuple[int, int]) -> None:
         """Übernommene Antworten zählen nicht als Anfrage; mit ihnen ist der Abruf nicht gescheitert."""

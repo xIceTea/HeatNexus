@@ -16,7 +16,14 @@ from homeassistant.exceptions import HomeAssistantError
 from ..const import LON_PORT, STANDARD_PORT, VERBINDUNG_TIMEOUT
 from ..exceptions import CannotConnect, NameUnbekannt, WindhagerWriteError, mit_text
 from . import lon_apdu
-from .lon_fehler import LON_KEINE_ANTWORT, Abgewiesen, GeraetRuht, KeineAntwort, absage
+from .lon_fehler import (
+    LON_KEINE_ANTWORT,
+    Abgewiesen,
+    GeraetRuht,
+    KeineAntwort,
+    absage,
+    nicht_gesendet,
+)
 from .transport import host_trennen
 
 FASSUNG = "1"
@@ -99,9 +106,12 @@ class Bridge:
             begonnen = time.monotonic()
             try:
                 art, wert = await self._austausch(knoten, apdu)
-            finally:
+            except BaseException:
                 self._zuletzt = time.monotonic()
-            dauer = self._zuletzt - begonnen
+                raise
+            dauer = time.monotonic() - begonnen
+            if not (art == "E" and nicht_gesendet(wert)):
+                self._zuletzt = begonnen + dauer
             self._antwort_merken(knoten, art, wert)
         if art == "A":
             with suppress(ValueError):

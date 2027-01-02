@@ -41,6 +41,11 @@ class Abgewiesen(Exception):
     """Die Bridge weist das Passwort ab."""
 
 
+def nicht_gesendet(grund: str) -> bool:
+    """Ob die Bridge die Frage abgelehnt hat, ohne sie an den Bus zu geben; die nächste muss nicht warten."""
+    return grund in _ABSAGEN
+
+
 def absage(grund: str, anlage: str) -> Exception:
     """Aus der Absage der Bridge der passende Fehler; keiner davon ist ein Anmeldefehler."""
     if text := _ABSAGEN.get(grund):
