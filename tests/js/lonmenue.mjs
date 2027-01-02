@@ -92,10 +92,10 @@ async function seite({ zweite = null, bridge = false, gewaehlt, sprache = "de", 
 for (const [fall, stand, wort, wichtig, zustand] of [
   ["Sender aus: die Taste zur Bridge ist hervorgehoben", { ...LAEUFT, sender: "off" }, "Sender ausgeschaltet", 1],
   ["Hört mit: nichts zu tun", { ...LAEUFT, sender: "listening" }, "bis zu zehn Minuten", 0],
-  ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "Lass den Anschluss von einer Fachkraft prüfen", 1],
+  ["Bus still: zur Fehlersuche", { ...LAEUFT, sender: "silent" }, "prüfe den Anschluss von A, B und Masse", 1],
   ["78 kbit/s: nichts zu beheben", { ...LAEUFT, sender: "rate" }, "wird nicht unterstützt", 0],
-  ["Adresse doppelt: nur eine zweite Bridge abklemmen", { ...LAEUFT, sender: "taken" }, "Geräte der Heizung bleiben angeschlossen", 1],
-  ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Ziehe das Netzteil der Bridge", 1],
+  ["Adresse doppelt: eine von zwei Bridges abziehen", { ...LAEUFT, sender: "taken" }, "zieh das LON-Kabel der einen ab", 1],
+  ["Störung: zur Fehlersuche", { ...LAEUFT, sender: "fault" }, "Ziehe ihr Netzteil", 1],
   ["Nicht erreichbar: Strom und WLAN prüfen", { erreichbar: false }, "hilft die Fehlersuche", 1],
   ["Kein Gerät: suchen lassen", { ...LAEUFT, sender: "no_devices" }, "Keine Geräte gefunden", 1],
   ["Sender läuft, Anlage noch nicht geladen", { ...LAEUFT, zustand: "nicht_verbunden" }, "Wird eingelesen", 0, "verbunden"],
@@ -192,6 +192,11 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   zeit[0]();
   await abwarten();
   pruefen(s.text().includes("heatnexus-lon-1a2b"), "Ohne Bridge: eine neu gefundene erscheint von selbst", s.text());
+}
+{
+  const s = await seite({ bridge: true, stand: LAEUFT, zweite: { adresse: "192.0.2.21" } });
+  const namen = () => s.karte().querySelectorAll(".es-name").map((k) => k.textContent);
+  pruefen(namen().includes("Kessel (192.0.2.20)") && namen().includes("Kessel (192.0.2.21)"), "Gleiche Namen: die Adresse steht dabei", namen());
 }
 {
   const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "silent" }, zweite: { name: "Werkstatt", adresse: "192.0.2.21" } });

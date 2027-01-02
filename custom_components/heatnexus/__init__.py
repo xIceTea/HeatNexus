@@ -1002,7 +1002,7 @@ async def _oberflaechen_einrichten(
 
     panel = _gemeinsam_gewuenscht(hass, entry, CONF_PANEL, False)
     if panel and not version:
-        # Ohne Fassung bekäme das Panel einen anderen Namen, und offene Seiten lüden es neu.
+        # Ohne Fassung bekäme das Panel einen anderen Namen, und offene Seiten würden es neu laden.
         version = str((await async_get_integration(hass, DOMAIN)).version)
     await _oberflaeche_anwenden(hass, panel, version)
 

@@ -19,12 +19,12 @@ const STOERUNG = "stoerung";
 /** Je Zustand des Senders: Farbe, Wort und was zu tun ist. Die Schlüssel nennt `heatnexus/lon_stand`. */
 const SENDER = {
   on: [GUT, t("Verbunden")],
-  off: [ACHTUNG, t("Sender ausgeschaltet"), t("Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein und bleib beim ersten Mal am Kessel.")],
+  off: [ACHTUNG, t("Sender ausgeschaltet"), t("Ohne Sender kommen keine Werte. Schalte ihn auf der Seite der Bridge ein.")],
   listening: [WARTET, t("Sender startet"), t("Das dauert bis zu zehn Minuten. Danach liest HeatNexus die Werte von selbst.")],
-  silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Prüfe, ob die Heizung Strom hat. Lass den Anschluss von einer Fachkraft prüfen.")],
+  silent: [ACHTUNG, t("Kein Empfang am LON-Bus"), t("Ist die Heizung eingeschaltet, prüfe den Anschluss von A, B und Masse.")],
   rate: [ACHTUNG, t("LON-Bus wird nicht unterstützt"), t("Er läuft mit 78 kbit/s. Die Bridge kann dort nur mithören und keine Werte abrufen.")],
-  taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Lass eine zweite Bridge von einer Fachkraft abklemmen und schalte danach den Sender wieder ein. Gibt es keine zweite Bridge, lass den Sender aus. Geräte der Heizung bleiben angeschlossen.")],
-  fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe das Netzteil der Bridge und stecke es erst wieder ein, wenn eine Fachkraft die Verdrahtung geprüft hat.")],
+  taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Sind zwei Bridges angeschlossen, zieh das LON-Kabel der einen ab und schalte danach den Sender wieder ein. Sonst hilft die Fehlersuche.")],
+  fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe ihr Netzteil und prüfe die Verdrahtung, bevor du es wieder einsteckst.")],
   no_devices: [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")],
   password: [ACHTUNG, t("Passwort abgelehnt"), t("Gib das aktuelle Passwort der Bridge ein.")],
 };
@@ -168,6 +168,11 @@ export const LonMenueMixin = (Basis) =>
       return [...zeilen, hilfen];
     }
 
+    /** Zwei gleich benannte Bridges unterscheidet nur ihre Adresse. */
+    _lonName({ name, adresse }) {
+      return this._lonBridges().filter((bridge) => bridge.name === name).length > 1 ? `${name} (${adresse})` : name;
+    }
+
     _lonBridgezeile(steuerung, stand, lageJetzt) {
       const [farbe, wort, rat] = lageJetzt;
       const lage = knoten("div", "es-unter");
@@ -176,13 +181,15 @@ export const LonMenueMixin = (Basis) =>
         lage.append(roh("span", "", " · "), roh("span", "es-lonwert", this._tRoh("Firmware {version}", { version: stand.firmware })));
       }
       const unter = rat ? [lage, knoten("div", "es-unter", this._t(rat))] : [lage];
-      const name = roh("div", "es-name", steuerung.name);
-      if (FEHLERSUCHE.includes(lageJetzt)) {        if (lageJetzt === WEG) {
+      const bezeichnung = this._lonName(steuerung);
+      const name = roh("div", "es-name", bezeichnung);
+      if (FEHLERSUCHE.includes(lageJetzt)) {
+        if (lageJetzt === WEG) {
           // Nach einem Wechsel des Routers hat die Bridge oft nur eine neue Adresse.
           unter.push(this._lonAdresstaste(steuerung, "es-lonseite", "adresse"));
         } else {
           const seite = this._lonVerweis(knoten("a", "es-lonseite", this._t("Seite der Bridge öffnen")), seiteVon(steuerung), `${steuerung.adresse}|seite`);
-          seite.setAttribute("aria-label", `${steuerung.name}: ${seite.textContent}`);
+          seite.setAttribute("aria-label", `${bezeichnung}: ${seite.textContent}`);
           unter.push(seite);
         }
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
