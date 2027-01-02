@@ -131,6 +131,24 @@ def test_sg_ready_status_nennt_den_betriebszustand(generator):
     assert generator.sammle_enums(datei, "nl")["54/49"]["2"] == "Normaal bedrijf"
 
 
+def test_hydraulikschema_solar_und_analog_sollwert_tragen_texte(generator):
+    """Belegte Werte von `58/86` und `20/106` heißen in allen Sprachen; die übrigen behalten ihren Text."""
+    datenbank = json.loads((generator.ZIEL / "device_db.json").read_text(encoding="utf-8"))
+    sprachen = {"de": datenbank, **datenbank["sprachen"]}
+    analog = {s: [inhalt["enums"]["20/106"][w] for w in "0123"] for s, inhalt in sprachen.items()}
+    assert analog == {
+        "de": ["Temperatur", "Leistung", "Aus", "Stufe 3"],
+        "en": ["Temperature", "Power", "Off", "Stage 3"],
+        "nl": ["Temperatuur", "Vermogen", "Uit", "Stand 3"],
+    }
+    for inhalt in sprachen.values():
+        solar = inhalt["enums"]["58/86"]
+        assert not any(solar[w].isdigit() for w in "12345")
+        assert (solar["0"], solar["6"], solar["21"]) == ("0", "6", "21")
+        assert len(set(solar.values())) == 22
+    assert datenbank["enums"]["58/86"]["2"] == "Warmwasserbeladung"
+
+
 def test_die_geraetedatei_der_fremdsprache_liegt_neben_der_deutschen(generator, tmp_path):
     deutsch = tmp_path / "PW_VarIdentTexte_de.xml"
     englisch = tmp_path / "PW_VarIdentTexte_en.xml"
