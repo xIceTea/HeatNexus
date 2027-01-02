@@ -60,6 +60,8 @@ const signal=s=>s>=-67?"gut":s>=-75?"mittel":"schwach";
 const STILLE=180;
 /* Seit dem Start kam gar nichts an: Auf dem falschen Board bliebe das für immer so. */
 const falschesBoard=s=>!s.rahmen&&s.boards.length>1;
+/* Nach der Wartezeit war noch nie etwas zu hören, oder es ist seit einigen Minuten still. */
+const verstummt=s=>s.sender==="still"||s.sender==="frei"&&s.stille>STILLE;
 const gesperrt=s=>s.sender==="belegt"||s.sender==="stoerung";
 /* Eine Stunde ohne weiteren Einbruch heißt: Es war ein einzelner. */
 const schwachesNetzteil=s=>s.neustart==="unterspannung"&&s.laeuft<3600;
@@ -72,7 +74,7 @@ const ZEICHEN={gut:"✓",akzent:"…",leise:"–",warnung:"!",fehler:"!"};
 /* Was am meisten zählt, steht oben: erst das Netz, dann der Sender, dann HeatNexus. */
 function gesamt(s){
   if(!s.wlan.verbunden)return["warnung",t.z_heimnetz,wlantext(s).text];
-  if(s.sender==="still"||s.sender==="frei"&&s.stille>STILLE)return["warnung",t.z_still,t.z_still_text+(falschesBoard(s)?" "+mit(t.board_gewaehlt,{n:boardname(s)})+".":"")];
+  if(verstummt(s))return["warnung",t.z_still,t.z_still_text+(falschesBoard(s)?" "+mit(t.board_gewaehlt,{n:boardname(s)})+".":"")];
   if(s.sender!=="frei")return[TON[s.sender],mit(t["z_"+s.sender],{z:zeit(s.wartet)}),t["z_"+s.sender+"_text"]];
   return s.heatnexus?["gut",t.z_gut,t.z_gut_text]:["warnung",t.z_getrennt,t.z_getrennt_text];
 }
@@ -129,14 +131,14 @@ function schritt(id,fertig,jetzt,stand){
   setzen(e.querySelector(".stand"),stand);
 }
 function einrichten(s){
-  const netz=s.wlan.eingerichtet&&s.wlan.verbunden,frei=s.sender==="frei",kessel=geraete(s).find(g=>!g.rang)?.name;
+  const netz=s.wlan.eingerichtet&&s.wlan.verbunden,frei=s.sender==="frei"&&!verstummt(s),kessel=geraete(s).find(g=>!g.rang)?.name;
   /* Eine neue Suche nimmt das Ergebnis der vorigen nicht vorweg. */
   const leer=warLeer=frei&&gesucht&&!s.geraete.length&&(!s.sucht||warLeer),stumm=!s.rahmen,aus=s.sender==="aus"&&!!s.board,bereit=aus&&!stumm;
   schritt("s-wlan",netz,!netz,netz?s.wlan.name:"");
   schritt("s-heizung",netz&&frei&&!leer,netz&&(!frei||leer),frei&&!leer?kessel||t.heizung_an:netz&&aus&&stumm&&!s.bitrate&&!s.fehler?t.heizung_wartet:"");
   schritt("s-heatnexus",s.heatnexus,netz&&frei&&!leer&&!s.heatnexus,s.heatnexus?t.koppeln_da:netz&&frei&&!leer?t.koppeln_wartet:"");
   /* Der Zustand im zweiten Schritt: Überschrift, Text, Farbe der Überschrift. */
-  const art=!s.board||frei&&!leer?"":leer?"leer":s.sender!=="aus"?s.sender:bereit?"bereit":s.bitrate?"bitrate":s.fehler?"gestoert":"stumm";
+  const art=!s.board||frei&&!leer?"":leer?"leer":verstummt(s)?"still":s.sender!=="aus"?s.sender:bereit?"bereit":s.bitrate?"bitrate":s.fehler?"gestoert":"stumm";
   const[titel,text]=t["z_"+art]?[mit(t["z_"+art],{z:zeit(s.wartet)}),t["heizung_"+art]||t["z_"+art+"_text"]]:[t[`heizung_${art}_titel`],t["heizung_"+art]];
   const e=$("heizung-lage"),ton={leer:"warnung",gestoert:"warnung",bitrate:"warnung"}[art]||(s.sender==="hoert"?"":TON[art]);
   e.hidden=!art;
@@ -144,7 +146,7 @@ function einrichten(s){
   $("boards").hidden=!!s.board;$("heizung-nutzen").hidden=!bereit;
   $("heizung-ein").hidden=!(bereit||zu);$("heizung-ein").classList.toggle("haupt",!zu);
   /* Auf dem falschen Board bliebe der Empfang für immer aus. */
-  $("heizung-board").hidden=!(art==="stumm"||art==="gestoert")||s.boards.length<2;setzen($("heizung-board").querySelector("p"),mit(t.board_gewaehlt,{n:boardname(s)}));
+  $("heizung-board").hidden=!(art==="stumm"||art==="gestoert"||art==="still"&&falschesBoard(s))||s.boards.length<2;setzen($("heizung-board").querySelector("p"),mit(t.board_gewaehlt,{n:boardname(s)}));
   $("heizung-suchen").hidden=!leer;suchtaste($("heizung-suchen"),s);$("heizung-aus").hidden=s.sender!=="hoert";
 }
 
@@ -296,7 +298,7 @@ $("wlan").onsubmit=versuchen(async e=>{
   try{await rufen("/api/wlan",JSON.stringify({ssid,passwort}))}
   catch(x){$("verbinden").disabled=false;return beanstanden(f,{400:t.wlan_kurz,409:mit(t.w_laeuft,{n:ssid})}[x.message]||t.fehlt)}
   /* Beim Wechsel ist die Bridge einige Sekunden nicht erreichbar. */
-  gewollt=ssid;$("wlanlage").textContent=mit(t.w_laeuft,{n:ssid});$("wlanlage").style.color="";$("wlanlage").hidden=false;anspringen($("wlanlage"));
+  gewollt=ssid;Object.assign(letzter.wlan,{probe:"laeuft",probeName:ssid});$("wlanlage").textContent=mit(t.w_laeuft,{n:ssid});$("wlanlage").style.color="";$("wlanlage").hidden=false;anspringen($("wlanlage"));
   await nachsehen();
 });
 $("zugang").onsubmit=versuchen(async e=>{
@@ -329,8 +331,10 @@ $("sicherung").onchange=versuchen(async e=>{
   const inhalt=await d.text();e.target.value="";
   try{sicherung=JSON.parse(inhalt)}catch{sicherung=null}
   if(sicherung?.art!==ART)return melden(t.zurueck_ungueltig);
+  /* Die Bridge löst beim Wiederherstellen keine Sperre. */
+  const sendet=sicherung.sender===true&&!ein&&!zu;$("oeffnen-sender").hidden=!sendet;
   if(sicherung.geheim){schliessen(d.name);$("oeffnen").passwort.focus()}
-  else if(await fragen(t.zurueck_frage,t.zurueck_folge,t.zurueck))await wiederherstellen();
+  else if(await fragen(t.zurueck_frage,t.zurueck_folge+(sendet?" "+t.zurueck_sender:""),t.zurueck))await wiederherstellen();
 });
 $("oeffnen").onsubmit=versuchen(e=>wiederherstellen(e.target.passwort.value));
 /* Der Kopf der Datei nennt Programm und Fassung; die Prüfsumme prüft erst die Bridge. */
