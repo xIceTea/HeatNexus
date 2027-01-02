@@ -132,7 +132,8 @@ Weitere Regeln:
   einen Kälteeinbruch voraus, ist die Dauer kürzer. Der Heizkreis heizt dann auch
   wieder, wenn Home Assistant inzwischen ausgefallen ist. Mit Hausmodell
   verlängert sie sich auch öfter, bis dessen Vorhersage endet.
-- Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Unter
+- Unter 16 °C im Raum nimmt sie jeden eigenen Eingriff sofort zurück. Bleibt es
+  ohne eigenen Eingriff eine Stunde lang so kalt, erscheint ein Hinweis. Unter
   3 °C außen schaltet sie „Nur Warmwasser“ sofort zurück. Den Frostschutz der
   Anlage ersetzt sie nicht.
 - Ohne Pufferspeicher wartet die Automatik mit „Nur Warmwasser“, Heizpause und

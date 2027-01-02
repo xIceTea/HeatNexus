@@ -242,6 +242,9 @@ export const BefundKachelMixin = (Basis) =>
         zeile.appendChild(this._befundGrosseZahl(b));
         if (b.art === "laufzeit") zeile.appendChild(knoten("span", "befund-kachelstufe", this._laufbeisatz(b, breit)));
         if (b.art === "heizkosten") zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("heute")));
+        // Die Zahl zählt auch zu warme Stunden als „am Ziel“; sonst widerspräche ihr der gelbe Punkt.
+        const zuWarm = b.art === "raeume" && b.status === "hinweis" && ((b.angaben || {}).anlass || {}).art === "warm";
+        if (zuWarm) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t("zu warm")));
         const preisstufe = b.art === "strompreis" && this._spJetzt(b.angaben);
         if (preisstufe) zeile.appendChild(knoten("span", "befund-kachelstufe", this._t(preisstufe[1])));
         kachel.appendChild(zeile);
@@ -259,7 +262,9 @@ export const BefundKachelMixin = (Basis) =>
 
     /** „Rest 125 h“ neben einem Termin; ohne Termin ist der Rest schon die große Zahl. */
     _pflegerest(b) {
-      const { rest_h: rest } = b.angaben || {};
+      const { rest_h: rest, notbetrieb, notbetrieb_in_h: bis } = b.angaben || {};
+      if (notbetrieb && bis === undefined) return this._t("Notbetrieb möglich");
+      if (notbetrieb) return this._tMit("Notbetrieb in etwa {h}\u202fh", { h: this._befundZahl(bis) });
       const mitTermin = b.art.startsWith("pflege_") && b.wert !== null && b.wert !== undefined;
       return mitTermin && rest !== null && rest !== undefined ? this._tMit("Rest {h}\u202fh", { h: this._befundZahl(rest) }) : "";
     }
