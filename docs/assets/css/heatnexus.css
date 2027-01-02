@@ -360,6 +360,13 @@ html:not(.js) .ton { display: none; }
 @media (max-width: 600px) {
   .aufsatz th { white-space: normal; vertical-align: bottom; }
   .aufsatz td code { white-space: normal; overflow-wrap: anywhere; }
+  /* Fehlersuche: am Handy steht die Hilfe unter dem Fall, nicht in einer schmalen Spalte daneben. */
+  .aufsatz table.faelle :is(tbody, tr, td) { display: block; }
+  .aufsatz table.faelle thead { display: none; }
+  .aufsatz table.faelle tr { padding: 14px 0; border-bottom: 1px solid var(--linie); }
+  .aufsatz table.faelle tr:first-child { border-top: 1px solid var(--linie); }
+  .aufsatz table.faelle td { padding: 0; border: 0; }
+  .aufsatz table.faelle td:first-child { margin-bottom: 4px; font-weight: 600; color: var(--tinte); }
 }
 .aufsatz :is(p, li) > code { overflow-wrap: anywhere; }
 

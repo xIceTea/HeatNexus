@@ -30,6 +30,7 @@ sprache: en
 | “Could not join …” | Enter the Wi-Fi password again. It is case-sensitive. |
 | `heatnexus-lon-….local` cannot be opened | Look up the address of the bridge in your router and use that. |
 | “The power supply is too weak” | Use another power supply or a shorter USB cable. |
+{: .faelle}
 
 ## On the LON bus
 
@@ -46,6 +47,7 @@ Only a qualified person may work on the terminals in the boiler, with the heatin
 | “Transmission error” | Unplug the power supply of the bridge, have the wiring and the module checked. Then turn the transmitter on [as you did the first time](wiring#turn-the-transmitter-on) and stay at the boiler. |
 | “Search” is missing | The transmitter is off or still listening. The remaining time is shown under “Transmitter”. |
 | “No devices found” | Check that the heating system is switched on, then choose “Search” on the bridge page. If it finds nothing again, have the wiring of the transmitter checked. If that does not help, [ask](#ask). |
+{: .faelle}
 
 ### Ask for help
 {: #ask}
@@ -63,6 +65,7 @@ bridge page. It contains no passwords or serial numbers.
 | You have forgotten the bridge password | The bridge shows it again via USB, see [Forgotten password](firmware-and-wi-fi#forgotten-password). |
 | “Reconfigure” or a new password is not accepted | HeatNexus searches for the devices on the bus at this point. The transmitter must be turned on and have finished listening. |
 | “HeatNexus is not connected” | Is Home Assistant running, and does HeatNexus have the current bridge password? |
+{: .faelle}
 
 ## LED on the board
 

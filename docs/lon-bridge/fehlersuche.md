@@ -29,6 +29,7 @@ sprache: de
 | „Die Anmeldung bei … ist fehlgeschlagen“ | WLAN-Passwort noch einmal eingeben, auf Groß- und Kleinschreibung achten. |
 | `heatnexus-lon-….local` lässt sich nicht öffnen | Die Adresse der Bridge im Router nachsehen und damit öffnen. |
 | „Die Stromversorgung ist zu schwach“ | Anderes Netzteil oder kürzeres USB-Kabel nehmen. |
+{: .faelle}
 
 ## Am LON-Bus
 
@@ -45,6 +46,7 @@ An die Klemmen im Kessel darf nur eine Fachkraft, und die Heizung ist dabei stro
 | „Fehler beim Senden“ | Netzteil der Bridge ziehen, Verdrahtung und Baustein prüfen lassen. Danach den Sender [wie beim ersten Mal](anschluss#sender-einschalten) einschalten und am Kessel bleiben. |
 | „Suchen“ fehlt | Der Sender ist aus oder hört noch mit. Die Zeit steht unter „Sender“. |
 | „Keine Geräte gefunden“ | Prüfen, ob die Heizung eingeschaltet ist, dann auf der Seite der Bridge „Suchen“ wählen. Findet sie wieder nichts, die Verdrahtung des Senders prüfen lassen. Hilft das nicht, [nachfragen](#nachfragen). |
+{: .faelle}
 
 ### Nachfragen
 {: #nachfragen}
@@ -62,6 +64,7 @@ der Seite der Bridge an. Passwörter und Seriennummern stehen darin nicht.
 | Du hast das Passwort der Bridge vergessen | Die Bridge zeigt es über USB wieder an, siehe [Passwort vergessen](firmware-und-wlan#passwort-vergessen). |
 | „Neu konfigurieren“ oder ein neues Passwort wird nicht angenommen | HeatNexus sucht dabei nach den Geräten am Bus. Dafür muss der Sender eingeschaltet sein und das Mithören beendet haben. |
 | „HeatNexus ist nicht verbunden“ | Läuft Home Assistant, und hat HeatNexus das aktuelle Passwort der Bridge? |
+{: .faelle}
 
 ## Leuchtdiode am Board
 
