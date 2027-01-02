@@ -10,7 +10,7 @@ STILLE_LAEUFE = 3
 STILLE_FRIST_S = 15 * 60
 
 # Modul und Leseweg: Über Modbus kann es antworten, während HTTP keinen Wert bekommt.
-type Weg = tuple[str, bool]
+Weg = tuple[str, bool]
 
 
 def knoten_aus_oid(oid: str) -> str:
