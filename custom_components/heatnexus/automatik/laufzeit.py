@@ -707,6 +707,7 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
             rest = self._restzeit_jetzt(jetzt)
             frisch = (
                 self._abgerufen is not None
+                and self._uhr_offen is not None
                 and regel.dauer(self._uhr_offen, self._abgerufen) >= SCHONFRIST
             )
             if rest is None or not frisch or self._ww_laedt():
@@ -1709,11 +1710,12 @@ class Laufzeit(QuellenMixin, VorausschauMixin, KurveMixin, MesswocheMixin, Brand
 
     def _andere_annahme_passt(self) -> bool:
         g, gezeigt = self._eigene_vorgabe(), self._wert("/1/1/0")
-        if gezeigt is None or g.absenkung_soll is None or not g.absenkung_korrektur:
+        soll = g.absenkung_soll
+        if gezeigt is None or soll is None or not g.absenkung_korrektur:
             return False
 
         def passt_mit(korrektur: float) -> bool:
-            return abs(gezeigt - korrektur - g.absenkung_soll) <= RAUMSOLL_TOLERANZ
+            return abs(gezeigt - korrektur - soll) <= RAUMSOLL_TOLERANZ
 
         gilt = self._korrektur()
         return passt_mit(g.absenkung_korrektur - gilt) and not passt_mit(gilt)

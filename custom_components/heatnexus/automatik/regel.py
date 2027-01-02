@@ -303,7 +303,7 @@ def haelt(bis: datetime | None, jetzt: datetime) -> bool:
     return bis is not None and dauer(jetzt, bis) > timedelta()
 
 
-def hoechstens(zeit: datetime | None, grenze: datetime) -> datetime | None:
+def hoechstens[Zeit: datetime | None](zeit: Zeit, grenze: datetime) -> Zeit | datetime:
     """`zeit`, aber nicht nach `grenze`; eine spätere stammt von einer vorgehenden Uhr."""
     return grenze if haelt(zeit, grenze) else zeit
 
