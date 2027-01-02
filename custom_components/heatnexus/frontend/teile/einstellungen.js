@@ -385,9 +385,11 @@ export const EinstellungenMixin = (Basis) =>
         return [streifen];
       }
       if (!es.eintraege) return [laeuft(this._t("Einstellungen werden geladen …"))];
-      return this._esSteuerungen().flatMap(({ name, zustand }) => {
+      return this._esSteuerungen().flatMap((steuerung) => {
+        const { name, zustand } = steuerung;
         if (zustand === "liest_ein") return [laeuft(this._tRoh("{name} wird eingelesen.", { name }))];
         if (zustand !== "nicht_verbunden") return [];
+        if (steuerung.lon_bridge) return [this._lonStreifen(steuerung)];
         return [knoten("div", "es-streifen", this._tRoh("{name} antwortet nicht.", { name }))];
       });
     }

@@ -2556,7 +2556,7 @@
   "Einstellungen, Update verfügbar": "Settings, update available",
   "Installiert: {version}": "Installed: {version}",
   "{version} verfügbar": "{version} available",
-  "Adresse ändern": "Change address",
+  "Adresse oder Passwort ändern": "Change address or password",
   "Steuerung hinzufügen": "Add controller",
   "Steuerung entfernen": "Remove controller",
   "Geräte, Entitäten und Verlauf bleiben erhalten.": "Devices, entities and history are kept.",

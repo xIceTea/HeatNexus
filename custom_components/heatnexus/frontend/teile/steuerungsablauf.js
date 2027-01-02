@@ -91,7 +91,7 @@ export const SteuerungsablaufMixin = (Basis) =>
     // --- Zeilen auf der Seite --------------------------------------------------
 
     _esAdresstaste(eintrag, stelle, steuerung) {
-      const taste = knoten("button", "dialog-taste es-taste", this._t("Adresse ändern"));
+      const taste = knoten("button", "dialog-taste es-taste", this._t("Adresse oder Passwort ändern"));
       return this._esAblauftaste(taste, `adresse|${eintrag}|${stelle}`, () => this._esAdresseAendern(eintrag, stelle, steuerung));
     }
 
@@ -130,7 +130,7 @@ export const SteuerungsablaufMixin = (Basis) =>
 
     _esAdresseAendern(eintrag, stelle, { adresse, port, zugang }) {
       return this._esZugangsfenster({
-        titel: t("Adresse ändern"),
+        titel: t("Adresse oder Passwort ändern"),
         frage: this._t("Geräte, Entitäten und Verlauf bleiben erhalten."),
         ja: t("Prüfen und speichern"),
         vorgabe: { host: adresse, port, password: "" },

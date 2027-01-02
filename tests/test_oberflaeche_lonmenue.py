@@ -53,6 +53,7 @@ def faelle() -> list[str]:
         "Nicht erreichbar: Strom und WLAN prüfen",
         "Kein Gerät: suchen lassen",
         "Sender läuft, Anlage noch nicht geladen",
+        "Streifen nennt denselben Grund wie die Karte",
         "Einlesen läuft: nicht als Fehler zeigen",
     ],
 )

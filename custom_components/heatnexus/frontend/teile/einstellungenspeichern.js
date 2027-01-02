@@ -70,7 +70,7 @@ export const EinstellungenSpeichernMixin = (Basis) =>
     }
 
     _esNeu() {
-      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set() };
+      return { ziel: null, eintraege: null, lesefehler: false, entwurf: new Map(), fehler: new Map(), folge: null, speichert: false, wartetBis: 0, offen: new Set(), neu: new Set(), lonStellen: new Map() };
     }
 
     // --- Lesen ---------------------------------------------------------------

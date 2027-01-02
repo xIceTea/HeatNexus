@@ -109,7 +109,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   const name = s.bei("e1|192.0.2.11|label");
   name.value = "Nebengebäude";
   name.ausloesen("input");
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   pruefen(s.rufe.length === 0 && s.feld("host").value === "192.0.2.11" && s.feld("port").value === "80" && !s.feld("username"), "Adresse: vorbelegt mit dem Stand, ohne einen Ablauf zu beginnen", s.rufe);
   const klappe = s.dialog().querySelector(".es-portklappe");
   pruefen(klappe && !klappe.open && klappe.textContent.includes("Anderer Port"), "Port: bei 80 eingeklappt", klappe && klappe.open);
@@ -146,15 +146,15 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
 // --- Abbrechen -------------------------------------------------------------------
 {
   const s = await seite([formular("reconfigure"), formular("reconfigure", { errors: { base: "cannot_connect" } })]);
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   await s.druecken("Abbrechen");
   pruefen(s.rufe.length === 0, "Abbruch: ohne begonnenen Ablauf kein Aufruf", s.rufe);
-  const ausloeser = s.baum.querySelectorAll("button").filter((k) => k.textContent === "Adresse ändern").at(-1);
+  const ausloeser = s.baum.querySelectorAll("button").filter((k) => k.textContent === "Adresse oder Passwort ändern").at(-1);
   ausloeser.focus();
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   await s.druecken("Abbrechen");
   pruefen(s.baum.activeElement === ausloeser, "Abbruch: der Tastaturfokus kehrt zur Taste zurück", null);
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   await s.druecken("Prüfen und speichern");
   await s.druecken("Abbrechen");
   pruefen(JSON.stringify(s.rufe.at(-1).slice(0, 2)) === JSON.stringify(["DELETE", `${EINTRAG}/f1`]) && s.rufe.length === 3, "Abbruch: beendet den begonnenen Ablauf", s.rufe);
@@ -162,7 +162,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   // Geschlossen, während Home Assistant noch antwortet.
   let antworten = null;
   const w = await seite([() => new Promise((fertig) => (antworten = fertig))]);
-  await w.druecken("Adresse ändern");
+  await w.druecken("Adresse oder Passwort ändern");
   await w.druecken("Prüfen und speichern");
   await w.druecken("Abbrechen");
   antworten(formular("reconfigure"));
@@ -170,7 +170,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
   pruefen(w.rufe.length === 2 && w.rufe[1][0] === "DELETE", "Abbruch: ein Ablauf, der erst danach beginnt, endet sofort", w.rufe);
 
   const spaet = await seite([formular("reconfigure"), () => new Promise((fertig) => (antworten = fertig))]);
-  await spaet.druecken("Adresse ändern");
+  await spaet.druecken("Adresse oder Passwort ändern");
   await spaet.druecken("Prüfen und speichern");
   await spaet.druecken("Abbrechen");
   antworten(abschluss("reconfigure_successful"));
@@ -181,7 +181,7 @@ async function seite(antworten, { steuerungen = [steuerung("Haus 1", "192.0.2.10
 // --- Unverändert und Neustart von Home Assistant ------------------------------------
 {
   const s = await seite([formular("reconfigure"), abschluss("unveraendert"), formular("reconfigure"), formular("reconfigure", { errors: { base: "cannot_connect" } }), () => abgelehnt(404, {}), { ...formular("reconfigure"), flow_id: "f2" }, abschluss("reconfigure_successful")]);
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   await s.druecken("Prüfen und speichern");
   pruefen(s.dialog().textContent.includes(ablauf.meldungen.unveraendert), "Unverändert: das Fenster bleibt offen und sagt es", s.dialog().textContent);
   await s.druecken("Prüfen und speichern");
@@ -268,7 +268,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
   pruefen(s.element._es.ziel === null && s.gemeldet.join() === ablauf.meldungen.steuerung_entfernt, "Entfernen: danach steht die Liste da", s.gemeldet);
 
   const eine = await seite([], { steuerungen: [steuerung("Haus 1", "192.0.2.10")], ziel: { eintrag: "e1", stelle: 0, bereich: "verbindung" } });
-  pruefen(!eine.baum.textContent.includes("Steuerung entfernen") && eine.baum.textContent.includes("Adresse ändern"), "Letzte Steuerung: keine Zeile zum Entfernen", eine.baum.textContent);
+  pruefen(!eine.baum.textContent.includes("Steuerung entfernen") && eine.baum.textContent.includes("Adresse oder Passwort ändern"), "Letzte Steuerung: keine Zeile zum Entfernen", eine.baum.textContent);
   const inzwischen = await seite([abschluss("letzte_steuerung")]);
   await inzwischen.druecken("Steuerung entfernen");
   pruefen(!inzwischen.dialog() && inzwischen.gemeldet.join() === ablauf.meldungen.letzte_steuerung, "Letzte Steuerung: lehnt Home Assistant ab, sagt es die Seite", inzwischen.gemeldet);
@@ -304,7 +304,7 @@ for (const [fall, steuerungen] of [["einer", [steuerung("Haus 1", "192.0.2.10")]
     feld.value = wert;
     feld.ausloesen("input");
   };
-  await s.druecken("Adresse ändern");
+  await s.druecken("Adresse oder Passwort ändern");
   s.feld("password").value = GEHEIM;
   await s.druecken("Prüfen und speichern");
   pruefen(!s.element._es.umzug, "Neues Passwort: gleiche Adresse ist kein Umzug", s.element._es.umzug);

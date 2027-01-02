@@ -111,6 +111,12 @@ for (const [fall, stand, wort, wichtig, zustand] of [
   pruefen(gut.text().includes("Verbunden") && weg.text().includes("Nicht erreichbar"), "Ohne Antwort: der Zustand der Steuerung gilt", weg.text());
 }
 {
+  const streifen = async (weitere) => (await seite({ bridge: true, zustand: "nicht_verbunden", ...weitere })).element.shadowRoot.querySelector(".es-streifen");
+  const aus = await streifen({ stand: { ...LAEUFT, sender: "off" } });
+  const an = await streifen({ stand: LAEUFT });
+  pruefen(aus.textContent === "Kessel: Sender ausgeschaltet" && !aus.hidden && an.hidden, "Streifen nennt denselben Grund wie die Karte", [aus.textContent, an.hidden]);
+}
+{
   const s = await seite({ bridge: true, stand: { ...LAEUFT, neu: "0.4.0" } });
   pruefen(s.ziele()[1] === `${SEITE}firmware/heatnexus-lon-0.4.0-firmware.bin` && s.text().includes("Firmware 0.4.0 verfügbar") && s.ziele().includes(`${SEITE}einstellungen#aktualisieren`), "Neue Firmware: Datei zum Herunterladen", s.ziele());
 }

@@ -49,7 +49,7 @@
         "data_description": {
           "username": "Only change this if a different name is set on the controller.",
           "host": "HeatNexus queries the controller at this address on the home network. An address reserved in the router stays the same after a restart.",
-          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). For a LON bridge, use the password shown during its installation. HeatNexus sends the password only to this controller."
         },
         "sections": {
           "anschluss": {
@@ -444,7 +444,7 @@
           "username": "Only change this if a different name is set on the controller.",
           "label": "Appears in front of every device, such as \"Basement · Buffer tank\". A place fits better than a boiler name. Left empty, the IP address is used.",
           "host": "HeatNexus queries the new controller at this address on the home network.",
-          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). HeatNexus sends the password only to this controller."
+          "password": "Factory setting: `123`. If it was changed, the [manual]({anleitung}) helps (in German). For a LON bridge, use the password shown during its installation. HeatNexus sends the password only to this controller."
         },
         "sections": {
           "anschluss": {

@@ -251,6 +251,7 @@ export const EINSTELLUNGEN = `
     display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px;
     border-radius: var(--hn-radius-zeile); background: var(--hn-flaeche); font-size: var(--hn-schrift-14);
   }
+  .es-streifen[hidden] { display: none; }
   .es-streifen > span:not(.es-dreher) { flex: 1 1 200px; }
   .es-dreher {
     flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: var(--hn-radius-kreis);

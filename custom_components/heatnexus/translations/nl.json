@@ -49,7 +49,7 @@
         "data_description": {
           "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "host": "HeatNexus vraagt de regelaar op dit adres in het thuisnetwerk op. Een adres dat in de router vast is toegewezen, blijft na een herstart gelijk.",
-          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
+          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). Bij een LON-bridge geldt het wachtwoord dat de installatie heeft getoond. HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
         },
         "sections": {
           "anschluss": {
@@ -444,7 +444,7 @@
           "username": "Alleen wijzigen als op de regelaar een andere naam is ingesteld.",
           "label": "Staat voor elk apparaat, bijvoorbeeld \"Kelder · Buffervat\". Een plaats past beter dan een ketelnaam. Leeg gelaten wordt het IP-adres gebruikt.",
           "host": "HeatNexus vraagt de nieuwe regelaar op dit adres in het thuisnetwerk op.",
-          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
+          "password": "Af fabriek `123`. Is het gewijzigd, dan helpt de [handleiding]({anleitung}) (in het Duits). Bij een LON-bridge geldt het wachtwoord dat de installatie heeft getoond. HeatNexus stuurt het wachtwoord alleen naar deze regelaar."
         },
         "sections": {
           "anschluss": {

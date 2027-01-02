@@ -49,7 +49,7 @@
         "data_description": {
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "host": "HeatNexus fragt die Steuerung unter dieser Adresse im Heimnetz ab. Eine im Router fest vergebene Adresse bleibt nach einem Neustart gleich.",
-          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). Bei einer LON-Bridge gilt das Passwort, das ihre Installation angezeigt hat. HeatNexus sendet das Passwort nur an diese Steuerung."
         },
         "sections": {
           "anschluss": {
@@ -444,7 +444,7 @@
           "username": "Nur ändern, wenn an der Steuerung ein anderer Name eingestellt ist.",
           "label": "Steht vor jedem Gerät, etwa „Keller · Pufferspeicher“. Ein Ort passt besser als ein Kesselname. Ohne Eingabe steht dort die IP-Adresse.",
           "host": "HeatNexus fragt die neue Steuerung unter dieser Adresse im Heimnetz ab.",
-          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). HeatNexus sendet das Passwort nur an diese Steuerung."
+          "password": "Ab Werk `123`. Ist es geändert, hilft die [Anleitung]({anleitung}). Bei einer LON-Bridge gilt das Passwort, das ihre Installation angezeigt hat. HeatNexus sendet das Passwort nur an diese Steuerung."
         },
         "sections": {
           "anschluss": {

@@ -81,9 +81,25 @@ export const LonMenueMixin = (Basis) =>
       karte.appendChild(zeilen);
       const stellen = () => zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
       stellen();
-      this._es.lonStellen = stellen;
+      this._es.lonStellen.set("karte", stellen);
       this._lonAbfragen();
       return karte;
+    }
+
+    /** Warum eine Bridge keine Werte liefert; leer, bis sie geantwortet hat. */
+    _lonStreifen(steuerung) {
+      const streifen = knoten("div", "es-streifen");
+      streifen.setAttribute("role", "status");
+      const stellen = () => {
+        const { bridges } = (this._es.lon && this._es.lon.stand) || {};
+        const lage = lageVon(steuerung, bridges && bridges[steuerung.adresse]);
+        streifen.hidden = !this._es.lon || lage === SENDER.on || lage === LIEST_EIN;
+        streifen.textContent = streifen.hidden ? "" : `${steuerung.name}: ${this._t(lage[1])}`;
+      };
+      stellen();
+      this._es.lonStellen.set(steuerung.adresse, stellen);
+      this._lonAbfragen();
+      return streifen;
     }
 
     _lonSchalter() {
@@ -161,8 +177,8 @@ export const LonMenueMixin = (Basis) =>
         .then((stand) => {
           es.lon = { stand, zeit: Date.now() };
           es.lonFrage = null;
+          if (this._es === es) es.lonStellen.forEach((stellen) => stellen());
         });
-      es.lonFrage.then(() => this._es === es && es.lonStellen());
     }
 
     /** Nach dem Besuch der Bridge-Seite stimmt der angezeigte Stand oft nicht mehr. */
