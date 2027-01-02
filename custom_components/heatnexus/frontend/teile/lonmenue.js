@@ -26,7 +26,7 @@ const SENDER = {
   taken: [ACHTUNG, t("Busadresse doppelt vergeben"), t("Lass eine zweite Bridge von einer Fachkraft abklemmen und schalte danach den Sender wieder ein. Gibt es keine zweite Bridge, lass den Sender aus. Geräte der Heizung bleiben angeschlossen.")],
   fault: [STOERUNG, t("Fehler beim Senden"), t("Die Bridge hat den Sender abgeschaltet. Ziehe das Netzteil der Bridge und stecke es erst wieder ein, wenn eine Fachkraft die Verdrahtung geprüft hat.")],
   no_devices: [ACHTUNG, t("Keine Geräte gefunden"), t("Prüfe, ob die Heizung eingeschaltet ist, und wähle dann auf der Seite der Bridge „Suchen“.")],
-  password: [ACHTUNG, t("Passwort abgelehnt"), t("Wähle hier unter „Verbindung“ die Taste „Adresse oder Passwort ändern“ und gib das Passwort der Bridge ein.")],
+  password: [ACHTUNG, t("Passwort abgelehnt"), t("Gib das aktuelle Passwort der Bridge ein.")],
 };
 const WEG = [STOERUNG, t("Nicht erreichbar"), t("Prüfe Strom und WLAN der Bridge. Ist beides in Ordnung, hilft die Fehlersuche.")];
 const LIEST_EIN = [WARTET, t("Wird eingelesen"), t("Die Werte erscheinen danach von selbst.")];
@@ -91,9 +91,10 @@ export const LonMenueMixin = (Basis) =>
         if (stand === gezeigt) return;
         gezeigt = stand;
         const aktiv = this.shadowRoot.activeElement;
-        const ziel = aktiv && zeilen.contains(aktiv) ? aktiv.href : null;
+        const kennung = (e) => e.href || e.dataset.feld;
+        const ziel = aktiv && zeilen.contains(aktiv) ? kennung(aktiv) : null;
         zeilen.replaceChildren(...(bridges.length ? this._lonZeilen(bridges) : this._lonEinstieg()));
-        const wieder = ziel && [...zeilen.querySelectorAll("a")].find(({ href }) => href === ziel);
+        const wieder = ziel && [...zeilen.querySelectorAll("a, button")].find((e) => kennung(e) === ziel);
         if (wieder) wieder.focus();
       };
       stellen();
@@ -172,7 +173,18 @@ export const LonMenueMixin = (Basis) =>
         const abschnitt = lageJetzt === WEG ? "installation-und-wlan" : "am-lon-bus";
         return this._lonZeile(name, unter, "Fehlersuche", this._lonHilfe(`fehlersuche#${abschnitt}`), lageJetzt !== SENDER.rate);
       }
+      if (lageJetzt === SENDER.password) return this._esZeile(name, unter, this._lonPassworttaste(steuerung));
       return this._lonZeile(name, unter, "Öffnen", seiteVon(steuerung), lageJetzt === SENDER.off || lageJetzt === SENDER.no_devices);
+    }
+
+    /** Dieselbe Taste wie unter „Verbindung“, mit eigener Kennung für den Fokus. */
+    _lonPassworttaste(steuerung) {
+      const { entry_id: eintrag, steuerungen } = this._es.eintraege.find((e) => e.steuerungen.includes(steuerung));
+      const stelle = steuerungen.indexOf(steuerung);
+      const taste = this._esAdresstaste(eintrag, stelle, steuerung);
+      taste.classList.add("akzent");
+      taste.dataset.feld = `lon|${eintrag}|${stelle}`;
+      return taste;
     }
 
     _lonUpdatezeilen(stand) {

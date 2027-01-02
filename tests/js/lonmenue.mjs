@@ -114,6 +114,12 @@ for (const [fall, stand, wort, wichtig, zustand] of [
 {
   const s = await seite({ bridge: true, stand: { ...LAEUFT, sender: "password" } });
   pruefen(s.text().includes("Passwort abgelehnt") && s.ziele().includes(`${SEITE}fehlersuche#in-home-assistant`), "Passwort abgelehnt: nicht Strom und WLAN prüfen", s.ziele());
+  const taste = s.karte().querySelectorAll("button").find((k) => k.textContent === "Adresse oder Passwort ändern");
+  pruefen(taste && taste.dataset.feld === "lon|e1|0" && !s.ziele().includes("http://192.0.2.20/"), "Passwort abgelehnt: die Taste öffnet das Fenster dafür", s.ziele());
+  taste.ausloesen("click");
+  await abwarten();
+  const klappe = s.element.shadowRoot.querySelector(".es-portklappe");
+  pruefen(klappe && !klappe.open, "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt", klappe && klappe.open);
   const vorher = s.karte().querySelectorAll("a")[0];
   s.element._lonAuffrischen();
   await abwarten();

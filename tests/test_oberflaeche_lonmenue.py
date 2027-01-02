@@ -55,6 +55,8 @@ def faelle() -> list[str]:
         "Sender läuft, Anlage noch nicht geladen",
         "Adresse doppelt: nur eine zweite Bridge abklemmen",
         "Passwort abgelehnt: nicht Strom und WLAN prüfen",
+        "Passwort abgelehnt: die Taste öffnet das Fenster dafür",
+        "Passwort abgelehnt: der Port der Bridge bleibt eingeklappt",
         "Gleicher Stand: die Zeilen bleiben stehen, der Fokus auch",
         "Streifen nennt denselben Grund wie die Karte",
         "Einlesen läuft: nicht als Fehler zeigen",
